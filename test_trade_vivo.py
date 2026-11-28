@@ -296,3 +296,38 @@ def test_partida_ao_vivo_que_acabou_no_mercado_libera_mesmo_sem_ninguem_consulta
     mercado["t"] = M0 + 1800 + 200.0
     assert cli.get("/trade/central").json()["ativa"] is None                       # passou da folga: a pessoa está livre
     assert not _jogador_ativo("ana@x.com")
+
+
+# ------------------------------------------------------------------ estatística dos setups no duelo ao vivo
+def test_setup_aceito_no_duelo_ao_vivo_entra_nas_estatisticas_ao_fim(cli, mercado, monkeypatch):  # noqa: F811
+    import setups_dados as SD
+    import setups as SU
+    monkeypatch.setattr(SD, "equipados", lambda email: ["setup_classico"] if email == "ana@x.com" else [])
+    chamadas = {"n": 0}
+
+    def detectar(sid, candles, *a):
+        chamadas["n"] += 1
+        return {"direcao": "alta", "motivo": "teste"} if chamadas["n"] == 3 else None
+    monkeypatch.setattr(SU, "detectar", detectar)
+    cli.post("/trade/fila", json={"corrida": "vivo"})
+    mercado["t"] = T0 + 8.0
+    sid = cli.get("/trade/fila").json()["id"]
+    cli.post(f"/trade/salas/{sid}/estrategia", json={"direcao": "alta"})
+    decidiu = False
+    for dt in range(10, 1800, 5):                                   # o app consulta o tempo todo
+        mercado["t"] = T0 + dt
+        CV._cache.clear()
+        v = cli.get(f"/trade/salas/{sid}").json()
+        ev = (v.get("tela", {}).get("setup") or {}).get("evento")
+        if ev and not decidiu:
+            r = cli.post(f"/trade/salas/{sid}/setup", json={"acao": "aceitar", "q": 3})
+            assert r.status_code == 200, r.text
+            decidiu = True
+    assert decidiu, "o setup nunca ativou no duelo"
+    mercado["t"] = M0 + 1800 + 30.0
+    CV._cache.clear()
+    fim = cli.get(f"/trade/salas/{sid}").json()
+    assert fim["fase"] == "fim"
+    est = [x for x in cli.get("/setups").json()["itens"] if x["id"] == "setup_classico"][0]["estatisticas"]
+    assert est["ativacoes"] == 1 and est["entradas"] == 1, est                    # o jogo contou a ativação e a entrada
+    assert est["com_resultado"] == 1 and est["lucro_total"] is not None and est["melhor_entrada"] is not None, est      # ligou a entrada à operação (candles de 30 s: passo ≠ candle)
