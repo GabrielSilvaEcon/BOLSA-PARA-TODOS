@@ -306,7 +306,9 @@ def estatistica_do_jogador(p: dict, jog: str, operacoes: list | None) -> list[di
         a = acoes.get(x.get("aid")) if x["estado"] == "aceito" else None
         if a is not None:
             for k, t in enumerate(operacoes or []):
-                if k not in usadas and t.get("i_entrada") == a.get("n_rev") and t.get("direcao") == x.get("direcao") and isinstance(t.get("ret"), (int, float)):
+                # `p_entrada` é o PASSO da entrada (o mesmo contador de `n_rev`); `i_entrada` já vem em candles do gráfico quando o replay tem vários passos por candle
+                entrada = t.get("p_entrada", t.get("i_entrada"))
+                if k not in usadas and entrada == a.get("n_rev") and t.get("direcao") == x.get("direcao") and isinstance(t.get("ret"), (int, float)):
                     linha["pct"] = round(float(t["ret"]) * 100, 3)
                     if isinstance(t.get("pnl"), (int, float)):
                         linha["pnl"] = round(float(t["pnl"]), 2)             # lucro em T$ (com as taxas) desta entrada

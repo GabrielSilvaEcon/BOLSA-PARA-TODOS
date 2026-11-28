@@ -973,7 +973,7 @@ _EST_FEITAS: dict[tuple[str, str], bool] = {}          # partidas cujas estatís
 def _registrar_estatistica_setups(q: Quem, pid: str, p: dict, res: dict | None) -> None:
     """Estatísticas pessoais dos setups (ativações, entradas, resultado). Sem nenhuma ativação na partida: não toca no banco."""
     chave = (q.email, str(pid))
-    if chave in _EST_FEITAS:
+    if chave in _EST_FEITAS or "setups" not in p:      # partida de sala: o `p` público não traz o estado dos setups (ver _registrar_estatistica_sala)
         return
     try:
         import setups_dados as SD
@@ -986,6 +986,20 @@ def _registrar_estatistica_setups(q: Quem, pid: str, p: dict, res: dict | None) 
         _EST_FEITAS[chave] = True
     except Exception as e:
         banco.registrar_erro("api.setups_estatisticas", e)
+
+
+def _registrar_estatistica_sala(q: Quem, pid: str, res: dict | None) -> None:
+    """Partida de SALA (BATALHAR, desafio de amigo): a resposta da sala só leva a parte pública do estado, sem os sinais dos setups, então as estatísticas
+    saem do estado completo da partida, lido do banco uma vez por pessoa e partida (o fim já foi decidido)."""
+    if (q.email, str(pid)) in _EST_FEITAS:
+        return
+    try:
+        completo = ((OL._row(pid) or {}).get("dados") or {}).get("p")
+    except Exception as e:
+        banco.registrar_erro("api.setups_estatisticas_sala", e)
+        return
+    if completo:
+        _registrar_estatistica_setups(q, pid, completo, res)
 
 
 def _registrar_ranking(q: Quem, pid: str, p: dict, fz: dict, res: dict | None) -> None:
@@ -1490,6 +1504,7 @@ def _sala_resposta(pid: str, q: Quem, dados: dict | None = None) -> dict:
     out = {"estado": "jogo", "id": pid, "fase": p["fase"], "tela": TG.args_mesa(v, p, {}, agora)}
     if p["fase"] == "fim" and v.get("final"):
         _registrar_ranking(q, pid, p, v["final"], v.get("resultado"))
+        _registrar_estatistica_sala(q, pid, v.get("resultado"))
         out["fim"] = {"xp": _pagar_xp(q, pid, (v["final"] or {}).get("xp") or {}), "placar": (v["final"] or {}).get("placar"),
                       "trofeus": _trof_ultimo(q, pid),
                       # o que a tela de resultado do app lê (o mesmo da partida solo). Sem isto ela mostrava "ativo —", lucro "—", 0,0 pts e sempre "EMPATE TÉCNICO"

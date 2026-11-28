@@ -1026,6 +1026,9 @@ def test_estatistica_do_jogador_liga_a_entrada_ao_resultado_e_ignora_o_que_nao_d
     assert linhas == [{"setup": sinal["setup"], "estado": "aceito", "pct": 1.23, "pnl": 123.46}]       # pega a operação do mesmo candle, não a primeira da lista (e o lucro em T$ dela)
     assert SV.estatistica_do_jogador(p, B, ops) == []                                   # o adversário não tem nada deste sinal
     assert SV.estatistica_do_jogador(p, A, None)[0]["pct"] is None                      # sem operações (ainda aberta?) fica sem resultado
+    # replay com vários passos por candle: i_entrada vem em CANDLES e p_entrada guarda o passo (o mesmo contador de n_rev)
+    ops_velas = [{"i_entrada": 3, "p_entrada": a["n_rev"], "direcao": sinal["direcao"], "ret": 0.02, "pnl": 50.0}, {"i_entrada": a["n_rev"], "p_entrada": 999, "direcao": sinal["direcao"], "ret": 0.5, "pnl": 1.0}]
+    assert SV.estatistica_do_jogador(p, A, ops_velas) == [{"setup": sinal["setup"], "estado": "aceito", "pct": 2.0, "pnl": 50.0}]
     sinal["estado"] = "ignorado"
     assert SV.estatistica_do_jogador(p, A, ops) == []                                   # ignorado (posição aberta na hora) não é ativação
 
