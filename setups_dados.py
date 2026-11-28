@@ -16,10 +16,17 @@ PRESENTE_REF = "presente:inicial"
 
 
 def ler(email: str) -> dict:
+    """Leitura para MOSTRAR (telas, setups equipados): se o banco falhar devolve uma coleção vazia, para a tela não quebrar. NUNCA use para gravar de volta."""
     try:
         return SU.normalizar(banco.sis_estado_ler(email, CH_COLECAO))
     except Exception:
         return SU.colecao_vazia()
+
+
+def ler_para_gravar(email: str) -> dict:
+    """Leitura de quem vai gravar de volta (ler, mudar, gravar): se o banco falhar, LEVANTA o erro em vez de devolver uma coleção vazia. Antes, uma falha passageira
+    de leitura fazia a gravação seguinte trocar TODO o histórico (conquistas, setups em uso e estatísticas) por só a última partida."""
+    return SU.normalizar(banco.sis_estado_ler(email, CH_COLECAO))
 
 
 def gravar(email: str, doc: dict) -> None:
@@ -47,7 +54,7 @@ def listar(email: str) -> dict:
 
 def registrar_estatistica(email: str, pid: str, linhas: list[dict]) -> bool:
     """Soma as ativações de uma partida terminada nas estatísticas da pessoa (1 leitura e 1 gravação, e só se houve ativação)."""
-    doc = ler(email)
+    doc = ler_para_gravar(email)
     if not SU.registrar_estatistica(doc, pid, linhas):
         return False
     gravar(email, doc)
@@ -55,14 +62,14 @@ def registrar_estatistica(email: str, pid: str, linhas: list[dict]) -> bool:
 
 
 def equipar(email: str, setup_id: str) -> dict:
-    doc = ler(email)
+    doc = ler_para_gravar(email)
     r = SU.equipar(doc, setup_id, CD._agora_iso())
     gravar(email, doc)
     return r
 
 
 def desequipar(email: str, setup_id: str) -> dict:
-    doc = ler(email)
+    doc = ler_para_gravar(email)
     r = SU.desequipar(doc, setup_id, CD._agora_iso())
     gravar(email, doc)
     return r
@@ -73,7 +80,7 @@ def presente_inicial(email: str) -> dict | None:
     Devolve o setup (com nova=True) quando entregou agora, ou None se já tinha sido entregue (ou a pessoa já tinha o setup)."""
     if SU.LIBERAR_TODOS:                                     # tudo liberado: não há brinde nem aviso de "carta ganha"
         return None
-    doc = ler(email)
+    doc = ler_para_gravar(email)
     if PRESENTE_REF in doc["ids"]:
         return None
     agora = CD._agora_iso()
@@ -100,7 +107,7 @@ def recompensa_bau(email: str, ref: str, rar_bau: str) -> dict:
     """Setup de um baú já aberto. Mesmo baú (mesma `ref`) = mesmo resultado, entregue uma vez só. {'ja': bool, 'setup': {...nova: True} | None}"""
     if SU.LIBERAR_TODOS:                                     # tudo liberado: o baú não sorteia setup (não há o que ganhar)
         return {"ja": True, "setup": None}
-    doc = ler(email)
+    doc = ler_para_gravar(email)
     chave = "bau:" + ref
     if chave in doc["ids"]:
         return {"ja": True, "setup": None}

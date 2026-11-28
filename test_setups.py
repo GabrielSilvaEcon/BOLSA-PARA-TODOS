@@ -1069,3 +1069,47 @@ def test_estatistica_guarda_lucro_total_e_melhor_entrada_em_tc():
     antigo["est"] = {"martelo": {"ativacoes": 2, "entradas": 2, "recusadas": 0, "expiradas": 0, "com_resultado": 2, "vitorias": 1, "soma_pct": 1.0}}
     a = SU.estatisticas(SU.normalizar(antigo), "martelo")
     assert a["taxa"] == 50 and a["lucro_total"] is None and a["melhor_entrada"] is None     # só o que passou a ser guardado depois aparece
+
+
+def test_falha_de_leitura_nunca_apaga_o_historico_acumulado(cli, monkeypatch):
+    """Se a leitura da coleção falhar na hora de gravar as estatísticas de uma partida, o histórico antigo NÃO pode ser trocado por só a última partida."""
+    import banco
+    import setups_dados as SD
+    from test_api import EU
+    SD.registrar_estatistica(EU, "p1", [{"setup": "martelo", "estado": "aceito", "pct": 1.0, "pnl": 100.0}])
+    SD.registrar_estatistica(EU, "p2", [{"setup": "martelo", "estado": "aceito", "pct": -0.5, "pnl": -50.0}])
+    antes = SD.ler(EU)["est"]["martelo"]
+    assert antes["entradas"] == 2 and antes["soma_pnl"] == 50.0
+
+    original = banco.sis_estado_ler
+    estado = {"falha": True}
+
+    def instavel(email, chave):
+        if estado["falha"] and chave == SD.CH_COLECAO:
+            estado["falha"] = False                       # o banco engasga UMA vez (Supabase lento, rede)
+            raise ConnectionError("banco indisponível")
+        return original(email, chave)
+    monkeypatch.setattr(banco, "sis_estado_ler", instavel)
+    with pytest.raises(Exception):
+        SD.registrar_estatistica(EU, "p3", [{"setup": "martelo", "estado": "aceito", "pct": 2.0, "pnl": 200.0}])      # a leitura falhou: não grava nada
+    assert SD.ler(EU)["est"]["martelo"] == antes                                                                 # o histórico segue inteiro
+    assert SD.registrar_estatistica(EU, "p3", [{"setup": "martelo", "estado": "aceito", "pct": 2.0, "pnl": 200.0}]) is True    # na tentativa seguinte soma normalmente
+    depois = SD.ler(EU)["est"]["martelo"]
+    assert depois["entradas"] == 3 and depois["soma_pnl"] == 250.0 and depois["melhor_pnl"] == 200.0
+
+
+def test_equipar_com_leitura_falha_nao_apaga_a_colecao(cli, monkeypatch):
+    import banco
+    import setups as SU
+    monkeypatch.setattr(SU, "LIBERAR_TODOS", True)
+    import setups_dados as SD
+    from test_api import EU
+    SD.registrar_estatistica(EU, "p1", [{"setup": "martelo", "estado": "aceito", "pct": 1.0, "pnl": 100.0}])
+    SD.equipar(EU, "martelo")
+    original = banco.sis_estado_ler
+    monkeypatch.setattr(banco, "sis_estado_ler", lambda e, c: (_ for _ in ()).throw(ConnectionError("x")) if c == SD.CH_COLECAO else original(e, c))
+    with pytest.raises(Exception):
+        SD.desequipar(EU, "martelo")
+    monkeypatch.setattr(banco, "sis_estado_ler", original)
+    doc = SD.ler(EU)
+    assert doc["equipados"] == ["martelo"] and doc["est"]["martelo"]["entradas"] == 1                          # nada foi trocado por uma coleção vazia
