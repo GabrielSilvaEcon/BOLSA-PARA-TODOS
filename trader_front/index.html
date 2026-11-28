@@ -668,6 +668,7 @@ function draw(){
   if(Ln.entrada!=null&&Ln.stop!=null){ctx.fillStyle="rgba(255,77,109,.10)";const a=L.y(Ln.entrada),b=L.y(Ln.stop);ctx.fillRect(0,Math.min(a,b),L.pw,Math.abs(b-a))}
   if(Ln.entrada!=null&&Ln.alvo!=null){ctx.fillStyle="rgba(38,208,124,.10)";const a=L.y(Ln.entrada),b=L.y(Ln.alvo);ctx.fillRect(0,Math.min(a,b),L.pw,Math.abs(b-a))}
   // marcações de análise
+  ctx.save();if(S.modo!=="analise")ctx.globalAlpha=.35;   // estratégia confirmada: os desenhos ficam bem suaves para não poluir o gráfico da partida
   for(const z of S.marcas.zonas||[]){const up=z.reacao==="alta",c=up?"38,208,124":"255,77,109",x=Math.max(0,L.x(z.i1)-S.cw/2),y1=L.y(z.p2),y2=L.y(z.p1);
     ctx.fillStyle=`rgba(${c},.14)`;ctx.fillRect(x,y1,L.pw-x,y2-y1);ctx.strokeStyle=`rgba(${c},.8)`;ctx.lineWidth=1.2;ctx.strokeRect(x,y1,L.pw-x,y2-y1);
     ctx.font="bold 10px system-ui";ctx.textAlign="left";ctx.textBaseline="middle";ctx.fillStyle=`rgb(${c})`;ctx.fillText(up?"▲ zona":"▼ zona",x+5,y1+9)}
@@ -677,6 +678,7 @@ function draw(){
   if(S.pend){const x=L.x(S.pend.i),y=L.y(S.pend.p);ctx.fillStyle=COR.niv;ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill()}
   for(const n of S.marcas.notas){const x=L.x(n.i),y=L.y(n.preco);ctx.fillStyle=COR.niv;ctx.beginPath();ctx.arc(x,y,3.5,0,7);ctx.fill();
     ctx.font="10px system-ui";const w=ctx.measureText(n.texto).width+8;ctx.fillStyle="rgba(60,44,150,.92)";ctx.fillRect(Math.min(x-w/2,L.pw-w),y-22,w,15);ctx.fillStyle="#fff";ctx.textAlign="left";ctx.fillText(n.texto,Math.min(x-w/2,L.pw-w)+4,y-14)}
+  ctx.restore();
   // linhas da operação
   if(mesaOn())desenhaMesa(i0,i1);
   else{for(const k of ["entrada","stop","alvo"])if(Ln[k]!=null)hline(Ln[k],(k==="entrada"&&A.propria)?COR.a:CORL[k],[],(k==="entrada"&&A.propria)?"ENT ✔":NOME[k],true);
@@ -1218,9 +1220,9 @@ function desenhaMesa(i0,i1){
   if(o.entrada!=null&&o.alvo!=null){ctx.fillStyle="rgba(38,208,124,.10)";const a=L.y(o.entrada),b=L.y(o.alvo);ctx.fillRect(0,Math.min(a,b),L.pw,Math.abs(b-a))}
   for(const adv of A.adversarios||[])for(const q of adv.ops||[]){   // adversário: só entrada e saída JÁ executadas (o servidor não envia mais nada)
     const sd=q.direcao==="alta"?"▲":"▼",forma=q.direcao==="alta"?"up":"dn";
-    if(q.aberta){if(corrida()){hline(q.preco_entrada,COR.gold,[6,3],"",false);fotoLinha(adv.rotulo,q.preco_entrada,sd)}else hline(q.preco_entrada,COR.gold,[6,3],adv.rotulo+" "+sd,false);
+    if(q.aberta){if(!corrida())hline(q.preco_entrada,COR.gold,[6,3],adv.rotulo+" "+sd,false);   // corrida: só a seta no candle (sem linha pontilhada)
       marca(q.indice_entrada,q.preco_entrada,forma,COR.gold,"")}
-    else{ligacao(q.indice_entrada,q.preco_entrada,q.indice_saida,q.preco_entrada,"rgba(242,184,75,.65)",[6,3]);
+    else{if(!corrida())ligacao(q.indice_entrada,q.preco_entrada,q.indice_saida,q.preco_entrada,"rgba(242,184,75,.65)",[6,3]);
       marca(q.indice_entrada,q.preco_entrada,forma,COR.gold,"");marca(q.indice_saida,q.preco_saida,"o",COR.gold,q.indice_saida>=S.cands.length-12?adv.rotulo.replace("Jogador ","J")+" saiu":"")}}
   (m.operacoes||[]).forEach((q,k)=>{ligacao(q.indice_entrada,q.preco_entrada,q.indice_saida,q.preco_saida,"rgba(255,255,255,.4)",[2,3]);
     marca(q.indice_entrada,q.preco_entrada,q.direcao==="alta"?"up":"dn",COR.e,"");
@@ -1229,7 +1231,7 @@ function desenhaMesa(i0,i1){
   if(o.pend)hline(o.pend.preco,COR.e,[5,4],(o.pend.tipo==="limite"?"LIMITE ":"STOP ENT. ")+(o.pend.direcao==="alta"?"▲":"▼"),false);
   else if(o.entrada!=null){   // o retorno vive na linha do preço; aqui fica só por onde você entrou, tracejado para não competir
     const pos=!!m.posicao,lot=corrida()&&pos?nLotes(m.posicao.q)+" ":"",seta=o.dir==="alta"?"▲":"▼";
-    hline(o.entrada,COR.e,pos?[5,4]:[],(o.dir==="alta"?"COMPRA ":"VENDA ")+lot+seta,false)}
+    if(!pos)hline(o.entrada,COR.e,[],(o.dir==="alta"?"COMPRA ":"VENDA ")+lot+seta,false)}   // com posição aberta não há linha azul: a seta ENTRADA e o painel (PM, lotes) já mostram
   if(o.stop!=null)hline(o.stop,COR.s,[],"STOP",true);
   if(o.alvo!=null)hline(o.alvo,COR.a,[],"ALVO",true);
   if(m.posicao&&m.limite&&m.limite.preco!=null)hline(m.limite.preco,COR.s,[2,4],"LIMITE "+m.limite.pct_pat+"%",false)}   // nível em que a perda acumulada da rodada chega ao limite
