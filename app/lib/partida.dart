@@ -1,4 +1,5 @@
 import 'som.dart';
+import 'tempos_vivo.dart';
 import 'dart:async';
 import 'dart:math';
 
@@ -168,6 +169,10 @@ class _PartidaTelaState extends State<PartidaTela> {
     final seq = (v['seq'] as num?)?.toInt() ?? 0;
     final ev = v['evento'];
     if (_pid == null) return;
+    if (ev == 'tempos') {
+      if (mounted && _ultima?['vivo'] == true) abrirTemposVivo(context, widget.api, _base); // Ao vivo: gráfico de contexto em outros tempos, só para olhar
+      return;
+    }
     if (ev == 'voltar' || ev == 'ranking') {
       if (mounted) Navigator.of(context).maybePop();
       return;

@@ -402,3 +402,31 @@ def test_estatistica_conta_na_partida_de_sala_replay(cli, mercado, monkeypatch):
     assert decidiu and ult["fase"] == "fim", ult.get("fase")
     e = _est(cli)
     assert (e["ativacoes"], e["entradas"], e["com_resultado"]) == (1, 1, 1) and e["lucro_total"] is not None, e
+
+
+# ------------------------------------------------------------------ gráfico de contexto (outros tempos gráficos, só para olhar)
+def test_contexto_em_outros_tempos_so_para_quem_joga_e_so_ao_vivo(cli, mercado):  # noqa: F811
+    cli.post("/trade/fila", json={"corrida": "vivo"})
+    mercado["t"] = T0 + 8.0
+    sid = cli.get("/trade/fila").json()["id"]
+    for tf in ("1m", "5m", "15m", "1h"):
+        CV._cache.clear()
+        r = cli.get(f"/trade/salas/{sid}/contexto", params={"tf": tf})
+        assert r.status_code == 200, (tf, r.text)
+        j = r.json()
+        assert j["tf"] == tf and len(j["candles"]) >= 30 and j["moeda"] in TV.MOEDAS
+        c = j["candles"][-1]
+        assert 0 < c["l"] <= c["o"] <= c["h"] and "fechado" in c
+        assert 5 < c["c"] < 1000                              # na MESMA escala de preço da partida (BTC ÷1.000 ~ 30), não o preço de verdade
+    assert cli.get(f"/trade/salas/{sid}/contexto", params={"tf": "2h"}).status_code == 400
+    # solo ao vivo também
+    pid = cli.post("/trade/vivo", json={"moeda": "ETH"}).json()["id"]
+    CV._cache.clear()
+    s = cli.get(f"/trade/solo/{pid}/contexto", params={"tf": "5m"})
+    assert s.status_code == 200 and s.json()["moeda"] == "ETH"
+    # replay comum não tem contexto
+    rp = cli.post("/trade/solo", json={"corrida": "rapida"}).json()["id"]
+    assert cli.get(f"/trade/solo/{rp}/contexto", params={"tf": "5m"}).status_code == 400
+    # outra pessoa não vê a partida
+    from fastapi.testclient import TestClient
+    assert TestClient(API.app).get(f"/trade/salas/{sid}/contexto").status_code == 401

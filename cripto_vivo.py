@@ -13,8 +13,8 @@ from datetime import datetime, timezone
 BASE = "https://data-api.binance.vision/api/v3/klines"
 SIMBOLOS = {"BTC": "BTCUSDT", "ETH": "ETHUSDT", "SOL": "SOLUSDT", "BNB": "BNBUSDT", "XRP": "XRPUSDT", "DOGE": "DOGEUSDT"}
 NOMES = {"BTC": "Bitcoin", "ETH": "Ethereum", "SOL": "Solana", "BNB": "BNB", "XRP": "XRP", "DOGE": "Dogecoin"}
-INTERVALOS = {"1m": 60, "5m": 300}                       # duração do candle em segundos
-TTL = {"1m": 4.0, "5m": 8.0}                             # quanto tempo o gráfico guardado vale antes de nova consulta
+INTERVALOS = {"1m": 60, "5m": 300, "15m": 900, "1h": 3600}      # duração do candle em segundos
+TTL = {"1m": 4.0, "5m": 8.0, "15m": 15.0, "1h": 30.0}          # quanto tempo o gráfico guardado vale antes de nova consulta
 N_MIN, N_MAX = 30, 500
 TIMEOUT_S = 6.0
 

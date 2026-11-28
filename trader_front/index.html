@@ -88,6 +88,7 @@ button[disabled]{opacity:.45;cursor:default}
 #tm.fim{color:#FF4D6D}#tm.pisca{animation:pb .6s infinite alternate}
 @keyframes pb{from{opacity:1}to{opacity:.3}}
 #fs{flex:none;min-height:26px;width:30px;padding:0}
+#tp{flex:none;min-height:28px;min-width:34px;padding:0 6px;border-radius:10px;border:2px solid #FF5C7A;background:#2A0F3C;color:#fff;font-size:15px}
 .tbr button{font-size:11px;font-weight:800;padding:0 2px;min-height:36px}
 #aovivo{position:absolute;right:58px;bottom:26px;z-index:3;display:none;padding:5px 10px;border-radius:999px;border:1.5px solid #3DDC97;background:rgba(10,30,24,.92);color:#7CF0C0;font:800 11px system-ui;box-shadow:0 0 10px rgba(61,220,151,.45)}
 #aovivo.on{display:block}
@@ -415,7 +416,7 @@ html{background:#0A0630}body{background:transparent !important}
     <div class="leg"><div id="fala"></div><img id="m1" alt=""><img id="m2" alt=""><img id="m3" alt=""><div id="pl"></div></div></div>
   <div id="placar"></div>
   <div id="hd"><div class="lg">📈</div><div id="tk"></div><div id="eu"></div><div class="px"><b id="px">—</b><span id="vr"></span></div>
-    <div class="rt"><div id="rod"></div><div id="tm">--:--</div><small id="cdl"></small></div><button id="fs" title="Tela cheia" style="display:none">⛶</button></div>
+    <div class="rt"><div id="rod"></div><div id="tm">--:--</div><small id="cdl"></small></div><button id="fs" title="Tela cheia" style="display:none">⛶</button><button id="tp" title="Ver outros tempos gráficos" style="display:none">⏱</button></div>
   <div class="row tbr" id="t2"><button id="b-buy" class="buy" style="flex:1.3"><span class="ar">▲ </span>Compra</button><button id="b-sell" class="sell" style="flex:1.25"><span class="ar">▼ </span>Venda</button>
     <button id="b-entrada" style="flex:1.2">Entrada</button><button id="b-stop">Stop</button><button id="b-alvo">Alvo</button>
     <button id="b-apagar" title="Apagar marcação" style="flex:.7">⌫<span class="rot-c"> Apagar</span></button><button id="b-limpar" title="Limpar operação" style="flex:.7">✕</button><button id="b-mais" style="flex:.7"><span class="dots">⋯</span><span class="rot-c">Indicadores</span></button></div>
@@ -564,7 +565,7 @@ function onRender(a){
   $("tk").innerHTML=a.corrida?`${esc(a.ticker)}<small>${esc(a.tf_nome)}${a.demo?' · <span class="pill">SIMULADO</span>':""}</small>`
     :`${esc(a.ticker)}${a.demo?'<span class="pill">SIMULADO</span>':""}<small>${esc(a.tf_nome)} · ${mesaOn()?"mesa":"análise"}</small>`;
   topoCorrida();const cd=$("cdl");if(cd)cd.textContent=a.corrida?(a.modo==="analise"?"estratégia":""):"";
-  pxUI();svRecebe();
+  pxUI();svRecebe();{const tp=$("tp");if(tp)tp.style.display=a.vivo?"":"none"}   // ao vivo: botão para ver outros tempos gráficos (só olhar)
   $("rod").textContent=`Rodada ${a.rodada}/${a.rodadas}${a.pausada?" ⏸":""}`;
   $("b-buy").innerHTML=`<span class="ar">▲ </span>${mesaOn()?"Alta":"Compra"}`;$("b-sell").innerHTML=`<span class="ar">▼ </span>${mesaOn()?"Baixa":"Venda"}`;
   $("fala").textContent=FALA[a.modo]||FALA.analise;$("pl").textContent=`${a.rodada}/${a.rodadas}`;$("ap").textContent=a.aposta_txt||"";
@@ -1448,6 +1449,7 @@ $("rep").onclick=()=>{if(S.savedSig===sig())send("replay")};
 $("vt").onclick=()=>{if(S)send("voltar")};
 $("b-rank").onclick=()=>{if(S)send("ranking")};
 $("enc").onclick=()=>{if(S&&S.modo==="replay"){$("enc").disabled=true;S.erroLocal="";send("encerrar")}};
+$("tp").onclick=()=>post({type:"streamlit:setComponentValue",value:{seq:S.seq,evento:"tempos"},dataType:"json"});   // o app abre o gráfico de contexto
 $("fs").onclick=()=>{try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen()}catch(e){}};
 document.addEventListener("fullscreenchange",()=>setTimeout(fit,150));
 try{host.addEventListener("resize",fit);host.addEventListener("orientationchange",()=>setTimeout(fit,250))}catch(e){}
