@@ -1357,6 +1357,42 @@ color:#D9D4F7;font:800 13px inherit;font-family:inherit}.ab button.on{background
 </style>"""
 
 
+TEMPOS_VIVO = ("1m", "5m", "15m", "1h")
+
+
+def _contexto_vivo(ref: dict | None, tf: str, n: int = 200) -> dict:
+    """Gráfico de CONTEXTO da partida ao vivo, só para olhar: a mesma moeda e a mesma escala de preço, em outro tempo gráfico (1m, 5m, 15m ou 1h), com o candle
+    em formação. Só mercado já acontecido (nada do futuro) e não toca na partida: desenhos, ordens, setups e pontuação seguem nos candles de 30 s."""
+    import cripto_vivo as CV
+    v = (ref or {}).get("vivo")
+    if not v:
+        raise HTTPException(400, "O gráfico de contexto só existe no modo Ao vivo.")
+    if tf not in TEMPOS_VIVO:
+        raise HTTPException(400, "Tempo gráfico inválido (1m, 5m, 15m ou 1h).")
+    try:
+        r = CV.candles(v["moeda"], tf, max(30, min(300, int(n))))
+    except CV.SemDados as e:
+        raise HTTPException(503, f"{e}. Tente de novo em instantes.")
+    e = float(v.get("escala") or 1.0)
+    velas = [{"t": c["t"][11:16], "o": round(c["o"] * e, 4), "h": round(c["h"] * e, 4), "l": round(c["l"] * e, 4), "c": round(c["c"] * e, 4), "v": c["v"],
+              "fechado": c["fechado"]} for c in r["candles"]]
+    return {"moeda": v["moeda"], "tf": tf, "candles": velas, "atrasado": r["atrasado"]}
+
+
+@app.get("/trade/solo/{pid}/contexto")
+def trade_solo_contexto(pid: str, tf: str = "5m", q: Quem = Depends(quem)) -> dict:
+    d = banco.cfg_ler(_chave_solo(q, pid))
+    if not d or not d.get("p"):
+        raise HTTPException(404, "partida não encontrada")
+    return _contexto_vivo(d.get("cen"), tf)
+
+
+@app.get("/trade/salas/{pid}/contexto")
+def sala_contexto(pid: str, tf: str = "5m", q: Quem = Depends(quem)) -> dict:
+    _sala(OL.jogadores_da_partida, pid, q.email)            # só quem está na partida
+    return _contexto_vivo(((OL._row(pid) or {}).get("dados") or {}).get("cen"), tf)
+
+
 @app.get("/trade/solo/{pid}/relatorio")
 def trade_solo_relatorio(pid: str, q: Quem = Depends(quem)) -> dict:
     """Relatório do fim da partida corrida, o mesmo do app antigo (trader_relatorio): topo, e as abas Resumo, Operações e Raio-X.
@@ -2570,7 +2606,7 @@ def _vivo_velas(moeda: str, tf: str) -> list:
 def vivo_moedas(q: Quem = Depends(quem)) -> dict:
     import cripto_vivo as CV
     import vivo_partida as VP
-    return {"moedas": [{"id": m, "nome": CV.NOMES[m]} for m in CV.SIMBOLOS], "duracoes": [{"id": t, "candles": VP.HORIZONTE[t], "segundos": CV.INTERVALOS[t] * VP.HORIZONTE[t]} for t in CV.INTERVALOS]}
+    return {"moedas": [{"id": m, "nome": CV.NOMES[m]} for m in CV.SIMBOLOS], "duracoes": [{"id": t, "candles": VP.HORIZONTE[t], "segundos": CV.INTERVALOS[t] * VP.HORIZONTE[t]} for t in CV.INTERVALOS if t in VP.HORIZONTE]}
 
 
 @app.get("/vivo/{moeda}/{tf}/tela")
@@ -2578,7 +2614,7 @@ def vivo_tela(moeda: str, tf: str, q: Quem = Depends(quem)) -> dict:
     """O gráfico de agora (só candles fechados, sem o que está se formando) no formato da tela de estratégia do app."""
     import cripto_vivo as CV
     import vivo_partida as VP
-    if moeda.upper() not in CV.SIMBOLOS or tf not in CV.INTERVALOS:
+    if moeda.upper() not in CV.SIMBOLOS or tf not in CV.INTERVALOS or tf not in VP.HORIZONTE:
         raise HTTPException(400, "moeda ou duração inválida")
     fe = VP.fechados(_vivo_velas(moeda.upper(), tf))[-300:]
     return {"tela": {"candles": [{k: c[k] for k in ("t", "o", "h", "l", "c", "v")} for c in fe], "ticker": moeda.upper(), "tf_nome": f"{tf} · AO VIVO",

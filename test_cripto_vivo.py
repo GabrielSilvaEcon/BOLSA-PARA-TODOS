@@ -80,7 +80,7 @@ def test_entradas_invalidas():
     with pytest.raises(ValueError):
         CV.candles("PETR4", "5m")
     with pytest.raises(ValueError):
-        CV.candles("BTC", "1h")
+        CV.candles("BTC", "2h")
 
 
 def test_rota_exige_login_e_devolve_o_grafico(cli, monkeypatch):  # noqa: F811
