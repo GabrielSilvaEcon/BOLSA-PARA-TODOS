@@ -165,10 +165,14 @@ def caixa_virtual(email: str) -> float:
     return float(novo.get("caixa", 0.0))
 
 
+def _mov_carteira_tipo(email: str, chave: str, centavos: int, descricao: str, agora: datetime, dados: dict, tipo: str) -> bool:
+    WG = _wg()
+    return WG._inserir_credito(email, _conta_wallet(email), chave, tipo, brl(centavos), agora.astimezone(BRT).date().isoformat(), descricao, dados, agora)
+
+
 def _mov_carteira(email: str, chave: str, centavos: int, descricao: str, agora: datetime, dados: dict) -> bool:
     """Débito (negativo) ou crédito (positivo) na Carteira, idempotente pela chave. True se gravou agora."""
-    WG = _wg()
-    return WG._inserir_credito(email, _conta_wallet(email), chave, "reserva", brl(centavos), agora.astimezone(BRT).date().isoformat(), descricao, dados, agora)
+    return _mov_carteira_tipo(email, chave, centavos, descricao, agora, dados, "reserva")
 
 
 # ------------------------------------------------------------------ consultas
