@@ -35,7 +35,7 @@ CONFIG_PADRAO = {
     "pontos_temporada": {"vitoria": 3, "empate": 1, "derrota": 0},
     "divisoes": [["Bronze", 0], ["Prata", 6], ["Ouro", 15], ["Platina", 30], ["Diamante", 60]],
     "recompensa_vitoria": 15_000, "recompensa_empate": 10_000, "recompensa_derrota": 5_000,     # centavos de T$ POR JOGADOR elegível
-    "orcamento_semanal": 10_000_000,         # teto de T$ emitido por semana em TODAS as guerras (centavos)
+    "orcamento_semanal": 0,                  # teto de T$ emitido por semana em TODAS as guerras (centavos). INICIAL = 0: pontos, troféus, níveis e temporadas valem, nenhum T$ é emitido
     "teto_jogador_semana": 20_000,           # teto de T$ por jogador por semana
     "cooldown_mesmo_par_dias": 30, "max_guerras_mesmo_par": 2,
     "outlier_pct": 40.0,                     # resultado de um gráfico acima disso (% do capital) vai para revisão

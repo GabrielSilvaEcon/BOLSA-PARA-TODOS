@@ -26,6 +26,11 @@ def cenarios(monkeypatch):
     monkeypatch.setattr(W, "fonte_cenarios", lambda corrida: CENARIOS)
 
 
+@pytest.fixture
+def orcamento(db):
+    banco.cfg_gravar("clan_guerra", {"orcamento_semanal": 10_000_000})
+
+
 def dois_clas(n=5):
     a = fundar("u00@x", "ca", dados={"nome": "Alpha Clã", "sigla": "ALP"})
     for i in range(1, n):
@@ -269,7 +274,7 @@ def guerra_inteira(pnl_a=100.0, pnl_b=50.0):
     return a, b, bid
 
 
-def test_guerra_completa_apura_vencedor_paga_e_pontua(db):
+def test_guerra_completa_apura_vencedor_paga_e_pontua(db, orcamento):
     a, b, bid = guerra_inteira(120.0, 40.0)
     antes = {e: round(R.caixa_virtual(e) * 100) for e in A_EMAILS + B_EMAILS}
     r = W.avancar(bid, APOS)
@@ -290,7 +295,7 @@ def test_guerra_completa_apura_vencedor_paga_e_pontua(db):
     assert len(ws) == 10 and round(sum(x["valor"] for x in ws) * 100) == 5 * 15_000 + 5 * 5_000
 
 
-def test_apuracao_repetida_ou_simultanea_nao_duplica_nada(db):
+def test_apuracao_repetida_ou_simultanea_nao_duplica_nada(db, orcamento):
     a, b, bid = guerra_inteira()
     ok, erros = paralelo(5, lambda i: W.avancar(bid, APOS))
     assert not [e for e in erros if isinstance(e, tuple)], erros
@@ -313,7 +318,7 @@ def test_orcamento_semanal_e_teto_por_jogador_limitam_a_emissao(db):
     assert sum(x["valor"] for x in banco._selecionar("wg_creditos", {"tipo": "guerra"}, ["valor"])) * 100 == pytest.approx(sum(r["valor"] for r in rs))      # só sai o que foi autorizado e registrado
 
 
-def test_quem_jogou_menos_que_o_minimo_nao_recebe_t(db):
+def test_quem_jogou_menos_que_o_minimo_nao_recebe_t(db, orcamento):
     a, b, bid = guerra_aceita()
     for k, e in enumerate(A_EMAILS):
         for g in range(2 if e == "u04@x" else 5):
@@ -350,7 +355,7 @@ def test_empate_oficial_paga_empate(db):
     assert r["estado"] == "finalizada" and r["vencedor"] is None and S.cla(a)["pontos_guerra"] == 15 == S.cla(b)["pontos_guerra"]
 
 
-def test_suspeita_segura_emissao_ate_revisao_e_admin_libera_ou_nega(db):
+def test_suspeita_segura_emissao_ate_revisao_e_admin_libera_ou_nega(db, orcamento):
     a, b, bid = guerra_inteira(300.0, -300.0)                                 # resultados espelhados em todos os gráficos
     r = W.avancar(bid, APOS)
     assert "resultados_espelhados" in r["suspeitas"]
@@ -475,8 +480,45 @@ def test_partida_de_guerra_pelo_motor_vai_para_o_placar_e_nao_para_a_carteira(db
         API.app.dependency_overrides.clear()
 
 
-def test_balanco_de_emissao_mostra_uso_do_orcamento(db):
+def test_balanco_de_emissao_mostra_uso_do_orcamento(db, orcamento):
     a, b, bid = guerra_inteira()
     W.avancar(bid, APOS)
     bal = W.balanco_emissao(J["semana"])
     assert bal["emitido"] == 5 * 15_000 + 5 * 5_000 and bal["pagamentos"] == 10 and 0 < bal["uso_pct"] < 2 and bal["limitados"] == 0
+
+
+def test_orcamento_inicial_zero_mantem_pontos_ranking_e_conquistas_sem_emitir_t(db):
+    assert G.CONFIG_PADRAO["orcamento_semanal"] == 0 and W.config()["orcamento_semanal"] == 0
+    a, b, bid = guerra_inteira(120.0, 40.0)
+    antes = {e: round(R.caixa_virtual(e) * 100) for e in A_EMAILS + B_EMAILS}
+    r = W.avancar(bid, APOS)
+    assert r["estado"] == "finalizada" and r["vencedor"] == a
+    assert S.cla(a)["pontos_guerra"] == 30 and S.cla(a)["nivel"] == 1
+    assert W.ranking_temporada(G.temporada_de(J["sabado"]))["itens"][0]["clan_id"] == a and W.conquistas_do_cla(a)
+    assert all(r["valor"] == 0 for r in banco._selecionar("clan_battle_rewards", {"tipo": "ts"}, ["valor"]))          # nenhuma emissão
+    assert banco._selecionar("wg_creditos", {"tipo": "guerra"}, ["id"]) == [] and {e: round(R.caixa_virtual(e) * 100) for e in antes} == antes
+    assert W.detalhe(bid, "u00@x", APOS)["orcamento_ativo"] is False and W.balanco_emissao(J["semana"])["emitido"] == 0
+
+
+def test_investigacao_segura_pontos_e_t_mas_nao_o_resultado_e_fica_auditada(db, orcamento):
+    a, b, bid = guerra_inteira(120.0, 40.0)
+    W.avancar(bid, APOS)                                                  # finalizada e já paga
+    c = fundar("u20@x", "x20", dados={"nome": "Outro Clã", "sigla": "OTR"})
+    with pytest.raises(S.ErroCla, match="motivo"):
+        W.abrir_investigacao(bid, "admin@x", "curto", APOS)
+    W.abrir_investigacao(bid, "admin@x", "Denúncia de combinação entre os líderes", APOS)
+    assert estado(bid)["vencedor"] == a and W.detalhe(bid, "u00@x", APOS)["liberacao_financeira"] == "retida_investigacao"
+    assert "investigacao_aberta" in [h["tipo"] for h in S.historico(a, "u00@x")] and "investigacao_aberta" in [h["tipo"] for h in S.historico(b, "u10@x")]
+    W.liberar_revisao(bid, "admin@x", False, APOS)
+    assert W.detalhe(bid, "u00@x", APOS)["liberacao_financeira"] == "negada" and "revisao_negada" in [h["tipo"] for h in S.historico(a, "u00@x")]
+
+
+def test_chat_renova_a_presenca_do_membro(db):
+    import clan_social as K
+    cid = fundar()
+    entrar(cid, "u01@x")
+    K._ULTIMO_BATIMENTO.clear()
+    banco._atualizar("clan_members", {"clan_id": cid, "email": "u01@x"}, {"ultimo_acesso": "2000-01-01T00:00:00.000Z"})
+    K.ler_chat(cid, "u01@x", agora=T0 + timedelta(minutes=2))
+    d = S.detalhe(cid, "u00@x", T0 + timedelta(minutes=3))
+    assert {m["email"]: m["online"] for m in d["membros_lista"]}["u01@x"] is True

@@ -4214,3 +4214,16 @@ def clas_guerra_jogar(clan_id: str, bid: str, q: Quem = Depends(quem)) -> dict:
             return _enxuga(_com_solo(q, pk["partida_id"], lambda d, p2, cen2, m: _estado_solo(q, pk["partida_id"], d, p2, cen2, m)), None, None, None, None) | {"guerra": pk}
     reg = {"p": p, "cen": TD.referencia_corrida(cen, sum(map(ord, bid)) % 100000), "estado": {}}
     return _estado_solo(q, pid, reg, p, cen) | {"guerra": pk}
+
+
+class GuerraInvestigar(BaseModel):
+    motivo: str
+
+
+@app.post("/clas/guerras/{bid}/investigar")
+def clas_guerra_investigar(bid: str, b: GuerraInvestigar, q: Quem = Depends(quem)) -> dict:
+    """Retém pontos e T$ da guerra enquanto houver investigação (só administrador)."""
+    import clan_guerra as CG
+    if (q.conta or {}).get("papel") != "admin":
+        raise HTTPException(403, "Só administradores.")
+    return _guerra_op(CG.abrir_investigacao, bid, q.email, b.motivo)

@@ -448,6 +448,31 @@ def apurar(bid: str, agora: datetime | None = None) -> dict:
     return {"estado": novo, "vencedor": venc, "criterio": res["criterio"], "suspeitas": flags}
 
 
+def abrir_investigacao(bid: str, admin: str, motivo: str, agora: datetime | None = None) -> dict:
+    """Retém pontos e T$ de uma guerra enquanto houver investigação (mesmo sem suspeita automática). O resultado esportivo continua valendo. Fica auditado nos dois clãs."""
+    agora = _agora(agora)
+    b = guerra(bid)
+    d = _dados(b)
+    if b["estado"] != "finalizada" or d.get("revisao") in ("pendente",):
+        raise S.ErroCla("A guerra precisa estar finalizada e fora de revisão.")
+    if len(str(motivo or "").strip()) < 10:
+        raise S.ErroCla("Descreva o motivo da investigação.")
+    d["revisao"] = "pendente"
+    d.setdefault("suspeitas", [])
+    d["investigacao"] = {"por": admin, "motivo": str(motivo)[:300], "em": _iso(agora)}
+    if not _cas(b, {"dados": banco._js(d)}, "finalizada"):
+        raise S.ErroCla("A guerra mudou; tente de novo.")
+    for cl in (b["a_clan"], b["b_clan"]):
+        S._historico(cl, admin, "investigacao_aberta", {"guerra": bid, "motivo": str(motivo)[:200]}, agora)
+    return {"revisao": "pendente"}
+
+
+def liberacao_financeira(b: dict) -> str:
+    """Estado da liberação de pontos e T$, SEPARADO do resultado esportivo: ok | retida_investigacao | negada | liberada_apos_revisao."""
+    r = _dados(b).get("revisao")
+    return {"pendente": "retida_investigacao", "negada": "negada", "liberada": "liberada_apos_revisao"}.get(r, "ok")
+
+
 def liberar_revisao(bid: str, admin: str, aprovar: bool, agora: datetime | None = None) -> dict:
     """Decisão humana sobre uma guerra com suspeita: aprovar libera pontos e T$; negar mantém só o resultado esportivo (nenhuma emissão)."""
     agora = _agora(agora)
@@ -457,8 +482,11 @@ def liberar_revisao(bid: str, admin: str, aprovar: bool, agora: datetime | None 
         raise S.ErroCla("Esta guerra não está aguardando revisão.")
     d["revisao"] = "liberada" if aprovar else "negada"
     d["revisado_por"] = admin
+    d["revisado_em"] = _iso(agora)
     if not _cas(b, {"dados": banco._js(d)}, "finalizada"):
         raise S.ErroCla("A guerra mudou; tente de novo.")
+    for cl in (b["a_clan"], b["b_clan"]):
+        S._historico(cl, admin, "revisao_" + d["revisao"], {"guerra": bid, "suspeitas": d.get("suspeitas")}, agora)       # toda decisão fica na trilha dos dois clãs
     if aprovar:
         efeitos(bid, agora)
     return {"revisao": d["revisao"]}
@@ -605,7 +633,7 @@ def detalhe(bid: str, email: str, agora: datetime | None = None) -> dict:
     d = _dados(b)
     out = {"id": bid, "estado": b["estado"], "formato": b["formato"], "semana": b["semana"], "a": b["a_clan"], "b": b["b_clan"], "vencedor": b["vencedor"], "motivo": b["motivo_fim"],
            "inicio": b["inicio_em"], "fim": b["fim_em"], "placar": _placar_vivo(bid, b, cfg) if b["estado"] not in ("desafio", "cancelada") else None,
-           "suspeita_em_revisao": d.get("revisao") == "pendente", "meu_cla": cl}
+           "suspeita_em_revisao": d.get("revisao") == "pendente", "liberacao_financeira": liberacao_financeira(b), "orcamento_ativo": cfg["orcamento_semanal"] > 0, "meu_cla": cl}
     if b["estado"] in ("escalacao", "sabado", "domingo", "apurando", "finalizada", "anulada"):
         out["escalacao"] = [{"email": r["email"], "posicao": r["posicao"], "origem": r["origem"]} for r in roster(bid, cl)]
         mm = banco._selecionar("clan_battle_matches", {"battle_id": bid, "clan_id": cl}, ["email", "dia", "estado", "pontos_total", "resultado_liquido"], limite=500)
