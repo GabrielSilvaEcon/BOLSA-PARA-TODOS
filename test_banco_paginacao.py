@@ -73,3 +73,13 @@ def test_cache_de_config_vale_por_pouco_tempo_e_a_gravacao_invalida(db):
     assert banco.cfg_ler_cache("t_cfg", ttl_s=0) == {"a": 3}
     banco.cfg_apagar("t_cfg")
     assert banco.cfg_ler_cache("t_cfg") == {}
+
+
+def test_ordenar_por_coluna_repetida_nao_embaralha_as_paginas(db):
+    with sqlite3.connect(db) as c:
+        c.execute("insert into contas (id,email,nome,papel,status,email_verificado,provedor,criado_em) values ('u','u@x','u','usuario','ativa',1,'g','2026-01-01T00:00:00.000Z')")
+        c.executemany("insert into wg_creditos (id,email,conta_id,chave,tipo,valor,dia,descricao,criado_em) values (?,?,?,?,?,?,?,?,?)",
+                      ((f"id{i:06d}", "u@x", "u", f"k{i}", "bonus", 1.0, f"2026-01-{(i % 5) + 1:02d}", "", "x") for i in range(3500)))   # `dia` só tem 5 valores
+    banco.TETO_LINHAS_SIMULADO = 1000
+    r = banco._selecionar_todos("wg_creditos", {"email": "u@x"}, ["chave"], ordem="dia")
+    assert len(r) == 3500 and len({x["chave"] for x in r}) == 3500 and list(r[0]) == ["chave"]
