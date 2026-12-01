@@ -248,10 +248,21 @@ def _criar_cenarios(b: dict, dia: str, n_pos: int, cfg: dict) -> None:
                 pass
 
 
-def avancar(bid: str, agora: datetime | None = None) -> dict:
+def precisa_avancar(b: dict, agora: datetime) -> bool:
+    """O calendário exige alguma ação agora? Evita reler a guerra e refazer verificações em toda consulta (o hub atualiza várias vezes por minuto)."""
+    e = b["estado"]
+    if e in ("finalizada", "anulada", "cancelada"):
+        return False
+    if e == "apurando":
+        return True
+    fase = G.fase_no_tempo(_janela(b), agora)
+    return {"desafio": fase != "escalacao", "escalacao": fase != "escalacao", "sabado": fase != "sabado", "domingo": fase != "domingo"}.get(e, True)
+
+
+def avancar(bid: str, agora: datetime | None = None, b0: dict | None = None) -> dict:
     agora, cfg = _agora(agora), config()
-    for _ in range(6):                                   # no máximo alguns saltos de estado por chamada
-        b = guerra(bid)
+    for volta in range(6):                               # no máximo alguns saltos de estado por chamada
+        b = b0 if (volta == 0 and b0 is not None) else guerra(bid)
         e = b["estado"]
         if e in ("finalizada", "anulada", "cancelada"):
             return {"estado": e}
@@ -645,25 +656,38 @@ def _placar_vivo(bid: str, b: dict, cfg: dict) -> dict:
     return {cl: G.placar_cla([_score_de(m) for m in ms if m["clan_id"] == cl], esp) for cl in (b["a_clan"], b["b_clan"])}
 
 
-def detalhe(bid: str, email: str, agora: datetime | None = None) -> dict:
-    """Visível aos membros dos dois clãs: andamento/resultado por clã. Pontuação individual: só do próprio clã."""
+def detalhe(bid: str, email: str, agora: datetime | None = None, batalha: dict | None = None, meu_clan: str | None = None) -> dict:
+    """Visível aos membros dos dois clãs: andamento/resultado por clã. Pontuação individual: só do próprio clã.
+    Consultas (hub atualizando a cada 30 s): guerra (se não vier pronta) + clã do jogador (se não vier validado) + partidas + escalação + nomes."""
     agora, cfg = _agora(agora), config()
-    avancar(bid, agora)
-    b = guerra(bid)
-    cl = next((c for c in (b["a_clan"], b["b_clan"]) if S.membro(c, email)), None)
-    if not cl:
+    b = batalha if batalha is not None else guerra(bid)
+    if precisa_avancar(b, agora):
+        avancar(bid, agora, b)
+        b = guerra(bid)
+    cl = meu_clan
+    if cl is None:
+        m = S.meu_cla(email)
+        cl = m["clan_id"] if m and m["clan_id"] in (b["a_clan"], b["b_clan"]) else None
+    if cl not in (b["a_clan"], b["b_clan"]):
         raise S.ErroCla("Só membros dos clãs desta guerra veem os detalhes.")
     d = _dados(b)
+    ativo = b["estado"] not in ("desafio", "cancelada")
+    ms = banco._selecionar_todos("clan_battle_matches", {"battle_id": bid}, ["clan_id", "email", "dia", "estado", "pontos_total", "resultado_liquido", "drawdown", "ops_lucrativas", "n_ops",
+                                                                         "pontos_estrategicos", "retorno_pct", "aproveitamento"]) if ativo else []
+    nomes = {c["id"]: c for c in banco._selecionar("clan_clans", {"id": ("in", [b["a_clan"], b["b_clan"]])}, ["id", "nome", "sigla"], limite=2)}
+    esp = _esperadas(b, cfg)
     out = {"id": bid, "estado": b["estado"], "formato": b["formato"], "semana": b["semana"], "a": b["a_clan"], "b": b["b_clan"], "vencedor": b["vencedor"], "motivo": b["motivo_fim"],
-           "inicio": b["inicio_em"], "fim": b["fim_em"], "placar": _placar_vivo(bid, b, cfg) if b["estado"] not in ("desafio", "cancelada") else None,
+           "inicio": b["inicio_em"], "fim": b["fim_em"],
+           "placar": {c: G.placar_cla([_score_de(m) for m in ms if m["clan_id"] == c and m["estado"] == "finalizada"], esp) for c in (b["a_clan"], b["b_clan"])} if ativo else None,
            "suspeita_em_revisao": d.get("revisao") == "pendente", "liberacao_financeira": liberacao_financeira(b), "orcamento_ativo": cfg["orcamento_semanal"] > 0, "meu_cla": cl,
            "graficos_por_dia": cfg["graficos_por_jogador"], "classificados_domingo": (d.get("domingo") or {}).get(cl), "resultado": d.get("resultado"),
-           "clas": {c: {"nome": (S.cla(c) or {}).get("nome"), "sigla": (S.cla(c) or {}).get("sigla")} for c in (b["a_clan"], b["b_clan"])}}
+           "clas": {c: {"nome": (nomes.get(c) or {}).get("nome"), "sigla": (nomes.get(c) or {}).get("sigla")} for c in (b["a_clan"], b["b_clan"])}}
     if b["estado"] in ("escalacao", "sabado", "domingo", "apurando", "finalizada", "anulada"):
         out["escalacao"] = [{"email": r["email"], "posicao": r["posicao"], "origem": r["origem"]} for r in roster(bid, cl)]
-        mm = banco._selecionar_todos("clan_battle_matches", {"battle_id": bid, "clan_id": cl}, ["email", "dia", "estado", "pontos_total", "resultado_liquido"])
         por: dict[str, dict] = {}
-        for m in mm:
+        for m in ms:
+            if m["clan_id"] != cl:
+                continue
             x = por.setdefault(m["email"], {"jogadas": 0, "pontos": 0.0})
             if m["estado"] == "finalizada":
                 x["jogadas"] += 1
@@ -700,13 +724,13 @@ def conquistas_do_cla(clan_id: str) -> list[dict]:
 
 
 def guerra_atual(clan_id: str, email: str, agora: datetime | None = None) -> dict | None:
+    """Guerra viva do clã com UMA consulta por lado (estado em lista) e a linha já carregada passada adiante."""
     if not S.membro(clan_id, email):
         raise S.ErroCla("Só membros veem a guerra do clã.")
-    for st in ESTADOS_ATIVOS:
-        for col in ("a_clan", "b_clan"):
-            r = banco._selecionar("clan_battles", {col: clan_id, "estado": st}, ["id"], limite=1)
-            if r:
-                return detalhe(r[0]["id"], email, agora)
+    for col in ("a_clan", "b_clan"):
+        r = banco._selecionar("clan_battles", {col: clan_id, "estado": ("in", list(ESTADOS_ATIVOS))}, None, limite=1)
+        if r:
+            return detalhe(r[0]["id"], email, agora, batalha=r[0], meu_clan=clan_id)
     return None
 
 
