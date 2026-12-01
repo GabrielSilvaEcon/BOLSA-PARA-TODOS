@@ -633,7 +633,9 @@ def detalhe(bid: str, email: str, agora: datetime | None = None) -> dict:
     d = _dados(b)
     out = {"id": bid, "estado": b["estado"], "formato": b["formato"], "semana": b["semana"], "a": b["a_clan"], "b": b["b_clan"], "vencedor": b["vencedor"], "motivo": b["motivo_fim"],
            "inicio": b["inicio_em"], "fim": b["fim_em"], "placar": _placar_vivo(bid, b, cfg) if b["estado"] not in ("desafio", "cancelada") else None,
-           "suspeita_em_revisao": d.get("revisao") == "pendente", "liberacao_financeira": liberacao_financeira(b), "orcamento_ativo": cfg["orcamento_semanal"] > 0, "meu_cla": cl}
+           "suspeita_em_revisao": d.get("revisao") == "pendente", "liberacao_financeira": liberacao_financeira(b), "orcamento_ativo": cfg["orcamento_semanal"] > 0, "meu_cla": cl,
+           "graficos_por_dia": cfg["graficos_por_jogador"], "classificados_domingo": (d.get("domingo") or {}).get(cl), "resultado": d.get("resultado"),
+           "clas": {c: {"nome": (S.cla(c) or {}).get("nome"), "sigla": (S.cla(c) or {}).get("sigla")} for c in (b["a_clan"], b["b_clan"])}}
     if b["estado"] in ("escalacao", "sabado", "domingo", "apurando", "finalizada", "anulada"):
         out["escalacao"] = [{"email": r["email"], "posicao": r["posicao"], "origem": r["origem"]} for r in roster(bid, cl)]
         mm = banco._selecionar("clan_battle_matches", {"battle_id": bid, "clan_id": cl}, ["email", "dia", "estado", "pontos_total", "resultado_liquido"], limite=500)

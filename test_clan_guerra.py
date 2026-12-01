@@ -412,6 +412,7 @@ def test_temporada_divisao_ranking_conquistas_e_historico(db):
         W.historico(a, "u15@x")
     d = W.detalhe(bid, "u00@x", APOS)
     assert d["estado"] == "finalizada" and d["placar"][a]["total"] > d["placar"][b]["total"] and "capital" not in str(d).lower()
+    assert d["clas"][a]["nome"] == "Alpha Clã" and d["graficos_por_dia"] == 5 and len(d["classificados_domingo"]) == 2 and d["resultado"]["estado"] == "vitoria"
     with pytest.raises(S.ErroCla, match="Só membros"):
         W.detalhe(bid, "u20@x", APOS)
     assert W.recalcular_cla(a, APOS)["pontos"] == 30 and W.recalcular_cla(a, APOS)["pontos"] == 30       # refazer não soma de novo

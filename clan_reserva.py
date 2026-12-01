@@ -372,6 +372,12 @@ def taxas() -> list[dict]:
     return [{"vigencia": _epoch(r["vigencia"]), "taxa_aa": r["taxa_aa"], "fonte": r["fonte"]} for r in rows]
 
 
+def taxa_atual() -> dict | None:
+    """Última taxa conhecida (a que vale hoje) e de onde veio, para a tela mostrar. None se ainda não há nenhuma (nunca se inventa)."""
+    rows = banco._selecionar("clan_reserve_rates", None, ["vigencia", "taxa_aa", "fonte", "coletada_em"], ordem="vigencia", desc=True, limite=1)
+    return rows[0] if rows else None
+
+
 def registrar_taxa(vigencia_iso: str, taxa_aa: str, fonte: str, agora: datetime | None = None) -> bool:
     """Grava uma taxa vigente a partir de `vigencia_iso` (imutável: a mesma vigência não é sobrescrita nem retroage). True se gravou."""
     t = RC.D(taxa_aa)

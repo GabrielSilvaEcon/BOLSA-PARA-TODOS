@@ -3689,7 +3689,7 @@ def _chave_ok(b: ReservaOp) -> str:
 def reserva_minha(clan_id: str, q: Quem = Depends(quem)) -> dict:
     """Minha Reserva neste clã (saldos em centavos) e o agregado do clã, sem saldos individuais de outras pessoas."""
     import clan_reserva as CR
-    return {"minha": CR.resumo(clan_id, q.email), "cla": CR.visao_cla(clan_id)}
+    return {"minha": CR.resumo(clan_id, q.email), "cla": CR.visao_cla(clan_id), "selic": CR.taxa_atual()}
 
 
 @app.get("/clas/{clan_id}/reserva/extrato")
