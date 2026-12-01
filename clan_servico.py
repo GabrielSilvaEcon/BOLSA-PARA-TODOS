@@ -186,8 +186,13 @@ def criar(email: str, dados: dict, deposito: int, chave: str, agora: datetime | 
 
 
 def _estornar_taxa(email, clan_id, taxa, agora):
-    if taxa:
-        R._mov_carteira_tipo(email, f"clan:taxa-est:{clan_id}", taxa, "Estorno da taxa de criação de clã", agora, {"op": "estorno_taxa", "clan_id": clan_id}, "taxa")
+    """Devolve a taxa de criação SÓ se ela foi de fato cobrada, e exatamente o valor cobrado (nunca pelo valor atual da configuração, nunca a quem não pagou)."""
+    deb = banco._selecionar("wg_creditos", {"chave": f"clan:taxa:{clan_id}"}, ["email", "valor"], limite=1)
+    if not deb:
+        return
+    centavos = round(-float(deb[0]["valor"]) * 100)
+    if centavos > 0:
+        R._mov_carteira_tipo(deb[0]["email"], f"clan:taxa-est:{clan_id}", centavos, "Estorno da taxa de criação de clã", agora, {"op": "estorno_taxa", "clan_id": clan_id}, "taxa")
 
 
 def _concluir_criacao(c: dict, email: str, deposito: int, chave: str, agora: datetime) -> dict:
