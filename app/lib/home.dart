@@ -1,3 +1,4 @@
+import 'cla/cla_inicio.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -402,6 +403,7 @@ class _HomeTelaState extends State<HomeTela> {
       ('assets/home/ic_carteira.webp', 'Carteira', null, () => _abrir(CarteiraTela(api: widget.api))),
       ('assets/home/ic_missoes.webp', 'Missões', faltam > 0 ? '$faltam' : null, () => _abrir(MissoesTela(api: widget.api))),
       ('assets/home/ic_loja.webp', 'Loja', null, () => abrirAba(4)),
+      ('assets/ranking/ouro.webp', 'Clãs', null, () => _abrir(ClaInicio(api: widget.api))),
     ];
     return SizedBox(
       height: 232,

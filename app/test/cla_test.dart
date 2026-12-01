@@ -1,0 +1,675 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tickerhunters/api.dart';
+import 'package:tickerhunters/cla/cla_api.dart';
+import 'package:tickerhunters/cla/cla_chat_controle.dart';
+import 'package:tickerhunters/cla/cla_guerra.dart';
+import 'package:tickerhunters/cla/cla_inicio.dart';
+import 'package:tickerhunters/cla/cla_reserva.dart';
+import 'package:tickerhunters/cla/cla_social.dart';
+import 'package:tickerhunters/cla/cla_tema.dart';
+
+typedef Rota = dynamic Function(Map<String, dynamic>? corpo);
+
+/// Servidor falso: rotas "GET /caminho" / "POST /caminho" (casa por prefixo, sem a query). Guarda todas as chamadas para os testes conferirem.
+class ApiFalsa extends Api {
+  ApiFalsa(this.rotas) : super(tokenAtual: () => null);
+  final Map<String, Rota> rotas;
+  final List<String> chamadas = [];
+  final List<Map<String, dynamic>?> corpos = [];
+
+  dynamic _achar(String metodo, String caminho, Map<String, dynamic>? corpo) {
+    chamadas.add('$metodo $caminho');
+    corpos.add(corpo);
+    final semQuery = caminho.split('?').first;
+    final f = rotas['$metodo $caminho'] ?? rotas['$metodo $semQuery'];
+    if (f == null) throw ApiErro('rota não prevista: $metodo $caminho');
+    return f(corpo);
+  }
+
+  @override
+  Future<Map<String, dynamic>> get(String caminho) async => Map<String, dynamic>.from(_achar('GET', caminho, null) as Map);
+  @override
+  Future<Map<String, dynamic>> post(String caminho, [Map<String, dynamic>? corpo]) async => Map<String, dynamic>.from(_achar('POST', caminho, corpo) as Map);
+  int quantas(String prefixo) => chamadas.where((c) => c.startsWith(prefixo)).length;
+}
+
+Map<String, dynamic> membro(String email, String cargo, {bool online = false}) => {'email': email, 'nome': email.split('@').first, 'cargo': cargo, 'desde': '2026-03-01T10:00:00.000Z', 'online': online};
+
+Map<String, dynamic> detalheCla({String? cargo = 'lider', int membros = 3}) => {
+      'id': 'c1', 'nome': 'Lobos do Mercado', 'sigla': 'LBM', 'lema': 'Caçamos juntos', 'descricao': 'Clã de teste', 'brasao': 'lobo', 'capa': '', 'publico': 1, 'deposito_minimo': 20000, 'nivel': 2, 'pontos_guerra': 130, 'membros': membros,
+      'regras': {}, 'meu_cargo': cargo,
+      if (cargo != null) 'membros_lista': [membro('ana@x', 'lider', online: true), membro('bia@x', 'oficial'), membro('caio@x', 'membro', online: true)],
+    };
+
+Future<void> montar(WidgetTester t, Widget w, {Size tela = const Size(390, 844)}) async {
+  t.view.physicalSize = tela;
+  t.view.devicePixelRatio = 1;
+  addTearDown(t.view.resetPhysicalSize);
+  await t.pumpWidget(MaterialApp(home: KeyedSubtree(key: UniqueKey(), child: w)));
+  await t.pump(const Duration(milliseconds: 50));
+}
+
+Future<void> fundo(WidgetTester t) async {
+  for (final e in [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused]) {
+    t.binding.handleAppLifecycleStateChanged(e);
+  }
+}
+
+Future<void> frente(WidgetTester t) async {
+  for (final e in [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed]) {
+    t.binding.handleAppLifecycleStateChanged(e);
+  }
+}
+
+void main() {
+  group('formatos e utilitários', () {
+    test('centavos viram T\$ só para mostrar', () {
+      expect(tcentavos(123456), 'T\$ 1.234,56');
+      expect(tcentavos(5), 'T\$ 0,05');
+      expect(tcentavos(-250, sinal: true), '−T\$ 2,50');
+      expect(tcentavos(1000, sinal: true), '+T\$ 10,00');
+      expect(tcentavos(null), 'T\$ 0,00');
+    });
+    test('data em horário de Brasília', () => expect(dataBr('2026-03-14T03:00:00.000Z'), '14/03 00:00'));
+    test('valor digitado vira centavos (vírgula e ponto de milhar)', () {
+      expect(paraCentavos('1.234,56'), 123456);
+      expect(paraCentavos('200'), 20000);
+      expect(paraCentavos('T\$ 10,5'), 1050);
+      expect(paraCentavos(''), isNull);
+      expect(paraCentavos('abc'), isNull);
+      expect(paraCentavos('0'), isNull);
+    });
+    test('chaves de operação são únicas e longas o bastante', () {
+      final a = {for (var i = 0; i < 200; i++) chaveOp()};
+      expect(a.length, 200);
+      expect(a.first.length, greaterThanOrEqualTo(8));
+    });
+    test('cache expira e invalida por prefixo', () {
+      var agora = DateTime(2026, 1, 1, 12);
+      final c = CacheCla(validade: const Duration(seconds: 30), agora: () => agora);
+      c.gravar('/clas/meu', {'a': 1});
+      c.gravar('/clas/x', {'b': 2});
+      expect(c.ler('/clas/meu'), {'a': 1});
+      agora = agora.add(const Duration(seconds: 31));
+      expect(c.ler('/clas/meu'), isNull);
+      c.gravar('/clas/meu', {'a': 1});
+      c.gravar('/outro', {'z': 1});
+      c.invalidar('/clas');
+      expect(c.ler('/clas/meu'), isNull);
+      expect(c.ler('/outro'), isNotNull);
+    });
+  });
+
+  group('estado do chat (sem tela)', () {
+    Map<String, dynamic> m(String id, String em, {bool removida = false}) => {'id': id, 'de': 'a@x', 'texto': 't$id', 'removida': removida, 'em': em};
+
+    test('junta por id: o cursor inclusivo traz repetida e ela não duplica', () {
+      final e = ChatEstado();
+      expect(e.aplicar({'itens': [m('1', '2026-03-01T10:00:00.000Z'), m('2', '2026-03-01T10:00:05.000Z')], 'cursor': '2026-03-01T10:00:05.000Z', 'tem_mais_antigas': true, 'proximo_ms': 5000}), 2);
+      expect(e.aplicar({'itens': [m('2', '2026-03-01T10:00:05.000Z'), m('3', '2026-03-01T10:00:09.000Z')], 'cursor': '2026-03-01T10:00:09.000Z'}), 1);
+      expect(e.itens.map((x) => x['id']), ['1', '2', '3']);
+      expect(e.cursor, '2026-03-01T10:00:09.000Z');
+      expect(e.temMaisAntigas, true);
+    });
+    test('mensagens antigas entram no começo e atualizam o "tem mais"', () {
+      final e = ChatEstado()..aplicar({'itens': [m('5', '2026-03-01T10:00:50.000Z')], 'cursor': '2026-03-01T10:00:50.000Z', 'tem_mais_antigas': true});
+      e.aplicar({'itens': [m('3', '2026-03-01T10:00:30.000Z'), m('4', '2026-03-01T10:00:40.000Z')], 'cursor': '2026-03-01T10:00:50.000Z', 'tem_mais_antigas': false}, antigas: true);
+      expect(e.itens.map((x) => x['id']), ['3', '4', '5']);
+      expect(e.temMaisAntigas, false);
+      expect(e.maisAntiga, '2026-03-01T10:00:30.000Z');
+    });
+    test('mensagem removida pela moderação atualiza a que já estava na lista', () {
+      final e = ChatEstado()..aplicar({'itens': [m('1', '2026-03-01T10:00:00.000Z')], 'cursor': 'x'});
+      e.aplicar({'itens': [m('1', '2026-03-01T10:00:00.000Z', removida: true)], 'cursor': 'x'});
+      expect(e.itens.single['removida'], true);
+    });
+    test('o ritmo do servidor é respeitado dentro de limites', () {
+      expect((ChatEstado()..aplicar({'itens': [], 'proximo_ms': 100})).proximoMs, 2000);
+      expect((ChatEstado()..aplicar({'itens': [], 'proximo_ms': 999999})).proximoMs, 60000);
+    });
+  });
+
+  group('polling: só com tela à frente e app em primeiro plano', () {
+    testWidgets('consulta no ritmo, para em segundo plano e volta ao retomar', (t) async {
+      var visivel = true;
+      final p = Polling(consultar: () async => const Duration(seconds: 5), visivel: () => visivel)..iniciar();
+      await t.pump(const Duration(seconds: 5));
+      await t.pump(const Duration(seconds: 5));
+      expect(p.consultas, 2); // 2 consultas em 10 s
+      await fundo(t);
+      await t.pump(const Duration(seconds: 60));
+      expect(p.consultas, 2); // 60 s em segundo plano: nenhuma consulta
+      await frente(t);
+      await t.pump(const Duration(milliseconds: 10));
+      expect(p.consultas, 3); // voltou: atualiza na hora
+      visivel = false; // outra tela por cima
+      await t.pump(const Duration(seconds: 20));
+      expect(p.consultas, 3);
+      visivel = true;
+      await t.pump(const Duration(seconds: 5));
+      expect(p.consultas, 4);
+      p.parar();
+      await t.pump(const Duration(seconds: 30));
+      expect(p.consultas, 4);
+    });
+  });
+
+  group('telas', () {
+    testWidgets('início sem clã: convites, buscar e criar; sem estourar em tela pequena', (t) async {
+      final api = ApiFalsa({
+        'GET /clas/meu': (_) => {'cla': null, 'convites': [{'clan_id': 'c9', 'nome': 'Águias', 'sigla': 'AGL', 'de': 'x@x', 'deposito_minimo': 30000, 'expira_em': '2026-03-10T10:00:00.000Z'}]},
+      });
+      await montar(t, ClaInicio(api: api), tela: const Size(360, 640));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(t.takeException(), isNull);
+      expect(find.text('Entre para um clã'), findsOneWidget);
+      expect(find.text('Buscar clãs'), findsOneWidget);
+      expect(find.text('Criar meu clã'), findsOneWidget);
+      expect(find.text('Convites recebidos'.toUpperCase()), findsOneWidget);
+      expect(find.text('Águias [AGL]'), findsOneWidget);
+      expect(find.textContaining('T\$ 300,00'), findsOneWidget);
+    });
+
+    testWidgets('início com clã: cartão, atalhos, selo de não lidas e gestão só para líder/oficial', (t) async {
+      final api = ApiFalsa({
+        'GET /clas/meu': (_) => {'cla': detalheCla(), 'convites': []},
+        'GET /clas/c1/nao-lidas': (_) => {'chat': 3, 'privadas': {'bia@x': 2}},
+      });
+      await montar(t, ClaInicio(api: api));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('Lobos do Mercado'), findsOneWidget);
+      expect(find.text('Chat do clã'), findsOneWidget);
+      expect(find.text('Reserva do Clã'), findsOneWidget);
+      expect(find.text('Guerra'), findsOneWidget);
+      expect(find.text('3'), findsOneWidget); // selo do chat
+      expect(find.text('2'), findsWidgets); // selo das privadas (e nível)
+      expect(find.text('Moderação'), findsOneWidget);
+      final api2 = ApiFalsa({'GET /clas/meu': (_) => {'cla': detalheCla(cargo: 'membro'), 'convites': []}, 'GET /clas/c1/nao-lidas': (_) => {'chat': 0, 'privadas': {}}});
+      await montar(t, ClaInicio(api: api2));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('Moderação'), findsNothing);
+      expect(find.text('Recrutamento'), findsNothing);
+    });
+
+    testWidgets('início: erro do servidor mostra "Tentar de novo" e recarrega', (t) async {
+      var falha = true;
+      final api = ApiFalsa({'GET /clas/meu': (_) => falha ? throw ApiErro('Servidor indisponível') : {'cla': null, 'convites': []}});
+      await montar(t, ClaInicio(api: api));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('Servidor indisponível'), findsOneWidget);
+      falha = false;
+      await t.tap(find.text('Tentar de novo'));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('Entre para um clã'), findsOneWidget);
+    });
+
+    testWidgets('busca: pagina, espera parar de digitar e mostra vazio', (t) async {
+      var pedidos = <String>[];
+      final api = ApiFalsa({
+        'GET /clas': (_) => {'itens': [{'id': 'c1', 'nome': 'Lobos', 'sigla': 'LBO', 'lema': 'x', 'brasao': 'lobo', 'publico': 1, 'nivel': 3, 'membros': 12, 'posicao': 1}], 'tem_mais': true},
+      });
+      await montar(t, ClaBusca(api: api, cla: ClaApi(api)));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('Lobos [LBO]'), findsOneWidget);
+      expect(find.text('Carregar mais'), findsOneWidget);
+      pedidos = List.of(api.chamadas);
+      await t.enterText(find.byType(TextField), 'l');
+      await t.enterText(find.byType(TextField), 'lo');
+      await t.enterText(find.byType(TextField), 'lob');
+      await t.pump(const Duration(milliseconds: 600));
+      expect(api.chamadas.length - pedidos.length, 1); // 3 toques no teclado, 1 só consulta
+      expect(api.chamadas.last, contains('busca=lob'));
+    });
+
+    testWidgets('busca sem resultados', (t) async {
+      final api = ApiFalsa({'GET /clas': (_) => {'itens': [], 'tem_mais': false}});
+      await montar(t, ClaBusca(api: api, cla: ClaApi(api)));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('Nenhum clã encontrado.'), findsOneWidget);
+    });
+
+    testWidgets('criar clã envia a mesma chave se tocar de novo e mostra o erro do servidor', (t) async {
+      var n = 0;
+      final api = ApiFalsa({'POST /clas': (c) => n++ == 0 ? throw ApiErro('Já existe um clã com esse nome.') : {'clan_id': 'cNovo', 'nome': 'X', 'sigla': 'XXX'}, 'GET /clas/cNovo': (_) => detalheCla(), 'GET /clas/c1/historico': (_) => {'itens': []}});
+      await montar(t, ClaCriar(api: api, cla: ClaApi(api)), tela: const Size(390, 1500));
+      await t.enterText(find.widgetWithText(TextField, 'Nome do clã'), 'Lobos');
+      await t.enterText(find.widgetWithText(TextField, 'Sigla (2 a 4 letras)'), 'lbo');
+      await t.ensureVisible(find.widgetWithText(FilledButton, 'Criar clã'));
+      await t.tap(find.widgetWithText(FilledButton, 'Criar clã'));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('Já existe um clã com esse nome.'), findsOneWidget);
+      await t.tap(find.widgetWithText(FilledButton, 'Criar clã'));
+      await t.pump(const Duration(milliseconds: 200));
+      final posts = [for (var i = 0; i < api.chamadas.length; i++) if (api.chamadas[i] == 'POST /clas') api.corpos[i]!];
+      expect(posts.length, 2);
+      expect(posts[0]['chave'], posts[1]['chave']); // retry = mesma operação: o servidor não cria dois clãs nem cobra duas vezes
+      expect(posts[0]['deposito'], 50000);
+      expect(posts[0]['deposito_minimo'], 20000);
+      expect(posts[0]['nome'], 'Lobos');
+    });
+
+    testWidgets('perfil de quem não é membro: entrar manda depósito em centavos com chave estável', (t) async {
+      var tentativa = 0;
+      final api = ApiFalsa({
+        'GET /clas/c1': (_) => detalheCla(cargo: null),
+        'POST /clas/c1/entrar': (c) => tentativa++ == 0 ? throw ApiErro('Saldo insuficiente na Carteira.') : {'clan_id': 'c1', 'cargo': 'membro'},
+        'POST /clas/c1/solicitar': (_) => {'ok': true},
+      });
+      await montar(t, ClaPerfil(api: api, clanId: 'c1', cla: ClaApi(api)));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('Lobos do Mercado [LBM]'), findsOneWidget);
+      expect(find.text('Entrar no clã'), findsOneWidget);
+      expect(find.text('Sair do clã'), findsNothing);
+      expect(find.text('O histórico é visível só para membros.'), findsOneWidget);
+      await t.tap(find.text('Entrar no clã'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Depositar e entrar'));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(find.text('Saldo insuficiente na Carteira.'), findsOneWidget);
+      api.rotas['GET /clas/c1'] = (_) => detalheCla();
+      api.rotas['GET /clas/c1/historico'] = (_) => {'itens': []};
+      await t.pump(const Duration(seconds: 5));
+      await t.tap(find.text('Entrar no clã'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Depositar e entrar'));
+      await t.pump(const Duration(milliseconds: 300));
+      final posts = [for (var i = 0; i < api.chamadas.length; i++) if (api.chamadas[i] == 'POST /clas/c1/entrar') api.corpos[i]!];
+      expect(posts.length, 2);
+      expect(posts[0]['chave'], posts[1]['chave']);
+      expect(posts[0]['deposito'], 20000); // sugerido = mínimo do clã, em centavos
+    });
+
+    testWidgets('perfil de membro: lista com cargo e online; líder vê ações de cargo, expulsão só abre votação', (t) async {
+      final api = ApiFalsa({'GET /clas/c1': (_) => detalheCla(), 'GET /clas/c1/historico': (_) => {'itens': [{'tipo': 'entrou', 'email': 'caio@x', 'criado_em': '2026-03-02T10:00:00.000Z', 'detalhe': {}}]}, 'POST /clas/c1/expulsao': (_) => {'votacao_id': 'v1'}});
+      await montar(t, ClaPerfil(api: api, clanId: 'c1', cla: ClaApi(api)));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(find.text('Membros (3)'.toUpperCase()), findsOneWidget);
+      expect(find.text('Oficial'), findsOneWidget);
+      expect(find.text('Sair do clã'), findsOneWidget);
+      expect(find.text('Entrou no clã'), findsOneWidget);
+      expect(find.byIcon(Icons.gavel_rounded), findsNWidgets(2)); // não aparece para o próprio líder
+      expect(find.byTooltip('Abrir votação de expulsão'), findsNWidgets(2));
+    });
+
+    testWidgets('reserva: mostra o que o servidor calcula, nunca saldos alheios, e envia chave nas operações', (t) async {
+      final api = ApiFalsa({
+        'GET /clas/c1/reserva': (_) => {
+              'minha': {'aberta': true, 'capital': 100000, 'disponivel': 2500, 'deposito_inicial': 100000, 'reinvestir': false, 'desde': '2026-03-01T10:00:00.000Z', 'config': {}},
+              'cla': {'capital_total': 500000, 'contas': 5, 'ultimo_fechamento': null},
+              'selic': {'taxa_aa': '0.1475', 'vigencia': '2026-02-01T03:00:00.000Z', 'fonte': 'BCB SGS 432 (meta Selic, % a.a.)'},
+            },
+        'GET /clas/c1/reserva/extrato': (_) => {'itens': [{'seq': 2, 'tipo': 'dividendo', 'delta_capital': 0, 'delta_disponivel': 800, 'criado_em': '2026-03-09T03:20:00.000Z'}, {'seq': 1, 'tipo': 'deposito', 'delta_capital': 100000, 'delta_disponivel': 0, 'criado_em': '2026-03-01T10:00:00.000Z'}]},
+        'POST /clas/c1/reserva/sacar': (_) => {'pago': 2500},
+      });
+      await montar(t, ClaReserva(api: ClaApi(api), clanId: 'c1'), tela: const Size(390, 2200));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(t.takeException(), isNull);
+      expect(find.text('T\$ 1.000,00'), findsWidgets);
+      expect(find.text('T\$ 25,00'), findsOneWidget);
+      expect(find.textContaining('14.75% a.a.'), findsOneWidget);
+      expect(find.textContaining('BCB SGS 432'), findsOneWidget);
+      expect(find.text('Dividendo do clã'), findsOneWidget);
+      expect(find.text('+T\$ 8,00'), findsOneWidget);
+      expect(find.textContaining('Funcionalidade educacional'), findsOneWidget);
+      expect(find.textContaining('nunca são exibidos'), findsOneWidget);
+      await t.tap(find.text('Sacar rendimentos'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField), '25,00');
+      await t.tap(find.text('Sacar'));
+      await t.pump(const Duration(milliseconds: 300));
+      final i = api.chamadas.indexOf('POST /clas/c1/reserva/sacar');
+      expect(api.corpos[i]!['valor'], 2500);
+      expect((api.corpos[i]!['chave'] as String).length, greaterThan(8));
+    });
+
+    testWidgets('reserva sem conta aberta: estado vazio, sem botões de saque', (t) async {
+      final api = ApiFalsa({'GET /clas/c1/reserva': (_) => {'minha': {'aberta': false, 'config': {}}, 'cla': {'capital_total': 0, 'contas': 0}, 'selic': null}});
+      await montar(t, ClaReserva(api: ClaApi(api), clanId: 'c1'));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(find.textContaining('Você não tem Reserva aberta'), findsOneWidget);
+      expect(find.text('Resgate parcial'), findsNothing);
+      expect(find.textContaining('Taxa de referência ainda não coletada'), findsOneWidget);
+    });
+
+    testWidgets('mural: fixadas primeiro; só quem pode vê o botão de publicar', (t) async {
+      final api = ApiFalsa({'GET /clas/c1/mural': (_) => {'fixadas': [{'id': 'f1', 'autor': 'ana@x', 'titulo': 'Regras', 'texto': 'Respeite todos', 'tipo': 'aviso', 'fixado': 1, 'criado_em': '2026-03-01T10:00:00.000Z'}], 'itens': [{'id': 'p1', 'autor': 'bia@x', 'titulo': '', 'texto': 'Guerra no sábado', 'tipo': 'comunicado', 'fixado': 0, 'criado_em': '2026-03-05T10:00:00.000Z'}], 'tem_mais': false}});
+      await montar(t, ClaMural(api: ClaApi(api), clanId: 'c1', pode: true));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(find.text('Regras'), findsOneWidget);
+      expect(find.byIcon(Icons.push_pin), findsOneWidget);
+      expect(find.text('Guerra no sábado'), findsOneWidget);
+      expect(find.byIcon(Icons.add_circle_outline), findsOneWidget);
+      await montar(t, ClaMural(api: ClaApi(api), clanId: 'c1', pode: false));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(find.byIcon(Icons.add_circle_outline), findsNothing);
+    });
+
+    testWidgets('moderação: só o trecho denunciado e decisão com envio ao servidor', (t) async {
+      final api = ApiFalsa({
+        'GET /clas/c1/moderacao': (_) => {'itens': [{'id': 'd1', 'alvo_email': 'caio@x', 'mensagem_id': 'm1', 'autor': 'bia@x', 'motivo': 'ofensa', 'trecho': 'texto ofensivo', 'criado_em': '2026-03-05T10:00:00.000Z'}]},
+        'POST /clas/c1/moderacao/d1': (_) => {'ok': true},
+      });
+      await montar(t, ClaModeracao(api: ClaApi(api), clanId: 'c1'));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(find.text('"texto ofensivo"'), findsOneWidget);
+      api.rotas['GET /clas/c1/moderacao'] = (_) => {'itens': []};
+      await t.tap(find.text('Silenciar 24 h'));
+      await t.pump(const Duration(milliseconds: 200));
+      final i = api.chamadas.indexOf('POST /clas/c1/moderacao/d1');
+      expect(api.corpos[i], {'decisao': 'silenciar', 'horas': 24});
+      expect(find.text('Nenhuma denúncia aberta.'), findsOneWidget);
+    });
+
+    testWidgets('votações: sucessão de liderança e expulsão com votos', (t) async {
+      final api = ApiFalsa({
+        'GET /clas/c1/votacoes': (_) => {'itens': [{'id': 'v1', 'alvo_email': 'caio@x', 'motivo': 'Abuso no chat', 'estado': 'votando', 'defesa_ate': '2026-03-03T10:00:00.000Z', 'encerra_em': '2026-03-05T10:00:00.000Z', 'elegiveis': 3, 'sim': 0, 'nao': 0, 'defesa_texto': 'Foi sem querer'}]},
+        'GET /clas/c1/sucessao': (_) => {'aberta': {'id': 's1', 'candidatos': ['bia@x', 'caio@x'], 'encerra_em': '2026-03-05T10:00:00.000Z', 'inativo_dias': 31}},
+        'POST /clas/c1/expulsao/v1/votar': (b) => {'ok': true, 'estado': 'votando'},
+      });
+      await montar(t, ClaVotacoes(api: ClaApi(api), clanId: 'c1', eu: 'ana@x', nomes: const {'bia@x': 'Bia', 'caio@x': 'Caio'}));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(find.textContaining('inativo há 31 dias'), findsOneWidget);
+      expect(find.text('Defesa: Foi sem querer'), findsOneWidget);
+      await t.tap(find.text('Expulsar'));
+      await t.pump(const Duration(milliseconds: 200));
+      final i = api.chamadas.indexOf('POST /clas/c1/expulsao/v1/votar');
+      expect(api.corpos[i], {'voto': 'sim'});
+    });
+  });
+
+  group('chat', () {
+    Map<String, dynamic> resp(List<Map<String, dynamic>> itens, {bool mais = false, String? cursor}) => {'itens': itens, 'cursor': cursor ?? (itens.isEmpty ? '2026-03-01T10:00:00.000Z' : itens.last['em']), 'tem_mais_antigas': mais, 'proximo_ms': 5000};
+    Map<String, dynamic> msg(String id, String de, String texto, String em, {bool removida = false}) => {'id': id, 'de': de, 'texto': texto, 'removida': removida, 'em': em};
+
+    testWidgets('mostra mensagens, consulta a cada 5 s só o que é novo, para em segundo plano', (t) async {
+      final api = ApiFalsa({
+        'GET /clas/c1/chat': (_) => resp([msg('1', 'bia@x', 'Bom dia', '2026-03-01T10:00:00.000Z')]),
+      });
+      await montar(t, ClaChat(api: ClaApi(api), clanId: 'c1', eu: 'ana@x'));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('Bom dia'), findsOneWidget);
+      expect(api.quantas('GET /clas/c1/chat'), 1);
+      api.rotas['GET /clas/c1/chat'] = (_) => resp([msg('1', 'bia@x', 'Bom dia', '2026-03-01T10:00:00.000Z'), msg('2', 'caio@x', 'E aí', '2026-03-01T10:00:07.000Z')]);
+      await t.pump(const Duration(seconds: 5, milliseconds: 100));
+      expect(find.text('E aí'), findsOneWidget);
+      expect(find.text('Bom dia'), findsOneWidget); // a repetida não duplica
+      expect(api.chamadas.last, contains('depois=')); // pede só desde o cursor
+      final antes = api.quantas('GET /clas/c1/chat');
+      await fundo(t);
+      await t.pump(const Duration(seconds: 60));
+      expect(api.quantas('GET /clas/c1/chat'), antes); // segundo plano: zero consultas
+      await frente(t);
+      await t.pump(const Duration(milliseconds: 100));
+      expect(api.quantas('GET /clas/c1/chat'), antes + 1);
+    });
+
+    testWidgets('enviar usa chave e limpa o campo; erro do servidor (ex.: silenciado) aparece e mantém o texto', (t) async {
+      var ok = false;
+      final api = ApiFalsa({
+        'GET /clas/c1/chat': (_) => resp([]),
+        'POST /clas/c1/chat': (c) => ok ? {'id': 'm9'} : throw ApiErro('Você está silenciado até 2026-03-02 10:00 (UTC).'),
+      });
+      await montar(t, ClaChat(api: ClaApi(api), clanId: 'c1', eu: 'ana@x'));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('Nenhuma mensagem ainda. Diga olá!'), findsOneWidget);
+      await t.enterText(find.byType(TextField), 'oi pessoal');
+      await t.tap(find.byIcon(Icons.send_rounded));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.textContaining('silenciado'), findsOneWidget);
+      expect((t.widget(find.byType(TextField)) as TextField).controller!.text, 'oi pessoal');
+      ok = true;
+      await t.tap(find.byIcon(Icons.send_rounded));
+      await t.pump(const Duration(milliseconds: 200));
+      final posts = [for (var i = 0; i < api.chamadas.length; i++) if (api.chamadas[i] == 'POST /clas/c1/chat') api.corpos[i]!];
+      expect(posts.length, 2);
+      expect(posts[0]['chave'], posts[1]['chave']); // reenvio do mesmo texto = mesma operação
+      expect((t.widget(find.byType(TextField)) as TextField).controller!.text, '');
+    });
+
+    testWidgets('mensagem removida aparece como tal e não tem menu; denúncia vai ao servidor', (t) async {
+      final api = ApiFalsa({
+        'GET /clas/c1/chat': (_) => resp([msg('1', 'bia@x', 'ofensivo', '2026-03-01T10:00:00.000Z', removida: true), msg('2', 'caio@x', 'normal', '2026-03-01T10:00:09.000Z')]),
+        'POST /clas/c1/denunciar': (_) => {'ok': true},
+      });
+      await montar(t, ClaChat(api: ClaApi(api), clanId: 'c1', eu: 'ana@x'));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('Mensagem removida'), findsOneWidget);
+      expect(find.text('ofensivo'), findsNothing);
+      await t.longPress(find.text('normal'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Denunciar'));
+      await t.pump(const Duration(milliseconds: 200));
+      final i = api.chamadas.indexOf('POST /clas/c1/denunciar');
+      expect(api.corpos[i]!['mensagem_id'], '2');
+    });
+
+    testWidgets('moderador vê remover/silenciar; membro comum não', (t) async {
+      final api = ApiFalsa({'GET /clas/c1/chat': (_) => resp([msg('2', 'caio@x', 'normal', '2026-03-01T10:00:09.000Z')])});
+      await montar(t, ClaChat(api: ClaApi(api), clanId: 'c1', eu: 'ana@x', moderador: true));
+      await t.pump(const Duration(milliseconds: 100));
+      await t.longPress(find.text('normal'));
+      await t.pumpAndSettle();
+      expect(find.text('Remover mensagem'), findsOneWidget);
+      expect(find.text('Silenciar autor por 24 h'), findsOneWidget);
+      await t.tapAt(const Offset(5, 5));
+      await t.pumpAndSettle();
+      await montar(t, ClaChat(api: ClaApi(api), clanId: 'c1', eu: 'ana@x'));
+      await t.pump(const Duration(milliseconds: 100));
+      await t.longPress(find.text('normal'));
+      await t.pumpAndSettle();
+      expect(find.text('Remover mensagem'), findsNothing);
+      expect(find.text('Denunciar'), findsOneWidget);
+    });
+
+    testWidgets('conversa privada usa as rotas privadas (nunca o chat geral)', (t) async {
+      final api = ApiFalsa({'GET /clas/c1/privadas/bia%40x': (_) => resp([msg('1', 'bia@x', 'psiu', '2026-03-01T10:00:00.000Z')])});
+      await montar(t, ClaChat(api: ClaApi(api), clanId: 'c1', eu: 'ana@x', com: 'bia@x', titulo: 'Bia'));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('psiu'), findsOneWidget);
+      expect(api.chamadas.every((c) => c.contains('/privadas/')), true);
+    });
+  });
+
+  group('guerras', () {
+    Map<String, dynamic> guerra(String estado, {String meu = 'c1', String a = 'c1', String b = 'c2', Map<String, dynamic>? extra}) => {
+          'id': 'g1', 'estado': estado, 'formato': 5, 'semana': '2026-W11', 'a': a, 'b': b, 'vencedor': null, 'motivo': null, 'inicio': '2026-03-14T03:00:00.000Z', 'fim': '2026-03-16T03:00:00.000Z',
+          'placar': {'c1': {'total': 410.5, 'participacao': 100, 'liquido': 380}, 'c2': {'total': 220, 'participacao': 100, 'liquido': 200}}, 'suspeita_em_revisao': false, 'liberacao_financeira': 'ok', 'orcamento_ativo': false, 'meu_cla': meu,
+          'graficos_por_dia': 5, 'classificados_domingo': null, 'resultado': null, 'clas': {'c1': {'nome': 'Lobos', 'sigla': 'LBO'}, 'c2': {'nome': 'Águias', 'sigla': 'AGL'}},
+          'escalacao': [{'email': 'ana@x', 'posicao': 1, 'origem': 'lider'}, {'email': 'bia@x', 'posicao': 2, 'origem': 'automatico'}],
+          'jogadores': [{'email': 'ana@x', 'jogadas': 3, 'pontos': 120.0}, {'email': 'bia@x', 'jogadas': 5, 'pontos': 190.5}],
+          ...?extra,
+        };
+
+    Widget hub(ApiFalsa api, {String cargo = 'lider'}) => ClaGuerraHub(api: api, cla: ClaApi(api), clanId: 'c1', cargo: cargo, eu: 'ana@x');
+
+    testWidgets('sem guerra: líder pode desafiar, membro não', (t) async {
+      final api = ApiFalsa({'GET /clas/c1/guerras/atual': (_) => {'guerra': null}});
+      await montar(t, hub(api));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('Desafiar outro clã'), findsOneWidget);
+      await montar(t, hub(api, cargo: 'membro'));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('Desafiar outro clã'), findsNothing);
+      expect(find.text('Só o líder pode desafiar.'), findsOneWidget);
+    });
+
+    testWidgets('desafio recebido: líder aceita ou recusa', (t) async {
+      final api = ApiFalsa({
+        'GET /clas/c1/guerras/atual': (_) => {'guerra': guerra('desafio', meu: 'c1', a: 'c2', b: 'c1')},
+        'POST /clas/c1/guerras/g1/responder': (_) => {'estado': 'escalacao'},
+      });
+      await montar(t, hub(api));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.textContaining('Águias desafiou o seu clã'), findsOneWidget);
+      await t.tap(find.text('Aceitar desafio'));
+      await t.pump(const Duration(milliseconds: 100));
+      final i = api.chamadas.indexOf('POST /clas/c1/guerras/g1/responder');
+      expect(api.corpos[i], {'aceitar': true});
+    });
+
+    testWidgets('desafio enviado: aguarda resposta e permite cancelar', (t) async {
+      final api = ApiFalsa({'GET /clas/c1/guerras/atual': (_) => {'guerra': guerra('desafio')}, 'POST /clas/c1/guerras/g1/cancelar': (_) => {'estado': 'cancelada'}});
+      await montar(t, hub(api));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.textContaining('Aguardando a resposta de Águias'), findsOneWidget);
+      expect(find.text('Cancelar desafio'), findsOneWidget);
+      expect(find.text('Aceitar desafio'), findsNothing);
+    });
+
+    testWidgets('escalação: lista os escalados, marca automáticos e o líder abre a montagem', (t) async {
+      final api = ApiFalsa({
+        'GET /clas/c1/guerras/atual': (_) => {'guerra': guerra('escalacao')},
+        'GET /clas/c1/guerras/g1/escalacao': (_) => {'escalacao': [{'email': 'ana@x', 'posicao': 1}], 'sugestao': ['ana@x', 'bia@x', 'caio@x', 'dan@x', 'eva@x']},
+        'GET /clas/c1': (_) => detalheCla(),
+        'POST /clas/c1/guerras/g1/escalacao': (_) => {'escalados': []},
+      });
+      await montar(t, hub(api));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('AUTO'), findsOneWidget);
+      await t.tap(find.text('Montar escalação'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('1/5'), findsOneWidget);
+      await t.tap(find.text('Sugestão'));
+      await t.pump();
+      expect(find.textContaining('5/5'), findsOneWidget);
+      await t.tap(find.text('Salvar escalação'));
+      await t.pump(const Duration(milliseconds: 200));
+      final i = api.chamadas.indexOf('POST /clas/c1/guerras/g1/escalacao');
+      expect((api.corpos[i]!['emails'] as List).length, 5);
+    });
+
+    testWidgets('sábado: placar, classificação do clã e botão de jogar', (t) async {
+      final api = ApiFalsa({'GET /clas/c1/guerras/atual': (_) => {'guerra': guerra('sabado')}});
+      await montar(t, hub(api));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.textContaining('SÁBADO ·'), findsOneWidget);
+      expect(find.text('410.5'), findsOneWidget);
+      expect(find.text('Jogar próximo gráfico (3 jogados)'), findsOneWidget);
+      expect(find.text('CLASSIFICAÇÃO DE SÁBADO DO CLÃ'), findsOneWidget);
+      expect(find.text('1º'), findsOneWidget); // bia (190,5) lidera
+    });
+
+    testWidgets('domingo: só os classificados jogam; os demais veem o aviso', (t) async {
+      final api = ApiFalsa({'GET /clas/c1/guerras/atual': (_) => {'guerra': guerra('domingo', extra: {'classificados_domingo': ['bia@x']})}});
+      await montar(t, hub(api));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.textContaining('DOMINGO ·'), findsOneWidget);
+      expect(find.text('Você não está entre os classificados para o domingo.'), findsOneWidget);
+      expect(find.textContaining('Jogar próximo gráfico'), findsNothing);
+      expect(find.text('CLASSIFICADOS PARA O DOMINGO'), findsOneWidget);
+    });
+
+    testWidgets('resultado final: vitória, derrota, anulada e retenção financeira (resultado esportivo separado)', (t) async {
+      for (final (venc, titulo) in [('c1', 'Vitória!'), ('c2', 'Derrota')]) {
+        final api = ApiFalsa({'GET /clas/c1/guerras/atual': (_) => {'guerra': guerra('finalizada', extra: {'vencedor': venc, 'resultado': {'criterio': 'pontuação total'}})}});
+        await montar(t, hub(api));
+        await t.pump(const Duration(milliseconds: 100));
+        expect(find.text(titulo), findsOneWidget);
+        expect(find.textContaining('Recompensas em T\$ estão desativadas'), findsOneWidget);
+      }
+      final anul = ApiFalsa({'GET /clas/c1/guerras/atual': (_) => {'guerra': guerra('anulada', extra: {'resultado': {'criterio': 'participação mínima de 60% não atingida'}})}});
+      await montar(t, hub(anul));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('Guerra anulada'), findsOneWidget);
+      final ret = ApiFalsa({'GET /clas/c1/guerras/atual': (_) => {'guerra': guerra('finalizada', extra: {'vencedor': 'c1', 'liberacao_financeira': 'retida_investigacao'})}});
+      await montar(t, hub(ret));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.textContaining('retidos enquanto a guerra é analisada'), findsOneWidget);
+      expect(find.textContaining('resultado esportivo está mantido'), findsOneWidget);
+    });
+
+    testWidgets('desafio: escolhe formato e clã; erro do servidor aparece', (t) async {
+      final api = ApiFalsa({
+        'GET /clas': (_) => {'itens': [{'id': 'c1', 'nome': 'Eu', 'sigla': 'EU', 'nivel': 1, 'membros': 8}, {'id': 'c2', 'nome': 'Águias', 'sigla': 'AGL', 'nivel': 4, 'membros': 15}], 'tem_mais': false},
+        'POST /clas/c1/guerras': (c) => throw ApiErro('A escalação desta semana já fechou (sexta 20h, Brasília). Desafie a partir de segunda.'),
+      });
+      await montar(t, ClaGuerraDesafio(api: api, cla: ClaApi(api), clanId: 'c1'));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('Águias [AGL]'), findsOneWidget);
+      expect(find.text('Eu [EU]'), findsNothing); // não desafia a si mesmo
+      await t.tap(find.text('10×10'));
+      await t.pump();
+      await t.tap(find.text('Desafiar'));
+      await t.pump(const Duration(milliseconds: 100));
+      final i = api.chamadas.indexOf('POST /clas/c1/guerras');
+      expect(api.corpos[i], {'alvo': 'c2', 'formato': 10});
+      expect(find.textContaining('já fechou'), findsOneWidget);
+    });
+
+    testWidgets('histórico e conquistas', (t) async {
+      final api = ApiFalsa({
+        'GET /clas/c1/guerras/historico': (_) => {'itens': [{'id': 'g0', 'estado': 'finalizada', 'formato': 5, 'semana': '2026-W10', 'adversario': 'Águias', 'resultado': 'vitoria', 'motivo': 'pontuação total', 'inicio': 'x'}, {'id': 'g9', 'estado': 'anulada', 'formato': 10, 'semana': '2026-W09', 'adversario': 'Corvos', 'resultado': 'anulada', 'motivo': 'participação', 'inicio': 'y'}]},
+        'GET /clas/c1/conquistas': (_) => {'itens': [{'chave': 'primeira_vitoria', 'nome': 'Primeira vitória', 'em': 'x'}]},
+      });
+      await montar(t, ClaGuerraHistorico(api: api, cla: ClaApi(api), clanId: 'c1'));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('contra Águias'), findsOneWidget);
+      expect(find.text('Vitória'), findsOneWidget);
+      expect(find.text('Anulada'), findsOneWidget);
+      expect(find.textContaining('Primeira vitória'), findsOneWidget);
+    });
+
+    testWidgets('ranking competitivo: posição, divisão e destaque do meu clã; vazio', (t) async {
+      final api = ApiFalsa({'GET /clas/ranking/temporada': (_) => {'temporada': '2026-03', 'itens': [{'posicao': 1, 'clan_id': 'c2', 'nome': 'Águias', 'sigla': 'AGL', 'nivel': 4, 'pontos': 18, 'vitorias': 6, 'empates': 0, 'derrotas': 1, 'divisao': 'Ouro'}, {'posicao': 2, 'clan_id': 'c1', 'nome': 'Lobos', 'sigla': 'LBO', 'nivel': 2, 'pontos': 7, 'vitorias': 2, 'empates': 1, 'derrotas': 2, 'divisao': 'Prata'}]}});
+      await montar(t, ClaRanking(api: api, cla: ClaApi(api), meuClan: 'c1'));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('Águias [AGL]'), findsOneWidget);
+      expect(find.text('Ouro'), findsOneWidget);
+      expect(find.text('2V 1E 2D · Nv 2'), findsOneWidget);
+      final vazio = ApiFalsa({'GET /clas/ranking/temporada': (_) => {'temporada': '2026-03', 'itens': []}});
+      await montar(t, ClaRanking(api: vazio, cla: ClaApi(vazio)));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.textContaining('Nenhum clã pontuou'), findsOneWidget);
+    });
+  });
+
+  group('desempenho (medidas informativas e limites)', () {
+    testWidgets('chat com 600 mensagens constrói só as visíveis (lista preguiçosa)', (t) async {
+      final itens = [for (var i = 0; i < 600; i++) {'id': 'm$i', 'de': i.isEven ? 'bia@x' : 'ana@x', 'texto': 'mensagem número $i', 'removida': false, 'em': '2026-03-01T10:${(i ~/ 60).toString().padLeft(2, '0')}:${(i % 60).toString().padLeft(2, '0')}.000Z'}];
+      final api = ApiFalsa({'GET /clas/c1/chat': (_) => {'itens': itens, 'cursor': itens.last['em'], 'tem_mais_antigas': false, 'proximo_ms': 5000}});
+      final sw = Stopwatch()..start();
+      await montar(t, ClaChat(api: ClaApi(api), clanId: 'c1', eu: 'ana@x'));
+      await t.pump(const Duration(milliseconds: 100));
+      sw.stop();
+      final construidos = find.textContaining('mensagem número').evaluate().length;
+      // ignore: avoid_print
+      print('MEDIDA chat 600 mensagens: ${sw.elapsedMilliseconds} ms para abrir; $construidos balões realmente construídos de 600');
+      expect(construidos, lessThan(40));
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('1 minuto de chat aberto: ~12 consultas; em segundo plano: 0 (comparação com consulta a cada 1 s)', (t) async {
+      final api = ApiFalsa({'GET /clas/c1/chat': (_) => {'itens': [], 'cursor': '2026-03-01T10:00:00.000Z', 'tem_mais_antigas': false, 'proximo_ms': 5000}});
+      await montar(t, ClaChat(api: ClaApi(api), clanId: 'c1', eu: 'ana@x'));
+      await t.pump(const Duration(milliseconds: 50));
+      for (var s = 0; s < 60; s++) {
+        await t.pump(const Duration(seconds: 1));
+      }
+      final aberto = api.quantas('GET /clas/c1/chat');
+      await fundo(t);
+      for (var s = 0; s < 60; s++) {
+        await t.pump(const Duration(seconds: 1));
+      }
+      final emFundo = api.quantas('GET /clas/c1/chat') - aberto;
+      // ignore: avoid_print
+      print('MEDIDA consultas em 60 s: aberto=$aberto (1 inicial + polling de 5 s) · segundo plano=$emFundo · comparação: polling de 1 s faria 60');
+      expect(aberto, inInclusiveRange(11, 14));
+      expect(emFundo, 0);
+    });
+
+    test('mesclar 2000 mensagens por id é barato', () {
+      final e = ChatEstado();
+      final sw = Stopwatch()..start();
+      for (var rodada = 0; rodada < 40; rodada++) {
+        e.aplicar({'itens': [for (var i = 0; i < 100; i++) {'id': 'm${rodada * 50 + i}', 'de': 'a', 'texto': 't', 'removida': false, 'em': 'x'}], 'cursor': 'x'}); // 50% repetidas a cada rodada
+      }
+      sw.stop();
+      // ignore: avoid_print
+      print('MEDIDA mesclar 4000 itens (50% repetidos): ${sw.elapsedMicroseconds} µs; únicos=${e.itens.length}');
+      expect(e.itens.length, 2050);
+      expect(sw.elapsedMilliseconds, lessThan(200));
+    });
+  });
+}

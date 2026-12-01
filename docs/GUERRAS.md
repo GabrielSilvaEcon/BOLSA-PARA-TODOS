@@ -30,7 +30,7 @@ O servidor sorteia e grava os gráficos (`clan_battle_scenarios`) por **posiçã
 - **Pontos permanentes do clã** (vitória 30 · empate 15 · derrota 10): cada emissão é uma linha insert-only; o total do clã é a **soma das linhas** (refazer não soma duas vezes). Define o **nível** (limiares configuráveis). **O nível não entra em nenhuma conta da Reserva** (a função de rendimento nem recebe o nível; há teste).
 - **Temporada** (mês de Brasília): vitória 3 · empate 1 · derrota 0 pontos. **Divisões** Bronze/Prata/Ouro/Platina/Diamante por pontos da temporada. Ranking e histórico por clã e por temporada.
 - **Conquistas** (derivadas das estatísticas, inseridas uma vez): primeira guerra, primeira vitória, 5 e 10 vitórias, 3 seguidas, guerra perfeita (100% de participação).
-- **T$**: cada jogador com ≥ 3 gráficos jogados recebe o valor do resultado do clã (vitória T$ 150 · empate T$ 100 · derrota T$ 50), limitado pelo **orçamento semanal global** e pelo **teto por jogador/semana**. Ordem obrigatória: linha de emissão (`clan_battle_rewards`, chave única) → crédito na Carteira (tipo `guerra`, chave única). Se cair no meio, `reconciliar_recompensas` credita. Nada é emitido sem linha.
+- **T$**: cada jogador com ≥ 3 gráficos jogados recebe o valor do resultado do clã (vitória T$ 150 · empate T$ 100 · derrota T$ 50), limitado pelo **orçamento semanal global (inicial = T$ 0: nenhuma emissão)** e pelo **teto por jogador/semana**. Pontos, troféus, níveis, conquistas e temporadas funcionam sem T$. Ordem obrigatória: linha de emissão (`clan_battle_rewards`, chave única) → crédito na Carteira (tipo `guerra`, chave única). Se cair no meio, `reconciliar_recompensas` credita. Nada é emitido sem linha.
 
 ## Detecção de manipulação (segura a emissão até revisão de administrador)
 `par_repetido` (mesmos dois clãs ≥ 2 guerras em 30 dias) · `resultado_outlier` (gráfico com retorno > 40% do capital) · `resultados_espelhados` (≥ 60% dos pares de gráficos com resultados opostos e relevantes). Com suspeita, o **resultado esportivo é registrado**, mas pontos e T$ ficam retidos; o administrador aprova (`POST /clas/guerras/{id}/revisao`) ou nega (nada é emitido).
@@ -46,3 +46,12 @@ Placar de guerra insert-only (gatilho no banco) · transições de estado por co
 
 ## Fora desta etapa
 Pareamento automático de adversário; pontuação estratégica detalhada do motor (stop/risco/disciplina) — hoje o bônus usa retorno, operações, aproveitamento e consistência; telas Flutter (PR 7).
+
+## Liberação financeira separada do resultado esportivo
+`detalhe` expõe `liberacao_financeira` (`ok`, `retida_investigacao`, `negada`, `liberada_apos_revisao`). O administrador pode abrir investigação (`POST /clas/guerras/{id}/investigar`) mesmo sem suspeita automática: pontos e T$ ficam retidos até a decisão (`/revisao`); cada passo entra na trilha (`clan_history`) dos dois clãs. Métricas estratégicas do motor (stop, risco, disciplina) **ainda não vêm no resultado financeiro da partida** (`fin`); o bônus usa retorno, operações, aproveitamento e consistência calculados do `fin`.
+
+## Correções da auditoria (regras acrescentadas)
+* **Só joga quem é membro ativo do clã** no momento de reservar ou retomar cada gráfico. Quem sai ou é expulso sai das escalações das guerras vivas (registro `escalacao_invalidada`), perde o gráfico que estava aberto (vale 0) e **não reassume a vaga** se voltar ao clã; o que já foi jogado e fechado continua no placar. Clã dissolvido cancela as guerras vivas sem penalidade para o adversário.
+* **Janela do gráfico**: não se inicia um gráfico que não caiba — duração (análise + replay, hoje 344 s) + `margem_fim_s` (30 s) antes do fim do sábado/domingo. Retomar um gráfico já aberto continua permitido dentro da janela.
+* **Gráfico oculto**: o id do gráfico nunca vai para o app; ativo e período só são revelados quando a guerra encerra oficialmente (finalizada, anulada ou cancelada), porque o outro clã joga os mesmos gráficos.
+* **Administração** (`/revisao`, `/investigar`): vale o papel EFETIVO da conta (gravado no banco ou elevado pela lista de admins dos secrets).

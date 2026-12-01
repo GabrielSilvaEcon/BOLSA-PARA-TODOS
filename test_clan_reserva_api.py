@@ -23,6 +23,7 @@ def test_resumo_extrato_e_operacoes_idempotentes(cli):
     entrar("k1", "a@x", 100_000)
     r = cli.get("/clas/k1/reserva").json()
     assert r["minha"]["capital"] == 100_000 and "email" not in str(r["cla"]) and r["cla"]["contas"] == 1
+    assert r["selic"]["taxa_aa"] == "0.10" and r["selic"]["fonte"] == "teste"
     assert len(cli.get("/clas/k1/reserva/extrato").json()["itens"]) == 1
     for _ in range(3):
         x = cli.post("/clas/k1/reserva/resgatar", json={"chave": "clique-0001", "valor": 20_000})

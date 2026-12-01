@@ -3696,7 +3696,7 @@ def _chave_ok(b: ReservaOp) -> str:
 def reserva_minha(clan_id: str, q: Quem = Depends(quem)) -> dict:
     """Minha Reserva neste clã (saldos em centavos) e o agregado do clã, sem saldos individuais de outras pessoas."""
     import clan_reserva as CR
-    return {"minha": CR.resumo(clan_id, q.email), "cla": CR.visao_cla(clan_id)}
+    return {"minha": CR.resumo(clan_id, q.email), "cla": CR.visao_cla(clan_id), "selic": CR.taxa_atual()}
 
 
 @app.get("/clas/{clan_id}/reserva/extrato")
@@ -4228,3 +4228,15 @@ def clas_guerra_jogar(clan_id: str, bid: str, q: Quem = Depends(quem)) -> dict:
             return _enxuga(_com_solo(q, pk["partida_id"], lambda d, p2, cen2, m: _estado_solo(q, pk["partida_id"], d, p2, cen2, m)), None, None, None, None) | {"guerra": pub(pk)}
     reg = {"p": p, "cen": TD.referencia_corrida(cen, sum(map(ord, bid)) % 100000), "estado": {}}
     return _estado_solo(q, pid, reg, p, cen) | {"guerra": pub(pk)}
+
+
+class GuerraInvestigar(BaseModel):
+    motivo: str
+
+
+@app.post("/clas/guerras/{bid}/investigar")
+def clas_guerra_investigar(bid: str, b: GuerraInvestigar, q: Quem = Depends(quem)) -> dict:
+    """Retém pontos e T$ da guerra enquanto houver investigação (só administrador, pelo papel efetivo)."""
+    import clan_guerra as CG
+    _exigir_admin(q)
+    return _guerra_op(CG.abrir_investigacao, bid, q.email, b.motivo)

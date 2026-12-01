@@ -108,11 +108,28 @@ def _enviar(clan_id: str, de: str, texto: str, para: str | None, chave: str | No
 
 # ------------------------------------------------------------------ chat coletivo
 _ULTIMA_CONSULTA: dict = {}
+_ULTIMO_BATIMENTO: dict = {}
+
+
+def _presenca(clan_id: str, email: str, agora: datetime) -> None:
+    """Quem usa o chat também está presente: renova `ultimo_acesso` no máximo 1x por minuto por processo (sem consulta extra nas demais chamadas)."""
+    k = (clan_id, email)
+    t = time.monotonic()
+    if t - _ULTIMO_BATIMENTO.get(k, -1e9) < 60:
+        return
+    if len(_ULTIMO_BATIMENTO) > 20000:
+        _ULTIMO_BATIMENTO.clear()
+    _ULTIMO_BATIMENTO[k] = t
+    try:
+        S.batimento(clan_id, email, agora)
+    except Exception as e:
+        banco.registrar_erro("clan_social.presenca", e)
 
 
 def enviar_chat(clan_id: str, email: str, texto: str, chave: str | None = None, agora: datetime | None = None) -> dict:
     agora = _agora(agora)
     _membro(clan_id, email)
+    _presenca(clan_id, email, agora)
     return _enviar(clan_id, email, texto, None, chave, agora)
 
 
@@ -124,6 +141,7 @@ def ler_chat(clan_id: str, email: str, depois: str | None = None, antes: str | N
     """`depois` (inclusive): só o que chegou desde o cursor; o app descarta repetidas pelo id. `antes`: página anterior (rolar para cima). Sem nenhum: as mais recentes."""
     agora, cfg = _agora(agora), config()
     _membro(clan_id, email)
+    _presenca(clan_id, email, agora)
     limite = max(1, min(int(limite), cfg["pagina_max"]))
     k = (clan_id, email)
     t = time.monotonic()

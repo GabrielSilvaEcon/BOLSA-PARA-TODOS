@@ -1,0 +1,221 @@
+import 'package:flutter/material.dart';
+
+/// Identidade visual dos Clãs: escura e sóbria, roxo e dourado. O mascote (urso) aparece com moderação (só em estados vazios e na vitória).
+class ClaCores {
+  static const fundo = Color(0xFF0D0A1A);
+  static const painel = Color(0xFF171230);
+  static const painel2 = Color(0xFF1F1842);
+  static const borda = Color(0xFF3A2E6B);
+  static const roxo = Color(0xFF7C4DFF);
+  static const roxoSuave = Color(0xFFB39DFF);
+  static const ouro = Color(0xFFD9B04A);
+  static const ouroClaro = Color(0xFFF1D98B);
+  static const texto = Color(0xFFEDE9FF);
+  static const texto2 = Color(0xFFA9A1C9);
+  static const verde = Color(0xFF3DDC97);
+  static const vermelho = Color(0xFFFF6B7A);
+}
+
+/// Dinheiro do servidor vem em CENTAVOS de T$; só aqui vira texto (a conta é sempre do servidor).
+String tcentavos(num? c, {bool sinal = false}) {
+  final v = (c ?? 0) / 100;
+  final neg = v < 0;
+  final partes = v.abs().toStringAsFixed(2).split('.');
+  final inteiro = partes[0].replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => '.');
+  final s = 'T\$ $inteiro,${partes[1]}';
+  return neg ? '−$s' : (sinal && v > 0 ? '+$s' : s);
+}
+
+String tpontos(num? v) => (v ?? 0).toStringAsFixed((v ?? 0) % 1 == 0 ? 0 : 1);
+
+/// "2026-03-14T03:00:00.000Z" → "14/03 00:00" (horário de Brasília).
+String dataBr(String? iso) {
+  if (iso == null || iso.length < 16) return '—';
+  final d = DateTime.tryParse(iso);
+  if (d == null) return '—';
+  final b = d.toUtc().subtract(const Duration(hours: 3));
+  String dois(int n) => n.toString().padLeft(2, '0');
+  return '${dois(b.day)}/${dois(b.month)} ${dois(b.hour)}:${dois(b.minute)}';
+}
+
+/// Capas do clã (identificadas por id no servidor; o app só sabe desenhar o gradiente).
+const capasCla = {
+  'roxo': [Color(0xFF3A1F9E), Color(0xFF7C4DFF)],
+  'noite': [Color(0xFF0D0A1A), Color(0xFF2A2060)],
+  'ouro': [Color(0xFF6B4E00), Color(0xFFD9B04A)],
+  'floresta': [Color(0xFF0E3B2E), Color(0xFF2E8B6B)],
+  'oceano': [Color(0xFF0B2A55), Color(0xFF3B7BFF)],
+};
+
+BoxDecoration capaDecoracao(String? id) => BoxDecoration(
+      borderRadius: BorderRadius.circular(14),
+      gradient: LinearGradient(colors: capasCla[id] ?? capasCla['noite']!, begin: Alignment.topLeft, end: Alignment.bottomRight),
+    );
+
+const cargosNome = {'lider': 'Líder', 'oficial': 'Oficial', 'veterano': 'Veterano', 'membro': 'Membro'};
+
+/// Envolve a tela com o tema roxo e dourado (só nos Clãs: o resto do app mantém o seu).
+class ClaTema extends StatelessWidget {
+  const ClaTema({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = Theme.of(context);
+    return Theme(
+      data: base.copyWith(
+        scaffoldBackgroundColor: ClaCores.fundo,
+        colorScheme: base.colorScheme.copyWith(primary: ClaCores.roxo, secondary: ClaCores.ouro, surface: ClaCores.painel, onSurface: ClaCores.texto),
+        appBarTheme: const AppBarTheme(backgroundColor: ClaCores.fundo, foregroundColor: ClaCores.texto, elevation: 0, centerTitle: false),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: ClaCores.painel,
+          labelStyle: const TextStyle(color: ClaCores.texto2),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: ClaCores.borda)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: ClaCores.ouro)),
+        ),
+        dividerColor: ClaCores.borda,
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Tela-base dos Clãs: tema, título e corpo com rolagem opcional.
+class ClaTela extends StatelessWidget {
+  const ClaTela({super.key, required this.titulo, required this.child, this.acoes});
+  final String titulo;
+  final Widget child;
+  final List<Widget>? acoes;
+
+  @override
+  Widget build(BuildContext context) => ClaTema(
+        child: Scaffold(
+          appBar: AppBar(title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)), actions: acoes),
+          body: SafeArea(child: child),
+        ),
+      );
+}
+
+class ClaPainel extends StatelessWidget {
+  const ClaPainel({super.key, required this.child, this.padding = const EdgeInsets.all(14), this.destaque = false, this.aoTocar});
+  final Widget child;
+  final EdgeInsets padding;
+  final bool destaque;
+  final VoidCallback? aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final caixa = Container(
+      width: double.infinity,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: destaque ? ClaCores.painel2 : ClaCores.painel,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: destaque ? ClaCores.ouro.withValues(alpha: .6) : ClaCores.borda),
+      ),
+      child: child,
+    );
+    return aoTocar == null ? caixa : InkWell(onTap: aoTocar, borderRadius: BorderRadius.circular(16), child: caixa);
+  }
+}
+
+class ClaTitulo extends StatelessWidget {
+  const ClaTitulo(this.texto, {super.key});
+  final String texto;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(2, 14, 2, 6),
+        child: Text(texto.toUpperCase(), style: const TextStyle(color: ClaCores.ouro, fontWeight: FontWeight.w900, letterSpacing: 1.1, fontSize: 12)),
+      );
+}
+
+/// Botão dourado principal; `aoPressionar == null` deixa desabilitado (e é o que impede clique duplo enquanto envia).
+class ClaBotao extends StatelessWidget {
+  const ClaBotao(this.texto, {super.key, required this.aoPressionar, this.secundario = false, this.ocupado = false, this.perigo = false});
+  final String texto;
+  final VoidCallback? aoPressionar;
+  final bool secundario;
+  final bool ocupado;
+  final bool perigo;
+
+  @override
+  Widget build(BuildContext context) {
+    final cor = perigo ? ClaCores.vermelho : (secundario ? ClaCores.roxo : ClaCores.ouro);
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton(
+        onPressed: ocupado ? null : aoPressionar,
+        style: FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(48),
+          backgroundColor: cor,
+          foregroundColor: secundario || perigo ? Colors.white : const Color(0xFF241A00),
+          disabledBackgroundColor: cor.withValues(alpha: .35),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        child: ocupado
+            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
+            : Text(texto, style: const TextStyle(fontWeight: FontWeight.w900)),
+      ),
+    );
+  }
+}
+
+class ClaChip extends StatelessWidget {
+  const ClaChip(this.texto, {super.key, this.cor = ClaCores.roxoSuave});
+  final String texto;
+  final Color cor;
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(color: cor.withValues(alpha: .16), borderRadius: BorderRadius.circular(20), border: Border.all(color: cor.withValues(alpha: .5))),
+        child: Text(texto, style: TextStyle(color: cor, fontSize: 11, fontWeight: FontWeight.w800)),
+      );
+}
+
+/// Carregando / erro (com "Tentar de novo") / vazio (com o urso, só aqui) / conteúdo.
+class ClaEstado extends StatelessWidget {
+  const ClaEstado({super.key, this.carregando = false, this.erro, this.vazio, this.aoTentar, this.child});
+  final bool carregando;
+  final String? erro;
+  final String? vazio;
+  final VoidCallback? aoTentar;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (carregando) return const Center(child: CircularProgressIndicator(color: ClaCores.ouro));
+    if (erro != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.cloud_off_rounded, color: ClaCores.texto2, size: 40),
+            const SizedBox(height: 10),
+            Text(erro!, textAlign: TextAlign.center, style: const TextStyle(color: ClaCores.texto)),
+            if (aoTentar != null) ...[const SizedBox(height: 14), SizedBox(width: 200, child: ClaBotao('Tentar de novo', aoPressionar: aoTentar, secundario: true))],
+          ]),
+        ),
+      );
+    }
+    if (vazio != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Opacity(opacity: .9, child: Image.asset('assets/ranking/urso_aponta.webp', height: 96, errorBuilder: (_, __, ___) => const Icon(Icons.shield_outlined, size: 56, color: ClaCores.roxoSuave))),
+            const SizedBox(height: 10),
+            Text(vazio!, textAlign: TextAlign.center, style: const TextStyle(color: ClaCores.texto2, height: 1.35)),
+          ]),
+        ),
+      );
+    }
+    return child ?? const SizedBox.shrink();
+  }
+}
+
+void aviso(BuildContext context, String texto, {bool erro = false}) {
+  ScaffoldMessenger.maybeOf(context)
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(texto), backgroundColor: erro ? const Color(0xFF5A1F2A) : ClaCores.painel2, behavior: SnackBarBehavior.floating));
+}
