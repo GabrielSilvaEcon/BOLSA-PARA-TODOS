@@ -73,6 +73,8 @@ create table if not exists clan_messages (
   para_email text,
   texto text not null,
   criado_em text not null,
+  chave text,
+  conversa text,
   removida integer not null default 0,
   removida_por text
 );
@@ -83,8 +85,11 @@ create table if not exists clan_announcements (
   titulo text not null default '',
   texto text not null,
   fixado integer not null default 0,
+  tipo text not null default 'comunicado' check (tipo in ('comunicado','aviso','publicacao')),
+  chave text,
   criado_em text not null,
-  removido integer not null default 0
+  removido integer not null default 0,
+  removido_por text
 );
 create table if not exists clan_moderation (
   id text primary key,
@@ -95,9 +100,42 @@ create table if not exists clan_moderation (
   autor text not null,
   motivo text not null default '',
   estado text not null default 'aberta' check (estado in ('aberta','resolvida','arquivada')),
+  trecho text not null default '',
+  decisao text,
+  decidido_por text,
   criado_em text not null,
   resolvido_em text,
   ate text
+);
+create table if not exists clan_reads (
+  id text primary key,
+  clan_id text not null,
+  email text not null,
+  escopo text not null,
+  visto_em text not null
+);
+create table if not exists clan_succession (
+  id text primary key,
+  clan_id text not null,
+  estado text not null default 'aberta' check (estado in ('aberta','concluida','cancelada')),
+  metodo text not null default 'votacao' check (metodo in ('oficial','votacao','criterio')),
+  lider_antigo text not null,
+  lider_novo text,
+  inativo_dias integer not null default 0,
+  candidatos jsonb,
+  criterio text not null default '',
+  abre_em text not null,
+  encerra_em text,
+  criado_em text not null,
+  concluida_em text,
+  dados jsonb
+);
+create table if not exists clan_succession_ballots (
+  id text primary key,
+  sucessao_id text not null references clan_succession(id),
+  email text not null,
+  candidato text not null,
+  criado_em text not null
 );
 create table if not exists clan_expulsion_votes (
   id text primary key,
@@ -277,6 +315,14 @@ create table if not exists clan_battle_rewards (
   criado_em text not null,
   dados jsonb
 );
+create unique index if not exists ux_clan_msg_chave on clan_messages (clan_id, de_email, chave) where chave is not null;
+create index if not exists ix_clan_msg_conversa on clan_messages (clan_id, conversa, criado_em);
+create unique index if not exists ux_clan_mural_chave on clan_announcements (clan_id, autor, chave) where chave is not null;
+create unique index if not exists ux_clan_denuncia on clan_moderation (mensagem_id, autor) where tipo = 'denuncia' and mensagem_id is not null;
+create index if not exists ix_clan_mod_alvo on clan_moderation (alvo_email, tipo, ate);
+create index if not exists ix_clan_reads on clan_reads (clan_id, email);
+create unique index if not exists ux_clan_sucessao_aberta on clan_succession (clan_id) where estado = 'aberta';
+create index if not exists ix_clan_sucessao on clan_succession (clan_id, criado_em);
 create unique index if not exists ux_clan_nome on clan_clans (nome_norm) where estado = 'ativo';
 create unique index if not exists ux_clan_sigla on clan_clans (sigla_norm) where estado = 'ativo';
 create index if not exists ix_clan_busca on clan_clans (estado, publico, nivel);
@@ -329,6 +375,11 @@ drop trigger if exists tr_clan_leader_log_imutavel on clan_leader_log;
 create trigger tr_clan_leader_log_imutavel before update or delete on clan_leader_log for each row execute function fn_clan_leader_log_imutavel();
 drop trigger if exists tr_clan_leader_log_trunc on clan_leader_log;
 create trigger tr_clan_leader_log_trunc before truncate on clan_leader_log for each statement execute function fn_clan_leader_log_imutavel();
+create or replace function fn_clan_succession_ballots_imutavel() returns trigger language plpgsql as $f$ begin raise exception 'livro imutavel: clan_succession_ballots'; end $f$;
+drop trigger if exists tr_clan_succession_ballots_imutavel on clan_succession_ballots;
+create trigger tr_clan_succession_ballots_imutavel before update or delete on clan_succession_ballots for each row execute function fn_clan_succession_ballots_imutavel();
+drop trigger if exists tr_clan_succession_ballots_trunc on clan_succession_ballots;
+create trigger tr_clan_succession_ballots_trunc before truncate on clan_succession_ballots for each statement execute function fn_clan_succession_ballots_imutavel();
 -- proteção: tabelas fechadas para a chave pública; só a chave secreta do servidor entra
 alter table wg_trava enable row level security;
 alter table clan_clans enable row level security;
@@ -339,6 +390,9 @@ alter table clan_history enable row level security;
 alter table clan_messages enable row level security;
 alter table clan_announcements enable row level security;
 alter table clan_moderation enable row level security;
+alter table clan_reads enable row level security;
+alter table clan_succession enable row level security;
+alter table clan_succession_ballots enable row level security;
 alter table clan_expulsion_votes enable row level security;
 alter table clan_expulsion_ballots enable row level security;
 alter table clan_leader_log enable row level security;

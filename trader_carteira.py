@@ -99,10 +99,13 @@ def liquidar(p: dict, agora: datetime | None = None) -> int:
             desc = (f"Trade Battle · partida: {sinal} de {WG.moeda(abs(fin['pnl']))}{nops} ({fin['pct_aposta']:+.2f}% do capital da partida)" if TB.qtd_de(p)
                     else f"Trade Battle · rodada {rod}: {sinal} de {WG.moeda(abs(fin['pnl']))}{nops} ({fin['pct_aposta']:+.2f}% da aposta)")
             try:
-                if WG._inserir_credito(j, conta, f"trader:{p['id']}:{rod}:{j}", "trader", fin["pnl"], WG.hoje_brt(agora).isoformat(), desc,
-                                       {"partida": p["id"], "rodada": rod, "aposta": fin["aposta"], "pct_aposta": fin["pct_aposta"], "n_ops": fin.get("n_ops", 1)}, agora):
-                    n += 1
-                    tocados.add(j)
+                with WG.trava(j):                                   # exclusão mútua com depósitos da Reserva e outros débitos: o resultado entra com o saldo "congelado"
+                    if WG._inserir_credito(j, conta, f"trader:{p['id']}:{rod}:{j}", "trader", fin["pnl"], WG.hoje_brt(agora).isoformat(), desc,
+                                           {"partida": p["id"], "rodada": rod, "aposta": fin["aposta"], "pct_aposta": fin["pct_aposta"], "n_ops": fin.get("n_ops", 1)}, agora):
+                        n += 1
+                        tocados.add(j)
+            except WG.TravaOcupada:
+                pass                                                # nunca fura a trava: o lançamento é idempotente e a próxima liquidação o grava
             except Exception as e:
                 banco.registrar_erro("trader_carteira.liquidar", e)
     for j in tocados:

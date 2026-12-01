@@ -51,17 +51,32 @@ TABELAS_CLA: dict[str, list[str]] = {
         "canal text not null default 'geral' check (canal in ('geral','privada','mural'))",
         "de_email text not null", "para_email text",               # só nas privadas
         "texto text not null", "criado_em text not null",
+        "chave text",                                               # idempotência do envio (duplo toque não duplica)
+        "conversa text",                                            # nas privadas: "emailA|emailB" ordenado; uma consulta traz a conversa
         "removida integer not null default 0", "removida_por text"],
     "clan_announcements": [
         "id text primary key", "clan_id text not null", "autor text not null",
         "titulo text not null default ''", "texto text not null", "fixado integer not null default 0",
-        "criado_em text not null", "removido integer not null default 0"],
+        "tipo text not null default 'comunicado' check (tipo in ('comunicado','aviso','publicacao'))",
+        "chave text", "criado_em text not null", "removido integer not null default 0", "removido_por text"],
     "clan_moderation": [
         "id text primary key", "clan_id text not null",
         "tipo text not null check (tipo in ('denuncia','silenciar','remover_mensagem','advertencia'))",
         "alvo_email text", "mensagem_id text", "autor text not null", "motivo text not null default ''",
         "estado text not null default 'aberta' check (estado in ('aberta','resolvida','arquivada'))",
+        "trecho text not null default ''",                          # cópia do trecho denunciado (nas privadas, só a mensagem denunciada: moderador não lê a conversa)
+        "decisao text", "decidido_por text",
         "criado_em text not null", "resolvido_em text", "ate text"],
+    "clan_reads": ["id text primary key", "clan_id text not null", "email text not null", "escopo text not null", "visto_em text not null"],
+    "clan_succession": [
+        "id text primary key", "clan_id text not null",
+        "estado text not null default 'aberta' check (estado in ('aberta','concluida','cancelada'))",
+        "metodo text not null default 'votacao' check (metodo in ('oficial','votacao','criterio'))",
+        "lider_antigo text not null", "lider_novo text", "inativo_dias integer not null default 0",
+        "candidatos {JSON}", "criterio text not null default ''", "abre_em text not null", "encerra_em text",
+        "criado_em text not null", "concluida_em text", "dados {JSON}"],
+    "clan_succession_ballots": [
+        "id text primary key", "sucessao_id text not null references clan_succession(id)", "email text not null", "candidato text not null", "criado_em text not null"],
     "clan_expulsion_votes": [
         "id text primary key", "clan_id text not null", "alvo_email text not null", "aberta_por text not null",
         "motivo text not null", "motivo_norm text not null default ''",
@@ -155,6 +170,14 @@ TABELAS_CLA: dict[str, list[str]] = {
 }
 
 INDICES_CLA = [
+    "create unique index if not exists ux_clan_msg_chave on clan_messages (clan_id, de_email, chave) where chave is not null",
+    "create index if not exists ix_clan_msg_conversa on clan_messages (clan_id, conversa, criado_em)",
+    "create unique index if not exists ux_clan_mural_chave on clan_announcements (clan_id, autor, chave) where chave is not null",
+    "create unique index if not exists ux_clan_denuncia on clan_moderation (mensagem_id, autor) where tipo = 'denuncia' and mensagem_id is not null",
+    "create index if not exists ix_clan_mod_alvo on clan_moderation (alvo_email, tipo, ate)",
+    "create index if not exists ix_clan_reads on clan_reads (clan_id, email)",
+    "create unique index if not exists ux_clan_sucessao_aberta on clan_succession (clan_id) where estado = 'aberta'",
+    "create index if not exists ix_clan_sucessao on clan_succession (clan_id, criado_em)",
     "create unique index if not exists ux_clan_nome on clan_clans (nome_norm) where estado = 'ativo'",
     "create unique index if not exists ux_clan_sigla on clan_clans (sigla_norm) where estado = 'ativo'",
     "create index if not exists ix_clan_busca on clan_clans (estado, publico, nivel)",
@@ -190,7 +213,7 @@ INDICES_CLA = [
 # Alguém só pode estar em UMA batalha por rodada: (semana, email) via escalação
 INDICES_CLA.append("create index if not exists ix_clan_roster_email on clan_battle_rosters (email, battle_id)")
 
-IMUTAVEIS = ["clan_reserve_ledger", "clan_battle_rewards", "clan_history", "clan_leader_log"]
+IMUTAVEIS = ["clan_reserve_ledger", "clan_battle_rewards", "clan_history", "clan_leader_log", "clan_succession_ballots"]
 
 
 def triggers(dialeto: str) -> list[str]:

@@ -42,6 +42,26 @@ def coletor_yahoo(ticker: str) -> dict:
     return CJ.coletor_yahoo_b3(ticker)
 
 
+def gasta_caixa(p: dict) -> bool:
+    """Só quem tem compra agendada ou reinvestimento automático pode gastar caixa no fechamento; só esses precisam da trava da Carteira."""
+    return bool(p.get("drip")) or any(o.get("l") == "C" for o in (p.get("pend") or []))
+
+
+def guardar_estado(em: str, est: dict, perfil: dict) -> dict:
+    """Grava a carteira do dia. Para quem gasta caixa: sob a trava compartilhada da Carteira, relê o livro (um depósito da Reserva pode ter entrado depois do
+    instantâneo do início do job) e aplica antes de gravar, para o estado nunca ficar "adiante" de um débito já lançado. Idempotente (lista `cred`)."""
+    if gasta_caixa(perfil):
+        try:
+            with WG.trava(em, espera=3.0):
+                est, _ = C.aplicar_creditos(est, WG.creditos_do_email(em))
+                banco.sis_estado_gravar(em, "comp_cart", est)
+                return est
+        except WG.TravaOcupada:
+            banco.registrar_erro("competicao_job.trava", "carteira ocupada; grava sem releitura (o livro reaplica depois)")
+    banco.sis_estado_gravar(em, "comp_cart", est)
+    return est
+
+
 def baixar_universo(tickers: list[str], coletor, dormir=time.sleep, paralelo: int = 4) -> tuple[dict, list[str]]:
     """{ticker: dados} dos que deram certo e a lista dos que falharam (2 tentativas cada)."""
     def um(tk):
@@ -199,7 +219,7 @@ def executar(agora: datetime | None = None, coletor=None, forcar: bool = False, 
         for em, est in estados.items():
             ant = est.get("rank") or {}
             est["rank"] = {**(rk["posicoes"].get(em) or {}), "n": totais, "conflito": em in conflito, "em": dia_alvo}
-            banco.sis_estado_gravar(em, "comp_cart", est)
+            est = guardar_estado(em, est, perfis[em])
             try:
                 lista = L.avisos_de_posicao(ant, est["rank"], dia_alvo, None, agora_utc)
                 if lista and em not in conflito:

@@ -43,7 +43,7 @@ def test_sobe_duas_vezes_e_valida(pg):
     pg(arq=MIG / "clas_006_subir.sql", check=True)
     pg(arq=MIG / "clas_006_subir.sql", check=True)
     v = pg(arq=MIG / "clas_006_validar.sql", check=True).stdout.splitlines()
-    assert "23|23" in v          # tabelas criadas = esperado
+    import clan_schema as _S; assert f"{len(_S.TABELAS_CLA)}|{len(_S.TABELAS_CLA)}" in v          # tabelas criadas = esperado
     assert pg("select count(*) from pg_tables where schemaname='public' and (tablename like 'clan\\_%' or tablename='wg_trava') and not rowsecurity").stdout.strip() == "0"
     assert pg("select count(*) from pg_policies where tablename like 'clan\\_%'").stdout.strip() == "0"
 
