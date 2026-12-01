@@ -27,6 +27,7 @@ CONFIG_PADRAO = {
     "bonus_cap_pct": 5.0, "bonus_piso": 0.0,
     "pesos": {"ret": 0.30, "ops": 0.20, "apr": 0.30, "cons": 0.20},
     "ret_ref_pct": 3.0, "ops_alvo": 3, "dd_ref_pct": 3.0,
+    "margem_fim_s": 30,                      # folga no fim da janela: não se inicia gráfico que não caiba (duração do gráfico + margem)
     "min_participacao_pct": 60.0,            # por clã, sobre os gráficos esperados
     "min_partidas_jogador": 3,               # para o jogador receber recompensa em T$
     "fecha_escalacao": {"dia": 4, "hora": 20},   # sexta (weekday 4) 20h Brasília

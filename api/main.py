@@ -1180,12 +1180,19 @@ def _estado_solo(q: Quem, pid: str, d: dict, p: dict, cen: dict, marca: tuple | 
         banco.registrar_erro("api.setups_solo_visao", e)
         pub = p
     args = TG.args_mesa(v, pub, d.get("estado") or {}, agora)
+    if fim and p.get("guerra"):
+        import clan_guerra as CG
+        if not CG.revelacao_liberada(p["guerra"]):              # ao terminar o gráfico a mesa mostraria o ativo: em guerra só depois do encerramento oficial
+            args["ticker"] = "Ativo oculto"
     out = {"id": pid, "fase": p["fase"], "tela": args}
     if fim:
         res = (p.get("resultados") or {}).get(TB._chave(1, q.email))
         out["fim"] = {"resultado": res, "revelado": TB.revelacao(p, cen), "final": TB.resumo_final(p, q.email), "xp": d.get("xp_pago")}
         if p.get("guerra"):
             out["guerra"] = {"match_id": p["guerra"]}
+            import clan_guerra as CG
+            if not CG.revelacao_liberada(p["guerra"]):          # guerra em andamento: o outro clã joga o MESMO gráfico; ativo e período só aparecem no encerramento oficial
+                out["fim"]["revelado"] = {"ticker": "Ativo oculto", "nome": "Revelado quando a guerra terminar", "oculto": True}
     return _com_etag(out)
 
 
@@ -4111,6 +4118,13 @@ class GuerraRevisao(BaseModel):
     aprovar: bool
 
 
+def _exigir_admin(q: "Quem") -> None:
+    """Administrador = papel EFETIVO da conta: o gravado no banco OU elevado pela lista de admins dos secrets (contas.papel_da_conta)."""
+    import contas
+    if contas.papel_da_conta(q.conta or {}) != "admin":
+        raise HTTPException(403, "Só administradores.")
+
+
 def _guerra_op(fn, *a, **k):
     import clan_reserva as CR
     try:
@@ -4129,8 +4143,7 @@ def clas_ranking_temporada(temporada: str | None = None, q: Quem = Depends(quem)
 def clas_guerra_revisao(bid: str, b: GuerraRevisao, q: Quem = Depends(quem)) -> dict:
     """Decisão sobre guerra com suspeita de manipulação (só administrador)."""
     import clan_guerra as CG
-    if (q.conta or {}).get("papel") != "admin":
-        raise HTTPException(403, "Só administradores.")
+    _exigir_admin(q)
     return _guerra_op(CG.liberar_revisao, bid, q.email, b.aprovar)
 
 
@@ -4196,8 +4209,9 @@ def clas_guerra_jogar(clan_id: str, bid: str, q: Quem = Depends(quem)) -> dict:
     """Começa (ou retoma) o próximo gráfico do jogador na guerra. O gráfico e o capital vêm do servidor; a partida corre pelas rotas /trade/solo/{id}."""
     import clan_guerra as CG
     pk = _guerra_op(CG.proxima_partida, bid, q.email)
+    pub = lambda x: {k: v for k, v in x.items() if k != "cenario_id"}      # o id do gráfico NUNCA vai para o app (revelaria ativo/período antes do fim da guerra)
     if pk["partida_id"]:
-        return _enxuga(_com_solo(q, pk["partida_id"], lambda d, p, cen, m: _estado_solo(q, pk["partida_id"], d, p, cen, m)), None, None, None, None) | {"guerra": pk}
+        return _enxuga(_com_solo(q, pk["partida_id"], lambda d, p, cen, m: _estado_solo(q, pk["partida_id"], d, p, cen, m)), None, None, None, None) | {"guerra": pub(pk)}
     cen = TD.carregar_corrida(pk["corrida"], pk["cenario_id"])
     if not cen:
         raise HTTPException(503, "O gráfico desta guerra não está disponível agora. Tente de novo em instantes.")
@@ -4211,6 +4225,6 @@ def clas_guerra_jogar(clan_id: str, bid: str, q: Quem = Depends(quem)) -> dict:
     if not CG.registrar_partida(pk["match_id"], q.email, pid):
         pk = CG.proxima_partida(bid, q.email)              # outra aba criou antes: usa a que ficou registrada
         if pk["partida_id"] and pk["partida_id"] != pid:
-            return _enxuga(_com_solo(q, pk["partida_id"], lambda d, p2, cen2, m: _estado_solo(q, pk["partida_id"], d, p2, cen2, m)), None, None, None, None) | {"guerra": pk}
+            return _enxuga(_com_solo(q, pk["partida_id"], lambda d, p2, cen2, m: _estado_solo(q, pk["partida_id"], d, p2, cen2, m)), None, None, None, None) | {"guerra": pub(pk)}
     reg = {"p": p, "cen": TD.referencia_corrida(cen, sum(map(ord, bid)) % 100000), "estado": {}}
-    return _estado_solo(q, pid, reg, p, cen) | {"guerra": pk}
+    return _estado_solo(q, pid, reg, p, cen) | {"guerra": pub(pk)}

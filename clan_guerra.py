@@ -27,7 +27,7 @@ ESTADOS_ATIVOS = ("desafio", "escalacao", "sabado", "domingo", "apurando")
 
 def config() -> dict:
     try:
-        c = banco.cfg_ler(CHAVE_CFG) or {}
+        c = banco.cfg_ler_cache(CHAVE_CFG) or {}
     except Exception:
         c = {}
     return {**G.CONFIG_PADRAO, **{k: v for k, v in c.items() if k in G.CONFIG_PADRAO}}
@@ -293,7 +293,7 @@ def avancar(bid: str, agora: datetime | None = None) -> dict:
 
 
 def _expirar_abertas(bid: str, dia: str, agora: datetime) -> None:
-    for m in banco._selecionar("clan_battle_matches", {"battle_id": bid, "dia": dia, "estado": "aberta"}, ["id"], limite=500):
+    for m in banco._selecionar_todos("clan_battle_matches", {"battle_id": bid, "dia": dia, "estado": "aberta"}, ["id"]):
         banco._atualizar_n("clan_battle_matches", {"id": m["id"], "estado": "aberta"}, {"estado": "expirada", "finalizada_em": _iso(agora)})
 
 
@@ -302,7 +302,7 @@ def _abrir_domingo(b: dict, cfg: dict) -> None:
     dom: dict[str, list[str]] = {}
     for cl in (b["a_clan"], b["b_clan"]):
         pts: dict[str, float] = {}
-        for m in banco._selecionar("clan_battle_matches", {"battle_id": b["id"], "clan_id": cl, "estado": "finalizada"}, ["email", "pontos_total"], limite=500):
+        for m in banco._selecionar_todos("clan_battle_matches", {"battle_id": b["id"], "clan_id": cl, "estado": "finalizada"}, ["email", "pontos_total"]):
             pts[m["email"]] = pts.get(m["email"], 0.0) + float(m["pontos_total"])
         pos = {r["email"]: r["posicao"] for r in roster(b["id"], cl)}
         dom[cl] = [e for e, _ in sorted(pts.items(), key=lambda kv: (-kv[1], pos.get(kv[0], 99), kv[0]))][:k]       # empate: posição na escalação
@@ -313,6 +313,21 @@ def _abrir_domingo(b: dict, cfg: dict) -> None:
 
 
 # ------------------------------------------------------------------ partidas
+def tempo_do_grafico_s(corrida: str) -> float:
+    """Quanto um gráfico leva de verdade no motor: análise da estratégia + replay (candles × segundos por candle)."""
+    import trader_battle as TB
+    return float(TB.T_ANALISE_S + TB.spec_corrida(corrida)["n_replay"] * TB.SEG_POR_CANDLE)
+
+
+def revelacao_liberada(match_id: str) -> bool:
+    """Ticker e período do gráfico só podem ser mostrados quando a guerra encerrou oficialmente (finalizada, anulada ou cancelada)."""
+    m = banco._selecionar("clan_battle_matches", {"id": match_id}, ["battle_id"], limite=1)
+    if not m:
+        return False
+    b = banco._selecionar("clan_battles", {"id": m[0]["battle_id"]}, ["estado"], limite=1)
+    return bool(b) and b[0]["estado"] in ("finalizada", "anulada", "cancelada")
+
+
 def proxima_partida(bid: str, email: str, agora: datetime | None = None) -> dict:
     """Reserva o próximo gráfico do jogador (ou devolve o que está em andamento). Quem monta a partida no motor é a API."""
     agora, cfg = _agora(agora), config()
@@ -326,6 +341,9 @@ def proxima_partida(bid: str, email: str, agora: datetime | None = None) -> dict
     if not meu:
         raise S.ErroCla("Você não está na escalação desta guerra.")
     cl = _clan_do(b, email)
+    if not S.membro(cl, email):                                               # quem saiu ou foi expulso NÃO joga mais pelo clã (nem retoma gráfico aberto)
+        S.retirar_de_guerras(cl, email, "não é mais membro do clã", agora)
+        raise S.ErroCla("Você não faz mais parte do clã e saiu da escalação desta guerra.")
     if dia == "domingo":
         lista = d.get("domingo", {}).get(cl, [])
         if email not in lista:
@@ -336,6 +354,11 @@ def proxima_partida(bid: str, email: str, agora: datetime | None = None) -> dict
     abertas = banco._selecionar("clan_battle_matches", {"battle_id": bid, "email": email, "estado": "aberta"}, None, limite=1)
     if abertas:
         return _pacote(abertas[0], b)
+    j = _janela(b)
+    fim_dia = j["domingo"] if dia == "sabado" else j["fim"]
+    dur = tempo_do_grafico_s(_dados(b)["corrida"])
+    if agora + timedelta(seconds=dur + cfg["margem_fim_s"]) > fim_dia:       # não começa gráfico que não cabe: ele expiraria valendo 0
+        raise S.ErroCla(f"Não há mais tempo para concluir um gráfico hoje: cada um leva cerca de {-(-dur // 60):.0f} min e a janela termina às {fim_dia.astimezone(G.BRT).strftime('%H:%M')} (Brasília).")
     feitas = len(banco._selecionar("clan_battle_matches", {"battle_id": bid, "email": email, "dia": dia}, ["id"], limite=50))
     g = feitas + 1
     if g > cfg["graficos_por_jogador"]:
@@ -418,7 +441,7 @@ def apurar(bid: str, agora: datetime | None = None) -> dict:
         raise S.ErroCla("A guerra ainda não terminou.")
     _expirar_abertas(bid, "sabado", agora)
     _expirar_abertas(bid, "domingo", agora)
-    ms = banco._selecionar("clan_battle_matches", {"battle_id": bid, "estado": "finalizada"}, None, limite=2000)
+    ms = banco._selecionar_todos("clan_battle_matches", {"battle_id": bid, "estado": "finalizada"}, None)
     por = {b["a_clan"]: {}, b["b_clan"]: {}}
     for m in ms:
         por[m["clan_id"]][f"{m['dia']}:{m['posicao']}:{m['scenario_id'].rsplit('|', 1)[-1]}"] = _score_de(m)
@@ -505,12 +528,12 @@ def _pagar_ts(b: dict, d: dict, cfg: dict, agora: datetime) -> int:
     sem = d["janela"]["semana"]
     pagos = 0
     with WG.trava(f"__guerra__:{sem}", espera=10.0):
-        usado = sum(int(r["valor"]) for r in banco._selecionar("clan_battle_rewards", {"tipo": "ts", "semana": sem}, ["valor"], limite=100000))
+        usado = sum(int(r["valor"]) for r in banco._selecionar_todos("clan_battle_rewards", {"tipo": "ts", "semana": sem}, ["valor"]))
         for cl in (b["a_clan"], b["b_clan"]):
             res = _resultado_do_cla(b, cl)
             base = int(cfg[{"vitoria": "recompensa_vitoria", "empate": "recompensa_empate", "derrota": "recompensa_derrota"}[res]])
             jogados: dict[str, int] = {}
-            for m in banco._selecionar("clan_battle_matches", {"battle_id": b["id"], "clan_id": cl, "estado": "finalizada"}, ["email"], limite=2000):
+            for m in banco._selecionar_todos("clan_battle_matches", {"battle_id": b["id"], "clan_id": cl, "estado": "finalizada"}, ["email"]):
                 jogados[m["email"]] = jogados.get(m["email"], 0) + 1
             for email in sorted(e for e, n in jogados.items() if n >= cfg["min_partidas_jogador"]):
                 chave = f"ts:{b['id']}:{email}"
@@ -549,7 +572,7 @@ def _conta_wallet(email: str) -> str:
 def recalcular_cla(cl: str, agora: datetime | None = None) -> dict:
     """Refaz do livro/histórico (idempotente): pontos permanentes e nível, estatísticas da temporada, divisão e conquistas."""
     agora, cfg = _agora(agora), config()
-    pts = sum(int(r["valor"]) for r in banco._selecionar("clan_battle_rewards", {"clan_id": cl, "tipo": "pontos_guerra"}, ["valor"], limite=5000))
+    pts = sum(int(r["valor"]) for r in banco._selecionar_todos("clan_battle_rewards", {"clan_id": cl, "tipo": "pontos_guerra"}, ["valor"]))
     banco._atualizar_n("clan_clans", {"id": cl}, {"pontos_guerra": pts, "nivel": S.nivel_por_pontos(pts), "atualizado": _iso(agora)})
     bs = [x for x in banco._selecionar("clan_battles", {"a_clan": cl, "estado": "finalizada"}, None, limite=500) + banco._selecionar("clan_battles", {"b_clan": cl, "estado": "finalizada"}, None, limite=500)
           if _dados(x).get("revisao") not in ("pendente", "negada")]
@@ -559,7 +582,7 @@ def recalcular_cla(cl: str, agora: datetime | None = None) -> dict:
     seq = melhor = 0
     vit = 0
     perfeitas = 0
-    scores = {s["battle_id"]: s for s in banco._selecionar("clan_battle_scores", {"clan_id": cl}, ["battle_id", "participacao"], limite=1000)}
+    scores = {s["battle_id"]: s for s in banco._selecionar_todos("clan_battle_scores", {"clan_id": cl}, ["battle_id", "participacao"])}
     for x in bs:
         t = G.temporada_de(_utc(x["inicio_em"]))
         st = por_temp.setdefault(t, {"pontos": 0, "guerras": 0, "vitorias": 0, "empates": 0, "derrotas": 0})
@@ -589,7 +612,7 @@ def recalcular_cla(cl: str, agora: datetime | None = None) -> dict:
 
 # ------------------------------------------------------------------ consultas
 def _placar_vivo(bid: str, b: dict, cfg: dict) -> dict:
-    ms = banco._selecionar("clan_battle_matches", {"battle_id": bid, "estado": "finalizada"}, None, limite=2000)
+    ms = banco._selecionar_todos("clan_battle_matches", {"battle_id": bid, "estado": "finalizada"}, None)
     esp = _esperadas(b, cfg)
     return {cl: G.placar_cla([_score_de(m) for m in ms if m["clan_id"] == cl], esp) for cl in (b["a_clan"], b["b_clan"])}
 
@@ -608,7 +631,7 @@ def detalhe(bid: str, email: str, agora: datetime | None = None) -> dict:
            "suspeita_em_revisao": d.get("revisao") == "pendente", "meu_cla": cl}
     if b["estado"] in ("escalacao", "sabado", "domingo", "apurando", "finalizada", "anulada"):
         out["escalacao"] = [{"email": r["email"], "posicao": r["posicao"], "origem": r["origem"]} for r in roster(bid, cl)]
-        mm = banco._selecionar("clan_battle_matches", {"battle_id": bid, "clan_id": cl}, ["email", "dia", "estado", "pontos_total", "resultado_liquido"], limite=500)
+        mm = banco._selecionar_todos("clan_battle_matches", {"battle_id": bid, "clan_id": cl}, ["email", "dia", "estado", "pontos_total", "resultado_liquido"])
         por: dict[str, dict] = {}
         for m in mm:
             x = por.setdefault(m["email"], {"jogadas": 0, "pontos": 0.0})
@@ -662,7 +685,7 @@ def processar(agora: datetime | None = None) -> dict:
     """Job: avança guerras ativas pelo calendário, apura as que terminaram e credita recompensas pendentes. Um erro numa guerra não para as outras."""
     agora = _agora(agora)
     out = {"avancadas": 0, "erros": 0}
-    ids = {r["id"] for st in ESTADOS_ATIVOS for r in banco._selecionar("clan_battles", {"estado": st}, ["id"], limite=500)}
+    ids = {r["id"] for st in ESTADOS_ATIVOS for r in banco._selecionar_todos("clan_battles", {"estado": st}, ["id"])}
     for bid in sorted(ids):
         try:
             avancar(bid, agora)
@@ -670,7 +693,7 @@ def processar(agora: datetime | None = None) -> dict:
         except Exception as e:
             banco.registrar_erro("clan_guerra.processar", e)
             out["erros"] += 1
-    for b in banco._selecionar("clan_battles", {"estado": "finalizada", "criado_em": ("gte", _iso(agora - timedelta(days=14)))}, ["id", "dados"], limite=500):
+    for b in banco._selecionar_todos("clan_battles", {"estado": "finalizada", "criado_em": ("gte", _iso(agora - timedelta(days=14)))}, ["id", "dados"]):
         d = banco._de_js(b["dados"]) if b.get("dados") else {}
         if d.get("revisao") not in ("pendente", "negada"):
             try:
@@ -685,7 +708,7 @@ def processar(agora: datetime | None = None) -> dict:
 def balanco_emissao(semana: str) -> dict:
     """Indicador para monitorar inflação: T$ emitido por guerras na semana, uso do orçamento e quantos pagamentos foram limitados por teto/orçamento."""
     cfg = config()
-    rs = banco._selecionar("clan_battle_rewards", {"tipo": "ts", "semana": semana}, ["valor", "dados"], limite=100000)
+    rs = banco._selecionar_todos("clan_battle_rewards", {"tipo": "ts", "semana": semana}, ["valor", "dados"])
     emitido = sum(int(r["valor"]) for r in rs)
     lim = sum(1 for r in rs if banco._de_js(r["dados"]).get("motivo") in ("sem_orcamento", "teto_jogador"))
     return {"semana": semana, "emitido": emitido, "orcamento": cfg["orcamento_semanal"], "uso_pct": round(emitido / cfg["orcamento_semanal"] * 100, 2) if cfg["orcamento_semanal"] else 0.0,
