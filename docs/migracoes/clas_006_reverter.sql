@@ -1,6 +1,8 @@
 -- Reversão da migração 006. DESTRUTIVA para as tabelas clan_*: faça backup antes (os livros contêm saldos).
 -- Nenhuma tabela anterior do projeto é tocada.
 begin;
+-- TRAVA: se já existem lançamentos financeiros, a reversão é recusada a menos que se declare, na mesma sessão: set clan.forcar = 'sim';
+do $$ begin if to_regclass('public.clan_reserve_ledger') is not null and coalesce(current_setting('clan.forcar', true), '') <> 'sim' and exists (select 1 from clan_reserve_ledger limit 1) then raise exception 'reversao recusada: ha lancamentos na Reserva (faca backup e use set clan.forcar = ''sim'')'; end if; end $$;
 drop table if exists clan_battle_rewards cascade;
 drop table if exists clan_battle_scores cascade;
 drop table if exists clan_battle_operations cascade;

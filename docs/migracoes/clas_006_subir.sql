@@ -290,7 +290,7 @@ create unique index if not exists ux_clan_voto_aberto on clan_expulsion_votes (c
 create index if not exists ix_clan_voto_motivo on clan_expulsion_votes (clan_id, alvo_email, motivo_norm, criado_em);
 create unique index if not exists ux_clan_ballot on clan_expulsion_ballots (votacao_id, email);
 create index if not exists ix_clan_leader_log on clan_leader_log (clan_id, criado_em);
-create unique index if not exists ux_clan_reserva_conta on clan_reserve_accounts (clan_id, email);
+create unique index if not exists ux_clan_reserva_conta on clan_reserve_accounts (clan_id, email) where encerrada_em is null;
 create unique index if not exists ux_clan_reserva_seq on clan_reserve_ledger (conta_id, seq);
 create index if not exists ix_clan_reserva_clan on clan_reserve_ledger (clan_id, criado_em);
 create index if not exists ix_clan_reserva_run on clan_reserve_runs (semana);
@@ -307,15 +307,23 @@ create index if not exists ix_clan_roster_email on clan_battle_rosters (email, b
 create or replace function fn_clan_reserve_ledger_imutavel() returns trigger language plpgsql as $f$ begin raise exception 'livro imutavel: clan_reserve_ledger'; end $f$;
 drop trigger if exists tr_clan_reserve_ledger_imutavel on clan_reserve_ledger;
 create trigger tr_clan_reserve_ledger_imutavel before update or delete on clan_reserve_ledger for each row execute function fn_clan_reserve_ledger_imutavel();
+drop trigger if exists tr_clan_reserve_ledger_trunc on clan_reserve_ledger;
+create trigger tr_clan_reserve_ledger_trunc before truncate on clan_reserve_ledger for each statement execute function fn_clan_reserve_ledger_imutavel();
 create or replace function fn_clan_battle_rewards_imutavel() returns trigger language plpgsql as $f$ begin raise exception 'livro imutavel: clan_battle_rewards'; end $f$;
 drop trigger if exists tr_clan_battle_rewards_imutavel on clan_battle_rewards;
 create trigger tr_clan_battle_rewards_imutavel before update or delete on clan_battle_rewards for each row execute function fn_clan_battle_rewards_imutavel();
+drop trigger if exists tr_clan_battle_rewards_trunc on clan_battle_rewards;
+create trigger tr_clan_battle_rewards_trunc before truncate on clan_battle_rewards for each statement execute function fn_clan_battle_rewards_imutavel();
 create or replace function fn_clan_history_imutavel() returns trigger language plpgsql as $f$ begin raise exception 'livro imutavel: clan_history'; end $f$;
 drop trigger if exists tr_clan_history_imutavel on clan_history;
 create trigger tr_clan_history_imutavel before update or delete on clan_history for each row execute function fn_clan_history_imutavel();
+drop trigger if exists tr_clan_history_trunc on clan_history;
+create trigger tr_clan_history_trunc before truncate on clan_history for each statement execute function fn_clan_history_imutavel();
 create or replace function fn_clan_leader_log_imutavel() returns trigger language plpgsql as $f$ begin raise exception 'livro imutavel: clan_leader_log'; end $f$;
 drop trigger if exists tr_clan_leader_log_imutavel on clan_leader_log;
 create trigger tr_clan_leader_log_imutavel before update or delete on clan_leader_log for each row execute function fn_clan_leader_log_imutavel();
+drop trigger if exists tr_clan_leader_log_trunc on clan_leader_log;
+create trigger tr_clan_leader_log_trunc before truncate on clan_leader_log for each statement execute function fn_clan_leader_log_imutavel();
 -- proteção: tabelas fechadas para a chave pública; só a chave secreta do servidor entra
 alter table clan_clans enable row level security;
 alter table clan_members enable row level security;
@@ -339,5 +347,7 @@ alter table clan_battle_matches enable row level security;
 alter table clan_battle_operations enable row level security;
 alter table clan_battle_scores enable row level security;
 alter table clan_battle_rewards enable row level security;
+-- defesa em profundidade: sem política = negado; também retira os privilégios dos papéis públicos do Supabase (se existirem)
+do $$ declare r text; t text; begin foreach r in array array['anon','authenticated'] loop if exists (select 1 from pg_roles where rolname = r) then for t in select tablename from pg_tables where schemaname='public' and tablename like 'clan\_%' loop execute format('revoke all on %I from %I', t, r); end loop; end if; end loop; end $$;
 insert into schema_versao (versao, aplicada_em, descricao) values (6, to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), 'Clãs, Guerras de Clãs e Reserva do Clã: tabelas, índices e livro imutável') on conflict (versao) do nothing;
 commit;

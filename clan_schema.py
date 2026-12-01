@@ -171,7 +171,7 @@ INDICES_CLA = [
     "create index if not exists ix_clan_voto_motivo on clan_expulsion_votes (clan_id, alvo_email, motivo_norm, criado_em)",
     "create unique index if not exists ux_clan_ballot on clan_expulsion_ballots (votacao_id, email)",
     "create index if not exists ix_clan_leader_log on clan_leader_log (clan_id, criado_em)",
-    "create unique index if not exists ux_clan_reserva_conta on clan_reserve_accounts (clan_id, email)",
+    "create unique index if not exists ux_clan_reserva_conta on clan_reserve_accounts (clan_id, email) where encerrada_em is null",   # reabrir só depois de encerrar
     "create unique index if not exists ux_clan_reserva_seq on clan_reserve_ledger (conta_id, seq)",
     "create index if not exists ix_clan_reserva_clan on clan_reserve_ledger (clan_id, criado_em)",
     "create index if not exists ix_clan_reserva_run on clan_reserve_runs (semana)",
@@ -205,6 +205,9 @@ def triggers(dialeto: str) -> list[str]:
             out.append(f"drop trigger if exists tr_{t}_imutavel on {t}")
             out.append(f"create trigger tr_{t}_imutavel before update or delete on {t} "
                        f"for each row execute function fn_{t}_imutavel()")
+            out.append(f"drop trigger if exists tr_{t}_trunc on {t}")
+            out.append(f"create trigger tr_{t}_trunc before truncate on {t} "
+                       f"for each statement execute function fn_{t}_imutavel()")
     return out
 
 
@@ -224,6 +227,9 @@ def sql_subida() -> str:
          "begin;", *_ddl_pg(), *[i + ";" for i in INDICES_CLA], *[g + ";" for g in triggers("postgres")],
          "-- proteção: tabelas fechadas para a chave pública; só a chave secreta do servidor entra",
          *[f"alter table {t} enable row level security;" for t in TABELAS_CLA],
+         "-- defesa em profundidade: sem política = negado; também retira os privilégios dos papéis públicos do Supabase (se existirem)",
+         "do $$ declare r text; t text; begin foreach r in array array['anon','authenticated'] loop if exists (select 1 from pg_roles where rolname = r) then "
+         "for t in select tablename from pg_tables where schemaname='public' and tablename like 'clan\\_%' loop execute format('revoke all on %I from %I', t, r); end loop; end if; end loop; end $$;",
          "insert into schema_versao (versao, aplicada_em, descricao) values "
          f"({SCHEMA_CLA}, to_char(now() at time zone 'utc', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"'), '{DESCRICAO}') on conflict (versao) do nothing;",
          "commit;"]
@@ -237,6 +243,8 @@ def sql_validacao() -> str:
         f"select count(*) as tabelas_criadas, {n} as esperado from information_schema.tables where table_schema='public' and table_name like 'clan\\_%';",
         "select tablename, rowsecurity from pg_tables where schemaname='public' and tablename like 'clan\\_%' and not rowsecurity;  -- esperado: 0 linhas",
         "select count(*) as gatilhos_imutaveis, " + str(len(IMUTAVEIS)) + " as esperado from pg_trigger where tgname like 'tr\\_%\\_imutavel' and not tgisinternal;",
+        "select count(*) as politicas_clan, 0 as esperado from pg_policies where tablename like 'clan\\_%';  -- sem política = acesso negado à chave pública",
+        "select grantee, table_name from information_schema.role_table_grants where table_name like 'clan\\_%' and grantee in ('anon','authenticated');  -- esperado: 0 linhas",
         f"select versao, descricao from schema_versao where versao = {SCHEMA_CLA};  -- esperado: 1 linha",
         ""])
 
@@ -244,7 +252,10 @@ def sql_validacao() -> str:
 def sql_reversao() -> str:
     """ATENÇÃO: apaga as tabelas de clãs/guerras/reserva e TODOS os dados delas (inclusive livros). Só antes de uso real."""
     p = ["-- Reversão da migração 006. DESTRUTIVA para as tabelas clan_*: faça backup antes (os livros contêm saldos).",
-         "-- Nenhuma tabela anterior do projeto é tocada.", "begin;"]
+         "-- Nenhuma tabela anterior do projeto é tocada.", "begin;",
+         "-- TRAVA: se já existem lançamentos financeiros, a reversão é recusada a menos que se declare, na mesma sessão: set clan.forcar = 'sim';",
+         "do $$ begin if to_regclass('public.clan_reserve_ledger') is not null and coalesce(current_setting('clan.forcar', true), '') <> 'sim' "
+         "and exists (select 1 from clan_reserve_ledger limit 1) then raise exception 'reversao recusada: ha lancamentos na Reserva (faca backup e use set clan.forcar = ''sim'')'; end if; end $$;"]
     p += [f"drop table if exists {t} cascade;" for t in reversed(list(TABELAS_CLA))]
     p += [f"drop function if exists fn_{t}_imutavel();" for t in IMUTAVEIS]
     p += [f"delete from schema_versao where versao = {SCHEMA_CLA};", "commit;", ""]
