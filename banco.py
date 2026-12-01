@@ -472,8 +472,13 @@ def _params(tabela, filtros):
     return p
 
 
+TETO_LINHAS_SIMULADO: int | None = None   # só testes: simula o `max_rows` do PostgREST/Supabase (a resposta nunca passa disso, mesmo pedindo mais)
+
+
 def _selecionar(tabela: str, filtros=None, colunas=None, ordem: str | None = None, limite: int | None = None,
-                desc: bool = False) -> list[dict]:
+                desc: bool = False, deslocamento: int = 0) -> list[dict]:
+    if TETO_LINHAS_SIMULADO:
+        limite = min(int(limite), TETO_LINHAS_SIMULADO) if limite else TETO_LINHAS_SIMULADO
     _conferir(tabela)
     cols = list(colunas or COLUNAS[tabela])
     _conferir(tabela, cols)
@@ -485,6 +490,8 @@ def _selecionar(tabela: str, filtros=None, colunas=None, ordem: str | None = Non
             p.append(("order", f"{ordem}.{'desc' if desc else 'asc'}"))
         if limite:
             p.append(("limit", str(int(limite))))
+        if deslocamento:
+            p.append(("offset", str(int(deslocamento))))
         return _rest("GET", tabela, params=p).json()
     f = _filtros_norm(tabela, filtros)
     sql = f"select {', '.join(cols)} from {tabela}"
@@ -509,8 +516,46 @@ def _selecionar(tabela: str, filtros=None, colunas=None, ordem: str | None = Non
         sql += f" order by {ordem} {'desc' if desc else 'asc'}"
     if limite:
         sql += f" limit {int(limite)}"
+    elif deslocamento:
+        sql += " limit -1"
+    if deslocamento:
+        sql += f" offset {int(deslocamento)}"
     with _con() as con:
         return [dict(r) for r in con.execute(sql, args).fetchall()]
+
+
+def _selecionar_todos(tabela: str, filtros=None, colunas=None, ordem: str | None = None, desc: bool = False, lote: int = 1000, maximo: int = 2_000_000) -> list[dict]:
+    """Lê TODAS as linhas que casam, em páginas de `lote` (PAGINAÇÃO REAL: não depende do `max_rows` do servidor, que corta em silêncio a resposta).
+    Ordena por `ordem` (padrão: a chave primária, que é única) e desempata pela chave primária; remove repetidas (linha inserida no meio da leitura desloca a
+    página). Se passar de `maximo`, levanta erro em vez de devolver parcial: dado financeiro incompleto nunca passa despercebido."""
+    cols = list(colunas or COLUNAS[tabela])
+    pk = COLUNAS[tabela][0]
+    if pk not in cols:
+        cols = [pk] + cols
+        tirar_pk = True
+    else:
+        tirar_pk = False
+    ordem = ordem or pk
+    out: list[dict] = []
+    vistos: set = set()
+    desl = 0
+    while True:
+        pag = _selecionar(tabela, filtros, cols, ordem=ordem, limite=lote, desc=desc, deslocamento=desl)
+        for r in pag:
+            k = r[pk]
+            if k in vistos:
+                continue
+            vistos.add(k)
+            out.append(r)
+        if len(out) > maximo:
+            raise ErroBanco(f"leitura de {tabela} passou de {maximo} linhas")
+        if len(pag) < min(lote, TETO_LINHAS_SIMULADO or lote):
+            break
+        desl += len(pag)
+    if tirar_pk:
+        for r in out:
+            r.pop(pk, None)
+    return out
 
 
 def _contar(tabela: str, filtros=None) -> int:
@@ -940,7 +985,27 @@ def cfg_ler(chave: str) -> dict:
     return _de_js(r[0]["dados"]) if r else {}
 
 
+_CFG_CACHE: dict = {}
+
+
+def cfg_ler_cache(chave: str, ttl_s: float = 30.0) -> dict:
+    """Configuração com cache curto em memória (menos consultas ao banco em caminhos quentes, como o polling). A gravação neste processo invalida na hora;
+    em outro processo a mudança vale em até `ttl_s`. Erro de leitura não é guardado."""
+    import time as _t
+    k = (ident_bd(), str(chave)[:80])
+    e = _CFG_CACHE.get(k)
+    agora = _t.monotonic()
+    if e and agora - e[0] < ttl_s:
+        return e[1]
+    v = cfg_ler(chave)
+    if len(_CFG_CACHE) > 200:
+        _CFG_CACHE.clear()
+    _CFG_CACHE[k] = (agora, v)
+    return v
+
+
 def cfg_gravar(chave: str, dados: dict) -> None:
+    _CFG_CACHE.pop((ident_bd(), str(chave)[:80]), None)
     CS.PUBLICO.invalidar(("cfg", ident_bd(), str(chave)[:80]))
     CS.PUBLICO.invalidar(("idx_corrida", ident_bd(), str(chave)[:80]))
     linha = {"id": str(chave)[:80], "dados": _js(dados), "atualizado": seg.iso()}
@@ -954,6 +1019,7 @@ def cfg_gravar(chave: str, dados: dict) -> None:
 
 
 def cfg_apagar(chave: str) -> None:
+    _CFG_CACHE.pop((ident_bd(), str(chave)[:80]), None)
     _apagar("config_sistema", {"id": str(chave)[:80]})
 
 
