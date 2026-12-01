@@ -175,3 +175,10 @@ def test_sem_contas_ou_periodo_invalido():
     assert f["auditoria"]["W"] == 0 and f["contas"] == {}
     with pytest.raises(ValueError):
         RC.fechar_periodo({}, SEMANA[1], SEMANA[0], TAXA_10)
+
+
+def test_teto_total_limita_a_emissao_e_a_divisao_vale_sobre_o_w_limitado():
+    f = RC.fechar_periodo({"x": conta(100_000_00), "y": conta(100_000_00)}, *SEMANA, TAXA_10, teto_total=1_000)
+    a = f["auditoria"]
+    assert a["W_bruto"] > 1_000 and a["W"] == 1_000 and a["individual_total"] == 900 and a["dividendos_total"] == 100
+    assert sum(v["individual"] + v["dividendo"] for v in f["contas"].values()) == 1_000

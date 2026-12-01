@@ -3653,3 +3653,68 @@ def tour_passo(d: TourPasso, q: Quem = Depends(quem)) -> dict:
     doc = TO.sanear(doc)
     banco.sis_estado_gravar(q.email, CHAVE_TOUR, doc)
     return {**doc, "ativo": TO.ativo(doc), "tc": ganho}
+
+
+# ------------------------------------------------------------------ Reserva do Clã (educacional, T$ virtuais). O depósito inicial acontece na entrada no clã.
+class ReservaOp(BaseModel):
+    chave: str                                   # idempotência: o app gera um id por clique; repetir o mesmo id nunca lança duas vezes
+    valor: int | None = None                     # centavos de T$ (None = tudo, onde fizer sentido)
+
+
+def _reserva(fn, *a, **k):
+    import clan_reserva as CR
+    try:
+        return fn(*a, **k)
+    except CR.ErroReserva as e:
+        raise HTTPException(400, str(e))
+
+
+def _chave_ok(b: ReservaOp) -> str:
+    if not (8 <= len(b.chave) <= 80):
+        raise HTTPException(400, "Operação sem identificador.")
+    return b.chave
+
+
+@app.get("/clas/{clan_id}/reserva")
+def reserva_minha(clan_id: str, q: Quem = Depends(quem)) -> dict:
+    """Minha Reserva neste clã (saldos em centavos) e o agregado do clã, sem saldos individuais de outras pessoas."""
+    import clan_reserva as CR
+    return {"minha": CR.resumo(clan_id, q.email), "cla": CR.visao_cla(clan_id)}
+
+
+@app.get("/clas/{clan_id}/reserva/extrato")
+def reserva_extrato(clan_id: str, antes_seq: int | None = None, limite: int = 50, q: Quem = Depends(quem)) -> dict:
+    import clan_reserva as CR
+    return {"itens": CR.extrato(clan_id, q.email, limite, antes_seq)}
+
+
+@app.post("/clas/{clan_id}/reserva/resgatar")
+def reserva_resgatar(clan_id: str, b: ReservaOp, q: Quem = Depends(quem)) -> dict:
+    """Resgate parcial do capital (respeita o saldo mínimo). Para sair do clã use o resgate total."""
+    import clan_reserva as CR
+    if not b.valor:
+        raise HTTPException(400, "Informe o valor.")
+    return _reserva(CR.resgatar_parcial, clan_id, q.email, b.valor, _chave_ok(b))
+
+
+@app.post("/clas/{clan_id}/reserva/sacar")
+def reserva_sacar(clan_id: str, b: ReservaOp, q: Quem = Depends(quem)) -> dict:
+    """Saca rendimento e dividendos (saldo disponível) para a Carteira."""
+    import clan_reserva as CR
+    return _reserva(CR.sacar_rendimento, clan_id, q.email, b.valor, _chave_ok(b))
+
+
+@app.post("/clas/{clan_id}/reserva/reinvestir")
+def reserva_reinvestir(clan_id: str, b: ReservaOp, q: Quem = Depends(quem)) -> dict:
+    import clan_reserva as CR
+    return _reserva(CR.reinvestir, clan_id, q.email, b.valor, _chave_ok(b))
+
+
+class ReservaAuto(BaseModel):
+    ligado: bool
+
+
+@app.post("/clas/{clan_id}/reserva/reinvestir-auto")
+def reserva_reinvestir_auto(clan_id: str, b: ReservaAuto, q: Quem = Depends(quem)) -> dict:
+    import clan_reserva as CR
+    return _reserva(CR.definir_reinvestir_auto, clan_id, q.email, b.ligado)

@@ -159,6 +159,17 @@ def aplicar_creditos(estado: dict, creditos: list[dict]) -> tuple[dict, int]:
             e.setdefault("ext", []).append({"d": str(c.get("dia") or (c.get("criado_em") or "")[:10]), "tipo": "trader", "m": str(c.get("descricao") or "Trade Battle")[:60], "v": v})
             n += 1
             continue
+        if c.get("tipo") == "reserva":
+            # Transferência entre a Carteira e a Reserva do Clã (com sinal): não é lucro nem prejuízo, então o aporte acompanha o caixa e o retorno fica neutro.
+            if v == 0:
+                continue
+            e["caixa"] = round(float(e.get("caixa", 0.0)) + v, 2)
+            e["apt"] = round(aportes(e) + v, 2)
+            ja.append(c["chave"])
+            vistos.add(c["chave"])
+            e.setdefault("ext", []).append({"d": str(c.get("dia") or (c.get("criado_em") or "")[:10]), "tipo": "reserva", "m": str(c.get("descricao") or "Reserva do Clã")[:60], "v": v})
+            n += 1
+            continue
         if v <= 0:
             continue
         e["caixa"] = round(float(e.get("caixa", 0.0)) + v, 2)
