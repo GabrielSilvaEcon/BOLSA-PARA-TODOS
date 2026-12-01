@@ -130,7 +130,7 @@ TABELAS_CLA: dict[str, list[str]] = {
         "id text primary key", "semana text not null",
         "formato integer not null check (formato in (5,10,20))",
         "a_clan text not null", "b_clan text not null",
-        "estado text not null default 'desafio' check (estado in ('desafio','aceita','escalacao','sabado','intervalo','domingo','apurando','finalizada','cancelada'))",
+        "estado text not null default 'desafio' check (estado in ('desafio','aceita','escalacao','sabado','intervalo','domingo','apurando','finalizada','anulada','cancelada'))",
         "origem text not null default 'desafio' check (origem in ('desafio','automatico'))",
         "inicio_em text", "fim_em text", "vencedor text", "motivo_fim text",
         "versao integer not null default 1",                        # compare-and-set
@@ -150,8 +150,10 @@ TABELAS_CLA: dict[str, list[str]] = {
         "scenario_id text not null", "clan_id text not null", "email text not null",
         "partida_id text not null default ''",
         "estado text not null default 'aberta' check (estado in ('aberta','finalizada','expirada','desistiu'))",
-        "resultado_liquido integer not null default 0", "drawdown real not null default 0", "ops_lucrativas integer not null default 0",
-        "pontos_estrategicos real not null default 0", "iniciada_em text", "finalizada_em text", "dados {JSON}"],
+        "posicao integer not null default 0", "dia text not null default 'sabado'",
+        "resultado_liquido real not null default 0", "drawdown real not null default 0", "ops_lucrativas integer not null default 0", "n_ops integer not null default 0",
+        "retorno_pct real not null default 0", "aproveitamento real not null default 0",
+        "pontos_estrategicos real not null default 0", "pontos_total real not null default 0", "iniciada_em text", "finalizada_em text", "dados {JSON}"],
     "clan_battle_operations": [
         "id text primary key", "match_id text not null references clan_battle_matches(id)",
         "seq integer not null", "lado text not null", "preco real not null", "quantidade real not null",
@@ -160,11 +162,15 @@ TABELAS_CLA: dict[str, list[str]] = {
         "id text primary key",                                     # battle|clan
         "battle_id text not null references clan_battles(id)", "clan_id text not null",
         "pontos_liquidos integer not null default 0", "pontos_estrategicos real not null default 0",
-        "drawdown real not null default 0", "ops_lucrativas integer not null default 0",
-        "total real not null default 0", "auditoria {JSON}", "calculado_em text not null"],
+        "drawdown real not null default 0", "ops_lucrativas integer not null default 0", "jogadas integer not null default 0", "esperadas integer not null default 0",
+        "participacao real not null default 0", "total real not null default 0", "auditoria {JSON}", "calculado_em text not null"],
+    "clan_season_stats": [
+        "id text primary key", "clan_id text not null", "temporada text not null", "pontos integer not null default 0", "guerras integer not null default 0",
+        "vitorias integer not null default 0", "empates integer not null default 0", "derrotas integer not null default 0", "divisao text not null default 'Bronze'", "atualizado text not null"],
+    "clan_achievements": ["id text primary key", "clan_id text not null", "chave text not null", "em text not null"],
     "clan_battle_rewards": [
         "id text primary key", "battle_id text not null", "clan_id text not null", "email text",
-        "tipo text not null check (tipo in ('ts','pontos_guerra','xp'))", "valor integer not null",
+        "tipo text not null check (tipo in ('ts','pontos_guerra','xp'))", "valor integer not null", "semana text not null default ''",
         "chave text not null unique",                              # idempotência: recompensa nunca sai duas vezes
         "criado_em text not null", "dados {JSON}"],
 }
@@ -200,20 +206,26 @@ INDICES_CLA = [
     "create unique index if not exists ux_clan_reserva_seq on clan_reserve_ledger (conta_id, seq)",
     "create index if not exists ix_clan_reserva_clan on clan_reserve_ledger (clan_id, criado_em)",
     "create index if not exists ix_clan_reserva_run on clan_reserve_runs (semana)",
-    "create unique index if not exists ux_clan_batalha_ativa_a on clan_battles (a_clan) where estado not in ('finalizada','cancelada')",
-    "create unique index if not exists ux_clan_batalha_ativa_b on clan_battles (b_clan) where estado not in ('finalizada','cancelada')",
+    "create unique index if not exists ux_clan_batalha_ativa_a on clan_battles (a_clan) where estado not in ('finalizada','anulada','cancelada')",
+    "create unique index if not exists ux_clan_batalha_ativa_b on clan_battles (b_clan) where estado not in ('finalizada','anulada','cancelada')",
     "create index if not exists ix_clan_batalha_semana on clan_battles (semana, estado)",
     "create unique index if not exists ux_clan_roster on clan_battle_rosters (battle_id, clan_id, email) where ativo = 1",
     "create unique index if not exists ux_clan_cenario on clan_battle_scenarios (battle_id, dia, indice)",
     "create unique index if not exists ux_clan_match on clan_battle_matches (scenario_id, email)",
     "create index if not exists ix_clan_match_battle on clan_battle_matches (battle_id, clan_id)",
     "create unique index if not exists ux_clan_op on clan_battle_operations (match_id, seq)",
+    "create unique index if not exists ux_clan_match_aberta on clan_battle_matches (battle_id, email) where estado = 'aberta'",     # um gráfico aberto por jogador (cliques simultâneos)
     "create index if not exists ix_clan_reward on clan_battle_rewards (battle_id)",
+    "create index if not exists ix_clan_reward_semana on clan_battle_rewards (tipo, email, semana)",
+    "create index if not exists ix_clan_reward_clan on clan_battle_rewards (clan_id, tipo)",
+    "create unique index if not exists ux_clan_season on clan_season_stats (clan_id, temporada)",
+    "create index if not exists ix_clan_season_rank on clan_season_stats (temporada, pontos)",
+    "create unique index if not exists ux_clan_conq on clan_achievements (clan_id, chave)",
 ]
 # Alguém só pode estar em UMA batalha por rodada: (semana, email) via escalação
 INDICES_CLA.append("create index if not exists ix_clan_roster_email on clan_battle_rosters (email, battle_id)")
 
-IMUTAVEIS = ["clan_reserve_ledger", "clan_battle_rewards", "clan_history", "clan_leader_log", "clan_succession_ballots"]
+IMUTAVEIS = ["clan_reserve_ledger", "clan_battle_rewards", "clan_history", "clan_leader_log", "clan_succession_ballots", "clan_battle_scores", "clan_achievements"]
 
 
 def triggers(dialeto: str) -> list[str]:

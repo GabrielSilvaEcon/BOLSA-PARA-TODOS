@@ -148,7 +148,7 @@ def aplicar_creditos(estado: dict, creditos: list[dict]) -> tuple[dict, int]:
         if c["chave"] in vistos:
             continue
         v = round(float(c["valor"]), 2)
-        if c.get("tipo") in ("trader", "taxa"):
+        if c.get("tipo") in ("trader", "taxa", "guerra"):
             # Resultado de uma rodada do Trader Battle (lucro ou prejuízo, com sinal): mexe no caixa e no patrimônio, mas NÃO é aporte,
             # então entra no retorno da carteira como resultado de verdade.
             if v == 0:
