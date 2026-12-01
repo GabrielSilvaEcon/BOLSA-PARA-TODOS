@@ -3718,3 +3718,207 @@ class ReservaAuto(BaseModel):
 def reserva_reinvestir_auto(clan_id: str, b: ReservaAuto, q: Quem = Depends(quem)) -> dict:
     import clan_reserva as CR
     return _reserva(CR.definir_reinvestir_auto, clan_id, q.email, b.ligado)
+
+
+# ------------------------------------------------------------------ Clãs (criação, entrada com depósito, cargos, convites, expulsão por votação)
+class ClaCriar(BaseModel):
+    chave: str
+    deposito: int
+    nome: str
+    sigla: str
+    lema: str = ""
+    descricao: str = ""
+    brasao: str = ""
+    capa: str = ""
+    publico: bool = True
+    deposito_minimo: int | None = None
+    aprovacao_manual: bool = False
+
+
+class ClaEntrar(BaseModel):
+    chave: str
+    deposito: int
+
+
+class ClaEmail(BaseModel):
+    email: str
+
+
+class ClaCargo(BaseModel):
+    email: str
+    cargo: str
+
+
+class ClaSolicitar(BaseModel):
+    mensagem: str = ""
+
+
+class ClaDecidir(BaseModel):
+    aceitar: bool
+
+
+class ClaExpulsao(BaseModel):
+    alvo: str
+    motivo: str
+
+
+class ClaVoto(BaseModel):
+    voto: str
+
+
+class ClaDefesa(BaseModel):
+    texto: str
+
+
+class ClaEditar(BaseModel):
+    nome: str | None = None
+    sigla: str | None = None
+    lema: str | None = None
+    descricao: str | None = None
+    brasao: str | None = None
+    capa: str | None = None
+    publico: bool | None = None
+    deposito_minimo: int | None = None
+    aprovacao_manual: bool | None = None
+
+
+def _cla_op(fn, *a, **k):
+    import clan_reserva as CR
+    try:
+        return fn(*a, **k)
+    except (CR.ErroReserva, CR.TravaOcupada if hasattr(CR, "TravaOcupada") else CR.ErroReserva) as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/clas")
+def clas_listar(busca: str = "", pagina: int = 0, por_pagina: int = 20, ordem: str = "nivel", q: Quem = Depends(quem)) -> dict:
+    """Busca e ranking de clãs (paginado). Mostra só dados públicos."""
+    import clan_servico as CS
+    return CS.listar(busca[:40], max(0, pagina), por_pagina, ordem)
+
+
+@app.get("/clas/meu")
+def clas_meu(q: Quem = Depends(quem)) -> dict:
+    """Meu clã (se houver) e meus convites pendentes."""
+    import clan_servico as CS
+    m = CS.meu_cla(q.email)
+    return {"cla": CS.detalhe(m["clan_id"], q.email) if m else None, "convites": CS.convites_meus(q.email)}
+
+
+@app.post("/clas")
+def clas_criar(b: ClaCriar, q: Quem = Depends(quem)) -> dict:
+    import clan_servico as CS
+    if not (8 <= len(b.chave) <= 80):
+        raise HTTPException(400, "Operação sem identificador.")
+    dados = {"nome": b.nome, "sigla": b.sigla, "lema": b.lema, "descricao": b.descricao, "brasao": b.brasao, "capa": b.capa, "publico": b.publico,
+             "deposito_minimo": b.deposito_minimo, "regras": {"aprovacao_manual": b.aprovacao_manual}}
+    return _cla_op(CS.criar, q.email, dados, b.deposito, b.chave)
+
+
+@app.get("/clas/{clan_id}")
+def clas_detalhe(clan_id: str, q: Quem = Depends(quem)) -> dict:
+    import clan_servico as CS
+    d = _cla_op(CS.detalhe, clan_id, q.email)
+    if d.get("meu_cargo"):
+        try:
+            CS.batimento(clan_id, q.email)                  # presença: no máximo 1 escrita por minuto
+        except Exception as e:
+            banco.registrar_erro("api.clas_batimento", e)
+    return d
+
+
+@app.post("/clas/{clan_id}/entrar")
+def clas_entrar(clan_id: str, b: ClaEntrar, q: Quem = Depends(quem)) -> dict:
+    import clan_servico as CS
+    if not (8 <= len(b.chave) <= 80):
+        raise HTTPException(400, "Operação sem identificador.")
+    return _cla_op(CS.entrar, clan_id, q.email, b.deposito, b.chave)
+
+
+@app.post("/clas/{clan_id}/sair")
+def clas_sair(clan_id: str, q: Quem = Depends(quem)) -> dict:
+    import clan_servico as CS
+    return _cla_op(CS.sair, clan_id, q.email)
+
+
+@app.post("/clas/{clan_id}/convidar")
+def clas_convidar(clan_id: str, b: ClaEmail, q: Quem = Depends(quem)) -> dict:
+    import clan_servico as CS
+    return _cla_op(CS.convidar, clan_id, q.email, b.email)
+
+
+@app.post("/clas/{clan_id}/convite/recusar")
+def clas_convite_recusar(clan_id: str, q: Quem = Depends(quem)) -> dict:
+    import clan_servico as CS
+    return CS.recusar_convite(clan_id, q.email)
+
+
+@app.post("/clas/{clan_id}/solicitar")
+def clas_solicitar(clan_id: str, b: ClaSolicitar, q: Quem = Depends(quem)) -> dict:
+    import clan_servico as CS
+    return _cla_op(CS.solicitar, clan_id, q.email, b.mensagem)
+
+
+@app.get("/clas/{clan_id}/solicitacoes")
+def clas_solicitacoes(clan_id: str, q: Quem = Depends(quem)) -> dict:
+    import clan_servico as CS
+    return {"itens": _cla_op(CS.solicitacoes, clan_id, q.email)}
+
+
+@app.post("/clas/{clan_id}/solicitacoes/{sid}")
+def clas_decidir(clan_id: str, sid: str, b: ClaDecidir, q: Quem = Depends(quem)) -> dict:
+    import clan_servico as CS
+    return _cla_op(CS.decidir_solicitacao, clan_id, q.email, sid, b.aceitar)
+
+
+@app.post("/clas/{clan_id}/cargo")
+def clas_cargo(clan_id: str, b: ClaCargo, q: Quem = Depends(quem)) -> dict:
+    import clan_servico as CS
+    return _cla_op(CS.definir_cargo, clan_id, q.email, b.email, b.cargo)
+
+
+@app.post("/clas/{clan_id}/lideranca")
+def clas_lideranca(clan_id: str, b: ClaEmail, q: Quem = Depends(quem)) -> dict:
+    import clan_servico as CS
+    return _cla_op(CS.transferir_lideranca, clan_id, q.email, b.email)
+
+
+@app.post("/clas/{clan_id}/editar")
+def clas_editar(clan_id: str, b: ClaEditar, q: Quem = Depends(quem)) -> dict:
+    import clan_servico as CS
+    campos = {k: v for k, v in b.model_dump().items() if v is not None and k != "aprovacao_manual"}
+    if b.aprovacao_manual is not None:
+        campos["regras"] = {"aprovacao_manual": b.aprovacao_manual}
+    return _cla_op(CS.editar, clan_id, q.email, campos)
+
+
+@app.get("/clas/{clan_id}/historico")
+def clas_historico(clan_id: str, antes: str | None = None, limite: int = 50, q: Quem = Depends(quem)) -> dict:
+    import clan_servico as CS
+    return {"itens": _cla_op(CS.historico, clan_id, q.email, limite, antes)}
+
+
+@app.get("/clas/{clan_id}/votacoes")
+def clas_votacoes(clan_id: str, q: Quem = Depends(quem)) -> dict:
+    import clan_servico as CS
+    return {"itens": _cla_op(CS.votacoes, clan_id, q.email)}
+
+
+@app.post("/clas/{clan_id}/expulsao")
+def clas_expulsao_abrir(clan_id: str, b: ClaExpulsao, q: Quem = Depends(quem)) -> dict:
+    """Abre votação de expulsão (líder ou oficial). Não expulsa ninguém: só a votação aprovada expulsa, com resgate integral ao acusado."""
+    import clan_servico as CS
+    return _cla_op(CS.abrir_expulsao, clan_id, q.email, b.alvo, b.motivo)
+
+
+@app.post("/clas/{clan_id}/expulsao/{vid}/defesa")
+def clas_expulsao_defesa(clan_id: str, vid: str, b: ClaDefesa, q: Quem = Depends(quem)) -> dict:
+    import clan_servico as CS
+    return _cla_op(CS.defender, clan_id, q.email, vid, b.texto)
+
+
+@app.post("/clas/{clan_id}/expulsao/{vid}/votar")
+def clas_expulsao_votar(clan_id: str, vid: str, b: ClaVoto, q: Quem = Depends(quem)) -> dict:
+    import clan_servico as CS
+    r = _cla_op(CS.votar, clan_id, q.email, vid, b.voto)
+    return {**r, **_cla_op(CS.apurar, clan_id, vid)}        # se todos já votaram, encerra na hora
