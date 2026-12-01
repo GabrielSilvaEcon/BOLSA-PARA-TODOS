@@ -19,7 +19,6 @@ class _ClaEditarState extends State<ClaEditar> {
   bool _publico = true, _aprov = false;
   bool _carregando = true, _salvando = false, _lider = false;
   String? _erro, _erroSalvar;
-  Map<String, dynamic> _orig = {};
 
   @override
   void initState() {
@@ -40,7 +39,6 @@ class _ClaEditarState extends State<ClaEditar> {
       final d = await widget.api.detalhe(widget.clanId, forcar: true);
       if (!mounted) return;
       setState(() {
-        _orig = d;
         _lider = d['meu_cargo'] == 'lider';
         _lema.text = d['lema'] as String? ?? '';
         _desc.text = d['descricao'] as String? ?? '';
