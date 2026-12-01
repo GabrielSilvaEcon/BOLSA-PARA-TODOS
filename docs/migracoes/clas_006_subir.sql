@@ -230,7 +230,7 @@ create table if not exists clan_battles (
   formato integer not null check (formato in (5,10,20)),
   a_clan text not null,
   b_clan text not null,
-  estado text not null default 'desafio' check (estado in ('desafio','aceita','escalacao','sabado','intervalo','domingo','apurando','finalizada','cancelada')),
+  estado text not null default 'desafio' check (estado in ('desafio','aceita','escalacao','sabado','intervalo','domingo','apurando','finalizada','anulada','cancelada')),
   origem text not null default 'desafio' check (origem in ('desafio','automatico')),
   inicio_em text,
   fim_em text,
@@ -273,10 +273,16 @@ create table if not exists clan_battle_matches (
   email text not null,
   partida_id text not null default '',
   estado text not null default 'aberta' check (estado in ('aberta','finalizada','expirada','desistiu')),
-  resultado_liquido integer not null default 0,
+  posicao integer not null default 0,
+  dia text not null default 'sabado',
+  resultado_liquido real not null default 0,
   drawdown real not null default 0,
   ops_lucrativas integer not null default 0,
+  n_ops integer not null default 0,
+  retorno_pct real not null default 0,
+  aproveitamento real not null default 0,
   pontos_estrategicos real not null default 0,
+  pontos_total real not null default 0,
   iniciada_em text,
   finalizada_em text,
   dados jsonb
@@ -300,9 +306,30 @@ create table if not exists clan_battle_scores (
   pontos_estrategicos real not null default 0,
   drawdown real not null default 0,
   ops_lucrativas integer not null default 0,
+  jogadas integer not null default 0,
+  esperadas integer not null default 0,
+  participacao real not null default 0,
   total real not null default 0,
   auditoria jsonb,
   calculado_em text not null
+);
+create table if not exists clan_season_stats (
+  id text primary key,
+  clan_id text not null,
+  temporada text not null,
+  pontos integer not null default 0,
+  guerras integer not null default 0,
+  vitorias integer not null default 0,
+  empates integer not null default 0,
+  derrotas integer not null default 0,
+  divisao text not null default 'Bronze',
+  atualizado text not null
+);
+create table if not exists clan_achievements (
+  id text primary key,
+  clan_id text not null,
+  chave text not null,
+  em text not null
 );
 create table if not exists clan_battle_rewards (
   id text primary key,
@@ -311,6 +338,7 @@ create table if not exists clan_battle_rewards (
   email text,
   tipo text not null check (tipo in ('ts','pontos_guerra','xp')),
   valor integer not null,
+  semana text not null default '',
   chave text not null unique,
   criado_em text not null,
   dados jsonb
@@ -345,15 +373,21 @@ create unique index if not exists ux_clan_reserva_conta on clan_reserve_accounts
 create unique index if not exists ux_clan_reserva_seq on clan_reserve_ledger (conta_id, seq);
 create index if not exists ix_clan_reserva_clan on clan_reserve_ledger (clan_id, criado_em);
 create index if not exists ix_clan_reserva_run on clan_reserve_runs (semana);
-create unique index if not exists ux_clan_batalha_ativa_a on clan_battles (a_clan) where estado not in ('finalizada','cancelada');
-create unique index if not exists ux_clan_batalha_ativa_b on clan_battles (b_clan) where estado not in ('finalizada','cancelada');
+create unique index if not exists ux_clan_batalha_ativa_a on clan_battles (a_clan) where estado not in ('finalizada','anulada','cancelada');
+create unique index if not exists ux_clan_batalha_ativa_b on clan_battles (b_clan) where estado not in ('finalizada','anulada','cancelada');
 create index if not exists ix_clan_batalha_semana on clan_battles (semana, estado);
 create unique index if not exists ux_clan_roster on clan_battle_rosters (battle_id, clan_id, email) where ativo = 1;
 create unique index if not exists ux_clan_cenario on clan_battle_scenarios (battle_id, dia, indice);
 create unique index if not exists ux_clan_match on clan_battle_matches (scenario_id, email);
 create index if not exists ix_clan_match_battle on clan_battle_matches (battle_id, clan_id);
 create unique index if not exists ux_clan_op on clan_battle_operations (match_id, seq);
+create unique index if not exists ux_clan_match_aberta on clan_battle_matches (battle_id, email) where estado = 'aberta';
 create index if not exists ix_clan_reward on clan_battle_rewards (battle_id);
+create index if not exists ix_clan_reward_semana on clan_battle_rewards (tipo, email, semana);
+create index if not exists ix_clan_reward_clan on clan_battle_rewards (clan_id, tipo);
+create unique index if not exists ux_clan_season on clan_season_stats (clan_id, temporada);
+create index if not exists ix_clan_season_rank on clan_season_stats (temporada, pontos);
+create unique index if not exists ux_clan_conq on clan_achievements (clan_id, chave);
 create index if not exists ix_clan_roster_email on clan_battle_rosters (email, battle_id);
 create or replace function fn_clan_reserve_ledger_imutavel() returns trigger language plpgsql as $f$ begin raise exception 'livro imutavel: clan_reserve_ledger'; end $f$;
 drop trigger if exists tr_clan_reserve_ledger_imutavel on clan_reserve_ledger;
@@ -380,6 +414,16 @@ drop trigger if exists tr_clan_succession_ballots_imutavel on clan_succession_ba
 create trigger tr_clan_succession_ballots_imutavel before update or delete on clan_succession_ballots for each row execute function fn_clan_succession_ballots_imutavel();
 drop trigger if exists tr_clan_succession_ballots_trunc on clan_succession_ballots;
 create trigger tr_clan_succession_ballots_trunc before truncate on clan_succession_ballots for each statement execute function fn_clan_succession_ballots_imutavel();
+create or replace function fn_clan_battle_scores_imutavel() returns trigger language plpgsql as $f$ begin raise exception 'livro imutavel: clan_battle_scores'; end $f$;
+drop trigger if exists tr_clan_battle_scores_imutavel on clan_battle_scores;
+create trigger tr_clan_battle_scores_imutavel before update or delete on clan_battle_scores for each row execute function fn_clan_battle_scores_imutavel();
+drop trigger if exists tr_clan_battle_scores_trunc on clan_battle_scores;
+create trigger tr_clan_battle_scores_trunc before truncate on clan_battle_scores for each statement execute function fn_clan_battle_scores_imutavel();
+create or replace function fn_clan_achievements_imutavel() returns trigger language plpgsql as $f$ begin raise exception 'livro imutavel: clan_achievements'; end $f$;
+drop trigger if exists tr_clan_achievements_imutavel on clan_achievements;
+create trigger tr_clan_achievements_imutavel before update or delete on clan_achievements for each row execute function fn_clan_achievements_imutavel();
+drop trigger if exists tr_clan_achievements_trunc on clan_achievements;
+create trigger tr_clan_achievements_trunc before truncate on clan_achievements for each statement execute function fn_clan_achievements_imutavel();
 -- proteção: tabelas fechadas para a chave pública; só a chave secreta do servidor entra
 alter table wg_trava enable row level security;
 alter table clan_clans enable row level security;
@@ -406,6 +450,8 @@ alter table clan_battle_scenarios enable row level security;
 alter table clan_battle_matches enable row level security;
 alter table clan_battle_operations enable row level security;
 alter table clan_battle_scores enable row level security;
+alter table clan_season_stats enable row level security;
+alter table clan_achievements enable row level security;
 alter table clan_battle_rewards enable row level security;
 -- defesa em profundidade: sem política = negado; também retira os privilégios dos papéis públicos do Supabase (se existirem)
 do $$ declare r text; t text; begin foreach r in array array['anon','authenticated'] loop if exists (select 1 from pg_roles where rolname = r) then for t in select tablename from pg_tables where schemaname='public' and (tablename like 'clan\_%' or tablename = 'wg_trava') loop execute format('revoke all on %I from %I', t, r); end loop; end if; end loop; end $$;

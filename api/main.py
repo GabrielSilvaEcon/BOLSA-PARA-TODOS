@@ -1153,7 +1153,15 @@ def _estado_solo(q: Quem, pid: str, d: dict, p: dict, cen: dict, marca: tuple | 
         d["p"] = p
         if fechar or banco._js(p) != marca[1]:             # consulta sem novidade não regrava (menos atropelo); a versão do motor não sobe em toda jogada, então compara o conteúdo
             _gravar_solo_se(q, pid, d, marca)              # perdeu para outra gravação? refaz tudo, ainda sem nenhum efeito colateral
-    if fechar:
+    if fechar and p.get("guerra"):                         # gráfico de GUERRA DE CLÃS: o resultado é do servidor e vai só para o placar da guerra (nada na Carteira, ranking ou XP)
+        try:
+            import clan_guerra as CG
+            CG.concluir_partida(p["guerra"], q.email, p, __import__("datetime").datetime.fromtimestamp(agora, __import__("datetime").timezone.utc))
+        except Exception as e:
+            banco.registrar_erro("api.guerra_concluir", e)
+        d["fechada"] = True
+        regravar = True
+    elif fechar:
         TCA.liquidar_seguro(p)
         fz = TB.resumo_final(p, q.email)
         _registrar_ranking(q, pid, p, fz, (p.get("resultados") or {}).get(TB._chave(1, q.email)))
@@ -1176,6 +1184,8 @@ def _estado_solo(q: Quem, pid: str, d: dict, p: dict, cen: dict, marca: tuple | 
     if fim:
         res = (p.get("resultados") or {}).get(TB._chave(1, q.email))
         out["fim"] = {"resultado": res, "revelado": TB.revelacao(p, cen), "final": TB.resumo_final(p, q.email), "xp": d.get("xp_pago")}
+        if p.get("guerra"):
+            out["guerra"] = {"match_id": p["guerra"]}
     return _com_etag(out)
 
 
@@ -4081,3 +4091,126 @@ def clas_sucessao(clan_id: str, q: Quem = Depends(quem)) -> dict:
 def clas_sucessao_votar(clan_id: str, sid: str, b: SocVotoSuc, q: Quem = Depends(quem)) -> dict:
     import clan_social as K
     return _soc(K.votar_sucessao, clan_id, q.email, sid, b.candidato)
+
+
+# ------------------------------------------------------------------ Guerras de Clãs (tudo decidido no servidor; o app só mostra e joga os gráficos pelas rotas /trade/solo)
+class GuerraDesafio(BaseModel):
+    alvo: str
+    formato: int
+
+
+class GuerraResposta(BaseModel):
+    aceitar: bool
+
+
+class GuerraEscalacao(BaseModel):
+    emails: list[str]
+
+
+class GuerraRevisao(BaseModel):
+    aprovar: bool
+
+
+def _guerra_op(fn, *a, **k):
+    import clan_reserva as CR
+    try:
+        return fn(*a, **k)
+    except CR.ErroReserva as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/clas/ranking/temporada")
+def clas_ranking_temporada(temporada: str | None = None, q: Quem = Depends(quem)) -> dict:
+    import clan_guerra as CG
+    return CG.ranking_temporada(temporada)
+
+
+@app.post("/clas/guerras/{bid}/revisao")
+def clas_guerra_revisao(bid: str, b: GuerraRevisao, q: Quem = Depends(quem)) -> dict:
+    """Decisão sobre guerra com suspeita de manipulação (só administrador)."""
+    import clan_guerra as CG
+    if (q.conta or {}).get("papel") != "admin":
+        raise HTTPException(403, "Só administradores.")
+    return _guerra_op(CG.liberar_revisao, bid, q.email, b.aprovar)
+
+
+@app.post("/clas/{clan_id}/guerras")
+def clas_guerra_desafiar(clan_id: str, b: GuerraDesafio, q: Quem = Depends(quem)) -> dict:
+    import clan_guerra as CG
+    return _guerra_op(CG.desafiar, clan_id, q.email, b.alvo, b.formato)
+
+
+@app.post("/clas/{clan_id}/guerras/{bid}/responder")
+def clas_guerra_responder(clan_id: str, bid: str, b: GuerraResposta, q: Quem = Depends(quem)) -> dict:
+    import clan_guerra as CG
+    return _guerra_op(CG.responder, clan_id, q.email, bid, b.aceitar)
+
+
+@app.post("/clas/{clan_id}/guerras/{bid}/cancelar")
+def clas_guerra_cancelar(clan_id: str, bid: str, q: Quem = Depends(quem)) -> dict:
+    import clan_guerra as CG
+    return _guerra_op(CG.cancelar_desafio, clan_id, q.email, bid)
+
+
+@app.get("/clas/{clan_id}/guerras/atual")
+def clas_guerra_atual(clan_id: str, q: Quem = Depends(quem)) -> dict:
+    import clan_guerra as CG
+    return {"guerra": _guerra_op(CG.guerra_atual, clan_id, q.email)}
+
+
+@app.get("/clas/{clan_id}/guerras/historico")
+def clas_guerra_historico(clan_id: str, q: Quem = Depends(quem)) -> dict:
+    import clan_guerra as CG
+    return {"itens": _guerra_op(CG.historico, clan_id, q.email)}
+
+
+@app.get("/clas/{clan_id}/conquistas")
+def clas_conquistas(clan_id: str, q: Quem = Depends(quem)) -> dict:
+    import clan_guerra as CG
+    return {"itens": CG.conquistas_do_cla(clan_id)}
+
+
+@app.get("/clas/{clan_id}/guerras/{bid}")
+def clas_guerra_detalhe(clan_id: str, bid: str, q: Quem = Depends(quem)) -> dict:
+    import clan_guerra as CG
+    return _guerra_op(CG.detalhe, bid, q.email)
+
+
+@app.get("/clas/{clan_id}/guerras/{bid}/escalacao")
+def clas_guerra_escalacao(clan_id: str, bid: str, q: Quem = Depends(quem)) -> dict:
+    import clan_guerra as CG
+    import clan_servico as CS
+    if not CS.membro(clan_id, q.email):
+        raise HTTPException(400, "Só membros do clã veem a escalação.")
+    return {"escalacao": CG.roster(bid, clan_id), "sugestao": CG.sugestao(clan_id)}
+
+
+@app.post("/clas/{clan_id}/guerras/{bid}/escalacao")
+def clas_guerra_escalar(clan_id: str, bid: str, b: GuerraEscalacao, q: Quem = Depends(quem)) -> dict:
+    import clan_guerra as CG
+    return _guerra_op(CG.escalar, bid, clan_id, q.email, b.emails)
+
+
+@app.post("/clas/{clan_id}/guerras/{bid}/jogar")
+def clas_guerra_jogar(clan_id: str, bid: str, q: Quem = Depends(quem)) -> dict:
+    """Começa (ou retoma) o próximo gráfico do jogador na guerra. O gráfico e o capital vêm do servidor; a partida corre pelas rotas /trade/solo/{id}."""
+    import clan_guerra as CG
+    pk = _guerra_op(CG.proxima_partida, bid, q.email)
+    if pk["partida_id"]:
+        return _enxuga(_com_solo(q, pk["partida_id"], lambda d, p, cen, m: _estado_solo(q, pk["partida_id"], d, p, cen, m)), None, None, None, None) | {"guerra": pk}
+    cen = TD.carregar_corrida(pk["corrida"], pk["cenario_id"])
+    if not cen:
+        raise HTTPException(503, "O gráfico desta guerra não está disponível agora. Tente de novo em instantes.")
+    pid = uuid.uuid4().hex[:10]
+    cap = float(pk["capital"])
+    try:
+        p = TB.nova_partida(cen, cen["tf"], [q.email], _agora(), pid=pid, apostas={q.email: {"stake": cap, "pat": cap, "conta": ""}}, corrida=pk["corrida"])
+    except TB.ErroTrader as e:
+        _erro(e, 409)
+    p["guerra"] = pk["match_id"]                           # marca: o fim da partida vai para o placar da guerra, não para a Carteira
+    if not CG.registrar_partida(pk["match_id"], q.email, pid):
+        pk = CG.proxima_partida(bid, q.email)              # outra aba criou antes: usa a que ficou registrada
+        if pk["partida_id"] and pk["partida_id"] != pid:
+            return _enxuga(_com_solo(q, pk["partida_id"], lambda d, p2, cen2, m: _estado_solo(q, pk["partida_id"], d, p2, cen2, m)), None, None, None, None) | {"guerra": pk}
+    reg = {"p": p, "cen": TD.referencia_corrida(cen, sum(map(ord, bid)) % 100000), "estado": {}}
+    return _estado_solo(q, pid, reg, p, cen) | {"guerra": pk}

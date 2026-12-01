@@ -81,7 +81,7 @@ def liquidar(p: dict, agora: datetime | None = None) -> int:
     """Lança no livro o resultado das rodadas já encerradas que ainda não foram lançadas. Idempotente. Devolve quantos lançamentos novos."""
     n = 0
     apostas = p.get("apostas") or {}
-    if not apostas:
+    if not apostas or p.get("guerra"):                     # gráfico de guerra de clãs: capital virtual igual para todos, nada entra nem sai da Carteira
         return 0
     agora = agora or datetime.now(timezone.utc)
     tocados = set()
