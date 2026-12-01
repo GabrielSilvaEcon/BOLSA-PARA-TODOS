@@ -143,14 +143,14 @@ def _inserir_credito(email: str, conta_id: str, chave: str, tipo: str, valor: fl
 
 
 def creditos_do_email(email: str) -> list[dict]:
-    rows = banco._selecionar("wg_creditos", {"email": email}, ["chave", "valor", "dia", "descricao", "criado_em", "tipo"], limite=5000)
+    rows = banco._selecionar_todos("wg_creditos", {"email": email}, ["chave", "valor", "dia", "descricao", "criado_em", "tipo"])
     return [r for r in rows if r["tipo"] != "xp"]
 
 
 def creditos_todos() -> dict[str, list[dict]]:
     """{email: [créditos em T$]} para o fechamento diário aplicar de uma vez às carteiras."""
     out: dict[str, list[dict]] = {}
-    for r in banco._selecionar("wg_creditos", None, ["email", "chave", "valor", "dia", "descricao", "criado_em", "tipo"], limite=100_000):
+    for r in banco._selecionar_todos("wg_creditos", None, ["email", "chave", "valor", "dia", "descricao", "criado_em", "tipo"]):
         if r["tipo"] != "xp":
             out.setdefault(r["email"], []).append(r)
     return out
@@ -165,7 +165,7 @@ def _reserva_t(email: str) -> float:
 def reservas_todas() -> dict[str, float]:
     """{email: T$ na Reserva} de todas as contas abertas, numa só consulta (fechamento diário)."""
     out: dict[str, float] = {}
-    for r in banco._selecionar("clan_reserve_accounts", None, ["email", "capital", "disponivel", "encerrada_em"], limite=50_000):
+    for r in banco._selecionar_todos("clan_reserve_accounts", None, ["email", "capital", "disponivel", "encerrada_em"]):
         if not r.get("encerrada_em"):
             out[r["email"]] = out.get(r["email"], 0) + int(r["capital"]) + int(r["disponivel"])
     return {k: round(v / 100, 2) for k, v in out.items()}
