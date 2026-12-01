@@ -30,8 +30,17 @@ def db(tmp_path):
         for k in ("k1", "k2"):
             c.execute("insert into clan_clans (id,nome,nome_norm,sigla,sigla_norm,lider,criado_em,atualizado) values (?,?,?,?,?,?,?,?)", (k, k, k, k.upper(), k, "a@x", AGORA, AGORA))
     R.registrar_taxa("2026-01-01T03:00:00.000Z", "0.10", "teste")
+    banco.cfg_gravar("clan_reserva", EMISSAO_ON)
     yield
     banco.usar_sqlite(None)
+
+
+EMISSAO_ON = {"emissao_ativa": True, "emissao_desde": "2000-01-01T00:00:00.000Z"}
+
+
+def cfg_r(d):
+    """Configura a Reserva nos testes mantendo a emissão LIGADA (o padrão do produto é desligada; os testes de fechamento precisam dela)."""
+    banco.cfg_gravar("clan_reserva", {**EMISSAO_ON, **d})
 
 
 def entrar(clan, email, valor, quando=ANTES, chave=None):
@@ -81,10 +90,10 @@ def test_limites_do_deposito_e_membro_e_saldo(db):
             R.depositar("k1", "a@x", v, None, ANTES)
     with pytest.raises(R.ErroReserva, match="membros"):
         R.depositar("k1", "b@x", 100_000, None, ANTES)
-    banco.cfg_gravar("clan_reserva", {"deposito_max": 5_000_000})
+    cfg_r({"deposito_max": 5_000_000})
     with pytest.raises(R.SaldoInsuficiente):
         R.depositar("k1", "a@x", 2_000_000, None, ANTES)                       # carteira tem T$ 10.000
-    banco.cfg_gravar("clan_reserva", {"ligada": False})
+    cfg_r({"ligada": False})
     with pytest.raises(R.ErroReserva, match="desligada"):
         R.depositar("k1", "a@x", 100_000, None, ANTES)
 
@@ -183,7 +192,7 @@ def test_mesma_chave_em_paralelo_lanca_uma_vez(db):
     ok, erros = paralelo(12, lambda i: R.resgatar_parcial("k1", "a@x", 20_000, "unica", ANTES))
     assert not erros and R.resumo("k1", "a@x")["capital"] == 80_000
     assert len(banco._selecionar("clan_reserve_ledger", {"tipo": "resgate_parcial"}, ["id"])) == 1
-    assert len(banco._selecionar("wg_creditos", {"chave": "reserva:cr:unica"}, ["id"])) == 1
+    assert len(banco._selecionar("wg_creditos", {"chave": ("comeca", "reserva:cr:")}, ["id"])) == 1
 
 
 def test_resgate_total_e_parcial_ao_mesmo_tempo_nao_pagam_a_mais(db):
@@ -196,7 +205,7 @@ def test_resgate_total_e_parcial_ao_mesmo_tempo_nao_pagam_a_mais(db):
 
 
 def test_depositos_simultaneos_nao_gastam_mais_que_o_saldo(db):
-    banco.cfg_gravar("clan_reserva", {"deposito_max": 5_000_000, "limite_capital_conta": 5_000_000})
+    cfg_r({"deposito_max": 5_000_000, "limite_capital_conta": 5_000_000})
     ok, erros = paralelo(2, lambda i: R.depositar(f"k{i + 1}", "a@x", 600_000, None, ANTES, exigir_membro=False))      # 2 × T$ 6.000 com T$ 10.000 na carteira
     assert not [e for e in erros if isinstance(e, tuple)]
     assert len(ok) <= 1 and R.caixa_virtual("a@x") >= -0.001                   # nunca fica negativo
@@ -264,7 +273,7 @@ def ledger(tipo=None):
 
 
 def test_fechamento_paga_90_10_exatos_e_so_uma_vez(db):
-    banco.cfg_gravar("clan_reserva", {"deposito_max": 600_000, "teto_semanal_pct_conta": None})
+    cfg_r({"deposito_max": 600_000, "teto_semanal_pct_conta": None})
     entrar("k1", "a@x", 100_000); entrar("k1", "b@x", 300_000); entrar("k1", "c@x", 600_000)
     r = fechar()
     run = banco._selecionar("clan_reserve_runs", None, None)[0]
@@ -293,7 +302,7 @@ def test_arredondamento_nao_perde_nem_cria_centavo(db):
 def test_troca_de_selic_no_meio_da_semana_usa_cada_taxa_no_seu_trecho(db):
     entrar("k1", "a@x", 100_000)
     R.registrar_taxa((INI + timedelta(days=3)).strftime("%Y-%m-%dT%H:%M:%S.000Z"), "0.12", "teste")
-    banco.cfg_gravar("clan_reserva", {"teto_semanal_pct_conta": None})
+    cfg_r({"teto_semanal_pct_conta": None})
     fechar()
     W = banco._selecionar("clan_reserve_runs", None, None)[0]["rendimento_total"]
     esperado = 100_000 * ((1.10 ** (3 / 365) - 1) + (1.12 ** (4 / 365) - 1))
@@ -370,7 +379,7 @@ def test_entrada_e_saida_no_meio_da_semana_proporcionais_ao_tempo(db):
 
 def test_reinvestimento_automatico_compoe_semana_a_semana(db):
     entrar("k1", "a@x", 400_000)
-    banco.cfg_gravar("clan_reserva", {"pct_individual": 100, "teto_semanal_pct_conta": None})
+    cfg_r({"pct_individual": 100, "teto_semanal_pct_conta": None})
     R.definir_reinvestir_auto("k1", "a@x", True, ANTES)
     cap = [400_000]
     for s in range(3):
@@ -385,14 +394,14 @@ def test_reinvestimento_automatico_compoe_semana_a_semana(db):
 
 def test_tetos_de_emissao_por_conta_cla_e_global(db):
     entrar("k1", "a@x", 500_000)
-    banco.cfg_gravar("clan_reserva", {"teto_semanal_pct_conta": "0.0001"})
+    cfg_r({"teto_semanal_pct_conta": "0.0001"})
     fechar()
     assert banco._selecionar("clan_reserve_runs", None, None)[0]["rendimento_total"] == pytest.approx(500_000 * 0.0001, abs=1)
 
 
 def test_teto_global_limita_a_soma_dos_clas(db):
     entrar("k1", "a@x", 500_000); entrar("k2", "b@x", 500_000)
-    banco.cfg_gravar("clan_reserva", {"teto_semanal_pct_conta": None, "emissao_max_semana_global": 600})
+    cfg_r({"teto_semanal_pct_conta": None, "emissao_max_semana_global": 600})
     res = R.fechar_semana(FIM + timedelta(minutes=20))
     assert not res["falhas"] and emitido() <= 600 and emitido() > 0
 
@@ -479,14 +488,14 @@ def test_trava_exclui_outro_e_expira_sozinha(db):
 
 
 def test_depositos_simultaneos_sob_trava_so_um_passa_quando_so_cabe_um(db):
-    banco.cfg_gravar("clan_reserva", {"deposito_max": 5_000_000, "limite_capital_conta": 5_000_000})
+    cfg_r({"deposito_max": 5_000_000, "limite_capital_conta": 5_000_000})
     ok, erros = paralelo(2, lambda i: R.depositar(f"k{i + 1}", "a@x", 800_000, None, ANTES, exigir_membro=False))     # livre ≈ T$ 9.700; cabe 1 de T$ 8.000
     assert not [e for e in erros if isinstance(e, tuple)] and len(ok) == 1 and len(erros) == 1
     assert R.caixa_virtual("a@x") > 0
 
 
 def test_saldo_livre_protege_ordens_agendadas_e_piso_de_risco(db):
-    banco.cfg_gravar("clan_reserva", {"deposito_max": 5_000_000, "limite_capital_conta": 5_000_000})
+    cfg_r({"deposito_max": 5_000_000, "limite_capital_conta": 5_000_000})
     cx = WG.caixa_livre("a@x")
     assert cx["piso_jogo"] == pytest.approx(cx["caixa"] * 0.03, rel=0.01) and cx["livre"] == pytest.approx(cx["caixa"] - cx["piso_jogo"], abs=0.01)
     banco.sis_estado_gravar("a@x", WG.CH_PERFIL, {"pend": [{"id": "o1", "l": "C", "t": "PETR4", "q": 100, "x": "2999-01-01", "f": "F"}]})
