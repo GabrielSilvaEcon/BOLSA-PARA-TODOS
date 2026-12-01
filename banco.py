@@ -526,8 +526,9 @@ def _selecionar(tabela: str, filtros=None, colunas=None, ordem: str | None = Non
 
 def _selecionar_todos(tabela: str, filtros=None, colunas=None, ordem: str | None = None, desc: bool = False, lote: int = 1000, maximo: int = 2_000_000) -> list[dict]:
     """Lê TODAS as linhas que casam, em páginas de `lote` (PAGINAÇÃO REAL: não depende do `max_rows` do servidor, que corta em silêncio a resposta).
-    Ordena por `ordem` (padrão: a chave primária, que é única) e desempata pela chave primária; remove repetidas (linha inserida no meio da leitura desloca a
-    página). Se passar de `maximo`, levanta erro em vez de devolver parcial: dado financeiro incompleto nunca passa despercebido."""
+    As páginas são sempre percorridas pela chave primária (única e estável: ordenar por coluna repetida, como `seq`, embaralharia as páginas); `ordem`/`desc` só
+    definem a ordem do RESULTADO, aplicada no fim. Remove repetidas (linha inserida no meio da leitura desloca a página). Se passar de `maximo`, levanta erro
+    em vez de devolver parcial: dado financeiro incompleto nunca passa despercebido."""
     cols = list(colunas or COLUNAS[tabela])
     pk = COLUNAS[tabela][0]
     if pk not in cols:
@@ -535,12 +536,17 @@ def _selecionar_todos(tabela: str, filtros=None, colunas=None, ordem: str | None
         tirar_pk = True
     else:
         tirar_pk = False
-    ordem = ordem or pk
+    chave_ordem = ordem
+    if chave_ordem and chave_ordem not in cols:
+        cols = cols + [chave_ordem]
+        tirar_ordem = True
+    else:
+        tirar_ordem = False
     out: list[dict] = []
     vistos: set = set()
     desl = 0
     while True:
-        pag = _selecionar(tabela, filtros, cols, ordem=ordem, limite=lote, desc=desc, deslocamento=desl)
+        pag = _selecionar(tabela, filtros, cols, ordem=pk, limite=lote, deslocamento=desl)
         for r in pag:
             k = r[pk]
             if k in vistos:
@@ -552,9 +558,14 @@ def _selecionar_todos(tabela: str, filtros=None, colunas=None, ordem: str | None
         if len(pag) < min(lote, TETO_LINHAS_SIMULADO or lote):
             break
         desl += len(pag)
-    if tirar_pk:
+    if chave_ordem:
+        out.sort(key=lambda r: (r[chave_ordem] is None, r[chave_ordem], r[pk]), reverse=desc)
+    if tirar_pk or tirar_ordem:
         for r in out:
-            r.pop(pk, None)
+            if tirar_pk:
+                r.pop(pk, None)
+            if tirar_ordem:
+                r.pop(chave_ordem, None)
     return out
 
 
