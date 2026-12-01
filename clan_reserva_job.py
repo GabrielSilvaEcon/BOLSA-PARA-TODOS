@@ -18,7 +18,9 @@ def rodar(fechar: bool = False, agora: datetime | None = None, buscar=None) -> d
     out["selic"] = S.coletar(buscar, agora)
     out["reconciliacao"] = R.reconciliar(agora)
     import clan_servico as CS
-    out["clas"] = {"votacoes_apuradas": CS.apurar_pendentes(agora), "reparos": CS.reparar_orfaos(agora)}       # expulsões vencidas e entradas interrompidas
+    out["clas"] = {"votacoes_apuradas": CS.apurar_pendentes(agora), "reparos": CS.reparar_orfaos(agora)}
+    import clan_social as K
+    out["clas"]["sucessao"] = K.verificar_todas(agora)       # expulsões vencidas e entradas interrompidas
     if fechar:
         try:
             out["fechamento"] = R.fechar_semana(agora)

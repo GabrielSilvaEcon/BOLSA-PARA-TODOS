@@ -3922,3 +3922,162 @@ def clas_expulsao_votar(clan_id: str, vid: str, b: ClaVoto, q: Quem = Depends(qu
     import clan_servico as CS
     r = _cla_op(CS.votar, clan_id, q.email, vid, b.voto)
     return {**r, **_cla_op(CS.apurar, clan_id, vid)}        # se todos já votaram, encerra na hora
+
+
+# ------------------------------------------------------------------ Clãs · social (chat com polling, mural, privadas, moderação, sucessão)
+class SocMsg(BaseModel):
+    texto: str
+    chave: str | None = None
+
+
+class SocPriv(BaseModel):
+    para: str
+    texto: str
+    chave: str | None = None
+
+
+class SocPub(BaseModel):
+    texto: str
+    titulo: str = ""
+    tipo: str = "comunicado"
+    fixar: bool = False
+    chave: str | None = None
+
+
+class SocFixar(BaseModel):
+    fixado: bool
+
+
+class SocDenuncia(BaseModel):
+    mensagem_id: str
+    motivo: str = ""
+
+
+class SocDecisao(BaseModel):
+    decisao: str
+    horas: int = 0
+
+
+class SocSilenciar(BaseModel):
+    email: str
+    horas: int
+    motivo: str
+
+
+class SocVotoSuc(BaseModel):
+    candidato: str
+
+
+def _soc(fn, *a, **k):
+    import clan_reserva as CR
+    try:
+        return fn(*a, **k)
+    except CR.ErroReserva as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/clas/{clan_id}/chat")
+def clas_chat(clan_id: str, depois: str | None = None, antes: str | None = None, limite: int = 30, q: Quem = Depends(quem)) -> dict:
+    """Chat coletivo. O app consulta a cada `proximo_ms` (5 s) com `depois=<cursor>` SÓ com a tela aberta e em primeiro plano; `antes` pagina para trás."""
+    import clan_social as K
+    return _soc(K.ler_chat, clan_id, q.email, depois, antes, limite)
+
+
+@app.post("/clas/{clan_id}/chat")
+def clas_chat_enviar(clan_id: str, b: SocMsg, q: Quem = Depends(quem)) -> dict:
+    import clan_social as K
+    return _soc(K.enviar_chat, clan_id, q.email, b.texto, b.chave)
+
+
+@app.get("/clas/{clan_id}/nao-lidas")
+def clas_nao_lidas(clan_id: str, q: Quem = Depends(quem)) -> dict:
+    import clan_social as K
+    return _soc(K.nao_lidas, clan_id, q.email)
+
+
+@app.post("/clas/{clan_id}/chat/lido")
+def clas_chat_lido(clan_id: str, ate: str, q: Quem = Depends(quem)) -> dict:
+    import clan_social as K
+    _soc(K._membro, clan_id, q.email)
+    K.marcar_lido(clan_id, q.email, "chat", ate[:40])
+    return {"ok": True}
+
+
+@app.get("/clas/{clan_id}/privadas/{com}")
+def clas_privada(clan_id: str, com: str, antes: str | None = None, depois: str | None = None, limite: int = 30, q: Quem = Depends(quem)) -> dict:
+    """Conversa privada: só o próprio par lê (a conversa é montada com o e-mail de quem pede)."""
+    import clan_social as K
+    return _soc(K.ler_privada, clan_id, q.email, com, antes, depois, limite)
+
+
+@app.post("/clas/{clan_id}/privadas")
+def clas_privada_enviar(clan_id: str, b: SocPriv, q: Quem = Depends(quem)) -> dict:
+    import clan_social as K
+    return _soc(K.enviar_privada, clan_id, q.email, b.para, b.texto, b.chave)
+
+
+@app.get("/clas/{clan_id}/mural")
+def clas_mural(clan_id: str, antes: str | None = None, limite: int = 20, q: Quem = Depends(quem)) -> dict:
+    import clan_social as K
+    return _soc(K.mural, clan_id, q.email, antes, limite)
+
+
+@app.post("/clas/{clan_id}/mural")
+def clas_mural_publicar(clan_id: str, b: SocPub, q: Quem = Depends(quem)) -> dict:
+    import clan_social as K
+    return _soc(K.publicar, clan_id, q.email, b.texto, b.titulo, b.tipo, b.fixar, b.chave)
+
+
+@app.post("/clas/{clan_id}/mural/{pub_id}/fixar")
+def clas_mural_fixar(clan_id: str, pub_id: str, b: SocFixar, q: Quem = Depends(quem)) -> dict:
+    import clan_social as K
+    return _soc(K.fixar, clan_id, q.email, pub_id, b.fixado)
+
+
+@app.post("/clas/{clan_id}/mural/{pub_id}/remover")
+def clas_mural_remover(clan_id: str, pub_id: str, q: Quem = Depends(quem)) -> dict:
+    import clan_social as K
+    return _soc(K.remover_publicacao, clan_id, q.email, pub_id)
+
+
+@app.post("/clas/{clan_id}/denunciar")
+def clas_denunciar(clan_id: str, b: SocDenuncia, q: Quem = Depends(quem)) -> dict:
+    import clan_social as K
+    return _soc(K.denunciar, clan_id, q.email, b.mensagem_id, b.motivo)
+
+
+@app.get("/clas/{clan_id}/moderacao")
+def clas_moderacao(clan_id: str, q: Quem = Depends(quem)) -> dict:
+    """Fila de denúncias abertas (só trecho denunciado). Líder e oficiais."""
+    import clan_social as K
+    return {"itens": _soc(K.denuncias, clan_id, q.email)}
+
+
+@app.post("/clas/{clan_id}/moderacao/{did}")
+def clas_moderacao_decidir(clan_id: str, did: str, b: SocDecisao, q: Quem = Depends(quem)) -> dict:
+    import clan_social as K
+    return _soc(K.resolver_denuncia, clan_id, q.email, did, b.decisao, b.horas)
+
+
+@app.post("/clas/{clan_id}/silenciar")
+def clas_silenciar(clan_id: str, b: SocSilenciar, q: Quem = Depends(quem)) -> dict:
+    import clan_social as K
+    return _soc(K.silenciar, clan_id, q.email, b.email, b.horas, b.motivo)
+
+
+@app.post("/clas/{clan_id}/chat/{mid}/remover")
+def clas_chat_remover(clan_id: str, mid: str, q: Quem = Depends(quem)) -> dict:
+    import clan_social as K
+    return _soc(K.remover_mensagem, clan_id, q.email, mid)
+
+
+@app.get("/clas/{clan_id}/sucessao")
+def clas_sucessao(clan_id: str, q: Quem = Depends(quem)) -> dict:
+    import clan_social as K
+    return {"aberta": _soc(K.sucessao_atual, clan_id, q.email)}
+
+
+@app.post("/clas/{clan_id}/sucessao/{sid}/votar")
+def clas_sucessao_votar(clan_id: str, sid: str, b: SocVotoSuc, q: Quem = Depends(quem)) -> dict:
+    import clan_social as K
+    return _soc(K.votar_sucessao, clan_id, q.email, sid, b.candidato)

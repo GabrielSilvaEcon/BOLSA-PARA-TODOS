@@ -76,3 +76,27 @@ def test_todas_as_rotas_de_clas_exigem_login():
     rotas = [r for r in API.app.routes if getattr(r, "path", "").startswith("/clas")]
     assert len(rotas) >= 20
     assert all(API.quem in [d.call for d in r.dependant.dependencies] for r in rotas)
+
+
+def test_social_pela_api_privacidade_e_permissoes(db):
+    a = como("u00@x")
+    cid = a.post("/clas", json=corpo()).json()["clan_id"]
+    for i in (1, 2):
+        como(U[i]).post(f"/clas/{cid}/entrar", json={"chave": f"entrada-00{i}", "deposito": 30_000})
+    b, c = como("u01@x"), como("u02@x")
+    assert b.post(f"/clas/{cid}/chat", json={"texto": "olá clã", "chave": "t1"}).status_code == 200
+    assert a.get(f"/clas/{cid}/chat").json()["itens"][0]["texto"] == "olá clã" and a.get(f"/clas/{cid}/chat").json()["proximo_ms"] == 5000
+    assert b.post(f"/clas/{cid}/privadas", json={"para": "u02@x", "texto": "segredo"}).status_code == 200
+    assert c.get(f"/clas/{cid}/privadas/u01@x").json()["itens"][0]["texto"] == "segredo"
+    assert a.get(f"/clas/{cid}/privadas/u01@x").json()["itens"] == []                       # líder não lê conversa alheia
+    assert b.post(f"/clas/{cid}/mural", json={"texto": "x"}).status_code == 400              # membro não publica
+    assert a.post(f"/clas/{cid}/mural", json={"texto": "Reunião sábado", "fixar": True}).status_code == 200
+    assert c.get(f"/clas/{cid}/mural").json()["fixadas"][0]["texto"] == "Reunião sábado"
+    assert b.get(f"/clas/{cid}/moderacao").status_code == 400 and a.get(f"/clas/{cid}/moderacao").status_code == 200
+    assert como("u09@x").get(f"/clas/{cid}/chat").status_code == 400                          # estranho fora
+
+
+def test_todas_as_rotas_sociais_exigem_login():
+    rotas = [r for r in API.app.routes if getattr(r, "path", "").startswith("/clas")]
+    assert len(rotas) >= 40
+    assert all(API.quem in [d.call for d in r.dependant.dependencies] for r in rotas)
