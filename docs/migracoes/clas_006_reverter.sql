@@ -1,0 +1,31 @@
+-- Reversão da migração 006. DESTRUTIVA para as tabelas clan_*: faça backup antes (os livros contêm saldos).
+-- Nenhuma tabela anterior do projeto é tocada.
+begin;
+drop table if exists clan_battle_rewards cascade;
+drop table if exists clan_battle_scores cascade;
+drop table if exists clan_battle_operations cascade;
+drop table if exists clan_battle_matches cascade;
+drop table if exists clan_battle_scenarios cascade;
+drop table if exists clan_battle_rosters cascade;
+drop table if exists clan_battles cascade;
+drop table if exists clan_reserve_runs cascade;
+drop table if exists clan_reserve_rates cascade;
+drop table if exists clan_reserve_ledger cascade;
+drop table if exists clan_reserve_accounts cascade;
+drop table if exists clan_leader_log cascade;
+drop table if exists clan_expulsion_ballots cascade;
+drop table if exists clan_expulsion_votes cascade;
+drop table if exists clan_moderation cascade;
+drop table if exists clan_announcements cascade;
+drop table if exists clan_messages cascade;
+drop table if exists clan_history cascade;
+drop table if exists clan_join_requests cascade;
+drop table if exists clan_invites cascade;
+drop table if exists clan_members cascade;
+drop table if exists clan_clans cascade;
+drop function if exists fn_clan_reserve_ledger_imutavel();
+drop function if exists fn_clan_battle_rewards_imutavel();
+drop function if exists fn_clan_history_imutavel();
+drop function if exists fn_clan_leader_log_imutavel();
+delete from schema_versao where versao = 6;
+commit;

@@ -1,0 +1,260 @@
+"""Clãs, Guerras e Reserva · esquema de dados (aditivo; nada existente é alterado).
+
+Convenções do projeto: chaves por e-mail, datas ISO-8601 UTC em texto, dinheiro em CENTAVOS inteiros
+(T$ = a moeda da Carteira; não existe moeda paralela), RLS ligado em todas as tabelas (só a chave secreta do servidor entra).
+Livros-razão são imutáveis (gatilho barra UPDATE/DELETE) e idempotentes (chave única).
+"""
+SCHEMA_CLA = 6
+DESCRICAO = "Clãs, Guerras de Clãs e Reserva do Clã: tabelas, índices e livro imutável"
+
+TABELAS_CLA: dict[str, list[str]] = {
+    # ---------------------------------------------------------------- clãs
+    "clan_clans": [
+        "id text primary key",
+        "nome text not null", "nome_norm text not null",          # nome_norm = minúsculas sem acento: unicidade sem diferença de maiúsculas
+        "sigla text not null", "sigla_norm text not null",
+        "lema text not null default ''", "descricao text not null default ''",
+        "brasao text not null default ''", "capa text not null default ''",
+        "publico integer not null default 1", "deposito_minimo integer not null default 0",   # centavos
+        "regras {JSON}",                                           # regras de recrutamento
+        "lider text not null references contas(email)",
+        "nivel integer not null default 1", "pontos_guerra integer not null default 0",      # progressão permanente (separada do ranking competitivo)
+        "membros integer not null default 0",
+        "estado text not null default 'ativo' check (estado in ('ativo','dissolvido'))",
+        "criado_em text not null", "atualizado text not null"],
+    "clan_members": [
+        "id text primary key",                                     # clan_id|email
+        "clan_id text not null references clan_clans(id)",
+        "email text not null references contas(email)",
+        "cargo text not null default 'membro' check (cargo in ('lider','oficial','veterano','membro'))",
+        "entrada_em text not null", "saida_em text", "motivo_saida text",
+        "ativo integer not null default 1",                        # índice único: ninguém fica em dois clãs
+        "ultimo_acesso text"],
+    "clan_invites": [
+        "id text primary key", "clan_id text not null references clan_clans(id)",
+        "de_email text not null", "para_email text not null",
+        "estado text not null default 'pendente' check (estado in ('pendente','aceito','recusado','expirado','cancelado'))",
+        "criado_em text not null", "expira_em text not null"],
+    "clan_join_requests": [
+        "id text primary key", "clan_id text not null references clan_clans(id)", "email text not null",
+        "mensagem text not null default ''",
+        "estado text not null default 'pendente' check (estado in ('pendente','aceito','recusado','cancelado'))",
+        "decidido_por text", "criado_em text not null", "decidido_em text"],
+    "clan_history": [
+        "id text primary key", "clan_id text not null", "email text not null",
+        "tipo text not null",                                      # entrou | saiu | expulso | promovido | rebaixado | lider_alterado ...
+        "detalhe {JSON}", "criado_em text not null"],
+    "clan_messages": [
+        "id text primary key", "clan_id text not null",
+        "canal text not null default 'geral' check (canal in ('geral','privada','mural'))",
+        "de_email text not null", "para_email text",               # só nas privadas
+        "texto text not null", "criado_em text not null",
+        "removida integer not null default 0", "removida_por text"],
+    "clan_announcements": [
+        "id text primary key", "clan_id text not null", "autor text not null",
+        "titulo text not null default ''", "texto text not null", "fixado integer not null default 0",
+        "criado_em text not null", "removido integer not null default 0"],
+    "clan_moderation": [
+        "id text primary key", "clan_id text not null",
+        "tipo text not null check (tipo in ('denuncia','silenciar','remover_mensagem','advertencia'))",
+        "alvo_email text", "mensagem_id text", "autor text not null", "motivo text not null default ''",
+        "estado text not null default 'aberta' check (estado in ('aberta','resolvida','arquivada'))",
+        "criado_em text not null", "resolvido_em text", "ate text"],
+    "clan_expulsion_votes": [
+        "id text primary key", "clan_id text not null", "alvo_email text not null", "aberta_por text not null",
+        "motivo text not null", "motivo_norm text not null default ''",
+        "estado text not null default 'defesa' check (estado in ('defesa','votando','aprovada','rejeitada','sem_quorum','cancelada'))",
+        "defesa_ate text not null", "encerra_em text not null",    # 24 h de defesa antes de votar
+        "defesa_texto text not null default ''", "elegiveis integer not null default 0",
+        "sim integer not null default 0", "nao integer not null default 0",
+        "criado_em text not null", "encerrada_em text"],
+    "clan_expulsion_ballots": [
+        "id text primary key",                                     # votacao|email: um voto por membro
+        "votacao_id text not null references clan_expulsion_votes(id)", "email text not null",
+        "voto text not null check (voto in ('sim','nao'))", "criado_em text not null"],
+    "clan_leader_log": [
+        "id text primary key", "clan_id text not null", "de_email text", "para_email text not null",
+        "motivo text not null", "criado_em text not null"],
+    # ---------------------------------------------------------------- Reserva do Clã
+    "clan_reserve_accounts": [
+        "id text primary key",                                     # clan_id|email
+        "clan_id text not null", "email text not null",
+        "capital integer not null default 0 check (capital >= 0)",       # aplicado (rende)
+        "disponivel integer not null default 0 check (disponivel >= 0)", # rendimento/dividendo sacável
+        "deposito_inicial integer not null default 0",
+        "reinvestir integer not null default 0",
+        "seq integer not null default 0",                          # último lançamento do livro (compare-and-set)
+        "aberta_em text not null", "encerrada_em text", "atualizado text not null"],
+    "clan_reserve_ledger": [
+        "id text primary key", "conta_id text not null",           # = clan_reserve_accounts.id
+        "clan_id text not null", "email text not null",
+        "seq integer not null",
+        "tipo text not null check (tipo in ('deposito','resgate_parcial','resgate_total','rendimento_individual','dividendo','reinvestimento','saque_rendimento','resgate_expulsao','ajuste'))",
+        "delta_capital integer not null default 0", "delta_disponivel integer not null default 0",
+        "capital_apos integer not null", "disponivel_apos integer not null",
+        "taxa_aa text", "periodo_ini text", "periodo_fim text",
+        "origem text not null default ''", "ref text not null default ''", "estorna text",   # lançamento compensado (nunca se edita)
+        "chave text not null unique",                              # idempotência
+        "criado_em text not null", "dados {JSON}"],
+    "clan_reserve_rates": [
+        "vigencia text primary key",                               # a taxa vale a partir deste instante, sem retroagir
+        "taxa_aa text not null",                                   # fração anual efetiva (ex.: 0.1475)
+        "fonte text not null", "coletada_em text not null", "dados {JSON}"],
+    "clan_reserve_runs": [
+        "id text primary key",                                     # semana|clan_id: impede pagar duas vezes
+        "clan_id text not null", "semana text not null",
+        "estado text not null default 'calculando' check (estado in ('calculando','concluido','falhou'))",
+        "periodo_ini text not null", "periodo_fim text not null",
+        "rendimento_total integer not null default 0", "individual_total integer not null default 0",
+        "dividendos_total integer not null default 0",
+        "auditoria {JSON}", "criado_em text not null", "concluido_em text"],
+    # ---------------------------------------------------------------- Guerras de Clãs
+    "clan_battles": [
+        "id text primary key", "semana text not null",
+        "formato integer not null check (formato in (5,10,20))",
+        "a_clan text not null", "b_clan text not null",
+        "estado text not null default 'desafio' check (estado in ('desafio','aceita','escalacao','sabado','intervalo','domingo','apurando','finalizada','cancelada'))",
+        "origem text not null default 'desafio' check (origem in ('desafio','automatico'))",
+        "inicio_em text", "fim_em text", "vencedor text", "motivo_fim text",
+        "versao integer not null default 1",                        # compare-and-set
+        "criado_em text not null", "atualizado text not null", "dados {JSON}"],
+    "clan_battle_rosters": [
+        "id text primary key",                                     # batalha|clan|email
+        "battle_id text not null references clan_battles(id)", "clan_id text not null", "email text not null",
+        "posicao integer not null default 0", "origem text not null default 'ranking'",   # ranking | substituicao
+        "substituiu text", "feito_por text", "criado_em text not null", "ativo integer not null default 1"],
+    "clan_battle_scenarios": [
+        "id text primary key", "battle_id text not null references clan_battles(id)",
+        "dia text not null check (dia in ('sabado','domingo'))", "indice integer not null",
+        "ativo_ticker text not null", "periodo {JSON}",             # janela histórica fixada pelo servidor
+        "capital integer not null", "tempo_grafico text not null", "taxas {JSON}", "criado_em text not null"],
+    "clan_battle_matches": [
+        "id text primary key", "battle_id text not null references clan_battles(id)",
+        "scenario_id text not null", "clan_id text not null", "email text not null",
+        "partida_id text not null default ''",
+        "estado text not null default 'aberta' check (estado in ('aberta','finalizada','expirada','desistiu'))",
+        "resultado_liquido integer not null default 0", "drawdown real not null default 0", "ops_lucrativas integer not null default 0",
+        "pontos_estrategicos real not null default 0", "iniciada_em text", "finalizada_em text", "dados {JSON}"],
+    "clan_battle_operations": [
+        "id text primary key", "match_id text not null references clan_battle_matches(id)",
+        "seq integer not null", "lado text not null", "preco real not null", "quantidade real not null",
+        "resultado integer not null default 0", "criado_em text not null", "dados {JSON}"],
+    "clan_battle_scores": [
+        "id text primary key",                                     # battle|clan
+        "battle_id text not null references clan_battles(id)", "clan_id text not null",
+        "pontos_liquidos integer not null default 0", "pontos_estrategicos real not null default 0",
+        "drawdown real not null default 0", "ops_lucrativas integer not null default 0",
+        "total real not null default 0", "auditoria {JSON}", "calculado_em text not null"],
+    "clan_battle_rewards": [
+        "id text primary key", "battle_id text not null", "clan_id text not null", "email text",
+        "tipo text not null check (tipo in ('ts','pontos_guerra','xp'))", "valor integer not null",
+        "chave text not null unique",                              # idempotência: recompensa nunca sai duas vezes
+        "criado_em text not null", "dados {JSON}"],
+}
+
+INDICES_CLA = [
+    "create unique index if not exists ux_clan_nome on clan_clans (nome_norm) where estado = 'ativo'",
+    "create unique index if not exists ux_clan_sigla on clan_clans (sigla_norm) where estado = 'ativo'",
+    "create index if not exists ix_clan_busca on clan_clans (estado, publico, nivel)",
+    "create unique index if not exists ux_clan_membro_ativo on clan_members (email) where ativo = 1",
+    "create index if not exists ix_clan_membros on clan_members (clan_id, ativo)",
+    "create unique index if not exists ux_clan_lider_unico on clan_members (clan_id) where ativo = 1 and cargo = 'lider'",
+    "create unique index if not exists ux_clan_convite on clan_invites (clan_id, para_email) where estado = 'pendente'",
+    "create index if not exists ix_clan_convite_para on clan_invites (para_email, estado)",
+    "create unique index if not exists ux_clan_pedido on clan_join_requests (clan_id, email) where estado = 'pendente'",
+    "create index if not exists ix_clan_hist on clan_history (clan_id, criado_em)",
+    "create index if not exists ix_clan_msg on clan_messages (clan_id, canal, criado_em)",
+    "create index if not exists ix_clan_msg_dm on clan_messages (para_email, criado_em)",
+    "create index if not exists ix_clan_mural on clan_announcements (clan_id, criado_em)",
+    "create index if not exists ix_clan_mod on clan_moderation (clan_id, estado)",
+    "create unique index if not exists ux_clan_voto_aberto on clan_expulsion_votes (clan_id, alvo_email) where estado in ('defesa','votando')",
+    "create index if not exists ix_clan_voto_motivo on clan_expulsion_votes (clan_id, alvo_email, motivo_norm, criado_em)",
+    "create unique index if not exists ux_clan_ballot on clan_expulsion_ballots (votacao_id, email)",
+    "create index if not exists ix_clan_leader_log on clan_leader_log (clan_id, criado_em)",
+    "create unique index if not exists ux_clan_reserva_conta on clan_reserve_accounts (clan_id, email)",
+    "create unique index if not exists ux_clan_reserva_seq on clan_reserve_ledger (conta_id, seq)",
+    "create index if not exists ix_clan_reserva_clan on clan_reserve_ledger (clan_id, criado_em)",
+    "create index if not exists ix_clan_reserva_run on clan_reserve_runs (semana)",
+    "create unique index if not exists ux_clan_batalha_ativa_a on clan_battles (a_clan) where estado not in ('finalizada','cancelada')",
+    "create unique index if not exists ux_clan_batalha_ativa_b on clan_battles (b_clan) where estado not in ('finalizada','cancelada')",
+    "create index if not exists ix_clan_batalha_semana on clan_battles (semana, estado)",
+    "create unique index if not exists ux_clan_roster on clan_battle_rosters (battle_id, clan_id, email) where ativo = 1",
+    "create unique index if not exists ux_clan_cenario on clan_battle_scenarios (battle_id, dia, indice)",
+    "create unique index if not exists ux_clan_match on clan_battle_matches (scenario_id, email)",
+    "create index if not exists ix_clan_match_battle on clan_battle_matches (battle_id, clan_id)",
+    "create unique index if not exists ux_clan_op on clan_battle_operations (match_id, seq)",
+    "create index if not exists ix_clan_reward on clan_battle_rewards (battle_id)",
+]
+# Alguém só pode estar em UMA batalha por rodada: (semana, email) via escalação
+INDICES_CLA.append("create index if not exists ix_clan_roster_email on clan_battle_rosters (email, battle_id)")
+
+IMUTAVEIS = ["clan_reserve_ledger", "clan_battle_rewards", "clan_history", "clan_leader_log"]
+
+
+def triggers(dialeto: str) -> list[str]:
+    """Gatilhos que barram UPDATE/DELETE nos livros (compensa-se com novo lançamento, nunca editando)."""
+    out = []
+    for t in IMUTAVEIS:
+        if dialeto == "sqlite":
+            for op in ("update", "delete"):
+                out.append(f"create trigger if not exists tr_{t}_{op} before {op} on {t} "
+                           f"begin select raise(abort, 'livro imutavel: {t}'); end")
+        else:
+            out.append(f"create or replace function fn_{t}_imutavel() returns trigger language plpgsql as $f$ "
+                       f"begin raise exception 'livro imutavel: {t}'; end $f$")
+            out.append(f"drop trigger if exists tr_{t}_imutavel on {t}")
+            out.append(f"create trigger tr_{t}_imutavel before update or delete on {t} "
+                       f"for each row execute function fn_{t}_imutavel()")
+    return out
+
+
+# ---------------------------------------------------------------- migração versionada (Supabase / Postgres)
+def _ddl_pg() -> list[str]:
+    out = []
+    for t, cols in TABELAS_CLA.items():
+        c = [x.replace("{JSON}", "jsonb") for x in cols]
+        out.append(f"create table if not exists {t} (\n  " + ",\n  ".join(c) + "\n);")
+    return out
+
+
+def sql_subida() -> str:
+    """Migração 006 (aditiva e idempotente): só cria; não altera nem apaga nada existente."""
+    p = ["-- Migração 006 · Clãs, Guerras e Reserva · ADITIVA e idempotente (pode rodar mais de uma vez).",
+         "-- Pré-requisito: tabela contas (Passo 21). Rode a validação (clas_006_validar.sql) depois.",
+         "begin;", *_ddl_pg(), *[i + ";" for i in INDICES_CLA], *[g + ";" for g in triggers("postgres")],
+         "-- proteção: tabelas fechadas para a chave pública; só a chave secreta do servidor entra",
+         *[f"alter table {t} enable row level security;" for t in TABELAS_CLA],
+         "insert into schema_versao (versao, aplicada_em, descricao) values "
+         f"({SCHEMA_CLA}, to_char(now() at time zone 'utc', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"'), '{DESCRICAO}') on conflict (versao) do nothing;",
+         "commit;"]
+    return "\n".join(p) + "\n"
+
+
+def sql_validacao() -> str:
+    n = len(TABELAS_CLA)
+    return "\n".join([
+        "-- Validação da migração 006: cada consulta deve retornar o esperado.",
+        f"select count(*) as tabelas_criadas, {n} as esperado from information_schema.tables where table_schema='public' and table_name like 'clan\\_%';",
+        "select tablename, rowsecurity from pg_tables where schemaname='public' and tablename like 'clan\\_%' and not rowsecurity;  -- esperado: 0 linhas",
+        "select count(*) as gatilhos_imutaveis, " + str(len(IMUTAVEIS)) + " as esperado from pg_trigger where tgname like 'tr\\_%\\_imutavel' and not tgisinternal;",
+        f"select versao, descricao from schema_versao where versao = {SCHEMA_CLA};  -- esperado: 1 linha",
+        ""])
+
+
+def sql_reversao() -> str:
+    """ATENÇÃO: apaga as tabelas de clãs/guerras/reserva e TODOS os dados delas (inclusive livros). Só antes de uso real."""
+    p = ["-- Reversão da migração 006. DESTRUTIVA para as tabelas clan_*: faça backup antes (os livros contêm saldos).",
+         "-- Nenhuma tabela anterior do projeto é tocada.", "begin;"]
+    p += [f"drop table if exists {t} cascade;" for t in reversed(list(TABELAS_CLA))]
+    p += [f"drop function if exists fn_{t}_imutavel();" for t in IMUTAVEIS]
+    p += [f"delete from schema_versao where versao = {SCHEMA_CLA};", "commit;", ""]
+    return "\n".join(p)
+
+
+if __name__ == "__main__":
+    import pathlib
+    d = pathlib.Path(__file__).with_name("docs") / "migracoes"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "clas_006_subir.sql").write_text(sql_subida())
+    (d / "clas_006_validar.sql").write_text(sql_validacao())
+    (d / "clas_006_reverter.sql").write_text(sql_reversao())

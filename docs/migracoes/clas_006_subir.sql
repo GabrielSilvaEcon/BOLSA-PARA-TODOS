@@ -1,0 +1,343 @@
+-- Migração 006 · Clãs, Guerras e Reserva · ADITIVA e idempotente (pode rodar mais de uma vez).
+-- Pré-requisito: tabela contas (Passo 21). Rode a validação (clas_006_validar.sql) depois.
+begin;
+create table if not exists clan_clans (
+  id text primary key,
+  nome text not null,
+  nome_norm text not null,
+  sigla text not null,
+  sigla_norm text not null,
+  lema text not null default '',
+  descricao text not null default '',
+  brasao text not null default '',
+  capa text not null default '',
+  publico integer not null default 1,
+  deposito_minimo integer not null default 0,
+  regras jsonb,
+  lider text not null references contas(email),
+  nivel integer not null default 1,
+  pontos_guerra integer not null default 0,
+  membros integer not null default 0,
+  estado text not null default 'ativo' check (estado in ('ativo','dissolvido')),
+  criado_em text not null,
+  atualizado text not null
+);
+create table if not exists clan_members (
+  id text primary key,
+  clan_id text not null references clan_clans(id),
+  email text not null references contas(email),
+  cargo text not null default 'membro' check (cargo in ('lider','oficial','veterano','membro')),
+  entrada_em text not null,
+  saida_em text,
+  motivo_saida text,
+  ativo integer not null default 1,
+  ultimo_acesso text
+);
+create table if not exists clan_invites (
+  id text primary key,
+  clan_id text not null references clan_clans(id),
+  de_email text not null,
+  para_email text not null,
+  estado text not null default 'pendente' check (estado in ('pendente','aceito','recusado','expirado','cancelado')),
+  criado_em text not null,
+  expira_em text not null
+);
+create table if not exists clan_join_requests (
+  id text primary key,
+  clan_id text not null references clan_clans(id),
+  email text not null,
+  mensagem text not null default '',
+  estado text not null default 'pendente' check (estado in ('pendente','aceito','recusado','cancelado')),
+  decidido_por text,
+  criado_em text not null,
+  decidido_em text
+);
+create table if not exists clan_history (
+  id text primary key,
+  clan_id text not null,
+  email text not null,
+  tipo text not null,
+  detalhe jsonb,
+  criado_em text not null
+);
+create table if not exists clan_messages (
+  id text primary key,
+  clan_id text not null,
+  canal text not null default 'geral' check (canal in ('geral','privada','mural')),
+  de_email text not null,
+  para_email text,
+  texto text not null,
+  criado_em text not null,
+  removida integer not null default 0,
+  removida_por text
+);
+create table if not exists clan_announcements (
+  id text primary key,
+  clan_id text not null,
+  autor text not null,
+  titulo text not null default '',
+  texto text not null,
+  fixado integer not null default 0,
+  criado_em text not null,
+  removido integer not null default 0
+);
+create table if not exists clan_moderation (
+  id text primary key,
+  clan_id text not null,
+  tipo text not null check (tipo in ('denuncia','silenciar','remover_mensagem','advertencia')),
+  alvo_email text,
+  mensagem_id text,
+  autor text not null,
+  motivo text not null default '',
+  estado text not null default 'aberta' check (estado in ('aberta','resolvida','arquivada')),
+  criado_em text not null,
+  resolvido_em text,
+  ate text
+);
+create table if not exists clan_expulsion_votes (
+  id text primary key,
+  clan_id text not null,
+  alvo_email text not null,
+  aberta_por text not null,
+  motivo text not null,
+  motivo_norm text not null default '',
+  estado text not null default 'defesa' check (estado in ('defesa','votando','aprovada','rejeitada','sem_quorum','cancelada')),
+  defesa_ate text not null,
+  encerra_em text not null,
+  defesa_texto text not null default '',
+  elegiveis integer not null default 0,
+  sim integer not null default 0,
+  nao integer not null default 0,
+  criado_em text not null,
+  encerrada_em text
+);
+create table if not exists clan_expulsion_ballots (
+  id text primary key,
+  votacao_id text not null references clan_expulsion_votes(id),
+  email text not null,
+  voto text not null check (voto in ('sim','nao')),
+  criado_em text not null
+);
+create table if not exists clan_leader_log (
+  id text primary key,
+  clan_id text not null,
+  de_email text,
+  para_email text not null,
+  motivo text not null,
+  criado_em text not null
+);
+create table if not exists clan_reserve_accounts (
+  id text primary key,
+  clan_id text not null,
+  email text not null,
+  capital integer not null default 0 check (capital >= 0),
+  disponivel integer not null default 0 check (disponivel >= 0),
+  deposito_inicial integer not null default 0,
+  reinvestir integer not null default 0,
+  seq integer not null default 0,
+  aberta_em text not null,
+  encerrada_em text,
+  atualizado text not null
+);
+create table if not exists clan_reserve_ledger (
+  id text primary key,
+  conta_id text not null,
+  clan_id text not null,
+  email text not null,
+  seq integer not null,
+  tipo text not null check (tipo in ('deposito','resgate_parcial','resgate_total','rendimento_individual','dividendo','reinvestimento','saque_rendimento','resgate_expulsao','ajuste')),
+  delta_capital integer not null default 0,
+  delta_disponivel integer not null default 0,
+  capital_apos integer not null,
+  disponivel_apos integer not null,
+  taxa_aa text,
+  periodo_ini text,
+  periodo_fim text,
+  origem text not null default '',
+  ref text not null default '',
+  estorna text,
+  chave text not null unique,
+  criado_em text not null,
+  dados jsonb
+);
+create table if not exists clan_reserve_rates (
+  vigencia text primary key,
+  taxa_aa text not null,
+  fonte text not null,
+  coletada_em text not null,
+  dados jsonb
+);
+create table if not exists clan_reserve_runs (
+  id text primary key,
+  clan_id text not null,
+  semana text not null,
+  estado text not null default 'calculando' check (estado in ('calculando','concluido','falhou')),
+  periodo_ini text not null,
+  periodo_fim text not null,
+  rendimento_total integer not null default 0,
+  individual_total integer not null default 0,
+  dividendos_total integer not null default 0,
+  auditoria jsonb,
+  criado_em text not null,
+  concluido_em text
+);
+create table if not exists clan_battles (
+  id text primary key,
+  semana text not null,
+  formato integer not null check (formato in (5,10,20)),
+  a_clan text not null,
+  b_clan text not null,
+  estado text not null default 'desafio' check (estado in ('desafio','aceita','escalacao','sabado','intervalo','domingo','apurando','finalizada','cancelada')),
+  origem text not null default 'desafio' check (origem in ('desafio','automatico')),
+  inicio_em text,
+  fim_em text,
+  vencedor text,
+  motivo_fim text,
+  versao integer not null default 1,
+  criado_em text not null,
+  atualizado text not null,
+  dados jsonb
+);
+create table if not exists clan_battle_rosters (
+  id text primary key,
+  battle_id text not null references clan_battles(id),
+  clan_id text not null,
+  email text not null,
+  posicao integer not null default 0,
+  origem text not null default 'ranking',
+  substituiu text,
+  feito_por text,
+  criado_em text not null,
+  ativo integer not null default 1
+);
+create table if not exists clan_battle_scenarios (
+  id text primary key,
+  battle_id text not null references clan_battles(id),
+  dia text not null check (dia in ('sabado','domingo')),
+  indice integer not null,
+  ativo_ticker text not null,
+  periodo jsonb,
+  capital integer not null,
+  tempo_grafico text not null,
+  taxas jsonb,
+  criado_em text not null
+);
+create table if not exists clan_battle_matches (
+  id text primary key,
+  battle_id text not null references clan_battles(id),
+  scenario_id text not null,
+  clan_id text not null,
+  email text not null,
+  partida_id text not null default '',
+  estado text not null default 'aberta' check (estado in ('aberta','finalizada','expirada','desistiu')),
+  resultado_liquido integer not null default 0,
+  drawdown real not null default 0,
+  ops_lucrativas integer not null default 0,
+  pontos_estrategicos real not null default 0,
+  iniciada_em text,
+  finalizada_em text,
+  dados jsonb
+);
+create table if not exists clan_battle_operations (
+  id text primary key,
+  match_id text not null references clan_battle_matches(id),
+  seq integer not null,
+  lado text not null,
+  preco real not null,
+  quantidade real not null,
+  resultado integer not null default 0,
+  criado_em text not null,
+  dados jsonb
+);
+create table if not exists clan_battle_scores (
+  id text primary key,
+  battle_id text not null references clan_battles(id),
+  clan_id text not null,
+  pontos_liquidos integer not null default 0,
+  pontos_estrategicos real not null default 0,
+  drawdown real not null default 0,
+  ops_lucrativas integer not null default 0,
+  total real not null default 0,
+  auditoria jsonb,
+  calculado_em text not null
+);
+create table if not exists clan_battle_rewards (
+  id text primary key,
+  battle_id text not null,
+  clan_id text not null,
+  email text,
+  tipo text not null check (tipo in ('ts','pontos_guerra','xp')),
+  valor integer not null,
+  chave text not null unique,
+  criado_em text not null,
+  dados jsonb
+);
+create unique index if not exists ux_clan_nome on clan_clans (nome_norm) where estado = 'ativo';
+create unique index if not exists ux_clan_sigla on clan_clans (sigla_norm) where estado = 'ativo';
+create index if not exists ix_clan_busca on clan_clans (estado, publico, nivel);
+create unique index if not exists ux_clan_membro_ativo on clan_members (email) where ativo = 1;
+create index if not exists ix_clan_membros on clan_members (clan_id, ativo);
+create unique index if not exists ux_clan_lider_unico on clan_members (clan_id) where ativo = 1 and cargo = 'lider';
+create unique index if not exists ux_clan_convite on clan_invites (clan_id, para_email) where estado = 'pendente';
+create index if not exists ix_clan_convite_para on clan_invites (para_email, estado);
+create unique index if not exists ux_clan_pedido on clan_join_requests (clan_id, email) where estado = 'pendente';
+create index if not exists ix_clan_hist on clan_history (clan_id, criado_em);
+create index if not exists ix_clan_msg on clan_messages (clan_id, canal, criado_em);
+create index if not exists ix_clan_msg_dm on clan_messages (para_email, criado_em);
+create index if not exists ix_clan_mural on clan_announcements (clan_id, criado_em);
+create index if not exists ix_clan_mod on clan_moderation (clan_id, estado);
+create unique index if not exists ux_clan_voto_aberto on clan_expulsion_votes (clan_id, alvo_email) where estado in ('defesa','votando');
+create index if not exists ix_clan_voto_motivo on clan_expulsion_votes (clan_id, alvo_email, motivo_norm, criado_em);
+create unique index if not exists ux_clan_ballot on clan_expulsion_ballots (votacao_id, email);
+create index if not exists ix_clan_leader_log on clan_leader_log (clan_id, criado_em);
+create unique index if not exists ux_clan_reserva_conta on clan_reserve_accounts (clan_id, email);
+create unique index if not exists ux_clan_reserva_seq on clan_reserve_ledger (conta_id, seq);
+create index if not exists ix_clan_reserva_clan on clan_reserve_ledger (clan_id, criado_em);
+create index if not exists ix_clan_reserva_run on clan_reserve_runs (semana);
+create unique index if not exists ux_clan_batalha_ativa_a on clan_battles (a_clan) where estado not in ('finalizada','cancelada');
+create unique index if not exists ux_clan_batalha_ativa_b on clan_battles (b_clan) where estado not in ('finalizada','cancelada');
+create index if not exists ix_clan_batalha_semana on clan_battles (semana, estado);
+create unique index if not exists ux_clan_roster on clan_battle_rosters (battle_id, clan_id, email) where ativo = 1;
+create unique index if not exists ux_clan_cenario on clan_battle_scenarios (battle_id, dia, indice);
+create unique index if not exists ux_clan_match on clan_battle_matches (scenario_id, email);
+create index if not exists ix_clan_match_battle on clan_battle_matches (battle_id, clan_id);
+create unique index if not exists ux_clan_op on clan_battle_operations (match_id, seq);
+create index if not exists ix_clan_reward on clan_battle_rewards (battle_id);
+create index if not exists ix_clan_roster_email on clan_battle_rosters (email, battle_id);
+create or replace function fn_clan_reserve_ledger_imutavel() returns trigger language plpgsql as $f$ begin raise exception 'livro imutavel: clan_reserve_ledger'; end $f$;
+drop trigger if exists tr_clan_reserve_ledger_imutavel on clan_reserve_ledger;
+create trigger tr_clan_reserve_ledger_imutavel before update or delete on clan_reserve_ledger for each row execute function fn_clan_reserve_ledger_imutavel();
+create or replace function fn_clan_battle_rewards_imutavel() returns trigger language plpgsql as $f$ begin raise exception 'livro imutavel: clan_battle_rewards'; end $f$;
+drop trigger if exists tr_clan_battle_rewards_imutavel on clan_battle_rewards;
+create trigger tr_clan_battle_rewards_imutavel before update or delete on clan_battle_rewards for each row execute function fn_clan_battle_rewards_imutavel();
+create or replace function fn_clan_history_imutavel() returns trigger language plpgsql as $f$ begin raise exception 'livro imutavel: clan_history'; end $f$;
+drop trigger if exists tr_clan_history_imutavel on clan_history;
+create trigger tr_clan_history_imutavel before update or delete on clan_history for each row execute function fn_clan_history_imutavel();
+create or replace function fn_clan_leader_log_imutavel() returns trigger language plpgsql as $f$ begin raise exception 'livro imutavel: clan_leader_log'; end $f$;
+drop trigger if exists tr_clan_leader_log_imutavel on clan_leader_log;
+create trigger tr_clan_leader_log_imutavel before update or delete on clan_leader_log for each row execute function fn_clan_leader_log_imutavel();
+-- proteção: tabelas fechadas para a chave pública; só a chave secreta do servidor entra
+alter table clan_clans enable row level security;
+alter table clan_members enable row level security;
+alter table clan_invites enable row level security;
+alter table clan_join_requests enable row level security;
+alter table clan_history enable row level security;
+alter table clan_messages enable row level security;
+alter table clan_announcements enable row level security;
+alter table clan_moderation enable row level security;
+alter table clan_expulsion_votes enable row level security;
+alter table clan_expulsion_ballots enable row level security;
+alter table clan_leader_log enable row level security;
+alter table clan_reserve_accounts enable row level security;
+alter table clan_reserve_ledger enable row level security;
+alter table clan_reserve_rates enable row level security;
+alter table clan_reserve_runs enable row level security;
+alter table clan_battles enable row level security;
+alter table clan_battle_rosters enable row level security;
+alter table clan_battle_scenarios enable row level security;
+alter table clan_battle_matches enable row level security;
+alter table clan_battle_operations enable row level security;
+alter table clan_battle_scores enable row level security;
+alter table clan_battle_rewards enable row level security;
+insert into schema_versao (versao, aplicada_em, descricao) values (6, to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), 'Clãs, Guerras de Clãs e Reserva do Clã: tabelas, índices e livro imutável') on conflict (versao) do nothing;
+commit;

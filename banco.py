@@ -161,11 +161,15 @@ TABELAS: dict[str, list[str]] = {
     "config_sistema": [                          # Etapa 2: configuração e contagem de consumo das APIs (sem dados de usuários)
         "id text primary key", "dados {JSON}", "atualizado text"],
 }
+import clan_schema as _cla
+TABELAS.update(_cla.TABELAS_CLA)
+SCHEMA_CLA = _cla.SCHEMA_CLA
 SCHEMA_NOTIF = 2
 SCHEMA_TC = 3
 SCHEMA_WG = 4
 SCHEMA_BT = 5
 INDICES = [
+    *_cla.INDICES_CLA,
     "create unique index if not exists ux_bt_codigo on bt_partidas (codigo) where codigo is not null and status = 'aguardando'",
     "create unique index if not exists ux_bt_ativa_a on bt_partidas (a_email) where status in ('aguardando','pronta','em_jogo')",
     "create unique index if not exists ux_bt_ativa_b on bt_partidas (b_email) where b_email is not null and status in ('aguardando','pronta','em_jogo')",
@@ -209,7 +213,7 @@ def _ddl(dialeto: str) -> list[str]:
         if t == "perfis" and dialeto == "sqlite":
             c[0] = "email text primary key references contas(email) on delete cascade"
         out.append(f"create table if not exists {t} (\n  " + ",\n  ".join(c) + "\n)")
-    return out + INDICES
+    return out + INDICES + _cla.triggers(dialeto)
 
 
 def sql_supabase() -> str:
@@ -244,6 +248,9 @@ def sql_supabase() -> str:
         "insert into schema_versao (versao, aplicada_em, descricao) values "
         f"({SCHEMA_BT}, to_char(now() at time zone 'utc', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"'), "
         "'Ticker Battle Online: fila e partidas') on conflict (versao) do nothing;",
+        "insert into schema_versao (versao, aplicada_em, descricao) values "
+        f"({SCHEMA_CLA}, to_char(now() at time zone 'utc', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"'), "
+        f"'{_cla.DESCRICAO}') on conflict (versao) do nothing;",
         "commit;",
     ]
     return "\n".join(partes) + "\n"
@@ -617,6 +624,8 @@ def migrar_sqlite() -> None:
                     (SCHEMA_WG, seg.iso(), "Wallet Game: livro de créditos virtuais"))
         con.execute("insert or ignore into schema_versao (versao, aplicada_em, descricao) values (?,?,?)",
                     (SCHEMA_BT, seg.iso(), "Ticker Battle Online: fila e partidas"))
+        con.execute("insert or ignore into schema_versao (versao, aplicada_em, descricao) values (?,?,?)",
+                    (SCHEMA_CLA, seg.iso(), _cla.DESCRICAO))
 
 
 def pronto(forcar: bool = False) -> tuple[bool, str]:
