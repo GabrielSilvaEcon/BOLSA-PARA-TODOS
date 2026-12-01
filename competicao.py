@@ -159,6 +159,17 @@ def aplicar_creditos(estado: dict, creditos: list[dict]) -> tuple[dict, int]:
             e.setdefault("ext", []).append({"d": str(c.get("dia") or (c.get("criado_em") or "")[:10]), "tipo": "trader", "m": str(c.get("descricao") or "Trade Battle")[:60], "v": v})
             n += 1
             continue
+        if c.get("tipo") == "reserva":
+            # Transferência entre a Carteira e a Reserva do Clã (com sinal): mexe só no caixa. O capital aplicado volta ao patrimônio pelo campo `res`
+            # (atualizado pelo servidor a partir da Reserva), então a transferência é neutra no retorno e o rendimento da Reserva conta como ganho.
+            if v == 0:
+                continue
+            e["caixa"] = round(float(e.get("caixa", 0.0)) + v, 2)
+            ja.append(c["chave"])
+            vistos.add(c["chave"])
+            e.setdefault("ext", []).append({"d": str(c.get("dia") or (c.get("criado_em") or "")[:10]), "tipo": "reserva", "m": str(c.get("descricao") or "Reserva do Clã")[:60], "v": v})
+            n += 1
+            continue
         if v <= 0:
             continue
         e["caixa"] = round(float(e.get("caixa", 0.0)) + v, 2)
@@ -174,7 +185,7 @@ def aplicar_creditos(estado: dict, creditos: list[dict]) -> tuple[dict, int]:
 
 def patrimonio(estado: dict, precos: dict | None = None) -> float:
     """Caixa mais posições. precos: {ticker: fechamento}; sem preço novo usa o último conhecido (ou o preço médio)."""
-    total = float(estado.get("caixa", 0.0))
+    total = float(estado.get("caixa", 0.0)) + float(estado.get("res") or 0.0)      # Carteira + Reserva do Clã (capital aplicado e saldo disponível lá)
     for tk, p in (estado.get("pos") or {}).items():
         px = (precos or {}).get(tk) or (estado.get("ult") or {}).get(tk) or p.get("pm") or 0.0
         total += p["q"] * px

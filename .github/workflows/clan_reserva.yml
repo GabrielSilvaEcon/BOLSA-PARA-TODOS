@@ -1,0 +1,40 @@
+name: clan_reserva
+# Reserva do Clã: coleta da Selic + reconciliação diária e fechamento semanal (segunda, 00:20 em Brasília = 03:20 UTC; reservas depois). Tudo idempotente:
+# rodar duas vezes não paga duas vezes (chaves únicas no livro e no fechamento). O GitHub pode atrasar alguns minutos.
+on:
+  schedule:
+    - cron: "20 3 * * 1"     # segunda: fecha a semana
+    - cron: "50 5 * * 1"     # segunda: segunda tentativa (retoma o que ficou pela metade)
+    - cron: "40 6 * * 0,2-6"   # demais dias: só coleta e reconcilia
+  workflow_dispatch:
+    inputs:
+      fechar:
+        description: "Fechar a última semana cheia"
+        type: boolean
+        default: false
+concurrency:
+  group: clan_reserva
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  reserva:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Reserva do Clã
+        run: |
+          if [ "${{ github.event.schedule }}" = "20 3 * * 1" ] || [ "${{ github.event.schedule }}" = "50 5 * * 1" ] || [ "${{ inputs.fechar }}" = "true" ]; then
+            python clan_reserva_job.py --fechar
+          else
+            python clan_reserva_job.py
+          fi
+        env:
+          BPT_SUPABASE_URL: ${{ secrets.BPT_SUPABASE_URL }}
+          BPT_SUPABASE_KEY: ${{ secrets.BPT_SUPABASE_KEY }}

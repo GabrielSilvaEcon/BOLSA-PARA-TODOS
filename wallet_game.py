@@ -143,17 +143,32 @@ def _inserir_credito(email: str, conta_id: str, chave: str, tipo: str, valor: fl
 
 
 def creditos_do_email(email: str) -> list[dict]:
-    rows = banco._selecionar("wg_creditos", {"email": email}, ["chave", "valor", "dia", "descricao", "criado_em", "tipo"], limite=5000)
+    rows = banco._selecionar_todos("wg_creditos", {"email": email}, ["chave", "valor", "dia", "descricao", "criado_em", "tipo"])
     return [r for r in rows if r["tipo"] != "xp"]
 
 
 def creditos_todos() -> dict[str, list[dict]]:
     """{email: [créditos em T$]} para o fechamento diário aplicar de uma vez às carteiras."""
     out: dict[str, list[dict]] = {}
-    for r in banco._selecionar("wg_creditos", None, ["email", "chave", "valor", "dia", "descricao", "criado_em", "tipo"], limite=100_000):
+    for r in banco._selecionar_todos("wg_creditos", None, ["email", "chave", "valor", "dia", "descricao", "criado_em", "tipo"]):
         if r["tipo"] != "xp":
             out.setdefault(r["email"], []).append(r)
     return out
+
+
+def _reserva_t(email: str) -> float:
+    """Valor (T$) que a pessoa tem na Reserva do Clã: capital aplicado + saldo disponível das contas abertas."""
+    rows = banco._selecionar("clan_reserve_accounts", {"email": email}, ["capital", "disponivel", "encerrada_em"], limite=200)
+    return round(sum(int(r["capital"]) + int(r["disponivel"]) for r in rows if not r.get("encerrada_em")) / 100, 2)
+
+
+def reservas_todas() -> dict[str, float]:
+    """{email: T$ na Reserva} de todas as contas abertas, numa só consulta (fechamento diário)."""
+    out: dict[str, float] = {}
+    for r in banco._selecionar_todos("clan_reserve_accounts", None, ["email", "capital", "disponivel", "encerrada_em"]):
+        if not r.get("encerrada_em"):
+            out[r["email"]] = out.get(r["email"], 0) + int(r["capital"]) + int(r["disponivel"])
+    return {k: round(v / 100, 2) for k, v in out.items()}
 
 
 def sincronizar(email: str, hoje: str | None = None) -> dict:
@@ -162,8 +177,15 @@ def sincronizar(email: str, hoje: str | None = None) -> dict:
     perfil = banco.sis_estado_ler(email, CH_PERFIL) or {}
     entrada = perfil.get("entrada") or hoje or hoje_brt().isoformat()
     base = cart if cart.get("v") == 1 else C.novo_estado(entrada)
-    novo, n = C.aplicar_creditos(base, creditos_do_email(email))
-    if n:
+    creditos = creditos_do_email(email)
+    novo, n = C.aplicar_creditos(base, creditos)
+    mudou = bool(n)
+    if any(c.get("tipo") == "reserva" for c in creditos) or novo.get("res"):          # só quem usa a Reserva paga a consulta extra
+        res = _reserva_t(email)
+        if abs(res - float(novo.get("res") or 0.0)) > 0.004 or "res" not in novo:
+            novo["res"] = res
+            mudou = True
+    if mudou:
         banco.sis_estado_gravar(email, CH_CART, novo)
     return novo
 
@@ -461,3 +483,53 @@ def moeda_curta(v) -> str:
     else:
         t = f"{v:.0f}"
     return f"{SIMBOLO} {t}"
+
+
+# ------------------------------------------------------------------ trava por conta (exclusão mútua entre quem DEBITA T$ da Carteira)
+class TravaOcupada(Exception):
+    pass
+
+
+import contextlib
+import time as _time
+
+
+@contextlib.contextmanager
+def trava(email: str, espera: float = 4.0, ttl: float = 20.0):
+    """Trava de curta duração (lease) por conta, gravada no banco: dois processos nunca estão ao mesmo tempo na seção crítica de uma conta. Se quem a segura
+    cair, ela expira sozinha (ttl). Use em volta de 'conferir saldo → debitar'."""
+    dono = uuid.uuid4().hex
+    limite = _time.time() + espera
+    while True:
+        agora = datetime.now(timezone.utc)
+        exp = _iso(agora + timedelta(seconds=ttl))
+        try:
+            banco._inserir("wg_trava", {"email": email, "dono": dono, "expira_em": exp})
+            break
+        except banco.Duplicado:
+            atual = banco._selecionar("wg_trava", {"email": email}, None, limite=1)
+            if atual and atual[0]["expira_em"] < _iso(agora):                       # expirada: assume só se ninguém assumiu antes (compare-and-set)
+                if banco._atualizar_n("wg_trava", {"email": email, "dono": atual[0]["dono"]}, {"dono": dono, "expira_em": exp}):
+                    break
+        if _time.time() > limite:
+            raise TravaOcupada("Há outra operação em andamento na sua Carteira; tente de novo.")
+        _time.sleep(0.03)
+    try:
+        yield
+    finally:
+        try:
+            banco._apagar_n("wg_trava", {"email": email, "dono": dono})
+        except Exception as e:
+            banco.registrar_erro("wallet_game.trava", e)
+
+
+def caixa_livre(email: str, piso_jogo_pct: float = 0.03) -> dict:
+    """Caixa que pode sair da Carteira sem ferir compromissos: caixa − compras agendadas para o fechamento − piso de risco das partidas (3% do patrimônio)."""
+    est = sincronizar(email)
+    perfil = banco.sis_estado_ler(email, CH_PERFIL) or {}
+    pend = C.pendentes_validas(est, perfil.get("pend") or [])
+    ult = est.get("ult") or {}
+    reservado = sum(o["q"] * float(ult.get(o["t"]) or 0) * (1 + C.A.custo(o["t"])) for o in pend if o.get("l") == "C")
+    piso = max(0.0, C.patrimonio(est)) * piso_jogo_pct
+    caixa = float(est.get("caixa", 0.0))
+    return {"caixa": caixa, "reservado_ordens": round(reservado, 2), "piso_jogo": round(piso, 2), "livre": round(max(0.0, caixa - reservado - piso), 2)}

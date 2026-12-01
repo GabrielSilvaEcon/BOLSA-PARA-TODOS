@@ -8,6 +8,8 @@ SCHEMA_CLA = 6
 DESCRICAO = "Clãs, Guerras de Clãs e Reserva do Clã: tabelas, índices e livro imutável"
 
 TABELAS_CLA: dict[str, list[str]] = {
+    # ---------------------------------------------------------------- trava de Carteira (exclusão mútua entre quem debita T$)
+    "wg_trava": ["email text primary key", "dono text not null", "expira_em text not null"],
     # ---------------------------------------------------------------- clãs
     "clan_clans": [
         "id text primary key",
@@ -229,7 +231,7 @@ def sql_subida() -> str:
          *[f"alter table {t} enable row level security;" for t in TABELAS_CLA],
          "-- defesa em profundidade: sem política = negado; também retira os privilégios dos papéis públicos do Supabase (se existirem)",
          "do $$ declare r text; t text; begin foreach r in array array['anon','authenticated'] loop if exists (select 1 from pg_roles where rolname = r) then "
-         "for t in select tablename from pg_tables where schemaname='public' and tablename like 'clan\\_%' loop execute format('revoke all on %I from %I', t, r); end loop; end if; end loop; end $$;",
+         "for t in select tablename from pg_tables where schemaname='public' and (tablename like 'clan\\_%' or tablename = 'wg_trava') loop execute format('revoke all on %I from %I', t, r); end loop; end if; end loop; end $$;",
          "insert into schema_versao (versao, aplicada_em, descricao) values "
          f"({SCHEMA_CLA}, to_char(now() at time zone 'utc', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"'), '{DESCRICAO}') on conflict (versao) do nothing;",
          "commit;"]
@@ -240,11 +242,11 @@ def sql_validacao() -> str:
     n = len(TABELAS_CLA)
     return "\n".join([
         "-- Validação da migração 006: cada consulta deve retornar o esperado.",
-        f"select count(*) as tabelas_criadas, {n} as esperado from information_schema.tables where table_schema='public' and table_name like 'clan\\_%';",
-        "select tablename, rowsecurity from pg_tables where schemaname='public' and tablename like 'clan\\_%' and not rowsecurity;  -- esperado: 0 linhas",
+        f"select count(*) as tabelas_criadas, {n} as esperado from information_schema.tables where table_schema='public' and (table_name like 'clan\\_%' or table_name = 'wg_trava');",
+        "select tablename, rowsecurity from pg_tables where schemaname='public' and (tablename like 'clan\\_%' or tablename = 'wg_trava') and not rowsecurity;  -- esperado: 0 linhas",
         "select count(*) as gatilhos_imutaveis, " + str(len(IMUTAVEIS)) + " as esperado from pg_trigger where tgname like 'tr\\_%\\_imutavel' and not tgisinternal;",
-        "select count(*) as politicas_clan, 0 as esperado from pg_policies where tablename like 'clan\\_%';  -- sem política = acesso negado à chave pública",
-        "select grantee, table_name from information_schema.role_table_grants where table_name like 'clan\\_%' and grantee in ('anon','authenticated');  -- esperado: 0 linhas",
+        "select count(*) as politicas_clan, 0 as esperado from pg_policies where tablename like 'clan\\_%' or tablename = 'wg_trava';  -- sem política = acesso negado à chave pública",
+        "select grantee, table_name from information_schema.role_table_grants where (table_name like 'clan\\_%' or table_name = 'wg_trava') and grantee in ('anon','authenticated');  -- esperado: 0 linhas",
         f"select versao, descricao from schema_versao where versao = {SCHEMA_CLA};  -- esperado: 1 linha",
         ""])
 
