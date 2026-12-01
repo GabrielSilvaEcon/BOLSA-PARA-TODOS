@@ -166,6 +166,10 @@ class _ClaReservaState extends State<ClaReserva> {
                     ClaBotao('Resgate parcial', ocupado: _ocupado, aoPressionar: _resgatar),
                     const Padding(padding: EdgeInsets.only(top: 8), child: Text('Não há novos aportes enquanto você está no clã. Para resgatar tudo, saia do clã (o servidor devolve capital, rendimentos e dividendos).', style: TextStyle(color: ClaCores.texto2, fontSize: 12))),
                   ],
+                  if (((m['config'] as Map?)?['emissao_ativa']) != true) ...[
+                    const ClaTitulo('Rendimentos'),
+                    const ClaPainel(destaque: true, child: Text('Os rendimentos da Reserva ainda não estão ativos: por enquanto não há pagamento semanal de rendimento nem de dividendos. O que você depositou continua seu: dá para resgatar a qualquer momento, e não haverá pagamento retroativo quando forem ativados.', style: TextStyle(height: 1.4))),
+                  ],
                   const ClaTitulo('Como rende'),
                   ClaPainel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(selic == null ? 'Taxa de referência ainda não coletada. Nenhum rendimento é pago sem taxa.' : 'Taxa de referência (Selic, anual efetiva): ${((double.tryParse('${selic['taxa_aa']}') ?? 0) * 100).toStringAsFixed(2)}% a.a. · vigente desde ${dataBr(selic['vigencia'] as String?)}\nFonte: ${selic['fonte']}', style: const TextStyle(height: 1.4)),

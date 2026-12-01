@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../partida.dart';
 import 'cla_api.dart';
+import 'cla_chat_controle.dart' show Polling;
 import 'cla_inicio.dart' show BrasaoClan;
 import 'cla_tema.dart';
 
@@ -26,22 +27,32 @@ class _ClaGuerraHubState extends State<ClaGuerraHub> {
   Map<String, dynamic>? _g;
   bool _carregando = true;
   String? _erro;
-  Timer? _t;
+  late final Polling _poll;
 
   @override
   void initState() {
     super.initState();
     _carregar();
-    // durante partidas os placares mudam; consulta leve a cada 30 s só com a tela à frente
-    _t = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted && (ModalRoute.of(context)?.isCurrent ?? false)) _carregar(silencioso: true);
-    });
+    // Atualização periódica SÓ com a tela à frente e o app em primeiro plano (a mesma regra do chat). Segundo plano, outra tela por cima ou app fechado: nenhuma consulta.
+    _poll = Polling(consultar: _atualizar, visivel: () => mounted && (ModalRoute.of(context)?.isCurrent ?? false), inicial: const Duration(seconds: 30))..iniciar();
   }
 
   @override
   void dispose() {
-    _t?.cancel();
+    _poll.parar();
     super.dispose();
+  }
+
+  Future<Duration?> _atualizar() async {
+    await _carregar(silencioso: true);
+    return _intervalo();
+  }
+
+  /// Ritmo conforme a fase: partidas rolando (sábado, domingo, apuração) a cada 30 s; escalação/desafio a cada 2 min; sem guerra a cada 5 min.
+  Duration _intervalo() {
+    final e = _g?['estado'];
+    if (e == null) return const Duration(minutes: 5);
+    return (e == 'sabado' || e == 'domingo' || e == 'apurando') ? const Duration(seconds: 30) : const Duration(minutes: 2);
   }
 
   Future<void> _carregar({bool silencioso = false}) async {

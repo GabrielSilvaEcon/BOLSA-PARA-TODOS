@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import 'cla_api.dart';
+import 'cla_editar.dart';
 import 'cla_guerra.dart';
 import 'cla_reserva.dart';
 import 'cla_social.dart';
@@ -245,6 +246,7 @@ class _ClaInicioState extends State<ClaInicio> {
         atalho(Icons.person_add_alt_1_outlined, 'Recrutamento', () => _abrir(ClaRecrutamento(api: _c, clanId: id, cargo: cargo!))),
         const SizedBox(height: 8),
         atalho(Icons.shield_outlined, 'Moderação', () => _abrir(ClaModeracao(api: _c, clanId: id))),
+        if (cargo == 'lider') ...[const SizedBox(height: 8), atalho(Icons.edit_outlined, 'Editar clã', () => _abrir(ClaEditar(api: _c, clanId: id)))],
       ],
       const SizedBox(height: 8),
       atalho(Icons.how_to_vote_outlined, 'Votações e liderança', () => _abrir(ClaVotacoes(api: _c, clanId: id, eu: eu, nomes: nomes))),
@@ -560,6 +562,17 @@ class _ClaPerfilState extends State<ClaPerfil> {
     final cargo = d?['meu_cargo'] as String?;
     return ClaTela(
       titulo: d == null ? 'Clã' : '${d['nome']}',
+      acoes: [
+        if (cargo == 'lider')
+          IconButton(
+            tooltip: 'Editar clã',
+            icon: const Icon(Icons.edit_outlined, color: ClaCores.ouro),
+            onPressed: () async {
+              final salvou = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => ClaEditar(api: widget.cla, clanId: widget.clanId)));
+              if (salvou == true && mounted) _carregar(forcar: true);
+            },
+          ),
+      ],
       child: ClaEstado(
         carregando: _carregando,
         erro: _erro,
@@ -576,6 +589,8 @@ class _ClaPerfilState extends State<ClaPerfil> {
                 ClaPainel(
                   destaque: true,
                   child: Column(children: [
+                    Container(height: 64, width: double.infinity, decoration: capaDecoracao(d['capa'] as String?)),
+                    const SizedBox(height: 8),
                     BrasaoClan(brasao: d['brasao'] as String?, tamanho: 72),
                     const SizedBox(height: 8),
                     Text('${d['nome']} [${d['sigla']}]', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),

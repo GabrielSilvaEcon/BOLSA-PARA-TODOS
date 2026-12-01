@@ -45,3 +45,10 @@ Para aparelhos de entrada: listas paginadas e preguiçosas, sem imagens pesadas 
 
 ## O que NÃO está no app (de propósito)
 Cálculo de rendimento, divisão 90/10, rateio de dividendos, limites de depósito/saldo mínimo, calendário da guerra, pontuação, desempate, orçamento de T$ — tudo do servidor. O app mostra mensagens de erro do servidor como vieram.
+
+## Atualização (correções da auditoria)
+* **Hub da guerra**: usa o mesmo `Polling` do chat — consulta só com a tela à frente e o app em primeiro plano; 30 s em partida (sábado, domingo, apuração), 2 min na escalação/desafio, 5 min sem guerra; ao voltar de outra tela ou do segundo plano atualiza uma vez. No servidor, cada atualização do hub caiu de 16–18 para 6 consultas.
+* **Edição do clã** (`ClaEditar`, só o líder; atalho no perfil e na gestão): lema, descrição, brasão, capa (5 gradientes), clã público/privado, aprovação de solicitações e depósito mínimo. O servidor valida permissão, textos e limites; a mensagem dele aparece como veio. Nome e sigla não mudam por aí.
+* **Capa**: o perfil mostra o gradiente da capa escolhida.
+* **Reserva**: com a emissão desligada (padrão), a tela avisa que os rendimentos ainda não estão ativos, que resgatar continua permitido e que não haverá pagamento retroativo.
+* **Gráfico de guerra**: durante a partida e depois dela o ativo e o período aparecem como "Ativo oculto / Revelado quando a guerra terminar" até o encerramento oficial da guerra.

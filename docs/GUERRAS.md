@@ -49,3 +49,9 @@ Pareamento automático de adversário; pontuação estratégica detalhada do mot
 
 ## Liberação financeira separada do resultado esportivo
 `detalhe` expõe `liberacao_financeira` (`ok`, `retida_investigacao`, `negada`, `liberada_apos_revisao`). O administrador pode abrir investigação (`POST /clas/guerras/{id}/investigar`) mesmo sem suspeita automática: pontos e T$ ficam retidos até a decisão (`/revisao`); cada passo entra na trilha (`clan_history`) dos dois clãs. Métricas estratégicas do motor (stop, risco, disciplina) **ainda não vêm no resultado financeiro da partida** (`fin`); o bônus usa retorno, operações, aproveitamento e consistência calculados do `fin`.
+
+## Correções da auditoria (regras acrescentadas)
+* **Só joga quem é membro ativo do clã** no momento de reservar ou retomar cada gráfico. Quem sai ou é expulso sai das escalações das guerras vivas (registro `escalacao_invalidada`), perde o gráfico que estava aberto (vale 0) e **não reassume a vaga** se voltar ao clã; o que já foi jogado e fechado continua no placar. Clã dissolvido cancela as guerras vivas sem penalidade para o adversário.
+* **Janela do gráfico**: não se inicia um gráfico que não caiba — duração (análise + replay, hoje 344 s) + `margem_fim_s` (30 s) antes do fim do sábado/domingo. Retomar um gráfico já aberto continua permitido dentro da janela.
+* **Gráfico oculto**: o id do gráfico nunca vai para o app; ativo e período só são revelados quando a guerra encerra oficialmente (finalizada, anulada ou cancelada), porque o outro clã joga os mesmos gráficos.
+* **Administração** (`/revisao`, `/investigar`): vale o papel EFETIVO da conta (gravado no banco ou elevado pela lista de admins dos secrets).

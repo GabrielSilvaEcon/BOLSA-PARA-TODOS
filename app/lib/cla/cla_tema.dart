@@ -38,6 +38,20 @@ String dataBr(String? iso) {
   return '${dois(b.day)}/${dois(b.month)} ${dois(b.hour)}:${dois(b.minute)}';
 }
 
+/// Capas do clã (identificadas por id no servidor; o app só sabe desenhar o gradiente).
+const capasCla = {
+  'roxo': [Color(0xFF3A1F9E), Color(0xFF7C4DFF)],
+  'noite': [Color(0xFF0D0A1A), Color(0xFF2A2060)],
+  'ouro': [Color(0xFF6B4E00), Color(0xFFD9B04A)],
+  'floresta': [Color(0xFF0E3B2E), Color(0xFF2E8B6B)],
+  'oceano': [Color(0xFF0B2A55), Color(0xFF3B7BFF)],
+};
+
+BoxDecoration capaDecoracao(String? id) => BoxDecoration(
+      borderRadius: BorderRadius.circular(14),
+      gradient: LinearGradient(colors: capasCla[id] ?? capasCla['noite']!, begin: Alignment.topLeft, end: Alignment.bottomRight),
+    );
+
 const cargosNome = {'lider': 'Líder', 'oficial': 'Oficial', 'veterano': 'Veterano', 'membro': 'Membro'};
 
 /// Envolve a tela com o tema roxo e dourado (só nos Clãs: o resto do app mantém o seu).
