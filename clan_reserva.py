@@ -27,7 +27,9 @@ import seguranca as seg
 BRT = timezone(timedelta(hours=-3))
 CHAVE_CFG = "clan_reserva"
 CONFIG_PADRAO = {
-    "ligada": True,                         # chave geral (desliga depósitos e pagamentos de rendimento)
+    "ligada": True,                         # chave geral: desligada, não aceita DEPÓSITO novo nem fecha semanas (saídas e saques continuam liberados)
+    "emissao_ativa": False,                 # POLÍTICA INICIAL: sem emissão. Só com True (e `emissao_desde`) o fechamento semanal paga rendimento e dividendo
+    "emissao_desde": None,                  # ISO UTC: só semanas que COMEÇAM nesta data ou depois rendem (nunca retroativo). Use `ativar_emissao()`
     "deposito_min": 10_000,                 # T$ 100,00
     "deposito_max": 500_000,                # T$ 5.000,00
     "saldo_minimo": 10_000,                 # saldo mínimo da conta após resgate parcial
@@ -56,7 +58,7 @@ class Conflito(ErroReserva):
 
 def config() -> dict:
     try:
-        c = banco.cfg_ler(CHAVE_CFG) or {}
+        c = banco.cfg_ler_cache(CHAVE_CFG) or {}
     except Exception:
         c = {}
     return {**CONFIG_PADRAO, **{k: v for k, v in c.items() if k in CONFIG_PADRAO}}
@@ -180,6 +182,41 @@ def _geracao(clan_id: str, email: str) -> int:
     return len(banco._selecionar("clan_reserve_accounts", {"clan_id": clan_id, "email": email}, ["id"], limite=200))
 
 
+def _chave_cliente(email: str, clan_id: str, chave: str, op: str) -> str:
+    """Chave que o app manda, no escopo da conta e do clã: a mesma chave de outra pessoa nunca casa com a sua (e cabe nos 140 caracteres do livro da Carteira)."""
+    h = hashlib.sha1(f"{email}|{clan_id}|{op}".encode()).hexdigest()[:16]
+    return f"{h}:{str(chave)[:80]}"
+
+
+def emissao_permitida(cfg: dict, ini: datetime | None = None) -> tuple[bool, str]:
+    """A semana que começa em `ini` pode render? Não, se a emissão está desligada, sem data de início, ou se a semana é anterior à data de início (sem retroativo)."""
+    if not cfg.get("ligada"):
+        return False, "reserva_desligada"
+    if not cfg.get("emissao_ativa"):
+        return False, "emissao_desligada"
+    if not cfg.get("emissao_desde"):
+        return False, "emissao_sem_data_de_inicio"
+    if ini is not None and seg.iso(ini) < str(cfg["emissao_desde"]):
+        return False, "semana_anterior_ao_inicio_da_emissao"
+    return True, ""
+
+
+def ativar_emissao(agora: datetime | None = None, desde: datetime | None = None) -> str:
+    """Liga o pagamento de rendimento/dividendo A PARTIR DA PRÓXIMA SEGUNDA 00:00 (Brasília): semanas passadas nunca são pagas depois. Devolve o instante de início."""
+    agora = _agora(agora)
+    if desde is None:
+        b = agora.astimezone(BRT).replace(hour=0, minute=0, second=0, microsecond=0)
+        desde = (b + timedelta(days=7 - b.weekday())).astimezone(timezone.utc)
+    atual = banco.cfg_ler(CHAVE_CFG) or {}
+    banco.cfg_gravar(CHAVE_CFG, {**atual, "emissao_ativa": True, "emissao_desde": seg.iso(desde)})
+    return seg.iso(desde)
+
+
+def desativar_emissao() -> None:
+    atual = banco.cfg_ler(CHAVE_CFG) or {}
+    banco.cfg_gravar(CHAVE_CFG, {**atual, "emissao_ativa": False})
+
+
 def _exigir_ligada():
     if not config()["ligada"]:
         raise ErroReserva("A Reserva do Clã está temporariamente desligada.")
@@ -216,7 +253,7 @@ def depositar(clan_id: str, email: str, valor: int, chave: str | None = None, ag
         raise ErroReserva(f"Este clã exige depósito mínimo de T$ {brl(int(clan[0]['deposito_minimo'])):.2f}.")
     if exigir_membro and not banco._selecionar("clan_members", {"clan_id": clan_id, "email": email, "ativo": 1}, ["id"], limite=1):
         raise ErroReserva("Só membros do clã podem depositar.")
-    abertas = banco._selecionar("clan_reserve_accounts", {"clan_id": clan_id}, ["capital", "encerrada_em"], limite=2000)
+    abertas = banco._selecionar_todos("clan_reserve_accounts", {"clan_id": clan_id}, ["capital", "encerrada_em"])
     if sum(int(x["capital"]) for x in abertas if not x.get("encerrada_em")) + valor > cfg["limite_capital_cla"]:
         raise ErroReserva("O limite de capital da Reserva deste clã foi atingido.")
     conta_id = f"{clan_id}|{email}|g{ger + 1}"
@@ -273,6 +310,7 @@ def _conta_ou_erro(clan_id: str, email: str) -> dict:
 
 def resgatar_parcial(clan_id: str, email: str, valor: int, chave: str, agora: datetime | None = None) -> dict:
     agora, cfg, valor = _agora(agora), config(), int(valor)
+    chave = _chave_cliente(email, clan_id, chave, "resgate")
     ja = _por_chave(chave)
     if ja:
         _creditar_saida(ja, "Resgate parcial da Reserva do Clã", agora)
@@ -290,6 +328,7 @@ def resgatar_parcial(clan_id: str, email: str, valor: int, chave: str, agora: da
 def sacar_rendimento(clan_id: str, email: str, valor: int | None, chave: str, agora: datetime | None = None) -> dict:
     """Saca do saldo DISPONÍVEL (rendimento + dividendos) para a Carteira. valor=None saca tudo."""
     agora = _agora(agora)
+    chave = _chave_cliente(email, clan_id, chave, "saque")
     ja = _por_chave(chave)
     if ja:
         _creditar_saida(ja, "Saque de rendimento da Reserva do Clã", agora)
@@ -315,6 +354,7 @@ def resgatar_total(clan_id: str, email: str, chave: str, agora: datetime | None 
 def reinvestir(clan_id: str, email: str, valor: int | None, chave: str, agora: datetime | None = None) -> dict:
     """Move do saldo disponível para o capital aplicado (passa a render). Não mexe na Carteira. valor=None reinveste tudo."""
     agora, cfg = _agora(agora), config()
+    chave = _chave_cliente(email, clan_id, chave, "reinvestimento")
     if valor is not None and int(valor) <= 0:
         raise ErroReserva("Informe um valor positivo.")
     conta = _conta_ou_erro(clan_id, email)
@@ -338,7 +378,7 @@ def definir_reinvestir_auto(clan_id: str, email: str, ligado: bool, agora: datet
 def resumo(clan_id: str, email: str) -> dict:
     c = conta_aberta(clan_id, email)
     cfg = config()
-    base = {"aberta": bool(c), "config": {k: cfg[k] for k in ("deposito_min", "deposito_max", "saldo_minimo", "pct_individual", "ligada")}}
+    base = {"aberta": bool(c), "config": {k: cfg[k] for k in ("deposito_min", "deposito_max", "saldo_minimo", "pct_individual", "ligada", "emissao_ativa")}}
     if not c:
         return base
     return {**base, "capital": c["capital"], "disponivel": c["disponivel"], "deposito_inicial": c["deposito_inicial"], "reinvestir": bool(c["reinvestir"]), "desde": c["aberta_em"]}
@@ -357,14 +397,14 @@ def extrato(clan_id: str, email: str, limite: int = 50, antes_seq: int | None = 
 
 def visao_cla(clan_id: str) -> dict:
     """Agregado do clã (sem saldos individuais): capital total, contas e último rendimento."""
-    contas = [x for x in banco._selecionar("clan_reserve_accounts", {"clan_id": clan_id}, ["capital", "encerrada_em"], limite=2000) if not x.get("encerrada_em")]
+    contas = [x for x in banco._selecionar_todos("clan_reserve_accounts", {"clan_id": clan_id}, ["capital", "encerrada_em"]) if not x.get("encerrada_em")]
     runs = banco._selecionar("clan_reserve_runs", {"clan_id": clan_id, "estado": "concluido"}, ["semana", "rendimento_total", "individual_total", "dividendos_total"], ordem="semana", desc=True, limite=1)
     return {"capital_total": sum(int(x["capital"]) for x in contas), "contas": len(contas), "ultimo_fechamento": runs[0] if runs else None}
 
 
 # ------------------------------------------------------------------ taxas (Selic)
 def taxas() -> list[dict]:
-    rows = banco._selecionar("clan_reserve_rates", None, ["vigencia", "taxa_aa", "fonte", "coletada_em"], ordem="vigencia", limite=5000)
+    rows = banco._selecionar_todos("clan_reserve_rates", None, ["vigencia", "taxa_aa", "fonte", "coletada_em"], ordem="vigencia")
     return [{"vigencia": _epoch(r["vigencia"]), "taxa_aa": r["taxa_aa"], "fonte": r["fonte"]} for r in rows]
 
 
@@ -383,9 +423,9 @@ def registrar_taxa(vigencia_iso: str, taxa_aa: str, fonte: str, agora: datetime 
 # ------------------------------------------------------------------ fechamento semanal
 def _contas_do_periodo(clan_id: str, ini: datetime, fim: datetime) -> dict:
     ini_iso, fim_iso = seg.iso(ini), seg.iso(fim)
-    todas = [reparar_conta(c) for c in banco._selecionar("clan_reserve_accounts", {"clan_id": clan_id, "aberta_em": ("lt", fim_iso)}, None, limite=2000)]
+    todas = [reparar_conta(c) for c in banco._selecionar_todos("clan_reserve_accounts", {"clan_id": clan_id, "aberta_em": ("lt", fim_iso)}, None)]
     ativas = [c for c in todas if not c.get("encerrada_em") or c["encerrada_em"] >= ini_iso]
-    linhas = banco._selecionar("clan_reserve_ledger", {"clan_id": clan_id, "criado_em": ("gte", ini_iso)}, None, ordem="seq", limite=5000)
+    linhas = banco._selecionar_todos("clan_reserve_ledger", {"clan_id": clan_id, "criado_em": ("gte", ini_iso)}, None, ordem="seq")
     por: dict[str, list[dict]] = {}
     for r in linhas:
         por.setdefault(r["conta_id"], []).append(r)
@@ -412,8 +452,9 @@ def fechar_cla(clan_id: str, ini: datetime, fim: datetime, agora: datetime | Non
     run = (banco._selecionar("clan_reserve_runs", {"id": rid}, None, limite=1) or [None])[0]
     if run and run["estado"] == "concluido":
         return {"clan_id": clan_id, "estado": "concluido", "ja_feito": True, "emitido": int(run["rendimento_total"])}
-    if not cfg["ligada"]:
-        return {"clan_id": clan_id, "estado": "desligada"}
+    ok_em, motivo_em = emissao_permitida(cfg, ini)
+    if not ok_em:                                                    # sem emissão: nada é calculado, gravado nem creditado (nem "run" vazio)
+        return {"clan_id": clan_id, "estado": "desligada", "motivo": motivo_em}
     if not run:
         contas = _contas_do_periodo(clan_id, ini, fim)
         if not contas:
@@ -456,14 +497,22 @@ def fechar_cla(clan_id: str, ini: datetime, fim: datetime, agora: datetime | Non
     return {"clan_id": clan_id, "estado": "concluido", "emitido": int(run["rendimento_total"]), "individual": int(run["individual_total"]), "dividendos": int(run["dividendos_total"])}
 
 
+def clas_com_reserva(ini: datetime, fim: datetime) -> list[str]:
+    """Clãs com alguma conta que existiu no período (lê TODAS as contas, página a página)."""
+    return sorted({c["clan_id"] for c in banco._selecionar_todos("clan_reserve_accounts", {"aberta_em": ("lt", seg.iso(fim))}, ["clan_id", "encerrada_em"])
+                   if not c.get("encerrada_em") or c["encerrada_em"] >= seg.iso(ini)})
+
+
 def fechar_semana(agora: datetime | None = None) -> dict:
     """Fecha a última semana cheia para todos os clãs com Reserva. Segura para repetir (cada clã é uma unidade idempotente) e continua mesmo se um clã falhar."""
     agora = _agora(agora)
     ini, fim = periodo_semana_fechada(agora)
     cfg = config()
-    clans = sorted({c["clan_id"] for c in banco._selecionar("clan_reserve_accounts", {"aberta_em": ("lt", seg.iso(fim))}, ["clan_id", "encerrada_em"], limite=20000)
-                    if not c.get("encerrada_em") or c["encerrada_em"] >= seg.iso(ini)})
-    ja = sum(int(r["rendimento_total"]) for r in banco._selecionar("clan_reserve_runs", {"semana": semana_id(ini), "estado": "concluido"}, ["rendimento_total"], limite=5000))
+    ok_em, motivo_em = emissao_permitida(cfg, ini)
+    if not ok_em:
+        return {"semana": semana_id(ini), "clas": 0, "fechados": [], "falhas": [], "emissao": motivo_em}
+    clans = clas_com_reserva(ini, fim)
+    ja = sum(int(r["rendimento_total"]) for r in banco._selecionar_todos("clan_reserve_runs", {"semana": semana_id(ini), "estado": "concluido"}, ["rendimento_total"]))
     restante = max(0, cfg["emissao_max_semana_global"] - ja)
     res, falhas = [], []
     for cl in clans:
@@ -483,7 +532,7 @@ def reconciliar(agora: datetime | None = None) -> dict:
     desde = seg.iso(agora - timedelta(days=cfg["janela_reconciliacao_dias"]))
     feito = {"depositos": 0, "creditos": 0, "contas_fechadas": 0, "caches": 0}
     # 1) débitos de depósito na Carteira sem lançamento no livro → conclui o depósito
-    for d in banco._selecionar("wg_creditos", {"tipo": "reserva", "criado_em": ("gte", desde)}, ["chave", "dados", "valor"], limite=5000):
+    for d in banco._selecionar_todos("wg_creditos", {"tipo": "reserva", "criado_em": ("gte", desde)}, ["chave", "dados", "valor"]):
         dd = banco._de_js(d.get("dados")) if d.get("dados") is not None else {}
         if dd.get("op") == "deposito" and not dd.get("estorno") and d["chave"].startswith("reserva:db:") and not _por_chave(dd["chave"]):
             if banco._selecionar("wg_creditos", {"chave": f"reserva:est:{dd['chave']}"}, ["chave"], limite=1):
@@ -491,7 +540,7 @@ def reconciliar(agora: datetime | None = None) -> dict:
             _concluir_deposito(dd, agora)
             feito["depositos"] += 1
     # 2) lançamentos que pagam à Carteira sem o crédito correspondente
-    for lan in banco._selecionar("clan_reserve_ledger", {"criado_em": ("gte", desde), "tipo": ("in", list(TIPOS_PARA_CARTEIRA))}, None, limite=5000):
+    for lan in banco._selecionar_todos("clan_reserve_ledger", {"criado_em": ("gte", desde), "tipo": ("in", list(TIPOS_PARA_CARTEIRA))}, None):
         if not banco._selecionar("wg_creditos", {"chave": f"reserva:cr:{lan['chave']}"}, ["chave"], limite=1) and -(lan["delta_capital"] + lan["delta_disponivel"]) > 0:
             _creditar_saida(lan, "Reserva do Clã (reconciliação)", agora)
             feito["creditos"] += 1
@@ -501,7 +550,7 @@ def reconciliar(agora: datetime | None = None) -> dict:
                 banco._atualizar_n("clan_reserve_accounts", {"id": lan["conta_id"]}, {"encerrada_em": lan["criado_em"], "atualizado": seg.iso(agora)})
                 feito["contas_fechadas"] += 1
     # 3) cache de contas atrás do livro
-    for c in banco._selecionar("clan_reserve_accounts", {"atualizado": ("gte", desde)}, None, limite=5000):
+    for c in banco._selecionar_todos("clan_reserve_accounts", {"atualizado": ("gte", desde)}, None):
         if reparar_conta(c, agora)["seq"] != c["seq"]:
             feito["caches"] += 1
     return feito
@@ -512,8 +561,8 @@ def auditar(clan_id: str | None = None) -> dict:
     """Recalcula cada conta a partir do livro e aponta divergências: sequência com buracos, saldo encadeado errado, cache diferente, saldo negativo,
     e T$ em trânsito (lançamento que paga à Carteira sem o crédito). Lista vazia = íntegro."""
     f = {"clan_id": clan_id} if clan_id else None
-    contas = banco._selecionar("clan_reserve_accounts", f, None, limite=20000)
-    linhas = banco._selecionar("clan_reserve_ledger", f, None, ordem="seq", limite=100000)
+    contas = banco._selecionar_todos("clan_reserve_accounts", f, None)
+    linhas = banco._selecionar_todos("clan_reserve_ledger", f, None, ordem="seq")
     por: dict[str, list[dict]] = {}
     for r in linhas:
         por.setdefault(r["conta_id"], []).append(r)
