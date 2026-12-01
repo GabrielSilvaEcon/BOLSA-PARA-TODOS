@@ -25,6 +25,7 @@ drop table if exists clan_join_requests cascade;
 drop table if exists clan_invites cascade;
 drop table if exists clan_members cascade;
 drop table if exists clan_clans cascade;
+drop table if exists wg_trava cascade;
 drop function if exists fn_clan_reserve_ledger_imutavel();
 drop function if exists fn_clan_battle_rewards_imutavel();
 drop function if exists fn_clan_history_imutavel();

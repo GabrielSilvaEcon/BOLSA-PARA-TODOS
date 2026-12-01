@@ -1,6 +1,11 @@
 -- Migração 006 · Clãs, Guerras e Reserva · ADITIVA e idempotente (pode rodar mais de uma vez).
 -- Pré-requisito: tabela contas (Passo 21). Rode a validação (clas_006_validar.sql) depois.
 begin;
+create table if not exists wg_trava (
+  email text primary key,
+  dono text not null,
+  expira_em text not null
+);
 create table if not exists clan_clans (
   id text primary key,
   nome text not null,
@@ -325,6 +330,7 @@ create trigger tr_clan_leader_log_imutavel before update or delete on clan_leade
 drop trigger if exists tr_clan_leader_log_trunc on clan_leader_log;
 create trigger tr_clan_leader_log_trunc before truncate on clan_leader_log for each statement execute function fn_clan_leader_log_imutavel();
 -- proteção: tabelas fechadas para a chave pública; só a chave secreta do servidor entra
+alter table wg_trava enable row level security;
 alter table clan_clans enable row level security;
 alter table clan_members enable row level security;
 alter table clan_invites enable row level security;
@@ -348,6 +354,6 @@ alter table clan_battle_operations enable row level security;
 alter table clan_battle_scores enable row level security;
 alter table clan_battle_rewards enable row level security;
 -- defesa em profundidade: sem política = negado; também retira os privilégios dos papéis públicos do Supabase (se existirem)
-do $$ declare r text; t text; begin foreach r in array array['anon','authenticated'] loop if exists (select 1 from pg_roles where rolname = r) then for t in select tablename from pg_tables where schemaname='public' and tablename like 'clan\_%' loop execute format('revoke all on %I from %I', t, r); end loop; end if; end loop; end $$;
+do $$ declare r text; t text; begin foreach r in array array['anon','authenticated'] loop if exists (select 1 from pg_roles where rolname = r) then for t in select tablename from pg_tables where schemaname='public' and (tablename like 'clan\_%' or tablename = 'wg_trava') loop execute format('revoke all on %I from %I', t, r); end loop; end if; end loop; end $$;
 insert into schema_versao (versao, aplicada_em, descricao) values (6, to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), 'Clãs, Guerras de Clãs e Reserva do Clã: tabelas, índices e livro imutável') on conflict (versao) do nothing;
 commit;

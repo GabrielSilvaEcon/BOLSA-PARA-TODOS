@@ -43,8 +43,8 @@ def test_sobe_duas_vezes_e_valida(pg):
     pg(arq=MIG / "clas_006_subir.sql", check=True)
     pg(arq=MIG / "clas_006_subir.sql", check=True)
     v = pg(arq=MIG / "clas_006_validar.sql", check=True).stdout.splitlines()
-    assert v[0] == "22|22" and v[1] == "4|4" or "22|22" in v          # tabelas criadas = esperado
-    assert pg("select count(*) from pg_tables where schemaname='public' and tablename like 'clan\\_%' and not rowsecurity").stdout.strip() == "0"
+    assert "23|23" in v          # tabelas criadas = esperado
+    assert pg("select count(*) from pg_tables where schemaname='public' and (tablename like 'clan\\_%' or tablename='wg_trava') and not rowsecurity").stdout.strip() == "0"
     assert pg("select count(*) from pg_policies where tablename like 'clan\\_%'").stdout.strip() == "0"
 
 
@@ -80,5 +80,5 @@ def test_reversao_recusada_com_lancamentos_e_liberada_com_forcar(pg):
         pg(arq=forcado, check=True)
     finally:
         forcado.unlink()
-    assert pg("select count(*) from information_schema.tables where table_name like 'clan\\_%'").stdout.strip() == "0"
+    assert pg("select count(*) from information_schema.tables where table_name like 'clan\\_%' or table_name='wg_trava'").stdout.strip() == "0"
     assert pg("select count(*) from schema_versao where versao=6").stdout.strip() == "0"

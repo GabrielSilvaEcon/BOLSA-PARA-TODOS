@@ -92,7 +92,7 @@ def test_limites_do_deposito_e_membro_e_saldo(db):
 def test_deposito_nao_altera_o_retorno_da_carteira(db):
     est = C.novo_estado("2026-01-01")
     e2, n = C.aplicar_creditos(est, [{"chave": "x", "tipo": "reserva", "valor": -1000.0, "criado_em": AGORA, "dia": "2026-03-01"}])
-    assert n == 1 and e2["caixa"] == est["caixa"] - 1000 and C.aportes(e2) == C.aportes(est) - 1000
+    assert n == 1 and e2["caixa"] == est["caixa"] - 1000 and C.aportes(e2) == C.aportes(est)
     e3, _ = C.aplicar_creditos(e2, [{"chave": "x", "tipo": "reserva", "valor": -1000.0, "criado_em": AGORA}])
     assert e3["caixa"] == e2["caixa"]                                          # idempotente
 
@@ -427,3 +427,73 @@ def test_job_completo(db):
     entrar("k1", "a@x", 100_000)
     r = J.rodar(True, FIM + timedelta(minutes=20), buscar=lambda: [{"data": "01/01/2026", "valor": "10"}])
     assert r["fechamento"]["fechados"] and not r["fechamento"]["falhas"] and r["reconciliacao"]["depositos"] == 0
+
+
+# ------------------------------------------------------------------ patrimônio: Carteira + Reserva
+def test_reserva_conta_no_patrimonio_e_transferencia_e_neutra(db):
+    e0 = WG.sincronizar("a@x")
+    pat0 = C.patrimonio(e0)
+    entrar("k1", "a@x", 100_000)
+    est = WG.sincronizar("a@x")
+    assert est["caixa"] == pytest.approx(e0["caixa"] - 1000) and est["res"] == 1000.0
+    assert C.patrimonio(est) == pytest.approx(pat0)                              # transferir não muda o patrimônio total
+    assert C.patrimonio({"caixa": 5.0, "res": 2.5, "pos": {}}) == 7.5
+    R.resgatar_parcial("k1", "a@x", 30_000, "r1", ANTES)
+    est = WG.sincronizar("a@x")
+    assert est["res"] == 700.0 and C.patrimonio(est) == pytest.approx(pat0)
+
+
+def test_rendimento_da_reserva_entra_como_ganho_no_patrimonio(db):
+    entrar("k1", "a@x", 100_000)
+    pat0 = C.patrimonio(WG.sincronizar("a@x"))
+    R._lancar(R.conta_aberta("k1", "a@x"), "rendimento_individual", 0, 500, "rend-teste", ANTES)
+    est = WG.sincronizar("a@x")
+    assert est["res"] == 1005.0 and C.patrimonio(est) == pytest.approx(pat0 + 5.0)     # +T$ 5 de rendimento: ganho de verdade
+    assert C.aportes(est) == 0                                                          # e não é aporte
+
+
+def test_resgate_total_tira_a_reserva_do_patrimonio(db):
+    entrar("k1", "a@x", 100_000)
+    R.resgatar_total("k1", "a@x", "s1", ANTES)
+    assert WG.sincronizar("a@x")["res"] == 0.0
+
+
+def test_job_diario_usa_uma_consulta_para_todas_as_reservas(db):
+    entrar("k1", "a@x", 100_000); entrar("k1", "b@x", 200_000)
+    assert WG.reservas_todas() == {"a@x": 1000.0, "b@x": 2000.0}
+
+
+# ------------------------------------------------------------------ trava e saldo livre
+def test_trava_exclui_outro_e_expira_sozinha(db):
+    with WG.trava("a@x"):
+        with pytest.raises(WG.TravaOcupada):
+            with WG.trava("a@x", espera=0.15):
+                pass
+        with WG.trava("b@x", espera=0.15):                                       # outra conta não é afetada
+            pass
+    with WG.trava("a@x", espera=0.15):                                           # liberada ao sair
+        pass
+    banco._inserir("wg_trava", {"email": "c@x", "dono": "morto", "expira_em": "2000-01-01T00:00:00.000Z"})
+    with WG.trava("c@x", espera=0.3):                                            # dono caiu: a trava vencida é assumida
+        pass
+
+
+def test_depositos_simultaneos_sob_trava_so_um_passa_quando_so_cabe_um(db):
+    banco.cfg_gravar("clan_reserva", {"deposito_max": 5_000_000, "limite_capital_conta": 5_000_000})
+    ok, erros = paralelo(2, lambda i: R.depositar(f"k{i + 1}", "a@x", 800_000, None, ANTES, exigir_membro=False))     # livre ≈ T$ 9.700; cabe 1 de T$ 8.000
+    assert not [e for e in erros if isinstance(e, tuple)] and len(ok) == 1 and len(erros) == 1
+    assert R.caixa_virtual("a@x") > 0
+
+
+def test_saldo_livre_protege_ordens_agendadas_e_piso_de_risco(db):
+    banco.cfg_gravar("clan_reserva", {"deposito_max": 5_000_000, "limite_capital_conta": 5_000_000})
+    cx = WG.caixa_livre("a@x")
+    assert cx["piso_jogo"] == pytest.approx(cx["caixa"] * 0.03, rel=0.01) and cx["livre"] == pytest.approx(cx["caixa"] - cx["piso_jogo"], abs=0.01)
+    banco.sis_estado_gravar("a@x", WG.CH_PERFIL, {"pend": [{"id": "o1", "l": "C", "t": "PETR4", "q": 100, "x": "2999-01-01", "f": "F"}]})
+    est = WG.sincronizar("a@x")
+    est["ult"] = {"PETR4": 30.0}
+    banco.sis_estado_gravar("a@x", WG.CH_CART, est)
+    cx2 = WG.caixa_livre("a@x")
+    assert cx2["reservado_ordens"] > 0 and cx2["livre"] < cx["livre"]
+    with pytest.raises(R.SaldoInsuficiente, match="livre"):
+        R.depositar("k1", "a@x", int(cx["livre"] * 100) + 100, None, ANTES, exigir_membro=False)      # mais que o livre: recusa

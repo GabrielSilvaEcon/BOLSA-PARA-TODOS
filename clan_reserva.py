@@ -219,14 +219,19 @@ def depositar(clan_id: str, email: str, valor: int, chave: str | None = None, ag
     abertas = banco._selecionar("clan_reserve_accounts", {"clan_id": clan_id}, ["capital", "encerrada_em"], limite=2000)
     if sum(int(x["capital"]) for x in abertas if not x.get("encerrada_em")) + valor > cfg["limite_capital_cla"]:
         raise ErroReserva("O limite de capital da Reserva deste clã foi atingido.")
-    if caixa_virtual(email) * 100 + 1e-6 < valor:
-        raise SaldoInsuficiente("Saldo insuficiente na Carteira.")
     conta_id = f"{clan_id}|{email}|g{ger + 1}"
     dados = {"op": "deposito", "clan_id": clan_id, "email": email, "valor": valor, "chave": chave, "conta_id": conta_id}
-    _mov_carteira(email, ck, -valor, f"Depósito na Reserva do Clã", agora, dados)                 # 1) débito (chave única)
-    if caixa_virtual(email) < -1e-6:                                                               # corrida com outro gasto: desfaz e recusa
-        _mov_carteira(email, f"reserva:est:{chave}", valor, "Estorno do depósito (saldo insuficiente)", agora, {**dados, "estorno": True})
-        raise SaldoInsuficiente("Saldo insuficiente na Carteira.")
+    try:
+        with _wg().trava(email):                             # exclusão mútua: conferir saldo livre e debitar acontecem sem outra operação no meio
+            cx = _wg().caixa_livre(email)                    # livre = caixa − compras agendadas − piso de risco das partidas
+            if cx["livre"] * 100 + 1e-6 < valor:
+                raise SaldoInsuficiente(f"Saldo livre insuficiente na Carteira (livre: T$ {cx['livre']:.2f}; o restante cobre ordens agendadas e o risco das partidas).")
+            _mov_carteira(email, ck, -valor, "Depósito na Reserva do Clã", agora, dados)             # 1) débito (chave única)
+            if caixa_virtual(email) < -1e-6:                 # rede de segurança final (não deveria ocorrer sob a trava)
+                _mov_carteira(email, f"reserva:est:{chave}", valor, "Estorno do depósito (saldo insuficiente)", agora, {**dados, "estorno": True})
+                raise SaldoInsuficiente("Saldo insuficiente na Carteira.")
+    except _wg().TravaOcupada as e:
+        raise Conflito(str(e))
     return _concluir_deposito(dados, agora)
 
 

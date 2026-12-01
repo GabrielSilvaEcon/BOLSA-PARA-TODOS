@@ -162,11 +162,18 @@ def executar(agora: datetime | None = None, coletor=None, forcar: bool = False, 
         except Exception as e:
             banco.registrar_erro("competicao_job.creditos", e)
             creditos = {}
+        try:                                                  # Reserva do Clã conta no patrimônio (uma consulta para todos)
+            reservas = WG.reservas_todas()
+        except Exception as e:
+            banco.registrar_erro("competicao_job.reservas", e)
+            reservas = None
         for em, p in perfis.items():
             est = carteiras.get(em) or C.novo_estado(p["entrada"] or dia_alvo)
             if est.get("v") != 1:
                 est = C.novo_estado(p["entrada"] or dia_alvo)
             est, _ = C.aplicar_creditos(est, creditos.get(em, []))
+            if reservas is not None and (em in reservas or est.get("res")):
+                est["res"] = reservas.get(em, 0.0)
             ini = est.get("inicio") or p["entrada"] or dia_alvo
             falta = [d for d in datas if d >= ini and (est.get("ult_dia") is None or d > est["ult_dia"])]
             for d in falta:
