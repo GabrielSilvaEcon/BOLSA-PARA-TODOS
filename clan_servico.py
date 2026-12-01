@@ -52,7 +52,7 @@ class ErroCla(R.ErroReserva):      # mesma família: a API devolve 400 com a men
 
 def config() -> dict:
     try:
-        c = banco.cfg_ler(CHAVE_CFG) or {}
+        c = banco.cfg_ler_cache(CHAVE_CFG) or {}
     except Exception:
         c = {}
     return {**CONFIG_PADRAO, **{k: v for k, v in c.items() if k in CONFIG_PADRAO}}
@@ -354,7 +354,11 @@ def transferir_lideranca(clan_id: str, autor: str, novo: str, agora: datetime | 
 def _trocar_lider(clan_id: str, antigo: str | None, novo: str, motivo: str, agora: datetime) -> dict:
     if antigo and not banco._atualizar_n("clan_members", {"clan_id": clan_id, "email": antigo, "ativo": 1, "cargo": "lider"}, {"cargo": "oficial"}):
         raise ErroCla("A liderança mudou enquanto você pedia; confira e tente de novo.")
-    banco._atualizar_n("clan_members", {"clan_id": clan_id, "email": novo, "ativo": 1}, {"cargo": "lider"})            # índice único: nunca dois líderes
+    # índice único: nunca dois líderes. O novo líder ganha PRAZO NOVO de presença: sem isso, quem assumiu sem abrir o clã há 30 dias seria deposto pela sucessão automática na hora
+    if not banco._atualizar_n("clan_members", {"clan_id": clan_id, "email": novo, "ativo": 1}, {"cargo": "lider", "ultimo_acesso": _iso(agora)}):
+        if antigo:
+            banco._atualizar_n("clan_members", {"clan_id": clan_id, "email": antigo, "ativo": 1}, {"cargo": "lider"})      # desfaz: o clã nunca fica sem líder
+        raise ErroCla("O novo líder não é mais membro ativo do clã.")
     banco._atualizar("clan_clans", {"id": clan_id}, {"lider": novo, "atualizado": _iso(agora)})
     banco._inserir("clan_leader_log", {"id": uuid.uuid4().hex, "clan_id": clan_id, "de_email": antigo, "para_email": novo, "motivo": motivo[:200], "criado_em": _iso(agora)})
     _historico(clan_id, novo, "lider_alterado", {"de": antigo, "motivo": motivo}, agora)
@@ -388,7 +392,36 @@ def _encerrar_membro(clan_id: str, email: str, motivo: str, chave_resgate: str, 
     if banco._atualizar_n("clan_members", {"clan_id": clan_id, "email": email, "ativo": 1}, {"ativo": 0, "saida_em": _iso(agora), "motivo_saida": motivo}):
         _ajustar_membros(clan_id, -1)
         _historico(clan_id, email, "expulso" if expulsao else "saiu", {"motivo": motivo, "devolvido": pago}, agora)
+    retirar_de_guerras(clan_id, email, "expulso" if expulsao else "saiu do clã", agora)      # idempotente: roda de novo se a queda foi entre os passos
     return {"devolvido": pago}
+
+
+ESTADOS_GUERRA_VIVA = ["desafio", "escalacao", "sabado", "domingo"]
+
+
+def retirar_de_guerras(clan_id: str, email: str, motivo: str, agora: datetime) -> int:
+    """Quem deixa o clã (saída ou expulsão) sai das escalações das guerras em andamento e perde o gráfico que estava aberto (vale 0). O que já foi jogado e fechado
+    continua no placar (resultado esportivo). Devolve em quantas guerras estava escalado."""
+    n = 0
+    for col in ("a_clan", "b_clan"):
+        for b in banco._selecionar("clan_battles", {col: clan_id, "estado": ("in", ESTADOS_GUERRA_VIVA)}, ["id"], limite=5):
+            tirou = banco._atualizar_n("clan_battle_rosters", {"battle_id": b["id"], "clan_id": clan_id, "email": email, "ativo": 1}, {"ativo": 0})
+            banco._atualizar_n("clan_battle_matches", {"battle_id": b["id"], "email": email, "estado": "aberta"}, {"estado": "desistiu", "finalizada_em": _iso(agora)})
+            if tirou:
+                n += 1
+                _historico(clan_id, email, "escalacao_invalidada", {"guerra": b["id"], "motivo": motivo}, agora)
+    return n
+
+
+def cancelar_guerras_do_cla(clan_id: str, motivo: str, agora: datetime) -> int:
+    """Clã dissolvido: as guerras vivas dele são canceladas, sem penalidade para o adversário."""
+    n = 0
+    for col in ("a_clan", "b_clan"):
+        for b in banco._selecionar("clan_battles", {col: clan_id, "estado": ("in", ESTADOS_GUERRA_VIVA)}, ["id", "estado"], limite=5):
+            if banco._atualizar_n("clan_battles", {"id": b["id"], "estado": b["estado"]}, {"estado": "cancelada", "motivo_fim": motivo, "atualizado": _iso(agora)}):
+                banco._atualizar_n("clan_battle_matches", {"battle_id": b["id"], "estado": "aberta"}, {"estado": "desistiu", "finalizada_em": _iso(agora)})
+                n += 1
+    return n
 
 
 def sair(clan_id: str, email: str, agora: datetime | None = None) -> dict:
@@ -404,6 +437,7 @@ def sair(clan_id: str, email: str, agora: datetime | None = None) -> dict:
     if m["cargo"] == "lider":                                                # último membro: o clã é encerrado (não havia mais ninguém a quem dar conta)
         banco._atualizar("clan_clans", {"id": clan_id}, {"estado": "dissolvido", "atualizado": _iso(agora)})
         _historico(clan_id, email, "dissolvido", {}, agora)
+        cancelar_guerras_do_cla(clan_id, "clã dissolvido (sem penalidade)", agora)
     return r
 
 
@@ -594,7 +628,7 @@ def reparar_orfaos(agora: datetime | None = None) -> dict:
     agora, cfg = _agora(agora), config()
     corte = _iso(agora - timedelta(minutes=cfg["orfao_minutos"]))
     feito = {"contadores": 0, "depositos_devolvidos": 0, "clas_desfeitos": 0}
-    for c in banco._selecionar("clan_clans", {"estado": "ativo"}, ["id", "membros", "criado_em", "lider"], limite=5000):
+    for c in banco._selecionar_todos("clan_clans", {"estado": "ativo"}, ["id", "membros", "criado_em", "lider"]):
         ativos = {m["email"] for m in banco._selecionar("clan_members", {"clan_id": c["id"], "ativo": 1}, ["email"], limite=50)}
         contas = banco._selecionar("clan_reserve_accounts", {"clan_id": c["id"]}, ["email", "encerrada_em", "aberta_em"], limite=200)
         for ct in contas:
