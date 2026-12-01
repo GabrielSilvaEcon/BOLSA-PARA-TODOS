@@ -161,11 +161,15 @@ TABELAS: dict[str, list[str]] = {
     "config_sistema": [                          # Etapa 2: configuração e contagem de consumo das APIs (sem dados de usuários)
         "id text primary key", "dados {JSON}", "atualizado text"],
 }
+import clan_schema as _cla
+TABELAS.update(_cla.TABELAS_CLA)
+SCHEMA_CLA = _cla.SCHEMA_CLA
 SCHEMA_NOTIF = 2
 SCHEMA_TC = 3
 SCHEMA_WG = 4
 SCHEMA_BT = 5
 INDICES = [
+    *_cla.INDICES_CLA,
     "create unique index if not exists ux_bt_codigo on bt_partidas (codigo) where codigo is not null and status = 'aguardando'",
     "create unique index if not exists ux_bt_ativa_a on bt_partidas (a_email) where status in ('aguardando','pronta','em_jogo')",
     "create unique index if not exists ux_bt_ativa_b on bt_partidas (b_email) where b_email is not null and status in ('aguardando','pronta','em_jogo')",
@@ -209,7 +213,7 @@ def _ddl(dialeto: str) -> list[str]:
         if t == "perfis" and dialeto == "sqlite":
             c[0] = "email text primary key references contas(email) on delete cascade"
         out.append(f"create table if not exists {t} (\n  " + ",\n  ".join(c) + "\n)")
-    return out + INDICES
+    return out + INDICES + _cla.triggers(dialeto)
 
 
 def sql_supabase() -> str:
@@ -244,6 +248,9 @@ def sql_supabase() -> str:
         "insert into schema_versao (versao, aplicada_em, descricao) values "
         f"({SCHEMA_BT}, to_char(now() at time zone 'utc', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"'), "
         "'Ticker Battle Online: fila e partidas') on conflict (versao) do nothing;",
+        "insert into schema_versao (versao, aplicada_em, descricao) values "
+        f"({SCHEMA_CLA}, to_char(now() at time zone 'utc', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"'), "
+        f"'{_cla.DESCRICAO}') on conflict (versao) do nothing;",
         "commit;",
     ]
     return "\n".join(partes) + "\n"
@@ -465,8 +472,13 @@ def _params(tabela, filtros):
     return p
 
 
+TETO_LINHAS_SIMULADO: int | None = None   # só testes: simula o `max_rows` do PostgREST/Supabase (a resposta nunca passa disso, mesmo pedindo mais)
+
+
 def _selecionar(tabela: str, filtros=None, colunas=None, ordem: str | None = None, limite: int | None = None,
-                desc: bool = False) -> list[dict]:
+                desc: bool = False, deslocamento: int = 0) -> list[dict]:
+    if TETO_LINHAS_SIMULADO:
+        limite = min(int(limite), TETO_LINHAS_SIMULADO) if limite else TETO_LINHAS_SIMULADO
     _conferir(tabela)
     cols = list(colunas or COLUNAS[tabela])
     _conferir(tabela, cols)
@@ -478,6 +490,8 @@ def _selecionar(tabela: str, filtros=None, colunas=None, ordem: str | None = Non
             p.append(("order", f"{ordem}.{'desc' if desc else 'asc'}"))
         if limite:
             p.append(("limit", str(int(limite))))
+        if deslocamento:
+            p.append(("offset", str(int(deslocamento))))
         return _rest("GET", tabela, params=p).json()
     f = _filtros_norm(tabela, filtros)
     sql = f"select {', '.join(cols)} from {tabela}"
@@ -502,8 +516,57 @@ def _selecionar(tabela: str, filtros=None, colunas=None, ordem: str | None = Non
         sql += f" order by {ordem} {'desc' if desc else 'asc'}"
     if limite:
         sql += f" limit {int(limite)}"
+    elif deslocamento:
+        sql += " limit -1"
+    if deslocamento:
+        sql += f" offset {int(deslocamento)}"
     with _con() as con:
         return [dict(r) for r in con.execute(sql, args).fetchall()]
+
+
+def _selecionar_todos(tabela: str, filtros=None, colunas=None, ordem: str | None = None, desc: bool = False, lote: int = 1000, maximo: int = 2_000_000) -> list[dict]:
+    """Lê TODAS as linhas que casam, em páginas de `lote` (PAGINAÇÃO REAL: não depende do `max_rows` do servidor, que corta em silêncio a resposta).
+    As páginas são sempre percorridas pela chave primária (única e estável: ordenar por coluna repetida, como `seq`, embaralharia as páginas); `ordem`/`desc` só
+    definem a ordem do RESULTADO, aplicada no fim. Remove repetidas (linha inserida no meio da leitura desloca a página). Se passar de `maximo`, levanta erro
+    em vez de devolver parcial: dado financeiro incompleto nunca passa despercebido."""
+    cols = list(colunas or COLUNAS[tabela])
+    pk = COLUNAS[tabela][0]
+    if pk not in cols:
+        cols = [pk] + cols
+        tirar_pk = True
+    else:
+        tirar_pk = False
+    chave_ordem = ordem
+    if chave_ordem and chave_ordem not in cols:
+        cols = cols + [chave_ordem]
+        tirar_ordem = True
+    else:
+        tirar_ordem = False
+    out: list[dict] = []
+    vistos: set = set()
+    desl = 0
+    while True:
+        pag = _selecionar(tabela, filtros, cols, ordem=pk, limite=lote, deslocamento=desl)
+        for r in pag:
+            k = r[pk]
+            if k in vistos:
+                continue
+            vistos.add(k)
+            out.append(r)
+        if len(out) > maximo:
+            raise ErroBanco(f"leitura de {tabela} passou de {maximo} linhas")
+        if len(pag) < min(lote, TETO_LINHAS_SIMULADO or lote):
+            break
+        desl += len(pag)
+    if chave_ordem:
+        out.sort(key=lambda r: (r[chave_ordem] is None, r[chave_ordem], r[pk]), reverse=desc)
+    if tirar_pk or tirar_ordem:
+        for r in out:
+            if tirar_pk:
+                r.pop(pk, None)
+            if tirar_ordem:
+                r.pop(chave_ordem, None)
+    return out
 
 
 def _contar(tabela: str, filtros=None) -> int:
@@ -617,6 +680,8 @@ def migrar_sqlite() -> None:
                     (SCHEMA_WG, seg.iso(), "Wallet Game: livro de créditos virtuais"))
         con.execute("insert or ignore into schema_versao (versao, aplicada_em, descricao) values (?,?,?)",
                     (SCHEMA_BT, seg.iso(), "Ticker Battle Online: fila e partidas"))
+        con.execute("insert or ignore into schema_versao (versao, aplicada_em, descricao) values (?,?,?)",
+                    (SCHEMA_CLA, seg.iso(), _cla.DESCRICAO))
 
 
 def pronto(forcar: bool = False) -> tuple[bool, str]:
@@ -931,7 +996,27 @@ def cfg_ler(chave: str) -> dict:
     return _de_js(r[0]["dados"]) if r else {}
 
 
+_CFG_CACHE: dict = {}
+
+
+def cfg_ler_cache(chave: str, ttl_s: float = 30.0) -> dict:
+    """Configuração com cache curto em memória (menos consultas ao banco em caminhos quentes, como o polling). A gravação neste processo invalida na hora;
+    em outro processo a mudança vale em até `ttl_s`. Erro de leitura não é guardado."""
+    import time as _t
+    k = (ident_bd(), str(chave)[:80])
+    e = _CFG_CACHE.get(k)
+    agora = _t.monotonic()
+    if e and agora - e[0] < ttl_s:
+        return e[1]
+    v = cfg_ler(chave)
+    if len(_CFG_CACHE) > 200:
+        _CFG_CACHE.clear()
+    _CFG_CACHE[k] = (agora, v)
+    return v
+
+
 def cfg_gravar(chave: str, dados: dict) -> None:
+    _CFG_CACHE.pop((ident_bd(), str(chave)[:80]), None)
     CS.PUBLICO.invalidar(("cfg", ident_bd(), str(chave)[:80]))
     CS.PUBLICO.invalidar(("idx_corrida", ident_bd(), str(chave)[:80]))
     linha = {"id": str(chave)[:80], "dados": _js(dados), "atualizado": seg.iso()}
@@ -945,6 +1030,7 @@ def cfg_gravar(chave: str, dados: dict) -> None:
 
 
 def cfg_apagar(chave: str) -> None:
+    _CFG_CACHE.pop((ident_bd(), str(chave)[:80]), None)
     _apagar("config_sistema", {"id": str(chave)[:80]})
 
 
