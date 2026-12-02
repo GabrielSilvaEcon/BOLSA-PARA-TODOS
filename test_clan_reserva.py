@@ -431,6 +431,55 @@ def test_selic_fora_do_ar_mantem_a_ultima_taxa(db):
     assert S.coletar(lambda: [{"data": "01/02/2026", "valor": "999"}])["gravadas"] == 0       # valor absurdo é rejeitado
 
 
+class _Resp:
+    def __init__(self, codigo, corpo=None):
+        self.status_code, self._corpo = codigo, corpo or []
+
+    def json(self):
+        return self._corpo
+
+
+def test_selic_repete_falha_passageira_e_depois_funciona():
+    respostas = iter([_Resp(503), OSError("timeout"), _Resp(200, [{"data": "01/02/2026", "valor": "14.75"}])])
+    esperas = []
+
+    def get(*a, **k):
+        r = next(respostas)
+        if isinstance(r, Exception):
+            raise r
+        return r
+    assert S._buscar(http_get=get, dormir=esperas.append) == [{"data": "01/02/2026", "valor": "14.75"}]
+    assert esperas == [2.0, 6.0]
+
+
+def test_selic_erro_definitivo_nao_repete_e_informa_o_codigo(db):
+    chamadas = []
+
+    def get(*a, **k):
+        chamadas.append(1)
+        return _Resp(403)
+    try:
+        S._buscar(http_get=get, dormir=lambda s: None)
+        assert False
+    except S.FonteIndisponivel as e:
+        assert e.detalhe == "HTTP 403" and len(chamadas) == 1
+    r = S.coletar(lambda: (_ for _ in ()).throw(S.FonteIndisponivel("HTTP 403")))
+    assert r["gravadas"] == 0 and "HTTP 403" in r["erro"] and "última taxa válida" in r["erro"]
+
+
+def test_selic_esgota_tentativas_em_5xx():
+    chamadas = []
+
+    def get(*a, **k):
+        chamadas.append(1)
+        return _Resp(500)
+    try:
+        S._buscar(http_get=get, dormir=lambda s: None)
+        assert False
+    except S.FonteIndisponivel as e:
+        assert e.detalhe == "HTTP 500" and len(chamadas) == S.TENTATIVAS
+
+
 def test_job_completo(db):
     import clan_reserva_job as J
     entrar("k1", "a@x", 100_000)
