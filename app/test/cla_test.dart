@@ -711,4 +711,35 @@ void main() {
       expect(find.byType(BrasaoClan), findsOneWidget);
     });
   });
+
+  group('medalha de ranking', () {
+    testWidgets('posições 1 a 6 usam a arte', (t) async {
+      for (final n in [1, 2, 6]) {
+        await montar(t, Scaffold(body: Center(child: MedalhaRank(posicao: n))));
+        expect(t.takeException(), isNull, reason: 'posição $n');
+        expect(find.byType(Image), findsOneWidget, reason: 'posição $n');
+      }
+    });
+
+    testWidgets('fora de 1–6 (0, negativa, 7, 150) mostra hexágono com o número, sem exceção', (t) async {
+      for (final n in [7, 150, 0, -3]) {
+        await montar(t, Scaffold(body: Center(child: MedalhaRank(posicao: n))));
+        expect(t.takeException(), isNull, reason: 'posição $n');
+        expect(find.byType(Image), findsNothing, reason: 'posição $n');
+        expect(find.text('$n'), findsOneWidget, reason: 'posição $n');
+      }
+    });
+
+    testWidgets('leitor de tela fala "1º lugar"', (t) async {
+      final h = t.ensureSemantics();
+      await montar(t, const Scaffold(body: Center(child: MedalhaRank(posicao: 1))));
+      expect(find.bySemanticsLabel('1º lugar'), findsOneWidget);
+      h.dispose();
+    });
+
+    testWidgets('em tela de 320 px e fonte 1,3×, o número de 3 dígitos cabe', (t) async {
+      await montar(t, const MediaQuery(data: MediaQueryData(textScaler: TextScaler.linear(1.3)), child: Scaffold(body: Center(child: MedalhaRank(posicao: 100)))), tela: const Size(320, 568));
+      expect(t.takeException(), isNull);
+    });
+  });
 }

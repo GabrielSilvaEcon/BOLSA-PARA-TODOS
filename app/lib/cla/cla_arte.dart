@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'cla_tema.dart';
@@ -67,4 +69,58 @@ class BandeiraClan extends StatelessWidget {
     if (arte == null) return _reserva();
     return Image.asset(arte, height: altura, fit: BoxFit.contain, errorBuilder: (_, __, ___) => _reserva());
   }
+}
+
+/// Medalha da posição no ranking: 1 a 6 com arte; qualquer outro valor (0, negativo, 7 ou mais) é um hexágono com o número.
+class MedalhaRank extends StatelessWidget {
+  const MedalhaRank({super.key, required this.posicao, this.tamanho = 44});
+  final int posicao;
+  final double tamanho;
+
+  Widget _hexagono() => CustomPaint(
+        size: Size.square(tamanho),
+        painter: _HexagonoPainter(),
+        child: SizedBox(
+          width: tamanho,
+          height: tamanho,
+          child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Padding(padding: EdgeInsets.all(tamanho * .2), child: Text('$posicao', style: TextStyle(color: ClaCores.ouroClaro, fontWeight: FontWeight.w900, fontSize: tamanho * .38))))),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final comArte = posicao >= 1 && posicao <= 6;
+    return Semantics(
+      label: '${posicao}º lugar',
+      excludeSemantics: true,
+      child: SizedBox(
+        width: tamanho,
+        height: tamanho,
+        child: comArte ? Image.asset('assets/cla/medalha_$posicao.webp', fit: BoxFit.contain, errorBuilder: (_, __, ___) => _hexagono()) : _hexagono(),
+      ),
+    );
+  }
+}
+
+class _HexagonoPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.shortestSide / 2 - 1.5;
+    final caminho = Path();
+    for (var i = 0; i < 6; i++) {
+      final a = -math.pi / 2 + i * math.pi / 3;
+      final p = Offset(c.dx + r * math.cos(a), c.dy + r * math.sin(a));
+      i == 0 ? caminho.moveTo(p.dx, p.dy) : caminho.lineTo(p.dx, p.dy);
+    }
+    caminho.close();
+    canvas.drawPath(caminho, Paint()..color = ClaCores.painel2);
+    canvas.drawPath(caminho, Paint()..color = ClaCores.ouro..style = PaintingStyle.stroke..strokeWidth = 2);
+  }
+
+  double _cos(double a) => math.cos(a);
+  double _sin(double a) => math.sin(a);
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
 }
