@@ -773,4 +773,54 @@ void main() {
       expect(dec(find.byKey(const ValueKey('b'))).boxShadow, anyOf(isNull, isEmpty));
     });
   });
+
+  group('tela inicial sem clã (visual novo)', () {
+    List<Map<String, dynamic>> itens(int n) => [for (var i = 1; i <= n; i++) {'posicao': i, 'clan_id': 'c$i', 'nome': 'Clã $i', 'sigla': 'C$i', 'pontos': 100 - i, 'divisao': 'Ouro'}];
+    Map<String, Rota> rotas(Rota ranking) => {'GET /clas/meu': (_) => {'cla': null, 'convites': []}, 'GET /clas/ranking/temporada': ranking};
+
+    testWidgets('prévia: até 5 clãs com medalha, mais o atalho do ranking completo', (t) async {
+      await montar(t, ClaInicio(api: ApiFalsa(rotas((_) => {'temporada': 'T1', 'itens': itens(6)}))), tela: const Size(360, 900));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(t.takeException(), isNull);
+      expect(find.byType(MedalhaRank), findsNWidgets(5));
+      expect(find.text('Clã 1 [C1]'), findsOneWidget);
+      expect(find.text('Clã 6 [C6]'), findsNothing);
+      expect(find.text('Ranking competitivo dos clãs'), findsOneWidget);
+    });
+
+    testWidgets('ranking vazio: sem medalhas, botões de buscar e criar seguem lá', (t) async {
+      await montar(t, ClaInicio(api: ApiFalsa(rotas((_) => {'temporada': 'T1', 'itens': []}))));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.byType(MedalhaRank), findsNothing);
+      expect(find.text('Buscar clãs'), findsOneWidget);
+      expect(find.text('Criar meu clã'), findsOneWidget);
+    });
+
+    testWidgets('ranking com erro não derruba a tela nem mostra "Tentar de novo"', (t) async {
+      await montar(t, ClaInicio(api: ApiFalsa(rotas((_) => throw ApiErro('fora do ar')))));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(t.takeException(), isNull);
+      expect(find.text('Entre para um clã'), findsOneWidget);
+      expect(find.text('Tentar de novo'), findsNothing);
+    });
+
+    testWidgets('320 px com fonte 1,3× e 5 clãs: sem estouro', (t) async {
+      await montar(t, MediaQuery(data: const MediaQueryData(textScaler: TextScaler.linear(1.3)), child: ClaInicio(api: ApiFalsa(rotas((_) => {'temporada': 'T1', 'itens': itens(5)})))), tela: const Size(320, 568));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('os botões continuam abrindo a busca e a criação', (t) async {
+      await montar(t, ClaInicio(api: ApiFalsa(rotas((_) => {'temporada': 'T1', 'itens': []}))), tela: const Size(360, 900));
+      await t.pump(const Duration(milliseconds: 100));
+      await t.tap(find.text('Buscar clãs'));
+      await t.pumpAndSettle();
+      expect(find.byType(ClaBusca), findsOneWidget);
+      t.state<NavigatorState>(find.byType(Navigator)).pop();
+      await t.pumpAndSettle();
+      await t.tap(find.text('Criar meu clã'));
+      await t.pumpAndSettle();
+      expect(find.byType(ClaCriar), findsOneWidget);
+    });
+  });
 }

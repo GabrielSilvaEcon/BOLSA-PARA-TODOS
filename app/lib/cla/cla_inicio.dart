@@ -66,6 +66,7 @@ class _ClaInicioState extends State<ClaInicio> {
   late final ClaApi _c = widget._cla ?? ClaApi(widget.api);
   Map<String, dynamic>? _d;
   Map<String, dynamic>? _nl;
+  List<Map<String, dynamic>> _top = const [];
   bool _carregando = true;
   String? _erro;
 
@@ -79,15 +80,22 @@ class _ClaInicioState extends State<ClaInicio> {
     try {
       final r = await _c.meu(forcar: forcar);
       Map<String, dynamic>? nl;
+      var top = <Map<String, dynamic>>[];
       final cla = r['cla'] as Map?;
       if (cla != null) {
         try {
           nl = await _c.naoLidas(cla['id'] as String);
         } catch (_) {}
+      } else {
+        try {
+          final rk = await _c.rankingTemporada();
+          top = ((rk['itens'] as List?) ?? const []).whereType<Map>().take(5).map((e) => Map<String, dynamic>.from(e)).toList();
+        } catch (_) {}      // a prévia é enfeite: se falhar, a tela segue sem ela
       }
       if (mounted) setState(() {
         _d = r;
         _nl = nl;
+        _top = top;
         _carregando = false;
         _erro = null;
       });
@@ -130,14 +138,11 @@ class _ClaInicioState extends State<ClaInicio> {
   List<Widget> _semCla() {
     final convites = ((_d?['convites'] as List?) ?? const []).cast<Map<String, dynamic>>();
     return [
-      ClaPainel(
-        destaque: true,
-        child: Column(children: [
-          Image.asset('assets/mascote.webp', height: 72, errorBuilder: (_, __, ___) => const Icon(Icons.shield_moon_outlined, size: 56, color: ClaCores.ouro)),
-          const SizedBox(height: 8),
-          const Text('Entre para um clã', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 4),
-          const Text('Jogue em equipe, participe das guerras de fim de semana e use a Reserva do Clã para aprender renda fixa com T\$ virtuais.', textAlign: TextAlign.center, style: TextStyle(color: ClaCores.texto2, height: 1.35)),
+      ClaBanner(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Entre para um clã', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: ClaCores.ouroClaro)),
+          const SizedBox(height: 6),
+          const Text('Jogue em equipe, participe das guerras de fim de semana e use a Reserva do Clã para aprender renda fixa com T\$ virtuais.', style: TextStyle(color: ClaCores.texto, height: 1.35)),
           const SizedBox(height: 14),
           ClaBotao('Buscar clãs', aoPressionar: () => _abrir(ClaBusca(api: widget.api, cla: _c))),
           const SizedBox(height: 8),
@@ -145,6 +150,25 @@ class _ClaInicioState extends State<ClaInicio> {
         ]),
       ),
       const ClaTitulo('Ranking'),
+      if (_top.isNotEmpty) ...[
+        for (final x in _top)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: ClaPainel(
+              destaque: ((x['posicao'] as num?)?.toInt() ?? 0) == 1,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: Row(children: [
+                MedalhaRank(posicao: (x['posicao'] as num?)?.toInt() ?? 0, tamanho: 40),
+                const SizedBox(width: 10),
+                BrasaoClan(brasao: x['brasao'] as String?, tamanho: 34),
+                const SizedBox(width: 10),
+                Expanded(child: Text('${x['nome']} [${x['sigla']}]', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
+                const SizedBox(width: 8),
+                Text('${x['pontos']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              ]),
+            ),
+          ),
+      ],
       ClaPainel(aoTocar: () => _abrir(ClaRanking(api: widget.api, cla: _c)), child: const Row(children: [Icon(Icons.emoji_events_outlined, color: ClaCores.ouro), SizedBox(width: 10), Expanded(child: Text('Ranking competitivo dos clãs')), Icon(Icons.chevron_right, color: ClaCores.texto2)])),
       if (convites.isNotEmpty) ...[
         const ClaTitulo('Convites recebidos'),
