@@ -169,6 +169,7 @@ void main() {
       expect(find.text('Entre para um clã'), findsOneWidget);
       expect(find.text('Buscar clãs'), findsOneWidget);
       expect(find.text('Criar meu clã'), findsOneWidget);
+      await t.dragUntilVisible(find.text('Convites recebidos'.toUpperCase()), find.byType(ListView), const Offset(0, -200));   // o banner ficou mais alto: a seção de convites está abaixo da dobra
       expect(find.text('Convites recebidos'.toUpperCase()), findsOneWidget);
       expect(find.text('Águias [AGL]'), findsOneWidget);
       expect(find.textContaining('T\$ 300,00'), findsOneWidget);
@@ -780,7 +781,7 @@ void main() {
     Map<String, Rota> rotas(Rota ranking) => {'GET /clas/meu': (_) => {'cla': null, 'convites': []}, 'GET /clas/ranking/temporada': ranking};
 
     testWidgets('prévia: até 5 clãs com medalha, mais o atalho do ranking completo', (t) async {
-      await montar(t, ClaInicio(api: ApiFalsa(rotas((_) => {'temporada': 'T1', 'itens': itens(6)}))), tela: const Size(360, 900));
+      await montar(t, ClaInicio(api: ApiFalsa(rotas((_) => {'temporada': 'T1', 'itens': itens(6)}))), tela: const Size(360, 1300));
       await t.pump(const Duration(milliseconds: 100));
       expect(t.takeException(), isNull);
       expect(find.byType(MedalhaRank), findsNWidgets(5));
