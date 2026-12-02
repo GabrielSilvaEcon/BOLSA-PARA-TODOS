@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/cla/cla_api.dart';
+import 'package:tickerhunters/cla/cla_arte.dart';
 import 'package:tickerhunters/cla/cla_chat_controle.dart';
 import 'package:tickerhunters/cla/cla_guerra.dart';
 import 'package:tickerhunters/cla/cla_inicio.dart';
@@ -670,6 +671,44 @@ void main() {
       print('MEDIDA mesclar 4000 itens (50% repetidos): ${sw.elapsedMicroseconds} µs; únicos=${e.itens.length}');
       expect(e.itens.length, 2050);
       expect(sw.elapsedMilliseconds, lessThan(200));
+    });
+  });
+
+  group('arte dos clãs', () {
+    test('caminhos: só os 8 brasões novos têm arte', () {
+      expect(caminhoBrasao('lobo'), 'assets/cla/brasao_lobo.webp');
+      expect(caminhoBrasao('aguia_azul'), 'assets/cla/brasao_aguia_azul.webp');
+      expect(caminhoBrasao('escudo'), isNull);
+      expect(caminhoBrasao('espada'), isNull);
+      expect(caminhoBrasao(null), isNull);
+      expect(caminhoBrasao(''), isNull);
+      expect(caminhoBandeira('touro'), 'assets/cla/bandeira_touro.webp');
+      expect(caminhoBandeira('xyz'), isNull);
+      expect(brasoes.length, 8);
+      expect(brasoes.toSet().length, 8);
+    });
+
+    testWidgets('brasão desconhecido, nulo ou antigo cai no desenho atual, sem erro', (t) async {
+      for (final b in ['xyz', null, '', 'escudo', 'espada']) {
+        await montar(t, Scaffold(body: Center(child: BrasaoClan(brasao: b))));
+        expect(t.takeException(), isNull, reason: 'brasão $b');
+        expect(find.byType(Image), findsNothing, reason: 'brasão $b');
+        expect(find.byIcon(b == 'espada' ? Icons.gavel_rounded : Icons.shield_rounded), findsOneWidget, reason: 'brasão $b');
+      }
+    });
+
+    testWidgets('brasão novo mostra a imagem', (t) async {
+      await montar(t, const Scaffold(body: Center(child: BrasaoClan(brasao: 'lobo'))));
+      expect(t.takeException(), isNull);
+      expect(find.byType(Image), findsOneWidget);
+    });
+
+    testWidgets('bandeira: imagem com arte; sem arte, cartão com o brasão', (t) async {
+      await montar(t, const Scaffold(body: Center(child: BandeiraClan(brasao: 'touro'))));
+      expect(find.byType(Image), findsOneWidget);
+      await montar(t, const Scaffold(body: Center(child: BandeiraClan(brasao: 'xyz'))));
+      expect(t.takeException(), isNull);
+      expect(find.byType(BrasaoClan), findsOneWidget);
     });
   });
 }

@@ -4,11 +4,14 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import 'cla_api.dart';
+import 'cla_arte.dart';
 import 'cla_editar.dart';
 import 'cla_guerra.dart';
 import 'cla_reserva.dart';
 import 'cla_social.dart';
 import 'cla_tema.dart';
+
+export 'cla_arte.dart' show BrasaoClan, brasoes;
 
 /// "1.234,56" ou "1234.5" → centavos (só para ENVIAR ao servidor; quem valida limites é o servidor).
 int? paraCentavos(String t) {
@@ -48,22 +51,6 @@ Future<int?> pedirValor(BuildContext context, {required String titulo, String? d
       ),
     ),
   );
-}
-
-IconData _brasao(String? b) => switch (b) { 'espada' => Icons.gavel_rounded, 'coroa' => Icons.workspace_premium_rounded, 'lobo' => Icons.pets_rounded, 'dragao' => Icons.local_fire_department_rounded, _ => Icons.shield_rounded };
-const brasoes = ['escudo', 'espada', 'coroa', 'lobo', 'dragao'];
-
-class BrasaoClan extends StatelessWidget {
-  const BrasaoClan({super.key, required this.brasao, this.tamanho = 48});
-  final String? brasao;
-  final double tamanho;
-  @override
-  Widget build(BuildContext context) => Container(
-        width: tamanho,
-        height: tamanho,
-        decoration: BoxDecoration(shape: BoxShape.circle, gradient: const LinearGradient(colors: [ClaCores.roxo, Color(0xFF3A1F9E)]), border: Border.all(color: ClaCores.ouro, width: 2)),
-        child: Icon(_brasao(brasao), color: ClaCores.ouroClaro, size: tamanho * .55),
-      );
 }
 
 /// 1. Página inicial dos clãs.
@@ -400,7 +387,7 @@ class ClaCriar extends StatefulWidget {
 class _ClaCriarState extends State<ClaCriar> {
   final _nome = TextEditingController(), _sigla = TextEditingController(), _lema = TextEditingController(), _desc = TextEditingController();
   final _depMin = TextEditingController(text: '200,00'), _depFund = TextEditingController(text: '500,00');
-  String _brasao = 'escudo';
+  String _brasao = 'coroa';
   bool _publico = true, _aprov = false, _enviando = false;
   final String _chave = chaveOp();
   String? _erro;
