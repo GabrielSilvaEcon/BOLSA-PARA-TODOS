@@ -742,4 +742,35 @@ void main() {
       expect(t.takeException(), isNull);
     });
   });
+
+  group('tema dos clãs', () {
+    testWidgets('banner: cabe em 320 px com fonte 1,3×, e sem a imagem usa a reserva', (t) async {
+      for (final img in ['assets/cla/urso_muralha.webp', 'assets/cla/nao_existe.webp']) {
+        await montar(t, MediaQuery(data: const MediaQueryData(textScaler: TextScaler.linear(1.3)), child: Scaffold(body: ClaBanner(imagem: img, child: const Text('Entre para um clã')))), tela: const Size(320, 568));
+        await t.pump(const Duration(milliseconds: 100));
+        expect(t.takeException(), isNull, reason: img);
+        expect(find.text('Entre para um clã'), findsOneWidget);
+      }
+    });
+
+    testWidgets('botão principal e secundário: texto achável, tocam, e desabilitam sem ação ou ocupados', (t) async {
+      var n = 0;
+      await montar(t, Scaffold(body: Column(children: [ClaBotao('Buscar clãs', aoPressionar: () => n++), ClaBotao('Criar meu clã', secundario: true, aoPressionar: () => n += 10), const ClaBotao('Parado', aoPressionar: null)])));
+      await t.tap(find.text('Buscar clãs'));
+      await t.tap(find.text('Criar meu clã'));
+      await t.tap(find.text('Parado'));
+      expect(n, 11);
+      await montar(t, Scaffold(body: ClaBotao('Enviando', ocupado: true, aoPressionar: () => n++)));
+      await t.tap(find.byType(FilledButton));
+      expect(n, 11);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    });
+
+    testWidgets('painel em destaque tem brilho dourado; o comum não', (t) async {
+      BoxDecoration dec(Finder f) => (t.widget<Container>(find.descendant(of: f, matching: find.byType(Container)).first)).decoration! as BoxDecoration;
+      await montar(t, const Scaffold(body: Column(children: [ClaPainel(key: ValueKey('a'), destaque: true, child: Text('a')), ClaPainel(key: ValueKey('b'), child: Text('b'))])));
+      expect(dec(find.byKey(const ValueKey('a'))).boxShadow, isNotEmpty);
+      expect(dec(find.byKey(const ValueKey('b'))).boxShadow, anyOf(isNull, isEmpty));
+    });
+  });
 }

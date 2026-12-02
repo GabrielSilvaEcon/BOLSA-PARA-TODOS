@@ -118,9 +118,29 @@ class _HexagonoPainter extends CustomPainter {
     canvas.drawPath(caminho, Paint()..color = ClaCores.ouro..style = PaintingStyle.stroke..strokeWidth = 2);
   }
 
-  double _cos(double a) => math.cos(a);
-  double _sin(double a) => math.sin(a);
 
   @override
   bool shouldRepaint(covariant CustomPainter old) => false;
+}
+
+/// Faixa de abertura com a arte do urso rei e da muralha ao fundo; o `child` fica sobre um degradê escuro à esquerda para ler bem.
+class ClaBanner extends StatelessWidget {
+  const ClaBanner({super.key, required this.child, this.altura = 220, this.imagem = 'assets/cla/urso_muralha.webp'});
+  final Widget child;
+  final double altura;
+  final String imagem;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: BoxConstraints(minHeight: altura),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: ClaCores.ouro.withValues(alpha: .6)), color: ClaCores.painel2),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(children: [
+        Positioned.fill(child: Image.asset(imagem, fit: BoxFit.cover, alignment: Alignment.centerRight, errorBuilder: (_, __, ___) => const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [ClaCores.painel2, ClaCores.fundo], begin: Alignment.topLeft, end: Alignment.bottomRight))))),
+        const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xE60D0A1A), Color(0x990D0A1A), Color(0x000D0A1A)], stops: [0, .55, 1], begin: Alignment.centerLeft, end: Alignment.centerRight)))),
+        Padding(padding: const EdgeInsets.all(16), child: child),
+      ]),
+    );
+  }
 }
