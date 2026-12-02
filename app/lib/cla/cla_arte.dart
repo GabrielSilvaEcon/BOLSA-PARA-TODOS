@@ -123,9 +123,10 @@ class _HexagonoPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
-/// Faixa de abertura com a arte do urso rei e da muralha ao fundo; o `child` fica sobre um degradê escuro à esquerda para ler bem.
+/// Faixa de abertura: a arte do urso rei e da muralha em cima (esmaecendo para o fundo escuro) e o `child` logo abaixo, sobre fundo liso — assim o texto
+/// nunca cobre o rosto do urso, em telas estreitas também.
 class ClaBanner extends StatelessWidget {
-  const ClaBanner({super.key, required this.child, this.altura = 220, this.imagem = 'assets/cla/urso_muralha.webp'});
+  const ClaBanner({super.key, required this.child, this.altura = 150, this.imagem = 'assets/cla/urso_muralha.webp'});
   final Widget child;
   final double altura;
   final String imagem;
@@ -133,13 +134,17 @@ class ClaBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      constraints: BoxConstraints(minHeight: altura),
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: ClaCores.ouro.withValues(alpha: .6)), color: ClaCores.painel2),
       clipBehavior: Clip.antiAlias,
-      child: Stack(children: [
-        Positioned.fill(child: Image.asset(imagem, fit: BoxFit.cover, alignment: Alignment.centerRight, errorBuilder: (_, __, ___) => const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [ClaCores.painel2, ClaCores.fundo], begin: Alignment.topLeft, end: Alignment.bottomRight))))),
-        const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xE60D0A1A), Color(0x990D0A1A), Color(0x000D0A1A)], stops: [0, .55, 1], begin: Alignment.centerLeft, end: Alignment.centerRight)))),
-        Padding(padding: const EdgeInsets.all(16), child: child),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        SizedBox(
+          height: altura,
+          child: Stack(fit: StackFit.expand, children: [
+            Image.asset(imagem, fit: BoxFit.cover, alignment: Alignment.centerRight, errorBuilder: (_, __, ___) => const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [ClaCores.painel2, ClaCores.fundo], begin: Alignment.topLeft, end: Alignment.bottomRight)))),
+            const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x00171230), Color(0xFF1F1842)], stops: [.55, 1], begin: Alignment.topCenter, end: Alignment.bottomCenter))),
+          ]),
+        ),
+        Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: child),
       ]),
     );
   }
