@@ -17,11 +17,39 @@ FONTE = "BCB SGS 432 (meta Selic, % a.a.)"
 BRT = timezone(timedelta(hours=-3))
 
 
-def _buscar(n: int = 400) -> list[dict]:
+class FonteIndisponivel(Exception):
+    """A fonte respondeu com erro (ou não respondeu); `detalhe` diz o código HTTP / tipo de falha para o diagnóstico."""
+    def __init__(self, detalhe: str):
+        super().__init__(detalhe)
+        self.detalhe = detalhe
+
+
+TENTATIVAS = 3
+ESPERA_S = (2.0, 6.0)          # espera antes da 2ª e da 3ª tentativa
+
+
+def _buscar(n: int = 400, http_get=None, dormir=None) -> list[dict]:
+    """Busca as últimas `n` metas. Repete só falhas passageiras (rede, timeout, 429, 5xx); 4xx (exceto 429) é definitivo e falha na hora."""
+    import time
     import requests
-    r = requests.get(URL.format(n=n), timeout=20, headers={"User-Agent": "tickerhunters-reserva"})
-    r.raise_for_status()
-    return r.json()
+    http_get = http_get or requests.get
+    dormir = dormir or time.sleep
+    detalhe = "sem resposta"
+    for i in range(TENTATIVAS):
+        try:
+            r = http_get(URL.format(n=n), timeout=20, headers={"User-Agent": "tickerhunters-reserva", "Accept": "application/json"})
+            if r.status_code == 200:
+                return r.json()
+            detalhe = f"HTTP {r.status_code}"
+            if r.status_code != 429 and r.status_code < 500:
+                raise FonteIndisponivel(detalhe)                 # erro do pedido/bloqueio: repetir não ajuda
+        except FonteIndisponivel:
+            raise
+        except Exception as e:                                    # rede, timeout, JSON inválido
+            detalhe = e.__class__.__name__
+        if i < TENTATIVAS - 1:
+            dormir(ESPERA_S[min(i, len(ESPERA_S) - 1)])
+    raise FonteIndisponivel(detalhe)
 
 
 def interpretar(linhas: list[dict]) -> list[tuple[str, str]]:
@@ -48,7 +76,8 @@ def coletar(buscar=None, agora: datetime | None = None) -> dict:
     try:
         linhas = (buscar or _buscar)()
     except Exception as e:
-        return {"gravadas": 0, "erro": f"fonte indisponível ({e.__class__.__name__}); mantida a última taxa válida"}
+        motivo = getattr(e, "detalhe", e.__class__.__name__)
+        return {"gravadas": 0, "erro": f"fonte indisponível ({motivo}); mantida a última taxa válida"}
     pts = interpretar(linhas)
     if not pts:
         return {"gravadas": 0, "erro": "resposta sem taxas válidas; mantida a última taxa válida"}
