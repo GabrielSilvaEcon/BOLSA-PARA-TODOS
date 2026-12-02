@@ -5,6 +5,7 @@ import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/cla/cla_api.dart';
 import 'package:tickerhunters/cla/cla_arte.dart';
 import 'package:tickerhunters/cla/cla_chat_controle.dart';
+import 'package:tickerhunters/cla/cla_editar.dart';
 import 'package:tickerhunters/cla/cla_guerra.dart';
 import 'package:tickerhunters/cla/cla_inicio.dart';
 import 'package:tickerhunters/cla/cla_reserva.dart';
@@ -852,6 +853,72 @@ void main() {
       expect(find.descendant(of: find.byType(MedalhaRank), matching: find.byType(Image)), findsNWidgets(6));
       expect(find.descendant(of: find.byType(MedalhaRank).at(6), matching: find.text('7')), findsOneWidget);
       expect(find.descendant(of: find.byType(MedalhaRank).at(7), matching: find.text('8')), findsOneWidget);
+    });
+  });
+
+  group('brasão na criação, edição e busca', () {
+    Future<List<Map<String, dynamic>>> criarCom(WidgetTester t, {String? tocar}) async {
+      final api = ApiFalsa({'POST /clas': (c) => {'clan_id': 'cNovo', 'nome': 'X', 'sigla': 'XXX'}, 'GET /clas/cNovo': (_) => detalheCla(), 'GET /clas/c1/historico': (_) => {'itens': []}});
+      await montar(t, ClaCriar(api: api, cla: ClaApi(api)), tela: const Size(390, 1500));
+      await t.enterText(find.widgetWithText(TextField, 'Nome do clã'), 'Lobos');
+      await t.enterText(find.widgetWithText(TextField, 'Sigla (2 a 4 letras)'), 'lbo');
+      if (tocar != null) await t.tap(find.byKey(ValueKey('brasao_$tocar')));
+      await t.ensureVisible(find.widgetWithText(FilledButton, 'Criar clã'));
+      await t.tap(find.widgetWithText(FilledButton, 'Criar clã'));
+      await t.pump(const Duration(milliseconds: 200));
+      return [for (var i = 0; i < api.chamadas.length; i++) if (api.chamadas[i] == 'POST /clas') api.corpos[i]!];
+    }
+
+    testWidgets('criação: oferece os 8 brasões com arte e envia o escolhido', (t) async {
+      final posts = await criarCom(t, tocar: 'touro');
+      expect(posts.single['brasao'], 'touro');
+    });
+
+    testWidgets('criação: sem escolher, o clã nasce com o brasão "coroa"', (t) async {
+      final posts = await criarCom(t);
+      expect(posts.single['brasao'], 'coroa');
+    });
+
+    testWidgets('edição de clã antigo ("escudo"): nenhum brasão novo vem marcado e salvar sem tocar mantém o antigo', (t) async {
+      final h = t.ensureSemantics();   // sem isso o rótulo "selecionado" nem existe e a checagem passaria vazia
+      final api = ApiFalsa({'GET /clas/c1': (_) => {...detalheCla(), 'brasao': 'escudo'}, 'POST /clas/c1/editar': (_) => {'ok': true}});
+      await montar(t, ClaEditar(api: ClaApi(api), clanId: 'c1'), tela: const Size(390, 1500));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(t.takeException(), isNull);
+      for (final b in brasoes) {
+        expect(find.byKey(ValueKey('brasao_$b')), findsOneWidget, reason: b);
+        expect(find.bySemanticsLabel(RegExp('Brasão $b, selecionado')), findsNothing);
+      }
+      await t.ensureVisible(find.widgetWithText(FilledButton, 'Salvar alterações'));
+      await t.tap(find.widgetWithText(FilledButton, 'Salvar alterações'));
+      await t.pump(const Duration(milliseconds: 200));
+      final i = api.chamadas.indexOf('POST /clas/c1/editar');
+      expect(api.corpos[i]!['brasao'], 'escudo');
+      h.dispose();
+    });
+
+    testWidgets('edição: tocar num brasão o marca como selecionado para o leitor de tela', (t) async {
+      final h = t.ensureSemantics();
+      final api = ApiFalsa({'GET /clas/c1': (_) => {...detalheCla(), 'brasao': 'escudo'}});
+      await montar(t, ClaEditar(api: ClaApi(api), clanId: 'c1'), tela: const Size(390, 1500));
+      await t.pump(const Duration(milliseconds: 200));
+      await t.tap(find.byKey(const ValueKey('brasao_lobo')));
+      await t.pump();
+      expect(find.bySemanticsLabel(RegExp('Brasão lobo, selecionado')), findsOneWidget);
+      h.dispose();
+    });
+
+    testWidgets('busca: resultado sem brasão monta a reserva, com brasão mostra a arte', (t) async {
+      final api = ApiFalsa({'GET /clas': (_) => {'itens': [
+            {'id': 'c1', 'nome': 'Lobos', 'sigla': 'LBO', 'lema': 'x', 'brasao': 'lobo', 'publico': 1, 'nivel': 3, 'membros': 12, 'posicao': 1},
+            {'id': 'c2', 'nome': 'Sem Brasão', 'sigla': 'SEM', 'lema': 'y', 'publico': 1, 'nivel': 1, 'membros': 2, 'posicao': 2},
+          ], 'tem_mais': false}});
+      await montar(t, ClaBusca(api: api, cla: ClaApi(api)), tela: const Size(390, 900));
+      await t.pump(const Duration(milliseconds: 600));
+      expect(t.takeException(), isNull);
+      expect(find.text('Lobos [LBO]'), findsOneWidget);
+      expect(find.text('Sem Brasão [SEM]'), findsOneWidget);
+      expect(find.byType(Image), findsOneWidget);
     });
   });
 }

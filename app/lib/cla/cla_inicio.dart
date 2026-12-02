@@ -463,8 +463,13 @@ class _ClaCriarState extends State<ClaCriar> {
           Wrap(spacing: 10, children: [
             for (final b in brasoes)
               GestureDetector(
+                key: ValueKey('brasao_$b'),
                 onTap: () => setState(() => _brasao = b),
-                child: Opacity(opacity: _brasao == b ? 1 : .45, child: Container(padding: const EdgeInsets.all(3), decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: _brasao == b ? ClaCores.ouro : Colors.transparent, width: 2)), child: BrasaoClan(brasao: b, tamanho: 44))),
+                child: Semantics(
+                  label: 'Brasão $b${_brasao == b ? ', selecionado' : ''}',
+                  button: true,
+                  child: Opacity(opacity: _brasao == b ? 1 : .5, child: Container(padding: const EdgeInsets.all(4), decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: _brasao == b ? ClaCores.ouro : Colors.transparent, width: 2)), child: BrasaoClan(brasao: b, tamanho: 52))),
+                ),
               ),
           ]),
           const ClaTitulo('Recrutamento'),
