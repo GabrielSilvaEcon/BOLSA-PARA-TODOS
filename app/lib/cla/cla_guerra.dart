@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../partida.dart';
 import 'cla_api.dart';
+import 'cla_arte.dart';
 import 'cla_chat_controle.dart' show Polling;
 import 'cla_inicio.dart' show BrasaoClan;
 import 'cla_tema.dart';
@@ -630,7 +631,8 @@ class _ClaRankingState extends State<ClaRanking> {
                   destaque: meu,
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   child: Row(children: [
-                    SizedBox(width: 34, child: Text('${x['posicao']}º', style: const TextStyle(color: ClaCores.ouro, fontWeight: FontWeight.w900, fontSize: 16))),
+                    MedalhaRank(posicao: (x['posicao'] as num?)?.toInt() ?? 0, tamanho: 40),
+                    const SizedBox(width: 8),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${x['nome']} [${x['sigla']}]', style: const TextStyle(fontWeight: FontWeight.w800)), Text('${x['vitorias']}V ${x['empates']}E ${x['derrotas']}D · Nv ${x['nivel']}', style: const TextStyle(color: ClaCores.texto2, fontSize: 12))])),
                     ClaChip('${x['divisao']}', cor: cor),
                     const SizedBox(width: 8),

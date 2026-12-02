@@ -284,7 +284,7 @@ void main() {
 
     testWidgets('perfil de membro: lista com cargo e online; líder vê ações de cargo, expulsão só abre votação', (t) async {
       final api = ApiFalsa({'GET /clas/c1': (_) => detalheCla(), 'GET /clas/c1/historico': (_) => {'itens': [{'tipo': 'entrou', 'email': 'caio@x', 'criado_em': '2026-03-02T10:00:00.000Z', 'detalhe': {}}]}, 'POST /clas/c1/expulsao': (_) => {'votacao_id': 'v1'}});
-      await montar(t, ClaPerfil(api: api, clanId: 'c1', cla: ClaApi(api)));
+      await montar(t, ClaPerfil(api: api, clanId: 'c1', cla: ClaApi(api)), tela: const Size(390, 1000));   // o cabeçalho com bandeira ficou mais alto: o histórico precisa caber na tela do teste
       await t.pump(const Duration(milliseconds: 200));
       expect(find.text('Membros (3)'.toUpperCase()), findsOneWidget);
       expect(find.text('Oficial'), findsOneWidget);
@@ -821,6 +821,37 @@ void main() {
       await t.tap(find.text('Criar meu clã'));
       await t.pumpAndSettle();
       expect(find.byType(ClaCriar), findsOneWidget);
+    });
+  });
+
+  group('perfil, cartão e ranking com arte', () {
+    testWidgets('perfil do clã mostra bandeira e brasão grandes', (t) async {
+      final api = ApiFalsa({'GET /clas/c1': (_) => detalheCla(), 'GET /clas/c1/historico': (_) => {'itens': []}});
+      await montar(t, ClaPerfil(api: api, clanId: 'c1', cla: ClaApi(api)), tela: const Size(360, 900));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(t.takeException(), isNull);
+      expect(find.byType(BandeiraClan), findsOneWidget);
+      expect(find.byType(BrasaoClan), findsWidgets);
+    });
+
+    testWidgets('início com clã: cartão traz a bandeira, também em 320 px com fonte 1,3×', (t) async {
+      final api = ApiFalsa({'GET /clas/meu': (_) => {'cla': detalheCla(), 'convites': []}, 'GET /clas/c1/nao-lidas': (_) => {'chat': 0, 'privadas': {}}});
+      await montar(t, MediaQuery(data: const MediaQueryData(textScaler: TextScaler.linear(1.3)), child: ClaInicio(api: api)), tela: const Size(320, 568));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(t.takeException(), isNull);
+      expect(find.byType(BandeiraClan), findsOneWidget);
+    });
+
+    testWidgets('ranking: medalhas com arte de 1 a 6 e hexágono do 7º em diante', (t) async {
+      final itens = [for (var i = 1; i <= 8; i++) {'posicao': i, 'clan_id': 'c$i', 'nome': 'Clã $i', 'sigla': 'C$i', 'nivel': 1, 'pontos': 50 - i, 'vitorias': 1, 'empates': 0, 'derrotas': 0, 'divisao': 'Ouro'}];
+      final api = ApiFalsa({'GET /clas/ranking/temporada': (_) => {'temporada': 'T1', 'itens': itens}});
+      await montar(t, ClaRanking(api: api, cla: ClaApi(api), meuClan: 'c3'), tela: const Size(360, 1000));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(t.takeException(), isNull);
+      expect(find.byType(MedalhaRank), findsNWidgets(8));
+      expect(find.descendant(of: find.byType(MedalhaRank), matching: find.byType(Image)), findsNWidgets(6));
+      expect(find.descendant(of: find.byType(MedalhaRank).at(6), matching: find.text('7')), findsOneWidget);
+      expect(find.descendant(of: find.byType(MedalhaRank).at(7), matching: find.text('8')), findsOneWidget);
     });
   });
 }

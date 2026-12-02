@@ -236,6 +236,8 @@ class _ClaInicioState extends State<ClaInicio> {
               ]),
             ]),
           ),
+          const SizedBox(width: 8),
+          BandeiraClan(brasao: cla['brasao'] as String?, altura: 76),
         ]),
       ),
       const SizedBox(height: 10),
@@ -602,7 +604,7 @@ class _ClaPerfilState extends State<ClaPerfil> {
                   child: Column(children: [
                     Container(height: 64, width: double.infinity, decoration: capaDecoracao(d['capa'] as String?)),
                     const SizedBox(height: 8),
-                    BrasaoClan(brasao: d['brasao'] as String?, tamanho: 72),
+                    Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [BandeiraClan(brasao: d['brasao'] as String?, altura: 110), const SizedBox(width: 16), BrasaoClan(brasao: d['brasao'] as String?, tamanho: 72)]),
                     const SizedBox(height: 8),
                     Text('${d['nome']} [${d['sigla']}]', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
                     if ((d['lema'] as String? ?? '').isNotEmpty) Text('"${d['lema']}"', style: const TextStyle(color: ClaCores.ouroClaro, fontStyle: FontStyle.italic)),
