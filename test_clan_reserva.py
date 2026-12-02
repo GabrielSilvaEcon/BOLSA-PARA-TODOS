@@ -462,9 +462,25 @@ def test_selic_erro_definitivo_nao_repete_e_informa_o_codigo(db):
         S._buscar(http_get=get, dormir=lambda s: None)
         assert False
     except S.FonteIndisponivel as e:
-        assert e.detalhe == "HTTP 403" and len(chamadas) == 1
+        assert e.detalhe == "HTTP 403 / HTTP 403" and len(chamadas) == 2      # um pedido por endereço, sem repetir
     r = S.coletar(lambda: (_ for _ in ()).throw(S.FonteIndisponivel("HTTP 403")))
     assert r["gravadas"] == 0 and "HTTP 403" in r["erro"] and "última taxa válida" in r["erro"]
+
+
+def test_selic_usa_o_formato_antigo_quando_o_intervalo_de_datas_e_recusado():
+    urls = []
+
+    def get(url, **k):
+        urls.append(url)
+        return _Resp(400) if "dataInicial" in url else _Resp(200, [{"data": "01/02/2026", "valor": "14.75"}])
+    assert S._buscar(http_get=get, dormir=lambda s: None) == [{"data": "01/02/2026", "valor": "14.75"}]
+    assert "dataInicial=" in urls[0] and "dataFinal=" in urls[0] and urls[1].endswith("/ultimos/400?formato=json")
+
+
+def test_selic_urls_do_intervalo_usam_dd_mm_aaaa_e_menos_de_10_anos():
+    ini = datetime(2026, 12, 2, 12, 0, tzinfo=timezone.utc)
+    u = S._urls(400, ini)[0]
+    assert "dataFinal=02/12/2026" in u and "dataInicial=28/10/2025" in u
 
 
 def test_selic_esgota_tentativas_em_5xx():
@@ -477,7 +493,7 @@ def test_selic_esgota_tentativas_em_5xx():
         S._buscar(http_get=get, dormir=lambda s: None)
         assert False
     except S.FonteIndisponivel as e:
-        assert e.detalhe == "HTTP 500" and len(chamadas) == S.TENTATIVAS
+        assert e.detalhe == "HTTP 500 / HTTP 500" and len(chamadas) == 2 * S.TENTATIVAS
 
 
 def test_job_completo(db):
