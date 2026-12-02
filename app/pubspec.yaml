@@ -42,6 +42,7 @@ flutter:
     - assets/aprender/
     - assets/cards/
     - assets/ranking/
+    - assets/cla/
     - assets/resultado/
     - assets/cartas_setup/
     - assets/nav/
