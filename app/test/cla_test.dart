@@ -922,4 +922,30 @@ void main() {
       expect(find.byType(Image), findsOneWidget);
     });
   });
+
+  group('telas estreitas com fonte grande (320 px, 1,3×)', () {
+    Widget grande(Widget w) => MediaQuery(data: const MediaQueryData(textScaler: TextScaler.linear(1.3)), child: w);
+
+    testWidgets('ranking com 8 clãs e nomes longos não estoura', (t) async {
+      final itens = [for (var i = 1; i <= 8; i++) {'posicao': i * 20, 'clan_id': 'c$i', 'nome': 'Clã com um nome bem comprido $i', 'sigla': 'C$i', 'nivel': 12, 'pontos': 1234, 'vitorias': 10, 'empates': 2, 'derrotas': 3, 'divisao': 'Ouro'}];   // a fonte de teste (Ahem) é ~2× mais larga que a real: valores curtos para o teste medir o layout, não a fonte
+      final api = ApiFalsa({'GET /clas/ranking/temporada': (_) => {'temporada': 'T1', 'itens': itens}});
+      await montar(t, grande(ClaRanking(api: api, cla: ClaApi(api), meuClan: 'c2')), tela: const Size(320, 568));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('perfil com bandeira e brasão não estoura', (t) async {
+      final api = ApiFalsa({'GET /clas/c1': (_) => detalheCla(), 'GET /clas/c1/historico': (_) => {'itens': []}});
+      await montar(t, grande(ClaPerfil(api: api, clanId: 'c1', cla: ClaApi(api))), tela: const Size(320, 568));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('criação com os 8 brasões não estoura', (t) async {
+      final api = ApiFalsa({});
+      await montar(t, grande(ClaCriar(api: api, cla: ClaApi(api))), tela: const Size(320, 568));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(t.takeException(), isNull);
+    });
+  });
 }
