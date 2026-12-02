@@ -4,11 +4,14 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import 'cla_api.dart';
+import 'cla_arte.dart';
 import 'cla_editar.dart';
 import 'cla_guerra.dart';
 import 'cla_reserva.dart';
 import 'cla_social.dart';
 import 'cla_tema.dart';
+
+export 'cla_arte.dart' show BrasaoClan, brasoes;
 
 /// "1.234,56" ou "1234.5" → centavos (só para ENVIAR ao servidor; quem valida limites é o servidor).
 int? paraCentavos(String t) {
@@ -50,22 +53,6 @@ Future<int?> pedirValor(BuildContext context, {required String titulo, String? d
   );
 }
 
-IconData _brasao(String? b) => switch (b) { 'espada' => Icons.gavel_rounded, 'coroa' => Icons.workspace_premium_rounded, 'lobo' => Icons.pets_rounded, 'dragao' => Icons.local_fire_department_rounded, _ => Icons.shield_rounded };
-const brasoes = ['escudo', 'espada', 'coroa', 'lobo', 'dragao'];
-
-class BrasaoClan extends StatelessWidget {
-  const BrasaoClan({super.key, required this.brasao, this.tamanho = 48});
-  final String? brasao;
-  final double tamanho;
-  @override
-  Widget build(BuildContext context) => Container(
-        width: tamanho,
-        height: tamanho,
-        decoration: BoxDecoration(shape: BoxShape.circle, gradient: const LinearGradient(colors: [ClaCores.roxo, Color(0xFF3A1F9E)]), border: Border.all(color: ClaCores.ouro, width: 2)),
-        child: Icon(_brasao(brasao), color: ClaCores.ouroClaro, size: tamanho * .55),
-      );
-}
-
 /// 1. Página inicial dos clãs.
 class ClaInicio extends StatefulWidget {
   const ClaInicio({super.key, required this.api, ClaApi? cla}) : _cla = cla;
@@ -79,6 +66,7 @@ class _ClaInicioState extends State<ClaInicio> {
   late final ClaApi _c = widget._cla ?? ClaApi(widget.api);
   Map<String, dynamic>? _d;
   Map<String, dynamic>? _nl;
+  List<Map<String, dynamic>> _top = const [];
   bool _carregando = true;
   String? _erro;
 
@@ -92,15 +80,22 @@ class _ClaInicioState extends State<ClaInicio> {
     try {
       final r = await _c.meu(forcar: forcar);
       Map<String, dynamic>? nl;
+      var top = <Map<String, dynamic>>[];
       final cla = r['cla'] as Map?;
       if (cla != null) {
         try {
           nl = await _c.naoLidas(cla['id'] as String);
         } catch (_) {}
+      } else {
+        try {
+          final rk = await _c.rankingTemporada();
+          top = ((rk['itens'] as List?) ?? const []).whereType<Map>().take(5).map((e) => Map<String, dynamic>.from(e)).toList();
+        } catch (_) {}      // a prévia é enfeite: se falhar, a tela segue sem ela
       }
       if (mounted) setState(() {
         _d = r;
         _nl = nl;
+        _top = top;
         _carregando = false;
         _erro = null;
       });
@@ -143,14 +138,11 @@ class _ClaInicioState extends State<ClaInicio> {
   List<Widget> _semCla() {
     final convites = ((_d?['convites'] as List?) ?? const []).cast<Map<String, dynamic>>();
     return [
-      ClaPainel(
-        destaque: true,
-        child: Column(children: [
-          Image.asset('assets/mascote.webp', height: 72, errorBuilder: (_, __, ___) => const Icon(Icons.shield_moon_outlined, size: 56, color: ClaCores.ouro)),
-          const SizedBox(height: 8),
-          const Text('Entre para um clã', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 4),
-          const Text('Jogue em equipe, participe das guerras de fim de semana e use a Reserva do Clã para aprender renda fixa com T\$ virtuais.', textAlign: TextAlign.center, style: TextStyle(color: ClaCores.texto2, height: 1.35)),
+      ClaBanner(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Entre para um clã', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: ClaCores.ouroClaro)),
+          const SizedBox(height: 6),
+          const Text('Jogue em equipe, participe das guerras de fim de semana e use a Reserva do Clã para aprender renda fixa com T\$ virtuais.', style: TextStyle(color: ClaCores.texto, height: 1.35)),
           const SizedBox(height: 14),
           ClaBotao('Buscar clãs', aoPressionar: () => _abrir(ClaBusca(api: widget.api, cla: _c))),
           const SizedBox(height: 8),
@@ -158,6 +150,25 @@ class _ClaInicioState extends State<ClaInicio> {
         ]),
       ),
       const ClaTitulo('Ranking'),
+      if (_top.isNotEmpty) ...[
+        for (final x in _top)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: ClaPainel(
+              destaque: ((x['posicao'] as num?)?.toInt() ?? 0) == 1,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              child: Row(children: [
+                MedalhaRank(posicao: (x['posicao'] as num?)?.toInt() ?? 0, tamanho: 40),
+                const SizedBox(width: 10),
+                BrasaoClan(brasao: x['brasao'] as String?, tamanho: 34),
+                const SizedBox(width: 10),
+                Expanded(child: Text('${x['nome']} [${x['sigla']}]', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
+                const SizedBox(width: 8),
+                Text('${x['pontos']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              ]),
+            ),
+          ),
+      ],
       ClaPainel(aoTocar: () => _abrir(ClaRanking(api: widget.api, cla: _c)), child: const Row(children: [Icon(Icons.emoji_events_outlined, color: ClaCores.ouro), SizedBox(width: 10), Expanded(child: Text('Ranking competitivo dos clãs')), Icon(Icons.chevron_right, color: ClaCores.texto2)])),
       if (convites.isNotEmpty) ...[
         const ClaTitulo('Convites recebidos'),
@@ -225,6 +236,8 @@ class _ClaInicioState extends State<ClaInicio> {
               ]),
             ]),
           ),
+          const SizedBox(width: 8),
+          BandeiraClan(brasao: cla['brasao'] as String?, altura: 76),
         ]),
       ),
       const SizedBox(height: 10),
@@ -400,7 +413,7 @@ class ClaCriar extends StatefulWidget {
 class _ClaCriarState extends State<ClaCriar> {
   final _nome = TextEditingController(), _sigla = TextEditingController(), _lema = TextEditingController(), _desc = TextEditingController();
   final _depMin = TextEditingController(text: '200,00'), _depFund = TextEditingController(text: '500,00');
-  String _brasao = 'escudo';
+  String _brasao = 'coroa';
   bool _publico = true, _aprov = false, _enviando = false;
   final String _chave = chaveOp();
   String? _erro;
@@ -450,8 +463,13 @@ class _ClaCriarState extends State<ClaCriar> {
           Wrap(spacing: 10, children: [
             for (final b in brasoes)
               GestureDetector(
+                key: ValueKey('brasao_$b'),
                 onTap: () => setState(() => _brasao = b),
-                child: Opacity(opacity: _brasao == b ? 1 : .45, child: Container(padding: const EdgeInsets.all(3), decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: _brasao == b ? ClaCores.ouro : Colors.transparent, width: 2)), child: BrasaoClan(brasao: b, tamanho: 44))),
+                child: Semantics(
+                  label: 'Brasão $b${_brasao == b ? ', selecionado' : ''}',
+                  button: true,
+                  child: Opacity(opacity: _brasao == b ? 1 : .5, child: Container(padding: const EdgeInsets.all(4), decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: _brasao == b ? ClaCores.ouro : Colors.transparent, width: 2)), child: BrasaoClan(brasao: b, tamanho: 52))),
+                ),
               ),
           ]),
           const ClaTitulo('Recrutamento'),
@@ -591,7 +609,7 @@ class _ClaPerfilState extends State<ClaPerfil> {
                   child: Column(children: [
                     Container(height: 64, width: double.infinity, decoration: capaDecoracao(d['capa'] as String?)),
                     const SizedBox(height: 8),
-                    BrasaoClan(brasao: d['brasao'] as String?, tamanho: 72),
+                    Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [BandeiraClan(brasao: d['brasao'] as String?, altura: 110), const SizedBox(width: 16), BrasaoClan(brasao: d['brasao'] as String?, tamanho: 72)]),
                     const SizedBox(height: 8),
                     Text('${d['nome']} [${d['sigla']}]', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
                     if ((d['lema'] as String? ?? '').isNotEmpty) Text('"${d['lema']}"', style: const TextStyle(color: ClaCores.ouroClaro, fontStyle: FontStyle.italic)),

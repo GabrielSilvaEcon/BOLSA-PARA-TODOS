@@ -112,7 +112,8 @@ class ClaPainel extends StatelessWidget {
       decoration: BoxDecoration(
         color: destaque ? ClaCores.painel2 : ClaCores.painel,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: destaque ? ClaCores.ouro.withValues(alpha: .6) : ClaCores.borda),
+        border: Border.all(color: destaque ? ClaCores.ouro.withValues(alpha: .8) : ClaCores.borda, width: destaque ? 1.5 : 1),
+        boxShadow: destaque ? [BoxShadow(color: ClaCores.ouro.withValues(alpha: .28), blurRadius: 16, spreadRadius: 1)] : null,
       ),
       child: child,
     );
@@ -142,20 +143,30 @@ class ClaBotao extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cor = perigo ? ClaCores.vermelho : (secundario ? ClaCores.roxo : ClaCores.ouro);
+    final topo = perigo ? ClaCores.vermelho : (secundario ? const Color(0xFF9B7BFF) : ClaCores.ouroClaro);
+    final desligado = ocupado || aoPressionar == null;
     return SizedBox(
       width: double.infinity,
-      child: FilledButton(
-        onPressed: ocupado ? null : aoPressionar,
-        style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(48),
-          backgroundColor: cor,
-          foregroundColor: secundario || perigo ? Colors.white : const Color(0xFF241A00),
-          disabledBackgroundColor: cor.withValues(alpha: .35),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          gradient: LinearGradient(colors: desligado ? [cor.withValues(alpha: .35), cor.withValues(alpha: .35)] : [topo, cor], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+          boxShadow: desligado ? null : [BoxShadow(color: cor.withValues(alpha: .35), blurRadius: 10, offset: const Offset(0, 3))],
         ),
-        child: ocupado
-            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
-            : Text(texto, style: const TextStyle(fontWeight: FontWeight.w900)),
+        child: FilledButton(
+          onPressed: ocupado ? null : aoPressionar,
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(48),
+            backgroundColor: Colors.transparent,
+            shadowColor: Colors.transparent,
+            foregroundColor: secundario || perigo ? Colors.white : const Color(0xFF241A00),
+            disabledBackgroundColor: Colors.transparent,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+          child: ocupado
+              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
+              : Text(texto, style: const TextStyle(fontWeight: FontWeight.w900)),
+        ),
       ),
     );
   }
