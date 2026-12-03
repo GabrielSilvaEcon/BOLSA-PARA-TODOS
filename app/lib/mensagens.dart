@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'api.dart';
 import 'cla/cla_api.dart' show chaveOp;
 import 'cla/cla_tema.dart';
+import 'notif_icones.dart';
 
 /// Mensagens (o sino): conversas com amigos, avisos do clã e os alertas do sistema numa caixa só, com "Escrever".
 /// O servidor decide tudo (quem é amigo, bloqueios, limite de envio, quem pode avisar o clã); o app só mostra e pede.
@@ -114,7 +115,7 @@ class _MensagensTelaState extends State<MensagensTela> {
     if (mounted) _carregar();
   }
 
-  Widget _item({required IconData icone, required String titulo, required String texto, required String em, bool destaque = false, int selo = 0, required VoidCallback aoTocar}) =>
+  Widget _item({required String tipo, required String titulo, required String texto, required String em, bool destaque = false, int selo = 0, required VoidCallback aoTocar}) =>
       Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: ClaPainel(
@@ -122,7 +123,7 @@ class _MensagensTelaState extends State<MensagensTela> {
           aoTocar: aoTocar,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(children: [
-            Icon(icone, color: destaque ? ClaCores.ouro : ClaCores.roxoSuave),
+            IconeNotif(tipo, tamanho: 46),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -142,14 +143,14 @@ class _MensagensTelaState extends State<MensagensTela> {
 
   Widget _conversa(Map<String, dynamic> c) {
     final n = (c['nao_lidas'] as num?)?.toInt() ?? 0;
-    return _item(icone: Icons.person_rounded, titulo: '${c['nome'] ?? 'Jogador'}', texto: '${c['ultima'] ?? ''}', em: quandoBr(c['em']), destaque: n > 0, selo: n, aoTocar: () => _abrirConversa(c));
+    return _item(tipo: 'mensagem', titulo: '${c['nome'] ?? 'Jogador'}', texto: '${c['ultima'] ?? ''}', em: quandoBr(c['em']), destaque: n > 0, selo: n, aoTocar: () => _abrirConversa(c));
   }
 
   Widget _aviso(Map<String, dynamic> a) => _item(
-      icone: Icons.shield_rounded, titulo: '${a['titulo']} · ${a['clan']}', texto: '${a['texto']}', em: quandoBr(a['em']), destaque: a['novo'] == true, aoTocar: () => _abrirAviso(a));
+      tipo: 'cla', titulo: '${a['titulo']} · ${a['clan']}', texto: '${a['texto']}', em: quandoBr(a['em']), destaque: a['novo'] == true, aoTocar: () => _abrirAviso(a));
 
   Widget _alerta(Map<String, dynamic> n) => _item(
-      icone: Icons.notifications_rounded, titulo: '${n['titulo'] ?? ''}', texto: '${n['texto'] ?? ''}', em: quandoBr(n['quando']), destaque: n['lida'] != true, aoTocar: () => _lerAlerta(n));
+      tipo: tipoDeNotificacao(titulo: '${n['titulo'] ?? ''}', importancia: '${n['importancia'] ?? ''}'), titulo: '${n['titulo'] ?? ''}', texto: '${n['texto'] ?? ''}', em: quandoBr(n['quando']), destaque: n['lida'] != true, aoTocar: () => _lerAlerta(n));
 
   Widget _aba(List<Widget> itens, String vazio) => RefreshIndicator(
         onRefresh: _carregar,

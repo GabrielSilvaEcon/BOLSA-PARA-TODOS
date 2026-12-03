@@ -192,4 +192,25 @@ void main() {
       expect(find.text('2'), findsOneWidget);
     });
   });
+
+  group('ícones por tipo', () {
+    bool temIcone(String tipo) => find.byWidgetPredicate((w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/notif/$tipo.webp').evaluate().isNotEmpty;
+
+    testWidgets('conversa, aviso e cada alerta mostram o ícone do seu tipo', (t) async {
+      final caixa = caixaFalsa();
+      caixa['sistema'] = <Map<String, dynamic>>[
+        ...(caixa['sistema'] as List).cast<Map<String, dynamic>>(),
+        {'id': 'n2', 'titulo': 'Você é o 1º do ranking geral', 'texto': 'x', 'quando': _em, 'lida': true},
+        {'id': 'n3', 'titulo': 'GABRIEL aceitou sua solicitação de amizade', 'texto': 'x', 'quando': _em, 'lida': true},
+        {'id': 'n4', 'titulo': 'Volatilidade da carteira elevada: 45,9% ao ano', 'texto': 'x', 'quando': _em, 'lida': true},
+      ];
+      final api = ApiFalsa({'GET /mensagens': (_) => caixa});
+      await montar(t, MensagensTela(api: api), tela: const Size(900, 1400));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(t.takeException(), isNull);
+      for (final tipo in ['mensagem', 'cla', 'ranking', 'amizade', 'alerta']) {
+        expect(temIcone(tipo), isTrue, reason: tipo);
+      }
+    });
+  });
 }
