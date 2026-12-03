@@ -746,23 +746,30 @@ class _ClaPerfilState extends State<ClaPerfil> {
             : ListView(padding: const EdgeInsets.all(14), children: [
                 ClaPainel(
                   destaque: true,
+                  arteEsq: 'ref_lateral_esq',
+                  arte: 'ref_lateral_dir',
+                  larguraArte: 120,
                   child: Column(children: [
-                    Container(height: 64, width: double.infinity, decoration: capaDecoracao(d['capa'] as String?)),
-                    const SizedBox(height: 8),
+                    Container(height: 6, width: 90, decoration: capaDecoracao(d['capa'] as String?).copyWith(borderRadius: BorderRadius.circular(6))),   // a cor da capa escolhida, como um filete
+                    const SizedBox(height: 10),
                     Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [BandeiraClan(brasao: d['brasao'] as String?, altura: 110), const SizedBox(width: 16), BrasaoClan(brasao: d['brasao'] as String?, tamanho: 72)]),
                     const SizedBox(height: 8),
                     Text('${d['nome']} [${d['sigla']}]', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
                     if ((d['lema'] as String? ?? '').isNotEmpty) Text('"${d['lema']}"', style: const TextStyle(color: ClaCores.ouroClaro, fontStyle: FontStyle.italic)),
                     const SizedBox(height: 8),
                     Wrap(alignment: WrapAlignment.center, spacing: 6, children: [
-                      ClaChip('Nível ${d['nivel']}'),
+                      ClaChip('Nível ${d['nivel']}', cor: const Color(0xFF9B7BFF)),
                       ClaChip('${tpontos(d['pontos_guerra'] as num?)} pts de guerra', cor: ClaCores.ouro),
-                      ClaChip('${d['membros']}/20 membros'),
-                      ClaChip(d['publico'] == 1 || d['publico'] == true ? 'Público' : 'Privado', cor: ClaCores.texto2),
+                      ClaChip('${d['membros']}/20 membros', cor: const Color(0xFF5C9AFF)),
+                      ClaChip(d['publico'] == 1 || d['publico'] == true ? 'Público' : 'Privado', cor: d['publico'] == 1 || d['publico'] == true ? ClaCores.verde : ClaCores.texto2),
                     ]),
                     if ((d['descricao'] as String? ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(d['descricao'] as String, textAlign: TextAlign.center, style: const TextStyle(color: ClaCores.texto2, height: 1.35))),
                     const SizedBox(height: 10),
-                    Text('Depósito mínimo para entrar: ${tcentavos(d['deposito_minimo'] as num?)}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.savings_rounded, color: ClaCores.ouro, size: 18),
+                      const SizedBox(width: 6),
+                      Flexible(child: Text('Depósito mínimo para entrar: ${tcentavos(d['deposito_minimo'] as num?)}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700))),
+                    ]),
                   ]),
                 ),
                 const SizedBox(height: 12),
@@ -772,12 +779,12 @@ class _ClaPerfilState extends State<ClaPerfil> {
                   ClaBotao('Pedir para entrar', secundario: true, aoPressionar: _solicitar),
                   const Padding(padding: EdgeInsets.only(top: 8), child: Text('Clãs privados ou com aprovação só aceitam quem tem convite ou solicitação aprovada. O servidor confere.', style: TextStyle(color: ClaCores.texto2, fontSize: 12))),
                 ] else ...[
-                  ClaTitulo('Membros (${(d['membros_lista'] as List?)?.length ?? 0})'),
+                  _TituloComIcone(Icons.groups_rounded, 'Membros (${(d['membros_lista'] as List?)?.length ?? 0})'),
                   for (final m in (d['membros_lista'] as List).cast<Map<String, dynamic>>()) _linhaMembro(m, cargo),
                   const SizedBox(height: 14),
                   ClaBotao('Sair do clã', perigo: true, aoPressionar: _sair),
                 ],
-                const ClaTitulo('Histórico do clã'),
+                const _TituloComIcone(Icons.forum_rounded, 'Histórico do clã'),
                 if (cargo != null) _Historico(cla: widget.cla, clanId: widget.clanId) else const Text('O histórico é visível só para membros.', style: TextStyle(color: ClaCores.texto2)),
               ]),
       ),
@@ -899,6 +906,18 @@ class _HistoricoState extends State<_Historico> {
     if (_carregando) return const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator(color: ClaCores.ouro)));
     if (_erro != null) return Text(_erro!, style: const TextStyle(color: ClaCores.vermelho));
     if (_itens.isEmpty) return const Text('Sem registros ainda.', style: TextStyle(color: ClaCores.texto2));
+    if (_itens.length == 1) {
+      final h = _itens.first;
+      return ClaPainel(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Column(children: [
+          SizedBox(height: 150, child: Image.asset('assets/cla/ref_urso_cla.webp', fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox.shrink())),
+          const SizedBox(height: 6),
+          Text(_rot[h['tipo']] ?? '${h['tipo']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+          Text('${(h['email'] as String).split('@').first} · ${dataBr(h['criado_em'] as String?)}', style: const TextStyle(color: ClaCores.texto2, fontSize: 12)),
+        ]),
+      );
+    }
     return Column(children: [
       for (final h in _itens)
         ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: const Icon(Icons.history_rounded, size: 18, color: ClaCores.roxoSuave), title: Text(_rot[h['tipo']] ?? '${h['tipo']}'), subtitle: Text('${(h['email'] as String).split('@').first} · ${dataBr(h['criado_em'] as String?)}', style: const TextStyle(color: ClaCores.texto2, fontSize: 11))),
@@ -1154,4 +1173,21 @@ class ClaPrivadas extends StatelessWidget {
             ),
     );
   }
+}
+
+
+/// Título de seção com ícone dourado.
+class _TituloComIcone extends StatelessWidget {
+  const _TituloComIcone(this.icone, this.texto);
+  final IconData icone;
+  final String texto;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(2, 14, 2, 6),
+        child: Row(children: [
+          Icon(icone, color: ClaCores.ouro, size: 20),
+          const SizedBox(width: 6),
+          Text(texto.toUpperCase(), style: const TextStyle(color: ClaCores.ouro, fontWeight: FontWeight.w900, letterSpacing: 1.1, fontSize: 13)),
+        ]),
+      );
 }
