@@ -133,12 +133,15 @@ class ClaTitulo extends StatelessWidget {
 
 /// Botão dourado principal; `aoPressionar == null` deixa desabilitado (e é o que impede clique duplo enquanto envia).
 class ClaBotao extends StatelessWidget {
-  const ClaBotao(this.texto, {super.key, required this.aoPressionar, this.secundario = false, this.ocupado = false, this.perigo = false});
+  const ClaBotao(this.texto, {super.key, required this.aoPressionar, this.secundario = false, this.ocupado = false, this.perigo = false, this.compacto = false});
   final String texto;
   final VoidCallback? aoPressionar;
   final bool secundario;
   final bool ocupado;
   final bool perigo;
+
+  /// Botão do tamanho do texto, com seta (cartões de lista); o padrão ocupa a largura toda.
+  final bool compacto;
 
   @override
   Widget build(BuildContext context) {
@@ -146,7 +149,7 @@ class ClaBotao extends StatelessWidget {
     final topo = perigo ? ClaCores.vermelho : (secundario ? const Color(0xFF9B7BFF) : ClaCores.ouroClaro);
     final desligado = ocupado || aoPressionar == null;
     return SizedBox(
-      width: double.infinity,
+      width: compacto ? null : double.infinity,
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
@@ -156,7 +159,8 @@ class ClaBotao extends StatelessWidget {
         child: FilledButton(
           onPressed: ocupado ? null : aoPressionar,
           style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(48),
+            minimumSize: compacto ? const Size(0, 42) : const Size.fromHeight(48),
+            padding: compacto ? const EdgeInsets.symmetric(horizontal: 16) : null,
             backgroundColor: Colors.transparent,
             shadowColor: Colors.transparent,
             foregroundColor: secundario || perigo ? Colors.white : const Color(0xFF241A00),
@@ -165,7 +169,9 @@ class ClaBotao extends StatelessWidget {
           ),
           child: ocupado
               ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
-              : Text(texto, style: const TextStyle(fontWeight: FontWeight.w900)),
+              : (compacto
+                  ? Row(mainAxisSize: MainAxisSize.min, children: [Text(texto, style: const TextStyle(fontWeight: FontWeight.w900)), const SizedBox(width: 2), const Icon(Icons.chevron_right_rounded, size: 22)])
+                  : Text(texto, style: const TextStyle(fontWeight: FontWeight.w900))),
         ),
       ),
     );
