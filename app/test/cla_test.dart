@@ -1013,4 +1013,36 @@ void main() {
       }
     });
   });
+
+  group('ranking completo inclui clãs que ainda não pontuaram', () {
+    Map<String, dynamic> busca(String id, String nome) => {'id': id, 'nome': nome, 'sigla': id.toUpperCase(), 'lema': '', 'brasao': 'lobo', 'publico': 1, 'nivel': 1, 'membros': 3, 'pontos_guerra': 0, 'posicao': 1};
+
+    testWidgets('temporada vazia: lista os clãs existentes com "Sem pontos", sem a mensagem de vazio', (t) async {
+      final api = ApiFalsa({
+        'GET /clas/ranking/temporada': (_) => {'temporada': 'T1', 'itens': []},
+        'GET /clas': (_) => {'itens': [busca('aa', 'Alfa'), busca('bb', 'Beta')], 'tem_mais': false},
+      });
+      await montar(t, ClaRanking(api: api, cla: ClaApi(api)), tela: const Size(390, 900));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(t.takeException(), isNull);
+      expect(find.text('Alfa [AA]'), findsOneWidget);
+      expect(find.text('Beta [BB]'), findsOneWidget);
+      expect(find.text('Sem pontos'), findsNWidgets(2));
+      expect(find.textContaining('Nenhum clã pontuou'), findsNothing);
+    });
+
+    testWidgets('quem pontuou vem primeiro; os demais seguem depois, sem repetir', (t) async {
+      final api = ApiFalsa({
+        'GET /clas/ranking/temporada': (_) => {'temporada': 'T1', 'itens': [{'posicao': 1, 'clan_id': 'aa', 'nome': 'Alfa', 'sigla': 'AA', 'nivel': 2, 'pontos': 9, 'vitorias': 3, 'empates': 0, 'derrotas': 0, 'divisao': 'Ouro'}]},
+        'GET /clas': (_) => {'itens': [busca('aa', 'Alfa'), busca('bb', 'Beta')], 'tem_mais': false},
+      });
+      await montar(t, ClaRanking(api: api, cla: ClaApi(api)), tela: const Size(390, 900));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('Alfa [AA]'), findsOneWidget);
+      expect(find.text('Ouro'), findsOneWidget);
+      expect(find.text('Sem pontos'), findsOneWidget);
+      expect(t.getTopLeft(find.text('Alfa [AA]')).dy, lessThan(t.getTopLeft(find.text('Beta [BB]')).dy));
+      expect(find.descendant(of: find.byType(MedalhaRank).at(1), matching: find.byType(Image)), findsOneWidget);   // Beta é o 2º
+    });
+  });
 }
