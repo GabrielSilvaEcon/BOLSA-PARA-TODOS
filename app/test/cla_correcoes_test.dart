@@ -175,28 +175,39 @@ void main() {
       });
       await montar(t, ClaInicio(api: api), tela: const Size(390, 1300));
       await t.pump(const Duration(milliseconds: 200));
-      final destinos = <String, Pattern>{
-        'Chat do clã': 'Chat do clã',
-        'Mensagens privadas': 'Mensagens privadas',
-        'Mural de avisos': 'Mural',
-        'Reserva do Clã': 'Reserva do Clã',
-        'Guerra': 'Guerra de clãs',
-        'Ranking dos clãs': 'Ranking dos clãs',
-        'Recrutamento': 'Recrutamento',
-        'Moderação': 'Moderação',
-        'Editar clã': 'Editar clã',
-        'Votações e liderança': 'Votações e liderança',
-        'Perfil e membros': 'Lobos do Mercado',
-      };
-      for (final e in destinos.entries) {
-        await t.ensureVisible(find.text(e.key).first);
-        await t.tap(find.text(e.key).first);
-        await t.pumpAndSettle(const Duration(milliseconds: 100));
-        expect(find.descendant(of: find.byType(AppBar), matching: find.text(e.value as String)), findsOneWidget, reason: e.key);
+      Future<void> voltar(String razao) async {
         await t.pageBack();
         await t.pumpAndSettle(const Duration(milliseconds: 100));
-        expect(find.text('Clãs'), findsWidgets, reason: 'voltou para o início depois de ${e.key}');
+        expect(find.text('Clãs'), findsWidgets, reason: 'voltou para o início depois de $razao');
       }
+
+      Future<void> conferirTitulo(String titulo, String razao) async {
+        await t.pumpAndSettle(const Duration(milliseconds: 100));
+        expect(find.descendant(of: find.byType(AppBar), matching: find.text(titulo)), findsOneWidget, reason: razao);
+      }
+
+      // os 3 botões grandes (o bate-papo já está aberto na própria tela)
+      for (final (chave, titulo) in [('hub_cla', 'Lobos do Mercado'), ('hub_guerra', 'Guerra de clãs'), ('hub_reserva', 'Reserva do Clã')]) {
+        await t.tap(find.byKey(ValueKey(chave)));
+        await conferirTitulo(titulo, chave);
+        await voltar(chave);
+      }
+      // menu ⚙ do líder
+      for (final (item, titulo) in [('Recrutamento', 'Recrutamento'), ('Moderação', 'Moderação'), ('Editar clã', 'Editar clã'), ('Aviso para o clã', 'Mural')]) {
+        await t.tap(find.byTooltip('Gestão do clã'));
+        await t.pumpAndSettle(const Duration(milliseconds: 100));
+        await t.tap(find.text(item));
+        await conferirTitulo(titulo, item);
+        await voltar(item);
+      }
+      // votações: pelo perfil do clã
+      await t.tap(find.byKey(const ValueKey('hub_cla')));
+      await t.pumpAndSettle(const Duration(milliseconds: 100));
+      await t.tap(find.byTooltip('Votações'));
+      await conferirTitulo('Votações e liderança', 'Votações');
+      await t.pageBack();
+      await t.pumpAndSettle(const Duration(milliseconds: 100));
+      await voltar('perfil');
       expect(t.takeException(), isNull);
       // guerra: hub → desafiar, histórico, ranking
       await t.ensureVisible(find.text('Guerra'));

@@ -6,7 +6,7 @@ import 'cla_tema.dart';
 
 /// Chat do clã (geral ou privado). Consulta a cada 5 s só com a tela à frente e o app aberto; envia com `chave` (toque duplo não duplica); rolar para cima pagina.
 class ClaChat extends StatefulWidget {
-  const ClaChat({super.key, required this.api, required this.clanId, required this.eu, this.com, this.titulo, this.moderador = false, this.nomes = const {}});
+  const ClaChat({super.key, required this.api, required this.clanId, required this.eu, this.com, this.titulo, this.moderador = false, this.nomes = const {}, this.embutido = false});
   final ClaApi api;
   final String clanId;
   final String eu;
@@ -14,6 +14,7 @@ class ClaChat extends StatefulWidget {
   final String? titulo;
   final bool moderador;
   final Map<String, String> nomes; // e-mail → nome (já vem do detalhe do clã)
+  final bool embutido; // dentro de outra tela (a do clã): sem barra de título própria
 
   @override
   State<ClaChat> createState() => _ClaChatState();
@@ -150,9 +151,7 @@ class _ClaChatState extends State<ClaChat> {
   @override
   Widget build(BuildContext context) {
     final msgs = _e.itens.reversed.toList(); // lista invertida: a mais nova fica embaixo e a rolagem começa nela
-    return ClaTela(
-      titulo: widget.titulo ?? (widget.com == null ? 'Chat do clã' : _nome(widget.com!)),
-      child: Column(children: [
+    final corpo = Column(children: [
         Expanded(
           child: ClaEstado(
             carregando: _carregando,
@@ -204,8 +203,9 @@ class _ClaChatState extends State<ClaChat> {
             ),
           ]),
         ),
-      ]),
-    );
+      ]);
+    if (widget.embutido) return corpo;
+    return ClaTela(titulo: widget.titulo ?? (widget.com == null ? 'Chat do clã' : _nome(widget.com!)), child: corpo);
   }
 }
 
