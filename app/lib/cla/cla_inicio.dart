@@ -88,7 +88,7 @@ class _ClaInicioState extends State<ClaInicio> {
         } catch (_) {}
       } else {
         try {
-          final rk = await _c.rankingTemporada();
+          final rk = await _c.buscar(ordem: 'nivel');      // "Mais fortes": tem dados mesmo antes de algum clã pontuar na temporada
           top = ((rk['itens'] as List?) ?? const []).whereType<Map>().take(5).map((e) => Map<String, dynamic>.from(e)).toList();
         } catch (_) {}      // a prévia é enfeite: se falhar, a tela segue sem ela
       }
@@ -149,27 +149,9 @@ class _ClaInicioState extends State<ClaInicio> {
           ClaBotao('Criar meu clã', secundario: true, aoPressionar: () => _abrir(ClaCriar(api: widget.api, cla: _c))),
         ]),
       ),
-      const ClaTitulo('Ranking'),
-      if (_top.isNotEmpty) ...[
-        for (final x in _top)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: ClaPainel(
-              destaque: ((x['posicao'] as num?)?.toInt() ?? 0) == 1,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              child: Row(children: [
-                MedalhaRank(posicao: (x['posicao'] as num?)?.toInt() ?? 0, tamanho: 40),
-                const SizedBox(width: 10),
-                BrasaoClan(brasao: x['brasao'] as String?, tamanho: 34),
-                const SizedBox(width: 10),
-                Expanded(child: Text('${x['nome']} [${x['sigla']}]', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
-                const SizedBox(width: 8),
-                Text('${x['pontos']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-              ]),
-            ),
-          ),
-      ],
-      ClaPainel(aoTocar: () => _abrir(ClaRanking(api: widget.api, cla: _c)), child: const Row(children: [Icon(Icons.emoji_events_outlined, color: ClaCores.ouro), SizedBox(width: 10), Expanded(child: Text('Ranking competitivo dos clãs')), Icon(Icons.chevron_right, color: ClaCores.texto2)])),
+      const ClaTitulo('Ranking de clãs'),
+      for (final x in _top) CartaoClaLista(clan: x, aoAbrir: () => _abrir(ClaPerfil(api: widget.api, clanId: x['id'] as String, cla: _c))),
+      ClaPainel(aoTocar: () => _abrir(ClaRanking(api: widget.api, cla: _c)), child: const Row(children: [Icon(Icons.emoji_events_outlined, color: ClaCores.ouro), SizedBox(width: 10), Expanded(child: Text('Ver ranking completo')), Icon(Icons.chevron_right, color: ClaCores.texto2)])),
       if (convites.isNotEmpty) ...[
         const ClaTitulo('Convites recebidos'),
         for (final cv in convites)
@@ -354,48 +336,6 @@ class _ClaBuscaState extends State<ClaBusca> {
     );
   }
 
-  Widget _cartao(Map<String, dynamic> x) {
-    final pos = (x['posicao'] as num?)?.toInt() ?? 0;
-    final primeiro = pos == 1;
-    void abrir() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ClaPerfil(api: widget.api, clanId: x['id'] as String, cla: widget.cla)));
-    final nome = Row(children: [
-      Flexible(child: Text('${x['nome']}'.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, letterSpacing: .3))),
-      if (primeiro) const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.workspace_premium_rounded, size: 18, color: ClaCores.ouro)),
-    ]);
-    final lema = Text((x['lema'] as String?)?.isNotEmpty == true ? x['lema'] as String : 'Sem lema', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: ClaCores.texto2, fontSize: 12));
-    final privado = x['publico'] != 1 && x['publico'] != true;
-    Widget estat(IconData i, String t) => Row(mainAxisSize: MainAxisSize.min, children: [Icon(i, size: 18, color: ClaCores.roxoSuave), const SizedBox(width: 6), Text(t, style: const TextStyle(fontWeight: FontWeight.w700))]);
-    final membros = estat(Icons.groups_rounded, '${x['membros']}/20');
-    final pontos = estat(Icons.sports_kabaddi_outlined, tpontos(x['pontos_guerra'] as num?));
-    final entrar = ClaBotao('Entrar', compacto: true, secundario: !primeiro, aoPressionar: abrir);
-    return LayoutBuilder(builder: (context, caixa) {
-      final largo = caixa.maxWidth >= 520;
-      final info = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [nome, const SizedBox(height: 2), lema, if (privado) const Padding(padding: EdgeInsets.only(top: 4), child: ClaChip('PRIVADO', cor: ClaCores.texto2))]);
-      final miolo = largo
-          ? Row(children: [
-              BrasaoClan(brasao: x['brasao'] as String?, tamanho: 60),
-              const SizedBox(width: 14),
-              Expanded(child: info),
-              const SizedBox(width: 12),
-              Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [membros, const SizedBox(height: 6), pontos]),
-              const SizedBox(width: 20),
-              entrar,
-            ])
-          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Row(children: [BrasaoClan(brasao: x['brasao'] as String?, tamanho: 48), const SizedBox(width: 12), Expanded(child: info)]),
-              const SizedBox(height: 10),
-              Row(children: [Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Row(mainAxisSize: MainAxisSize.min, children: [membros, const SizedBox(width: 14), pontos]))), const SizedBox(width: 8), entrar]),
-            ]);
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 10, top: 4),
-        child: Stack(clipBehavior: Clip.none, children: [
-          ClaPainel(destaque: primeiro, padding: const EdgeInsets.fromLTRB(20, 12, 12, 12), aoTocar: abrir, child: miolo),
-          if (pos > 0) Positioned(left: -4, top: -6, child: MedalhaRank(posicao: pos, tamanho: 36)),
-        ]),
-      );
-    });
-  }
-
   @override
   Widget build(BuildContext context) => ClaTela(
         titulo: 'Buscar clãs',
@@ -445,7 +385,8 @@ class _ClaBuscaState extends State<ClaBusca> {
                       _carregar();
                     }));
                   }
-                  return _cartao(_itens[i]);
+                  final x = _itens[i];
+                  return CartaoClaLista(clan: x, aoAbrir: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ClaPerfil(api: widget.api, clanId: x['id'] as String, cla: widget.cla))));
                 },
               ),
             ),
@@ -486,6 +427,57 @@ class _CabecalhoBusca extends StatelessWidget {
           ]),
         );
       });
+}
+
+/// Cartão de um clã nas listas (busca e tela inicial): medalha da posição, brasão, nome, lema, membros, pontos de guerra e botão Entrar.
+class CartaoClaLista extends StatelessWidget {
+  const CartaoClaLista({super.key, required this.clan, required this.aoAbrir});
+  final Map<String, dynamic> clan;
+  final VoidCallback aoAbrir;
+
+  @override
+  Widget build(BuildContext context) {
+    final x = clan;
+    final pos = (x['posicao'] as num?)?.toInt() ?? 0;
+    final primeiro = pos == 1;
+    final abrir = aoAbrir;
+    final nome = Row(children: [
+      Flexible(child: Text('${x['nome']}'.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, letterSpacing: .3))),
+      if (primeiro) const Padding(padding: EdgeInsets.only(left: 6), child: Icon(Icons.workspace_premium_rounded, size: 18, color: ClaCores.ouro)),
+    ]);
+    final lema = Text((x['lema'] as String?)?.isNotEmpty == true ? x['lema'] as String : 'Sem lema', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: ClaCores.texto2, fontSize: 12));
+    final privado = x['publico'] != 1 && x['publico'] != true;
+    Widget estat(IconData i, String t) => Row(mainAxisSize: MainAxisSize.min, children: [Icon(i, size: 18, color: ClaCores.roxoSuave), const SizedBox(width: 6), Text(t, style: const TextStyle(fontWeight: FontWeight.w700))]);
+    final membros = estat(Icons.groups_rounded, '${x['membros']}/20');
+    final pontos = estat(Icons.sports_kabaddi_outlined, tpontos(x['pontos_guerra'] as num?));
+    final entrar = ClaBotao('Entrar', compacto: true, secundario: !primeiro, aoPressionar: abrir);
+    return LayoutBuilder(builder: (context, caixa) {
+      final largo = caixa.maxWidth >= 520;
+      final info = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [nome, const SizedBox(height: 2), lema, if (privado) const Padding(padding: EdgeInsets.only(top: 4), child: ClaChip('PRIVADO', cor: ClaCores.texto2))]);
+      final miolo = largo
+          ? Row(children: [
+              BrasaoClan(brasao: x['brasao'] as String?, tamanho: 60),
+              const SizedBox(width: 14),
+              Expanded(child: info),
+              const SizedBox(width: 12),
+              Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [membros, const SizedBox(height: 6), pontos]),
+              const SizedBox(width: 20),
+              entrar,
+            ])
+          : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Row(children: [BrasaoClan(brasao: x['brasao'] as String?, tamanho: 48), const SizedBox(width: 12), Expanded(child: info)]),
+              const SizedBox(height: 10),
+              Row(children: [Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Row(mainAxisSize: MainAxisSize.min, children: [membros, const SizedBox(width: 14), pontos]))), const SizedBox(width: 8), entrar]),
+            ]);
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 10, top: 4),
+        child: Stack(clipBehavior: Clip.none, children: [
+          ClaPainel(destaque: primeiro, padding: const EdgeInsets.fromLTRB(20, 12, 12, 12), aoTocar: abrir, child: miolo),
+          if (pos > 0) Positioned(left: -4, top: -6, child: MedalhaRank(posicao: pos, tamanho: 36)),
+        ]),
+      );
+    });
+  }
 }
 
 /// 3. Criação de clã. O servidor valida tudo (nome, sigla, limites, taxa, saldo); o app só envia com uma `chave` de operação.

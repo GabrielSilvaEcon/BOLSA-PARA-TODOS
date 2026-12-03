@@ -142,6 +142,30 @@ class ClaBanner extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: LayoutBuilder(builder: (context, caixa) {
         final largura = caixa.maxWidth.isFinite ? caixa.maxWidth : 360.0;
+        if (largura >= 600) {
+          // tablet: faixa baixa com o texto à esquerda e o urso à direita (como na referência)
+          final alt = (largura / 2.9).clamp(220.0, 320.0).toDouble();
+          final larguraArte = (alt * _proporcao).clamp(0.0, largura * .62).toDouble();
+          return Stack(children: [
+            Positioned(
+              top: 0,
+              bottom: 0,
+              right: 0,
+              width: larguraArte,
+              child: Stack(fit: StackFit.expand, children: [
+                Image.asset(imagem, fit: BoxFit.cover, alignment: Alignment.centerRight, errorBuilder: (_, __, ___) => const ColoredBox(color: ClaCores.painel2)),
+                const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [ClaCores.painel2, Color(0x001F1842)], stops: [0, .35], begin: Alignment.centerLeft, end: Alignment.centerRight))),
+              ]),
+            ),
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: alt),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(28, 20, larguraArte * .8, 20),
+                child: Align(alignment: Alignment.centerLeft, child: child),
+              ),
+            ),
+          ]);
+        }
         final h = (largura / _proporcao).clamp(altura, _alturaMaxima < altura ? altura : _alturaMaxima).toDouble();
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           SizedBox(

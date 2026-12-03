@@ -590,8 +590,18 @@ class _ClaRankingState extends State<ClaRanking> {
   Future<void> _carregar() async {
     try {
       final r = await widget.cla.rankingTemporada();
+      final itens = ((r['itens'] as List?) ?? const []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
+      // Clãs que ainda não pontuaram na temporada também aparecem, depois dos que pontuaram (a busca "Mais fortes" lista todos).
+      try {
+        final b = await widget.cla.buscar(ordem: 'nivel');
+        final ja = {for (final x in itens) x['clan_id']};
+        for (final c in ((b['itens'] as List?) ?? const []).whereType<Map>()) {
+          if (ja.contains(c['id'])) continue;
+          itens.add({'posicao': itens.length + 1, 'clan_id': c['id'], 'nome': c['nome'], 'sigla': c['sigla'], 'nivel': c['nivel'], 'pontos': 0, 'vitorias': 0, 'empates': 0, 'derrotas': 0, 'divisao': null});
+        }
+      } catch (_) {}      // sem a busca, fica só o ranking da temporada
       if (mounted) setState(() {
-        _d = r;
+        _d = {...r, 'itens': itens};
         _carregando = false;
         _erro = null;
       });
@@ -634,7 +644,7 @@ class _ClaRankingState extends State<ClaRanking> {
                     MedalhaRank(posicao: (x['posicao'] as num?)?.toInt() ?? 0, tamanho: 40),
                     const SizedBox(width: 8),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${x['nome']} [${x['sigla']}]', style: const TextStyle(fontWeight: FontWeight.w800)), Text('${x['vitorias']}V ${x['empates']}E ${x['derrotas']}D · Nv ${x['nivel']}', style: const TextStyle(color: ClaCores.texto2, fontSize: 12))])),
-                    ClaChip('${x['divisao']}', cor: cor),
+                    x['divisao'] == null ? const ClaChip('Sem pontos', cor: ClaCores.texto2) : ClaChip('${x['divisao']}', cor: cor),
                     const SizedBox(width: 8),
                     Text('${x['pontos']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                   ]),
