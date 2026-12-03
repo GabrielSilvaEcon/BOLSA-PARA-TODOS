@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'alertas.dart';
+import 'mensagens.dart';
 import 'aprender.dart';
 import 'api.dart';
 import 'cabecalho.dart';
@@ -120,7 +120,7 @@ class _PrincipalState extends State<Principal> {
   }
 
   Future<void> _abrirAlertas() async {
-    await _chaves[_aba].currentState?.push(MaterialPageRoute(builder: (_) => AlertasTela(api: widget.api)));
+    await _chaves[_aba].currentState?.push(MaterialPageRoute(builder: (_) => MensagensTela(api: widget.api)));
   }
 
   @override

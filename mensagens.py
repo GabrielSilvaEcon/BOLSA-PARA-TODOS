@@ -1,0 +1,178 @@
+"""Mensagens entre amigos e avisos do clã (regras, sem HTTP). Identidade sempre pelo código da conta: nenhum e-mail sai daqui.
+
+· Só amigos aceitos trocam mensagens; bloqueio em qualquer direção impede o envio.
+· Texto de 1 a 1000 caracteres; no máximo 30 envios por hora por remetente; envio idempotente pela `chave`.
+· Aviso para o clã: só o líder; fica no mural do clã (tipo "aviso") e aparece na caixa de cada membro até ser visto.
+"""
+from __future__ import annotations
+
+import uuid
+from datetime import datetime, timedelta, timezone
+
+import amigos as AM
+import banco
+import clan_servico as S
+import clan_social as K
+import seguranca as seg
+
+TEXTO_MAX = 1000
+LIMITE_HORA = 30
+PAGINA = 30
+
+
+class ErroMensagem(ValueError):
+    """Ação recusada (mensagem pronta para a tela)."""
+
+
+def _agora(agora: datetime | None) -> datetime:
+    return agora or datetime.now(timezone.utc)
+
+
+def _h(email: str) -> str:
+    return banco._h_conta(email)
+
+
+def _limpo(texto: str) -> str:
+    t = "".join(ch for ch in str(texto or "") if ch == "\n" or ch >= " ").strip()
+    if not t:
+        raise ErroMensagem("Escreva a mensagem.")
+    if len(t) > TEXTO_MAX:
+        raise ErroMensagem(f"A mensagem passa de {TEXTO_MAX} caracteres.")
+    return t
+
+
+def _sao_amigos(a_h: str, b_h: str) -> bool:
+    return (banco.cfg_ler(f"amz|{a_h}|{b_h}") or {}).get("estado") == AM.AMIGOS
+
+
+def enviar(de_email: str, para_h: str, texto: str, chave: str, agora: datetime | None = None) -> dict:
+    agora, de = _agora(agora), _h(de_email)
+    para = str(para_h or "")[:40]
+    t = _limpo(texto)
+    if chave:
+        ja = banco._selecionar("msg_mensagens", {"de_h": de, "chave": str(chave)[:80]}, ["id"], limite=1)
+        if ja:
+            return {"id": ja[0]["id"], "replay": True}
+    if not para or para == de or not _sao_amigos(de, para):
+        raise ErroMensagem("Você só pode mandar mensagem para amigos.")
+    if banco._bloqueio_entre(de, para):
+        raise ErroMensagem("Não é possível mandar mensagem para este jogador.")
+    recentes = banco._selecionar("msg_mensagens", {"de_h": de, "criado_em": ("gte", seg.iso(agora - timedelta(hours=1)))}, ["id"], limite=LIMITE_HORA + 1)
+    if len(recentes) >= LIMITE_HORA:
+        raise ErroMensagem("Você mandou muitas mensagens na última hora. Tente de novo mais tarde.")
+    linha = {"id": uuid.uuid4().hex, "de_h": de, "para_h": para, "texto": t, "chave": str(chave)[:80] if chave else None,
+             "criado_em": seg.iso(agora), "lida_em": None, "removida": 0}
+    try:
+        banco._inserir("msg_mensagens", linha)
+    except banco.Duplicado:          # a mesma chave chegou junto (toque duplo): devolve a que ficou
+        ja = banco._selecionar("msg_mensagens", {"de_h": de, "chave": linha["chave"]}, ["id"], limite=1)
+        return {"id": ja[0]["id"] if ja else None, "replay": True}
+    return {"id": linha["id"], "replay": False}
+
+
+_COLS = ["id", "de_h", "para_h", "texto", "criado_em", "lida_em", "removida"]
+
+
+def conversa(eu_email: str, outro_h: str, antes: str | None = None, limite: int = PAGINA) -> dict:
+    """Mensagens entre mim e o amigo, da mais antiga para a mais nova (página que termina em `antes`). Marca como lidas as que recebi."""
+    eu, outro = _h(eu_email), str(outro_h or "")[:40]
+    limite = max(1, min(int(limite), 100))
+    linhas = []
+    for de, para in ((eu, outro), (outro, eu)):
+        f = {"de_h": de, "para_h": para, "removida": 0}
+        if antes:
+            f["criado_em"] = ("lt", str(antes))
+        linhas += banco._selecionar("msg_mensagens", f, _COLS, ordem="criado_em", desc=True, limite=limite + 1)
+    linhas.sort(key=lambda r: (r["criado_em"], r["id"]), reverse=True)
+    tem_mais = len(linhas) > limite
+    pagina = list(reversed(linhas[:limite]))
+    ler = [r["id"] for r in pagina if r["para_h"] == eu and not r["lida_em"]]
+    quando = seg.iso()
+    for mid in ler:                  # no máximo uma página (30): uma atualização por mensagem
+        banco._atualizar_n("msg_mensagens", {"id": mid}, {"lida_em": quando})
+    return {"itens": [{"id": r["id"], "meu": r["de_h"] == eu, "texto": r["texto"], "em": r["criado_em"], "lida": bool(r["lida_em"]) or r["id"] in ler}
+                      for r in pagina], "tem_mais": tem_mais}
+
+
+def _nomes() -> dict[str, str]:
+    try:
+        return {h: str((p or {}).get("usuario") or "Jogador")[:20] for h, (_, p) in banco.sis_perfis_por_hash().items()}
+    except Exception:
+        return {}
+
+
+def _visto(conta_h: str, fonte: str) -> str:
+    r = banco._selecionar("msg_leituras", {"id": f"{conta_h}|{fonte}"}, ["visto_em"], limite=1)
+    return r[0]["visto_em"] if r else ""
+
+
+def _avisos(eu_email: str) -> list[dict]:
+    m = S.meu_cla(eu_email)
+    if not m:
+        return []
+    cid = m["clan_id"]
+    visto = _visto(_h(eu_email), f"aviso:{cid}")
+    nome = (S.cla(cid) or {}).get("nome") or "Clã"
+    rows = banco._selecionar("clan_announcements", {"clan_id": cid, "tipo": "aviso", "removido": 0}, ["id", "titulo", "texto", "criado_em"],
+                             ordem="criado_em", desc=True, limite=20)
+    return [{"id": r["id"], "clan": nome, "titulo": r["titulo"] or "Aviso do clã", "texto": r["texto"], "em": r["criado_em"], "novo": r["criado_em"] > visto}
+            for r in rows]
+
+
+def caixa(eu_email: str) -> dict:
+    """Conversas (uma por amigo, a mais recente primeiro, com não lidas) e avisos do meu clã. Os alertas do sistema a API junta."""
+    eu = _h(eu_email)
+    recebidas = banco._selecionar("msg_mensagens", {"para_h": eu, "removida": 0}, _COLS, ordem="criado_em", desc=True, limite=500)
+    enviadas = banco._selecionar("msg_mensagens", {"de_h": eu, "removida": 0}, _COLS, ordem="criado_em", desc=True, limite=500)
+    por: dict[str, dict] = {}
+    for r in recebidas + enviadas:
+        outro = r["de_h"] if r["para_h"] == eu else r["para_h"]
+        c = por.setdefault(outro, {"com_h": outro, "ultima": "", "em": "", "nao_lidas": 0})
+        if r["criado_em"] > c["em"]:
+            c["ultima"], c["em"] = r["texto"][:120], r["criado_em"]
+        if r["para_h"] == eu and not r["lida_em"]:
+            c["nao_lidas"] += 1
+    nomes = _nomes() if por else {}
+    conversas = sorted(por.values(), key=lambda c: c["em"], reverse=True)
+    for c in conversas:
+        c["nome"] = nomes.get(c["com_h"], "Jogador")
+    return {"conversas": conversas, "avisos": _avisos(eu_email)}
+
+
+def avisos_vistos(eu_email: str, agora: datetime | None = None) -> None:
+    m = S.meu_cla(eu_email)
+    if not m:
+        return
+    eu, fonte, quando = _h(eu_email), f"aviso:{m['clan_id']}", seg.iso(_agora(agora))
+    chave = f"{eu}|{fonte}"
+    if not banco._atualizar_n("msg_leituras", {"id": chave}, {"visto_em": quando}):
+        try:
+            banco._inserir("msg_leituras", {"id": chave, "conta_h": eu, "fonte": fonte, "visto_em": quando})
+        except banco.Duplicado:
+            banco._atualizar_n("msg_leituras", {"id": chave}, {"visto_em": quando})
+
+
+def nao_lidas(eu_email: str) -> int:
+    """Número para o sino: mensagens recebidas não lidas + avisos do clã ainda não vistos."""
+    eu = _h(eu_email)
+    n = sum(1 for r in banco._selecionar("msg_mensagens", {"para_h": eu, "removida": 0}, ["lida_em"], limite=1000) if not r["lida_em"])
+    return n + sum(1 for a in _avisos(eu_email) if a["novo"])
+
+
+def avisar_cla(clan_id: str, autor_email: str, texto: str, chave: str) -> dict:
+    m = S.membro(clan_id, autor_email)
+    if not m or m["cargo"] != "lider":
+        raise ErroMensagem("Só o líder pode mandar aviso para o clã.")
+    t = _limpo(texto)
+    try:
+        return K.publicar(clan_id, autor_email, t, titulo="Aviso do líder", tipo="aviso", chave=chave)
+    except S.ErroCla as e:
+        raise ErroMensagem(str(e)) from e
+
+
+def remetente_de(eu_email: str, msg_id: str) -> str:
+    """Código de quem mandou a mensagem — só para quem a recebeu (denúncia)."""
+    r = banco._selecionar("msg_mensagens", {"id": str(msg_id or "")[:40]}, ["de_h", "para_h"], limite=1)
+    if not r or r[0]["para_h"] != _h(eu_email):
+        raise ErroMensagem("Mensagem não encontrada.")
+    return r[0]["de_h"]

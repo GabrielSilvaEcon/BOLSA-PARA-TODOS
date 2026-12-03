@@ -11,6 +11,7 @@ import 'package:tickerhunters/cla/cla_inicio.dart';
 import 'package:tickerhunters/cla/cla_reserva.dart';
 import 'package:tickerhunters/cla/cla_social.dart';
 import 'package:tickerhunters/cla/cla_tema.dart';
+import 'package:tickerhunters/mensagens.dart';
 
 typedef Rota = dynamic Function(Map<String, dynamic>? corpo);
 
@@ -1095,6 +1096,35 @@ void main() {
       final chat = t.getTopLeft(find.widgetWithText(TextField, 'Mensagem'));
       final botao = t.getTopLeft(find.byKey(const ValueKey('hub_cla')));
       expect(chat.dx, greaterThan(botao.dx + 200));
+    });
+  });
+
+  group('aviso para o clã (só o líder)', () {
+    ApiFalsa servidor(String cargo) => ApiFalsa({
+          'GET /clas/meu': (_) => {'cla': detalheCla(cargo: cargo), 'convites': [], 'eu': 'ana@x'},
+          'GET /clas/c1/chat': (_) => {'itens': [], 'cursor': 'x', 'tem_mais_antigas': false, 'proximo_ms': 5000},
+          'GET /clas/c1/guerras/atual': (_) => {'guerra': null},
+          'GET /clas/c1/reserva': (_) => {'minha': {'aberta': false}, 'cla': {}},
+        });
+
+    testWidgets('oficial vê o ⚙, mas sem "Aviso para o clã"', (t) async {
+      await montar(t, ClaInicio(api: servidor('oficial')), tela: const Size(390, 900));
+      await t.pump(const Duration(milliseconds: 200));
+      await t.tap(find.byTooltip('Gestão do clã'));
+      await t.pumpAndSettle();
+      expect(find.text('Moderação'), findsOneWidget);
+      expect(find.text('Aviso para o clã'), findsNothing);
+    });
+
+    testWidgets('líder: "Aviso para o clã" abre o Escrever já para o clã todo', (t) async {
+      await montar(t, ClaInicio(api: servidor('lider')), tela: const Size(390, 900));
+      await t.pump(const Duration(milliseconds: 200));
+      await t.tap(find.byTooltip('Gestão do clã'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Aviso para o clã'));
+      await t.pumpAndSettle();
+      expect(find.byType(EscreverTela), findsOneWidget);
+      expect(find.text('Para: Todo o clã'), findsOneWidget);
     });
   });
 }

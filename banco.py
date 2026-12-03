@@ -163,6 +163,8 @@ TABELAS: dict[str, list[str]] = {
 }
 import clan_schema as _cla
 TABELAS.update(_cla.TABELAS_CLA)
+import msg_schema as _msg
+TABELAS.update(_msg.TABELAS_MSG)
 SCHEMA_CLA = _cla.SCHEMA_CLA
 SCHEMA_NOTIF = 2
 SCHEMA_TC = 3
@@ -170,6 +172,7 @@ SCHEMA_WG = 4
 SCHEMA_BT = 5
 INDICES = [
     *_cla.INDICES_CLA,
+    *_msg.INDICES_MSG,
     "create unique index if not exists ux_bt_codigo on bt_partidas (codigo) where codigo is not null and status = 'aguardando'",
     "create unique index if not exists ux_bt_ativa_a on bt_partidas (a_email) where status in ('aguardando','pronta','em_jogo')",
     "create unique index if not exists ux_bt_ativa_b on bt_partidas (b_email) where b_email is not null and status in ('aguardando','pronta','em_jogo')",

@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
-import 'alertas.dart';
+import 'mensagens.dart';
 import 'api.dart';
 import 'navegacao.dart';
 import 'tour.dart';
@@ -34,6 +34,7 @@ const _ouro = Color(0xFFFFC93C);
 
 class CabecalhoState extends State<Cabecalho> {
   Map<String, dynamic>? _eu = euInicial;
+  int _nMensagens = 0;
   bool _falhou = false;
 
   @override
@@ -51,11 +52,15 @@ class CabecalhoState extends State<Cabecalho> {
 
   /// Relê nível, moedas, ranking e alertas (ao abrir o app, ao voltar dos alertas e quando outra tela pede).
   Future<void> atualizar() async {
+    // o número de mensagens vem de uma rota à parte (o /eu fica leve); as duas saem juntas
+    final msgs = widget.api.get('/mensagens/contagem').then((r) => (r['n'] as num?)?.toInt() ?? 0).catchError((_) => 0);
     try {
       final r = await widget.api.get('/eu');
+      final n = await msgs;
       if (mounted) {
         setState(() {
           _eu = r;
+          _nMensagens = n;
           _falhou = false;
         });
       }
@@ -71,7 +76,7 @@ class CabecalhoState extends State<Cabecalho> {
     final moedas = _eu?['moedas'];
     final trofeus = _eu?['trofeus'];
     final alertas = _eu?['alertas'];
-    final nAlertas = alertas is num ? alertas.toInt() : 0;
+    final nAlertas = (alertas is num ? alertas.toInt() : 0) + _nMensagens;
     final noNivel = nivel?['xp_no_nivel'], faixa = nivel?['xp_faixa'];
     return Container(
       padding: const EdgeInsets.fromLTRB(8, 18, 8, 8),
@@ -176,13 +181,13 @@ class CabecalhoState extends State<Cabecalho> {
                       if (widget.abrirAlertas != null) {
                         await widget.abrirAlertas!();
                       } else {
-                        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => AlertasTela(api: widget.api)));
+                        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => MensagensTela(api: widget.api)));
                       }
                       atualizar();
                     },
                     child: Semantics(
                       button: true,
-                      label: 'Alertas',
+                      label: 'Mensagens',
                       child: ShaderMask(
                         blendMode: BlendMode.srcIn,
                         shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Color(0xFF9CC4FF)]).createShader(r),

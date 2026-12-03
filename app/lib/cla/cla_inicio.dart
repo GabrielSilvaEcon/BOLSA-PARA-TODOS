@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../mensagens.dart' show EscreverTela;
 import 'cla_api.dart';
 import 'cla_arte.dart';
 import 'cla_editar.dart';
@@ -210,13 +211,13 @@ class _ClaInicioState extends State<ClaInicio> {
           'recrutamento' => _abrir(ClaRecrutamento(api: _c, clanId: id, cargo: cargo)),
           'moderacao' => _abrir(ClaModeracao(api: _c, clanId: id)),
           'editar' => _abrir(ClaEditar(api: _c, clanId: id)),
-          _ => _abrir(ClaMural(api: _c, clanId: id, pode: true)),
+          _ => _abrir(EscreverTela(api: widget.api, paraCla: id)),   // aviso: só o líder (chega nas Mensagens de cada membro)
         },
         itemBuilder: (_) => [
           const PopupMenuItem(value: 'recrutamento', child: ListTile(leading: Icon(Icons.person_add_alt_1_outlined), title: Text('Recrutamento'))),
           const PopupMenuItem(value: 'moderacao', child: ListTile(leading: Icon(Icons.shield_outlined), title: Text('Moderação'))),
           if (cargo == 'lider') const PopupMenuItem(value: 'editar', child: ListTile(leading: Icon(Icons.edit_outlined), title: Text('Editar clã'))),
-          const PopupMenuItem(value: 'aviso', child: ListTile(leading: Icon(Icons.campaign_outlined), title: Text('Aviso para o clã'))),
+          if (cargo == 'lider') const PopupMenuItem(value: 'aviso', child: ListTile(leading: Icon(Icons.campaign_outlined), title: Text('Aviso para o clã'))),
         ],
       );
 
