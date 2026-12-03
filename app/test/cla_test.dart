@@ -777,21 +777,23 @@ void main() {
   });
 
   group('tela inicial sem clã (visual novo)', () {
-    List<Map<String, dynamic>> itens(int n) => [for (var i = 1; i <= n; i++) {'posicao': i, 'clan_id': 'c$i', 'nome': 'Clã $i', 'sigla': 'C$i', 'pontos': 100 - i, 'divisao': 'Ouro'}];
-    Map<String, Rota> rotas(Rota ranking) => {'GET /clas/meu': (_) => {'cla': null, 'convites': []}, 'GET /clas/ranking/temporada': ranking};
+    List<Map<String, dynamic>> itens(int n) => [for (var i = 1; i <= n; i++) {'id': 'c$i', 'posicao': i, 'nome': 'Clã $i', 'sigla': 'C$i', 'lema': 'Lema $i', 'brasao': 'lobo', 'publico': 1, 'nivel': 2, 'membros': 5, 'pontos_guerra': 100 - i}];
+    // a lista da tela inicial vem da busca "Mais fortes" (tem dados mesmo antes de algum clã pontuar na temporada)
+    Map<String, Rota> rotas(Rota busca) => {'GET /clas/meu': (_) => {'cla': null, 'convites': []}, 'GET /clas': busca};
 
     testWidgets('prévia: até 5 clãs com medalha, mais o atalho do ranking completo', (t) async {
-      await montar(t, ClaInicio(api: ApiFalsa(rotas((_) => {'temporada': 'T1', 'itens': itens(6)}))), tela: const Size(360, 1300));
+      await montar(t, ClaInicio(api: ApiFalsa(rotas((_) => {'temporada': 'T1', 'itens': itens(6), 'tem_mais': true}))), tela: const Size(360, 1900));
       await t.pump(const Duration(milliseconds: 100));
       expect(t.takeException(), isNull);
       expect(find.byType(MedalhaRank), findsNWidgets(5));
-      expect(find.text('Clã 1 [C1]'), findsOneWidget);
-      expect(find.text('Clã 6 [C6]'), findsNothing);
-      expect(find.text('Ranking competitivo dos clãs'), findsOneWidget);
+      expect(find.text('CLÃ 1'), findsOneWidget);
+      expect(find.text('CLÃ 6'), findsNothing);
+      expect(find.text('Entrar'), findsNWidgets(5));
+      expect(find.text('Ver ranking completo'), findsOneWidget);
     });
 
     testWidgets('ranking vazio: sem medalhas, botões de buscar e criar seguem lá', (t) async {
-      await montar(t, ClaInicio(api: ApiFalsa(rotas((_) => {'temporada': 'T1', 'itens': []}))));
+      await montar(t, ClaInicio(api: ApiFalsa(rotas((_) => {'itens': [], 'tem_mais': false}))));
       await t.pump(const Duration(milliseconds: 100));
       expect(find.byType(MedalhaRank), findsNothing);
       expect(find.text('Buscar clãs'), findsOneWidget);
@@ -807,13 +809,13 @@ void main() {
     });
 
     testWidgets('320 px com fonte 1,3× e 5 clãs: sem estouro', (t) async {
-      await montar(t, MediaQuery(data: const MediaQueryData(textScaler: TextScaler.linear(1.3)), child: ClaInicio(api: ApiFalsa(rotas((_) => {'temporada': 'T1', 'itens': itens(5)})))), tela: const Size(320, 568));
+      await montar(t, MediaQuery(data: const MediaQueryData(textScaler: TextScaler.linear(1.3)), child: ClaInicio(api: ApiFalsa(rotas((_) => {'itens': itens(5), 'tem_mais': false})))), tela: const Size(320, 568));
       await t.pump(const Duration(milliseconds: 100));
       expect(t.takeException(), isNull);
     });
 
     testWidgets('os botões continuam abrindo a busca e a criação', (t) async {
-      await montar(t, ClaInicio(api: ApiFalsa(rotas((_) => {'temporada': 'T1', 'itens': []}))), tela: const Size(360, 900));
+      await montar(t, ClaInicio(api: ApiFalsa(rotas((_) => {'itens': [], 'tem_mais': false}))), tela: const Size(360, 900));
       await t.pump(const Duration(milliseconds: 100));
       await t.tap(find.text('Buscar clãs'));
       await t.pumpAndSettle();
@@ -950,17 +952,15 @@ void main() {
   });
 
   group('banner em telas largas (tablet)', () {
-    testWidgets('a imagem cresce com a largura até 340 px e fica no topo, para a coroa do urso não ser cortada; no celular fica perto de 150', (t) async {
-      Future<double> altura(Size tela) async {
-        await montar(t, const Scaffold(body: SingleChildScrollView(child: ClaBanner(child: Text('x')))), tela: tela);
-        return t.getSize(find.byType(Image).first).height;
-      }
-
-      expect(await altura(const Size(360, 800)), inInclusiveRange(150, 180));
-      final tablet = await altura(const Size(1280, 900));
-      expect(tablet, inInclusiveRange(300, 340));
-      final img = t.widget<Image>(find.byType(Image).first);
-      expect(img.alignment, Alignment.topRight);
+    testWidgets('celular: arte em cima (~150 px); tablet: faixa horizontal com o texto à esquerda e o urso à direita', (t) async {
+      await montar(t, const Scaffold(body: SingleChildScrollView(child: ClaBanner(child: Text('x')))), tela: const Size(360, 800));
+      expect(t.getSize(find.byType(Image).first).height, inInclusiveRange(150, 180));
+      await montar(t, const Scaffold(body: SingleChildScrollView(child: ClaBanner(child: Text('x')))), tela: const Size(1280, 900));
+      expect(t.takeException(), isNull);
+      final img = t.getRect(find.byType(Image).first);
+      expect(img.height, inInclusiveRange(220, 320));
+      expect(img.left, greaterThan(400));                                   // a arte fica à direita
+      expect(t.getTopLeft(find.text('x')).dx, lessThan(img.left));          // o texto fica à esquerda dela
     });
   });
 
