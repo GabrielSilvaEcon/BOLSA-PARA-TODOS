@@ -175,27 +175,6 @@ void main() {
       expect(find.textContaining('T\$ 300,00'), findsOneWidget);
     });
 
-    testWidgets('início com clã: cartão, atalhos, selo de não lidas e gestão só para líder/oficial', (t) async {
-      final api = ApiFalsa({
-        'GET /clas/meu': (_) => {'cla': detalheCla(), 'convites': []},
-        'GET /clas/c1/nao-lidas': (_) => {'chat': 3, 'privadas': {'bia@x': 2}},
-      });
-      await montar(t, ClaInicio(api: api));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(find.text('Lobos do Mercado'), findsOneWidget);
-      expect(find.text('Chat do clã'), findsOneWidget);
-      expect(find.text('Reserva do Clã'), findsOneWidget);
-      expect(find.text('Guerra'), findsOneWidget);
-      expect(find.text('3'), findsOneWidget); // selo do chat
-      expect(find.text('2'), findsWidgets); // selo das privadas (e nível)
-      expect(find.text('Moderação'), findsOneWidget);
-      final api2 = ApiFalsa({'GET /clas/meu': (_) => {'cla': detalheCla(cargo: 'membro'), 'convites': []}, 'GET /clas/c1/nao-lidas': (_) => {'chat': 0, 'privadas': {}}});
-      await montar(t, ClaInicio(api: api2));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(find.text('Moderação'), findsNothing);
-      expect(find.text('Recrutamento'), findsNothing);
-    });
-
     testWidgets('início: erro do servidor mostra "Tentar de novo" e recarrega', (t) async {
       var falha = true;
       final api = ApiFalsa({'GET /clas/meu': (_) => falha ? throw ApiErro('Servidor indisponível') : {'cla': null, 'convites': []}});
@@ -1043,6 +1022,79 @@ void main() {
       expect(find.text('Sem pontos'), findsOneWidget);
       expect(t.getTopLeft(find.text('Alfa [AA]')).dy, lessThan(t.getTopLeft(find.text('Beta [BB]')).dy));
       expect(find.descendant(of: find.byType(MedalhaRank).at(1), matching: find.byType(Image)), findsOneWidget);   // Beta é o 2º
+    });
+  });
+
+  group('hub do clã (3 botões + chat aberto)', () {
+    Map<String, dynamic> msg(String id, String de, String texto) => {'id': id, 'de': de, 'texto': texto, 'removida': false, 'em': '2026-03-01T10:00:0${id.length}.000Z'};
+    ApiFalsa servidor({String cargo = 'lider', Map<String, dynamic>? guerra, bool reservaAberta = true}) => ApiFalsa({
+          'GET /clas/meu': (_) => {'cla': detalheCla(cargo: cargo), 'convites': [], 'eu': 'ana@x'},
+          'GET /clas/c1/nao-lidas': (_) => {'chat': 0, 'privadas': {}},
+          'GET /clas/c1/chat': (_) => {'itens': [msg('m1', 'bia@x', 'bora guerra sábado?'), msg('m22', 'ana@x', 'fechado')], 'cursor': '2026-03-01T10:00:03.000Z', 'tem_mais_antigas': false, 'proximo_ms': 5000},
+          'GET /clas/c1/guerras/atual': (_) => {'guerra': guerra},
+          'GET /clas/c1/reserva': (_) => {'minha': reservaAberta ? {'aberta': true, 'capital': 50000} : {'aberta': false}, 'cla': {}},
+        });
+
+    testWidgets('cabeçalho, 3 botões com resumo e o chat aberto na própria tela; sem mural, privadas nem ranking', (t) async {
+      await montar(t, ClaInicio(api: servidor()), tela: const Size(390, 900));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(t.takeException(), isNull);
+      expect(find.text('Lobos do Mercado'), findsOneWidget);
+      expect(find.text('Clã'), findsWidgets);
+      expect(find.text('3/20 membros'), findsOneWidget);
+      expect(find.text('Guerra'), findsOneWidget);
+      expect(find.text('Sem guerra'), findsOneWidget);
+      expect(find.text('Reserva'), findsOneWidget);
+      expect(find.text('T\$ 500,00'), findsOneWidget);
+      expect(find.text('bora guerra sábado?'), findsOneWidget);   // chat aberto, sem abrir outra tela
+      expect(find.widgetWithText(TextField, 'Mensagem'), findsOneWidget);
+      for (final saiu in ['Mural de avisos', 'Mensagens privadas', 'Ranking dos clãs', 'Chat do clã']) {
+        expect(find.text(saiu), findsNothing, reason: saiu);
+      }
+    });
+
+    testWidgets('guerra em andamento aparece no botão; reserva sem conta mostra "Sem aplicação"', (t) async {
+      await montar(t, ClaInicio(api: servidor(guerra: {'estado': 'sabado'}, reservaAberta: false)), tela: const Size(390, 900));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(find.text('Sábado: em jogo'), findsOneWidget);
+      expect(find.text('Sem aplicação'), findsOneWidget);
+    });
+
+    testWidgets('⚙ só para líder/oficial, com Recrutamento, Moderação, Editar clã e Aviso para o clã', (t) async {
+      await montar(t, ClaInicio(api: servidor()), tela: const Size(390, 900));
+      await t.pump(const Duration(milliseconds: 200));
+      await t.tap(find.byTooltip('Gestão do clã'));
+      await t.pumpAndSettle();
+      for (final item in ['Recrutamento', 'Moderação', 'Editar clã', 'Aviso para o clã']) {
+        expect(find.text(item), findsOneWidget, reason: item);
+      }
+      await montar(t, ClaInicio(api: servidor(cargo: 'membro')), tela: const Size(390, 900));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(find.byTooltip('Gestão do clã'), findsNothing);
+    });
+
+    testWidgets('botão Clã abre o perfil, que tem o atalho de Votações para todos', (t) async {
+      final api = servidor(cargo: 'membro');
+      api.rotas['GET /clas/c1'] = (_) => detalheCla(cargo: 'membro');
+      api.rotas['GET /clas/c1/historico'] = (_) => {'itens': []};
+      await montar(t, ClaInicio(api: api), tela: const Size(390, 900));
+      await t.pump(const Duration(milliseconds: 200));
+      await t.tap(find.byKey(const ValueKey('hub_cla')));
+      await t.pumpAndSettle();
+      expect(find.byType(ClaPerfil), findsOneWidget);
+      expect(find.byTooltip('Votações'), findsOneWidget);
+    });
+
+    testWidgets('celular 320 px com fonte 1,3× e tablet: sem estouro; no tablet o chat fica ao lado', (t) async {
+      await montar(t, MediaQuery(data: const MediaQueryData(textScaler: TextScaler.linear(1.3)), child: ClaInicio(api: servidor())), tela: const Size(320, 640));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(t.takeException(), isNull);
+      await montar(t, ClaInicio(api: servidor()), tela: const Size(1280, 900));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(t.takeException(), isNull);
+      final chat = t.getTopLeft(find.widgetWithText(TextField, 'Mensagem'));
+      final botao = t.getTopLeft(find.byKey(const ValueKey('hub_cla')));
+      expect(chat.dx, greaterThan(botao.dx + 200));
     });
   });
 }
