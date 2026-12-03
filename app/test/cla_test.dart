@@ -215,7 +215,7 @@ void main() {
       });
       await montar(t, ClaBusca(api: api, cla: ClaApi(api)));
       await t.pump(const Duration(milliseconds: 100));
-      expect(find.text('Lobos [LBO]'), findsOneWidget);
+      expect(find.text('LOBOS'), findsOneWidget);
       expect(find.text('Carregar mais'), findsOneWidget);
       pedidos = List.of(api.chamadas);
       await t.enterText(find.byType(TextField), 'l');
@@ -917,9 +917,9 @@ void main() {
       await montar(t, ClaBusca(api: api, cla: ClaApi(api)), tela: const Size(390, 900));
       await t.pump(const Duration(milliseconds: 600));
       expect(t.takeException(), isNull);
-      expect(find.text('Lobos [LBO]'), findsOneWidget);
-      expect(find.text('Sem Brasão [SEM]'), findsOneWidget);
-      expect(find.byType(Image), findsOneWidget);
+      expect(find.text('LOBOS'), findsOneWidget);
+      expect(find.text('SEM BRASÃO'), findsOneWidget);
+      expect(find.descendant(of: find.byType(BrasaoClan), matching: find.byType(Image)), findsOneWidget);   // só o clã com brasão tem arte
     });
   });
 
@@ -961,6 +961,56 @@ void main() {
       expect(tablet, inInclusiveRange(300, 340));
       final img = t.widget<Image>(find.byType(Image).first);
       expect(img.alignment, Alignment.topRight);
+    });
+  });
+
+  group('busca com o visual da referência', () {
+    List<Map<String, dynamic>> clas(int n) => [for (var i = 1; i <= n; i++) {'id': 'c$i', 'nome': 'Clã número $i', 'sigla': 'C$i', 'lema': 'Lema $i', 'brasao': brasoes[(i - 1) % 8], 'publico': i == 2 ? 0 : 1, 'nivel': 3, 'membros': 10 + i, 'pontos_guerra': 2000 - i * 10, 'posicao': i}];
+    ApiFalsa servidor(int n) => ApiFalsa({'GET /clas': (_) => {'itens': clas(n), 'tem_mais': false}});
+
+    testWidgets('cartão: medalha de posição, nome em caixa alta, lema, membros, pontos e botão Entrar', (t) async {
+      final api = servidor(3);
+      await montar(t, ClaBusca(api: api, cla: ClaApi(api)), tela: const Size(390, 1000));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(t.takeException(), isNull);
+      expect(find.byType(MedalhaRank), findsNWidgets(3));
+      expect(find.text('CLÃ NÚMERO 1'), findsOneWidget);
+      expect(find.text('Lema 1'), findsOneWidget);
+      expect(find.text('11/20'), findsOneWidget);
+      expect(find.text('1990'), findsOneWidget);
+      expect(find.text('Entrar'), findsNWidgets(3));
+      expect(find.text('PRIVADO'), findsOneWidget);   // só o clã 2 é privado
+    });
+
+    testWidgets('tocar em Entrar abre o perfil do clã', (t) async {
+      final api = servidor(1);
+      await montar(t, ClaBusca(api: api, cla: ClaApi(api)), tela: const Size(390, 1000));
+      await t.pump(const Duration(milliseconds: 100));
+      await t.tap(find.text('Entrar'));
+      await t.pumpAndSettle();
+      expect(find.byType(ClaPerfil), findsOneWidget);
+    });
+
+    testWidgets('os filtros trocam a ordem na consulta', (t) async {
+      final api = servidor(2);
+      await montar(t, ClaBusca(api: api, cla: ClaApi(api)), tela: const Size(800, 1000));   // a fonte de teste é ~2× mais larga: a 3ª pílula só é construída em tela maior
+      await t.pump(const Duration(milliseconds: 100));
+      await t.tap(find.text('Mais cheios'));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(api.chamadas.last, contains('ordem=membros'));
+      await t.tap(find.text('A–Z'));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(api.chamadas.last, contains('ordem=nome'));
+    });
+
+    testWidgets('celular de 320 px com fonte 1,3× e tablet de 1280 px: sem estouro', (t) async {
+      for (final tela in const [Size(320, 568), Size(1280, 900)]) {
+        final api = servidor(3);
+        await montar(t, MediaQuery(data: const MediaQueryData(textScaler: TextScaler.linear(1.3)), child: ClaBusca(api: api, cla: ClaApi(api))), tela: tela);
+        await t.pump(const Duration(milliseconds: 100));
+        expect(t.takeException(), isNull, reason: '$tela');
+        expect(find.text('Entrar'), findsWidgets, reason: '$tela');
+      }
     });
   });
 }
