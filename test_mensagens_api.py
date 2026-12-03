@@ -60,9 +60,11 @@ def test_aviso_lider_200_oficial_400(db):
     assert not b.get("/mensagens").json()["avisos"][0]["novo"]
 
 
-def test_eu_traz_contagem_de_mensagens(db, monkeypatch):
+def test_contagem_em_rota_propria(db, monkeypatch):
     import mensagens as M
+    a = como(A)
     monkeypatch.setattr(M, "nao_lidas", lambda e: 4)
-    assert API._mensagens_nao_lidas(type("Q", (), {"email": A})()) == 4
-    monkeypatch.setattr(M, "nao_lidas", lambda e: (_ for _ in ()).throw(RuntimeError("banco fora")))
-    assert API._mensagens_nao_lidas(type("Q", (), {"email": A})()) is None
+    assert a.get("/mensagens/contagem").json() == {"n": 4}
+    monkeypatch.setattr(M, "nao_lidas", lambda e: (_ for _ in ()).throw(RuntimeError("banco fora")))   # ex.: migração 007 ainda não aplicada
+    assert a.get("/mensagens/contagem").json() == {"n": None}
+    assert "mensagens" not in a.get("/eu").json()          # o /eu continua leve (meta de consultas ao banco)

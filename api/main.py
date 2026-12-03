@@ -256,8 +256,7 @@ def _eu(q: "Quem") -> dict:
     a = q.ator
     # leituras independentes entre si: saem juntas (o tempo é o da mais lenta, não a soma). O que depende de outra coisa continua em sequência.
     par = paralelo({"dados": lambda: banco.ler_dados(a, q.email), "moedas": lambda: TC.saldo(q.conta.get("id")),
-                    "alertas": lambda: _alertas_nao_lidos(a), "cart": lambda: TCA.situacao(q.email),
-                    "mensagens": lambda: _mensagens_nao_lidas(q)})
+                    "alertas": lambda: _alertas_nao_lidos(a), "cart": lambda: TCA.situacao(q.email)})
     try:
         perfil = banco.perfil_jogador_ler(a) or {}
     except Exception:
@@ -299,7 +298,7 @@ def _eu(q: "Quem") -> dict:
     return {"trofeus": trofeus, "conta": {"id": q.conta.get("id"), "email": q.email, "nome": q.conta.get("nome")},
             "perfil": {k: perfil.get(k) for k in ("nome", "usuario", "avatar", "bio") if k in perfil}, "carteira": cart, "placar": placar,
             "xp": xp, "nivel": nivel, "moedas": moedas, "passe": passe, "ranking": ranking,
-            "avatar_img": _avatar_img(perfil.get("avatar")), "alertas": par["alertas"].get(), "mensagens": par["mensagens"].get()}
+            "avatar_img": _avatar_img(perfil.get("avatar")), "alertas": par["alertas"].get()}
 
 
 def _presente_setup(q: Quem) -> None:
@@ -591,6 +590,12 @@ def mensagens_caixa(q: Quem = Depends(quem)) -> dict:
     except Exception:
         cx["sistema"] = []
     return cx
+
+
+@app.get("/mensagens/contagem")
+def mensagens_contagem(q: Quem = Depends(quem)) -> dict:
+    """Número do sino que vem das Mensagens (o app soma com os alertas do /eu). Rota à parte para o /eu continuar leve; o app pede as duas juntas."""
+    return {"n": _mensagens_nao_lidas(q)}
 
 
 @app.get("/mensagens/conversa/{h}")
