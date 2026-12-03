@@ -185,6 +185,14 @@ void main() {
       expect(find.byType(MensagensTela), findsOneWidget);
     });
 
+    testWidgets('o sino é um envelope (Mensagens) com o número em cima', (t) async {
+      final api = ApiFalsa({'GET /eu': (_) => eu(2), 'GET /mensagens/contagem': (_) => {'n': 1}});
+      await montar(t, Scaffold(body: Cabecalho(api: api)));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.byIcon(Icons.mail_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.notifications_rounded), findsNothing);
+    });
+
     testWidgets('servidor antigo (sem contagem): o sino mostra só os alertas', (t) async {
       final api = ApiFalsa({'GET /eu': (_) => eu(2), 'GET /mensagens/contagem': (_) => throw ApiErro('Not Found')});
       await montar(t, Scaffold(body: Cabecalho(api: api)));

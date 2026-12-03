@@ -191,7 +191,7 @@ class CabecalhoState extends State<Cabecalho> {
                       child: ShaderMask(
                         blendMode: BlendMode.srcIn,
                         shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Color(0xFF9CC4FF)]).createShader(r),
-                        child: const Icon(Icons.notifications_rounded, size: 36, shadows: [Shadow(color: Color(0xAA000000), offset: Offset(0, 2), blurRadius: 3)]),
+                        child: const Icon(Icons.mail_rounded, size: 36, shadows: [Shadow(color: Color(0xAA000000), offset: Offset(0, 2), blurRadius: 3)]),
                       ),
                     ),
                   ),

@@ -83,39 +83,81 @@ class ClaTema extends StatelessWidget {
 
 /// Tela-base dos Clãs: tema, título e corpo com rolagem opcional.
 class ClaTela extends StatelessWidget {
-  const ClaTela({super.key, required this.titulo, required this.child, this.acoes});
+  const ClaTela({super.key, required this.titulo, required this.child, this.acoes, this.arteTopo});
   final String titulo;
   final Widget child;
   final List<Widget>? acoes;
 
+  /// Arte (assets/cla/<nome>.webp) atrás do título, à direita, esmaecendo para o fundo (castelo da Reserva).
+  final String? arteTopo;
+
   @override
   Widget build(BuildContext context) => ClaTema(
         child: Scaffold(
-          appBar: AppBar(title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)), actions: acoes),
+          appBar: AppBar(
+            title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+            actions: acoes,
+            flexibleSpace: arteTopo == null
+                ? null
+                : Align(
+                    alignment: Alignment.centerRight,
+                    child: SizedBox(
+                      width: 300,
+                      child: Stack(fit: StackFit.expand, children: [
+                        Image.asset('assets/cla/$arteTopo.webp', fit: BoxFit.cover, alignment: Alignment.centerRight, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                        const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [ClaCores.fundo, Color(0x000D0A1A)], stops: [0, .7], begin: Alignment.centerLeft, end: Alignment.centerRight))),
+                      ]),
+                    ),
+                  ),
+          ),
           body: SafeArea(child: child),
         ),
       );
 }
 
 class ClaPainel extends StatelessWidget {
-  const ClaPainel({super.key, required this.child, this.padding = const EdgeInsets.all(14), this.destaque = false, this.aoTocar});
+  const ClaPainel({super.key, required this.child, this.padding = const EdgeInsets.all(14), this.destaque = false, this.aoTocar, this.arte, this.arteEsq, this.larguraArte = 150});
   final Widget child;
   final EdgeInsets padding;
   final bool destaque;
   final VoidCallback? aoTocar;
 
+  /// Arte (assets/cla/<nome>.webp) no lado direito / esquerdo do painel, esmaecendo para a cor do painel. Se o arquivo faltar, o painel segue sem ela.
+  final String? arte, arteEsq;
+  final double larguraArte;
+
+  Widget _lado(String nome, bool esquerda, Color fundo) => Positioned(
+        top: 0,
+        bottom: 0,
+        left: esquerda ? 0 : null,
+        right: esquerda ? null : 0,
+        width: larguraArte,
+        child: Stack(fit: StackFit.expand, children: [
+          Image.asset('assets/cla/$nome.webp', fit: BoxFit.cover, alignment: esquerda ? Alignment.centerLeft : Alignment.centerRight, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+          DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [fundo, fundo.withValues(alpha: 0)], stops: const [0, .75], begin: esquerda ? Alignment.centerRight : Alignment.centerLeft, end: esquerda ? Alignment.centerLeft : Alignment.centerRight))),
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) {
+    final fundo = destaque ? ClaCores.painel2 : ClaCores.painel;
+    final miolo = Padding(padding: padding, child: child);
     final caixa = Container(
       width: double.infinity,
-      padding: padding,
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: destaque ? ClaCores.painel2 : ClaCores.painel,
+        color: fundo,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: destaque ? ClaCores.ouro.withValues(alpha: .8) : ClaCores.borda, width: destaque ? 1.5 : 1),
         boxShadow: destaque ? [BoxShadow(color: ClaCores.ouro.withValues(alpha: .28), blurRadius: 16, spreadRadius: 1)] : null,
       ),
-      child: child,
+      child: arte == null && arteEsq == null
+          ? miolo
+          : Stack(children: [
+              if (arteEsq != null) _lado(arteEsq!, true, fundo),
+              if (arte != null) _lado(arte!, false, fundo),
+              miolo,
+            ]),
     );
     return aoTocar == null ? caixa : InkWell(onTap: aoTocar, borderRadius: BorderRadius.circular(16), child: caixa);
   }
@@ -133,7 +175,7 @@ class ClaTitulo extends StatelessWidget {
 
 /// Botão dourado principal; `aoPressionar == null` deixa desabilitado (e é o que impede clique duplo enquanto envia).
 class ClaBotao extends StatelessWidget {
-  const ClaBotao(this.texto, {super.key, required this.aoPressionar, this.secundario = false, this.ocupado = false, this.perigo = false, this.compacto = false});
+  const ClaBotao(this.texto, {super.key, required this.aoPressionar, this.secundario = false, this.ocupado = false, this.perigo = false, this.compacto = false, this.icone, this.seta = false});
   final String texto;
   final VoidCallback? aoPressionar;
   final bool secundario;
@@ -142,6 +184,10 @@ class ClaBotao extends StatelessWidget {
 
   /// Botão do tamanho do texto, com seta (cartões de lista); o padrão ocupa a largura toda.
   final bool compacto;
+
+  /// Ícone à esquerda do texto e seta à direita (botões grandes, como "Resgate parcial").
+  final Widget? icone;
+  final bool seta;
 
   @override
   Widget build(BuildContext context) {
@@ -171,7 +217,14 @@ class ClaBotao extends StatelessWidget {
               ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
               : (compacto
                   ? Row(mainAxisSize: MainAxisSize.min, children: [Text(texto, style: const TextStyle(fontWeight: FontWeight.w900)), const SizedBox(width: 2), const Icon(Icons.chevron_right_rounded, size: 22)])
-                  : Text(texto, style: const TextStyle(fontWeight: FontWeight.w900))),
+                  : (icone != null || seta)
+                      ? Row(children: [
+                          icone ?? const SizedBox(width: 24),
+                          const SizedBox(width: 8),
+                          Expanded(child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text(texto, style: const TextStyle(fontWeight: FontWeight.w900))))),
+                          if (seta) const Icon(Icons.chevron_right_rounded, size: 24) else const SizedBox(width: 24),
+                        ])
+                      : Text(texto, style: const TextStyle(fontWeight: FontWeight.w900))),
         ),
       ),
     );

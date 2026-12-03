@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'cla_api.dart';
+import 'cla_arte.dart';
 import 'cla_inicio.dart' show pedirValor;
 import 'cla_tema.dart';
 
@@ -105,6 +106,7 @@ class _ClaReservaState extends State<ClaReserva> {
     final aberta = m?['aberta'] == true;
     return ClaTela(
       titulo: 'Reserva do Clã',
+      arteTopo: 'ref_castelo_reserva',
       child: ClaEstado(
         carregando: _carregando,
         erro: _erro,
@@ -120,23 +122,25 @@ class _ClaReservaState extends State<ClaReserva> {
             : RefreshIndicator(
                 onRefresh: _carregar,
                 child: ListView(padding: const EdgeInsets.all(14), children: [
-                  const ClaPainel(child: Text('Funcionalidade educacional do jogo, com T\$ virtuais. Não é banco, fundo ou produto de investimento real: serve para aprender renda fixa e juros compostos.', style: TextStyle(color: ClaCores.texto2, fontSize: 12, height: 1.35))),
+                  ClaPainel(destaque: true, arte: 'ref_castelo_reserva', larguraArte: 140, child: Row(children: [const BrasaoClan(brasao: 'coroa', tamanho: 44), const SizedBox(width: 10), Expanded(child: Text('Funcionalidade educacional do jogo, com T\$ virtuais. Não é banco, fundo ou produto de investimento real: serve para aprender renda fixa e juros compostos.', style: const TextStyle(color: ClaCores.texto, fontSize: 12, height: 1.35)))])),
                   const SizedBox(height: 10),
                   if (!aberta)
                     const ClaEstado(vazio: 'Você não tem Reserva aberta neste clã. Ela é criada com o depósito inicial ao entrar.')
                   else ...[
                     ClaPainel(
                       destaque: true,
+                      arte: 'ref_moedas_reserva',
+                      larguraArte: 170,
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        const Text('CAPITAL APLICADO', style: TextStyle(color: ClaCores.texto2, fontSize: 11, fontWeight: FontWeight.w800)),
-                        Text(tcentavos(m['capital'] as num?), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: ClaCores.ouroClaro)),
+                        Row(children: const [Icon(Icons.workspace_premium_rounded, color: ClaCores.ouro, size: 20), SizedBox(width: 6), Flexible(child: Text('CAPITAL APLICADO', overflow: TextOverflow.ellipsis, style: TextStyle(color: ClaCores.ouro, fontSize: 12, fontWeight: FontWeight.w800)))]),
+                        Text(tcentavos(m['capital'] as num?), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: ClaCores.ouroClaro)),
                         const SizedBox(height: 8),
                         Row(children: [
                           Expanded(child: _kpi('Disponível para sacar', tcentavos(m['disponivel'] as num?))),
-                          Expanded(child: _kpi('Depósito inicial', tcentavos(m['deposito_inicial'] as num?))),
+                          Expanded(child: Row(children: [const Icon(Icons.savings_rounded, color: ClaCores.ouro, size: 22), const SizedBox(width: 6), Expanded(child: _kpi('Depósito inicial', tcentavos(m['deposito_inicial'] as num?)))])),
                         ]),
                         const SizedBox(height: 6),
-                        Text('Na Reserva desde ${dataBr(m['desde'] as String?)}', style: const TextStyle(color: ClaCores.texto2, fontSize: 11)),
+                        Row(children: [const Icon(Icons.schedule_rounded, size: 14, color: ClaCores.texto2), const SizedBox(width: 4), Expanded(child: Text('Na Reserva desde ${dataBr(m['desde'] as String?)}', style: const TextStyle(color: ClaCores.texto2, fontSize: 11)))]),
                       ]),
                     ),
                     const SizedBox(height: 10),
@@ -144,6 +148,7 @@ class _ClaReservaState extends State<ClaReserva> {
                       value: m['reinvestir'] == true,
                       activeColor: ClaCores.ouro,
                       contentPadding: EdgeInsets.zero,
+                      secondary: const Icon(Icons.trending_up_rounded, color: ClaCores.ouro, size: 30),
                       title: const Text('Reinvestir rendimento individual automaticamente'),
                       subtitle: const Text('Juros compostos: o rendimento da semana passa a render também'),
                       onChanged: _ocupado
@@ -158,34 +163,49 @@ class _ClaReservaState extends State<ClaReserva> {
                             },
                     ),
                     Row(children: [
-                      Expanded(child: ClaBotao('Sacar rendimentos', secundario: true, ocupado: _ocupado, aoPressionar: (m['disponivel'] as num? ?? 0) > 0 ? _sacar : null)),
+                      Expanded(child: ClaBotao('Sacar rendimentos', secundario: true, icone: const Icon(Icons.paid_rounded, size: 22), ocupado: _ocupado, aoPressionar: (m['disponivel'] as num? ?? 0) > 0 ? _sacar : null)),
                       const SizedBox(width: 8),
-                      Expanded(child: ClaBotao('Reinvestir', secundario: true, ocupado: _ocupado, aoPressionar: (m['disponivel'] as num? ?? 0) > 0 ? _reinvestir : null)),
+                      Expanded(child: ClaBotao('Reinvestir', secundario: true, icone: const Icon(Icons.autorenew_rounded, size: 22), ocupado: _ocupado, aoPressionar: (m['disponivel'] as num? ?? 0) > 0 ? _reinvestir : null)),
                     ]),
                     const SizedBox(height: 8),
-                    ClaBotao('Resgate parcial', ocupado: _ocupado, aoPressionar: _resgatar),
-                    const Padding(padding: EdgeInsets.only(top: 8), child: Text('Não há novos aportes enquanto você está no clã. Para resgatar tudo, saia do clã (o servidor devolve capital, rendimentos e dividendos).', style: TextStyle(color: ClaCores.texto2, fontSize: 12))),
+                    ClaBotao('Resgate parcial', icone: const Icon(Icons.inventory_2_rounded, size: 24), seta: true, ocupado: _ocupado, aoPressionar: _resgatar),
+                    const Padding(padding: EdgeInsets.only(top: 8), child: _Nota('Não há novos aportes enquanto você está no clã. Para resgatar tudo, saia do clã (o servidor devolve capital, rendimentos e dividendos).')),
                   ],
                   if (((m['config'] as Map?)?['emissao_ativa']) != true) ...[
-                    const ClaTitulo('Rendimentos'),
+                    const _TituloIcone(Icons.trending_up_rounded, 'Rendimentos'),
                     const ClaPainel(destaque: true, child: Text('Os rendimentos da Reserva ainda não estão ativos: por enquanto não há pagamento semanal de rendimento nem de dividendos. O que você depositou continua seu: dá para resgatar a qualquer momento, e não haverá pagamento retroativo quando forem ativados.', style: TextStyle(height: 1.4))),
                   ],
-                  const ClaTitulo('Como rende'),
+                  const _TituloIcone(Icons.hexagon_outlined, 'Como rende'),
                   ClaPainel(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(selic == null ? 'Taxa de referência ainda não coletada. Nenhum rendimento é pago sem taxa.' : 'Taxa de referência (Selic, anual efetiva): ${((double.tryParse('${selic['taxa_aa']}') ?? 0) * 100).toStringAsFixed(2)}% a.a. · vigente desde ${dataBr(selic['vigencia'] as String?)}\nFonte: ${selic['fonte']}', style: const TextStyle(height: 1.4)),
-                    const SizedBox(height: 6),
-                    const Text('Fechamento semanal: 90% do rendimento é individual (proporcional ao capital e ao tempo) e 10% é dividendo dividido igualmente entre os membros pelo tempo de participação. O período usa a taxa efetiva do dia a dia, não a taxa anual dividida por 52.', style: TextStyle(color: ClaCores.texto2, fontSize: 12, height: 1.35)),
+                    if (selic == null)
+                      const Text('Taxa de referência ainda não coletada. Nenhum rendimento é pago sem taxa.', style: TextStyle(height: 1.4))
+                    else
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(color: ClaCores.fundo.withValues(alpha: .5), borderRadius: BorderRadius.circular(12), border: Border.all(color: ClaCores.borda)),
+                        child: Row(children: [
+                          const Icon(Icons.savings_rounded, color: ClaCores.ouro, size: 30),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text('Taxa de referência (Selic, anual efetiva): ${((double.tryParse('${selic['taxa_aa']}') ?? 0) * 100).toStringAsFixed(2)}% a.a. · vigente desde ${dataBr(selic['vigencia'] as String?)}', style: const TextStyle(height: 1.35, fontSize: 13))),
+                          Container(width: 1, height: 36, margin: const EdgeInsets.symmetric(horizontal: 8), color: ClaCores.borda),
+                          const Icon(Icons.percent_rounded, color: ClaCores.ouro, size: 26),
+                          const SizedBox(width: 6),
+                          Expanded(child: Text('Fonte: ${selic['fonte']}', style: const TextStyle(height: 1.35, fontSize: 13))),
+                        ]),
+                      ),
+                    const SizedBox(height: 8),
+                    const _Nota('Fechamento semanal: 90% do rendimento é individual (proporcional ao capital e ao tempo) e 10% é dividendo dividido igualmente entre os membros pelo tempo de participação. O período usa a taxa efetiva do dia a dia, não a taxa anual dividida por 52.'),
                   ])),
                   if (cla != null) ...[
-                    const ClaTitulo('O clã'),
-                    ClaPainel(child: Row(children: [
+                    const _TituloIcone(Icons.groups_rounded, 'O clã'),
+                    ClaPainel(arte: 'ref_estandarte_cla', larguraArte: 120, child: Row(children: [
                       Expanded(child: _kpi('Capital total do clã', tcentavos(cla['capital_total'] as num?))),
                       Expanded(child: _kpi('Reservas abertas', '${cla['contas']}')),
                     ])),
-                    const Padding(padding: EdgeInsets.only(top: 6), child: Text('Saldos individuais de outros membros nunca são exibidos, nem para o líder.', style: TextStyle(color: ClaCores.texto2, fontSize: 11))),
+                    const Padding(padding: EdgeInsets.only(top: 6), child: _Nota('Saldos individuais de outros membros nunca são exibidos, nem para o líder.', pequeno: true)),
                   ],
                   if (aberta) ...[
-                    const ClaTitulo('Extrato'),
+                    const _TituloIcone(Icons.receipt_long_rounded, 'Extrato'),
                     if (_extrato.isEmpty) const Text('Sem lançamentos.', style: TextStyle(color: ClaCores.texto2)),
                     for (final l in _extrato)
                       ListTile(
@@ -204,4 +224,34 @@ class _ClaReservaState extends State<ClaReserva> {
   }
 
   Widget _kpi(String t, String v) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t, style: const TextStyle(color: ClaCores.texto2, fontSize: 11)), Text(v, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15))]);
+}
+
+
+/// Título de seção com ícone dourado (como na referência).
+class _TituloIcone extends StatelessWidget {
+  const _TituloIcone(this.icone, this.texto);
+  final IconData icone;
+  final String texto;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(2, 14, 2, 6),
+        child: Row(children: [
+          Icon(icone, color: ClaCores.ouro, size: 20),
+          const SizedBox(width: 6),
+          Text(texto.toUpperCase(), style: const TextStyle(color: ClaCores.ouro, fontWeight: FontWeight.w900, letterSpacing: 1.1, fontSize: 13)),
+        ]),
+      );
+}
+
+/// Observação com o "i" azul à esquerda.
+class _Nota extends StatelessWidget {
+  const _Nota(this.texto, {this.pequeno = false});
+  final String texto;
+  final bool pequeno;
+  @override
+  Widget build(BuildContext context) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.info_rounded, size: pequeno ? 14 : 18, color: const Color(0xFF5C9AFF)),
+        const SizedBox(width: 6),
+        Expanded(child: Text(texto, style: TextStyle(color: ClaCores.texto2, fontSize: pequeno ? 11 : 12, height: 1.35))),
+      ]);
 }

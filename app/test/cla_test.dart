@@ -309,7 +309,7 @@ void main() {
 
     testWidgets('reserva sem conta aberta: estado vazio, sem botões de saque', (t) async {
       final api = ApiFalsa({'GET /clas/c1/reserva': (_) => {'minha': {'aberta': false, 'config': {}}, 'cla': {'capital_total': 0, 'contas': 0}, 'selic': null}});
-      await montar(t, ClaReserva(api: ClaApi(api), clanId: 'c1'));
+      await montar(t, ClaReserva(api: ClaApi(api), clanId: 'c1'), tela: const Size(390, 1300));   // painéis mais altos: o "Como rende" precisa caber na área construída
       await t.pump(const Duration(milliseconds: 200));
       expect(find.textContaining('Você não tem Reserva aberta'), findsOneWidget);
       expect(find.text('Resgate parcial'), findsNothing);
@@ -1125,6 +1125,84 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byType(EscreverTela), findsOneWidget);
       expect(find.text('Para: Todo o clã'), findsOneWidget);
+    });
+  });
+
+  group('visual das referências (painéis com arte, Reserva e Perfil)', () {
+    bool temArte(String nome) => find.byWidgetPredicate((w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/cla/$nome.webp').evaluate().isNotEmpty;
+    ApiFalsa reserva() => ApiFalsa({
+          'GET /clas/c1/reserva': (_) => {
+                'minha': {'aberta': true, 'capital': 50000, 'disponivel': 0, 'deposito_inicial': 50000, 'reinvestir': false, 'desde': '2026-03-01T10:00:00.000Z', 'config': {}},
+                'cla': {'capital_total': 50000, 'contas': 1},
+                'selic': {'taxa_aa': '0.1375', 'vigencia': '2026-09-17T03:00:00.000Z', 'fonte': 'BCB SGS 432 (meta Selic, % a.a.)'},
+              },
+          'GET /clas/c1/reserva/extrato': (_) => {'itens': [{'seq': 1, 'tipo': 'deposito', 'delta_capital': 50000, 'delta_disponivel': 0, 'criado_em': '2026-03-01T10:00:00.000Z'}], 'tem_mais': false},
+        });
+
+    testWidgets('painel com arte mostra a imagem de cada lado; sem arte ou com arquivo inexistente não quebra', (t) async {
+      await montar(t, const Scaffold(body: Column(children: [
+        ClaPainel(arte: 'ref_moedas_reserva', child: Text('a')),
+        ClaPainel(arteEsq: 'ref_lateral_esq', arte: 'ref_lateral_dir', child: Text('b')),
+        ClaPainel(arte: 'nao_existe', child: Text('c')),
+        ClaPainel(child: Text('d')),
+      ])), tela: const Size(390, 900));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(t.takeException(), isNull);
+      expect(find.byType(Image), findsNWidgets(4));       // 1 + 2 + 1 (a inexistente tenta carregar e cai na reserva)
+      for (final x in ['a', 'b', 'c', 'd']) {
+        expect(find.text(x), findsOneWidget);
+      }
+    });
+
+    testWidgets('tela com castelo no topo e botão com ícone e seta', (t) async {
+      var n = 0;
+      await montar(t, ClaTela(titulo: 'Reserva do Clã', arteTopo: 'ref_castelo_reserva', child: ClaBotao('Resgate parcial', icone: const Icon(Icons.inventory_2_rounded), seta: true, aoPressionar: () => n++)));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(temArte('ref_castelo_reserva'), isTrue);
+      expect(find.byIcon(Icons.inventory_2_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
+      await t.tap(find.text('Resgate parcial'));
+      expect(n, 1);
+    });
+
+    testWidgets('Reserva: castelo, baú de moedas e estandarte; textos e botões de sempre', (t) async {
+      final api = reserva();
+      await montar(t, ClaReserva(api: ClaApi(api), clanId: 'c1'), tela: const Size(390, 2400));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(t.takeException(), isNull);
+      for (final a in ['ref_castelo_reserva', 'ref_moedas_reserva', 'ref_estandarte_cla']) {
+        expect(temArte(a), isTrue, reason: a);
+      }
+      for (final x in ['CAPITAL APLICADO', 'Resgate parcial', 'Sacar rendimentos', 'Reinvestir', 'Capital total do clã', 'Reservas abertas']) {
+        expect(find.text(x), findsOneWidget, reason: x);
+      }
+      expect(find.text('Depósito inicial'), findsNWidgets(2));        // no cartão do capital e no extrato
+      {
+      }
+      expect(find.textContaining('Taxa de referência (Selic'), findsOneWidget);
+      expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);   // seta do Resgate parcial
+    });
+
+    testWidgets('Perfil: laterais do cartão com castelo e tocha, e o urso no histórico com um só registro', (t) async {
+      final api = ApiFalsa({'GET /clas/c1': (_) => detalheCla(), 'GET /clas/c1/historico': (_) => {'itens': [{'tipo': 'criou', 'email': 'ana@x', 'criado_em': '2026-03-02T10:00:00.000Z', 'detalhe': {}}]}});
+      await montar(t, ClaPerfil(api: api, clanId: 'c1', cla: ClaApi(api)), tela: const Size(390, 1300));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(t.takeException(), isNull);
+      for (final a in ['ref_lateral_esq', 'ref_lateral_dir', 'ref_urso_cla']) {
+        expect(temArte(a), isTrue, reason: a);
+      }
+      expect(find.text('Clã criado'), findsOneWidget);
+    });
+
+    testWidgets('320 px com fonte 1,3×: Reserva e Perfil sem estouro', (t) async {
+      final api = reserva();
+      await montar(t, MediaQuery(data: const MediaQueryData(textScaler: TextScaler.linear(1.3)), child: ClaReserva(api: ClaApi(api), clanId: 'c1')), tela: const Size(320, 640));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(t.takeException(), isNull);
+      final api2 = ApiFalsa({'GET /clas/c1': (_) => detalheCla(), 'GET /clas/c1/historico': (_) => {'itens': []}});
+      await montar(t, MediaQuery(data: const MediaQueryData(textScaler: TextScaler.linear(1.3)), child: ClaPerfil(api: api2, clanId: 'c1', cla: ClaApi(api2))), tela: const Size(320, 640));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(t.takeException(), isNull);
     });
   });
 }
