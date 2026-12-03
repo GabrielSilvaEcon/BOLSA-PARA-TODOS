@@ -818,12 +818,12 @@ void main() {
       expect(find.byType(BrasaoClan), findsWidgets);
     });
 
-    testWidgets('início com clã: cartão traz a bandeira, também em 320 px com fonte 1,3×', (t) async {
+    testWidgets('início com clã: cartão traz o castelo, também em 320 px com fonte 1,3×', (t) async {
       final api = ApiFalsa({'GET /clas/meu': (_) => {'cla': detalheCla(), 'convites': []}, 'GET /clas/c1/nao-lidas': (_) => {'chat': 0, 'privadas': {}}});
       await montar(t, MediaQuery(data: const MediaQueryData(textScaler: TextScaler.linear(1.3)), child: ClaInicio(api: api)), tela: const Size(320, 568));
       await t.pump(const Duration(milliseconds: 100));
       expect(t.takeException(), isNull);
-      expect(find.byType(BandeiraClan), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/cla/kit_castelo.webp'), findsOneWidget);   // o castelo com estandartes substitui a bandeira
     });
 
     testWidgets('ranking: medalhas com arte de 1 a 6 e hexágono do 7º em diante', (t) async {
@@ -1201,6 +1201,46 @@ void main() {
       expect(t.takeException(), isNull);
       final api2 = ApiFalsa({'GET /clas/c1': (_) => detalheCla(), 'GET /clas/c1/historico': (_) => {'itens': []}});
       await montar(t, MediaQuery(data: const MediaQueryData(textScaler: TextScaler.linear(1.3)), child: ClaPerfil(api: api2, clanId: 'c1', cla: ClaApi(api2))), tela: const Size(320, 640));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(t.takeException(), isNull);
+    });
+  });
+
+  group('tela do clã com o kit de arte', () {
+    bool arte(String nome) => find.byWidgetPredicate((w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/cla/$nome.webp').evaluate().isNotEmpty;
+    ApiFalsa servidor() => ApiFalsa({
+          'GET /clas/meu': (_) => {'cla': detalheCla(), 'convites': [], 'eu': 'ana@x'},
+          'GET /clas/c1/chat': (_) => {'itens': [], 'cursor': 'x', 'tem_mais_antigas': false, 'proximo_ms': 5000},
+          'GET /clas/c1/guerras/atual': (_) => {'guerra': null},
+          'GET /clas/c1/reserva': (_) => {'minha': {'aberta': true, 'capital': 50000}, 'cla': {}},
+        });
+
+    testWidgets('castelo no cartão, ícones de escudo/espadas/baú nos botões e o salão no fundo do bate-papo', (t) async {
+      await montar(t, ClaInicio(api: servidor()), tela: const Size(390, 900));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(t.takeException(), isNull);
+      for (final a in ['kit_castelo', 'kit_icone_escudo', 'kit_icone_espadas', 'kit_icone_bau', 'kit_salao']) {
+        expect(arte(a), isTrue, reason: a);
+      }
+      for (final k in ['hub_cla', 'hub_guerra', 'hub_reserva']) {
+        expect(find.byKey(ValueKey(k)), findsOneWidget, reason: k);
+      }
+      expect(find.byIcon(Icons.chevron_right_rounded), findsNWidgets(3));    // uma seta em cada botão
+    });
+
+    testWidgets('perfil: "Sair do clã" com ícone de porta', (t) async {
+      final api = ApiFalsa({'GET /clas/c1': (_) => detalheCla(), 'GET /clas/c1/historico': (_) => {'itens': []}});
+      await montar(t, ClaPerfil(api: api, clanId: 'c1', cla: ClaApi(api)), tela: const Size(390, 1300));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(find.text('Sair do clã'), findsOneWidget);
+      expect(find.byIcon(Icons.logout_rounded), findsOneWidget);
+    });
+
+    testWidgets('celular de 320 px com fonte 1,3× e tablet: sem estouro', (t) async {
+      await montar(t, MediaQuery(data: const MediaQueryData(textScaler: TextScaler.linear(1.3)), child: ClaInicio(api: servidor())), tela: const Size(320, 640));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(t.takeException(), isNull);
+      await montar(t, ClaInicio(api: servidor()), tela: const Size(1280, 900));
       await t.pump(const Duration(milliseconds: 200));
       expect(t.takeException(), isNull);
     });

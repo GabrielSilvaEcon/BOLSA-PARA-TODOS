@@ -221,18 +221,33 @@ class _ClaInicioState extends State<ClaInicio> {
         ],
       );
 
-  Widget _botaoHub(Key k, IconData icone, String titulo, String resumo, VoidCallback aoTocar) => ClaPainel(
-        key: k,
-        aoTocar: aoTocar,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icone, color: ClaCores.ouro, size: 30),
-          const SizedBox(height: 6),
-          FittedBox(fit: BoxFit.scaleDown, child: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15))),
-          const SizedBox(height: 2),
-          Text(resumo, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(color: ClaCores.texto2, fontSize: 12)),
-        ]),
-      );
+  Widget _botaoHub(Key k, String icone, String titulo, String resumo, VoidCallback aoTocar) {
+    final forma = BeveledRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: ClaCores.ouro, width: 1.5));
+    return Material(
+      key: k,
+      color: ClaCores.painel,
+      shape: forma,
+      elevation: 2,
+      shadowColor: ClaCores.ouro.withValues(alpha: .5),
+      child: InkWell(
+        customBorder: forma,
+        onTap: aoTocar,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
+          child: Stack(children: [
+            Column(mainAxisSize: MainAxisSize.min, children: [
+              Image.asset('assets/cla/$icone.webp', height: 40, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.shield_rounded, color: ClaCores.ouro, size: 34)),
+              const SizedBox(height: 6),
+              FittedBox(fit: BoxFit.scaleDown, child: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+              const SizedBox(height: 2),
+              Text(resumo, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(color: ClaCores.texto2, fontSize: 12)),
+            ]),
+            const Positioned(right: 0, bottom: 0, child: Icon(Icons.chevron_right_rounded, color: ClaCores.roxoSuave, size: 20)),
+          ]),
+        ),
+      ),
+    );
+  }
 
   Widget _hub(Map<String, dynamic> cla) {
     final id = cla['id'] as String;
@@ -242,6 +257,8 @@ class _ClaInicioState extends State<ClaInicio> {
     final eu = _d?['eu'] as String? ?? '';
     final cabecalho = ClaPainel(
         destaque: true,
+        arte: 'kit_castelo',
+        larguraArte: 190,
         aoTocar: () => _abrir(ClaPerfil(api: widget.api, clanId: id, cla: _c)),
         child: Row(children: [
           BrasaoClan(brasao: cla['brasao'] as String?, tamanho: 56),
@@ -252,26 +269,31 @@ class _ClaInicioState extends State<ClaInicio> {
               const SizedBox(height: 2),
               Wrap(spacing: 6, runSpacing: 4, children: [
                 ClaChip('[${cla['sigla']}]', cor: ClaCores.ouro),
-                ClaChip('Nível ${cla['nivel']}'),
-                ClaChip('${cla['membros']}/20'),
+                ClaChip('Nível ${cla['nivel']}', cor: const Color(0xFF9B7BFF)),
+                ClaChip('${cla['membros']}/20', cor: const Color(0xFF5C9AFF)),
                 ClaChip(cargosNome[cargo] ?? '—', cor: ClaCores.verde),
               ]),
             ]),
           ),
           const SizedBox(width: 8),
-          BandeiraClan(brasao: cla['brasao'] as String?, altura: 76),
         ]),
       );
     final botoes = [
-      _botaoHub(const ValueKey('hub_cla'), Icons.shield_rounded, 'Clã', '${cla['membros']}/20 membros', () => _abrir(ClaPerfil(api: widget.api, clanId: id, cla: _c, eu: eu))),
-      _botaoHub(const ValueKey('hub_guerra'), Icons.sports_kabaddi_outlined, 'Guerra', _resumoGuerra, () => _abrir(ClaGuerraHub(api: widget.api, cla: _c, clanId: id, cargo: cargo ?? 'membro', eu: eu))),
-      _botaoHub(const ValueKey('hub_reserva'), Icons.savings_outlined, 'Reserva', _resumoReserva, () => _abrir(ClaReserva(api: _c, clanId: id))),
+      _botaoHub(const ValueKey('hub_cla'), 'kit_icone_escudo', 'Clã', '${cla['membros']}/20 membros', () => _abrir(ClaPerfil(api: widget.api, clanId: id, cla: _c, eu: eu))),
+      _botaoHub(const ValueKey('hub_guerra'), 'kit_icone_espadas', 'Guerra', _resumoGuerra, () => _abrir(ClaGuerraHub(api: widget.api, cla: _c, clanId: id, cargo: cargo ?? 'membro', eu: eu))),
+      _botaoHub(const ValueKey('hub_reserva'), 'kit_icone_bau', 'Reserva', _resumoReserva, () => _abrir(ClaReserva(api: _c, clanId: id))),
     ];
     final chat = ClaChat(api: _c, clanId: id, eu: eu, nomes: nomes, moderador: gerencia, embutido: true);
-    final caixaChat = Container(
-      decoration: BoxDecoration(color: ClaCores.painel, borderRadius: BorderRadius.circular(16), border: Border.all(color: ClaCores.borda)),
+    final moldura = BeveledRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: ClaCores.ouro, width: 1.5));
+    final caixaChat = Material(
+      color: ClaCores.painel,
+      shape: moldura,
       clipBehavior: Clip.antiAlias,
-      child: chat,
+      child: Stack(children: [
+        // o salão de tochas e estandartes no fundo, escurecido para as mensagens continuarem legíveis
+        Positioned.fill(child: Image.asset('assets/cla/kit_salao.webp', fit: BoxFit.cover, color: const Color(0xAA0D0A1A), colorBlendMode: BlendMode.darken, errorBuilder: (_, __, ___) => const SizedBox.shrink())),
+        chat,
+      ]),
     );
     return LayoutBuilder(builder: (context, caixa) {
       if (caixa.maxWidth >= 900) {
@@ -782,7 +804,7 @@ class _ClaPerfilState extends State<ClaPerfil> {
                   _TituloComIcone(Icons.groups_rounded, 'Membros (${(d['membros_lista'] as List?)?.length ?? 0})'),
                   for (final m in (d['membros_lista'] as List).cast<Map<String, dynamic>>()) _linhaMembro(m, cargo),
                   const SizedBox(height: 14),
-                  ClaBotao('Sair do clã', perigo: true, aoPressionar: _sair),
+                  ClaBotao('Sair do clã', perigo: true, icone: const Icon(Icons.logout_rounded, size: 22), aoPressionar: _sair),
                 ],
                 const _TituloComIcone(Icons.forum_rounded, 'Histórico do clã'),
                 if (cargo != null) _Historico(cla: widget.cla, clanId: widget.clanId) else const Text('O histórico é visível só para membros.', style: TextStyle(color: ClaCores.texto2)),
