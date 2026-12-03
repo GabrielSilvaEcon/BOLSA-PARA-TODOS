@@ -131,21 +131,29 @@ class ClaBanner extends StatelessWidget {
   final double altura;
   final String imagem;
 
+  /// Proporção da arte (981×416): a altura acompanha a largura para a imagem não ser cortada em tablet, com teto de 340 px.
+  static const _proporcao = 981 / 416;
+  static const _alturaMaxima = 340.0;
+
   @override
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), border: Border.all(color: ClaCores.ouro.withValues(alpha: .6)), color: ClaCores.painel2),
       clipBehavior: Clip.antiAlias,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        SizedBox(
-          height: altura,
-          child: Stack(fit: StackFit.expand, children: [
-            Image.asset(imagem, fit: BoxFit.cover, alignment: Alignment.centerRight, errorBuilder: (_, __, ___) => const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [ClaCores.painel2, ClaCores.fundo], begin: Alignment.topLeft, end: Alignment.bottomRight)))),
-            const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x00171230), Color(0xFF1F1842)], stops: [.55, 1], begin: Alignment.topCenter, end: Alignment.bottomCenter))),
-          ]),
-        ),
-        Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: child),
-      ]),
+      child: LayoutBuilder(builder: (context, caixa) {
+        final largura = caixa.maxWidth.isFinite ? caixa.maxWidth : 360.0;
+        final h = (largura / _proporcao).clamp(altura, _alturaMaxima < altura ? altura : _alturaMaxima).toDouble();
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SizedBox(
+            height: h,
+            child: Stack(fit: StackFit.expand, children: [
+              Image.asset(imagem, fit: BoxFit.cover, alignment: Alignment.topRight, errorBuilder: (_, __, ___) => const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [ClaCores.painel2, ClaCores.fundo], begin: Alignment.topLeft, end: Alignment.bottomRight)))),
+              const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0x00171230), Color(0xFF1F1842)], stops: [.55, 1], begin: Alignment.topCenter, end: Alignment.bottomCenter))),
+            ]),
+          ),
+          Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 16), child: child),
+        ]);
+      }),
     );
   }
 }

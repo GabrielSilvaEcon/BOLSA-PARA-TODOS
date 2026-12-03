@@ -948,4 +948,19 @@ void main() {
       expect(t.takeException(), isNull);
     });
   });
+
+  group('banner em telas largas (tablet)', () {
+    testWidgets('a imagem cresce com a largura até 340 px e fica no topo, para a coroa do urso não ser cortada; no celular fica perto de 150', (t) async {
+      Future<double> altura(Size tela) async {
+        await montar(t, const Scaffold(body: SingleChildScrollView(child: ClaBanner(child: Text('x')))), tela: tela);
+        return t.getSize(find.byType(Image).first).height;
+      }
+
+      expect(await altura(const Size(360, 800)), inInclusiveRange(150, 180));
+      final tablet = await altura(const Size(1280, 900));
+      expect(tablet, inInclusiveRange(300, 340));
+      final img = t.widget<Image>(find.byType(Image).first);
+      expect(img.alignment, Alignment.topRight);
+    });
+  });
 }
