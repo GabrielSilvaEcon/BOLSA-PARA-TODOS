@@ -168,3 +168,11 @@ def avisar_cla(clan_id: str, autor_email: str, texto: str, chave: str) -> dict:
         return K.publicar(clan_id, autor_email, t, titulo="Aviso do líder", tipo="aviso", chave=chave)
     except S.ErroCla as e:
         raise ErroMensagem(str(e)) from e
+
+
+def remetente_de(eu_email: str, msg_id: str) -> str:
+    """Código de quem mandou a mensagem — só para quem a recebeu (denúncia)."""
+    r = banco._selecionar("msg_mensagens", {"id": str(msg_id or "")[:40]}, ["de_h", "para_h"], limite=1)
+    if not r or r[0]["para_h"] != _h(eu_email):
+        raise ErroMensagem("Mensagem não encontrada.")
+    return r[0]["de_h"]

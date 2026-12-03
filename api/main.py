@@ -256,7 +256,8 @@ def _eu(q: "Quem") -> dict:
     a = q.ator
     # leituras independentes entre si: saem juntas (o tempo é o da mais lenta, não a soma). O que depende de outra coisa continua em sequência.
     par = paralelo({"dados": lambda: banco.ler_dados(a, q.email), "moedas": lambda: TC.saldo(q.conta.get("id")),
-                    "alertas": lambda: _alertas_nao_lidos(a), "cart": lambda: TCA.situacao(q.email)})
+                    "alertas": lambda: _alertas_nao_lidos(a), "cart": lambda: TCA.situacao(q.email),
+                    "mensagens": lambda: _mensagens_nao_lidas(q)})
     try:
         perfil = banco.perfil_jogador_ler(a) or {}
     except Exception:
@@ -298,7 +299,7 @@ def _eu(q: "Quem") -> dict:
     return {"trofeus": trofeus, "conta": {"id": q.conta.get("id"), "email": q.email, "nome": q.conta.get("nome")},
             "perfil": {k: perfil.get(k) for k in ("nome", "usuario", "avatar", "bio") if k in perfil}, "carteira": cart, "placar": placar,
             "xp": xp, "nivel": nivel, "moedas": moedas, "passe": passe, "ranking": ranking,
-            "avatar_img": _avatar_img(perfil.get("avatar")), "alertas": par["alertas"].get()}
+            "avatar_img": _avatar_img(perfil.get("avatar")), "alertas": par["alertas"].get(), "mensagens": par["mensagens"].get()}
 
 
 def _presente_setup(q: Quem) -> None:
@@ -528,8 +529,12 @@ def alertas(q: Quem = Depends(quem)) -> dict:
         itens = banco.notif_listar(q.ator, limite=50)
     except Exception as e:
         _erro(e)
-    return {"itens": [{"id": n.get("id"), "titulo": n.get("titulo") or "", "texto": n.get("texto") or "", "quando": str(n.get("quando") or ""),
-                       "lida": bool(n.get("lida")), "importancia": n.get("importancia") or "", "ativo": n.get("ativo") or ""} for n in itens]}
+    return {"itens": [_alerta_item(n) for n in itens]}
+
+
+def _alerta_item(n: dict) -> dict:
+    return {"id": n.get("id"), "titulo": n.get("titulo") or "", "texto": n.get("texto") or "", "quando": str(n.get("quando") or ""),
+            "lida": bool(n.get("lida")), "importancia": n.get("importancia") or "", "ativo": n.get("ativo") or ""}
 
 
 @app.post("/alertas/lidas")
@@ -540,6 +545,87 @@ def alertas_lidas(body: LidasIn, q: Quem = Depends(quem)) -> dict:
     except Exception as e:
         _erro(e)
     return {"ok": True, "marcados": n}
+
+
+# ------------------------------------------------------------------ Mensagens (o sino): conversas entre amigos, avisos do clã e alertas
+class MsgEnviar(BaseModel):
+    para: str
+    texto: str
+    chave: str
+
+
+class MsgDenuncia(BaseModel):
+    motivo: str
+    texto: str = ""
+
+
+class AvisoCla(BaseModel):
+    texto: str
+    chave: str
+
+
+def _msg(fn, *a):
+    import mensagens as M
+    try:
+        return fn(*a)
+    except M.ErroMensagem as e:
+        _erro(e)
+
+
+def _mensagens_nao_lidas(q) -> int | None:
+    """Mensagens não lidas + avisos do clã não vistos (entra no número do sino). None se o banco não responder (ex.: migração 007 ainda não aplicada)."""
+    try:
+        import mensagens as M
+        return M.nao_lidas(q.email)
+    except Exception:
+        return None
+
+
+@app.get("/mensagens")
+def mensagens_caixa(q: Quem = Depends(quem)) -> dict:
+    """Caixa de Mensagens: conversas com amigos, avisos do meu clã e os alertas do sistema (os mesmos de /alertas)."""
+    import mensagens as M
+    cx = _msg(M.caixa, q.email)
+    try:
+        cx["sistema"] = [_alerta_item(n) for n in banco.notif_listar(q.ator, limite=50)]
+    except Exception:
+        cx["sistema"] = []
+    return cx
+
+
+@app.get("/mensagens/conversa/{h}")
+def mensagens_conversa(h: str, antes: str | None = None, q: Quem = Depends(quem)) -> dict:
+    import mensagens as M
+    return _msg(M.conversa, q.email, h, antes)
+
+
+@app.post("/mensagens/enviar")
+def mensagens_enviar(b: MsgEnviar, q: Quem = Depends(quem)) -> dict:
+    import mensagens as M
+    return _msg(M.enviar, q.email, b.para, b.texto, b.chave)
+
+
+@app.post("/mensagens/avisos/vistos")
+def mensagens_avisos_vistos(q: Quem = Depends(quem)) -> dict:
+    import mensagens as M
+    _msg(M.avisos_vistos, q.email)
+    return {"ok": True}
+
+
+@app.post("/mensagens/{mid}/denunciar")
+def mensagens_denunciar(mid: str, d: MsgDenuncia, q: Quem = Depends(quem)) -> dict:
+    """Denuncia quem mandou a mensagem (só quem a recebeu). Vai para a mesma fila das denúncias de perfil."""
+    import mensagens as M
+    de = _msg(M.remetente_de, q.email, mid)
+    ok = _social_erro(banco.denunciar, q.ator, de, d.motivo, ("[mensagem] " + d.texto).strip())
+    return {"ok": True, "msg": "Denúncia enviada. Obrigado por avisar." if ok else "Você já denunciou este jogador hoje."}
+
+
+@app.post("/clas/{clan_id}/aviso")
+def clas_aviso(clan_id: str, b: AvisoCla, q: Quem = Depends(quem)) -> dict:
+    """Aviso para o clã todo: só o líder. Chega na caixa de Mensagens de cada membro."""
+    import mensagens as M
+    return _msg(M.avisar_cla, clan_id, q.email, b.texto, b.chave)
 
 
 # ------------------------------------------------------------------ Central de Jogos (o que o "Jogar agora" abre)
