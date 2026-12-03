@@ -11,10 +11,10 @@ create table if not exists msg_mensagens (
   removida integer not null default 0
 );
 create table if not exists msg_leituras (
+  id text primary key,
   conta_h text not null,
   fonte text not null,
-  visto_em text not null,
-  primary key (conta_h, fonte)
+  visto_em text not null
 );
 create unique index if not exists ux_msg_chave on msg_mensagens (de_h, chave) where chave is not null;
 create index if not exists ix_msg_para on msg_mensagens (para_h, criado_em);

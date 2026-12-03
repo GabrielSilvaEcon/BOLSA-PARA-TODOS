@@ -9,7 +9,7 @@ TABELAS_MSG: dict[str, list[str]] = {
     "msg_mensagens": ["id text primary key", "de_h text not null", "para_h text not null", "texto text not null", "chave text",
                       "criado_em text not null", "lida_em text", "removida integer not null default 0"],
     # até quando a pessoa já viu uma fonte (ex.: "aviso:<clan_id>")
-    "msg_leituras": ["conta_h text not null", "fonte text not null", "visto_em text not null", "primary key (conta_h, fonte)"],
+    "msg_leituras": ["id text primary key", "conta_h text not null", "fonte text not null", "visto_em text not null"],   # id = conta_h|fonte
 }
 
 INDICES_MSG = [
