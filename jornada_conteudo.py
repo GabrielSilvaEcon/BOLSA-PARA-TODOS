@@ -107,6 +107,7 @@ import aprender_cripto as _AK  # noqa: E402
 import aprender_especializacoes as _AE  # noqa: E402
 import aprender_financas as _AF  # noqa: E402
 import aprender_iniciante as _AB  # noqa: E402
+import aprender_limpeza as _AL  # noqa: E402
 import aprender_investimentos as _AI  # noqa: E402
 import aprender_trading as _AT  # noqa: E402
 
@@ -131,6 +132,14 @@ for _id, _r in _AB.REESCRITAS.items():
     _l["exercicios"] = _r["exercicios"]
     if _r.get("titulo"):
         _l["titulo"] = _r["titulo"]
+# limpeza das perguntas de conta nas lições existentes: a pergunta fica na mesma posição (mesmo id, mesmo progresso)
+_E.FONTES.update(_AL.FONTES)
+for _k, _ex in _AL.SUBSTITUICOES.items():
+    _lid, _n = _k.rsplit("_", 1)
+    _LICAO_AUX[_lid]["exercicios"][int(_n) - 1] = dict(_ex)
+for _k, _campos in _AL.AJUSTES.items():
+    _lid, _n = _k.rsplit("_", 1)
+    _LICAO_AUX[_lid]["exercicios"][int(_n) - 1].update(_campos)
 NIVEIS_NOVOS = {k: v for _m in MODULOS_NOVOS for k, v in _m.NIVEIS.items()}
 
 # ---- índices (ids dos exercícios são gerados: <lição>_<n>)
