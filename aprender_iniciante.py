@@ -162,3 +162,20 @@ LICOES = [
              explicacao="O MED é o Mecanismo Especial de Devolução. Ele tenta recuperar o valor, mas a devolução depende do que ainda houver na conta do golpista."),
     ]),
 ]
+
+
+# ---------------------------------------------------------------------------------------------------- demais lições
+# Cada módulo de categoria traz: FONTES, AULAS, LICOES (novas), NOVAS (ordem na trilha "Comece por aqui") e REESCRITAS
+# (lição existente: mesmo id, aula e perguntas novas). Mantém o progresso dos jogadores, que é por id de lição.
+REESCRITAS: dict[str, dict] = {}
+_TRILHA_DA_CATEGORIA = {"credito": "ub_cred", "milhas": "ub_milhas", "financas": "ub_fin", "seguranca": "ub_seg"}
+
+import aprender_ini_credito as _credito  # noqa: E402
+
+for _cat, _m in (("credito", _credito),):
+    FONTES_NOVAS.update(_m.FONTES)
+    AULAS.extend(_m.AULAS)
+    LICOES.extend(_m.LICOES)
+    REESCRITAS.update(_m.REESCRITAS)
+    _u = next(u for u in UNIDADES if u["id"] == _TRILHA_DA_CATEGORIA[_cat])
+    _u["licoes"] = list(_m.NOVAS)                      # a ordem pedagógica da trilha vem do módulo (inclui a lição-piloto)

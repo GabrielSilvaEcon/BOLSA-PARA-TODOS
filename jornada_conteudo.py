@@ -116,6 +116,18 @@ for _m in MODULOS_NOVOS:
     UNIDADES.extend(_m.UNIDADES)
     LICOES.extend(_m.LICOES)
     _E.POR_ID.update({_a["id"]: _a for _a in _m.AULAS})
+# lições existentes reescritas para iniciantes: mesmo id (o progresso não se perde), aula e perguntas novas
+_LICAO_AUX = {_l["id"]: _l for _l in LICOES}
+for _id, _r in _AB.REESCRITAS.items():
+    _l = _LICAO_AUX[_id]
+    _velha = _l["aula"]                       # a aula antiga sai (a lição agora tem a aula nova)
+    _E.POR_ID.pop(_velha, None)
+    for _m in MODULOS_NOVOS:
+        _m.AULAS[:] = [_a for _a in _m.AULAS if _a["id"] != _velha]
+    _l["aula"] = _r["aula"]
+    _l["exercicios"] = _r["exercicios"]
+    if _r.get("titulo"):
+        _l["titulo"] = _r["titulo"]
 NIVEIS_NOVOS = {k: v for _m in MODULOS_NOVOS for k, v in _m.NIVEIS.items()}
 
 # ---- índices (ids dos exercícios são gerados: <lição>_<n>)

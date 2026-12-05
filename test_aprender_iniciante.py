@@ -8,10 +8,11 @@ import educacao as ED
 import jornada_conteudo as J
 
 LICOES = [J.LICAO_POR_ID[i] for u in AB.UNIDADES for i in u["licoes"]]
+TODAS = LICOES + [J.LICAO_POR_ID[i] for i in AB.REESCRITAS]            # novas + existentes reescritas
 
 
-def test_quatro_licoes_piloto_no_comeco_das_areas():
-    assert len(LICOES) == 4
+def test_licoes_novas_no_comeco_das_areas():
+    assert {"lb_para_onde", "lb_debito_credito", "lb_pontos_milhas", "lb_golpe_pix"} <= {l["id"] for l in LICOES}
     assert AA.unidades_da_area("financas")[0]["id"] == "ub_fin"
     assert [u["id"] for u in AA.unidades_da_area("cartoes")][:2] == ["ub_cred", "ub_milhas"]
     assert AA.unidades_da_area("especializacoes")[0]["id"] == "ub_seg"
@@ -19,7 +20,7 @@ def test_quatro_licoes_piloto_no_comeco_das_areas():
 
 
 def test_cada_licao_tem_cinco_perguntas_validas():
-    for l in LICOES:
+    for l in TODAS:
         assert len(l["exercicios"]) == 5, l["id"]
         for e in l["exercicios"]:
             assert e["tipo"] in J.TIPOS and len(e["explicacao"]) > 40
@@ -28,7 +29,7 @@ def test_cada_licao_tem_cinco_perguntas_validas():
 
 
 def test_toda_pergunta_tem_fonte_e_data():
-    for l in LICOES:
+    for l in TODAS:
         for e in l["exercicios"]:
             assert e["fonte"] and all(k in E.FONTES for k in e["fonte"]), e["id"]
             assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", e["validado"]), e["id"]
@@ -36,15 +37,22 @@ def test_toda_pergunta_tem_fonte_e_data():
 
 
 def test_nenhuma_pergunta_pede_conta():
-    for l in LICOES:
+    for l in TODAS:
         for e in l["exercicios"]:
             texto = " ".join([e["pergunta"]] + list(e.get("opcoes", [])) + [a + b for a, b in e.get("pares", [])] + list(e.get("itens", [])))
             assert not re.search(r"\d", texto), (e["id"], texto)           # sem número no enunciado nem nas alternativas
 
 
 def test_aulas_completas_e_perguntas_sem_repeticao():
-    for l in LICOES:
+    for l in TODAS:
         a = E.POR_ID[l["aula"]]
         assert len(ED.texto_aula(a, "iniciante")) > 600 and "Em uma frase" in ED.texto_aula(a, "iniciante")
     todas = [e["pergunta"] for x in J.LICOES for e in x["exercicios"]]
     assert len(todas) == len(set(todas))
+
+
+def test_uma_aula_por_licao_e_trilha_sem_ids_soltos():
+    ids = [i for u in AB.UNIDADES for i in u["licoes"]]
+    assert len(ids) == len(set(ids)) and all(i in J.LICAO_POR_ID for i in ids)
+    assert all(J.LICAO_POR_ID[i]["unidade"] in {u["id"] for u in AB.UNIDADES} for i in ids)
+    assert all(l["aula"] in E.POR_ID for l in TODAS)
