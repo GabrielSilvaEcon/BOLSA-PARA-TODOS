@@ -62,7 +62,7 @@ def test_fase2_educacao_financeira_e_cartoes():
 
 
 def test_fase3_trading_investimentos_e_nivelamento(cli):
-    assert [u["id"] for u in AA.mapa_area({}, "trading")] == ["ut_bolsa", "ut_grafico", "ut_wyckoff", "ut_gestao"]
+    assert [u["id"] for u in AA.mapa_area({}, "trading")] == ["ub_trade", "ut_bolsa", "ut_grafico", "ut_wyckoff", "ut_gestao"]
     inv = [u["id"] for u in AA.mapa_area({}, "investimentos")]
     assert inv[:2] == ["u_rf", "ui_rf_pratica"] and "ui_gestao" in inv                 # trilhas novas perto do assunto
     assert AA.tem_nivelamento("financas") and not AA.tem_nivelamento("certificacoes")
@@ -81,10 +81,10 @@ def test_fase3_trading_investimentos_e_nivelamento(cli):
             primeira = False
         r = cli.post("/aprender/responder", json={"id": ex["id"], "resposta": certa}).json()
         fim = r.get("fim")
-    assert fim["nivelamento"] and fim["xp"] == 0 and fim["recomendada"]["id"] == "ut_bolsa"
+    assert fim["nivelamento"] and fim["xp"] == 0 and fim["recomendada"]["id"] == "ub_trade"
     depois = cli.get("/aprender").json()["resumo"]
     assert depois["xp"] == antes["xp"] and depois["erros"] == antes["erros"]
-    assert cli.get("/aprender/area/trading").json()["recomendada"] == "ut_bolsa"
+    assert cli.get("/aprender/area/trading").json()["recomendada"] == "ub_trade"
     assert cli.post("/aprender/licao/nivel:certificacoes").status_code == 400
 
 
