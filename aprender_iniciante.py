@@ -171,10 +171,11 @@ REESCRITAS: dict[str, dict] = {}
 _TRILHA_DA_CATEGORIA = {"credito": "ub_cred", "milhas": "ub_milhas", "financas": "ub_fin", "seguranca": "ub_seg"}
 
 import aprender_ini_credito as _credito  # noqa: E402
+import aprender_ini_financas as _financas  # noqa: E402
 import aprender_ini_milhas as _milhas  # noqa: E402
 import aprender_ini_seguranca as _seguranca  # noqa: E402
 
-for _cat, _m in (("credito", _credito), ("milhas", _milhas), ("seguranca", _seguranca)):
+for _cat, _m in (("financas", _financas), ("credito", _credito), ("milhas", _milhas), ("seguranca", _seguranca)):
     FONTES_NOVAS.update(_m.FONTES)
     AULAS.extend(_m.AULAS)
     LICOES.extend(_m.LICOES)

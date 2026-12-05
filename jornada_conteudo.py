@@ -116,14 +116,17 @@ for _m in MODULOS_NOVOS:
     UNIDADES.extend(_m.UNIDADES)
     LICOES.extend(_m.LICOES)
     _E.POR_ID.update({_a["id"]: _a for _a in _m.AULAS})
+AULAS_SUBSTITUIDAS: set[str] = set()
 # lições existentes reescritas para iniciantes: mesmo id (o progresso não se perde), aula e perguntas novas
 _LICAO_AUX = {_l["id"]: _l for _l in LICOES}
 for _id, _r in _AB.REESCRITAS.items():
     _l = _LICAO_AUX[_id]
     _velha = _l["aula"]                       # a aula antiga sai (a lição agora tem a aula nova)
-    _E.POR_ID.pop(_velha, None)
-    for _m in MODULOS_NOVOS:
-        _m.AULAS[:] = [_a for _a in _m.AULAS if _a["id"] != _velha]
+    for _m in MODULOS_NOVOS:                  # só sai a aula de módulo; as da biblioteca antiga (edu_conteudo) continuam lá
+        if any(_a["id"] == _velha for _a in _m.AULAS):
+            _E.POR_ID.pop(_velha, None)
+            _m.AULAS[:] = [_a for _a in _m.AULAS if _a["id"] != _velha]
+    AULAS_SUBSTITUIDAS.add(_velha)
     _l["aula"] = _r["aula"]
     _l["exercicios"] = _r["exercicios"]
     if _r.get("titulo"):
