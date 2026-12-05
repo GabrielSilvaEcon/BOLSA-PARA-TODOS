@@ -1394,7 +1394,15 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
   /// a resposta certa (se errou) e a dica do TickerHunters.
   Widget _resultado(Map ex, Map r) {
     final ok = r['ok'] == true;
+    // a explicação fica no fim da lista: depois da animação, rola até ela para o jogador ler
+    final rolagem = ScrollController();
+    Future.delayed(const Duration(milliseconds: 700), () {
+      if (rolagem.hasClients && rolagem.position.maxScrollExtent > 0) {
+        rolagem.animateTo(rolagem.position.maxScrollExtent, duration: const Duration(milliseconds: 350), curve: Curves.easeOut);
+      }
+    });
     return ListView(
+      controller: rolagem,
       padding: const EdgeInsets.fromLTRB(14, 0, 14, 16),
       children: [
         TweenAnimationBuilder<double>(
