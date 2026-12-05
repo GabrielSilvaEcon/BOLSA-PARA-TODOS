@@ -2480,6 +2480,8 @@ def _apr_gravar(q: Quem, dados: dict, p: dict) -> None:
 def _apr_ex_tela(ex: dict) -> dict:
     """Exercício para a tela, SEM a resposta certa (ordenar e pares já vêm embaralhados)."""
     out = {"id": ex["id"], "tipo": ex["tipo"], "pergunta": ex["pergunta"]}
+    if ex.get("grafico"):                                  # figura didática desenhada pelo app (candles de exemplo)
+        out["grafico"] = ex["grafico"]
     if ex["tipo"] in ("escolha", "completar"):
         out["opcoes"] = list(ex["opcoes"])
     elif ex["tipo"] == "ordenar":
@@ -2549,7 +2551,7 @@ def aprender_aula(aid: str, q: Quem = Depends(quem)) -> dict:
     if not a:
         raise HTTPException(404, "aula não encontrada")
     _, p = _prog_estudo(q)
-    return {"titulo": a["titulo"], "min": a.get("min"), "texto": ED.texto_aula(a, p.get("modo") or "iniciante")}
+    return {"titulo": a["titulo"], "min": a.get("min"), "texto": ED.texto_aula(a, p.get("modo") or "iniciante"), "graficos": a.get("graficos") or []}
 
 
 @app.post("/aprender/licao/{lid}")

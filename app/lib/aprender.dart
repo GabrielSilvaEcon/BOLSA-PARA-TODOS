@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'animacoes.dart';
 import 'api.dart';
 import 'arte_cartao.dart';
+import 'grafico_didatico.dart';
 import 'navegacao.dart';
 import 'tour.dart';
 import 'trade.dart';
@@ -1068,6 +1069,8 @@ class _AulaTelaState extends State<AulaTela> {
                 if (d['min'] != null) Text('Leitura de ${d['min']} min', style: const TextStyle(color: _lilas)),
                 const SizedBox(height: 10),
                 ..._md('${d['texto'] ?? ''}'),
+                const SizedBox(height: 10),
+                for (final g in ((d['graficos'] as List?) ?? const []).whereType<Map>()) GraficoDidatico(spec: g.cast<String, dynamic>()),
               ],
             ),
     );
@@ -1295,6 +1298,7 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
           ]),
         ),
         const SizedBox(height: 16),
+        if (ex['grafico'] is Map) GraficoDidatico(spec: (ex['grafico'] as Map).cast<String, dynamic>()),
         ..._opcoesDe(ex, null),
       ],
     );
@@ -1442,6 +1446,7 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
           ]),
         ),
         const SizedBox(height: 12),
+        if (ex['grafico'] is Map) GraficoDidatico(spec: (ex['grafico'] as Map).cast<String, dynamic>(), altura: 180),
         ..._opcoesDe(ex, r),
         if (!ok) ...[
           const SizedBox(height: 4),
