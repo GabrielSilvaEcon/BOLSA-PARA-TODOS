@@ -106,14 +106,31 @@ import aprender_cpro_r as _ACPR  # noqa: E402
 import aprender_cripto as _AK  # noqa: E402
 import aprender_especializacoes as _AE  # noqa: E402
 import aprender_financas as _AF  # noqa: E402
+import aprender_iniciante as _AB  # noqa: E402
 import aprender_investimentos as _AI  # noqa: E402
 import aprender_trading as _AT  # noqa: E402
 
-MODULOS_NOVOS = (_AF, _AC, _AI, _AT, _AK, _AE, _ACPA, _ACPR, _ACPI)
+MODULOS_NOVOS = (_AF, _AC, _AI, _AT, _AK, _AE, _ACPA, _ACPR, _ACPI, _AB)
+_E.FONTES.update(_AB.FONTES_NOVAS)
 for _m in MODULOS_NOVOS:
     UNIDADES.extend(_m.UNIDADES)
     LICOES.extend(_m.LICOES)
     _E.POR_ID.update({_a["id"]: _a for _a in _m.AULAS})
+AULAS_SUBSTITUIDAS: set[str] = set()
+# lições existentes reescritas para iniciantes: mesmo id (o progresso não se perde), aula e perguntas novas
+_LICAO_AUX = {_l["id"]: _l for _l in LICOES}
+for _id, _r in _AB.REESCRITAS.items():
+    _l = _LICAO_AUX[_id]
+    _velha = _l["aula"]                       # a aula antiga sai (a lição agora tem a aula nova)
+    for _m in MODULOS_NOVOS:                  # só sai a aula de módulo; as da biblioteca antiga (edu_conteudo) continuam lá
+        if any(_a["id"] == _velha for _a in _m.AULAS):
+            _E.POR_ID.pop(_velha, None)
+            _m.AULAS[:] = [_a for _a in _m.AULAS if _a["id"] != _velha]
+    AULAS_SUBSTITUIDAS.add(_velha)
+    _l["aula"] = _r["aula"]
+    _l["exercicios"] = _r["exercicios"]
+    if _r.get("titulo"):
+        _l["titulo"] = _r["titulo"]
 NIVEIS_NOVOS = {k: v for _m in MODULOS_NOVOS for k, v in _m.NIVEIS.items()}
 
 # ---- índices (ids dos exercícios são gerados: <lição>_<n>)

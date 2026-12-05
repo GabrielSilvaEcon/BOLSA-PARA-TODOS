@@ -18,7 +18,7 @@ def test_toda_unidade_tem_area_e_nada_se_perde():
 
 
 def test_mapa_da_area_e_proxima_por_area():
-    m = AA.mapa_area({"l_risco": {"melhor": 1.0}}, "financas")
+    m = AA.mapa_area({"lb_para_onde": {"melhor": 1.0}}, "financas")
     ls = [l for u in m for l in u["licoes"]]
     assert ls[0]["estado"] == "concluida" and ls[1]["estado"] == "proxima"
     inv = [l for u in AA.mapa_area({}, "investimentos") for l in u["licoes"]]
@@ -39,7 +39,7 @@ def test_rotas(cli):
     d = cli.get("/aprender").json()
     assert "mapa" in d and len(d["areas"]) == len(AA.AREAS)            # o mapa antigo continua para apps antigos
     a = cli.get("/aprender/area/financas").json()
-    assert a["area"]["id"] == "financas" and a["mapa"][0]["id"] == "u_inicio" and "nivel" in a["mapa"][0]["licoes"][0]
+    assert a["area"]["id"] == "financas" and a["mapa"][0]["id"] == "ub_fin" and "nivel" in a["mapa"][0]["licoes"][0]
     c = cli.get("/aprender/area/certificacoes").json()
     assert [x["id"] for x in c["certificacoes"]] == ["cpa", "cpro_r", "cpro_i"]
     assert cli.get("/aprender/area/xyz").status_code == 404
@@ -50,8 +50,8 @@ def test_fase2_educacao_financeira_e_cartoes():
     import edu_conteudo as E
     import educacao as ED
     fin = AA.mapa_area({}, "financas")
-    assert [u["id"] for u in fin] == ["u_inicio", "uf_orc", "uf_cartao", "uf_dividas", "uf_patrimonio"]   # "Primeiros passos" continua primeiro
-    assert [u["id"] for u in AA.mapa_area({}, "cartoes")] == ["uc_intro", "uc_pontos", "uc_uso"]
+    assert [u["id"] for u in fin] == ["ub_fin", "u_inicio", "uf_orc", "uf_cartao", "uf_dividas", "uf_patrimonio"]   # "Comece por aqui" (iniciante) vem primeiro
+    assert [u["id"] for u in AA.mapa_area({}, "cartoes")] == ["ub_cred", "ub_milhas", "uc_intro", "uc_pontos", "uc_uso"]
     novas = [l for l in J.LICOES if l["unidade"].startswith(("uf_", "uc_"))]
     assert len(novas) == 24
     for l in novas:
@@ -91,9 +91,9 @@ def test_fase3_trading_investimentos_e_nivelamento(cli):
 def test_fase4_cripto_e_especializacoes():
     assert [u["id"] for u in AA.mapa_area({}, "cripto")] == ["uk_fund", "uk_seg", "uk_avanc"]
     esp = [u["id"] for u in AA.mapa_area({}, "especializacoes")]
-    assert esp == ["ue_mei", "ue_autonomo", "ue_familia", "ue_financiamento", "ue_aposentadoria", "ue_golpes", "ue_economia"]
+    assert esp == ["ub_seg", "ue_mei", "ue_autonomo", "ue_familia", "ue_financiamento", "ue_aposentadoria", "ue_golpes", "ue_economia"]
     r = {a["id"]: a for a in AA.resumo_areas({}, [])}
-    assert r["cripto"]["total"] == 8 and r["especializacoes"]["total"] == 21 and not r["cripto"]["em_breve"]
+    assert r["cripto"]["total"] == 8 and r["especializacoes"]["total"] == 28 and not r["cripto"]["em_breve"]
     assert AA.tem_nivelamento("cripto") and AA.tem_nivelamento("especializacoes")
 
 
