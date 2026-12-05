@@ -99,10 +99,10 @@ Q_DUAS = _g("velas", _velas(_LADO, 11), "Exemplo didático, não é preço real.
 
 G_ROMP_ALTA = _g("velas", _velas(_ROMP_ALTA, 10.5), "O preço passou da resistência para cima: rompimento de alta.",
                  linhas=[{"y": 13.3, "rotulo": "Resistência", "cor": "resistencia"}],
-                 pontos=[{"i": 7, "y": 14.0, "rotulo": "Rompimento", "lado": "acima"}])
+                 pontos=[{"i": 7, "y": 14.0, "rotulo": "Rompimento", "lado": "esq"}])
 G_ROMP_BAIXA = _g("velas", _velas(_ROMP_BAIXA, 12.5), "O preço passou do suporte para baixo: rompimento de baixa.",
                   linhas=[{"y": 10.8, "rotulo": "Suporte", "cor": "suporte"}],
-                  pontos=[{"i": 7, "y": 9.2, "rotulo": "Rompimento", "lado": "abaixo"}])
+                  pontos=[{"i": 7, "y": 9.2, "rotulo": "Rompimento", "lado": "esq"}])
 Q_ROMP_ALTA = _g("velas", _velas(_ROMP_ALTA, 10.5), "Exemplo didático, não é preço real.", linhas=[{"y": 13.3, "cor": "neutra"}])
 Q_ROMP_BAIXA = _g("velas", _velas(_ROMP_BAIXA, 12.5), "Exemplo didático, não é preço real.", linhas=[{"y": 10.8, "cor": "neutra"}])
 
@@ -161,7 +161,7 @@ AULAS = [
                    "muita gente que comprou mais barato aproveita para vender, e isso trava a alta. Se o teto for rompido, o preço pode subir mais.\n\n"
                    "**Em uma frase:** resistência é o teto onde a alta costuma parar."),
     dict(_A, id="ab_t_rompimento", titulo="Rompimento", min=4, fontes=["b3_breakout"], graficos=[G_ROMP_ALTA, G_ROMP_BAIXA],
-         iniciante="**Rompimento**, ou *breakout*, acontece quando o preço **passa de um suporte ou de uma resistência**.\n\n"
+         iniciante="**Rompimento**, ou \"breakout\", acontece quando o preço **passa de um suporte ou de uma resistência**.\n\n"
                    "**Rompimento de alta:** o preço ultrapassa a resistência, para cima. **Rompimento de baixa:** o preço fica abaixo do suporte. "
                    "Muita gente vê o rompimento como sinal de que a tendência pode continuar naquela direção.\n\n"
                    "Cuidado com o **falso rompimento**: o preço passa do nível por um instante e logo **volta** para a faixa anterior. "
