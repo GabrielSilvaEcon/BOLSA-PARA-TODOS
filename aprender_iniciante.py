@@ -172,8 +172,9 @@ _TRILHA_DA_CATEGORIA = {"credito": "ub_cred", "milhas": "ub_milhas", "financas":
 
 import aprender_ini_credito as _credito  # noqa: E402
 import aprender_ini_milhas as _milhas  # noqa: E402
+import aprender_ini_seguranca as _seguranca  # noqa: E402
 
-for _cat, _m in (("credito", _credito), ("milhas", _milhas)):
+for _cat, _m in (("credito", _credito), ("milhas", _milhas), ("seguranca", _seguranca)):
     FONTES_NOVAS.update(_m.FONTES)
     AULAS.extend(_m.AULAS)
     LICOES.extend(_m.LICOES)

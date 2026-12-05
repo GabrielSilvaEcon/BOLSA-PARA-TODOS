@@ -93,7 +93,7 @@ def test_fase4_cripto_e_especializacoes():
     esp = [u["id"] for u in AA.mapa_area({}, "especializacoes")]
     assert esp == ["ub_seg", "ue_mei", "ue_autonomo", "ue_familia", "ue_financiamento", "ue_aposentadoria", "ue_golpes", "ue_economia"]
     r = {a["id"]: a for a in AA.resumo_areas({}, [])}
-    assert r["cripto"]["total"] == 8 and r["especializacoes"]["total"] == 22 and not r["cripto"]["em_breve"]
+    assert r["cripto"]["total"] == 8 and r["especializacoes"]["total"] == 28 and not r["cripto"]["em_breve"]
     assert AA.tem_nivelamento("cripto") and AA.tem_nivelamento("especializacoes")
 
 
