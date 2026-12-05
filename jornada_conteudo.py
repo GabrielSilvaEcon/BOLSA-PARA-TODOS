@@ -106,10 +106,12 @@ import aprender_cpro_r as _ACPR  # noqa: E402
 import aprender_cripto as _AK  # noqa: E402
 import aprender_especializacoes as _AE  # noqa: E402
 import aprender_financas as _AF  # noqa: E402
+import aprender_iniciante as _AB  # noqa: E402
 import aprender_investimentos as _AI  # noqa: E402
 import aprender_trading as _AT  # noqa: E402
 
-MODULOS_NOVOS = (_AF, _AC, _AI, _AT, _AK, _AE, _ACPA, _ACPR, _ACPI)
+MODULOS_NOVOS = (_AF, _AC, _AI, _AT, _AK, _AE, _ACPA, _ACPR, _ACPI, _AB)
+_E.FONTES.update(_AB.FONTES_NOVAS)
 for _m in MODULOS_NOVOS:
     UNIDADES.extend(_m.UNIDADES)
     LICOES.extend(_m.LICOES)

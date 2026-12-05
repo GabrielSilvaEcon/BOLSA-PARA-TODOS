@@ -69,6 +69,9 @@ def nivel(lid: str) -> str:
 
 # Ordem das trilhas dentro da área, quando a ordem do conteúdo não é a melhor (trilhas novas perto do assunto que aprofundam).
 ORDEM_TRILHAS = {
+    "financas": ["ub_fin"],                      # trilhas "Comece por aqui" (iniciante) vêm primeiro em cada área
+    "cartoes": ["ub_cred", "ub_milhas"],
+    "especializacoes": ["ub_seg"],
     "investimentos": ["u_rf", "ui_rf_pratica", "u_onde", "u_carteira", "ui_gestao", "u_analise", "u_riscos", "u_imp"],
 }
 
