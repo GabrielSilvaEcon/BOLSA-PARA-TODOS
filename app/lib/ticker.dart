@@ -5,7 +5,6 @@ import 'api.dart';
 import 'aprender.dart' show FundoCidade;
 import 'cartas.dart';
 import 'colecao.dart';
-import 'navegacao.dart';
 import 'setups.dart' show revelarSetup;
 import 'ticker_duelo.dart';
 import 'ticker_online.dart';
@@ -13,7 +12,8 @@ import 'ticker_online.dart';
 export 'cartas.dart' show CartaTk, tkBase, valoresDoDuelo, dadosDoDuelo, CatalogoCartas, revelarCartas;
 
 /// Ticker Battle (como no app antigo, battle_app.py): cartas de ações com os indicadores REAIS (dividendos, ROE, P/L…).
-/// Central → Meu Baralho (5 cartas) → Duelo contra o Sistema (3 rodadas; você escolhe quais cartas entram) → Resultado com o Raio-X.
+/// Central (arte do Modo Multiplayer): DESAFIAR (duelo online), treinar contra o sistema, EDITAR DECK (Coleção) e Como funciona.
+/// Duelo contra o Sistema: 3 rodadas, você escolhe quais cartas entram → Resultado com o Raio-X.
 /// Quem decide tudo é o servidor (mesmas regras de battle.py): o app só manda "qual carta" e "qual indicador".
 class TickerTela extends StatefulWidget {
   const TickerTela({super.key, required this.api});
@@ -111,295 +111,141 @@ class _TickerTelaState extends State<TickerTela> {
     }
   }
 
+  static const _fundo = Color(0xFF020014);   // a cor das bordas da arte (roxo-noite quase preto): arte e fundo se emendam
+
   @override
   Widget build(BuildContext context) {
     final d = _d;
     return Scaffold(
-      backgroundColor: const Color(0xFF0A2755),
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          // mesmo fundo da tela do Trade Battle
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0xFF0A0A5A), Color(0xFF082F70), Color(0xFF05204E), Color(0xFF001738)],
-                stops: [0, 0.35, 0.7, 1],
-              ),
+      backgroundColor: _fundo,
+      body: RefreshIndicator(
+        onRefresh: _carregar,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                Entrada(ordem: 0, child: _heroi()),
+                if (d == null && _erro == null) const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator())),
+                if (_erro != null && d == null) Padding(padding: const EdgeInsets.all(12), child: _caixa(child: Text(_erro!, style: const TextStyle(color: Colors.white)))),
+                if (d != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 6, 10, 16),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      Entrada(ordem: 1, child: _deck(d)),
+                      const SizedBox(height: 10),
+                      Entrada(ordem: 2, child: _como(d)),
+                    ]),
+                  ),
+              ],
             ),
           ),
-          // fundo da arena do Ticker Battle (arte do Gabriel: touro × urso), parado atrás da página, com um véu para o texto ficar legível
-          const FundoCidade(),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0x33061730), Color(0x8C061730), Color(0x8C061730), Color(0x33061730)],
-                stops: [0, 0.3, 0.75, 1],
-              ),
+        ),
+      ),
+    );
+  }
+
+  /// Topo: a arte do Modo Multiplayer (urso de coroa, castelo e o botão DESAFIAR da própria arte, que abre o duelo online).
+  /// Embaixo do botão, no lugar do "procurando adversário" da arte: treinar contra o sistema (ou voltar ao duelo online aberto).
+  Widget _heroi() {
+    return LayoutBuilder(builder: (ctx, c) {
+      final w = c.maxWidth, h = w * 845 / 1008;
+      final topo = MediaQuery.of(ctx).padding.top;
+      return SizedBox(
+        width: w,
+        height: h,
+        child: Stack(children: [
+          Positioned.fill(child: Image.asset('assets/ticker/tk_heroi.webp', fit: BoxFit.cover, alignment: Alignment.topCenter)),
+          Positioned(                                         // o pé da arte se dissolve no fundo da tela (sem faixa)
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: h * 0.1,
+            child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00020014), _fundo]))),
+          ),
+          Positioned(
+            left: 4,
+            top: topo + 2,
+            child: IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, shadows: [Shadow(color: Colors.black, blurRadius: 6)])),
+          ),
+          // o botão DESAFIAR é o da arte: a área de toque fica exatamente sobre ele
+          Positioned(
+            left: w * 0.228,
+            width: w * 0.544,
+            top: h * 0.712,
+            height: h * 0.142,
+            child: Semantics(
+              button: true,
+              label: _ativa != null ? 'Voltar para o duelo online' : 'Desafiar',
+              child: Pressionavel(aoTocar: _ativa != null ? _voltarOnline : _online, child: const SizedBox.expand()),
             ),
           ),
-          RefreshIndicator(
-            onRefresh: _carregar,
+          Positioned(
+            left: 16,
+            right: 16,
+            top: h * 0.88,
             child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
-                  children: [
-                    Entrada(ordem: 0, child: _cabecalho()),
-                    if (d == null && _erro == null) const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator())),
-                    if (_erro != null && d == null) _caixa(child: Text(_erro!, style: const TextStyle(color: Colors.white))),
-                    if (d != null) ...[
-                      const SizedBox(height: 6),
-                      Entrada(
-                        ordem: 1,
-                        child: Row(children: [
-                          Expanded(child: Pressionavel(aoTocar: _jogar, child: Reflexo(raio: 14, child: Image.asset('assets/ticker/modo_sis.webp')))),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Pressionavel(
-                              aoTocar: _online,
-                              child: Reflexo(raio: 14, atraso: const Duration(milliseconds: 1900), child: Image.asset('assets/ticker/modo_on.webp')),
-                            ),
-                          ),
-                        ]),
-                      ),
-                      if (_ativa != null) ...[
-                        const SizedBox(height: 10),
-                        Pressionavel(
-                          aoTocar: _voltarOnline,
-                          child: Container(
-                            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(22),
-                              border: Border.all(color: const Color(0xFF26D07C), width: 2),
-                              gradient: const LinearGradient(colors: [Color(0xFF0E6B52), Color(0xFF0B3A40)]),
-                              boxShadow: const [BoxShadow(color: Color(0x6626D07C), blurRadius: 14)],
-                            ),
-                            child: const Row(children: [
-                              Icon(Icons.login_rounded, size: 28, color: Colors.white),
-                              SizedBox(width: 12),
-                              Expanded(child: Text('Voltar para o seu duelo online', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white))),
-                              Icon(Icons.chevron_right_rounded, size: 30, color: Colors.white),
-                            ]),
-                          ),
+              child: Pressionavel(
+                aoTocar: _ativa != null ? _voltarOnline : _jogar,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Container(width: 9, height: 9, decoration: BoxDecoration(shape: BoxShape.circle, color: _ativa != null ? const Color(0xFFFFC83A) : const Color(0xFF2EE86B))),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          _ativa != null ? 'Você tem um duelo online aberto · voltar' : (_iniciando ? 'Preparando o treino...' : 'Treinar contra o sistema'),
+                          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xFFD9E4FF)),
                         ),
-                      ],
-                      const SizedBox(height: 10),
-                      Entrada(ordem: 2, child: _linhaBaralho(d)),
-                      Entrada(ordem: 3, child: _secaoRanking()),
-                      const SizedBox(height: 10),
-                      Entrada(ordem: 4, child: _sobre(d)),
-                      const SizedBox(height: 6),
-                      Entrada(ordem: 5, child: _como(d)),
-                    ],
-                    const SizedBox(height: 6),
-                    Image.asset('assets/jogos/tb_chao.webp'),
-                  ],
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(Icons.chevron_right_rounded, size: 20, color: Color(0xFF8FB4F0)),
+                  ]),
                 ),
               ),
             ),
           ),
-        ],
-      ),
-    );
+        ]),
+      );
+    });
   }
 
-  // ---- topo: cartas, "Escolha seu modo de jogo" e o touro da arte (flutuando), como na tela do Trade Battle
-  Widget _cabecalho() {
-    return SizedBox(
-      height: 112,
-      child: Stack(clipBehavior: Clip.none, children: [
-        Positioned(
-          right: -8,
-          top: 0,
-          bottom: 0,
-          child: ShaderMask(
-            shaderCallback: (r) => const LinearGradient(colors: [Color(0x00000000), Color(0xFF000000)], stops: [0, 0.35]).createShader(r),
-            blendMode: BlendMode.dstIn,
-            child: ShaderMask(
-              shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF000000), Color(0x00000000)], stops: [0.8, 1]).createShader(r),
-              blendMode: BlendMode.dstIn,
-              child: Flutua(altura: 3, child: Image.asset('assets/jogos/tb_touro.webp', height: 112, fit: BoxFit.fitHeight)),
-            ),
-          ),
-        ),
-        Positioned(
-          left: 0,
-          top: 2,
-          child: IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
-        ),
-        Positioned(
-          left: 6,
-          top: 50,
-          right: 120,
-          child: Row(children: [
-            ClipOval(child: Image.asset('assets/ticker/pilha.webp', width: 46, height: 46, fit: BoxFit.cover)),
-            const SizedBox(width: 10),
-            const Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Ticker Battle', style: TextStyle(fontSize: 19, height: 1.1, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Color(0xCC000000), blurRadius: 6)])),
-                SizedBox(height: 3),
-                Text('Escolha seu modo de jogo', style: TextStyle(fontSize: 13, fontStyle: FontStyle.italic, color: lilas, shadows: [Shadow(color: Color(0xCC000000), blurRadius: 6)])),
-              ]),
-            ),
-          ]),
-        ),
-      ]),
-    );
-  }
-
-  // ---- Meu baralho (na barra roxa, como "Voltar para sua sala" do Trade Battle)
-  Widget _linhaBaralho(Map d) {
+  /// Card EDITAR DECK (a arte inteira, com o botão VER DECKS): abre a Coleção. Embaixo, como está o baralho.
+  Widget _deck(Map d) {
     final deck = ((d['deck'] as List?) ?? const []).cast<String>();
     final ok = d['valido'] == true;
-    return Pressionavel(
-      aoTocar: _baralho,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: ok ? const Color(0xFF4F88E6) : const Color(0xFFF2B84B), width: 2),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1C50A0), Color(0xFF0F3878)]),
-          boxShadow: const [BoxShadow(color: Color(0x804F88E6), blurRadius: 14)],
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            const Icon(Icons.style_rounded, size: 30, color: Color(0xFFDEEBFF)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Coleção · ${deck.length}/4 equipadas', style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: Colors.white)),
-                Text(ok ? 'Pronto para o duelo. Toque para evoluir e trocar.' : '${d['msg'] ?? 'Equipe suas cartas'}',
-                    style: TextStyle(fontSize: 12.2, color: ok ? const Color(0xFF8DF5C1) : const Color(0xFFFFD66B))),
-              ]),
-            ),
-            const Icon(Icons.chevron_right_rounded, size: 30, color: Colors.white),
-          ]),
-          if (deck.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            SizedBox(
-              height: CartaTk.alturaPara(56),
-              child: ListView(scrollDirection: Axis.horizontal, children: [
-                for (final c in ((d['equipadas'] as List?) ?? const []).cast<Map>())
-                  Padding(padding: const EdgeInsets.only(right: 6), child: CartaTk(tk: '${c['tk']}', largura: 56, dados: dadosDoDuelo(c), valores: valoresDoDuelo(c['ind']))),
-              ]),
-            ),
-          ],
-        ]),
-      ),
-    );
-  }
-
-  // ---- Ranking do Ticker Battle (mesmo bloco da tela do Trade Battle)
-  Widget _secaoRanking() {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Padding(
-        padding: const EdgeInsets.fromLTRB(4, 16, 0, 8),
-        child: Row(children: [
-          const Icon(Icons.bar_chart_rounded, size: 30, color: Color(0xFF9BBFFF)),
-          const SizedBox(width: 6),
-          const Expanded(
-            child: Text('Ranking do Ticker Battle', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)),
-          ),
-          Pressionavel(
-            aoTocar: () => abrirAba(3),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: const Color(0xFF6399F0), width: 1.5),
-                color: const Color(0x660F3878),
-              ),
-              child: const Text('Ver ranking completo ›', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.white)),
-            ),
-          ),
-        ]),
+      Semantics(
+        button: true,
+        label: 'Editar deck',
+        child: Pressionavel(aoTocar: _baralho, child: Reflexo(raio: 16, intervalo: const Duration(milliseconds: 5200), child: Image.asset('assets/ticker/tk_deck.webp'))),
       ),
-      Pressionavel(
-        aoTocar: () => abrirAba(3),
-        child: Reflexo(raio: 14, atraso: const Duration(milliseconds: 900), intervalo: const Duration(milliseconds: 4600), child: Image.asset('assets/jogos/tb_ranking.webp')),
-      ),
-      const Padding(
-        padding: EdgeInsets.only(top: 6, left: 4),
-        child: Text('Só duelos online contam para o ranking.', style: TextStyle(fontSize: 12, color: lilas)),
-      ),
+      const SizedBox(height: 6),
+      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Icon(ok ? Icons.check_circle_rounded : Icons.info_rounded, size: 16, color: ok ? const Color(0xFF8DF5C1) : const Color(0xFFFFD66B)),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(ok ? '${deck.length} cartas equipadas · pronto para o duelo' : '${d['msg'] ?? 'Equipe suas cartas na Coleção'}',
+              textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: ok ? const Color(0xFF8DF5C1) : const Color(0xFFFFD66B))),
+        ),
+      ]),
     ]);
   }
 
-  // ---- Sobre o Ticker Battle (quadro com ícones, como o do Trade Battle) + seus duelos
-  Widget _sobre(Map d) {
-    final h = (d['historico'] as Map?) ?? const {};
-    Widget col(Widget ic, String b, String t) => Expanded(
-          child: Column(children: [
-            SizedBox(height: 34, child: Center(child: ic)),
-            const SizedBox(height: 4),
-            FittedBox(fit: BoxFit.scaleDown, child: Text(b, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, color: Colors.white))),
-            Text(t, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10.5, height: 1.2, color: Color(0xFFB5C8E6))),
-          ]),
-        );
-    Widget img(String a) => ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.asset(a, height: 34));
-    Widget sep() => const VerticalDivider(width: 1, thickness: 1, color: Color(0x594F88E6));
-    Widget quadro(List<Widget> filhos) => Container(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: const Color(0xFF082552), border: Border.all(color: const Color(0x404F88E6))),
-          child: IntrinsicHeight(child: Row(children: filhos)),
-        );
-    return Container(
-      padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFF4F88E6), width: 2),
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF134188), Color(0xFF0B2C5E)]),
-        boxShadow: const [BoxShadow(color: Color(0x664F88E6), blurRadius: 14)],
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Padding(
-          padding: EdgeInsets.only(left: 4, bottom: 8),
-          child: Row(children: [
-            Icon(Icons.star_rounded, color: Color(0xFFFFC93C), size: 24),
-            SizedBox(width: 6),
-            Text('Sobre o Ticker Battle', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: Colors.white)),
-          ]),
-        ),
-        quadro([
-          col(img('assets/ticker/pilha.webp'), '4', 'cartas equipadas'),
-          sep(),
-          col(img('assets/jogos/tb_ic_graf.webp'), '3', 'P/L, DY e ROE'),
-          sep(),
-          col(img('assets/jogos/tb_ic_xp.webp'), '3 rodadas', 'de 5 cartas'),
-          sep(),
-          col(img('assets/jogos/tb_ic_jog.webp'), '1 × 1', 'online, vale ranking'),
-        ]),
-        const Padding(
-          padding: EdgeInsets.fromLTRB(4, 12, 0, 8),
-          child: Text('Seus duelos', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: Colors.white)),
-        ),
-        quadro([
-          col(const Icon(Icons.emoji_events_rounded, color: Color(0xFF26D07C), size: 28), '${h['vitoria'] ?? 0}', 'vitórias'),
-          sep(),
-          col(const Icon(Icons.handshake_rounded, color: Color(0xFFF2B84B), size: 28), '${h['empate'] ?? 0}', 'empates'),
-          sep(),
-          col(const Icon(Icons.close_rounded, color: Color(0xFFFF6B87), size: 28), '${h['derrota'] ?? 0}', 'derrotas'),
-        ]),
-      ]),
-    );
-  }
-
-  // ---- Como funciona (mesmo bloco da tela do Trade Battle)
+  // ---- Como funciona (roxo com borda, no tom da arte)
   Widget _como(Map d) => Container(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x556CA3FF)), color: const Color(0xCC0E1F3A)),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFF5B3FB0), width: 1.4), color: const Color(0xE0160B3A)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           InkWell(
             onTap: () => setState(() => _comoAberto = !_comoAberto),
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Row(children: [
-                const Icon(Icons.help_outline, size: 20, color: Colors.white),
+                const Icon(Icons.help_outline, size: 22, color: Color(0xFFC59BFF)),
                 const SizedBox(width: 8),
                 const Expanded(child: Text('Como funciona', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white))),
                 Icon(_comoAberto ? Icons.expand_less : Icons.expand_more, color: Colors.white),
