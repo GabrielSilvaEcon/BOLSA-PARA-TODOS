@@ -15,18 +15,17 @@ import 'mercado.dart';
 import 'missoes.dart';
 import 'navegacao.dart';
 import 'ranking.dart' show RankingTela, rankingPedido;
-import 'social.dart';
 import 'ticker.dart';
 import 'tour.dart';
 import 'trade.dart';
 
 /// Tela inicial (a "capa" do jogo), igual à arte de referência, sem rolagem:
-///   1. placa do jogador (escudo, nome e divisão) e quadro com IBOV e Dólar do dia
+///   1. placa do jogador (escudo, nome e divisão) e quadro com o saldo da Carteira em T$
 ///   2. o urso do joinha e a placa do Desafio do dia (contagem e se você já jogou)
 ///   3. os botões grandes do Trade Battle e do Ticker Battle
 ///   4. lista (Cenário, Torneio, Carteira, Missões, Loja), a liga no centro (escudo com louros, faixa da divisão, troféus e barra)
 ///      e, à direita, Mercado em Alta/Baixa e a melhor nota do Desafio
-///   5. faixa de convite que alterna: Bora jogar Trade Battle? / Ticker Battle? / Bora duelar? (amigos)
+///   5. faixa de cotações do dia (IBOV e Dólar)
 /// Dados: `GET /eu` e `GET /home` (indicadores, missões, cenário, desafio, troféus, torneio e pedidos de amizade).
 class HomeTela extends StatefulWidget {
   const HomeTela({super.key, required this.api});
@@ -39,7 +38,6 @@ class HomeTela extends StatefulWidget {
 const _verde = Color(0xFF2EE88A);
 const _vermelho = Color(0xFFFF4D5E);
 const _ouro = Color(0xFFF7C84A);
-const _ouroEscuro = Color(0xFF8A4E00);
 const _azulBorda = Color(0xFF2E5AB0);
 const _texto2 = Color(0xFFC9D8FF);
 
@@ -94,6 +92,9 @@ class _HomeTelaState extends State<HomeTela> {
       widget.api.get('/home/cotacoes').then((c) {
         if (mounted) setState(() => _cot = ((c['hoje'] as List?) ?? const []).cast<Map>());
       }).catchError((_) {});
+      widget.api.get('/carteira').then((c) {
+        if (mounted) setState(() => _cart = c);
+      }).catchError((_) {});
       final r = await Future.wait([widget.api.get('/eu'), widget.api.get('/home').catchError((_) => <String, dynamic>{})]);
       if (mounted) {
         setState(() {
@@ -122,6 +123,7 @@ class _HomeTelaState extends State<HomeTela> {
   String get _jogo => '${_comp['jogo'] ?? 'trade'}';
   Map get _div => (_comp['divisao'] as Map?) ?? const {};
   List<Map> _cot = const [];
+  Map _cart = const {};   // /carteira: saldo em T\$ mostrado no topo
   List<Map> get _hoje => _cot;
 
   /// Marca um elemento para o tour guiado (sem id, devolve o próprio elemento).
@@ -174,7 +176,7 @@ class _HomeTelaState extends State<HomeTela> {
                               const SizedBox(height: 8),
                               Entrada(ordem: 2, child: _meio()),
                               const SizedBox(height: 8),
-                              Entrada(ordem: 3, child: _Convite(abrir: _abrir, api: widget.api, pedidos: ((_home?['amigos'] as Map?)?['pedidos'] as num?)?.toInt() ?? 0)),
+                              Entrada(ordem: 3, child: _cotacoes()),
                             ]),
                 ),
               );
@@ -196,22 +198,6 @@ class _HomeTelaState extends State<HomeTela> {
 
   // ---- 1. placa do jogador e IBOV/Dólar
   Widget _topo() {
-    Widget linha(Map it, String rot) {
-      final v = it['var'];
-      final cor = v is num ? (v >= 0 ? _verde : _vermelho) : _ouro;
-      return FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Row(children: [
-          Text('$rot ', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Colors.white)),
-          Text('${it['valor']} ', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Colors.white)),
-          Text(v is num ? '${v >= 0 ? '▲ +' : '▼ '}${v.toStringAsFixed(2).replaceAll('.', ',')}%' : '', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: cor)),
-        ]),
-      );
-    }
-
-    final ibov = _hoje.where((x) => x['rotulo'] == 'Ibovespa').firstOrNull;
-    final dolar = _hoje.where((x) => x['rotulo'] == 'Dólar').firstOrNull;
     return SizedBox(
       height: 60,
       child: Row(children: [
@@ -243,20 +229,31 @@ class _HomeTelaState extends State<HomeTela> {
         Expanded(
           flex: 10,
           child: Pressionavel(
-            aoTocar: () => _abrir(CenarioTela(api: widget.api)),
+            aoTocar: () => _abrir(CarteiraTela(api: widget.api)),
             child: Container(
               margin: const EdgeInsets.symmetric(vertical: 2),
               padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
               decoration: _painel(raio: 18),
               child: Row(children: [
-                Image.asset('assets/home/ic_grafico.webp', width: 34),
+                Image.asset('assets/home/ic_carteira.webp', width: 34),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: ibov == null && dolar == null
-                      ? const Text('Cotações já voltam', style: TextStyle(fontSize: 11, color: _texto2))
+                  child: _cart['patrimonio'] is! num
+                      ? const Text('Saldo já volta', style: TextStyle(fontSize: 11, color: _texto2))
                       : Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                          if (ibov != null) linha(ibov, 'IBOV'),
-                          if (dolar != null) linha(dolar, 'Dólar'),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Row(children: [
+                              const Text('Saldo ', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Colors.white)),
+                              Text(_ts(_cart['patrimonio']), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: _ouro)),
+                            ]),
+                          ),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text('Livre ${_ts(_cart['disponivel'])}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: _texto2)),
+                          ),
                         ]),
                 ),
               ]),
@@ -264,6 +261,60 @@ class _HomeTelaState extends State<HomeTela> {
           ),
         ),
       ]),
+    );
+  }
+
+  /// "T$ 1.234,56" (a moeda da Carteira do jogo).
+  String _ts(Object? v) {
+    if (v is! num) return '—';
+    final c = (v.abs() * 100).round();
+    final int = (c ~/ 100).toString();
+    final b = StringBuffer();
+    for (var i = 0; i < int.length; i++) {
+      if (i > 0 && (int.length - i) % 3 == 0) b.write('.');
+      b.write(int[i]);
+    }
+    return '${v < 0 ? '−' : ''}T\$ $b,${(c % 100).toString().padLeft(2, '0')}';
+  }
+
+  // ---- 5. cotações do dia (IBOV e Dólar) no pé da tela
+  Widget _cotacoes() {
+    Widget linha(Map it, String rot) {
+      final v = it['var'];
+      final cor = v is num ? (v >= 0 ? _verde : _vermelho) : _ouro;
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Row(children: [
+          Text('$rot ', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white)),
+          Text('${it['valor']} ', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: Colors.white)),
+          Text(v is num ? '${v >= 0 ? '▲ +' : '▼ '}${v.toStringAsFixed(2).replaceAll('.', ',')}%' : '', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: cor)),
+        ]),
+      );
+    }
+
+    final ibov = _hoje.where((x) => x['rotulo'] == 'Ibovespa').firstOrNull;
+    final dolar = _hoje.where((x) => x['rotulo'] == 'Dólar').firstOrNull;
+    return Pressionavel(
+      aoTocar: () => _abrir(CenarioTela(api: widget.api)),
+      child: Container(
+        height: 70,
+        padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+        decoration: _painel(raio: 18),
+        child: Row(children: [
+          Image.asset('assets/home/ic_grafico.webp', width: 48),
+          const SizedBox(width: 10),
+          Expanded(
+            child: ibov == null && dolar == null
+                ? const Text('Cotações já voltam', style: TextStyle(fontSize: 13, color: _texto2))
+                : Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+                    if (ibov != null) linha(ibov, 'IBOV'),
+                    if (dolar != null) linha(dolar, 'Dólar'),
+                  ]),
+          ),
+          const Icon(Icons.chevron_right_rounded, color: _texto2, size: 26),
+        ]),
+      ),
     );
   }
 
@@ -351,41 +402,48 @@ class _HomeTelaState extends State<HomeTela> {
   Widget _jogos() => SizedBox(
         height: 72,
         child: Row(children: [
-          Expanded(child: TourAlvo(id: 'home_trade', child: _botaoJogo('assets/home/btn_trade.webp', 'TRADE', 'BATTLE', () => _abrir(TradeTela(api: widget.api)), 0))),
+          Expanded(child: TourAlvo(id: 'home_trade', child: _botaoJogo('assets/home/arte_trade.webp', const Color(0xFF2E6BE0), const [Color(0xFF14346F), Color(0xFF0A1A42)], 'TRADE', 'BATTLE', () => _abrir(TradeTela(api: widget.api)), 0))),
           const SizedBox(width: 8),
-          Expanded(child: _botaoJogo('assets/home/btn_ticker.webp', 'TICKER', 'BATTLE', () => _abrir(TickerTela(api: widget.api)), 1)),
+          Expanded(child: _botaoJogo('assets/home/arte_ticker.webp', const Color(0xFF8A4DE0), const [Color(0xFF3A1D78), Color(0xFF1B0F45)], 'TICKER', 'BATTLE', () => _abrir(TickerTela(api: widget.api)), 1)),
         ]),
       );
 
-  Widget _botaoJogo(String arte, String l1, String l2, VoidCallback f, int i) => Pressionavel(
+  Widget _botaoJogo(String arte, Color borda, List<Color> fundo, String l1, String l2, VoidCallback f, int i) => Pressionavel(
         aoTocar: f,
         child: Reflexo(
           raio: 14,
           atraso: Duration(milliseconds: 900 * i),
-          child: Stack(fit: StackFit.expand, children: [
-            Image.asset(arte, fit: BoxFit.fill),
-            Positioned(
-              left: 0,
-              right: 6,
-              top: 0,
-              bottom: 0,
-              child: Row(children: [
-                const Spacer(flex: 9),
-                Expanded(
-                  flex: 11,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                      _tituloJogo(l1, 22, cores: _branco),
-                      _tituloJogo(l2, 22),
-                    ]),
-                  ),
-                ),
-                const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 32, shadows: [Shadow(color: Colors.black54, offset: Offset(0, 2))]),
-              ]),
+          child: Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: fundo),
+              border: Border.all(color: borda, width: 2),
+              boxShadow: const [BoxShadow(color: Color(0x99000814), offset: Offset(0, 4), blurRadius: 8)],
             ),
-          ]),
+            child: Row(children: [
+              Expanded(flex: 9, child: Image.asset(arte, fit: BoxFit.cover, height: double.infinity, alignment: Alignment.center)),
+              Expanded(
+                flex: 11,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 4),
+                  child: Row(children: [
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                          _tituloJogo(l1, 22, cores: _branco),
+                          _tituloJogo(l2, 22),
+                        ]),
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 30, shadows: [Shadow(color: Colors.black54, offset: Offset(0, 2))]),
+                  ]),
+                ),
+              ),
+            ]),
+          ),
         ),
       );
 
@@ -539,37 +597,32 @@ class _HomeTelaState extends State<HomeTela> {
     );
   }
 
+  /// Botão para pesquisar ativos e analisar (abre o Mercado). Não afirma alta nem baixa: isso fica no card das cotações.
   Widget _mercado() {
-    final ibov = _hoje.where((x) => x['rotulo'] == 'Ibovespa').firstOrNull;
-    final v = ibov?['var'];
-    final alta = v is! num || v >= 0;
-    final cor = v is! num ? _texto2 : (alta ? _verde : _vermelho);   // sem cotação ainda: não afirma direção nenhuma
     return Pressionavel(
       aoTocar: () => _abrir(MercadoTela(api: widget.api)),
       child: Container(
         clipBehavior: Clip.antiAlias,
-        decoration: _painel(borda: alta ? const Color(0xFF2FB874) : const Color(0xFFD8475A), cores: alta ? const [Color(0xFF0D3B44), Color(0xFF082A30)] : const [Color(0xFF451421), Color(0xFF2A0A14)]),
+        decoration: _painel(borda: const Color(0xFF2FB874), cores: const [Color(0xFF0D3B44), Color(0xFF082A30)]),
         child: Stack(fit: StackFit.expand, children: [
           Positioned(
             left: 0,
             right: 0,
             bottom: 0,
             top: 62,
-            child: ColorFiltered(
-              colorFilter: alta ? const ColorFilter.mode(Colors.transparent, BlendMode.dst) : const ColorFilter.matrix([1.1, 0, 0, 0, 0, 0, 0.45, 0, 0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0, 1, 0]),
-              child: Image.asset('assets/home/touro_mercado.webp', fit: BoxFit.cover, alignment: Alignment.bottomRight),
-            ),
+            child: Image.asset('assets/home/touro_mercado.webp', fit: BoxFit.cover, alignment: Alignment.bottomRight),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(9, 6, 8, 6),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(9, 6, 8, 6),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              FittedBox(child: Text(v is! num ? 'Mercado' : (alta ? 'Mercado em Alta' : 'Mercado em Baixa'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white))),
+              FittedBox(child: Text('Pesquisar ativos', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white))),
+              FittedBox(child: Text('para analisar', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _texto2))),
+              SizedBox(height: 2),
               FittedBox(
                 child: Row(children: [
-                  Icon(v is! num ? Icons.show_chart_rounded : (alta ? Icons.trending_up_rounded : Icons.trending_down_rounded), color: cor, size: 30),
-                  const SizedBox(width: 4),
-                  Text(v is num ? '${alta ? '+' : ''}${v.toStringAsFixed(2).replaceAll('.', ',')}%' : '—',
-                      style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: cor, shadows: const [Shadow(color: Colors.black, offset: Offset(0, 2), blurRadius: 3)])),
+                  Icon(Icons.search_rounded, color: _verde, size: 30),
+                  SizedBox(width: 4),
+                  Text('Buscar', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: _verde, shadows: [Shadow(color: Colors.black, offset: Offset(0, 2), blurRadius: 3)])),
                 ]),
               ),
             ]),
@@ -691,96 +744,4 @@ class _Faixa extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-/// Faixa de convite no pé da tela, com o urso do celular: alterna sozinha entre jogar Trade Battle, Ticker Battle e duelar com um amigo.
-class _Convite extends StatefulWidget {
-  const _Convite({required this.abrir, required this.api, required this.pedidos});
-  final Future<void> Function(Widget) abrir;
-  final Api api;
-  final int pedidos;
-
-  @override
-  State<_Convite> createState() => _ConviteState();
-}
-
-class _ConviteState extends State<_Convite> {
-  int _i = 0;
-  Timer? _t;
-
-  @override
-  void initState() {
-    super.initState();
-    _t = Timer.periodic(const Duration(seconds: 6), (_) {
-      if (mounted) setState(() => _i = (_i + 1) % 3);
-    });
-  }
-
-  @override
-  void dispose() {
-    _t?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final (l1, l2, sub, tela) = switch (_i) {
-      0 => ('BORA JOGAR', 'TRADE BATTLE?', 'Teste suas estratégias contra outros jogadores!', TradeTela(api: widget.api) as Widget),
-      1 => ('BORA JOGAR', 'TICKER BATTLE?', 'Monte seu deck e vença o duelo de indicadores!', TickerTela(api: widget.api) as Widget),
-      _ => ('BORA', 'DUELAR?', widget.pedidos > 0 ? 'Você tem ${widget.pedidos} pedido(s) de amizade!' : 'Desafie um amigo e ganhe troféus!', SocialTela(api: widget.api) as Widget),
-    };
-    return Pressionavel(
-      aoTocar: () => widget.abrir(tela),
-      child: Container(
-        height: 70,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          gradient: const LinearGradient(colors: [Color(0xFF6A2FD0), Color(0xFF2A2A8A), Color(0xFF14286A)], stops: [0, 0.4, 1]),
-          border: Border.all(color: const Color(0xFF5B7BE0), width: 1.8),
-          boxShadow: const [BoxShadow(color: Color(0x99000814), offset: Offset(0, 4), blurRadius: 8)],
-        ),
-        child: Row(children: [
-          Image.asset('assets/home/banner_urso.webp', fit: BoxFit.cover, height: 70, width: 128, alignment: Alignment.centerLeft),
-          Expanded(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 400),
-              transitionBuilder: (w, a) => FadeTransition(opacity: a, child: SlideTransition(position: Tween(begin: const Offset(0.15, 0), end: Offset.zero).animate(a), child: w)),
-              child: Column(
-                key: ValueKey(_i),
-                crossAxisAlignment: CrossAxisAlignment.center,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  FittedBox(child: _tituloJogo(l1, 18, cores: _branco)),
-                  FittedBox(child: _tituloJogo(l2, 18)),
-                  const SizedBox(height: 1),
-                  FittedBox(child: Text(sub, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Colors.white))),
-                ],
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: Reflexo(
-              raio: 14,
-              intervalo: const Duration(milliseconds: 3000),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE27A), Color(0xFFF5A623)]),
-                  border: Border.all(color: _ouroEscuro, width: 2),
-                  boxShadow: const [BoxShadow(color: _ouroEscuro, offset: Offset(0, 3))],
-                ),
-                child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text('Entrar', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF4A2800))),
-                  Icon(Icons.chevron_right_rounded, color: Color(0xFF4A2800), size: 26),
-                ]),
-              ),
-            ),
-          ),
-        ]),
-      ),
-    );
-  }
 }

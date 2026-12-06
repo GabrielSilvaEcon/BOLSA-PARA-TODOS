@@ -8,8 +8,8 @@ import 'sala.dart';
 import 'ticker_online.dart' show BuscaTela;
 import 'setups.dart';
 
-/// Tela inicial do Trade Battle, montada com a arte do Gabriel: título e touro com as três durações (Rápida, Intermediária, Longa),
-/// Jogar Solo / Encontrar adversário (busca online; amigos se desafiam em Meus Amigos), ranking do jogo, "Sobre o Trade Battle" e "Como funciona".
+/// Tela inicial do Trade Battle sobre a arte da arena (urso de coroa e escudo TRADE BATTLE): BATALHAR (busca online; amigos se desafiam em Meus Amigos),
+/// os dois modos (Partida Rápida e Ao Vivo), Meus Setups e "Como funciona".
 /// As partes da arte são botões de verdade e ganham vida com animações (entrada em sequência, moldura pulsando, reflexo, toque com mola).
 /// Dados do servidor (`GET /trade/central`).
 class TradeTela extends StatefulWidget {
@@ -111,7 +111,7 @@ class _TradeTelaState extends State<TradeTela> {
     );
   }
 
-  static const _fundo = Color(0xFF050E2C);
+  static const _fundo = Color(0xFF120A2C);   // roxo-noite da arena
 
   /// Sair de uma partida que ficou aberta (não deu para acompanhar, o app fechou...) e voltar a poder procurar outra.
   Future<void> _desistir() async {
@@ -137,42 +137,55 @@ class _TradeTelaState extends State<TradeTela> {
   }
 
   /// Escolha do modo da batalha (travada enquanto há uma partida em andamento: BATALHAR volta para ela).
+  /// Botões no estilo da arte: degradê verde (Partida Rápida) ou vermelho (Ao Vivo) com moldura dourada; o escolhido fica aceso e marcado.
   Widget _modos(bool ativa) {
-    Widget opcao(String id, String titulo, String sub, Color cor) {
+    Widget opcao(String id, IconData ic, String titulo, String sub, List<Color> cores, Color icone) {
       final on = _corrida == id;
       return Expanded(
         child: Pressionavel(
           aoTocar: ativa ? null : () => setState(() => _corrida = id),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              color: on ? cor.withOpacity(0.28) : const Color(0x990A2250),
-              border: Border.all(color: on ? cor : const Color(0xFF2F5FA8), width: on ? 2 : 1.2),
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 200),
+            opacity: on ? 1 : 0.55,
+            child: Container(
+              height: 64,
+              padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: cores),
+                border: Border.all(color: on ? const Color(0xFFFFD25A) : const Color(0xFF9A7A3A), width: on ? 2.4 : 1.4),
+                boxShadow: on ? const [BoxShadow(color: Color(0x88FFC23A), blurRadius: 12)] : const [],
+              ),
+              child: Row(children: [
+                Icon(ic, color: icone, size: 30, shadows: const [Shadow(color: Colors.black54, offset: Offset(0, 2))]),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+                    FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(titulo, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15.5))),
+                    FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(sub, style: const TextStyle(color: Color(0xFFE9F1FF), fontSize: 11.5, fontWeight: FontWeight.w600))),
+                  ]),
+                ),
+                Icon(on ? Icons.check_circle_rounded : Icons.chevron_right_rounded, color: on ? const Color(0xFFFFD25A) : Colors.white, size: 22),
+              ]),
             ),
-            child: Column(children: [
-              Text(titulo, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: on ? 15 : 14)),
-              const SizedBox(height: 2),
-              Text(sub, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFB9D0F5), fontSize: 11.5)),
-            ]),
           ),
         ),
       );
     }
 
     return Row(children: [
-      opcao('rapida', 'PARTIDA RÁPIDA', 'gráfico gravado · ~6 min', const Color(0xFF2EE86B)),
+      opcao('rapida', Icons.flash_on_rounded, 'PARTIDA RÁPIDA', 'Gráfico gravado · ~6 min', const [Color(0xFF1E8A3E), Color(0xFF0D4A24)], const Color(0xFFFFD84A)),
       const SizedBox(width: 10),
-      opcao('vivo', '🔴 AO VIVO', 'cripto de agora · 30 min', const Color(0xFFFF5C7A)),
+      opcao('vivo', Icons.sensors_rounded, 'AO VIVO', 'Cripto de agora · ~30 min', const [Color(0xFF8A1E3A), Color(0xFF3A0A2A)], const Color(0xFFFF5C7A)),
     ]);
   }
 
-  // ---- capa: a arte do Trade Battle (logo, touro e arena) com o botão BATALHAR hexagonal dourado sobre a base da arena
+  // ---- capa: a arena do Trade Battle (urso de coroa, escudo e telões) com o botão BATALHAR hexagonal dourado sobre a base da arena
   Widget _capa(bool ativa) {
     return LayoutBuilder(builder: (context, c) {
       final w = c.maxWidth;
       final tela = MediaQuery.of(context).size.height;
-      final h = (w * 788 / 1024).clamp(0.0, tela * 0.62);          // em telas largas a arte é cortada nas laterais em vez de ficar pequena
+      final h = (w * 1023 / 1024).clamp(0.0, tela * 0.6);          // em telas largas a arte é cortada nas laterais em vez de ficar pequena
       final bw = (w * 0.86).clamp(0.0, 560.0);
       final bh = (bw * 0.24).clamp(96.0, 132.0);
       return SizedBox(
@@ -188,7 +201,7 @@ class _TradeTelaState extends State<TradeTela> {
               child: ShaderMask(
                 shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF000000), Color(0xFF000000), Color(0x00000000)], stops: [0, 0.78, 1]).createShader(r),
                 blendMode: BlendMode.dstIn,
-                child: Image.asset('assets/jogos/tb_capa.webp', width: w, height: h, fit: BoxFit.cover, alignment: Alignment.topCenter),
+                child: Image.asset('assets/jogos/tb_capa_arena.webp', width: w, height: h, fit: BoxFit.cover, alignment: Alignment.topCenter),
               ),
             ),
             Positioned(left: (w - bw) / 2, width: bw, bottom: 0, height: bh, child: _botaoBatalhar(ativa)),
@@ -235,14 +248,14 @@ class _TradeTelaState extends State<TradeTela> {
             padding: const EdgeInsets.symmetric(horizontal: 8),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: s != null ? const Color(0xFF3DFFB0) : const Color(0xFF2F5FA8), width: s != null ? 2 : 1.4),
-              color: s != null ? const Color(0x331FA06C) : const Color(0x990A2250),
+              border: Border.all(color: s != null ? const Color(0xFF3DFFB0) : const Color(0xFFB08A3A), width: s != null ? 2 : 1.4),
+              color: s != null ? const Color(0x331FA06C) : const Color(0xAA1C0E40),
             ),
             child: s == null
                 ? const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Icon(Icons.add_circle_outline_rounded, size: 26, color: Color(0xFF8FB4F0)),
+                    Icon(Icons.add_circle_outline_rounded, size: 28, color: Color(0xFFFFD25A)),
                     SizedBox(height: 4),
-                    Text('Escolher setup', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFB9D0F5))),
+                    Text('Escolher setup', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white)),
                   ])
                 : Row(children: [
                     Icon(iconeDoSetup('${s['id']}'), size: 28, color: const Color(0xFF3DFFB0)),
@@ -273,8 +286,8 @@ class _TradeTelaState extends State<TradeTela> {
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0x886CA3FF)),
-        color: const Color(0xE60A1A40),
+        border: Border.all(color: const Color(0xFFC9962E), width: 1.6),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF0301660), Color(0xF01A0C3C)]),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -284,7 +297,7 @@ class _TradeTelaState extends State<TradeTela> {
             const SizedBox(width: 10),
             const Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('MEUS SETUPS', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white, letterSpacing: .4)),
+                Text('MEUS SETUPS', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, color: Color(0xFFFFD25A), letterSpacing: .4)),
                 Text('Seus setups ativos e evolução.', style: TextStyle(fontSize: 11.5, color: Color(0xFFB9D0F5))),
               ]),
             ),
@@ -340,8 +353,8 @@ class _TradeTelaState extends State<TradeTela> {
       margin: const EdgeInsets.only(top: 6),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0x556CA3FF)),
-        color: const Color(0xCC0E1F3A),
+        border: Border.all(color: const Color(0xFFC9962E), width: 1.4),
+        color: const Color(0xE01C0E40),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -352,7 +365,7 @@ class _TradeTelaState extends State<TradeTela> {
               padding: const EdgeInsets.all(12),
               child: Row(
                 children: [
-                  const Icon(Icons.help_outline, size: 20, color: Colors.white),
+                  const Icon(Icons.help_outline, size: 22, color: Color(0xFFFFD25A)),
                   const SizedBox(width: 8),
                   const Expanded(child: Text('Como funciona', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white))),
                   Icon(_comoAberto ? Icons.expand_less : Icons.expand_more, color: Colors.white),
@@ -387,7 +400,7 @@ class _TradeTelaState extends State<TradeTela> {
 }
 
 
-/// Moldura hexagonal dourada do botão BATALHAR (como na arte de referência): corpo escuro com brilho, borda dourada dupla e luz azul em volta.
+/// Moldura hexagonal dourada do botão BATALHAR (como na arte de referência): corpo roxo, borda dourada dupla e brilho dourado em volta.
 class _HexDourado extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -401,10 +414,10 @@ class _HexDourado extends CustomPainter {
       ..lineTo(d, h / 2)
       ..close();
     final ext = hex(2);
-    canvas.drawPath(ext, Paint()..color = const Color(0x883DA0FF)..maskFilter = const MaskFilter.blur(BlurStyle.outer, 14));
+    canvas.drawPath(ext, Paint()..color = const Color(0x99FFB52E)..maskFilter = const MaskFilter.blur(BlurStyle.outer, 14));
     canvas.drawPath(ext, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE08A), Color(0xFFB8741A), Color(0xFFFFC94A)]).createShader(Offset.zero & size));
     final int = hex(7);
-    canvas.drawPath(int, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF7A4B08), Color(0xFF2F1B02), Color(0xFF5B3806)]).createShader(Offset.zero & size));
+    canvas.drawPath(int, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF4E2096), Color(0xFF1E0B45), Color(0xFF3A1670)]).createShader(Offset.zero & size));
     canvas.drawPath(hex(11), Paint()..style = PaintingStyle.stroke..strokeWidth = 1.6..color = const Color(0xFFFFD76A));
   }
 
