@@ -1,55 +1,67 @@
-"""Troféus, divisões e temporadas dos jogos online (Trade Battle e Ticker Battle) · regras puras, sem banco e sem rede.
+"""Degraus, ligas e temporadas dos jogos online (Trade Battle e Ticker Battle) · regras puras, sem banco e sem rede.
 
-Cada jogo tem os seus troféus. Só partida ONLINE vale troféus (contra o sistema é treino). A conta segue a ideia do Elo:
-vencer quem tem mais troféus vale mais; perder para quem tem menos custa mais. Nunca fica abaixo de zero.
-Temporada = mês do calendário (horário de Brasília). Na virada, quem passou do Ouro volta metade do caminho até ele (todo
-mundo recomeça a disputa, sem perder tudo), e recebe uma vez o prêmio da MAIOR divisão alcançada na temporada que acabou.
+Cada jogo tem os seus degraus. Só partida ONLINE vale degrau (contra o sistema é treino). Vitória sobe 1 degrau, derrota desce 1, empate não muda.
+Cada liga tem 10 degraus e, a cada 5, há um DEGRAU DE OURO (5 e 10): ao chegar nele, a pessoa nunca mais desce abaixo dele na temporada.
+O campo `t` guardado é o degrau absoluto (0 a 59): liga = t // 10, degrau na liga = t % 10 + 1. (O nome do campo vem do tempo dos troféus.)
+Temporada = mês do calendário (horário de Brasília). Na virada, todo mundo volta ao degrau 1 e recebe uma vez o prêmio da MAIOR liga
+alcançada na temporada que acabou.
 Documento por conta: {"temp": "2026-11", "trade": {"t", "max"}, "ticker": {...}, "ids": [...], "premios": {temp: {...}}}
 """
 from __future__ import annotations
 
 JOGOS = ("trade", "ticker")
-K = 40                         # tamanho máximo de um ganho ou perda numa partida entre iguais é K/2
-MIN_GANHO = 8                  # vencer sempre dá pelo menos isso; perder tira pelo menos isso (quando há troféus)
+DEGRAUS_LIGA = 10              # degraus em cada liga
+OURO_A_CADA = 5                # degrau de ouro: o 5 e o 10 de cada liga
 IDS_MAX = 300
 
-# (id, nome, troféus mínimos, cor, prêmio em TC no fim da temporada)
+# (id, nome, degrau absoluto onde a liga começa, cor, prêmio em TC no fim da temporada)
 DIVISOES = (
     ("bronze", "Bronze", 0, "#E0803A", 10),
-    ("prata", "Prata", 200, "#C0C7D4", 25),
-    ("ouro", "Ouro", 500, "#F2B84B", 50),
-    ("platina", "Platina", 1000, "#9FC3E6", 80),
-    ("diamante", "Diamante", 2000, "#3D8BFF", 120),
-    ("lenda", "Lenda", 3000, "#FFC93C", 200),
+    ("prata", "Prata", 10, "#C0C7D4", 25),
+    ("ouro", "Ouro", 20, "#F2B84B", 50),
+    ("platina", "Platina", 30, "#9FC3E6", 80),
+    ("diamante", "Diamante", 40, "#3D8BFF", 120),
+    ("lenda", "Lenda", 50, "#FFC93C", 200),
 )
-PISO_RESET = 500               # na virada da temporada, quem passou daqui volta metade do excedente
+TOPO = len(DIVISOES) * DEGRAUS_LIGA - 1      # último degrau (59)
+PISO_RESET = 0
+
+
+def eh_ouro(t: int) -> bool:
+    return (int(t) % DEGRAUS_LIGA + 1) % OURO_A_CADA == 0
+
+
+def piso(t: int) -> int:
+    """O degrau abaixo do qual a pessoa não desce mais: o último degrau de ouro em que ela já está (ou o 1º degrau)."""
+    t = max(0, min(TOPO, int(t or 0)))
+    return max(0, (t + 1) // OURO_A_CADA * OURO_A_CADA - 1)
 
 
 def divisao(t: int) -> dict:
-    """A divisão de quem tem `t` troféus, com a próxima e quanto falta."""
-    t = max(0, int(t or 0))
-    i = max(k for k, d in enumerate(DIVISOES) if t >= d[2])
+    """A liga e o degrau de quem está no degrau absoluto `t`, com a próxima liga e quantos degraus faltam."""
+    t = max(0, min(TOPO, int(t or 0)))
+    i = t // DEGRAUS_LIGA
     d = DIVISOES[i]
     prox = DIVISOES[i + 1] if i + 1 < len(DIVISOES) else None
-    pct = 1.0 if not prox else (t - d[2]) / (prox[2] - d[2])
+    deg = t % DEGRAUS_LIGA + 1
     return {"id": d[0], "nome": d[1], "min": d[2], "cor": d[3], "premio": d[4], "nivel": i,
+            "degrau": deg, "degraus": DEGRAUS_LIGA, "ouro": eh_ouro(t), "piso": piso(t),
             "prox": ({"id": prox[0], "nome": prox[1], "min": prox[2]} if prox else None),
-            "falta": (prox[2] - t) if prox else 0, "pct": round(max(0.0, min(1.0, pct)), 4)}
+            "falta": (prox[2] - t) if prox else 0, "pct": round(deg / DEGRAUS_LIGA, 4)}
 
 
 def tabela() -> list[dict]:
-    return [{"id": i, "nome": n, "min": m, "cor": c, "premio": p} for i, n, m, c, p in DIVISOES]
+    return [{"id": i, "nome": n, "min": m, "cor": c, "premio": p, "degraus": DEGRAUS_LIGA} for i, n, m, c, p in DIVISOES]
 
 
 def delta(meus: int, deles: float, placar: float) -> int:
-    """Troféus ganhos (positivo) ou perdidos (negativo). `placar`: 1 venceu, 0.5 empatou, 0 perdeu (ou fração da posição)."""
-    esperado = 1 / (1 + 10 ** ((float(deles) - float(meus)) / 400))
-    d = K * (float(placar) - esperado)
+    """Degraus ganhos (+1), perdidos (-1) ou 0 (empate). `deles` não conta mais (todo mundo vale 1 degrau). Perder no piso não desce."""
+    meus = max(0, min(TOPO, int(meus or 0)))
     if placar > 0.5:
-        d = max(d, MIN_GANHO)
-    elif placar < 0.5:
-        d = min(d, -MIN_GANHO)
-    return int(round(d))
+        return min(1, TOPO - meus)
+    if placar < 0.5:
+        return -min(1, meus - piso(meus))
+    return 0
 
 
 def placar_por_posicao(pos: int, n: int) -> float:
@@ -86,9 +98,7 @@ def sanear(doc: dict | None, temp: str) -> tuple[dict, dict | None]:
         dv = divisao(out[j]["max"])
         fim["jogos"][j] = {"max": out[j]["max"], "divisao": dv["nome"], "id": dv["id"]}
         melhor = max(melhor, dv["premio"]) if out[j]["max"] > 0 else melhor
-        t = out[j]["t"]
-        novo = PISO_RESET + (t - PISO_RESET) // 2 if t > PISO_RESET else t
-        out[j] = {"t": novo, "max": novo}
+        out[j] = {"t": 0, "max": 0}                           # todo mundo recomeça no degrau 1
     fim["premio"] = melhor
     out["premios"][fim["temp"]] = fim
     out["temp"] = temp
@@ -104,7 +114,7 @@ def registrar(doc: dict, jogo: str, pid: str, meus_deles: float, placar: float) 
         return doc, None
     g = doc[jogo]
     d = delta(g["t"], meus_deles, placar)
-    g["t"] = max(0, g["t"] + d)
+    g["t"] = max(0, min(TOPO, g["t"] + d))
     g["max"] = max(g["max"], g["t"])
     doc["ids"] = (doc["ids"] + [pid])[-IDS_MAX:]
     return doc, d

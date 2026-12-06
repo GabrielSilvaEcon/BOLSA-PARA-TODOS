@@ -48,7 +48,7 @@ const passosTour = <PassoTour>[
     botao: 'Bora!',
   ),
   PassoTour(alvo: 'cab_moedas', titulo: 'Ticker Coins (TC)', texto: 'As moedas do jogo. Você ganha TC com lições, missões e partidas, e troca por itens na Loja.'),
-  PassoTour(alvo: 'home_liga', titulo: 'Sua liga', texto: 'Partidas online valem troféus. Com troféus você sobe de divisão: Bronze, Prata, Ouro... até Lenda!'),
+  PassoTour(alvo: 'home_liga', titulo: 'Sua liga', texto: 'Partidas online valem degraus: vitória sobe 1, derrota desce 1. A cada 5 há um degrau de ouro que te protege. Suba de liga: Bronze, Prata, Ouro... até Lenda!'),
   PassoTour(alvo: 'home_desafio', titulo: 'Desafio do dia', texto: 'Todo dia, o mesmo gráfico para todos e uma tentativa só. Os melhores do dia ganham TC.'),
   PassoTour(
     secao: true,

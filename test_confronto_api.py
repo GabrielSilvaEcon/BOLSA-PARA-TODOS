@@ -24,8 +24,8 @@ def test_confronto_mostra_os_dois_lados_so_para_quem_joga(dois):
 
 
 def test_bot_aparece_como_jogador_comum_e_sempre_com_o_mesmo_avatar():
-    bots = {"bot1@x": {"nome": "Rafa_Trader", "trofeus": 230, "nivel": "normal"}}
+    bots = {"bot1@x": {"nome": "Rafa_Trader", "trofeus": 12, "nivel": "normal"}}
     a = API._lado_confronto("bot1@x", bots)
-    assert a["nome"] == "Rafa_Trader" and a["trofeus"] == 230 and a["divisao"]["nome"] == "Prata" and a["avatar_img"]
+    assert a["nome"] == "Rafa_Trader" and a["trofeus"] == 12 and a["divisao"]["nome"] == "Prata" and a["avatar_img"]
     assert a == API._lado_confronto("bot1@x", bots)                                  # estável: o avatar não muda a cada consulta
     assert "bot" not in str(a).lower() and "nivel" not in a                          # nada que denuncie que é bot

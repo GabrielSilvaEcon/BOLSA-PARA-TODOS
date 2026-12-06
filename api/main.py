@@ -896,9 +896,10 @@ def trofeus_meus(q: Quem = Depends(quem)) -> dict:
         banco.sis_estado_gravar(q.email, CHAVE_TROFEUS, doc)
     agora = _agora_brt()
     ult_dia = calendar.monthrange(agora.year, agora.month)[1]
-    return {"temporada": {"id": doc["temp"], "rotulo": f"{MESES[agora.month - 1].capitalize()} de {agora.year}", "dias_restantes": ult_dia - agora.day + 1},
+    return {"temporada": {"id": doc["temp"], "rotulo": f"{MESES[agora.month - 1].capitalize()} de {agora.year}", "dias_restantes": ult_dia - agora.day + 1,
+                          "restante_s": int((agora.replace(day=ult_dia, hour=23, minute=59, second=59, microsecond=0) - agora).total_seconds()) + 1},
             "jogos": {j: {"t": doc[j]["t"], "max": doc[j]["max"], "divisao": TF.divisao(doc[j]["t"])} for j in TF.JOGOS},
-            "divisoes": TF.tabela(), "fim_temporada": fim, "reset": TF.PISO_RESET}
+            "divisoes": TF.tabela(), "fim_temporada": fim, "reset": TF.PISO_RESET, "degraus_por_liga": TF.DEGRAUS_LIGA}
 
 
 @app.get("/ranking/{jogo}/tela")
@@ -940,7 +941,7 @@ def ranking_tela(jogo: str, filtro: str = "geral", periodo: str = "geral", metri
     if not meu:
         t = _trof_doc(q.email)[jogo]["t"]
         meu = _rk_linha(None, q.email, perfis, q.email, t, {"divisao": TF.divisao(t)})
-    out = {"jogo": jogo, "nome": J.NOME[jogo], "total": len(saida), "linhas": saida[:100], "eu": meu, "unidade": "troféus",
+    out = {"jogo": jogo, "nome": J.NOME[jogo], "total": len(saida), "linhas": saida[:100], "eu": meu, "unidade": "degraus",
            "hora": _agora_brt().strftime("%H:%M")}
     if jogo == "trade":
         out["desempenho"] = _desempenho_trade(q)
@@ -3714,7 +3715,7 @@ def _ranking_semana(q: "Quem", perfis: dict) -> dict:
     from datetime import timedelta
     hoje = _agora_brt().date()
     return {"jogo": "semana", "nome": "Semana dos amigos", "total": len(saida), "linhas": saida, "eu": next((x for x in saida if x["eu"]), None),
-            "unidade": "troféus na semana", "zera_em_dias": 7 - hoje.weekday(), "hora": _agora_brt().strftime("%H:%M")}
+            "unidade": "degraus na semana", "zera_em_dias": 7 - hoje.weekday(), "hora": _agora_brt().strftime("%H:%M")}
 
 
 def _torneio_status() -> dict:

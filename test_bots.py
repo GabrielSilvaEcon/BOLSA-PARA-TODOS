@@ -107,7 +107,7 @@ def test_agir_e_idempotente():
 
 
 def test_nivel_do_bot_sobe_com_os_troféus_do_jogador():
-    assert [BOTS.nivel_para(t)["id"] for t in (0, 199, 200, 999, 1000, 3500)] == ["normal", "normal", "dificil", "dificil", "mestre", "mestre"]
+    assert [BOTS.nivel_para(t)["id"] for t in (0, 9, 10, 29, 30, 59)] == ["normal", "normal", "dificil", "dificil", "mestre", "mestre"]
     b0, b1 = BOTS.novo("abc", 1, 0), BOTS.novo("abc", 1, 1500)
     assert b0["trofeus"] == 0 and b1["trofeus"] == 1500 + BOTS.NIVEL["mestre"]["trofeus"]       # o bot nunca vale menos que o jogador
 
