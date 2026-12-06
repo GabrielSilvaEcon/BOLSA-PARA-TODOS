@@ -255,7 +255,7 @@ class _RankingTelaState extends State<RankingTela> {
             _ => 'Retorno da carteira virtual desde o início',
           },
         'torneio' => 'Soma das suas 5 melhores partidas online do fim de semana',
-        'semana' => 'Saldo de troféus nesta semana',
+        'semana' => 'Saldo de degraus nesta semana',
         'desafio' => 'O mesmo gráfico para todos, uma tentativa por dia',
         'trade' => switch (_metrica) {
             'lucro' => 'Lucro somado (T\$) nas partidas online',
@@ -286,7 +286,7 @@ class _RankingTelaState extends State<RankingTela> {
                   Escudo(id: '${(e.value as Map)['id']}', cor: Colors.amber, tamanho: 40),
                   const SizedBox(width: 10),
                   Expanded(
-                      child: Text('${e.key == 'trade' ? 'Trade Battle' : 'Ticker Battle'}: ${(e.value as Map)['divisao']} (${(e.value as Map)['max']} troféus)',
+                      child: Text('${e.key == 'trade' ? 'Trade Battle' : 'Ticker Battle'}: ${(e.value as Map)['divisao']} (degrau mais alto: ${(e.value as Map)['max'] + 1})',
                           style: const TextStyle(color: Colors.white))),
                 ]),
               ),
@@ -763,174 +763,76 @@ class _RankingTelaState extends State<RankingTela> {
 
 /// Caminho das divisões (como a arte de referência): o urso no topo, a trilha Lenda → Bronze com o escudo, os troféus de cada
 /// divisão e o prêmio de fim de temporada, a seta "Você está aqui" e o botão para ir jogar.
+/// A torre de degraus da liga: vitória sobe 1 degrau, derrota desce 1; degraus 5 e 10 são de ouro (dali a pessoa não desce de liga).
 class DivisoesTela extends StatelessWidget {
   const DivisoesTela({super.key, required this.t, required this.jogo});
   final Map<String, dynamic> t;
   final String jogo;
 
+  static String _restante(num? seg) {
+    final s = (seg ?? 0).toInt().clamp(0, 99999999);
+    final d = s ~/ 86400, h = (s % 86400) ~/ 3600, m = (s % 3600) ~/ 60;
+    return d > 0 ? '${d}d ${h}h' : '${h}h ${m.toString().padLeft(2, '0')}min';
+  }
+
   @override
   Widget build(BuildContext context) {
     final divs = ((t['divisoes'] as List?) ?? const []).cast<Map>();
-    final meus = (((t['jogos'] as Map?)?[jogo] as Map?)?['t'] as num?)?.toInt() ?? 0;
-    final atual = divs.lastIndexWhere((d) => meus >= ((d['min'] as num?) ?? 0));
-    final dias = ((t['temporada'] as Map?)?['dias_restantes']) ?? '—';
+    final dv = ((((t['jogos'] as Map?)?[jogo] as Map?)?['divisao']) as Map?) ?? const {};
+    final nivel = (dv['nivel'] as num?)?.toInt() ?? 0;
+    final deg = (dv['degrau'] as num?)?.toInt() ?? 1;
+    final nDeg = (dv['degraus'] as num?)?.toInt() ?? 10;
+    final cor = Escudo.corDe(dv['cor'] ?? '#E0803A');
+    final prox = nivel + 1 < divs.length ? divs[nivel + 1] : null;
+    final premio = (dv['premio'] as num?)?.toInt() ?? 0;
+    final restante = _restante((t['temporada'] as Map?)?['restante_s'] as num?);
     return Scaffold(
-      backgroundColor: const Color(0xFF0C192E),
+      backgroundColor: const Color(0xFF0A0A2E),
       body: Stack(fit: StackFit.expand, children: [
         Image.asset('assets/jogos/fundo_arena.webp', fit: BoxFit.cover),
-        Container(color: const Color(0xB30B0930)),
+        Container(decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xCC0B0930), Color(0xE6150A45)]))),
         SafeArea(
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 620),
-              child: ListView(padding: const EdgeInsets.fromLTRB(14, 6, 14, 24), children: [
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: ListView(padding: const EdgeInsets.fromLTRB(14, 4, 14, 20), children: [
                 Row(children: [
                   IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
                   const Spacer(),
                   Text(jogo == 'trade' ? 'Trade Battle' : 'Ticker Battle', style: const TextStyle(fontWeight: FontWeight.w800, color: _lila)),
                 ]),
-                SizedBox(
-                  height: 190,
-                  child: Stack(children: [
-                    Positioned(left: -6, bottom: 0, child: Flutua(child: Image.asset('assets/ranking/urso_bracos.webp', height: 185))),
-                    Positioned(
-                      left: 150,
-                      right: 0,
-                      top: 0,
-                      child: Column(children: [
-                        const Text('CAMINHO DAS', style: TextStyle(fontSize: 18, letterSpacing: 1, fontWeight: FontWeight.w900, color: Colors.white)),
-                        ShaderMask(
-                          shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE9A0), Color(0xFFF2A50B)]).createShader(r),
-                          child: const FittedBox(child: Text('DIVISÕES', style: TextStyle(fontSize: 40, fontWeight: FontWeight.w900, color: Colors.white))),
-                        ),
-                        const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(16),
-                            color: const Color(0xE6143362),
-                            border: Border.all(color: const Color(0xFF4F88E6), width: 1.5),
-                          ),
-                          child: Row(children: [
-                            const Icon(Icons.emoji_events_rounded, color: _ouro, size: 30),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text('Você tem $meus troféus. Vença partidas online para subir e mostre que é um TickerHunter!', style: const TextStyle(fontSize: 12.5, color: Colors.white)),
-                            ),
-                          ]),
-                        ),
-                      ]),
-                    ),
-                  ]),
-                ),
-                const SizedBox(height: 10),
-                for (final (i, d) in divs.reversed.indexed)
-                  Builder(builder: (ctx) {
-                    final idx = divs.length - 1 - i;
-                    final cor = Escudo.corDe(d['cor']);
-                    final aqui = idx == atual;
-                    return Entrada(
-                      ordem: i,
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: SizedBox(
-                          height: 96,
-                          child: Stack(clipBehavior: Clip.none, children: [
-                            Positioned(
-                              left: 46,
-                              right: 0,
-                              top: 10,
-                              bottom: 10,
-                              child: Container(
-                                padding: const EdgeInsets.only(left: 62, right: 12),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(color: aqui ? Colors.white : cor.withValues(alpha: 0.85), width: aqui ? 2.5 : 1.6),
-                                  gradient: LinearGradient(colors: [Color.lerp(cor, const Color(0xFF0B2C5E), 0.55)!, const Color(0xF0082450)]),
-                                  boxShadow: [BoxShadow(color: cor.withValues(alpha: aqui ? 0.8 : 0.35), blurRadius: aqui ? 20 : 10)],
-                                ),
-                                child: Row(children: [
-                                  Expanded(
-                                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                                      FittedBox(
-                                        child: Text('${d['nome']}'.toUpperCase(),
-                                            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, color: Color.lerp(cor, Colors.white, 0.25))),
-                                      ),
-                                      Row(children: [
-                                        const Icon(Icons.emoji_events_rounded, color: _ouro, size: 16),
-                                        const SizedBox(width: 4),
-                                        Text('${d['min']} troféus', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
-                                      ]),
-                                    ]),
-                                  ),
-                                  Container(width: 1.5, height: 46, color: Colors.white24),
-                                  const SizedBox(width: 10),
-                                  Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                    const Text('Prêmio da temporada', style: TextStyle(fontSize: 10.5, color: _lila)),
-                                    Row(children: [
-                                      Image.asset('assets/home/moeda_tc.webp', height: 24, errorBuilder: (_, __, ___) => const Icon(Icons.toll_rounded, color: _ouro)),
-                                      const SizedBox(width: 4),
-                                      Text('${d['premio']} TC', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: _ouro)),
-                                    ]),
-                                  ]),
-                                ]),
-                              ),
-                            ),
-                            Positioned(left: 4, top: 0, bottom: 0, child: Opacity(opacity: idx > atual ? 0.55 : 1, child: Escudo(id: '${d['id']}', cor: cor, nivel: idx, tamanho: 96))),
-                            if (aqui)
-                              Positioned(
-                                left: -6,
-                                bottom: -2,
-                                child: Pulso2(
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), color: _ouro, border: Border.all(color: const Color(0xFF8A4E00))),
-                                    child: const Text('VOCÊ ESTÁ AQUI', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Color(0xFF3B2600))),
-                                  ),
-                                ),
-                              ),
-                          ]),
-                        ),
-                      ),
-                    );
-                  }),
+                // próxima liga, no topo da torre
+                _placa(prox == null ? 'Topo da torre' : 'Liga ${nivel + 2}', prox == null ? 'Lenda' : '${prox['nome']}', Escudo.corDe(prox?['cor'] ?? '#FFC93C'), topo: true),
                 const SizedBox(height: 6),
-                Row(children: [
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: const Color(0xE6143362), border: Border.all(color: const Color(0xFF4F88E6))),
-                      child: Row(children: [
-                        const Icon(Icons.calendar_month_rounded, color: Color(0xFF9BBFFF)),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            const Text('A temporada termina em:', style: TextStyle(fontSize: 11, color: Colors.white)),
-                            Text('$dias dias', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: _ouro)),
-                          ]),
-                        ),
-                      ]),
-                    ),
-                  ),
+                // os degraus, do 10 (em cima) ao 1 (embaixo)
+                for (var n = nDeg; n >= 1; n--) _degrau(n, deg, n % 5 == 0, cor),
+                const SizedBox(height: 4),
+                SizedBox(height: 130, child: Image.asset('assets/ranking/torre_mascotes.webp', fit: BoxFit.contain)),
+                _placa('Liga ${nivel + 1}', '${dv['nome'] ?? ''}', cor),
+                const SizedBox(height: 14),
+                Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  _painel(Image.asset('assets/ranking/torre_relogio.webp', height: 44), restante, 'Fim da temporada'),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Pressionavel(
-                      aoTocar: () {
-                        Navigator.of(context).popUntil((r) => r.isFirst);
-                        abrirAba(1);
-                      },
+                    child: GestureDetector(
+                      onTap: () => Navigator.of(context).maybePop(),
                       child: Container(
-                        height: 62,
+                        height: 54,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(16),
-                          gradient: const LinearGradient(colors: [Color(0xFF6B9EFF), Color(0xFF3B75E0)]),
-                          border: Border.all(color: Colors.white70, width: 1.5),
-                          boxShadow: const [BoxShadow(color: Color(0xFF1E458A), offset: Offset(0, 4))],
+                          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFD34D), Color(0xFFF2A50B)]),
+                          border: Border.all(color: const Color(0xFF8A4E00), width: 2),
+                          boxShadow: const [BoxShadow(color: Color(0x88F2A50B), blurRadius: 14)],
                         ),
-                        child: const Text('BORA SUBIR\nDE DIVISÃO?', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.1, fontWeight: FontWeight.w900, color: Colors.white)),
+                        child: const Text('OK', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Color(0xFF4A2A00))),
                       ),
                     ),
+                  ),
+                  const SizedBox(width: 10),
+                  GestureDetector(
+                    onTap: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Prêmio da liga: $premio TC no fim da temporada, pela maior liga que você alcançar. Baús nos degraus de ouro chegam em breve.'))),
+                    child: _painel(Image.asset('assets/ranking/torre_bau.webp', height: 44), 'Prêmio da Liga', '$premio TC', topo: true),
                   ),
                 ]),
               ]),
@@ -940,9 +842,94 @@ class DivisoesTela extends StatelessWidget {
       ]),
     );
   }
+
+  Widget _placa(String liga, String nome, Color cor, {bool topo = false}) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1B2250), Color(0xFF0B1030)]),
+          border: Border.all(color: _ouro, width: 2.5),
+          boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.5), blurRadius: 16)],
+        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(liga, style: TextStyle(fontSize: topo ? 12 : 15, fontWeight: FontWeight.w800, color: _ouro)),
+          Text(nome, style: TextStyle(fontSize: topo ? 22 : 28, fontWeight: FontWeight.w900, color: Colors.white)),
+        ]),
+      );
+
+  Widget _painel(Widget icone, String linha, String legenda, {bool topo = false}) => Container(
+        width: 96,
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          color: const Color(0xE6101A45),
+          border: Border.all(color: const Color(0xFF4F88E6), width: 1.6),
+        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (topo) Text(linha, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Colors.white)),
+          icone,
+          Text(topo ? legenda : linha, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white)),
+          if (!topo) Text(legenda, style: const TextStyle(fontSize: 9.5, color: _lila)),
+        ]),
+      );
+
+  Widget _degrau(int n, int atual, bool ouro, Color corLiga) {
+    final aqui = n == atual, feito = n < atual;
+    final cores = ouro ? const [Color(0xFFFFE27A), Color(0xFFE09A0B)] : (aqui || feito ? [Color.lerp(corLiga, const Color(0xFF2A1068), 0.45)!, const Color(0xFF3A1A8C)] : const [Color(0xFF4A22A8), Color(0xFF2A1068)]);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+        Container(
+          height: 40,
+          margin: EdgeInsets.symmetric(horizontal: ouro ? 40 : 56),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cores),
+            border: Border.all(color: aqui ? Colors.white : (ouro ? const Color(0xFFFFF2B0) : const Color(0xFF7A55E0)), width: aqui ? 2.5 : 1.4),
+            boxShadow: [BoxShadow(color: (ouro ? const Color(0xFFF2B84B) : const Color(0xFF7A55E0)).withValues(alpha: aqui ? 0.9 : 0.35), blurRadius: aqui ? 18 : 8)],
+          ),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            if (ouro) const Icon(Icons.local_florist_rounded, color: Color(0xFF8A4E00), size: 20),
+            const SizedBox(width: 10),
+            Text('$n', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: ouro ? const Color(0xFF3B2600) : Colors.white)),
+            const SizedBox(width: 10),
+            if (ouro) const Icon(Icons.local_florist_rounded, color: Color(0xFF8A4E00), size: 20),
+          ]),
+        ),
+        if (aqui)
+          Positioned(
+            left: 0,
+            child: Pulso2(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), color: _ouro, border: Border.all(color: const Color(0xFF8A4E00))),
+                child: const Text('VOCÊ', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF3B2600))),
+              ),
+            ),
+          ),
+        if (ouro)
+          Positioned(
+            right: -2,
+            child: Container(
+              width: 92,
+              padding: const EdgeInsets.all(5),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(10),
+                color: const Color(0xF0FFF6D6),
+                border: Border.all(color: const Color(0xFFE09A0B), width: 1.6),
+              ),
+              child: const Column(mainAxisSize: MainAxisSize.min, children: [
+                Text('Degrau de Ouro!', textAlign: TextAlign.center, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF8A4E00))),
+                Text('Aqui você não desce de liga!', textAlign: TextAlign.center, style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700, color: Color(0xFF3B2600))),
+              ]),
+            ),
+          ),
+      ]),
+    );
+  }
 }
 
-/// Pulsar leve (a etiqueta "Você está aqui").
 class Pulso2 extends StatefulWidget {
   const Pulso2({super.key, required this.child});
   final Widget child;

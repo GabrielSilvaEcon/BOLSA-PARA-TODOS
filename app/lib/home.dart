@@ -584,7 +584,7 @@ class _HomeTelaState extends State<HomeTela> {
               TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: ((_comp['t'] as num?) ?? 0).toDouble()),
                 duration: const Duration(milliseconds: 900),
-                builder: (ctx, v, _) => Text('${v.round()} troféus', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
+                builder: (ctx, v, _) => Text('Degrau ${v.round() % 10 + 1}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Colors.white)),
               ),
             ]),
           ),

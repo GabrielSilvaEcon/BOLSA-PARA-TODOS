@@ -38,8 +38,8 @@ Map<String, dynamic> _fim({required double meu, required double rival, double pn
     };
 
 final _tr = {
-  'delta': 20, 't': 40, 'divisao': 'Bronze', 'resultado': 'vitoria',
-  'dv': {'id': 'bronze', 'nome': 'Bronze', 'cor': '#CD7F32', 'nivel': 0, 'pct': 0.2, 'prox': {'nome': 'Prata', 'min': 200}},
+  'delta': 1, 't': 3, 'divisao': 'Bronze', 'resultado': 'vitoria',
+  'dv': {'id': 'bronze', 'nome': 'Bronze', 'cor': '#CD7F32', 'nivel': 0, 'pct': 0.4, 'degrau': 4, 'degraus': 10, 'ouro': false, 'prox': {'nome': 'Prata', 'min': 10}},
 };
 
 Future<void> _mostra(WidgetTester t, ResultadoPartida r, Size tela, {bool analise = true, Map<String, dynamic>? fim}) async {
@@ -77,7 +77,7 @@ void main() {
     });
 
     test('troféus do servidor valem quando existem; variação e preço final saem dos candles reais', () {
-      final r = ResultadoPartida.de(_fim(meu: 10, rival: 90, trofeus: {..._tr, 'resultado': 'derrota', 'delta': -12}), _tela());
+      final r = ResultadoPartida.de(_fim(meu: 10, rival: 90, trofeus: {..._tr, 'resultado': 'derrota', 'delta': -1}), _tela());
       expect(r.estado, 'derrota');
       expect(r.precoFinal, closeTo(30.2 + 39 * 0.1, 1e-9));
       final base = 30.2 + 19 * 0.1;                                   // fecha do candle logo antes do início da partida
@@ -111,7 +111,7 @@ void main() {
       testWidgets('carrossel ${e.$3} (${tela.width.toInt()}x${tela.height.toInt()}): três páginas com tudo e sem estourar', (t) async {
         final r = ResultadoPartida.de(_fim(meu: e.$1, rival: e.$2, trofeus: {..._tr, 'resultado': e.$3}), _tela());
         await _mostra(t, r, tela);
-        await _ve(t, ['LUCRO DA PARTIDA', '+T\$ 1.250,00', 'PONTUAÇÃO', 'TROFÉUS', '+20', 'PLACAR DO DUELO', 'SUA DIVISÃO', 'Próxima: Prata (200 troféus)', '40 / 200']);
+        await _ve(t, ['LUCRO DA PARTIDA', '+T\$ 1.250,00', 'PONTUAÇÃO', 'DEGRAUS', '+1', 'PLACAR DO DUELO', 'SUA LIGA', 'Próxima: Prata', 'Degrau 4 / 10']);
         expect(find.text('CONTINUAR  »'), findsOneWidget);                       // o botão fica sempre à vista, fora das páginas
         await _aba(t, 'Operações');
         await _ve(t, ['OPERAÇÕES REALIZADAS', 'PETR4', 'Variação no jogo', 'SEQUÊNCIA DAS OPERAÇÕES', 'A vitória é decidida pelos pontos do duelo, não por quantas operações deram lucro.']);
@@ -176,11 +176,11 @@ void main() {
       await t.pump(const Duration(milliseconds: 50));
       await t.pump(const Duration(milliseconds: 300));
       expect(find.text('+T\$ 1.250,00'), findsNothing, reason: 'ainda subindo');
-      expect(find.text('40 / 200'), findsNothing, reason: 'a barra parte de onde estava antes da partida (20 troféus)');
+      expect(find.text('Degrau 4 / 10'), findsNothing, reason: 'a barra parte de onde estava antes da partida (20 troféus)');
       await t.pump(const Duration(seconds: 3));
       expect(find.text('+T\$ 1.250,00'), findsOneWidget);
-      expect(find.text('+20'), findsOneWidget);
-      expect(find.text('40 / 200'), findsOneWidget);
+      expect(find.text('+1'), findsOneWidget);
+      expect(find.text('Degrau 4 / 10'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
     });
 
@@ -198,7 +198,7 @@ void main() {
       await abre(t, 'vitoria', semAnimacao: true);
       await t.pump();
       expect(find.text('+T\$ 1.250,00'), findsOneWidget);
-      expect(find.text('40 / 200'), findsOneWidget);
+      expect(find.text('Degrau 4 / 10'), findsOneWidget);
       expect(find.byType(ConfeteLeve), findsNothing);
       await t.pumpWidget(const SizedBox());
     });
@@ -213,7 +213,7 @@ void main() {
       expect(find.text('Compartilhar o resultado'), findsOneWidget);
       final card = find.byType(CartaCompartilhar);
       expect(card, findsOneWidget);
-      for (final txt in ['LUCRO', '+T\$ 1.250,00', 'PONTOS', 'TROFÉUS', '+20', 'Divisão Bronze · TickerHunters']) {
+      for (final txt in ['LUCRO', '+T\$ 1.250,00', 'PONTOS', 'TROFÉUS', '+1', 'Divisão Bronze · TickerHunters']) {
         expect(find.descendant(of: card, matching: find.text(txt)), findsOneWidget, reason: txt);
       }
       final todos = t.widgetList<Text>(find.descendant(of: card, matching: find.byType(Text))).map((e) => e.data ?? '').join('|');
@@ -223,7 +223,7 @@ void main() {
     });
 
     testWidgets('tocar em Compartilhar gera a imagem (PNG) e entrega ao menu de compartilhar', (t) async {
-      final r = ResultadoPartida.de(_fim(meu: 30, rival: 50, trofeus: {..._tr, 'resultado': 'derrota', 'delta': -8}), _tela());
+      final r = ResultadoPartida.de(_fim(meu: 30, rival: 50, trofeus: {..._tr, 'resultado': 'derrota', 'delta': -1}), _tela());
       await _mostra(t, r, const Size(390, 844));
       Uint8List? png;
       String? texto;

@@ -120,14 +120,14 @@ class TrofeusGanhos extends StatelessWidget {
           Row(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.emoji_events_rounded, color: Color(0xFFF2B84B), size: 30),
             const SizedBox(width: 6),
-            Text('${d >= 0 ? '+' : ''}$d troféus', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: cor)),
+            Text('${d == 0 ? 'Mesmo degrau' : (d > 0 ? 'Subiu 1 degrau' : 'Desceu 1 degrau')}', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: cor)),
           ]),
           Text(
               t['subiu'] == true
                   ? 'Você subiu para ${t['divisao']}!'
                   : t['caiu'] == true
                       ? 'Você caiu para ${t['divisao']}.'
-                      : '${t['t']} troféus · ${t['divisao']}',
+                      : 'Degrau ${((t['dv'] as Map?)?['degrau']) ?? ''} · ${t['divisao']}',
               style: TextStyle(fontWeight: FontWeight.w900, color: t['subiu'] == true ? const Color(0xFFF2B84B) : Colors.white)),
         ]),
       ),
@@ -154,7 +154,7 @@ class ResultadoTrofeusTela extends StatelessWidget {
     final total = (t['t'] as num?)?.toInt() ?? 0;
     final prox = dv['prox'] as Map?;
     final pct = ((dv['pct'] as num?) ?? 0).toDouble();
-    final antes = prox == null ? 1.0 : ((total - d - ((dv['min'] as num?) ?? 0)) / (((prox['min'] as num?) ?? 1) - ((dv['min'] as num?) ?? 0))).clamp(0.0, 1.0).toDouble();
+    final antes = ((((dv['degrau'] as num?) ?? 1) - d).clamp(1, ((dv['degraus'] as num?) ?? 10)) / ((dv['degraus'] as num?) ?? 10)).toDouble();
     final (titulo, sub, corT) = switch (res) {
       'vitoria' => ('VITÓRIA!', 'Você mostrou que entende do mercado!', const Color(0xFFFFC93C)),
       'empate' => ('EMPATE', 'Duelo equilibrado. Na próxima, você leva!', const Color(0xFFB9C4FF)),
@@ -224,7 +224,7 @@ class ResultadoTrofeusTela extends StatelessWidget {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('${dv['nome'] ?? t['divisao'] ?? ''}', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Color.lerp(cor, Colors.white, 0.3))),
-                      Text(prox == null ? 'Divisão máxima!' : 'Próxima: ${prox['nome']} (${prox['min']} troféus)', style: const TextStyle(fontSize: 12.5, color: Color(0xFFD4E2F7))),
+                      Text(dv['ouro'] == true ? 'Degrau de Ouro: você não desce de liga!' : (prox == null ? 'Liga máxima!' : 'Próxima: ${prox['nome']}'), style: const TextStyle(fontSize: 12.5, color: Color(0xFFD4E2F7))),
                       const SizedBox(height: 8),
                       TweenAnimationBuilder<double>(
                         tween: Tween(begin: antes, end: pct),
@@ -238,7 +238,7 @@ class ResultadoTrofeusTela extends StatelessWidget {
                       const SizedBox(height: 4),
                       Align(
                         alignment: Alignment.centerRight,
-                        child: Text(prox == null ? '$total troféus' : '$total / ${prox['min']}', style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white)),
+                        child: Text('Degrau ${dv['degrau'] ?? ''} / ${dv['degraus'] ?? 10}', style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white)),
                       ),
                     ]),
                   ),

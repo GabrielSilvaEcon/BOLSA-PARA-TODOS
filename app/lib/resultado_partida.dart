@@ -344,30 +344,29 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('SUA DIVISÃO', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: _lilas)),
+            const Text('SUA LIGA', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: _lilas)),
             Text('${dv['nome'] ?? t['divisao'] ?? ''}', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color.lerp(cor, Colors.white, 0.25))),
-            if (t['subiu'] == true) const Text('Você subiu de divisão!', style: TextStyle(fontWeight: FontWeight.w900, color: _ouro)),
-            if (t['caiu'] == true) const Text('Você caiu de divisão.', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFFF8FA3))),
+            if (t['subiu'] == true) const Text('Você subiu de liga!', style: TextStyle(fontWeight: FontWeight.w900, color: _ouro)),
+            if (t['caiu'] == true) const Text('Você caiu de liga.', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFFF8FA3))),
           ]),
         ),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(prox == null ? 'Divisão máxima' : 'Próxima: ${prox['nome']} (${prox['min']} troféus)', style: const TextStyle(fontSize: 11.5, color: Colors.white)),
+            Text(dv['ouro'] == true ? 'Degrau de Ouro: você não desce de liga!' : (prox == null ? 'Liga máxima' : 'Próxima: ${prox['nome']}'), style: const TextStyle(fontSize: 11.5, color: Colors.white)),
             const SizedBox(height: 6),
             AnimatedBuilder(
               animation: _c,
               builder: (ctx, _) {
                 final f = _fase(0.4, 1.0);
                 final delta = (t['delta'] as num?)?.toInt() ?? 0;
-                final minAtual = ((dv['min'] as num?) ?? 0).toDouble();
-                final minProx = ((prox?['min'] as num?) ?? 1).toDouble();
-                final antes = prox == null ? 1.0 : ((total - delta - minAtual) / (minProx - minAtual)).clamp(0.0, 1.0); // onde a barra estava antes da partida
+                final nDeg = ((dv['degraus'] as num?) ?? 10).toInt(), deg = ((dv['degrau'] as num?) ?? 1).toInt();
+                final antes = ((deg - delta).clamp(1, nDeg)) / nDeg; // onde a barra estava antes da partida
                 final agora = (antes + (pct - antes) * f).clamp(0.0, 1.0);
-                final tro = (total - delta + delta * f).round();
+                final tro = (deg - delta + delta * f).round().clamp(1, nDeg);
                 return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(value: agora, minHeight: 9, backgroundColor: Colors.white12, color: const Color(0xFFF2B84B))),
                   const SizedBox(height: 3),
-                  Text(prox == null ? '$tro troféus' : '$tro / ${prox['min']}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
+                  Text('Degrau $tro / ${dv['degraus'] ?? 10}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
                 ]);
               },
             ),
@@ -411,7 +410,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
               _numero(Icons.star_rounded, 'PONTUAÇÃO', r.pontos == null ? '—' : ResultadoPartida.num1(r.pontos! * _fase(0.15, 0.75)), const Color(0xFF4FC3FF)),
               const SizedBox(width: 8),
               if (delta != null)
-                _numero(Icons.shield_rounded, 'TROFÉUS', () {
+                _numero(Icons.shield_rounded, 'DEGRAUS', () {
                   final v = (delta * _fase(0.3, 0.9)).round();
                   return '${v >= 0 ? '+' : ''}$v';
                 }(), delta >= 0 ? const Color(0xFFF2B84B) : const Color(0xFFFF8FA3))

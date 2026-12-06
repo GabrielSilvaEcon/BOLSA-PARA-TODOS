@@ -256,7 +256,7 @@ class _BuscaTelaState extends State<BuscaTela> with SingleTickerProviderStateMix
                   Text(_msg, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: Colors.white)),
                   const SizedBox(height: 12),
                   Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                    Expanded(child: _jogador('VOCÊ', nome, nivel == null ? 'Nível —' : 'Nível $nivel', trofeus is num ? '$trofeus troféus' : '— troféus', const Color(0xFF4FC3FF), Icons.person_rounded)),
+                    Expanded(child: _jogador('VOCÊ', nome, nivel == null ? 'Nível —' : 'Nível $nivel', trofeus is num ? 'Degrau ${trofeus.toInt() % 10 + 1} · Liga ${trofeus ~/ 10 + 1}' : '— degrau', const Color(0xFF4FC3FF), Icons.person_rounded)),
                     SizedBox(
                       width: 66,
                       height: 66,
@@ -265,7 +265,7 @@ class _BuscaTelaState extends State<BuscaTela> with SingleTickerProviderStateMix
                         const Icon(Icons.search_rounded, size: 24, color: Color(0xFFCFF6FF)),
                       ]),
                     ),
-                    Expanded(child: _jogador('JOGADOR', 'Buscando…', 'Nível ?', '??? troféus', const Color(0xFFB45CFF), Icons.help_outline_rounded)),
+                    Expanded(child: _jogador('JOGADOR', 'Buscando…', 'Nível ?', '??? degrau', const Color(0xFFB45CFF), Icons.help_outline_rounded)),
                   ]),
                   const SizedBox(height: 6),
                   Row(mainAxisAlignment: MainAxisAlignment.center, children: [
