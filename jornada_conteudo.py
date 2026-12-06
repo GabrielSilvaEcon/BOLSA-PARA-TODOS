@@ -107,7 +107,7 @@ import aprender_cripto as _AK  # noqa: E402
 import aprender_especializacoes as _AE  # noqa: E402
 import aprender_financas as _AF  # noqa: E402
 import aprender_iniciante as _AB  # noqa: E402
-import aprender_limpeza as _AL  # noqa: E402
+import aprender_limpeza as _AL
 import aprender_investimentos as _AI  # noqa: E402
 import aprender_trading as _AT  # noqa: E402
 
@@ -140,6 +140,13 @@ for _k, _ex in _AL.SUBSTITUICOES.items():
 for _k, _campos in _AL.AJUSTES.items():
     _lid, _n = _k.rsplit("_", 1)
     _LICAO_AUX[_lid]["exercicios"][int(_n) - 1].update(_campos)
+# fontes das perguntas antigas de Investimentos (só onde uma fonte institucional sustenta a resposta; o conteúdo da pergunta não muda)
+import aprender_fontes_inv as _AFI  # noqa: E402
+
+_E.FONTES.update(_AFI.FONTES)
+for _k, _chaves in _AFI.MAPA.items():
+    _lid, _n = _k.rsplit("_", 1)
+    _LICAO_AUX[_lid]["exercicios"][int(_n) - 1].update(fonte=list(_chaves), validado=_AFI.V)
 NIVEIS_NOVOS = {k: v for _m in MODULOS_NOVOS for k, v in _m.NIVEIS.items()}
 
 # ---- índices (ids dos exercícios são gerados: <lição>_<n>)
