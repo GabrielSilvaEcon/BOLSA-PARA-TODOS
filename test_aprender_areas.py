@@ -64,7 +64,7 @@ def test_fase2_educacao_financeira_e_cartoes():
 def test_fase3_trading_investimentos_e_nivelamento(cli):
     assert [u["id"] for u in AA.mapa_area({}, "trading")] == ["ub_trade", "ut_bolsa", "ut_grafico", "ut_wyckoff", "ut_gestao"]
     inv = [u["id"] for u in AA.mapa_area({}, "investimentos")]
-    assert inv[:2] == ["u_rf", "ui_rf_pratica"] and "ui_gestao" in inv                 # trilhas novas perto do assunto
+    assert inv[:3] == ["ub_inv", "u_rf", "ui_rf_pratica"] and "ui_gestao" in inv                 # trilhas novas perto do assunto
     assert AA.tem_nivelamento("financas") and not AA.tem_nivelamento("certificacoes")
     # nivelamento pela API: errar a 1ª pergunta recomenda a 1ª trilha; não dá XP nem muda o progresso
     antes = cli.get("/aprender").json()["resumo"]
