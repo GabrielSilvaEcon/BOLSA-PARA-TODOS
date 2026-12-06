@@ -2557,6 +2557,8 @@ def aprender_aula(aid: str, q: Quem = Depends(quem)) -> dict:
 @app.post("/aprender/licao/{lid}")
 def aprender_comecar(lid: str, q: Quem = Depends(quem)) -> dict:
     """Começa a lição (ou a revisão, com lid = 'revisao'). Devolve a 1ª pergunta."""
+    import aprender_ajustes as AJ
+    AJ.atualizar_se_vencido()                            # ajustes da administração (texto/fonte) valem para quem começa agora
     if lid == "revisao":
         _, p = _prog_estudo(q)
         s = JO.iniciar_revisao(p)
@@ -4227,21 +4229,96 @@ def admin_eu(q: Quem = Depends(quem)) -> dict:
 
 @app.get("/admin/aprender/banco")
 def admin_aprender_banco(q: Quem = Depends(quem)) -> dict:
-    """Painel do banco de perguntas do Aprender (só leitura): totais por área e por situação da fonte."""
+    """Painel do banco de perguntas do Aprender: totais por área e por situação da fonte."""
+    import aprender_ajustes as AJ
     import aprender_banco_admin as AB
     _exigir_admin(q)
+    AJ.atualizar_se_vencido()
     return AB.resumo()
 
 
 @app.get("/admin/aprender/banco/{area}")
 def admin_aprender_banco_area(area: str, q: Quem = Depends(quem)) -> dict:
     """Uma área do painel: trilhas, lições e perguntas com fonte, data de conferência e situação."""
+    import aprender_ajustes as AJ
     import aprender_banco_admin as AB
     _exigir_admin(q)
+    AJ.atualizar_se_vencido()
     d = AB.area(area)
     if d is None:
         raise HTTPException(404, "Área não encontrada.")
     return d
+
+
+class AjustePergunta(BaseModel):
+    """Só estes campos podem ser ajustados (alternativas e resposta certa nunca). Campo ausente = não mexe."""
+    pergunta: str | None = None
+    explicacao: str | None = None
+    fonte: list[str] | None = None
+    validado: str | None = None
+
+
+class NovaFonte(BaseModel):
+    chave: str
+    titulo: str
+    url: str
+
+
+def _ajuste_op(fn, *a):
+    import aprender_ajustes as AJ
+    try:
+        return fn(*a)
+    except KeyError:
+        raise HTTPException(404, "Pergunta não encontrada.") from None
+    except AJ.ErroAjuste as e:
+        raise HTTPException(400, str(e)) from None
+
+
+@app.get("/admin/aprender/fontes")
+def admin_aprender_fontes(q: Quem = Depends(quem)) -> dict:
+    """Catálogo de fontes (as do código e as cadastradas), para escolher ao ajustar uma pergunta."""
+    import aprender_ajustes as AJ
+    _exigir_admin(q)
+    AJ.atualizar_se_vencido()
+    return {"fontes": AJ.catalogo_fontes()}
+
+
+@app.post("/admin/aprender/fonte")
+def admin_aprender_fonte_nova(f: NovaFonte, q: Quem = Depends(quem)) -> dict:
+    """Cadastra uma fonte nova (título e link https) para poder usá-la nas perguntas."""
+    import aprender_ajustes as AJ
+    _exigir_admin(q)
+    r = _ajuste_op(AJ.cadastrar_fonte, f.chave, f.titulo, f.url, banco._h_conta(q.email))
+    banco.auditar(q.ator.id, "aprender.fonte_nova", r["chave"])
+    return r
+
+
+@app.get("/admin/aprender/pergunta/{pid}")
+def admin_aprender_pergunta(pid: str, q: Quem = Depends(quem)) -> dict:
+    """Uma pergunta por inteiro: texto atual e original, fontes, alternativas (só leitura) e o histórico de ajustes."""
+    import aprender_ajustes as AJ
+    _exigir_admin(q)
+    return _ajuste_op(AJ.detalhe, pid)
+
+
+@app.put("/admin/aprender/pergunta/{pid}")
+def admin_aprender_pergunta_salvar(pid: str, a: AjustePergunta, q: Quem = Depends(quem)) -> dict:
+    """Ajusta texto, explicação, fontes e data de conferência. Vale na hora para quem estuda; alternativas e resposta certa não mudam."""
+    import aprender_ajustes as AJ
+    _exigir_admin(q)
+    r = _ajuste_op(AJ.salvar, pid, a.model_dump(exclude_none=True), banco._h_conta(q.email))
+    banco.auditar(q.ator.id, "aprender.pergunta_ajustada", pid)
+    return r
+
+
+@app.delete("/admin/aprender/pergunta/{pid}")
+def admin_aprender_pergunta_original(pid: str, q: Quem = Depends(quem)) -> dict:
+    """Desfaz os ajustes: a pergunta volta ao conteúdo original do código."""
+    import aprender_ajustes as AJ
+    _exigir_admin(q)
+    r = _ajuste_op(AJ.voltar_ao_original, pid)
+    banco.auditar(q.ator.id, "aprender.pergunta_original", pid)
+    return r
 
 
 def _guerra_op(fn, *a, **k):

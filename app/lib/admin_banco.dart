@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'admin_pergunta.dart';
 import 'api.dart';
 
 const _fundo = Color(0xFF0A1A45);
@@ -248,21 +249,29 @@ class _AreaBancoTelaState extends State<AreaBancoTela> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${licao['titulo']}', style: const TextStyle(color: _ouro, fontWeight: FontWeight.w900)),
           const SizedBox(height: 6),
-          for (final p in _perguntas(licao)) _Pergunta(p: p),
+          for (final p in _perguntas(licao)) _Pergunta(p: p, api: widget.api, aoMudar: _carregar),
         ]),
       );
 }
 
 class _Pergunta extends StatelessWidget {
-  const _Pergunta({required this.p});
+  const _Pergunta({required this.p, required this.api, required this.aoMudar});
   final Map<String, dynamic> p;
+  final Api api;
+  final Future<void> Function() aoMudar;
 
   @override
   Widget build(BuildContext context) {
     final e = _estados['${p['estado']}'] ?? _estados['sem_fonte']!;
     final fontes = (p['fontes'] as List).whereType<Map>().toList();
     final validado = '${p['validado'] ?? ''}';
-    return Container(
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () async {
+        final mudou = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => EditarPerguntaTela(api: api, perguntaId: '${p['id']}')));
+        if (mudou == true) await aoMudar();
+      },
+      child: Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.06), borderRadius: BorderRadius.circular(12), border: Border(left: BorderSide(color: e.cor, width: 4))),
@@ -273,6 +282,7 @@ class _Pergunta extends StatelessWidget {
           Icon(e.icone, color: e.cor, size: 16),
           Text(e.rotulo, style: TextStyle(color: e.cor, fontWeight: FontWeight.w800, fontSize: 12.5)),
           if (validado.isNotEmpty) Text('· conferida em ${_data(validado)}', style: const TextStyle(color: _lilas, fontSize: 12.5)),
+          if (p['editada'] == true) const Text('· ajustada', style: TextStyle(color: _ouro, fontWeight: FontWeight.w800, fontSize: 12.5)),
         ]),
         for (final f in fontes)
           InkWell(
@@ -286,7 +296,7 @@ class _Pergunta extends StatelessWidget {
             ),
           ),
       ]),
-    );
+    ));
   }
 
   static String _data(String iso) {
