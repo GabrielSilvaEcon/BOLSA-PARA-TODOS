@@ -54,8 +54,9 @@ def _estado(ex: dict, hoje: _dt.date) -> tuple[str, int | None]:
 
 def _pergunta(ex: dict, hoje: _dt.date) -> dict:
     estado, dias = _estado(ex, hoje)
+    import aprender_ajustes as AJ
     return {"id": ex.get("id"), "tipo": ex.get("tipo"), "pergunta": ex.get("pergunta") or "", "fontes": _fontes(_chaves(ex.get("fonte"))),
-            "validado": ex.get("validado") or "", "dias": dias, "estado": estado}
+            "validado": ex.get("validado") or "", "dias": dias, "estado": estado, "editada": ex.get("id") in AJ.ids_editados()}
 
 
 def _contagem(perguntas) -> dict:

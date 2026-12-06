@@ -34,6 +34,12 @@ class Api {
         () => http.post(Uri.parse('$apiBase$caminho'), headers: _cabecalhos, body: jsonEncode(corpo ?? {})),
       );
 
+  Future<Map<String, dynamic>> put(String caminho, [Map<String, dynamic>? corpo]) => _com_tentativas(
+        () => http.put(Uri.parse('$apiBase$caminho'), headers: _cabecalhos, body: jsonEncode(corpo ?? {})),
+      );
+
+  Future<Map<String, dynamic>> delete(String caminho) => _com_tentativas(() => http.delete(Uri.parse('$apiBase$caminho'), headers: _cabecalhos));
+
   Future<Map<String, dynamic>> _com_tentativas(Future<http.Response> Function() chamada) async {
     const esperas = [Duration(seconds: 2), Duration(seconds: 4), Duration(seconds: 8)];
     for (var i = 0; ; i++) {

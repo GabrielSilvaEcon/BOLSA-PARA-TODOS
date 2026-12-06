@@ -165,6 +165,8 @@ import clan_schema as _cla
 TABELAS.update(_cla.TABELAS_CLA)
 import msg_schema as _msg
 TABELAS.update(_msg.TABELAS_MSG)
+import aprender_ajustes_schema as _aj
+TABELAS.update(_aj.TABELAS_AJ)
 SCHEMA_CLA = _cla.SCHEMA_CLA
 SCHEMA_NOTIF = 2
 SCHEMA_TC = 3
