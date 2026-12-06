@@ -48,6 +48,7 @@ def test_rotas_mercado(cli, monkeypatch):
     import api.main as API
     API._MERC_CACHE.clear()
     monkeypatch.setattr(IP, "mercado_hoje", lambda: [{"rotulo": "Ibovespa", "valor": "130.000", "var": 0.5}])
+    monkeypatch.setattr(API, "_ethereum_hoje", lambda: {"rotulo": "Ethereum", "valor": "R$ 20.000", "var": 1.0})
     monkeypatch.setattr(MA, "dados_acao", lambda tk: {**ACAO, "ticker": tk})
     monkeypatch.setattr(MA, "historico", lambda tk, p="1a": [{"t": "2026-11-18", "c": 29.0}, {"t": "2026-11-19", "c": 30.0}])
     m = cli.get("/mercado").json()

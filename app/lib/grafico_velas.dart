@@ -102,38 +102,34 @@ class _GraficoVelasState extends State<GraficoVelas> {
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        color: const Color(0xFF0D0726),
-        border: Border.all(color: _ouro.withValues(alpha: 0.75), width: 1.6),
-        boxShadow: const [BoxShadow(color: Color(0x55F2B84B), blurRadius: 12)],
+        color: const Color(0xE60A1446),
+        border: Border.all(color: const Color(0xFF2F6BFF), width: 1.6),
+        boxShadow: const [BoxShadow(color: Color(0x732F6BFF), blurRadius: 12)],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // período + tipo de gráfico
         Row(children: [
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(children: [
-                for (final (id, rot) in GraficoVelas.periodos)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 4),
-                    child: Pressionavel(
-                      aoTocar: () => _trocar(id),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(9),
-                          gradient: _p == id ? const LinearGradient(colors: [Color(0xFFFFD36B), Color(0xFFE09A1E)]) : null,
-                          color: _p == id ? null : const Color(0xFF221447),
-                          border: Border.all(color: _p == id ? const Color(0xFFFFE7A3) : const Color(0xFF4A3384)),
-                        ),
-                        child: Text(rot, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: _p == id ? const Color(0xFF2A1600) : Colors.white)),
-                      ),
+          for (final (id, rot) in GraficoVelas.periodos)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Pressionavel(
+                  aoTocar: () => _trocar(id),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    padding: const EdgeInsets.symmetric(vertical: 7),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      color: _p == id ? const Color(0xFF3A2A05) : const Color(0xFF0E1A55),
+                      border: Border.all(color: _p == id ? _ouro : const Color(0xFF26368A), width: _p == id ? 2 : 1),
+                      boxShadow: _p == id ? const [BoxShadow(color: Color(0x88F2B84B), blurRadius: 8)] : null,
                     ),
+                    child: FittedBox(child: Text(rot, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.white))),
                   ),
-              ]),
+                ),
+              ),
             ),
-          ),
           Semantics(
             button: true,
             label: _velas ? 'Ver em linha' : 'Ver em velas',
@@ -141,7 +137,7 @@ class _GraficoVelasState extends State<GraficoVelas> {
               aoTocar: () => setState(() => _velas = !_velas),
               child: Container(
                 padding: const EdgeInsets.all(5),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), color: const Color(0xFF221447), border: Border.all(color: const Color(0xFF4A3384))),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), color: const Color(0xFF0E1A55), border: Border.all(color: const Color(0xFF26368A))),
                 child: Icon(_velas ? Icons.show_chart_rounded : Icons.candlestick_chart_rounded, size: 18, color: Colors.white),
               ),
             ),
@@ -262,7 +258,7 @@ class PintorVelas extends CustomPainter {
     final passo = w / s.length;
     double xc(int i) => passo * (i + 0.5);
 
-    final grade = Paint()..color = const Color(0x22FFFFFF);
+    final grade = Paint()..color = const Color(0x262F6BFF);
     final txt = TextPainter(textDirection: TextDirection.ltr);
     for (var k = 0; k <= 4; k++) {
       final v = lo + faixa * k / 4;
@@ -323,12 +319,12 @@ class PintorVelas extends CustomPainter {
     final ult = _n(s.last, 'c');
     final yu = y(ult);
     for (var x = 0.0; x < w; x += 7) {
-      c.drawLine(Offset(x, yu), Offset(min(w, x + 4), yu), Paint()..color = _ouro.withValues(alpha: 0.8));
+      c.drawLine(Offset(x, yu), Offset(min(w, x + 4), yu), Paint()..color = _verde.withValues(alpha: 0.7));
     }
-    txt.text = TextSpan(text: numBr(ult, ult >= 1000 ? 0 : 2), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Color(0xFF2A1600)));
+    txt.text = TextSpan(text: numBr(ult, ult >= 1000 ? 0 : 2), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Color(0xFF04210E)));
     txt.layout();
     final r = RRect.fromRectAndRadius(Rect.fromLTWH(w + 1, (yu - 8).clamp(0, hPreco - 16), escala - 1, 16), const Radius.circular(4));
-    c.drawRRect(r, Paint()..color = _ouro);
+    c.drawRRect(r, Paint()..color = _verde);
     txt.paint(c, Offset(w + 4, r.top + (16 - txt.height) / 2));
 
     final k = toque;

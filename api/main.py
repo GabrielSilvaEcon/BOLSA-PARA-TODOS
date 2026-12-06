@@ -2829,6 +2829,12 @@ def vivo_previsoes(q: Quem = Depends(quem)) -> dict:
     return {"itens": [_vivo_publico(x) for x in d["itens"]]}
 
 
+def _ethereum_hoje():
+    import inicio_painel as IP
+    c = IP.cotacoes(["ETH-BRL"]).get("ETH-BRL")
+    return {"rotulo": "Ethereum", "valor": "R$ " + IP._num(c[0], 0), "var": c[1]} if c else None
+
+
 @app.get("/mercado")
 def mercado(q: Quem = Depends(quem)) -> dict:
     """Tela Mercado: Mercado hoje (Ibovespa, dólar, bitcoin e índice do medo), os tipos de ativo e as ações populares."""
@@ -2836,10 +2842,18 @@ def mercado(q: Quem = Depends(quem)) -> dict:
     import mercado_api as MA
     import recursos as R
     try:
-        hoje = _merc_cache("hoje", 600, IP.mercado_hoje) or []
+        hoje = list(_merc_cache("hoje", 600, IP.mercado_hoje) or [])
     except Exception:
         hoje = []
+    eth = _merc_cache("hoje_eth", 600, _ethereum_hoje)          # Destaques do Mercado: Ethereum ao lado do Bitcoin
+    if eth:
+        i = next((k + 1 for k, it in enumerate(hoje) if it.get("rotulo") == "Bitcoin"), len(hoje))
+        hoje.insert(i, eth)
     pop = [_merc_empresa(R.POR_TICKER[t]) for t in R.POPULARES if t in R.POR_TICKER]
+    var_pop = _merc_cache("pop_var", 600, lambda: IP.cotacoes([t + ".SA" for t in R.POPULARES])) or {}
+    for e in pop:                                                # variação do dia nas fichas de Ações Populares
+        c = var_pop.get(e["ticker"] + ".SA")
+        e["var"] = c[1] if c else None
     return {"hoje": hoje, "tipos": [{"id": i, "titulo": t, "descricao": d, "pronto": p} for i, t, d, p in MA.TIPOS],
             "populares": pop, "criptos": MA.criptos_populares(), "fiis": [dict(MA.FUNDOS[t]) for t, *_ in MA.FIIS],
             "etfs": [dict(MA.FUNDOS[t]) for t, *_ in MA.ETFS], "aviso": MA.AVISO}

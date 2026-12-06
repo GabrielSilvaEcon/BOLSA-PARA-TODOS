@@ -37,6 +37,7 @@ flutter:
     - assets/carteira/
     - assets/jogos/
     - assets/ticker/
+    - assets/mercado/
     - assets/cartas/
     - assets/loja/
     - assets/aprender/

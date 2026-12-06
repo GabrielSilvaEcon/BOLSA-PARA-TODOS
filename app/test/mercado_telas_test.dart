@@ -57,7 +57,7 @@ final acao = {
   'nota': {'valor': 78, 'faixa': 'bom', 'rotulo': 'Números fortes', 'texto': 'Pontos fortes nos números: P/L, Dividendos (12m).', 'nota': 'Nota calculada só com os indicadores e o resumo desta tela. Não diz se a ação vai subir.'},
   'resumo': [
     {'id': 'preco', 'titulo': 'O preço está bom?', 'status': 'bom', 'texto': 'Mais barata que o valor estimado', 'linhas': [['Preço hoje', 38.5], ['Quanto parece valer', 52.0]], 'nota': 'Comparamos o preço…'},
-    {'id': 'saude', 'titulo': 'A empresa é saudável?', 'status': 'medio', 'texto': 'Meio a meio', 'linhas': [], 'nota': '', 'nivel_divida': 'Médio'},
+    {'id': 'saude', 'titulo': 'A empresa é saudável?', 'status': 'medio', 'texto': 'Meio a meio', 'linhas': [], 'nota': 'Quanto a empresa lucra e quanto ela deve.', 'nivel_divida': 'Médio'},
     {'id': 'dividendos', 'titulo': 'Ela paga dividendos?', 'status': 'bom', 'texto': 'Paga bem', 'linhas': [['A cada R\$ 100 investidos, pagou', 8.77]], 'nota': ''},
   ],
   'preco_justo': {'margem_alvo': 20, 'graham': {'justo': 50.1, 'margem': 23.0, 'status': 'bom', 'como': 'Graham usa lucro e patrimônio.'}, 'bazin': {'justo': 54.0, 'margem': 28.7, 'status': 'bom', 'como': 'Bazin usa dividendos.'}},
@@ -101,22 +101,22 @@ void main() {
     await http.runWithClient(() async {
       await t.pumpWidget(MaterialApp(home: MercadoTela(api: Api())));
       await assentar(t);
-      expect(find.text('Pesquisar ativos'), findsOneWidget);
-      expect(find.text('T\$ 10.250'), findsOneWidget);
-      expect(find.text('Índice do medo'), findsOneWidget);
-      expect(find.text('Petrobras'), findsOneWidget);
-      expect(find.textContaining('PETR4 · Petróleo'), findsOneWidget);
+      expect(find.text('Pesquisar Ativos'), findsOneWidget);
+      expect(find.text('10.250'), findsOneWidget);
+      expect(find.text('ÍNDICE DO MEDO'), findsOneWidget);
+      expect(find.text('PETR4'), findsOneWidget);
+      expect(find.text('Petróleo'), findsOneWidget);
       await t.tap(find.text('FIIs'));
       await assentar(t);
-      await t.scrollUntilVisible(find.text('Maxi Renda'), 200, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
-      expect(find.text('Maxi Renda'), findsOneWidget);
-      await t.ensureVisible(find.text('Tesouro'));
+      await t.scrollUntilVisible(find.text('MXRF11'), 200, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
+      expect(find.text('MXRF11'), findsOneWidget);
+      await t.ensureVisible(find.text('Tesouro').first);
       await t.pumpAndSettle();
-      await t.tap(find.text('Tesouro'));
+      await t.tap(find.text('Tesouro').first);
       await assentar(t);
-      await t.scrollUntilVisible(find.text('Tesouro IPCA+ 2035'), 200, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
-      expect(find.text('Tesouro IPCA+ 2035'), findsOneWidget);
-      expect(find.text('7,52%'), findsOneWidget);
+      await t.scrollUntilVisible(find.text('IPCA+ 2035'), 200, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
+      expect(find.text('IPCA+ 2035'), findsOneWidget);
+      expect(find.text('7,52% a.a.'), findsOneWidget);
       expect(t.takeException(), isNull);
     }, () => servidor(pedidos));
   });
@@ -137,9 +137,13 @@ void main() {
       expect(find.textContaining('+0,90% hoje'), findsOneWidget);
       await t.scrollUntilVisible(find.text('Nota nos indicadores'), 200, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
       expect(find.text('Números fortes'), findsOneWidget);
-      for (final s in ['Ela paga dividendos?', 'Nível de dívida', 'Graham', 'P/L', 'Sobre os dados']) {
-        await t.scrollUntilVisible(find.text(s), 200, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
-        expect(find.text(s), findsOneWidget);
+      expect(find.text('Análise do Sistema'), findsOneWidget);
+      for (final s in ['Ela paga dividendos?', 'Nível de dívida', 'Graham', 'P/L', 'Conclusão', 'Sobre os dados', 'Comprar Ativo']) {
+        for (var k = 0; k < 40 && find.textContaining(s, findRichText: true).evaluate().isEmpty; k++) {
+          await t.drag(find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first, const Offset(0, -200));
+          await t.pump(const Duration(milliseconds: 50));
+        }
+        expect(find.textContaining(s, findRichText: true), findsWidgets);
       }
       expect(t.takeException(), isNull);
     }, () => servidor(pedidos));
