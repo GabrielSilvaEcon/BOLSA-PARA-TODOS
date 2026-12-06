@@ -4,8 +4,9 @@ import 'api.dart';
 
 /// Compra e venda na hora, ao preço atual (servidor: `POST /carteira/ordem`). Mesmas regras do jogo.
 class CompraTela extends StatefulWidget {
-  const CompraTela({super.key, required this.api, this.ladoInicial = 'C'});
+  const CompraTela({super.key, required this.api, this.ladoInicial = 'C', this.ativoInicial});
   final Api api;
+  final String? ativoInicial; // vem preenchido quando a compra é aberta pela Análise de Ativos
   final String ladoInicial;
 
   @override
@@ -19,6 +20,15 @@ class _CompraTelaState extends State<CompraTela> {
   Map<String, dynamic>? _preco;
   String? _aviso;
   bool _ocupado = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.ativoInicial != null) {
+      _ativo.text = widget.ativoInicial!;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _verPreco());
+    }
+  }
 
   @override
   void dispose() {

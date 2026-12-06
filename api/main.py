@@ -2829,6 +2829,12 @@ def vivo_previsoes(q: Quem = Depends(quem)) -> dict:
     return {"itens": [_vivo_publico(x) for x in d["itens"]]}
 
 
+def _ethereum_hoje():
+    import inicio_painel as IP
+    c = IP.cotacoes(["ETH-BRL"]).get("ETH-BRL")
+    return {"rotulo": "Ethereum", "valor": "R$ " + IP._num(c[0], 0), "var": c[1]} if c else None
+
+
 @app.get("/mercado")
 def mercado(q: Quem = Depends(quem)) -> dict:
     """Tela Mercado: Mercado hoje (Ibovespa, dólar, bitcoin e índice do medo), os tipos de ativo e as ações populares."""
@@ -2836,12 +2842,21 @@ def mercado(q: Quem = Depends(quem)) -> dict:
     import mercado_api as MA
     import recursos as R
     try:
-        hoje = _merc_cache("hoje", 600, IP.mercado_hoje) or []
+        hoje = list(_merc_cache("hoje", 600, IP.mercado_hoje) or [])
     except Exception:
         hoje = []
+    eth = _merc_cache("hoje_eth", 600, _ethereum_hoje)          # Destaques do Mercado: Ethereum ao lado do Bitcoin
+    if eth:
+        i = next((k + 1 for k, it in enumerate(hoje) if it.get("rotulo") == "Bitcoin"), len(hoje))
+        hoje.insert(i, eth)
     pop = [_merc_empresa(R.POR_TICKER[t]) for t in R.POPULARES if t in R.POR_TICKER]
+    var_pop = _merc_cache("pop_var", 600, lambda: IP.cotacoes([t + ".SA" for t in R.POPULARES])) or {}
+    for e in pop:                                                # variação do dia nas fichas de Ações Populares
+        c = var_pop.get(e["ticker"] + ".SA")
+        e["var"] = c[1] if c else None
     return {"hoje": hoje, "tipos": [{"id": i, "titulo": t, "descricao": d, "pronto": p} for i, t, d, p in MA.TIPOS],
-            "populares": pop, "criptos": MA.criptos_populares(), "aviso": MA.AVISO}
+            "populares": pop, "criptos": MA.criptos_populares(), "fiis": [dict(MA.FUNDOS[t]) for t, *_ in MA.FIIS],
+            "etfs": [dict(MA.FUNDOS[t]) for t, *_ in MA.ETFS], "aviso": MA.AVISO}
 
 
 @app.get("/mercado/busca")
@@ -2853,7 +2868,7 @@ def mercado_busca(texto: str = "", q: Quem = Depends(quem)) -> dict:
         return {"itens": []}
     import mercado_api as MA
     acoes = [_merc_empresa(e) for e in R.buscar_catalogo(t, 12) if e.get("ticker") in R.POR_TICKER]
-    return {"itens": MA.buscar_criptos(t)[:6] + acoes}
+    return {"itens": MA.buscar_criptos(t)[:6] + MA.buscar_fundos(t)[:6] + acoes}
 
 
 def _merc_tk(tk: str) -> str:
@@ -2887,7 +2902,64 @@ def mercado_acao_historico(tk: str, periodo: str = "1a", q: Quem = Depends(quem)
     import mercado_api as MA
     t = _merc_tk(tk)
     p = periodo if periodo in MA.PERIODOS else "1a"
-    return {"periodo": p, "serie": _merc_cache(f"hist:{t}:{p}", 900, lambda: MA.historico(t, p)) or []}
+    serie = _merc_cache(f"hist:{t}:{p}", 120 if MA.PERIODOS[p][2] else 900, lambda: MA.historico(t, p)) or []
+    return {"periodo": p, "serie": serie, "variacao": MA.variacao_periodo(serie)}
+
+
+def _merc_fundo(tk: str) -> str:
+    import mercado_api as MA
+    t = (tk or "").upper().strip()
+    if t not in MA.FUNDOS:
+        raise HTTPException(404, "Esse fundo ainda não está no Mercado do app.")
+    return t
+
+
+@app.get("/mercado/fundo/{tk}")
+def mercado_fundo(tk: str, q: Quem = Depends(quem)) -> dict:
+    """FII ou ETF: preço, gráfico de 1 ano em velas e o rendimento dos últimos 12 meses (Yahoo)."""
+    import dados as DA
+    import mercado_api as MA
+    t = _merc_fundo(tk)
+    serie = _merc_cache(f"hist:{t}:1a", 900, lambda: MA.historico(t, "1a")) or []
+    if not serie:
+        raise HTTPException(424, "Não consegui os dados desse fundo agora. Tente de novo em instantes.")
+    prov = _merc_cache("prov:" + t, 21600, lambda: MA.soma_proventos_12m(DA._chart_yahoo(t, "1y", "1d", "div")[0]))
+    out = MA.montar_fundo(t, serie, prov)
+    out["logo"] = _logo_ativo(t)
+    return out
+
+
+@app.get("/mercado/fundo/{tk}/historico")
+def mercado_fundo_historico(tk: str, periodo: str = "1a", q: Quem = Depends(quem)) -> dict:
+    import mercado_api as MA
+    t = _merc_fundo(tk)
+    p = periodo if periodo in MA.PERIODOS else "1a"
+    serie = _merc_cache(f"hist:{t}:{p}", 120 if MA.PERIODOS[p][2] else 900, lambda: MA.historico(t, p)) or []
+    return {"periodo": p, "serie": serie, "variacao": MA.variacao_periodo(serie)}
+
+
+def _tesouro_tab():
+    import cotacoes_jogo as CJ
+    return _merc_cache("tesouro_tab", 21600, CJ.ler_tesouro)
+
+
+@app.get("/mercado/tesouro")
+def mercado_tesouro(q: Quem = Depends(quem)) -> dict:
+    """Títulos do Tesouro Direto à venda: taxa e preço do último dia útil (Tesouro Transparente)."""
+    import mercado_api as MA
+    itens = MA.tesouro_lista(_tesouro_tab())
+    for it in itens:
+        it["explica"] = MA.tesouro_explica(it["titulo"])
+    return {"itens": itens, "aviso": "Dados do Tesouro Transparente. Não é recomendação."}
+
+
+@app.get("/mercado/tesouro/{tid}")
+def mercado_tesouro_titulo(tid: str, q: Quem = Depends(quem)) -> dict:
+    import mercado_api as MA
+    d = MA.tesouro_detalhe(_tesouro_tab(), (tid or "").lower()[:60])
+    if not d:
+        raise HTTPException(404, "Título não encontrado.")
+    return d
 
 
 @app.get("/mercado/cripto/{gid}")
