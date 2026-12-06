@@ -407,34 +407,6 @@ class _AreaTelaState extends State<AreaTela> {
     );
   }
 
-  /// Teste de nivelamento opcional: algumas perguntas para descobrir por qual trilha começar (não vale XP).
-  Widget _nivelamento(bool feito) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Pressionavel(
-          aoTocar: () => _abrir('nivel:${widget.area}'),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFF6CA3FF), width: 2),
-              gradient: const LinearGradient(colors: [Color(0xFF1A3A80), Color(0xFF0B1A47)]),
-              boxShadow: const [BoxShadow(color: Color(0x556CA3FF), blurRadius: 12)],
-            ),
-            child: Row(children: [
-              const Text('🎯', style: TextStyle(fontSize: 30)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(feito ? 'Refazer o teste de nivelamento' : 'Teste de nivelamento', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),
-                  const Text('Opcional · descubra por qual trilha começar (não vale XP).', style: TextStyle(fontSize: 12.5, color: Color(0xFFD4E2F7))),
-                ]),
-              ),
-              const Icon(Icons.chevron_right_rounded, color: Colors.white),
-            ]),
-          ),
-        ),
-      );
-
   /// Simulado da certificação: perguntas sorteadas só das lições dela, com nota de corte de referência.
   Widget _simulado(Map m) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
