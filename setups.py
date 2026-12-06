@@ -351,21 +351,21 @@ def regioes_das_marcas(marcas: dict | None, atr: float | None, ref: float, parti
 
 
 def _detectar_padrao(setup_id: str, v: list[dict], regioes: list[dict] | None) -> dict | None:
+    """Padrão de candle: ativa assim que ele se FORMA, em qualquer lugar do gráfico (não precisa de suporte desenhado pelo jogador).
+    Se por acaso o padrão fechou numa região que o jogador marcou, ela vai junto no sinal (só informação, não é condição)."""
     spec = PADROES[setup_id]
     pad = spec["criterio"](v)
     if not pad:
         return None
     reg = next((r for r in regioes or [] if r["tipo"] in spec["regioes"] and r["min"] <= pad["extremo"] <= r["max"]), None)
-    if reg is None:                                                  # padrão perfeito, mas fora de uma região marcada (ou numa região do tipo errado): nunca ativa
-        return None
     entrada, stop = v[-1]["c"], pad["stop"]
     sinal = 1 if spec["direcao"] == "alta" else -1
     risco = (entrada - stop) * sinal
     if risco <= 0:
         return None
     return {"direcao": spec["direcao"], "stop": round(stop, 4), "alvo": round(entrada + sinal * PAD_ALVO_R * risco, 4),
-            "regiao": {k: reg[k] for k in ("id", "tipo", "min", "max")},
-            "motivo": f"{spec['nome']} fechado na {ROTULO_REGIAO[reg['tipo']]} que você marcou."}
+            "regiao": {k: reg[k] for k in ("id", "tipo", "min", "max")} if reg else None,
+            "motivo": f"{spec['nome']} formado" + (f" na {ROTULO_REGIAO[reg['tipo']]} que você marcou." if reg else " no gráfico.")}
 
 
 DETECTORES = {"setup_classico": _classico, "turtle_trading": _turtle, "larry_williams": _larry, "mark_minervini": _minervini}
@@ -445,7 +445,12 @@ LIBERAR_TODOS = True
 def tem(doc: dict, setup_id: str) -> bool:
     """O jogador pode usar este setup? (liberado para todos, ou a carta dele está na coleção.)"""
     return bool(info(setup_id)) and (LIBERAR_TODOS or setup_id in doc["itens"])
-MAX_EQUIPADOS = 2      # cada jogador usa até 2 setups ao mesmo tempo, desde que tenha a carta de cada um
+MAX_EQUIPADOS = 2      # cada jogador usa 2 setups ao mesmo tempo: 1 padrão de candle (tipo "candle") e 1 estratégia (Larry Williams, Turtle...)
+
+
+def _tipo(setup_id: str) -> str:
+    i = info(setup_id)
+    return "candle" if i and i.get("tipo") == "candle" else "estrategia"
 
 
 def normalizar(doc) -> dict:
@@ -457,7 +462,7 @@ def normalizar(doc) -> dict:
             bruto = [doc.get("equipado")]                                                                          # formato antigo (um só)
         eqs = []
         for x in bruto if isinstance(bruto, list) else []:
-            if tem(d, x) and x not in eqs:                                                                           # só se equipa o que existe e o jogador pode usar
+            if tem(d, x) and x not in eqs and _tipo(x) not in [_tipo(e) for e in eqs]:                               # só o que existe e o jogador pode usar, no máximo 1 de cada tipo
                 eqs.append(x)
         d["equipados"] = eqs[:MAX_EQUIPADOS]
         d["ids"] = list(doc.get("ids") or [])[-IDS_MAX:]
@@ -550,14 +555,15 @@ def conquistar(doc: dict, setup_id: str, origem: str, agora_iso: str) -> bool:
 
 
 def equipar(doc: dict, setup_id: str, agora_iso: str) -> dict:
-    """Equipa um setup cuja carta a pessoa tem. Até MAX_EQUIPADOS ao mesmo tempo; com todos os espaços ocupados, é preciso desequipar um antes."""
+    """Equipa um setup que a pessoa pode usar. Cada jogador leva 1 padrão de candle e 1 estratégia: equipar outro do mesmo tipo TROCA o anterior."""
     if not info(setup_id):
         raise ErroSetup("Setup desconhecido.")
     if not tem(doc, setup_id):
         raise ErroSetup("Você ainda não tem a carta deste setup.")
     if setup_id not in doc["equipados"]:
-        if len(doc["equipados"]) >= MAX_EQUIPADOS:
-            raise ErroSetup(f"Você já está usando {MAX_EQUIPADOS} setups. Desequipe um para equipar outro.")
+        for velho in [e for e in doc["equipados"] if _tipo(e) == _tipo(setup_id)]:
+            doc["equipados"].remove(velho)
+            _registrar(doc, "desequipar", agora_iso, setup=velho)
         doc["equipados"].append(setup_id)
         _registrar(doc, "equipar", agora_iso, setup=setup_id)
     return {"equipados": list(doc["equipados"])}

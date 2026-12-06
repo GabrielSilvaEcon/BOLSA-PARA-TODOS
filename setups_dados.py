@@ -86,7 +86,7 @@ def presente_inicial(email: str) -> dict | None:
     agora = CD._agora_iso()
     doc["ids"] = (doc["ids"] + [PRESENTE_REF])[-SU.IDS_MAX:]
     novo = SU.conquistar(doc, PRESENTE_ID, "presente_inicial", agora)
-    if novo and len(doc["equipados"]) < SU.MAX_EQUIPADOS:
+    if novo and not any(SU._tipo(e) == SU._tipo(PRESENTE_ID) for e in doc["equipados"]):          # só entra equipado se o espaço do tipo (estratégia) estiver livre
         SU.equipar(doc, PRESENTE_ID, agora)
     gravar(email, doc)
     if not novo:

@@ -5,7 +5,7 @@
   "resumo": "Padrão de candle: possível reversão de alta quando um candle de alta engole o anterior em um suporte.",
   "caracteristicas": [
     "Padrão de candle · possível reversão de alta",
-    "Gatilho: engolfo de alta identificado em região de suporte marcada por você",
+    "Gatilho: engolfo de alta identificado em qualquer ponto do gráfico",
     "Candle anterior de baixa e atual de alta, com o corpo atual envolvendo todo o corpo anterior",
     "Só confirma depois do fechamento do segundo candle",
     "Stop abaixo da menor mínima dos dois candles e alvo de 2 para 1",
@@ -13,10 +13,10 @@
   ],
   "indicadores": [
     "Corpos dos dois últimos candles",
-    "Região de suporte ou zona de alta marcada por você"
+    "Qualquer região do gráfico"
   ],
   "regra": {
-    "compra": "Dois candles fechados: um de baixa e depois um de alta cujo corpo envolve por completo o anterior, com a menor mínima dentro de um suporte ou zona de alta marcados por você. Stop abaixo da menor mínima; alvo de 2 vezes o risco.",
+    "compra": "Dois candles fechados: um de baixa e depois um de alta cujo corpo envolve por completo o anterior. Stop abaixo da menor mínima; alvo de 2 vezes o risco.",
     "venda": "Este setup só compra."
   },
   "saida": "Na perda do stop ou no alvo de 2 para 1.",
@@ -24,7 +24,7 @@
     "principal": "#FF4D6D",
     "brilho": "#FFC2CC"
   },
-  "fonte_regra": "A ativação exige o padrão de candle FECHADO dentro de uma região de interesse que você marcou na estratégia, antes da partida (suporte ou zona de alta para comprar; resistência ou zona de baixa para vender). Sem região marcada, a carta não ativa.",
+  "fonte_regra": "A ativação acontece assim que o padrão de candle FECHA no gráfico, em qualquer ponto: não precisa de suporte, resistência ou zona desenhados por você.",
   "assets": {
     "carta": null,
     "ativacao": null,
@@ -34,18 +34,18 @@
   },
   "tipo": "candle",
   "direcao": "compra",
-  "regiao": "Suporte / Zona de alta",
+  "regiao": "Qualquer região",
   "subtitulo": "Possível reversão de alta",
   "stop_texto": "Abaixo da menor mínima dos dois candles",
   "alvo_texto": "2:1 em relação ao risco",
   "carta": {
-    "gatilho": "Candle de alta que engole o de baixa, em um suporte marcado por você.",
+    "gatilho": "Candle de alta que engole o de baixa, formado em qualquer ponto do gráfico.",
     "stop": "Abaixo da menor mínima dos dois candles",
     "alvo": "2 vezes o risco (2:1)",
     "alvo_curto": "Alvo 2:1",
     "melhor": "Funciona melhor em suportes com confirmação de volume ou tendência.",
     "autor": "Padrão de candle clássico",
-    "regiao": "Suporte",
+    "regiao": "Qualquer",
     "saida": "Stop ou alvo"
   }
 }

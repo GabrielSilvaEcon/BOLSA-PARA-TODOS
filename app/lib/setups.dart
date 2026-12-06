@@ -124,11 +124,6 @@ class _SetupsTelaState extends State<SetupsTela> {
       return;
     }
     final equipado = s['equipado'] == true;
-    if (!equipado && _nEquipados >= _limite) {
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();      // sem isto o aviso ficava na fila atrás do anterior
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Você já está usando $_limite setups. Toque em um deles para tirar e escolha outro.')));
-      return;
-    }
     await _equipar('${s['id']}', tirar: equipado);
     if (!mounted) return;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -361,6 +356,12 @@ class _EscolhaSetupsState extends State<_EscolhaSetups> {
         _ => true,
       };
 
+  /// Obrigatório: 1 padrão de candle + 1 estratégia.
+  bool get _completo {
+    final tipos = {for (final i in _itens) '${i['id']}': i['tipo'] == 'candle'};
+    return _sel.where((x) => tipos[x] == true).length == 1 && _sel.where((x) => tipos[x] == false).length == 1;
+  }
+
   bool _segurou = false; // depois de segurar 2 s abre o verso; o toque que vem ao soltar não pode também marcar a carta
 
   /// Segurar a carta por 2 segundos: abre a carta virada no verso (nome, como funciona e SEU DESEMPENHO). Tocar nela volta para a frente.
@@ -391,9 +392,9 @@ class _EscolhaSetupsState extends State<_EscolhaSetups> {
       _foco = id;
       if (_sel.contains(id)) {
         _sel.remove(id);
-      } else if (_sel.length >= _limite) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Você pode ativar até $_limite setups por partida. Toque em um ativo para tirar e escolher outro.')));
       } else {
+        final candle = s['tipo'] == 'candle';
+        _sel.removeWhere((x) => _itens.any((i) => '${i['id']}' == x && (i['tipo'] == 'candle') == candle));   // 1 de cada tipo: escolher outro do mesmo tipo troca o anterior
         _sel.add(id);
       }
     });
@@ -474,7 +475,7 @@ class _EscolhaSetupsState extends State<_EscolhaSetups> {
           Icon(Icons.gps_fixed, size: 26, color: Color(0xFF4FC3FF)),
           SizedBox(width: 10),
           Expanded(
-            child: Text('Dica: os padrões de candle só ativam em regiões que VOCÊ marcar (suporte ou resistência) na estratégia, antes da batalha. Marque as suas para aumentar as chances.',
+            child: Text('Cada jogador leva 2 setups: 1 padrão de candle (ativa assim que o padrão se forma no gráfico) e 1 estratégia (Larry Williams, Turtle...). Escolher outro do mesmo tipo troca o anterior.',
                 style: TextStyle(fontSize: 12, height: 1.3, color: Color(0xFFCFE3FF))),
           ),
         ]),
@@ -517,12 +518,12 @@ class _EscolhaSetupsState extends State<_EscolhaSetups> {
           Row(children: [
             const Icon(Icons.info_outline_rounded, size: 16, color: Color(0xFF8FB4F0)),
             const SizedBox(width: 8),
-            Expanded(child: Text('Você pode ativar até $_limite setups por partida. Ativos: ${_sel.length}/$_limite.', style: const TextStyle(fontSize: 12, color: Color(0xFFB9D0F5)))),
+            Expanded(child: Text(_completo ? 'Pronto: 1 padrão de candle + 1 estratégia.' : 'Escolha 1 padrão de candle e 1 estratégia (${_sel.length}/$_limite).', style: const TextStyle(fontSize: 12, color: Color(0xFFB9D0F5)))),
           ]),
           const SizedBox(height: 8),
           FilledButton.icon(
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48), backgroundColor: const Color(0xFF1F6FEB)),
-            onPressed: _salvando || _d == null ? null : _confirmar,
+            onPressed: _salvando || _d == null || !_completo ? null : _confirmar,
             icon: _salvando ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.check_rounded),
             label: const Text('Confirmar setup', style: TextStyle(fontWeight: FontWeight.w900)),
           ),

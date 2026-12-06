@@ -59,18 +59,21 @@ void main() {
     expect(find.text('ENGOLFO DE ALTA'), findsWidgets);
   });
 
-  testWidgets('escolha: o martelo já vem marcado (1/2); marcar mais um fecha em 2/2 e o terceiro é recusado com aviso', (t) async {
+  testWidgets('escolha: 1 padrão de candle + 1 estratégia; outro do mesmo tipo troca o anterior; só confirma com os dois', (t) async {
     await _abre(t, const Size(390, 800));
-    expect(find.textContaining('Ativos: 1/2'), findsOneWidget);
+    expect(find.textContaining('Escolha 1 padrão de candle e 1 estratégia (1/2)'), findsOneWidget);   // o martelo já vem marcado
     await t.ensureVisible(find.text('ENGOLFO DE ALTA').first);
-    await t.tap(_carta('ENGOLFO DE ALTA'));
+    await t.tap(_carta('ENGOLFO DE ALTA'));                                                              // outro padrão: troca o martelo
     await t.pumpAndSettle();
-    expect(find.textContaining('Ativos: 2/2'), findsOneWidget);
-    await t.ensureVisible(find.text('ESTRELA CADENTE').first);
-    await t.tap(_carta('ESTRELA CADENTE'));
+    expect(find.textContaining('(1/2)'), findsOneWidget);
+    await t.ensureVisible(find.text('TURTLE TRADING').first);
+    await t.tap(_carta('TURTLE TRADING'));
     await t.pumpAndSettle();
-    expect(find.textContaining('Ativos: 2/2'), findsOneWidget);
-    expect(find.textContaining('até 2 setups por partida'), findsWidgets);
+    expect(find.textContaining('Pronto: 1 padrão de candle + 1 estratégia.'), findsOneWidget);
+    await t.ensureVisible(find.text('LARRY WILLIAMS').first);
+    await t.tap(_carta('LARRY WILLIAMS'));                                                                // outra estratégia: troca a Turtle
+    await t.pumpAndSettle();
+    expect(find.textContaining('Pronto: 1 padrão de candle + 1 estratégia.'), findsOneWidget);
   });
 
   testWidgets('sem o painel de detalhe embaixo: tocar só marca a carta (nada de Stop/Alvo/Condições abaixo)', (t) async {
@@ -80,12 +83,12 @@ void main() {
     await t.pumpAndSettle();
     expect(find.textContaining('CONDIÇÕES DO SETUP'), findsNothing);
     expect(find.text('STOP'), findsNothing);
-    expect(find.textContaining('Ativos: 2/2'), findsOneWidget);
+    expect(find.textContaining('(1/2)'), findsOneWidget);
   });
 
   testWidgets('segurar a carta por 2 segundos abre o verso virado e NÃO marca nem desmarca o setup', (t) async {
     await _abre(t, const Size(390, 800));
-    expect(find.textContaining('Ativos: 1/2'), findsOneWidget);
+    expect(find.textContaining('(1/2)'), findsOneWidget);
     await t.ensureVisible(find.text('ENGOLFO DE ALTA').first);
     final g = await t.startGesture(t.getCenter(_carta('ENGOLFO DE ALTA')));
     await t.pump(const Duration(milliseconds: 50));
@@ -94,7 +97,7 @@ void main() {
     await g.up();
     await t.pumpAndSettle();
     expect(find.textContaining('Toque na carta para voltar à frente'), findsOneWidget);       // a carta abriu virada (o verso)
-    expect(find.textContaining('Ativos: 1/2'), findsOneWidget);                                // o toque ao soltar não marcou a carta
+    expect(find.textContaining('(1/2)'), findsOneWidget);                                // o toque ao soltar não marcou a carta
     await t.tap(find.text('Fechar'));
     await t.pumpAndSettle();
     expect(find.textContaining('Toque na carta para voltar à frente'), findsNothing);
