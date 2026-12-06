@@ -334,7 +334,6 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
     final t = r.trofeus!;
     final dv = (t['dv'] as Map?) ?? const {};
     final prox = dv['prox'] as Map?;
-    final total = (t['t'] as num?)?.toInt() ?? 0;
     final pct = ((dv['pct'] as num?) ?? 0).toDouble().clamp(0.0, 1.0);
     final cor = Escudo.corDe(dv['cor']);
     return _caixa(
