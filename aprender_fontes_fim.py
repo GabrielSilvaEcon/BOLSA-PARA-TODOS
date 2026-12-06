@@ -1,4 +1,4 @@
-"""Aprender · FONTES — última rodada de perguntas antigas de INVESTIMENTOS (renda fixa, ETFs, risco, cripto) — SÓ DADOS.
+"""Aprender · FONTES — última rodada (Investimentos: renda fixa, ETFs, risco, cripto; Certificações: previdência) — SÓ DADOS.
 
 Mesma regra das rodadas anteriores: só entra pergunta que uma fonte institucional sustenta; texto, id e posição não mudam.
 Validação por pesquisa na web em 2026-12-06 (sem revisão de especialista)."""
@@ -23,4 +23,9 @@ MAPA: dict[str, list[str]] = {
     "l_risc1_3": ["b3_fundos_avaliar"],
     "l_risc2_4": ["b3_fundos_avaliar"],
     "l_cripto_2": ["fgc_apoio"],
+    # CPA-20: previdência (mesmas fontes de Especializações: Susep e Receita)
+    "lcr_previdencia_1": ["susep_pgbl_faq", "receita_dirpf_faq"],
+    "lcr_previdencia_2": ["susep_pgbl_faq"],
+    "lcr_previdencia_3": ["susep_pgbl_faq"],
+    "lcr_previdencia_4": ["susep_pgbl_faq", "receita_dirpf_faq"],
 }
