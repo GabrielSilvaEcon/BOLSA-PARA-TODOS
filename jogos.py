@@ -58,8 +58,10 @@ def hash_conta(email: str) -> str:
 # ------------------------------------------------------------------ documento da conta
 # Trade Battle · visões do ranking (nov/2026). A partida corrida grava, além dos pontos, o lucro em T$, o retorno (% do capital) e a nota de
 # qualidade (0 a 100). Retorno e Qualidade são MÉDIAS por partida corrida (jogar mais não sobe sozinho) e pedem um mínimo de partidas.
-METRICAS_TRADE = ("lucro", "retorno", "qualidade", "pts")
-ROTULO_METRICA = {"lucro": "Lucratividade", "retorno": "Retorno", "qualidade": "Qualidade", "pts": "Pontos"}
+METRICAS_TRADE = ("lucro", "retorno", "qualidade", "pts", "melhor", "pior", "top5")
+ROTULO_METRICA = {"lucro": "Lucratividade", "retorno": "Retorno", "qualidade": "Qualidade", "pts": "Pontos", "melhor": "Melhor Trade",
+                  "pior": "Pior Trade", "top5": "Top 5"}
+TOP5_JANELA = 5                            # Top 5: vitórias nas últimas 5 partidas online
 MIN_PARTIDAS_MEDIA = 3
 LUCRO_MAX_PARTIDA = 10_000_000.0           # sanidade: nenhum lucro/prejuízo de partida passa disso
 RET_MAX_PARTIDA = 1000.0                   # % do capital
@@ -67,7 +69,8 @@ RET_MAX_PARTIDA = 1000.0                   # % do capital
 
 def vazio() -> dict:
     return {"v": 1, "apelido": "", TRADE: {"pts": 0.0, "partidas": 0, "salas": 0, "vitorias": 0, "melhor": None, "ids": [], "hist": [],
-                                           "lucro": 0.0, "ret_soma": 0.0, "n_ret": 0, "qual_soma": 0.0, "n_qual": 0},
+                                           "lucro": 0.0, "ret_soma": 0.0, "n_ret": 0, "qual_soma": 0.0, "n_qual": 0,
+                                           "ret_max": None, "ret_min": None, "at_max": "", "at_min": ""},
             TICKER: {"v": 0, "e": 0, "d": 0, "ids": [], "hist": []}}
 
 
@@ -90,6 +93,16 @@ def sanear(doc) -> dict:
     out[TRADE].update(lucro=round(max(-LUCRO_MAX_PARTIDA * n_ret, min(LUCRO_MAX_PARTIDA * n_ret, _num(t.get("lucro")))), 2),
                       ret_soma=round(max(-RET_MAX_PARTIDA * n_ret, min(RET_MAX_PARTIDA * n_ret, _num(t.get("ret_soma")))), 3), n_ret=n_ret,
                       qual_soma=round(max(0.0, min(100.0 * n_qual, _num(t.get("qual_soma")))), 1), n_qual=n_qual)
+    t = dict(t)
+    if n_ret and t.get("ret_max") is None:               # placar de antes de guardar melhor/pior: recupera pelo histórico (últimas partidas)
+        rh = [h for h in hist_t if h.get("ret") is not None]
+        if rh:
+            hi, lo = max(rh, key=lambda h: _num(h["ret"])), min(rh, key=lambda h: _num(h["ret"]))
+            t.update(ret_max=hi["ret"], at_max=hi.get("ativo") or "", ret_min=lo["ret"], at_min=lo.get("ativo") or "")
+    for k in ("ret_max", "ret_min"):                      # melhor e pior partida (retorno % do capital) desde sempre, com o ativo
+        out[TRADE][k] = None if t.get(k) is None or not n_ret else round(max(-RET_MAX_PARTIDA, min(RET_MAX_PARTIDA, _num(t.get(k)))), 3)
+    out[TRADE]["at_max"] = str(t.get("at_max") or "")[:12] if out[TRADE]["ret_max"] is not None else ""
+    out[TRADE]["at_min"] = str(t.get("at_min") or "")[:12] if out[TRADE]["ret_min"] is not None else ""
     k = d.get(TICKER) if isinstance(d.get(TICKER), dict) else {}
     out[TICKER].update(v=_int(k.get("v")), e=_int(k.get("e")), d=_int(k.get("d")),
                        ids=[str(x)[:40] for x in (k.get("ids") or []) if x][-IDS_GUARDADOS:],
@@ -98,7 +111,7 @@ def sanear(doc) -> dict:
 
 
 def registrar_trade(doc, pid: str, pontos: float, rodadas: int, formato: str, pos: int | None, n_jog: int, em: str, apelido: str = "",
-                    lucro: float | None = None, retorno: float | None = None, qualidade: float | None = None) -> tuple[dict, bool]:
+                    lucro: float | None = None, retorno: float | None = None, qualidade: float | None = None, ativo: str = "") -> tuple[dict, bool]:
     """Soma uma partida TERMINADA do Trade Battle (pontos já calculados pelo servidor). Devolve (doc, mudou). Repetir o mesmo `pid` não soma.
     Só partidas ONLINE (sala com 2 ou mais jogadores) contam para o ranking: a partida solo não soma nada."""
     d = sanear(doc)
@@ -127,6 +140,13 @@ def registrar_trade(doc, pid: str, pontos: float, rodadas: int, formato: str, po
         t["ret_soma"] = round(t["ret_soma"] + rt, 3)
         t["n_ret"] += 1
         h.update(lucro=lc, ret=rt)
+        at = str(ativo or "")[:12]
+        if at:
+            h["ativo"] = at
+        if t["ret_max"] is None or rt > t["ret_max"]:
+            t["ret_max"], t["at_max"] = rt, at
+        if t["ret_min"] is None or rt < t["ret_min"]:
+            t["ret_min"], t["at_min"] = rt, at
     if qualidade is not None:
         qn = round(max(0.0, min(100.0, _num(qualidade))), 1)
         t["qual_soma"] = round(t["qual_soma"] + qn, 1)
@@ -170,6 +190,19 @@ def _linha(jogo: str, email: str, d: dict, metrica: str = "pts") -> dict | None:
             if t["n_ret"] < MIN_PARTIDAS_MEDIA:
                 return None
             return {**base, "valor": round(t["ret_soma"] / t["n_ret"], 3), "desempate": t["lucro"], "n_metrica": t["n_ret"]}
+        if metrica == "melhor":                             # a melhor partida (maior retorno)
+            if t["ret_max"] is None:
+                return None
+            return {**base, "valor": t["ret_max"], "desempate": t["lucro"], "n_metrica": t["n_ret"], "ativo": t["at_max"]}
+        if metrica == "pior":                               # a pior partida: quem perde menos na pior fica na frente
+            if t["ret_min"] is None:
+                return None
+            return {**base, "valor": t["ret_min"], "desempate": t["lucro"], "n_metrica": t["n_ret"], "ativo": t["at_min"]}
+        if metrica == "top5":                               # vitórias nas últimas 5 partidas online
+            ult = top5(t)
+            if ult is None:
+                return None
+            return {**base, "valor": ult[0], "desempate": t["lucro"], "n_metrica": ult[1]}
         if metrica == "qualidade":                          # nota média de qualidade (0 a 100)
             if t["n_qual"] < MIN_PARTIDAS_MEDIA:
                 return None
@@ -180,6 +213,30 @@ def _linha(jogo: str, email: str, d: dict, metrica: str = "pts") -> dict | None:
     if not n:
         return None
     return {"valor": k["v"], "partidas": n, "vitorias": k["v"], "desempate": k["v"] - k["d"]}
+
+
+def linha_metrica(jogo: str, email: str, d: dict, metrica: str = "pts") -> dict | None:
+    """Valor de UMA conta numa métrica (para a tela de Ranking montar a classificação com nome e avatar). None = não entra."""
+    return _linha(jogo, email, sanear(d), metrica if jogo == TRADE else "pts")
+
+
+def top5(t: dict) -> tuple[int, int] | None:
+    """(vitórias, partidas) nas últimas TOP5_JANELA partidas online do Trade Battle, pelo histórico. None sem partida."""
+    ult = [h for h in (t.get("hist") or []) if _int(h.get("n"), 0, 4) >= 2][:TOP5_JANELA]
+    return (sum(1 for h in ult if h.get("pos") == 1), len(ult)) if ult else None
+
+
+def desempenho(doc) -> dict:
+    """Card "Seu desempenho no Trade" da tela de Ranking (só partidas online): lucro total em T$ e retorno somado, retorno médio,
+    melhor e pior partida (com o ativo, quando conhecido) e as vitórias nas últimas 5."""
+    t = sanear(doc)[TRADE]
+    n = t["n_ret"]
+    ult = top5(t)
+    return {"partidas": n, "lucro": t["lucro"] if n else None, "ret_total": t["ret_soma"] if n else None,
+            "ret_medio": round(t["ret_soma"] / n, 3) if n else None,
+            "melhor": {"ret": t["ret_max"], "ativo": t["at_max"]} if t["ret_max"] is not None else None,
+            "pior": {"ret": t["ret_min"], "ativo": t["at_min"]} if t["ret_min"] is not None else None,
+            "top5": {"vitorias": ult[0], "partidas": ult[1]} if ult else None}
 
 
 def montar_ranking(jogo: str, linhas: list[dict], eu_email: str | None = None, base_pos: dict | None = None, metrica: str = "pts") -> dict:

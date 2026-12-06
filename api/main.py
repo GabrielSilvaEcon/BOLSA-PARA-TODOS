@@ -902,7 +902,7 @@ def trofeus_meus(q: Quem = Depends(quem)) -> dict:
 
 
 @app.get("/ranking/{jogo}/tela")
-def ranking_tela(jogo: str, filtro: str = "geral", periodo: str = "geral", q: Quem = Depends(quem)) -> dict:
+def ranking_tela(jogo: str, filtro: str = "geral", periodo: str = "geral", metrica: str = "trofeus", q: Quem = Depends(quem)) -> dict:
     """Central de rankings (aba Ranking): Trade Battle e Ticker Battle por TROFÉUS da temporada (com a divisão de cada um) e a Carteira
     pelo retorno (geral, mês, semana ou ajustado ao risco), como no app antigo. filtro=amigos mostra só você e seus amigos. Sem e-mail."""
     perfis = _rk_perfis()
@@ -918,6 +918,8 @@ def ranking_tela(jogo: str, filtro: str = "geral", periodo: str = "geral", q: Qu
         raise HTTPException(404, "jogo desconhecido")
     import trofeus as TF
     temp = _temporada()
+    if jogo == "trade" and metrica in ("lucro", "retorno", "melhor", "pior", "top5"):
+        return _ranking_trade_metrica(q, metrica, perfis, ok, temp)
     linhas = []
     try:
         for r in banco.sis_comp_todos(CHAVE_TROFEUS, cache_s=15):
@@ -936,8 +938,54 @@ def ranking_tela(jogo: str, filtro: str = "geral", periodo: str = "geral", q: Qu
     if not meu:
         t = _trof_doc(q.email)[jogo]["t"]
         meu = _rk_linha(None, q.email, perfis, q.email, t, {"divisao": TF.divisao(t)})
-    return {"jogo": jogo, "nome": J.NOME[jogo], "total": len(saida), "linhas": saida[:100], "eu": meu, "unidade": "troféus",
-            "hora": _agora_brt().strftime("%H:%M")}
+    out = {"jogo": jogo, "nome": J.NOME[jogo], "total": len(saida), "linhas": saida[:100], "eu": meu, "unidade": "troféus",
+           "hora": _agora_brt().strftime("%H:%M")}
+    if jogo == "trade":
+        out["desempenho"] = _desempenho_trade(q)
+    return out
+
+
+def _desempenho_trade(q: "Quem") -> dict | None:
+    """Card "Seu desempenho no Trade" (partidas online do placar)."""
+    try:
+        return J.desempenho(banco.jogos_placar_ler(q.ator))
+    except Exception:
+        return None
+
+
+def _ranking_trade_metrica(q: "Quem", metrica: str, perfis: dict, ok, temp) -> dict:
+    """Classificação do Trade Battle por lucro (T$ somado), retorno médio, melhor ou pior partida, ou vitórias nas últimas 5 (Top 5).
+    Só partidas online. Cada linha leva também a divisão de troféus do jogador, como na classificação por troféus."""
+    import trofeus as TF
+    try:
+        trof = {r["email"]: TF.sanear(r["dados"], temp)[0]["trade"]["t"] for r in banco.sis_comp_todos(CHAVE_TROFEUS, cache_s=15)}
+    except Exception:
+        trof = {}
+    rows = []
+    try:
+        for r in banco.sis_comp_todos(J.CH_PLACAR, cache_s=15):
+            if not ok(r["email"]):
+                continue
+            ln = J.linha_metrica(J.TRADE, r["email"], r.get("dados"), metrica)
+            if ln:
+                rows.append((ln, r["email"], (r.get("dados") or {}).get("apelido") or ""))
+    except Exception as e:
+        _erro(e, 503)
+    rows.sort(key=lambda x: (-x[0]["valor"], -x[0]["desempate"], x[2].lower()))
+    saida = []
+    for i, (ln, email, ap) in enumerate(rows, 1):
+        t = trof.get(email, 0)
+        extra = {"divisao": TF.divisao(t), "trofeus": t, "n": ln.get("n_metrica")}
+        if ln.get("ativo"):
+            extra["ativo"] = ln["ativo"]
+        saida.append(_rk_linha(i, email, perfis, q.email, ln["valor"], extra, apelido=ap))
+    meu = next((x for x in saida if x["eu"]), None)
+    if not meu:
+        t = trof.get(q.email, 0)
+        meu = _rk_linha(None, q.email, perfis, q.email, None, {"divisao": TF.divisao(t), "trofeus": t})
+    return {"jogo": "trade", "nome": J.NOME["trade"], "metrica": metrica, "rotulo_metrica": J.ROTULO_METRICA[metrica], "total": len(saida),
+            "linhas": saida[:100], "eu": meu, "unidade": {"lucro": "T$", "top5": "vitórias"}.get(metrica, "%"),
+            "hora": _agora_brt().strftime("%H:%M"), "desempenho": _desempenho_trade(q)}
 
 
 def _ranking_carteira(q: "Quem", periodo: str, perfis: dict, ok) -> dict:
@@ -1093,7 +1141,7 @@ def _registrar_estatistica_sala(q: Quem, pid: str, res: dict | None) -> None:
         _registrar_estatistica_setups(q, pid, completo, res)
 
 
-def _registrar_ranking(q: Quem, pid: str, p: dict, fz: dict, res: dict | None) -> None:
+def _registrar_ranking(q: Quem, pid: str, p: dict, fz: dict, res: dict | None, ativo: str = "") -> None:
     """Partida terminada no placar dos jogos (a regra de só contar partida online fica em jogos.registrar_trade).
     Partida contra BOT conta como qualquer outra: o bot vale, nos troféus, os do jogador mais o bônus do nível dele (p["bots"])."""
     try:
@@ -1103,7 +1151,8 @@ def _registrar_ranking(q: Quem, pid: str, p: dict, fz: dict, res: dict | None) -
         doc = banco.jogos_placar_ler(q.ator)
         doc, mudou = J.registrar_trade(doc, pid, meu["pontos"], len(fz["rodadas"]), TB.cfg_de(p).get("formato") or "",
                                        meu["pos"] if n > 1 else None, n, time.strftime("%Y-%m-%d %H:%M"),
-                                       lucro=fin.get("pnl"), retorno=fin.get("pct_aposta"), qualidade=(res or {}).get("qualidade_nota"))
+                                       lucro=fin.get("pnl"), retorno=fin.get("pct_aposta"), qualidade=(res or {}).get("qualidade_nota"),
+                                       ativo="" if "oculto" in str(ativo).lower() else ativo)
         if mudou:
             banco.jogos_placar_gravar(q.ator, doc)
     except Exception as e:
@@ -1647,7 +1696,7 @@ def _sala_resposta(pid: str, q: Quem, dados: dict | None = None) -> dict:
     v, p = b["v"], b["p"]
     out = {"estado": "jogo", "id": pid, "fase": p["fase"], "tela": TG.args_mesa(v, p, {}, agora)}
     if p["fase"] == "fim" and v.get("final"):
-        _registrar_ranking(q, pid, p, v["final"], v.get("resultado"))
+        _registrar_ranking(q, pid, p, v["final"], v.get("resultado"), ativo=(v.get("revelado") or {}).get("ticker") or "")
         _registrar_estatistica_sala(q, pid, v.get("resultado"))
         out["fim"] = {"xp": _pagar_xp(q, pid, (v["final"] or {}).get("xp") or {}), "placar": (v["final"] or {}).get("placar"),
                       "trofeus": _trof_ultimo(q, pid),
