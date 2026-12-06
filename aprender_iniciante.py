@@ -37,6 +37,8 @@ UNIDADES = [
          descricao="O que são pontos, o que são milhas e como se ligam.", licoes=["lb_pontos_milhas"]),
     dict(id="ub_seg", area="especializacoes", titulo="Comece por aqui: golpes no Pix", icone="🛡️", icone_svg="escudo", cor="#FF5A7A",
          descricao="Como o golpe do Pix funciona e o que fazer.", licoes=["lb_golpe_pix"]),
+    dict(id="ub_inv", area="investimentos", titulo="Comece por aqui: investimentos", icone="🌱", icone_svg="grafico", cor="#4DA3FF",
+         descricao="Renda fixa, Tesouro, CDB, ações e FIIs sem conta e sem complicação.", licoes=[]),
     dict(id="ub_trade", area="trading", titulo="Comece por aqui: lendo gráficos", icone="🕯️", icone_svg="velas", cor="#FF5A7A",
          descricao="Candle, tendência, suporte e resistência, com gráficos desenhados para você.", licoes=[]),
 ]
@@ -170,15 +172,16 @@ LICOES = [
 # Cada módulo de categoria traz: FONTES, AULAS, LICOES (novas), NOVAS (ordem na trilha "Comece por aqui") e REESCRITAS
 # (lição existente: mesmo id, aula e perguntas novas). Mantém o progresso dos jogadores, que é por id de lição.
 REESCRITAS: dict[str, dict] = {}
-_TRILHA_DA_CATEGORIA = {"credito": "ub_cred", "milhas": "ub_milhas", "financas": "ub_fin", "seguranca": "ub_seg", "trading": "ub_trade"}
+_TRILHA_DA_CATEGORIA = {"credito": "ub_cred", "milhas": "ub_milhas", "financas": "ub_fin", "seguranca": "ub_seg", "trading": "ub_trade", "investimentos": "ub_inv"}
 
 import aprender_ini_credito as _credito  # noqa: E402
 import aprender_ini_financas as _financas  # noqa: E402
 import aprender_ini_milhas as _milhas  # noqa: E402
 import aprender_ini_seguranca as _seguranca  # noqa: E402
 import aprender_ini_trading as _trading  # noqa: E402
+import aprender_ini_investimentos as _investimentos  # noqa: E402
 
-for _cat, _m in (("financas", _financas), ("credito", _credito), ("milhas", _milhas), ("seguranca", _seguranca), ("trading", _trading)):
+for _cat, _m in (("financas", _financas), ("credito", _credito), ("milhas", _milhas), ("seguranca", _seguranca), ("trading", _trading), ("investimentos", _investimentos)):
     FONTES_NOVAS.update(_m.FONTES)
     AULAS.extend(_m.AULAS)
     LICOES.extend(_m.LICOES)

@@ -73,7 +73,7 @@ ORDEM_TRILHAS = {
     "cartoes": ["ub_cred", "ub_milhas"],
     "especializacoes": ["ub_seg"],
     "trading": ["ub_trade"],
-    "investimentos": ["u_rf", "ui_rf_pratica", "u_onde", "u_carteira", "ui_gestao", "u_analise", "u_riscos", "u_imp"],
+    "investimentos": ["ub_inv", "u_rf", "ui_rf_pratica", "u_onde", "u_carteira", "ui_gestao", "u_analise", "u_riscos", "u_imp"],
 }
 
 
