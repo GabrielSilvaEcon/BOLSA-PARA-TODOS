@@ -9,7 +9,7 @@ import 'cenario.dart';
 import 'escudo.dart';
 import 'navegacao.dart';
 
-/// Central de rankings (aba Ranking): abas grandes TRADE, CARTEIRA e TICKER BATTLE (e, abaixo, Desafio do dia e Semana).
+/// Central de rankings (aba Ranking): abas grandes TRADE, CARTEIRA e TICKER BATTLE.
 /// No Trade: critérios Troféus, Lucro, Retorno, Melhor Trade, Pior Trade e Top 5, o card "Seu desempenho no Trade" e a classificação.
 /// Ticker por troféus da temporada; Carteira pelo retorno (geral, mês, semana ou risco). Geral ou Amigos em todos.
 /// No pé, a faixa com IBOV e Dólar do dia. Troféus e números do Trade só mudam em partidas online.
@@ -34,7 +34,7 @@ class _RankingTelaState extends State<RankingTela> {
   String _jogo = 'trade';
   String _filtro = 'geral';
   String _periodo = 'geral';
-  String _metrica = 'trofeus';
+  String _metrica = 'lucro';     // troféus não fazem ranking: são da liga (divisões)
   Map<String, dynamic>? _d, _t, _tor;
   List<Map> _cot = const [];
   bool _carregando = true;
@@ -76,7 +76,7 @@ class _RankingTelaState extends State<RankingTela> {
     });
     try {
       final rs = await Future.wait([
-        widget.api.get(_jogo == 'desafio' ? '/desafio/ranking?filtro=$_filtro' : '/ranking/$_jogo/tela?filtro=$_filtro&periodo=$_periodo&metrica=$_metrica'),
+        widget.api.get(_jogo == 'desafio' ? '/desafio/ranking?filtro=$_filtro' : '/ranking/$_jogo/tela?filtro=$_filtro&periodo=$_periodo&metrica=${_jogo == 'ticker' ? 'vitorias' : _metrica}'),
         if (_t == null) widget.api.get('/trofeus'),
       ]);
       if (_jogo == 'torneio') _tor = await widget.api.get('/torneio');
@@ -111,7 +111,7 @@ class _RankingTelaState extends State<RankingTela> {
   String _valor(Object? v) {
     if (v is! num) return '—';
     if (_jogo == 'desafio') return v.toStringAsFixed(1).replaceAll('.', ',');
-    if (_jogo == 'trade' && _metrica != 'trofeus') {
+    if (_jogo == 'trade') {
       return switch (_metrica) {
         'lucro' => _ts(v),
         'top5' => '${v.toInt()}',
@@ -209,13 +209,13 @@ class _RankingTelaState extends State<RankingTela> {
                                       ? 'Ninguém terminou o Desafio do dia de hoje ainda. Seja o primeiro!'
                                       : _jogo == 'carteira'
                                           ? 'Ainda não há participantes neste ranking. Ele mostra quem tem a carteira ativa há alguns pregões.'
-                                          : _jogo == 'trade' && _metrica != 'trofeus'
+                                          : _jogo == 'trade'
                                               ? (_metrica == 'retorno'
                                                   ? 'O retorno médio aparece a partir de 3 partidas online. Jogue online para entrar!'
                                                   : 'Ninguém tem partidas online com esse número ainda. Jogue online para entrar!')
                                               : _filtro == 'amigos'
-                                                  ? 'Nenhum amigo seu jogou online nesta temporada ainda. Desafie alguém!'
-                                                  : 'Ninguém jogou online nesta temporada ainda. Seja o primeiro a ganhar troféus!'),
+                                                  ? 'Nenhum amigo seu jogou o Ticker Battle online ainda. Desafie alguém!'
+                                                  : 'Ninguém venceu um duelo online do Ticker Battle ainda. Seja o primeiro!'),
                           const SizedBox(height: 8),
                           if (_jogo == 'trade' || _jogo == 'ticker')
                             FilledButton.icon(onPressed: () => abrirAba(1), icon: const Icon(Icons.play_arrow_rounded), label: Text('Jogar ${_d?['nome'] ?? ''} online')),
@@ -262,10 +262,9 @@ class _RankingTelaState extends State<RankingTela> {
             'retorno' => 'Retorno médio por partida online (mín. 3 partidas)',
             'melhor' => 'O maior retorno numa partida online',
             'pior' => 'A pior partida online: quem perde menos fica na frente',
-            'top5' => 'Vitórias nas suas últimas 5 partidas online',
-            _ => 'Troféus da temporada: vencer online dá troféus e perder tira',
+            _ => 'Vitórias nas suas últimas 5 partidas online',
           },
-        _ => 'Troféus da temporada: vencer online dá troféus e perder tira',
+        _ => 'Vitórias nos duelos online do Ticker Battle',
       };
 
   void _mostrarFimTemporada(Map fim) {
@@ -403,7 +402,7 @@ class _RankingTelaState extends State<RankingTela> {
         ),
       );
 
-  /// Abas grandes dos três rankings (como a arte): TRADE dourado, CARTEIRA azul e TICKER BATTLE roxo; abaixo, Desafio do dia e Semana.
+  /// Abas grandes dos três rankings (como a arte): TRADE dourado, CARTEIRA azul e TICKER BATTLE roxo.
   Widget _abas() {
     Widget aba(String id, IconData ic, String rot, List<Color> cores, Color borda, int flex) {
       final on = _jogo == id;
@@ -442,20 +441,12 @@ class _RankingTelaState extends State<RankingTela> {
         const SizedBox(width: 6),
         aba('ticker', Icons.style_rounded, 'TICKER BATTLE', const [Color(0xFF8A4DE0), Color(0xFF4A1E8A)], const Color(0xFFC59BFF), 12),
       ]),
-      const SizedBox(height: 6),
-      Row(children: [
-        for (final (i, (id, rot)) in const [('desafio', 'Desafio do dia'), ('semana', 'Semana 👑')].indexed) ...[
-          if (i > 0) const SizedBox(width: 6),
-          _chip(rot, _jogo == id, () => _trocar(jogo: id), altura: 32),
-        ],
-      ]),
     ]);
   }
 
   /// Critérios do ranking do Trade (Troféus, Lucro, Retorno, Melhor Trade, Pior Trade, Top 5), numa faixa que rola de lado.
   Widget _metricas() {
     const itens = [
-      ('trofeus', Icons.emoji_events_rounded, 'Troféus', Color(0xFFFFC83A)),
       ('lucro', Icons.bar_chart_rounded, 'Lucro', Color(0xFF3DDC84)),
       ('retorno', Icons.autorenew_rounded, 'Retorno', Color(0xFF6CC8FF)),
       ('melhor', Icons.workspace_premium_rounded, 'Melhor Trade', Color(0xFFFFC83A)),
@@ -668,7 +659,7 @@ class _RankingTelaState extends State<RankingTela> {
 
   Widget _icone({double t = 15}) => _jogo == 'carteira'
       ? Icon(_periodo == 'risco' ? Icons.shield_rounded : Icons.trending_up_rounded, size: t, color: const Color(0xFF6BFF8A))
-      : _jogo == 'trade' && _metrica != 'trofeus'
+      : _jogo == 'trade'
           ? Icon(
               switch (_metrica) {
                 'lucro' => Icons.bar_chart_rounded,
@@ -679,7 +670,9 @@ class _RankingTelaState extends State<RankingTela> {
               },
               size: t,
               color: _metrica == 'pior' ? const Color(0xFFFF5C7A) : _ouro)
-          : Icon(Icons.emoji_events_rounded, size: t, color: _ouro);
+          : _jogo == 'ticker'
+              ? Icon(Icons.military_tech_rounded, size: t, color: _ouro)
+              : Icon(Icons.emoji_events_rounded, size: t, color: _ouro);
 
   // ---- lista da classificação
   Widget _lista(List<Map<String, dynamic>> linhas) => Container(
@@ -737,7 +730,7 @@ class _RankingTelaState extends State<RankingTela> {
             const SizedBox(width: 3),
             Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
               Text(_valor(v) + (_jogo == 'trade' && _metrica == 'top5' && x['n'] != null ? '/${x['n']}' : ''),
-                  style: TextStyle(fontWeight: FontWeight.w900, color: (_jogo == 'carteira' || (_jogo == 'trade' && _metrica != 'trofeus' && _metrica != 'top5')) && v is num && v < 0 ? const Color(0xFFFF6B87) : Colors.white)),
+                  style: TextStyle(fontWeight: FontWeight.w900, color: (_jogo == 'carteira' || (_jogo == 'trade' && _metrica != 'top5')) && v is num && v < 0 ? const Color(0xFFFF6B87) : Colors.white)),
               if ('${x['ativo'] ?? ''}'.isNotEmpty) Text('${x['ativo']}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: _lila)),
             ]),
           ]),

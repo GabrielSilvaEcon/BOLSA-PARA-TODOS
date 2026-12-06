@@ -920,6 +920,8 @@ def ranking_tela(jogo: str, filtro: str = "geral", periodo: str = "geral", metri
     temp = _temporada()
     if jogo == "trade" and metrica in ("lucro", "retorno", "melhor", "pior", "top5"):
         return _ranking_trade_metrica(q, metrica, perfis, ok, temp)
+    if jogo == "ticker" and metrica == "vitorias":
+        return _ranking_trade_metrica(q, "pts", perfis, ok, temp, jogo="ticker")
     linhas = []
     try:
         for r in banco.sis_comp_todos(CHAVE_TROFEUS, cache_s=15):
@@ -953,12 +955,12 @@ def _desempenho_trade(q: "Quem") -> dict | None:
         return None
 
 
-def _ranking_trade_metrica(q: "Quem", metrica: str, perfis: dict, ok, temp) -> dict:
-    """Classificação do Trade Battle por lucro (T$ somado), retorno médio, melhor ou pior partida, ou vitórias nas últimas 5 (Top 5).
-    Só partidas online. Cada linha leva também a divisão de troféus do jogador, como na classificação por troféus."""
+def _ranking_trade_metrica(q: "Quem", metrica: str, perfis: dict, ok, temp, jogo: str = "trade") -> dict:
+    """Classificação do Trade Battle por lucro (T$ somado), retorno médio, melhor ou pior partida, ou vitórias nas últimas 5 (Top 5);
+    com jogo="ticker", o Ticker Battle por vitórias nos duelos online. Troféus não fazem ranking: são da liga (cada linha leva a divisão)."""
     import trofeus as TF
     try:
-        trof = {r["email"]: TF.sanear(r["dados"], temp)[0]["trade"]["t"] for r in banco.sis_comp_todos(CHAVE_TROFEUS, cache_s=15)}
+        trof = {r["email"]: TF.sanear(r["dados"], temp)[0][jogo]["t"] for r in banco.sis_comp_todos(CHAVE_TROFEUS, cache_s=15)}
     except Exception:
         trof = {}
     rows = []
@@ -966,7 +968,7 @@ def _ranking_trade_metrica(q: "Quem", metrica: str, perfis: dict, ok, temp) -> d
         for r in banco.sis_comp_todos(J.CH_PLACAR, cache_s=15):
             if not ok(r["email"]):
                 continue
-            ln = J.linha_metrica(J.TRADE, r["email"], r.get("dados"), metrica)
+            ln = J.linha_metrica(J.TRADE if jogo == "trade" else J.TICKER, r["email"], r.get("dados"), metrica)
             if ln:
                 rows.append((ln, r["email"], (r.get("dados") or {}).get("apelido") or ""))
     except Exception as e:
@@ -983,6 +985,9 @@ def _ranking_trade_metrica(q: "Quem", metrica: str, perfis: dict, ok, temp) -> d
     if not meu:
         t = trof.get(q.email, 0)
         meu = _rk_linha(None, q.email, perfis, q.email, None, {"divisao": TF.divisao(t), "trofeus": t})
+    if jogo == "ticker":
+        return {"jogo": "ticker", "nome": J.NOME["ticker"], "metrica": "vitorias", "rotulo_metrica": "Vitórias", "total": len(saida),
+                "linhas": saida[:100], "eu": meu, "unidade": "vitórias", "hora": _agora_brt().strftime("%H:%M")}
     return {"jogo": "trade", "nome": J.NOME["trade"], "metrica": metrica, "rotulo_metrica": J.ROTULO_METRICA[metrica], "total": len(saida),
             "linhas": saida[:100], "eu": meu, "unidade": {"lucro": "T$", "top5": "vitórias"}.get(metrica, "%"),
             "hora": _agora_brt().strftime("%H:%M"), "desempenho": _desempenho_trade(q)}

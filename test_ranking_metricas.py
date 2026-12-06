@@ -68,3 +68,5 @@ def test_tela_do_ranking_por_metrica(cli):  # noqa: F811
         assert "desempenho" in d and isinstance(d["linhas"], list)
         assert all("email" not in x for x in d["linhas"])
     assert cli.get("/ranking/ticker/tela?metrica=lucro").json().get("desempenho") is None
+    d = cli.get("/ranking/ticker/tela?metrica=vitorias").json()
+    assert d["metrica"] == "vitorias" and d["unidade"] == "vitórias" and isinstance(d["linhas"], list)
