@@ -168,6 +168,13 @@ _E.FONTES.update(_AFF.FONTES)
 for _k, _chaves in _AFF.MAPA.items():
     _lid, _n = _k.rsplit("_", 1)
     _LICAO_AUX[_lid]["exercicios"][int(_n) - 1].update(fonte=list(_chaves), validado=_AFF.V)
+# fontes das perguntas antigas de Especializações (idem)
+import aprender_fontes_esp as _AFE  # noqa: E402
+
+_E.FONTES.update(_AFE.FONTES)
+for _k, _chaves in _AFE.MAPA.items():
+    _lid, _n = _k.rsplit("_", 1)
+    _LICAO_AUX[_lid]["exercicios"][int(_n) - 1].update(fonte=list(_chaves), validado=_AFE.V)
 NIVEIS_NOVOS = {k: v for _m in MODULOS_NOVOS for k, v in _m.NIVEIS.items()}
 
 # ---- índices (ids dos exercícios são gerados: <lição>_<n>)
