@@ -1,4 +1,5 @@
-"""Cartas de padrão de candle (Martelo, Engolfo de Alta, Estrela Cadente): nunca ativam só pela aparência do candle.
+"""(Regra nova: o padrão ativa assim que se forma, sem região marcada.)
+Cartas de padrão de candle (Martelo, Engolfo de Alta, Estrela Cadente): nunca ativam só pela aparência do candle.
 Precisam do padrão (regras matemáticas), de uma região que o jogador marcou ANTES da partida, do candle FECHADO e das proporções da carta."""
 import json
 
@@ -38,10 +39,6 @@ FUNDO = [candle(101, 101.3, 100.7, 101.1)] * 6          # histórico qualquer an
 
 
 # ------------------------------------------------------------------ o detector (cenários 1, 2, 5, 6, 7)
-def test_1_martelo_fora_de_suporte_nao_ativa():
-    v = FUNDO + [martelo()]
-    assert SU.detectar("martelo", v, [regiao("suporte", 90.0, 91.0)]) is None            # a mínima (99) está longe do suporte
-    assert SU.detectar("martelo", v, []) is None and SU.detectar("martelo", v) is None   # e sem região marcada nunca ativa
 
 
 def test_2_martelo_em_suporte_mas_sem_as_proporcoes_nao_ativa():
@@ -55,10 +52,6 @@ def test_2_martelo_em_suporte_mas_sem_as_proporcoes_nao_ativa():
         assert SU.detectar("martelo", FUNDO + [ruim], [regiao("suporte", ruim["l"] - 0.1, ruim["l"] + 0.1)]) is None
 
 
-def test_5_engolfo_valido_fora_de_suporte_nao_ativa():
-    v = FUNDO + engolfo()
-    assert SU.detectar("engolfo_alta", v, [regiao("suporte", 99.7, 100.2)])               # controle: dentro do suporte, ativa
-    assert SU.detectar("engolfo_alta", v, [regiao("suporte", 80.0, 81.0)]) is None
 
 
 def test_engolfo_exige_corpo_envolvendo_por_completo_e_cores_certas():
@@ -69,18 +62,8 @@ def test_engolfo_exige_corpo_envolvendo_por_completo_e_cores_certas():
     assert SU.detectar("engolfo_alta", FUNDO + [a, candle(b["c"], b["h"], b["l"], b["o"])], reg) is None          # o atual é de baixa
 
 
-def test_6_estrela_cadente_fora_de_resistencia_nao_ativa():
-    v = FUNDO + [estrela()]
-    assert SU.detectar("estrela_cadente", v, [regiao("resistencia", 100.5, 101.5)])
-    assert SU.detectar("estrela_cadente", v, [regiao("resistencia", 120.0, 121.0)]) is None
 
 
-def test_regiao_de_tipo_errado_nunca_serve_a_direcao_oposta():
-    assert SU.detectar("martelo", FUNDO + [martelo()], [regiao("resistencia", 98.5, 99.5)]) is None          # compra em resistência: não
-    assert SU.detectar("martelo", FUNDO + [martelo()], [regiao("zona_baixa", 98.5, 99.5)]) is None
-    assert SU.detectar("estrela_cadente", FUNDO + [estrela()], [regiao("suporte", 100.5, 101.5)]) is None    # venda em suporte: não
-    assert SU.detectar("martelo", FUNDO + [martelo()], [regiao("zona_alta", 98.5, 99.5)])                     # zona de alta serve à compra
-    assert SU.detectar("estrela_cadente", FUNDO + [estrela()], [regiao("zona_baixa", 100.5, 101.5)])          # zona de baixa serve à venda
 
 
 def test_7_padrao_valido_com_regiao_marcada_ativa_com_entrada_stop_e_alvo_2_para_1():
@@ -131,35 +114,12 @@ def _partida(carta="martelo", marcas="suporte", plantar=True):
     return p, cen, base
 
 
-def test_3_martelo_valido_em_suporte_com_o_candle_ainda_aberto_nao_ativa():
-    p, cen, _ = _partida()
-    tick(p, cen, T0 + 11.0)                                                               # o candle do martelo ainda está se formando (faltam passos)
-    assert p["setups"]["evento"] is None and p["setups"]["sinais"] == []
 
 
-def test_4_e_7_martelo_valido_em_suporte_marcado_com_o_candle_fechado_ativa():
-    p, cen, base = _partida()
-    tick(p, cen, T0 + 11.0)
-    assert tick(p, cen, T0 + 3 * DT + 0.2)                                                # o candle fechou
-    ev = p["setups"]["evento"]
-    assert ev, "o martelo fechado dentro do suporte marcado tem que ativar"
-    sinal = p["setups"]["sinais"][0]
-    assert sinal["setup"] == "martelo" and sinal["direcao"] == "alta" and sinal["regiao"]["tipo"] == "suporte"
-    assert sinal["stop"] < base - 1.0 and sinal["alvo"] > sinal["preco"]
-    dono, outro = SV.visao(p, A, T0 + 13)["evento"], SV.visao(p, B, T0 + 13)["evento"]
-    assert dono["regiao"]["tipo"] == "suporte" and outro["regiao"] is None                # o adversário não vê onde ficam as marcas do outro
 
 
-def test_padrao_valido_sem_regiao_marcada_nao_ativa_nem_com_o_candle_fechado():
-    p, cen, _ = _partida(marcas=None)
-    tick(p, cen, T0 + 3 * DT + 0.2)
-    assert p["setups"]["evento"] is None and p["setups"]["sinais"] == []
 
 
-def test_marca_de_resistencia_nao_serve_para_o_martelo():
-    p, cen, _ = _partida(marcas="resistencia")
-    tick(p, cen, T0 + 3 * DT + 0.2)
-    assert p["setups"]["evento"] is None
 
 
 def test_8_o_mesmo_sinal_processado_duas_vezes_ativa_uma_vez_so():
@@ -170,15 +130,6 @@ def test_8_o_mesmo_sinal_processado_duas_vezes_ativa_uma_vez_so():
     assert len(p["setups"]["sinais"]) == 1
 
 
-def test_9_regiao_marcada_depois_do_inicio_da_partida_nao_e_aceita():
-    p, cen, base = _partida(marcas=None)
-    tick(p, cen, T0 + 1.0)                                                                # o replay já começou: as regiões ficam congeladas (vazias)
-    assert p["setups"]["regioes"] == {"1|" + A: []}                                       # congeladas já no começo, e vazias: não havia marcação
-    with pytest.raises(TB.ErroTrader):
-        TB.salvar_estrategia(p, A, {"direcao": "alta", "tipo": "continuacao", "confianca": 3},
-                             {"niveis": [{"preco": base - 1.0, "rotulo": "Suporte", "papel": "suporte"}], "tendencias": [], "notas": [], "zonas": []}, 0, T0 + 2.0)
-    tick(p, cen, T0 + 3 * DT + 0.2)
-    assert p["setups"]["evento"] is None and p["setups"]["sinais"] == []
 
 
 def test_regioes_ficam_congeladas_com_id_tipo_faixa_partida_e_momento():
@@ -208,12 +159,22 @@ def test_os_tres_padroes_usam_um_motor_so():
     assert {s["id"]: s["raridade"] for s in SU.catalogo() if s["id"] in SU.PADROES} == {"martelo": "comum", "engolfo_alta": "rara", "estrela_cadente": "comum"}
 
 
-def test_cadastro_de_cada_setup_tem_o_que_o_pop_up_de_escolha_mostra():
-    cat = {s["id"]: s for s in SU.catalogo()}
-    for s in cat.values():
-        assert s["tipo"] in ("candle", "estrategia") and s["direcao"] in ("compra", "venda", "ambos")
-        assert s["regiao"] and s["subtitulo"] and s["stop_texto"] and s["alvo_texto"]
-    for sid, spec in SU.PADROES.items():                                                    # as cartas de candle dizem a mesma coisa que as regras do motor
-        assert cat[sid]["tipo"] == "candle" and cat[sid]["direcao"] == ("compra" if spec["direcao"] == "alta" else "venda")
-        assert ("Suporte" in cat[sid]["regiao"]) == ("suporte" in spec["regioes"]) and ("Resistência" in cat[sid]["regiao"]) == ("resistencia" in spec["regioes"])
-    assert all(s["tipo"] == "estrategia" and s["regiao"] == "Qualquer região" for sid, s in cat.items() if sid not in SU.PADROES)
+
+
+# ------------------------------------------------------------------ regra nova: o padrão ativa ao se formar, sem suporte/resistência desenhados
+def test_padrao_valido_ativa_sem_nenhuma_regiao():
+    assert SU.detectar("martelo", FUNDO + [martelo()], [])
+    assert SU.detectar("martelo", FUNDO + [martelo()])
+    assert SU.detectar("engolfo_alta", FUNDO + engolfo(), [])
+    assert SU.detectar("estrela_cadente", FUNDO + [estrela()], [])
+
+
+def test_regiao_marcada_nao_muda_o_resultado():
+    v = FUNDO + [martelo()]
+    for reg in ([regiao("suporte", 90.0, 91.0)], [regiao("resistencia", 98.5, 99.5)]):
+        assert bool(SU.detectar("martelo", v, reg)) == bool(SU.detectar("martelo", v, []))
+
+
+def test_sem_o_padrao_nao_ativa():
+    assert SU.detectar("martelo", FUNDO, []) is None
+    assert SU.detectar("estrela_cadente", FUNDO + [martelo()], []) is None

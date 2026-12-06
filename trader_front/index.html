@@ -482,7 +482,7 @@ body:has(#app.corrida){background:#060828}
       <div class="g">ORDENS PENDENTES</div><div id="o-lista"></div>
       <details id="o-regras"><summary>ⓘ Regras da aposta</summary><small id="o-nota">Toque no gráfico para preencher o campo selecionado. Arraste as linhas de stop e alvo para movê-las. Cada operação usa a mesma aposta de referência (1% do patrimônio no início da rodada) e os resultados se somam: a perda da rodada pode passar de 1%. Ao chegar a 3% do patrimônio de perda acumulada (realizada + aberta), a posição é encerrada, as ordens pendentes são canceladas e novas entradas ficam bloqueadas até a próxima rodada.</small></details></div>
   <div id="cards"><div class="cd"><span class="i">💼</span><div class="tx"><small>Minha Posição</small><b id="cd-pos">0 ações</b></div></div><div class="cd"><span class="i">🪙</span><div class="tx"><small>Saldo Disponível</small><b id="cd-saldo">—</b></div></div><div class="cd"><span class="i">📊</span><div class="tx"><small>Resultado</small><b id="cd-res">—</b></div></div></div>
-  <div id="mesa"><button id="m-tg" aria-label="Recolher ou expandir a boleta">▾</button><div id="pbar"></div><div class="row" id="qrow"><span class="ql" id="q-rot">Qtd</span><button id="q-menos" aria-label="Menos">−</button><input id="q-val" inputmode="numeric" value="100" autocomplete="off" aria-label="Quantidade de ações"><button id="q-mais" aria-label="Mais">+</button>
+  <div id="mesa"><button id="m-tg" aria-label="Recolher ou expandir a boleta">▾</button><div id="pbar"></div><div class="row" id="qrow"><span class="ql" id="q-rot">Valor</span><button id="q-menos" aria-label="Menos">−</button><input id="q-val" inputmode="decimal" value="1.000" autocomplete="off" aria-label="Valor da ordem em T$"><button id="q-mais" aria-label="Mais">+</button>
     <span id="q-acoes"></span><button class="qp" data-qp="25">25%</button><button class="qp" data-qp="50">50%</button><button class="qp" data-qp="100">Máx</button></div>
     <div class="row" id="mb1"><button id="m-buy" class="buy"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>⚡ COMPRAR</span></button><button id="m-sell" class="sell"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5 12l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>⚡ VENDER</span></button></div>
     <div class="row" id="mb2"><button id="m-stop">🛡 Stop</button><button id="m-alvo">🎯 Alvo</button><button id="m-can">✕ Cancelar</button><button id="m-adv">⚙ Opções ▾</button><button id="m-ind" title="Indicadores">Indicadores</button></div></div>
@@ -629,7 +629,7 @@ function pxUI(){   // preço do último candle revelado e a variação desde o p
   const ult=c[c.length-1].c,pri=c[0].c,v=pri?(ult/pri-1)*100:0;
   if(corrida()){const m=mz(),p=m&&m.posicao,el=$("vr");                   // partida corrida: o tamanho da posição aberta (não o preço do ativo)
     if(p){const val=p.q*(m.preco_atual||ult);$("px").textContent="Posição T$ "+val.toLocaleString("pt-BR",{maximumFractionDigits:0});
-      el.textContent=`${p.direcao==="alta"?"▲":"▼"} ${nLotes(p.q)} lote${p.q/LOTE()>1.05?"s":""}`;el.className=p.direcao==="alta"?"up":"down"}
+      el.textContent=`${p.direcao==="alta"?"▲":"▼"} ${qBr(p.q)} ${PASSO()<1?"un.":"ações"}`;el.className=p.direcao==="alta"?"up":"down"}
     else{$("px").textContent="Posição T$ 0";el.textContent="sem posição";el.className="zero"}return}
   $("px").textContent="R$ "+fmt(ult);const el=$("vr");el.textContent=(v>0?"▲ +":v<0?"▼ ":"")+fmt(v)+"%";el.className=Math.abs(v)<0.005?"zero":(v>0?"up":"down");
 }
@@ -745,7 +745,7 @@ function draw(){
   if(u){
     const mm=mz(),pos=mm&&mm.posicao,ap=pos?mm.aberto_pct:null;
     if(ap!=null){
-      hline(u.c,ap>0?COR.up:(ap<0?COR.dn:COR.e),[],pc(ap)+" "+(pos.direcao==="alta"?"▲":"▼"),false);
+      if(corrida())linhaPosicao(u.c,pos,mm,ap);else hline(u.c,ap>0?COR.up:(ap<0?COR.dn:COR.e),[],pc(ap)+" "+(pos.direcao==="alta"?"▲":"▼"),false);
     }else{
       const y=L.y(u.c);if(y>0&&y<L.mTop+L.mH){ctx.strokeStyle="rgba(255,255,255,.35)";ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(L.pw,y);ctx.stroke();ctx.setLineDash([])}
     }
@@ -762,6 +762,24 @@ function hline(p,col,dash,label,destaque){
   if(label){const yl=livre(usL,y),lw=ctx.measureText(label).width+10;ctx.fillStyle=col;ctx.fillRect(0,yl-8,lw,16);ctx.fillStyle="#06101F";ctx.fillText(label,5,yl)}
   if(destaque){ctx.fillStyle=col;ctx.beginPath();ctx.arc(L.pw-14,y,6,0,7);ctx.fill();ctx.fillStyle="#06101F";ctx.fillText("↕",L.pw-18,y)}
 }
+
+const qBr=q=>(+q).toLocaleString("pt-BR",{maximumFractionDigits:6});
+const moedaBr=v=>(v>=0?"+":"−")+"T$ "+Math.abs(v).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+function caixa(x,y,w,h,r,fill,borda){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(borda){ctx.strokeStyle=borda;ctx.lineWidth=1;ctx.stroke()}}
+/* Linha da operação (partida corrida): [Comprado 1.000] [± T$ resultado] [×] + linha no preço atual + etiqueta do preço no eixo. O × encerra a posição. */
+function linhaPosicao(p,pos,m,ap){
+  S.xBtn=null;const y=L.y(p);if(y<8||y>L.mTop+L.mH-8)return;
+  const val=m.aberto_val!=null?m.aberto_val:0,comp=pos.direcao==="alta",cor=ap>0?COR.up:(ap<0?COR.dn:COR.e);
+  ctx.save();ctx.strokeStyle=cor;ctx.lineWidth=1.4;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(L.pw,y);ctx.stroke();
+  ctx.font="bold 10.5px system-ui";ctx.textAlign="left";ctx.textBaseline="middle";const h=18,x0=6,gap=3,top=y-h/2;
+  const t1=(comp?"Comprado ":"Vendido ")+qBr(pos.q),w1=ctx.measureText(t1).width+14;
+  caixa(x0,top,w1,h,4,comp?"#2B3A12":"#12352A",comp?"#8BA02E":"#3FA877");ctx.fillStyle="#fff";ctx.fillText(t1,x0+7,y+.5);
+  const t2=moedaBr(val),w2=ctx.measureText(t2).width+14,x2=x0+w1+gap;
+  caixa(x2,top,w2,h,4,val>=0?"#16A34A":"#E0344F",null);ctx.fillStyle="#fff";ctx.fillText(t2,x2+7,y+.5);
+  const x3=x2+w2+gap,w3=h+2;caixa(x3,top,w3,h,4,"#8A2A38","#C4506B");ctx.fillStyle="#fff";ctx.textAlign="center";ctx.fillText("×",x3+w3/2,y+.5);
+  S.xBtn={x:x3-4,y:top-6,w:w3+8,h:h+12};
+  ctx.textAlign="left";const tp=fmt(p),yt=livre(usT,y);ctx.fillStyle=cor;ctx.fillRect(L.pw+1,yt-8,W-L.pw-1,16);ctx.fillStyle="#06101F";ctx.fillText(tp,L.pw+3,yt);
+  ctx.restore()}
 
 /* ===== UI (barras, resumo, confirmação) ===== */
 function ui(){
@@ -979,7 +997,7 @@ function svLicaoDesenha(){   // os candles "nascem" um depois do outro (pavio cr
       g.setLineDash([4,3]);g.strokeStyle="rgba(255,215,106,.9)";g.lineWidth=1.3;for(const yy of [ya,yb]){g.beginPath();g.moveTo(xs[0]-cw/2,yy);g.lineTo(xe,yy);g.stroke()}g.setLineDash([])}}
   }catch(e){}
   if(pr>=1)SVs.licFeito=SVs.licId}
-function svQ(){const mx=(mz()&&mz().max_q)||0;return mx>0?Math.max(1,Math.floor(mx*(SVs.pct||50)/100)):0}   // ações da entrada do setup: % do que o capital livre permite
+function svQ(){const mx=(mz()&&mz().max_q)||0;return mx>0?Math.max(PASSO(),flrP(mx*(SVs.pct||50)/100,PASSO())):0}   // ações da entrada do setup: % do que o capital livre permite
 document.addEventListener("click",e=>{const b=e.target&&e.target.closest?e.target.closest("#stp-q button"):null;if(b){SVs.pct=+b.dataset.p;svUI()}});
 function svEnvia(acao){
   if(!S||!SVs.ev||SVs.env||!SVs.ev.pode_decidir)return;SVs.env=true;S.seq++;S.sentSeq=S.seq;
@@ -1290,18 +1308,17 @@ function avatarHTML(j,cls){   // avatar equipado de cada assento (Coleção de A
   return `<span class="${cls}${j.voce?" eu":""}" style="${aro}"><img src="${AVATAR}" alt="" style="${f}"></span>`;
 }
 const curtoT=t=>/T\$ [\d.]{3,},\d\d$/.test(t)?t.replace(/,\d\d$/,""):t;   // +T$ 128,33 -> +T$ 128 (a faixa única é estreita)
-function uiLotes(m){   // partida corrida: quantidade em lotes (1 lote = 10% do capital), a posição sempre à vista e o que cada botão faz
-  if(S.loteTok!==A.token){S.loteTok=A.token;qSet(1)}                     // começa com 1 lote
-  const p=m&&m.posicao,L=LOTE(),n=qVal(),pl=p?p.q/L:0;
-  $("q-rot").textContent="Lotes";const pxA=m&&m.preco_atual!=null?m.preco_atual:A.ref;$("q-acoes").textContent=`= ${n*L} ações`+(pxA?` · T$ ${fmt(n*L*pxA)}`:"");
-  $("pbar").innerHTML=p?`<span class="pd ${p.direcao==="alta"?"up":"down"}">${p.direcao==="alta"?"▲ Comprado":"▼ Vendido"} ${nLotes(p.q)} lote${pl>1.05?"s":""}</span><span class="pm">· PM ${fmt(p.preco_entrada)} · ${p.q} ações</span><b class="${m.cor_aberto||""}">${esc(curtoT(m.aberto_txt||""))}</b>`
-    :`<span class="pm">Sem posição · 1 lote = ${L} ações</span>`;
+function uiLotes(m){   // partida corrida: a quantidade é o VALOR em T$ que a pessoa quer aplicar; a posição sempre à vista e o que cada botão faz
+  if(S.loteTok!==A.token){S.loteTok=A.token;qSet(Math.round(((m&&m.capital)||10000)*0.10))}            // começa com 10% do capital
+  const p=m&&m.posicao,px=precoQ(),n=qtdAcoes(),pq=p?p.q:0,ps=PASSO(),un=ps<1?"un.":"ações";
+  $("q-rot").textContent="Valor";$("q-acoes").textContent=n>0?`≈ ${qBr(n)} ${un}`:"";
+  $("pbar").innerHTML=p?`<span class="pd ${p.direcao==="alta"?"up":"down"}">${p.direcao==="alta"?"▲ Comprado":"▼ Vendido"} ${qBr(p.q)} ${un}</span><span class="pm">· PM ${fmt(p.preco_entrada)}</span><b class="${m.cor_aberto||""}">${esc(curtoT(m.aberto_txt||""))}</b>`
+    :`<span class="pm">Sem posição</span>`;
   const rot=(id,txt,sub)=>{const sp=$(id).querySelector?$(id).querySelector("span"):null;if(sp)sp.innerHTML=esc(txt)+(sub?`<small>${esc(sub)}</small>`:"")};
-  const resta=f=>`fica ${nLotes(f*L)} lote${f>1.05?"s":""}`;
-  const fica=Math.max(0,pl-n),zera=p&&n>=pl-0.05;
-  if(p&&p.direcao==="alta"){rot("m-buy",`⚡ COMPRAR +${n}`,"aumenta a posição");rot("m-sell",zera?"⚡ ZERAR":`⚡ VENDER ${n}`,zera?"fecha tudo":resta(fica))}
-  else if(p&&p.direcao==="baixa"){rot("m-sell",`⚡ VENDER +${n}`,"aumenta a posição");rot("m-buy",zera?"⚡ ZERAR":`⚡ COMPRAR ${n}`,zera?"fecha tudo":resta(fica))}
-  else{rot("m-buy",`COMPRAR ${n}`,"opere na alta");rot("m-sell",`VENDER ${n}`,"opere na queda")}
+  const fica=Math.max(0,pq-n),zera=p&&n>=pq-ps/2,resta=`fica T$ ${Math.round(fica*px).toLocaleString("pt-BR")}`;
+  if(p&&p.direcao==="alta"){rot("m-buy","COMPRAR","aumenta a posição");rot("m-sell",zera?"ZERAR":"VENDER",zera?"fecha tudo":resta)}
+  else if(p&&p.direcao==="baixa"){rot("m-sell","VENDER","aumenta a posição");rot("m-buy",zera?"ZERAR":"COMPRAR",zera?"fecha tudo":resta)}
+  else{rot("m-buy","COMPRAR","opere na alta");rot("m-sell","VENDER","opere na queda")}
   const e=$("m-enc");if(e&&e.lastChild&&e.lastChild.nodeType===3)e.lastChild.textContent="Zerar"}
 function rankAviso(){const t=$("rkb-t");if(!t||!A)return;const mm=mz(),jaOperou=!!(corrida()&&mm&&(mm.posicao||(mm.n_encerradas||0)>0));t.style.display=jaOperou?"none":"";const multi=!!(A.multi||(A.placar&&A.placar.jogadores.length>1));
   t.textContent=multi?"ⓘ Partida online: conta para o ranking!":"ⓘ Partida solo: treino, não conta para o ranking (só partidas online contam)."}
@@ -1318,7 +1335,7 @@ function duelo(){   // faixa do topo: você (azul) · tempo · adversário que e
   d2.innerHTML=ad?card(ad,ad.cor):`<span class="tx"><span class="nm">Treino</span><b>solo</b></span>`}
 function cardsUI(m){   // os três cards acima da boleta
   if(!m||!$("cd-pos"))return;const p=m.posicao;
-  $("cd-pos").textContent=p?`${p.direcao==="alta"?"▲":"▼"} ${p.q} ações`:"0 ações";$("cd-pos").className=p?(p.direcao==="alta"?"up":"down"):"";
+  $("cd-pos").textContent=p?`${p.direcao==="alta"?"▲":"▼"} ${qBr(p.q)} ${PASSO()<1?"un.":"ações"}`:"0 ações";$("cd-pos").className=p?(p.direcao==="alta"?"up":"down"):"";
   $("cd-saldo").textContent="T$ "+Math.round(m.poder||0).toLocaleString("pt-BR");
   const r=$("cd-res");if(p){r.textContent=curtoT(m.aberto_txt||"0");r.className=m.cor_aberto||""}else{r.textContent=curtoT(m.acum_txt||"0");r.className=m.cor_acum||""}
   r.previousElementSibling.textContent=p?"Resultado aberto":"Resultado";
@@ -1440,6 +1457,8 @@ cv.addEventListener("pointerdown",e=>{
   if(S.locked)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}const p=pos(e);ptrs.set(e.pointerId,p);
   if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),cw:S.cw,mx:(a.x+b.x)/2,idx:(((a.x+b.x)/2)-S.cw/2)/S.cw+S.off};modo="pinch";return}
   t0={x:p.x,y:p.y,t:performance.now(),moved:false,off:S.off};layout();
+  const xb=S.xBtn;if(xb&&mesaOn()&&S.modo==="replay"&&p.x>=xb.x&&p.x<=xb.x+xb.w&&p.y>=xb.y&&p.y<=xb.y+xb.h){modo=null;t0=null;ptrs.delete(e.pointerId);
+    if(!A.pausada&&!sendAcao({tipo:"encerrar"}))flash("Aguarde a ordem anterior");return}   // × na linha da operação: zera a posição
   if(p.x>L.pw){modo="pan";return}
   const hit=(S.tool==null&&(S.modo==="analise"||(mesaOn()&&S.modo==="replay"&&!A.pausada)))?achar(p,e.pointerType==="mouse"?10:24):null;
   if(hit){modo="drag";t0.hit=hit;frozen=[L.lo,L.hi]}else modo="pan";
@@ -1543,25 +1562,29 @@ function loop(){
 }
 function qtdOn(){const m=mz();return !!(m&&m.qtd)}
 const LOTE=()=>Math.max(1,(A&&A.lote)||1);
-const nLotes=q=>{const l=q/LOTE();return Math.abs(l-Math.round(l))<0.05?String(Math.round(l)):l.toFixed(1).replace(".",",")};
-function qtdAcoes(){return qVal()*LOTE()}
-function qVal(){const v=parseInt(String($("q-val").value||"").replace(/\D/g,""),10);return Number.isFinite(v)&&v>0?v:0}
-function qSet(v){$("q-val").value=String(Math.max(1,Math.floor(v||1)))}
+const nLotes=q=>qBr(q);
+/* Quantidade por VALOR (T$): o jogador digita quanto quer aplicar e o jogo converte em ações (inteiras) ou em fração do ativo (cripto, passo menor que 1). */
+const PASSO=()=>{const m=mz();return (m&&m.passo)||1};
+const flrP=(x,ps)=>ps>=1?Math.max(0,Math.floor(x/ps+1e-9)*ps):Math.max(0,+(Math.floor(x/ps+1e-9)*ps).toFixed(8));
+function precoQ(){const m=mz();return (m&&m.preco_atual)||(A&&A.ref)||0}
+function taxaQ(){const m=mz();return (m&&m.taxa!=null)?m.taxa:0.0003}
+function qVal(){const v=parseFloat(String($("q-val").value||"").trim().replace(/\./g,"").replace(",","."));return Number.isFinite(v)&&v>0?v:0}   // valor digitado, em T$
+function qSet(v){$("q-val").value=v>0?(Math.floor(v*100)/100).toLocaleString("pt-BR",{maximumFractionDigits:2}):""}
+function qtdAcoes(){const px=precoQ();return px>0?flrP(qVal()/(px*(1+taxaQ())),PASSO()):0}                       // ações (ou fração) que esse valor compra
+function passoValor(){const m=mz(),cap=(m&&m.capital)||10000;return Math.max(1,Math.round(cap*0.05/10)*10)}      // − e +: 5% do capital da partida
 function ordemRapida(dir){   // partida corrida: a quantidade vai junto; vender comprado (ou comprar vendido) reduz a posição, no máximo até zerar
   const d={tipo:"mercado",direcao:dir};
-  if(qtdOn()){let q=qtdAcoes();if(!q)return flash(corrida()?"Informe quantos lotes":"Informe a quantidade de ações");const p=mz().posicao;
-    if(p&&p.direcao!==dir&&q>=p.q){q=p.q;flash("Zerando a posição")}d.q=q}
+  if(qtdOn()){let q=qtdAcoes();if(!q)return flash("Informe o valor da ordem (ou use Máx)");const p=mz().posicao;
+    if(p&&p.direcao!==dir&&q>=p.q-PASSO()/2){q=p.q;flash("Zerando a posição")}d.q=q}
   if(!sendAcao(d))flash("Aguarde a ordem anterior")}
 $("m-buy").onclick=()=>ordemRapida("alta");
 $("m-sell").onclick=()=>ordemRapida("baixa");
-$("q-menos").onclick=()=>{qSet(qVal()-(corrida()?1:Math.max(1,Math.round(qVal()/10))));ui()};
-$("q-mais").onclick=()=>{qSet(qVal()+(corrida()?1:Math.max(1,Math.round(qVal()/10))));ui()};
+$("q-menos").onclick=()=>{qSet(Math.max(passoValor(),qVal()-passoValor()));ui()};
+$("q-mais").onclick=()=>{qSet(qVal()+passoValor());ui()};
 $("q-val").addEventListener("input",()=>{if(corrida())ui()});
 document.querySelectorAll("#qrow .qp").forEach(b=>b.onclick=()=>{const m=mz();if(!m)return;const mx=m.max_q||0;
-  if(!mx){const p=m.posicao;if(p){qSet(Math.max(1,Math.round(p.q/LOTE())));return flash("Capital todo aplicado: venda lotes para reduzir ou zere a posição")}return flash("Sem capital livre para comprar")}
-  const teto=Math.floor(mx/LOTE());                                  // lotes INTEIROS que ainda cabem no capital livre
-  if(teto<1)return flash("Falta capital para mais um lote: reduza a posição para liberar");
-  qSet(Math.min(teto,Math.max(1,Math.floor(mx*(+b.dataset.qp)/100/LOTE()))));ui()});   // sem o teto, 'Máx' passava do máximo
+  if(!mx){const p=m.posicao;if(p){qSet(p.q*precoQ());return flash("Capital todo aplicado: use COMPRAR/VENDER para reduzir ou zere a posição")}return flash("Sem capital livre para comprar")}
+  qSet(Math.max(0,m.poder||mx*precoQ())*(+b.dataset.qp)/100);ui()});                // Máx: todo o capital livre (o servidor ainda confere o teto)
 $("m-enc").onclick=()=>{if(!sendAcao({tipo:"encerrar"}))flash("Aguarde a ordem anterior")};
 $("m-can").onclick=()=>{sendAcao({tipo:"cancelar",qual:"todas"})};
 $("m-stop").onclick=()=>{S.tool=S.tool==="mstop"?null:"mstop";ui()};

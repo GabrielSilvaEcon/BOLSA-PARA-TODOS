@@ -246,14 +246,14 @@ def test_conquista_e_permanente_e_so_se_equipa_o_que_se_tem():
     with pytest.raises(SU.ErroSetup, match="desconhecido"):
         SU.equipar(d, "inventado", AG)
     assert SU.equipar(d, "turtle_trading", AG) == {"equipados": ["turtle_trading"]}
+    SU.conquistar(d, "martelo", "bau_comum", AG)
+    assert SU.equipar(d, "martelo", AG) == {"equipados": ["turtle_trading", "martelo"]}                   # 2 ao mesmo tempo: 1 estratégia + 1 padrão de candle
+    assert SU.equipar(d, "martelo", AG)["equipados"] == ["turtle_trading", "martelo"]                     # repetir não duplica
     SU.conquistar(d, "larry_williams", "bau_comum", AG)
-    assert SU.equipar(d, "larry_williams", AG) == {"equipados": ["turtle_trading", "larry_williams"]}     # até 2 ao mesmo tempo
-    assert SU.equipar(d, "larry_williams", AG)["equipados"] == ["turtle_trading", "larry_williams"]       # repetir não duplica
-    SU.conquistar(d, "mark_minervini", "bau_comum", AG)
-    with pytest.raises(SU.ErroSetup, match="2 setups"):
-        SU.equipar(d, "mark_minervini", AG)                                         # os 2 espaços estão ocupados
-    assert SU.desequipar(d, "turtle_trading", AG) == {"equipados": ["larry_williams"]}
-    assert SU.equipar(d, "mark_minervini", AG)["equipados"] == ["larry_williams", "mark_minervini"]       # trocar = desequipar um e equipar outro
+    assert SU.equipar(d, "larry_williams", AG)["equipados"] == ["martelo", "larry_williams"]              # outra estratégia TROCA a estratégia anterior
+    SU.conquistar(d, "engolfo_alta", "bau_comum", AG)
+    assert SU.equipar(d, "engolfo_alta", AG)["equipados"] == ["larry_williams", "engolfo_alta"]           # e outro padrão de candle troca o padrão
+    assert SU.desequipar(d, "larry_williams", AG) == {"equipados": ["engolfo_alta"]}
 
 
 def test_colecao_do_formato_antigo_vira_lista_e_mais_de_dois_equipados_adulterados_sao_cortados():
@@ -262,8 +262,9 @@ def test_colecao_do_formato_antigo_vira_lista_e_mais_de_dois_equipados_adulterad
         SU.conquistar(d, i, "t", AG)
     antigo = {k: v for k, v in d.items() if k != "equipados"} | {"equipado": "larry_williams"}
     assert SU.normalizar(antigo)["equipados"] == ["larry_williams"]
-    d["equipados"] = ["turtle_trading", "larry_williams", "mark_minervini", "turtle_trading", "inventado"]
-    assert SU.normalizar(d)["equipados"] == ["turtle_trading", "larry_williams"]
+    SU.conquistar(d, "martelo", "t", AG)
+    d["equipados"] = ["turtle_trading", "larry_williams", "mark_minervini", "martelo", "turtle_trading", "inventado"]
+    assert SU.normalizar(d)["equipados"] == ["turtle_trading", "martelo"]                    # no máximo 1 estratégia e 1 padrão de candle
 
 
 def test_normalizar_nunca_perde_conquista_mas_descarta_equipado_invalido():
@@ -649,12 +650,11 @@ def test_api_meus_setups_lista_so_o_conquistado_e_equipar_confere_a_propriedade(
     assert cli.post("/setups/equipar", json={"id": "inventado"}).status_code == 400
     assert cli.post("/setups/equipar", json={"id": "turtle_trading"}).json()["equipados"] == ["turtle_trading"]
     assert cli.get("/setups").json()["itens"][0]["equipado"] is True                                  # persistido na conta
-    _conquistar(EU, "larry_williams")
-    assert cli.post("/setups/equipar", json={"id": "larry_williams"}).json()["equipados"] == ["turtle_trading", "larry_williams"]   # o segundo espaço
+    _conquistar(EU, "martelo")
+    assert cli.post("/setups/equipar", json={"id": "martelo"}).json()["equipados"] == ["turtle_trading", "martelo"]   # o segundo espaço é do padrão de candle
     _conquistar(EU, "mark_minervini")
-    assert cli.post("/setups/equipar", json={"id": "mark_minervini"}).status_code == 400            # só 2 ao mesmo tempo
-    assert cli.post("/setups/desequipar", json={"id": "turtle_trading"}).json()["equipados"] == ["larry_williams"]
-    assert cli.post("/setups/equipar", json={"id": "mark_minervini"}).json()["equipados"] == ["larry_williams", "mark_minervini"]
+    assert cli.post("/setups/equipar", json={"id": "mark_minervini"}).json()["equipados"] == ["martelo", "mark_minervini"]   # outra estratégia troca a anterior
+    assert cli.post("/setups/desequipar", json={"id": "martelo"}).json()["equipados"] == ["mark_minervini"]
     assert cli.get("/setups").json()["conquistados"] == 3
 
 
@@ -725,10 +725,10 @@ def test_api_conta_com_mais_de_um_dia_recebe_o_presente_mesmo_sem_ter_feito_o_tu
 def test_presente_nao_toma_o_lugar_de_quem_ja_tem_os_dois_espacos_cheios(cli):
     import setups_dados as SD
     from test_api import EU
-    _conquistar(EU, "larry_williams", "turtle_trading", equipar=["larry_williams", "turtle_trading"])
+    _conquistar(EU, "larry_williams", "martelo", equipar=["larry_williams", "martelo"])
     st = SD.presente_inicial(EU)
     assert st and st["equipado"] is False                                                                # ganhou a carta, sem tirar ninguém
-    assert SD.ler(EU)["equipados"] == ["larry_williams", "turtle_trading"] and SD.presente_inicial(EU) is None
+    assert SD.ler(EU)["equipados"] == ["larry_williams", "martelo"] and SD.presente_inicial(EU) is None
 
 
 def test_presente_de_quem_ja_tinha_o_setup_basico_nao_duplica_nem_avisa(cli):
@@ -877,10 +877,10 @@ def test_liberado_a_coleta_lista_todos_e_o_jogador_so_escolhe_ate_dois(cli, libe
     assert {i["id"] for i in r["itens"]} == {s["id"] for s in SU.catalogo()}
     assert cli.post("/setups/equipar", json={"id": "martelo"}).json()["equipados"] == ["martelo"]                     # sem ter carta nenhuma
     assert cli.post("/setups/equipar", json={"id": "mark_minervini"}).json()["equipados"] == ["martelo", "mark_minervini"]
-    assert cli.post("/setups/equipar", json={"id": "turtle_trading"}).status_code == 400                               # continua o limite de 2
+    assert cli.post("/setups/equipar", json={"id": "turtle_trading"}).json()["equipados"] == ["martelo", "turtle_trading"]   # 1 estratégia + 1 padrão: a nova estratégia troca a anterior
     assert cli.post("/setups/equipar", json={"id": "inventado"}).status_code == 400                                    # e o que não existe não vale
-    assert cli.post("/setups/desequipar", json={"id": "martelo"}).json()["equipados"] == ["mark_minervini"]
-    assert cli.post("/setups/equipar", json={"id": "turtle_trading"}).json()["equipados"] == ["mark_minervini", "turtle_trading"]
+    assert cli.post("/setups/desequipar", json={"id": "martelo"}).json()["equipados"] == ["turtle_trading"]
+    assert cli.post("/setups/equipar", json={"id": "engolfo_alta"}).json()["equipados"] == ["turtle_trading", "engolfo_alta"]
 
 
 def test_liberado_nao_ha_brinde_nem_aviso_e_o_bau_nao_sorteia_setup(cli, liberado):
@@ -1113,3 +1113,11 @@ def test_equipar_com_leitura_falha_nao_apaga_a_colecao(cli, monkeypatch):
     monkeypatch.setattr(banco, "sis_estado_ler", original)
     doc = SD.ler(EU)
     assert doc["equipados"] == ["martelo"] and doc["est"]["martelo"]["entradas"] == 1                          # nada foi trocado por uma coleção vazia
+
+
+def test_padrao_de_candle_ativa_ao_se_formar_sem_suporte_marcado():
+    base = [{"o": 10.0, "h": 10.1, "l": 9.9, "c": 10.0, "v": 1000} for _ in range(5)]
+    martelo = {"o": 10.0, "h": 10.05, "l": 9.0, "c": 10.02, "v": 1000}
+    sig = SU.detectar("martelo", base + [martelo], None)                       # nenhuma região desenhada pelo jogador
+    assert sig and sig["direcao"] == "alta" and sig["regiao"] is None and "formado" in sig["motivo"]
+    assert SU.detectar("martelo", base + [martelo], []) == sig

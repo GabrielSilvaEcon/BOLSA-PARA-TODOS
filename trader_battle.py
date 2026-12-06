@@ -282,7 +282,7 @@ def config_corrida(formato: str, n_passos: int | None = None, t_analise_s: float
     if formato in CORRIDAS_VIVO:
         n = int(n_passos or sp["n_replay"] * sp["k"])
         return {"v": 4, "motor": MOTOR_MESA, "formato": formato, "rodadas": 1, "n_replay": n, "n_velas": sp["n_replay"], "t_replay_s": n * SEG_PASSO_VIVO,
-                "qtd": True, "taxa": TQ.TAXA_B3, "pct_capital": TQ.PCT_CAPITAL, "vivo": True, "t_analise_s": float(t_analise_s or T_ESTRATEGIA_VIVO_S),
+                "qtd": True, "taxa": TQ.TAXA_B3, "pct_capital": TQ.PCT_CAPITAL, "vivo": True, "passo": TQ.PASSO_CRIPTO, "t_analise_s": float(t_analise_s or T_ESTRATEGIA_VIVO_S),
                 "t_ancora": float(t_ancora or 0.0)}
     return {"v": 4, "motor": MOTOR_MESA, "formato": formato, "rodadas": 1, "n_replay": int(n_passos or sp["n_replay"]), "n_velas": sp["n_replay"],
             "t_replay_s": float(sp["n_replay"] * SEG_POR_CANDLE), "qtd": True, "taxa": TQ.TAXA_B3, "pct_capital": TQ.PCT_CAPITAL}
@@ -1446,7 +1446,7 @@ def _sim_jog(p: dict, jog: str, candles: list[dict], acoes: list[dict], ref: flo
     """Simulação de um jogador na partida: quantidade livre (corrida) ou aposta fixa (mesa de rodadas)."""
     if qtd_de(p):
         import trader_qtd as TQ
-        return TQ.simular(candles, acoes, ref, capital_de(p, jog), final, float(cfg_de(p).get("taxa", TQ.TAXA_B3)))
+        return TQ.simular(candles, acoes, ref, capital_de(p, jog), final, float(cfg_de(p).get("taxa", TQ.TAXA_B3)), float(cfg_de(p).get("passo", TQ.PASSO_ACAO)))
     return simular_jogador(candles, acoes, ref, final)
 
 

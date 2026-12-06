@@ -154,3 +154,24 @@ def test_stop_movel_na_venda_desce_com_a_minima():
     cand = [k(10, 10, 10, 10), k(10, 10, 9, 9), k(9, 9, 8, 8)]
     st = sim(cand, [ac(1, 0, "mercado", direcao="baixa", q=100), ac(2, 1, "stop_movel", dist=0.5)])
     assert st["pos"]["stop"] == pytest.approx(8.5)
+
+
+# ------------------------------------------------------------------ criptos: fração do ativo (passo 0,000001)
+def test_cripto_aceita_fracao_e_acao_continua_inteira():
+    pr = lambda d, c="preco": float(d[c])
+    st = Q.simular([k(100000, 100000, 100000, 100000)], [], 100000.0, 500.0, False, 0.0, Q.PASSO_CRIPTO)
+    assert Q.max_qtd(st, 100000.0) == pytest.approx(0.005)                         # T$ 500 compram 0,005 de um ativo de T$ 100.000
+    ok = Q.validar({"tipo": "mercado", "direcao": "alta", "q": 0.0031234567}, st, 100000.0, 1, 10, pr)
+    assert ok["q"] == pytest.approx(0.003123)                                      # arredonda para baixo ao passo, nunca para cima
+    with pytest.raises(Q.ErroQtd):
+        Q.validar({"tipo": "mercado", "direcao": "alta", "q": 0}, st, 100000.0, 1, 10, pr)
+    acao = Q.simular([k(10, 10, 10, 10)], [], 10.0, CAP, False, 0.0)
+    with pytest.raises(Q.ErroQtd, match="inteiro"):
+        Q.validar({"tipo": "mercado", "direcao": "alta", "q": 1.5}, acao, 10.0, 1, 10, pr)   # ação: sem fração
+
+
+def test_cripto_compra_e_zera_com_lucro_certo():
+    cand = [k(100000, 100000, 100000, 100000), k(110000, 110000, 110000, 110000)]
+    st = Q.simular(cand, [ac(1, 0, "mercado", direcao="alta", q=0.004), ac(2, 1, "mercado", direcao="baixa", q=0.004)], 100000.0, 500.0, True, 0.0, Q.PASSO_CRIPTO)
+    assert st["pos"] is None and st["trades"][0]["q"] == pytest.approx(0.004)
+    assert Q.realizado(st) == pytest.approx(0.004 * 10000)                         # 0,004 × T$ 10.000 de alta = T$ 40

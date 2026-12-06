@@ -1341,6 +1341,18 @@ def _estado_solo(q: Quem, pid: str, d: dict, p: dict, cen: dict, marca: tuple | 
     return _com_etag(out)
 
 
+def _exigir_setups(q) -> None:
+    """Para entrar em qualquer partida a pessoa precisa ter os 2 setups equipados (1 padrão de candle + 1 estratégia)."""
+    try:
+        import setups_dados as SD
+        n = len(SD.equipados(q.email))
+    except Exception as e:
+        banco.registrar_erro("api.exigir_setups", e)
+        return                                           # falha de leitura não trava o jogo
+    if n < 2:
+        raise HTTPException(409, "Equipe 2 setups antes de jogar: 1 padrão de candle e 1 estratégia (Central › Meus Setups).")
+
+
 class NovaPartida(BaseModel):
     corrida: str = "intermediaria"
 
@@ -1349,6 +1361,7 @@ class NovaPartida(BaseModel):
 def trade_solo_nova(d: NovaPartida, q: Quem = Depends(quem)) -> dict:
     if d.corrida not in TB.CORRIDAS:
         raise HTTPException(400, "duração inválida")
+    _exigir_setups(q)
     semente = random.randrange(100000)
     try:
         cen = TD.escolher_corrida(d.corrida, semente)                  # só gráficos reais (sem nenhum guardado: erro claro)
@@ -1382,6 +1395,7 @@ def trade_vivo_nova(d: NovaVivo, q: Quem = Depends(quem)) -> dict:
     moeda = d.moeda.upper()
     if moeda not in TV.MOEDAS:
         raise HTTPException(400, "moeda inválida")
+    _exigir_setups(q)
     agora = _agora()
     M = TV.ancora(agora)
     try:
@@ -1602,6 +1616,7 @@ class Busca(BaseModel):
 @app.post("/trade/fila")
 def trade_fila_entrar(b: Busca, q: Quem = Depends(quem)) -> dict:
     """Procurar adversário online (1 contra 1). Quem estiver procurando a mesma duração ao mesmo tempo se encontra e a partida começa na hora."""
+    _exigir_setups(q)
     t0 = time.time()
     r = _sala(OL.buscar, q.email, b.corrida, _agora())
     if time.time() - t0 > 3:
@@ -1629,6 +1644,7 @@ def trade_fila_sair(q: Quem = Depends(quem)) -> dict:
 def sala_criar(d: NovaSala, q: Quem = Depends(quem)) -> dict:
     if d.corrida not in TB.CORRIDAS:
         raise HTTPException(400, "duração inválida")
+    _exigir_setups(q)
     return _sala(OL.criar_sala, q.email, TB.CORRIDAS[d.corrida]["tf"], _agora(), TB.FORMATO_PADRAO, d.corrida)
 
 

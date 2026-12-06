@@ -28,7 +28,11 @@ class _ApiFalsa extends Api {
   @override
   Future<Map<String, dynamic>> post(String caminho, [Map<String, dynamic>? corpo]) async {
     posts.add('$caminho ${corpo?['id']}');
-    if (caminho == '/setups/equipar') equipados.add('${corpo!['id']}');
+    if (caminho == '/setups/equipar') {
+      equipados
+        ..clear() // o servidor mantém 1 de cada tipo: aqui só há padrões de candle, então o novo troca o anterior
+        ..add('${corpo!['id']}');
+    }
     if (caminho == '/setups/desequipar') equipados.remove('${corpo!['id']}');
     return {'ok': true};
   }
@@ -45,7 +49,7 @@ Future<_ApiFalsa> _abre(WidgetTester t, Set<String> equipados) async {
 }
 
 void main() {
-  testWidgets('tocar numa carta a coloca em uso; tocar de novo tira; no limite avisa e não equipa', (t) async {
+  testWidgets('tocar numa carta a coloca em uso; outro do mesmo tipo troca o anterior; tocar de novo tira', (t) async {
     final api = await _abre(t, {});
     expect(find.text('EM USO'), findsNothing);
     await t.tap(find.text('Martelo'));
@@ -54,23 +58,19 @@ void main() {
     expect(api.posts, ['/setups/equipar martelo']);
     expect(find.text('EM USO'), findsOneWidget);
     expect(find.textContaining('Martelo agora é um setup em uso'), findsOneWidget);
-    await t.tap(find.text('Engolfo de Alta'));
-    await t.pumpAndSettle();
-    expect(find.text('EM USO'), findsNWidgets(2));
-    await t.pump(const Duration(seconds: 3));                                   // o aviso anterior some sozinho (senão cobre a última carta)
-    await t.pumpAndSettle();
-    await t.tap(find.text('Estrela Cadente'));                                  // já são 2 em uso: avisa, não chama o servidor
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 400));
-    expect(api.posts.length, 2);
-    expect(find.textContaining('Você já está usando 2 setups'), findsOneWidget);
     await t.pump(const Duration(seconds: 3));
     await t.pumpAndSettle();
-    await t.tap(find.text('Martelo'));                                          // tocar numa carta em uso tira
+    await t.tap(find.text('Engolfo de Alta'));                                  // mesmo tipo (padrão de candle): troca o Martelo
+    await t.pumpAndSettle();
+    expect(api.posts.last, '/setups/equipar engolfo_alta');
+    expect(find.text('EM USO'), findsOneWidget);
+    await t.pump(const Duration(seconds: 3));                                   // o aviso anterior some sozinho (senão cobre a última carta)
+    await t.pumpAndSettle();
+    await t.tap(find.text('Engolfo de Alta'));                                  // tocar numa carta em uso tira
     await t.pump();
     await t.pump(const Duration(milliseconds: 400));
-    expect(api.posts.last, '/setups/desequipar martelo');
-    expect(find.text('EM USO'), findsOneWidget);
+    expect(api.posts.last, '/setups/desequipar engolfo_alta');
+    expect(find.text('EM USO'), findsNothing);
     expect(t.takeException(), isNull);
   });
 
