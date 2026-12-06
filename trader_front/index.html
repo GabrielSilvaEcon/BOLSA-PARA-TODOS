@@ -745,7 +745,7 @@ function draw(){
   if(u){
     const mm=mz(),pos=mm&&mm.posicao,ap=pos?mm.aberto_pct:null;
     if(ap!=null){
-      hline(u.c,ap>0?COR.up:(ap<0?COR.dn:COR.e),[],pc(ap)+" "+(pos.direcao==="alta"?"▲":"▼"),false);
+      if(corrida())linhaPosicao(u.c,pos,mm,ap);else hline(u.c,ap>0?COR.up:(ap<0?COR.dn:COR.e),[],pc(ap)+" "+(pos.direcao==="alta"?"▲":"▼"),false);
     }else{
       const y=L.y(u.c);if(y>0&&y<L.mTop+L.mH){ctx.strokeStyle="rgba(255,255,255,.35)";ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(L.pw,y);ctx.stroke();ctx.setLineDash([])}
     }
@@ -762,6 +762,24 @@ function hline(p,col,dash,label,destaque){
   if(label){const yl=livre(usL,y),lw=ctx.measureText(label).width+10;ctx.fillStyle=col;ctx.fillRect(0,yl-8,lw,16);ctx.fillStyle="#06101F";ctx.fillText(label,5,yl)}
   if(destaque){ctx.fillStyle=col;ctx.beginPath();ctx.arc(L.pw-14,y,6,0,7);ctx.fill();ctx.fillStyle="#06101F";ctx.fillText("↕",L.pw-18,y)}
 }
+
+const qBr=q=>(+q).toLocaleString("pt-BR",{maximumFractionDigits:6});
+const moedaBr=v=>(v>=0?"+":"−")+"T$ "+Math.abs(v).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+function caixa(x,y,w,h,r,fill,borda){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(borda){ctx.strokeStyle=borda;ctx.lineWidth=1;ctx.stroke()}}
+/* Linha da operação (partida corrida): [Comprado 1.000] [± T$ resultado] [×] + linha no preço atual + etiqueta do preço no eixo. O × encerra a posição. */
+function linhaPosicao(p,pos,m,ap){
+  S.xBtn=null;const y=L.y(p);if(y<8||y>L.mTop+L.mH-8)return;
+  const val=m.aberto_val!=null?m.aberto_val:0,comp=pos.direcao==="alta",cor=ap>0?COR.up:(ap<0?COR.dn:COR.e);
+  ctx.save();ctx.strokeStyle=cor;ctx.lineWidth=1.4;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(L.pw,y);ctx.stroke();
+  ctx.font="bold 10.5px system-ui";ctx.textAlign="left";ctx.textBaseline="middle";const h=18,x0=6,gap=3,top=y-h/2;
+  const t1=(comp?"Comprado ":"Vendido ")+qBr(pos.q),w1=ctx.measureText(t1).width+14;
+  caixa(x0,top,w1,h,4,comp?"#2B3A12":"#12352A",comp?"#8BA02E":"#3FA877");ctx.fillStyle="#fff";ctx.fillText(t1,x0+7,y+.5);
+  const t2=moedaBr(val),w2=ctx.measureText(t2).width+14,x2=x0+w1+gap;
+  caixa(x2,top,w2,h,4,val>=0?"#16A34A":"#E0344F",null);ctx.fillStyle="#fff";ctx.fillText(t2,x2+7,y+.5);
+  const x3=x2+w2+gap,w3=h+2;caixa(x3,top,w3,h,4,"#8A2A38","#C4506B");ctx.fillStyle="#fff";ctx.textAlign="center";ctx.fillText("×",x3+w3/2,y+.5);
+  S.xBtn={x:x3-4,y:top-6,w:w3+8,h:h+12};
+  ctx.textAlign="left";const tp=fmt(p),yt=livre(usT,y);ctx.fillStyle=cor;ctx.fillRect(L.pw+1,yt-8,W-L.pw-1,16);ctx.fillStyle="#06101F";ctx.fillText(tp,L.pw+3,yt);
+  ctx.restore()}
 
 /* ===== UI (barras, resumo, confirmação) ===== */
 function ui(){
@@ -1440,6 +1458,8 @@ cv.addEventListener("pointerdown",e=>{
   if(S.locked)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}const p=pos(e);ptrs.set(e.pointerId,p);
   if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),cw:S.cw,mx:(a.x+b.x)/2,idx:(((a.x+b.x)/2)-S.cw/2)/S.cw+S.off};modo="pinch";return}
   t0={x:p.x,y:p.y,t:performance.now(),moved:false,off:S.off};layout();
+  const xb=S.xBtn;if(xb&&mesaOn()&&S.modo==="replay"&&p.x>=xb.x&&p.x<=xb.x+xb.w&&p.y>=xb.y&&p.y<=xb.y+xb.h){modo=null;t0=null;ptrs.delete(e.pointerId);
+    if(!A.pausada&&!sendAcao({tipo:"encerrar"}))flash("Aguarde a ordem anterior");return}   // × na linha da operação: zera a posição
   if(p.x>L.pw){modo="pan";return}
   const hit=(S.tool==null&&(S.modo==="analise"||(mesaOn()&&S.modo==="replay"&&!A.pausada)))?achar(p,e.pointerType==="mouse"?10:24):null;
   if(hit){modo="drag";t0.hit=hit;frozen=[L.lo,L.hi]}else modo="pan";
