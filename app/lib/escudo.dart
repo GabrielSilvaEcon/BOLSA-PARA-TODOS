@@ -151,7 +151,6 @@ class ResultadoTrofeusTela extends StatelessWidget {
     final res = '${t['resultado'] ?? (d >= 0 ? 'vitoria' : 'derrota')}';
     final dv = (t['dv'] as Map?) ?? const {};
     final cor = Escudo.corDe(dv['cor']);
-    final total = (t['t'] as num?)?.toInt() ?? 0;
     final prox = dv['prox'] as Map?;
     final pct = ((dv['pct'] as num?) ?? 0).toDouble();
     final antes = ((((dv['degrau'] as num?) ?? 1) - d).clamp(1, ((dv['degraus'] as num?) ?? 10)) / ((dv['degraus'] as num?) ?? 10)).toDouble();
