@@ -68,7 +68,7 @@ flutter_launcher_icons:
   ios: false
   image_path: "icone/icone.png"
   # Android 8+: o celular recorta o ícone em círculo, gota ou quadrado; a arte fica no centro, com folga para os chifres
-  adaptive_icon_background: "#08051C"
+  adaptive_icon_background: "icone/icone_fundo.png"
   adaptive_icon_foreground: "icone/icone_frente.png"
 
 # cor do instante antes do Flutter desenhar (sem clarão branco ao abrir o app); a arte de abertura vem logo depois (lib/abertura.dart)
