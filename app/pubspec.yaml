@@ -41,6 +41,7 @@ flutter:
     - assets/cartas/
     - assets/loja/
     - assets/aprender/
+    - assets/aprender/areas/
     - assets/cards/
     - assets/ranking/
     - assets/cla/

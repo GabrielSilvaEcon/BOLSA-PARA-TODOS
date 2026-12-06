@@ -342,7 +342,7 @@ class _AreaTelaState extends State<AreaTela> {
     return Scaffold(
       backgroundColor: const Color(0xFF0B1A47),
       body: Stack(fit: StackFit.expand, children: [
-        const FundoCidade(),
+        FundoArea(area: widget.area),
         RefreshIndicator(
           onRefresh: _carregar,
           child: Center(
@@ -584,27 +584,25 @@ class _AreaTelaState extends State<AreaTela> {
       child: Column(
         children: [
           Container(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
-              gradient: LinearGradient(colors: [Color.lerp(cor, Colors.white, 0.05)!, Color.lerp(cor, Colors.black, 0.3)!]),
-              border: Border.all(color: Color.lerp(cor, Colors.white, 0.5)!, width: 1.5),
-              image: arteCartao(artesCartao[k % artesCartao.length], opacidade: 0.45),
-              boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.55), blurRadius: 16)],
+              color: const Color(0xCC06101F),
+              border: Border.all(color: Color.lerp(cor, Colors.white, 0.15)!, width: 2),
+              boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.55), blurRadius: 14)],
             ),
             child: Row(
               children: [
-                Text('${u['icone'] ?? '📘'}', style: const TextStyle(fontSize: 30)),
-                const SizedBox(width: 10),
+                Text('${u['icone'] ?? '📘'}', style: const TextStyle(fontSize: 34)),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Trilha ${k + 1} · ${u['titulo']}',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white),
-                      ),
-                      Text('${u['descricao'] ?? ''}', style: const TextStyle(fontSize: 12, color: Color(0xEEFFFFFF))),
+                      Text('Trilha ${k + 1}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFFB9C6E6))),
+                      Text('${u['titulo']}', style: const TextStyle(fontSize: 19, height: 1.1, fontWeight: FontWeight.w900, color: Colors.white)),
+                      const SizedBox(height: 2),
+                      Text('${u['descricao'] ?? ''}', style: const TextStyle(fontSize: 12, color: Color(0xFFB9C6E6))),
                       if (u['id'] == _d?['recomendada'])
                         Container(
                           margin: const EdgeInsets.only(top: 5),
@@ -618,11 +616,12 @@ class _AreaTelaState extends State<AreaTela> {
                 const SizedBox(width: 6),
                 Column(
                   children: [
-                    Text(
-                      '$feitas/$total',
-                      style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), color: const Color(0xFF0B1426), border: Border.all(color: const Color(0xFF2A3A5C))),
+                      child: Text('$feitas/$total', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.white)),
                     ),
-                    if (u['completa'] == true) const Text('🏅', style: TextStyle(fontSize: 20)),
+                    if (u['completa'] == true) const Padding(padding: EdgeInsets.only(top: 4), child: Text('🏅', style: TextStyle(fontSize: 22))),
                   ],
                 ),
               ],
@@ -634,15 +633,17 @@ class _AreaTelaState extends State<AreaTela> {
               const passo = 134.0, topo = 30.0;
               final w = c.maxWidth;
               double x(int i) => w / 2 + sin(i * 1.1) * w * 0.26;
+              final n = ls.length, completa = u['completa'] == true;
               return SizedBox(
-                height: passo * ls.length + topo,
+                height: passo * (n + 1) + topo,
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
                     Positioned.fill(
-                      child: CustomPaint(painter: _Caminho([for (var i = 0; i < ls.length; i++) Offset(x(i), topo + passo * i + 34)], [for (final l in ls) l['estado'] == 'concluida'], cor)),
+                      child: CustomPaint(painter: _Caminho([for (var i = 0; i <= n; i++) Offset(x(i), topo + passo * i + 34)], [for (final l in ls) l['estado'] == 'concluida'], cor)),
                     ),
                     for (final (i, l) in ls.indexed) Positioned(left: x(i) - 60, top: topo + passo * i, width: 120, child: _no(l, cor)),
+                    Positioned(left: x(n) - 60, top: topo + passo * n, width: 120, child: _bau(completa, total - feitas)),
                   ],
                 ),
               );
@@ -651,6 +652,50 @@ class _AreaTelaState extends State<AreaTela> {
         ],
       ),
     );
+  }
+
+  /// Fim da trilha: o baú mostra se a trilha já foi completada (a medalha 🏅 que o jogo já dá ao concluir todas as lições).
+  Widget _bau(bool completa, int faltam) {
+    final anel = completa ? const Color(0xFFF2B84B) : const Color(0xFF4F7BFF);
+    return Column(children: [
+      Pressionavel(
+        aoTocar: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(completa ? 'Trilha completa! 🏅 Você concluiu todas as lições.' : 'Conclua mais $faltam ${faltam == 1 ? 'lição' : 'lições'} para completar a trilha.'))),
+        child: Container(
+          width: 84,
+          height: 84,
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(anel, Colors.white, 0.45)!, anel, Color.lerp(anel, Colors.black, 0.35)!]),
+            boxShadow: [BoxShadow(color: anel.withValues(alpha: completa ? 0.85 : 0.4), blurRadius: completa ? 24 : 10)],
+          ),
+          child: ClipOval(
+            child: ColorFiltered(
+              colorFilter: completa
+                  ? const ColorFilter.mode(Colors.transparent, BlendMode.dst)
+                  : const ColorFilter.matrix(<double>[0.4, 0.4, 0.1, 0, 0, 0.35, 0.35, 0.1, 0, 0, 0.3, 0.3, 0.2, 0, 0, 0, 0, 0, 1, 0]),
+              child: Image.asset('assets/aprender/bau.webp', fit: BoxFit.cover),
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: 4),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: const Color(0xE006101F), border: Border.all(color: anel.withValues(alpha: 0.8))),
+        child: const Text('Recompensa\nda Trilha', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, height: 1.15, fontWeight: FontWeight.w800, color: Colors.white)),
+      ),
+    ]);
+  }
+
+  Widget _estrelas(Map l) {
+    final feita = l['estado'] == 'concluida';
+    final m = ((l['melhor'] as num?) ?? 0).toDouble();
+    final n = !feita ? 0 : (m >= 0.9 ? 3 : (m >= 0.6 ? 2 : 1));
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      for (var i = 0; i < 3; i++) Icon(Icons.star_rounded, size: 17, color: i < n ? const Color(0xFFFFC83D) : const Color(0xFF3B4A6B)),
+    ]);
   }
 
   Widget _no(Map l, Color cor) {
@@ -715,8 +760,8 @@ class _AreaTelaState extends State<AreaTela> {
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
-            color: const Color(0xE00E2952),
-            border: Border.all(color: (feita || prox ? anel : const Color(0xFF4F88E6)).withValues(alpha: 0.7)),
+            color: const Color(0xE006101F),
+            border: Border.all(color: (feita || prox ? anel : const Color(0xFF4F88E6)).withValues(alpha: 0.8)),
           ),
           child: Text(
             '${l['titulo']}',
@@ -726,6 +771,7 @@ class _AreaTelaState extends State<AreaTela> {
             style: const TextStyle(fontSize: 11.5, height: 1.15, fontWeight: FontWeight.w800, color: Colors.white),
           ),
         ),
+        Padding(padding: const EdgeInsets.only(top: 2), child: _estrelas(l)),
         if (l['nivel'] == 'intermediario' || l['nivel'] == 'avancado')
           Container(
             margin: const EdgeInsets.only(top: 3),
@@ -842,6 +888,41 @@ class FundoCidade extends StatelessWidget {
       );
 }
 
+/// Fundo de cada área do Aprender: a ilustração do cartão da área (assets/aprender/areas/<id>.webp) no pé da tela, sumindo para a cor
+/// escura do cartão no alto, para o texto e a trilha ficarem legíveis.
+const _baseArea = {
+  'financas': Color(0xFF011C1E),
+  'cartoes': Color(0xFF0D2E53),
+  'investimentos': Color(0xFF0A0B34),
+  'trading': Color(0xFF150514),
+  'cripto': Color(0xFF3B240E),
+  'certificacoes': Color(0xFF110943),
+  'especializacoes': Color(0xFF012A3D),
+};
+
+class FundoArea extends StatelessWidget {
+  const FundoArea({super.key, required this.area});
+  final String area;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = _baseArea[area];
+    if (base == null) return const FundoCidade();
+    return Stack(fit: StackFit.expand, children: [
+      ColoredBox(color: base),
+      Align(
+        alignment: Alignment.bottomCenter,
+        child: ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Colors.black, Colors.black], stops: [0, 0.4, 1]).createShader(r),
+          child: Image.asset('assets/aprender/areas/$area.webp', width: double.infinity, fit: BoxFit.fitWidth, alignment: Alignment.bottomCenter),
+        ),
+      ),
+      DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [base.withValues(alpha: 0), base.withValues(alpha: 0.35)]))),
+    ]);
+  }
+}
+
 /// Velas e seta subindo, apagadas, no canto direito dos cartões de destaque (Jornada e Perfil).
 class GraficoEnfeite extends StatelessWidget {
   const GraficoEnfeite({super.key});
@@ -902,14 +983,16 @@ class _Caminho extends CustomPainter {
       final p = Path()
         ..moveTo(a.dx, a.dy)
         ..cubicTo(a.dx, (a.dy + b.dy) / 2, b.dx, (a.dy + b.dy) / 2, b.dx, b.dy);
-      c.drawPath(
-        p,
-        Paint()
-          ..color = feitos[i] ? const Color(0xFFF2B84B) : const Color(0xAA6CA3FF)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = feitos[i] ? 7 : 4
-          ..strokeCap = StrokeCap.round,
-      );
+      final tinta = Paint()
+        ..color = i < feitos.length && feitos[i] ? const Color(0xFFF2B84B) : const Color(0xAA9DB4E8)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4
+        ..strokeCap = StrokeCap.round;
+      for (final m in p.computeMetrics()) {   // traço tracejado, como na referência
+        for (var d = 0.0; d < m.length; d += 22) {
+          c.drawPath(m.extractPath(d, min(d + 12, m.length)), tinta);
+        }
+      }
     }
   }
 
