@@ -21,6 +21,8 @@ import math
 PCT_CAPITAL = 0.05             # capital da partida = 5% do caixa livre da Carteira
 TAXA_B3 = 0.0003               # ≈0,03% do valor de cada execução (emolumentos e liquidação)
 Q_MAX = 10_000_000             # teto técnico de ações por ordem (protege contra número absurdo)
+PASSO_ACAO = 1                 # menor quantidade negociável de uma ação: 1 ação inteira
+PASSO_CRIPTO = 1e-6            # criptos (partida ao vivo): frações, de 0,000001 em 0,000001 (BTC e ETH custam muito mais que o capital da partida)
 EPS = 1e-9
 TIPOS_ENTRADA = ("mercado", "limite", "stop_entrada")
 
@@ -44,8 +46,15 @@ def capital_da_partida(caixa_livre: float) -> float:
 
 
 # ------------------------------------------------------------------ estado
-def _novo(cap: float, taxa: float) -> dict:
-    return {"cap": float(cap), "taxa": float(taxa), "pos": None, "pend": None, "mkt": [], "trades": [], "ignoradas": 0, "bloq": False,
+def _flr(x: float, passo: float):
+    """Arredonda PARA BAIXO ao múltiplo de `passo` (nunca passa do que o capital permite). Ação: int; cripto: fração limpa, sem lixo de ponto flutuante."""
+    if passo >= 1:
+        return max(0, int(math.floor(x / passo + EPS) * passo))
+    return max(0.0, round(math.floor(x / passo + EPS) * passo, 8))
+
+
+def _novo(cap: float, taxa: float, passo: float = PASSO_ACAO) -> dict:
+    return {"passo": float(passo), "cap": float(cap), "taxa": float(taxa), "pos": None, "pend": None, "mkt": [], "trades": [], "ignoradas": 0, "bloq": False,
             "taxas": 0.0, "limite_x": 1.0, "curva": []}
 
 
@@ -81,12 +90,12 @@ def comprometido(st: dict, px: float, direcao: str | None = None) -> float:
     return tot
 
 
-def max_qtd(st: dict, px: float) -> int:
-    """Quantas ações ainda cabem numa nova compra/venda a mercado no preço `px` (com a taxa)."""
+def max_qtd(st: dict, px: float):
+    """Quanto ainda cabe numa nova compra/venda a mercado no preço `px` (com a taxa): ações inteiras, ou fração no caso de cripto."""
     livre = poder(st) - comprometido(st, px)
     if px <= 0 or livre <= 0:
         return 0
-    return max(0, int(math.floor(livre / (px * (1 + st["taxa"])) + EPS)))
+    return _flr(livre / (px * (1 + st["taxa"])), st["passo"])
 
 
 def _checa_limite(st: dict) -> None:
@@ -101,12 +110,12 @@ def _abrir(st: dict, direcao: str, q: int, px: float, i: int, tipo: str, stop, a
     st["taxas"] += taxa
     p = st["pos"]
     if p is None:
-        st["pos"] = {"direcao": direcao, "q": int(q), "entrada": float(px), "i_entrada": i, "i_exc": i, "tipo_entrada": tipo, "stop": stop, "alvo": alvo,
+        st["pos"] = {"direcao": direcao, "q": _flr(q, st["passo"]), "entrada": float(px), "i_entrada": i, "i_exc": i, "tipo_entrada": tipo, "stop": stop, "alvo": alvo,
                      "com_stop": stop is not None, "taxa_ent": taxa}
         return
     tot = p["q"] + q                                           # aumentar a posição: novo preço médio
     p["entrada"] = (p["entrada"] * p["q"] + px * q) / tot
-    p["q"] = int(tot)
+    p["q"] = _flr(tot, st["passo"])
     p["taxa_ent"] += taxa
     if stop is not None:
         p["stop"], p["com_stop"] = stop, True
@@ -116,7 +125,7 @@ def _abrir(st: dict, direcao: str, q: int, px: float, i: int, tipo: str, stop, a
 
 def _fechar(st: dict, q: int, px: float, i: int, motivo: str) -> None:
     p = st["pos"]
-    q = int(min(q, p["q"]))
+    q = _flr(min(q, p["q"]), st["passo"])
     if q <= 0:
         return
     taxa_sai = st["taxa"] * q * px
@@ -127,7 +136,7 @@ def _fechar(st: dict, q: int, px: float, i: int, motivo: str) -> None:
     st["trades"].append({"n": len(st["trades"]) + 1, "direcao": p["direcao"], "q": q, "entrada": p["entrada"], "i_entrada": p["i_entrada"], "i_exc": p["i_exc"],
                          "tipo_entrada": p["tipo_entrada"], "saida": float(px), "i_saida": i, "motivo": motivo, "pnl": round(pnl, 2),
                          "ret": pnl / st["cap"] if st["cap"] > 0 else 0.0, "com_stop": p["com_stop"], "taxas": round(taxa_sai + parte_ent, 2)})
-    p["q"] -= q
+    p["q"] = _flr(p["q"] - q, st["passo"])
     p["taxa_ent"] -= parte_ent
     if p["q"] <= 0:
         st["pos"] = None
@@ -150,7 +159,7 @@ def _aplicar(st: dict, a: dict, px: float, i: int) -> None:
     t = a["tipo"]
     p = st["pos"]
     if t in TIPOS_ENTRADA:
-        q = int(a.get("q") or 0)
+        q = _flr(float(a.get("q") or 0), st["passo"])
         reduz = p is not None and a["direcao"] != p["direcao"]
         if q <= 0 or (st["bloq"] and not reduz):
             st["ignoradas"] += 1
@@ -216,7 +225,7 @@ def _executar_mercado(st: dict, k: dict, i: int) -> None:
             continue
         # o teto é conferido de novo na execução (a abertura pode ter saltado): o que não couber é reduzido ao que cabe
         livre = poder(st) - comprometido(st, px)
-        q = min(int(o["q"]), max(0, int(math.floor(livre / (px * (1 + st["taxa"])) + EPS))))
+        q = min(_flr(float(o["q"]), st["passo"]), _flr(max(0.0, livre) / (px * (1 + st["taxa"])), st["passo"]))
         if q <= 0:
             st["ignoradas"] += 1
             continue
@@ -265,11 +274,11 @@ def _candle(st: dict, k: dict, i: int) -> None:
             p["stop"] = round(novo, 4)
 
 
-def simular(candles: list[dict], acoes: list[dict], preco_ref: float, cap: float, final: bool = False, taxa: float = TAXA_B3) -> dict:
+def simular(candles: list[dict], acoes: list[dict], preco_ref: float, cap: float, final: bool = False, taxa: float = TAXA_B3, passo: float = PASSO_ACAO) -> dict:
     """Estado de UM jogador a partir dos candles existentes (na visão, só os revelados) e das ações dele, na ordem de processamento.
     final=True: fim da partida (a posição aberta sai no último fechamento; ordens que não executaram expiram)."""
     n = len(candles)
-    st = _novo(cap, taxa)
+    st = _novo(cap, taxa, passo)
     por_i: dict[int, list] = {}
     for a in sorted(acoes, key=lambda x: x["ordem"]):
         por_i.setdefault(min(max(int(a["n_rev"]), 0), n), []).append(a)
@@ -291,15 +300,22 @@ def simular(candles: list[dict], acoes: list[dict], preco_ref: float, cap: float
 
 
 # ------------------------------------------------------------------ validação (antes de gravar)
-def _q(d: dict) -> int:
+def _q(d: dict, passo: float = PASSO_ACAO):
+    """Quantidade da ordem. Ação: número inteiro. Cripto (passo < 1): fração, arredondada para baixo ao passo."""
     try:
-        q = int(d.get("q"))
+        bruto = float(d.get("q"))
     except (TypeError, ValueError):
-        raise ErroQtd("informe a quantidade de ações")
-    if isinstance(d.get("q"), float) and d["q"] != q:
-        raise ErroQtd("a quantidade é um número inteiro de ações")
-    if not 1 <= q <= Q_MAX:
-        raise ErroQtd("informe a quantidade de ações")
+        raise ErroQtd("informe a quantidade")
+    if not math.isfinite(bruto):
+        raise ErroQtd("informe a quantidade")
+    if passo >= 1:
+        if bruto != int(bruto):
+            raise ErroQtd("a quantidade é um número inteiro de ações")
+        q = int(bruto)
+    else:
+        q = _flr(bruto, passo)
+    if not passo - EPS <= q <= Q_MAX:
+        raise ErroQtd("informe a quantidade")
     return q
 
 
@@ -323,7 +339,7 @@ def validar(d: dict, st: dict, px: float, n: int, nr: int, preco_obrig) -> dict 
         raise ErroQtd("escolha comprar ou vender")
     if n >= nr:
         raise ErroQtd("a partida acabou: não dá mais para operar")
-    q = _q(d)
+    q = _q(d, st["passo"])
     p = st["pos"]
     if p is not None and dirc != p["direcao"]:                     # vender comprado / comprar vendido = reduzir ou zerar
         if t != "mercado":
@@ -350,8 +366,8 @@ def validar(d: dict, st: dict, px: float, n: int, nr: int, preco_obrig) -> dict 
             raise ErroQtd(msg)
     livre = poder(st) - comprometido(st, px)
     if q * ref * (1 + st["taxa"]) > livre + EPS:
-        mx = max(0, int(math.floor(livre / (ref * (1 + st["taxa"])) + EPS)))
-        if mx < 1:
+        mx = _flr(max(0.0, livre) / (ref * (1 + st["taxa"])), st["passo"])
+        if mx < st["passo"] - EPS:
             raise ErroQtd("o capital da partida já está todo aplicado: encerre ou reduza a posição para entrar de novo")
         out["q"] = mx                                              # pediu mais do que cabe: entra com o máximo que o capital permite (nunca recusa por isso)
         out["ajustada"] = True
@@ -426,7 +442,7 @@ def visao(st: dict, ini: int, ativo: bool, n: int, nr: int, n_acoes: int, max_ac
     usado = max(0.0, -(real + ab))
     mq = max_qtd(st, px)
     pode = ativo and n < nr and n_acoes < max_acoes
-    return {"qtd": True, "preco_atual": px, "stake": cap, "capital": cap, "pat_ini": pat,
+    return {"qtd": True, "passo": st["passo"], "preco_atual": px, "stake": cap, "capital": cap, "pat_ini": pat,
             "posicao": None if not pos else {"direcao": pos["direcao"], "preco_entrada": pos["entrada"], "indice_entrada": ini + pos["i_entrada"],
                                              "stop": pos["stop"], "alvo": pos["alvo"], "q": pos["q"], "trail": pos.get("trail")},
             "ordens": ordens, "fila": fila,
