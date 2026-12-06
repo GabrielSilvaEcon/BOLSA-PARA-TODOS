@@ -154,6 +154,13 @@ _E.FONTES.update(_AFC.FONTES)
 for _k, _chaves in _AFC.MAPA.items():
     _lid, _n = _k.rsplit("_", 1)
     _LICAO_AUX[_lid]["exercicios"][int(_n) - 1].update(fonte=list(_chaves), validado=_AFC.V)
+# fontes das perguntas antigas de Trading e Criptomoedas (idem)
+import aprender_fontes_tc as _AFT  # noqa: E402
+
+_E.FONTES.update(_AFT.FONTES)
+for _k, _chaves in _AFT.MAPA.items():
+    _lid, _n = _k.rsplit("_", 1)
+    _LICAO_AUX[_lid]["exercicios"][int(_n) - 1].update(fonte=list(_chaves), validado=_AFT.V)
 NIVEIS_NOVOS = {k: v for _m in MODULOS_NOVOS for k, v in _m.NIVEIS.items()}
 
 # ---- índices (ids dos exercícios são gerados: <lição>_<n>)
