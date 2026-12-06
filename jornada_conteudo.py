@@ -175,6 +175,13 @@ _E.FONTES.update(_AFE.FONTES)
 for _k, _chaves in _AFE.MAPA.items():
     _lid, _n = _k.rsplit("_", 1)
     _LICAO_AUX[_lid]["exercicios"][int(_n) - 1].update(fonte=list(_chaves), validado=_AFE.V)
+# última rodada de fontes (Investimentos: renda fixa, ETFs, risco, cripto)
+import aprender_fontes_fim as _AFM  # noqa: E402
+
+_E.FONTES.update(_AFM.FONTES)
+for _k, _chaves in _AFM.MAPA.items():
+    _lid, _n = _k.rsplit("_", 1)
+    _LICAO_AUX[_lid]["exercicios"][int(_n) - 1].update(fonte=list(_chaves), validado=_AFM.V)
 NIVEIS_NOVOS = {k: v for _m in MODULOS_NOVOS for k, v in _m.NIVEIS.items()}
 
 # ---- índices (ids dos exercícios são gerados: <lição>_<n>)
