@@ -795,9 +795,9 @@ class DivisoesTela extends StatelessWidget {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 460),
-              child: ListView(padding: const EdgeInsets.fromLTRB(14, 4, 14, 20), children: [
+              child: Padding(padding: const EdgeInsets.fromLTRB(14, 0, 14, 12), child: Column(children: [
                 Row(children: [
-                  IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
+                  IconButton(visualDensity: VisualDensity.compact, onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
                   const Spacer(),
                   Text(jogo == 'trade' ? 'Trade Battle' : 'Ticker Battle', style: const TextStyle(fontWeight: FontWeight.w800, color: _lila)),
                 ]),
@@ -805,11 +805,10 @@ class DivisoesTela extends StatelessWidget {
                 _placa(prox == null ? 'Topo da torre' : 'Liga ${nivel + 2}', prox == null ? 'Lenda' : '${prox['nome']}', Escudo.corDe(prox?['cor'] ?? '#FFC93C'), topo: true),
                 const SizedBox(height: 6),
                 // os degraus, do 10 (em cima) ao 1 (embaixo)
-                for (var n = nDeg; n >= 1; n--) _degrau(n, deg, n % 5 == 0, cor),
-                const SizedBox(height: 4),
-                SizedBox(height: 130, child: Image.asset('assets/ranking/torre_mascotes.webp', fit: BoxFit.contain)),
+                Expanded(child: Column(children: [for (var n = nDeg; n >= 1; n--) Expanded(child: _degrau(n, deg, n % 5 == 0, cor))])),
+                SizedBox(height: 96, child: Image.asset('assets/ranking/torre_mascotes.webp', fit: BoxFit.contain)),
                 _placa('Liga ${nivel + 1}', '${dv['nome'] ?? ''}', cor),
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
                 Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   _painel(Image.asset('assets/ranking/torre_relogio.webp', height: 44), restante, 'Fim da temporada'),
                   const SizedBox(width: 10),
@@ -835,7 +834,7 @@ class DivisoesTela extends StatelessWidget {
                     child: _painel(Image.asset('assets/ranking/torre_bau.webp', height: 44), 'Prêmio da Liga', '$premio TC', topo: true),
                   ),
                 ]),
-              ]),
+              ])),
             ),
           ),
         ),
@@ -877,10 +876,9 @@ class DivisoesTela extends StatelessWidget {
     final aqui = n == atual, feito = n < atual;
     final cores = ouro ? const [Color(0xFFFFE27A), Color(0xFFE09A0B)] : (aqui || feito ? [Color.lerp(corLiga, const Color(0xFF2A1068), 0.45)!, const Color(0xFF3A1A8C)] : const [Color(0xFF4A22A8), Color(0xFF2A1068)]);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Stack(fit: StackFit.expand, clipBehavior: Clip.none, alignment: Alignment.center, children: [
         Container(
-          height: 40,
           margin: EdgeInsets.symmetric(horizontal: ouro ? 40 : 56),
           alignment: Alignment.center,
           decoration: BoxDecoration(
@@ -892,7 +890,7 @@ class DivisoesTela extends StatelessWidget {
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             if (ouro) const Icon(Icons.local_florist_rounded, color: Color(0xFF8A4E00), size: 20),
             const SizedBox(width: 10),
-            Text('$n', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: ouro ? const Color(0xFF3B2600) : Colors.white)),
+            Text('$n', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: ouro ? const Color(0xFF3B2600) : Colors.white)),
             const SizedBox(width: 10),
             if (ouro) const Icon(Icons.local_florist_rounded, color: Color(0xFF8A4E00), size: 20),
           ]),
