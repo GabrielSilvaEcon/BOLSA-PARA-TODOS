@@ -161,6 +161,13 @@ _E.FONTES.update(_AFT.FONTES)
 for _k, _chaves in _AFT.MAPA.items():
     _lid, _n = _k.rsplit("_", 1)
     _LICAO_AUX[_lid]["exercicios"][int(_n) - 1].update(fonte=list(_chaves), validado=_AFT.V)
+# fontes das perguntas antigas de Finanças e Cartões (idem)
+import aprender_fontes_fc as _AFF  # noqa: E402
+
+_E.FONTES.update(_AFF.FONTES)
+for _k, _chaves in _AFF.MAPA.items():
+    _lid, _n = _k.rsplit("_", 1)
+    _LICAO_AUX[_lid]["exercicios"][int(_n) - 1].update(fonte=list(_chaves), validado=_AFF.V)
 NIVEIS_NOVOS = {k: v for _m in MODULOS_NOVOS for k, v in _m.NIVEIS.items()}
 
 # ---- índices (ids dos exercícios são gerados: <lição>_<n>)
