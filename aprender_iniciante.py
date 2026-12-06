@@ -41,6 +41,10 @@ UNIDADES = [
          descricao="Renda fixa, Tesouro, CDB, ações e FIIs sem conta e sem complicação.", licoes=[]),
     dict(id="ub_cripto", area="cripto", titulo="Comece por aqui: criptomoedas", icone="🪙", icone_svg="cofre", cor="#F7C84A",
          descricao="O que são, como se guardam e como não cair em golpe, sem prometer lucro.", licoes=[]),
+    dict(id="ub_mei", area="especializacoes", titulo="Comece por aqui: negócio próprio (MEI)", icone="🧑‍🍳", icone_svg="loja", cor="#38D0E0",
+         descricao="O que é ser MEI, o pagamento mensal, separar as contas e pensar no preço.", licoes=[]),
+    dict(id="ub_apos", area="especializacoes", titulo="Comece por aqui: aposentadoria", icone="🏛️", icone_svg="cofre", cor="#38D0E0",
+         descricao="Previdência Social, extrato no Meu INSS, o MEI e a previdência privada.", licoes=[]),
     dict(id="ub_trade", area="trading", titulo="Comece por aqui: lendo gráficos", icone="🕯️", icone_svg="velas", cor="#FF5A7A",
          descricao="Candle, tendência, suporte e resistência, com gráficos desenhados para você.", licoes=[]),
 ]
@@ -183,11 +187,12 @@ import aprender_ini_seguranca as _seguranca  # noqa: E402
 import aprender_ini_trading as _trading  # noqa: E402
 import aprender_ini_investimentos as _investimentos  # noqa: E402
 import aprender_ini_cripto as _cripto  # noqa: E402
+import aprender_ini_especializacoes as _especializacoes  # noqa: E402
 
-for _cat, _m in (("financas", _financas), ("credito", _credito), ("milhas", _milhas), ("seguranca", _seguranca), ("trading", _trading), ("investimentos", _investimentos), ("cripto", _cripto)):
+for _cat, _m in (("financas", _financas), ("credito", _credito), ("milhas", _milhas), ("seguranca", _seguranca), ("trading", _trading), ("investimentos", _investimentos), ("cripto", _cripto), ("especializacoes", _especializacoes)):
     FONTES_NOVAS.update(_m.FONTES)
     AULAS.extend(_m.AULAS)
     LICOES.extend(_m.LICOES)
     REESCRITAS.update(_m.REESCRITAS)
-    _u = next(u for u in UNIDADES if u["id"] == _TRILHA_DA_CATEGORIA[_cat])
-    _u["licoes"] = list(_m.NOVAS)                      # a ordem pedagógica da trilha vem do módulo (inclui a lição-piloto)
+    for _uid, _ids in (getattr(_m, "TRILHAS", None) or {_TRILHA_DA_CATEGORIA[_cat]: _m.NOVAS}).items():
+        next(u for u in UNIDADES if u["id"] == _uid)["licoes"] = list(_ids)                      # a ordem pedagógica da trilha vem do módulo (inclui a lição-piloto)

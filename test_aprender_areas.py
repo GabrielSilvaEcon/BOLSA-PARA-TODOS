@@ -91,9 +91,9 @@ def test_fase3_trading_investimentos_e_nivelamento(cli):
 def test_fase4_cripto_e_especializacoes():
     assert [u["id"] for u in AA.mapa_area({}, "cripto")] == ["ub_cripto", "uk_fund", "uk_seg", "uk_avanc"]
     esp = [u["id"] for u in AA.mapa_area({}, "especializacoes")]
-    assert esp == ["ub_seg", "ue_mei", "ue_autonomo", "ue_familia", "ue_financiamento", "ue_aposentadoria", "ue_golpes", "ue_economia"]
+    assert esp == ["ub_seg", "ub_mei", "ub_apos", "ue_mei", "ue_autonomo", "ue_familia", "ue_financiamento", "ue_aposentadoria", "ue_golpes", "ue_economia"]
     r = {a["id"]: a for a in AA.resumo_areas({}, [])}
-    assert r["cripto"]["total"] == 16 and r["especializacoes"]["total"] == 28 and not r["cripto"]["em_breve"]
+    assert r["cripto"]["total"] == 16 and r["especializacoes"]["total"] == 36 and not r["cripto"]["em_breve"]
     assert AA.tem_nivelamento("cripto") and AA.tem_nivelamento("especializacoes")
 
 
