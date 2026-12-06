@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'admin_banco.dart';
 import 'aprender.dart' show FundoCidade;
 import 'api.dart';
 
@@ -53,6 +54,7 @@ class _ContaTelaState extends State<ContaTela> {
   Map<String, dynamic>? _c;
   List<Map> _atividades = const [];
   String? _erro;
+  bool _admin = false;
   bool _ocupado = false;
   final _nome = TextEditingController();
   final _nova = TextEditingController();
@@ -79,9 +81,14 @@ class _ContaTelaState extends State<ContaTela> {
       try {
         ativ = ((await widget.api.get('/conta/atividades'))['itens'] as List).whereType<Map>().toList();
       } catch (_) {}
+      var admin = false;
+      try {
+        admin = (await widget.api.get('/admin/eu'))['admin'] == true;   // só mostra o atalho; cada rota de admin confere o papel de novo
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
         _c = r;
+        _admin = admin;
         _atividades = ativ;
         _erro = null;
         if (_nome.text.isEmpty) _nome.text = '${r['nome'] ?? ''}';
@@ -198,6 +205,16 @@ class _ContaTelaState extends State<ContaTela> {
                     const SizedBox(height: 8),
                     FilledButton(onPressed: _ocupado ? null : _salvarNome, child: const Text('Salvar nome')),
                   ]),
+                  if (_admin)
+                    _caixa('Administração', Icons.admin_panel_settings_rounded, _ouro, [
+                      const Text('Só administradores veem esta área.', style: TextStyle(color: _lilas, fontSize: 12.5)),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BancoPerguntasTela(api: widget.api))),
+                        icon: const Icon(Icons.fact_check_rounded),
+                        label: const Text('Banco de perguntas do Aprender'),
+                      ),
+                    ]),
                   _caixa('Segurança', Icons.lock_rounded, _verde, [
                     if (senha) ...[
                       const Text('Alterar senha', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
