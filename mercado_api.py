@@ -24,7 +24,125 @@ AVISO = "Leitura educativa com dados públicos. Não é recomendação de compra
 TIPOS = (
     ("acoes", "Ações", "Preço justo, valor e saúde da empresa", True),
     ("cripto", "Criptomoedas", "Tendência, risco e diluição do token", True),
+    ("fii", "FIIs", "Fundos imobiliários: aluguel que cai todo mês", True),
+    ("etf", "ETFs", "Uma cesta de ativos em um só código", True),
+    ("tesouro", "Tesouro", "Títulos do governo: taxa e vencimento", True),
 )
+
+# FIIs da tela Mercado: (código, nome, segmento)
+FIIS = (
+    ("MXRF11", "Maxi Renda", "Papel (recebíveis)"), ("HGLG11", "CSHG Logística", "Galpões logísticos"),
+    ("KNRI11", "Kinea Renda Imobiliária", "Híbrido (lajes e galpões)"), ("XPML11", "XP Malls", "Shoppings"),
+    ("VISC11", "Vinci Shopping Centers", "Shoppings"), ("KNCR11", "Kinea Rendimentos", "Papel (recebíveis)"),
+    ("BTLG11", "BTG Logística", "Galpões logísticos"), ("HGRU11", "CSHG Renda Urbana", "Renda urbana"),
+    ("CPTS11", "Capitânia Securities", "Papel (recebíveis)"), ("XPLG11", "XP Log", "Galpões logísticos"),
+)
+# ETFs da tela Mercado: (código, nome, o que ele acompanha)
+ETFS = (
+    ("BOVA11", "iShares Ibovespa", "Ibovespa: as maiores ações da B3"), ("IVVB11", "iShares S&P 500", "S&P 500: as 500 maiores dos EUA, em reais"),
+    ("SMAL11", "iShares Small Cap", "Empresas menores da B3"), ("HASH11", "Hashdex Nasdaq Crypto", "Cesta de criptomoedas"),
+    ("GOLD11", "Trend Ouro", "Preço do ouro"), ("DIVO11", "It Now Dividendos", "Empresas que pagam bons dividendos"),
+    ("NASD11", "Trend Nasdaq 100", "Nasdaq 100: as gigantes de tecnologia dos EUA"), ("BOVV11", "It Now Ibovespa", "Ibovespa"),
+)
+FUNDOS = {tk: {"tipo": "fii", "ticker": tk, "nome": n, "setor": sg} for tk, n, sg in FIIS} | \
+         {tk: {"tipo": "etf", "ticker": tk, "nome": n, "setor": sg} for tk, n, sg in ETFS}
+
+
+def buscar_fundos(texto: str) -> list[dict]:
+    t = (texto or "").strip().lower()
+    return [dict(f) for f in FUNDOS.values() if t and (t in f["ticker"].lower() or t in f["nome"].lower() or t in f["setor"].lower())]
+
+
+def soma_proventos_12m(res: dict | None, agora: float | None = None) -> float | None:
+    """Soma dos proventos (eventos 'dividends' do gráfico do Yahoo) pagos nos últimos 365 dias, por cota."""
+    import time as _t
+    ev = ((res or {}).get("events") or {}).get("dividends") or {}
+    corte = (agora or _t.time()) - 365 * 86400
+    vals = [_f(v.get("amount")) for v in ev.values() if (v.get("date") or 0) >= corte]
+    vals = [v for v in vals if v]
+    return round(sum(vals), 4) if vals else None
+
+
+def montar_fundo(tk: str, serie: list[dict], prov12: float | None) -> dict:
+    """Resposta de GET /mercado/fundo/{tk} (puro): preço, variações e, no FII, o rendimento dos últimos 12 meses."""
+    f = FUNDOS[tk]
+    preco = serie[-1]["c"] if serie else None
+    dy = prov12 / preco * 100 if prov12 and preco else None
+    var_ano = variacao_periodo(serie)
+    cards = []
+    if f["tipo"] == "fii":
+        cards.append({"titulo": "Quanto rende por mês?", "status": "bom" if dy and dy >= 8 else ("medio" if dy else "na"),
+                      "valor": f"R$ {prov12 / 12:.2f} por cota/mês".replace(".", ",") if prov12 else "Sem dado",
+                      "texto": (f"Nos últimos 12 meses pagou R$ {prov12:.2f} por cota, {dy:.1f}% do preço de hoje.".replace(".", ",", 1)
+                                if dy else "Não achei os rendimentos dos últimos 12 meses.") +
+                               " FII paga quase todo o aluguel que recebe, mas o valor muda de mês a mês."})
+        cards.append({"titulo": "Do que ele vive?", "status": "na", "valor": f["setor"],
+                      "texto": "Papel = empresta para o setor imobiliário e recebe juros. Tijolo = é dono de imóveis e recebe aluguel."})
+    else:
+        cards.append({"titulo": "O que ele acompanha?", "status": "na", "valor": f["setor"],
+                      "texto": "Comprar 1 cota é como comprar um pedacinho de cada ativo da cesta de uma vez."})
+        if prov12:
+            cards.append({"titulo": "Paga proventos?", "status": "bom", "valor": f"R$ {prov12:.2f} por cota em 12 meses".replace(".", ","),
+                          "texto": "Este ETF repassa parte dos dividendos da cesta."})
+    if var_ano is not None:
+        cards.append({"titulo": "Como foi no último ano?", "status": "bom" if var_ano >= 0 else "ruim",
+                      "valor": f"{var_ano:+.1f}%".replace(".", ","), "texto": "Variação da cota em 1 ano (sem contar os proventos). Passado não garante futuro."})
+    return {"tipo": f["tipo"], "ticker": tk, "nome": f["nome"], "setor": f["setor"], "preco": preco, "var_dia": var_dia(serie),
+            "dy12": round(dy, 2) if dy else None, "prov12": prov12, "resumo": cards, "serie": serie, "aviso": AVISO}
+
+
+def tesouro_id(titulo: str, venc) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", str(titulo).lower()).strip("-") + "-" + venc.strftime("%Y%m%d")
+
+
+_TD_EXPLICA = {"selic": "Acompanha a Selic. O preço quase não oscila: é o mais usado para reserva de emergência.",
+               "prefixado": "A taxa fica travada na compra. Se os juros do país subirem, o preço cai antes do vencimento.",
+               "ipca": "Paga a inflação (IPCA) mais uma taxa fixa. Protege o poder de compra no longo prazo.",
+               "renda+": "Feito para aposentadoria: paga uma renda mensal por 20 anos a partir da data escolhida.",
+               "educa+": "Feito para pagar estudos: paga uma renda mensal por 5 anos."}
+
+
+def tesouro_explica(titulo: str) -> str:
+    t = titulo.lower()
+    for k in ("renda+", "educa+", "selic", "ipca", "prefixado"):
+        if k in t:
+            return _TD_EXPLICA[k]
+    return "Título público: você empresta para o governo e recebe juros."
+
+
+def tesouro_lista(tab, hoje=None) -> list[dict]:
+    """Títulos à venda hoje (puro, a partir da tabela padronizada do Tesouro Transparente): a última taxa e o último preço de cada um."""
+    import pandas as pd
+    if tab is None or tab.empty:
+        return []
+    hoje = pd.Timestamp(hoje or datetime.now().date())
+    ult = tab["data"].max()
+    t = tab[(tab["data"] == ult) & (tab["venc"] > hoje)]
+    out = []
+    for _, r in t.sort_values(["titulo", "venc"]).iterrows():
+        tx = _f(r.get("taxa_compra"))
+        out.append({"tipo": "tesouro", "id": tesouro_id(r["titulo"], r["venc"]), "nome": f"{r['titulo']} {r['venc'].year}",
+                    "titulo": r["titulo"], "vencimento": r["venc"].strftime("%Y-%m-%d"), "taxa": tx, "pu": round(float(r["pu"]), 2),
+                    "data": ult.strftime("%Y-%m-%d")})
+    return out
+
+
+def tesouro_detalhe(tab, tid: str) -> dict | None:
+    """Um título: a série de preço (PU) e de taxa no último ano, mais a explicação (puro)."""
+    import pandas as pd
+    if tab is None or tab.empty:
+        return None
+    for (titulo, venc), g in tab.groupby(["titulo", "venc"]):
+        if tesouro_id(titulo, venc) != tid:
+            continue
+        g = g.drop_duplicates("data", keep="last").sort_values("data")
+        g = g[g["data"] >= g["data"].max() - pd.Timedelta(days=366)]
+        serie = [{"t": d.strftime("%Y-%m-%d"), "c": round(float(p), 2), "taxa": _f(x)} for d, p, x in zip(g["data"], g["pu"], g["taxa_compra"])]
+        u = serie[-1]
+        return {"tipo": "tesouro", "id": tid, "nome": f"{titulo} {venc.year}", "titulo": titulo, "vencimento": venc.strftime("%Y-%m-%d"),
+                "taxa": u["taxa"], "pu": u["c"], "data": u["t"], "variacao": variacao_periodo(serie), "explica": tesouro_explica(titulo),
+                "serie": serie, "aviso": "Dados do Tesouro Transparente. Preço e taxa da manhã do último dia útil. Não é recomendação."}
+    return None
 
 # Criptomoedas da tela Mercado: (id na CoinGecko, nome, símbolo). Logos em app/assets/logos/cripto/.
 CRIPTOS = (
@@ -77,7 +195,10 @@ def montar_cripto(m: dict) -> dict:
             "indicadores": cards, "serie": serie, "alertas": [a for a in (m.get("avisos") or []) if isinstance(a, str)][:3],
             "aviso": "Leitura educativa com dados públicos (CoinGecko). Cripto oscila muito. Não é recomendação de compra ou venda."}
 
-PERIODOS = {"6m": ("6mo", "1d"), "1a": ("1y", "1d"), "5a": ("5y", "1wk")}
+# período do gráfico -> (range do Yahoo, intervalo das velas, intradiário?)
+PERIODOS = {"1d": ("1d", "5m", True), "1s": ("5d", "30m", True), "1m": ("1mo", "1d", False), "3m": ("3mo", "1d", False),
+            "6m": ("6mo", "1d", False), "1a": ("1y", "1d", False), "5a": ("5y", "1wk", False)}
+MAX_VELAS = 260
 
 
 def eh_financeiro(tk: str) -> bool:
@@ -243,14 +364,39 @@ def resumo(d: dict, pj: dict) -> list[dict]:
     return [c1, c2, c3]
 
 
+_PONTOS = {"bom": 100, "medio": 55, "ruim": 15}
+
+
+def nota_indicadores(ind: list[dict], res: list[dict]) -> dict | None:
+    """Nota 0–100 só dos números mostrados na tela: média das faixas dos indicadores e dos três cartões do resumo
+    (bom 100, médio 55, ruim 15; sem dado não conta). É uma leitura dos números de hoje, não uma recomendação."""
+    st = [i["faixa"] for i in ind] + [c["status"] for c in res]
+    pts = [_PONTOS[s] for s in st if s in _PONTOS]
+    if len(pts) < 4:
+        return None
+    n = round(sum(pts) / len(pts))
+    fortes = [i["nome"] for i in ind if i["faixa"] == "bom"][:3]
+    fracos = [i["nome"] for i in ind if i["faixa"] == "ruim"][:3]
+    txt = []
+    if fortes:
+        txt.append("Pontos fortes nos números: " + ", ".join(fortes) + ".")
+    if fracos:
+        txt.append("Pontos de atenção: " + ", ".join(fracos) + ".")
+    return {"valor": n, "base": len(pts), "faixa": "bom" if n >= 70 else "medio" if n >= 45 else "ruim",
+            "rotulo": "Números fortes" if n >= 70 else "Números medianos" if n >= 45 else "Números fracos",
+            "texto": " ".join(txt) or "Os números estão no meio do caminho.",
+            "nota": "Nota calculada só com os indicadores e o resumo desta tela. Não diz se a ação vai subir."}
+
+
 def montar_acao(tk: str, d: dict, info: dict | None = None, ano: int | None = None) -> dict:
     """Resposta de GET /mercado/acao/{tk} a partir dos dados da fonte (puro, sem rede)."""
     info = info or {}
     pj = preco_justo(d, ano)
+    ind, res = lista_indicadores(d), resumo(d, pj)
     return {
         "ticker": tk, "nome": info.get("nome") or d.get("nome") or tk, "setor": info.get("setor") or d.get("setor"),
         "preco": _f(d.get("preco")), "var_dia": _f(d.get("var_dia")),
-        "indicadores": lista_indicadores(d), "preco_justo": pj, "resumo": resumo(d, pj),
+        "indicadores": ind, "preco_justo": pj, "resumo": res, "nota": nota_indicadores(ind, res),
         "alertas": [a for a in (d.get("alertas") or []) if isinstance(a, str)][:4], "fonte": d.get("fonte"), "aviso": AVISO,
     }
 
@@ -288,17 +434,59 @@ def _serie_dict(s) -> dict:
         return {}
 
 
-def historico(tk: str, periodo: str = "1a") -> list[dict]:
-    """Fechamentos para o gráfico: [{t: 'AAAA-MM-DD', c: preço}], no máximo ~260 pontos."""
-    import dados as DA
-    per, intv = PERIODOS.get(periodo, PERIODOS["1a"])
-    df, _err = DA.historico_yahoo(tk, per, intv)
-    if df is None or df.empty or "Close" not in df:
+def velas_do_chart(res: dict | None, intradia: bool = False) -> list[dict]:
+    """Velas do gráfico do Yahoo (puro, sem rede): [{t, o, h, l, c, v}]. `t` é 'AAAA-MM-DD' ou, no intradiário,
+    'AAAA-MM-DDTHH:MM' no horário de Brasília. Velas sem preço ficam de fora; no máximo MAX_VELAS (as mais recentes
+    sempre ficam, juntando velas vizinhas quando há muitas)."""
+    from datetime import timedelta, timezone
+    if not res:
         return []
-    s = df["Close"].dropna()
-    passo = max(1, len(s) // 260)
-    s = s.iloc[::-1].iloc[::passo].iloc[::-1]      # mantém sempre o último fechamento
-    return [{"t": i.strftime("%Y-%m-%d"), "c": round(float(v), 4)} for i, v in s.items()]
+    ts = res.get("timestamp") or []
+    q = ((res.get("indicators") or {}).get("quote") or [{}])[0]
+    br = timezone(timedelta(hours=-3))
+    out = []
+    for k, t in enumerate(ts):
+        try:
+            o, h, l, c = (_f((q.get(x) or [])[k]) for x in ("open", "high", "low", "close"))
+        except IndexError:
+            continue
+        if None in (o, h, l, c):
+            continue
+        v = _f((q.get("volume") or [None] * len(ts))[k]) or 0
+        d = datetime.fromtimestamp(int(t), br)
+        out.append({"t": d.strftime("%Y-%m-%dT%H:%M" if intradia else "%Y-%m-%d"), "o": round(o, 4), "h": round(max(h, o, c), 4),
+                    "l": round(min(l, o, c), 4), "c": round(c, 4), "v": int(v)})
+    if not intradia:                                   # um ponto por dia (o Yahoo às vezes repete o dia de hoje)
+        dia = {}
+        for x in out:
+            dia[x["t"]] = x
+        out = list(dia.values())
+    if len(out) > MAX_VELAS:                           # junta grupos de velas, de trás pra frente
+        n = -(-len(out) // MAX_VELAS)
+        grupos, r = [], out[::-1]
+        for a in range(0, len(r), n):
+            g = r[a:a + n][::-1]
+            grupos.append({"t": g[-1]["t"], "o": g[0]["o"], "h": max(x["h"] for x in g), "l": min(x["l"] for x in g),
+                           "c": g[-1]["c"], "v": sum(x["v"] for x in g)})
+        out = grupos[::-1]
+    return out
+
+
+def historico(tk: str, periodo: str = "1a", chart=None) -> list[dict]:
+    """Velas reais do ativo para o gráfico (Yahoo): [{t, o, h, l, c, v}]."""
+    import dados as DA
+    rng, intv, intra = PERIODOS.get(periodo, PERIODOS["1a"])
+    res, _err = (chart or DA._chart_yahoo)(tk, rng, intv)
+    return velas_do_chart(res, intra)
+
+
+def variacao_periodo(serie: list[dict]):
+    """Retorno do período mostrado no gráfico: do primeiro preço de abertura ao último fechamento, em %."""
+    if len(serie) >= 2:
+        a = serie[0].get("o") or serie[0].get("c")
+        if a:
+            return (serie[-1]["c"] / a - 1) * 100
+    return None
 
 
 def var_dia(serie: list[dict]):
