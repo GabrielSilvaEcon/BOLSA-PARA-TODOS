@@ -308,6 +308,16 @@ class _AreaTelaState extends State<AreaTela> {
     }
   }
 
+  /// A cada 5 lições concluídas, se ainda há perguntas erradas, o jogador revisa (e acerta) para avançar. Sem erros, segue direto.
+  bool get _pausaRevisao {
+    final erros = (_d?['erros'] as num?)?.toInt() ?? 0;
+    var feitas = 0;
+    for (final u in ((_d?['mapa'] as List?) ?? const []).cast<Map>()) {
+      feitas += (u['feitas'] as num?)?.toInt() ?? 0;
+    }
+    return erros > 0 && feitas > 0 && feitas % 5 == 0;
+  }
+
   Future<void> _abrir(String lid) async {
     // a lição abre em tela cheia (por cima do cabeçalho e da barra de baixo), para nenhum toque sair dela sem querer
     await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => LicaoTela(api: widget.api, licao: lid)));
@@ -375,9 +385,8 @@ class _AreaTelaState extends State<AreaTela> {
                 if (d == null && _erro == null) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
                 if (d == null && _erro != null) Text(_erro!, style: const TextStyle(color: Colors.white)),
                 if (d != null) ...[
-                  if (d['nivelamento'] == true) Entrada(ordem: 0, child: _nivelamento(d['recomendada'] != null)),
                   if (d['simulado'] is Map) Entrada(ordem: 0, child: _simulado(d['simulado'] as Map)),
-                  if (erros > 0) Entrada(ordem: 0, child: _revisao(erros)),
+                  if (_pausaRevisao) Entrada(ordem: 0, child: _revisao(erros)),
                   // Certificações: escolher a certificação
                   for (final (i, c) in certs.indexed) Entrada(ordem: 1 + i, child: _cardCert(c)),
                   if (certs.isNotEmpty)
@@ -789,6 +798,10 @@ class _AreaTelaState extends State<AreaTela> {
 
   void _opcoes(Map l) {
     final feita = l['estado'] == 'concluida';
+    if (!feita && _pausaRevisao) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Revise o que errou (card laranja no topo) para avançar para as próximas lições.')));
+      return;
+    }
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: const Color(0xFF10274A),
