@@ -31,10 +31,10 @@ void main() {
       expect(t.takeException(), isNull);
       expect(find.text('BATALHAR'), findsOneWidget);
       expect(find.text('PARTIDA RÁPIDA'), findsOneWidget);             // os dois modos têm as mesmas funções
-      expect(find.text('🔴 AO VIVO'), findsOneWidget);
+      expect(find.text('AO VIVO'), findsOneWidget);
       expect(find.text('MEUS SETUPS'), findsOneWidget);
       expect(find.text('ATIVO'), findsNWidgets(2));
-      await t.tap(find.text('🔴 AO VIVO'));                     // trocar de modo não estoura a tela
+      await t.tap(find.text('AO VIVO'));                     // trocar de modo não estoura a tela
       await t.pump();
       expect(t.takeException(), isNull);
       expect(find.text('Solo'), findsNothing);                 // sem treino solo nem convite de amigo nesta tela
