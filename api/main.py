@@ -4218,6 +4218,32 @@ def _exigir_admin(q: "Quem") -> None:
         raise HTTPException(403, "Só administradores.")
 
 
+@app.get("/admin/eu")
+def admin_eu(q: Quem = Depends(quem)) -> dict:
+    """O app usa isto para mostrar (ou não) os atalhos de administração. Não dá poder nenhum: cada rota de admin confere o papel de novo."""
+    import contas
+    return {"admin": contas.papel_da_conta(q.conta or {}) == "admin"}
+
+
+@app.get("/admin/aprender/banco")
+def admin_aprender_banco(q: Quem = Depends(quem)) -> dict:
+    """Painel do banco de perguntas do Aprender (só leitura): totais por área e por situação da fonte."""
+    import aprender_banco_admin as AB
+    _exigir_admin(q)
+    return AB.resumo()
+
+
+@app.get("/admin/aprender/banco/{area}")
+def admin_aprender_banco_area(area: str, q: Quem = Depends(quem)) -> dict:
+    """Uma área do painel: trilhas, lições e perguntas com fonte, data de conferência e situação."""
+    import aprender_banco_admin as AB
+    _exigir_admin(q)
+    d = AB.area(area)
+    if d is None:
+        raise HTTPException(404, "Área não encontrada.")
+    return d
+
+
 def _guerra_op(fn, *a, **k):
     import clan_reserva as CR
     try:
