@@ -1313,6 +1313,8 @@ def _estado_solo(q: Quem, pid: str, d: dict, p: dict, cen: dict, marca: tuple | 
         _registrar_ranking(q, pid, p, fz, (p.get("resultados") or {}).get(TB._chave(1, q.email)))
         d["xp_pago"] = _pagar_xp(q, pid, fz.get("xp") or {})
         d["fechada"] = True
+        if p.get("torneio_hora"):                         # partida ao vivo: o lucro soma no Torneio da hora
+            _trh_somar(q, p["torneio_hora"], pid, (((p.get("resultados") or {}).get(TB._chave(1, q.email)) or {}).get("fin") or {}).get("pnl"))
         if d.get("desafio"):                              # partida do Desafio do dia: a nota entra no ranking do dia
             _desafio_nota(q, d["desafio"], pid, fz)
         regravar = True                                    # grava o fechamento (a jogada já estava gravada acima)
@@ -1397,6 +1399,9 @@ def trade_vivo_nova(d: NovaVivo, q: Quem = Depends(quem)) -> dict:
     if moeda not in TV.MOEDAS:
         raise HTTPException(400, "moeda inválida")
     _exigir_setups(q)
+    hora = _trh_hora()
+    if not _trh_inscrito(q, hora):
+        raise HTTPException(409, f"Entre no Torneio desta hora ({TRH_ENTRADA} TC) para jogar ao vivo.")
     agora = _agora()
     M = TV.ancora(agora)
     try:
@@ -1412,6 +1417,7 @@ def trade_vivo_nova(d: NovaVivo, q: Quem = Depends(quem)) -> dict:
     except TB.ErroTrader as e:
         _erro(e, 409)
     p["vivo_n"] = int(cen["_vivo_n"])
+    p["torneio_hora"] = hora                               # o lucro desta partida soma no Torneio da hora em que ela começou
     try:                                                   # os setups equipados valem também ao vivo (sem pausa: o mercado não para)
         import setups_dados as SD
         import setups_vivo as SV
@@ -1420,6 +1426,79 @@ def trade_vivo_nova(d: NovaVivo, q: Quem = Depends(quem)) -> dict:
         banco.registrar_erro("api.setups_vivo_inicio", e)
     reg = {"p": p, "cen": TV.referencia(cen, moeda, M), "estado": {}}
     return _estado_solo(q, pid, reg, p, cen)
+
+
+# ---- TORNEIO DA HORA (o modo Ao vivo): começa toda hora cheia (horário de Brasília) e termina às hh:59:59, com ou sem jogadores.
+# Entrada de 10 TC por hora; dentro da hora a pessoa joga quantas partidas ao vivo quiser e o lucro delas soma. Vence quem tiver mais lucro.
+TRH_ENTRADA = 10
+CHAVE_TRH = "trh|{hora}|{h}"                 # {email, lucro, partidas, pids, entrou}
+
+
+def _trh_hora(delta_h: int = 0) -> str:
+    from datetime import timedelta
+    return (_agora_brt() + timedelta(hours=delta_h)).strftime("%Y-%m-%dT%H")
+
+
+def _trh_restante_s() -> int:
+    a = _agora_brt()
+    return max(0, 3600 - (a.minute * 60 + a.second))
+
+
+def _trh_inscrito(q: "Quem", hora: str) -> bool:
+    try:
+        return bool(banco.cfg_ler(CHAVE_TRH.format(hora=hora, h=banco._h_conta(q.email))))
+    except Exception:
+        return False
+
+
+def _trh_somar(q: "Quem", hora: str, pid: str, pnl) -> None:
+    try:
+        chave = CHAVE_TRH.format(hora=hora, h=banco._h_conta(q.email))
+        r = banco.cfg_ler(chave) or {}
+        if not r or pid in (r.get("pids") or []):
+            return
+        banco.cfg_gravar(chave, {**r, "lucro": round(float(r.get("lucro") or 0) + float(pnl or 0), 2), "partidas": int(r.get("partidas") or 0) + 1,
+                                 "pids": [*(r.get("pids") or []), pid][-50:]})
+    except Exception as e:
+        banco.registrar_erro("api.torneio_hora_somar", e)
+
+
+def _trh_classificacao(hora: str) -> list[dict]:
+    try:
+        rs = [r["dados"] for r in banco._cfg_prefixo(f"trh|{hora}|", 5000)]
+    except Exception:
+        rs = []
+    return sorted(rs, key=lambda r: (-float(r.get("lucro") or 0), r.get("entrou") or ""))
+
+
+@app.get("/torneio/hora")
+def torneio_hora(q: Quem = Depends(quem)) -> dict:
+    """O Torneio da hora: quanto falta, se você entrou, a classificação (lucro somado na hora) e o vencedor da hora anterior."""
+    hora = _trh_hora()
+    perfis = _rk_perfis()
+    cl = _trh_classificacao(hora)
+    linhas = [_rk_linha(i, r.get("email") or "", perfis, q.email, r.get("lucro") or 0, {"partidas": r.get("partidas") or 0}) for i, r in enumerate(cl, 1)]
+    ant = _trh_classificacao(_trh_hora(-1))
+    venc = _rk_linha(1, ant[0].get("email") or "", perfis, q.email, ant[0].get("lucro") or 0) if ant else None
+    return {"hora": hora, "inicio": hora[-2:] + ":00", "fim": hora[-2:] + ":59:59", "restante_s": _trh_restante_s(), "entrada": TRH_ENTRADA,
+            "inscrito": _trh_inscrito(q, hora), "total": len(linhas), "linhas": linhas[:100], "eu": next((x for x in linhas if x["eu"]), None),
+            "anterior": venc}
+
+
+@app.post("/torneio/hora/entrar")
+def torneio_hora_entrar(q: Quem = Depends(quem)) -> dict:
+    """Entra no Torneio desta hora pagando a entrada (uma vez por hora: a chave do débito impede cobrar duas vezes)."""
+    hora = _trh_hora()
+    if _trh_inscrito(q, hora):
+        return torneio_hora(q)
+    cid = q.conta.get("id")
+    try:
+        TC.debitar(cid, TRH_ENTRADA, "torneio:hora", f"Entrada no Torneio das {hora[-2:]}h", f"trh:{cid}:{hora}", hora)
+    except TC.SaldoInsuficiente:
+        raise HTTPException(409, f"Você precisa de {TRH_ENTRADA} TC para entrar no Torneio.")
+    banco.cfg_gravar(CHAVE_TRH.format(hora=hora, h=banco._h_conta(q.email)),
+                     {"email": q.email, "lucro": 0, "partidas": 0, "pids": [], "entrou": time.strftime("%Y-%m-%dT%H:%M:%S")})
+    return torneio_hora(q)
 
 
 # ---- Consulta INCREMENTAL da partida (Etapa 2). O servidor sempre monta o estado completo (a verdade é dele) e decide o que ENVIAR:
