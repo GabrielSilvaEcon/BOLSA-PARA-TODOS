@@ -9,7 +9,7 @@ import 'perfil_jogador.dart';
 import 'sala.dart';
 import 'ticker.dart';
 import 'ticker_online.dart';
-import 'trade.dart';
+import 'procurar.dart';
 
 /// Ticker Battle precisa de baralho, e quem nunca abriu o Baú Iniciante não tem carta nenhuma (INICIAL = ()).
 /// Só a aba do jogo abria o tutorial, então desafiar daqui morria num "Escolha pelo menos 3 cartas" sem saída:
@@ -614,7 +614,7 @@ class _SocialTelaState extends State<SocialTela> {
                       title: const Text('Trade Battle', style: TextStyle(color: Colors.white)),
                       onTap: () {
                         Navigator.of(ctx).pop();
-                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => TradeTela(api: widget.api)));
+                        procurarAdversario(context, widget.api);
                       },
                     ),
                   ]),
