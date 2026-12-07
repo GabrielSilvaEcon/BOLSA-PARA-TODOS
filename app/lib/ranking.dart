@@ -808,11 +808,21 @@ class DivisoesTela extends StatelessWidget {
                         Text(jogo == 'trade' ? 'Trade Battle' : 'Ticker Battle', style: const TextStyle(fontWeight: FontWeight.w800, color: _lila)),
                       ]),
                     ),
-                    // próxima liga, no topo da torre
-                    _placa(prox == null ? 'Topo da torre' : 'Liga ${nivel + 2}', prox == null ? 'Lenda' : '${prox['nome']}', Escudo.corDe(prox?['cor'] ?? '#FFC93C'), topo: true),
-                    const SizedBox(height: 6),
-                    // os degraus, do 10 (em cima) ao 1 (embaixo)
-                    SizedBox(height: h * 0.45, child: Column(children: [for (var n = nDeg; n >= 1; n--) Expanded(child: _degrau(n, deg, n % 5 == 0, cor))])),
+                    // a torre da arte: a próxima liga no topo e os 10 degraus (do 10, em cima, ao 1)
+                    SizedBox(
+                      height: h * 0.56,
+                      child: FittedBox(
+                        fit: BoxFit.contain,
+                        child: SizedBox(
+                          width: 735,
+                          child: Column(children: [
+                            _topo(nivel, prox),
+                            for (var n = nDeg; n >= 1; n--) _linha(n, deg, n % 5 == 0),
+                            Image.asset('assets/ranking/torre_base.webp', width: 735),
+                          ]),
+                        ),
+                      ),
+                    ),
                     const Spacer(),
                     _placa('Liga ${nivel + 1}', '${dv['nome'] ?? ''}', cor),
                     const SizedBox(height: 12),
@@ -882,94 +892,57 @@ class DivisoesTela extends StatelessWidget {
         ]),
       );
 
-  Widget _degrau(int n, int atual, bool ouro, Color corLiga) {
+  static const _sombra = [Shadow(color: Color(0xFF12003A), blurRadius: 6, offset: Offset(0, 3))];
+
+  Widget _topo(int nivel, Map? prox) => Stack(children: [
+        Image.asset('assets/ranking/torre_topo.webp', width: 735),
+        Positioned(
+          left: 282,
+          width: 172,
+          top: 146,
+          height: 84,
+          child: FittedBox(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(prox == null ? 'Topo' : 'Liga ${nivel + 2}', style: const TextStyle(fontSize: 34, height: 1.05, fontWeight: FontWeight.w800, color: Colors.white)),
+              Text(prox == null ? 'Lenda' : '${prox['nome']}', style: const TextStyle(fontSize: 58, height: 1.0, fontWeight: FontWeight.w900, color: Colors.white)),
+            ]),
+          ),
+        ),
+      ]);
+
+  Widget _linha(int n, int atual, bool ouro) {
     final aqui = n == atual;
-    Widget lado() => Container(
-          width: 46,
-          margin: const EdgeInsets.symmetric(horizontal: 2),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFB9B6CC), Color(0xFF6E6A8C)]),
-            border: Border.all(color: const Color(0xFFD9D6EA), width: 1.2),
-          ),
-          child: const Icon(Icons.bar_chart_rounded, color: Color(0xFF2E2A4A), size: 22),
-        );
-    final centro = ouro
-        ? Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE27A), Color(0xFFE09A0B)]),
-              border: Border.all(color: aqui ? Colors.white : const Color(0xFFFFF2B0), width: aqui ? 2.5 : 1.6),
-              boxShadow: [BoxShadow(color: const Color(0xFFF2B84B).withValues(alpha: aqui ? 0.95 : 0.6), blurRadius: aqui ? 20 : 12)],
-            ),
-            child: FittedBox(
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Icon(Icons.eco_rounded, color: Color(0xFF8A4E00), size: 20),
-                const SizedBox(width: 12),
-                Text('$n', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Color(0xFF3B2600))),
-                const SizedBox(width: 12),
-                const Icon(Icons.eco_rounded, color: Color(0xFF8A4E00), size: 20),
-              ]),
-            ),
-          )
-        : Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: aqui ? [Color.lerp(corLiga, const Color(0xFF6A3CE0), 0.5)!, const Color(0xFF3A1A8C)] : const [Color(0xFF5B2DC9), Color(0xFF2E1070)]),
-              border: Border.all(color: aqui ? Colors.white : const Color(0xFF8E66F0), width: aqui ? 2.5 : 1.4),
-              boxShadow: aqui ? const [BoxShadow(color: Color(0xCCB48CFF), blurRadius: 16)] : null,
-            ),
-            alignment: Alignment.center,
-            child: FittedBox(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text('$n', style: const TextStyle(fontSize: 22, height: 1, fontWeight: FontWeight.w900, color: Colors.white)),
-                Icon(Icons.keyboard_double_arrow_up_rounded, color: Colors.white.withValues(alpha: 0.6), size: 12),
-              ]),
-            ),
-          );
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Stack(fit: StackFit.expand, clipBehavior: Clip.none, alignment: Alignment.center, children: [
-        Row(children: [
-          if (!ouro) lado() else const SizedBox(width: 30),
-          Expanded(child: centro),
-          if (!ouro) lado() else const SizedBox(width: 30),
-        ]),
-        if (aqui)
-          Positioned(
-            left: -10,
-            top: 0,
-            bottom: 0,
-            child: Center(
-              child: Pulso2(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), color: _ouro, border: Border.all(color: const Color(0xFF8A4E00))),
-                  child: const Text('VOCÊ', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF3B2600))),
-                ),
-              ),
-            ),
-          ),
-        if (ouro)
-          Positioned(
-            right: -14,
-            top: -10,
-            bottom: -10,
-            width: 96,
-            child: FittedBox(
-              child: Container(
-                width: 92,
-                padding: const EdgeInsets.all(5),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: const Color(0xF0FFF6D6), border: Border.all(color: const Color(0xFFE09A0B), width: 1.6)),
-                child: const Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text('Degrau de Ouro!', textAlign: TextAlign.center, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Color(0xFF8A4E00))),
-                  Text('Aqui você não desce de liga!', textAlign: TextAlign.center, style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700, color: Color(0xFF3B2600))),
-                ]),
-              ),
-            ),
-          ),
+    return Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+      Image.asset(ouro ? 'assets/ranking/torre_ouro.webp' : 'assets/ranking/torre_roxo.webp', width: 735),
+      Column(mainAxisSize: MainAxisSize.min, children: [
+        Text('$n', style: TextStyle(fontSize: 76, height: 1.0, fontWeight: FontWeight.w900, color: Colors.white, shadows: ouro ? const [Shadow(color: Color(0xFF7A4300), blurRadius: 4, offset: Offset(0, 3))] : _sombra)),
+        if (!ouro) const Icon(Icons.keyboard_double_arrow_up_rounded, color: Color(0xFFE48CFF), size: 40),
       ]),
-    );
+      if (aqui)
+        Positioned(
+          left: 0,
+          child: Pulso2(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), color: _ouro, border: Border.all(color: const Color(0xFF8A4E00), width: 4)),
+              child: const Text('VOCÊ', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Color(0xFF3B2600))),
+            ),
+          ),
+        ),
+      if (ouro)
+        Positioned(
+          right: -190,
+          child: Container(
+            width: 240,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), color: const Color(0xF2141432), border: Border.all(color: const Color(0xFFF2B84B), width: 4)),
+            child: const Column(mainAxisSize: MainAxisSize.min, children: [
+              Text('Degrau de Ouro!', textAlign: TextAlign.center, style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Color(0xFFFFC93C))),
+              Text('Aqui você não desce de liga!', textAlign: TextAlign.center, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white)),
+            ]),
+          ),
+        ),
+    ]);
   }
 }
 
