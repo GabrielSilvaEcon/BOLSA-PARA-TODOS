@@ -25,7 +25,6 @@ import 'trade.dart';
 ///   3. os botões grandes do Trade Battle e do Ticker Battle
 ///   4. lista (Cenário, Torneio, Carteira, Missões, Loja), a liga no centro (escudo com louros, faixa da divisão, troféus e barra)
 ///      e, à direita, Mercado em Alta/Baixa e a melhor nota do Desafio
-///   5. faixa de cotações do dia (IBOV e Dólar)
 /// Dados: `GET /eu` e `GET /home` (indicadores, missões, cenário, desafio, troféus, torneio e pedidos de amizade).
 class HomeTela extends StatefulWidget {
   const HomeTela({super.key, required this.api});
@@ -88,10 +87,6 @@ class _HomeTelaState extends State<HomeTela> {
       _erro = null;
     });
     try {
-      // as cotações vêm à parte, sem segurar a tela: dependem de fonte externa que pode demorar ou cair
-      widget.api.get('/home/cotacoes').then((c) {
-        if (mounted) setState(() => _cot = ((c['hoje'] as List?) ?? const []).cast<Map>());
-      }).catchError((_) {});
       widget.api.get('/carteira').then((c) {
         if (mounted) setState(() => _cart = c);
       }).catchError((_) {});
@@ -122,9 +117,7 @@ class _HomeTelaState extends State<HomeTela> {
   Map get _comp => (_home?['competicao'] as Map?) ?? const {};
   String get _jogo => '${_comp['jogo'] ?? 'trade'}';
   Map get _div => (_comp['divisao'] as Map?) ?? const {};
-  List<Map> _cot = const [];
   Map _cart = const {};   // /carteira: saldo em T\$ mostrado no topo
-  List<Map> get _hoje => _cot;
 
   /// Marca um elemento para o tour guiado (sem id, devolve o próprio elemento).
   Widget _alvo(String? id, Widget w) => id == null ? w : TourAlvo(id: id, child: w);
@@ -176,7 +169,6 @@ class _HomeTelaState extends State<HomeTela> {
                               const SizedBox(height: 8),
                               Entrada(ordem: 2, child: _meio()),
                               const SizedBox(height: 8),
-                              Entrada(ordem: 3, child: _cotacoes()),
                             ]),
                 ),
               );
@@ -275,47 +267,6 @@ class _HomeTelaState extends State<HomeTela> {
       b.write(int[i]);
     }
     return '${v < 0 ? '−' : ''}T\$ $b,${(c % 100).toString().padLeft(2, '0')}';
-  }
-
-  // ---- 5. cotações do dia (IBOV e Dólar) no pé da tela
-  Widget _cotacoes() {
-    Widget linha(Map it, String rot) {
-      final v = it['var'];
-      final cor = v is num ? (v >= 0 ? _verde : _vermelho) : _ouro;
-      return FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Row(children: [
-          Text('$rot ', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white)),
-          Text('${it['valor']} ', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: Colors.white)),
-          Text(v is num ? '${v >= 0 ? '▲ +' : '▼ '}${v.toStringAsFixed(2).replaceAll('.', ',')}%' : '', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: cor)),
-        ]),
-      );
-    }
-
-    final ibov = _hoje.where((x) => x['rotulo'] == 'Ibovespa').firstOrNull;
-    final dolar = _hoje.where((x) => x['rotulo'] == 'Dólar').firstOrNull;
-    return Pressionavel(
-      aoTocar: () => _abrir(CenarioTela(api: widget.api)),
-      child: Container(
-        height: 70,
-        padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
-        decoration: _painel(raio: 18),
-        child: Row(children: [
-          Image.asset('assets/home/ic_grafico.webp', width: 48),
-          const SizedBox(width: 10),
-          Expanded(
-            child: ibov == null && dolar == null
-                ? const Text('Cotações já voltam', style: TextStyle(fontSize: 13, color: _texto2))
-                : Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                    if (ibov != null) linha(ibov, 'IBOV'),
-                    if (dolar != null) linha(dolar, 'Dólar'),
-                  ]),
-          ),
-          const Icon(Icons.chevron_right_rounded, color: _texto2, size: 26),
-        ]),
-      ),
-    );
   }
 
   // ---- 2. o urso e a placa do Desafio do dia
