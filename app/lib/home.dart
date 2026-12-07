@@ -525,7 +525,7 @@ class _HomeTelaState extends State<HomeTela> {
           const SizedBox(height: 6),
           FittedBox(
             child: Row(children: [
-              Image.asset('assets/home/ic_trofeu.webp', width: 24),
+              const Icon(Icons.stairs_rounded, color: _ouro, size: 24),
               const SizedBox(width: 5),
               TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: ((_comp['t'] as num?) ?? 0).toDouble()),

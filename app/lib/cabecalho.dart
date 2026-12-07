@@ -30,7 +30,6 @@ class Cabecalho extends StatefulWidget {
 /// Nível, moedas e ranking já trazidos pela tela de abertura: o cabeçalho abre preenchido (depois se atualiza sozinho).
 Map<String, dynamic>? euInicial;
 
-const _ouro = Color(0xFFFFC93C);
 
 class CabecalhoState extends State<Cabecalho> {
   Map<String, dynamic>? _eu = euInicial;
@@ -74,7 +73,6 @@ class CabecalhoState extends State<Cabecalho> {
     final nivel = _eu?['nivel'] as Map?;
     final pct = ((nivel?['pct'] as num?) ?? 0).toDouble().clamp(0.0, 1.0);
     final moedas = _eu?['moedas'];
-    final trofeus = _eu?['trofeus'];
     final alertas = _eu?['alertas'];
     final nAlertas = (alertas is num ? alertas.toInt() : 0) + _nMensagens;
     final noNivel = nivel?['xp_no_nivel'], faixa = nivel?['xp_faixa'];
@@ -157,16 +155,6 @@ class CabecalhoState extends State<Cabecalho> {
                 ),
                 mais: () => abrirAba(4),
               )),
-            ),
-            const SizedBox(width: 5),
-            // troféus (do jogo em que está melhor)
-            Expanded(
-              flex: 92,
-              child: _caixa(
-                icone: 'assets/home/ic_trofeu.webp',
-                texto: Text(trofeus is num ? _inteiro(trofeus) : '—', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: _ouro)),
-                mais: () => abrirAba(3),
-              ),
             ),
             const SizedBox(width: 2),
             // sino
