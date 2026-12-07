@@ -308,15 +308,10 @@ class _AreaTelaState extends State<AreaTela> {
     }
   }
 
-  /// A cada 5 lições concluídas, se ainda há perguntas erradas, o jogador revisa (e acerta) para avançar. Sem erros, segue direto.
-  bool get _pausaRevisao {
-    final erros = (_d?['erros'] as num?)?.toInt() ?? 0;
-    var feitas = 0;
-    for (final u in ((_d?['mapa'] as List?) ?? const []).cast<Map>()) {
-      feitas += (u['feitas'] as num?)?.toInt() ?? 0;
-    }
-    return erros > 0 && feitas > 0 && feitas % 5 == 0;
-  }
+  /// Há perguntas erradas esperando revisão: o jogador revisa (e acerta) antes de abrir uma lição nova.
+  bool get _revisaoPendente => ((_d?['erros'] as num?)?.toInt() ?? 0) > 0;
+
+  String get _idRevisao => widget.cert == null ? 'revisao:${widget.area}' : 'revisao:${widget.area}:${widget.cert}';
 
   Future<void> _abrir(String lid) async {
     // a lição abre em tela cheia (por cima do cabeçalho e da barra de baixo), para nenhum toque sair dela sem querer
@@ -324,10 +319,19 @@ class _AreaTelaState extends State<AreaTela> {
     await _carregar();
     saldoMudou.value++; // XP e moedas novos no cabeçalho
     // tour guiado: a lição voltou concluída
+    var concluiu = false;
     for (final u in ((_d?['mapa'] as List?) ?? const []).cast<Map>()) {
       for (final l in ((u['licoes'] as List?) ?? const []).cast<Map>()) {
-        if ('${l['id']}' == lid && l['estado'] == 'concluida') Tour.evento('licao');
+        if ('${l['id']}' == lid && l['estado'] == 'concluida') {
+          Tour.evento('licao');
+          concluiu = true;
+        }
       }
+    }
+    // terminou a lição com erros: a revisão vem na hora e é obrigatória (só avança acertando)
+    if (concluiu && _revisaoPendente && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(duration: Duration(seconds: 2), content: Text('Você errou algumas perguntas: revise e acerte para avançar.')));
+      await _abrir(_idRevisao);
     }
   }
 
@@ -348,7 +352,7 @@ class _AreaTelaState extends State<AreaTela> {
     final cor = _hex(cert?['cor'] ?? a['cor']);
     final mapa = ((d?['mapa'] as List?) ?? const []).cast<Map>();
     final certs = ((d?['certificacoes'] as List?) ?? const []).cast<Map>();
-    final erros = (d?['erros'] as num?)?.toInt() ?? 0;
+    final sim = d?['simulado'] is Map ? d!['simulado'] as Map : null;
     return Scaffold(
       backgroundColor: const Color(0xFF0B1A47),
       body: Stack(fit: StackFit.expand, children: [
@@ -369,24 +373,26 @@ class _AreaTelaState extends State<AreaTela> {
                     image: arteCartao('${a['arte'] ?? 'cidade'}', opacidade: 0.4),
                     boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.5), blurRadius: 16)],
                   ),
-                  child: Row(children: [
-                    IconButton(tooltip: 'Voltar ao Aprender', onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 28)),
-                    Text(cert == null ? '${a['icone'] ?? ''}' : '🎓', style: const TextStyle(fontSize: 34)),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(cert == null ? widget.titulo : '${cert['titulo']}', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: Colors.white)),
-                        Text(cert == null ? '${a['descricao'] ?? ''}' : '${cert['sub']} · ${cert['descricao']}', style: const TextStyle(fontSize: 12.5, color: Color(0xFFD4E2F7))),
-                      ]),
-                    ),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Row(children: [
+                      IconButton(tooltip: 'Voltar ao Aprender', onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 28)),
+                      Text(cert == null ? '${a['icone'] ?? ''}' : '🎓', style: const TextStyle(fontSize: 34)),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(cert == null ? widget.titulo : '${cert['titulo']}', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: Colors.white)),
+                          Text(cert == null ? '${a['descricao'] ?? ''}' : '${cert['sub']} · ${cert['descricao']}', style: const TextStyle(fontSize: 12.5, color: Color(0xFFD4E2F7))),
+                        ]),
+                      ),
+                    ]),
+                    // certificação: o simulado entra no mesmo card do topo (um card só)
+                    if (sim != null) _linhaSimulado(sim),
                   ]),
                 ),
                 const SizedBox(height: 10),
                 if (d == null && _erro == null) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
                 if (d == null && _erro != null) Text(_erro!, style: const TextStyle(color: Colors.white)),
                 if (d != null) ...[
-                  if (d['simulado'] is Map) Entrada(ordem: 0, child: _simulado(d['simulado'] as Map)),
-                  if (_pausaRevisao) Entrada(ordem: 0, child: _revisao(erros)),
                   // Certificações: escolher a certificação
                   for (final (i, c) in certs.indexed) Entrada(ordem: 1 + i, child: _cardCert(c)),
                   if (certs.isNotEmpty)
@@ -407,30 +413,26 @@ class _AreaTelaState extends State<AreaTela> {
     );
   }
 
-  /// Simulado da certificação: perguntas sorteadas só das lições dela, com nota de corte de referência.
-  Widget _simulado(Map m) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
+  /// Simulado da certificação, dentro do card do topo: perguntas sorteadas só das lições dela, com nota de corte de referência.
+  Widget _linhaSimulado(Map m) => Padding(
+        padding: const EdgeInsets.fromLTRB(10, 6, 0, 0),
         child: Pressionavel(
           aoTocar: () => _abrir('simulado:${widget.cert}'),
           child: Container(
-            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+            padding: const EdgeInsets.fromLTRB(10, 7, 8, 7),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFF2B84B), width: 2),
-              gradient: const LinearGradient(colors: [Color(0xFF6B3A12), Color(0xFF2A1046)]),
-              boxShadow: const [BoxShadow(color: Color(0x66F2B84B), blurRadius: 14)],
+              borderRadius: BorderRadius.circular(14),
+              color: const Color(0x33F2B84B),
+              border: Border.all(color: const Color(0xFFF2B84B), width: 1.4),
             ),
             child: Row(children: [
-              const Text('📝', style: TextStyle(fontSize: 32)),
-              const SizedBox(width: 10),
+              const Text('📝', style: TextStyle(fontSize: 22)),
+              const SizedBox(width: 8),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Simulado', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white)),
-                  Text('${m['questoes']} perguntas sorteadas · aprovação com ${(((m['corte'] as num?) ?? 0.7) * 100).round()}% · vale XP de revisão',
-                      style: const TextStyle(fontSize: 12.5, color: Color(0xFFFFE6C2))),
-                ]),
+                child: Text('Simulado · ${m['questoes']} perguntas · aprovação com ${(((m['corte'] as num?) ?? 0.7) * 100).round()}%',
+                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white)),
               ),
-              const Icon(Icons.play_circle_fill_rounded, color: Color(0xFFF2B84B), size: 34),
+              const Icon(Icons.play_circle_fill_rounded, color: Color(0xFFF2B84B), size: 26),
             ]),
           ),
         ),
@@ -519,42 +521,6 @@ class _AreaTelaState extends State<AreaTela> {
         ]),
       );
 
-  Widget _revisao(int n) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Pressionavel(
-        aoTocar: () => _abrir(widget.cert == null ? 'revisao:${widget.area}' : 'revisao:${widget.area}:${widget.cert}'),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFFFF8A3D), width: 2),
-            gradient: const LinearGradient(colors: [Color(0xFF5A2A20), Color(0xFF102046)]),
-          ),
-          child: Row(
-            children: [
-              const Icon(Icons.refresh_rounded, color: Color(0xFFFFB27A), size: 30),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Revisar o que errou',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white),
-                    ),
-                    Text('$n ${n == 1 ? 'pergunta espera' : 'perguntas esperam'} por você · +5 XP', style: const TextStyle(fontSize: 12.5, color: Color(0xFFFFD6B8))),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right_rounded, color: Colors.white),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   // ---- unidade: cabeçalho colorido e a trilha de lições em zigue-zague, ligadas por uma linha
   Widget _unidade(Map u, int k) {
     final cor = _hex(u['cor']);
@@ -640,8 +606,8 @@ class _AreaTelaState extends State<AreaTela> {
     final anel = completa ? const Color(0xFFF2B84B) : const Color(0xFF4F7BFF);
     return Column(children: [
       Pressionavel(
-        aoTocar: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(completa ? 'Trilha completa! 🏅 Você concluiu todas as lições.' : 'Conclua mais $faltam ${faltam == 1 ? 'lição' : 'lições'} para completar a trilha.'))),
+        aoTocar: () => ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(completa ? 'Trilha completa! 🏅 Você concluiu todas as lições.' : 'Conclua mais $faltam ${faltam == 1 ? 'lição' : 'lições'} para completar a trilha.'))),
         child: Container(
           width: 84,
           height: 84,
@@ -770,8 +736,9 @@ class _AreaTelaState extends State<AreaTela> {
 
   void _opcoes(Map l) {
     final feita = l['estado'] == 'concluida';
-    if (!feita && _pausaRevisao) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Revise o que errou (card laranja no topo) para avançar para as próximas lições.')));
+    if (!feita && _revisaoPendente) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(duration: Duration(seconds: 2), content: Text('Antes de avançar, revise e acerte o que você errou.')));
+      _abrir(_idRevisao);
       return;
     }
     showModalBottomSheet<void>(
@@ -899,7 +866,8 @@ class FundoArea extends StatelessWidget {
         alignment: Alignment.bottomCenter,
         child: ShaderMask(
           blendMode: BlendMode.dstIn,
-          shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Colors.black, Colors.black], stops: [0, 0.4, 1]).createShader(r),
+          shaderCallback: (r) =>
+              const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Colors.black, Colors.black], stops: [0, 0.4, 1]).createShader(r),
           child: Image.asset('assets/aprender/areas/$area.webp', width: double.infinity, fit: BoxFit.fitWidth, alignment: Alignment.bottomCenter),
         ),
       ),
@@ -973,7 +941,8 @@ class _Caminho extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 4
         ..strokeCap = StrokeCap.round;
-      for (final m in p.computeMetrics()) {   // traço tracejado, como na referência
+      for (final m in p.computeMetrics()) {
+        // traço tracejado, como na referência
         for (var d = 0.0; d < m.length; d += 22) {
           c.drawPath(m.extractPath(d, min(d + 12, m.length)), tinta);
         }

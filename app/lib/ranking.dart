@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 
@@ -12,7 +13,7 @@ import 'navegacao.dart';
 /// Central de rankings (aba Ranking): abas grandes TRADE, CARTEIRA e TICKER BATTLE.
 /// No Trade: critérios Troféus, Lucro, Retorno, Melhor Trade, Pior Trade e Top 5, o card "Seu desempenho no Trade" e a classificação.
 /// Ticker por troféus da temporada; Carteira pelo retorno (geral, mês, semana ou risco). Geral ou Amigos em todos.
-/// No pé, a faixa com IBOV e Dólar do dia. Troféus e números do Trade só mudam em partidas online.
+/// Troféus e números do Trade só mudam em partidas online.
 class RankingTela extends StatefulWidget {
   const RankingTela({super.key, required this.api, this.unico});
   final Api api;
@@ -36,7 +37,6 @@ class _RankingTelaState extends State<RankingTela> {
   String _periodo = 'geral';
   String _metrica = 'lucro';     // troféus não fazem ranking: são da liga (divisões)
   Map<String, dynamic>? _d, _t, _tor;
-  List<Map> _cot = const [];
   bool _carregando = true;
   bool _falhou = false;
 
@@ -51,9 +51,6 @@ class _RankingTelaState extends State<RankingTela> {
     }
     if (widget.unico == null) rankingPedido.addListener(_pedido);
     _carregar();
-    widget.api.get('/home/cotacoes').then((c) {
-      if (mounted) setState(() => _cot = ((c['hoje'] as List?) ?? const []).cast<Map>());
-    }).catchError((_) {});
   }
 
   @override
@@ -234,13 +231,6 @@ class _RankingTelaState extends State<RankingTela> {
                 ),
               ),
             ),
-            if (widget.unico == null)
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 720),
-                  child: Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 8), child: _faixaCotacoes()),
-                ),
-              ),
           ]),
         ],
       ),
@@ -555,7 +545,7 @@ class _RankingTelaState extends State<RankingTela> {
         ],
         if ((_jogo == 'trade' || _jogo == 'ticker') && _t != null) ...[
           const SizedBox(width: 6),
-          _chip('🛡 Divisões', false, () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DivisoesTela(t: _t!, jogo: _jogo))), altura: 32),
+          _chip('🛡 Divisões', false, () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => DivisoesTela(t: _t!, jogo: _jogo))), altura: 32),
         ],
       ]);
 
@@ -584,52 +574,6 @@ class _RankingTelaState extends State<RankingTela> {
     );
   }
 
-  /// Faixa do pé (como a arte): o urso com o celular e IBOV e Dólar do dia; tocar abre o Cenário.
-  Widget _faixaCotacoes() {
-    Widget linha(Map it, String rot) {
-      final v = it['var'];
-      final cor = v is num ? (v >= 0 ? const Color(0xFF3DDC84) : const Color(0xFFFF5C7A)) : _ouro;
-      return FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Row(children: [
-          Text('$rot  ${it['valor']}  ', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
-          if (v is num) Icon(v >= 0 ? Icons.arrow_drop_up_rounded : Icons.arrow_drop_down_rounded, color: cor, size: 24),
-          Text(v is num ? '${v >= 0 ? '+' : '-'}${v.abs().toStringAsFixed(2).replaceAll('.', ',')}%' : '', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: cor)),
-        ]),
-      );
-    }
-
-    final ibov = _cot.where((x) => x['rotulo'] == 'Ibovespa').firstOrNull;
-    final dolar = _cot.where((x) => x['rotulo'] == 'Dólar').firstOrNull;
-    return Pressionavel(
-      aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CenarioTela(api: widget.api))),
-      child: Container(
-        height: 66,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFFFC83A), width: 2),
-          gradient: const LinearGradient(colors: [Color(0xFF5A2BC0), Color(0xFF1B2F7A), Color(0xFF0E1E52)], stops: [0, 0.35, 1]),
-          boxShadow: const [BoxShadow(color: Color(0x66FFC83A), blurRadius: 10)],
-        ),
-        child: Row(children: [
-          Image.asset('assets/home/banner_urso.webp', fit: BoxFit.cover, height: 66, width: 110, alignment: Alignment.centerLeft),
-          const SizedBox(width: 8),
-          Expanded(
-            child: ibov == null && dolar == null
-                ? const Text('Cotações já voltam', style: TextStyle(fontSize: 13, color: _lila))
-                : Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                    if (ibov != null) linha(ibov, 'IBOV'),
-                    if (dolar != null) linha(dolar, 'Dólar'),
-                  ]),
-          ),
-          const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 30),
-          const SizedBox(width: 6),
-        ]),
-      ),
-    );
-  }
 
   Widget _card(String texto) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -763,17 +707,31 @@ class _RankingTelaState extends State<RankingTela> {
 
 /// Caminho das divisões (como a arte de referência): o urso no topo, a trilha Lenda → Bronze com o escudo, os troféus de cada
 /// divisão e o prêmio de fim de temporada, a seta "Você está aqui" e o botão para ir jogar.
-/// A torre de degraus da liga: vitória sobe 1 degrau, derrota desce 1; degraus 5 e 10 são de ouro (dali a pessoa não desce de liga).
+/// A torre de degraus da liga (réplica da arte de referência): vitória sobe 1 degrau, derrota desce 1; os degraus 5 e 10 são de ouro
+/// (dali a pessoa não desce de liga). Tela cheia, sem cabeçalho nem barra de baixo; o OK fecha.
+/// Tudo é desenhado nas coordenadas da arte (900 x 1600) e escalado para a tela; o rodapé (tempo, OK, prêmio) acompanha a largura.
 class DivisoesTela extends StatelessWidget {
   const DivisoesTela({super.key, required this.t, required this.jogo});
   final Map<String, dynamic> t;
   final String jogo;
+
+  static const _w = 900.0, _h = 1600.0;
+  // a torre na arte: posição e escala das peças (topo 288, degrau roxo 131 e dourado 116 de altura na arte original)
+  static const _tx = 193.0, _ty = 22.0, _tw = 514.5, _th = 953.0;
+  static const _k = _th / 1568.0;
 
   static String _restante(num? seg) {
     final s = (seg ?? 0).toInt().clamp(0, 99999999);
     final d = s ~/ 86400, h = (s % 86400) ~/ 3600, m = (s % 3600) ~/ 60;
     return d > 0 ? '${d}d ${h}h' : '${h}h ${m.toString().padLeft(2, '0')}min';
   }
+
+  static const _contorno = [
+    Shadow(color: Color(0xFF1A0B3D), offset: Offset(2, 2)),
+    Shadow(color: Color(0xFF1A0B3D), offset: Offset(-2, 2)),
+    Shadow(color: Color(0xFF1A0B3D), offset: Offset(2, -2)),
+    Shadow(color: Color(0xFF1A0B3D), offset: Offset(-2, -2)),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -782,168 +740,175 @@ class DivisoesTela extends StatelessWidget {
     final nivel = (dv['nivel'] as num?)?.toInt() ?? 0;
     final deg = (dv['degrau'] as num?)?.toInt() ?? 1;
     final nDeg = (dv['degraus'] as num?)?.toInt() ?? 10;
-    final cor = Escudo.corDe(dv['cor'] ?? '#E0803A');
     final prox = nivel + 1 < divs.length ? divs[nivel + 1] : null;
     final premio = (dv['premio'] as num?)?.toInt() ?? 0;
     final restante = _restante((t['temporada'] as Map?)?['restante_s'] as num?);
-    return Scaffold(
-      backgroundColor: const Color(0xFF080828),
-      body: Stack(fit: StackFit.expand, children: [
-        // o cenário da arte: arena em cima, mascotes no meio e o pódio embaixo
-        Image.asset('assets/ranking/torre_cenario.webp', fit: BoxFit.cover, alignment: Alignment.topCenter),
-        SafeArea(
-          child: LayoutBuilder(builder: (ctx, c) {
-            final h = c.maxHeight;
-            return Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 460),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: Column(children: [
-                    SizedBox(
-                      height: 40,
-                      child: Row(children: [
-                        IconButton(visualDensity: VisualDensity.compact, onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
-                        const Spacer(),
-                        Text(jogo == 'trade' ? 'Trade Battle' : 'Ticker Battle', style: const TextStyle(fontWeight: FontWeight.w800, color: _lila)),
-                      ]),
-                    ),
-                    // a torre da arte: a próxima liga no topo e os 10 degraus (do 10, em cima, ao 1)
-                    SizedBox(
-                      height: h * 0.56,
-                      child: FittedBox(
-                        fit: BoxFit.contain,
-                        child: SizedBox(
-                          width: 735,
-                          child: Column(children: [
-                            _topo(nivel, prox),
-                            for (var n = nDeg; n >= 1; n--) _linha(n, deg, n % 5 == 0),
-                            Image.asset('assets/ranking/torre_base.webp', width: 735),
-                          ]),
-                        ),
-                      ),
-                    ),
-                    const Spacer(),
-                    _placa('Liga ${nivel + 1}', '${dv['nome'] ?? ''}', cor),
-                    const SizedBox(height: 12),
-                    Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      _painel(Image.asset('assets/ranking/torre_relogio.webp', height: 32), restante, 'Fim da temporada'),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () => Navigator.of(context).maybePop(),
-                          child: Container(
-                            height: 54,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(16),
-                              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFD34D), Color(0xFFF2A50B)]),
-                              border: Border.all(color: const Color(0xFF8A4E00), width: 2),
-                              boxShadow: const [BoxShadow(color: Color(0x88F2A50B), blurRadius: 14)],
-                            ),
-                            child: const Text('OK', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Color(0xFF4A2A00))),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      GestureDetector(
-                        onTap: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Prêmio da liga: $premio TC no fim da temporada, pela maior liga que você alcançar. Baús nos degraus de ouro chegam em breve.'))),
-                        child: _painel(Image.asset('assets/ranking/torre_bau.webp', height: 32), 'Prêmio da Liga', '$premio TC', topo: true),
-                      ),
+    final pad = MediaQuery.paddingOf(context);
+
+    // alturas e posições dos degraus (do 10, em cima, ao 1)
+    final ys = <int, double>{};
+    var y = _ty + 288 * _k;
+    for (var n = nDeg; n >= 1; n--) {
+      final h = (n % 5 == 0 ? 116 : 131) * _k;
+      ys[n] = y + h / 2;
+      y += h;
+    }
+    final ouroAlvo = deg <= 5 ? 5 : nDeg; // o balão aponta o próximo degrau de ouro (ou o que já protege)
+
+    final arte = SizedBox(
+      width: _w,
+      height: _h,
+      child: Stack(clipBehavior: Clip.none, children: [
+        Positioned.fill(child: Image.asset('assets/ranking/torre_fundo.webp', fit: BoxFit.fill)),
+        // a torre
+        Positioned(
+          left: _tx,
+          top: _ty,
+          width: _tw,
+          height: _th,
+          child: Column(children: [
+            SizedBox(
+              height: 288 * _k,
+              child: Stack(fit: StackFit.expand, children: [
+                Image.asset('assets/ranking/torre_topo.webp', fit: BoxFit.fill),
+                Positioned(
+                  left: 282 * 0.7,
+                  width: 172 * 0.7,
+                  top: 146 * _k,
+                  height: 84 * _k,
+                  child: FittedBox(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Text(prox == null ? 'Topo' : 'Liga ${nivel + 2}', style: const TextStyle(fontSize: 20, height: 1.05, fontWeight: FontWeight.w800, color: Colors.white)),
+                      Text(prox == null ? 'Lenda' : '${prox['nome']}', style: const TextStyle(fontSize: 34, height: 1.0, fontWeight: FontWeight.w900, color: Colors.white)),
                     ]),
-                    const SizedBox(height: 10),
-                  ]),
+                  ),
                 ),
-              ),
-            );
-          }),
+              ]),
+            ),
+            for (var n = nDeg; n >= 1; n--) _degrau(n, n % 5 == 0),
+          ]),
         ),
-      ]),
-    );
-  }
-
-  Widget _placa(String liga, String nome, Color cor, {bool topo = false}) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1B2250), Color(0xFF0B1030)]),
-          border: Border.all(color: _ouro, width: 2.5),
-          boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.5), blurRadius: 16)],
-        ),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(liga, style: TextStyle(fontSize: topo ? 12 : 15, fontWeight: FontWeight.w800, color: _ouro)),
-          Text(nome, style: TextStyle(fontSize: topo ? 22 : 28, fontWeight: FontWeight.w900, color: Colors.white)),
-        ]),
-      );
-
-  Widget _painel(Widget icone, String linha, String legenda, {bool topo = false}) => Container(
-        width: 96,
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          color: const Color(0xE6101A45),
-          border: Border.all(color: const Color(0xFF4F88E6), width: 1.6),
-        ),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          if (topo) Text(linha, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Colors.white)),
-          icone,
-          Text(topo ? legenda : linha, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white)),
-          if (!topo) Text(legenda, style: const TextStyle(fontSize: 9.5, color: _lila)),
-        ]),
-      );
-
-  static const _sombra = [Shadow(color: Color(0xFF12003A), blurRadius: 6, offset: Offset(0, 3))];
-
-  Widget _topo(int nivel, Map? prox) => Stack(children: [
-        Image.asset('assets/ranking/torre_topo.webp', width: 735),
+        // o balão do degrau de ouro
+        Positioned(left: 649, top: ys[ouroAlvo]! - 170, width: 189, height: 172, child: Image.asset('assets/ranking/torre_balao.webp', fit: BoxFit.fill)),
+        // você está aqui
         Positioned(
-          left: 282,
-          width: 172,
-          top: 146,
-          height: 84,
-          child: FittedBox(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text(prox == null ? 'Topo' : 'Liga ${nivel + 2}', style: const TextStyle(fontSize: 34, height: 1.05, fontWeight: FontWeight.w800, color: Colors.white)),
-              Text(prox == null ? 'Lenda' : '${prox['nome']}', style: const TextStyle(fontSize: 58, height: 1.0, fontWeight: FontWeight.w900, color: Colors.white)),
-            ]),
-          ),
-        ),
-      ]);
-
-  Widget _linha(int n, int atual, bool ouro) {
-    final aqui = n == atual;
-    return Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-      Image.asset(ouro ? 'assets/ranking/torre_ouro.webp' : 'assets/ranking/torre_roxo.webp', width: 735),
-      Column(mainAxisSize: MainAxisSize.min, children: [
-        Text('$n', style: TextStyle(fontSize: 76, height: 1.0, fontWeight: FontWeight.w900, color: Colors.white, shadows: ouro ? const [Shadow(color: Color(0xFF7A4300), blurRadius: 4, offset: Offset(0, 3))] : _sombra)),
-        if (!ouro) const Icon(Icons.keyboard_double_arrow_up_rounded, color: Color(0xFFE48CFF), size: 40),
-      ]),
-      if (aqui)
-        Positioned(
-          left: 0,
+          left: 146,
+          top: ys[deg]! - 24,
+          height: 48,
           child: Pulso2(
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), color: _ouro, border: Border.all(color: const Color(0xFF8A4E00), width: 4)),
-              child: const Text('VOCÊ', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Color(0xFF3B2600))),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE27A), Color(0xFFF2A50B)]),
+                border: Border.all(color: const Color(0xFF7A4300), width: 3),
+                boxShadow: const [BoxShadow(color: Color(0xAAF2B84B), blurRadius: 14)],
+              ),
+              child: const Text('VOCÊ', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Color(0xFF3B2600))),
             ),
           ),
         ),
-      if (ouro)
+        // a liga atual, na placa sobre o pódio
         Positioned(
-          right: -190,
-          child: Container(
-            width: 240,
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), color: const Color(0xF2141432), border: Border.all(color: const Color(0xFFF2B84B), width: 4)),
-            child: const Column(mainAxisSize: MainAxisSize.min, children: [
-              Text('Degrau de Ouro!', textAlign: TextAlign.center, style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Color(0xFFFFC93C))),
-              Text('Aqui você não desce de liga!', textAlign: TextAlign.center, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: Colors.white)),
-            ]),
-          ),
+          left: 380,
+          width: 140,
+          top: 1156,
+          height: 44,
+          child: FittedBox(child: Text('Liga ${nivel + 1}', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Color(0xFFFFD54A), shadows: [Shadow(color: Color(0xAA000000), blurRadius: 4, offset: Offset(0, 2))]))),
         ),
-    ]);
+        Positioned(
+          left: 236,
+          width: 428,
+          top: 1201,
+          height: 58,
+          child: FittedBox(child: Text('${dv['nome'] ?? ''}', style: const TextStyle(fontSize: 52, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Color(0xCC000000), blurRadius: 6, offset: Offset(0, 3))]))),
+        ),
+      ]),
+    );
+
+    return Scaffold(
+      backgroundColor: const Color(0xFF0A0B33),
+      body: LayoutBuilder(builder: (ctx, c) {
+        final w = c.maxWidth, h = c.maxHeight;
+        final disp = h - pad.top - pad.bottom;
+        final s = max(w / _w, disp / _h);              // a arte cobre a tela (corta um pouco dos lados em celular alto)
+        final sr = min(w / _w, s);                      // o rodapé cabe inteiro na largura
+        return Stack(children: [
+          Positioned(
+            left: (w - _w * s) / 2,
+            top: pad.top + (disp - _h * s) / 2,
+            width: _w * s,
+            height: _h * s,
+            child: FittedBox(fit: BoxFit.fill, child: arte),
+          ),
+          // rodapé da arte: tempo da temporada, OK e prêmio da liga
+          Positioned(
+            left: (w - _w * sr) / 2,
+            width: _w * sr,
+            bottom: pad.bottom,
+            height: 249 * sr,
+            child: FittedBox(
+              fit: BoxFit.fill,
+              child: SizedBox(
+                width: _w,
+                height: 249,
+                child: Stack(children: [
+                  Positioned.fill(
+                    child: ShaderMask(
+                      shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Colors.white], stops: [0, 0.14]).createShader(r),
+                      blendMode: BlendMode.dstIn,
+                      child: Image.asset('assets/ranking/torre_rodape.webp', fit: BoxFit.fill),
+                    ),
+                  ),
+                  Positioned(
+                    left: 45,
+                    width: 167,
+                    top: 108,
+                    height: 46,
+                    child: FittedBox(child: Text(restante, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Colors.white))),
+                  ),
+                  Positioned(
+                    left: 318,
+                    top: 58,
+                    width: 266,
+                    height: 114,
+                    child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => Navigator.of(context).maybePop(), child: const SizedBox.expand()),
+                  ),
+                  Positioned(
+                    left: 650,
+                    top: 22,
+                    width: 234,
+                    height: 166,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Prêmio da liga: $premio TC no fim da temporada, pela maior liga que você alcançar. Baús nos degraus de ouro chegam em breve.'))),
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                ]),
+              ),
+            ),
+          ),
+        ]);
+      }),
+    );
   }
+
+  Widget _degrau(int n, bool ouro) => SizedBox(
+        height: (ouro ? 116 : 131) * _k,
+        child: Stack(fit: StackFit.expand, alignment: Alignment.center, children: [
+          Image.asset(ouro ? 'assets/ranking/torre_ouro.webp' : 'assets/ranking/torre_roxo.webp', fit: BoxFit.fill),
+          Center(
+            child: FittedBox(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text('$n', style: TextStyle(fontSize: 46, height: 1.0, fontWeight: FontWeight.w900, color: Colors.white, shadows: ouro ? _contorno : const [Shadow(color: Color(0xFF12003A), blurRadius: 4, offset: Offset(0, 2))])),
+                if (!ouro) const Icon(Icons.keyboard_double_arrow_up_rounded, color: Color(0xFFE48CFF), size: 22),
+              ]),
+            ),
+          ),
+        ]),
+      );
 }
 
 class Pulso2 extends StatefulWidget {

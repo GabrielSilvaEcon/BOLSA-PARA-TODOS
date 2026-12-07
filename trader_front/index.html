@@ -410,7 +410,7 @@ html{background:#0A0630}body{background:transparent !important}
 #cvw{background:linear-gradient(rgba(6,2,38,.5),rgba(6,2,38,.5)),var(--arena) center/cover no-repeat}
 
 /* ===== Visual novo do duelo (referência neon azul x vermelho): placar com tempo, cards e dica ===== */
-#duelo,#cards,#dicab{display:none}
+#duelo{display:none}
 #app.corrida.mesa.replay #duelo{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;flex:none}
 #duelo .dj{min-width:0;display:flex;align-items:center;gap:7px;padding:6px 9px;border-radius:14px;min-height:46px}
 #duelo .dj.eu{border:2px solid #2F8BFF;background:linear-gradient(160deg,rgba(30,70,200,.55),rgba(8,10,46,.95));box-shadow:0 0 14px rgba(47,139,255,.55),inset 0 0 10px rgba(47,139,255,.25)}
@@ -428,25 +428,13 @@ html{background:#0A0630}body{background:transparent !important}
 #app.corrida.mesa.replay #duelo~#placar,#app.corrida.mesa.replay #placar{display:none !important}
 #app.corrida #cvw{border:2px solid #2F6BFF;border-radius:16px;box-shadow:0 0 16px rgba(47,107,255,.5),inset 0 0 18px rgba(47,107,255,.18)}
 #app.corrida #hd{border-color:#2F6BFF;background:linear-gradient(160deg,#10206E,#0A0C36);box-shadow:0 0 12px rgba(47,107,255,.45)}
-#app.corrida.mesa.replay:not(.rs) #cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;flex:none}
-#cards .cd{min-width:0;display:flex;align-items:center;gap:6px;padding:6px 7px;border-radius:12px;border:1.5px solid #2F6BFF;background:linear-gradient(160deg,rgba(24,40,130,.6),rgba(8,10,40,.95));box-shadow:0 0 10px rgba(47,107,255,.35)}
-#cards .cd .i{flex:none;font-size:20px;line-height:1}
-#cards .cd .tx{min-width:0;display:flex;flex-direction:column;line-height:1.15}
-#cards .cd small{font-size:9.5px;font-weight:700;color:#B9C6FF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#cards .cd b{font-size:13px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
-#cards .cd b.up{color:#6BFF8A}#cards .cd b.down{color:#FF6B87}
 #app.corrida #mesa{border-radius:16px}
 #app.corrida #qrow{padding:4px 6px;border-radius:12px;border:1.5px solid rgba(47,107,255,.7);background:rgba(8,12,46,.9)}
 #app.corrida #qrow #q-val{border-color:#2F6BFF;background:#070A2C}
 #app.corrida #mb1 button{min-height:60px;border-radius:14px;clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px)}
 #app.corrida #mb1 button span{display:flex;flex-direction:column;align-items:center;line-height:1.1;font-size:17px;font-weight:900;letter-spacing:.5px}
 #app.corrida #mb1 button span small{font-size:11px;font-weight:700;letter-spacing:0;opacity:.92}
-#app.corrida.mesa.replay:not(.rs) #dicab{display:flex;align-items:center;gap:7px;flex:none;padding:6px 10px;border-radius:12px;border:1.5px solid #2F6BFF;background:linear-gradient(90deg,rgba(14,22,80,.95),rgba(8,10,40,.95));box-shadow:0 0 10px rgba(47,107,255,.35);font-size:11px;font-weight:600;color:#E6E9FF}
-#dicab b{color:#FFD54A}#dicab .i{font-size:16px}
-#app.short #dicab,#app.xs #dicab{display:none !important}
-#app.short #cards .cd .i{display:none}
 #app.corrida #pbar{display:none !important}
-#cards .cd b{font-size:12px}#cards .cd small{font-size:9px}
 #app.corrida #mesa{border-color:#2F6BFF !important;background:rgba(6,10,40,.92) !important;box-shadow:0 0 12px rgba(47,107,255,.35) !important}
 body:has(#app.corrida)::before{background:radial-gradient(70% 45% at 0 10%,rgba(47,107,255,.55),transparent 70%),radial-gradient(70% 45% at 100% 10%,rgba(255,40,80,.5),transparent 70%),linear-gradient(180deg,#0A0F3A,#060828) !important;opacity:1}
 body:has(#app.corrida){background:#060828}
@@ -481,12 +469,10 @@ body:has(#app.corrida){background:#060828}
         <small class="oco">Stop e alvo são ligados (OCO): quando um executa, a posição fecha e o outro é cancelado. O stop móvel sobe junto com o preço (na venda, desce) e nunca recua.</small></div>
       <div class="g">ORDENS PENDENTES</div><div id="o-lista"></div>
       <details id="o-regras"><summary>ⓘ Regras da aposta</summary><small id="o-nota">Toque no gráfico para preencher o campo selecionado. Arraste as linhas de stop e alvo para movê-las. Cada operação usa a mesma aposta de referência (1% do patrimônio no início da rodada) e os resultados se somam: a perda da rodada pode passar de 1%. Ao chegar a 3% do patrimônio de perda acumulada (realizada + aberta), a posição é encerrada, as ordens pendentes são canceladas e novas entradas ficam bloqueadas até a próxima rodada.</small></details></div>
-  <div id="cards"><div class="cd"><span class="i">💼</span><div class="tx"><small>Minha Posição</small><b id="cd-pos">0 ações</b></div></div><div class="cd"><span class="i">🪙</span><div class="tx"><small>Saldo Disponível</small><b id="cd-saldo">—</b></div></div><div class="cd"><span class="i">📊</span><div class="tx"><small>Resultado</small><b id="cd-res">—</b></div></div></div>
   <div id="mesa"><button id="m-tg" aria-label="Recolher ou expandir a boleta">▾</button><div id="pbar"></div><div class="row" id="qrow"><span class="ql" id="q-rot">Valor</span><button id="q-menos" aria-label="Menos">−</button><input id="q-val" inputmode="decimal" value="1.000" autocomplete="off" aria-label="Valor da ordem em T$"><button id="q-mais" aria-label="Mais">+</button>
     <span id="q-acoes"></span><button class="qp" data-qp="25">25%</button><button class="qp" data-qp="50">50%</button><button class="qp" data-qp="100">Máx</button></div>
     <div class="row" id="mb1"><button id="m-buy" class="buy"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>⚡ COMPRAR</span></button><button id="m-sell" class="sell"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5 12l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>⚡ VENDER</span></button></div>
     <div class="row" id="mb2"><button id="m-stop">🛡 Stop</button><button id="m-alvo">🎯 Alvo</button><button id="m-can">✕ Cancelar</button><button id="m-adv">⚙ Opções ▾</button><button id="m-ind" title="Indicadores">Indicadores</button></div></div>
-<div id="dicab"><span class="i">💡</span><span><b>Dica:</b> <span id="dicab-t">Analise o gráfico, observe as tendências e faça sua melhor jogada!</span></span></div>
 <div id="plano"><div class="ph"><b>🎯 Sua estratégia</b><span id="pl-tm"></span><button id="pl-min">▾ Ver gráfico</button></div>
     <div class="pb"><div class="pc lado"><small id="pl-q">Para onde o preço vai?</small>
         <div class="row"><button id="pl-buy">⬆ Subir</button><button id="pl-wait">⏳ Aguardar</button><button id="pl-sell">⬇ Cair</button></div>
@@ -1325,7 +1311,6 @@ function rankAviso(){const t=$("rkb-t");if(!t||!A)return;const mm=mz(),jaOperou=
 function topoCorrida(){rankAviso();uiVerAdv();const tmE=$("tm"),dtm=$("du-tm");if(corrida()&&tmE&&dtm&&tmE.parentNode!==dtm&&typeof dtm.appendChild==="function")dtm.appendChild(tmE);duelo();const pc=$("placar"),hd0=$("hd");
   if(corrida()&&pc&&hd0&&hd0.parentNode&&typeof hd0.parentNode.insertBefore==="function"&&hd0.nextSibling!==pc)hd0.parentNode.insertBefore(pc,hd0.nextSibling);   // sala: cards dos jogadores logo abaixo da faixa do topo
   const hd=$("hd"),vt=$("vt");if(!corrida()||!hd||!vt||typeof hd.insertBefore!=="function"||vt.parentNode===hd)return;hd.insertBefore(vt,hd.firstChild)}
-const DICAS=["Analise o gráfico, observe as tendências e faça sua melhor jogada!"];
 function duelo(){   // faixa do topo: você (azul) · tempo · adversário que está na frente (vermelho)
   const P=A&&A.placar,d1=$("du1"),d2=$("du2");if(!d1||!d2||!corrida())return;
   const js=(P&&P.jogadores)||[],eu=js.find(j=>j.voce)||{rotulo:"Você",voce:true,txt:(A.mesa&&A.mesa.acum_txt)||"0"},ad=js.filter(j=>!j.voce)[0];
@@ -1333,13 +1318,6 @@ function duelo(){   // faixa do topo: você (azul) · tempo · adversário que e
   const sg=JSON.stringify([eu,ad||null,A.avatares||{},A.moldura||"",A.mesa&&A.mesa.acum_txt]);if(d1.dataset.sg===sg)return;d1.dataset.sg=sg;
   d1.innerHTML=card(eu,(A.mesa&&A.mesa.cor_acum)||eu.cor);
   d2.innerHTML=ad?card(ad,ad.cor):`<span class="tx"><span class="nm">Treino</span><b>solo</b></span>`}
-function cardsUI(m){   // os três cards acima da boleta
-  if(!m||!$("cd-pos"))return;const p=m.posicao;
-  $("cd-pos").textContent=p?`${p.direcao==="alta"?"▲":"▼"} ${qBr(p.q)} ${PASSO()<1?"un.":"ações"}`:"0 ações";$("cd-pos").className=p?(p.direcao==="alta"?"up":"down"):"";
-  $("cd-saldo").textContent="T$ "+Math.round(m.poder||0).toLocaleString("pt-BR");
-  const r=$("cd-res");if(p){r.textContent=curtoT(m.aberto_txt||"0");r.className=m.cor_aberto||""}else{r.textContent=curtoT(m.acum_txt||"0");r.className=m.cor_acum||""}
-  r.previousElementSibling.textContent=p?"Resultado aberto":"Resultado";
-  const t=$("dicab-t");if(t){const i=Math.floor((A.revelados||0)/8)%DICAS.length;if(t.textContent!==DICAS[i])t.textContent=DICAS[i]}}
 function placarUI(){duelo();   // placar da rodada (o servidor já manda ordenado e formatado): você em destaque, medalhas de 1º a 3º
   const P=A&&A.placar,el=$("placar");
   if(corrida()){const eu=P&&P.jogadores.find(j=>j.voce),multi=!!(P&&P.jogadores.length>1);$("app").classList.toggle("multi",multi);
@@ -1395,7 +1373,7 @@ function uiMesa(){   // atualiza só textos e estados dos botões (a tela não �
   if(m&&m.qtd){const p=m.posicao,red=!!(at&&m.pode_reduzir&&liv);   // com posição, o lado contrário reduz mesmo com o capital todo aplicado
     $("m-buy").disabled=!(abre&&(!p||p.direcao==="alta")||(red&&p&&p.direcao==="baixa"));$("m-sell").disabled=!(abre&&(!p||p.direcao==="baixa")||(red&&p&&p.direcao==="alta"))}
   else{$("m-buy").disabled=!abre;$("m-sell").disabled=!abre}$("m-enc").disabled=!(at&&m.pode_encerrar&&liv);
-  if(corrida()){uiLotes(m);cardsUI(m)}
+  if(corrida())uiLotes(m)
   $("m-stop").disabled=!ger;$("m-alvo").disabled=!ger;$("m-stop").classList.toggle("on",S.tool==="mstop");$("m-alvo").classList.toggle("on",S.tool==="malvo");
   $("m-can").style.display=(at&&m.pode_cancelar)?"block":"none";$("m-can").disabled=!liv;$("m-adv").classList.toggle("on",advAberto());
   $("o-nova").style.display=(m&&m.pode_abrir)?"":"none";$("o-gerir").style.display=(m&&m.pode_gerir)?"":"none";
