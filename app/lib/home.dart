@@ -13,7 +13,7 @@ import 'escudo.dart';
 import 'mercado.dart';
 import 'missoes.dart';
 import 'navegacao.dart';
-import 'ranking.dart' show Pulso2, RankingTela, rankingPedido;
+import 'ranking.dart' show Pulso2, rankingPedido;
 import 'setups.dart';
 import 'tour.dart';
 import 'partida.dart';
@@ -90,6 +90,9 @@ class _HomeTelaState extends State<HomeTela> {
       widget.api.get('/carteira').then((c) {
         if (mounted) setState(() => _cart = c);
       }).catchError((_) {});
+      widget.api.get('/clas/meu').then((c) {
+        if (mounted) setState(() => _cla = c);
+      }).catchError((_) {});
       widget.api.get('/ranking/trade/tela?filtro=geral&periodo=geral&metrica=lucro').then((c) {
         if (mounted) setState(() => _rank = c);
       }).catchError((_) {
@@ -123,6 +126,7 @@ class _HomeTelaState extends State<HomeTela> {
   String get _jogo => '${_comp['jogo'] ?? 'trade'}';
   Map get _div => (_comp['divisao'] as Map?) ?? const {};
   Map _cart = const {};   // /carteira: saldo em T\$ mostrado no topo
+  Map? _cla;             // /clas/meu: o clã da pessoa (cartão do clã)
   Map? _rank;            // /ranking/trade/tela: a classificação geral do Trade Battle no meio da Home
 
   /// Marca um elemento para o tour guiado (sem id, devolve o próprio elemento).
@@ -441,17 +445,13 @@ class _HomeTelaState extends State<HomeTela> {
   Widget _meio() {
     final m = (_home?['missoes'] as Map?) ?? const {};
     final faltam = math.max(0, ((m['total'] as num?)?.toInt() ?? 0) - ((m['feitas'] as num?)?.toInt() ?? 0));
-    final trn = (_home?['torneio'] as Map?) ?? const {};
     // Quem ainda não ganhou troféu (não jogou online) vê só o essencial: Cenário e Torneio aparecem depois da primeira conquista.
     final jogosComp = (((_home?['competicao'] as Map?)?['jogos']) as Map?) ?? const {};
     final veterano = jogosComp.values.any((j) => j is Map && (((j['max'] ?? j['t']) as num?) ?? 0) > 0);
     final itens = <(String, String, String?, VoidCallback)>[
       if (veterano) ('assets/home/ic_cenario.webp', 'Cenário', null, () => _abrir(CenarioTela(api: widget.api))),
-      if (veterano) ('assets/home/ic_torneio.webp', 'Torneio', trn['aberto'] == true ? (trn['inscrito'] == true ? '✓' : '1') : null, () => _abrir(RankingTela(api: widget.api, unico: 'torneio'))),
       ('assets/home/ic_carteira.webp', 'Carteira', null, () => _abrir(CarteiraTela(api: widget.api))),
       ('assets/home/ic_missoes.webp', 'Missões', faltam > 0 ? '$faltam' : null, () => _abrir(MissoesTela(api: widget.api))),
-      ('assets/home/ic_loja.webp', 'Loja', null, () => abrirAba(4)),
-      ('assets/ranking/ouro.webp', 'Clãs', null, () => _abrir(ClaInicio(api: widget.api))),
     ];
     return SizedBox(
       height: 232,
@@ -622,32 +622,31 @@ class _HomeTelaState extends State<HomeTela> {
     );
   }
 
+  /// Cartão do clã (no lugar do "Seu Degrau"): o seu clã, ou o convite para entrar em um. Abre a área de Clãs.
   Widget _melhorNota() {
-    final dv = _div;
-    final deg = (dv['degrau'] as num?)?.toInt() ?? 1, nDeg = (dv['degraus'] as num?)?.toInt() ?? 10;
+    final c = _cla?['cla'] as Map?;
+    final nome = c == null ? 'Sem clã' : '${c['nome'] ?? ''}';
+    final sub = c == null ? 'Entre ou crie o seu' : '${c['sigla'] != null ? '[${c['sigla']}] · ' : ''}${c['membros'] ?? 0} membros · nível ${c['nivel'] ?? 1}';
     return Pressionavel(
-      aoTocar: () {
-        rankingPedido.value = 'trade';
-        abrirAba(3);
-      },
+      aoTocar: () => _abrir(ClaInicio(api: widget.api)),
       child: Container(
         padding: const EdgeInsets.fromLTRB(8, 6, 6, 6),
         decoration: _painel(),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const FittedBox(child: Text('Seu Degrau', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white))),
+          const FittedBox(child: Text('Seu Clã', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white))),
           Expanded(
             child: Row(children: [
-              Image.asset('assets/home/ic_trofeu_grande.webp', height: 40),
-              const SizedBox(width: 4),
+              Image.asset('assets/ranking/ouro.webp', height: 40),
+              const SizedBox(width: 6),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
                   FittedBox(
-                    child: Text('$deg / $nDeg', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: _ouro, shadows: [Shadow(color: Color(0xFF5A2A00), offset: Offset(0, 2))])),
+                    child: Text(nome, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: _ouro, shadows: [Shadow(color: Color(0xFF5A2A00), offset: Offset(0, 2))])),
                   ),
-                  const FittedBox(child: Text('no Trade Battle', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white))),
+                  FittedBox(child: Text(sub, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white))),
                 ]),
               ),
-              Align(alignment: Alignment.bottomRight, child: Image.asset('assets/home/ic_barras.webp', height: 22)),
+              const Icon(Icons.chevron_right_rounded, color: _ouro, size: 22),
             ]),
           ),
         ]),
