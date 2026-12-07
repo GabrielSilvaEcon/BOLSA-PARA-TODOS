@@ -4,7 +4,6 @@ import 'ajuda.dart';
 import 'animacoes.dart';
 import 'api.dart';
 import 'aprender.dart' show FundoCidade;
-import 'eventos.dart';
 import 'historico.dart';
 import 'navegacao.dart';
 import 'trade.dart';
@@ -22,7 +21,6 @@ class JogosTela extends StatefulWidget {
 
 const _verde = Color(0xFF34E85E);
 const _roxo = Color(0xFF6CA3FF);
-const _ouro = Color(0xFFF2B84B);
 const _lila = Color(0xFFD4E2F7);
 
 class _JogosTelaState extends State<JogosTela> {
@@ -142,7 +140,6 @@ class _JogosTelaState extends State<JogosTela> {
                       ),
                     ),
                     _evolucao(),
-                    if (_d?['desafio'] is Map) _desafio(_d!['desafio'] as Map),
                     const SizedBox(height: 12),
                     _atalhos(),
                   ],
@@ -374,98 +371,10 @@ class _JogosTelaState extends State<JogosTela> {
   }
 
   // ---- Desafio da Semana
-  Widget _desafio(Map d) {
-    final atual = (d['atual'] as num?) ?? 0;
-    final alvo = (d['alvo'] as num?) ?? 0;
-    final ok = d['ok'] == true;
-    final pct = alvo == 0 ? 0.0 : (atual / alvo).clamp(0, 1).toDouble();
-    return Container(
-      margin: const EdgeInsets.only(top: 12),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _ouro, width: 2),
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF182D4F), Color(0xFF0C1E3A)]),
-        boxShadow: [BoxShadow(color: _ouro.withValues(alpha: 0.25), blurRadius: 16)],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(18),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: Alignment.centerRight,
-                    radius: 1,
-                    colors: [_ouro.withValues(alpha: 0.22), _ouro.withValues(alpha: 0)],
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              child: Row(
-                children: [
-                  const Text('📅', style: TextStyle(fontSize: 32)),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Desafio da Semana', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFFFFC93C))),
-                        const SizedBox(height: 2),
-                        Text('${d['texto'] ?? ''}', style: const TextStyle(fontSize: 12.8, height: 1.3, color: Color(0xFFE9F1FF))),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Container(
-                                height: 8,
-                                alignment: Alignment.centerLeft,
-                                decoration: BoxDecoration(color: const Color(0x1FFFFFFF), borderRadius: BorderRadius.circular(99)),
-                                child: FractionallySizedBox(
-                                  widthFactor: pct,
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(99),
-                                      gradient: const LinearGradient(colors: [Color(0xFF34E85E), Color(0xFFB6F23E)]),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text('${atual.toInt()}/${alvo.toInt()}', style: const TextStyle(fontSize: 12.8, fontWeight: FontWeight.w900, color: Colors.white)),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: ok ? _verde : _ouro, width: 1.5),
-                      color: const Color(0x80281800),
-                    ),
-                    child: Text(
-                      ok ? '✓ Concluído' : '+${d['pontos'] ?? 0} pts',
-                      style: TextStyle(fontSize: 12.8, fontWeight: FontWeight.w900, color: ok ? const Color(0xFF6BFF8A) : const Color(0xFFFFE08A)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   // ---- atalhos: Ranking, Amigos, Eventos, Ajuda
   Widget _atalhos() {
-    const itens = [('👑', 'Ranking'), ('🎁', 'Eventos'), ('📖', 'Ajuda')];
+    const itens = [('👑', 'Ranking'), ('📖', 'Ajuda')];
     return Row(
       children: [
         for (final (i, (ic, rot)) in itens.indexed) ...[
@@ -474,7 +383,6 @@ class _JogosTelaState extends State<JogosTela> {
             child: GestureDetector(
               onTap: () => switch (rot) {
                 'Ranking' => abrirAba(3),
-                'Eventos' => Navigator.of(context).push(MaterialPageRoute(builder: (_) => EventosTela(api: widget.api))),
                 'Ajuda' => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AjudaTela(api: widget.api))),
                 _ => _emBreve(rot),
               },
