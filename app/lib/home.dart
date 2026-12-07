@@ -348,52 +348,19 @@ class _HomeTelaState extends State<HomeTela> {
     });
   }
 
-  // ---- 3. botões grandes dos dois jogos
-  Widget _jogos() => SizedBox(
-        height: 72,
-        child: Row(children: [
-          Expanded(child: TourAlvo(id: 'home_trade', child: _botaoJogo('assets/home/arte_trade.webp', const Color(0xFF2E6BE0), const [Color(0xFF14346F), Color(0xFF0A1A42)], 'TRADE', 'BATTLE', () => _abrir(TradeTela(api: widget.api)), 0))),
-          const SizedBox(width: 8),
-          Expanded(child: _botaoJogo('assets/home/arte_ticker.webp', const Color(0xFF8A4DE0), const [Color(0xFF3A1D78), Color(0xFF1B0F45)], 'TICKER', 'BATTLE', () => _abrir(TickerTela(api: widget.api)), 1)),
-        ]),
-      );
+  // ---- 3. botões grandes dos dois jogos (arte pronta, 510×192)
+  Widget _jogos() => Row(children: [
+        Expanded(child: TourAlvo(id: 'home_trade', child: _botaoJogo('assets/home/botao_trade.webp', () => _abrir(TradeTela(api: widget.api)), 0))),
+        const SizedBox(width: 8),
+        Expanded(child: _botaoJogo('assets/home/botao_ticker.webp', () => _abrir(TickerTela(api: widget.api)), 1)),
+      ]);
 
-  Widget _botaoJogo(String arte, Color borda, List<Color> fundo, String l1, String l2, VoidCallback f, int i) => Pressionavel(
+  Widget _botaoJogo(String arte, VoidCallback f, int i) => Pressionavel(
         aoTocar: f,
         child: Reflexo(
-          raio: 14,
+          raio: 18,
           atraso: Duration(milliseconds: 900 * i),
-          child: Container(
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: fundo),
-              border: Border.all(color: borda, width: 2),
-              boxShadow: const [BoxShadow(color: Color(0x99000814), offset: Offset(0, 4), blurRadius: 8)],
-            ),
-            child: Row(children: [
-              Expanded(flex: 9, child: Image.asset(arte, fit: BoxFit.cover, height: double.infinity, alignment: Alignment.center)),
-              Expanded(
-                flex: 11,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 4),
-                  child: Row(children: [
-                    Expanded(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                          _tituloJogo(l1, 22, cores: _branco),
-                          _tituloJogo(l2, 22),
-                        ]),
-                      ),
-                    ),
-                    const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 30, shadows: [Shadow(color: Colors.black54, offset: Offset(0, 2))]),
-                  ]),
-                ),
-              ),
-            ]),
-          ),
+          child: AspectRatio(aspectRatio: 510 / 192, child: Image.asset(arte, fit: BoxFit.fill)),
         ),
       );
 
