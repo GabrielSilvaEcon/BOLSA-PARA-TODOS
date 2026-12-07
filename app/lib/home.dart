@@ -18,7 +18,7 @@ import 'setups.dart';
 import 'tour.dart';
 import 'partida.dart';
 import 'ticker_online.dart' show BuscaTela;
-import 'trade.dart';
+import 'torneio_hora.dart';
 
 /// Tela inicial (a "capa" do jogo), igual à arte de referência, sem rolagem:
 ///   1. placa do jogador (escudo, nome e divisão) e quadro com o saldo da Carteira em T$
@@ -397,16 +397,16 @@ class _HomeTelaState extends State<HomeTela> {
 
   // ---- 3. botões grandes dos dois jogos (arte pronta, 510×192)
   Widget _jogos() => Row(children: [
-        Expanded(child: TourAlvo(id: 'home_trade', child: _botaoJogo('assets/home/botao_trade.webp', () => _abrir(TradeTela(api: widget.api)), 0))),
+        Expanded(child: TourAlvo(id: 'home_trade', child: _botaoJogo('assets/home/botao_torneio.webp', () => _abrir(TorneioHoraTela(api: widget.api)), 0, texto: ('TORNEIO', '1 HORA')))),
         const SizedBox(width: 8),
         Expanded(
           child: _botaoJogo('assets/home/botao_setup.webp', () => _abrir(SetupsTela(api: widget.api)), 1,
-              texto: const SizedBox()
+              texto: ('ALTERAR', 'SETUP')
           ),
         ),
       ]);
 
-  Widget _botaoJogo(String arte, VoidCallback f, int i, {Widget? texto}) => Pressionavel(
+  Widget _botaoJogo(String arte, VoidCallback f, int i, {(String, String)? texto}) => Pressionavel(
         aoTocar: f,
         child: Reflexo(
           raio: 18,
@@ -427,8 +427,8 @@ class _HomeTelaState extends State<HomeTela> {
                         child: FittedBox(
                           alignment: Alignment.centerLeft,
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                            _tituloJogo('ALTERAR', 22, cores: _branco),
-                            _tituloJogo('SETUP', 22),
+                            _tituloJogo(texto.$1, 22, cores: _branco),
+                            _tituloJogo(texto.$2, 22),
                           ]),
                         ),
                       ),
