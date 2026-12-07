@@ -9,7 +9,6 @@ import 'animacoes.dart';
 import 'api.dart';
 import 'carteira.dart';
 import 'cenario.dart';
-import 'desafio.dart';
 import 'escudo.dart';
 import 'mercado.dart';
 import 'missoes.dart';
@@ -268,15 +267,12 @@ class _HomeTelaState extends State<HomeTela> {
     return '${v < 0 ? '−' : ''}T\$ $b,${(c % 100).toString().padLeft(2, '0')}';
   }
 
-  // ---- 2. o urso e a placa do Desafio do dia
+  // ---- 2. o urso e a placa do Ranking do Trade Battle
   Widget _heroi() {
-    final d = (_home?['desafio'] as Map?) ?? const {};
-    final s = (d['termina_em'] as num?)?.toInt() ?? 0;
-    final (txt, ic, cor) = d['terminou'] == true
-        ? ('Você já jogou hoje!', Icons.check_circle_rounded, const Color(0xFF22C55E))
-        : d['jogou'] == true
-            ? ('Termine sua tentativa!', Icons.play_circle_fill_rounded, _ouro)
-            : ('Valendo TC! Jogue agora', Icons.bolt_rounded, _ouro);
+    final dv = _div;
+    final liga = '${dv['nome'] ?? 'Bronze'}';
+    final deg = (dv['degrau'] as num?)?.toInt() ?? 1, nDeg = (dv['degraus'] as num?)?.toInt() ?? 10;
+    const txt = 'Ver ranking', ic = Icons.leaderboard_rounded, cor = _ouro;
     return LayoutBuilder(builder: (ctx, c) {
       final h = c.maxHeight;
       final placaL = math.min(c.maxWidth * 0.58, 360.0);
@@ -292,16 +288,19 @@ class _HomeTelaState extends State<HomeTela> {
           top: math.max(2, (h - placaL * 0.62) * 0.3),
           width: placaL,
           child: Pressionavel(
-            aoTocar: () => _abrir(DesafioTela(api: widget.api)),
+            aoTocar: () {
+              rankingPedido.value = 'trade';
+              abrirAba(3);
+            },
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Stack(alignment: Alignment.center, children: [
-                TourAlvo(id: 'home_desafio', child: Image.asset('assets/home/placa_desafio.webp', width: placaL, fit: BoxFit.contain)),
+                TourAlvo(id: 'home_rank', child: Image.asset('assets/home/placa_desafio.webp', width: placaL, fit: BoxFit.contain)),
                 Padding(
                   padding: EdgeInsets.only(top: placaL * 0.09),
                   child: FittedBox(
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      _tituloJogo('DESAFIO', placaL * 0.13, cores: _branco),
-                      _tituloJogo('DO DIA', placaL * 0.15),
+                      _tituloJogo('RANKING', placaL * 0.13, cores: _branco),
+                      _tituloJogo('TRADE BATTLE', placaL * 0.12),
                     ]),
                   ),
                 ),
@@ -319,9 +318,9 @@ class _HomeTelaState extends State<HomeTela> {
                   ),
                   child: FittedBox(
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.schedule_rounded, color: _ouro, size: 24),
+                      const Icon(Icons.stairs_rounded, color: _ouro, size: 24),
                       const SizedBox(width: 8),
-                      Text(contagem(s), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: Color(0xFFFFE9A8))),
+                      Text('$liga · Degrau $deg/$nDeg', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: Color(0xFFFFE9A8))),
                     ]),
                   ),
                 ),
@@ -580,14 +579,18 @@ class _HomeTelaState extends State<HomeTela> {
   }
 
   Widget _melhorNota() {
-    final n = _comp['desafio_max'];
+    final dv = _div;
+    final deg = (dv['degrau'] as num?)?.toInt() ?? 1, nDeg = (dv['degraus'] as num?)?.toInt() ?? 10;
     return Pressionavel(
-      aoTocar: () => _abrir(DesafioTela(api: widget.api)),
+      aoTocar: () {
+        rankingPedido.value = 'trade';
+        abrirAba(3);
+      },
       child: Container(
         padding: const EdgeInsets.fromLTRB(8, 6, 6, 6),
         decoration: _painel(),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const FittedBox(child: Text('Sua Melhor Pontuação', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white))),
+          const FittedBox(child: Text('Seu Degrau', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white))),
           Expanded(
             child: Row(children: [
               Image.asset('assets/home/ic_trofeu_grande.webp', height: 40),
@@ -595,10 +598,9 @@ class _HomeTelaState extends State<HomeTela> {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
                   FittedBox(
-                    child: Text(n is num ? n.toStringAsFixed(1).replaceAll('.', ',') : '—',
-                        style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: _ouro, shadows: [Shadow(color: Color(0xFF5A2A00), offset: Offset(0, 2))])),
+                    child: Text('$deg / $nDeg', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: _ouro, shadows: [Shadow(color: Color(0xFF5A2A00), offset: Offset(0, 2))])),
                   ),
-                  const FittedBox(child: Text('no Desafio do Dia', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white))),
+                  const FittedBox(child: Text('no Trade Battle', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white))),
                 ]),
               ),
               Align(alignment: Alignment.bottomRight, child: Image.asset('assets/home/ic_barras.webp', height: 22)),
