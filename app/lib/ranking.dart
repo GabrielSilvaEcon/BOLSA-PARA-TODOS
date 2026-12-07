@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'animacoes.dart';
 import 'aprender.dart' show FundoCidade;
 import 'api.dart';
-import 'cenario.dart';
 import 'escudo.dart';
 import 'navegacao.dart';
 
