@@ -503,8 +503,6 @@ class _PerfilTelaState extends State<PerfilTela> {
                   const Color(0xFF26D07C),
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(child: _jogo('Ticker Battle', '${pos(k['posicao'])} · ${k['vitorias'] ?? 0} vit.', const Color(0xFF6CA3FF))),
             ],
           ),
         ],

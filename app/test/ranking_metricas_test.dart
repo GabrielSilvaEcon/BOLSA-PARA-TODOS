@@ -28,7 +28,7 @@ void main() {
       await t.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
       expect(find.text('TRADE'), findsOneWidget);
       expect(find.text('CARTEIRA'), findsOneWidget);
-      expect(find.text('TICKER BATTLE'), findsOneWidget);
+      expect(find.text('TICKER BATTLE'), findsNothing);
       expect(find.text('Seu Desempenho no Trade'), findsOneWidget);
       expect(find.text('PETR4'), findsOneWidget);
       await t.tap(find.text('Lucro'));

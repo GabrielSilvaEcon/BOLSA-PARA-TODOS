@@ -112,7 +112,7 @@ class PerfilJogadorConteudo extends StatelessWidget {
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _titulo('🏆 Vitrine'),
-      Row(children: [escudo('trade', 'Trade Battle'), escudo('ticker', 'Ticker Battle')]),
+      Row(children: [escudo('trade', 'Trade Battle')]),
       const SizedBox(height: 10),
       if (sets.isEmpty)
         const Text('Nenhum setup equipado.', textAlign: TextAlign.center, style: TextStyle(color: _lilas))
@@ -152,7 +152,7 @@ class PerfilJogadorConteudo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final jg = (p['jogos'] as Map?) ?? const {};
-    final t = (jg['trade'] as Map?) ?? const {}, k = (jg['ticker'] as Map?) ?? const {};
+    final t = (jg['trade'] as Map?) ?? const {};
     final cq = p['conquistas'] as Map?;
     final es = p['estat'] as Map?;
     final medalhas = ((p['medalhas'] as List?) ?? const []).whereType<Map>().take(12).toList();
@@ -211,7 +211,6 @@ class PerfilJogadorConteudo extends StatelessWidget {
             IntrinsicHeight(
               child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 _cartaoJogo('Trade Battle', _verde, pos(t['posicao']), [('Pontos', pts(t['pontos'])), ('Partidas', '${t['partidas'] ?? 0}'), ('1º lugar em sala', '${t['vitorias'] ?? 0}')]),
-                _cartaoJogo('Ticker Battle', const Color(0xFF8B6CFF), pos(k['posicao']), [('Vitórias', '${k['vitorias'] ?? 0}'), ('Empates', '${k['empates'] ?? 0}'), ('Derrotas', '${k['derrotas'] ?? 0}')]),
               ]),
             ),
           ],
