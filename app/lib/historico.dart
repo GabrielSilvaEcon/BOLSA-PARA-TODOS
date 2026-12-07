@@ -119,7 +119,7 @@ class _HistoricoTelaState extends State<HistoricoTela> {
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), color: const Color(0xCC0B2C5E), border: Border.all(color: const Color(0xFF4F88E6))),
         child: Row(children: [
-          for (final (id, rot, cor) in const [('trade', 'Trade Battle', Color(0xFF26D07C)), ('ticker', 'Ticker Battle', Color(0xFF6CA3FF))])
+          for (final (id, rot, cor) in const [('trade', 'Trade Battle', Color(0xFF26D07C))])
             Expanded(
               child: Pressionavel(
                 aoTocar: () => setState(() {

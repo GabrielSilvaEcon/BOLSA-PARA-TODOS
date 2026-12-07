@@ -63,11 +63,11 @@ void main() {
       },
     };
     await _mostra(t, com, const Size(390, 844));
-    for (final txt in ['🏆 Vitrine', 'Bronze · 40', 'Prata · 230']) {
+    for (final txt in ['🏆 Vitrine', 'Bronze · 40']) {
       expect(find.text(txt), findsOneWidget, reason: txt);
     }
     expect(find.text('Trade Battle'), findsWidgets);      // também aparece no cartão de "Jogos e rankings"
-    expect(find.text('Ticker Battle'), findsWidgets);
+    expect(find.text('Ticker Battle'), findsNothing);
     expect(find.text('MARTELO', findRichText: true), findsOneWidget);
     expect(t.takeException(), isNull);
     await _mostra(t, completo, const Size(390, 844));

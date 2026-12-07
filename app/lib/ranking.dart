@@ -427,8 +427,6 @@ class _RankingTelaState extends State<RankingTela> {
         aba('trade', Icons.bar_chart_rounded, 'TRADE', const [Color(0xFFF7B733), Color(0xFFB86A0C)], const Color(0xFFFFD25A), 10),
         const SizedBox(width: 6),
         aba('carteira', Icons.account_balance_wallet_rounded, 'CARTEIRA', const [Color(0xFF2E7BFF), Color(0xFF173F9E)], const Color(0xFF6CA8FF), 10),
-        const SizedBox(width: 6),
-        aba('ticker', Icons.style_rounded, 'TICKER BATTLE', const [Color(0xFF8A4DE0), Color(0xFF4A1E8A)], const Color(0xFFC59BFF), 12),
       ]),
     ]);
   }
@@ -766,25 +764,8 @@ class DivisoesTela extends StatelessWidget {
           width: _tw,
           height: _th,
           child: Column(children: [
-            SizedBox(
-              height: 288 * _k,
-              child: Stack(fit: StackFit.expand, children: [
-                Image.asset('assets/ranking/torre_topo.webp', fit: BoxFit.fill),
-                Positioned(
-                  left: 282 * 0.7,
-                  width: 172 * 0.7,
-                  top: 146 * _k,
-                  height: 84 * _k,
-                  child: FittedBox(
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Text(prox == null ? 'Topo' : 'Liga ${nivel + 2}', style: const TextStyle(fontSize: 20, height: 1.05, fontWeight: FontWeight.w800, color: Colors.white)),
-                      Text(prox == null ? 'Lenda' : '${prox['nome']}', style: const TextStyle(fontSize: 34, height: 1.0, fontWeight: FontWeight.w900, color: Colors.white)),
-                    ]),
-                  ),
-                ),
-              ]),
-            ),
-            for (var n = nDeg; n >= 1; n--) _degrau(n, n % 5 == 0),
+            _topo(prox == null ? null : nivel + 2, prox?['nome']),
+            for (var n = nDeg; n >= 1; n--) _degrau(n, n % 5 == 0, apagado: n > deg),
           ]),
         ),
         // o balão do degrau de ouro
@@ -826,6 +807,41 @@ class DivisoesTela extends StatelessWidget {
       ]),
     );
 
+    // as ligas de cima, apagadas, para a pessoa rolar e ver o caminho (a mais alta no topo)
+    final secaoH = 288 * _k + 8 * 131 * _k + 2 * 116 * _k;
+    final acima = [for (var l = divs.length - 1; l > nivel; l--) l];
+    final hCima = acima.length * secaoH + (acima.isEmpty ? 0 : 60.0);
+    final cima = SizedBox(
+      width: _w,
+      height: hCima,
+      child: Stack(children: [
+        // o céu da arte, espelhado em faixas para emendar sem costura com o fundo
+        Positioned.fill(
+          child: ClipRect(
+            child: OverflowBox(
+              alignment: Alignment.bottomCenter,
+              maxHeight: double.infinity,
+              child: Column(mainAxisSize: MainAxisSize.min, verticalDirection: VerticalDirection.up, children: [
+            for (var i = 0; i * 400 < hCima; i++)
+              SizedBox(height: 400, width: _w, child: Transform.flip(flipY: i.isEven, child: Image.asset('assets/ranking/torre_ceu.webp', fit: BoxFit.fill))),
+              ]),
+            ),
+          ),
+        ),
+        Positioned(
+          left: _tx,
+          width: _tw,
+          bottom: 0,
+          child: Column(children: [
+            for (final l in acima) ...[
+              _topo(l + 1 < divs.length ? l + 2 : null, l + 1 < divs.length ? divs[l + 1]['nome'] : null, apagado: true),
+              for (var n = 10; n >= 1; n--) _degrau(n, n % 5 == 0, apagado: true),
+            ],
+          ]),
+        ),
+      ]),
+    );
+
     return Scaffold(
       backgroundColor: const Color(0xFF0A0B33),
       body: LayoutBuilder(builder: (ctx, c) {
@@ -833,13 +849,31 @@ class DivisoesTela extends StatelessWidget {
         final disp = h - pad.top - pad.bottom;
         final s = max(w / _w, disp / _h);              // a arte cobre a tela (corta um pouco dos lados em celular alto)
         final sr = min(w / _w, s);                      // o rodapé cabe inteiro na largura
+        final total = (hCima + _h) * s;
         return Stack(children: [
-          Positioned(
-            left: (w - _w * s) / 2,
-            top: pad.top + (disp - _h * s) / 2,
-            width: _w * s,
-            height: _h * s,
-            child: FittedBox(fit: BoxFit.fill, child: arte),
+          // rola para cima: começa embaixo (na sua liga) e sobe mostrando as ligas acima
+          Positioned.fill(
+            top: pad.top,
+            bottom: pad.bottom,
+            child: SingleChildScrollView(
+              reverse: true,
+              child: ClipRect(
+                child: SizedBox(
+                  width: w,
+                  height: total,
+                  child: OverflowBox(
+                    maxWidth: _w * s,
+                    minWidth: _w * s,
+                    maxHeight: total,
+                    minHeight: total,
+                    child: FittedBox(
+                      fit: BoxFit.fill,
+                      child: SizedBox(width: _w, height: hCima + _h, child: Column(children: [cima, arte])),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
           // rodapé da arte: tempo da temporada, OK e prêmio da liga
           Positioned(
@@ -894,19 +928,58 @@ class DivisoesTela extends StatelessWidget {
     );
   }
 
-  Widget _degrau(int n, bool ouro) => SizedBox(
-        height: (ouro ? 116 : 131) * _k,
-        child: Stack(fit: StackFit.expand, alignment: Alignment.center, children: [
-          Image.asset(ouro ? 'assets/ranking/torre_ouro.webp' : 'assets/ranking/torre_roxo.webp', fit: BoxFit.fill),
-          Center(
-            child: FittedBox(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text('$n', style: TextStyle(fontSize: 46, height: 1.0, fontWeight: FontWeight.w900, color: Colors.white, shadows: ouro ? _contorno : const [Shadow(color: Color(0xFF12003A), blurRadius: 4, offset: Offset(0, 2))])),
-                if (!ouro) const Icon(Icons.keyboard_double_arrow_up_rounded, color: Color(0xFFE48CFF), size: 22),
-              ]),
+  /// Esmaece o que ainda não foi alcançado (como na referência: os degraus acima ficam meio apagados).
+  static Widget _apaga(bool apagado, Widget w) => apagado
+      ? ColorFiltered(
+          colorFilter: const ColorFilter.matrix([
+            0.30, 0.25, 0.10, 0, 30,
+            0.20, 0.30, 0.10, 0, 22,
+            0.25, 0.25, 0.30, 0, 55,
+            0, 0, 0, 1, 0,
+          ]),
+          child: w,
+        )
+      : w;
+
+  /// O topo da torre, com a liga seguinte (null = topo do jogo).
+  Widget _topo(int? liga, Object? nome, {bool apagado = false}) => SizedBox(
+        height: 288 * _k,
+        child: _apaga(
+          apagado,
+          Stack(fit: StackFit.expand, children: [
+            Image.asset('assets/ranking/torre_topo.webp', fit: BoxFit.fill),
+            Positioned(
+              left: 282 * 0.7,
+              width: 172 * 0.7,
+              top: 146 * _k,
+              height: 84 * _k,
+              child: FittedBox(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text(liga == null ? 'Topo' : 'Liga $liga', style: const TextStyle(fontSize: 20, height: 1.05, fontWeight: FontWeight.w800, color: Colors.white)),
+                  Text(liga == null ? 'Lenda' : '${nome ?? ''}', style: const TextStyle(fontSize: 34, height: 1.0, fontWeight: FontWeight.w900, color: Colors.white)),
+                ]),
+              ),
             ),
-          ),
-        ]),
+          ]),
+        ),
+      );
+
+  Widget _degrau(int n, bool ouro, {bool apagado = false}) => SizedBox(
+        height: (ouro ? 116 : 131) * _k,
+        child: _apaga(
+          apagado,
+          Stack(fit: StackFit.expand, alignment: Alignment.center, children: [
+            Image.asset(ouro ? 'assets/ranking/torre_ouro.webp' : 'assets/ranking/torre_roxo.webp', fit: BoxFit.fill),
+            Center(
+              child: FittedBox(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text('$n', style: TextStyle(fontSize: 46, height: 1.0, fontWeight: FontWeight.w900, color: Colors.white, shadows: ouro ? _contorno : const [Shadow(color: Color(0xFF12003A), blurRadius: 4, offset: Offset(0, 2))])),
+                  if (!ouro) const Icon(Icons.keyboard_double_arrow_up_rounded, color: Color(0xFFE48CFF), size: 22),
+                ]),
+              ),
+            ),
+          ]),
+        ),
       );
 }
 

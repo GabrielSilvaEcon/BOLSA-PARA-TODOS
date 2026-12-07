@@ -15,7 +15,6 @@ import 'mercado.dart';
 import 'missoes.dart';
 import 'navegacao.dart';
 import 'ranking.dart' show RankingTela, rankingPedido;
-import 'ticker.dart';
 import 'tour.dart';
 import 'trade.dart';
 
@@ -349,11 +348,9 @@ class _HomeTelaState extends State<HomeTela> {
   }
 
   // ---- 3. botões grandes dos dois jogos (arte pronta, 510×192)
-  Widget _jogos() => Row(children: [
-        Expanded(child: TourAlvo(id: 'home_trade', child: _botaoJogo('assets/home/botao_trade.webp', () => _abrir(TradeTela(api: widget.api)), 0))),
-        const SizedBox(width: 8),
-        Expanded(child: _botaoJogo('assets/home/botao_ticker.webp', () => _abrir(TickerTela(api: widget.api)), 1)),
-      ]);
+  Widget _jogos() => Center(
+        child: FractionallySizedBox(widthFactor: 0.62, child: TourAlvo(id: 'home_trade', child: _botaoJogo('assets/home/botao_trade.webp', () => _abrir(TradeTela(api: widget.api)), 0))),
+      );
 
   Widget _botaoJogo(String arte, VoidCallback f, int i) => Pressionavel(
         aoTocar: f,

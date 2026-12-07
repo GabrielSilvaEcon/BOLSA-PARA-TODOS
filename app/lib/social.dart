@@ -368,7 +368,7 @@ class _SocialTelaState extends State<SocialTela> {
         Row(children: [
           const Text('Social', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)),
           const Spacer(),
-          for (final (id, rot) in const [('trade', 'Trade'), ('ticker', 'Ticker')])
+          for (final (id, rot) in const [('trade', 'Trade')])
             Padding(
               padding: const EdgeInsets.only(left: 6),
               child: Pressionavel(
@@ -501,7 +501,6 @@ class _SocialTelaState extends State<SocialTela> {
               Text('@${a['usuario']}', style: const TextStyle(color: Color(0xFF5A77A8))),
               botao('Ver perfil', Icons.person_rounded, _azul, () => _verPerfil(a)),
               botao('Desafiar no Trade Battle', Icons.candlestick_chart_rounded, const Color(0xFF12A83C), () => _desafiar(a, 'trade')),
-              botao('Desafiar no Ticker Battle', Icons.style_rounded, const Color(0xFF2F71F7), () => _desafiar(a, 'ticker')),
               TextButton(
                 onPressed: () {
                   Navigator.of(dctx).pop();
@@ -616,14 +615,6 @@ class _SocialTelaState extends State<SocialTela> {
                       onTap: () {
                         Navigator.of(ctx).pop();
                         Navigator.of(context).push(MaterialPageRoute(builder: (_) => TradeTela(api: widget.api)));
-                      },
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.style_rounded, color: Color(0xFF4B7DFF)),
-                      title: const Text('Ticker Battle', style: TextStyle(color: Colors.white)),
-                      onTap: () {
-                        Navigator.of(ctx).pop();
-                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => TickerTela(api: widget.api)));
                       },
                     ),
                   ]),
