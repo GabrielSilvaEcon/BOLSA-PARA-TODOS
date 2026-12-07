@@ -13,9 +13,11 @@ import 'escudo.dart';
 import 'mercado.dart';
 import 'missoes.dart';
 import 'navegacao.dart';
-import 'ranking.dart' show RankingTela, rankingPedido;
+import 'ranking.dart' show Pulso2, RankingTela, rankingPedido;
 import 'setups.dart';
 import 'tour.dart';
+import 'partida.dart';
+import 'ticker_online.dart' show BuscaTela;
 import 'trade.dart';
 
 /// Tela inicial (a "capa" do jogo), igual à arte de referência, sem rolagem:
@@ -88,6 +90,11 @@ class _HomeTelaState extends State<HomeTela> {
       widget.api.get('/carteira').then((c) {
         if (mounted) setState(() => _cart = c);
       }).catchError((_) {});
+      widget.api.get('/ranking/trade/tela?filtro=geral&periodo=geral&metrica=lucro').then((c) {
+        if (mounted) setState(() => _rank = c);
+      }).catchError((_) {
+        if (mounted) setState(() => _rank = const {});
+      });
       final r = await Future.wait([widget.api.get('/eu'), widget.api.get('/home').catchError((_) => <String, dynamic>{})]);
       if (mounted) {
         setState(() {
@@ -116,6 +123,7 @@ class _HomeTelaState extends State<HomeTela> {
   String get _jogo => '${_comp['jogo'] ?? 'trade'}';
   Map get _div => (_comp['divisao'] as Map?) ?? const {};
   Map _cart = const {};   // /carteira: saldo em T\$ mostrado no topo
+  Map? _rank;            // /ranking/trade/tela: a classificação geral do Trade Battle no meio da Home
 
   /// Marca um elemento para o tour guiado (sem id, devolve o próprio elemento).
   Widget _alvo(String? id, Widget w) => id == null ? w : TourAlvo(id: id, child: w);
@@ -267,84 +275,120 @@ class _HomeTelaState extends State<HomeTela> {
     return '${v < 0 ? '−' : ''}T\$ $b,${(c % 100).toString().padLeft(2, '0')}';
   }
 
-  // ---- 2. o urso e a placa do Ranking do Trade Battle
+  // ---- 2. classificação geral do Trade Battle e o botão de procurar adversário
   Widget _heroi() {
-    final dv = _div;
-    final liga = '${dv['nome'] ?? 'Bronze'}';
-    final deg = (dv['degrau'] as num?)?.toInt() ?? 1, nDeg = (dv['degraus'] as num?)?.toInt() ?? 10;
-    const txt = 'Ver ranking', ic = Icons.leaderboard_rounded, cor = _ouro;
-    return LayoutBuilder(builder: (ctx, c) {
-      final h = c.maxHeight;
-      final placaL = math.min(c.maxWidth * 0.58, 360.0);
-      return Stack(clipBehavior: Clip.none, children: [
-        Positioned(
-          left: -8,
-          bottom: -8,
-          height: math.min(h + 8, c.maxWidth * 0.8),
-          child: Flutua(altura: 5, periodo: const Duration(milliseconds: 3200), child: Image.asset('assets/home/urso_joinha.webp', fit: BoxFit.contain)),
+    final linhas = ((_rank?['linhas'] as List?) ?? const []).cast<Map>();
+    final eu = _rank?['eu'] as Map?;
+    final top = linhas.take(5).toList();
+    final euNoTop = top.any((l) => l['eu'] == true);
+    void verTudo() {
+      rankingPedido.value = 'trade';
+      abrirAba(3);
+    }
+
+    Widget linha(Map l, {bool destaque = false}) {
+      final pos = (l['pos'] as num?)?.toInt();
+      final medalha = switch (pos) { 1 => const Color(0xFFFFD34A), 2 => const Color(0xFFD7E0EE), 3 => const Color(0xFFE59A55), _ => const Color(0xFF3A5BA8) };
+      return Container(
+        margin: const EdgeInsets.only(top: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(10),
+          color: destaque || l['eu'] == true ? const Color(0x553FA9FF) : const Color(0x33091A44),
+          border: Border.all(color: destaque || l['eu'] == true ? _ouro : const Color(0x332B4F9E)),
         ),
-        Positioned(
-          right: -2,
-          top: math.max(2, (h - placaL * 0.62) * 0.3),
-          width: placaL,
+        child: Row(children: [
+          Container(
+            width: 26,
+            height: 26,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: medalha),
+            child: Text(pos == null ? '—' : '$pos', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: (pos ?? 9) <= 3 ? const Color(0xFF3B2600) : Colors.white)),
+          ),
+          const SizedBox(width: 8),
+          Expanded(child: Text('${l['nome'] ?? l['usuario'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white))),
+          Text(_ts(l['valor']), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: (l['valor'] as num? ?? 0) < 0 ? const Color(0xFFFF6B6B) : const Color(0xFF3DDC84))),
+        ]),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(children: [
+        Expanded(
           child: Pressionavel(
-            aoTocar: () {
-              rankingPedido.value = 'trade';
-              abrirAba(3);
-            },
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Stack(alignment: Alignment.center, children: [
-                TourAlvo(id: 'home_rank', child: Image.asset('assets/home/placa_desafio.webp', width: placaL, fit: BoxFit.contain)),
-                Padding(
-                  padding: EdgeInsets.only(top: placaL * 0.09),
-                  child: FittedBox(
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      _tituloJogo('RANKING', placaL * 0.13, cores: _branco),
-                      _tituloJogo('TRADE BATTLE', placaL * 0.12),
-                    ]),
+            aoTocar: verTudo,
+            child: TourAlvo(
+              id: 'home_rank',
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                decoration: _painel(raio: 18),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Row(children: [
+                    const Icon(Icons.emoji_events_rounded, color: _ouro, size: 22),
+                    const SizedBox(width: 6),
+                    const Expanded(child: FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: Text('Classificação · Trade Battle', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white)))),
+                    const Text('Ver tudo', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: _ouro)),
+                    const Icon(Icons.chevron_right_rounded, color: _ouro, size: 20),
+                  ]),
+                  Expanded(
+                    child: _rank == null
+                        ? const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)))
+                        : top.isEmpty
+                            ? const Center(child: Text('Ninguém no ranking ainda. Seja o primeiro!', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70)))
+                            : SingleChildScrollView(
+                                physics: const NeverScrollableScrollPhysics(),
+                                child: Column(children: [
+                                  for (final l in top) linha(l),
+                                  if (eu != null && !euNoTop) linha({...eu, 'eu': true}, destaque: true),
+                                ]),
+                              ),
                   ),
-                ),
-              ]),
-              Transform.translate(
-                offset: const Offset(0, -4),
-                child: Container(
-                  width: placaL * 0.84,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF7A4316), Color(0xFF4A2408)]),
-                    border: Border.all(color: _ouro, width: 2),
-                    boxShadow: const [BoxShadow(color: Color(0x99000000), offset: Offset(0, 3), blurRadius: 4)],
-                  ),
-                  child: FittedBox(
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.stairs_rounded, color: _ouro, size: 24),
-                      const SizedBox(width: 8),
-                      Text('$liga · Degrau $deg/$nDeg', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: Color(0xFFFFE9A8))),
-                    ]),
-                  ),
-                ),
+                ]),
               ),
-              Container(
-                width: placaL * 0.84,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: _painel(raio: 16),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Pulso2(
+          child: Pressionavel(
+            aoTocar: _procurarAdversario,
+            child: Container(
+              height: 56,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF4BE37A), Color(0xFF14A044)]),
+                border: Border.all(color: const Color(0xFFB8FFC9), width: 2),
+                boxShadow: const [BoxShadow(color: Color(0x8822C55E), blurRadius: 14), BoxShadow(color: Color(0x99000814), offset: Offset(0, 4), blurRadius: 6)],
+              ),
+              child: const Center(
                 child: FittedBox(
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Container(
-                      decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
-                      child: Icon(ic, color: cor, size: 20),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(txt, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white)),
+                    Icon(Icons.person_search_rounded, color: Colors.white, size: 30),
+                    SizedBox(width: 8),
+                    Text('PROCURAR ADVERSÁRIO', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Color(0xFF0B5A22), offset: Offset(0, 2), blurRadius: 2)])),
                   ]),
                 ),
               ),
-            ]),
+            ),
           ),
         ),
-      ]);
-    });
+      ]),
+    );
+  }
+
+  /// Vai direto para a busca de adversário do Trade Battle (partida rápida), como o botão da central.
+  Future<void> _procurarAdversario() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => BuscaTela(
+            api: widget.api,
+            rota: '/trade/fila',
+            titulo: 'Trade Battle · Online',
+            confronto: (id) => '/trade/salas/$id/confronto',
+            abrir: (id) => MaterialPageRoute<void>(builder: (_) => PartidaTela(api: widget.api, salaId: id)),
+            entrar: () => widget.api.post('/trade/fila', {'corrida': 'rapida'}))));
+    if (mounted) _carregar();
   }
 
   // ---- 3. botões grandes dos dois jogos (arte pronta, 510×192)
