@@ -430,7 +430,7 @@ class _PerfilTelaState extends State<PerfilTela> {
     final es = (d['estat'] as Map?) ?? const {};
     final taxa = (es['taxa'] as num?)?.toDouble();
     final jg = (d['jogos'] as Map?) ?? const {};
-    final t = (jg['trade'] as Map?) ?? const {}, k = (jg['ticker'] as Map?) ?? const {};
+    final t = (jg['trade'] as Map?) ?? const {};
     String pos(Object? p) => p == null ? '—' : '#$p';
     return _caixa(
       cor: const Color(0xFF1FB5A6),
