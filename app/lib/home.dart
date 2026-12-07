@@ -35,7 +35,6 @@ class HomeTela extends StatefulWidget {
 }
 
 const _verde = Color(0xFF2EE88A);
-const _vermelho = Color(0xFFFF4D5E);
 const _ouro = Color(0xFFF7C84A);
 const _azulBorda = Color(0xFF2E5AB0);
 const _texto2 = Color(0xFFC9D8FF);
