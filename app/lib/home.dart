@@ -15,6 +15,7 @@ import 'mercado.dart';
 import 'missoes.dart';
 import 'navegacao.dart';
 import 'ranking.dart' show RankingTela, rankingPedido;
+import 'setups.dart';
 import 'tour.dart';
 import 'trade.dart';
 
@@ -348,16 +349,48 @@ class _HomeTelaState extends State<HomeTela> {
   }
 
   // ---- 3. botões grandes dos dois jogos (arte pronta, 510×192)
-  Widget _jogos() => Center(
-        child: FractionallySizedBox(widthFactor: 0.62, child: TourAlvo(id: 'home_trade', child: _botaoJogo('assets/home/botao_trade.webp', () => _abrir(TradeTela(api: widget.api)), 0))),
-      );
+  Widget _jogos() => Row(children: [
+        Expanded(child: TourAlvo(id: 'home_trade', child: _botaoJogo('assets/home/botao_trade.webp', () => _abrir(TradeTela(api: widget.api)), 0))),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _botaoJogo('assets/home/botao_setup.webp', () => _abrir(SetupsTela(api: widget.api)), 1,
+              texto: const SizedBox()
+          ),
+        ),
+      ]);
 
-  Widget _botaoJogo(String arte, VoidCallback f, int i) => Pressionavel(
+  Widget _botaoJogo(String arte, VoidCallback f, int i, {Widget? texto}) => Pressionavel(
         aoTocar: f,
         child: Reflexo(
           raio: 18,
           atraso: Duration(milliseconds: 900 * i),
-          child: AspectRatio(aspectRatio: 510 / 192, child: Image.asset(arte, fit: BoxFit.fill)),
+          child: AspectRatio(
+            aspectRatio: 510 / 192,
+            child: LayoutBuilder(
+              builder: (ctx, c) => Stack(fit: StackFit.expand, children: [
+                Image.asset(arte, fit: BoxFit.fill),
+                if (texto != null)
+                  Positioned(
+                    left: c.maxWidth * 0.47,
+                    right: c.maxWidth * 0.05,
+                    top: c.maxHeight * 0.2,
+                    bottom: c.maxHeight * 0.2,
+                    child: Row(children: [
+                      Expanded(
+                        child: FittedBox(
+                          alignment: Alignment.centerLeft,
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                            _tituloJogo('ALTERAR', 22, cores: _branco),
+                            _tituloJogo('SETUP', 22),
+                          ]),
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right_rounded, color: Color(0xFFE6E9FF), size: 30, shadows: [Shadow(color: Colors.black54, offset: Offset(0, 2))]),
+                    ]),
+                  ),
+              ]),
+            ),
+          ),
         ),
       );
 
