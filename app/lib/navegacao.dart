@@ -10,14 +10,14 @@ import 'home.dart';
 import 'tour.dart';
 import 'loja.dart';
 import 'perfil.dart';
-import 'jogos.dart';
+import 'mercado.dart';
 import 'ranking.dart';
 import 'versao.dart';
 
 /// Itens da barra de baixo, na mesma ordem do app antigo: (nome, ícone 3D da arte da barra, ícone simples para a tela "em breve").
 const _itens = <(String, String, IconData)>[
   ('Início', 'assets/nav/inicio.webp', Icons.home_outlined),
-  ('Jogos', 'assets/nav/jogos.webp', Icons.sports_esports_outlined),
+  ('Negociar', 'assets/home/ic_grafico.webp', Icons.candlestick_chart_outlined),
   ('Aprender', 'assets/nav/aprender.webp', Icons.menu_book_outlined),
   ('Ranking', 'assets/nav/ranking.webp', Icons.emoji_events_outlined),
   ('Loja', 'assets/nav/loja.webp', Icons.shopping_cart_outlined),
@@ -26,7 +26,7 @@ const _itens = <(String, String, IconData)>[
 /// Pedido de troca de aba vindo de dentro de uma tela (ex.: "Jogar agora" da Home abre a aba Jogos).
 final abaPedida = ValueNotifier<int?>(null);
 
-/// Abre a aba [i] da barra de baixo (0 Início, 1 Jogos, 2 Aprender, 3 Ranking, 4 Loja).
+/// Abre a aba [i] da barra de baixo (0 Início, 1 Negociar, 2 Aprender, 3 Ranking, 4 Loja).
 void abrirAba(int i) => abaPedida.value = i;
 
 /// Partida aberta: o cabeçalho e a barra de baixo somem para o gráfico usar a tela inteira (a mesa tem o próprio botão de voltar).
@@ -79,7 +79,7 @@ class _PrincipalState extends State<Principal> {
 
   Widget _raiz(int i) {
     if (i == 0) return HomeTela(api: widget.api);
-    if (i == 1) return JogosTela(api: widget.api);
+    if (i == 1) return MercadoTela(api: widget.api);
     if (i == 2) return AprenderTela(api: widget.api);
     if (i == 3) return RankingTela(api: widget.api);
     if (i == 4) return LojaTela(api: widget.api);

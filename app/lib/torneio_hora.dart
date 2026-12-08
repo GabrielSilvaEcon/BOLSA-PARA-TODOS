@@ -141,6 +141,8 @@ class _TorneioHoraTelaState extends State<TorneioHoraTela> {
     final eu = d?['eu'] as Map?;
     final inscrito = d?['inscrito'] == true;
     final ant = d?['anterior'] as Map?;
+    final aberto = d?['aberto'] != false;           // entradas até hh:49:59
+    final emBreve = !inscrito && !aberto;           // depois disso: "começa em breve" com o tempo até a próxima hora
     return Scaffold(
       backgroundColor: const Color(0xFF081233),
       appBar: AppBar(
@@ -158,19 +160,26 @@ class _TorneioHoraTelaState extends State<TorneioHoraTela> {
                   padding: const EdgeInsets.all(14),
                   decoration: _painel(borda: _ouro),
                   child: Column(children: [
-                    Text('Torneio das ${d['inicio']} às ${d['fim']}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white)),
+                    Text(emBreve ? 'O torneio começará em breve' : 'Torneio das ${d['inicio']} às ${d['fim']}',
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white)),
                     const SizedBox(height: 6),
                     Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                       const Icon(Icons.timer_rounded, color: _ouro, size: 30),
                       const SizedBox(width: 8),
                       Text(_relogioTxt(_rest), style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w900, color: _ouro)),
                     ]),
-                    const Text('Quem tiver o maior lucro na hora vence. Jogue quantas partidas ao vivo quiser: o lucro soma.',
-                        textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Color(0xFFB5C8E6))),
+                    Text(
+                        emBreve
+                            ? 'Falta isso para o próximo torneio começar. As entradas abrem na hora cheia.'
+                            : 'Entradas até ${d['limite'] ?? ''}. Quem tiver o maior lucro na hora vence. Jogue quantas partidas ao vivo quiser: o lucro soma.',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 12, color: Color(0xFFB5C8E6))),
                   ]),
                 ),
                 const SizedBox(height: 12),
-                if (!inscrito)
+                if (emBreve)
+                  _botao('COMEÇA EM BREVE', Icons.hourglass_top_rounded, const [Color(0xFF4A5A80), Color(0xFF2A3658)], Colors.white70)
+                else if (!inscrito)
                   Pressionavel(
                     aoTocar: _ocupado ? null : _entrar,
                     child: _botao('ENTRAR · ${d['entrada'] ?? 10} TC', Icons.login_rounded, const [Color(0xFFFFD34A), Color(0xFFE08A0B)], const Color(0xFF3B2600)),

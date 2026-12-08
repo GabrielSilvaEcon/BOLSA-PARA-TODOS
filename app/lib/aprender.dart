@@ -9,7 +9,7 @@ import 'arte_cartao.dart';
 import 'grafico_didatico.dart';
 import 'navegacao.dart';
 import 'tour.dart';
-import 'trade.dart';
+import 'procurar.dart';
 
 /// Aprender (a Jornada do app antigo: jornada.py e jornada_player.py): trilha de unidades com lições curtas no estilo Duolingo.
 /// Nada fica trancado; o erro volta ao fim da fila (sem vidas) e vai para a revisão. XP só por estudar.
@@ -440,7 +440,7 @@ class _AreaTelaState extends State<AreaTela> {
 
   /// Fim da área de Trading: praticar no Trade Battle, com dinheiro virtual (opcional).
   Widget _praticar() => Pressionavel(
-        aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TradeTela(api: widget.api))),
+        aoTocar: () => procurarAdversario(context, widget.api),
         child: Container(
           height: 90,
           clipBehavior: Clip.antiAlias,

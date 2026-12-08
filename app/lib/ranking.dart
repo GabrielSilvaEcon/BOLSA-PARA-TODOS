@@ -7,7 +7,7 @@ import 'animacoes.dart';
 import 'aprender.dart' show FundoCidade;
 import 'api.dart';
 import 'escudo.dart';
-import 'navegacao.dart';
+import 'procurar.dart';
 
 /// Central de rankings (aba Ranking): abas grandes TRADE, CARTEIRA e TICKER BATTLE.
 /// No Trade: critérios Troféus, Lucro, Retorno, Melhor Trade, Pior Trade e Top 5, o card "Seu desempenho no Trade" e a classificação.
@@ -214,7 +214,7 @@ class _RankingTelaState extends State<RankingTela> {
                                                   : 'Ninguém venceu um duelo online do Ticker Battle ainda. Seja o primeiro!'),
                           const SizedBox(height: 8),
                           if (_jogo == 'trade' || _jogo == 'ticker')
-                            FilledButton.icon(onPressed: () => abrirAba(1), icon: const Icon(Icons.play_arrow_rounded), label: Text('Jogar ${_d?['nome'] ?? ''} online')),
+                            FilledButton.icon(onPressed: () => procurarAdversario(context, widget.api), icon: const Icon(Icons.play_arrow_rounded), label: Text('Jogar ${_d?['nome'] ?? ''} online')),
                         ] else ...[
                           _classificacao(linhas, total),
                           if (euFora) ...[

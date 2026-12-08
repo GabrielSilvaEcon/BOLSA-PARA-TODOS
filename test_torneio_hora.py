@@ -19,6 +19,8 @@ def mem(monkeypatch):
     monkeypatch.setattr(banco, "_cfg_prefixo", lambda pre, lim: [{"dados": v} for k, v in d.items() if k.startswith(pre)])
     monkeypatch.setattr(banco, "_h_conta", lambda e: "h_" + e)
     monkeypatch.setattr(API, "_rk_perfis", lambda: {})
+    from datetime import datetime
+    monkeypatch.setattr(API, "_agora_brt", lambda: datetime(2026, 12, 7, 10, 10, 0))   # dentro do horário de entrada
     return d
 
 
@@ -26,6 +28,19 @@ def test_sem_entrada_nao_joga_ao_vivo(mem):
     with pytest.raises(HTTPException) as ex:
         API.trade_vivo_nova(API.NovaVivo(moeda="BTC"), Q())
     assert ex.value.status_code == 409 and "10 TC" in ex.value.detail
+
+
+def test_entrada_fecha_aos_50_minutos(mem, monkeypatch):
+    from datetime import datetime
+    monkeypatch.setattr(API, "_agora_brt", lambda: datetime(2026, 12, 7, 10, 50, 0))
+    monkeypatch.setattr(TC, "debitar", lambda *a, **k: {})
+    with pytest.raises(HTTPException) as ex:
+        API.torneio_hora_entrar(Q())
+    assert ex.value.status_code == 409
+    r = API.torneio_hora(Q())
+    assert r["aberto"] is False and r["restante_s"] == 600
+    monkeypatch.setattr(API, "_agora_brt", lambda: datetime(2026, 12, 7, 10, 49, 59))
+    assert API.torneio_hora_entrar(Q())["inscrito"]
 
 
 def test_entrar_cobra_uma_vez_e_lucro_soma(mem, monkeypatch):

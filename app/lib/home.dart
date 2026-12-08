@@ -16,8 +16,7 @@ import 'navegacao.dart';
 import 'ranking.dart' show Pulso2, rankingPedido;
 import 'setups.dart';
 import 'tour.dart';
-import 'partida.dart';
-import 'ticker_online.dart' show BuscaTela;
+import 'procurar.dart';
 import 'torneio_hora.dart';
 
 /// Tela inicial (a "capa" do jogo), igual à arte de referência, sem rolagem:
@@ -382,16 +381,8 @@ class _HomeTelaState extends State<HomeTela> {
     );
   }
 
-  /// Vai direto para a busca de adversário do Trade Battle (partida rápida), como o botão da central.
   Future<void> _procurarAdversario() async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => BuscaTela(
-            api: widget.api,
-            rota: '/trade/fila',
-            titulo: 'Trade Battle · Online',
-            confronto: (id) => '/trade/salas/$id/confronto',
-            abrir: (id) => MaterialPageRoute<void>(builder: (_) => PartidaTela(api: widget.api, salaId: id)),
-            entrar: () => widget.api.post('/trade/fila', {'corrida': 'rapida'}))));
+    await procurarAdversario(context, widget.api);
     if (mounted) _carregar();
   }
 

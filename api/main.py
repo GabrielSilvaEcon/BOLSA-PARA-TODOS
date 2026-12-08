@@ -1431,6 +1431,7 @@ def trade_vivo_nova(d: NovaVivo, q: Quem = Depends(quem)) -> dict:
 # ---- TORNEIO DA HORA (o modo Ao vivo): começa toda hora cheia (horário de Brasília) e termina às hh:59:59, com ou sem jogadores.
 # Entrada de 10 TC por hora; dentro da hora a pessoa joga quantas partidas ao vivo quiser e o lucro delas soma. Vence quem tiver mais lucro.
 TRH_ENTRADA = 10
+TRH_LIMITE_MIN = 50                          # entrada só até hh:49:59; depois, "começa em breve" até a próxima hora
 CHAVE_TRH = "trh|{hora}|{h}"                 # {email, lucro, partidas, pids, entrou}
 
 
@@ -1442,6 +1443,10 @@ def _trh_hora(delta_h: int = 0) -> str:
 def _trh_restante_s() -> int:
     a = _agora_brt()
     return max(0, 3600 - (a.minute * 60 + a.second))
+
+
+def _trh_aberto() -> bool:
+    return _agora_brt().minute < TRH_LIMITE_MIN
 
 
 def _trh_inscrito(q: "Quem", hora: str) -> bool:
@@ -1481,7 +1486,7 @@ def torneio_hora(q: Quem = Depends(quem)) -> dict:
     ant = _trh_classificacao(_trh_hora(-1))
     venc = _rk_linha(1, ant[0].get("email") or "", perfis, q.email, ant[0].get("lucro") or 0) if ant else None
     return {"hora": hora, "inicio": hora[-2:] + ":00", "fim": hora[-2:] + ":59:59", "restante_s": _trh_restante_s(), "entrada": TRH_ENTRADA,
-            "inscrito": _trh_inscrito(q, hora), "total": len(linhas), "linhas": linhas[:100], "eu": next((x for x in linhas if x["eu"]), None),
+            "inscrito": _trh_inscrito(q, hora), "aberto": _trh_aberto(), "limite": hora[-2:] + ":49:59", "total": len(linhas), "linhas": linhas[:100], "eu": next((x for x in linhas if x["eu"]), None),
             "anterior": venc}
 
 
@@ -1491,6 +1496,8 @@ def torneio_hora_entrar(q: Quem = Depends(quem)) -> dict:
     hora = _trh_hora()
     if _trh_inscrito(q, hora):
         return torneio_hora(q)
+    if not _trh_aberto():
+        raise HTTPException(409, "As entradas deste torneio já fecharam (até hh:49:59). O próximo começa na hora cheia.")
     cid = q.conta.get("id")
     try:
         TC.debitar(cid, TRH_ENTRADA, "torneio:hora", f"Entrada no Torneio das {hora[-2:]}h", f"trh:{cid}:{hora}", hora)
