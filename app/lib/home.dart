@@ -215,19 +215,15 @@ class _HomeTelaState extends State<HomeTela> {
       ),
       const SizedBox(height: 10),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(flex: 70, child: _cartaoJogador()),
+        Expanded(child: _cartaoJogador()),
         const SizedBox(width: 8),
-        Expanded(
-          flex: 30,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              _quadrado(Icons.person_rounded, 'Amigos', () => _abrir(SocialTela(api: widget.api))),
-              _quadrado(Icons.newspaper_rounded, 'Notícias', () => _abrir(const EmBreveTela(titulo: 'Notícias', icone: Icons.newspaper_rounded))),
-              _quadrado(Icons.more_horiz_rounded, 'Mais', _mais, aviso: _nMensagens),
-            ]),
-          ),
-        ),
+        Column(children: [
+          _quadrado(Icons.person_rounded, 'Amigos', () => _abrir(SocialTela(api: widget.api))),
+          const SizedBox(height: 6),
+          _quadrado(Icons.newspaper_rounded, 'Notícias', () => _abrir(const EmBreveTela(titulo: 'Notícias', icone: Icons.newspaper_rounded))),
+          const SizedBox(height: 6),
+          _quadrado(Icons.more_horiz_rounded, 'Mais', _mais, aviso: _nMensagens),
+        ]),
       ]),
     ]);
   }
@@ -351,7 +347,7 @@ class _HomeTelaState extends State<HomeTela> {
               // nome
               Positioned(
                 left: cw * lado.$2,
-                width: cw * 0.36,
+                width: cw * 0.33,
                 bottom: barraH * 0.42,
                 height: barraH * 0.36,
                 child: FittedBox(
@@ -384,12 +380,12 @@ class _HomeTelaState extends State<HomeTela> {
 
   /// Por liga: (largura/altura da faixa, onde começa o nome, onde começa o texto da liga, cor do texto).
   static const _ligas = <String, (double, double, double, Color)>{
-    'bronze': (900 / 152, 0.07, 0.70, Color(0xFFFFA65C)),
-    'prata': (900 / 133, 0.065, 0.645, Color(0xFFE3E8F2)),
-    'ouro': (900 / 123, 0.065, 0.645, Color(0xFFFFC93C)),
-    'platina': (900 / 125, 0.065, 0.645, Color(0xFF9FF0F0)),
-    'diamante': (900 / 121, 0.065, 0.645, Color(0xFF8FC8FF)),
-    'lenda': (900 / 134, 0.065, 0.66, Color(0xFFFFC93C)),
+    'bronze': (771 / 152, 0.08, 0.675, Color(0xFFFFA65C)),
+    'prata': (807 / 133, 0.071, 0.61, Color(0xFFE3E8F2)),
+    'ouro': (807 / 123, 0.071, 0.61, Color(0xFFFFC93C)),
+    'platina': (807 / 125, 0.071, 0.61, Color(0xFF9FF0F0)),
+    'diamante': (807 / 121, 0.071, 0.61, Color(0xFF8FC8FF)),
+    'lenda': (816 / 134, 0.071, 0.63, Color(0xFFFFC93C)),
   };
 
   static String _romano(int n) => const ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][(n.clamp(1, 10)) - 1];
