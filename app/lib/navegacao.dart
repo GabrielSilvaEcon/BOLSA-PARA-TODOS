@@ -50,6 +50,10 @@ class _PrincipalState extends State<Principal> {
   int _aba = 0;
   final _chaves = List.generate(_itens.length, (_) => GlobalKey<NavigatorState>());
 
+  /// Quantas telas estão empilhadas na aba Início: na tela inicial (só 1), o cabeçalho some e a arte vai de ponta a ponta.
+  late final _pilhaInicio = _Pilha(_redesenhar);
+  bool get _semCabecalho => _aba == 0 && _pilhaInicio.n <= 1;
+
   @override
   void initState() {
     super.initState();
@@ -134,12 +138,12 @@ class _PrincipalState extends State<Principal> {
         backgroundColor: const Color(0xFF0A1A45),
         body: Column(
           children: [
-            if (modoJogo.value == 0) SafeArea(bottom: false, child: Cabecalho(api: widget.api, abrirAlertas: _abrirAlertas, abrirPerfil: _abrirPerfil)),
+            if (modoJogo.value == 0 && !_semCabecalho) SafeArea(bottom: false, child: Cabecalho(api: widget.api, abrirAlertas: _abrirAlertas, abrirPerfil: _abrirPerfil)),
             if (modoJogo.value == 0) const AvisoVersao(),
             Expanded(
               child: MediaQuery.removePadding(
                 context: context,
-                removeTop: modoJogo.value == 0,
+                removeTop: modoJogo.value == 0 && !_semCabecalho,
                 child: IndexedStack(
                   index: _aba,
                   children: [
@@ -149,6 +153,7 @@ class _PrincipalState extends State<Principal> {
                         enabled: i == _aba,
                         child: Navigator(
                           key: _chaves[i],
+                          observers: [if (i == 0) _pilhaInicio],
                           onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => _raiz(i)),
                         ),
                       ),
@@ -274,6 +279,24 @@ class _PrincipalState extends State<Principal> {
     ),
     );
   }
+}
+
+/// Conta as telas da pilha de uma aba (avisa quando muda).
+class _Pilha extends NavigatorObserver {
+  _Pilha(this.mudou);
+  final VoidCallback mudou;
+  int n = 0;
+  void _troca(int d) {
+    n += d;
+    WidgetsBinding.instance.addPostFrameCallback((_) => mudou());
+  }
+
+  @override
+  void didPush(Route route, Route? previousRoute) => _troca(1);
+  @override
+  void didPop(Route route, Route? previousRoute) => _troca(-1);
+  @override
+  void didRemove(Route route, Route? previousRoute) => _troca(-1);
 }
 
 /// Aba que ainda não foi feita no app novo: avisa que está a caminho.
