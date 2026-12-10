@@ -11,7 +11,6 @@ import 'cenario.dart';
 import 'mensagens.dart';
 import 'navegacao.dart';
 import 'perfil.dart';
-import 'social.dart';
 import 'setups.dart';
 import 'tour.dart';
 import 'procurar.dart';
@@ -104,9 +103,12 @@ class _HomeTelaState extends State<HomeTela> {
   Widget _cena(double w, double h) {
     // A arte cobre a tela toda, presa embaixo; as laterais perdem no máximo 2% cada; se sobrar altura, o céu de cima completa.
     final s = math.min(math.max(w / _aw, h / _ah), w / (_aw * 0.96));
-    final topoArte = h - _ah * s;
-    final esq = (w - _aw * s) / 2;
     final topo = MediaQuery.paddingOf(context).top;
+    // a ilha sobe para perto do topo (o céu de cima da arte fica atrás da barrinha e do cartão); se a tela for curta, a arte
+    // fica presa embaixo para os botões não sumirem; se sobrar espaço embaixo, a rua da arte completa
+    final topoArte = math.min(topo + 112 - 150 * s, h - _ah * s);
+    final fimArte = topoArte + _ah * s;
+    final esq = (w - _aw * s) / 2;
     Positioned na(double cx, double cy, double ww, double hh, Widget filho) =>
         Positioned(left: esq + (cx - ww / 2) * s, top: topoArte + (cy - hh / 2) * s, width: ww * s, height: hh * s, child: filho);
     Widget botao(String arte, VoidCallback f, {String? tour}) {
@@ -124,6 +126,8 @@ class _HomeTelaState extends State<HomeTela> {
           Positioned(left: esq, width: _aw * s, top: topoArte, height: _ah * s, child: Image.asset('assets/home/n_fundo_limpo.webp', fit: BoxFit.fill)),
           if (topoArte > 0)
             Positioned(left: 0, right: 0, top: 0, height: topoArte + 30 * s, child: Image.asset('assets/home/n_ceu_home.webp', fit: BoxFit.fill)),
+          if (fimArte < h)
+            Positioned(left: 0, right: 0, top: fimArte - 2, bottom: 0, child: Image.asset('assets/home/n_rua_home.webp', fit: BoxFit.fill)),
           // Cenário e Carteira, menores, ao lado da ilha
           na(760, 360, 112, 112, botao('assets/home/n_btn_cenario.webp', () => _abrir(CenarioTela(api: widget.api)))),
           na(760, 485, 112, 112, botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api)))),
@@ -246,11 +250,11 @@ class _HomeTelaState extends State<HomeTela> {
         Transform.translate(offset: const Offset(-10, 0), child: SizedBox(width: w * 0.66, child: _cartaoJogador())),
         const Spacer(),
         Padding(padding: const EdgeInsets.only(top: 8), child: Row(children: [
-          _quadrado(Icons.person_rounded, 'Amigos', () => _abrir(SocialTela(api: widget.api))),
-          const SizedBox(width: 5),
-          _quadrado(Icons.newspaper_rounded, 'Notícias', () => _abrir(const EmBreveTela(titulo: 'Notícias', icone: Icons.newspaper_rounded))),
-          const SizedBox(width: 5),
-          _quadrado(Icons.more_horiz_rounded, 'Mais', _mais, aviso: _nMensagens),
+          _botaoArte('assets/home/n_btn_perfil.webp', 'Perfil', _perfil),
+          const SizedBox(width: 4),
+          _botaoArte('assets/home/n_btn_noticias.webp', 'Notícias', () => _abrir(const EmBreveTela(titulo: 'Notícias', icone: Icons.newspaper_rounded))),
+          const SizedBox(width: 4),
+          _botaoArte('assets/home/n_btn_mais.webp', 'Mais', _mais, aviso: _nMensagens),
         ])),
       ]),
     ]);
@@ -289,28 +293,18 @@ class _HomeTelaState extends State<HomeTela> {
         ]),
       );
 
-  /// Botão quadrado pequeno (Amigos, Notícias, "...").
-  Widget _quadrado(IconData ic, String rotulo, VoidCallback f, {int aviso = 0}) => Semantics(
+  /// Botão pequeno com arte (Perfil, Notícias, "Mais"), com o número de mensagens não lidas no "Mais".
+  Widget _botaoArte(String arte, String rotulo, VoidCallback f, {int aviso = 0}) => Semantics(
         button: true,
         label: rotulo,
         child: Pressionavel(
           aoTocar: f,
           child: Stack(clipBehavior: Clip.none, children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(11),
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF14317A), Color(0xFF0A1B4D)]),
-                border: Border.all(color: const Color(0xFF4FA3FF), width: 1.6),
-                boxShadow: const [BoxShadow(color: Color(0x884FA3FF), blurRadius: 8)],
-              ),
-              child: Icon(ic, color: const Color(0xFFE6F0FF), size: 21),
-            ),
+            Image.asset(arte, width: 34, height: 34, fit: BoxFit.contain),
             if (aviso > 0)
               Positioned(
                 top: -5,
-                right: -5,
+                right: -4,
                 child: Container(
                   constraints: const BoxConstraints(minWidth: 18),
                   height: 18,
