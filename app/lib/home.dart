@@ -73,6 +73,7 @@ class _HomeTelaState extends State<HomeTela> {
             ),
           ),
           SafeArea(
+            bottom: false,
             child: _carregando && _eu == null
                 ? Padding(padding: const EdgeInsets.all(10), child: _esqueleto())
                 : _erro != null && _eu == null
@@ -89,7 +90,9 @@ class _HomeTelaState extends State<HomeTela> {
   static const _aw = 841.0, _ah = 1170.0;
 
   Widget _cena(double w, double h) {
-    final s = math.min(w / _aw, h / _ah);                // a arte inteira cabe na tela, presa embaixo
+    // A arte cobre a tela toda (sem faixas azuis nas laterais nem embaixo), presa embaixo. Para não cortar os botões
+    // das pontas, as laterais perdem no máximo 2% cada; se ainda sobrar altura, o céu de cima completa.
+    final s = math.min(math.max(w / _aw, h / _ah), w / (_aw * 0.96));
     final altura = h;
     final topoArte = altura - _ah * s;
     final esq = (w - _aw * s) / 2;
@@ -103,10 +106,9 @@ class _HomeTelaState extends State<HomeTela> {
         height: altura,
         child: Stack(children: [
           Positioned(left: esq, width: _aw * s, top: topoArte, height: _ah * s, child: Image.asset('assets/home/n_fundo_home.webp', fit: BoxFit.fill)),
-          // emenda suave entre o céu de cima e o topo da arte
-          Positioned(left: esq, width: _aw * s, top: topoArte - 1, height: 90 * s, child: const DecoratedBox(
-            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF000B70), Color(0x00000B70)])),
-          )),
+          // celular comprido: o céu da arte esticado até o topo, para não sobrar faixa escura
+          if (topoArte > 0)
+            Positioned(left: 0, right: 0, top: 0, height: topoArte + 30 * s, child: Image.asset('assets/home/n_ceu_home.webp', fit: BoxFit.fill)),
           // Cenário e Carteira já estão desenhados na arte: só a área de toque
           na(683, 275, 140, 140, toque(() => _abrir(CenarioTela(api: widget.api)))),
           na(683, 440, 140, 140, toque(() => _abrir(CarteiraTela(api: widget.api)))),
