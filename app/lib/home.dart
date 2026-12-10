@@ -35,6 +35,7 @@ class HomeTela extends StatefulWidget {
 class _HomeTelaState extends State<HomeTela> {
   Map<String, dynamic>? _eu, _home;
   int _nMensagens = 0;
+  Map _cart = const {}; // /carteira: patrimônio em T\$
   String? _erro;
   bool _carregando = true;
 
@@ -52,6 +53,9 @@ class _HomeTelaState extends State<HomeTela> {
     try {
       widget.api.get('/mensagens/contagem').then((r) {
         if (mounted) setState(() => _nMensagens = (r['n'] as num?)?.toInt() ?? 0);
+      }).catchError((_) {});
+      widget.api.get('/carteira').then((r) {
+        if (mounted) setState(() => _cart = r);
       }).catchError((_) {});
       widget.api.get('/home').then((r) {
         if (mounted) setState(() => _home = r);
@@ -153,7 +157,7 @@ class _HomeTelaState extends State<HomeTela> {
         child: Row(children: [
           // nível + XP (sem foto)
           Expanded(
-            flex: 11,
+            flex: 10,
             child: Stack(clipBehavior: Clip.none, alignment: Alignment.centerLeft, children: [
               Container(
                 margin: const EdgeInsets.only(left: 18),
@@ -183,10 +187,33 @@ class _HomeTelaState extends State<HomeTela> {
               _selo('${nivel?['nivel'] ?? '—'}'),
             ]),
           ),
-          const SizedBox(width: 10),
-          // moedas: valor, moeda e "+"
+          const SizedBox(width: 6),
+          // saldo total da Carteira (T\$)
           Expanded(
             flex: 8,
+            child: GestureDetector(
+              onTap: () => _abrir(CarteiraTela(api: widget.api)),
+              child: Container(
+                height: 28,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                decoration: BoxDecoration(color: const Color(0xCC071233), borderRadius: BorderRadius.circular(7), border: Border.all(color: const Color(0x663F8CFF))),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text.rich(
+                    TextSpan(children: [
+                      const TextSpan(text: 'T\$ ', style: TextStyle(fontSize: 13, color: Color(0xFF7CFFB0))),
+                      TextSpan(text: _cart['patrimonio'] is num ? _inteiro(_cart['patrimonio'] as num) : '—', style: const TextStyle(fontSize: 17, color: Colors.white)),
+                    ]),
+                    style: const TextStyle(fontWeight: FontWeight.w900, shadows: _contorno),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          // moedas: valor, moeda e "+"
+          Expanded(
+            flex: 7,
             child: TourAlvo(
               id: 'cab_moedas',
               child: GestureDetector(
@@ -215,15 +242,16 @@ class _HomeTelaState extends State<HomeTela> {
       ),
       const SizedBox(height: 10),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: _cartaoJogador()),
-        const SizedBox(width: 8),
-        Column(children: [
+        // cartão menor, encostado no canto esquerdo da tela (passa por cima da margem)
+        Transform.translate(offset: const Offset(-10, 0), child: SizedBox(width: w * 0.66, child: _cartaoJogador())),
+        const Spacer(),
+        Padding(padding: const EdgeInsets.only(top: 8), child: Row(children: [
           _quadrado(Icons.person_rounded, 'Amigos', () => _abrir(SocialTela(api: widget.api))),
-          const SizedBox(height: 6),
+          const SizedBox(width: 5),
           _quadrado(Icons.newspaper_rounded, 'Notícias', () => _abrir(const EmBreveTela(titulo: 'Notícias', icone: Icons.newspaper_rounded))),
-          const SizedBox(height: 6),
+          const SizedBox(width: 5),
           _quadrado(Icons.more_horiz_rounded, 'Mais', _mais, aviso: _nMensagens),
-        ]),
+        ])),
       ]),
     ]);
   }
@@ -323,7 +351,7 @@ class _HomeTelaState extends State<HomeTela> {
     if (escolha == 'cfg') await _perfil();
   }
 
-  /// Cartão do jogador: ilustração em cima e a faixa da liga com o nome e a liga (toque abre o perfil).
+  /// Cartão do jogador: a faixa da liga com o nome e a liga (toque abre o perfil).
   Widget _cartaoJogador() {
     final dv = _div;
     final id = '${dv['id'] ?? 'bronze'}';
@@ -338,11 +366,9 @@ class _HomeTelaState extends State<HomeTela> {
         child: LayoutBuilder(builder: (ctx, c) {
           final cw = c.maxWidth;
           final barraH = cw / lado.$1;
-          final ilH = cw * 196 / 900 * 0.86;
           return SizedBox(
-            height: ilH * 0.78 + barraH,
+            height: barraH,
             child: Stack(clipBehavior: Clip.none, children: [
-              Positioned(left: cw * 0.06, width: cw * 0.86, top: 0, height: ilH, child: Image.asset('assets/home/liga_ilustra.webp', fit: BoxFit.fill)),
               Positioned(left: 0, right: 0, bottom: 0, height: barraH, child: Image.asset('assets/home/liga_$id.webp', fit: BoxFit.fill)),
               // nome
               Positioned(
@@ -380,7 +406,7 @@ class _HomeTelaState extends State<HomeTela> {
 
   /// Por liga: (largura/altura da faixa, onde começa o nome, onde começa o texto da liga, cor do texto).
   static const _ligas = <String, (double, double, double, Color)>{
-    'bronze': (771 / 152, 0.08, 0.675, Color(0xFFFFA65C)),
+    'bronze': (771 / 140, 0.08, 0.675, Color(0xFFFFA65C)),
     'prata': (807 / 133, 0.071, 0.61, Color(0xFFE3E8F2)),
     'ouro': (807 / 123, 0.071, 0.61, Color(0xFFFFC93C)),
     'platina': (807 / 125, 0.071, 0.61, Color(0xFF9FF0F0)),
