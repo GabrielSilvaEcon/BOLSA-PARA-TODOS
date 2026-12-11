@@ -259,17 +259,8 @@ class _MercadoTelaState extends State<MercadoTela> {
     super.dispose();
   }
 
-  Object? _saldo; // patrimônio da Carteira simulada, em T$
-
-  Future<void> _carregarSaldo() async {
-    try {
-      final c = await widget.api.get('/carteira');
-      if (mounted) setState(() => _saldo = c['patrimonio']);
-    } catch (_) {}
-  }
 
   Future<void> _carregar() async {
-    _carregarSaldo();
     try {
       final r = await widget.api.get('/mercado');
       if (mounted) {
@@ -359,13 +350,10 @@ class _MercadoTelaState extends State<MercadoTela> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 720),
                 child: ListView(controller: _rolagem, padding: const EdgeInsets.fromLTRB(12, 8, 12, 30), children: [
-                  _cabecalho(context, widget.api, 'Pesquisar Ativos', _saldo),
-                  Entrada(ordem: 0, child: _campoBusca()),
-                  if (_achados != null || _buscando) Entrada(ordem: 0, child: _resultados()),
-                  const SizedBox(height: 12),
-                  Entrada(ordem: 1, child: _fileiraAbas()),
+                  Entrada(ordem: 0, child: _fileiraAbas()),
                   const SizedBox(height: 6),
                   Entrada(ordem: 1, child: _heroi()),
+                  if (_achados != null || _buscando) Entrada(ordem: 0, child: _resultados()),
                   if (d == null && _erro == null) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: _ciano))),
                   if (d == null && _erro != null)
                     Padding(
@@ -399,7 +387,12 @@ class _MercadoTelaState extends State<MercadoTela> {
   Widget _campoBusca() => Row(children: [
         Expanded(
           child: Container(
-            decoration: _neonBox(_neon, 16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              color: const Color(0xE60A1638),
+              border: Border.all(color: const Color(0xFF3FB8FF), width: 1.6),
+              boxShadow: const [BoxShadow(color: Color(0x803FB8FF), blurRadius: 14)],
+            ),
             child: TextField(
               controller: _busca,
               focusNode: _foco,
@@ -409,7 +402,7 @@ class _MercadoTelaState extends State<MercadoTela> {
               decoration: InputDecoration(
                 border: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                prefixIcon: const Icon(Icons.search_rounded, color: Colors.white, size: 28),
+                prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF6CD3FF), size: 26),
                 suffixIcon: _busca.text.isEmpty
                     ? null
                     : IconButton(
@@ -418,42 +411,13 @@ class _MercadoTelaState extends State<MercadoTela> {
                           _busca.clear();
                           _digitou('');
                         }),
-                hintText: 'Buscar ativos (ex: PETR4, VALE3, BTC...)',
+                hintText: 'Pesquisar ativo (ex: PETR4, VALE3)',
                 hintStyle: const TextStyle(color: Color(0xFFA9B8E8), fontWeight: FontWeight.w500),
               ),
             ),
           ),
         ),
-        const SizedBox(width: 8),
-        Semantics(
-          button: true,
-          label: 'Filtrar por tipo',
-          child: Pressionavel(
-            aoTocar: _filtro,
-            child: Container(width: 52, height: 52, decoration: _neonBox(_neon, 14), child: const Icon(Icons.tune_rounded, color: Colors.white, size: 28)),
-          ),
-        ),
       ]);
-
-  /// Filtro: escolhe o tipo de ativo (as mesmas abas, numa folha).
-  void _filtro() => showModalBottomSheet<void>(
-        context: context,
-        backgroundColor: const Color(0xFF0A1446),
-        builder: (ctx) => SafeArea(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Padding(padding: EdgeInsets.all(14), child: Text('Filtrar por tipo', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white))),
-            for (final (id, rot, _) in _abas)
-              ListTile(
-                leading: Icon(_aba == id ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: _ouro),
-                title: Text(rot, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  _trocarAba(id);
-                },
-              ),
-          ]),
-        ),
-      );
 
   Widget _resultados() {
     final r = _achados ?? const [];
@@ -515,14 +479,23 @@ class _MercadoTelaState extends State<MercadoTela> {
         ],
       ]);
 
-  Widget _heroi() => AspectRatio(
-        aspectRatio: 1055 / 382,
-        child: Semantics(
-          button: true,
-          label: 'Começar a análise: buscar um ativo',
-          child: GestureDetector(onTap: () => _foco.requestFocus(), child: Image.asset('assets/mercado/heroi.webp', fit: BoxFit.cover)),
+  /// Herói da referência: touro x urso, "Comece sua análise!" e o campo de busca logo abaixo, sumindo no fundo.
+  Widget _heroi() => Column(children: [
+        ShaderMask(
+          shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Colors.white, Colors.transparent], stops: [0, 0.7, 1]).createShader(r),
+          blendMode: BlendMode.dstIn,
+          child: AspectRatio(aspectRatio: 1055 / (382 * 0.62), child: Image.asset('assets/mercado/heroi_arte.webp', fit: BoxFit.cover)),
         ),
-      );
+        Transform.translate(
+          offset: const Offset(0, -26),
+          child: Column(children: [
+            const Text('Comece sua análise!', textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Colors.black87, blurRadius: 6)])),
+            const Text('Avalie se o ativo está bom ou ruim', textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, color: Color(0xFFC9D6F5), shadows: [Shadow(color: Colors.black87, blurRadius: 4)])),
+            const SizedBox(height: 10),
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 26), child: _campoBusca()),
+          ]),
+        ),
+      ]);
 
   static const _visualDestaque = {
     'Ibovespa': ('ic_ibov', Color(0xFF22D36B)),
@@ -543,9 +516,9 @@ class _MercadoTelaState extends State<MercadoTela> {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(cor, const Color(0xFF0A1240), 0.72)!, const Color(0xFF0A1240)]),
-        border: Border.all(color: cor, width: 1.8),
-        boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.5), blurRadius: 12)],
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF0142146), Color(0xF00B1433)]),
+        border: Border.all(color: const Color(0xFF34467A), width: 1.4),
+        boxShadow: const [BoxShadow(color: Color(0x66000814), blurRadius: 8, offset: Offset(0, 3))],
       ),
       child: Stack(children: [
         Positioned(left: 0, right: 0, bottom: 0, height: 40, child: CustomPaint(painter: _Tendencia(v is num ? (v >= 0 ? _verde : _vermelho) : cor, sobe))),
@@ -566,9 +539,8 @@ class _MercadoTelaState extends State<MercadoTela> {
     );
   }
 
-  Widget _destaques(List<Map> itens) => Container(
-        padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
-        decoration: _neonBox(),
+  Widget _destaques(List<Map> itens) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 0, 0, 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _tituloPainel('ic_estrela', 'Destaques do Mercado',
               direita: _pilula(_todosDestaques ? 'Ver menos' : 'Ver todos', () => setState(() => _todosDestaques = !_todosDestaques))),
@@ -604,9 +576,8 @@ class _MercadoTelaState extends State<MercadoTela> {
       itens = ((d[chave] as List?) ?? const []).cast<Map>();
     }
     final rolar = ScrollController();
-    return Container(
-      padding: const EdgeInsets.fromLTRB(10, 10, 6, 12),
-      decoration: _neonBox(),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 0, 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _tituloPainel('ic_fogo', _tituloAba[_aba]!),
         Padding(padding: const EdgeInsets.only(bottom: 8, left: 2), child: Text(_descAba(d), style: const TextStyle(fontSize: 12, color: Color(0xFFB9C6F0)))),
@@ -652,7 +623,6 @@ class _MercadoTelaState extends State<MercadoTela> {
   Widget _ficha(Map e) {
     final tesouro = e['tipo'] == 'tesouro';
     final v = e['var'];
-    final cor = v is num ? (v >= 0 ? const Color(0xFF1FBF5B) : const Color(0xFFE5394F)) : const Color(0xFF2B6CD9);
     final codigo = tesouro ? '${e['titulo']}'.replaceFirst('Tesouro ', '') : '${e['ticker']}';
     return Pressionavel(
       aoTocar: () => _abrir(e),
@@ -661,8 +631,8 @@ class _MercadoTelaState extends State<MercadoTela> {
         padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
-          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(cor, const Color(0xFF0A1240), 0.7)!, const Color(0xFF0A1240)]),
-          border: Border.all(color: cor, width: 1.5),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF0142146), Color(0xF00B1433)]),
+          border: Border.all(color: const Color(0xFF34467A), width: 1.4),
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           tesouro ? _ic('ic_tesouro', 38) : logoAtivo(e['logo'], '${e['ticker']}', tam: 40),
