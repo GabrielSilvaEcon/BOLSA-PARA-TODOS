@@ -16,6 +16,7 @@ import 'portal.dart';
 import 'setups.dart';
 import 'tour.dart';
 import 'procurar.dart';
+import 'ranking.dart' show DivisoesTela;
 import 'torneio_hora.dart';
 
 /// Tela inicial (a "capa" do jogo), igual à arte de referência, sem rolagem:
@@ -144,6 +145,8 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
               child: AnimatedBuilder(animation: _pulso, builder: (_, __) => ArenaCena(liga: liga, energia: 0.22, tempo: _pulso.value * 10)),
             ),
           ),
+          // tocar na arena abre a torre de degraus da liga (Divisões)
+          Positioned(left: p.x, top: p.y, width: p.larg, height: p.alt, child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: _divisoes)),
           // Cenário e Carteira ao lado da arena (mesmo tamanho, 12 entre eles)
           Positioned(left: xAt, top: yAt, width: at, height: at, child: botao('assets/home/n_btn_cenario.webp', () => _abrir(CenarioTela(api: widget.api)))),
           Positioned(left: xAt, top: yAt + at + Ds.e12, width: at, height: at, child: botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api)))),
@@ -396,6 +399,16 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
     }
     final e = '${conta['email'] ?? ''}';
     return e.contains('@') ? e.split('@').first : 'Jogador';
+  }
+
+  Future<void> _divisoes() async {
+    try {
+      final t = await widget.api.get('/trofeus');
+      if (!mounted) return;
+      await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => DivisoesTela(t: t, jogo: 'trade')));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Não foi possível abrir as divisões. Tente de novo.')));
+    }
   }
 
   Map get _div => ((_home?['competicao'] as Map?)?['divisao'] as Map?) ?? const {};
