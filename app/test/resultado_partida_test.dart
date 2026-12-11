@@ -59,7 +59,7 @@ Future<void> _ve(WidgetTester t, List<String> textos) async {
 }
 
 Future<void> _aba(WidgetTester t, String nome) async {
-  await t.tap(find.text(nome));
+  await t.tap(find.text(nome).last);
   await t.pump(const Duration(milliseconds: 500));
 }
 
