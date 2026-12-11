@@ -39,7 +39,7 @@ class Arena {
     final alt = math.min(w * 0.68 / d.aspecto, livre * 0.9);
     final larg = alt * d.aspecto;
     final x = (w - larg) / 2;
-    final y = cima + math.max(0.0, (livre - alt) / 2);
+    final y = math.max(cima, g.topoBaixo - alt * 0.92); // a arena desce até logo acima dos botões de baixo (o céu fica em cima)
     return (x: x, y: y, larg: larg, alt: alt, porta: Offset(x + larg * d.porta.dx, y + alt * d.porta.dy));
   }
 
