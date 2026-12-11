@@ -1121,7 +1121,7 @@ class _AcaoTelaState extends State<AcaoTela> {
         button: true,
         label: 'Comprar ativo na Carteira simulada',
         child: Pressionavel(
-          aoTocar: () => abrirJanela(context, CompraTela(api: widget.api, ativoInicial: widget.ticker), telaInteira: true),
+          aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CompraTela(api: widget.api, ativoInicial: widget.ticker))),
           child: Container(
             height: 62,
             decoration: BoxDecoration(

@@ -113,7 +113,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
   }
 
   Future<void> _abrirCompra(String lado) async {
-    final ok = await abrirJanela<bool>(context, CompraTela(api: widget.api, ladoInicial: lado), telaInteira: true);
+    final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => CompraTela(api: widget.api, ladoInicial: lado)));
     if (ok == true) _carregar();
     if (ok == true && lado == 'C') Tour.evento('compra'); // tour guiado: primeira compra
   }
