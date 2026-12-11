@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'animacoes.dart';
 import 'api.dart';
 import 'carteira.dart';
+import 'cla/cla_inicio.dart' show ClaInicio;
 import 'ds.dart';
 import 'cenario.dart';
 import 'mensagens.dart';
@@ -137,7 +138,9 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
       x += l + Ds.e8;
     }
     // atalhos laterais: coluna à direita, centrada na porta da arena
-    final at = g.atalho, xAt = w - Ds.margem - at, yAt = (p.y + p.alt * 0.62 - at - Ds.e12 / 2).clamp(g.livreIni, g.livreFim - 2 * at - Ds.e12); // na altura do meio/baixo da arena
+    // atalhos laterais nos pontos combinados: Cenário e Carteira à esquerda, Clã à direita (fração da área entre o topo e os botões)
+    final at = g.atalho;
+    double yAt(double f) => topo + f * (g.topoBaixo - topo) - at / 2;
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       child: SizedBox(
@@ -152,9 +155,10 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
           ),
           // tocar na arena abre a torre de degraus da liga (Divisões)
           Positioned(left: p.x, top: p.y, width: p.larg, height: p.alt, child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: _divisoes)),
-          // Cenário e Carteira ao lado da arena (mesmo tamanho, 12 entre eles)
-          Positioned(left: xAt, top: yAt, width: at, height: at, child: botao('assets/home/n_btn_cenario.webp', () => _abrir(CenarioTela(api: widget.api), janela: true))),
-          Positioned(left: xAt, top: yAt + at + Ds.e12, width: at, height: at, child: botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api), janela: true))),
+          // Cenário e Carteira na lateral esquerda; Clã na direita
+          Positioned(left: Ds.margem / 2, top: yAt(0.41), width: at, height: at, child: botao('assets/home/n_btn_cenario.webp', () => _abrir(CenarioTela(api: widget.api), janela: true))),
+          Positioned(left: Ds.margem / 2, top: yAt(0.58), width: at, height: at, child: botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api), janela: true))),
+          Positioned(right: Ds.margem / 2, top: yAt(0.60), width: at, height: at, child: Pressionavel(aoTocar: () => _abrir(ClaInicio(api: widget.api)), child: const _BotaoCla())),
           // os três botões de baixo (16 acima do menu fixo)
           Positioned(left: xs[0], top: g.topoBaixo, width: larguras[0], height: hb, child: botao('assets/home/n_btn_setups.webp', () => _abrir(SetupsTela(api: widget.api)))),
           Positioned(left: xs[1], top: g.topoBaixo, width: larguras[1], height: hb, child: botao('assets/home/n_btn_procurar.webp', () => procurarAdversario(context, widget.api), tour: 'home_rank')),
@@ -438,4 +442,35 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
           TextButton(onPressed: () => Supabase.instance.client.auth.signOut(), child: const Text('Sair')),
         ]),
       );
+}
+
+
+/// Botão Clã (mesmo formato dos atalhos de arte: quadrado azul com brilho, escudo dourado e o nome embaixo).
+class _BotaoCla extends StatelessWidget {
+  const _BotaoCla();
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (ctx, c) {
+        final t = c.maxWidth;
+        return Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(t * 0.18),
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3E8BFF), Color(0xFF0D3AA8)]),
+            border: Border.all(color: const Color(0xFF0A1E5C), width: t * 0.035),
+            boxShadow: const [BoxShadow(color: Color(0x992F8BFF), blurRadius: 8), BoxShadow(color: Color(0x88000000), blurRadius: 4, offset: Offset(0, 3))],
+          ),
+          child: Container(
+            margin: EdgeInsets.all(t * 0.03),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(t * 0.15), border: Border.all(color: const Color(0xAA9FD0FF), width: t * 0.02)),
+            child: Column(children: [
+              SizedBox(height: t * 0.08),
+              Expanded(child: Image.asset('assets/cla/kit_icone_escudo.webp', fit: BoxFit.contain)),
+              Padding(
+                padding: EdgeInsets.only(bottom: t * 0.07, top: t * 0.02),
+                child: Text('Clã', style: TextStyle(fontSize: t * 0.2, fontWeight: FontWeight.w900, color: Colors.white, height: 1, shadows: Ds.sombraTexto)),
+              ),
+            ]),
+          ),
+        );
+      });
 }
