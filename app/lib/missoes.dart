@@ -61,7 +61,7 @@ class _MissoesTelaState extends State<MissoesTela> {
     ];
     var ordem = 0;
     return Scaffold(
-      backgroundColor: const Color(0xFF0A2755),
+      backgroundColor: Colors.transparent,
       body: Stack(fit: StackFit.expand, children: [
         const FundoCidade(),
         RefreshIndicator(

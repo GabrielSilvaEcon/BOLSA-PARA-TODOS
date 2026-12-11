@@ -31,6 +31,7 @@ class Som {
   static Future<void> tocar(String nome, {String? canal}) async {
     if (!ligado.value) return;
     try {
+      await somMisturado();
       final p = _players.putIfAbsent(canal ?? nome, () => AudioPlayer()..setReleaseMode(ReleaseMode.stop));
       await p.stop();
       await p.play(AssetSource('som/$nome.wav'), volume: 0.7, mode: PlayerMode.lowLatency);
@@ -97,6 +98,7 @@ class Musica with WidgetsBindingObserver {
     try {
       if (_deveTocar) {
         if (_p == null) {
+          await somMisturado();
           _p = AudioPlayer();
           await _p!.setReleaseMode(ReleaseMode.loop);
           await _p!.setVolume(0);
@@ -130,3 +132,13 @@ class Musica with WidgetsBindingObserver {
 /// Som de cada seção do menu de baixo (0 Batalha, 1 Negociar, 2 Aprender, 3 Ranking, 4 Loja).
 /// Um único canal: um som novo corta o anterior (sem sobreposição).
 void somDaSecao(int aba) => Som.tocar(const ['sec_batalha', 'sec_negociar', 'sec_aprender', 'sec_ranking', 'sec_loja'][aba], canal: 'secao');
+
+/// Efeitos e música tocam juntos: sem isso, no Android cada efeito "pega o foco de áudio" e pausa a trilha sonora.
+bool _misturado = false;
+Future<void> somMisturado() async {
+  if (_misturado) return;
+  _misturado = true;
+  try {
+    await AudioPlayer.global.setAudioContext(AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers).build());
+  } catch (_) {}
+}

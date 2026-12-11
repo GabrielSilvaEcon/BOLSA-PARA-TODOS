@@ -28,7 +28,7 @@ String _data(Object? d) {
 }
 
 Widget _base(BuildContext context, String titulo, Widget? corpo, String? erro, Future<void> Function() recarregar, List<Widget> Function() itens) => Scaffold(
-      backgroundColor: const Color(0xFF0A2755),
+      backgroundColor: Colors.transparent,
       body: Stack(fit: StackFit.expand, children: [
         const FundoCidade(),
         RefreshIndicator(

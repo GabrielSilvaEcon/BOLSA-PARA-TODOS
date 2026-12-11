@@ -117,7 +117,7 @@ class _TickerTelaState extends State<TickerTela> {
   Widget build(BuildContext context) {
     final d = _d;
     return Scaffold(
-      backgroundColor: _fundo,
+      backgroundColor: Colors.transparent,
       body: RefreshIndicator(
         onRefresh: _carregar,
         child: Center(
@@ -327,7 +327,7 @@ class _TutorialBattleTelaState extends State<TutorialBattleTela> {
     return PopScope(
       canPop: false,
       child: Scaffold(
-        backgroundColor: const Color(0xFF0A0A5A),
+        backgroundColor: Colors.transparent,
         body: Stack(fit: StackFit.expand, children: [
           const FundoCidade(),
           const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(

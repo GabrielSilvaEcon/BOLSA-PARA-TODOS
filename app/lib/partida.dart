@@ -341,7 +341,7 @@ class _PartidaTelaState extends State<PartidaTela> {
   Widget build(BuildContext context) {
     if (_erroInicio != null) {
       return Scaffold(
-        backgroundColor: const Color(0xFF0C192E),
+        backgroundColor: Colors.transparent,
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -360,7 +360,7 @@ class _PartidaTelaState extends State<PartidaTela> {
       );
     }
     return Scaffold(
-      backgroundColor: const Color(0xFF081528),
+      backgroundColor: Colors.transparent,
       body: Stack(
         children: [
           Positioned.fill(child: SafeArea(child: _mesa.widget())),

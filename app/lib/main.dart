@@ -34,7 +34,8 @@ class TickerHuntersApp extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: fundo,
+        scaffoldBackgroundColor: Colors.transparent, // o fundo do app (fundo_app.webp) vem por trás de cada tela
+        pageTransitionsTheme: const PageTransitionsTheme(builders: {TargetPlatform.android: _ComFundo(), TargetPlatform.iOS: _ComFundo()}),
         colorScheme: ColorScheme.fromSeed(seedColor: azul, brightness: Brightness.dark, surface: fundo),
         // mesma letra do app antigo (Source Sans, a fonte padrão do Streamlit)
         textTheme: GoogleFonts.sourceSans3TextTheme(ThemeData(brightness: Brightness.dark).textTheme),
@@ -73,4 +74,29 @@ class _SemConfiguracao extends StatelessWidget {
       body: Center(child: Padding(padding: EdgeInsets.all(24), child: Text('App sem configuração do Supabase. Avise o administrador.', textAlign: TextAlign.center))),
     );
   }
+}
+
+/// Toda tela aberta ganha o fundo do app por trás (as telas usam Scaffold transparente).
+class _ComFundo extends PageTransitionsBuilder {
+  const _ComFundo();
+  static const _base = ZoomPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> a, Animation<double> b, Widget child) =>
+      _base.buildTransitions(route, context, a, b, FundoApp(child: child));
+}
+
+/// O fundo do aplicativo (gráfico de candles azul).
+class FundoApp extends StatelessWidget {
+  const FundoApp({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: const BoxDecoration(
+          color: Color(0xFF0A1638),
+          image: DecorationImage(image: AssetImage('assets/fundo_app.webp'), fit: BoxFit.cover),
+        ),
+        child: child,
+      );
 }

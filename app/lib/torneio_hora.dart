@@ -144,7 +144,7 @@ class _TorneioHoraTelaState extends State<TorneioHoraTela> {
     final aberto = d?['aberto'] != false;           // entradas até hh:49:59
     final emBreve = !inscrito && !aberto;           // depois disso: "começa em breve" com o tempo até a próxima hora
     return Scaffold(
-      backgroundColor: const Color(0xFF081233),
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         backgroundColor: const Color(0xFF0A1A45),
         foregroundColor: Colors.white,

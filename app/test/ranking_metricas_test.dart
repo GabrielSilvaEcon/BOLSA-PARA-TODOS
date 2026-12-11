@@ -9,7 +9,7 @@ import 'package:tickerhunters/ranking.dart';
 
 /// Ranking novo: abas TRADE/CARTEIRA/TICKER BATTLE, critérios do Trade e o card "Seu desempenho no Trade" (sem o card da divisão no topo).
 void main() {
-  testWidgets('critério Lucro pede a métrica ao servidor e mostra o desempenho', (t) async {
+  testWidgets('critério Lucro pede a métrica ao servidor e não mostra o card de desempenho', (t) async {
     final pedidos = <String>[];
     final linha = {'pos': 1, 'nome': 'bia_t', 'usuario': 'bia_t', 'valor': 1500.5, 'eu': false, 'divisao': {'nome': 'Bronze'}, 'ativo': ''};
     final cli = MockClient((r) async {
@@ -29,8 +29,8 @@ void main() {
       expect(find.text('TRADE'), findsOneWidget);
       expect(find.text('CARTEIRA'), findsOneWidget);
       expect(find.text('TICKER BATTLE'), findsNothing);
-      expect(find.text('Seu Desempenho no Trade'), findsOneWidget);
-      expect(find.text('PETR4'), findsOneWidget);
+      expect(find.text('Seu Desempenho no Trade'), findsNothing); // o card foi para o perfil
+      expect(find.text('🛡 Divisões'), findsNothing);
       await t.tap(find.text('Lucro'));
       await t.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
       expect(pedidos.any((u) => u.contains('metrica=lucro')), isTrue);

@@ -215,7 +215,7 @@ class _SetupsTelaState extends State<SetupsTela> {
     final itens = (d?['itens'] as List? ?? []).cast<Map>().map((m) => m.cast<String, dynamic>()).toList();
     final total = ((d?['total'] as num?) ?? 0).toInt();
     return Scaffold(
-      backgroundColor: const Color(0xFF0C192E),
+      backgroundColor: Colors.transparent,
       appBar: AppBar(backgroundColor: const Color(0xFF0C192E), title: const Text('Meus Setups')),
       body: _erro != null
           ? Center(child: Text(_erro!, style: const TextStyle(color: Colors.white70)))

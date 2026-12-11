@@ -15,7 +15,7 @@ final ligaArena = ValueNotifier<String>('bronze');
 /// [porta] é o centro da porta em frações da arte; [cor] é a luz que sai do corredor.
 class Arena {
   static const _dados = <String, ({double aspecto, Offset porta, Color cor})>{
-    'bronze': (aspecto: 1024 / 764, porta: Offset(0.5, 0.55), cor: Color(0xFFFFA43A)),
+    'bronze': (aspecto: 1194 / 1097, porta: Offset(0.5, 0.5), cor: Color(0xFFFFA43A)),
     'prata': (aspecto: 1, porta: Offset(0.5, 0.56), cor: Color(0xFF6FD8FF)),
     'ouro': (aspecto: 764 / 1024, porta: Offset(0.5, 0.47), cor: Color(0xFFFFC93A)),
     'platina': (aspecto: 1, porta: Offset(0.5, 0.55), cor: Color(0xFF4FA8FF)),
@@ -39,8 +39,8 @@ class Arena {
     final alt = math.min(math.min(w, 620.0) * 0.86 / d.aspecto, livre * 1.05); // protagonista: a maior que cabe entre o topo e os botões
     final larg = alt * d.aspecto;
     final x = (w - larg) / 2;
-    final alinhada = topo + 0.58 * (g.topoBaixo - topo) - g.atalho / 2 - alt * 0.02; // topo na linha da Carteira
-    final y = alinhada - w * 0.04; // os chifres um pouco acima do topo da Carteira // o topo da arena (ponta dos chifres, ~2% da arte) na mesma linha do topo do botão Carteira (home.dart)
+    final alinhada = topo + 0.41 * (g.topoBaixo - topo) - g.atalho / 2 - alt * 0.02; // chifres na linha do topo do Cenário Econômico (home.dart)
+    final y = alinhada; // o topo da arena (ponta dos chifres, ~2% da arte) na mesma linha do topo do botão Carteira (home.dart)
     return (x: x, y: y, larg: larg, alt: alt, porta: Offset(x + larg * d.porta.dx, y + alt * d.porta.dy));
   }
 
@@ -66,7 +66,7 @@ class ArenaCena extends StatelessWidget {
       final pulso = energia * (0.8 + 0.2 * math.sin(tempo * 2 * math.pi * 0.6));
       return Stack(fit: StackFit.expand, children: [
         // o céu com castelos flutuantes (o mesmo em todas as ligas; a Lenda tem o céu noturno roxo), levemente tingido na cor da liga
-        Image.asset(liga == 'lenda' ? 'assets/home/arena_ceu_lenda.webp' : 'assets/home/arena_ceu_fundo.webp', fit: BoxFit.cover, alignment: Alignment.center),
+        Image.asset(liga == 'lenda' ? 'assets/home/arena_ceu_lenda.webp' : 'assets/fundo_app.webp', fit: BoxFit.cover, alignment: Alignment.center),
         if (liga != 'lenda') IgnorePointer(child: ColoredBox(color: Arena.cor(liga).withValues(alpha: liga == 'bronze' ? 0.16 : 0.08))),
         Positioned(
           left: p.x + dx,
@@ -276,7 +276,7 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
   Widget build(BuildContext context) {
     final topo = MediaQuery.paddingOf(context).top;
     return Scaffold(
-      backgroundColor: const Color(0xFF0A2A8C),
+      backgroundColor: Colors.transparent,
       body: LayoutBuilder(builder: (ctx, c) {
         final w = c.maxWidth, h = c.maxHeight - dsAlturaMenu(ctx, c.maxWidth); // igual à ArenaCena
         final liga = ligaArena.value;

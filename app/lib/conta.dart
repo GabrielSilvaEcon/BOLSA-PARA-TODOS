@@ -180,7 +180,7 @@ class _ContaTelaState extends State<ContaTela> {
     final c = _c;
     final senha = widget.seguranca.entraComSenha();
     return Scaffold(
-      backgroundColor: const Color(0xFF0A1A45),
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('Minha conta', style: TextStyle(fontWeight: FontWeight.w900)), backgroundColor: Colors.transparent, foregroundColor: Colors.white),
       extendBodyBehindAppBar: true,
       body: Stack(fit: StackFit.expand, children: [

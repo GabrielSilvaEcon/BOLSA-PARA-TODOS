@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'desempenho.dart';
+
 import 'api.dart';
 import 'carta_setup.dart';
 import 'escudo.dart';
@@ -214,6 +216,7 @@ class PerfilJogadorConteudo extends StatelessWidget {
               ]),
             ),
           ],
+          if (p['desempenho'] is Map) ...[const SizedBox(height: 10), cardDesempenhoTrade(p['desempenho'] as Map)],
           if (cq != null) ...[
             _titulo('🏅 Conquistas e medalhas', dir: '${cq['ok']} de ${cq['total']}'),
             if (medalhas.isEmpty)

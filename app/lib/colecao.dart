@@ -74,7 +74,7 @@ class _ColecaoTelaState extends State<ColecaoTela> {
   Widget build(BuildContext context) {
     final d = _d;
     return Scaffold(
-      backgroundColor: const Color(0xFF0A2755),
+      backgroundColor: Colors.transparent,
       body: Stack(fit: StackFit.expand, children: [
         const FundoCidade(),
         SafeArea(
@@ -481,7 +481,7 @@ class _DetalheCartaTelaState extends State<DetalheCartaTela> with TickerProvider
         if (!didPop) Navigator.of(context).pop(_mudou);
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFF0A2755),
+        backgroundColor: Colors.transparent,
         body: Stack(fit: StackFit.expand, children: [
           const FundoCidade(),
           SafeArea(

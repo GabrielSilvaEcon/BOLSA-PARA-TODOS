@@ -108,7 +108,7 @@ class _LoginTelaState extends State<LoginTela> {
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
-          image: DecorationImage(image: AssetImage('assets/fundo_login.webp'), fit: BoxFit.cover),
+          image: DecorationImage(image: AssetImage('assets/fundo_app.webp'), fit: BoxFit.cover),
         ),
         child: SafeArea(
           child: Center(

@@ -89,11 +89,11 @@ class _RelatorioTelaState extends State<RelatorioTela> {
     final xp = ((widget.fim['xp'] as Map?)?['xp'] as num?)?.toInt();
     final nota = (_lt['nota'] as num?)?.toDouble();
     return Scaffold(
-      backgroundColor: const Color(0xFF081528),
+      backgroundColor: Colors.transparent,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset('assets/jogos/fundo_arena.webp', fit: BoxFit.cover),
+          Image.asset('assets/fundo_app.webp', fit: BoxFit.cover),
           const ColoredBox(color: Color(0xB3021026)),
           SafeArea(
             child: ListView(
@@ -365,10 +365,10 @@ class _AnaliseDesenhosState extends State<AnaliseDesenhos> with SingleTickerProv
     Navigator.of(context).push(MaterialPageRoute(
       fullscreenDialog: true,
       builder: (ctx) => Scaffold(
-        backgroundColor: const Color(0xFF081528),
+        backgroundColor: Colors.transparent,
         body: SafeArea(
           child: Stack(children: [
-            Positioned.fill(child: Image.asset('assets/jogos/fundo_arena.webp', fit: BoxFit.cover)),
+            Positioned.fill(child: Image.asset('assets/fundo_app.webp', fit: BoxFit.cover)),
             const Positioned.fill(child: ColoredBox(color: Color(0xB3021026))),
             Positioned.fill(
               child: Padding(

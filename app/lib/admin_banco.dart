@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'admin_pergunta.dart';
 import 'api.dart';
 
-const _fundo = Color(0xFF0A1A45);
 const _cartao = Color(0xFF14295E);
 const _lilas = Color(0xFFD4E2F7);
 const _verde = Color(0xFF26D07C);
@@ -58,7 +57,7 @@ class _BancoPerguntasTelaState extends State<BancoPerguntasTela> {
   Widget build(BuildContext context) {
     final d = _d;
     return Scaffold(
-      backgroundColor: _fundo,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('Banco de perguntas', style: TextStyle(fontWeight: FontWeight.w900)), backgroundColor: Colors.transparent, foregroundColor: Colors.white),
       body: d == null
           ? Center(
@@ -190,7 +189,7 @@ class _AreaBancoTelaState extends State<AreaBancoTela> {
   Widget build(BuildContext context) {
     final d = _d;
     return Scaffold(
-      backgroundColor: _fundo,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: Text(widget.titulo, style: const TextStyle(fontWeight: FontWeight.w900)), backgroundColor: Colors.transparent, foregroundColor: Colors.white),
       body: d == null
           ? Center(

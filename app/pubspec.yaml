@@ -33,6 +33,7 @@ flutter:
     - assets/abertura.webp
     - assets/logo_th.webp
     - assets/fundo_login.webp
+    - assets/fundo_app.webp
     - assets/home/
     - assets/carteira/
     - assets/jogos/

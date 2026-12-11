@@ -24,7 +24,6 @@ class MercadoTela extends StatefulWidget {
 }
 
 const _lilas = Color(0xFFD9CCF5);
-const _fundo = Color(0xFF120A2C);
 const _verde = Color(0xFF26D07C);
 const _vermelho = Color(0xFFFF5A7A);
 const _ouro = Color(0xFFF2B84B);
@@ -107,7 +106,7 @@ class _FundoMercado extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
-        Image.asset('assets/mercado/fundo.webp', fit: BoxFit.cover, errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF070B2E))),
+        Image.asset('assets/fundo_app.webp', fit: BoxFit.cover, errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF070B2E))),
         const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x55070B2E), Color(0xCC070B2E)]),
@@ -350,7 +349,7 @@ class _MercadoTelaState extends State<MercadoTela> {
   Widget build(BuildContext context) {
     final d = _d;
     return Scaffold(
-      backgroundColor: const Color(0xFF070B2E),
+      backgroundColor: Colors.transparent,
       body: Stack(fit: StackFit.expand, children: [
         const _FundoMercado(),
         SafeArea(
@@ -751,7 +750,7 @@ class _AcaoTelaState extends State<AcaoTela> {
   Widget build(BuildContext context) {
     final d = _d;
     return Scaffold(
-      backgroundColor: const Color(0xFF070B2E),
+      backgroundColor: Colors.transparent,
       body: Stack(fit: StackFit.expand, children: [
         const _FundoMercado(),
         SafeArea(
@@ -1303,7 +1302,7 @@ class _CriptoTelaState extends State<CriptoTela> {
   Widget build(BuildContext context) {
     final d = _d;
     return Scaffold(
-      backgroundColor: _fundo,
+      backgroundColor: Colors.transparent,
       body: Stack(fit: StackFit.expand, children: [
         const _FundoMercado(),
         RefreshIndicator(
@@ -1636,7 +1635,7 @@ Widget _cartaoSimples(Map c) {
 }
 
 Widget _telaBase(BuildContext context, String titulo, Future<void> Function() recarregar, List<Widget> filhos) => Scaffold(
-      backgroundColor: _fundo,
+      backgroundColor: Colors.transparent,
       body: Stack(fit: StackFit.expand, children: [
         const _FundoMercado(),
         RefreshIndicator(

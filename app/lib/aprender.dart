@@ -354,7 +354,7 @@ class _AreaTelaState extends State<AreaTela> {
     final certs = ((d?['certificacoes'] as List?) ?? const []).cast<Map>();
     final sim = d?['simulado'] is Map ? d!['simulado'] as Map : null;
     return Scaffold(
-      backgroundColor: const Color(0xFF0B1A47),
+      backgroundColor: Colors.transparent,
       body: Stack(fit: StackFit.expand, children: [
         FundoArea(area: widget.area),
         RefreshIndicator(
@@ -1089,7 +1089,7 @@ class _AulaTelaState extends State<AulaTela> {
   Widget build(BuildContext context) {
     final d = _d;
     return Scaffold(
-      backgroundColor: const Color(0xFF0C1E3A),
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         backgroundColor: const Color(0xFF0C1E3A),
         title: const Text('Aula', style: TextStyle(fontWeight: FontWeight.w900)),
@@ -1224,7 +1224,7 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final r = _retorno;
     return Scaffold(
-      backgroundColor: const Color(0xFF0B1A47),
+      backgroundColor: Colors.transparent,
       body: Stack(fit: StackFit.expand, children: [
         const FundoCidade(),
         SafeArea(
