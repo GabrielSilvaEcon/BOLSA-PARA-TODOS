@@ -66,7 +66,6 @@ class _AprenderTelaState extends State<AprenderTela> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        const FundoCidade(),
         RefreshIndicator(
           onRefresh: _carregar,
           child: Center(
@@ -78,15 +77,8 @@ class _AprenderTelaState extends State<AprenderTela> {
                   if (d == null && _erro == null) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
                   if (d == null && _erro != null) Text(_erro!, style: const TextStyle(color: Colors.white)),
                   if (d != null) ...[
-                    Entrada(ordem: 0, child: _topo(d)),
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(4, 16, 4, 8),
-                      child: Row(children: [
-                        Icon(Icons.explore_rounded, color: Color(0xFFF2B84B)),
-                        SizedBox(width: 6),
-                        Text('Escolha o seu caminho', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, color: Colors.white)),
-                      ]),
-                    ),
+                    Entrada(ordem: 0, child: LayoutBuilder(builder: (ctx, c) => _cena(d, c.maxWidth))),
+                    const SizedBox(height: 12),
                     LayoutBuilder(builder: (ctx, c) {
                       final col = c.maxWidth >= 600 ? 3 : 2;
                       final w = (c.maxWidth - 10 * (col - 1)) / col;
@@ -104,65 +96,86 @@ class _AprenderTelaState extends State<AprenderTela> {
     );
   }
 
-  Widget _topo(Map d) {
+  /// Topo no visual da referência: a lousa com o gráfico ao fundo, o touro professor apontando,
+  /// o painel "Sua Jornada" à direita e a faixa "Escolha o seu caminho" (a faixa azul da própria arte da lousa).
+  Widget _cena(Map d, double w) {
+    const aspLousa = 1857 / 783, aspTouro = 803 / 696;
+    final hLousa = w / aspLousa;
+    final h = w * 0.86;
+    final topoLousa = h - hLousa;
+    final topoFaixa = topoLousa + hLousa * 0.71, altFaixa = hLousa * 0.22;
+    final hTouro = topoFaixa - 2;
+    return SizedBox(
+      height: h,
+      child: Stack(clipBehavior: Clip.none, children: [
+        Positioned(left: 0, right: 0, top: topoLousa, height: hLousa, child: Image.asset('assets/aprender/topo_lousa.webp', fit: BoxFit.fill)),
+        Positioned(left: -w * 0.04, top: 0, height: hTouro, width: hTouro * aspTouro, child: Image.asset('assets/aprender/touro_prof.webp', fit: BoxFit.contain, alignment: Alignment.bottomLeft)),
+        Positioned(right: 0, top: h * 0.2, width: w * 0.56, child: _painelJornada(d)),
+        Positioned(
+          left: w * 0.25,
+          width: w * 0.62,
+          top: topoFaixa,
+          height: altFaixa,
+          child: Row(children: [
+            Container(
+              width: altFaixa * 0.72,
+              height: altFaixa * 0.72,
+              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0xFFFFE07A), Color(0xFFF2B84B)])),
+              child: Icon(Icons.explore_rounded, color: const Color(0xFF13234F), size: altFaixa * 0.55),
+            ),
+            const SizedBox(width: 8),
+            const Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text('Escolha o seu caminho', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, color: Colors.white, shadows: [Shadow(color: Colors.black54, offset: Offset(0, 2), blurRadius: 3)])),
+              ),
+            ),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _painelJornada(Map d) {
     final r = (d['resumo'] as Map?) ?? const {};
     final meta = ((r['meta_dia'] as num?) ?? 20).toDouble(), hoje = ((r['xp_hoje'] as num?) ?? 0).toDouble();
     final of = (r['ofensiva'] as num?)?.toInt() ?? 0;
     return Container(
-      clipBehavior: Clip.antiAlias,
-      padding: const EdgeInsets.fromLTRB(4, 8, 14, 12),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFF2B84B), width: 2),
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1C50A0), Color(0xFF0A2755)]),
-        boxShadow: const [BoxShadow(color: Color(0x66F2B84B), blurRadius: 16)],
+      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+      decoration: ShapeDecoration(
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF0102454), Color(0xF0081536)]),
+        shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Color(0xFF2E8BFF), width: 1.6)),
+        shadows: const [BoxShadow(color: Color(0x662E8BFF), blurRadius: 12)],
       ),
-      child: Stack(
-        children: [
-          const Positioned.fill(child: GraficoEnfeite()),
-          Row(
-            children: [
-              Flutua(child: Image.asset('assets/aprender/touro.webp', height: 104)),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Sua Jornada',
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white),
-                    ),
-                    Text(
-                      r['meta_atingida'] == true ? 'Meta do dia batida! 🎉' : 'Meta do dia: ${hoje.round()}/${meta.round()} XP',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: r['meta_atingida'] == true ? const Color(0xFF8DF5C1) : _lilas),
-                    ),
-                    const SizedBox(height: 6),
-                    TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0, end: (hoje / meta).clamp(0.0, 1.0)),
-                      duration: const Duration(milliseconds: 1100),
-                      curve: Curves.easeOutCubic,
-                      builder: (ctx, v, _) => ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
-                        child: LinearProgressIndicator(value: v, minHeight: 12, backgroundColor: const Color(0x334B82D6), color: const Color(0xFF26D07C)),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        _chip(Icons.local_fire_department_rounded, '$of ${of == 1 ? 'dia' : 'dias'}', const Color(0xFFFF8A3D)),
-                        const SizedBox(width: 6),
-                        _chip(Icons.star_rounded, '${r['xp'] ?? 0} XP', const Color(0xFFFFC93C)),
-                        const SizedBox(width: 6),
-                        _chip(Icons.check_circle_rounded, '${r['licoes_feitas'] ?? 0} lições', const Color(0xFF26D07C)),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        const FittedBox(fit: BoxFit.scaleDown, child: Text('Sua Jornada', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white))),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            r['meta_atingida'] == true ? 'Meta do dia batida! 🎉' : 'Meta do dia: ${hoje.round()}/${meta.round()} XP',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: r['meta_atingida'] == true ? const Color(0xFF3DDC84) : _lilas),
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 6),
+        TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: (hoje / meta).clamp(0.0, 1.0)),
+          duration: const Duration(milliseconds: 1100),
+          curve: Curves.easeOutCubic,
+          builder: (ctx, v, _) => ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(value: v, minHeight: 10, backgroundColor: const Color(0x334B82D6), color: const Color(0xFF3DDC84)),
+          ),
+        ),
+        const SizedBox(height: 7),
+        Row(children: [
+          _chip(Icons.local_fire_department_rounded, '$of ${of == 1 ? 'dia' : 'dias'}', const Color(0xFFFF8A3D)),
+          const SizedBox(width: 4),
+          _chip(Icons.star_rounded, '${r['xp'] ?? 0} XP', const Color(0xFFFFC93C)),
+          const SizedBox(width: 4),
+          _chip(Icons.bolt_rounded, '${r['licoes_feitas'] ?? 0} lições', const Color(0xFF3DDC84)),
+        ]),
+      ]),
     );
   }
 
@@ -207,22 +220,23 @@ class _CardArea extends StatelessWidget {
     return Pressionavel(
       aoTocar: aoTocar,
       child: Container(
-        height: 176,
+        height: 186,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(22),
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(cor, const Color(0xFF0B1A47), 0.35)!, const Color(0xFF0B1A47)]),
-          border: Border.all(color: Color.lerp(cor, Colors.white, 0.25)!, width: 2),
-          image: arteCartao('${a['arte']}', opacidade: 0.4),
-          boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.5), blurRadius: 16), const BoxShadow(color: Color(0x99000814), offset: Offset(0, 4), blurRadius: 6)],
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(cor, const Color(0xFF0B1A47), 0.45)!, const Color(0xFF070F2E)]),
+          border: Border.all(color: Color.lerp(cor, Colors.white, 0.15)!, width: 2.4),
+          // arte própria da área (a mesma do fundo dentro da área), ocupando o cartão todo
+          image: DecorationImage(image: AssetImage('assets/aprender/areas/${a['id']}.webp'), fit: BoxFit.cover, opacity: 0.6, onError: (_, __) {}),
+          boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.75), blurRadius: 18, spreadRadius: 1), const BoxShadow(color: Color(0x99000814), offset: Offset(0, 4), blurRadius: 6)],
         ),
         child: Stack(children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Container(
-                width: 52,
-                height: 52,
+                width: 58,
+                height: 58,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
@@ -230,14 +244,14 @@ class _CardArea extends StatelessWidget {
                   border: Border.all(color: Colors.white, width: 2),
                   boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.7), blurRadius: 12)],
                 ),
-                child: Text('${a['icone']}', style: const TextStyle(fontSize: 26)),
+                child: Text('${a['icone']}', style: const TextStyle(fontSize: 29)),
               ),
               const SizedBox(height: 8),
               Text('${a['titulo']}',
                   maxLines: 2,
-                  style: const TextStyle(fontSize: 16, height: 1.1, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Colors.black54, offset: Offset(0, 1), blurRadius: 2)])),
+                  style: const TextStyle(fontSize: 17, height: 1.1, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Colors.black54, offset: Offset(0, 1), blurRadius: 2)])),
               const SizedBox(height: 2),
-              Expanded(child: Text('${a['descricao']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, height: 1.2, color: Color(0xFFD4E2F7)))),
+              Expanded(child: Text('${a['descricao']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, height: 1.2, color: Colors.white, shadows: [Shadow(color: Colors.black87, blurRadius: 3)]))),
               if (breve)
                 const Text('Em breve', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: Color(0xFFF2B84B)))
               else ...[
@@ -261,7 +275,7 @@ class _CardArea extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                 decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), color: const Color(0xFFFF8A3D), border: Border.all(color: Colors.white, width: 1.4)),
-                child: Text('↻ $erros', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Colors.white)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.local_fire_department_rounded, size: 14, color: Colors.white), const SizedBox(width: 2), Text('$erros', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.white))]),
               ),
             ),
           if (!breve && total > 0 && feitas == total) const Positioned(right: 8, top: 8, child: Text('🏅', style: TextStyle(fontSize: 26))),

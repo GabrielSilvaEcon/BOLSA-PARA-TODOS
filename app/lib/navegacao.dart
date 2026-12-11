@@ -175,7 +175,11 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
             if (modoJogo.value == 0 && !_semCabecalho) SafeArea(bottom: false, child: Cabecalho(api: widget.api, abrirAlertas: _abrirAlertas, abrirPerfil: _abrirPerfil)),
             if (modoJogo.value == 0) const AvisoVersao(),
             Expanded(
-              child: MediaQuery.removePadding(
+              // o teclado já encolhe esta tela: as telas de dentro não descontam o teclado de novo (senão sobra metade da tela vazia)
+              child: MediaQuery.removeViewInsets(
+                context: context,
+                removeBottom: true,
+                child: MediaQuery.removePadding(
                 context: context,
                 removeTop: modoJogo.value == 0 && !_semCabecalho,
                 child: LayoutBuilder(builder: (ctx, c) => GestureDetector(
@@ -211,6 +215,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
                 ),
                   ),
                 )),
+              ),
               ),
             ),
           ],

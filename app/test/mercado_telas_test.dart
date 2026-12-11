@@ -93,7 +93,7 @@ MockClient servidor(List<String> pedidos) => MockClient((r) async {
 Future<void> assentar(WidgetTester t) => t.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
 
 void main() {
-  testWidgets('Pesquisar ativos: abas por tipo, saldo e Tesouro', (t) async {
+  testWidgets('Pesquisar ativos: abas por tipo, herói e Tesouro', (t) async {
     final pedidos = <String>[];
     t.view.physicalSize = const Size(390 * 3, 900 * 3);
     t.view.devicePixelRatio = 3;
@@ -101,8 +101,7 @@ void main() {
     await http.runWithClient(() async {
       await t.pumpWidget(MaterialApp(home: MercadoTela(api: Api())));
       await assentar(t);
-      expect(find.text('Pesquisar Ativos'), findsOneWidget);
-      expect(find.text('10.250'), findsOneWidget);
+      expect(find.text('Comece sua análise!'), findsOneWidget);
       expect(find.text('ÍNDICE DO MEDO'), findsOneWidget);
       expect(find.text('PETR4'), findsOneWidget);
       expect(find.text('Petróleo'), findsOneWidget);
