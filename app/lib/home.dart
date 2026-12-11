@@ -158,7 +158,7 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
           // Cenário e Carteira na lateral esquerda; Clã na direita
           Positioned(left: Ds.margem / 2, top: yAt(0.41), width: at, height: at, child: botao('assets/home/n_btn_cenario.webp', () => _abrir(CenarioTela(api: widget.api), janela: true))),
           Positioned(left: Ds.margem / 2, top: yAt(0.58), width: at, height: at, child: botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api), janela: true))),
-          Positioned(right: Ds.margem / 2, top: yAt(0.60), width: at, height: at, child: Pressionavel(aoTocar: () => _abrir(ClaInicio(api: widget.api)), child: const _BotaoCla())),
+          Positioned(right: Ds.margem / 2, top: yAt(0.60), width: at, height: at, child: botao('assets/home/n_btn_cla.webp', () => _abrir(ClaInicio(api: widget.api)))),
           // os três botões de baixo (16 acima do menu fixo)
           Positioned(left: xs[0], top: g.topoBaixo, width: larguras[0], height: hb, child: botao('assets/home/n_btn_setups.webp', () => _abrir(SetupsTela(api: widget.api)))),
           Positioned(left: xs[1], top: g.topoBaixo, width: larguras[1], height: hb, child: botao('assets/home/n_btn_procurar.webp', () => procurarAdversario(context, widget.api), tour: 'home_rank')),
@@ -444,33 +444,3 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
       );
 }
 
-
-/// Botão Clã (mesmo formato dos atalhos de arte: quadrado azul com brilho, escudo dourado e o nome embaixo).
-class _BotaoCla extends StatelessWidget {
-  const _BotaoCla();
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (ctx, c) {
-        final t = c.maxWidth;
-        return Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(t * 0.18),
-            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3E8BFF), Color(0xFF0D3AA8)]),
-            border: Border.all(color: const Color(0xFF0A1E5C), width: t * 0.035),
-            boxShadow: const [BoxShadow(color: Color(0x992F8BFF), blurRadius: 8), BoxShadow(color: Color(0x88000000), blurRadius: 4, offset: Offset(0, 3))],
-          ),
-          child: Container(
-            margin: EdgeInsets.all(t * 0.03),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(t * 0.15), border: Border.all(color: const Color(0xAA9FD0FF), width: t * 0.02)),
-            child: Column(children: [
-              SizedBox(height: t * 0.08),
-              Expanded(child: Image.asset('assets/cla/kit_icone_escudo.webp', fit: BoxFit.contain)),
-              Padding(
-                padding: EdgeInsets.only(bottom: t * 0.07, top: t * 0.02),
-                child: Text('Clã', style: TextStyle(fontSize: t * 0.2, fontWeight: FontWeight.w900, color: Colors.white, height: 1, shadows: Ds.sombraTexto)),
-              ),
-            ]),
-          ),
-        );
-      });
-}
