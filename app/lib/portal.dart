@@ -39,8 +39,8 @@ class Arena {
     final alt = math.min(math.min(w, 620.0) * 0.86 / d.aspecto, livre * 1.05); // protagonista: a maior que cabe entre o topo e os botões
     final larg = alt * d.aspecto;
     final x = (w - larg) / 2;
-    final alinhada = topo + 0.58 * (g.topoBaixo - topo) - g.atalho / 2 - alt * 0.02; // topo na linha da Carteira
-    final y = alinhada - w * 0.04; // os chifres um pouco acima do topo da Carteira // o topo da arena (ponta dos chifres, ~2% da arte) na mesma linha do topo do botão Carteira (home.dart)
+    final alinhada = topo + 0.41 * (g.topoBaixo - topo) - g.atalho / 2 - alt * 0.02; // chifres na linha do topo do Cenário Econômico (home.dart)
+    final y = alinhada; // o topo da arena (ponta dos chifres, ~2% da arte) na mesma linha do topo do botão Carteira (home.dart)
     return (x: x, y: y, larg: larg, alt: alt, porta: Offset(x + larg * d.porta.dx, y + alt * d.porta.dy));
   }
 
