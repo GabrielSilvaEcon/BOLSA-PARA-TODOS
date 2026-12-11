@@ -28,12 +28,18 @@ class Arena {
   static Color cor(String liga) => _dados[_id(liga)]!.cor;
 
   /// Onde a arte fica na tela (a mesma na Home e no portal, para não dar salto): ocupa a largura toda, logo abaixo do topo.
-  static ({double y, double alt, Offset porta}) posicao(String liga, double w, double h, double topo) {
+  static ({double x, double y, double larg, double alt, Offset porta}) posicao(String liga, double w, double h, double topo) {
     final d = _dados[_id(liga)]!;
-    final alt = w / d.aspecto;
-    final y = topo + 92 + math.max(0.0, (h - topo - 92 - 180 - alt) * 0.35);
-    return (y: y, alt: alt, porta: Offset(w * d.porta.dx, y + alt * d.porta.dy));
+    // espaço livre entre a barrinha do topo (com o cartão) e a fileira de botões de baixo
+    final cima = topo + 92, livre = math.max(200.0, h - cima - w * 0.2);
+    // a arte cresce até ocupar o espaço livre (cortando um pouco das laterais do céu se for larga), cortando no máximo 30% das laterais
+    final alt = math.max(w / d.aspecto, math.min(math.min(livre * 0.92, w * 1.3 / d.aspecto), w * 1.6));
+    final larg = alt * d.aspecto;
+    final x = (w - larg) / 2;
+    final y = cima + math.max(0.0, (livre - alt) / 2);
+    return (x: x, y: y, larg: larg, alt: alt, porta: Offset(x + larg * d.porta.dx, y + alt * d.porta.dy));
   }
+
 }
 
 (Color, Color) _ceu(String liga) => switch (liga) {
@@ -74,8 +80,8 @@ class ArenaCena extends StatelessWidget {
           ),
         ),
         Positioned(
-          left: dx,
-          width: w,
+          left: p.x + dx,
+          width: p.larg,
           top: p.y + dy,
           height: p.alt,
           child: ShaderMask(
@@ -306,7 +312,7 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
 
   /// Os dois jogadores saindo do fundo do corredor: nascem pequenos no ponto de fuga e crescem enquanto se aproximam,
   /// cada um indo para o seu lado (você à esquerda, em azul; o adversário à direita, em vermelho).
-  List<Widget> _jogadores(double w, double h, ({double y, double alt, Offset porta}) p) {
+  List<Widget> _jogadores(double w, double h, ({double x, double y, double larg, double alt, Offset porta}) p) {
     final voce = (_dados!['voce'] as Map?) ?? const {};
     final adv = ((_dados!['adversarios'] as List?)?.whereType<Map>().firstOrNull) ?? const {};
     final vem = _f(0.36, 0.68, Curves.easeOutCubic);
