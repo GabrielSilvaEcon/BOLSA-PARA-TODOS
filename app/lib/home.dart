@@ -121,7 +121,7 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
       return Pressionavel(aoTocar: f, child: img);
     }
 
-    final baixo = h - 14 - 70 * k; // centro da fileira de baixo
+    final baixo = h - 36 - 70 * k; // centro da fileira de baixo
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       child: SizedBox(
@@ -135,8 +135,8 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
             ),
           ),
           // Cenário e Carteira ao lado da ilha
-          em(760 * k, p.porta.dy + 40 * k, 112, 112, botao('assets/home/n_btn_cenario.webp', () => _abrir(CenarioTela(api: widget.api)))),
-          em(760 * k, p.porta.dy + 40 * k + 125 * k, 112, 112, botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api)))),
+          em(772 * k, p.porta.dy - 40 * k, 90, 90, botao('assets/home/n_btn_cenario.webp', () => _abrir(CenarioTela(api: widget.api)))),
+          em(772 * k, p.porta.dy - 40 * k + 100 * k, 90, 90, botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api)))),
           // os três botões de baixo
           em(150 * k, baixo, 168, 133, botao('assets/home/n_btn_setups.webp', () => _abrir(SetupsTela(api: widget.api)))),
           em(420 * k, baixo, 270, 138, botao('assets/home/n_btn_procurar.webp', () => procurarAdversario(context, widget.api), tour: 'home_rank')),
@@ -157,6 +157,7 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
   ];
 
   Widget _topo(double w) {
+    final bt = math.min(44.0, (w - 20 - w * 0.6 - 8) / 3); // os três botões do canto (Perfil, Notícias, Mais): o maior que cabe ao lado do cartão
     final nivel = _eu?['nivel'] as Map?;
     final pct = ((nivel?['pct'] as num?) ?? 0).toDouble().clamp(0.0, 1.0);
     final noNivel = nivel?['xp_no_nivel'], faixa = nivel?['xp_faixa'];
@@ -253,14 +254,14 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
       const SizedBox(height: 10),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // cartão menor, encostado no canto esquerdo da tela (passa por cima da margem)
-        Transform.translate(offset: const Offset(-10, 0), child: SizedBox(width: w * 0.66, child: _cartaoJogador())),
+        Transform.translate(offset: const Offset(-10, 0), child: SizedBox(width: w * 0.6, child: _cartaoJogador())),
         const Spacer(),
         Padding(padding: const EdgeInsets.only(top: 8), child: Row(children: [
-          _botaoArte('assets/home/n_btn_perfil.webp', 'Perfil', _perfil),
+          _botaoArte('assets/home/n_btn_perfil.webp', 'Perfil', _perfil, tam: bt),
           const SizedBox(width: 4),
-          _botaoArte('assets/home/n_btn_noticias.webp', 'Notícias', () => _abrir(const EmBreveTela(titulo: 'Notícias', icone: Icons.newspaper_rounded))),
+          _botaoArte('assets/home/n_btn_noticias.webp', 'Notícias', () => _abrir(const EmBreveTela(titulo: 'Notícias', icone: Icons.newspaper_rounded)), tam: bt),
           const SizedBox(width: 4),
-          _botaoArte('assets/home/n_btn_mais.webp', 'Mais', _mais, aviso: _nMensagens),
+          _botaoArte('assets/home/n_btn_mais.webp', 'Mais', _mais, aviso: _nMensagens, tam: bt),
         ])),
       ]),
     ]);
@@ -300,13 +301,13 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
       );
 
   /// Botão pequeno com arte (Perfil, Notícias, "Mais"), com o número de mensagens não lidas no "Mais".
-  Widget _botaoArte(String arte, String rotulo, VoidCallback f, {int aviso = 0}) => Semantics(
+  Widget _botaoArte(String arte, String rotulo, VoidCallback f, {int aviso = 0, double tam = 34}) => Semantics(
         button: true,
         label: rotulo,
         child: Pressionavel(
           aoTocar: f,
           child: Stack(clipBehavior: Clip.none, children: [
-            Image.asset(arte, width: 34, height: 34, fit: BoxFit.contain),
+            Image.asset(arte, width: tam, height: tam, fit: BoxFit.contain),
             if (aviso > 0)
               Positioned(
                 top: -5,
