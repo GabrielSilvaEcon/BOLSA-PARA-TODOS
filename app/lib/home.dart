@@ -80,8 +80,13 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
   }
 
   /// Abre uma tela e, na volta, relê a Home (missões, troféus e o desafio podem ter mudado).
-  Future<void> _abrir(Widget t) async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => t));
+  /// [janela]: abre por cima da Home (a Home continua ao fundo, escurecida), como nos jogos mobile.
+  Future<void> _abrir(Widget t, {bool janela = false}) async {
+    if (janela) {
+      await abrirJanela<void>(context, t, telaInteira: true);
+    } else {
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => t));
+    }
     if (mounted) _carregar();
   }
 
@@ -148,12 +153,12 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
           // tocar na arena abre a torre de degraus da liga (Divisões)
           Positioned(left: p.x, top: p.y, width: p.larg, height: p.alt, child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: _divisoes)),
           // Cenário e Carteira ao lado da arena (mesmo tamanho, 12 entre eles)
-          Positioned(left: xAt, top: yAt, width: at, height: at, child: botao('assets/home/n_btn_cenario.webp', () => _abrir(CenarioTela(api: widget.api)))),
-          Positioned(left: xAt, top: yAt + at + Ds.e12, width: at, height: at, child: botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api)))),
+          Positioned(left: xAt, top: yAt, width: at, height: at, child: botao('assets/home/n_btn_cenario.webp', () => _abrir(CenarioTela(api: widget.api), janela: true))),
+          Positioned(left: xAt, top: yAt + at + Ds.e12, width: at, height: at, child: botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api), janela: true))),
           // os três botões de baixo (16 acima do menu fixo)
           Positioned(left: xs[0], top: g.topoBaixo, width: larguras[0], height: hb, child: botao('assets/home/n_btn_setups.webp', () => _abrir(SetupsTela(api: widget.api)))),
           Positioned(left: xs[1], top: g.topoBaixo, width: larguras[1], height: hb, child: botao('assets/home/n_btn_procurar.webp', () => procurarAdversario(context, widget.api), tour: 'home_rank')),
-          Positioned(left: xs[2], top: g.topoBaixo, width: larguras[2], height: hb, child: botao('assets/home/n_btn_torneio.webp', () => _abrir(TorneioHoraTela(api: widget.api)), tour: 'home_trade')),
+          Positioned(left: xs[2], top: g.topoBaixo, width: larguras[2], height: hb, child: botao('assets/home/n_btn_torneio.webp', () => _abrir(TorneioHoraTela(api: widget.api), janela: true), tour: 'home_trade')),
           // topo: XP e moedas; embaixo, o cartão do jogador e os três botões
           Positioned(left: Ds.margem, right: Ds.margem, top: topo + Ds.e8, child: _topo(g)),
         ]),
@@ -207,7 +212,7 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
           Expanded(
             flex: 8,
             child: DsPilula(
-                aoTocar: () => _abrir(CarteiraTela(api: widget.api)),
+                aoTocar: () => _abrir(CarteiraTela(api: widget.api), janela: true),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text.rich(
@@ -254,9 +259,9 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
         Padding(padding: const EdgeInsets.only(top: Ds.e8), child: Row(children: [
           _botaoArte('assets/home/n_btn_perfil.webp', 'Perfil', _perfil, tam: bt),
           const SizedBox(width: Ds.e4),
-          _botaoArte('assets/home/n_btn_noticias.webp', 'Notícias', () => _abrir(const EmBreveTela(titulo: 'Notícias', icone: Icons.newspaper_rounded)), tam: bt),
+          _botaoArte('assets/home/n_btn_noticias.webp', 'Notícias', () => _abrir(const EmBreveTela(titulo: 'Notícias', icone: Icons.newspaper_rounded), janela: true), tam: bt),
           const SizedBox(width: Ds.e4),
-          _botaoArte('assets/home/n_btn_mais.webp', 'Mais', _mais, aviso: _nMensagens, tam: bt),
+          Builder(builder: (bc) => _botaoArte('assets/home/n_btn_mais.webp', 'Mais', () => _mais(bc), aviso: _nMensagens, tam: bt)),
         ])),
       ]),
     ]);
@@ -300,29 +305,13 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
       DsBotaoArte(arte: arte, rotulo: rotulo, aoTocar: f, tamanho: tam, aviso: aviso);
 
   /// Menu "...": Mensagens e Configurações.
-  Future<void> _mais() async {
-    final escolha = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: const Color(0xFF0E2560),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(
-            leading: const Icon(Icons.mail_rounded, color: Colors.white),
-            title: const Text('Mensagens', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-            trailing: _nMensagens > 0 ? Text('$_nMensagens', style: const TextStyle(color: Color(0xFFFF6B7D), fontWeight: FontWeight.w900)) : null,
-            onTap: () => Navigator.pop(ctx, 'msg'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.settings_rounded, color: Colors.white),
-            title: const Text('Configurações', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-            onTap: () => Navigator.pop(ctx, 'cfg'),
-          ),
-        ]),
-      ),
-    );
+  Future<void> _mais(BuildContext botao) async {
+    final escolha = await abrirMenu<String>(botao, [
+      DsItemMenu(valor: 'msg', texto: 'Mensagens', icone: Icons.mail_rounded, aviso: _nMensagens),
+      const DsItemMenu(valor: 'cfg', texto: 'Configurações', icone: Icons.settings_rounded),
+    ]);
     if (!mounted) return;
-    if (escolha == 'msg') await _abrir(MensagensTela(api: widget.api));
+    if (escolha == 'msg') await _abrir(MensagensTela(api: widget.api), janela: true);
     if (escolha == 'cfg') await _perfil();
   }
 
