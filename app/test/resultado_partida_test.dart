@@ -251,4 +251,19 @@ void main() {
       expect(texto, contains('revanche'));             // a derrota convida para a revanche, sem castigo
     });
   });
+
+  testWidgets('fim da partida: Voltar ao menu e Jogar novamente no lugar de CONTINUAR', (t) async {
+    final r = ResultadoPartida.de(_fim(meu: 30, rival: 50), _tela());
+    t.view.physicalSize = const Size(360, 640);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    var menu = 0, de_novo = 0;
+    await t.pumpWidget(MaterialApp(home: ResultadoPartidaTela(r: r, continuar: () {}, voltarAoMenu: () => menu++, jogarNovamente: () => de_novo++)));
+    await t.pump(const Duration(seconds: 2));
+    expect(find.text('CONTINUAR  »'), findsNothing);
+    await t.tap(find.text('Voltar ao menu'));
+    await t.tap(find.text('Jogar novamente'));
+    expect((menu, de_novo), (1, 1));
+    expect(t.takeException(), isNull);
+  });
 }

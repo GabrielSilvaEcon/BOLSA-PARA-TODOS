@@ -135,9 +135,12 @@ class ResultadoPartida {
 /// Tela de resultado de um duelo em três páginas que se deslizam: Resultado (VITÓRIA / EMPATE / DERROTA, lucro, pontos, troféus, placar, divisão),
 /// Operações (ativo, rosca, gráfico e sequência) e Análise (o gráfico real com os desenhos ✔/✖). O botão Continuar fica sempre à vista.
 class ResultadoPartidaTela extends StatefulWidget {
-  const ResultadoPartidaTela({super.key, required this.r, required this.continuar, this.fim, this.tela});
+  const ResultadoPartidaTela({super.key, required this.r, required this.continuar, this.fim, this.tela, this.jogarNovamente, this.voltarAoMenu});
   final ResultadoPartida r;
   final VoidCallback continuar;
+
+  /// Fim da partida: com os dois, o rodapé mostra "Voltar ao menu" e "Jogar novamente" no lugar de CONTINUAR.
+  final VoidCallback? jogarNovamente, voltarAoMenu;
 
   /// Dados da partida para a página de análise (gráfico com os desenhos). Sem eles, a tela fica com duas páginas.
   final Map<String, dynamic>? fim, tela;
@@ -550,15 +553,42 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                         ),
                     ]),
                     const SizedBox(height: 6),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 54,
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: const Color(0xFF2F7BFF), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
-                        onPressed: widget.continuar,
-                        child: const Text('CONTINUAR  »', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 0.5)),
+                    if (widget.jogarNovamente != null && widget.voltarAoMenu != null)
+                      Row(children: [
+                        Expanded(
+                          child: SizedBox(
+                            height: 54,
+                            child: OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(foregroundColor: Colors.white, backgroundColor: const Color(0xCC0A1F47), side: const BorderSide(color: Color(0xFF5C9AFF), width: 2), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
+                              onPressed: widget.voltarAoMenu,
+                              icon: const Icon(Icons.home_rounded),
+                              label: const FittedBox(child: Text('Voltar ao menu', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: SizedBox(
+                            height: 54,
+                            child: FilledButton.icon(
+                              style: FilledButton.styleFrom(backgroundColor: const Color(0xFF12A83C), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
+                              onPressed: widget.jogarNovamente,
+                              icon: const Icon(Icons.replay_rounded),
+                              label: const FittedBox(child: Text('Jogar novamente', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900))),
+                            ),
+                          ),
+                        ),
+                      ])
+                    else
+                      SizedBox(
+                        width: double.infinity,
+                        height: 54,
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(backgroundColor: const Color(0xFF2F7BFF), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
+                          onPressed: widget.continuar,
+                          child: const Text('CONTINUAR  »', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 0.5)),
+                        ),
                       ),
-                    ),
                   ]),
                 ),
               ),

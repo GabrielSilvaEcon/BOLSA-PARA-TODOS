@@ -17,7 +17,6 @@ import 'ordem_respostas.dart';
 import 'relatorio.dart';
 import 'resultado_partida.dart';
 import 'estado_partida.dart';
-import 'fim_partida.dart';
 import 'ticker_online.dart' show BuscaTela;
 
 /// Partida solo do Trade Battle. A mesa (gráfico, boleta, placar) é a MESMA do app antigo; aqui o app só faz a ponte com o servidor:
@@ -228,10 +227,17 @@ class _PartidaTelaState extends State<PartidaTela> {
           continuar: () => Navigator.of(ctx).pop(),
           fim: f,
           tela: tela,
+          voltarAoMenu: () {
+            Navigator.of(ctx).pop();
+            Navigator.of(context).maybePop();
+          },
+          jogarNovamente: () {
+            Navigator.of(ctx).pop();
+            _jogarNovamente(solo);
+          },
         ),
       ));
       _resultadoAberto = false;
-      if (mounted) _mostrarFimModal();
       return;
     }
     await Navigator.of(context).push(MaterialPageRoute(
@@ -251,7 +257,6 @@ class _PartidaTelaState extends State<PartidaTela> {
       ),
     ));
     _resultadoAberto = false;
-    if (mounted) _mostrarFimModal();
   }
 
   /// Outra partida solo igual a esta: no modo Ao vivo repete a mesma moeda; no Desafio do dia e no treino comum, o mesmo de sempre.
@@ -259,17 +264,7 @@ class _PartidaTelaState extends State<PartidaTela> {
       ? PartidaTela(api: widget.api, inicio: widget.inicio, corpoInicio: widget.corpoInicio)
       : PartidaTela(api: widget.api, corrida: widget.corrida);
 
-  bool _modalFim = false;
   final _inc = EstadoIncremental(); // consulta incremental: só o que mudou vem do servidor
-
-  /// Fim da partida: um pop-up que prende a tela (não fecha tocando fora nem no voltar). Só dois caminhos: jogar novamente ou voltar ao menu.
-  Future<void> _mostrarFimModal() async {
-    if (_modalFim || !mounted) return;
-    _modalFim = true;
-    final solo = widget.salaId == null;
-    await mostrarFimDePartida(context, jogarNovamente: () => _jogarNovamente(solo), voltarAoMenu: () => Navigator.of(context).maybePop());
-    _modalFim = false;
-  }
 
   /// Solo: outra partida de treino. Online: volta a procurar adversário (a busca abre na hora, como no BATALHAR).
   void _jogarNovamente(bool solo) {
