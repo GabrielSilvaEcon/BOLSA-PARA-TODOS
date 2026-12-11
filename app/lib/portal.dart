@@ -39,7 +39,7 @@ class Arena {
     final alt = math.min(math.min(w, 620.0) * 0.86 / d.aspecto, livre * 1.05); // protagonista: a maior que cabe entre o topo e os botões
     final larg = alt * d.aspecto;
     final x = (w - larg) / 2;
-    final y = math.max(cima - Ds.e16, g.topoBaixo - alt * 0.96 - w * 0.1); // a arena desce até logo acima dos botões de baixo (o céu fica em cima)
+    final y = topo + 0.58 * (g.topoBaixo - topo) - g.atalho / 2 - alt * 0.02; // o topo da arena (ponta dos chifres, ~2% da arte) na mesma linha do topo do botão Carteira (home.dart)
     return (x: x, y: y, larg: larg, alt: alt, porta: Offset(x + larg * d.porta.dx, y + alt * d.porta.dy));
   }
 
@@ -57,7 +57,7 @@ class ArenaCena extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (ctx, c) {
-      final w = c.maxWidth, h = c.maxHeight - MediaQuery.paddingOf(ctx).bottom; // (na Home o céu passa por trás do menu)
+      final w = c.maxWidth, h = c.maxHeight - dsAlturaMenu(ctx, c.maxWidth); // (na Home o céu passa por trás do menu)
       final p = Arena.posicao(liga, w, h, MediaQuery.paddingOf(ctx).top);
       final cor = Arena.cor(liga);
       final dx = tremor * 5 * math.sin(tempo * 90);
@@ -277,7 +277,7 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
     return Scaffold(
       backgroundColor: const Color(0xFF0A2A8C),
       body: LayoutBuilder(builder: (ctx, c) {
-        final w = c.maxWidth, h = c.maxHeight - MediaQuery.paddingOf(ctx).bottom; // igual à ArenaCena
+        final w = c.maxWidth, h = c.maxHeight - dsAlturaMenu(ctx, c.maxWidth); // igual à ArenaCena
         final liga = ligaArena.value;
         final p = Arena.posicao(liga, w, h, topo);
         return AnimatedBuilder(

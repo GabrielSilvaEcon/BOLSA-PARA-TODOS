@@ -408,3 +408,11 @@ Future<T?> abrirMenu<T>(BuildContext ancora, List<DsItemMenu<T>> itens, {double 
     ),
   );
 }
+
+/// Altura total do menu de baixo (base + botão Batalha que sobe + barra do sistema). A Home desenha o céu por trás dele
+/// e usa isto para deixar a arena e os botões acima do menu; o portal da batalha usa o mesmo, para a arena não pular.
+double dsAlturaBase(double w) => (w * 0.18).clamp(60.0, 110.0);
+double dsAlturaMenu(BuildContext context, double w) {
+  final sistema = MediaQueryData.fromView(View.of(context)).padding.bottom;
+  return dsAlturaBase(w) * 1.3 + 6 + sistema;
+}

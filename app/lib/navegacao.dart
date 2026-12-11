@@ -232,7 +232,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
       top: false,
       child: LayoutBuilder(builder: (ctx, c) {
         final w = c.maxWidth;
-        final hBase = (w * 0.18).clamp(60.0, 110.0); // altura da base
+        final hBase = dsAlturaBase(w); // altura da base (a mesma conta que a Home usa para ficar acima do menu)
         final hBt = hBase * 0.92, hCentro = hBase * 1.3;
         return SizedBox(
           height: hCentro + 6,

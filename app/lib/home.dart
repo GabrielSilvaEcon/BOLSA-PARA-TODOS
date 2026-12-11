@@ -120,7 +120,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
   Widget _cena(double w, double hTotal) {
     final topo = MediaQuery.paddingOf(context).top;
     // o céu vai até a borda de baixo (passa por trás do menu); os botões e a arena ficam acima do menu
-    final h = hTotal - MediaQuery.paddingOf(context).bottom;
+    final h = hTotal - dsAlturaMenu(context, w);
     final liga = '${_div['id'] ?? 'bronze'}';
     ligaArena.value = liga; // o portal da batalha usa a mesma arena
     final p = Arena.posicao(liga, w, h, topo); // a mesma posição da tela do portal: a arena não pula ao tocar em BATALHAR
