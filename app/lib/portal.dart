@@ -32,8 +32,8 @@ class Arena {
     final d = _dados[_id(liga)]!;
     // espaço livre entre a barrinha do topo (com o cartão) e a fileira de botões de baixo
     final cima = topo + 92, livre = math.max(200.0, h - cima - w * 0.2);
-    // a arte cresce até ocupar o espaço livre (cortando um pouco das laterais do céu se for larga), cortando no máximo 30% das laterais
-    final alt = math.max(w / d.aspecto, math.min(math.min(livre * 0.92, w * 1.3 / d.aspecto), w * 1.6));
+    // a arte fica menor que a tela (como a ilha antiga), com as bordas sumindo no céu
+    final alt = math.min(w * 0.94 / d.aspecto, livre * 0.86);
     final larg = alt * d.aspecto;
     final x = (w - larg) / 2;
     final y = cima + math.max(0.0, (livre - alt) / 2);
@@ -41,15 +41,6 @@ class Arena {
   }
 
 }
-
-(Color, Color) _ceu(String liga) => switch (liga) {
-      'prata' => (const Color(0xFF2C82DA), const Color(0xFF8887A9)),
-      'ouro' => (const Color(0xFF3D80E8), const Color(0xFF8BA2D9)),
-      'platina' => (const Color(0xFF3E95F0), const Color(0xFF8B97C8)),
-      'diamante' => (const Color(0xFF106CD7), const Color(0xFF85A8E9)),
-      'lenda' => (const Color(0xFF4086E3), const Color(0xFF989BC1)),
-      _ => (const Color(0xFF6B83AC), const Color(0xFF7A85A7)),
-    };
 
 /// A arena da liga: o céu da própria arte desfocado de ponta a ponta e, por cima, a arte com a porta fechada; [abertura]
 /// (0..1) revela a versão com a porta aberta. [energia] acende a luz do corredor e [tremor] sacode a ilha.
@@ -68,17 +59,9 @@ class ArenaCena extends StatelessWidget {
       final dy = tremor * 3 * math.cos(tempo * 70);
       final pulso = energia * (0.8 + 0.2 * math.sin(tempo * 2 * math.pi * 0.6));
       return Stack(fit: StackFit.expand, children: [
-        // o céu acima e as nuvens abaixo: degradê com as cores da borda da própria arte
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color.lerp(_ceu(liga).$1, Colors.black, 0.25)!, _ceu(liga).$1, _ceu(liga).$2, Color.lerp(_ceu(liga).$2, const Color(0xFF1A2A6C), 0.5)!],
-              stops: [0, (p.y + 20) / h, ((p.y + p.alt - 20) / h).clamp(0.0, 1.0), 1],
-            ),
-          ),
-        ),
+        // o céu com castelos flutuantes (o mesmo em todas as ligas; a Lenda tem o céu noturno roxo), levemente tingido na cor da liga
+        Image.asset(liga == 'lenda' ? 'assets/home/arena_ceu_lenda.webp' : 'assets/home/arena_ceu_fundo.webp', fit: BoxFit.cover, alignment: Alignment.center),
+        if (liga != 'lenda') IgnorePointer(child: ColoredBox(color: Arena.cor(liga).withValues(alpha: liga == 'bronze' ? 0.16 : 0.08))),
         Positioned(
           left: p.x + dx,
           width: p.larg,
@@ -93,10 +76,17 @@ class ArenaCena extends StatelessWidget {
               stops: [0, 0.12, 0.88, 1],
             ).createShader(r),
             blendMode: BlendMode.dstIn,
-            child: Stack(fit: StackFit.expand, children: [
+            child: ShaderMask(
+              shaderCallback: (r) => const LinearGradient(
+                colors: [Color(0x00FFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
+                stops: [0, 0.1, 0.9, 1],
+              ).createShader(r),
+              blendMode: BlendMode.dstIn,
+              child: Stack(fit: StackFit.expand, children: [
               Image.asset(Arena.fechada(liga), fit: BoxFit.fill, gaplessPlayback: true),
               if (abertura > 0) Opacity(opacity: abertura.clamp(0.0, 1.0), child: Image.asset(Arena.aberta(liga), fit: BoxFit.fill, gaplessPlayback: true)),
             ]),
+            ),
           ),
         ),
         // a luz de quem está do outro lado da porta
@@ -319,7 +309,7 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
     if (vem <= 0) return const [];
     final origem = p.porta;
     final alvoY = p.porta.dy + w * 0.06;
-    final tam = w * 0.27;
+    final tam = w * 0.36;
     final nomes = _f(0.62, 0.80, Curves.easeOut);
     final vs = _f(0.64, 0.82, Curves.elasticOut);
     Widget lado(Map j, bool esquerda) {
@@ -338,24 +328,11 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           SizedBox(
             width: tam,
-            height: tam,
+            height: tam * 1.32,
             child: Center(
               child: Opacity(
                 opacity: (vem * 3).clamp(0.0, 1.0),
-                child: Container(
-                  width: d,
-                  height: d,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: const Color(0xFF0B1A47),
-                    border: Border.all(color: cor, width: math.max(1.5, 4 * escala)),
-                    boxShadow: [
-                      BoxShadow(color: cor.withValues(alpha: 0.85), blurRadius: 22 * escala, spreadRadius: 2 * escala),
-                      BoxShadow(color: const Color(0xAA000000), blurRadius: 10 * escala, offset: Offset(0, 6 * escala)),
-                    ],
-                  ),
-                  child: ClipOval(child: imagemAvatar(j['avatar_img'])),
-                ),
+                child: Medalhao(largura: d, azul: esquerda, foto: imagemAvatar(j['avatar_img'])),
               ),
             ),
           ),
@@ -438,4 +415,42 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
         onPressed: f,
         child: Text(t, style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)),
       );
+}
+
+
+/// O medalhão do competidor: a foto recortada em círculo atrás da moldura de bronze e ouro da arena, com a bandeira
+/// pendurada embaixo. Azul para quem está à esquerda (você), vermelho para o adversário.
+class Medalhao extends StatelessWidget {
+  const Medalhao({super.key, required this.largura, required this.azul, required this.foto});
+  final double largura;
+  final bool azul;
+  final Widget foto;
+
+  // a moldura tem 553 x 611; o furo fica no centro (50%, 52,3%) e tem 65,7% da largura
+  static const _aspecto = 611 / 553, _furoY = 0.523, _furo = 0.657;
+
+  @override
+  Widget build(BuildContext context) {
+    final w = largura, hm = w * _aspecto;
+    final cor = azul ? const Color(0xFF3F8CFF) : const Color(0xFFFF3B4E);
+    final ft = w * (_furo + 0.03); // a foto passa um pouco por baixo da borda, sem fresta
+    final bw = w * 0.42;
+    return SizedBox(
+      width: w,
+      height: hm * 1.2,
+      child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
+        // a bandeira atrás, pendurada na parte de baixo da moldura
+        Positioned(top: hm * 0.62, width: bw, child: Image.asset('assets/home/duelo_band_${azul ? 'azul' : 'verm'}.webp', fit: BoxFit.contain)),
+        // a luz interna discreta
+        Positioned(
+          top: hm * _furoY - ft / 2,
+          width: ft,
+          height: ft,
+          child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF0B1A47), boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.55), blurRadius: w * 0.12)])),
+        ),
+        Positioned(top: hm * _furoY - ft / 2, width: ft, height: ft, child: ClipOval(child: SizedBox.expand(child: FittedBox(fit: BoxFit.cover, clipBehavior: Clip.hardEdge, child: SizedBox(width: ft, height: ft, child: foto))))),
+        Positioned(top: 0, width: w, height: hm, child: Image.asset('assets/home/duelo_mold_${azul ? 'azul' : 'verm'}.webp', fit: BoxFit.fill)),
+      ]),
+    );
+  }
 }
