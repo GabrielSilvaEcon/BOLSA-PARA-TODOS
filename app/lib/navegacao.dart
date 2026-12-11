@@ -171,113 +171,67 @@ class _PrincipalState extends State<Principal> {
 
   /// Barra de baixo no estilo da arte do jogo: moldura dourada, casas roxas com os ícones 3D, a aba aberta com moldura dourada
   /// e brilho, e o mascote espiando por cima do canto esquerdo.
+  /// Barra de baixo com a arte nova: a base metálica e os botões Aprender, Negociar, Batalha (maior, no centro), Ranking e Loja.
+  /// A ordem na tela muda, mas os números das abas continuam (0 Início/Batalha, 1 Negociar, 2 Aprender, 3 Ranking, 4 Loja).
+  static const _ordem = [2, 1, 0, 3, 4];
+  static const _arteNav = {0: 'assets/nav/n_batalha.webp', 1: 'assets/nav/n_negociar.webp', 2: 'assets/nav/n_aprender.webp', 3: 'assets/nav/n_ranking.webp', 4: 'assets/nav/n_loja.webp'};
+
   Widget _barra() {
     return SafeArea(
       top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(6, 0, 6, 6),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(2.5),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(26),
-                gradient: const LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [Color(0xFF3E6FD0), Color(0xFF1C3C8A)],
-                ),
-                boxShadow: const [
-                  BoxShadow(color: Color(0xCC000000), blurRadius: 18, offset: Offset(0, 8)),
-                ],
-              ),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(5, 6, 5, 6),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(23.5),
-                  gradient: const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0xFF12285F), Color(0xFF0A1A45)],
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    for (var i = 0; i < _itens.length; i++) ...[
-                      if (i > 0) const SizedBox(width: 4),
-                      Expanded(child: _botao(i)),
-                    ],
-                  ],
-                ),
-              ),
+      child: LayoutBuilder(builder: (ctx, c) {
+        final w = c.maxWidth;
+        final hBase = (w * 0.155).clamp(56.0, 96.0); // altura da base
+        final hBt = hBase * 0.92, hCentro = hBase * 1.3;
+        return SizedBox(
+          height: hCentro + 6,
+          child: Stack(clipBehavior: Clip.none, alignment: Alignment.bottomCenter, children: [
+            Positioned(left: 2, right: 2, bottom: 4, height: hBase, child: Image.asset('assets/nav/n_barra.webp', fit: BoxFit.fill)),
+            Positioned(
+              left: w * 0.035,
+              right: w * 0.035,
+              bottom: 4 + (hBase - hBt) / 2,
+              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                for (final i in _ordem)
+                  Expanded(flex: i == 0 ? 13 : 10, child: Padding(
+                    padding: EdgeInsets.only(bottom: i == 0 ? 0 : 0),
+                    child: _botao(i, i == 0 ? hCentro : hBt),
+                  )),
+              ]),
             ),
-          ],
-        ),
-      ),
+          ]),
+        );
+      }),
     );
   }
 
-  Widget _botao(int i) {
+  Widget _botao(int i, double altura) {
     final ativo = i == _aba;
-    final (rotulo, arte, _) = _itens[i];
+    final (rotulo, _, _) = _itens[i];
     return TourAlvo(
       id: 'nav_$i',
       child: Semantics(
-      button: true,
-      selected: ativo,
-      label: rotulo,
-      child: GestureDetector(
-        onTap: () => _tocar(i),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          height: 62,
-          padding: const EdgeInsets.fromLTRB(2, 4, 2, 3),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: ativo ? const [Color(0xFF1E3F8F), Color(0xFF102A66)] : const [Color(0xFF162E6A), Color(0xFF0D2052)],
-            ),
-            border: Border.all(color: ativo ? const Color(0xFFFFC93C) : const Color(0x553A6FD8), width: ativo ? 2.5 : 1),
-            boxShadow: ativo ? const [BoxShadow(color: Color(0xCCFFB020), blurRadius: 14, spreadRadius: -1)] : null,
-          ),
-          child: Column(
-            children: [
-              Expanded(
-                child: AnimatedScale(
-                  duration: const Duration(milliseconds: 150),
-                  scale: ativo ? 1.12 : 1,
-                  child: Image.asset(arte, fit: BoxFit.contain),
-                ),
-              ),
-              const SizedBox(height: 1),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  rotulo,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w900,
-                    shadows: [Shadow(color: Color(0xCC000000), blurRadius: 3, offset: Offset(0, 1))],
-                  ),
-                ),
-              ),
-              // tracinho dourado embaixo do item ativo
-              AnimatedContainer(
+        button: true,
+        selected: ativo,
+        label: i == 0 ? 'Batalha' : rotulo,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _tocar(i),
+          child: SizedBox(
+            height: altura,
+            child: AnimatedScale(
+              duration: const Duration(milliseconds: 150),
+              scale: ativo ? 1.08 : 0.94,
+              alignment: Alignment.bottomCenter,
+              child: AnimatedOpacity(
                 duration: const Duration(milliseconds: 150),
-                margin: const EdgeInsets.only(top: 2),
-                width: ativo ? 34 : 0,
-                height: 3,
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(2), color: const Color(0xFFFFC93C)),
+                opacity: ativo ? 1 : 0.82,
+                child: Image.asset(_arteNav[i]!, fit: BoxFit.contain, alignment: Alignment.bottomCenter),
               ),
-            ],
+            ),
           ),
         ),
       ),
-    ),
     );
   }
 }

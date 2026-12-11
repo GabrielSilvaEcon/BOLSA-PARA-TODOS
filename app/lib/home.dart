@@ -7,7 +7,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'animacoes.dart';
 import 'api.dart';
 import 'carteira.dart';
-import 'cla/cla_inicio.dart' show ClaInicio;
 import 'ds.dart';
 import 'cenario.dart';
 import 'mensagens.dart';
@@ -35,12 +34,14 @@ class HomeTela extends StatefulWidget {
   State<HomeTela> createState() => _HomeTelaState();
 }
 
-class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin {
+class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
+  late final AnimationController _toque = AnimationController(vsync: this, duration: const Duration(milliseconds: 380));
   late final AnimationController _pulso = AnimationController(vsync: this, duration: const Duration(seconds: 10))..repeat();
 
   @override
   void dispose() {
     _pulso.dispose();
+    _toque.dispose();
     super.dispose();
   }
 
@@ -150,46 +151,17 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
           // a arena da liga do jogador, com a porta fechada e a luz discreta de quem está do outro lado
           Positioned.fill(
             child: IgnorePointer(
-              child: AnimatedBuilder(animation: _pulso, builder: (_, __) => ArenaCena(liga: liga, energia: 0.22, tempo: _pulso.value * 10)),
+              child: AnimatedBuilder(animation: Listenable.merge([_pulso, _toque]), builder: (_, __) => ArenaCena(liga: liga, energia: 0.22, tempo: _pulso.value * 10, toque: _toque.value,
+                  // brilho dourado suave pulsando (a cada ~3 s) e forte no toque
+                  dourado: math.max(0.28 * math.pow(math.sin(_pulso.value * math.pi * 3.3), 8).toDouble(), math.sin(_toque.value * math.pi)))),
             ),
           ),
           // tocar na arena abre a torre de degraus da liga (Divisões)
-          Positioned(left: p.x, top: p.y, width: p.larg, height: p.alt, child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: _divisoes)),
-          // etiqueta pulsando sobre a arena, para mostrar que ela é tocável
-          Positioned(
-            left: 0,
-            right: 0,
-            top: p.y + p.alt * 0.9 - 40,
-            child: Center(
-              child: Pressionavel(
-                aoTocar: _divisoes,
-                child: AnimatedBuilder(
-                  animation: _pulso,
-                  builder: (_, c) => Transform.scale(scale: 1 + 0.06 * math.sin(_pulso.value * 2 * math.pi * 10).abs(), child: c),
-                  child: Container(
-                    height: Ds.alturaRecurso,
-                    padding: const EdgeInsets.symmetric(horizontal: Ds.e12),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(Ds.raioPilula),
-                      gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE27A), Color(0xFFFFB627)]),
-                      border: Border.all(color: const Color(0xFF7A4300), width: Ds.contorno),
-                      boxShadow: const [BoxShadow(color: Color(0x99FFC93C), blurRadius: 12), BoxShadow(color: Color(0x88000000), blurRadius: 4, offset: Offset(0, 2))],
-                    ),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.emoji_events_rounded, color: Colors.white, size: 18),
-                      const SizedBox(width: Ds.e4),
-                      Text('Ver liga ${_div['nome'] ?? 'Bronze'}', style: Ds.corpoForte.copyWith(fontSize: 14, shadows: Ds.sombraTexto)),
-                      const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 20),
-                    ]),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          // Cenário e Carteira na lateral esquerda; Clã na direita
+          Positioned(left: p.x, top: p.y, width: p.larg, height: p.alt, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _tocarArena)),
+          // Cenário e Carteira na lateral esquerda; Aprender na direita
           Positioned(left: Ds.margem / 2, top: yAt(0.41), width: at, height: at, child: botao('assets/home/n_btn_cenario.webp', () => _abrir(CenarioTela(api: widget.api), janela: true))),
           Positioned(left: Ds.margem / 2, top: yAt(0.58), width: at, height: at, child: botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api), janela: true))),
-          Positioned(right: Ds.margem / 2, top: yAt(0.60), width: at, height: at, child: botao('assets/home/n_btn_cla.webp', () => _abrir(ClaInicio(api: widget.api)))),
+          Positioned(right: Ds.margem / 2, top: yAt(0.60), width: at, height: at, child: botao('assets/home/n_btn_aprender.webp', () => abrirAba(2))),
           // os três botões de baixo (16 acima do menu fixo)
           Positioned(left: xs[0], top: g.topoBaixo, width: larguras[0], height: hb, child: botao('assets/home/n_btn_setups.webp', () => _abrir(SetupsTela(api: widget.api)))),
           Positioned(left: xs[1], top: g.topoBaixo, width: larguras[1], height: hb, child: botao('assets/home/n_btn_procurar.webp', () => procurarAdversario(context, widget.api), tour: 'home_rank')),
@@ -423,6 +395,14 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
     }
     final e = '${conta['email'] ?? ''}';
     return e.contains('@') ? e.split('@').first : 'Jogador';
+  }
+
+  /// Toque na arena: brilho dourado + aperto, e abre as ligas.
+  Future<void> _tocarArena() async {
+    if (_toque.isAnimating) return;
+    await _toque.forward(from: 0);
+    _toque.value = 0;
+    await _divisoes();
   }
 
   Future<void> _divisoes() async {
