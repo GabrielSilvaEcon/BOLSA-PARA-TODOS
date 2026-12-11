@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'animacoes.dart';
 import 'api.dart';
 import 'carteira.dart';
+import 'ds.dart';
 import 'cenario.dart';
 import 'mensagens.dart';
 import 'navegacao.dart';
@@ -113,15 +114,24 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
     final liga = '${_div['id'] ?? 'bronze'}';
     ligaArena.value = liga; // o portal da batalha usa a mesma arena
     final p = Arena.posicao(liga, w, h, topo); // a mesma posição da tela do portal: a arena não pula ao tocar em BATALHAR
-    final k = w / 841; // tamanho dos botões (o mesmo de antes)
-    Positioned em(double cx, double cy, double ww, double hh, Widget filho) => Positioned(left: cx - ww * k / 2, top: cy - hh * k / 2, width: ww * k, height: hh * k, child: filho);
+    final g = DsHome.de(w, h, topo); // a grade do design system (ds.dart): tudo do mesmo tamanho em qualquer aparelho
     Widget botao(String arte, VoidCallback f, {String? tour}) {
       Widget img = Image.asset(arte, fit: BoxFit.contain);
       if (tour != null) img = TourAlvo(id: tour, child: img);
       return Pressionavel(aoTocar: f, child: img);
     }
 
-    final baixo = h - 26 - 88 * k; // centro da fileira de baixo
+    // fileira de baixo: mesma altura, larguras pela proporção de cada arte, centralizada com 8 entre eles
+    final hb = g.alturaBaixo;
+    final larguras = [hb * 1.26, hb * 1.96, hb * 1.08];
+    var x = (w - larguras.reduce((a, b) => a + b) - 2 * Ds.e8) / 2;
+    final xs = <double>[];
+    for (final l in larguras) {
+      xs.add(x);
+      x += l + Ds.e8;
+    }
+    // atalhos laterais: coluna à direita, centrada na porta da arena
+    final at = g.atalho, xAt = w - Ds.margem - at, yAt = (p.porta.dy - at - Ds.e12 / 2).clamp(g.livreIni, g.livreFim - 2 * at - Ds.e12);
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       child: SizedBox(
@@ -134,15 +144,15 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
               child: AnimatedBuilder(animation: _pulso, builder: (_, __) => ArenaCena(liga: liga, energia: 0.22, tempo: _pulso.value * 10)),
             ),
           ),
-          // Cenário e Carteira ao lado da ilha
-          em(762 * k, p.porta.dy - 90 * k, 128, 128, botao('assets/home/n_btn_cenario.webp', () => _abrir(CenarioTela(api: widget.api)))),
-          em(762 * k, p.porta.dy - 90 * k + 140 * k, 128, 128, botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api)))),
-          // os três botões de baixo
-          em(122 * k, baixo, 210, 166, botao('assets/home/n_btn_setups.webp', () => _abrir(SetupsTela(api: widget.api)))),
-          em(420 * k, baixo, 340, 174, botao('assets/home/n_btn_procurar.webp', () => procurarAdversario(context, widget.api), tour: 'home_rank')),
-          em(720 * k, baixo - 9 * k, 205, 190, botao('assets/home/n_btn_torneio.webp', () => _abrir(TorneioHoraTela(api: widget.api)), tour: 'home_trade')),
+          // Cenário e Carteira ao lado da arena (mesmo tamanho, 12 entre eles)
+          Positioned(left: xAt, top: yAt, width: at, height: at, child: botao('assets/home/n_btn_cenario.webp', () => _abrir(CenarioTela(api: widget.api)))),
+          Positioned(left: xAt, top: yAt + at + Ds.e12, width: at, height: at, child: botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api)))),
+          // os três botões de baixo (16 acima do menu fixo)
+          Positioned(left: xs[0], top: g.topoBaixo, width: larguras[0], height: hb, child: botao('assets/home/n_btn_setups.webp', () => _abrir(SetupsTela(api: widget.api)))),
+          Positioned(left: xs[1], top: g.topoBaixo, width: larguras[1], height: hb, child: botao('assets/home/n_btn_procurar.webp', () => procurarAdversario(context, widget.api), tour: 'home_rank')),
+          Positioned(left: xs[2], top: g.topoBaixo, width: larguras[2], height: hb, child: botao('assets/home/n_btn_torneio.webp', () => _abrir(TorneioHoraTela(api: widget.api)), tour: 'home_trade')),
           // topo: XP e moedas; embaixo, o cartão do jogador e os três botões
-          Positioned(left: 10, right: 10, top: topo + 6, child: _topo(w)),
+          Positioned(left: Ds.margem, right: Ds.margem, top: topo + Ds.e8, child: _topo(g)),
         ]),
       ),
     );
@@ -156,58 +166,45 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
     Shadow(color: Color(0x99000000), offset: Offset(0, 2.5), blurRadius: 2),
   ];
 
-  Widget _topo(double w) {
-    final bt = math.min(44.0, (w - 20 - w * 0.6 - 8) / 3); // os três botões do canto (Perfil, Notícias, Mais): o maior que cabe ao lado do cartão
+  Widget _topo(DsHome g) {
+    final bt = g.botaoCanto; // os três botões do canto (Perfil, Notícias, Mais): mesmo tamanho, o maior que cabe ao lado do cartão
     final nivel = _eu?['nivel'] as Map?;
     final pct = ((nivel?['pct'] as num?) ?? 0).toDouble().clamp(0.0, 1.0);
     final noNivel = nivel?['xp_no_nivel'], faixa = nivel?['xp_faixa'];
     final moedas = _eu?['moedas'];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SizedBox(
-        height: 34,
+        height: Ds.alturaRecurso,
         child: Row(children: [
           // nível + XP (sem foto)
           Expanded(
             flex: 10,
             child: Stack(clipBehavior: Clip.none, alignment: Alignment.centerLeft, children: [
-              Container(
-                margin: const EdgeInsets.only(left: 18),
-                height: 24,
-                decoration: BoxDecoration(color: const Color(0xCC071233), borderRadius: BorderRadius.circular(7), border: Border.all(color: const Color(0x663F8CFF))),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: Stack(fit: StackFit.expand, children: [
-                    FractionallySizedBox(
-                      alignment: Alignment.centerLeft,
-                      widthFactor: pct,
-                      child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF7FD3FF), Color(0xFF2F8BFF)]))),
-                    ),
-                    Padding(
+              Padding(
+                padding: const EdgeInsets.only(left: 18),
+                child: DsBarra(
+                  valor: pct,
+                  child: Padding(
                       padding: const EdgeInsets.only(left: 24, right: 6),
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: FittedBox(
                           child: Text(noNivel is num && faixa is num ? '${_inteiro(noNivel)}/${_inteiro(faixa)}' : '',
-                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white, shadows: _contorno)),
-                        ),
+                            style: Ds.numero.copyWith(fontSize: 14)),
                       ),
                     ),
-                  ]),
+                  ),
                 ),
               ),
               _selo('${nivel?['nivel'] ?? '—'}'),
             ]),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: Ds.e8),
           // saldo total da Carteira (T\$)
           Expanded(
             flex: 8,
-            child: GestureDetector(
-              onTap: () => _abrir(CarteiraTela(api: widget.api)),
-              child: Container(
-                height: 28,
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                decoration: BoxDecoration(color: const Color(0xCC071233), borderRadius: BorderRadius.circular(7), border: Border.all(color: const Color(0x663F8CFF))),
+            child: DsPilula(
+                aoTocar: () => _abrir(CarteiraTela(api: widget.api)),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text.rich(
@@ -218,21 +215,17 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
                     style: const TextStyle(fontWeight: FontWeight.w900, shadows: _contorno),
                   ),
                 ),
-              ),
             ),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: Ds.e8),
           // moedas: valor, moeda e "+"
           Expanded(
             flex: 7,
             child: TourAlvo(
               id: 'cab_moedas',
-              child: GestureDetector(
-                onTap: () => abrirAba(4),
-                child: Container(
-                  height: 28,
-                  padding: const EdgeInsets.only(left: 4),
-                  decoration: BoxDecoration(color: const Color(0xCC071233), borderRadius: BorderRadius.circular(7), border: Border.all(color: const Color(0x663F8CFF))),
+              child: DsPilula(
+                  aoTocar: () => abrirAba(4),
+                  padding: const EdgeInsets.only(left: Ds.e4, right: Ds.e4),
                   child: Row(children: [
                     Image.asset('assets/cabecalho/mais.webp', width: 26, height: 26),
                     Expanded(
@@ -245,22 +238,21 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
                     const SizedBox(width: 3),
                     Image.asset('assets/home/ic_moeda.webp', width: 28, height: 28),
                   ]),
-                ),
               ),
             ),
           ),
         ]),
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: Ds.e8),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        // cartão menor, encostado no canto esquerdo da tela (passa por cima da margem)
-        Transform.translate(offset: const Offset(-10, 0), child: SizedBox(width: w * 0.6, child: _cartaoJogador())),
+        // cartão do jogador, encostado no canto esquerdo da tela (passa por cima da margem)
+        Transform.translate(offset: const Offset(-Ds.margem, 0), child: SizedBox(width: g.larguraCartao, child: _cartaoJogador())),
         const Spacer(),
-        Padding(padding: const EdgeInsets.only(top: 8), child: Row(children: [
+        Padding(padding: const EdgeInsets.only(top: Ds.e8), child: Row(children: [
           _botaoArte('assets/home/n_btn_perfil.webp', 'Perfil', _perfil, tam: bt),
-          const SizedBox(width: 4),
+          const SizedBox(width: Ds.e4),
           _botaoArte('assets/home/n_btn_noticias.webp', 'Notícias', () => _abrir(const EmBreveTela(titulo: 'Notícias', icone: Icons.newspaper_rounded)), tam: bt),
-          const SizedBox(width: 4),
+          const SizedBox(width: Ds.e4),
           _botaoArte('assets/home/n_btn_mais.webp', 'Mais', _mais, aviso: _nMensagens, tam: bt),
         ])),
       ]),
@@ -301,29 +293,8 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
       );
 
   /// Botão pequeno com arte (Perfil, Notícias, "Mais"), com o número de mensagens não lidas no "Mais".
-  Widget _botaoArte(String arte, String rotulo, VoidCallback f, {int aviso = 0, double tam = 34}) => Semantics(
-        button: true,
-        label: rotulo,
-        child: Pressionavel(
-          aoTocar: f,
-          child: Stack(clipBehavior: Clip.none, children: [
-            Image.asset(arte, width: tam, height: tam, fit: BoxFit.contain),
-            if (aviso > 0)
-              Positioned(
-                top: -5,
-                right: -4,
-                child: Container(
-                  constraints: const BoxConstraints(minWidth: 18),
-                  height: 18,
-                  alignment: Alignment.center,
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  decoration: BoxDecoration(color: const Color(0xFFE5243B), borderRadius: BorderRadius.circular(9), border: Border.all(color: Colors.white, width: 1.5)),
-                  child: Text(aviso > 9 ? '9+' : '$aviso', style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w900)),
-                ),
-              ),
-          ]),
-        ),
-      );
+  Widget _botaoArte(String arte, String rotulo, VoidCallback f, {int aviso = 0, double tam = Ds.botaoIcone}) =>
+      DsBotaoArte(arte: arte, rotulo: rotulo, aoTocar: f, tamanho: tam, aviso: aviso);
 
   /// Menu "...": Mensagens e Configurações.
   Future<void> _mais() async {
