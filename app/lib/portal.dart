@@ -319,7 +319,7 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
     if (vem <= 0) return const [];
     final origem = p.porta;
     final alvoY = p.porta.dy + w * 0.06;
-    final tam = w * 0.27;
+    final tam = w * 0.36;
     final nomes = _f(0.62, 0.80, Curves.easeOut);
     final vs = _f(0.64, 0.82, Curves.elasticOut);
     Widget lado(Map j, bool esquerda) {
@@ -338,24 +338,11 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           SizedBox(
             width: tam,
-            height: tam,
+            height: tam * 1.32,
             child: Center(
               child: Opacity(
                 opacity: (vem * 3).clamp(0.0, 1.0),
-                child: Container(
-                  width: d,
-                  height: d,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: const Color(0xFF0B1A47),
-                    border: Border.all(color: cor, width: math.max(1.5, 4 * escala)),
-                    boxShadow: [
-                      BoxShadow(color: cor.withValues(alpha: 0.85), blurRadius: 22 * escala, spreadRadius: 2 * escala),
-                      BoxShadow(color: const Color(0xAA000000), blurRadius: 10 * escala, offset: Offset(0, 6 * escala)),
-                    ],
-                  ),
-                  child: ClipOval(child: imagemAvatar(j['avatar_img'])),
-                ),
+                child: Medalhao(largura: d, azul: esquerda, foto: imagemAvatar(j['avatar_img'])),
               ),
             ),
           ),
@@ -438,4 +425,42 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
         onPressed: f,
         child: Text(t, style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)),
       );
+}
+
+
+/// O medalhão do competidor: a foto recortada em círculo atrás da moldura de bronze e ouro da arena, com a bandeira
+/// pendurada embaixo. Azul para quem está à esquerda (você), vermelho para o adversário.
+class Medalhao extends StatelessWidget {
+  const Medalhao({super.key, required this.largura, required this.azul, required this.foto});
+  final double largura;
+  final bool azul;
+  final Widget foto;
+
+  // a moldura tem 553 x 611; o furo fica no centro (50%, 52,3%) e tem 65,7% da largura
+  static const _aspecto = 611 / 553, _furoY = 0.523, _furo = 0.657;
+
+  @override
+  Widget build(BuildContext context) {
+    final w = largura, hm = w * _aspecto;
+    final cor = azul ? const Color(0xFF3F8CFF) : const Color(0xFFFF3B4E);
+    final ft = w * (_furo + 0.03); // a foto passa um pouco por baixo da borda, sem fresta
+    final bw = w * 0.42;
+    return SizedBox(
+      width: w,
+      height: hm * 1.2,
+      child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
+        // a bandeira atrás, pendurada na parte de baixo da moldura
+        Positioned(top: hm * 0.62, width: bw, child: Image.asset('assets/home/duelo_band_${azul ? 'azul' : 'verm'}.webp', fit: BoxFit.contain)),
+        // a luz interna discreta
+        Positioned(
+          top: hm * _furoY - ft / 2,
+          width: ft,
+          height: ft,
+          child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF0B1A47), boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.55), blurRadius: w * 0.12)])),
+        ),
+        Positioned(top: hm * _furoY - ft / 2, width: ft, height: ft, child: ClipOval(child: SizedBox.expand(child: FittedBox(fit: BoxFit.cover, clipBehavior: Clip.hardEdge, child: SizedBox(width: ft, height: ft, child: foto))))),
+        Positioned(top: 0, width: w, height: hm, child: Image.asset('assets/home/duelo_mold_${azul ? 'azul' : 'verm'}.webp', fit: BoxFit.fill)),
+      ]),
+    );
+  }
 }
