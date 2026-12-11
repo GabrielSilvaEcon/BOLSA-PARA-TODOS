@@ -909,10 +909,14 @@ class _AcaoTelaState extends State<AcaoTela> {
   void _explicar(Map i) => showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 56),
+          titlePadding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+          contentPadding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+          actionsPadding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
           backgroundColor: const Color(0xFF0A1446),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: _neon, width: 1.5)),
-          title: Text('${i['nome']}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
-          content: Text('${i['explica']}', style: const TextStyle(color: Colors.white)),
+          title: Text('${i['nome']}', style: const TextStyle(fontSize: 18, color: Colors.white, fontWeight: FontWeight.w900)),
+          content: Text('${i['explica']}', style: const TextStyle(fontSize: 14, height: 1.3, color: Colors.white)),
           actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Entendi', style: TextStyle(color: _ciano)))],
         ),
       );

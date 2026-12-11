@@ -39,6 +39,7 @@ class TickerHuntersApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: azul, brightness: Brightness.dark, surface: fundo),
         // mesma letra do app antigo (Source Sans, a fonte padrão do Streamlit)
         textTheme: GoogleFonts.sourceSans3TextTheme(ThemeData(brightness: Brightness.dark).textTheme),
+        dialogTheme: const DialogThemeData(titleTextStyle: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white), contentTextStyle: TextStyle(fontSize: 14, height: 1.3, color: Colors.white), insetPadding: EdgeInsets.symmetric(horizontal: 40, vertical: 24)),
       ),
       home: configurado ? const AberturaTela(depois: PortaDeEntrada()) : const _SemConfiguracao(),
       // tour guiado do primeiro acesso: fica por cima de tudo (inclusive das telas cheias, como a lição)
