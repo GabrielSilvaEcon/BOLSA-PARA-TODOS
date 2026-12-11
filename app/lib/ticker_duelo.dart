@@ -125,7 +125,7 @@ class _DueloTelaState extends State<DueloTela> with TickerProviderStateMixin {
       corpo = _disputa();
     }
     return Scaffold(
-      backgroundColor: const Color(0xFF081528),
+      backgroundColor: Colors.transparent,
       body: Stack(fit: StackFit.expand, children: [
         const DecoratedBox(
           decoration: BoxDecoration(

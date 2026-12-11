@@ -166,7 +166,7 @@ class _PerfilTelaState extends State<PerfilTela> {
   Widget build(BuildContext context) {
     final d = _d;
     return Scaffold(
-      backgroundColor: const Color(0xFF0A2755),
+      backgroundColor: Colors.transparent,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -828,7 +828,7 @@ class _EditarPerfilTelaState extends State<EditarPerfilTela> {
   Widget build(BuildContext context) {
     final rarCor = _hex(((_col?['itens'] as List?)?.cast<Map>().firstWhere((a) => a['id'] == _avatar, orElse: () => const {}) ?? const {})['cor'], _hex((widget.perfil['raridade'] as Map?)?['cor']));
     return Scaffold(
-      backgroundColor: const Color(0xFF0C1E3A),
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         backgroundColor: const Color(0xFF0C1E3A),
         title: const Text('Editar perfil', style: TextStyle(fontWeight: FontWeight.w900)),

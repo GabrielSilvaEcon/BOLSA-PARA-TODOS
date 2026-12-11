@@ -164,7 +164,7 @@ class _VivoTelaState extends State<VivoTela> {
     final dur = [for (final d in _duracoes) if (d['id'] == _tf) d].firstOrNull;
     final min = dur == null ? 0 : ((dur['segundos'] as num).toInt() / 60).round();
     return Scaffold(
-      backgroundColor: const Color(0xFF081528),
+      backgroundColor: Colors.transparent,
       appBar: AppBar(title: const Text('Ao vivo · Cripto', style: TextStyle(fontWeight: FontWeight.w900)), backgroundColor: Colors.transparent, foregroundColor: Colors.white),
       body: _carregando
           ? const Center(child: CircularProgressIndicator())

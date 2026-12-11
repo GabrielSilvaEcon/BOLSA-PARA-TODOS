@@ -106,7 +106,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF000B70),
+      backgroundColor: Colors.transparent,
       body: _carregando && _eu == null
           ? SafeArea(child: Padding(padding: const EdgeInsets.all(10), child: _esqueleto()))
           : _erro != null && _eu == null

@@ -100,12 +100,12 @@ class _ConfrontoTelaState extends State<ConfrontoTela> with SingleTickerProvider
     final voce = (widget.dados['voce'] as Map?) ?? const {};
     final adv = ((widget.dados['adversarios'] as List?)?.whereType<Map>().firstOrNull) ?? const {};
     return Scaffold(
-      backgroundColor: const Color(0xFF050E2C),
+      backgroundColor: Colors.transparent,
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _seguir,
         child: Stack(fit: StackFit.expand, children: [
-          Image.asset('assets/jogos/fundo_arena.webp', fit: BoxFit.cover),
+          Image.asset('assets/fundo_app.webp', fit: BoxFit.cover),
           const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xE6050E2C), Color(0xB3050E2C), Color(0xF2050E2C)]))),
           SafeArea(
             child: AnimatedBuilder(

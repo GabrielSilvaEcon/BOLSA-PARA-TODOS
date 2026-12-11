@@ -82,7 +82,7 @@ class _DesafioTelaState extends State<DesafioTela> {
     final meu = d?['meu'] as Map?;
     final terminou = meu?['terminou'] == true;
     return Scaffold(
-      backgroundColor: const Color(0xFF0A2755),
+      backgroundColor: Colors.transparent,
       body: Stack(fit: StackFit.expand, children: [
         const FundoCidade(),
         Container(color: const Color(0xBF0B0930)),

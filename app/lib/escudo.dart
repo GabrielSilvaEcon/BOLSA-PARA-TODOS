@@ -160,7 +160,7 @@ class ResultadoTrofeusTela extends StatelessWidget {
       _ => ('DERROTA', 'Faz parte. Estude o gráfico e volte mais forte!', const Color(0xFFFF8FA3)),
     };
     return Scaffold(
-      backgroundColor: const Color(0xF20B0930),
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(

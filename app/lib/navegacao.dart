@@ -168,7 +168,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
         if (!didPop) _voltar();
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFF0A1A45),
+        backgroundColor: Colors.transparent,
         extendBody: _semCabecalho, // na tela da arena, o céu continua por trás do menu de baixo
         body: Column(
           children: [

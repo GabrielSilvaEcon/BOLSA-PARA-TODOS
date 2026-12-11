@@ -68,7 +68,7 @@ class _EventosTelaState extends State<EventosTela> {
   Widget build(BuildContext context) {
     final d = _d;
     return Scaffold(
-      backgroundColor: const Color(0xFF0A2755),
+      backgroundColor: Colors.transparent,
       body: Stack(fit: StackFit.expand, children: [
         const FundoCidade(),
         RefreshIndicator(

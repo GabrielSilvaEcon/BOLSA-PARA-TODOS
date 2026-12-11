@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'api.dart';
 
-const _fundo = Color(0xFF0A1A45);
 const _cartao = Color(0xFF14295E);
 const _lilas = Color(0xFFD4E2F7);
 const _verde = Color(0xFF26D07C);
@@ -156,7 +155,7 @@ class _EditarPerguntaTelaState extends State<EditarPerguntaTela> {
         if (!didPop) Navigator.pop(context, _mudou);
       },
       child: Scaffold(
-        backgroundColor: _fundo,
+        backgroundColor: Colors.transparent,
         appBar: AppBar(title: const Text('Ajustar pergunta', style: TextStyle(fontWeight: FontWeight.w900)), backgroundColor: Colors.transparent, foregroundColor: Colors.white),
         body: d == null
             ? Center(

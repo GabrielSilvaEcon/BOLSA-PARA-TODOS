@@ -27,7 +27,7 @@ const _imagens = [
   'assets/home/ic_moeda.webp', 'assets/home/ic_trofeu.webp', 'assets/home/ic_engrenagem.webp', 'assets/home/ic_grafico.webp',
   'assets/home/mascote_principal.webp', 'assets/cabecalho/coroa.webp', 'assets/cabecalho/mais.webp', 'assets/nav/inicio.webp',
   'assets/nav/jogos.webp', 'assets/nav/aprender.webp', 'assets/nav/ranking.webp', 'assets/nav/loja.webp',
-  'assets/mascote.webp', 'assets/fundo_login.webp',
+  'assets/mascote.webp', 'assets/fundo_app.webp',
 ];
 
 class _AberturaTelaState extends State<AberturaTela> with TickerProviderStateMixin {
@@ -117,7 +117,7 @@ class _AberturaTelaState extends State<AberturaTela> with TickerProviderStateMix
   Widget _tela() {
     return Scaffold(
       key: const ValueKey('abertura'),
-      backgroundColor: const Color(0xFF0A2C63),
+      backgroundColor: Colors.transparent,
       body: Stack(
         fit: StackFit.expand,
         children: [

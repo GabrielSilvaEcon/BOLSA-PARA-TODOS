@@ -214,7 +214,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset('assets/jogos/fundo_arena.webp', fit: BoxFit.cover),
+            Image.asset('assets/fundo_app.webp', fit: BoxFit.cover),
             const ColoredBox(color: Color(0x99021026)),
             if (_velas.isEmpty)
               const Center(child: CircularProgressIndicator())

@@ -168,7 +168,7 @@ class _SocialTelaState extends State<SocialTela> {
     final enviados = ((d?['enviados'] as List?) ?? const []).cast<Map>();
     var ordem = 0;
     return Scaffold(
-      backgroundColor: const Color(0xFF0A2755),
+      backgroundColor: Colors.transparent,
       body: Stack(fit: StackFit.expand, children: [
         const FundoCidade(),
         SafeArea(
@@ -841,9 +841,9 @@ class _DesafiandoState extends State<_Desafiando> with SingleTickerProviderState
         if (!feito) _cancelar();
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFF0A2755),
+        backgroundColor: Colors.transparent,
         body: Stack(fit: StackFit.expand, children: [
-          Image.asset('assets/jogos/fundo_arena.webp', fit: BoxFit.cover),
+          Image.asset('assets/fundo_app.webp', fit: BoxFit.cover),
           Container(color: const Color(0xAA0B0930)),
           SafeArea(
             child: Center(

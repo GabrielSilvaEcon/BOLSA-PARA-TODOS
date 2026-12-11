@@ -97,7 +97,7 @@ class _SalaTelaState extends State<SalaTela> {
   Widget build(BuildContext context) {
     final s = _sala;
     return Scaffold(
-      backgroundColor: const Color(0xFF0C192E),
+      backgroundColor: Colors.transparent,
       body: Stack(
         fit: StackFit.expand,
         children: [

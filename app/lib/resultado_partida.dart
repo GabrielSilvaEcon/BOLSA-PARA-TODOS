@@ -440,7 +440,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
     return PopScope(
       canPop: false,
       child: Scaffold(
-        backgroundColor: const Color(0xFF060B26),
+        backgroundColor: Colors.transparent,
         body: Stack(children: [
           SafeArea(
           child: Column(children: [

@@ -66,7 +66,7 @@ class ArenaCena extends StatelessWidget {
       final pulso = energia * (0.8 + 0.2 * math.sin(tempo * 2 * math.pi * 0.6));
       return Stack(fit: StackFit.expand, children: [
         // o céu com castelos flutuantes (o mesmo em todas as ligas; a Lenda tem o céu noturno roxo), levemente tingido na cor da liga
-        Image.asset(liga == 'lenda' ? 'assets/home/arena_ceu_lenda.webp' : 'assets/home/arena_ceu_fundo.webp', fit: BoxFit.cover, alignment: Alignment.center),
+        Image.asset(liga == 'lenda' ? 'assets/home/arena_ceu_lenda.webp' : 'assets/fundo_app.webp', fit: BoxFit.cover, alignment: Alignment.center),
         if (liga != 'lenda') IgnorePointer(child: ColoredBox(color: Arena.cor(liga).withValues(alpha: liga == 'bronze' ? 0.16 : 0.08))),
         Positioned(
           left: p.x + dx,
@@ -276,7 +276,7 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
   Widget build(BuildContext context) {
     final topo = MediaQuery.paddingOf(context).top;
     return Scaffold(
-      backgroundColor: const Color(0xFF0A2A8C),
+      backgroundColor: Colors.transparent,
       body: LayoutBuilder(builder: (ctx, c) {
         final w = c.maxWidth, h = c.maxHeight - dsAlturaMenu(ctx, c.maxWidth); // igual à ArenaCena
         final liga = ligaArena.value;

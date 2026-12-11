@@ -142,7 +142,7 @@ class _RankingTelaState extends State<RankingTela> {
     final eu = _d?['eu'] as Map<String, dynamic>?;
     final euFora = eu != null && (eu['pos'] == null || (eu['pos'] as num) > linhas.length);
     return Scaffold(
-      backgroundColor: const Color(0xFF0C192E),
+      backgroundColor: Colors.transparent,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -782,7 +782,7 @@ class DivisoesTela extends StatelessWidget {
     );
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0B33),
+      backgroundColor: Colors.transparent,
       body: LayoutBuilder(builder: (ctx, c) {
         final w = c.maxWidth, h = c.maxHeight;
         final disp = h - pad.top - pad.bottom;

@@ -233,7 +233,7 @@ class _BuscaTelaState extends State<BuscaTela> with SingleTickerProviderStateMix
     final trofeus = _eu?['trofeus'];
     final seg = '${_seg ~/ 60}:${(_seg % 60).toString().padLeft(2, '0')}';
     return Scaffold(
-      backgroundColor: const Color(0xFF050E2C),
+      backgroundColor: Colors.transparent,
       body: Stack(children: [
         ListView(padding: EdgeInsets.zero, children: [
           LayoutBuilder(builder: (context, c) {
@@ -926,7 +926,7 @@ class _Fundo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A2755),
+      backgroundColor: Colors.transparent,
       body: Stack(fit: StackFit.expand, children: [
         const DecoratedBox(
           decoration: BoxDecoration(
