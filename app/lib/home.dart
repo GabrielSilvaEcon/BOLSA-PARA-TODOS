@@ -12,6 +12,7 @@ import 'cenario.dart';
 import 'mensagens.dart';
 import 'navegacao.dart';
 import 'perfil.dart';
+import 'social.dart';
 import 'portal.dart';
 import 'setups.dart';
 import 'tour.dart';
@@ -163,7 +164,10 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
           // Cenário e Carteira na lateral esquerda; Aprender na direita
           Positioned(left: Ds.margem / 2, top: yAt(0.41), width: at, height: at, child: botao('assets/home/n_btn_cenario.webp', () => _abrir(CenarioTela(api: widget.api), janela: true))),
           Positioned(left: Ds.margem / 2, top: yAt(0.58), width: at, height: at, child: botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api), janela: true))),
-          Positioned(right: Ds.margem / 2, top: yAt(0.60), width: at, height: at, child: botao('assets/home/n_btn_aprender.webp', () => abrirAba(2))),
+          Positioned(left: Ds.margem / 2, top: yAt(0.75), width: at, height: at, child: _botaoArte('assets/home/n_btn_noticias.webp', 'Notícias', () => _abrir(const EmBreveTela(titulo: 'Notícias', icone: Icons.newspaper_rounded), janela: true), tam: at)),
+          // lateral direita: Mensagens em cima, Amigos embaixo
+          Positioned(right: Ds.margem / 2, top: yAt(0.43), width: at, height: at, child: _botaoArte('assets/home/n_btn_mais.webp', 'Mensagens', () => _abrir(MensagensTela(api: widget.api), janela: true), aviso: _nMensagens, tam: at)),
+          Positioned(right: Ds.margem / 2, top: yAt(0.60), width: at, height: at, child: _botaoArte('assets/home/n_btn_perfil.webp', 'Amigos', () => _abrir(SocialTela(api: widget.api)), tam: at)),
           // os três botões de baixo (16 acima do menu fixo)
           Positioned(left: xs[0], top: g.topoBaixo, width: larguras[0], height: hb, child: botao('assets/home/n_btn_setups.webp', () => _abrir(SetupsTela(api: widget.api), janela: true))),
           Positioned(left: xs[1], top: g.topoBaixo, width: larguras[1], height: hb, child: botao('assets/home/n_btn_procurar.webp', () => procurarAdversario(context, widget.api), tour: 'home_rank')),
@@ -184,7 +188,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
   ];
 
   Widget _topo(DsHome g) {
-    final bt = g.botaoCanto; // os três botões do canto (Perfil, Notícias, Mais): mesmo tamanho, o maior que cabe ao lado do cartão
     final nivel = _eu?['nivel'] as Map?;
     final pct = ((nivel?['pct'] as num?) ?? 0).toDouble().clamp(0.0, 1.0);
     final noNivel = nivel?['xp_no_nivel'], faixa = nivel?['xp_faixa'];
@@ -264,14 +267,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // cartão do jogador, encostado no canto esquerdo da tela (passa por cima da margem)
         Transform.translate(offset: const Offset(-Ds.margem, 0), child: SizedBox(width: g.larguraCartao, child: _cartaoJogador())),
-        const Spacer(),
-        Padding(padding: const EdgeInsets.only(top: Ds.e8), child: Row(children: [
-          _botaoArte('assets/home/n_btn_perfil.webp', 'Perfil', _perfil, tam: bt),
-          const SizedBox(width: Ds.e4),
-          _botaoArte('assets/home/n_btn_noticias.webp', 'Notícias', () => _abrir(const EmBreveTela(titulo: 'Notícias', icone: Icons.newspaper_rounded), janela: true), tam: bt),
-          const SizedBox(width: Ds.e4),
-          Builder(builder: (bc) => _botaoArte('assets/home/n_btn_mais.webp', 'Mais', () => _mais(bc), aviso: _nMensagens, tam: bt)),
-        ])),
       ]),
     ]);
   }
@@ -312,17 +307,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
   /// Botão pequeno com arte (Perfil, Notícias, "Mais"), com o número de mensagens não lidas no "Mais".
   Widget _botaoArte(String arte, String rotulo, VoidCallback f, {int aviso = 0, double tam = Ds.botaoIcone}) =>
       DsBotaoArte(arte: arte, rotulo: rotulo, aoTocar: f, tamanho: tam, aviso: aviso);
-
-  /// Menu "...": Mensagens e Configurações.
-  Future<void> _mais(BuildContext botao) async {
-    final escolha = await abrirMenu<String>(botao, [
-      DsItemMenu(valor: 'msg', texto: 'Mensagens', icone: Icons.mail_rounded, aviso: _nMensagens),
-      const DsItemMenu(valor: 'cfg', texto: 'Configurações', icone: Icons.settings_rounded),
-    ]);
-    if (!mounted) return;
-    if (escolha == 'msg') await _abrir(MensagensTela(api: widget.api), janela: true);
-    if (escolha == 'cfg') await _perfil();
-  }
 
   /// Cartão do jogador: a faixa da liga com o nome e a liga (toque abre o perfil).
   Widget _cartaoJogador() {
