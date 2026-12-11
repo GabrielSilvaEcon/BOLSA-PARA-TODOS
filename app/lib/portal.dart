@@ -42,15 +42,6 @@ class Arena {
 
 }
 
-(Color, Color) _ceu(String liga) => switch (liga) {
-      'prata' => (const Color(0xFF2C82DA), const Color(0xFF8887A9)),
-      'ouro' => (const Color(0xFF3D80E8), const Color(0xFF8BA2D9)),
-      'platina' => (const Color(0xFF3E95F0), const Color(0xFF8B97C8)),
-      'diamante' => (const Color(0xFF106CD7), const Color(0xFF85A8E9)),
-      'lenda' => (const Color(0xFF4086E3), const Color(0xFF989BC1)),
-      _ => (const Color(0xFF6B83AC), const Color(0xFF7A85A7)),
-    };
-
 /// A arena da liga: o céu da própria arte desfocado de ponta a ponta e, por cima, a arte com a porta fechada; [abertura]
 /// (0..1) revela a versão com a porta aberta. [energia] acende a luz do corredor e [tremor] sacode a ilha.
 class ArenaCena extends StatelessWidget {
@@ -68,17 +59,9 @@ class ArenaCena extends StatelessWidget {
       final dy = tremor * 3 * math.cos(tempo * 70);
       final pulso = energia * (0.8 + 0.2 * math.sin(tempo * 2 * math.pi * 0.6));
       return Stack(fit: StackFit.expand, children: [
-        // o céu acima e as nuvens abaixo: degradê com as cores da borda da própria arte
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color.lerp(_ceu(liga).$1, Colors.black, 0.25)!, _ceu(liga).$1, _ceu(liga).$2, Color.lerp(_ceu(liga).$2, const Color(0xFF1A2A6C), 0.5)!],
-              stops: [0, (p.y + 20) / h, ((p.y + p.alt - 20) / h).clamp(0.0, 1.0), 1],
-            ),
-          ),
-        ),
+        // o céu com castelos flutuantes (o mesmo em todas as ligas), levemente tingido na cor da liga
+        Image.asset('assets/home/arena_ceu_fundo.webp', fit: BoxFit.cover, alignment: Alignment.center),
+        IgnorePointer(child: ColoredBox(color: Arena.cor(liga).withValues(alpha: liga == 'bronze' || liga == 'lenda' ? 0.16 : 0.08))),
         Positioned(
           left: p.x + dx,
           width: p.larg,
