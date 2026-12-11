@@ -6,9 +6,8 @@ import 'desempenho.dart';
 
 import 'animacoes.dart';
 import 'api.dart';
-import 'aprender.dart' show FundoCidade, GraficoEnfeite;
+import 'aprender.dart' show GraficoEnfeite;
 import 'conta.dart';
-import 'arte_cartao.dart';
 import 'navegacao.dart';
 
 /// Meu Perfil (como no app antigo, perfis_app.pagina_meu_perfil): avatar com raridade, nível e XP, sequência, ranking, moedas e
@@ -170,7 +169,6 @@ class _PerfilTelaState extends State<PerfilTela> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          const FundoCidade(),
           RefreshIndicator(
             onRefresh: _carregar,
             child: Center(
@@ -179,20 +177,30 @@ class _PerfilTelaState extends State<PerfilTela> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(10, 4, 10, 24),
                   children: [
-                    Row(
-                      children: [
-                        IconButton(
-                          onPressed: () => Navigator.of(context).maybePop(),
-                          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(2, 6, 2, 10),
+                      child: Row(children: [
+                        Pressionavel(
+                          aoTocar: () => Navigator.of(context).maybePop(),
+                          child: Container(width: 62, height: 48, decoration: _neonDec(), child: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 28)),
                         ),
-                        const Expanded(
-                          child: Text(
-                            'Meu perfil',
-                            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Colors.white),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Container(
+                            height: 48,
+                            alignment: Alignment.center,
+                            decoration: _neonDec(),
+                            child: const Text('Meu Perfil', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)),
                           ),
                         ),
-                        if (d != null) TextButton.icon(onPressed: () => _editar(), icon: const Icon(Icons.edit_rounded, size: 18), label: const Text('Editar')),
-                      ],
+                        if (d != null) ...[
+                          const SizedBox(width: 8),
+                          Pressionavel(
+                            aoTocar: () => _editar(),
+                            child: Container(width: 52, height: 48, decoration: _neonDec(), child: const Icon(Icons.edit_rounded, color: Colors.white, size: 24)),
+                          ),
+                        ],
+                      ]),
                     ),
                     if (d == null && _erro == null)
                       const Padding(
@@ -241,13 +249,8 @@ class _PerfilTelaState extends State<PerfilTela> {
     final desde = '${d['desde'] ?? ''}';
     return Container(
       clipBehavior: Clip.antiAlias,
-      padding: const EdgeInsets.fromLTRB(14, 22, 14, 16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFFF2B84B), width: 2),
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1C50A0), Color(0xFF0A2755)]),
-        boxShadow: const [BoxShadow(color: Color(0x66F2B84B), blurRadius: 16)],
-      ),
+      padding: const EdgeInsets.fromLTRB(14, 24, 14, 18),
+      decoration: _neonDec(borda: const Color(0xFF5C8CFF)),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -268,15 +271,15 @@ class _PerfilTelaState extends State<PerfilTela> {
                   Positioned(
                     bottom: -10,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(999),
-                        gradient: const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFF2B84B)]),
-                        border: Border.all(color: const Color(0xFFFFF1B8)),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+                      decoration: ShapeDecoration(
+                        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE08A), Color(0xFFE0A230)]),
+                        shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(8), side: const BorderSide(color: Color(0xFFFFF1B8), width: 1.5)),
+                        shadows: const [BoxShadow(color: Color(0x88F2B84B), blurRadius: 10)],
                       ),
                       child: Text(
                         'Nível ${nv['nivel'] ?? '—'}',
-                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Color(0xFF3B2600)),
+                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF3B2600)),
                       ),
                     ),
                   ),
@@ -312,11 +315,18 @@ class _PerfilTelaState extends State<PerfilTela> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      '${d['titulo'] ?? ''} · Aprender. Jogar. Evoluir.',
-                      style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: _lilas),
+                      '${d['titulo'] ?? ''} · Aprender · Jogar · Evoluir',
+                      style: const TextStyle(fontSize: 12, color: Color(0xFFD4E2F7)),
                     ),
                     if (desde.length >= 10)
-                      Text('No TickerHunters desde ${desde.substring(8, 10)}/${desde.substring(5, 7)}/${desde.substring(0, 4)}', style: const TextStyle(fontSize: 11.5, color: _lilas)),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 3),
+                        child: Row(children: [
+                          const Icon(Icons.calendar_month_rounded, size: 15, color: Color(0xFF9BBFFF)),
+                          const SizedBox(width: 5),
+                          Expanded(child: Text('No TickerHunters desde ${desde.substring(8, 10)}/${desde.substring(5, 7)}/${desde.substring(0, 4)}', style: const TextStyle(fontSize: 11.5, color: Color(0xFFD4E2F7)))),
+                        ]),
+                      ),
                   ],
                 ),
               ),
@@ -332,9 +342,7 @@ class _PerfilTelaState extends State<PerfilTela> {
     final pct = ((nv['pct'] as num?) ?? 0).toDouble().clamp(0.0, 1.0);
     final falta = nv['maximo'] == true ? 'Nível máximo!' : 'faltam ${nv['falta'] ?? '—'} XP para o nível ${((nv['nivel'] as num?) ?? 0) + 1}';
     return _caixa(
-      cor: const Color(0xFF4B7DFF),
-      marca: Icons.star_rounded,
-      arte: 'seta',
+      cor: const Color(0xFF8B6CFF),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -364,7 +372,7 @@ class _PerfilTelaState extends State<PerfilTela> {
                     widthFactor: v,
                     child: Container(
                       height: 14,
-                      decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF2F71F7), Color(0xFF4B7DFF), Color(0xFFFF6AD5)])),
+                      decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF7B3CFF), Color(0xFFA77BFF)])),
                     ),
                   ),
                 ],
@@ -382,11 +390,11 @@ class _PerfilTelaState extends State<PerfilTela> {
     Widget item(IconData ic, Color cor, String v, String t) => Expanded(
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: 3),
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [cor.withValues(alpha: 0.42), cor.withValues(alpha: 0.12)]),
-              border: Border.all(color: cor.withValues(alpha: 0.85), width: 1.5),
+            padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
+            decoration: ShapeDecoration(
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(cor, const Color(0xFF0A1838), 0.55)!, Color.lerp(cor, const Color(0xFF0A1838), 0.82)!]),
+              shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(10), side: BorderSide(color: cor, width: 1.8)),
+              shadows: [BoxShadow(color: cor.withValues(alpha: 0.45), blurRadius: 12)],
             ),
             child: Column(
               children: [
@@ -404,24 +412,27 @@ class _PerfilTelaState extends State<PerfilTela> {
                   ),
                 ),
                 FittedBox(child: Text(t, style: const TextStyle(fontSize: 11, color: Colors.white))),
+                const SizedBox(height: 6),
+                Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                  for (final h in const [4.0, 7.0, 10.0, 14.0, 18.0])
+                    Container(width: 5, height: h, margin: const EdgeInsets.symmetric(horizontal: 1), decoration: BoxDecoration(color: cor.withValues(alpha: 0.4 + h / 30), borderRadius: BorderRadius.circular(1))),
+                ]),
               ],
             ),
           ),
         );
     final of = (d['ofensiva'] as num?)?.toInt() ?? 0;
-    return _caixa(
-      cor: const Color(0xFFFF8A3D),
-      arte: 'moedas',
+    return SizedBox(
       child: IntrinsicHeight(
         child: Row(
           children: [
             item(Icons.local_fire_department_rounded, const Color(0xFFFF8A3D), '$of ${of == 1 ? 'dia' : 'dias'}', 'Sequência'),
-            item(Icons.emoji_events_rounded, const Color(0xFFFFC93C), rk['pos'] == null ? '—' : '#${rk['pos']}', 'Ranking'),
-            item(Icons.toll_rounded, const Color(0xFFF2B84B), d['moedas'] == null ? '—' : _milhar(d['moedas'] as num), 'Ticker Coins'),
+            item(Icons.emoji_events_rounded, const Color(0xFF3FA2FF), rk['pos'] == null ? '—' : '#${rk['pos']}', 'Ranking'),
+            item(Icons.toll_rounded, const Color(0xFF26D07C), d['moedas'] == null ? '—' : _milhar(d['moedas'] as num), 'Ticker Coins'),
             // sem carteira o patrimônio ficaria vazio: no lugar dele, as lições concluídas na Jornada
             pat == null
-                ? item(Icons.menu_book_rounded, const Color(0xFF26D07C), '${d['licoes'] ?? 0}', 'Lições')
-                : item(Icons.account_balance_wallet_rounded, const Color(0xFF26D07C), 'T\$ ${_milhar(pat)}', 'Patrimônio'),
+                ? item(Icons.menu_book_rounded, const Color(0xFFA35CFF), '${d['licoes'] ?? 0}', 'Lições')
+                : item(Icons.account_balance_wallet_rounded, const Color(0xFFA35CFF), 'T\$ ${_milhar(pat)}', 'Patrimônio'),
           ],
         ),
       ),
@@ -435,15 +446,13 @@ class _PerfilTelaState extends State<PerfilTela> {
     final t = (jg['trade'] as Map?) ?? const {};
     String pos(Object? p) => p == null ? '—' : '#$p';
     return _caixa(
-      cor: const Color(0xFF1FB5A6),
-      marca: Icons.insights_rounded,
-      arte: 'arena',
+      cor: const Color(0xFF3FA2FF),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Row(
             children: [
-              Icon(Icons.bar_chart_rounded, color: Color(0xFF7FF5E6)),
+              Icon(Icons.bar_chart_rounded, color: Color(0xFF3FD0FF), size: 28),
               SizedBox(width: 6),
               Text(
                 'Desempenho',
@@ -487,9 +496,9 @@ class _PerfilTelaState extends State<PerfilTela> {
               Expanded(
                 child: Column(
                   children: [
-                    _linha('Partidas', '${es['partidas'] ?? 0}', Icons.play_arrow_rounded),
-                    _linha('Vitórias', '${es['vitorias'] ?? 0}', Icons.emoji_events_rounded),
-                    _linha('Derrotas', '${es['derrotas'] ?? 0}', Icons.close_rounded),
+                    _linha('Partidas', '${es['partidas'] ?? 0}', Icons.emoji_events_rounded, const Color(0xFFFFC93C)),
+                    _linha('Vitórias', '${es['vitorias'] ?? 0}', Icons.check_rounded, const Color(0xFF3DDC84)),
+                    _linha('Derrotas', '${es['derrotas'] ?? 0}', Icons.close_rounded, const Color(0xFFFF4D6D)),
                   ],
                 ),
               ),
@@ -513,11 +522,11 @@ class _PerfilTelaState extends State<PerfilTela> {
     );
   }
 
-  Widget _linha(String t, String v, IconData ic) => Padding(
+  Widget _linha(String t, String v, IconData ic, Color c) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(
           children: [
-            Icon(ic, size: 18, color: const Color(0xFF9BBFFF)),
+            Icon(ic, size: 20, color: c),
             const SizedBox(width: 6),
             Expanded(
               child: Text(t, style: const TextStyle(color: _lilas)),
@@ -531,25 +540,21 @@ class _PerfilTelaState extends State<PerfilTela> {
       );
 
   Widget _jogo(String nome, String v, Color cor) => Container(
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          color: cor.withValues(alpha: 0.14),
-          border: Border.all(color: cor),
+          borderRadius: BorderRadius.circular(999),
+          color: const Color(0xCC0A1838),
+          border: Border.all(color: const Color(0xFF3FA2FF), width: 1.5),
+          boxShadow: const [BoxShadow(color: Color(0x553FA2FF), blurRadius: 10)],
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              nome,
-              style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white),
-            ),
-            Text(
-              v,
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: cor),
-            ),
-          ],
-        ),
+        child: Row(children: [
+          const Text('⚔️', style: TextStyle(fontSize: 18)),
+          const SizedBox(width: 8),
+          Text(nome, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white)),
+          const Spacer(),
+          Text(v, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: cor)),
+          const Icon(Icons.chevron_right_rounded, color: Colors.white),
+        ]),
       );
 
   Widget _conquistas(Map d) {
@@ -557,8 +562,6 @@ class _PerfilTelaState extends State<PerfilTela> {
     final med = ((c['medalhas'] as List?) ?? const []).cast<Map>();
     return _caixa(
       cor: const Color(0xFFF2B84B),
-      marca: Icons.emoji_events_rounded,
-      arte: 'loja',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -648,8 +651,6 @@ class _PerfilTelaState extends State<PerfilTela> {
     final bio = '${d['bio'] ?? ''}';
     return _caixa(
       cor: const Color(0xFFE0559E),
-      marca: Icons.format_quote_rounded,
-      arte: 'cidade',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -675,20 +676,20 @@ class _PerfilTelaState extends State<PerfilTela> {
           aoTocar: f,
           child: Container(
             margin: const EdgeInsets.only(bottom: 8),
-            padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+            padding: const EdgeInsets.fromLTRB(12, 9, 10, 9),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: tom.withValues(alpha: 0.8), width: 1.5),
-              gradient: LinearGradient(colors: [Color.lerp(tom, const Color(0xFF0B2C5E), 0.6)!, const Color(0xFF0F3878)]),
-              image: arteCartao(arteDe(t), opacidade: 0.45),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: tom, width: 2),
+              gradient: LinearGradient(colors: [Color.lerp(tom, const Color(0xFF0A1838), 0.45)!, Color.lerp(tom, const Color(0xFF0A1838), 0.75)!]),
+              boxShadow: [BoxShadow(color: tom.withValues(alpha: 0.5), blurRadius: 12)],
             ),
             child: Row(
               children: [
                 Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(shape: BoxShape.circle, color: tom.withValues(alpha: 0.3), border: Border.all(color: tom)),
-                  child: Icon(ic, color: Colors.white, size: 20),
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: Color.lerp(tom, const Color(0xFF0A1838), 0.3), border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 2)),
+                  child: Icon(ic, color: Colors.white, size: 22),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -719,30 +720,24 @@ class _PerfilTelaState extends State<PerfilTela> {
           Navigator.of(context).maybePop();
           abrirAba(4);
         }, const Color(0xFFF2B84B)),
-        if (widget.aoSair != null) op(Icons.logout_rounded, 'Sair da conta', _sair, const Color(0xFFFF5A7A), cor: const Color(0xFFFF8FA3)),
+        if (widget.aoSair != null) op(Icons.logout_rounded, 'Sair da conta', _sair, const Color(0xFFFF2E63)),
       ],
     );
   }
 }
 
 /// Caixa de cada bloco do perfil, cada uma com a sua cor (para a tela não ficar toda azul) e um ícone grande e apagado no canto.
-Widget _caixa({required Widget child, Color cor = const Color(0xFF4F88E6), IconData? marca, String? arte}) => Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: cor.withValues(alpha: 0.9), width: 2),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color.lerp(cor, const Color(0xFF0B2C5E), 0.45)!, Color.lerp(cor, const Color(0xFF082450), 0.78)!],
-        ),
-        image: arte == null ? null : arteCartao(arte, opacidade: 0.5),
-        boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.35), blurRadius: 14)],
-      ),
-      child: Stack(children: [
-        if (marca != null && arte == null) Positioned(right: -14, bottom: -18, child: Icon(marca, size: 110, color: Colors.white.withValues(alpha: 0.07))),
-        Padding(padding: const EdgeInsets.all(14), child: child),
-      ]),
+Widget _caixa({required Widget child, Color cor = const Color(0xFF4F88E6)}) => Container(
+      padding: const EdgeInsets.all(14),
+      decoration: _neonDec(borda: cor),
+      child: child,
+    );
+
+/// Painel neon com cantos chanfrados (o mesmo estilo das outras telas novas).
+ShapeDecoration _neonDec({Color borda = const Color(0xFF3FA2FF)}) => ShapeDecoration(
+      gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF0132A5E), Color(0xF00A1838)]),
+      shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: borda, width: 1.8)),
+      shadows: [BoxShadow(color: borda.withValues(alpha: 0.4), blurRadius: 14)],
     );
 
 /// Editar perfil: nome, nome de usuário, bio, avatar (Coleção de Avatares), moldura e tema da Loja e privacidade. Nada é gravado até Salvar.
