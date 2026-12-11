@@ -32,8 +32,8 @@ class Arena {
     final d = _dados[_id(liga)]!;
     // espaço livre entre a barrinha do topo (com o cartão) e a fileira de botões de baixo
     final cima = topo + 92, livre = math.max(200.0, h - cima - w * 0.2);
-    // a arte cresce até ocupar o espaço livre (cortando um pouco das laterais do céu se for larga), cortando no máximo 30% das laterais
-    final alt = math.max(w / d.aspecto, math.min(math.min(livre * 0.92, w * 1.3 / d.aspecto), w * 1.6));
+    // a arte fica menor que a tela (como a ilha antiga), com as bordas sumindo no céu
+    final alt = math.min(w * 0.94 / d.aspecto, livre * 0.86);
     final larg = alt * d.aspecto;
     final x = (w - larg) / 2;
     final y = cima + math.max(0.0, (livre - alt) / 2);
@@ -93,10 +93,17 @@ class ArenaCena extends StatelessWidget {
               stops: [0, 0.12, 0.88, 1],
             ).createShader(r),
             blendMode: BlendMode.dstIn,
-            child: Stack(fit: StackFit.expand, children: [
+            child: ShaderMask(
+              shaderCallback: (r) => const LinearGradient(
+                colors: [Color(0x00FFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
+                stops: [0, 0.1, 0.9, 1],
+              ).createShader(r),
+              blendMode: BlendMode.dstIn,
+              child: Stack(fit: StackFit.expand, children: [
               Image.asset(Arena.fechada(liga), fit: BoxFit.fill, gaplessPlayback: true),
               if (abertura > 0) Opacity(opacity: abertura.clamp(0.0, 1.0), child: Image.asset(Arena.aberta(liga), fit: BoxFit.fill, gaplessPlayback: true)),
             ]),
+            ),
           ),
         ),
         // a luz de quem está do outro lado da porta
