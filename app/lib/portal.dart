@@ -48,8 +48,10 @@ class Arena {
 /// A arena da liga: o céu da própria arte desfocado de ponta a ponta e, por cima, a arte com a porta fechada; [abertura]
 /// (0..1) revela a versão com a porta aberta. [energia] acende a luz do corredor e [tremor] sacode a ilha.
 class ArenaCena extends StatelessWidget {
-  const ArenaCena({super.key, required this.liga, this.abertura = 0, this.energia = 0.2, this.tremor = 0, this.tempo = 0});
+  const ArenaCena({super.key, required this.liga, this.abertura = 0, this.energia = 0.2, this.tremor = 0, this.tempo = 0, this.toque = 0, this.dourado = 0});
   final String liga;
+  /// [toque] 0..1: a construção "afunda" e volta (ao ser tocada); [dourado] 0..1: brilho dourado em volta da construção
+  final double toque, dourado;
   final double abertura, energia, tremor, tempo;
 
   @override
@@ -70,7 +72,10 @@ class ArenaCena extends StatelessWidget {
           width: p.larg,
           top: p.y + dy,
           height: p.alt,
-          child: ShaderMask(
+          child: Transform.scale(
+            // aperta e solta, como um botão
+            scale: 1 - 0.06 * math.sin(toque * math.pi),
+            child: ShaderMask(
             // as bordas da arte somem no céu desfocado, sem corte reto
             shaderCallback: (r) => const LinearGradient(
               begin: Alignment.topCenter,
@@ -91,7 +96,17 @@ class ArenaCena extends StatelessWidget {
             ]),
             ),
           ),
+          ),
         ),
+        // brilho dourado sobre a construção (luz somada: clareia em dourado sem esconder a arte) — mostra que a arena é tocável
+        if (dourado > 0)
+          Positioned(
+            left: p.x - p.larg * 0.1,
+            width: p.larg * 1.2,
+            top: p.y - p.alt * 0.05,
+            height: p.alt * 1.1,
+            child: IgnorePointer(child: CustomPaint(painter: _BrilhoDourado(dourado))),
+          ),
         // a luz de quem está do outro lado da porta
         if (pulso > 0)
           IgnorePointer(
@@ -456,4 +471,24 @@ class Medalhao extends StatelessWidget {
       ]),
     );
   }
+}
+
+
+class _BrilhoDourado extends CustomPainter {
+  _BrilhoDourado(this.v);
+  final double v;
+
+  @override
+  void paint(Canvas c, Size s) {
+    final r = Offset.zero & s;
+    c.drawOval(
+      r,
+      Paint()
+        ..blendMode = BlendMode.screen
+        ..shader = RadialGradient(colors: [const Color(0xFFFFC93C).withValues(alpha: (0.55 * v).clamp(0.0, 1.0)), const Color(0x00FFC93C)], stops: const [0.2, 1]).createShader(r),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_BrilhoDourado o) => o.v != v;
 }
