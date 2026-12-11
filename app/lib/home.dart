@@ -7,7 +7,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'animacoes.dart';
 import 'api.dart';
 import 'carteira.dart';
-import 'cla/cla_inicio.dart' show ClaInicio;
 import 'ds.dart';
 import 'cenario.dart';
 import 'mensagens.dart';
@@ -186,10 +185,10 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
               ),
             ),
           ),
-          // Cenário e Carteira na lateral esquerda; Clã na direita
+          // Cenário e Carteira na lateral esquerda; Aprender na direita
           Positioned(left: Ds.margem / 2, top: yAt(0.41), width: at, height: at, child: botao('assets/home/n_btn_cenario.webp', () => _abrir(CenarioTela(api: widget.api), janela: true))),
           Positioned(left: Ds.margem / 2, top: yAt(0.58), width: at, height: at, child: botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api), janela: true))),
-          Positioned(right: Ds.margem / 2, top: yAt(0.60), width: at, height: at, child: botao('assets/home/n_btn_cla.webp', () => _abrir(ClaInicio(api: widget.api)))),
+          Positioned(right: Ds.margem / 2, top: yAt(0.60), width: at, height: at, child: botao('assets/home/n_btn_aprender.webp', () => abrirAba(2))),
           // os três botões de baixo (16 acima do menu fixo)
           Positioned(left: xs[0], top: g.topoBaixo, width: larguras[0], height: hb, child: botao('assets/home/n_btn_setups.webp', () => _abrir(SetupsTela(api: widget.api)))),
           Positioned(left: xs[1], top: g.topoBaixo, width: larguras[1], height: hb, child: botao('assets/home/n_btn_procurar.webp', () => procurarAdversario(context, widget.api), tour: 'home_rank')),
