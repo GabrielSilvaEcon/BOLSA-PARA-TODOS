@@ -15,7 +15,7 @@ final ligaArena = ValueNotifier<String>('bronze');
 /// [porta] é o centro da porta em frações da arte; [cor] é a luz que sai do corredor.
 class Arena {
   static const _dados = <String, ({double aspecto, Offset porta, Color cor})>{
-    'bronze': (aspecto: 1024 / 764, porta: Offset(0.5, 0.55), cor: Color(0xFFFFA43A)),
+    'bronze': (aspecto: 1194 / 1097, porta: Offset(0.5, 0.5), cor: Color(0xFFFFA43A)),
     'prata': (aspecto: 1, porta: Offset(0.5, 0.56), cor: Color(0xFF6FD8FF)),
     'ouro': (aspecto: 764 / 1024, porta: Offset(0.5, 0.47), cor: Color(0xFFFFC93A)),
     'platina': (aspecto: 1, porta: Offset(0.5, 0.55), cor: Color(0xFF4FA8FF)),
