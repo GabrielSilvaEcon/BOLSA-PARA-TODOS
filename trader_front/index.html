@@ -992,6 +992,50 @@ function svEnvia(acao){
 $("stp-som").onclick=()=>{SVs.mudo=!svMudo();try{localStorage.setItem("tb_mudo",SVs.mudo?"1":"0")}catch(e){}$("stp-som").textContent=SVs.mudo?"🔇":"🔊"};
 $("stp-sim").onclick=()=>svEnvia("aceitar");$("stp-nao").onclick=()=>svEnvia("recusar");$("stp-x").onclick=()=>svEnvia("recusar");
 const svEase=t=>t<0?0:t>1?1:t*t*(3-2*t);
+function svReduz(){try{return !!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)}catch(e){return false}}   // "reduzir movimento" do aparelho: mesmas etapas e tempos, movimentos mais calmos
+/* ===== COMBAT SYSTEM: camada visual da mira (só desenho; tempos, eventos e relógio são os mesmos) ===== */
+function svPerim(d){   // ponto na borda do gráfico a uma distância d (0..1) do perímetro, no sentido horário a partir do canto de cima à esquerda
+  const x0=3,y0=L.mTop+3,w=L.pw-6,h=L.mH-6,P=2*(w+h);let q=((d%1)+1)%1*P;
+  if(q<w)return [x0+q,y0];q-=w;if(q<h)return [x0+w,y0+q];q-=h;if(q<w)return [x0+w-q,y0+h];q-=w;return [x0,y0+h-q]}
+function svCometas(c,u,cor,br,rd){   // luzes percorrendo as bordas (dois cometas com rastro)
+  const n=rd?1:2,seg=14;c.save();c.lineCap="round";
+  for(let k=0;k<n;k++){const cab=u*0.9+k*0.5;
+    for(let i=seg;i>=1;i--){const a=svPerim(cab-i*0.006),b=svPerim(cab-(i-1)*0.006),e=1-i/seg;
+      c.strokeStyle=svRgba(i<3?br:cor,0.85*e);c.lineWidth=1+3.2*e;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke()}
+    const h=svPerim(cab);c.fillStyle="rgba(255,255,255,.95)";c.beginPath();c.arc(h[0],h[1],2.6,0,7);c.fill();
+    if(!rd&&Math.random()<0.35)svEmite(h[0],h[1],1,br,0.05,520,1.8)}
+  c.restore()}
+function svVarredura(c,u,cor,br){   // linha de scanner descendo pelo gráfico (faixas em vez de degradê: leve e igual em todos os aparelhos)
+  const sy=L.mTop+L.mH*svEase(u);c.save();
+  for(let i=0;i<8;i++){c.fillStyle=svRgba(cor,0.035*(i+1));c.fillRect(0,sy-(8-i)*4,L.pw,4)}
+  c.fillStyle=svRgba(br,0.9);c.fillRect(0,sy,L.pw,1.6);c.restore()}
+function svHolo(c,x,y,r,t,cor,br,prog,lock,al,fase,rd){   // camadas 3D da mira: órbitas inclinadas (giroscópio), feixes de energia, hexágono de identificação e pulso
+  const TAU=Math.PI*2,cm=lock?br:cor;c.save();c.globalAlpha=al;c.lineCap="round";
+  if(fase==="aq"&&!rd){   // feixes saindo dos cantos do gráfico até o alvo
+    const cs=[[0,L.mTop],[L.pw,L.mTop],[0,L.mTop+L.mH],[L.pw,L.mTop+L.mH]];c.setLineDash([10,14]);c.lineDashOffset=-t/18;
+    for(const [qx,qy] of cs){c.strokeStyle=svRgba(cor,0.28);c.lineWidth=1.2;c.beginPath();c.moveTo(qx,qy);c.lineTo(x,y);c.stroke()}c.setLineDash([])}
+  for(const [ang,esc,vel,lw] of [[0.5,0.3,1/900,1.6],[-0.9,0.42,-1/700,1.1]]){   // duas órbitas inclinadas girando em sentidos opostos: dão profundidade à mira
+    c.save();c.translate(x,y);c.rotate(ang+(rd?0:t*vel*0.25));c.scale(1,esc);
+    c.strokeStyle=svRgba(cm,0.55);c.lineWidth=lw;c.beginPath();c.arc(0,0,r*1.42,0,TAU);c.stroke();
+    const a=t*vel*3;c.fillStyle=svRgba(br,0.95);c.beginPath();c.arc(Math.cos(a)*r*1.42,Math.sin(a)*r*1.42,3.2,0,TAU);c.fill();c.restore()}
+  if(prog>0){   // hexágono de identificação girando e fechando sobre o alvo
+    c.save();c.translate(x,y);c.rotate((rd?0:t/1400)+Math.PI/6);const R=r*(1.9-0.85*prog);c.strokeStyle=svRgba(cm,0.35+0.5*prog);c.lineWidth=1.4;c.beginPath();
+    for(let i=0;i<=6;i++){const a=i/6*TAU;i?c.lineTo(Math.cos(a)*R,Math.sin(a)*R):c.moveTo(Math.cos(a)*R,Math.sin(a)*R)}c.stroke();
+    for(let i=0;i<6;i++){const a=i/6*TAU;c.fillStyle=svRgba(br,0.8*prog);c.fillRect(Math.cos(a)*R-2,Math.sin(a)*R-2,4,4)}c.restore();
+    if(!lock){const u=(t%420)/420;c.strokeStyle=svRgba(br,0.5*(1-u));c.lineWidth=2;c.beginPath();c.arc(x,y,r*(0.6+0.9*u),0,TAU);c.stroke()}}   // pulso de energia do travamento
+  c.restore()}
+function svEtiquetaHolo(c,x,y,ty,nome,alta,cor,br,lock,t){   // etiqueta holográfica: placa de cantos cortados presa ao alvo por um fio de luz, com o sentido em verde (compra) ou vermelho (venda)
+  c.save();const dc=alta?"#43F0A6":"#FF4D63",dt=alta?"▲ COMPRA":"▼ VENDA";c.font="900 11px system-ui";
+  const w1=c.measureText(nome).width,c2="800 10px system-ui";c.font=c2;const w2=c.measureText(dt).width;
+  const w=w1+w2+38,h=24,xx=Math.max(4,Math.min(L.pw-w-4,x-w/2)),yy=Math.max(L.mTop+4,Math.min(L.mTop+L.mH-h-4,y)),k=7;
+  c.strokeStyle=svRgba(lock?br:cor,0.7);c.lineWidth=1;c.setLineDash([3,3]);c.beginPath();c.moveTo(x,ty);c.lineTo(xx+w/2,yy);c.stroke();c.setLineDash([]);
+  c.beginPath();c.moveTo(xx+k,yy);c.lineTo(xx+w,yy);c.lineTo(xx+w,yy+h-k);c.lineTo(xx+w-k,yy+h);c.lineTo(xx,yy+h);c.lineTo(xx,yy+k);c.closePath();
+  c.fillStyle="rgba(4,12,40,.86)";c.fill();c.strokeStyle=lock?br:cor;c.lineWidth=1.4;c.stroke();
+  const sl=((t/900)%1)*w;c.fillStyle="rgba(255,255,255,.10)";c.fillRect(xx+Math.max(0,sl-10),yy+1,Math.min(14,w-sl),h-2);   // reflexo de vidro passando
+  c.fillStyle=lock?br:cor;c.fillRect(xx+4,yy+h/2-5,3,10);
+  c.textBaseline="middle";c.textAlign="left";c.font="900 11px system-ui";c.fillStyle="#fff";c.fillText(nome,xx+12,yy+h/2+0.5);
+  const cx=xx+w1+20;c.fillStyle=svRgba(dc,0.18);c.fillRect(cx,yy+4,w2+12,h-8);c.strokeStyle=dc;c.lineWidth=1;c.strokeRect(cx,yy+4,w2+12,h-8);
+  c.font=c2;c.fillStyle=dc;c.fillText(dt,cx+6,yy+h/2+0.5);c.restore()}
 function svNiveis(){   // entrada, stop e alvo do setup no gráfico: na janela de decisão e, depois de aceitar, até a posição aparecer com eles
   const ev=SVs.ev,m=mz(),out=[];
   if(ev&&ev.voce_e_dono&&svT()>=ev.anim_ms+(ev.destaque_ms||0)&&svRest()>0){
@@ -1160,21 +1204,27 @@ function _desenhaMira(){
   if(t>=tDet&&t<tAq)z=1+0.8*svEase((t-tDet)/(tAq-tDet));              // AQUISIÇÃO: o gráfico se aproxima do alvo
   else if(t>=tAq&&t<tTr)z=1.8+0.7*svEase((t-tAq)/(tTr-tAq));            // TRAVAMENTO: aproxima mais
   else if(t>=tTr&&t<A_)z=2.5-1.5*svEase((t-tTr)/(A_-tTr));              // ATIVAÇÃO: volta ao normal para a janela de decisão não esconder o gráfico
+  const rd=svReduz();if(rd)z=1+(z-1)*0.35;   // reduzir movimento: a câmera se aproxima bem menos
   svZoom(z,tx,ty);
   c.save();c.lineCap="round";
-  if(t<tDet){svFundo(null);   // DETECÇÃO: alerta nas bordas e ondas saindo do centro
-    const a=0.12+0.14*Math.abs(Math.sin(t/160));c.strokeStyle=svRgba(cor,a);c.lineWidth=4;c.strokeRect(3,L.mTop+3,L.pw-6,L.mH-6);
+  if(t<tDet){svFundo(null);   // DETECÇÃO: a borda pulsa, luzes percorrem o contorno e um scanner desce pelo gráfico
+    const a=0.12+0.14*Math.abs(Math.sin(t/160)),u=t/tDet;c.strokeStyle=svRgba(cor,a);c.lineWidth=3;c.strokeRect(3,L.mTop+3,L.pw-6,L.mH-6);
+    svCometas(c,u,cor,br,rd);if(!rd)svVarredura(c,u,cor,br);
   }else if(t<A_){
     let x,y,r,al=1,prog=0,lock=false;
-    if(t<tAq){const u=svEase((t-tDet)/(tAq-tDet));x=cx+(tx-cx)*u;y=cy+(ty-cy)*u;r=rGrande+(78-rGrande)*u;al=(Math.floor(t/120)%2)?0.45:1}
+    if(t<tAq){const u=svEase((t-tDet)/(tAq-tDet));x=cx+(tx-cx)*u;y=cy+(ty-cy)*u;r=rGrande+(78-rGrande)*u;al=rd?1:(Math.floor(t/120)%2)?0.55:1}
     else if(t<tTr){const u=svEase((t-tAq)/(tTr-tAq));x=tx;y=ty;r=78+(34-78)*u;prog=u}
     else{x=tx;y=ty;r=34;prog=1;lock=true}
     {const al=0.45*Math.min(1,(t-tDet)/300),q=v=>Math.round(v/4)*4;svFundo(["v",q(x),q(y),q(r*1.8),al.toFixed(2)].join("|"),g=>svVinheta(g,q(x),q(y),q(r*1.8),Math.max(L.pw,L.mH),al))}
+    svHolo(c,x,y,r,t,cor,br,prog,lock,al,t<tAq?"aq":t<tTr?"tr":"at",rd);
     svMira(c,x,y,r,t,cor,br,prog,lock,al);
-    svEtiqueta(c,x,y+r*1.55,(st.nome||"Setup").toUpperCase()+" · "+(ev.direcao==="alta"?"▲ COMPRA":"▼ VENDA"),cor,lock?br:cor);   // uma só etiqueta (antes eram três linhas de texto)
+    svEtiquetaHolo(c,x,y+r*1.75,y+r*1.15,(st.nome||"Setup").toUpperCase(),ev.direcao==="alta",cor,br,lock,t);   // etiqueta holográfica: nome do setup e COMPRA/VENDA
     if(t>=tTr){const u=Math.min(1,(t-tTr)/(A_-tTr));   // ATIVAÇÃO: clarão e ondas de impacto
-      c.shadowBlur=0;c.fillStyle="rgba(255,255,255,"+(0.14*(1-u)).toFixed(3)+")";c.fillRect(0,L.mTop,L.pw,L.mH);
-      for(const d of [0,0.3]){const v=Math.max(0,Math.min(1,u*1.3-d));c.strokeStyle=svRgba(br,1-v);c.lineWidth=4*(1-v)+1;c.beginPath();c.arc(x,y,34+v*Math.min(L.pw,L.mH)*0.45,0,7);c.stroke()}}
+      c.shadowBlur=0;c.fillStyle="rgba(255,255,255,"+((rd?0.10:0.22)*(1-u)*(1-u)).toFixed(3)+")";c.fillRect(0,L.mTop,L.pw,L.mH);   // clarão branco controlado
+      const Rm=Math.min(L.pw,L.mH)*0.45;
+      for(const d of [0,0.3]){const v=Math.max(0,Math.min(1,u*1.3-d));c.strokeStyle=svRgba(br,1-v);c.lineWidth=4*(1-v)+1;c.beginPath();c.arc(x,y,34+v*Rm,0,7);c.stroke();
+        c.save();c.translate(x,y);c.scale(1,0.38);c.strokeStyle=svRgba(cor,0.8*(1-v));c.lineWidth=3*(1-v)+1;c.beginPath();c.arc(0,0,40+v*Rm*1.25,0,7);c.stroke();c.restore()}   // onda de choque deitada (3D)
+      if(!rd&&u<0.5){const o=4*(1-u*2);for(const [cc,dx] of [["#2EE6FF",-o],["#FF3B7A",o]]){c.strokeStyle=svRgba(cc,0.5*(1-u*2));c.lineWidth=2;c.beginPath();c.arc(x+dx,y,34+u*Rm*0.6,0,7);c.stroke()}}}   // pequena distorção (separação de cores)
   }else{svFundo(null);   // janela de decisão: só um anel discreto no ponto de entrada (o gráfico fica livre para leitura)
     const p=0.6+0.4*Math.sin(t/220);svAnelBrilho(c,tx,ty,18,2.5,br,12,p)}
   c.restore()}
@@ -1205,7 +1255,7 @@ function svJuice(){   // gatilhos por fase (cada um dispara uma vez por sinal) e
   if(ev&&svRest()>0){const t=svT(),A_=ev.anim_ms,D=ev.destaque_ms||0,F=SVs.fxF=SVs.fxF||{},st=ev.setup||{},br=(st.cores&&st.cores.brilho)||"#FFD76A",cor=(st.cores&&st.cores.principal)||"#8FB4F0",xy=svAlvoXY(ev);SVs.xy=xy;
     const uma=(k,f)=>{const q=ev.sinal+":"+k;if(!F[q]){F[q]=1;f()}};
     uma("scan",()=>svSom("scan"));
-    if(t>=A_*0.82)uma("lock",()=>{svSom("lock");svTreme();svVibra([18]);svEmite(xy.x,xy.y,30,br,0.22,720,2.6);svOnda(xy.x,xy.y,br)});
+    if(t>=A_*0.82)uma("lock",()=>{const rd=svReduz();svSom("lock");if(!rd)svTreme();svVibra([18]);svEmite(xy.x,xy.y,rd?12:34,br,0.22,720,2.6);if(!rd)svEmite(xy.x,xy.y,16,"#FFFFFF",0.32,420,1.8);svOnda(xy.x,xy.y,br)});
     if(D&&t>=A_)uma("dest",()=>{svSom("memo");svVibra([10])});
     if(D&&t>=A_&&t<A_+D&&Math.random()<0.45)svEmite(L.pw*(0.1+0.8*Math.random()),L.mTop+L.mH*(0.15+0.7*Math.random()),1,cor,0.02,1800,1.8);   // poeira de luz flutuando durante o destaque
     if(t>=A_+D)uma("dec",()=>{svSom("pronto");svOnda(L.pw/2,L.mTop+L.mH*0.45,cor)})}
