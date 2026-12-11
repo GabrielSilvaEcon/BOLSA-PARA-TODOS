@@ -34,6 +34,7 @@ Map<String, dynamic> _fim({required double meu, required double rival, double pn
         {'rotulo': 'Rival', 'voce': false, 'pos': 2, 'pontos': rival, 'ret_pct': 3.0},
       ],
       'xp': {'xp': 40},
+      'final': {'raiox': [[1, [['Sua leitura', 'Você comprou cedo.'], ['Operação 1', 'linha de operação'], ['Pontos', 'Total 50 de 100.']]]]},
       if (trofeus != null) 'trofeus': trofeus,
     };
 
@@ -59,7 +60,7 @@ Future<void> _ve(WidgetTester t, List<String> textos) async {
 }
 
 Future<void> _aba(WidgetTester t, String nome) async {
-  await t.tap(find.text(nome));
+  await t.tap(find.text(nome).last);
   await t.pump(const Duration(milliseconds: 500));
 }
 
@@ -117,6 +118,9 @@ void main() {
         await _ve(t, ['OPERAÇÕES REALIZADAS', 'PETR4', 'Variação no jogo', 'SEQUÊNCIA DAS OPERAÇÕES', 'A vitória é decidida pelos pontos do duelo, não por quantas operações deram lucro.']);
         await _aba(t, 'Análise');
         await _ve(t, ['O gráfico real da partida']);
+        await _aba(t, 'Raio-X');
+        await _ve(t, ['RAIO-X DA PARTIDA', 'SUA LEITURA', 'Você comprou cedo.', 'Total 50 de 100.']);
+        expect(find.text('linha de operação'), findsNothing);
         expect(find.text('CONTINUAR  »'), findsOneWidget);
         expect(t.takeException(), isNull);
         await t.pumpWidget(const SizedBox());

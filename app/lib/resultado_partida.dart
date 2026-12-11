@@ -193,27 +193,40 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
 
   Color get _cor => switch (r.estado) { 'vitoria' => _ouro, 'empate' => _azulEmpate, _ => _vermelho };
 
-  Widget _caixa({required Widget child, Color? borda, EdgeInsets padding = const EdgeInsets.all(12)}) => Container(
+  /// Painel no visual da referência: cantos chanfrados, fundo azul-noite e borda neon com brilho.
+  static ShapeDecoration _neon(Color borda, {double canto = 14, double brilho = 0.55}) => ShapeDecoration(
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xEE0D1E4A), Color(0xF2071233)]),
+        shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(canto), side: BorderSide(color: borda, width: 2)),
+        shadows: [BoxShadow(color: borda.withValues(alpha: brilho), blurRadius: 14, spreadRadius: 0.5)],
+      );
+
+  Widget _caixa({required Widget child, Color? borda, EdgeInsets padding = const EdgeInsets.all(14)}) => Container(
         padding: padding,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          color: const Color(0xCC0A1F47),
-          border: Border.all(color: (borda ?? const Color(0xFF3F78D8)).withValues(alpha: 0.85), width: 1.6),
-        ),
+        decoration: _neon(borda ?? const Color(0xFF2E8BFF)),
         child: child,
+      );
+
+  /// Título de seção com ícone (como "A PARTIDA NO GRÁFICO").
+  Widget _secao(IconData ic, String t) => Padding(
+        padding: const EdgeInsets.only(top: 14, bottom: 6),
+        child: Row(children: [
+          Icon(ic, color: const Color(0xFF4FC3FF), size: 22),
+          const SizedBox(width: 8),
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(t, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: Colors.white)))),
+        ]),
       );
 
   Widget _numero(IconData ic, String rot, String valor, Color c, {String? nota}) => Expanded(
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: c.withValues(alpha: 0.14), border: Border.all(color: c.withValues(alpha: 0.9), width: 1.6)),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+          decoration: _neon(c, canto: 12),
           child: Column(children: [
-            Icon(ic, color: c, size: 24),
-            const SizedBox(height: 2),
-            Text(rot, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white)),
-            const SizedBox(height: 2),
-            FittedBox(child: Text(valor, style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: c))),
-            if (nota != null) FittedBox(child: Text(nota, style: const TextStyle(fontSize: 10.5, color: _lilas))),
+            Icon(ic, color: c, size: 26),
+            const SizedBox(height: 4),
+            FittedBox(child: Text(rot, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white))),
+            Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 8), color: Colors.white12),
+            FittedBox(child: Text(valor, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: c, shadows: [Shadow(color: c.withValues(alpha: 0.6), blurRadius: 8)]))),
+            if (nota != null) FittedBox(child: Text(nota, style: const TextStyle(fontSize: 11, color: Colors.white))),
           ]),
         ),
       );
@@ -223,22 +236,22 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
     return _caixa(
       borda: _cor,
       child: Column(children: [
-        const Align(alignment: Alignment.centerLeft, child: Text('PLACAR DO DUELO', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.white))),
+        const Align(alignment: Alignment.centerLeft, child: Text('PLACAR DO DUELO', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white))),
         const SizedBox(height: 6),
         for (final (i, x) in lista.indexed)
           Container(
             margin: const EdgeInsets.only(top: 4),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              color: x['voce'] == true ? _cor.withValues(alpha: 0.18) : Colors.white.withValues(alpha: 0.06),
-              border: Border.all(color: x['voce'] == true ? _cor : Colors.transparent),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: ShapeDecoration(
+              color: x['voce'] == true ? _cor.withValues(alpha: 0.14) : const Color(0x66061433),
+              shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(8), side: BorderSide(color: x['voce'] == true ? _cor : const Color(0x553F78D8), width: x['voce'] == true ? 1.8 : 1)),
+              shadows: x['voce'] == true ? [BoxShadow(color: _cor.withValues(alpha: 0.4), blurRadius: 10)] : null,
             ),
             child: Row(children: [
-              SizedBox(width: 26, child: Text('${i + 1}º', style: const TextStyle(fontWeight: FontWeight.w900, color: _lilas))),
-              Expanded(child: Text(x['voce'] == true ? 'Você' : '${x['rotulo'] ?? 'Adversário'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white))),
-              if (x['ret_pct'] is num) Padding(padding: const EdgeInsets.only(right: 10), child: Text('${ResultadoPartida.num1(x['ret_pct'] as num)}%', style: TextStyle(fontSize: 12, color: (x['ret_pct'] as num) >= 0 ? _verde : _vermelho))),
-              Text('${ResultadoPartida.num1((x['pontos'] as num?) ?? 0)} pts', style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white)),
+              SizedBox(width: 26, child: Text('${i + 1}º', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white))),
+              Expanded(child: Text(x['voce'] == true ? 'Você' : '${x['rotulo'] ?? 'Adversário'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white))),
+              if (x['ret_pct'] is num) Padding(padding: const EdgeInsets.only(right: 10), child: Text('${ResultadoPartida.num1(x['ret_pct'] as num)}%', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: (x['ret_pct'] as num) >= 0 ? _verde : _vermelho))),
+              Text('${ResultadoPartida.num1((x['pontos'] as num?) ?? 0)} pts', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white)),
             ]),
           ),
       ]),
@@ -250,27 +263,30 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
     Widget item(String rot, String v, Color c) => Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
           child: Row(children: [
-            Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, color: c)),
-            const SizedBox(width: 8),
-            Expanded(child: Text(rot, style: const TextStyle(fontSize: 12, color: Colors.white))),
-            Text(v, style: TextStyle(fontWeight: FontWeight.w900, color: c)),
+            Container(width: 13, height: 13, decoration: BoxDecoration(shape: BoxShape.circle, color: c, boxShadow: [BoxShadow(color: c.withValues(alpha: 0.6), blurRadius: 6)])),
+            const SizedBox(width: 10),
+            Expanded(child: Text(rot, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Colors.white))),
+            Text(v, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF6CC8FF))),
           ]),
         );
     return _caixa(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(Icons.insights_rounded, color: Color(0xFF4FC3FF)),
-          const SizedBox(width: 6),
-          const Expanded(child: Text('OPERAÇÕES REALIZADAS', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: Colors.white))),
+          const Icon(Icons.trending_up_rounded, color: Color(0xFF4FC3FF), size: 26),
+          const SizedBox(width: 8),
+          const Expanded(child: Text('OPERAÇÕES REALIZADAS', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white))),
         ]),
         const SizedBox(height: 8),
         Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), color: const Color(0x3322C55E), border: Border.all(color: _verde.withValues(alpha: 0.6))),
+          padding: const EdgeInsets.all(12),
+          decoration: ShapeDecoration(
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x5522C5A0), Color(0x330B3A4A)]),
+            shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(10), side: const BorderSide(color: Color(0xFF2EC6B0), width: 1.4)),
+          ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(r.ticker, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)),
+            Text(r.ticker, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Colors.white)),
             if (r.nome.isNotEmpty && r.nome.toUpperCase() != r.ticker.toUpperCase()) Text(r.nome, style: const TextStyle(fontSize: 12.5, color: _lilas)),
-            if (r.periodo.isNotEmpty) Text(r.periodo, style: const TextStyle(fontSize: 11.5, color: _lilas)),
+            if (r.periodo.isNotEmpty) Text(r.periodo, style: const TextStyle(fontSize: 14, color: _lilas)),
             const SizedBox(height: 6),
             Row(children: [
               Expanded(child: _mini('Variação no jogo', r.variacao == null ? '—' : '${ResultadoPartida.num1(r.variacao!)}%', (r.variacao ?? 0) >= 0 ? _verde : _vermelho)),
@@ -282,38 +298,43 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
         const SizedBox(height: 8),
         Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           SizedBox(
-            width: 92,
-            height: 92,
+            width: 112,
+            height: 112,
             child: CustomPaint(
               painter: _Rosca(r.vitorias, r.derrotas, r.empates),
               child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text('$total', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Colors.white)),
-                const Text('operações', style: TextStyle(fontSize: 9.5, color: _lilas)),
+                Text('$total', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Colors.white)),
+                const Text('Operações', style: TextStyle(fontSize: 12, color: Colors.white)),
               ])),
             ),
           ),
           const SizedBox(width: 12),
-          Expanded(child: Column(children: [item('Vitórias', '${r.vitorias}', _verde), item('Derrotas', '${r.derrotas}', _vermelho), item('Empates', '${r.empates}', const Color(0xFF8FA3D6))])),
+          Expanded(child: Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), decoration: BoxDecoration(color: const Color(0x55061433), borderRadius: BorderRadius.circular(10)), child: Column(children: [item('Vitórias', '${r.vitorias}', _verde), item('Derrotas', '${r.derrotas}', _vermelho), item('Empates', '${r.empates}', const Color(0xFF8FA3D6))]))),
         ]),
         const SizedBox(height: 8),
         Row(children: [
-          Expanded(child: _mini('Compras', '${r.compras}', _verde, icone: Icons.arrow_upward_rounded)),
+          Expanded(child: _mini('Compras', '${r.compras}', const Color(0xFF4FE3FF), icone: Icons.shopping_cart_outlined)),
           const SizedBox(width: 8),
-          Expanded(child: _mini('Vendas', '${r.vendas}', _vermelho, icone: Icons.arrow_downward_rounded)),
+          Expanded(child: _mini('Vendas', '${r.vendas}', const Color(0xFFFF8FA3), icone: Icons.arrow_downward_rounded)),
         ]),
         const Padding(
-          padding: EdgeInsets.only(top: 8),
-          child: Text('A vitória é decidida pelos pontos do duelo, não por quantas operações deram lucro.', style: TextStyle(fontSize: 11, fontStyle: FontStyle.italic, color: _lilas)),
+          padding: EdgeInsets.only(top: 10),
+          child: Row(children: [
+            Icon(Icons.info_rounded, color: Color(0xFF4FC3FF), size: 22),
+            SizedBox(width: 8),
+            Expanded(child: Text('A vitória é decidida pelos pontos do duelo, não por quantas operações deram lucro.', style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Colors.white))),
+          ]),
         ),
         if (r.velas.length > 2) ...[
-          const SizedBox(height: 10),
-          const Text('A PARTIDA NO GRÁFICO', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: _lilas)),
-          const SizedBox(height: 4),
-          ClipRRect(borderRadius: BorderRadius.circular(12), child: SizedBox(height: 110, width: double.infinity, child: CustomPaint(painter: _Velas(r.velas)))),
+          _secao(Icons.bar_chart_rounded, 'A PARTIDA NO GRÁFICO'),
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: _neon(const Color(0xFF2E8BFF), canto: 10, brilho: 0.35),
+            child: ClipRRect(borderRadius: BorderRadius.circular(6), child: SizedBox(height: 130, width: double.infinity, child: CustomPaint(painter: _Velas(r.velas)))),
+          ),
         ],
         if (total > 0) ...[
-          const SizedBox(height: 10),
-          const Text('SEQUÊNCIA DAS OPERAÇÕES', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: _lilas)),
+          _secao(Icons.format_list_bulleted_rounded, 'SEQUÊNCIA DAS OPERAÇÕES'),
           _Sequencia(ops: r.operacoes),
         ],
       ]),
@@ -321,12 +342,13 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
   }
 
   Widget _mini(String rot, String v, Color c, {IconData? icone}) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: Colors.white.withValues(alpha: 0.07)),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+        decoration: ShapeDecoration(color: const Color(0x66061433), shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(8), side: const BorderSide(color: Color(0x553F78D8)))),
         child: Row(children: [
-          if (icone != null) Padding(padding: const EdgeInsets.only(right: 6), child: Icon(icone, color: c, size: 18)),
-          Expanded(child: Text(rot, style: const TextStyle(fontSize: 11.5, color: _lilas))),
-          Text(v, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: c)),
+          if (icone != null) Padding(padding: const EdgeInsets.only(right: 8), child: Icon(icone, color: c, size: 22)),
+          Expanded(flex: 3, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(rot, style: const TextStyle(fontSize: 14, color: Colors.white)))),
+          const SizedBox(width: 4),
+          Flexible(flex: 2, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text(v, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: c)))),
         ]),
       );
 
@@ -392,10 +414,13 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
         ordem: ordem++,
         child: Stack(children: [
           Image.asset('assets/resultado/$topo.webp', width: double.infinity, fit: BoxFit.fitWidth),
-          const Positioned(left: 0, right: 0, bottom: 0, height: 36, child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00060B26), Color(0xFF060B26)])))),
         ]),
       ),
-      Text(r.subtitulo, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15.5, fontStyle: FontStyle.italic, fontWeight: FontWeight.w600, color: Colors.white)),
+      Row(children: [
+        Expanded(child: Container(height: 2, decoration: BoxDecoration(gradient: LinearGradient(colors: [Colors.transparent, _cor])))),
+        Flexible(flex: 6, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text(r.subtitulo, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15.5, fontStyle: FontStyle.italic, fontWeight: FontWeight.w700, color: Colors.white)))),
+        Expanded(child: Container(height: 2, decoration: BoxDecoration(gradient: LinearGradient(colors: [_cor, Colors.transparent])))),
+      ]),
       const SizedBox(height: 14),
       Entrada(
         ordem: ordem++,
@@ -403,8 +428,8 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
           animation: _c,
           builder: (ctx, _) => IntrinsicHeight(
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              _numero(Icons.emoji_events_rounded, 'LUCRO DA PARTIDA', r.pnl == null ? '—' : ResultadoPartida.moeda(r.pnl! * _fase(0.0, 0.6)), (r.pnl ?? 0) < 0 ? _vermelho : _verde,
-                  nota: r.pct == null ? null : '${ResultadoPartida.num1(r.pct! * _fase(0.0, 0.6))}% do capital'),
+              _numero(Icons.bar_chart_rounded, 'LUCRO DA PARTIDA', r.pnl == null ? '—' : ResultadoPartida.moeda(r.pnl! * _fase(0.0, 0.6)), (r.pnl ?? 0) < 0 ? _vermelho : _verde,
+                  nota: r.pct == null ? null : '${ResultadoPartida.num1(r.pct! * _fase(0.0, 0.6))}% da carteira'),
               const SizedBox(width: 8),
               _numero(Icons.star_rounded, 'PONTUAÇÃO', r.pontos == null ? '—' : ResultadoPartida.num1(r.pontos! * _fase(0.15, 0.75)), const Color(0xFF4FC3FF)),
               const SizedBox(width: 8),
@@ -425,18 +450,63 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
       _caixa(
         borda: _cor,
         child: Row(children: [
-          Icon(r.estado == 'derrota' ? Icons.trending_down_rounded : Icons.trending_up_rounded, color: _cor),
+          Icon(Icons.trending_up_rounded, color: _cor, size: 26),
           const SizedBox(width: 10),
-          Expanded(child: Text(r.rodape, style: const TextStyle(fontSize: 12.5, fontStyle: FontStyle.italic, color: Colors.white))),
+          Expanded(child: Text(r.rodape, style: const TextStyle(fontSize: 13.5, fontStyle: FontStyle.italic, color: Colors.white))),
         ]),
       ),
     ]);
   }
 
+  /// Linhas do Raio-X (como o resultado virou pontos), vindas do servidor em `fim.final.raiox`: [[rodada, [[título, texto], ...]], ...].
+  /// As linhas de cada operação ficam de fora (elas já estão na página Operações).
+  List<(String, String)> _linhasRaiox() {
+    final out = <(String, String)>[];
+    final rx = (widget.fim?['final'] as Map?)?['raiox'];
+    if (rx is! List) return out;
+    for (final rod in rx) {
+      if (rod is! List || rod.length < 2 || rod[1] is! List) continue;
+      for (final l in rod[1] as List) {
+        if (l is! List || l.length < 2) continue;
+        final k = '${l[0]}', v = '${l[1]}';
+        if (k.startsWith('Operação ')) continue;
+        out.add((k, v));
+      }
+    }
+    return out;
+  }
+
+  Widget _raiox(List<(String, String)> linhas) => _caixa(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Row(children: [
+            Icon(Icons.manage_search_rounded, color: Color(0xFF4FC3FF), size: 26),
+            SizedBox(width: 8),
+            Expanded(child: Text('RAIO-X DA PARTIDA', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white))),
+          ]),
+          const Padding(
+            padding: EdgeInsets.only(top: 4, bottom: 6),
+            child: Text('Como o seu resultado virou pontos.', style: TextStyle(fontSize: 12.5, fontStyle: FontStyle.italic, color: _lilas)),
+          ),
+          for (final (k, v) in linhas)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.all(12),
+              decoration: ShapeDecoration(color: const Color(0x66061433), shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(8), side: const BorderSide(color: Color(0x553F78D8)))),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(k.toUpperCase(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFF4FC3FF), letterSpacing: .4)),
+                const SizedBox(height: 4),
+                Text(v, style: const TextStyle(fontSize: 14, height: 1.35, color: Colors.white)),
+              ]),
+            ),
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) {
     final temAnalise = widget.fim != null && widget.tela != null;
-    final nomes = ['Resultado', 'Operações', if (temAnalise) 'Análise'];
+    final raiox = _linhasRaiox();
+    final nomes = ['Resultado', 'Operações', if (temAnalise) 'Análise', if (raiox.isNotEmpty) 'Raio-X'];
     return PopScope(
       canPop: false,
       child: Scaffold(
@@ -452,6 +522,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                   _paginaResultado(context),
                   _pagina([const SizedBox(height: 10), _operacoes(context)]),
                   if (temAnalise) _pagina([const SizedBox(height: 10), AnaliseDesenhos(fim: widget.fim!, tela: widget.tela!)]),
+                  if (raiox.isNotEmpty) _pagina([const SizedBox(height: 10), _raiox(raiox)]),
                 ],
               ),
             ),
@@ -532,23 +603,24 @@ class _SequenciaState extends State<_Sequencia> {
         padding: const EdgeInsets.only(top: 4),
         child: Row(children: const [
           SizedBox(width: 30),
-          Expanded(child: Text('TIPO', style: TextStyle(fontSize: 10, color: _lilas))),
-          SizedBox(width: 60, child: Text('QTD.', style: TextStyle(fontSize: 10, color: _lilas))),
-          SizedBox(width: 96, child: Text('RESULTADO', textAlign: TextAlign.right, style: TextStyle(fontSize: 10, color: _lilas))),
+          Expanded(child: Text('TIPO', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _lilas))),
+          SizedBox(width: 60, child: Text('QTD.', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _lilas))),
+          SizedBox(width: 96, child: Text('RESULTADO', textAlign: TextAlign.right, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _lilas))),
         ]),
       ),
       for (final o in lista)
         Container(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0x22FFFFFF)))),
+          margin: const EdgeInsets.only(top: 4),
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+          decoration: BoxDecoration(color: const Color(0x55061433), borderRadius: BorderRadius.circular(6)),
           child: Row(children: [
-            Icon(o['direcao'] == 'alta' ? Icons.arrow_circle_up_rounded : Icons.arrow_circle_down_rounded, size: 22, color: o['direcao'] == 'alta' ? _verde : _vermelho),
+            Icon(o['direcao'] == 'alta' ? Icons.arrow_circle_up_rounded : Icons.arrow_circle_down_rounded, size: 28, color: o['direcao'] == 'alta' ? _verde : _vermelho),
             const SizedBox(width: 8),
-            Expanded(child: Text(o['direcao'] == 'alta' ? 'Compra' : 'Venda', style: const TextStyle(fontSize: 13, color: Colors.white))),
-            SizedBox(width: 60, child: Text('${o['q'] ?? '—'}', style: const TextStyle(fontSize: 13, color: Colors.white))),
+            Expanded(child: Text(o['direcao'] == 'alta' ? 'Compra' : 'Venda', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white))),
+            SizedBox(width: 60, child: Text('${o['q'] ?? '—'}', style: const TextStyle(fontSize: 15, color: Colors.white))),
             SizedBox(
               width: 96,
-              child: Text(ResultadoPartida.moeda(o['val'] as double), textAlign: TextAlign.right, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: (o['val'] as double) < 0 ? _vermelho : ((o['val'] as double) > 0 ? _verde : _lilas))),
+              child: Text(ResultadoPartida.moeda(o['val'] as double), textAlign: TextAlign.right, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: (o['val'] as double) < 0 ? _vermelho : ((o['val'] as double) > 0 ? _verde : _lilas))),
             ),
           ]),
         ),
