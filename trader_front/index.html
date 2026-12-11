@@ -849,7 +849,8 @@ function raioX(linhas){   // Raio-X no padrão do app: cada item é um mini-cart
 }
 function resultado(a){
   const el=$("res");
-  if(a.modo!=="resultado"||!a.resultado){el.style.display="none";el.dataset.k="";if($("res-ver"))$("res-ver").style.display="none";return}
+  // última rodada: o cartão "Fim da rodada" não aparece (o app abre logo a tela de resultado, que já mostra tudo isto)
+  if(a.modo!=="resultado"||!a.resultado||(a.rodadas&&a.rodada>=a.rodadas)){el.style.display="none";el.dataset.k="";if($("res-ver"))$("res-ver").style.display="none";return}
   if(S&&S.fila&&S.fila.length){                                        // espera o gráfico terminar de desenrolar, mas sem perder o cartão:
     if(a.multi&&S.fila.length>2){S.cands=S.cands.concat(S.fila);S.fila=[];S.anim=null;cache();draw()}   // na sala o resultado dura poucos segundos: candles atrasados entram de uma vez
     else{el.style.display="none";return}}
