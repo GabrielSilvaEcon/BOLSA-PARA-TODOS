@@ -11,7 +11,6 @@ import 'cenario.dart';
 import 'mensagens.dart';
 import 'navegacao.dart';
 import 'perfil.dart';
-import 'social.dart';
 import 'setups.dart';
 import 'tour.dart';
 import 'procurar.dart';
@@ -35,6 +34,7 @@ class HomeTela extends StatefulWidget {
 class _HomeTelaState extends State<HomeTela> {
   Map<String, dynamic>? _eu, _home;
   int _nMensagens = 0;
+  Map _cart = const {}; // /carteira: patrimônio em T\$
   String? _erro;
   bool _carregando = true;
 
@@ -52,6 +52,9 @@ class _HomeTelaState extends State<HomeTela> {
     try {
       widget.api.get('/mensagens/contagem').then((r) {
         if (mounted) setState(() => _nMensagens = (r['n'] as num?)?.toInt() ?? 0);
+      }).catchError((_) {});
+      widget.api.get('/carteira').then((r) {
+        if (mounted) setState(() => _cart = r);
       }).catchError((_) {});
       widget.api.get('/home').then((r) {
         if (mounted) setState(() => _home = r);
@@ -100,9 +103,12 @@ class _HomeTelaState extends State<HomeTela> {
   Widget _cena(double w, double h) {
     // A arte cobre a tela toda, presa embaixo; as laterais perdem no máximo 2% cada; se sobrar altura, o céu de cima completa.
     final s = math.min(math.max(w / _aw, h / _ah), w / (_aw * 0.96));
-    final topoArte = h - _ah * s;
-    final esq = (w - _aw * s) / 2;
     final topo = MediaQuery.paddingOf(context).top;
+    // a ilha sobe para perto do topo (o céu de cima da arte fica atrás da barrinha e do cartão); se a tela for curta, a arte
+    // fica presa embaixo para os botões não sumirem; se sobrar espaço embaixo, a rua da arte completa
+    final topoArte = math.min(topo + 112 - 150 * s, h - _ah * s);
+    final fimArte = topoArte + _ah * s;
+    final esq = (w - _aw * s) / 2;
     Positioned na(double cx, double cy, double ww, double hh, Widget filho) =>
         Positioned(left: esq + (cx - ww / 2) * s, top: topoArte + (cy - hh / 2) * s, width: ww * s, height: hh * s, child: filho);
     Widget botao(String arte, VoidCallback f, {String? tour}) {
@@ -120,6 +126,8 @@ class _HomeTelaState extends State<HomeTela> {
           Positioned(left: esq, width: _aw * s, top: topoArte, height: _ah * s, child: Image.asset('assets/home/n_fundo_limpo.webp', fit: BoxFit.fill)),
           if (topoArte > 0)
             Positioned(left: 0, right: 0, top: 0, height: topoArte + 30 * s, child: Image.asset('assets/home/n_ceu_home.webp', fit: BoxFit.fill)),
+          if (fimArte < h)
+            Positioned(left: 0, right: 0, top: fimArte - 2, bottom: 0, child: Image.asset('assets/home/n_rua_home.webp', fit: BoxFit.fill)),
           // Cenário e Carteira, menores, ao lado da ilha
           na(760, 360, 112, 112, botao('assets/home/n_btn_cenario.webp', () => _abrir(CenarioTela(api: widget.api)))),
           na(760, 485, 112, 112, botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api)))),
@@ -153,7 +161,7 @@ class _HomeTelaState extends State<HomeTela> {
         child: Row(children: [
           // nível + XP (sem foto)
           Expanded(
-            flex: 11,
+            flex: 10,
             child: Stack(clipBehavior: Clip.none, alignment: Alignment.centerLeft, children: [
               Container(
                 margin: const EdgeInsets.only(left: 18),
@@ -183,10 +191,33 @@ class _HomeTelaState extends State<HomeTela> {
               _selo('${nivel?['nivel'] ?? '—'}'),
             ]),
           ),
-          const SizedBox(width: 10),
-          // moedas: valor, moeda e "+"
+          const SizedBox(width: 6),
+          // saldo total da Carteira (T\$)
           Expanded(
             flex: 8,
+            child: GestureDetector(
+              onTap: () => _abrir(CarteiraTela(api: widget.api)),
+              child: Container(
+                height: 28,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                decoration: BoxDecoration(color: const Color(0xCC071233), borderRadius: BorderRadius.circular(7), border: Border.all(color: const Color(0x663F8CFF))),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text.rich(
+                    TextSpan(children: [
+                      const TextSpan(text: 'T\$ ', style: TextStyle(fontSize: 13, color: Color(0xFF7CFFB0))),
+                      TextSpan(text: _cart['patrimonio'] is num ? _inteiro(_cart['patrimonio'] as num) : '—', style: const TextStyle(fontSize: 17, color: Colors.white)),
+                    ]),
+                    style: const TextStyle(fontWeight: FontWeight.w900, shadows: _contorno),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          // moedas: valor, moeda e "+"
+          Expanded(
+            flex: 7,
             child: TourAlvo(
               id: 'cab_moedas',
               child: GestureDetector(
@@ -215,19 +246,16 @@ class _HomeTelaState extends State<HomeTela> {
       ),
       const SizedBox(height: 10),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(flex: 70, child: _cartaoJogador()),
-        const SizedBox(width: 8),
-        Expanded(
-          flex: 30,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              _quadrado(Icons.person_rounded, 'Amigos', () => _abrir(SocialTela(api: widget.api))),
-              _quadrado(Icons.newspaper_rounded, 'Notícias', () => _abrir(const EmBreveTela(titulo: 'Notícias', icone: Icons.newspaper_rounded))),
-              _quadrado(Icons.more_horiz_rounded, 'Mais', _mais, aviso: _nMensagens),
-            ]),
-          ),
-        ),
+        // cartão menor, encostado no canto esquerdo da tela (passa por cima da margem)
+        Transform.translate(offset: const Offset(-10, 0), child: SizedBox(width: w * 0.66, child: _cartaoJogador())),
+        const Spacer(),
+        Padding(padding: const EdgeInsets.only(top: 8), child: Row(children: [
+          _botaoArte('assets/home/n_btn_perfil.webp', 'Perfil', _perfil),
+          const SizedBox(width: 4),
+          _botaoArte('assets/home/n_btn_noticias.webp', 'Notícias', () => _abrir(const EmBreveTela(titulo: 'Notícias', icone: Icons.newspaper_rounded))),
+          const SizedBox(width: 4),
+          _botaoArte('assets/home/n_btn_mais.webp', 'Mais', _mais, aviso: _nMensagens),
+        ])),
       ]),
     ]);
   }
@@ -265,28 +293,18 @@ class _HomeTelaState extends State<HomeTela> {
         ]),
       );
 
-  /// Botão quadrado pequeno (Amigos, Notícias, "...").
-  Widget _quadrado(IconData ic, String rotulo, VoidCallback f, {int aviso = 0}) => Semantics(
+  /// Botão pequeno com arte (Perfil, Notícias, "Mais"), com o número de mensagens não lidas no "Mais".
+  Widget _botaoArte(String arte, String rotulo, VoidCallback f, {int aviso = 0}) => Semantics(
         button: true,
         label: rotulo,
         child: Pressionavel(
           aoTocar: f,
           child: Stack(clipBehavior: Clip.none, children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(11),
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF14317A), Color(0xFF0A1B4D)]),
-                border: Border.all(color: const Color(0xFF4FA3FF), width: 1.6),
-                boxShadow: const [BoxShadow(color: Color(0x884FA3FF), blurRadius: 8)],
-              ),
-              child: Icon(ic, color: const Color(0xFFE6F0FF), size: 21),
-            ),
+            Image.asset(arte, width: 34, height: 34, fit: BoxFit.contain),
             if (aviso > 0)
               Positioned(
                 top: -5,
-                right: -5,
+                right: -4,
                 child: Container(
                   constraints: const BoxConstraints(minWidth: 18),
                   height: 18,
@@ -327,7 +345,7 @@ class _HomeTelaState extends State<HomeTela> {
     if (escolha == 'cfg') await _perfil();
   }
 
-  /// Cartão do jogador: ilustração em cima e a faixa da liga com o nome e a liga (toque abre o perfil).
+  /// Cartão do jogador: a faixa da liga com o nome e a liga (toque abre o perfil).
   Widget _cartaoJogador() {
     final dv = _div;
     final id = '${dv['id'] ?? 'bronze'}';
@@ -342,16 +360,14 @@ class _HomeTelaState extends State<HomeTela> {
         child: LayoutBuilder(builder: (ctx, c) {
           final cw = c.maxWidth;
           final barraH = cw / lado.$1;
-          final ilH = cw * 196 / 900 * 0.86;
           return SizedBox(
-            height: ilH * 0.78 + barraH,
+            height: barraH,
             child: Stack(clipBehavior: Clip.none, children: [
-              Positioned(left: cw * 0.06, width: cw * 0.86, top: 0, height: ilH, child: Image.asset('assets/home/liga_ilustra.webp', fit: BoxFit.fill)),
               Positioned(left: 0, right: 0, bottom: 0, height: barraH, child: Image.asset('assets/home/liga_$id.webp', fit: BoxFit.fill)),
               // nome
               Positioned(
                 left: cw * lado.$2,
-                width: cw * 0.36,
+                width: cw * 0.33,
                 bottom: barraH * 0.42,
                 height: barraH * 0.36,
                 child: FittedBox(
@@ -384,12 +400,12 @@ class _HomeTelaState extends State<HomeTela> {
 
   /// Por liga: (largura/altura da faixa, onde começa o nome, onde começa o texto da liga, cor do texto).
   static const _ligas = <String, (double, double, double, Color)>{
-    'bronze': (900 / 152, 0.07, 0.70, Color(0xFFFFA65C)),
-    'prata': (900 / 133, 0.065, 0.645, Color(0xFFE3E8F2)),
-    'ouro': (900 / 123, 0.065, 0.645, Color(0xFFFFC93C)),
-    'platina': (900 / 125, 0.065, 0.645, Color(0xFF9FF0F0)),
-    'diamante': (900 / 121, 0.065, 0.645, Color(0xFF8FC8FF)),
-    'lenda': (900 / 134, 0.065, 0.66, Color(0xFFFFC93C)),
+    'bronze': (771 / 140, 0.08, 0.675, Color(0xFFFFA65C)),
+    'prata': (807 / 133, 0.071, 0.61, Color(0xFFE3E8F2)),
+    'ouro': (807 / 123, 0.071, 0.61, Color(0xFFFFC93C)),
+    'platina': (807 / 125, 0.071, 0.61, Color(0xFF9FF0F0)),
+    'diamante': (807 / 121, 0.071, 0.61, Color(0xFF8FC8FF)),
+    'lenda': (816 / 134, 0.071, 0.63, Color(0xFFFFC93C)),
   };
 
   static String _romano(int n) => const ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][(n.clamp(1, 10)) - 1];
