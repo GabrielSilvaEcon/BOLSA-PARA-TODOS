@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'ds.dart';
 import 'animacoes.dart';
 import 'api.dart';
 import 'aprender.dart' show FundoCidade;
@@ -213,7 +214,7 @@ class _EventosTelaState extends State<EventosTela> {
     final ok = s['ok'] == true;
     final atual = (s['atual'] as num?) ?? 0, alvo = (s['alvo'] as num?) ?? 1;
     return Pressionavel(
-      aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MissoesTela(api: widget.api))),
+      aoTocar: () => abrirJanela(context, MissoesTela(api: widget.api), telaInteira: true),
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: _caixa(ok ? _verde : const Color(0xFF26C6DA), 'velas'),

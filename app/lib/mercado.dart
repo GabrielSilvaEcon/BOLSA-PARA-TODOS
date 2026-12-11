@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'ds.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -128,7 +129,7 @@ Widget _voltar(BuildContext context) => Pressionavel(
 
 /// Moedas do jogador (saldo T$ da Carteira) com o "+" verde que abre a Carteira.
 Widget _moedas(BuildContext context, Api api, Object? saldo) => Pressionavel(
-      aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CarteiraTela(api: api))),
+      aoTocar: () => abrirJanela(context, CarteiraTela(api: api), telaInteira: true),
       child: Container(
         padding: const EdgeInsets.fromLTRB(2, 2, 4, 2),
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), color: const Color(0xEE0A0F35), border: Border.all(color: const Color(0xFF3A4A9A))),
@@ -1151,7 +1152,7 @@ class _AcaoTelaState extends State<AcaoTela> {
         button: true,
         label: 'Comprar ativo na Carteira simulada',
         child: Pressionavel(
-          aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CompraTela(api: widget.api, ativoInicial: widget.ticker))),
+          aoTocar: () => abrirJanela(context, CompraTela(api: widget.api, ativoInicial: widget.ticker), telaInteira: true),
           child: Container(
             height: 62,
             decoration: BoxDecoration(
