@@ -458,10 +458,55 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
     ]);
   }
 
+  /// Linhas do Raio-X (como o resultado virou pontos), vindas do servidor em `fim.final.raiox`: [[rodada, [[título, texto], ...]], ...].
+  /// As linhas de cada operação ficam de fora (elas já estão na página Operações).
+  List<(String, String)> _linhasRaiox() {
+    final out = <(String, String)>[];
+    final rx = (widget.fim?['final'] as Map?)?['raiox'];
+    if (rx is! List) return out;
+    for (final rod in rx) {
+      if (rod is! List || rod.length < 2 || rod[1] is! List) continue;
+      for (final l in rod[1] as List) {
+        if (l is! List || l.length < 2) continue;
+        final k = '${l[0]}', v = '${l[1]}';
+        if (k.startsWith('Operação ')) continue;
+        out.add((k, v));
+      }
+    }
+    return out;
+  }
+
+  Widget _raiox(List<(String, String)> linhas) => _caixa(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Row(children: [
+            Icon(Icons.manage_search_rounded, color: Color(0xFF4FC3FF), size: 26),
+            SizedBox(width: 8),
+            Expanded(child: Text('RAIO-X DA PARTIDA', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white))),
+          ]),
+          const Padding(
+            padding: EdgeInsets.only(top: 4, bottom: 6),
+            child: Text('Como o seu resultado virou pontos.', style: TextStyle(fontSize: 12.5, fontStyle: FontStyle.italic, color: _lilas)),
+          ),
+          for (final (k, v) in linhas)
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.all(12),
+              decoration: ShapeDecoration(color: const Color(0x66061433), shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(8), side: const BorderSide(color: Color(0x553F78D8)))),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(k.toUpperCase(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFF4FC3FF), letterSpacing: .4)),
+                const SizedBox(height: 4),
+                Text(v, style: const TextStyle(fontSize: 14, height: 1.35, color: Colors.white)),
+              ]),
+            ),
+        ]),
+      );
+
   @override
   Widget build(BuildContext context) {
     final temAnalise = widget.fim != null && widget.tela != null;
-    final nomes = ['Resultado', 'Operações', if (temAnalise) 'Análise'];
+    final raiox = _linhasRaiox();
+    final nomes = ['Resultado', 'Operações', if (temAnalise) 'Análise', if (raiox.isNotEmpty) 'Raio-X'];
     return PopScope(
       canPop: false,
       child: Scaffold(
@@ -477,6 +522,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                   _paginaResultado(context),
                   _pagina([const SizedBox(height: 10), _operacoes(context)]),
                   if (temAnalise) _pagina([const SizedBox(height: 10), AnaliseDesenhos(fim: widget.fim!, tela: widget.tela!)]),
+                  if (raiox.isNotEmpty) _pagina([const SizedBox(height: 10), _raiox(raiox)]),
                 ],
               ),
             ),
