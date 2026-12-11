@@ -79,7 +79,7 @@ class DsHome {
   double get topoBaixo => baseBaixo - alturaBaixo;
 
   /// atalhos laterais (Cenário, Carteira): todos do mesmo tamanho, numa coluna com 12 entre eles
-  double get atalho => (w * 0.17).clamp(64.0, 120.0);
+  double get atalho => (w * 0.13).clamp(52.0, 88.0);
 
   /// cartão do jogador e botões do canto
   double get larguraCartao => util * 0.62;
