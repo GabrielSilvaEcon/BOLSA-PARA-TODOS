@@ -155,6 +155,37 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
           ),
           // tocar na arena abre a torre de degraus da liga (Divisões)
           Positioned(left: p.x, top: p.y, width: p.larg, height: p.alt, child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: _divisoes)),
+          // etiqueta pulsando sobre a arena, para mostrar que ela é tocável
+          Positioned(
+            left: 0,
+            right: 0,
+            top: p.y + p.alt * 0.9 - 40,
+            child: Center(
+              child: Pressionavel(
+                aoTocar: _divisoes,
+                child: AnimatedBuilder(
+                  animation: _pulso,
+                  builder: (_, c) => Transform.scale(scale: 1 + 0.06 * math.sin(_pulso.value * 2 * math.pi * 10).abs(), child: c),
+                  child: Container(
+                    height: Ds.alturaRecurso,
+                    padding: const EdgeInsets.symmetric(horizontal: Ds.e12),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(Ds.raioPilula),
+                      gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE27A), Color(0xFFFFB627)]),
+                      border: Border.all(color: const Color(0xFF7A4300), width: Ds.contorno),
+                      boxShadow: const [BoxShadow(color: Color(0x99FFC93C), blurRadius: 12), BoxShadow(color: Color(0x88000000), blurRadius: 4, offset: Offset(0, 2))],
+                    ),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.emoji_events_rounded, color: Colors.white, size: 18),
+                      const SizedBox(width: Ds.e4),
+                      Text('Ver liga ${_div['nome'] ?? 'Bronze'}', style: Ds.corpoForte.copyWith(fontSize: 14, shadows: Ds.sombraTexto)),
+                      const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 20),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ),
           // Cenário e Carteira na lateral esquerda; Clã na direita
           Positioned(left: Ds.margem / 2, top: yAt(0.41), width: at, height: at, child: botao('assets/home/n_btn_cenario.webp', () => _abrir(CenarioTela(api: widget.api), janela: true))),
           Positioned(left: Ds.margem / 2, top: yAt(0.58), width: at, height: at, child: botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api), janela: true))),
