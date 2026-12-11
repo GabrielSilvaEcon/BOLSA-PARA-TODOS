@@ -13,6 +13,7 @@ html,body{margin:0;height:100%;overflow:hidden;color-scheme:dark;background:#0F0
 #stp.on{display:block}
 #stp .fx{position:absolute;left:50%;top:10px;transform:translateX(-50%);max-width:92%;text-align:center;padding:6px 14px;border-radius:12px;background:rgba(8,4,40,.72);border:1px solid var(--sc,#8FB4F0);color:#fff;font:800 12px system-ui;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 0 18px var(--sc,#8FB4F0)}
 #stp .fx small{display:block;font:700 10px system-ui;letter-spacing:.04em;opacity:.85;text-transform:none;margin-top:2px}
+#stp .fx .cd{display:block;font:900 26px system-ui;line-height:1;margin-top:4px;letter-spacing:0;color:var(--sb,#FFD76A);text-shadow:0 0 14px var(--sb,#FFD76A)}
 #stp .fx.al{animation:stpal .35s steps(2) infinite}
 @keyframes stpal{50%{opacity:.55}}
 #cvfx,#cvfxb{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:6}#cvfxb{z-index:5}   /* #cvfxb: efeitos de FUNDO (vinheta, apagão) que só são redesenhados quando mudam */
@@ -918,8 +919,9 @@ function svUI(){
   else if(t<anim*0.55){tx=pdr?"Padrão detectado":"Adquirindo alvo";sub=nome}
   else if(t<anim*0.82){tx=pdr?"Padrão confirmado":"Alvo travado";sub=nome}
   else if(t<anim){tx=nome;sub="Oportunidade identificada"}
-  else if(t<anim+dest){tx="Memorize o padrão";sub=nome+" · "+Math.ceil((anim+dest-t)/1000)+"s"}
-  fx.style.display=tx?"block":"none";fx.classList.toggle("al",al);svHtml("stp-fx",tx?`${esc(tx)}<small>${esc(sub)}</small>`:"");
+  let cd="";
+  if(t>=anim&&t<anim+dest){tx="Memorize o padrão";sub=nome;cd=Math.ceil((anim+dest-t)/1000)+"s"}   // contagem regressiva grande e legível
+  fx.style.display=tx?"block":"none";fx.classList.toggle("al",al);svHtml("stp-fx",tx?`${esc(tx)}<small>${esc(sub)}</small>${cd?`<span class="cd">${cd}</span>`:""}`:"");
   const mostra=t>=anim+dest&&svRest()>0;dec.classList.toggle("on",mostra);
   if(mostra&&L&&L.y){   // o cartão vai para o lado (em cima ou embaixo) que menos cobre entrada, stop e alvo: as linhas do setup continuam à vista
     const ys=[ev.preco,ev.stop,ev.alvo].filter(v=>v!=null).map(v=>L.y(v)),lo=Math.min(...ys)-14,hi=Math.max(...ys)+14,h=dec.offsetHeight||300,Hc=L.mTop+L.mH;
@@ -1174,7 +1176,18 @@ function svDestaque(c,ev,bx,u0,D,cor,br){   // DESTAQUE DO PADRÃO (4 a 6 s): o 
     const cx0=(a+b)/2,cy0=(tp+bt)/2,R0=Math.max(b-a,bt-tp)*1.1,gl=g.createRadialGradient(cx0,cy0,10,cx0,cy0,R0);gl.addColorStop(0,svRgba(cor,0.20*k));gl.addColorStop(1,svRgba(cor,0));
     g.fillStyle=gl;g.fillRect(cx0-R0,cy0-R0,2*R0,2*R0)});
   c.save();c.lineCap="round";c.lineJoin="round";
-  const pul=0.75+0.25*Math.sin(u0/240);
+  const pul=0.75+0.25*Math.sin(u0/240),rd=svReduz();
+  {const cx0=(a+b)/2,w0=(b-a)*0.75+30;c.save();c.translate(cx0,bt+6);c.scale(1,0.26);   // plataforma holográfica deitada sob os candles (profundidade)
+    for(const [rr,al0] of [[w0,0.55],[w0*0.72,0.35]]){c.strokeStyle=svRgba(cor,al0*k);c.lineWidth=2.2;c.beginPath();c.arc(0,0,rr,0,7);c.stroke()}
+    c.rotate(rd?0:u0/700);c.setLineDash([6,8]);c.strokeStyle=svRgba(br,0.6*k);c.lineWidth=1.6;c.beginPath();c.arc(0,0,w0*0.86,0,7);c.stroke();c.setLineDash([]);c.restore()}
+  // reconstrução: cada candle do padrão é "escaneado" em sequência por um contorno de luz que cresce do meio para as pontas (sobre o candle real: os valores não mudam)
+  ev.padrao.candles.forEach((i,n)=>{const cd=S.cands[i];if(!cd)return;const e=svEase(Math.min(1,Math.max(0,(u0-fade-n*320)/520)))*(1-vout);if(e<=0)return;
+    const px=X(L.x(i)),hw=Math.max(4,(L.x(1)-L.x(0))*z*0.42),yh=Y(L.y(cd.h)),yl=Y(L.y(cd.l)),yt=Y(L.y(Math.max(cd.o,cd.c))),yb=Y(L.y(Math.min(cd.o,cd.c))),ym=(yt+yb)/2;
+    c.save();c.globalCompositeOperation="lighter";c.strokeStyle=svRgba(br,0.9*e);c.lineWidth=1.6;
+    c.beginPath();c.moveTo(px,ym+(yh-ym)*e);c.lineTo(px,ym+(yl-ym)*e);c.stroke();
+    const th=Math.max(3,yb-yt)*e;c.strokeRect(px-hw-2,ym-th/2-2,2*hw+4,th+4);
+    if(e<1){const sy=yh+(yl-yh)*e;c.fillStyle=svRgba("#FFFFFF",0.8*(1-e));c.fillRect(px-hw-8,sy-1,2*hw+16,2)}   // linha do scanner passando
+    c.restore()});
   svColchetesBrilho(c,a,b,tp,bt,Math.max(10,Math.min(24,(b-a)*0.3)),br,12,2.4,k*(0.8+0.2*pul));
   // rótulos de cada parte do padrão, ligados por uma linha ao ponto do candle (entram um depois do outro)
   const rots=(ev.padrao.licao&&ev.padrao.licao.rotulos)||[],lados=[];c.shadowBlur=0;
@@ -1183,9 +1196,12 @@ function svDestaque(c,ev,bx,u0,D,cor,br){   // DESTAQUE DO PADRÃO (4 a 6 s): o 
     const py=rt.onde==="sombra_inf"?(cd.l+bot)/2:rt.onde==="sombra_sup"?(cd.h+top)/2:(cd.o+cd.c)/2,px=X(L.x(i)),qy=Y(L.y(py));
     const dir=px<L.pw*0.55?1:-1;c.font="800 11px system-ui";const w=c.measureText(rt.txt).width+16,lx=dir>0?Math.min(L.pw-w-6,b+16):Math.max(6,a-16-w);
     let ly=Math.max(L.mTop+8,Math.min(L.mTop+L.mH-26,qy-9));for(const o of lados)if(Math.abs(o-ly)<24)ly=o+26;lados.push(ly);
-    c.globalAlpha=e;c.strokeStyle=br;c.lineWidth=1.4;c.beginPath();c.moveTo(px,qy);c.lineTo(dir>0?lx:lx+w,ly+9);c.stroke();c.fillStyle=br;c.beginPath();c.arc(px,qy,3,0,7);c.fill();
-    c.fillStyle="rgba(8,4,40,.9)";c.strokeStyle=br;c.lineWidth=1.3;c.beginPath();if(c.roundRect)c.roundRect(lx,ly,w,18,9);else c.rect(lx,ly,w,18);c.fill();c.stroke();
-    c.fillStyle="#fff";c.textAlign="center";c.textBaseline="middle";c.fillText(rt.txt,lx+w/2,ly+9.5)});
+    c.globalAlpha=e;const ex=dir>0?lx:lx+w,lxe=px+(ex-px)*e,lye=qy+(ly+9-qy)*e;   // o fio de luz sai do candle e "desenha" o caminho até o rótulo
+    c.strokeStyle=svRgba(br,0.35);c.lineWidth=4;c.beginPath();c.moveTo(px,qy);c.lineTo(lxe,lye);c.stroke();c.strokeStyle=br;c.lineWidth=1.4;c.beginPath();c.moveTo(px,qy);c.lineTo(lxe,lye);c.stroke();
+    c.fillStyle=br;c.beginPath();c.arc(px,qy,3+1.5*pul,0,7);c.fill();c.strokeStyle=svRgba(br,0.5);c.lineWidth=1;c.beginPath();c.arc(px,qy,7+3*pul,0,7);c.stroke();
+    const ox=(1-e)*(dir>0?-14:14),xx=lx+ox,kk=5;c.beginPath();c.moveTo(xx+kk,ly);c.lineTo(xx+w,ly);c.lineTo(xx+w,ly+18-kk);c.lineTo(xx+w-kk,ly+18);c.lineTo(xx,ly+18);c.lineTo(xx,ly+kk);c.closePath();   // placa holográfica de cantos cortados
+    c.fillStyle="rgba(4,12,40,.9)";c.fill();c.strokeStyle=br;c.lineWidth=1.3;c.stroke();c.fillStyle=br;c.fillRect(dir>0?xx+3:xx+w-5,ly+5,2,8);
+    c.fillStyle="#fff";c.textAlign="center";c.textBaseline="middle";c.fillText(rt.txt,xx+w/2,ly+9.5)});
   c.restore()}
 function _desenhaMira(){
   const c=fxx;if(!c||!W)return;c.clearRect(0,0,W,H);
@@ -1257,7 +1273,7 @@ function svJuice(){   // gatilhos por fase (cada um dispara uma vez por sinal) e
     uma("scan",()=>svSom("scan"));
     if(t>=A_*0.82)uma("lock",()=>{const rd=svReduz();svSom("lock");if(!rd)svTreme();svVibra([18]);svEmite(xy.x,xy.y,rd?12:34,br,0.22,720,2.6);if(!rd)svEmite(xy.x,xy.y,16,"#FFFFFF",0.32,420,1.8);svOnda(xy.x,xy.y,br)});
     if(D&&t>=A_)uma("dest",()=>{svSom("memo");svVibra([10])});
-    if(D&&t>=A_&&t<A_+D&&Math.random()<0.45)svEmite(L.pw*(0.1+0.8*Math.random()),L.mTop+L.mH*(0.15+0.7*Math.random()),1,cor,0.02,1800,1.8);   // poeira de luz flutuando durante o destaque
+    if(D&&t>=A_&&t<A_+D&&Math.random()<(svReduz()?0.15:0.5)){const fr=Math.random()<0.7;svEmite(L.pw*(0.1+0.8*Math.random()),L.mTop+L.mH*(0.15+0.7*Math.random()),1,fr?cor:br,fr?0.012:0.03,fr?2200:1400,fr?1.2:2.8)}   // poeira de luz em dois planos: miúda e lenta ao fundo, maior e mais rápida na frente   // poeira de luz flutuando durante o destaque
     if(t>=A_+D)uma("dec",()=>{svSom("pronto");svOnda(L.pw/2,L.mTop+L.mH*0.45,cor)})}
   c.save();c.globalCompositeOperation="lighter";
   for(const o of SVs.on||[]){const u=(agora-o.t0)/650;if(u>=1)continue;c.strokeStyle=svRgba(o.c,0.7*(1-u));c.lineWidth=4*(1-u)+0.8;c.beginPath();c.arc(o.x,o.y,10+u*Math.min(L.pw,L.mH)*0.5,0,7);c.stroke()}
