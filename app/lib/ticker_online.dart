@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import 'animacoes.dart';
 import 'api.dart';
+import 'som.dart';
 import 'confronto.dart';
 import 'escudo.dart';
 import 'ticker.dart';
@@ -376,12 +377,14 @@ class _PartidaOnlineTelaState extends State<PartidaOnlineTela> with TickerProvid
   @override
   void initState() {
     super.initState();
+    Musica.partidaComecou(); // a música ambiente para durante a partida
     _ler();
     _t = Timer.periodic(const Duration(milliseconds: 1500), (_) => _ler());
   }
 
   @override
   void dispose() {
+    Musica.partidaTerminou();
     _t?.cancel();
     _rev.dispose();
     super.dispose();

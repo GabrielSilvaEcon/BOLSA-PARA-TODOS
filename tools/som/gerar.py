@@ -33,3 +33,68 @@ salvar("empate", seq([tom(587, 0.18, 0.35), tom(587, 0.35, 0.35, queda=4)], 0.05
 salvar("derrota", seq([tom(392, 0.22, 0.35), tom(311, 0.5, 0.35, queda=4)], 0.03))
 salvar("ativar", mix(tom(300, 0.45, 0.4, queda=3, f2=1200), tom(450, 0.45, 0.2, queda=3, f2=1800)))
 salvar("erro", tom(180, 0.18, 0.4, "quad", queda=6))
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Sons das seções do menu de baixo (curtos, ~0,3-0,6 s)
+def ruido(d, vol=0.3, queda=8.0, corte=None):
+    n = int(SR * d); t = np.arange(n) / SR
+    r = np.random.default_rng(7).standard_normal(n)
+    if corte:  # passa-alta simples
+        a = np.exp(-2 * np.pi * corte / SR); y = np.zeros(n); px = 0.0
+        for i in range(n): y[i] = a * ((y[i - 1] if i else 0) + r[i] - px); px = r[i]
+        r = y
+    return r * np.exp(-queda * t / d) * vol
+
+# Aprender: página virando (sopro de ruído com subida e um "tic" de papel)
+salvar("sec_aprender", mix(ruido(0.32, 0.35, 5, corte=2500) * np.sin(np.linspace(0, np.pi, int(SR * 0.32))), np.concatenate([np.zeros(int(SR * 0.22)), ruido(0.06, 0.25, 9, corte=4000)])))
+# Negociar: bipes eletrônicos de terminal de mercado subindo
+salvar("sec_negociar", seq([tom(1046, 0.06, 0.3, "quad", queda=4), tom(1318, 0.06, 0.3, "quad", queda=4), tom(1568, 0.14, 0.3, "quad", queda=5)], 0.02))
+# Batalha: espadas batendo (metal: parciais inarmônicas + estalo)
+salvar("sec_batalha", mix(*[tom(f, 0.6, v, queda=7) for f, v in ((1870, .3), (2650, .22), (3420, .16), (4980, .1), (1240, .12))], ruido(0.05, 0.5, 10, corte=3000)))
+# Ranking: fanfarra curta de conquista
+salvar("sec_ranking", seq([mix(tom(f, 0.1, 0.32, "quad", queda=3), tom(f * 1.5, 0.1, 0.1)) for f in (523, 659)] + [mix(tom(784, 0.4, 0.33, "quad", queda=3), tom(1047, 0.4, 0.18, queda=3))]))
+# Loja: moedas caindo / caixa registradora
+salvar("sec_loja", seq([tom(2093, 0.05, 0.3, queda=5), tom(2637, 0.05, 0.3, queda=5), mix(tom(3136, 0.35, 0.3, queda=4), tom(4186, 0.35, 0.15, queda=4))], 0.03))
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Trilha ambiente original (loop de 32 compassos, ~96 s, 80 BPM): pad de acordes, baixo pulsante, arpejo eletrônico
+# discreto e percussão leve. Sem amostras: tudo sintetizado. Começa e termina no mesmo acorde para o loop não ter emenda.
+def musica():
+    bpm = 80; tempo = 60 / bpm; comp = 4 * tempo; SRm = SR
+    prog = [(57, [57, 60, 64, 69]), (53, [53, 57, 60, 65]), (48, [48, 55, 60, 64]), (55, [55, 59, 62, 67])]  # Am F C G
+    def hz(m): return 440 * 2 ** ((m - 69) / 12)
+    total = int(SRm * comp * 32); out = np.zeros(total)
+    def add(onda, ini):
+        i = int(ini * SRm); j = min(total, i + onda.size); out[i:j] += onda[: j - i]
+    def nota(f, d, vol, brilho=0.0, ataque=0.01, liber=0.2):
+        t = np.arange(int(SRm * d)) / SRm
+        o = np.sin(2 * np.pi * f * t) + brilho * np.sin(2 * np.pi * 2 * f * t) * 0.5 + brilho * np.sin(2 * np.pi * 3 * f * t) * 0.25
+        env = np.minimum(1, t / ataque) * np.minimum(1, (d - t) / liber)
+        return o * np.clip(env, 0, 1) * vol
+    for c in range(32):
+        raiz, ac = prog[c % 4]; t0 = c * comp
+        sec = c // 8  # 4 seções: só pad, +baixo, +arpejo, +percussão — e o último bloco volta a esvaziar (emenda suave)
+        for m in ac:  # pad
+            add(nota(hz(m), comp + 0.3, 0.05, 0.15, ataque=0.6, liber=0.6), t0)
+        if sec >= 1:  # baixo em colcheias
+            for k in range(8):
+                add(nota(hz(raiz - 12), tempo / 2 * 0.9, 0.14 if k % 2 == 0 else 0.09, 0.3, liber=0.05), t0 + k * tempo / 2)
+        if sec in (2, 3):  # arpejo em semicolcheias
+            for k in range(16):
+                add(nota(hz(ac[[0, 1, 2, 3, 2, 1, 2, 3][k % 8]] + 12), tempo / 4 * 0.8, 0.04, 0.6, ataque=0.003, liber=0.05), t0 + k * tempo / 4)
+        if sec == 2 or (sec == 3 and c < 30):  # percussão leve: bumbo, chimbal
+            for k in range(4):
+                tk = np.arange(int(SRm * 0.25)) / SRm
+                add(np.sin(2 * np.pi * (110 * np.exp(-tk * 18) + 40) * tk) * np.exp(-tk * 14) * 0.22, t0 + k * tempo)
+                add(ruido(0.04, 0.05, 9, corte=6000), t0 + k * tempo + tempo / 2)
+    # suaviza a emenda do loop (os 50 ms das pontas se cruzam)
+    n = int(SRm * 0.05); f = np.linspace(0, 1, n)
+    out[:n] = out[:n] * f + out[-n:] * (1 - f); out = out[:-n]
+    return out
+
+import subprocess, tempfile
+m = musica(); m = m / np.abs(m).max() * 0.8
+with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+    with wave.open(tmp.name, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((m * 32767).astype("<i2").tobytes())
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp.name, "-c:a", "libvorbis", "-q:a", "3", str(OUT / "musica_ambiente.ogg")], check=True)

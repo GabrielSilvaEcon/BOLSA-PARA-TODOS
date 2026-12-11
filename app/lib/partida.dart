@@ -67,6 +67,7 @@ class _PartidaTelaState extends State<PartidaTela> {
   @override
   void initState() {
     super.initState();
+    Musica.partidaComecou(); // a música ambiente para durante a partida
     // tela cheia durante a partida: some o cabeçalho e a barra de baixo do app e, no celular, as barras do sistema
     WidgetsBinding.instance.addPostFrameCallback((_) => modoJogo.value++);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
@@ -75,6 +76,7 @@ class _PartidaTelaState extends State<PartidaTela> {
 
   @override
   void dispose() {
+    Musica.partidaTerminou();
     _relogio?.cancel();
     _mesa.fechar();
     WidgetsBinding.instance.addPostFrameCallback((_) {

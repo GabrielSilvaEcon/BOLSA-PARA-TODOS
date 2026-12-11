@@ -236,10 +236,22 @@ class _ContaTelaState extends State<ContaTela> {
                         const Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text('Efeitos sonoros', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                            Text('Toques e resultado da partida.', style: TextStyle(color: _lilas, fontSize: 12)),
+                            Text('Toques, seções do menu e resultado da partida.', style: TextStyle(color: _lilas, fontSize: 12)),
                           ]),
                         ),
                         Switch(value: on, onChanged: Som.definir),
+                      ]),
+                    ),
+                    ValueListenableBuilder<bool>(
+                      valueListenable: Musica.ligada,
+                      builder: (_, on, __) => Row(children: [
+                        const Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('Música de fundo', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                            Text('Trilha do jogo fora das partidas.', style: TextStyle(color: _lilas, fontSize: 12)),
+                          ]),
+                        ),
+                        Switch(value: on, onChanged: Musica.definir),
                       ]),
                     ),
                   ]),

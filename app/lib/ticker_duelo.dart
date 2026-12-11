@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'animacoes.dart';
 import 'api.dart';
+import 'som.dart';
 import 'ticker.dart';
 
 /// Duelo Clássico do Ticker Battle contra o Sistema (3 rodadas, escolhendo entre as cartas do baralho), feito no app:
@@ -33,7 +34,14 @@ class _DueloTelaState extends State<DueloTela> with TickerProviderStateMixin {
   late final AnimationController _rev = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
 
   @override
+  void initState() {
+    super.initState();
+    Musica.partidaComecou(); // a música ambiente para durante a partida
+  }
+
+  @override
   void dispose() {
+    Musica.partidaTerminou();
     _rev.dispose();
     super.dispose();
   }
