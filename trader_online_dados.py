@@ -609,7 +609,39 @@ def ler(pid: str, email: str, agora: float | None = None, dados: dict | None = N
         return {"estado": "cancelada"}
     cen = _cenario(d, agora)
     v = TB.visao(d["p"], cen, agora, email)
-    return {"estado": "jogo", "v": v, "p": _publico(d["p"], email, agora)}
+    return {"estado": "jogo", "v": v, "p": _publico(d["p"], email, agora), "emotes": emotes_para(d, email, agora)}
+
+
+# ---- emotes durante a partida (só visuais: não mexem em nada do jogo)
+EMOTES = ("gg", "touro", "urso", "risada", "fogo", "choque", "joinha", "pensando")
+EMOTE_INTERVALO_S = 3.0          # anti-spam: um emote a cada 3 s por jogador
+EMOTE_VIDA_S = 8.0               # depois disso o emote não é mais entregue
+EMOTES_GUARDADOS = 8
+
+
+def enviar_emote(pid: str, email: str, emote: str, agora: float | None = None) -> None:
+    """Grava um emote do jogador na partida (fica fora do estado do jogo, em d["emotes"])."""
+    agora = time.time() if agora is None else agora
+    if emote not in EMOTES:
+        raise ErroSala("Emote inválido.")
+
+    def f(d):
+        _participante(d, email)
+        if not d.get("p") or d.get("cancelada"):
+            raise ErroSala("A partida não está em andamento.")
+        lista = list(d.get("emotes") or [])
+        meus = [x for x in lista if x["de"] == email]
+        if meus and agora - meus[-1]["t"] < EMOTE_INTERVALO_S:
+            raise ErroSala("Calma! Espere um pouco para mandar outro emote.")
+        seq = (lista[-1]["seq"] + 1) if lista else 1
+        lista.append({"seq": seq, "de": email, "e": emote, "t": agora})
+        return {**d, "emotes": lista[-EMOTES_GUARDADOS:]}
+    _mutar(pid, f, agora)
+
+
+def emotes_para(d: dict, email: str, agora: float) -> list[dict]:
+    """Emotes recentes como este jogador os vê (o seu e os do adversário)."""
+    return [{"seq": x["seq"], "e": x["e"], "voce": x["de"] == email} for x in (d.get("emotes") or []) if agora - x["t"] <= EMOTE_VIDA_S]
 
 
 def _acao(pid: str, email: str, agora: float, fn) -> dict:

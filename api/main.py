@@ -1541,7 +1541,7 @@ def _enxuga(out: dict, e: str | None, n: int | None, u: float | None, fk: str | 
         return out                                                 # fim da partida e telas sem candles: sempre completo
     et = out["e"]
     if e and e == et:
-        return {k: out[k] for k in ("estado", "id", "fase", "e") if k in out} | {"sem_mudanca": True, "vol": {k: tela.get(k) for k in _VOLATEIS_TELA}}
+        return {k: out[k] for k in ("estado", "id", "fase", "e", "emotes") if k in out} | {"sem_mudanca": True, "vol": {k: tela.get(k) for k in _VOLATEIS_TELA}}
     cs = tela["candles"]
     if n and u is not None and fk and fk == tela.get("fase_key") and 2 <= n <= len(cs) and abs(_soma_candle(cs[n - 2]) - u) < 1e-4:
         t2 = {k: v for k, v in tela.items() if k != "candles"}
@@ -1802,7 +1802,7 @@ def _sala_resposta(pid: str, q: Quem, dados: dict | None = None) -> dict:
     if b.get("estado") != "jogo":
         return b
     v, p = b["v"], b["p"]
-    out = {"estado": "jogo", "id": pid, "fase": p["fase"], "tela": TG.args_mesa(v, p, {}, agora)}
+    out = {"estado": "jogo", "id": pid, "fase": p["fase"], "tela": TG.args_mesa(v, p, {}, agora), "emotes": b.get("emotes") or []}
     if p["fase"] == "fim" and v.get("final"):
         _registrar_ranking(q, pid, p, v["final"], v.get("resultado"), ativo=(v.get("revelado") or {}).get("ticker") or "")
         _registrar_estatistica_sala(q, pid, v.get("resultado"))
@@ -1841,6 +1841,17 @@ def sala_setup(pid: str, d: DecisaoSetup, q: Quem = Depends(quem)) -> dict:
         raise HTTPException(400, "Escolha aceitar ou recusar.")
     _, estado = _sala(OL.decidir_setup_com_estado, pid, q.email, d.acao == "aceitar", d.q, _agora())
     return _sala_resposta(pid, q, estado)
+
+
+class Emote(BaseModel):
+    emote: str
+
+
+@app.post("/trade/salas/{pid}/emote")
+def sala_emote(pid: str, e: Emote, q: Quem = Depends(quem)) -> dict:
+    """Manda um emote ao adversário (só visual; limite de 1 a cada 3 s)."""
+    _sala(OL.enviar_emote, pid, q.email, e.emote, _agora())
+    return {"ok": True}
 
 
 @app.post("/trade/salas/{pid}/sair")
