@@ -29,10 +29,6 @@ class Arena {
   static Color cor(String liga) => _dados[_id(liga)]!.cor;
 
   /// Onde a arte fica na tela (a mesma na Home e no portal, para não dar salto): ocupa a largura toda, logo abaixo do topo.
-  /// O card da arena na Home (moldura na cor da liga), um pouco mais estreito que a arte.
-  static Rect placa(({double x, double y, double larg, double alt, Offset porta}) p) =>
-      Rect.fromLTRB(p.x + p.larg * 0.15, p.y + p.alt * 0.1, p.x + p.larg * 0.85, p.y + p.alt * 0.94);
-
   static ({double x, double y, double larg, double alt, Offset porta}) posicao(String liga, double w, double h, double topo) {
     final d = _dados[_id(liga)]!;
     // espaço livre entre a barrinha do topo (com o cartão) e a fileira de botões de baixo
@@ -52,10 +48,8 @@ class Arena {
 /// A arena da liga: o céu da própria arte desfocado de ponta a ponta e, por cima, a arte com a porta fechada; [abertura]
 /// (0..1) revela a versão com a porta aberta. [energia] acende a luz do corredor e [tremor] sacode a ilha.
 class ArenaCena extends StatelessWidget {
-  const ArenaCena({super.key, required this.liga, this.abertura = 0, this.energia = 0.2, this.tremor = 0, this.tempo = 0, this.pedestal = false});
+  const ArenaCena({super.key, required this.liga, this.abertura = 0, this.energia = 0.2, this.tremor = 0, this.tempo = 0});
   final String liga;
-  /// placa 3D na cor da liga debaixo da ilha (na Home: a arena parece um botão, como nos jogos de referência)
-  final bool pedestal;
   final double abertura, energia, tremor, tempo;
 
   @override
@@ -71,33 +65,6 @@ class ArenaCena extends StatelessWidget {
         // o céu com castelos flutuantes (o mesmo em todas as ligas; a Lenda tem o céu noturno roxo), levemente tingido na cor da liga
         Image.asset(liga == 'lenda' ? 'assets/home/arena_ceu_lenda.webp' : 'assets/home/arena_ceu_fundo.webp', fit: BoxFit.cover, alignment: Alignment.center),
         if (liga != 'lenda') IgnorePointer(child: ColoredBox(color: Arena.cor(liga).withValues(alpha: liga == 'bronze' ? 0.16 : 0.08))),
-        if (pedestal) ...() {
-          // como um card de jogo: a arte dentro de uma moldura na cor da liga, com espessura 3D e sombra (parece um botão)
-          final r = Arena.placa(p);
-          final escura = Color.lerp(cor, Colors.black, 0.55)!;
-          return [
-            Positioned(left: r.left, top: r.top + 8, width: r.width, height: r.height, child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(28), color: escura, boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 18, offset: Offset(0, 10))]))),
-            Positioned.fromRect(
-              rect: r,
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(28),
-                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(cor, Colors.white, 0.45)!, cor, Color.lerp(cor, Colors.black, 0.25)!]),
-                ),
-                padding: const EdgeInsets.fromLTRB(6, 6, 6, 34),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(22),
-                  child: Stack(fit: StackFit.expand, children: [
-                    Image.asset(Arena.fechada(liga), fit: BoxFit.cover, alignment: const Alignment(0, -0.2), gaplessPlayback: true),
-                    if (abertura > 0) Opacity(opacity: abertura.clamp(0.0, 1.0), child: Image.asset(Arena.aberta(liga), fit: BoxFit.cover, alignment: const Alignment(0, -0.2), gaplessPlayback: true)),
-                    // brilho no alto, como vidro
-                    const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.center, colors: [Color(0x33FFFFFF), Color(0x00FFFFFF)]))),
-                  ]),
-                ),
-              ),
-            ),
-          ];
-        }() else
         Positioned(
           left: p.x + dx,
           width: p.larg,

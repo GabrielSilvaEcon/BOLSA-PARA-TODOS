@@ -150,30 +150,42 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
           // a arena da liga do jogador, com a porta fechada e a luz discreta de quem está do outro lado
           Positioned.fill(
             child: IgnorePointer(
-              child: AnimatedBuilder(animation: _pulso, builder: (_, __) => ArenaCena(liga: liga, energia: 0.22, tempo: _pulso.value * 10, pedestal: true)),
+              child: AnimatedBuilder(animation: _pulso, builder: (_, __) => ArenaCena(liga: liga, energia: 0.22, tempo: _pulso.value * 10)),
             ),
           ),
           // tocar na arena abre a torre de degraus da liga (Divisões)
           Positioned(left: p.x, top: p.y, width: p.larg, height: p.alt, child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: _divisoes)),
-          // na base da placa: o escudo e a barra dos degraus da liga (toque abre as Divisões)
-          () {
-            final r = Arena.placa(p);
-            final deg = ((_div['degrau'] as num?) ?? 1).toDouble(), tot = ((_div['degraus'] as num?) ?? 10).toDouble();
-            return Positioned(
-              left: r.left + r.width * 0.12,
-              width: r.width * 0.76,
-              top: r.bottom - 29,
-              height: 24,
-              child: GestureDetector(
-                onTap: _divisoes,
-                child: Row(children: [
-                  const Icon(Icons.shield_rounded, color: Colors.white, size: 22, shadows: Ds.sombraTexto),
-                  const SizedBox(width: Ds.e4),
-                  Expanded(child: DsBarra(valor: tot > 0 ? deg / tot : 0, altura: 14, cores: const [Color(0xFF8CFF9E), Color(0xFF2FBF4F)])),
-                ]),
+          // etiqueta pulsando sobre a arena, para mostrar que ela é tocável
+          Positioned(
+            left: 0,
+            right: 0,
+            top: p.y + p.alt * 0.9 - 40,
+            child: Center(
+              child: Pressionavel(
+                aoTocar: _divisoes,
+                child: AnimatedBuilder(
+                  animation: _pulso,
+                  builder: (_, c) => Transform.scale(scale: 1 + 0.06 * math.sin(_pulso.value * 2 * math.pi * 10).abs(), child: c),
+                  child: Container(
+                    height: Ds.alturaRecurso,
+                    padding: const EdgeInsets.symmetric(horizontal: Ds.e12),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(Ds.raioPilula),
+                      gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE27A), Color(0xFFFFB627)]),
+                      border: Border.all(color: const Color(0xFF7A4300), width: Ds.contorno),
+                      boxShadow: const [BoxShadow(color: Color(0x99FFC93C), blurRadius: 12), BoxShadow(color: Color(0x88000000), blurRadius: 4, offset: Offset(0, 2))],
+                    ),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.emoji_events_rounded, color: Colors.white, size: 18),
+                      const SizedBox(width: Ds.e4),
+                      Text('Ver liga ${_div['nome'] ?? 'Bronze'}', style: Ds.corpoForte.copyWith(fontSize: 14, shadows: Ds.sombraTexto)),
+                      const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 20),
+                    ]),
+                  ),
+                ),
               ),
-            );
-          }(),
+            ),
+          ),
           // Cenário e Carteira na lateral esquerda; Clã na direita
           Positioned(left: Ds.margem / 2, top: yAt(0.41), width: at, height: at, child: botao('assets/home/n_btn_cenario.webp', () => _abrir(CenarioTela(api: widget.api), janela: true))),
           Positioned(left: Ds.margem / 2, top: yAt(0.58), width: at, height: at, child: botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api), janela: true))),
