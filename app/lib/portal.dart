@@ -7,223 +7,110 @@ import 'package:flutter/services.dart';
 import 'api.dart';
 import 'perfil.dart' show imagemAvatar;
 
-/// A arena flutuante com o touro dourado e a porta monumental (arte em 1145 x 1374, sem as folhas da porta: o vão mostra o
-/// corredor verde que existe atrás dela). As folhas, a moldura de energia, a luz interna e as partículas são desenhadas à parte,
-/// para poderem se mexer. A Home e a tela do portal usam a MESMA posição da arte, então a troca entre elas não dá salto.
+/// A liga do jogador (a Home atualiza ao carregar). Define qual arena aparece na Home e no portal da batalha.
+final ligaArena = ValueNotifier<String>('bronze');
+
+/// As arenas por liga: cada uma tem a arte com a porta fechada e a mesma arte com a porta aberta (mesmo enquadramento).
+/// [porta] é o centro da porta em frações da arte; [cor] é a luz que sai do corredor.
 class Arena {
-  static const largura = 1145.0, altura = 1374.0;
+  static const _dados = <String, ({double aspecto, Offset porta, Color cor})>{
+    'bronze': (aspecto: 1024 / 764, porta: Offset(0.5, 0.55), cor: Color(0xFFFFA43A)),
+    'prata': (aspecto: 1, porta: Offset(0.5, 0.56), cor: Color(0xFF6FD8FF)),
+    'ouro': (aspecto: 764 / 1024, porta: Offset(0.5, 0.47), cor: Color(0xFFFFC93A)),
+    'platina': (aspecto: 1, porta: Offset(0.5, 0.55), cor: Color(0xFF4FA8FF)),
+    'diamante': (aspecto: 1024 / 1536, porta: Offset(0.5, 0.49), cor: Color(0xFFB57BFF)),
+    'lenda': (aspecto: 1, porta: Offset(0.5, 0.56), cor: Color(0xFFFF6A2A)),
+  };
 
-  /// Vão da porta na arte: esquerda, topo, direita, base (as dobradiças ficam nas laterais).
-  static const vao = Rect.fromLTRB(440, 527, 748, 882);
+  static String _id(String liga) => _dados.containsKey(liga) ? liga : 'bronze';
+  static String fechada(String liga) => 'assets/home/arena_${_id(liga)}_f.webp';
+  static String aberta(String liga) => 'assets/home/arena_${_id(liga)}_a.webp';
+  static Color cor(String liga) => _dados[_id(liga)]!.cor;
 
-  /// Ponto de fuga do corredor (de onde os jogadores vêm).
-  static const fuga = Offset(594, 742);
-
-  /// Escala e posição da arte numa área [w] x [h]: largura inteira, com o topo logo abaixo da barrinha e do cartão do jogador.
-  static ({double s, double x, double y}) posicao(double w, double h, double topo) {
-    return (s: w / largura, x: 0, y: topo + 92);
+  /// Onde a arte fica na tela (a mesma na Home e no portal, para não dar salto): ocupa a largura toda, logo abaixo do topo.
+  static ({double y, double alt, Offset porta}) posicao(String liga, double w, double h, double topo) {
+    final d = _dados[_id(liga)]!;
+    final alt = w / d.aspecto;
+    final y = topo + 92 + math.max(0.0, (h - topo - 92 - 180 - alt) * 0.35);
+    return (y: y, alt: alt, porta: Offset(w * d.porta.dx, y + alt * d.porta.dy));
   }
 }
 
-/// Fundo da arena: céu e chão esticados da própria arte (para telas mais compridas que ela) e a arte no lugar.
-class ArenaFundo extends StatelessWidget {
-  const ArenaFundo({super.key, required this.s, required this.y, required this.h});
-  final double s, y, h;
+(Color, Color) _ceu(String liga) => switch (liga) {
+      'prata' => (const Color(0xFF2C82DA), const Color(0xFF8887A9)),
+      'ouro' => (const Color(0xFF3D80E8), const Color(0xFF8BA2D9)),
+      'platina' => (const Color(0xFF3E95F0), const Color(0xFF8B97C8)),
+      'diamante' => (const Color(0xFF106CD7), const Color(0xFF85A8E9)),
+      'lenda' => (const Color(0xFF4086E3), const Color(0xFF989BC1)),
+      _ => (const Color(0xFF6B83AC), const Color(0xFF7A85A7)),
+    };
+
+/// A arena da liga: o céu da própria arte desfocado de ponta a ponta e, por cima, a arte com a porta fechada; [abertura]
+/// (0..1) revela a versão com a porta aberta. [energia] acende a luz do corredor e [tremor] sacode a ilha.
+class ArenaCena extends StatelessWidget {
+  const ArenaCena({super.key, required this.liga, this.abertura = 0, this.energia = 0.2, this.tremor = 0, this.tempo = 0});
+  final String liga;
+  final double abertura, energia, tremor, tempo;
 
   @override
   Widget build(BuildContext context) {
-    final fim = y + Arena.altura * s;
-    return Stack(fit: StackFit.expand, children: [
-      const ColoredBox(color: Color(0xFF0A2A8C)),
-      if (y > 0) Positioned(left: 0, right: 0, top: 0, height: y + 2, child: Image.asset('assets/home/arena_ceu.webp', fit: BoxFit.fill)),
-      if (fim < h) Positioned(left: 0, right: 0, top: fim - 2, bottom: 0, child: Image.asset('assets/home/arena_chao.webp', fit: BoxFit.fill)),
-      Positioned(left: 0, right: 0, top: y, height: Arena.altura * s, child: Image.asset('assets/home/arena_fundo.webp', fit: BoxFit.fill)),
-    ]);
-  }
-}
-
-/// A porta: folhas (abrem em perspectiva, presas nas dobradiças), moldura que emite energia, luz que vaza pela fresta e partículas.
-/// [abertura] 0 = fechada, 1 = aberta (folhas encostadas na parede). [energia] 0..1 = quanta luz verde.
-class PortaArena extends StatelessWidget {
-  const PortaArena({super.key, required this.s, required this.y, this.abertura = 0, this.energia = 0.25, this.tempo = 0, this.tremor = 0});
-  final double s, y, abertura, energia, tempo, tremor;
-
-  @override
-  Widget build(BuildContext context) {
-    final v = Arena.vao;
-    final r = Rect.fromLTRB(v.left * s, y + v.top * s, v.right * s, y + v.bottom * s);
-    final folha = r.width / 2;
-    final ang = abertura * 1.95; // ~112°: a folha passa da dobradiça e encosta na parede, como na arte
-    final dx = tremor == 0 ? 0.0 : math.sin(tempo * 90) * tremor * 2.2;
-    final pulso = 0.5 + 0.5 * math.sin(tempo * 2 * math.pi * 0.8);
-    return Stack(clipBehavior: Clip.none, children: [
-      // luz do corredor (por trás das folhas): cresce com a energia
-      Positioned.fromRect(
-        rect: r.inflate(r.width * 0.35),
-        child: IgnorePointer(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(colors: [
-                const Color(0xFF6BFF9E).withValues(alpha: (0.10 + 0.55 * energia) * (0.75 + 0.25 * pulso)),
-                const Color(0x0039FF7A),
-              ]),
+    return LayoutBuilder(builder: (ctx, c) {
+      final w = c.maxWidth, h = c.maxHeight;
+      final p = Arena.posicao(liga, w, h, MediaQuery.paddingOf(ctx).top);
+      final cor = Arena.cor(liga);
+      final dx = tremor * 5 * math.sin(tempo * 90);
+      final dy = tremor * 3 * math.cos(tempo * 70);
+      final pulso = energia * (0.8 + 0.2 * math.sin(tempo * 2 * math.pi * 0.6));
+      return Stack(fit: StackFit.expand, children: [
+        // o céu acima e as nuvens abaixo: degradê com as cores da borda da própria arte
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color.lerp(_ceu(liga).$1, Colors.black, 0.25)!, _ceu(liga).$1, _ceu(liga).$2, Color.lerp(_ceu(liga).$2, const Color(0xFF1A2A6C), 0.5)!],
+              stops: [0, (p.y + 20) / h, ((p.y + p.alt - 20) / h).clamp(0.0, 1.0), 1],
             ),
           ),
         ),
-      ),
-      // folhas (por cima do corredor), com o tremor de energia. Cada folha gira na sua dobradiça: até 90° ela encolhe em
-      // perspectiva; depois passa para fora e encosta na parede (a borda solta fica maior, mais perto de quem olha)
-      Positioned(left: r.left + dx, top: r.top, width: folha, height: r.height, child: Transform(alignment: Alignment.centerLeft, transform: _giro(ang, 1), child: const CustomPaint(painter: _Folha(esquerda: true)))),
-      Positioned(left: r.left + folha + dx, top: r.top, width: folha, height: r.height, child: Transform(alignment: Alignment.centerRight, transform: _giro(ang, -1), child: const CustomPaint(painter: _Folha(esquerda: false)))),
-      // luz que vaza pela fresta do meio (só com a porta quase fechada)
-      if (abertura < 0.25)
         Positioned(
-          left: r.center.dx - 3 + dx,
-          top: r.top + 4,
-          width: 6,
-          height: r.height - 8,
-          child: IgnorePointer(
-            child: Opacity(
-              opacity: ((0.35 + 0.65 * energia) * (0.7 + 0.3 * pulso) * (1 - abertura * 4)).clamp(0.0, 1.0),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: const Color(0xFFB8FFD2),
-                  boxShadow: [BoxShadow(color: const Color(0xFF39FF7A), blurRadius: 8 + 18 * energia, spreadRadius: 1 + 4 * energia)],
+          left: dx,
+          width: w,
+          top: p.y + dy,
+          height: p.alt,
+          child: ShaderMask(
+            // as bordas da arte somem no céu desfocado, sem corte reto
+            shaderCallback: (r) => const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x00FFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
+              stops: [0, 0.12, 0.88, 1],
+            ).createShader(r),
+            blendMode: BlendMode.dstIn,
+            child: Stack(fit: StackFit.expand, children: [
+              Image.asset(Arena.fechada(liga), fit: BoxFit.fill, gaplessPlayback: true),
+              if (abertura > 0) Opacity(opacity: abertura.clamp(0.0, 1.0), child: Image.asset(Arena.aberta(liga), fit: BoxFit.fill, gaplessPlayback: true)),
+            ]),
+          ),
+        ),
+        // a luz de quem está do outro lado da porta
+        if (pulso > 0)
+          IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: Alignment(p.porta.dx / w * 2 - 1, p.porta.dy / h * 2 - 1),
+                  radius: 0.28 + 0.12 * pulso,
+                  colors: [cor.withValues(alpha: (0.45 * pulso).clamp(0.0, 1.0)), cor.withValues(alpha: 0)],
                 ),
               ),
             ),
           ),
-        ),
-      // moldura emitindo energia (só o contorno brilha: o meio fica livre para as folhas)
-      Positioned.fromRect(
-        rect: r.inflate(14),
-        child: IgnorePointer(child: CustomPaint(painter: _Moldura(forca: energia * (0.7 + 0.3 * pulso)))),
-      ),
-      // partículas subindo em volta da porta
-      Positioned.fromRect(
-        rect: r.inflate(r.width * 0.3),
-        child: IgnorePointer(child: CustomPaint(painter: _Particulas(tempo: tempo, forca: energia))),
-      ),
-    ]);
+      ]);
+    });
   }
 }
 
-/// Giro da folha na dobradiça (origem na dobradiça): a largura vira cos(ângulo) (negativa depois de 90°: a folha passa para
-/// fora) e a borda solta cresce com o seno, dando a perspectiva de quem abre na direção de quem olha.
-Matrix4 _giro(double ang, double lado) {
-  final m = Matrix4.identity();
-  m.setEntry(0, 0, math.cos(ang));
-  m.setEntry(3, 0, -0.0016 * math.sin(ang) * lado);
-  return m;
-}
-
-/// Contorno de energia verde em volta do vão.
-class _Moldura extends CustomPainter {
-  _Moldura({required this.forca});
-  final double forca;
-
-  @override
-  void paint(Canvas c, Size s) {
-    final r = (Offset.zero & s).deflate(14);
-    c.drawRect(
-        r,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 4 + 8 * forca
-          ..color = const Color(0xFF39FF7A).withValues(alpha: 0.2 + 0.6 * forca)
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 4 + 8 * forca));
-    c.drawRect(
-        r,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2 + 1.5 * forca
-          ..color = const Color(0xFFB8FFD2).withValues(alpha: 0.25 + 0.7 * forca));
-  }
-
-  @override
-  bool shouldRepaint(covariant _Moldura old) => old.forca != forca;
-}
-
-/// Uma folha da porta: madeira azul-escura com placas, moldura dourada e a faixa de neon verde (como na arte).
-class _Folha extends CustomPainter {
-  const _Folha({required this.esquerda});
-  final bool esquerda;
-
-  @override
-  void paint(Canvas c, Size s) {
-    final r = Offset.zero & s;
-    c.drawRect(r, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1C35A8), Color(0xFF0E2185), Color(0xFF081562)]).createShader(r));
-    // tábuas
-    final tabua = Paint()
-      ..color = const Color(0x55060C2A)
-      ..strokeWidth = 1.2;
-    for (var i = 1; i < 4; i++) {
-      final x = s.width * i / 4;
-      c.drawLine(Offset(x, s.height * 0.06), Offset(x, s.height * 0.94), tabua);
-    }
-    // moldura dourada
-    final ouro = Paint()
-      ..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFD36B), Color(0xFFE08A12), Color(0xFFB5600A)]).createShader(r)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = s.width * 0.07;
-    c.drawRect(r.deflate(s.width * 0.035), ouro);
-    // dobradiças / ferragens
-    final ferr = Paint()..color = const Color(0xFFE9A52A);
-    final xd = esquerda ? 0.0 : s.width - s.width * 0.22;
-    for (final f in [0.2, 0.78]) {
-      c.drawRect(Rect.fromLTWH(xd, s.height * f, s.width * 0.22, s.height * 0.045), ferr);
-    }
-    // faixa de neon verde
-    final xn = esquerda ? s.width * 0.72 : s.width * 0.22;
-    final neon = Rect.fromLTWH(xn, s.height * 0.3, s.width * 0.07, s.height * 0.26);
-    c.drawRect(neon.inflate(3), Paint()..color = const Color(0x8839FF7A)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
-    c.drawRect(neon, Paint()..color = const Color(0xFFB8FFC8));
-    // sombra da dobradiça (dá volume)
-    c.drawRect(
-        r,
-        Paint()
-          ..shader = LinearGradient(
-            begin: esquerda ? Alignment.centerLeft : Alignment.centerRight,
-            end: esquerda ? Alignment.centerRight : Alignment.centerLeft,
-            colors: const [Color(0x00000000), Color(0x00000000), Color(0x55000000)],
-            stops: const [0, 0.7, 1],
-          ).createShader(r));
-  }
-
-  @override
-  bool shouldRepaint(covariant _Folha old) => old.esquerda != esquerda;
-}
-
-/// Partículas de luz subindo em volta da porta (posições fixas por índice; só o tempo anda).
-class _Particulas extends CustomPainter {
-  _Particulas({required this.tempo, required this.forca});
-  final double tempo, forca;
-
-  @override
-  void paint(Canvas c, Size s) {
-    if (forca <= 0.05) return;
-    final n = (10 + 26 * forca).round();
-    final p = Paint();
-    for (var i = 0; i < n; i++) {
-      final a = (i * 0.618034) % 1.0, b = (i * 0.414214) % 1.0;
-      final vel = 0.12 + 0.18 * b;
-      final fase = (tempo * vel + a) % 1.0;
-      final x = s.width * (0.08 + 0.84 * ((a + 0.37 * b) % 1.0)) + math.sin((tempo + i) * 2) * 5;
-      final y = s.height * (1 - fase);
-      final alpha = (math.sin(fase * math.pi) * (0.35 + 0.65 * forca)).clamp(0.0, 1.0);
-      final raio = 1.2 + 2.2 * b;
-      p
-        ..color = const Color(0xFF9DFFBF).withValues(alpha: alpha)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, raio);
-      c.drawCircle(Offset(x, y), raio, p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _Particulas old) => old.tempo != tempo || old.forca != forca;
-}
-
-/// Uma só busca por vez (tocar duas vezes no botão não abre duas filas).
 bool _portalAberto = false;
 
 /// Toca em BATALHAR: a interface some suavemente, fica só a arena e a busca começa na hora. A porta fica fechada, pulsando,
@@ -377,7 +264,8 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
       backgroundColor: const Color(0xFF0A2A8C),
       body: LayoutBuilder(builder: (ctx, c) {
         final w = c.maxWidth, h = c.maxHeight;
-        final p = Arena.posicao(w, h, topo);
+        final liga = ligaArena.value;
+        final p = Arena.posicao(liga, w, h, topo);
         return AnimatedBuilder(
           animation: Listenable.merge([_relogio, _entrada]),
           builder: (ctx, _) {
@@ -391,17 +279,16 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
             final clarao = math.sin(_f(0.30, 0.48) * math.pi);
             final fim = _f(0.88, 1.0, Curves.easeIn);
             return Stack(fit: StackFit.expand, children: [
-              ArenaFundo(s: p.s, y: p.y, h: h),
-              PortaArena(s: p.s, y: p.y, abertura: abre, energia: luz, tempo: t, tremor: tremor),
-              // clarão verde que sai do corredor
+              ArenaCena(liga: liga, abertura: abre, energia: luz, tempo: t, tremor: tremor),
+              // clarão que sai do corredor, na cor da liga
               if (clarao > 0)
                 IgnorePointer(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: RadialGradient(
-                        center: Alignment((Arena.fuga.dx * p.s) / w * 2 - 1, (p.y + Arena.fuga.dy * p.s) / h * 2 - 1),
+                        center: Alignment(p.porta.dx / w * 2 - 1, p.porta.dy / h * 2 - 1),
                         radius: 0.9,
-                        colors: [const Color(0xFFB8FFD2).withValues(alpha: 0.75 * clarao), const Color(0x0039FF7A)],
+                        colors: [Color.lerp(Arena.cor(liga), Colors.white, 0.6)!.withValues(alpha: 0.75 * clarao), Arena.cor(liga).withValues(alpha: 0)],
                       ),
                     ),
                   ),
@@ -419,13 +306,13 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
 
   /// Os dois jogadores saindo do fundo do corredor: nascem pequenos no ponto de fuga e crescem enquanto se aproximam,
   /// cada um indo para o seu lado (você à esquerda, em azul; o adversário à direita, em vermelho).
-  List<Widget> _jogadores(double w, double h, ({double s, double x, double y}) p) {
+  List<Widget> _jogadores(double w, double h, ({double y, double alt, Offset porta}) p) {
     final voce = (_dados!['voce'] as Map?) ?? const {};
     final adv = ((_dados!['adversarios'] as List?)?.whereType<Map>().firstOrNull) ?? const {};
     final vem = _f(0.36, 0.68, Curves.easeOutCubic);
     if (vem <= 0) return const [];
-    final origem = Offset(Arena.fuga.dx * p.s, p.y + Arena.fuga.dy * p.s);
-    final alvoY = p.y + Arena.vao.center.dy * p.s;
+    final origem = p.porta;
+    final alvoY = p.porta.dy + w * 0.06;
     final tam = w * 0.27;
     final nomes = _f(0.62, 0.80, Curves.easeOut);
     final vs = _f(0.64, 0.82, Curves.elasticOut);

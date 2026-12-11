@@ -110,7 +110,9 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
 
   Widget _cena(double w, double h) {
     final topo = MediaQuery.paddingOf(context).top;
-    final p = Arena.posicao(w, h, topo); // a mesma posição da tela do portal: a arena não pula ao tocar em BATALHAR
+    final liga = '${_div['id'] ?? 'bronze'}';
+    ligaArena.value = liga; // o portal da batalha usa a mesma arena
+    final p = Arena.posicao(liga, w, h, topo); // a mesma posição da tela do portal: a arena não pula ao tocar em BATALHAR
     final k = w / 841; // tamanho dos botões (o mesmo de antes)
     Positioned em(double cx, double cy, double ww, double hh, Widget filho) => Positioned(left: cx - ww * k / 2, top: cy - hh * k / 2, width: ww * k, height: hh * k, child: filho);
     Widget botao(String arte, VoidCallback f, {String? tour}) {
@@ -126,16 +128,15 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
         width: w,
         height: h,
         child: Stack(children: [
-          Positioned.fill(child: ArenaFundo(s: p.s, y: p.y, h: h)),
-          // a porta fechada, com a luz verde discreta de quem está do outro lado
+          // a arena da liga do jogador, com a porta fechada e a luz discreta de quem está do outro lado
           Positioned.fill(
             child: IgnorePointer(
-              child: AnimatedBuilder(animation: _pulso, builder: (_, __) => PortaArena(s: p.s, y: p.y, energia: 0.22, tempo: _pulso.value * 10)),
+              child: AnimatedBuilder(animation: _pulso, builder: (_, __) => ArenaCena(liga: liga, energia: 0.22, tempo: _pulso.value * 10)),
             ),
           ),
           // Cenário e Carteira ao lado da ilha
-          em(760 * k, p.y + 560 * p.s, 112, 112, botao('assets/home/n_btn_cenario.webp', () => _abrir(CenarioTela(api: widget.api)))),
-          em(760 * k, p.y + 560 * p.s + 125 * k, 112, 112, botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api)))),
+          em(760 * k, p.porta.dy + 40 * k, 112, 112, botao('assets/home/n_btn_cenario.webp', () => _abrir(CenarioTela(api: widget.api)))),
+          em(760 * k, p.porta.dy + 40 * k + 125 * k, 112, 112, botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api)))),
           // os três botões de baixo
           em(150 * k, baixo, 168, 133, botao('assets/home/n_btn_setups.webp', () => _abrir(SetupsTela(api: widget.api)))),
           em(420 * k, baixo, 270, 138, botao('assets/home/n_btn_procurar.webp', () => procurarAdversario(context, widget.api), tour: 'home_rank')),
