@@ -110,7 +110,7 @@ class _AprenderTelaState extends State<AprenderTela> {
       child: Stack(clipBehavior: Clip.none, children: [
         Positioned(left: 0, right: 0, top: topoLousa, height: hLousa, child: Image.asset('assets/aprender/topo_lousa.webp', fit: BoxFit.fill)),
         Positioned(left: -w * 0.04, top: 0, height: hTouro, width: hTouro * aspTouro, child: Image.asset('assets/aprender/touro_prof.webp', fit: BoxFit.contain, alignment: Alignment.bottomLeft)),
-        Positioned(right: 0, top: h * 0.2, width: w * 0.56, child: _painelJornada(d)),
+        Positioned(right: w * 0.02, top: h * 0.05, width: w * 0.48, child: _painelJornada(d)),
         Positioned(
           left: w * 0.25,
           width: w * 0.62,
@@ -181,7 +181,7 @@ class _AprenderTelaState extends State<AprenderTela> {
 
   Widget _chip(IconData ic, String t, Color c) => Flexible(
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(999),
             color: c.withValues(alpha: 0.16),
@@ -193,11 +193,10 @@ class _AprenderTelaState extends State<AprenderTela> {
               Icon(ic, size: 14, color: c),
               const SizedBox(width: 3),
               Flexible(
-                child: Text(
+                child: FittedBox(fit: BoxFit.scaleDown, child: Text(
                   t,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: c),
-                ),
+                )),
               ),
             ],
           ),
@@ -273,7 +272,7 @@ class _CardArea extends StatelessWidget {
               right: 8,
               top: 8,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
                 decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), color: const Color(0xFFFF8A3D), border: Border.all(color: Colors.white, width: 1.4)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.local_fire_department_rounded, size: 14, color: Colors.white), const SizedBox(width: 2), Text('$erros', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.white))]),
               ),

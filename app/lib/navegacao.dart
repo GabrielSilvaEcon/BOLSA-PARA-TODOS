@@ -208,7 +208,8 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
                         child: Navigator(
                           key: _chaves[i],
                           observers: [if (i == 0) _pilhaInicio],
-                          onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => _raiz(i)),
+                          // a tela raiz da aba não desenha fundo próprio: o fundo da tela inteira aparece contínuo até atrás do menu
+                          onGenerateRoute: (_) => PageRouteBuilder(pageBuilder: (c1, a1, a2) => _raiz(i)),
                         ),
                       ),
                   ],
