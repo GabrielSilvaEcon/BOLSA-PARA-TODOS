@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'api.dart';
+import 'emotes.dart';
 import 'tour.dart';
 import 'escudo.dart';
 import 'estrategia.dart';
@@ -46,6 +47,7 @@ class _PartidaTelaState extends State<PartidaTela> {
   String? _erroInicio;
   Map<String, dynamic>? _ultima;
   Timer? _relogio;
+  final _emotes = GlobalKey<EmotesPartidaState>();
   bool _ocupado = false;
   bool _fim = false;
   bool _relatorioAberto = false;
@@ -117,6 +119,8 @@ class _PartidaTelaState extends State<PartidaTela> {
 
   /// Manda o estado do servidor para a mesa desenhar, com o retorno das jogadas já tratadas.
   void _aplicar(Map<String, dynamic> bruta) {
+    final em = bruta['emotes'];
+    if (em is List) _emotes.currentState?.receber(em); // emotes do adversário (só nas partidas online)
     final r = _inc.aplicar(bruta); // resposta completa (junta a cauda dos candles / reaproveita o estado sem mudança)
     if (r == null) return; // não encaixou: descarta; a próxima consulta pede o estado completo
     if (r['estado'] == 'cancelada') {
@@ -360,6 +364,7 @@ class _PartidaTelaState extends State<PartidaTela> {
       body: Stack(
         children: [
           Positioned.fill(child: SafeArea(child: _mesa.widget())),
+          if (widget.salaId != null && _pid != null && !_fim) Positioned.fill(child: SafeArea(child: EmotesPartida(key: _emotes, api: widget.api, base: _base))),
           if (_estrategia && _ultima != null && _pid != null)
             Positioned.fill(
               child: EstrategiaView(
