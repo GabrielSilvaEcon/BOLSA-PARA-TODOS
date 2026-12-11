@@ -163,7 +163,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
           Positioned(left: Ds.margem / 2, top: yAt(0.58), width: at, height: at, child: botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api), janela: true))),
           Positioned(right: Ds.margem / 2, top: yAt(0.60), width: at, height: at, child: botao('assets/home/n_btn_aprender.webp', () => abrirAba(2))),
           // os três botões de baixo (16 acima do menu fixo)
-          Positioned(left: xs[0], top: g.topoBaixo, width: larguras[0], height: hb, child: botao('assets/home/n_btn_setups.webp', () => _abrir(SetupsTela(api: widget.api)))),
+          Positioned(left: xs[0], top: g.topoBaixo, width: larguras[0], height: hb, child: botao('assets/home/n_btn_setups.webp', () => _abrir(SetupsTela(api: widget.api), janela: true))),
           Positioned(left: xs[1], top: g.topoBaixo, width: larguras[1], height: hb, child: botao('assets/home/n_btn_procurar.webp', () => procurarAdversario(context, widget.api), tour: 'home_rank')),
           Positioned(left: xs[2], top: g.topoBaixo, width: larguras[2], height: hb, child: botao('assets/home/n_btn_torneio.webp', () => _abrir(TorneioHoraTela(api: widget.api), janela: true), tour: 'home_trade')),
           // topo: XP e moedas; embaixo, o cartão do jogador e os três botões
