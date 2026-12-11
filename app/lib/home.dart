@@ -117,8 +117,10 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
   // das moedas, o cartão do jogador (nome e liga) e os botões Perfil, Notícias e "..."; ao lado da ilha, Cenário e Carteira;
   // embaixo Editar Setups, Procurar Adversário e Torneio. Medidas em pixels da arte (841 x 1170).
 
-  Widget _cena(double w, double h) {
+  Widget _cena(double w, double hTotal) {
     final topo = MediaQuery.paddingOf(context).top;
+    // o céu vai até a borda de baixo (passa por trás do menu); os botões e a arena ficam acima do menu
+    final h = hTotal - MediaQuery.paddingOf(context).bottom;
     final liga = '${_div['id'] ?? 'bronze'}';
     ligaArena.value = liga; // o portal da batalha usa a mesma arena
     final p = Arena.posicao(liga, w, h, topo); // a mesma posição da tela do portal: a arena não pula ao tocar em BATALHAR
@@ -146,7 +148,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
       physics: const AlwaysScrollableScrollPhysics(),
       child: SizedBox(
         width: w,
-        height: h,
+        height: hTotal,
         child: Stack(children: [
           // a arena da liga do jogador, com a porta fechada e a luz discreta de quem está do outro lado
           Positioned.fill(

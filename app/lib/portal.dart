@@ -57,7 +57,7 @@ class ArenaCena extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (ctx, c) {
-      final w = c.maxWidth, h = c.maxHeight;
+      final w = c.maxWidth, h = c.maxHeight - MediaQuery.paddingOf(ctx).bottom; // (na Home o céu passa por trás do menu)
       final p = Arena.posicao(liga, w, h, MediaQuery.paddingOf(ctx).top);
       final cor = Arena.cor(liga);
       final dx = tremor * 5 * math.sin(tempo * 90);
@@ -277,7 +277,7 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
     return Scaffold(
       backgroundColor: const Color(0xFF0A2A8C),
       body: LayoutBuilder(builder: (ctx, c) {
-        final w = c.maxWidth, h = c.maxHeight;
+        final w = c.maxWidth, h = c.maxHeight - MediaQuery.paddingOf(ctx).bottom; // igual à ArenaCena
         final liga = ligaArena.value;
         final p = Arena.posicao(liga, w, h, topo);
         return AnimatedBuilder(
