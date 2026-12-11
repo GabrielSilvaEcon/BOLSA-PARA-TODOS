@@ -121,7 +121,7 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
       return Pressionavel(aoTocar: f, child: img);
     }
 
-    final baixo = h - 36 - 70 * k; // centro da fileira de baixo
+    final baixo = h - 26 - 88 * k; // centro da fileira de baixo
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       child: SizedBox(
@@ -135,12 +135,12 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
             ),
           ),
           // Cenário e Carteira ao lado da ilha
-          em(772 * k, p.porta.dy - 40 * k, 90, 90, botao('assets/home/n_btn_cenario.webp', () => _abrir(CenarioTela(api: widget.api)))),
-          em(772 * k, p.porta.dy - 40 * k + 100 * k, 90, 90, botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api)))),
+          em(762 * k, p.porta.dy - 90 * k, 128, 128, botao('assets/home/n_btn_cenario.webp', () => _abrir(CenarioTela(api: widget.api)))),
+          em(762 * k, p.porta.dy - 90 * k + 140 * k, 128, 128, botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api)))),
           // os três botões de baixo
-          em(150 * k, baixo, 168, 133, botao('assets/home/n_btn_setups.webp', () => _abrir(SetupsTela(api: widget.api)))),
-          em(420 * k, baixo, 270, 138, botao('assets/home/n_btn_procurar.webp', () => procurarAdversario(context, widget.api), tour: 'home_rank')),
-          em(690 * k, baixo - 7 * k, 164, 152, botao('assets/home/n_btn_torneio.webp', () => _abrir(TorneioHoraTela(api: widget.api)), tour: 'home_trade')),
+          em(122 * k, baixo, 210, 166, botao('assets/home/n_btn_setups.webp', () => _abrir(SetupsTela(api: widget.api)))),
+          em(420 * k, baixo, 340, 174, botao('assets/home/n_btn_procurar.webp', () => procurarAdversario(context, widget.api), tour: 'home_rank')),
+          em(720 * k, baixo - 9 * k, 205, 190, botao('assets/home/n_btn_torneio.webp', () => _abrir(TorneioHoraTela(api: widget.api)), tour: 'home_trade')),
           // topo: XP e moedas; embaixo, o cartão do jogador e os três botões
           Positioned(left: 10, right: 10, top: topo + 6, child: _topo(w)),
         ]),

@@ -31,9 +31,9 @@ class Arena {
   static ({double x, double y, double larg, double alt, Offset porta}) posicao(String liga, double w, double h, double topo) {
     final d = _dados[_id(liga)]!;
     // espaço livre entre a barrinha do topo (com o cartão) e a fileira de botões de baixo
-    final cima = topo + 92, livre = math.max(200.0, h - cima - w * 0.3);
+    final cima = topo + 92, livre = math.max(200.0, h - cima - w * 0.36);
     // a arte fica menor que a tela (como a ilha antiga), com as bordas sumindo no céu
-    final alt = math.min(w * 0.8 / d.aspecto, livre * 0.74);
+    final alt = math.min(w * 0.68 / d.aspecto, livre * 0.62); // como nos jogos de referência: a arena ocupa cerca de metade da largura
     final larg = alt * d.aspecto;
     final x = (w - larg) / 2;
     final y = cima + math.max(0.0, (livre - alt) / 2);
