@@ -75,11 +75,11 @@ class DsHome {
   /// fileira de baixo: os três botões com a MESMA altura (Editar Setups, Procurar Adversário, Torneio)
   /// proporções das artes: 1,26 · 1,96 · 1,08 (largura/altura) + 2 espaços de 8
   double get alturaBaixo => ((util - 2 * Ds.e8) / (1.26 + 1.96 + 1.08)).clamp(64.0, 150.0);
-  double get baseBaixo => h - Ds.e16; // borda de baixo da fileira (16 acima do menu fixo)
+  double get baseBaixo => h - math.max(Ds.e16, w * 0.17); // borda de baixo da fileira: um respiro de céu acima do menu fixo (como na referência)
   double get topoBaixo => baseBaixo - alturaBaixo;
 
   /// atalhos laterais (Cenário, Carteira): todos do mesmo tamanho, numa coluna com 12 entre eles
-  double get atalho => (w * 0.13).clamp(52.0, 88.0);
+  double get atalho => (w * 0.145).clamp(52.0, 100.0);
 
   /// cartão do jogador e botões do canto
   double get larguraCartao => util * 0.62;
@@ -250,4 +250,161 @@ class DsBotao extends StatelessWidget {
     );
     return ativo ? Pressionavel(aoTocar: aoTocar!, child: corpo) : corpo;
   }
+}
+
+// ============================================================================================================================
+// JANELAS SOBREPOSTAS (como nos jogos mobile): a tela continua ao fundo, escurecida; nada de trocar de página para ações simples.
+// ============================================================================================================================
+
+/// Abre [conteudo] numa janela centralizada sobre a tela atual. Toque fora ou no X fecha (se [fechavel]).
+/// O tamanho se adapta ao aparelho: até 520 de largura e 88% da altura, respeitando a área segura; nada é cortado
+/// (o conteúdo rola por dentro quando não cabe).
+Future<T?> abrirJanela<T>(BuildContext context, Widget conteudo, {bool fechavel = true, double larguraMax = 520, bool telaInteira = false}) {
+  return showGeneralDialog<T>(
+    context: context,
+    useRootNavigator: true,
+    barrierDismissible: fechavel,
+    barrierLabel: 'Fechar',
+    barrierColor: const Color(0xB3050A1F),
+    transitionDuration: const Duration(milliseconds: 220),
+    pageBuilder: (ctx, _, __) {
+      final mq = MediaQuery.of(ctx);
+      final w = math.min(mq.size.width - 2 * Ds.margem, larguraMax);
+      final hMax = (mq.size.height - mq.padding.vertical - 2 * Ds.margem) * 0.92;
+      return SafeArea(
+        child: Center(
+          child: SizedBox(
+            width: w,
+            height: telaInteira ? hMax : null,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: hMax),
+              child: _Moldura(fechavel: fechavel, child: conteudo),
+            ),
+          ),
+        ),
+      );
+    },
+    transitionBuilder: (ctx, a, __, filho) {
+      final c = CurvedAnimation(parent: a, curve: Curves.easeOutBack, reverseCurve: Curves.easeIn);
+      return FadeTransition(opacity: a, child: ScaleTransition(scale: Tween(begin: 0.88, end: 1.0).animate(c), child: filho));
+    },
+  );
+}
+
+/// A moldura das janelas: borda luminosa azul, cantos de 24, sombra; o X no canto.
+class _Moldura extends StatelessWidget {
+  const _Moldura({required this.child, required this.fechavel});
+  final Widget child;
+  final bool fechavel;
+
+  @override
+  Widget build(BuildContext context) => Stack(clipBehavior: Clip.none, children: [
+        Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(Ds.raioPainel),
+            border: Border.all(color: const Color(0xCC5FA8FF), width: Ds.contornoForte),
+            boxShadow: const [BoxShadow(color: Color(0x992F8BFF), blurRadius: 24), BoxShadow(color: Color(0xAA000000), blurRadius: 12, offset: Offset(0, 6))],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(Ds.raioPainel - 2),
+            child: Material(color: const Color(0xFF0B1440), child: child),
+          ),
+        ),
+        if (fechavel)
+          Positioned(
+            top: -Ds.e8,
+            right: -Ds.e8,
+            child: Semantics(
+              button: true,
+              label: 'Fechar',
+              child: Pressionavel(
+                aoTocar: () => Navigator.of(context).pop(),
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFF7A8A), Ds.vermelho]),
+                    border: Border.all(color: Colors.white, width: Ds.contornoForte),
+                    boxShadow: const [BoxShadow(color: Color(0x88000000), blurRadius: 6, offset: Offset(0, 2))],
+                  ),
+                  child: const Icon(Icons.close_rounded, color: Colors.white, size: 22),
+                ),
+              ),
+            ),
+          ),
+      ]);
+}
+
+/// Item de um menu flutuante (popover).
+class DsItemMenu<T> {
+  const DsItemMenu({required this.valor, required this.texto, required this.icone, this.aviso = 0});
+  final T valor;
+  final String texto;
+  final IconData icone;
+  final int aviso;
+}
+
+/// Menu pequeno ancorado no botão que o abriu ([ancora] = o context do botão). Abre abaixo do botão (ou acima, se não couber),
+/// sem sair da tela; toque fora fecha.
+Future<T?> abrirMenu<T>(BuildContext ancora, List<DsItemMenu<T>> itens, {double largura = 220}) {
+  final caixa = ancora.findRenderObject() as RenderBox;
+  final nav = Navigator.of(ancora, rootNavigator: true);
+  final raiz = nav.context.findRenderObject() as RenderBox;
+  final r = caixa.localToGlobal(Offset.zero, ancestor: raiz) & caixa.size;
+  return showGeneralDialog<T>(
+    context: ancora,
+    useRootNavigator: true,
+    barrierDismissible: true,
+    barrierLabel: 'Fechar',
+    barrierColor: const Color(0x66050A1F),
+    transitionDuration: const Duration(milliseconds: 160),
+    pageBuilder: (ctx, _, __) {
+      final mq = MediaQuery.of(ctx);
+      final alt = itens.length * 52.0 + Ds.e16;
+      final abaixo = r.bottom + Ds.e8 + alt < mq.size.height - mq.padding.bottom - Ds.margem;
+      final left = (r.right - largura).clamp(Ds.margem, mq.size.width - largura - Ds.margem);
+      return Stack(children: [
+        Positioned(
+          left: left,
+          top: abaixo ? r.bottom + Ds.e8 : null,
+          bottom: abaixo ? null : mq.size.height - r.top + Ds.e8,
+          width: largura,
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: Ds.e8),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1A2A6C), Color(0xFF0A1238)]),
+              borderRadius: BorderRadius.circular(Ds.raioCard),
+              border: Border.all(color: const Color(0xCC5FA8FF), width: Ds.contornoForte),
+              boxShadow: const [BoxShadow(color: Color(0x882F8BFF), blurRadius: 18), BoxShadow(color: Color(0xAA000000), blurRadius: 10, offset: Offset(0, 4))],
+            ),
+            child: Material(
+              type: MaterialType.transparency,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                for (final it in itens)
+                  InkWell(
+                    onTap: () => Navigator.of(ctx).pop(it.valor),
+                    child: SizedBox(
+                      height: 52,
+                      child: Row(children: [
+                        const SizedBox(width: Ds.e16),
+                        Icon(it.icone, color: Colors.white, size: Ds.icone),
+                        const SizedBox(width: Ds.e12),
+                        Expanded(child: Text(it.texto, style: Ds.corpoForte.copyWith(fontSize: 15))),
+                        if (it.aviso > 0) DsEtiqueta.aviso(it.aviso),
+                        const SizedBox(width: Ds.e16),
+                      ]),
+                    ),
+                  ),
+              ]),
+            ),
+          ),
+        ),
+      ]);
+    },
+    transitionBuilder: (ctx, a, __, filho) => FadeTransition(
+      opacity: a,
+      child: ScaleTransition(alignment: Alignment.topRight, scale: Tween(begin: 0.9, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOut)), child: filho),
+    ),
+  );
 }

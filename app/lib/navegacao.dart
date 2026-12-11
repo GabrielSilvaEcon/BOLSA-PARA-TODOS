@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'mensagens.dart';
 import 'aprender.dart';
 import 'api.dart';
+import 'ds.dart';
 import 'cabecalho.dart';
 import 'home.dart';
 import 'tour.dart';
@@ -124,7 +125,7 @@ class _PrincipalState extends State<Principal> {
   }
 
   Future<void> _abrirAlertas() async {
-    await _chaves[_aba].currentState?.push(MaterialPageRoute(builder: (_) => MensagensTela(api: widget.api)));
+    await abrirJanela<void>(context, MensagensTela(api: widget.api), telaInteira: true);
   }
 
   @override

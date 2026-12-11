@@ -36,10 +36,10 @@ class Arena {
     final g = DsHome.de(w, h, topo);
     final cima = g.livreIni, livre = math.max(200.0, g.livreFim - cima);
     // a arena ocupa cerca de 2/3 da largura, com as bordas sumindo no céu
-    final alt = math.min(w * 0.68 / d.aspecto, livre * 0.9);
+    final alt = math.min(math.min(w, 620.0) * 1.0 / d.aspecto, livre * 1.05); // protagonista: a maior que cabe entre o topo e os botões
     final larg = alt * d.aspecto;
     final x = (w - larg) / 2;
-    final y = math.max(cima, g.topoBaixo - alt * 0.92); // a arena desce até logo acima dos botões de baixo (o céu fica em cima)
+    final y = math.max(cima - Ds.e16, g.topoBaixo - alt * 0.96); // a arena desce até logo acima dos botões de baixo (o céu fica em cima)
     return (x: x, y: y, larg: larg, alt: alt, porta: Offset(x + larg * d.porta.dx, y + alt * d.porta.dy));
   }
 

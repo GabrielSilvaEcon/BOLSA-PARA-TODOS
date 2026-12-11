@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'ds.dart';
 import 'package:flutter/material.dart';
 
 import 'mensagens.dart';
@@ -169,7 +170,7 @@ class CabecalhoState extends State<Cabecalho> {
                       if (widget.abrirAlertas != null) {
                         await widget.abrirAlertas!();
                       } else {
-                        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => MensagensTela(api: widget.api)));
+                        await abrirJanela(context, MensagensTela(api: widget.api), telaInteira: true);
                       }
                       atualizar();
                     },

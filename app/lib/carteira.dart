@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'ds.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -112,9 +113,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
   }
 
   Future<void> _abrirCompra(String lado) async {
-    final ok = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => CompraTela(api: widget.api, ladoInicial: lado)),
-    );
+    final ok = await abrirJanela<bool>(context, CompraTela(api: widget.api, ladoInicial: lado), telaInteira: true);
     if (ok == true) _carregar();
     if (ok == true && lado == 'C') Tour.evento('compra'); // tour guiado: primeira compra
   }
@@ -723,7 +722,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
             ],
           ],
           const Spacer(),
-          _link('Ver todas as missões →', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => MissoesTela(api: widget.api)))),
+          _link('Ver todas as missões →', () => abrirJanela(context, MissoesTela(api: widget.api), telaInteira: true)),
         ],
       ),
     );
@@ -748,8 +747,8 @@ class _CarteiraTelaState extends State<CarteiraTela> {
               Expanded(
                 child: GestureDetector(
                   onTap: () => switch (rotulo) {
-                    'Histórico' => Navigator.of(context).push(MaterialPageRoute(builder: (_) => HistoricoCarteiraTela(api: widget.api))),
-                    'Conquistas' => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ConquistasCarteiraTela(api: widget.api))),
+                    'Histórico' => abrirJanela(context, HistoricoCarteiraTela(api: widget.api), telaInteira: true),
+                    'Conquistas' => abrirJanela(context, ConquistasCarteiraTela(api: widget.api), telaInteira: true),
                     _ => _emBreve(rotulo),
                   },
                   child: Container(

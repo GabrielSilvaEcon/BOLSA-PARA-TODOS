@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'ds.dart';
 import 'package:flutter/material.dart';
 
 import 'api.dart';
@@ -111,7 +112,7 @@ class _MensagensTelaState extends State<MensagensTela> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Mensagens ainda não estão disponíveis. Tente mais tarde.')));
       return;
     }
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => EscreverTela(api: widget.api)));
+    await abrirJanela(context, EscreverTela(api: widget.api), telaInteira: true);
     if (mounted) _carregar();
   }
 
