@@ -11,6 +11,7 @@ import 'cenario.dart';
 import 'mensagens.dart';
 import 'navegacao.dart';
 import 'perfil.dart';
+import 'portal.dart';
 import 'setups.dart';
 import 'tour.dart';
 import 'procurar.dart';
@@ -31,7 +32,15 @@ class HomeTela extends StatefulWidget {
   State<HomeTela> createState() => _HomeTelaState();
 }
 
-class _HomeTelaState extends State<HomeTela> {
+class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin {
+  late final AnimationController _pulso = AnimationController(vsync: this, duration: const Duration(seconds: 10))..repeat();
+
+  @override
+  void dispose() {
+    _pulso.dispose();
+    super.dispose();
+  }
+
   Map<String, dynamic>? _eu, _home;
   int _nMensagens = 0;
   Map _cart = const {}; // /carteira: patrimônio em T\$
@@ -98,43 +107,40 @@ class _HomeTelaState extends State<HomeTela> {
   // ---- A tela inicial: a cidade com a ilha do touro de ponta a ponta (sem cabeçalho); por cima, no topo, a barrinha do XP e
   // das moedas, o cartão do jogador (nome e liga) e os botões Perfil, Notícias e "..."; ao lado da ilha, Cenário e Carteira;
   // embaixo Editar Setups, Procurar Adversário e Torneio. Medidas em pixels da arte (841 x 1170).
-  static const _aw = 841.0, _ah = 1170.0;
 
   Widget _cena(double w, double h) {
-    // A arte cobre a tela toda, presa embaixo; as laterais perdem no máximo 2% cada; se sobrar altura, o céu de cima completa.
-    final s = math.min(math.max(w / _aw, h / _ah), w / (_aw * 0.96));
     final topo = MediaQuery.paddingOf(context).top;
-    // a ilha sobe para perto do topo (o céu de cima da arte fica atrás da barrinha e do cartão); se a tela for curta, a arte
-    // fica presa embaixo para os botões não sumirem; se sobrar espaço embaixo, a rua da arte completa
-    final topoArte = math.min(topo + 112 - 150 * s, h - _ah * s);
-    final fimArte = topoArte + _ah * s;
-    final esq = (w - _aw * s) / 2;
-    Positioned na(double cx, double cy, double ww, double hh, Widget filho) =>
-        Positioned(left: esq + (cx - ww / 2) * s, top: topoArte + (cy - hh / 2) * s, width: ww * s, height: hh * s, child: filho);
+    final liga = '${_div['id'] ?? 'bronze'}';
+    ligaArena.value = liga; // o portal da batalha usa a mesma arena
+    final p = Arena.posicao(liga, w, h, topo); // a mesma posição da tela do portal: a arena não pula ao tocar em BATALHAR
+    final k = w / 841; // tamanho dos botões (o mesmo de antes)
+    Positioned em(double cx, double cy, double ww, double hh, Widget filho) => Positioned(left: cx - ww * k / 2, top: cy - hh * k / 2, width: ww * k, height: hh * k, child: filho);
     Widget botao(String arte, VoidCallback f, {String? tour}) {
       Widget img = Image.asset(arte, fit: BoxFit.contain);
       if (tour != null) img = TourAlvo(id: tour, child: img);
       return Pressionavel(aoTocar: f, child: img);
     }
 
+    final baixo = h - 14 - 70 * k; // centro da fileira de baixo
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       child: SizedBox(
         width: w,
         height: h,
         child: Stack(children: [
-          Positioned(left: esq, width: _aw * s, top: topoArte, height: _ah * s, child: Image.asset('assets/home/n_fundo_limpo.webp', fit: BoxFit.fill)),
-          if (topoArte > 0)
-            Positioned(left: 0, right: 0, top: 0, height: topoArte + 30 * s, child: Image.asset('assets/home/n_ceu_home.webp', fit: BoxFit.fill)),
-          if (fimArte < h)
-            Positioned(left: 0, right: 0, top: fimArte - 2, bottom: 0, child: Image.asset('assets/home/n_rua_home.webp', fit: BoxFit.fill)),
-          // Cenário e Carteira, menores, ao lado da ilha
-          na(760, 360, 112, 112, botao('assets/home/n_btn_cenario.webp', () => _abrir(CenarioTela(api: widget.api)))),
-          na(760, 485, 112, 112, botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api)))),
-          // os três botões de baixo, menores
-          na(150, 985, 168, 133, botao('assets/home/n_btn_setups.webp', () => _abrir(SetupsTela(api: widget.api)))),
-          na(420, 985, 270, 138, botao('assets/home/n_btn_procurar.webp', () => procurarAdversario(context, widget.api), tour: 'home_rank')),
-          na(690, 978, 164, 152, botao('assets/home/n_btn_torneio.webp', () => _abrir(TorneioHoraTela(api: widget.api)), tour: 'home_trade')),
+          // a arena da liga do jogador, com a porta fechada e a luz discreta de quem está do outro lado
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnimatedBuilder(animation: _pulso, builder: (_, __) => ArenaCena(liga: liga, energia: 0.22, tempo: _pulso.value * 10)),
+            ),
+          ),
+          // Cenário e Carteira ao lado da ilha
+          em(760 * k, p.porta.dy + 40 * k, 112, 112, botao('assets/home/n_btn_cenario.webp', () => _abrir(CenarioTela(api: widget.api)))),
+          em(760 * k, p.porta.dy + 40 * k + 125 * k, 112, 112, botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api)))),
+          // os três botões de baixo
+          em(150 * k, baixo, 168, 133, botao('assets/home/n_btn_setups.webp', () => _abrir(SetupsTela(api: widget.api)))),
+          em(420 * k, baixo, 270, 138, botao('assets/home/n_btn_procurar.webp', () => procurarAdversario(context, widget.api), tour: 'home_rank')),
+          em(690 * k, baixo - 7 * k, 164, 152, botao('assets/home/n_btn_torneio.webp', () => _abrir(TorneioHoraTela(api: widget.api)), tour: 'home_trade')),
           // topo: XP e moedas; embaixo, o cartão do jogador e os três botões
           Positioned(left: 10, right: 10, top: topo + 6, child: _topo(w)),
         ]),

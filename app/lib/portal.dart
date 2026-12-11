@@ -1,0 +1,435 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import 'api.dart';
+import 'perfil.dart' show imagemAvatar;
+
+/// A liga do jogador (a Home atualiza ao carregar). Define qual arena aparece na Home e no portal da batalha.
+final ligaArena = ValueNotifier<String>('bronze');
+
+/// As arenas por liga: cada uma tem a arte com a porta fechada e a mesma arte com a porta aberta (mesmo enquadramento).
+/// [porta] é o centro da porta em frações da arte; [cor] é a luz que sai do corredor.
+class Arena {
+  static const _dados = <String, ({double aspecto, Offset porta, Color cor})>{
+    'bronze': (aspecto: 1024 / 764, porta: Offset(0.5, 0.55), cor: Color(0xFFFFA43A)),
+    'prata': (aspecto: 1, porta: Offset(0.5, 0.56), cor: Color(0xFF6FD8FF)),
+    'ouro': (aspecto: 764 / 1024, porta: Offset(0.5, 0.47), cor: Color(0xFFFFC93A)),
+    'platina': (aspecto: 1, porta: Offset(0.5, 0.55), cor: Color(0xFF4FA8FF)),
+    'diamante': (aspecto: 1024 / 1536, porta: Offset(0.5, 0.49), cor: Color(0xFFB57BFF)),
+    'lenda': (aspecto: 1, porta: Offset(0.5, 0.56), cor: Color(0xFFFF6A2A)),
+  };
+
+  static String _id(String liga) => _dados.containsKey(liga) ? liga : 'bronze';
+  static String fechada(String liga) => 'assets/home/arena_${_id(liga)}_f.webp';
+  static String aberta(String liga) => 'assets/home/arena_${_id(liga)}_a.webp';
+  static Color cor(String liga) => _dados[_id(liga)]!.cor;
+
+  /// Onde a arte fica na tela (a mesma na Home e no portal, para não dar salto): ocupa a largura toda, logo abaixo do topo.
+  static ({double y, double alt, Offset porta}) posicao(String liga, double w, double h, double topo) {
+    final d = _dados[_id(liga)]!;
+    final alt = w / d.aspecto;
+    final y = topo + 92 + math.max(0.0, (h - topo - 92 - 180 - alt) * 0.35);
+    return (y: y, alt: alt, porta: Offset(w * d.porta.dx, y + alt * d.porta.dy));
+  }
+}
+
+(Color, Color) _ceu(String liga) => switch (liga) {
+      'prata' => (const Color(0xFF2C82DA), const Color(0xFF8887A9)),
+      'ouro' => (const Color(0xFF3D80E8), const Color(0xFF8BA2D9)),
+      'platina' => (const Color(0xFF3E95F0), const Color(0xFF8B97C8)),
+      'diamante' => (const Color(0xFF106CD7), const Color(0xFF85A8E9)),
+      'lenda' => (const Color(0xFF4086E3), const Color(0xFF989BC1)),
+      _ => (const Color(0xFF6B83AC), const Color(0xFF7A85A7)),
+    };
+
+/// A arena da liga: o céu da própria arte desfocado de ponta a ponta e, por cima, a arte com a porta fechada; [abertura]
+/// (0..1) revela a versão com a porta aberta. [energia] acende a luz do corredor e [tremor] sacode a ilha.
+class ArenaCena extends StatelessWidget {
+  const ArenaCena({super.key, required this.liga, this.abertura = 0, this.energia = 0.2, this.tremor = 0, this.tempo = 0});
+  final String liga;
+  final double abertura, energia, tremor, tempo;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (ctx, c) {
+      final w = c.maxWidth, h = c.maxHeight;
+      final p = Arena.posicao(liga, w, h, MediaQuery.paddingOf(ctx).top);
+      final cor = Arena.cor(liga);
+      final dx = tremor * 5 * math.sin(tempo * 90);
+      final dy = tremor * 3 * math.cos(tempo * 70);
+      final pulso = energia * (0.8 + 0.2 * math.sin(tempo * 2 * math.pi * 0.6));
+      return Stack(fit: StackFit.expand, children: [
+        // o céu acima e as nuvens abaixo: degradê com as cores da borda da própria arte
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color.lerp(_ceu(liga).$1, Colors.black, 0.25)!, _ceu(liga).$1, _ceu(liga).$2, Color.lerp(_ceu(liga).$2, const Color(0xFF1A2A6C), 0.5)!],
+              stops: [0, (p.y + 20) / h, ((p.y + p.alt - 20) / h).clamp(0.0, 1.0), 1],
+            ),
+          ),
+        ),
+        Positioned(
+          left: dx,
+          width: w,
+          top: p.y + dy,
+          height: p.alt,
+          child: ShaderMask(
+            // as bordas da arte somem no céu desfocado, sem corte reto
+            shaderCallback: (r) => const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x00FFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
+              stops: [0, 0.12, 0.88, 1],
+            ).createShader(r),
+            blendMode: BlendMode.dstIn,
+            child: Stack(fit: StackFit.expand, children: [
+              Image.asset(Arena.fechada(liga), fit: BoxFit.fill, gaplessPlayback: true),
+              if (abertura > 0) Opacity(opacity: abertura.clamp(0.0, 1.0), child: Image.asset(Arena.aberta(liga), fit: BoxFit.fill, gaplessPlayback: true)),
+            ]),
+          ),
+        ),
+        // a luz de quem está do outro lado da porta
+        if (pulso > 0)
+          IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: Alignment(p.porta.dx / w * 2 - 1, p.porta.dy / h * 2 - 1),
+                  radius: 0.28 + 0.12 * pulso,
+                  colors: [cor.withValues(alpha: (0.45 * pulso).clamp(0.0, 1.0)), cor.withValues(alpha: 0)],
+                ),
+              ),
+            ),
+          ),
+      ]);
+    });
+  }
+}
+
+bool _portalAberto = false;
+
+/// Toca em BATALHAR: a interface some suavemente, fica só a arena e a busca começa na hora. A porta fica fechada, pulsando,
+/// enquanto o servidor procura; quando ele CONFIRMA o adversário, a porta abre e os dois jogadores atravessam o portal.
+Future<void> abrirPortal(BuildContext context, {required Api api, required String rota, required Future<Map<String, dynamic>> Function() entrar, required String Function(String id) confronto, required Route<void> Function(String id) abrir}) async {
+  if (_portalAberto) return;
+  _portalAberto = true;
+  try {
+    await Navigator.of(context, rootNavigator: true).push(PageRouteBuilder<void>(
+      transitionDuration: const Duration(milliseconds: 450),
+      reverseTransitionDuration: const Duration(milliseconds: 300),
+      pageBuilder: (_, __, ___) => PortalBatalhaTela(api: api, rota: rota, entrar: entrar, confronto: confronto, abrir: abrir),
+      transitionsBuilder: (_, a, __, filho) => FadeTransition(opacity: CurvedAnimation(parent: a, curve: Curves.easeOut), child: filho),
+    ));
+  } finally {
+    _portalAberto = false;
+  }
+}
+
+/// Tela da arena durante a busca e a entrada na batalha. Usa a fila do multiplayer que já existe (entrar, consultar a cada 2 s,
+/// sair ao cancelar) e os dados reais do confronto (nome e foto dos dois). Nada é inventado: sem confronto, a partida abre direto.
+class PortalBatalhaTela extends StatefulWidget {
+  const PortalBatalhaTela({super.key, required this.api, required this.rota, required this.entrar, required this.confronto, required this.abrir});
+  final Api api;
+  final String rota;
+  final Future<Map<String, dynamic>> Function() entrar;
+  final String Function(String id) confronto;
+  final Route<void> Function(String id) abrir;
+
+  @override
+  State<PortalBatalhaTela> createState() => _PortalBatalhaTelaState();
+}
+
+class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProviderStateMixin {
+  /// Relógio contínuo (pulso, partículas): repete a cada 10 s; o valor vira segundos.
+  late final AnimationController _relogio = AnimationController(vsync: this, duration: const Duration(seconds: 10))..repeat();
+
+  /// A entrada: começa só quando o adversário é confirmado.
+  late final AnimationController _entrada = AnimationController(vsync: this, duration: const Duration(milliseconds: 4200));
+
+  Timer? _consulta;
+  Timer? _cronometro;
+  int _seg = 0;
+  int _falhas = 0;
+  bool _saiu = false; // já saiu da fila (partida achada ou cancelada): o dispose não precisa avisar o servidor
+  bool _achou = false;
+  String _msg = 'PROCURANDO ADVERSÁRIO';
+  String? _erro;
+  Map<String, dynamic>? _dados; // confronto real (você e o adversário)
+  String? _salaId;
+
+  @override
+  void initState() {
+    super.initState();
+    _cronometro = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && !_achou) setState(() => _seg++);
+    });
+    _entrada.addStatusListener((st) {
+      if (st == AnimationStatus.completed) _irParaPartida();
+    });
+    _entrarNaFila();
+  }
+
+  @override
+  void dispose() {
+    _consulta?.cancel();
+    _cronometro?.cancel();
+    _relogio.dispose();
+    _entrada.dispose();
+    if (!_saiu) widget.api.post('${widget.rota}/sair').catchError((_) => <String, dynamic>{});
+    super.dispose();
+  }
+
+  Future<void> _entrarNaFila() async {
+    try {
+      final r = await widget.entrar();
+      if (!mounted) return;
+      if (r['estado'] == 'partida') {
+        _achouPartida('${r['id']}');
+      } else {
+        _consulta = Timer.periodic(const Duration(seconds: 2), (_) => _consultar());
+      }
+    } catch (e) {
+      if (mounted) setState(() => _erro = '$e');
+    }
+  }
+
+  Future<void> _consultar() async {
+    try {
+      final r = await widget.api.get(widget.rota);
+      if (!mounted || _achou) return;
+      switch (r['estado']) {
+        case 'partida':
+          _achouPartida('${r['id']}');
+        case 'sem_graficos':
+          _consulta?.cancel();
+          setState(() => _erro = '${r['mensagem'] ?? 'Os gráficos desta partida ainda estão sendo preparados. Tente de novo mais tarde.'}');
+        case 'expirou':
+        case 'fora':
+          _consulta?.cancel();
+          setState(() => _erro = 'Ninguém apareceu agora. Tente de novo em instantes.');
+        default:
+          setState(() => _msg = r['reservado'] == true ? 'ADVERSÁRIO ENCONTRADO' : 'PROCURANDO ADVERSÁRIO');
+      }
+      _falhas = 0;
+    } catch (e) {
+      if (++_falhas >= 3 && mounted) setState(() => _erro = 'Sem conexão com o servidor. Verifique a internet e tente de novo.');
+    }
+  }
+
+  /// O servidor confirmou a partida: busca o confronto (nome e foto reais) e abre a porta.
+  Future<void> _achouPartida(String id) async {
+    if (_achou) return;
+    _achou = true;
+    _saiu = true;
+    _salaId = id;
+    _consulta?.cancel();
+    HapticFeedback.heavyImpact();
+    Map<String, dynamic>? c;
+    try {
+      c = await widget.api.get(widget.confronto(id)).timeout(const Duration(milliseconds: 2500)); // se demorar, a porta abre sem os retratos
+    } catch (_) {}
+    if (!mounted) return;
+    final temAdv = ((c?['adversarios'] as List?) ?? const []).isNotEmpty;
+    setState(() {
+      _dados = temAdv ? c : null;
+      _msg = 'ADVERSÁRIO ENCONTRADO';
+    });
+    if (MediaQuery.of(context).disableAnimations) {
+      _entrada.value = 1; // animações desligadas no aparelho: segue direto
+      return;
+    }
+    _entrada.forward();
+  }
+
+  bool _foi = false;
+
+  void _irParaPartida() {
+    if (_foi || !mounted || _salaId == null) return;
+    _foi = true;
+    final destino = widget.abrir(_salaId!);
+    Navigator.of(context).pushReplacement(destino);
+  }
+
+  double _f(double a, double b, [Curve cv = Curves.linear]) => cv.transform(((_entrada.value - a) / (b - a)).clamp(0.0, 1.0));
+
+  @override
+  Widget build(BuildContext context) {
+    final topo = MediaQuery.paddingOf(context).top;
+    return Scaffold(
+      backgroundColor: const Color(0xFF0A2A8C),
+      body: LayoutBuilder(builder: (ctx, c) {
+        final w = c.maxWidth, h = c.maxHeight;
+        final liga = ligaArena.value;
+        final p = Arena.posicao(liga, w, h, topo);
+        return AnimatedBuilder(
+          animation: Listenable.merge([_relogio, _entrada]),
+          builder: (ctx, _) {
+            final t = _relogio.value * 10;
+            // linha do tempo da entrada (0..1 em 4,2 s):
+            //  0,00–0,14 a luz cresce · 0,08–0,20 tremor · 0,18–0,40 as folhas abrem · 0,30–0,45 clarão no corredor
+            //  0,36–0,68 os jogadores atravessam o corredor (crescendo) · 0,62–0,80 nomes e VS · 0,88–1,00 transição para a partida
+            final luz = _achou ? 0.45 + 0.55 * _f(0, 0.14, Curves.easeIn) : 0.35 + 0.25 * (0.5 + 0.5 * math.sin(t * 2 * math.pi * 0.8));
+            final tremor = _achou ? math.sin(_f(0.08, 0.20) * math.pi) : 0.0;
+            final abre = _f(0.18, 0.40, Curves.easeInOutCubic);
+            final clarao = math.sin(_f(0.30, 0.48) * math.pi);
+            final fim = _f(0.88, 1.0, Curves.easeIn);
+            return Stack(fit: StackFit.expand, children: [
+              ArenaCena(liga: liga, abertura: abre, energia: luz, tempo: t, tremor: tremor),
+              // clarão que sai do corredor, na cor da liga
+              if (clarao > 0)
+                IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: Alignment(p.porta.dx / w * 2 - 1, p.porta.dy / h * 2 - 1),
+                        radius: 0.9,
+                        colors: [Color.lerp(Arena.cor(liga), Colors.white, 0.6)!.withValues(alpha: 0.75 * clarao), Arena.cor(liga).withValues(alpha: 0)],
+                      ),
+                    ),
+                  ),
+                ),
+              if (_dados != null) ..._jogadores(w, h, p),
+              // escurece para a partida
+              if (fim > 0) IgnorePointer(child: ColoredBox(color: const Color(0xFF02081E).withValues(alpha: fim))),
+              _textoBusca(h),
+            ]);
+          },
+        );
+      }),
+    );
+  }
+
+  /// Os dois jogadores saindo do fundo do corredor: nascem pequenos no ponto de fuga e crescem enquanto se aproximam,
+  /// cada um indo para o seu lado (você à esquerda, em azul; o adversário à direita, em vermelho).
+  List<Widget> _jogadores(double w, double h, ({double y, double alt, Offset porta}) p) {
+    final voce = (_dados!['voce'] as Map?) ?? const {};
+    final adv = ((_dados!['adversarios'] as List?)?.whereType<Map>().firstOrNull) ?? const {};
+    final vem = _f(0.36, 0.68, Curves.easeOutCubic);
+    if (vem <= 0) return const [];
+    final origem = p.porta;
+    final alvoY = p.porta.dy + w * 0.06;
+    final tam = w * 0.27;
+    final nomes = _f(0.62, 0.80, Curves.easeOut);
+    final vs = _f(0.64, 0.82, Curves.elasticOut);
+    Widget lado(Map j, bool esquerda) {
+      final alvo = Offset(esquerda ? w * 0.22 : w * 0.78, alvoY);
+      // trajeto: primeiro avança pelo corredor (cresce no lugar), depois abre para o seu lado
+      final avanca = Curves.easeOut.transform((vem / 0.55).clamp(0.0, 1.0));
+      final lateral = Curves.easeInOut.transform(((vem - 0.35) / 0.65).clamp(0.0, 1.0));
+      final pos = Offset(origem.dx + (alvo.dx - origem.dx) * lateral, origem.dy + (alvo.dy - origem.dy) * avanca);
+      final escala = 0.08 + 0.92 * Curves.easeIn.transform(vem);
+      final cor = esquerda ? const Color(0xFF3FB6FF) : const Color(0xFFFF4D63);
+      final d = tam * escala;
+      return Positioned(
+        left: pos.dx - tam / 2,
+        top: pos.dy - tam / 2,
+        width: tam,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(
+            width: tam,
+            height: tam,
+            child: Center(
+              child: Opacity(
+                opacity: (vem * 3).clamp(0.0, 1.0),
+                child: Container(
+                  width: d,
+                  height: d,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xFF0B1A47),
+                    border: Border.all(color: cor, width: math.max(1.5, 4 * escala)),
+                    boxShadow: [
+                      BoxShadow(color: cor.withValues(alpha: 0.85), blurRadius: 22 * escala, spreadRadius: 2 * escala),
+                      BoxShadow(color: const Color(0xAA000000), blurRadius: 10 * escala, offset: Offset(0, 6 * escala)),
+                    ],
+                  ),
+                  child: ClipOval(child: imagemAvatar(j['avatar_img'])),
+                ),
+              ),
+            ),
+          ),
+          Opacity(
+            opacity: nomes,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('${j['nome'] ?? ''}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: cor, blurRadius: 10), const Shadow(color: Colors.black, offset: Offset(0, 2), blurRadius: 3)])),
+            ),
+          ),
+        ]),
+      );
+    }
+
+    return [
+      lado(voce, true),
+      lado(adv, false),
+      if (vs > 0)
+        Positioned(
+          left: w / 2 - 50,
+          top: alvoY - 50,
+          width: 100,
+          height: 100,
+          child: IgnorePointer(
+            child: Transform.scale(
+              scale: 0.3 + 0.7 * vs,
+              child: Opacity(
+                opacity: vs.clamp(0.0, 1.0),
+                child: ShaderMask(
+                  shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFF0B0), Color(0xFFF2B84B), Color(0xFFB5720A)]).createShader(r),
+                  child: const FittedBox(
+                    child: Text('VS', style: TextStyle(fontSize: 64, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, color: Colors.white, shadows: [Shadow(color: Color(0xFF3FB6FF), blurRadius: 18, offset: Offset(-4, 0)), Shadow(color: Color(0xFFFF4D63), blurRadius: 18, offset: Offset(4, 0))])),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+    ];
+  }
+
+  /// "PROCURANDO ADVERSÁRIO" discreto, o tempo e o cancelar (ou o erro, com tentar de novo).
+  Widget _textoBusca(double h) {
+    final some = _achou ? 1 - _f(0, 0.15) : 1.0;
+    if (some <= 0) return const SizedBox.shrink();
+    final seg = '${_seg ~/ 60}:${(_seg % 60).toString().padLeft(2, '0')}';
+    return Positioned(
+      left: 20,
+      right: 20,
+      bottom: 24 + MediaQuery.paddingOf(context).bottom,
+      child: Opacity(
+        opacity: some,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (_erro != null) ...[
+            Text(_erro!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white, shadows: [Shadow(color: Colors.black, blurRadius: 4)])),
+            const SizedBox(height: 10),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              _botao('VOLTAR', () => Navigator.of(context).maybePop()),
+            ]),
+          ] else ...[
+            Text(_msg, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: 2, color: Color(0xFFCFFFE0), shadows: [Shadow(color: Color(0xFF39FF7A), blurRadius: 12), Shadow(color: Colors.black, blurRadius: 3)])),
+            const SizedBox(height: 4),
+            Text(seg, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white70, fontFeatures: [FontFeature.tabularFigures()])),
+            if (!_achou) ...[
+              const SizedBox(height: 12),
+              _botao('CANCELAR', () => Navigator.of(context).maybePop()),
+            ],
+          ],
+        ]),
+      ),
+    );
+  }
+
+  Widget _botao(String t, VoidCallback f) => OutlinedButton(
+        style: OutlinedButton.styleFrom(minimumSize: const Size(180, 44), foregroundColor: Colors.white, backgroundColor: const Color(0x99061233), side: const BorderSide(color: Color(0xFF7DFFAE), width: 1.5)),
+        onPressed: f,
+        child: Text(t, style: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)),
+      );
+}

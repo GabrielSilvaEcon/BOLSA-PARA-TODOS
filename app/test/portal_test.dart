@@ -1,0 +1,94 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tickerhunters/api.dart';
+import 'package:tickerhunters/portal.dart';
+
+class _Api extends Api {
+  _Api({this.achaEm = 1, this.comConfronto = true}) : super(tokenAtual: () => null);
+  final int achaEm;
+  final bool comConfronto;
+  int consultas = 0;
+  final posts = <String>[];
+  @override
+  Future<Map<String, dynamic>> get(String c) async {
+    if (c == '/trade/fila') return ++consultas >= achaEm ? {'estado': 'partida', 'id': 's1'} : {'estado': 'fila'};
+    if (c.endsWith('/confronto')) {
+      if (!comConfronto) throw ApiErro('sem confronto');
+      return {'voce': {'nome': 'ANA_H'}, 'adversarios': [{'nome': 'Rafa'}]};
+    }
+    return {};
+  }
+
+  @override
+  Future<Map<String, dynamic>> post(String c, [Map<String, dynamic>? b]) async {
+    posts.add(c);
+    return {'estado': 'fila'};
+  }
+}
+
+Future<void> _abre(WidgetTester t, _Api api) async {
+  t.view.physicalSize = const Size(393, 760);
+  t.view.devicePixelRatio = 1;
+  addTearDown(t.view.reset);
+  await t.pumpWidget(MaterialApp(
+    home: Builder(
+      builder: (ctx) => Scaffold(
+        body: Center(
+          child: TextButton(
+            onPressed: () => abrirPortal(ctx, api: api, rota: '/trade/fila', entrar: () => api.post('/trade/fila'), confronto: (id) => '/trade/salas/$id/confronto', abrir: (id) => MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('PARTIDA')))),
+            child: const Text('BATALHAR'),
+          ),
+        ),
+      ),
+    ),
+  ));
+}
+
+Future<void> _avanca(WidgetTester t, int ms) async {
+  for (var i = 0; i < ms ~/ 100; i++) {
+    await t.pump(const Duration(milliseconds: 100));
+  }
+}
+
+void main() {
+  testWidgets('busca: porta fechada com "PROCURANDO ADVERSÁRIO"; achou: porta abre, aparecem os dois nomes e o VS, e a partida abre', (t) async {
+    final api = _Api(achaEm: 2);
+    await _abre(t, api);
+    await t.tap(find.text('BATALHAR'));
+    await _avanca(t, 1000);
+    expect(find.text('PROCURANDO ADVERSÁRIO'), findsOneWidget);
+    expect(find.text('Rafa'), findsNothing, reason: 'nenhum adversário antes da confirmação');
+    await _avanca(t, 4000); // 2ª consulta acha a partida
+    await _avanca(t, 2600);
+    expect(find.text('ANA_H'), findsOneWidget);
+    expect(find.text('Rafa'), findsOneWidget);
+    expect(find.text('VS'), findsOneWidget);
+    await _avanca(t, 3000);
+    expect(find.text('PARTIDA'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('sem os dados do confronto: a porta abre e a partida abre do mesmo jeito (sem jogadores inventados)', (t) async {
+    final api = _Api(comConfronto: false);
+    await _abre(t, api);
+    await t.tap(find.text('BATALHAR'));
+    await _avanca(t, 4000);
+    expect(find.text('VS'), findsNothing);
+    await _avanca(t, 4000);
+    expect(find.text('PARTIDA'), findsOneWidget);
+  });
+
+  testWidgets('cancelar tira da fila; tocar duas vezes em BATALHAR abre uma busca só', (t) async {
+    final api = _Api(achaEm: 99);
+    await _abre(t, api);
+    await t.tap(find.text('BATALHAR'));
+    await t.tap(find.text('BATALHAR'), warnIfMissed: false);
+    await _avanca(t, 1000);
+    expect(find.byType(PortalBatalhaTela), findsOneWidget);
+    expect(api.posts.where((p) => p == '/trade/fila').length, 1);
+    await t.tap(find.text('CANCELAR'));
+    await _avanca(t, 600);
+    expect(find.byType(PortalBatalhaTela), findsNothing);
+    expect(api.posts, contains('/trade/fila/sair'));
+  });
+}
