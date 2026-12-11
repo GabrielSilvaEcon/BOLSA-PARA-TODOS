@@ -10,6 +10,7 @@ import 'carteira.dart';
 import 'ds.dart';
 import 'cenario.dart';
 import 'mensagens.dart';
+import 'cabecalho.dart';
 import 'navegacao.dart';
 import 'perfil.dart';
 import 'social.dart';
@@ -179,90 +180,9 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     );
   }
 
-  static const _contorno = [
-    Shadow(color: Color(0xFF07112E), offset: Offset(1.2, 1.2)),
-    Shadow(color: Color(0xFF07112E), offset: Offset(-1.2, 1.2)),
-    Shadow(color: Color(0xFF07112E), offset: Offset(1.2, -1.2)),
-    Shadow(color: Color(0xFF07112E), offset: Offset(-1.2, -1.2)),
-    Shadow(color: Color(0x99000000), offset: Offset(0, 2.5), blurRadius: 2),
-  ];
-
   Widget _topo(DsHome g) {
-    final nivel = _eu?['nivel'] as Map?;
-    final pct = ((nivel?['pct'] as num?) ?? 0).toDouble().clamp(0.0, 1.0);
-    final noNivel = nivel?['xp_no_nivel'], faixa = nivel?['xp_faixa'];
-    final moedas = _eu?['moedas'];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SizedBox(
-        height: Ds.alturaRecurso,
-        child: Row(children: [
-          // nível + XP (sem foto)
-          Expanded(
-            flex: 10,
-            child: Stack(clipBehavior: Clip.none, alignment: Alignment.centerLeft, children: [
-              Padding(
-                padding: const EdgeInsets.only(left: 18),
-                child: DsBarra(
-                  valor: pct,
-                  child: Padding(
-                      padding: const EdgeInsets.only(left: 24, right: 6),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: FittedBox(
-                          child: Text(noNivel is num && faixa is num ? '${_inteiro(noNivel)}/${_inteiro(faixa)}' : '',
-                            style: Ds.numero.copyWith(fontSize: 14)),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              _selo('${nivel?['nivel'] ?? '—'}'),
-            ]),
-          ),
-          const SizedBox(width: Ds.e8),
-          // saldo total da Carteira (T\$)
-          Expanded(
-            flex: 8,
-            child: DsPilula(
-                aoTocar: () => _abrir(CarteiraTela(api: widget.api), janela: true),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text.rich(
-                    TextSpan(children: [
-                      const TextSpan(text: 'T\$ ', style: TextStyle(fontSize: 13, color: Color(0xFF7CFFB0))),
-                      TextSpan(text: _cart['patrimonio'] is num ? _inteiro(_cart['patrimonio'] as num) : '—', style: const TextStyle(fontSize: 17, color: Colors.white)),
-                    ]),
-                    style: const TextStyle(fontWeight: FontWeight.w900, shadows: _contorno),
-                  ),
-                ),
-            ),
-          ),
-          const SizedBox(width: Ds.e8),
-          // moedas: valor, moeda e "+"
-          Expanded(
-            flex: 7,
-            child: TourAlvo(
-              id: 'cab_moedas',
-              child: DsPilula(
-                  aoTocar: () => abrirAba(4),
-                  padding: const EdgeInsets.only(left: Ds.e4, right: Ds.e4),
-                  child: Row(children: [
-                    Image.asset('assets/cabecalho/mais.webp', width: 26, height: 26),
-                    Expanded(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerRight,
-                        child: Text(moedas is num ? _inteiro(moedas) : '—', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white, shadows: _contorno)),
-                      ),
-                    ),
-                    const SizedBox(width: 3),
-                    Image.asset('assets/home/ic_moeda.webp', width: 28, height: 28),
-                  ]),
-              ),
-            ),
-          ),
-        ]),
-      ),
+      HudRecursos(nivel: _eu?['nivel'] as Map?, patrimonio: _cart['patrimonio'], moedas: _eu?['moedas'], aoCarteira: () => _abrir(CarteiraTela(api: widget.api), janela: true)),
       const SizedBox(height: Ds.e8),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // cartão do jogador, encostado no canto esquerdo da tela (passa por cima da margem)
@@ -270,39 +190,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
       ]),
     ]);
   }
-
-  /// Selo do nível: estrela azul com o número.
-  Widget _selo(String n) => SizedBox(
-        width: 38,
-        height: 38,
-        child: Stack(alignment: Alignment.center, children: [
-          Transform.rotate(
-            angle: math.pi / 8,
-            child: Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(7),
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF8FD0FF), Color(0xFF2C6FE0)]),
-                border: Border.all(color: const Color(0xFF0B2A6B), width: 1.5),
-              ),
-            ),
-          ),
-          Transform.rotate(
-            angle: -math.pi / 8,
-            child: Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(7),
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF8FD0FF), Color(0xFF2C6FE0)]),
-                border: Border.all(color: const Color(0xFF0B2A6B), width: 1.5),
-              ),
-            ),
-          ),
-          FittedBox(child: Text(n, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white, shadows: _contorno))),
-        ]),
-      );
 
   /// Botão pequeno com arte (Perfil, Notícias, "Mais"), com o número de mensagens não lidas no "Mais".
   Widget _botaoArte(String arte, String rotulo, VoidCallback f, {int aviso = 0, double tam = Ds.botaoIcone}) =>
@@ -336,7 +223,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text(_nome, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white, shadows: _contorno)),
+                  child: Text(_nome, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white, shadows: contornoHud)),
                 ),
               ),
               // liga
@@ -349,8 +236,8 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    Text('LIGA', style: TextStyle(fontSize: 11, height: 1, fontWeight: FontWeight.w900, color: lado.$4, shadows: _contorno)),
-                    Text(rotuloLiga, style: TextStyle(fontSize: 20, height: 1.05, fontWeight: FontWeight.w900, color: lado.$4, shadows: _contorno)),
+                    Text('LIGA', style: TextStyle(fontSize: 11, height: 1, fontWeight: FontWeight.w900, color: lado.$4, shadows: contornoHud)),
+                    Text(rotuloLiga, style: TextStyle(fontSize: 20, height: 1.05, fontWeight: FontWeight.w900, color: lado.$4, shadows: contornoHud)),
                   ]),
                 ),
               ),
@@ -402,17 +289,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
   }
 
   Map get _div => ((_home?['competicao'] as Map?)?['divisao'] as Map?) ?? const {};
-
-  /// 1234 vira "1.234".
-  static String _inteiro(num v) {
-    final s = v.round().toString();
-    final buf = StringBuffer();
-    for (var i = 0; i < s.length; i++) {
-      if (i > 0 && (s.length - i) % 3 == 0) buf.write('.');
-      buf.write(s[i]);
-    }
-    return buf.toString();
-  }
 
   /// Home ainda chegando: os mesmos blocos em cinza, no lugar de um giro no vazio.
   Widget _esqueleto() => const Column(children: [

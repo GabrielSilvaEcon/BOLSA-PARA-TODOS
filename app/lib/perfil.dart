@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import 'desempenho.dart';
+
 import 'animacoes.dart';
 import 'api.dart';
 import 'aprender.dart' show FundoCidade, GraficoEnfeite;
@@ -505,6 +507,7 @@ class _PerfilTelaState extends State<PerfilTela> {
               ),
             ],
           ),
+          if (d['desempenho'] is Map) ...[const SizedBox(height: 10), cardDesempenhoTrade(d['desempenho'] as Map, titulo: 'Seu Desempenho no Trade')],
         ],
       ),
     );

@@ -1,9 +1,9 @@
-import 'dart:convert';
+import 'dart:math' as math;
 
 import 'ds.dart';
 import 'package:flutter/material.dart';
 
-import 'mensagens.dart';
+import 'carteira.dart';
 import 'api.dart';
 import 'navegacao.dart';
 import 'tour.dart';
@@ -34,7 +34,7 @@ Map<String, dynamic>? euInicial;
 
 class CabecalhoState extends State<Cabecalho> {
   Map<String, dynamic>? _eu = euInicial;
-  int _nMensagens = 0;
+  Object? _patrimonio;
   bool _falhou = false;
 
   @override
@@ -53,14 +53,14 @@ class CabecalhoState extends State<Cabecalho> {
   /// Relê nível, moedas, ranking e alertas (ao abrir o app, ao voltar dos alertas e quando outra tela pede).
   Future<void> atualizar() async {
     // o número de mensagens vem de uma rota à parte (o /eu fica leve); as duas saem juntas
-    final msgs = widget.api.get('/mensagens/contagem').then((r) => (r['n'] as num?)?.toInt() ?? 0).catchError((_) => 0);
+    final cart = widget.api.get('/carteira').then<Object?>((r) => r['patrimonio']).catchError((_) => null);
     try {
       final r = await widget.api.get('/eu');
-      final n = await msgs;
+      final p = await cart;
       if (mounted) {
         setState(() {
           _eu = r;
-          _nMensagens = n;
+          _patrimonio = p;
           _falhou = false;
         });
       }
@@ -71,222 +71,156 @@ class CabecalhoState extends State<Cabecalho> {
 
   @override
   Widget build(BuildContext context) {
-    final nivel = _eu?['nivel'] as Map?;
-    final pct = ((nivel?['pct'] as num?) ?? 0).toDouble().clamp(0.0, 1.0);
-    final moedas = _eu?['moedas'];
-    final alertas = _eu?['alertas'];
-    final nAlertas = (alertas is num ? alertas.toInt() : 0) + _nMensagens;
-    final noNivel = nivel?['xp_no_nivel'], faixa = nivel?['xp_faixa'];
     return Container(
-      padding: const EdgeInsets.fromLTRB(8, 18, 8, 8),
+      padding: const EdgeInsets.fromLTRB(Ds.margem, 12, Ds.margem, 8),
       decoration: const BoxDecoration(
         gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0A1A45), Color(0xFF0E2560)]),
         border: Border(bottom: BorderSide(color: Color(0x553A6FD8))),
       ),
-      child: SizedBox(
-        height: 52,
-        child: Row(
-          children: [
-            // nível: avatar no aro dourado com a coroa, "Nível N", barra de XP e "xp / próximo"
-            Expanded(
-              flex: 150,
-              child: GestureDetector(
-                onTap: _falhou ? atualizar : widget.abrirPerfil,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  alignment: Alignment.centerLeft,
-                  children: [
-                    Container(
-                      margin: const EdgeInsets.only(left: 22),
-                      padding: const EdgeInsets.fromLTRB(32, 4, 10, 4),
-                      decoration: _pilula(),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            nivel == null ? (_falhou ? 'Toque p/ atualizar' : 'Nível —') : 'Nível ${nivel['nivel']}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 14, height: 1, fontWeight: FontWeight.w900, color: Colors.white),
-                          ),
-                          const SizedBox(height: 5),
-                          Row(children: [
-                            Expanded(
-                              child: Container(
-                                height: 8,
-                                alignment: Alignment.centerLeft,
-                                decoration: BoxDecoration(color: const Color(0xFF061131), borderRadius: BorderRadius.circular(99), border: Border.all(color: const Color(0xFF2B4F9E))),
-                                child: FractionallySizedBox(
-                                  widthFactor: pct,
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(99),
-                                      gradient: const LinearGradient(colors: [Color(0xFF2F7BFF), Color(0xFF5BC8FF)]),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            if (noNivel is num && faixa is num && faixa > 0) ...[
-                              const SizedBox(width: 5),
-                              Text('${_inteiro(noNivel)}/${_inteiro(faixa)}', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: Color(0xFFD6E2FF))),
-                            ],
-                          ]),
-                        ],
-                      ),
-                    ),
-                    _avatar(_eu?['avatar_img']),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 5),
-            // moedas
-            Expanded(
-              flex: 96,
-              child: TourAlvo(id: 'cab_moedas', child: _caixa(
-                icone: 'assets/home/ic_moeda.webp',
-                texto: Text.rich(
-                  TextSpan(children: [
-                    TextSpan(text: moedas is num ? _inteiro(moedas) : '—', style: const TextStyle(fontSize: 17, color: Colors.white)),
-                    const TextSpan(text: ' tc', style: TextStyle(fontSize: 13, color: Colors.white)),
-                  ]),
-                  style: const TextStyle(fontWeight: FontWeight.w900),
-                ),
-                mais: () => abrirAba(4),
-              )),
-            ),
-            const SizedBox(width: 2),
-            // sino
-            SizedBox(
-              width: 38,
-              child: Stack(
-                clipBehavior: Clip.none,
-                alignment: Alignment.center,
-                children: [
-                  GestureDetector(
-                    onTap: () async {
-                      if (widget.abrirAlertas != null) {
-                        await widget.abrirAlertas!();
-                      } else {
-                        await abrirJanela(context, MensagensTela(api: widget.api), telaInteira: true);
-                      }
-                      atualizar();
-                    },
-                    child: Semantics(
-                      button: true,
-                      label: 'Mensagens',
-                      child: ShaderMask(
-                        blendMode: BlendMode.srcIn,
-                        shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Color(0xFF9CC4FF)]).createShader(r),
-                        child: const Icon(Icons.mail_rounded, size: 36, shadows: [Shadow(color: Color(0xAA000000), offset: Offset(0, 2), blurRadius: 3)]),
-                      ),
-                    ),
-                  ),
-                  if (nAlertas > 0)
-                    Positioned(
-                      top: 2,
-                      right: -2,
-                      child: IgnorePointer(
-                        child: Container(
-                          constraints: const BoxConstraints(minWidth: 18),
-                          height: 18,
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(color: const Color(0xFFE5243B), borderRadius: BorderRadius.circular(9), border: Border.all(color: Colors.white, width: 1.5)),
-                          child: Text(nAlertas > 9 ? '9+' : '$nAlertas', style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w900)),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            // engrenagem: perfil e configurações
-            GestureDetector(
-              onTap: widget.abrirPerfil,
-              child: Semantics(button: true, label: 'Perfil e configurações', child: Image.asset('assets/home/ic_engrenagem.webp', width: 36, height: 36)),
-            ),
-          ],
-        ),
+      child: HudRecursos(
+        nivel: _eu?['nivel'] as Map?,
+        patrimonio: _patrimonio,
+        moedas: _eu?['moedas'],
+        aoNivel: _falhou ? atualizar : widget.abrirPerfil,
+        aoCarteira: () => abrirJanela(context, CarteiraTela(api: widget.api)),
       ),
     );
   }
+}
 
-  /// Cápsula azul-marinho das informações do topo (nível, moedas, troféus).
-  BoxDecoration _pilula() => BoxDecoration(
-        borderRadius: BorderRadius.circular(99),
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF15306E), Color(0xFF0A1A45)]),
-        border: Border.all(color: const Color(0xFF2E5AB0), width: 1.4),
-        boxShadow: const [BoxShadow(color: Color(0x66000000), offset: Offset(0, 2), blurRadius: 4)],
-      );
+const contornoHud = [
+  Shadow(color: Color(0xFF07112E), offset: Offset(1.2, 1.2)),
+  Shadow(color: Color(0xFF07112E), offset: Offset(-1.2, 1.2)),
+  Shadow(color: Color(0xFF07112E), offset: Offset(1.2, -1.2)),
+  Shadow(color: Color(0xFF07112E), offset: Offset(-1.2, -1.2)),
+  Shadow(color: Color(0x99000000), offset: Offset(0, 2.5), blurRadius: 2),
+];
 
-  /// Cápsula das moedas e dos troféus: ícone, valor e o botão verde "+".
-  Widget _caixa({required String icone, required Widget texto, required VoidCallback mais}) {
-    return Container(
-      height: 40,
-      padding: const EdgeInsets.fromLTRB(3, 2, 3, 2),
-      decoration: _pilula(),
-      child: Row(children: [
-        Image.asset(icone, width: 30, height: 30),
-        const SizedBox(width: 3),
-        Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: texto)),
-        _mais(mais),
-      ]),
-    );
+/// 1234 vira "1.234".
+String inteiroHud(num v) {
+  final s = v.round().toString();
+  final buf = StringBuffer();
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) buf.write('.');
+    buf.write(s[i]);
   }
+  return buf.toString();
+}
 
-  /// Botão verde "+" da arte (abre a Loja ou o Ranking).
-  Widget _mais(VoidCallback acao) => GestureDetector(
-        onTap: acao,
-        child: Image.asset('assets/cabecalho/mais.webp', width: 28, height: 28),
-      );
+/// A fileira de recursos do topo (nível + XP, saldo T\$ da Carteira, moedas): a mesma na Batalha e nas outras abas.
+class HudRecursos extends StatelessWidget {
+  const HudRecursos({super.key, this.nivel, this.patrimonio, this.moedas, this.aoCarteira, this.aoNivel});
+  final Map? nivel;
+  final Object? patrimonio, moedas;
+  final VoidCallback? aoCarteira, aoNivel;
 
-  /// 1234 vira "1.234".
-  String _inteiro(num v) {
-    final s = v.round().toString();
-    final buf = StringBuffer();
-    for (var i = 0; i < s.length; i++) {
-      if (i > 0 && (s.length - i) % 3 == 0) buf.write('.');
-      buf.write(s[i]);
-    }
-    return buf.toString();
-  }
-
-  /// Avatar equipado no aro dourado, com a coroa em cima. Sem avatar, mostra o mascote.
-  Widget _avatar(Object? img) {
-    final texto = img is String && img.isNotEmpty ? img : null;
-    final mascote = Image.asset('assets/home/mascote_principal.webp', fit: BoxFit.cover);
-    return SizedBox(
-      width: 46,
-      height: 46,
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.center,
-        children: [
-          Container(
-            width: 46,
-            height: 46,
-            padding: const EdgeInsets.all(3),
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFE27A), Color(0xFFB07A10)]),
-              boxShadow: [BoxShadow(color: Color(0x99FFC93C), blurRadius: 8)],
-            ),
-            child: ClipOval(
-              child: ColoredBox(
-                color: const Color(0xFF1B1545),
-                child: texto == null
-                    ? mascote
-                    : texto.startsWith('data:')
-                        ? Image.memory(base64Decode(texto.substring(texto.indexOf(',') + 1)), fit: BoxFit.cover, errorBuilder: (_, __, ___) => mascote)
-                        : Image.asset('assets/$texto', fit: BoxFit.cover, errorBuilder: (_, __, ___) => mascote),
+  /// Selo do nível: estrela azul com o número.
+  static Widget _selo(String n) => SizedBox(
+        width: 38,
+        height: 38,
+        child: Stack(alignment: Alignment.center, children: [
+          Transform.rotate(
+            angle: math.pi / 8,
+            child: Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(7),
+                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF8FD0FF), Color(0xFF2C6FE0)]),
+                border: Border.all(color: const Color(0xFF0B2A6B), width: 1.5),
               ),
             ),
           ),
-          Positioned(top: -15, child: Image.asset('assets/cabecalho/coroa.webp', width: 30)),
-        ],
-      ),
-    );
+          Transform.rotate(
+            angle: -math.pi / 8,
+            child: Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(7),
+                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF8FD0FF), Color(0xFF2C6FE0)]),
+                border: Border.all(color: const Color(0xFF0B2A6B), width: 1.5),
+              ),
+            ),
+          ),
+          FittedBox(child: Text(n, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white, shadows: contornoHud))),
+        ]),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final nivel = this.nivel, moedas = this.moedas, patrimonio = this.patrimonio;
+    final pct = ((nivel?['pct'] as num?) ?? 0).toDouble().clamp(0.0, 1.0);
+    final noNivel = nivel?['xp_no_nivel'], faixa = nivel?['xp_faixa'];
+    return SizedBox(
+        height: Ds.alturaRecurso,
+        child: Row(children: [
+          // nível + XP (sem foto)
+          Expanded(
+            flex: 10,
+            child: GestureDetector(onTap: aoNivel, child: Stack(clipBehavior: Clip.none, alignment: Alignment.centerLeft, children: [
+              Padding(
+                padding: const EdgeInsets.only(left: 18),
+                child: DsBarra(
+                  valor: pct,
+                  child: Padding(
+                      padding: const EdgeInsets.only(left: 24, right: 6),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: FittedBox(
+                          child: Text(noNivel is num && faixa is num ? '${inteiroHud(noNivel)}/${inteiroHud(faixa)}' : '',
+                            style: Ds.numero.copyWith(fontSize: 14)),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              _selo('${nivel?['nivel'] ?? '—'}'),
+            ])),
+          ),
+          const SizedBox(width: Ds.e8),
+          // saldo total da Carteira (T\$)
+          Expanded(
+            flex: 8,
+            child: DsPilula(
+                aoTocar: aoCarteira,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text.rich(
+                    TextSpan(children: [
+                      const TextSpan(text: 'T\$ ', style: TextStyle(fontSize: 13, color: Color(0xFF7CFFB0))),
+                      TextSpan(text: patrimonio is num ? inteiroHud(patrimonio) : '—', style: const TextStyle(fontSize: 17, color: Colors.white)),
+                    ]),
+                    style: const TextStyle(fontWeight: FontWeight.w900, shadows: contornoHud),
+                  ),
+                ),
+            ),
+          ),
+          const SizedBox(width: Ds.e8),
+          // moedas: valor, moeda e "+"
+          Expanded(
+            flex: 7,
+            child: TourAlvo(
+              id: 'cab_moedas',
+              child: DsPilula(
+                  aoTocar: () => abrirAba(4),
+                  padding: const EdgeInsets.only(left: Ds.e4, right: Ds.e4),
+                  child: Row(children: [
+                    Image.asset('assets/cabecalho/mais.webp', width: 26, height: 26),
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(moedas is num ? inteiroHud(moedas) : '—', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white, shadows: contornoHud)),
+                      ),
+                    ),
+                    const SizedBox(width: 3),
+                    Image.asset('assets/home/ic_moeda.webp', width: 28, height: 28),
+                  ]),
+              ),
+            ),
+          ),
+        ]),
+      );
   }
 }

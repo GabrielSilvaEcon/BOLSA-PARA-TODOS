@@ -2571,7 +2571,7 @@ def _perfil_meu(q: Quem) -> dict:
     return {"nome": doc["nome"] or doc["usuario"] or "Jogador", "usuario": doc["usuario"], "bio": doc["bio"], "desde": desde,
             "avatar": av, "avatar_img": _avatar_img(av), "avatar_nome": AV.POR_ID[av]["nome"], "raridade": {"nome": rar["nome"], "cor": rar["cor"]},
             "nivel": ne, "titulo": prog["titulo"], "xp": prog["xp"], "ofensiva": ofensiva, "licoes": licoes, "moedas": moedas, "patrimonio": pat,
-            "ranking": _ranking_da_casa(a, q.email), "jogos": PF.jogos(placar, rt, rk), "estat": J.estatisticas(placar),
+            "ranking": _ranking_da_casa(a, q.email), "jogos": PF.jogos(placar, rt, rk), "estat": J.estatisticas(placar), "desempenho": J.desempenho(placar),
             "conquistas": {"ok": prog["conquistas"], "total": prog["conquistas_total"], "medalhas": prog["medalhas"]},
             "privacidade": doc["privacidade"], "moldura": _pf_loja(q, "moldura", ativos_loja, eq_loja), "tema": _pf_loja(q, "tema", ativos_loja, eq_loja),
             "opcoes": {"visivel": PF.VISIVEL, "pedidos": PF.PEDIDOS}}
@@ -3517,6 +3517,11 @@ def social_perfil(h: str, q: Quem = Depends(quem)) -> dict:
         extra = {"xp_pct": ne["pct"], "xp_max": bool(ne["maximo"])}        # barra de XP do perfil (o app não recalcula nível)
     if pub.get("jogos"):
         extra["vitrine"] = _vitrine(email)
+    if pub.get("estat") is not None:                                       # só quem mostra as estatísticas
+        try:
+            extra["desempenho"] = J.desempenho(placar)
+        except Exception:
+            pass
     return {**{k: v for k, v in pub.items() if k != "foto"}, **extra, "h": h, "rel": alvo["rel"], "avatar_img": _avatar_img(av), "restrito": False}
 
 

@@ -172,32 +172,14 @@ void main() {
     });
   });
 
-  group('sino', () {
-    Map<String, dynamic> eu(int alertas) => {'alertas': alertas, 'nivel': {'nivel': 3, 'pct': .5}, 'moedas': 10, 'trofeus': 77};
-
-    testWidgets('número do sino = alertas + mensagens; abre a tela de Mensagens', (t) async {
-      final api = ApiFalsa({'GET /eu': (_) => eu(2), 'GET /mensagens/contagem': (_) => {'n': 3}, 'GET /mensagens': (_) => caixaFalsa()});
+  group('cabeçalho', () {
+    testWidgets('mostra o nível e as moedas no visual novo (sem envelope nem engrenagem)', (t) async {
+      final api = ApiFalsa({'GET /eu': (_) => {'alertas': 2, 'nivel': {'nivel': 3, 'pct': .5}, 'moedas': 1234}, 'GET /carteira': (_) => {'patrimonio': 85296}});
       await montar(t, Scaffold(body: Cabecalho(api: api)));
       await t.pump(const Duration(milliseconds: 100));
-      expect(find.text('5'), findsOneWidget);
-      await t.tap(find.bySemanticsLabel('Mensagens'));
-      await t.pumpAndSettle();
-      expect(find.byType(MensagensTela), findsOneWidget);
-    });
-
-    testWidgets('o sino é um envelope (Mensagens) com o número em cima', (t) async {
-      final api = ApiFalsa({'GET /eu': (_) => eu(2), 'GET /mensagens/contagem': (_) => {'n': 1}});
-      await montar(t, Scaffold(body: Cabecalho(api: api)));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(find.byIcon(Icons.mail_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.notifications_rounded), findsNothing);
-    });
-
-    testWidgets('servidor antigo (sem contagem): o sino mostra só os alertas', (t) async {
-      final api = ApiFalsa({'GET /eu': (_) => eu(2), 'GET /mensagens/contagem': (_) => throw ApiErro('Not Found')});
-      await montar(t, Scaffold(body: Cabecalho(api: api)));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(find.text('2'), findsOneWidget);
+      expect(find.text('3'), findsOneWidget);
+      expect(find.text('1.234'), findsOneWidget);
+      expect(find.byIcon(Icons.mail_rounded), findsNothing);
     });
   });
 
