@@ -59,9 +59,9 @@ class ArenaCena extends StatelessWidget {
       final dy = tremor * 3 * math.cos(tempo * 70);
       final pulso = energia * (0.8 + 0.2 * math.sin(tempo * 2 * math.pi * 0.6));
       return Stack(fit: StackFit.expand, children: [
-        // o céu com castelos flutuantes (o mesmo em todas as ligas), levemente tingido na cor da liga
-        Image.asset('assets/home/arena_ceu_fundo.webp', fit: BoxFit.cover, alignment: Alignment.center),
-        IgnorePointer(child: ColoredBox(color: Arena.cor(liga).withValues(alpha: liga == 'bronze' || liga == 'lenda' ? 0.16 : 0.08))),
+        // o céu com castelos flutuantes (o mesmo em todas as ligas; a Lenda tem o céu noturno roxo), levemente tingido na cor da liga
+        Image.asset(liga == 'lenda' ? 'assets/home/arena_ceu_lenda.webp' : 'assets/home/arena_ceu_fundo.webp', fit: BoxFit.cover, alignment: Alignment.center),
+        if (liga != 'lenda') IgnorePointer(child: ColoredBox(color: Arena.cor(liga).withValues(alpha: liga == 'bronze' ? 0.16 : 0.08))),
         Positioned(
           left: p.x + dx,
           width: p.larg,
