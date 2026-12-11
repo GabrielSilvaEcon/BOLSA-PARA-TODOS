@@ -221,7 +221,21 @@ class _RankingTelaState extends State<RankingTela> {
                             _lista([eu]),
                           ],
                           const SizedBox(height: 8),
-                          Text('${_explicacao()} · ${_d?['rotulo'] ?? 'Atualizado'} às ${_d?['hora'] ?? '--:--'}', style: const TextStyle(fontSize: 11.5, color: _lila)),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: const Color(0xFF2E6BE0), width: 1.4),
+                              color: const Color(0xE60A1838),
+                            ),
+                            child: Row(children: [
+                              Icon(_jogo == 'carteira' ? Icons.info_rounded : Icons.schedule_rounded, size: 20, color: const Color(0xFF9FC2FF)),
+                              const SizedBox(width: 10),
+                              Expanded(child: Text('${_explicacao()} · ${_d?['rotulo'] ?? 'Atualizado'} às ${_d?['hora'] ?? '--:--'}', style: const TextStyle(fontSize: 11.5, color: Color(0xFFD4E2F7)))),
+                              const SizedBox(width: 6),
+                              const Icon(Icons.bar_chart_rounded, size: 22, color: Color(0xFF3FA2FF)),
+                            ]),
+                          ),
                         ],
                       ],
                     ),
@@ -499,10 +513,12 @@ class _RankingTelaState extends State<RankingTela> {
         Padding(
           padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
           child: Row(children: [
-            const Icon(Icons.groups_rounded, color: _ouro, size: 22),
-            const SizedBox(width: 8),
-            Expanded(child: Text('Classificação - $nome', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: Colors.white))),
+            Icon(_jogo == 'carteira' ? Icons.account_balance_wallet_rounded : Icons.emoji_events_rounded, color: _jogo == 'carteira' ? const Color(0xFF5CC8FF) : _ouro, size: 26),
+            const SizedBox(width: 10),
+            Expanded(child: Text('Classificação - $nome', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white))),
             Text('$total jogador${total == 1 ? '' : 'es'}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _lila)),
+            const SizedBox(width: 6),
+            const Icon(Icons.people_alt_rounded, size: 18, color: Color(0xFF9FC2FF)),
           ]),
         ),
         for (final x in linhas) _linha(x),
@@ -572,17 +588,21 @@ class _RankingTelaState extends State<RankingTela> {
     final sub = _jogo == 'carteira'
         ? [if (x['dd'] is num) 'queda máx. ${(x['dd'] as num).toStringAsFixed(1).replaceAll('.', ',')}%', if (x['dias'] != null) '${x['dias']} pregões'].join(' · ')
         : [if (dv != null) '${dv['nome']}', if ('${x['usuario'] ?? ''}'.isNotEmpty) '@${x['usuario']}'].join(' · ');
+    final ouro = (eu && _jogo != 'trade') || (x['pos'] == 1 && _jogo == 'trade');
+    final azul = eu && !ouro;
     return Container(
-      margin: eu ? const EdgeInsets.symmetric(vertical: 2) : EdgeInsets.zero,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-      decoration: eu
-          ? BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: _ouro, width: 2),
-              gradient: const LinearGradient(colors: [Color(0x47F2B84B), Color(0x0FF2B84B)]),
-              boxShadow: const [BoxShadow(color: Color(0x59F2B84B), blurRadius: 12)],
-            )
-          : BoxDecoration(border: primeira ? null : const Border(top: BorderSide(color: Color(0x14FFFFFF)))),
+      margin: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: ouro ? _ouro : azul ? const Color(0xFF3FA2FF) : const Color(0xFF26457F), width: ouro || azul ? 2 : 1.2),
+        gradient: LinearGradient(colors: ouro
+            ? const [Color(0x47F2B84B), Color(0x14F2B84B)]
+            : azul
+                ? const [Color(0x553FA2FF), Color(0x1A3FA2FF)]
+                : const [Color(0xE6122A5C), Color(0xE60A1A3E)]),
+        boxShadow: [if (ouro) const BoxShadow(color: Color(0x59F2B84B), blurRadius: 12), if (azul) const BoxShadow(color: Color(0x593FA2FF), blurRadius: 12)],
+      ),
       child: Row(children: [
         SizedBox(
           width: 30,
@@ -592,8 +612,8 @@ class _RankingTelaState extends State<RankingTela> {
                   fontWeight: FontWeight.w900,
                   color: switch (x['pos']) { 1 => const Color(0xFFFFD25A), 2 => const Color(0xFFD7DDF0), 3 => const Color(0xFFE09A5A), _ => Colors.white })),
         ),
-        _avatar(x['avatar_img'], 32, const Color(0xFF5C9DFF), 1.5),
-        const SizedBox(width: 8),
+        _avatar(x['avatar_img'], 40, const Color(0xFF5C9DFF), 2),
+        const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${x['coroa'] == true ? '👑 ' : ''}${x['nome'] ?? ''}${eu ? ' (você)' : ''}',
@@ -602,19 +622,20 @@ class _RankingTelaState extends State<RankingTela> {
           ]),
         ),
         if (dv != null) Padding(padding: const EdgeInsets.only(right: 6), child: Escudo.de(dv, tamanho: 28)),
-        Container(
-          padding: const EdgeInsets.fromLTRB(6, 3, 8, 3),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: const Color(0x55082450)),
+        ConstrainedBox(constraints: const BoxConstraints(maxWidth: 120), child: FittedBox(fit: BoxFit.scaleDown, child: Container(
+          padding: const EdgeInsets.fromLTRB(6, 3, 2, 3),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            _icone(),
+            _jogo == 'carteira' && _periodo != 'risco' && v is num
+                ? Icon(Icons.trending_up_rounded, size: 18, color: v < 0 ? const Color(0xFFFF4D6D) : const Color(0xFF3DDC84))
+                : _icone(),
             const SizedBox(width: 3),
             Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
               Text(_valor(v) + (_jogo == 'trade' && _metrica == 'top5' && x['n'] != null ? '/${x['n']}' : ''),
-                  style: TextStyle(fontWeight: FontWeight.w900, color: (_jogo == 'carteira' || (_jogo == 'trade' && _metrica != 'top5')) && v is num && v < 0 ? const Color(0xFFFF6B87) : Colors.white)),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: (_jogo == 'carteira' || (_jogo == 'trade' && _metrica != 'top5')) && v is num && v < 0 ? const Color(0xFFFF6B87) : Colors.white)),
               if ('${x['ativo'] ?? ''}'.isNotEmpty) Text('${x['ativo']}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: _lila)),
             ]),
           ]),
-        ),
+        ))),
       ]),
     );
   }
