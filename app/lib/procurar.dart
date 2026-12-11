@@ -2,14 +2,17 @@ import 'package:flutter/material.dart';
 
 import 'api.dart';
 import 'partida.dart';
-import 'ticker_online.dart' show BuscaTela;
+import 'portal.dart';
 
-/// Vai direto para a busca de adversário do Trade Battle (partida rápida, X1 online). Usado pela Home, pelo Social e pelo Aprender.
-Future<void> procurarAdversario(BuildContext context, Api api) => Navigator.of(context).push(MaterialPageRoute<void>(
-    builder: (_) => BuscaTela(
-        api: api,
-        rota: '/trade/fila',
-        titulo: 'Trade Battle · Online',
-        confronto: (id) => '/trade/salas/$id/confronto',
-        abrir: (id) => MaterialPageRoute<void>(builder: (_) => PartidaTela(api: api, salaId: id)),
-        entrar: () => api.post('/trade/fila', {'corrida': 'rapida'}))));
+/// BATALHAR / Procurar adversário do Trade Battle (partida rápida, X1 online): a interface some e fica só a arena; a porta
+/// abre quando o servidor confirma o adversário. Usado pela Home, pelo Social, pelo Aprender e pelo Ranking.
+Future<void> procurarAdversario(BuildContext context, Api api) => abrirPortal(context,
+    api: api,
+    rota: '/trade/fila',
+    entrar: () => api.post('/trade/fila', {'corrida': 'rapida'}),
+    confronto: (id) => '/trade/salas/$id/confronto',
+    abrir: (id) => PageRouteBuilder<void>(
+          transitionDuration: const Duration(milliseconds: 500),
+          pageBuilder: (_, __, ___) => PartidaTela(api: api, salaId: id),
+          transitionsBuilder: (_, a, __, filho) => FadeTransition(opacity: a, child: filho),
+        ));
