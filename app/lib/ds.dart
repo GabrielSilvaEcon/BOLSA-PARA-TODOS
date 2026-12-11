@@ -75,11 +75,11 @@ class DsHome {
   /// fileira de baixo: os três botões com a MESMA altura (Editar Setups, Procurar Adversário, Torneio)
   /// proporções das artes: 1,26 · 1,96 · 1,08 (largura/altura) + 2 espaços de 8
   double get alturaBaixo => ((util - 2 * Ds.e8) / (1.26 + 1.96 + 1.08)).clamp(64.0, 150.0);
-  double get baseBaixo => h - Ds.e16; // borda de baixo da fileira (16 acima do menu fixo)
+  double get baseBaixo => h - math.max(Ds.e16, w * 0.17); // borda de baixo da fileira: um respiro de céu acima do menu fixo (como na referência)
   double get topoBaixo => baseBaixo - alturaBaixo;
 
   /// atalhos laterais (Cenário, Carteira): todos do mesmo tamanho, numa coluna com 12 entre eles
-  double get atalho => (w * 0.13).clamp(52.0, 88.0);
+  double get atalho => (w * 0.145).clamp(52.0, 100.0);
 
   /// cartão do jogador e botões do canto
   double get larguraCartao => util * 0.62;

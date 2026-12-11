@@ -137,7 +137,7 @@ class _HomeTelaState extends State<HomeTela> with SingleTickerProviderStateMixin
       x += l + Ds.e8;
     }
     // atalhos laterais: coluna à direita, centrada na porta da arena
-    final at = g.atalho, xAt = w - Ds.margem - at, yAt = (p.porta.dy - at - Ds.e12 / 2).clamp(g.livreIni, g.livreFim - 2 * at - Ds.e12);
+    final at = g.atalho, xAt = w - Ds.margem - at, yAt = (p.y + p.alt * 0.62 - at - Ds.e12 / 2).clamp(g.livreIni, g.livreFim - 2 * at - Ds.e12); // na altura do meio/baixo da arena
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       child: SizedBox(
