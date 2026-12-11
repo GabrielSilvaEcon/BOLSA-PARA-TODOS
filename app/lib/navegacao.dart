@@ -169,6 +169,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
       },
       child: Scaffold(
         backgroundColor: const Color(0xFF0A1A45),
+        extendBody: _semCabecalho, // na tela da arena, o céu continua por trás do menu de baixo
         body: Column(
           children: [
             if (modoJogo.value == 0 && !_semCabecalho) SafeArea(bottom: false, child: Cabecalho(api: widget.api, abrirAlertas: _abrirAlertas, abrirPerfil: _abrirPerfil)),
@@ -231,7 +232,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
       top: false,
       child: LayoutBuilder(builder: (ctx, c) {
         final w = c.maxWidth;
-        final hBase = (w * 0.155).clamp(56.0, 96.0); // altura da base
+        final hBase = (w * 0.18).clamp(60.0, 110.0); // altura da base
         final hBt = hBase * 0.92, hCentro = hBase * 1.3;
         return SizedBox(
           height: hCentro + 6,
