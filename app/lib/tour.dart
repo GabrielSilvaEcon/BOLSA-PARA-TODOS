@@ -72,7 +72,7 @@ const passosTour = <PassoTour>[
     texto: 'Lições curtas, de 2 minutos. Toque nela e depois em Começar. Eu espero você terminar!',
   ),
   PassoTour(titulo: 'Mandou bem!', texto: 'Primeira lição feita! Agora vamos usar o que você aprendeu para analisar uma empresa de verdade.'),
-  PassoTour(secao: true, alvo: 'nav_0', evento: 'aba_0', titulo: '2 · Analisar', texto: 'Volte ao Início.'),
+  PassoTour(secao: true, evento: 'aba_0', titulo: '2 · Analisar', texto: 'Volte ao Início (botão voltar do celular).'),
   PassoTour(alvo: 'home_mercado', evento: 'tela_mercado', titulo: 'O Mercado', texto: 'Aqui ficam as ações da bolsa e as criptomoedas, com dados reais. Toque para abrir.'),
   PassoTour(alvo: 'mercado_acao', evento: 'tela_acao', titulo: 'Escolha uma empresa', texto: 'Toque nesta empresa para ver a análise completa dela.'),
   PassoTour(
@@ -87,7 +87,7 @@ const passosTour = <PassoTour>[
     texto: 'Lucro, dívidas e dividendos explicados em palavras simples. Mais abaixo ficam o preço justo e os indicadores (P/L, ROE...) para quem quer ir fundo.',
   ),
   PassoTour(titulo: 'Analisou? Hora de comprar!', texto: 'Você tem um capital virtual na Carteira para montar a sua carteira de investimentos.'),
-  PassoTour(secao: true, alvo: 'nav_0', evento: 'aba_0', titulo: '3 · Comprar', texto: 'Volte ao Início.'),
+  PassoTour(secao: true, evento: 'aba_0', titulo: '3 · Comprar', texto: 'Volte ao Início (botão voltar do celular).'),
   PassoTour(alvo: 'home_carteira', evento: 'tela_carteira', titulo: 'Sua Carteira', texto: 'Aqui fica o seu dinheiro virtual e os seus investimentos. Toque para abrir.'),
   PassoTour(
     alvo: 'cart_comprar',
@@ -99,7 +99,7 @@ const passosTour = <PassoTour>[
         'Se a carteira ainda não estiver ativa, escolha um apelido e toque em Participar. Depois toque em Comprar, digite o código da ação (por exemplo PETR4) e a quantidade. É dinheiro virtual: pode testar sem medo!',
   ),
   PassoTour(titulo: 'Você é investidor!', texto: 'A sua carteira segue o mercado de verdade, dia após dia. Agora, a parte mais divertida: jogar.'),
-  PassoTour(secao: true, alvo: 'nav_0', evento: 'aba_0', titulo: '4 · Jogar', texto: 'Volte ao Início.'),
+  PassoTour(secao: true, evento: 'aba_0', titulo: '4 · Jogar', texto: 'Volte ao Início (botão voltar do celular).'),
   PassoTour(
     alvo: 'home_trade',
     evento: 'tela_trade',

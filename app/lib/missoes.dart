@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'ds.dart';
 import 'animacoes.dart';
 import 'api.dart';
 import 'aprender.dart' show FundoCidade;
@@ -47,7 +46,7 @@ class _MissoesTelaState extends State<MissoesTela> {
     abrirAba(2);
   }
 
-  void _carteira() => abrirJanela(context, CarteiraTela(api: widget.api), telaInteira: true);
+  void _carteira() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CarteiraTela(api: widget.api)));
 
   @override
   Widget build(BuildContext context) {

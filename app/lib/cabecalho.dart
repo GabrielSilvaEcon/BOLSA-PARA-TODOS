@@ -82,7 +82,7 @@ class CabecalhoState extends State<Cabecalho> {
         patrimonio: _patrimonio,
         moedas: _eu?['moedas'],
         aoNivel: _falhou ? atualizar : widget.abrirPerfil,
-        aoCarteira: () => abrirJanela(context, CarteiraTela(api: widget.api)),
+        aoCarteira: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CarteiraTela(api: widget.api))),
       ),
     );
   }

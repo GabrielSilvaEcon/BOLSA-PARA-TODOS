@@ -8,6 +8,7 @@ import 'animacoes.dart';
 import 'api.dart';
 import 'carteira.dart';
 import 'ds.dart';
+import 'efeitos_home.dart';
 import 'cenario.dart';
 import 'mensagens.dart';
 import 'cabecalho.dart';
@@ -42,6 +43,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    Efeitos.reduzidos.removeListener(_efeitosMudaram);
     _pulso.dispose();
     _toque.dispose();
     super.dispose();
@@ -57,6 +59,17 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     _carregar();
+    Efeitos.reduzidos.addListener(_efeitosMudaram);
+  }
+
+  void _efeitosMudaram() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    Efeitos.iniciar(context); // decide sozinho se o celular aguenta os efeitos
   }
 
   Future<void> _carregar() async {
@@ -127,15 +140,10 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     ligaArena.value = liga; // o portal da batalha usa a mesma arena
     final p = Arena.posicao(liga, w, h, topo); // a mesma posição da tela do portal: a arena não pula ao tocar em BATALHAR
     final g = DsHome.de(w, h, topo); // a grade do design system (ds.dart): tudo do mesmo tamanho em qualquer aparelho
-    Widget botao(String arte, VoidCallback f, {String? tour}) {
-      Widget img = Image.asset(arte, fit: BoxFit.contain);
-      if (tour != null) img = TourAlvo(id: tour, child: img);
-      return Pressionavel(aoTocar: f, child: img);
-    }
 
-    // fileira de baixo: mesma altura, larguras pela proporção de cada arte, centralizada com 8 entre eles
+    // fileira de baixo: Aprender, Batalha (maior, no meio) e Carteira, 16 acima do menu fixo
     final hb = g.alturaBaixo;
-    final larguras = [hb * 1.26, hb * 1.96, hb * 1.08];
+    final larguras = [hb * 1.5, hb * 1.75, hb * 1.5];
     var x = (w - larguras.reduce((a, b) => a + b) - 2 * Ds.e8) / 2;
     final xs = <double>[];
     for (final l in larguras) {
@@ -160,19 +168,18 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
                   dourado: math.max(0.28 * math.pow(math.sin(_pulso.value * math.pi * 3.3), 8).toDouble(), math.sin(_toque.value * math.pi)))),
             ),
           ),
+          // partículas, luz ambiente e reflexos (somem no modo de efeitos reduzidos)
+          if (Efeitos.ligados(context))
+            Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: ParticulasHome(t: _pulso, arena: Rect.fromLTWH(p.x, p.y, p.larg, p.alt), repaint: _pulso))))),
           // tocar na arena abre a torre de degraus da liga (Divisões)
           Positioned(left: p.x, top: p.y, width: p.larg, height: p.alt, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _tocarArena)),
-          // Cenário e Carteira na lateral esquerda; Aprender na direita
-          Positioned(left: Ds.margem / 2, top: yAt(0.41), width: at, height: at, child: botao('assets/home/n_btn_cenario.webp', () => _abrir(CenarioTela(api: widget.api), janela: true))),
-          Positioned(left: Ds.margem / 2, top: yAt(0.58), width: at, height: at, child: botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api), janela: true))),
-          Positioned(left: Ds.margem / 2, top: yAt(0.75), width: at, height: at, child: _botaoArte('assets/home/n_btn_noticias.webp', 'Notícias', () => _abrir(const EmBreveTela(titulo: 'Notícias', icone: Icons.newspaper_rounded), janela: true), tam: at)),
-          // lateral direita: Mensagens em cima, Amigos embaixo
-          Positioned(right: Ds.margem / 2, top: yAt(0.43), width: at, height: at, child: _botaoArte('assets/home/n_btn_mais.webp', 'Mensagens', () => _abrir(MensagensTela(api: widget.api), janela: true), aviso: _nMensagens, tam: at)),
-          Positioned(right: Ds.margem / 2, top: yAt(0.60), width: at, height: at, child: _botaoArte('assets/home/n_btn_perfil.webp', 'Amigos', () => _abrir(SocialTela(api: widget.api)), tam: at)),
-          // os três botões de baixo (16 acima do menu fixo)
-          Positioned(left: xs[0], top: g.topoBaixo, width: larguras[0], height: hb, child: botao('assets/home/n_btn_setups.webp', () => _abrir(SetupsTela(api: widget.api), janela: true))),
-          Positioned(left: xs[1], top: g.topoBaixo, width: larguras[1], height: hb, child: botao('assets/home/n_btn_procurar.webp', () => procurarAdversario(context, widget.api), tour: 'home_rank')),
-          Positioned(left: xs[2], top: g.topoBaixo, width: larguras[2], height: hb, child: botao('assets/home/n_btn_torneio.webp', () => _abrir(TorneioHoraTela(api: widget.api), janela: true), tour: 'home_trade')),
+          // lateral esquerda: Notícias; direita: Mais (Setups, Cenário, Mensagens, Amigos, Torneio) e Perfil
+          Positioned(left: Ds.margem / 2, top: yAt(0.50), width: at, height: at, child: _lateral('assets/home2/noticias.webp', 'Notícias', () => _abrir(const EmBreveTela(titulo: 'Notícias', icone: Icons.newspaper_rounded), janela: true))),
+          Positioned(right: Ds.margem / 2, top: yAt(0.43), width: at, height: at, child: _lateral('assets/home2/mais.webp', 'Mais', _mais, aviso: _nMensagens)),
+          Positioned(right: Ds.margem / 2, top: yAt(0.60), width: at, height: at, child: _lateral('assets/home2/perfil.webp', 'Perfil', _perfil)),
+          Positioned(left: xs[0], top: g.topoBaixo, width: larguras[0], height: hb, child: TourAlvo(id: 'nav_2', child: Reflexo(raio: 16, intervalo: const Duration(milliseconds: 5000), child: _grande('assets/home2/livro.webp', 'Aprender', const [Color(0xFF1F5FD6), Color(0xFF0B2A78)], const Color(0xFF5CB6FF), () => abrirAba(2))))),
+          Positioned(left: xs[1], top: g.topoBaixo - hb * 0.08, width: larguras[1], height: hb * 1.08, child: TourAlvo(id: 'home_trade', child: TourAlvo(id: 'home_rank', child: BrilhoPulsante(t: _pulso, cor: const Color(0xFFFFC93C), child: _grande('assets/home2/espadas.webp', 'Batalha', const [Color(0xFFFFD34D), Color(0xFFF29A12)], const Color(0xFFFFF1A8), () => procurarAdversario(context, widget.api), escuro: true))))),
+          Positioned(left: xs[2], top: g.topoBaixo, width: larguras[2], height: hb, child: TourAlvo(id: 'home_carteira', child: Faiscas(t: _pulso, child: _grande('assets/home2/carteira.webp', 'Carteira', const [Color(0xFF8B3CFF), Color(0xFF4A148C)], const Color(0xFFD7A8FF), () => _abrir(CarteiraTela(api: widget.api)))))),
           // topo: XP e moedas; embaixo, o cartão do jogador e os três botões
           Positioned(left: Ds.margem, right: Ds.margem, top: topo + Ds.e8, child: _topo(g)),
         ]),
@@ -182,7 +189,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
 
   Widget _topo(DsHome g) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      HudRecursos(nivel: _eu?['nivel'] as Map?, patrimonio: _cart['patrimonio'], moedas: _eu?['moedas'], aoCarteira: () => _abrir(CarteiraTela(api: widget.api), janela: true)),
+      HudRecursos(nivel: _eu?['nivel'] as Map?, patrimonio: _cart['patrimonio'], moedas: _eu?['moedas'], aoCarteira: () => _abrir(CarteiraTela(api: widget.api))),
       const SizedBox(height: Ds.e8),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // cartão do jogador, encostado no canto esquerdo da tela (passa por cima da margem)
@@ -191,9 +198,98 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     ]);
   }
 
-  /// Botão pequeno com arte (Perfil, Notícias, "Mais"), com o número de mensagens não lidas no "Mais".
-  Widget _botaoArte(String arte, String rotulo, VoidCallback f, {int aviso = 0, double tam = Ds.botaoIcone}) =>
-      DsBotaoArte(arte: arte, rotulo: rotulo, aoTocar: f, tamanho: tam, aviso: aviso);
+  /// Botão quadrado da lateral: moldura neon, ícone e nome embaixo.
+  Widget _lateral(String icone, String rotulo, VoidCallback f, {int aviso = 0}) => Pressionavel(
+        aoTocar: f,
+        brilho: const Color(0xFF8FE3FF),
+        child: Stack(clipBehavior: Clip.none, children: [
+          Reflexo(raio: 12, intervalo: const Duration(milliseconds: 6500), atraso: Duration(milliseconds: rotulo.length * 300), child: Container(
+            decoration: ShapeDecoration(
+              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF0153A8A), Color(0xF00A1C4A)]),
+              shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Color(0xFF3FA2FF), width: 2)),
+              shadows: const [BoxShadow(color: Color(0x883FA2FF), blurRadius: 12)],
+            ),
+            padding: const EdgeInsets.fromLTRB(6, 6, 6, 4),
+            child: Column(children: [
+              Expanded(child: Image.asset(icone, fit: BoxFit.contain)),
+              FittedBox(fit: BoxFit.scaleDown, child: Text(rotulo, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.white, shadows: contornoHud))),
+            ]),
+          )),
+          if (aviso > 0)
+            Positioned(
+              right: -4,
+              top: -4,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(color: const Color(0xFFFF3B55), borderRadius: BorderRadius.circular(99), border: Border.all(color: Colors.white, width: 1.5)),
+                child: Text('$aviso', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Colors.white)),
+              ),
+            ),
+        ]),
+      );
+
+  /// Botão grande da fileira de baixo (Aprender, Batalha, Carteira).
+  Widget _grande(String icone, String rotulo, List<Color> cores, Color borda, VoidCallback f, {bool escuro = false}) => Pressionavel(
+        aoTocar: f,
+        brilho: borda,
+        child: Container(
+          decoration: ShapeDecoration(
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cores),
+            shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: borda, width: 2.5)),
+            shadows: [BoxShadow(color: cores.first.withValues(alpha: 0.7), blurRadius: 16)],
+          ),
+          padding: const EdgeInsets.fromLTRB(6, 6, 6, 5),
+          child: Column(children: [
+            Expanded(child: Image.asset(icone, fit: BoxFit.contain)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(rotulo, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white, shadows: escuro ? const [Shadow(color: Color(0xFF5A3200), blurRadius: 4, offset: Offset(0, 1.5))] : contornoHud)),
+            ),
+          ]),
+        ),
+      );
+
+  /// Menu "Mais": Editar Setups, Cenário Econômico, Mensagens, Amigos e Torneio.
+  Future<void> _mais() async {
+    final escolha = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: const Color(0xFF0A1838),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20)), side: BorderSide(color: Color(0xFF3FA2FF), width: 1.5)),
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const SizedBox(height: 8),
+          for (final (id, ic, t) in [
+            ('setups', Icons.style_rounded, 'Editar Setups'),
+            ('cenario', Icons.public_rounded, 'Cenário Econômico'),
+            ('mensagens', Icons.chat_bubble_rounded, _nMensagens > 0 ? 'Mensagens ($_nMensagens)' : 'Mensagens'),
+            ('amigos', Icons.group_rounded, 'Amigos'),
+            ('torneio', Icons.emoji_events_rounded, 'Torneio'),
+          ])
+            ListTile(
+              leading: Icon(ic, color: const Color(0xFF5CB6FF)),
+              title: Text(t, style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
+              trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white70),
+              onTap: () => Navigator.of(ctx).pop(id),
+            ),
+          const SizedBox(height: 8),
+        ]),
+      ),
+    );
+    if (!mounted || escolha == null) return;
+    switch (escolha) {
+      case 'setups':
+        await _abrir(SetupsTela(api: widget.api), janela: true);
+      case 'cenario':
+        await _abrir(CenarioTela(api: widget.api), janela: true);
+      case 'mensagens':
+        await _abrir(MensagensTela(api: widget.api), janela: true);
+      case 'amigos':
+        await _abrir(SocialTela(api: widget.api));
+      case 'torneio':
+        await _abrir(TorneioHoraTela(api: widget.api), janela: true);
+    }
+  }
+
 
   /// Cartão do jogador: a faixa da liga com o nome e a liga (toque abre o perfil).
   Widget _cartaoJogador() {
