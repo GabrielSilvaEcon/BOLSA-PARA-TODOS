@@ -139,8 +139,10 @@ class _EstrategiaViewState extends State<EstrategiaView> {
   Widget build(BuildContext context) {
     final a = widget.args;
     final cf = (a['confirmados'] as Map?) ?? const {};
-    return ColoredBox(
-      color: const Color(0xFF081528),
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: RadialGradient(center: Alignment(0, -.3), radius: 1.3, colors: [Color(0xFF13306E), Color(0xFF081332), Color(0xFF050B1E)]),
+      ),
       child: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
@@ -149,10 +151,12 @@ class _EstrategiaViewState extends State<EstrategiaView> {
               _topo(a),
               const SizedBox(height: 6),
               Expanded(child: _grafico(a)),
-              const SizedBox(height: 6),
-              _dica(),
-              const SizedBox(height: 6),
-              _ferramentas(),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                decoration: _neon(const Color(0xFF4B6BFF), brilho: .35),
+                child: Column(children: [_dica(), const SizedBox(height: 8), _ferramentas()]),
+              ),
               const SizedBox(height: 8),
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 350),
@@ -165,15 +169,21 @@ class _EstrategiaViewState extends State<EstrategiaView> {
     );
   }
 
+  static BoxDecoration _neon(Color cor, {double brilho = .5, double raio = 18, List<Color>? fundo}) => BoxDecoration(
+        borderRadius: BorderRadius.circular(raio),
+        border: Border.all(color: cor, width: 2),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: fundo ?? const [Color(0xE6122658), Color(0xE60A1638)]),
+        boxShadow: [BoxShadow(color: cor.withValues(alpha: brilho), blurRadius: 16)],
+      );
+
   Widget _topo(Map a) {
     final r = _restante;
     final urgente = r <= 20;
     return Row(
       children: [
-        Material(
-          color: const Color(0xFF143362),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Color(0xFF4B82D6))),
-          child: IconButton(onPressed: widget.aoVoltar, icon: const Icon(Icons.arrow_back_rounded, color: Colors.white), tooltip: 'Voltar'),
+        Container(
+          decoration: _neon(const Color(0xFF3F7BFF), raio: 14),
+          child: IconButton(onPressed: widget.aoVoltar, icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 28), tooltip: 'Voltar'),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -188,14 +198,11 @@ class _EstrategiaViewState extends State<EstrategiaView> {
         Pulso2(
           ativo: urgente,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              color: urgente ? const Color(0x33FF4D6D) : const Color(0x2226D07C),
-              border: Border.all(color: urgente ? const Color(0xFFFF4D6D) : const Color(0xFF26D07C), width: 1.5),
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: _neon(urgente ? const Color(0xFFFF4D6D) : const Color(0xFF26D07C), raio: 22, brilho: .6,
+                fundo: urgente ? const [Color(0xFF4A0E1E), Color(0xFF2A0812)] : const [Color(0xFF0C3A2A), Color(0xFF07261C)]),
             child: Text('⏱ ${(r ~/ 60).toString().padLeft(2, '0')}:${(r % 60).toString().padLeft(2, '0')}',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: urgente ? const Color(0xFFFF8FA3) : const Color(0xFF7CF0C0))),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: urgente ? const Color(0xFFFF8FA3) : const Color(0xFF7CF0C0))),
           ),
         ),
       ],
@@ -206,8 +213,8 @@ class _EstrategiaViewState extends State<EstrategiaView> {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFF4B82D6), width: 2),
-        boxShadow: const [BoxShadow(color: Color(0x804B82D6), blurRadius: 14)],
+        border: Border.all(color: const Color(0xFF5A72FF), width: 2),
+        boxShadow: const [BoxShadow(color: Color(0x995A72FF), blurRadius: 18)],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
@@ -215,7 +222,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
           fit: StackFit.expand,
           children: [
             Image.asset('assets/fundo_app.webp', fit: BoxFit.cover),
-            const ColoredBox(color: Color(0x99021026)),
+            const ColoredBox(color: Color(0xC4040C24)),
             if (_velas.isEmpty)
               const Center(child: CircularProgressIndicator())
             else
@@ -246,10 +253,11 @@ class _EstrategiaViewState extends State<EstrategiaView> {
                 : '${_desenhos.length} desenho${_desenhos.length > 1 ? 's' : ''} · arraste para ajustar, segure para apagar.');
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 250),
-      child: Text(t,
-          key: ValueKey(t),
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: _aviso.isNotEmpty ? const Color(0xFFFFD66B) : const Color(0xFFC8D6EE))),
+      child: Row(key: ValueKey(t), children: [
+        const Icon(Icons.lightbulb_rounded, color: Color(0xFFFFC83D), size: 26, shadows: [Shadow(color: Color(0xFFFFC83D), blurRadius: 10)]),
+        const SizedBox(width: 8),
+        Expanded(child: Text(t, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: _aviso.isNotEmpty ? const Color(0xFFFFD66B) : Colors.white))),
+      ]),
     );
   }
 
@@ -300,9 +308,9 @@ class _EstrategiaViewState extends State<EstrategiaView> {
         padding: const EdgeInsets.symmetric(horizontal: 11),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
-          color: on ? f.cor : const Color(0xFF143362),
-          border: Border.all(color: f.cor.withValues(alpha: on ? 1 : 0.6), width: 1.5),
-          boxShadow: on ? [BoxShadow(color: f.cor.withValues(alpha: 0.55), blurRadius: 12)] : null,
+          color: on ? f.cor : Color.lerp(f.cor, const Color(0xFF07122C), .82),
+          border: Border.all(color: f.cor, width: 1.6),
+          boxShadow: [BoxShadow(color: f.cor.withValues(alpha: on ? 0.6 : 0.3), blurRadius: on ? 14 : 8)],
         ),
         child: Row(
           children: [
@@ -330,10 +338,9 @@ class _EstrategiaViewState extends State<EstrategiaView> {
               height: 54,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
-                gradient: on ? LinearGradient(colors: [cor, Color.lerp(cor, Colors.black, 0.25)!]) : null,
-                color: on ? null : const Color(0xFF143362),
-                border: Border.all(color: cor.withValues(alpha: on ? 1 : 0.55), width: 2),
-                boxShadow: on ? [BoxShadow(color: cor.withValues(alpha: 0.5), blurRadius: 14)] : null,
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: on ? [Color.lerp(cor, Colors.white, .1)!, Color.lerp(cor, Colors.black, 0.3)!] : [Color.lerp(cor, const Color(0xFF07122C), .7)!, Color.lerp(cor, const Color(0xFF050B1E), .85)!]),
+                border: Border.all(color: on ? Color.lerp(cor, Colors.white, .4)! : cor, width: 2),
+                boxShadow: [BoxShadow(color: cor.withValues(alpha: on ? 0.7 : 0.35), blurRadius: on ? 18 : 10)],
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -352,18 +359,14 @@ class _EstrategiaViewState extends State<EstrategiaView> {
     return Container(
       key: const ValueKey('painel'),
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFF4F88E6), width: 2),
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF134188), Color(0xFF0B2C5E)]),
-      ),
+      decoration: _neon(const Color(0xFF6A5BFF), raio: 20, brilho: .45),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(children: [
             botao('alta', 'Subir', Icons.trending_up_rounded, const Color(0xFF26D07C)),
             const SizedBox(width: 7),
-            botao('aguardar', 'Aguardar', Icons.pause_rounded, const Color(0xFF8CB9FF)),
+            botao('aguardar', 'Aguardar', Icons.pause_rounded, const Color(0xFF2E8BFF)),
             const SizedBox(width: 7),
             botao('baixa', 'Cair', Icons.trending_down_rounded, const Color(0xFFFF4D6D)),
           ]),
@@ -380,7 +383,8 @@ class _EstrategiaViewState extends State<EstrategiaView> {
               style: FilledButton.styleFrom(
                 backgroundColor: const Color(0xFFF2B84B),
                 foregroundColor: const Color(0xFF2A1A00),
-                disabledBackgroundColor: const Color(0x55F2B84B),
+                disabledBackgroundColor: const Color(0x557C8AA8),
+                disabledForegroundColor: const Color(0xFFAAB4CC),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
               ),
