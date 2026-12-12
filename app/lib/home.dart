@@ -164,7 +164,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
           Positioned(left: p.x, top: p.y, width: p.larg, height: p.alt, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _tocarArena)),
           // Cenário e Carteira na lateral esquerda; Aprender na direita
           Positioned(left: Ds.margem / 2, top: yAt(0.41), width: at, height: at, child: botao('assets/home/n_btn_cenario.webp', () => _abrir(CenarioTela(api: widget.api), janela: true))),
-          Positioned(left: Ds.margem / 2, top: yAt(0.58), width: at, height: at, child: botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api), janela: true))),
+          Positioned(left: Ds.margem / 2, top: yAt(0.58), width: at, height: at, child: botao('assets/home/n_btn_carteira.webp', () => _abrir(CarteiraTela(api: widget.api)))),
           Positioned(left: Ds.margem / 2, top: yAt(0.75), width: at, height: at, child: _botaoArte('assets/home/n_btn_noticias.webp', 'Notícias', () => _abrir(const EmBreveTela(titulo: 'Notícias', icone: Icons.newspaper_rounded), janela: true), tam: at)),
           // lateral direita: Mensagens em cima, Amigos embaixo
           Positioned(right: Ds.margem / 2, top: yAt(0.43), width: at, height: at, child: _botaoArte('assets/home/n_btn_mais.webp', 'Mensagens', () => _abrir(MensagensTela(api: widget.api), janela: true), aviso: _nMensagens, tam: at)),
@@ -182,7 +182,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
 
   Widget _topo(DsHome g) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      HudRecursos(nivel: _eu?['nivel'] as Map?, patrimonio: _cart['patrimonio'], moedas: _eu?['moedas'], aoCarteira: () => _abrir(CarteiraTela(api: widget.api), janela: true)),
+      HudRecursos(nivel: _eu?['nivel'] as Map?, patrimonio: _cart['patrimonio'], moedas: _eu?['moedas'], aoCarteira: () => _abrir(CarteiraTela(api: widget.api))),
       const SizedBox(height: Ds.e8),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // cartão do jogador, encostado no canto esquerdo da tela (passa por cima da margem)
