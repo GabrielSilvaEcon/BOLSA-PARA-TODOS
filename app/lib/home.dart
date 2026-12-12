@@ -8,6 +8,7 @@ import 'animacoes.dart';
 import 'api.dart';
 import 'carteira.dart';
 import 'ds.dart';
+import 'efeitos_home.dart';
 import 'cenario.dart';
 import 'mensagens.dart';
 import 'cabecalho.dart';
@@ -42,6 +43,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    Efeitos.reduzidos.removeListener(_efeitosMudaram);
     _pulso.dispose();
     _toque.dispose();
     super.dispose();
@@ -57,6 +59,17 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     _carregar();
+    Efeitos.reduzidos.addListener(_efeitosMudaram);
+  }
+
+  void _efeitosMudaram() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    Efeitos.iniciar(context); // decide sozinho se o celular aguenta os efeitos
   }
 
   Future<void> _carregar() async {
@@ -155,15 +168,18 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
                   dourado: math.max(0.28 * math.pow(math.sin(_pulso.value * math.pi * 3.3), 8).toDouble(), math.sin(_toque.value * math.pi)))),
             ),
           ),
+          // partículas, luz ambiente e reflexos (somem no modo de efeitos reduzidos)
+          if (Efeitos.ligados(context))
+            Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: ParticulasHome(t: _pulso, arena: Rect.fromLTWH(p.x, p.y, p.larg, p.alt), repaint: _pulso))))),
           // tocar na arena abre a torre de degraus da liga (Divisões)
           Positioned(left: p.x, top: p.y, width: p.larg, height: p.alt, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _tocarArena)),
           // lateral esquerda: Notícias; direita: Mais (Setups, Cenário, Mensagens, Amigos, Torneio) e Perfil
           Positioned(left: Ds.margem / 2, top: yAt(0.50), width: at, height: at, child: _lateral('assets/home2/noticias.webp', 'Notícias', () => _abrir(const EmBreveTela(titulo: 'Notícias', icone: Icons.newspaper_rounded), janela: true))),
           Positioned(right: Ds.margem / 2, top: yAt(0.43), width: at, height: at, child: _lateral('assets/home2/mais.webp', 'Mais', _mais, aviso: _nMensagens)),
           Positioned(right: Ds.margem / 2, top: yAt(0.60), width: at, height: at, child: _lateral('assets/home2/perfil.webp', 'Perfil', _perfil)),
-          Positioned(left: xs[0], top: g.topoBaixo, width: larguras[0], height: hb, child: TourAlvo(id: 'nav_2', child: _grande('assets/home2/livro.webp', 'Aprender', const [Color(0xFF1F5FD6), Color(0xFF0B2A78)], const Color(0xFF5CB6FF), () => abrirAba(2)))),
-          Positioned(left: xs[1], top: g.topoBaixo - hb * 0.08, width: larguras[1], height: hb * 1.08, child: TourAlvo(id: 'home_trade', child: TourAlvo(id: 'home_rank', child: _grande('assets/home2/espadas.webp', 'Batalha', const [Color(0xFFFFD34D), Color(0xFFF29A12)], const Color(0xFFFFF1A8), () => procurarAdversario(context, widget.api), escuro: true)))),
-          Positioned(left: xs[2], top: g.topoBaixo, width: larguras[2], height: hb, child: TourAlvo(id: 'home_carteira', child: _grande('assets/home2/carteira.webp', 'Carteira', const [Color(0xFF8B3CFF), Color(0xFF4A148C)], const Color(0xFFD7A8FF), () => _abrir(CarteiraTela(api: widget.api))))),
+          Positioned(left: xs[0], top: g.topoBaixo, width: larguras[0], height: hb, child: TourAlvo(id: 'nav_2', child: Reflexo(raio: 16, intervalo: const Duration(milliseconds: 5000), child: _grande('assets/home2/livro.webp', 'Aprender', const [Color(0xFF1F5FD6), Color(0xFF0B2A78)], const Color(0xFF5CB6FF), () => abrirAba(2))))),
+          Positioned(left: xs[1], top: g.topoBaixo - hb * 0.08, width: larguras[1], height: hb * 1.08, child: TourAlvo(id: 'home_trade', child: TourAlvo(id: 'home_rank', child: BrilhoPulsante(t: _pulso, cor: const Color(0xFFFFC93C), child: _grande('assets/home2/espadas.webp', 'Batalha', const [Color(0xFFFFD34D), Color(0xFFF29A12)], const Color(0xFFFFF1A8), () => procurarAdversario(context, widget.api), escuro: true))))),
+          Positioned(left: xs[2], top: g.topoBaixo, width: larguras[2], height: hb, child: TourAlvo(id: 'home_carteira', child: Faiscas(t: _pulso, child: _grande('assets/home2/carteira.webp', 'Carteira', const [Color(0xFF8B3CFF), Color(0xFF4A148C)], const Color(0xFFD7A8FF), () => _abrir(CarteiraTela(api: widget.api)))))),
           // topo: XP e moedas; embaixo, o cartão do jogador e os três botões
           Positioned(left: Ds.margem, right: Ds.margem, top: topo + Ds.e8, child: _topo(g)),
         ]),
@@ -185,8 +201,9 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
   /// Botão quadrado da lateral: moldura neon, ícone e nome embaixo.
   Widget _lateral(String icone, String rotulo, VoidCallback f, {int aviso = 0}) => Pressionavel(
         aoTocar: f,
+        brilho: const Color(0xFF8FE3FF),
         child: Stack(clipBehavior: Clip.none, children: [
-          Container(
+          Reflexo(raio: 12, intervalo: const Duration(milliseconds: 6500), atraso: Duration(milliseconds: rotulo.length * 300), child: Container(
             decoration: ShapeDecoration(
               gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF0153A8A), Color(0xF00A1C4A)]),
               shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Color(0xFF3FA2FF), width: 2)),
@@ -197,7 +214,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
               Expanded(child: Image.asset(icone, fit: BoxFit.contain)),
               FittedBox(fit: BoxFit.scaleDown, child: Text(rotulo, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.white, shadows: contornoHud))),
             ]),
-          ),
+          )),
           if (aviso > 0)
             Positioned(
               right: -4,
@@ -214,6 +231,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
   /// Botão grande da fileira de baixo (Aprender, Batalha, Carteira).
   Widget _grande(String icone, String rotulo, List<Color> cores, Color borda, VoidCallback f, {bool escuro = false}) => Pressionavel(
         aoTocar: f,
+        brilho: borda,
         child: Container(
           decoration: ShapeDecoration(
             gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cores),
