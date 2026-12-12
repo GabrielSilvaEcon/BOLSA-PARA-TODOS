@@ -499,6 +499,15 @@ body:has(#app.corrida){background:#060828}
 #app.corrida #mb2 button{border-radius:14px!important;border:2px solid #4B6BFF!important;background:linear-gradient(180deg,rgba(20,34,100,.9),rgba(8,12,44,.95))!important;color:#fff!important;box-shadow:0 0 10px rgba(75,107,255,.4)!important}
 #stp .dec .sim{border-radius:16px!important;border:2px solid #7CFFB8!important;background:linear-gradient(180deg,#5BFFA8,#18C964 55%,#0B8A44)!important;color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.35);box-shadow:0 0 20px rgba(46,255,140,.6)!important;font-size:14px!important}
 #stp .dec .nao{border-radius:16px!important;border:2px solid #FF7A90!important;background:linear-gradient(180deg,#FF4D6A,#D81E40 55%,#8E0E26)!important;color:#fff!important;font-weight:900;box-shadow:0 0 20px rgba(255,40,80,.55)!important}
+
+#rsa{display:none}
+#app.corrida #rsa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:6px 0}
+#rsa>div{display:flex;align-items:center;gap:6px;min-width:0;padding:6px 8px;border-radius:14px;border:2px solid #2F7BFF;background:linear-gradient(180deg,rgba(14,26,80,.92),rgba(6,10,36,.95));box-shadow:0 0 10px rgba(47,123,255,.45)}
+#rsa>div.s{border-color:#8A5BFF;box-shadow:0 0 10px rgba(138,91,255,.5)}
+#rsa i{font-style:normal;font-size:20px;color:#9DB8FF;flex:none}#rsa .s i{color:#B48CFF}
+#rsa span{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+#rsa small{font-size:10px;color:#C9D6F2;font-weight:700}
+#rsa b{font-size:14px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 </style></head><body>
 <div id="app">
   <div id="ban"><button id="vt" title="Voltar" aria-label="Voltar"><span>←</span></button>
@@ -531,7 +540,7 @@ body:has(#app.corrida){background:#060828}
       <div class="g">ORDENS PENDENTES</div><div id="o-lista"></div>
       <details id="o-regras"><summary>ⓘ Regras da aposta</summary><small id="o-nota">Toque no gráfico para preencher o campo selecionado. Arraste as linhas de stop e alvo para movê-las. Cada operação usa a mesma aposta de referência (1% do patrimônio no início da rodada) e os resultados se somam: a perda da rodada pode passar de 1%. Ao chegar a 3% do patrimônio de perda acumulada (realizada + aberta), a posição é encerrada, as ordens pendentes são canceladas e novas entradas ficam bloqueadas até a próxima rodada.</small></details></div>
   <div id="mesa"><button id="m-tg" aria-label="Recolher ou expandir a boleta">▾</button><div id="pbar"></div><div class="row" id="qrow"><span class="ql" id="q-rot">Valor</span><button id="q-menos" aria-label="Menos">−</button><input id="q-val" inputmode="decimal" value="1.000" autocomplete="off" aria-label="Valor da ordem em T$"><button id="q-mais" aria-label="Mais">+</button>
-    <span id="q-acoes"></span><button class="qp" data-qp="25">25%</button><button class="qp" data-qp="50">50%</button><button class="qp" data-qp="100">Máx</button></div>
+    <span id="q-acoes"></span><button class="qp" data-qp="25">25%</button><button class="qp" data-qp="50">50%</button><button class="qp" data-qp="100">Máx</button></div><div class="row" id="rsa"><div class="r"><i>🛡</i><span><small>Risco</small><b id="rsa-r">—</b></span></div><div class="e"><i>↑</i><span><small>Entrada</small><b id="rsa-e">—</b></span></div><div class="s"><i>⌖</i><span><small>Saída (Ref.)</small><b id="rsa-s">—</b></span></div></div>
     <div class="row" id="mb1"><button id="m-buy" class="buy"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>⚡ COMPRAR</span></button><button id="m-sell" class="sell"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5 12l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>⚡ VENDER</span></button></div>
     <div class="row" id="mb2"><button id="m-stop">🛡 Stop</button><button id="m-alvo">🎯 Alvo</button><button id="m-can">✕ Cancelar</button><button id="m-adv">⚙ Opções ▾</button><button id="m-ind" title="Indicadores">Indicadores</button></div></div>
 <div id="plano"><div class="ph"><b>🎯 Sua estratégia</b><span id="pl-tm"></span><button id="pl-min">▾ Ver gráfico</button></div>
@@ -1435,7 +1444,11 @@ function uiLotes(m){   // partida corrida: a quantidade é o VALOR em T$ que a p
   if(p&&p.direcao==="alta"){rot("m-buy","COMPRAR","aumenta a posição");rot("m-sell",zera?"ZERAR":"VENDER",zera?"fecha tudo":resta)}
   else if(p&&p.direcao==="baixa"){rot("m-sell","VENDER","aumenta a posição");rot("m-buy",zera?"ZERAR":"COMPRAR",zera?"fecha tudo":resta)}
   else{rot("m-buy","COMPRAR","opere na alta");rot("m-sell","VENDER","opere na queda")}
-  const e=$("m-enc");if(e&&e.lastChild&&e.lastChild.nodeType===3)e.lastChild.textContent="Zerar"}
+  const e=$("m-enc");if(e&&e.lastChild&&e.lastChild.nodeType===3)e.lastChild.textContent="Zerar"
+  try{const o=linhasMesa(),ent=p?p.preco_entrada:(o.entrada!=null?o.entrada:px),qq=p?p.q:n;
+    $("rsa-e").textContent=ent!=null?fmt(ent):"—";
+    $("rsa-r").textContent=o.stop!=null&&ent!=null&&qq>0?"T$ "+fmt(Math.abs(ent-o.stop)*qq):"defina o stop";
+    $("rsa-s").textContent=o.alvo!=null?fmt(o.alvo):"defina o alvo"}catch(_){}}
 function rankAviso(){const t=$("rkb-t");if(!t||!A)return;const mm=mz(),jaOperou=!!(corrida()&&mm&&(mm.posicao||(mm.n_encerradas||0)>0));t.style.display=jaOperou?"none":"";const multi=!!(A.multi||(A.placar&&A.placar.jogadores.length>1));
   t.textContent=multi?"ⓘ Partida online: conta para o ranking!":"ⓘ Partida solo: treino, não conta para o ranking (só partidas online contam)."}
 function topoCorrida(){rankAviso();uiVerAdv();const tmE=$("tm"),dtm=$("du-tm");if(corrida()&&tmE&&dtm&&tmE.parentNode!==dtm&&typeof dtm.appendChild==="function")dtm.appendChild(tmE);duelo();const pc=$("placar"),hd0=$("hd");
