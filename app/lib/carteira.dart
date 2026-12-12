@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'api.dart';
 import 'tour.dart';
 import 'carteira_extra.dart';
-import 'compra.dart';
+import 'ativo_carteira.dart';
 import 'missoes.dart';
 import 'navegacao.dart';
 import 'ranking.dart';
@@ -101,11 +101,6 @@ class _CarteiraTelaState extends State<CarteiraTela> {
     }
   }
 
-  Future<void> _abrirCompra(String lado) async {
-    final ok = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => CompraTela(api: widget.api, ladoInicial: lado)));
-    if (ok == true) _carregar();
-    if (ok == true && lado == 'C') Tour.evento('compra'); // tour guiado: primeira compra
-  }
 
   void _emBreve(String nome) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$nome: em breve no app novo')));
 
@@ -219,7 +214,6 @@ class _CarteiraTelaState extends State<CarteiraTela> {
 
   List<Widget> _conteudo(ThemeData tema, double largura) {
     final comecou = _cart?['comecou'] == true;
-    final temPos = _todas.isNotEmpty;
     final colunas = largura >= 544 ? 3 : 2;
     final visiveis = _visiveis;
     return [
@@ -227,18 +221,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
       const SizedBox(height: 8),
       _resumo(),
       const SizedBox(height: 12),
-      if (!comecou)
-        TourAlvo(id: 'cart_comprar', child: _comecarCartao(tema)) // tour guiado: primeiro ativar a carteira, depois comprar
-      else
-        Row(
-          children: [
-            Expanded(child: TourAlvo(id: 'cart_comprar', child: _botaoJogo('Comprar', Icons.shopping_cart_outlined, const [Color(0xFF38E26B), Color(0xFF12A83C)], const Color(0xFF0B7A2B), () => _abrirCompra('C')))),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _botaoJogo('Vender', Icons.north_east, const [Color(0xFFFF5B5B), Color(0xFFD61F2C)], const Color(0xFFA0121D), temPos ? () => _abrirCompra('V') : null),
-            ),
-          ],
-        ),
+      if (!comecou) TourAlvo(id: 'cart_comprar', child: _comecarCartao(tema)), // tour guiado: primeiro ativar a carteira
       const SizedBox(height: 10),
       _fileiraAbas(largura),
       const SizedBox(height: 8),
@@ -258,7 +241,16 @@ class _CarteiraTelaState extends State<CarteiraTela> {
             mainAxisExtent: 156,
           ),
           itemCount: visiveis.length,
-          itemBuilder: (_, i) => _cartaoAtivo(visiveis[i]),
+          itemBuilder: (_, i) => GestureDetector(
+            onTap: () async {
+              final ok = await abrirAtivoCarteira(context, widget.api, visiveis[i]);
+              if (ok == true) {
+                _carregar();
+                Tour.evento('compra'); // tour guiado: primeira compra
+              }
+            },
+            child: _cartaoAtivo(visiveis[i]),
+          ),
         ),
       const SizedBox(height: 12),
       IntrinsicHeight(
@@ -375,10 +367,6 @@ class _CarteiraTelaState extends State<CarteiraTela> {
     );
   }
 
-  // ---- 3. Comprar / Vender (botão de jogo: degradê, sombra embaixo e afunda ao tocar)
-  Widget _botaoJogo(String rotulo, IconData icone, List<Color> cores, Color base, VoidCallback? acao) {
-    return _BotaoJogo(rotulo: rotulo, icone: icone, cores: cores, base: base, acao: acao);
-  }
 
   // ---- 4. abas (4 por tela; a fileira rola de lado)
   static const _icAba = {null: Icons.layers_rounded, 'acao': Icons.insights_rounded, 'fii': Icons.account_balance_rounded, 'cripto': Icons.currency_bitcoin_rounded, 'etf': Icons.shopping_basket_rounded, 'fundo': Icons.work_rounded, 'rf': Icons.savings_rounded};

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -175,11 +176,10 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
           Positioned(left: p.x, top: p.y, width: p.larg, height: p.alt, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _tocarArena)),
           // lateral esquerda: Notícias; direita: Mais (Setups, Cenário, Mensagens, Amigos, Torneio) e Perfil
           Positioned(left: Ds.margem / 2, top: yAt(0.50), width: at, height: at, child: _lateral('assets/home2/noticias.webp', 'Notícias', () => _abrir(const EmBreveTela(titulo: 'Notícias', icone: Icons.newspaper_rounded), janela: true))),
-          Positioned(right: Ds.margem / 2, top: yAt(0.43), width: at, height: at, child: _lateral('assets/home2/mais.webp', 'Mais', _mais, aviso: _nMensagens)),
-          Positioned(right: Ds.margem / 2, top: yAt(0.60), width: at, height: at, child: _lateral('assets/home2/perfil.webp', 'Perfil', _perfil)),
+          Positioned(right: Ds.margem / 2, top: yAt(0.43), width: at, height: at, child: KeyedSubtree(key: _chaveMais, child: _lateral('assets/home2/mais.webp', 'Mais', _mais, aviso: _nMensagens))),
           Positioned(left: xs[0], top: g.topoBaixo, width: larguras[0], height: hb, child: TourAlvo(id: 'nav_2', child: Reflexo(raio: 16, intervalo: const Duration(milliseconds: 5000), child: _grande('assets/home2/livro.webp', 'Aprender', const [Color(0xFF1F5FD6), Color(0xFF0B2A78)], const Color(0xFF5CB6FF), () => abrirAba(2))))),
           Positioned(left: xs[1], top: g.topoBaixo - hb * 0.08, width: larguras[1], height: hb * 1.08, child: TourAlvo(id: 'home_trade', child: TourAlvo(id: 'home_rank', child: BrilhoPulsante(t: _pulso, cor: const Color(0xFFFFC93C), child: _grande('assets/home2/espadas.webp', 'Batalha', const [Color(0xFFFFD34D), Color(0xFFF29A12)], const Color(0xFFFFF1A8), () => procurarAdversario(context, widget.api), escuro: true))))),
-          Positioned(left: xs[2], top: g.topoBaixo, width: larguras[2], height: hb, child: TourAlvo(id: 'home_carteira', child: Faiscas(t: _pulso, child: _grande('assets/home2/carteira.webp', 'Carteira', const [Color(0xFF8B3CFF), Color(0xFF4A148C)], const Color(0xFFD7A8FF), () => _abrir(CarteiraTela(api: widget.api)))))),
+          Positioned(left: xs[2], top: g.topoBaixo, width: larguras[2], height: hb, child: TourAlvo(id: 'home_mercado', child: Faiscas(t: _pulso, child: _grande('assets/home2/negociar.webp', 'Negociar', const [Color(0xFF1FA84A), Color(0xFF0B5A26)], const Color(0xFF8CFFB0), () => abrirAba(1))))),
           // topo: XP e moedas; embaixo, o cartão do jogador e os três botões
           Positioned(left: Ds.margem, right: Ds.margem, top: topo + Ds.e8, child: _topo(g)),
         ]),
@@ -249,31 +249,94 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
         ),
       );
 
-  /// Menu "Mais": Editar Setups, Cenário Econômico, Mensagens, Amigos e Torneio.
+  final _chaveMais = GlobalKey();
+
+  /// Menu "Mais": balão neon logo abaixo do botão, com o fundo desfocado: Editar Setups, Cenário Econômico, Mensagens, Amigos e Torneio.
   Future<void> _mais() async {
-    final escolha = await showModalBottomSheet<String>(
+    final caixa = _chaveMais.currentContext?.findRenderObject() as RenderBox?;
+    final alvo = caixa == null ? Rect.zero : caixa.localToGlobal(Offset.zero) & caixa.size;
+    final escolha = await showGeneralDialog<String>(
       context: context,
-      backgroundColor: const Color(0xFF0A1838),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20)), side: BorderSide(color: Color(0xFF3FA2FF), width: 1.5)),
-      builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const SizedBox(height: 8),
-          for (final (id, ic, t) in [
-            ('setups', Icons.style_rounded, 'Editar Setups'),
-            ('cenario', Icons.public_rounded, 'Cenário Econômico'),
-            ('mensagens', Icons.chat_bubble_rounded, _nMensagens > 0 ? 'Mensagens ($_nMensagens)' : 'Mensagens'),
-            ('amigos', Icons.group_rounded, 'Amigos'),
-            ('torneio', Icons.emoji_events_rounded, 'Torneio'),
-          ])
-            ListTile(
-              leading: Icon(ic, color: const Color(0xFF5CB6FF)),
-              title: Text(t, style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
-              trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white70),
-              onTap: () => Navigator.of(ctx).pop(id),
-            ),
-          const SizedBox(height: 8),
-        ]),
+      barrierDismissible: true,
+      barrierLabel: 'Fechar',
+      barrierColor: const Color(0x55020614),
+      transitionDuration: const Duration(milliseconds: 180),
+      transitionBuilder: (ctx, a, _, f) => FadeTransition(
+        opacity: a,
+        child: ScaleTransition(scale: Tween(begin: 0.92, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutBack)), alignment: Alignment.topRight, child: f),
       ),
+      pageBuilder: (ctx, _, __) {
+        final larg = math.min(MediaQuery.sizeOf(ctx).width - 24, 300.0);
+        final direita = MediaQuery.sizeOf(ctx).width - alvo.right;
+        Widget item(String id, IconData ic, Color cor, String t, {int aviso = 0}) => Padding(
+              padding: const EdgeInsets.only(bottom: 7),
+              child: Pressionavel(
+                aoTocar: () => Navigator.of(ctx).pop(id),
+                brilho: const Color(0xFF8FE3FF),
+                child: Stack(clipBehavior: Clip.none, children: [
+                  Container(
+                    height: 54,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: ShapeDecoration(
+                      gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF14306E), Color(0xFF0A1A44)]),
+                      shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(10), side: const BorderSide(color: Color(0xFF3FA2FF), width: 1.5)),
+                    ),
+                    child: Row(children: [
+                      Icon(ic, color: cor, size: 32, shadows: [Shadow(color: cor.withValues(alpha: 0.7), blurRadius: 10)]),
+                      const SizedBox(width: 12),
+                      Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)))),
+                      const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 28),
+                    ]),
+                  ),
+                  if (aviso > 0)
+                    Positioned(
+                      right: 8,
+                      top: -8,
+                      child: Container(
+                        width: 24,
+                        height: 24,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFFE5192F), border: Border.all(color: Colors.white, width: 1.5)),
+                        child: Text('$aviso', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.white)),
+                      ),
+                    ),
+                ]),
+              ),
+            );
+        return Stack(children: [
+          Positioned.fill(child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 4, sigmaY: 4), child: GestureDetector(onTap: () => Navigator.of(ctx).pop()))),
+          Positioned(
+            right: math.max(10, direita - 6),
+            top: alvo.bottom + 2,
+            width: larg,
+            child: Material(
+              type: MaterialType.transparency,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                // a pontinha do balão, apontando para o botão Mais
+                Padding(
+                  padding: EdgeInsets.only(right: alvo.width / 2 - 8),
+                  child: CustomPaint(size: const Size(24, 12), painter: _Ponta()),
+                ),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(10, 10, 10, 3),
+                  decoration: ShapeDecoration(
+                    gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF5102660), Color(0xF5071436)]),
+                    shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFF3FA2FF), width: 2.5)),
+                    shadows: const [BoxShadow(color: Color(0xAA3FA2FF), blurRadius: 20)],
+                  ),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    item('setups', Icons.settings_rounded, const Color(0xFF3FC8FF), 'Editar Setups'),
+                    item('cenario', Icons.insights_rounded, const Color(0xFF3DDC5A), 'Cenário Econômico'),
+                    item('mensagens', Icons.chat_rounded, const Color(0xFF5CD6FF), 'Mensagens', aviso: _nMensagens),
+                    item('amigos', Icons.group_rounded, const Color(0xFFB57BFF), 'Amigos'),
+                    item('torneio', Icons.emoji_events_rounded, const Color(0xFFFFC93C), 'Torneio'),
+                  ]),
+                ),
+              ]),
+            ),
+          ),
+        ]);
+      },
     );
     if (!mounted || escolha == null) return;
     switch (escolha) {
@@ -413,3 +476,19 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
       );
 }
 
+
+/// Pontinha do balão do menu "Mais".
+class _Ponta extends CustomPainter {
+  @override
+  void paint(Canvas c, Size s) {
+    final p = Path()
+      ..moveTo(0, s.height)
+      ..lineTo(s.width / 2, 0)
+      ..lineTo(s.width, s.height)
+      ..close();
+    c.drawPath(p, Paint()..color = const Color(0xFF3FA2FF));
+  }
+
+  @override
+  bool shouldRepaint(_Ponta o) => false;
+}
