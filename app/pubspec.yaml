@@ -35,6 +35,7 @@ flutter:
     - assets/fundo_login.webp
     - assets/fundo_app.webp
     - assets/home/
+    - assets/home2/
     - assets/carteira/
     - assets/jogos/
     - assets/ticker/

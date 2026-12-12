@@ -23,12 +23,13 @@ const _itens = <(String, String, IconData)>[
   ('Aprender', 'assets/nav/aprender.webp', Icons.menu_book_outlined),
   ('Ranking', 'assets/nav/ranking.webp', Icons.emoji_events_outlined),
   ('Loja', 'assets/nav/loja.webp', Icons.shopping_cart_outlined),
+  ('Liga', 'assets/home2/liga.webp', Icons.shield_outlined),
 ];
 
 /// Pedido de troca de aba vindo de dentro de uma tela (ex.: "Jogar agora" da Home abre a aba Jogos).
 final abaPedida = ValueNotifier<int?>(null);
 
-/// Abre a aba [i] da barra de baixo (0 Início, 1 Negociar, 2 Aprender, 3 Ranking, 4 Loja).
+/// Abre a aba [i] (0 Início, 1 Negociar, 2 Aprender, 3 Ranking, 4 Loja, 5 Liga).
 void abrirAba(int i) => abaPedida.value = i;
 
 /// Partida aberta: o cabeçalho e a barra de baixo somem para o gráfico usar a tela inteira (a mesa tem o próprio botão de voltar).
@@ -73,6 +74,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
   /// Troca de seção (botão, swipe ou pedido de dentro de uma tela): toca o som da seção só quando muda de verdade.
   void _irPara(int i, {double sentido = 0}) {
     if (i == _aba) return;
+    Tour.evento('aba_$i');
     somDaSecao(i);
     setState(() {
       _aba = i;
@@ -120,6 +122,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     if (i == 2) return AprenderTela(api: widget.api);
     if (i == 3) return RankingTela(api: widget.api);
     if (i == 4) return LojaTela(api: widget.api);
+    if (i == 5) return LigaTela(api: widget.api);
     return EmBreveTela(titulo: _itens[i].$1, icone: _itens[i].$3);
   }
 
@@ -226,43 +229,43 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     );
   }
 
-  /// Barra de baixo no estilo da arte do jogo: moldura dourada, casas roxas com os ícones 3D, a aba aberta com moldura dourada
-  /// e brilho, e o mascote espiando por cima do canto esquerdo.
-  /// Barra de baixo com a arte nova: a base metálica e os botões Aprender, Negociar, Batalha (maior, no centro), Ranking e Loja.
-  /// A ordem na tela muda, mas os números das abas continuam (0 Início/Batalha, 1 Negociar, 2 Aprender, 3 Ranking, 4 Loja).
-  static const _ordem = [2, 1, 0, 3, 4];
-  static const _arteNav = {0: 'assets/nav/n_batalha.webp', 1: 'assets/nav/n_negociar.webp', 2: 'assets/nav/n_aprender.webp', 3: 'assets/nav/n_ranking.webp', 4: 'assets/nav/n_loja.webp'};
+  /// Menu de baixo: Negociar, Loja, Ranking e Liga numa barra neon (Início, Aprender e Batalha ficam na tela inicial).
+  static const _ordem = [1, 4, 3, 5];
+  static const _iconeNav = {1: 'assets/home2/negociar.webp', 4: 'assets/home2/loja.webp', 3: 'assets/home2/ranking.webp', 5: 'assets/home2/liga.webp'};
 
   Widget _barra() {
     return SafeArea(
       top: false,
       child: LayoutBuilder(builder: (ctx, c) {
         final w = c.maxWidth;
-        final hBase = dsAlturaBase(w); // altura da base (a mesma conta que a Home usa para ficar acima do menu)
-        final hBt = hBase * 0.92, hCentro = hBase * 1.3;
+        final hBase = dsAlturaBase(w);
         return SizedBox(
-          height: hCentro + 6,
-          child: Stack(clipBehavior: Clip.none, alignment: Alignment.bottomCenter, children: [
-            Positioned(left: 2, right: 2, bottom: 4, height: hBase, child: Image.asset('assets/nav/n_barra.webp', fit: BoxFit.fill)),
-            Positioned(
-              left: w * 0.035,
-              right: w * 0.035,
-              bottom: 4 + (hBase - hBt) / 2,
-              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                for (final i in _ordem)
-                  Expanded(flex: i == 0 ? 13 : 10, child: Padding(
-                    padding: EdgeInsets.only(bottom: i == 0 ? 0 : 0),
-                    child: _botao(i, i == 0 ? hCentro : hBt),
-                  )),
+          height: hBase * 1.3 + 6,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: Container(
+              height: hBase * 1.05,
+              margin: const EdgeInsets.fromLTRB(8, 0, 8, 6),
+              padding: const EdgeInsets.all(5),
+              decoration: ShapeDecoration(
+                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF0102660), Color(0xF0071436)]),
+                shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFF3FA2FF), width: 2)),
+                shadows: const [BoxShadow(color: Color(0x993FA2FF), blurRadius: 18)],
+              ),
+              child: Row(children: [
+                for (final (k, i) in _ordem.indexed) ...[
+                  if (k > 0) const SizedBox(width: 4),
+                  Expanded(child: _botao(i)),
+                ],
               ]),
             ),
-          ]),
+          ),
         );
       }),
     );
   }
 
-  Widget _botao(int i, double altura) {
+  Widget _botao(int i) {
     final ativo = i == _aba;
     final (rotulo, _, _) = _itens[i];
     return TourAlvo(
@@ -270,22 +273,24 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
       child: Semantics(
         button: true,
         selected: ativo,
-        label: i == 0 ? 'Batalha' : rotulo,
+        label: rotulo,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => _tocar(i),
-          child: SizedBox(
-            height: altura,
-            child: AnimatedScale(
-              duration: const Duration(milliseconds: 150),
-              scale: ativo ? 1.08 : 0.94,
-              alignment: Alignment.bottomCenter,
-              child: AnimatedOpacity(
-                duration: const Duration(milliseconds: 150),
-                opacity: ativo ? 1 : 0.82,
-                child: Image.asset(_arteNav[i]!, fit: BoxFit.contain, alignment: Alignment.bottomCenter),
-              ),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            decoration: ShapeDecoration(
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: ativo ? const [Color(0xFF2F7BFF), Color(0xFF123C9E)] : const [Color(0xFF0E2458), Color(0xFF081738)]),
+              shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(10), side: BorderSide(color: ativo ? const Color(0xFF9FDBFF) : const Color(0xFF24508F), width: ativo ? 1.8 : 1.2)),
+              shadows: ativo ? const [BoxShadow(color: Color(0xAA3FA2FF), blurRadius: 14)] : const [],
             ),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Expanded(child: Padding(padding: const EdgeInsets.only(top: 4), child: AnimatedScale(duration: const Duration(milliseconds: 180), scale: ativo ? 1.1 : 0.95, child: Image.asset(_iconeNav[i]!, fit: BoxFit.contain)))),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(2, 1, 2, 4),
+                child: FittedBox(fit: BoxFit.scaleDown, child: Text(rotulo, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Colors.black, blurRadius: 3)]))),
+              ),
+            ]),
           ),
         ),
       ),
@@ -335,6 +340,54 @@ class EmBreveTela extends StatelessWidget {
           const SizedBox(height: 8),
           Text('Por enquanto, use o app antigo para esta parte.', textAlign: TextAlign.center, style: tema.textTheme.bodyMedium),
         ],
+      ),
+    );
+  }
+}
+
+
+/// Aba Liga: a torre de degraus da liga do jogador (a mesma tela que abre ao tocar na arena).
+class LigaTela extends StatefulWidget {
+  const LigaTela({super.key, required this.api});
+  final Api api;
+
+  @override
+  State<LigaTela> createState() => _LigaTelaState();
+}
+
+class _LigaTelaState extends State<LigaTela> {
+  Map<String, dynamic>? _t;
+  String? _erro;
+
+  @override
+  void initState() {
+    super.initState();
+    _carregar();
+  }
+
+  Future<void> _carregar() async {
+    setState(() => _erro = null);
+    try {
+      final t = await widget.api.get('/trofeus');
+      if (mounted) setState(() => _t = t);
+    } catch (_) {
+      if (mounted) setState(() => _erro = 'Não foi possível abrir a liga.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_t != null) return DivisoesTela(t: _t!, jogo: 'trade');
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: Center(
+        child: _erro == null
+            ? const CircularProgressIndicator()
+            : Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(_erro!, style: const TextStyle(color: Colors.white)),
+                const SizedBox(height: 8),
+                OutlinedButton(onPressed: _carregar, child: const Text('Tentar de novo')),
+              ]),
       ),
     );
   }
