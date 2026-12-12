@@ -13,6 +13,7 @@ import 'loja.dart';
 import 'perfil.dart';
 import 'mercado.dart';
 import 'ranking.dart';
+import 'carteira.dart';
 import 'som.dart';
 import 'versao.dart';
 
@@ -24,6 +25,7 @@ const _itens = <(String, String, IconData)>[
   ('Ranking', 'assets/nav/ranking.webp', Icons.emoji_events_outlined),
   ('Loja', 'assets/nav/loja.webp', Icons.shopping_cart_outlined),
   ('Liga', 'assets/home2/liga.webp', Icons.shield_outlined),
+  ('Carteira', 'assets/home2/carteira.webp', Icons.account_balance_wallet_outlined),
 ];
 
 /// Pedido de troca de aba vindo de dentro de uma tela (ex.: "Jogar agora" da Home abre a aba Jogos).
@@ -127,6 +129,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     if (i == 3) return RankingTela(api: widget.api);
     if (i == 4) return LojaTela(api: widget.api);
     if (i == 5) return LigaTela(api: widget.api);
+    if (i == 6) return CarteiraTela(api: widget.api);
     return EmBreveTela(titulo: _itens[i].$1, icone: _itens[i].$3);
   }
 
@@ -241,8 +244,8 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
   }
 
   /// Menu de baixo: Negociar, Loja, Ranking e Liga numa barra neon (Início, Aprender e Batalha ficam na tela inicial).
-  static const _ordem = [1, 4, 0, 3, 5];
-  static const _iconeNav = {0: 'assets/home2/espadas.webp', 1: 'assets/home2/negociar.webp', 4: 'assets/home2/loja.webp', 3: 'assets/home2/ranking.webp', 5: 'assets/home2/liga.webp'};
+  static const _ordem = [6, 4, 0, 3, 5];
+  static const _iconeNav = {0: 'assets/home2/espadas.webp', 6: 'assets/home2/carteira.webp', 1: 'assets/home2/negociar.webp', 4: 'assets/home2/loja.webp', 3: 'assets/home2/ranking.webp', 5: 'assets/home2/liga.webp'};
 
   Widget _barra() {
     return SafeArea(
@@ -319,7 +322,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     final ativo = i == _aba;
     final (rotulo, _, _) = _itens[i];
     return TourAlvo(
-      id: 'nav_$i',
+      id: i == 6 ? 'home_carteira' : 'nav_$i',
       child: Semantics(
         button: true,
         selected: ativo,

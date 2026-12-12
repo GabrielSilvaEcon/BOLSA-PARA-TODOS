@@ -176,10 +176,9 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
           // lateral esquerda: Notícias; direita: Mais (Setups, Cenário, Mensagens, Amigos, Torneio) e Perfil
           Positioned(left: Ds.margem / 2, top: yAt(0.50), width: at, height: at, child: _lateral('assets/home2/noticias.webp', 'Notícias', () => _abrir(const EmBreveTela(titulo: 'Notícias', icone: Icons.newspaper_rounded), janela: true))),
           Positioned(right: Ds.margem / 2, top: yAt(0.43), width: at, height: at, child: _lateral('assets/home2/mais.webp', 'Mais', _mais, aviso: _nMensagens)),
-          Positioned(right: Ds.margem / 2, top: yAt(0.60), width: at, height: at, child: _lateral('assets/home2/perfil.webp', 'Perfil', _perfil)),
           Positioned(left: xs[0], top: g.topoBaixo, width: larguras[0], height: hb, child: TourAlvo(id: 'nav_2', child: Reflexo(raio: 16, intervalo: const Duration(milliseconds: 5000), child: _grande('assets/home2/livro.webp', 'Aprender', const [Color(0xFF1F5FD6), Color(0xFF0B2A78)], const Color(0xFF5CB6FF), () => abrirAba(2))))),
           Positioned(left: xs[1], top: g.topoBaixo - hb * 0.08, width: larguras[1], height: hb * 1.08, child: TourAlvo(id: 'home_trade', child: TourAlvo(id: 'home_rank', child: BrilhoPulsante(t: _pulso, cor: const Color(0xFFFFC93C), child: _grande('assets/home2/espadas.webp', 'Batalha', const [Color(0xFFFFD34D), Color(0xFFF29A12)], const Color(0xFFFFF1A8), () => procurarAdversario(context, widget.api), escuro: true))))),
-          Positioned(left: xs[2], top: g.topoBaixo, width: larguras[2], height: hb, child: TourAlvo(id: 'home_carteira', child: Faiscas(t: _pulso, child: _grande('assets/home2/carteira.webp', 'Carteira', const [Color(0xFF8B3CFF), Color(0xFF4A148C)], const Color(0xFFD7A8FF), () => _abrir(CarteiraTela(api: widget.api)))))),
+          Positioned(left: xs[2], top: g.topoBaixo, width: larguras[2], height: hb, child: TourAlvo(id: 'home_mercado', child: Faiscas(t: _pulso, child: _grande('assets/home2/negociar.webp', 'Negociar', const [Color(0xFF1FA84A), Color(0xFF0B5A26)], const Color(0xFF8CFFB0), () => abrirAba(1))))),
           // topo: XP e moedas; embaixo, o cartão do jogador e os três botões
           Positioned(left: Ds.margem, right: Ds.margem, top: topo + Ds.e8, child: _topo(g)),
         ]),
