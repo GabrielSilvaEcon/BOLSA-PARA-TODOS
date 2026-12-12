@@ -618,32 +618,55 @@ class _MercadoTelaState extends State<MercadoTela> {
     );
   }
 
-  /// Ficha de um ativo (logo, código, setor e variação do dia).
+  /// Ficha de um ativo no mesmo formato dos cartões da Carteira (borda verde/vermelha, logo, código, setor, minigráfico e variação).
   Widget _ficha(Map e) {
     final tesouro = e['tipo'] == 'tesouro';
     final v = e['var'];
     final codigo = tesouro ? '${e['titulo']}'.replaceFirst('Tesouro ', '') : '${e['ticker']}';
+    final sobe = v is num ? v >= 0 : true;
+    final cor = tesouro ? const Color(0xFF3FA2FF) : (sobe ? const Color(0xFF2BE36A) : const Color(0xFFFF3B55));
+    final preco = e['preco'];
     return Pressionavel(
       aoTocar: () => _abrir(e),
       child: Container(
-        width: 104,
-        padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF0142146), Color(0xF00B1433)]),
-          border: Border.all(color: const Color(0xFF34467A), width: 1.4),
+        width: 168,
+        decoration: ShapeDecoration(
+          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(cor, const Color(0xFF07122A), 0.78)!, const Color(0xF007122A)]),
+          shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: cor, width: 1.6)),
+          shadows: [BoxShadow(color: cor.withValues(alpha: .5), blurRadius: 12)],
         ),
-        child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          tesouro ? _ic('ic_tesouro', 38) : logoAtivo(e['logo'], '${e['ticker']}', tam: 40),
-          FittedBox(fit: BoxFit.scaleDown, child: Text(tesouro ? '$codigo ${'${e['vencimento']}'.substring(0, 4)}' : codigo, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white))),
-          Text(tesouro ? 'vence ${dataVela('${e['vencimento']}')}' : '${e['setor'] ?? ''}',
-              maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, color: Color(0xFFB9C6F0))),
-          if (tesouro)
-            Text(e['taxa'] is num ? '${_num(e['taxa'] as num, 2)}% a.a.' : '—', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: _ouro))
-          else if (v is num)
-            FittedBox(child: _var(v, tam: 13))
-          else
-            const SizedBox(height: 4),
+        child: Stack(children: [
+          if (!tesouro) Positioned(right: 6, top: 8, width: 56, height: 30, child: CustomPaint(painter: Faisca(sobe, cor, codigo.hashCode))),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: const Color(0xFF0A1838), borderRadius: BorderRadius.circular(9), border: Border.all(color: cor.withValues(alpha: 0.7))),
+                  child: tesouro ? _ic('ic_tesouro', 28) : logoAtivo(e['logo'], '${e['ticker']}', tam: 32),
+                ),
+                const SizedBox(width: 6),
+                Expanded(child: Text(tesouro ? '$codigo ${'${e['vencimento']}'.substring(0, 4)}' : codigo, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white))),
+                if (!tesouro) const SizedBox(width: 52),
+              ]),
+              const SizedBox(height: 4),
+              Text(tesouro ? 'vence ${dataVela('${e['vencimento']}')}' : '${e['setor'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFFD4E2F7))),
+              const Spacer(),
+              if (preco is num)
+                Row(children: [
+                  const Expanded(child: Text('Preço Atual', style: TextStyle(fontSize: 11, color: Color(0xFF9FB4E8)))),
+                  Text(_brl(preco), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.white)),
+                ]),
+              const SizedBox(height: 3),
+              if (tesouro)
+                Text(e['taxa'] is num ? '${_num(e['taxa'] as num, 2)}% a.a.' : '—', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: _ouro))
+              else if (v is num)
+                FittedBox(fit: BoxFit.scaleDown, child: _var(v, tam: 13)),
+            ]),
+          ),
         ]),
       ),
     );
