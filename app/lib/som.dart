@@ -131,7 +131,10 @@ class Musica with WidgetsBindingObserver {
 
 /// Som de cada seção do menu de baixo (0 Batalha, 1 Negociar, 2 Aprender, 3 Ranking, 4 Loja).
 /// Um único canal: um som novo corta o anterior (sem sobreposição).
-void somDaSecao(int aba) => Som.tocar(const ['sec_batalha', 'sec_negociar', 'sec_aprender', 'sec_ranking', 'sec_loja'][aba], canal: 'secao');
+void somDaSecao(int aba) {
+  const sons = ['sec_batalha', 'sec_negociar', 'sec_aprender', 'sec_ranking', 'sec_loja', 'sec_ranking', 'sec_negociar'];
+  if (aba >= 0 && aba < sons.length) Som.tocar(sons[aba], canal: 'secao');
+}
 
 /// Efeitos e música tocam juntos: sem isso, no Android cada efeito "pega o foco de áudio" e pausa a trilha sonora.
 bool _misturado = false;
