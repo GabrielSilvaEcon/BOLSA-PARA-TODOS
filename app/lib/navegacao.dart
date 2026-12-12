@@ -230,8 +230,8 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
   }
 
   /// Menu de baixo: Negociar, Loja, Ranking e Liga numa barra neon (Início, Aprender e Batalha ficam na tela inicial).
-  static const _ordem = [1, 4, 3, 5];
-  static const _iconeNav = {1: 'assets/home2/negociar.webp', 4: 'assets/home2/loja.webp', 3: 'assets/home2/ranking.webp', 5: 'assets/home2/liga.webp'};
+  static const _ordem = [1, 4, 0, 3, 5];
+  static const _iconeNav = {0: 'assets/home2/espadas.webp', 1: 'assets/home2/negociar.webp', 4: 'assets/home2/loja.webp', 3: 'assets/home2/ranking.webp', 5: 'assets/home2/liga.webp'};
 
   Widget _barra() {
     return SafeArea(
@@ -241,9 +241,8 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
         final hBase = dsAlturaBase(w);
         return SizedBox(
           height: hBase * 1.3 + 6,
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: Container(
+          child: Stack(clipBehavior: Clip.none, alignment: Alignment.bottomCenter, children: [
+            Container(
               height: hBase * 1.05,
               margin: const EdgeInsets.fromLTRB(8, 0, 8, 6),
               padding: const EdgeInsets.all(5),
@@ -255,13 +254,53 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
               child: Row(children: [
                 for (final (k, i) in _ordem.indexed) ...[
                   if (k > 0) const SizedBox(width: 4),
-                  Expanded(child: _botao(i)),
+                  i == 0 ? Expanded(flex: 13, child: const SizedBox()) : Expanded(flex: 10, child: _botao(i)),
                 ],
               ]),
             ),
-          ),
+            // Batalha (Início): maior, dourado, no meio, saindo por cima da barra
+            Positioned(
+              bottom: 2,
+              width: (w - 16 - 10 - 16) / 53 * 13 + 14,
+              height: hBase * 1.3,
+              child: _batalha(),
+            ),
+          ]),
         );
       }),
+    );
+  }
+
+  Widget _batalha() {
+    final ativo = _aba == 0;
+    return TourAlvo(
+      id: 'nav_0',
+      child: Semantics(
+        button: true,
+        selected: ativo,
+        label: 'Batalha',
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _tocar(0),
+          child: AnimatedScale(
+            duration: const Duration(milliseconds: 180),
+            scale: ativo ? 1.0 : 0.94,
+            alignment: Alignment.bottomCenter,
+            child: Container(
+              decoration: ShapeDecoration(
+                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFB8641A), Color(0xFF6E2E08)]),
+                shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFFFFC94D), width: 3.5)),
+                shadows: [BoxShadow(color: const Color(0xFFFFB020).withValues(alpha: ativo ? 0.9 : 0.55), blurRadius: ativo ? 22 : 12)],
+              ),
+              padding: const EdgeInsets.fromLTRB(6, 8, 6, 6),
+              child: Column(children: [
+                Expanded(child: Image.asset('assets/home2/espadas.webp', fit: BoxFit.contain)),
+                const FittedBox(fit: BoxFit.scaleDown, child: Text('Batalha', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Colors.black, blurRadius: 4)]))),
+              ]),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
