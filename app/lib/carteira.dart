@@ -478,7 +478,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
     return Container(
       decoration: _neon(borda: cor, brilho: 0.5, cores: [Color.lerp(cor, const Color(0xFF07122A), 0.78)!, const Color(0xF007122A)]),
       child: Stack(children: [
-        Positioned(right: 6, top: 8, width: 64, height: 34, child: CustomPaint(painter: _Faisca(sobe, cor, codigo.hashCode))),
+        Positioned(right: 6, top: 8, width: 64, height: 34, child: CustomPaint(painter: Faisca(sobe, cor, codigo.hashCode))),
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -760,8 +760,8 @@ class _BotaoJogoState extends State<_BotaoJogo> {
 }
 
 /// Linha de preço decorativa no canto do cartão (sobe se o ativo está no lucro, desce se no prejuízo).
-class _Faisca extends CustomPainter {
-  _Faisca(this.sobe, this.cor, this.semente);
+class Faisca extends CustomPainter {
+  Faisca(this.sobe, this.cor, this.semente);
   final bool sobe;
   final Color cor;
   final int semente;
@@ -791,5 +791,5 @@ class _Faisca extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Faisca o) => o.sobe != sobe || o.cor != cor || o.semente != semente;
+  bool shouldRepaint(Faisca o) => o.sobe != sobe || o.cor != cor || o.semente != semente;
 }
