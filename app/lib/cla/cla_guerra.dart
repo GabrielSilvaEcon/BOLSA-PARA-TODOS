@@ -9,6 +9,7 @@ import 'cla_arte.dart';
 import 'cla_chat_controle.dart' show Polling;
 import 'cla_inicio.dart' show BrasaoClan;
 import 'cla_tema.dart';
+import 'guerra_neon.dart';
 
 String _nomeCla(Map<String, dynamic> g, String id) => ((g['clas'] as Map?)?[id] as Map?)?['nome'] as String? ?? 'Clã';
 
@@ -83,7 +84,7 @@ class _ClaGuerraHubState extends State<ClaGuerraHub> {
   @override
   Widget build(BuildContext context) {
     final g = _g;
-    return ClaTela(
+    return GuerraTela(
       titulo: 'Guerra de clãs',
       child: ClaEstado(
         carregando: _carregando,
@@ -98,22 +99,82 @@ class _ClaGuerraHubState extends State<ClaGuerraHub> {
         child: RefreshIndicator(
           onRefresh: _carregar,
           child: ListView(padding: const EdgeInsets.all(14), children: [
-            if (g == null) ..._semGuerra() else ..._comGuerra(g),
-            const ClaTitulo('Mais'),
-            _atalho(Icons.history_rounded, 'Histórico de guerras', () => _abrir(ClaGuerraHistorico(api: widget.api, cla: widget.cla, clanId: widget.clanId))),
-            const SizedBox(height: 8),
-            _atalho(Icons.emoji_events_outlined, 'Ranking e temporada', () => _abrir(ClaRanking(api: widget.api, cla: widget.cla, meuClan: widget.clanId))),
+            if (g == null) ...[..._semGuerra(), const SizedBox(height: 10), ..._mais()] else ..._comGuerra(g),
           ]),
         ),
       ),
     );
   }
 
-  Widget _atalho(IconData i, String t, VoidCallback f) => ClaPainel(aoTocar: f, child: Row(children: [Icon(i, color: ClaCores.ouro), const SizedBox(width: 10), Expanded(child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700))), const Icon(Icons.chevron_right, color: ClaCores.texto2)]));
+  List<Widget> _mais() => [
+        GuerraBotao('Histórico de guerras', icone: Icons.history_rounded, cor: GCor.roxo, aoPressionar: () => _abrir(ClaGuerraHistorico(api: widget.api, cla: widget.cla, clanId: widget.clanId))),
+        const SizedBox(height: 10),
+        GuerraBotao('Ranking e temporada', icone: Icons.emoji_events_rounded, aoPressionar: () => _abrir(ClaRanking(api: widget.api, cla: widget.cla, meuClan: widget.clanId))),
+        const SizedBox(height: 10),
+      ];
+
+  String? _brasao(Map<String, dynamic> g, String id) => ((g['clas'] as Map?)?[id] as Map?)?['brasao'] as String?;
+
+  String _faltam(String? iso) {
+    final d = DateTime.tryParse(iso ?? '');
+    if (d == null) return '—';
+    final r = d.difference(DateTime.now());
+    if (r.isNegative) return '0h 00m';
+    if (r.inDays >= 1) return '${r.inDays}d ${r.inHours % 24}h';
+    return '${r.inHours}h ${(r.inMinutes % 60).toString().padLeft(2, '0')}m';
+  }
+
+  Widget _cabecalho(Map<String, dynamic> g, String meu, String adv) {
+    final estado = g['estado'] as String;
+    final placar = g['placar'] as Map?;
+    final (rotTempo, alvo) = switch (estado) { 'desafio' || 'escalacao' => ('Começa em:', g['inicio'] as String?), 'sabado' => ('Próximo dia em:', g['fim'] as String?), 'domingo' => ('Termina em:', g['fim'] as String?), _ => ('', null) };
+    final rotEstado = switch (estado) { 'desafio' => 'Desafio', 'escalacao' => 'Escalação', 'sabado' => 'Em andamento - Sábado', 'domingo' => 'Em andamento - Domingo', 'apurando' => 'Apurando resultado', 'anulada' => 'Anulada', _ => 'Finalizada' };
+    Widget nome(String id, Color c) => Container(
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: gNeon(borda: c, cores: [Color.lerp(c, Colors.black, .55)!, Color.lerp(c, Colors.black, .8)!]),
+          child: Text(_nomeCla(g, id), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white)),
+        );
+    return Column(children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: Column(children: [GuerraEstandarte(cor: const Color(0xFF1F5BFF), brasao: _brasao(g, meu)), nome(meu, GCor.azul)])),
+        const Padding(padding: EdgeInsets.only(top: 40), child: GuerraVs(tamanho: 40)),
+        Expanded(child: Column(children: [GuerraEstandarte(cor: const Color(0xFFD62334), brasao: _brasao(g, adv)), nome(adv, GCor.vermelho)])),
+      ]),
+      if (alvo != null) ...[
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+          decoration: gNeon(),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.hourglass_bottom_rounded, color: GCor.ouro, size: 30),
+            const SizedBox(width: 10),
+            Column(children: [Text(rotTempo, style: const TextStyle(color: Colors.white, fontSize: 12)), Text(_faltam(alvo), style: const TextStyle(color: GCor.ouro, fontWeight: FontWeight.w900, fontSize: 24))]),
+          ]),
+        ),
+      ],
+      const SizedBox(height: 10),
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: gNeon(brilho: .25),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [const Icon(Icons.calendar_month_rounded, color: GCor.azul, size: 20), const SizedBox(width: 8), Text(rotEstado, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))]),
+      ),
+      if (placar != null && estado != 'desafio' && estado != 'escalacao') ...[
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: GuerraPlacar(valor: tpontos((placar[meu] as Map?)?['total'] as num?), cor: GCor.azul)),
+          const SizedBox(width: 10),
+          Expanded(child: GuerraPlacar(valor: tpontos((placar[adv] as Map?)?['total'] as num?), cor: GCor.vermelho)),
+        ]),
+      ],
+      const SizedBox(height: 12),
+    ]);
+  }
 
   List<Widget> _semGuerra() => [
         const ClaEstado(vazio: 'Seu clã não está em guerra. Guerras acontecem no fim de semana: o líder desafia outro clã até sexta, 20h.'),
-        if (_lider) ClaBotao('Desafiar outro clã', aoPressionar: () => _abrir(ClaGuerraDesafio(api: widget.api, cla: widget.cla, clanId: widget.clanId))) else const Text('Só o líder pode desafiar.', textAlign: TextAlign.center, style: TextStyle(color: ClaCores.texto2)),
+        if (_lider) GuerraBotao('Desafiar outro clã', icone: Icons.flash_on_rounded, aoPressionar: () => _abrir(ClaGuerraDesafio(api: widget.api, cla: widget.cla, clanId: widget.clanId))) else const Text('Só o líder pode desafiar.', textAlign: TextAlign.center, style: TextStyle(color: ClaCores.texto2)),
       ];
 
   List<Widget> _comGuerra(Map<String, dynamic> g) {
@@ -121,14 +182,7 @@ class _ClaGuerraHubState extends State<ClaGuerraHub> {
     final meu = g['meu_cla'] as String;
     final a = g['a'] as String, b = g['b'] as String;
     final adv = meu == a ? b : a;
-    final cab = ClaPainel(
-      destaque: true,
-      child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-        _lado(g, meu),
-        const Text('VS', style: TextStyle(color: ClaCores.ouro, fontWeight: FontWeight.w900, fontSize: 18)),
-        _lado(g, adv),
-      ]),
-    );
+    final cab = _cabecalho(g, meu, adv);
     final id = g['id'] as String;
     switch (estado) {
       case 'desafio':
@@ -136,14 +190,14 @@ class _ClaGuerraHubState extends State<ClaGuerraHub> {
         return [
           cab,
           const SizedBox(height: 10),
-          ClaPainel(child: Text(recebi ? '${_nomeCla(g, a)} desafiou o seu clã para uma guerra ${g['formato']}×${g['formato']}.' : 'Desafio ${g['formato']}×${g['formato']} enviado. Aguardando a resposta de ${_nomeCla(g, b)}.')),
+          GuerraPainel(child: Text(recebi ? '${_nomeCla(g, a)} desafiou o seu clã para uma guerra ${g['formato']}×${g['formato']}.' : 'Desafio ${g['formato']}×${g['formato']} enviado. Aguardando a resposta de ${_nomeCla(g, b)}.')),
           const SizedBox(height: 10),
           if (recebi && _lider) ...[
-            ClaBotao('Aceitar desafio', aoPressionar: () => _responder(id, true)),
+            GuerraBotao('Aceitar desafio', icone: Icons.check_rounded, cor: GCor.verde, aoPressionar: () => _responder(id, true)),
             const SizedBox(height: 8),
-            ClaBotao('Recusar', perigo: true, aoPressionar: () => _responder(id, false)),
+            GuerraBotao('Recusar', icone: Icons.close_rounded, cor: GCor.vermelho, aoPressionar: () => _responder(id, false)),
           ] else if (!recebi && _lider)
-            ClaBotao('Cancelar desafio', secundario: true, aoPressionar: () async {
+            GuerraBotao('Cancelar desafio', icone: Icons.close_rounded, cor: GCor.vermelho, aoPressionar: () async {
               try {
                 await widget.cla.cancelarDesafio(widget.clanId, id);
                 _carregar();
@@ -153,31 +207,28 @@ class _ClaGuerraHubState extends State<ClaGuerraHub> {
             })
           else
             const Text('O líder responde ao desafio.', style: TextStyle(color: ClaCores.texto2)),
+          const SizedBox(height: 10),
+          ..._mais(),
         ];
       case 'escalacao':
         return [
           cab,
           const SizedBox(height: 10),
-          ClaPainel(child: Text('Guerra ${g['formato']}×${g['formato']} aceita. A escalação fecha na sexta às 20h (Brasília); depois disso o servidor completa as vagas pelos membros mais antigos. Início: ${dataBr(g['inicio'] as String?)}.')),
+          GuerraPainel(child: Text('Guerra ${g['formato']}×${g['formato']} aceita. A escalação fecha na sexta às 20h (Brasília); depois disso o servidor completa as vagas pelos membros mais antigos. Início: ${dataBr(g['inicio'] as String?)}.')),
           const SizedBox(height: 10),
-          if (_gerencia) ClaBotao('Montar escalação', aoPressionar: () => _abrir(ClaGuerraEscalacao(api: widget.api, cla: widget.cla, clanId: widget.clanId, guerra: g))),
+          if (_gerencia) GuerraBotao('Montar escalação', icone: Icons.groups_rounded, cor: GCor.azul, aoPressionar: () => _abrir(ClaGuerraEscalacao(api: widget.api, cla: widget.cla, clanId: widget.clanId, guerra: g))),
+          const SizedBox(height: 10),
+          ..._mais(),
           const ClaTitulo('Escalados'),
           ..._escalados(g),
         ];
       case 'sabado':
       case 'domingo':
-        return [cab, const SizedBox(height: 10), ..._andamento(g, estado == 'domingo')];
+        return [cab, ..._andamento(g, estado == 'domingo')];
       default:
-        return [cab, const SizedBox(height: 10), _resultado(g)];
+        return [cab, _resultado(g), const SizedBox(height: 12), ..._mais()];
     }
   }
-
-  Widget _lado(Map<String, dynamic> g, String id) => Column(children: [
-        const BrasaoClan(brasao: 'escudo', tamanho: 44),
-        const SizedBox(height: 4),
-        SizedBox(width: 110, child: Text(_nomeCla(g, id), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
-        if ((g['placar'] as Map?)?[id] != null) Text(tpontos(((g['placar'] as Map)[id] as Map)['total'] as num?), style: const TextStyle(color: ClaCores.ouroClaro, fontWeight: FontWeight.w900, fontSize: 20)),
-      ]);
 
   Future<void> _responder(String id, bool aceitar) async {
     try {
@@ -205,15 +256,17 @@ class _ClaGuerraHubState extends State<ClaGuerraHub> {
     final escalado = ((g['escalacao'] as List?) ?? const []).any((e) => (e as Map)['email'] == widget.eu);
     final nomes = <String, int>{for (final (i, j) in jog.indexed) j['email'] as String: i + 1};
     return [
-      ClaPainel(child: Row(children: [
+      if (escalado && (!domingo || class_.contains(widget.eu)))
+        GuerraBotao('Jogar próximo gráfico ($minhaJogadas jogados)', icone: Icons.trending_up_rounded, cor: GCor.verde, aoPressionar: () => _jogar(g['id'] as String))
+      else
+        Text(escalado ? 'Você não está entre os classificados para o domingo.' : 'Você não está na escalação desta guerra.', style: const TextStyle(color: ClaCores.texto2)),
+      const SizedBox(height: 10),
+      ..._mais(),
+      GuerraPainel(child: Row(children: [
         Expanded(child: Text(domingo ? 'DOMINGO · só os classificados do sábado' : 'SÁBADO · todos os escalados jogam $por gráficos', style: const TextStyle(fontWeight: FontWeight.w800))),
         ClaChip('até ${dataBr(g['fim'] as String?)}', cor: ClaCores.ouro),
       ])),
       const SizedBox(height: 10),
-      if (escalado && (!domingo || class_.contains(widget.eu)))
-        ClaBotao('Jogar próximo gráfico ($minhaJogadas jogados)', aoPressionar: () => _jogar(g['id'] as String))
-      else
-        Text(escalado ? 'Você não está entre os classificados para o domingo.' : 'Você não está na escalação desta guerra.', style: const TextStyle(color: ClaCores.texto2)),
       const Padding(padding: EdgeInsets.only(top: 6), child: Text('Todos jogam os mesmos gráficos, com o mesmo capital virtual. O resultado é calculado pelo servidor e não mexe na sua Carteira.', style: TextStyle(color: ClaCores.texto2, fontSize: 11))),
       ClaTitulo(domingo ? 'Classificação do clã' : 'Classificação de sábado do clã'),
       if (jog.isEmpty) const Text('Ninguém pontuou ainda.', style: TextStyle(color: ClaCores.texto2)),
@@ -245,18 +298,36 @@ class _ClaGuerraHubState extends State<ClaGuerraHub> {
     final anulada = g['estado'] == 'anulada';
     final ganhei = venc == meu;
     final titulo = anulada ? 'Guerra anulada' : (venc == null ? 'Empate' : (ganhei ? 'Vitória!' : 'Derrota'));
+    final corT = anulada ? const Color(0xFF8A94B0) : (venc == null ? GCor.azul : (ganhei ? GCor.ouro : GCor.vermelho));
+    final jog = ((g['jogadores'] as List?) ?? const []).cast<Map<String, dynamic>>();
+    final mvp = jog.isEmpty ? null : jog.reduce((x, y) => ((y['pontos'] as num?) ?? 0) > ((x['pontos'] as num?) ?? 0) ? y : x);
     return Column(children: [
-      ClaPainel(
-        destaque: ganhei,
-        child: Column(children: [
-          if (ganhei) Image.asset('assets/ranking/urso_vitoria.webp', height: 90, errorBuilder: (_, __, ___) => const Icon(Icons.emoji_events, color: ClaCores.ouro, size: 60)),
-          Text(titulo, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: ganhei ? ClaCores.ouroClaro : ClaCores.texto)),
-          Text('Critério: ${r['criterio'] ?? g['motivo'] ?? '—'}', style: const TextStyle(color: ClaCores.texto2)),
-          if (anulada) const Padding(padding: EdgeInsets.only(top: 6), child: Text('Um dos clãs não atingiu a participação mínima: não há vencedor, pontos nem T\$.', textAlign: TextAlign.center, style: TextStyle(color: ClaCores.texto2))),
-        ]),
+      Icon(ganhei ? Icons.emoji_events_rounded : (anulada ? Icons.block_rounded : Icons.shield_rounded), color: corT, size: 90, shadows: [Shadow(color: corT, blurRadius: 24)]),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 6),
+        decoration: gNeon(borda: corT, cores: [Color.lerp(corT, Colors.white, .25)!, Color.lerp(corT, Colors.black, .35)!], brilho: .6),
+        child: Text(titulo, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: ganhei ? const Color(0xFF3A2400) : Colors.white)),
       ),
+      const SizedBox(height: 6),
+      Text('Critério: ${r['criterio'] ?? g['motivo'] ?? '—'}', style: const TextStyle(color: Color(0xFFB8C8E8))),
+      if (anulada) const Padding(padding: EdgeInsets.only(top: 6), child: Text('Um dos clãs não atingiu a participação mínima: não há vencedor, pontos nem T\$.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFB8C8E8)))),
+      if (mvp != null && !anulada) ...[
+        const SizedBox(height: 12),
+        GuerraPainel(
+          destaque: true,
+          child: Row(children: [
+            const Icon(Icons.military_tech_rounded, color: GCor.ouro, size: 48),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('MVP da guerra', style: TextStyle(color: GCor.ouro, fontWeight: FontWeight.w900)),
+              Text((mvp['email'] as String).split('@').first, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
+              Text('+${tpontos(mvp['pontos'] as num?)} pontos', style: const TextStyle(color: Color(0xFFB8C8E8))),
+            ])),
+          ]),
+        ),
+      ],
       const SizedBox(height: 10),
-      ClaPainel(child: Column(children: [
+      GuerraPainel(child: Column(children: [
         for (final id in [g['a'] as String, g['b'] as String]) ...[
           Row(children: [
             Expanded(child: Text(_nomeCla(g, id), style: TextStyle(fontWeight: id == meu ? FontWeight.w900 : FontWeight.w600))),
@@ -267,7 +338,7 @@ class _ClaGuerraHubState extends State<ClaGuerraHub> {
         ],
       ])),
       const SizedBox(height: 10),
-      ClaPainel(child: Text(switch (g['liberacao_financeira']) {
+      GuerraPainel(child: Text(switch (g['liberacao_financeira']) {
         'retida_investigacao' => 'Pontos e recompensas retidos enquanto a guerra é analisada pela administração. O resultado esportivo está mantido.',
         'negada' => 'Pontos e recompensas não foram liberados após a análise. O resultado esportivo foi mantido.',
         _ => g['orcamento_ativo'] == true ? 'Pontos de clã e recompensas calculados pelo servidor.' : 'Pontos de clã, nível e temporada contam. Recompensas em T\$ estão desativadas por enquanto.',
@@ -338,55 +409,91 @@ class _ClaGuerraDesafioState extends State<ClaGuerraDesafio> {
     }
   }
 
+  String? _alvo;
+
+  Widget _formatoBtn(int f) {
+    final sel = _formato == f;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _formato = f),
+        child: Container(
+          height: 46,
+          margin: const EdgeInsets.symmetric(horizontal: 4),
+          alignment: Alignment.center,
+          decoration: gNeon(cores: sel ? const [Color(0xFF4FB2FF), Color(0xFF1F5BFF)] : null, brilho: sel ? .6 : .2),
+          child: Text('$f×$f', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)),
+        ),
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) => ClaTela(
-        titulo: 'Desafiar clã',
-        child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
-            child: Column(children: [
-              const Text('Formato (cada clã escala o mesmo número de jogadores)', style: TextStyle(color: ClaCores.texto2, fontSize: 12)),
-              const SizedBox(height: 6),
-              SegmentedButton<int>(
-                segments: const [ButtonSegment(value: 5, label: Text('5×5')), ButtonSegment(value: 10, label: Text('10×10')), ButtonSegment(value: 20, label: Text('20×20'))],
-                selected: {_formato},
-                onSelectionChanged: (s) => setState(() => _formato = s.first),
-              ),
-              const SizedBox(height: 8),
-              TextField(controller: _q, decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Buscar clã adversário', isDense: true), onChanged: (_) {
+  Widget build(BuildContext context) {
+    final alvo = _itens.where((x) => x['id'] == _alvo).firstOrNull ?? _itens.firstOrNull;
+    return GuerraTela(
+      titulo: 'Desafiar clã',
+      child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+          child: Container(
+            decoration: gNeon(),
+            child: TextField(
+              controller: _q,
+              style: const TextStyle(color: Colors.white),
+              decoration: const InputDecoration(prefixIcon: Icon(Icons.search, color: GCor.azul), hintText: 'Buscar clã adversário', filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none),
+              onChanged: (_) {
                 _deb?.cancel();
                 _deb = Timer(const Duration(milliseconds: 450), _buscar);
-              }),
-            ]),
-          ),
-          Expanded(
-            child: ClaEstado(
-              carregando: _carregando,
-              erro: _erro,
-              aoTentar: _buscar,
-              vazio: _itens.isEmpty && !_carregando && _erro == null ? 'Nenhum clã encontrado.' : null,
-              child: ListView.builder(
-                padding: const EdgeInsets.all(14),
-                itemCount: _itens.length,
-                itemBuilder: (c, i) {
-                  final x = _itens[i];
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: ClaPainel(
-                      child: Row(children: [
-                        BrasaoClan(brasao: x['brasao'] as String?, tamanho: 40),
-                        const SizedBox(width: 10),
-                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${x['nome']} [${x['sigla']}]', style: const TextStyle(fontWeight: FontWeight.w800)), Text('Nível ${x['nivel']} · ${x['membros']} membros', style: const TextStyle(color: ClaCores.texto2, fontSize: 12))])),
-                        FilledButton(onPressed: _enviando ? null : () => _desafiar(x), child: const Text('Desafiar')),
-                      ]),
-                    ),
-                  );
-                },
-              ),
+              },
             ),
           ),
-        ]),
-      );
+        ),
+        Expanded(
+          child: ClaEstado(
+            carregando: _carregando,
+            erro: _erro,
+            aoTentar: _buscar,
+            vazio: _itens.isEmpty && !_carregando && _erro == null ? 'Nenhum clã encontrado.' : null,
+            child: ListView.builder(
+              padding: const EdgeInsets.all(14),
+              itemCount: _itens.length,
+              itemBuilder: (c, i) {
+                final x = _itens[i];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: GuerraPainel(
+                    destaque: x == alvo,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    aoTocar: () => setState(() => _alvo = x['id'] as String),
+                    child: Row(children: [
+                      BrasaoClan(brasao: x['brasao'] as String?, tamanho: 48),
+                      const SizedBox(width: 12),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${x['nome']} [${x['sigla']}]', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)), Text('Nv. ${x['nivel']} · ${x['membros']} membros', style: const TextStyle(color: Color(0xFFB8C8E8), fontSize: 13))])),
+                      const Icon(Icons.chevron_right_rounded, color: GCor.azul, size: 32),
+                    ]),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+          child: Column(children: [
+            GuerraPainel(
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Padding(padding: EdgeInsets.only(left: 6, bottom: 8), child: Row(children: [Icon(Icons.sports_kabaddi_rounded, color: GCor.ouro, size: 20), SizedBox(width: 8), Text('Formato da guerra:', style: TextStyle(fontWeight: FontWeight.w800))])),
+                Row(children: [_formatoBtn(5), _formatoBtn(10), _formatoBtn(20)]),
+              ]),
+            ),
+            const SizedBox(height: 12),
+            GuerraBotao('Desafiar', icone: Icons.flash_on_rounded, ocupado: _enviando, aoPressionar: alvo == null ? null : () => _desafiar(alvo)),
+          ]),
+        ),
+      ]),
+    );
+  }
 }
 
 /// Escalação: escolhe exatamente N escalados (sugestão do servidor: mais tempo de clã). Trocas ficam registradas pelo servidor.
@@ -452,8 +559,45 @@ class _ClaGuerraEscalacaoState extends State<ClaGuerraEscalacao> {
     }
   }
 
+  Widget _linha(String e) {
+    final sel = _sel.contains(e);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: GuerraPainel(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        aoTocar: () => setState(() {
+          if (!sel && _sel.length < _n) {
+            _sel.add(e);
+          } else if (sel) {
+            _sel.remove(e);
+          }
+        }),
+        child: Row(children: [
+          Container(
+            width: 50,
+            height: 50,
+            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: GCor.ouro, width: 2), color: const Color(0xFF1B3B7A)),
+            alignment: Alignment.center,
+            child: Text((_nomes[e] ?? e)[0].toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22)),
+          ),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(_nomes[e] ?? e.split('@').first, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+            if (sel) Text('Posição ${_sel.indexOf(e) + 1}', style: const TextStyle(color: Color(0xFFB8C8E8), fontSize: 13)),
+          ])),
+          Container(
+            width: 40,
+            height: 40,
+            decoration: sel ? gNeon(borda: const Color(0xFF7CFF9E), cores: const [Color(0xFF4BE37A), Color(0xFF119A3C)], raio: 8) : gNeon(raio: 8, brilho: .2),
+            child: sel ? const Icon(Icons.check_rounded, color: Colors.white, size: 30) : null,
+          ),
+        ]),
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) => ClaTela(
+  Widget build(BuildContext context) => GuerraTela(
         titulo: 'Escalação',
         child: ClaEstado(
           carregando: _carregando,
@@ -461,35 +605,32 @@ class _ClaGuerraEscalacaoState extends State<ClaGuerraEscalacao> {
           aoTentar: _carregar,
           child: Column(children: [
             Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(children: [
-                Expanded(child: Text('Escolha $_n jogadores (${_sel.length}/$_n). Só quem tem 7+ dias no clã é aceito pelo servidor.', style: const TextStyle(color: ClaCores.texto2))),
-                TextButton(onPressed: () => setState(() => _sel..clear()..addAll(_sugestao.take(_n))), child: const Text('Sugestão')),
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+              child: Column(children: [
+                GuerraPainel(
+                  child: Row(children: [
+                    const SizedBox(width: 48),
+                    Expanded(child: Column(children: [
+                      const Text('Escalados', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                      Text('${_sel.length}/$_n', style: const TextStyle(color: GCor.ouro, fontWeight: FontWeight.w900, fontSize: 38, height: 1.1)),
+                    ])),
+                    TextButton(onPressed: () => setState(() => _sel..clear()..addAll(_sugestao.take(_n))), child: const Text('Sugestão', style: TextStyle(color: GCor.azul, fontWeight: FontWeight.w800))),
+                  ]),
+                ),
+                const SizedBox(height: 8),
+                const GuerraPainel(
+                  padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  child: Row(children: [Icon(Icons.error_outline_rounded, color: Color(0xFF3FE0FF), size: 28), SizedBox(width: 12), Expanded(child: Text('Apenas membros com 7+ dias no clã podem participar.', style: TextStyle(fontSize: 14)))]),
+                ),
               ]),
             ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                children: [
-                  for (final e in {..._sugestao, ..._sel})
-                    CheckboxListTile(
-                      value: _sel.contains(e),
-                      activeColor: ClaCores.ouro,
-                      checkColor: Colors.black,
-                      title: Text(_nomes[e] ?? e.split('@').first),
-                      secondary: _sel.contains(e) ? CircleAvatar(radius: 12, backgroundColor: ClaCores.roxo, child: Text('${_sel.indexOf(e) + 1}', style: const TextStyle(fontSize: 11))) : null,
-                      onChanged: (v) => setState(() {
-                        if (v == true && _sel.length < _n) {
-                          _sel.add(e);
-                        } else if (v != true) {
-                          _sel.remove(e);
-                        }
-                      }),
-                    ),
-                ],
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+                children: [for (final e in {..._sugestao, ..._sel}) _linha(e)],
               ),
             ),
-            Padding(padding: const EdgeInsets.all(14), child: ClaBotao('Salvar escalação', ocupado: _enviando, aoPressionar: _sel.length == _n ? _salvar : null)),
+            Padding(padding: const EdgeInsets.all(14), child: GuerraBotao('Salvar escalação', icone: Icons.check_rounded, ocupado: _enviando, aoPressionar: _sel.length == _n ? _salvar : null)),
           ]),
         ),
       );

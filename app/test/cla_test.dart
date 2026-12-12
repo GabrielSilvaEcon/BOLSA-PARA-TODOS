@@ -508,7 +508,7 @@ void main() {
         'GET /clas/c1': (_) => detalheCla(),
         'POST /clas/c1/guerras/g1/escalacao': (_) => {'escalados': []},
       });
-      await montar(t, hub(api));
+      await montar(t, hub(api), tela: const Size(390, 1800));
       await t.pump(const Duration(milliseconds: 100));
       expect(find.text('AUTO'), findsOneWidget);
       await t.tap(find.text('Montar escalação'));
@@ -525,7 +525,7 @@ void main() {
 
     testWidgets('sábado: placar, classificação do clã e botão de jogar', (t) async {
       final api = ApiFalsa({'GET /clas/c1/guerras/atual': (_) => {'guerra': guerra('sabado')}});
-      await montar(t, hub(api));
+      await montar(t, hub(api), tela: const Size(390, 1800));
       await t.pump(const Duration(milliseconds: 100));
       expect(find.textContaining('SÁBADO ·'), findsOneWidget);
       expect(find.text('410.5'), findsOneWidget);
@@ -536,7 +536,7 @@ void main() {
 
     testWidgets('domingo: só os classificados jogam; os demais veem o aviso', (t) async {
       final api = ApiFalsa({'GET /clas/c1/guerras/atual': (_) => {'guerra': guerra('domingo', extra: {'classificados_domingo': ['bia@x']})}});
-      await montar(t, hub(api));
+      await montar(t, hub(api), tela: const Size(390, 1800));
       await t.pump(const Duration(milliseconds: 100));
       expect(find.textContaining('DOMINGO ·'), findsOneWidget);
       expect(find.text('Você não está entre os classificados para o domingo.'), findsOneWidget);
