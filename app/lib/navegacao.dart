@@ -94,6 +94,10 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     if (passo == 0) return;
     final pos = _ordem.indexOf(_aba) - passo.toInt(); // dedo para a esquerda → próxima seção
     if (pos < 0 || pos >= _ordem.length) return; // limites: primeira e última seção
+    if (_ordem[pos] == 5) {
+      _abrirLiga();
+      return;
+    }
     _irPara(_ordem[pos], sentido: -passo);
   }
 
@@ -126,8 +130,15 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     return EmBreveTela(titulo: _itens[i].$1, icone: _itens[i].$3);
   }
 
+  /// Liga: abre a torre de degraus da liga em tela cheia (a mesma da arena), por toque ou arrasto.
+  Future<void> _abrirLiga() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => LigaTela(api: widget.api)));
+
   void _tocar(int i) {
     Tour.evento('aba_$i');
+    if (i == 5) {
+      _abrirLiga();
+      return;
+    }
     if (i == _aba) {
       _chaves[i].currentState?.popUntil((r) => r.isFirst); // tocar na aba aberta volta para o começo dela
       return;

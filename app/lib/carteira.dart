@@ -7,6 +7,7 @@ import 'api.dart';
 import 'tour.dart';
 import 'carteira_extra.dart';
 import 'compra.dart';
+import 'ativo_carteira.dart';
 import 'missoes.dart';
 import 'navegacao.dart';
 import 'ranking.dart';
@@ -258,7 +259,13 @@ class _CarteiraTelaState extends State<CarteiraTela> {
             mainAxisExtent: 156,
           ),
           itemCount: visiveis.length,
-          itemBuilder: (_, i) => _cartaoAtivo(visiveis[i]),
+          itemBuilder: (_, i) => GestureDetector(
+            onTap: () async {
+              final ok = await abrirAtivoCarteira(context, widget.api, visiveis[i]);
+              if (ok == true) _carregar();
+            },
+            child: _cartaoAtivo(visiveis[i]),
+          ),
         ),
       const SizedBox(height: 12),
       IntrinsicHeight(
