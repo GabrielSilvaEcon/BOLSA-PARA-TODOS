@@ -18,7 +18,7 @@ SEXTA_ANTES = J["fecha_escalacao"] - timedelta(hours=2)
 SAB = J["sabado"] + timedelta(hours=10)
 DOM = J["domingo"] + timedelta(hours=10)
 APOS = J["fim"] + timedelta(hours=1)
-CENARIOS = [{"id": f"cen{i}", "ticker": "PETR4", "de": 1, "ate": 2} for i in range(12)]
+CENARIOS = [{"id": f"cen{i}", "ticker": "PETR4", "de": 1, "ate": 2} for i in range(120)]
 
 
 @pytest.fixture(autouse=True)
@@ -523,3 +523,19 @@ def test_chat_renova_a_presenca_do_membro(db):
     K.ler_chat(cid, "u01@x", agora=T0 + timedelta(minutes=2))
     d = S.detalhe(cid, "u00@x", T0 + timedelta(minutes=3))
     assert {m["email"]: m["online"] for m in d["membros_lista"]}["u01@x"] is True
+
+
+def test_graficos_diferentes_no_cla_e_iguais_para_o_adversario_da_mesma_posicao(db):
+    a, b, bid = guerra_aceita()
+    W.avancar(bid, SAB)
+    sa = [W.proxima_partida(bid, e, SAB)["cenario_id"] for e in sorted(r["email"] for r in W.roster(bid, a))]
+    sb = [W.proxima_partida(bid, e, SAB)["cenario_id"] for e in sorted(r["email"] for r in W.roster(bid, b))]
+    assert len(set(sa)) == len(sa)          # colegas de clã: gráficos diferentes
+    assert sorted(sa) == sorted(sb)          # o adversário de cada posição joga o mesmo conjunto
+
+
+def test_sem_graficos_suficientes_nao_abre_guerra(db, monkeypatch):
+    a, b = dois_clas()
+    monkeypatch.setattr(W, "fonte_cenarios", lambda corrida: CENARIOS[:10])
+    with pytest.raises(S.ErroCla, match="gráficos suficientes"):
+        W.desafiar(a, "u00@x", b, 5, CH)
