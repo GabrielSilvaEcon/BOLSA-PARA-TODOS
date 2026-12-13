@@ -1,6 +1,6 @@
 """Clãs · dados de teste (só administradores): cria jogadores fictícios, um clã adversário com 5 membros e põe 5 fictícios no clã do admin.
 Usa o fluxo real (criar/entrar com depósito), então tudo fica igual a um clã de verdade. Pode ser chamado de novo sem duplicar nada."""
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import banco
 import clan_servico as S
@@ -50,5 +50,15 @@ def semear(email_admin: str, agora: datetime | None = None) -> dict:
                                             "estado": "pendente", "criado_em": iso, "expira_em": S._iso(agora.replace(year=agora.year + 1))})
         S.entrar(meu_id, e, DEPOSITO, "teste", agora)
         novos += 1
-    return {"meu_cla": meu_id, "novos_no_meu_cla": novos, "cla_rival": rival_id, "nome_rival": RIVAL["nome"],
+    # 3) fictícios valem para a escalação (exige 7+ dias de clã) e o rival fica na fila do 5×5 para o admin achar guerra
+    antigo = S._iso(agora - timedelta(days=8))
+    for e in rivais + [_email(n) for n in MEUS]:
+        banco._atualizar_n("clan_members", {"email": e, "ativo": 1}, {"entrada_em": antigo})
+    import clan_guerra as W
+    if not W._ativas_do_cla(rival_id):
+        try:
+            W.procurar(rival_id, rivais[0], 5, agora)
+        except S.ErroCla:
+            pass
+    return {"meu_cla": meu_id, "novos_no_meu_cla": novos, "cla_rival": rival_id, "rival_procurando": bool(W._ativas_do_cla(rival_id)), "nome_rival": RIVAL["nome"],
             "membros_meu_cla": (S.cla(meu_id) or {}).get("membros"), "membros_rival": (S.cla(rival_id) or {}).get("membros")}

@@ -4645,6 +4645,17 @@ def clas_guerra_desafiar(clan_id: str, b: GuerraDesafio, q: Quem = Depends(quem)
     return _guerra_op(CG.desafiar, clan_id, q.email, b.alvo, b.formato)
 
 
+class GuerraBusca(BaseModel):
+    formato: int
+
+
+@app.post("/clas/{clan_id}/guerras/procurar")
+def clas_guerra_procurar(clan_id: str, b: GuerraBusca, q: Quem = Depends(quem)) -> dict:
+    """Guerra por pareamento aleatório: entra na fila do formato ou já pareia com quem espera."""
+    import clan_guerra as CG
+    return _guerra_op(CG.procurar, clan_id, q.email, b.formato)
+
+
 @app.post("/clas/{clan_id}/guerras/{bid}/responder")
 def clas_guerra_responder(clan_id: str, bid: str, b: GuerraResposta, q: Quem = Depends(quem)) -> dict:
     import clan_guerra as CG

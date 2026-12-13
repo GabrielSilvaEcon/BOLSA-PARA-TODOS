@@ -537,3 +537,29 @@ def test_sem_graficos_suficientes_nao_abre_guerra(db, monkeypatch):
     monkeypatch.setattr(W, "fonte_cenarios", lambda corrida: CENARIOS[:10])
     with pytest.raises(S.ErroCla, match="gráficos suficientes"):
         W.desafiar(a, "u00@x", b, 5, CH)
+
+
+# ------------------------------------------------------------------ pareamento aleatório
+def test_procurar_pareia_com_quem_espera_e_comeca_a_escalacao(db):
+    a, b = dois_clas()
+    r1 = W.procurar(a, "u00@x", 5, CH)
+    assert r1["estado"] == "procurando" and estado(r1["guerra_id"])["b_clan"].startswith("fila:")
+    with pytest.raises(S.ErroCla, match="já está procurando"):
+        W.procurar(a, "u00@x", 5, CH)
+    lider_b = S.cla(b)["lider"]
+    r2 = W.procurar(b, lider_b, 5, CH + timedelta(hours=3))
+    g = estado(r1["guerra_id"])
+    assert r2["guerra_id"] == r1["guerra_id"] and g["estado"] == "escalacao" and g["b_clan"] == b
+    assert W._janela(g)["fecha_escalacao"] == CH + timedelta(hours=27)
+
+
+def test_busca_sem_adversario_expira_e_pode_ser_cancelada(db):
+    a, b = dois_clas()
+    r = W.procurar(a, "u00@x", 5, CH)
+    W.avancar(r["guerra_id"], CH + timedelta(hours=25))
+    assert estado(r["guerra_id"])["estado"] == "cancelada" and W.historico(a, "u00@x") == []
+    r = W.procurar(a, "u00@x", 5, CH + timedelta(hours=26))
+    W.cancelar_desafio(a, "u00@x", r["guerra_id"])
+    assert estado(r["guerra_id"])["estado"] == "cancelada"
+    with pytest.raises(S.ErroCla, match="líder"):
+        W.procurar(a, "u01@x", 5, CH)

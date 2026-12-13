@@ -471,11 +471,11 @@ void main() {
       final api = ApiFalsa({'GET /clas/c1/guerras/atual': (_) => {'guerra': null}});
       await montar(t, hub(api));
       await t.pump(const Duration(milliseconds: 100));
-      expect(find.text('Desafiar outro clã'), findsOneWidget);
+      expect(find.text('Procurar guerra'), findsOneWidget);
       await montar(t, hub(api, cargo: 'membro'));
       await t.pump(const Duration(milliseconds: 100));
-      expect(find.text('Desafiar outro clã'), findsNothing);
-      expect(find.text('Só o líder pode desafiar.'), findsOneWidget);
+      expect(find.text('Procurar guerra'), findsNothing);
+      expect(find.text('Só o líder pode procurar guerra.'), findsOneWidget);
     });
 
     testWidgets('desafio recebido: líder aceita ou recusa', (t) async {
@@ -564,22 +564,29 @@ void main() {
       expect(find.textContaining('resultado esportivo está mantido'), findsOneWidget);
     });
 
-    testWidgets('desafio: escolhe formato e clã; erro do servidor aparece', (t) async {
+    testWidgets('procurar guerra: escolhe só o formato; erro do servidor aparece', (t) async {
       final api = ApiFalsa({
-        'GET /clas': (_) => {'itens': [{'id': 'c1', 'nome': 'Eu', 'sigla': 'EU', 'nivel': 1, 'membros': 8}, {'id': 'c2', 'nome': 'Águias', 'sigla': 'AGL', 'nivel': 4, 'membros': 15}], 'tem_mais': false},
-        'POST /clas/c1/guerras': (c) => throw ApiErro('A escalação desta semana já fechou (sexta 20h, Brasília). Desafie a partir de segunda.'),
+        'POST /clas/c1/guerras/procurar': (c) => throw ApiErro('Seu clã precisa ter pelo menos 10 membros para o formato 10×10.'),
       });
       await montar(t, ClaGuerraDesafio(api: api, cla: ClaApi(api), clanId: 'c1'));
       await t.pump(const Duration(milliseconds: 100));
-      expect(find.text('Águias [AGL]'), findsOneWidget);
-      expect(find.text('Eu [EU]'), findsNothing); // não desafia a si mesmo
+      expect(find.text('Adversário aleatório'), findsOneWidget);
       await t.tap(find.text('10×10'));
       await t.pump();
-      await t.tap(find.text('Desafiar'));
+      await t.ensureVisible(find.text('Procurar adversário'));
+      await t.tap(find.text('Procurar adversário'));
       await t.pump(const Duration(milliseconds: 100));
-      final i = api.chamadas.indexOf('POST /clas/c1/guerras');
-      expect(api.corpos[i], {'alvo': 'c2', 'formato': 10});
-      expect(find.textContaining('já fechou'), findsOneWidget);
+      final i = api.chamadas.indexOf('POST /clas/c1/guerras/procurar');
+      expect(api.corpos[i], {'formato': 10});
+      expect(find.textContaining('pelo menos 10 membros'), findsOneWidget);
+    });
+
+    testWidgets('procurando: mostra a busca e o líder pode cancelar', (t) async {
+      final api = ApiFalsa({'GET /clas/c1/guerras/atual': (_) => {'guerra': guerra('desafio', meu: 'c1', a: 'c1', b: 'fila:c1', extra: {'procurando': true})}});
+      await montar(t, ClaGuerraHub(api: api, cla: ClaApi(api), clanId: 'c1', eu: 'ana@x', cargo: 'lider'));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.textContaining('Procurando adversário'), findsOneWidget);
+      expect(find.text('Cancelar busca'), findsOneWidget);
     });
 
     testWidgets('histórico e conquistas', (t) async {

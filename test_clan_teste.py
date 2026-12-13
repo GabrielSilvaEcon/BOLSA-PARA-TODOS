@@ -23,10 +23,12 @@ def db(tmp_path):
     banco.usar_sqlite(None)
 
 
-def test_semear_cria_rival_e_completa_meu_cla(db):
+def test_semear_cria_rival_e_completa_meu_cla(db, monkeypatch):
+    import clan_guerra as W
+    monkeypatch.setattr(W, "fonte_cenarios", lambda corrida: [{"id": f"c{i}"} for i in range(120)])
     cid = S.criar("adm@x", {"nome": "Caramelos", "sigla": "WALL", "publico": False, "deposito_minimo": 10_000}, 50_000, "c1", T0)["clan_id"]
     r = CT.semear("adm@x", T0)
-    assert r["novos_no_meu_cla"] == 5 and S.cla(cid)["membros"] == 6
+    assert r["novos_no_meu_cla"] == 5 and S.cla(cid)["membros"] == 6 and r["rival_procurando"]
     assert S.cla(r["cla_rival"])["membros"] == 5
     r2 = CT.semear("adm@x", T0)
     assert r2["novos_no_meu_cla"] == 0 and r2["cla_rival"] == r["cla_rival"] and S.cla(cid)["membros"] == 6
