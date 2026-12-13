@@ -267,7 +267,7 @@ class _ClaGuerraHubState extends State<ClaGuerraHub> {
         ClaChip('até ${dataBr(g['fim'] as String?)}', cor: ClaCores.ouro),
       ])),
       const SizedBox(height: 10),
-      const Padding(padding: EdgeInsets.only(top: 6), child: Text('Todos jogam os mesmos gráficos, com o mesmo capital virtual. O resultado é calculado pelo servidor e não mexe na sua Carteira.', style: TextStyle(color: ClaCores.texto2, fontSize: 11))),
+      const Padding(padding: EdgeInsets.only(top: 6), child: Text('Cada membro do clã joga gráficos diferentes; você e o adversário da mesma posição jogam os mesmos, com o mesmo capital virtual. O resultado é calculado pelo servidor e não mexe na sua Carteira.', style: TextStyle(color: ClaCores.texto2, fontSize: 11))),
       ClaTitulo(domingo ? 'Classificação do clã' : 'Classificação de sábado do clã'),
       if (jog.isEmpty) const Text('Ninguém pontuou ainda.', style: TextStyle(color: ClaCores.texto2)),
       for (final j in jog)
