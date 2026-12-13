@@ -16,6 +16,7 @@ import 'mensagens.dart';
 import 'cabecalho.dart';
 import 'navegacao.dart';
 import 'noticias.dart';
+import 'planos.dart';
 import 'perfil.dart';
 import 'social.dart';
 import 'portal.dart';
@@ -333,6 +334,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
                     item('mensagens', Icons.chat_rounded, const Color(0xFF5CD6FF), 'Mensagens', aviso: _nMensagens),
                     item('amigos', Icons.group_rounded, const Color(0xFFB57BFF), 'Amigos'),
                     item('torneio', Icons.emoji_events_rounded, const Color(0xFFFFC93C), 'Torneio'),
+                    item('planos', Icons.workspace_premium_rounded, const Color(0xFFF2B84B), 'Planos'),
                   ]),
                 ),
               ]),
@@ -353,6 +355,8 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
         await _abrir(SocialTela(api: widget.api));
       case 'torneio':
         await _abrir(TorneioHoraTela(api: widget.api), janela: true);
+      case 'planos':
+        await _abrir(PlanosTela(api: widget.api), janela: true);
     }
   }
 
