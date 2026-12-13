@@ -427,12 +427,12 @@ class _EscolhaSetupsState extends State<_EscolhaSetups> {
       ),
       child: SafeArea(
         top: false,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
           Padding(padding: const EdgeInsets.fromLTRB(18, 16, 12, 0), child: _cabecalho()),
           Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 0), child: _contador()),
           const SizedBox(height: 14),
           SizedBox(
-            height: 430,
+            height: min(400.0, MediaQuery.of(context).size.height * 0.46),
             child: _d == null
                 ? const Center(child: CircularProgressIndicator())
                 : lista.isEmpty
@@ -477,8 +477,8 @@ class _EscolhaSetupsState extends State<_EscolhaSetups> {
               ]),
             ),
           Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 0), child: _dica()),
-          Padding(padding: const EdgeInsets.fromLTRB(40, 14, 40, 14), child: _botao()),
-        ]),
+          Padding(padding: const EdgeInsets.fromLTRB(24, 14, 24, 14), child: _botao()),
+        ])),
       ),
     );
   }
@@ -548,7 +548,7 @@ class _EscolhaSetupsState extends State<_EscolhaSetups> {
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             _salvando ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.settings_rounded, color: Colors.white, size: 28),
             const SizedBox(width: 10),
-            Text(_completo ? 'Confirmar Setups' : 'Escolha 1 candle e 1 estratégia', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white)),
+            Flexible(child: Text(_completo ? 'Confirmar Setups' : 'Escolha 1 candle e 1 estratégia', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white))),
             const SizedBox(width: 8),
             const Icon(Icons.chevron_right_rounded, color: Colors.white),
           ]),
@@ -585,7 +585,11 @@ class _CartaEscolha extends StatelessWidget {
               border: Border.all(color: cor, width: 3),
               boxShadow: [BoxShadow(color: cor.withValues(alpha: marcado || foco ? .6 : .25), blurRadius: 16)],
             ),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: SizedBox(
+              width: w - 22,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
               Stack(children: [
                 SetupCarta(setup: setup, largura: w - 22),
                 if (marcado)
@@ -604,6 +608,8 @@ class _CartaEscolha extends StatelessWidget {
               const SizedBox(height: 4),
               Text('${setup['resumo'] ?? ''}', maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, height: 1.25, color: Color(0xFFCFE3FF))),
             ]),
+            ),
+            ),
           );
         }),
       ),
