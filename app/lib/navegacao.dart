@@ -233,7 +233,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     );
   }
 
-  /// Menu de baixo: Negociar, Loja, Ranking e Liga numa barra neon (Início, Aprender e Batalha ficam na tela inicial).
+  /// Menu de baixo: Carteira, Loja, Batalha (Início), Ranking e Liga numa barra arredondada; o item aberto fica dourado.
   static const _ordem = [6, 4, 0, 3, 5];
   static const _iconeNav = {0: 'assets/home2/espadas.webp', 6: 'assets/home2/carteira.webp', 1: 'assets/home2/negociar.webp', 4: 'assets/home2/loja.webp', 3: 'assets/home2/ranking.webp', 5: 'assets/home2/liga.webp'};
 
@@ -245,72 +245,34 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
         final hBase = dsAlturaBase(w);
         return SizedBox(
           height: hBase * 1.3 + 6,
-          child: Stack(clipBehavior: Clip.none, alignment: Alignment.bottomCenter, children: [
-            Container(
-              height: hBase * 1.05,
-              margin: const EdgeInsets.fromLTRB(8, 0, 8, 6),
-              padding: const EdgeInsets.all(5),
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: Container(
+              height: hBase * 1.12,
+              margin: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
               decoration: ShapeDecoration(
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF0102660), Color(0xF0071436)]),
-                shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFF3FA2FF), width: 2)),
-                shadows: const [BoxShadow(color: Color(0x993FA2FF), blurRadius: 18)],
+                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF2102452), Color(0xF2081634)]),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26), side: const BorderSide(color: Color(0xFF2E5FB0), width: 1.6)),
+                shadows: const [BoxShadow(color: Color(0x88000000), blurRadius: 14, offset: Offset(0, 4))],
               ),
               child: Row(children: [
                 for (final (k, i) in _ordem.indexed) ...[
-                  if (k > 0) const SizedBox(width: 4),
-                  i == 0 ? Expanded(flex: 13, child: const SizedBox()) : Expanded(flex: 10, child: _botao(i)),
+                  if (k > 0) Container(width: 1.2, margin: const EdgeInsets.symmetric(vertical: 10), color: const Color(0x553FA2FF)),
+                  Expanded(child: _botao(i)),
                 ],
               ]),
             ),
-            // Batalha (Início): maior, dourado, no meio, saindo por cima da barra
-            Positioned(
-              bottom: 2,
-              width: (w - 16 - 10 - 16) / 53 * 13 + 14,
-              height: hBase * 1.3,
-              child: _batalha(),
-            ),
-          ]),
+          ),
         );
       }),
     );
   }
 
-  Widget _batalha() {
-    final ativo = _aba == 0;
-    return TourAlvo(
-      id: 'nav_0',
-      child: Semantics(
-        button: true,
-        selected: ativo,
-        label: 'Batalha',
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => _tocar(0),
-          child: AnimatedScale(
-            duration: const Duration(milliseconds: 180),
-            scale: ativo ? 1.0 : 0.94,
-            alignment: Alignment.bottomCenter,
-            child: Container(
-              decoration: ShapeDecoration(
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFB8641A), Color(0xFF6E2E08)]),
-                shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFFFFC94D), width: 3.5)),
-                shadows: [BoxShadow(color: const Color(0xFFFFB020).withValues(alpha: ativo ? 0.9 : 0.55), blurRadius: ativo ? 22 : 12)],
-              ),
-              padding: const EdgeInsets.fromLTRB(6, 8, 6, 6),
-              child: Column(children: [
-                Expanded(child: Image.asset('assets/home2/espadas.webp', fit: BoxFit.contain)),
-                const FittedBox(fit: BoxFit.scaleDown, child: Text('Batalha', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Colors.black, blurRadius: 4)]))),
-              ]),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _botao(int i) {
     final ativo = i == _aba;
-    final (rotulo, _, _) = _itens[i];
+    final rotulo = i == 0 ? 'Batalha' : _itens[i].$1;
+    const ouro = Color(0xFFFFC233);
     return TourAlvo(
       id: i == 6 ? 'home_carteira' : 'nav_$i',
       child: Semantics(
@@ -320,21 +282,20 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => _tocar(i),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            decoration: ShapeDecoration(
-              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: ativo ? const [Color(0xFF2F7BFF), Color(0xFF123C9E)] : const [Color(0xFF0E2458), Color(0xFF081738)]),
-              shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(10), side: BorderSide(color: ativo ? const Color(0xFF9FDBFF) : const Color(0xFF24508F), width: ativo ? 1.8 : 1.2)),
-              shadows: ativo ? const [BoxShadow(color: Color(0xAA3FA2FF), blurRadius: 14)] : const [],
-            ),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Expanded(child: Padding(padding: const EdgeInsets.only(top: 4), child: AnimatedScale(duration: const Duration(milliseconds: 180), scale: ativo ? 1.1 : 0.95, child: Image.asset(_iconeNav[i]!, fit: BoxFit.contain)))),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(2, 1, 2, 4),
-                child: FittedBox(fit: BoxFit.scaleDown, child: Text(rotulo, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Colors.black, blurRadius: 3)]))),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Expanded(
+              child: AnimatedScale(
+                duration: const Duration(milliseconds: 180),
+                scale: ativo ? 1.12 : 0.92,
+                child: Image.asset(_iconeNav[i]!, fit: BoxFit.contain),
               ),
-            ]),
-          ),
+            ),
+            const SizedBox(height: 2),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(rotulo, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: ativo ? ouro : Colors.white)),
+            ),
+          ]),
         ),
       ),
     );
