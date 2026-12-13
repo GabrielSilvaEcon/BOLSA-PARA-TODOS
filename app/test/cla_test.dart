@@ -1053,7 +1053,7 @@ void main() {
       expect(find.text('T\$ 500,00'), findsOneWidget);
       expect(find.text('bora guerra sábado?'), findsOneWidget);   // chat aberto, sem abrir outra tela
       expect(find.widgetWithText(TextField, 'Mensagem'), findsOneWidget);
-      for (final saiu in ['Mural de avisos', 'Mensagens privadas', 'Ranking dos clãs', 'Chat do clã']) {
+      for (final saiu in ['Mural de avisos', 'Mensagens privadas', 'Ranking de Clãs', 'Chat do clã']) {
         expect(find.text(saiu), findsNothing, reason: saiu);
       }
     });

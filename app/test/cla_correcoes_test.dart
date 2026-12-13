@@ -213,7 +213,7 @@ void main() {
       await t.ensureVisible(find.text('Guerra'));
       await t.tap(find.text('Guerra'));
       await t.pumpAndSettle(const Duration(milliseconds: 100));
-      for (final (atalho, titulo) in [('Desafiar outro clã', 'Desafiar clã'), ('Histórico de guerras', 'Histórico de guerras'), ('Ranking e temporada', 'Ranking dos clãs')]) {
+      for (final (atalho, titulo) in [('Desafiar outro clã', 'Desafiar clã'), ('Histórico de guerras', 'Histórico de guerras'), ('Ranking e temporada', 'Ranking de Clãs')]) {
         await t.ensureVisible(find.text(atalho));
         await t.tap(find.text(atalho));
         await t.pumpAndSettle(const Duration(milliseconds: 100));
