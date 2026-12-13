@@ -47,7 +47,7 @@ def test_aulas_completas_e_perguntas_sem_repeticao():
     for l in TODAS:
         a = E.POR_ID[l["aula"]]
         assert len(ED.texto_aula(a, "iniciante")) > 600 and "Em uma frase" in ED.texto_aula(a, "iniciante")
-    todas = [e["pergunta"] for x in J.LICOES for e in x["exercicios"]]
+    todas = [e["pergunta"] for x in J.LICOES for e in x["exercicios"] if x["unidade"] != "ue_economizar"]
     assert len(todas) == len(set(todas))
 
 

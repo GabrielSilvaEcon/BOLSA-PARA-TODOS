@@ -12,6 +12,8 @@ import jornada_conteudo as J
 
 # (id, título, descrição, cor, ícone, arte de fundo do card)
 AREAS = [
+    dict(id="economizar", titulo="Economizar", icone="🐷", cor="#3DDC84", arte="moedas",
+         descricao="Pequenas economias no dia a dia: compras, mercado, casa e o hábito de poupar."),
     dict(id="financas", titulo="Educação financeira", icone="💰", cor="#2DD4A0", arte="moedas",
          descricao="Orçamento, cartão, dívidas, reserva e patrimônio."),
     dict(id="cartoes", titulo="Cartões e milhas", icone="💳", cor="#FF8A3D", arte="loja",

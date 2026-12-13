@@ -856,6 +856,7 @@ class FundoCidade extends StatelessWidget {
 /// Fundo de cada área do Aprender: a ilustração do cartão da área (assets/aprender/areas/<id>.webp) no pé da tela, sumindo para a cor
 /// escura do cartão no alto, para o texto e a trilha ficarem legíveis.
 const _baseArea = {
+  'economizar': Color(0xFF011C1E),
   'financas': Color(0xFF011C1E),
   'cartoes': Color(0xFF0D2E53),
   'investimentos': Color(0xFF0A0B34),
@@ -1148,6 +1149,7 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
   bool _ocupado = false;
   // resposta em montagem
   int? _escolha;
+  final Set<int> _multi = {};
   bool? _vf;
   final List<String> _ordem = [];
   final Map<String, String> _pares = {};
@@ -1182,6 +1184,7 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
 
   void _limpar() {
     _escolha = null;
+    _multi.clear();
     _vf = null;
     _ordem.clear();
     _pares.clear();
@@ -1191,6 +1194,7 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
   Object? get _resposta {
     final t = _ex?['tipo'];
     if (t == 'escolha' || t == 'completar') return _escolha;
+    if (t == 'multipla') return _multi.isEmpty ? null : (_multi.toList()..sort());
     if (t == 'vf') return _vf;
     if (t == 'ordenar') return (_ordem.length == ((_ex?['itens'] as List?)?.length ?? 0)) ? List<String>.from(_ordem) : null;
     if (t == 'pares') return _pares.length == ((_ex?['esquerda'] as List?)?.length ?? 0) ? Map<String, String>.from(_pares) : null;
@@ -1323,7 +1327,7 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
     );
   }
 
-  static const _rotulos = {'escolha': 'Escolha a resposta', 'completar': 'Complete a frase', 'vf': 'Verdadeiro ou falso?', 'ordenar': 'Coloque na ordem', 'pares': 'Ligue os pares'};
+  static const _rotulos = {'escolha': 'Escolha a resposta', 'completar': 'Complete a frase', 'vf': 'Verdadeiro ou falso?', 'ordenar': 'Coloque na ordem', 'pares': 'Ligue os pares', 'multipla': 'Várias respostas'};
 
   /// Pergunta (referência "Escolha a resposta"): o urso espiando, a etiqueta inclinada, o cartão da pergunta e as opções.
   Widget _pergunta(Map ex) {
@@ -1349,6 +1353,7 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
         ),
         const SizedBox(height: 16),
         if (ex['grafico'] is Map) GraficoDidatico(spec: (ex['grafico'] as Map).cast<String, dynamic>()),
+        if ('${ex['instrucao'] ?? ''}'.isNotEmpty) instrucaoQuestao('${ex['instrucao']}', multipla: ex['tipo'] == 'multipla'),
         ..._opcoesDe(ex, null),
       ],
     );
@@ -1366,9 +1371,10 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
     final t = ex['tipo'];
     final travado = r != null;
     final certa = '${r?['certa'] ?? ''}';
+    final certas = ((r?['certas'] as List?) ?? const []).map((e) => '$e').toSet();
     String? estado(String texto, bool escolhida) {
       if (!travado) return escolhida ? 'sel' : null;
-      if (texto == certa) return 'certa';
+      if (texto == certa || certas.contains(texto)) return 'certa';
       if (escolhida) return 'errada';
       return 'apagada';
     }
@@ -1376,6 +1382,12 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
     if (t == 'escolha' || t == 'completar') {
       return [
         for (final (i, o) in ((ex['opcoes'] as List?) ?? const []).indexed) _opcao('$o', estado('$o', _escolha == i), travado ? null : () => setState(() => _escolha = i)),
+      ];
+    }
+    if (t == 'multipla') {
+      return [
+        for (final (i, o) in ((ex['opcoes'] as List?) ?? const []).indexed)
+          _opcao('$o', estado('$o', _multi.contains(i)), travado ? null : () => setState(() => _multi.contains(i) ? _multi.remove(i) : _multi.add(i)), caixa: true),
       ];
     }
     if (t == 'vf') {
@@ -1393,7 +1405,7 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
   }
 
   /// Opção: pílula azul com o círculo à esquerda. Estados: null (livre), sel, certa, errada, apagada.
-  Widget _opcao(String t, String? estado, VoidCallback? f) {
+  Widget _opcao(String t, String? estado, VoidCallback? f, {bool caixa = false}) {
     final (fundo, borda, brilho) = switch (estado) {
       'sel' => (const [Color(0xFF2A62C8), Color(0xFF173E8A)], const Color(0xFF7FD3FF), const Color(0x887FD3FF)),
       'certa' => (const [Color(0xFF1FB45A), Color(0xFF0E7A3A)], const Color(0xFF6BFF8A), const Color(0x886BFF8A)),
@@ -1404,6 +1416,12 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
     final Widget marca = switch (estado) {
       'certa' => _bolinha(const Color(0xFF16A34A), Icons.check_rounded),
       'errada' => _bolinha(const Color(0xFFE5243B), Icons.close_rounded),
+      'sel' when caixa => Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(7), color: const Color(0xFF7FD3FF)),
+          child: const Icon(Icons.check_rounded, size: 22, color: Color(0xFF0B1A47)),
+        ),
       'sel' => Container(
           width: 28,
           height: 28,
@@ -1412,6 +1430,7 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
           child: Container(decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF7FD3FF))),
         ),
       'apagada' => const SizedBox(width: 28),
+      _ when caixa => Container(width: 28, height: 28, decoration: BoxDecoration(borderRadius: BorderRadius.circular(7), border: Border.all(color: const Color(0xFF5BC8FF), width: 3))),
       _ => Container(width: 28, height: 28, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFF5BC8FF), width: 3))),
     };
     return Padding(
@@ -1497,6 +1516,7 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
         ),
         const SizedBox(height: 12),
         if (ex['grafico'] is Map) GraficoDidatico(spec: (ex['grafico'] as Map).cast<String, dynamic>(), altura: 180),
+        if ('${ex['instrucao'] ?? ''}'.isNotEmpty) instrucaoQuestao('${ex['instrucao']}', multipla: ex['tipo'] == 'multipla'),
         ..._opcoesDe(ex, r),
         if (!ok) ...[
           const SizedBox(height: 4),
@@ -2145,3 +2165,20 @@ class _Confete extends CustomPainter {
   @override
   bool shouldRepaint(_Confete o) => o.t != t;
 }
+
+
+/// Instrução do tipo de questão, mostrada antes das alternativas (Economizar): resposta única ou múltipla seleção.
+Widget instrucaoQuestao(String texto, {bool multipla = false}) => Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        color: multipla ? const Color(0x33F7C84A) : const Color(0x333FA8FF),
+        border: Border.all(color: multipla ? const Color(0xFFF7C84A) : const Color(0xFF3FA8FF), width: 1.6),
+      ),
+      child: Row(children: [
+        Icon(multipla ? Icons.checklist_rounded : Icons.radio_button_checked_rounded, color: multipla ? const Color(0xFFF7C84A) : const Color(0xFF7FD3FF)),
+        const SizedBox(width: 10),
+        Expanded(child: Text(texto, style: const TextStyle(fontSize: 14.5, height: 1.3, fontWeight: FontWeight.w700, color: Colors.white))),
+      ]),
+    );

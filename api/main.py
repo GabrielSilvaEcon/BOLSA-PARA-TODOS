@@ -2678,7 +2678,9 @@ def _apr_ex_tela(ex: dict) -> dict:
     out = {"id": ex["id"], "tipo": ex["tipo"], "pergunta": ex["pergunta"]}
     if ex.get("grafico"):                                  # figura didática desenhada pelo app (candles de exemplo)
         out["grafico"] = ex["grafico"]
-    if ex["tipo"] in ("escolha", "completar"):
+    if ex.get("instrucao"):                                # "Escolha apenas UMA…" / "Selecione TODAS…" (antes das alternativas)
+        out["instrucao"] = ex["instrucao"]
+    if ex["tipo"] in ("escolha", "completar", "multipla"):
         out["opcoes"] = list(ex["opcoes"])
     elif ex["tipo"] == "ordenar":
         out["itens"] = JO.embaralhar_itens(ex)
@@ -2805,6 +2807,8 @@ def aprender_responder(r: RespostaApr, q: Quem = Depends(quem)) -> dict:
         raise HTTPException(409, "Essa pergunta já foi respondida.")
     ok, s2 = JO.responder(s, r.resposta)
     out = {"ok": ok, "explicacao": ex.get("explicacao") or "", "certa": JO.resposta_certa_texto(ex)}
+    if ex["tipo"] == "multipla":                         # a tela pinta de verde cada alternativa certa
+        out["certas"] = [str(ex["opcoes"][i]) for i in ex["correta"]]
     if not JO.terminada(s2):
         banco.cfg_gravar(CHAVE_LICAO.format(h=banco._h_conta(q.email)), s2)
         return {**out, **_apr_estado(s2), "fim": None}

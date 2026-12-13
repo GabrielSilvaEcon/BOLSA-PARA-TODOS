@@ -12,7 +12,7 @@ Regras: números de exemplo são HIPOTÉTICOS e dizem isso; nada recomenda compr
 """
 from __future__ import annotations
 
-TIPOS = ("escolha", "completar", "vf", "ordenar", "pares")
+TIPOS = ("escolha", "completar", "vf", "ordenar", "pares", "multipla")
 
 UNIDADES = [
     dict(id="u_inicio", titulo="Primeiros passos", icone="🌱", icone_svg="broto", cor="#2DD4A0",
@@ -110,8 +110,9 @@ import aprender_iniciante as _AB  # noqa: E402
 import aprender_limpeza as _AL
 import aprender_investimentos as _AI  # noqa: E402
 import aprender_trading as _AT  # noqa: E402
+import aprender_economizar as _AEC  # noqa: E402
 
-MODULOS_NOVOS = (_AF, _AC, _AI, _AT, _AK, _AE, _ACPA, _ACPR, _ACPI, _AB)
+MODULOS_NOVOS = (_AEC, _AF, _AC, _AI, _AT, _AK, _AE, _ACPA, _ACPR, _ACPI, _AB)
 _E.FONTES.update(_AB.FONTES_NOVAS)
 for _m in MODULOS_NOVOS:
     UNIDADES.extend(_m.UNIDADES)

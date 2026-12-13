@@ -98,6 +98,8 @@ def corrigir(ex: dict, resposta) -> bool:
             return isinstance(resposta, int) and not isinstance(resposta, bool) and resposta == ex["correta"]
         if t == "vf":
             return isinstance(resposta, bool) and resposta is ex["correta"]
+        if t == "multipla":                               # todas as certas e nenhuma errada
+            return isinstance(resposta, list) and all(isinstance(i, int) and not isinstance(i, bool) for i in resposta) and set(resposta) == set(ex["correta"])
         if t == "ordenar":
             return list(resposta) == list(ex["itens"])
         if t == "pares":
@@ -136,6 +138,8 @@ def resposta_certa_texto(ex: dict) -> str:
         return str(ex["opcoes"][ex["correta"]])
     if t == "vf":
         return "Verdadeiro" if ex["correta"] else "Falso"
+    if t == "multipla":
+        return "\n".join(str(ex["opcoes"][i]) for i in ex["correta"])
     if t == "ordenar":
         return " → ".join(ex["itens"])
     return "; ".join(f"{a} = {b}" for a, b in ex["pares"])
