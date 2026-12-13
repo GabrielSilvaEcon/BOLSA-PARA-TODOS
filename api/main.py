@@ -2949,6 +2949,13 @@ def _ethereum_hoje():
     return {"rotulo": "Ethereum", "valor": "R$ " + IP._num(c[0], 0), "var": c[1]} if c else None
 
 
+@app.get("/noticias")
+def noticias_ver(tema: str | None = None, q: Quem = Depends(quem)) -> dict:
+    """Notícias do mercado (Google Notícias, últimos 7 dias), agrupadas por acontecimento e ordenadas por relevância. `tema` filtra (juros, cripto…)."""
+    import noticias_api as NA
+    return NA.noticias(tema)
+
+
 @app.get("/mercado")
 def mercado(q: Quem = Depends(quem)) -> dict:
     """Tela Mercado: Mercado hoje (Ibovespa, dólar, bitcoin e índice do medo), os tipos de ativo e as ações populares."""
