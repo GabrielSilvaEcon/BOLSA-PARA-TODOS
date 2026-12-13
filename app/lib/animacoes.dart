@@ -124,6 +124,7 @@ class _ReflexoState extends State<Reflexo> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     if (_parado(context)) return widget.child;
     return Stack(
+      fit: StackFit.passthrough,                     // o filho recebe o mesmo tamanho que o Reflexo recebeu (não encolhe até o conteúdo)
       children: [
         widget.child,
         Positioned.fill(

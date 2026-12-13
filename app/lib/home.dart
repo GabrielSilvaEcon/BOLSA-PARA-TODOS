@@ -236,6 +236,8 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
         aoTocar: f,
         brilho: borda,
         child: Container(
+          width: double.infinity,                    // o botão ocupa o espaço reservado (mesmo tamanho para todos), o ícone se ajusta dentro
+          height: double.infinity,
           decoration: ShapeDecoration(
             gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cores),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: borda, width: 3)),
