@@ -164,16 +164,14 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
         width: w,
         height: hTotal,
         child: Stack(children: [
-          // fundo: o touro e o urso frente a frente no palco, com o gráfico atrás
-          const Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Color(0xFF01081C),
-                  image: DecorationImage(image: AssetImage('assets/home2/fundo_touro_urso.webp'), fit: BoxFit.fitWidth, alignment: Alignment(0, 0.6)),
-                ),
-              ),
-            ),
+          // fundo: o touro e o urso frente a frente no palco, com o gráfico atrás; o palco fica logo acima dos três botões
+          const Positioned.fill(child: ColoredBox(color: Color(0xFF0A1430))),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: g.topoBaixo - w * 1150 / 941,
+            height: w * 1672 / 941,
+            child: IgnorePointer(child: Image.asset('assets/home2/fundo_touro_urso.webp', fit: BoxFit.fill)),
           ),
           // tocar na arena abre a torre de degraus da liga (Divisões)
           Positioned(left: p.x, top: p.y, width: p.larg, height: p.alt, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _tocarArena)),
@@ -206,17 +204,18 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
   Widget _lateral(String icone, String rotulo, VoidCallback f, {int aviso = 0}) => Pressionavel(
         aoTocar: f,
         brilho: const Color(0xFF8FE3FF),
-        child: Stack(clipBehavior: Clip.none, children: [
+        child: Stack(clipBehavior: Clip.none, fit: StackFit.expand, children: [
           Reflexo(raio: 20, intervalo: const Duration(milliseconds: 6500), atraso: Duration(milliseconds: rotulo.length * 300), child: Container(
             decoration: ShapeDecoration(
               gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xE6122A5C), Color(0xE60A1838)]),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xFF2E5FB0), width: 1.6)),
               shadows: const [BoxShadow(color: Color(0x66000000), blurRadius: 10, offset: Offset(0, 3))],
             ),
-            padding: const EdgeInsets.fromLTRB(6, 6, 6, 4),
+            padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
             child: Column(children: [
               Expanded(child: Image.asset(icone, fit: BoxFit.contain)),
-              FittedBox(fit: BoxFit.scaleDown, child: Text(rotulo, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.white, shadows: contornoHud))),
+              const SizedBox(height: 3),
+              FittedBox(fit: BoxFit.scaleDown, child: Text(rotulo, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white))),
             ]),
           )),
           if (aviso > 0)
@@ -242,12 +241,16 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: borda, width: 3)),
             shadows: [BoxShadow(color: borda.withValues(alpha: 0.55), blurRadius: 18)],
           ),
-          padding: const EdgeInsets.fromLTRB(6, 6, 6, 5),
+          padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
           child: Column(children: [
-            Expanded(child: Image.asset(icone, fit: BoxFit.contain)),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(rotulo, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white, shadows: escuro ? const [Shadow(color: Color(0xFF5A3200), blurRadius: 4, offset: Offset(0, 1.5))] : contornoHud)),
+            Expanded(flex: 6, child: Image.asset(icone, fit: BoxFit.contain)),
+            const SizedBox(height: 4),
+            Expanded(
+              flex: 4,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(rotulo, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white, shadows: [Shadow(color: escuro ? const Color(0xFF7A4300) : Colors.black54, blurRadius: 4, offset: const Offset(0, 1.5))])),
+              ),
             ),
           ]),
         ),
