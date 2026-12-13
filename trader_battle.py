@@ -1056,6 +1056,19 @@ def _rotulos(p: dict, jog: str) -> dict:
     return {j: ("Você" if j == jog else _rot(p, j, n)) for n, j in enumerate(p["jogadores"], 1)}
 
 
+def leitura_adversario(p: dict, jog: str) -> dict | None:
+    """No fim: os desenhos do primeiro adversário (pessoa ou bot) conferidos contra o gráfico, para a aba Análise comparar. Sem e-mail, só o rótulo."""
+    if not p.get("jogadores"):
+        return None
+    rot = _rotulos(p, jog)
+    for j in p["jogadores"]:
+        if j == jog:
+            continue
+        r = (p.get("resultados") or {}).get(_chave(1, j)) or {}
+        return {"nome": rot.get(j, "Adversário"), "leitura": r.get("leitura")}
+    return None
+
+
 def placar_rodada(p: dict, jog: str) -> list[dict]:
     """Pontos e retorno de cada jogador na rodada ATUAL já fechada (só existe depois do fechamento; nada do futuro)."""
     rot, out = _rotulos(p, jog), []

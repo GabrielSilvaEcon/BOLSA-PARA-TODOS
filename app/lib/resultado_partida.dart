@@ -151,6 +151,7 @@ class ResultadoPartidaTela extends StatefulWidget {
 
 class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with SingleTickerProviderStateMixin {
   final _pc = PageController();
+  final _chaveTela = GlobalKey();
   // Os números sobem até o valor final (lucro, pontos, troféus) e a barra da divisão anda de onde estava até onde chegou.
   late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1700));
   int _pag = 0;
@@ -518,7 +519,11 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
           SafeArea(
           child: Column(children: [
             Expanded(
-              child: PageView(
+              child: RepaintBoundary(
+                key: _chaveTela,
+                child: DecoratedBox(
+                decoration: const BoxDecoration(color: Color(0xFF0A1638), image: DecorationImage(image: AssetImage('assets/fundo_app.webp'), fit: BoxFit.cover)),
+                child: PageView(
                 controller: _pc,
                 onPageChanged: (i) => setState(() => _pag = i),
                 children: [
@@ -527,6 +532,8 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                   if (temAnalise) _pagina([const SizedBox(height: 10), AnaliseDesenhos(fim: widget.fim!, tela: widget.tela!)]),
                   if (raiox.isNotEmpty) _pagina([const SizedBox(height: 10), _raiox(raiox)]),
                 ],
+              ),
+              ),
               ),
             ),
             Padding(
@@ -603,7 +610,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
               child: Material(
                 color: const Color(0x66000000),
                 shape: const CircleBorder(),
-                child: IconButton(tooltip: 'Compartilhar o resultado', onPressed: () => abrirCompartilhar(context, r), icon: const Icon(Icons.ios_share_rounded, color: Colors.white)),
+                child: IconButton(tooltip: 'Compartilhar o resultado', onPressed: () => _pag == 0 ? abrirCompartilhar(context, r) : compartilharTela(context, _chaveTela, r), icon: const Icon(Icons.ios_share_rounded, color: Colors.white)),
               ),
             ),
           ),

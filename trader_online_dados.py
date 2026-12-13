@@ -39,6 +39,16 @@ class ErroSala(ValueError):
     """Mensagem pronta para mostrar ao jogador."""
 
 
+def marcas_do_bot(cen: dict, rnd: random.Random) -> dict:
+    """O bot também desenha como uma pessoa: suporte na mínima e resistência na máxima recentes da análise, com um pouco de imprecisão."""
+    an = cen["candles"][max(0, cen["n_analise"] - 40):cen["n_analise"]]
+    if not an:
+        return {}
+    lo, hi = min(c["l"] for c in an), max(c["h"] for c in an)
+    folga = (hi - lo) * 0.04
+    return {"niveis": [{"preco": round(lo + rnd.uniform(-folga, folga), 2), "papel": "suporte"}, {"preco": round(hi + rnd.uniform(-folga, folga), 2), "papel": "resistencia"}]}
+
+
 def _iso(t: float) -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(t)) + f".{int((t % 1) * 1000):03d}Z"
 
@@ -533,7 +543,8 @@ def iniciar(pid: str, email: str, agora: float | None = None) -> dict:
                 rnd = random.Random(int(j.get("semente") or semente) + 7)
                 certo = plano["direcao"]                                  # estratégia como a de uma pessoa: tipo variado e, às vezes, o lado errado
                 lado = certo if rnd.random() < nivel["acerto"] else ("baixa" if certo == "alta" else "alta")
-                TB.salvar_estrategia(n["p"], j["email"], {"direcao": lado, "tipo": rnd.choice(("continuacao", "continuacao", "reversao", "rompimento")), "confianca": rnd.randint(2, 4)}, None, ref, agora)
+                TB.salvar_estrategia(n["p"], j["email"], {"direcao": lado, "tipo": rnd.choice(("continuacao", "continuacao", "reversao", "rompimento")), "confianca": rnd.randint(2, 4)},
+                                     marcas_do_bot(cen, rnd), ref, agora)
             return n
         cen = TD.escolher(tf, semente, rodadas=TB.FORMATOS[formato]) if formato in TB.FORMATOS else TD.escolher(tf, semente)
         n = copy.deepcopy(d)
