@@ -1,0 +1,54 @@
+"""Clãs · dados de teste (só administradores): cria jogadores fictícios, um clã adversário com 5 membros e põe 5 fictícios no clã do admin.
+Usa o fluxo real (criar/entrar com depósito), então tudo fica igual a um clã de verdade. Pode ser chamado de novo sem duplicar nada."""
+from datetime import datetime, timezone
+
+import banco
+import clan_servico as S
+
+DOMINIO = "@teste.tickerhunters"
+DEPOSITO = 20_000                                   # T$ 200,00 por jogador fictício
+MEUS = ["Ana Touro", "Beto Candle", "Carla Pivô", "Davi Suporte", "Eva Rompimento"]
+RIVAIS = ["Lobo Short", "Mia Gap", "Nico Stop", "Olga Topo", "Paulo Fundo"]
+RIVAL = {"nome": "Ursos de Teste", "sigla": "URS", "lema": "Clã fictício para testar guerras",
+         "descricao": "Clã de teste criado pela administração.", "publico": True, "deposito_minimo": 10_000}
+
+
+def _email(nome: str) -> str:
+    return "teste." + S.norm(nome).replace(" ", ".") + DOMINIO
+
+
+def _conta(nome: str, agora: str) -> str:
+    e = _email(nome)
+    if not banco._selecionar("contas", {"email": e}, ["id"], limite=1):
+        banco._inserir("contas", {"id": "teste-" + e.split("@")[0], "email": e, "nome": nome, "papel": "usuario", "status": "ativa",
+                                  "email_verificado": 1, "provedor": "teste", "criado_em": agora})
+    return e
+
+
+def semear(email_admin: str, agora: datetime | None = None) -> dict:
+    agora = agora or datetime.now(timezone.utc)
+    iso = S._iso(agora)
+    meu = S.meu_cla(email_admin)
+    if not meu:
+        raise S.ErroCla("Você precisa estar em um clã para receber os membros de teste.")
+    meu_id = meu.get("clan_id") or meu.get("id")
+    # 1) clã adversário: o primeiro fictício funda, os outros 4 entram
+    rivais = [_conta(n, iso) for n in RIVAIS]
+    rival = S.meu_cla(rivais[0])
+    rival_id = (rival.get("clan_id") or rival.get("id")) if rival else S.criar(rivais[0], RIVAL, DEPOSITO, "teste-rival", agora)["clan_id"]
+    for e in rivais[1:]:
+        if not S.meu_cla(e):
+            S.entrar(rival_id, e, DEPOSITO, "teste", agora)
+    # 2) 5 fictícios no clã do admin (entram como convidados, valendo mesmo se o clã for fechado)
+    novos = 0
+    for n in MEUS:
+        e = _conta(n, iso)
+        if S.meu_cla(e):
+            continue
+        if not banco._selecionar("clan_invites", {"clan_id": meu_id, "para_email": e, "estado": "pendente"}, ["id"], limite=1):
+            banco._inserir("clan_invites", {"id": f"teste|{meu_id}|{e}", "clan_id": meu_id, "de_email": email_admin, "para_email": e,
+                                            "estado": "pendente", "criado_em": iso, "expira_em": S._iso(agora.replace(year=agora.year + 1))})
+        S.entrar(meu_id, e, DEPOSITO, "teste", agora)
+        novos += 1
+    return {"meu_cla": meu_id, "novos_no_meu_cla": novos, "cla_rival": rival_id, "nome_rival": RIVAL["nome"],
+            "membros_meu_cla": (S.cla(meu_id) or {}).get("membros"), "membros_rival": (S.cla(rival_id) or {}).get("membros")}

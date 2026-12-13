@@ -74,6 +74,20 @@ class _ContaTelaState extends State<ContaTela> {
     super.dispose();
   }
 
+  Future<void> _clasTeste() async {
+    setState(() => _ocupado = true);
+    String msg;
+    try {
+      final r = await widget.api.post('/admin/cla/teste', {});
+      msg = 'Pronto! Seu clã tem ${r['membros_meu_cla']} membros e o clã "${r['nome_rival']}" tem ${r['membros_rival']}.';
+    } catch (e) {
+      msg = 'Não deu: $e';
+    }
+    if (!mounted) return;
+    setState(() => _ocupado = false);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
   Future<void> _carregar() async {
     try {
       final r = await widget.api.get('/conta');
@@ -213,6 +227,12 @@ class _ContaTelaState extends State<ContaTela> {
                         onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BancoPerguntasTela(api: widget.api))),
                         icon: const Icon(Icons.fact_check_rounded),
                         label: const Text('Banco de perguntas do Aprender'),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: _ocupado ? null : _clasTeste,
+                        icon: const Icon(Icons.groups_rounded),
+                        label: const Text('Criar clãs de teste'),
                       ),
                     ]),
                   _caixa('Segurança', Icons.lock_rounded, _verde, [
