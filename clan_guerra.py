@@ -89,6 +89,9 @@ def desafiar(clan_a: str, autor: str, clan_b: str, formato: int, agora: datetime
     agora, cfg = _agora(agora), config()
     if formato not in (5, 10, 20):
         raise S.ErroCla("Formato inválido (5×5, 10×10 ou 20×20).")
+    precisa = formato * cfg["graficos_por_jogador"]                # cada posição do clã joga gráficos próprios: sem repetir entre colegas
+    if len(fonte_cenarios(cfg["corrida"])) < precisa:
+        raise S.ErroCla(f"Ainda não há gráficos suficientes para uma guerra {formato}×{formato} sem repetir gráficos entre membros do clã. Tente um formato menor.")
     if clan_a == clan_b:
         raise S.ErroCla("Escolha outro clã.")
     ma = S.membro(clan_a, autor)
