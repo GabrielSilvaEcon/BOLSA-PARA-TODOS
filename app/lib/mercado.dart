@@ -480,20 +480,34 @@ class _MercadoTelaState extends State<MercadoTela> {
 
   /// Herói da referência: touro x urso, "Comece sua análise!" e o campo de busca logo abaixo, sumindo no fundo.
   Widget _heroi() => Column(children: [
-        ShaderMask(
-          shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Colors.white, Colors.transparent], stops: [0, 0.7, 1]).createShader(r),
-          blendMode: BlendMode.dstIn,
-          child: AspectRatio(aspectRatio: 1055 / (382 * 0.62), child: Image.asset('assets/mercado/heroi_arte.webp', fit: BoxFit.cover)),
-        ),
-        Transform.translate(
-          offset: const Offset(0, -26),
-          child: Column(children: [
-            const Text('Comece sua análise!', textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Colors.black87, blurRadius: 6)])),
-            const Text('Avalie se o ativo está bom ou ruim', textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, color: Color(0xFFC9D6F5), shadows: [Shadow(color: Colors.black87, blurRadius: 4)])),
-            const SizedBox(height: 10),
-            Padding(padding: const EdgeInsets.symmetric(horizontal: 26), child: _campoBusca()),
+        SizedBox(
+          height: 190,
+          child: Stack(children: [
+            // a lupa sobre o gráfico, à direita, sumindo para a esquerda
+            Positioned(
+              right: -8,
+              top: 0,
+              bottom: 0,
+              width: 280,
+              child: ShaderMask(
+                shaderCallback: (r) => const LinearGradient(colors: [Colors.transparent, Colors.white, Colors.white], stops: [0, 0.35, 1]).createShader(r),
+                blendMode: BlendMode.dstIn,
+                child: Image.asset('assets/mercado/heroi_lupa.webp', fit: BoxFit.cover, alignment: const Alignment(0.4, 0)),
+              ),
+            ),
+            const Positioned(
+              left: 14,
+              bottom: 18,
+              width: 200,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Comece sua análise!', style: TextStyle(fontSize: 26, height: 1.05, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Colors.black87, blurRadius: 8)])),
+                SizedBox(height: 6),
+                Text('Pesquise, estude e evolua no mercado financeiro.', style: TextStyle(fontSize: 13.5, color: Color(0xFFC9D6F5), shadows: [Shadow(color: Colors.black87, blurRadius: 4)])),
+              ]),
+            ),
           ]),
         ),
+        Padding(padding: const EdgeInsets.fromLTRB(8, 4, 8, 6), child: _campoBusca()),
       ]);
 
   static const _visualDestaque = {
@@ -516,8 +530,8 @@ class _MercadoTelaState extends State<MercadoTela> {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
         gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF0142146), Color(0xF00B1433)]),
-        border: Border.all(color: const Color(0xFF34467A), width: 1.4),
-        boxShadow: const [BoxShadow(color: Color(0x66000814), blurRadius: 8, offset: Offset(0, 3))],
+        border: Border.all(color: (v is num ? (v >= 0 ? _verde : _vermelho) : const Color(0xFF34467A)).withValues(alpha: 0.45), width: 1.4),
+        boxShadow: [BoxShadow(color: (v is num ? (v >= 0 ? _verde : _vermelho) : const Color(0xFF000814)).withValues(alpha: 0.18), blurRadius: 10, offset: const Offset(0, 3))],
       ),
       child: Stack(children: [
         Positioned(left: 0, right: 0, bottom: 0, height: 40, child: CustomPaint(painter: _Tendencia(v is num ? (v >= 0 ? _verde : _vermelho) : cor, sobe))),
