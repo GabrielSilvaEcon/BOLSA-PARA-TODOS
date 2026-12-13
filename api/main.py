@@ -4511,6 +4511,18 @@ def admin_eu(q: Quem = Depends(quem)) -> dict:
     return {"admin": contas.papel_da_conta(q.conta or {}) == "admin"}
 
 
+@app.post("/admin/cla/teste")
+def admin_cla_teste(q: Quem = Depends(quem)) -> dict:
+    """Só para testes: cria o clã fictício 'Ursos de Teste' (5 membros) e põe 5 jogadores fictícios no clã do admin."""
+    _exigir_admin(q)
+    import clan_servico as S
+    import clan_teste
+    try:
+        return clan_teste.semear(q.email)
+    except S.ErroCla as e:
+        raise HTTPException(400, str(e))
+
+
 @app.get("/admin/aprender/banco")
 def admin_aprender_banco(q: Quem = Depends(quem)) -> dict:
     """Painel do banco de perguntas do Aprender: totais por área e por situação da fonte."""
