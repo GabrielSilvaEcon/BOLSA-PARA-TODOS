@@ -222,7 +222,7 @@ class _ClaInicioState extends State<ClaInicio> {
       );
 
   Widget _botaoHub(Key k, String icone, String titulo, String resumo, VoidCallback aoTocar) {
-    final forma = BeveledRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: ClaCores.ouro, width: 1.5));
+    final forma = BeveledRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: ClaCores.ouro, width: 2.5));
     return Material(
       key: k,
       color: ClaCores.painel,
@@ -236,11 +236,11 @@ class _ClaInicioState extends State<ClaInicio> {
           padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
           child: Stack(children: [
             Column(mainAxisSize: MainAxisSize.min, children: [
-              Image.asset('assets/cla/$icone.webp', height: 40, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.shield_rounded, color: ClaCores.ouro, size: 34)),
+              Image.asset('assets/cla/$icone.webp', height: 58, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.shield_rounded, color: ClaCores.ouro, size: 34)),
               const SizedBox(height: 6),
-              FittedBox(fit: BoxFit.scaleDown, child: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
+              FittedBox(fit: BoxFit.scaleDown, child: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 19))),
               const SizedBox(height: 2),
-              Text(resumo, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(color: ClaCores.texto2, fontSize: 12)),
+              Text(resumo, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(color: ClaCores.neon, fontSize: 12.5, fontWeight: FontWeight.w700)),
             ]),
             const Positioned(right: 0, bottom: 0, child: Icon(Icons.chevron_right_rounded, color: ClaCores.roxoSuave, size: 20)),
           ]),
@@ -284,14 +284,14 @@ class _ClaInicioState extends State<ClaInicio> {
       _botaoHub(const ValueKey('hub_reserva'), 'kit_icone_bau', 'Reserva', _resumoReserva, () => _abrir(ClaReserva(api: _c, clanId: id))),
     ];
     final chat = ClaChat(api: _c, clanId: id, eu: eu, nomes: nomes, moderador: gerencia, embutido: true);
-    final moldura = BeveledRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: ClaCores.ouro, width: 1.5));
+    final moldura = BeveledRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: ClaCores.neon, width: 2));
     final caixaChat = Material(
       color: ClaCores.painel,
       shape: moldura,
       clipBehavior: Clip.antiAlias,
       child: Stack(children: [
         // o salão de tochas e estandartes no fundo, escurecido para as mensagens continuarem legíveis
-        Positioned.fill(child: Image.asset('assets/cla/kit_salao.webp', fit: BoxFit.cover, color: const Color(0xAA0D0A1A), colorBlendMode: BlendMode.darken, errorBuilder: (_, __, ___) => const SizedBox.shrink())),
+        Positioned.fill(child: Image.asset('assets/cla/kit_salao.webp', fit: BoxFit.cover, color: const Color(0xCC071433), colorBlendMode: BlendMode.darken, errorBuilder: (_, __, ___) => const SizedBox.shrink())),
         chat,
       ]),
     );
@@ -494,7 +494,7 @@ class _CabecalhoBusca extends StatelessWidget {
                 ]),
               ),
             ),
-            const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xF20D0A1A), Color(0xB30D0A1A), Color(0x000D0A1A)], stops: [0, .5, .85], begin: Alignment.centerLeft, end: Alignment.centerRight))),
+            const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xF2071433), Color(0xB3071433), Color(0x00071433)], stops: [0, .5, .85], begin: Alignment.centerLeft, end: Alignment.centerRight))),
             Padding(
               padding: EdgeInsets.fromLTRB(16, 8, caixa.maxWidth * .42, 8),
               child: const Align(alignment: Alignment.centerLeft, child: Text('Encontre o clã ideal para fazer parte de grandes conquistas. Junte-se a outros jogadores e mostre sua força no mercado!', style: TextStyle(color: ClaCores.texto2, fontSize: 13, height: 1.3))),
