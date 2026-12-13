@@ -549,13 +549,14 @@ void main() {
         final api = ApiFalsa({'GET /clas/c1/guerras/atual': (_) => {'guerra': guerra('finalizada', extra: {'vencedor': venc, 'resultado': {'criterio': 'pontuação total'}})}});
         await montar(t, hub(api));
         await t.pump(const Duration(milliseconds: 100));
-        expect(find.text(titulo), findsOneWidget);
+        expect(find.byWidgetPredicate((w) => w is Image && w.semanticLabel == titulo), findsOneWidget);
         expect(find.textContaining('Recompensas em T\$ estão desativadas'), findsOneWidget);
       }
       final anul = ApiFalsa({'GET /clas/c1/guerras/atual': (_) => {'guerra': guerra('anulada', extra: {'resultado': {'criterio': 'participação mínima de 60% não atingida'}})}});
       await montar(t, hub(anul));
       await t.pump(const Duration(milliseconds: 100));
-      expect(find.text('Guerra anulada'), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is Image && w.semanticLabel == 'Guerra anulada'), findsOneWidget);
+      expect(find.text('Motivo'), findsOneWidget);
       final ret = ApiFalsa({'GET /clas/c1/guerras/atual': (_) => {'guerra': guerra('finalizada', extra: {'vencedor': 'c1', 'liberacao_financeira': 'retida_investigacao'})}});
       await montar(t, hub(ret));
       await t.pump(const Duration(milliseconds: 100));
@@ -588,9 +589,10 @@ void main() {
       });
       await montar(t, ClaGuerraHistorico(api: api, cla: ClaApi(api), clanId: 'c1'));
       await t.pump(const Duration(milliseconds: 100));
-      expect(find.text('contra Águias'), findsOneWidget);
-      expect(find.text('Vitória'), findsOneWidget);
-      expect(find.text('Anulada'), findsOneWidget);
+      expect(find.text('Águias'), findsOneWidget);
+      expect(find.text('VITÓRIA'), findsOneWidget);
+      expect(find.text('ANULADA'), findsOneWidget);
+      expect(find.text('Guerra #2'), findsOneWidget);
       expect(find.textContaining('Primeira vitória'), findsOneWidget);
     });
 
