@@ -30,7 +30,7 @@ CONFIG_PADRAO = {
     "margem_fim_s": 30,                      # folga no fim da janela: não se inicia gráfico que não caiba (duração do gráfico + margem)
     "min_participacao_pct": 60.0,            # por clã, sobre os gráficos esperados
     "min_partidas_jogador": 3,               # para o jogador receber recompensa em T$
-    "fecha_escalacao": {"dia": 4, "hora": 20},   # sexta (weekday 4) 20h Brasília
+    "escalacao_h": 24,                       # horas, a partir do desafio, para aceitar e escalar; depois Dia 1 (24 h) e Dia 2 (24 h)
     "nova_conta_dias": 7,                    # só entra na escalação quem tem 7+ dias no clã (anti "conta de ocasião")
     "pontos_permanentes": {"vitoria": 30, "empate": 15, "derrota": 10},     # progressão do clã (nível); nunca altera a Reserva
     "pontos_temporada": {"vitoria": 3, "empate": 1, "derrota": 0},
@@ -49,17 +49,15 @@ def _brt(d: datetime) -> datetime:
     return d.astimezone(BRT)
 
 
-def semana_alvo(agora: datetime, cfg: dict | None = None) -> dict | None:
-    """Janela da PRÓXIMA guerra para quem desafia/aceita agora, ou None se a escalação já fechou. A guerra roda de sábado 00:00 a segunda 00:00 (48 h)."""
-    c = (cfg or CONFIG_PADRAO)["fecha_escalacao"]
-    b = _brt(agora)
-    seg_ = (b - timedelta(days=b.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
-    fecha = seg_ + timedelta(days=c["dia"], hours=c["hora"])
-    if b >= fecha:
-        return None
-    sab = seg_ + timedelta(days=5)
-    return {"fecha_escalacao": fecha.astimezone(timezone.utc), "sabado": sab.astimezone(timezone.utc), "domingo": (sab + timedelta(days=1)).astimezone(timezone.utc),
-            "fim": (sab + timedelta(days=2)).astimezone(timezone.utc), "semana": f"{sab.isocalendar()[0]}-W{sab.isocalendar()[1]:02d}"}
+def semana_alvo(agora: datetime, cfg: dict | None = None) -> dict:
+    """Janela da guerra contada A PARTIR DO DESAFIO (sem dia fixo da semana): `escalacao_h` horas para aceitar e escalar,
+    depois o Dia 1 (24 h) e o Dia 2 (24 h). As chaves 'sabado'/'domingo' são o Dia 1/Dia 2 (nomes internos mantidos)."""
+    h = int((cfg or CONFIG_PADRAO).get("escalacao_h", CONFIG_PADRAO["escalacao_h"]))
+    a = agora.astimezone(timezone.utc).replace(microsecond=0)
+    fecha = a + timedelta(hours=h)
+    ini = _brt(fecha)
+    return {"fecha_escalacao": fecha, "sabado": fecha, "domingo": fecha + timedelta(days=1), "fim": fecha + timedelta(days=2),
+            "semana": f"{ini.isocalendar()[0]}-W{ini.isocalendar()[1]:02d}"}
 
 
 def fase_no_tempo(janela: dict, agora: datetime) -> str:

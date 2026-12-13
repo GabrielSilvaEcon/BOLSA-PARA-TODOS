@@ -527,10 +527,10 @@ void main() {
       final api = ApiFalsa({'GET /clas/c1/guerras/atual': (_) => {'guerra': guerra('sabado')}});
       await montar(t, hub(api), tela: const Size(390, 1800));
       await t.pump(const Duration(milliseconds: 100));
-      expect(find.textContaining('SÁBADO ·'), findsOneWidget);
+      expect(find.textContaining('DIA 1 ·'), findsOneWidget);
       expect(find.text('410.5'), findsOneWidget);
       expect(find.text('Jogar próximo gráfico (3 jogados)'), findsOneWidget);
-      expect(find.text('CLASSIFICAÇÃO DE SÁBADO DO CLÃ'), findsOneWidget);
+      expect(find.text('CLASSIFICAÇÃO DO DIA 1 DO CLÃ'), findsOneWidget);
       expect(find.text('1º'), findsOneWidget); // bia (190,5) lidera
     });
 
@@ -538,10 +538,10 @@ void main() {
       final api = ApiFalsa({'GET /clas/c1/guerras/atual': (_) => {'guerra': guerra('domingo', extra: {'classificados_domingo': ['bia@x']})}});
       await montar(t, hub(api), tela: const Size(390, 1800));
       await t.pump(const Duration(milliseconds: 100));
-      expect(find.textContaining('DOMINGO ·'), findsOneWidget);
-      expect(find.text('Você não está entre os classificados para o domingo.'), findsOneWidget);
+      expect(find.textContaining('DIA 2 ·'), findsOneWidget);
+      expect(find.text('Você não está entre os classificados para o Dia 2.'), findsOneWidget);
       expect(find.textContaining('Jogar próximo gráfico'), findsNothing);
-      expect(find.text('CLASSIFICADOS PARA O DOMINGO'), findsOneWidget);
+      expect(find.text('CLASSIFICADOS PARA O DIA 2'), findsOneWidget);
     });
 
     testWidgets('resultado final: vitória, derrota, anulada e retenção financeira (resultado esportivo separado)', (t) async {
@@ -1061,7 +1061,7 @@ void main() {
     testWidgets('guerra em andamento aparece no botão; reserva sem conta mostra "Sem aplicação"', (t) async {
       await montar(t, ClaInicio(api: servidor(guerra: {'estado': 'sabado'}, reservaAberta: false)), tela: const Size(390, 900));
       await t.pump(const Duration(milliseconds: 200));
-      expect(find.text('Sábado: em jogo'), findsOneWidget);
+      expect(find.text('Dia 1: em jogo'), findsOneWidget);
       expect(find.text('Sem aplicação'), findsOneWidget);
     });
 

@@ -13,21 +13,18 @@ def fin(pnl, ops):
     return {"pnl": pnl, "n_ops": len(ops), "ops": [{"pnl": x} for x in ops]}
 
 
-def test_calendario_sexta_20h_fecha_e_guerra_dura_48h():
-    seg = datetime(2026, 3, 2, 10, tzinfo=BRT)                                  # segunda
-    j = G.semana_alvo(seg)
-    assert j["sabado"] == datetime(2026, 3, 7, 0, tzinfo=BRT) and j["fim"] - j["sabado"] == timedelta(hours=48)
-    assert j["fecha_escalacao"] == datetime(2026, 3, 6, 20, tzinfo=BRT)
-    assert G.semana_alvo(datetime(2026, 3, 6, 19, 59, tzinfo=BRT)) is not None
-    assert G.semana_alvo(datetime(2026, 3, 6, 20, 0, tzinfo=BRT)) is None       # depois da sexta 20h: sem novos desafios
-    assert G.semana_alvo(datetime(2026, 3, 7, 12, tzinfo=BRT)) is None
-    assert G.semana_alvo(datetime(2026, 3, 9, 0, 1, tzinfo=BRT))["sabado"] == datetime(2026, 3, 14, 0, tzinfo=BRT)       # segunda seguinte: próxima semana
+def test_calendario_conta_a_partir_do_desafio_em_qualquer_dia():
+    for d in (datetime(2026, 3, 2, 10, tzinfo=BRT), datetime(2026, 3, 6, 21, tzinfo=BRT), datetime(2026, 3, 8, 15, tzinfo=BRT)):   # segunda, sexta à noite, domingo
+        j = G.semana_alvo(d)
+        assert j["fecha_escalacao"] == d + timedelta(hours=24) and j["sabado"] == j["fecha_escalacao"]
+        assert j["domingo"] - j["sabado"] == timedelta(hours=24) and j["fim"] - j["sabado"] == timedelta(hours=48)
 
 
 def test_fases_no_tempo():
-    j = G.semana_alvo(datetime(2026, 3, 2, tzinfo=BRT))
-    f = lambda d: G.fase_no_tempo(j, datetime(2026, 3, d[0], d[1], tzinfo=BRT))
-    assert [f((5, 12)), f((6, 21)), f((7, 0)), f((7, 23)), f((8, 0)), f((8, 23)), f((9, 0))] == ["escalacao", "pre", "sabado", "sabado", "domingo", "domingo", "apurando"]
+    t0 = datetime(2026, 3, 6, 20, tzinfo=BRT)                                   # desafio numa sexta 20h
+    j = G.semana_alvo(t0)
+    f = lambda h: G.fase_no_tempo(j, t0 + timedelta(hours=h))
+    assert [f(1), f(23), f(24), f(47), f(48), f(71), f(72)] == ["escalacao", "escalacao", "sabado", "sabado", "domingo", "domingo", "apurando"]
 
 
 def test_drawdown_da_curva_acumulada():

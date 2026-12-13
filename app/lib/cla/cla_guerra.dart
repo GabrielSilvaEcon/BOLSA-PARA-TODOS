@@ -128,7 +128,7 @@ class _ClaGuerraHubState extends State<ClaGuerraHub> {
     final estado = g['estado'] as String;
     final placar = g['placar'] as Map?;
     final (rotTempo, alvo) = switch (estado) { 'desafio' || 'escalacao' => ('Começa em:', g['inicio'] as String?), 'sabado' => ('Próximo dia em:', g['fim'] as String?), 'domingo' => ('Termina em:', g['fim'] as String?), _ => ('', null) };
-    final rotEstado = switch (estado) { 'desafio' => 'Desafio', 'escalacao' => 'Escalação', 'sabado' => 'Em andamento - Sábado', 'domingo' => 'Em andamento - Domingo', 'apurando' => 'Apurando resultado', 'anulada' => 'Anulada', _ => 'Finalizada' };
+    final rotEstado = switch (estado) { 'desafio' => 'Desafio', 'escalacao' => 'Escalação', 'sabado' => 'Em andamento - Dia 1', 'domingo' => 'Em andamento - Dia 2', 'apurando' => 'Apurando resultado', 'anulada' => 'Anulada', _ => 'Finalizada' };
     Widget nome(String id, Color c) => Container(
           margin: const EdgeInsets.only(top: 8),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -173,7 +173,7 @@ class _ClaGuerraHubState extends State<ClaGuerraHub> {
   }
 
   List<Widget> _semGuerra() => [
-        const ClaEstado(vazio: 'Seu clã não está em guerra. Guerras acontecem no fim de semana: o líder desafia outro clã até sexta, 20h.'),
+        const ClaEstado(vazio: 'Seu clã não está em guerra. O líder pode desafiar outro clã em qualquer dia: são 24 h para escalar e depois 2 dias de guerra.'),
         if (_lider) GuerraBotao('Desafiar outro clã', icone: Icons.flash_on_rounded, aoPressionar: () => _abrir(ClaGuerraDesafio(api: widget.api, cla: widget.cla, clanId: widget.clanId))) else const Text('Só o líder pode desafiar.', textAlign: TextAlign.center, style: TextStyle(color: ClaCores.texto2)),
       ];
 
@@ -214,7 +214,7 @@ class _ClaGuerraHubState extends State<ClaGuerraHub> {
         return [
           cab,
           const SizedBox(height: 10),
-          GuerraPainel(child: Text('Guerra ${g['formato']}×${g['formato']} aceita. A escalação fecha na sexta às 20h (Brasília); depois disso o servidor completa as vagas pelos membros mais antigos. Início: ${dataBr(g['inicio'] as String?)}.')),
+          GuerraPainel(child: Text('Guerra ${g['formato']}×${g['formato']} aceita. A escalação fecha 24 h depois do desafio; depois disso o servidor completa as vagas pelos membros mais antigos. Início: ${dataBr(g['inicio'] as String?)}.')),
           const SizedBox(height: 10),
           if (_gerencia) GuerraBotao('Montar escalação', icone: Icons.groups_rounded, cor: GCor.azul, aoPressionar: () => _abrir(ClaGuerraEscalacao(api: widget.api, cla: widget.cla, clanId: widget.clanId, guerra: g))),
           const SizedBox(height: 10),
@@ -259,16 +259,16 @@ class _ClaGuerraHubState extends State<ClaGuerraHub> {
       if (escalado && (!domingo || class_.contains(widget.eu)))
         GuerraBotao('Jogar próximo gráfico ($minhaJogadas jogados)', icone: Icons.trending_up_rounded, cor: GCor.verde, aoPressionar: () => _jogar(g['id'] as String))
       else
-        Text(escalado ? 'Você não está entre os classificados para o domingo.' : 'Você não está na escalação desta guerra.', style: const TextStyle(color: ClaCores.texto2)),
+        Text(escalado ? 'Você não está entre os classificados para o Dia 2.' : 'Você não está na escalação desta guerra.', style: const TextStyle(color: ClaCores.texto2)),
       const SizedBox(height: 10),
       ..._mais(),
       GuerraPainel(child: Row(children: [
-        Expanded(child: Text(domingo ? 'DOMINGO · só os classificados do sábado' : 'SÁBADO · todos os escalados jogam $por gráficos', style: const TextStyle(fontWeight: FontWeight.w800))),
+        Expanded(child: Text(domingo ? 'DIA 2 · só os classificados do Dia 1' : 'DIA 1 · todos os escalados jogam $por gráficos', style: const TextStyle(fontWeight: FontWeight.w800))),
         ClaChip('até ${dataBr(g['fim'] as String?)}', cor: ClaCores.ouro),
       ])),
       const SizedBox(height: 10),
       const Padding(padding: EdgeInsets.only(top: 6), child: Text('Cada membro do clã joga gráficos diferentes; você e o adversário da mesma posição jogam os mesmos, com o mesmo capital virtual. O resultado é calculado pelo servidor e não mexe na sua Carteira.', style: TextStyle(color: ClaCores.texto2, fontSize: 11))),
-      ClaTitulo(domingo ? 'Classificação do clã' : 'Classificação de sábado do clã'),
+      ClaTitulo(domingo ? 'Classificação do clã' : 'Classificação do Dia 1 do clã'),
       if (jog.isEmpty) const Text('Ninguém pontuou ainda.', style: TextStyle(color: ClaCores.texto2)),
       for (final j in jog)
         ListTile(
@@ -280,7 +280,7 @@ class _ClaGuerraHubState extends State<ClaGuerraHub> {
           trailing: Text(tpontos(j['pontos'] as num?), style: const TextStyle(fontWeight: FontWeight.w900)),
         ),
       if (class_.isNotEmpty) ...[
-        const ClaTitulo('Classificados para o domingo'),
+        const ClaTitulo('Classificados para o Dia 2'),
         Wrap(spacing: 6, runSpacing: 6, children: [for (final e in class_) ClaChip(e.split('@').first, cor: ClaCores.ouro)]),
       ],
     ];

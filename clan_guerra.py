@@ -99,14 +99,12 @@ def desafiar(clan_a: str, autor: str, clan_b: str, formato: int, agora: datetime
         raise S.ErroCla("Só o líder desafia outro clã.")
     ca, cb = S._cla_ativo(clan_a), S._cla_ativo(clan_b)
     j = G.semana_alvo(agora, cfg)
-    if not j:
-        raise S.ErroCla("A escalação desta semana já fechou (sexta 20h, Brasília). Desafie a partir de segunda.")
     if int(ca["membros"]) < formato or int(cb["membros"]) < formato:
         raise S.ErroCla(f"Os dois clãs precisam ter pelo menos {formato} membros para o formato {formato}×{formato}.")
     for cl in (clan_a, clan_b):
         if _ativas_do_cla(cl):
             raise S.ErroCla("Um dos clãs já tem desafio ou guerra em andamento.")
-    bid = "w" + hashlib.sha1(f"{clan_a}|{clan_b}|{j['semana']}".encode()).hexdigest()[:18]
+    bid = "w" + hashlib.sha1(f"{clan_a}|{clan_b}|{_iso(agora)}".encode()).hexdigest()[:18]
     dados = {"janela": {k: _iso(v) if isinstance(v, datetime) else v for k, v in j.items()}, "corrida": cfg["corrida"], "formato": formato}
     try:
         banco._inserir("clan_battles", {"id": bid, "semana": j["semana"], "formato": formato, "a_clan": clan_a, "b_clan": clan_b, "estado": "desafio", "origem": "desafio",
@@ -114,7 +112,7 @@ def desafiar(clan_a: str, autor: str, clan_b: str, formato: int, agora: datetime
     except banco.Duplicado:
         ex = banco._selecionar("clan_battles", {"id": bid}, ["estado"], limite=1)
         if ex:
-            raise S.ErroCla("Já existe um desafio entre esses clãs para esta semana.")
+            raise S.ErroCla("Já existe um desafio entre esses clãs.")
         raise S.ErroCla("Um dos clãs já tem desafio ou guerra em andamento.")
     for cl in (clan_a, clan_b):                                   # corrida: dois desafios ao mesmo tempo envolvendo o mesmo clã (os índices só pegam o mesmo lado)
         if len(_ativas_do_cla(cl)) > 1:
@@ -175,7 +173,7 @@ def roster(bid: str, clan_id: str) -> list[dict]:
 
 
 def escalar(bid: str, clan_id: str, autor: str, emails: list[str], agora: datetime | None = None) -> dict:
-    """Define (ou troca) a escalação ATÉ sexta 20h. Líder e oficiais. Cada troca é registrada (quem saiu, quem entrou, quem fez)."""
+    """Define (ou troca) a escalação até o fim do prazo de escalação. Líder e oficiais. Cada troca é registrada (quem saiu, quem entrou, quem fez)."""
     agora, cfg = _agora(agora), config()
     b = guerra(bid)
     _lado(b, clan_id)

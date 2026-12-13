@@ -82,7 +82,7 @@ def estado(bid):
 
 
 # ------------------------------------------------------------------ desafio
-def test_so_o_lider_desafia_e_so_com_membros_e_antes_da_sexta_20h(db):
+def test_so_o_lider_desafia_e_so_com_membros_e_em_qualquer_dia(db):
     a, b = dois_clas()
     with pytest.raises(S.ErroCla, match="líder"):
         W.desafiar(a, "u01@x", b, 5, CH)
@@ -90,8 +90,6 @@ def test_so_o_lider_desafia_e_so_com_membros_e_antes_da_sexta_20h(db):
         W.desafiar(a, "u00@x", b, 7, CH)
     with pytest.raises(S.ErroCla, match="pelo menos 10"):
         W.desafiar(a, "u00@x", b, 10, CH)
-    with pytest.raises(S.ErroCla, match="já fechou"):
-        W.desafiar(a, "u00@x", b, 5, J["fecha_escalacao"] + timedelta(minutes=1))
     with pytest.raises(S.ErroCla, match="outro clã"):
         W.desafiar(a, "u00@x", a, 5, CH)
     r = W.desafiar(a, "u00@x", b, 5, CH)
@@ -159,7 +157,7 @@ def test_escalacao_incompleta_e_completada_por_tempo_de_cla_e_elenco_insuficient
     a, b, bid = guerra_aceita()
     W.avancar(bid, J["fecha_escalacao"] + timedelta(minutes=1))
     assert [r["email"] for r in W.roster(bid, a)] == A_EMAILS and all(r["origem"] == "automatico" for r in W.roster(bid, a))
-    assert estado(bid)["estado"] == "escalacao"                           # espera o sábado
+    assert estado(bid)["estado"] == "sabado"                              # fechou a escalação: o Dia 1 começa na hora
     # clã que perdeu membros antes de fechar: cancela sem penalidade
     a2, b2 = fundar("u20@x", "x1", dados={"nome": "Zeta", "sigla": "ZET"}), fundar("u25@x", "x2", dados={"nome": "Eta", "sigla": "ETA"})
     for i in range(21, 25):
