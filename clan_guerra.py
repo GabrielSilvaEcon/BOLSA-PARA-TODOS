@@ -705,11 +705,12 @@ def historico(clan_id: str, email: str, limite: int = 20) -> list[dict]:
     bs = banco._selecionar("clan_battles", {"a_clan": clan_id}, None, ordem="inicio_em", desc=True, limite=limite) + banco._selecionar("clan_battles", {"b_clan": clan_id}, None, ordem="inicio_em", desc=True, limite=limite)
     bs.sort(key=lambda x: x["inicio_em"] or "", reverse=True)
     out = []
+    eu = S.cla(clan_id) or {}
     for x in bs[:limite]:
         adv = x["b_clan"] if x["a_clan"] == clan_id else x["a_clan"]
         c = S.cla(adv)
         out.append({"id": x["id"], "estado": x["estado"], "formato": x["formato"], "semana": x["semana"], "adversario": (c or {}).get("nome"), "resultado": _resultado_do_cla(x, clan_id) if x["estado"] == "finalizada" else x["estado"],
-                    "motivo": x["motivo_fim"], "inicio": x["inicio_em"]})
+                    "motivo": x["motivo_fim"], "inicio": x["inicio_em"], "meu_nome": eu.get("nome"), "meu_brasao": eu.get("brasao"), "adv_brasao": (c or {}).get("brasao")})
     return out
 
 

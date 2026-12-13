@@ -301,27 +301,76 @@ class _ClaGuerraHubState extends State<ClaGuerraHub> {
     final corT = anulada ? const Color(0xFF8A94B0) : (venc == null ? GCor.azul : (ganhei ? GCor.ouro : GCor.vermelho));
     final jog = ((g['jogadores'] as List?) ?? const []).cast<Map<String, dynamic>>();
     final mvp = jog.isEmpty ? null : jog.reduce((x, y) => ((y['pontos'] as num?) ?? 0) > ((x['pontos'] as num?) ?? 0) ? y : x);
-    return Column(children: [
-      Icon(ganhei ? Icons.emoji_events_rounded : (anulada ? Icons.block_rounded : Icons.shield_rounded), color: corT, size: 90, shadows: [Shadow(color: corT, blurRadius: 24)]),
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 6),
-        decoration: gNeon(borda: corT, cores: [Color.lerp(corT, Colors.white, .25)!, Color.lerp(corT, Colors.black, .35)!], brilho: .6),
-        child: Text(titulo, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: ganhei ? const Color(0xFF3A2400) : Colors.white)),
-      ),
-      const SizedBox(height: 6),
-      Text('Critério: ${r['criterio'] ?? g['motivo'] ?? '—'}', style: const TextStyle(color: Color(0xFFB8C8E8))),
-      if (anulada) const Padding(padding: EdgeInsets.only(top: 6), child: Text('Um dos clãs não atingiu a participação mínima: não há vencedor, pontos nem T\$.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFB8C8E8)))),
+    final empate = venc == null && !anulada;
+    final arte = anulada ? 'anulada' : (empate ? 'empate' : (ganhei ? 'vitoria' : 'derrota'));
+    final adv = g['a'] == meu ? g['b'] as String : g['a'] as String;
+    num pts(String id) => (((g['placar'] as Map?)?[id] as Map?)?['total'] as num?) ?? 0;
+    Widget placa(String id, Color cor) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(cor, Colors.black, .35)!, Color.lerp(cor, Colors.black, .7)!]),
+              border: Border.all(color: cor, width: 2.4),
+              boxShadow: [BoxShadow(color: cor.withValues(alpha: .55), blurRadius: 14)],
+            ),
+            child: Column(children: [
+              FittedBox(fit: BoxFit.scaleDown, child: Text(_nomeCla(g, id), style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white))),
+              FittedBox(fit: BoxFit.scaleDown, child: Row(children: [
+                const Text('👑', style: TextStyle(fontSize: 20)),
+                const SizedBox(width: 6),
+                Text(tpontos(pts(id)), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white)),
+              ])),
+            ]),
+          ),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      // arte do resultado (troféu, urso, balança ou escudo) com a faixa VITÓRIA / DERROTA / EMPATE / ANULADA
+      ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (r) => const LinearGradient(colors: [Colors.transparent, Colors.black, Colors.black, Colors.transparent], stops: [0, .14, .86, 1]).createShader(r),
+        child: Image.asset('assets/cla/guerra_$arte.webp', height: 230, fit: BoxFit.contain, semanticLabel: titulo,
+          errorBuilder: (_, __, ___) => Center(child: Text(titulo, style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: corT))))),
+      const SizedBox(height: 8),
+      if (anulada) ...[
+        GuerraPainel(child: Text.rich(TextSpan(style: const TextStyle(fontSize: 15, color: Colors.white, height: 1.35), children: [
+          const TextSpan(text: 'A guerra entre '),
+          TextSpan(text: _nomeCla(g, meu), style: const TextStyle(color: GCor.ouro, fontWeight: FontWeight.w800)),
+          const TextSpan(text: ' e '),
+          TextSpan(text: _nomeCla(g, adv), style: const TextStyle(color: GCor.ouro, fontWeight: FontWeight.w800)),
+          const TextSpan(text: ' foi anulada.'),
+        ]), textAlign: TextAlign.center)),
+        const SizedBox(height: 10),
+        GuerraPainel(child: Row(children: [
+          const Icon(Icons.info_outline_rounded, color: Color(0xFF5BC8FF), size: 34),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Motivo', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+            Text('${g['motivo'] ?? 'Um dos clãs não atingiu a participação mínima: não há vencedor, pontos nem T\$.'}', style: const TextStyle(color: Color(0xFFCFE3FF))),
+          ])),
+        ])),
+      ] else ...[
+        Row(children: [placa(meu, const Color(0xFF2E7CF0)), const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Text('X', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Color(0xFF8FD0FF)))), placa(adv, const Color(0xFFE0303F))]),
+        const SizedBox(height: 4),
+        Text('Critério: ${r['criterio'] ?? g['motivo'] ?? '—'}', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFB8C8E8), fontSize: 12)),
+      ],
       if (mvp != null && !anulada) ...[
         const SizedBox(height: 12),
-        GuerraPainel(
-          destaque: true,
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            gradient: const LinearGradient(colors: [Color(0xFF3A2A08), Color(0xFF14102A)]),
+            border: Border.all(color: GCor.ouro, width: 2.4),
+            boxShadow: [BoxShadow(color: GCor.ouro.withValues(alpha: .45), blurRadius: 14)],
+          ),
           child: Row(children: [
-            const Icon(Icons.military_tech_rounded, color: GCor.ouro, size: 48),
+            const Icon(Icons.military_tech_rounded, color: GCor.ouro, size: 56),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('MVP da guerra', style: TextStyle(color: GCor.ouro, fontWeight: FontWeight.w900)),
-              Text((mvp['email'] as String).split('@').first, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
-              Text('+${tpontos(mvp['pontos'] as num?)} pontos', style: const TextStyle(color: Color(0xFFB8C8E8))),
+              const Text('MVP do Clã', style: TextStyle(color: GCor.ouro, fontWeight: FontWeight.w900, fontSize: 16)),
+              Text((mvp['email'] as String).split('@').first, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 22)),
+              Text('+${tpontos(mvp['pontos'] as num?)} pontos', style: const TextStyle(color: Color(0xFFB8C8E8), fontSize: 15)),
             ])),
           ]),
         ),
@@ -676,7 +725,51 @@ class _ClaGuerraHistoricoState extends State<ClaGuerraHistorico> {
     }
   }
 
-  static const _res = {'vitoria': ('Vitória', ClaCores.verde), 'derrota': ('Derrota', ClaCores.vermelho), 'empate': ('Empate', ClaCores.roxoSuave), 'anulada': ('Anulada', ClaCores.texto2), 'cancelada': ('Cancelada', ClaCores.texto2)};
+  /// Uma guerra do histórico (referência 6450): data e número, meu clã à esquerda, selo do resultado no meio e o adversário à direita.
+  Widget _cartaoGuerra(Map<String, dynamic> x, int numero) {
+    final (rot, cor) = _res[x['resultado']] ?? ('${x['resultado']}', ClaCores.roxoSuave);
+    Widget lado(String? nome, String? brasao, bool direita) => Expanded(
+          child: Row(mainAxisAlignment: direita ? MainAxisAlignment.end : MainAxisAlignment.start, children: [
+            if (!direita) BrasaoClan(brasao: brasao, tamanho: 40),
+            const SizedBox(width: 6),
+            Flexible(child: Text(nome ?? '—', maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: direita ? TextAlign.right : TextAlign.left, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5))),
+            const SizedBox(width: 6),
+            if (direita) BrasaoClan(brasao: brasao, tamanho: 40),
+          ]),
+        );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: ClaPainel(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+        child: Column(children: [
+          Row(children: [
+            const Icon(Icons.calendar_month_rounded, size: 18, color: ClaCores.texto2),
+            const SizedBox(width: 6),
+            Expanded(child: Text(dataBr(x['inicio'] as String?).split(' ').first, style: const TextStyle(color: ClaCores.texto2))),
+            Text('Guerra #$numero', style: const TextStyle(color: ClaCores.neon, fontWeight: FontWeight.w800)),
+          ]),
+          const SizedBox(height: 8),
+          Row(children: [
+            lado(x['meu_nome'] as String?, x['meu_brasao'] as String?, false),
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(10),
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(cor, Colors.white, .1)!, Color.lerp(cor, Colors.black, .45)!]),
+                border: Border.all(color: Color.lerp(cor, Colors.white, .35)!, width: 1.6),
+                boxShadow: [BoxShadow(color: cor.withValues(alpha: .55), blurRadius: 10)],
+              ),
+              child: Text(rot.toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Colors.white)),
+            ),
+            lado(x['adversario'] as String?, x['adv_brasao'] as String?, true),
+          ]),
+        ]),
+      ),
+    );
+  }
+
+  static const _res = {'vitoria': ('Vitória', ClaCores.verde), 'derrota': ('Derrota', ClaCores.vermelho), 'empate': ('Empate', Color(0xFF7D8BA8)), 'anulada': ('Anulada', Color(0xFF5C6A86)), 'cancelada': ('Cancelada', Color(0xFF5C6A86))};
 
   @override
   Widget build(BuildContext context) => ClaTela(
@@ -692,16 +785,7 @@ class _ClaGuerraHistoricoState extends State<ClaGuerraHistorico> {
             ],
             const ClaTitulo('Guerras'),
             if (_itens.isEmpty) const ClaEstado(vazio: 'Nenhuma guerra ainda.'),
-            for (final x in _itens)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: ClaPainel(
-                  child: Row(children: [
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('contra ${x['adversario'] ?? '—'}', style: const TextStyle(fontWeight: FontWeight.w800)), Text('${x['formato']}×${x['formato']} · ${x['semana']} · ${x['motivo'] ?? ''}', style: const TextStyle(color: ClaCores.texto2, fontSize: 12))])),
-                    ClaChip((_res[x['resultado']]?.$1) ?? '${x['resultado']}', cor: (_res[x['resultado']]?.$2) ?? ClaCores.roxoSuave),
-                  ]),
-                ),
-              ),
+            for (final (n, x) in _itens.indexed) _cartaoGuerra(x, _itens.length - n),
           ]),
         ),
       );
