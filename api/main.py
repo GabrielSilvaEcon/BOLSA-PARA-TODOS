@@ -1335,7 +1335,7 @@ def _estado_solo(q: Quem, pid: str, d: dict, p: dict, cen: dict, marca: tuple | 
     out = {"id": pid, "fase": p["fase"], "tela": args}
     if fim:
         res = (p.get("resultados") or {}).get(TB._chave(1, q.email))
-        out["fim"] = {"resultado": res, "revelado": TB.revelacao(p, cen), "final": TB.resumo_final(p, q.email), "xp": d.get("xp_pago")}
+        out["fim"] = {"resultado": res, "revelado": TB.revelacao(p, cen), "final": TB.resumo_final(p, q.email), "xp": d.get("xp_pago"), "adversario": TB.leitura_adversario(p, q.email)}
         if p.get("guerra"):
             out["guerra"] = {"match_id": p["guerra"]}
             import clan_guerra as CG
@@ -1809,7 +1809,7 @@ def _sala_resposta(pid: str, q: Quem, dados: dict | None = None) -> dict:
         out["fim"] = {"xp": _pagar_xp(q, pid, (v["final"] or {}).get("xp") or {}), "placar": (v["final"] or {}).get("placar"),
                       "trofeus": _trof_ultimo(q, pid),
                       # o que a tela de resultado do app lê (o mesmo da partida solo). Sem isto ela mostrava "ativo —", lucro "—", 0,0 pts e sempre "EMPATE TÉCNICO"
-                      "resultado": v.get("resultado"), "revelado": v.get("revelado"), "final": v.get("final")}
+                      "resultado": v.get("resultado"), "revelado": v.get("revelado"), "final": v.get("final"), "adversario": TB.leitura_adversario(p, q.email)}
     return _com_etag(out)
 
 

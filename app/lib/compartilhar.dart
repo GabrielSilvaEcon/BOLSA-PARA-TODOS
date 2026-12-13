@@ -141,3 +141,15 @@ Future<void> abrirCompartilhar(BuildContext context, ResultadoPartida r) {
     },
   );
 }
+
+/// Compartilha a aba que está na tela (Operações, Análise ou Raio-X) como imagem, do jeito que a pessoa vê.
+Future<void> compartilharTela(BuildContext context, GlobalKey chave, ResultadoPartida r) async {
+  try {
+    final b = chave.currentContext!.findRenderObject() as RenderRepaintBoundary;
+    final img = await b.toImage(pixelRatio: 2.5);
+    final bytes = (await img.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
+    await compartilharPng(bytes, _textoDe(r));
+  } catch (e) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Não consegui compartilhar agora: $e')));
+  }
+}

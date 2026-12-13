@@ -331,10 +331,39 @@ class _AnaliseDesenhosState extends State<AnaliseDesenhos> with SingleTickerProv
   late final List<Vela> _velas = [for (final c in (widget.tela['candles'] as List? ?? const [])) if (c is Map) Vela.de(c)];
   late final int _divisor = (_velas.length - ((widget.tela['revelados'] as num?)?.toInt() ?? 0)).clamp(0, _velas.length);
   late final Map<String, dynamic> _res = (widget.fim['resultado'] as Map?)?.cast<String, dynamic>() ?? const {};
-  late final Map<String, dynamic> _lt = (_res['leitura'] as Map?)?.cast<String, dynamic>() ?? const {};
-  late final List<Map> _itens = ((_lt['itens'] as List?) ?? const []).cast<Map>();
-  late final List<Desenho> _desenhos = [for (final x in _itens) if (_desenho(x) case final d?) d];
-  late final List<bool?> _ok = [for (final x in _itens) if (_desenho(x) != null) x['ok'] as bool?];
+  late final Map<String, dynamic>? _adv = (widget.fim['adversario'] as Map?)?.cast<String, dynamic>();
+  bool _verAdv = false;
+  Map<String, dynamic> get _lt => ((_verAdv ? (_adv ?? const {})['leitura'] : _res['leitura']) as Map?)?.cast<String, dynamic>() ?? const {};
+  List<Map> get _itens => ((_lt['itens'] as List?) ?? const []).cast<Map>();
+  List<Desenho> get _desenhos => [for (final x in _itens) if (_desenho(x) case final d?) d];
+  List<bool?> get _ok => [for (final x in _itens) if (_desenho(x) != null) x['ok'] as bool?];
+  String get _nomeAdv => '${(_adv ?? const {})['nome'] ?? 'Adversário'}';
+
+  Widget _seletor() {
+    Widget op(String t, bool adv) {
+      final on = _verAdv == adv;
+      final cor = adv ? const Color(0xFFFF4D6D) : const Color(0xFF3FA2FF);
+      return Expanded(
+        child: GestureDetector(
+          onTap: () => setState(() => _verAdv = adv),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: cor, width: 2),
+              color: on ? cor.withValues(alpha: .35) : const Color(0xCC0A1838),
+              boxShadow: on ? [BoxShadow(color: cor.withValues(alpha: .5), blurRadius: 12)] : null,
+            ),
+            child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontWeight: on ? FontWeight.w900 : FontWeight.w600)),
+          ),
+        ),
+      );
+    }
+
+    return Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(children: [op('Meu gráfico', false), const SizedBox(width: 8), op(_nomeAdv, true)]));
+  }
 
   static const _papel = {'suporte': Ferramenta.suporte, 'resistencia': Ferramenta.resistencia, 'rompimento': Ferramenta.rompimento, 'alvo': Ferramenta.alvo};
 
@@ -461,7 +490,8 @@ class _AnaliseDesenhosState extends State<AnaliseDesenhos> with SingleTickerProv
   Widget build(BuildContext context) {
     final rev = (widget.fim['revelado'] as Map?) ?? const {};
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _grafico(rev),
+      if (_adv != null) _seletor(),
+      KeyedSubtree(key: ValueKey(_verAdv), child: _grafico(rev)),
       const SizedBox(height: 12),
       _lista(),
     ]);
@@ -472,8 +502,8 @@ class _AnaliseDesenhosState extends State<AnaliseDesenhos> with SingleTickerProv
       return Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: const Color(0xCC143362), border: Border.all(color: const Color(0x665C9AFF))),
-        child: const Text('Na próxima partida, desenhe sua leitura na estratégia (suporte, resistência, zona…): cada desenho que se confirmar soma na nota.',
-            style: TextStyle(color: Color(0xFFC8D6EE), height: 1.35)),
+        child: Text(_verAdv ? '$_nomeAdv não fez desenhos nesta partida.' : 'Na próxima partida, desenhe sua leitura na estratégia (suporte, resistência, zona…): cada desenho que se confirmar soma na nota.',
+            style: const TextStyle(color: Color(0xFFC8D6EE), height: 1.35)),
       );
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -481,7 +511,7 @@ class _AnaliseDesenhosState extends State<AnaliseDesenhos> with SingleTickerProv
         const Icon(Icons.lightbulb_rounded, color: Color(0xFFFFD66B), size: 26),
         const SizedBox(width: 6),
         Expanded(
-          child: Text('Seus desenhos · ${_lt['acertos'] ?? 0} de ${_lt['avaliados'] ?? 0} se confirmaram',
+          child: Text('${_verAdv ? 'Desenhos de $_nomeAdv' : 'Seus desenhos'} · ${_lt['acertos'] ?? 0} de ${_lt['avaliados'] ?? 0} se confirmaram',
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),
         ),
       ]),
