@@ -21,13 +21,27 @@ def pagina() -> None:
         st.error("Área exclusiva da administração.")
         return
     st.title("Jogo")
-    aba_j, aba_d, aba_a = st.tabs(["Jogador", "Denúncias", "Aviso geral"])
+    aba_j, aba_d, aba_a, aba_c = st.tabs(["Jogador", "Denúncias", "Aviso geral", "Clãs de teste"])
     with aba_j:
         _jogador(a)
     with aba_d:
         _denuncias(a)
     with aba_a:
         _aviso(a)
+    with aba_c:
+        _clas_teste(a)
+
+
+def _clas_teste(a) -> None:
+    st.caption("Cria o clã fictício \"Ursos de Teste\" (5 membros) e põe 5 jogadores fictícios no clã do líder abaixo. Pode repetir: não duplica.")
+    email = st.text_input("E-mail do líder do clã (a conta com que você joga)", value=getattr(a, "email", "") or "", key="aj_cla_teste")
+    if st.button("Criar clãs de teste", type="primary", disabled=not email.strip()):
+        import clan_teste
+        try:
+            r = clan_teste.semear(email.strip().lower())
+            st.success(f"Pronto! Seu clã tem {r['membros_meu_cla']} membros e o clã \"{r['nome_rival']}\" tem {r['membros_rival']}.")
+        except Exception as e:
+            _erro(e)
 
 
 def _jogador(a) -> None:
