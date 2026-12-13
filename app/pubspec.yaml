@@ -48,6 +48,7 @@ flutter:
     - assets/ranking/
     - assets/cla/
     - assets/notif/
+    - assets/noticias/
     - assets/resultado/
     - assets/cartas_setup/
     - assets/nav/
