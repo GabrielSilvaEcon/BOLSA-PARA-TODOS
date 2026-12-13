@@ -748,11 +748,11 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
     });
 
-    testWidgets('painel em destaque tem brilho dourado; o comum não', (t) async {
+    testWidgets('painel em destaque tem brilho dourado; o comum, azul neon', (t) async {
       BoxDecoration dec(Finder f) => (t.widget<Container>(find.descendant(of: f, matching: find.byType(Container)).first)).decoration! as BoxDecoration;
       await montar(t, const Scaffold(body: Column(children: [ClaPainel(key: ValueKey('a'), destaque: true, child: Text('a')), ClaPainel(key: ValueKey('b'), child: Text('b'))])));
-      expect(dec(find.byKey(const ValueKey('a'))).boxShadow, isNotEmpty);
-      expect(dec(find.byKey(const ValueKey('b'))).boxShadow, anyOf(isNull, isEmpty));
+      expect(dec(find.byKey(const ValueKey('a'))).boxShadow!.first.color.withValues(alpha: 1), ClaCores.ouro);
+      expect(dec(find.byKey(const ValueKey('b'))).boxShadow!.first.color.withValues(alpha: 1), ClaCores.neon);
     });
   });
 

@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
 
-/// Identidade visual dos Clãs: escura e sóbria, roxo e dourado. O mascote (urso) aparece com moderação (só em estados vazios e na vitória).
+/// Identidade visual dos Clãs: azul neon com detalhes dourados (referências 6450–6455). O mascote (urso) aparece com moderação (só em estados vazios e na vitória).
 class ClaCores {
-  static const fundo = Color(0xFF0D0A1A);
-  static const painel = Color(0xFF171230);
-  static const painel2 = Color(0xFF1F1842);
-  static const borda = Color(0xFF3A2E6B);
+  static const fundo = Color(0xFF071433);
+  static const painel = Color(0xFF0D1E4A);
+  static const painel2 = Color(0xFF12285E);
+  static const borda = Color(0xFF2E7CF0);
+  static const neon = Color(0xFF3FA2FF);
   static const roxo = Color(0xFF7C4DFF);
   static const roxoSuave = Color(0xFFB39DFF);
   static const ouro = Color(0xFFD9B04A);
   static const ouroClaro = Color(0xFFF1D98B);
   static const texto = Color(0xFFEDE9FF);
-  static const texto2 = Color(0xFFA9A1C9);
+  static const texto2 = Color(0xFFA9C4EE);
   static const verde = Color(0xFF3DDC97);
   static const vermelho = Color(0xFFFF6B7A);
 }
@@ -105,12 +106,15 @@ class ClaTela extends StatelessWidget {
                       width: 300,
                       child: Stack(fit: StackFit.expand, children: [
                         Image.asset('assets/cla/$arteTopo.webp', fit: BoxFit.cover, alignment: Alignment.centerRight, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
-                        const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [ClaCores.fundo, Color(0x000D0A1A)], stops: [0, .7], begin: Alignment.centerLeft, end: Alignment.centerRight))),
+                        const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [ClaCores.fundo, Color(0x00071433)], stops: [0, .7], begin: Alignment.centerLeft, end: Alignment.centerRight))),
                       ]),
                     ),
                   ),
           ),
-          body: SafeArea(child: child),
+          body: DecoratedBox(
+            decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0A1C48), ClaCores.fundo, Color(0xFF050E26)])),
+            child: SafeArea(child: child),
+          ),
         ),
       );
 }
@@ -146,10 +150,10 @@ class ClaPainel extends StatelessWidget {
       width: double.infinity,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: fundo,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: destaque ? ClaCores.ouro.withValues(alpha: .8) : ClaCores.borda, width: destaque ? 1.5 : 1),
-        boxShadow: destaque ? [BoxShadow(color: ClaCores.ouro.withValues(alpha: .28), blurRadius: 16, spreadRadius: 1)] : null,
+        borderRadius: BorderRadius.circular(18),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(fundo, Colors.white, .04)!, Color.lerp(fundo, Colors.black, .25)!]),
+        border: Border.all(color: destaque ? ClaCores.ouro : ClaCores.neon, width: 2),
+        boxShadow: [BoxShadow(color: (destaque ? ClaCores.ouro : ClaCores.neon).withValues(alpha: .35), blurRadius: 14, spreadRadius: 1)],
       ),
       child: arte == null && arteEsq == null
           ? miolo

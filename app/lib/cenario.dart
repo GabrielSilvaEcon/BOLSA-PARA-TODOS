@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'animacoes.dart';
 import 'api.dart';
 import 'aprender.dart' show FundoCidade;
-import 'arte_cartao.dart';
 
 /// Cenário econômico do Brasil (botão da tela inicial): o veredito geral, os números principais (juros, inflação, juro real,
 /// dólar, desemprego e a Selic esperada), os fatores da economia em barras e quem tende a ganhar ou perder.
@@ -92,16 +91,27 @@ class _CenarioTelaState extends State<CenarioTela> {
                   ),
                 if (d != null) ...[
                   Entrada(ordem: 0, child: _veredito((d['geral'] as Map?) ?? const {}, '${d['dados_ate'] ?? ''}')),
-                  _titulo('Os números de hoje', Icons.speed_rounded),
-                  Entrada(ordem: 1, child: _principais(((d['principais'] as List?) ?? const []).cast<Map>())),
+                  const SizedBox(height: 12),
+                  Entrada(ordem: 1, child: _painel('Os números de hoje', Icons.query_stats_rounded, const Color(0xFF7FE6F5), _principais(((d['principais'] as List?) ?? const []).cast<Map>()))),
                   if (((d['fatores'] as List?) ?? const []).isNotEmpty) ...[
-                    _titulo('O que está pesando na economia', Icons.tune_rounded),
-                    Entrada(ordem: 2, child: _fatores(((d['fatores'] as List?) ?? const []).cast<Map>())),
+                    const SizedBox(height: 12),
+                    Entrada(ordem: 2, child: _painel('O que está pesando na economia', Icons.balance_rounded, _ouro, _fatores(((d['fatores'] as List?) ?? const []).cast<Map>()))),
                   ],
-                  _titulo('Quem tende a ganhar ou perder', Icons.swap_vert_rounded),
-                  Entrada(ordem: 3, child: _setores('Tende a ganhar', ((d['beneficiados'] as List?) ?? const []).cast<Map>(), _verde, Icons.trending_up_rounded, 'seta')),
-                  const SizedBox(height: 8),
-                  Entrada(ordem: 4, child: _setores('Tende a sofrer', ((d['pressionados'] as List?) ?? const []).cast<Map>(), _vermelho, Icons.trending_down_rounded, 'touro')),
+                  const SizedBox(height: 12),
+                  Entrada(
+                    ordem: 3,
+                    child: _painel(
+                        'Quem tende a ganhar ou perder',
+                        Icons.emoji_events_rounded,
+                        _ouro,
+                        IntrinsicHeight(
+                          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            Expanded(child: _setores('Tende a ganhar', ((d['beneficiados'] as List?) ?? const []).cast<Map>(), _verde, Icons.trending_up_rounded)),
+                            const SizedBox(width: 8),
+                            Expanded(child: _setores('Tende a sofrer', ((d['pressionados'] as List?) ?? const []).cast<Map>(), _vermelho, Icons.trending_down_rounded)),
+                          ]),
+                        )),
+                  ),
                   const SizedBox(height: 14),
                   Text('${d['aviso'] ?? ''}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, color: _lilas)),
                 ],
@@ -113,21 +123,26 @@ class _CenarioTelaState extends State<CenarioTela> {
     );
   }
 
-  Widget _titulo(String t, IconData ic) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-        child: Row(children: [
-          Icon(ic, color: const Color(0xFF7FE6F5), size: 20),
-          const SizedBox(width: 6),
-          Expanded(child: Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white))),
+  /// Painel com moldura azul neon e título (referência 6456/6457).
+  Widget _painel(String t, IconData ic, Color corIc, Widget filho) => Container(
+        padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xEE0F2350), Color(0xEE081633)]),
+          border: Border.all(color: const Color(0xFF2E7CF0), width: 2),
+          boxShadow: const [BoxShadow(color: Color(0x662E7CF0), blurRadius: 14)],
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+            child: Row(children: [
+              Icon(ic, color: corIc, size: 26),
+              const SizedBox(width: 8),
+              Expanded(child: Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white))),
+            ]),
+          ),
+          filho,
         ]),
-      );
-
-  BoxDecoration _caixa(Color cor, [String? arte]) => BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: cor.withValues(alpha: 0.9), width: 1.6),
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(cor, const Color(0xFF0B2C5E), 0.5)!, Color.lerp(cor, const Color(0xFF082450), 0.8)!]),
-        image: arte == null ? null : arteCartao(arte, opacidade: 0.42),
-        boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.3), blurRadius: 12)],
       );
 
   Widget _veredito(Map g, String ate) {
@@ -139,40 +154,81 @@ class _CenarioTelaState extends State<CenarioTela> {
     };
     String data(String t) => t.length >= 10 ? '${t.substring(8, 10)}/${t.substring(5, 7)}/${t.substring(0, 4)}' : '';
     return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: _caixa(cor, 'cidade'),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(
-            width: 54,
-            height: 54,
-            decoration: BoxDecoration(
-                shape: BoxShape.circle, color: cor.withValues(alpha: 0.25), border: Border.all(color: cor, width: 2), boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.5), blurRadius: 14)]),
-            child: Icon(ic, color: Colors.white, size: 32),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(cor, const Color(0xFF2A0F45), 0.55)!, const Color(0xFF1A0B38)]),
+        border: Border.all(color: cor, width: 2.4),
+        boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.55), blurRadius: 18)],
+      ),
+      child: Stack(children: [
+        // arte do Brasil à direita, sumindo para a esquerda
+        Positioned(
+          top: 0,
+          bottom: 0,
+          right: 0,
+          width: 230,
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (r) => const LinearGradient(colors: [Colors.transparent, Colors.black], stops: [0, 0.45]).createShader(r),
+            child: Opacity(opacity: 0.85, child: Image.asset('assets/cenario_brasil.webp', fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox())),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Economia do Brasil', style: TextStyle(fontSize: 13, color: _lilas)),
-              Text(rot, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: cor)),
-              if (g['confianca'] != null) Text('Confiança da leitura: ${'${g['confianca']}'.toLowerCase()}', style: const TextStyle(fontSize: 12, color: Colors.white)),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Container(
+                width: 70,
+                height: 70,
+                decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(colors: [Color.lerp(cor, Colors.white, 0.15)!, Color.lerp(cor, Colors.black, 0.35)!]),
+                    border: Border.all(color: Colors.white, width: 3),
+                    boxShadow: [BoxShadow(color: cor, blurRadius: 18)]),
+                child: Icon(ic, color: Colors.white, size: 46),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('Economia do Brasil', style: TextStyle(fontSize: 14, color: Colors.white)),
+                  FittedBox(fit: BoxFit.scaleDown, child: Text(rot, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Color.lerp(cor, Colors.white, 0.15), shadows: [Shadow(color: cor, blurRadius: 10)]))),
+                  if (g['confianca'] != null)
+                    Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
+                      const Text('Confiança da leitura:', style: TextStyle(fontSize: 13, color: _lilas)),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), color: cor.withValues(alpha: 0.3), border: Border.all(color: cor)),
+                        child: Text('${g['confianca']}'.toLowerCase(), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white)),
+                      ),
+                    ]),
+                ]),
+              ),
             ]),
-          ),
-        ]),
-        const SizedBox(height: 10),
-        Text('${g['texto'] ?? ''}', style: const TextStyle(fontSize: 13.5, height: 1.35, color: Colors.white)),
-        if (data(ate).isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Dados até ${data(ate)}', style: const TextStyle(fontSize: 11, color: _lilas))),
+            const SizedBox(height: 10),
+            Text('${g['texto'] ?? ''}', style: const TextStyle(fontSize: 13.5, height: 1.35, color: Colors.white, shadows: [Shadow(color: Colors.black, blurRadius: 4)])),
+            if (data(ate).isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(children: [
+                  const Icon(Icons.calendar_month_rounded, size: 18, color: _lilas),
+                  const SizedBox(width: 6),
+                  Text('Dados até ${data(ate)}', style: const TextStyle(fontSize: 12.5, color: Colors.white)),
+                ]),
+              ),
+          ]),
+        ),
       ]),
     );
   }
 
   static const _visual = {
-    'selic_meta': (Icons.account_balance_rounded, Color(0xFF6CA3FF), 'cofre'),
-    'ipca_12m': (Icons.shopping_cart_rounded, Color(0xFFFF8A3D), 'moedas'),
-    'juro_real': (Icons.trending_up_rounded, Color(0xFF26D07C), 'seta'),
-    'dolar': (Icons.attach_money_rounded, Color(0xFF2BC4A0), 'moedas'),
-    'desemprego': (Icons.work_rounded, Color(0xFFFF6B8A), 'cidade'),
-    'focus_selic': (Icons.query_stats_rounded, Color(0xFF4F9BFF), 'velas'),
+    'selic_meta': (Icons.account_balance_rounded, Color(0xFF3FA2FF), 'cofre'),
+    'ipca_12m': (Icons.shopping_cart_rounded, Color(0xFFB15CFF), 'moedas'),
+    'juro_real': (Icons.trending_up_rounded, Color(0xFF2BD26E), 'seta'),
+    'dolar': (Icons.attach_money_rounded, Color(0xFF2BC8E8), 'moedas'),
+    'desemprego': (Icons.work_rounded, Color(0xFF9B5CFF), 'cidade'),
+    'focus_selic': (Icons.speed_rounded, Color(0xFF4F7CFF), 'velas'),
   };
 
   String _fmt(Map p) {
@@ -196,24 +252,27 @@ class _CenarioTelaState extends State<CenarioTela> {
                   aoTocar: () => setState(() => _aberto = aberto ? null : '${p['id']}'),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 250),
-                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                    decoration: _caixa(cor, arte),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [
-                        Container(
-                          width: 30,
-                          height: 30,
-                          decoration: BoxDecoration(shape: BoxShape.circle, color: cor.withValues(alpha: 0.35), border: Border.all(color: Colors.white.withValues(alpha: 0.6))),
-                          child: Icon(ic, color: Colors.white, size: 17),
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(child: Text('${p['rotulo']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white))),
+                    padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(cor, const Color(0xFF0A1838), 0.55)!, Color.lerp(cor, const Color(0xFF0A1838), 0.85)!]),
+                      border: Border.all(color: Color.lerp(cor, Colors.white, 0.15)!, width: 2.2),
+                      boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.5), blurRadius: 12)],
+                    ),
+                    child: Stack(children: [
+                      if (serie.length >= 2)
+                        Positioned(right: 0, bottom: 0, width: w * 0.55, height: 40, child: CustomPaint(painter: _Mini(serie, Color.lerp(cor, Colors.white, 0.35)!))),
+                      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Row(children: [
+                          Icon(ic, color: Colors.white, size: 24),
+                          const SizedBox(width: 6),
+                          Expanded(child: Text('${p['rotulo']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Colors.white))),
+                        ]),
+                        const SizedBox(height: 2),
+                        FittedBox(child: Text(_fmt(p), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Colors.white))),
+                        Text(p['ref'] != null ? '${p['ref']}' : ' ', style: const TextStyle(fontSize: 11, color: _lilas)),
+                        if (aberto) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${p['explica']}', style: const TextStyle(fontSize: 12.5, color: Colors.white))),
                       ]),
-                      const SizedBox(height: 4),
-                      FittedBox(child: Text(_fmt(p), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Colors.white))),
-                      if (serie.length >= 2) SizedBox(height: 26, width: double.infinity, child: CustomPaint(painter: _Mini(serie, Color.lerp(cor, Colors.white, 0.3)!))),
-                      if (p['ref'] != null) Text('${p['ref']}', style: const TextStyle(fontSize: 10.5, color: _lilas)),
-                      if (aberto) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${p['explica']}', style: const TextStyle(fontSize: 12.5, color: Colors.white))),
                     ]),
                   ),
                 ),
@@ -222,69 +281,64 @@ class _CenarioTelaState extends State<CenarioTela> {
         ]);
       });
 
-  Widget _fatores(List<Map> fs) => Container(
-        padding: const EdgeInsets.all(12),
-        decoration: _caixa(const Color(0xFF26C6DA)),
-        child: Column(children: [
-          for (final f in fs) _fator(f),
-          const Padding(
-            padding: EdgeInsets.only(top: 4),
-            child: Text('Cada barra vai de "mais baixo" (esquerda) a "mais alto" (direita). Alto não é bom nem ruim por si só: depende do setor. Toque para ler.',
-                style: TextStyle(fontSize: 11, color: _lilas)),
-          ),
-        ]),
-      );
+  Widget _fatores(List<Map> fs) => Column(children: [
+        for (final f in fs) _fator(f),
+        const Padding(
+          padding: EdgeInsets.only(top: 6),
+          child: Text('Alto não é bom nem ruim por si só: depende do setor. Toque numa linha para ler.', style: TextStyle(fontSize: 11, color: _lilas)),
+        ),
+      ]);
 
   Widget _fator(Map f) {
     final v = ((f['valor'] as num?) ?? 0).toDouble().clamp(-1.0, 1.0);
     final aberto = _aberto == 'f_${f['id']}';
-    final cor = Color.lerp(const Color(0xFF4F9BFF), const Color(0xFFFF8A3D), (v + 1) / 2)!;
+    final rot = v > 0.15 ? 'alto' : (v < -0.15 ? 'baixo' : 'normal');
+    final cor = v > 0.15 ? const Color(0xFFFFA726) : (v < -0.15 ? const Color(0xFFB07CFF) : const Color(0xFF3FC8FF));
     return Pressionavel(
       aoTocar: () => setState(() => _aberto = aberto ? null : 'f_${f['id']}'),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: Text('${f['nome']}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white))),
-            Text(v > 0.15 ? 'alto' : (v < -0.15 ? 'baixo' : 'normal'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: cor)),
-          ]),
-          const SizedBox(height: 4),
-          LayoutBuilder(builder: (ctx, c) {
-            final w = c.maxWidth;
-            return SizedBox(
-              height: 12,
-              child: Stack(children: [
-                Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), gradient: const LinearGradient(colors: [Color(0x554F9BFF), Color(0x33FFFFFF), Color(0x55FF8A3D)]))),
-                Positioned(left: w / 2 - 1, top: 0, bottom: 0, child: Container(width: 2, color: Colors.white54)),
-                TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: v),
-                  duration: const Duration(milliseconds: 1000),
+            Expanded(flex: 5, child: Text('${f['nome']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white))),
+            Expanded(
+              flex: 5,
+              child: Container(
+                height: 12,
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), color: const Color(0xFF1B2A4E)),
+                alignment: Alignment.centerLeft,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: (v + 1) / 2),
+                  duration: const Duration(milliseconds: 900),
                   curve: Curves.easeOutCubic,
-                  builder: (ctx, x, _) => Positioned(
-                    left: x >= 0 ? w / 2 : w / 2 + x * w / 2,
-                    width: max(2, x.abs() * w / 2),
-                    top: 0,
-                    bottom: 0,
-                    child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), color: cor, boxShadow: [BoxShadow(color: cor, blurRadius: 6)])),
+                  builder: (ctx, x, _) => FractionallySizedBox(
+                    widthFactor: x.clamp(0.04, 1.0),
+                    child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), color: cor, boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.7), blurRadius: 6)])),
                   ),
                 ),
-              ]),
-            );
-          }),
+              ),
+            ),
+            SizedBox(width: 54, child: Text(rot, textAlign: TextAlign.right, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: cor))),
+          ]),
           if (aberto && '${f['texto'] ?? ''}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${f['texto']}', style: const TextStyle(fontSize: 12, color: Colors.white))),
         ]),
       ),
     );
   }
 
-  Widget _setores(String titulo, List<Map> itens, Color cor, IconData ic, String arte) => Container(
-        padding: const EdgeInsets.all(12),
-        decoration: _caixa(cor, arte),
+  Widget _setores(String titulo, List<Map> itens, Color cor, IconData ic) => Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(cor, const Color(0xFF0A1838), 0.5)!, Color.lerp(cor, const Color(0xFF0A1838), 0.82)!]),
+          border: Border.all(color: cor, width: 2),
+          boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.45), blurRadius: 12)],
+        ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Icon(ic, color: cor),
             const SizedBox(width: 6),
-            Text(titulo, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: cor)),
+            Flexible(child: Text(titulo, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color.lerp(cor, Colors.white, 0.2)))),
           ]),
           const SizedBox(height: 6),
           if (itens.isEmpty) const Text('Nenhum setor com sinal forte agora.', style: TextStyle(color: _lilas)),
