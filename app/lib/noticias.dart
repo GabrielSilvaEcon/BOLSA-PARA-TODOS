@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
-import 'main.dart' show FundoApp;
 
 /// Notícias do mercado (últimos 7 dias), agrupadas por acontecimento e filtradas por tema. Tocar abre a matéria no navegador.
 class NoticiasTela extends StatefulWidget {
@@ -75,10 +74,12 @@ class _NoticiasTelaState extends State<NoticiasTela> {
     await launchUrl(u, mode: LaunchMode.externalApplication);
   }
 
+  static const _ouro = Color(0xFFF2B84B);
+
   Widget _chip(String? id, String rot) {
     final on = _tema == id;
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
+      padding: const EdgeInsets.only(right: 6),
       child: GestureDetector(
         onTap: () {
           if (on) return;
@@ -86,91 +87,148 @@ class _NoticiasTelaState extends State<NoticiasTela> {
           _carregar();
         },
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: on
-              ? ShapeDecoration(
-                  gradient: const LinearGradient(colors: [Color(0xFF4FB2FF), Color(0xFF1F5BFF)]),
-                  shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(10), side: const BorderSide(color: Color(0xFF9FD0FF), width: 1.4)),
-                  shadows: const [BoxShadow(color: Color(0x993FA2FF), blurRadius: 12)],
-                )
-              : _neon(brilho: .15),
-          child: Text(rot, style: TextStyle(color: Colors.white, fontWeight: on ? FontWeight.w900 : FontWeight.w600)),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+          decoration: ShapeDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: on ? const [Color(0xFFFFD45A), Color(0xFFE99A12)] : const [Color(0xFF16306A), Color(0xFF0B1A40)],
+            ),
+            shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(9), side: BorderSide(color: on ? const Color(0xFFFFE9A0) : _azul, width: 1.5)),
+            shadows: [BoxShadow(color: (on ? _ouro : _azul).withValues(alpha: .5), blurRadius: 8)],
+          ),
+          child: Text(rot, style: TextStyle(fontSize: 13, color: on ? const Color(0xFF2A1600) : Colors.white, fontWeight: on ? FontWeight.w900 : FontWeight.w700)),
         ),
       ),
     );
   }
 
-  Widget _cartao(Map n, {bool destaque = false}) {
-    final cor = _corSent(n['sentimento']);
-    final img = '${n['imagem'] ?? ''}';
+  /// Ilustração do cartão pelo assunto: tema escolhido, ativos citados e palavras do título.
+  static String iconeDaNoticia(Map n, String? tema) {
+    final t = '${n['titulo'] ?? ''} ${n['tema'] ?? ''} ${tema ?? ''}'.toLowerCase();
+    bool tem(List<String> ps) => ps.any(t.contains);
+    if (tem(['bitcoin', 'cripto', 'btc', 'ethereum', 'blockchain', 'exchange'])) return 'bitcoin';
+    if (tem(['petróleo', 'petroleo', 'petrobras', 'petr4', 'opep', 'brent', 'combust'])) return 'petroleo';
+    if (tem(['fed ', 'fed,', 'eua', 'estados unidos', 'wall street', 'nasdaq', 'trump', 'dólar', 'dolar', 'global'])) return 'eua';
+    if (tem(['copom', 'selic', 'juros', 'banco central', ' bc ', 'bacen'])) return 'banco';
+    if (tem(['dividend', 'renda fixa', 'tesouro', 'cdb', 'fii', 'proventos'])) return 'moedas';
+    if (tem(['inflação', 'inflacao', 'ipca', 'pib', 'meta'])) return 'grafico';
+    if (tem(['b3', 'ibovespa', 'ações', 'acoes', 'resultado', 'balanço', 'cotação']) || ((n['ativos'] as List?)?.isNotEmpty ?? false)) return 'b3';
+    if (tem(['câmbio', 'cambio', 'real ', 'brasil', 'governo', 'lula', 'haddad'])) return 'brasil';
+    return 'grafico';
+  }
+
+  Widget _pilula(Object? s) {
+    final cor = _corSent(s);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(5, 2, 9, 2),
+      decoration: BoxDecoration(
+        color: Color.lerp(cor, Colors.black, .45),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: cor, width: 1.2),
+        boxShadow: [BoxShadow(color: cor.withValues(alpha: .45), blurRadius: 6)],
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Container(width: 9, height: 9, decoration: BoxDecoration(shape: BoxShape.circle, color: cor, border: Border.all(color: Colors.white70, width: 1))),
+        const SizedBox(width: 5),
+        Text(_rotSent(s), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.white)),
+      ]),
+    );
+  }
+
+  Widget _cartao(Map n) {
+    final urg = n['urgente'] == true;
     return GestureDetector(
       onTap: () => _abrir(n),
       child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(12),
-        decoration: _neon(borda: n['urgente'] == true ? const Color(0xFFFFC83D) : _azul, brilho: destaque ? .55 : .3),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (img.startsWith('https://'))
-            Padding(
-              padding: const EdgeInsets.only(right: 10),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: Image.network(img, width: 84, height: 84, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox(width: 0)),
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.fromLTRB(6, 6, 8, 6),
+        decoration: ShapeDecoration(
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF0142A5C), Color(0xF00A1636)]),
+          shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: urg ? _ouro : _azul, width: 1.6)),
+          shadows: [BoxShadow(color: (urg ? _ouro : _azul).withValues(alpha: .4), blurRadius: 10)],
+        ),
+        child: IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Container(
+              width: 96,
+              decoration: ShapeDecoration(
+                shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(8), side: const BorderSide(color: Color(0xFF2C6BD8), width: 1.2)),
+              ),
+              child: ClipPath(
+                clipper: const ShapeBorderClipper(shape: BeveledRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(8)))),
+                child: Image.asset('assets/noticias/${iconeDaNoticia(n, _tema)}.webp', fit: BoxFit.cover),
               ),
             ),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: cor, boxShadow: [BoxShadow(color: cor, blurRadius: 6)])),
-                const SizedBox(width: 6),
-                Text(_rotSent(n['sentimento']), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: cor)),
-                if (n['urgente'] == true) ...[
-                  const SizedBox(width: 8),
-                  const Text('URGENTE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFFFFC83D))),
-                ],
-                const Spacer(),
-                Text(_quando(n['publicada_em']), style: const TextStyle(fontSize: 11, color: Color(0xFF9FB4E8))),
-              ]),
-              const SizedBox(height: 6),
-              Text('${n['titulo'] ?? ''}', maxLines: destaque ? 4 : 3, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: destaque ? 16 : 14, fontWeight: FontWeight.w800, color: Colors.white, height: 1.25)),
-              const SizedBox(height: 6),
-              Row(children: [
-                Flexible(child: Text('${n['fonte'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Color(0xFFB9C6F0), fontWeight: FontWeight.w700))),
-                if ((n['n_fontes'] as num? ?? 1) > 1) Text(' · ${n['n_fontes']} fontes', style: const TextStyle(fontSize: 12, color: Color(0xFF9FB4E8))),
-                if ((n['ativos'] as List?)?.isNotEmpty ?? false) Text(' · ${(n['ativos'] as List).take(3).join(', ')}', style: const TextStyle(fontSize: 12, color: _azul, fontWeight: FontWeight.w800)),
-              ]),
-            ]),
-          ),
-        ]),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Row(children: [
+                    Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: _pilula(n['sentimento']))),
+                    if (urg) ...[
+                      const SizedBox(width: 6),
+                      const Text('URGENTE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: _ouro)),
+                    ],
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            const SizedBox(width: 6),
+                            const Icon(Icons.schedule_rounded, size: 15, color: Color(0xFFB9C6F0)),
+                            const SizedBox(width: 4),
+                            Text(_quando(n['publicada_em']), style: const TextStyle(fontSize: 11.5, color: Color(0xFFB9C6F0))),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ]),
+                  const SizedBox(height: 6),
+                  Text('${n['titulo'] ?? ''}', maxLines: 3, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Colors.white, height: 1.25)),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${n['fonte'] ?? ''}${(n['n_fontes'] as num? ?? 1) > 1 ? ' · ${n['n_fontes']} fontes' : ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF9FB4E8), fontWeight: FontWeight.w600),
+                  ),
+                ]),
+              ),
+            ),
+            const Center(child: Icon(Icons.chevron_right_rounded, size: 30, color: _ouro)),
+          ]),
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return FundoApp(
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: Color(0xFF050B22),
+        image: DecorationImage(image: AssetImage('assets/noticias/fundo.webp'), fit: BoxFit.cover, colorFilter: ColorFilter.mode(Color(0x8C050B22), BlendMode.srcOver)),
+      ),
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
           automaticallyImplyLeading: false,
-          toolbarHeight: 62,
-          titleSpacing: 10,
+          toolbarHeight: 78,
+          titleSpacing: 8,
           title: Row(children: [
-            Container(width: 52, height: 44, decoration: _neon(), child: const BackButton(color: Colors.white)),
-            const SizedBox(width: 8),
+            Container(width: 46, height: 42, decoration: _neon(), child: const BackButton(color: Colors.white)),
+            const SizedBox(width: 6),
             Expanded(
-              child: Container(
-                height: 44,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: _neon(),
-                child: Row(children: [
-                  Image.asset('assets/home2/noticias.webp', width: 28, height: 28, errorBuilder: (_, __, ___) => const Icon(Icons.newspaper_rounded, color: Colors.white)),
-                  const SizedBox(width: 8),
-                  const Text('Notícias', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 19, color: Colors.white)),
-                ]),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Image.asset('assets/noticias/titulo.webp', height: 70, fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => const Text('Notícias', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 24, color: Colors.white))),
               ),
             ),
           ]),
@@ -208,7 +266,7 @@ class _NoticiasTelaState extends State<NoticiasTela> {
                                           child: Text('Fonte: Google Notícias. O tom (positiva/negativa) é uma leitura automática aproximada, não recomendação.',
                                               textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Color(0xFF9FB4E8))),
                                         )
-                                      : _cartao(_itens[i], destaque: i == 0),
+                                      : _cartao(_itens[i]),
                                 ),
                         ),
             ),
