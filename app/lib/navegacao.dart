@@ -269,6 +269,8 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     );
   }
 
+  static const _iconeSimples = {6: Icons.account_balance_wallet_rounded, 4: Icons.shopping_cart_rounded, 3: Icons.emoji_events_rounded, 5: Icons.shield_rounded};
+
   Widget _botao(int i) {
     final ativo = i == _aba;
     final rotulo = i == 0 ? 'Batalha' : _itens[i].$1;
@@ -287,7 +289,9 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
               child: AnimatedScale(
                 duration: const Duration(milliseconds: 180),
                 scale: ativo ? 1.12 : 0.92,
-                child: Image.asset(_iconeNav[i]!, fit: BoxFit.contain),
+                child: i == 0
+                    ? Image.asset(_iconeNav[i]!, fit: BoxFit.contain)
+                    : FittedBox(child: Icon(_iconeSimples[i], color: ativo ? ouro : const Color(0xFF8FC4FF), shadows: [Shadow(color: (ativo ? ouro : const Color(0xFF3FA2FF)).withValues(alpha: 0.6), blurRadius: 10)])),
               ),
             ),
             const SizedBox(height: 2),
