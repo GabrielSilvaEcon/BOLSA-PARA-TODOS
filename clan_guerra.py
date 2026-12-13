@@ -99,14 +99,12 @@ def desafiar(clan_a: str, autor: str, clan_b: str, formato: int, agora: datetime
         raise S.ErroCla("Só o líder desafia outro clã.")
     ca, cb = S._cla_ativo(clan_a), S._cla_ativo(clan_b)
     j = G.semana_alvo(agora, cfg)
-    if not j:
-        raise S.ErroCla("A escalação desta semana já fechou (sexta 20h, Brasília). Desafie a partir de segunda.")
     if int(ca["membros"]) < formato or int(cb["membros"]) < formato:
         raise S.ErroCla(f"Os dois clãs precisam ter pelo menos {formato} membros para o formato {formato}×{formato}.")
     for cl in (clan_a, clan_b):
         if _ativas_do_cla(cl):
             raise S.ErroCla("Um dos clãs já tem desafio ou guerra em andamento.")
-    bid = "w" + hashlib.sha1(f"{clan_a}|{clan_b}|{j['semana']}".encode()).hexdigest()[:18]
+    bid = "w" + hashlib.sha1(f"{clan_a}|{clan_b}|{_iso(agora)}".encode()).hexdigest()[:18]
     dados = {"janela": {k: _iso(v) if isinstance(v, datetime) else v for k, v in j.items()}, "corrida": cfg["corrida"], "formato": formato}
     try:
         banco._inserir("clan_battles", {"id": bid, "semana": j["semana"], "formato": formato, "a_clan": clan_a, "b_clan": clan_b, "estado": "desafio", "origem": "desafio",
@@ -114,13 +112,58 @@ def desafiar(clan_a: str, autor: str, clan_b: str, formato: int, agora: datetime
     except banco.Duplicado:
         ex = banco._selecionar("clan_battles", {"id": bid}, ["estado"], limite=1)
         if ex:
-            raise S.ErroCla("Já existe um desafio entre esses clãs para esta semana.")
+            raise S.ErroCla("Já existe um desafio entre esses clãs.")
         raise S.ErroCla("Um dos clãs já tem desafio ou guerra em andamento.")
     for cl in (clan_a, clan_b):                                   # corrida: dois desafios ao mesmo tempo envolvendo o mesmo clã (os índices só pegam o mesmo lado)
         if len(_ativas_do_cla(cl)) > 1:
             _cas(guerra(bid), {"estado": "cancelada", "motivo_fim": "conflito de agenda (sem penalidade)"}, "desafio")
             raise S.ErroCla("Um dos clãs já tem desafio ou guerra em andamento.")
     return {"guerra_id": bid, "semana": j["semana"], "responde_ate": _iso(j["fecha_escalacao"])}
+
+
+FILA = "fila:"                                                     # b_clan de quem ainda procura adversário (único por clã: respeita o índice de guerra ativa)
+
+
+def na_fila(b: dict) -> bool:
+    return str(b.get("b_clan") or "").startswith(FILA)
+
+
+def procurar(clan_id: str, autor: str, formato: int, agora: datetime | None = None) -> dict:
+    """Guerra por PAREAMENTO ALEATÓRIO (sem escolher o adversário): o líder entra na fila do formato; se outro clã já espera, a guerra
+    começa na hora (escalação de 24 h, depois Dia 1 e Dia 2). Prefere o clã de nível mais próximo; entre iguais, o que espera há mais tempo."""
+    agora, cfg = _agora(agora), config()
+    if formato not in (5, 10, 20):
+        raise S.ErroCla("Formato inválido (5×5, 10×10 ou 20×20).")
+    if len(fonte_cenarios(cfg["corrida"])) < formato * cfg["graficos_por_jogador"]:
+        raise S.ErroCla(f"Ainda não há gráficos suficientes para uma guerra {formato}×{formato}. Tente um formato menor.")
+    m = S.membro(clan_id, autor)
+    if not m or m["cargo"] != "lider":
+        raise S.ErroCla("Só o líder procura guerra.")
+    eu = S._cla_ativo(clan_id)
+    if int(eu["membros"]) < formato:
+        raise S.ErroCla(f"Seu clã precisa ter pelo menos {formato} membros para o formato {formato}×{formato}.")
+    if _ativas_do_cla(clan_id):
+        raise S.ErroCla("Seu clã já está procurando ou já está em guerra.")
+    for _ in range(5):
+        fila = [b for b in banco._selecionar("clan_battles", {"estado": "desafio", "origem": "automatico", "formato": formato}, None, ordem="criado_em", limite=50)
+                if na_fila(b) and b["a_clan"] != clan_id and agora < _janela(b)["fecha_escalacao"]]
+        if not fila:
+            break
+        niveis = {c["id"]: int(c.get("nivel") or 1) for c in banco._selecionar("clan_clans", {"id": ("in", [b["a_clan"] for b in fila])}, ["id", "nivel"], limite=50)}
+        alvo = min(fila, key=lambda b: (abs(niveis.get(b["a_clan"], 1) - int(eu.get("nivel") or 1)), b["criado_em"]))
+        j = G.semana_alvo(agora, cfg)
+        dados = {**_dados(alvo), "janela": {k: _iso(v) if isinstance(v, datetime) else v for k, v in j.items()}}
+        if _cas(alvo, {"b_clan": clan_id, "estado": "escalacao", "semana": j["semana"], "inicio_em": _iso(j["sabado"]), "fim_em": _iso(j["fim"]), "dados": banco._js(dados)}, "desafio"):
+            return {"guerra_id": alvo["id"], "estado": "escalacao", "adversario": alvo["a_clan"]}
+    j = G.semana_alvo(agora, cfg)
+    bid = "w" + hashlib.sha1(f"fila|{clan_id}|{_iso(agora)}".encode()).hexdigest()[:18]
+    dados = {"janela": {k: _iso(v) if isinstance(v, datetime) else v for k, v in j.items()}, "corrida": cfg["corrida"], "formato": formato}
+    try:
+        banco._inserir("clan_battles", {"id": bid, "semana": j["semana"], "formato": formato, "a_clan": clan_id, "b_clan": FILA + clan_id, "estado": "desafio", "origem": "automatico",
+                                        "inicio_em": _iso(j["sabado"]), "fim_em": _iso(j["fim"]), "versao": 1, "criado_em": _iso(agora), "atualizado": _iso(agora), "dados": banco._js(dados)})
+    except banco.Duplicado:
+        raise S.ErroCla("Seu clã já está procurando ou já está em guerra.")
+    return {"guerra_id": bid, "estado": "procurando"}
 
 
 def responder(clan_b: str, autor: str, bid: str, aceitar: bool, agora: datetime | None = None) -> dict:
@@ -151,8 +194,8 @@ def cancelar_desafio(clan_a: str, autor: str, bid: str) -> dict:
     b = guerra(bid)
     m = S.membro(clan_a, autor)
     if b["a_clan"] != clan_a or not m or m["cargo"] != "lider" or b["estado"] != "desafio":
-        raise S.ErroCla("Só o líder que desafiou pode cancelar um desafio ainda sem resposta.")
-    if not _cas(b, {"estado": "cancelada", "motivo_fim": "cancelado por quem desafiou"}, "desafio"):
+        raise S.ErroCla("Só o líder pode cancelar a busca antes de achar adversário.")
+    if not _cas(b, {"estado": "cancelada", "motivo_fim": "busca cancelada" if na_fila(b) else "cancelado por quem desafiou"}, "desafio"):
         raise S.ErroCla("O desafio mudou; confira e tente de novo.")
     return {"estado": "cancelada"}
 
@@ -175,7 +218,7 @@ def roster(bid: str, clan_id: str) -> list[dict]:
 
 
 def escalar(bid: str, clan_id: str, autor: str, emails: list[str], agora: datetime | None = None) -> dict:
-    """Define (ou troca) a escalação ATÉ sexta 20h. Líder e oficiais. Cada troca é registrada (quem saiu, quem entrou, quem fez)."""
+    """Define (ou troca) a escalação até o fim do prazo de escalação. Líder e oficiais. Cada troca é registrada (quem saiu, quem entrou, quem fez)."""
     agora, cfg = _agora(agora), config()
     b = guerra(bid)
     _lado(b, clan_id)
@@ -273,7 +316,7 @@ def avancar(bid: str, agora: datetime | None = None, b0: dict | None = None) -> 
         fase = G.fase_no_tempo(j, agora)
         if e == "desafio":
             if fase != "escalacao":
-                _cas(b, {"estado": "cancelada", "motivo_fim": "desafio expirou sem resposta"}, "desafio")
+                _cas(b, {"estado": "cancelada", "motivo_fim": "nenhum adversário encontrado" if na_fila(b) else "desafio expirou sem resposta"}, "desafio")
                 continue
             return {"estado": e}
         if e == "escalacao":
@@ -680,7 +723,7 @@ def detalhe(bid: str, email: str, agora: datetime | None = None, batalha: dict |
     nomes = {c["id"]: c for c in banco._selecionar("clan_clans", {"id": ("in", [b["a_clan"], b["b_clan"]])}, ["id", "nome", "sigla"], limite=2)}
     esp = _esperadas(b, cfg)
     out = {"id": bid, "estado": b["estado"], "formato": b["formato"], "semana": b["semana"], "a": b["a_clan"], "b": b["b_clan"], "vencedor": b["vencedor"], "motivo": b["motivo_fim"],
-           "inicio": b["inicio_em"], "fim": b["fim_em"],
+           "inicio": b["inicio_em"], "fim": b["fim_em"], "procurando": na_fila(b),
            "placar": {c: G.placar_cla([_score_de(m) for m in ms if m["clan_id"] == c and m["estado"] == "finalizada"], esp) for c in (b["a_clan"], b["b_clan"])} if ativo else None,
            "suspeita_em_revisao": d.get("revisao") == "pendente", "liberacao_financeira": liberacao_financeira(b), "orcamento_ativo": cfg["orcamento_semanal"] > 0, "meu_cla": cl,
            "graficos_por_dia": cfg["graficos_por_jogador"], "classificados_domingo": (d.get("domingo") or {}).get(cl), "resultado": d.get("resultado"),
@@ -703,6 +746,7 @@ def historico(clan_id: str, email: str, limite: int = 20) -> list[dict]:
     if not S.membro(clan_id, email):
         raise S.ErroCla("Só membros veem o histórico de guerras.")
     bs = banco._selecionar("clan_battles", {"a_clan": clan_id}, None, ordem="inicio_em", desc=True, limite=limite) + banco._selecionar("clan_battles", {"b_clan": clan_id}, None, ordem="inicio_em", desc=True, limite=limite)
+    bs = [x for x in bs if not na_fila(x)]                  # busca que nunca achou adversário não é guerra
     bs.sort(key=lambda x: x["inicio_em"] or "", reverse=True)
     out = []
     eu = S.cla(clan_id) or {}

@@ -66,7 +66,7 @@ def test_decisao_do_admin_dos_secrets_libera_pontos_de_guerra_retida(db, monkeyp
 def test_quem_sai_antes_da_guerra_fica_fora_e_a_vaga_e_preenchida(db):
     a, b, bid = guerra_aceita()
     entrar(a, "u05@x", quando=T0)                                              # 6º membro (mais novo)
-    W.escalar(bid, a, "u00@x", A_EMAILS, T0 + 9 * DIA)
+    W.escalar(bid, a, "u00@x", A_EMAILS, J["fecha_escalacao"] - timedelta(hours=3))
     S.sair(a, "u04@x", J["fecha_escalacao"] - timedelta(hours=1))               # sai da escalação antes de fechar
     assert "u04@x" not in [r["email"] for r in W.roster(bid, a)]                # ANTES: continuava escalado
     W.avancar(bid, J["fecha_escalacao"] + timedelta(minutes=1))

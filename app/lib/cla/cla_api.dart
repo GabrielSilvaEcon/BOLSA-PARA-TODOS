@@ -132,6 +132,7 @@ class ClaApi {
   Future<Map<String, dynamic>> guerraHistorico(String id) => api.get('/clas/$id/guerras/historico');
   Future<Map<String, dynamic>> guerraDetalhe(String id, String gid) => api.get('/clas/$id/guerras/$gid');
   Future<Map<String, dynamic>> desafiar(String id, String alvo, int formato) => api.post('/clas/$id/guerras', {'alvo': alvo, 'formato': formato});
+  Future<Map<String, dynamic>> procurarGuerra(String id, int formato) => api.post('/clas/$id/guerras/procurar', {'formato': formato});
   Future<Map<String, dynamic>> responderDesafio(String id, String gid, bool aceitar) => api.post('/clas/$id/guerras/$gid/responder', {'aceitar': aceitar});
   Future<Map<String, dynamic>> cancelarDesafio(String id, String gid) => api.post('/clas/$id/guerras/$gid/cancelar');
   Future<Map<String, dynamic>> escalacao(String id, String gid) => api.get('/clas/$id/guerras/$gid/escalacao');
