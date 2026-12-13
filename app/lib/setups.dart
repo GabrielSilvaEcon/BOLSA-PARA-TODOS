@@ -295,17 +295,10 @@ Future<void> escolherSetups(BuildContext context, Api api, {Map<String, dynamic>
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: const Color(0xFF081A3C),
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+    backgroundColor: Colors.transparent,
     builder: (ctx) => _EscolhaSetups(api: api, inicial: inicial, aoMudar: aoMudar),
   );
 }
-
-const _filtros = [('todos', 'Todos', Icons.grid_view_rounded), ('compra', 'Compra', Icons.arrow_upward_rounded), ('venda', 'Venda', Icons.arrow_downward_rounded), ('candle', 'Padrões de candle', Icons.candlestick_chart_rounded), ('estrategia', 'Estratégias', Icons.show_chart_rounded)];
-
-String _rotuloDirecao(String d) => switch (d) { 'venda' => 'Venda', 'ambos' => 'Compra ou venda', _ => 'Compra' };
-Color _corDirecao(String d) => switch (d) { 'venda' => const Color(0xFFFF6B86), 'ambos' => const Color(0xFFC79BFF), _ => const Color(0xFF3DFFB0) };
-IconData _iconeDirecao(String d) => switch (d) { 'venda' => Icons.arrow_downward_rounded, 'ambos' => Icons.swap_vert_rounded, _ => Icons.arrow_upward_rounded };
 
 class _EscolhaSetups extends StatefulWidget {
   const _EscolhaSetups({required this.api, this.inicial, this.aoMudar});
@@ -320,7 +313,6 @@ class _EscolhaSetups extends StatefulWidget {
 class _EscolhaSetupsState extends State<_EscolhaSetups> {
   Map<String, dynamic>? _d;
   Set<String> _sel = {}; // o que o jogador marcou (só vale ao confirmar)
-  String _filtro = 'todos';
   String? _foco; // a carta aberta no detalhe
   bool _salvando = false;
 
@@ -347,14 +339,6 @@ class _EscolhaSetupsState extends State<_EscolhaSetups> {
 
   int get _limite => ((_d?['limite'] as num?) ?? 2).toInt();
   List<Map<String, dynamic>> get _itens => ((_d?['itens'] as List?) ?? const []).cast<Map>().map((m) => m.cast<String, dynamic>()).toList();
-
-  bool _passa(Map<String, dynamic> s) => switch (_filtro) {
-        'compra' => s['direcao'] == 'compra' || s['direcao'] == 'ambos',
-        'venda' => s['direcao'] == 'venda' || s['direcao'] == 'ambos',
-        'candle' => s['tipo'] == 'candle',
-        'estrategia' => s['tipo'] != 'candle',
-        _ => true,
-      };
 
   /// Obrigatório: 1 padrão de candle + 1 estratégia.
   bool get _completo {
@@ -422,113 +406,156 @@ class _EscolhaSetupsState extends State<_EscolhaSetups> {
     }
   }
 
+  final _pag = PageController(viewportFraction: 0.56);
+  double _pagina = 0;
+
+  @override
+  void dispose() {
+    _pag.dispose();
+    super.dispose();
+  }
+
+  // Pop-up "Meus Setups" (referência 6440): cabeçalho, contador de equipados, carrossel das cartas, dica e botão.
   @override
   Widget build(BuildContext context) {
-    final todos = _itens;
-    final lista = todos.where(_passa).toList();
-    return LayoutBuilder(builder: (ctx, c) {
-      final largo = c.maxWidth >= 760;
-      final grade = _grade(lista, largo ? 5 : 2, c.maxWidth - 32);
-      return Column(children: [
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-            children: [
-              _cabecalho(),
-              const SizedBox(height: 10),
-              _dica(),
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 38,
-                child: ListView(scrollDirection: Axis.horizontal, children: [for (final f in _filtros) _chip(f.$1, f.$2, f.$3)]),
-              ),
-              const SizedBox(height: 12),
-              if (_d == null)
-                const Center(child: Padding(padding: EdgeInsets.all(30), child: CircularProgressIndicator()))
-              else
-                grade,
-            ],
+    final lista = _itens;
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF14284F), Color(0xFF0A1530)]),
+        border: Border.all(color: const Color(0xFF3B6FD0), width: 2),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Padding(padding: const EdgeInsets.fromLTRB(18, 16, 12, 0), child: _cabecalho()),
+          Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 0), child: _contador()),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: min(400.0, MediaQuery.of(context).size.height * 0.46),
+            child: _d == null
+                ? const Center(child: CircularProgressIndicator())
+                : lista.isEmpty
+                    ? const Center(child: Text('Você ainda não tem cartas de setup.', style: TextStyle(color: Color(0xFFB9D0F5))))
+                    : NotificationListener<ScrollNotification>(
+                        onNotification: (_) {
+                          if (_pag.hasClients && _pag.page != null) setState(() => _pagina = _pag.page!);
+                          return false;
+                        },
+                        child: PageView.builder(
+                          controller: _pag,
+                          itemCount: lista.length,
+                          itemBuilder: (ctx, i) {
+                            final d = (i - _pagina).abs().clamp(0.0, 1.0);
+                            final st = lista[i];
+                            return Transform.scale(
+                              scale: 1 - d * 0.12,
+                              child: Opacity(
+                                opacity: 1 - d * 0.35,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                                  child: _CartaEscolha(setup: st, marcado: _sel.contains('${st['id']}'), foco: _foco == '${st['id']}', aoTocar: () => _tocar(st), aoSegurar: () => _verVerso(st)),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
           ),
-        ),
-        _rodape(),
-      ]);
-    });
+          if (lista.length > 1)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                for (var i = 0; i < lista.length; i++)
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    width: _pagina.round() == i ? 18 : 7,
+                    height: 7,
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), color: _pagina.round() == i ? const Color(0xFF4FC3FF) : const Color(0x554FC3FF)),
+                  ),
+              ]),
+            ),
+          Padding(padding: const EdgeInsets.fromLTRB(14, 12, 14, 0), child: _dica()),
+          Padding(padding: const EdgeInsets.fromLTRB(24, 14, 24, 14), child: _botao()),
+        ])),
+      ),
+    );
   }
 
   Widget _cabecalho() => Row(children: [
         const Icon(Icons.style_rounded, size: 40, color: Color(0xFF4FC3FF)),
         const SizedBox(width: 12),
-        const Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('ESCOLHER SETUP', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, color: Colors.white, letterSpacing: .5)),
-            Text('Toque nas cartas que deseja ativar. Segure uma carta por 2 segundos para virar e ver o verso. O setup é monitorado durante o jogo e, quando as condições forem atendidas, você é avisado.',
-                style: TextStyle(fontSize: 12, height: 1.3, color: Color(0xFF8FD0FF))),
-          ]),
+        const Expanded(child: Text('Meus Setups', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white))),
+        GestureDetector(
+          onTap: () => Navigator.of(context).pop(),
+          child: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF1A2E58), border: Border.all(color: const Color(0xFF3B6FD0), width: 2)),
+            child: const Icon(Icons.close_rounded, color: Colors.white, size: 26),
+          ),
         ),
-        IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close_rounded, color: Colors.white)),
       ]);
 
-  Widget _dica() => Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x554FC3FF)), color: const Color(0x66102A5A)),
-        child: const Row(children: [
-          Icon(Icons.gps_fixed, size: 26, color: Color(0xFF4FC3FF)),
-          SizedBox(width: 10),
-          Expanded(
-            child: Text('Cada jogador leva 2 setups: 1 padrão de candle (ativa assim que o padrão se forma no gráfico) e 1 estratégia (Larry Williams, Turtle...). Escolher outro do mesmo tipo troca o anterior.',
-                style: TextStyle(fontSize: 12, height: 1.3, color: Color(0xFFCFE3FF))),
+  Widget _contador() => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), color: const Color(0x660A1632), border: Border.all(color: const Color(0x333FA8FF))),
+        child: Row(children: [
+          const Icon(Icons.style_outlined, color: Color(0xFFB9D0F5), size: 26),
+          const SizedBox(width: 8),
+          Text('${_sel.length} / $_limite', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF3DDC84))),
+          const SizedBox(width: 6),
+          const Text('equipados', style: TextStyle(fontSize: 15, color: Color(0xFFCFE3FF))),
+          Container(width: 1.5, height: 30, margin: const EdgeInsets.symmetric(horizontal: 10), color: const Color(0x55B9D0F5)),
+          const Icon(Icons.info_outline_rounded, color: Color(0xFFCFE3FF), size: 22),
+          const SizedBox(width: 6),
+          const Expanded(
+            child: Text('1 padrão de candle + 1 estratégia por partida.', style: TextStyle(fontSize: 12, height: 1.25, color: Color(0xFFCFE3FF))),
           ),
         ]),
       );
 
-  Widget _chip(String id, String rotulo, IconData ic) {
-    final on = _filtro == id;
-    return Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: GestureDetector(
-        onTap: () => setState(() => _filtro = id),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: on ? const Color(0xFF3DFFB0) : const Color(0xFF2F5FA8)),
-            color: on ? const Color(0xFF16A06A) : const Color(0x990A2250),
+  Widget _dica() => Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), color: const Color(0x660A1632), border: Border.all(color: const Color(0x333FA8FF))),
+        child: const Row(children: [
+          Icon(Icons.lightbulb_outline_rounded, size: 32, color: Color(0xFFF7C84A)),
+          SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Dica', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFFF7C84A))),
+              Text('Arraste para o lado e toque numa carta para usar. Segure por 2 segundos para ver o verso.', style: TextStyle(fontSize: 12.5, height: 1.3, color: Color(0xFFCFE3FF))),
+            ]),
           ),
-          child: Row(children: [
-            Icon(ic, size: 17, color: on ? Colors.white : const Color(0xFF8FB4F0)),
-            const SizedBox(width: 6),
-            Text(rotulo, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: on ? Colors.white : const Color(0xFFB9D0F5))),
+        ]),
+      );
+
+  Widget _botao() {
+    final ativo = !_salvando && _d != null && _completo;
+    return GestureDetector(
+      onTap: ativo ? _confirmar : null,
+      child: Opacity(
+        opacity: ativo ? 1 : 0.55,
+        child: Container(
+          height: 56,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2F6FD8), Color(0xFF173E8A)]),
+            border: Border.all(color: const Color(0xFF5BA8FF), width: 2),
+            boxShadow: const [BoxShadow(color: Color(0x553FA8FF), blurRadius: 14)],
+          ),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            _salvando ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.settings_rounded, color: Colors.white, size: 28),
+            const SizedBox(width: 10),
+            Flexible(child: Text(_completo ? 'Confirmar Setups' : 'Escolha 1 candle e 1 estratégia', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white))),
+            const SizedBox(width: 8),
+            const Icon(Icons.chevron_right_rounded, color: Colors.white),
           ]),
         ),
       ),
     );
   }
-
-  Widget _grade(List<Map<String, dynamic>> lista, int colunas, double largura) {
-    if (lista.isEmpty) return const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('Nenhum setup neste filtro.', style: TextStyle(color: Color(0xFFB9D0F5)))));
-    const gap = 10.0;
-    final w = (largura - gap * (colunas - 1)) / colunas;
-    return Wrap(spacing: gap, runSpacing: gap, children: [for (final s in lista) SizedBox(width: w, child: _CartaEscolha(setup: s, marcado: _sel.contains('${s['id']}'), foco: _foco == '${s['id']}', aoTocar: () => _tocar(s), aoSegurar: () => _verVerso(s)))]);
-  }
-
-  Widget _rodape() => Container(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-        decoration: const BoxDecoration(color: Color(0xFF0A2250), border: Border(top: BorderSide(color: Color(0x554FC3FF)))),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            const Icon(Icons.info_outline_rounded, size: 16, color: Color(0xFF8FB4F0)),
-            const SizedBox(width: 8),
-            Expanded(child: Text(_completo ? 'Pronto: 1 padrão de candle + 1 estratégia.' : 'Escolha 1 padrão de candle e 1 estratégia (${_sel.length}/$_limite).', style: const TextStyle(fontSize: 12, color: Color(0xFFB9D0F5)))),
-          ]),
-          const SizedBox(height: 8),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48), backgroundColor: const Color(0xFF1F6FEB)),
-            onPressed: _salvando || _d == null || !_completo ? null : _confirmar,
-            icon: _salvando ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.check_rounded),
-            label: const Text('Confirmar setup', style: TextStyle(fontWeight: FontWeight.w900)),
-          ),
-        ]),
-      );
 }
 
 /// Uma carta da grade do "Escolher setup": a carta nova (arte da raridade e desenho do padrão) com a direção e a região embaixo.
@@ -541,52 +568,53 @@ class _CartaEscolha extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cor = _hex((setup['cores'] as Map?)?['principal']);
-    final dir = '${setup['direcao']}';
-    return LayoutBuilder(builder: (ctx, c) {
-      final w = c.maxWidth;
-      final raio = BorderRadius.circular(w * 0.06);
-      return GestureDetector(
-        onTap: aoTocar,
-        behavior: HitTestBehavior.opaque,
-        child: SegurarPara(
+    final roxo = setup['raridade'] == 'epica' || setup['raridade'] == 'lendaria';
+    final cor = marcado ? const Color(0xFF2EE59D) : (roxo ? const Color(0xFF9B6BFF) : _hex((setup['cores'] as Map?)?['principal']));
+    return GestureDetector(
+      onTap: aoTocar,
+      behavior: HitTestBehavior.opaque,
+      child: SegurarPara(
         aoSegurar: aoSegurar,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Stack(children: [
-            DecoratedBox(
-              position: DecorationPosition.foreground,
-              decoration: BoxDecoration(borderRadius: raio, border: marcado || foco ? Border.all(color: cor, width: 3) : null),
-              child: DecoratedBox(
-                decoration: BoxDecoration(borderRadius: raio, boxShadow: marcado ? [BoxShadow(color: cor.withValues(alpha: .6), blurRadius: 14)] : null),
-                child: SetupCarta(setup: setup, largura: w),
-              ),
+        child: LayoutBuilder(builder: (ctx, c) {
+          final w = c.maxWidth;
+          return Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(cor, const Color(0xFF0A1530), 0.75)!, const Color(0xFF0A1530)]),
+              border: Border.all(color: cor, width: 3),
+              boxShadow: [BoxShadow(color: cor.withValues(alpha: marcado || foco ? .6 : .25), blurRadius: 16)],
             ),
-            if (marcado)
-              Positioned(
-                top: w * 0.05,
-                left: w * 0.05,
-                child: Container(width: 24, height: 24, decoration: BoxDecoration(shape: BoxShape.circle, color: cor), child: const Icon(Icons.check_rounded, size: 17, color: Color(0xFF04281A))),
-              ),
-          ]),
-          const SizedBox(height: 6),
-          _linha(_iconeDirecao(dir), _rotuloDirecao(dir), _corDirecao(dir)),
-          const SizedBox(height: 4),
-          _linha(Icons.crop_free_rounded, '${setup['regiao']}', const Color(0xFFE6DCA8)),
-        ]),
-        ),
-      );
-    });
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: SizedBox(
+              width: w - 22,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Stack(children: [
+                SetupCarta(setup: setup, largura: w - 22),
+                if (marcado)
+                  Positioned(
+                    top: 4,
+                    left: 4,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), color: const Color(0xFF2EE59D)),
+                      child: const Text('EM USO', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF04281A))),
+                    ),
+                  ),
+              ]),
+              const SizedBox(height: 8),
+              Text('${setup['nome']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),
+              const SizedBox(height: 4),
+              Text('${setup['resumo'] ?? ''}', maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, height: 1.25, color: Color(0xFFCFE3FF))),
+            ]),
+            ),
+            ),
+          );
+        }),
+      ),
+    );
   }
-
-  Widget _linha(IconData ic, String t, Color c) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), color: const Color(0x66000000)),
-        child: Row(children: [
-          Icon(ic, size: 14, color: c),
-          const SizedBox(width: 5),
-          Expanded(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Colors.white))),
-        ]),
-      );
 }
 
 Color _hex(Object? v) {

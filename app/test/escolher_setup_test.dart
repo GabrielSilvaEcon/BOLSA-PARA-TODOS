@@ -33,74 +33,62 @@ Future<void> _abre(WidgetTester t, Size tela) async {
 
 Finder _carta(String nome) => find.ancestor(of: find.text(nome).first, matching: find.byType(GestureDetector)).first;
 
+/// Arrasta o carrossel até a carta aparecer.
+Future<void> _ate(WidgetTester t, String nome) async {
+  bool visivel() {
+    if (find.text(nome).evaluate().isEmpty) return false;
+    final x = t.getCenter(_carta(nome)).dx;
+    return x > 60 && x < t.view.physicalSize.width - 60;
+  }
+  await t.ensureVisible(find.byType(PageView));
+  await t.pumpAndSettle();
+  for (var i = 0; i < 8 && !visivel(); i++) {
+    await t.dragFrom(t.getTopLeft(find.byType(PageView)) + const Offset(30, 60), const Offset(-200, 0));
+    await t.ensureVisible(find.byType(PageView));
+    await t.pumpAndSettle();
+  }
+}
+
 void main() {
   for (final tela in [const Size(390, 800), const Size(900, 700)]) {
-    testWidgets('pop-up Escolher setup desenha sem estourar o layout em ${tela.width.toInt()}x${tela.height.toInt()}', (t) async {
+    testWidgets('pop-up Meus Setups desenha sem estourar o layout em ${tela.width.toInt()}x${tela.height.toInt()}', (t) async {
       await _abre(t, tela);
       expect(t.takeException(), isNull);
-      expect(find.text('ESCOLHER SETUP'), findsOneWidget);
-      expect(find.text('Confirmar setup'), findsOneWidget);
-      expect(find.textContaining('MARTELO'), findsWidgets);
+      expect(find.text('Meus Setups'), findsOneWidget);
+      expect(find.byType(PageView), findsOneWidget);                 // a escolha é num carrossel
+      expect(find.text('1 / 2'), findsOneWidget);
+      expect(find.text('Martelo'), findsOneWidget);
     });
   }
 
-  testWidgets('filtros: Venda mostra a Estrela e as estratégias de compra ou venda; Padrões de candle mostra só as 3 cartas', (t) async {
+  testWidgets('escolha no carrossel: 1 candle + 1 estratégia; outro do mesmo tipo troca; Confirmar Setups só com os dois', (t) async {
     await _abre(t, const Size(390, 800));
-    await t.ensureVisible(find.text('Venda').first);
-    await t.tap(find.text('Venda').first);
+    expect(find.text('Escolha 1 candle e 1 estratégia'), findsOneWidget);
+    await _ate(t, 'Engolfo de Alta');
+    await t.tapAt(t.getTopLeft(_carta('Engolfo de Alta')) + const Offset(40, 40));
     await t.pumpAndSettle();
-    expect(find.text('ESTRELA CADENTE'), findsWidgets);
-    expect(find.text('TURTLE TRADING'), findsWidgets);
-    expect(find.text('MARTELO'), findsNothing);
-    await t.ensureVisible(find.text('Padrões de candle'));
-    await t.tap(find.text('Padrões de candle'));
+    expect(find.text('1 / 2'), findsOneWidget);                       // trocou o martelo
+    await _ate(t, 'Turtle Trading');
+    await t.tapAt(t.getTopLeft(_carta('Turtle Trading')) + const Offset(40, 40));
     await t.pumpAndSettle();
-    expect(find.text('TURTLE TRADING'), findsNothing);
-    expect(find.text('ENGOLFO DE ALTA'), findsWidgets);
-  });
-
-  testWidgets('escolha: 1 padrão de candle + 1 estratégia; outro do mesmo tipo troca o anterior; só confirma com os dois', (t) async {
-    await _abre(t, const Size(390, 800));
-    expect(find.textContaining('Escolha 1 padrão de candle e 1 estratégia (1/2)'), findsOneWidget);   // o martelo já vem marcado
-    await t.ensureVisible(find.text('ENGOLFO DE ALTA').first);
-    await t.tap(_carta('ENGOLFO DE ALTA'));                                                              // outro padrão: troca o martelo
-    await t.pumpAndSettle();
-    expect(find.textContaining('(1/2)'), findsOneWidget);
-    await t.ensureVisible(find.text('TURTLE TRADING').first);
-    await t.tap(_carta('TURTLE TRADING'));
-    await t.pumpAndSettle();
-    expect(find.textContaining('Pronto: 1 padrão de candle + 1 estratégia.'), findsOneWidget);
-    await t.ensureVisible(find.text('LARRY WILLIAMS').first);
-    await t.tap(_carta('LARRY WILLIAMS'));                                                                // outra estratégia: troca a Turtle
-    await t.pumpAndSettle();
-    expect(find.textContaining('Pronto: 1 padrão de candle + 1 estratégia.'), findsOneWidget);
-  });
-
-  testWidgets('sem o painel de detalhe embaixo: tocar só marca a carta (nada de Stop/Alvo/Condições abaixo)', (t) async {
-    await _abre(t, const Size(390, 800));
-    await t.ensureVisible(find.text('ENGOLFO DE ALTA').first);
-    await t.tap(_carta('ENGOLFO DE ALTA'));
-    await t.pumpAndSettle();
-    expect(find.textContaining('CONDIÇÕES DO SETUP'), findsNothing);
-    expect(find.text('STOP'), findsNothing);
-    expect(find.textContaining('(1/2)'), findsOneWidget);
+    expect(find.text('2 / 2'), findsOneWidget);
+    expect(find.text('Confirmar Setups'), findsOneWidget);
+    expect(find.text('EM USO'), findsWidgets);
   });
 
   testWidgets('segurar a carta por 2 segundos abre o verso virado e NÃO marca nem desmarca o setup', (t) async {
     await _abre(t, const Size(390, 800));
-    expect(find.textContaining('(1/2)'), findsOneWidget);
-    await t.ensureVisible(find.text('ENGOLFO DE ALTA').first);
-    final g = await t.startGesture(t.getCenter(_carta('ENGOLFO DE ALTA')));
+    await _ate(t, 'Engolfo de Alta');
+    final g = await t.startGesture(t.getTopLeft(_carta('Engolfo de Alta')) + const Offset(40, 40));
     await t.pump(const Duration(milliseconds: 50));
     await t.pump(const Duration(milliseconds: 1000));
     await t.pump(const Duration(milliseconds: 1100));
     await g.up();
     await t.pumpAndSettle();
-    expect(find.textContaining('Toque na carta para voltar à frente'), findsOneWidget);       // a carta abriu virada (o verso)
-    expect(find.textContaining('(1/2)'), findsOneWidget);                                // o toque ao soltar não marcou a carta
+    expect(find.textContaining('Toque na carta para voltar à frente'), findsOneWidget);
+    expect(find.text('1 / 2'), findsOneWidget);
     await t.tap(find.text('Fechar'));
     await t.pumpAndSettle();
-    expect(find.textContaining('Toque na carta para voltar à frente'), findsNothing);
     expect(t.takeException(), isNull);
   });
 }

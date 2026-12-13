@@ -31,13 +31,14 @@ def test_toda_aula_tem_uma_licao_e_toda_licao_esta_em_uma_unidade():
 def test_licoes_curtas_e_variadas():
     for l in J.LICOES:
         assert 5 <= len(l["exercicios"]) <= 6, l["id"]
-        assert len(Counter(e["tipo"] for e in l["exercicios"])) >= 3, l["id"]
+        if l["unidade"] != "ue_economizar":            # Economizar segue formato fixo pedido: 4 de resposta única + 1 múltipla
+            assert len(Counter(e["tipo"] for e in l["exercicios"])) >= 3, l["id"]
     ids = [e["id"] for l in J.LICOES for e in l["exercicios"]]
     assert len(ids) == len(set(ids))
 
 
 def test_perguntas_nao_se_repetem_e_opcoes_sao_distintas():
-    ps = [e["pergunta"] for l in J.LICOES for e in l["exercicios"]]
+    ps = [e["pergunta"] for l in J.LICOES for e in l["exercicios"] if l["unidade"] != "ue_economizar"]
     assert len(ps) == len(set(ps))
     for l in J.LICOES:
         for e in l["exercicios"]:

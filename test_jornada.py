@@ -12,6 +12,8 @@ def _certo(ex):
     t = ex["tipo"]
     if t in ("escolha", "completar", "vf"):
         return ex["correta"]
+    if t == "multipla":
+        return list(ex["correta"])
     if t == "ordenar":
         return list(ex["itens"])
     return {a: b for a, b in ex["pares"]}
@@ -23,6 +25,8 @@ def _errado(ex):
         return (ex["correta"] + 1) % len(ex["opcoes"])
     if t == "vf":
         return not ex["correta"]
+    if t == "multipla":
+        return list(ex["correta"])[:-1]
     if t == "ordenar":
         return list(reversed(ex["itens"]))
     return {a: ex["pares"][0][1] for a, _ in ex["pares"]}
