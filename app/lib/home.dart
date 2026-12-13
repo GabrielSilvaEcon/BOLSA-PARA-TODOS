@@ -164,26 +164,26 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
         width: w,
         height: hTotal,
         child: Stack(children: [
-          // a arena da liga do jogador, com a porta fechada e a luz discreta de quem está do outro lado
-          Positioned.fill(
+          // fundo: o touro e o urso frente a frente no palco, com o gráfico atrás
+          const Positioned.fill(
             child: IgnorePointer(
-              child: AnimatedBuilder(animation: Listenable.merge([_pulso, _toque]), builder: (_, __) => ArenaCena(liga: liga, energia: 0.22, tempo: _pulso.value * 10, toque: _toque.value,
-                  // brilho dourado suave pulsando (a cada ~3 s) e forte no toque
-                  dourado: math.max(0.28 * math.pow(math.sin(_pulso.value * math.pi * 3.3), 8).toDouble(), math.sin(_toque.value * math.pi)))),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Color(0xFF01081C),
+                  image: DecorationImage(image: AssetImage('assets/home2/fundo_touro_urso.webp'), fit: BoxFit.fitWidth, alignment: Alignment(0, 0.6)),
+                ),
+              ),
             ),
           ),
-          // partículas, luz ambiente e reflexos (somem no modo de efeitos reduzidos)
-          if (Efeitos.ligados(context))
-            Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: ParticulasHome(t: _pulso, arena: Rect.fromLTWH(p.x, p.y, p.larg, p.alt), repaint: _pulso))))),
           // tocar na arena abre a torre de degraus da liga (Divisões)
           Positioned(left: p.x, top: p.y, width: p.larg, height: p.alt, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _tocarArena)),
           // lateral esquerda: Notícias; direita: Mais (Setups, Cenário, Mensagens, Amigos, Torneio) e Perfil
           Positioned(left: Ds.margem / 2, top: yAt(0.50), width: at, height: at, child: _lateral('assets/home2/noticias.webp', 'Notícias', () => _abrir(NoticiasTela(api: widget.api)))),
           Positioned(right: Ds.margem / 2, top: yAt(0.43), width: at, height: at, child: KeyedSubtree(key: _chaveMais, child: _lateral('assets/home2/mais.webp', 'Mais', _mais, aviso: _nMensagens))),
           Positioned(right: Ds.margem / 2, top: yAt(0.60), width: at, height: at, child: _lateral('assets/cla/kit_icone_escudo.webp', 'Clã', () => _abrir(ClaInicio(api: widget.api)))),
-          Positioned(left: xs[0], top: g.topoBaixo, width: larguras[0], height: hb, child: TourAlvo(id: 'nav_2', child: Reflexo(raio: 16, intervalo: const Duration(milliseconds: 5000), child: _grande('assets/home2/livro.webp', 'Aprender', const [Color(0xFF1F5FD6), Color(0xFF0B2A78)], const Color(0xFF5CB6FF), () => abrirAba(2))))),
-          Positioned(left: xs[1], top: g.topoBaixo - hb * 0.08, width: larguras[1], height: hb * 1.08, child: TourAlvo(id: 'home_trade', child: TourAlvo(id: 'home_rank', child: BrilhoPulsante(t: _pulso, cor: const Color(0xFFFFC93C), child: _grande('assets/home2/espadas.webp', 'Batalha', const [Color(0xFFFFD34D), Color(0xFFF29A12)], const Color(0xFFFFF1A8), () => procurarAdversario(context, widget.api), escuro: true))))),
-          Positioned(left: xs[2], top: g.topoBaixo, width: larguras[2], height: hb, child: TourAlvo(id: 'home_mercado', child: Faiscas(t: _pulso, child: _grande('assets/home2/negociar.webp', 'Negociar', const [Color(0xFF1FA84A), Color(0xFF0B5A26)], const Color(0xFF8CFFB0), () => abrirAba(1))))),
+          Positioned(left: xs[0], top: g.topoBaixo, width: larguras[0], height: hb, child: TourAlvo(id: 'nav_2', child: Reflexo(raio: 24, intervalo: const Duration(milliseconds: 5000), child: _grande('assets/home2/livro.webp', 'Aprender', const [Color(0xFF1E57C8), Color(0xFF0C2B7A)], const Color(0xFF3D8BFF), () => abrirAba(2))))),
+          Positioned(left: xs[1], top: g.topoBaixo - hb * 0.08, width: larguras[1], height: hb * 1.08, child: TourAlvo(id: 'home_trade', child: TourAlvo(id: 'home_rank', child: BrilhoPulsante(t: _pulso, cor: const Color(0xFFFFC93C), child: _grande('assets/home2/espadas.webp', 'Batalha', const [Color(0xFFFFC233), Color(0xFFE08A0C)], const Color(0xFFFFE680), () => procurarAdversario(context, widget.api), escuro: true))))),
+          Positioned(left: xs[2], top: g.topoBaixo, width: larguras[2], height: hb, child: TourAlvo(id: 'home_mercado', child: Faiscas(t: _pulso, child: _grande('assets/home2/negociar.webp', 'Negociar', const [Color(0xFF13804A), Color(0xFF0A4A2C)], const Color(0xFF2BD26E), () => abrirAba(1))))),
           // topo: XP e moedas; embaixo, o cartão do jogador e os três botões
           Positioned(left: Ds.margem, right: Ds.margem, top: topo + Ds.e8, child: _topo(g)),
         ]),
@@ -207,11 +207,11 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
         aoTocar: f,
         brilho: const Color(0xFF8FE3FF),
         child: Stack(clipBehavior: Clip.none, children: [
-          Reflexo(raio: 12, intervalo: const Duration(milliseconds: 6500), atraso: Duration(milliseconds: rotulo.length * 300), child: Container(
+          Reflexo(raio: 20, intervalo: const Duration(milliseconds: 6500), atraso: Duration(milliseconds: rotulo.length * 300), child: Container(
             decoration: ShapeDecoration(
-              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF0153A8A), Color(0xF00A1C4A)]),
-              shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Color(0xFF3FA2FF), width: 2)),
-              shadows: const [BoxShadow(color: Color(0x883FA2FF), blurRadius: 12)],
+              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xE6122A5C), Color(0xE60A1838)]),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xFF2E5FB0), width: 1.6)),
+              shadows: const [BoxShadow(color: Color(0x66000000), blurRadius: 10, offset: Offset(0, 3))],
             ),
             padding: const EdgeInsets.fromLTRB(6, 6, 6, 4),
             child: Column(children: [
@@ -239,8 +239,8 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
         child: Container(
           decoration: ShapeDecoration(
             gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cores),
-            shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: borda, width: 2.5)),
-            shadows: [BoxShadow(color: cores.first.withValues(alpha: 0.7), blurRadius: 16)],
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: borda, width: 3)),
+            shadows: [BoxShadow(color: borda.withValues(alpha: 0.55), blurRadius: 18)],
           ),
           padding: const EdgeInsets.fromLTRB(6, 6, 6, 5),
           child: Column(children: [
@@ -373,43 +373,26 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
       onTap: _perfil,
       child: TourAlvo(
         id: 'home_liga',
-        child: LayoutBuilder(builder: (ctx, c) {
-          final cw = c.maxWidth;
-          final barraH = cw / lado.$1;
-          return SizedBox(
-            height: barraH,
-            child: Stack(clipBehavior: Clip.none, children: [
-              Positioned(left: 0, right: 0, bottom: 0, height: barraH, child: Image.asset('assets/home/liga_$id.webp', fit: BoxFit.fill)),
-              // nome
-              Positioned(
-                left: cw * lado.$2,
-                width: cw * 0.33,
-                bottom: barraH * 0.42,
-                height: barraH * 0.36,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(_nome, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white, shadows: contornoHud)),
-                ),
-              ),
-              // liga
-              Positioned(
-                left: cw * lado.$3,
-                right: cw * 0.06,
-                bottom: barraH * 0.2,
-                height: barraH * 0.6,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    Text('LIGA', style: TextStyle(fontSize: 11, height: 1, fontWeight: FontWeight.w900, color: lado.$4, shadows: contornoHud)),
-                    Text(rotuloLiga, style: TextStyle(fontSize: 20, height: 1.05, fontWeight: FontWeight.w900, color: lado.$4, shadows: contornoHud)),
-                  ]),
-                ),
-              ),
-            ]),
-          );
-        }),
+        child: Container(
+          margin: const EdgeInsets.only(left: Ds.margem),
+          padding: const EdgeInsets.fromLTRB(8, 7, 10, 7),
+          decoration: ShapeDecoration(
+            gradient: const LinearGradient(colors: [Color(0xE6142B5E), Color(0xE60A1838)]),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: Color(0xFF2E5FB0), width: 1.6)),
+            shadows: const [BoxShadow(color: Color(0x66000000), blurRadius: 10, offset: Offset(0, 3))],
+          ),
+          child: Row(children: [
+            Image.asset('assets/home2/liga.webp', width: 46, height: 46, fit: BoxFit.contain),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(_nome, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white))),
+                FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(rotuloLiga, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: lado.$4))),
+              ]),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 28),
+          ]),
+        ),
       ),
     );
   }
