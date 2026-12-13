@@ -584,7 +584,7 @@ void main() {
 
     testWidgets('histórico e conquistas', (t) async {
       final api = ApiFalsa({
-        'GET /clas/c1/guerras/historico': (_) => {'itens': [{'id': 'g0', 'estado': 'finalizada', 'formato': 5, 'semana': '2026-W10', 'adversario': 'Águias', 'resultado': 'vitoria', 'motivo': 'pontuação total', 'inicio': 'x'}, {'id': 'g9', 'estado': 'anulada', 'formato': 10, 'semana': '2026-W09', 'adversario': 'Corvos', 'resultado': 'anulada', 'motivo': 'participação', 'inicio': 'y'}]},
+        'GET /clas/c1/guerras/historico': (_) => {'itens': [{'id': 'g0', 'estado': 'finalizada', 'formato': 5, 'semana': '2026-W10', 'adversario': 'Águias', 'resultado': 'vitoria', 'motivo': 'pontuação total', 'inicio': 'x', 'meu_placar': 245800, 'adv_placar': 238420}, {'id': 'g9', 'estado': 'anulada', 'formato': 10, 'semana': '2026-W09', 'adversario': 'Corvos', 'resultado': 'anulada', 'motivo': 'participação', 'inicio': 'y'}]},
         'GET /clas/c1/conquistas': (_) => {'itens': [{'chave': 'primeira_vitoria', 'nome': 'Primeira vitória', 'em': 'x'}]},
       });
       await montar(t, ClaGuerraHistorico(api: api, cla: ClaApi(api), clanId: 'c1'));
@@ -593,6 +593,7 @@ void main() {
       expect(find.text('VITÓRIA'), findsOneWidget);
       expect(find.text('ANULADA'), findsOneWidget);
       expect(find.text('Guerra #2'), findsOneWidget);
+      expect(find.text('245800'), findsOneWidget);
       expect(find.textContaining('Primeira vitória'), findsOneWidget);
     });
 
@@ -601,7 +602,8 @@ void main() {
       await montar(t, ClaRanking(api: api, cla: ClaApi(api), meuClan: 'c1'));
       await t.pump(const Duration(milliseconds: 100));
       expect(find.text('Águias [AGL]'), findsOneWidget);
-      expect(find.text('Ouro'), findsOneWidget);
+      expect(find.text('Ouro'), findsWidgets);   // selo (e a aba, quando visível)
+      expect(find.text('Minha Posição'), findsOneWidget);
       expect(find.text('2V 1E 2D · Nv 2'), findsOneWidget);
       final vazio = ApiFalsa({'GET /clas/ranking/temporada': (_) => {'temporada': '2026-03', 'itens': []}});
       await montar(t, ClaRanking(api: vazio, cla: ClaApi(vazio)));
@@ -1021,7 +1023,7 @@ void main() {
       await montar(t, ClaRanking(api: api, cla: ClaApi(api)), tela: const Size(390, 900));
       await t.pump(const Duration(milliseconds: 100));
       expect(find.text('Alfa [AA]'), findsOneWidget);
-      expect(find.text('Ouro'), findsOneWidget);
+      expect(find.text('Ouro'), findsWidgets);
       expect(find.text('Sem pontos'), findsOneWidget);
       expect(t.getTopLeft(find.text('Alfa [AA]')).dy, lessThan(t.getTopLeft(find.text('Beta [BB]')).dy));
       expect(find.descendant(of: find.byType(MedalhaRank).at(1), matching: find.byType(Image)), findsOneWidget);   // Beta é o 2º
@@ -1051,7 +1053,7 @@ void main() {
       expect(find.text('T\$ 500,00'), findsOneWidget);
       expect(find.text('bora guerra sábado?'), findsOneWidget);   // chat aberto, sem abrir outra tela
       expect(find.widgetWithText(TextField, 'Mensagem'), findsOneWidget);
-      for (final saiu in ['Mural de avisos', 'Mensagens privadas', 'Ranking dos clãs', 'Chat do clã']) {
+      for (final saiu in ['Mural de avisos', 'Mensagens privadas', 'Ranking de Clãs', 'Chat do clã']) {
         expect(find.text(saiu), findsNothing, reason: saiu);
       }
     });

@@ -706,21 +706,30 @@ def historico(clan_id: str, email: str, limite: int = 20) -> list[dict]:
     bs.sort(key=lambda x: x["inicio_em"] or "", reverse=True)
     out = []
     eu = S.cla(clan_id) or {}
+    ids = [x["id"] for x in bs[:limite]]
+    pts: dict = {}
+    if ids:                                                # placar gravado na apuração (clan_battle_scores): uma consulta para todas
+        try:
+            for r in banco._selecionar("clan_battle_scores", {"battle_id": ("in", ids)}, ["battle_id", "clan_id", "total"], limite=2 * len(ids)):
+                pts[(r["battle_id"], r["clan_id"])] = r["total"]
+        except Exception:
+            pts = {}
     for x in bs[:limite]:
         adv = x["b_clan"] if x["a_clan"] == clan_id else x["a_clan"]
         c = S.cla(adv)
         out.append({"id": x["id"], "estado": x["estado"], "formato": x["formato"], "semana": x["semana"], "adversario": (c or {}).get("nome"), "resultado": _resultado_do_cla(x, clan_id) if x["estado"] == "finalizada" else x["estado"],
-                    "motivo": x["motivo_fim"], "inicio": x["inicio_em"], "meu_nome": eu.get("nome"), "meu_brasao": eu.get("brasao"), "adv_brasao": (c or {}).get("brasao")})
+                    "motivo": x["motivo_fim"], "inicio": x["inicio_em"], "meu_nome": eu.get("nome"), "meu_brasao": eu.get("brasao"), "adv_brasao": (c or {}).get("brasao"),
+                    "meu_placar": pts.get((x["id"], clan_id)), "adv_placar": pts.get((x["id"], adv))})
     return out
 
 
 def ranking_temporada(temporada: str | None = None, limite: int = 50, agora: datetime | None = None) -> dict:
     t = temporada or G.temporada_de(_agora(agora))
     rows = banco._selecionar("clan_season_stats", {"temporada": t}, ["clan_id", "pontos", "guerras", "vitorias", "empates", "derrotas", "divisao"], ordem="pontos", desc=True, limite=max(1, min(int(limite), 100)))
-    nomes = {c["id"]: c for c in banco._selecionar("clan_clans", {"id": ("in", [r["clan_id"] for r in rows])}, ["id", "nome", "sigla", "nivel", "pontos_guerra"], limite=100)} if rows else {}
+    nomes = {c["id"]: c for c in banco._selecionar("clan_clans", {"id": ("in", [r["clan_id"] for r in rows])}, ["id", "nome", "sigla", "nivel", "pontos_guerra", "brasao"], limite=100)} if rows else {}
     rows.sort(key=lambda r: (-r["pontos"], -r["vitorias"], r["clan_id"]))
     return {"temporada": t, "itens": [{"posicao": i, **r, "nome": (nomes.get(r["clan_id"]) or {}).get("nome"), "sigla": (nomes.get(r["clan_id"]) or {}).get("sigla"),
-                                       "nivel": (nomes.get(r["clan_id"]) or {}).get("nivel")} for i, r in enumerate(rows, 1)]}
+                                       "nivel": (nomes.get(r["clan_id"]) or {}).get("nivel"), "brasao": (nomes.get(r["clan_id"]) or {}).get("brasao")} for i, r in enumerate(rows, 1)]}
 
 
 def conquistas_do_cla(clan_id: str) -> list[dict]:
