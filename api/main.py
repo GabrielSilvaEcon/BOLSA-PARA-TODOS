@@ -338,6 +338,17 @@ def _avatar_img(avatar) -> str:
 
 
 # ------------------------------------------------------------------ carteira (posições por ativo)
+@app.get("/carteira/gestao")
+def carteira_gestao(q: Quem = Depends(quem)) -> dict:
+    """Gestão da carteira: distribuição por classe/setor/país/moeda/fator, concentração e pontos de atenção."""
+    import gestao_app as GA
+    c = carteira(q)
+    try:
+        return GA.montar(c["posicoes"], c.get("disponivel") or 0)
+    except Exception as e:
+        _erro(e)
+
+
 @app.get("/carteira")
 def carteira(q: Quem = Depends(quem)) -> dict:
     """Carteira da pessoa: a da competição (depois de começar) ou a do jogo (antes). Mesma regra da tela do Streamlit."""

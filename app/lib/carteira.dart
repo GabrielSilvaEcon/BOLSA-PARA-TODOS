@@ -3,6 +3,7 @@ import 'ds.dart';
 
 import 'package:flutter/material.dart';
 
+import 'gestao.dart';
 import 'api.dart';
 import 'tour.dart';
 import 'carteira_extra.dart';
@@ -638,6 +639,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
                   onTap: () => switch (rotulo) {
                     'Histórico' => abrirJanela(context, HistoricoCarteiraTela(api: widget.api), telaInteira: true),
                     'Conquistas' => abrirJanela(context, ConquistasCarteiraTela(api: widget.api), telaInteira: true),
+                    'Gestão' => abrirJanela(context, GestaoTela(api: widget.api), telaInteira: true),
                     _ => _emBreve(rotulo),
                   },
                   child: Container(
