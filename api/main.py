@@ -337,6 +337,23 @@ def _avatar_img(avatar) -> str:
         return ""
 
 
+@app.get("/planos")
+def planos_tela(q: Quem = Depends(quem)) -> dict:
+    """Plano da pessoa e o que cada plano libera no jogo. Não há compra no app ainda."""
+    import planos as PL
+    import planos_tela as PT
+    try:
+        assin = PL.assinatura_de(q.email, q.conta.get("papel"))
+    except Exception:
+        assin = {}
+    try:
+        import precificacao as PR
+        precos = (PR.config() or {}).get("preco") or {}
+    except Exception:
+        precos = {}
+    return PT.montar(assin, precos=precos)
+
+
 # ------------------------------------------------------------------ carteira (posições por ativo)
 @app.get("/carteira/gestao")
 def carteira_gestao(q: Quem = Depends(quem)) -> dict:
