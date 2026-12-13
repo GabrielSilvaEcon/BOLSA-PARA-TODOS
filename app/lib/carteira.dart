@@ -47,7 +47,7 @@ const _abas = <(String?, String, String)>[
   ('fii', 'FIIs', '🏢'),
   ('cripto', 'Cripto', 'assets/carteira/cripto.webp'),
   ('etf', 'ETFs', 'assets/carteira/etf.webp'),
-  ('fundo', 'Fundos', 'assets/fundo_app.webp'),
+  ('fundo', 'Fundos', '💼'),
   ('rf', 'Renda fixa', '🏦'),
 ];
 
