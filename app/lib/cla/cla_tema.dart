@@ -112,8 +112,11 @@ class ClaTela extends StatelessWidget {
                   ),
           ),
           body: DecoratedBox(
-            decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0A1C48), ClaCores.fundo, Color(0xFF050E26)])),
-            child: SafeArea(child: child),
+            decoration: const BoxDecoration(
+              color: ClaCores.fundo,
+              image: DecorationImage(image: AssetImage('assets/home2/fundo_touro_urso.webp'), fit: BoxFit.cover, colorFilter: ColorFilter.mode(Color(0x99061030), BlendMode.srcOver)),
+            ),
+            child: Material(type: MaterialType.transparency, child: SafeArea(child: child)),
           ),
         ),
       );

@@ -836,15 +836,15 @@ class FundoCidade extends StatelessWidget {
   Widget build(BuildContext context) => Stack(
         fit: StackFit.expand,
         children: [
-          const ColoredBox(color: Color(0xFF0B1A47)),
-          Image.asset('assets/home/cidade_dia.webp', fit: BoxFit.cover, alignment: Alignment.topCenter),
+          const ColoredBox(color: Color(0xFF0A1430)),
+          Image.asset('assets/home2/fundo_touro_urso.webp', fit: BoxFit.cover),
           // camada azul-marinho por cima da cidade: as telas de conteúdo ficam legíveis (a tela inicial usa a cidade mais aberta)
           const DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0x880B1A47), Color(0xA60B1A47), Color(0xD90B1A47), Color(0xF20B1A47)],
+                colors: [Color(0x99061030), Color(0x80061030), Color(0xA6061030), Color(0xD9061030)],
                 stops: [0, 0.35, 0.7, 1],
               ),
             ),
