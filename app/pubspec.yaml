@@ -34,6 +34,7 @@ flutter:
     - assets/logo_th.webp
     - assets/fundo_login.webp
     - assets/fundo_app.webp
+    - assets/cenario_brasil.webp
     - assets/home/
     - assets/home2/
     - assets/carteira/
