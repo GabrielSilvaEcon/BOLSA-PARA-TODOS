@@ -10,6 +10,7 @@ import base64
 
 import streamlit as st
 
+import admin_jogo_app
 import conta_app
 import marca
 import usuarios
@@ -43,6 +44,7 @@ with st.sidebar:
 
 pg = st.navigation([
     st.Page(conta_app.pagina_admin, title="Administração", icon=":material/admin_panel_settings:", url_path="administracao", default=True),
+    st.Page(admin_jogo_app.pagina, title="Jogo", icon=":material/sports_esports:", url_path="jogo"),
     st.Page(usuarios.pagina_conta, title="Minha conta", icon=":material/account_circle:", url_path="conta"),
 ])
 pg.run()
