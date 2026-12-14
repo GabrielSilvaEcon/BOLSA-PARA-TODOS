@@ -2649,7 +2649,7 @@ def perfil_personagem(q: Quem = Depends(quem)) -> dict:
         doc = PF.sanear(banco.perfil_jogador_ler(q.ator))
     except Exception:
         doc = PF.vazio()
-    return {"catalogo": PG.catalogo_tela(_pg_compradas(q)), "personagem": doc.get("personagem"),
+    return {"catalogo": PG.catalogo_tela(PG.liberadas(_pg_compradas(q), doc.get("personagem"))), "personagem": doc.get("personagem"),
             "obrigatorio": PG.obrigatorio(str(q.conta.get("criado_em") or ""), doc.get("personagem"))}
 
 
@@ -2659,7 +2659,11 @@ def perfil_personagem_salvar(b: PersonagemCfg, q: Quem = Depends(quem)) -> dict:
     import perfis as PF
     import personagem as PG
     try:
-        cfg = PG.validar(b.personagem, _pg_compradas(q))
+        try:
+            antes = PF.sanear(banco.perfil_jogador_ler(q.ator)).get("personagem")
+        except Exception:
+            antes = None
+        cfg = PG.validar(b.personagem, PG.liberadas(_pg_compradas(q), antes))
     except PG.ErroPersonagem as e:
         raise HTTPException(400, str(e))
     try:

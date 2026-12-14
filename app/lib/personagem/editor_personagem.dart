@@ -200,7 +200,9 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
               ? BoxDecoration(color: cor, shape: BoxShape.circle, border: Border.all(color: sel ? GCor.ouro : Colors.white24, width: sel ? 4 : 2))
               : gNeon(borda: sel ? GCor.ouro : GCor.azul, brilho: sel ? .7 : .15, cores: sel ? const [Color(0xFF2B5FD9), Color(0xFF173B8F)] : null),
           child: cor != null
-              ? (sel ? const Icon(Icons.check_rounded, color: Colors.white, shadows: [Shadow(blurRadius: 4)]) : null)
+              ? (sel
+                  ? const Icon(Icons.check_rounded, color: Colors.white, shadows: [Shadow(blurRadius: 4)])
+                  : (!liberado ? const Icon(Icons.lock_rounded, color: Colors.white, size: 18, shadows: [Shadow(blurRadius: 4)]) : null))
               : Stack(alignment: Alignment.center, children: [
                   LayoutBuilder(builder: (_, b) => PersonagemFigura(cfg: {..._cfg, campo: it['id'] as String}, tamanho: b.biggest.shortestSide - 4)),
                   if (it['id'] == 'nenhum' || it['id'] == 'careca')

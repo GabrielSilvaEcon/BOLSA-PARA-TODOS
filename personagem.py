@@ -38,24 +38,36 @@ _BOCAS_FORA = {"variant07", "variant10", "variant11", "variant13", "variant14", 
 _CABELOS = ([f"short{i:02d}" for i in range(1, 20)] + [f"long{i:02d}" for i in range(1, 27)])
 
 
+# Raridade das peças (monetização): o simples fica grátis para todos; o mais trabalhado é vendido na Loja (TickerCoins).
+CABELOS_RAROS = {"short03", "short09", "short17", "long05", "long09", "long14", "long15", "long22", "long24", "long26"}           # 120 TC
+CABELOS_EPICOS = {"short15", "short16", "short18", "long03", "long06", "long08", "long16", "long17", "long19", "long20", "long23"}  # 250 TC
+CORES_PAGAS = {"verde": 100, "azul": 100, "rosa": 100, "roxo": 100, "vermelho": 100}                                         # cores fantasia
+OCULOS_PAGOS = {"variant03": 80, "variant05": 80}
+BRINCOS_PAGOS = {"variant03": 80, "variant05": 80, "variant06": 80}
+
+
+def _preco_cabelo(c):
+    return 250 if c in CABELOS_EPICOS else 120 if c in CABELOS_RAROS else 0
+
+
 def _var(n, fora=(), rotulo=""):
     return [_p(f"variant{i:02d}", f"{rotulo} {k}") for k, i in enumerate((i for i in range(1, n + 1) if f"variant{i:02d}" not in fora), 1)]
 
 
 CATALOGO: dict[str, dict] = {
-    "cabelo": {"nome": "Cabelo", "pecas": [_p("careca", "Careca")] + [_p(c, ("Curto " if c[0] == "s" else "Longo ") + str(int(c[-2:])))
-                                                                      for c in _CABELOS]},
+    "cabelo": {"nome": "Cabelo", "pecas": [_p("careca", "Careca")] + [_p(c, ("Curto " if c[0] == "s" else "Longo ") + str(int(c[-2:])),
+                                                                      preco=_preco_cabelo(c)) for c in _CABELOS]},
     "olhos": {"nome": "Olhos", "pecas": _var(26, _OLHOS_FORA, "Olhos")},
     "sobrancelhas": {"nome": "Sobrancelhas", "pecas": _var(15, (), "Sobrancelha")},
     "boca": {"nome": "Boca", "pecas": _var(30, _BOCAS_FORA, "Boca")},
     "detalhe": {"nome": "Detalhes", "pecas": [_p("nenhum", "Nenhum"), _p("mustache", "Bigode"), _p("blush", "Bochecha rosada"),
                                               _p("birthmark", "Pinta"), _p("freckles", "Sardas")]},
-    "oculos": {"nome": "Óculos", "pecas": [_p("nenhum", "Sem óculos")] + [_p(f"variant0{i}", f"Óculos {i}") for i in range(1, 6)]},
+    "oculos": {"nome": "Óculos", "pecas": [_p("nenhum", "Sem óculos")] + [_p(f"variant0{i}", f"Óculos {i}", preco=OCULOS_PAGOS.get(f"variant0{i}", 0)) for i in range(1, 6)]},
     # Itens da Loja (desenhados para o TickerHunters no traço do Adventurer; grupo "loja" do adventurer.json)
     "chapeu": {"nome": "Cabeça", "pecas": [_p("nenhum", "Nada"), _p("bandana", "Bandana", preco=150), _p("bone", "Boné TH", preco=150),
                                             _p("touca", "Touca", preco=150), _p("headset", "Headset gamer", preco=250), _p("coroa", "Coroa de campeão", preco=500)]},
     "piercing": {"nome": "Piercing", "pecas": [_p("nenhum", "Sem piercing"), _p("piercing", "Piercing", preco=100)]},
-    "brinco": {"nome": "Brincos", "pecas": [_p("nenhum", "Sem brinco")] + [_p(f"variant0{i}", f"Brinco {i}") for i in range(1, 7)]},
+    "brinco": {"nome": "Brincos", "pecas": [_p("nenhum", "Sem brinco")] + [_p(f"variant0{i}", f"Brinco {i}", preco=BRINCOS_PAGOS.get(f"variant0{i}", 0)) for i in range(1, 7)]},
 }
 CORES: dict[str, list] = {"pele": PELES, "cor_cabelo": CORES_CABELO}
 # ordem das abas no editor (cores ficam junto da peça que tingem)
@@ -73,7 +85,8 @@ class ErroPersonagem(ValueError):
 
 def _ids(campo: str) -> dict:
     if campo in CORES:
-        return {c[0]: {"id": c[0], "nome": c[1], "cor": c[2], "preco_tc": 0, "disponivel": True} for c in CORES[campo]}
+        return {c[0]: {"id": c[0], "nome": c[1], "cor": c[2], "preco_tc": CORES_PAGAS.get(c[0], 0) if campo == "cor_cabelo" else 0, "disponivel": True}
+                for c in CORES[campo]}
     return {p["id"]: p for p in CATALOGO[campo]["pecas"]}
 
 
@@ -86,6 +99,15 @@ def normalizar(cfg) -> dict | None:
         v = str(cfg.get(k) or "")
         if v in _ids(k):
             out[k] = v
+    return out
+
+
+def liberadas(compradas: set[str] | None, atual) -> set[str]:
+    """Peças que a pessoa pode usar: as compradas + as que já estão no avatar dela (quem usava uma peça antes de ela virar paga continua com ela)."""
+    out = set(compradas or ())
+    a = normalizar(atual)
+    if a:
+        out |= {f"{k}:{a[k]}" for k in CAMPOS}
     return out
 
 

@@ -64,5 +64,17 @@ def test_itens_avatar_viram_produtos_da_loja():
     import tickercoins as TC
     p = TC.produto("av_chapeu_coroa")
     assert p["preco"] == 500 and p["raridade"] == "lendario" and p["efeito"] == {"kind": "avatar", "campo": "chapeu", "peca": "coroa"}
-    assert {x["id"] for x in TC.produtos() if x["efeito"]["kind"] == "avatar"} == {
-        "av_chapeu_bandana", "av_chapeu_bone", "av_chapeu_touca", "av_chapeu_headset", "av_chapeu_coroa", "av_piercing_piercing"}
+    ids = {x["id"] for x in TC.produtos() if x["efeito"]["kind"] == "avatar"}
+    assert {"av_chapeu_bandana", "av_chapeu_bone", "av_chapeu_touca", "av_chapeu_headset", "av_chapeu_coroa", "av_piercing_piercing",
+            "av_cabelo_long17", "av_cabelo_short03", "av_cor_cabelo_verde", "av_oculos_variant03", "av_brinco_variant06"} <= ids
+    assert TC.produto("av_cabelo_long17")["raridade"] == "epico" and TC.produto("av_cabelo_short03")["raridade"] == "raro"
+    assert "av_cabelo_short04" not in ids and "av_cor_cabelo_preto" not in ids          # o simples continua grátis
+
+
+def test_quem_ja_usava_peca_que_virou_paga_continua_com_ela():
+    antes = {**PG.PADRAO, "cabelo": "long17", "cor_cabelo": "verde"}
+    with pytest.raises(PG.ErroPersonagem, match="Loja"):
+        PG.validar(antes)
+    assert PG.validar({**antes, "olhos": "variant01"}, PG.liberadas(set(), antes))["cabelo"] == "long17"
+    with pytest.raises(PG.ErroPersonagem, match="Loja"):
+        PG.validar({**antes, "cabelo": "long16"}, PG.liberadas(set(), antes))

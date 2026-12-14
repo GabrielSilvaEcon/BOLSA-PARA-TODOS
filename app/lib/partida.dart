@@ -4,6 +4,8 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+
+import 'portal.dart';
 import 'package:flutter/services.dart';
 
 import 'api.dart';
@@ -17,7 +19,6 @@ import 'ordem_respostas.dart';
 import 'relatorio.dart';
 import 'resultado_partida.dart';
 import 'estado_partida.dart';
-import 'ticker_online.dart' show BuscaTela;
 
 /// Partida solo do Trade Battle. A mesa (gráfico, boleta, placar) é a MESMA do app antigo; aqui o app só faz a ponte com o servidor:
 /// cria a partida (`POST /trade/solo`) ou entra na da sala (`/trade/salas/{id}`), consulta o andamento a cada segundo e manda as jogadas
@@ -275,8 +276,11 @@ class _PartidaTelaState extends State<PartidaTela> {
       return;
     }
     Route<void> partida(String id) => MaterialPageRoute<void>(builder: (_) => PartidaTela(api: widget.api, salaId: id));
-    Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
-        builder: (_) => BuscaTela(api: widget.api, rota: '/trade/fila', titulo: 'Trade Battle · Online', confronto: (id) => '/trade/salas/$id/confronto', abrir: partida, entrar: () => widget.api.post('/trade/fila', {'corrida': corrida}))));
+    // a mesma busca do BATALHAR (arena com portal), não a tela antiga de fila
+    Navigator.of(context).pushReplacement(PageRouteBuilder<void>(
+        transitionDuration: const Duration(milliseconds: 450),
+        pageBuilder: (_, __, ___) => PortalBatalhaTela(api: widget.api, rota: '/trade/fila', confronto: (id) => '/trade/salas/$id/confronto', abrir: partida, entrar: () => widget.api.post('/trade/fila', {'corrida': corrida})),
+        transitionsBuilder: (_, a, __, filho) => FadeTransition(opacity: a, child: filho)));
   }
 
   Future<void> _abrirRelatorio() async {
