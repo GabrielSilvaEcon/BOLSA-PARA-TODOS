@@ -191,7 +191,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
 
   Widget _topo(DsHome g) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      HudRecursos(nivel: _eu?['nivel'] as Map?, patrimonio: _cart['patrimonio'], moedas: _eu?['moedas'], aoCarteira: () => _abrir(CarteiraTela(api: widget.api))),
+      HudRecursos(nivel: _eu?['nivel'] as Map?, patrimonio: _cart['patrimonio'], moedas: _eu?['moedas'], personagem: (_eu?['perfil'] as Map?)?['personagem'], aoCarteira: () => _abrir(CarteiraTela(api: widget.api))),
       const SizedBox(height: Ds.e8),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // cartão do jogador, encostado no canto esquerdo da tela (passa por cima da margem)

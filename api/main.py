@@ -296,7 +296,7 @@ def _eu(q: "Quem") -> dict:
         trofeus = None
     _presente_setup(q)
     return {"trofeus": trofeus, "conta": {"id": q.conta.get("id"), "email": q.email, "nome": q.conta.get("nome")},
-            "perfil": {k: perfil.get(k) for k in ("nome", "usuario", "avatar", "bio") if k in perfil}, "carteira": cart, "placar": placar,
+            "perfil": {k: perfil.get(k) for k in ("nome", "usuario", "avatar", "bio", "personagem") if k in perfil}, "carteira": cart, "placar": placar,
             "xp": xp, "nivel": nivel, "moedas": moedas, "passe": passe, "ranking": ranking,
             "avatar_img": _avatar_img(perfil.get("avatar")), "alertas": par["alertas"].get()}
 
