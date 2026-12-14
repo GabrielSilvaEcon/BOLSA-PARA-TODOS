@@ -238,7 +238,8 @@ class _ClaGuerraHubState extends State<ClaGuerraHub> {
           if (_gerencia) GuerraBotao('Montar escalação', icone: Icons.groups_rounded, cor: GCor.azul, aoPressionar: () => _abrir(ClaGuerraEscalacao(api: widget.api, cla: widget.cla, clanId: widget.clanId, guerra: g))),
           const SizedBox(height: 10),
           ..._mais(),
-          const ClaTitulo('Escalados'),
+          const _PlacaTitulo('ESCALADOS'),
+          const SizedBox(height: 8),
           ..._escalados(g),
         ];
       case 'sabado':
@@ -261,8 +262,9 @@ class _ClaGuerraHubState extends State<ClaGuerraHub> {
   List<Widget> _escalados(Map<String, dynamic> g) {
     final es = ((g['escalacao'] as List?) ?? const []).cast<Map<String, dynamic>>();
     if (es.isEmpty) return const [Text('Ainda sem escalação.', style: TextStyle(color: ClaCores.texto2))];
-    return [for (final e in es) ListTile(dense: true, contentPadding: EdgeInsets.zero, leading: CircleAvatar(radius: 12, backgroundColor: ClaCores.roxo, child: Text('${e['posicao']}', style: const TextStyle(fontSize: 11))), title: Text((e['email'] as String).split('@').first), trailing: e['origem'] == 'automatico' ? const ClaChip('AUTO') : null)];
+    return [for (final e in es) _LinhaEscalado(posicao: (e['posicao'] as num?)?.toInt() ?? 0, nome: (e['email'] as String).split('@').first, auto: e['origem'] == 'automatico')];
   }
+
 
   /// Sábado / domingo: placar, meu progresso, botão de jogar o próximo gráfico, classificação do clã e classificados para domingo.
   List<Widget> _andamento(Map<String, dynamic> g, bool domingo) {
@@ -956,4 +958,70 @@ class _ClaRankingState extends State<ClaRanking> {
           ]),
         ]),
       );
+}
+
+
+/// Placa de título com asas douradas (ex.: ESCALADOS).
+class _PlacaTitulo extends StatelessWidget {
+  const _PlacaTitulo(this.texto);
+  final String texto;
+  @override
+  Widget build(BuildContext context) {
+    Widget asa(bool esq) => Expanded(child: Container(height: 5, margin: EdgeInsets.only(left: esq ? 24 : 0, right: esq ? 0 : 24), decoration: BoxDecoration(gradient: LinearGradient(colors: esq ? const [Color(0x00FFC93C), GCor.ouro] : const [GCor.ouro, Color(0x00FFC93C)]), borderRadius: BorderRadius.circular(3))));
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(children: [
+        asa(true),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 8),
+          decoration: gNeon(brilho: .6),
+          child: Text(texto, style: const TextStyle(color: GCor.ouro, fontWeight: FontWeight.w900, fontSize: 20, letterSpacing: 1)),
+        ),
+        asa(false),
+      ]),
+    );
+  }
+}
+
+/// Linha de escalado: losango com a posição (ouro, prata, bronze, depois azul), avatar, nome; o 1º ganha moldura dourada e coroa.
+class _LinhaEscalado extends StatelessWidget {
+  const _LinhaEscalado({required this.posicao, required this.nome, this.auto = false});
+  final int posicao;
+  final String nome;
+  final bool auto;
+  @override
+  Widget build(BuildContext context) {
+    final cor = switch (posicao) { 1 => GCor.ouro, 2 => const Color(0xFFC9D6E8), 3 => const Color(0xFFE0803A), _ => const Color(0xFF2E8BFF) };
+    final primeiro = posicao == 1;
+    return Container(
+      height: 62,
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: gNeon(borda: primeiro ? GCor.ouro : GCor.azul, brilho: primeiro ? .7 : .45, cores: primeiro ? const [Color(0xF0182A4E), Color(0xF00B1530)] : null),
+      child: Row(children: [
+        SizedBox(
+          width: 36,
+          height: 36,
+          child: Transform.rotate(
+            angle: .785398,
+            child: Container(
+              decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(cor, Colors.white, .35)!, cor, Color.lerp(cor, Colors.black, .35)!]), borderRadius: BorderRadius.circular(5), border: Border.all(color: Colors.white70, width: 1.5)),
+              child: Transform.rotate(angle: -.785398, child: Center(child: Text('$posicao', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17, shadows: [Shadow(color: Colors.black87, blurRadius: 3)])))),
+            ),
+          ),
+        ),
+        const SizedBox(width: 14),
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(shape: BoxShape.circle, gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF16305F), Color(0xFF0A1838)]), border: Border.all(color: primeiro ? GCor.ouro : const Color(0xFFB8C8E8), width: 2)),
+          child: const Icon(Icons.person_rounded, color: Color(0xFF2E8BFF), size: 30),
+        ),
+        const SizedBox(width: 14),
+        Expanded(child: Text(nome, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16))),
+        if (auto) const Padding(padding: EdgeInsets.only(left: 6), child: ClaChip('AUTO')),
+        if (primeiro) const Padding(padding: EdgeInsets.only(left: 6), child: Text('👑', style: TextStyle(fontSize: 26))),
+      ]),
+    );
+  }
 }

@@ -9,6 +9,8 @@ import 'api.dart';
 import 'aprender.dart' show GraficoEnfeite;
 import 'conta.dart';
 import 'navegacao.dart';
+import 'personagem/editor_personagem.dart';
+import 'personagem/personagem.dart';
 
 /// Meu Perfil (como no app antigo, perfis_app.pagina_meu_perfil): avatar com raridade, nível e XP, sequência, ranking, moedas e
 /// patrimônio, desempenho nos jogos, conquistas, "Sobre mim" e as opções da conta. Editar abre a edição (nome, usuário, bio, avatar,
@@ -53,8 +55,11 @@ String _milhar(num v) {
 
 /// Avatar grande no anel da raridade, girando devagar (o brilho da borda dá a volta).
 class AvatarRaridade extends StatefulWidget {
-  const AvatarRaridade({super.key, required this.img, required this.cor, this.tamanho = 96});
+  const AvatarRaridade({super.key, required this.img, required this.cor, this.tamanho = 96, this.personagem});
   final Object? img;
+
+  /// Configuração do personagem criado (quando houver): substitui a imagem genérica.
+  final Object? personagem;
   final Color cor;
   final double tamanho;
 
@@ -99,7 +104,10 @@ class _AvatarRaridadeState extends State<AvatarRaridade> with SingleTickerProvid
             child: SizedBox(
               width: t - 8,
               height: t - 8,
-              child: ColoredBox(color: const Color(0xFF152845), child: imagemAvatar(widget.img)),
+              child: ColoredBox(
+                color: const Color(0xFF152845),
+                child: widget.personagem is Map ? PersonagemFigura(cfg: personagemDe(widget.personagem), tamanho: t - 8, busto: true) : imagemAvatar(widget.img),
+              ),
             ),
           ),
         ],
@@ -261,7 +269,7 @@ class _PerfilTelaState extends State<PerfilTela> {
                 clipBehavior: Clip.none,
                 alignment: Alignment.bottomCenter,
                 children: [
-                  AvatarRaridade(img: d['avatar_img'], cor: cor, tamanho: 96),
+                  AvatarRaridade(img: d['avatar_img'], cor: cor, tamanho: 96, personagem: d['personagem']),
                   const Positioned(
                     top: -20,
                     child: Flutua(
@@ -713,6 +721,10 @@ class _PerfilTelaState extends State<PerfilTela> {
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white),
           ),
         ),
+        op(Icons.face_retouching_natural_rounded, 'Editar avatar', () async {
+          await Navigator.of(context).push(MaterialPageRoute(builder: (_) => EditorPersonagem(api: widget.api)));
+          _carregar();
+        }, const Color(0xFFFFC93C)),
         op(Icons.edit_rounded, 'Editar perfil', () => _editar(), const Color(0xFF4F9BFF)),
         op(Icons.lock_rounded, 'Privacidade', () => _editar(privacidade: true), const Color(0xFF26D07C)),
         op(Icons.manage_accounts_rounded, 'Minha conta (senha, atividades e dados)', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ContaTela(api: widget.api))), const Color(0xFF8B6CFF)),

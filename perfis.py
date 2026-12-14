@@ -44,7 +44,7 @@ PEDIDOS = {"todos": "Qualquer jogador", "ninguem": "Ninguém"}
 PRIVACIDADE_PADRAO = {"visivel": "todos", "mostrar_bio": True, "mostrar_nivel": True, "mostrar_conquistas": True, "mostrar_jogos": True,
                       "mostrar_historico": True, "pedidos": "todos"}
 EDITAVEIS = ("nome", "usuario", "bio", "avatar", "privacidade", "tema")   # tudo o mais que vier do formulário é ignorado
-PUBLICOS = ("usuario", "nome", "avatar", "foto", "bio", "desde", "nivel", "titulo", "xp", "conquistas", "medalhas", "jogos", "estat", "historico")
+PUBLICOS = ("usuario", "nome", "avatar", "personagem", "foto", "bio", "desde", "nivel", "titulo", "xp", "conquistas", "medalhas", "jogos", "estat", "historico")
 HIST_PUBLICO = 10                        # últimas partidas mostradas no perfil de outra pessoa
 PROIBIDOS = ("email", "id", "conta_id", "patrimonio", "carteira", "caixa", "saldo", "tc", "pat", "senha", "papel")
 
@@ -141,7 +141,7 @@ def validar_tema(tema, temas: dict) -> str:
 # ------------------------------------------------------------------ documento da conta
 def vazio() -> dict:
     return {"v": VERSAO, "usuario": "", "usuario_k": "", "nome": "", "avatar": AVATAR_PADRAO, "bio": "", "privacidade": dict(PRIVACIDADE_PADRAO),
-            "usuario_em": "", "atualizado": ""}
+            "usuario_em": "", "atualizado": "", "personagem": None}
 
 
 def sanear(doc) -> dict:
@@ -159,6 +159,8 @@ def sanear(doc) -> dict:
         except ErroPerfil:
             pass
     out["privacidade"] = validar_privacidade(d.get("privacidade"))
+    import personagem as PG
+    out["personagem"] = PG.normalizar(d.get("personagem"))           # configuração do personagem em camadas (None = ainda não criou)
     out["usuario_em"] = str(d.get("usuario_em") or "")[:25]
     out["atualizado"] = str(d.get("atualizado") or "")[:25]
     return out
@@ -262,6 +264,8 @@ def publico(perfil: dict, desde: str, prog: dict, jogos_: dict | None, foto_uri:
            "desde": str(desde or "")[:7]}
     if out["avatar"] == FOTO:
         out["foto"] = foto_uri
+    if p.get("personagem"):
+        out["personagem"] = p["personagem"]
     if pv["mostrar_bio"] and p["bio"]:
         out["bio"] = p["bio"]
     if pv["mostrar_nivel"]:

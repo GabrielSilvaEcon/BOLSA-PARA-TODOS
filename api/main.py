@@ -2597,7 +2597,7 @@ def _perfil_meu(q: Quem) -> dict:
     rar = AV.RARIDADES[AV.raridade_de(av)]
     desde = str(q.conta.get("criado_em") or "")[:10]
     return {"nome": doc["nome"] or doc["usuario"] or "Jogador", "usuario": doc["usuario"], "bio": doc["bio"], "desde": desde,
-            "avatar": av, "avatar_img": _avatar_img(av), "avatar_nome": AV.POR_ID[av]["nome"], "raridade": {"nome": rar["nome"], "cor": rar["cor"]},
+            "avatar": av, "avatar_img": _avatar_img(av), "avatar_nome": AV.POR_ID[av]["nome"], "personagem": doc.get("personagem"), "raridade": {"nome": rar["nome"], "cor": rar["cor"]},
             "nivel": ne, "titulo": prog["titulo"], "xp": prog["xp"], "ofensiva": ofensiva, "licoes": licoes, "moedas": moedas, "patrimonio": pat,
             "ranking": _ranking_da_casa(a, q.email), "jogos": PF.jogos(placar, rt, rk), "estat": J.estatisticas(placar), "desempenho": J.desempenho(placar),
             "conquistas": {"ok": prog["conquistas"], "total": prog["conquistas_total"], "medalhas": prog["medalhas"]},
@@ -2620,6 +2620,49 @@ def perfil_avatares(q: Quem = Depends(quem)) -> dict:
     tot = AV.totais(lib)
     return {"itens": itens, "raridades": {r: {"nome": v["plural"], "cor": v["cor"], **tot[r]} for r, v in AV.RARIDADES.items()},
             "liberados": len(lib & set(AV.POR_ID)), "total": len(AV.POR_ID)}
+
+
+class PersonagemCfg(BaseModel):
+    personagem: dict
+
+
+def _pg_compradas(q: "Quem") -> set:
+    """Peças da Loja já compradas (para a etapa da Loja). Hoje só a coleção grátis existe."""
+    return set()
+
+
+@app.get("/perfil/personagem")
+def perfil_personagem(q: Quem = Depends(quem)) -> dict:
+    """Editor de personagem: catálogo (abas, peças, cores), a configuração atual e se criar é obrigatório (conta nova)."""
+    import perfis as PF
+    import personagem as PG
+    try:
+        doc = PF.sanear(banco.perfil_jogador_ler(q.ator))
+    except Exception:
+        doc = PF.vazio()
+    return {"catalogo": PG.catalogo_tela(_pg_compradas(q)), "personagem": doc.get("personagem"),
+            "obrigatorio": PG.obrigatorio(str(q.conta.get("criado_em") or ""), doc.get("personagem"))}
+
+
+@app.post("/perfil/personagem")
+def perfil_personagem_salvar(b: PersonagemCfg, q: Quem = Depends(quem)) -> dict:
+    """Salva a configuração do personagem no perfil (só a configuração: o app monta a imagem). Não mexe em XP, moedas, carteira nem ranking."""
+    import perfis as PF
+    import personagem as PG
+    try:
+        cfg = PG.validar(b.personagem, _pg_compradas(q))
+    except PG.ErroPersonagem as e:
+        raise HTTPException(400, str(e))
+    try:
+        atual = PF.sanear(banco.perfil_jogador_ler(q.ator))
+        atual["personagem"] = cfg
+        atual["atualizado"] = PG.agora_iso()
+        banco.perfil_jogador_gravar(q.ator, atual)
+        banco.auditar(q.ator.id, "perfil_jogador.personagem", "salvo")
+    except Exception as e:
+        banco.registrar_erro("api.perfil_personagem", e)
+        raise HTTPException(503, "Não consegui salvar seu avatar agora. Tente de novo em instantes.")
+    return {"personagem": cfg, "obrigatorio": False}
 
 
 class PerfilEdicao(BaseModel):
