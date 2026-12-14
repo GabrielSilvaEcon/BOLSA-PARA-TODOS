@@ -1428,7 +1428,7 @@ def sis_comp_todos(chave: str, limite: int = 5000, cache_s: float = 0) -> list[d
     """[{email, dados}] de todas as contas para uma chave da competição. Só o fechamento diário e o próprio banco usam (sem Ator).
     `cache_s` > 0: leitura PÚBLICA de ranking pode reaproveitar o resultado por esse tempo (somente leitura: quem chama não altera a lista).
     Quem grava essa chave (`sis_estado_gravar`) descarta o cache deste processo na hora."""
-    if chave not in ("comp_ordens", "comp_cart", "comp_ligas", "edu_liga", "jogos_placar", "perfil_jogador", "trofeus"):
+    if chave not in ("comp_ordens", "comp_cart", "comp_ligas", "edu_liga", "jogos_placar", "perfil_jogador", "trofeus", "estudo_semana"):
         raise ValueError("chave desconhecida")
 
     def ler():

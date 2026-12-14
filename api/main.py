@@ -946,6 +946,8 @@ def ranking_tela(jogo: str, filtro: str = "geral", periodo: str = "geral", metri
         return _ranking_carteira(q, periodo, perfis, ok)
     if jogo == "semana":
         return _ranking_semana(q, perfis)
+    if jogo == "estudo":
+        return _ranking_estudo(q, perfis, ok)
     if jogo == "torneio":
         return _ranking_torneio(q, perfis, ok)
     if jogo not in ("trade", "ticker"):
@@ -2889,8 +2891,18 @@ def aprender_responder(r: RespostaApr, q: Quem = Depends(quem)) -> dict:
         return {**out, "sessao": None, "exercicio": None, "fim": res}
     dados, p = _prog_estudo(q)
     antes = {c["id"] for c in ED.conquistas(p) if c["ok"]}
+    primeira_vez = bool(s2.get("licao")) and not s2.get("revisao") and not s2.get("simulado") and s2["licao"] not in JO._jor(p)["licoes"]
     p2, res = JO.concluir_sessao(p, s2)
     _apr_gravar(q, dados, p2)
+    try:                                                 # ranking de estudo da semana: só a 1ª conclusão de cada lição pontua
+        import estudo_ranking as ER
+        pts = ER.pontos(primeira_vez, bool(res.get("perfeita")))
+        if pts:
+            sem = ER.semana_id(_agora_brt().date())
+            banco.sis_estado_gravar(q.email, ER.CHAVE, ER.somar(banco.sis_estado_ler(q.email, ER.CHAVE), sem, pts))
+        res["pts_estudo"] = pts
+    except Exception as e:
+        banco.registrar_erro("api.estudo_ranking", e)
     banco.cfg_gravar(CHAVE_LICAO.format(h=banco._h_conta(q.email)), {})
     novas = [c for c in ED.conquistas(p2) if c["ok"] and c["id"] not in antes]
     tc = 0
@@ -3905,6 +3917,26 @@ def _coroa_semana(q: "Quem", amigos_h: set[str], docs: dict) -> str | None:
         if p is not None and p > pts:
             melhor, pts = h, p
     return melhor
+
+
+def _ranking_estudo(q: "Quem", perfis: dict, ok) -> dict:
+    """Quem mais estudou na semana: pontos só pela 1ª conclusão de cada lição. Zera toda segunda."""
+    import estudo_ranking as ER
+    sem = ER.semana_id(_agora_brt().date())
+    linhas = []
+    try:
+        for r in banco.sis_comp_todos(ER.CHAVE, cache_s=15):
+            v = ER.pts_da_semana(r["dados"], sem)
+            if v > 0 and ok(r["email"]):
+                linhas.append((v, r["email"]))
+    except Exception as e:
+        _erro(e, 503)
+    linhas.sort(key=lambda x: (-x[0], x[1]))
+    saida = [_rk_linha(i, e, perfis, q.email, v) for i, (v, e) in enumerate(linhas, 1)]
+    meu = next((x for x in saida if x["eu"]), None) or _rk_linha(None, q.email, perfis, q.email, 0)
+    hoje = _agora_brt().date()
+    return {"jogo": "estudo", "nome": "Estudo", "total": len(saida), "linhas": saida[:100], "eu": meu, "unidade": "pontos de estudo",
+            "zera_em_dias": 7 - hoje.weekday(), "hora": _agora_brt().strftime("%H:%M")}
 
 
 def _ranking_semana(q: "Quem", perfis: dict) -> dict:

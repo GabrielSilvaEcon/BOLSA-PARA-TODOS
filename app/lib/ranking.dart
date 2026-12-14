@@ -203,6 +203,8 @@ class _RankingTelaState extends State<RankingTela> {
                               ? 'Ninguém pontuou no torneio deste fim de semana ainda. Inscreva-se e jogue online!'
                               : _jogo == 'semana'
                                   ? 'Adicione amigos para disputar a semana com eles.'
+                                  : _jogo == 'estudo'
+                                      ? 'Ninguém concluiu uma lição nova nesta semana ainda. Vá ao Aprender e seja o primeiro!'
                                   : _jogo == 'desafio'
                                       ? 'Ninguém terminou o Desafio do dia de hoje ainda. Seja o primeiro!'
                                       : _jogo == 'carteira'
@@ -269,6 +271,7 @@ class _RankingTelaState extends State<RankingTela> {
           },
         'torneio' => 'Soma das suas 5 melhores partidas online do fim de semana',
         'semana' => 'Saldo de degraus nesta semana',
+        'estudo' => 'Pontos por lição nova concluída nesta semana (refazer não conta). Zera toda segunda',
         'desafio' => 'O mesmo gráfico para todos, uma tentativa por dia',
         'trade' => switch (_metrica) {
             'lucro' => 'Lucro somado (T\$) nas partidas online',
@@ -451,6 +454,8 @@ class _RankingTelaState extends State<RankingTela> {
         aba('trade', Icons.bar_chart_rounded, 'Trade Game', const [Color(0xFF2E8BFF), Color(0xFF1356D8)], const Color(0xFF6CC8FF), 10),
         const SizedBox(width: 6),
         aba('carteira', Icons.account_balance_wallet_rounded, 'Carteira', const [Color(0xFF2E8BFF), Color(0xFF1356D8)], const Color(0xFF6CC8FF), 10),
+        const SizedBox(width: 6),
+        aba('estudo', Icons.menu_book_rounded, 'Estudo', const [Color(0xFF2E8BFF), Color(0xFF1356D8)], const Color(0xFF6CC8FF), 9),
       ]),
     ]);
   }
@@ -660,7 +665,7 @@ class _RankingTelaState extends State<RankingTela> {
 
   /// Classificação completa num painel com título e número de jogadores (sem pódio, como na arte).
   Widget _classificacao(List<Map<String, dynamic>> linhas, int total) {
-    final nome = switch (_jogo) { 'trade' => 'Trade', 'ticker' => 'Ticker Battle', 'carteira' => 'Carteira', 'desafio' => 'Desafio do dia', 'semana' => 'Semana', _ => 'Torneio' };
+    final nome = switch (_jogo) { 'trade' => 'Trade', 'ticker' => 'Ticker Battle', 'carteira' => 'Carteira', 'desafio' => 'Desafio do dia', 'semana' => 'Semana', 'estudo' => 'Estudo', _ => 'Torneio' };
     return Container(
       padding: const EdgeInsets.fromLTRB(6, 8, 6, 6),
       decoration: BoxDecoration(
