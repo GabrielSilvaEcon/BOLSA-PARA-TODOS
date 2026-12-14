@@ -120,13 +120,13 @@ class HudRecursos extends StatelessWidget {
 
   /// Foto do avatar no lugar do selo do nível: círculo com borda azul e o nível num selinho embaixo.
   static Widget _foto(Object? personagem, String n) => SizedBox(
-        width: 46,
-        height: 46,
+        width: 58,
+        height: 58,
         child: Stack(clipBehavior: Clip.none, children: [
           Container(
-            width: 46,
-            height: 46,
-            padding: const EdgeInsets.all(2.5),
+            width: 58,
+            height: 58,
+            padding: const EdgeInsets.all(3),
             decoration: const BoxDecoration(
               shape: BoxShape.circle,
               gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF8FD0FF), Color(0xFF2C6FE0)]),
@@ -135,7 +135,7 @@ class HudRecursos extends StatelessWidget {
             child: ClipOval(
               child: Container(
                 color: const Color(0xFF13306E),
-                child: PersonagemFigura(cfg: personagemDe(personagem), tamanho: 41, busto: true),
+                child: PersonagemFigura(cfg: personagemDe(personagem), tamanho: 52, busto: true),
               ),
             ),
           ),
@@ -149,7 +149,7 @@ class HudRecursos extends StatelessWidget {
                 gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF8FD0FF), Color(0xFF2C6FE0)]),
                 border: Border.all(color: const Color(0xFF0B2A6B), width: 1.2),
               ),
-              child: Text(n, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Colors.white, shadows: contornoHud)),
+              child: Text(n, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Colors.white, shadows: contornoHud)),
             ),
           ),
         ]),
@@ -168,11 +168,11 @@ class HudRecursos extends StatelessWidget {
             flex: 10,
             child: GestureDetector(onTap: aoNivel, child: Stack(clipBehavior: Clip.none, alignment: Alignment.centerLeft, children: [
               Padding(
-                padding: const EdgeInsets.only(left: 22),
+                padding: const EdgeInsets.only(left: 30),
                 child: DsBarra(
                   valor: pct,
                   child: Padding(
-                      padding: const EdgeInsets.only(left: 28, right: 6),
+                      padding: const EdgeInsets.only(left: 32, right: 6),
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: FittedBox(
@@ -183,7 +183,7 @@ class HudRecursos extends StatelessWidget {
                   ),
                 ),
               ),
-              _foto(personagem, '${nivel?['nivel'] ?? '—'}'),
+              OverflowBox(maxWidth: 58, maxHeight: 58, alignment: Alignment.centerLeft, child: _foto(personagem, '${nivel?['nivel'] ?? '—'}')),
             ])),
           ),
           const SizedBox(width: Ds.e8),
