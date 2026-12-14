@@ -13,6 +13,12 @@ RIVAL = {"nome": "Ursos de Teste", "sigla": "URS", "lema": "Clã fictício para 
          "descricao": "Clã de teste criado pela administração.", "publico": True, "deposito_minimo": 10_000}
 
 
+def _id_rival() -> str:
+    """Id do clã rival de teste (determinístico: fundador e chave fixos), para checar sem consultar o banco."""
+    import hashlib
+    return "c" + hashlib.sha1(f"{_email(RIVAIS[0])}|teste-rival".encode()).hexdigest()[:20]
+
+
 def _email(nome: str) -> str:
     return "teste." + S.norm(nome).replace(" ", ".") + DOMINIO
 
