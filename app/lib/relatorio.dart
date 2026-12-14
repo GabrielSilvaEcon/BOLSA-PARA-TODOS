@@ -333,10 +333,15 @@ class _AnaliseDesenhosState extends State<AnaliseDesenhos> with SingleTickerProv
   late final Map<String, dynamic> _res = (widget.fim['resultado'] as Map?)?.cast<String, dynamic>() ?? const {};
   late final Map<String, dynamic>? _adv = (widget.fim['adversario'] as Map?)?.cast<String, dynamic>();
   bool _verAdv = false;
-  Map<String, dynamic> get _lt => ((_verAdv ? (_adv ?? const {})['leitura'] : _res['leitura']) as Map?)?.cast<String, dynamic>() ?? const {};
-  List<Map> get _itens => ((_lt['itens'] as List?) ?? const []).cast<Map>();
-  List<Desenho> get _desenhos => [for (final x in _itens) if (_desenho(x) case final d?) d];
-  List<bool?> get _ok => [for (final x in _itens) if (_desenho(x) != null) x['ok'] as bool?];
+  late final PageController _pag = PageController();
+  Map<String, dynamic> _ltDe(bool adv) => ((adv ? (_adv ?? const {})['leitura'] : _res['leitura']) as Map?)?.cast<String, dynamic>() ?? const {};
+  List<Map> _itensDe(bool adv) => ((_ltDe(adv)['itens'] as List?) ?? const []).cast<Map>();
+  List<Desenho> _desenhosDe(bool adv) => [for (final x in _itensDe(adv)) if (_desenho(x) case final d?) d];
+  List<bool?> _okDe(bool adv) => [for (final x in _itensDe(adv)) if (_desenho(x) != null) x['ok'] as bool?];
+  Map<String, dynamic> get _lt => _ltDe(_verAdv);
+  List<Map> get _itens => _itensDe(_verAdv);
+  List<Desenho> get _desenhos => _desenhosDe(_verAdv);
+  List<bool?> get _ok => _okDe(_verAdv);
   String get _nomeAdv => '${(_adv ?? const {})['nome'] ?? 'Adversário'}';
 
   Widget _seletor() {
@@ -345,7 +350,7 @@ class _AnaliseDesenhosState extends State<AnaliseDesenhos> with SingleTickerProv
       final cor = adv ? const Color(0xFFFF4D6D) : const Color(0xFF3FA2FF);
       return Expanded(
         child: GestureDetector(
-          onTap: () => setState(() => _verAdv = adv),
+          onTap: () => _pag.animateToPage(adv ? 1 : 0, duration: const Duration(milliseconds: 300), curve: Curves.easeOut),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             height: 40,
@@ -385,6 +390,7 @@ class _AnaliseDesenhosState extends State<AnaliseDesenhos> with SingleTickerProv
   @override
   void dispose() {
     _c.dispose();
+    _pag.dispose();
     super.dispose();
   }
 
@@ -432,7 +438,7 @@ class _AnaliseDesenhosState extends State<AnaliseDesenhos> with SingleTickerProv
     ));
   }
 
-  Widget _grafico(Map rev) {
+  Widget _grafico(Map rev, {bool adv = false}) {
     return Container(
       height: 360,
       decoration: BoxDecoration(
@@ -452,7 +458,9 @@ class _AnaliseDesenhosState extends State<AnaliseDesenhos> with SingleTickerProv
                     child: Row(children: [
                       const Icon(Icons.candlestick_chart_rounded, color: Color(0xFF9BBFFF), size: 20),
                       const SizedBox(width: 6),
-                      const Expanded(child: Text('O gráfico real da partida', style: TextStyle(fontWeight: FontWeight.w800, color: Colors.white))),
+                      Expanded(
+                          child: Text(_adv == null ? 'O gráfico real da partida' : (adv ? 'Gráfico de $_nomeAdv' : 'Meu gráfico'),
+                              maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white))),
                       IconButton(
                         tooltip: 'Tela cheia',
                         visualDensity: VisualDensity.compact,
@@ -464,19 +472,22 @@ class _AnaliseDesenhosState extends State<AnaliseDesenhos> with SingleTickerProv
                   Expanded(
                     child: AnimatedBuilder(
                   animation: _c,
-                  builder: (ctx, _) => GraficoNativo(
+                  builder: (ctx, _) => IgnorePointer(
+                    ignoring: _adv != null,      // no carrossel, arrastar o gráfico troca de página (explorar o gráfico: tela cheia)
+                    child: GraficoNativo(
                     datas: _datas,
                     velas: _velas,
-                    desenhos: _desenhos,
+                    desenhos: _desenhosDe(adv),
                     ferramenta: null,
                     somenteLeitura: true,
                     divisor: _divisor,
                     revelacao: Curves.easeInOut.transform((_c.value / 0.6).clamp(0.0, 1.0)),
-                    resultados: _ok,
+                    resultados: _okDe(adv),
                     selos: ((_c.value - 0.6) / 0.4).clamp(0.0, 1.0),
                     tfNome: '${rev['tf_nome'] ?? ''}',
                     pedirTexto: () async => null,
                     aoMudar: ({bool usouFerramenta = false}) {},
+                  ),
                   ),
                     ),
                   ),
@@ -490,8 +501,34 @@ class _AnaliseDesenhosState extends State<AnaliseDesenhos> with SingleTickerProv
   Widget build(BuildContext context) {
     final rev = (widget.fim['revelado'] as Map?) ?? const {};
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (_adv != null) _seletor(),
-      KeyedSubtree(key: ValueKey(_verAdv), child: _grafico(rev)),
+      if (_adv == null)
+        _grafico(rev)
+      else ...[
+        _seletor(),
+        // carrossel: primeiro o meu gráfico, arrastando para o lado o do adversário
+        SizedBox(
+          height: 360,
+          child: PageView(
+            controller: _pag,
+            onPageChanged: (i) => setState(() => _verAdv = i == 1),
+            children: [
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: _grafico(rev)),
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: _grafico(rev, adv: true)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          for (final i in [0, 1])
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              width: (_verAdv ? 1 : 0) == i ? 22 : 8,
+              height: 8,
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), color: (_verAdv ? 1 : 0) == i ? const Color(0xFF3FA2FF) : const Color(0x553FA2FF)),
+            ),
+        ]),
+      ],
       const SizedBox(height: 12),
       _lista(),
     ]);
