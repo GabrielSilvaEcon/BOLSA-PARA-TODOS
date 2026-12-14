@@ -18,7 +18,7 @@ def test_confronto_mostra_os_dois_lados_so_para_quem_joga(dois):
     j = c.json()
     assert j["voce"]["nome"] == "ANA_H" and [a["nome"] for a in j["adversarios"]] == ["BIA_H"]
     for lado in (j["voce"], *j["adversarios"]):
-        assert isinstance(lado["trofeus"], int) and lado["divisao"]["nome"] == "Bronze" and lado["avatar_img"]
+        assert isinstance(lado["trofeus"], int) and lado["divisao"]["nome"] == "Bronze" and "avatar_img" in lado      # sem personagem: vazio (o app mostra o mascote)
     assert bia.get(f"/trade/salas/{d['id']}/confronto").json()["voce"]["nome"] == "BIA_H"          # cada um se vê como "você"
     assert TestClient(API.app).get(f"/trade/salas/{d['id']}/confronto").status_code == 401
 
