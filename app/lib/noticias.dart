@@ -65,13 +65,14 @@ class _NoticiasTelaState extends State<NoticiasTela> {
     return 'há ${m ~/ 1440} d';
   }
 
-  Color _corSent(Object? s) => switch (s) { 'positivo' => const Color(0xFF2BE36A), 'negativo' => const Color(0xFFFF3B55), _ => const Color(0xFF9FB4E8) };
+  Color _corSent(Object? s) => switch (s) { 'positivo' => const Color(0xFF2BE36A), 'negativo' => const Color(0xFFFF3B55), 'incerto' => const Color(0xFF9FB4E8), _ => const Color(0xFFFFD400) };
   String _rotSent(Object? s) => switch (s) { 'positivo' => 'Positiva', 'negativo' => 'Negativa', 'incerto' => 'Divergente', _ => 'Neutra' };
 
   Future<void> _abrir(Map n) async {
     final u = Uri.tryParse('${n['url'] ?? ''}');
     if (u == null || !u.hasScheme) return;
-    await launchUrl(u, mode: LaunchMode.externalApplication);
+    // abre DENTRO do app (aba do navegador por cima do jogo): o "voltar" retorna direto para as notícias
+    if (!await launchUrl(u, mode: LaunchMode.inAppBrowserView)) await launchUrl(u, mode: LaunchMode.inAppWebView);
   }
 
   static const _ouro = Color(0xFFF2B84B);
