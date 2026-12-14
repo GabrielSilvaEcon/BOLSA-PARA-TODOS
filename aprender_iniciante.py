@@ -45,6 +45,8 @@ UNIDADES = [
          descricao="O que é ser MEI, o pagamento mensal, separar as contas e pensar no preço.", licoes=[]),
     dict(id="ub_apos", area="especializacoes", titulo="Comece por aqui: aposentadoria", icone="🏛️", icone_svg="cofre", cor="#38D0E0",
          descricao="Previdência Social, extrato no Meu INSS, o MEI e a previdência privada.", licoes=[]),
+    dict(id="ub_emp", area="especializacoes", titulo="Empréstimo", icone="🤝", icone_svg="cofre", cor="#38D0E0",
+         descricao="Quando pedir, quanto custa, como comparar e como fugir de golpes.", licoes=[]),
     dict(id="ub_trade", area="trading", titulo="Comece por aqui: lendo gráficos", icone="🕯️", icone_svg="velas", cor="#FF5A7A",
          descricao="Candle, tendência, suporte e resistência, com gráficos desenhados para você.", licoes=[]),
 ]
@@ -188,8 +190,9 @@ import aprender_ini_trading as _trading  # noqa: E402
 import aprender_ini_investimentos as _investimentos  # noqa: E402
 import aprender_ini_cripto as _cripto  # noqa: E402
 import aprender_ini_especializacoes as _especializacoes  # noqa: E402
+import aprender_ini_emprestimo as _emprestimo  # noqa: E402
 
-for _cat, _m in (("financas", _financas), ("credito", _credito), ("milhas", _milhas), ("seguranca", _seguranca), ("trading", _trading), ("investimentos", _investimentos), ("cripto", _cripto), ("especializacoes", _especializacoes)):
+for _cat, _m in (("financas", _financas), ("credito", _credito), ("milhas", _milhas), ("seguranca", _seguranca), ("trading", _trading), ("investimentos", _investimentos), ("cripto", _cripto), ("especializacoes", _especializacoes), ("emprestimo", _emprestimo)):
     FONTES_NOVAS.update(_m.FONTES)
     AULAS.extend(_m.AULAS)
     LICOES.extend(_m.LICOES)
