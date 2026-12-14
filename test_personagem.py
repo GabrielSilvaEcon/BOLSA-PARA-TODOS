@@ -16,9 +16,20 @@ def test_padrao_valido_e_catalogo_tem_todas_as_abas():
 def test_validar_recusa_peca_inexistente_e_paga_nao_comprada():
     with pytest.raises(PG.ErroPersonagem):
         PG.validar({**PG.PADRAO, "cabelo": "inexistente"})
+    with pytest.raises(PG.ErroPersonagem):
+        PG.validar({**PG.PADRAO, "boca": "variant07"})                    # careta fora do editor
+
+
+def test_item_pago_so_com_compra(monkeypatch):
+    monkeypatch.setitem(PG.CATALOGO, "oculos", {"nome": "Óculos", "pecas": PG.CATALOGO["oculos"]["pecas"] + [PG._p("visor_neon", "Visor neon", preco=150)]})
     with pytest.raises(PG.ErroPersonagem, match="Loja"):
-        PG.validar({**PG.PADRAO, "roupa": "armadura_neon"})
-    assert PG.validar({**PG.PADRAO, "roupa": "armadura_neon"}, {"roupa:armadura_neon"})["roupa"] == "armadura_neon"
+        PG.validar({**PG.PADRAO, "oculos": "visor_neon"})
+    assert PG.validar({**PG.PADRAO, "oculos": "visor_neon"}, {"oculos:visor_neon"})["oculos"] == "visor_neon"
+
+
+def test_catalogo_adventurer():
+    assert len(PG.CATALOGO["cabelo"]["pecas"]) == 46 and len(PG.CORES["cor_cabelo"]) == 14
+    assert len(PG.CATALOGO["olhos"]["pecas"]) == 24 and len(PG.CATALOGO["boca"]["pecas"]) == 19
 
 
 def test_normalizar_tolera_peca_removida_e_vazio():

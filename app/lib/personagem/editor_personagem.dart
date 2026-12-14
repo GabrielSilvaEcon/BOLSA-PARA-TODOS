@@ -1,5 +1,5 @@
 // Editor do personagem (criação no primeiro acesso e "Editar avatar" no perfil). Mostra o personagem no centro, em tempo real,
-// com giro em três ângulos (botões ou arrastar), abas de categorias, desfazer e "Confirmar meu avatar". Salva só a configuração.
+// abas de categorias com miniatura de cada opção, desfazer e "Confirmar meu avatar". Salva só a configuração.
 import 'package:flutter/material.dart';
 
 import '../api.dart';
@@ -23,10 +23,8 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
   final List<Map<String, String>> _historico = [];
   List<Map<String, dynamic>> _abas = const [];
   String _aba = 'pele';
-  Angulo _angulo = Angulo.frente;
   bool _carregando = true, _salvando = false;
   String? _erro;
-  double _arrasto = 0;
 
   @override
   void initState() {
@@ -64,8 +62,6 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
     if (_historico.isEmpty) return;
     setState(() => _cfg = _historico.removeLast());
   }
-
-  void _girar(int passo) => setState(() => _angulo = Angulo.values[(_angulo.index + passo).clamp(0, Angulo.values.length - 1)]);
 
   Future<void> _confirmar() async {
     setState(() => _salvando = true);
@@ -119,46 +115,18 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
                 _botaoIcone(Icons.undo_rounded, 'Desfazer', _historico.isEmpty ? null : _desfazer),
               ]),
             ),
-            // palco: personagem em destaque, giro por arrasto ou pelos botões de ângulo
+            // palco: personagem em destaque
             Expanded(
               flex: 5,
-              child: GestureDetector(
-                onHorizontalDragUpdate: (d) => _arrasto += d.delta.dx,
-                onHorizontalDragEnd: (_) {
-                  if (_arrasto.abs() > 30) _girar(_arrasto < 0 ? 1 : -1);
-                  _arrasto = 0;
-                },
-                child: Stack(alignment: Alignment.center, children: [
-                  Positioned(
-                    bottom: 18,
-                    child: Container(width: 220, height: 34, decoration: BoxDecoration(borderRadius: BorderRadius.circular(120), gradient: const RadialGradient(colors: [Color(0xAA2E8BFF), Color(0x002E8BFF)]))),
-                  ),
-                  LayoutBuilder(builder: (c, b) {
-                    final t = (b.maxHeight * .92).clamp(120.0, 420.0);
-                    return AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 220),
-                      child: PersonagemFigura(key: ValueKey('${_angulo.id}${_cfg.hashCode}'), cfg: _cfg, angulo: _angulo, tamanho: t),
-                    );
-                  }),
-                ]),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 40),
-              child: Row(children: [
-                for (final a in Angulo.values)
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => setState(() => _angulo = a),
-                      child: Container(
-                        height: 36,
-                        margin: const EdgeInsets.symmetric(horizontal: 4),
-                        alignment: Alignment.center,
-                        decoration: gNeon(borda: _angulo == a ? GCor.ouro : GCor.azul, brilho: _angulo == a ? .6 : .2),
-                        child: Text(a.rotulo, style: TextStyle(color: _angulo == a ? GCor.ouro : Colors.white, fontWeight: FontWeight.w800)),
-                      ),
-                    ),
-                  ),
+              child: Stack(alignment: Alignment.center, children: [
+                Positioned(
+                  bottom: 18,
+                  child: Container(width: 220, height: 34, decoration: BoxDecoration(borderRadius: BorderRadius.circular(120), gradient: const RadialGradient(colors: [Color(0xAA2E8BFF), Color(0x002E8BFF)]))),
+                ),
+                LayoutBuilder(builder: (c, b) {
+                  final t = (b.maxHeight * .95).clamp(120.0, 420.0);
+                  return PersonagemFigura(cfg: _cfg, tamanho: t);
+                }),
               ]),
             ),
             const SizedBox(height: 10),
@@ -195,10 +163,9 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
                     : _erro != null
                         ? Center(child: TextButton(onPressed: _carregar, child: Text('Não carregou. Tocar para tentar de novo.\n$_erro', textAlign: TextAlign.center)))
                         : GridView.count(
-                            crossAxisCount: aba?['tipo'] == 'cor' ? 5 : 3,
+                            crossAxisCount: aba?['tipo'] == 'cor' ? 5 : 4,
                             mainAxisSpacing: 8,
                             crossAxisSpacing: 8,
-                            childAspectRatio: aba?['tipo'] == 'cor' ? 1 : 1.6,
                             children: [for (final it in ((aba?['itens'] as List?) ?? const []).cast<Map<String, dynamic>>()) _opcao(aba!, it)],
                           ),
               ),
@@ -206,6 +173,10 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
               child: GuerraBotao('Confirmar meu avatar', icone: Icons.check_rounded, cor: GCor.verde, ocupado: _salvando, aoPressionar: _carregando ? null : _confirmar),
+            ),
+            const Padding(
+              padding: EdgeInsets.only(bottom: 6),
+              child: Text(creditoPersonagem, textAlign: TextAlign.center, style: TextStyle(color: Colors.white38, fontSize: 10)),
             ),
           ]),
         ),
@@ -219,6 +190,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
     final liberado = it['liberado'] != false && it['disponivel'] != false;
     final cor = _corItem(it);
     return GestureDetector(
+      key: ValueKey('opcao_${campo}_${it['id']}'),
       onTap: liberado ? () => _escolher(campo, it['id'] as String) : () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${it['nome']}: em breve na Loja.'))),
       child: Opacity(
         opacity: liberado ? 1 : .45,
@@ -229,13 +201,12 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
               : gNeon(borda: sel ? GCor.ouro : GCor.azul, brilho: sel ? .7 : .15, cores: sel ? const [Color(0xFF2B5FD9), Color(0xFF173B8F)] : null),
           child: cor != null
               ? (sel ? const Icon(Icons.check_rounded, color: Colors.white, shadows: [Shadow(blurRadius: 4)]) : null)
-              : Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Text('${it['nome']}', textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
-                    if (!liberado) Text('🔒 ${it['preco_tc']} TC', style: const TextStyle(color: GCor.ouro, fontSize: 11)),
-                  ]),
-                ),
+              : Stack(alignment: Alignment.center, children: [
+                  LayoutBuilder(builder: (_, b) => PersonagemFigura(cfg: {..._cfg, campo: it['id'] as String}, tamanho: b.biggest.shortestSide - 4)),
+                  if (it['id'] == 'nenhum' || it['id'] == 'careca')
+                    Positioned(bottom: 2, child: Text('${it['nome']}', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700, shadows: [Shadow(blurRadius: 3)]))),
+                  if (!liberado) Positioned(bottom: 2, child: Text('🔒 ${it['preco_tc']} TC', style: const TextStyle(color: GCor.ouro, fontSize: 11))),
+                ]),
         ),
       ),
     );
