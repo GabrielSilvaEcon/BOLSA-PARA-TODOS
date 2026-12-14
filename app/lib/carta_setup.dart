@@ -5,8 +5,8 @@ import 'package:flutter/services.dart';
 
 import 'cartas.dart' show coresRaridade, rotulosRaridade;
 
-/// Proporção da arte das cartas de setup (altura ÷ largura): 768 x 1176.
-const double proporcaoCartaSetup = 1176 / 768;
+/// Proporção da arte das cartas de setup (altura ÷ largura): 768 x 1108.
+const double proporcaoCartaSetup = 1108 / 768;
 
 const _verde = Color(0xFF26D07C);
 const _vermelho = Color(0xFFFF4D6D);
@@ -72,14 +72,15 @@ class TextoUmaLinha extends StatelessWidget {
 }
 
 /// Uma face da carta de setup: a arte (frente ou verso, na cor da raridade) com os textos do cadastro por cima e, na frente,
-/// o desenho do padrão. Tudo é medido na arte de 768 x 1176 e escala com [largura]; em cartas pequenas só ficam o desenho e o nome.
+/// o desenho do padrão. Tudo é medido na arte de 768 x 1108 e escala com [largura]; em cartas pequenas só ficam o desenho e o nome.
 class CartaSetup extends StatelessWidget {
   const CartaSetup({super.key, required this.setup, required this.largura, this.verso = false});
   final Map<String, dynamic> setup;
   final double largura;
   final bool verso;
 
-  String get _rar => coresRaridade.containsKey(setup['raridade']) ? '${setup['raridade']}' : 'comum';
+  // por enquanto toda carta de setup usa a arte e o rótulo comum (as raridades virão depois)
+  String get _rar => 'comum';
   Map get _c => (setup['carta'] as Map?) ?? const {};
   String _t(String k) => '${_c[k] ?? ''}';
 
@@ -114,27 +115,25 @@ class CartaSetup extends StatelessWidget {
     final tipo = '${setup['tipo']}' == 'candle' ? 'Candle' : 'Método';
     final alvo = _t('alvo_curto').isEmpty ? 'Alvo' : _t('alvo_curto');
     final cores = (setup['cores'] as Map?) ?? const {};
-    Widget rotulo(double cx, String t, Color cor) => caixa(cx - 92, 936, cx + 92, 976, Center(child: TextoUmaLinha(t, tamanho: 32 * k, cor: cor, peso: FontWeight.w900)));
+    Widget rotulo(double cx, String t, Color cor) => caixa(cx - 100, 822, cx + 100, 862, Center(child: TextoUmaLinha(t, tamanho: 30 * k, cor: cor, peso: FontWeight.w900)));
     return [
-      caixa(58, 50, 152, 144, Center(child: Icon(Icons.diamond_rounded, size: 66 * k, color: clara))),
-      if (detalhado) caixa(205, 62, 500, 138, TextoAjustado([TextSpan(text: 'SETUP · ${rotulosRaridade[_rar]}')], max: 36 * k, min: 12 * k, maxLines: 1, cor: clara, peso: FontWeight.w900)),
-      caixa(92, 214, 680, 540, CustomPaint(painter: IlustracaoSetup('${setup['id']}', _hex(cores['principal']), _hex(cores['brilho'], const Color(0xFFFFD76A))))),
-      caixa(125, 597, 655, 686, TextoAjustado([TextSpan(text: '${setup['nome']}'.toUpperCase())], max: 56 * k, min: 14 * k, maxLines: 2, peso: FontWeight.w900, italico: true)),
+      if (detalhado) caixa(200, 70, 560, 126, TextoAjustado([TextSpan(text: 'SETUP · ${rotulosRaridade[_rar]}')], max: 34 * k, min: 12 * k, maxLines: 1, cor: clara, peso: FontWeight.w900)),
+      caixa(95, 215, 685, 525, CustomPaint(painter: IlustracaoSetup('${setup['id']}', _hex(cores['principal']), _hex(cores['brilho'], const Color(0xFFFFD76A))))),
+      caixa(110, 578, 658, 640, TextoAjustado([TextSpan(text: '${setup['nome']}'.toUpperCase())], max: 52 * k, min: 14 * k, maxLines: 1, peso: FontWeight.w900)),
       if (detalhado) ...[
-        caixa(125, 716, 650, 752, Center(child: TextoUmaLinha('${setup['subtitulo']}', tamanho: 26 * k, cor: const Color(0xFFD6E6FF)))),
-        rotulo(164, tipo, Colors.white),
-        rotulo(377, alvo, const Color(0xFFFFD76A)),
-        rotulo(606, dirTxt, dirCor),
+        rotulo(180, tipo, Colors.white),
+        rotulo(384, alvo, const Color(0xFFFFD76A)),
+        rotulo(587, dirTxt, dirCor),
+        caixa(110, 900, 658, 980, TextoAjustado([TextSpan(text: '${setup['subtitulo']}')], max: 28 * k, min: 11 * k, maxLines: 2, cor: const Color(0xFFD6E6FF))),
       ],
     ];
   }
 
   /// Verso: o nome e o ícone do setup, 3 textos curtos (como funciona, quando ativa, saída sugerida) e o quadro SEU DESEMPENHO com 6 espaços. A arte já traz a moldura,
-  /// os títulos e os nomes dos espaços (sem nenhum texto que mude de carta): tudo que muda é escrito aqui. Coordenadas medidas na arte de 768 x 1176.
+  /// os títulos e os nomes dos espaços (sem nenhum texto que mude de carta): tudo que muda é escrito aqui. Coordenadas medidas na arte de 768 x 1108.
   List<Widget> _verso(double k, Color clara, Widget Function(double, double, double, double, Widget) caixa) {
     if (largura < 200) return const [];
     final est = (setup['estatisticas'] as Map?) ?? const {};
-    final cores = (setup['cores'] as Map?) ?? const {};
     int n(String c) => (est[c] as num?)?.toInt() ?? 0;
     final taxa = est['taxa'] as num?, ret = est['retorno_medio'] as num?, lucro = est['lucro_total'] as num?, melhor = est['melhor_entrada'] as num?;
     String pct(num v) => '${v > 0 ? '+' : v < 0 ? '−' : ''}${v.abs().toStringAsFixed(1).replaceAll('.', ',')}%';
@@ -151,17 +150,16 @@ class CartaSetup extends StatelessWidget {
     final alvo = _t('alvo_curto').isEmpty ? _t('alvo') : _t('alvo_curto');
     final saida = 'Stop: ${_t('stop')} | $alvo';
     return [
-      caixa(74, 43, 196, 166, CustomPaint(painter: IlustracaoSetup('${setup['id']}', _hex(cores['principal']), _hex(cores['brilho'], const Color(0xFFFFD76A))))),
-      caixa(244, 55, 596, 108, TextoAjustado([TextSpan(text: '${setup['nome']}'.toUpperCase())], max: 40 * k, min: 14 * k, maxLines: 1, align: TextAlign.left, peso: FontWeight.w900)),
-      caixa(172, 243, 619, 305, TextoAjustado([TextSpan(text: _gatilho)], max: 24 * k, min: 10 * k, maxLines: 2, align: TextAlign.left)),
-      caixa(172, 360, 497, 397, TextoAjustado([TextSpan(text: quando)], max: 24 * k, min: 10 * k, maxLines: 2, align: TextAlign.left)),
-      caixa(172, 453, 619, 499, TextoAjustado([TextSpan(text: saida)], max: 24 * k, min: 10 * k, maxLines: 2, align: TextAlign.left)),
-      valor(83, 653, 374, 705, '${n('ativacoes')}', Colors.white),
-      valor(411, 653, 704, 705, '${n('entradas')}', Colors.white),
-      valor(83, 791, 374, 853, taxa == null ? '—' : '${taxa.toInt()}%', taxa == null ? Colors.white : (taxa >= 50 ? _verde : _vermelho)),
-      valor(411, 791, 704, 853, lucro == null ? '—' : tc(lucro), corDe(lucro)),
-      valor(83, 927, 374, 991, ret == null ? '—' : pct(ret), corDe(ret)),
-      valor(411, 927, 704, 991, melhor == null ? '—' : tc(melhor), corDe(melhor)),
+      caixa(203, 58, 560, 108, TextoAjustado([TextSpan(text: '${setup['nome']}'.toUpperCase())], max: 38 * k, min: 14 * k, maxLines: 1, align: TextAlign.left, peso: FontWeight.w900)),
+      caixa(157, 236, 705, 292, TextoAjustado([TextSpan(text: _gatilho)], max: 23 * k, min: 10 * k, maxLines: 2, align: TextAlign.left)),
+      caixa(157, 356, 697, 398, TextoAjustado([TextSpan(text: quando)], max: 23 * k, min: 10 * k, maxLines: 2, align: TextAlign.left)),
+      caixa(157, 455, 697, 497, TextoAjustado([TextSpan(text: saida)], max: 23 * k, min: 10 * k, maxLines: 2, align: TextAlign.left)),
+      valor(55, 650, 374, 708, '${n('ativacoes')}', Colors.white),
+      valor(394, 650, 715, 708, '${n('entradas')}', Colors.white),
+      valor(55, 780, 374, 836, taxa == null ? '—' : '${taxa.toInt()}%', taxa == null ? Colors.white : (taxa >= 50 ? _verde : _vermelho)),
+      valor(394, 780, 715, 836, lucro == null ? '—' : tc(lucro), corDe(lucro)),
+      valor(55, 910, 374, 966, ret == null ? '—' : pct(ret), corDe(ret)),
+      valor(394, 910, 715, 966, melhor == null ? '—' : tc(melhor), corDe(melhor)),
     ];
   }
 }

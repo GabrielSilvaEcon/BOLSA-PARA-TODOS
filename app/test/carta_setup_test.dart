@@ -35,7 +35,7 @@ void main() {
   testWidgets('frente (300 px): nome, raridade, tipo, alvo e direção vêm do cadastro', (t) async {
     await _mostra(t, CartaSetup(setup: _setup('engolfo_alta'), largura: 300));
     final txt = _tudo(t);
-    for (final s in ['ENGOLFO DE ALTA', 'SETUP · RARA', 'Possível reversão de alta', 'Candle', 'Alvo 2:1', '▲ Compra']) {
+    for (final s in ['ENGOLFO DE ALTA', 'SETUP · COMUM', 'Possível reversão de alta', 'Candle', 'Alvo 2:1', '▲ Compra']) {
       expect(txt, contains(s), reason: s);
     }
     expect(t.takeException(), isNull);
@@ -83,7 +83,7 @@ void main() {
     await _mostra(t, CartaSetup(setup: _setup('engolfo_alta'), largura: 150));
     final txt = _tudo(t);
     expect(txt, contains('ENGOLFO DE ALTA'));
-    expect(txt, isNot(contains('SETUP · RARA')));
+    expect(txt, isNot(contains('SETUP · COMUM')));
     await _mostra(t, CartaSetup(setup: _setup('engolfo_alta'), largura: 150, verso: true));
     expect(_tudo(t), isNot(contains('GATILHO')));
   });

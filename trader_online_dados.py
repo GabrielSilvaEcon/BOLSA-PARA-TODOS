@@ -519,7 +519,8 @@ def iniciar(pid: str, email: str, agora: float | None = None) -> dict:
                     continue
                 nivel = BOTS.NIVEL[j["nivel"]]
                 n["p"].setdefault("bots", {})[j["email"]] = {"nivel": nivel["id"], "nome": j["nick"], "trofeus": int(j["trofeus"]), "plano": []}
-                TB.salvar_estrategia(n["p"], j["email"], BV.estrategia_inicial(cen, nivel, int(j.get("semente") or semente)), None, ref, agora)
+                TB.salvar_estrategia(n["p"], j["email"], BV.estrategia_inicial(cen, nivel, int(j.get("semente") or semente)),
+                                     marcas_do_bot(cen, random.Random(int(j.get("semente") or semente) + 7)), ref, agora)   # o bot também desenha (aparece na Análise)
             return n
         if corrida in TB.CORRIDAS:                                      # partida corrida: cenário da duração e capital de 5% do caixa de cada um
             cen = TD.escolher_corrida(corrida, semente)
@@ -620,7 +621,8 @@ def ler(pid: str, email: str, agora: float | None = None, dados: dict | None = N
         return {"estado": "cancelada"}
     cen = _cenario(d, agora)
     v = TB.visao(d["p"], cen, agora, email)
-    return {"estado": "jogo", "v": v, "p": _publico(d["p"], email, agora), "emotes": emotes_para(d, email, agora)}
+    adv = TB.leitura_adversario(d["p"], email) if d["p"].get("fase") == "fim" else None   # só no fim: os desenhos do adversário para a Análise
+    return {"estado": "jogo", "v": v, "p": _publico(d["p"], email, agora), "emotes": emotes_para(d, email, agora), "adversario": adv}
 
 
 # ---- emotes durante a partida (só visuais: não mexem em nada do jogo)
