@@ -18,7 +18,7 @@ const coresCabelo = {
 
 const personagemPadrao = <String, String>{
   'pele': 'pele3', 'cabelo': 'short04', 'cor_cabelo': 'castanho_esc', 'olhos': 'variant12', 'sobrancelhas': 'variant03', 'boca': 'variant23',
-  'detalhe': 'nenhum', 'oculos': 'nenhum', 'brinco': 'nenhum',
+  'detalhe': 'nenhum', 'oculos': 'nenhum', 'brinco': 'nenhum', 'chapeu': 'nenhum', 'piercing': 'nenhum',
 };
 
 Map<String, String> personagemDe(Object? x) {
@@ -66,7 +66,9 @@ String svgPersonagem(Map<String, String> c, Map<String, Map<String, String>> p) 
     g(peca('mouth', c['boca'])),
     g(peca('features', c['detalhe'])),
     g(peca('glasses', c['oculos'])),
+    peca('loja', c['piercing']),
     g(peca('hair', c['cabelo'])),
+    peca('loja', c['chapeu']),
     g(brinco),
   ].join();
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 762 762" fill="none">$corpo</svg>'

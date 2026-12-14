@@ -51,15 +51,19 @@ CATALOGO: dict[str, dict] = {
     "detalhe": {"nome": "Detalhes", "pecas": [_p("nenhum", "Nenhum"), _p("mustache", "Bigode"), _p("blush", "Bochecha rosada"),
                                               _p("birthmark", "Pinta"), _p("freckles", "Sardas")]},
     "oculos": {"nome": "Óculos", "pecas": [_p("nenhum", "Sem óculos")] + [_p(f"variant0{i}", f"Óculos {i}") for i in range(1, 6)]},
+    # Itens da Loja (desenhados para o TickerHunters no traço do Adventurer; grupo "loja" do adventurer.json)
+    "chapeu": {"nome": "Cabeça", "pecas": [_p("nenhum", "Nada"), _p("bandana", "Bandana", preco=150), _p("bone", "Boné TH", preco=150),
+                                            _p("touca", "Touca", preco=150), _p("headset", "Headset gamer", preco=250), _p("coroa", "Coroa de campeão", preco=500)]},
+    "piercing": {"nome": "Piercing", "pecas": [_p("nenhum", "Sem piercing"), _p("piercing", "Piercing", preco=100)]},
     "brinco": {"nome": "Brincos", "pecas": [_p("nenhum", "Sem brinco")] + [_p(f"variant0{i}", f"Brinco {i}") for i in range(1, 7)]},
 }
 CORES: dict[str, list] = {"pele": PELES, "cor_cabelo": CORES_CABELO}
 # ordem das abas no editor (cores ficam junto da peça que tingem)
 ABAS = [("pele", "Pele"), ("cabelo", "Cabelo"), ("cor_cabelo", "Cor do cabelo"), ("olhos", "Olhos"), ("sobrancelhas", "Sobrancelhas"),
-        ("boca", "Boca"), ("detalhe", "Detalhes"), ("oculos", "Óculos"), ("brinco", "Brincos")]
+        ("boca", "Boca"), ("detalhe", "Detalhes"), ("oculos", "Óculos"), ("brinco", "Brincos"), ("chapeu", "Cabeça"), ("piercing", "Piercing")]
 
 PADRAO = {"v": VERSAO, "pele": "pele3", "cabelo": "short04", "cor_cabelo": "castanho_esc", "olhos": "variant12", "sobrancelhas": "variant03",
-          "boca": "variant23", "detalhe": "nenhum", "oculos": "nenhum", "brinco": "nenhum"}
+          "boca": "variant23", "detalhe": "nenhum", "oculos": "nenhum", "brinco": "nenhum", "chapeu": "nenhum", "piercing": "nenhum"}
 CAMPOS = tuple(k for k in PADRAO if k != "v")
 
 
