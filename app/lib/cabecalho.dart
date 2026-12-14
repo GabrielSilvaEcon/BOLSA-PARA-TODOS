@@ -1,8 +1,8 @@
-import 'dart:math' as math;
 
 import 'ds.dart';
 import 'package:flutter/material.dart';
 
+import 'personagem/personagem.dart';
 import 'carteira.dart';
 import 'api.dart';
 import 'navegacao.dart';
@@ -81,6 +81,7 @@ class CabecalhoState extends State<Cabecalho> {
         nivel: _eu?['nivel'] as Map?,
         patrimonio: _patrimonio,
         moedas: _eu?['moedas'],
+        personagem: (_eu?['perfil'] as Map?)?['personagem'],
         aoNivel: _falhou ? atualizar : widget.abrirPerfil,
         aoCarteira: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CarteiraTela(api: widget.api))),
       ),
@@ -109,41 +110,48 @@ String inteiroHud(num v) {
 
 /// A fileira de recursos do topo (nível + XP, saldo T\$ da Carteira, moedas): a mesma na Batalha e nas outras abas.
 class HudRecursos extends StatelessWidget {
-  const HudRecursos({super.key, this.nivel, this.patrimonio, this.moedas, this.aoCarteira, this.aoNivel});
+  const HudRecursos({super.key, this.nivel, this.patrimonio, this.moedas, this.aoCarteira, this.aoNivel, this.personagem});
   final Map? nivel;
+
+  /// Configuração do avatar (perfil.personagem do /eu). Sem avatar criado, mostra o padrão.
+  final Object? personagem;
   final Object? patrimonio, moedas;
   final VoidCallback? aoCarteira, aoNivel;
 
-  /// Selo do nível: estrela azul com o número.
-  static Widget _selo(String n) => SizedBox(
-        width: 38,
-        height: 38,
-        child: Stack(alignment: Alignment.center, children: [
-          Transform.rotate(
-            angle: math.pi / 8,
-            child: Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(7),
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF8FD0FF), Color(0xFF2C6FE0)]),
-                border: Border.all(color: const Color(0xFF0B2A6B), width: 1.5),
+  /// Foto do avatar no lugar do selo do nível: círculo com borda azul e o nível num selinho embaixo.
+  static Widget _foto(Object? personagem, String n) => SizedBox(
+        width: 46,
+        height: 46,
+        child: Stack(clipBehavior: Clip.none, children: [
+          Container(
+            width: 46,
+            height: 46,
+            padding: const EdgeInsets.all(2.5),
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF8FD0FF), Color(0xFF2C6FE0)]),
+              boxShadow: [BoxShadow(color: Color(0x992E8BFF), blurRadius: 8)],
+            ),
+            child: ClipOval(
+              child: Container(
+                color: const Color(0xFF13306E),
+                child: PersonagemFigura(cfg: personagemDe(personagem), tamanho: 41, busto: true),
               ),
             ),
           ),
-          Transform.rotate(
-            angle: -math.pi / 8,
+          Positioned(
+            right: -4,
+            bottom: -3,
             child: Container(
-              width: 30,
-              height: 30,
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0.5),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(7),
+                borderRadius: BorderRadius.circular(8),
                 gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF8FD0FF), Color(0xFF2C6FE0)]),
-                border: Border.all(color: const Color(0xFF0B2A6B), width: 1.5),
+                border: Border.all(color: const Color(0xFF0B2A6B), width: 1.2),
               ),
+              child: Text(n, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Colors.white, shadows: contornoHud)),
             ),
           ),
-          FittedBox(child: Text(n, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white, shadows: contornoHud))),
         ]),
       );
 
@@ -160,11 +168,11 @@ class HudRecursos extends StatelessWidget {
             flex: 10,
             child: GestureDetector(onTap: aoNivel, child: Stack(clipBehavior: Clip.none, alignment: Alignment.centerLeft, children: [
               Padding(
-                padding: const EdgeInsets.only(left: 18),
+                padding: const EdgeInsets.only(left: 22),
                 child: DsBarra(
                   valor: pct,
                   child: Padding(
-                      padding: const EdgeInsets.only(left: 24, right: 6),
+                      padding: const EdgeInsets.only(left: 28, right: 6),
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: FittedBox(
@@ -175,7 +183,7 @@ class HudRecursos extends StatelessWidget {
                   ),
                 ),
               ),
-              _selo('${nivel?['nivel'] ?? '—'}'),
+              _foto(personagem, '${nivel?['nivel'] ?? '—'}'),
             ])),
           ),
           const SizedBox(width: Ds.e8),
