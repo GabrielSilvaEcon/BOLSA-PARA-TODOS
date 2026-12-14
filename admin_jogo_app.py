@@ -40,6 +40,10 @@ def _clas_teste(a) -> None:
         try:
             r = clan_teste.semear(email.strip().lower())
             st.success(f"Pronto! Seu clã tem {r['membros_meu_cla']} membros e o clã \"{r['nome_rival']}\" tem {r['membros_rival']}.")
+            if r.get("erro_fila"):
+                st.error(f"O clã rival não entrou na fila de guerra: {r['erro_fila']}")
+            elif r.get("rival_procurando"):
+                st.info("O clã rival está procurando guerra 5×5 (ou já pareou com o seu). No app: Clã → Guerra → Procurar guerra → 5×5.")
         except Exception as e:
             _erro(e)
 
