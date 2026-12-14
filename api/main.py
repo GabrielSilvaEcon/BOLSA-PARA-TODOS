@@ -3114,7 +3114,19 @@ def mercado_acao(tk: str, q: Quem = Depends(quem)) -> dict:
     em palavras simples. Contas do app antigo (mercado_api.py)."""
     import mercado_api as MA
     import recursos as R
+    import analise_bloqueio as AB
     t = _merc_tk(tk)
+    cfg, plano = AB.config(banco.cfg_ler_cache(AB.CFG)), "gratuito"
+    if cfg["ligado"]:
+        try:
+            import planos as PL
+            plano = PL.plano_de(q.email, q.conta.get("papel"))
+        except Exception:
+            plano = "gratuito"
+        ok, uso = AB.pode_abrir(cfg, plano, banco.sis_estado_ler(q.email, AB.USO), _agora_brt().date().isoformat(), t)
+        if not ok:
+            raise HTTPException(402, f"Você já analisou {cfg['gratis_por_dia']} ativos hoje. Assine o Plus para análises ilimitadas.")
+        banco.sis_estado_gravar(q.email, AB.USO, uso)
     d = _merc_cache("acao:" + t, 900, lambda: MA.dados_acao(t))
     if not d or not d.get("preco"):
         raise HTTPException(424, "Não consegui os dados dessa ação agora. Tente de novo em instantes.")  # 424 e não 5xx: o app não fica repetindo
@@ -3123,7 +3135,7 @@ def mercado_acao(tk: str, q: Quem = Depends(quem)) -> dict:
     out = MA.montar_acao(t, d, R.POR_TICKER[t])
     out["logo"] = _logo_ativo(t)
     out["serie"] = serie
-    return out
+    return AB.aplicar(out, cfg, plano)       # bloqueio por plano (desligado até a assinatura existir)
 
 
 @app.get("/mercado/acao/{tk}/historico")
