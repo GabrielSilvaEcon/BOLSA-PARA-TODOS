@@ -55,10 +55,11 @@ def semear(email_admin: str, agora: datetime | None = None) -> dict:
     for e in rivais + [_email(n) for n in MEUS]:
         banco._atualizar_n("clan_members", {"email": e, "ativo": 1}, {"entrada_em": antigo})
     import clan_guerra as W
+    erro_fila = None
     if not W._ativas_do_cla(rival_id):
-        try:
-            W.procurar(rival_id, rivais[0], 5, agora)
-        except S.ErroCla:
-            pass
-    return {"meu_cla": meu_id, "novos_no_meu_cla": novos, "cla_rival": rival_id, "rival_procurando": bool(W._ativas_do_cla(rival_id)), "nome_rival": RIVAL["nome"],
+        try:                                       # o painel pode não enxergar o índice de gráficos; quem confere é o servidor do jogo, na busca do admin
+            W.procurar(rival_id, rivais[0], 5, agora, checar_cenarios=False)
+        except Exception as e:
+            erro_fila = str(e) or e.__class__.__name__
+    return {"meu_cla": meu_id, "novos_no_meu_cla": novos, "cla_rival": rival_id, "rival_procurando": bool(W._ativas_do_cla(rival_id)), "erro_fila": erro_fila, "nome_rival": RIVAL["nome"],
             "membros_meu_cla": (S.cla(meu_id) or {}).get("membros"), "membros_rival": (S.cla(rival_id) or {}).get("membros")}

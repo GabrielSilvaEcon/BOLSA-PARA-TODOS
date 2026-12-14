@@ -128,13 +128,13 @@ def na_fila(b: dict) -> bool:
     return str(b.get("b_clan") or "").startswith(FILA)
 
 
-def procurar(clan_id: str, autor: str, formato: int, agora: datetime | None = None) -> dict:
+def procurar(clan_id: str, autor: str, formato: int, agora: datetime | None = None, checar_cenarios: bool = True) -> dict:
     """Guerra por PAREAMENTO ALEATÓRIO (sem escolher o adversário): o líder entra na fila do formato; se outro clã já espera, a guerra
     começa na hora (escalação de 24 h, depois Dia 1 e Dia 2). Prefere o clã de nível mais próximo; entre iguais, o que espera há mais tempo."""
     agora, cfg = _agora(agora), config()
     if formato not in (5, 10, 20):
         raise S.ErroCla("Formato inválido (5×5, 10×10 ou 20×20).")
-    if len(fonte_cenarios(cfg["corrida"])) < formato * cfg["graficos_por_jogador"]:
+    if checar_cenarios and len(fonte_cenarios(cfg["corrida"])) < formato * cfg["graficos_por_jogador"]:
         raise S.ErroCla(f"Ainda não há gráficos suficientes para uma guerra {formato}×{formato}. Tente um formato menor.")
     m = S.membro(clan_id, autor)
     if not m or m["cargo"] != "lider":
