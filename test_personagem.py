@@ -38,9 +38,9 @@ def test_normalizar_tolera_peca_removida_e_vazio():
     assert n["cabelo"] == PG.PADRAO["cabelo"] and n["pele"] == "pele7"
 
 
-def test_obrigatorio_so_para_conta_nova_sem_personagem():
+def test_obrigatorio_para_toda_conta_sem_personagem():
     assert PG.obrigatorio("2026-12-20T10:00:00Z", None)
-    assert not PG.obrigatorio("2026-01-05T10:00:00Z", None)            # conta antiga: opcional
+    assert PG.obrigatorio("2026-01-05T10:00:00Z", None)                # conta antiga também: avatares de bichos saíram
     assert not PG.obrigatorio("2026-12-20T10:00:00Z", PG.PADRAO)
 
 

@@ -773,7 +773,6 @@ class _EditarPerfilTelaState extends State<EditarPerfilTela> {
   late String? _moldura = (widget.perfil['moldura'] as Map?)?['equipado'] as String?;
   late String? _tema = (widget.perfil['tema'] as Map?)?['equipado'] as String?;
   Map<String, dynamic>? _col;
-  String _filtro = 'todos';
   bool _salvando = false;
   String _erro = '';
   final _rolagem = ScrollController();
@@ -851,15 +850,21 @@ class _EditarPerfilTelaState extends State<EditarPerfilTela> {
         padding: const EdgeInsets.fromLTRB(14, 8, 14, 30),
         children: [
           Center(
-            child: AvatarRaridade(img: _avatarImg, cor: rarCor, tamanho: 110),
+            child: AvatarRaridade(img: _avatarImg, cor: rarCor, tamanho: 110, personagem: widget.perfil['personagem']),
+          ),
+          const SizedBox(height: 8),
+          Center(
+            child: TextButton.icon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => EditorPersonagem(api: widget.api))),
+              icon: const Icon(Icons.face_retouching_natural_rounded),
+              label: const Text('Editar avatar', style: TextStyle(fontWeight: FontWeight.w900)),
+            ),
           ),
           const SizedBox(height: 14),
           _campo('Nome de exibição', _nome, max: 30),
           _campo('Nome de usuário (@)', _usuario, max: 20, ajuda: 'Único no app. Dá para trocar uma vez a cada 7 dias.'),
           _campo('Bio', _bio, max: 160, linhas: 3),
           const SizedBox(height: 6),
-          _titulo('Coleção de avatares', _col == null ? '' : '${_col!['liberados']} de ${_col!['total']} liberados'),
-          _colecao(),
           const SizedBox(height: 14),
           _titulo('Moldura e tema (da Loja)', ''),
           _itensLoja('moldura', 'Moldura', _moldura, (v) => setState(() => _moldura = v)),
@@ -924,121 +929,6 @@ class _EditarPerfilTelaState extends State<EditarPerfilTela> {
           ),
         ),
       );
-
-  Widget _colecao() {
-    final c = _col;
-    if (c == null)
-      return const Padding(
-        padding: EdgeInsets.all(20),
-        child: Center(child: CircularProgressIndicator()),
-      );
-    final rar = (c['raridades'] as Map?) ?? const {};
-    final itens = ((c['itens'] as List?) ?? const []).cast<Map>().where((a) => _filtro == 'todos' || a['raridade'] == _filtro).toList();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(
-          height: 38,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              for (final (k, nome, cor) in [
-                ('todos', 'Todos', const Color(0xFF6CA3FF)),
-                for (final e in rar.entries) ('${e.key}', '${(e.value as Map)['nome']} ${(e.value as Map)['ok']}/${(e.value as Map)['total']}', _hex((e.value as Map)['cor'])),
-              ])
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: ChoiceChip(
-                    label: Text(nome),
-                    selected: _filtro == k,
-                    selectedColor: cor.withValues(alpha: 0.35),
-                    side: BorderSide(color: cor),
-                    onSelected: (_) => setState(() => _filtro = k),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-        LayoutBuilder(
-          builder: (ctx, cc) {
-            final n = cc.maxWidth >= 560 ? 6 : 4;
-            final w = (cc.maxWidth - 8 * (n - 1)) / n;
-            return Wrap(
-              spacing: 8,
-              runSpacing: 10,
-              children: [
-                for (final a in itens)
-                  SizedBox(
-                    width: w,
-                    child: Pressionavel(
-                      aoTocar: a['liberado'] == true
-                          ? () => setState(() {
-                                _avatar = '${a['id']}';
-                                _avatarImg = a['img'];
-                              })
-                          : () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('🔒 ${a['nome']}: ${a['como']}'))),
-                      child: Column(
-                        children: [
-                          Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              AnimatedContainer(
-                                duration: const Duration(milliseconds: 200),
-                                width: w - 6,
-                                height: w - 6,
-                                padding: const EdgeInsets.all(3),
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: _hex(a['cor']),
-                                  boxShadow: _avatar == a['id'] ? [BoxShadow(color: _hex(a['cor']), blurRadius: 14, spreadRadius: 2)] : null,
-                                ),
-                                child: ClipOval(
-                                  child: ColorFiltered(
-                                    colorFilter: a['liberado'] == true
-                                        ? const ColorFilter.mode(Colors.transparent, BlendMode.dst)
-                                        : const ColorFilter.matrix([0.2, 0.2, 0.2, 0, 0, 0.2, 0.2, 0.2, 0, 0, 0.2, 0.2, 0.2, 0, 0, 0, 0, 0, 1, 0]),
-                                    child: ColoredBox(color: const Color(0xFF152845), child: imagemAvatar(a['img'])),
-                                  ),
-                                ),
-                              ),
-                              if (a['liberado'] != true) const Icon(Icons.lock_rounded, color: Colors.white70),
-                              if (_avatar == a['id'])
-                                Positioned(
-                                  right: 0,
-                                  top: 0,
-                                  child: Container(
-                                    width: 22,
-                                    height: 22,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: const Color(0xFF26D07C),
-                                      border: Border.all(color: Colors.white, width: 2),
-                                    ),
-                                    child: const Icon(Icons.check, size: 13, color: Colors.white),
-                                  ),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            '${a['nome']}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 11, color: a['liberado'] == true ? Colors.white : _lilas),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
-      ],
-    );
-  }
 
   Widget _itensLoja(String tipo, String rot, String? atual, ValueChanged<String?> f) {
     final itens = (((widget.perfil[tipo] as Map?)?['itens'] as List?) ?? const []).cast<Map>();

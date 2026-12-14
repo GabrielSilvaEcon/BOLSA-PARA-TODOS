@@ -129,8 +129,8 @@ def validar(cfg, compradas: set[str] | None = None) -> dict:
 
 
 def obrigatorio(conta_criada_em: str, personagem) -> bool:
-    """Conta nova (criada a partir do lançamento) sem personagem precisa criá-lo antes de jogar. Contas antigas: opcional."""
-    return normalizar(personagem) is None and str(conta_criada_em or "")[:10] >= LANCAMENTO
+    """Toda conta sem personagem precisa criá-lo antes de jogar (os avatares antigos de bichos saíram do jogo)."""
+    return normalizar(personagem) is None
 
 
 def catalogo_tela(compradas: set[str] | None = None) -> dict:
