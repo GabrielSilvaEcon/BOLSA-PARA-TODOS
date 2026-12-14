@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -16,12 +17,12 @@ Map<String, dynamic> catalogo() => {
           {'id': 'pele8', 'nome': 'Retinta', 'cor': '#4A2A18', 'preco_tc': 0, 'disponivel': true, 'liberado': true},
         ]},
         {'id': 'cabelo', 'nome': 'Cabelo', 'tipo': 'peca', 'itens': [
-          {'id': 'curto', 'nome': 'Curto', 'preco_tc': 0, 'disponivel': true, 'liberado': true},
-          {'id': 'black', 'nome': 'Black power', 'preco_tc': 0, 'disponivel': true, 'liberado': true},
+          {'id': 'short04', 'nome': 'Curto 4', 'preco_tc': 0, 'disponivel': true, 'liberado': true},
+          {'id': 'long16', 'nome': 'Longo 16', 'preco_tc': 0, 'disponivel': true, 'liberado': true},
         ]},
-        {'id': 'roupa', 'nome': 'Roupa', 'tipo': 'peca', 'itens': [
-          {'id': 'jaqueta', 'nome': 'Jaqueta', 'preco_tc': 0, 'disponivel': true, 'liberado': true},
-          {'id': 'armadura_neon', 'nome': 'Armadura neon', 'preco_tc': 400, 'disponivel': false, 'liberado': false},
+        {'id': 'oculos', 'nome': 'Óculos', 'tipo': 'peca', 'itens': [
+          {'id': 'nenhum', 'nome': 'Sem óculos', 'preco_tc': 0, 'disponivel': true, 'liberado': true},
+          {'id': 'visor_neon', 'nome': 'Visor neon', 'preco_tc': 150, 'disponivel': true, 'liberado': false},
         ]},
       ],
     };
@@ -35,7 +36,12 @@ Future<void> montar(WidgetTester t, Widget w) async {
 }
 
 void main() {
-  testWidgets('editor: escolhe peças em tempo real, desfaz, gira e confirma salvando só a configuração', (t) async {
+  setUpAll(() {
+    final j = jsonDecode(File('assets/personagem/adventurer.json').readAsStringSync()) as Map<String, dynamic>;
+    PecasPersonagem.definir({for (final e in j.entries) e.key: (e.value as Map).cast<String, String>()});
+  });
+
+  testWidgets('editor: escolhe peças em tempo real, desfaz e confirma salvando só a configuração', (t) async {
     final api = ApiFalsa({
       'GET /perfil/personagem': (_) => {'catalogo': catalogo(), 'personagem': null, 'obrigatorio': true},
       'POST /perfil/personagem': (c) => {'personagem': c!['personagem'], 'obrigatorio': false},
@@ -48,24 +54,22 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     await t.tap(find.text('Cabelo'));
     await t.pump();
-    await t.tap(find.text('Black power'));
+    await t.tap(find.byKey(const ValueKey('opcao_cabelo_long16')));
     await t.pump(const Duration(milliseconds: 300));
     await t.tap(find.byIcon(Icons.undo_rounded));                             // desfaz o cabelo
     await t.pump(const Duration(milliseconds: 300));
-    await t.tap(find.text('Black power'));
+    await t.tap(find.byKey(const ValueKey('opcao_cabelo_long16')));
     await t.pump(const Duration(milliseconds: 300));
-    await t.tap(find.text('Perfil'));
-    await t.pump(const Duration(milliseconds: 300));
-    await t.tap(find.text('Roupa'));
+    await t.tap(find.text('Óculos'));
     await t.pump();
-    await t.tap(find.text('Armadura neon'));                                  // da Loja: bloqueada
+    await t.tap(find.byKey(const ValueKey('opcao_oculos_visor_neon')));      // da Loja: bloqueada
     await t.pump(const Duration(milliseconds: 300));
     await t.tap(find.text('Confirmar meu avatar'));
     await t.pump(const Duration(milliseconds: 300));
     final corpo = api.corpos[api.chamadas.indexOf('POST /perfil/personagem')]!['personagem'] as Map;
     expect(corpo['pele'], 'pele8');
-    expect(corpo['cabelo'], 'black');
-    expect(corpo['roupa'], 'jaqueta');
+    expect(corpo['cabelo'], 'long16');
+    expect(corpo['oculos'], 'nenhum');
     expect(concluiu, isTrue);
   });
 
@@ -79,12 +83,13 @@ void main() {
     expect(find.text('JOGO'), findsOneWidget);
   });
 
-  testWidgets('prévias do personagem nos três ângulos', (t) async {
+  testWidgets('prévias do personagem', (t) async {
     final dir = Directory('build/personagem')..createSync(recursive: true);
     final cfgs = [
-      personagemDe({'pele': 'pele3', 'cabelo': 'curto', 'cor_cabelo': 'castanho_esc', 'barba': 'rala', 'roupa': 'jaqueta', 'cor_roupa': 'azul'}),
-      personagemDe({'pele': 'pele7', 'cabelo': 'black', 'cor_cabelo': 'preto', 'oculos': 'redondo', 'roupa': 'moletom', 'cor_roupa': 'vermelho', 'boca': 'confiante'}),
-      personagemDe({'pele': 'pele1', 'rosto': 'coracao', 'cabelo': 'longo_ondulado', 'cor_cabelo': 'ruivo', 'acessorio': 'brinco', 'roupa': 'futurista', 'cor_roupa': 'roxo'}),
+      personagemPadrao,
+      personagemDe({'pele': 'pele7', 'cabelo': 'long16', 'cor_cabelo': 'preto', 'oculos': 'variant01', 'detalhe': 'mustache', 'brinco': 'variant03'}),
+      personagemDe({'pele': 'pele1', 'cabelo': 'short15', 'cor_cabelo': 'vermelho', 'boca': 'variant16', 'brinco': 'variant01'}),
+      personagemDe({'pele': 'pele5', 'cabelo': 'long21', 'cor_cabelo': 'roxo', 'boca': 'variant05', 'olhos': 'variant24'}),
     ];
     final chave = GlobalKey();
     t.view.physicalSize = const Size(1600, 1600);
@@ -97,7 +102,7 @@ void main() {
           color: const Color(0xFF071433),
           padding: const EdgeInsets.all(8),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            for (final c in cfgs) Row(mainAxisSize: MainAxisSize.min, children: [for (final a in Angulo.values) PersonagemFigura(cfg: c, angulo: a, tamanho: 220)]),
+            Row(mainAxisSize: MainAxisSize.min, children: [for (final c in cfgs) PersonagemFigura(cfg: c, tamanho: 220)]),
           ]),
         ),
       ),

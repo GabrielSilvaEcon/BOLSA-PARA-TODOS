@@ -1,18 +1,18 @@
 """Criador de personagem (avatar humano em camadas 2D). Lógica PURA: catálogo de peças, validação e normalização da configuração.
 
 O que se guarda é a CONFIGURAÇÃO (ids das peças e cores), nunca uma imagem: o app monta o personagem em camadas a partir dela,
-nos três ângulos (frente, 3/4, perfil). A configuração mora no documento do perfil (perfis.py, campo "personagem"), sem tabela nova.
+de frente. A configuração mora no documento do perfil (perfis.py, campo "personagem"), sem tabela nova.
 
 Catálogo: cada categoria tem peças {id, nome, preco_tc, disponivel}. preco_tc = 0 é grátis (coleção básica). Peças com preço ficam
 prontas para a Loja (TickerCoins): o servidor só aceita uma peça paga se ela estiver na lista de peças compradas da conta.
-Para adicionar uma peça nova: incluir aqui + a arte em app/assets/personagem/<angulo>/<categoria>/<id>.webp (ver ARTE no fim).
+Para adicionar uma peça nova: incluir aqui + o desenho SVG em app/assets/personagem/adventurer.json.
 """
 from __future__ import annotations
 
 from datetime import datetime, timezone
 
-VERSAO = 1
-ANGULOS = ("frente", "tres_quartos", "perfil")
+VERSAO = 2
+ANGULOS = ("frente",)
 LANCAMENTO = "2026-12-14"                 # contas criadas a partir desta data precisam criar o personagem no primeiro acesso
 
 
@@ -20,42 +20,46 @@ def _p(id_, nome, preco=0, disponivel=True):
     return {"id": id_, "nome": nome, "preco_tc": preco, "disponivel": disponivel}
 
 
-# Cores: valores hex (o app usa para tingir a peça). Peças: ids estáveis (nunca renomear: ficam gravados nos perfis).
-PELES = [("pele1", "Clara", "#F6D7C3"), ("pele2", "Clara rosada", "#EDC0A5"), ("pele3", "Média", "#D9A27E"), ("pele4", "Morena clara", "#C68A62"),
-         ("pele5", "Morena", "#A86B45"), ("pele6", "Marrom", "#8A5232"), ("pele7", "Marrom escura", "#6B3D24"), ("pele8", "Retinta", "#4A2A18")]
-CORES_CABELO = [("preto", "Preto", "#1C1A1A"), ("castanho_esc", "Castanho escuro", "#3B2618"), ("castanho", "Castanho", "#6A4428"), ("ruivo", "Ruivo", "#A8471E"),
-                ("loiro_esc", "Loiro escuro", "#B5884A"), ("loiro", "Loiro", "#E2C27A"), ("grisalho", "Grisalho", "#A9A9A9"), ("branco", "Branco", "#EDEDED"),
-                ("azul", "Azul neon", "#2E8BFF"), ("rosa", "Rosa", "#E05A9C")]
-CORES_ROUPA = [("azul", "Azul", "#1F5BFF"), ("preto", "Preto", "#1B1E27"), ("branco", "Branco", "#E9EDF5"), ("cinza", "Cinza", "#6C7489"),
-               ("vermelho", "Vermelho", "#D62334"), ("verde", "Verde", "#13A05A"), ("dourado", "Dourado", "#E0A21C"), ("roxo", "Roxo", "#7A3FE0")]
+# Estilo "Adventurer" (Lisa Wischofsky, licença CC BY 4.0: crédito obrigatório na tela Sobre do app). As peças em SVG ficam em
+# app/assets/personagem/adventurer.json (gerado por tools/exportar_adventurer.mjs). Ids = nomes das peças do pacote (estáveis).
+# Cores: valores hex (o app pinta a pele e o cabelo). Peças: ids estáveis (nunca renomear: ficam gravados nos perfis).
+PELES = [("pele1", "Clara", "#F6D7C3"), ("pele2", "Clara rosada", "#F2D3B1"), ("pele3", "Média", "#ECAD80"), ("pele4", "Morena clara", "#D49A6A"),
+         ("pele5", "Morena", "#B87445"), ("pele6", "Marrom", "#9E5622"), ("pele7", "Marrom escura", "#763900"), ("pele8", "Retinta", "#4A2A18")]
+CORES_CABELO = [("preto", "Preto", "#0E0E0E"), ("castanho_esc", "Castanho escuro", "#562306"), ("castanho", "Castanho", "#6A4E35"),
+                ("castanho_cl", "Castanho claro", "#796A45"), ("ruivo", "Ruivo", "#CB6820"), ("ruivo_esc", "Ruivo escuro", "#AC6511"),
+                ("vermelho", "Vermelho", "#AB2A18"), ("loiro_esc", "Loiro escuro", "#B9A05F"), ("loiro", "Loiro", "#E5D7A3"),
+                ("grisalho", "Grisalho", "#AFAFAF"), ("verde", "Verde", "#3EAC2C"), ("azul", "Azul", "#85C2C6"), ("rosa", "Rosa", "#DBA3BE"),
+                ("roxo", "Roxo", "#592454")]
+
+# Olhos e bocas exagerados demais (caretas) ficam de fora do editor.
+_OLHOS_FORA = {"variant08", "variant23"}
+_BOCAS_FORA = {"variant07", "variant10", "variant11", "variant13", "variant14", "variant15", "variant18", "variant24", "variant26",
+               "variant27", "variant28"}
+_CABELOS = ([f"short{i:02d}" for i in range(1, 20)] + [f"long{i:02d}" for i in range(1, 27)])
+
+
+def _var(n, fora=(), rotulo=""):
+    return [_p(f"variant{i:02d}", f"{rotulo} {k}") for k, i in enumerate((i for i in range(1, n + 1) if f"variant{i:02d}" not in fora), 1)]
+
 
 CATALOGO: dict[str, dict] = {
-    "rosto": {"nome": "Rosto", "pecas": [_p("oval", "Oval"), _p("redondo", "Redondo"), _p("quadrado", "Quadrado"), _p("longo", "Longo"), _p("coracao", "Coração")]},
-    "olhos": {"nome": "Olhos", "pecas": [_p("amendoa", "Amendoado"), _p("redondos", "Redondos"), _p("puxados", "Puxados"), _p("caidos", "Caídos"), _p("estreitos", "Estreitos")]},
-    "sobrancelhas": {"nome": "Sobrancelhas", "pecas": [_p("retas", "Retas"), _p("arqueadas", "Arqueadas"), _p("grossas", "Grossas"), _p("finas", "Finas")]},
-    "nariz": {"nome": "Nariz", "pecas": [_p("reto", "Reto"), _p("largo", "Largo"), _p("fino", "Fino"), _p("arrebitado", "Arrebitado")]},
-    "boca": {"nome": "Boca", "pecas": [_p("sorriso", "Sorriso"), _p("neutra", "Neutra"), _p("carnuda", "Carnuda"), _p("fina", "Fina"), _p("confiante", "Confiante")]},
-    "cabelo": {"nome": "Cabelo", "pecas": [_p("raspado", "Raspado"), _p("curto", "Curto"), _p("topete", "Topete"), _p("ondulado", "Ondulado curto"),
-                                            _p("cacheado", "Cacheado"), _p("black", "Black power"), _p("tranças", "Tranças"), _p("longo_liso", "Longo liso"),
-                                            _p("longo_ondulado", "Longo ondulado"), _p("coque", "Coque"), _p("careca", "Careca")]},
-    "barba": {"nome": "Barba", "pecas": [_p("nenhuma", "Sem barba"), _p("rala", "Rala"), _p("cavanhaque", "Cavanhaque"), _p("bigode", "Bigode"), _p("cheia", "Cheia")]},
-    "oculos": {"nome": "Óculos", "pecas": [_p("nenhum", "Sem óculos"), _p("redondo", "Redondo"), _p("quadrado", "Quadrado"), _p("aviador", "Aviador"),
-                                            _p("visor_neon", "Visor neon", preco=150, disponivel=False)]},
-    "acessorio": {"nome": "Acessórios", "pecas": [_p("nenhum", "Nenhum"), _p("brinco", "Brinco"), _p("fone", "Fone de ouvido"), _p("bone", "Boné"),
-                                                  _p("headset_pro", "Headset pro", preco=200, disponivel=False)]},
-    "roupa": {"nome": "Roupa", "pecas": [_p("camiseta", "Camiseta"), _p("polo", "Polo"), _p("jaqueta", "Jaqueta"), _p("moletom", "Moletom"),
-                                          _p("esportiva", "Esportiva"), _p("terno", "Blazer"), _p("futurista", "Futurista"),
-                                          _p("armadura_neon", "Armadura neon", preco=400, disponivel=False)]},
+    "cabelo": {"nome": "Cabelo", "pecas": [_p("careca", "Careca")] + [_p(c, ("Curto " if c[0] == "s" else "Longo ") + str(int(c[-2:])))
+                                                                      for c in _CABELOS]},
+    "olhos": {"nome": "Olhos", "pecas": _var(26, _OLHOS_FORA, "Olhos")},
+    "sobrancelhas": {"nome": "Sobrancelhas", "pecas": _var(15, (), "Sobrancelha")},
+    "boca": {"nome": "Boca", "pecas": _var(30, _BOCAS_FORA, "Boca")},
+    "detalhe": {"nome": "Detalhes", "pecas": [_p("nenhum", "Nenhum"), _p("mustache", "Bigode"), _p("blush", "Bochecha rosada"),
+                                              _p("birthmark", "Pinta"), _p("freckles", "Sardas")]},
+    "oculos": {"nome": "Óculos", "pecas": [_p("nenhum", "Sem óculos")] + [_p(f"variant0{i}", f"Óculos {i}") for i in range(1, 6)]},
+    "brinco": {"nome": "Brincos", "pecas": [_p("nenhum", "Sem brinco")] + [_p(f"variant0{i}", f"Brinco {i}") for i in range(1, 7)]},
 }
-CORES: dict[str, list] = {"pele": PELES, "cor_cabelo": CORES_CABELO, "cor_roupa": CORES_ROUPA}
+CORES: dict[str, list] = {"pele": PELES, "cor_cabelo": CORES_CABELO}
 # ordem das abas no editor (cores ficam junto da peça que tingem)
-ABAS = [("pele", "Pele"), ("rosto", "Rosto"), ("olhos", "Olhos"), ("sobrancelhas", "Sobrancelhas"), ("nariz", "Nariz"), ("boca", "Boca"),
-        ("cabelo", "Cabelo"), ("cor_cabelo", "Cor do cabelo"), ("barba", "Barba"), ("oculos", "Óculos"), ("acessorio", "Acessórios"),
-        ("roupa", "Roupa"), ("cor_roupa", "Cor da roupa")]
+ABAS = [("pele", "Pele"), ("cabelo", "Cabelo"), ("cor_cabelo", "Cor do cabelo"), ("olhos", "Olhos"), ("sobrancelhas", "Sobrancelhas"),
+        ("boca", "Boca"), ("detalhe", "Detalhes"), ("oculos", "Óculos"), ("brinco", "Brincos")]
 
-PADRAO = {"v": VERSAO, "pele": "pele3", "rosto": "oval", "olhos": "amendoa", "sobrancelhas": "retas", "nariz": "reto", "boca": "sorriso",
-          "cabelo": "curto", "cor_cabelo": "castanho_esc", "barba": "nenhuma", "oculos": "nenhum", "acessorio": "nenhum",
-          "roupa": "jaqueta", "cor_roupa": "azul"}
+PADRAO = {"v": VERSAO, "pele": "pele3", "cabelo": "short04", "cor_cabelo": "castanho_esc", "olhos": "variant12", "sobrancelhas": "variant03",
+          "boca": "variant23", "detalhe": "nenhum", "oculos": "nenhum", "brinco": "nenhum"}
 CAMPOS = tuple(k for k in PADRAO if k != "v")
 
 
@@ -120,6 +124,4 @@ def agora_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-# ARTE (etapa 2): app/assets/personagem/<angulo>/<camada>/<id>.webp, 1024×1024, fundo transparente, mesmo enquadramento em todas.
-# Ordem das camadas (de trás para frente): cabelo_tras · roupa · pescoco/pele · rosto · boca · nariz · olhos · sobrancelhas · barba ·
-# cabelo · oculos · acessorio. Peças tingíveis (pele, cabelo, roupa) vêm em tons de cinza e o app aplica a cor escolhida.
+# Itens da Loja: uma peça nova entra no CATALOGO com preco_tc > 0 e o desenho SVG no adventurer.json (mesmo enquadramento 762×762).
