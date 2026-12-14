@@ -1,8 +1,9 @@
 import 'como_funciona.dart';
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
+
+import 'perfil.dart' show imagemAvatar;
 
 import 'animacoes.dart';
 import 'aprender.dart' show FundoCidade;
@@ -400,18 +401,12 @@ class _DesafioTelaState extends State<DesafioTela> {
   }
 
   Widget _avatar(Object? img, double tam, Color cor) {
-    final t = img is String && img.isNotEmpty ? img : null;
-    final reserva = Image.asset('assets/home/mascote_principal.webp', fit: BoxFit.cover);
     return Container(
       width: tam,
       height: tam,
       decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF152845), border: Border.all(color: cor, width: 2)),
       child: ClipOval(
-        child: t == null
-            ? reserva
-            : t.startsWith('data:')
-                ? Image.memory(base64Decode(t.substring(t.indexOf(',') + 1)), fit: BoxFit.cover, errorBuilder: (_, __, ___) => reserva)
-                : Image.asset('assets/$t', fit: BoxFit.cover, errorBuilder: (_, __, ___) => reserva),
+        child: imagemAvatar(img),
       ),
     );
   }

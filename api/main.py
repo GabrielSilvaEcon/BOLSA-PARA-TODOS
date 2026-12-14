@@ -298,7 +298,7 @@ def _eu(q: "Quem") -> dict:
     return {"trofeus": trofeus, "conta": {"id": q.conta.get("id"), "email": q.email, "nome": q.conta.get("nome")},
             "perfil": {k: perfil.get(k) for k in ("nome", "usuario", "avatar", "bio", "personagem") if k in perfil}, "carteira": cart, "placar": placar,
             "xp": xp, "nivel": nivel, "moedas": moedas, "passe": passe, "ranking": ranking,
-            "avatar_img": _avatar_img(perfil.get("avatar")), "alertas": par["alertas"].get()}
+            "avatar_img": _avatar_img(None, perfil.get("personagem")), "alertas": par["alertas"].get()}
 
 
 def _presente_setup(q: Quem) -> None:
@@ -325,16 +325,21 @@ def _alertas_nao_lidos(a):
         return None
 
 
-def _avatar_img(avatar) -> str:
-    """Imagem do avatar equipado: caminho do arquivo do app ('avatares/x.webp') ou data URI (avatares feitos em código). Padrão se faltar."""
+def _avatar_img(avatar=None, personagem=None) -> str:
+    """Imagem do avatar para o app: "pg:<json>" com o personagem criado (o app desenha). Os avatares antigos de bichos saíram do jogo:
+    sem personagem, volta vazio e o app mostra o mascote. `avatar` fica só por compatibilidade das chamadas."""
     try:
-        import avatares as AV
-        u = AV.url(str(avatar or ""), True)
-        if u.startswith("app/static/avatares/"):
-            return "avatares/" + u.split("app/static/avatares/", 1)[1]
-        return u
+        import json as _json
+        import personagem as PG
+        cfg = PG.normalizar(personagem)
+        return "pg:" + _json.dumps(cfg, separators=(",", ":"), sort_keys=True) if cfg else ""
     except Exception:
         return ""
+
+
+def _avatar_bot(nome) -> str:
+    import personagem as PG
+    return _avatar_img(None, PG.de_bot(str(nome or "Bot")))
 
 
 @app.get("/planos")
@@ -904,9 +909,9 @@ def _rk_linha(pos: int, email: str, perfis: dict, eu_email: str, valor, extra: d
     eu = email == eu_email
     visivel = (p.get("privacidade") or {}).get("visivel") != "ninguem"
     nome = (p.get("nome") or p.get("usuario")) if (visivel or eu) else ""
-    av = p.get("avatar") if (visivel or eu) else ""
+    pg = p.get("personagem") if (visivel or eu) else None
     return {"pos": pos, "nome": nome or apelido or "Jogador", "usuario": p.get("usuario") if visivel else "", "valor": valor, "eu": eu,
-            "avatar_img": _avatar_img(av), **(extra or {})}
+            "avatar_img": _avatar_img(None, pg), **(extra or {})}
 
 
 @app.get("/trofeus")
@@ -960,8 +965,9 @@ def ranking_tela(jogo: str, filtro: str = "geral", periodo: str = "geral", metri
     except Exception as e:
         _erro(e, 503)
     import bots as BOTS
+    import personagem as PG
     if BOTS.BOTS_ATIVOS and filtro != "amigos":              # jogadores da casa, com pontuação baixa, para o ranking não ficar vazio
-        perfis = {**perfis, **{f["chave"]: {"nome": f["nome"], "usuario": f["nome"], "avatar": BOTS.avatar_de(f["nome"], _avatares_iniciais())} for f in BOTS.fantasmas_do_ranking(jogo, temp, _agora_brt().day)}}
+        perfis = {**perfis, **{f["chave"]: {"nome": f["nome"], "usuario": f["nome"], "avatar": "", "personagem": PG.de_bot(f["nome"])} for f in BOTS.fantasmas_do_ranking(jogo, temp, _agora_brt().day)}}
         linhas += [(f["trofeus"], f["chave"]) for f in BOTS.fantasmas_do_ranking(jogo, temp, _agora_brt().day)]
     linhas.sort(key=lambda x: (-x[0], x[1]))
     saida = [_rk_linha(i, e, perfis, q.email, t, {"divisao": TF.divisao(t)}) for i, (t, e) in enumerate(linhas, 1)]
@@ -1111,7 +1117,7 @@ def _trof_registrar(q: "Quem", jogo: str, pid: str, adversarios: list[str], plac
                 TF.anotar_h2h(doc, banco._h_conta(e), placar)
         rev = None
         if len(advs) == 1 and advs[0] in bots:               # contra bot: sem revanche de amigo; o nome do adversário é o do bot
-            rev = {"h": "", "amigo": False, "placar": None, "nome": bots[advs[0]].get("nome") or "Bot", "avatar_img": ""}
+            rev = {"h": "", "amigo": False, "placar": None, "nome": bots[advs[0]].get("nome") or "Bot", "avatar_img": _avatar_bot(bots[advs[0]].get("nome") or "Bot")}
         elif len(advs) == 1:                                 # duelo: dá para pedir revanche (se forem amigos)
             import amigos as AM
             h = banco._h_conta(advs[0])
@@ -1122,7 +1128,7 @@ def _trof_registrar(q: "Quem", jogo: str, pid: str, adversarios: list[str], plac
             try:
                 import perfis as PF
                 pf = PF.sanear(banco.sis_estado_ler(advs[0], "perfil_jogador"))
-                nome, av = pf["nome"] or pf["usuario"] or "Adversário", _avatar_img(pf["avatar"] if pf["avatar"] != PF.FOTO else PF.AVATAR_PADRAO)
+                nome, av = pf["nome"] or pf["usuario"] or "Adversário", _avatar_img(None, pf.get("personagem"))
             except Exception:
                 nome, av = "Adversário", ""
             rev = {"h": h, "amigo": amigo, "placar": doc["h2h"].get(h), "nome": nome, "avatar_img": av}
@@ -1796,14 +1802,14 @@ def _lado_confronto(email: str, bots: dict) -> dict:
         b = bots[email]
         nome = str(b.get("nome") or "Jogador")
         t = int(b.get("trofeus") or 0)
-        av = _avatar_img(BOTS.avatar_de(nome, _avatares_iniciais()))
+        av = _avatar_bot(nome)
     else:
         try:
             pf = PF.sanear(banco.sis_estado_ler(email, "perfil_jogador"))
             nome = pf["nome"] or pf["usuario"] or "Jogador"
-            av = _avatar_img(pf["avatar"] if pf["avatar"] != PF.FOTO else PF.AVATAR_PADRAO)
+            av = _avatar_img(None, pf.get("personagem"))
         except Exception:
-            nome, av = "Jogador", _avatar_img(PF.AVATAR_PADRAO)
+            nome, av = "Jogador", ""
         t = int(_trof_doc(email)["trade"]["t"])
     dv = TF.divisao(t)
     return {"nome": nome, "avatar_img": av, "trofeus": t, "divisao": {k: dv[k] for k in ("id", "nome", "cor", "nivel")}}
@@ -2599,7 +2605,7 @@ def _perfil_meu(q: Quem) -> dict:
     rar = AV.RARIDADES[AV.raridade_de(av)]
     desde = str(q.conta.get("criado_em") or "")[:10]
     return {"nome": doc["nome"] or doc["usuario"] or "Jogador", "usuario": doc["usuario"], "bio": doc["bio"], "desde": desde,
-            "avatar": av, "avatar_img": _avatar_img(av), "avatar_nome": AV.POR_ID[av]["nome"], "personagem": doc.get("personagem"), "raridade": {"nome": rar["nome"], "cor": rar["cor"]},
+            "avatar": av, "avatar_img": _avatar_img(None, doc.get("personagem")), "avatar_nome": AV.POR_ID[av]["nome"], "personagem": doc.get("personagem"), "raridade": {"nome": rar["nome"], "cor": rar["cor"]},
             "nivel": ne, "titulo": prog["titulo"], "xp": prog["xp"], "ofensiva": ofensiva, "licoes": licoes, "moedas": moedas, "patrimonio": pat,
             "ranking": _ranking_da_casa(a, q.email), "jogos": PF.jogos(placar, rt, rk), "estat": J.estatisticas(placar), "desempenho": J.desempenho(placar),
             "conquistas": {"ok": prog["conquistas"], "total": prog["conquistas_total"], "medalhas": prog["medalhas"]},
@@ -3436,7 +3442,7 @@ def _social_cartao(h: str, email: str, doc: dict, placares: dict, ativos: dict, 
     if not p["usuario"]:
         return None
     pv = p["privacidade"]
-    x = {"h": h, "usuario": p["usuario"], "nome": p["nome"] or p["usuario"], "avatar_img": _avatar_img(p["avatar"] if p["avatar"] != PF.FOTO else PF.AVATAR_PADRAO)}
+    x = {"h": h, "usuario": p["usuario"], "nome": p["nome"] or p["usuario"], "avatar_img": _avatar_img(None, p.get("personagem"))}
     if pv["mostrar_nivel"]:
         try:
             x["nivel"] = NV.nivel_de(PF.progresso((banco.sis_dados_de(email) or {}).get("edu_progresso"))["xp"])
@@ -3518,7 +3524,7 @@ def social_buscar(texto: str = "", q: Quem = Depends(quem)) -> dict:
         if h in esconder or not p["usuario"] or p["privacidade"]["visivel"] == "ninguem":
             continue
         itens.append({"h": h, "usuario": p["usuario"], "nome": p["nome"] or p["usuario"],
-                      "avatar_img": _avatar_img(p["avatar"] if p["avatar"] != PF.FOTO else PF.AVATAR_PADRAO),
+                      "avatar_img": _avatar_img(None, p.get("personagem")),
                       "estado": (rel.get(h) or {}).get("estado")})
     return {"itens": AM.buscar(itens, t)[:15]}
 
@@ -3592,7 +3598,7 @@ def social_perfil(h: str, q: Quem = Depends(quem)) -> dict:
     amigo = alvo["rel"] == AM.AMIGOS
     p = PF.sanear(doc)
     if not alvo["completo"]:
-        return {**PF.restrito(doc), "h": h, "rel": alvo["rel"], "avatar_img": _avatar_img(PF.restrito(doc)["avatar"]), "restrito": True}
+        return {**PF.restrito(doc), "h": h, "rel": alvo["rel"], "avatar_img": _avatar_img(None, PF.sanear(doc).get("personagem")), "restrito": True}
     prog = PF.progresso((banco.sis_dados_de(email) or {}).get("edu_progresso"))
     rt = rk = None
     try:
@@ -3619,7 +3625,7 @@ def social_perfil(h: str, q: Quem = Depends(quem)) -> dict:
             extra["desempenho"] = J.desempenho(placar)
         except Exception:
             pass
-    return {**{k: v for k, v in pub.items() if k != "foto"}, **extra, "h": h, "rel": alvo["rel"], "avatar_img": _avatar_img(av), "restrito": False}
+    return {**{k: v for k, v in pub.items() if k != "foto"}, **extra, "h": h, "rel": alvo["rel"], "avatar_img": _avatar_img(None, p.get("personagem")), "restrito": False}
 
 
 CHAVE_DESAFIO = "dsf|{de}|{para}"       # o desafio PvP pendente de `de` para `para`: {jogo, id} da partida escondida

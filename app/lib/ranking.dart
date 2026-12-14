@@ -1,8 +1,9 @@
 import 'como_funciona.dart';
-import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+
+import 'perfil.dart' show imagemAvatar;
 
 import 'animacoes.dart';
 import 'aprender.dart' show FundoCidade;
@@ -799,8 +800,6 @@ class _RankingTelaState extends State<RankingTela> {
   }
 
   Widget _avatar(Object? img, double tam, Color cor, double aro) {
-    final texto = img is String && img.isNotEmpty ? img : null;
-    final reserva = Image.asset('assets/home/mascote_principal.webp', fit: BoxFit.cover);
     return Container(
       width: tam,
       height: tam,
@@ -810,11 +809,7 @@ class _RankingTelaState extends State<RankingTela> {
         boxShadow: [BoxShadow(color: cor, spreadRadius: aro), if (aro > 2) BoxShadow(color: cor, blurRadius: 14)],
       ),
       child: ClipOval(
-        child: texto == null
-            ? reserva
-            : texto.startsWith('data:')
-                ? Image.memory(base64Decode(texto.substring(texto.indexOf(',') + 1)), fit: BoxFit.cover, errorBuilder: (_, __, ___) => reserva)
-                : Image.asset('assets/$texto', fit: BoxFit.cover, errorBuilder: (_, __, ___) => reserva),
+        child: imagemAvatar(img),
       ),
     );
   }

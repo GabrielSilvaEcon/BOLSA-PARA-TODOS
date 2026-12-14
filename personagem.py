@@ -151,3 +151,19 @@ def agora_iso() -> str:
 
 
 # Itens da Loja: uma peça nova entra no CATALOGO com preco_tc > 0 e o desenho SVG no adventurer.json (mesmo enquadramento 762×762).
+
+
+def de_bot(nome: str) -> dict:
+    """Personagem do bot, sorteado pelo nome (sempre o mesmo para o mesmo nome), só com peças grátis e disponíveis."""
+    import hashlib
+    import random
+    rng = random.Random(int(hashlib.sha256(("bot|" + str(nome)).encode()).hexdigest()[:12], 16))
+    out = dict(PADRAO)
+    for k in ("pele", "cabelo", "cor_cabelo", "olhos", "sobrancelhas", "boca", "detalhe", "oculos"):
+        ops = [i for i, p in _ids(k).items() if not p.get("preco_tc") and p.get("disponivel", True)]
+        out[k] = rng.choice(sorted(ops))
+    if rng.random() < 0.7:
+        out["oculos"] = "nenhum"
+    if rng.random() < 0.6:
+        out["detalhe"] = "nenhum"
+    return out
