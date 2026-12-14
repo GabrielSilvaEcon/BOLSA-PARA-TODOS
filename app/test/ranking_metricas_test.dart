@@ -26,15 +26,15 @@ void main() {
     await http.runWithClient(() async {
       await t.pumpWidget(MaterialApp(home: RankingTela(api: Api())));
       await t.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
-      expect(find.text('TRADE'), findsOneWidget);
-      expect(find.text('CARTEIRA'), findsOneWidget);
+      expect(find.text('Trade Game'), findsOneWidget);
+      expect(find.text('Carteira'), findsOneWidget);
       expect(find.text('TICKER BATTLE'), findsNothing);
       expect(find.text('Seu Desempenho no Trade'), findsNothing); // o card foi para o perfil
       expect(find.text('🛡 Divisões'), findsNothing);
-      await t.tap(find.text('Lucro'));
+      await t.tap(find.text('Lucro').first);
       await t.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
       expect(pedidos.any((u) => u.contains('metrica=lucro')), isTrue);
-      expect(find.text('+ T\$ 1.500,50'), findsOneWidget);
+      expect(find.text('T\$ 1.500,50'), findsOneWidget);
       expect(t.takeException(), isNull);
     }, () => cli);
   });

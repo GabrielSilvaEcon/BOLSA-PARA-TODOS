@@ -999,14 +999,16 @@ def _ranking_trade_metrica(q: "Quem", metrica: str, perfis: dict, ok, temp, jogo
                 continue
             ln = J.linha_metrica(J.TRADE if jogo == "trade" else J.TICKER, r["email"], r.get("dados"), metrica)
             if ln:
-                rows.append((ln, r["email"], (r.get("dados") or {}).get("apelido") or ""))
+                rows.append((ln, r["email"], (r.get("dados") or {}).get("apelido") or "", J.desempenho(r.get("dados")) if jogo == "trade" else None))
     except Exception as e:
         _erro(e, 503)
     rows.sort(key=lambda x: (-x[0]["valor"], -x[0]["desempate"], x[2].lower()))
     saida = []
-    for i, (ln, email, ap) in enumerate(rows, 1):
+    for i, (ln, email, ap, dp) in enumerate(rows, 1):
         t = trof.get(email, 0)
         extra = {"divisao": TF.divisao(t), "trofeus": t, "n": ln.get("n_metrica")}
+        if dp:                                                   # tabela da tela: as 4 colunas de cada jogador (a ordem segue a métrica escolhida)
+            extra["colunas"] = {"lucro": dp["lucro"], "retorno": dp["ret_medio"], "melhor": (dp["melhor"] or {}).get("ret"), "pior": (dp["pior"] or {}).get("ret")}
         if ln.get("ativo"):
             extra["ativo"] = ln["ativo"]
         saida.append(_rk_linha(i, email, perfis, q.email, ln["valor"], extra, apelido=ap))
