@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'api.dart';
 import 'main.dart' show FundoApp;
@@ -12,9 +13,11 @@ class PlanosTela extends StatefulWidget {
   State<PlanosTela> createState() => _PlanosTelaState();
 }
 
-class _PlanosTelaState extends State<PlanosTela> {
+class _PlanosTelaState extends State<PlanosTela> with WidgetsBindingObserver {
   Map? _d;
   String? _erro;
+  bool _pagando = false;       // abriu a página do Mercado Pago: ao voltar para o app, confere o pagamento
+  bool _ocupado = false;
 
   static const _azul = Color(0xFF3FA2FF);
   static const _lila = Color(0xFFB7CCFF);
@@ -24,8 +27,68 @@ class _PlanosTelaState extends State<PlanosTela> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _carregar();
   }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed && _pagando) _verificar();
+  }
+
+  /// Cria a cobrança no servidor e abre a página segura do Mercado Pago (Pix ou cartão).
+  Future<void> _assinar(String plano, String periodo) async {
+    if (_ocupado) return;
+    setState(() => _ocupado = true);
+    try {
+      final r = await widget.api.post('/planos/assinar', {'plano': plano, 'periodo': periodo});
+      final link = Uri.tryParse('${r['link'] ?? ''}');
+      if (link == null || !link.isScheme('https')) throw Exception('link');
+      _pagando = true;
+      await launchUrl(link, mode: LaunchMode.externalApplication);
+    } catch (e) {
+      _aviso('Não consegui abrir o pagamento agora. Tente de novo.');
+    } finally {
+      if (mounted) setState(() => _ocupado = false);
+    }
+  }
+
+  /// Voltou do pagamento (ou tocou em "Já paguei"): pergunta ao servidor, que confere no Mercado Pago e libera o plano.
+  Future<void> _verificar() async {
+    try {
+      final r = await widget.api.post('/planos/verificar', const {});
+      final lib = (r['liberadas'] as List?) ?? const [];
+      if (lib.isNotEmpty) {
+        _pagando = false;
+        _aviso('Pagamento aprovado! Seu plano já está ativo.');
+        await _carregar();
+      } else {
+        _aviso('Ainda não vi o pagamento. Se você pagou com Pix, ele pode levar alguns minutos.');
+      }
+    } catch (_) {
+      _aviso('Não consegui conferir o pagamento agora. Tente de novo em instantes.');
+    }
+  }
+
+  void _aviso(String t) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+  }
+
+  String _brl(num v) => 'R\$ ${v.toStringAsFixed(2).replaceAll('.', ',')}';
+
+  Widget _botaoCompra(String rot, VoidCallback? f, Color cor) => Expanded(
+        child: FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: cor, foregroundColor: Colors.black, padding: const EdgeInsets.symmetric(vertical: 10)),
+          onPressed: f,
+          child: FittedBox(fit: BoxFit.scaleDown, child: Text(rot, style: const TextStyle(fontWeight: FontWeight.w900))),
+        ),
+      );
 
   Future<void> _carregar() async {
     setState(() => _erro = null);
@@ -120,7 +183,16 @@ class _PlanosTelaState extends State<PlanosTela> {
             ]),
           ),
         ]),
-        if (!atual && id != 'gratuito') ...[
+        if (!atual && id != 'gratuito' && _d?['pagamento'] == true && p['periodos'] is Map && ((p['periodos'] as Map)['mensal'] as num? ?? 0) > 0) ...[
+          const SizedBox(height: 10),
+          Row(children: [
+            _botaoCompra('Mensal · ${_brl((p['periodos'] as Map)['mensal'] as num)}', _ocupado ? null : () => _assinar(id, 'mensal'), cor),
+            const SizedBox(width: 8),
+            _botaoCompra('Anual · ${_brl((p['periodos'] as Map)['anual'] as num? ?? 0)}', _ocupado ? null : () => _assinar(id, 'anual'), cor),
+          ]),
+          if (_pagando)
+            TextButton(onPressed: _verificar, child: const Text('Já paguei: conferir pagamento', style: TextStyle(fontWeight: FontWeight.w900))),
+        ] else if (!atual && id != 'gratuito') ...[
           const SizedBox(height: 10),
           Container(
             width: double.infinity,

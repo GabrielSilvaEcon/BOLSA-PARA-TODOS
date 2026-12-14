@@ -11,6 +11,7 @@ import 'conta.dart';
 import 'navegacao.dart';
 import 'personagem/editor_personagem.dart';
 import 'personagem/personagem.dart';
+import 'planos.dart' show PlanosTela;
 
 /// Meu Perfil (como no app antigo, perfis_app.pagina_meu_perfil): avatar com raridade, nível e XP, sequência, ranking, moedas e
 /// patrimônio, desempenho nos jogos, conquistas, "Sobre mim" e as opções da conta. Editar abre a edição (nome, usuário, bio, avatar,
@@ -737,6 +738,10 @@ class _PerfilTelaState extends State<PerfilTela> {
           await Navigator.of(context).push(MaterialPageRoute(builder: (_) => EditorPersonagem(api: widget.api)));
           _carregar();
         }, const Color(0xFFFFC93C)),
+        op(Icons.workspace_premium_rounded, 'Meu plano', () async {
+          await Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlanosTela(api: widget.api)));
+          _carregar();
+        }, const Color(0xFFF2B84B)),
         op(Icons.edit_rounded, 'Editar perfil', () => _editar(), const Color(0xFF4F9BFF)),
         op(Icons.lock_rounded, 'Privacidade', () => _editar(privacidade: true), const Color(0xFF26D07C)),
         op(Icons.manage_accounts_rounded, 'Minha conta (senha, atividades e dados)', () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ContaTela(api: widget.api))), const Color(0xFF8B6CFF)),

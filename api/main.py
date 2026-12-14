@@ -356,7 +356,48 @@ def planos_tela(q: Quem = Depends(quem)) -> dict:
         precos = (PR.config() or {}).get("preco") or {}
     except Exception:
         precos = {}
-    return PT.montar(assin, precos=precos)
+    out = PT.montar(assin, precos=precos)
+    try:                                                 # compra pelo Mercado Pago (o mesmo do app antigo): preço de cada período
+        import pagamentos as PAG
+        out["pagamento"] = PAG.ligado()
+        for p in out["planos"]:
+            if p["id"] in PAG.PAGOS:
+                p["periodos"] = {k: PAG.valor(p["id"], k, precos) for k in PAG.PERIODOS}
+    except Exception:
+        out["pagamento"] = False
+    return out
+
+
+class AssinarIn(BaseModel):
+    plano: str
+    periodo: str = "mensal"
+
+
+@app.post("/planos/assinar")
+def planos_assinar(b: AssinarIn, q: Quem = Depends(quem)) -> dict:
+    """Cria a cobrança no Mercado Pago e devolve o link da página segura de pagamento (o valor vem do servidor, nunca do app)."""
+    import pagamentos as PAG
+    if not PAG.ligado():
+        raise HTTPException(503, "O pagamento não está disponível agora.")
+    try:
+        d = PAG.criar_cobranca(q.email, b.plano, b.periodo)
+    except PAG.ErroPagamento as e:
+        raise HTTPException(400, str(e))
+    return {"link": d["link"], "valor": d["valor"], "plano": d["plano"], "periodo": d["periodo"]}
+
+
+@app.post("/planos/verificar")
+def planos_verificar(q: Quem = Depends(quem)) -> dict:
+    """Confere no Mercado Pago se a pessoa pagou (ao voltar para o app). Pagamento aprovado libera o plano na hora."""
+    import pagamentos as PAG
+    import planos as PL
+    lib = PAG.verificar(q.email) if PAG.ligado() else []
+    if lib:
+        try:
+            PL._cache["planos"].pop(q.email, None)
+        except Exception:
+            pass
+    return {"liberadas": [{"plano": d.get("plano"), "ate": d.get("ate")} for d in lib], "plano": PL.plano_de(q.email, q.conta.get("papel"))}
 
 
 # ------------------------------------------------------------------ carteira (posições por ativo)
