@@ -9,6 +9,7 @@ import 'aprender.dart' show FundoCidade;
 import 'setups.dart';
 import 'efeitos.dart';
 import 'navegacao.dart';
+import 'personagem/personagem.dart';
 
 /// Loja Ticker, como a do app antigo (tickercoins_app.pagina_economia): título, saldo de Ticker Coins e três abas.
 ///   · Recompensas: baú diário e baús de progresso. O resultado de abrir aparece no PRÓPRIO cartão ("Baú Raro aberto!"), sem pop-up.
@@ -449,7 +450,7 @@ class _LojaTelaState extends State<LojaTela> {
           ),
         )
       else
-        for (final (kind, titulo, icone) in const [('tema', 'Temas', Icons.palette_rounded), ('moldura', 'Molduras', Icons.blur_circular_rounded)])
+        for (final (kind, titulo, icone) in const [('avatar', 'Avatar', Icons.face_rounded), ('tema', 'Temas', Icons.palette_rounded), ('moldura', 'Molduras', Icons.blur_circular_rounded)])
           if (itens.any((it) => it['kind'] == kind)) ...[
             _secao(titulo, icone, const Color(0xFFFFD76A)),
             const SizedBox(height: 8),
@@ -679,6 +680,8 @@ class _Previa extends StatelessWidget {
   Widget build(BuildContext context) {
     final cor = _cor(p['cor']);
     switch (p['tipo']) {
+      case 'avatar':
+        return PersonagemFigura(cfg: {...personagemPadrao, '${p['campo']}': '${p['peca']}'}, tamanho: 72);
       case 'emoji':
         return Container(
           width: 62,

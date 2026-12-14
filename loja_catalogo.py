@@ -35,6 +35,7 @@ FAMILIAS = {
     "distintivo": {"rotulo": "Emblema", "sub": "selos", "equipavel": True},
     "bonus_limite": {"rotulo": "Benefício", "sub": "beneficios", "equipavel": False},
     "escudo": {"rotulo": "Proteção de ofensiva", "sub": "beneficios", "equipavel": False},
+    "avatar": {"rotulo": "Item de avatar", "sub": "avatar", "equipavel": False},     # usado no editor do personagem (personagem.py)
 }
 # (id, rótulo, grupo principal, texto de "em preparação" quando não há item real)
 SUBGRUPOS = (
@@ -44,6 +45,7 @@ SUBGRUPOS = (
     ("efeitos", "Efeitos", "especiais", "Nenhum efeito disponível agora."),
     ("selos", "Selos e emblemas", "especiais", "Nenhum selo disponível agora."),
     ("beneficios", "Benefícios", "beneficios", "Nenhum benefício disponível agora."),
+    ("avatar", "Itens de avatar", "especiais", "Nenhum item de avatar disponível agora."),
 )
 # Grupos principais mostrados como abas da loja (a terceira é a que já existia: bônus de uso diário).
 GRUPOS = (("temas", "Temas visuais"), ("especiais", "Itens especiais"), ("beneficios", "Benefícios"))
@@ -148,7 +150,23 @@ ITENS_SAZONAIS += [
           {"formas": "estrela", "cores": ["#FFD400", "#FFFFFF", "#F2B84B"]}, janela=("11-20", "11-30"), evento="Black Friday"),
 ]
 
-TODOS = ITENS + ITENS_SAZONAIS
+
+
+def _itens_avatar() -> list[dict]:
+    """Peças pagas do personagem (personagem.py) viram itens da Loja: id "av_<campo>_<peça>". Comprar libera a peça no editor."""
+    import personagem as PG
+    out = []
+    for campo, cat in PG.CATALOGO.items():
+        for p in cat["pecas"]:
+            if p["preco_tc"]:
+                rar = "lendario" if p["preco_tc"] >= 450 else "epico" if p["preco_tc"] >= 220 else "raro"
+                out.append(_item(f"av_{campo}_{p['id']}", "avatar", p["nome"], f"Item para o seu avatar ({cat['nome']}).", rar, p["preco_tc"],
+                                 RARIDADES[rar]["cor"], {"campo": campo, "peca": p["id"]}))
+    return out
+
+
+ITENS_AVATAR = _itens_avatar()
+TODOS = ITENS + ITENS_SAZONAIS + ITENS_AVATAR
 POR_ID = {i["id"]: i for i in TODOS}
 
 

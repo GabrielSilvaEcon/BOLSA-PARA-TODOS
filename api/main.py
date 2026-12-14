@@ -757,7 +757,7 @@ def _fmt_quando(iso) -> str:
     return d.astimezone(TC.timezone(TC.timedelta(hours=-3))).strftime("%d/%m %H:%M") if d else ""
 
 
-KINDS_LOJA = ("tema", "moldura")            # a Loja vende só temas e molduras (decisão do Gabriel); o resto não aparece nem pode ser comprado
+KINDS_LOJA = ("tema", "moldura", "avatar")  # a Loja vende temas, molduras e itens de avatar; o resto não aparece nem pode ser comprado
 
 
 @app.get("/loja")
@@ -2627,8 +2627,17 @@ class PersonagemCfg(BaseModel):
 
 
 def _pg_compradas(q: "Quem") -> set:
-    """Peças da Loja já compradas (para a etapa da Loja). Hoje só a coleção grátis existe."""
-    return set()
+    """Peças do personagem compradas na Loja: {"campo:peça"} (compras de itens "av_..." em vigor)."""
+    try:
+        out = set()
+        for c in TC.vigentes(TC.compras(q.conta.get("id"))):
+            ef = (TC.produto(c["produto_id"]) or {}).get("efeito") or {}
+            if ef.get("kind") == "avatar":
+                out.add(f"{ef['campo']}:{ef['peca']}")
+        return out
+    except Exception as e:
+        banco.registrar_erro("api.pg_compradas", e)
+        return set()
 
 
 @app.get("/perfil/personagem")
