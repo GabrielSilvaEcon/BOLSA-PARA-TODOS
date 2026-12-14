@@ -37,72 +37,100 @@ class _PlanosTelaState extends State<PlanosTela> {
     }
   }
 
-  static ShapeDecoration _neon({Color borda = _azul, double brilho = .4, bool forte = false}) => ShapeDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: forte ? [Color.lerp(borda, const Color(0xFF0A1838), .7)!, const Color(0xF00A1838)] : const [Color(0xF0132A5E), Color(0xF00A1838)],
+  static const _ilus = {'gratuito': 'assets/planos/gratuito.webp', 'plus': 'assets/planos/plus.webp', 'premium': 'assets/planos/premium.webp'};
+
+  /// Faixa do nome do plano (ícone + nome em itálico), na cor do plano.
+  Widget _faixa(String id, String nome, Color cor) => Container(
+        padding: const EdgeInsets.fromLTRB(10, 6, 18, 6),
+        decoration: ShapeDecoration(
+          gradient: LinearGradient(colors: [Color.lerp(cor, Colors.black, .25)!, Color.lerp(cor, const Color(0xFF0A1838), .75)!]),
+          shape: BeveledRectangleBorder(borderRadius: const BorderRadius.only(topRight: Radius.circular(14), bottomLeft: Radius.circular(6)), side: BorderSide(color: cor, width: 1.4)),
+          shadows: [BoxShadow(color: cor.withValues(alpha: .45), blurRadius: 10)],
         ),
-        shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: borda, width: forte ? 2.4 : 1.6)),
-        shadows: [BoxShadow(color: borda.withValues(alpha: brilho), blurRadius: forte ? 18 : 12)],
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(_icone[id] ?? Icons.star_rounded, color: id == 'premium' ? const Color(0xFFFFD76A) : Colors.white, size: 24),
+          const SizedBox(width: 8),
+          Text(nome, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, color: Colors.white, shadows: [Shadow(blurRadius: 4)])),
+        ]),
       );
 
-  String _preco(Object? p) {
-    if (p is! num) return '';
-    return 'R\$ ${p.toStringAsFixed(2).replaceAll('.', ',')}/mês';
-  }
+  Widget _pilula(Widget filho, Color cor) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+        decoration: ShapeDecoration(
+          color: const Color(0xCC0A1838),
+          shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(10), side: BorderSide(color: cor, width: 1.4)),
+          shadows: [BoxShadow(color: cor.withValues(alpha: .35), blurRadius: 8)],
+        ),
+        child: filho,
+      );
 
   Widget _plano(Map p, String meu) {
     final id = '${p['id']}';
     final cor = _cor[id] ?? _azul;
     final atual = id == meu;
     final rec = ((p['recursos'] as List?) ?? const []).cast<Map>();
-    final preco = _preco(p['preco']);
+    final preco = p['preco'] is num ? (p['preco'] as num).toStringAsFixed(2).replaceAll('.', ',') : '';
+    final ilus = _ilus[id];
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: _neon(borda: cor, brilho: atual ? .6 : .3, forte: atual),
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+      decoration: ShapeDecoration(
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(cor, const Color(0xFF0A1838), .82)!, const Color(0xF0081430)]),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: cor, width: 2)),
+        shadows: [BoxShadow(color: cor.withValues(alpha: atual ? .6 : .35), blurRadius: 16)],
+      ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(_icone[id] ?? Icons.star_rounded, color: cor, size: 30, shadows: [Shadow(color: cor, blurRadius: 10)]),
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: _faixa(id, '${p['rotulo']}', cor))),
           const SizedBox(width: 8),
-          Expanded(child: Text('${p['rotulo']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white))),
           if (atual)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(color: cor, borderRadius: BorderRadius.circular(20)),
-              child: const Text('SEU PLANO', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF101830))),
-            ),
+            _pilula(const Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.check_circle_rounded, size: 16, color: Color(0xFF3FA2FF)),
+              SizedBox(width: 5),
+              Text('Seu plano', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, color: Colors.white)),
+            ]), _azul)
+          else if (preco.isNotEmpty)
+            _pilula(Text.rich(TextSpan(children: [
+              const TextSpan(text: 'R\$ ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+              TextSpan(text: preco, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFFFFD76A))),
+              const TextSpan(text: '/mês', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800)),
+            ]), style: const TextStyle(color: Colors.white, fontStyle: FontStyle.italic)), cor),
         ]),
         if (id == 'gratuito')
-          const Padding(padding: EdgeInsets.only(top: 4), child: Text('Grátis para sempre', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _lila)))
-        else if (preco.isNotEmpty)
-          Padding(padding: const EdgeInsets.only(top: 4), child: Text(preco, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: cor))),
-        const SizedBox(height: 10),
-        for (final r in rec)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 3),
-            child: Row(children: [
-              Icon((r['valor'] as num? ?? 0) > 0 ? Icons.check_circle_rounded : Icons.cancel_rounded,
-                  size: 18, color: (r['valor'] as num? ?? 0) > 0 ? const Color(0xFF2BE36A) : const Color(0xFF6B7BA8)),
-              const SizedBox(width: 8),
-              Expanded(child: Text('${r['rotulo']}', style: const TextStyle(fontSize: 13, color: Colors.white))),
-              Text((r['valor'] as num? ?? 0) > 0 ? '${r['valor']}' : '—', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white)),
+          const Padding(padding: EdgeInsets.only(top: 6, left: 6), child: Text('Grátis para sempre', style: TextStyle(fontSize: 13, fontStyle: FontStyle.italic, color: _lila))),
+        const SizedBox(height: 6),
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          if (ilus != null) Expanded(flex: 4, child: Image.asset(ilus, fit: BoxFit.contain, height: 120)),
+          if (ilus != null) Container(width: 1, height: 120, margin: const EdgeInsets.symmetric(horizontal: 8), color: cor.withValues(alpha: .35)),
+          Expanded(
+            flex: 7,
+            child: Column(children: [
+              for (final (i, r) in rec.indexed)
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  decoration: i < rec.length - 1 ? const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0x223FA2FF)))) : null,
+                  child: Row(children: [
+                    Icon((r['valor'] as num? ?? 0) > 0 ? Icons.check_circle_rounded : Icons.cancel_rounded,
+                        size: 18, color: (r['valor'] as num? ?? 0) > 0 ? const Color(0xFF2BE36A) : const Color(0xFF6B7BA8)),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text('${r['rotulo']}', style: const TextStyle(fontSize: 12, color: Colors.white))),
+                    Text((r['valor'] as num? ?? 0) > 0 ? '${r['valor']}' : '—', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white)),
+                  ]),
+                ),
             ]),
           ),
+        ]),
         if (!atual && id != 'gratuito') ...[
           const SizedBox(height: 10),
-          SizedBox(
+          Container(
             width: double.infinity,
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              alignment: Alignment.center,
-              decoration: ShapeDecoration(
-                color: const Color(0x33FFFFFF),
-                shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(8), side: const BorderSide(color: Color(0x55FFFFFF))),
-              ),
-              child: const Text('Assinatura em breve', style: TextStyle(fontWeight: FontWeight.w900, color: _lila)),
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            alignment: Alignment.center,
+            decoration: ShapeDecoration(
+              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF4A5878), Color(0xFF2A3550)]),
+              shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(10), side: const BorderSide(color: Color(0x88B7CCFF))),
             ),
+            child: const Text('Assinatura em breve', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, color: _lila)),
           ),
         ],
       ]),
@@ -130,8 +158,11 @@ class _PlanosTelaState extends State<PlanosTela> {
                 style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: _lila)),
           ),
         for (final p in planos) _plano(p, meu),
-        const Text('Duelos, clãs, trilhas e a loja continuam iguais para todos os planos.',
-            style: TextStyle(fontSize: 11.5, color: Color(0xFF8FA6D8))),
+        const Row(children: [
+          Icon(Icons.info_outline_rounded, color: Color(0xFFF2B84B), size: 20),
+          SizedBox(width: 8),
+          Expanded(child: Text('Duelos, clãs, trilhas e a loja continuam iguais para todos os planos.', style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Color(0xFF8FA6D8)))),
+        ]),
       ],
     );
   }
@@ -147,21 +178,11 @@ class _PlanosTelaState extends State<PlanosTela> {
           automaticallyImplyLeading: false,
           toolbarHeight: 62,
           titleSpacing: 10,
-          title: Row(children: [
-            Container(width: 52, height: 44, decoration: _neon(), child: const BackButton(color: Colors.white)),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Container(
-                height: 44,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                decoration: _neon(),
-                child: const Row(children: [
-                  Icon(Icons.workspace_premium_rounded, color: Color(0xFFF2B84B)),
-                  SizedBox(width: 8),
-                  Text('Planos', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 19, color: Colors.white)),
-                ]),
-              ),
-            ),
+          centerTitle: true,
+          title: Row(mainAxisSize: MainAxisSize.min, children: [
+            Image.asset('assets/planos/coroa.webp', height: 40),
+            const SizedBox(width: 10),
+            const Text('Planos', style: TextStyle(fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, fontSize: 32, color: Color(0xFFFFD76A), shadows: [Shadow(color: Color(0xFF7A4A00), offset: Offset(0, 2), blurRadius: 2)])),
           ]),
         ),
         body: _corpo(),
