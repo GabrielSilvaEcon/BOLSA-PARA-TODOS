@@ -10,13 +10,10 @@ import 'api.dart';
 import 'carteira.dart';
 import 'ds.dart';
 import 'efeitos_home.dart';
-import 'cenario.dart';
 import 'cla/cla_inicio.dart' show ClaInicio;
 import 'mensagens.dart';
 import 'cabecalho.dart';
 import 'navegacao.dart';
-import 'noticias.dart';
-import 'planos.dart';
 import 'perfil.dart';
 import 'social.dart';
 import 'portal.dart';
@@ -24,7 +21,6 @@ import 'setups.dart';
 import 'tour.dart';
 import 'procurar.dart';
 import 'ranking.dart' show DivisoesTela;
-import 'torneio_hora.dart';
 
 /// Tela inicial (a "capa" do jogo), igual à arte de referência, sem rolagem:
 ///   1. placa do jogador (escudo, nome e divisão) e quadro com o saldo da Carteira em T$
@@ -176,7 +172,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
           // tocar na arena abre a torre de degraus da liga (Divisões)
           Positioned(left: p.x, top: p.y, width: p.larg, height: p.alt, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _tocarArena)),
           // lateral esquerda: Notícias; direita: Mais (Setups, Cenário, Mensagens, Amigos, Torneio) e Perfil
-          Positioned(left: Ds.margem / 2, top: yAt(0.50), width: at, height: at, child: _lateral('assets/home2/noticias.webp', 'Notícias', () => _abrir(NoticiasTela(api: widget.api)))),
           Positioned(right: Ds.margem / 2, top: yAt(0.43), width: at, height: at, child: KeyedSubtree(key: _chaveMais, child: _lateral('assets/home2/mais.webp', 'Mais', _mais, aviso: _nMensagens))),
           Positioned(right: Ds.margem / 2, top: yAt(0.60), width: at, height: at, child: _lateral('assets/cla/kit_icone_escudo.webp', 'Clã', () => _abrir(ClaInicio(api: widget.api)))),
           Positioned(left: xs[0], top: g.topoBaixo, width: larguras[0], height: hb, child: TourAlvo(id: 'nav_2', child: Reflexo(raio: 24, intervalo: const Duration(milliseconds: 5000), child: _grande('assets/home2/livro.webp', 'Aprender', const [Color(0xFF1E57C8), Color(0xFF0C2B7A)], const Color(0xFF3D8BFF), () => abrirAba(2))))),
@@ -334,11 +329,9 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
                   ),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     item('setups', Icons.settings_rounded, const Color(0xFF3FC8FF), 'Editar Setups'),
-                    item('cenario', Icons.insights_rounded, const Color(0xFF3DDC5A), 'Cenário Econômico'),
                     item('mensagens', Icons.chat_rounded, const Color(0xFF5CD6FF), 'Mensagens', aviso: _nMensagens),
                     item('amigos', Icons.group_rounded, const Color(0xFFB57BFF), 'Amigos'),
                     item('torneio', Icons.emoji_events_rounded, const Color(0xFFFFC93C), 'Torneio'),
-                    item('planos', Icons.workspace_premium_rounded, const Color(0xFFF2B84B), 'Planos'),
                   ]),
                 ),
               ]),
@@ -351,16 +344,13 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     switch (escolha) {
       case 'setups':
         await _abrir(SetupsTela(api: widget.api), janela: true);
-      case 'cenario':
-        await _abrir(CenarioTela(api: widget.api), janela: true);
       case 'mensagens':
         await _abrir(MensagensTela(api: widget.api), janela: true);
       case 'amigos':
         await _abrir(SocialTela(api: widget.api));
       case 'torneio':
-        await _abrir(TorneioHoraTela(api: widget.api), janela: true);
-      case 'planos':
-        await _abrir(PlanosTela(api: widget.api), janela: true);
+        // o torneio vai ser recriado: por enquanto só avisa
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Torneio: em breve!')));
     }
   }
 

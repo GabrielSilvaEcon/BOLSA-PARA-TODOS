@@ -119,7 +119,7 @@ const passosTour = <PassoTour>[
     marco: 'fim',
     titulo: 'Primeiro dia concluído!',
     texto: 'Você aprendeu, analisou, comprou e jogou: já é um caçador de verdade! Aqui vão +50 TC de presente.\n\n'
-        'Volte todo dia: missões, ranking e o torneio de fim de semana. Boa caçada!',
+        'Volte todo dia: missões, ranking e novas lições. Boa caçada!',
     botao: 'Concluir',
   ),
 ];
