@@ -56,6 +56,11 @@ def semear(email_admin: str, agora: datetime | None = None) -> dict:
         banco._atualizar_n("clan_members", {"email": e, "ativo": 1}, {"entrada_em": antigo})
     import clan_guerra as W
     erro_fila = None
+    for x in W._ativas_do_cla(rival_id):           # busca antiga já vencida (24 h) fica presa até alguém avançá-la: encerra antes
+        try:
+            W.avancar(x["id"], agora)
+        except Exception:
+            pass
     if not W._ativas_do_cla(rival_id):
         try:                                       # o painel pode não enxergar o índice de gráficos; quem confere é o servidor do jogo, na busca do admin
             W.procurar(rival_id, rivais[0], 5, agora, checar_cenarios=False)
