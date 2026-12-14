@@ -12,7 +12,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: app-apk-${{ github.ref }}
+  group: app-apk2-${{ github.ref }}   # nome trocado em 14/12: a fila antiga travou com um pedido fantasma
   cancel-in-progress: true
 jobs:
   apk:
