@@ -9,9 +9,6 @@ import 'api.dart';
 import 'tour.dart';
 import 'carteira_extra.dart';
 import 'ativo_carteira.dart';
-import 'missoes.dart';
-import 'navegacao.dart';
-import 'ranking.dart';
 
 /// Carteira igual à do app antigo (carteira_game.py + carteira_visual.py), com as mesmas medidas e cores:
 ///   1. cartão "Carteira" com o valor total e a variação desde o último fechamento
@@ -20,7 +17,7 @@ import 'ranking.dart';
 ///   4. abas por categoria com o número de ativos (a fileira rola de lado)
 ///   5. "Meus Ativos" + ordenação
 ///   6. grade de cartões dos ativos (logo, código, nome, quantidade, valor, resultado e peso), com o desenho de fundo de cada categoria
-///   7. Ranking e Minhas Missões lado a lado, e os atalhos "Mais da sua carteira"
+///   7. Os atalhos "Mais da sua carteira"
 /// Dados do servidor (`GET /carteira`). O cabeçalho (nível, moedas, ranking, sino) é o fixo do app.
 class CarteiraTela extends StatefulWidget {
   const CarteiraTela({super.key, required this.api});
@@ -254,17 +251,6 @@ class _CarteiraTelaState extends State<CarteiraTela> {
             child: _cartaoAtivo(visiveis[i]),
           ),
         ),
-      const SizedBox(height: 12),
-      IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(child: _cartaoRanking()),
-            const SizedBox(width: 10),
-            Expanded(child: _cartaoMissao()),
-          ],
-        ),
-      ),
       const SizedBox(height: 14),
       _atalhos(),
     ];
@@ -528,96 +514,6 @@ class _CarteiraTelaState extends State<CarteiraTela> {
         border: Border.all(color: const Color(0xFF2B4A8C)),
         boxShadow: const [BoxShadow(color: Color(0x73020617), blurRadius: 22, offset: Offset(0, 8))],
       );
-
-  Widget _tituloCartao(String titulo) => Row(
-        children: [
-          Image.asset('assets/carteira/trofeu.webp', width: 24, height: 24),
-          const SizedBox(width: 6),
-          Expanded(child: Text(titulo, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _branco))),
-        ],
-      );
-
-  Widget _link(String texto, VoidCallback acao) => Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: GestureDetector(
-          onTap: acao,
-          child: Text(texto, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF9DB8FF))),
-        ),
-      );
-
-  Widget _cartaoRanking() {
-    final pos = _cart?['ranking'];
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: _cvCard,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _tituloCartao('Ranking'),
-          const SizedBox(height: 10),
-          if (pos is num)
-            Text('${pos.toInt()}º', style: const TextStyle(fontSize: 30, height: 1, fontWeight: FontWeight.w900, color: _branco))
-          else
-            const Text('Você entra no ranking no próximo fechamento.', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _lila)),
-          const Spacer(),
-          _link('Ver classificação →', () {
-            rankingPedido.value = 'carteira';
-            Navigator.of(context).popUntil((r) => r.isFirst);
-            abrirAba(3);
-          }),
-        ],
-      ),
-    );
-  }
-
-  Widget _cartaoMissao() {
-    final m = _cart?['missao'] as Map?;
-    final prog = (m?['progresso'] as num?) ?? 0;
-    final meta = ((m?['meta'] as num?) ?? 1) == 0 ? 1 : ((m?['meta'] as num?) ?? 1);
-    final rec = (m?['recompensa'] as Map?) ?? const {};
-    String premio() {
-      if (rec['tc'] is num) return '+${(rec['tc'] as num).round()} TC';
-      if (rec['xp'] is num) return '+${(rec['xp'] as num).round()} XP';
-      if (rec['capital'] is num) return '+${_moeda(rec['capital'], semCentavos: true)}';
-      return '';
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: _cvCard,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _tituloCartao('Minhas Missões'),
-          const SizedBox(height: 10),
-          if (m == null) ...[
-            const Text('Tudo em dia!', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: _branco)),
-            const Text('Nenhuma missão pendente agora.', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: _lila)),
-          ] else ...[
-            Text('${m['nome'] ?? ''}', maxLines: 2, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: _branco)),
-            const SizedBox(height: 2),
-            Text('${prog.round()} / ${meta.round()}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: _lila)),
-            const SizedBox(height: 5),
-            Container(
-              height: 7,
-              alignment: Alignment.centerLeft,
-              decoration: BoxDecoration(color: const Color(0x24FFFFFF), borderRadius: BorderRadius.circular(99)),
-              child: FractionallySizedBox(
-                widthFactor: (prog / meta).clamp(0, 1).toDouble(),
-                child: Container(decoration: BoxDecoration(color: const Color(0xFFFFD76A), borderRadius: BorderRadius.circular(99))),
-              ),
-            ),
-            if (premio().isNotEmpty) ...[
-              const SizedBox(height: 5),
-              Text(premio(), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: Color(0xFFFFD76A))),
-            ],
-          ],
-          const Spacer(),
-          _link('Ver todas as missões →', () => abrirJanela(context, MissoesTela(api: widget.api), telaInteira: true)),
-        ],
-      ),
-    );
-  }
 
   Widget _atalhos() {
     const itens = [
