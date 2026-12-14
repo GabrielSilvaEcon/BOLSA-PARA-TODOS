@@ -37,3 +37,19 @@ def test_semear_cria_rival_e_completa_meu_cla(db, monkeypatch):
 def test_semear_sem_cla_avisa(db):
     with pytest.raises(S.ErroCla):
         CT.semear("adm@x", T0)
+
+
+def test_ficticios_jogam_sozinhos_e_admin_joga_os_seus(db, monkeypatch):
+    from datetime import timedelta
+    import clan_guerra as W
+    monkeypatch.setattr(W, "fonte_cenarios", lambda corrida: [{"id": f"c{i}", "ticker": "PETR4", "de": 1, "ate": 2} for i in range(120)])
+    cid = S.criar("adm@x", {"nome": "Caramelos", "sigla": "WALL", "publico": False, "deposito_minimo": 10_000}, 50_000, "c1", T0 - timedelta(days=10))["clan_id"]
+    r = CT.semear("adm@x", T0)
+    g = W.procurar(cid, "adm@x", 5, T0)
+    assert g["estado"] == "escalacao"
+    dia1 = W._janela(W.guerra(g["guerra_id"]))["sabado"] + timedelta(minutes=5)
+    W.avancar(g["guerra_id"], dia1)
+    assert CT.jogar_ficticios(g["guerra_id"], dia1) == 9 * 5                  # 4 fictícios do meu clã + 5 do rival, 5 gráficos cada
+    assert CT.jogar_ficticios(g["guerra_id"], dia1) == 0                      # não repete
+    det = W.guerra_atual(cid, "adm@x", dia1)
+    assert det["placar"][r["cla_rival"]]["total"] != 0

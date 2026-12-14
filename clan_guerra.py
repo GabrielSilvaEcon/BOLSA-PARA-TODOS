@@ -780,6 +780,15 @@ def conquistas_do_cla(clan_id: str) -> list[dict]:
     return [{"chave": r["chave"], "nome": G.NOMES_CONQUISTAS.get(r["chave"], r["chave"]), "em": r["em"]} for r in banco._selecionar("clan_achievements", {"clan_id": clan_id}, None, ordem="em", limite=50)]
 
 
+def _fictios_jogam(bid: str, agora: datetime | None) -> None:
+    """Contas de TESTE (clan_teste) jogam sozinhas; para jogadores reais não faz nada. Nunca derruba a tela por causa disso."""
+    try:
+        import clan_teste
+        clan_teste.jogar_ficticios(bid, agora)
+    except Exception as e:
+        banco.registrar_erro("clan_guerra.ficticios", e)
+
+
 def guerra_atual(clan_id: str, email: str, agora: datetime | None = None) -> dict | None:
     """Guerra viva do clã com UMA consulta por lado (estado em lista) e a linha já carregada passada adiante."""
     if not S.membro(clan_id, email):
@@ -787,6 +796,9 @@ def guerra_atual(clan_id: str, email: str, agora: datetime | None = None) -> dic
     for col in ("a_clan", "b_clan"):
         r = banco._selecionar("clan_battles", {col: clan_id, "estado": ("in", list(ESTADOS_ATIVOS))}, None, limite=1)
         if r:
+            if r[0]["estado"] in ("sabado", "domingo"):
+                _fictios_jogam(r[0]["id"], agora)
+                r = banco._selecionar("clan_battles", {"id": r[0]["id"]}, None, limite=1)
             return detalhe(r[0]["id"], email, agora, batalha=r[0], meu_clan=clan_id)
     return None
 
@@ -800,6 +812,7 @@ def processar(agora: datetime | None = None) -> dict:
     for bid in sorted(ids):
         try:
             avancar(bid, agora)
+            _fictios_jogam(bid, agora)
             out["avancadas"] += 1
         except Exception as e:
             banco.registrar_erro("clan_guerra.processar", e)
