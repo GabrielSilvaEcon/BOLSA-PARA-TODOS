@@ -154,6 +154,7 @@ def test_batalhar_ao_vivo_acha_bot_e_a_partida_corre_ate_o_fim(cli, mercado):  #
     dados = _j.loads(banco._selecionar("tb_partidas", {"id": sid}, ["dados"], limite=1)[0]["dados"]) if isinstance(banco._selecionar("tb_partidas", {"id": sid}, ["dados"], limite=1)[0]["dados"], str) else banco._selecionar("tb_partidas", {"id": sid}, ["dados"], limite=1)[0]["dados"]
     acoes_bot = [a for a in dados["p"]["acoes"] if str(a["jogador"]).startswith("bot:")]
     print("ACOES_BOT", len(acoes_bot), [placar])
+    assert (fim["fim"].get("adversario") or {}).get("leitura", {}).get("itens")     # os desenhos do bot aparecem na Análise
     assert len(acoes_bot) >= 1                                                      # o bot operou sozinho, só com o que já tinha aparecido
 
 
