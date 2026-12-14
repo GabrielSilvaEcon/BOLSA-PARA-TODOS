@@ -191,12 +191,11 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
 
   Widget _topo(DsHome g) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      HudRecursos(nivel: _eu?['nivel'] as Map?, patrimonio: _cart['patrimonio'], moedas: _eu?['moedas'], personagem: (_eu?['perfil'] as Map?)?['personagem'], aoCarteira: () => _abrir(CarteiraTela(api: widget.api))),
-      const SizedBox(height: Ds.e8),
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        // cartão do jogador, encostado no canto esquerdo da tela (passa por cima da margem)
-        Transform.translate(offset: const Offset(-Ds.margem, 0), child: SizedBox(width: g.larguraCartao, child: _cartaoJogador())),
-      ]),
+      // tocar no avatar abre o perfil (o cartão de liga saiu da tela; a liga fica no perfil)
+      TourAlvo(
+        id: 'home_liga',
+        child: HudRecursos(nivel: _eu?['nivel'] as Map?, patrimonio: _cart['patrimonio'], moedas: _eu?['moedas'], personagem: (_eu?['perfil'] as Map?)?['personagem'], aoCarteira: () => _abrir(CarteiraTela(api: widget.api)), aoNivel: _perfil),
+      ),
     ]);
   }
 
@@ -365,64 +364,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     }
   }
 
-
-  /// Cartão do jogador: a faixa da liga com o nome e a liga (toque abre o perfil).
-  Widget _cartaoJogador() {
-    final dv = _div;
-    final id = '${dv['id'] ?? 'bronze'}';
-    final lado = _ligas[id] ?? _ligas['bronze']!;
-    final deg = (dv['degrau'] as num?)?.toInt() ?? 1;
-    final nomeLiga = '${dv['nome'] ?? 'Bronze'}'.toUpperCase();
-    final rotuloLiga = id == 'lenda' ? nomeLiga : '$nomeLiga ${_romano(deg)}';
-    return GestureDetector(
-      onTap: _perfil,
-      child: TourAlvo(
-        id: 'home_liga',
-        child: Container(
-          margin: const EdgeInsets.only(left: Ds.margem),
-          padding: const EdgeInsets.fromLTRB(8, 7, 10, 7),
-          decoration: ShapeDecoration(
-            gradient: const LinearGradient(colors: [Color(0xE6142B5E), Color(0xE60A1838)]),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: Color(0xFF2E5FB0), width: 1.6)),
-            shadows: const [BoxShadow(color: Color(0x66000000), blurRadius: 10, offset: Offset(0, 3))],
-          ),
-          child: Row(children: [
-            Image.asset('assets/home2/liga.webp', width: 46, height: 46, fit: BoxFit.contain),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(_nome, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white))),
-                FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(rotuloLiga, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: lado.$4))),
-              ]),
-            ),
-            const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 28),
-          ]),
-        ),
-      ),
-    );
-  }
-
-  /// Por liga: (largura/altura da faixa, onde começa o nome, onde começa o texto da liga, cor do texto).
-  static const _ligas = <String, (double, double, double, Color)>{
-    'bronze': (771 / 140, 0.08, 0.675, Color(0xFFFFA65C)),
-    'prata': (807 / 133, 0.071, 0.61, Color(0xFFE3E8F2)),
-    'ouro': (807 / 123, 0.071, 0.61, Color(0xFFFFC93C)),
-    'platina': (807 / 125, 0.071, 0.61, Color(0xFF9FF0F0)),
-    'diamante': (807 / 121, 0.071, 0.61, Color(0xFF8FC8FF)),
-    'lenda': (816 / 134, 0.071, 0.63, Color(0xFFFFC93C)),
-  };
-
-  static String _romano(int n) => const ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][(n.clamp(1, 10)) - 1];
-
-  String get _nome {
-    final perfil = (_eu?['perfil'] as Map?) ?? {};
-    final conta = (_eu?['conta'] as Map?) ?? {};
-    for (final n in [perfil['usuario'], perfil['nome'], conta['nome']]) {
-      if (n is String && n.trim().isNotEmpty) return n.contains('@') ? n.split('@').first : n.trim();
-    }
-    final e = '${conta['email'] ?? ''}';
-    return e.contains('@') ? e.split('@').first : 'Jogador';
-  }
 
   /// Toque na arena: brilho dourado + aperto, e abre as ligas.
   Future<void> _tocarArena() async {
