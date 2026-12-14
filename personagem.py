@@ -101,7 +101,7 @@ def validar(cfg, compradas: set[str] | None = None) -> dict:
         if not p:
             raise ErroPersonagem("Escolha uma das opções disponíveis.")
         if p["preco_tc"] and f"{k}:{v}" not in compradas:
-            raise ErroPersonagem(f"{p['nome']} ainda não é seu: em breve na Loja.")
+            raise ErroPersonagem(f"{p['nome']} ainda não é seu: compre na Loja.")
         out[k] = v
     return out
 

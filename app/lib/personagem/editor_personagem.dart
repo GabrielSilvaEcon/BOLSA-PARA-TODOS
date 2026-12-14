@@ -191,7 +191,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
     final cor = _corItem(it);
     return GestureDetector(
       key: ValueKey('opcao_${campo}_${it['id']}'),
-      onTap: liberado ? () => _escolher(campo, it['id'] as String) : () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${it['nome']}: em breve na Loja.'))),
+      onTap: liberado ? () => _escolher(campo, it['id'] as String) : () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${it['nome']}: compre na Loja por ${it['preco_tc']} TickerCoins.'))),
       child: Opacity(
         opacity: liberado ? 1 : .45,
         child: Container(

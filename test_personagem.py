@@ -58,3 +58,11 @@ def test_itens_da_loja_bloqueados_ate_comprar():
     assert PG.validar({**PG.PADRAO, "chapeu": "bandana", "piercing": "piercing"}, {"chapeu:bandana", "piercing:piercing"})["chapeu"] == "bandana"
     cab = next(a for a in PG.catalogo_tela()["abas"] if a["id"] == "chapeu")
     assert [i["liberado"] for i in cab["itens"]] == [True, False, False, False, False, False]
+
+
+def test_itens_avatar_viram_produtos_da_loja():
+    import tickercoins as TC
+    p = TC.produto("av_chapeu_coroa")
+    assert p["preco"] == 500 and p["raridade"] == "lendario" and p["efeito"] == {"kind": "avatar", "campo": "chapeu", "peca": "coroa"}
+    assert {x["id"] for x in TC.produtos() if x["efeito"]["kind"] == "avatar"} == {
+        "av_chapeu_bandana", "av_chapeu_bone", "av_chapeu_touca", "av_chapeu_headset", "av_chapeu_coroa", "av_piercing_piercing"}
