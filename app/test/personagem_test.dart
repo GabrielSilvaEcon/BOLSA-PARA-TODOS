@@ -89,7 +89,9 @@ void main() {
       personagemPadrao,
       personagemDe({'pele': 'pele7', 'cabelo': 'long16', 'cor_cabelo': 'preto', 'oculos': 'variant01', 'detalhe': 'mustache', 'brinco': 'variant03'}),
       personagemDe({'pele': 'pele1', 'cabelo': 'short15', 'cor_cabelo': 'vermelho', 'boca': 'variant16', 'brinco': 'variant01'}),
-      personagemDe({'pele': 'pele5', 'cabelo': 'long21', 'cor_cabelo': 'roxo', 'boca': 'variant05', 'olhos': 'variant24'}),
+      personagemDe({'pele': 'pele5', 'cabelo': 'long21', 'cor_cabelo': 'roxo', 'boca': 'variant05', 'olhos': 'variant24', 'chapeu': 'bandana', 'piercing': 'piercing'}),
+      personagemDe({'cabelo': 'short03', 'chapeu': 'headset'}),
+      personagemDe({'cabelo': 'short07', 'chapeu': 'coroa'}),
     ];
     final chave = GlobalKey();
     t.view.physicalSize = const Size(1600, 1600);

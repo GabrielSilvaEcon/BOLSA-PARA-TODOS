@@ -50,3 +50,11 @@ def test_perfil_guarda_personagem_e_publico_mostra():
     pub = PF.publico(doc, "2026-01-01", {"nivel": 1, "titulo": "", "xp": 0, "conquistas": 0, "conquistas_total": 0}, None)
     assert pub["personagem"]["pele"] == "pele8"
     assert PF.sanear({"usuario": "Wall"})["personagem"] is None                     # perfil antigo continua igual
+
+
+def test_itens_da_loja_bloqueados_ate_comprar():
+    with pytest.raises(PG.ErroPersonagem, match="Loja"):
+        PG.validar({**PG.PADRAO, "chapeu": "coroa"})
+    assert PG.validar({**PG.PADRAO, "chapeu": "bandana", "piercing": "piercing"}, {"chapeu:bandana", "piercing:piercing"})["chapeu"] == "bandana"
+    cab = next(a for a in PG.catalogo_tela()["abas"] if a["id"] == "chapeu")
+    assert [i["liberado"] for i in cab["itens"]] == [True, False, False, False, False, False]
