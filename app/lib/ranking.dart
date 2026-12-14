@@ -1,3 +1,4 @@
+import 'como_funciona.dart';
 import 'dart:convert';
 import 'dart:math';
 
@@ -478,6 +479,15 @@ class _RankingTelaState extends State<RankingTela> {
             Text('Veja quem são os melhores traders do jogo.', style: TextStyle(fontSize: 13, color: Color(0xFF9FC2FF))),
           ]),
         ),
+        const BotaoInfo(titulo: 'Como funciona o ranking', itens: [
+          'Só partidas online contam para o ranking do Trade Game.',
+          'Lucro: o lucro somado (T\$) em todas as suas partidas online.',
+          'Retorno: o retorno médio por partida online (a partir de 3 partidas).',
+          'Melhor Trade: o maior retorno que você fez numa partida online.',
+          'Pior Trade: a sua pior partida. Quem perde menos fica na frente.',
+          'Toque no nome de uma coluna para ordenar o ranking por ela.',
+          'Carteira: o retorno da sua carteira virtual (tudo, mês, semana ou ajustado ao risco).',
+        ]),
       ]);
 
   Widget _temporadaOrdem() {

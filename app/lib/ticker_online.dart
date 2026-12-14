@@ -1,3 +1,4 @@
+import 'como_funciona.dart';
 import 'dart:ui' show FontFeature;
 import 'dart:async';
 import 'dart:math';
@@ -53,6 +54,13 @@ class _OnlineTelaState extends State<OnlineTela> {
   Widget build(BuildContext context) {
     return _Fundo(
       titulo: 'Duelo Online',
+      info: const BotaoInfo(titulo: 'Como funciona online', itens: [
+        'Os dois escolhem a carta e o indicador ao mesmo tempo, em segredo. Quando os dois confirmam, as cartas são reveladas.',
+        'Se escolheram o mesmo indicador, vence o melhor valor.',
+        'Se escolheram indicadores diferentes, cada um precisa vencer o indicador que escolheu: se só um vencer, ele leva a rodada; se os dois vencerem (ou os dois perderem), empata.',
+        '3 rodadas, escolhendo entre as suas 5 cartas.',
+        'Quem sai no meio perde por abandono. Duelos online contam para o ranking.',
+      ]),
       child: ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 24), children: [
         Entrada(ordem: 0, child: Image.asset('assets/ticker/modo_on.webp')),
         const SizedBox(height: 12),
@@ -63,13 +71,6 @@ class _OnlineTelaState extends State<OnlineTela> {
           const SizedBox(height: 10),
           _caixaTexto('Quer jogar com um amigo?', 'Abra Meus Amigos e toque em "Desafiar no Ticker Battle". Quando ele aceitar, a batalha começa na hora.'),
         ],
-        const SizedBox(height: 14),
-        _caixaTexto(
-            'Como funciona online',
-            'Os dois escolhem a carta e o indicador ao mesmo tempo, em segredo. Quando os dois confirmam, as cartas são reveladas. '
-                'Se escolheram o mesmo indicador, vence o melhor valor. Se escolheram indicadores diferentes, cada um precisa vencer o '
-                'indicador que escolheu: se só um vencer, ele leva a rodada; se os dois vencerem (ou os dois perderem), empata. '
-                '3 rodadas, escolhendo entre as suas 5 cartas. Quem sai no meio perde por abandono. Duelos online contam para o ranking.'),
         if (_ocupado) const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
       ]),
     );
@@ -917,7 +918,8 @@ class _PartidaOnlineTelaState extends State<PartidaOnlineTela> with TickerProvid
 
 /// Fundo e topo das telas online (mesmo gradiente da tela do Trade Battle).
 class _Fundo extends StatelessWidget {
-  const _Fundo({required this.titulo, required this.child, this.aoVoltar, this.acima});
+  const _Fundo({required this.titulo, required this.child, this.aoVoltar, this.acima, this.info});
+  final Widget? info;
   final String titulo;
   final Widget child;
   final VoidCallback? aoVoltar;
@@ -943,6 +945,7 @@ class _Fundo extends StatelessWidget {
             Row(children: [
               IconButton(onPressed: aoVoltar ?? () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
               Expanded(child: Text(titulo, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white))),
+              if (info != null) Padding(padding: const EdgeInsets.only(right: 12), child: info),
             ]),
             if (acima != null) acima!,
             Expanded(child: child),

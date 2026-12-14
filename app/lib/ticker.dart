@@ -1,3 +1,4 @@
+import 'como_funciona.dart';
 import 'package:flutter/material.dart';
 
 import 'animacoes.dart';
@@ -41,7 +42,6 @@ const iconesInd = {
 class _TickerTelaState extends State<TickerTela> {
   Map<String, dynamic>? _d;
   String? _erro;
-  bool _comoAberto = false;
   bool _iniciando = false;
 
   @override
@@ -135,7 +135,6 @@ class _TickerTelaState extends State<TickerTela> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Entrada(ordem: 1, child: _deck(d)),
                       const SizedBox(height: 10),
-                      Entrada(ordem: 2, child: _como(d)),
                     ]),
                   ),
               ],
@@ -169,6 +168,7 @@ class _TickerTelaState extends State<TickerTela> {
             top: topo + 2,
             child: IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, shadows: [Shadow(color: Colors.black, blurRadius: 6)])),
           ),
+          Positioned(right: 10, top: topo + 8, child: BotaoInfo(titulo: 'Como funciona', itens: _comoItens(_d))),
           // o botão DESAFIAR é o da arte: a área de toque fica exatamente sobre ele
           Positioned(
             left: w * 0.228,
@@ -236,37 +236,14 @@ class _TickerTelaState extends State<TickerTela> {
     ]);
   }
 
-  // ---- Como funciona (roxo com borda, no tom da arte)
-  Widget _como(Map d) => Container(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFF5B3FB0), width: 1.4), color: const Color(0xE0160B3A)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          InkWell(
-            onTap: () => setState(() => _comoAberto = !_comoAberto),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(children: [
-                const Icon(Icons.help_outline, size: 22, color: Color(0xFFC59BFF)),
-                const SizedBox(width: 8),
-                const Expanded(child: Text('Como funciona', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white))),
-                Icon(_comoAberto ? Icons.expand_less : Icons.expand_more, color: Colors.white),
-              ]),
-            ),
-          ),
-          if (_comoAberto)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-              child: Text(
-                'Cada carta é uma ação real da B3 com 3 indicadores de verdade: P/L, DY (dividendos) e ROE. O seu baralho são as cartas '
-                'equipadas na Coleção (1 de cada raridade). Ao evoluir uma carta você melhora um desses atributos só no jogo: o dado real não muda. '
-                'No Duelo Clássico são ${d['rodadas'] ?? 3} rodadas: você escolhe a carta e o indicador; o sistema escolhe a carta dele por uma '
-                'regra fixa e pública, sem olhar os seus valores. Cada indicador tem a sua regra (maior vence, menor vence ou menor positivo vence). '
-                'Valores iguais empatam a rodada. Cada carta joga uma vez. Vence quem ganhar mais rodadas.\n\n'
-                'Jogo educativo: dados reais, nenhuma recomendação de investimento. Duelos contra o sistema não pagam XP nem moedas.',
-                style: const TextStyle(fontSize: 13, height: 1.45, color: Color(0xFFE9F1FF)),
-              ),
-            ),
-        ]),
-      );
+  List<String> _comoItens(Map? d) => [
+        'Cada carta é uma ação real da B3 com 3 indicadores de verdade: P/L, DY (dividendos) e ROE.',
+        'O seu baralho são as cartas equipadas na Coleção. Evoluir uma carta melhora um atributo só no jogo: o dado real não muda.',
+        'No Duelo Clássico são ${d?['rodadas'] ?? 3} rodadas: você escolhe a carta e o indicador; o sistema escolhe a carta dele por uma regra fixa e pública, sem olhar os seus valores.',
+        'Cada indicador tem a sua regra (maior vence, menor vence ou menor positivo vence). Valores iguais empatam. Cada carta joga uma vez.',
+        'Vence quem ganhar mais rodadas.',
+        'Jogo educativo: dados reais, nenhuma recomendação de investimento. Duelos contra o sistema não pagam XP nem moedas.',
+      ];
 }
 
 Widget _caixa({required Widget child, Color borda = const Color(0xFF4F88E6)}) => Container(
