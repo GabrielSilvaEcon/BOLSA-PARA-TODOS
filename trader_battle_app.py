@@ -707,21 +707,18 @@ def _avatares_assentos(p: dict) -> dict:
         em = _email_online()
         jogs = list(p.get("jogadores") or [])
         out = {}
-        for n, j in enumerate(jogs, 1):
+        import personagem as PG
+        import perfis as PF
+        import banco
+        for n, j in enumerate(jogs, 1):                                       # o personagem (avatar atual) de cada um, igual ao do topo do app
             eu = j == em or len(jogs) == 1
             if eu:
-                m = PA.meu_avatar()
-                av, foto = m["id"], m["foto"]
+                cfg = PA.meu_perfil().get("personagem")
             elif "@" in str(j):
-                av, foto = PA.avatar_de_email(j)
+                cfg = PF.sanear(banco.sis_estado_ler(j, "perfil_jogador")).get("personagem")
             else:
-                continue
-            if not foto and av == AV.PADRAO:                              # sem avatar escolhido: o rosto do mascote (não a raposa)
-                out["Você" if eu else f"Jogador {n}"] = {"src": MN.uri("rosto"), "cor": "#34E85E"}
-                continue
-            src = foto or AV.url(av, True)
-            src = _src_inline(src)                                           # a mesa roda num iframe: a imagem vai junto (endereço relativo quebra)
-            out["Você" if eu else f"Jogador {n}"] = {"src": src, "cor": "#34E85E" if foto else AV.RARIDADES[AV.raridade_de(av)]["cor"]}
+                cfg = PG.de_bot(str(j))
+            out["Você" if eu else f"Jogador {n}"] = {"src": PG.uri(cfg), "cor": "#34E85E"}
         return out
     except Exception:
         return {}

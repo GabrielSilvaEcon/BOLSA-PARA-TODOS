@@ -167,3 +167,44 @@ def de_bot(nome: str) -> dict:
     if rng.random() < 0.6:
         out["detalhe"] = "nenhum"
     return out
+
+
+# ---- imagem do personagem para telas web (a mesa do Trade Game roda num iframe e não usa o desenho do app) ----
+# Mesma montagem de app/lib/personagem/personagem.dart (svgPersonagem): mesmas peças, mesma ordem de camadas e cores.
+_CABELO_SEM_BRINCO = {"long01", "long04", "long05", "long06", "long20", "long22", "long24", "long26"}
+_PECAS = None
+
+
+def _pecas() -> dict:
+    global _PECAS
+    if _PECAS is None:
+        import json
+        import os
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "app", "assets", "personagem", "adventurer.json"), encoding="utf-8") as f:
+            _PECAS = json.load(f)
+    return _PECAS
+
+
+def svg(cfg) -> str:
+    """SVG do personagem (busto aproximado, para bolinhas de avatar). Sem configuração válida, o personagem padrão."""
+    c = {**PADRAO, **(normalizar(cfg) or {})}
+    p = _pecas()
+
+    def peca(grupo, id_):
+        return "" if (not id_ or id_ in ("nenhum", "careca")) else (p.get(grupo, {}).get(id_) or "")
+
+    def g(s):
+        return f'<g transform="translate(-161 -83)">{s}</g>' if s else ""
+    brinco = "" if c.get("cabelo") in _CABELO_SEM_BRINCO else peca("earrings", c.get("brinco"))
+    corpo = "".join([peca("base", "default"), g(peca("eyes", c.get("olhos"))), g(peca("eyebrows", c.get("sobrancelhas"))),
+                     g(peca("mouth", c.get("boca"))), g(peca("features", c.get("detalhe"))), g(peca("glasses", c.get("oculos"))),
+                     peca("loja", c.get("piercing")), g(peca("hair", c.get("cabelo"))), peca("loja", c.get("chapeu")), g(brinco)])
+    pele = dict((i, h) for i, _, h in PELES).get(c.get("pele"), "#ECAD80")
+    cab = dict((i, h) for i, _, h in CORES_CABELO).get(c.get("cor_cabelo"), "#562306")
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="50 50 662 662" fill="none">{corpo}</svg>'
+            .replace("{{pele}}", pele).replace("{{cabelo}}", cab))
+
+
+def uri(cfg) -> str:
+    import base64
+    return "data:image/svg+xml;base64," + base64.b64encode(svg(cfg).encode()).decode()

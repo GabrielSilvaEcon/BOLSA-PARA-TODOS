@@ -128,22 +128,22 @@ def test_salvar_recusa_avatar_bloqueado_e_persiste_o_liberado(monkeypatch):
         assert "r-mitico" in PA.avatar_html_email("a@x.com", 40)
 
 
-def test_mesa_recebe_avatar_de_cada_assento_sem_email(monkeypatch):
+def test_mesa_recebe_o_personagem_de_cada_assento_sem_email(monkeypatch):
+    import banco
     import perfis_app as PA
+    import personagem as PG
     import trader_battle_app as TBA
     monkeypatch.setattr(TBA, "_email_online", lambda: "eu@x.com")
-    monkeypatch.setattr(PA, "meu_avatar", lambda: {"id": "panda", "foto": "", "src": "", "src_p": "", "rar": "comum"})
-    monkeypatch.setattr(PA, "avatar_de_email", lambda e: {"b@x.com": ("dragao", ""), "c@x.com": ("foto", "data:image/webp;base64,AAA")}.get(e, ("raposa", "")))
-    m = TBA._avatares_assentos({"jogadores": ["b@x.com", "eu@x.com", "c@x.com"]})
+    meu = {**PG.PADRAO, "cor_cabelo": "ruivo"}
+    monkeypatch.setattr(PA, "meu_perfil", lambda: {"personagem": meu})
+    outro = {**PG.PADRAO, "cor_cabelo": "azul"}
+    monkeypatch.setattr(banco, "sis_estado_ler", lambda e, k: {"personagem": outro} if e == "b@x.com" else {})
+    m = TBA._avatares_assentos({"jogadores": ["b@x.com", "eu@x.com", "Bot Zé"]})
     assert set(m) == {"Jogador 1", "Você", "Jogador 3"}
-    # a imagem vai junto (data URI): endereço de arquivo quebra dentro do iframe quando o app roda sob um prefixo
-    def arq(nome):
-        with open(os.path.join(os.path.dirname(__file__), "static", "avatares", nome), "rb") as f:
-            return "data:image/webp;base64," + base64.b64encode(f.read()).decode("ascii")
-    assert m["Jogador 1"] == {"src": arq("dragao_p.webp"), "cor": AV.RARIDADES["mitico"]["cor"]}
-    assert m["Você"]["src"] == arq("panda_p.webp") and m["Jogador 3"]["src"].startswith("data:image/webp")
+    assert m["Você"]["src"] == PG.uri(meu) and m["Jogador 1"]["src"] == PG.uri(outro) and m["Jogador 3"]["src"] == PG.uri(PG.de_bot("Bot Zé"))
+    assert all(v["src"].startswith("data:image/svg+xml;base64,") for v in m.values())
     assert "@" not in str(m)
-    assert TBA._avatares_assentos({"jogadores": ["solo"]})["Você"]["src"] == arq("panda_p.webp")
+    assert TBA._avatares_assentos({"jogadores": ["solo"]})["Você"]["src"] == PG.uri(meu)
 
 
 def test_icones_de_setor():
