@@ -112,10 +112,10 @@ void main() {
       testWidgets('carrossel ${e.$3} (${tela.width.toInt()}x${tela.height.toInt()}): três páginas com tudo e sem estourar', (t) async {
         final r = ResultadoPartida.de(_fim(meu: e.$1, rival: e.$2, trofeus: {..._tr, 'resultado': e.$3}), _tela());
         await _mostra(t, r, tela);
-        await _ve(t, ['LUCRO DA PARTIDA', '+T\$ 1.250,00', 'PONTUAÇÃO', 'DEGRAUS', '+1', 'PLACAR DO DUELO', 'SUA LIGA', 'Próxima: Prata', 'Degrau 4 / 10']);
+        await _ve(t, ['LUCRO DAS OPERAÇÕES', '+T\$ 1.250,00', 'BÔNUS DAS LINHAS', 'DEGRAUS', '+1', 'PLACAR DO DUELO', 'SUA LIGA', 'Próxima: Prata', 'Degrau 4 / 10']);
         expect(find.text('CONTINUAR  »'), findsOneWidget);                       // o botão fica sempre à vista, fora das páginas
         await _aba(t, 'Operações');
-        await _ve(t, ['OPERAÇÕES REALIZADAS', 'PETR4', 'Variação no jogo', 'SEQUÊNCIA DAS OPERAÇÕES', 'A vitória é decidida pelos pontos do duelo, não por quantas operações deram lucro.']);
+        await _ve(t, ['OPERAÇÕES REALIZADAS', 'PETR4', 'Variação no jogo', 'SEQUÊNCIA DAS OPERAÇÕES', 'Placar = lucro das operações + bônus das linhas confirmadas. Vence o maior placar.']);
         await _aba(t, 'Análise');
         await _ve(t, ['O gráfico real da partida']);
         await _aba(t, 'Raio-X');

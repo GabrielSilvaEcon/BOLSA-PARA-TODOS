@@ -21,11 +21,14 @@ class ResultadoPartida {
   ResultadoPartida({
     required this.estado, required this.pnl, required this.pct, required this.pontos, required this.placar, required this.operacoes, required this.vitorias,
     required this.derrotas, required this.empates, required this.compras, required this.vendas, required this.ticker, required this.nome, required this.periodo,
-    required this.variacao, required this.precoFinal, required this.velas, required this.trofeus, required this.xp,
+    required this.variacao, required this.precoFinal, required this.velas, required this.trofeus, required this.xp, this.bruto, this.bonusPct,
   });
 
   final String estado; // vitoria | empate | derrota
   final double? pnl, pct, pontos, variacao, precoFinal;
+
+  /// Lucro das operações antes do bônus das linhas confirmadas e o bônus (%). Placar da partida = bruto + bônus = pnl.
+  final double? bruto, bonusPct;
   final List<Map<String, dynamic>> placar, operacoes;
   final int vitorias, derrotas, empates, compras, vendas;
   final String ticker, nome, periodo;
@@ -79,6 +82,8 @@ class ResultadoPartida {
     return ResultadoPartida(
       estado: _estadoDe(placar, trofeus),
       pnl: (fin['pnl'] as num?)?.toDouble(),
+      bruto: (fin['pnl_bruto'] as num?)?.toDouble(),
+      bonusPct: (fin['bonus_pct'] as num?)?.toDouble(),
       pct: (fin['pct_aposta'] as num?)?.toDouble(),
       pontos: (meu?['pontos'] as num?)?.toDouble() ?? (res['pontos'] as num?)?.toDouble(),
       placar: placar,
@@ -104,11 +109,11 @@ class ResultadoPartida {
     final lucro = (pnl ?? 0) > 0, prejuizo = (pnl ?? 0) < 0;
     switch (estado) {
       case 'vitoria':
-        return prejuizo ? 'Você venceu nos pontos, mesmo com prejuízo: boa leitura!' : 'Você mostrou que entende do mercado!';
+        return prejuizo ? 'Você venceu no placar, mesmo com prejuízo: boa leitura!' : 'Você mostrou que entende do mercado!';
       case 'empate':
         return 'Duelo equilibrado. Na próxima, você leva!';
       default:
-        return lucro ? 'Você lucrou, mas o adversário fez mais pontos. A próxima é sua!' : 'O mercado é assim… nem todo dia é de lucro!';
+        return lucro ? 'Você lucrou, mas o adversário fez um placar maior. A próxima é sua!' : 'O mercado é assim… nem todo dia é de lucro!';
     }
   }
 
@@ -255,7 +260,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
               SizedBox(width: 26, child: Text('${i + 1}º', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white))),
               Expanded(child: Text(x['voce'] == true ? 'Você' : '${x['rotulo'] ?? 'Adversário'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white))),
               if (x['ret_pct'] is num) Padding(padding: const EdgeInsets.only(right: 10), child: Text('${ResultadoPartida.num1(x['ret_pct'] as num)}%', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: (x['ret_pct'] as num) >= 0 ? _verde : _vermelho))),
-              Text('${ResultadoPartida.num1((x['pontos'] as num?) ?? 0)} pts', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white)),
+              Text(ResultadoPartida.moeda((x['pontos'] as num?) ?? 0), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white)),
             ]),
           ),
       ]),
@@ -326,7 +331,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
           child: Row(children: [
             Icon(Icons.info_rounded, color: Color(0xFF4FC3FF), size: 22),
             SizedBox(width: 8),
-            Expanded(child: Text('A vitória é decidida pelos pontos do duelo, não por quantas operações deram lucro.', style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Colors.white))),
+            Expanded(child: Text('Placar = lucro das operações + bônus das linhas confirmadas. Vence o maior placar.', style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Colors.white))),
           ]),
         ),
         if (r.velas.length > 2) ...[
@@ -432,10 +437,11 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
           animation: _c,
           builder: (ctx, _) => IntrinsicHeight(
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              _numero(Icons.bar_chart_rounded, 'LUCRO DA PARTIDA', r.pnl == null ? '—' : ResultadoPartida.moeda(r.pnl! * _fase(0.0, 0.6)), (r.pnl ?? 0) < 0 ? _vermelho : _verde,
-                  nota: r.pct == null ? null : '${ResultadoPartida.num1(r.pct! * _fase(0.0, 0.6))}% da carteira'),
+              _numero(Icons.bar_chart_rounded, 'LUCRO DAS OPERAÇÕES', (r.bruto ?? r.pnl) == null ? '—' : ResultadoPartida.moeda((r.bruto ?? r.pnl)! * _fase(0.0, 0.6)),
+                  (r.bruto ?? r.pnl ?? 0) < 0 ? _vermelho : _verde),
               const SizedBox(width: 8),
-              _numero(Icons.star_rounded, 'PONTUAÇÃO', r.pontos == null ? '—' : ResultadoPartida.num1(r.pontos! * _fase(0.15, 0.75)), const Color(0xFF4FC3FF)),
+              _numero(Icons.star_rounded, 'BÔNUS DAS LINHAS', r.bonusPct == null ? '—' : '+${ResultadoPartida.num1(r.bonusPct! * _fase(0.15, 0.75), sinal: false)}%', const Color(0xFF4FC3FF),
+                  nota: r.pnl == null ? null : 'placar ${ResultadoPartida.moeda(r.pnl!)}'),
               const SizedBox(width: 8),
               if (delta != null)
                 _numero(Icons.shield_rounded, 'DEGRAUS', () {
@@ -489,7 +495,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
           ]),
           const Padding(
             padding: EdgeInsets.only(top: 4, bottom: 6),
-            child: Text('Como o seu resultado virou pontos.', style: TextStyle(fontSize: 12.5, fontStyle: FontStyle.italic, color: _lilas)),
+            child: Text('Como o seu resultado virou o placar.', style: TextStyle(fontSize: 12.5, fontStyle: FontStyle.italic, color: _lilas)),
           ),
           for (final (k, v) in linhas)
             Container(
