@@ -952,7 +952,7 @@ def _rk_linha(pos: int, email: str, perfis: dict, eu_email: str, valor, extra: d
     nome = (p.get("nome") or p.get("usuario")) if (visivel or eu) else ""
     pg = p.get("personagem") if (visivel or eu) else None
     return {"pos": pos, "nome": nome or apelido or "Jogador", "usuario": p.get("usuario") if visivel else "", "valor": valor, "eu": eu,
-            "avatar_img": _avatar_img(None, pg), **(extra or {})}
+            "avatar_img": _avatar_img(None, pg) or _avatar_bot(nome or apelido or email[:3]), **(extra or {})}   # sem personagem: um sorteado pelo nome (nunca a arte antiga)
 
 
 @app.get("/trofeus")

@@ -31,10 +31,13 @@ class Cabecalho extends StatefulWidget {
 /// Nível, moedas e ranking já trazidos pela tela de abertura: o cabeçalho abre preenchido (depois se atualiza sozinho).
 Map<String, dynamic>? euInicial;
 
+/// Último saldo T\$ conhecido (a Batalha e o topo das abas dividem): o topo nunca volta a mostrar "—" por uma leitura lenta.
+Object? patrimonioConhecido;
+
 
 class CabecalhoState extends State<Cabecalho> {
   Map<String, dynamic>? _eu = euInicial;
-  Object? _patrimonio;
+  Object? _patrimonio = patrimonioConhecido;
   bool _falhou = false;
 
   @override
@@ -60,7 +63,7 @@ class CabecalhoState extends State<Cabecalho> {
       if (mounted) {
         setState(() {
           _eu = r;
-          _patrimonio = p;
+          if (p != null) _patrimonio = patrimonioConhecido = p;
           _falhou = false;
         });
       }
@@ -73,10 +76,6 @@ class CabecalhoState extends State<Cabecalho> {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(Ds.margem, 12, Ds.margem, 8),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0A1A45), Color(0xFF0E2560)]),
-        border: Border(bottom: BorderSide(color: Color(0x553A6FD8))),
-      ),
       child: HudRecursos(
         nivel: _eu?['nivel'] as Map?,
         patrimonio: _patrimonio,
