@@ -506,15 +506,21 @@ def validar_estrategia(est: dict, preco_ref: float) -> dict:
     return out
 
 
+LIMITE_PAPEL = {"suporte": 2, "resistencia": 2, "rompimento": 1, "alvo": 2}    # quantas linhas de cada tipo valem na estratégia
+
+
 def validar_marcas(m: dict | None) -> dict:
     """Desenhos e anotações registrados no gráfico (níveis de preço, linhas de tendência por dois pontos e notas curtas)."""
     m = m or {}
-    niveis = []
+    niveis, por_papel = [], {}
     for x in (m.get("niveis") or [])[:MAX_MARCAS["niveis"]]:
         v = _num(x.get("preco") if isinstance(x, dict) else x)
         if v and v > 0:
             n = {"preco": v, "rotulo": str((x.get("rotulo") if isinstance(x, dict) else "") or "")[:20]}
             if isinstance(x, dict) and x.get("papel") in PAPEIS_NIVEL:
+                if por_papel.get(x["papel"], 0) >= LIMITE_PAPEL[x["papel"]]:
+                    continue                                    # passou do limite deste tipo: não vale
+                por_papel[x["papel"]] = por_papel.get(x["papel"], 0) + 1
                 n["papel"] = x["papel"]
             niveis.append(n)
     tend = []
@@ -1677,7 +1683,7 @@ def avaliar_mesa(cen_r: dict, est: dict, trades: list[dict]) -> dict:
 PESO_RESULTADO = 0.7            # partida corrida: o lucro pesa mais (70%) e a qualidade da análise/operação completa (30%)
 
 
-def avaliar_corrida(cen_r: dict, est: dict, trades: list[dict]) -> dict:
+def avaliar_corrida(cen_r: dict, est: dict, trades: list[dict], fin: dict | None = None, cripto: bool = False) -> dict:
     """Pontuação da partida corrida (determinística, só no servidor), de −100 a +100:
       resultado = 100 × tanh(x / U), com x = lucro ÷ capital e U = movimento típico do ativo na partida (o mesmo de avaliar_mesa);
       qualidade = média dos componentes educacionais (direção, entrada, risco, confiança), de −1 a +1;
@@ -1708,6 +1714,20 @@ def avaliar_corrida(cen_r: dict, est: dict, trades: list[dict]) -> dict:
     base["qualidade_nota"] = round(50 * (qual + 1), 1)
     base["partes"] = {**pt, "res": round(res, 2), "qual": round(qual, 3), "peso_res": PESO_RESULTADO}
     base["leitura"] = leitura
+    if fin is not None:                                     # pontuação nova: o placar é o lucro em T$, multiplicado pelo bônus das linhas confirmadas
+        import trader_leitura as TL
+        bonus = TL.bonus_linhas(leitura, base["real"]["ref"], cripto)
+        bruto = float(fin.get("pnl") or 0.0)
+        ajustado = TL.aplicar_bonus(bruto, bonus["pct"])
+        fin["pnl_bruto"], fin["bonus_pct"], fin["pnl"] = bruto, bonus["pct"], ajustado
+        cap = float(fin.get("aposta") or 0)
+        if cap > 0:
+            fin["pct_aposta"] = round(ajustado / cap * 100, 3)
+        pat = float(fin.get("pat_ini") or 0)
+        if pat > 0:
+            fin["pct_pat"] = round(ajustado / pat * 100, 4)
+        base["bonus"] = bonus
+        base["pontos"] = ajustado
     return base
 
 
@@ -1738,17 +1758,19 @@ def _fechar_rodada_mesa(p: dict, cenario: dict) -> None:
         if k in p["resultados"]:
             continue
         sim = _em_velas(_sim_jog(p, j, rep, acoes_da_rodada(p, r, j), ref, True), cenario)
-        res = (avaliar_corrida if qtd_de(p) else avaliar_mesa)(cen_r, p["estrategias"][k], sim["trades"])
         if qtd_de(p):
             import trader_qtd as TQ
-            res["fin"] = TQ.financeiro(sim["trades"], _stake(p, r, j))
+            fin = TQ.financeiro(sim["trades"], _stake(p, r, j))
+            res = avaliar_corrida(cen_r, p["estrategias"][k], sim["trades"], fin if fin is not None else {"pnl": 0.0}, bool(cfg_de(p).get("vivo")))
+            res["fin"] = fin
             res["qtd"] = True
             res["relatorio"] = TQ.relatorio(sim)
         else:
+            res = avaliar_mesa(cen_r, p["estrategias"][k], sim["trades"])
             res["fin"] = financeiro_mesa(sim["trades"], _stake(p, r, j))
         res["limite_atingido"] = bool(sim["bloq"])
         p["resultados"][k] = res
-        p["pontos"][j] = round(p["pontos"][j] + res["pontos"], 1)
+        p["pontos"][j] = round(p["pontos"][j] + res["pontos"], 2)
         novo = True
     if novo:
         p["versao"] += 1

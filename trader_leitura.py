@@ -181,3 +181,31 @@ def avaliar_desenhos(marcas: dict | None, n_ini: int, rep: list[dict], ref: floa
     contam = [x["valor"] for x in itens if x["valor"] is not None]
     nota = round(100 * sum(contam) / len(contam), 1) if contam else None
     return {"itens": itens, "nota": nota, "avaliados": len(contam), "acertos": sum(1 for x in itens if x["ok"]), "tol": round(tol, 4)}
+
+
+# ------------------------------------------------------------------ bônus das linhas (pontuação nova do Trade Game)
+# Cada suporte, resistência ou rompimento CONFIRMADO soma a distância (em %) entre o preço no fim da análise (quando foi marcado) e a linha.
+# O total (teto BONUS_TETO; em cripto conta pela metade) multiplica o resultado da partida: lucro × (1 + bônus), prejuízo × (1 − bônus).
+# Linhas de papéis diferentes no mesmo nível (dentro da tolerância) se anulam: não dá para marcar suporte e rompimento no mesmo preço e garantir um acerto.
+BONUS_TETO = 0.30
+PAPEIS_BONUS = ("suporte", "resistencia", "rompimento")
+FATOR_CRIPTO = 0.5
+
+
+def bonus_linhas(leitura: dict | None, ref: float, cripto: bool = False) -> dict:
+    itens = [x for x in ((leitura or {}).get("itens") or []) if x.get("tipo") == "nivel" and x.get("papel") in PAPEIS_BONUS]
+    tol = float((leitura or {}).get("tol") or 0.0)
+    out, soma = [], 0.0
+    for x in itens:
+        p = float(x["preco"])
+        anulada = any(y is not x and y["papel"] != x["papel"] and abs(float(y["preco"]) - p) <= tol for y in itens)
+        dist = abs(p - ref) / ref if ref > 0 else 0.0
+        vale = 0.0 if (anulada or x.get("ok") is not True) else dist * (FATOR_CRIPTO if cripto else 1.0)
+        soma += vale
+        out.append({"papel": x["papel"], "preco": x["preco"], "ok": x.get("ok"), "anulada": anulada, "dist_pct": round(dist * 100, 2), "bonus_pct": round(vale * 100, 2)})
+    return {"pct": round(min(BONUS_TETO, soma) * 100, 2), "teto": soma > BONUS_TETO, "cripto": cripto, "linhas": out}
+
+
+def aplicar_bonus(pnl: float, bonus_pct: float) -> float:
+    b = max(0.0, float(bonus_pct)) / 100.0
+    return round(pnl * (1 + b) if pnl > 0 else pnl * (1 - b), 2)

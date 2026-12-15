@@ -103,13 +103,10 @@ def _fim_com(trades_fn, est=None):
     return p["resultados"]["1:eu@x.com"]
 
 
-def test_pontos_da_partida_70_por_cento_resultado_e_30_qualidade():
+def test_placar_da_partida_e_o_lucro_com_o_bonus_das_linhas():
     r = _fim_com(lambda p, cen: TB.registrar_acao(p, cen, "eu@x.com", {"aid": "a", "tipo": "mercado", "direcao": "alta", "q": 200}, 1002.1))
-    pt = r["partes"]
-    assert pt["peso_res"] == 0.7
-    assert r["pontos"] == pytest.approx(max(-100, min(100, 0.7 * pt["res"] + 0.3 * pt["qual"] * 100)), abs=0.11)
+    assert r["pontos"] == r["fin"]["pnl"] and r["fin"]["bonus_pct"] == 0.0 and r["fin"]["pnl_bruto"] == r["fin"]["pnl"]   # sem linhas: sem bônus
     assert 0 <= r["qualidade_nota"] <= 100
-    assert any(t == "Pontos" and "70%" in x for t, x in TB.explicar_mesa(r))
 
 
 def test_sem_operar_0_ponto_mas_a_leitura_tem_nota_de_qualidade():
