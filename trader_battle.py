@@ -1010,7 +1010,20 @@ def explicar_mesa(r: dict) -> list[tuple[str, str]]:
         linhas.append(("Resultado", f"Lucro de {pt['x'] * 100:+.2f}% do capital (movimento típico do ativo: {pt['unidade'] * 100:.2f}%) → {pt['res']:+.1f} de 100."))
         conf = f" · confiança {q['confianca']:+.2f}" if est.get("confianca") else ""
         linhas.append(("Qualidade", f"Direção {q['direcao']:+.0f} · entrada {q['entrada']:+.2f} · risco {q['risco']:+.2f}{conf} → nota {r['qualidade_nota']:.0f}/100."))
-        linhas.append(("Pontos", f"70% × {pt['res']:+.1f} + 30% × {pt['qual'] * 100:+.0f} = {r['pontos']:+.1f}. O lucro pesa mais; a qualidade da análise completa."))
+        bn, fin = r.get("bonus") or {}, r.get("fin") or {}
+        nome = {"suporte": "Suporte", "resistencia": "Resistência", "rompimento": "Rompimento"}
+        for x in bn.get("linhas") or []:
+            if x.get("anulada"):
+                linhas.append(("Linha anulada", f"{nome.get(x['papel'], x['papel'])} em {x['preco']:.2f}: outra linha contrária no mesmo nível, as duas não contam."))
+            elif x.get("ok"):
+                linhas.append(("Linha confirmada", f"{nome.get(x['papel'], x['papel'])} em {x['preco']:.2f}: +{x['bonus_pct']:.1f}% de bônus."))
+        if "pnl_bruto" in fin:
+            teto = " (teto de 30%)" if bn.get("teto") else ""
+            def tf(v):
+                return ("+" if v >= 0 else "−") + "T$ " + f"{abs(v):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+            efeito = "aumenta o lucro" if fin["pnl_bruto"] > 0 else "diminui o prejuízo"
+            linhas.append(("Placar", f"Resultado {tf(fin['pnl_bruto'])} com bônus de {fin.get('bonus_pct', 0):.1f}%{teto} ({efeito}) = {tf(fin['pnl'])}."
+                           if fin.get("bonus_pct") else f"Resultado {tf(fin['pnl'])} (nenhuma linha confirmada: sem bônus)."))
         return linhas
     linhas.append(("Resultado", f"Soma das operações: {pt['x'] * 100:+.2f}% (unidade da rodada: {pt['unidade'] * 100:.2f}%) → {pt['base']:+.1f} pontos."))
     linhas.append(("Qualidade", f"Direção {q['direcao']:+.0f} · entrada {q['entrada']:+.2f} · risco {q['risco']:+.2f} · confiança {q['confianca']:+.2f} = {q['total']:+.2f} (ajuste de até ±25%)."))
