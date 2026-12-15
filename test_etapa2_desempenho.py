@@ -147,6 +147,8 @@ def aplicar_cliente(estado, r):
         assert t["candles_desde"] <= len(velhos) and t["candles_desde"] + len(t["candles_cauda"]) == t["candles_total"]
         t["candles"] = velhos[:t["candles_desde"]] + t.pop("candles_cauda")
         t.pop("candles_desde"); t.pop("candles_total")
+        if "avatares" not in t and "avatares" in estado["base"]:
+            t["avatares"] = estado["base"]["avatares"]           # como o app (estado_partida.dart): avatares vêm da base
     out = {**r, "tela": t}
     if r.get("e") and "candles" in t:
         estado["base"], estado["e"] = t, r["e"]
@@ -322,7 +324,8 @@ def test_consulta_sem_novidades_faz_uma_unica_chamada_ao_banco(partida_bot, monk
     ana, pid, t = partida_bot
     conta = API.contas.validar_sessao(ana.headers["Authorization"].split()[1])
     monkeypatch.setattr(API, "_conta_do_token", lambda tok: conta)            # em produção a sessão vem do cache de 60 s
-    ana.get(f"/trade/salas/{pid}")
+    av = ana.get(f"/trade/salas/{pid}").json()["tela"]["avatares"]
+    assert len(av) == 2 and all(x["src"].startswith("data:image/svg+xml") for x in av.values())   # sala online: o personagem de cada assento chega
     cont = {"n": 0}
     orig = banco._con
     monkeypatch.setattr(banco, "_con", lambda *a, **k: (cont.__setitem__("n", cont["n"] + 1), orig(*a, **k))[1])
