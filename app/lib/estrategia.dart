@@ -368,6 +368,10 @@ class _EstrategiaViewState extends State<EstrategiaView> {
             const SizedBox(width: 7),
             botao('baixa', 'Cair', Icons.trending_down_rounded, const Color(0xFFFF4D6D)),
           ]),
+          const Padding(
+            padding: EdgeInsets.only(top: 6),
+            child: Text('Acertou a direção? +5% de bônus no lucro.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFF2B84B))),
+          ),
           if (_erro.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),

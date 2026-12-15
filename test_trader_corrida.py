@@ -3,6 +3,7 @@ import pytest
 
 import trader_battle as TB
 import trader_dados as TD
+import trader_leitura as TL
 
 
 def partida(formato="rapida", cap=10_000.0, pat=500_000.0):
@@ -105,7 +106,8 @@ def _fim_com(trades_fn, est=None):
 
 def test_placar_da_partida_e_o_lucro_com_o_bonus_das_linhas():
     r = _fim_com(lambda p, cen: TB.registrar_acao(p, cen, "eu@x.com", {"aid": "a", "tipo": "mercado", "direcao": "alta", "q": 200}, 1002.1))
-    assert r["pontos"] == r["fin"]["pnl"] and r["fin"]["bonus_pct"] == 0.0 and r["fin"]["pnl_bruto"] == r["fin"]["pnl"]   # sem linhas: sem bônus
+    b = 5.0 if r["bonus"]["direcao_ok"] else 0.0                                        # sem linhas: só o bônus da direção certa
+    assert r["pontos"] == r["fin"]["pnl"] and r["fin"]["bonus_pct"] == b and r["fin"]["pnl"] == TL.aplicar_bonus(r["fin"]["pnl_bruto"], b)
     assert 0 <= r["qualidade_nota"] <= 100
 
 
