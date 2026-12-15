@@ -2,6 +2,7 @@
 // A tela só desenha: cabeçalho, diagnóstico, ponto de atenção, o que fez bem, o que poderia ter feito diferente, lição, desafio e a memória
 // das últimas partidas (hábitos e evolução).
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _ouro = Color(0xFFF2B84B);
 const _verde = Color(0xFF26D07C);
@@ -10,9 +11,63 @@ const _azul = Color(0xFF4FC3FF);
 const _roxo = Color(0xFF9B6BFF);
 const _lilas = Color(0xFFC8D6EE);
 
-class MentorPartida extends StatelessWidget {
+/// Nível de linguagem escolhido pelo jogador (vale para todas as partidas, guardado no aparelho). null = o sugerido pelo servidor.
+const mentorNiveis = {'iniciante': 'Iniciante', 'intermediario': 'Intermediário', 'avancado': 'Avançado'};
+
+class MentorPartida extends StatefulWidget {
   const MentorPartida({super.key, required this.dados});
   final Map dados;
+
+  @override
+  State<MentorPartida> createState() => _MentorPartidaState();
+}
+
+class _MentorPartidaState extends State<MentorPartida> {
+  static const _chave = 'mentor_nivel';
+  static String? _escolhido;                       // lembrado entre telas sem reler o aparelho
+  Map get dados => widget.dados;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_escolhido == null) {
+      SharedPreferences.getInstance().then((p) {
+        final v = p.getString(_chave);
+        if (v != null && mentorNiveis.containsKey(v) && mounted) setState(() => _escolhido = v);
+      }).catchError((_) {});
+    }
+  }
+
+  String get _nivel => _escolhido ?? (mentorNiveis.containsKey('${dados['nivel']}') ? '${dados['nivel']}' : 'iniciante');
+
+  void _escolher(String n) {
+    setState(() => _escolhido = n);
+    SharedPreferences.getInstance().then((p) => p.setString(_chave, n)).catchError((_) => false);
+  }
+
+  Widget _seletor() => Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Row(children: [
+          for (final e in mentorNiveis.entries)
+            Expanded(
+              child: GestureDetector(
+                onTap: () => _escolher(e.key),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  decoration: BoxDecoration(
+                    color: _nivel == e.key ? _roxo.withValues(alpha: 0.35) : const Color(0x66061433),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: _nivel == e.key ? _ouro : const Color(0x553F78D8), width: _nivel == e.key ? 1.6 : 1),
+                  ),
+                  child: Text(e.value, textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: _nivel == e.key ? _ouro : _lilas)),
+                ),
+              ),
+            ),
+        ]),
+      );
 
   static List<Map> _lista(Object? x) => [for (final e in (x is List ? x : const [])) if (e is Map) e];
 
@@ -67,6 +122,7 @@ class MentorPartida extends StatelessWidget {
           Text('Sua evolução começa com suas decisões.', style: TextStyle(fontSize: 13, fontStyle: FontStyle.italic, color: _lilas)),
         ])),
       ]),
+      _seletor(),
       _card(icone: Icons.insights_rounded, titulo: 'DIAGNÓSTICO DA PARTIDA', cor: _azul, filhos: [_txt('${dados['diagnostico'] ?? ''}', tam: 14.5, peso: FontWeight.w700)]),
       if (at != null)
         _card(icone: Icons.priority_high_rounded, titulo: 'PRINCIPAL PONTO DE ATENÇÃO', cor: _vermelho, filhos: [
@@ -85,7 +141,7 @@ class MentorPartida extends StatelessWidget {
           for (final h in habitos) _item('Hábito que se repete', '${h['texto']}', _vermelho),
           for (final e in evol) _item('Evolução', '${e['texto']}', _verde),
         ]),
-      _card(icone: Icons.school_rounded, titulo: 'LIÇÃO DO MENTOR', cor: _roxo, filhos: [_txt('${dados['licao'] ?? ''}')]),
+      _card(icone: Icons.school_rounded, titulo: 'LIÇÃO DO MENTOR', cor: _roxo, filhos: [_txt('${(dados['licoes'] is Map ? (dados['licoes'] as Map)[_nivel] : null) ?? dados['licao'] ?? ''}')]),
       _card(icone: Icons.flag_rounded, titulo: 'DESAFIO PARA A PRÓXIMA PARTIDA', cor: _ouro, filhos: [_txt('${dados['desafio'] ?? ''}', peso: FontWeight.w700)]),
       const SizedBox(height: 8),
     ]);

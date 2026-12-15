@@ -34,3 +34,12 @@ def test_limite_por_tipo_na_estrategia():
     m = TB.validar_marcas({"niveis": [{"preco": 10 + i, "papel": "suporte"} for i in range(4)] + [{"preco": 20 + i, "papel": "rompimento"} for i in range(3)]})
     papeis = [n["papel"] for n in m["niveis"]]
     assert papeis.count("suporte") == 2 and papeis.count("rompimento") == 1
+
+
+def test_acertar_a_direcao_soma_5_por_cento_dentro_do_teto():
+    import trader_leitura as TL
+    assert TL.bonus_linhas(None, 100.0, direcao_ok=True)["pct"] == 5.0
+    assert TL.bonus_linhas(None, 100.0)["pct"] == 0.0
+    leit = {"tol": 0.1, "itens": [{"tipo": "nivel", "papel": "suporte", "preco": 70.0, "ok": True}]}
+    b = TL.bonus_linhas(leit, 100.0, direcao_ok=True)
+    assert b["pct"] == 30.0 and b["teto"] and b["direcao_ok"]

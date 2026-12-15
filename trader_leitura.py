@@ -190,9 +190,10 @@ def avaliar_desenhos(marcas: dict | None, n_ini: int, rep: list[dict], ref: floa
 BONUS_TETO = 0.30
 PAPEIS_BONUS = ("suporte", "resistencia", "rompimento")
 FATOR_CRIPTO = 0.5
+BONUS_DIRECAO = 0.05      # acertou se o preço ia subir ou descer (alta/baixa declarada = direção real): +5%, dentro do mesmo teto
 
 
-def bonus_linhas(leitura: dict | None, ref: float, cripto: bool = False) -> dict:
+def bonus_linhas(leitura: dict | None, ref: float, cripto: bool = False, direcao_ok: bool = False) -> dict:
     itens = [x for x in ((leitura or {}).get("itens") or []) if x.get("tipo") == "nivel" and x.get("papel") in PAPEIS_BONUS]
     tol = float((leitura or {}).get("tol") or 0.0)
     out, soma = [], 0.0
@@ -203,7 +204,10 @@ def bonus_linhas(leitura: dict | None, ref: float, cripto: bool = False) -> dict
         vale = 0.0 if (anulada or x.get("ok") is not True) else dist * (FATOR_CRIPTO if cripto else 1.0)
         soma += vale
         out.append({"papel": x["papel"], "preco": x["preco"], "ok": x.get("ok"), "anulada": anulada, "dist_pct": round(dist * 100, 2), "bonus_pct": round(vale * 100, 2)})
-    return {"pct": round(min(BONUS_TETO, soma) * 100, 2), "teto": soma > BONUS_TETO, "cripto": cripto, "linhas": out}
+    if direcao_ok:
+        soma += BONUS_DIRECAO
+    return {"pct": round(min(BONUS_TETO, soma) * 100, 2), "teto": soma > BONUS_TETO, "cripto": cripto, "linhas": out,
+            "direcao_ok": bool(direcao_ok), "direcao_pct": round(BONUS_DIRECAO * 100, 2) if direcao_ok else 0.0}
 
 
 def aplicar_bonus(pnl: float, bonus_pct: float) -> float:

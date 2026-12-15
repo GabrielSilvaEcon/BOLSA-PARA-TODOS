@@ -1017,13 +1017,15 @@ def explicar_mesa(r: dict) -> list[tuple[str, str]]:
                 linhas.append(("Linha anulada", f"{nome.get(x['papel'], x['papel'])} em {x['preco']:.2f}: outra linha contrária no mesmo nível, as duas não contam."))
             elif x.get("ok"):
                 linhas.append(("Linha confirmada", f"{nome.get(x['papel'], x['papel'])} em {x['preco']:.2f}: +{x['bonus_pct']:.1f}% de bônus."))
+        if bn.get("direcao_ok"):
+            linhas.append(("Direção certa", f"Você previu {est.get('direcao')} e o preço foi nessa direção: +{bn.get('direcao_pct', 5):.0f}% de bônus."))
         if "pnl_bruto" in fin:
             teto = " (teto de 30%)" if bn.get("teto") else ""
             def tf(v):
                 return ("+" if v >= 0 else "−") + "T$ " + f"{abs(v):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
             efeito = "aumenta o lucro" if fin["pnl_bruto"] > 0 else "diminui o prejuízo"
             linhas.append(("Placar", f"Resultado {tf(fin['pnl_bruto'])} com bônus de {fin.get('bonus_pct', 0):.1f}%{teto} ({efeito}) = {tf(fin['pnl'])}."
-                           if fin.get("bonus_pct") else f"Resultado {tf(fin['pnl'])} (nenhuma linha confirmada: sem bônus)."))
+                           if fin.get("bonus_pct") else f"Resultado {tf(fin['pnl'])} (sem linha confirmada nem direção certa: sem bônus)."))
         return linhas
     linhas.append(("Resultado", f"Soma das operações: {pt['x'] * 100:+.2f}% (unidade da rodada: {pt['unidade'] * 100:.2f}%) → {pt['base']:+.1f} pontos."))
     linhas.append(("Qualidade", f"Direção {q['direcao']:+.0f} · entrada {q['entrada']:+.2f} · risco {q['risco']:+.2f} · confiança {q['confianca']:+.2f} = {q['total']:+.2f} (ajuste de até ±25%)."))
@@ -1741,7 +1743,8 @@ def avaliar_corrida(cen_r: dict, est: dict, trades: list[dict], fin: dict | None
     base["leitura"] = leitura
     if fin is not None:                                     # pontuação nova: o placar é o lucro em T$, multiplicado pelo bônus das linhas confirmadas
         import trader_leitura as TL
-        bonus = TL.bonus_linhas(leitura, base["real"]["ref"], cripto)
+        dec = est.get("direcao")
+        bonus = TL.bonus_linhas(leitura, base["real"]["ref"], cripto, direcao_ok=dec in ("alta", "baixa") and dec == base["real"]["direcao"])
         bruto = float(fin.get("pnl") or 0.0)
         ajustado = TL.aplicar_bonus(bruto, bonus["pct"])
         fin["pnl_bruto"], fin["bonus_pct"], fin["pnl"] = bruto, bonus["pct"], ajustado

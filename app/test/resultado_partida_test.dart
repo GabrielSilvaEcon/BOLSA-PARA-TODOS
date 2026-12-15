@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tickerhunters/compartilhar.dart';
 import 'package:tickerhunters/confete.dart';
 import 'package:tickerhunters/resultado_partida.dart';
@@ -112,10 +113,10 @@ void main() {
       testWidgets('carrossel ${e.$3} (${tela.width.toInt()}x${tela.height.toInt()}): três páginas com tudo e sem estourar', (t) async {
         final r = ResultadoPartida.de(_fim(meu: e.$1, rival: e.$2, trofeus: {..._tr, 'resultado': e.$3}), _tela());
         await _mostra(t, r, tela);
-        await _ve(t, ['LUCRO DAS OPERAÇÕES', '+T\$ 1.250,00', 'BÔNUS DAS LINHAS', 'DEGRAUS', '+1', 'PLACAR DO DUELO', 'SUA LIGA', 'Próxima: Prata', 'Degrau 4 / 10']);
+        await _ve(t, ['LUCRO DAS OPERAÇÕES', '+T\$ 1.250,00', 'BÔNUS DA ESTRATÉGIA', 'DEGRAUS', '+1', 'PLACAR DO DUELO', 'SUA LIGA', 'Próxima: Prata', 'Degrau 4 / 10']);
         expect(find.text('CONTINUAR  »'), findsOneWidget);                       // o botão fica sempre à vista, fora das páginas
         await _aba(t, 'Operações');
-        await _ve(t, ['OPERAÇÕES REALIZADAS', 'PETR4', 'Variação no jogo', 'SEQUÊNCIA DAS OPERAÇÕES', 'Placar = lucro das operações + bônus das linhas confirmadas. Vence o maior placar.']);
+        await _ve(t, ['OPERAÇÕES REALIZADAS', 'PETR4', 'Variação no jogo', 'SEQUÊNCIA DAS OPERAÇÕES', 'Placar = lucro das operações + bônus (linhas confirmadas e direção certa). Vence o maior placar.']);
         await _aba(t, 'Análise');
         await _ve(t, ['O gráfico real da partida']);
         await _aba(t, 'Raio-X');
@@ -139,9 +140,12 @@ void main() {
           'diferente': [{'titulo': 'Risco maior que o retorno', 'texto': 'Alvo a 1,00 e stop a 2,00.'}],
           'padroes': {'habitos': [{'texto': 'Apareceu em 3 das últimas 4 partidas.'}], 'evolucao': [{'texto': 'Você parou de afastar o stop.'}]},
           'licao': 'Stop é o cinto de segurança do trade.',
+          'nivel': 'iniciante',
+          'licoes': {'iniciante': 'Stop é o cinto de segurança do trade.', 'intermediario': 'Lição intermediária.', 'avancado': 'Lição avançada.'},
           'desafio': 'Na próxima partida, toda operação nasce com stop.',
         },
       };
+      SharedPreferences.setMockInitialValues({});
       final r = ResultadoPartida.de(fim, _tela());
       await _mostra(t, r, tela, fim: fim);
       expect(find.text('Raio-X'), findsNothing);
@@ -149,6 +153,13 @@ void main() {
       await _ve(t, ['MENTOR TICKERHUNTERS', 'DIAGNÓSTICO DA PARTIDA', 'PRINCIPAL PONTO DE ATENÇÃO', 'Operação sem stop', 'VOCÊ FEZ BEM',
         'O QUE VOCÊ PODERIA TER FEITO DIFERENTE', 'SEU HISTÓRICO', 'Apareceu em 3 das últimas 4 partidas.', 'LIÇÃO DO MENTOR', 'DESAFIO PARA A PRÓXIMA PARTIDA',
         'Na próxima partida, toda operação nasce com stop.']);
+      await t.ensureVisible(find.text('Avançado'));
+      await t.pump();
+      await t.tap(find.text('Avançado'));
+      await t.pump();
+      await t.ensureVisible(find.text('Lição avançada.'));
+      expect(find.text('Lição avançada.'), findsOneWidget);
+      expect(find.text('Stop é o cinto de segurança do trade.'), findsNothing);
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());
     });

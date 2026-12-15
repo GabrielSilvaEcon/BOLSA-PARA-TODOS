@@ -1351,7 +1351,8 @@ def _mentor_fim(q: Quem, pid: str, res: dict | None) -> dict | None:
     except Exception as e:
         banco.registrar_erro("api.mentor_hist", e)
     nivel = MT.nivel_por_partidas(len(h))
-    out = {**{k: v for k, v in m.items() if k != "licoes"}, "nivel": nivel, "licao": (m.get("licoes") or {}).get(nivel) or m.get("licao"), "padroes": MT.padroes(h)}
+    out = {**m, "nivel": nivel,   # licoes: as três versões, o jogador escolhe o nível na tela
+           "licao": (m.get("licoes") or {}).get(nivel) or m.get("licao"), "padroes": MT.padroes(h)}
     if len(_MENTOR_CACHE) > 2000:
         _MENTOR_CACHE.clear()
     _MENTOR_CACHE[ch] = out

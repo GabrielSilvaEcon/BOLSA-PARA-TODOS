@@ -332,7 +332,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
           child: Row(children: [
             Icon(Icons.info_rounded, color: Color(0xFF4FC3FF), size: 22),
             SizedBox(width: 8),
-            Expanded(child: Text('Placar = lucro das operações + bônus das linhas confirmadas. Vence o maior placar.', style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Colors.white))),
+            Expanded(child: Text('Placar = lucro das operações + bônus (linhas confirmadas e direção certa). Vence o maior placar.', style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Colors.white))),
           ]),
         ),
         if (r.velas.length > 2) ...[
@@ -441,7 +441,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
               _numero(Icons.bar_chart_rounded, 'LUCRO DAS OPERAÇÕES', (r.bruto ?? r.pnl) == null ? '—' : ResultadoPartida.moeda((r.bruto ?? r.pnl)! * _fase(0.0, 0.6)),
                   (r.bruto ?? r.pnl ?? 0) < 0 ? _vermelho : _verde),
               const SizedBox(width: 8),
-              _numero(Icons.star_rounded, 'BÔNUS DAS LINHAS', r.bonusPct == null ? '—' : '+${ResultadoPartida.num1(r.bonusPct! * _fase(0.15, 0.75), sinal: false)}%', const Color(0xFF4FC3FF),
+              _numero(Icons.star_rounded, 'BÔNUS DA ESTRATÉGIA', r.bonusPct == null ? '—' : '+${ResultadoPartida.num1(r.bonusPct! * _fase(0.15, 0.75), sinal: false)}%', const Color(0xFF4FC3FF),
                   nota: r.pnl == null ? null : 'placar ${ResultadoPartida.moeda(r.pnl!)}'),
               const SizedBox(width: 8),
               if (delta != null)
