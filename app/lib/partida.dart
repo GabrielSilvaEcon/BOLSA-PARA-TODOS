@@ -69,7 +69,7 @@ class _PartidaTelaState extends State<PartidaTela> {
   @override
   void initState() {
     super.initState();
-    Musica.partidaComecou(); // a música ambiente para durante a partida
+    Musica.partidaComecou(); // troca para a trilha de batalha
     // tela cheia durante a partida: some o cabeçalho e a barra de baixo do app e, no celular, as barras do sistema
     WidgetsBinding.instance.addPostFrameCallback((_) => modoJogo.value++);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);

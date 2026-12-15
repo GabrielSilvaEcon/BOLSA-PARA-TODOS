@@ -1,4 +1,5 @@
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -39,19 +40,20 @@ class Som {
   }
 }
 
-/// Trilha ambiente (assets/som/musica_ambiente.ogg, gerada por tools/som/gerar.py): toca em loop fora das partidas, com
-/// entrada e saída suaves de volume. Para quando uma partida COMEÇA de fato (não no matchmaking) e volta ao sair dela.
-/// Pausa quando o app vai para segundo plano. Nunca quebra o app: sem plugin (testes) ou sem áudio, fica muda.
+/// Trilha sonora CONTÍNUA do jogo: a ambiente (assets/som/musica_ambiente.ogg) fora das partidas e a de batalha
+/// (assets/som/musica_batalha.ogg, mais rápida) durante o Trade Game. Nunca para no meio: só troca de faixa com uma
+/// passagem suave (uma sobe enquanto a outra desce). Só se cala se a pessoa desligar a música em Minha conta ou se o
+/// app for para segundo plano (fechado/minimizado). Nunca quebra o app: sem plugin (testes) ou sem áudio, fica muda.
 class Musica with WidgetsBindingObserver {
   Musica._();
   static final _i = Musica._();
   static final ligada = ValueNotifier<bool>(true);
-  static const _volume = 0.28;
-  static AudioPlayer? _p;
+  static const _volAmb = 0.28, _volBat = 0.32;
+  static final Map<String, AudioPlayer> _p = {};
+  static final Map<String, double> _vol = {'ambiente': 0, 'batalha': 0};
   static int _partidas = 0; // partidas abertas agora (pode haver troca "jogar de novo")
   static bool _segundoPlano = false, _iniciada = false;
-  static double _vol = 0;
-  static int _geracao = 0; // cancela fades antigos
+  static int _geracao = 0; // cancela passagens antigas
 
   /// Chamar uma vez ao entrar no ambiente principal do jogo.
   static Future<void> iniciar() async {
@@ -74,7 +76,7 @@ class Musica with WidgetsBindingObserver {
     _atualizar();
   }
 
-  /// A partida efetiva começou / terminou (a tela de busca de adversário NÃO chama isto).
+  /// A partida efetiva começou / terminou (a tela de busca de adversário NÃO chama isto): troca para a trilha de batalha e volta.
   static void partidaComecou() {
     _partidas++;
     _atualizar();
@@ -87,42 +89,62 @@ class Musica with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
-    _segundoPlano = s != AppLifecycleState.resumed;
+    // "inactive" (aviso do sistema, barra de notificações, teclado, diálogo) NÃO cala a música: só sair do app de fato.
+    final fora = s == AppLifecycleState.paused || s == AppLifecycleState.hidden || s == AppLifecycleState.detached;
+    if (fora == _segundoPlano) return;
+    _segundoPlano = fora;
     _atualizar();
   }
 
-  static bool get _deveTocar => _iniciada && ligada.value && _partidas == 0 && !_segundoPlano;
+  static bool get _tocar => _iniciada && ligada.value && !_segundoPlano;
+  static String get _faixa => _partidas > 0 ? 'batalha' : 'ambiente';
+
+  static Future<AudioPlayer> _player(String f) async {
+    final j = _p[f];
+    if (j != null) return j;
+    await somMisturado();
+    final n = AudioPlayer();
+    _p[f] = n;
+    try {
+      await n.setAudioContext(_contexto);           // não disputa o foco de áudio com os efeitos nem com a mesa
+    } catch (_) {}
+    await n.setReleaseMode(ReleaseMode.loop);
+    await n.setVolume(0);
+    await n.play(AssetSource('som/musica_$f.ogg'), volume: 0);
+    return n;
+  }
 
   static Future<void> _atualizar() async {
     final g = ++_geracao;
     try {
-      if (_deveTocar) {
-        if (_p == null) {
-          await somMisturado();
-          _p = AudioPlayer();
-          await _p!.setReleaseMode(ReleaseMode.loop);
-          await _p!.setVolume(0);
-          await _p!.play(AssetSource('som/musica_ambiente.ogg'), volume: 0);
-          _vol = 0;
-        } else if (_p!.state != PlayerState.playing) {
-          await _p!.resume(); // continua de onde parou (não reinicia a música)
+      if (!_tocar) {
+        await Future.wait([for (final f in _p.keys) _fade(f, 0, g, 600)]);
+        if (g == _geracao && !_tocar) {
+          for (final x in _p.values) {
+            await x.pause();
+          }
         }
-        await _fade(_volume, g, 1500);
-      } else if (_p != null) {
-        await _fade(0, g, 700);
-        if (g == _geracao && !_deveTocar) await _p!.pause();
+        return;
       }
+      final atual = _faixa, outra = atual == 'batalha' ? 'ambiente' : 'batalha';
+      final p = await _player(atual);
+      if (p.state != PlayerState.playing) await p.resume(); // continua de onde parou (não reinicia)
+      await Future.wait([
+        _fade(atual, atual == 'batalha' ? _volBat : _volAmb, g, 1200),
+        if (_p.containsKey(outra)) _fade(outra, 0, g, 1200),
+      ]);
+      if (g == _geracao && _p[outra] != null && _faixa != outra) await _p[outra]!.pause();
     } catch (_) {}
   }
 
-  static Future<void> _fade(double alvo, int g, int ms) async {
+  static Future<void> _fade(String f, double alvo, int g, int ms) async {
     const passos = 15;
-    final ini = _vol;
+    final ini = _vol[f] ?? 0;
     for (var k = 1; k <= passos; k++) {
       if (g != _geracao) return;
-      _vol = ini + (alvo - ini) * k / passos;
+      _vol[f] = ini + (alvo - ini) * k / passos;
       try {
-        await _p?.setVolume(_vol);
+        await _p[f]?.setVolume(_vol[f]!);
       } catch (_) {}
       await Future<void>.delayed(Duration(milliseconds: ms ~/ passos));
     }
@@ -142,6 +164,99 @@ Future<void> somMisturado() async {
   if (_misturado) return;
   _misturado = true;
   try {
-    await AudioPlayer.global.setAudioContext(AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers).build());
+    await AudioPlayer.global.setAudioContext(_contexto);
   } catch (_) {}
+}
+
+final AudioContext _contexto = AudioContextConfig(focus: AudioContextConfigFocus.mixWithOthers).build();
+
+/// Som de "clique" em QUALQUER coisa tocável do app (botões, cartões, itens de lista, abas...), para a pessoa saber que
+/// o toque pegou. Fica por fora de todas as telas: num toque curto (sem arrastar), procura no ponto tocado algo que
+/// responde a toque e, se achar, toca o som. Arrastar/rolar não faz barulho. A mesa (página web) tem o próprio som.
+class ToqueComSom extends StatefulWidget {
+  const ToqueComSom({super.key, required this.child});
+  final Widget child;
+
+  @override
+  State<ToqueComSom> createState() => _ToqueComSomState();
+}
+
+class _ToqueComSomState extends State<ToqueComSom> {
+  final Map<int, (Offset, int)> _ini = {};
+
+  static bool tocavel(BuildContext ctx, Offset pos) {
+    final r = HitTestResult();
+    try {
+      WidgetsBinding.instance.hitTestInView(r, pos, View.of(ctx).viewId);
+    } catch (_) {
+      return false;
+    }
+    for (final e in r.path) {
+      final t = e.target;
+      if (t is RenderSemanticsGestureHandler && t.onTap != null) return true;
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: (e) {
+          _ini[e.pointer] = (e.position, DateTime.now().millisecondsSinceEpoch);
+          if (tocavel(context, e.position)) _onda(e.position);  // na hora do encostar: um anel de luz no ponto tocado
+        },
+        onPointerCancel: (e) => _ini.remove(e.pointer),
+        onPointerUp: (e) {
+          final i = _ini.remove(e.pointer);
+          if (i == null) return;
+          final (p0, t0) = i;
+          if ((e.position - p0).distance > 18 || DateTime.now().millisecondsSinceEpoch - t0 > 700) return;
+          if (tocavel(context, p0)) Som.tocar('toque', canal: 'toque');
+        },
+        child: Stack(children: [
+          widget.child,
+          for (final o in _ondas) Positioned(left: o.$1.dx - 36, top: o.$1.dy - 36, child: _Onda(key: o.$2)),
+        ]),
+      );
+
+  final List<(Offset, Key)> _ondas = [];
+  void _onda(Offset pos) {
+    final box = context.findRenderObject() as RenderBox?;
+    final local = box == null ? pos : box.globalToLocal(pos);
+    final k = UniqueKey();
+    setState(() => _ondas.add((local, k)));
+    Future<void>.delayed(const Duration(milliseconds: 420), () {
+      if (mounted) setState(() => _ondas.removeWhere((x) => x.$2 == k));
+    });
+  }
+}
+
+/// Anel que cresce e some (≈0,4 s): o sinal visual de "toquei aqui".
+class _Onda extends StatelessWidget {
+  const _Onda({super.key});
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 400),
+          builder: (_, v, __) => Opacity(
+            opacity: (1 - v) * 0.85,
+            child: Container(
+              width: 72,
+              height: 72,
+              alignment: Alignment.center,
+              child: Container(
+                width: 18 + 54 * v,
+                height: 18 + 54 * v,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: const Color(0xFF9FD0FF), width: 2.5 * (1 - v) + 0.5),
+                  color: const Color(0x339FD0FF),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
 }

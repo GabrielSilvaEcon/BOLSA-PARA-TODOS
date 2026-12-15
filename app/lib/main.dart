@@ -44,7 +44,7 @@ class TickerHuntersApp extends StatelessWidget {
       ),
       home: configurado ? const AberturaTela(depois: PortaDeEntrada()) : const _SemConfiguracao(),
       // tour guiado do primeiro acesso: fica por cima de tudo (inclusive das telas cheias, como a lição)
-      builder: (context, child) => Stack(children: [child ?? const SizedBox.shrink(), const TourCamada()]),
+      builder: (context, child) => ToqueComSom(child: Stack(children: [child ?? const SizedBox.shrink(), const TourCamada()])),
     );
   }
 }

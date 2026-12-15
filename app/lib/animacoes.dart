@@ -1,4 +1,3 @@
-import 'som.dart';
 import 'efeitos_home.dart';
 import 'dart:math';
 
@@ -52,8 +51,7 @@ class _PressionavelState extends State<Pressionavel> {
   void _descer() {
     setState(() => _baixo = true);
     if (widget.vibrar && widget.aoTocar != null) {
-      HapticFeedback.selectionClick();
-      Som.tocar('toque');
+      HapticFeedback.selectionClick(); // o som do toque vem do ToqueComSom (vale para todos os botões do app)
     }
   }
 
