@@ -7,6 +7,7 @@ import 'animacoes.dart';
 import 'compartilhar.dart';
 import 'confete.dart';
 import 'escudo.dart';
+import 'mentor_tela.dart';
 import 'relatorio.dart' show AnaliseDesenhos;
 
 const _ouro = Color(0xFFFFC93C);
@@ -515,8 +516,9 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
   @override
   Widget build(BuildContext context) {
     final temAnalise = widget.fim != null && widget.tela != null;
-    final raiox = _linhasRaiox();
-    final nomes = ['Resultado', 'Operações', if (temAnalise) 'Análise', if (raiox.isNotEmpty) 'Raio-X'];
+    final mentor = widget.fim?['mentor'] is Map ? widget.fim!['mentor'] as Map : null;   // servidor novo: Mentor no lugar do Raio-X
+    final raiox = mentor == null ? _linhasRaiox() : const <(String, String)>[];
+    final nomes = ['Resultado', 'Operações', if (temAnalise) 'Análise', if (mentor != null) 'Mentor' else if (raiox.isNotEmpty) 'Raio-X'];
     return PopScope(
       canPop: false,
       child: Scaffold(
@@ -536,7 +538,8 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                   _paginaResultado(context),
                   _pagina([const SizedBox(height: 10), _operacoes(context)]),
                   if (temAnalise) _pagina([const SizedBox(height: 10), AnaliseDesenhos(fim: widget.fim!, tela: widget.tela!)]),
-                  if (raiox.isNotEmpty) _pagina([const SizedBox(height: 10), _raiox(raiox)]),
+                  if (mentor != null) _pagina([const SizedBox(height: 10), MentorPartida(dados: mentor)])
+                  else if (raiox.isNotEmpty) _pagina([const SizedBox(height: 10), _raiox(raiox)]),
                 ],
               ),
               ),

@@ -1329,6 +1329,35 @@ def _com_solo(q: Quem, pid: str, op):
     raise HTTPException(409, "A partida está muito movimentada agora. Tente de novo.")
 
 
+_MENTOR_CACHE: dict = {}
+
+
+def _mentor_fim(q: Quem, pid: str, res: dict | None) -> dict | None:
+    """Aba Mentor: o diagnóstico da partida (calculado uma vez pelo motor) + a memória das últimas partidas da conta.
+    Banco: 1 leitura e, só na primeira vez de cada partida, 1 gravação (sis_estado "mentor_hist"); depois sai do cache do processo."""
+    m = (res or {}).get("mentor")
+    if not m:
+        return None
+    ch = (q.email, pid)
+    if ch in _MENTOR_CACHE:
+        return _MENTOR_CACHE[ch]
+    import mentor as MT
+    h = []
+    try:
+        doc = banco.sis_estado_ler(q.email, "mentor_hist") or {}
+        h, novo = MT.registrar(doc.get("h"), pid, m.get("tags") or [])
+        if novo:
+            banco.sis_estado_gravar(q.email, "mentor_hist", {"h": h})
+    except Exception as e:
+        banco.registrar_erro("api.mentor_hist", e)
+    nivel = MT.nivel_por_partidas(len(h))
+    out = {**{k: v for k, v in m.items() if k != "licoes"}, "nivel": nivel, "licao": (m.get("licoes") or {}).get(nivel) or m.get("licao"), "padroes": MT.padroes(h)}
+    if len(_MENTOR_CACHE) > 2000:
+        _MENTOR_CACHE.clear()
+    _MENTOR_CACHE[ch] = out
+    return out
+
+
 def _pagar_xp(q: Quem, pid: str, info: dict) -> dict:
     """XP da partida no progresso de estudo da conta, com as mesmas regras do app antigo (trader_battle_app._pagar_xp):
     uma vez por partida, só nas XP_PARTIDAS_DIA primeiras do dia, nunca TickerCoins. Falha aqui nunca derruba a partida."""
@@ -1414,7 +1443,7 @@ def _estado_solo(q: Quem, pid: str, d: dict, p: dict, cen: dict, marca: tuple | 
     out = {"id": pid, "fase": p["fase"], "tela": args}
     if fim:
         res = (p.get("resultados") or {}).get(TB._chave(1, q.email))
-        out["fim"] = {"resultado": res, "revelado": TB.revelacao(p, cen), "final": TB.resumo_final(p, q.email), "xp": d.get("xp_pago"), "adversario": TB.leitura_adversario(p, q.email)}
+        out["fim"] = {"resultado": res, "revelado": TB.revelacao(p, cen), "final": TB.resumo_final(p, q.email), "xp": d.get("xp_pago"), "adversario": TB.leitura_adversario(p, q.email), "mentor": _mentor_fim(q, pid, res)}
         if p.get("guerra"):
             out["guerra"] = {"match_id": p["guerra"]}
             import clan_guerra as CG
@@ -1888,7 +1917,8 @@ def _sala_resposta(pid: str, q: Quem, dados: dict | None = None) -> dict:
         out["fim"] = {"xp": _pagar_xp(q, pid, (v["final"] or {}).get("xp") or {}), "placar": (v["final"] or {}).get("placar"),
                       "trofeus": _trof_ultimo(q, pid),
                       # o que a tela de resultado do app lê (o mesmo da partida solo). Sem isto ela mostrava "ativo —", lucro "—", 0,0 pts e sempre "EMPATE TÉCNICO"
-                      "resultado": v.get("resultado"), "revelado": v.get("revelado"), "final": v.get("final"), "adversario": b.get("adversario")}
+                      "resultado": v.get("resultado"), "revelado": v.get("revelado"), "final": v.get("final"), "adversario": b.get("adversario"),
+                      "mentor": _mentor_fim(q, pid, v.get("resultado"))}
     return _com_etag(out)
 
 

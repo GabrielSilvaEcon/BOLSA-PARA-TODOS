@@ -1,0 +1,280 @@
+"""Mentor TickerHunters: diagnóstico educativo da partida, feito só com regras determinísticas sobre o que aconteceu de verdade.
+
+Entrada: as operações encerradas (trader_battle._fechar), os candles do replay (mesmo eixo de índices das operações), a estratégia
+declarada e o resultado da partida. Nada é inventado: cada achado guarda os números que o provam ("prova").
+Saída: cards para a aba Mentor + `tags` (comportamentos) que a memória de várias partidas usa (`padroes`).
+
+Princípios:
+- resultado financeiro e qualidade da execução são avaliados SEPARADAMENTE (quadrante lucro/prejuízo × boa/má execução);
+- saída antes do alvo só é apontada quando o preço DEPOIS chegou ao alvo; se o preço voltou contra, a saída é reconhecida como proteção;
+- nenhum desafio pede para segurar posição a qualquer custo.
+"""
+from __future__ import annotations
+
+NIVEIS = ("iniciante", "intermediario", "avancado")
+
+# ------------------------------------------------------------------------------------------------------------------------------------
+# achados por operação
+# ------------------------------------------------------------------------------------------------------------------------------------
+
+
+def _f(v: float, casas: int = 2) -> str:
+    return f"{v:,.{casas}f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def _depois(rep: list[dict], i: int) -> list[dict]:
+    return rep[i + 1:] if i is not None else []
+
+
+def _tocou(c: dict, preco: float, alta: bool, lado_alvo: bool) -> bool:
+    """O candle chegou ao preço? Alvo de compra / stop de venda: máxima; o contrário: mínima."""
+    return (c["h"] >= preco) if (alta == lado_alvo) else (c["l"] <= preco)
+
+
+def _achados_op(t: dict, rep: list[dict], est: dict, linhas_romp: list[float]) -> list[dict]:
+    out = []
+    alta = t["direcao"] == "alta"
+    lado = 1 if alta else -1
+    e, sai = float(t["entrada"]), float(t["saida"])
+    ret = lado * (sai - e) / e
+    n = t.get("n", 1)
+    alvo, stop = t.get("alvo"), t.get("stop")
+    pos = _depois(rep, t.get("i_saida"))
+
+    # plano contra a leitura declarada
+    decl = est.get("direcao")
+    if decl in ("alta", "baixa") and decl != t["direcao"]:
+        out.append({"id": "contra_plano", "neg": True, "op": n,
+                    "prova": f"Sua estratégia previa {decl}, mas a operação {n} foi {'de compra' if alta else 'de venda'}."})
+    elif decl in ("alta", "baixa"):
+        out.append({"id": "seguiu_plano", "neg": False, "op": n, "prova": f"A operação {n} seguiu a direção da sua estratégia ({decl})."})
+
+    # entrada antes do rompimento confirmado
+    if est.get("tipo") == "rompimento" and linhas_romp:
+        alvo_rp = min(linhas_romp, key=lambda x: abs(x - e))
+        if (alta and e < alvo_rp) or (not alta and e > alvo_rp):
+            out.append({"id": "precipitada", "neg": True, "op": n,
+                        "prova": f"Você entrou em {_f(e)} e o rompimento que você marcou estava em {_f(alvo_rp)}: o preço ainda não tinha rompido."})
+        else:
+            out.append({"id": "entrada_confirmada", "neg": False, "op": n, "prova": f"Você esperou o preço passar do rompimento em {_f(alvo_rp)} antes de entrar."})
+
+    # stop
+    if not t.get("com_stop"):
+        out.append({"id": "sem_stop", "neg": True, "op": n, "prova": f"A operação {n} ficou aberta sem stop."})
+    elif t.get("afrouxou"):
+        ini = t.get("stop_ini")
+        out.append({"id": "stop_afastado", "neg": True, "op": n,
+                    "prova": f"O stop da operação {n} começou em {_f(ini)} e foi afastado {t['afrouxou']} vez(es), até {_f(stop)}." if ini is not None and stop is not None
+                    else f"O stop da operação {n} foi afastado {t['afrouxou']} vez(es)."})
+    else:
+        out.append({"id": "stop_respeitado", "neg": False, "op": n,
+                    "prova": "Seu stop foi executado no nível planejado: a perda ficou limitada." if t.get("motivo") == "stop"
+                    else f"A operação {n} teve stop o tempo todo e você não o afastou."})
+
+    # relação risco/retorno planejada
+    if stop is not None and alvo is not None and abs(e - stop) > 0:
+        rr = abs(alvo - e) / abs(e - stop)
+        if rr < 1:
+            out.append({"id": "rr_baixo", "neg": True, "op": n, "rr": round(rr, 2),
+                        "prova": f"Na operação {n}, o alvo estava a {_f(abs(alvo - e))} e o stop a {_f(abs(e - stop))}: arriscou mais do que buscava ganhar (1 : {_f(rr, 1)})."})
+        elif rr >= 1.5:
+            out.append({"id": "rr_bom", "neg": False, "op": n, "rr": round(rr, 2),
+                        "prova": f"Na operação {n}, o alvo era {_f(rr, 1)} vezes o risco até o stop."})
+
+    # saída
+    motivo = t.get("motivo")
+    if motivo == "alvo":
+        out.append({"id": "alvo_atingido", "neg": False, "op": n, "prova": f"A operação {n} saiu no alvo que você planejou ({_f(sai)})."})
+    elif motivo == "manual" and alvo is not None and ret > 0:
+        chegou = next((k for k, c in enumerate(pos) if _tocou(c, alvo, alta, True)), None)
+        voltou = next((k for k, c in enumerate(pos) if (c["l"] <= e if alta else c["h"] >= e)), None)
+        if chegou is not None and (voltou is None or chegou < voltou):
+            out.append({"id": "saida_antecipada", "neg": True, "op": n,
+                        "prova": f"Você saiu em {_f(sai)} ({_f(ret * 100, 1)}%). Depois, o preço chegou ao seu alvo em {_f(alvo)} ({_f(lado * (alvo - e) / e * 100, 1)}%)."})
+        elif voltou is not None:
+            out.append({"id": "saida_protegeu", "neg": False, "op": n,
+                        "prova": f"Você saiu em {_f(sai)} com lucro antes do alvo, e depois o preço voltou até a sua entrada ({_f(e)}): a saída protegeu o ganho."})
+    elif motivo == "manual" and ret > 0 and pos:
+        melhor = max(c["h"] for c in pos) if alta else min(c["l"] for c in pos)
+        extra = lado * (melhor - sai) / e
+        if extra > abs(ret) and extra > 0.003:
+            out.append({"id": "oportunidade", "neg": True, "op": n,
+                        "prova": f"Depois da sua saída em {_f(sai)}, o preço ainda andou mais {_f(extra * 100, 1)}% a seu favor (até {_f(melhor)})."})
+    return out
+
+
+# ------------------------------------------------------------------------------------------------------------------------------------
+# textos (variam com o nível; o "como" é sempre prático)
+# ------------------------------------------------------------------------------------------------------------------------------------
+TXT = {
+    "saida_antecipada": {"titulo": "Saída antes do alvo",
+                         "porque": "Sair antes do plano corta o ganho que a sua própria análise previa. Repetido, isso deixa o lucro médio menor que a perda média.",
+                         "como": "Antes de encerrar, pergunte: a razão da entrada ainda vale? Se vale, deixe o alvo trabalhar. Se mudou, saia sem culpa.",
+                         "desafio": "Na próxima partida, só encerre antes do alvo se algo do gráfico invalidar a sua estratégia."},
+    "stop_afastado": {"titulo": "Stop afastado durante a operação",
+                      "porque": "Afastar o stop é aceitar uma perda maior do que a planejada. É o erro que mais destrói contas.",
+                      "como": "Stop só se move a favor (para proteger lucro), nunca contra.",
+                      "desafio": "Na próxima partida, não afaste nenhum stop: se quiser mexer, só para perto da entrada ou a favor."},
+    "sem_stop": {"titulo": "Operação sem stop",
+                 "porque": "Sem stop, não existe limite para a perda: um movimento contra pode levar muito mais do que você imagina.",
+                 "como": "Defina o stop junto com a entrada, no ponto onde a sua ideia deixa de fazer sentido.",
+                 "desafio": "Na próxima partida, toda operação nasce com stop."},
+    "precipitada": {"titulo": "Entrada antes da confirmação",
+                    "porque": "Num rompimento, entrar antes do preço passar a linha é apostar num sinal que ainda não aconteceu.",
+                    "como": "Espere o preço fechar além da linha de rompimento; uma ordem stop de entrada faz isso por você.",
+                    "desafio": "Na próxima partida de rompimento, entre só depois que o preço passar a linha marcada."},
+    "contra_plano": {"titulo": "Operação contra a própria estratégia",
+                     "porque": "Mudar de direção no meio do jogo sem um motivo no gráfico transforma a estratégia em palpite.",
+                     "como": "Se o mercado mudou, anote para si o motivo antes de operar ao contrário. Sem motivo claro, siga o plano ou fique de fora.",
+                     "desafio": "Na próxima partida, opere só na direção da estratégia que você escolheu."},
+    "rr_baixo": {"titulo": "Risco maior que o retorno",
+                 "porque": "Com o alvo mais perto que o stop, você precisa acertar muito mais vezes do que erra para não perder dinheiro.",
+                 "como": "Busque alvos pelo menos do tamanho do risco até o stop (1 : 1 ou melhor).",
+                 "desafio": "Na próxima partida, coloque o alvo pelo menos tão longe quanto o stop."},
+    "oportunidade": {"titulo": "O movimento continuou depois da saída",
+                     "porque": "Vale conferir se a saída estava no plano ou foi ansiedade.",
+                     "como": "Defina um alvo ao entrar: ele diz até onde a sua leitura vai, e evita sair só por medo de devolver o lucro.",
+                     "desafio": "Na próxima partida, entre já com um alvo definido."},
+    "limite": {"titulo": "Limite de perda atingido",
+               "porque": "Chegar ao limite de perda da partida mostra exposição alta demais para o movimento do ativo.",
+               "como": "Use valores menores por operação e stops mais próximos: perder pouco quando erra mantém você no jogo.",
+               "desafio": "Na próxima partida, use no máximo metade do valor que você usou nesta."},
+}
+BOM = {"alvo_atingido": "Saiu no alvo planejado: disciplina de saída.", "stop_respeitado": "Stop definido e respeitado: risco sob controle.",
+       "entrada_confirmada": "Esperou a confirmação do rompimento para entrar.", "saida_protegeu": "Saída que protegeu o lucro antes de o preço voltar.",
+       "seguiu_plano": "Operou na direção da sua estratégia.", "rr_bom": "Planejou um ganho maior que o risco."}   # em ordem de importância
+LICAO = {
+    "iniciante": {"risco": "Stop é o cinto de segurança do trade: você define antes onde vai sair se errar. Assim, um erro nunca vira um desastre.",
+                  "saida": "Plano é: onde entro, onde saio se errar (stop) e onde saio se acertar (alvo). Seguir o plano vale mais que adivinhar.",
+                  "plano": "Escolha uma ideia (subir ou cair), espere o sinal e só então entre. Trocar de ideia no meio costuma sair caro.",
+                  "ok": "Você seguiu o seu plano. Repetir esse processo é o que faz alguém ganhar com o tempo."},
+    "intermediario": {"risco": "Controle o tamanho da perda antes de pensar no ganho: stop fixo e alvo pelo menos do tamanho do risco (1 : 1 ou mais).",
+                      "saida": "O resultado de muitas operações depende da relação entre o ganho médio e a perda média. Sair cedo dos ganhos e tarde das perdas inverte essa conta.",
+                      "plano": "Estratégia é um conjunto de regras: direção, gatilho de entrada, stop e alvo. Mudar uma delas no meio, sem um sinal, quebra a vantagem estatística.",
+                      "ok": "Boa execução: planejou, respeitou stop e alvo. Mantenha o processo mesmo nas partidas de prejuízo."},
+    "avancado": {"risco": "Expectativa = acerto × ganho médio − erro × perda média. Afastar stop ou operar sem ele aumenta a cauda de perda e piora a expectativa mesmo com bom acerto.",
+                 "saida": "Saídas discricionárias antes do alvo reduzem o R médio por trade. Meça: quanto das suas saídas manuais teria chegado ao alvo?",
+                 "plano": "Consistência: as entradas precisam vir do mesmo gatilho para que o resultado mostre se a estratégia funciona. Entradas fora do gatilho misturam amostras.",
+                 "ok": "Execução consistente. O próximo passo é otimizar a eficiência: entrar mais perto do invalidante e dimensionar a posição pelo risco."},
+}
+_GRUPO = {"saida_antecipada": "saida", "oportunidade": "saida", "stop_afastado": "risco", "sem_stop": "risco", "rr_baixo": "risco", "limite": "risco",
+          "precipitada": "plano", "contra_plano": "plano"}
+_PRIORIDADE = ["stop_afastado", "limite", "sem_stop", "contra_plano", "precipitada", "saida_antecipada", "rr_baixo", "oportunidade"]
+
+
+def nivel_por_partidas(n: int) -> str:
+    """Nível de explicação pelo número de partidas já analisadas pelo Mentor (sem consulta extra ao banco)."""
+    return "iniciante" if n < 5 else ("intermediario" if n < 30 else "avancado")
+
+
+# ------------------------------------------------------------------------------------------------------------------------------------
+# diagnóstico da partida
+# ------------------------------------------------------------------------------------------------------------------------------------
+def diagnosticar(trades: list[dict], rep: list[dict], est: dict | None, res: dict | None = None, nivel: str = "iniciante") -> dict:
+    est, res = est or {}, res or {}
+    if nivel not in NIVEIS:
+        nivel = "iniciante"
+    if not trades:
+        return {"v": 1, "nivel": nivel, "suficiente": False, "tags": ["sem_operacao"], "quadrante": None,
+                "diagnostico": "Nenhuma operação foi executada nesta partida, então não há decisões de entrada e saída para analisar.",
+                "atencao": None, "bem": [], "diferente": [],
+                "licao": "Ficar de fora também é uma decisão válida quando o gráfico não mostra o seu sinal. Mas, para treinar, procure ao menos uma entrada que siga a sua estratégia.",
+                "desafio": "Na próxima partida, faça pelo menos uma operação com stop e alvo definidos."}
+    linhas_romp = [float(n["preco"]) for n in ((est.get("marcas") or {}).get("niveis") or []) if n.get("papel") == "rompimento" and n.get("preco") is not None]
+    ach = []
+    for t in trades:
+        if t.get("i_saida") is None or t.get("entrada") in (None, 0):
+            continue
+        ach += _achados_op(t, rep, est, linhas_romp)
+    if res.get("limite_atingido"):
+        ach.append({"id": "limite", "neg": True, "op": None, "prova": "Você atingiu o limite de perda da partida e as novas entradas foram bloqueadas."})
+    if not ach:
+        return {"v": 1, "nivel": nivel, "suficiente": False, "tags": ["sem_dados"], "quadrante": None,
+                "diagnostico": "Esta partida não tem dados suficientes para um diagnóstico confiável.", "atencao": None, "bem": [], "diferente": [],
+                "licao": LICAO[nivel]["saida"], "desafio": "Na próxima partida, entre com stop e alvo definidos para o Mentor conseguir avaliar a execução."}
+
+    negs = [a for a in ach if a["neg"]]
+    poss = [a for a in ach if not a["neg"]]
+    fin = res.get("fin") or {}
+    lucro = fin.get("pnl_bruto", fin.get("pnl"))
+    if lucro is None:
+        lucro = sum((1 if t["direcao"] == "alta" else -1) * (t["saida"] - t["entrada"]) / t["entrada"] for t in trades)
+    graves = [a for a in negs if a["id"] in ("stop_afastado", "sem_stop", "contra_plano", "precipitada", "limite")]
+    boa = not graves and len(poss) >= len(negs)
+    ganhou = lucro > 0
+    quad = ("lucro" if ganhou else "prejuizo") + "_" + ("boa" if boa else "ma")
+    frase = {
+        "lucro_boa": "Lucro com boa execução: você ganhou seguindo o próprio plano. É assim que o resultado se repete.",
+        "lucro_ma": "Você lucrou, mas a execução teve falhas. Ganhar desta vez não quer dizer que a decisão foi boa: o mesmo comportamento pode custar caro na próxima.",
+        "prejuizo_boa": "Prejuízo com boa execução: você respeitou o plano e limitou a perda. Isso faz parte do jogo, e a disciplina foi o ponto alto.",
+        "prejuizo_ma": "Prejuízo com falhas de execução: corrigir os pontos abaixo é o caminho mais rápido para melhorar.",
+    }[quad]
+    if not ganhou and lucro == 0:
+        frase = frase.replace("Prejuízo", "Resultado zerado", 1)
+
+    principal = None
+    for pid in _PRIORIDADE:
+        principal = next((a for a in negs if a["id"] == pid), None)
+        if principal:
+            break
+    atencao = None
+    if principal:
+        tx = TXT[principal["id"]]
+        atencao = {"id": principal["id"], "titulo": tx["titulo"], "o_que": principal["prova"], "porque": tx["porque"], "como": tx["como"]}
+    vistos, bem = set(), []
+    _ord = list(BOM)
+    for a in sorted(poss, key=lambda a: _ord.index(a["id"])):
+        if a["id"] in vistos:
+            continue
+        vistos.add(a["id"])
+        bem.append({"id": a["id"], "titulo": BOM[a["id"]], "texto": a["prova"]})
+    diferente = [{"id": a["id"], "titulo": TXT[a["id"]]["titulo"], "texto": a["prova"]} for a in negs if a is not principal][:3]
+    grupo = _GRUPO.get(principal["id"]) if principal else "ok"
+    return {"v": 1, "nivel": nivel, "suficiente": True, "quadrante": quad, "diagnostico": frase, "atencao": atencao, "bem": bem[:4], "diferente": diferente,
+            "licao": LICAO[nivel][grupo or "ok"], "licoes": {n: LICAO[n][grupo or "ok"] for n in NIVEIS}, "desafio": TXT[principal["id"]]["desafio"] if principal else "Na próxima partida, repita o processo: entrada com stop e alvo, sem afastar o stop.",
+            "tags": sorted({a["id"] for a in negs} | ({"boa_execucao"} if boa else set()))}
+
+
+# ------------------------------------------------------------------------------------------------------------------------------------
+# memória de comportamento (várias partidas)
+# ------------------------------------------------------------------------------------------------------------------------------------
+HIST_MAX = 10
+JANELA = 5
+_NOME_HABITO = {"saida_antecipada": "encerrar operações antes do alvo planejado", "stop_afastado": "afastar o stop durante a operação",
+                "sem_stop": "operar sem stop", "precipitada": "entrar antes da confirmação", "contra_plano": "operar contra a própria estratégia",
+                "rr_baixo": "arriscar mais do que busca ganhar", "oportunidade": "sair antes de o movimento terminar", "limite": "chegar ao limite de perda"}
+
+
+def registrar(hist: list | None, pid: str, tags: list[str]) -> tuple[list, bool]:
+    """Acrescenta a partida `pid` ao histórico (no máximo HIST_MAX). Idempotente: a mesma partida nunca entra duas vezes."""
+    h = [x for x in (hist or []) if isinstance(x, dict) and x.get("pid")]
+    if any(x["pid"] == pid for x in h):
+        return h, False
+    h.append({"pid": pid, "tags": sorted(set(tags or []))})
+    return h[-HIST_MAX:], True
+
+
+def padroes(hist: list | None) -> dict:
+    """Hábitos (comportamento em 2+ das últimas JANELA partidas com dados) e evolução (erro que sumiu nas 2 últimas depois de aparecer antes)."""
+    h = [x for x in (hist or []) if not set(x.get("tags") or []) & {"sem_operacao", "sem_dados"}]
+    ult = h[-JANELA:]
+    out = {"partidas": len(ult), "habitos": [], "evolucao": []}
+    if len(ult) < 3:
+        return out
+    cont = {}
+    for x in ult:
+        for t in x["tags"]:
+            if t in _NOME_HABITO:
+                cont[t] = cont.get(t, 0) + 1
+    for t, c in sorted(cont.items(), key=lambda kv: -kv[1]):
+        if c >= 2 and t in {y for x in ult[-2:] for y in x["tags"]}:
+            out["habitos"].append({"id": t, "vezes": c, "de": len(ult),
+                                   "texto": f"Percebi que você costuma {_NOME_HABITO[t]}: apareceu em {c} das últimas {len(ult)} partidas analisadas. Vamos trabalhar isso?"})
+    recentes = {y for x in ult[-2:] for y in x["tags"]}
+    antes = [x for x in ult[:-2]]
+    for t in _NOME_HABITO:
+        if sum(1 for x in antes if t in x["tags"]) >= 2 and t not in recentes and len(ult) >= 4:
+            out["evolucao"].append({"id": t, "texto": f"Evolução: você parou de {_NOME_HABITO[t]} nas duas últimas partidas. Continue assim!"})
+    if not out["evolucao"] and len(ult) >= 2 and all("boa_execucao" in x["tags"] for x in ult[-2:]):
+        out["evolucao"].append({"id": "boa_execucao", "texto": "Duas partidas seguidas com boa execução. Disciplina é hábito, e você está construindo o seu."})
+    return out

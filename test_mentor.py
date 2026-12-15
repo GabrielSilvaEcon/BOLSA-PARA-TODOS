@@ -1,0 +1,128 @@
+"""Mentor: diagnóstico determinístico da partida e memória de comportamento."""
+import mentor as MT
+import trader_battle as TB
+
+
+def velas(precos):
+    return [{"o": p, "h": p + 0.2, "l": p - 0.2, "c": p} for p in precos]
+
+
+def op(**k):
+    base = {"n": 1, "direcao": "alta", "entrada": 100.0, "i_entrada": 0, "i_exc": 1, "saida": 101.0, "i_saida": 2, "motivo": "manual", "com_stop": True,
+            "stop": 98.0, "alvo": 103.0, "stop_ini": 98.0, "alvo_ini": 103.0, "afrouxou": 0}
+    base.update(k)
+    return base
+
+
+EST = {"direcao": "alta", "tipo": "continuacao", "marcas": {}}
+
+
+def ids(d, campo):
+    return [x["id"] for x in d[campo]] if isinstance(d[campo], list) else (d[campo] or {}).get("id")
+
+
+def test_1_saiu_antes_e_o_preco_chegou_ao_alvo():
+    d = MT.diagnosticar([op()], velas([100, 100.5, 101, 102, 103.5]), EST, {"fin": {"pnl_bruto": 10}})
+    assert d["atencao"]["id"] == "saida_antecipada" and "103" in d["atencao"]["o_que"]
+    assert "saida_antecipada" in d["tags"]
+
+
+def test_2_saida_antes_do_alvo_que_protegeu_o_lucro_nao_e_erro():
+    d = MT.diagnosticar([op()], velas([100, 100.5, 101, 99.5, 98]), EST, {"fin": {"pnl_bruto": 10}})
+    assert "saida_antecipada" not in d["tags"] and "saida_protegeu" in ids(d, "bem")
+
+
+def test_3_stop_afastado_e_o_ponto_principal():
+    d = MT.diagnosticar([op(afrouxou=2, stop=96.0, saida=96.0, motivo="stop")], velas([100, 98, 97, 96]), EST, {"fin": {"pnl_bruto": -40}})
+    assert d["atencao"]["id"] == "stop_afastado" and "98,00" in d["atencao"]["o_que"] and d["quadrante"] == "prejuizo_ma"
+
+
+def test_4_stop_respeitado_e_reconhecido():
+    d = MT.diagnosticar([op(saida=98.0, motivo="stop", alvo=104.0)], velas([100, 99, 98]), EST, {"fin": {"pnl_bruto": -20}})
+    assert "stop_respeitado" in ids(d, "bem") and d["quadrante"] == "prejuizo_boa"
+
+
+def test_5_entrada_antes_do_rompimento():
+    est = {"direcao": "alta", "tipo": "rompimento", "marcas": {"niveis": [{"papel": "rompimento", "preco": 101.0}]}}
+    d = MT.diagnosticar([op(motivo="alvo", saida=103.0)], velas([100, 101, 103]), est, {"fin": {"pnl_bruto": 30}})
+    assert "precipitada" in d["tags"] and d["quadrante"] == "lucro_ma"
+
+
+def test_6_seguiu_a_estrategia():
+    est = {"direcao": "alta", "tipo": "rompimento", "marcas": {"niveis": [{"papel": "rompimento", "preco": 99.0}]}}
+    d = MT.diagnosticar([op(motivo="alvo", saida=103.0)], velas([100, 101, 103]), est, {"fin": {"pnl_bruto": 30}})
+    assert d["quadrante"] == "lucro_boa" and d["atencao"] is None
+    assert {"entrada_confirmada", "alvo_atingido", "seguiu_plano"} <= set(ids(d, "bem"))
+
+
+def test_7_lucro_com_ma_execucao():
+    d = MT.diagnosticar([op(com_stop=False, stop=None, stop_ini=None, saida=102.0)], velas([100, 101, 102]), EST, {"fin": {"pnl_bruto": 20}})
+    assert d["quadrante"] == "lucro_ma" and d["atencao"]["id"] == "sem_stop" and "não quer dizer" in d["diagnostico"]
+
+
+def test_8_prejuizo_com_boa_execucao():
+    d = MT.diagnosticar([op(saida=98.0, motivo="stop", alvo=104.0)], velas([100, 99, 98]), EST, {"fin": {"pnl_bruto": -20}})
+    assert d["quadrante"] == "prejuizo_boa" and "disciplina" in d["diagnostico"]
+
+
+def test_9_erro_repetido_vira_habito():
+    h = []
+    for i, tags in enumerate([["saida_antecipada"], ["saida_antecipada"], ["boa_execucao"], ["saida_antecipada"]]):
+        h, _ = MT.registrar(h, f"p{i}", tags)
+    p = MT.padroes(h)
+    assert p["habitos"][0]["id"] == "saida_antecipada" and "3 das últimas 4" in p["habitos"][0]["texto"]
+
+
+def test_10_evolucao_de_comportamento():
+    h = []
+    for i, tags in enumerate([["sem_stop"], ["sem_stop"], ["boa_execucao"], ["boa_execucao"]]):
+        h, _ = MT.registrar(h, f"p{i}", tags)
+    p = MT.padroes(h)
+    assert not p["habitos"] and p["evolucao"][0]["id"] == "sem_stop"
+
+
+def test_11_dados_insuficientes():
+    d = MT.diagnosticar([op(i_saida=None)], velas([100]), {}, {})
+    assert d["suficiente"] is False and d["atencao"] is None
+
+
+def test_12_sem_operacoes():
+    d = MT.diagnosticar([], velas([100, 101]), EST, {})
+    assert d["suficiente"] is False and "sem_operacao" in d["tags"] and d["desafio"]
+
+
+def test_historico_nao_duplica_a_mesma_partida_e_guarda_no_maximo_10():
+    h, novo = MT.registrar([], "x", ["a"])
+    h, novo2 = MT.registrar(h, "x", ["a"])
+    assert novo and not novo2 and len(h) == 1
+    for i in range(20):
+        h, _ = MT.registrar(h, f"p{i}", [])
+    assert len(h) == MT.HIST_MAX
+
+
+def test_licao_muda_com_o_nivel():
+    d = MT.diagnosticar([op(afrouxou=1, stop=96.0)], velas([100, 99, 101]), EST, {})
+    assert len({d["licoes"][n] for n in MT.NIVEIS}) == 3
+    assert MT.nivel_por_partidas(0) == "iniciante" and MT.nivel_por_partidas(10) == "intermediario" and MT.nivel_por_partidas(50) == "avancado"
+
+
+def test_motor_registra_stop_afastado_na_operacao():
+    st = {"pos": None, "pend": None, "trades": [], "bloq": False, "ignoradas": 0, "limite_x": 1.0}
+    TB._aplicar(st, {"tipo": "mercado", "direcao": "alta", "stop": 98.0, "alvo": 104.0}, 100.0, 1)
+    TB._aplicar(st, {"tipo": "mover_stop", "preco": 97.0}, 99.0, 2)
+    TB._aplicar(st, {"tipo": "mover_stop", "preco": 99.5}, 101.0, 3)    # a favor: não conta
+    TB._aplicar(st, {"tipo": "encerrar"}, 101.0, 4)
+    t = st["trades"][0]
+    assert t["afrouxou"] == 1 and t["stop_ini"] == 98.0 and t["stop"] == 99.5 and t["alvo"] == 104.0
+
+
+def test_partida_real_do_motor_ja_sai_com_o_mentor():
+    import test_trader_corrida as TC
+    import trader_dados as TD
+    p, cen = TC.partida()
+    TB.salvar_estrategia(p, "eu@x.com", {"direcao": "alta", "tipo": "continuacao", "confianca": 3}, None, 0, 1002.0)
+    TB.iniciar_replay(p, "eu@x.com", 1002.0)
+    TB.registrar_acao(p, cen, "eu@x.com", {"aid": "a1", "tipo": "mercado", "direcao": "alta", "q": 100}, 1002.0 + 2 * TB.SEG_POR_CANDLE + 0.1)
+    TB.avancar(p, 1002.0 + TB.cfg_de(p)["t_replay_s"] + 1, TD.por_id([cen]))
+    m = p["resultados"]["1:eu@x.com"]["mentor"]
+    assert m and m["suficiente"] and m["diagnostico"] and m["desafio"] and "sem_stop" in m["tags"]

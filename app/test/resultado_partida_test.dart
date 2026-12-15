@@ -128,6 +128,32 @@ void main() {
     }
   }
 
+  for (final tela in const [Size(390, 844), Size(360, 640)]) {
+    testWidgets('aba Mentor substitui o Raio-X (${tela.width.toInt()}x${tela.height.toInt()}): todos os cards, sem estourar', (t) async {
+      final fim = {
+        ..._fim(meu: 50, rival: 30),
+        'mentor': {
+          'diagnostico': 'Você lucrou, mas a execução teve falhas.',
+          'atencao': {'titulo': 'Operação sem stop', 'o_que': 'A operação 1 ficou aberta sem stop.', 'porque': 'Sem stop não há limite.', 'como': 'Defina o stop junto.'},
+          'bem': [{'titulo': 'Operou na direção da sua estratégia.', 'texto': 'A operação 1 seguiu a alta.'}],
+          'diferente': [{'titulo': 'Risco maior que o retorno', 'texto': 'Alvo a 1,00 e stop a 2,00.'}],
+          'padroes': {'habitos': [{'texto': 'Apareceu em 3 das últimas 4 partidas.'}], 'evolucao': [{'texto': 'Você parou de afastar o stop.'}]},
+          'licao': 'Stop é o cinto de segurança do trade.',
+          'desafio': 'Na próxima partida, toda operação nasce com stop.',
+        },
+      };
+      final r = ResultadoPartida.de(fim, _tela());
+      await _mostra(t, r, tela, fim: fim);
+      expect(find.text('Raio-X'), findsNothing);
+      await _aba(t, 'Mentor');
+      await _ve(t, ['MENTOR TICKERHUNTERS', 'DIAGNÓSTICO DA PARTIDA', 'PRINCIPAL PONTO DE ATENÇÃO', 'Operação sem stop', 'VOCÊ FEZ BEM',
+        'O QUE VOCÊ PODERIA TER FEITO DIFERENTE', 'SEU HISTÓRICO', 'Apareceu em 3 das últimas 4 partidas.', 'LIÇÃO DO MENTOR', 'DESAFIO PARA A PRÓXIMA PARTIDA',
+        'Na próxima partida, toda operação nasce com stop.']);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    });
+  }
+
   testWidgets('deslizar para o lado troca de página; sem dados de análise a tela tem duas páginas', (t) async {
     final r = ResultadoPartida.de(_fim(meu: 50, rival: 30), _tela());
     await _mostra(t, r, const Size(390, 844), analise: false);
