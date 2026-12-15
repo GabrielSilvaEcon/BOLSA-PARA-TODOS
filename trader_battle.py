@@ -1347,14 +1347,16 @@ def _lado_ok(direcao: str, campo: str, preco: float, ref: float) -> bool:
 def _abrir(st: dict, direcao: str, preco: float, i_ent: int, i_exc: int, tipo: str, stop, alvo) -> None:
     """i_ent: candle onde fica o marcador de entrada; i_exc: primeiro candle que conta para a excursão da operação."""
     st["pos"] = {"direcao": direcao, "entrada": float(preco), "i_entrada": i_ent, "i_exc": i_exc, "tipo_entrada": tipo, "stop": stop, "alvo": alvo,
-                 "com_stop": stop is not None}
+                 "com_stop": stop is not None, "stop_ini": stop, "alvo_ini": alvo, "afrouxou": 0}
 
 
 def _fechar(st: dict, preco: float, indice: int, motivo: str) -> None:
     pos = st["pos"]
     ret = _lado(pos["direcao"]) * (preco - pos["entrada"]) / pos["entrada"]
     st["trades"].append({"n": len(st["trades"]) + 1, "direcao": pos["direcao"], "entrada": pos["entrada"], "i_entrada": pos["i_entrada"], "i_exc": pos["i_exc"],
-                         "tipo_entrada": pos["tipo_entrada"], "saida": float(preco), "i_saida": indice, "motivo": motivo, "ret": ret, "com_stop": pos["com_stop"]})
+                         "tipo_entrada": pos["tipo_entrada"], "saida": float(preco), "i_saida": indice, "motivo": motivo, "ret": ret, "com_stop": pos["com_stop"],
+                         # para o Mentor: o plano de saída que valia no fim e o primeiro, e quantas vezes o stop foi afastado (mais risco)
+                         "stop": pos.get("stop"), "alvo": pos.get("alvo"), "stop_ini": pos.get("stop_ini"), "alvo_ini": pos.get("alvo_ini"), "afrouxou": pos.get("afrouxou", 0)})
     st["pos"] = None
     if sum(t["ret"] for t in st["trades"]) <= -st["limite_x"] + EPS_X:             # limite de perda atingido (o prejuízo realizado NÃO é truncado nem apagado)
         st["bloq"] = True
@@ -1397,6 +1399,12 @@ def _aplicar(st: dict, a: dict, px: float, i: int) -> None:
         if o is None or not _lado_ok(o["direcao"], campo, a["preco"], px if st["pos"] else o["preco"]):
             st["ignoradas"] += 1
             return
+        if campo == "stop" and st["pos"] and o.get("stop") is not None and _lado(o["direcao"]) * (a["preco"] - o["stop"]) < 0:
+            o["afrouxou"] = o.get("afrouxou", 0) + 1                           # stop afastado da entrada: aceitou perder mais do que tinha planejado
+        if st["pos"] and o.get("stop_ini") is None and campo == "stop":
+            o["stop_ini"] = a["preco"]
+        if st["pos"] and o.get("alvo_ini") is None and campo == "alvo":
+            o["alvo_ini"] = a["preco"]
         o[campo] = a["preco"]
         if campo == "stop" and st["pos"]:
             st["pos"]["com_stop"] = True
@@ -1786,6 +1794,11 @@ def _fechar_rodada_mesa(p: dict, cenario: dict) -> None:
             res = avaliar_mesa(cen_r, p["estrategias"][k], sim["trades"])
             res["fin"] = financeiro_mesa(sim["trades"], _stake(p, r, j))
         res["limite_atingido"] = bool(sim["bloq"])
+        try:                                                                   # Mentor: diagnóstico da partida calculado UMA vez, junto do resultado
+            import mentor as MT
+            res["mentor"] = MT.diagnosticar(sim["trades"], cen_r["candles"][cen_r["n_analise"]:], p["estrategias"][k], res)
+        except Exception:
+            res["mentor"] = None
         p["resultados"][k] = res
         p["pontos"][j] = round(p["pontos"][j] + res["pontos"], 2)
         novo = True
