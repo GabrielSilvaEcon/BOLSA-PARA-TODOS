@@ -1329,6 +1329,37 @@ def _com_solo(q: Quem, pid: str, op):
     raise HTTPException(409, "A partida está muito movimentada agora. Tente de novo.")
 
 
+_AV_MESA: dict = {}
+
+
+def _avatares_mesa(q: Quem, pid: str, p: dict) -> dict:
+    """{rótulo do placar: {src, cor}}: o personagem atual de cada assento, para a mesa (iframe) desenhar no topo e no gráfico.
+    Lido uma vez por partida (cache do processo); quem não criou personagem ou é bot ganha um sorteado pelo nome. Nunca vai e-mail para a tela."""
+    ch = (q.email, pid)
+    if ch in _AV_MESA:
+        return _AV_MESA[ch]
+    out = {}
+    try:
+        import personagem as PG
+        import perfis as PF
+        rot = TB._rotulos(p, q.email)
+        for j in p.get("jogadores") or []:
+            cfg = None
+            if "@" in str(j):
+                try:
+                    cfg = PF.sanear(banco.sis_estado_ler(j, "perfil_jogador")).get("personagem")
+                except Exception:
+                    cfg = None
+            out[rot[j]] = {"src": PG.uri(cfg or PG.de_bot(str(rot[j]))), "cor": "#34E85E"}
+    except Exception as e:
+        banco.registrar_erro("api.avatares_mesa", e)
+        return {}
+    if len(_AV_MESA) > 2000:
+        _AV_MESA.clear()
+    _AV_MESA[ch] = out
+    return out
+
+
 _MENTOR_CACHE: dict = {}
 
 
@@ -1437,6 +1468,7 @@ def _estado_solo(q: Quem, pid: str, d: dict, p: dict, cen: dict, marca: tuple | 
         banco.registrar_erro("api.setups_solo_visao", e)
         pub = p
     args = TG.args_mesa(v, pub, d.get("estado") or {}, agora)
+    args["avatares"] = _avatares_mesa(q, pid, p)
     if fim and p.get("guerra"):
         import clan_guerra as CG
         if not CG.revelacao_liberada(p["guerra"]):              # ao terminar o gráfico a mesa mostraria o ativo: em guerra só depois do encerramento oficial
@@ -1653,7 +1685,7 @@ def _enxuga(out: dict, e: str | None, n: int | None, u: float | None, fk: str | 
         return {k: out[k] for k in ("estado", "id", "fase", "e", "emotes") if k in out} | {"sem_mudanca": True, "vol": {k: tela.get(k) for k in _VOLATEIS_TELA}}
     cs = tela["candles"]
     if n and u is not None and fk and fk == tela.get("fase_key") and 2 <= n <= len(cs) and abs(_soma_candle(cs[n - 2]) - u) < 1e-4:
-        t2 = {k: v for k, v in tela.items() if k != "candles"}
+        t2 = {k: v for k, v in tela.items() if k not in ("candles", "avatares")}   # avatares não mudam na partida: o app guarda os da resposta completa
         t2.update(candles_desde=n - 1, candles_cauda=cs[n - 1:], candles_total=len(cs))
         return {**out, "tela": t2}
     return out
@@ -1912,6 +1944,7 @@ def _sala_resposta(pid: str, q: Quem, dados: dict | None = None) -> dict:
         return b
     v, p = b["v"], b["p"]
     out = {"estado": "jogo", "id": pid, "fase": p["fase"], "tela": TG.args_mesa(v, p, {}, agora), "emotes": b.get("emotes") or []}
+    out["tela"]["avatares"] = _avatares_mesa(q, pid, p)
     if p["fase"] == "fim" and v.get("final"):
         _registrar_ranking(q, pid, p, v["final"], v.get("resultado"), ativo=(v.get("revelado") or {}).get("ticker") or "")
         _registrar_estatistica_sala(q, pid, v.get("resultado"))
