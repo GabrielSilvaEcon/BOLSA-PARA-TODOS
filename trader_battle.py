@@ -911,7 +911,11 @@ def _adversarios_mesa(p: dict, cenario: dict, agora: float, jog: str) -> list[di
                 import trader_qtd as TQ
                 aberto = TQ.aberto(st, st["preco_atual"]) / st["cap"] if st["cap"] else 0.0
             # resultado da rodada (realizado + aberto, em % da aposta), calculado só com o que já é público: entradas e saídas executadas
-            out.append({"rotulo": _rot(p, j, n), "ops": _ops_publicas(st, r[1], p.get("fase") == "fim"), "total_pct": round((sum(t["ret"] for t in st["trades"]) + aberto) * 100, 3)})
+            tot = sum(t["ret"] for t in st["trades"]) + aberto
+            a = {"rotulo": _rot(p, j, n), "ops": _ops_publicas(st, r[1], p.get("fase") == "fim"), "total_pct": round(tot * 100, 3)}
+            if qtd_de(p) and st.get("cap"):
+                a["total_val"] = round(tot * st["cap"], 2)          # corrida: o placar do topo mostra o resultado em T$
+            out.append(a)
     return out
 
 

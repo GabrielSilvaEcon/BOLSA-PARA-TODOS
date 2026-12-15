@@ -34,6 +34,9 @@ class EmotesPartidaState extends State<EmotesPartida> {
   final _baloes = <_Balao>[];
   int _idBalao = 0;
 
+  /// Abre/fecha a lista (chamado pelo botão de emotes da barra da mesa).
+  void alternar() => setState(() => _aberto = !_aberto);
+
   void receber(List lista) {
     var maior = _visto;
     for (final x in lista) {
@@ -95,7 +98,8 @@ class EmotesPartidaState extends State<EmotesPartida> {
         bottom: 0,
         child: Center(
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Semantics(
+            Offstage(                        // o botão agora fica na barra da mesa (meio); aqui só a lista
+              child: Semantics(
               button: true,
               label: 'Emotes',
               child: Pressionavel(
@@ -116,7 +120,7 @@ class EmotesPartidaState extends State<EmotesPartida> {
                   ),
                 ),
               ),
-            ),
+            )),
             if (_aberto) ...[
               const SizedBox(width: Ds.e8),
               Container(

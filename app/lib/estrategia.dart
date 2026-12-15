@@ -8,8 +8,8 @@ import 'grafico/grafico.dart';
 import 'grafico/modelo.dart';
 
 /// Fase da estratégia do Trade Battle, feita no próprio app: o gráfico real (sem nome nem data), as ferramentas de desenho
-/// e a leitura Subir · Aguardar · Cair. Os desenhos vão junto com a estratégia e, no fim, o servidor confere cada um
-/// contra o que o preço fez (30% da nota; a operação vale 70%). Desenhar é opcional.
+/// e a leitura Subir · Cair. Os desenhos vão junto com a estratégia e, no fim, o servidor confere cada um
+/// contra o que o preço fez: as confirmadas viram bônus (até 30%) sobre o lucro. Desenhar é opcional.
 class EstrategiaView extends StatefulWidget {
   const EstrategiaView({super.key, required this.api, required this.base, required this.args, required this.aoResponder, required this.aoVoltar});
   final Api api;
@@ -249,7 +249,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
         ? _aviso
         : _ferramenta?.dica ??
             (_desenhos.isEmpty
-                ? 'Desenhe sua leitura (vale 30% da nota) ou só escolha Subir, Aguardar ou Cair.'
+                ? 'Marque suportes, resistências e rompimentos: as linhas confirmadas aumentam seu lucro e diminuem seu prejuízo.'
                 : '${_desenhos.length} desenho${_desenhos.length > 1 ? 's' : ''} · arraste para ajustar, segure para apagar.');
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 250),
@@ -366,8 +366,6 @@ class _EstrategiaViewState extends State<EstrategiaView> {
           Row(children: [
             botao('alta', 'Subir', Icons.trending_up_rounded, const Color(0xFF26D07C)),
             const SizedBox(width: 7),
-            botao('aguardar', 'Aguardar', Icons.pause_rounded, const Color(0xFF2E8BFF)),
-            const SizedBox(width: 7),
             botao('baixa', 'Cair', Icons.trending_down_rounded, const Color(0xFFFF4D6D)),
           ]),
           if (_erro.isNotEmpty)
@@ -392,7 +390,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
               child: _enviando
                   ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFF2A1A00)))
                   : Text(_leitura == null
-                      ? 'Escolha Subir, Aguardar ou Cair'
+                      ? 'Escolha Subir ou Cair'
                       : 'Confirmar estratégia${_desenhos.isEmpty ? '' : ' · ${_desenhos.length} desenho${_desenhos.length > 1 ? 's' : ''}'}'),
             ),
           ),

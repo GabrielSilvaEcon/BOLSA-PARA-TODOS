@@ -1065,7 +1065,7 @@ def test_placar_ordena_pelo_resultado_da_rodada_e_destaca_voce_sem_vazar_o_adver
     pb = G.args_mesa(TB.visao(p, c, agora, "bia"), p, {}, agora)["placar"]
     assert pb["rodada"] == "1/5" and [j["rotulo"] for j in pb["jogadores"]] == ["Jogador 1", "Você"]
     assert pb["jogadores"][0]["pos"] == 1 and pb["jogadores"][0]["cor"] == "up" and pb["jogadores"][0]["txt"].startswith("+")
-    assert pb["jogadores"][1] == {"rotulo": "Você", "pct": 0.0, "voce": True, "pos": 2, "txt": "0,00%", "cor": "zero"}
+    assert pb["jogadores"][1] == {"rotulo": "Você", "pct": 0.0, "voce": True, "pos": 2, "txt": "T$ 0", "cor": "zero"}
     assert str(STOP_SECRETO) not in json.dumps(pb) and str(ALVO_SECRETO) not in json.dumps(pb)
     pa = G.args_mesa(TB.visao(p, c, agora, "ana"), p, {}, agora)["placar"]
     assert pa["jogadores"][0]["voce"] and pa["jogadores"][0]["pct"] == pytest.approx(pb["jogadores"][0]["pct"])   # mesmo número visto pelos dois lados

@@ -16,7 +16,7 @@ class Vela {
 }
 
 /// Ferramentas de desenho da estratégia. Cada desenho tem um PAPEL: é a aposta do jogador sobre o que o preço vai fazer ali,
-/// e no fim da partida o servidor confere cada um contra o gráfico real (30% da nota).
+/// e no fim da partida o servidor confere cada um contra o gráfico real: as confirmadas viram bônus no lucro.
 enum Ferramenta {
   suporte('Suporte', Icons.vertical_align_bottom_rounded, Color(0xFF26D07C), 'Toque no preço onde você acha que a queda vai parar.'),
   resistencia('Resistência', Icons.vertical_align_top_rounded, Color(0xFFFF4D6D), 'Toque no preço onde você acha que a alta vai travar.'),
@@ -32,7 +32,7 @@ enum Ferramenta {
 
   /// O que o jogador pode escolher na estratégia. Alvo e Zonas saíram: o stop e o alvo agora vêm do setup, quando o jogador entra pela entrada dele
   /// (já ficam marcados no gráfico). Os valores continuam no enum só para o relatório conseguir mostrar partidas antigas que tinham esses desenhos.
-  static const paleta = [suporte, resistencia, rompimento, tendencia, nota, apagar];
+  static const paleta = [suporte, resistencia, rompimento, apagar];
   final String rotulo;
   final IconData icone;
   final Color cor;

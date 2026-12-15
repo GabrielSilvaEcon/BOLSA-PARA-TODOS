@@ -76,6 +76,12 @@ def _pct_curto(x: float) -> str:
     return f"{_sinal(x)}{_pc(x, casas)}%"
 
 
+def _t_curto(v: float) -> str:
+    """Resultado em T$ sem centavos (cabe no topo do celular): +T$ 128 · −T$ 1.240 · T$ 0."""
+    s = f"{abs(v):,.0f}".replace(",", ".")
+    return ("+" if v >= 0.5 else "−" if v <= -0.5 else "") + "T$ " + s
+
+
 def placar(v: dict) -> dict | None:
     """Placar da rodada na mesa: você e os adversários. Durante o replay, ordenado pelo resultado da rodada (realizado + aberto, em % da aposta,
     o dos adversários só com entradas e saídas já públicas). Com a rodada fechada, ordenado pelos PONTOS da rodada (o que decide), com o % ao lado.
@@ -84,8 +90,8 @@ def placar(v: dict) -> dict | None:
     if not m:
         return None
     import wallet_game as WG
-    js = [{"rotulo": "Você", "pct": float(m.get("total_pct") or 0.0), "voce": True, "jog": v.get("jogador")}] + \
-         [{"rotulo": a["rotulo"], "pct": float(a.get("total_pct") or 0.0), "voce": False, "jog": None} for a in v.get("adversarios") or []]
+    js = [{"rotulo": "Você", "pct": float(m.get("total_pct") or 0.0), "val": m.get("total_val"), "voce": True, "jog": v.get("jogador")}] + \
+         [{"rotulo": a["rotulo"], "pct": float(a.get("total_pct") or 0.0), "val": a.get("total_val"), "voce": False, "jog": None} for a in v.get("adversarios") or []]
     fechada = bool(v.get("placar_rodada"))
     if fechada:                                                          # rodada fechada: o servidor já mandou pontos e retorno de cada um
         js = [{"rotulo": x["rotulo"], "pct": float(x["ret_pct"] if x["ret_pct"] is not None else 0.0), "voce": x["voce"], "jog": None, "pts": x["pts"]}
@@ -95,7 +101,8 @@ def placar(v: dict) -> dict | None:
         js.sort(key=lambda x: -x["pct"])                                 # estável: no empate, quem já estava na frente continua
     for i, x in enumerate(js, 1):
         x.pop("jog", None)
-        x.update(pos=i, txt=_pct_curto(x["pct"]), cor="up" if x["pct"] > 0 else ("down" if x["pct"] < 0 else "zero"))
+        val = x.pop("val", None)
+        x.update(pos=i, txt=_pct_curto(x["pct"]) if val is None else _t_curto(float(val)), cor="up" if x["pct"] > 0 else ("down" if x["pct"] < 0 else "zero"))
         if x.get("pts") is not None:
             x["pts_txt"] = f"{_sinal(x['pts'])}{_pc(x['pts'], 1)}"
     pat = None if m.get("pat_ini") is None or m.get("total_val") is None else WG.moeda(m["pat_ini"] + m["total_val"])

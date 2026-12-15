@@ -102,27 +102,11 @@ class _GraficoNativoState extends State<GraficoNativo> with TickerProviderStateM
 
   /// Pode desenhar em qualquer lugar; o acerto é que vale proporcional à distância (igual ao servidor). Aqui só se avisa, sem bloquear.
   void _avisarPeso(double dist) {
-    final plena = _distPlena;
-    final peso = plena <= 0 ? 1.0 : (dist / plena).clamp(0.0, 1.0);
-    if (peso < 0.9) widget.aoAviso?.call('Perto do preço de partida: este desenho vale ${(peso * 100).round()}% dos pontos. Quanto mais longe, mais ele vale.');
+    if (_refPreco <= 0) return;
+    final pct = (dist / _refPreco * 100).toStringAsFixed(1).replaceAll('.', ',');
+    widget.aoAviso?.call('Se esta linha se confirmar: +$pct% de bônus no lucro (máx. 30% somando tudo).');
   }
 
-  /// Distância do preço de partida a partir da qual um acerto vale 100%. Mesma conta de trader_leitura.distancia_plena: 2 ATR, com piso de 1,6%.
-  double get _distPlena {
-    final v = widget.velas;
-    final ref = _refPreco;
-    final piso = max(0.016 * ref, 0.02);
-    final fim = _fimAnalise;
-    if (fim < 2) return piso;
-    var soma = 0.0;
-    var n = 0;
-    for (var i = max(1, fim - 14); i < fim; i++) {
-      final ant = v[i - 1].c;
-      soma += max(v[i].h - v[i].l, max((v[i].h - ant).abs(), (ant - v[i].l).abs()));
-      n++;
-    }
-    return max(n == 0 ? 0.0 : 2.0 * soma / n, piso);     // 2 ATR, igual a trader_leitura.DIST_PLENA
-  }
   late List<double?> _mm20 = media(widget.velas, 20), _mm50 = media(widget.velas, 50), _mm200 = media(widget.velas, 200);
 
   @override
@@ -216,7 +200,7 @@ class _GraficoNativoState extends State<GraficoNativo> with TickerProviderStateM
       return;
     }
     if (_cheio(f)) {
-      widget.aoAviso?.call('Limite de ${widget.limite} desenhos deste tipo.');
+      widget.aoAviso?.call('Limite: até ${_limiteDe(f)} ${f.rotulo.toLowerCase()}${_limiteDe(f) > 1 ? 's' : ''} por estratégia.');
       return;
     }
     if (f.nivel) {
@@ -249,7 +233,11 @@ class _GraficoNativoState extends State<GraficoNativo> with TickerProviderStateM
     }
   }
 
+  /// Limite por tipo na estratégia (igual ao servidor): 2 suportes, 2 resistências, 1 rompimento.
+  int _limiteDe(Ferramenta f) => const {Ferramenta.suporte: 2, Ferramenta.resistencia: 2, Ferramenta.rompimento: 1, Ferramenta.alvo: 2}[f] ?? widget.limite;
+
   bool _cheio(Ferramenta f) {
+    if (f.nivel) return widget.desenhos.where((d) => d.ferramenta == f).length >= _limiteDe(f);
     bool grupo(Desenho d) {
       if (f.nivel) return d.ferramenta.nivel;
       if (f == Ferramenta.zonaAlta || f == Ferramenta.zonaBaixa) return d.ferramenta == Ferramenta.zonaAlta || d.ferramenta == Ferramenta.zonaBaixa;
