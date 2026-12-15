@@ -554,6 +554,19 @@ body.stp-foco #pbar{filter:blur(2px) brightness(.7);transition:filter .25s}
 /* toque em qualquer botão: afunda e brilha na hora (sinal de que o toque pegou) */
 button{transition:transform .09s ease-out,filter .09s ease-out}
 button:active:not(:disabled){transform:scale(.94);filter:brightness(1.3)}
+
+/* tutorial da partida: destaque do botão da vez + balão + comemoração */
+#tut-hl{position:fixed;z-index:9000;pointer-events:none;border-radius:16px;border:3px solid #FFD76A;box-shadow:0 0 0 9999px rgba(3,4,20,.62),0 0 22px rgba(255,215,106,.9);transition:all .3s ease;animation:tutp 1.1s ease-in-out infinite}
+@keyframes tutp{50%{box-shadow:0 0 0 9999px rgba(3,4,20,.62),0 0 36px rgba(255,215,106,1)}}
+#tut-b{position:fixed;z-index:9001;left:12px;right:12px;padding:12px 14px;border-radius:16px;background:linear-gradient(180deg,#1B2C6E,#0C1640);border:2px solid #FFD76A;color:#fff;font:700 14px/1.35 system-ui;box-shadow:0 8px 30px rgba(0,0,0,.5);transition:top .3s ease}
+#tut-b b.t{display:block;color:#FFD76A;font:900 15px system-ui;margin-bottom:3px}
+#tut-b .pul{position:absolute;right:10px;top:8px;background:none;border:0;color:#9FB4E8;font:700 12px system-ui;pointer-events:auto}
+#tut-b .ok{display:block;width:100%;margin-top:10px;padding:11px 0;border:0;border-radius:12px;background:linear-gradient(180deg,#3DFFA0,#12B85C);color:#062A16;font:900 16px system-ui;pointer-events:auto}
+#tut-boa{position:fixed;z-index:9002;left:50%;top:38%;transform:translate(-50%,-50%) scale(.4);opacity:0;font:900 44px system-ui;color:#FFD76A;text-shadow:0 0 18px rgba(255,200,60,.9),0 3px 0 #7A4B00;pointer-events:none}
+#tut-boa.on{animation:tutboa .9s ease-out forwards}
+@keyframes tutboa{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}70%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-70%) scale(1)}}
+.tut-cf{position:fixed;z-index:9002;top:-12px;width:9px;height:14px;border-radius:2px;pointer-events:none;animation:tutcf linear forwards}
+@keyframes tutcf{to{transform:translateY(110vh) rotate(720deg)}}
 </style></head><body>
 <div id="app">
   <div id="ban"><button id="vt" title="Voltar" aria-label="Voltar"><span>←</span></button>
@@ -887,7 +900,37 @@ function linhaPosicao(p,pos,m,ap){
   ctx.restore()}
 
 /* ===== UI (barras, resumo, confirmação) ===== */
-function ui(){
+
+// ---------------------------------------------------------------- TUTORIAL DA PARTIDA (só com A.tutorial): ensina os comandos, passo a passo, com festa a cada acerto
+const TUT={passo:null,teve:false,fim:false,off:false};
+function tutEl(id){let e=$(id);if(!e){e=document.createElement("div");e.id=id;document.body.appendChild(e)}return e}
+function tutBoa(txt){const e=tutEl("tut-boa");e.textContent=txt||"Boa!";e.classList.remove("on");void e.offsetWidth;e.classList.add("on");try{svSom("sim")}catch(_){}}
+function tutConfete(){const cs=["#FFD76A","#3DFFA0","#6CC8FF","#FF7AB8","#B98CFF"];for(let i=0;i<70;i++){const c=document.createElement("i");c.className="tut-cf";c.style.left=Math.random()*100+"vw";c.style.background=cs[i%cs.length];c.style.animationDuration=(1.6+Math.random()*1.6)+"s";c.style.animationDelay=(Math.random()*.5)+"s";document.body.appendChild(c);setTimeout(()=>c.remove(),4000)}try{svSom("pronto")}catch(_){}}
+function tutLimpa(){["tut-hl","tut-b"].forEach(i=>{const e=$(i);if(e)e.style.display="none"})}
+function tutMostra(alvo,titulo,texto,botao){
+  const hl=tutEl("tut-hl"),b=tutEl("tut-b"),el=alvo?$(alvo):null;let r=null;
+  if(el&&el.offsetParent!==null){r=el.getBoundingClientRect();hl.style.display="block";hl.style.left=(r.left-5)+"px";hl.style.top=(r.top-5)+"px";hl.style.width=(r.width+10)+"px";hl.style.height=(r.height+10)+"px"}
+  else{hl.style.display="block";hl.style.left="50%";hl.style.top="50%";hl.style.width="0";hl.style.height="0"}
+  const h=`<button class="pul" id="tut-pul">Pular ✕</button><b class="t">${titulo}</b>${texto}${botao?`<button class="ok" id="tut-ok">${botao}</button>`:""}`;
+  if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h;const pu=$("tut-pul");if(pu)pu.onclick=()=>{TUT.off=true;tutLimpa()};const ok=$("tut-ok");if(ok)ok.onclick=()=>{TUT.off=true;tutLimpa();if(S)send("voltar")}}
+  b.style.display="block";const vh=innerHeight;b.style.top=(r&&r.top>vh*0.5?Math.max(10,r.top-b.offsetHeight-18):(r?Math.min(vh-b.offsetHeight-10,r.bottom+18):vh*0.3))+"px";
+  b.style.pointerEvents="none"}
+function tutUI(){
+  if(!A||!A.tutorial||TUT.off){tutLimpa();return}
+  const m=mz(),pos=m&&m.posicao,ops=(m&&m.operacoes)||[];let p,alvo,tit,txt,bt=null;
+  if(S.modo==="analise"){
+    if(PL.dir!=="alta"){p="dir";alvo="pl-buy";tit="1 · Sua estratégia";txt="Antes do gráfico andar, você diz para onde acha que o preço vai. Acertar a direção vale <b>+5% de bônus</b>. Toque em <b>Subir</b>."}
+    else{p="conf";alvo="pl-ok";tit="Isso!";txt="Agora confirme a estratégia. Logo depois o gráfico começa a andar."}}
+  else if(pos){TUT.teve=true;
+    if(pos.stop==null){p="stop";alvo="m-stop";tit="2 · Proteja-se com o Stop";txt=S.tool==="mstop"?"Agora toque no gráfico <b>um pouco abaixo do preço</b>. Se o preço cair até ali, você sai com uma perda pequena.":"O <b>Stop</b> limita a sua perda. Toque em <b>Stop</b>."}
+    else if(pos.alvo==null){p="alvo";alvo="m-alvo";tit="3 · Marque o Alvo";txt=S.tool==="malvo"?"Toque no gráfico <b>acima do preço</b>: é onde você quer realizar o lucro.":"O <b>Alvo</b> é onde você embolsa o lucro sozinho. Toque em <b>Alvo</b>."}
+    else{p="zer";alvo="m-enc";tit="4 · Agora é com o mercado";txt="Stop e alvo prontos: a operação se cuida sozinha. Se quiser sair antes, toque em <b>Zerar</b>."}}
+  else if(TUT.teve&&ops.length){const v=ops.reduce((a,o)=>a+(+o.val||0),0);p="fim";alvo=null;tit=v>=0?"🎉 Você lucrou T$ "+fmt(v)+"!":"Operação encerrada";
+    txt=(v>=0?"Esse lucro vai para o seu saldo do Trade. ":"")+"Você já sabe o essencial: <b>estratégia, comprar, stop, alvo e zerar</b>. Agora é batalhar contra outros jogadores!";bt="Concluir"}
+  else{p="comprar";alvo="m-buy";tit="1 · Entre na operação";txt="Sua estratégia aqui é <b>Subir</b> (nas batalhas você escolhe; acertar a direção vale <b>+5% de bônus</b>). Quem acha que vai subir <b>compra</b>. Toque em <b>COMPRAR</b>."}
+  if(TUT.passo&&TUT.passo!==p){if(p==="fim"){if(!TUT.fim){TUT.fim=true;tutConfete();tutBoa("Lucro!")}}else tutBoa(["Boa!","Mandou bem!","Isso aí!","Perfeito!"][Math.floor(Math.random()*4)])}
+  TUT.passo=p;tutMostra(alvo,tit,txt,bt)}
+function ui(){try{tutUI()}catch(_){}
   uiPlano();const v=Geo.validar(S,A.ref,mesaOn());S.v=v;$("bt").classList.remove("enc");
   if(S.modo==="resultado"){if(mesaOn()){$("sm").innerHTML='<div class="l2"><span class="ok">🏁 Rodada encerrada</span> · resultado no gráfico</div>';$("pg").style.width="100%";return}const Ln=S.lines;$("sm").innerHTML=`<div class="l1"><span class="e">ENT ${fmt(Ln.entrada)}</span><span class="s">STOP ${fmt(Ln.stop)}</span><span class="a">ALVO ${fmt(Ln.alvo)}</span></div><div class="l2"><span class="ok">🏁 Rodada encerrada</span> · resultado no gráfico</div>`;$("pg").style.width="100%";return}
   if(S.modo==="replay"){if(mesaOn())return uiMesa();const Ln=S.lines,o=A.operacao;

@@ -20,6 +20,7 @@ import 'social.dart';
 import 'portal.dart';
 import 'setups.dart';
 import 'tour.dart';
+import 'partida.dart';
 import 'procurar.dart';
 import 'ranking.dart' show DivisoesTela;
 
@@ -82,9 +83,9 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
       widget.api.get('/mensagens/contagem').then((r) {
         if (mounted) setState(() => _nMensagens = (r['n'] as num?)?.toInt() ?? 0);
       }).catchError((_) {});
-      widget.api.get('/carteira').then((r) {
-        if (r['patrimonio'] != null) patrimonioConhecido = r['patrimonio'];
-        if (mounted) setState(() => _cart = r);
+      widget.api.get('/trade/saldo').then((r) {
+        if (r['saldo'] != null) patrimonioConhecido = r['saldo'];
+        if (mounted) setState(() => _cart = {'patrimonio': r['saldo']});
       }).catchError((_) {});
       widget.api.get('/home').then((r) {
         if (mounted) setState(() => _home = r);
@@ -174,6 +175,8 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
           // tocar na arena abre a torre de degraus da liga (Divisões)
           Positioned(left: p.x, top: p.y, width: p.larg, height: p.alt, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _tocarArena)),
           // lateral esquerda: Notícias; direita: Mais (Setups, Cenário, Mensagens, Amigos, Torneio) e Perfil
+          // tutorial da partida (treino guiado): sempre à mão para refazer
+          Positioned(left: Ds.margem / 2, top: yAt(0.43), width: at, height: at, child: _lateral('assets/home2/livro.webp', 'Treino', () => _abrir(PartidaTela(api: widget.api, corrida: 'rapida', corpoInicio: const {'corrida': 'rapida', 'tutorial': true})))),
           Positioned(right: Ds.margem / 2, top: yAt(0.43), width: at, height: at, child: KeyedSubtree(key: _chaveMais, child: _lateral('assets/home2/mais.webp', 'Mais', _mais, aviso: _nMensagens))),
           Positioned(right: Ds.margem / 2, top: yAt(0.60), width: at, height: at, child: _lateral('assets/cla/kit_icone_escudo.webp', 'Clã', () => _abrir(ClaInicio(api: widget.api)))),
           Positioned(left: xs[0], top: g.topoBaixo, width: larguras[0], height: hb, child: TourAlvo(id: 'nav_2', child: Reflexo(raio: 24, intervalo: const Duration(milliseconds: 5000), child: _grande('assets/home2/livro.webp', 'Aprender', const [Color(0xFF1E57C8), Color(0xFF0C2B7A)], const Color(0xFF3D8BFF), () => abrirAba(2))))),
