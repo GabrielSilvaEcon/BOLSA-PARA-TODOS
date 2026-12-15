@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tickerhunters/compartilhar.dart';
 import 'package:tickerhunters/confete.dart';
 import 'package:tickerhunters/resultado_partida.dart';
@@ -139,9 +140,12 @@ void main() {
           'diferente': [{'titulo': 'Risco maior que o retorno', 'texto': 'Alvo a 1,00 e stop a 2,00.'}],
           'padroes': {'habitos': [{'texto': 'Apareceu em 3 das últimas 4 partidas.'}], 'evolucao': [{'texto': 'Você parou de afastar o stop.'}]},
           'licao': 'Stop é o cinto de segurança do trade.',
+          'nivel': 'iniciante',
+          'licoes': {'iniciante': 'Stop é o cinto de segurança do trade.', 'intermediario': 'Lição intermediária.', 'avancado': 'Lição avançada.'},
           'desafio': 'Na próxima partida, toda operação nasce com stop.',
         },
       };
+      SharedPreferences.setMockInitialValues({});
       final r = ResultadoPartida.de(fim, _tela());
       await _mostra(t, r, tela, fim: fim);
       expect(find.text('Raio-X'), findsNothing);
@@ -149,6 +153,13 @@ void main() {
       await _ve(t, ['MENTOR TICKERHUNTERS', 'DIAGNÓSTICO DA PARTIDA', 'PRINCIPAL PONTO DE ATENÇÃO', 'Operação sem stop', 'VOCÊ FEZ BEM',
         'O QUE VOCÊ PODERIA TER FEITO DIFERENTE', 'SEU HISTÓRICO', 'Apareceu em 3 das últimas 4 partidas.', 'LIÇÃO DO MENTOR', 'DESAFIO PARA A PRÓXIMA PARTIDA',
         'Na próxima partida, toda operação nasce com stop.']);
+      await t.ensureVisible(find.text('Avançado'));
+      await t.pump();
+      await t.tap(find.text('Avançado'));
+      await t.pump();
+      await t.ensureVisible(find.text('Lição avançada.'));
+      expect(find.text('Lição avançada.'), findsOneWidget);
+      expect(find.text('Stop é o cinto de segurança do trade.'), findsNothing);
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());
     });
