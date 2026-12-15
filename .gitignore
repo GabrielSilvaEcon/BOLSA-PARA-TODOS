@@ -6,3 +6,6 @@ usuarios.db
 
 # cópia da mesa do Trade Battle feita no build do app (a original fica em trader_front/)
 app/assets/mesa/
+
+# segredos locais do Streamlit (nunca subir)
+.streamlit/secrets.toml
