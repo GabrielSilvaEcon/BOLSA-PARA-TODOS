@@ -3395,6 +3395,12 @@ def cenario(q: Quem = Depends(quem)) -> dict:
     return CA.montar(foto)
 
 
+@app.get("/trade/saldo")
+def trade_saldo(q: Quem = Depends(quem)) -> dict:
+    """Saldo do Trade Game (o T$ do cabeçalho). Leve: uma leitura."""
+    return {"saldo": TCA.saldo_trade(q.email)}
+
+
 @app.get("/home")
 def home(q: Quem = Depends(quem)) -> dict:
     """O que a tela inicial mostra além do /eu: Pregão Orbit (4 indicadores do Mercado hoje), missões do dia e o último veredito

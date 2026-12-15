@@ -56,7 +56,7 @@ class CabecalhoState extends State<Cabecalho> {
   /// Relê nível, moedas, ranking e alertas (ao abrir o app, ao voltar dos alertas e quando outra tela pede).
   Future<void> atualizar() async {
     // o número de mensagens vem de uma rota à parte (o /eu fica leve); as duas saem juntas
-    final cart = widget.api.get('/carteira').then<Object?>((r) => r['patrimonio']).catchError((_) => null);
+    final cart = widget.api.get('/trade/saldo').then<Object?>((r) => r['saldo']).catchError((_) => null);
     try {
       final r = await widget.api.get('/eu');
       final p = await cart;
@@ -186,7 +186,7 @@ class HudRecursos extends StatelessWidget {
             ])),
           ),
           const SizedBox(width: Ds.e8),
-          // saldo total da Carteira (T\$)
+          // saldo do Trade Game (T\$): sobe animado quando há lucro nas partidas
           Expanded(
             flex: 8,
             child: DsPilula(
