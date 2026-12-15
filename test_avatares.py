@@ -163,3 +163,16 @@ def test_icones_de_cripto():
     assert all(SE.icone_cripto(c) for c in A.CRIPTOS)                      # toda cripto negociada tem ícone
     assert SE.icone_cripto("CRIPTO:BTC").endswith("btc.webp") and SE.icone_cripto("ETH-USD").endswith("eth.webp")
     assert SE.icone_cripto("POL").endswith("matic.webp") and SE.icone_cripto("XYZ") == ""
+
+
+def test_mesa_do_app_recebe_o_personagem_de_cada_assento(monkeypatch):
+    import banco
+    import personagem as PG
+    from api import main as M
+    meu = {**PG.PADRAO, "cor_cabelo": "ruivo"}
+    monkeypatch.setattr(banco, "sis_estado_ler", lambda e, k: {"personagem": meu} if e == "eu@x.com" else {})
+    q = type("Q", (), {"email": "eu@x.com"})()
+    M._AV_MESA.clear()
+    av = M._avatares_mesa(q, "pid1", {"jogadores": ["eu@x.com", "b@x.com"], "rotulos": {}})
+    assert av["Você"]["src"] == PG.uri(meu) and len(av) == 2
+    assert all(v["src"].startswith("data:image/svg+xml") for v in av.values()) and "@" not in str(av)

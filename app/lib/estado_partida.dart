@@ -68,6 +68,7 @@ class EstadoIncremental {
         ..remove('candles_cauda')
         ..remove('candles_desde')
         ..remove('candles_total');
+      if (!t.containsKey('avatares') && b?['avatares'] != null) t['avatares'] = b!['avatares'];   // imagens dos jogadores só vêm na resposta completa
       _seguidas++;
     } else {
       _seguidas = 0;
