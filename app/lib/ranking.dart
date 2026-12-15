@@ -36,7 +36,7 @@ class _RankingTelaState extends State<RankingTela> {
   String _jogo = 'trade';
   String _filtro = 'geral';
   String _periodo = 'geral';
-  String _metrica = 'lucro';     // troféus não fazem ranking: são da liga (divisões)
+  String _metrica = 'lucro'; // troféus não fazem ranking: são da liga (divisões)
   Map<String, dynamic>? _d, _t, _tor;
   bool _carregando = true;
   bool _falhou = false;
@@ -205,20 +205,17 @@ class _RankingTelaState extends State<RankingTela> {
                                   ? 'Adicione amigos para disputar a semana com eles.'
                                   : _jogo == 'estudo'
                                       ? 'Ninguém concluiu uma lição nova nesta semana ainda. Vá ao Aprender e seja o primeiro!'
-                                  : _jogo == 'desafio'
-                                      ? 'Ninguém terminou o Desafio do dia de hoje ainda. Seja o primeiro!'
-                                      : _jogo == 'carteira'
-                                          ? 'Ainda não há participantes neste ranking. Ele mostra quem tem a carteira ativa há alguns pregões.'
-                                          : _jogo == 'trade'
-                                              ? (_metrica == 'retorno'
-                                                  ? 'O retorno médio aparece a partir de 3 partidas online. Jogue online para entrar!'
-                                                  : 'Ninguém tem partidas online com esse número ainda. Jogue online para entrar!')
-                                              : _filtro == 'amigos'
-                                                  ? 'Nenhum amigo seu jogou o Ticker Battle online ainda. Desafie alguém!'
-                                                  : 'Ninguém venceu um duelo online do Ticker Battle ainda. Seja o primeiro!'),
+                                      : _jogo == 'desafio'
+                                          ? 'Ninguém terminou o Desafio do dia de hoje ainda. Seja o primeiro!'
+                                          : _jogo == 'carteira'
+                                              ? 'Ainda não há participantes neste ranking. Ele mostra quem tem a carteira ativa há alguns pregões.'
+                                              : _jogo == 'trade'
+                                                  ? (_metrica == 'retorno' ? 'O retorno médio aparece a partir de 3 partidas online. Jogue online para entrar!' : 'Ninguém tem partidas online com esse número ainda. Jogue online para entrar!')
+                                                  : _filtro == 'amigos'
+                                                      ? 'Nenhum amigo seu jogou o Ticker Battle online ainda. Desafie alguém!'
+                                                      : 'Ninguém venceu um duelo online do Ticker Battle ainda. Seja o primeiro!'),
                           const SizedBox(height: 8),
-                          if (_jogo == 'trade' || _jogo == 'ticker')
-                            FilledButton.icon(onPressed: () => procurarAdversario(context, widget.api), icon: const Icon(Icons.play_arrow_rounded), label: Text('Jogar ${_d?['nome'] ?? ''} online')),
+                          if (_jogo == 'trade' || _jogo == 'ticker') FilledButton.icon(onPressed: () => procurarAdversario(context, widget.api), icon: const Icon(Icons.play_arrow_rounded), label: Text('Jogar ${_d?['nome'] ?? ''} online')),
                         ] else ...[
                           if (_jogo == 'trade') ...[
                             _tabelaTrade(linhas),
@@ -301,9 +298,7 @@ class _RankingTelaState extends State<RankingTela> {
                 child: Row(children: [
                   Escudo(id: '${(e.value as Map)['id']}', cor: Colors.amber, tamanho: 40),
                   const SizedBox(width: 10),
-                  Expanded(
-                      child: Text('${e.key == 'trade' ? 'Trade Battle' : 'Ticker Battle'}: ${(e.value as Map)['divisao']} (degrau mais alto: ${(e.value as Map)['max'] + 1})',
-                          style: const TextStyle(color: Colors.white))),
+                  Expanded(child: Text('${e.key == 'trade' ? 'Trade Battle' : 'Ticker Battle'}: ${(e.value as Map)['divisao']} (degrau mais alto: ${(e.value as Map)['max'] + 1})', style: const TextStyle(color: Colors.white))),
                 ]),
               ),
             const SizedBox(height: 8),
@@ -389,9 +384,7 @@ class _RankingTelaState extends State<RankingTela> {
           )
         else
           const Text('As inscrições abrem na sexta-feira.', style: TextStyle(color: _lila)),
-        if (ant != null)
-          Padding(
-              padding: const EdgeInsets.only(top: 8), child: Text('Fim de semana passado: ${ant['pos']}º lugar, +${ant['tc']} TC!', style: const TextStyle(fontWeight: FontWeight.w900, color: _ouro))),
+        if (ant != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Fim de semana passado: ${ant['pos']}º lugar, +${ant['tc']} TC!', style: const TextStyle(fontWeight: FontWeight.w900, color: _ouro))),
       ]),
     );
   }
@@ -468,7 +461,7 @@ class _RankingTelaState extends State<RankingTela> {
     ('pior', Icons.trending_down_rounded, 'Pior Trade', Color(0xFFFF5C7A)),
   ];
   static const _verde = Color(0xFF3DDC84), _verm = Color(0xFFFF5C7A);
-  static const _wNome = 0.40;   // fração da largura para posição + jogador
+  static const _wNome = 0.40; // fração da largura para posição + jogador
 
   BoxDecoration _painel({Color borda = const Color(0xFF2E5AB0), double w = 1.2}) => BoxDecoration(
         borderRadius: BorderRadius.circular(16),
@@ -510,7 +503,9 @@ class _RankingTelaState extends State<RankingTela> {
         PopupMenuButton<String>(
           onSelected: (m) => _trocar(metrica: m),
           color: const Color(0xFF10224A),
-          itemBuilder: (_) => [for (final c in _cols) PopupMenuItem(value: c.$1, child: Row(children: [Icon(c.$2, color: c.$4, size: 20), const SizedBox(width: 8), Text(c.$3, style: const TextStyle(color: Colors.white))]))],
+          itemBuilder: (_) => [
+            for (final c in _cols) PopupMenuItem(value: c.$1, child: Row(children: [Icon(c.$2, color: c.$4, size: 20), const SizedBox(width: 8), Text(c.$3, style: const TextStyle(color: Colors.white))]))
+          ],
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFF2E6BE0)), color: const Color(0xCC0A1838)),
@@ -532,43 +527,45 @@ class _RankingTelaState extends State<RankingTela> {
 
   Widget _tabelaTrade(List<Map<String, dynamic>> linhas) => LayoutBuilder(builder: (_, c) {
         final w = c.maxWidth;
-        return Column(children: [
-          Container(
-            height: 62,
-            decoration: _painel(),
-            child: Row(children: [
-              SizedBox(
-                width: w * _wNome,
-                child: const Row(children: [
-                  SizedBox(width: 16),
-                  Text('#', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: _lila)),
-                  SizedBox(width: 18),
-                  Flexible(child: Text('Jogador', maxLines: 1, style: TextStyle(fontSize: 14, color: Colors.white))),
+        return Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: _painel().copyWith(borderRadius: BorderRadius.circular(16)),
+            child: Column(children: [
+              Container(
+                height: 62,
+                decoration: const BoxDecoration(color: Color(0x40102A60), border: Border(bottom: BorderSide(color: Color(0xFF2E5AB0), width: 1.2))),
+                child: Row(children: [
+                  SizedBox(
+                    width: w * _wNome,
+                    child: const Row(children: [
+                      SizedBox(width: 16),
+                      Text('#', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: _lila)),
+                      SizedBox(width: 18),
+                      Flexible(child: Text('Jogador', maxLines: 1, style: TextStyle(fontSize: 14, color: Colors.white))),
+                    ]),
+                  ),
+                  for (final (id, ic, rot, cor) in _cols)
+                    Expanded(
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => _trocar(metrica: id),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          decoration: BoxDecoration(
+                            color: _metrica == id ? const Color(0x332E7BFF) : null,
+                            border: Border(bottom: BorderSide(color: _metrica == id ? const Color(0xFF3FA2FF) : Colors.transparent, width: 3)),
+                          ),
+                          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            Icon(ic, color: cor, size: 22),
+                            FittedBox(fit: BoxFit.scaleDown, child: Text(rot, style: TextStyle(fontSize: 11.5, fontWeight: _metrica == id ? FontWeight.w900 : FontWeight.w600, color: _metrica == id ? Colors.white : _lila))),
+                          ]),
+                        ),
+                      ),
+                    ),
                 ]),
               ),
-              for (final (id, ic, rot, cor) in _cols)
-                Expanded(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _trocar(metrica: id),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      decoration: BoxDecoration(
-                        color: _metrica == id ? const Color(0x332E7BFF) : null,
-                        border: Border(bottom: BorderSide(color: _metrica == id ? const Color(0xFF3FA2FF) : Colors.transparent, width: 3)),
-                      ),
-                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Icon(ic, color: cor, size: 22),
-                        FittedBox(fit: BoxFit.scaleDown, child: Text(rot, style: TextStyle(fontSize: 11.5, fontWeight: _metrica == id ? FontWeight.w900 : FontWeight.w600, color: _metrica == id ? Colors.white : _lila))),
-                      ]),
-                    ),
-                  ),
-                ),
-            ]),
-          ),
-          const SizedBox(height: 6),
-          for (final x in linhas) _linhaTrade(x, largura: w),
-        ]);
+              for (final x in linhas) _linhaTrade(x, largura: w),
+            ]));
       });
 
   Widget _selo(Object? pos) {
@@ -611,13 +608,23 @@ class _RankingTelaState extends State<RankingTela> {
     return LayoutBuilder(builder: (_, c) {
       final w = largura ?? c.maxWidth;
       return Container(
-        height: 66,
-        margin: const EdgeInsets.symmetric(vertical: 4),
+        height: 62,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: primeiro ? _ouro : eu ? const Color(0xFF3FA2FF) : const Color(0xFF26457F), width: primeiro || eu ? 2 : 1.2),
-          gradient: LinearGradient(colors: primeiro ? const [Color(0x47F2B84B), Color(0xE60A1A3E)] : const [Color(0xE6122A5C), Color(0xE60A1A3E)]),
-          boxShadow: [if (primeiro) const BoxShadow(color: Color(0x59F2B84B), blurRadius: 12)],
+          color: primeiro
+              ? const Color(0x33F2B84B)
+              : eu
+                  ? const Color(0x333FA2FF)
+                  : null,
+          border: Border(
+            top: const BorderSide(color: Color(0x332E6BE0)),
+            left: BorderSide(
+                color: primeiro
+                    ? _ouro
+                    : eu
+                        ? const Color(0xFF3FA2FF)
+                        : Colors.transparent,
+                width: 3),
+          ),
         ),
         child: Row(children: [
           SizedBox(
@@ -690,7 +697,6 @@ class _RankingTelaState extends State<RankingTela> {
     );
   }
 
-
   Widget _card(String texto) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
@@ -749,9 +755,7 @@ class _RankingTelaState extends State<RankingTela> {
     final eu = x['eu'] == true;
     final v = x['valor'];
     final dv = x['divisao'] as Map?;
-    final sub = _jogo == 'carteira'
-        ? [if (x['dd'] is num) 'queda máx. ${(x['dd'] as num).toStringAsFixed(1).replaceAll('.', ',')}%', if (x['dias'] != null) '${x['dias']} pregões'].join(' · ')
-        : [if (dv != null) '${dv['nome']}', if ('${x['usuario'] ?? ''}'.isNotEmpty) '@${x['usuario']}'].join(' · ');
+    final sub = _jogo == 'carteira' ? [if (x['dd'] is num) 'queda máx. ${(x['dd'] as num).toStringAsFixed(1).replaceAll('.', ',')}%', if (x['dias'] != null) '${x['dias']} pregões'].join(' · ') : [if (dv != null) '${dv['nome']}', if ('${x['usuario'] ?? ''}'.isNotEmpty) '@${x['usuario']}'].join(' · ');
     final ouro = (eu && _jogo != 'trade') || (x['pos'] == 1 && _jogo == 'trade');
     final azul = eu && !ouro;
     return Container(
@@ -759,47 +763,50 @@ class _RankingTelaState extends State<RankingTela> {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: ouro ? _ouro : azul ? const Color(0xFF3FA2FF) : const Color(0xFF26457F), width: ouro || azul ? 2 : 1.2),
-        gradient: LinearGradient(colors: ouro
-            ? const [Color(0x47F2B84B), Color(0x14F2B84B)]
-            : azul
-                ? const [Color(0x553FA2FF), Color(0x1A3FA2FF)]
-                : const [Color(0xE6122A5C), Color(0xE60A1A3E)]),
+        border: Border.all(
+            color: ouro
+                ? _ouro
+                : azul
+                    ? const Color(0xFF3FA2FF)
+                    : const Color(0xFF26457F),
+            width: ouro || azul ? 2 : 1.2),
+        gradient: LinearGradient(
+            colors: ouro
+                ? const [Color(0x47F2B84B), Color(0x14F2B84B)]
+                : azul
+                    ? const [Color(0x553FA2FF), Color(0x1A3FA2FF)]
+                    : const [Color(0xE6122A5C), Color(0xE60A1A3E)]),
         boxShadow: [if (ouro) const BoxShadow(color: Color(0x59F2B84B), blurRadius: 12), if (azul) const BoxShadow(color: Color(0x593FA2FF), blurRadius: 12)],
       ),
       child: Row(children: [
         SizedBox(
           width: 30,
-          child: Text(x['pos'] == null ? '—' : '${x['pos']}',
-              style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w900,
-                  color: switch (x['pos']) { 1 => const Color(0xFFFFD25A), 2 => const Color(0xFFD7DDF0), 3 => const Color(0xFFE09A5A), _ => Colors.white })),
+          child: Text(x['pos'] == null ? '—' : '${x['pos']}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: switch (x['pos']) { 1 => const Color(0xFFFFD25A), 2 => const Color(0xFFD7DDF0), 3 => const Color(0xFFE09A5A), _ => Colors.white })),
         ),
         _avatar(x['avatar_img'], 40, const Color(0xFF5C9DFF), 2),
         const SizedBox(width: 10),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${x['coroa'] == true ? '👑 ' : ''}${x['nome'] ?? ''}${eu ? ' (você)' : ''}',
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
+            Text('${x['coroa'] == true ? '👑 ' : ''}${x['nome'] ?? ''}${eu ? ' (você)' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
             if (sub.isNotEmpty) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.6, fontWeight: FontWeight.w600, color: _lila)),
           ]),
         ),
         if (dv != null) Padding(padding: const EdgeInsets.only(right: 6), child: Escudo.de(dv, tamanho: 28)),
-        ConstrainedBox(constraints: const BoxConstraints(maxWidth: 120), child: FittedBox(fit: BoxFit.scaleDown, child: Container(
-          padding: const EdgeInsets.fromLTRB(6, 3, 2, 3),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            _jogo == 'carteira' && _periodo != 'risco' && v is num
-                ? Icon(Icons.trending_up_rounded, size: 18, color: v < 0 ? const Color(0xFFFF4D6D) : const Color(0xFF3DDC84))
-                : _icone(),
-            const SizedBox(width: 3),
-            Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
-              Text(_valor(v) + (_jogo == 'trade' && _metrica == 'top5' && x['n'] != null ? '/${x['n']}' : ''),
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: (_jogo == 'carteira' || (_jogo == 'trade' && _metrica != 'top5')) && v is num && v < 0 ? const Color(0xFFFF6B87) : Colors.white)),
-              if ('${x['ativo'] ?? ''}'.isNotEmpty) Text('${x['ativo']}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: _lila)),
-            ]),
-          ]),
-        ))),
+        ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 120),
+            child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(6, 3, 2, 3),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    _jogo == 'carteira' && _periodo != 'risco' && v is num ? Icon(Icons.trending_up_rounded, size: 18, color: v < 0 ? const Color(0xFFFF4D6D) : const Color(0xFF3DDC84)) : _icone(),
+                    const SizedBox(width: 3),
+                    Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+                      Text(_valor(v) + (_jogo == 'trade' && _metrica == 'top5' && x['n'] != null ? '/${x['n']}' : ''), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: (_jogo == 'carteira' || (_jogo == 'trade' && _metrica != 'top5')) && v is num && v < 0 ? const Color(0xFFFF6B87) : Colors.white)),
+                      if ('${x['ativo'] ?? ''}'.isNotEmpty) Text('${x['ativo']}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: _lila)),
+                    ]),
+                  ]),
+                ))),
       ]),
     );
   }
@@ -940,8 +947,7 @@ class DivisoesTela extends StatelessWidget {
               alignment: Alignment.bottomCenter,
               maxHeight: double.infinity,
               child: Column(mainAxisSize: MainAxisSize.min, verticalDirection: VerticalDirection.up, children: [
-            for (var i = 0; i * 400 < hCima; i++)
-              SizedBox(height: 400, width: _w, child: Transform.flip(flipY: i.isEven, child: Image.asset('assets/ranking/torre_ceu.webp', fit: BoxFit.fill))),
+                for (var i = 0; i * 400 < hCima; i++) SizedBox(height: 400, width: _w, child: Transform.flip(flipY: i.isEven, child: Image.asset('assets/ranking/torre_ceu.webp', fit: BoxFit.fill))),
               ]),
             ),
           ),
@@ -965,8 +971,8 @@ class DivisoesTela extends StatelessWidget {
       body: LayoutBuilder(builder: (ctx, c) {
         final w = c.maxWidth, h = c.maxHeight;
         final disp = h - pad.top - pad.bottom;
-        final s = max(w / _w, disp / _h);              // a arte cobre a tela (corta um pouco dos lados em celular alto)
-        final sr = min(w / _w, s);                      // o rodapé cabe inteiro na largura
+        final s = max(w / _w, disp / _h); // a arte cobre a tela (corta um pouco dos lados em celular alto)
+        final sr = min(w / _w, s); // o rodapé cabe inteiro na largura
         final total = (hCima + _h) * s;
         return Stack(children: [
           // rola para cima: começa embaixo (na sua liga) e sobe mostrando as ligas acima
@@ -1050,10 +1056,26 @@ class DivisoesTela extends StatelessWidget {
   static Widget _apaga(bool apagado, Widget w) => apagado
       ? ColorFiltered(
           colorFilter: const ColorFilter.matrix([
-            0.30, 0.25, 0.10, 0, 30,
-            0.20, 0.30, 0.10, 0, 22,
-            0.25, 0.25, 0.30, 0, 55,
-            0, 0, 0, 1, 0,
+            0.30,
+            0.25,
+            0.10,
+            0,
+            30,
+            0.20,
+            0.30,
+            0.10,
+            0,
+            22,
+            0.25,
+            0.25,
+            0.30,
+            0,
+            55,
+            0,
+            0,
+            0,
+            1,
+            0,
           ]),
           child: w,
         )

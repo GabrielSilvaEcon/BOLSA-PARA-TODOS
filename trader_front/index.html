@@ -1027,7 +1027,7 @@ const svAtivo=()=>!!SVs.ev&&svRest()>0;
 function svHtml(id,html){const e=$(id);if(!e)return;SVs.hc=SVs.hc||{};if(SVs.hc[id]!==html){SVs.hc[id]=html;e.innerHTML=html}}   // só mexe no DOM quando o conteúdo mudou (reconstruir a cada quadro travava e perdia toques)
 function svUI(){
   const box=$("stp");if(!box)return;const ev=SVs.ev;
-  box.classList.toggle("on",!!ev);if(!ev)return;
+  box.classList.toggle("on",!!ev);if(!ev||svRest()<=0||SVs.env)document.body.classList.remove("stp-foco");if(!ev)return;
   const sb=$("stp-som");if(sb)sb.textContent=svMudo()?"🔇":"🔊";
   const c=(ev.setup&&ev.setup.cores)||{};box.style.setProperty("--sc",c.principal||"#8FB4F0");box.style.setProperty("--sb",c.brilho||"#FFD76A");
   const t=svT(),anim=ev.anim_ms,dest=ev.destaque_ms||0,fx=$("stp-fx"),dec=$("stp-dec"),nome=(ev.setup&&ev.setup.nome)||"Setup";
@@ -1041,7 +1041,7 @@ function svUI(){
   let cd="";
   if(t>=anim&&t<anim+dest){tx="Memorize o padrão";sub=nome;cd=Math.ceil((anim+dest-t)/1000)+"s"}   // contagem regressiva grande e legível
   fx.style.display=tx?"block":"none";fx.classList.toggle("al",al);svHtml("stp-fx",tx?`${esc(tx)}<small>${esc(sub)}</small>${cd?`<span class="cd">${cd}</span>`:""}`:"");
-  const mostra=t>=anim+dest&&svRest()>0;dec.classList.toggle("on",mostra);document.body.classList.toggle("stp-foco",mostra);
+  const mostra=t>=anim+dest&&svRest()>0;dec.classList.toggle("on",mostra);document.body.classList.toggle("stp-foco",mostra&&!SVs.env);
   if(mostra&&L&&L.y){   // o cartão vai para o lado (em cima ou embaixo) que menos cobre entrada, stop e alvo: as linhas do setup continuam à vista
     const ys=[ev.preco,ev.stop,ev.alvo].filter(v=>v!=null).map(v=>L.y(v)),lo=Math.min(...ys)-14,hi=Math.max(...ys)+14,h=dec.offsetHeight||300,Hc=L.mTop+L.mH;
     const topo=[44,44+h],base=[Hc-8-h,Hc-8],ov=(r)=>Math.max(0,Math.min(r[1],hi)-Math.max(r[0],lo));
@@ -1112,7 +1112,7 @@ document.addEventListener("click",e=>{const b=e.target&&e.target.closest?e.targe
 document.addEventListener("input",e=>{if(e.target&&e.target.id==="stp-qr"){SVs.pct=+e.target.value;svUI()}});
 function svEnvia(acao){
   if(!S||!SVs.ev||SVs.env||!SVs.ev.pode_decidir)return;SVs.env=true;S.seq++;S.sentSeq=S.seq;
-  const d={acao};if(acao==="recusar")svSom("nao");if(acao==="aceitar"&&SVs.pct===0){svSom("nao");return}if(acao==="aceitar"){svBurstAceite();const q=svQ()||qtdAcoes();if(q>0)d.q=q}
+  const d={acao};document.body.classList.remove("stp-foco");if(acao==="recusar")svSom("nao");if(acao==="aceitar"&&SVs.pct===0){svSom("nao");return}if(acao==="aceitar"){svBurstAceite();const q=svQ()||qtdAcoes();if(q>0)d.q=q}
   post({type:"streamlit:setComponentValue",value:{seq:S.seq,evento:"setup",dados:d},dataType:"json"});svUI()}
 $("stp-som").onclick=()=>{SVs.mudo=!svMudo();try{localStorage.setItem("tb_mudo",SVs.mudo?"1":"0")}catch(e){}$("stp-som").textContent=SVs.mudo?"🔇":"🔊"};
 $("stp-sim").onclick=()=>svEnvia("aceitar");$("stp-nao").onclick=()=>svEnvia("recusar");$("stp-x").onclick=()=>svEnvia("recusar");
