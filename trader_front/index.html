@@ -534,6 +534,11 @@ body:has(#app.corrida){background:#060828}
 #stp-q .ch button{padding:12px 0!important;border-radius:14px!important;border:2px solid #2F4BB8!important;background:rgba(10,16,60,.9)!important;color:#fff!important;font:900 18px system-ui!important}
 #stp-q .ch button.on{border-color:#7CFFB8!important;background:linear-gradient(180deg,#3DFFA0,#12B85C)!important;box-shadow:0 0 16px rgba(46,255,140,.6)!important}
 #stp-q .rk{display:none}
+#stp-qr{width:100%;height:34px;accent-color:#2EFF8C;margin:2px 0}
+#stp-qp{color:#7CFFB8;font-weight:900}
+#stp-qv{font:700 12px system-ui;color:#BFD0F5;text-align:center}
+body.stp-foco #cv,body.stp-foco #cvfxb{filter:blur(3px) brightness(.6);transition:filter .25s}
+body.stp-foco #pbar{filter:blur(2px) brightness(.7);transition:filter .25s}
 #stp .dec .rr{gap:0;padding:10px 6px;border:2px solid #2F4BB8;border-radius:16px;background:rgba(6,10,40,.6);margin:10px 0}
 #stp .dec .rr>div{display:flex;align-items:center;gap:8px;border:0!important;background:none!important;padding:2px 8px}
 #stp .dec .rr>div+div{border-left:2px solid #2F4BB8!important}
@@ -1036,7 +1041,7 @@ function svUI(){
   let cd="";
   if(t>=anim&&t<anim+dest){tx="Memorize o padrão";sub=nome;cd=Math.ceil((anim+dest-t)/1000)+"s"}   // contagem regressiva grande e legível
   fx.style.display=tx?"block":"none";fx.classList.toggle("al",al);svHtml("stp-fx",tx?`${esc(tx)}<small>${esc(sub)}</small>${cd?`<span class="cd">${cd}</span>`:""}`:"");
-  const mostra=t>=anim+dest&&svRest()>0;dec.classList.toggle("on",mostra);
+  const mostra=t>=anim+dest&&svRest()>0;dec.classList.toggle("on",mostra);document.body.classList.toggle("stp-foco",mostra);
   if(mostra&&L&&L.y){   // o cartão vai para o lado (em cima ou embaixo) que menos cobre entrada, stop e alvo: as linhas do setup continuam à vista
     const ys=[ev.preco,ev.stop,ev.alvo].filter(v=>v!=null).map(v=>L.y(v)),lo=Math.min(...ys)-14,hi=Math.max(...ys)+14,h=dec.offsetHeight||300,Hc=L.mTop+L.mH;
     const topo=[44,44+h],base=[Hc-8-h,Hc-8],ov=(r)=>Math.max(0,Math.min(r[1],hi)-Math.max(r[0],lo));
@@ -1057,9 +1062,10 @@ function svUI(){
     rr=`<div class="ri"><i>🛡</i><span><small>Risco</small><b class="v">${esc(rT)}</b></span></div><div class="sa"><i>i</i><span><small>Saída</small><b>${esc(st.saida||"Na perda do stop ou no alvo.")}</b></span></div>`}
   svHtml("stp-rr",rr);$("stp-rr").style.display=rr&&!ev.padrao?"flex":"none";   // com a lição, o risco/retorno vai na linha do tamanho (cabe tudo sem rolar)
   svLicao(ev,dono);
-  const qb=$("stp-q");if(dono){const mx=(mz()&&mz().max_q)||0,q=svQ();SVs.pct=SVs.pct||50;
+  const qb=$("stp-q");if(dono){const mx=(mz()&&mz().max_q)||0,q=svQ();if(SVs.pct==null)SVs.pct=50;
     const rt=ev.stop!=null&&q>0?`Risco: <b>T$ ${fmt(Math.abs(ev.preco-ev.stop)*q)}</b>`:"",gn=ev.alvo!=null&&q>0?` · Alvo: <b>T$ ${fmt(Math.abs(ev.alvo-ev.preco)*q)}</b>`:"";
-    svHtml("stp-q",`<small>Quanto entrar?</small><div class="ch">${[25,50,100].map(p=>`<button data-p="${p}"${SVs.pct===p?' class="on"':""}>${p}%</button>`).join("")}</div><div class="rk">${q>0?q+" ações · ":""}${rt}${gn}</div>`);qb.style.display=mx>0?"block":"none"}else qb.style.display="none";
+    svHtml("stp-q",`<small>Quanto entrar? <b id="stp-qp"></b></small><input id="stp-qr" type="range" min="0" max="100" step="1"><div id="stp-qv"></div>`);
+    {const rg=$("stp-qr"),pc=SVs.pct;if(rg&&document.activeElement!==rg&&+rg.value!==pc)rg.value=pc;const qp=$("stp-qp");if(qp)qp.textContent=pc+"% do saldo";const qv=$("stp-qv");if(qv)qv.innerHTML=(q>0?q+" ações · ":"Arraste para escolher")+rt+gn}qb.style.display=mx>0?"block":"none"}else qb.style.display="none";
   $("stp-c").textContent=seg+"s";const fr=Math.max(0,Math.min(1,rest/ev.janela_ms));$("stp-b").style.width=fr*100+"%";
   {const av=$("stp-av");if(av&&av.setAttribute)av.setAttribute("stroke-dashoffset",(113.1*(1-fr)).toFixed(1));const cn=$("stp-anel");if(cn&&cn.parentNode&&cn.parentNode.classList)cn.parentNode.classList.toggle("fim",seg<=5)}   // anel de energia do tempo: o mesmo prazo do servidor
   const bt=$("stp-bt");bt.style.display=dono?"flex":"none";const pode=!!(dono&&ev.pode_decidir&&!SVs.env&&rest>0);$("stp-sim").disabled=!pode;$("stp-nao").disabled=!pode;
@@ -1101,11 +1107,12 @@ function svLicaoDesenha(){   // os candles "nascem" um depois do outro (pavio cr
       g.setLineDash([4,3]);g.strokeStyle="rgba(255,215,106,.9)";g.lineWidth=1.3;for(const yy of [ya,yb]){g.beginPath();g.moveTo(xs[0]-cw/2,yy);g.lineTo(xe,yy);g.stroke()}g.setLineDash([])}}
   }catch(e){}
   if(pr>=1)SVs.licFeito=SVs.licId}
-function svQ(){const mx=(mz()&&mz().max_q)||0;return mx>0?Math.max(PASSO(),flrP(mx*(SVs.pct||50)/100,PASSO())):0}   // ações da entrada do setup: % do que o capital livre permite
+function svQ(){const mx=(mz()&&mz().max_q)||0;return mx>0&&SVs.pct!==0?Math.max(PASSO(),flrP(mx*(SVs.pct==null?50:SVs.pct)/100,PASSO())):0}   // ações da entrada do setup: % do que o capital livre permite
 document.addEventListener("click",e=>{const b=e.target&&e.target.closest?e.target.closest("#stp-q button"):null;if(b){SVs.pct=+b.dataset.p;svUI()}});
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="stp-qr"){SVs.pct=+e.target.value;svUI()}});
 function svEnvia(acao){
   if(!S||!SVs.ev||SVs.env||!SVs.ev.pode_decidir)return;SVs.env=true;S.seq++;S.sentSeq=S.seq;
-  const d={acao};if(acao==="recusar")svSom("nao");if(acao==="aceitar"){svBurstAceite();const q=svQ()||qtdAcoes();if(q>0)d.q=q}
+  const d={acao};if(acao==="recusar")svSom("nao");if(acao==="aceitar"&&SVs.pct===0){svSom("nao");return}if(acao==="aceitar"){svBurstAceite();const q=svQ()||qtdAcoes();if(q>0)d.q=q}
   post({type:"streamlit:setComponentValue",value:{seq:S.seq,evento:"setup",dados:d},dataType:"json"});svUI()}
 $("stp-som").onclick=()=>{SVs.mudo=!svMudo();try{localStorage.setItem("tb_mudo",SVs.mudo?"1":"0")}catch(e){}$("stp-som").textContent=SVs.mudo?"🔇":"🔊"};
 $("stp-sim").onclick=()=>svEnvia("aceitar");$("stp-nao").onclick=()=>svEnvia("recusar");$("stp-x").onclick=()=>svEnvia("recusar");
@@ -1280,7 +1287,7 @@ function svEtiqueta(c,x,y,txt,cor,br){   // uma única etiqueta (nome do setup e
   c.fillStyle="#fff";c.textAlign="center";c.textBaseline="middle";c.fillText(txt,xx+w/2,yy+h/2+0.5);c.restore()}
 function svDestaque(c,ev,bx,u0,D,cor,br){   // DESTAQUE DO PADRÃO (4 a 6 s): o resto do gráfico apaga, só os candles do padrão ficam acesos, com a câmera perto e cada parte rotulada
   const fade=450,vin=svEase(Math.min(1,u0/fade)),vout=u0>D-fade?svEase((u0-(D-fade))/fade):0,k=vin*(1-vout);          // 0 → 1 → 0: apaga e volta ao normal
-  const mx=(bx.a+bx.b)/2,my=(bx.t+bx.bt)/2,bw=Math.max(20,bx.b-bx.a),zmax=Math.max(1.3,Math.min(2.6,L.pw*0.5/bw)),z=1+(zmax-1)*k;
+  const mx=(bx.a+bx.b)/2,my=(bx.t+bx.bt)/2,bw=Math.max(20,bx.b-bx.a),bh=Math.max(20,bx.bt-bx.t),zmax=Math.max(1,Math.min(2.2,L.pw*0.5/bw,L.mH*0.55/bh)),z=1+(zmax-1)*k;
   const Tx=mx+(L.pw*0.46-mx)*k,Ty=my+(L.mTop+L.mH*0.45-my)*k*0.9;
   if(z>1.001)svZoom(z,(Tx-z*mx)/(1-z),(Ty-z*my)/(1-z));else svZoom(1,0,0);
   const X=p=>Tx+(p-mx)*z,Y=p=>Ty+(p-my)*z,a=X(bx.a)-10,b=X(bx.b)+10,tp=Y(bx.t)-12,bt=Y(bx.bt)+12;
@@ -1316,7 +1323,7 @@ function svDestaque(c,ev,bx,u0,D,cor,br){   // DESTAQUE DO PADRÃO (4 a 6 s): o 
     c.strokeStyle=svRgba(br,0.35);c.lineWidth=4;c.beginPath();c.moveTo(px,qy);c.lineTo(lxe,lye);c.stroke();c.strokeStyle=br;c.lineWidth=1.4;c.beginPath();c.moveTo(px,qy);c.lineTo(lxe,lye);c.stroke();
     c.fillStyle=br;c.beginPath();c.arc(px,qy,3+1.5*pul,0,7);c.fill();c.strokeStyle=svRgba(br,0.5);c.lineWidth=1;c.beginPath();c.arc(px,qy,7+3*pul,0,7);c.stroke();
     const ox=(1-e)*(dir>0?-14:14),xx=lx+ox,kk=5;c.beginPath();c.moveTo(xx+kk,ly);c.lineTo(xx+w,ly);c.lineTo(xx+w,ly+18-kk);c.lineTo(xx+w-kk,ly+18);c.lineTo(xx,ly+18);c.lineTo(xx,ly+kk);c.closePath();   // placa holográfica de cantos cortados
-    c.fillStyle="rgba(4,12,40,.9)";c.fill();c.strokeStyle=br;c.lineWidth=1.3;c.stroke();c.fillStyle=br;c.fillRect(dir>0?xx+3:xx+w-5,ly+5,2,8);
+    c.fillStyle="rgba(4,12,40,.9)";c.fill();c.strokeStyle=br;c.lineWidth=1.3;c.stroke();
     c.fillStyle="#fff";c.textAlign="center";c.textBaseline="middle";c.fillText(rt.txt,xx+w/2,ly+9.5)});
   c.restore()}
 function _desenhaMira(){
