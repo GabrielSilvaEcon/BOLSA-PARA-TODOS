@@ -82,6 +82,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
         if (mounted) setState(() => _nMensagens = (r['n'] as num?)?.toInt() ?? 0);
       }).catchError((_) {});
       widget.api.get('/carteira').then((r) {
+        if (r['patrimonio'] != null) patrimonioConhecido = r['patrimonio'];
         if (mounted) setState(() => _cart = r);
       }).catchError((_) {});
       widget.api.get('/home').then((r) {
@@ -189,7 +190,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
       // tocar no avatar abre o perfil (o cartão de liga saiu da tela; a liga fica no perfil)
       TourAlvo(
         id: 'home_liga',
-        child: HudRecursos(nivel: _eu?['nivel'] as Map?, patrimonio: _cart['patrimonio'], moedas: _eu?['moedas'], personagem: (_eu?['perfil'] as Map?)?['personagem'], aoCarteira: () => _abrir(CarteiraTela(api: widget.api)), aoNivel: _perfil),
+        child: HudRecursos(nivel: _eu?['nivel'] as Map?, patrimonio: _cart['patrimonio'] ?? patrimonioConhecido, moedas: _eu?['moedas'], personagem: (_eu?['perfil'] as Map?)?['personagem'], aoCarteira: () => _abrir(CarteiraTela(api: widget.api)), aoNivel: _perfil),
       ),
     ]);
   }
