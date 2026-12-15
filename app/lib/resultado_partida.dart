@@ -611,7 +611,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
             ),
           ]),
         ),
-          if (r.estado == 'vitoria' && _animar) const Positioned.fill(child: ConfeteLeve()),
+          if ((r.estado == 'vitoria' || (r.bruto ?? r.pnl ?? 0) > 0) && _animar) const Positioned.fill(child: ConfeteLeve()),   // ganhou dinheiro: a festa é aqui, no resultado
           Positioned(
             left: 10,
             top: 8,
