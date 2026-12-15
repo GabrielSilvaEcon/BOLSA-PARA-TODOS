@@ -193,13 +193,7 @@ class HudRecursos extends StatelessWidget {
                 aoTocar: aoCarteira,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text.rich(
-                    TextSpan(children: [
-                      const TextSpan(text: 'T\$ ', style: TextStyle(fontSize: 13, color: Color(0xFF7CFFB0))),
-                      TextSpan(text: patrimonio is num ? inteiroHud(patrimonio) : '—', style: const TextStyle(fontSize: 17, color: Colors.white)),
-                    ]),
-                    style: const TextStyle(fontWeight: FontWeight.w900, shadows: contornoHud),
-                  ),
+                  child: SaldoAnimado(valor: patrimonio is num ? patrimonio : null),
                 ),
             ),
           ),
@@ -229,5 +223,91 @@ class HudRecursos extends StatelessWidget {
           ),
         ]),
       );
+  }
+}
+
+
+/// Valor em T\$ do cabeçalho. Quando sobe (lucro de partida), conta do valor antigo até o novo, brilha em verde e mostra "+T\$ X" subindo.
+/// O último valor visto fica guardado entre as telas: voltar da partida para a Home já anima a diferença.
+num? _ultimoSaldoHud;
+
+class SaldoAnimado extends StatefulWidget {
+  const SaldoAnimado({super.key, required this.valor});
+  final num? valor;
+  @override
+  State<SaldoAnimado> createState() => _SaldoAnimadoState();
+}
+
+class _SaldoAnimadoState extends State<SaldoAnimado> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
+  num _de = 0, _para = 0, _ganho = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _receber(widget.valor);
+  }
+
+  @override
+  void didUpdateWidget(SaldoAnimado old) {
+    super.didUpdateWidget(old);
+    if (widget.valor != old.valor) _receber(widget.valor);
+  }
+
+  void _receber(num? v) {
+    if (v == null) return;
+    final antes = _ultimoSaldoHud;
+    _ultimoSaldoHud = v;
+    if (antes != null && v > antes + 0.5) {
+      _de = antes;
+      _para = v;
+      _ganho = v - antes;
+      _c.forward(from: 0);
+    } else {
+      _de = _para = v;
+      _ganho = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.valor == null) {
+      return const Text.rich(TextSpan(children: [
+        TextSpan(text: 'T\$ ', style: TextStyle(fontSize: 13, color: Color(0xFF7CFFB0))),
+        TextSpan(text: '—', style: TextStyle(fontSize: 17, color: Colors.white)),
+      ]), style: TextStyle(fontWeight: FontWeight.w900, shadows: contornoHud));
+    }
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (_, __) {
+        final t = Curves.easeOutCubic.transform(_c.value);
+        final anim = _c.isAnimating;
+        final v = _de + (_para - _de) * t;
+        final brilho = anim ? (1 - (2 * _c.value - 1).abs()) : 0.0;
+        return Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+          Text.rich(
+            TextSpan(children: [
+              const TextSpan(text: 'T\$ ', style: TextStyle(fontSize: 13, color: Color(0xFF7CFFB0))),
+              TextSpan(text: inteiroHud(v), style: TextStyle(fontSize: 17, color: Color.lerp(Colors.white, const Color(0xFF7CFFB0), brilho))),
+            ]),
+            style: TextStyle(fontWeight: FontWeight.w900, shadows: [...contornoHud, if (brilho > 0) Shadow(color: const Color(0xFF3DFFA0).withValues(alpha: brilho), blurRadius: 14)]),
+          ),
+          if (anim && _ganho > 0)
+            Positioned(
+              top: -18 - 16 * _c.value,
+              child: Opacity(
+                opacity: (1 - _c.value).clamp(0.0, 1.0),
+                child: Text('+T\$ ${inteiroHud(_ganho)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF7CFFB0), shadows: contornoHud)),
+              ),
+            ),
+        ]);
+      },
+    );
   }
 }

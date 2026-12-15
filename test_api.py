@@ -57,6 +57,27 @@ def test_partida_solo_inteira_pela_api(cli, monkeypatch):
     assert len(hist) == 1 and hist[0]["modo"] == "solo"
 
 
+def test_tutorial_da_partida_comeca_no_grafico_e_so_o_lucro_vai_para_o_saldo_uma_vez(cli, monkeypatch):
+    import trader_carteira as TCA
+    t = {"agora": 2_000_000.0}
+    monkeypatch.setattr(API, "_agora", lambda: t["agora"])
+    def jogar():
+        r = cli.post("/trade/solo", json={"corrida": "rapida", "tutorial": True}).json()
+        assert r["fase"] == "replay" and r["tela"]["tutorial"] is True          # sem tela de estratégia: já começa no gráfico
+        t["agora"] += 5
+        cli.post(f"/trade/solo/{r['id']}/acao", json={"dados": {"aid": "a1", "tipo": "mercado", "direcao": "alta", "q": 5}})
+        t["agora"] += TB.CORRIDAS["rapida"]["n_replay"] * TB.SEG_POR_CANDLE + 5
+        fim = cli.get(f"/trade/solo/{r['id']}").json()
+        assert fim["fase"] == "fim"
+        return fim["fim"]["resultado"]["fin"]["pnl"]
+    pnl = jogar()
+    s1 = TCA.saldo_trade(EU)
+    assert s1 == pytest.approx(10_000.0 + max(0.0, pnl))
+    jogar()
+    assert TCA.saldo_trade(EU) == s1                                           # refazer o tutorial não paga de novo
+    assert cli.get("/jogos/historico").json()["trade"] == []                    # nem entra no histórico/ranking
+
+
 def test_ordem_invalida_volta_como_erro_claro(cli):
     pid = cli.post("/trade/solo", json={"corrida": "rapida"}).json()["id"]
     r = cli.post(f"/trade/solo/{pid}/acao", json={"dados": {"aid": "x", "tipo": "mercado", "direcao": "alta", "q": 5}})

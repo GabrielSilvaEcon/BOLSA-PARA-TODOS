@@ -1441,7 +1441,15 @@ def _estado_solo(q: Quem, pid: str, d: dict, p: dict, cen: dict, marca: tuple | 
         d["p"] = p
         if fechar or banco._js(p) != marca[1]:             # consulta sem novidade não regrava (menos atropelo); a versão do motor não sobe em toda jogada, então compara o conteúdo
             _gravar_solo_se(q, pid, d, marca)              # perdeu para outra gravação? refaz tudo, ainda sem nenhum efeito colateral
-    if fechar and p.get("guerra"):                         # gráfico de GUERRA DE CLÃS: o resultado é do servidor e vai só para o placar da guerra (nada na Carteira, ranking ou XP)
+    if fechar and p.get("tutorial"):                      # tutorial: só o LUCRO entra no saldo do Trade, uma única vez na vida; nada de ranking ou XP
+        try:
+            pnl = ((((p.get("resultados") or {}).get(TB._chave(1, q.email)) or {}).get("fin")) or {}).get("pnl") or 0.0
+            TCA.lancar_trade(q.email, "tutorial_trade", max(0.0, float(pnl)))
+        except Exception as e:
+            banco.registrar_erro("api.tutorial_lucro", e)
+        d["fechada"] = True
+        regravar = True
+    elif fechar and p.get("guerra"):                         # gráfico de GUERRA DE CLÃS: o resultado é do servidor e vai só para o placar da guerra (nada na Carteira, ranking ou XP)
         try:
             import clan_guerra as CG
             CG.concluir_partida(p["guerra"], q.email, p, __import__("datetime").datetime.fromtimestamp(agora, __import__("datetime").timezone.utc))
@@ -1471,6 +1479,8 @@ def _estado_solo(q: Quem, pid: str, d: dict, p: dict, cen: dict, marca: tuple | 
         pub = p
     args = TG.args_mesa(v, pub, d.get("estado") or {}, agora)
     args["avatares"] = _avatares_mesa(q, pid, p)
+    if p.get("tutorial"):
+        args["tutorial"] = True
     if fim and p.get("guerra"):
         import clan_guerra as CG
         if not CG.revelacao_liberada(p["guerra"]):              # ao terminar o gráfico a mesa mostraria o ativo: em guerra só depois do encerramento oficial
@@ -1501,12 +1511,46 @@ def _exigir_setups(q) -> None:
 
 class NovaPartida(BaseModel):
     corrida: str = "intermediaria"
+    tutorial: bool = False
+
+
+def _cenario_tutorial(corrida: str) -> tuple[dict, int]:
+    """Gráfico do tutorial: um real que SOBE com clareza depois da análise (quem compra, aprende lucrando)."""
+    melhor = None
+    for _ in range(40):
+        sem = random.randrange(100000)
+        cen = TD.escolher_corrida(corrida, sem)
+        cs, n = cen["candles"], cen["n_analise"]
+        if len(cs) <= n + 5:
+            continue
+        sobe = cs[-1]["c"] / cs[n]["o"] - 1
+        if melhor is None or sobe > melhor[0]:
+            melhor = (sobe, cen, sem)
+        if sobe > 0.015:
+            break
+    if melhor is None:
+        raise TB.ErroTrader("Sem gráfico para o tutorial agora.")
+    return melhor[1], melhor[2]
 
 
 @app.post("/trade/solo")
 def trade_solo_nova(d: NovaPartida, q: Quem = Depends(quem)) -> dict:
     if d.corrida not in TB.CORRIDAS:
         raise HTTPException(400, "duração inválida")
+    if d.tutorial:                                                     # tutorial: gráfico que sobe, sem dinheiro, sem setups, sem XP nem ranking
+        try:
+            cen, semente = _cenario_tutorial("rapida")
+            pid = uuid.uuid4().hex[:10]
+            p = TB.nova_partida(cen, cen["tf"], [q.email], _agora(), pid=pid, apostas={q.email: {**TCA.capital_corrida(q.email), "trade": False, "tutorial": True}}, corrida="rapida")
+        except TB.ErroTrader as e:
+            _erro(e, 409)
+        p["tutorial"] = True
+        try:                                                           # a estratégia já vem como "Subir": o tutorial começa direto no gráfico andando
+            TB.salvar_estrategia(p, q.email, {"direcao": "alta", "tipo": "continuacao"}, None, cen["candles"][cen["n_analise"] - 1]["c"], _agora())
+        except TB.ErroTrader as e:
+            banco.registrar_erro("api.tutorial_estrategia", e)
+        reg = {"p": p, "cen": TD.referencia_corrida(cen, semente), "estado": {}}
+        return _estado_solo(q, pid, reg, p, cen)
     _exigir_setups(q)
     semente = random.randrange(100000)
     try:
