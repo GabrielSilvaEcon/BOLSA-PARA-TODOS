@@ -24,7 +24,8 @@ void main() {
     k.currentState!.receber([{'seq': 1, 'e': 'gg', 'voce': false}, {'seq': 2, 'e': 'touro', 'voce': false}]);
     await t.pump(const Duration(milliseconds: 600));
     expect(find.text('Vai subir!'), findsOneWidget);
-    await t.tap(find.text('😀'));
+    k.currentState!.alternar(); // o botão fica na barra da mesa
+    await t.pump();
     await t.pump();
     await t.tap(find.text('🔥'));
     await t.pump(const Duration(milliseconds: 600));
