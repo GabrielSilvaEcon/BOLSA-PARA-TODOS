@@ -38,9 +38,9 @@ def test_normalizar_tolera_peca_removida_e_vazio():
     assert n["cabelo"] == PG.PADRAO["cabelo"] and n["pele"] == "pele7"
 
 
-def test_obrigatorio_so_para_conta_nova_sem_personagem():
+def test_obrigatorio_para_toda_conta_sem_personagem():
     assert PG.obrigatorio("2026-12-20T10:00:00Z", None)
-    assert not PG.obrigatorio("2026-01-05T10:00:00Z", None)            # conta antiga: opcional
+    assert PG.obrigatorio("2026-01-05T10:00:00Z", None)                # conta antiga também: avatares de bichos saíram
     assert not PG.obrigatorio("2026-12-20T10:00:00Z", PG.PADRAO)
 
 
@@ -78,3 +78,10 @@ def test_quem_ja_usava_peca_que_virou_paga_continua_com_ela():
     assert PG.validar({**antes, "olhos": "variant01"}, PG.liberadas(set(), antes))["cabelo"] == "long17"
     with pytest.raises(PG.ErroPersonagem, match="Loja"):
         PG.validar({**antes, "cabelo": "long16"}, PG.liberadas(set(), antes))
+
+
+def test_bot_tem_personagem_fixo_e_so_com_pecas_gratis():
+    a, b = PG.de_bot("Lucas"), PG.de_bot("Lucas")
+    assert a == b and PG.normalizar(a) == a
+    assert PG.validar(a) == a                                   # sem nada comprado: só peças grátis
+    assert len({str(PG.de_bot(f"Bot{i}")) for i in range(20)}) > 15

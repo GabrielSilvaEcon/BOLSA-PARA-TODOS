@@ -435,18 +435,6 @@ class _SocialTelaState extends State<SocialTela> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${a['coroa'] == true ? '👑 ' : ''}${eu ? '${a['nome']} (você)' : '${a['nome']}'}',
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFF1A3A6E))),
-            if (a['rival'] == true || a['h2h'] is Map)
-              Row(children: [
-                if (a['rival'] == true)
-                  Container(
-                    margin: const EdgeInsets.only(right: 6),
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), color: const Color(0xFFE5243B)),
-                    child: const Text('RIVAL', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white)),
-                  ),
-                if (a['h2h'] is Map)
-                  Text('Você ${(a['h2h'] as Map)['v'] ?? 0} × ${(a['h2h'] as Map)['d'] ?? 0}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Color(0xFF3B75E0))),
-              ]),
             Text(['@${a['usuario']}', if (a['nivel'] != null) 'Nível ${a['nivel']}'].join(' · '),
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF9A6A10))),
           ]),

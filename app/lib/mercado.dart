@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import 'planos.dart' show PlanosTela;
+
 import 'animacoes.dart';
 import 'api.dart';
 import 'arte_cartao.dart';
@@ -745,6 +747,32 @@ class _AcaoTelaState extends State<AcaoTela> {
     }
   }
 
+  /// Plano que libera esta parte da análise (null = liberada). Vem do servidor; com o bloqueio desligado, nada vem.
+  String? _bloq(String parte) {
+    final p = (_d?['bloqueios'] as Map?)?[parte];
+    return p == null ? null : '$p';
+  }
+
+  /// Parte da análise bloqueada pelo plano: cadeado com o plano que libera e o caminho para os Planos.
+  Widget _cadeado(String titulo, String plano) => GestureDetector(
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PlanosTela(api: widget.api))),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            color: const Color(0xCC0C1A3A),
+            border: Border.all(color: _ouro, width: 1.6),
+          ),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.lock_rounded, color: _ouro, size: 30),
+            const SizedBox(height: 6),
+            Text(titulo, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.white)),
+            const SizedBox(height: 4),
+            Text('Desbloqueie no ${plano == 'premium' ? 'Premium' : 'Plus'}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _ouro)),
+          ]),
+        ),
+      );
+
   Map? _resumo(String id) {
     for (final c in ((_d?['resumo'] as List?) ?? const []).cast<Map>()) {
       if (c['id'] == id) return c;
@@ -798,13 +826,26 @@ class _AcaoTelaState extends State<AcaoTela> {
                     if (d['nota'] is Map) ...[
                       const SizedBox(height: 10),
                       Entrada(ordem: 2, child: CartaoNota(nota: d['nota'] as Map, aoDetalhes: _verDetalhes)),
+                    ] else if (_bloq('nota') != null) ...[
+                      const SizedBox(height: 10),
+                      _cadeado('Análise do Sistema', _bloq('nota')!),
                     ],
                     const SizedBox(height: 10),
                     Entrada(
                       ordem: 3,
                       child: IntrinsicHeight(
                         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                          Expanded(flex: 53, child: KeyedSubtree(key: _chaveIndicadores, child: _indicadores(((d['indicadores'] as List?) ?? const []).cast<Map>()))),
+                          Expanded(
+                              flex: 53,
+                              child: KeyedSubtree(
+                                  key: _chaveIndicadores,
+                                  child: _bloq('indicadores') == null
+                                      ? _indicadores(((d['indicadores'] as List?) ?? const []).cast<Map>())
+                                      : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                                          _indicadores(((d['indicadores'] as List?) ?? const []).cast<Map>()),
+                                          const SizedBox(height: 6),
+                                          _cadeado('Todos os indicadores', _bloq('indicadores')!),
+                                        ]))),
                           const SizedBox(width: 8),
                           Expanded(flex: 47, child: TourAlvo(id: 'acao_saude', child: _saude(_resumo('saude')))),
                         ]),
@@ -820,9 +861,13 @@ class _AcaoTelaState extends State<AcaoTela> {
                       ordem: 4,
                       child: IntrinsicHeight(
                         child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                          Expanded(flex: 50, child: _precoJusto((d['preco_justo'] as Map?) ?? const {})),
+                          Expanded(flex: 50, child: _bloq('preco_justo') != null ? _cadeado('Preço justo (Graham e Bazin)', _bloq('preco_justo')!) : _precoJusto((d['preco_justo'] as Map?) ?? const {})),
                           const SizedBox(width: 8),
-                          Expanded(flex: 50, child: TourAlvo(id: 'acao_preco', child: _conclusao((d['preco_justo'] as Map?) ?? const {}))),
+                          Expanded(
+                              flex: 50,
+                              child: TourAlvo(
+                                  id: 'acao_preco',
+                                  child: _bloq('conclusao') != null ? _cadeado('Conclusão', _bloq('conclusao')!) : _conclusao((d['preco_justo'] as Map?) ?? const {}))),
                         ]),
                       ),
                     ),

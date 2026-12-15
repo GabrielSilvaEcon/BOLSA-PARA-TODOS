@@ -298,7 +298,7 @@ def _eu(q: "Quem") -> dict:
     return {"trofeus": trofeus, "conta": {"id": q.conta.get("id"), "email": q.email, "nome": q.conta.get("nome")},
             "perfil": {k: perfil.get(k) for k in ("nome", "usuario", "avatar", "bio", "personagem") if k in perfil}, "carteira": cart, "placar": placar,
             "xp": xp, "nivel": nivel, "moedas": moedas, "passe": passe, "ranking": ranking,
-            "avatar_img": _avatar_img(perfil.get("avatar")), "alertas": par["alertas"].get()}
+            "avatar_img": _avatar_img(None, perfil.get("personagem")), "alertas": par["alertas"].get()}
 
 
 def _presente_setup(q: Quem) -> None:
@@ -325,16 +325,21 @@ def _alertas_nao_lidos(a):
         return None
 
 
-def _avatar_img(avatar) -> str:
-    """Imagem do avatar equipado: caminho do arquivo do app ('avatares/x.webp') ou data URI (avatares feitos em código). Padrão se faltar."""
+def _avatar_img(avatar=None, personagem=None) -> str:
+    """Imagem do avatar para o app: "pg:<json>" com o personagem criado (o app desenha). Os avatares antigos de bichos saíram do jogo:
+    sem personagem, volta vazio e o app mostra o mascote. `avatar` fica só por compatibilidade das chamadas."""
     try:
-        import avatares as AV
-        u = AV.url(str(avatar or ""), True)
-        if u.startswith("app/static/avatares/"):
-            return "avatares/" + u.split("app/static/avatares/", 1)[1]
-        return u
+        import json as _json
+        import personagem as PG
+        cfg = PG.normalizar(personagem)
+        return "pg:" + _json.dumps(cfg, separators=(",", ":"), sort_keys=True) if cfg else ""
     except Exception:
         return ""
+
+
+def _avatar_bot(nome) -> str:
+    import personagem as PG
+    return _avatar_img(None, PG.de_bot(str(nome or "Bot")))
 
 
 @app.get("/planos")
@@ -351,7 +356,48 @@ def planos_tela(q: Quem = Depends(quem)) -> dict:
         precos = (PR.config() or {}).get("preco") or {}
     except Exception:
         precos = {}
-    return PT.montar(assin, precos=precos)
+    out = PT.montar(assin, precos=precos)
+    try:                                                 # compra pelo Mercado Pago (o mesmo do app antigo): preço de cada período
+        import pagamentos as PAG
+        out["pagamento"] = PAG.ligado()
+        for p in out["planos"]:
+            if p["id"] in PAG.PAGOS:
+                p["periodos"] = {k: PAG.valor(p["id"], k, precos) for k in PAG.PERIODOS}
+    except Exception:
+        out["pagamento"] = False
+    return out
+
+
+class AssinarIn(BaseModel):
+    plano: str
+    periodo: str = "mensal"
+
+
+@app.post("/planos/assinar")
+def planos_assinar(b: AssinarIn, q: Quem = Depends(quem)) -> dict:
+    """Cria a cobrança no Mercado Pago e devolve o link da página segura de pagamento (o valor vem do servidor, nunca do app)."""
+    import pagamentos as PAG
+    if not PAG.ligado():
+        raise HTTPException(503, "O pagamento não está disponível agora.")
+    try:
+        d = PAG.criar_cobranca(q.email, b.plano, b.periodo)
+    except PAG.ErroPagamento as e:
+        raise HTTPException(400, str(e))
+    return {"link": d["link"], "valor": d["valor"], "plano": d["plano"], "periodo": d["periodo"]}
+
+
+@app.post("/planos/verificar")
+def planos_verificar(q: Quem = Depends(quem)) -> dict:
+    """Confere no Mercado Pago se a pessoa pagou (ao voltar para o app). Pagamento aprovado libera o plano na hora."""
+    import pagamentos as PAG
+    import planos as PL
+    lib = PAG.verificar(q.email) if PAG.ligado() else []
+    if lib:
+        try:
+            PL._cache["planos"].pop(q.email, None)
+        except Exception:
+            pass
+    return {"liberadas": [{"plano": d.get("plano"), "ate": d.get("ate")} for d in lib], "plano": PL.plano_de(q.email, q.conta.get("papel"))}
 
 
 # ------------------------------------------------------------------ carteira (posições por ativo)
@@ -904,9 +950,9 @@ def _rk_linha(pos: int, email: str, perfis: dict, eu_email: str, valor, extra: d
     eu = email == eu_email
     visivel = (p.get("privacidade") or {}).get("visivel") != "ninguem"
     nome = (p.get("nome") or p.get("usuario")) if (visivel or eu) else ""
-    av = p.get("avatar") if (visivel or eu) else ""
+    pg = p.get("personagem") if (visivel or eu) else None
     return {"pos": pos, "nome": nome or apelido or "Jogador", "usuario": p.get("usuario") if visivel else "", "valor": valor, "eu": eu,
-            "avatar_img": _avatar_img(av), **(extra or {})}
+            "avatar_img": _avatar_img(None, pg), **(extra or {})}
 
 
 @app.get("/trofeus")
@@ -941,6 +987,8 @@ def ranking_tela(jogo: str, filtro: str = "geral", periodo: str = "geral", metri
         return _ranking_carteira(q, periodo, perfis, ok)
     if jogo == "semana":
         return _ranking_semana(q, perfis)
+    if jogo == "estudo":
+        return _ranking_estudo(q, perfis, ok)
     if jogo == "torneio":
         return _ranking_torneio(q, perfis, ok)
     if jogo not in ("trade", "ticker"):
@@ -960,8 +1008,9 @@ def ranking_tela(jogo: str, filtro: str = "geral", periodo: str = "geral", metri
     except Exception as e:
         _erro(e, 503)
     import bots as BOTS
+    import personagem as PG
     if BOTS.BOTS_ATIVOS and filtro != "amigos":              # jogadores da casa, com pontuação baixa, para o ranking não ficar vazio
-        perfis = {**perfis, **{f["chave"]: {"nome": f["nome"], "usuario": f["nome"], "avatar": BOTS.avatar_de(f["nome"], _avatares_iniciais())} for f in BOTS.fantasmas_do_ranking(jogo, temp, _agora_brt().day)}}
+        perfis = {**perfis, **{f["chave"]: {"nome": f["nome"], "usuario": f["nome"], "avatar": "", "personagem": PG.de_bot(f["nome"])} for f in BOTS.fantasmas_do_ranking(jogo, temp, _agora_brt().day)}}
         linhas += [(f["trofeus"], f["chave"]) for f in BOTS.fantasmas_do_ranking(jogo, temp, _agora_brt().day)]
     linhas.sort(key=lambda x: (-x[0], x[1]))
     saida = [_rk_linha(i, e, perfis, q.email, t, {"divisao": TF.divisao(t)}) for i, (t, e) in enumerate(linhas, 1)]
@@ -999,14 +1048,16 @@ def _ranking_trade_metrica(q: "Quem", metrica: str, perfis: dict, ok, temp, jogo
                 continue
             ln = J.linha_metrica(J.TRADE if jogo == "trade" else J.TICKER, r["email"], r.get("dados"), metrica)
             if ln:
-                rows.append((ln, r["email"], (r.get("dados") or {}).get("apelido") or ""))
+                rows.append((ln, r["email"], (r.get("dados") or {}).get("apelido") or "", J.desempenho(r.get("dados")) if jogo == "trade" else None))
     except Exception as e:
         _erro(e, 503)
     rows.sort(key=lambda x: (-x[0]["valor"], -x[0]["desempate"], x[2].lower()))
     saida = []
-    for i, (ln, email, ap) in enumerate(rows, 1):
+    for i, (ln, email, ap, dp) in enumerate(rows, 1):
         t = trof.get(email, 0)
         extra = {"divisao": TF.divisao(t), "trofeus": t, "n": ln.get("n_metrica")}
+        if dp:                                                   # tabela da tela: as 4 colunas de cada jogador (a ordem segue a métrica escolhida)
+            extra["colunas"] = {"lucro": dp["lucro"], "retorno": dp["ret_medio"], "melhor": (dp["melhor"] or {}).get("ret"), "pior": (dp["pior"] or {}).get("ret")}
         if ln.get("ativo"):
             extra["ativo"] = ln["ativo"]
         saida.append(_rk_linha(i, email, perfis, q.email, ln["valor"], extra, apelido=ap))
@@ -1109,7 +1160,7 @@ def _trof_registrar(q: "Quem", jogo: str, pid: str, adversarios: list[str], plac
                 TF.anotar_h2h(doc, banco._h_conta(e), placar)
         rev = None
         if len(advs) == 1 and advs[0] in bots:               # contra bot: sem revanche de amigo; o nome do adversário é o do bot
-            rev = {"h": "", "amigo": False, "placar": None, "nome": bots[advs[0]].get("nome") or "Bot", "avatar_img": ""}
+            rev = {"h": "", "amigo": False, "placar": None, "nome": bots[advs[0]].get("nome") or "Bot", "avatar_img": _avatar_bot(bots[advs[0]].get("nome") or "Bot")}
         elif len(advs) == 1:                                 # duelo: dá para pedir revanche (se forem amigos)
             import amigos as AM
             h = banco._h_conta(advs[0])
@@ -1120,7 +1171,7 @@ def _trof_registrar(q: "Quem", jogo: str, pid: str, adversarios: list[str], plac
             try:
                 import perfis as PF
                 pf = PF.sanear(banco.sis_estado_ler(advs[0], "perfil_jogador"))
-                nome, av = pf["nome"] or pf["usuario"] or "Adversário", _avatar_img(pf["avatar"] if pf["avatar"] != PF.FOTO else PF.AVATAR_PADRAO)
+                nome, av = pf["nome"] or pf["usuario"] or "Adversário", _avatar_img(None, pf.get("personagem"))
             except Exception:
                 nome, av = "Adversário", ""
             rev = {"h": h, "amigo": amigo, "placar": doc["h2h"].get(h), "nome": nome, "avatar_img": av}
@@ -1794,14 +1845,14 @@ def _lado_confronto(email: str, bots: dict) -> dict:
         b = bots[email]
         nome = str(b.get("nome") or "Jogador")
         t = int(b.get("trofeus") or 0)
-        av = _avatar_img(BOTS.avatar_de(nome, _avatares_iniciais()))
+        av = _avatar_bot(nome)
     else:
         try:
             pf = PF.sanear(banco.sis_estado_ler(email, "perfil_jogador"))
             nome = pf["nome"] or pf["usuario"] or "Jogador"
-            av = _avatar_img(pf["avatar"] if pf["avatar"] != PF.FOTO else PF.AVATAR_PADRAO)
+            av = _avatar_img(None, pf.get("personagem"))
         except Exception:
-            nome, av = "Jogador", _avatar_img(PF.AVATAR_PADRAO)
+            nome, av = "Jogador", ""
         t = int(_trof_doc(email)["trade"]["t"])
     dv = TF.divisao(t)
     return {"nome": nome, "avatar_img": av, "trofeus": t, "divisao": {k: dv[k] for k in ("id", "nome", "cor", "nivel")}}
@@ -2597,7 +2648,7 @@ def _perfil_meu(q: Quem) -> dict:
     rar = AV.RARIDADES[AV.raridade_de(av)]
     desde = str(q.conta.get("criado_em") or "")[:10]
     return {"nome": doc["nome"] or doc["usuario"] or "Jogador", "usuario": doc["usuario"], "bio": doc["bio"], "desde": desde,
-            "avatar": av, "avatar_img": _avatar_img(av), "avatar_nome": AV.POR_ID[av]["nome"], "personagem": doc.get("personagem"), "raridade": {"nome": rar["nome"], "cor": rar["cor"]},
+            "avatar": av, "avatar_img": _avatar_img(None, doc.get("personagem")), "avatar_nome": AV.POR_ID[av]["nome"], "personagem": doc.get("personagem"), "raridade": {"nome": rar["nome"], "cor": rar["cor"]},
             "nivel": ne, "titulo": prog["titulo"], "xp": prog["xp"], "ofensiva": ofensiva, "licoes": licoes, "moedas": moedas, "patrimonio": pat,
             "ranking": _ranking_da_casa(a, q.email), "jogos": PF.jogos(placar, rt, rk), "estat": J.estatisticas(placar), "desempenho": J.desempenho(placar),
             "conquistas": {"ok": prog["conquistas"], "total": prog["conquistas_total"], "medalhas": prog["medalhas"]},
@@ -2881,8 +2932,18 @@ def aprender_responder(r: RespostaApr, q: Quem = Depends(quem)) -> dict:
         return {**out, "sessao": None, "exercicio": None, "fim": res}
     dados, p = _prog_estudo(q)
     antes = {c["id"] for c in ED.conquistas(p) if c["ok"]}
+    primeira_vez = bool(s2.get("licao")) and not s2.get("revisao") and not s2.get("simulado") and s2["licao"] not in JO._jor(p)["licoes"]
     p2, res = JO.concluir_sessao(p, s2)
     _apr_gravar(q, dados, p2)
+    try:                                                 # ranking de estudo da semana: só a 1ª conclusão de cada lição pontua
+        import estudo_ranking as ER
+        pts = ER.pontos(primeira_vez, bool(res.get("perfeita")))
+        if pts:
+            sem = ER.semana_id(_agora_brt().date())
+            banco.sis_estado_gravar(q.email, ER.CHAVE, ER.somar(banco.sis_estado_ler(q.email, ER.CHAVE), sem, pts))
+        res["pts_estudo"] = pts
+    except Exception as e:
+        banco.registrar_erro("api.estudo_ranking", e)
     banco.cfg_gravar(CHAVE_LICAO.format(h=banco._h_conta(q.email)), {})
     novas = [c for c in ED.conquistas(p2) if c["ok"] and c["id"] not in antes]
     tc = 0
@@ -3094,7 +3155,19 @@ def mercado_acao(tk: str, q: Quem = Depends(quem)) -> dict:
     em palavras simples. Contas do app antigo (mercado_api.py)."""
     import mercado_api as MA
     import recursos as R
+    import analise_bloqueio as AB
     t = _merc_tk(tk)
+    cfg, plano = AB.config(banco.cfg_ler_cache(AB.CFG)), "gratuito"
+    if cfg["ligado"]:
+        try:
+            import planos as PL
+            plano = PL.plano_de(q.email, q.conta.get("papel"))
+        except Exception:
+            plano = "gratuito"
+        ok, uso = AB.pode_abrir(cfg, plano, banco.sis_estado_ler(q.email, AB.USO), _agora_brt().date().isoformat(), t)
+        if not ok:
+            raise HTTPException(402, f"Você já analisou {cfg['gratis_por_dia']} ativos hoje. Assine o Plus para análises ilimitadas.")
+        banco.sis_estado_gravar(q.email, AB.USO, uso)
     d = _merc_cache("acao:" + t, 900, lambda: MA.dados_acao(t))
     if not d or not d.get("preco"):
         raise HTTPException(424, "Não consegui os dados dessa ação agora. Tente de novo em instantes.")  # 424 e não 5xx: o app não fica repetindo
@@ -3103,7 +3176,7 @@ def mercado_acao(tk: str, q: Quem = Depends(quem)) -> dict:
     out = MA.montar_acao(t, d, R.POR_TICKER[t])
     out["logo"] = _logo_ativo(t)
     out["serie"] = serie
-    return out
+    return AB.aplicar(out, cfg, plano)       # bloqueio por plano (desligado até a assinatura existir)
 
 
 @app.get("/mercado/acao/{tk}/historico")
@@ -3434,7 +3507,7 @@ def _social_cartao(h: str, email: str, doc: dict, placares: dict, ativos: dict, 
     if not p["usuario"]:
         return None
     pv = p["privacidade"]
-    x = {"h": h, "usuario": p["usuario"], "nome": p["nome"] or p["usuario"], "avatar_img": _avatar_img(p["avatar"] if p["avatar"] != PF.FOTO else PF.AVATAR_PADRAO)}
+    x = {"h": h, "usuario": p["usuario"], "nome": p["nome"] or p["usuario"], "avatar_img": _avatar_img(None, p.get("personagem"))}
     if pv["mostrar_nivel"]:
         try:
             x["nivel"] = NV.nivel_de(PF.progresso((banco.sis_dados_de(email) or {}).get("edu_progresso"))["xp"])
@@ -3516,7 +3589,7 @@ def social_buscar(texto: str = "", q: Quem = Depends(quem)) -> dict:
         if h in esconder or not p["usuario"] or p["privacidade"]["visivel"] == "ninguem":
             continue
         itens.append({"h": h, "usuario": p["usuario"], "nome": p["nome"] or p["usuario"],
-                      "avatar_img": _avatar_img(p["avatar"] if p["avatar"] != PF.FOTO else PF.AVATAR_PADRAO),
+                      "avatar_img": _avatar_img(None, p.get("personagem")),
                       "estado": (rel.get(h) or {}).get("estado")})
     return {"itens": AM.buscar(itens, t)[:15]}
 
@@ -3590,7 +3663,7 @@ def social_perfil(h: str, q: Quem = Depends(quem)) -> dict:
     amigo = alvo["rel"] == AM.AMIGOS
     p = PF.sanear(doc)
     if not alvo["completo"]:
-        return {**PF.restrito(doc), "h": h, "rel": alvo["rel"], "avatar_img": _avatar_img(PF.restrito(doc)["avatar"]), "restrito": True}
+        return {**PF.restrito(doc), "h": h, "rel": alvo["rel"], "avatar_img": _avatar_img(None, PF.sanear(doc).get("personagem")), "restrito": True}
     prog = PF.progresso((banco.sis_dados_de(email) or {}).get("edu_progresso"))
     rt = rk = None
     try:
@@ -3617,7 +3690,7 @@ def social_perfil(h: str, q: Quem = Depends(quem)) -> dict:
             extra["desempenho"] = J.desempenho(placar)
         except Exception:
             pass
-    return {**{k: v for k, v in pub.items() if k != "foto"}, **extra, "h": h, "rel": alvo["rel"], "avatar_img": _avatar_img(av), "restrito": False}
+    return {**{k: v for k, v in pub.items() if k != "foto"}, **extra, "h": h, "rel": alvo["rel"], "avatar_img": _avatar_img(None, p.get("personagem")), "restrito": False}
 
 
 CHAVE_DESAFIO = "dsf|{de}|{para}"       # o desafio PvP pendente de `de` para `para`: {jogo, id} da partida escondida
@@ -3897,6 +3970,26 @@ def _coroa_semana(q: "Quem", amigos_h: set[str], docs: dict) -> str | None:
         if p is not None and p > pts:
             melhor, pts = h, p
     return melhor
+
+
+def _ranking_estudo(q: "Quem", perfis: dict, ok) -> dict:
+    """Quem mais estudou na semana: pontos só pela 1ª conclusão de cada lição. Zera toda segunda."""
+    import estudo_ranking as ER
+    sem = ER.semana_id(_agora_brt().date())
+    linhas = []
+    try:
+        for r in banco.sis_comp_todos(ER.CHAVE, cache_s=15):
+            v = ER.pts_da_semana(r["dados"], sem)
+            if v > 0 and ok(r["email"]):
+                linhas.append((v, r["email"]))
+    except Exception as e:
+        _erro(e, 503)
+    linhas.sort(key=lambda x: (-x[0], x[1]))
+    saida = [_rk_linha(i, e, perfis, q.email, v) for i, (v, e) in enumerate(linhas, 1)]
+    meu = next((x for x in saida if x["eu"]), None) or _rk_linha(None, q.email, perfis, q.email, 0)
+    hoje = _agora_brt().date()
+    return {"jogo": "estudo", "nome": "Estudo", "total": len(saida), "linhas": saida[:100], "eu": meu, "unidade": "pontos de estudo",
+            "zera_em_dias": 7 - hoje.weekday(), "hora": _agora_brt().strftime("%H:%M")}
 
 
 def _ranking_semana(q: "Quem", perfis: dict) -> dict:

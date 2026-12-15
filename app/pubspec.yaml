@@ -45,6 +45,7 @@ flutter:
     - assets/mercado/
     - assets/cartas/
     - assets/loja/
+    - assets/planos/
     - assets/aprender/
     - assets/aprender/areas/
     - assets/cards/

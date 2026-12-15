@@ -1,7 +1,9 @@
+import 'como_funciona.dart';
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
+
+import 'perfil.dart' show imagemAvatar;
 
 import 'animacoes.dart';
 import 'aprender.dart' show FundoCidade;
@@ -96,7 +98,7 @@ class _DesafioTelaState extends State<DesafioTela> {
                   Row(children: [
                     IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
                     const Spacer(),
-                    IconButton(onPressed: _regras, icon: const Icon(Icons.info_outline_rounded, color: Colors.white)),
+                    const Padding(padding: EdgeInsets.only(right: 6), child: BotaoInfo(titulo: 'Desafio do dia', itens: _regrasItens)),
                   ]),
                   // dois cartões da arte: o urso apontando e o título "Desafio do dia"
                   Row(children: [
@@ -399,35 +401,20 @@ class _DesafioTelaState extends State<DesafioTela> {
   }
 
   Widget _avatar(Object? img, double tam, Color cor) {
-    final t = img is String && img.isNotEmpty ? img : null;
-    final reserva = Image.asset('assets/home/mascote_principal.webp', fit: BoxFit.cover);
     return Container(
       width: tam,
       height: tam,
       decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF152845), border: Border.all(color: cor, width: 2)),
       child: ClipOval(
-        child: t == null
-            ? reserva
-            : t.startsWith('data:')
-                ? Image.memory(base64Decode(t.substring(t.indexOf(',') + 1)), fit: BoxFit.cover, errorBuilder: (_, __, ___) => reserva)
-                : Image.asset('assets/$t', fit: BoxFit.cover, errorBuilder: (_, __, ___) => reserva),
+        child: imagemAvatar(img),
       ),
     );
   }
 
-  void _regras() => showModalBottomSheet<void>(
-        context: context,
-        backgroundColor: const Color(0xFF10274A),
-        builder: (ctx) => const Padding(
-          padding: EdgeInsets.fromLTRB(18, 18, 18, 28),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Como funciona o Desafio do dia', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white)),
-            SizedBox(height: 10),
-            Text('• Todo dia sai um gráfico real do Trade Battle, o mesmo para todos os jogadores.', style: TextStyle(color: Colors.white)),
-            Text('• Você tem uma tentativa: começar a partida já conta, então jogue com calma.', style: TextStyle(color: Colors.white)),
-            Text('• A nota é a pontuação da partida (70% operação, 30% leitura do gráfico).', style: TextStyle(color: Colors.white)),
-            Text('• À meia-noite o desafio fecha. No dia seguinte você recebe o prêmio: top 10, top 100 ou participação.', style: TextStyle(color: Colors.white)),
-          ]),
-        ),
-      );
+  static const _regrasItens = [
+    'Todo dia sai um gráfico real do Trade Battle, o mesmo para todos os jogadores.',
+    'Você tem uma tentativa: começar a partida já conta, então jogue com calma.',
+    'A nota é a pontuação da partida (70% operação, 30% leitura do gráfico).',
+    'À meia-noite o desafio fecha. No dia seguinte você recebe o prêmio: top 10, top 100 ou participação.',
+  ];
 }

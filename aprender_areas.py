@@ -73,7 +73,7 @@ def nivel(lid: str) -> str:
 ORDEM_TRILHAS = {
     "financas": ["ub_fin"],                      # trilhas "Comece por aqui" (iniciante) vêm primeiro em cada área
     "cartoes": ["ub_cred", "ub_milhas"],
-    "especializacoes": ["ub_seg", "ub_mei", "ub_apos"],
+    "especializacoes": ["ub_seg", "ub_mei", "ub_apos", "ub_emp"],
     "trading": ["ub_trade"],
     "cripto": ["ub_cripto"],
     "investimentos": ["ub_inv", "u_rf", "ui_rf_pratica", "u_onde", "u_carteira", "ui_gestao", "u_analise", "u_riscos", "u_imp"],

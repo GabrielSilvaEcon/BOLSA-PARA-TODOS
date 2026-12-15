@@ -23,9 +23,9 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(MaterialApp(home: PlanosTela(api: _Api())));
     await t.pump(const Duration(milliseconds: 100));
-    expect(find.text('SEU PLANO'), findsOneWidget);
+    expect(find.text('Seu plano'), findsOneWidget);
     expect(find.text('Investidor Premium'), findsOneWidget);
-    expect(find.text('R\$ 9,90/mês'), findsOneWidget);
+    expect(find.textContaining('9,90', findRichText: true), findsOneWidget);
     expect(find.text('Assinatura em breve'), findsNWidgets(2));
   });
 }

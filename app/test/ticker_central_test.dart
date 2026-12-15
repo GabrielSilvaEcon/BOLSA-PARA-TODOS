@@ -26,9 +26,9 @@ void main() {
           await t.pump(const Duration(milliseconds: 100));
         }
         expect(find.bySemanticsLabel('Desafiar'), findsOneWidget);
-        expect(find.bySemanticsLabel('Editar deck'), findsOneWidget);
+        expect(find.byWidgetPredicate((w) => w is Semantics && w.properties.label == 'Editar deck'), findsOneWidget);
         expect(find.text('Treinar contra o sistema'), findsOneWidget);
-        expect(find.text('Como funciona'), findsOneWidget);
+        expect(find.byKey(const ValueKey('botao_info')), findsOneWidget);
         expect(find.text('Equipe suas cartas na Coleção'), findsOneWidget);
         expect(t.takeException(), isNull);
       }, () => cli);

@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import 'api.dart';
-import 'social.dart';
 
 /// Escudo de uma divisão (Bronze, Prata, Ouro, Platina, Diamante e Lenda). Se existir a arte em assets/ranking/<id>.webp ela é
 /// usada; enquanto não existir, o escudo é desenhado aqui, na cor da divisão, com o ícone e o número de estrelas do nível.
@@ -259,30 +258,6 @@ class ResultadoTrofeusTela extends StatelessWidget {
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: t['subiu'] == true ? _ouroT : Colors.white)),
               ),
               const SizedBox(height: 18),
-              if (api != null && (t['revanche'] as Map?)?['amigo'] == true) ...[
-                if ((t['revanche'] as Map)['placar'] is Map)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text('Você ${((t['revanche'] as Map)['placar'] as Map)['v'] ?? 0} × ${((t['revanche'] as Map)['placar'] as Map)['d'] ?? 0} ${(t['revanche'] as Map)['nome'] ?? ''}',
-                        textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),
-                  ),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: _ouroT,
-                    side: const BorderSide(color: _ouroT, width: 2),
-                    minimumSize: const Size.fromHeight(52),
-                    textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
-                  ),
-                  onPressed: () {
-                    final nav = Navigator.of(context, rootNavigator: true);
-                    nav.pop();
-                    desafiarAmigo(nav.context, api!, t['revanche'] as Map, '${t['jogo'] ?? 'ticker'}');
-                  },
-                  icon: const Icon(Icons.replay_rounded),
-                  label: const Text('REVANCHE'),
-                ),
-                const SizedBox(height: 10),
-              ],
               FilledButton(
                 style: FilledButton.styleFrom(
                   backgroundColor: const Color(0xFF4B84EE),
