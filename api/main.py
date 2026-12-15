@@ -3391,7 +3391,11 @@ def home(q: Quem = Depends(quem)) -> dict:
         pedidos = sum(1 for r in (banco.social_relacoes(q.ator) or {}).values() if r.get("estado") == AM.RECEBIDA)
     except Exception:
         pedidos = 0
-    return {"missoes": miss, "cenario": cen, "desafio": dsd, "competicao": comp, "torneio": trn, "amigos": {"pedidos": pedidos}}
+    try:
+        st = TCA.saldo_trade(q.email)
+    except Exception:
+        st = None
+    return {"missoes": miss, "cenario": cen, "desafio": dsd, "competicao": comp, "torneio": trn, "amigos": {"pedidos": pedidos}, "saldo_trade": st}
 
 
 @app.get("/home/cotacoes")

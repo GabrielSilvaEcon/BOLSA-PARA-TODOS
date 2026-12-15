@@ -435,8 +435,7 @@ class _PerfilTelaState extends State<PerfilTela> {
                 FittedBox(child: Text(t, style: const TextStyle(fontSize: 11, color: Colors.white))),
                 const SizedBox(height: 6),
                 Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  for (final h in const [4.0, 7.0, 10.0, 14.0, 18.0])
-                    Container(width: 5, height: h, margin: const EdgeInsets.symmetric(horizontal: 1), decoration: BoxDecoration(color: cor.withValues(alpha: 0.4 + h / 30), borderRadius: BorderRadius.circular(1))),
+                  for (final h in const [4.0, 7.0, 10.0, 14.0, 18.0]) Container(width: 5, height: h, margin: const EdgeInsets.symmetric(horizontal: 1), decoration: BoxDecoration(color: cor.withValues(alpha: 0.4 + h / 30), borderRadius: BorderRadius.circular(1))),
                 ]),
               ],
             ),
@@ -451,9 +450,7 @@ class _PerfilTelaState extends State<PerfilTela> {
             item(Icons.emoji_events_rounded, const Color(0xFF3FA2FF), rk['pos'] == null ? '—' : '#${rk['pos']}', 'Ranking'),
             item(Icons.toll_rounded, const Color(0xFF26D07C), d['moedas'] == null ? '—' : _milhar(d['moedas'] as num), 'Ticker Coins'),
             // sem carteira o patrimônio ficaria vazio: no lugar dele, as lições concluídas na Jornada
-            pat == null
-                ? item(Icons.menu_book_rounded, const Color(0xFFA35CFF), '${d['licoes'] ?? 0}', 'Lições')
-                : item(Icons.account_balance_wallet_rounded, const Color(0xFFA35CFF), 'T\$ ${_milhar(pat)}', 'Patrimônio'),
+            pat == null ? item(Icons.menu_book_rounded, const Color(0xFFA35CFF), '${d['licoes'] ?? 0}', 'Lições') : item(Icons.account_balance_wallet_rounded, const Color(0xFFA35CFF), 'T\$ ${_milhar(pat)}', 'Patrimônio'),
           ],
         ),
       ),
@@ -883,11 +880,6 @@ class _EditarPerfilTelaState extends State<EditarPerfilTela> {
           _campo('Bio', _bio, max: 160, linhas: 3),
           const SizedBox(height: 6),
           const SizedBox(height: 14),
-          _titulo('Moldura e tema (da Loja)', ''),
-          _itensLoja('moldura', 'Moldura', _moldura, (v) => setState(() => _moldura = v)),
-          const SizedBox(height: 8),
-          _itensLoja('tema', 'Tema do app', _tema, (v) => setState(() => _tema = v)),
-          const SizedBox(height: 14),
           KeyedSubtree(key: _chavePriv, child: _titulo('Privacidade', '')),
           _privacidade(),
           if (_erro.isNotEmpty)
@@ -946,36 +938,6 @@ class _EditarPerfilTelaState extends State<EditarPerfilTela> {
           ),
         ),
       );
-
-  Widget _itensLoja(String tipo, String rot, String? atual, ValueChanged<String?> f) {
-    final itens = (((widget.perfil[tipo] as Map?)?['itens'] as List?) ?? const []).cast<Map>();
-    if (itens.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          color: const Color(0xFF143362),
-          border: Border.all(color: const Color(0x664F88E6)),
-        ),
-        child: Text('$rot: você ainda não tem. Troque seus Ticker Coins na Loja.', style: const TextStyle(color: _lilas)),
-      );
-    }
-    return DropdownButtonFormField<String?>(
-      initialValue: itens.any((i) => i['id'] == atual) ? atual : null,
-      decoration: InputDecoration(
-        labelText: rot,
-        filled: true,
-        fillColor: const Color(0xFF143362),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-      ),
-      dropdownColor: const Color(0xFF143362),
-      items: [
-        const DropdownMenuItem(value: null, child: Text('Nenhum')),
-        for (final i in itens) DropdownMenuItem(value: '${i['id']}', child: Text('${i['nome']}')),
-      ],
-      onChanged: f,
-    );
-  }
 
   Widget _privacidade() {
     final op = (widget.perfil['opcoes'] as Map?) ?? const {};

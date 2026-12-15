@@ -52,19 +52,47 @@ def aposta_de(email: str, conta: str | None = None, mesa: bool = False) -> dict:
     return {"stake": stake, "pat": s["pat"], "conta": conta or conta_id(email) or ""}
 
 
-CAPITAL_MIN = 100.0          # abaixo disso não dá nem para uma ação: a partida corrida pede pelo menos T$ 2.000 de caixa livre
+# ------------------------------------------------------------------ saldo próprio do Trade Game (separado da Carteira)
+SALDO_TRADE_INICIAL = 10_000.0   # todo jogador começa o Trade Game com o mesmo valor
+PISO_TRADE = 1_000.0             # o saldo do Trade nunca fica abaixo disso: chegando no piso, a pessoa não perde mais
+_CHAVE_TRADE = "saldo_trade"
+_FEITOS_MAX = 300
+
+
+def _estado_trade(email: str) -> dict:
+    try:
+        st = banco.sis_estado_ler(email, _CHAVE_TRADE) or {}
+    except Exception:
+        st = {}
+    return {"saldo": float(st.get("saldo", SALDO_TRADE_INICIAL)), "feitos": list(st.get("feitos") or [])}
+
+
+def saldo_trade(email: str) -> float:
+    """Saldo do Trade Game de quem joga (T$). Quem nunca jogou começa com SALDO_TRADE_INICIAL."""
+    return round(_estado_trade(email)["saldo"], 2)
+
+
+def lancar_trade(email: str, chave: str, pnl: float) -> bool:
+    """Lança o resultado de uma partida no saldo do Trade, uma vez só por chave, respeitando o piso. Devolve True se lançou."""
+    st = _estado_trade(email)
+    if chave in st["feitos"]:
+        return False
+    st["saldo"] = round(max(PISO_TRADE, st["saldo"] + float(pnl)), 2)
+    st["feitos"] = (st["feitos"] + [chave])[-_FEITOS_MAX:]
+    banco.sis_estado_gravar(email, _CHAVE_TRADE, st)
+    return True
+
+
+CAPITAL_MIN = 50.0           # 5% do piso do Trade: sempre dá para jogar
 
 
 def capital_corrida(email: str, conta: str | None = None) -> dict:
-    """Partida corrida: o capital é 5% do saldo disponível (caixa livre) da Carteira AGORA. Fica gravado na partida e não muda durante ela.
-    O resultado (lucro ou prejuízo, que nunca passa do capital) volta para a Carteira no fim, num único lançamento."""
+    """Partida corrida: o capital é 5% do saldo do Trade AGORA (saldo próprio, separado da Carteira). Fica gravado na partida e não muda durante ela.
+    O resultado (lucro ou prejuízo, que nunca passa do capital) volta para o saldo do Trade no fim, num único lançamento."""
     import trader_qtd as TQ
-    s = situacao(email)
-    cap = TQ.capital_da_partida(s["caixa"])
-    if cap < CAPITAL_MIN:
-        raise SemSaldo(f"Para jogar você precisa de pelo menos {WG.moeda(CAPITAL_MIN / TQ.PCT_CAPITAL)} livres no caixa da Carteira "
-                       f"(a partida usa 5% do saldo disponível). Hoje o caixa livre é {WG.moeda(s['caixa'])}.")
-    return {"stake": cap, "pat": s["pat"], "conta": conta or conta_id(email) or ""}
+    sd = saldo_trade(email)
+    cap = max(CAPITAL_MIN, TQ.capital_da_partida(sd))
+    return {"stake": cap, "pat": sd, "conta": conta or conta_id(email) or "", "trade": True}
 
 
 def aposta_rodada(email: str, conta: str | None = None) -> dict:
@@ -90,6 +118,16 @@ def liquidar(p: dict, agora: datetime | None = None) -> int:
             r = p["resultados"].get(f"{rod}:{j}")
             fin = r.get("fin") if r else None
             if not fin or not fin["pnl"]:
+                continue
+            if ap.get("trade"):                                    # saldo próprio do Trade: não mexe na Carteira
+                try:
+                    with WG.trava(j):
+                        if lancar_trade(j, f"trader:{p['id']}:{rod}:{j}", fin["pnl"]):
+                            n += 1
+                except WG.TravaOcupada:
+                    pass
+                except Exception as e:
+                    banco.registrar_erro("trader_carteira.trade", e)
                 continue
             conta = ap.get("conta") or conta_id(j)
             if not conta:

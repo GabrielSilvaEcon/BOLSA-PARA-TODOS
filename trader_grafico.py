@@ -165,7 +165,7 @@ def texto_mesa(m: dict | None) -> dict | None:
         lm = m.get("limite") or {}
         return {**m, "limite_txt": ("A perda chegou ao capital da partida: sem novas entradas" if lm.get("bloqueado")
                                     else f"Perda {_pc(lm.get('usado_pct_cap') or 0)}% do capital"),
-                "aposta_txt": f"Capital {WG.moeda(m['capital'])} (5% do saldo disponível)"}
+                "aposta_txt": f"Capital {WG.moeda(m['capital'])} (5% do saldo do Trade)"}
 
     def din(x):
         return None if x is None else f"{_sinal(x)}{WG.moeda(abs(x))}"
