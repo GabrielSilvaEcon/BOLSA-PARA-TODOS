@@ -655,3 +655,17 @@ def test_ticker_online_sem_ninguem_entra_um_jogador_da_casa_que_joga_e_conta_tro
     from fastapi.testclient import TestClient  # noqa: F401
     r = cli.get(f"/ticker/online/{pid}").json()                                                        # a leitura pela API registra ranking e troféus
     assert r["trofeus"] is not None
+
+
+def test_excluir_conta_pede_confirmacao_e_apaga(cli):
+    r = cli.post("/conta/excluir", json={"confirmacao": "nao"})
+    assert r.status_code == 400
+    assert cli.get("/eu").status_code == 200
+    r = cli.post("/conta/excluir", json={"confirmacao": "EXCLUIR"})
+    assert r.status_code == 200 and r.json()["ok"]
+    assert cli.get("/eu").status_code == 401                       # a sessão e a conta não existem mais
+
+
+def test_pagina_publica_de_exclusao():
+    r = TestClient(API.app).get("/excluir-conta")
+    assert r.status_code == 200 and "Excluir minha conta" in r.text and "não pode ser desfeita" in r.text

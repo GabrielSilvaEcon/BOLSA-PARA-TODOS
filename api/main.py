@@ -2673,7 +2673,7 @@ def conta_resumo(q: Quem = Depends(quem)) -> dict:
     c = banco.sis_conta_por_id(q.conta["id"]) or q.conta
     return {"nome": c.get("nome") or "", "email": c.get("email") or q.email, "cadastro": str(c.get("criado_em") or "")[:10],
             "provedor": c.get("provedor") or "", "tipo": perm.ROTULOS.get(c.get("papel"), "Usuário"),
-            "email_verificado": bool(c.get("email_verificado"))}
+            "email_verificado": bool(c.get("email_verificado")), "com_senha": bool((banco.sis_conta_por_id(q.conta["id"], com_senha=True) or {}).get("senha_hash"))}
 
 
 class ContaNome(BaseModel):
@@ -2686,6 +2686,63 @@ def conta_nome(d: ContaNome, q: Quem = Depends(quem)) -> dict:
     if not r.ok:
         raise HTTPException(400, r.msg)
     return {"ok": True, "msg": r.msg, "nome": r.dado}
+
+
+class ContaExcluir(BaseModel):
+    senha: str = ""
+    confirmacao: str = ""
+
+
+def _apagar_usuario_supabase(tok: str) -> None:
+    """Apaga também o login no Supabase Auth (sem isso a pessoa continuaria conseguindo entrar com uma conta vazia)."""
+    if tok.count(".") != 2:
+        return
+    u = _usuario_supabase(tok)
+    sb = banco._supabase()
+    if not u or not u.get("id") or not sb:
+        return
+    import requests
+    url, key = sb
+    hdr = {"apikey": key}
+    if not key.startswith("sb_secret_"):
+        hdr["Authorization"] = f"Bearer {key}"
+    try:
+        r = requests.delete(f"{url}/auth/v1/admin/users/{u['id']}", headers=hdr, timeout=10)
+        if r.status_code >= 300:
+            banco.registrar_erro("api.conta_excluir.supabase", RuntimeError(f"HTTP {r.status_code}"))
+    except Exception as e:
+        banco.registrar_erro("api.conta_excluir.supabase", e)
+
+
+@app.post("/conta/excluir")
+def conta_excluir(d: ContaExcluir, q: Quem = Depends(quem)) -> dict:
+    """Exclusão definitiva da conta pelo próprio dono (exigência da Google Play): dados do jogo, perfil, sessões e o login."""
+    r = contas.excluir_conta(q.ator, d.senha, d.confirmacao)
+    if not r.ok:
+        raise HTTPException(400, r.msg)
+    _CACHE_AUTH.pop(q.token, None)
+    _apagar_usuario_supabase(q.token)
+    return {"ok": True, "msg": r.msg}
+
+
+@app.get("/excluir-conta")
+def pagina_excluir_conta():
+    """Página pública com o passo a passo para excluir a conta (o link vai na ficha da Google Play)."""
+    from fastapi.responses import HTMLResponse
+    return HTMLResponse(_PAGINA_EXCLUIR)
+
+
+_PAGINA_EXCLUIR = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Excluir conta · TickerHunters</title><style>body{font-family:system-ui,sans-serif;background:#0b1a44;color:#e8eefc;max-width:640px;margin:0 auto;padding:24px;line-height:1.5}
+h1{color:#f2b84b}a{color:#4fc3ff}li{margin:6px 0}.c{background:#132a63;border-radius:12px;padding:14px 18px;margin:16px 0}</style></head><body>
+<h1>Excluir sua conta do TickerHunters</h1>
+<div class="c"><b>Pelo aplicativo:</b><ol><li>Abra o TickerHunters e entre na sua conta.</li><li>Toque no seu avatar e abra <b>Perfil</b> → <b>Minha conta</b>.</li>
+<li>No fim da tela, toque em <b>Excluir minha conta</b> e confirme.</li></ol></div>
+<div class="c"><b>Sem o aplicativo:</b> entre pela versão web em <a href="https://gabrielsilvaecon.github.io/BOLSA-PARA-TODOS/">gabrielsilvaecon.github.io/BOLSA-PARA-TODOS</a>
+e siga os mesmos passos.</div>
+<div class="c"><b>O que é apagado:</b> sua conta e login, perfil, saldo e histórico do jogo, carteira virtual, amizades, mensagens, notificações e sessões.
+A exclusão é imediata e não pode ser desfeita.<br><b>O que pode ficar:</b> registros de segurança sem dados pessoais (só um código interno), pelo tempo necessário
+para prevenir fraudes.</div></body></html>"""
 
 
 @app.get("/conta/atividades")
