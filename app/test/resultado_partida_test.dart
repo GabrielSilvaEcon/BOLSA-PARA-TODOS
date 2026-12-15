@@ -225,11 +225,11 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
 
-    testWidgets('só a vitória tem confete', (t) async {
+    testWidgets('confete quando vence ou quando lucrou (aqui as três partidas tiveram lucro)', (t) async {
       for (final e in ['vitoria', 'empate', 'derrota']) {
         await abre(t, e);
         await t.pump(const Duration(milliseconds: 200));
-        expect(find.byType(ConfeteLeve), e == 'vitoria' ? findsOneWidget : findsNothing, reason: e);
+        expect(find.byType(ConfeteLeve), findsOneWidget, reason: e);
         await t.pump(const Duration(seconds: 3));
         await t.pumpWidget(const SizedBox());
       }

@@ -1460,7 +1460,7 @@ function avisaSaida(){   // stop ou alvo executado pelo servidor: aviso claro na
   const m=mz();if(!m||!S)return;const n=m.n_encerradas||0;
   if(S.nSaidas==null||S.modo!=="replay"){S.nSaidas=n;return}
   if(n>S.nSaidas){const q=(m.operacoes||[])[n-1];S.nSaidas=n;if(!q)return;const v=q.val!=null?q.val:0,mo=q.motivo;
-    if(mo==="alvo"||((mo==="stop_movel"||mo==="stop")&&v>0)){tutBoa((mo==="alvo"?"🎯 ":"✅ ")+moedaBr(v));tutConfete();svVibra([20,40,30])}
+    if(mo==="alvo"||((mo==="stop_movel"||mo==="stop")&&v>0)){flash((mo==="alvo"?"🎯 Alvo executado: ":"✅ Saída no lucro: ")+moedaBr(v),2200);try{svSom("ordem")}catch(_){}}   // sem festa no meio da partida: ela fica para a tela de resultado
     else if(mo==="stop"||mo==="stop_movel"||mo==="limite"){flash("🛑 Stop executado: "+moedaBr(v)+" · perda controlada",2600);try{svSom("nao")}catch(_){}svTreme();svVibra(40)}}
   else S.nSaidas=n}
 function linhasMesa(){   // linhas PRÓPRIAS (o servidor só envia ao dono); durante o arraste vale a posição local
