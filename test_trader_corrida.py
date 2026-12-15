@@ -56,7 +56,7 @@ def test_cenario_de_outra_duracao_e_recusado():
         TB.nova_partida(cen, "5m", ["eu@x.com"], 0.0, corrida="rapida")
 
 
-def test_sala_online_corrida_capital_5_por_cento_do_caixa_e_resultado_volta_para_a_carteira(monkeypatch):
+def test_sala_online_corrida_capital_5_por_cento_do_saldo_do_trade(monkeypatch):
     import trader_online_dados as OL
     from test_trader_mesa import EMAILS, TS, _contas, banco_isolado, livro
     monkeypatch.setattr(TD, "escolher_corrida", lambda f, s, banco=None, permitir_demo=False: TD.demo_corrida(f, s))
@@ -69,12 +69,11 @@ def test_sala_online_corrida_capital_5_por_cento_do_caixa_e_resultado_volta_para
             v = OL.ler(r["id"], EMAILS[0], TS + 3)["v"]
             assert (v["motor"], v["formato"], v["rodadas"], v["tf"]) == (2, "rapida", 1, "15m") and v["ticker"] == "Ativo oculto"
             d = OL._row(r["id"])["dados"]
-            assert d["p"]["stakes"]["1:" + EMAILS[0]]["stake"] == 10_000.0            # 5% de T$ 200.000 de caixa livre
+            assert d["p"]["stakes"]["1:" + EMAILS[0]]["stake"] == 500.0            # 5% do saldo do Trade (T$ 10.000 no começo), não da Carteira
     with banco_isolado():
         _contas()
         with livro(pat=300_000.0, caixa=1_000.0):
-            with pytest.raises(OL.ErroSala, match="pelo menos"):
-                OL.criar_sala(EMAILS[0], "15m", TS, corrida="rapida")
+            OL.criar_sala(EMAILS[0], "15m", TS, corrida="rapida")         # Carteira sem caixa: joga igual, o Trade tem saldo próprio
 
 
 def test_resultado_da_partida_vira_um_lancamento_na_carteira():

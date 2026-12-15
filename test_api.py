@@ -45,11 +45,11 @@ def test_partida_solo_inteira_pela_api(cli, monkeypatch):
     r = cli.post(f"/trade/solo/{pid}/estrategia", json={"direcao": "alta"})
     assert r.json()["fase"] == "replay"                                    # solo: confirmar já começa
     t["agora"] += 5
-    r = cli.post(f"/trade/solo/{pid}/acao", json={"dados": {"aid": "a1", "tipo": "mercado", "direcao": "alta", "q": 50}})
+    r = cli.post(f"/trade/solo/{pid}/acao", json={"dados": {"aid": "a1", "tipo": "mercado", "direcao": "alta", "q": 10}})
     assert r.status_code == 200, r.text
     t["agora"] += 10
     pos = cli.get(f"/trade/solo/{pid}").json()["tela"]["mesa"]["posicao"]
-    assert pos["direcao"] == "alta" and pos["q"] == 50                     # a ordem executou no próximo preço real
+    assert pos["direcao"] == "alta" and pos["q"] == 10                     # a ordem executou no próximo preço real
     t["agora"] += TB.CORRIDAS["rapida"]["n_replay"] * TB.SEG_POR_CANDLE + 5
     fim = cli.get(f"/trade/solo/{pid}").json()
     assert fim["fase"] == "fim" and fim["fim"]["revelado"]["ticker"] and fim["fim"]["resultado"]["fin"]["n_ops"] == 1

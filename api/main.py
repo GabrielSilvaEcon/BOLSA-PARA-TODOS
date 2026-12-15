@@ -1342,6 +1342,8 @@ def _avatares_mesa(q: Quem, pid: str, p: dict) -> dict:
     try:
         import personagem as PG
         import perfis as PF
+        if not p.get("jogadores"):                       # sala online: a visão `p` vem enxuta; os assentos estão no registro da sala (lido 1x por partida)
+            p = ((OL._row(pid) or {}).get("dados") or {}).get("p") or p
         rot = TB._rotulos(p, q.email)
         for j in p.get("jogadores") or []:
             cfg = None
@@ -3391,7 +3393,11 @@ def home(q: Quem = Depends(quem)) -> dict:
         pedidos = sum(1 for r in (banco.social_relacoes(q.ator) or {}).values() if r.get("estado") == AM.RECEBIDA)
     except Exception:
         pedidos = 0
-    return {"missoes": miss, "cenario": cen, "desafio": dsd, "competicao": comp, "torneio": trn, "amigos": {"pedidos": pedidos}}
+    try:
+        st = TCA.saldo_trade(q.email)
+    except Exception:
+        st = None
+    return {"missoes": miss, "cenario": cen, "desafio": dsd, "competicao": comp, "torneio": trn, "amigos": {"pedidos": pedidos}, "saldo_trade": st}
 
 
 @app.get("/home/cotacoes")

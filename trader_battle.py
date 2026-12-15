@@ -1002,7 +1002,7 @@ def explicar_mesa(r: dict) -> list[tuple[str, str]]:
             continue
         linhas.append((f"Operação {t['n']}", f"{lado} {t['entrada']:.2f} → {t['saida']:.2f} {_ROT_MOTIVO.get(t['motivo'], '')}: {t['ret'] * 100:+.2f}%."))
     if r.get("limite_atingido") and r.get("qtd"):
-        linhas.append(("Limite de perda", "A perda chegou ao capital da partida (5% do saldo disponível): a posição foi encerrada e não houve novas entradas."))
+        linhas.append(("Limite de perda", "A perda chegou ao capital da partida (5% do saldo do Trade): a posição foi encerrada e não houve novas entradas."))
     elif r.get("limite_atingido"):
         linhas.append(("Limite de perda", f"A perda acumulada chegou a {LIMITE_PERDA_PCT_PAT * 100:.0f}% do patrimônio: posições encerradas, ordens pendentes canceladas e novas entradas bloqueadas até a próxima rodada. O prejuízo real foi mantido."))
     q = pt["q"]

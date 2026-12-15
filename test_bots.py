@@ -206,7 +206,7 @@ def test_lote_e_capital_da_tela_online_seguem_o_capital_real_do_jogador(dois, mo
     monkeypatch.setattr(TD, "escolher_corrida", lambda f, s, banco=None, permitir_demo=False: TD.demo_corrida(f, s))
     t = {"agora": 6_500_000.0}
     monkeypatch.setattr(API, "_agora", lambda: t["agora"])
-    monkeypatch.setattr(TCA, "situacao", lambda email: {"pat": 20000.0, "caixa": 9446.8})            # capital da partida = 5% = T$ 472,34
+    monkeypatch.setattr(TCA, "saldo_trade", lambda email: 9446.8)            # capital da partida = 5% do saldo do Trade = T$ 472,34
     r = ana.post("/trade/fila", json={"corrida": "rapida"}).json()
     t["agora"] += BOTS.BOT_ESPERA_S + 1
     ana.get("/trade/fila")

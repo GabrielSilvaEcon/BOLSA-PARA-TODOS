@@ -1169,7 +1169,7 @@ def test_app_individual_inicia_a_partida_corrida_na_duracao_escolhida_com_5_por_
             APP._iniciar()
             p = APP._partida()
             assert p is not None and TB.qtd_de(p) and p["tf"] == sp["tf"] and TB.cfg_de(p)["rodadas"] == 1
-            assert p["stakes"]["1:ana@x.com"] == {"stake": 10000.0, "pat": 300000.0}             # 5% de T$ 200.000 de caixa livre
+            assert p["stakes"]["1:ana@x.com"] == {"stake": 500.0, "pat": 10000.0}                 # 5% do saldo do Trade
         APP._ss().clear()
         APP._iniciar()
         assert TB.cfg_de(APP._partida())["formato"] == "intermediaria"                       # padrão (o recomendado)
@@ -1182,15 +1182,16 @@ def test_app_sem_conta_nao_inicia_partida():
         assert APP._partida() is None and "Entre na sua conta" in APP._ss()["tb_erro"] and lanc == {}
 
 
-def test_app_sem_caixa_nao_inicia_e_mostra_a_mensagem():
+def test_app_sem_caixa_na_carteira_joga_com_o_saldo_do_trade():
     with app_falso(pat=100000.0, caixa=10.0) as (APP, _):
         APP._ss()["tb_tf"] = "15m"
         APP._iniciar()
-        assert APP._partida() is None and "livres no caixa" in APP._ss()["tb_erro"]
+        assert APP._partida() is not None
 
 
 def test_app_individual_resultado_da_partida_corrida_volta_para_a_carteira_uma_vez():
     with app_falso(pat=300000.0, caixa=200000.0) as (APP, lanc):
+        _contas(("ana@x.com",))
         APP._ss()["tb_corrida"] = "rapida"
         APP._iniciar()
         p = APP._partida()
@@ -1202,7 +1203,8 @@ def test_app_individual_resultado_da_partida_corrida_volta_para_a_carteira_uma_v
         APP._liquidar(p)
         APP._liquidar(p)
         pnl = p["resultados"]["1:ana@x.com"]["fin"]["pnl"]
-        assert len(lanc) == (1 if pnl else 0)
+        import trader_carteira as TCA
+        assert lanc == {} and TCA.saldo_trade("ana@x.com") == pytest.approx(max(TCA.PISO_TRADE, 10_000.0 + pnl))   # vai para o saldo do Trade, uma vez, e a Carteira não muda
 
 
 def test_app_formatos_so_oferece_o_que_existe_e_rotulos():
@@ -1545,11 +1547,14 @@ def test_online_sala_da_mesa_recusa_quem_tem_menos_de_3_por_cento_e_sala_antiga_
             assert OL.ler(r["id"], EMAILS[0], TS + 3)["v"]["motor"] == 1
 
 
-def test_app_individual_sem_caixa_livre_suficiente_nao_inicia_a_partida():
-    with app_falso(pat=100000.0, caixa=1000.0) as (APP, _):
-        APP._ss().clear()
-        APP._iniciar()
-        assert "pelo menos" in APP._ss().get("tb_erro", "") and "tb_p" not in APP._ss()
+def test_saldo_do_trade_tem_piso_e_cada_partida_entra_uma_vez():
+    with banco_isolado():
+        _contas(("ana",))
+        assert TCA.saldo_trade("ana") == 10_000.0
+        assert TCA.lancar_trade("ana", "k1", -9_500.0) and TCA.saldo_trade("ana") == 1_000.0      # piso: não perde mais
+        assert not TCA.lancar_trade("ana", "k1", 500.0) and TCA.saldo_trade("ana") == 1_000.0     # mesma partida: não lança de novo
+        assert TCA.lancar_trade("ana", "k2", 250.0) and TCA.saldo_trade("ana") == 1_250.0
+        assert TCA.capital_corrida("ana")["stake"] == 62.5
 
 
 def test_caixa_com_gap_o_prejuizo_real_e_lancado_inteiro_sem_ajuste_artificial():

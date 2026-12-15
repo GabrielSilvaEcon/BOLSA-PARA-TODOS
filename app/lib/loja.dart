@@ -450,7 +450,7 @@ class _LojaTelaState extends State<LojaTela> {
           ),
         )
       else
-        for (final (kind, titulo, icone) in const [('avatar', 'Avatar', Icons.face_rounded), ('tema', 'Temas', Icons.palette_rounded), ('moldura', 'Molduras', Icons.blur_circular_rounded)])
+        for (final (kind, titulo, icone) in const [('avatar', 'Avatar', Icons.face_rounded)])
           if (itens.any((it) => it['kind'] == kind)) ...[
             _secao(titulo, icone, const Color(0xFFFFD76A)),
             const SizedBox(height: 8),
