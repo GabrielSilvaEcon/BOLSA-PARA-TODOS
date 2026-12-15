@@ -57,12 +57,15 @@ class _MentorPartidaState extends State<MentorPartida> {
                   margin: const EdgeInsets.symmetric(horizontal: 3),
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   decoration: BoxDecoration(
-                    color: _nivel == e.key ? _roxo.withValues(alpha: 0.35) : const Color(0x66061433),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: _nivel == e.key ? _ouro : const Color(0x553F78D8), width: _nivel == e.key ? 1.6 : 1),
+                    gradient: _nivel == e.key
+                        ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFD76A), Color(0xFFE09A1E)])
+                        : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF173A7A), Color(0xFF0B1E48)]),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: _nivel == e.key ? const Color(0xFFFFF1B8) : const Color(0x884F8FFF), width: 1.4),
+                    boxShadow: _nivel == e.key ? [BoxShadow(color: _ouro.withValues(alpha: 0.55), blurRadius: 12)] : null,
                   ),
                   child: Text(e.value, textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: _nivel == e.key ? _ouro : _lilas)),
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: _nivel == e.key ? const Color(0xFF2A1600) : Colors.white)),
                 ),
               ),
             ),
@@ -71,25 +74,43 @@ class _MentorPartidaState extends State<MentorPartida> {
 
   static List<Map> _lista(Object? x) => [for (final e in (x is List ? x : const [])) if (e is Map) e];
 
-  Widget _card({required IconData icone, required String titulo, required Color cor, required List<Widget> filhos}) => Container(
+  int _ordem = 0;   // ordem de entrada dos cartões (animação em cascata)
+
+  Widget _card({required IconData icone, required String titulo, required Color cor, required List<Widget> filhos}) {
+    final atraso = 90 * (_ordem++);
+    return TweenAnimationBuilder<double>(
+      key: ValueKey('$titulo-$_nivel'),
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 380 + atraso),
+      curve: Interval(atraso / (380 + atraso), 1, curve: Curves.easeOutBack),
+      builder: (_, v, filho) => Opacity(opacity: v.clamp(0, 1), child: Transform.translate(offset: Offset(0, 18 * (1 - v)), child: filho)),
+      child: Container(
         width: double.infinity,
-        margin: const EdgeInsets.only(top: 10),
-        padding: const EdgeInsets.all(14),
+        margin: const EdgeInsets.only(top: 12),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
         decoration: ShapeDecoration(
-          color: const Color(0xE60B1A44),
-          shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: cor, width: 1.6)),
-          shadows: [BoxShadow(color: cor.withValues(alpha: 0.35), blurRadius: 12)],
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+              colors: [Color.lerp(const Color(0xFF0B1A44), cor, 0.28)!, const Color(0xF00B1A44), Color.lerp(const Color(0xFF0B1A44), cor, 0.12)!]),
+          shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: cor, width: 2.2)),
+          shadows: [BoxShadow(color: cor.withValues(alpha: 0.55), blurRadius: 16, spreadRadius: 0.5)],
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Icon(icone, color: cor, size: 22),
-            const SizedBox(width: 8),
-            Expanded(child: Text(titulo, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: cor, letterSpacing: .4))),
+            Container(
+              padding: const EdgeInsets.all(5),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: cor.withValues(alpha: 0.18), boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.45), blurRadius: 10)]),
+              child: Icon(icone, color: cor, size: 22),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Text(titulo, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: cor, letterSpacing: .5,
+                shadows: [Shadow(color: cor.withValues(alpha: 0.6), blurRadius: 8)]))),
           ]),
           const SizedBox(height: 8),
           ...filhos,
         ]),
-      );
+      ),
+    );
+  }
 
   static Widget _txt(String s, {double tam = 14, Color cor = Colors.white, FontWeight peso = FontWeight.w500}) =>
       Text(s, style: TextStyle(fontSize: tam, height: 1.35, color: cor, fontWeight: peso));
@@ -112,14 +133,20 @@ class _MentorPartidaState extends State<MentorPartida> {
     final bem = _lista(dados['bem']), dif = _lista(dados['diferente']);
     final pad = dados['padroes'] is Map ? dados['padroes'] as Map : const {};
     final habitos = _lista(pad['habitos']), evol = _lista(pad['evolucao']);
+    _ordem = 0;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        ClipOval(child: Image.asset('assets/home/mascote_principal.webp', width: 64, height: 64, fit: BoxFit.cover)),
+        Container(
+          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: _ouro, width: 2.4),
+              boxShadow: [BoxShadow(color: _ouro.withValues(alpha: 0.55), blurRadius: 14)]),
+          child: ClipOval(child: Image.asset('assets/home/mascote_principal.webp', width: 72, height: 72, fit: BoxFit.cover)),
+        ),
         const SizedBox(width: 12),
         const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('MENTOR TICKERHUNTERS', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: _ouro, letterSpacing: .5)),
+          Text('MENTOR TICKERHUNTERS', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: _ouro, letterSpacing: .5,
+              shadows: [Shadow(color: Color(0xAA000000), offset: Offset(0, 2), blurRadius: 3)])),
           SizedBox(height: 2),
-          Text('Sua evolução começa com suas decisões.', style: TextStyle(fontSize: 13, fontStyle: FontStyle.italic, color: _lilas)),
+          Text('Sua evolução começa com suas decisões.', style: TextStyle(fontSize: 13, fontStyle: FontStyle.italic, color: Colors.white)),
         ])),
       ]),
       _seletor(),
