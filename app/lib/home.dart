@@ -363,7 +363,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     if (!mounted || escolha == null) return;
     switch (escolha) {
       case 'setups':
-        await _abrir(SetupsTela(api: widget.api), janela: true);
+        await escolherSetups(context, widget.api);   // o mesmo pop-up de cartas do "Adicionar setups"
       case 'mensagens':
         await _abrir(MensagensTela(api: widget.api), janela: true);
       case 'amigos':

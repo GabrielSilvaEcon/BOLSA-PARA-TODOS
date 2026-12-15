@@ -123,7 +123,7 @@ class _LojaTelaState extends State<LojaTela> {
       // setup colecionável que veio no baú (rolagem à parte; só aparece quando caiu)
       if (mounted) {
         await revelarSetup(context, setup.cast<String, dynamic>(),
-            abrirMeusSetups: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => SetupsTela(api: widget.api))));
+            abrirMeusSetups: () => escolherSetups(context, widget.api));
       }
     });
   }
