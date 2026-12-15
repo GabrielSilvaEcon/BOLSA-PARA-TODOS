@@ -179,6 +179,10 @@ class _PartidaTelaState extends State<PartidaTela> {
       if (mounted && _ultima?['vivo'] == true) abrirTemposVivo(context, widget.api, _base); // Ao vivo: gráfico de contexto em outros tempos, só para olhar
       return;
     }
+    if (ev == 'emotes') {
+      _emotes.currentState?.alternar(); // o botão fica no meio da barra da mesa; a lista abre aqui
+      return;
+    }
     if (ev == 'voltar' || ev == 'ranking') {
       if (mounted) Navigator.of(context).maybePop();
       return;
