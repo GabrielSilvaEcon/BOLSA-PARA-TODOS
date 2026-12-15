@@ -1,3 +1,4 @@
+import 'resultado_partida.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
@@ -181,6 +182,21 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
           Positioned(left: xs[0], top: g.topoBaixo, width: larguras[0], height: hb, child: TourAlvo(id: 'nav_2', child: Reflexo(raio: 24, intervalo: const Duration(milliseconds: 5000), child: _grande('assets/home2/livro.webp', 'Aprender', const [Color(0xFF1E57C8), Color(0xFF0C2B7A)], const Color(0xFF3D8BFF), () => abrirAba(2))))),
           Positioned(left: xs[1], top: g.topoBaixo - hb * 0.08, width: larguras[1], height: hb * 1.08, child: TourAlvo(id: 'home_trade', child: TourAlvo(id: 'home_rank', child: BrilhoPulsante(t: _pulso, cor: const Color(0xFFFFC93C), child: _grande('assets/home2/espadas.webp', 'Batalha', const [Color(0xFFFFC233), Color(0xFFE08A0C)], const Color(0xFFFFE680), () => procurarAdversario(context, widget.api), escuro: true))))),
           Positioned(left: xs[2], top: g.topoBaixo, width: larguras[2], height: hb, child: TourAlvo(id: 'home_mercado', child: Faiscas(t: _pulso, child: _grande('assets/home2/negociar.webp', 'Negociar', const [Color(0xFF13804A), Color(0xFF0A4A2C)], const Color(0xFF2BD26E), () => abrirAba(1))))),
+          if (_home?['saldo_trade'] is num)
+            Positioned(
+              left: xs[1],
+              width: larguras[1],
+              top: g.topoBaixo - hb * 0.08 - 30,
+              child: IgnorePointer(
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(color: const Color(0xE60A1838), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFFFC233), width: 1.2)),
+                    child: FittedBox(child: Text('Saldo Trade ${ResultadoPartida.moeda(_home!['saldo_trade'] as num, sinal: false)}', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800))),
+                  ),
+                ),
+              ),
+            ),
           // topo: XP e moedas; embaixo, o cartão do jogador e os três botões
           Positioned(left: Ds.margem, right: Ds.margem, top: topo + Ds.e8, child: _topo(g)),
         ]),
