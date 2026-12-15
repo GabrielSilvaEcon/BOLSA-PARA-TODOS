@@ -546,6 +546,9 @@ body:has(#app.corrida){background:#060828}
 #stp .dec .bt{flex-direction:column;gap:10px}
 #stp .dec button.sim{min-height:56px!important;border-radius:18px!important;font-size:18px!important}
 #stp .dec button.nao{min-height:50px!important;border-radius:18px!important;border:2px solid #7A5BFF!important;background:rgba(14,10,50,.85)!important;color:#C9C2FF!important;font-size:18px!important;font-weight:900;box-shadow:0 0 10px rgba(122,91,255,.4)}
+/* toque em qualquer botão: afunda e brilha na hora (sinal de que o toque pegou) */
+button{transition:transform .09s ease-out,filter .09s ease-out}
+button:active:not(:disabled){transform:scale(.94);filter:brightness(1.3)}
 </style></head><body>
 <div id="app">
   <div id="ban"><button id="vt" title="Voltar" aria-label="Voltar"><span>←</span></button>
@@ -633,6 +636,7 @@ function setH(h){post({type:"streamlit:setFrameHeight",height:Math.round(h)})}
 window.addEventListener("message",ev=>{
   const d=ev.data;if(!d||d.type!=="streamlit:render")return;
   onRender(d.args||{});
+  try{checaConfirmadas()}catch(e){}
 });
 
 /* ===== Estado ===== */
@@ -811,7 +815,9 @@ function draw(){
   for(const z of S.marcas.zonas||[]){const up=z.reacao==="alta",c=up?"38,208,124":"255,77,109",x=Math.max(0,L.x(z.i1)-S.cw/2),y1=L.y(z.p2),y2=L.y(z.p1);
     ctx.fillStyle=`rgba(${c},.14)`;ctx.fillRect(x,y1,L.pw-x,y2-y1);ctx.strokeStyle=`rgba(${c},.8)`;ctx.lineWidth=1.2;ctx.strokeRect(x,y1,L.pw-x,y2-y1);
     ctx.font="bold 10px system-ui";ctx.textAlign="left";ctx.textBaseline="middle";ctx.fillStyle=`rgb(${c})`;ctx.fillText(up?"▲ zona":"▼ zona",x+5,y1+9)}
-  for(const n of S.marcas.niveis)hline(n.preco,COR_PAPEL[n.papel]||COR.niv,n.papel==="rompimento"?[8,4]:(n.papel?[]:[3,3]),(n.rotulo||"").toUpperCase());
+  for(const n of S.marcas.niveis){if(linhaOk(n.preco))continue;hline(n.preco,COR_PAPEL[n.papel]||COR.niv,n.papel==="rompimento"?[8,4]:(n.papel?[]:[3,3]),(n.rotulo||"").toUpperCase())}
+  ctx.restore();ctx.save();
+  for(const n of S.marcas.niveis)if(linhaOk(n.preco))linhaConfirmada(n);   // confirmadas: forte, com ✔ e o bônus (e brilho pulsando logo que confirmam)
   for(const t of S.marcas.tendencias){const x1=L.x(t.i1),y1=L.y(t.p1),x2=L.x(t.i2),y2=L.y(t.p2),k=(y2-y1)/((x2-x1)||1);
     ctx.strokeStyle=COR.niv;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(L.pw,y1+k*(L.pw-x1));ctx.stroke()}
   if(S.pend){const x=L.x(S.pend.i),y=L.y(S.pend.p);ctx.fillStyle=COR.niv;ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill()}
@@ -1491,7 +1497,7 @@ function uiLotes(m){   // partida corrida: a quantidade é o VALOR em T$ que a p
     const bn=bonusEstrategia();$("rsa-s").textContent=bn>0?"+"+bn.toFixed(1).replace(".",",")+"%":"0%";   // direita: bônus da estratégia (se as linhas se confirmarem)
     const em=$("rsa-emo");if(em)em.style.visibility=A&&A.multi?"visible":"hidden"}catch(_){}}
 function bonusEstrategia(){   // mesma conta do servidor (trader_leitura.bonus_linhas), mas antes da confirmação: soma das distâncias, cripto vale metade, teto 30%
-  const ref=A&&A.ref;if(!ref)return 0;let t=0;
+  const ref=A&&(A.ref0||A.ref);if(!ref)return 0;let t=0;
   for(const n of (S.marcas&&S.marcas.niveis)||[])if(["suporte","resistencia","rompimento"].includes(n.papel))t+=Math.abs(n.preco-ref)/ref;
   if(A.vivo)t*=0.5;return Math.min(t,0.30)*100}
 function rankAviso(){const t=$("rkb-t");if(!t||!A)return;const mm=mz(),jaOperou=!!(corrida()&&mm&&(mm.posicao||(mm.n_encerradas||0)>0));t.style.display=jaOperou?"none":"";const multi=!!(A.multi||(A.placar&&A.placar.jogadores.length>1));
@@ -1770,4 +1776,29 @@ $("g-stop-b").onclick=()=>{const v=num("g-stop");if(v==null||Number.isNaN(v))ret
 $("g-alvo-b").onclick=()=>{const v=num("g-alvo");if(v==null||Number.isNaN(v))return flash("Informe o preço do alvo");if(!sendAcao({tipo:linhasMesa().alvo!=null?"mover_alvo":"definir_alvo",preco:v}))flash("Aguarde a ordem anterior")};
 window.__TB={kick,sendAcao,uiMesa,desenhaMesa,linhasMesa,Geo,get A(){return A},get S(){return S},get L(){return L},draw,ui,fit,send};
 post({type:"streamlit:componentReady",apiVersion:1});
+
+/* som curto em todo toque de botão da mesa (respeita o som desligado) */
+document.addEventListener("pointerdown",e=>{const b=e.target&&e.target.closest?e.target.closest("button"):null;if(b&&!b.disabled)svTom(880,null,0.05,"sine",0.06)},true);
+
+/* ===== Linha da estratégia CONFIRMADA durante a partida (o servidor manda em linhas_ok, mesma regra do bônus) ===== */
+const NOME_PAPEL={suporte:"Suporte",resistencia:"Resistência",rompimento:"Rompimento"};
+function linhaOk(p){return !!(A&&(A.linhas_ok||[]).some(x=>Math.abs(x-p)<1e-6))}
+function bonusLinha(p){const r=A&&A.ref0;if(!r)return 0;return Math.abs(p-r)/r*100*(A.vivo?0.5:1)}
+function linhaConfirmada(n){
+  const y=L.y(n.preco);if(y<-20||y>L.mTop+L.mH+20)return;const t0=(S.lokT||{})[n.preco],dt=t0?performance.now()-t0:9e9,anim=dt<1800;
+  const cor="#FFD54A",pulso=anim?(1+Math.sin(dt/90))/2:0;
+  ctx.save();ctx.shadowColor=cor;ctx.shadowBlur=anim?14+16*pulso:6;ctx.strokeStyle=cor;ctx.lineWidth=anim?3+2*pulso:2.2;ctx.setLineDash([]);
+  ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(L.pw,y);ctx.stroke();ctx.restore();
+  const b=bonusLinha(n.preco),txt="✔ "+(NOME_PAPEL[n.papel]||"Linha").toUpperCase()+(b>0?" +"+b.toFixed(1).replace(".",",")+"%":"");
+  ctx.font="bold 10.5px system-ui";ctx.textAlign="left";ctx.textBaseline="middle";const w=ctx.measureText(txt).width+12,yl=livre(usL,y);
+  caixa(2,yl-9,w,18,5,cor,null);ctx.fillStyle="#2A1A00";ctx.fillText(txt,8,yl+.5);
+  if(anim){const r=30*(dt/1800);ctx.strokeStyle=`rgba(255,213,74,${1-dt/1800})`;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(L.pw/2,y,L.pw/2*(dt/1800)+10,r+6,0,0,7);ctx.stroke()}}
+function checaConfirmadas(){   // chamada a cada atualização: linha nova na lista = acabou de confirmar → festa curta
+  if(!A||!S)return;S.lokVistos=S.lokVistos||null;const ok=A.linhas_ok||[];
+  if(S.lokVistos===null||S.lokTok!==A.token){S.lokVistos=new Set(ok);S.lokTok=A.token;return}   // ao abrir/voltar: as que já estavam não festejam de novo
+  for(const p of ok){if(S.lokVistos.has(p))continue;S.lokVistos.add(p);S.lokT=S.lokT||{};S.lokT[p]=performance.now();
+    const n=(S.marcas.niveis||[]).find(x=>Math.abs(x.preco-p)<1e-6),b=bonusLinha(p);
+    flash("✔ "+(n?NOME_PAPEL[n.papel]||"Linha":"Linha")+(n&&n.papel!=="resistencia"?" confirmado!":" confirmada!")+(b>0?" +"+b.toFixed(1).replace(".",",")+"% de bônus":""),2200);
+    svTom(784,null,0.12,"triangle",0.07);svTom(1175,null,0.22,"triangle",0.07,0.1);svVibra([20,40,20]);
+    const fim=performance.now()+1850;(function anima(){draw();if(performance.now()<fim)requestAnimationFrame(anima)})()}}
 </script></body></html>

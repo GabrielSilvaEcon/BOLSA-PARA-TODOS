@@ -98,3 +98,49 @@ with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
     with wave.open(tmp.name, "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((m * 32767).astype("<i2").tobytes())
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp.name, "-c:a", "libvorbis", "-q:a", "3", str(OUT / "musica_ambiente.ogg")], check=True)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Trilha da BATALHA (Trade Game): 128 BPM, Lá menor, bumbo em todos os tempos, baixo pulsante em semicolcheias, caixa
+# nos tempos 2 e 4, chimbal e um riff de sintetizador. Loop de 32 compassos (~60 s) que volta ao começo sem emenda.
+def musica_batalha():
+    bpm = 128; tempo = 60 / bpm; comp = 4 * tempo; SRm = SR
+    prog = [(45, [57, 60, 64]), (41, [53, 57, 60]), (43, [55, 59, 62]), (40, [52, 56, 59])]   # Am F G E (tensão)
+    def hz(m): return 440 * 2 ** ((m - 69) / 12)
+    total = int(SRm * comp * 32); out = np.zeros(total)
+    def add(onda, ini):
+        i = int(ini * SRm); j = min(total, i + onda.size); out[i:j] += onda[: j - i]
+    def serra(f, d, vol, ataque=0.003, liber=0.03):
+        t = np.arange(int(SRm * d)) / SRm
+        o = sum(np.sin(2 * np.pi * f * k * t) / k for k in range(1, 6))
+        env = np.minimum(1, t / ataque) * np.clip((d - t) / liber, 0, 1)
+        return o * env * vol
+    riff = [0, 0, 12, 0, 7, 0, 10, 12, 0, 0, 12, 0, 15, 12, 10, 7]
+    for c in range(32):
+        raiz, ac = prog[(c // 2) % 4]; t0 = c * comp
+        sec = c // 8                                   # intro, entra riff, tudo, tudo (último volta à intro no fim)
+        for k in range(4):                             # bumbo
+            tk = np.arange(int(SRm * 0.3)) / SRm
+            add(np.sin(2 * np.pi * (140 * np.exp(-tk * 25) + 45) * tk) * np.exp(-tk * 12) * 0.5, t0 + k * tempo)
+        for k in range(16):                            # baixo pulsante
+            add(serra(hz(raiz), tempo / 4 * 0.85, 0.10 if k % 4 else 0.14), t0 + k * tempo / 4)
+        for k in range(8):                             # chimbal
+            add(ruido(0.03, 0.08 if k % 2 else 0.05, 10, corte=7000), t0 + k * tempo / 2)
+        if sec >= 1:                                   # caixa no 2 e no 4
+            for k in (1, 3):
+                add(ruido(0.16, 0.22, 7, corte=1500), t0 + k * tempo)
+        if sec in (1, 2, 3):                           # riff
+            for k in range(16):
+                add(serra(hz(ac[0] + 12 + riff[k]), tempo / 4 * 0.7, 0.045), t0 + k * tempo / 4)
+        if sec >= 2:                                   # acorde sustentado
+            for m in ac:
+                add(serra(hz(m), comp, 0.018, ataque=0.2, liber=0.3), t0)
+    n = int(SRm * 0.03); f = np.linspace(0, 1, n)
+    out[:n] = out[:n] * f + out[-n:] * (1 - f); out = out[:-n]
+    return out
+
+m = musica_batalha(); m = np.tanh(m / np.abs(m).max() * 1.4) * 0.8
+with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+    with wave.open(tmp.name, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((m * 32767).astype("<i2").tobytes())
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp.name, "-c:a", "libvorbis", "-q:a", "3", str(OUT / "musica_batalha.ogg")], check=True)

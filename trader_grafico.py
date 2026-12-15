@@ -41,6 +41,25 @@ def prox_revelacao_s(p: dict, agora: float) -> float | None:
     return None if k >= n else max(0.05, (k + 1) * passo - dec)
 
 
+def linhas_confirmadas(v: dict, e: dict | None) -> list[float]:
+    """Preços das linhas da estratégia (suporte/resistência/rompimento) que JÁ se confirmaram com os candles revelados até agora.
+    Mesma regra do fim da partida (trader_leitura._nivel). Só manda as confirmadas: um "sim" não muda com candles novos, um "não" ainda pode mudar."""
+    try:
+        import trader_leitura as TL
+        na, cand = int(v.get("n_analise") or 0), v["candles"]
+        if not e or na < 2 or len(cand) <= na:
+            return []
+        ref = cand[na - 1]["c"]
+        tol = TL.tolerancia(TB._atr(cand[:na]), ref)
+        out = []
+        for n in (e.get("marcas") or {}).get("niveis") or []:
+            if n.get("papel") in ("suporte", "resistencia", "rompimento") and TL._nivel(n["papel"], float(n["preco"]), cand[na:], ref, tol)[0] is True:
+                out.append(float(n["preco"]))
+        return out
+    except Exception:
+        return []
+
+
 def args_mesa(v: dict, p: dict, estado: dict, agora: float | None = None) -> dict:
     """Argumentos do componente. `v` é o resultado de TB.visao(): só candles já revelados, nada do futuro."""
     cand = v["candles"]
@@ -57,6 +76,7 @@ def args_mesa(v: dict, p: dict, estado: dict, agora: float | None = None) -> dic
         inicial = {k: e.get(k) for k in ("direcao", "tipo", "confianca") + (() if mesa else ("entrada", "stop", "alvo"))}
         inicial["marcas"] = e.get("marcas") or {}
     rep = v["fase"] == "replay"
+    confirmadas = linhas_confirmadas(v, e) if rep and mesa else []
     modo = "replay" if rep else ("resultado" if v["fase"] == "resultado" else "analise")
     prox = prox_revelacao_s(p, agora) if (rep and agora is not None and TB.cfg_de(p)["t_replay_s"] / TB.cfg_de(p)["n_replay"] >= 0.8) else None   # ritmo rápido: a revelação vem na consulta de 1 s e o gráfico anima em fila
     return {"modo": modo, "fase_key": f"{v['rodada']}-{modo}", "adversarios": v.get("adversarios") or [], "propria": v.get("propria"), "operacao": texto_operacao(v.get("operacao"), v.get("aposta")), "marcas_ant": v.get("marcas_ant") or {},
@@ -67,7 +87,8 @@ def args_mesa(v: dict, p: dict, estado: dict, agora: float | None = None) -> dic
             "fim": p.get("fase") == "fim", "corrida": TB.qtd_de(p), "vivo": bool(TB.cfg_de(p).get("vivo")), "confirmados": v.get("confirmados"),
             "lote": TB.lote_de(p, v["jogador"], v["candles"][v["n_analise"] - 1]["c"]) if TB.qtd_de(p) and v.get("n_analise") else None,
             "plano_cfg": {"capital": TB.capital_de(p, v["jogador"]), "taxa": float(TB.cfg_de(p).get("taxa", 0.0))} if TB.qtd_de(p) else None,
-            "setup": p.get("setup"), "motor": v.get("motor", TB.MOTOR_LEGADO), "pausada": bool(v.get("pausada")), "mesa": texto_mesa(v.get("mesa")) if mesa else None, "placar": placar(v) if mesa else None, "moldura": None}
+            "setup": p.get("setup"), "motor": v.get("motor", TB.MOTOR_LEGADO), "pausada": bool(v.get("pausada")), "mesa": texto_mesa(v.get("mesa")) if mesa else None, "placar": placar(v) if mesa else None, "moldura": None,
+            "linhas_ok": confirmadas, "ref0": cand[v["n_analise"] - 1]["c"] if v.get("n_analise") and v["n_analise"] <= len(cand) else None}
 
 
 def _pct_curto(x: float) -> str:

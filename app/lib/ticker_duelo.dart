@@ -36,7 +36,7 @@ class _DueloTelaState extends State<DueloTela> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    Musica.partidaComecou(); // a música ambiente para durante a partida
+    Musica.partidaComecou(); // troca para a trilha de batalha
   }
 
   @override

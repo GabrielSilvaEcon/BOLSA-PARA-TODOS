@@ -378,7 +378,7 @@ class _PartidaOnlineTelaState extends State<PartidaOnlineTela> with TickerProvid
   @override
   void initState() {
     super.initState();
-    Musica.partidaComecou(); // a música ambiente para durante a partida
+    Musica.partidaComecou(); // troca para a trilha de batalha
     _ler();
     _t = Timer.periodic(const Duration(milliseconds: 1500), (_) => _ler());
   }
