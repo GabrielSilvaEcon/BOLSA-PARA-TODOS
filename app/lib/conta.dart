@@ -15,10 +15,17 @@ const _azul = Color(0xFF4F9BFF);
 
 /// Ações de segurança que dependem do Supabase (login do app). Em teste entram versões falsas.
 class SegurancaConta {
-  const SegurancaConta({this.alterarSenha = _alterarSenha, this.sairOutros = _sairOutros, this.entraComSenha = _entraComSenha});
+  const SegurancaConta({this.alterarSenha = _alterarSenha, this.sairOutros = _sairOutros, this.entraComSenha = _entraComSenha, this.sairTudo = _sairTudo});
   final Future<void> Function(String nova) alterarSenha;
   final Future<void> Function() sairOutros;
   final bool Function() entraComSenha;
+  final Future<void> Function() sairTudo;
+
+  static Future<void> _sairTudo() async {
+    try {
+      await Supabase.instance.client.auth.signOut();
+    } catch (_) {}
+  }
 
   static Future<void> _alterarSenha(String nova) async {
     await Supabase.instance.client.auth.updateUser(UserAttributes(password: nova));
@@ -124,6 +131,41 @@ class _ContaTelaState extends State<ContaTela> {
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }
+  }
+
+  /// Exclusão definitiva (exigência da Google Play): pede para digitar EXCLUIR (e a senha, se a conta tiver senha própria) e encerra a sessão.
+  Future<void> _excluir() async {
+    final conf = TextEditingController(), senha = TextEditingController();
+    final comSenha = _c?['com_senha'] == true;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(builder: (ctx, set) => AlertDialog(
+        backgroundColor: const Color(0xFF14284F),
+        title: const Text('Excluir minha conta', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Isso apaga sua conta, seu saldo, histórico, carteira, amigos e mensagens. Não dá para desfazer.', style: TextStyle(color: _lilas)),
+          const SizedBox(height: 12),
+          if (comSenha) TextField(controller: senha, obscureText: true, decoration: const InputDecoration(labelText: 'Sua senha')),
+          TextField(controller: conf, onChanged: (_) => set(() {}), decoration: const InputDecoration(labelText: 'Digite EXCLUIR para confirmar')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancelar')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: _vermelho),
+            onPressed: conf.text.trim().toUpperCase() == 'EXCLUIR' ? () => Navigator.of(ctx).pop(true) : null,
+            child: const Text('Excluir para sempre'),
+          ),
+        ],
+      )),
+    );
+    if (ok != true || !mounted) return;
+    await _roda(() async {
+      final r = await widget.api.post('/conta/excluir', {'senha': senha.text, 'confirmacao': conf.text.trim().toUpperCase()});
+      if (!mounted) return;
+      _aviso('${r['msg'] ?? 'Conta excluída.'}');
+      await widget.seguranca.sairTudo();
+      if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+    });
   }
 
   Future<void> _salvarNome() => _roda(() async {
@@ -292,6 +334,13 @@ class _ContaTelaState extends State<ContaTela> {
                     const Text('Guardamos só o necessário: nome e e-mail para identificar você, seus dados do jogo (visíveis só para você, nem a administração vê) e registros de segurança. Sua senha nunca fica em texto.', style: TextStyle(color: _lilas, fontSize: 13)),
                     const SizedBox(height: 10),
                     OutlinedButton.icon(onPressed: _ocupado ? null : _copiarDados, icon: const Icon(Icons.copy_rounded), label: const Text('Copiar meus dados')),
+                    const SizedBox(height: 14),
+                    OutlinedButton.icon(
+                      onPressed: _ocupado ? null : _excluir,
+                      style: OutlinedButton.styleFrom(foregroundColor: _vermelho, side: const BorderSide(color: _vermelho)),
+                      icon: const Icon(Icons.delete_forever_rounded),
+                      label: const Text('Excluir minha conta'),
+                    ),
                   ]),
                 ]),
         ),
