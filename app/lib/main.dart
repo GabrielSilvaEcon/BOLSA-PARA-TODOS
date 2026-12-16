@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -13,6 +14,8 @@ import 'tour.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // acorda o servidor grátis já na abertura (sem esperar o login): quando o jogador chega na Home, ele já está de pé
+  http.get(Uri.parse('$apiBase/saude')).timeout(const Duration(seconds: 90)).then((_) {}, onError: (_) {});
   final configurado = supabaseUrl.isNotEmpty && supabaseKey.isNotEmpty;
   if (configurado) {
     await Supabase.initialize(url: supabaseUrl, anonKey: supabaseKey);

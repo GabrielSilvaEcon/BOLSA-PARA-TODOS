@@ -169,3 +169,41 @@ def test_stop_movel_pelo_servidor():
     TB.registrar_acao(p, cen, "eu@x.com", {"aid": "a3", "tipo": "stop_movel", "dist": 0.4}, t)
     v = TB.visao(p, cen, t + 0.5, "eu@x.com")
     assert v["mesa"]["posicao"]["trail"] == 0.4 and v["mesa"]["posicao"]["stop"] is not None
+
+
+def test_trava_ocupada_no_fim_o_t_entra_na_proxima_leitura():
+    import contextlib
+    import trader_carteira as TCA
+    import wallet_game as WG
+    from test_trader_mesa import livro
+    p, cen = partida()
+    p["apostas"] = {"eu@x.com": {"stake": 10_000.0, "pat": 500_000.0, "conta": "c1", "trade": True}}
+    TB.salvar_estrategia(p, "eu@x.com", {"direcao": "alta", "tipo": "continuacao", "confianca": 3}, None, 0, 1002.0)
+    TB.iniciar_replay(p, "eu@x.com", 1002.0)
+    TB.registrar_acao(p, cen, "eu@x.com", {"aid": "a1", "tipo": "mercado", "direcao": "alta", "q": 200}, 1002.1)
+    TB.avancar(p, 1002.0 + TB.cfg_de(p)["t_replay_s"] + 1, TD.por_id([cen]))
+    if not p["resultados"]["1:eu@x.com"]["fin"]["pnl"]:
+        return
+    feitos = []
+    orig_trava, orig_lancar = WG.trava, TCA.lancar_trade
+
+    @contextlib.contextmanager
+    def ocupada(email, **k):
+        raise WG.TravaOcupada("ocupada")
+        yield
+
+    def lancar(email, chave, pnl):
+        if chave in feitos:
+            return False
+        feitos.append(chave)
+        return True
+    with livro():
+        try:
+            TCA.lancar_trade = lancar
+            WG.trava = ocupada
+            assert TCA.liquidar(p) == 0                                  # fechamento com a trava ocupada: nada lançado
+            WG.trava = orig_trava
+            assert TCA.liquidar(p) == 1                                  # a leitura seguinte lança o T$
+            assert TCA.liquidar(p) == 0                                  # e nunca duas vezes
+        finally:
+            WG.trava, TCA.lancar_trade = orig_trava, orig_lancar

@@ -152,6 +152,7 @@ class _PartidaTelaState extends State<PartidaTela> {
       Tour.evento('partida'); // tour guiado: partida de treino terminada
       _fimDados = (r['fim'] as Map).cast<String, dynamic>();
       _relogio?.cancel();
+      saldoMudou.value++; // T\$ do resultado já no topo e na Home, sem precisar atualizar a tela
       if (mounted) setState(() {});
       final tr = _fimDados?['trofeus'];
       if (tr is Map && mounted && !ResultadoPartida.temAdversario(_fimDados!)) {
