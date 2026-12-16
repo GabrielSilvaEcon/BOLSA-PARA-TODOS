@@ -120,6 +120,34 @@ void main() {
     expect(ev.last['evento'], 'emotes');
   });
 
+  testWidgets('Mais ordens: programa compra limite e liga o stop móvel', (t) async {
+    final base = fixture('mesa_inicio')..remove('tutorial');
+    final (_, ev) = await montar(t, base);
+    await t.tap(find.byTooltip('Mais ordens'));
+    await t.pumpAndSettle();
+    await t.enterText(find.widgetWithText(TextField, 'Preço de entrada'), '50,5');
+    await t.tap(find.text('Programar compra'));
+    await t.pumpAndSettle();
+    final d = ev.lastWhere((e) => e['evento'] == 'acao')['dados'];
+    expect(d['tipo'], 'limite');
+    expect(d['preco'], 50.5);
+    expect((d['q'] as num) > 0, isTrue);
+    await t.pump(const Duration(seconds: 2)); // o painel libera os campos depois de fechar
+  });
+
+  testWidgets('com posição, o stop móvel manda a distância', (t) async {
+    final (_, ev) = await montar(t, fixture('mesa_posicao'));
+    await t.tap(find.byTooltip('Mais ordens'));
+    await t.pumpAndSettle();
+    await t.enterText(find.widgetWithText(TextField, 'Distância (R\$)'), '0,4');
+    await t.tap(find.text('Ligar'));
+    await t.pumpAndSettle();
+    final d = ev.lastWhere((e) => e['evento'] == 'acao')['dados'];
+    expect(d, containsPair('tipo', 'stop_movel'));
+    expect(d['dist'], 0.4);
+    await t.pump(const Duration(seconds: 2));
+  });
+
   testWidgets('pede o próximo candle na hora que o servidor indicou', (t) async {
     final (_, ev) = await montar(t, fixture('mesa_inicio'));
     await t.pump(const Duration(seconds: 2));
