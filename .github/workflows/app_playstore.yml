@@ -1,0 +1,83 @@
+name: app_playstore
+# Pacote da Play Store (.aab), assinado com a CHAVE DE ENVIO (upload key) guardada só nos segredos do GitHub.
+# Roda só à mão (Actions → app_playstore → Run workflow). Não publica nada: o .aab fica como artefato para você enviar no Play Console.
+# Segredos necessários (Settings → Secrets and variables → Actions):
+#   PLAY_KEYSTORE_B64  arquivo upload.jks em base64
+#   PLAY_KEY_SENHA     senha da chave (a mesma para o arquivo e para a chave)
+#   PLAY_KEY_ALIAS     apelido da chave (ex.: upload)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Conferir os segredos
+        env:
+          K: ${{ secrets.PLAY_KEYSTORE_B64 }}
+          S: ${{ secrets.PLAY_KEY_SENHA }}
+          A: ${{ secrets.PLAY_KEY_ALIAS }}
+        run: |
+          [ -n "$K" ] && [ -n "$S" ] && [ -n "$A" ] || { echo "::error::Faltam os segredos PLAY_KEYSTORE_B64, PLAY_KEY_SENHA ou PLAY_KEY_ALIAS"; exit 1; }
+      - name: Projeto Android (igual ao APK de teste)
+        working-directory: app
+        run: |
+          mkdir -p assets/mesa && cp ../trader_front/index.html assets/mesa/index.html
+          flutter create --project-name tickerhunters --org com.tickerhunters --platforms android . --no-overwrite || true
+          rm -f test/widget_test.dart
+          M=android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.INTERNET' $M || sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' $M
+          sed -i 's#android:label="[^"]*"#android:label="TickerHunters"#' $M
+          grep -q 'login-callback' $M || sed -i 's#</activity>#<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="io.supabase.tickerhunters" android:host="login-callback"/></intent-filter>\n        </activity>#' $M
+          flutter pub get
+          dart run flutter_launcher_icons
+          dart run flutter_native_splash:create
+          flutter test
+      - name: Assinatura com a chave de envio
+        working-directory: app/android/app
+        env:
+          K: ${{ secrets.PLAY_KEYSTORE_B64 }}
+        run: |
+          echo "$K" | base64 -d > upload.jks
+          python3 - <<'PY'
+          import re
+          p = "build.gradle.kts"; s = open(p).read()
+          bloco = '''    signingConfigs {
+                  create("upload") {
+                      storeFile = file("upload.jks")
+                      storePassword = System.getenv("PLAY_KEY_SENHA")
+                      keyAlias = System.getenv("PLAY_KEY_ALIAS")
+                      keyPassword = System.getenv("PLAY_KEY_SENHA")
+                  }
+              }
+          '''
+          s = s.replace("    buildTypes {", bloco + "    buildTypes {", 1)
+          s = re.sub(r'signingConfig = signingConfigs\.getByName\("debug"\)', 'signingConfig = signingConfigs.getByName("upload")', s)
+          assert 'getByName("upload")' in s, "não achei onde ligar a assinatura"
+          open(p, "w").write(s)
+          PY
+      - name: Compilar o .aab
+        working-directory: app
+        env:
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          PLAY_KEY_SENHA: ${{ secrets.PLAY_KEY_SENHA }}
+          PLAY_KEY_ALIAS: ${{ secrets.PLAY_KEY_ALIAS }}
+        run: |
+          flutter build appbundle --release --build-number=${{ github.run_number }} --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY --dart-define=VERSAO_APP=${{ github.run_number }}
+          rm -f android/app/upload.jks
+          cp build/app/outputs/bundle/release/app-release.aab ../tickerhunters.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tickerhunters-playstore
+          path: tickerhunters.aab
