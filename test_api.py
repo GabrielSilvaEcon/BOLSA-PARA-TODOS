@@ -184,6 +184,9 @@ def test_relatorio_da_partida_solo(cli, monkeypatch):
     assert r.status_code == 200, r.text
     h = r.json()["html"]
     assert "Resumo" in h and "Operações" in h and "Raio-X" in h and "section role='dialog'" in h
+    dd = r.json()["dados"]                                                         # o mesmo relatório em dados, para o app desenhar sem página web
+    assert dd["operacoes"] and dd["operacoes"][0]["lado"] == "Compra" and dd["stats"]["n_ops"] >= 1
+    assert dd["raiox"] and all(not x["t"].startswith("Operação ") for x in dd["raiox"])
 
 
 def test_partida_solo_paga_xp_uma_vez(cli, monkeypatch):
@@ -240,7 +243,7 @@ def test_sala_com_dois_jogadores_do_comeco_ao_fim(cli, monkeypatch):
     fim = cli.get(f"/trade/salas/{pid}").json()
     assert fim["fase"] == "fim" and fim["fim"]["xp"]["status"] in ("pago", "zero", "limite")
     rel = cli.get(f"/trade/salas/{pid}/relatorio")
-    assert rel.status_code == 200 and "Raio-X" in rel.json()["html"]
+    assert rel.status_code == 200 and "Raio-X" in rel.json()["html"] and "stats" in rel.json()["dados"]
 
 
 def test_loja_mostra_saldo_itens_e_extrato(cli):

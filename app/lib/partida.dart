@@ -14,10 +14,10 @@ import 'emotes.dart';
 import 'tour.dart';
 import 'escudo.dart';
 import 'estrategia.dart';
-import 'mesa/mesa_host.dart';
 import 'navegacao.dart';
 import 'ordem_respostas.dart';
 import 'relatorio.dart';
+import 'relatorio_completo.dart';
 import 'resultado_partida.dart';
 import 'estado_partida.dart';
 
@@ -43,9 +43,9 @@ class PartidaTela extends StatefulWidget {
 }
 
 class _PartidaTelaState extends State<PartidaTela> {
-  /// Mesa da partida: a nativa (Flutter) se a chave "Mesa nova (beta)" estiver ligada; senão, a página web de sempre.
+  /// Mesa da partida: feita direto no app (Flutter), sem página web.
   /// As duas têm os mesmos métodos (desenhar, widget, toques, fechar) e mandam as mesmas jogadas.
-  late final dynamic _mesa = MesaPreferencia.nativa.value ? MesaNativa(aoEvento: _evento, aoPronto: () {}) : MesaHost(aoEvento: _evento, aoPronto: () {});
+  late final _mesa = MesaNativa(aoEvento: _evento, aoPronto: () {});
   String? _pid;
   String? _erroInicio;
   Map<String, dynamic>? _ultima;
@@ -299,14 +299,15 @@ class _PartidaTelaState extends State<PartidaTela> {
 
   Future<void> _abrirRelatorio() async {
     if (_pid == null || _relatorioAberto) return;
-    String html;
+    Map<String, dynamic>? dados;
     try {
-      html = (await widget.api.get('$_base/relatorio'))['html']?.toString() ?? '';
+      dados = ((await widget.api.get('$_base/relatorio'))['dados'] as Map?)?.cast<String, dynamic>();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
       return;
     }
-    if (!mounted || html.isEmpty) return;
+    if (!mounted || dados == null) return;
+    final d = dados;
     _relatorioAberto = true;
     await showDialog<void>(
       context: context,
@@ -328,7 +329,7 @@ class _PartidaTelaState extends State<PartidaTela> {
                 ),
                 boxShadow: const [BoxShadow(color: Color(0x8C5C9AFF), blurRadius: 30)],
               ),
-              child: ClipRRect(borderRadius: BorderRadius.circular(20), child: RelatorioView(html).widget()),
+              child: ClipRRect(borderRadius: BorderRadius.circular(20), child: RelatorioCompleto(dados: d)),
             ),
             Positioned(
               top: 8,

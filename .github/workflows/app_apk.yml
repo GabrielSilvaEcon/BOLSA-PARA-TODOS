@@ -31,7 +31,6 @@ jobs:
       - name: Projeto Android e dependências
         working-directory: app
         run: |
-          mkdir -p assets/mesa && cp ../trader_front/index.html assets/mesa/index.html   # mesa do Trade Battle (a mesma do app antigo)
           flutter create --project-name tickerhunters --org com.tickerhunters --platforms android . --no-overwrite || true
           rm -f test/widget_test.dart                # só o exemplo gerado pelo flutter create; os testes do app ficam
           M=android/app/src/main/AndroidManifest.xml

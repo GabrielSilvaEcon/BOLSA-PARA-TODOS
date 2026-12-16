@@ -1854,7 +1854,13 @@ def trade_solo_relatorio(pid: str, q: Quem = Depends(quem)) -> dict:
     res = (p.get("resultados") or {}).get(TB._chave(1, q.email))
     if not res:
         raise HTTPException(404, "Sem resultado para esta partida.")
-    return {"html": _pagina_relatorio(res, TB.revelacao(p, cen), d.get("xp_pago") or {})}
+    xp = d.get("xp_pago") or {}
+    return {"html": _pagina_relatorio(res, TB.revelacao(p, cen), xp), "dados": _dados_relatorio(res, TB.revelacao(p, cen), xp)}
+
+
+def _dados_relatorio(res: dict, revelado: dict | None, xp: dict) -> dict:
+    import trader_relatorio as TR
+    return TR.dados(res, revelado, int(xp.get("xp") or 0) if xp.get("status") == "pago" else None, TB.explicar_mesa(res))
 
 
 def _pagina_relatorio(res: dict, revelado: dict | None, xp: dict) -> str:
@@ -2009,7 +2015,8 @@ def sala_relatorio(pid: str, q: Quem = Depends(quem)) -> dict:
     v = b.get("v") or {}
     if b.get("estado") != "jogo" or (b.get("p") or {}).get("fase") != "fim" or not v.get("resultado"):
         raise HTTPException(400, "A partida ainda não terminou.")
-    return {"html": _pagina_relatorio(v["resultado"], v.get("revelado"), _pagar_xp(q, pid, (v.get("final") or {}).get("xp") or {}))}
+    xp = _pagar_xp(q, pid, (v.get("final") or {}).get("xp") or {})
+    return {"html": _pagina_relatorio(v["resultado"], v.get("revelado"), xp), "dados": _dados_relatorio(v["resultado"], v.get("revelado"), xp)}
 
 
 @app.post("/trade/salas/{pid}/estrategia")

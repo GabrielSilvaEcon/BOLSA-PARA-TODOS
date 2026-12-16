@@ -4,7 +4,6 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../grafico/modelo.dart';
 import '../som.dart';
@@ -1545,28 +1544,4 @@ class _Pintor extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _Pintor o) => true;
-}
-
-/// Chave "Mesa nova" em Minha conta: ligada por padrão; desligada, volta para a mesa web de sempre. Fica salva no aparelho.
-class MesaPreferencia {
-  MesaPreferencia._();
-  static final nativa = ValueNotifier<bool>(true); // padrão desde 16/12: a mesa nova; a chave volta para a página web
-  static bool _carregado = false;
-
-  static Future<void> iniciar() async {
-    if (_carregado) return;
-    _carregado = true;
-    try {
-      final sp = await SharedPreferences.getInstance();
-      nativa.value = sp.getBool('mesa_nativa2') ?? true; // chave nova: quem tinha desligado no beta também passa para a mesa nova
-    } catch (_) {}
-  }
-
-  static Future<void> definir(bool v) async {
-    nativa.value = v;
-    try {
-      final sp = await SharedPreferences.getInstance();
-      await sp.setBool('mesa_nativa2', v);
-    } catch (_) {}
-  }
 }
