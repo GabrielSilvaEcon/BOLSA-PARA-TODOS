@@ -3534,7 +3534,12 @@ def home(q: Quem = Depends(quem)) -> dict:
         st = TCA.saldo_trade(q.email)
     except Exception:
         st = None
-    return {"missoes": miss, "cenario": cen, "desafio": dsd, "competicao": comp, "torneio": trn, "amigos": {"pedidos": pedidos}, "saldo_trade": st}
+    try:                                                   # cartão de patrimônio: Carteira + Trade
+        sc = TCA.situacao(q.email)["pat"]
+    except Exception:
+        sc = None
+    return {"missoes": miss, "cenario": cen, "desafio": dsd, "competicao": comp, "torneio": trn, "amigos": {"pedidos": pedidos}, "saldo_trade": st,
+            "saldo_carteira": sc}
 
 
 @app.get("/home/cotacoes")
