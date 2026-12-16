@@ -18,30 +18,58 @@
 6. Preencher a ficha da loja (textos abaixo), o formulário de **Segurança dos dados** e a **Classificação de conteúdo**.
 7. Enviar para revisão. Depois de aprovado, mandar o link de participação aos testadores.
 
-## 3. Textos da ficha da loja (rascunho)
-**Descrição curta (até 80 caracteres):**
+## 3. Textos da ficha da loja (prontos para colar)
+**Nome do app (até 30):**
+> TickerHunters: Trade e Bolsa
+
+**Descrição curta (até 80):**
 > Aprenda a operar na bolsa jogando: batalhas de trade com dinheiro virtual.
 
-**Descrição completa:**
-> TickerHunters é um jogo para aprender a operar na bolsa sem arriscar dinheiro de verdade.
+**Descrição completa (até 4.000):**
+> Já pensou em aprender a operar na bolsa sem arriscar um centavo? No TickerHunters você treina com gráficos de verdade, enfrenta outros jogadores e evolui a cada partida.
 >
-> • Batalhas de trade com gráficos de verdade: compre, venda, use stop e alvo.
-> • Indicadores como médias, RSI, Bollinger, MACD e ATR.
-> • Setups colecionáveis que aparecem durante a partida.
-> • Mentor que comenta suas operações e ajuda você a evoluir.
+> ⚔️ BATALHAS DE TRADE
+> • Partidas contra outros jogadores com gráficos reais de ações e criptomoedas.
+> • Compre, venda, use stop, alvo, stop móvel e ordens limitadas, como numa mesa de verdade.
+> • Placar ao vivo, emotes e ranking a cada partida.
+>
+> 📈 FERRAMENTAS DE TRADER
+> • Indicadores: médias móveis, RSI, Bandas de Bollinger, MACD e ATR.
+> • Suportes e resistências marcados no gráfico.
+> • Setups colecionáveis que aparecem durante a partida: aceite ou recuse a jogada.
+>
+> 💼 CARTEIRA DE INVESTIMENTOS
+> • Monte uma carteira virtual com ativos reais e receba dividendos.
+> • Ficou sem saldo no Trade? Resgate da sua Carteira ou mande os dividendos para o Trade.
+>
+> 🎓 APRENDA DE VERDADE
+> • Tutorial guiado na primeira partida.
+> • Mentor que comenta suas operações.
 > • Trilhas de estudo sobre gráficos, investimentos e criptomoedas.
-> • Ranking, ligas e clãs para jogar com amigos.
 >
-> Todo dinheiro do jogo (T$) é virtual e não pode ser sacado. O TickerHunters é um jogo educativo de simulação: nada no app é recomendação de investimento.
+> 🏆 JOGUE COM AMIGOS
+> • Ligas, ranking semanal e clãs.
+>
+> Importante: todo dinheiro do jogo (T$) é virtual, não tem valor real e não pode ser sacado. O TickerHunters é um jogo educativo de simulação; nada no app é recomendação de investimento.
 
-**Categoria sugerida:** Jogos → Simulação (ou Educativo).
+**Categoria:** Jogos → Simulação. **Tags:** simulação, educativo, finanças.
+**E-mail de contato:** TickerHunters@gmail.com
+**Política de privacidade:** https://tickerhunters-api.onrender.com/privacidade
+**Link de exclusão de conta:** https://tickerhunters-api.onrender.com/excluir-conta
+
+**Notas da versão (beta):**
+> Primeira versão de teste! Mesa de trade nova, mais leve; resgate da Carteira e dividendos para o Trade; cartão de patrimônio na tela inicial. Conte pra gente o que achou e o que deu errado.
+
+**Imagens exigidas:** ícone 512×512, imagem de destaque 1024×500 e pelo menos 2 capturas de tela do celular.
+
+> **Pagamentos:** a versão da Play (`app_playstore.yml`, com `VERSAO_PLAY=true`) não vende nada: os Planos aparecem como "Assinatura em breve". A compra pelo Mercado Pago continua só no APK de teste e na web. Para vender na Play, será preciso usar o faturamento da Google Play.
 
 ## 4. Formulário "Segurança dos dados" (base: o que o código coleta hoje)
 | Pergunta | Resposta |
 |---|---|
 | Coleta ou compartilha dados? | Sim, coleta |
 | Dados criptografados em trânsito? | Sim (HTTPS) |
-| O usuário pode pedir exclusão? | Sim: no app (Perfil → Minha conta) e em `<servidor>/excluir-conta` |
+| O usuário pode pedir exclusão? | Sim: no app (Perfil → Minha conta) e em https://tickerhunters-api.onrender.com/excluir-conta |
 | **Informações pessoais → E-mail** | Coletado · obrigatório · funcionalidade do app e gerenciamento da conta |
 | **Informações pessoais → Nome** (apelido) | Coletado · obrigatório · funcionalidade do app |
 | **Atividade no app → Interações / histórico** (partidas, progresso) | Coletado · funcionalidade do app |
