@@ -98,6 +98,28 @@ void main() {
     expect(find.text('4 · Agora é com o mercado'), findsNothing);
   });
 
+  testWidgets('partida online: placar com os jogadores e botão de emotes', (t) async {
+    final base = fixture('mesa_inicio')..remove('tutorial');
+    final (_, ev) = await montar(t, {
+      ...base,
+      'multi': true,
+      'placar': {
+        'rodada': '1/1',
+        'jogadores': [
+          {'rotulo': 'Você', 'pos': 1, 'txt': '+T\$ 12,00', 'cor': 'pos', 'voce': true},
+          {'rotulo': 'Jogador 2', 'pos': 2, 'txt': '−T\$ 5,00', 'cor': 'neg', 'voce': false},
+        ],
+      },
+      'adversarios': [
+        {'rotulo': 'Jogador 2', 'ops': [{'direcao': 'baixa', 'indice_entrada': 5, 'preco_entrada': 50.0, 'aberta': true}]},
+      ],
+    });
+    expect(find.textContaining('Jogador 2'), findsOneWidget);
+    await t.tap(find.byTooltip('Emotes'));
+    await t.pump();
+    expect(ev.last['evento'], 'emotes');
+  });
+
   testWidgets('pede o próximo candle na hora que o servidor indicou', (t) async {
     final (_, ev) = await montar(t, fixture('mesa_inicio'));
     await t.pump(const Duration(seconds: 2));
