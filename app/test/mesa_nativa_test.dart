@@ -62,9 +62,73 @@ void main() {
     expect(ev.lastWhere((e) => e['evento'] == 'acao')['dados']['tipo'], 'encerrar');
   });
 
+  testWidgets('setup: o dono escolhe quanto entrar e ENTRAR manda a decisão com a quantidade', (t) async {
+    final base = fixture('mesa_inicio')..remove('tutorial');
+    final (_, ev) = await montar(t, comSetup(base));
+    expect(find.text('Martelo'), findsOneWidget);
+    expect(find.textContaining('Stop 49,00'), findsOneWidget);
+    await t.tap(find.textContaining('ENTRAR NA OPERAÇÃO'));
+    await t.pump();
+    final d = ev.lastWhere((e) => e['evento'] == 'setup');
+    expect(d['dados']['acao'], 'aceitar');
+    expect((d['dados']['q'] as num) > 0, isTrue);
+    // decisão mandada: não manda de novo
+    await t.tap(find.textContaining('ENTRAR NA OPERAÇÃO'), warnIfMissed: false);
+    await t.pump();
+    expect(ev.where((e) => e['evento'] == 'setup'), hasLength(1));
+  });
+
+  testWidgets('setup do adversário: só mostra, sem botões', (t) async {
+    final base = fixture('mesa_inicio')..remove('tutorial');
+    await montar(t, comSetup(base, dono: false));
+    expect(find.textContaining('Jogador 2 ativou'), findsOneWidget);
+    expect(find.textContaining('ENTRAR NA OPERAÇÃO'), findsNothing);
+  });
+
+  testWidgets('tutorial: começa pedindo COMPRAR e passa para o Stop quando a posição abre', (t) async {
+    final (mesa, _) = await montar(t, fixture('mesa_inicio'));
+    expect(find.text('1 · Entre na operação'), findsOneWidget);
+    mesa.desenhar({...fixture('mesa_posicao'), 'tutorial': true});
+    await t.pump();
+    // a posição de exemplo já tem stop e alvo: vai direto para o passo de zerar
+    expect(find.text('4 · Agora é com o mercado'), findsOneWidget);
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.text('Pular ✕'));
+    await t.pump();
+    expect(find.text('4 · Agora é com o mercado'), findsNothing);
+  });
+
   testWidgets('pede o próximo candle na hora que o servidor indicou', (t) async {
     final (_, ev) = await montar(t, fixture('mesa_inicio'));
     await t.pump(const Duration(seconds: 2));
     expect(ev.any((e) => e['evento'] == 'prox'), isTrue);
   });
 }
+
+/// Evento de setup no formato que o servidor manda (setups_vivo.visao) para o dono do sinal.
+Map<String, dynamic> comSetup(Map<String, dynamic> base, {bool dono = true}) {
+  final n = (base['candles'] as List).length;
+  return {
+    ...base,
+    'setup': {
+      'evento': {
+        'sinal': 's1',
+        'setup': {'id': 'martelo', 'nome': 'Martelo', 'raridade': 'comum', 'cores': {'principal': '#26D07C'}, 'resumo': 'Reversão de baixa'},
+        'dono': dono ? 'Você' : 'Jogador 2',
+        'voce_e_dono': dono,
+        'direcao': 'alta',
+        'candle': n - 1,
+        'preco': 50.0,
+        'stop': dono ? 49.0 : null,
+        'alvo': dono ? 52.0 : null,
+        'padrao': {'candles': [n - 2, n - 1], 'licao': {'ideia': 'Os compradores devolveram o preço.'}},
+        'janela_ms': 5000,
+        'restante_ms': 4000,
+        'pode_decidir': dono,
+      },
+      'marcas': [],
+      'avisos': [],
+    },
+  };
+}
+

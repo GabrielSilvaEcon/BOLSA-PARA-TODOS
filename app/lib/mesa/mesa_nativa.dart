@@ -83,6 +83,19 @@ class _MesaNativaViewState extends State<MesaNativaView> {
   Timer? _avisoT, _proxT;
   int _nSaidas = -1;
 
+  // setups ao vivo (quem decide e o prazo são do servidor; aqui só se mostra e se manda a escolha)
+  String? _stpEnviado; // sinal cuja decisão já foi mandada
+  double stpPct = 50; // quanto do capital livre entra na operação do setup
+  DateTime _stpRecebido = DateTime.now();
+  final Set<String> _avisosVistos = {};
+  Timer? _tique;
+
+  // tutorial da partida (só com tutorial: true)
+  bool tutOff = false, tutTeve = false, tutFim = false;
+  String? tutPasso;
+  String? boa;
+  Timer? _boaT;
+
   Map<String, dynamic>? get mesa => (a?['mesa'] as Map?)?.cast<String, dynamic>();
 
   @override
@@ -97,6 +110,8 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     widget.host.dados.removeListener(_recebe);
     _avisoT?.cancel();
     _proxT?.cancel();
+    _tique?.cancel();
+    _boaT?.cancel();
     valor.dispose();
     super.dispose();
   }
@@ -131,11 +146,90 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     if (((d['seq0'] as num?)?.toInt() ?? 0) >= _pendSeq) _pendSeq = 0;
     _avisaSaida(m);
     a = d;
+    _recebeSetup(d);
+    _passoTutorial(d, m);
     // pede o próximo candle na hora certa (sem esperar o relógio de 1 s)
     _proxT?.cancel();
     final pm = (d['prox_ms'] as num?)?.toInt();
     if (d['modo'] == 'replay' && pm != null) _proxT = Timer(Duration(milliseconds: pm + 150), () => _envia('prox'));
     if (mounted) setState(() {});
+  }
+
+  Map<String, dynamic>? get evSetup => ((a?['setup'] as Map?)?['evento'] as Map?)?.cast<String, dynamic>();
+
+  void _recebeSetup(Map<String, dynamic> d) {
+    final st = (d['setup'] as Map?);
+    for (final av in (st?['avisos'] as List? ?? const [])) {
+      final id = '${(av as Map)['id']}';
+      if (_avisosVistos.add(id)) _avisa('${av['texto']}');
+    }
+    final ev = evSetup;
+    if (ev != null) {
+      _stpRecebido = DateTime.now();
+      _tique ??= Timer.periodic(const Duration(milliseconds: 100), (_) {
+        if (mounted) setState(() {});
+      });
+    } else {
+      _tique?.cancel();
+      _tique = null;
+      _stpEnviado = null;
+    }
+  }
+
+  /// Ações da entrada do setup: % do que o capital livre permite (mínimo 1 passo).
+  double _qSetup() {
+    final m = mesa;
+    final mx = (m?['max_q'] as num?)?.toDouble() ?? 0;
+    if (mx <= 0 || stpPct <= 0) return 0;
+    final ps = _passo(m);
+    return max(ps, (mx * stpPct / 100 / ps + 1e-9).floor() * ps);
+  }
+
+  void _decideSetup(String acao) {
+    final ev = evSetup;
+    if (ev == null || ev['pode_decidir'] != true || _stpEnviado == '${ev['sinal']}') return;
+    final d = <String, dynamic>{'acao': acao};
+    if (acao == 'aceitar') {
+      if (stpPct <= 0) return _avisa('Escolha quanto entrar (mais de 0%)');
+      final q = _qSetup() > 0 ? _qSetup() : _qtd();
+      if (q > 0) d['q'] = q;
+      HapticFeedback.mediumImpact();
+    }
+    _stpEnviado = '${ev['sinal']}';
+    _envia('setup', d);
+    setState(() {});
+  }
+
+  void _passoTutorial(Map<String, dynamic> d, Map<String, dynamic>? m) {
+    if (d['tutorial'] != true || tutOff) {
+      tutPasso = null;
+      return;
+    }
+    final pos = m?['posicao'] as Map?;
+    final ops = (m?['operacoes'] as List?) ?? const [];
+    String p;
+    if (pos != null) {
+      tutTeve = true;
+      p = pos['stop'] == null ? 'stop' : (pos['alvo'] == null ? 'alvo' : 'zerar');
+    } else if (tutTeve && ops.isNotEmpty) {
+      p = 'fim';
+    } else {
+      p = 'comprar';
+    }
+    if (tutPasso != null && tutPasso != p) {
+      _comemora(p == 'fim' ? 'Lucro!' : const ['Boa!', 'Mandou bem!', 'Isso aí!', 'Perfeito!'][Random().nextInt(4)]);
+      if (p == 'fim') HapticFeedback.heavyImpact();
+    }
+    tutPasso = p;
+  }
+
+  void _comemora(String t) {
+    _boaT?.cancel();
+    boa = t;
+    HapticFeedback.lightImpact();
+    _boaT = Timer(const Duration(milliseconds: 900), () {
+      if (mounted) setState(() => boa = null);
+    });
   }
 
   void _avisaSaida(Map<String, dynamic>? m) {
@@ -279,13 +373,34 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     final d = a;
     if (d == null || velas.isEmpty) return const ColoredBox(color: _fundo, child: Center(child: CircularProgressIndicator()));
     final m = mesa ?? const {};
+    final ev = evSetup;
     return ColoredBox(
       color: _fundo,
-      child: Column(children: [
-        _topo(d, m),
-        Expanded(child: _grafico(d, m)),
-        _painelPosicao(m),
-        _boleta(d, m),
+      child: Stack(children: [
+        Column(children: [
+          _topo(d, m),
+          Expanded(child: _grafico(d, m)),
+          _painelPosicao(m),
+          _boleta(d, m),
+        ]),
+        if (tutPasso != null) Positioned(left: 10, right: 10, top: 64, child: _balaoTutorial(m)),
+        if (ev != null) Positioned(left: 8, right: 8, bottom: 8, child: _janelaSetup(ev, m)),
+        if (boa != null)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Center(
+                child: TweenAnimationBuilder<double>(
+                  key: ValueKey(boa),
+                  tween: Tween(begin: 0.4, end: 1),
+                  duration: const Duration(milliseconds: 380),
+                  curve: Curves.elasticOut,
+                  builder: (_, k, c) => Transform.scale(scale: k, child: c),
+                  child: Text(boa!,
+                      style: const TextStyle(color: Color(0xFFFFD76A), fontSize: 44, fontWeight: FontWeight.w900, shadows: [Shadow(color: Color(0xE6FFC83C), blurRadius: 18), Shadow(color: Color(0xFF7A4B00), offset: Offset(0, 3))])),
+                ),
+              ),
+            ),
+          ),
       ]),
     );
   }
@@ -324,7 +439,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       final maxOff = max(0.0, velas.length - visiveis + 2);
       if (seguir) off = maxOff;
       off = off.clamp(0.0, maxOff);
-      final pintor = _Pintor(velas: velas, calc: calc!, cw: cw, off: off, ind: ind, mesa: m, sr: d['sr'] as Map?, ferramenta: ferramenta);
+      final pintor = _Pintor(velas: velas, calc: calc!, cw: cw, off: off, ind: ind, mesa: m, sr: d['sr'] as Map?, ferramenta: ferramenta, setup: (d['setup'] as Map?)?.cast<String, dynamic>());
       return Stack(children: [
         Positioned.fill(
           child: GestureDetector(
@@ -471,6 +586,192 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     );
   }
 
+  /// Botão da vez no tutorial: borda dourada pulsando.
+  Widget _brilho(String passo, Widget w) {
+    if (tutPasso != passo) return w;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 900),
+      builder: (_, k, c) => DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFFFD76A), width: 3),
+          boxShadow: [BoxShadow(color: const Color(0xFFFFD76A).withValues(alpha: 0.5 + 0.4 * k), blurRadius: 18 + 10 * k)],
+        ),
+        child: c,
+      ),
+      child: w,
+    );
+  }
+
+  /// [_brilho] para botões que já vêm dentro de um Expanded.
+  Widget _brilhoExp(String passo, Widget w) {
+    if (tutPasso != passo || w is! Expanded) return w;
+    return Expanded(flex: w.flex, child: _brilho(passo, w.child));
+  }
+
+  Widget _balaoTutorial(Map<String, dynamic> m) {
+    final (tit, txt) = switch (tutPasso) {
+      'comprar' => ('1 · Entre na operação', 'Sua estratégia aqui é Subir (nas batalhas você escolhe; acertar a direção vale +5% de bônus). Quem acha que vai subir compra. Toque em COMPRAR.'),
+      'stop' => ('2 · Proteja-se com o Stop', ferramenta == 'stop' ? 'Agora toque no gráfico um pouco ABAIXO do preço. Se o preço cair até ali, você sai com uma perda pequena.' : 'O Stop limita a sua perda. Toque em Stop.'),
+      'alvo' => ('3 · Marque o Alvo', ferramenta == 'alvo' ? 'Toque no gráfico ACIMA do preço: é onde você quer realizar o lucro.' : 'O Alvo é onde você embolsa o lucro sozinho. Toque em Alvo.'),
+      'zerar' => ('4 · Agora é com o mercado', 'Stop e alvo prontos: a operação se cuida sozinha. Se quiser sair antes, toque em Zerar.'),
+      _ => () {
+          final ops = (m['operacoes'] as List?) ?? const [];
+          final v = ops.fold<double>(0, (s, o) => s + ((o as Map)['val'] as num? ?? 0).toDouble());
+          return (
+            v >= 0 ? '🎉 Você lucrou ${moeda(v)}!' : 'Operação encerrada',
+            '${v >= 0 ? 'Esse lucro vai para o seu saldo do Trade. ' : ''}Você já sabe o essencial: estratégia, comprar, stop, alvo e zerar. Agora é batalhar contra outros jogadores!'
+          );
+        }(),
+    };
+    return Material(
+      color: Colors.transparent,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 10, 10, 12),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [Color(0xFF1B2C6E), Color(0xFF0C1640)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFFFD76A), width: 2),
+          boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 24, offset: Offset(0, 8))],
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+          Row(children: [
+            Expanded(child: Text(tit, style: const TextStyle(color: Color(0xFFFFD76A), fontWeight: FontWeight.w900, fontSize: 15))),
+            TextButton(
+              onPressed: () => setState(() {
+                tutOff = true;
+                tutPasso = null;
+              }),
+              child: const Text('Pular ✕', style: TextStyle(color: Color(0xFF9FB4E8))),
+            ),
+          ]),
+          Text(txt, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, height: 1.35)),
+          if (tutPasso == 'fim')
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF12B85C), padding: const EdgeInsets.symmetric(vertical: 12)),
+                onPressed: () {
+                  setState(() {
+                    tutOff = true;
+                    tutPasso = null;
+                  });
+                  _envia('voltar');
+                },
+                child: const Text('Concluir', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              ),
+            ),
+        ]),
+      ),
+    );
+  }
+
+  Color _corSetup(Map<String, dynamic> ev) {
+    final h = '${((ev['setup'] as Map?)?['cores'] as Map?)?['principal'] ?? '#8FB4F0'}'.replaceAll('#', '');
+    return Color(int.tryParse('FF$h', radix: 16) ?? 0xFF8FB4F0);
+  }
+
+  Widget _janelaSetup(Map<String, dynamic> ev, Map<String, dynamic> m) {
+    final st = (ev['setup'] as Map?) ?? const {};
+    final cor = _corSetup(ev);
+    final dono = ev['voce_e_dono'] == true;
+    final pode = ev['pode_decidir'] == true && _stpEnviado != '${ev['sinal']}';
+    final janela = ((ev['janela_ms'] as num?) ?? 5000).toDouble();
+    final passou = DateTime.now().difference(_stpRecebido).inMilliseconds;
+    final resta = max(0.0, ((ev['restante_ms'] as num?) ?? 0).toDouble() - passou);
+    final compra = ev['direcao'] == 'alta';
+    final stop = (ev['stop'] as num?)?.toDouble(), alvo = (ev['alvo'] as num?)?.toDouble(), entrada = (ev['preco'] as num?)?.toDouble();
+    final q = _qSetup();
+    final licao = ((ev['padrao'] as Map?)?['licao'] as Map?)?['ideia'];
+    String? rr;
+    if (stop != null && alvo != null && entrada != null) {
+      final risco = (entrada - stop).abs() * q, ret = (alvo - entrada).abs() * q;
+      rr = 'Risco ${moeda(risco)}  ·  Retorno ${moeda(ret)}';
+    }
+    return Material(
+      color: Colors.transparent,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(colors: [Color(0xF7120E40), Color(0xF7060422)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: cor, width: 1.5),
+          boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.6), blurRadius: 22)],
+        ),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(dono ? '⚡ SETUP ATIVADO' : '⚡ ${ev['dono']} ativou um setup', textAlign: TextAlign.center, style: TextStyle(color: cor, fontWeight: FontWeight.w900, letterSpacing: 1)),
+          const SizedBox(height: 6),
+          Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${st['nome'] ?? 'Setup'}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17)),
+                if ('${st['resumo'] ?? ''}'.isNotEmpty) Text('${st['resumo']}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+              ]),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(color: (compra ? _verde : _verm).withValues(alpha: 0.2), borderRadius: BorderRadius.circular(10), border: Border.all(color: compra ? _verde : _verm)),
+              child: Text(compra ? '▲ COMPRA' : '▼ VENDA', style: TextStyle(color: compra ? _verde : _verm, fontWeight: FontWeight.w900)),
+            ),
+          ]),
+          if (licao != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('$licao', style: const TextStyle(color: _lilas, fontSize: 12, height: 1.3))),
+          if (dono && stop != null && alvo != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('Stop ${preco(stop)}  ·  Alvo ${preco(alvo)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+            ),
+          if (dono) ...[
+            const SizedBox(height: 6),
+            Row(children: [
+              Text('Quanto entrar? ${stpPct.round()}%', style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 12)),
+              Expanded(
+                child: Slider(
+                  value: stpPct,
+                  max: 100,
+                  divisions: 20,
+                  activeColor: cor,
+                  onChanged: pode ? (v) => setState(() => stpPct = v) : null,
+                ),
+              ),
+            ]),
+            Text('≈ ${_fmtNum(q)} ações${rr == null ? '' : '  ·  $rr'}', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white60, fontSize: 11.5)),
+          ] else
+            const Padding(padding: EdgeInsets.only(top: 6), child: Text('Aguardando a decisão do jogador. A partida está pausada para todos.', style: TextStyle(color: Colors.white70))),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(value: janela <= 0 ? 0 : (resta / janela).clamp(0.0, 1.0), minHeight: 5, color: cor, backgroundColor: Colors.white10),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text('${(resta / 1000).ceil()} s', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white54, fontSize: 11)),
+          ),
+          if (dono)
+            Row(children: [
+              Expanded(
+                flex: 3,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: _verde, padding: const EdgeInsets.symmetric(vertical: 12)),
+                  onPressed: pode ? () => _decideSetup('aceitar') : null,
+                  child: const FittedBox(child: Text('↗ ENTRAR NA OPERAÇÃO', style: TextStyle(fontWeight: FontWeight.w900))),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 2,
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: _verm), padding: const EdgeInsets.symmetric(vertical: 12)),
+                  onPressed: pode ? () => _decideSetup('recusar') : null,
+                  child: const FittedBox(child: Text('⊘ RECUSAR', style: TextStyle(fontWeight: FontWeight.w900))),
+                ),
+              ),
+            ]),
+        ]),
+      ),
+    );
+  }
+
   Widget _boleta(Map<String, dynamic> d, Map<String, dynamic> m) {
     final at = d['modo'] == 'replay' && d['pausada'] != true;
     final livre = _livre;
@@ -555,16 +856,16 @@ class _MesaNativaViewState extends State<MesaNativaView> {
           child: Text('≈ ${_fmtNum(q)} ${q == 1 ? 'ação' : 'ações'}', style: const TextStyle(color: Colors.white54, fontSize: 11.5)),
         ),
         Row(children: [
-          grande(compraZera ? 'ZERAR' : 'COMPRAR', p?['direcao'] == 'alta' ? 'aumenta a posição' : (compraZera ? 'fecha tudo' : 'opere na alta'), _verde, podeComprar,
-              () => _ordem('alta'), Icons.trending_up_rounded),
+          _brilhoExp('comprar', grande(compraZera ? 'ZERAR' : 'COMPRAR', p?['direcao'] == 'alta' ? 'aumenta a posição' : (compraZera ? 'fecha tudo' : 'opere na alta'), _verde, podeComprar,
+              () => _ordem('alta'), Icons.trending_up_rounded)),
           grande(vendeZera ? 'ZERAR' : 'VENDER', p?['direcao'] == 'baixa' ? 'aumenta a posição' : (vendeZera ? 'fecha tudo' : 'opere na queda'), _verm, podeVender,
               () => _ordem('baixa'), Icons.trending_down_rounded),
         ]),
         const SizedBox(height: 8),
         Row(children: [
-          peq('🛑 Stop', _verm, ger, () => setState(() => ferramenta = ferramenta == 'stop' ? null : 'stop'), on: ferramenta == 'stop'),
-          peq('🎯 Alvo', _verde, ger, () => setState(() => ferramenta = ferramenta == 'alvo' ? null : 'alvo'), on: ferramenta == 'alvo'),
-          peq('🏁 Zerar', _ouro, enc, () => _acao({'tipo': 'encerrar'})),
+          _brilhoExp('stop', peq('🛑 Stop', _verm, ger, () => setState(() => ferramenta = ferramenta == 'stop' ? null : 'stop'), on: ferramenta == 'stop')),
+          _brilhoExp('alvo', peq('🎯 Alvo', _verde, ger, () => setState(() => ferramenta = ferramenta == 'alvo' ? null : 'alvo'), on: ferramenta == 'alvo')),
+          _brilhoExp('zerar', peq('🏁 Zerar', _ouro, enc, () => _acao({'tipo': 'encerrar'}))),
         ]),
       ]),
     );
@@ -586,7 +887,8 @@ class _Calc {
 }
 
 class _Pintor extends CustomPainter {
-  _Pintor({required this.velas, required this.calc, required this.cw, required this.off, required this.ind, required this.mesa, required this.sr, required this.ferramenta});
+  _Pintor({required this.velas, required this.calc, required this.cw, required this.off, required this.ind, required this.mesa, required this.sr, required this.ferramenta, this.setup});
+  final Map<String, dynamic>? setup;
 
   static const double eixo = 52;
   final List<Vela> velas;
@@ -621,6 +923,14 @@ class _Pintor extends CustomPainter {
     final p = mesa['posicao'] as Map?;
     for (final k in const ['preco_entrada', 'stop', 'alvo']) {
       final v = (p?[k] as num?)?.toDouble();
+      if (v != null) {
+        lo = min(lo, v);
+        hi = max(hi, v);
+      }
+    }
+    final ev = setup?['evento'] as Map?;
+    for (final k in const ['stop', 'alvo']) {
+      final v = (ev?[k] as num?)?.toDouble();
       if (v != null) {
         lo = min(lo, v);
         hi = max(hi, v);
@@ -728,6 +1038,23 @@ class _Pintor extends CustomPainter {
       serie(b.inf, const Color(0xD97FA8FF));
       serie(b.media, const Color(0x997FA8FF), w: 1);
     }
+    // padrão do setup em curso: faixa dourada atrás dos candles que formaram o sinal
+    final ev = (setup?['evento'] as Map?);
+    final pc = ((ev?['padrao'] as Map?)?['candles'] as List?)?.whereType<num>().map((e) => e.toInt()).where((i) => i >= 0 && i < velas.length).toList();
+    if (pc != null && pc.isNotEmpty) {
+      final a0 = pc.reduce(min), a1 = pc.reduce(max);
+      var lo = double.infinity, hi = -double.infinity;
+      for (var i = a0; i <= a1; i++) {
+        lo = min(lo, velas[i].l);
+        hi = max(hi, velas[i].h);
+      }
+      final r = Rect.fromLTRB(_x(a0) - cw * 0.6, _y(hi) - 6, _x(a1) + cw * 0.6, _y(lo) + 6);
+      c.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(6)), Paint()..color = const Color(0x33FFD76A));
+      c.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(6)), Paint()
+        ..color = const Color(0xE6FFD76A)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6);
+    }
     // candles
     for (var i = i0; i <= i1; i++) {
       final v = velas[i];
@@ -739,7 +1066,28 @@ class _Pintor extends CustomPainter {
     }
     if (ind.contains('mm20')) serie(calc.mm20, _ouro);
     if (ind.contains('mme9')) serie(calc.mme9, const Color(0xFF4DD0E1));
+    // sinais de setup já ativados: triângulo no candle (cheio = meu, vazado = do adversário)
+    for (final mk in (setup?['marcas'] as List? ?? const [])) {
+      final ci = ((mk as Map)['candle'] as num?)?.toInt();
+      final pr = (mk['preco'] as num?)?.toDouble();
+      if (ci == null || pr == null || ci < i0 || ci > i1) continue;
+      final alta = mk['direcao'] == 'alta';
+      final x = _x(ci), y = alta ? _y(velas[ci].l) + 10 : _y(velas[ci].h) - 10;
+      final tri = Path()
+        ..moveTo(x, alta ? y - 6 : y + 6)
+        ..lineTo(x - 6, alta ? y + 5 : y - 5)
+        ..lineTo(x + 6, alta ? y + 5 : y - 5)
+        ..close();
+      c.drawPath(tri, Paint()
+        ..color = alta ? _verde : _verm
+        ..style = mk['meu'] == true ? PaintingStyle.fill : PaintingStyle.stroke
+        ..strokeWidth = 1.5);
+    }
     c.restore();
+    // stop e alvo propostos pelo setup (só o dono vê), tracejados até ele decidir
+    final eS = (ev?['stop'] as num?)?.toDouble(), eA = (ev?['alvo'] as num?)?.toDouble();
+    if (eS != null) _tracejada(c, _y(eS), pw, Paint()..color = _verm..strokeWidth = 1.4);
+    if (eA != null) _tracejada(c, _y(eA), pw, Paint()..color = _verde..strokeWidth = 1.4);
 
     // preço atual
     final px = (mesa['preco_atual'] as num?)?.toDouble() ?? velas.last.c;
