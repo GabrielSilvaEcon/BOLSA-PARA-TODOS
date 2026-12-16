@@ -581,7 +581,7 @@ button:active:not(:disabled){transform:scale(.94);filter:brightness(1.3)}
     <button id="b-entrada" style="flex:1.2">Entrada</button><button id="b-stop">Stop</button><button id="b-alvo">Alvo</button>
     <button id="b-apagar" title="Apagar marcação" style="flex:.7">⌫<span class="rot-c"> Apagar</span></button><button id="b-limpar" title="Limpar operação" style="flex:.7">✕</button><button id="b-mais" style="flex:.7"><span class="dots">⋯</span><span class="rot-c">Indicadores</span></button></div>
   <div id="cvw"><canvas id="cv"></canvas><canvas id="cvfxb"></canvas><canvas id="cvfx"></canvas><button id="g-ind" title="Indicadores">ƒx Indicadores</button><button id="aovivo" title="Voltar aos candles novos">▶ Ao vivo</button><div id="dica"></div><div id="stp"><button id="stp-som" title="Som e vibração" aria-label="Som">🔊</button><div class="fx" id="stp-fx"></div><div class="dec" id="stp-dec"><button id="stp-x" aria-label="Recusar" title="Recusar">✕</button><h3 id="stp-h"></h3><div class="hd"><span class="hx" id="stp-ic"></span><div class="tt"><b id="stp-nome"></b><small id="stp-resumo"></small></div><span class="bd" id="stp-bd"></span></div><p id="stp-p"></p><div class="dt" id="stp-dt"></div><div class="lic" id="stp-lic"><div class="lr"><canvas id="stp-lc" width="170" height="104"></canvas><ul id="stp-lp"></ul></div><div class="lt" id="stp-lt"></div></div><div class="qs" id="stp-q"></div><div class="rr" id="stp-rr"></div><div class="cnt"><svg id="stp-anel" viewBox="0 0 44 44"><circle class="f" cx="22" cy="22" r="18"/><circle class="v" id="stp-av" cx="22" cy="22" r="18" stroke-dasharray="113.1" stroke-dashoffset="0"/></svg><div id="stp-c"></div><div class="bar"><i id="stp-b"></i></div></div><div class="bt" id="stp-bt"><button class="sim" id="stp-sim">↗ ENTRAR NA OPERAÇÃO</button><button class="nao" id="stp-nao">⊘ RECUSAR</button></div><div class="prov" id="stp-prov"></div><img class="art" id="stp-art" alt=""></div></div><div id="baixo">Tela muito baixa: use ⛶ (tela cheia) ou gire para vertical.</div>
-    <div id="mais"><div class="g an">ESTRATÉGIA</div><button id="b-tipo" class="an"></button><button id="b-conf" class="an"></button><div class="g">INDICADORES</div><button data-i="vol">Volume</button><button data-i="sma">Média simples (20)</button><button data-i="ema">Média exponencial (9)</button><button data-i="rsi">RSI (14)</button><button data-i="sr">Suporte/Resistência</button>
+    <div id="mais"><div class="g an">ESTRATÉGIA</div><button id="b-tipo" class="an"></button><button id="b-conf" class="an"></button><div class="g">INDICADORES</div><button data-i="vol">Volume</button><button data-i="sma">Média simples (20)</button><button data-i="ema">Média exponencial (9)</button><button data-i="rsi">RSI (14)</button><button data-i="bb">Bandas de Bollinger</button><button data-i="macd">MACD</button><button data-i="atr">ATR (tamanho do stop)</button><button data-i="sr">Suporte/Resistência</button>
       <div class="g an">MARCAÇÕES DE ANÁLISE</div><button data-t="nivel" class="an">Nível de preço</button><button data-t="tend" class="an">Linha de tendência</button><button data-t="nota" class="an">Anotação</button></div>
     <div id="res"></div><button id="res-ver">🏆 Ver resultado da rodada</button>
     <div id="nota"><input id="nota-t" maxlength="40" placeholder="Texto curto"><button id="nota-ok">OK</button></div></div>
@@ -665,6 +665,11 @@ function rsi(c,n){const o=c.map(()=>null);if(c.length<=n)return o;let g=0,l=0;
   for(let i=1;i<=n;i++){const d=c[i].c-c[i-1].c;if(d>=0)g+=d;else l-=d}g/=n;l/=n;
   o[n]=l===0?100:100-100/(1+g/l);
   for(let i=n+1;i<c.length;i++){const d=c[i].c-c[i-1].c;g=(g*(n-1)+(d>0?d:0))/n;l=(l*(n-1)+(d<0?-d:0))/n;o[i]=l===0?100:100-100/(1+g/l)}return o}
+function bollinger(c,n,k){const m=sma(c,n),u=[],l=[];for(let i=0;i<c.length;i++){if(m[i]==null){u.push(null);l.push(null);continue}let q=0;for(let j=i-n+1;j<=i;j++)q+=(c[j].c-m[i])**2;const d=k*Math.sqrt(q/n);u.push(m[i]+d);l.push(m[i]-d)}return {m,u,l}}
+function emaArr(v,n){const o=[],k=2/(n+1);let e=null,cnt=0,s=0;for(const x of v){if(x==null){o.push(null);continue}if(e==null){s+=x;cnt++;if(cnt<n){o.push(null);continue}e=s/n}else e=x*k+e*(1-k);o.push(e)}return o}
+function macd(c){const r=c.map(x=>({c:x.c})),a=ema(r,12),b=ema(r,26),m=a.map((x,i)=>x!=null&&b[i]!=null?x-b[i]:null),sg=emaArr(m,9);return {m,s:sg,h:m.map((x,i)=>x!=null&&sg[i]!=null?x-sg[i]:null)}}
+function atr(c,n){const o=c.map(()=>null);let a=null;for(let i=1;i<c.length;i++){const tr=Math.max(c[i].h-c[i].l,Math.abs(c[i].h-c[i-1].c),Math.abs(c[i].l-c[i-1].c));
+  if(i<n){a=(a||0)+tr;continue}if(i===n){a=(a+tr)/n}else a=(a*(n-1)+tr)/n;o[i]=a}return o}
 function copiaMarcas(m){return {niveis:(m.niveis||[]).map(x=>({...x})),tendencias:(m.tendencias||[]).map(x=>({...x})),notas:(m.notas||[]).map(x=>({...x})),zonas:(m.zonas||[]).map(x=>({...x}))}}
 const COR_PAPEL={suporte:"#26D07C",resistencia:"#FF4D6D",rompimento:"#F2B84B",alvo:"#38B6FF"};
 function novoEstado(a){
@@ -672,7 +677,7 @@ function novoEstado(a){
   const s={dir:ini.direcao==="alta"||ini.direcao==="baixa"?ini.direcao:null,tipo:TIPOS.includes(ini.tipo)?ini.tipo:"continuacao",conf:ini.confianca||3,
     lines:{entrada:ini.entrada??null,stop:ini.stop??null,alvo:ini.alvo??null},
     marcas:copiaMarcas(m),
-    ind:{vol:true,sma:true,ema:false,rsi:false,sr:false},tool:null,pend:null,notaPend:null,cw:0,off:0,seq:0,sentSeq:0,sentSig:null,savedSig:null,erroLocal:"",locked:false,timeoutSent:false,fila:[],fT:0,fStep:300};
+    ind:{vol:true,sma:true,ema:false,rsi:false,sr:false,bb:false,macd:false,atr:false},tool:null,pend:null,notaPend:null,cw:0,off:0,seq:0,sentSeq:0,sentSig:null,savedSig:null,erroLocal:"",locked:false,timeoutSent:false,fila:[],fT:0,fStep:300};
   return s;
 }
 const sig=()=>JSON.stringify([S.dir,S.tipo,S.conf,S.lines,S.marcas]);
@@ -736,7 +741,7 @@ function onRender(a){
   fit();ui();draw();kick();
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function cache(){const c=S.cands;S.smaV=sma(c,20);S.emaV=ema(c,9);S.rsiV=rsi(c,14)}
+function cache(){const c=S.cands;S.smaV=sma(c,20);S.emaV=ema(c,9);S.rsiV=rsi(c,14);S.bbV=bollinger(c,20,2);S.macdV=macd(c);S.atrV=atr(c,14)}
 function zoomInicial(){const n=S.cands.length,pw=Math.max(100,(W||300)-axisW());const vis=Math.min(n,Math.max(90,Math.floor(pw/7)));S.cw=pw/(vis+3);S.off=Math.max(-3,n-vis)}
 const axisW=()=>(W<360?40:46);
 
@@ -800,9 +805,9 @@ function dominio(){
 }
 function visiveis(){const pw=W-axisW();return {i0:Math.max(0,Math.floor(S.off)),i1:Math.min(S.cands.length-1,Math.ceil(S.off+pw/S.cw))}}
 function layout(){
-  const rsiOn=S.ind.rsi,tH=14,rH=rsiOn?Math.round((H-tH)*0.22):0,mH=H-tH-rH-(rsiOn?4:0);
+  const pans=["rsi","macd","atr"].filter(k=>S.ind[k]),tH=14,ph=pans.length?Math.round((H-tH)*(pans.length>1?0.15:0.22)):0,mH=H-tH-pans.length*(ph+4);
   const [lo,hi]=frozen||(S.modo!=="analise"&&S.dom)||dominio();
-  L={pw:W-axisW(),mTop:2,mH:mH-4,lo,hi,rTop:mH+4,rH,tH};
+  L={pw:W-axisW(),mTop:2,mH:mH-4,lo,hi,tH,pan:{}};pans.forEach((k,j)=>L.pan[k]={t:mH+4+j*(ph+4),h:ph});
   L.y=p=>Geo.yAt(p,L.mTop,L.mH,L.lo,L.hi);L.price=y=>Geo.priceAt(y,L.mTop,L.mH,L.lo,L.hi);
   L.x=i=>(i-S.off)*S.cw+S.cw/2;
 }
@@ -824,6 +829,10 @@ function draw(){
     ctx.beginPath();ctx.moveTo(x,L.y(c.h));ctx.lineTo(x,L.y(c.l));ctx.stroke();
     const y1=L.y(Math.max(c.o,c.c)),y2=L.y(Math.min(c.o,c.c));ctx.fillRect(x-bw/2,y1,bw,Math.max(1,y2-y1))}
   const serie=(v,col)=>{ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();let m=false;for(let i=Math.max(0,i0-1);i<=i1;i++){if(v[i]==null){m=false;continue}const x=L.x(i),y=L.y(v[i]);if(!m){ctx.moveTo(x,y);m=true}else ctx.lineTo(x,y)}ctx.stroke()};
+  if(S.ind.bb&&S.bbV){ctx.save();ctx.beginPath();ctx.rect(0,L.mTop,L.pw,L.mH);ctx.clip();const B=S.bbV,a=Math.max(0,i0-1);ctx.fillStyle="rgba(120,170,255,.07)";ctx.beginPath();let f=-1;
+      for(let i=a;i<=i1;i++){if(B.u[i]==null)continue;if(f<0){f=i;ctx.moveTo(L.x(i),L.y(B.u[i]))}else ctx.lineTo(L.x(i),L.y(B.u[i]))}
+      for(let i=i1;i>=a&&f>=0;i--){if(B.l[i]==null)continue;ctx.lineTo(L.x(i),L.y(B.l[i]))}if(f>=0)ctx.fill();
+      ctx.save();ctx.globalAlpha=.85;serie(B.u,"#7FA8FF");serie(B.l,"#7FA8FF");ctx.setLineDash([4,3]);serie(B.m,"#7FA8FF");ctx.restore();ctx.restore()}
   if(S.ind.sma)serie(S.smaV,COR.sma);if(S.ind.ema)serie(S.emaV,COR.ema);
   // zonas de risco/retorno
   const Ln=S.lines;
@@ -850,11 +859,21 @@ function draw(){
   const sd=A.operacao&&A.operacao.saida;
   if(sd&&sd.indice>=i0-1&&sd.indice<=i1+1){const x=L.x(sd.indice),y=L.y(sd.preco);ctx.fillStyle=A.operacao.cor==="up"?COR.up:(A.operacao.cor==="down"?COR.dn:COR.gold);ctx.strokeStyle="#fff";ctx.lineWidth=2;
     ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.fill();ctx.stroke();ctx.font="bold 10px system-ui";ctx.textAlign="center";ctx.textBaseline="bottom";ctx.fillStyle="#fff";ctx.fillText("SAÍDA",x,y-9)}
-  // RSI
-  if(S.ind.rsi&&L.rH>10){const t=L.rTop,h=L.rH;ctx.fillStyle="rgba(255,255,255,.03)";ctx.fillRect(0,t,L.pw,h);
-    const ry=v=>t+(100-v)/100*h;ctx.strokeStyle="rgba(255,255,255,.2)";ctx.setLineDash([3,3]);for(const v of [30,70]){ctx.beginPath();ctx.moveTo(0,ry(v));ctx.lineTo(L.pw,ry(v));ctx.stroke()}ctx.setLineDash([]);
-    ctx.strokeStyle=COR.rsi;ctx.lineWidth=1.4;ctx.beginPath();let m=false;for(let i=Math.max(0,i0-1);i<=i1;i++){const v=S.rsiV[i];if(v==null){m=false;continue}const x=L.x(i),y=ry(v);if(!m){ctx.moveTo(x,y);m=true}else ctx.lineTo(x,y)}ctx.stroke();
-    ctx.fillStyle="#C4B5FF";ctx.textAlign="left";ctx.fillText("RSI",3,t+8)}
+  // painéis de baixo: RSI, MACD, ATR
+  const linhaP=(v,yf,col,lw)=>{ctx.strokeStyle=col;ctx.lineWidth=lw||1.4;ctx.beginPath();let m=false;for(let i=Math.max(0,i0-1);i<=i1;i++){const x0=v[i];if(x0==null){m=false;continue}const x=L.x(i),y=yf(x0);if(!m){ctx.moveTo(x,y);m=true}else ctx.lineTo(x,y)}ctx.stroke()};
+  const fundoP=(P,nome,cor)=>{ctx.fillStyle="rgba(255,255,255,.03)";ctx.fillRect(0,P.t,L.pw,P.h);ctx.fillStyle=cor;ctx.textAlign="left";ctx.font="10px system-ui";ctx.fillText(nome,3,P.t+8)};
+  const faixa=arrs=>{let lo=Infinity,hi=-Infinity;for(const v of arrs)for(let i=i0;i<=i1;i++){const x=v[i];if(x==null)continue;if(x<lo)lo=x;if(x>hi)hi=x}if(!isFinite(lo))return null;if(hi===lo){hi+=1;lo-=1}return [lo,hi]};
+  if(L.pan.rsi&&L.pan.rsi.h>10){const P=L.pan.rsi,ry=v=>P.t+(100-v)/100*P.h;fundoP(P,"RSI","#C4B5FF");
+    ctx.strokeStyle="rgba(255,255,255,.2)";ctx.setLineDash([3,3]);for(const v of [30,70]){ctx.beginPath();ctx.moveTo(0,ry(v));ctx.lineTo(L.pw,ry(v));ctx.stroke()}ctx.setLineDash([]);
+    linhaP(S.rsiV,ry,COR.rsi);ctx.fillStyle="#C4B5FF";ctx.textAlign="left";ctx.fillText("RSI",3,P.t+8)}
+  if(L.pan.macd&&L.pan.macd.h>10&&S.macdV){const P=L.pan.macd,M=S.macdV;fundoP(P,"MACD","#FFB86B");const fx=faixa([M.m,M.s,M.h]);
+    if(fx){const ab=Math.max(Math.abs(fx[0]),Math.abs(fx[1])),ry=v=>P.t+P.h/2-(v/ab)*(P.h/2-3);
+      ctx.strokeStyle="rgba(255,255,255,.18)";ctx.beginPath();ctx.moveTo(0,ry(0));ctx.lineTo(L.pw,ry(0));ctx.stroke();
+      for(let i=i0;i<=i1;i++){const v=M.h[i];if(v==null)continue;ctx.fillStyle=v>=0?"rgba(38,208,124,.55)":"rgba(255,77,109,.55)";const y0=ry(0),y=ry(v);ctx.fillRect(L.x(i)-bw/2,Math.min(y,y0),bw,Math.max(1,Math.abs(y-y0)))}
+      linhaP(M.m,ry,"#FFB86B");linhaP(M.s,ry,"#4DD0E1",1.1);ctx.fillStyle="#FFB86B";ctx.textAlign="left";ctx.fillText("MACD",3,P.t+8)}}
+  if(L.pan.atr&&L.pan.atr.h>10&&S.atrV){const P=L.pan.atr;fundoP(P,"ATR","#F2B84B");const fx=faixa([S.atrV]);
+    if(fx){const ry=v=>P.t+P.h-3-(v-fx[0])/(fx[1]-fx[0])*(P.h-12);linhaP(S.atrV,ry,"#F2B84B");
+      const ul=S.atrV[Math.min(i1,S.atrV.length-1)];if(ul!=null){ctx.fillStyle="#F2B84B";ctx.textAlign="left";ctx.fillText("ATR "+fmt(ul)+" · stop a ~"+fmt(ul*1.5)+" do preço",3,P.t+8)}}}
   const diario=A&&A.tf_nome==="1 dia";
   // eixo de tempo (gráfico diário: só o número do pregão)
   ctx.fillStyle="#9E96CE";ctx.textAlign="center";ctx.font="9px system-ui";const gap=Math.max(1,Math.round(70/cw));
