@@ -1,16 +1,15 @@
-# RASCUNHO — Política de Privacidade e Termos de Uso do TickerHunters
+# Política de Privacidade e Termos de Uso do TickerHunters
 
-> Rascunho técnico feito a partir do que o código realmente coleta (dezembro/2026).
-> **Não é aconselhamento jurídico.** Revise com um advogado antes de publicar.
-> Campos `[PREENCHER]` precisam dos seus dados.
+> Feito a partir do que o código realmente coleta. Versão pública: https://tickerhunters-api.onrender.com/privacidade
+> Não é aconselhamento jurídico: vale a revisão de um advogado.
 
 ---
 
 ## Política de Privacidade
 
-**Controlador:** [PREENCHER: nome ou razão social, CPF/CNPJ]
-**Contato do encarregado (LGPD):** [PREENCHER: e-mail de contato]
-**Última atualização:** [PREENCHER: data]
+**Controlador:** Gabriel Silva (pessoa física)
+**Contato do encarregado (LGPD):** TickerHunters@gmail.com
+**Última atualização:** 16 de dezembro de 2026
 
 ### 1. Que dados coletamos
 | Dado | Para quê |
@@ -38,17 +37,17 @@ Não vendemos seus dados.
 - cumprimento de obrigação legal (registros de pagamento).
 
 ### 4. Por quanto tempo guardamos
-Enquanto a conta existir. Ao excluir a conta, apagamos tudo, menos os registros de segurança e de pagamento exigidos por lei, por [PREENCHER: prazo].
+Enquanto a conta existir. Ao excluir a conta, apagamos tudo, menos os registros de segurança e de pagamento exigidos por lei, por 6 meses (Marco Civil da Internet), ou pelo prazo que a lei exigir para os de pagamento.
 
 ### 5. Seus direitos
 Você pode ver, corrigir, baixar ("Copiar meus dados") e **excluir sua conta** a qualquer momento:
 - **No app:** Perfil → Minha conta → Excluir minha conta.
-- **Sem o app:** [PREENCHER: endereço do servidor]/excluir-conta.
+- **Sem o app:** https://tickerhunters-api.onrender.com/excluir-conta
 
-Dúvidas: [PREENCHER: e-mail].
+Dúvidas e pedidos: TickerHunters@gmail.com.
 
 ### 6. Menores de idade
-O app [PREENCHER: idade mínima, ex. 13 anos]. Menores precisam de autorização dos responsáveis.
+O app é para maiores de 13 anos. De 13 a 17 anos, só com autorização dos pais ou responsáveis.
 
 ---
 
@@ -63,7 +62,7 @@ Nada no app (setups, mentor, lições, gráficos, rankings) é recomendação de
 ### 3. TickerCoins e compras
 - TickerCoins são compradas com dinheiro real e usadas só dentro do jogo.
 - Não podem ser convertidas em dinheiro nem transferidas.
-- Reembolso: [PREENCHER: regra, respeitando o Código de Defesa do Consumidor e as regras da loja].
+- Reembolso: você pode desistir de uma compra em até 7 dias, se as TickerCoins não tiverem sido usadas (Código de Defesa do Consumidor, art. 49). Peça pelo e-mail TickerHunters@gmail.com. Compras pela Google Play também seguem as regras de reembolso da loja.
 
 ### 4. Regras de conduta
 É proibido trapacear, usar robôs, explorar falhas, ofender outros jogadores ou usar apelidos ofensivos. Podemos suspender contas que descumprirem isso.
@@ -72,4 +71,4 @@ Nada no app (setups, mentor, lições, gráficos, rankings) é recomendação de
 Podemos mudar o jogo e estes termos. Avisaremos no app quando houver mudança importante.
 
 ### 6. Foro
-[PREENCHER: cidade/estado].
+Fica eleito o foro da cidade de São Paulo/SP, sem prejuízo do direito do consumidor de propor ação no foro do seu domicílio.
