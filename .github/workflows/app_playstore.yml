@@ -76,7 +76,7 @@ jobs:
           flutter build appbundle --release --build-number=${{ github.run_number }} --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY --dart-define=VERSAO_APP=${{ github.run_number }} --dart-define=VERSAO_PLAY=true
           rm -f android/app/upload.jks
           cp build/app/outputs/bundle/release/app-release.aab ../tickerhunters.aab
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: tickerhunters-playstore
           path: tickerhunters.aab
