@@ -47,6 +47,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
   @override
   void dispose() {
     Efeitos.reduzidos.removeListener(_efeitosMudaram);
+    saldoMudou.removeListener(_saldoMudou);
     _pulso.dispose();
     _toque.dispose();
     super.dispose();
@@ -63,6 +64,19 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     super.initState();
     _carregar();
     Efeitos.reduzidos.addListener(_efeitosMudaram);
+    saldoMudou.addListener(_saldoMudou);
+  }
+
+  /// Saldo mudou em outra tela (fim de partida, loja, lição): relê o patrimônio sem a tela de carregando.
+  void _saldoMudou() {
+    if (!mounted) return;
+    widget.api.get('/trade/saldo').then((r) {
+      if (r['saldo'] != null) patrimonioConhecido = r['saldo'];
+      if (mounted) setState(() => _cart = {'patrimonio': r['saldo']});
+    }).catchError((_) {});
+    widget.api.get('/home').then((r) {
+      if (mounted) setState(() => _home = r);
+    }).catchError((_) {});
   }
 
   void _efeitosMudaram() {

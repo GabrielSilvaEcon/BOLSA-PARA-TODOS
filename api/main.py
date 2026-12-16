@@ -1457,6 +1457,8 @@ def _estado_solo(q: Quem, pid: str, d: dict, p: dict, cen: dict, marca: tuple | 
             banco.registrar_erro("api.guerra_concluir", e)
         d["fechada"] = True
         regravar = True
+    elif fim and d.get("fechada") and not p.get("guerra") and not p.get("tutorial"):
+        TCA.liquidar_seguro(p)                             # já fechada: relança o que ficou para trás (trava ocupada no fechamento); idempotente, não duplica
     elif fechar:
         TCA.liquidar_seguro(p)
         fz = TB.resumo_final(p, q.email)
