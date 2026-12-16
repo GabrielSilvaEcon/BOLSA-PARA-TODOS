@@ -177,6 +177,39 @@ void main() {
     expect(find.textContaining('Comprado 0,0035'), findsOneWidget);
     await t.pump(const Duration(seconds: 3));
   });
+
+  testWidgets('arrastar a linha do stop e a do alvo move as ordens ao soltar', (t) async {
+    final args = fixture('mesa_posicao')..remove('tutorial');
+    final (mesa, ev) = await montar(t, args);
+    final area = t.getRect(find.byKey(const ValueKey('mesa-grafico')));
+    final yStop = _yDoPreco(t, area, args, 29.62);
+    var g = await t.startGesture(Offset(area.center.dx - 40, yStop));
+    await t.pump();
+    await g.moveBy(const Offset(0, 20));
+    await t.pump();
+    await g.moveBy(const Offset(0, 20));
+    await t.pump();
+    await g.up();
+    await t.pump();
+    var d = ev.lastWhere((e) => e['evento'] == 'acao')['dados'];
+    expect(d['tipo'], 'mover_stop');
+    expect((d['preco'] as num) < 29.62, isTrue);
+    mesa.desenhar({...args, 'seq0': ev.last['seq']}); // o servidor confirmou a ordem: libera a próxima
+    await t.pump();
+    final yAlvo = _yDoPreco(t, area, args, 31.13);
+    g = await t.startGesture(Offset(area.center.dx - 40, yAlvo));
+    await t.pump();
+    await g.moveBy(const Offset(0, -20));
+    await t.pump();
+    await g.moveBy(const Offset(0, -20));
+    await t.pump();
+    await g.up();
+    await t.pump();
+    d = ev.lastWhere((e) => e['evento'] == 'acao')['dados'];
+    expect(d['tipo'], 'mover_alvo');
+    expect((d['preco'] as num) > 31.13, isTrue);
+    await t.pump(const Duration(seconds: 3));
+  });
 }
 
 /// Evento de setup no formato que o servidor manda (setups_vivo.visao) para o dono do sinal.
@@ -206,3 +239,9 @@ Map<String, dynamic> comSetup(Map<String, dynamic> base, {bool dono = true}) {
   };
 }
 
+
+/// y (na tela) de um preço: lê o pintor do gráfico.
+double _yDoPreco(WidgetTester t, Rect area, Map<String, dynamic> args, double preco) {
+  final cp = t.widget<CustomPaint>(find.byKey(const ValueKey('mesa-grafico')));
+  return area.top + ((cp.painter as dynamic).yDe(preco, area.size) as double);
+}

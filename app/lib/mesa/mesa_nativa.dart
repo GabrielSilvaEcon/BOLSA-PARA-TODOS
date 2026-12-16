@@ -78,6 +78,9 @@ class _MesaNativaViewState extends State<MesaNativaView> {
   int _pendSeq = 0;
   DateTime _pendAte = DateTime(2000);
   String? ferramenta; // 'stop' | 'alvo'
+  String? _arrasto; // linha de stop/alvo sendo arrastada com o dedo
+  double? _arrastoPreco;
+  Offset? _dedo0; // onde o dedo encostou (o início do gesto só chega depois de o dedo andar um pouco)
   final valor = TextEditingController();
   String _valorTok = '';
   String? aviso;
@@ -505,16 +508,58 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       final maxOff = max(0.0, velas.length - visiveis + 2);
       if (seguir) off = maxOff;
       off = off.clamp(0.0, maxOff);
-      final pintor = _Pintor(velas: velas, calc: calc!, cw: cw, off: off, ind: ind, mesa: m, sr: d['sr'] as Map?, ferramenta: ferramenta, setup: (d['setup'] as Map?)?.cast<String, dynamic>(), adversarios: (d['adversarios'] as List?) ?? const [], fonte: DefaultTextStyle.of(context).style.fontFamily, fonteReserva: DefaultTextStyle.of(context).style.fontFamilyFallback);
+      // arrastando stop/alvo: desenha a linha onde o dedo está (a ordem só vai ao soltar)
+      var mDes = m;
+      final posA = m['posicao'] as Map?;
+      if (_arrasto != null && _arrastoPreco != null && posA != null) {
+        mDes = {...m, 'posicao': {...posA, _arrasto!: _arrastoPreco}};
+      }
+      final tam = Size(bc.maxWidth, bc.maxHeight);
+      final pintor = _Pintor(velas: velas, calc: calc!, cw: cw, off: off, ind: ind, mesa: mDes, sr: d['sr'] as Map?, ferramenta: ferramenta, setup: (d['setup'] as Map?)?.cast<String, dynamic>(), adversarios: (d['adversarios'] as List?) ?? const [], fonte: DefaultTextStyle.of(context).style.fontFamily, fonteReserva: DefaultTextStyle.of(context).style.fontFamilyFallback);
       return Stack(children: [
         Positioned.fill(
           child: GestureDetector(
             onScaleStart: (s) {
+              _arrasto = null;
+              final pos = m['posicao'] as Map?;
+              if (s.pointerCount == 1 && pos != null && a?['modo'] == 'replay') {
+                // dedo em cima da linha do stop ou do alvo? (folga de 22 px) -> arrasta a linha em vez do gráfico
+                double? melhor;
+                for (final k in const ['stop', 'alvo']) {
+                  final v = (pos[k] as num?)?.toDouble();
+                  if (v == null) continue;
+                  final dist = (pintor.yDe(v, tam) - (_dedo0 ?? s.localFocalPoint).dy).abs();
+                  if (dist <= 22 && (melhor == null || dist < melhor)) {
+                    melhor = dist;
+                    _arrasto = k;
+                    _arrastoPreco = v;
+                  }
+                }
+                if (_arrasto != null) {
+                  HapticFeedback.selectionClick();
+                  setState(() {});
+                  return;
+                }
+              }
               _cw0 = cw;
               _off0 = off;
               _foco0 = s.localFocalPoint;
             },
+            onScaleEnd: (_) {
+              final k = _arrasto, pr = _arrastoPreco;
+              if (k == null) return;
+              final antes = ((m['posicao'] as Map?)?[k] as num?)?.toDouble();
+              setState(() {
+                _arrasto = null;
+                _arrastoPreco = null;
+              });
+              if (pr != null && antes != null && (pr - antes).abs() >= 0.005) _linha(k, pr);
+            },
             onScaleUpdate: (s) => setState(() {
+              if (_arrasto != null) {
+                _arrastoPreco = pintor.precoEmLimitado(s.localFocalPoint.dy, tam); // passou da borda: fica na borda
+                return;
+              }
               if (s.pointerCount >= 2) {
                 cw = (_cw0 * s.scale).clamp(2.0, 40.0);
                 final idx = _off0 + _foco0.dx / _cw0;
@@ -531,6 +576,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
               if (pr != null) _linha(f, pr);
             },
             child: Listener(
+              onPointerDown: (e) => _dedo0 = e.localPosition,
               onPointerSignal: (e) {
                 if (e is PointerScrollEvent) {
                   setState(() {
@@ -1157,6 +1203,16 @@ class _Pintor extends CustomPainter {
 
   double _y(double p) => _mTop + (_hi - p) / (_hi - _lo) * _mH;
   double _x(int i) => (i - off) * cw + cw / 2;
+
+  double yDe(double p, Size s) {
+    _layout(s);
+    return _y(p);
+  }
+
+  double precoEmLimitado(double y, Size s) {
+    _layout(s);
+    return precoEm(y.clamp(_mTop, _mTop + _mH), s)!;
+  }
 
   double? precoEm(double y, Size s) {
     _layout(s);
