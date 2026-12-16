@@ -4,6 +4,9 @@ import 'package:url_launcher/url_launcher.dart';
 import 'api.dart';
 import 'main.dart' show FundoApp;
 
+/// Versão para a Google Play (`--dart-define=VERSAO_PLAY=true`): sem compra por fora da loja (regra de pagamentos da Play).
+const bool versaoPlay = bool.fromEnvironment('VERSAO_PLAY');
+
 /// Planos: o plano da pessoa e o que cada um libera no jogo. Ainda não há compra pelo app.
 class PlanosTela extends StatefulWidget {
   const PlanosTela({super.key, required this.api});
@@ -44,7 +47,7 @@ class _PlanosTelaState extends State<PlanosTela> with WidgetsBindingObserver {
 
   /// Cria a cobrança no servidor e abre a página segura do Mercado Pago (Pix ou cartão).
   Future<void> _assinar(String plano, String periodo) async {
-    if (_ocupado) return;
+    if (_ocupado || versaoPlay) return;
     setState(() => _ocupado = true);
     try {
       final r = await widget.api.post('/planos/assinar', {'plano': plano, 'periodo': periodo});
@@ -183,7 +186,7 @@ class _PlanosTelaState extends State<PlanosTela> with WidgetsBindingObserver {
             ]),
           ),
         ]),
-        if (!atual && id != 'gratuito' && _d?['pagamento'] == true && p['periodos'] is Map && ((p['periodos'] as Map)['mensal'] as num? ?? 0) > 0) ...[
+        if (!atual && id != 'gratuito' && !versaoPlay && _d?['pagamento'] == true && p['periodos'] is Map && ((p['periodos'] as Map)['mensal'] as num? ?? 0) > 0) ...[
           const SizedBox(height: 10),
           Row(children: [
             _botaoCompra('Mensal · ${_brl((p['periodos'] as Map)['mensal'] as num)}', _ocupado ? null : () => _assinar(id, 'mensal'), cor),

@@ -62,7 +62,7 @@
 
 **Imagens exigidas:** ícone 512×512, imagem de destaque 1024×500 e pelo menos 2 capturas de tela do celular.
 
-> ⚠️ **Pagamentos:** a Google Play exige que bens digitais (planos, TickerCoins) vendidos dentro de app baixado pela Play usem o **faturamento da Google Play**. Hoje o app vende planos pelo Mercado Pago (Pix/cartão), o que pode reprovar a revisão. Decida antes de enviar: esconder a compra na versão da Play ou trocar para o faturamento da Google.
+> **Pagamentos:** a versão da Play (`app_playstore.yml`, com `VERSAO_PLAY=true`) não vende nada: os Planos aparecem como "Assinatura em breve". A compra pelo Mercado Pago continua só no APK de teste e na web. Para vender na Play, será preciso usar o faturamento da Google Play.
 
 ## 4. Formulário "Segurança dos dados" (base: o que o código coleta hoje)
 | Pergunta | Resposta |
