@@ -2725,6 +2725,13 @@ def conta_excluir(d: ContaExcluir, q: Quem = Depends(quem)) -> dict:
     return {"ok": True, "msg": r.msg}
 
 
+@app.get("/privacidade")
+def pagina_privacidade():
+    """Política de Privacidade e Termos de Uso (página pública; o link vai na ficha da Google Play). Fonte: docs/politica-e-termos.md."""
+    from fastapi.responses import HTMLResponse
+    return HTMLResponse(open(os.path.join(os.path.dirname(__file__), "privacidade.html"), encoding="utf-8").read())
+
+
 @app.get("/excluir-conta")
 def pagina_excluir_conta():
     """Página pública com o passo a passo para excluir a conta (o link vai na ficha da Google Play)."""

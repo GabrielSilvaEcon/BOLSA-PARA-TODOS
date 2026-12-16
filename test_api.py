@@ -669,3 +669,9 @@ def test_excluir_conta_pede_confirmacao_e_apaga(cli):
 def test_pagina_publica_de_exclusao():
     r = TestClient(API.app).get("/excluir-conta")
     assert r.status_code == 200 and "Excluir minha conta" in r.text and "não pode ser desfeita" in r.text
+
+
+def test_pagina_publica_de_privacidade():
+    r = TestClient(API.app).get("/privacidade")
+    assert r.status_code == 200 and "Política de Privacidade" in r.text and "TickerHunters@gmail.com" in r.text
+    assert "PREENCHER" not in r.text and "/excluir-conta" in r.text
