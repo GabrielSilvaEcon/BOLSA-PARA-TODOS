@@ -3458,6 +3458,36 @@ def trade_saldo(q: Quem = Depends(quem)) -> dict:
     return {"saldo": TCA.saldo_trade(q.email)}
 
 
+def _ponte(fn, email: str) -> dict:
+    import trade_ponte as TP
+    import wallet_game as WG
+    try:
+        return fn(email)
+    except TP.ErroPonte as e:
+        raise HTTPException(400, str(e))
+    except WG.TravaOcupada as e:
+        raise HTTPException(409, str(e))
+
+
+@app.get("/trade/ponte")
+def trade_ponte(q: Quem = Depends(quem)) -> dict:
+    """Resgate da Carteira e dividendos para o Trade: o que está disponível agora."""
+    import trade_ponte as TP
+    return TP.situacao(q.email)
+
+
+@app.post("/trade/resgate")
+def trade_resgate(q: Quem = Depends(quem)) -> dict:
+    import trade_ponte as TP
+    return _ponte(TP.resgatar, q.email)
+
+
+@app.post("/trade/dividendos")
+def trade_dividendos(q: Quem = Depends(quem)) -> dict:
+    import trade_ponte as TP
+    return _ponte(TP.mandar_dividendos, q.email)
+
+
 @app.get("/home")
 def home(q: Quem = Depends(quem)) -> dict:
     """O que a tela inicial mostra além do /eu: Pregão Orbit (4 indicadores do Mercado hoje), missões do dia e o último veredito

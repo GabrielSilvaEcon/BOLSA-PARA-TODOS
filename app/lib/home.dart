@@ -17,6 +17,7 @@ import 'cabecalho.dart';
 import 'navegacao.dart';
 import 'perfil.dart';
 import 'social.dart';
+import 'ponte_trade.dart';
 import 'portal.dart';
 import 'setups.dart';
 import 'tour.dart';
@@ -187,12 +188,15 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
               left: xs[1],
               width: larguras[1],
               top: g.topoBaixo - hb * 0.08 - 30,
-              child: IgnorePointer(
+              child: GestureDetector(
+                onTap: () async {
+                  if (await abrirPonteTrade(context, widget.api) && mounted) _carregar();
+                },
                 child: Center(
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(color: const Color(0xE60A1838), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFFFC233), width: 1.2)),
-                    child: FittedBox(child: Text('Saldo Trade ${ResultadoPartida.moeda(_home!['saldo_trade'] as num, sinal: false)}', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800))),
+                    child: FittedBox(child: Text('Saldo Trade ${ResultadoPartida.moeda(_home!['saldo_trade'] as num, sinal: false)}  ⊕', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800))),
                   ),
                 ),
               ),
