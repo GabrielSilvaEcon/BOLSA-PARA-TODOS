@@ -251,8 +251,8 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         final o = (ops.last as Map);
         final v = (o['val'] as num?)?.toDouble() ?? 0;
         final por = '${o['motivo'] ?? o['saida'] ?? ''}';
-        if (por.contains('alvo') || por.contains('profit')) {
-          _avisa('🎯 Alvo executado: ${moeda(v, sinal: true)}');
+        if (por.contains('alvo') || por.contains('profit') || ((por.contains('stop') || por.contains('limite')) && v > 0)) {
+          _avisa(por.contains('alvo') ? '🎯 Alvo executado: ${moeda(v, sinal: true)}' : '✅ Saída no lucro: ${moeda(v, sinal: true)}');
           Som.tocar('moeda');
           HapticFeedback.lightImpact();
         } else if (por.contains('stop') || por.contains('limite')) {
@@ -621,8 +621,12 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       t = '⏳ Enviando ordem…';
     } else if ((m['fila'] as List?)?.isNotEmpty == true) {
       t = '⏳ Ordem enviada · executa na abertura do próximo candle';
+    } else if (p == null && _pendentes(m).isNotEmpty) {
+      final o = _pendentes(m).first;
+      t = '⏳ Ordem ${o['tipo'] == 'limite' ? 'limite' : 'stop'} ${o['direcao'] == 'alta' ? 'compra' : 'venda'} em ${preco((o['preco'] as num).toDouble())}';
+      c = _azul;
     } else if (p != null) {
-      t = '${p['direcao'] == 'alta' ? 'Comprado' : 'Vendido'} ${_fmtNum((p['q'] as num).toDouble())} · PM ${preco((p['preco_entrada'] as num).toDouble())} · ${moeda(aberto, sinal: true)}';
+      t = '${p['trail'] != null ? '🔁 ' : ''}${p['direcao'] == 'alta' ? 'Comprado' : 'Vendido'} ${_fmtNum((p['q'] as num).toDouble())} · PM ${preco((p['preco_entrada'] as num).toDouble())} · ${moeda(aberto, sinal: true)}';
       c = aberto > 0 ? _verde : (aberto < 0 ? _verm : Colors.white);
     } else if ((m['limite'] as Map?)?['bloqueado'] == true) {
       t = '🛑 A perda chegou ao capital da partida: sem novas entradas';
@@ -824,6 +828,131 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     );
   }
 
+  /// Ordens de entrada pendentes (limite / stop de entrada); stop e alvo da posição não entram aqui.
+  List<Map> _pendentes(Map<String, dynamic> m) => [for (final o in (m['ordens'] as List? ?? const [])) if ((o as Map)['id'] != 'stop' && o['id'] != 'alvo') o];
+
+  double? _num(String t) {
+    final x = t.trim().replaceAll(',', '.');
+    return x.isEmpty ? null : double.tryParse(x);
+  }
+
+  Future<void> _maisOrdens() async {
+    var tipo = 'limite';
+    final cPreco = TextEditingController(), cStop = TextEditingController(), cAlvo = TextEditingController();
+    final at = calc?.at.isNotEmpty == true ? calc!.at.last : null;
+    final cTrail = TextEditingController(text: at == null ? '' : (at * 1.5).toStringAsFixed(2).replaceAll('.', ','));
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF0E1438),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => StatefulBuilder(builder: (ctx, set) {
+        final m = mesa ?? const {};
+        final p = m['posicao'] as Map?;
+        final pend = _pendentes(m);
+        InputDecoration dec(String t) => InputDecoration(labelText: t, isDense: true, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)));
+        void envia(String dir) {
+          final pr = _num(cPreco.text), st = _num(cStop.text), al = _num(cAlvo.text);
+          if (pr == null) return _avisa('Informe o preço de entrada');
+          final q = _qtd();
+          if (q <= 0) return _avisa('Informe o valor da ordem na boleta');
+          final d = <String, dynamic>{'tipo': tipo, 'direcao': dir, 'preco': pr, 'q': q};
+          if (st != null) d['stop'] = st;
+          if (al != null) d['alvo'] = al;
+          if (_acao(d)) Navigator.of(ctx).pop();
+        }
+
+        return Padding(
+          padding: EdgeInsets.fromLTRB(16, 14, 16, 16 + MediaQuery.viewInsetsOf(ctx).bottom),
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              const Text('NOVA ORDEM PROGRAMADA', style: TextStyle(color: _ouro, fontWeight: FontWeight.w900, letterSpacing: 1)),
+              const SizedBox(height: 8),
+              SegmentedButton<String>(
+                segments: const [ButtonSegment(value: 'limite', label: Text('Limite')), ButtonSegment(value: 'stop_entrada', label: Text('Stop de entrada'))],
+                selected: {tipo},
+                onSelectionChanged: (v) => set(() => tipo = v.first),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text(
+                  tipo == 'limite' ? 'Executa se o preço chegar ao valor (compra mais barato / vende mais caro).' : 'Executa quando o preço romper o valor (entra a favor do movimento).',
+                  style: const TextStyle(color: Colors.white60, fontSize: 12),
+                ),
+              ),
+              TextField(controller: cPreco, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: dec('Preço de entrada')),
+              const SizedBox(height: 8),
+              Row(children: [
+                Expanded(child: TextField(controller: cStop, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: dec('Stop (opcional)'))),
+                const SizedBox(width: 8),
+                Expanded(child: TextField(controller: cAlvo, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: dec('Alvo (opcional)'))),
+              ]),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text('Quantidade: ≈ ${_fmtNum(_qtd())} ações (valor da boleta)', style: const TextStyle(color: Colors.white54, fontSize: 12)),
+              ),
+              Row(children: [
+                Expanded(child: FilledButton(style: FilledButton.styleFrom(backgroundColor: _verde), onPressed: m['pode_abrir'] == true ? () => envia('alta') : null, child: const Text('Programar compra'))),
+                const SizedBox(width: 8),
+                Expanded(child: FilledButton(style: FilledButton.styleFrom(backgroundColor: _verm), onPressed: m['pode_abrir'] == true ? () => envia('baixa') : null, child: const Text('Programar venda'))),
+              ]),
+              if (p != null) ...[
+                const Divider(height: 28, color: Colors.white12),
+                const Text('STOP MÓVEL', style: TextStyle(color: _ouro, fontWeight: FontWeight.w900, letterSpacing: 1)),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 6),
+                  child: Text('O stop acompanha o preço a favor da posição, sempre à mesma distância, e nunca volta atrás. Sugestão: 1,5 × ATR.', style: TextStyle(color: Colors.white60, fontSize: 12)),
+                ),
+                if (p['trail'] != null) Text('Ligado: distância ${preco((p['trail'] as num).toDouble())}', style: const TextStyle(color: _verde, fontWeight: FontWeight.w800)),
+                Row(children: [
+                  Expanded(child: TextField(controller: cTrail, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: dec('Distância (R\$)'))),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed: m['pode_gerir'] == true
+                        ? () {
+                            final v = _num(cTrail.text);
+                            if (v == null || v <= 0) return _avisa('Informe a distância do stop móvel');
+                            if (_acao({'tipo': 'stop_movel', 'dist': v})) Navigator.of(ctx).pop();
+                          }
+                        : null,
+                    child: const Text('Ligar'),
+                  ),
+                ]),
+              ],
+              if (pend.isNotEmpty) ...[
+                const Divider(height: 28, color: Colors.white12),
+                const Text('ORDENS PENDENTES', style: TextStyle(color: _ouro, fontWeight: FontWeight.w900, letterSpacing: 1)),
+                for (final o in pend)
+                  ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      '${o['tipo'] == 'limite' ? 'Limite' : 'Stop'} ${o['direcao'] == 'alta' ? 'compra' : 'venda'} ${o['q'] ?? ''} em ${preco((o['preco'] as num).toDouble())}',
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                    ),
+                    trailing: TextButton(
+                      onPressed: m['pode_cancelar'] == true
+                          ? () {
+                              if (_acao({'tipo': 'cancelar', 'qual': '${o['id']}'})) Navigator.of(ctx).pop();
+                            }
+                          : null,
+                      child: const Text('Cancelar', style: TextStyle(color: _verm)),
+                    ),
+                  ),
+              ],
+            ]),
+          ),
+        );
+      }),
+    );
+    // o painel ainda anima ao fechar: libera os campos depois que ele sumiu
+    Future.delayed(const Duration(seconds: 1), () {
+      for (final c in [cPreco, cStop, cAlvo, cTrail]) {
+        c.dispose();
+      }
+    });
+  }
+
   Widget _boleta(Map<String, dynamic> d, Map<String, dynamic> m) {
     final at = d['modo'] == 'replay' && d['pausada'] != true;
     final livre = _livre;
@@ -918,6 +1047,18 @@ class _MesaNativaViewState extends State<MesaNativaView> {
           _brilhoExp('stop', peq('🛑 Stop', _verm, ger, () => setState(() => ferramenta = ferramenta == 'stop' ? null : 'stop'), on: ferramenta == 'stop')),
           _brilhoExp('alvo', peq('🎯 Alvo', _verde, ger, () => setState(() => ferramenta = ferramenta == 'alvo' ? null : 'alvo'), on: ferramenta == 'alvo')),
           _brilhoExp('zerar', peq('🏁 Zerar', _ouro, enc, () => _acao({'tipo': 'encerrar'}))),
+          SizedBox(
+            width: 44,
+            child: IconButton(
+              tooltip: 'Mais ordens',
+              onPressed: at ? () => _maisOrdens() : null,
+              icon: Badge(
+                isLabelVisible: _pendentes(m).isNotEmpty,
+                label: Text('${_pendentes(m).length}'),
+                child: const Icon(Icons.tune_rounded, color: Colors.white),
+              ),
+            ),
+          ),
         ]),
       ]),
     );
@@ -1185,6 +1326,16 @@ class _Pintor extends CustomPainter {
     _tracejada(c, _y(px), pw, Paint()..color = Colors.white38);
     _etiqueta(c, tp, pw, _y(px), preco(px), const Color(0xFF3A3F6E));
 
+    // ordem de entrada pendente: linha azul tracejada
+    for (final o in (mesa['ordens'] as List? ?? const [])) {
+      if ((o as Map)['id'] != 'entrada') continue;
+      final y = _y((o['preco'] as num).toDouble());
+      _tracejada(c, y, pw, Paint()
+        ..color = _azul
+        ..strokeWidth = 1.6);
+      _etiqueta(c, tp, pw, y, preco((o['preco'] as num).toDouble()), _azul);
+      texto('⏳ ${o['direcao'] == 'alta' ? 'compra' : 'venda'} ${o['tipo'] == 'limite' ? 'limite' : 'stop'}', Offset(6, y - 9), _azul, tam: 11, w: FontWeight.w900);
+    }
     // posição: entrada, stop e alvo (com o valor em T$ que cada uma dá)
     final p = mesa['posicao'] as Map?;
     if (p != null) {
