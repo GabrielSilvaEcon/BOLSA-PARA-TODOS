@@ -342,7 +342,7 @@ class _ContaTelaState extends State<ContaTela> {
                         const Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text('Mesa nova (beta)', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                            Text('Mesa do Trade feita direto no app, mais leve. Ainda em teste: setups e tutorial só na mesa de sempre.',
+                            Text('Mesa do Trade feita direto no app, mais leve. Ainda em teste.',
                                 style: TextStyle(color: _lilas, fontSize: 12)),
                           ]),
                         ),
