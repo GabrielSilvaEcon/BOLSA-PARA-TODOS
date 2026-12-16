@@ -1114,7 +1114,7 @@ function svUI(){
   {const av=$("stp-av");if(av&&av.setAttribute)av.setAttribute("stroke-dashoffset",(113.1*(1-fr)).toFixed(1));const cn=$("stp-anel");if(cn&&cn.parentNode&&cn.parentNode.classList)cn.parentNode.classList.toggle("fim",seg<=5)}   // anel de energia do tempo: o mesmo prazo do servidor
   const bt=$("stp-bt");bt.style.display=dono?"flex":"none";const pode=!!(dono&&ev.pode_decidir&&!SVs.env&&rest>0);$("stp-sim").disabled=!pode;$("stp-nao").disabled=!pode;
   $("stp-x").style.display=dono?"block":"none";$("stp-x").disabled=!pode;
-  $("stp-prov").textContent=(st.provisorio)?"Arte provisória — a arte final do setup ainda será aplicada.":"";
+  $("stp-prov").textContent=((st.provisorio)?"Arte provisória · ":"")+"Simulação educativa · não é recomendação de investimento";
 }
 function svIcone(id){   // ícone provisório de cada setup (hexágono + símbolo), desenhado em código até a arte final chegar
   const g={setup_classico:'<path d="M15 32 L33 14 M33 14 H21 M33 14 V26" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
