@@ -1114,7 +1114,7 @@ function svUI(){
   {const av=$("stp-av");if(av&&av.setAttribute)av.setAttribute("stroke-dashoffset",(113.1*(1-fr)).toFixed(1));const cn=$("stp-anel");if(cn&&cn.parentNode&&cn.parentNode.classList)cn.parentNode.classList.toggle("fim",seg<=5)}   // anel de energia do tempo: o mesmo prazo do servidor
   const bt=$("stp-bt");bt.style.display=dono?"flex":"none";const pode=!!(dono&&ev.pode_decidir&&!SVs.env&&rest>0);$("stp-sim").disabled=!pode;$("stp-nao").disabled=!pode;
   $("stp-x").style.display=dono?"block":"none";$("stp-x").disabled=!pode;
-  $("stp-prov").textContent=(st.provisorio)?"Arte provisória — a arte final do setup ainda será aplicada.":"";
+  $("stp-prov").textContent=((st.provisorio)?"Arte provisória · ":"")+"Simulação educativa · não é recomendação de investimento";
 }
 function svIcone(id){   // ícone provisório de cada setup (hexágono + símbolo), desenhado em código até a arte final chegar
   const g={setup_classico:'<path d="M15 32 L33 14 M33 14 H21 M33 14 V26" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -1540,7 +1540,7 @@ function avatarHTML(j,cls){   // avatar equipado de cada assento (Coleção de A
 }
 const curtoT=t=>/T\$ [\d.]{3,},\d\d$/.test(t)?t.replace(/,\d\d$/,""):t;   // +T$ 128,33 -> +T$ 128 (a faixa única é estreita)
 function uiLotes(m){   // partida corrida: a quantidade é o VALOR em T$ que a pessoa quer aplicar; a posição sempre à vista e o que cada botão faz
-  if(S.loteTok!==A.token){S.loteTok=A.token;qSet(Math.round(((m&&m.capital)||10000)*0.10))}            // começa com 10% do capital
+  if(S.loteTok!==A.token){S.loteTok=A.token;const cap=(m&&m.capital)||10000;qSet(Math.min(cap,Math.max(Math.round(cap*(A.tutorial?0.5:0.10)),Math.ceil(custoPasso()))))}   // começa com 10% do capital (tutorial: 50%), nunca menos que 1 ação
   const p=m&&m.posicao,px=precoQ(),n=qtdAcoes(),pq=p?p.q:0,ps=PASSO(),un=ps<1?"un.":"ações";
   $("q-rot").textContent="Valor";$("q-acoes").textContent=n>0?`≈ ${qBr(n)} ${un}`:"";
   $("pbar").innerHTML=p?`<span class="pd ${p.direcao==="alta"?"up":"down"}">${p.direcao==="alta"?"▲ Comprado":"▼ Vendido"} ${qBr(p.q)} ${un}</span><span class="pm">· PM ${fmt(p.preco_entrada)}</span><b class="${m.cor_aberto||""}">${esc(curtoT(m.aberto_txt||""))}</b>`
@@ -1802,11 +1802,13 @@ function precoQ(){const m=mz();return (m&&m.preco_atual)||(A&&A.ref)||0}
 function taxaQ(){const m=mz();return (m&&m.taxa!=null)?m.taxa:0.0003}
 function qVal(){const v=parseFloat(String($("q-val").value||"").trim().replace(/\./g,"").replace(",","."));return Number.isFinite(v)&&v>0?v:0}   // valor digitado, em T$
 function qSet(v){$("q-val").value=v>0?(Math.floor(v*100)/100).toLocaleString("pt-BR",{maximumFractionDigits:2}):""}
+function custoPasso(){return PASSO()*precoQ()*(1+taxaQ())}   // quanto custa a menor quantidade possível
 function qtdAcoes(){const px=precoQ();return px>0?flrP(qVal()/(px*(1+taxaQ())),PASSO()):0}                       // ações (ou fração) que esse valor compra
 function passoValor(){const m=mz(),cap=(m&&m.capital)||10000;return Math.max(1,Math.round(cap*0.05/10)*10)}      // − e +: 5% do capital da partida
 function ordemRapida(dir){   // partida corrida: a quantidade vai junto; vender comprado (ou comprar vendido) reduz a posição, no máximo até zerar
   const d={tipo:"mercado",direcao:dir};
-  if(qtdOn()){let q=qtdAcoes();if(!q)return flash("Informe o valor da ordem (ou use Máx)");const p=mz().posicao;
+  if(qtdOn()){let q=qtdAcoes();const m0=mz();if(!q&&qVal()>0&&m0&&(m0.poder||0)>=custoPasso()){q=PASSO();qSet(Math.ceil(custoPasso()))}   // valor menor que 1 ação: compra a mínima em vez de não fazer nada
+    if(!q)return flash(qVal()>0?"Valor menor que o preço de 1 ação":"Informe o valor da ordem (ou use Máx)");const p=mz().posicao;
     if(p&&p.direcao!==dir&&q>=p.q-PASSO()/2){q=p.q;flash("Zerando a posição")}d.q=q}
   if(!sendAcao(d))flash("Aguarde a ordem anterior")}
 $("m-buy").onclick=()=>ordemRapida("alta");
