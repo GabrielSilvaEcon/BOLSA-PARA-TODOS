@@ -184,3 +184,25 @@ CSS = ("<style>"
        "@media (max-width:560px){html body .rr-g{grid-template-columns:1fr 1fr}html body .rr-s{grid-template-columns:1fr;gap:1px}"
        "html body .rr-masc{width:62px}html body .rr-fx b{font-size:.95rem}}"
        "</style>")
+
+
+def dados(res: dict, revelado: dict | None, xp: int | None = None, raiox: list[tuple[str, str]] | None = None) -> dict:
+    """O mesmo relatório em dados puros, para o app desenhar sem página web (abas Resumo, Operações e Raio-X)."""
+    fin, rel = res.get("fin") or {}, res.get("relatorio") or {}
+    n = rel.get("n_ops", 0)
+    rv = None
+    if revelado:
+        rv = {"ticker": revelado.get("ticker"), "periodo": f"{revelado.get('tf_nome', '')} · {revelado.get('de', '')} a {revelado.get('ate', '')}",
+              "demo": bool(revelado.get("demo"))}
+    ops = [{"n": t["n"], "lado": "Compra" if t["direcao"] == "alta" else "Venda", "q": t.get("q"), "entrada": t["entrada"], "saida": t["saida"],
+            "motivo": _MOTIVO.get(t.get("motivo"), ""), "pnl": t.get("pnl")} for t in (res.get("operacoes") or [])]
+    return {
+        "revelado": rv, "lucro": fin.get("pnl"), "retorno": fin.get("pct_aposta"), "pontos": res.get("pontos"), "qualidade": res.get("qualidade_nota"),
+        "xp": xp or None,
+        "stats": {"n_ops": n, "taxa_acerto": rel.get("taxa_acerto"), "ganho_medio": rel.get("ganho_medio"), "perda_media": rel.get("perda_media"),
+                  "payoff": rel.get("payoff"), "maior_queda": rel.get("maior_queda") if n else None, "maior_queda_pct": rel.get("maior_queda_pct") if n else None,
+                  "com_stop": rel.get("com_stop") if n else None, "taxas": rel.get("taxas") if n else None},
+        "sem_stop": bool(n) and not rel.get("com_stop"),
+        "operacoes": ops,
+        "raiox": [{"t": k, "v": v} for k, v in (raiox or []) if not str(k).startswith("Operação ")],
+    }

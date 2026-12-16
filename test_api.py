@@ -184,6 +184,9 @@ def test_relatorio_da_partida_solo(cli, monkeypatch):
     assert r.status_code == 200, r.text
     h = r.json()["html"]
     assert "Resumo" in h and "Operações" in h and "Raio-X" in h and "section role='dialog'" in h
+    dd = r.json()["dados"]                                                         # o mesmo relatório em dados, para o app desenhar sem página web
+    assert dd["operacoes"] and dd["operacoes"][0]["lado"] == "Compra" and dd["stats"]["n_ops"] >= 1
+    assert dd["raiox"] and all(not x["t"].startswith("Operação ") for x in dd["raiox"])
 
 
 def test_partida_solo_paga_xp_uma_vez(cli, monkeypatch):
@@ -240,7 +243,7 @@ def test_sala_com_dois_jogadores_do_comeco_ao_fim(cli, monkeypatch):
     fim = cli.get(f"/trade/salas/{pid}").json()
     assert fim["fase"] == "fim" and fim["fim"]["xp"]["status"] in ("pago", "zero", "limite")
     rel = cli.get(f"/trade/salas/{pid}/relatorio")
-    assert rel.status_code == 200 and "Raio-X" in rel.json()["html"]
+    assert rel.status_code == 200 and "Raio-X" in rel.json()["html"] and "stats" in rel.json()["dados"]
 
 
 def test_loja_mostra_saldo_itens_e_extrato(cli):
@@ -664,6 +667,22 @@ def test_excluir_conta_pede_confirmacao_e_apaga(cli):
     r = cli.post("/conta/excluir", json={"confirmacao": "EXCLUIR"})
     assert r.status_code == 200 and r.json()["ok"]
     assert cli.get("/eu").status_code == 401                       # a sessão e a conta não existem mais
+
+
+def test_excluir_conta_nao_apaga_nada_se_o_login_do_supabase_nao_sair(cli, monkeypatch):
+    monkeypatch.setattr(API, "_apagar_usuario_supabase", lambda tok: False)
+    r = cli.post("/conta/excluir", json={"confirmacao": "EXCLUIR"})
+    assert r.status_code == 400 and "Tente de novo" in r.json()["detail"]
+    assert cli.get("/eu").status_code == 200                       # nada foi apagado: a pessoa tenta de novo
+
+
+def test_excluir_conta_apaga_o_livro_da_carteira(cli):
+    import banco
+    banco._inserir("wg_creditos", {"id": "x1", "email": EU, "conta_id": "c", "chave": "bonus:teste:1", "tipo": "bonus", "valor": 10.0,
+                                   "dia": "2026-12-16", "descricao": "x", "criado_em": "2026-12-16T00:00:00Z", "dados": "{}"})
+    assert banco._selecionar("wg_creditos", {"email": EU}, None)
+    assert cli.post("/conta/excluir", json={"confirmacao": "EXCLUIR"}).status_code == 200
+    assert banco._selecionar("wg_creditos", {"email": EU}, None) == []
 
 
 def test_pagina_publica_de_exclusao():

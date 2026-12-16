@@ -1,4 +1,3 @@
-import 'mesa/mesa_nativa.dart';
 import 'som.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -334,19 +333,6 @@ class _ContaTelaState extends State<ContaTela> {
                           ]),
                         ),
                         Switch(value: on, onChanged: Musica.definir),
-                      ]),
-                    ),
-                    ValueListenableBuilder<bool>(
-                      valueListenable: MesaPreferencia.nativa,
-                      builder: (_, on, __) => Row(children: [
-                        const Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('Mesa nova', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                            Text('Mesa do Trade feita direto no app, mais leve. Desligue para voltar à mesa antiga.',
-                                style: TextStyle(color: _lilas, fontSize: 12)),
-                          ]),
-                        ),
-                        Switch(value: on, onChanged: MesaPreferencia.definir),
                       ]),
                     ),
                   ]),

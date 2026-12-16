@@ -159,6 +159,17 @@ def aplicar_creditos(estado: dict, creditos: list[dict]) -> tuple[dict, int]:
             e.setdefault("ext", []).append({"d": str(c.get("dia") or (c.get("criado_em") or "")[:10]), "tipo": c.get("tipo"), "m": str(c.get("descricao") or "Trade Battle")[:60], "v": v})
             n += 1
             continue
+        if c.get("tipo") == "ponte":
+            # Transferência da Carteira para o Trade Game (negativa): sai do caixa e conta como retirada (aporte negativo), então NÃO vira prejuízo no retorno.
+            if v == 0:
+                continue
+            e["caixa"] = round(float(e.get("caixa", 0.0)) + v, 2)
+            e["apt"] = round(aportes(e) + v, 2)
+            ja.append(c["chave"])
+            vistos.add(c["chave"])
+            e.setdefault("ext", []).append({"d": str(c.get("dia") or (c.get("criado_em") or "")[:10]), "tipo": "ponte", "m": str(c.get("descricao") or "Para o Trade Game")[:60], "v": v})
+            n += 1
+            continue
         if c.get("tipo") == "reserva":
             # Transferência entre a Carteira e a Reserva do Clã (com sinal): mexe só no caixa. O capital aplicado volta ao patrimônio pelo campo `res`
             # (atualizado pelo servidor a partir da Reserva), então a transferência é neutra no retorno e o rendimento da Reserva conta como ganho.

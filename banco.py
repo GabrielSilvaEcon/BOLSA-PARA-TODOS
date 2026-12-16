@@ -1141,7 +1141,7 @@ def sis_apagar_conta(conta_id: str, email: str) -> None:
         planos.apagar_conta(email)
     except Exception as e:
         registrar_erro("banco.sis_apagar_conta.planos", e)
-    for t in ("notificacoes", "monitor_estado"):
+    for t in ("notificacoes", "monitor_estado", "wg_creditos", "bt_fila"):   # wg_creditos: livro da Carteira (bônus, partidas, transferências)
         try:
             _apagar(t, {"email": email})
         except Exception:      # tabelas do Passo 23 ainda não criadas no Supabase: não impede a exclusão da conta

@@ -24,6 +24,7 @@ def carteira(monkeypatch):
         return base["caixa"] + sum(float(c["valor"]) for c in WG.creditos_do_email("ana"))
     monkeypatch.setattr(WG, "sincronizar", lambda e, hoje=None: {"caixa": caixa(), "ext": base["ext"]})
     monkeypatch.setattr(WG, "caixa_livre", lambda e, piso_jogo_pct=0.03: {"livre": max(0.0, caixa())})
+    monkeypatch.setattr(WG, "_participa", lambda e: True)
     with banco_isolado():
         _contas(("ana",))
         yield caixa
@@ -59,12 +60,41 @@ def test_dividendos_da_semana_passada_vao_para_o_trade_uma_vez(carteira):
     assert TP.situacao("ana", SEG_SEGUINTE)["dividendos"]["valor"] == 50.0   # semana nova, dividendos novos
 
 
-def test_transferencia_que_caiu_no_meio_termina_sem_duplicar(carteira, monkeypatch):
+def test_transferencia_que_caiu_no_meio_termina_no_proximo_pedido_sem_duplicar(carteira, monkeypatch):
     TCA.lancar_trade("ana", "p1", -8_000.0)
     orig = TCA.lancar_trade
     monkeypatch.setattr(TCA, "lancar_trade", lambda *a: (_ for _ in ()).throw(RuntimeError("caiu")))
     with pytest.raises(RuntimeError):
         TP.resgatar("ana", QUA)
     monkeypatch.setattr(TCA, "lancar_trade", orig)
-    TP._transferir("ana", f"ponte:resgate:ana:{TP._semana(WG.hoje_brt(QUA))}", 999.0, "x", QUA)
-    assert TCA.saldo_trade("ana") == 6_000.0 and carteira() == 0.0
+    assert carteira() == 0.0 and TCA.saldo_trade("ana") == 2_000.0          # saiu da Carteira, não chegou
+    assert TP.resgatar("ana", QUA)["transferido"] == 4_000.0                 # o próximo pedido termina
+    assert TCA.saldo_trade("ana") == 6_000.0
+    with pytest.raises(TP.ErroPonte, match="já fez"):
+        TP.resgatar("ana", QUA)
+    assert TCA.saldo_trade("ana") == 6_000.0
+
+
+def test_sem_carteira_aberta_nao_resgata_nada(carteira, monkeypatch):
+    monkeypatch.setattr(WG, "_participa", lambda e: False)
+    TCA.lancar_trade("ana", "p1", -8_000.0)
+    s = TP.situacao("ana", QUA)
+    assert not s["tem_carteira"] and not s["resgate"]["pode"] and s["resgate"]["valor"] == 0
+    with pytest.raises(TP.ErroPonte, match="Carteira"):
+        TP.resgatar("ana", QUA)
+    assert carteira() == 4_000.0 and TCA.saldo_trade("ana") == 2_000.0
+
+
+def test_transferencia_e_retirada_nao_prejuizo_no_retorno():
+    import competicao as C
+    est = {"caixa": 20_000.0, "apt": 0.0, "ext": []}
+    novo, n = C.aplicar_creditos(est, [{"chave": "ponte:resgate:ana:2026-12-14", "tipo": "ponte", "valor": -7_650.0, "dia": "2026-12-16"}])
+    assert n == 1 and novo["caixa"] == 12_350.0 and novo["apt"] == -7_650.0
+    assert C._liq({"p": novo["caixa"], "a": novo["apt"]}) == 20_000.0         # patrimônio sem aportes/retiradas: igual, retorno 0%
+
+
+def test_chaves_da_ponte_nao_somem_do_saldo_do_trade(carteira):
+    TCA.lancar_trade("ana", "ponte:resgate:ana:x", 1.0)
+    for i in range(400):
+        TCA.lancar_trade("ana", f"p{i}", 0.0)
+    assert not TCA.lancar_trade("ana", "ponte:resgate:ana:x", 1.0)

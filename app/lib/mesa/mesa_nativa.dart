@@ -4,7 +4,6 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../grafico/modelo.dart';
 import '../som.dart';
@@ -78,6 +77,9 @@ class _MesaNativaViewState extends State<MesaNativaView> {
   int _pendSeq = 0;
   DateTime _pendAte = DateTime(2000);
   String? ferramenta; // 'stop' | 'alvo'
+  String? _arrasto; // linha de stop/alvo sendo arrastada com o dedo
+  double? _arrastoPreco;
+  Offset? _dedo0; // onde o dedo encostou (o início do gesto só chega depois de o dedo andar um pouco)
   final valor = TextEditingController();
   String _valorTok = '';
   String? aviso;
@@ -141,7 +143,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       _poeValor(min(cap, max((cap * (d['tutorial'] == true ? 0.5 : 0.10)).roundToDouble(), um.ceilToDouble())));
     }
     // resposta de erro para a minha última jogada
-    if ((d['erro_seq'] as num?)?.toInt() == seq && '${d['erro'] ?? ''}'.isNotEmpty && _pendSeq == seq) {
+    if (_pendSeq != 0 && (d['erro_seq'] as num?)?.toInt() == _pendSeq && '${d['erro'] ?? ''}'.isNotEmpty) { // erro da MINHA última ação (o prox do candle também sobe o seq)
       _avisa('${d['erro']}');
       Som.tocar('erro');
     }
@@ -311,9 +313,23 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     valor.text = s == '' ? '' : _fmtNum(s as double);
   }
 
+  /// Quantidade: até 6 casas (cripto anda em frações pequenas), sem zeros sobrando; ações inteiras ficam "5".
+  String _fmtQtd(double q) {
+    var t = q.toStringAsFixed(6).replaceFirst(RegExp(r'\.?0+$'), '');
+    final p = t.split('.');
+    final i = p[0].replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
+    return p.length > 1 ? '$i,${p[1]}' : i;
+  }
+
+  String _un(double q) => (_passo(a?['mesa'] as Map<String, dynamic>?) < 1) ? 'un.' : (q == 1 ? 'ação' : 'ações');
+
   String _fmtNum(double v) {
-    final i = v.truncate();
-    final c = ((v - i) * 100).round();
+    var i = v.truncate();
+    var c = ((v - i) * 100).round();
+    if (c >= 100) {
+      i += 1;
+      c -= 100;
+    }
     final s = i.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
     return c == 0 ? s : '$s,${c.toString().padLeft(2, '0')}';
   }
@@ -491,16 +507,58 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       final maxOff = max(0.0, velas.length - visiveis + 2);
       if (seguir) off = maxOff;
       off = off.clamp(0.0, maxOff);
-      final pintor = _Pintor(velas: velas, calc: calc!, cw: cw, off: off, ind: ind, mesa: m, sr: d['sr'] as Map?, ferramenta: ferramenta, setup: (d['setup'] as Map?)?.cast<String, dynamic>(), adversarios: (d['adversarios'] as List?) ?? const [], fonte: DefaultTextStyle.of(context).style.fontFamily, fonteReserva: DefaultTextStyle.of(context).style.fontFamilyFallback);
+      // arrastando stop/alvo: desenha a linha onde o dedo está (a ordem só vai ao soltar)
+      var mDes = m;
+      final posA = m['posicao'] as Map?;
+      if (_arrasto != null && _arrastoPreco != null && posA != null) {
+        mDes = {...m, 'posicao': {...posA, _arrasto!: _arrastoPreco}};
+      }
+      final tam = Size(bc.maxWidth, bc.maxHeight);
+      final pintor = _Pintor(velas: velas, calc: calc!, cw: cw, off: off, ind: ind, mesa: mDes, sr: d['sr'] as Map?, ferramenta: ferramenta, setup: (d['setup'] as Map?)?.cast<String, dynamic>(), adversarios: (d['adversarios'] as List?) ?? const [], fonte: DefaultTextStyle.of(context).style.fontFamily, fonteReserva: DefaultTextStyle.of(context).style.fontFamilyFallback);
       return Stack(children: [
         Positioned.fill(
           child: GestureDetector(
             onScaleStart: (s) {
+              _arrasto = null;
+              final pos = m['posicao'] as Map?;
+              if (s.pointerCount == 1 && pos != null && a?['modo'] == 'replay') {
+                // dedo em cima da linha do stop ou do alvo? (folga de 22 px) -> arrasta a linha em vez do gráfico
+                double? melhor;
+                for (final k in const ['stop', 'alvo']) {
+                  final v = (pos[k] as num?)?.toDouble();
+                  if (v == null) continue;
+                  final dist = (pintor.yDe(v, tam) - (_dedo0 ?? s.localFocalPoint).dy).abs();
+                  if (dist <= 22 && (melhor == null || dist < melhor)) {
+                    melhor = dist;
+                    _arrasto = k;
+                    _arrastoPreco = v;
+                  }
+                }
+                if (_arrasto != null) {
+                  HapticFeedback.selectionClick();
+                  setState(() {});
+                  return;
+                }
+              }
               _cw0 = cw;
               _off0 = off;
               _foco0 = s.localFocalPoint;
             },
+            onScaleEnd: (_) {
+              final k = _arrasto, pr = _arrastoPreco;
+              if (k == null) return;
+              final antes = ((m['posicao'] as Map?)?[k] as num?)?.toDouble();
+              setState(() {
+                _arrasto = null;
+                _arrastoPreco = null;
+              });
+              if (pr != null && antes != null && (pr - antes).abs() >= 0.005) _linha(k, pr);
+            },
             onScaleUpdate: (s) => setState(() {
+              if (_arrasto != null) {
+                _arrastoPreco = pintor.precoEmLimitado(s.localFocalPoint.dy, tam); // passou da borda: fica na borda
+                return;
+              }
               if (s.pointerCount >= 2) {
                 cw = (_cw0 * s.scale).clamp(2.0, 40.0);
                 final idx = _off0 + _foco0.dx / _cw0;
@@ -517,6 +575,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
               if (pr != null) _linha(f, pr);
             },
             child: Listener(
+              onPointerDown: (e) => _dedo0 = e.localPosition,
               onPointerSignal: (e) {
                 if (e is PointerScrollEvent) {
                   setState(() {
@@ -626,7 +685,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       t = '⏳ Ordem ${o['tipo'] == 'limite' ? 'limite' : 'stop'} ${o['direcao'] == 'alta' ? 'compra' : 'venda'} em ${preco((o['preco'] as num).toDouble())}';
       c = _azul;
     } else if (p != null) {
-      t = '${p['trail'] != null ? '🔁 ' : ''}${p['direcao'] == 'alta' ? 'Comprado' : 'Vendido'} ${_fmtNum((p['q'] as num).toDouble())} · PM ${preco((p['preco_entrada'] as num).toDouble())} · ${moeda(aberto, sinal: true)}';
+      t = '${p['trail'] != null ? '🔁 ' : ''}${p['direcao'] == 'alta' ? 'Comprado' : 'Vendido'} ${_fmtQtd((p['q'] as num).toDouble())} · PM ${preco((p['preco_entrada'] as num).toDouble())} · ${moeda(aberto, sinal: true)}';
       c = aberto > 0 ? _verde : (aberto < 0 ? _verm : Colors.white);
     } else if ((m['limite'] as Map?)?['bloqueado'] == true) {
       t = '🛑 A perda chegou ao capital da partida: sem novas entradas';
@@ -791,7 +850,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
                 ),
               ),
             ]),
-            Text('≈ ${_fmtNum(q)} ações${rr == null ? '' : '  ·  $rr'}', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white60, fontSize: 11.5)),
+            Text('≈ ${_fmtQtd(q)} ${_un(q)}${rr == null ? '' : '  ·  $rr'}', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white60, fontSize: 11.5)),
           ] else
             const Padding(padding: EdgeInsets.only(top: 6), child: Text('Aguardando a decisão do jogador. A partida está pausada para todos.', style: TextStyle(color: Colors.white70))),
           const SizedBox(height: 8),
@@ -889,7 +948,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
               ]),
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Text('Quantidade: ≈ ${_fmtNum(_qtd())} ações (valor da boleta)', style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                child: Text('Quantidade: ≈ ${_fmtQtd(_qtd())} ${_un(_qtd())} (valor da boleta)', style: const TextStyle(color: Colors.white54, fontSize: 12)),
               ),
               Row(children: [
                 Expanded(child: FilledButton(style: FilledButton.styleFrom(backgroundColor: _verde), onPressed: m['pode_abrir'] == true ? () => envia('alta') : null, child: const Text('Programar compra'))),
@@ -1034,7 +1093,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         ]),
         Padding(
           padding: const EdgeInsets.only(top: 2, bottom: 6),
-          child: Text('≈ ${_fmtNum(q)} ${q == 1 ? 'ação' : 'ações'}', style: const TextStyle(color: Colors.white54, fontSize: 11.5)),
+          child: Text('≈ ${_fmtQtd(q)} ${_un(q)}', style: const TextStyle(color: Colors.white54, fontSize: 11.5)),
         ),
         Row(children: [
           _brilhoExp('comprar', grande(compraZera ? 'ZERAR' : 'COMPRAR', p?['direcao'] == 'alta' ? 'aumenta a posição' : (compraZera ? 'fecha tudo' : 'opere na alta'), _verde, podeComprar,
@@ -1143,6 +1202,16 @@ class _Pintor extends CustomPainter {
 
   double _y(double p) => _mTop + (_hi - p) / (_hi - _lo) * _mH;
   double _x(int i) => (i - off) * cw + cw / 2;
+
+  double yDe(double p, Size s) {
+    _layout(s);
+    return _y(p);
+  }
+
+  double precoEmLimitado(double y, Size s) {
+    _layout(s);
+    return precoEm(y.clamp(_mTop, _mTop + _mH), s)!;
+  }
 
   double? precoEm(double y, Size s) {
     _layout(s);
@@ -1475,28 +1544,4 @@ class _Pintor extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _Pintor o) => true;
-}
-
-/// Chave "Mesa nova" em Minha conta: ligada por padrão; desligada, volta para a mesa web de sempre. Fica salva no aparelho.
-class MesaPreferencia {
-  MesaPreferencia._();
-  static final nativa = ValueNotifier<bool>(true); // padrão desde 16/12: a mesa nova; a chave volta para a página web
-  static bool _carregado = false;
-
-  static Future<void> iniciar() async {
-    if (_carregado) return;
-    _carregado = true;
-    try {
-      final sp = await SharedPreferences.getInstance();
-      nativa.value = sp.getBool('mesa_nativa2') ?? true; // chave nova: quem tinha desligado no beta também passa para a mesa nova
-    } catch (_) {}
-  }
-
-  static Future<void> definir(bool v) async {
-    nativa.value = v;
-    try {
-      final sp = await SharedPreferences.getInstance();
-      await sp.setBool('mesa_nativa2', v);
-    } catch (_) {}
-  }
 }

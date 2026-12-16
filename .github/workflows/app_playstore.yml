@@ -33,7 +33,6 @@ jobs:
       - name: Projeto Android (igual ao APK de teste)
         working-directory: app
         run: |
-          mkdir -p assets/mesa && cp ../trader_front/index.html assets/mesa/index.html
           flutter create --project-name tickerhunters --org com.tickerhunters --platforms android . --no-overwrite || true
           rm -f test/widget_test.dart
           M=android/app/src/main/AndroidManifest.xml
