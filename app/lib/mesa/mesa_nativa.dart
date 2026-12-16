@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../grafico/modelo.dart';
+import '../som.dart';
 import 'indicadores.dart';
 
 /// Mesa do Trade Game feita em Flutter (sem página web). Fala o MESMO protocolo da mesa web:
@@ -142,6 +143,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     // resposta de erro para a minha última jogada
     if ((d['erro_seq'] as num?)?.toInt() == seq && '${d['erro'] ?? ''}'.isNotEmpty && _pendSeq == seq) {
       _avisa('${d['erro']}');
+      Som.tocar('erro');
     }
     if (((d['seq0'] as num?)?.toInt() ?? 0) >= _pendSeq) _pendSeq = 0;
     _avisaSaida(m);
@@ -165,6 +167,10 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     }
     final ev = evSetup;
     if (ev != null) {
+      if (_tique == null) {
+        Som.tocar('ativar'); // setup acabou de ativar
+        HapticFeedback.mediumImpact();
+      }
       _stpRecebido = DateTime.now();
       _tique ??= Timer.periodic(const Duration(milliseconds: 100), (_) {
         if (mounted) setState(() {});
@@ -217,6 +223,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       p = 'comprar';
     }
     if (tutPasso != null && tutPasso != p) {
+      Som.tocar(p == 'fim' ? 'vitoria' : 'moeda');
       _comemora(p == 'fim' ? 'Lucro!' : const ['Boa!', 'Mandou bem!', 'Isso aí!', 'Perfeito!'][Random().nextInt(4)]);
       if (p == 'fim') HapticFeedback.heavyImpact();
     }
@@ -246,9 +253,11 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         final por = '${o['motivo'] ?? o['saida'] ?? ''}';
         if (por.contains('alvo') || por.contains('profit')) {
           _avisa('🎯 Alvo executado: ${moeda(v, sinal: true)}');
+          Som.tocar('moeda');
           HapticFeedback.lightImpact();
         } else if (por.contains('stop') || por.contains('limite')) {
           _avisa('🛑 Stop executado: ${moeda(v, sinal: true)} · perda controlada');
+          Som.tocar('erro');
           HapticFeedback.heavyImpact();
         }
       }
@@ -279,6 +288,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     _envia('acao', {'aid': aid, ...d});
     _pendSeq = seq;
     _pendAte = DateTime.now().add(const Duration(seconds: 5));
+    Som.tocar('toque');
     HapticFeedback.selectionClick();
     setState(() {});
     return true;
@@ -379,6 +389,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       child: Stack(children: [
         Column(children: [
           _topo(d, m),
+          _placar(d),
           Expanded(child: _grafico(d, m)),
           _painelPosicao(m),
           _boleta(d, m),
@@ -432,6 +443,47 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     );
   }
 
+  /// Placar da partida em T$ (todos os jogadores) e, nas partidas online, o botão de emotes.
+  Widget _placar(Map<String, dynamic> d) {
+    final js = ((d['placar'] as Map?)?['jogadores'] as List?) ?? const [];
+    final multi = d['multi'] == true;
+    if (js.length < 2 && !multi) return const SizedBox.shrink();
+    Color cor(String c) => c == 'pos' || c == 'up' ? _verde : (c == 'neg' || c == 'down' ? _verm : Colors.white70);
+    return Container(
+      height: 40,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      color: const Color(0xFF0B1030),
+      child: Row(children: [
+        Expanded(
+          child: ListView(scrollDirection: Axis.horizontal, children: [
+            for (final j in js.cast<Map>())
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: j['voce'] == true ? const Color(0x334B8BFF) : const Color(0x14FFFFFF),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: j['voce'] == true ? _azul : Colors.white12),
+                ),
+                child: Text.rich(TextSpan(children: [
+                  TextSpan(text: '${j['pos'] ?? ''}º ', style: const TextStyle(color: _ouro, fontWeight: FontWeight.w900, fontSize: 12)),
+                  TextSpan(text: '${j['rotulo']}  ', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
+                  TextSpan(text: '${j['txt'] ?? ''}', style: TextStyle(color: cor('${j['cor']}'), fontWeight: FontWeight.w900, fontSize: 12)),
+                ])),
+              ),
+          ]),
+        ),
+        if (multi)
+          IconButton(
+            tooltip: 'Emotes',
+            onPressed: () => _envia('emotes'),
+            icon: const Icon(Icons.emoji_emotions_rounded, color: _ouro),
+          ),
+      ]),
+    );
+  }
+
   Widget _grafico(Map<String, dynamic> d, Map<String, dynamic> m) {
     return LayoutBuilder(builder: (ctx, bc) {
       final pw = bc.maxWidth - _Pintor.eixo;
@@ -439,7 +491,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       final maxOff = max(0.0, velas.length - visiveis + 2);
       if (seguir) off = maxOff;
       off = off.clamp(0.0, maxOff);
-      final pintor = _Pintor(velas: velas, calc: calc!, cw: cw, off: off, ind: ind, mesa: m, sr: d['sr'] as Map?, ferramenta: ferramenta, setup: (d['setup'] as Map?)?.cast<String, dynamic>());
+      final pintor = _Pintor(velas: velas, calc: calc!, cw: cw, off: off, ind: ind, mesa: m, sr: d['sr'] as Map?, ferramenta: ferramenta, setup: (d['setup'] as Map?)?.cast<String, dynamic>(), adversarios: (d['adversarios'] as List?) ?? const []);
       return Stack(children: [
         Positioned.fill(
           child: GestureDetector(
@@ -887,8 +939,9 @@ class _Calc {
 }
 
 class _Pintor extends CustomPainter {
-  _Pintor({required this.velas, required this.calc, required this.cw, required this.off, required this.ind, required this.mesa, required this.sr, required this.ferramenta, this.setup});
+  _Pintor({required this.velas, required this.calc, required this.cw, required this.off, required this.ind, required this.mesa, required this.sr, required this.ferramenta, this.setup, this.adversarios = const []});
   final Map<String, dynamic>? setup;
+  final List adversarios;
 
   static const double eixo = 52;
   final List<Vela> velas;
@@ -1082,6 +1135,44 @@ class _Pintor extends CustomPainter {
         ..color = alta ? _verde : _verm
         ..style = mk['meu'] == true ? PaintingStyle.fill : PaintingStyle.stroke
         ..strokeWidth = 1.5);
+    }
+    // operações: minhas (azul) e dos adversários (dourado) — seta na entrada, bolinha na saída
+    void seta(int? i, double? pr, bool alta, Color cor) {
+      if (i == null || pr == null || i < i0 - 1 || i > i1 + 1) return;
+      final x = _x(i), y = _y(pr);
+      final t = Path()
+        ..moveTo(x, alta ? y + 2 : y - 2)
+        ..lineTo(x - 6, alta ? y + 11 : y - 11)
+        ..lineTo(x + 6, alta ? y + 11 : y - 11)
+        ..close();
+      c.drawPath(t, Paint()..color = cor);
+    }
+
+    void bola(int? i, double? pr, Color cor) {
+      if (i == null || pr == null || i < i0 - 1 || i > i1 + 1) return;
+      c.drawCircle(Offset(_x(i), _y(pr)), 4.5, Paint()..color = cor);
+      c.drawCircle(Offset(_x(i), _y(pr)), 4.5, Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4);
+    }
+
+    int? ii(Object? v) => (v as num?)?.toInt();
+    double? dd(Object? v) => (v as num?)?.toDouble();
+    for (final o in (mesa['operacoes'] as List? ?? const [])) {
+      final q = o as Map;
+      seta(ii(q['indice_entrada']), dd(q['preco_entrada']), q['direcao'] == 'alta', _azul);
+      final pct = dd(q['pct']) ?? dd(q['val']) ?? 0;
+      bola(ii(q['indice_saida']), dd(q['preco_saida']), pct > 0 ? _verde : (pct < 0 ? _verm : _ouro));
+    }
+    final pos = mesa['posicao'] as Map?;
+    if (pos != null) seta(ii(pos['indice_entrada']), dd(pos['preco_entrada']), pos['direcao'] == 'alta', _azul);
+    for (final adv in adversarios) {
+      for (final o in ((adv as Map)['ops'] as List? ?? const [])) {
+        final q = o as Map;
+        seta(ii(q['indice_entrada']), dd(q['preco_entrada']), q['direcao'] == 'alta', _ouro);
+        if (q['aberta'] != true) bola(ii(q['indice_saida']), dd(q['preco_saida']), _ouro);
+      }
     }
     c.restore();
     // stop e alvo propostos pelo setup (só o dono vê), tracejados até ele decidir
