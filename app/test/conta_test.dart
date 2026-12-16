@@ -43,8 +43,12 @@ void main() {
         for (final txt in ['Dados da conta', 'ana@x.com', '05/01/2026', 'Google', 'Segurança', 'Nome atualizado', 'Privacidade e seus dados']) {
           await t.scrollUntilVisible(find.text(txt), 120, scrollable: rol);
           expect(find.text(txt), findsWidgets, reason: txt);
+          if (txt == 'Segurança') {
+            // a caixa de senha fica logo abaixo de Segurança (confere aqui: rolando até o fim, a lista desmonta o que ficou lá em cima)
+            if (comSenha) await t.scrollUntilVisible(find.text('Alterar senha').first, 120, scrollable: rol);
+            expect(find.text('Alterar senha'), comSenha ? findsWidgets : findsNothing);
+          }
         }
-        expect(find.text('Alterar senha'), comSenha ? findsWidgets : findsNothing);
         expect(t.takeException(), isNull);
         await t.pumpWidget(const SizedBox());
       });

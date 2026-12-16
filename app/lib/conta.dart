@@ -1,3 +1,4 @@
+import 'mesa/mesa_nativa.dart';
 import 'som.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -104,7 +105,7 @@ class _ContaTelaState extends State<ContaTela> {
       } catch (_) {}
       var admin = false;
       try {
-        admin = (await widget.api.get('/admin/eu'))['admin'] == true;   // só mostra o atalho; cada rota de admin confere o papel de novo
+        admin = (await widget.api.get('/admin/eu'))['admin'] == true; // só mostra o atalho; cada rota de admin confere o papel de novo
       } catch (_) {}
       if (!mounted) return;
       setState(() {
@@ -119,7 +120,8 @@ class _ContaTelaState extends State<ContaTela> {
     }
   }
 
-  void _aviso(String t, {bool erro = false}) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t), backgroundColor: erro ? _vermelho : null));
+  void _aviso(String t, {bool erro = false}) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t), backgroundColor: erro ? _vermelho : null));
 
   Future<void> _roda(Future<void> Function() f) async {
     if (_ocupado) return;
@@ -139,24 +141,26 @@ class _ContaTelaState extends State<ContaTela> {
     final comSenha = _c?['com_senha'] == true;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => StatefulBuilder(builder: (ctx, set) => AlertDialog(
-        backgroundColor: const Color(0xFF14284F),
-        title: const Text('Excluir minha conta', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
-        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Isso apaga sua conta, seu saldo, histórico, carteira, amigos e mensagens. Não dá para desfazer.', style: TextStyle(color: _lilas)),
-          const SizedBox(height: 12),
-          if (comSenha) TextField(controller: senha, obscureText: true, decoration: const InputDecoration(labelText: 'Sua senha')),
-          TextField(controller: conf, onChanged: (_) => set(() {}), decoration: const InputDecoration(labelText: 'Digite EXCLUIR para confirmar')),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancelar')),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: _vermelho),
-            onPressed: conf.text.trim().toUpperCase() == 'EXCLUIR' ? () => Navigator.of(ctx).pop(true) : null,
-            child: const Text('Excluir para sempre'),
-          ),
-        ],
-      )),
+      builder: (ctx) => StatefulBuilder(
+          builder: (ctx, set) => AlertDialog(
+                backgroundColor: const Color(0xFF14284F),
+                title: const Text('Excluir minha conta', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+                content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('Isso apaga sua conta, seu saldo, histórico, carteira, amigos e mensagens. Não dá para desfazer.',
+                      style: TextStyle(color: _lilas)),
+                  const SizedBox(height: 12),
+                  if (comSenha) TextField(controller: senha, obscureText: true, decoration: const InputDecoration(labelText: 'Sua senha')),
+                  TextField(controller: conf, onChanged: (_) => set(() {}), decoration: const InputDecoration(labelText: 'Digite EXCLUIR para confirmar')),
+                ]),
+                actions: [
+                  TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancelar')),
+                  FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: _vermelho),
+                    onPressed: conf.text.trim().toUpperCase() == 'EXCLUIR' ? () => Navigator.of(ctx).pop(true) : null,
+                    child: const Text('Excluir para sempre'),
+                  ),
+                ],
+              )),
     );
     if (ok != true || !mounted) return;
     await _roda(() async {
@@ -199,7 +203,8 @@ class _ContaTelaState extends State<ContaTela> {
   Widget _caixa(String titulo, IconData ic, Color cor, List<Widget> filhos) => Container(
         margin: const EdgeInsets.only(bottom: 14),
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), color: const Color(0xFF10274A).withValues(alpha: 0.92), border: Border.all(color: cor, width: 1.6)),
+        decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18), color: const Color(0xFF10274A).withValues(alpha: 0.92), border: Border.all(color: cor, width: 1.6)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Icon(ic, color: cor, size: 20),
@@ -237,7 +242,8 @@ class _ContaTelaState extends State<ContaTela> {
     final senha = widget.seguranca.entraComSenha();
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(title: const Text('Minha conta', style: TextStyle(fontWeight: FontWeight.w900)), backgroundColor: Colors.transparent, foregroundColor: Colors.white),
+      appBar: AppBar(
+          title: const Text('Minha conta', style: TextStyle(fontWeight: FontWeight.w900)), backgroundColor: Colors.transparent, foregroundColor: Colors.white),
       extendBodyBehindAppBar: true,
       body: Stack(fit: StackFit.expand, children: [
         const FundoCidade(),
@@ -245,7 +251,11 @@ class _ContaTelaState extends State<ContaTela> {
           child: c == null
               ? Center(
                   child: _erro != null
-                      ? Column(mainAxisSize: MainAxisSize.min, children: [Text(_erro!, style: const TextStyle(color: Colors.white), textAlign: TextAlign.center), const SizedBox(height: 8), OutlinedButton(onPressed: _carregar, child: const Text('Tentar de novo'))])
+                      ? Column(mainAxisSize: MainAxisSize.min, children: [
+                          Text(_erro!, style: const TextStyle(color: Colors.white), textAlign: TextAlign.center),
+                          const SizedBox(height: 8),
+                          OutlinedButton(onPressed: _carregar, child: const Text('Tentar de novo'))
+                        ])
                       : const CircularProgressIndicator(),
                 )
               : ListView(padding: const EdgeInsets.fromLTRB(16, 56, 16, 28), children: [
@@ -281,15 +291,25 @@ class _ContaTelaState extends State<ContaTela> {
                     if (senha) ...[
                       const Text('Alterar senha', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
                       const SizedBox(height: 8),
-                      TextField(controller: _nova, obscureText: true, style: const TextStyle(color: Colors.white), decoration: _campo('Nova senha (mínimo 8 caracteres)')),
+                      TextField(
+                          controller: _nova,
+                          obscureText: true,
+                          style: const TextStyle(color: Colors.white),
+                          decoration: _campo('Nova senha (mínimo 8 caracteres)')),
                       const SizedBox(height: 8),
                       TextField(controller: _conf, obscureText: true, style: const TextStyle(color: Colors.white), decoration: _campo('Repita a nova senha')),
                       const SizedBox(height: 8),
                       FilledButton(onPressed: _ocupado ? null : _trocarSenha, child: const Text('Alterar senha')),
                       const SizedBox(height: 12),
                     ] else
-                      const Padding(padding: EdgeInsets.only(bottom: 10), child: Text('Você entra com o Google: a senha e a verificação são gerenciadas pela sua conta Google.', style: TextStyle(color: _lilas))),
-                    OutlinedButton.icon(onPressed: _ocupado ? null : _sairOutros, icon: const Icon(Icons.devices_other_rounded), label: const Text('Desconectar os outros aparelhos')),
+                      const Padding(
+                          padding: EdgeInsets.only(bottom: 10),
+                          child:
+                              Text('Você entra com o Google: a senha e a verificação são gerenciadas pela sua conta Google.', style: TextStyle(color: _lilas))),
+                    OutlinedButton.icon(
+                        onPressed: _ocupado ? null : _sairOutros,
+                        icon: const Icon(Icons.devices_other_rounded),
+                        label: const Text('Desconectar os outros aparelhos')),
                   ]),
                   _caixa('Som', Icons.volume_up_rounded, _azul, [
                     ValueListenableBuilder<bool>(
@@ -316,6 +336,19 @@ class _ContaTelaState extends State<ContaTela> {
                         Switch(value: on, onChanged: Musica.definir),
                       ]),
                     ),
+                    ValueListenableBuilder<bool>(
+                      valueListenable: MesaPreferencia.nativa,
+                      builder: (_, on, __) => Row(children: [
+                        const Expanded(
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text('Mesa nova (beta)', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                            Text('Mesa do Trade feita direto no app, mais leve. Ainda em teste: setups e tutorial só na mesa de sempre.',
+                                style: TextStyle(color: _lilas, fontSize: 12)),
+                          ]),
+                        ),
+                        Switch(value: on, onChanged: MesaPreferencia.definir),
+                      ]),
+                    ),
                   ]),
                   _caixa('Atividades da conta', Icons.history_rounded, _ouro, [
                     if (_atividades.isEmpty)
@@ -325,15 +358,20 @@ class _ContaTelaState extends State<ContaTela> {
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 4),
                           child: Row(children: [
-                            Expanded(child: Text('${a['rotulo']}', style: TextStyle(color: a['tom'] == 'erro' ? _vermelho : Colors.white, fontWeight: FontWeight.w700))),
+                            Expanded(
+                                child: Text('${a['rotulo']}',
+                                    style: TextStyle(color: a['tom'] == 'erro' ? _vermelho : Colors.white, fontWeight: FontWeight.w700))),
                             Text('${a['quando']}'.replaceFirst('T', ' '), style: const TextStyle(color: _lilas, fontSize: 12)),
                           ]),
                         ),
                   ]),
                   _caixa('Privacidade e seus dados', Icons.shield_rounded, const Color(0xFF8B6CFF), [
-                    const Text('Guardamos só o necessário: nome e e-mail para identificar você, seus dados do jogo (visíveis só para você, nem a administração vê) e registros de segurança. Sua senha nunca fica em texto.', style: TextStyle(color: _lilas, fontSize: 13)),
+                    const Text(
+                        'Guardamos só o necessário: nome e e-mail para identificar você, seus dados do jogo (visíveis só para você, nem a administração vê) e registros de segurança. Sua senha nunca fica em texto.',
+                        style: TextStyle(color: _lilas, fontSize: 13)),
                     const SizedBox(height: 10),
-                    OutlinedButton.icon(onPressed: _ocupado ? null : _copiarDados, icon: const Icon(Icons.copy_rounded), label: const Text('Copiar meus dados')),
+                    OutlinedButton.icon(
+                        onPressed: _ocupado ? null : _copiarDados, icon: const Icon(Icons.copy_rounded), label: const Text('Copiar meus dados')),
                     const SizedBox(height: 14),
                     OutlinedButton.icon(
                       onPressed: _ocupado ? null : _excluir,

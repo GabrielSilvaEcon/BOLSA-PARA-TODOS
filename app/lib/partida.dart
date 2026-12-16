@@ -1,3 +1,4 @@
+import 'mesa/mesa_nativa.dart';
 import 'som.dart';
 import 'tempos_vivo.dart';
 import 'dart:async';
@@ -42,7 +43,9 @@ class PartidaTela extends StatefulWidget {
 }
 
 class _PartidaTelaState extends State<PartidaTela> {
-  late final MesaHost _mesa = MesaHost(aoEvento: _evento, aoPronto: () {});
+  /// Mesa da partida: a nativa (Flutter) se a chave "Mesa nova (beta)" estiver ligada; senão, a página web de sempre.
+  /// As duas têm os mesmos métodos (desenhar, widget, toques, fechar) e mandam as mesmas jogadas.
+  late final dynamic _mesa = MesaPreferencia.nativa.value ? MesaNativa(aoEvento: _evento, aoPronto: () {}) : MesaHost(aoEvento: _evento, aoPronto: () {});
   String? _pid;
   String? _erroInicio;
   Map<String, dynamic>? _ultima;
@@ -91,7 +94,9 @@ class _PartidaTelaState extends State<PartidaTela> {
   Future<void> _iniciar() async {
     try {
       final sala = widget.salaId;
-      final r = sala == null ? await widget.api.post(widget.inicio ?? '/trade/solo', widget.corpoInicio ?? {'corrida': widget.corrida}) : await widget.api.get('/trade/salas/$sala');
+      final r = sala == null
+          ? await widget.api.post(widget.inicio ?? '/trade/solo', widget.corpoInicio ?? {'corrida': widget.corrida})
+          : await widget.api.get('/trade/salas/$sala');
       if (mounted) setState(() => _pid = sala ?? r['id']?.toString());
       _aplicar(r);
       _relogio = Timer.periodic(const Duration(seconds: 1), (_) => _consultar());
@@ -109,7 +114,7 @@ class _PartidaTelaState extends State<PartidaTela> {
     final id = _ordem.novo();
     try {
       final r = await widget.api.get(_inc.consulta(_base));
-      if (_ordem.aceitar(id)) _aplicar(r);   // chegou depois de uma jogada mais nova: o retrato já está velho
+      if (_ordem.aceitar(id)) _aplicar(r); // chegou depois de uma jogada mais nova: o retrato já está velho
     } catch (_) {
       // falha de rede passageira: tenta de novo no próximo segundo
     } finally {
@@ -283,7 +288,12 @@ class _PartidaTelaState extends State<PartidaTela> {
     // a mesma busca do BATALHAR (arena com portal), não a tela antiga de fila
     Navigator.of(context).pushReplacement(PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 450),
-        pageBuilder: (_, __, ___) => PortalBatalhaTela(api: widget.api, rota: '/trade/fila', confronto: (id) => '/trade/salas/$id/confronto', abrir: partida, entrar: () => widget.api.post('/trade/fila', {'corrida': corrida})),
+        pageBuilder: (_, __, ___) => PortalBatalhaTela(
+            api: widget.api,
+            rota: '/trade/fila',
+            confronto: (id) => '/trade/salas/$id/confronto',
+            abrir: partida,
+            entrar: () => widget.api.post('/trade/fila', {'corrida': corrida})),
         transitionsBuilder: (_, a, __, filho) => FadeTransition(opacity: a, child: filho)));
   }
 
@@ -367,7 +377,8 @@ class _PartidaTelaState extends State<PartidaTela> {
       body: Stack(
         children: [
           Positioned.fill(child: SafeArea(child: _mesa.widget())),
-          if (widget.salaId != null && _pid != null && !_fim) Positioned.fill(child: SafeArea(child: EmotesPartida(key: _emotes, api: widget.api, base: _base))),
+          if (widget.salaId != null && _pid != null && !_fim)
+            Positioned.fill(child: SafeArea(child: EmotesPartida(key: _emotes, api: widget.api, base: _base))),
           if (_estrategia && _ultima != null && _pid != null)
             Positioned.fill(
               child: EstrategiaView(
