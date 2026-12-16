@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
+import 'planos.dart' show versaoPlay;
 
 /// Aviso de versão nova do APK de teste (enquanto o app não está na Play Store).
 /// Cada APK leva o número da compilação (`--dart-define=VERSAO_APP`); a mesma compilação publica `versao.json` ao lado do APK.
@@ -20,7 +21,7 @@ Timer? _relogio;
 
 /// Começa a conferir (uma vez agora e depois a cada 30 minutos). Falha de rede não mostra nada.
 void conferirVersaoSempre() {
-  if (kIsWeb || versaoApp == 0) return;
+  if (kIsWeb || versaoApp == 0 || versaoPlay) return; // na Play quem atualiza é a própria loja
   _conferir();
   _relogio ??= Timer.periodic(const Duration(minutes: 30), (_) => _conferir());
 }

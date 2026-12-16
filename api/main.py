@@ -2693,14 +2693,15 @@ class ContaExcluir(BaseModel):
     confirmacao: str = ""
 
 
-def _apagar_usuario_supabase(tok: str) -> None:
-    """Apaga também o login no Supabase Auth (sem isso a pessoa continuaria conseguindo entrar com uma conta vazia)."""
+def _apagar_usuario_supabase(tok: str) -> bool:
+    """Apaga também o login no Supabase Auth (sem isso a pessoa continuaria conseguindo entrar com uma conta vazia).
+    False se o Supabase não confirmou: aí a conta local NÃO é apagada (a pessoa tenta de novo)."""
     if tok.count(".") != 2:
-        return
+        return True
     u = _usuario_supabase(tok)
     sb = banco._supabase()
     if not u or not u.get("id") or not sb:
-        return
+        return True
     import requests
     url, key = sb
     hdr = {"apikey": key}
@@ -2708,20 +2709,23 @@ def _apagar_usuario_supabase(tok: str) -> None:
         hdr["Authorization"] = f"Bearer {key}"
     try:
         r = requests.delete(f"{url}/auth/v1/admin/users/{u['id']}", headers=hdr, timeout=10)
-        if r.status_code >= 300:
+        if r.status_code >= 300 and r.status_code != 404:
             banco.registrar_erro("api.conta_excluir.supabase", RuntimeError(f"HTTP {r.status_code}"))
+            return False
+        return True
     except Exception as e:
         banco.registrar_erro("api.conta_excluir.supabase", e)
+        return False
 
 
 @app.post("/conta/excluir")
 def conta_excluir(d: ContaExcluir, q: Quem = Depends(quem)) -> dict:
     """Exclusão definitiva da conta pelo próprio dono (exigência da Google Play): dados do jogo, perfil, sessões e o login."""
-    r = contas.excluir_conta(q.ator, d.senha, d.confirmacao)
+    # o login no Supabase sai ANTES dos dados: assim nenhum pedido no meio do caminho recria a conta com o token antigo
+    r = contas.excluir_conta(q.ator, d.senha, d.confirmacao, antes=lambda: _apagar_usuario_supabase(q.token))
+    _CACHE_AUTH.pop(q.token, None)
     if not r.ok:
         raise HTTPException(400, r.msg)
-    _CACHE_AUTH.pop(q.token, None)
-    _apagar_usuario_supabase(q.token)
     return {"ok": True, "msg": r.msg}
 
 
@@ -3542,7 +3546,8 @@ def home(q: Quem = Depends(quem)) -> dict:
     except Exception:
         st = None
     try:                                                   # cartão de patrimônio: Carteira + Trade
-        sc = TCA.situacao(q.email)["pat"]
+        import wallet_game as WG
+        sc = TCA.situacao(q.email)["pat"] if WG._participa(q.email) else None
     except Exception:
         sc = None
     return {"missoes": miss, "cenario": cen, "desafio": dsd, "competicao": comp, "torneio": trn, "amigos": {"pedidos": pedidos}, "saldo_trade": st,

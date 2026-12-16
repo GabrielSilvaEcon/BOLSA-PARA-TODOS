@@ -78,7 +78,9 @@ def lancar_trade(email: str, chave: str, pnl: float) -> bool:
     if chave in st["feitos"]:
         return False
     st["saldo"] = round(max(PISO_TRADE, st["saldo"] + float(pnl)), 2)
-    st["feitos"] = (st["feitos"] + [chave])[-_FEITOS_MAX:]
+    todos = st["feitos"] + [chave]
+    ponte = [k for k in todos if k.startswith("ponte:")][-120:]        # transferências da Carteira: guardadas por mais tempo (nunca creditar duas vezes)
+    st["feitos"] = ponte + [k for k in todos if not k.startswith("ponte:")][-_FEITOS_MAX:]
     banco.sis_estado_gravar(email, _CHAVE_TRADE, st)
     return True
 

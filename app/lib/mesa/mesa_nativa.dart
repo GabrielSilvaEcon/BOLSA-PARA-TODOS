@@ -141,7 +141,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       _poeValor(min(cap, max((cap * (d['tutorial'] == true ? 0.5 : 0.10)).roundToDouble(), um.ceilToDouble())));
     }
     // resposta de erro para a minha última jogada
-    if ((d['erro_seq'] as num?)?.toInt() == seq && '${d['erro'] ?? ''}'.isNotEmpty && _pendSeq == seq) {
+    if (_pendSeq != 0 && (d['erro_seq'] as num?)?.toInt() == _pendSeq && '${d['erro'] ?? ''}'.isNotEmpty) { // erro da MINHA última ação (o prox do candle também sobe o seq)
       _avisa('${d['erro']}');
       Som.tocar('erro');
     }
@@ -311,9 +311,23 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     valor.text = s == '' ? '' : _fmtNum(s as double);
   }
 
+  /// Quantidade: até 6 casas (cripto anda em frações pequenas), sem zeros sobrando; ações inteiras ficam "5".
+  String _fmtQtd(double q) {
+    var t = q.toStringAsFixed(6).replaceFirst(RegExp(r'\.?0+$'), '');
+    final p = t.split('.');
+    final i = p[0].replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
+    return p.length > 1 ? '$i,${p[1]}' : i;
+  }
+
+  String _un(double q) => (_passo(a?['mesa'] as Map<String, dynamic>?) < 1) ? 'un.' : (q == 1 ? 'ação' : 'ações');
+
   String _fmtNum(double v) {
-    final i = v.truncate();
-    final c = ((v - i) * 100).round();
+    var i = v.truncate();
+    var c = ((v - i) * 100).round();
+    if (c >= 100) {
+      i += 1;
+      c -= 100;
+    }
     final s = i.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
     return c == 0 ? s : '$s,${c.toString().padLeft(2, '0')}';
   }
@@ -626,7 +640,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       t = '⏳ Ordem ${o['tipo'] == 'limite' ? 'limite' : 'stop'} ${o['direcao'] == 'alta' ? 'compra' : 'venda'} em ${preco((o['preco'] as num).toDouble())}';
       c = _azul;
     } else if (p != null) {
-      t = '${p['trail'] != null ? '🔁 ' : ''}${p['direcao'] == 'alta' ? 'Comprado' : 'Vendido'} ${_fmtNum((p['q'] as num).toDouble())} · PM ${preco((p['preco_entrada'] as num).toDouble())} · ${moeda(aberto, sinal: true)}';
+      t = '${p['trail'] != null ? '🔁 ' : ''}${p['direcao'] == 'alta' ? 'Comprado' : 'Vendido'} ${_fmtQtd((p['q'] as num).toDouble())} · PM ${preco((p['preco_entrada'] as num).toDouble())} · ${moeda(aberto, sinal: true)}';
       c = aberto > 0 ? _verde : (aberto < 0 ? _verm : Colors.white);
     } else if ((m['limite'] as Map?)?['bloqueado'] == true) {
       t = '🛑 A perda chegou ao capital da partida: sem novas entradas';
@@ -791,7 +805,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
                 ),
               ),
             ]),
-            Text('≈ ${_fmtNum(q)} ações${rr == null ? '' : '  ·  $rr'}', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white60, fontSize: 11.5)),
+            Text('≈ ${_fmtQtd(q)} ${_un(q)}${rr == null ? '' : '  ·  $rr'}', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white60, fontSize: 11.5)),
           ] else
             const Padding(padding: EdgeInsets.only(top: 6), child: Text('Aguardando a decisão do jogador. A partida está pausada para todos.', style: TextStyle(color: Colors.white70))),
           const SizedBox(height: 8),
@@ -889,7 +903,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
               ]),
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Text('Quantidade: ≈ ${_fmtNum(_qtd())} ações (valor da boleta)', style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                child: Text('Quantidade: ≈ ${_fmtQtd(_qtd())} ${_un(_qtd())} (valor da boleta)', style: const TextStyle(color: Colors.white54, fontSize: 12)),
               ),
               Row(children: [
                 Expanded(child: FilledButton(style: FilledButton.styleFrom(backgroundColor: _verde), onPressed: m['pode_abrir'] == true ? () => envia('alta') : null, child: const Text('Programar compra'))),
@@ -1034,7 +1048,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         ]),
         Padding(
           padding: const EdgeInsets.only(top: 2, bottom: 6),
-          child: Text('≈ ${_fmtNum(q)} ${q == 1 ? 'ação' : 'ações'}', style: const TextStyle(color: Colors.white54, fontSize: 11.5)),
+          child: Text('≈ ${_fmtQtd(q)} ${_un(q)}', style: const TextStyle(color: Colors.white54, fontSize: 11.5)),
         ),
         Row(children: [
           _brilhoExp('comprar', grande(compraZera ? 'ZERAR' : 'COMPRAR', p?['direcao'] == 'alta' ? 'aumenta a posição' : (compraZera ? 'fecha tudo' : 'opere na alta'), _verde, podeComprar,

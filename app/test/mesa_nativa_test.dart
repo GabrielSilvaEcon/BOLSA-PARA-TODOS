@@ -153,6 +153,30 @@ void main() {
     await t.pump(const Duration(seconds: 2));
     expect(ev.any((e) => e['evento'] == 'prox'), isTrue);
   });
+
+  testWidgets('erro do servidor na minha ordem aparece mesmo se o candle seguinte já foi pedido', (t) async {
+    final args = fixture('mesa_inicio')..remove('tutorial');
+    final (mesa, ev) = await montar(t, args);
+    await t.tap(find.text('COMPRAR'));
+    await t.pump();
+    final minha = ev.lastWhere((e) => e['evento'] == 'acao')['seq'] as int;
+    await t.pump(const Duration(milliseconds: 900)); // o relógio do candle manda "prox" (seq sobe)
+    expect(ev.last['evento'], 'prox');
+    mesa.desenhar({...args, 'erro_seq': minha, 'erro': 'Sem poder de compra.'});
+    await t.pump();
+    expect(find.text('Sem poder de compra.'), findsOneWidget);
+    await t.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('cripto: quantidade fracionada aparece certa (nada de "0 ações")', (t) async {
+    final args = fixture('mesa_posicao')..remove('tutorial');
+    final m = Map<String, dynamic>.from(args['mesa'] as Map);
+    m['passo'] = 0.0001;
+    m['posicao'] = {...(m['posicao'] as Map), 'q': 0.0035};
+    await montar(t, {...args, 'mesa': m});
+    expect(find.textContaining('Comprado 0,0035'), findsOneWidget);
+    await t.pump(const Duration(seconds: 3));
+  });
 }
 
 /// Evento de setup no formato que o servidor manda (setups_vivo.visao) para o dono do sinal.

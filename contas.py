@@ -430,8 +430,9 @@ def _notificacoes_para_exportar(ator: banco.Ator) -> list[dict]:
         return []
 
 
-def excluir_conta(ator: banco.Ator, senha: str = "", confirmacao: str = "") -> Res:
-    """Apaga a conta e tudo que é dela. Contas com senha pedem a senha; contas só-Google pedem digitar EXCLUIR."""
+def excluir_conta(ator: banco.Ator, senha: str = "", confirmacao: str = "", antes=None) -> Res:
+    """Apaga a conta e tudo que é dela. Contas com senha pedem a senha; contas só-Google pedem digitar EXCLUIR.
+    `antes()`: roda depois da confirmação e antes de apagar (ex.: apagar o login no Supabase); se devolver False, nada é apagado."""
     if (r := _pronto()):
         return r
     conta = banco.sis_conta_por_id(ator.id, com_senha=True)
@@ -446,6 +447,8 @@ def excluir_conta(ator: banco.Ator, senha: str = "", confirmacao: str = "") -> R
             return Res(False, "A senha não confere.")
     elif (confirmacao or "").strip().upper() != "EXCLUIR":
         return Res(False, "Digite EXCLUIR para confirmar.")
+    if antes is not None and antes() is False:
+        return Res(False, "Não consegui excluir agora. Tente de novo em instantes.")
     banco.auditar(ator.id, "conta.excluida", None)    # o registro fica sem dados pessoais (só o código interno)
     banco.sis_apagar_conta(conta["id"], conta["email"])
     return Res(True, "Conta e dados apagados. Sentiremos sua falta!")

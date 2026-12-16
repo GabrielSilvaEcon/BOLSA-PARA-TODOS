@@ -666,6 +666,22 @@ def test_excluir_conta_pede_confirmacao_e_apaga(cli):
     assert cli.get("/eu").status_code == 401                       # a sessão e a conta não existem mais
 
 
+def test_excluir_conta_nao_apaga_nada_se_o_login_do_supabase_nao_sair(cli, monkeypatch):
+    monkeypatch.setattr(API, "_apagar_usuario_supabase", lambda tok: False)
+    r = cli.post("/conta/excluir", json={"confirmacao": "EXCLUIR"})
+    assert r.status_code == 400 and "Tente de novo" in r.json()["detail"]
+    assert cli.get("/eu").status_code == 200                       # nada foi apagado: a pessoa tenta de novo
+
+
+def test_excluir_conta_apaga_o_livro_da_carteira(cli):
+    import banco
+    banco._inserir("wg_creditos", {"id": "x1", "email": EU, "conta_id": "c", "chave": "bonus:teste:1", "tipo": "bonus", "valor": 10.0,
+                                   "dia": "2026-12-16", "descricao": "x", "criado_em": "2026-12-16T00:00:00Z", "dados": "{}"})
+    assert banco._selecionar("wg_creditos", {"email": EU}, None)
+    assert cli.post("/conta/excluir", json={"confirmacao": "EXCLUIR"}).status_code == 200
+    assert banco._selecionar("wg_creditos", {"email": EU}, None) == []
+
+
 def test_pagina_publica_de_exclusao():
     r = TestClient(API.app).get("/excluir-conta")
     assert r.status_code == 200 and "Excluir minha conta" in r.text and "não pode ser desfeita" in r.text
