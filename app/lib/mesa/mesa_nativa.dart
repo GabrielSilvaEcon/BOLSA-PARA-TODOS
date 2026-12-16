@@ -491,7 +491,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       final maxOff = max(0.0, velas.length - visiveis + 2);
       if (seguir) off = maxOff;
       off = off.clamp(0.0, maxOff);
-      final pintor = _Pintor(velas: velas, calc: calc!, cw: cw, off: off, ind: ind, mesa: m, sr: d['sr'] as Map?, ferramenta: ferramenta, setup: (d['setup'] as Map?)?.cast<String, dynamic>(), adversarios: (d['adversarios'] as List?) ?? const []);
+      final pintor = _Pintor(velas: velas, calc: calc!, cw: cw, off: off, ind: ind, mesa: m, sr: d['sr'] as Map?, ferramenta: ferramenta, setup: (d['setup'] as Map?)?.cast<String, dynamic>(), adversarios: (d['adversarios'] as List?) ?? const [], fonte: DefaultTextStyle.of(context).style.fontFamily, fonteReserva: DefaultTextStyle.of(context).style.fontFamilyFallback);
       return Stack(children: [
         Positioned.fill(
           child: GestureDetector(
@@ -1080,8 +1080,10 @@ class _Calc {
 }
 
 class _Pintor extends CustomPainter {
-  _Pintor({required this.velas, required this.calc, required this.cw, required this.off, required this.ind, required this.mesa, required this.sr, required this.ferramenta, this.setup, this.adversarios = const []});
+  _Pintor({required this.velas, required this.calc, required this.cw, required this.off, required this.ind, required this.mesa, required this.sr, required this.ferramenta, this.setup, this.adversarios = const [], this.fonte, this.fonteReserva});
   final Map<String, dynamic>? setup;
+  final String? fonte; // mesma fonte do app nos textos do gráfico
+  final List<String>? fonteReserva;
   final List adversarios;
 
   static const double eixo = 52;
@@ -1156,7 +1158,7 @@ class _Pintor extends CustomPainter {
     final bw = max(1.0, min(cw * 0.7, 14.0));
     final tp = TextPainter(textDirection: TextDirection.ltr);
     void texto(String t, Offset o, Color cor, {double tam = 10, FontWeight w = FontWeight.w600, bool dir = false}) {
-      tp.text = TextSpan(text: t, style: TextStyle(color: cor, fontSize: tam, fontWeight: w));
+      tp.text = TextSpan(text: t, style: TextStyle(color: cor, fontSize: tam, fontWeight: w, fontFamily: fonte, fontFamilyFallback: fonteReserva));
       tp.layout();
       tp.paint(c, dir ? o - Offset(tp.width, tp.height / 2) : o - Offset(0, tp.height / 2));
     }
@@ -1372,7 +1374,7 @@ class _Pintor extends CustomPainter {
     final gap = max(1, (70 / cw).round());
     for (var i = (i0 ~/ gap) * gap; i <= i1; i += gap) {
       if (i < i0) continue;
-      tp.text = TextSpan(text: velas[i].t, style: const TextStyle(color: Color(0xFF9E96CE), fontSize: 9));
+      tp.text = TextSpan(text: velas[i].t, style: TextStyle(color: const Color(0xFF9E96CE), fontSize: 9, fontFamily: fonte, fontFamilyFallback: fonteReserva));
       tp.layout();
       tp.paint(c, Offset(_x(i) - tp.width / 2, s.height - 12));
     }
@@ -1457,7 +1459,7 @@ class _Pintor extends CustomPainter {
   }
 
   void _etiqueta(Canvas c, TextPainter tp, double pw, double y, String t, Color cor) {
-    tp.text = TextSpan(text: t, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800));
+    tp.text = TextSpan(text: t, style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800, fontFamily: fonte, fontFamilyFallback: fonteReserva));
     tp.layout();
     final r = RRect.fromRectAndRadius(Rect.fromLTWH(pw + 1, y - 8, eixo - 2, 16), const Radius.circular(4));
     c.drawRRect(r, Paint()..color = cor);
