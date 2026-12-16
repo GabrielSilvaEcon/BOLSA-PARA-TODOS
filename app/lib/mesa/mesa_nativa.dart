@@ -1475,10 +1475,10 @@ class _Pintor extends CustomPainter {
   bool shouldRepaint(covariant _Pintor o) => true;
 }
 
-/// Chave "Mesa nova (beta)" em Minha conta: escolhe a mesa nativa em vez da página web. Fica salva no aparelho.
+/// Chave "Mesa nova" em Minha conta: ligada por padrão; desligada, volta para a mesa web de sempre. Fica salva no aparelho.
 class MesaPreferencia {
   MesaPreferencia._();
-  static final nativa = ValueNotifier<bool>(false);
+  static final nativa = ValueNotifier<bool>(true); // padrão desde 16/12: a mesa nova; a chave volta para a página web
   static bool _carregado = false;
 
   static Future<void> iniciar() async {
@@ -1486,7 +1486,7 @@ class MesaPreferencia {
     _carregado = true;
     try {
       final sp = await SharedPreferences.getInstance();
-      nativa.value = sp.getBool('mesa_nativa') ?? false;
+      nativa.value = sp.getBool('mesa_nativa2') ?? true; // chave nova: quem tinha desligado no beta também passa para a mesa nova
     } catch (_) {}
   }
 
@@ -1494,7 +1494,7 @@ class MesaPreferencia {
     nativa.value = v;
     try {
       final sp = await SharedPreferences.getInstance();
-      await sp.setBool('mesa_nativa', v);
+      await sp.setBool('mesa_nativa2', v);
     } catch (_) {}
   }
 }
