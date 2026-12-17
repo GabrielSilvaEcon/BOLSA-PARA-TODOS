@@ -177,10 +177,50 @@ void main() {
         {'rotulo': 'Jogador 2', 'ops': [{'direcao': 'baixa', 'indice_entrada': 5, 'preco_entrada': 50.0, 'aberta': true}]},
       ],
     });
-    expect(find.textContaining('Jogador 2'), findsOneWidget);
-    await t.tap(find.byTooltip('Emotes'));
+    // adversário em cima, você embaixo (junto da boleta)
+    expect(find.descendant(of: find.byKey(const Key('mesa_adversarios')), matching: find.textContaining('Jogador 2')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('mesa_eu')), matching: find.textContaining('+T\$ 12,00')), findsOneWidget);
+    expect(t.getRect(find.byKey(const Key('mesa_adversarios'))).top, lessThan(t.getRect(find.byKey(const Key('mesa_eu'))).top));
+    await t.tap(find.byTooltip('Emotes e frases'));
     await t.pump();
     expect(ev.last['evento'], 'emotes');
+  });
+
+  testWidgets('layout: relógio grande, sem posição não mostra Stop/Alvo/Zerar apagados, cartas do deck na faixa', (t) async {
+    final base = fixture('mesa_inicio')..remove('tutorial');
+    await montar(t, {
+      ...base,
+      'setup': {
+        'evento': null,
+        'marcas': [],
+        'avisos': [],
+        'deck': [
+          {'id': 'martelo', 'nome': 'Martelo', 'tipo': 'padrao', 'raridade': 'comum', 'nivel': 3, 'armado': true, 'ativou': 0},
+          {'id': 'ind_ifr', 'nome': 'IFR', 'tipo': 'indicador', 'raridade': 'epico', 'nivel': 1, 'armado': false, 'ativou': 2},
+        ],
+      },
+    });
+    expect(find.byKey(const Key('mesa_relogio')), findsOneWidget);
+    expect(find.text('🛑 Stop'), findsNothing);
+    expect(find.text('🏁 Zerar'), findsNothing);
+    expect(find.byKey(const Key('deck_carta_martelo')), findsOneWidget);
+    expect(find.text('Nv3'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget); // a IFR já ativou 2 vezes
+    expect(find.byTooltip('Martelo · Nv.3 · armada'), findsOneWidget);
+  });
+
+  testWidgets('com posição comprada: só o botão útil (VENDER/ZERAR) e o Stop/Alvo/Zerar aparecem', (t) async {
+    final base = fixture('mesa_posicao')..remove('tutorial');
+    await montar(t, base);
+    expect(find.text('🛑 Stop'), findsOneWidget);
+  });
+
+  test('etiquetas do eixo: afastadas, a do preço atual não se mexe', () {
+    final ys = afastarEtiquetas([100, 105, 108, 300], 1);
+    expect(ys[1], 105);
+    expect(ys[0], lessThanOrEqualTo(105 - altEtq));
+    expect(ys[2], greaterThanOrEqualTo(105 + altEtq));
+    expect(ys[3], 300);
   });
 
   testWidgets('Mais ordens: programa compra limite e liga o stop móvel', (t) async {
