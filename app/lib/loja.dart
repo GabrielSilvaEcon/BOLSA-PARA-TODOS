@@ -118,7 +118,9 @@ class _LojaTelaState extends State<LojaTela> {
   void _cartasDoBau(Map<String, dynamic> r) {
     final setup = r['setup'], frag = r['fragmentos'];
     if (setup is! Map && frag is! Map) return;
-    Future.delayed(const Duration(milliseconds: 3700), () async {
+    // 3,6 s da abertura + a fase das estrelas do baú (650 ms por estrela, ver BauAnimado)
+    final estrelas = ordemRaridade.indexOf(_rar(r['raridade'])) + 1;
+    Future.delayed(Duration(milliseconds: 3700 + 350 + 650 * estrelas), () async {
       if (!mounted) return;
       if (frag is Map) await revelarFragmentos(context, frag);     // a barra de fragmentos enchendo
       // setup que completou os fragmentos e foi liberado agora

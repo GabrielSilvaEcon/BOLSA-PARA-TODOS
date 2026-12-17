@@ -2,8 +2,13 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import 'som.dart';
+
 /// Efeitos de comemoração do app (reaproveitáveis): raios girando, explosão de moedas e brilhos, contador que sobe.
 /// Tudo é só apresentação: quem sorteia e credita é o servidor. Com "reduzir movimento" do sistema, mostra direto o estado final.
+
+/// Ordem das raridades do baú (a estrela N acende o baú da N-ésima raridade).
+const ordemRaridade = ['comum', 'raro', 'epico', 'lendario'];
 
 const rotRaridade = {'comum': 'Comum', 'raro': 'Raro', 'epico': 'Épico', 'lendario': 'Lendário'};
 const corRaridade = {'comum': Color(0xFF9FB2C8), 'raro': Color(0xFF4DA3FF), 'epico': Color(0xFF6B99FF), 'lendario': Color(0xFFFFB938)};
@@ -22,6 +27,7 @@ const _particulas = {'comum': 10, 'raro': 16, 'epico': 22, 'lendario': 30};
 double _faixa(double t, double a, double b) => ((t - a) / (b - a)).clamp(0.0, 1.0);
 
 /// Baú abrindo DENTRO do cartão, com o "Você ganhou!" fazendo parte da animação (sem pop-up):
+///   0. as estrelas acendem uma a uma e, a cada estrela, o baú sobe de raridade até a que o servidor sorteou (só a apresentação: o sorteio já veio pronto);
 ///   1. o baú treme e a luz da raridade vaza por trás;
 ///   2. clarão, os raios começam a girar e moedas e brilhos explodem para fora;
 ///   3. o baú vai para a esquerda, "Você ganhou!" aparece e o prêmio entra à direita com a moeda girando e o número subindo;
@@ -47,6 +53,25 @@ class _BauAnimadoState extends State<BauAnimado> with TickerProviderStateMixin {
   late final List<_Particula> _ps = _gerar();
 
   String get _r => rotRaridade.containsKey(widget.raridade) ? widget.raridade : 'comum';
+  int get _nEstrelas => ordemRaridade.indexOf(_r) + 1;
+
+  /// Fase das estrelas (antes de abrir): 650 ms por estrela; no fim, começa a abertura.
+  late final AnimationController _est = AnimationController(vsync: this, duration: Duration(milliseconds: 350 + 650 * _nEstrelas))
+    ..addListener(_somEstrela)
+    ..addStatusListener((st) {
+      if (st == AnimationStatus.completed && mounted && _c.value == 0) _c.forward();
+    });
+  int _somadas = 0;
+
+  int get _acesas => _est.value >= 1 ? _nEstrelas : (((_est.value * (350 + 650 * _nEstrelas) - 150) / 650).floor() + 1).clamp(0, _nEstrelas);
+
+  void _somEstrela() {
+    final a = _acesas;
+    if (a > _somadas) {
+      _somadas = a;
+      Som.tocar(a == 1 ? 'toque' : 'achou');
+    }
+  }
 
   List<_Particula> _gerar() {
     final rnd = Random(widget.valor * 31 + _r.length);
@@ -69,14 +94,16 @@ class _BauAnimadoState extends State<BauAnimado> with TickerProviderStateMixin {
     super.didChangeDependencies();
     final parado = !widget.animar || MediaQuery.of(context).disableAnimations;
     if (parado) {
+      _est.value = 1;
       _c.value = 1;
-    } else if (!_c.isAnimating && _c.value == 0) {
-      _c.forward();
+    } else if (!_est.isAnimating && _est.value == 0 && _c.value == 0) {
+      _est.forward();
     }
   }
 
   @override
   void dispose() {
+    _est.dispose();
     _c.dispose();
     _giro.dispose();
     super.dispose();
@@ -84,11 +111,17 @@ class _BauAnimadoState extends State<BauAnimado> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final cor = corRaridade[_r]!;
     return AnimatedBuilder(
-      animation: Listenable.merge([_c, _giro]),
+      animation: Listenable.merge([_c, _giro, _est]),
       builder: (ctx, _) {
         final t = _c.value;
+        // fase das estrelas: o baú mostra a raridade da última estrela acesa e dá um pulo a cada estrela nova
+        final acesas = _acesas;
+        final rAgora = t > 0 ? _r : ordemRaridade[max(0, acesas - 1)];
+        final cor = corRaridade[rAgora]!;
+        final fEst = _est.value * (350 + 650 * _nEstrelas) - 150 - 650 * (acesas - 1); // ms desde a última estrela
+        final pulo = t > 0 || acesas == 0 ? 0.0 : (fEst < 0 ? 0.0 : max(0.0, 1 - fEst / 380));
+        final estrelasVis = t > 0 ? 1 - _faixa(t, 0.40, 0.50) : 1.0;
         final treme = _faixa(t, 0.0, 0.30);
         final clarao = t < 0.30 ? 0.0 : (1 - (_faixa(t, 0.30, 0.42) - 0.35).abs() / 0.65).clamp(0.0, 1.0);
         final explode = _faixa(t, 0.32, 0.80);
@@ -129,7 +162,26 @@ class _BauAnimadoState extends State<BauAnimado> with TickerProviderStateMixin {
                     // "Você ganhou!" (entra com pulo elástico)
                     SizedBox(
                       height: 44,
-                      child: Opacity(
+                      child: Stack(alignment: Alignment.center, children: [
+                      if (estrelasVis > 0)
+                        Opacity(
+                          opacity: estrelasVis,
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            for (var i = 0; i < 4; i++)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 3),
+                                child: Transform.scale(
+                                  scale: i == acesas - 1 ? 1 + 0.5 * pulo : 1.0,
+                                  child: Icon(i < acesas ? Icons.star_rounded : Icons.star_outline_rounded,
+                                      key: Key(i < acesas ? 'bau_estrela_$i' : 'bau_estrela_vazia_$i'),
+                                      size: 34,
+                                      color: i < acesas ? const Color(0xFFFFD66B) : const Color(0x55FFFFFF),
+                                      shadows: i < acesas ? const [Shadow(color: Color(0xAAFFC83C), blurRadius: 12)] : null),
+                                ),
+                              ),
+                          ]),
+                        ),
+                      Opacity(
                         opacity: _faixa(t, 0.46, 0.56),
                         child: Transform.scale(
                           scale: 0.4 + 0.6 * titulo,
@@ -148,6 +200,7 @@ class _BauAnimadoState extends State<BauAnimado> with TickerProviderStateMixin {
                           ),
                         ),
                       ),
+                      ]),
                     ),
                     SizedBox(
                       height: 168,
@@ -156,7 +209,7 @@ class _BauAnimadoState extends State<BauAnimado> with TickerProviderStateMixin {
                           final w = c.maxWidth;
                           // o baú começa no meio e vai para a esquerda; o prêmio entra à direita (os dois lado a lado, centralizados)
                           final bauX = w / 2 - (w / 2 - w * 0.33) * recua;
-                          final bauEscala = (0.85 + 0.25 * treme + 0.2 * clarao) * (1 - 0.12 * recua);
+                          final bauEscala = (0.85 + 0.25 * treme + 0.2 * clarao + 0.3 * pulo) * (1 - 0.12 * recua);
                           final balanco = treme < 1 ? sin(t * 70) * 0.10 * treme : 0.0;
                           return Stack(
                             clipBehavior: Clip.none,
@@ -180,7 +233,7 @@ class _BauAnimadoState extends State<BauAnimado> with TickerProviderStateMixin {
                                 top: 84 - 60,
                                 child: Transform.rotate(
                                   angle: balanco,
-                                  child: Transform.scale(scale: bauEscala, child: Image.asset('assets/loja/bau_$_r.webp', width: 120, height: 120)),
+                                  child: Transform.scale(scale: bauEscala, child: Image.asset('assets/loja/bau_$rAgora.webp', key: ValueKey('bau_img_$rAgora'), width: 120, height: 120, gaplessPlayback: true)),
                                 ),
                               ),
                               // prêmio: moeda girando e número subindo
@@ -201,7 +254,7 @@ class _BauAnimadoState extends State<BauAnimado> with TickerProviderStateMixin {
                                         ),
                                         FittedBox(
                                           child: Text(
-                                            '+${(widget.valor * numero).round()}',
+                                            t < 0.72 ? '?' : '+${(widget.valor * numero).round()}',
                                             style: const TextStyle(
                                               fontSize: 44,
                                               fontWeight: FontWeight.w900,
@@ -221,6 +274,19 @@ class _BauAnimadoState extends State<BauAnimado> with TickerProviderStateMixin {
                               // explosão de moedas e brilhos saindo do baú
                               if (explode > 0 && explode < 1)
                                 for (final p in _ps) _particula(p, explode, Offset(w / 2, 84), cor),
+                              // brilho de cada estrela nova (o baú subiu de raridade)
+                              if (pulo > 0 && acesas > 1)
+                                Positioned(
+                                  left: w / 2 - 80,
+                                  top: 84 - 80,
+                                  child: IgnorePointer(
+                                    child: Container(
+                                      width: 160,
+                                      height: 160,
+                                      decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Colors.white.withValues(alpha: 0.8 * pulo), cor.withValues(alpha: 0.5 * pulo), cor.withValues(alpha: 0)])),
+                                    ),
+                                  ),
+                                ),
                               // clarão
                               if (clarao > 0)
                                 Positioned.fill(

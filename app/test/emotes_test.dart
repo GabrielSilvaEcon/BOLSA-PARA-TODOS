@@ -34,4 +34,22 @@ void main() {
     await t.pump(const Duration(seconds: 4));
     expect(find.bySemanticsLabel('KKK'), findsNothing);
   });
+
+  testWidgets('frase rápida: vai como emote e aparece em balão de texto', (t) async {
+    final api = F();
+    final k = GlobalKey<EmotesPartidaState>();
+    await t.pumpWidget(MaterialApp(home: Scaffold(backgroundColor: Colors.black, body: EmotesPartida(key: k, api: api, base: '/trade/salas/x'))));
+    k.currentState!.receber(const []);
+    k.currentState!.alternar();
+    await t.pump();
+    expect(find.text('Boa sorte!'), findsOneWidget);
+    await t.tap(find.byKey(const Key('frase_f_trade')));
+    await t.pump(const Duration(milliseconds: 600));
+    expect(api.enviados.single, {'c': '/trade/salas/x/emote', 'emote': 'f_trade'});
+    expect(find.byKey(const Key('balao_frase')), findsOneWidget);
+    k.currentState!.receber([{'seq': 1, 'e': 'f_stop', 'voce': false}]);
+    await t.pump(const Duration(milliseconds: 600));
+    expect(find.text('Stop!'), findsOneWidget);
+    await t.pump(const Duration(seconds: 4));
+  });
 }

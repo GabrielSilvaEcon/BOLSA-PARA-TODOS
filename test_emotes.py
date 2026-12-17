@@ -47,3 +47,9 @@ def test_emote_antigo_some_e_nao_mexe_no_jogo(mundo):
     OL.enviar_emote(pid, a, "fogo", t)
     assert OL._row(pid)["dados"]["p"] == antes                       # o estado do jogo não muda
     assert OL.emotes_para(OL._row(pid)["dados"], b, t + OL.EMOTE_VIDA_S + 1) == []
+
+
+def test_frase_rapida_chega_como_emote(mundo):
+    a, b, pid = _partida(mundo)
+    OL.enviar_emote(pid, a, "f_sorte")
+    assert [(x["e"], x["voce"]) for x in OL.ler(pid, b)["emotes"]] == [("f_sorte", False)]

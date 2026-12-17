@@ -7,6 +7,9 @@ import 'carteira.dart';
 import 'api.dart';
 import 'navegacao.dart';
 import 'tour.dart';
+import 'efeitos_home.dart';
+import 'moedas_voando.dart';
+import 'som.dart';
 
 /// Cabeçalho fixo do app, no visual da arte do jogo: barra roxa com moldura dourada e cantos recortados.
 ///   · avatar no aro dourado com a coroa + "Nível N" + barra de XP
@@ -239,8 +242,18 @@ class SaldoAnimado extends StatefulWidget {
 }
 
 class _SaldoAnimadoState extends State<SaldoAnimado> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
+  // primeiro as moedas voam até aqui (35% do tempo), depois o número conta
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2200))..addListener(_chegou);
   num _de = 0, _para = 0, _ganho = 0;
+  bool _voar = false, _tocou = true;
+  static const _chegada = 0.35;
+
+  void _chegou() {
+    if (!_tocou && _c.value >= _chegada) {
+      _tocou = true;
+      Som.tocar('moeda');
+    }
+  }
 
   @override
   void initState() {
@@ -262,6 +275,8 @@ class _SaldoAnimadoState extends State<SaldoAnimado> with SingleTickerProviderSt
       _de = antes;
       _para = v;
       _ganho = v - antes;
+      _voar = !Efeitos.reduzidos.value;
+      _tocou = false;
       _c.forward(from: 0);
     } else {
       _de = _para = v;
@@ -283,10 +298,17 @@ class _SaldoAnimadoState extends State<SaldoAnimado> with SingleTickerProviderSt
         TextSpan(text: '—', style: TextStyle(fontSize: 17, color: Colors.white)),
       ]), style: TextStyle(fontWeight: FontWeight.w900, shadows: contornoHud));
     }
+    // moedas voando: só quando esta tela está à vista (coberta pela partida, o relógio dela fica parado e as moedas esperam)
+    if (_voar && TickerMode.of(context)) {
+      _voar = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) moedasVoando(context);
+      });
+    }
     return AnimatedBuilder(
       animation: _c,
       builder: (_, __) {
-        final t = Curves.easeOutCubic.transform(_c.value);
+        final t = Curves.easeOutCubic.transform(const Interval(_chegada, 1).transform(_c.value));
         final anim = _c.isAnimating;
         final v = _de + (_para - _de) * t;
         final brilho = anim ? (1 - (2 * _c.value - 1).abs()) : 0.0;
