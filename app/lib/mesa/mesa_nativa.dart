@@ -70,6 +70,13 @@ String somDaSaida(String motivo, double v) {
 /// Cor da linha de entrada conforme o resultado da operação aberta: lucro verde, prejuízo vermelho, zerado azul.
 Color corDaEntrada(double resultado) => resultado > 0 ? _verde : (resultado < 0 ? _verm : _azul);
 
+/// Sequência de saídas no lucro: o aviso e o som de cada nível (a partir de 2 seguidas; 5 ou mais usa o som mais alto). Abaixo de 2: nada.
+(String, String)? avisoSequencia(int seguidos) {
+  if (seguidos < 2) return null;
+  final txt = switch (seguidos) { 2 => '🔥 2 acertos seguidos!', 3 => '🔥🔥 3 acertos seguidos!', 4 => '🔥🔥🔥 4 seguidos! Mão quente!', _ => '👑 $seguidos acertos seguidos! Imparável!' };
+  return (txt, 'seq_${seguidos.clamp(2, 5)}');
+}
+
 class _MesaNativaViewState extends State<MesaNativaView> {
   Map<String, dynamic>? a;
   List<Vela> velas = const [];
@@ -98,6 +105,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
   Timer? _avisoT, _proxT;
   int _nSaidas = -1;
   Set<String> _pendAntes = {};
+  int _seguidos = 0; // saídas no lucro em sequência nesta partida
 
   // setups ao vivo (quem decide e o prazo são do servidor; aqui só se mostra e se manda a escolha)
   String? _stpEnviado; // sinal cuja decisão já foi mandada
@@ -276,6 +284,17 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         final por = '${o['motivo'] ?? o['saida'] ?? ''}';
         final som = somDaSaida(por, v);
         Som.tocar(som);
+        _seguidos = v > 0 ? _seguidos + 1 : 0;
+        final sq = avisoSequencia(_seguidos);
+        if (sq != null) {
+          // depois do som da saída: o aviso da sequência e o arpejo que sobe a cada acerto
+          Future.delayed(const Duration(milliseconds: 1300), () {
+            if (!mounted) return;
+            _avisa(sq.$1);
+            Som.tocar(sq.$2);
+            HapticFeedback.mediumImpact();
+          });
+        }
         switch (som) {
           case 'ordem_alvo':
             _avisa('🎯 Alvo executado: ${moeda(v, sinal: true)}');

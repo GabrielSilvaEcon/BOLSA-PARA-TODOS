@@ -59,3 +59,9 @@ salvar("ordem_stop_lucro", mix(tom(660, 0.45, 0.3, queda=3, f2=1320), tom(990, 0
 salvar("ordem_limite", seq([tom(880, 0.12, 0.35, "quad", queda=2), tom(660, 0.12, 0.35, "quad", queda=2)] * 2, 0.02))
 # Ordem de ENTRADA executada (limite / stop de entrada): clique de trava + bipe
 salvar("ordem_entrada", mix(ruido(0.025, 0.5, 12, semente=9), atraso(tom(1200, 0.09, 0.3, "quad", queda=5), 0.03), atraso(tom(1800, 0.12, 0.25, "quad", queda=5), 0.1)))
+
+# SEQUÊNCIA de acertos (2, 3, 4, 5+ saídas no lucro seguidas): o mesmo arpejo, cada nível mais agudo e com mais notas
+for n, base in ((2, 523), (3, 587), (4, 659), (5, 740)):
+    notas = [base * r for r in (1, 1.25, 1.5, 2)[: min(n, 4)]] + ([base * 2.5] if n >= 5 else [])
+    salvar(f"seq_{n}", mix(*[atraso(mix(tom(f, 0.22, 0.32, "quad", queda=4), tom(f * 2, 0.22, 0.1, queda=4)), i * 0.07) for i, f in enumerate(notas)],
+                           atraso(tom(notas[-1] * 2, 0.5, 0.12, queda=3), len(notas) * 0.07)))
