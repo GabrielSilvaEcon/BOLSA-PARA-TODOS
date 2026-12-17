@@ -631,10 +631,12 @@ def info(setup_id: str) -> dict | None:
 
 # ------------------------------------------------------------------ coleção de uma pessoa
 def colecao_vazia() -> dict:
-    return {"v": 1, "itens": {}, "equipados": [], "ids": [], "log": [], "est": {}, "est_pids": [], "frag": {}, "nv": {}, "mig2": 1}
+    return {"v": 1, "itens": {}, "equipados": [], "ids": [], "log": [], "est": {}, "est_pids": [], "frag": {}, "nv": {}, "mig2": 1,
+            "decks": [[] for _ in range(DECKS_MAX)], "deck_ativo": 0, "pedido": None, "pedido_ult": None, "doa": {"dia": "", "n": 0}, "doados": 0, "recebidos": 0}
 
 
 IDS_MAX, LOG_MAX = 500, 100
+DECKS_MAX = 3          # decks salvos (como no Clash): o ativo é sempre o de `equipados`; trocar de deck só muda quais cartas vão para a partida
 
 # Setups se liberam juntando FRAGMENTOS (baús e partidas online). Cada liga abre os fragmentos de setups novos. True = tudo liberado (desliga o sistema).
 LIBERAR_TODOS = False
@@ -744,16 +746,116 @@ def normalizar(doc) -> dict:
             for x in usados:
                 if info(x) and x not in d["itens"] and x not in INICIAIS:
                     d["itens"][x] = {"desde": None, "origem": "ja_usava"}
-        eqs = []
-        for x in bruto if isinstance(bruto, list) else []:
-            if tem(d, x) and x not in eqs and _tipo(x) not in [_tipo(e) for e in eqs]:                               # só o que existe e o jogador pode usar, no máximo 1 de cada tipo
-                eqs.append(x)
-        d["equipados"] = eqs[:MAX_EQUIPADOS]
+        d["equipados"] = _deck_valido(d, bruto)
+        try:
+            d["deck_ativo"] = max(0, min(DECKS_MAX - 1, int(doc.get("deck_ativo") or 0)))
+        except (TypeError, ValueError):
+            d["deck_ativo"] = 0
+        brutos = doc.get("decks") if isinstance(doc.get("decks"), list) else []
+        d["decks"] = [_deck_valido(d, brutos[i] if i < len(brutos) else []) for i in range(DECKS_MAX)]
+        d["decks"][d["deck_ativo"]] = list(d["equipados"])                                                          # o deck ativo é o que está equipado
+        p = doc.get("pedido")
+        if isinstance(p, dict) and info(str(p.get("sid"))) and isinstance(p.get("id"), str):
+            d["pedido"] = {"id": p["id"], "sid": str(p["sid"]), "cla": str(p.get("cla") or ""), "desde": str(p.get("desde") or ""),
+                           "max": max(0, int(p.get("max") or 0)), "rec": max(0, int(p.get("rec") or 0))}
+        d["pedido_ult"] = doc.get("pedido_ult") if isinstance(doc.get("pedido_ult"), str) else None
+        a = doc.get("doa") if isinstance(doc.get("doa"), dict) else {}
+        d["doa"] = {"dia": str(a.get("dia") or ""), "n": max(0, int(a.get("n") or 0))}
+        d["doados"], d["recebidos"] = max(0, int(doc.get("doados") or 0)), max(0, int(doc.get("recebidos") or 0))
         d["ids"] = list(doc.get("ids") or [])[-IDS_MAX:]
         d["log"] = list(doc.get("log") or [])[:LOG_MAX]
         d["est"] = _est_limpa(doc.get("est"))
         d["est_pids"] = [str(x) for x in (doc.get("est_pids") or [])][-EST_PIDS_MAX:]
     return d
+
+
+def _deck_valido(d: dict, bruto) -> list:
+    eqs = []
+    for x in bruto if isinstance(bruto, list) else []:
+        if isinstance(x, str) and tem(d, x) and x not in eqs and _tipo(x) not in [_tipo(e) for e in eqs]:      # só o que existe e o jogador pode usar, no máximo 1 de cada tipo
+            eqs.append(x)
+    return eqs[:MAX_EQUIPADOS]
+
+
+def trocar_deck(doc: dict, n: int, agora_iso: str) -> dict:
+    """Troca o deck ativo (0..DECKS_MAX-1): o atual fica salvo como está e as cartas do deck escolhido passam a ser as equipadas."""
+    if not isinstance(n, int) or isinstance(n, bool) or not 0 <= n < DECKS_MAX:
+        raise ErroSetup("Deck inválido.")
+    doc.setdefault("decks", [[] for _ in range(DECKS_MAX)])
+    doc["decks"][doc.get("deck_ativo", 0)] = list(doc["equipados"])
+    if n != doc.get("deck_ativo", 0):
+        doc["deck_ativo"] = n
+        doc["equipados"] = _deck_valido(doc, doc["decks"][n])
+        doc["decks"][n] = list(doc["equipados"])
+        _registrar(doc, "deck", agora_iso, n=n)
+    return {"equipados": list(doc["equipados"]), "deck_ativo": n}
+
+
+# ------------------------------------------------------------------ doação de fragmentos no clã (como os pedidos de cartas do Clash)
+# Os limites ficam aqui para o balanceamento final da economia.
+DOACAO_PEDIDO = {"comum": 10, "rara": 5, "epica": 2, "lendaria": 1}     # quantos fragmentos cabem em um pedido, pela raridade da carta
+DOACAO_INTERVALO_H = 8                                                  # um pedido novo a cada 8 h
+DOACAO_DIA_MAX = 20                                                     # cada pessoa doa até 20 fragmentos por dia
+
+
+def _horas_desde(iso_a: str | None, iso_b: str) -> float:
+    from datetime import datetime
+    try:
+        return (datetime.fromisoformat(iso_b[:19]) - datetime.fromisoformat(str(iso_a)[:19])).total_seconds() / 3600
+    except (TypeError, ValueError):
+        return 1e9
+
+
+def pode_pedir_em(doc: dict, agora_iso: str) -> float:
+    """Horas que faltam para poder pedir de novo (0 = já pode)."""
+    return max(0.0, DOACAO_INTERVALO_H - _horas_desde(doc.get("pedido_ult"), agora_iso))
+
+
+def pedir(doc: dict, sid: str, clan_id: str, pid: str, agora_iso: str) -> dict:
+    """Abre um pedido de fragmentos de uma carta que a pessoa tem (e que ainda não está no nível máximo)."""
+    if not info(sid):
+        raise ErroSetup("Setup desconhecido.")
+    if not tem(doc, sid):
+        raise ErroSetup("Só dá para pedir fragmentos de uma carta que você já tem.")
+    if nivel(doc, sid) >= NIVEL_MAX:
+        raise ErroSetup("Esta carta já está no nível máximo.")
+    falta = pode_pedir_em(doc, agora_iso)
+    if falta > 0:
+        raise ErroSetup(f"Você pode fazer outro pedido em {max(1, round(falta))} h.")
+    doc["pedido"] = {"id": pid, "sid": sid, "cla": clan_id, "desde": agora_iso, "max": DOACAO_PEDIDO.get(info(sid)["raridade"], 1), "rec": 0}
+    doc["pedido_ult"] = agora_iso
+    _registrar(doc, "pedido", agora_iso, setup=sid)
+    return dict(doc["pedido"])
+
+
+def doar(doador: dict, recebe: dict, pedido_id: str, clan_id: str, agora_iso: str) -> dict:
+    """Passa 1 fragmento de quem doa para quem pediu. Quem doa precisa ter pelo menos 1 fragmento desta carta guardado. Altera os dois documentos."""
+    p = recebe.get("pedido")
+    if not p or p["id"] != pedido_id or p["cla"] != clan_id:
+        raise ErroSetup("Este pedido não existe mais.")
+    if p["rec"] >= p["max"]:
+        raise ErroSetup("Este pedido já foi completado.")
+    sid, dia = p["sid"], agora_iso[:10]
+    if doador["doa"]["dia"] != dia:
+        doador["doa"] = {"dia": dia, "n": 0}
+    if doador["doa"]["n"] >= DOACAO_DIA_MAX:
+        raise ErroSetup(f"Você já doou {DOACAO_DIA_MAX} fragmentos hoje. Volte amanhã!")
+    if int(doador["frag"].get(sid, 0)) < 1:
+        raise ErroSetup("Você não tem fragmentos desta carta para doar.")
+    doador["frag"][sid] = int(doador["frag"][sid]) - 1
+    doador["doa"]["n"] += 1
+    doador["doados"] = int(doador.get("doados") or 0) + 1
+    _registrar(doador, "doou", agora_iso, setup=sid)
+    recebe["frag"][sid] = int(recebe["frag"].get(sid, 0)) + 1
+    p["rec"] += 1
+    recebe["recebidos"] = int(recebe.get("recebidos") or 0) + 1
+    subiu = _subir_niveis(recebe, sid)
+    return {"sid": sid, "rec": p["rec"], "max": p["max"], "subiu_nivel": subiu > 0, "doados_hoje": doador["doa"]["n"]}
+
+
+def _salvar_deck_ativo(doc: dict) -> None:
+    if isinstance(doc.get("decks"), list) and 0 <= doc.get("deck_ativo", 0) < len(doc["decks"]):
+        doc["decks"][doc["deck_ativo"]] = list(doc["equipados"])
 
 
 # ------------------------------------------------------------------ estatísticas pessoais de cada setup
@@ -850,6 +952,7 @@ def equipar(doc: dict, setup_id: str, agora_iso: str) -> dict:
             _registrar(doc, "desequipar", agora_iso, setup=velho)
         doc["equipados"].append(setup_id)
         _registrar(doc, "equipar", agora_iso, setup=setup_id)
+        _salvar_deck_ativo(doc)
     return {"equipados": list(doc["equipados"])}
 
 
@@ -857,6 +960,7 @@ def desequipar(doc: dict, setup_id: str, agora_iso: str) -> dict:
     if setup_id in doc["equipados"]:
         doc["equipados"].remove(setup_id)
         _registrar(doc, "desequipar", agora_iso, setup=setup_id)
+        _salvar_deck_ativo(doc)
     return {"equipados": list(doc["equipados"])}
 
 

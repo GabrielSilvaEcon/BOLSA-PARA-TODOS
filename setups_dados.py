@@ -6,6 +6,8 @@
 """
 from __future__ import annotations
 
+import threading
+
 import banco
 import cartas_dados as CD
 import setups as SU
@@ -79,7 +81,7 @@ def listar(email: str) -> dict:
     bloq = [_bloqueado(s, doc, lg) for s in SU.catalogo() if not SU.tem(doc, s["id"])]
     bloq.sort(key=lambda x: (not x["aberto"], x["liga"], -x["frag"] / x["custo"]))
     return {"itens": itens, "bloqueados": bloq, "equipados": doc["equipados"], "limite": SU.MAX_EQUIPADOS, "conquistados": len(itens), "total": len(SU.catalogo()),
-            "todos_liberados": SU.LIBERAR_TODOS, "liga": lg}
+            "todos_liberados": SU.LIBERAR_TODOS, "liga": lg, "decks": doc.get("decks") or [doc["equipados"]], "deck_ativo": doc.get("deck_ativo", 0)}
 
 
 def _avisar_liberado(email: str, sid: str) -> None:
@@ -133,6 +135,77 @@ def desequipar(email: str, setup_id: str) -> dict:
     r = SU.desequipar(doc, setup_id, CD._agora_iso())
     gravar(email, doc)
     return r
+
+
+def trocar_deck(email: str, n: int) -> dict:
+    doc = ler_para_gravar(email)
+    r = SU.trocar_deck(doc, n, CD._agora_iso())
+    gravar(email, doc)
+    return r
+
+
+# ------------------------------------------------------------------ doação de fragmentos no clã
+_TRAVA_DOACAO = threading.Lock()          # uma doação por vez: as duas coleções (quem doa e quem recebe) mudam juntas
+
+
+def _membro_cla(clan_id: str, email: str) -> None:
+    import clan_servico as CS
+    if not CS.membro(clan_id, email):
+        raise SU.ErroSetup("Só membros do clã podem fazer isso.")
+
+
+def pedidos_cla(clan_id: str, email: str) -> dict:
+    """Os pedidos abertos do clã (um por membro, no máximo) e o que eu tenho para doar em cada um."""
+    _membro_cla(clan_id, email)
+    agora = CD._agora_iso()
+    meu = ler(email)
+    hoje = meu["doa"]["n"] if meu["doa"]["dia"] == agora[:10] else 0
+    emails = [r["email"] for r in banco._selecionar("clan_members", {"clan_id": clan_id, "ativo": 1}, ["email"], limite=50)]
+    pedidos = []
+    for e in emails:
+        d = meu if e == email else ler(e)
+        p = d.get("pedido")
+        if not p or p["cla"] != clan_id:
+            continue
+        s = SU.info(p["sid"]) or {}
+        pedidos.append({"id": p["id"], "de": e, "meu": e == email, "sid": p["sid"], "nome": s.get("nome"), "raridade": s.get("raridade"), "tipo": SU._tipo(p["sid"]),
+                        "rec": p["rec"], "max": p["max"], "desde": p["desde"], "nivel": SU.nivel(d, p["sid"]),
+                        "tenho": int(meu["frag"].get(p["sid"], 0)), "carta": {**s, "nivel": SU.nivel(d, p["sid"]), "nivel_max": SU.NIVEL_MAX}})
+    pedidos.sort(key=lambda x: (not x["meu"], x["rec"] >= x["max"], x["desde"]), reverse=False)
+    return {"pedidos": pedidos, "doados_hoje": hoje, "doar_max_dia": SU.DOACAO_DIA_MAX, "pedir_em_h": round(SU.pode_pedir_em(meu, agora), 1),
+            "doados": meu["doados"], "recebidos": meu["recebidos"], "limites": SU.DOACAO_PEDIDO}
+
+
+def pedir_cla(clan_id: str, email: str, sid: str) -> dict:
+    import uuid
+    _membro_cla(clan_id, email)
+    with _TRAVA_DOACAO:
+        doc = ler_para_gravar(email)
+        SU.pedir(doc, sid, clan_id, uuid.uuid4().hex, CD._agora_iso())
+        gravar(email, doc)
+    return pedidos_cla(clan_id, email)
+
+
+def doar_cla(clan_id: str, email: str, para: str, pedido_id: str) -> dict:
+    """1 fragmento de mim para o pedido de `para`. Grava primeiro quem recebe: se a segunda gravação falhar, ninguém perde o que recebeu."""
+    if para == email:
+        raise SU.ErroSetup("Você não pode doar para o seu próprio pedido.")
+    _membro_cla(clan_id, email)
+    _membro_cla(clan_id, para)
+    with _TRAVA_DOACAO:
+        recebe, doador = ler_para_gravar(para), ler_para_gravar(email)
+        r = SU.doar(doador, recebe, pedido_id, clan_id, CD._agora_iso())
+        gravar(para, recebe)
+        gravar(email, doador)
+    if r["rec"] == 1 or r["rec"] >= r["max"]:
+        nome = (SU.info(r["sid"]) or {}).get("nome", r["sid"])
+        try:
+            banco.sis_notif_inserir(para, {"dedup": f"doacao|{pedido_id}|{'cheio' if r['rec'] >= r['max'] else '1'}", "categoria": "sistema", "importancia": "media",
+                                           "titulo": "🎁 FRAGMENTOS RECEBIDOS!" if r["rec"] < r["max"] else "🎁 PEDIDO COMPLETO!",
+                                           "texto": f"Seu clã doou fragmentos de {nome} ({r['rec']}/{r['max']}).", "origem": "cla", "pagina": "colecao"})
+        except Exception as e:
+            banco.registrar_erro("setups.doacao_aviso", e)
+    return {**pedidos_cla(clan_id, email), "doacao": r}
 
 
 def presente_inicial(email: str) -> dict | None:

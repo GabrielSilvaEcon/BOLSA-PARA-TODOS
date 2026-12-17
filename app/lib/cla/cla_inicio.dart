@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../mensagens.dart' show EscreverTela;
 import 'cla_api.dart';
+import 'cla_doacoes.dart';
 import 'cla_arte.dart';
 import 'cla_editar.dart';
 import 'cla_guerra.dart';
@@ -221,7 +222,7 @@ class _ClaInicioState extends State<ClaInicio> {
         ],
       );
 
-  Widget _botaoHub(Key k, String icone, String titulo, String resumo, VoidCallback aoTocar) {
+  Widget _botaoHub(Key k, String icone, String titulo, String resumo, VoidCallback aoTocar, {IconData? simbolo}) {
     final forma = BeveledRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: ClaCores.ouro, width: 2.5));
     return Material(
       key: k,
@@ -236,7 +237,10 @@ class _ClaInicioState extends State<ClaInicio> {
           padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
           child: Stack(children: [
             Column(mainAxisSize: MainAxisSize.min, children: [
-              Image.asset('assets/cla/$icone.webp', height: 58, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.shield_rounded, color: ClaCores.ouro, size: 34)),
+              if (simbolo != null)
+                SizedBox(height: 58, child: Icon(simbolo, size: 46, color: ClaCores.ouroClaro, shadows: const [Shadow(color: ClaCores.ouro, blurRadius: 12)]))
+              else
+                Image.asset('assets/cla/$icone.webp', height: 58, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.shield_rounded, color: ClaCores.ouro, size: 34)),
               const SizedBox(height: 6),
               FittedBox(fit: BoxFit.scaleDown, child: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 19))),
               const SizedBox(height: 2),
@@ -282,6 +286,8 @@ class _ClaInicioState extends State<ClaInicio> {
       _botaoHub(const ValueKey('hub_cla'), 'kit_icone_escudo', 'Clã', '${cla['membros']}/20 membros', () => _abrir(ClaPerfil(api: widget.api, clanId: id, cla: _c, eu: eu))),
       _botaoHub(const ValueKey('hub_guerra'), 'kit_icone_espadas', 'Guerra', _resumoGuerra, () => _abrir(ClaGuerraHub(api: widget.api, cla: _c, clanId: id, cargo: cargo ?? 'membro', eu: eu))),
       _botaoHub(const ValueKey('hub_reserva'), 'kit_icone_bau', 'Reserva', _resumoReserva, () => _abrir(ClaReserva(api: _c, clanId: id))),
+      _botaoHub(const ValueKey('hub_cartas'), '', 'Cartas', 'Doe e peça', () => _abrir(ClaDoacoes(api: widget.api, clanId: id, nomes: nomes)),
+          simbolo: Icons.style_rounded),
     ];
     final chat = ClaChat(api: _c, clanId: id, eu: eu, nomes: nomes, moderador: gerencia, embutido: true);
     final moldura = BeveledRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: ClaCores.neon, width: 2));

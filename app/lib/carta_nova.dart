@@ -9,6 +9,75 @@ const double proporcaoCartaNova = 1.5;
 
 const _amarelo = Color(0xFFFFD23F);
 
+/// Cores da moldura de cada raridade: (degradê do aro, brilho em volta, cor do selo, nome no selo).
+/// Seguem as cores de raridade do resto do jogo: comum prata, rara azul, épica roxa, lendária dourada (com brilho girando).
+const estilosRaridade = <String, (List<Color>, Color, Color, String)>{
+  'comum': ([Color(0xFFE2E8F2), Color(0xFF9AA7BC), Color(0xFF66738A), Color(0xFFB4C0D2)], Color(0xFF9FB0CC), Color(0xFFB9C4D4), 'COMUM'),
+  'rara': ([Color(0xFF8CB4FF), Color(0xFF3566F0), Color(0xFF5A3FE0), Color(0xFF2F5BEA)], Color(0xFF3D7BFF), Color(0xFF3FA2FF), 'RARA'),
+  'epica': ([Color(0xFFE6C2FF), Color(0xFF9B4DFF), Color(0xFF6A1FD0), Color(0xFFB57BFF)], Color(0xFFB062FF), Color(0xFFB062FF), 'ÉPICA'),
+  'lendaria': ([Color(0xFFFFF3B8), Color(0xFFFFC93C), Color(0xFFD98200), Color(0xFFFFD76A)], Color(0xFFFFC93C), Color(0xFFFFC93C), 'LENDÁRIA'),
+};
+
+String raridadeDe(Map s) => estilosRaridade.containsKey(s['raridade']) ? '${s['raridade']}' : 'comum';
+
+/// Moldura da carta: nas lendárias um brilho arco-íris gira em volta do aro (parado quando o aparelho pede menos animação).
+class _MolduraCarta extends StatefulWidget {
+  const _MolduraCarta(this.k, this.raridade, {this.verso = false});
+  final double k;
+  final String raridade;
+  final bool verso;
+
+  @override
+  State<_MolduraCarta> createState() => _MolduraCartaState();
+}
+
+class _MolduraCartaState extends State<_MolduraCarta> with SingleTickerProviderStateMixin {
+  AnimationController? _giro;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final animar = widget.raridade == 'lendaria' && !(MediaQuery.maybeOf(context)?.disableAnimations ?? false);
+    if (animar && _giro == null) {
+      _giro = AnimationController(vsync: this, duration: const Duration(seconds: 4))..repeat();
+    } else if (!animar && _giro != null) {
+      _giro!.dispose();
+      _giro = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _giro?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final g = _giro;
+    if (g == null) return CustomPaint(painter: _Moldura(widget.k, widget.raridade, verso: widget.verso, giro: widget.raridade == 'lendaria' ? 0 : null));
+    return AnimatedBuilder(animation: g, builder: (_, __) => CustomPaint(painter: _Moldura(widget.k, widget.raridade, verso: widget.verso, giro: g.value)));
+  }
+}
+
+/// Selo da raridade, preso na borda de baixo da carta.
+Widget _seloRaridade(double k, String raridade) {
+  final (_, _, cor, nome) = estilosRaridade[raridade]!;
+  return Center(
+    child: Container(
+      key: Key('selo_$raridade'),
+      padding: EdgeInsets.symmetric(horizontal: 9 * k, vertical: 1.5 * k),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0E1236),
+        borderRadius: BorderRadius.circular(8 * k),
+        border: Border.all(color: cor, width: 1.6 * k),
+        boxShadow: [BoxShadow(color: cor.withValues(alpha: .5), blurRadius: 6 * k)],
+      ),
+      child: Text(nome, style: TextStyle(fontSize: 8.5 * k, fontWeight: FontWeight.w900, color: cor, letterSpacing: 1 * k, height: 1.2)),
+    ),
+  );
+}
+
 /// O que vai na caixa de baixo da carta.
 sealed class RodapeCarta {
   const RodapeCarta();
@@ -106,7 +175,7 @@ class CartaNova extends StatelessWidget {
       height: largura * proporcaoCartaNova,
       child: Stack(clipBehavior: Clip.none, children: [
         // moldura e fundo
-        Positioned.fill(child: CustomPaint(painter: _Moldura(k))),
+        Positioned.fill(child: _MolduraCarta(k, raridadeDe(setup))),
         // janela da arte com o desenho
         em(24, 34, 276, 236, ClipRRect(
           borderRadius: BorderRadius.circular(10 * k),
@@ -155,6 +224,8 @@ class CartaNova extends StatelessWidget {
           // caixa de baixo
           if (rodape != null) em(42, 362, 258, 414, _rodape(k, rodape!)),
         ],
+        // selo da raridade na borda de baixo
+        em(90, 431, 210, 449, _seloRaridade(k, raridadeDe(setup))),
         // hexágono com o nível
         if (nivel != null) em(-2, -4, 78, 76, CustomPaint(painter: _Hexagono(k), child: Center(child: Padding(padding: EdgeInsets.only(top: 2 * k), child: _Contornado('$nivel', 40 * k))))),
       ]),
@@ -247,15 +318,30 @@ class _Cadeado extends StatelessWidget {
 
 /// Moldura: brilho azul por fora, aro azul em degradê, fundo escuro roxo por dentro.
 class _Moldura extends CustomPainter {
-  _Moldura(this.k, {this.verso = false});
+  _Moldura(this.k, this.raridade, {this.verso = false, this.giro});
   final double k;
+  final String raridade;
   final bool verso;
+
+  /// Lendária: posição do brilho que gira (0 a 1). Nulo nas outras raridades.
+  final double? giro;
 
   @override
   void paint(Canvas c, Size s) {
+    final (aro, brilho, _, _) = estilosRaridade[raridade]!;
     final r = RRect.fromRectAndRadius(Rect.fromLTWH(8 * k, 14 * k, s.width - 16 * k, s.height - 22 * k), Radius.circular(20 * k));
-    c.drawRRect(r.inflate(4 * k), Paint()..color = const Color(0xFF3D7BFF).withValues(alpha: .55)..maskFilter = MaskFilter.blur(BlurStyle.normal, 14 * k));
-    c.drawRRect(r, Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF8CB4FF), Color(0xFF3566F0), Color(0xFF5A3FE0), Color(0xFF2F5BEA)]).createShader(r.outerRect));
+    c.drawRRect(r.inflate(4 * k), Paint()..color = brilho.withValues(alpha: .55)..maskFilter = MaskFilter.blur(BlurStyle.normal, 14 * k));
+    c.drawRRect(r, Paint()..shader = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: aro).createShader(r.outerRect));
+    if (giro != null) {
+      // arco-íris girando por cima do aro dourado
+      final arco = SweepGradient(
+        colors: const [Color(0x00FFFFFF), Color(0xCCFF5ACD), Color(0xCCFFD23F), Color(0xCC3DFFB4), Color(0xCC4DA3FF), Color(0x00FFFFFF), Color(0x00FFFFFF)],
+        stops: const [0, .08, .16, .24, .32, .42, 1],
+        transform: GradientRotation(giro! * 2 * pi),
+      ).createShader(r.outerRect);
+      c.drawRRect(r.deflate(3.5 * k), Paint()..style = PaintingStyle.stroke..strokeWidth = 7 * k..shader = arco);
+      c.drawRRect(r.inflate(2 * k), Paint()..style = PaintingStyle.stroke..strokeWidth = 6 * k..shader = arco..maskFilter = MaskFilter.blur(BlurStyle.normal, 8 * k));
+    }
     final dentro = r.deflate(7 * k);
     c.drawRRect(dentro, Paint()..color = const Color(0xFF1B2266));
     c.drawRRect(dentro, Paint()..style = PaintingStyle.stroke..strokeWidth = 2 * k..color = const Color(0xFF0E1440));
@@ -272,7 +358,7 @@ class _Moldura extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Moldura o) => o.k != k || o.verso != verso;
+  bool shouldRepaint(_Moldura o) => o.k != k || o.verso != verso || o.raridade != raridade || o.giro != giro;
 }
 
 /// Fundo da janela: azul profundo, grade em perspectiva e feixes de luz na diagonal.
@@ -423,13 +509,14 @@ class CartaNovaVerso extends StatelessWidget {
       width: largura,
       height: largura * proporcaoCartaNova,
       child: Stack(children: [
-        Positioned.fill(child: CustomPaint(painter: _Moldura(k, verso: true))),
+        Positioned.fill(child: _MolduraCarta(k, raridadeDe(setup), verso: true)),
         // ícone do tipo, grande e apagado no fundo
         em(40, 70, 260, 290, Icon(icone, key: const Key('icone_fundo'), size: 200 * k, color: Colors.white.withValues(alpha: .055))),
         em(6, 26, 294, 74, CustomPaint(
           painter: _Faixa(k),
           child: Padding(padding: EdgeInsets.fromLTRB(nivel != null ? 62 * k : 26 * k, 6 * k, 26 * k, 6 * k), child: FittedBox(fit: BoxFit.scaleDown, child: _Contornado('${setup['nome']}', 24 * k))),
         )),
+        em(90, 431, 210, 449, _seloRaridade(k, raridadeDe(setup))),
         if (nivel != null) em(-2, -4, 78, 76, CustomPaint(painter: _Hexagono(k), child: Center(child: Padding(padding: EdgeInsets.only(top: 2 * k), child: _Contornado('$nivel', 40 * k))))),
         if (largura >= 200) ...[
           em(30, 84, 270, 232, Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
