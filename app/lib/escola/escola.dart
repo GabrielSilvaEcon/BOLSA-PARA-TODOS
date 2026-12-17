@@ -231,7 +231,7 @@ class _ModuloGraficoTelaState extends State<ModuloGraficoTela> with TickerProvid
       backgroundColor: const Color(0xFF070B22),
       body: SafeArea(
         child: LayoutBuilder(builder: (ctx, c) {
-          final largo = c.maxWidth > 700; // tablet deitado: gráfico e balão lado a lado
+          final largo = c.maxWidth > 700 && c.maxWidth > c.maxHeight; // só com a tela DEITADA: gráfico e balão lado a lado
           final grafico = AnimatedBuilder(
             animation: Listenable.merge([_pulso, _tremor]),
             builder: (_, __) => Transform.translate(
