@@ -309,9 +309,12 @@ class _CartaGirandoState extends State<CartaGirando> with SingleTickerProviderSt
 
 /// Desenho do padrão na janela da carta: velas, linhas e rótulos de cada setup, feitos em código (nada de arte por setup).
 class IlustracaoSetup extends CustomPainter {
-  IlustracaoSetup(this.id, this.cor, this.brilho);
+  IlustracaoSetup(this.id, this.cor, this.brilho, {this.brilhoVelas = false});
   final String id;
   final Color cor, brilho;
+
+  /// Velas com brilho em volta (estilo novo das cartas).
+  final bool brilhoVelas;
 
   // vela = (abertura, máxima, mínima, fechamento) numa escala de 0 a 100
   static const _v = <String, List<List<double>>>{
@@ -390,7 +393,7 @@ class IlustracaoSetup extends CustomPainter {
     final tp = Paint()..color = cor.withValues(alpha: .9);
 
     void texto(String t, double x, double yy, {Color? c0, double f = 0.085, TextAlign al = TextAlign.left}) {
-      final p = TextPainter(text: TextSpan(text: t, style: TextStyle(color: c0 ?? brilho, fontSize: s.height * f, fontWeight: FontWeight.w900, shadows: const [Shadow(color: Color(0xFF000814), blurRadius: 4)])), textDirection: TextDirection.ltr)..layout();
+      final p = TextPainter(text: TextSpan(text: t, style: TextStyle(fontFamily: 'Nunito', color: c0 ?? brilho, fontSize: s.height * f, fontWeight: FontWeight.w900, shadows: const [Shadow(color: Color(0xFF000814), blurRadius: 4)])), textDirection: TextDirection.ltr)..layout();
       p.paint(c, Offset(al == TextAlign.right ? x - p.width : x, yy));
     }
 
@@ -416,6 +419,7 @@ class IlustracaoSetup extends CustomPainter {
       final cx = x0 + passo * (i + .5);
       c.drawLine(Offset(cx, y(v[1])), Offset(cx, y(v[2])), Paint()..color = col..strokeWidth = 3);
       final r = Rect.fromLTRB(cx - corpo / 2, y(max(v[0], v[3])), cx + corpo / 2, max(y(min(v[0], v[3])), y(max(v[0], v[3])) + 3));
+      if (brilhoVelas) c.drawRRect(RRect.fromRectAndRadius(r.inflate(destaque ? 6 : 2), const Radius.circular(6)), Paint()..color = col.withValues(alpha: destaque ? .75 : .45)..maskFilter = MaskFilter.blur(BlurStyle.normal, destaque ? 12 : 6));
       c.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(3)), Paint()..color = col);
       if (destaque) c.drawRRect(RRect.fromRectAndRadius(r.inflate(5), const Radius.circular(5)), Paint()..style = PaintingStyle.stroke..strokeWidth = 2.4..color = brilho);
     }
@@ -599,5 +603,5 @@ class IlustracaoSetup extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(IlustracaoSetup o) => o.id != id || o.cor != cor || o.brilho != brilho;
+  bool shouldRepaint(IlustracaoSetup o) => o.id != id || o.cor != cor || o.brilho != brilho || o.brilhoVelas != brilhoVelas;
 }
