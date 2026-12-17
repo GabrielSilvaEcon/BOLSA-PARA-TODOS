@@ -875,7 +875,7 @@ class DivisoesTela extends StatelessWidget {
       backgroundColor: const Color(0xFF070B22),
       body: Stack(children: [
         Positioned.fill(
-          child: Image.asset('assets/home/arena_${dv['id'] ?? 'bronze'}_f.webp', fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox()),
+          child: Image.asset('assets/home2/fundo_touro_urso.webp', fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox()),
         ),
         Positioned.fill(
           child: DecoratedBox(
