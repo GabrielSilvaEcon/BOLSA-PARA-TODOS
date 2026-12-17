@@ -3,18 +3,13 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'cartas.dart' show coresRaridade, rotulosRaridade;
+import 'carta_nova.dart';
 
-/// Proporção da arte das cartas de setup (altura ÷ largura): 768 x 1108.
-const double proporcaoCartaSetup = 1108 / 768;
+/// Proporção das cartas de setup (altura ÷ largura): a mesma da carta no estilo novo.
+const double proporcaoCartaSetup = proporcaoCartaNova;
 
 const _verde = Color(0xFF26D07C);
 const _vermelho = Color(0xFFFF4D6D);
-
-Color _hex(Object? v, [Color padrao = const Color(0xFF8FB4F0)]) {
-  final m = RegExp(r'^#([0-9a-fA-F]{6})$').firstMatch('$v');
-  return m == null ? padrao : Color(0xFF000000 | int.parse(m.group(1)!, radix: 16));
-}
 
 /// Texto que escolhe sozinho o maior tamanho de letra (entre [max] e [min]) em que cabe na caixa, em até [maxLines] linhas.
 class TextoAjustado extends StatelessWidget {
@@ -71,97 +66,16 @@ class TextoUmaLinha extends StatelessWidget {
       );
 }
 
-/// Uma face da carta de setup: a arte (frente ou verso, na cor da raridade) com os textos do cadastro por cima e, na frente,
-/// o desenho do padrão. Tudo é medido na arte de 768 x 1108 e escala com [largura]; em cartas pequenas só ficam o desenho e o nome.
+/// Uma face da carta de setup, no estilo novo (moldura azul, hexágono do nível, faixa roxa com o nome).
+/// A frente mostra o desenho do padrão, a descrição e a caixa de baixo (bônus, fragmentos ou liga); o verso, como funciona e o desempenho.
 class CartaSetup extends StatelessWidget {
   const CartaSetup({super.key, required this.setup, required this.largura, this.verso = false});
   final Map<String, dynamic> setup;
   final double largura;
   final bool verso;
 
-  // por enquanto toda carta de setup usa a arte e o rótulo comum (as raridades virão depois)
-  String get _rar => 'comum';
-  Map get _c => (setup['carta'] as Map?) ?? const {};
-  String _t(String k) => '${_c[k] ?? ''}';
-
-  String get _gatilho {
-    final g = _t('gatilho');
-    if (g.isNotEmpty) return g;
-    final r = '${setup['resumo'] ?? ''}';
-    return r.length > 90 ? '${r.substring(0, 87)}…' : r;
-  }
-
   @override
-  Widget build(BuildContext context) {
-    final k = largura / 768;
-    final alt = largura * proporcaoCartaSetup;
-    final (_, clara, _) = coresRaridade[_rar]!;
-    final dpr = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 2;
-    Widget caixa(double x0, double y0, double x1, double y1, Widget f) => Positioned(left: x0 * k, top: y0 * k, width: (x1 - x0) * k, height: (y1 - y0) * k, child: f);
-    final detalhado = largura >= 200;
-    return SizedBox(
-      width: largura,
-      height: alt,
-      child: Stack(children: [
-        Positioned.fill(child: Image.asset('assets/cartas_setup/${verso ? 'verso' : 'frente'}_$_rar.webp', fit: BoxFit.fill, cacheWidth: (largura * dpr).round().clamp(200, 768), filterQuality: FilterQuality.medium)),
-        ...(verso ? _verso(k, clara, caixa) : _frente(k, clara, caixa, detalhado)),
-      ]),
-    );
-  }
-
-  List<Widget> _frente(double k, Color clara, Widget Function(double, double, double, double, Widget) caixa, bool detalhado) {
-    final dir = '${setup['direcao']}';
-    final (dirTxt, dirCor) = switch (dir) { 'venda' => ('▼ Venda', _vermelho), 'ambos' => ('▲▼ Ambos', const Color(0xFFFFD76A)), _ => ('▲ Compra', _verde) };
-    final tipo = '${setup['tipo']}' == 'candle' ? 'Candle' : '${setup['tipo']}' == 'indicador' ? 'Indicador' : 'Método';
-    final alvo = _t('alvo_curto').isEmpty ? 'Alvo' : _t('alvo_curto');
-    final cores = (setup['cores'] as Map?) ?? const {};
-    Widget rotulo(double cx, String t, Color cor) => caixa(cx - 100, 822, cx + 100, 862, Center(child: TextoUmaLinha(t, tamanho: 30 * k, cor: cor, peso: FontWeight.w900)));
-    return [
-      if (detalhado) caixa(200, 70, 560, 126, TextoAjustado([TextSpan(text: 'SETUP · ${rotulosRaridade[_rar]}')], max: 34 * k, min: 12 * k, maxLines: 1, cor: clara, peso: FontWeight.w900)),
-      caixa(95, 215, 685, 525, CustomPaint(painter: IlustracaoSetup('${setup['id']}', _hex(cores['principal']), _hex(cores['brilho'], const Color(0xFFFFD76A))))),
-      caixa(110, 578, 658, 640, TextoAjustado([TextSpan(text: '${setup['nome']}'.toUpperCase())], max: 52 * k, min: 14 * k, maxLines: 1, peso: FontWeight.w900)),
-      if (detalhado) ...[
-        rotulo(180, tipo, Colors.white),
-        rotulo(384, alvo, const Color(0xFFFFD76A)),
-        rotulo(587, dirTxt, dirCor),
-        caixa(110, 900, 658, 980, TextoAjustado([TextSpan(text: '${setup['subtitulo']}')], max: 28 * k, min: 11 * k, maxLines: 2, cor: const Color(0xFFD6E6FF))),
-      ],
-    ];
-  }
-
-  /// Verso: o nome e o ícone do setup, 3 textos curtos (como funciona, quando ativa, saída sugerida) e o quadro SEU DESEMPENHO com 6 espaços. A arte já traz a moldura,
-  /// os títulos e os nomes dos espaços (sem nenhum texto que mude de carta): tudo que muda é escrito aqui. Coordenadas medidas na arte de 768 x 1108.
-  List<Widget> _verso(double k, Color clara, Widget Function(double, double, double, double, Widget) caixa) {
-    if (largura < 200) return const [];
-    final est = (setup['estatisticas'] as Map?) ?? const {};
-    int n(String c) => (est[c] as num?)?.toInt() ?? 0;
-    final taxa = est['taxa'] as num?, ret = est['retorno_medio'] as num?, lucro = est['lucro_total'] as num?, melhor = est['melhor_entrada'] as num?;
-    String pct(num v) => '${v > 0 ? '+' : v < 0 ? '−' : ''}${v.abs().toStringAsFixed(1).replaceAll('.', ',')}%';
-    String tc(num v) {
-      final inteiro = v.abs().toStringAsFixed(2).split('.');
-      final milhares = inteiro[0].replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
-      return '${v > 0.004 ? '+' : v < -0.004 ? '−' : ''}T\$ $milhares,${inteiro[1]}';
-    }
-
-    Color corDe(num? v) => v == null ? Colors.white : (v > 0 ? _verde : (v < 0 ? _vermelho : Colors.white));
-    Widget valor(double x0, double y0, double x1, double y1, String t, Color cor) => caixa(x0, y0, x1, y1, Center(child: TextoUmaLinha(t, tamanho: 34 * k, cor: cor, peso: FontWeight.w900)));
-    final tipoCandle = '${setup['tipo']}' == 'candle';
-    final quando = '${tipoCandle ? 'Ao fechar o candle do padrão' : 'Ao fechar o candle'} · Região: ${_t('regiao')}';
-    final alvo = _t('alvo_curto').isEmpty ? _t('alvo') : _t('alvo_curto');
-    final saida = 'Stop: ${_t('stop')} | $alvo';
-    return [
-      caixa(203, 58, 560, 108, TextoAjustado([TextSpan(text: '${setup['nome']}'.toUpperCase())], max: 38 * k, min: 14 * k, maxLines: 1, align: TextAlign.left, peso: FontWeight.w900)),
-      caixa(157, 236, 705, 292, TextoAjustado([TextSpan(text: _gatilho)], max: 23 * k, min: 10 * k, maxLines: 2, align: TextAlign.left)),
-      caixa(157, 356, 697, 398, TextoAjustado([TextSpan(text: quando)], max: 23 * k, min: 10 * k, maxLines: 2, align: TextAlign.left)),
-      caixa(157, 455, 697, 497, TextoAjustado([TextSpan(text: saida)], max: 23 * k, min: 10 * k, maxLines: 2, align: TextAlign.left)),
-      valor(55, 650, 374, 708, '${n('ativacoes')}', Colors.white),
-      valor(394, 650, 715, 708, '${n('entradas')}', Colors.white),
-      valor(55, 780, 374, 836, taxa == null ? '—' : '${taxa.toInt()}%', taxa == null ? Colors.white : (taxa >= 50 ? _verde : _vermelho)),
-      valor(394, 780, 715, 836, lucro == null ? '—' : tc(lucro), corDe(lucro)),
-      valor(55, 910, 374, 966, ret == null ? '—' : pct(ret), corDe(ret)),
-      valor(394, 910, 715, 966, melhor == null ? '—' : tc(melhor), corDe(melhor)),
-    ];
-  }
+  Widget build(BuildContext context) => verso ? CartaNovaVerso(setup: setup, largura: largura) : CartaNova.doSetup(setup, largura);
 }
 
 /// Detector de "segurar": só dispara depois de [duracao] com o dedo parado em cima, mostrando uma barrinha que enche enquanto isso. Mexer o dedo (rolar a tela)
@@ -397,7 +311,7 @@ class IlustracaoSetup extends CustomPainter {
       p.paint(c, Offset(al == TextAlign.right ? x - p.width : x, yy));
     }
 
-    void linha(double v, String rot, {bool tracejada = true, Color? col}) {
+    void linha(double v, String rot, {bool tracejada = true, Color? col, bool esquerda = false}) {
       final yy = y(v);
       final p = Paint()
         ..color = (col ?? brilho).withValues(alpha: .9)
@@ -409,7 +323,7 @@ class IlustracaoSetup extends CustomPainter {
       } else {
         c.drawLine(Offset(x0, yy), Offset(x0 + larg, yy), p);
       }
-      texto(rot, x0 + larg, yy - s.height * 0.11, al: TextAlign.right, c0: col ?? brilho);
+      esquerda ? texto(rot, x0, yy + s.height * 0.02, c0: col ?? brilho) : texto(rot, x0 + larg, yy - s.height * 0.11, al: TextAlign.right, c0: col ?? brilho);
     }
 
     void desenhaVela(int i, {bool destaque = false}) {
@@ -510,7 +424,7 @@ class IlustracaoSetup extends CustomPainter {
 
     switch (id) {
       case 'engolfo_alta':
-        linha(34, 'Suporte');
+        linha(34, 'Suporte', esquerda: true);
         for (var i = 0; i < n; i++) {
           desenhaVela(i);
         }

@@ -254,14 +254,11 @@ class _ColecaoTelaState extends State<ColecaoTela> {
         child: Column(children: [
           Stack(clipBehavior: Clip.none, children: [
             Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: s['equipado'] == true ? const Color(0xFF2EE59D) : _ouro, width: 2.5),
-                boxShadow: [BoxShadow(color: (s['equipado'] == true ? const Color(0xFF2EE59D) : _ouro).withValues(alpha: .35), blurRadius: 10)],
-              ),
-              child: ClipRRect(borderRadius: BorderRadius.circular(10), child: SetupCarta(setup: s, largura: w - 5)),
+              decoration: s['equipado'] == true
+                  ? BoxDecoration(borderRadius: BorderRadius.circular(14), boxShadow: [BoxShadow(color: const Color(0xFF2EE59D).withValues(alpha: .55), blurRadius: 14)])
+                  : null,
+              child: SetupCarta(setup: s, largura: w),
             ),
-            Positioned(left: -6, top: -6, child: _selo(nv)),
             if (s['equipado'] == true)
               Positioned(
                 right: 4,
@@ -274,8 +271,6 @@ class _ColecaoTelaState extends State<ColecaoTela> {
               ),
           ]),
           const SizedBox(height: 4),
-          Text('${s['nome']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
-          const SizedBox(height: 3),
           Container(
             width: w,
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
@@ -295,18 +290,6 @@ class _ColecaoTelaState extends State<ColecaoTela> {
     );
   }
 
-  Widget _selo(int nv) => Container(
-        width: 30,
-        height: 30,
-        alignment: Alignment.center,
-        decoration: const ShapeDecoration(
-          shape: StarBorder.polygon(sides: 6, pointRounding: .3),
-          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFC07BFF), Color(0xFF6A2FC8)]),
-          shadows: [BoxShadow(color: Color(0x99000000), blurRadius: 4, offset: Offset(0, 2))],
-        ),
-        child: Text('$nv', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white, height: 1.1)),
-      );
-
   Widget _bloqueada(Map<String, dynamic> b, double w) {
     final aberto = b['aberto'] == true;
     final frag = ((b['frag'] as num?) ?? 0).toInt(), custo = ((b['custo'] as num?) ?? 1).toInt();
@@ -317,13 +300,11 @@ class _ColecaoTelaState extends State<ColecaoTela> {
         Stack(alignment: Alignment.center, children: [
           ColorFiltered(
             colorFilter: const ColorFilter.matrix([.3, .3, .3, 0, 0, .3, .3, .3, 0, 0, .3, .3, .3, 0, 0, 0, 0, 0, .8, 0]),
-            child: ClipRRect(borderRadius: BorderRadius.circular(10), child: SetupCarta(setup: b, largura: w)),
+            child: SetupCarta(setup: b, largura: w),
           ),
           if (!aberto) const Icon(Icons.lock_rounded, color: Colors.white, size: 34),
         ]),
         const SizedBox(height: 4),
-        Text('${b['nome']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w900, fontSize: 13)),
-        const SizedBox(height: 3),
         aberto
             ? BarraFragmentos(frag: frag, custo: custo, de: frag, altura: 14)
             : Text('Liga ${b['liga_nome'] ?? ''}', style: const TextStyle(color: Color(0xFFFF8AE2), fontWeight: FontWeight.w800, fontSize: 12)),

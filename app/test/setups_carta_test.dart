@@ -15,7 +15,7 @@ void main() {
         };
         await t.pumpWidget(MaterialApp(home: Scaffold(body: Center(child: SetupCarta(setup: s, largura: largura)))));
         expect(tester(t), isNull);
-        expect(find.text('TURTLE TRADING', findRichText: true), findsOneWidget);          // o nome vem do cadastro; o resto tem reserva
+        expect(find.text('Turtle Trading', findRichText: true), findsOneWidget);          // o nome vem do cadastro; o resto tem reserva
       });
     }
   }

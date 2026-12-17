@@ -44,6 +44,22 @@ const _destaques = {
 /// Tudo é desenhado em código numa base de 300 x 450 e escala com [largura].
 class CartaNova extends StatelessWidget {
   const CartaNova({super.key, required this.setup, required this.largura, this.nivel, this.rodape});
+
+  /// Monta a carta a partir do que o servidor manda: com nível (carta do jogador) mostra o bônus;
+  /// bloqueada pela liga mostra o cadeado; liberada sem ser dela mostra os fragmentos.
+  factory CartaNova.doSetup(Map<String, dynamic> s, double largura) {
+    final nv = (s['nivel'] as num?)?.toInt();
+    RodapeCarta? r;
+    if (nv != null) {
+      r = RodapeBonus(nv);
+    } else if (s['aberto'] == false) {
+      r = RodapeLiga('${s['liga_nome'] ?? ''}');
+    } else if (s['custo'] is num && (s['custo'] as num) > 0) {
+      r = RodapeFragmentos(((s['frag'] as num?) ?? 0).toInt(), (s['custo'] as num).toInt());
+    }
+    return CartaNova(setup: s, largura: largura, nivel: nv, rodape: r);
+  }
+
   final Map<String, dynamic> setup;
   final double largura;
   final int? nivel;
@@ -79,6 +95,12 @@ class CartaNova extends StatelessWidget {
     final cores = (setup['cores'] as Map?) ?? const {};
     Widget em(double x0, double y0, double x1, double y1, Widget f) => Positioned(left: x0 * k, top: y0 * k, width: (x1 - x0) * k, height: (y1 - y0) * k, child: f);
     final tipo = switch ('${setup['tipo']}') { 'candle' => 'CANDLE', 'indicador' => 'INDICADOR', _ => 'ESTRATÉGIA' };
+    final (dirTxt, dirCor, dirIcone) = switch ('${setup['direcao']}') {
+      'venda' => ('Venda', const Color(0xFFFF4D6D), Icons.south_rounded),
+      'ambos' => ('Ambos', _amarelo, Icons.swap_vert_rounded),
+      _ => ('Compra', const Color(0xFF26D07C), Icons.north_rounded),
+    };
+    final compacta = largura < 200;
     return SizedBox(
       width: largura,
       height: largura * proporcaoCartaNova,
@@ -115,12 +137,24 @@ class CartaNova extends StatelessWidget {
             child: FittedBox(fit: BoxFit.scaleDown, child: _Contornado('${setup['nome']}', 27 * k)),
           ),
         )),
-        // descrição
-        em(40, 286, 260, 356, Center(
-          child: Text.rich(TextSpan(children: _spans(13.2 * k)), textAlign: TextAlign.center, maxLines: 4, overflow: TextOverflow.ellipsis),
-        )),
-        // caixa de baixo
-        if (rodape != null) em(42, 362, 258, 414, _rodape(k, rodape!)),
+        if (compacta) ...[
+          // carta pequena: só o tipo e o sentido, em letra grande
+          em(36, 290, 264, 410, Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            FittedBox(fit: BoxFit.scaleDown, child: Text(tipo, style: TextStyle(fontSize: 30 * k, fontWeight: FontWeight.w900, color: const Color(0xFFC9D6FF), letterSpacing: 1 * k))),
+            SizedBox(height: 8 * k),
+            FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(dirIcone, size: 34 * k, color: dirCor),
+              Text(dirTxt, style: TextStyle(fontSize: 34 * k, fontWeight: FontWeight.w900, color: dirCor)),
+            ])),
+          ])),
+        ] else ...[
+          // descrição
+          em(40, 286, 260, rodape == null ? 410 : 356, Center(
+            child: Text.rich(TextSpan(children: _spans(13.2 * k)), textAlign: TextAlign.center, maxLines: rodape == null ? 6 : 4, overflow: TextOverflow.ellipsis),
+          )),
+          // caixa de baixo
+          if (rodape != null) em(42, 362, 258, 414, _rodape(k, rodape!)),
+        ],
         // hexágono com o nível
         if (nivel != null) em(-2, -4, 78, 76, CustomPaint(painter: _Hexagono(k), child: Center(child: Padding(padding: EdgeInsets.only(top: 2 * k), child: _Contornado('$nivel', 40 * k))))),
       ]),
@@ -190,11 +224,13 @@ class _Contornado extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final base = TextStyle(fontSize: f, fontWeight: FontWeight.w900, height: 1.0, letterSpacing: -0.3);
-    return Stack(children: [
-      Text(t, maxLines: 1, style: base.copyWith(foreground: Paint()..style = PaintingStyle.stroke..strokeWidth = f * 0.16..strokeJoin = StrokeJoin.round..color = const Color(0xFF2A0E5C))),
-      Text(t, maxLines: 1, style: base.copyWith(color: Colors.white, shadows: [Shadow(color: const Color(0xFF1A0640), offset: Offset(0, f * 0.07))])),
-    ]);
+    // contorno feito com sombras em volta (um Text só)
+    final w = f * 0.075;
+    const escuro = Color(0xFF2A0E5C);
+    return Text(t, maxLines: 1, style: TextStyle(fontSize: f, fontWeight: FontWeight.w900, height: 1.0, letterSpacing: -0.3, color: Colors.white, shadows: [
+      for (var i = 0; i < 12; i++) Shadow(color: escuro, offset: Offset(w * cos(i * pi / 6), w * sin(i * pi / 6))),
+      Shadow(color: const Color(0xFF1A0640), offset: Offset(0, f * 0.1)),
+    ]));
   }
 }
 
@@ -211,8 +247,9 @@ class _Cadeado extends StatelessWidget {
 
 /// Moldura: brilho azul por fora, aro azul em degradê, fundo escuro roxo por dentro.
 class _Moldura extends CustomPainter {
-  _Moldura(this.k);
+  _Moldura(this.k, {this.verso = false});
   final double k;
+  final bool verso;
 
   @override
   void paint(Canvas c, Size s) {
@@ -222,6 +259,7 @@ class _Moldura extends CustomPainter {
     final dentro = r.deflate(7 * k);
     c.drawRRect(dentro, Paint()..color = const Color(0xFF1B2266));
     c.drawRRect(dentro, Paint()..style = PaintingStyle.stroke..strokeWidth = 2 * k..color = const Color(0xFF0E1440));
+    if (verso) return;
     // painel da descrição
     final painel = RRect.fromRectAndRadius(Rect.fromLTRB(28 * k, 262 * k, s.width - 28 * k, s.height - 24 * k), Radius.circular(12 * k));
     c.drawRRect(painel, Paint()..color = const Color(0xFF181C40));
@@ -234,7 +272,7 @@ class _Moldura extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Moldura o) => o.k != k;
+  bool shouldRepaint(_Moldura o) => o.k != k || o.verso != verso;
 }
 
 /// Fundo da janela: azul profundo, grade em perspectiva e feixes de luz na diagonal.
@@ -317,4 +355,86 @@ class _Hexagono extends CustomPainter {
 
   @override
   bool shouldRepaint(_Hexagono o) => o.k != k;
+}
+
+/// Verso no estilo novo: a faixa com o nome, como a carta funciona (gatilho, quando ativa, saída) e o quadro SEU DESEMPENHO.
+class CartaNovaVerso extends StatelessWidget {
+  const CartaNovaVerso({super.key, required this.setup, required this.largura});
+  final Map<String, dynamic> setup;
+  final double largura;
+
+  static const _verde = Color(0xFF26D07C), _vermelho = Color(0xFFFF4D6D);
+
+  @override
+  Widget build(BuildContext context) {
+    final k = largura / 300;
+    final c = (setup['carta'] as Map?) ?? const {};
+    String t(String x) => '${c[x] ?? ''}';
+    Widget em(double x0, double y0, double x1, double y1, Widget f) => Positioned(left: x0 * k, top: y0 * k, width: (x1 - x0) * k, height: (y1 - y0) * k, child: f);
+    final est = (setup['estatisticas'] as Map?) ?? const {};
+    int n(String x) => (est[x] as num?)?.toInt() ?? 0;
+    final taxa = est['taxa'] as num?, ret = est['retorno_medio'] as num?, lucro = est['lucro_total'] as num?, melhor = est['melhor_entrada'] as num?;
+    String pct(num v) => '${v > 0 ? '+' : v < 0 ? '−' : ''}${v.abs().toStringAsFixed(1).replaceAll('.', ',')}%';
+    String tc(num v) {
+      final p = v.abs().toStringAsFixed(2).split('.');
+      final mil = p[0].replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
+      return '${v > 0.004 ? '+' : v < -0.004 ? '−' : ''}T\$ $mil,${p[1]}';
+    }
+
+    Color corDe(num? v) => v == null ? Colors.white : (v > 0 ? _verde : (v < 0 ? _vermelho : Colors.white));
+    var gatilho = t('gatilho');
+    if (gatilho.isEmpty) gatilho = '${setup['resumo'] ?? ''}';
+    final quando = '${'${setup['tipo']}' == 'candle' ? 'Ao fechar o candle do padrão' : 'Ao fechar o candle'} · Região: ${t('regiao')}';
+    final alvo = t('alvo_curto').isEmpty ? t('alvo') : t('alvo_curto');
+
+    Widget bloco(String titulo, String texto) => Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Text(titulo, style: TextStyle(fontSize: 9.5 * k, fontWeight: FontWeight.w900, color: const Color(0xFFB57BFF), letterSpacing: .8 * k)),
+          SizedBox(height: 2 * k),
+          Text(texto, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12 * k, fontWeight: FontWeight.w600, color: const Color(0xFFDCE4FF), height: 1.15)),
+        ]);
+    Widget quadro(String rot, String valor, Color cor) => Container(
+          decoration: BoxDecoration(color: const Color(0xFF14183A), borderRadius: BorderRadius.circular(10 * k), border: Border.all(color: const Color(0xFF4B45D6), width: 1.6 * k)),
+          padding: EdgeInsets.symmetric(horizontal: 6 * k, vertical: 1 * k),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(rot, style: TextStyle(fontSize: 9.5 * k, fontWeight: FontWeight.w600, color: const Color(0xFFAAB6E8))))),
+            Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(valor, style: TextStyle(fontSize: 17 * k, fontWeight: FontWeight.w900, color: cor)))),
+          ]),
+        );
+    final quadros = [
+      ('Ativações', '${n('ativacoes')}', Colors.white),
+      ('Entradas', '${n('entradas')}', Colors.white),
+      ('Acerto', taxa == null ? '—' : '${taxa.toInt()}%', taxa == null ? Colors.white : (taxa >= 50 ? _verde : _vermelho)),
+      ('Lucro total', lucro == null ? '—' : tc(lucro), corDe(lucro)),
+      ('Retorno médio', ret == null ? '—' : pct(ret), corDe(ret)),
+      ('Melhor entrada', melhor == null ? '—' : tc(melhor), corDe(melhor)),
+    ];
+    return SizedBox(
+      width: largura,
+      height: largura * proporcaoCartaNova,
+      child: Stack(children: [
+        Positioned.fill(child: CustomPaint(painter: _Moldura(k, verso: true))),
+        em(6, 26, 294, 74, CustomPaint(
+          painter: _Faixa(k),
+          child: Padding(padding: EdgeInsets.symmetric(horizontal: 26 * k, vertical: 6 * k), child: FittedBox(fit: BoxFit.scaleDown, child: _Contornado('${setup['nome']}', 24 * k))),
+        )),
+        if (largura >= 200) ...[
+          em(30, 84, 270, 232, Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+            bloco('COMO FUNCIONA', gatilho),
+            bloco('QUANDO ATIVA', quando),
+            bloco('SAÍDA', 'Stop: ${t('stop')} | $alvo'),
+          ])),
+          em(30, 238, 270, 258, Center(child: Text('SEU DESEMPENHO', style: TextStyle(fontSize: 12 * k, fontWeight: FontWeight.w900, color: _amarelo, letterSpacing: 1 * k)))),
+          em(28, 260, 272, 426, GridView.count(
+            crossAxisCount: 2,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.zero,
+            mainAxisSpacing: 6 * k,
+            crossAxisSpacing: 6 * k,
+            childAspectRatio: 2.55,
+            children: [for (final (r, v, cor) in quadros) quadro(r, v, cor)],
+          )),
+        ],
+      ]),
+    );
+  }
 }

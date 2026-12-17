@@ -68,7 +68,7 @@ void main() {
     }
     expect(find.text('Trade Battle'), findsWidgets);      // também aparece no cartão de "Jogos e rankings"
     expect(find.text('Ticker Battle'), findsNothing);
-    expect(find.text('MARTELO', findRichText: true), findsOneWidget);
+    expect(find.text('Martelo', findRichText: true), findsOneWidget);
     expect(t.takeException(), isNull);
     await _mostra(t, completo, const Size(390, 844));
     expect(find.text('🏆 Vitrine'), findsNothing);
