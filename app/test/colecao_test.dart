@@ -128,6 +128,37 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('deck fixo no alto, Sugestão monta o deck com as melhores e Encontradas/Não encontradas', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final api = _Api();
+    await t.pumpWidget(MaterialApp(home: ColecaoTela(api: api)));
+    await t.pump(const Duration(seconds: 2));
+    await t.pump(const Duration(seconds: 2));
+    expect(find.byKey(const Key('deck_fixo')), findsOneWidget);
+    final y0 = t.getTopLeft(find.byKey(const Key('deck_candle'))).dy;
+    await t.drag(find.byKey(const Key('troca_ind_ifr')), const Offset(0, -300));
+    await t.pump(const Duration(milliseconds: 500));
+    expect(t.getTopLeft(find.byKey(const Key('deck_candle'))).dy, y0);          // a coleção rolou, o deck ficou parado
+    await t.tap(find.byKey(const Key('sugestao')));                              // IFR (nível 5) é melhor que Cruzamento de Médias (nível 2)
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    expect(api.chamadas, ['/setups/equipar {id: ind_ifr}']);
+    expect(find.byKey(const Key('deck_indicador')), findsOneWidget);
+    await t.tap(find.byKey(const Key('sugestao')));                              // já está montado: não chama de novo
+    await t.pump(const Duration(seconds: 1));
+    expect(api.chamadas.length, 1);
+
+    await t.tap(find.byKey(const Key('aba_colecao_1')));
+    await t.pump(const Duration(seconds: 2));
+    await t.scrollUntilVisible(find.text('Não encontradas'), 200, scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first);
+    expect(find.text('Não encontradas'), findsOneWidget);
+    expect(find.text('Para liberar'), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
   setUpAll(() async {
     final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     for (final c in ['xyz.luan/audioplayers.global', 'xyz.luan/audioplayers']) {

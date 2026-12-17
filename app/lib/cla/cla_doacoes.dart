@@ -173,25 +173,46 @@ class _ClaDoacoesState extends State<ClaDoacoes> {
     ]);
   }
 
-  Widget _pedido(Map<String, dynamic> p) {
+  Widget _pedido(Map<String, dynamic> p) => CartaoPedido(
+        p: p,
+        nome: _nome(p['de'] as String),
+        doando: _doando.contains(p['id']),
+        maisUm: _maisUm[p['id']],
+        aoDoar: () => _doar(p),
+      );
+}
+
+/// Um pedido de fragmentos (na tela de doações e dentro do chat do clã): a carta, a barra do que já chegou e o botão DOAR.
+class CartaoPedido extends StatelessWidget {
+  const CartaoPedido({super.key, required this.p, required this.nome, this.doando = false, this.maisUm, this.aoDoar, this.compacto = false});
+  final Map<String, dynamic> p;
+  final String nome;
+  final bool doando;
+  final int? maisUm;
+  final VoidCallback? aoDoar;
+  final bool compacto;
+
+  @override
+  Widget build(BuildContext context) {
     final id = p['id'] as String;
     final rec = (p['rec'] as num?)?.toInt() ?? 0, mx = (p['max'] as num?)?.toInt() ?? 1, tenho = (p['tenho'] as num?)?.toInt() ?? 0;
     final cheio = rec >= mx, meu = p['meu'] == true;
     final carta = ((p['carta'] as Map?) ?? {'id': p['sid'], 'nome': p['nome'], 'raridade': p['raridade'], 'tipo': p['tipo']}).cast<String, dynamic>();
+    final larg = compacto ? 54.0 : 74.0;
     return ClaPainel(
       key: Key('pedido_$id'),
-      padding: const EdgeInsets.all(10),
+      padding: EdgeInsets.all(compacto ? 8 : 10),
       child: Row(children: [
-        SizedBox(width: 74, child: SetupCarta(setup: carta, largura: 74)),
+        SizedBox(width: larg, child: SetupCarta(setup: carta, largura: larg)),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(meu ? 'Você pediu' : '${_nome(p['de'] as String)} pede', style: const TextStyle(color: ClaCores.texto2, fontSize: 12.5, fontWeight: FontWeight.w700)),
-            Text('${p['nome'] ?? p['sid']}', style: const TextStyle(color: ClaCores.texto, fontWeight: FontWeight.w900, fontSize: 16)),
+            Text(meu ? 'Você pediu' : '$nome pede', style: const TextStyle(color: ClaCores.texto2, fontSize: 12.5, fontWeight: FontWeight.w700)),
+            Text('${p['nome'] ?? p['sid']}', style: TextStyle(color: ClaCores.texto, fontWeight: FontWeight.w900, fontSize: compacto ? 14.5 : 16)),
             const SizedBox(height: 6),
             Stack(clipBehavior: Clip.none, children: [
-              BarraFragmentos(frag: rec, custo: mx, de: max(0, rec - 1), altura: 16),
-              if (_maisUm[id] != null) Positioned(right: 0, top: -6, child: _MaisUm(key: ValueKey('${id}_${_maisUm[id]}'))),
+              BarraFragmentos(frag: rec, custo: mx, de: max(0, rec - 1), altura: compacto ? 14 : 16),
+              if (maisUm != null) Positioned(right: 0, top: -6, child: _MaisUm(key: ValueKey('${id}_$maisUm'))),
             ]),
             const SizedBox(height: 4),
             Text(cheio ? 'Pedido completo! 🎉' : (meu ? 'Esperando o clã doar…' : 'Você tem $tenho fragmento${tenho == 1 ? '' : 's'} desta carta'),
@@ -201,10 +222,10 @@ class _ClaDoacoesState extends State<ClaDoacoes> {
         if (!meu && !cheio) ...[
           const SizedBox(width: 8),
           Pressionavel(
-            aoTocar: tenho > 0 && !_doando.contains(id) ? () => _doar(p) : null,
+            aoTocar: tenho > 0 && !doando ? aoDoar : null,
             child: Container(
               key: Key('doar_$id'),
-              width: 76,
+              width: compacto ? 66 : 76,
               height: 44,
               alignment: Alignment.center,
               decoration: BoxDecoration(
@@ -216,7 +237,7 @@ class _ClaDoacoesState extends State<ClaDoacoes> {
                 border: Border.all(color: tenho > 0 ? const Color(0xFFB4FFD3) : Colors.white24, width: 1.5),
                 boxShadow: tenho > 0 ? const [BoxShadow(color: Color(0x553DDC84), blurRadius: 10)] : null,
               ),
-              child: _doando.contains(id)
+              child: doando
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
                   : const Text('DOAR', style: TextStyle(fontFamily: 'Baloo2', fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white)),
             ),

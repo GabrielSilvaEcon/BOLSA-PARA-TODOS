@@ -388,6 +388,39 @@ void main() {
       expect(api.quantas('GET /clas/c1/chat'), antes + 1);
     });
 
+    testWidgets('pedidos de fragmentos aparecem no meio do chat, na hora certa, com DOAR ali mesmo', (t) async {
+      Map<String, dynamic> pedido(int rec) => {
+            'pedidos': [
+              {'id': 'p1', 'de': 'bia@x', 'meu': false, 'sid': 'martelo', 'nome': 'Martelo', 'raridade': 'comum', 'tipo': 'candle', 'rec': rec, 'max': 10, 'tenho': 3, 'desde': '2026-03-01T10:00:05.000Z'},
+            ],
+          };
+      final api = ApiFalsa({
+        'GET /clas/c1/chat': (_) => resp([msg('1', 'bia@x', 'Bom dia', '2026-03-01T10:00:00.000Z'), msg('2', 'caio@x', 'Doem aí!', '2026-03-01T10:00:09.000Z')]),
+        'GET /clas/c1/pedidos': (_) => pedido(2),
+        'POST /clas/c1/doar': (_) => pedido(3),
+      });
+      await montar(t, ClaChat(api: ClaApi(api), clanId: 'c1', eu: 'ana@x', nomes: const {'bia@x': 'Bia'}, pedidos: true));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('Bia pede'), findsOneWidget);
+      final yBom = t.getTopLeft(find.text('Bom dia')).dy, yPed = t.getTopLeft(find.text('Bia pede')).dy, yDoem = t.getTopLeft(find.text('Doem aí!')).dy;
+      expect(yBom < yPed && yPed < yDoem, isTrue);                                // entre as mensagens, pela hora do pedido
+      await t.tap(find.byKey(const Key('doar_p1')));
+      await t.pump(const Duration(milliseconds: 300));
+      await t.pump(const Duration(seconds: 1));
+      expect(api.corpos[api.chamadas.indexOf('POST /clas/c1/doar')], {'para': 'bia@x', 'pedido': 'p1'});
+      expect(find.text('3 / 10'), findsOneWidget);
+      expect(find.byKey(const Key('chat_pedir')), findsOneWidget);
+      await t.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('conversa privada e chat sem pedidos não consultam os pedidos', (t) async {
+      final api = ApiFalsa({'GET /clas/c1/chat': (_) => resp([])});
+      await montar(t, ClaChat(api: ClaApi(api), clanId: 'c1', eu: 'ana@x'));
+      await t.pump(const Duration(seconds: 31));
+      expect(api.quantas('GET /clas/c1/pedidos'), 0);
+      expect(find.byKey(const Key('chat_pedir')), findsNothing);
+    });
+
     testWidgets('enviar usa chave e limpa o campo; erro do servidor (ex.: silenciado) aparece e mantém o texto', (t) async {
       var ok = false;
       final api = ApiFalsa({
@@ -827,6 +860,23 @@ void main() {
       expect(t.takeException(), isNull);
       expect(find.byType(BandeiraClan), findsOneWidget);
       expect(find.byType(BrasaoClan), findsWidgets);
+    });
+
+    testWidgets('início com clã: topo com pontos de guerra, online agora e pedidos para doar', (t) async {
+      final api = ApiFalsa({
+        'GET /clas/meu': (_) => {'cla': detalheCla(), 'convites': []},
+        'GET /clas/c1/pedidos': (_) => {'pedidos': [
+              {'id': 'p1', 'de': 'bia@x', 'meu': false, 'rec': 2, 'max': 10},
+              {'id': 'p2', 'de': 'caio@x', 'meu': false, 'rec': 10, 'max': 10},
+              {'id': 'p3', 'de': 'ana@x', 'meu': true, 'rec': 0, 'max': 10},
+            ]},
+      });
+      await montar(t, ClaInicio(api: api), tela: const Size(390, 900));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(find.descendant(of: find.byKey(const Key('cla_pontos')), matching: find.text('130')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('cla_online')), matching: find.text('2/3')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('cla_pedidos')), matching: find.text('1')), findsOneWidget);   // só o da Bia: o meu não conta e o cheio já fechou
+      await t.pump(const Duration(seconds: 1));
     });
 
     testWidgets('início com clã: cartão traz o castelo, também em 320 px com fonte 1,3×', (t) async {

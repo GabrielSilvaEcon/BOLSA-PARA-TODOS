@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../som.dart';
 import 'cla_api.dart';
+import 'cla_doacoes.dart' show CartaoPedido, ClaDoacoes;
 import 'cla_chat_controle.dart';
 import 'cla_tema.dart';
 
 /// Chat do clã (geral ou privado). Consulta a cada 5 s só com a tela à frente e o app aberto; envia com `chave` (toque duplo não duplica); rolar para cima pagina.
 class ClaChat extends StatefulWidget {
-  const ClaChat({super.key, required this.api, required this.clanId, required this.eu, this.com, this.titulo, this.moderador = false, this.nomes = const {}, this.embutido = false});
+  const ClaChat({super.key, required this.api, required this.clanId, required this.eu, this.com, this.titulo, this.moderador = false, this.nomes = const {}, this.embutido = false, this.pedidos = false});
   final ClaApi api;
   final String clanId;
   final String eu;
@@ -15,6 +17,7 @@ class ClaChat extends StatefulWidget {
   final bool moderador;
   final Map<String, String> nomes; // e-mail → nome (já vem do detalhe do clã)
   final bool embutido; // dentro de outra tela (a do clã): sem barra de título própria
+  final bool pedidos; // mostra os pedidos de fragmentos do clã no meio das mensagens, com o botão DOAR ali mesmo
 
   @override
   State<ClaChat> createState() => _ClaChatState();
@@ -31,6 +34,46 @@ class _ClaChatState extends State<ClaChat> {
   String? _erro;
   String? _erroEnvio; // erro do último envio, em faixa acima do campo (um aviso flutuante cobriria o botão de enviar)
   String? _chaveEnvio;
+  List<Map<String, dynamic>> _pedidos = const [];
+  int _tickPedidos = 0;
+  final _doando = <String>{};
+  final _maisUm = <String, int>{};
+
+  bool get _comPedidos => widget.pedidos && widget.com == null;
+
+  Future<void> _lerPedidos() async {
+    if (!_comPedidos) return;
+    try {
+      _aplicarPedidos(await widget.api.api.get('/clas/${widget.clanId}/pedidos'));
+    } catch (_) {}      // os pedidos são um extra do chat: se falharem, as mensagens seguem
+  }
+
+  void _aplicarPedidos(Map<String, dynamic> r) {
+    if (!mounted) return;
+    setState(() => _pedidos = ((r['pedidos'] as List?) ?? const []).whereType<Map>().map((m) => m.cast<String, dynamic>()).toList());
+  }
+
+  Future<void> _doar(Map<String, dynamic> p) async {
+    final id = p['id'] as String;
+    if (_doando.contains(id)) return;
+    setState(() => _doando.add(id));
+    try {
+      final r = await widget.api.api.post('/clas/${widget.clanId}/doar', {'para': p['de'], 'pedido': id});
+      Som.tocar('moeda');
+      _maisUm[id] = (_maisUm[id] ?? 0) + 1;
+      _aplicarPedidos(r);
+    } catch (e) {
+      Som.tocar('erro');
+      if (mounted) aviso(context, e.toString(), erro: true);
+    } finally {
+      if (mounted) setState(() => _doando.remove(id));
+    }
+  }
+
+  Future<void> _abrirDoacoes() async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ClaDoacoes(api: widget.api.api, clanId: widget.clanId, nomes: widget.nomes)));
+    _lerPedidos();
+  }
 
   Future<Map<String, dynamic>> _buscar({String? depois, String? antes}) =>
       widget.com == null ? widget.api.chat(widget.clanId, depois: depois, antes: antes) : widget.api.privada(widget.clanId, widget.com!, depois: depois, antes: antes);
@@ -55,6 +98,7 @@ class _ClaChatState extends State<ClaChat> {
         _erro = null;
       });
       _poll.iniciar();
+      _lerPedidos();
     } catch (e) {
       if (mounted) setState(() {
         _carregando = false;
@@ -67,6 +111,7 @@ class _ClaChatState extends State<ClaChat> {
     final r = await _buscar(depois: _e.cursor);
     if (!mounted) return null;
     if (r['limitado'] != true && _e.aplicar(r) > 0) setState(() {});
+    if (_comPedidos && ++_tickPedidos % 6 == 0) _lerPedidos();      // os pedidos mudam devagar: 1 consulta a cada ~30 s
     return Duration(milliseconds: _e.proximoMs);
   }
 
@@ -150,7 +195,10 @@ class _ClaChatState extends State<ClaChat> {
 
   @override
   Widget build(BuildContext context) {
-    final msgs = _e.itens.reversed.toList(); // lista invertida: a mais nova fica embaixo e a rolagem começa nela
+    // lista invertida: a mais nova fica embaixo e a rolagem começa nela. Os pedidos de fragmentos entram no meio, pela hora em que foram feitos.
+    final msgs = [..._e.itens, for (final p in _pedidos) {...p, '_pedido': true, 'em': p['desde']}];
+    if (_pedidos.isNotEmpty) msgs.sort((a, b) => '${a['em'] ?? ''}'.compareTo('${b['em'] ?? ''}'));
+    final lista = msgs.reversed.toList();
     final corpo = Column(children: [
         Expanded(
           child: ClaEstado(
@@ -163,15 +211,22 @@ class _ClaChatState extends State<ClaChat> {
               });
               _inicio();
             },
-            vazio: msgs.isEmpty && !_carregando && _erro == null ? 'Nenhuma mensagem ainda. Diga olá!' : null,
+            vazio: lista.isEmpty && !_carregando && _erro == null ? 'Nenhuma mensagem ainda. Diga olá!' : null,
             child: ListView.builder(
               controller: _rolagem,
               reverse: true,
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-              itemCount: msgs.length + (_e.temMaisAntigas ? 1 : 0),
+              itemCount: lista.length + (_e.temMaisAntigas ? 1 : 0),
               itemBuilder: (c, i) {
-                if (i >= msgs.length) return const Padding(padding: EdgeInsets.all(12), child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: ClaCores.ouro))));
-                final m = msgs[i];
+                if (i >= lista.length) return const Padding(padding: EdgeInsets.all(12), child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: ClaCores.ouro))));
+                final m = lista[i];
+                if (m['_pedido'] == true) {
+                  return Padding(
+                    key: ValueKey('chat_pedido_${m['id']}'),
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: CartaoPedido(p: m, nome: _nome(m['de'] as String), compacto: true, doando: _doando.contains(m['id']), maisUm: _maisUm[m['id']], aoDoar: () => _doar(m)),
+                  );
+                }
                 final meu = m['de'] == widget.eu;
                 return _Balao(key: ValueKey(m['id']), m: m, meu: meu, nome: _nome(m['de'] as String), aoSegurar: () => _acoes(m));
               },
@@ -184,6 +239,18 @@ class _ClaChatState extends State<ClaChat> {
           padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
           decoration: const BoxDecoration(color: ClaCores.painel, border: Border(top: BorderSide(color: ClaCores.borda))),
           child: Row(children: [
+            if (_comPedidos)
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: IconButton(
+                  key: const Key('chat_pedir'),
+                  tooltip: 'Pedir fragmentos ao clã',
+                  onPressed: _abrirDoacoes,
+                  visualDensity: VisualDensity.compact,
+                  style: IconButton.styleFrom(backgroundColor: const Color(0xFF15924E), foregroundColor: Colors.white),
+                  icon: const Icon(Icons.back_hand_rounded),
+                ),
+              ),
             Expanded(
               child: TextField(
                 controller: _texto,

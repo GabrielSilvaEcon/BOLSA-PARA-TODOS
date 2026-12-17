@@ -37,9 +37,12 @@ void main() {
     expect(find.textContaining('umas 8 vitórias'), findsOneWidget);
     expect(find.textContaining('3 vitórias, 1 derrota · saldo +70 🏆'), findsOneWidget);
     expect(find.text('+32'), findsOneWidget);
+    await t.scrollUntilVisible(find.byKey(const Key('trilha_voce')), 200);
+    expect(find.text('VOCÊ · 160 🏆'), findsOneWidget);                         // o degrau atual (Bronze) marca você e a barra até a Prata
     expect(find.text('Lenda'), findsOneWidget);
     expect(find.text('200 TC'), findsOneWidget);
-    await t.ensureVisible(find.text('⚔️ Jogar online e subir'));
+    expect(t.getTopLeft(find.byKey(const Key('trilha_5'))).dy < t.getTopLeft(find.byKey(const Key('trilha_0'))).dy, isTrue);   // em pé: a Lenda no alto
+    await t.scrollUntilVisible(find.text('⚔️ Jogar online e subir'), 200);
     await t.pump(const Duration(milliseconds: 500));
     await t.tap(find.text('⚔️ Jogar online e subir'));
     expect(jogou, isTrue);

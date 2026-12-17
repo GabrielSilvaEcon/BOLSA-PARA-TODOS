@@ -897,7 +897,7 @@ class DivisoesTela extends StatelessWidget {
                 const SizedBox(height: 18),
                 const Text('SEU CAMINHO ATÉ LENDA', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: _lila, letterSpacing: .5)),
                 const SizedBox(height: 10),
-                _caminho(divs, nivel),
+                _caminho(divs, nivel, tro, pct),
                 if (aoJogar != null) ...[
                   const SizedBox(height: 22),
                   _botaoJogar(),
@@ -1081,22 +1081,97 @@ class DivisoesTela extends StatelessWidget {
     return seq >= 2 ? '$base · 🔥 $seq seguidas!' : base;
   }
 
-  Widget _caminho(List<Map> divs, int nivel) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        for (final (i, d) in divs.indexed)
-          Expanded(
-            child: Opacity(
-              opacity: i <= nivel ? 1 : 0.55,
-              child: Column(children: [
-                _escudo(_cor(d['cor']), i < nivel ? const Icon(Icons.check_rounded, size: 18, color: Color(0xFF1A1030)) : (i == nivel ? const Icon(Icons.star_rounded, size: 18, color: Color(0xFF1A1030)) : const Icon(Icons.lock_rounded, size: 15, color: Color(0xFF1A1030))),
-                    w: 36, h: 40, brilho: i == nivel),
-                const SizedBox(height: 4),
-                FittedBox(child: Text('${d['nome']}', style: TextStyle(fontSize: 11, fontWeight: i == nivel ? FontWeight.w900 : FontWeight.w700, color: Colors.white))),
-                Text('${d['min']} 🏆', style: const TextStyle(fontSize: 9.5, color: Colors.white70)),
-                Text('${d['premio']} TC', style: const TextStyle(fontSize: 10, color: Color(0xFFFFD66B))),
+  /// Trilha da liga em pé, de baixo (Bronze) para cima (Lenda): cada degrau com os troféus para entrar e o prêmio da temporada.
+  /// A linha fica dourada até onde você chegou, e o degrau atual mostra "VOCÊ" com a barra até o próximo.
+  Widget _caminho(List<Map> divs, int nivel, int tro, double pct) {
+    final linhas = <Widget>[];
+    for (var i = divs.length - 1; i >= 0; i--) {
+      final d = divs[i];
+      final cor = _cor(d['cor']);
+      final atual = i == nivel, feita = i < nivel;
+      final ouro = i <= nivel;
+      linhas.add(IntrinsicHeight(
+        key: Key('trilha_$i'),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SizedBox(
+            width: 56,
+            child: Stack(alignment: Alignment.center, children: [
+              // o trilho: em cima do escudo acende se você já passou daqui; embaixo acende se você chegou até aqui
+              Column(children: [
+                Expanded(child: Container(width: 6, color: i == divs.length - 1 ? Colors.transparent : (i < nivel ? _ouro : const Color(0x553D4F8A)))),
+                Expanded(child: Container(width: 6, color: i == 0 ? Colors.transparent : (ouro ? _ouro : const Color(0x553D4F8A)))),
               ]),
+              _escudo(
+                  cor,
+                  feita
+                      ? const Icon(Icons.check_rounded, size: 20, color: Color(0xFF1A1030))
+                      : (atual ? const Icon(Icons.star_rounded, size: 22, color: Color(0xFF1A1030)) : const Icon(Icons.lock_rounded, size: 17, color: Color(0xFF1A1030))),
+                  w: atual ? 48 : 40,
+                  h: atual ? 54 : 45,
+                  brilho: atual),
+            ]),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Opacity(
+                opacity: ouro ? 1 : 0.6,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
+                  decoration: BoxDecoration(
+                    gradient: atual ? const LinearGradient(colors: [Color(0xFF14306E), Color(0xFF0B1A44)]) : null,
+                    color: atual ? null : const Color(0xCC0E1438),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: atual ? _ouro : cor.withValues(alpha: .45), width: atual ? 2 : 1),
+                    boxShadow: atual ? [BoxShadow(color: _ouro.withValues(alpha: .35), blurRadius: 14)] : null,
+                  ),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Expanded(child: Text('${d['nome']}', style: TextStyle(fontFamily: 'Baloo2', fontSize: atual ? 20 : 17, height: 1.1, fontWeight: FontWeight.w900, color: Colors.white))),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(color: const Color(0xFF2A1A00), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0x88FFD66B))),
+                        child: Text('${d['premio']} TC', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFFFFD66B))),
+                      ),
+                    ]),
+                    Text(i == 0 ? 'Começo da trilha' : 'A partir de ${_milhar(((d['min'] as num?) ?? 0).toInt())} 🏆',
+                        style: const TextStyle(fontSize: 11.5, color: _lila, fontWeight: FontWeight.w700)),
+                    if (atual) ...[
+                      const SizedBox(height: 6),
+                      Row(children: [
+                        Container(
+                          key: const Key('trilha_voce'),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(color: _ouro, borderRadius: BorderRadius.circular(10)),
+                          child: Text('VOCÊ · ${_milhar(tro)} 🏆', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Color(0xFF2A1400))),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: LinearProgressIndicator(value: pct, minHeight: 8, backgroundColor: const Color(0xFF22306A), valueColor: const AlwaysStoppedAnimation(_ouro)),
+                          ),
+                        ),
+                      ]),
+                    ],
+                  ]),
+                ),
+              ),
             ),
           ),
-      ]);
+        ]),
+      ));
+    }
+    return Column(children: [
+      linhas.first,
+      for (final l in linhas.skip(1)) l,
+      const Padding(
+        padding: EdgeInsets.only(top: 6),
+        child: Text('O prêmio sai no fim da temporada, pela maior liga que você alcançou nela.', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, color: _lila)),
+      ),
+    ]);
+  }
 
   Widget _botaoJogar() => _Pulsa(
         ligado: true,
