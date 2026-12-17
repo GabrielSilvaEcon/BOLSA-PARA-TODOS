@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'tempo_real.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -28,17 +29,20 @@ class _SalaTelaState extends State<SalaTela> {
   Timer? _relogio;
   bool _ocupado = false;
   bool _saiu = false;
+  void Function() _desligarAviso = () {};
 
   @override
   void initState() {
     super.initState();
     _consultar();
     _relogio = Timer.periodic(const Duration(seconds: 2), (_) => _consultar());
+    _desligarAviso = ouvirSala(widget.salaId, _consultar); // o adversário entrou ou a partida começou: abre na hora
   }
 
   @override
   void dispose() {
     _relogio?.cancel();
+    _desligarAviso();
     super.dispose();
   }
 
