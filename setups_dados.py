@@ -67,7 +67,9 @@ def listar(email: str) -> dict:
     """Os setups que ela pode usar (iniciais + liberados) e os bloqueados, com os fragmentos juntados e a liga que abre cada um."""
     doc = ler(email)
     lg = liga(email)
-    itens = [{**_visao(s, doc), "frag": int(doc["frag"].get(s["id"], 0)), "custo": SU.custo(s["id"])} for s in SU.catalogo() if SU.tem(doc, s["id"])]
+    itens = [{**_visao(s, doc), "frag": int(doc["frag"].get(s["id"], 0)), "nivel": SU.nivel(doc, s["id"]),
+              "custo": SU.custo_nivel(s["id"], SU.nivel(doc, s["id"])) or 0, "nivel_max": SU.NIVEL_MAX}
+             for s in SU.catalogo() if SU.tem(doc, s["id"])]
     bloq = [_bloqueado(s, doc, lg) for s in SU.catalogo() if not SU.tem(doc, s["id"])]
     bloq.sort(key=lambda x: (not x["aberto"], x["liga"], -x["frag"] / x["custo"]))
     return {"itens": itens, "bloqueados": bloq, "equipados": doc["equipados"], "limite": SU.MAX_EQUIPADOS, "conquistados": len(itens), "total": len(SU.catalogo()),

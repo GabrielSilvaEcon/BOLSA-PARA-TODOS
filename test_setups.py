@@ -671,7 +671,7 @@ def test_fragmentos_vao_para_o_que_a_liga_abre_e_completar_libera(so_estrela_no_
     assert r["liberou"] and "estrela_cadente" in d["itens"] and d["frag"]["estrela_cadente"] == 1     # 21 - 20: a sobra fica para o nível
     assert SU.tem(d, "estrela_cadente") and not SU.tem(d, "engolfo_alta")
     r = SU.dar_fragmentos(d, "s3", 2, 0, "partida", AG)
-    assert r["id"] == "estrela_cadente" and not r["liberou"]                                            # nada bloqueado aberto: vai para o nível
+    assert r["id"] in ("estrela_cadente",) + SU.INICIAIS and not r["liberou"]                         # nada bloqueado aberto: vai para o nível
     ids = {SU.dar_fragmentos(d, f"p{k}", 1, 1, "partida", AG)["id"] for k in range(30)}
     assert len(ids) >= 3 and ids <= {x for x in SU.LIGA_SETUP if SU.LIGA_SETUP[x] == 1}                 # Prata abre os raros dela
     assert SU.dar_fragmentos(SU.colecao_vazia(), "x", 3, 0, "p", AG) == SU.dar_fragmentos(SU.colecao_vazia(), "x", 3, 0, "p", AG)   # determinístico
@@ -1107,3 +1107,31 @@ def test_padrao_de_candle_ativa_ao_se_formar_sem_suporte_marcado():
     sig = SU.detectar("martelo", base + [martelo], None)                       # nenhuma região desenhada pelo jogador
     assert sig and sig["direcao"] == "alta" and sig["regiao"] is None and "formado" in sig["motivo"]
     assert SU.detectar("martelo", base + [martelo], []) == sig
+
+
+# ---- etapa 4: nível visual com fragmentos extras
+def test_nivel_sobe_com_fragmentos_extras():
+    doc = SU.colecao_vazia()
+    for s in SU.catalogo():
+        if s["id"] not in SU.INICIAIS:
+            doc["itens"][s["id"]] = {"desde": None, "origem": "teste"}
+    assert SU.nivel(doc, "martelo") == 1 and SU.custo_nivel("martelo", 1) == 20 and SU.custo_nivel("martelo", 5) is None
+    subiu = False
+    for i in range(200):
+        r = SU.dar_fragmentos(doc, f"s{i}", 5, 5, "bau", "2026-01-01T00:00:00")
+        assert r["dono"] and not r["liberou"]
+        subiu |= r["subiu_nivel"]
+    assert subiu and any(SU.nivel(doc, x) > 1 for x in doc["nv"])
+    assert all(1 <= v <= SU.NIVEL_MAX for v in doc["nv"].values())
+    d2 = SU.normalizar(doc)
+    assert d2["nv"] == doc["nv"]
+
+
+def test_nivel_maximo_para_de_receber():
+    doc = SU.colecao_vazia()
+    ids = [s["id"] for s in SU.catalogo()]
+    for x in ids:
+        if x not in SU.INICIAIS:
+            doc["itens"][x] = {"desde": None, "origem": "teste"}
+        doc["nv"][x] = SU.NIVEL_MAX
+    assert SU.dar_fragmentos(doc, "x", 5, 5, "bau", "2026-01-01T00:00:00") is None
