@@ -255,3 +255,40 @@ def test_21_partida_com_quantidade_guarda_stop_inicial_e_afastamento():
     TQ._anota_stop(p, 99.0); p["stop"] = 99.0          # a favor: não conta
     TQ._anota_stop(p, 97.0); p["stop"] = 97.0          # contra: conta
     assert p["stop_ini"] == 98.0 and p["afrouxou"] == 1
+
+
+# ---------------- etapa 3: notas ----------------
+def _nota(d, k):
+    return next(n for n in d["notas"] if n["id"] == k)
+
+
+def test_22_notas_nao_dependem_do_lucro():
+    ant = _subida(30)
+    e = ant[-1]["c"]
+    t = op(q=10, entrada=e, stop=e - 2, alvo=e + 3, stop_ini=e - 2, i_entrada=0, i_saida=1)
+    d1 = MT.diagnosticar([t], [_vela(e, e + 1), _vela(e + 1, e + 2)], EST, {"fin": {"pnl_bruto": 50, "aposta": 1000.0}}, ant=ant)
+    d2 = MT.diagnosticar([t], [_vela(e, e + 1), _vela(e + 1, e + 2)], EST, {"fin": {"pnl_bruto": -50, "aposta": 1000.0}}, ant=ant)
+    assert d1["notas"] == d2["notas"]
+    assert _nota(d1, "tendencia")["valor"] == 100 and "1 de 1" in _nota(d1, "tendencia")["motivo"]
+
+
+def test_23_contra_tendencia_derruba_a_nota_e_explica():
+    ant = _subida(30)
+    e = ant[-1]["c"]
+    t = op(direcao="baixa", entrada=e, stop=e + 2, alvo=e - 3, stop_ini=e + 2, i_entrada=0, i_saida=1)
+    d = MT.diagnosticar([t], [_vela(e, e), _vela(e, e)], {"direcao": "baixa"}, {"fin": {"pnl_bruto": 0}}, ant=ant)
+    assert _nota(d, "tendencia")["valor"] <= 20
+
+
+def test_24_sem_base_a_nota_fica_vazia():
+    d = MT.diagnosticar([op()], velas([100, 101, 102]), EST, {"fin": {"pnl_bruto": 1}})
+    assert _nota(d, "tendencia")["valor"] is None and _nota(d, "momento")["valor"] is None
+    assert _nota(d, "risco")["valor"] is not None and _nota(d, "disciplina")["valor"] is not None
+
+
+def test_25_sem_stop_e_risco_alto_pesam_no_risco():
+    d = MT.diagnosticar([op(com_stop=False, stop=None, stop_ini=None)], velas([100, 101, 102]), EST, {"fin": {"pnl_bruto": 1}})
+    assert _nota(d, "risco")["valor"] == 10 and "sem stop" in _nota(d, "risco")["motivo"]
+    t = op(q=100, entrada=100.0, stop=96.0, stop_ini=96.0)
+    d2 = MT.diagnosticar([t], velas([100, 100.5, 101]), EST, {"fin": {"pnl_bruto": 1, "aposta": 1000.0}})
+    assert _nota(d2, "risco")["valor"] < 50 and "grande demais" in _nota(d2, "risco")["motivo"]

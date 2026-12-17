@@ -422,7 +422,68 @@ def diagnosticar(trades: list[dict], rep: list[dict], est: dict | None, res: dic
     return {"v": 1, "nivel": nivel, "suficiente": True, "quadrante": quad, "diagnostico": frase, "atencao": atencao, "bem": bem[:4], "diferente": diferente,
             "licao": LICAO[nivel][grupo or "ok"], "licoes": {n: LICAO[n][grupo or "ok"] for n in NIVEIS}, "desafio": TXT[principal["id"]]["desafio"] if principal else "Na próxima partida, repita o processo: entrada com stop e alvo, sem afastar o stop.",
             "tags": sorted({a["id"] for a in negs} | ({"boa_execucao"} if boa else set())),
-            "leitura": leitura, "fora": _fora(rep, ant, trades)}
+            "leitura": leitura, "fora": _fora(rep, ant, trades), "notas": notas(trades, ach, leitura, bool(res.get("limite_atingido")))}
+
+
+# ------------------------------------------------------------------------------------------------------------------------------------
+# notas de 0 a 100 (etapa 3): qualidade da DECISÃO, nunca o lucro. Cada nota é a média das operações que dão para avaliar; sem base, None ("—").
+# ------------------------------------------------------------------------------------------------------------------------------------
+NOTAS = (("tendencia", "Leitura de tendência"), ("momento", "Momento da entrada"), ("risco", "Gestão de risco"), ("disciplina", "Disciplina"))
+_PESOS = {
+    "momento": {"base": 70, "colado_barreira": -40, "esticado": -35, "sem_volume": -35, "precipitada": -45,
+                "perto_apoio": 15, "com_volume": 15, "entrada_confirmada": 15},
+    "risco": {"base": 60, "risco_alto": -40, "rr_baixo": -20, "stop_afastado": -35, "risco_ok": 25, "rr_bom": 15},
+    "disciplina": {"base": 70, "contra_plano": -40, "stop_afastado": -30, "saida_antecipada": -25, "seguiu_plano": 15, "alvo_atingido": 15, "stop_respeitado": 10},
+}
+
+
+def _clamp(v: float) -> int:
+    return int(round(max(0, min(100, v))))
+
+
+def notas(trades: list[dict], ach: list[dict], leitura: list[dict], limite: bool = False) -> list[dict]:
+    por_op: dict = {}
+    for a in ach:
+        if a.get("op") is not None:
+            por_op.setdefault(a["op"], set()).add(a["id"])
+    ns = [t.get("n", 1) for t in trades if t.get("i_saida") is not None and t.get("entrada") not in (None, 0)]
+    ctx_ok = {l["op"] for l in leitura if l.get("suficiente")}
+    out = []
+    for chave, nome in NOTAS:
+        vals, motivo = [], None
+        if chave == "tendencia":
+            fav = [n for n in ns if "a_favor_tendencia" in por_op.get(n, ())]
+            con = [n for n in ns if "contra_tendencia" in por_op.get(n, ())]
+            vals = [100] * len(fav) + [15] * len(con)
+            if vals:
+                motivo = f"{len(fav)} de {len(vals)} operação(ões) a favor da tendência que o gráfico mostrava na hora."
+            else:
+                motivo = "O gráfico estava sem tendência clara (ou com poucas velas) nas suas entradas: não dá para avaliar." if ns else None
+        else:
+            pesos = _PESOS[chave]
+            pos, neg = set(), set()
+            for n in ns:
+                ids_op = por_op.get(n, set())
+                if chave == "momento" and n not in ctx_ok and not ({"precipitada", "entrada_confirmada"} & ids_op):
+                    continue
+                if chave == "risco" and not next((t for t in trades if t.get("n", 1) == n and t.get("com_stop")), None):
+                    vals.append(10)
+                    neg.add("sem_stop")
+                    continue
+                v = pesos["base"] + sum(pesos.get(i, 0) for i in ids_op)
+                pos |= {i for i in ids_op if pesos.get(i, 0) > 0}
+                neg |= {i for i in ids_op if pesos.get(i, 0) < 0}
+                vals.append(v)
+            if chave == "risco" and limite and vals:
+                vals = [v - 30 for v in vals]
+                neg.add("limite")
+            if vals:
+                partes = [TXT[i]["titulo"].lower() for i in sorted(neg) if i in TXT] + [BOM[i].rstrip(".").lower() for i in sorted(pos) if i in BOM]
+                motivo = ("Pesou: " + "; ".join(partes) + ".") if partes else "Nada fora do comum: nem erro nem acerto marcante neste ponto."
+            elif chave == "momento" and ns:
+                motivo = "Poucas velas antes das entradas para avaliar o momento."
+        out.append({"id": chave, "nome": nome, "valor": _clamp(sum(vals) / len(vals)) if vals else None, "motivo": motivo})
+    return out
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------
