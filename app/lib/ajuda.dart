@@ -112,10 +112,19 @@ class _AjudaTelaState extends State<AjudaTela> {
   @override
   void initState() {
     super.initState();
+    _carregarTermos();
+  }
+
+  bool _falhouTermos = false;
+
+  void _carregarTermos() {
+    _termos = null;
+    _falhouTermos = false;
+    if (mounted) setState(() {});
     widget.api.get('/ajuda/glossario/completo').catchError((_) => widget.api.get('/ajuda/glossario')).then((r) {
       if (mounted) setState(() => _termos = ((r['termos'] as List?) ?? const []).cast<Map>());
     }).catchError((_) {
-      if (mounted) setState(() => _termos = const []);
+      if (mounted) setState(() => _falhouTermos = true); // sem internet / servidor fora: avisa e oferece tentar de novo (antes ficava vazio, sem explicação)
     });
   }
 
@@ -238,7 +247,16 @@ class _AjudaTelaState extends State<AjudaTela> {
                   if (_termos != null) Text('${todos.length} termos', style: const TextStyle(fontSize: 12, color: _lilas)),
                 ]),
               ),
-              if (_termos == null) const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())),
+              if (_termos == null && _falhouTermos)
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(children: [
+                    const Text('Não consegui carregar o glossário agora.', style: TextStyle(color: Colors.white)),
+                    TextButton(onPressed: _carregarTermos, child: const Text('Tentar de novo')),
+                  ]),
+                )
+              else if (_termos == null)
+                const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())),
               if (_termos != null && termos.isEmpty) const Text('Nenhum termo encontrado.', style: TextStyle(color: _lilas)),
               for (final t in termos) _termo(t),
               if (_q.isEmpty && todos.length > termos.length)
