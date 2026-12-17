@@ -351,3 +351,42 @@ def test_32_desafio_aponta_o_treino_certo_na_escola():
     d = MT.diagnosticar([op(com_stop=False, stop=None, stop_ini=None)], velas([100, 101, 102]), EST, {"fin": {"pnl_bruto": 1}})
     assert d["escola"] == {"modulo": "partida", "passo": "p_stop"}
     assert set(MT.ESCOLA) <= set(MT.TXT) | {"limite"}
+
+
+# ---------------- "Por que entrou?" ----------------
+def test_33_motivo_tendencia_confere_e_nao_confere():
+    ant = _subida(30)
+    e = ant[-1]["c"]
+    rep = [_vela(e, e), _vela(e, e)]
+    compra = op(entrada=e, stop=e - 2, alvo=e + 3, stop_ini=e - 2, i_entrada=0, i_saida=1)
+    d = MT.diagnosticar([compra], rep, EST, {"fin": {"pnl_bruto": 0}}, ant=ant, motivos=[{"n": 1, "m": "tendencia"}])
+    assert "motivo_confere" in ids(d, "bem") and "confere" in d["leitura"][0]["texto"] and d["leitura"][0]["motivo"] == "tendencia"
+    venda = op(direcao="baixa", entrada=e, stop=e + 2, alvo=e - 3, stop_ini=e + 2, i_entrada=0, i_saida=1)
+    d2 = MT.diagnosticar([venda], rep, {"direcao": "baixa"}, {"fin": {"pnl_bruto": 0}}, ant=ant, motivos=[{"n": 0, "m": "tendencia"}])
+    assert "motivo_nao_confere" in d2["tags"] and "não confere" in d2["leitura"][0]["texto"]
+
+
+def test_34_intuicao_e_resposta_longe_da_entrada():
+    ant = _subida(30)
+    e = ant[-1]["c"]
+    t = op(entrada=e, stop=e - 2, alvo=e + 3, stop_ini=e - 2, i_entrada=0, i_saida=1)
+    d = MT.diagnosticar([t], [_vela(e, e)] * 2, EST, {"fin": {"pnl_bruto": 0}}, ant=ant, motivos=[{"n": 1, "m": "intuicao"}])
+    assert "intuicao" in d["tags"]
+    d2 = MT.diagnosticar([t], [_vela(e, e)] * 2, EST, {"fin": {"pnl_bruto": 0}}, ant=ant, motivos=[{"n": 15, "m": "intuicao"}])
+    assert "intuicao" not in d2["tags"] and "motivo" not in d2["leitura"][0]
+
+
+def test_35_rompimento_confere_quando_a_vela_passou_o_topo():
+    ant = [_vela(100, 100.5) if k % 2 else _vela(100.5, 100) for k in range(25)] + [_vela(100.4, 102)]
+    t = op(entrada=102.0, stop=100.0, alvo=105.0, stop_ini=100.0, i_entrada=0, i_saida=1)
+    d = MT.diagnosticar([t], [_vela(102, 102)] * 2, {"direcao": "alta", "tipo": "rompimento"}, {"fin": {"pnl_bruto": 0}}, ant=ant, motivos=[{"n": 0, "m": "rompimento"}])
+    assert "motivo_confere" in ids(d, "bem")
+
+
+def test_36_registrar_motivo_valida_e_nao_mexe_nas_acoes():
+    p = {"jogadores": ["eu"], "fase": "fim", "rodada": 1, "versao": 1}
+    import pytest
+    with pytest.raises(TB.ErroTrader):
+        TB.registrar_motivo(p, "eu", "chute", 0)
+    with pytest.raises(TB.ErroTrader):
+        TB.registrar_motivo(p, "outro", "tendencia", 0)

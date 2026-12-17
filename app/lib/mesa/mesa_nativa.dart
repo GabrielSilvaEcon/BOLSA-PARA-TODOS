@@ -98,6 +98,8 @@ class _MesaNativaViewState extends State<MesaNativaView> {
   final valor = TextEditingController();
   String _valorTok = '';
   String? aviso;
+  bool _perguntaMotivo = false; // "Por que entrou?" aparece logo depois de abrir uma operação, sem travar nada
+  Timer? _motivoT;
   Timer? _avisoT, _proxT;
   int _nSaidas = -1;
   Set<String> _pendAntes = {};
@@ -130,6 +132,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
   void dispose() {
     widget.host.dados.removeListener(_recebe);
     _avisoT?.cancel();
+    _motivoT?.cancel();
     _proxT?.cancel();
     _tique?.cancel();
     _boaT?.cancel();
@@ -356,6 +359,54 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     return true;
   }
 
+  void _perguntarMotivo() {
+    _motivoT?.cancel();
+    setState(() => _perguntaMotivo = true);
+    _motivoT = Timer(const Duration(seconds: 8), () {
+      if (mounted) setState(() => _perguntaMotivo = false);
+    });
+  }
+
+  void _responderMotivo(String m) {
+    _motivoT?.cancel();
+    _envia('motivo', {'motivo': m});
+    Som.tocar('toque');
+    HapticFeedback.selectionClick();
+    setState(() => _perguntaMotivo = false);
+  }
+
+  Widget _caixaMotivo() => Container(
+        padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
+        decoration: BoxDecoration(
+          color: const Color(0xF0141A44),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: _azul, width: 1.4),
+          boxShadow: [BoxShadow(color: _azul.withValues(alpha: 0.4), blurRadius: 12)],
+        ),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            const Expanded(child: Text('Por que entrou?', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13))),
+            GestureDetector(
+              onTap: () => setState(() => _perguntaMotivo = false),
+              child: const Padding(padding: EdgeInsets.all(4), child: Icon(Icons.close_rounded, size: 16, color: _lilas)),
+            ),
+          ]),
+          const SizedBox(height: 6),
+          Wrap(spacing: 6, runSpacing: 6, alignment: WrapAlignment.center, children: [
+            for (final (k, t) in const [('tendencia', '📈 Tendência'), ('rompimento', '💥 Rompimento'), ('suporte', '🧱 Suporte'), ('intuicao', '🎲 Intuição')])
+              GestureDetector(
+                key: ValueKey('motivo_$k'),
+                onTap: () => _responderMotivo(k),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  decoration: BoxDecoration(color: const Color(0xFF1E2A66), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0x884F8FFF))),
+                  child: Text(t, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                ),
+              ),
+          ]),
+        ]),
+      );
+
   // ---------------------------------------------------------------- quantidade
   double _passo(Map<String, dynamic>? m) => (m?['passo'] as num?)?.toDouble() ?? 1;
   double _precoAtual(Map<String, dynamic>? m) => (m?['preco_atual'] as num?)?.toDouble() ?? (a?['ref'] as num?)?.toDouble() ?? 0;
@@ -420,7 +471,8 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         _avisa('Zerando a posição');
       }
     }
-    if (!_acao({'tipo': 'mercado', 'direcao': dir, 'q': q})) _avisa('Aguarde a ordem anterior');
+    if (!_acao({'tipo': 'mercado', 'direcao': dir, 'q': q})) return _avisa('Aguarde a ordem anterior');
+    if (p == null && a?['treino'] != true) _perguntarMotivo();
   }
 
   void _maximo() {
@@ -670,6 +722,8 @@ class _MesaNativaViewState extends State<MesaNativaView> {
               ),
             ),
           ),
+        if (_perguntaMotivo)
+          Positioned(left: 12, right: _Pintor.eixo + 12, top: max(8, bc.maxHeight * 0.32), child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 360), child: _caixaMotivo()))),
         if (aviso != null)
           Positioned(
             left: 12,

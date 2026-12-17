@@ -147,7 +147,9 @@ def contexto(velas: list[dict]) -> dict | None:
     janela = velas[-n:]
     return {"tendencia": tend, "media": mm, "acima_media": c[-1] > mm, "amplitude": amp, "vol_rel": vrel,
             "seq": seq, "seq_dir": cor, "seq_mov": abs(c[-1] - float(velas[-seq]["o"])) if seq else 0.0,
-            "topo": max(v["h"] for v in janela), "fundo": min(v["l"] for v in janela), "n": len(velas)}
+            "topo": max(v["h"] for v in janela), "fundo": min(v["l"] for v in janela), "n": len(velas),
+            "topo_antes": max(v["h"] for v in velas[-n - 1:-1]), "fundo_antes": min(v["l"] for v in velas[-n - 1:-1]),
+            "fech": c[-1], "abre": float(velas[-1]["o"])}
 
 
 _NOME_TEND = {"alta": "de alta (topos e fundos subindo, média inclinada para cima)", "baixa": "de baixa (topos e fundos caindo, média inclinada para baixo)",
@@ -268,9 +270,63 @@ def _achados_tamanho(t: dict, cap: float | None) -> tuple[list[dict], str | None
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------
+# "Por que entrou?": a resposta de um toque comparada com o que o gráfico mostrava (só velas até a entrada)
+# ------------------------------------------------------------------------------------------------------------------------------------
+NOME_MOTIVO = {"tendencia": "pela tendência", "rompimento": "pelo rompimento", "suporte": "pelo suporte/resistência", "intuicao": "por intuição"}
+
+
+def _motivo_da_op(t: dict, motivos: list[dict] | None) -> str | None:
+    """A resposta dada logo depois da entrada: o passo anotado tem de estar colado no passo da entrada (mesmo eixo de passos)."""
+    if not motivos:
+        return None
+    i = t.get("p_entrada", t.get("i_entrada"))
+    if i is None:
+        return None
+    perto = [m for m in motivos if isinstance(m, dict) and isinstance(m.get("n"), int) and -1 <= m["n"] - i <= 4]
+    return min(perto, key=lambda m: abs(m["n"] - i))["m"] if perto else None
+
+
+def _confere_motivo(t: dict, mt: str, ctx: dict | None, est: dict) -> tuple[list[dict], str]:
+    n = t.get("n", 1)
+    alta = t["direcao"] == "alta"
+    disse = f"Você disse que entrou {NOME_MOTIVO.get(mt, mt)}"
+    if mt == "intuicao":
+        return [{"id": "intuicao", "neg": True, "op": n, "prova": f"Na operação {n}, você marcou que entrou por intuição: sem um sinal do gráfico, fica difícil repetir o acerto."}], \
+            disse + ": vale treinar um motivo que dê para ver no gráfico."
+    if ctx is None:
+        return [], disse + ", mas havia poucas velas para conferir."
+    e, amp = float(t["entrada"]), ctx["amplitude"]
+    if mt == "tendencia":
+        ok = ctx["tendencia"] == t["direcao"]
+        porque = f"o gráfico estava {_NOME_TEND[ctx['tendencia']]}"
+    elif mt == "rompimento":
+        linhas = [float(x["preco"]) for x in ((est.get("marcas") or {}).get("niveis") or []) if x.get("papel") in ("rompimento", "resistencia", "suporte") and x.get("preco") is not None]
+        ref = ctx["topo_antes"] if alta else ctx["fundo_antes"]
+        ok = (ctx["fech"] > ref) if alta else (ctx["fech"] < ref)
+        ok = ok or any((ctx["fech"] > l >= ctx["abre"]) if alta else (ctx["fech"] < l <= ctx["abre"]) for l in linhas)
+        porque = (f"a última vela fechou {'acima do topo' if alta else 'abaixo do fundo'} anterior ({_f(ref)})" if ok
+                  else f"a última vela ainda não tinha passado {'o topo' if alta else 'o fundo'} anterior ({_f(ref)})")
+    else:
+        apoio = ctx["fundo"] if alta else ctx["topo"]
+        ok = abs(e - apoio) <= 1.0 * amp
+        porque = f"{'o fundo' if alta else 'o topo'} recente estava em {_f(apoio)}, {'perto' if ok else 'longe'} da sua entrada em {_f(e)}"
+    if ok:
+        return [{"id": "motivo_confere", "neg": False, "op": n, "prova": f"{disse}, e o gráfico confirma: {porque}."}], f"{disse}: confere ({porque})."
+    return [{"id": "motivo_nao_confere", "neg": True, "op": n, "prova": f"{disse}, mas {porque}."}], f"{disse}: não confere ({porque})."
+
+
+# ------------------------------------------------------------------------------------------------------------------------------------
 # textos (variam com o nível; o "como" é sempre prático)
 # ------------------------------------------------------------------------------------------------------------------------------------
 TXT = {
+    "motivo_nao_confere": {"titulo": "O motivo não bateu com o gráfico",
+                           "porque": "Entrar por um sinal que ainda não apareceu (ou que já tinha passado) é operar pela expectativa, não pelo que o preço mostra.",
+                           "como": "Antes de clicar, aponte no gráfico o sinal que você está usando. Se não conseguir apontar, espere.",
+                           "desafio": "Na próxima partida, só entre quando conseguir apontar no gráfico o motivo da entrada."},
+    "intuicao": {"titulo": "Entrada por intuição",
+                 "porque": "Intuição não dá para medir nem repetir: quando acerta, você não sabe o porquê; quando erra, também não.",
+                 "como": "Escolha um gatilho simples (tendência, rompimento ou suporte) e use só ele por algumas partidas.",
+                 "desafio": "Na próxima partida, entre só com um motivo que dê para ver no gráfico."},
     "risco_alto": {"titulo": "Posição grande demais para o stop",
                    "porque": "Arriscar uma fatia grande do saldo numa operação só faz duas ou três perdas seguidas acabarem com a partida, mesmo com uma boa estratégia.",
                    "como": "Escolha o stop primeiro e depois a quantidade: o tamanho certo é aquele em que, se o stop for atingido, você perde pouco do saldo.",
@@ -326,7 +382,7 @@ TXT = {
 }
 BOM = {"alvo_atingido": "Saiu no alvo planejado: disciplina de saída.", "stop_respeitado": "Stop definido e respeitado: risco sob controle.",
        "entrada_confirmada": "Esperou a confirmação do rompimento para entrar.", "saida_protegeu": "Saída que protegeu o lucro antes de o preço voltar.",
-       "a_favor_tendencia": "Operou a favor da tendência.", "perto_apoio": "Entrou perto de um apoio, com stop protegido atrás dele.", "com_volume": "Entrou com volume confirmando.", "risco_ok": "Tamanho da posição proporcional ao stop.", "seguiu_plano": "Operou na direção da sua estratégia.", "rr_bom": "Planejou um ganho maior que o risco."}   # em ordem de importância
+       "a_favor_tendencia": "Operou a favor da tendência.", "perto_apoio": "Entrou perto de um apoio, com stop protegido atrás dele.", "com_volume": "Entrou com volume confirmando.", "risco_ok": "Tamanho da posição proporcional ao stop.", "motivo_confere": "O motivo que você deu bate com o gráfico.", "seguiu_plano": "Operou na direção da sua estratégia.", "rr_bom": "Planejou um ganho maior que o risco."}   # em ordem de importância
 LICAO = {
     "iniciante": {"risco": "Stop é o cinto de segurança do trade: você define antes onde vai sair se errar. Assim, um erro nunca vira um desastre.",
                   "saida": "Plano é: onde entro, onde saio se errar (stop) e onde saio se acertar (alvo). Seguir o plano vale mais que adivinhar.",
@@ -345,10 +401,10 @@ LICAO = {
 ESCOLA = {"contra_tendencia": ("grafico", "g_media"), "esticado": ("grafico", "g_media"), "colado_barreira": ("grafico", "g_sr"),
           "sem_volume": ("grafico", "g_ind"), "precipitada": ("grafico", "g_romp"),
           "sem_stop": ("partida", "p_stop"), "stop_afastado": ("partida", "p_stop"), "risco_alto": ("partida", "p_valor"), "rr_baixo": ("partida", "p_alvo"),
-          "limite": ("partida", "p_valor"), "contra_plano": ("partida", "p_dir"), "saida_antecipada": ("partida", "p_alvo"), "oportunidade": ("partida", "p_alvo")}
+          "limite": ("partida", "p_valor"), "motivo_nao_confere": ("grafico", "g_media"), "intuicao": ("grafico", "g_media"), "contra_plano": ("partida", "p_dir"), "saida_antecipada": ("partida", "p_alvo"), "oportunidade": ("partida", "p_alvo")}
 _GRUPO = {"saida_antecipada": "saida", "oportunidade": "saida", "stop_afastado": "risco", "sem_stop": "risco", "rr_baixo": "risco", "limite": "risco",
-          "precipitada": "plano", "contra_plano": "plano", "contra_tendencia": "plano", "colado_barreira": "plano", "sem_volume": "plano", "esticado": "plano", "risco_alto": "risco"}
-_PRIORIDADE = ["stop_afastado", "limite", "risco_alto", "sem_stop", "contra_plano", "precipitada", "contra_tendencia", "colado_barreira", "sem_volume", "esticado", "saida_antecipada", "rr_baixo", "oportunidade"]
+          "precipitada": "plano", "contra_plano": "plano", "contra_tendencia": "plano", "colado_barreira": "plano", "sem_volume": "plano", "esticado": "plano", "risco_alto": "risco", "motivo_nao_confere": "plano", "intuicao": "plano"}
+_PRIORIDADE = ["stop_afastado", "limite", "risco_alto", "sem_stop", "contra_plano", "precipitada", "contra_tendencia", "colado_barreira", "sem_volume", "esticado", "motivo_nao_confere", "intuicao", "saida_antecipada", "rr_baixo", "oportunidade"]
 
 
 def nivel_por_partidas(n: int) -> str:
@@ -359,7 +415,8 @@ def nivel_por_partidas(n: int) -> str:
 # ------------------------------------------------------------------------------------------------------------------------------------
 # diagnóstico da partida
 # ------------------------------------------------------------------------------------------------------------------------------------
-def diagnosticar(trades: list[dict], rep: list[dict], est: dict | None, res: dict | None = None, nivel: str = "iniciante", ant: list[dict] | None = None) -> dict:
+def diagnosticar(trades: list[dict], rep: list[dict], est: dict | None, res: dict | None = None, nivel: str = "iniciante", ant: list[dict] | None = None,
+                motivos: list[dict] | None = None) -> dict:
     """`ant`: velas de análise mostradas antes do replay (o gráfico desde o início da partida)."""
     est, res, ant = est or {}, res or {}, list(ant or [])
     if nivel not in NIVEIS:
@@ -378,8 +435,14 @@ def diagnosticar(trades: list[dict], rep: list[dict], est: dict | None, res: dic
             continue
         ach += _achados_op(t, rep, est, linhas_romp)
         ate = ant + rep[:t.get("i_entrada") or 0]
-        a, resumo = _achados_contexto(t, contexto(ate), est, ate)
+        ctx = contexto(ate)
+        a, resumo = _achados_contexto(t, ctx, est, ate)
         ach += a
+        mt = _motivo_da_op(t, motivos)
+        if mt:
+            a, frase = _confere_motivo(t, mt, ctx, est)
+            ach += a
+            resumo = {**resumo, "motivo": mt, "texto": resumo["texto"] + "\n" + frase}
         a, tam = _achados_tamanho(t, cap)
         ach += a
         if tam:
@@ -444,7 +507,7 @@ _PESOS = {
     "momento": {"base": 70, "colado_barreira": -40, "esticado": -35, "sem_volume": -35, "precipitada": -45,
                 "perto_apoio": 15, "com_volume": 15, "entrada_confirmada": 15},
     "risco": {"base": 60, "risco_alto": -40, "rr_baixo": -20, "stop_afastado": -35, "risco_ok": 25, "rr_bom": 15},
-    "disciplina": {"base": 70, "contra_plano": -40, "stop_afastado": -30, "saida_antecipada": -25, "seguiu_plano": 15, "alvo_atingido": 15, "stop_respeitado": 10},
+    "disciplina": {"base": 70, "motivo_nao_confere": -20, "intuicao": -10, "motivo_confere": 10, "contra_plano": -40, "stop_afastado": -30, "saida_antecipada": -25, "seguiu_plano": 15, "alvo_atingido": 15, "stop_respeitado": 10},
 }
 
 
@@ -505,7 +568,8 @@ JANELA = 5
 _NOME_HABITO = {"saida_antecipada": "encerrar operações antes do alvo planejado", "stop_afastado": "afastar o stop durante a operação",
                 "sem_stop": "operar sem stop", "precipitada": "entrar antes da confirmação", "contra_plano": "operar contra a própria estratégia",
                 "rr_baixo": "arriscar mais do que busca ganhar", "oportunidade": "sair antes de o movimento terminar", "limite": "chegar ao limite de perda", "contra_tendencia": "operar contra a tendência",
-                "colado_barreira": "entrar colado em suporte ou resistência", "sem_volume": "entrar em rompimento sem volume", "esticado": "entrar depois de movimentos esticados", "risco_alto": "arriscar uma fatia grande do saldo numa operação"}
+                "colado_barreira": "entrar colado em suporte ou resistência", "sem_volume": "entrar em rompimento sem volume", "esticado": "entrar depois de movimentos esticados", "risco_alto": "arriscar uma fatia grande do saldo numa operação",
+                "motivo_nao_confere": "dar um motivo de entrada que o gráfico não mostrava", "intuicao": "entrar por intuição"}
 
 
 def registrar(hist: list | None, pid: str, tags: list[str], notas_p: list | None = None, tipo: str | None = None, ops: list | None = None) -> tuple[list, bool]:

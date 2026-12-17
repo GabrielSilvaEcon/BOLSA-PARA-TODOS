@@ -247,7 +247,7 @@ class MercadoTreino {
       'motor': 2,
       'pausada': false, // o relógio do treino para sozinho enquanto o tutorial explica; os botões continuam valendo
       'setup': null,
-      'treino': true,
+      'treino': true, // também faz a mesa não perguntar "Por que entrou?" no treino guiado
       'mesa': {
         'qtd': true,
         'passo': 1.0,

@@ -1621,6 +1621,25 @@ def registrar_acao(p: dict, cenario: dict, jog: str, dados: dict, agora: float) 
     return ac, True
 
 
+MOTIVOS = ("tendencia", "rompimento", "suporte", "intuicao")
+
+
+def registrar_motivo(p: dict, jog: str, motivo: str, agora: float) -> bool:
+    """"Por que entrou?": a resposta de um toque do jogador logo depois de abrir uma operação. Só o Mentor usa (comparação com o gráfico):
+    não muda pontuação, saldo, ranking nem a simulação. Anotada com o passo revelado no relógio do servidor."""
+    if jog not in p["jogadores"] or motivo not in MOTIVOS:
+        raise ErroTrader("motivo inválido")
+    avancar(p, agora)
+    if p["fase"] != "replay":
+        return False
+    lst = p.setdefault("motivos", {}).setdefault(_chave(p["rodada"], jog), [])
+    if len(lst) >= MAX_ACOES_RODADA:
+        return False
+    lst.append({"n": n_revelados(p, agora), "m": motivo})
+    p["versao"] += 1
+    return True
+
+
 # ------------------------------------------------------------------ financeiro (patrimônio) e pontuação da rodada
 def _stake(p: dict, r: int, jog: str) -> dict | None:
     """Aposta de referência da rodada r: 1% do patrimônio calculado no INÍCIO da rodada, fixa durante ela (cada operação usa este mesmo valor, não é
@@ -1799,7 +1818,8 @@ def _fechar_rodada_mesa(p: dict, cenario: dict) -> None:
         res["limite_atingido"] = bool(sim["bloq"])
         try:                                                                   # Mentor: diagnóstico da partida calculado UMA vez, junto do resultado
             import mentor as MT
-            res["mentor"] = MT.diagnosticar(sim["trades"], cen_r["candles"][cen_r["n_analise"]:], p["estrategias"][k], res, ant=cen_r["candles"][:cen_r["n_analise"]])
+            res["mentor"] = MT.diagnosticar(sim["trades"], cen_r["candles"][cen_r["n_analise"]:], p["estrategias"][k], res, ant=cen_r["candles"][:cen_r["n_analise"]],
+                                            motivos=(p.get("motivos") or {}).get(k))
         except Exception:
             res["mentor"] = None
         p["resultados"][k] = res

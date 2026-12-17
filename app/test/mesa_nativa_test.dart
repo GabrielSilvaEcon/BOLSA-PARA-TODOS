@@ -210,6 +210,32 @@ void main() {
     expect((d['preco'] as num) > 31.13, isTrue);
     await t.pump(const Duration(seconds: 3));
   });
+
+  testWidgets('"Por que entrou?": aparece depois de abrir a operação, manda a resposta e some', (t) async {
+    final (_, ev) = await montar(t, fixture('mesa_inicio'));
+    await t.tap(find.text('COMPRAR'));
+    await t.pump();
+    expect(find.text('Por que entrou?'), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('motivo_tendencia')));
+    await t.pump();
+    expect(ev.where((e) => e['evento'] == 'motivo').single['dados'], {'motivo': 'tendencia'});
+    expect(find.text('Por que entrou?'), findsNothing);
+  });
+
+  testWidgets('"Por que entrou?" some sozinho e não aparece no treino', (t) async {
+    final (_, ev) = await montar(t, fixture('mesa_inicio'));
+    await t.tap(find.text('COMPRAR'));
+    await t.pump();
+    await t.pump(const Duration(seconds: 9));
+    expect(find.text('Por que entrou?'), findsNothing);
+    final (mesa2, _) = await montar(t, {...fixture('mesa_inicio'), 'treino': true});
+    await t.tap(find.text('COMPRAR'));
+    await t.pump();
+    expect(find.text('Por que entrou?'), findsNothing);
+    expect(mesa2, isNotNull);
+    expect(ev.where((e) => e['evento'] == 'motivo'), isEmpty);
+  });
+
 }
 
 /// Evento de setup no formato que o servidor manda (setups_vivo.visao) para o dono do sinal.

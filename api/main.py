@@ -1878,6 +1878,22 @@ def trade_solo_acao(pid: str, a: Acao, q: Quem = Depends(quem)) -> dict:
     return _com_solo(q, pid, op)
 
 
+class Motivo(BaseModel):
+    motivo: str
+
+
+@app.post("/trade/solo/{pid}/motivo")
+def trade_solo_motivo(pid: str, b: Motivo, q: Quem = Depends(quem)) -> dict:
+    """"Por que entrou?": resposta de um toque, guardada só para o Mentor (não muda pontuação, saldo nem ranking)."""
+    def op(d, p, cen, m):
+        try:
+            TB.registrar_motivo(p, q.email, b.motivo, _agora())
+        except TB.ErroTrader as x:
+            _erro(x)
+        return _estado_solo(q, pid, d, p, cen, m)
+    return _com_solo(q, pid, op)
+
+
 class DecisaoSetup(BaseModel):
     acao: str
     q: float | None = None
@@ -2130,6 +2146,12 @@ def sala_estrategia(pid: str, e: Estrategia, q: Quem = Depends(quem)) -> dict:
 @app.post("/trade/salas/{pid}/acao")
 def sala_acao(pid: str, a: Acao, q: Quem = Depends(quem)) -> dict:
     return _sala_resposta(pid, q, _sala(OL.agir, pid, q.email, TG.acao_de(a.dados), _agora()))
+
+
+@app.post("/trade/salas/{pid}/motivo")
+def sala_motivo(pid: str, b: Motivo, q: Quem = Depends(quem)) -> dict:
+    _sala(OL.motivo, pid, q.email, b.motivo, _agora())
+    return {"ok": True}
 
 
 @app.post("/trade/salas/{pid}/setup")
