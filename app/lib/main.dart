@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'abertura.dart';
@@ -42,8 +41,9 @@ class TickerHuntersApp extends StatelessWidget {
         scaffoldBackgroundColor: Colors.transparent, // o fundo do app (fundo_app.webp) vem por trás de cada tela
         pageTransitionsTheme: const PageTransitionsTheme(builders: {TargetPlatform.android: _ComFundo(), TargetPlatform.iOS: _ComFundo()}),
         colorScheme: ColorScheme.fromSeed(seedColor: azul, brightness: Brightness.dark, surface: fundo),
-        // mesma letra do app antigo (Source Sans, a fonte padrão do Streamlit)
-        textTheme: temaTitulos(GoogleFonts.sourceSans3TextTheme(ThemeData(brightness: Brightness.dark).textTheme)),
+        // Nunito: SemiBold (600) nos textos; Black (900) nos números e destaques (w800/w900). Títulos em Baloo 2.
+        fontFamily: 'Nunito',
+        textTheme: temaTitulos(ThemeData(brightness: Brightness.dark, fontFamily: 'Nunito').textTheme),
         dialogTheme: const DialogThemeData(
             titleTextStyle: TextStyle(fontFamily: 'Baloo2', fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white),
             contentTextStyle: TextStyle(fontSize: 14, height: 1.3, color: Colors.white),
