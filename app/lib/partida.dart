@@ -276,6 +276,7 @@ class _PartidaTelaState extends State<PartidaTela> {
           continuar: () => Navigator.of(ctx).pop(),
           fim: f,
           tela: tela,
+          api: widget.api,
           voltarAoMenu: () {
             Navigator.of(ctx).pop();
             Navigator.of(context).maybePop();

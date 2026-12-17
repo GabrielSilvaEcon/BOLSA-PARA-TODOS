@@ -333,3 +333,21 @@ def test_30_registrar_continua_idempotente_e_limita_tamanho():
     assert len(h) == MT.HIST_MAX
     h2, novo = MT.registrar(h, h[-1]["pid"], [])
     assert not novo and h2 == h
+
+
+# ---------------- etapa 5: tela ----------------
+def test_31_miniatura_so_com_velas_ate_a_entrada():
+    ant = _subida(40)
+    e = ant[-1]["c"]
+    t = op(entrada=e, stop=e - 2, alvo=e + 3, stop_ini=e - 2, i_entrada=2, i_saida=3)
+    rep = [_vela(e, e + 1), _vela(e + 1, e + 2), _vela(e + 2, e + 9), _vela(e + 9, e + 9)]
+    d = MT.diagnosticar([t], rep, EST, {"fin": {"pnl_bruto": 1}}, ant=ant)
+    mini = d["leitura"][0]["mini"]
+    assert len(mini["velas"]) == 30 and mini["velas"][-1][3] == round(e + 2, 4)       # última vela: a anterior à entrada
+    assert max(v[1] for v in mini["velas"]) < e + 9                                      # nada do futuro
+
+
+def test_32_desafio_aponta_o_treino_certo_na_escola():
+    d = MT.diagnosticar([op(com_stop=False, stop=None, stop_ini=None)], velas([100, 101, 102]), EST, {"fin": {"pnl_bruto": 1}})
+    assert d["escola"] == {"modulo": "partida", "passo": "p_stop"}
+    assert set(MT.ESCOLA) <= set(MT.TXT) | {"limite"}

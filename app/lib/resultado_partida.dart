@@ -7,6 +7,9 @@ import 'animacoes.dart';
 import 'compartilhar.dart';
 import 'confete.dart';
 import 'escudo.dart';
+import 'api.dart' show Api;
+import 'escola/controle.dart' show ProgressoEscola;
+import 'escola/escola.dart' show ModuloGraficoTela, PartidaGuiadaTela;
 import 'mentor_tela.dart';
 import 'relatorio.dart' show AnaliseDesenhos;
 
@@ -141,8 +144,11 @@ class ResultadoPartida {
 /// Tela de resultado de um duelo em três páginas que se deslizam: Resultado (VITÓRIA / EMPATE / DERROTA, lucro, pontos, troféus, placar, divisão),
 /// Operações (ativo, rosca, gráfico e sequência) e Análise (o gráfico real com os desenhos ✔/✖). O botão Continuar fica sempre à vista.
 class ResultadoPartidaTela extends StatefulWidget {
-  const ResultadoPartidaTela({super.key, required this.r, required this.continuar, this.fim, this.tela, this.jogarNovamente, this.voltarAoMenu});
+  const ResultadoPartidaTela({super.key, required this.r, required this.continuar, this.fim, this.tela, this.jogarNovamente, this.voltarAoMenu, this.api});
   final ResultadoPartida r;
+
+  /// Para o botão do Mentor "Treinar isso na Escola". Sem ela, o botão não aparece.
+  final Api? api;
   final VoidCallback continuar;
 
   /// Fim da partida: com os dois, o rodapé mostra "Voltar ao menu" e "Jogar novamente" no lugar de CONTINUAR.
@@ -520,6 +526,17 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
         ]),
       );
 
+  void _treinar(BuildContext context, Map e) {
+    final api = widget.api!;
+    final prog = ProgressoEscola(api);
+    final nav = Navigator.of(context, rootNavigator: true);
+    if (e['modulo'] == 'grafico') {
+      nav.push(MaterialPageRoute<bool>(builder: (_) => ModuloGraficoTela(progresso: prog, comecaEm: '${e['passo']}')));
+    } else {
+      nav.push(MaterialPageRoute<void>(builder: (_) => PartidaGuiadaTela(api: api, progresso: prog)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final temAnalise = widget.fim != null && widget.tela != null;
@@ -530,7 +547,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
       ('resultado', _filhosResultado(context)),
       ('operacoes', [const SizedBox(height: 10), _operacoes(context)]),
       if (temAnalise) ('analise', [const SizedBox(height: 10), AnaliseDesenhos(fim: widget.fim!, tela: widget.tela!)]),
-      if (mentor != null) ('mentor', [const SizedBox(height: 10), MentorPartida(dados: mentor)])
+      if (mentor != null) ('mentor', [const SizedBox(height: 10), MentorPartida(dados: mentor, aoTreinar: widget.api == null ? null : (e) => _treinar(context, e))])
       else if (raiox.isNotEmpty) ('raiox', [const SizedBox(height: 10), _raiox(raiox)]),
     ];
     _paginasAtuais = paginas;
