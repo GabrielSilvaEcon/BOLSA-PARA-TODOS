@@ -1,5 +1,4 @@
 import 'como_funciona.dart';
-import 'dart:math';
 
 import 'package:flutter/material.dart';
 
@@ -827,20 +826,15 @@ class _RankingTelaState extends State<RankingTela> {
   }
 }
 
-/// Caminho das divisões (como a arte de referência): o urso no topo, a trilha Lenda → Bronze com o escudo, os troféus de cada
-/// divisão e o prêmio de fim de temporada, a seta "Você está aqui" e o botão para ir jogar.
-/// A torre de degraus da liga (réplica da arte de referência): vitória sobe 1 degrau, derrota desce 1; os degraus 5 e 10 são de ouro
-/// (dali a pessoa não desce de liga). Tela cheia, sem cabeçalho nem barra de baixo; o OK fecha.
-/// Tudo é desenhado nas coordenadas da arte (900 x 1600) e escalado para a tela; o rodapé (tempo, OK, prêmio) acompanha a largura.
+/// A liga do jogador: torre de 10 degraus por liga (vitória online sobe 1, derrota desce 1; os degraus 5 e 10 são de ouro: dali não se cai de liga).
+/// Mostra onde a pessoa está, quanto falta para o próximo degrau de ouro, as últimas partidas online, o caminho até Lenda e o botão para jogar.
 class DivisoesTela extends StatelessWidget {
-  const DivisoesTela({super.key, required this.t, required this.jogo});
+  const DivisoesTela({super.key, required this.t, required this.jogo, this.aoJogar});
   final Map<String, dynamic> t;
   final String jogo;
 
-  static const _w = 900.0, _h = 1600.0;
-  // a torre na arte: posição e escala das peças (topo 288, degrau roxo 131 e dourado 116 de altura na arte original)
-  static const _tx = 193.0, _ty = 22.0, _tw = 514.5, _th = 953.0;
-  static const _k = _th / 1568.0;
+  /// Abre a partida online. Sem ele, o botão não aparece.
+  final VoidCallback? aoJogar;
 
   static String _restante(num? seg) {
     final s = (seg ?? 0).toInt().clamp(0, 99999999);
@@ -848,279 +842,329 @@ class DivisoesTela extends StatelessWidget {
     return d > 0 ? '${d}d ${h}h' : '${h}h ${m.toString().padLeft(2, '0')}min';
   }
 
-  static const _contorno = [
-    Shadow(color: Color(0xFF1A0B3D), offset: Offset(2, 2)),
-    Shadow(color: Color(0xFF1A0B3D), offset: Offset(-2, 2)),
-    Shadow(color: Color(0xFF1A0B3D), offset: Offset(2, -2)),
-    Shadow(color: Color(0xFF1A0B3D), offset: Offset(-2, -2)),
-  ];
+  static Color _cor(Object? hex, [Color padrao = _ouro]) {
+    final s = '${hex ?? ''}'.replaceFirst('#', '');
+    final v = int.tryParse(s, radix: 16);
+    return v == null || s.length != 6 ? padrao : Color(0xFF000000 | v);
+  }
 
   @override
   Widget build(BuildContext context) {
     final divs = ((t['divisoes'] as List?) ?? const []).cast<Map>();
-    final dv = ((((t['jogos'] as Map?)?[jogo] as Map?)?['divisao']) as Map?) ?? const {};
+    final jg = ((t['jogos'] as Map?)?[jogo] as Map?) ?? const {};
+    final dv = (jg['divisao'] as Map?) ?? const {};
     final nivel = (dv['nivel'] as num?)?.toInt() ?? 0;
     final deg = (dv['degrau'] as num?)?.toInt() ?? 1;
     final nDeg = (dv['degraus'] as num?)?.toInt() ?? 10;
-    final prox = nivel + 1 < divs.length ? divs[nivel + 1] : null;
-    final premio = (dv['premio'] as num?)?.toInt() ?? 0;
-    final restante = _restante((t['temporada'] as Map?)?['restante_s'] as num?);
-    final pad = MediaQuery.paddingOf(context);
-
-    // alturas e posições dos degraus (do 10, em cima, ao 1)
-    final ys = <int, double>{};
-    var y = _ty + 288 * _k;
-    for (var n = nDeg; n >= 1; n--) {
-      final h = (n % 5 == 0 ? 116 : 131) * _k;
-      ys[n] = y + h / 2;
-      y += h;
+    final cor = _cor(dv['cor'], const Color(0xFFE0803A));
+    final seg = (t['temporada'] as Map?)?['restante_s'] as num?;
+    final ultimos = [for (final x in (jg['ultimos'] as List? ?? const [])) if (x is num) x.toInt()];
+    final proxOuro = deg < 5 ? 5 : (deg < nDeg ? nDeg : null);
+    final faltam = proxOuro == null ? 0 : proxOuro - deg;
+    final ultimaLiga = nivel + 1 >= divs.length;
+    final String dica;
+    if (deg == nDeg && !ultimaLiga) {
+      dica = 'Mais 1 vitória online e você sobe para a ${divs[nivel + 1]['nome']}!';
+    } else if (deg == nDeg) {
+      dica = 'Você está no topo de tudo. Defenda a Lenda!';
+    } else if (deg % 5 == 0) {
+      dica = 'Você está num degrau de ouro 🛡️: daqui não cai mais de liga.';
+    } else {
+      dica = 'Mais $faltam vitória${faltam == 1 ? '' : 's'} online até o degrau de ouro 🛡️: dali você não cai mais de liga.';
     }
-    final ouroAlvo = deg <= 5 ? 5 : nDeg; // o balão aponta o próximo degrau de ouro (ou o que já protege)
 
-    final arte = SizedBox(
-      width: _w,
-      height: _h,
-      child: Stack(clipBehavior: Clip.none, children: [
-        Positioned.fill(child: Image.asset('assets/ranking/torre_fundo.webp', fit: BoxFit.fill)),
-        // a torre
-        Positioned(
-          left: _tx,
-          top: _ty,
-          width: _tw,
-          height: _th,
-          child: Column(children: [
-            _topo(prox == null ? null : nivel + 2, prox?['nome']),
-            for (var n = nDeg; n >= 1; n--) _degrau(n, n % 5 == 0, apagado: n > deg),
-          ]),
+    return Scaffold(
+      backgroundColor: const Color(0xFF070B22),
+      body: Stack(children: [
+        Positioned.fill(
+          child: Image.asset('assets/home/arena_${dv['id'] ?? 'bronze'}_f.webp', fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox()),
         ),
-        // o balão do degrau de ouro
-        Positioned(left: 649, top: ys[ouroAlvo]! - 170, width: 189, height: 172, child: Image.asset('assets/ranking/torre_balao.webp', fit: BoxFit.fill)),
-        // você está aqui
-        Positioned(
-          left: 146,
-          top: ys[deg]! - 24,
-          height: 48,
-          child: Pulso2(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE27A), Color(0xFFF2A50B)]),
-                border: Border.all(color: const Color(0xFF7A4300), width: 3),
-                boxShadow: const [BoxShadow(color: Color(0xAAF2B84B), blurRadius: 14)],
-              ),
-              child: const Text('VOCÊ', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Color(0xFF3B2600))),
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [const Color(0xEE070B22), const Color(0xF20B1A44).withValues(alpha: 0.97)]),
             ),
           ),
         ),
-        // a liga atual, na placa sobre o pódio
-        Positioned(
-          left: 380,
-          width: 140,
-          top: 1156,
-          height: 44,
-          child: FittedBox(child: Text('Liga ${nivel + 1}', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Color(0xFFFFD54A), shadows: [Shadow(color: Color(0xAA000000), blurRadius: 4, offset: Offset(0, 2))]))),
-        ),
-        Positioned(
-          left: 236,
-          width: 428,
-          top: 1201,
-          height: 58,
-          child: FittedBox(child: Text('${dv['nome'] ?? ''}', style: const TextStyle(fontSize: 52, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Color(0xCC000000), blurRadius: 6, offset: Offset(0, 3))]))),
-        ),
-      ]),
-    );
-
-    // as ligas de cima, apagadas, para a pessoa rolar e ver o caminho (a mais alta no topo)
-    final secaoH = 288 * _k + 8 * 131 * _k + 2 * 116 * _k;
-    final acima = [for (var l = divs.length - 1; l > nivel; l--) l];
-    final hCima = acima.length * secaoH + (acima.isEmpty ? 0 : 60.0);
-    final cima = SizedBox(
-      width: _w,
-      height: hCima,
-      child: Stack(children: [
-        // o céu da arte, espelhado em faixas para emendar sem costura com o fundo
-        Positioned.fill(
-          child: ClipRect(
-            child: OverflowBox(
-              alignment: Alignment.bottomCenter,
-              maxHeight: double.infinity,
-              child: Column(mainAxisSize: MainAxisSize.min, verticalDirection: VerticalDirection.up, children: [
-                for (var i = 0; i * 400 < hCima; i++) SizedBox(height: 400, width: _w, child: Transform.flip(flipY: i.isEven, child: Image.asset('assets/ranking/torre_ceu.webp', fit: BoxFit.fill))),
+        SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 24), children: [
+                _cabecalho(nivel, '${dv['nome'] ?? ''}', cor, seg),
+                const SizedBox(height: 18),
+                _cartaoVoce(deg, nDeg, dica, cor),
+                const SizedBox(height: 18),
+                _ultimos(ultimos),
+                const SizedBox(height: 18),
+                const Text('SEU CAMINHO ATÉ LENDA', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: _lila, letterSpacing: .5)),
+                const SizedBox(height: 10),
+                _caminho(divs, nivel),
+                if (aoJogar != null) ...[
+                  const SizedBox(height: 22),
+                  _botaoJogar(),
+                ],
               ]),
             ),
           ),
         ),
-        Positioned(
-          left: _tx,
-          width: _tw,
-          bottom: 0,
-          child: Column(children: [
-            for (final l in acima) ...[
-              _topo(l + 1 < divs.length ? l + 2 : null, l + 1 < divs.length ? divs[l + 1]['nome'] : null, apagado: true),
-              for (var n = 10; n >= 1; n--) _degrau(n, n % 5 == 0, apagado: true),
-            ],
-          ]),
-        ),
       ]),
-    );
-
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: LayoutBuilder(builder: (ctx, c) {
-        final w = c.maxWidth, h = c.maxHeight;
-        final disp = h - pad.top - pad.bottom;
-        final s = max(w / _w, disp / _h); // a arte cobre a tela (corta um pouco dos lados em celular alto)
-        final sr = min(w / _w, s); // o rodapé cabe inteiro na largura
-        final total = (hCima + _h) * s;
-        return Stack(children: [
-          // rola para cima: começa embaixo (na sua liga) e sobe mostrando as ligas acima
-          Positioned.fill(
-            top: pad.top,
-            bottom: pad.bottom,
-            child: SingleChildScrollView(
-              reverse: true,
-              child: ClipRect(
-                child: SizedBox(
-                  width: w,
-                  height: total,
-                  child: OverflowBox(
-                    maxWidth: _w * s,
-                    minWidth: _w * s,
-                    maxHeight: total,
-                    minHeight: total,
-                    child: FittedBox(
-                      fit: BoxFit.fill,
-                      child: SizedBox(width: _w, height: hCima + _h, child: Column(children: [cima, arte])),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          // rodapé da arte: tempo da temporada, OK e prêmio da liga
-          Positioned(
-            left: (w - _w * sr) / 2,
-            width: _w * sr,
-            bottom: pad.bottom,
-            height: 249 * sr,
-            child: FittedBox(
-              fit: BoxFit.fill,
-              child: SizedBox(
-                width: _w,
-                height: 249,
-                child: Stack(children: [
-                  Positioned.fill(
-                    child: ShaderMask(
-                      shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Colors.white], stops: [0, 0.14]).createShader(r),
-                      blendMode: BlendMode.dstIn,
-                      child: Image.asset('assets/ranking/torre_rodape.webp', fit: BoxFit.fill),
-                    ),
-                  ),
-                  Positioned(
-                    left: 45,
-                    width: 167,
-                    top: 108,
-                    height: 46,
-                    child: FittedBox(child: Text(restante, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Colors.white))),
-                  ),
-                  Positioned(
-                    left: 318,
-                    top: 58,
-                    width: 266,
-                    height: 114,
-                    child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => Navigator.of(context).maybePop(), child: const SizedBox.expand()),
-                  ),
-                  Positioned(
-                    left: 650,
-                    top: 22,
-                    width: 234,
-                    height: 166,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Prêmio da liga: $premio TC no fim da temporada, pela maior liga que você alcançar. Baús nos degraus de ouro chegam em breve.'))),
-                      child: const SizedBox.expand(),
-                    ),
-                  ),
-                ]),
-              ),
-            ),
-          ),
-        ]);
-      }),
     );
   }
 
-  /// Esmaece o que ainda não foi alcançado (como na referência: os degraus acima ficam meio apagados).
-  static Widget _apaga(bool apagado, Widget w) => apagado
-      ? ColorFiltered(
-          colorFilter: const ColorFilter.matrix([
-            0.30,
-            0.25,
-            0.10,
-            0,
-            30,
-            0.20,
-            0.30,
-            0.10,
-            0,
-            22,
-            0.25,
-            0.25,
-            0.30,
-            0,
-            55,
-            0,
-            0,
-            0,
-            1,
-            0,
-          ]),
-          child: w,
-        )
-      : w;
-
-  /// O topo da torre, com a liga seguinte (null = topo do jogo).
-  Widget _topo(int? liga, Object? nome, {bool apagado = false}) => SizedBox(
-        height: 288 * _k,
-        child: _apaga(
-          apagado,
-          Stack(fit: StackFit.expand, children: [
-            Image.asset('assets/ranking/torre_topo.webp', fit: BoxFit.fill),
-            Positioned(
-              left: 282 * 0.7,
-              width: 172 * 0.7,
-              top: 146 * _k,
-              height: 84 * _k,
-              child: FittedBox(
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(liga == null ? 'Topo' : 'Liga $liga', style: const TextStyle(fontSize: 20, height: 1.05, fontWeight: FontWeight.w800, color: Colors.white)),
-                  Text(liga == null ? 'Lenda' : '${nome ?? ''}', style: const TextStyle(fontSize: 34, height: 1.0, fontWeight: FontWeight.w900, color: Colors.white)),
-                ]),
-              ),
-            ),
-          ]),
+  Widget _escudo(Color cor, Widget filho, {double w = 74, double h = 84, bool brilho = true}) => Container(
+        width: w,
+        height: h,
+        decoration: ShapeDecoration(
+          shape: const _FormaEscudo(),
+          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(cor, Colors.white, 0.25)!, Color.lerp(cor, Colors.black, 0.25)!]),
+          shadows: brilho ? [BoxShadow(color: cor.withValues(alpha: 0.6), blurRadius: 14)] : null,
         ),
+        alignment: Alignment.center,
+        child: filho,
       );
 
-  Widget _degrau(int n, bool ouro, {bool apagado = false}) => SizedBox(
-        height: (ouro ? 116 : 131) * _k,
-        child: _apaga(
-          apagado,
-          Stack(fit: StackFit.expand, alignment: Alignment.center, children: [
-            Image.asset(ouro ? 'assets/ranking/torre_ouro.webp' : 'assets/ranking/torre_roxo.webp', fit: BoxFit.fill),
-            Center(
-              child: FittedBox(
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text('$n', style: TextStyle(fontSize: 46, height: 1.0, fontWeight: FontWeight.w900, color: Colors.white, shadows: ouro ? _contorno : const [Shadow(color: Color(0xFF12003A), blurRadius: 4, offset: Offset(0, 2))])),
-                  if (!ouro) const Icon(Icons.keyboard_double_arrow_up_rounded, color: Color(0xFFE48CFF), size: 22),
-                ]),
+  Widget _cabecalho(int nivel, String nome, Color cor, num? seg) {
+    final ultimoDia = (seg ?? 999999) < 86400;
+    return Row(children: [
+      _escudo(cor, Column(mainAxisSize: MainAxisSize.min, children: [
+        const Text('LIGA', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF2A1400))),
+        Text('${nivel + 1}', style: const TextStyle(fontSize: 26, height: 1, fontWeight: FontWeight.w900, color: Color(0xFF2A1400))),
+      ])),
+      const SizedBox(width: 14),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          FittedBox(fit: BoxFit.scaleDown, child: Text(nome, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Colors.white))),
+          const Text('Partidas online valem degraus', style: TextStyle(fontSize: 12.5, color: _lila)),
+          const SizedBox(height: 6),
+          _Pulsa(
+            ligado: ultimoDia,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: ultimoDia ? const Color(0xFF3D0F1C) : const Color(0xFF2A1A00),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: ultimoDia ? const Color(0xFFFF4D6D) : _ouro),
               ),
+              child: Text('⏳ Temporada termina em ${_restante(seg)}',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: ultimoDia ? const Color(0xFFFF8FA3) : const Color(0xFFFFD66B))),
             ),
+          ),
+        ]),
+      ),
+    ]);
+  }
+
+  Widget _cartaoVoce(int deg, int nDeg, String dica, Color cor) => Stack(clipBehavior: Clip.none, children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF14306E), Color(0xFF0B1A44)]),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _ouro, width: 2),
+            boxShadow: [BoxShadow(color: _ouro.withValues(alpha: 0.4), blurRadius: 18)],
+          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('VOCÊ ESTÁ AQUI', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFFFFD66B), letterSpacing: .6)),
+            Text.rich(TextSpan(children: [
+              TextSpan(text: 'Degrau $deg ', style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Colors.white)),
+              TextSpan(text: 'de $nDeg', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _lila)),
+            ])),
+            const SizedBox(height: 8),
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: deg.toDouble()),
+              duration: Duration(milliseconds: 250 + 120 * deg),
+              curve: Curves.easeOut,
+              builder: (_, v, __) => Row(children: [
+                for (var n = 1; n <= nDeg; n++) Expanded(child: _segmento(n, n <= v.round(), n == deg, n % 5 == 0)),
+              ]),
+            ),
+            const SizedBox(height: 10),
+            Text(dica, style: const TextStyle(fontSize: 13.5, height: 1.35, color: Colors.white, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 6, children: [
+              _etiqueta('Vitória: sobe 1', const Color(0xFF0F3D2A), const Color(0xFF5CFFA8)),
+              _etiqueta('Derrota: desce 1', const Color(0xFF3D0F1C), const Color(0xFFFF7A92)),
+            ]),
           ]),
         ),
+        Positioned(
+          right: -6,
+          top: -26,
+          child: Container(
+            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: _ouro, width: 2), boxShadow: [BoxShadow(color: _ouro.withValues(alpha: 0.5), blurRadius: 12)]),
+            child: ClipOval(child: Image.asset('assets/home/mascote_principal.webp', width: 62, height: 62, fit: BoxFit.cover)),
+          ),
+        ),
+      ]);
+
+  Widget _segmento(int n, bool aceso, bool eu, bool ouro) {
+    final fundo = ouro ? (aceso ? _ouro : const Color(0xFF5A4A1A)) : (aceso ? const Color(0xFF7B4DFF) : const Color(0xFF22306A));
+    final txt = ouro ? (aceso ? const Color(0xFF3B2600) : const Color(0xFFFFD66B)) : (aceso ? Colors.white : const Color(0xFF8090C0));
+    return AnimatedScale(
+      scale: eu ? 1.12 : 1,
+      duration: const Duration(milliseconds: 300),
+      child: Container(
+        height: 30,
+        margin: const EdgeInsets.symmetric(horizontal: 1.5),
+        decoration: BoxDecoration(
+          color: fundo,
+          borderRadius: BorderRadius.circular(6),
+          border: eu ? Border.all(color: Colors.white, width: 2.5) : (ouro ? Border.all(color: _ouro) : null),
+          boxShadow: eu ? [const BoxShadow(color: Colors.white54, blurRadius: 10)] : null,
+        ),
+        alignment: Alignment.center,
+        child: FittedBox(child: Text(ouro ? '🛡️' : '$n', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: txt))),
+      ),
+    );
+  }
+
+  static Widget _etiqueta(String t, Color fundo, Color cor) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+        decoration: BoxDecoration(color: fundo, borderRadius: BorderRadius.circular(10)),
+        child: Text(t, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: cor)),
       );
+
+  Widget _ultimos(List<int> r) => Container(
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+        decoration: BoxDecoration(color: const Color(0xCC0E1438), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x554F8FFF))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('ÚLTIMAS PARTIDAS ONLINE', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: _lila, letterSpacing: .5)),
+          const SizedBox(height: 8),
+          if (r.isEmpty)
+            const Text('Nenhuma ainda. Sua primeira vitória online já sobe um degrau!', style: TextStyle(fontSize: 13, color: Colors.white))
+          else ...[
+            Row(children: [
+              for (final (k, x) in r.reversed.indexed)
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: 1),
+                    duration: Duration(milliseconds: 300 + 90 * k),
+                    curve: Curves.easeOutBack,
+                    builder: (_, v, ch) => Transform.scale(scale: v, child: ch),
+                    child: Container(
+                      width: 26,
+                      height: 26,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: x > 0 ? const Color(0xFF26D07C) : (x < 0 ? const Color(0xFFFF4D6D) : const Color(0xFF55608A)),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(x > 0 ? Icons.arrow_upward_rounded : (x < 0 ? Icons.arrow_downward_rounded : Icons.remove_rounded), size: 16, color: Colors.white),
+                    ),
+                  ),
+                ),
+            ]),
+            const SizedBox(height: 6),
+            Text(_resumoUltimos(r), style: const TextStyle(fontSize: 12.5, color: _lila)),
+          ],
+        ]),
+      );
+
+  static String _resumoUltimos(List<int> r) {
+    final v = r.where((x) => x > 0).length, d = r.where((x) => x < 0).length;
+    var seq = 0;
+    for (final x in r.reversed) {
+      if (x > 0) {
+        seq++;
+      } else {
+        break;
+      }
+    }
+    final base = 'Mais recente à esquerda · $v vitória${v == 1 ? '' : 's'}, $d derrota${d == 1 ? '' : 's'}';
+    return seq >= 2 ? '$base · 🔥 $seq seguidas!' : base;
+  }
+
+  Widget _caminho(List<Map> divs, int nivel) => Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        for (final (i, d) in divs.indexed)
+          Expanded(
+            child: Opacity(
+              opacity: i <= nivel ? 1 : 0.55,
+              child: Column(children: [
+                _escudo(_cor(d['cor']), i < nivel ? const Icon(Icons.check_rounded, size: 18, color: Color(0xFF1A1030)) : (i == nivel ? const Icon(Icons.star_rounded, size: 18, color: Color(0xFF1A1030)) : const Icon(Icons.lock_rounded, size: 15, color: Color(0xFF1A1030))),
+                    w: 36, h: 40, brilho: i == nivel),
+                const SizedBox(height: 4),
+                FittedBox(child: Text('${d['nome']}', style: TextStyle(fontSize: 11, fontWeight: i == nivel ? FontWeight.w900 : FontWeight.w700, color: Colors.white))),
+                Text('${d['premio']} TC', style: const TextStyle(fontSize: 10, color: Color(0xFFFFD66B))),
+              ]),
+            ),
+          ),
+      ]);
+
+  Widget _botaoJogar() => _Pulsa(
+        ligado: true,
+        leve: true,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: aoJogar,
+            child: Ink(
+              padding: const EdgeInsets.symmetric(vertical: 15),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFD76A), Color(0xFFE09A1E)]),
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [BoxShadow(color: _ouro.withValues(alpha: 0.55), blurRadius: 18)],
+              ),
+              child: const Center(child: Text('⚔️ Jogar online e subir', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Color(0xFF2A1600)))),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Contorno de escudo (topo reto com ombros, ponta embaixo).
+class _FormaEscudo extends ShapeBorder {
+  const _FormaEscudo();
+  @override
+  EdgeInsetsGeometry get dimensions => EdgeInsets.zero;
+  @override
+  Path getInnerPath(Rect r, {TextDirection? textDirection}) => getOuterPath(r);
+  @override
+  Path getOuterPath(Rect r, {TextDirection? textDirection}) => Path()
+    ..moveTo(r.left + r.width * .5, r.top)
+    ..lineTo(r.right, r.top + r.height * .18)
+    ..lineTo(r.left + r.width * .92, r.top + r.height * .70)
+    ..lineTo(r.left + r.width * .5, r.bottom)
+    ..lineTo(r.left + r.width * .08, r.top + r.height * .70)
+    ..lineTo(r.left, r.top + r.height * .18)
+    ..close();
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {}
+  @override
+  ShapeBorder scale(double t) => this;
+}
+
+/// Pulso suave (relógio no último dia, botão de jogar).
+class _Pulsa extends StatefulWidget {
+  const _Pulsa({required this.child, required this.ligado, this.leve = false});
+  final Widget child;
+  final bool ligado, leve;
+  @override
+  State<_Pulsa> createState() => _PulsaState();
+}
+
+class _PulsaState extends State<_Pulsa> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100));
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.ligado) _c.repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.ligado
+      ? ScaleTransition(scale: Tween(begin: 1.0, end: widget.leve ? 1.025 : 1.06).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)), child: widget.child)
+      : widget.child;
 }
 
 class Pulso2 extends StatefulWidget {

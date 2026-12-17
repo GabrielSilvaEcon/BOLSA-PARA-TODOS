@@ -1076,7 +1076,7 @@ def trofeus_meus(q: Quem = Depends(quem)) -> dict:
     ult_dia = calendar.monthrange(agora.year, agora.month)[1]
     return {"temporada": {"id": doc["temp"], "rotulo": f"{MESES[agora.month - 1].capitalize()} de {agora.year}", "dias_restantes": ult_dia - agora.day + 1,
                           "restante_s": int((agora.replace(day=ult_dia, hour=23, minute=59, second=59, microsecond=0) - agora).total_seconds()) + 1},
-            "jogos": {j: {"t": doc[j]["t"], "max": doc[j]["max"], "divisao": TF.divisao(doc[j]["t"])} for j in TF.JOGOS},
+            "jogos": {j: {"t": doc[j]["t"], "max": doc[j]["max"], "divisao": TF.divisao(doc[j]["t"]), "ultimos": doc[j].get("rec") or []} for j in TF.JOGOS},
             "divisoes": TF.tabela(), "fim_temporada": fim, "reset": TF.PISO_RESET, "degraus_por_liga": TF.DEGRAUS_LIGA}
 
 

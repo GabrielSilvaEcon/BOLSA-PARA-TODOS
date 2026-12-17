@@ -1,3 +1,4 @@
+import 'procurar.dart' show procurarAdversario;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -385,7 +386,12 @@ class _LigaTelaState extends State<LigaTela> {
 
   @override
   Widget build(BuildContext context) {
-    if (_t != null) return DivisoesTela(t: _t!, jogo: 'trade');
+    if (_t != null) {
+      return DivisoesTela(t: _t!, jogo: 'trade', aoJogar: () async {
+        await procurarAdversario(context, widget.api);
+        if (mounted) _carregar(); // voltou da partida: degrau e últimos resultados atualizados
+      });
+    }
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Center(

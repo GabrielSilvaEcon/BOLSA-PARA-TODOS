@@ -57,3 +57,17 @@ def test_partida_online_da_trofeus_e_ranking(dois):
     assert bia.get("/trofeus").json()["jogos"]["ticker"]["t"] == 0
     c = ana.get("/ranking/carteira/tela", params={"periodo": "mes"})
     assert c.status_code == 200 and c.json()["jogo"] == "carteira"
+
+
+def test_ultimos_resultados_online_ficam_guardados():
+    import trofeus as TF
+    doc = TF.vazio("2026-12")
+    for k, (meus, placar) in enumerate([(0, 1.0), (0, 0.0), (0, 1.0)]):
+        doc, _ = TF.registrar(doc, "trade", f"p{k}", meus, placar)
+    rec = doc["trade"]["rec"]
+    assert len(rec) == 3 and rec[0] > 0 and rec[1] <= 0
+    doc2, _ = TF.sanear(doc, "2026-12")
+    assert doc2["trade"]["rec"] == rec
+    for k in range(20):
+        doc, _ = TF.registrar(doc, "trade", f"q{k}", 0, 1.0)
+    assert len(doc["trade"]["rec"]) == TF.ULTIMOS_MAX

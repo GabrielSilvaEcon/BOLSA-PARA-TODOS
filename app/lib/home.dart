@@ -408,7 +408,10 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     try {
       final t = await widget.api.get('/trofeus');
       if (!mounted) return;
-      await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => DivisoesTela(t: t, jogo: 'trade')));
+      await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (ctx) => DivisoesTela(t: t, jogo: 'trade', aoJogar: () {
+        Navigator.of(ctx).pop();
+        procurarAdversario(context, widget.api);
+      })));
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Não foi possível abrir as divisões. Tente de novo.')));
     }
