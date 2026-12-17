@@ -1,3 +1,4 @@
+import 'navegacao.dart';
 import 'package:flutter/material.dart';
 
 import 'api.dart';
@@ -75,6 +76,7 @@ class _CompraTelaState extends State<CompraTela> {
     });
     try {
       final r = await widget.api.post('/carteira/ordem', {'ativo': tk, 'qtd': qtd, 'lado': _lado});
+      saldoMudou.value++; // patrimônio da Carteira novo na Home e no topo
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(r['msg']?.toString() ?? 'Ordem executada.')));
       Navigator.of(context).pop(true);

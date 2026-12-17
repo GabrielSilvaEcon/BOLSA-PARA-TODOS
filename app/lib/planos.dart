@@ -1,3 +1,4 @@
+import 'navegacao.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -69,6 +70,7 @@ class _PlanosTelaState extends State<PlanosTela> with WidgetsBindingObserver {
       final lib = (r['liberadas'] as List?) ?? const [];
       if (lib.isNotEmpty) {
         _pagando = false;
+        saldoMudou.value++; // TC e plano novos no topo
         _aviso('Pagamento aprovado! Seu plano já está ativo.');
         await _carregar();
       } else {
