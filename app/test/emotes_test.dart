@@ -20,18 +20,18 @@ void main() {
     await t.pumpWidget(MaterialApp(home: Scaffold(backgroundColor: Colors.black, body: EmotesPartida(key: k, api: api, base: '/trade/salas/x'))));
     k.currentState!.receber([{'seq': 1, 'e': 'gg', 'voce': false}]); // já existia ao entrar
     await t.pump();
-    expect(find.text('GG!'), findsNothing);
-    k.currentState!.receber([{'seq': 1, 'e': 'gg', 'voce': false}, {'seq': 2, 'e': 'touro', 'voce': false}]);
+    expect(find.bySemanticsLabel('GG'), findsNothing);
+    k.currentState!.receber([{'seq': 1, 'e': 'gg', 'voce': false}, {'seq': 2, 'e': 'kkk', 'voce': false}]);
     await t.pump(const Duration(milliseconds: 600));
-    expect(find.text('Vai subir!'), findsOneWidget);
+    expect(find.bySemanticsLabel('KKK'), findsOneWidget);
     k.currentState!.alternar(); // o botão fica na barra da mesa
     await t.pump();
     await t.pump();
-    await t.tap(find.text('🔥'));
+    await t.tap(find.bySemanticsLabel('Lucro!'));
     await t.pump(const Duration(milliseconds: 600));
-    expect(api.enviados.single, {'c': '/trade/salas/x/emote', 'emote': 'fogo'});
-    expect(find.text('Tô on fire!'), findsOneWidget);
+    expect(api.enviados.single, {'c': '/trade/salas/x/emote', 'emote': 'lucro'});
+    expect(find.bySemanticsLabel('Lucro!'), findsNWidgets(1)); // a lista fechou; sobrou o meu balão
     await t.pump(const Duration(seconds: 4));
-    expect(find.text('Vai subir!'), findsNothing);
+    expect(find.bySemanticsLabel('KKK'), findsNothing);
   });
 }
