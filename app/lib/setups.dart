@@ -1,4 +1,5 @@
 import 'som.dart';
+import 'subiu_nivel.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -164,6 +165,7 @@ Future<void> revelarFragmentos(BuildContext context, Map f) {
   final liberou = f['liberou'] == true, subiu = f['subiu_nivel'] == true, dono = f['dono'] == true;
   final nv = ((f['nivel'] as num?) ?? 1).toInt();
   final id = '${f['id']}';
+  if (subiu && dono && !liberou) return celebrarNivel(context, f, nv);      // subiu de nível: a festa grande no lugar do aviso pequeno
   Som.tocar(liberou ? 'ativar' : 'moeda');
   return showDialog<void>(
     context: context,
