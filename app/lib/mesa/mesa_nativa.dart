@@ -58,6 +58,18 @@ class MesaNativaView extends StatefulWidget {
   State<MesaNativaView> createState() => _MesaNativaViewState();
 }
 
+/// Som de cada desfecho na mesa, todos diferentes: lucro, prejuízo, alvo, stop, stop no lucro, limite de perda e ordem de entrada executada.
+String somDaSaida(String motivo, double v) {
+  if (motivo == 'alvo') return 'ordem_alvo';
+  if (motivo == 'limite') return 'ordem_limite';
+  if (motivo == 'stop' || motivo == 'stop_movel') return v > 0 ? 'ordem_stop_lucro' : 'ordem_stop';
+  return v > 0 ? 'op_lucro' : 'op_prejuizo'; // você encerrou ou fim da rodada
+}
+
+
+/// Cor da linha de entrada conforme o resultado da operação aberta: lucro verde, prejuízo vermelho, zerado azul.
+Color corDaEntrada(double resultado) => resultado > 0 ? _verde : (resultado < 0 ? _verm : _azul);
+
 class _MesaNativaViewState extends State<MesaNativaView> {
   Map<String, dynamic>? a;
   List<Vela> velas = const [];
@@ -85,6 +97,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
   String? aviso;
   Timer? _avisoT, _proxT;
   int _nSaidas = -1;
+  Set<String> _pendAntes = {};
 
   // setups ao vivo (quem decide e o prazo são do servidor; aqui só se mostra e se manda a escolha)
   String? _stpEnviado; // sinal cuja decisão já foi mandada
@@ -242,6 +255,14 @@ class _MesaNativaViewState extends State<MesaNativaView> {
   }
 
   void _avisaSaida(Map<String, dynamic>? m) {
+    // ordem de entrada pendente (limite / stop de entrada) que sumiu e virou posição: foi executada
+    final pend = m == null ? <String>{} : {for (final o in _pendentes(m)) '${o['id']}'};
+    if (m != null && m['posicao'] != null && _pendAntes.difference(pend).isNotEmpty) {
+      _avisa('⚡ Ordem de entrada executada');
+      Som.tocar('ordem_entrada');
+      HapticFeedback.mediumImpact();
+    }
+    _pendAntes = pend;
     final n = (m?['n_encerradas'] as num?)?.toInt() ?? 0;
     if (_nSaidas < 0 || n < _nSaidas) {
       _nSaidas = n;
@@ -253,14 +274,27 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         final o = (ops.last as Map);
         final v = (o['val'] as num?)?.toDouble() ?? 0;
         final por = '${o['motivo'] ?? o['saida'] ?? ''}';
-        if (por.contains('alvo') || por.contains('profit') || ((por.contains('stop') || por.contains('limite')) && v > 0)) {
-          _avisa(por.contains('alvo') ? '🎯 Alvo executado: ${moeda(v, sinal: true)}' : '✅ Saída no lucro: ${moeda(v, sinal: true)}');
-          Som.tocar('moeda');
-          HapticFeedback.lightImpact();
-        } else if (por.contains('stop') || por.contains('limite')) {
-          _avisa('🛑 Stop executado: ${moeda(v, sinal: true)} · perda controlada');
-          Som.tocar('erro');
-          HapticFeedback.heavyImpact();
+        final som = somDaSaida(por, v);
+        Som.tocar(som);
+        switch (som) {
+          case 'ordem_alvo':
+            _avisa('🎯 Alvo executado: ${moeda(v, sinal: true)}');
+            HapticFeedback.lightImpact();
+          case 'ordem_stop_lucro':
+            _avisa('🛡️ Stop protegeu o lucro: ${moeda(v, sinal: true)}');
+            HapticFeedback.lightImpact();
+          case 'ordem_stop':
+            _avisa('🛑 Stop executado: ${moeda(v, sinal: true)} · perda controlada');
+            HapticFeedback.heavyImpact();
+          case 'ordem_limite':
+            _avisa('🚨 Limite de perda atingido: ${moeda(v, sinal: true)}');
+            HapticFeedback.heavyImpact();
+          case 'op_lucro':
+            _avisa('✅ Saída no lucro: ${moeda(v, sinal: true)}');
+            HapticFeedback.lightImpact();
+          default:
+            _avisa('Saída no prejuízo: ${moeda(v, sinal: true)}');
+            HapticFeedback.selectionClick();
         }
       }
     }
@@ -1413,16 +1447,20 @@ class _Pintor extends CustomPainter {
       final ent = (p['preco_entrada'] as num).toDouble();
       final q = (p['q'] as num).toDouble();
       final sinal = p['direcao'] == 'alta' ? 1 : -1;
-      void linha(double pr, Color cor, String rot) {
+      void linha(double pr, Color cor, String rot, {double opacidade = 1}) {
         final y = _y(pr);
         c.drawLine(Offset(0, y), Offset(pw, y), Paint()
-          ..color = cor
+          ..color = cor.withValues(alpha: opacidade)
           ..strokeWidth = 1.6);
         _etiqueta(c, tp, pw, y, preco(pr), cor);
         texto(rot, Offset(6, y - 9), cor, tam: 11, w: FontWeight.w900);
       }
 
-      linha(ent, _azul, '${p['direcao'] == 'alta' ? '▲' : '▼'} ${_qtdTxt(q)}');
+      // entrada: diz se está comprado ou vendido e muda de cor com o resultado da operação (verde no lucro, vermelho no prejuízo);
+      // a linha fica mais apagada para não competir com o preço, o stop e o alvo
+      final pxAgora = (mesa['preco_atual'] as num?)?.toDouble() ?? (velas.isEmpty ? ent : velas.last.c);
+      final res = (pxAgora - ent) * sinal;
+      linha(ent, corDaEntrada(res), p['direcao'] == 'alta' ? '▲ Comprado' : '▼ Vendido', opacidade: 0.45);
       for (final (k, cor) in [('stop', _verm), ('alvo', _verde)]) {
         final v = (p[k] as num?)?.toDouble();
         if (v != null) linha(v, cor, moeda((v - ent) * q * sinal, sinal: true));
@@ -1519,7 +1557,6 @@ class _Pintor extends CustomPainter {
     c.restore();
   }
 
-  static String _qtdTxt(double q) => q == q.roundToDouble() ? q.toInt().toString() : q.toString();
 
   void _tracejada(Canvas c, double y, double w, Paint p) {
     for (var x = 0.0; x < w; x += 9) {
