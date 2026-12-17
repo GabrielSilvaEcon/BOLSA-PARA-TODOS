@@ -460,7 +460,7 @@ class IlustracaoSetup extends CustomPainter {
       final cores = [brilho, cor];
       c.save();
       c.clipRect(Rect.fromLTWH(x0, topo - 6, larg, alt + 12));
-      for (final (k, (rot, vals)) in ind.$1.indexed) {
+      for (final (k, (_, vals)) in ind.$1.indexed) {
         final m = Path();
         for (var i = 0; i < n; i++) {
           final p = Offset(x0 + passo * (i + .5), y(vals[i]));
