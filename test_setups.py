@@ -1218,3 +1218,53 @@ def test_gap_que_falhou():
     d = IC.desenho("ind_gap", falhou)
     assert [n["nome"] for n in d["niveis"]] == ["Fim do gap", "Abertura"] and d["niveis"][0]["preco"] == round(ph, 4)
     assert SU._tipo("ind_gap") == "indicador" and SU.LIGA_SETUP["ind_gap"] == 5
+
+
+# ====================================================================================== COMBO
+def _deck(p, detect, monkeypatch):
+    p["setups"]["equip"][A] = ["setup_classico", "ind_ifr"]
+    p["setups"]["equip"][B] = []
+    monkeypatch.setattr(SU, "detectar", lambda sid, v, *a: detect(sid, len(v)))
+
+
+def test_combo_duas_cartas_no_mesmo_candle_e_sentido(jogo, monkeypatch):
+    p, cen = jogo
+    ini = ini_de(p, cen)
+    _deck(p, lambda sid, n: {"direcao": "alta", "stop": 1.0, "motivo": sid} if n == ini + 2 else None, monkeypatch)
+    assert tick(p, cen, T0 + 2 * 4.0 + 0.2)
+    x = p["setups"]["sinais"][0]
+    assert x["setup"] == "setup_classico" and x["combo"] == ["ind_ifr"]
+    risco = x["preco"] - 1.0
+    assert x["alvo"] == pytest.approx(x["preco"] + 3 * risco, abs=1e-3)                   # alvo 3:1 no combo
+    ev = SV.visao(p, A, T0 + 9)["evento"]
+    assert ev["combo"] == [{"id": "ind_ifr", "nome": SU.info("ind_ifr")["nome"]}]
+    assert SV.visao(p, B, T0 + 9)["evento"]["combo"]                                         # o adversário também vê o COMBO
+    assert SV.visao(p, A, T0 + 9)["marcas"][0]["combo"] is True
+
+
+def test_combo_vale_ate_2_candles_depois_e_fura_a_recarga(jogo, monkeypatch):
+    p, cen = jogo
+    ini = ini_de(p, cen)
+    _deck(p, lambda sid, n: {"direcao": "baixa", "stop": 999.0, "motivo": sid}
+          if (sid == "ind_ifr" and n == ini + 2) or (sid == "setup_classico" and n == ini + 4) else None, monkeypatch)
+    assert tick(p, cen, T0 + 2 * 4.0 + 0.2)                                                  # 1º sinal: IFR, comum
+    s = p["setups"]
+    assert s["sinais"][0].get("combo") is None
+    SV.decidir(p, cen, A, False, None, T0 + 2 * 4.0 + 1)                                   # recusou
+    t = T0 + 2 * 4.0 + 1.5                                                                  # o relógio do replay volta a andar
+    while not s["sinais"][1:] and t < T0 + 60:
+        tick(p, cen, t)
+        t += 0.5
+    assert s["sinais"][1]["setup"] == "setup_classico" and s["sinais"][1]["combo"] == ["ind_ifr"]   # 2 candles depois, mesmo sentido: COMBO, sem esperar a recarga
+
+
+def test_sem_combo_em_sentidos_opostos_ou_longe_demais(jogo, monkeypatch):
+    p, cen = jogo
+    ini = ini_de(p, cen)
+    _deck(p, lambda sid, n: ({"direcao": "alta", "stop": 1.0, "motivo": sid} if sid == "setup_classico" else {"direcao": "baixa", "stop": 999.0, "motivo": sid})
+          if n == ini + 2 else None, monkeypatch)
+    assert tick(p, cen, T0 + 2 * 4.0 + 0.2)
+    assert not p["setups"]["sinais"][0].get("combo")
+    s = {"vistos": {A: [{"setup": "ind_ifr", "direcao": "alta", "candle": 10}]}}
+    assert SV._parceiros(s, A, "setup_classico", "alta", 12) == ["ind_ifr"]
+    assert SV._parceiros(s, A, "setup_classico", "alta", 13) == []                           # 3 candles depois: longe demais

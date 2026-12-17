@@ -191,8 +191,9 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     final ev = evSetup;
     if (ev != null) {
       if (_tique == null) {
-        Som.tocar('ativar'); // setup acabou de ativar
-        HapticFeedback.mediumImpact();
+        final combo = ev['combo'] is List && (ev['combo'] as List).isNotEmpty;
+        Som.tocar(combo ? 'recorde' : 'ativar'); // setup acabou de ativar (COMBO tem som de festa)
+        combo ? HapticFeedback.heavyImpact() : HapticFeedback.mediumImpact();
       }
       _stpRecebido = DateTime.now();
       _tique ??= Timer.periodic(const Duration(milliseconds: 100), (_) {
@@ -906,7 +907,9 @@ class _MesaNativaViewState extends State<MesaNativaView> {
 
   Widget _janelaSetup(Map<String, dynamic> ev, Map<String, dynamic> m) {
     final st = (ev['setup'] as Map?) ?? const {};
-    final cor = _corSetup(ev);
+    // COMBO: outra carta do deck confirmou o mesmo sentido. Moldura dourada pulsando e alvo 3:1 (vem pronto do servidor).
+    final combo = [for (final c in (ev['combo'] as List? ?? const [])) if (c is Map) '${c['nome'] ?? c['id']}'];
+    final cor = combo.isEmpty ? _corSetup(ev) : _ouro;
     final dono = ev['voce_e_dono'] == true;
     final pode = ev['pode_decidir'] == true && _stpEnviado != '${ev['sinal']}';
     final janela = ((ev['janela_ms'] as num?) ?? 5000).toDouble();
@@ -932,7 +935,17 @@ class _MesaNativaViewState extends State<MesaNativaView> {
           boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.6), blurRadius: 22)],
         ),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(dono ? '⚡ SETUP ATIVADO' : '⚡ ${ev['dono']} ativou um setup', textAlign: TextAlign.center, style: TextStyle(color: cor, fontWeight: FontWeight.w900, letterSpacing: 1)),
+          if (combo.isNotEmpty) ...[
+            Transform.scale(
+              key: const Key('combo'),
+              scale: 1 + 0.08 * sin(passou / 1000 * 2 * pi * 1.5).abs(),
+              child: Text(dono ? '⚡⚡ COMBO! ⚡⚡' : '⚡⚡ COMBO de ${ev['dono']}! ⚡⚡', textAlign: TextAlign.center,
+                  style: const TextStyle(color: _ouro, fontWeight: FontWeight.w900, fontSize: 22, letterSpacing: 1.5, shadows: [Shadow(color: Color(0xFFFF9F43), blurRadius: 14)])),
+            ),
+            Text('${st['nome'] ?? 'Setup'} + ${combo.join(' + ')} no mesmo sentido${dono ? ' · Alvo 3:1' : ''}',
+                textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
+          ] else
+            Text(dono ? '⚡ SETUP ATIVADO' : '⚡ ${ev['dono']} ativou um setup', textAlign: TextAlign.center, style: TextStyle(color: cor, fontWeight: FontWeight.w900, letterSpacing: 1)),
           const SizedBox(height: 6),
           Row(children: [
             Expanded(
@@ -1633,6 +1646,7 @@ class _Pintor extends CustomPainter {
         ..color = alta ? _verde : _verm
         ..style = mk['meu'] == true ? PaintingStyle.fill : PaintingStyle.stroke
         ..strokeWidth = 1.5);
+      if (mk['combo'] == true) texto('★', Offset(x - 5, alta ? y + 16 : y - 16), _ouro, tam: 12, w: FontWeight.w900); // sinal de COMBO
     }
     // operações: minhas (azul) e dos adversários (dourado) — seta na entrada, bolinha na saída
     void seta(int? i, double? pr, bool alta, Color cor) {

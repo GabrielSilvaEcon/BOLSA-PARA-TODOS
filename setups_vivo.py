@@ -16,7 +16,8 @@ ESTADO (`p["setups"]`, JSON puro)
     equip    {jogador: [até 3 ids de cartas equipadas], congelados quando a partida começa}      varrido  {jogador: candles fechados já avaliados}
     armado   {jogador: {setup: gatilho esperando o preço}}                                    n, ultimo  {jogador: ativações, candle da última}
     regioes  {'rodada|jogador': [regiões de interesse marcadas na estratégia, CONGELADAS no começo do replay]}
-    sinais   [{id, jogador, setup, direcao, candle, preco, stop, alvo, motivo, regiao, t, estado, ...}]       evento  {sinal, t_ini, prazo} | None
+    sinais   [{id, jogador, setup, direcao, candle, preco, stop, alvo, motivo, regiao, t, estado, combo, ...}]       evento  {sinal, t_ini, prazo} | None
+    vistos   {jogador: [{setup, direcao, candle}]}  sinais das cartas nos últimos candles (mesmo os que não viraram evento): base do COMBO
 """
 from __future__ import annotations
 
@@ -35,6 +36,8 @@ FRESCOR_S = 3.0      # um candle (ou um passo) só gera sinal se acabou de acont
 RECARGA = 8          # candles entre duas ativações do mesmo jogador
 TETO = 2             # ativações por jogador, por partida
 RESTANTES = 3        # sem ativar nos últimos candles: não sobra tempo para a ordem executar
+COMBO_JANELA = 2     # COMBO: outra carta do deck deu sinal no mesmo sentido neste candle ou em até 2 candles antes
+COMBO_ALVO_R = 3.0   # no combo o alvo vai a 3 vezes o risco (no sinal comum, 2)
 ESTADOS_FINAIS = ("aceito", "recusado", "expirado")
 
 
@@ -148,6 +151,33 @@ def _resolver(p: dict, s: dict, sinal_id: str, estado: str, agora: float) -> Non
     p["versao"] += 1
 
 
+# ------------------------------------------------------------------ combo
+def _ver(s: dict, jog: str, sid: str, direcao: str, candle: int) -> None:
+    """Anota que a carta deu sinal neste candle (mesmo sem virar evento), guardando só os candles que ainda podem formar combo."""
+    v = [x for x in (s.setdefault("vistos", {}).get(jog) or []) if x["candle"] >= candle - COMBO_JANELA and not (x["setup"] == sid and x["candle"] == candle)]
+    v.append({"setup": sid, "direcao": direcao, "candle": candle})
+    s["vistos"][jog] = v
+
+
+def _parceiros(s: dict, jog: str, sid: str, direcao: str, candle: int) -> list[str]:
+    """As outras cartas do deck que sinalizaram no mesmo sentido neste candle ou em até COMBO_JANELA candles antes (sem olhar o futuro)."""
+    out: list[str] = []
+    for x in (s.get("vistos") or {}).get(jog) or []:
+        if x["setup"] != sid and x["direcao"] == direcao and candle - COMBO_JANELA <= x["candle"] <= candle and x["setup"] not in out:
+            out.append(x["setup"])
+    return out
+
+
+def _combo(sinal: dict, parceiros: list[str]) -> dict:
+    """Marca o sinal como COMBO e leva o alvo a 3 vezes o risco (o stop é o da carta que ativou)."""
+    sinal["combo"] = parceiros
+    st, pr = sinal.get("stop"), sinal.get("preco")
+    if isinstance(st, (int, float)) and isinstance(pr, (int, float)) and st != pr:
+        risco = abs(pr - st)
+        sinal["alvo"] = round(pr + COMBO_ALVO_R * risco if sinal["direcao"] == "alta" else pr - COMBO_ALVO_R * risco, 4)
+    return sinal
+
+
 # ------------------------------------------------------------------ o que roda a cada consulta
 def processar(p: dict, cen: dict, agora: float) -> bool:
     """Aplica o prazo do evento em curso e procura sinais novos. Chamar de novo é inofensivo. Devolve True se algo mudou."""
@@ -191,8 +221,13 @@ def processar(p: dict, cen: dict, agora: float) -> bool:
                 mudou = True
                 idade = dec - (k + 1) * dt
                 candle = ini + (g[k] if g else k)
-                if idade <= FRESCOR_S and total - (candle - ini + 1) >= RESTANTES and candle - s["ultimo"].get(jog, -999) >= RECARGA:
+                par = _parceiros(s, jog, sid, arm["direcao"], candle)
+                if idade <= FRESCOR_S:
+                    _ver(s, jog, sid, arm["direcao"], candle)
+                if idade <= FRESCOR_S and total - (candle - ini + 1) >= RESTANTES and (par or candle - s["ultimo"].get(jog, -999) >= RECARGA):
                     sinal = _sinal(p, s, jog, sid, candle, arm, arm["gatilho"], agora)
+                    if sinal and par:
+                        _combo(sinal, par)
                     if sinal and _tentar(p, cen, s, sinal, ini, n, agora):
                         return True                                  # um evento por vez: o resto espera a janela fechar
             elif n >= b:
@@ -205,6 +240,7 @@ def processar(p: dict, cen: dict, agora: float) -> bool:
                 continue                                             # histórico, velho demais ou sem tempo de operar: nunca é sinal
             fechados = cen["candles"][:ini] + TB.velas_replay(cen, ini, _passos_ate(cen, m))
             candle = ini + m - 1
+            achados = []
             for sid in ids:
                 sig = SU.detectar(sid, fechados, _regioes(p, s, cen, jog, ini)) if sid in SU.PADROES else SU.detectar(sid, fechados)
                 if not sig:
@@ -212,12 +248,21 @@ def processar(p: dict, cen: dict, agora: float) -> bool:
                 if "gatilho" in sig:                                 # setup armado: só prepara; quem dispara é o preço, nos candles seguintes
                     armados[sid] = {**sig, "candle": candle}
                     s["armado"][jog] = armados
-                elif candle - s["ultimo"].get(jog, -999) >= RECARGA:
+                else:
+                    _ver(s, jog, sid, sig["direcao"], candle)        # anota antes de decidir: outra carta deste mesmo candle já conta para o combo
+                    achados.append((sid, sig))
+            pares = [(sid, sig, _parceiros(s, jog, sid, sig["direcao"], candle)) for sid, sig in achados]
+            pares.sort(key=lambda x: not x[2])                       # se uma delas fecha combo, é ela que ativa
+            for sid, sig, par in pares:
+                if par or candle - s["ultimo"].get(jog, -999) >= RECARGA:     # o combo é uma confirmação: não espera a recarga
                     if sid in IC.DETECTORES:                         # carta de indicador: as linhas dele vão junto para a mesa desenhar
                         sig = {**sig, "desenho": IC.desenho(sid, fechados, sig.get("direcao"))}
                     sinal = _sinal(p, s, jog, sid, candle, sig, fechados[-1]["c"], agora)
+                    if sinal and par:
+                        _combo(sinal, par)
                     if sinal and _tentar(p, cen, s, sinal, ini, n, agora):
                         return True
+                    break                                            # um sinal por candle
     if mudou:
         p["versao"] += 1
     return mudou
@@ -330,7 +375,7 @@ def visao(p: dict, email: str, agora: float) -> dict | None:
         return None
     rot = {j: (None if j == email else f"Jogador {i}") for i, j in enumerate(p["jogadores"], 1)}
     marcas = [{"id": x["id"], "candle": x["candle"], "preco": x["preco"], "direcao": x["direcao"], "setup": x["setup"], "estado": x["estado"],
-               "meu": x["jogador"] == email,
+               "meu": x["jogador"] == email, "combo": bool(x.get("combo")),
                **({"stop": x["stop"], "alvo": x["alvo"], "protegido": x.get("protegido")} if x["jogador"] == email else {})} for x in s["sinais"] if x["estado"] != "ignorado"]
     avisos = [{"id": x["id"], "texto": f"{(SU.info(x['setup']) or {}).get('nome', 'Setup')} sinalizou {'COMPRA' if x['direcao'] == 'alta' else 'VENDA'}, mas você já tem "
                                        + ("uma posição aberta" if x.get("motivo_ignorado") == "posição aberta" else "uma entrada pendente") + ": o sinal foi ignorado."}
@@ -345,6 +390,7 @@ def visao(p: dict, email: str, agora: float) -> dict | None:
                "dono": "Você" if dono else rot[x["jogador"]], "voce_e_dono": dono, "direcao": x["direcao"], "candle": x["candle"], "preco": x["preco"],
                "stop": x["stop"] if dono else None, "alvo": x["alvo"] if dono else None, "saida_ref": x.get("saida_ref") if dono else None, "motivo": x["motivo"] if dono else "",
                "padrao": ({"candles": x["padrao"]["candles"], "licao": (SU.PADROES.get(x["setup"]) or {}).get("licao")} if x.get("padrao") else None),   # a lição é para os dois: o que o adversário não vê é a região, o stop e o alvo
+               "combo": [{"id": c, "nome": (SU.info(c) or {}).get("nome", c)} for c in x.get("combo") or []] or None,   # COMBO: as cartas que confirmaram
                "indicador": x.get("indicador"),                              # linhas do indicador (para os dois: são contas sobre o gráfico que ambos veem)
                "regiao": x.get("regiao") if dono else None,                  # a região que o jogador marcou: o adversário não vê onde estão as marcas dele
                "anim_ms": int(ANIM_S * 1000), "destaque_ms": int(_destaque(x) * 1000), "janela_ms": int(JANELA_S * 1000),
