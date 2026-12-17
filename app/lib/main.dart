@@ -11,6 +11,7 @@ import 'navegacao.dart';
 import 'som.dart';
 import 'personagem/editor_personagem.dart';
 import 'tour.dart';
+import 'recordes.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -67,6 +68,7 @@ class PortaDeEntrada extends StatelessWidget {
         final sessao = Supabase.instance.client.auth.currentSession;
         if (sessao == null) return const LoginTela();
         final api = Api(tokenAtual: () => Supabase.instance.client.auth.currentSession?.accessToken);
+        Recordes.sincronizar(api); // recordes do aparelho + os da conta
         return PortaoPersonagem(api: api, child: Principal(api: api));
       },
     );

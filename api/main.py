@@ -708,6 +708,36 @@ class MsgDispensar(BaseModel):
     id: str
 
 
+RECORDES_CHAVES = ("lucro_partida", "seq_mesa", "seq_aprender", "patrimonio")
+
+
+class RecordesEnvio(BaseModel):
+    valores: dict[str, float]
+
+
+def _recordes_juntar(guardado: dict, novos: dict) -> dict:
+    """Fica o maior de cada recorde conhecido; ignora chaves estranhas e valores fora do razoável."""
+    r = {k: float(v) for k, v in (guardado or {}).items() if k in RECORDES_CHAVES and isinstance(v, (int, float))}
+    for k, v in (novos or {}).items():
+        if k in RECORDES_CHAVES and isinstance(v, (int, float)) and 0 <= v < 1e12 and v > r.get(k, -1):
+            r[k] = float(v)
+    return r
+
+
+@app.get("/recordes")
+def recordes_ler(q: Quem = Depends(quem)) -> dict:
+    """Recordes pessoais do jogador (guardados na conta: não se perdem ao trocar de celular)."""
+    return {"valores": _recordes_juntar(banco.sis_estado_ler(q.email, "recordes"), {})}
+
+
+@app.post("/recordes")
+def recordes_gravar(b: RecordesEnvio, q: Quem = Depends(quem)) -> dict:
+    """Junta os recordes do aparelho com os da conta (fica sempre o maior) e devolve o resultado."""
+    r = _recordes_juntar(banco.sis_estado_ler(q.email, "recordes"), b.valores)
+    banco.sis_estado_gravar(q.email, "recordes", r)
+    return {"valores": r}
+
+
 @app.post("/mensagens/dispensar")
 def mensagens_dispensar(b: MsgDispensar, q: Quem = Depends(quem)) -> dict:
     """Arrastou para o lado: marca como lida e tira da caixa (não volta, a não ser conversa com mensagem nova)."""
@@ -3586,12 +3616,16 @@ def home(q: Quem = Depends(quem)) -> dict:
         st = TCA.saldo_trade(q.email)
     except Exception:
         st = None
+    try:                                                   # resumo da semana do Trade Game (T$ ganhos, partidas, melhor partida)
+        semana = TCA.resumo_semana(q.email)
+    except Exception:
+        semana = None
     try:                                                   # cartão de patrimônio: Carteira + Trade
         import wallet_game as WG
         sc = TCA.situacao(q.email)["pat"] if WG._participa(q.email) else None
     except Exception:
         sc = None
-    return {"missoes": miss, "cenario": cen, "desafio": dsd, "competicao": comp, "torneio": trn, "amigos": {"pedidos": pedidos}, "saldo_trade": st,
+    return {"missoes": miss, "cenario": cen, "desafio": dsd, "competicao": comp, "torneio": trn, "amigos": {"pedidos": pedidos}, "saldo_trade": st, "semana": semana,
             "saldo_carteira": sc}
 
 
