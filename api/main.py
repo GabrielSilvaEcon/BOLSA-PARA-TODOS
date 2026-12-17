@@ -1674,7 +1674,7 @@ def trade_solo_nova(d: NovaPartida, q: Quem = Depends(quem)) -> dict:
     try:                                                   # os setups equipados valem também no solo, congelados no começo (trocar na central não muda esta partida)
         import setups_dados as SD
         import setups_vivo as SV
-        p["setups"] = SV.iniciar([q.email], {q.email: SD.equipados(q.email)})
+        p["setups"] = SV.iniciar([q.email], {q.email: SD.equipados(q.email)}, {q.email: SD.niveis_equipados(q.email)})
     except Exception as e:
         banco.registrar_erro("api.setups_solo_inicio", e)
     reg = {"p": p, "cen": TD.referencia_corrida(cen, semente), "estado": {}}
@@ -1717,7 +1717,7 @@ def trade_vivo_nova(d: NovaVivo, q: Quem = Depends(quem)) -> dict:
     try:                                                   # os setups equipados valem também ao vivo (sem pausa: o mercado não para)
         import setups_dados as SD
         import setups_vivo as SV
-        p["setups"] = SV.iniciar([q.email], {q.email: SD.equipados(q.email)})
+        p["setups"] = SV.iniciar([q.email], {q.email: SD.equipados(q.email)}, {q.email: SD.niveis_equipados(q.email)})
     except Exception as e:
         banco.registrar_erro("api.setups_vivo_inicio", e)
     reg = {"p": p, "cen": TV.referencia(cen, moeda, M), "estado": {}}

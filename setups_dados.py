@@ -38,6 +38,12 @@ def equipados(email: str) -> list[str]:
     return ler(email)["equipados"]
 
 
+def niveis_equipados(email: str) -> dict:
+    """Nível (1..5) de cada carta equipada: congelado no começo da partida para o bônus de nível."""
+    d = ler(email)
+    return {sid: SU.nivel(d, sid) for sid in d["equipados"]}
+
+
 def _visao(s: dict, doc: dict) -> dict:
     meu = doc["itens"].get(s["id"]) or {}
     return {**s, "desde": meu.get("desde"), "origem": meu.get("origem") or "liberado", "equipado": s["id"] in doc["equipados"],

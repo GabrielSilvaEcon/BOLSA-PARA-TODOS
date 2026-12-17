@@ -331,6 +331,19 @@ class _ColecaoTelaState extends State<ColecaoTela> {
     );
   }
 
+  /// Bônus de nível: as operações abertas pelo sinal desta carta ganham nível × 1% a mais (ou perdem nível × 1% a menos).
+  Widget _bonusNivel(int nv, int mx) => Container(
+        key: const Key('bonus_nivel'),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(color: const Color(0x33FFD76A), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFFFD76A))),
+        child: Column(children: [
+          Text('Nível $nv · +$nv% nos ganhos · −$nv% nas perdas',
+              textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFFD76A), fontWeight: FontWeight.w900, fontSize: 13)),
+          Text(nv < mx ? 'Vale nas operações que entram pelo sinal desta carta. No nível ${nv + 1}: ${nv + 1}%.' : 'Vale nas operações que entram pelo sinal desta carta. Nível máximo!',
+              textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 11.5)),
+        ]),
+      );
+
   /// Toque numa carta: ela gira (frente e verso) e dá para colocar no deck.
   Future<void> _abrir(Map<String, dynamic> s) async {
     await showDialog<void>(
@@ -341,6 +354,8 @@ class _ColecaoTelaState extends State<ColecaoTela> {
         insetPadding: const EdgeInsets.all(16),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           CartaGirando(setup: s, largura: min(320.0, MediaQuery.of(ctx).size.width - 64)),
+          const SizedBox(height: 8),
+          if (s['nivel'] != null) _bonusNivel(((s['nivel'] as num?) ?? 1).toInt(), ((s['nivel_max'] as num?) ?? 5).toInt()),
           const SizedBox(height: 6),
           const Text('Toque na carta para ver o verso', style: TextStyle(color: Colors.white54, fontSize: 12)),
           const SizedBox(height: 8),

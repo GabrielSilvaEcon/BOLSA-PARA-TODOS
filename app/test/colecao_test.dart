@@ -105,6 +105,11 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     expect(find.text('Martelo'), findsNothing);
     expect(find.text('IFR'), findsWidgets);
+    await t.tap(find.text('IFR').last);                                       // abre a carta: mostra o bônus de nível
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Nível 5 · +5% nos ganhos · −5% nas perdas'), findsOneWidget);
+    await t.tap(find.text('Fechar'));
+    await t.pump(const Duration(seconds: 1));
 
     await t.tap(find.byKey(const Key('aba_colecao_2')));
     await t.pump(const Duration(seconds: 2));

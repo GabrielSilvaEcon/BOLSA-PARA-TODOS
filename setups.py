@@ -667,7 +667,7 @@ def custo(setup_id: str) -> int:
     return CUSTO_FRAG.get((info(setup_id) or {}).get("raridade"), CUSTO_FRAG["comum"])
 
 
-NIVEL_MAX = 5          # nível visual do setup (1..5): moldura e estrelas, NÃO muda a força do setup
+NIVEL_MAX = 5          # nível da carta (1..5): moldura, estrelas e o bônus de nível (setups_vivo.bonus_cartas: +1% por nível)
 
 
 def nivel(doc: dict, setup_id: str) -> int:
