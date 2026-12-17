@@ -165,7 +165,7 @@ def recompensa_bau(email: str, ref: str, rar_bau: str) -> dict:
     if chave in doc["ids"]:
         return {"ja": True, "setup": None, "fragmentos": None}
     doc["ids"] = (doc["ids"] + [chave])[-SU.IDS_MAX:]
-    r = SU.dar_fragmentos(doc, f"{banco._h_conta(email)}|{ref}", SU.FRAG_BAU.get(rar_bau, SU.FRAG_BAU["comum"]), liga(email), "bau_" + rar_bau, CD._agora_iso())
+    r = SU.dar_fragmentos(doc, f"{banco._h_conta(email)}|{ref}", SU.FRAG_BAU, liga(email), "bau_" + rar_bau, CD._agora_iso())
     gravar(email, doc)
     if r and r["liberou"]:
         _avisar_liberado(email, r["id"])

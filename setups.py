@@ -441,7 +441,7 @@ IDS_MAX, LOG_MAX = 500, 100
 LIBERAR_TODOS = False
 INICIAIS = ("martelo", "setup_classico")                               # todo mundo começa com 1 padrão de candle e 1 estratégia
 CUSTO_FRAG = {"comum": 20, "rara": 50, "epica": 100, "lendaria": 250}   # fragmentos para liberar, pela raridade
-FRAG_BAU = {"comum": 2, "raro": 4, "epico": 8, "lendario": 15}         # fragmentos por baú, pela raridade do baú
+FRAG_BAU = 5                                                           # fragmentos por baú (o baú tem uma raridade só)
 FRAG_VITORIA, FRAG_EMPATE = 2, 1                                       # por partida online
 CHANCE_MAIS_PERTO = 0.5                                                # proteção contra azar: metade das vezes vai para o que está mais perto de liberar
 # liga (0 Bronze .. 5 Lenda) a partir da qual os fragmentos de cada setup começam a cair. Setup novo pode trazer "liga" no setup.json.

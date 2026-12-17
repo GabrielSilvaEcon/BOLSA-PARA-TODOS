@@ -116,13 +116,14 @@ class _LojaTelaState extends State<LojaTela> {
 
   /// Cartas colecionáveis que vieram no baú: aparecem depois da animação do baú (uma a uma, com a revelação).
   void _cartasDoBau(Map<String, dynamic> r) {
-    final setup = r['setup'];
-    if (setup is! Map) return;
+    final setup = r['setup'], frag = r['fragmentos'];
+    if (setup is! Map && frag is! Map) return;
     Future.delayed(const Duration(milliseconds: 3700), () async {
       if (!mounted) return;
-      // setup colecionável que veio no baú (rolagem à parte; só aparece quando caiu)
-      if (mounted) {
-        await revelarSetup(context, setup.cast<String, dynamic>(),
+      if (frag is Map) await revelarFragmentos(context, frag);     // a barra de fragmentos enchendo
+      // setup que completou os fragmentos e foi liberado agora
+      if (setup is Map && mounted) {
+        await revelarSetup(context, setup.cast<String, dynamic>(), titulo: '🔓 SETUP LIBERADO!',
             abrirMeusSetups: () => escolherSetups(context, widget.api));
       }
     });

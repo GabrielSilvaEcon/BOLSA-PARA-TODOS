@@ -686,7 +686,7 @@ def test_api_bau_da_fragmentos_uma_vez_so_e_nao_mexe_nas_outras_recompensas(cli,
     r = cli.post("/loja/bau").json()
     assert r["cartas"] and all(c["tk"] and c["raridade"] for c in r["cartas"])                        # as cartas do baú continuam as mesmas
     f = r["fragmentos"]
-    assert f["id"] == "estrela_cadente" and f["n"] in SU.FRAG_BAU.values() and f["nome"] and f["custo"] == 20
+    assert f["id"] == "estrela_cadente" and f["n"] == SU.FRAG_BAU and f["nome"] and f["custo"] == 20
     de_novo = cli.post("/loja/bau").json()
     assert "fragmentos" not in de_novo and "cartas" not in de_novo                                    # o mesmo baú não entrega duas vezes
 
