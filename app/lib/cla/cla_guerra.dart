@@ -10,6 +10,7 @@ import 'cla_chat_controle.dart' show Polling;
 import 'cla_inicio.dart' show BrasaoClan;
 import 'cla_tema.dart';
 import 'guerra_neon.dart';
+import 'guerra_pregao.dart';
 
 String _nomeCla(Map<String, dynamic> g, String id) => ((g['clas'] as Map?)?[id] as Map?)?['nome'] as String? ?? 'Clã';
 
@@ -65,6 +66,7 @@ class _ClaGuerraHubState extends State<ClaGuerraHub> {
         _carregando = false;
         _erro = null;
       });
+      _talvezSino();
     } catch (e) {
       if (mounted && !silencioso) setState(() {
         _carregando = false;
@@ -77,6 +79,23 @@ class _ClaGuerraHubState extends State<ClaGuerraHub> {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => t));
     if (mounted) _carregar();
   }
+
+  /// Toca o sino do pregão na primeira vez que a pessoa abre a guerra em cada dia (Dia 1 no sábado, Dia 2 no domingo).
+  void _talvezSino() {
+    final g = _g;
+    final estado = g?['estado'];
+    if (g == null || (estado != 'sabado' && estado != 'domingo') || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+    final meu = g['meu_cla'] as String, adv = meu == g['a'] ? g['b'] as String : g['a'] as String;
+    num pts(String id) => (((g['placar'] as Map?)?[id] as Map?)?['total'] as num?) ?? 0;
+    sinoSeNovo(context, guerraId: g['id'] as String, dia: estado as String, meu: _sigla(g, meu), adv: _sigla(g, adv), placarMeu: pts(meu), placarAdv: pts(adv));
+  }
+
+  String _sigla(Map<String, dynamic> g, String id) => ((g['clas'] as Map?)?[id] as Map?)?['sigla'] as String? ?? _nomeCla(g, id);
+
+  Widget _grafico(Map<String, dynamic> g, String meu, String adv) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: GraficoGuerra(serie: (g['serie'] as Map?) ?? const {}, meu: meu, adv: adv, siglaMeu: _sigla(g, meu), siglaAdv: _sigla(g, adv), inicio: g['inicio'] as String?),
+      );
 
   bool get _lider => widget.cargo == 'lider';
   bool get _gerencia => widget.cargo == 'lider' || widget.cargo == 'oficial';
@@ -244,9 +263,9 @@ class _ClaGuerraHubState extends State<ClaGuerraHub> {
         ];
       case 'sabado':
       case 'domingo':
-        return [cab, ..._andamento(g, estado == 'domingo')];
+        return [cab, _grafico(g, meu, adv), ..._andamento(g, estado == 'domingo')];
       default:
-        return [cab, _resultado(g), const SizedBox(height: 12), ..._mais()];
+        return [cab, if (g['serie'] != null) _grafico(g, meu, adv), _resultado(g), const SizedBox(height: 12), ..._mais()];
     }
   }
 

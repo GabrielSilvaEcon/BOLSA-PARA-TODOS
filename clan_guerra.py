@@ -719,7 +719,7 @@ def detalhe(bid: str, email: str, agora: datetime | None = None, batalha: dict |
     d = _dados(b)
     ativo = b["estado"] not in ("desafio", "cancelada")
     ms = banco._selecionar_todos("clan_battle_matches", {"battle_id": bid}, ["clan_id", "email", "dia", "estado", "pontos_total", "resultado_liquido", "drawdown", "ops_lucrativas", "n_ops",
-                                                                         "pontos_estrategicos", "retorno_pct", "aproveitamento"]) if ativo else []
+                                                                         "pontos_estrategicos", "retorno_pct", "aproveitamento", "finalizada_em"]) if ativo else []
     nomes = {c["id"]: c for c in banco._selecionar("clan_clans", {"id": ("in", [b["a_clan"], b["b_clan"]])}, ["id", "nome", "sigla"], limite=2)}
     esp = _esperadas(b, cfg)
     out = {"id": bid, "estado": b["estado"], "formato": b["formato"], "semana": b["semana"], "a": b["a_clan"], "b": b["b_clan"], "vencedor": b["vencedor"], "motivo": b["motivo_fim"],
@@ -728,6 +728,8 @@ def detalhe(bid: str, email: str, agora: datetime | None = None, batalha: dict |
            "suspeita_em_revisao": d.get("revisao") == "pendente", "liberacao_financeira": liberacao_financeira(b), "orcamento_ativo": cfg["orcamento_semanal"] > 0, "meu_cla": cl,
            "graficos_por_dia": cfg["graficos_por_jogador"], "classificados_domingo": (d.get("domingo") or {}).get(cl), "resultado": d.get("resultado"),
            "clas": {c: {"nome": (nomes.get(c) or {}).get("nome"), "sigla": (nomes.get(c) or {}).get("sigla")} for c in (b["a_clan"], b["b_clan"])}}
+    if ativo:
+        out["serie"] = serie_placar(ms, (b["a_clan"], b["b_clan"]))
     if b["estado"] in ("escalacao", "sabado", "domingo", "apurando", "finalizada", "anulada"):
         out["escalacao"] = [{"email": r["email"], "posicao": r["posicao"], "origem": r["origem"]} for r in roster(bid, cl)]
         por: dict[str, dict] = {}
@@ -739,6 +741,22 @@ def detalhe(bid: str, email: str, agora: datetime | None = None, batalha: dict |
                 x["jogadas"] += 1
                 x["pontos"] = round(x["pontos"] + float(m["pontos_total"]), 2)
         out["jogadores"] = [{"email": e, **v} for e, v in sorted(por.items())]
+    return out
+
+
+SERIE_MAX = 120
+
+
+def serie_placar(ms: list[dict], clas: tuple) -> dict:
+    """Gráfico da guerra: para cada clã, o placar acumulado depois de cada gráfico jogado ([quando, total]). Só o total do clã (o mesmo placar que os dois já veem),
+    sem nada individual. Muitos pontos: fica com os últimos SERIE_MAX (o último sempre igual ao placar)."""
+    out = {}
+    for cl in clas:
+        acc, pts = 0.0, []
+        for m in sorted((m for m in ms if m["clan_id"] == cl and m["estado"] == "finalizada" and m.get("finalizada_em")), key=lambda m: m["finalizada_em"]):
+            acc = round(acc + float(m["pontos_total"]), 2)
+            pts.append([m["finalizada_em"], acc])
+        out[cl] = pts[-SERIE_MAX:]
     return out
 
 

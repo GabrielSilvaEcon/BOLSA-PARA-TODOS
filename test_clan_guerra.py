@@ -410,10 +410,22 @@ def test_temporada_divisao_ranking_conquistas_e_historico(db):
         W.historico(a, "u15@x")
     d = W.detalhe(bid, "u00@x", APOS)
     assert d["estado"] == "finalizada" and d["placar"][a]["total"] > d["placar"][b]["total"] and "capital" not in str(d).lower()
+    for c in (a, b):                                                                                  # gráfico da guerra: acumulado, em ordem, termina no placar
+        sr = d["serie"][c]
+        assert sr and sr[-1][1] == d["placar"][c]["total"] and [p[0] for p in sr] == sorted(p[0] for p in sr)
     assert d["clas"][a]["nome"] == "Alpha Clã" and d["graficos_por_dia"] == 5 and len(d["classificados_domingo"]) == 2 and d["resultado"]["estado"] == "vitoria"
     with pytest.raises(S.ErroCla, match="Só membros"):
         W.detalhe(bid, "u20@x", APOS)
     assert W.recalcular_cla(a, APOS)["pontos"] == 30 and W.recalcular_cla(a, APOS)["pontos"] == 30       # refazer não soma de novo
+
+
+def test_serie_placar_acumula_e_corta():
+    ms = [{"clan_id": "a", "estado": "finalizada", "finalizada_em": f"2026-01-0{i}T10:00:00Z", "pontos_total": 10} for i in (3, 1, 2)]
+    ms += [{"clan_id": "a", "estado": "aberta", "finalizada_em": None, "pontos_total": 0}, {"clan_id": "b", "estado": "finalizada", "finalizada_em": "2026-01-01T11:00:00Z", "pontos_total": -5.5}]
+    s = W.serie_placar(ms, ("a", "b"))
+    assert s["a"] == [["2026-01-01T10:00:00Z", 10.0], ["2026-01-02T10:00:00Z", 20.0], ["2026-01-03T10:00:00Z", 30.0]] and s["b"] == [["2026-01-01T11:00:00Z", -5.5]]
+    muitos = [{"clan_id": "a", "estado": "finalizada", "finalizada_em": f"2026-01-01T{i // 60:02d}:{i % 60:02d}:00Z", "pontos_total": 1} for i in range(300)]
+    assert len(W.serie_placar(muitos, ("a",))["a"]) == W.SERIE_MAX and W.serie_placar(muitos, ("a",))["a"][-1][1] == 300
 
 
 def test_job_processar_leva_a_guerra_do_inicio_ao_fim(db):

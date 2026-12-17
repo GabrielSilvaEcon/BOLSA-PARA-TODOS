@@ -144,3 +144,10 @@ with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
     with wave.open(tmp.name, "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((m * 32767).astype("<i2").tobytes())
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp.name, "-c:a", "libvorbis", "-q:a", "3", str(OUT / "musica_batalha.ogg")], check=True)
+
+# sino do pregão (abertura da guerra de clãs): 3 badaladas de sino, parciais inarmônicas com queda longa
+def badalada(f=660, d=1.6):
+    return mix(*[tom(f * r, d, v, queda=q) for r, v, q in ((0.5, .22, 3), (1, .4, 4), (1.19, .18, 6), (1.56, .14, 7), (2, .16, 6), (2.51, .08, 9), (2.66, .07, 10), (3.01, .05, 12))])
+
+if __name__ == "__main__" and "sino" in __import__("sys").argv:
+    salvar("sino", mix(badalada(), np.concatenate([np.zeros(int(SR * .38)), badalada()]), np.concatenate([np.zeros(int(SR * .76)), badalada(d=2.2)])))
