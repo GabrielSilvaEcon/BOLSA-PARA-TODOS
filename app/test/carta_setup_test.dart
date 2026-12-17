@@ -32,26 +32,26 @@ Future<void> _mostra(WidgetTester t, Widget w) async {
 void main() {
   const ids = ['engolfo_alta', 'estrela_cadente', 'martelo', 'larry_williams', 'mark_minervini', 'setup_classico', 'turtle_trading'];
 
-  testWidgets('frente (300 px): nome, raridade, tipo, alvo e direção vêm do cadastro', (t) async {
+  testWidgets('frente (300 px): nome, tipo e descrição vêm do cadastro', (t) async {
     await _mostra(t, CartaSetup(setup: _setup('engolfo_alta'), largura: 300));
     final txt = _tudo(t);
-    for (final s in ['ENGOLFO DE ALTA', 'SETUP · COMUM', 'Possível reversão de alta', 'Candle', 'Alvo 2:1', '▲ Compra']) {
+    for (final s in ['Engolfo de Alta', 'CANDLE', 'Candle de alta que engole o de baixa, em um suporte marcado por você.']) {
       expect(txt, contains(s), reason: s);
     }
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('direção e tipo mudam o rótulo: venda, ambos e método', (t) async {
-    await _mostra(t, CartaSetup(setup: _setup('turtle_trading', tipo: 'estrategia', dir: 'ambos'), largura: 300));
-    expect(_tudo(t), allOf(contains('Método'), contains('▲▼ Ambos')));
-    await _mostra(t, CartaSetup(setup: _setup('estrela_cadente', dir: 'venda'), largura: 300));
-    expect(_tudo(t), contains('▼ Venda'));
+  testWidgets('direção e tipo mudam o rótulo: venda, ambos e estratégia', (t) async {
+    await _mostra(t, CartaSetup(setup: _setup('turtle_trading', tipo: 'estrategia', dir: 'ambos'), largura: 150));
+    expect(_tudo(t), allOf(contains('ESTRATÉGIA'), contains('Ambos')));
+    await _mostra(t, CartaSetup(setup: _setup('estrela_cadente', dir: 'venda'), largura: 150));
+    expect(_tudo(t), contains('Venda'));
   });
 
   testWidgets('verso (300 px): nome, como funciona, quando ativa, saída e os 6 números do jogador (lucro em T\$)', (t) async {
     await _mostra(t, CartaSetup(setup: _setup('engolfo_alta'), largura: 300, verso: true));
     final txt = _tudo(t);
-    for (final s in ['ENGOLFO DE ALTA', 'Candle de alta que engole o de baixa, em um suporte marcado por você.', 'Ao fechar o candle do padrão · Região: Suporte', 'Stop: Abaixo da menor mínima dos dois candles | Alvo 2:1']) {
+    for (final s in ['Engolfo de Alta', 'Candle de alta que engole o de baixa, em um suporte marcado por você.', 'Ao fechar o candle do padrão · Região: Suporte', 'Stop: Abaixo da menor mínima dos dois candles | Alvo 2:1']) {
       expect(txt, contains(s), reason: s);
     }
     expect(find.text('6', findRichText: true), findsOneWidget);                      // ativações
@@ -79,11 +79,11 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('carta pequena (150 px) mostra só o desenho e o nome', (t) async {
+  testWidgets('carta pequena (150 px) mostra o desenho, o nome, o tipo e o sentido (sem a descrição)', (t) async {
     await _mostra(t, CartaSetup(setup: _setup('engolfo_alta'), largura: 150));
     final txt = _tudo(t);
-    expect(txt, contains('ENGOLFO DE ALTA'));
-    expect(txt, isNot(contains('SETUP · COMUM')));
+    expect(txt, allOf(contains('Engolfo de Alta'), contains('CANDLE'), contains('Compra')));
+    expect(txt, isNot(contains('Candle de alta que engole')));
     await _mostra(t, CartaSetup(setup: _setup('engolfo_alta'), largura: 150, verso: true));
     expect(_tudo(t), isNot(contains('GATILHO')));
   });

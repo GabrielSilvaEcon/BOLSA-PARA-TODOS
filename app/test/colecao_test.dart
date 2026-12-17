@@ -60,6 +60,11 @@ Future<void> _fontes() async {
     }
     await l.load();
   }
+  final n = FontLoader('Nunito');
+  for (final f in ['Nunito-SemiBold', 'Nunito-Black']) {
+    n.addFont(Future.value(ByteData.sublistView(File('assets/fonts/$f.ttf').readAsBytesSync())));
+  }
+  await n.load();
   final b = FontLoader('Baloo2')..addFont(Future.value(ByteData.sublistView(File('assets/fonts/Baloo2-ExtraBold.ttf').readAsBytesSync())));
   await b.load();
   final m = FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(File('$dir/MaterialIcons-Regular.otf').readAsBytesSync())));
