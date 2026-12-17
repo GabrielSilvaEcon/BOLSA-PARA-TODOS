@@ -75,3 +75,7 @@ salvar("licao_perfeita", mix(seq([mix(tom(f, 0.12, 0.3, "quad", queda=3), tom(f 
 # NOVO RECORDE pessoal: fanfarra de metais curta (dó-sol-dó subindo) + acorde longo com brilho de sinos por cima
 salvar("recorde", mix(seq([mix(tom(f, 0.11, 0.32, "quad", queda=2), tom(f * 2, 0.11, 0.1)) for f in (523, 784, 1047)] + [mix(tom(1047, 1.1, 0.34, "quad", queda=1.8), tom(1319, 1.1, 0.24, queda=1.8), tom(1568, 1.1, 0.22, queda=1.8))]),
                       atraso(mix(*[atraso(tom(f, 0.2, 0.1, queda=6), i * 0.08) for i, f in enumerate((2093, 2637, 3136, 4186, 3136, 4186))]), 0.4)))
+# ADVERSÁRIO ENCONTRADO (portal da batalha): golpe grave de tambor + varredura subindo + acorde de metais
+salvar("achou", mix(mix(tom(55, 0.9, 0.55, queda=3.5, f2=40), ruido(0.25, 0.25, queda=14)),
+                    tom(300, 0.7, 0.18, "tri", queda=1.5, f2=1200),
+                    atraso(mix(tom(392, 1.0, 0.3, "quad", queda=2), tom(587, 1.0, 0.22, "quad", queda=2), tom(784, 1.0, 0.18, queda=2)), 0.45)))

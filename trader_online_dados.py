@@ -631,7 +631,8 @@ def ler(pid: str, email: str, agora: float | None = None, dados: dict | None = N
 
 
 # ---- emotes durante a partida (só visuais: não mexem em nada do jogo)
-EMOTES = ("gg", "touro", "urso", "risada", "fogo", "choque", "joinha", "pensando")
+EMOTES = ("boa", "kkk", "hmm", "serio", "gg", "ez", "bora", "calma", "lucro", "to_the_moon", "surpresa", "amor", "aff", "shhh", "to_fora", "proxima",
+          "touro", "urso", "risada", "fogo", "choque", "joinha", "pensando")  # os 7 últimos: nomes antigos, aceitos para quem ainda não atualizou o app
 EMOTE_INTERVALO_S = 3.0          # anti-spam: um emote a cada 3 s por jogador
 EMOTE_VIDA_S = 8.0               # depois disso o emote não é mais entregue
 EMOTES_GUARDADOS = 8

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import 'api.dart';
 import 'ds.dart';
+import 'som.dart';
 import 'perfil.dart' show imagemAvatar;
 
 /// A liga do jogador (a Home atualiza ao carregar). Define qual arena aparece na Home e no portal da batalha.
@@ -49,7 +50,9 @@ class Arena {
 /// A arena da liga: o céu da própria arte desfocado de ponta a ponta e, por cima, a arte com a porta fechada; [abertura]
 /// (0..1) revela a versão com a porta aberta. [energia] acende a luz do corredor e [tremor] sacode a ilha.
 class ArenaCena extends StatelessWidget {
-  const ArenaCena({super.key, required this.liga, this.abertura = 0, this.energia = 0.2, this.tremor = 0, this.tempo = 0, this.toque = 0, this.dourado = 0});
+  const ArenaCena({super.key, required this.liga, this.abertura = 0, this.energia = 0.2, this.tremor = 0, this.tempo = 0, this.toque = 0, this.dourado = 0, this.flutua = 0});
+  /// [flutua] 0..1: a ilha sobe e desce devagar (viva enquanto procura adversário)
+  final double flutua;
   final String liga;
   /// [toque] 0..1: a construção "afunda" e volta (ao ser tocada); [dourado] 0..1: brilho dourado em volta da construção
   final double toque, dourado;
@@ -62,7 +65,7 @@ class ArenaCena extends StatelessWidget {
       final p = Arena.posicao(liga, w, h, MediaQuery.paddingOf(ctx).top);
       final cor = Arena.cor(liga);
       final dx = tremor * 5 * math.sin(tempo * 90);
-      final dy = tremor * 3 * math.cos(tempo * 70);
+      final dy = tremor * 3 * math.cos(tempo * 70) + flutua * 7 * math.sin(tempo * 2 * math.pi * 0.25);
       final pulso = energia * (0.8 + 0.2 * math.sin(tempo * 2 * math.pi * 0.6));
       return Stack(fit: StackFit.expand, children: [
         // o céu com castelos flutuantes (o mesmo em todas as ligas; a Lenda tem o céu noturno roxo), levemente tingido na cor da liga
@@ -82,13 +85,13 @@ class ArenaCena extends StatelessWidget {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [Color(0x00FFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
-              stops: [0, 0.12, 0.88, 1],
+              stops: [0, 0.06, 0.8, 1], // a base da ilha some devagar no fundo (sem a linha reta do quadro)
             ).createShader(r),
             blendMode: BlendMode.dstIn,
             child: ShaderMask(
               shaderCallback: (r) => const LinearGradient(
                 colors: [Color(0x00FFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
-                stops: [0, 0.1, 0.9, 1],
+                stops: [0, 0.2, 0.8, 1], // laterais dissolvidas: a arena não parece um quadro colado
               ).createShader(r),
               blendMode: BlendMode.dstIn,
               child: Stack(fit: StackFit.expand, children: [
@@ -244,6 +247,7 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
     _salaId = id;
     _consulta?.cancel();
     HapticFeedback.heavyImpact();
+    Som.tocar('achou');
     Map<String, dynamic>? c;
     try {
       c = await widget.api.get(widget.confronto(id)).timeout(const Duration(milliseconds: 2500)); // se demorar, a porta abre sem os retratos
@@ -294,7 +298,9 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
             final clarao = math.sin(_f(0.30, 0.48) * math.pi);
             final fim = _f(0.88, 1.0, Curves.easeIn);
             return Stack(fit: StackFit.expand, children: [
-              ArenaCena(liga: liga, abertura: abre, energia: luz, tempo: t, tremor: tremor),
+              ArenaCena(liga: liga, abertura: abre, energia: luz, tempo: t, tremor: tremor, flutua: 1 - _f(0, 0.1)),
+              // radar: ondas de luz saindo da porta enquanto procura
+              if (!_achou && _erro == null) IgnorePointer(child: CustomPaint(painter: _Radar(p.porta, t, Arena.cor(liga)))),
               // clarão que sai do corredor, na cor da liga
               if (clarao > 0)
                 IgnorePointer(
@@ -492,4 +498,28 @@ class _BrilhoDourado extends CustomPainter {
 
   @override
   bool shouldRepaint(_BrilhoDourado o) => o.v != v;
+}
+
+/// Ondas que saem da porta da arena enquanto o jogo procura adversário (3 anéis, um a cada 0,8 s).
+class _Radar extends CustomPainter {
+  _Radar(this.centro, this.t, this.cor);
+  final Offset centro;
+  final double t;
+  final Color cor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (var i = 0; i < 3; i++) {
+      final f = ((t / 2.4) + i / 3) % 1.0;
+      final p = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3 * (1 - f) + 1
+        ..color = Color.lerp(cor, const Color(0xFF7DFFAE), 0.5)!.withValues(alpha: 0.55 * (1 - f))
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
+      canvas.drawCircle(centro, 20 + f * size.width * 0.45, p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Radar o) => o.t != t;
 }

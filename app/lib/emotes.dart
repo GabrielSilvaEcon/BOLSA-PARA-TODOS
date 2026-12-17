@@ -5,17 +5,16 @@ import 'api.dart';
 import 'ds.dart';
 import 'som.dart';
 
-/// Os emotes do Trade Battle online (os mesmos nomes do servidor, trader_online_dados.EMOTES).
-const emotesPartida = <String, (String, String)>{
-  'gg': ('🤝', 'GG!'),
-  'touro': ('🐂', 'Vai subir!'),
-  'urso': ('🐻', 'Vai cair!'),
-  'risada': ('😂', 'Hahaha'),
-  'fogo': ('🔥', 'Tô on fire!'),
-  'choque': ('😱', 'Eita!'),
-  'joinha': ('👍', 'Boa!'),
-  'pensando': ('🤔', 'Hmm...'),
+/// Os emotes do duelo online: GIFs animados do touro (os mesmos nomes do servidor, trader_online_dados.EMOTES).
+/// O texto vai na leitura de tela; a figura já traz a palavra desenhada.
+const emotesPartida = <String, String>{
+  'boa': 'Boa!', 'kkk': 'KKK', 'hmm': 'Hmm...', 'serio': 'Sério?',
+  'gg': 'GG', 'ez': 'EZ', 'bora': 'Bora!', 'calma': 'Calma',
+  'lucro': 'Lucro!', 'to_the_moon': 'To the moon', 'surpresa': 'Surpresa', 'amor': 'Amei',
+  'aff': 'Aff', 'shhh': 'Shhh', 'to_fora': 'Tô fora', 'proxima': 'Próxima',
 };
+
+String emoteGif(String e) => 'assets/emotes/$e.gif';
 
 /// Camada por cima da mesa: botão de emotes (abre a lista) e os balões que aparecem quando alguém manda um.
 /// Os emotes chegam pela consulta da partida (a cada segundo): a tela chama [EmotesPartidaState.receber].
@@ -136,16 +135,13 @@ class EmotesPartidaState extends State<EmotesPartida> {
                   for (final e in emotesPartida.entries)
                     Semantics(
                       button: true,
-                      label: e.value.$2,
+                      label: e.value,
                       child: Pressionavel(
                         aoTocar: () => _enviar(e.key),
                         child: SizedBox(
                           width: 52,
-                          height: 56,
-                          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                            Text(e.value.$1, style: const TextStyle(fontSize: 26)),
-                            Text(e.value.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: Colors.white)),
-                          ]),
+                          height: 52,
+                          child: Padding(padding: const EdgeInsets.all(2), child: Image.asset(emoteGif(e.key), gaplessPlayback: true)),
                         ),
                       ),
                     ),
@@ -174,7 +170,7 @@ class _BalaoView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (ic, txt) = emotesPartida[emote]!;
+    final txt = emotesPartida[emote]!;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: const Duration(milliseconds: 2500),
@@ -184,7 +180,7 @@ class _BalaoView extends StatelessWidget {
         return Opacity(opacity: sai.clamp(0.0, 1.0), child: Transform.scale(scale: 0.4 + 0.6 * entra, child: c));
       },
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: Ds.e16, vertical: Ds.e8),
+        padding: const EdgeInsets.fromLTRB(Ds.e8, Ds.e8, Ds.e16, Ds.e8),
         decoration: BoxDecoration(
           color: meu ? const Color(0xE61B3FA8) : const Color(0xE6A8321B),
           borderRadius: BorderRadius.circular(Ds.raioPilula),
@@ -192,12 +188,9 @@ class _BalaoView extends StatelessWidget {
           boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 10, offset: Offset(0, 4))],
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Text(ic, style: const TextStyle(fontSize: 34)),
+          Semantics(label: txt, child: Image.asset(emoteGif(emote), width: 96, height: 96, gaplessPlayback: true)),
           const SizedBox(width: Ds.e8),
-          Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text(meu ? 'Você' : 'Adversário', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xCCFFFFFF))),
-            Text(txt, style: Ds.subtitulo.copyWith(shadows: Ds.sombraTexto)),
-          ]),
+          Text(meu ? 'Você' : 'Adversário', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xCCFFFFFF))),
         ]),
       ),
     );
