@@ -114,6 +114,38 @@ def _sma(xs: list[float], n: int) -> float | None:
     return sum(xs[-n:]) / n if len(xs) >= n else None
 
 
+def _ema(xs: list[float], n: int) -> list[float]:
+    k, out = 2 / (n + 1), []
+    for x in xs:
+        out.append(x if not out else out[-1] + k * (x - out[-1]))
+    return out
+
+
+def indicadores(velas: list[dict]) -> dict:
+    """Os mesmos indicadores da mesa (RSI 14, Bollinger 20/2, MACD 12/26/9) na última vela. Cada um é None sem velas suficientes."""
+    c = [float(v["c"]) for v in velas]
+    out = {"rsi": None, "bb_sup": None, "bb_inf": None, "macd_hist": None, "macd_hist_ant": None}
+    if len(c) >= 15:
+        g = p = 0.0
+        for i in range(1, 15):
+            d = c[i] - c[i - 1]
+            g, p = g + max(d, 0), p + max(-d, 0)
+        g, p = g / 14, p / 14
+        for i in range(15, len(c)):
+            d = c[i] - c[i - 1]
+            g, p = (g * 13 + max(d, 0)) / 14, (p * 13 + max(-d, 0)) / 14
+        out["rsi"] = 100.0 if p == 0 else 100 - 100 / (1 + g / p)
+    if len(c) >= 20:
+        m = sum(c[-20:]) / 20
+        dp = (sum((x - m) ** 2 for x in c[-20:]) / 20) ** 0.5
+        out["bb_sup"], out["bb_inf"] = m + 2 * dp, m - 2 * dp
+    if len(c) >= 35:
+        linha = [a - b for a, b in zip(_ema(c, 12), _ema(c, 26))]
+        sinal = _ema(linha[25:], 9)
+        out["macd_hist"], out["macd_hist_ant"] = linha[-1] - sinal[-1], linha[-2] - sinal[-2]
+    return out
+
+
 def contexto(velas: list[dict]) -> dict | None:
     """Fatos do gráfico até aqui. None quando há poucas velas para uma leitura honesta."""
     if len(velas) < MIN_VELAS:
@@ -149,7 +181,7 @@ def contexto(velas: list[dict]) -> dict | None:
             "seq": seq, "seq_dir": cor, "seq_mov": abs(c[-1] - float(velas[-seq]["o"])) if seq else 0.0,
             "topo": max(v["h"] for v in janela), "fundo": min(v["l"] for v in janela), "n": len(velas),
             "topo_antes": max(v["h"] for v in velas[-n - 1:-1]), "fundo_antes": min(v["l"] for v in velas[-n - 1:-1]),
-            "fech": c[-1], "abre": float(velas[-1]["o"])}
+            "fech": c[-1], "abre": float(velas[-1]["o"]), "ind": indicadores(velas)}
 
 
 _NOME_TEND = {"alta": "de alta (topos e fundos subindo, média inclinada para cima)", "baixa": "de baixa (topos e fundos caindo, média inclinada para baixo)",
@@ -207,6 +239,21 @@ def _achados_contexto(t: dict, ctx: dict | None, est: dict, velas_ate: list[dict
     if ctx["seq"] >= 5 and ctx["seq_dir"] == t["direcao"] and ctx["seq_mov"] > 3 * amp:
         out.append({"id": "esticado", "neg": True, "op": n,
                     "prova": f"Antes da entrada houve {ctx['seq']} velas seguidas {'de alta' if alta else 'de baixa'}: o movimento já estava esticado e costuma respirar."})
+    esticado = any(a["id"] == "esticado" for a in out)
+    ind = ctx.get("ind") or {}
+    rsi, hist, hist_a = ind.get("rsi"), ind.get("macd_hist"), ind.get("macd_hist_ant")
+    if rsi is not None and not esticado and ((alta and rsi >= 70) or (not alta and rsi <= 30)):
+        out.append({"id": "ifr_extremo", "neg": True, "op": n,
+                    "prova": f"O RSI estava em {_f(rsi, 0)} quando você {'comprou' if alta else 'vendeu'}: {'acima de 70, o preço já tinha subido demais' if alta else 'abaixo de 30, o preço já tinha caído demais'} e costuma respirar."})
+    elif ind.get("bb_sup") is not None and not esticado and not rompe and ((alta and ctx["fech"] > ind["bb_sup"]) or (not alta and ctx["fech"] < ind["bb_inf"])):
+        out.append({"id": "fora_banda", "neg": True, "op": n,
+                    "prova": f"O preço fechou {'acima da banda de cima' if alta else 'abaixo da banda de baixo'} de Bollinger ({_f(ind['bb_sup'] if alta else ind['bb_inf'])}) antes da entrada: longe do normal, costuma voltar para dentro."})
+    if hist is not None and hist_a is not None and abs(hist) > 0.2 * amp and abs(hist) > abs(hist_a):   # força clara e crescendo (em gráfico aleatório dispara ~9%)
+        if (hist < 0 and hist < hist_a) if alta else (hist > 0 and hist > hist_a):
+            out.append({"id": "macd_contra", "neg": True, "op": n,
+                        "prova": f"O MACD estava {'abaixo' if alta else 'acima'} da linha de sinal e se afastando: a força do preço ia {'para baixo' if alta else 'para cima'}, contra a sua {'compra' if alta else 'venda'}."})
+        elif (hist > 0 and hist > hist_a) if alta else (hist < 0 and hist < hist_a):
+            out.append({"id": "macd_a_favor", "neg": False, "op": n, "prova": f"O MACD confirmava a força {'de alta' if alta else 'de baixa'} quando você entrou."})
     mini = None
     if velas_ate:
         mini = {"velas": [[round(float(v["o"]), 4), round(float(v["h"]), 4), round(float(v["l"]), 4), round(float(v["c"]), 4)] for v in velas_ate[-30:]],
@@ -214,6 +261,8 @@ def _achados_contexto(t: dict, ctx: dict | None, est: dict, velas_ate: list[dict
     txt = f"Operação {n}: gráfico {_NOME_TEND[tend]}, preço {'acima' if ctx['acima_media'] else 'abaixo'} da média de {_f(ctx['media'])}"
     if vr is not None:
         txt += f", volume {_f(vr * 100, 0)}% da média"
+    if rsi is not None:
+        txt += f", RSI {_f(rsi, 0)}"
     return out, {"op": n, "suficiente": True, "tendencia": tend, "texto": txt + ".", "mini": mini}
 
 
@@ -347,6 +396,18 @@ TXT = {
                  "porque": "Depois de muitas velas seguidas na mesma direção, o preço costuma parar ou voltar um pouco: entrar ali é comprar caro ou vender barato.",
                  "como": "Espere uma pausa ou um recuo (pullback) e entre na retomada, com stop mais curto.",
                  "desafio": "Na próxima partida, se houver 5 velas seguidas na mesma cor, espere um recuo antes de entrar."},
+    "ifr_extremo": {"titulo": "Entrada com o RSI no extremo",
+                    "porque": "RSI acima de 70 (ou abaixo de 30) mostra que o preço andou rápido demais para um lado: é comum ele parar ou voltar logo depois.",
+                    "como": "Ligue o RSI na mesa. Com ele no extremo, espere ele voltar para perto de 50 numa pausa e entre na retomada.",
+                    "desafio": "Na próxima partida, não compre com o RSI acima de 70 nem venda com ele abaixo de 30."},
+    "fora_banda": {"titulo": "Entrada fora das Bandas de Bollinger",
+                   "porque": "As bandas marcam a faixa normal do preço. Fora delas o preço está esticado e tende a voltar para dentro.",
+                   "como": "Ligue as Bandas de Bollinger na mesa e prefira entrar quando o preço volta para perto da linha do meio.",
+                   "desafio": "Na próxima partida, só entre com o preço dentro das bandas."},
+    "macd_contra": {"titulo": "MACD contra a operação",
+                    "porque": "Quando o MACD está do lado oposto da linha de sinal e se afastando, a força do preço está contra você.",
+                    "como": "Ligue o MACD na mesa e espere as barras dele virarem a favor da sua direção antes de entrar.",
+                    "desafio": "Na próxima partida, só entre quando as barras do MACD estiverem a favor da sua direção."},
     "saida_antecipada": {"titulo": "Saída antes do alvo",
                          "porque": "Sair antes do plano corta o ganho que a sua própria análise previa. Repetido, isso deixa o lucro médio menor que a perda média.",
                          "como": "Antes de encerrar, pergunte: a razão da entrada ainda vale? Se vale, deixe o alvo trabalhar. Se mudou, saia sem culpa.",
@@ -382,7 +443,7 @@ TXT = {
 }
 BOM = {"alvo_atingido": "Saiu no alvo planejado: disciplina de saída.", "stop_respeitado": "Stop definido e respeitado: risco sob controle.",
        "entrada_confirmada": "Esperou a confirmação do rompimento para entrar.", "saida_protegeu": "Saída que protegeu o lucro antes de o preço voltar.",
-       "a_favor_tendencia": "Operou a favor da tendência.", "perto_apoio": "Entrou perto de um apoio, com stop protegido atrás dele.", "com_volume": "Entrou com volume confirmando.", "risco_ok": "Tamanho da posição proporcional ao stop.", "motivo_confere": "O motivo que você deu bate com o gráfico.", "seguiu_plano": "Operou na direção da sua estratégia.", "rr_bom": "Planejou um ganho maior que o risco."}   # em ordem de importância
+       "a_favor_tendencia": "Operou a favor da tendência.", "perto_apoio": "Entrou perto de um apoio, com stop protegido atrás dele.", "com_volume": "Entrou com volume confirmando.", "macd_a_favor": "O MACD confirmava a sua direção.", "risco_ok": "Tamanho da posição proporcional ao stop.", "motivo_confere": "O motivo que você deu bate com o gráfico.", "seguiu_plano": "Operou na direção da sua estratégia.", "rr_bom": "Planejou um ganho maior que o risco."}   # em ordem de importância
 LICAO = {
     "iniciante": {"risco": "Stop é o cinto de segurança do trade: você define antes onde vai sair se errar. Assim, um erro nunca vira um desastre.",
                   "saida": "Plano é: onde entro, onde saio se errar (stop) e onde saio se acertar (alvo). Seguir o plano vale mais que adivinhar.",
@@ -398,13 +459,13 @@ LICAO = {
                  "ok": "Execução consistente. O próximo passo é otimizar a eficiência: entrar mais perto do invalidante e dimensionar a posição pelo risco."},
 }
 # desafio → onde treinar na Escola do Caçador (módulo e passo de onde começar)
-ESCOLA = {"contra_tendencia": ("grafico", "g_media"), "esticado": ("grafico", "g_media"), "colado_barreira": ("grafico", "g_sr"),
+ESCOLA = {"ifr_extremo": ("grafico", "g_ind"), "fora_banda": ("grafico", "g_ind"), "macd_contra": ("grafico", "g_ind"), "contra_tendencia": ("grafico", "g_media"), "esticado": ("grafico", "g_media"), "colado_barreira": ("grafico", "g_sr"),
           "sem_volume": ("grafico", "g_ind"), "precipitada": ("grafico", "g_romp"),
           "sem_stop": ("partida", "p_stop"), "stop_afastado": ("partida", "p_stop"), "risco_alto": ("partida", "p_valor"), "rr_baixo": ("partida", "p_alvo"),
           "limite": ("partida", "p_valor"), "motivo_nao_confere": ("grafico", "g_media"), "intuicao": ("grafico", "g_media"), "contra_plano": ("partida", "p_dir"), "saida_antecipada": ("partida", "p_alvo"), "oportunidade": ("partida", "p_alvo")}
-_GRUPO = {"saida_antecipada": "saida", "oportunidade": "saida", "stop_afastado": "risco", "sem_stop": "risco", "rr_baixo": "risco", "limite": "risco",
+_GRUPO = {"ifr_extremo": "plano", "fora_banda": "plano", "macd_contra": "plano", "saida_antecipada": "saida", "oportunidade": "saida", "stop_afastado": "risco", "sem_stop": "risco", "rr_baixo": "risco", "limite": "risco",
           "precipitada": "plano", "contra_plano": "plano", "contra_tendencia": "plano", "colado_barreira": "plano", "sem_volume": "plano", "esticado": "plano", "risco_alto": "risco", "motivo_nao_confere": "plano", "intuicao": "plano"}
-_PRIORIDADE = ["stop_afastado", "limite", "risco_alto", "sem_stop", "contra_plano", "precipitada", "contra_tendencia", "colado_barreira", "sem_volume", "esticado", "motivo_nao_confere", "intuicao", "saida_antecipada", "rr_baixo", "oportunidade"]
+_PRIORIDADE = ["stop_afastado", "limite", "risco_alto", "sem_stop", "contra_plano", "precipitada", "contra_tendencia", "colado_barreira", "sem_volume", "esticado", "ifr_extremo", "fora_banda", "macd_contra", "motivo_nao_confere", "intuicao", "saida_antecipada", "rr_baixo", "oportunidade"]
 
 
 def nivel_por_partidas(n: int) -> str:
@@ -504,7 +565,7 @@ def diagnosticar(trades: list[dict], rep: list[dict], est: dict | None, res: dic
 # ------------------------------------------------------------------------------------------------------------------------------------
 NOTAS = (("tendencia", "Leitura de tendência"), ("momento", "Momento da entrada"), ("risco", "Gestão de risco"), ("disciplina", "Disciplina"))
 _PESOS = {
-    "momento": {"base": 70, "colado_barreira": -40, "esticado": -35, "sem_volume": -35, "precipitada": -45,
+    "momento": {"base": 70, "colado_barreira": -40, "esticado": -35, "sem_volume": -35, "precipitada": -45, "ifr_extremo": -30, "fora_banda": -30, "macd_contra": -20, "macd_a_favor": 10,
                 "perto_apoio": 15, "com_volume": 15, "entrada_confirmada": 15},
     "risco": {"base": 60, "risco_alto": -40, "rr_baixo": -20, "stop_afastado": -35, "risco_ok": 25, "rr_bom": 15},
     "disciplina": {"base": 70, "motivo_nao_confere": -20, "intuicao": -10, "motivo_confere": 10, "contra_plano": -40, "stop_afastado": -30, "saida_antecipada": -25, "seguiu_plano": 15, "alvo_atingido": 15, "stop_respeitado": 10},
@@ -569,7 +630,8 @@ _NOME_HABITO = {"saida_antecipada": "encerrar operações antes do alvo planejad
                 "sem_stop": "operar sem stop", "precipitada": "entrar antes da confirmação", "contra_plano": "operar contra a própria estratégia",
                 "rr_baixo": "arriscar mais do que busca ganhar", "oportunidade": "sair antes de o movimento terminar", "limite": "chegar ao limite de perda", "contra_tendencia": "operar contra a tendência",
                 "colado_barreira": "entrar colado em suporte ou resistência", "sem_volume": "entrar em rompimento sem volume", "esticado": "entrar depois de movimentos esticados", "risco_alto": "arriscar uma fatia grande do saldo numa operação",
-                "motivo_nao_confere": "dar um motivo de entrada que o gráfico não mostrava", "intuicao": "entrar por intuição"}
+                "motivo_nao_confere": "dar um motivo de entrada que o gráfico não mostrava", "intuicao": "entrar por intuição",
+                "ifr_extremo": "entrar com o RSI no extremo", "fora_banda": "entrar fora das Bandas de Bollinger", "macd_contra": "entrar com o MACD contra"}
 
 
 def registrar(hist: list | None, pid: str, tags: list[str], notas_p: list | None = None, tipo: str | None = None, ops: list | None = None) -> tuple[list, bool]:
