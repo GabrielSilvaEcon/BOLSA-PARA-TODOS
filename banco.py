@@ -825,11 +825,26 @@ def notif_inserir(ator: Ator | None, n: dict) -> bool:
     """Grava uma notificação para o próprio ator. False se já existia (deduplicação)."""
     if not ator:
         raise SemPermissao("Faça login.")
+    linha = _linha_notif(ator.email, n)
     try:
-        _inserir("notificacoes", _linha_notif(ator.email, n))
-        return True
+        _inserir("notificacoes", linha)
     except Duplicado:
         return False
+    _notif_substituir(linha)
+    return True
+
+
+def _notif_substituir(linha: dict) -> None:
+    """O aviso novo SUBSTITUI os antigos da mesma regra (ex.: concentração em PETR3 que oscila em volta do limite e volta a avisar):
+    os antigos vão para o arquivo como lidos, sem poluir a caixa nem o número do sino."""
+    if not linha.get("regra_id"):
+        return
+    try:
+        for r in _selecionar("notificacoes", {"email": linha["email"], "regra_id": linha["regra_id"], "arquivada": 0}, ["id"], limite=200):
+            if r["id"] != linha["id"]:
+                _atualizar("notificacoes", {"id": r["id"], "email": linha["email"]}, {"arquivada": 1, "lida": 1})
+    except Exception as e:
+        registrar_erro("banco.notif_substituir", e)
 
 
 def _tratar_notif(r: dict) -> dict:
@@ -923,9 +938,10 @@ def sis_notif_inserir(email: str, n: dict) -> str | None:
     linha = _linha_notif(seg.normalizar_email(email), n)
     try:
         _inserir("notificacoes", linha)
-        return linha["id"]
     except Duplicado:
         return None
+    _notif_substituir(linha)
+    return linha["id"]
 
 
 def sis_notif_recentes(email: str, desde_iso: str, limite: int = 500) -> list[dict]:
