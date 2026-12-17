@@ -266,7 +266,7 @@ class _RankingTelaState extends State<RankingTela> {
             _ => 'Retorno da carteira virtual desde o início',
           },
         'torneio' => 'Soma das suas 5 melhores partidas online do fim de semana',
-        'semana' => 'Saldo de degraus nesta semana',
+        'semana' => 'Saldo de troféus nesta semana',
         'estudo' => 'Pontos por lição nova concluída nesta semana (refazer não conta). Zera toda segunda',
         'desafio' => 'O mesmo gráfico para todos, uma tentativa por dia',
         'trade' => switch (_metrica) {
@@ -297,7 +297,7 @@ class _RankingTelaState extends State<RankingTela> {
                 child: Row(children: [
                   Escudo(id: '${(e.value as Map)['id']}', cor: Colors.amber, tamanho: 40),
                   const SizedBox(width: 10),
-                  Expanded(child: Text('${e.key == 'trade' ? 'Trade Battle' : 'Ticker Battle'}: ${(e.value as Map)['divisao']} (degrau mais alto: ${(e.value as Map)['max'] + 1})', style: const TextStyle(color: Colors.white))),
+                  Expanded(child: Text('${e.key == 'trade' ? 'Trade Battle' : 'Ticker Battle'}: ${(e.value as Map)['divisao']} (recorde: ${(e.value as Map)['max']} 🏆)', style: const TextStyle(color: Colors.white))),
                 ]),
               ),
             const SizedBox(height: 8),
@@ -826,8 +826,8 @@ class _RankingTelaState extends State<RankingTela> {
   }
 }
 
-/// A liga do jogador: torre de 10 degraus por liga (vitória online sobe 1, derrota desce 1; os degraus 5 e 10 são de ouro: dali não se cai de liga).
-/// Mostra onde a pessoa está, quanto falta para o próximo degrau de ouro, as últimas partidas online, o caminho até Lenda e o botão para jogar.
+/// A liga do jogador por troféus (vitória online ~+30, derrota ~-20; ao entrar numa liga, não se cai mais dela).
+/// Mostra os troféus, quanto falta para a próxima liga, as últimas partidas online, o caminho até Lenda e o botão para jogar.
 class DivisoesTela extends StatelessWidget {
   const DivisoesTela({super.key, required this.t, required this.jogo, this.aoJogar});
   final Map<String, dynamic> t;
@@ -854,23 +854,21 @@ class DivisoesTela extends StatelessWidget {
     final jg = ((t['jogos'] as Map?)?[jogo] as Map?) ?? const {};
     final dv = (jg['divisao'] as Map?) ?? const {};
     final nivel = (dv['nivel'] as num?)?.toInt() ?? 0;
-    final deg = (dv['degrau'] as num?)?.toInt() ?? 1;
-    final nDeg = (dv['degraus'] as num?)?.toInt() ?? 10;
+    final tro = (jg['t'] as num?)?.toInt() ?? 0;
+    final pct = ((dv['pct'] as num?) ?? 0).toDouble().clamp(0.0, 1.0);
+    final falta = (dv['falta'] as num?)?.toInt() ?? 0;
     final cor = _cor(dv['cor'], const Color(0xFFE0803A));
     final seg = (t['temporada'] as Map?)?['restante_s'] as num?;
     final ultimos = [for (final x in (jg['ultimos'] as List? ?? const [])) if (x is num) x.toInt()];
-    final proxOuro = deg < 5 ? 5 : (deg < nDeg ? nDeg : null);
-    final faltam = proxOuro == null ? 0 : proxOuro - deg;
-    final ultimaLiga = nivel + 1 >= divs.length;
+    final ultimaLiga = nivel + 1 >= divs.length || dv['prox'] == null;
+    final vitorias = (falta / 30).ceil();
     final String dica;
-    if (deg == nDeg && !ultimaLiga) {
-      dica = 'Mais 1 vitória online e você sobe para a ${divs[nivel + 1]['nome']}!';
-    } else if (deg == nDeg) {
-      dica = 'Você está no topo de tudo. Defenda a Lenda!';
-    } else if (deg % 5 == 0) {
-      dica = 'Você está num degrau de ouro 🛡️: daqui não cai mais de liga.';
+    if (ultimaLiga) {
+      dica = 'Você chegou à Lenda! Aqui não tem teto: cada vitória te leva mais alto no ranking.';
+    } else if (vitorias <= 1) {
+      dica = 'Mais 1 vitória online e você sobe para a ${(dv['prox'] as Map)['nome']}! 🚀';
     } else {
-      dica = 'Mais $faltam vitória${faltam == 1 ? '' : 's'} online até o degrau de ouro 🛡️: dali você não cai mais de liga.';
+      dica = 'Faltam $falta 🏆 para a ${(dv['prox'] as Map)['nome']}: umas $vitorias vitórias online. Ao entrar numa liga, você não cai mais dela 🛡️.';
     }
 
     return Scaffold(
@@ -893,7 +891,7 @@ class DivisoesTela extends StatelessWidget {
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 24), children: [
                 _cabecalho(nivel, '${dv['nome'] ?? ''}', cor, seg),
                 const SizedBox(height: 18),
-                _cartaoVoce(deg, nDeg, dica, cor),
+                _cartaoVoce(tro, pct, falta, ultimaLiga ? null : '${(dv['prox'] as Map?)?['nome'] ?? ''}', dica),
                 const SizedBox(height: 18),
                 _ultimos(ultimos),
                 const SizedBox(height: 18),
@@ -935,7 +933,7 @@ class DivisoesTela extends StatelessWidget {
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           FittedBox(fit: BoxFit.scaleDown, child: Text(nome, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Colors.white))),
-          const Text('Partidas online valem degraus', style: TextStyle(fontSize: 12.5, color: _lila)),
+          const Text('Partidas online valem troféus', style: TextStyle(fontSize: 12.5, color: _lila)),
           const SizedBox(height: 6),
           _Pulsa(
             ligado: ultimoDia,
@@ -955,7 +953,7 @@ class DivisoesTela extends StatelessWidget {
     ]);
   }
 
-  Widget _cartaoVoce(int deg, int nDeg, String dica, Color cor) => Stack(clipBehavior: Clip.none, children: [
+  Widget _cartaoVoce(int tro, double pct, int falta, String? prox, String dica) => Stack(clipBehavior: Clip.none, children: [
         Container(
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
@@ -966,26 +964,39 @@ class DivisoesTela extends StatelessWidget {
             boxShadow: [BoxShadow(color: _ouro.withValues(alpha: 0.4), blurRadius: 18)],
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('VOCÊ ESTÁ AQUI', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFFFFD66B), letterSpacing: .6)),
-            Text.rich(TextSpan(children: [
-              TextSpan(text: 'Degrau $deg ', style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Colors.white)),
-              TextSpan(text: 'de $nDeg', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: _lila)),
-            ])),
+            const Text('SEUS TROFÉUS', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFFFFD66B), letterSpacing: .6)),
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: tro.toDouble()),
+              duration: const Duration(milliseconds: 900),
+              curve: Curves.easeOut,
+              builder: (_, v, __) => Text('🏆 ${_milhar(v.round())}', key: const Key('liga_trofeus'), style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900, color: Colors.white)),
+            ),
             const SizedBox(height: 8),
             TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: deg.toDouble()),
-              duration: Duration(milliseconds: 250 + 120 * deg),
+              tween: Tween(begin: 0, end: pct),
+              duration: const Duration(milliseconds: 900),
               curve: Curves.easeOut,
-              builder: (_, v, __) => Row(children: [
-                for (var n = 1; n <= nDeg; n++) Expanded(child: _segmento(n, n <= v.round(), n == deg, n % 5 == 0)),
-              ]),
+              builder: (_, v, __) => ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Stack(children: [
+                  Container(height: 18, color: const Color(0xFF22306A)),
+                  FractionallySizedBox(
+                    widthFactor: v,
+                    child: Container(height: 18, decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF7B4DFF), Color(0xFFFFC93C)]))),
+                  ),
+                ]),
+              ),
             ),
+            const SizedBox(height: 4),
+            Text(prox == null ? 'Lenda: sem teto!' : 'Faltam ${_milhar(falta)} 🏆 para $prox',
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: _lila)),
             const SizedBox(height: 10),
             Text(dica, style: const TextStyle(fontSize: 13.5, height: 1.35, color: Colors.white, fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 6, children: [
-              _etiqueta('Vitória: sobe 1', const Color(0xFF0F3D2A), const Color(0xFF5CFFA8)),
-              _etiqueta('Derrota: desce 1', const Color(0xFF3D0F1C), const Color(0xFFFF7A92)),
+              _etiqueta('Vitória: +30 🏆', const Color(0xFF0F3D2A), const Color(0xFF5CFFA8)),
+              _etiqueta('Derrota: −20 🏆', const Color(0xFF3D0F1C), const Color(0xFFFF7A92)),
+              _etiqueta('Adversário forte vale mais', const Color(0xFF2A1A00), const Color(0xFFFFD66B)),
             ]),
           ]),
         ),
@@ -999,25 +1010,14 @@ class DivisoesTela extends StatelessWidget {
         ),
       ]);
 
-  Widget _segmento(int n, bool aceso, bool eu, bool ouro) {
-    final fundo = ouro ? (aceso ? _ouro : const Color(0xFF5A4A1A)) : (aceso ? const Color(0xFF7B4DFF) : const Color(0xFF22306A));
-    final txt = ouro ? (aceso ? const Color(0xFF3B2600) : const Color(0xFFFFD66B)) : (aceso ? Colors.white : const Color(0xFF8090C0));
-    return AnimatedScale(
-      scale: eu ? 1.12 : 1,
-      duration: const Duration(milliseconds: 300),
-      child: Container(
-        height: 30,
-        margin: const EdgeInsets.symmetric(horizontal: 1.5),
-        decoration: BoxDecoration(
-          color: fundo,
-          borderRadius: BorderRadius.circular(6),
-          border: eu ? Border.all(color: Colors.white, width: 2.5) : (ouro ? Border.all(color: _ouro) : null),
-          boxShadow: eu ? [const BoxShadow(color: Colors.white54, blurRadius: 10)] : null,
-        ),
-        alignment: Alignment.center,
-        child: FittedBox(child: Text(ouro ? '🛡️' : '$n', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: txt))),
-      ),
-    );
+  static String _milhar(int n) {
+    final s = n.abs().toString();
+    final b = StringBuffer(n < 0 ? '-' : '');
+    for (var i = 0; i < s.length; i++) {
+      if (i > 0 && (s.length - i) % 3 == 0) b.write('.');
+      b.write(s[i]);
+    }
+    return b.toString();
   }
 
   static Widget _etiqueta(String t, Color fundo, Color cor) => Container(
@@ -1033,7 +1033,7 @@ class DivisoesTela extends StatelessWidget {
           const Text('ÚLTIMAS PARTIDAS ONLINE', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: _lila, letterSpacing: .5)),
           const SizedBox(height: 8),
           if (r.isEmpty)
-            const Text('Nenhuma ainda. Sua primeira vitória online já sobe um degrau!', style: TextStyle(fontSize: 13, color: Colors.white))
+            const Text('Nenhuma ainda. Sua primeira vitória online já vale +30 🏆!', style: TextStyle(fontSize: 13, color: Colors.white))
           else ...[
             Row(children: [
               for (final (k, x) in r.reversed.indexed)
@@ -1045,14 +1045,17 @@ class DivisoesTela extends StatelessWidget {
                     curve: Curves.easeOutBack,
                     builder: (_, v, ch) => Transform.scale(scale: v, child: ch),
                     child: Container(
-                      width: 26,
-                      height: 26,
+                      width: 34,
+                      height: 34,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: x > 0 ? const Color(0xFF26D07C) : (x < 0 ? const Color(0xFFFF4D6D) : const Color(0xFF55608A)),
                       ),
                       alignment: Alignment.center,
-                      child: Icon(x > 0 ? Icons.arrow_upward_rounded : (x < 0 ? Icons.arrow_downward_rounded : Icons.remove_rounded), size: 16, color: Colors.white),
+                      child: FittedBox(
+                          child: Padding(
+                              padding: const EdgeInsets.all(3),
+                              child: Text(x > 0 ? '+$x' : (x == 0 ? '=' : '$x'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.white)))),
                     ),
                   ),
                 ),
@@ -1073,7 +1076,8 @@ class DivisoesTela extends StatelessWidget {
         break;
       }
     }
-    final base = 'Mais recente à esquerda · $v vitória${v == 1 ? '' : 's'}, $d derrota${d == 1 ? '' : 's'}';
+    final saldo = r.fold<int>(0, (a, x) => a + x);
+    final base = 'Mais recente à esquerda · $v vitória${v == 1 ? '' : 's'}, $d derrota${d == 1 ? '' : 's'} · saldo ${saldo >= 0 ? '+' : ''}$saldo 🏆';
     return seq >= 2 ? '$base · 🔥 $seq seguidas!' : base;
   }
 
@@ -1087,6 +1091,7 @@ class DivisoesTela extends StatelessWidget {
                     w: 36, h: 40, brilho: i == nivel),
                 const SizedBox(height: 4),
                 FittedBox(child: Text('${d['nome']}', style: TextStyle(fontSize: 11, fontWeight: i == nivel ? FontWeight.w900 : FontWeight.w700, color: Colors.white))),
+                Text('${d['min']} 🏆', style: const TextStyle(fontSize: 9.5, color: Colors.white70)),
                 Text('${d['premio']} TC', style: const TextStyle(fontSize: 10, color: Color(0xFFFFD66B))),
               ]),
             ),

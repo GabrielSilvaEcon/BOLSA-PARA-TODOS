@@ -119,14 +119,14 @@ class TrofeusGanhos extends StatelessWidget {
           Row(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.emoji_events_rounded, color: Color(0xFFF2B84B), size: 30),
             const SizedBox(width: 6),
-            Text('${d == 0 ? 'Mesmo degrau' : (d > 0 ? 'Subiu 1 degrau' : 'Desceu 1 degrau')}', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: cor)),
+            Text(d == 0 ? '± 0 🏆' : (d > 0 ? '+$d 🏆' : '$d 🏆'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: cor)),
           ]),
           Text(
               t['subiu'] == true
                   ? 'Você subiu para ${t['divisao']}!'
                   : t['caiu'] == true
                       ? 'Você caiu para ${t['divisao']}.'
-                      : 'Degrau ${((t['dv'] as Map?)?['degrau']) ?? ''} · ${t['divisao']}',
+                      : '${t['t'] ?? ''} 🏆 · ${t['divisao']}',
               style: TextStyle(fontWeight: FontWeight.w900, color: t['subiu'] == true ? const Color(0xFFF2B84B) : Colors.white)),
         ]),
       ),
@@ -152,7 +152,9 @@ class ResultadoTrofeusTela extends StatelessWidget {
     final cor = Escudo.corDe(dv['cor']);
     final prox = dv['prox'] as Map?;
     final pct = ((dv['pct'] as num?) ?? 0).toDouble();
-    final antes = ((((dv['degrau'] as num?) ?? 1) - d).clamp(1, ((dv['degraus'] as num?) ?? 10)) / ((dv['degraus'] as num?) ?? 10)).toDouble();
+    final ini = ((dv['min'] as num?) ?? 0).toInt();
+    final larg = prox == null ? 1200 : (((prox['min'] as num?) ?? (ini + 1)).toInt() - ini);
+    final antes = ((((t['t'] as num?) ?? 0).toInt() - d - ini) / larg).clamp(0.0, 1.0).toDouble();
     final (titulo, sub, corT) = switch (res) {
       'vitoria' => ('VITÓRIA!', 'Você mostrou que entende do mercado!', const Color(0xFFFFC93C)),
       'empate' => ('EMPATE', 'Duelo equilibrado. Na próxima, você leva!', const Color(0xFFB9C4FF)),
@@ -236,7 +238,7 @@ class ResultadoTrofeusTela extends StatelessWidget {
                       const SizedBox(height: 4),
                       Align(
                         alignment: Alignment.centerRight,
-                        child: Text('Degrau ${dv['degrau'] ?? ''} / ${dv['degraus'] ?? 10}', style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white)),
+                        child: Text(prox == null ? '${t['t'] ?? ''} 🏆 · Lenda' : '${t['t'] ?? ''} 🏆 · faltam ${dv['falta'] ?? 0} para ${prox['nome']}', style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white)),
                       ),
                     ]),
                   ),
