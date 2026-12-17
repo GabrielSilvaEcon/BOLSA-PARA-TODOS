@@ -395,7 +395,7 @@ class _SetupsTelaState extends State<SetupsTela> {
                     Text(
                         _liberados
                             ? 'Por enquanto todos os setups estão liberados: escolha até 2 para serem monitorados em tempo real nas suas partidas X1 e solo.'
-                            : 'Junte fragmentos nos baús e vencendo partidas online para liberar setups novos. Cada liga abre setups mais fortes. Equipe até 2 para serem monitorados nas suas partidas X1 e solo.',
+                            : 'Junte fragmentos nos cofres e vencendo partidas online para liberar setups novos. Cada liga abre setups mais fortes. Equipe até 2 para serem monitorados nas suas partidas X1 e solo.',
                         style: const TextStyle(color: Colors.white54, fontSize: 12.5)),
                     const SizedBox(height: 6),
                     const Text('Toque numa carta para usar (ou tirar) o setup. Segure por 2 segundos para virar a carta e ver o verso e os detalhes.', style: TextStyle(color: Color(0xFFFFD76A), fontSize: 12.5, fontWeight: FontWeight.w700)),
@@ -404,7 +404,7 @@ class _SetupsTelaState extends State<SetupsTela> {
                       Container(
                         padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(color: const Color(0xFF10274A), borderRadius: BorderRadius.circular(14)),
-                        child: const Text('Você ainda não tem nenhuma carta de setup. Abra baús na Loja para tentar.', style: TextStyle(color: Colors.white70)),
+                        child: const Text('Você ainda não tem nenhuma carta de setup. Abra cofres na tela inicial para tentar.', style: TextStyle(color: Colors.white70)),
                       )
                     else
                       Wrap(

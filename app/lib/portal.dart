@@ -31,16 +31,21 @@ class Arena {
   static String aberta(String liga) => fechada(liga);
   static Color cor(String liga) => _cores[_id(liga)]!;
 
+  /// Quanto a arte do touro e do urso passa da largura da tela.
+  static const zoom = 1.0;
+
   /// O fundo (touro e urso): a mesma posição na Home e no portal. Medidas da arte: 941 x 1672; o palco fica logo acima dos botões.
   static Rect fundo(double w, double h, double topo) {
     final g = DsHome.de(w, h, topo);
-    return Rect.fromLTWH(0, g.topoBaixo - w * 1150 / 941, w, w * 1672 / 941);
+    // a arte um pouco maior que a tela (o touro e o urso em destaque, como no modelo escolhido), centrada
+    final l = w * zoom;
+    return Rect.fromLTWH((w - l) / 2, g.topoPalco - l * 1150 / 941, l, l * 1672 / 941);
   }
 
   /// Onde o escudo da liga fica: no centro do fundo, entre o touro e o urso, com a base logo acima do palco.
   static ({double x, double y, double larg, double alt, Offset porta}) posicao(String liga, double w, double h, double topo) {
     final f = fundo(w, h, topo);
-    final larg = math.min(w * 0.30, 200.0), alt = larg / _aspecto;
+    final larg = math.min(w * 0.30 * zoom, 230.0), alt = larg / _aspecto;
     final base = f.top + f.width * 1020 / 941;
     final x = (w - larg) / 2, y = base - alt;
     return (x: x, y: y, larg: larg, alt: alt, porta: Offset(x + larg * 0.5, y + alt * 0.45));
