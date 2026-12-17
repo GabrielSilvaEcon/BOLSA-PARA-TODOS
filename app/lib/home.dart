@@ -1,4 +1,3 @@
-import 'resultado_partida.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
@@ -18,6 +17,7 @@ import 'navegacao.dart';
 import 'perfil.dart';
 import 'social.dart';
 import 'ponte_trade.dart';
+import 'patrimonio_animado.dart';
 import 'portal.dart';
 import 'setups.dart';
 import 'tour.dart';
@@ -125,17 +125,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     if (mounted) _carregar();
   }
 
-  /// Cartão de patrimônio: total (Carteira + Trade) em destaque e as duas partes embaixo. Toque: trazer da Carteira.
-  Widget _cartaoPatrimonio(num trade, num? carteira) {
-    String m(num v) => ResultadoPartida.moeda(v, sinal: false);
-    const pequeno = TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w700);
-    if (carteira == null) return Text('Saldo Trade ${m(trade)}  ⊕', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800));
-    return Column(mainAxisSize: MainAxisSize.min, children: [
-      Text('Patrimônio ${m(trade + carteira)}  ⊕', style: const TextStyle(color: Color(0xFFFFE680), fontSize: 13, fontWeight: FontWeight.w900)),
-      Text('Trade ${m(trade)} · Carteira ${m(carteira)}', style: pequeno),
-    ]);
-  }
-
   /// Abre o Meu Perfil (o cartão com nome e liga).
   Future<void> _perfil() => _abrir(PerfilTela(
       api: widget.api,
@@ -221,7 +210,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(color: const Color(0xE60A1838), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFFFC233), width: 1.2)),
-                    child: FittedBox(child: _cartaoPatrimonio(_home!['saldo_trade'] as num, _home!['saldo_carteira'] as num?)),
+                    child: FittedBox(child: PatrimonioAnimado(trade: _home!['saldo_trade'] as num, carteira: _home!['saldo_carteira'] as num?)),
                   ),
                 ),
               ),
