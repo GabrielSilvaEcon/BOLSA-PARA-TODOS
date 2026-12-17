@@ -1140,7 +1140,7 @@ def test_nivel_maximo_para_de_receber():
 # ---- cartas de indicador
 def test_indicadores_no_catalogo_com_tipo_e_liga():
     ind = [s for s in SU.catalogo() if s["tipo"] == "indicador"]
-    assert len(ind) == 11 and all(SU.detectar(s["id"], []) is None for s in ind)
+    assert len(ind) == 12 and all(SU.detectar(s["id"], []) is None for s in ind)
     assert all(s["id"] in SU.LIGA_SETUP for s in ind)
     assert "ind_mm_cruzamento" in SU.INICIAIS
 
@@ -1202,3 +1202,19 @@ def test_desenho_de_cada_indicador_so_usa_o_passado():
             assert l["pts"] and all(-IC.JANELA < o <= 0 for o, _ in l["pts"]), sid
         assert IC.desenho(sid, v[:-1] + [dict(v[-1], c=v[-1]["c"] * 1.01)], "alta") is not None or sid == "ind_tendencia"
     assert IC.desenho("martelo", v) is None                                                  # carta que não é de indicador não desenha nada
+
+
+def test_gap_que_falhou():
+    import indicadores_cartas as IC
+    v = [{"o": 100 + i * 0.2, "h": 101 + i * 0.2, "l": 99 + i * 0.2, "c": 100.5 + i * 0.2, "v": 100} for i in range(30)]
+    ph = v[-1]["h"]
+    falhou = v + [{"o": ph + 1.5, "h": ph + 1.8, "l": ph - 0.8, "c": ph - 0.3, "v": 100}]           # abriu com gap de alta e fechou de volta dentro
+    s = SU.detectar("ind_gap", falhou)
+    assert s and s["direcao"] == "baixa" and s["stop"] > falhou[-1]["h"] and "gap" in s["motivo"]
+    segurou = v + [{"o": ph + 1.5, "h": ph + 3.0, "l": ph + 1.2, "c": ph + 2.8, "v": 100}]        # o gap se sustentou: não é este sinal
+    assert SU.detectar("ind_gap", segurou) is None
+    sem_gap = v + [{"o": v[-1]["c"], "h": ph + 0.5, "l": ph - 2, "c": ph - 1.5, "v": 100}]
+    assert SU.detectar("ind_gap", sem_gap) is None
+    d = IC.desenho("ind_gap", falhou)
+    assert [n["nome"] for n in d["niveis"]] == ["Fim do gap", "Abertura"] and d["niveis"][0]["preco"] == round(ph, 4)
+    assert SU._tipo("ind_gap") == "indicador" and SU.LIGA_SETUP["ind_gap"] == 5

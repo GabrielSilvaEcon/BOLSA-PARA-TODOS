@@ -10,7 +10,8 @@ Regras de cada sinal (só olham candles já fechados; o sinal é o do ÚLTIMO ca
 Fora da lista por repetirem outras cartas nos testes com gráficos reais: Bollinger (dispara junto com o IFR ou com o Turtle),
 ATR de explosão (junto com o Turtle), cruzamento da VWAP (junto com o cruzamento de médias), Estocástico (mesmo papel do IFR),
 Média de 200 (Minervini), Parabolic SAR (junto com a linha de tendência), Heikin Ashi (junto com o IFR),
-Aroon (junto com o Turtle), Pivot Points (raro e junto com VWAP/Fibonacci). Gap: não há gaps em cripto, falta testar com ações.
+Aroon (junto com o Turtle), Pivot Points (raro e junto com VWAP/Fibonacci). Gap que continua ("gap and go"): junto com o Turtle (48% nas ações).
+- gap: o candle abre com um buraco além da máxima (ou mínima) do anterior e fecha de volta dentro dele: o gap falhou (testado em ações; cripto não tem gap).
 - macd_div: o preço faz o maior fechamento das últimas 30 velas, mas o MACD fica abaixo do pico anterior (e o inverso): força acabando.
 - adx: o ADX(14) passa de 25 (a tendência ganhou força); o lado é dado pelo +DI e -DI.
 - obv: o OBV faz o maior valor das últimas 20 velas e o preço NÃO (o volume chegou antes); e o inverso.
@@ -349,6 +350,21 @@ def poc(v: list[dict], n: int = 100, faixas: int = 30) -> dict | None:
     return None
 
 
+def gap(v: list[dict], minimo: float = 0.3) -> dict | None:
+    """Gap que falhou: abre pelo menos 0,3 ATR além da máxima (mínima) do candle anterior, sem encostar nela, e fecha de volta dentro do candle anterior."""
+    if len(v) < 20:
+        return None
+    a = atr(v)[-1]
+    if not a:
+        return None
+    p, x = v[-2], v[-1]
+    if x["o"] > p["h"] + minimo * a and x["c"] < x["o"] and x["c"] <= p["h"]:
+        return _sinal(v, False, a, "O preço abriu com um gap de alta, mas fechou de volta abaixo da máxima anterior: o gap falhou, os compradores desistiram.")
+    if x["o"] < p["l"] - minimo * a and x["c"] > x["o"] and x["c"] >= p["l"]:
+        return _sinal(v, True, a, "O preço abriu com um gap de baixa, mas fechou de volta acima da mínima anterior: o gap falhou, os vendedores desistiram.")
+    return None
+
+
 DETECTORES = {
     "ind_mm_cruzamento": mm_cruzamento,
     "ind_ifr": ifr,
@@ -361,6 +377,7 @@ DETECTORES = {
     "ind_fibonacci": fibonacci,
     "ind_tendencia": linha_tendencia,
     "ind_poc": poc,
+    "ind_gap": gap,
 }
 
 
@@ -456,6 +473,10 @@ def desenho(sid: str, v: list[dict], direcao: str | None = None) -> dict | None:
         for x in j:
             vol[min(29, int(((x["h"] + x["l"] + x["c"]) / 3 - lo) / (hi - lo) * 30))] += float(x.get("v") or 0)
         return {"titulo": "Volume Profile", "niveis": [_nv("POC", lo + (max(range(30), key=lambda k: vol[k]) + 0.5) * (hi - lo) / 30, OURO)]}
+    if sid == "ind_gap":
+        p, x = v[-2], v[-1]
+        alta = x["o"] < p["l"]
+        return {"titulo": "Gap", "niveis": [_nv("Fim do gap", p["l"] if alta else p["h"], OURO), _nv("Abertura", x["o"], BRANCO)]}
     return None
 
 

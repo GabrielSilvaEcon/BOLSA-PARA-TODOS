@@ -95,6 +95,7 @@ flutter:
     - assets/setups/ind_ichimoku/
     - assets/setups/ind_fibonacci/
     - assets/setups/ind_poc/
+    - assets/setups/ind_gap/
     - assets/logos/setores/
     - assets/logos/cripto/
     - assets/avatares/
