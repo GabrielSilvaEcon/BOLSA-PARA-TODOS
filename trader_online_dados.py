@@ -701,6 +701,12 @@ def agir(pid: str, email: str, dados: dict, agora: float | None = None) -> dict:
     return _acao(pid, email, agora, lambda p, cen: TB.registrar_acao(p, cen, email, dados, agora))
 
 
+def motivo(pid: str, email: str, m: str, agora: float | None = None) -> dict:
+    """"Por que entrou?" na sala (só para o Mentor; não muda nada da partida)."""
+    agora = time.time() if agora is None else agora
+    return _acao(pid, email, agora, lambda p, cen: (TB.registrar_motivo(p, email, m, agora), True))
+
+
 def decidir_setup(pid: str, email: str, aceitar: bool, q=None, agora: float | None = None) -> dict:
     """O dono do setup ativado aceita (manda uma ordem a mercado pelo sistema atual) ou recusa. Fase, prazo, dono e duplicidade são conferidos aqui,
     dentro do CAS, com o relógio do servidor."""

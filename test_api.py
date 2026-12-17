@@ -694,3 +694,21 @@ def test_pagina_publica_de_privacidade():
     r = TestClient(API.app).get("/privacidade")
     assert r.status_code == 200 and "Política de Privacidade" in r.text and "TickerHunters@gmail.com" in r.text
     assert "PREENCHER" not in r.text and "/excluir-conta" in r.text
+
+
+def test_por_que_entrou_chega_ao_mentor(cli, monkeypatch):
+    t = {"agora": 4_000_000.0}
+    monkeypatch.setattr(API, "_agora", lambda: t["agora"])
+    def jogar(com_motivo):  # noqa: E306
+        pid = cli.post("/trade/solo", json={"corrida": "rapida"}).json()["id"]
+        cli.post(f"/trade/solo/{pid}/estrategia", json={"direcao": "alta"})
+        t["agora"] += 5
+        cli.post(f"/trade/solo/{pid}/acao", json={"dados": {"aid": "a1", "tipo": "mercado", "direcao": "alta", "q": 50}})
+        if com_motivo:
+            assert cli.post(f"/trade/solo/{pid}/motivo", json={"motivo": "chute"}).status_code == 400
+            assert cli.post(f"/trade/solo/{pid}/motivo", json={"motivo": "tendencia"}).status_code == 200
+        t["agora"] += TB.CORRIDAS["rapida"]["n_replay"] * TB.SEG_POR_CANDLE + 20
+        return cli.get(f"/trade/solo/{pid}").json()["fim"]
+    fim = jogar(True)
+    m = fim["resultado"]["mentor"] if "mentor" in (fim.get("resultado") or {}) else fim["mentor"]
+    assert any(l.get("motivo") == "tendencia" for l in m["leitura"]), m["leitura"]

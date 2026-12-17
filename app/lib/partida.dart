@@ -210,6 +210,11 @@ class _PartidaTelaState extends State<PartidaTela> {
       if (mounted && _ultima?['vivo'] == true) abrirTemposVivo(context, widget.api, _base); // Ao vivo: gráfico de contexto em outros tempos, só para olhar
       return;
     }
+    if (ev == 'motivo') {
+      // "Por que entrou?": só para o Mentor; falhar não atrapalha a partida
+      widget.api.post('$_base/motivo', {'motivo': (v['dados'] as Map?)?['motivo']}).catchError((_) => <String, dynamic>{});
+      return;
+    }
     if (ev == 'emotes') {
       _emotes.currentState?.alternar(); // o botão fica no meio da barra da mesa; a lista abre aqui
       return;
