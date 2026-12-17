@@ -25,7 +25,7 @@ class ResultadoPartida {
   ResultadoPartida({
     required this.estado, required this.pnl, required this.pct, required this.pontos, required this.placar, required this.operacoes, required this.vitorias,
     required this.derrotas, required this.empates, required this.compras, required this.vendas, required this.ticker, required this.nome, required this.periodo,
-    required this.variacao, required this.precoFinal, required this.velas, required this.trofeus, required this.xp, this.bruto, this.bonusPct,
+    required this.variacao, required this.precoFinal, required this.velas, required this.trofeus, required this.xp, this.bruto, this.bonusPct, this.cartas = const [],
   });
 
   final String estado; // vitoria | empate | derrota
@@ -33,6 +33,9 @@ class ResultadoPartida {
 
   /// Lucro das operações antes do bônus das linhas confirmadas e o bônus (%). Placar da partida = bruto + bônus = pnl.
   final double? bruto, bonusPct;
+
+  /// Bônus de nível das cartas (já somado em [pnl]): [{setup, nome, nivel, pct, pnl, extra}], uma linha por operação aberta pelo sinal de uma carta.
+  final List<Map<String, dynamic>> cartas;
   final List<Map<String, dynamic>> placar, operacoes;
   final int vitorias, derrotas, empates, compras, vendas;
   final String ticker, nome, periodo;
@@ -88,6 +91,7 @@ class ResultadoPartida {
       pnl: (fin['pnl'] as num?)?.toDouble(),
       bruto: (fin['pnl_bruto'] as num?)?.toDouble(),
       bonusPct: (fin['bonus_pct'] as num?)?.toDouble(),
+      cartas: [for (final b in (fin['bonus_cartas'] as List? ?? const [])) if (b is Map) b.cast<String, dynamic>()],
       pct: (fin['pct_aposta'] as num?)?.toDouble(),
       pontos: (meu?['pontos'] as num?)?.toDouble() ?? (res['pontos'] as num?)?.toDouble(),
       placar: placar,
@@ -253,6 +257,40 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
           ]),
         ),
       );
+
+  /// Bônus de nível das cartas: cada operação aberta pelo sinal de uma carta ganhou (ou deixou de perder) nível × 1%.
+  Widget _bonusCartas() {
+    const ouro = Color(0xFFFFD76A);
+    return Container(
+      key: const Key('bonus_cartas'),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [Color(0x33FFD76A), Color(0x11FFD76A)]),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: ouro.withValues(alpha: 0.7)),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('🃏 BÔNUS DAS CARTAS', style: TextStyle(color: ouro, fontWeight: FontWeight.w900, letterSpacing: 1)),
+        const SizedBox(height: 4),
+        for (final b in widget.r.cartas)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Row(children: [
+              Expanded(
+                flex: 3,
+                child: Text('${b['nome'] ?? b['setup']} · nível ${b['nivel']} (${ResultadoPartida.num1((b['pct'] as num?)?.toDouble() ?? 0, sinal: false)}%)',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(((b['pnl'] as num?) ?? 0) >= 0 ? '+${ResultadoPartida.moeda((b['extra'] as num?) ?? 0, sinal: false)}' : '${ResultadoPartida.moeda((b['extra'] as num?) ?? 0, sinal: false)} a menos de prejuízo',
+                    textAlign: TextAlign.right, style: const TextStyle(color: ouro, fontWeight: FontWeight.w900, fontSize: 13)),
+              ),
+            ]),
+          ),
+      ]),
+    );
+  }
 
   Widget _adversarios() {
     final lista = [...r.placar]..sort((a, b) => ((b['pontos'] as num?) ?? 0).compareTo((a['pontos'] as num?) ?? 0));
@@ -471,6 +509,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
         ),
       ),
       const SizedBox(height: 12),
+      if (r.cartas.isNotEmpty) ...[Entrada(ordem: ordem++, child: _bonusCartas()), const SizedBox(height: 12)],
       if (r.placar.length > 1) ...[Entrada(ordem: ordem++, child: _adversarios()), const SizedBox(height: 12)],
       if (trofeus != null) ...[Entrada(ordem: ordem++, child: _divisao()), const SizedBox(height: 12)],
       _caixa(

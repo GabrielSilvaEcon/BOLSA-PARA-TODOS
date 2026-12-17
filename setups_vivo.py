@@ -13,7 +13,7 @@ GARANTIAS
  · O adversário vê a ativação (nome do setup, sentido e ponto no gráfico), mas não o stop e o alvo, e nunca quem equipou o quê antes de ativar.
 
 ESTADO (`p["setups"]`, JSON puro)
-    equip    {jogador: [até 3 ids de cartas equipadas], congelados quando a partida começa}      varrido  {jogador: candles fechados já avaliados}
+    equip    {jogador: [até 3 ids de cartas equipadas], congelados quando a partida começa}      nivel  {jogador: {carta: nível 1..5}} (também congelado)      varrido  {jogador: candles fechados já avaliados}
     armado   {jogador: {setup: gatilho esperando o preço}}                                    n, ultimo  {jogador: ativações, candle da última}
     regioes  {'rodada|jogador': [regiões de interesse marcadas na estratégia, CONGELADAS no começo do replay]}
     sinais   [{id, jogador, setup, direcao, candle, preco, stop, alvo, motivo, regiao, t, estado, combo, ...}]       evento  {sinal, t_ini, prazo} | None
@@ -38,13 +38,18 @@ TETO = 2             # ativações por jogador, por partida
 RESTANTES = 3        # sem ativar nos últimos candles: não sobra tempo para a ordem executar
 COMBO_JANELA = 2     # COMBO: outra carta do deck deu sinal no mesmo sentido neste candle ou em até 2 candles antes
 COMBO_ALVO_R = 3.0   # no combo o alvo vai a 3 vezes o risco (no sinal comum, 2)
+BONUS_NIVEL_PCT = 1.0  # bônus da carta: a operação aberta pelo sinal ganha 1% a mais (ou perde 1% a menos) por nível da carta (nível 5 = 5%)
 ESTADOS_FINAIS = ("aceito", "recusado", "expirado")
 
 
 # ------------------------------------------------------------------ começo da partida
-def iniciar(jogadores: list[str], equipados: dict) -> dict:
-    """Congela os setups equipados (até 3) de cada jogador no começo da partida. `equipados` já vem validado (só as cartas que a pessoa tem)."""
-    return {"v": 1, "equip": {j: list(equipados.get(j) or []) for j in jogadores}, "varrido": {}, "armado": {}, "n": {}, "ultimo": {}, "sinais": [], "evento": None, "regioes": {}}
+def iniciar(jogadores: list[str], equipados: dict, niveis: dict | None = None) -> dict:
+    """Congela os setups equipados (até 3) de cada jogador no começo da partida, e o nível de cada carta (o bônus usa o nível do começo).
+    `equipados` já vem validado (só as cartas que a pessoa tem)."""
+    niveis = niveis or {}
+    nv = {j: {sid: max(1, min(SU.NIVEL_MAX, int((niveis.get(j) or {}).get(sid, 1)))) for sid in (equipados.get(j) or [])} for j in jogadores}
+    return {"v": 1, "equip": {j: list(equipados.get(j) or []) for j in jogadores}, "nivel": nv, "varrido": {}, "armado": {}, "n": {}, "ultimo": {},
+            "sinais": [], "evento": None, "regioes": {}}
 
 
 # ------------------------------------------------------------------ relógio e candles do replay
@@ -339,10 +344,9 @@ def decidir(p: dict, cen: dict, jog: str, aceitar: bool, q, agora: float) -> dic
 
 
 # ------------------------------------------------------------------ estatísticas (no fim da partida)
-def estatistica_do_jogador(p: dict, jog: str, operacoes: list | None) -> list[dict]:
-    """Uma linha por ativação que chegou a uma decisão ({setup, estado, pct}). `pct` é o resultado (% do capital) da operação que a entrada abriu:
-    o motor executa a ordem a mercado no candle em que ela foi enviada, então a operação com o mesmo candle de entrada e o mesmo sentido é a dela.
-    'ignorado' (posição aberta na hora) não conta como ativação. Só lê o estado da partida: sem banco e sem rede."""
+def _operacoes_dos_sinais(p: dict, jog: str, operacoes: list | None) -> list[tuple[dict, dict | None]]:
+    """(sinal, operação que a entrada abriu ou None) para cada ativação de `jog` que chegou a uma decisão. O motor executa a ordem a mercado no candle em
+    que ela foi enviada, então a operação com o mesmo passo de entrada e o mesmo sentido é a dela. Cada operação só vale para um sinal."""
     s = p.get("setups") or {}
     acoes = {a.get("aid"): a for a in p.get("acoes") or [] if a.get("jogador") == jog and a.get("aid")}
     usadas: set[int] = set()
@@ -350,19 +354,48 @@ def estatistica_do_jogador(p: dict, jog: str, operacoes: list | None) -> list[di
     for x in s.get("sinais") or []:
         if x.get("jogador") != jog or x.get("estado") not in ESTADOS_FINAIS:
             continue
-        linha = {"setup": x.get("setup"), "estado": x["estado"], "pct": None}
         a = acoes.get(x.get("aid")) if x["estado"] == "aceito" else None
+        op = None
         if a is not None:
             for k, t in enumerate(operacoes or []):
                 # `p_entrada` é o PASSO da entrada (o mesmo contador de `n_rev`); `i_entrada` já vem em candles do gráfico quando o replay tem vários passos por candle
                 entrada = t.get("p_entrada", t.get("i_entrada"))
                 if k not in usadas and entrada == a.get("n_rev") and t.get("direcao") == x.get("direcao") and isinstance(t.get("ret"), (int, float)):
-                    linha["pct"] = round(float(t["ret"]) * 100, 3)
-                    if isinstance(t.get("pnl"), (int, float)):
-                        linha["pnl"] = round(float(t["pnl"]), 2)             # lucro em T$ (com as taxas) desta entrada
+                    op = t
                     usadas.add(k)
                     break
+        out.append((x, op))
+    return out
+
+
+def estatistica_do_jogador(p: dict, jog: str, operacoes: list | None) -> list[dict]:
+    """Uma linha por ativação que chegou a uma decisão ({setup, estado, pct}). `pct` é o resultado (% do capital) da operação que a entrada abriu.
+    'ignorado' (posição aberta na hora) não conta como ativação. Só lê o estado da partida: sem banco e sem rede."""
+    out = []
+    for x, t in _operacoes_dos_sinais(p, jog, operacoes):
+        linha = {"setup": x.get("setup"), "estado": x["estado"], "pct": None}
+        if t is not None:
+            linha["pct"] = round(float(t["ret"]) * 100, 3)
+            if isinstance(t.get("pnl"), (int, float)):
+                linha["pnl"] = round(float(t["pnl"]), 2)                 # lucro em T$ (com as taxas) desta entrada
         out.append(linha)
+    return out
+
+
+def bonus_cartas(p: dict, jog: str, operacoes: list | None) -> list[dict]:
+    """Bônus de nível das cartas: cada operação aberta pelo sinal de uma carta (o jogador aceitou) ganha nível × 1% a mais no lucro, ou perde
+    nível × 1% a menos no prejuízo. No COMBO vale o nível da carta que ativou. Devolve [{setup, nivel, pct, pnl, extra}] (extra em T$, sempre ≥ 0)."""
+    niveis = ((p.get("setups") or {}).get("nivel") or {}).get(jog) or {}
+    out = []
+    for x, t in _operacoes_dos_sinais(p, jog, operacoes):
+        if t is None or not isinstance(t.get("pnl"), (int, float)):
+            continue
+        nv = int(niveis.get(x.get("setup"), 1))
+        pct = nv * BONUS_NIVEL_PCT
+        pnl = float(t["pnl"])
+        extra = round(abs(pnl) * pct / 100.0, 2)                        # lucro × (1 + pct) ou prejuízo × (1 − pct): nos dois casos soma |pnl| × pct
+        if extra > 0:
+            out.append({"setup": x.get("setup"), "nome": (SU.info(x.get("setup")) or {}).get("nome"), "nivel": nv, "pct": pct, "pnl": round(pnl, 2), "extra": extra})
     return out
 
 

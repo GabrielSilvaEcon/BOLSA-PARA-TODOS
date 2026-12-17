@@ -1268,3 +1268,38 @@ def test_sem_combo_em_sentidos_opostos_ou_longe_demais(jogo, monkeypatch):
     s = {"vistos": {A: [{"setup": "ind_ifr", "direcao": "alta", "candle": 10}]}}
     assert SV._parceiros(s, A, "setup_classico", "alta", 12) == ["ind_ifr"]
     assert SV._parceiros(s, A, "setup_classico", "alta", 13) == []                           # 3 candles depois: longe demais
+
+
+# ====================================================================================== bônus de nível das cartas
+def _p_bonus(nivel, pnl):
+    return ({"setups": {"nivel": {A: {"martelo": nivel}},
+                        "sinais": [{"jogador": A, "estado": "aceito", "aid": "setup:1", "setup": "martelo", "direcao": "alta"},
+                                   {"jogador": A, "estado": "recusado", "setup": "ind_ifr", "direcao": "alta"}]},
+             "acoes": [{"jogador": A, "aid": "setup:1", "n_rev": 5}]},
+            [{"p_entrada": 5, "direcao": "alta", "ret": 0.02, "pnl": pnl}, {"p_entrada": 9, "direcao": "alta", "ret": 0.01, "pnl": 50.0}])
+
+
+def test_bonus_de_nivel_soma_no_lucro_e_tira_do_prejuizo():
+    p, ops = _p_bonus(3, 100.0)
+    b = SV.bonus_cartas(p, A, ops)
+    assert len(b) == 1 and b[0]["setup"] == "martelo" and b[0]["nivel"] == 3 and b[0]["extra"] == 3.0     # só a operação aberta pela carta
+    p, ops = _p_bonus(3, -100.0)
+    assert SV.bonus_cartas(p, A, ops)[0]["extra"] == 3.0                                     # prejuízo de 100 vira 97
+    p, ops = _p_bonus(5, 200.0)
+    assert SV.bonus_cartas(p, A, ops)[0]["extra"] == 10.0                                    # nível 5 = 5%
+    assert SV.bonus_cartas(p, B, ops) == []                                                  # do outro jogador: nada
+
+
+def test_bonus_entra_no_placar_e_no_que_vai_para_a_carteira():
+    p, ops = _p_bonus(2, 100.0)
+    fin = {"pnl": 150.0, "aposta": 1000.0, "pat_ini": 10000.0}
+    res = {"pontos": 150.0}
+    TB._bonus_das_cartas(p, A, ops, fin, res)
+    assert fin["pnl"] == 152.0 and fin["pnl_antes_cartas"] == 150.0 and res["pontos"] == 152.0
+    assert fin["pct_aposta"] == 15.2 and fin["bonus_cartas"][0]["extra"] == 2.0
+
+
+def test_nivel_das_cartas_fica_congelado_no_comeco():
+    s = SV.iniciar([A, B], {A: ["martelo", "ind_ifr"], B: []}, {A: {"martelo": 4, "ind_ifr": 99}})
+    assert s["nivel"] == {A: {"martelo": 4, "ind_ifr": SU.NIVEL_MAX}, B: {}}
+    assert SV.iniciar([A], {A: ["martelo"]})["nivel"] == {A: {"martelo": 1}}                # sem nível informado: 1

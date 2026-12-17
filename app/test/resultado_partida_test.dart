@@ -129,6 +129,28 @@ void main() {
     }
   }
 
+  testWidgets('bônus das cartas aparece no resultado, com o nível e o valor', (t) async {
+    final fim = {
+      ..._fim(meu: 50, rival: 30, trofeus: _tr),
+      'resultado': <String, dynamic>{
+        'pontos': 50.0,
+        'fin': <String, dynamic>{
+          'pnl': 1250.0,
+          'pct_aposta': 12.5,
+          'bonus_cartas': [
+            {'setup': 'martelo', 'nome': 'Martelo', 'nivel': 3, 'pct': 3.0, 'pnl': 100.0, 'extra': 3.0},
+            {'setup': 'ind_ifr', 'nome': 'IFR', 'nivel': 2, 'pct': 2.0, 'pnl': -50.0, 'extra': 1.0},
+          ],
+        },
+      },
+    };
+    final r = ResultadoPartida.de(fim, _tela());
+    expect(r.cartas, hasLength(2));
+    await _mostra(t, r, const Size(390, 844), fim: fim);
+    await _ve(t, ['🃏 BÔNUS DAS CARTAS', 'Martelo · nível 3 (3,0%)', '+T\$ 3,00', 'IFR · nível 2 (2,0%)', 'T\$ 1,00 a menos de prejuízo']);
+    expect(t.takeException(), isNull);
+  });
+
   for (final tela in const [Size(390, 844), Size(360, 640)]) {
     testWidgets('aba Mentor substitui o Raio-X (${tela.width.toInt()}x${tela.height.toInt()}): todos os cards, sem estourar', (t) async {
       final fim = {

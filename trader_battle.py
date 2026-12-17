@@ -1792,6 +1792,27 @@ def validar_leitura(est: dict) -> dict:
     return {"direcao": est["direcao"], "tipo": est["tipo"], "confianca": conf, "entrada": None, "stop": None, "alvo": None}
 
 
+def _bonus_das_cartas(p: dict, jog: str, trades: list[dict], fin: dict, res: dict) -> None:
+    """Soma ao resultado o bônus de nível das cartas (setups_vivo.bonus_cartas): o placar (lucro em T$) e o que vai para a Carteira já saem com ele."""
+    import setups_vivo as SV
+    try:
+        bc = SV.bonus_cartas(p, jog, trades)
+    except Exception:
+        return
+    if not bc:
+        return
+    extra = round(sum(b["extra"] for b in bc), 2)
+    fin["pnl_antes_cartas"] = fin["pnl"]
+    fin["pnl"] = round(float(fin["pnl"]) + extra, 2)
+    fin["bonus_cartas"] = bc
+    cap, pat = float(fin.get("aposta") or 0), float(fin.get("pat_ini") or 0)
+    if cap > 0:
+        fin["pct_aposta"] = round(fin["pnl"] / cap * 100, 3)
+    if pat > 0:
+        fin["pct_pat"] = round(fin["pnl"] / pat * 100, 4)
+    res["pontos"] = fin["pnl"]
+
+
 def _fechar_rodada_mesa(p: dict, cenario: dict) -> None:
     """Resultado de cada jogador na rodada atual, calculado uma única vez (idempotente): simula a rodada inteira com as ações gravadas, fecha o que ficou
     aberto no último preço, soma TODAS as operações e calcula patrimônio (`fin`) e pontos. Nenhuma operação entra duas vezes."""
@@ -1809,6 +1830,8 @@ def _fechar_rodada_mesa(p: dict, cenario: dict) -> None:
             import trader_qtd as TQ
             fin = TQ.financeiro(sim["trades"], _stake(p, r, j))
             res = avaliar_corrida(cen_r, p["estrategias"][k], sim["trades"], fin if fin is not None else {"pnl": 0.0}, bool(cfg_de(p).get("vivo")))
+            if fin is not None and p.get("setups"):
+                _bonus_das_cartas(p, j, sim["trades"], fin, res)
             res["fin"] = fin
             res["qtd"] = True
             res["relatorio"] = TQ.relatorio(sim)
