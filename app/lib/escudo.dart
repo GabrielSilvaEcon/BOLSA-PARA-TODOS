@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import 'subiu_nivel.dart';
+
 import 'setups.dart' show BarraFragmentos;
 
 import 'api.dart';
@@ -163,8 +165,15 @@ class ResultadoTrofeusTela extends StatelessWidget {
   final Map t;
   final Api? api;
 
-  static Future<void> abrir(BuildContext context, Map t, {Api? api}) => Navigator.of(context, rootNavigator: true)
-      .push(PageRouteBuilder<void>(opaque: false, pageBuilder: (_, __, ___) => ResultadoTrofeusTela(t: t, api: api), transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c)));
+  static Future<void> abrir(BuildContext context, Map t, {Api? api}) async {
+    final nav = Navigator.of(context, rootNavigator: true);
+    await nav.push(PageRouteBuilder<void>(opaque: false, pageBuilder: (_, __, ___) => ResultadoTrofeusTela(t: t, api: api), transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c)));
+    final f = t['fragmentos'];
+    // a carta subiu de nível com os fragmentos da partida: a festa vem depois dos troféus
+    if (f is Map && f['subiu_nivel'] == true && f['liberou'] != true && nav.mounted) {
+      await celebrarNivel(nav.context, f, ((f['nivel'] as num?) ?? 2).toInt());
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
