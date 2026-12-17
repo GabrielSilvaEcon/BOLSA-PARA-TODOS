@@ -85,6 +85,32 @@ void main() {
     expect(find.textContaining('ENTRAR NA OPERAÇÃO'), findsNothing);
   });
 
+  testWidgets('COMBO: moldura dourada, as cartas que confirmaram e o alvo 3:1', (t) async {
+    final base = fixture('mesa_inicio')..remove('tutorial');
+    final args = comSetup(base);
+    ((args['setup'] as Map)['evento'] as Map)['combo'] = [
+      {'id': 'ind_ifr', 'nome': 'IFR'}
+    ];
+    await montar(t, args);
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('combo')), findsOneWidget);
+    expect(find.text('⚡⚡ COMBO! ⚡⚡'), findsOneWidget);
+    expect(find.textContaining('Martelo + IFR no mesmo sentido · Alvo 3:1'), findsOneWidget);
+    expect(find.text('⚡ SETUP ATIVADO'), findsNothing);
+  });
+
+  testWidgets('COMBO do adversário: mostra o combo sem o alvo', (t) async {
+    final base = fixture('mesa_inicio')..remove('tutorial');
+    final args = comSetup(base, dono: false);
+    ((args['setup'] as Map)['evento'] as Map)['combo'] = [
+      {'id': 'ind_ifr', 'nome': 'IFR'}
+    ];
+    await montar(t, args);
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('⚡⚡ COMBO de Jogador 2! ⚡⚡'), findsOneWidget);
+    expect(find.textContaining('Alvo 3:1'), findsNothing);
+  });
+
   testWidgets('carta de indicador: desenha as linhas do servidor no gráfico (preço e painel)', (t) async {
     final base = fixture('mesa_inicio')..remove('tutorial');
     final cartas = {
