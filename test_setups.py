@@ -277,6 +277,35 @@ def test_normalizar_nunca_perde_conquista_mas_descarta_equipado_invalido():
     assert SU.normalizar(None) == SU.colecao_vazia() and SU.normalizar({"v": 9}) == SU.colecao_vazia()
 
 
+def test_tres_decks_salvos_trocar_guarda_o_atual_e_equipa_o_escolhido():
+    d = SU.colecao_vazia()
+    for i in ("turtle_trading", "engolfo_alta"):
+        SU.conquistar(d, i, "t", AG)
+    SU.equipar(d, "martelo", AG)
+    SU.equipar(d, "turtle_trading", AG)
+    assert d["decks"][0] == ["martelo", "turtle_trading"]
+    assert SU.trocar_deck(d, 1, AG) == {"equipados": [], "deck_ativo": 1}                       # deck 2 começa vazio
+    SU.equipar(d, "engolfo_alta", AG)
+    assert d["decks"] == [["martelo", "turtle_trading"], ["engolfo_alta"], []]
+    assert SU.trocar_deck(d, 0, AG)["equipados"] == ["martelo", "turtle_trading"]               # volta ao deck 1 como estava
+    n = SU.normalizar(d)
+    assert n["deck_ativo"] == 0 and n["decks"][1] == ["engolfo_alta"] and n["equipados"] == ["martelo", "turtle_trading"]
+    for ruim in (3, -1, True, "1"):
+        with pytest.raises(SU.ErroSetup):
+            SU.trocar_deck(d, ruim, AG)
+    d["decks"][2] = ["larry_williams", "inventado"]                                              # adulterado: carta que não tem
+    assert SU.normalizar(d)["decks"][2] == []
+
+
+def test_api_trocar_deck(cli):
+    c = cli
+    r = c.post("/setups/equipar", json={"id": "martelo"}).json()
+    assert r["deck_ativo"] == 0 and "martelo" in r["decks"][0]
+    r = c.post("/setups/deck", json={"n": 2}).json()
+    assert r["deck_ativo"] == 2 and r["equipados"] == [] and "martelo" in r["decks"][0]
+    assert c.post("/setups/deck", json={"n": 5}).status_code == 400
+
+
 def test_bau_e_deterministico_e_so_traz_setup_que_ela_ainda_nao_tem():
     d = SU.colecao_vazia()
     baus = CAT.BAUS

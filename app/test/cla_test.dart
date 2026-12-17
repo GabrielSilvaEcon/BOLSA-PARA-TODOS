@@ -1233,10 +1233,10 @@ void main() {
       for (final a in ['kit_castelo', 'kit_icone_escudo', 'kit_icone_espadas', 'kit_icone_bau', 'kit_salao']) {
         expect(arte(a), isTrue, reason: a);
       }
-      for (final k in ['hub_cla', 'hub_guerra', 'hub_reserva']) {
+      for (final k in ['hub_cla', 'hub_guerra', 'hub_reserva', 'hub_cartas']) {
         expect(find.byKey(ValueKey(k)), findsOneWidget, reason: k);
       }
-      expect(find.byIcon(Icons.chevron_right_rounded), findsNWidgets(3));    // uma seta em cada botão
+      expect(find.byIcon(Icons.chevron_right_rounded), findsNWidgets(4));    // uma seta em cada botão
     });
 
     testWidgets('perfil: "Sair do clã" com ícone de porta', (t) async {

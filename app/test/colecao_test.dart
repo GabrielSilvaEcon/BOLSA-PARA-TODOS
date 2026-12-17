@@ -18,17 +18,34 @@ Map<String, dynamic> _c(String id, String nome, String rar, String tipo, {bool e
 
 class _Api extends Api {
   _Api() : super(tokenAtual: () => null);
+  final chamadas = <String>[];
+  var eq = {'martelo', 'setup_classico', 'ind_mm_cruzamento'};
+  var deck = 0;
+
+  @override
+  Future<Map<String, dynamic>> post(String caminho, [Map<String, dynamic>? corpo]) async {
+    chamadas.add('$caminho ${corpo ?? ''}');
+    final id = corpo?['id'];
+    if (caminho == '/setups/equipar') eq = {...eq.where((x) => !(x.startsWith('ind_') && '$id'.startsWith('ind_'))), '$id'};
+    if (caminho == '/setups/desequipar') eq = {...eq}..remove(id);
+    if (caminho == '/setups/deck') (deck = corpo!['n'] as int, eq = deck == 0 ? {'martelo', 'setup_classico', 'ind_mm_cruzamento'} : <String>{});
+    return get('/setups');
+  }
+
   @override
   Future<Map<String, dynamic>> get(String caminho) async => {
         'limite': 3,
         'total': 28,
         'liga': 1,
-        'equipados': ['martelo', 'setup_classico', 'ind_mm_cruzamento'],
+        'deck_ativo': deck,
+        'decks': [[], [], []],
+        'equipados': eq.toList(),
         'itens': [
-          _c('martelo', 'Martelo', 'comum', 'candle', eq: true, nv: 3, frag: 12, custo: 60),
-          _c('setup_classico', 'Setup Clássico', 'comum', 'estrategia', eq: true),
-          _c('ind_mm_cruzamento', 'Cruzamento de Médias', 'comum', 'indicador', eq: true, nv: 2, frag: 40, custo: 40),
-          _c('ind_ifr', 'IFR', 'comum', 'indicador', nv: 5, custo: 0),
+          {..._c('martelo', 'Martelo', 'comum', 'candle', eq: eq.contains('martelo'), nv: 3, frag: 12, custo: 60), 'estatisticas': {'vitorias': 3, 'com_resultado': 4}},
+          _c('setup_classico', 'Setup Clássico', 'comum', 'estrategia', eq: eq.contains('setup_classico')),
+          {..._c('ind_mm_cruzamento', 'Cruzamento de Médias', 'comum', 'indicador', eq: eq.contains('ind_mm_cruzamento'), nv: 2, frag: 40, custo: 40),
+            'estatisticas': {'vitorias': 0, 'com_resultado': 1}},
+          _c('ind_ifr', 'IFR', 'comum', 'indicador', eq: eq.contains('ind_ifr'), nv: 5, custo: 0),
         ],
         'bloqueados': [
           {..._c('ind_vwap', 'VWAP', 'rara', 'indicador', frag: 12, custo: 50), 'aberto': true, 'liga_nome': 'Prata'},
@@ -72,6 +89,45 @@ Future<void> _fontes() async {
 }
 
 void main() {
+  testWidgets('Deck estilo Clash: Usar faz a carta voar para o deck, Remover tira, decks 1/2/3', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final api = _Api();
+    await t.pumpWidget(MaterialApp(home: ColecaoTela(api: api)));
+    await t.pump(const Duration(seconds: 2));
+    await t.ensureVisible(find.byKey(const Key('troca_ind_ifr')));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.byKey(const Key('troca_ind_ifr')));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('Toque em USAR: ela entra no lugar da carta do mesmo tipo.'), findsOneWidget);
+    await t.tap(find.byKey(const Key('usar_ind_ifr')));
+    await t.pump(const Duration(milliseconds: 200));
+    await t.pump(const Duration(seconds: 1));
+    expect(api.chamadas, contains('/setups/equipar {id: ind_ifr}'));
+    expect(find.byKey(const Key('troca_ind_mm_cruzamento')), findsOneWidget);   // a que saiu voltou para a coleção
+    expect(t.takeException(), isNull);
+
+    await t.ensureVisible(find.byKey(const Key('deck_candle')));
+    await t.tap(find.byKey(const Key('deck_candle')));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const Key('det_martelo')), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('rem_martelo')));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.byKey(const Key('rem_martelo')));
+    await t.pump(const Duration(seconds: 1));
+    expect(api.chamadas.last, '/setups/desequipar {id: martelo}');
+    expect(find.byKey(const Key('deck_vazio_candle')), findsOneWidget);
+
+    await t.ensureVisible(find.byKey(const Key('deck_n_1')));
+    await t.tap(find.byKey(const Key('deck_n_1')));
+    await t.pump(const Duration(seconds: 1));
+    expect(api.chamadas.last, '/setups/deck {n: 1}');
+    expect(find.text('0 de 3 cartas equipadas'), findsOneWidget);
+    expect(find.text('—'), findsOneWidget);                                      // sem cartas, sem acerto médio
+    expect(t.takeException(), isNull);
+  });
+
   setUpAll(() async {
     final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     for (final c in ['xyz.luan/audioplayers.global', 'xyz.luan/audioplayers']) {
@@ -93,17 +149,29 @@ void main() {
     expect(find.byKey(const Key('deck_estrategia')), findsOneWidget);
     expect(find.byKey(const Key('deck_indicador')), findsOneWidget);
     expect(find.text('3 de 3 cartas equipadas'), findsOneWidget);
+    expect(find.text('+6%'), findsOneWidget);                                   // bônus total: níveis 3 + 1 + 2
+    expect(find.text('60%'), findsOneWidget);                                   // acerto médio: 3 de 5
+    expect(find.byKey(const Key('troca_ind_ifr')), findsOneWidget);              // a coleção aparece embaixo do deck
     expect(t.takeException(), isNull);
     await _foto(t, 'deck');
 
     await t.tap(find.byKey(const Key('aba_colecao_1')));
     await t.pump(const Duration(seconds: 2));
     expect(find.text('Na coleção: 4/28'), findsOneWidget);
+    expect(find.byKey(const Key('secao_quase')), findsOneWidget);               // Cruzamento de Médias: 40/40, pronta para subir
+    expect(find.byKey(const Key('quase_ind_mm_cruzamento')), findsOneWidget);
     expect(find.text('Encontradas'), findsOneWidget);
     expect(find.text('Máx.'), findsOneWidget);
     expect(find.text('12 / 60'), findsOneWidget);
     expect(t.takeException(), isNull);
     await _foto(t, 'cartas');
+    expect(find.text('Por nível'), findsOneWidget);
+    for (final o in ['Por raridade', 'Perto de subir', 'Por nome']) {
+      await t.tap(find.byKey(const Key('ordenar')));
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.text(o), findsOneWidget);
+    }
+
     await t.ensureVisible(find.byKey(const Key('filtro_indicador')));
     await t.pump(const Duration(milliseconds: 500));
     await t.tap(find.byKey(const Key('filtro_indicador')));

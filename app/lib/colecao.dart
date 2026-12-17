@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 
 import 'animacoes.dart' show Entrada, Pressionavel;
 import 'api.dart';
-import 'carta_setup.dart' show CartaGirando;
+import 'carta_setup.dart' show CartaGirando, proporcaoCartaSetup;
 import 'emotes.dart' show emotesPartida, emoteGif;
-import 'setups.dart' show SetupCarta, BarraFragmentos, escolherSetups, tipoCarta;
+import 'setups.dart' show SetupCarta, BarraFragmentos, tipoCarta;
 import 'som.dart';
 
 /// Aba COLEÇÃO (menu de baixo): Deck (as 3 cartas equipadas), Cartas (todas, com nível e fragmentos, e as que faltam liberar) e Emotes.
@@ -23,11 +23,15 @@ const _fundo = Color(0xFF0B1B3E);
 const _ouro = Color(0xFFFFC93C);
 const _tipos = [('candle', 'Padrão de candle', Icons.candlestick_chart), ('estrategia', 'Estratégia', Icons.psychology_alt), ('indicador', 'Indicador', Icons.ssid_chart)];
 
-class _ColecaoTelaState extends State<ColecaoTela> {
+class _ColecaoTelaState extends State<ColecaoTela> with TickerProviderStateMixin {
   late int _aba = widget.abaInicial;
   Map<String, dynamic>? _d;
   String? _erro;
   String _filtro = 'todas';
+  String _ordem = 'nivel';
+  String? _sel;                                                   // carta tocada na aba Deck (mostra Usar/Detalhes/Remover)
+  final _slot = {for (final t in _tipos) t.$1: GlobalKey()};
+  final _chaveCarta = <String, GlobalKey>{};
 
   @override
   void initState() {
@@ -82,7 +86,7 @@ class _ColecaoTelaState extends State<ColecaoTela> {
                 key: Key('aba_colecao_$i'),
                 onTap: () {
                   Som.tocar('toque');
-                  setState(() => _aba = i);
+                  setState(() => (_aba = i, _sel = null));
                 },
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
@@ -135,20 +139,50 @@ class _ColecaoTelaState extends State<ColecaoTela> {
         ]),
       );
 
-  // ---- DECK: as 3 cartas que vão para a partida (1 de cada tipo)
+  // ---- DECK: as 3 cartas que vão para a partida (1 de cada tipo), como no Clash: decks 1/2/3, resumo e a coleção logo embaixo para trocar
   Widget _deck() {
     final eq = {for (final s in _itens.where((x) => x['equipado'] == true)) tipoCarta(s): s};
-    return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
-      _cabecalho('Seu deck', '${eq.length} de 3 cartas equipadas'),
-      const Padding(
-        padding: EdgeInsets.fromLTRB(16, 6, 16, 0),
-        child: Text('Leve 1 padrão de candle, 1 estratégia e 1 indicador. Eles avisam sozinhos na partida quando dão sinal.',
-            textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFCFE3FF), height: 1.3)),
-      ),
-      const SizedBox(height: 10),
-      LayoutBuilder(builder: (ctx, c) {
-        final w = min(140.0, (c.maxWidth - 48) / 3);
-        return Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+    final fora = _itens.where((x) => x['equipado'] != true).toList()..sort((a, b) => _nv(b).compareTo(_nv(a)));
+    final ativo = ((_d?['deck_ativo'] as num?) ?? 0).toInt();
+    final nDecks = ((_d?['decks'] as List?)?.length ?? 1).clamp(1, 3);
+    final selFora = _sel != null && fora.any((x) => x['id'] == _sel);
+    return LayoutBuilder(builder: (ctx, c) {
+      final w = min(140.0, (c.maxWidth - 48) / 3);
+      final col = c.maxWidth >= 560 ? 6 : 4;
+      final wc = (c.maxWidth - 24 - (col - 1) * 8) / col;
+      return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+        _cabecalho('Seu deck', '${eq.length} de 3 cartas equipadas',
+            acao: nDecks < 2
+                ? null
+                : Row(mainAxisSize: MainAxisSize.min, children: [
+                    for (var i = 0; i < 3; i++)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 6),
+                        child: Pressionavel(
+                          aoTocar: i == ativo ? null : () => _trocarDeck(i),
+                          child: AnimatedContainer(
+                            key: Key('deck_n_$i'),
+                            duration: const Duration(milliseconds: 180),
+                            width: 38,
+                            height: 38,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(10),
+                              gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: i == ativo ? const [Color(0xFFFFB347), Color(0xFFE0751E)] : const [Color(0xFF3A2D6B), Color(0xFF261C4D)]),
+                              border: Border.all(color: i == ativo ? _ouro : const Color(0xFF4A3D85), width: 2),
+                            ),
+                            child: Text('${i + 1}',
+                                style: TextStyle(fontFamily: 'Baloo2', fontSize: 20, fontWeight: FontWeight.w800, color: i == ativo ? Colors.white : const Color(0xFFB9AEE8))),
+                          ),
+                        ),
+                      ),
+                  ])),
+        _resumo(eq.values.toList()),
+        const SizedBox(height: 6),
+        Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
           for (final (i, (tipo, nome, icone)) in _tipos.indexed)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -167,30 +201,206 @@ class _ColecaoTelaState extends State<ColecaoTela> {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  eq[tipo] == null ? _vazio(w, key: Key('deck_vazio_$tipo')) : _carta(eq[tipo]!, w, key: Key('deck_$tipo')),
+                  KeyedSubtree(
+                    key: _slot[tipo],
+                    child: _AlvoPulsando(
+                      ativo: selFora && tipoCarta(fora.firstWhere((x) => x['id'] == _sel)) == tipo,
+                      child: eq[tipo] == null ? _vazio(w, key: Key('deck_vazio_$tipo')) : _cartaTroca(eq[tipo]!, w, noDeck: true, key: Key('deck_$tipo')),
+                    ),
+                  ),
                 ]),
               ),
             ),
-        ]);
-      }),
-      const SizedBox(height: 18),
-      Center(
-        child: Pressionavel(
-          aoTocar: () => escolherSetups(context, widget.api, inicial: _d, aoMudar: (r) => setState(() => _d = r)),
-          child: Container(
-            key: const Key('trocar_deck'),
-            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3DDC84), Color(0xFF15924E)]),
-              border: Border.all(color: const Color(0xFFB4FFD3), width: 2),
-              boxShadow: const [BoxShadow(color: Color(0x553DDC84), blurRadius: 14)],
-            ),
-            child: const Text('TROCAR CARTAS', style: TextStyle(fontFamily: 'Baloo2', fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
+        ]),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: Text(
+                selFora
+                    ? 'Toque em USAR: ela entra no lugar da carta do mesmo tipo.'
+                    : 'Leve 1 padrão de candle, 1 estratégia e 1 indicador. Toque numa carta para ver, trocar ou remover.',
+                key: ValueKey(selFora),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: selFora ? _ouro : const Color(0xFFCFE3FF), height: 1.3, fontWeight: selFora ? FontWeight.w800 : FontWeight.w600)),
           ),
         ),
+        if (fora.isNotEmpty) ...[
+          _secao('Coleção'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Wrap(spacing: 8, runSpacing: 12, children: [for (final (i, s) in fora.indexed) Entrada(ordem: i, child: _cartaTroca(s, wc))]),
+          ),
+        ],
+      ]);
+    });
+  }
+
+  static int _nv(Map s) => ((s['nivel'] as num?) ?? 1).toInt();
+
+  /// Resumo do deck (como o elixir médio do Clash): bônus total dos níveis e acerto médio das cartas equipadas.
+  Widget _resumo(List<Map<String, dynamic>> eq) {
+    final bonus = eq.fold<int>(0, (a, s) => a + _nv(s));
+    var vit = 0, com = 0;
+    for (final s in eq) {
+      final e = (s['estatisticas'] as Map?) ?? const {};
+      vit += ((e['vitorias'] as num?) ?? 0).toInt();
+      com += ((e['com_resultado'] as num?) ?? 0).toInt();
+    }
+    Widget chip(Key k, IconData ic, String rotulo, String valor, Color cor) => Expanded(
+          child: Container(
+            key: k,
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(color: const Color(0xFF14284F), borderRadius: BorderRadius.circular(14), border: Border.all(color: cor.withValues(alpha: .6), width: 1.5)),
+            child: Row(children: [
+              Icon(ic, color: cor, size: 22),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(rotulo, style: const TextStyle(color: Colors.white70, fontSize: 11.5, fontWeight: FontWeight.w600)),
+                  Text(valor, style: TextStyle(fontFamily: 'Nunito', color: cor, fontSize: 18, fontWeight: FontWeight.w900, height: 1.1)),
+                ]),
+              ),
+            ]),
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+      child: Row(children: [
+        chip(const Key('resumo_bonus'), Icons.bolt_rounded, 'Bônus total', '+$bonus%', _ouro),
+        chip(const Key('resumo_acerto'), Icons.gps_fixed_rounded, 'Acerto médio', com == 0 ? '—' : '${(100 * vit / com).round()}%',
+            com == 0 ? Colors.white54 : (vit * 2 >= com ? const Color(0xFF3DDC84) : const Color(0xFFFF6B6B))),
+      ]),
+    );
+  }
+
+  /// Carta da aba Deck: toque seleciona e mostra os botões (no deck: Detalhes/Remover; na coleção: Usar/Detalhes).
+  Widget _cartaTroca(Map<String, dynamic> s, double w, {bool noDeck = false, Key? key}) {
+    final id = '${s['id']}';
+    final sel = _sel == id;
+    final chave = _chaveCarta.putIfAbsent(id, GlobalKey.new);
+    Widget botao(String k, String t, List<Color> cores, VoidCallback f) => Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Pressionavel(
+            aoTocar: f,
+            child: Container(
+              key: Key(k),
+              width: w,
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cores),
+                  border: Border.all(color: Colors.white.withValues(alpha: .5))),
+              child: FittedBox(fit: BoxFit.scaleDown, child: Text(t, style: const TextStyle(fontFamily: 'Baloo2', fontWeight: FontWeight.w800, color: Colors.white, fontSize: 15, height: 1.1))),
+            ),
+          ),
+        );
+    const verde = [Color(0xFF3DDC84), Color(0xFF15924E)], azul = [Color(0xFF4FA8FF), Color(0xFF2560C8)], vermelho = [Color(0xFFFF6B6B), Color(0xFFC0392B)];
+    return SizedBox(
+      key: key ?? Key('troca_$id'),
+      width: w,
+      child: Column(children: [
+        Pressionavel(
+          aoTocar: () {
+            Som.tocar('toque');
+            setState(() => _sel = sel ? null : id);
+          },
+          child: AnimatedScale(
+            scale: sel ? 1.06 : 1,
+            duration: const Duration(milliseconds: 160),
+            child: Container(
+              key: chave,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [if (sel) BoxShadow(color: _ouro.withValues(alpha: .8), blurRadius: 16, spreadRadius: 1)],
+              ),
+              child: SetupCarta(setup: s, largura: w),
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 160),
+          child: !sel
+              ? (noDeck ? const SizedBox(width: double.infinity) : _barraNivel(s, w))
+              : Column(children: [
+                  if (noDeck) ...[
+                    botao('det_$id', 'Detalhes', azul, () => _abrir(s)),
+                    botao('rem_$id', 'Remover', vermelho, () => _remover(s)),
+                  ] else ...[
+                    botao('usar_$id', 'Usar', verde, () => _usar(s)),
+                    botao('det_$id', 'Detalhes', azul, () => _abrir(s)),
+                  ],
+                ]),
+        ),
+      ]),
+    );
+  }
+
+  Future<void> _usar(Map<String, dynamic> s) async {
+    final id = '${s['id']}';
+    setState(() => _sel = null);
+    Som.tocar('ativar');
+    final envio = widget.api.post('/setups/equipar', {'id': id});
+    await _voar(_chaveCarta[id], _slot[tipoCarta(s)], s);
+    try {
+      final r = await envio;
+      if (mounted && r.containsKey('itens')) setState(() => _d = r);
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Não foi possível colocar no deck agora.')));
+    }
+  }
+
+  Future<void> _remover(Map<String, dynamic> s) async {
+    setState(() => _sel = null);
+    try {
+      final r = await widget.api.post('/setups/desequipar', {'id': '${s['id']}'});
+      if (mounted && r.containsKey('itens')) setState(() => _d = r);
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Não foi possível remover agora.')));
+    }
+  }
+
+  Future<void> _trocarDeck(int n) async {
+    Som.tocar('toque');
+    setState(() => _sel = null);
+    try {
+      final r = await widget.api.post('/setups/deck', {'n': n});
+      if (mounted && r.containsKey('itens')) setState(() => _d = r);
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Não foi possível trocar de deck agora.')));
+    }
+  }
+
+  /// A carta voa da coleção até o espaço do deck (por cima de tudo, no Overlay).
+  Future<void> _voar(GlobalKey? de, GlobalKey? para, Map<String, dynamic> s) async {
+    final ov = Overlay.maybeOf(context);
+    final a = de?.currentContext?.findRenderObject(), b = para?.currentContext?.findRenderObject(), base = ov?.context.findRenderObject();
+    if (ov == null || a is! RenderBox || b is! RenderBox || base is! RenderBox || !a.attached || !b.attached) return;
+    final ra = base.globalToLocal(a.localToGlobal(Offset.zero)) & a.size;
+    final rb = base.globalToLocal(b.localToGlobal(Offset.zero)) & Size(b.size.width, b.size.width * proporcaoCartaSetup);
+    final ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 480));
+    final entrada = OverlayEntry(
+      builder: (_) => AnimatedBuilder(
+        animation: ctrl,
+        builder: (_, __) {
+          final t = Curves.easeInOutCubic.transform(ctrl.value);
+          final r = Rect.lerp(ra, rb, t)!.translate(0, -60 * sin(t * pi));
+          return Positioned.fromRect(
+            rect: r,
+            child: IgnorePointer(child: Transform.rotate(angle: .25 * sin(t * pi), child: FittedBox(child: SetupCarta(setup: s, largura: ra.width)))),
+          );
+        },
       ),
-    ]);
+    );
+    ov.insert(entrada);
+    try {
+      await ctrl.forward();
+    } finally {
+      entrada.remove();
+      ctrl.dispose();
+    }
   }
 
   Widget _vazio(double w, {Key? key}) => Container(
@@ -204,7 +414,8 @@ class _ColecaoTelaState extends State<ColecaoTela> {
   // ---- CARTAS: a coleção inteira, com o nível e a barra para o próximo
   Widget _cartas() {
     bool passa(Map s) => _filtro == 'todas' || tipoCarta(s) == _filtro;
-    final tem = _itens.where(passa).toList()..sort((a, b) => ((b['nivel'] as num?) ?? 1).compareTo((a['nivel'] as num?) ?? 1));
+    final tem = _itens.where(passa).toList()..sort(_comparar);
+    final quase = tem.where((x) => _progresso(x) >= .7).toList()..sort((a, b) => _progresso(b).compareTo(_progresso(a)));
     final faltam = _bloq.where(passa).toList();
     final total = ((_d?['total'] as num?) ?? (_itens.length + _bloq.length)).toInt();
     return LayoutBuilder(builder: (ctx, c) {
@@ -215,7 +426,7 @@ class _ColecaoTelaState extends State<ColecaoTela> {
             child: Wrap(spacing: 10, runSpacing: 14, children: [for (final (i, s) in l.indexed) Entrada(ordem: i, child: f(s, w))]),
           );
       return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
-        _cabecalho('Coleção de cartas', 'Na coleção: ${_itens.length}/$total'),
+        _cabecalho('Coleção de cartas', 'Na coleção: ${_itens.length}/$total', acao: _botaoOrdem()),
         SizedBox(
           height: 44,
           child: SingleChildScrollView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4), child: Row(children: [
@@ -235,17 +446,63 @@ class _ColecaoTelaState extends State<ColecaoTela> {
               ),
           ])),
         ),
+        if (quase.isNotEmpty) ...[
+          KeyedSubtree(key: const Key('secao_quase'), child: _secao('Quase subindo', cor: const Color(0xFF3DDC84))),
+          grade(quase, (s, w) => _carta(s, w, key: Key('quase_${s['id']}'))),
+        ],
         if (tem.isNotEmpty) ...[_secao('Encontradas'), grade(tem, (s, w) => _carta(s, w))],
         if (faltam.isNotEmpty) ...[_secao('Para liberar', cor: const Color(0xFFFF8AE2)), grade(faltam, _bloqueada)],
       ]);
     });
   }
 
+  static const _ordens = [('nivel', 'Por nível'), ('raridade', 'Por raridade'), ('perto', 'Perto de subir'), ('nome', 'Por nome')];
+  static const _pesoRaridade = {'lendaria': 3, 'epica': 2, 'rara': 1, 'comum': 0};
+
+  /// Quanto falta para o próximo nível (0..1+; −1 no nível máximo).
+  static double _progresso(Map s) {
+    final nv = _nv(s), mx = ((s['nivel_max'] as num?) ?? 5).toInt(), custo = ((s['custo'] as num?) ?? 0).toInt();
+    if (nv >= mx || custo <= 0) return -1;
+    return ((s['frag'] as num?) ?? 0) / custo;
+  }
+
+  int _comparar(Map a, Map b) {
+    final porNome = '${a['nome']}'.compareTo('${b['nome']}');
+    final r = switch (_ordem) {
+      'raridade' => (_pesoRaridade[b['raridade']] ?? 0).compareTo(_pesoRaridade[a['raridade']] ?? 0),
+      'perto' => _progresso(b).compareTo(_progresso(a)),
+      'nome' => porNome,
+      _ => _nv(b).compareTo(_nv(a)),
+    };
+    return r != 0 ? r : porNome;
+  }
+
+  /// Botão de ordenar: cada toque passa para a próxima ordem (nível → raridade → perto de subir → nome).
+  Widget _botaoOrdem() => Pressionavel(
+        aoTocar: () {
+          Som.tocar('toque');
+          final i = _ordens.indexWhere((o) => o.$1 == _ordem);
+          setState(() => _ordem = _ordens[(i + 1) % _ordens.length].$1);
+        },
+        child: Container(
+          key: const Key('ordenar'),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF4FA8FF), Color(0xFF2560C8)]),
+            border: Border.all(color: const Color(0xFFB4DAFF)),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.sort_rounded, color: Colors.white, size: 18),
+            const SizedBox(width: 4),
+            Text(_ordens.firstWhere((o) => o.$1 == _ordem).$2,
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+          ]),
+        ),
+      );
+
   /// Uma carta da coleção: selo hexagonal com o nível, a carta e, embaixo, a barra de fragmentos para o próximo nível (ou "Máx.").
   Widget _carta(Map<String, dynamic> s, double w, {Key? key}) {
-    final nv = ((s['nivel'] as num?) ?? 1).toInt(), mx = ((s['nivel_max'] as num?) ?? 5).toInt();
-    final frag = ((s['frag'] as num?) ?? 0).toInt(), custo = ((s['custo'] as num?) ?? 0).toInt();
-    final pronto = nv < mx && custo > 0 && frag >= custo;
     return Pressionavel(
       aoTocar: () => _abrir(s),
       child: SizedBox(
@@ -270,23 +527,31 @@ class _ColecaoTelaState extends State<ColecaoTela> {
                 ),
               ),
           ]),
-          const SizedBox(height: 4),
-          Container(
-            width: w,
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF8E6BFF), Color(0xFF5A3FC8)]),
-            ),
-            child: nv >= mx || custo <= 0
-                ? const Text('Máx.', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Baloo2', fontWeight: FontWeight.w800, color: Colors.white, fontSize: 16, height: 1.1))
-                : Row(children: [
-                    if (pronto) const Icon(Icons.arrow_upward_rounded, color: Color(0xFF3DDC84), size: 16),
-                    Expanded(child: BarraFragmentos(frag: frag, custo: custo, de: frag, altura: 14)),
-                  ]),
-          ),
+          _barraNivel(s, w),
         ]),
       ),
+    );
+  }
+
+  /// Faixa roxa embaixo da carta: a barra de fragmentos para o próximo nível (seta verde se já dá para subir) ou "Máx.".
+  Widget _barraNivel(Map<String, dynamic> s, double w) {
+    final nv = _nv(s), mx = ((s['nivel_max'] as num?) ?? 5).toInt();
+    final frag = ((s['frag'] as num?) ?? 0).toInt(), custo = ((s['custo'] as num?) ?? 0).toInt();
+    final pronto = nv < mx && custo > 0 && frag >= custo;
+    return Container(
+      width: w,
+      margin: const EdgeInsets.only(top: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF8E6BFF), Color(0xFF5A3FC8)]),
+      ),
+      child: nv >= mx || custo <= 0
+          ? const Text('Máx.', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Baloo2', fontWeight: FontWeight.w800, color: Colors.white, fontSize: 16, height: 1.1))
+          : Row(children: [
+              if (pronto) const Icon(Icons.arrow_upward_rounded, color: Color(0xFF3DDC84), size: 16),
+              Expanded(child: BarraFragmentos(frag: frag, custo: custo, de: frag, altura: 14)),
+            ]),
     );
   }
 
@@ -395,4 +660,59 @@ class _ColecaoTelaState extends State<ColecaoTela> {
           ),
         ]);
       });
+}
+
+/// O espaço do deck que vai receber a carta escolhida pulsa em dourado (como o Clash mostrando onde ela entra).
+class _AlvoPulsando extends StatefulWidget {
+  const _AlvoPulsando({required this.ativo, required this.child});
+  final bool ativo;
+  final Widget child;
+
+  @override
+  State<_AlvoPulsando> createState() => _AlvoPulsandoState();
+}
+
+class _AlvoPulsandoState extends State<_AlvoPulsando> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
+
+  @override
+  void initState() {
+    super.initState();
+    _ligar();
+  }
+
+  @override
+  void didUpdateWidget(_AlvoPulsando old) {
+    super.didUpdateWidget(old);
+    _ligar();
+  }
+
+  void _ligar() {
+    final parado = WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations;
+    if (widget.ativo && !parado) {
+      if (!_c.isAnimating) _c.repeat(reverse: true);
+    } else {
+      _c.stop();
+      _c.value = widget.ativo ? 1 : 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _c,
+        child: widget.child,
+        builder: (_, filho) => DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: widget.ativo ? [BoxShadow(color: _ouro.withValues(alpha: .35 + .45 * _c.value), blurRadius: 10 + 10 * _c.value, spreadRadius: 1 + 2 * _c.value)] : null,
+          ),
+          child: filho,
+        ),
+      );
 }

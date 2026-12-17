@@ -2225,6 +2225,62 @@ def setups_desequipar(b: EquiparSetup, q: Quem = Depends(quem)) -> dict:
     return SD.listar(q.email)
 
 
+class TrocarDeck(BaseModel):
+    n: int
+
+
+@app.post("/setups/deck")
+def setups_trocar_deck(b: TrocarDeck, q: Quem = Depends(quem)) -> dict:
+    """Troca o deck ativo (1, 2 ou 3 no app; 0..2 aqui). O deck atual fica salvo; as cartas do escolhido passam a ir para a partida."""
+    import setups as SU
+    import setups_dados as SD
+    try:
+        SD.trocar_deck(q.email, b.n)
+    except SU.ErroSetup as e:
+        raise HTTPException(400, str(e))
+    return SD.listar(q.email)
+
+
+class PedirFrag(BaseModel):
+    setup: str
+
+
+class DoarFrag(BaseModel):
+    para: str
+    pedido: str
+
+
+@app.get("/clas/{clan_id}/pedidos")
+def clas_pedidos(clan_id: str, q: Quem = Depends(quem)) -> dict:
+    """Pedidos de fragmentos abertos no clã (como os pedidos de cartas do Clash) e quanto eu ainda posso doar hoje."""
+    import setups as SU
+    import setups_dados as SD
+    try:
+        return SD.pedidos_cla(clan_id, q.email)
+    except SU.ErroSetup as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/clas/{clan_id}/pedidos")
+def clas_pedir(clan_id: str, b: PedirFrag, q: Quem = Depends(quem)) -> dict:
+    import setups as SU
+    import setups_dados as SD
+    try:
+        return SD.pedir_cla(clan_id, q.email, b.setup)
+    except SU.ErroSetup as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/clas/{clan_id}/doar")
+def clas_doar(clan_id: str, b: DoarFrag, q: Quem = Depends(quem)) -> dict:
+    import setups as SU
+    import setups_dados as SD
+    try:
+        return SD.doar_cla(clan_id, q.email, b.para, b.pedido)
+    except SU.ErroSetup as e:
+        raise HTTPException(400, str(e))
+
+
 # ------------------------------------------------------------------ Ticker Battle: duelo contra o sistema (mesmas regras de battle.py)
 # O duelo fica no banco com as cartas CONGELADAS no início (como no app antigo, onde ficava na sessão). O app só manda "qual carta" e
 # "qual indicador"; o servidor escolhe a adversária (regra fixa e pública), compara os valores reais e guarda o histórico.
