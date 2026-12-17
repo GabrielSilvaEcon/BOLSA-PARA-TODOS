@@ -126,3 +126,97 @@ def test_partida_real_do_motor_ja_sai_com_o_mentor():
     TB.avancar(p, 1002.0 + TB.cfg_de(p)["t_replay_s"] + 1, TD.por_id([cen]))
     m = p["resultados"]["1:eu@x.com"]["mentor"]
     assert m and m["suficiente"] and m["diagnostico"] and m["desafio"] and "sem_stop" in m["tags"]
+
+
+# ---------------- etapa 1: leitura do gráfico no momento da entrada ----------------
+def _vela(o, c, v=100.0):
+    return {"o": o, "h": max(o, c) + 0.1, "l": min(o, c) - 0.1, "c": c, "v": v}
+
+
+def _subida(n, ini=90.0, passo=0.5):
+    out, p = [], ini
+    for k in range(n):
+        o = p
+        p = p + passo if k % 3 != 2 else p - passo * 0.6       # sobe com respiros: topos e fundos ascendentes
+        out.append(_vela(o, p))
+    return out
+
+
+def test_8_venda_contra_a_tendencia_de_alta():
+    ant = _subida(30)
+    e = ant[-1]["c"]
+    t = op(direcao="baixa", entrada=e, stop=e + 2, alvo=e - 3, stop_ini=e + 2, saida=e - 0.5, i_entrada=0, i_saida=1)
+    d = MT.diagnosticar([t], [_vela(e, e - 0.2), _vela(e - 0.2, e - 0.5)], {"direcao": "baixa", "tipo": "continuacao"}, {"fin": {"pnl_bruto": 5}}, ant=ant)
+    assert "contra_tendencia" in d["tags"]
+    assert d["leitura"][0]["tendencia"] == "alta" and "alta" in d["leitura"][0]["texto"]
+
+
+def test_9_compra_a_favor_da_tendencia_e_reconhecida():
+    ant = _subida(30)
+    e = ant[-1]["c"]
+    t = op(entrada=e, stop=e - 2, alvo=e + 3, stop_ini=e - 2, saida=e + 3, motivo="alvo", i_entrada=0, i_saida=1)
+    d = MT.diagnosticar([t], [_vela(e, e + 1), _vela(e + 1, e + 3)], EST, {"fin": {"pnl_bruto": 30}}, ant=ant)
+    assert "a_favor_tendencia" in ids(d, "bem") and "contra_tendencia" not in d["tags"]
+
+
+def test_10_nao_usa_velas_futuras_para_julgar_a_entrada():
+    """A mesma entrada, com futuros diferentes, recebe a mesma leitura."""
+    ant = _subida(30)
+    e = ant[-1]["c"]
+    t = op(entrada=e, stop=e - 2, alvo=e + 3, stop_ini=e - 2, i_entrada=0, i_saida=1)
+    d1 = MT.diagnosticar([t], [_vela(e, e + 2), _vela(e + 2, e + 3)], EST, {"fin": {"pnl_bruto": 1}}, ant=ant)
+    d2 = MT.diagnosticar([t], [_vela(e, e - 2), _vela(e - 2, e - 5)], EST, {"fin": {"pnl_bruto": 1}}, ant=ant)
+    assert d1["leitura"] == d2["leitura"]
+
+
+def test_11_poucas_velas_nao_inventa_leitura():
+    t = op()
+    d = MT.diagnosticar([t], velas([100, 101, 102]), EST, {"fin": {"pnl_bruto": 1}})
+    assert d["leitura"][0]["suficiente"] is False
+    assert not ({"contra_tendencia", "colado_barreira", "esticado", "sem_volume"} & set(d["tags"]))
+
+
+def test_12_movimento_esticado():
+    ant = [_vela(100 - k * 0.05, 100 - k * 0.05 + 0.02) for k in range(20)] + [_vela(99 + k, 100 + k) for k in range(6)]
+    e = ant[-1]["c"]
+    t = op(entrada=e, stop=e - 2, alvo=e + 3, stop_ini=e - 2, i_entrada=0, i_saida=1)
+    d = MT.diagnosticar([t], [_vela(e, e), _vela(e, e)], EST, {"fin": {"pnl_bruto": 0}}, ant=ant)
+    assert "esticado" in d["tags"]
+
+
+def test_13_rompimento_sem_volume():
+    ant = _subida(30)
+    ant[-1]["v"] = 30.0
+    e = ant[-1]["c"]
+    est = {"direcao": "alta", "tipo": "rompimento", "marcas": {"niveis": [{"papel": "rompimento", "preco": e - 0.1}]}}
+    t = op(entrada=e, stop=e - 2, alvo=e + 3, stop_ini=e - 2, i_entrada=0, i_saida=1)
+    d = MT.diagnosticar([t], [_vela(e, e), _vela(e, e)], est, {"fin": {"pnl_bruto": 0}}, ant=ant)
+    assert "sem_volume" in d["tags"]
+
+
+def test_14_oportunidade_de_fora_nao_muda_tags():
+    ant = _subida(30)
+    topo = max(v["h"] for v in ant[-20:])
+    rep = [_vela(ant[-1]["c"], topo + 1, v=500.0)]
+    d = MT.diagnosticar([], rep, EST, {}, ant=ant)
+    assert d["tags"] == ["sem_operacao"]
+    t = op(entrada=topo + 1, i_entrada=5, i_saida=6)
+    rep2 = rep + [_vela(topo + 1, topo + 1)] * 6
+    d2 = MT.diagnosticar([t], rep2, EST, {"fin": {"pnl_bruto": 0}}, ant=ant)
+    assert d2["fora"] and "vela 1" in d2["fora"]["texto"]
+    assert "fora" not in d2["tags"]
+
+
+def test_15_comprar_perto_do_topo_em_tendencia_de_alta_nao_e_erro():
+    ant = _subida(30)
+    e = ant[-1]["c"]
+    t = op(entrada=e, stop=e - 2, alvo=e + 3, stop_ini=e - 2, i_entrada=0, i_saida=1)
+    d = MT.diagnosticar([t], [_vela(e, e), _vela(e, e)], EST, {"fin": {"pnl_bruto": 0}}, ant=ant)
+    assert "colado_barreira" not in d["tags"]
+
+
+def test_16_comprar_no_topo_do_mercado_lateral_e_apontado():
+    ant = [_vela(100, 101) if k % 2 else _vela(101, 100) for k in range(30)]
+    t = op(entrada=101.0, stop=99.0, alvo=104.0, stop_ini=99.0, i_entrada=0, i_saida=1)
+    d = MT.diagnosticar([t], [_vela(101, 101), _vela(101, 101)], EST, {"fin": {"pnl_bruto": 0}}, ant=ant)
+    assert "colado_barreira" in d["tags"] and d["leitura"][0]["tendencia"] == "lateral"
