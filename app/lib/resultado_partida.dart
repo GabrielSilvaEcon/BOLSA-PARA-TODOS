@@ -158,6 +158,13 @@ class ResultadoPartidaTela extends StatefulWidget {
 class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with SingleTickerProviderStateMixin {
   final _pc = PageController();
   final _chaveTela = GlobalKey();
+  List<(String, List<Widget>)> _paginasAtuais = const [];
+
+  /// Compartilha a tela do carrossel INTEIRA (também a parte de baixo, que não cabe na tela) com um texto próprio para cada tela.
+  Future<void> _compartilharPagina(BuildContext context) {
+    final (tipo, filhos) = _paginasAtuais[_pag.clamp(0, _paginasAtuais.length - 1)];
+    return compartilharConteudo(context, filhos, textoDaTela(tipo, r));
+  }
   // Os números sobem até o valor final (lucro, pontos, troféus) e a barra da divisão anda de onde estava até onde chegou.
   late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1700));
   int _pag = 0;
@@ -414,12 +421,12 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
         ),
       );
 
-  Widget _paginaResultado(BuildContext context) {
+  List<Widget> _filhosResultado(BuildContext context) {
     final trofeus = r.trofeus;
     final delta = (trofeus?['delta'] as num?)?.toInt();
     final topo = switch (r.estado) { 'vitoria' => 'topo_vitoria', 'empate' => 'topo_empate', _ => 'topo_derrota' };
     var ordem = 0;
-    return _pagina([
+    return [
       Entrada(
         ordem: ordem++,
         child: Stack(children: [
@@ -466,7 +473,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
           Expanded(child: Text(r.rodape, style: const TextStyle(fontSize: 13.5, fontStyle: FontStyle.italic, color: Colors.white))),
         ]),
       ),
-    ]);
+    ];
   }
 
   /// Linhas do Raio-X (como o resultado virou pontos), vindas do servidor em `fim.final.raiox`: [[rodada, [[título, texto], ...]], ...].
@@ -518,6 +525,15 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
     final temAnalise = widget.fim != null && widget.tela != null;
     final mentor = widget.fim?['mentor'] is Map ? widget.fim!['mentor'] as Map : null;   // servidor novo: Mentor no lugar do Raio-X
     final raiox = mentor == null ? _linhasRaiox() : const <(String, String)>[];
+    // cada tela do carrossel: o tipo (para o texto do compartilhar) e o conteúdo (o mesmo vai inteiro na imagem compartilhada)
+    final paginas = <(String, List<Widget>)>[
+      ('resultado', _filhosResultado(context)),
+      ('operacoes', [const SizedBox(height: 10), _operacoes(context)]),
+      if (temAnalise) ('analise', [const SizedBox(height: 10), AnaliseDesenhos(fim: widget.fim!, tela: widget.tela!)]),
+      if (mentor != null) ('mentor', [const SizedBox(height: 10), MentorPartida(dados: mentor)])
+      else if (raiox.isNotEmpty) ('raiox', [const SizedBox(height: 10), _raiox(raiox)]),
+    ];
+    _paginasAtuais = paginas;
     final nomes = ['Resultado', 'Operações', if (temAnalise) 'Análise', if (mentor != null) 'Mentor' else if (raiox.isNotEmpty) 'Raio-X'];
     return PopScope(
       canPop: false,
@@ -534,13 +550,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                 child: PageView(
                 controller: _pc,
                 onPageChanged: (i) => setState(() => _pag = i),
-                children: [
-                  _paginaResultado(context),
-                  _pagina([const SizedBox(height: 10), _operacoes(context)]),
-                  if (temAnalise) _pagina([const SizedBox(height: 10), AnaliseDesenhos(fim: widget.fim!, tela: widget.tela!)]),
-                  if (mentor != null) _pagina([const SizedBox(height: 10), MentorPartida(dados: mentor)])
-                  else if (raiox.isNotEmpty) _pagina([const SizedBox(height: 10), _raiox(raiox)]),
-                ],
+                children: [for (final (_, f) in paginas) _pagina(f)],
               ),
               ),
               ),
@@ -619,7 +629,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
               child: Material(
                 color: const Color(0x66000000),
                 shape: const CircleBorder(),
-                child: IconButton(tooltip: 'Compartilhar o resultado', onPressed: () => _pag == 0 ? abrirCompartilhar(context, r) : compartilharTela(context, _chaveTela, r), icon: const Icon(Icons.ios_share_rounded, color: Colors.white)),
+                child: IconButton(tooltip: 'Compartilhar o resultado', onPressed: () => _pag == 0 ? abrirCompartilhar(context, r) : _compartilharPagina(context), icon: const Icon(Icons.ios_share_rounded, color: Colors.white)),
               ),
             ),
           ),

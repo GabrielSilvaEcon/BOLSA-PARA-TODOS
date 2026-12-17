@@ -153,3 +153,64 @@ Future<void> compartilharTela(BuildContext context, GlobalKey chave, ResultadoPa
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Não consegui compartilhar agora: $e')));
   }
 }
+
+
+/// Texto que acompanha a imagem: um diferente para cada tela do carrossel do resultado.
+String textoDaTela(String tela, ResultadoPartida r) => switch (tela) {
+      'operacoes' => 'Minhas operações no TickerHunters, uma por uma: entrada, saída e resultado. 📈 Você faria diferente? Bora jogar!',
+      'analise' => 'Minha leitura do gráfico no TickerHunters: os desenhos que acertei ✔ e os que errei ✖. 🧠 Consegue ler melhor?',
+      'mentor' => 'O mentor do TickerHunters analisou a minha partida: o que fiz bem e o que vou melhorar. 🎓 Treine trading jogando!',
+      'raiox' => 'Raio-X da minha partida no TickerHunters: cada decisão analisada. 🔍 Bora treinar trading jogando?',
+      _ => _textoDe(r),
+    };
+
+/// Tamanho (em pontos) da última imagem fotografada por [compartilharConteudo] (para os testes conferirem que nada foi cortado).
+Size? ultimaCaptura;
+Duration esperaCaptura = const Duration(milliseconds: 1600); // animações de entrada (até ~1,3 s) e o fundo carregado
+
+/// Desenha [filhos] FORA da tela, sem limite de altura (a imagem sai com a tela inteira, também o que estava abaixo da dobra) e compartilha.
+/// Espera as animações de entrada terminarem antes de fotografar.
+Future<void> compartilharConteudo(BuildContext context, List<Widget> filhos, String texto) async {
+  final ov = Overlay.maybeOf(context, rootOverlay: true);
+  if (ov == null) return;
+  final larg = MediaQuery.sizeOf(context).width.clamp(320.0, 560.0);
+  final chave = GlobalKey();
+  final ent = OverlayEntry(
+    builder: (_) => Positioned(
+      left: -larg - 100,
+      top: 0,
+      width: larg,
+      child: RepaintBoundary(
+        key: chave,
+        child: Material(
+          type: MaterialType.transparency,
+          child: DecoratedBox(
+            decoration: const BoxDecoration(color: Color(0xFF0A1638), image: DecorationImage(image: AssetImage('assets/fundo_app.webp'), fit: BoxFit.cover)),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                ...filhos,
+                const SizedBox(height: 12),
+                const Text('TickerHunters', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: 1)),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  final msg = ScaffoldMessenger.maybeOf(context);
+  msg?.showSnackBar(const SnackBar(content: Text('Preparando a imagem...'), duration: Duration(seconds: 2)));
+  ov.insert(ent);
+  try {
+    await Future.delayed(esperaCaptura); // animações de entrada (até ~1,3 s) e o fundo carregado
+    final img = await (chave.currentContext!.findRenderObject() as RenderRepaintBoundary).toImage(pixelRatio: 2.5);
+    ultimaCaptura = Size(img.width / 2.5, img.height / 2.5);
+    final bytes = (await img.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
+    ent.remove();
+    await compartilharPng(bytes, texto);
+  } catch (e) {
+    if (ent.mounted) ent.remove();
+    msg?.showSnackBar(SnackBar(content: Text('Não consegui compartilhar agora: $e')));
+  }
+}
