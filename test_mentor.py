@@ -390,3 +390,39 @@ def test_36_registrar_motivo_valida_e_nao_mexe_nas_acoes():
         TB.registrar_motivo(p, "eu", "chute", 0)
     with pytest.raises(TB.ErroTrader):
         TB.registrar_motivo(p, "outro", "tendencia", 0)
+
+
+def test_37_indicadores_batem_com_valores_conhecidos():
+    sobe = velas([100 + k for k in range(40)])
+    i = MT.indicadores(sobe)
+    assert i["rsi"] == 100.0 and i["macd_hist"] is not None
+    assert abs((i["bb_sup"] + i["bb_inf"]) / 2 - sum(100 + k for k in range(20, 40)) / 20) < 1e-9
+    assert MT.indicadores(velas([100] * 10)) == {"rsi": None, "bb_sup": None, "bb_inf": None, "macd_hist": None, "macd_hist_ant": None}
+
+
+def test_38_compra_com_rsi_alto_vira_atencao_e_aponta_para_indicadores():
+    # zigue-zague subindo forte: sem 5 velas seguidas (não é "esticado"), mas RSI alto
+    precos, p = [], 100.0
+    for k in range(40):
+        p += 1.0 if k % 3 else -0.3
+        precos.append(p)
+    ant = [{"o": a, "h": max(a, b) + 0.1, "l": min(a, b) - 0.1, "c": b} for a, b in zip([99.7] + precos[:-1], precos)]
+    e = ant[-1]["c"]
+    t = op(entrada=e, stop=e - 2, alvo=e + 3, stop_ini=e - 2, i_entrada=0, i_saida=1)
+    d = MT.diagnosticar([t], [_vela(e, e)] * 2, EST, {"fin": {"pnl_bruto": 0}}, ant=ant)
+    assert "ifr_extremo" in d["tags"] and "RSI" in d["leitura"][0]["texto"]
+    a = next(x for x in d["diferente"] + ([d["atencao"]] if d["atencao"] else []) if x["id"] == "ifr_extremo")
+    assert "RSI estava em" in (a.get("o_que") or a.get("texto") or "")
+    assert MT.ESCOLA["ifr_extremo"] == ("grafico", "g_ind")
+
+
+def test_39_venda_contra_macd_subindo():
+    # lateral e depois uma arrancada (alternando cores, sem 5 seguidas): MACD forte a favor da alta
+    pre = [100 + (0.2 if k % 2 else 0) for k in range(30)] + [100 + 0.8 * k - (0.5 if k % 3 == 0 else 0) for k in range(1, 11)]
+    ant = [{"o": a, "h": max(a, b) + 0.1, "l": min(a, b) - 0.1, "c": b} for a, b in zip([100] + pre[:-1], pre)]
+    e = ant[-1]["c"]
+    t = op(direcao="baixa", entrada=e, stop=e + 2, alvo=e - 3, stop_ini=e + 2, i_entrada=0, i_saida=1)
+    d = MT.diagnosticar([t], [_vela(e, e)] * 2, {"direcao": "baixa", "tipo": "reversao"}, {"fin": {"pnl_bruto": 0}}, ant=ant)
+    assert "macd_contra" in d["tags"]
+    tt = op(entrada=e, stop=e - 2, alvo=e + 3, stop_ini=e - 2, i_entrada=0, i_saida=1)
+    assert "macd_a_favor" in ids(MT.diagnosticar([tt], [_vela(e, e)] * 2, EST, {"fin": {"pnl_bruto": 0}}, ant=ant), "bem")
