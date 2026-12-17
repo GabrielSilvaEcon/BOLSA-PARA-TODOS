@@ -127,6 +127,31 @@ class _MentorPartidaState extends State<MentorPartida> {
         ]),
       );
 
+  Widget _nota(Map n) {
+    final v = n['valor'] is num ? (n['valor'] as num).toDouble() : null;
+    final cor = v == null ? _lilas : (v >= 70 ? _verde : (v >= 40 ? _ouro : _vermelho));
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: _txt('${n['nome']}', peso: FontWeight.w800)),
+          Text(v == null ? '—' : v.round().toString(), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: cor)),
+        ]),
+        const SizedBox(height: 4),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: (v ?? 0) / 100),
+            duration: const Duration(milliseconds: 900),
+            curve: Curves.easeOutCubic,
+            builder: (_, k, __) => LinearProgressIndicator(value: k, minHeight: 8, color: cor, backgroundColor: const Color(0x33FFFFFF)),
+          ),
+        ),
+        if (n['motivo'] != null) Padding(padding: const EdgeInsets.only(top: 3), child: _txt('${n['motivo']}', tam: 12.5, cor: _lilas)),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final at = dados['atencao'] is Map ? dados['atencao'] as Map : null;
@@ -134,6 +159,7 @@ class _MentorPartidaState extends State<MentorPartida> {
     final pad = dados['padroes'] is Map ? dados['padroes'] as Map : const {};
     final habitos = _lista(pad['habitos']), evol = _lista(pad['evolucao']);
     final leitura = _lista(dados['leitura']);
+    final notas = _lista(dados['notas']);
     final fora = dados['fora'] is Map ? dados['fora'] as Map : null;
     _ordem = 0;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -153,6 +179,11 @@ class _MentorPartidaState extends State<MentorPartida> {
       ]),
       _seletor(),
       _card(icone: Icons.insights_rounded, titulo: 'DIAGNÓSTICO DA PARTIDA', cor: _azul, filhos: [_txt('${dados['diagnostico'] ?? ''}', tam: 14.5, peso: FontWeight.w700)]),
+      if (notas.isNotEmpty)
+        _card(icone: Icons.speed_rounded, titulo: 'SUAS NOTAS', cor: _ouro, filhos: [
+          _txt('Avaliam as suas decisões, não o lucro.', tam: 12, cor: _lilas),
+          for (final n in notas) _nota(n),
+        ]),
       if (leitura.isNotEmpty)
         _card(icone: Icons.candlestick_chart_rounded, titulo: 'QUANDO VOCÊ ENTROU', cor: _azul, filhos: [
           for (final l in leitura) _item('O que o gráfico mostrava', '${l['texto']}', _azul),
