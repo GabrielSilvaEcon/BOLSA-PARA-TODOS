@@ -1161,3 +1161,44 @@ def test_sinal_de_indicador_tem_direcao_stop_e_alvo():
     v += [{"o": v[-1]["c"] + i, "h": v[-1]["c"] + i + 1.5, "l": v[-1]["c"] + i - 0.2, "c": v[-1]["c"] + i + 1.2, "v": 100} for i in range(1, 15)]
     s = next(SU.detectar("ind_mm_cruzamento", v[:k]) for k in range(30, len(v) + 1) if SU.detectar("ind_mm_cruzamento", v[:k]))
     assert s["direcao"] == "alta" and s["stop"] < v[-1]["c"] and s["alvo"] > s["stop"] and "21" in s["motivo"]
+
+
+def test_carta_de_indicador_manda_as_linhas_para_o_grafico_da_partida(jogo):
+    p, cen = jogo
+    p["setups"]["equip"][A] = ["ind_mm_cruzamento"]
+    p["setups"]["equip"][B] = []
+    IC = SV.IC
+    real = IC.DETECTORES["ind_mm_cruzamento"]
+    try:
+        SU.DETECTORES["ind_mm_cruzamento"] = lambda v: {"direcao": "alta", "stop": 1.0, "alvo": 2.0, "motivo": "teste"}
+        assert tick(p, cen, T0 + 4.2)
+    finally:
+        SU.DETECTORES["ind_mm_cruzamento"] = real
+    for jog in (A, B):                                                                       # os dois veem as linhas (contas sobre o gráfico que ambos têm)
+        d = SV.visao(p, jog, T0 + 4.5)["evento"]["indicador"]
+        assert d["titulo"] == "Médias 9 e 21" and [l["nome"] for l in d["linhas"]] == ["MME 9", "MME 21"]
+        pts = d["linhas"][0]["pts"]
+        assert pts[-1][0] == 0 and all(o <= 0 for o, _ in pts) and len(pts) <= IC.JANELA   # 0 = candle do sinal; nada do futuro
+
+
+def test_desenho_de_cada_indicador_so_usa_o_passado():
+    import random
+    import indicadores_cartas as IC
+    r = random.Random(3)
+    v, c = [], 100.0
+    for i in range(160):
+        o = c
+        c = max(1.0, c + r.gauss(0, 1.2) + (0.4 if (i // 40) % 2 else -0.4))
+        v.append({"o": o, "h": max(o, c) + r.random(), "l": min(o, c) - r.random(), "c": c, "v": 50 + r.random() * 100})
+    for sid in IC.DETECTORES:
+        d = IC.desenho(sid, v, "alta")
+        if d is None:
+            assert sid in ("ind_tendencia",)                                                 # sem LTB formada, não há linha a desenhar
+            continue
+        assert d["titulo"]
+        series = d.get("linhas", []) + (d.get("painel") or {}).get("linhas", [])
+        assert series or d.get("niveis") or (d.get("painel") or {}).get("barras"), sid
+        for l in series:
+            assert l["pts"] and all(-IC.JANELA < o <= 0 for o, _ in l["pts"]), sid
+        assert IC.desenho(sid, v[:-1] + [dict(v[-1], c=v[-1]["c"] * 1.01)], "alta") is not None or sid == "ind_tendencia"
+    assert IC.desenho("martelo", v) is None                                                  # carta que não é de indicador não desenha nada

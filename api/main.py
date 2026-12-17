@@ -1615,7 +1615,7 @@ def _exigir_setups(q) -> None:
         banco.registrar_erro("api.exigir_setups", e)
         return                                           # falha de leitura não trava o jogo
     if len(tipos) < 3:
-        raise HTTPException(409, "Equipe 3 cartas antes de jogar: 1 padrão de candle, 1 estratégia e 1 indicador (Central › Meus Setups).")
+        raise HTTPException(409, "Equipe 3 cartas antes de jogar: 1 padrão de candle, 1 estratégia e 1 indicador (menu Coleção › Deck).")
 
 
 class NovaPartida(BaseModel):

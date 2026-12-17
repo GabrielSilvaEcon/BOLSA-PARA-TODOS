@@ -362,3 +362,106 @@ DETECTORES = {
     "ind_tendencia": linha_tendencia,
     "ind_poc": poc,
 }
+
+
+# ------------------------------------------------------------------ desenho no gráfico da partida
+# O que a mesa desenha quando a carta ativa: as linhas do indicador nas últimas JANELA velas até o candle do sinal.
+# Pontos em [deslocamento, valor], com deslocamento 0 = candle do sinal (-1 = o anterior...). Só usa candles já fechados.
+JANELA = 60
+AZUL, LARANJA, ROXO, OURO, VERDE, VERMELHO, BRANCO = "#4DD0E1", "#FF9F43", "#B388FF", "#FFD76A", "#3DDC97", "#FF5C7A", "#E8E4FF"
+
+
+def _pts(s: list, ini: int) -> list:
+    fim = len(s) - 1
+    return [[i - fim, float(f"{s[i]:.8g}")] for i in range(ini, len(s)) if s[i] is not None]
+
+
+def _ln(nome: str, cor: str, s: list, ini: int) -> dict:
+    return {"nome": nome, "cor": cor, "pts": _pts(s, ini)}
+
+
+def _nv(nome: str, preco: float, cor: str) -> dict:
+    return {"nome": nome, "preco": float(f"{preco:.8g}"), "cor": cor}
+
+
+def desenho(sid: str, v: list[dict], direcao: str | None = None) -> dict | None:
+    """As linhas do indicador da carta `sid` no candle do sinal (o último de `v`). None se a carta não é de indicador."""
+    if sid not in DETECTORES or len(v) < 2:
+        return None
+    n = len(v)
+    ini = max(0, n - JANELA)
+    c = _c(v)
+    if sid == "ind_mm_cruzamento":
+        return {"titulo": "Médias 9 e 21", "linhas": [_ln("MME 9", AZUL, ema(c, 9), ini), _ln("MME 21", LARANJA, ema(c, 21), ini)]}
+    if sid == "ind_ifr":
+        return {"titulo": "IFR 14", "painel": {"linhas": [_ln("IFR", ROXO, rsi(c), ini)], "niveis": [30, 70], "min": 0, "max": 100}}
+    if sid == "ind_vwap":
+        return {"titulo": "VWAP 50", "linhas": [_ln("VWAP", OURO, [_vwap(v, k) for k in range(n)], ini)]}
+    if sid == "ind_volume":
+        vol = [float(x.get("v") or 0) for x in v]
+        return {"titulo": "Volume", "painel": {"barras": [[k - (n - 1), float(f"{vol[k]:.8g}"), v[k]["c"] >= v[k]["o"]] for k in range(ini, n)],
+                                               "linhas": [_ln("Média 20", OURO, sma(vol, 20), ini)], "min": 0}}
+    if sid == "ind_macd":
+        m = _macd(c)
+        return {"titulo": "MACD 12/26", "painel": {"linhas": [_ln("MACD", AZUL, m, ini), _ln("Sinal 9", LARANJA, _sinal9(m), ini)], "niveis": [0]}}
+    if sid == "ind_adx":
+        a, p, m = _adx(v)
+        return {"titulo": "ADX 14", "painel": {"linhas": [_ln("ADX", BRANCO, a, ini), _ln("+DI", VERDE, p, ini), _ln("-DI", VERMELHO, m, ini)],
+                                              "niveis": [25], "min": 0}}
+    if sid == "ind_obv":
+        o, s = [0.0], 0.0
+        for i in range(1, n):
+            d = v[i]["c"] - v[i - 1]["c"]
+            s += float(v[i].get("v") or 0) * (1 if d > 0 else -1 if d < 0 else 0)
+            o.append(s)
+        return {"titulo": "OBV", "painel": {"linhas": [_ln("OBV", AZUL, o, ini)]}}
+    if sid == "ind_ichimoku":
+        nv = [_nuvem(v, k) for k in range(n)]
+        return {"titulo": "Nuvem de Ichimoku", "faixa": [0, 1],
+                "linhas": [_ln("Nuvem", AZUL, [x and x[0] for x in nv], ini), _ln("Nuvem", AZUL, [x and x[1] for x in nv], ini)]}
+    if sid == "ind_fibonacci":
+        j = v[-40:-1]
+        if not j:
+            return None
+        ih = max(range(len(j)), key=lambda k: j[k]["h"])
+        il = min(range(len(j)), key=lambda k: j[k]["l"])
+        hi, lo = j[ih]["h"], j[il]["l"]
+        alta = il < ih
+        nivel = (lambda f: hi - f * (hi - lo)) if alta else (lambda f: lo + f * (hi - lo))
+        return {"titulo": "Fibonacci", "niveis": [_nv(r, nivel(f), OURO if f == 0.618 else BRANCO)
+                                                  for r, f in (("0%", 0), ("38,2%", 0.382), ("50%", 0.5), ("61,8%", 0.618), ("100%", 1))]}
+    if sid == "ind_tendencia":
+        x = v[-1]
+        for topo in ((direcao == "alta",) if direcao else (False, True)):   # sinal de alta = rompeu a LTB (topos); de baixa = perdeu a LTA (fundos)
+            campo = "h" if topo else "l"
+            pv = _pivos(v, n - 50, n - 1, topo=topo)
+            if len(pv) >= 2:
+                i, j2 = pv[-2], pv[-1]
+                inc = (v[j2][campo] - v[i][campo]) / (j2 - i)
+                rompeu = x["c"] > v[j2][campo] + inc * (n - 1 - j2) if topo else x["c"] < v[j2][campo] + inc * (n - 1 - j2)
+                if rompeu and ((inc < 0) if topo else (inc > 0)):
+                    lin = [None] * n
+                    for k in range(i, n):
+                        lin[k] = v[i][campo] + inc * (k - i)
+                    return {"titulo": "LTB" if topo else "LTA", "linhas": [_ln("LTB" if topo else "LTA", VERMELHO if topo else VERDE, lin, max(ini, i))]}
+        return None
+    if sid == "ind_poc":
+        j = v[-100 - 11:-11]
+        if not j:
+            return None
+        lo, hi = min(x["l"] for x in j), max(x["h"] for x in j)
+        if hi <= lo:
+            return None
+        vol = [0.0] * 30
+        for x in j:
+            vol[min(29, int(((x["h"] + x["l"] + x["c"]) / 3 - lo) / (hi - lo) * 30))] += float(x.get("v") or 0)
+        return {"titulo": "Volume Profile", "niveis": [_nv("POC", lo + (max(range(30), key=lambda k: vol[k]) + 0.5) * (hi - lo) / 30, OURO)]}
+    return None
+
+
+def _sinal9(m: list) -> list:
+    ini = next((i for i, x in enumerate(m) if x is not None), None)
+    out: list = [None] * len(m)
+    if ini is not None:
+        out[ini:] = ema([x for x in m[ini:]], 9)
+    return out

@@ -24,6 +24,7 @@ import bisect
 import copy
 import math
 
+import indicadores_cartas as IC
 import setups as SU
 import trader_battle as TB
 
@@ -80,7 +81,7 @@ def _sinal(p: dict, s: dict, jog: str, sid: str, candle: int, sig: dict, preco: 
     pad = {"candles": list(range(candle - n_pad + 1, candle + 1))} if n_pad else None
     return {"id": id_, "jogador": jog, "setup": sid, "direcao": sig["direcao"], "candle": candle, "preco": round(float(preco), 4), "padrao": pad,
             "stop": sig.get("stop"), "alvo": sig.get("alvo"), "saida_ref": sig.get("saida_ref"), "motivo": sig.get("motivo", ""), "regiao": sig.get("regiao"),
-            "t": float(agora), "estado": "aberto"}
+            "t": float(agora), "estado": "aberto", "indicador": sig.get("desenho")}
 
 
 def _destaque(sinal: dict) -> float:
@@ -212,6 +213,8 @@ def processar(p: dict, cen: dict, agora: float) -> bool:
                     armados[sid] = {**sig, "candle": candle}
                     s["armado"][jog] = armados
                 elif candle - s["ultimo"].get(jog, -999) >= RECARGA:
+                    if sid in IC.DETECTORES:                         # carta de indicador: as linhas dele vão junto para a mesa desenhar
+                        sig = {**sig, "desenho": IC.desenho(sid, fechados, sig.get("direcao"))}
                     sinal = _sinal(p, s, jog, sid, candle, sig, fechados[-1]["c"], agora)
                     if sinal and _tentar(p, cen, s, sinal, ini, n, agora):
                         return True
@@ -342,6 +345,7 @@ def visao(p: dict, email: str, agora: float) -> dict | None:
                "dono": "Você" if dono else rot[x["jogador"]], "voce_e_dono": dono, "direcao": x["direcao"], "candle": x["candle"], "preco": x["preco"],
                "stop": x["stop"] if dono else None, "alvo": x["alvo"] if dono else None, "saida_ref": x.get("saida_ref") if dono else None, "motivo": x["motivo"] if dono else "",
                "padrao": ({"candles": x["padrao"]["candles"], "licao": (SU.PADROES.get(x["setup"]) or {}).get("licao")} if x.get("padrao") else None),   # a lição é para os dois: o que o adversário não vê é a região, o stop e o alvo
+               "indicador": x.get("indicador"),                              # linhas do indicador (para os dois: são contas sobre o gráfico que ambos veem)
                "regiao": x.get("regiao") if dono else None,                  # a região que o jogador marcou: o adversário não vê onde estão as marcas dele
                "anim_ms": int(ANIM_S * 1000), "destaque_ms": int(_destaque(x) * 1000), "janela_ms": int(JANELA_S * 1000),
                "decorrido_ms": max(0, int((agora - ev["t_ini"]) * 1000)), "restante_ms": max(0, int((ev["prazo"] - agora) * 1000)),
