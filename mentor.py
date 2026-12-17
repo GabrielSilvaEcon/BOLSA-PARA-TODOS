@@ -237,9 +237,40 @@ def _fora(rep: list[dict], ant: list[dict], trades: list[dict]) -> dict | None:
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------
+# tamanho da posição (etapa 2): quanto do saldo da partida cada operação arriscava, medido NA ENTRADA (stop inicial × quantidade)
+# ------------------------------------------------------------------------------------------------------------------------------------
+RISCO_ALTO = 0.30      # perder mais de 30% do saldo da partida numa operação só, se o stop fosse atingido
+RISCO_OK = 0.15
+
+
+def _achados_tamanho(t: dict, cap: float | None) -> tuple[list[dict], str | None]:
+    q, e = t.get("q"), t.get("entrada")
+    if not cap or cap <= 0 or not q or not e:
+        return [], None
+    n = t.get("n", 1)
+    uso = q * float(e) / cap
+    stop = t.get("stop_ini", t.get("stop")) if t.get("com_stop") else None
+    if stop is None:
+        return [], f"Operação {n}: usou {_f(uso * 100, 0)}% do saldo da partida, sem stop (não dá para medir quanto arriscava)."
+    risco = q * abs(float(e) - float(stop)) / cap
+    txt = f"Operação {n}: usou {_f(uso * 100, 0)}% do saldo; se o stop fosse atingido, perderia cerca de {_f(risco * 100, 0)}% do saldo da partida."
+    if risco > RISCO_ALTO:
+        return [{"id": "risco_alto", "neg": True, "op": n, "risco": round(risco, 4),
+                 "prova": f"Na operação {n}, entre a entrada ({_f(e)}) e o stop ({_f(stop)}), com {q} unidade(s), o risco era de {_f(risco * 100, 0)}% do saldo da partida."}], txt
+    if risco <= RISCO_OK:
+        return [{"id": "risco_ok", "neg": False, "op": n, "risco": round(risco, 4),
+                 "prova": f"Na operação {n}, se o stop fosse atingido você perderia só cerca de {_f(risco * 100, 0)}% do saldo da partida."}], txt
+    return [], txt
+
+
+# ------------------------------------------------------------------------------------------------------------------------------------
 # textos (variam com o nível; o "como" é sempre prático)
 # ------------------------------------------------------------------------------------------------------------------------------------
 TXT = {
+    "risco_alto": {"titulo": "Posição grande demais para o stop",
+                   "porque": "Arriscar uma fatia grande do saldo numa operação só faz duas ou três perdas seguidas acabarem com a partida, mesmo com uma boa estratégia.",
+                   "como": "Escolha o stop primeiro e depois a quantidade: o tamanho certo é aquele em que, se o stop for atingido, você perde pouco do saldo.",
+                   "desafio": "Na próxima partida, ajuste a quantidade para que cada stop custe no máximo 15% do saldo."},
     "contra_tendencia": {"titulo": "Operação contra a tendência",
                          "porque": "Contra a tendência você nada contra a correnteza: o movimento principal tende a continuar e a operação precisa de muita sorte.",
                          "como": "Antes de entrar, olhe topos, fundos e a inclinação da média. Opere a favor deles ou espere uma reversão clara.",
@@ -291,7 +322,7 @@ TXT = {
 }
 BOM = {"alvo_atingido": "Saiu no alvo planejado: disciplina de saída.", "stop_respeitado": "Stop definido e respeitado: risco sob controle.",
        "entrada_confirmada": "Esperou a confirmação do rompimento para entrar.", "saida_protegeu": "Saída que protegeu o lucro antes de o preço voltar.",
-       "a_favor_tendencia": "Operou a favor da tendência.", "perto_apoio": "Entrou perto de um apoio, com stop protegido atrás dele.", "com_volume": "Entrou com volume confirmando.", "seguiu_plano": "Operou na direção da sua estratégia.", "rr_bom": "Planejou um ganho maior que o risco."}   # em ordem de importância
+       "a_favor_tendencia": "Operou a favor da tendência.", "perto_apoio": "Entrou perto de um apoio, com stop protegido atrás dele.", "com_volume": "Entrou com volume confirmando.", "risco_ok": "Tamanho da posição proporcional ao stop.", "seguiu_plano": "Operou na direção da sua estratégia.", "rr_bom": "Planejou um ganho maior que o risco."}   # em ordem de importância
 LICAO = {
     "iniciante": {"risco": "Stop é o cinto de segurança do trade: você define antes onde vai sair se errar. Assim, um erro nunca vira um desastre.",
                   "saida": "Plano é: onde entro, onde saio se errar (stop) e onde saio se acertar (alvo). Seguir o plano vale mais que adivinhar.",
@@ -307,8 +338,8 @@ LICAO = {
                  "ok": "Execução consistente. O próximo passo é otimizar a eficiência: entrar mais perto do invalidante e dimensionar a posição pelo risco."},
 }
 _GRUPO = {"saida_antecipada": "saida", "oportunidade": "saida", "stop_afastado": "risco", "sem_stop": "risco", "rr_baixo": "risco", "limite": "risco",
-          "precipitada": "plano", "contra_plano": "plano", "contra_tendencia": "plano", "colado_barreira": "plano", "sem_volume": "plano", "esticado": "plano"}
-_PRIORIDADE = ["stop_afastado", "limite", "sem_stop", "contra_plano", "precipitada", "contra_tendencia", "colado_barreira", "sem_volume", "esticado", "saida_antecipada", "rr_baixo", "oportunidade"]
+          "precipitada": "plano", "contra_plano": "plano", "contra_tendencia": "plano", "colado_barreira": "plano", "sem_volume": "plano", "esticado": "plano", "risco_alto": "risco"}
+_PRIORIDADE = ["stop_afastado", "limite", "risco_alto", "sem_stop", "contra_plano", "precipitada", "contra_tendencia", "colado_barreira", "sem_volume", "esticado", "saida_antecipada", "rr_baixo", "oportunidade"]
 
 
 def nivel_por_partidas(n: int) -> str:
@@ -332,12 +363,17 @@ def diagnosticar(trades: list[dict], rep: list[dict], est: dict | None, res: dic
                 "desafio": "Na próxima partida, faça pelo menos uma operação com stop e alvo definidos."}
     linhas_romp = [float(n["preco"]) for n in ((est.get("marcas") or {}).get("niveis") or []) if n.get("papel") == "rompimento" and n.get("preco") is not None]
     ach, leitura = [], []
+    cap = (res.get("fin") or {}).get("aposta")
     for t in trades:
         if t.get("i_saida") is None or t.get("entrada") in (None, 0):
             continue
         ach += _achados_op(t, rep, est, linhas_romp)
         a, resumo = _achados_contexto(t, contexto(ant + rep[:t.get("i_entrada") or 0]), est)
         ach += a
+        a, tam = _achados_tamanho(t, cap)
+        ach += a
+        if tam:
+            resumo = {**resumo, "texto": resumo["texto"] + "\n" + tam}
         leitura.append(resumo)
     if res.get("limite_atingido"):
         ach.append({"id": "limite", "neg": True, "op": None, "prova": "Você atingiu o limite de perda da partida e as novas entradas foram bloqueadas."})
@@ -352,7 +388,7 @@ def diagnosticar(trades: list[dict], rep: list[dict], est: dict | None, res: dic
     lucro = fin.get("pnl_bruto", fin.get("pnl"))
     if lucro is None:
         lucro = sum((1 if t["direcao"] == "alta" else -1) * (t["saida"] - t["entrada"]) / t["entrada"] for t in trades)
-    graves = [a for a in negs if a["id"] in ("stop_afastado", "sem_stop", "contra_plano", "precipitada", "limite")]
+    graves = [a for a in negs if a["id"] in ("stop_afastado", "sem_stop", "contra_plano", "precipitada", "limite", "risco_alto")]
     boa = not graves and len(poss) >= len(negs)
     ganhou = lucro > 0
     quad = ("lucro" if ganhou else "prejuizo") + "_" + ("boa" if boa else "ma")
@@ -397,7 +433,7 @@ JANELA = 5
 _NOME_HABITO = {"saida_antecipada": "encerrar operações antes do alvo planejado", "stop_afastado": "afastar o stop durante a operação",
                 "sem_stop": "operar sem stop", "precipitada": "entrar antes da confirmação", "contra_plano": "operar contra a própria estratégia",
                 "rr_baixo": "arriscar mais do que busca ganhar", "oportunidade": "sair antes de o movimento terminar", "limite": "chegar ao limite de perda", "contra_tendencia": "operar contra a tendência",
-                "colado_barreira": "entrar colado em suporte ou resistência", "sem_volume": "entrar em rompimento sem volume", "esticado": "entrar depois de movimentos esticados"}
+                "colado_barreira": "entrar colado em suporte ou resistência", "sem_volume": "entrar em rompimento sem volume", "esticado": "entrar depois de movimentos esticados", "risco_alto": "arriscar uma fatia grande do saldo numa operação"}
 
 
 def registrar(hist: list | None, pid: str, tags: list[str]) -> tuple[list, bool]:

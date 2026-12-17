@@ -105,19 +105,30 @@ def _checa_limite(st: dict) -> None:
         st["mkt"] = [o for o in st["mkt"] if o["kind"] == "fecha"]
 
 
+def _anota_stop(p: dict, novo: float) -> None:
+    """Mentor: guarda o primeiro stop e conta quantas vezes ele foi afastado da entrada (contra o jogador)."""
+    if p.get("stop_ini") is None:
+        p["stop_ini"] = novo
+    velho = p.get("stop")
+    if velho is not None and (novo < velho if _lado(p["direcao"]) == 1 else novo > velho):
+        p["afrouxou"] = p.get("afrouxou", 0) + 1
+
+
 def _abrir(st: dict, direcao: str, q: int, px: float, i: int, tipo: str, stop, alvo) -> None:
     taxa = st["taxa"] * q * px
     st["taxas"] += taxa
     p = st["pos"]
     if p is None:
         st["pos"] = {"direcao": direcao, "q": _flr(q, st["passo"]), "entrada": float(px), "i_entrada": i, "i_exc": i, "tipo_entrada": tipo, "stop": stop, "alvo": alvo,
-                     "com_stop": stop is not None, "taxa_ent": taxa}
+                     "com_stop": stop is not None, "taxa_ent": taxa,
+                     "stop_ini": stop, "alvo_ini": alvo, "afrouxou": 0}   # memória para o Mentor (não entra na pontuação)
         return
     tot = p["q"] + q                                           # aumentar a posição: novo preço médio
     p["entrada"] = (p["entrada"] * p["q"] + px * q) / tot
     p["q"] = _flr(tot, st["passo"])
     p["taxa_ent"] += taxa
     if stop is not None:
+        _anota_stop(p, stop)
         p["stop"], p["com_stop"] = stop, True
     if alvo is not None:
         p["alvo"] = alvo
@@ -135,7 +146,8 @@ def _fechar(st: dict, q: int, px: float, i: int, motivo: str) -> None:
     st["taxas"] += taxa_sai
     st["trades"].append({"n": len(st["trades"]) + 1, "direcao": p["direcao"], "q": q, "entrada": p["entrada"], "i_entrada": p["i_entrada"], "i_exc": p["i_exc"],
                          "tipo_entrada": p["tipo_entrada"], "saida": float(px), "i_saida": i, "motivo": motivo, "pnl": round(pnl, 2),
-                         "ret": pnl / st["cap"] if st["cap"] > 0 else 0.0, "com_stop": p["com_stop"], "taxas": round(taxa_sai + parte_ent, 2)})
+                         "ret": pnl / st["cap"] if st["cap"] > 0 else 0.0, "com_stop": p["com_stop"], "taxas": round(taxa_sai + parte_ent, 2),
+                         "stop": p.get("stop"), "alvo": p.get("alvo"), "stop_ini": p.get("stop_ini"), "alvo_ini": p.get("alvo_ini"), "afrouxou": p.get("afrouxou", 0)})
     p["q"] = _flr(p["q"] - q, st["passo"])
     p["taxa_ent"] -= parte_ent
     if p["q"] <= 0:
@@ -177,6 +189,11 @@ def _aplicar(st: dict, a: dict, px: float, i: int) -> None:
         if o is None or not _lado_ok(o["direcao"], campo, a["preco"], px if p else o["preco"]):
             st["ignoradas"] += 1
             return
+        if p:
+            if campo == "stop":
+                _anota_stop(p, a["preco"])
+            elif p.get("alvo_ini") is None:
+                p["alvo_ini"] = a["preco"]
         o[campo] = a["preco"]
         if campo == "stop" and p:
             p["com_stop"] = True
@@ -197,6 +214,8 @@ def _aplicar(st: dict, a: dict, px: float, i: int) -> None:
         alvo_o = p or st["pend"]
         if alvo_o is not None:
             if o in ("stop", "todas"):
+                if p is not None and p.get("stop") is not None:
+                    p["afrouxou"] = p.get("afrouxou", 0) + 1           # tirar o stop com a posição aberta = aceitar perda sem limite
                 alvo_o["stop"] = None
                 alvo_o.pop("trail", None)
             if o in ("alvo", "todas"):
