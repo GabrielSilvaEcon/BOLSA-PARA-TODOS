@@ -35,6 +35,26 @@ void main() {
     expect(lupa.acertou(TarefaGrafico.pavio, Offset(200, gl.yLupa(20.4)), s), isFalse); // isso é o corpo
   });
 
+  test('vindo do Mentor, a partida guiada pula a explicação e para no passo que ele mandou treinar', () async {
+    final m = MercadoTreino(segPorVela: 1);
+    final c = ControleEscola(m, foco: 'p_stop', limiteDemora: const Duration(hours: 1));
+    expect(c.passo.id, 'p_dir'); // as jogadas que montam a operação continuam
+    m.confirmarEstrategia('alta');
+    await Future<void>.delayed(Duration.zero);
+    expect(c.passo.id, 'p_compra'); // pulou mesa, comprar/vender, valor e saldo
+    m.acao({'tipo': 'mercado', 'direcao': 'alta', 'q': 100});
+    m.revelarUma();
+    m.revelarUma();
+    m.revelarUma();
+    await Future<void>.delayed(Duration.zero);
+    expect(c.passo.id, 'p_stop'); // pulou a explicação do lucro
+    expect(c.emFoco, isTrue);
+    m.acao({'tipo': 'definir_stop', 'preco': 20.5});
+    expect(c.passo.id, 'p_alvo'); // depois do foco segue normal
+    expect(c.emFoco, isFalse);
+    c.dispose();
+  });
+
   test('a partida guiada avança com as jogadas, segura o relógio e percebe a dificuldade', () {
     final m = MercadoTreino(segPorVela: 1);
     final c = ControleEscola(m, limiteDemora: const Duration(hours: 1));
