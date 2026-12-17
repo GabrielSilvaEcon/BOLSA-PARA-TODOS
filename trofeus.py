@@ -13,6 +13,7 @@ JOGOS = ("trade", "ticker")
 DEGRAUS_LIGA = 10              # degraus em cada liga
 OURO_A_CADA = 5                # degrau de ouro: o 5 e o 10 de cada liga
 IDS_MAX = 300
+ULTIMOS_MAX = 10               # últimos resultados online guardados por jogo (para a tela da liga)
 
 # (id, nome, degrau absoluto onde a liga começa, cor, prêmio em TC no fim da temporada)
 DIVISOES = (
@@ -90,6 +91,9 @@ def sanear(doc: dict | None, temp: str) -> tuple[dict, dict | None]:
     for j in JOGOS:
         g = d.get(j) or {}
         out[j] = {"t": max(0, int(g.get("t") or 0)), "max": max(0, int(g.get("max") or 0))}
+        rec = [int(x) for x in (g.get("rec") or []) if isinstance(x, (int, float))][-ULTIMOS_MAX:]
+        if rec:
+            out[j]["rec"] = rec
     if out["temp"] == temp:
         return out, None
     fim = {"temp": out["temp"], "jogos": {}}
@@ -98,7 +102,7 @@ def sanear(doc: dict | None, temp: str) -> tuple[dict, dict | None]:
         dv = divisao(out[j]["max"])
         fim["jogos"][j] = {"max": out[j]["max"], "divisao": dv["nome"], "id": dv["id"]}
         melhor = max(melhor, dv["premio"]) if out[j]["max"] > 0 else melhor
-        out[j] = {"t": 0, "max": 0}                           # todo mundo recomeça no degrau 1
+        out[j] = {"t": 0, "max": 0, **({"rec": out[j]["rec"]} if out[j].get("rec") else {})}   # todo mundo recomeça no degrau 1 (os últimos resultados ficam)
     fim["premio"] = melhor
     out["premios"][fim["temp"]] = fim
     out["temp"] = temp
@@ -116,6 +120,7 @@ def registrar(doc: dict, jogo: str, pid: str, meus_deles: float, placar: float) 
     d = delta(g["t"], meus_deles, placar)
     g["t"] = max(0, min(TOPO, g["t"] + d))
     g["max"] = max(g["max"], g["t"])
+    g["rec"] = (list(g.get("rec") or []) + [d])[-ULTIMOS_MAX:]      # últimas partidas online: +1 subiu, -1 desceu, 0 ficou
     doc["ids"] = (doc["ids"] + [pid])[-IDS_MAX:]
     return doc, d
 
