@@ -4,7 +4,7 @@ services:
   - type: web
     name: tickerhunters-api
     runtime: python
-    plan: free
+    plan: starter   # pago (US$ 7/mês, 0.5 CPU): não dorme. Voltar para free faz o servidor dormir de novo
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn api.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /saude
