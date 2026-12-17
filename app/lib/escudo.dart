@@ -6,7 +6,7 @@ import 'setups.dart' show BarraFragmentos;
 
 import 'api.dart';
 
-/// Escudo de uma divisão (Bronze, Prata, Ouro, Platina, Diamante e Lenda). Se existir a arte em assets/ranking/<id>.webp ela é
+/// Escudo de uma divisão (Bronze, Prata, Ouro, Platina, Lendária e Lenda). Se existir a arte em assets/ranking/<id>.webp ela é
 /// usada; enquanto não existir, o escudo é desenhado aqui, na cor da divisão, com o ícone e o número de estrelas do nível.
 class Escudo extends StatelessWidget {
   const Escudo({super.key, required this.id, required this.cor, this.tamanho = 48, this.nivel = 0});

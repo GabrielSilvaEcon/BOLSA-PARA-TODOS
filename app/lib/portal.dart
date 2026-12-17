@@ -15,36 +15,36 @@ final ligaArena = ValueNotifier<String>('bronze');
 /// As arenas por liga: cada uma tem a arte com a porta fechada e a mesma arte com a porta aberta (mesmo enquadramento).
 /// [porta] é o centro da porta em frações da arte; [cor] é a luz que sai do corredor.
 class Arena {
-  static const _dados = <String, ({double aspecto, Offset porta, Color cor})>{
-    'bronze': (aspecto: 1194 / 1097, porta: Offset(0.5, 0.5), cor: Color(0xFFFFA43A)),
-    'prata': (aspecto: 1, porta: Offset(0.5, 0.56), cor: Color(0xFF6FD8FF)),
-    'ouro': (aspecto: 764 / 1024, porta: Offset(0.5, 0.47), cor: Color(0xFFFFC93A)),
-    'platina': (aspecto: 1, porta: Offset(0.5, 0.55), cor: Color(0xFF4FA8FF)),
-    'diamante': (aspecto: 1024 / 1536, porta: Offset(0.5, 0.49), cor: Color(0xFFB57BFF)),
-    'lenda': (aspecto: 1, porta: Offset(0.5, 0.56), cor: Color(0xFFFF6A2A)),
+  // a arte de cada liga (escudo com o nome) fica no lugar do logo do fundo do touro e do urso
+  static const _cores = <String, Color>{
+    'bronze': Color(0xFFFFA43A),
+    'prata': Color(0xFF6FD8FF),
+    'ouro': Color(0xFFFFC93A),
+    'platina': Color(0xFF4FA8FF),
+    'diamante': Color(0xFFFFC93A),
+    'lenda': Color(0xFFB57BFF),
   };
+  static const double _aspecto = 1.03;
 
-  static String _id(String liga) => _dados.containsKey(liga) ? liga : 'bronze';
-  static String fechada(String liga) => 'assets/home/arena_${_id(liga)}_f.webp';
-  static String aberta(String liga) => 'assets/home/arena_${_id(liga)}_a.webp';
-  static Color cor(String liga) => _dados[_id(liga)]!.cor;
+  static String _id(String liga) => _cores.containsKey(liga) ? liga : 'bronze';
+  static String fechada(String liga) => 'assets/ranking/liga_${_id(liga)}.webp';
+  static String aberta(String liga) => fechada(liga);
+  static Color cor(String liga) => _cores[_id(liga)]!;
 
-  /// Onde a arte fica na tela (a mesma na Home e no portal, para não dar salto): ocupa a largura toda, logo abaixo do topo.
-  static ({double x, double y, double larg, double alt, Offset porta}) posicao(String liga, double w, double h, double topo) {
-    final d = _dados[_id(liga)]!;
-    // espaço livre entre a barrinha do topo (com o cartão) e a fileira de botões de baixo
-    // (a mesma grade do design system da Home: topo, fileira de baixo e atalhos laterais)
+  /// O fundo (touro e urso): a mesma posição na Home e no portal. Medidas da arte: 941 x 1672; o palco fica logo acima dos botões.
+  static Rect fundo(double w, double h, double topo) {
     final g = DsHome.de(w, h, topo);
-    final cima = g.livreIni, livre = math.max(200.0, g.livreFim - cima);
-    // a arena ocupa cerca de 2/3 da largura, com as bordas sumindo no céu
-    final alt = math.min(math.min(w, 620.0) * 0.86 / d.aspecto, livre * 1.05); // protagonista: a maior que cabe entre o topo e os botões
-    final larg = alt * d.aspecto;
-    final x = (w - larg) / 2;
-    final alinhada = topo + 0.41 * (g.topoBaixo - topo) - g.atalho / 2 - alt * 0.02; // chifres na linha do topo do Cenário Econômico (home.dart)
-    final y = alinhada; // o topo da arena (ponta dos chifres, ~2% da arte) na mesma linha do topo do botão Carteira (home.dart)
-    return (x: x, y: y, larg: larg, alt: alt, porta: Offset(x + larg * d.porta.dx, y + alt * d.porta.dy));
+    return Rect.fromLTWH(0, g.topoBaixo - w * 1150 / 941, w, w * 1672 / 941);
   }
 
+  /// Onde o escudo da liga fica: no centro do fundo, entre o touro e o urso, com a base logo acima do palco.
+  static ({double x, double y, double larg, double alt, Offset porta}) posicao(String liga, double w, double h, double topo) {
+    final f = fundo(w, h, topo);
+    final larg = math.min(w * 0.30, 200.0), alt = larg / _aspecto;
+    final base = f.top + f.width * 1020 / 941;
+    final x = (w - larg) / 2, y = base - alt;
+    return (x: x, y: y, larg: larg, alt: alt, porta: Offset(x + larg * 0.5, y + alt * 0.45));
+  }
 }
 
 /// A arena da liga: o céu da própria arte desfocado de ponta a ponta e, por cima, a arte com a porta fechada; [abertura]
@@ -68,9 +68,9 @@ class ArenaCena extends StatelessWidget {
       final dy = tremor * 3 * math.cos(tempo * 70) + flutua * 7 * math.sin(tempo * 2 * math.pi * 0.25);
       final pulso = energia * (0.8 + 0.2 * math.sin(tempo * 2 * math.pi * 0.6));
       return Stack(fit: StackFit.expand, children: [
-        // o céu com castelos flutuantes (o mesmo em todas as ligas; a Lenda tem o céu noturno roxo), levemente tingido na cor da liga
-        Image.asset(liga == 'lenda' ? 'assets/home/arena_ceu_lenda.webp' : 'assets/fundo_app.webp', fit: BoxFit.cover, alignment: Alignment.center),
-        if (liga != 'lenda') IgnorePointer(child: ColoredBox(color: Arena.cor(liga).withValues(alpha: liga == 'bronze' ? 0.16 : 0.08))),
+        // o mesmo fundo da Home (touro e urso), na mesma posição: o escudo da liga não pula ao abrir a batalha
+        const ColoredBox(color: Color(0xFF0A1430)),
+        Positioned.fromRect(rect: Arena.fundo(w, h, MediaQuery.paddingOf(ctx).top), child: Image.asset('assets/home2/fundo_touro_urso.webp', fit: BoxFit.fill)),
         Positioned(
           left: p.x + dx,
           width: p.larg,
@@ -79,27 +79,10 @@ class ArenaCena extends StatelessWidget {
           child: Transform.scale(
             // aperta e solta, como um botão
             scale: 1 - 0.06 * math.sin(toque * math.pi),
-            child: ShaderMask(
-            // as bordas da arte somem no céu desfocado, sem corte reto
-            shaderCallback: (r) => const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0x00FFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
-              stops: [0, 0.06, 0.8, 1], // a base da ilha some devagar no fundo (sem a linha reta do quadro)
-            ).createShader(r),
-            blendMode: BlendMode.dstIn,
-            child: ShaderMask(
-              shaderCallback: (r) => const LinearGradient(
-                colors: [Color(0x00FFFFFF), Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0x00FFFFFF)],
-                stops: [0, 0.2, 0.8, 1], // laterais dissolvidas: a arena não parece um quadro colado
-              ).createShader(r),
-              blendMode: BlendMode.dstIn,
-              child: Stack(fit: StackFit.expand, children: [
-              Image.asset(Arena.fechada(liga), fit: BoxFit.fill, gaplessPlayback: true),
-              if (abertura > 0) Opacity(opacity: abertura.clamp(0.0, 1.0), child: Image.asset(Arena.aberta(liga), fit: BoxFit.fill, gaplessPlayback: true)),
+            child: Stack(fit: StackFit.expand, children: [
+              Image.asset(Arena.fechada(liga), fit: BoxFit.contain, gaplessPlayback: true),
+              if (abertura > 0) Opacity(opacity: (abertura * 0.5).clamp(0.0, 1.0), child: Image.asset(Arena.aberta(liga), fit: BoxFit.contain, gaplessPlayback: true, color: Colors.white, colorBlendMode: BlendMode.modulate)),
             ]),
-            ),
-          ),
           ),
         ),
         // brilho dourado sobre a construção (luz somada: clareia em dourado sem esconder a arte) — mostra que a arena é tocável

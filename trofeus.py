@@ -26,7 +26,7 @@ DIVISOES = (
     ("prata", "Prata", 400, "#C0C7D4", 25),
     ("ouro", "Ouro", 1000, "#F2B84B", 50),
     ("platina", "Platina", 1800, "#9FC3E6", 80),
-    ("diamante", "Diamante", 2800, "#3D8BFF", 120),
+    ("diamante", "Lendária", 2800, "#FFB52E", 120),
     ("lenda", "Lenda", 4000, "#FFC93C", 200),
 )
 LARGURA_LENDA = 1200           # só para converter degraus antigos da Lenda e desenhar a barra (a Lenda não tem teto)
