@@ -599,10 +599,22 @@ class LidasIn(BaseModel):
 def alertas(q: Quem = Depends(quem)) -> dict:
     """Últimos alertas da pessoa (os mesmos da tela Alertas do app antigo), do mais novo para o mais antigo."""
     try:
-        itens = banco.notif_listar(q.ator, limite=50)
+        itens = _sem_repetidos(banco.notif_listar(q.ator, limite=50))
     except Exception as e:
         _erro(e)
     return {"itens": [_alerta_item(n) for n in itens]}
+
+
+def _sem_repetidos(itens: list[dict]) -> list[dict]:
+    """Só o aviso mais novo de cada regra (a lista vem do mais novo para o mais antigo). Limpa a caixa de quem já tinha repetidos de antes."""
+    vistos, out = set(), []
+    for n in itens:
+        r = n.get("regra_id") or ""
+        if r and r in vistos:
+            continue
+        vistos.add(r)
+        out.append(n)
+    return out
 
 
 def _alerta_item(n: dict) -> dict:
@@ -660,7 +672,7 @@ def mensagens_caixa(q: Quem = Depends(quem)) -> dict:
     import mensagens as M
     cx = _msg(M.caixa, q.email)
     try:
-        cx["sistema"] = [_alerta_item(n) for n in banco.notif_listar(q.ator, limite=50)]
+        cx["sistema"] = [_alerta_item(n) for n in _sem_repetidos(banco.notif_listar(q.ator, limite=50))]
     except Exception:
         cx["sistema"] = []
     return cx
