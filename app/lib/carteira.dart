@@ -286,7 +286,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('Carteira', style: TextStyle(fontSize: 24, height: 1.1, fontWeight: FontWeight.w900, color: _branco))),
+                const FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('Carteira', style: TextStyle(fontFamily: 'Baloo2', fontSize: 24, height: 1.1, fontWeight: FontWeight.w900, color: _branco))),
                 Text(frase, maxLines: 2, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFFB7CCFF))),
               ]),
             ),

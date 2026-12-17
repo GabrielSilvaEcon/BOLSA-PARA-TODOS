@@ -135,7 +135,7 @@ class _DesafioTelaState extends State<DesafioTela> {
           boxShadow: const [BoxShadow(color: Color(0x886C8BFF), blurRadius: 12)],
         ),
         child: Row(children: [
-          const Text('📣', style: TextStyle(fontSize: 22)),
+          const Text('📣', style: TextStyle(fontFamily: 'Baloo2', fontSize: 22)),
           const SizedBox(width: 8),
           Expanded(
             child: Text('Desafio de ontem: você ficou em ${pr['pos']}º e ganhou +${pr['tc']} TC!',
@@ -182,7 +182,7 @@ class _DesafioTelaState extends State<DesafioTela> {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
                   const Text('Já jogaram hoje:', style: TextStyle(fontSize: 12, color: Colors.white)),
-                  FittedBox(child: Text('${d['jogaram'] ?? 0}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: _ouro))),
+                  FittedBox(child: Text('${d['jogaram'] ?? 0}', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 26, fontWeight: FontWeight.w900, color: _ouro))),
                 ]),
               ),
             ]),
@@ -202,7 +202,7 @@ class _DesafioTelaState extends State<DesafioTela> {
                 border: Border.all(color: const Color(0xFFFFF0B8), width: 2),
                 boxShadow: const [BoxShadow(color: Color(0xFF8A4E00), offset: Offset(0, 5)), BoxShadow(color: Color(0x88F2B84B), blurRadius: 18)],
               ),
-              child: Text(comecou ? 'CONTINUAR ▶' : 'JOGAR ▶', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Color(0xFF3B1E00))),
+              child: Text(comecou ? 'CONTINUAR ▶' : 'JOGAR ▶', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 26, fontWeight: FontWeight.w900, color: Color(0xFF3B1E00))),
             ),
           ),
         ),
@@ -337,7 +337,7 @@ class _DesafioTelaState extends State<DesafioTela> {
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), color: const Color(0xE60B2C5E), border: Border.all(color: _ouro, width: 1.4)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Row(children: [
-            Text('🎁', style: TextStyle(fontSize: 22)),
+            Text('🎁', style: TextStyle(fontFamily: 'Baloo2', fontSize: 22)),
             SizedBox(width: 6),
             Text('Prêmios (pagos amanhã)', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, color: _ouro)),
           ]),

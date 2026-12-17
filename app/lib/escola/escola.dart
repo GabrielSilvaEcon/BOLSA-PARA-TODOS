@@ -101,7 +101,7 @@ class _EscolaTelaState extends State<EscolaTela> {
           padding: const EdgeInsets.all(14),
           decoration: decoracaoBalaoEscola(feito),
           child: Row(children: [
-            Text(ic, style: const TextStyle(fontSize: 34)),
+            Text(ic, style: const TextStyle(fontFamily: 'Baloo2', fontSize: 34)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -265,7 +265,7 @@ class _ModuloGraficoTelaState extends State<ModuloGraficoTela> with TickerProvid
                         curve: Curves.elasticOut,
                         builder: (_, k, ch) => Transform.scale(scale: k, child: ch),
                         child: Text(_retorno!,
-                            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: _acertou ? const Color(0xFF7DFFAE) : const Color(0xFFFFB86B), shadows: const [Shadow(color: Colors.black, blurRadius: 6)])),
+                            style: TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: _acertou ? const Color(0xFF7DFFAE) : const Color(0xFFFFB86B), shadows: const [Shadow(color: Colors.black, blurRadius: 6)])),
                       ),
                     ),
                   ),

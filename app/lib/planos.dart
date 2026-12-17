@@ -259,7 +259,7 @@ class _PlanosTelaState extends State<PlanosTela> with WidgetsBindingObserver {
           title: Row(mainAxisSize: MainAxisSize.min, children: [
             Image.asset('assets/planos/coroa.webp', height: 40),
             const SizedBox(width: 10),
-            const Text('Planos', style: TextStyle(fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, fontSize: 32, color: Color(0xFFFFD76A), shadows: [Shadow(color: Color(0xFF7A4A00), offset: Offset(0, 2), blurRadius: 2)])),
+            const Text('Planos', style: TextStyle(fontFamily: 'Baloo2', fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, fontSize: 32, color: Color(0xFFFFD76A), shadows: [Shadow(color: Color(0xFF7A4A00), offset: Offset(0, 2), blurRadius: 2)])),
           ]),
         ),
         body: _corpo(),

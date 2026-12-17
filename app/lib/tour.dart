@@ -358,7 +358,7 @@ class _TourCamadaState extends State<TourCamada> with SingleTickerProviderStateM
         builder: (ctx, _) => Positioned(
           left: b.center.dx - 4,
           top: b.center.dy + 6 + _pulso.value * 10,
-          child: const IgnorePointer(child: Text('👆', style: TextStyle(fontSize: 38, shadows: [Shadow(color: Colors.black87, blurRadius: 6)]))),
+          child: const IgnorePointer(child: Text('👆', style: TextStyle(fontFamily: 'Baloo2', fontSize: 38, shadows: [Shadow(color: Colors.black87, blurRadius: 6)]))),
         ),
       );
 

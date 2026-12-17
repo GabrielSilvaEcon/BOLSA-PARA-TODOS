@@ -230,7 +230,7 @@ class _DueloTelaState extends State<DueloTela> with TickerProviderStateMixin {
                       height: 54,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xDD143362), border: Border.all(color: const Color(0xFFF2B84B), width: 2)),
-                      child: const Text('?', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Color(0xFFFFD66B))),
+                      child: const Text('?', style: TextStyle(fontFamily: 'Baloo2', fontSize: 30, fontWeight: FontWeight.w900, color: Color(0xFFFFD66B))),
                     ),
                   ]),
             const SizedBox(height: 4),
@@ -333,7 +333,7 @@ class _DueloTelaState extends State<DueloTela> with TickerProviderStateMixin {
         final angulo = (1 - vira) * pi;
         Widget valor(num v, String txt, bool ganhou) => Text(
               conta < 1 ? _contar(v.toDouble(), txt, conta) : txt,
-              style: TextStyle(
+              style: TextStyle(fontFamily: 'Baloo2', 
                 fontSize: 24,
                 fontWeight: FontWeight.w900,
                 color: fim > 0 && ganhou ? cor : Colors.white,
@@ -444,7 +444,7 @@ class _DueloTelaState extends State<DueloTela> with TickerProviderStateMixin {
         if (f == 'vitoria') Positioned(right: 0, bottom: -10, child: Flutua(child: Image.asset('assets/home/mascote_principal.webp', height: 90))),
       ]),
       const SizedBox(height: 8),
-      Text('Você ${_placar['jogador']} × ${_placar['adversario']} Sistema', textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)),
+      Text('Você ${_placar['jogador']} × ${_placar['adversario']} Sistema', textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)),
       if ((_placar['empates'] as num? ?? 0) > 0) Text('${_placar['empates']} rodada(s) empatada(s)', textAlign: TextAlign.center, style: const TextStyle(color: lilas)),
       const SizedBox(height: 14),
       const Text('Resumo das rodadas e Raio-X', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),

@@ -229,7 +229,7 @@ class _NoticiasTelaState extends State<NoticiasTela> {
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Image.asset('assets/noticias/titulo.webp', height: 70, fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => const Text('Notícias', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 24, color: Colors.white))),
+                    errorBuilder: (_, __, ___) => const Text('Notícias', style: TextStyle(fontFamily: 'Baloo2', fontWeight: FontWeight.w900, fontSize: 24, color: Colors.white))),
               ),
             ),
           ]),

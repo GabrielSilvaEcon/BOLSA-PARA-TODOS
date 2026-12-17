@@ -617,7 +617,7 @@ class _EscolhaSetupsState extends State<_EscolhaSetups> {
   Widget _cabecalho() => Row(children: [
         const Icon(Icons.style_rounded, size: 40, color: Color(0xFF4FC3FF)),
         const SizedBox(width: 12),
-        const Expanded(child: Text('Meus Setups', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white))),
+        const Expanded(child: Text('Meus Setups', style: TextStyle(fontFamily: 'Baloo2', fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white))),
         GestureDetector(
           onTap: () => Navigator.of(context).pop(),
           child: Container(

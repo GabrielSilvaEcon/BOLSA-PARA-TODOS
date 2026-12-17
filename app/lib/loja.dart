@@ -225,7 +225,7 @@ class _LojaTelaState extends State<LojaTela> {
               children: [
                 RichText(
                   text: const TextSpan(
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Colors.white),
+                    style: TextStyle(fontFamily: 'Baloo2', fontSize: 24, fontWeight: FontWeight.w900, color: Colors.white),
                     children: [TextSpan(text: 'Loja '), TextSpan(text: 'Ticker', style: TextStyle(color: _verde))],
                   ),
                 ),
@@ -264,7 +264,7 @@ class _LojaTelaState extends State<LojaTela> {
                     Image.asset('assets/loja/tc.webp', height: 30),
                     const SizedBox(width: 8),
                     Flexible(
-                      child: Text(s is num ? _milhar(s) : '—', style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900, color: _ouro), overflow: TextOverflow.ellipsis),
+                      child: Text(s is num ? _milhar(s) : '—', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 32, fontWeight: FontWeight.w900, color: _ouro), overflow: TextOverflow.ellipsis),
                     ),
                   ],
                 ),
@@ -692,7 +692,7 @@ class _Previa extends StatelessWidget {
           height: 62,
           alignment: Alignment.center,
           decoration: BoxDecoration(shape: BoxShape.circle, color: cor.withValues(alpha: 0.18), border: Border.all(color: cor, width: 2)),
-          child: Text('${p['valor'] ?? '⭐'}', style: const TextStyle(fontSize: 32)),
+          child: Text('${p['valor'] ?? '⭐'}', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 32)),
         );
       case 'anel':
         final cores = ((p['cores'] as List?) ?? const []).map(_cor).toList();
@@ -755,7 +755,7 @@ class _Previa extends StatelessWidget {
           ),
         );
       default:
-        return Text('${p['valor'] ?? '★'}', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: cor));
+        return Text('${p['valor'] ?? '★'}', style: TextStyle(fontFamily: 'Baloo2', fontSize: 34, fontWeight: FontWeight.w900, color: cor));
     }
   }
 }

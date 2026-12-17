@@ -286,7 +286,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
               flex: 4,
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(rotulo, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white, shadows: [Shadow(color: escuro ? const Color(0xFF7A4300) : Colors.black54, blurRadius: 4, offset: const Offset(0, 1.5))])),
+                child: Text(rotulo, style: TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white, shadows: [Shadow(color: escuro ? const Color(0xFF7A4300) : Colors.black54, blurRadius: 4, offset: const Offset(0, 1.5))])),
               ),
             ),
           ]),

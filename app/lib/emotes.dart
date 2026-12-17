@@ -115,7 +115,7 @@ class EmotesPartidaState extends State<EmotesPartida> {
                       border: Border.all(color: const Color(0xCC9FD0FF), width: Ds.contorno),
                       boxShadow: const [BoxShadow(color: Color(0x88000000), blurRadius: 6, offset: Offset(0, 2))],
                     ),
-                    child: const Text('😀', style: TextStyle(fontSize: 22)),
+                    child: const Text('😀', style: TextStyle(fontFamily: 'Baloo2', fontSize: 22)),
                   ),
                 ),
               ),

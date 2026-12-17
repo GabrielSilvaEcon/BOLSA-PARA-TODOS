@@ -133,7 +133,7 @@ class _ClaReservaState extends State<ClaReserva> {
                       larguraArte: 170,
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Row(children: const [Icon(Icons.workspace_premium_rounded, color: ClaCores.ouro, size: 20), SizedBox(width: 6), Flexible(child: Text('CAPITAL APLICADO', overflow: TextOverflow.ellipsis, style: TextStyle(color: ClaCores.ouro, fontSize: 12, fontWeight: FontWeight.w800)))]),
-                        Text(tcentavos(m['capital'] as num?), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: ClaCores.ouroClaro)),
+                        Text(tcentavos(m['capital'] as num?), style: const TextStyle(fontFamily: 'Baloo2', fontSize: 30, fontWeight: FontWeight.w900, color: ClaCores.ouroClaro)),
                         const SizedBox(height: 8),
                         Row(children: [
                           Expanded(child: _kpi('Disponível para sacar', tcentavos(m['disponivel'] as num?))),

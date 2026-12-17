@@ -121,7 +121,7 @@ class TrofeusGanhos extends StatelessWidget {
           Row(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.emoji_events_rounded, color: Color(0xFFF2B84B), size: 30),
             const SizedBox(width: 6),
-            Text(d == 0 ? '± 0 🏆' : (d > 0 ? '+$d 🏆' : '$d 🏆'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: cor)),
+            Text(d == 0 ? '± 0 🏆' : (d > 0 ? '+$d 🏆' : '$d 🏆'), style: TextStyle(fontFamily: 'Baloo2', fontSize: 24, fontWeight: FontWeight.w900, color: cor)),
           ]),
           Text(
               t['subiu'] == true
@@ -242,7 +242,7 @@ class ResultadoTrofeusTela extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('${dv['nome'] ?? t['divisao'] ?? ''}', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Color.lerp(cor, Colors.white, 0.3))),
+                      Text('${dv['nome'] ?? t['divisao'] ?? ''}', style: TextStyle(fontFamily: 'Baloo2', fontSize: 24, fontWeight: FontWeight.w900, color: Color.lerp(cor, Colors.white, 0.3))),
                       Text(dv['ouro'] == true ? 'Degrau de Ouro: você não desce de liga!' : (prox == null ? 'Liga máxima!' : 'Próxima: ${prox['nome']}'), style: const TextStyle(fontSize: 12.5, color: Color(0xFFD4E2F7))),
                       const SizedBox(height: 8),
                       TweenAnimationBuilder<double>(

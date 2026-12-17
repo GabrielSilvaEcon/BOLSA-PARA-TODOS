@@ -74,7 +74,7 @@ class _ResumoSemanaState extends State<ResumoSemana> with SingleTickerProviderSt
             animation: _c,
             builder: (_, __) {
               final v = _total * Curves.easeOutCubic.transform(_c.value);
-              return Text(ResultadoPartida.moeda(v, sinal: true), style: TextStyle(fontSize: 38, fontWeight: FontWeight.w900, color: cor, shadows: [Shadow(color: cor.withValues(alpha: 0.6), blurRadius: 16)]));
+              return Text(ResultadoPartida.moeda(v, sinal: true), style: TextStyle(fontFamily: 'Baloo2', fontSize: 38, fontWeight: FontWeight.w900, color: cor, shadows: [Shadow(color: cor.withValues(alpha: 0.6), blurRadius: 16)]));
             },
           ),
           const Text('resultado da semana', style: TextStyle(fontSize: 12, color: Colors.white60)),
@@ -94,7 +94,7 @@ class _ResumoSemanaState extends State<ResumoSemana> with SingleTickerProviderSt
 
   Widget _item(String ic, String v, String t) => Expanded(
         child: Column(children: [
-          Text(ic, style: const TextStyle(fontSize: 22)),
+          Text(ic, style: const TextStyle(fontFamily: 'Baloo2', fontSize: 22)),
           FittedBox(child: Text(v, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white))),
           Text(t, style: const TextStyle(fontSize: 12, color: Colors.white60)),
         ]),

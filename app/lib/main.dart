@@ -43,9 +43,9 @@ class TickerHuntersApp extends StatelessWidget {
         pageTransitionsTheme: const PageTransitionsTheme(builders: {TargetPlatform.android: _ComFundo(), TargetPlatform.iOS: _ComFundo()}),
         colorScheme: ColorScheme.fromSeed(seedColor: azul, brightness: Brightness.dark, surface: fundo),
         // mesma letra do app antigo (Source Sans, a fonte padrão do Streamlit)
-        textTheme: GoogleFonts.sourceSans3TextTheme(ThemeData(brightness: Brightness.dark).textTheme),
+        textTheme: temaTitulos(GoogleFonts.sourceSans3TextTheme(ThemeData(brightness: Brightness.dark).textTheme)),
         dialogTheme: const DialogThemeData(
-            titleTextStyle: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white),
+            titleTextStyle: TextStyle(fontFamily: 'Baloo2', fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white),
             contentTextStyle: TextStyle(fontSize: 14, height: 1.3, color: Colors.white),
             insetPadding: EdgeInsets.symmetric(horizontal: 40, vertical: 24)),
       ),
@@ -110,4 +110,14 @@ class FundoApp extends StatelessWidget {
         ),
         child: child,
       );
+}
+
+
+/// Baloo 2: fonte oficial dos títulos (embutida no app).
+TextTheme temaTitulos(TextTheme t) {
+  TextStyle? b(TextStyle? x) => x?.copyWith(fontFamily: 'Baloo2', fontWeight: FontWeight.w800);
+  return t.copyWith(
+    displayLarge: b(t.displayLarge), displayMedium: b(t.displayMedium), displaySmall: b(t.displaySmall),
+    headlineLarge: b(t.headlineLarge), headlineMedium: b(t.headlineMedium), headlineSmall: b(t.headlineSmall),
+    titleLarge: b(t.titleLarge));
 }

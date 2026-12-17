@@ -429,7 +429,7 @@ class _TutorialBattleTelaState extends State<TutorialBattleTela> {
       const SizedBox(height: 16),
       Padding(padding: const EdgeInsets.symmetric(horizontal: 28), child: Text(
         titulo, textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white, height: 1.2),
+        style: const TextStyle(fontFamily: 'Baloo2', fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white, height: 1.2),
       )),
       const SizedBox(height: 10),
       Padding(padding: const EdgeInsets.symmetric(horizontal: 32), child: Text(

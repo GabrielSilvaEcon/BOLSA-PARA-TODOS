@@ -138,7 +138,7 @@ class _BauAnimadoState extends State<BauAnimado> with TickerProviderStateMixin {
                               TextSpan(text: 'Você '),
                               TextSpan(text: 'ganhou!', style: TextStyle(color: Color(0xFF5BF5A0))),
                             ]),
-                            style: TextStyle(
+                            style: TextStyle(fontFamily: 'Baloo2', 
                               fontSize: 30,
                               fontWeight: FontWeight.w900,
                               fontStyle: FontStyle.italic,

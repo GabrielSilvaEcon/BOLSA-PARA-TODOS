@@ -273,7 +273,7 @@ class _BuscaTelaState extends State<BuscaTela> with SingleTickerProviderStateMix
                   Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                     const Icon(Icons.timer_outlined, size: 22, color: Color(0xFF4FC3FF)),
                     const SizedBox(width: 6),
-                    Text(seg, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white, fontFeatures: [FontFeature.tabularFigures()])),
+                    Text(seg, style: const TextStyle(fontFamily: 'Baloo2', fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white, fontFeatures: [FontFeature.tabularFigures()])),
                   ]),
                   if (_seg >= 15 && _t != null && _t!.isActive)
                     const Padding(padding: EdgeInsets.only(top: 4), child: Text('O servidor está lento agora, continuamos tentando…', style: TextStyle(fontSize: 12, color: Color(0xFFB9D0F5)))),
@@ -822,9 +822,9 @@ class _PartidaOnlineTelaState extends State<PartidaOnlineTela> with TickerProvid
         Text('${x['nome']} · $quem', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFFFD66B))),
         const SizedBox(height: 4),
         Row(children: [
-          Expanded(child: Text('$meu', textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: ganhei ? const Color(0xFF26D07C) : Colors.white))),
+          Expanded(child: Text('$meu', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: ganhei ? const Color(0xFF26D07C) : Colors.white))),
           const Text('×', style: TextStyle(color: lilas)),
-          Expanded(child: Text('$dele', textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: perdi ? const Color(0xFFFF6B87) : Colors.white))),
+          Expanded(child: Text('$dele', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: perdi ? const Color(0xFFFF6B87) : Colors.white))),
         ]),
       ]),
     );
@@ -864,7 +864,7 @@ class _PartidaOnlineTelaState extends State<PartidaOnlineTela> with TickerProvid
         if (res == 'vitoria' && !cancelada) Positioned(right: 0, bottom: -10, child: Flutua(child: Image.asset('assets/home/mascote_principal.webp', height: 90))),
       ]),
       const SizedBox(height: 8),
-      Text('Você ${p['eu'] ?? 0} × ${p['op'] ?? 0} ${op['nick'] ?? ''}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)),
+      Text('Você ${p['eu'] ?? 0} × ${p['op'] ?? 0} ${op['nick'] ?? ''}', textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)),
       const SizedBox(height: 6),
       Text(explica, textAlign: TextAlign.center, style: const TextStyle(color: lilas)),
       const SizedBox(height: 14),

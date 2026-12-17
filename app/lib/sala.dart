@@ -189,7 +189,7 @@ class _SalaTelaState extends State<SalaTela> {
         children: [
           const Text('Código da sala', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFFFFE3A3))),
           const SizedBox(height: 4),
-          Text(cod, style: const TextStyle(fontSize: 38, letterSpacing: 6, fontWeight: FontWeight.w900, color: Colors.white)),
+          Text(cod, style: const TextStyle(fontFamily: 'Baloo2', fontSize: 38, letterSpacing: 6, fontWeight: FontWeight.w900, color: Colors.white)),
           if (corrida.isNotEmpty) Text('Partida $corrida', style: const TextStyle(fontSize: 12.5, color: _lila)),
           const SizedBox(height: 8),
           OutlinedButton.icon(

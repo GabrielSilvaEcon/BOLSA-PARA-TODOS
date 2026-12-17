@@ -264,7 +264,7 @@ class _ConquistasCarteiraTelaState extends State<ConquistasCarteiraTela> {
                       height: 52,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(shape: BoxShape.circle, color: cor.withValues(alpha: 0.25), border: Border.all(color: feita ? cor : Colors.white24, width: 2)),
-                      child: feita ? Text('${c['emblema'] ?? '🏅'}', style: const TextStyle(fontSize: 26)) : const Icon(Icons.lock_rounded, color: Colors.white54),
+                      child: feita ? Text('${c['emblema'] ?? '🏅'}', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 26)) : const Icon(Icons.lock_rounded, color: Colors.white54),
                     ),
                     const SizedBox(width: 12),
                     Expanded(

@@ -120,7 +120,7 @@ class _ColecaoTelaState extends State<ColecaoTela> {
           IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
           const Expanded(
             child: Text('COLEÇÃO',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, color: Colors.white, shadows: [Shadow(color: Color(0xCC000000), blurRadius: 6)])),
+                style: TextStyle(fontFamily: 'Baloo2', fontSize: 24, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, color: Colors.white, shadows: [Shadow(color: Color(0xCC000000), blurRadius: 6)])),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -529,7 +529,7 @@ class _DetalheCartaTelaState extends State<DetalheCartaTela> with TickerProvider
                                 border: Border.all(color: Colors.white, width: 2.5),
                                 boxShadow: [BoxShadow(color: cor, blurRadius: 24)],
                               ),
-                              child: Text('NÍVEL ${_c['nivel']}!', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, color: Colors.white)),
+                              child: Text('NÍVEL ${_c['nivel']}!', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 26, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, color: Colors.white)),
                             ),
                           ),
                         ),

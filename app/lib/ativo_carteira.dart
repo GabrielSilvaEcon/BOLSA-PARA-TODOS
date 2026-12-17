@@ -123,14 +123,14 @@ class _AtivoCarteiraState extends State<AtivoCarteira> {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  FittedBox(fit: BoxFit.scaleDown, child: Text(_codigo, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Colors.white))),
+                  FittedBox(fit: BoxFit.scaleDown, child: Text(_codigo, style: const TextStyle(fontFamily: 'Baloo2', fontSize: 28, fontWeight: FontWeight.w900, color: Colors.white))),
                   if (_nome.isNotEmpty) Text(_nome, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: _lila)),
                   const SizedBox(height: 4),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Row(children: [
                       Icon(sobe ? Icons.arrow_drop_up_rounded : Icons.arrow_drop_down_rounded, color: sobe ? _verde : _verm, size: 30),
-                      Text(_rs(_preco), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: sobe ? _verde : _verm)),
+                      Text(_rs(_preco), style: TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: sobe ? _verde : _verm)),
                       if (res != null) Text('  ${res >= 0 ? '+' : ''}${res.toStringAsFixed(2).replaceAll('.', ',')}%', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: sobe ? _verde : _verm)),
                     ]),
                   ),
@@ -210,7 +210,7 @@ class _AtivoCarteiraState extends State<AtivoCarteira> {
                       height: 46,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(color: const Color(0xCC081638), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFF2E6BE0))),
-                      child: Text('$_qtd', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)),
+                      child: Text('$_qtd', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)),
                     ),
                   ),
                   const SizedBox(width: 8),

@@ -43,7 +43,7 @@ Future<bool> setupsProntos(BuildContext context, Api api) async {
       backgroundColor: const Color(0xFF14284F),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: Color(0xFFF7C84A), width: 2)),
       title: const Row(children: [
-        Text('⚠️', style: TextStyle(fontSize: 26)),
+        Text('⚠️', style: TextStyle(fontFamily: 'Baloo2', fontSize: 26)),
         SizedBox(width: 10),
         Expanded(child: Text('Escolha seus setups', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900))),
       ]),
