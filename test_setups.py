@@ -636,107 +636,83 @@ def test_x1_sem_resposta_o_servidor_recusa_na_consulta_de_qualquer_jogador(monke
             assert not OL._row(pid)["dados"]["p"].get("acoes")
 
 
-def test_api_meus_setups_lista_so_o_conquistado_e_equipar_confere_a_propriedade(cli):
+
+def test_api_meus_setups_comeca_com_os_iniciais_e_mostra_os_bloqueados_com_fragmentos(cli):
     from test_api import EU
-    assert cli.get("/setups").json() == {"itens": [], "equipados": [], "limite": 2, "conquistados": 0, "total": 7, "todos_liberados": False}
-    assert cli.post("/setups/equipar", json={"id": "turtle_trading"}).status_code == 400            # ainda não desbloqueou
-    _conquistar(EU, "turtle_trading")
     r = cli.get("/setups").json()
-    assert [i["id"] for i in r["itens"]] == ["turtle_trading"] and r["conquistados"] == 1 and r["total"] == 7 and r["equipados"] == []
-    assert "larry_williams" not in json.dumps(r) and "Minervini" not in json.dumps(r)               # o que não desbloqueou não aparece
-    i = r["itens"][0]
-    assert i["caracteristicas"] and i["indicadores"] and i["regra"]["compra"] and i["assets"]["carta"] == "assets/setups/turtle_trading/carta.jpg" and i["provisorio"]
-    assert cli.post("/setups/equipar", json={"id": "larry_williams"}).status_code == 400
+    assert [i["id"] for i in r["itens"]] == sorted(SU.INICIAIS, key=lambda x: [s["id"] for s in SU.catalogo()].index(x)) and r["conquistados"] == 2 and r["liga"] == 0
+    assert len(r["bloqueados"]) == 5 and all(b["frag"] == 0 and b["custo"] == SU.custo(b["id"]) for b in r["bloqueados"])
+    est = next(b for b in r["bloqueados"] if b["id"] == "estrela_cadente")
+    turtle = next(b for b in r["bloqueados"] if b["id"] == "turtle_trading")
+    assert est["aberto"] and est["custo"] == 20 and not turtle["aberto"] and turtle["liga_nome"] == "Platina" and turtle["custo"] == 250
+    assert r["bloqueados"][0]["id"] == "estrela_cadente"                                               # o que já dá para juntar vem primeiro
+    assert cli.post("/setups/equipar", json={"id": "turtle_trading"}).status_code == 400            # ainda bloqueado
     assert cli.post("/setups/equipar", json={"id": "inventado"}).status_code == 400
-    assert cli.post("/setups/equipar", json={"id": "turtle_trading"}).json()["equipados"] == ["turtle_trading"]
-    assert cli.get("/setups").json()["itens"][0]["equipado"] is True                                  # persistido na conta
-    _conquistar(EU, "martelo")
-    assert cli.post("/setups/equipar", json={"id": "martelo"}).json()["equipados"] == ["turtle_trading", "martelo"]   # o segundo espaço é do padrão de candle
-    _conquistar(EU, "mark_minervini")
-    assert cli.post("/setups/equipar", json={"id": "mark_minervini"}).json()["equipados"] == ["martelo", "mark_minervini"]   # outra estratégia troca a anterior
-    assert cli.post("/setups/desequipar", json={"id": "martelo"}).json()["equipados"] == ["mark_minervini"]
+    assert cli.post("/setups/equipar", json={"id": "setup_classico"}).json()["equipados"] == ["setup_classico"]
+    assert cli.post("/setups/equipar", json={"id": "martelo"}).json()["equipados"] == ["setup_classico", "martelo"]
+    _conquistar(EU, "turtle_trading")
+    assert cli.post("/setups/equipar", json={"id": "turtle_trading"}).json()["equipados"] == ["martelo", "turtle_trading"]   # outra estratégia troca a anterior
     assert cli.get("/setups").json()["conquistados"] == 3
 
 
-def test_api_bau_pode_trazer_setup_uma_vez_so_e_nao_mexe_nas_outras_recompensas(cli, monkeypatch):
+def test_fragmentos_vao_para_o_que_a_liga_abre_e_completar_libera():
+    d = SU.colecao_vazia()
+    r = SU.dar_fragmentos(d, "s1", 4, 0, "bau_raro", AG)
+    assert r["id"] == "estrela_cadente" and r["frag"] == 4 and not r["liberou"]                        # no Bronze só a Estrela Cadente está aberta
+    r = SU.dar_fragmentos(d, "s2", 17, 0, "partida", AG)
+    assert r["liberou"] and "estrela_cadente" in d["itens"] and d["frag"]["estrela_cadente"] == 1     # 21 - 20: a sobra fica para o nível
+    assert SU.tem(d, "estrela_cadente") and not SU.tem(d, "engolfo_alta")
+    r = SU.dar_fragmentos(d, "s3", 2, 0, "partida", AG)
+    assert r["id"] == "estrela_cadente" and not r["liberou"]                                            # nada bloqueado aberto: vai para o nível
+    ids = {SU.dar_fragmentos(d, f"p{k}", 1, 1, "partida", AG)["id"] for k in range(30)}
+    assert ids == {"engolfo_alta", "larry_williams"}                                                     # Prata abre os dois raros
+    assert SU.dar_fragmentos(SU.colecao_vazia(), "x", 3, 0, "p", AG) == SU.dar_fragmentos(SU.colecao_vazia(), "x", 3, 0, "p", AG)   # determinístico
+    assert SU.dar_fragmentos(d, "z", 0, 0, "p", AG) is None
+
+
+def test_quem_ja_usava_um_setup_quando_tudo_era_liberado_fica_com_ele():
+    antigo = {"v": 1, "itens": {}, "equipados": ["turtle_trading", "engolfo_alta"], "est": {"larry_williams": {"ativacoes": 3}, "mark_minervini": {"ativacoes": 0}}}
+    d = SU.normalizar(antigo)
+    assert set(d["itens"]) == {"turtle_trading", "engolfo_alta", "larry_williams"} and d["equipados"] == ["turtle_trading", "engolfo_alta"] and d["mig2"] == 1
+    assert d["itens"]["turtle_trading"]["origem"] == "ja_usava" and not SU.tem(d, "mark_minervini")
+    novo = SU.normalizar({**SU.colecao_vazia(), "equipados": ["turtle_trading"]})                       # já migrado: equipado sem ter não vale
+    assert novo["equipados"] == [] and "turtle_trading" not in novo["itens"]
+
+
+def test_api_bau_da_fragmentos_uma_vez_so_e_nao_mexe_nas_outras_recompensas(cli, monkeypatch):
     import test_api as T
     T._cartas_teste()
-    for tier in SU.CHANCE_BAU:
-        monkeypatch.setitem(SU.CHANCE_BAU, tier, 1.0)
     cli.post("/ticker/tutorial/bau")
     r = cli.post("/loja/bau").json()
     assert r["cartas"] and all(c["tk"] and c["raridade"] for c in r["cartas"])                        # as cartas do baú continuam as mesmas
-    assert r["setup"]["nova"] is True and r["setup"]["id"] in {s["id"] for s in SU.catalogo()}
-    assert r["setup"]["id"] != "setup_classico"                                                        # o brinde do Baú Iniciante já é dela
-    assert cli.get("/setups").json()["conquistados"] == 2                                              # brinde + o do baú, gravados para sempre
+    f = r["fragmentos"]
+    assert f["id"] == "estrela_cadente" and f["n"] in SU.FRAG_BAU.values() and f["nome"] and f["custo"] == 20
     de_novo = cli.post("/loja/bau").json()
-    assert "setup" not in de_novo and "cartas" not in de_novo                                          # o mesmo baú não entrega duas vezes
-    assert cli.get("/setups").json()["conquistados"] == 2
+    assert "fragmentos" not in de_novo and "cartas" not in de_novo                                    # o mesmo baú não entrega duas vezes
 
 
-def test_api_bau_iniciante_traz_o_presente_com_aviso_no_sino_uma_vez_so(cli):
-    import test_api as T
-    T._cartas_teste()
-    t = cli.post("/ticker/tutorial/bau").json()
-    assert t["cartas"] and t["setup"]["id"] == "setup_classico" and t["setup"]["nova"] is True and t["setup"]["equipado"] is True
-    r = cli.get("/setups").json()
-    assert r["equipados"] == ["setup_classico"] and r["conquistados"] == 1                              # já entra equipado
-    avisos = [a for a in cli.get("/alertas").json()["itens"] if "Presente" in a["titulo"]]
-    assert len(avisos) == 1 and "Setup Clássico" in avisos[0]["titulo"] and not avisos[0]["lida"]
-    assert "setup" not in cli.post("/ticker/tutorial/bau").json()                                       # o tutorial não repete o brinde
-    cli.get("/eu")
-    assert len([a for a in cli.get("/alertas").json()["itens"] if "Presente" in a["titulo"]]) == 1      # nem o aviso
-
-
-def test_api_conta_antiga_recebe_o_presente_ao_abrir_o_app_e_conta_nova_espera_o_bau(cli):
-    import battle_dados as BD
-    import banco
-    import seguranca as seg
-    from test_api import EU
-    banco.sis_atualizar_conta("id-" + EU, {"criado_em": seg.iso()})                                      # conta criada agora (o ajudante de teste data as contas de janeiro)
-    cli.get("/eu")
-    assert cli.get("/setups").json()["conquistados"] == 0                                               # ainda no tutorial: o presente vem no Baú Iniciante
-    pes = BD.ler_pessoa(banco, EU)
-    pes["tutorial_concluido"] = True                                                                    # conta antiga: já passou do tutorial
-    BD.gravar_pessoa(banco, EU, pes)
-    cli.get("/eu")
-    r = cli.get("/setups").json()
-    assert [i["id"] for i in r["itens"]] == ["setup_classico"] and r["equipados"] == ["setup_classico"]
-    assert len([a for a in cli.get("/alertas").json()["itens"] if "Presente" in a["titulo"]]) == 1
-    cli.get("/eu")
-    cli.get("/eu")
-    assert cli.get("/setups").json()["conquistados"] == 1 and len([a for a in cli.get("/alertas").json()["itens"] if "Presente" in a["titulo"]]) == 1
-
-
-def test_api_conta_com_mais_de_um_dia_recebe_o_presente_mesmo_sem_ter_feito_o_tutorial(cli):
-    import banco
-    import seguranca as seg
-    from test_api import EU
-    banco.sis_atualizar_conta("id-" + EU, {"criado_em": seg.iso()})                                     # conta criada agora
-    cli.get("/eu")
-    assert cli.get("/setups").json()["conquistados"] == 0                                              # conta nova, tutorial pendente: espera o Baú Iniciante
-    banco.sis_atualizar_conta("id-" + EU, {"criado_em": "2026-01-01T00:00:00.000Z"})                   # a conta existe há meses (veio do app antigo)
-    cli.get("/eu")
-    r = cli.get("/setups").json()
-    assert [i["id"] for i in r["itens"]] == ["setup_classico"] and r["equipados"] == ["setup_classico"]
-    assert len([a for a in cli.get("/alertas").json()["itens"] if "Presente" in a["titulo"]]) == 1
-
-
-def test_presente_nao_toma_o_lugar_de_quem_ja_tem_os_dois_espacos_cheios(cli):
+def test_api_juntar_todos_os_fragmentos_libera_com_aviso_no_sino(cli, monkeypatch):
     import setups_dados as SD
     from test_api import EU
-    _conquistar(EU, "larry_williams", "martelo", equipar=["larry_williams", "martelo"])
-    st = SD.presente_inicial(EU)
-    assert st and st["equipado"] is False                                                                # ganhou a carta, sem tirar ninguém
-    assert SD.ler(EU)["equipados"] == ["larry_williams", "martelo"] and SD.presente_inicial(EU) is None
+    monkeypatch.setitem(SU.CUSTO_FRAG, "comum", 3)
+    assert SD.fragmentos_partida(EU, "p1", 0) is None                                                  # derrota não dá fragmento
+    a = SD.fragmentos_partida(EU, "p1", 1)
+    assert a["n"] == SU.FRAG_VITORIA and not a["liberou"] and SD.fragmentos_partida(EU, "p1", 1) is None   # a mesma partida não repete
+    b = SD.fragmentos_partida(EU, "p2", 0.5)
+    assert b["n"] == SU.FRAG_EMPATE and b["liberou"]
+    assert "estrela_cadente" in [i["id"] for i in cli.get("/setups").json()["itens"]]
+    avisos = [x for x in cli.get("/alertas").json()["itens"] if "LIBERADO" in x["titulo"]]
+    assert len(avisos) == 1 and "Estrela" in avisos[0]["titulo"]
 
 
-def test_presente_de_quem_ja_tinha_o_setup_basico_nao_duplica_nem_avisa(cli):
+def test_api_liga_maior_abre_fragmentos_de_setups_novos(cli):
+    import banco
     import setups_dados as SD
     from test_api import EU
-    _conquistar(EU, "setup_classico")
-    assert SD.presente_inicial(EU) is None and SD.ler(EU)["equipados"] == []
-    assert not [a for a in cli.get("/alertas").json()["itens"] if "Presente" in a["titulo"]]
+    banco.sis_estado_gravar(EU, "trofeus", {"v": 2, "temp": "2026-12", "trade": {"t": 1900, "max": 1900, "n": 1}, "ticker": {"t": 0, "max": 0, "n": 0}, "ids": [], "premios": {}})
+    assert SD.liga(EU) == 3
+    r = cli.get("/setups").json()
+    assert r["liga"] == 3 and all(b["aberto"] for b in r["bloqueados"])                                # Platina: até o Turtle já cai
 
 
 def test_api_se_a_roleta_de_setup_falhar_o_bau_continua_igual(cli, monkeypatch):
@@ -746,7 +722,7 @@ def test_api_se_a_roleta_de_setup_falhar_o_bau_continua_igual(cli, monkeypatch):
     cli.post("/ticker/tutorial/bau")
     monkeypatch.setattr(SD, "recompensa_bau", lambda *a: (_ for _ in ()).throw(RuntimeError("falhou")))
     r = cli.post("/loja/bau").json()
-    assert r["cartas"] and "setup" not in r                                                            # as cartas e as moedas não dependem dos setups
+    assert r["cartas"] and "setup" not in r and "fragmentos" not in r                                  # as cartas e as moedas não dependem dos setups
 
 
 def _solo_ate_ativar(cli, monkeypatch, equipar=("turtle_trading",)):
@@ -883,10 +859,11 @@ def test_liberado_a_coleta_lista_todos_e_o_jogador_so_escolhe_ate_dois(cli, libe
     assert cli.post("/setups/equipar", json={"id": "engolfo_alta"}).json()["equipados"] == ["turtle_trading", "engolfo_alta"]
 
 
-def test_liberado_nao_ha_brinde_nem_aviso_e_o_bau_nao_sorteia_setup(cli, liberado):
+def test_liberado_nao_ha_brinde_nem_aviso_e_o_bau_nao_da_fragmentos(cli, liberado):
     import setups_dados as SD
     from test_api import EU
-    assert SD.presente_inicial(EU) is None and SD.recompensa_bau(EU, "x", "lendario")["setup"] is None
+    r = SD.recompensa_bau(EU, "x", "lendario")
+    assert SD.presente_inicial(EU) is None and r["setup"] is None and r["fragmentos"] is None and SD.fragmentos_partida(EU, "p", 1) is None
     cli.get("/eu")
     assert not [a for a in cli.get("/alertas").json()["itens"] if "Presente" in a["titulo"]]
 
@@ -896,11 +873,11 @@ def test_liberado_o_que_a_pessoa_ja_conquistou_continua_registrado_e_volta_a_val
     from test_api import EU
     _conquistar(EU, "turtle_trading")
     monkeypatch.setattr(SU, "LIBERAR_TODOS", True)
-    assert cli.post("/setups/equipar", json={"id": "martelo"}).status_code == 200
+    assert cli.post("/setups/equipar", json={"id": "engolfo_alta"}).status_code == 200
     assert SD.ler(EU)["itens"].keys() == {"turtle_trading"}                                                           # a coleção por cartas não foi tocada
     monkeypatch.setattr(SU, "LIBERAR_TODOS", False)
     r = cli.get("/setups").json()
-    assert [i["id"] for i in r["itens"]] == ["turtle_trading"] and r["equipados"] == [] and r["todos_liberados"] is False   # sem a carta, o martelo deixa de valer
+    assert "turtle_trading" in [i["id"] for i in r["itens"]] and r["equipados"] == [] and r["todos_liberados"] is False   # sem a carta, o engolfo deixa de valer
 
 
 def test_liberado_a_partida_usa_o_que_o_jogador_escolheu(cli, liberado, monkeypatch):

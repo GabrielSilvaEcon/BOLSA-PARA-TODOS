@@ -1,7 +1,7 @@
 {
   "id": "setup_classico",
   "nome": "Setup Clássico",
-  "raridade": "epica",
+  "raridade": "comum",
   "resumo": "Estratégia tradicional de análise técnica focada na confirmação de tendência.",
   "caracteristicas": [
     "Price Action / Tendência",

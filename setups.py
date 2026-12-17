@@ -432,19 +432,59 @@ def info(setup_id: str) -> dict | None:
 
 # ------------------------------------------------------------------ coleção de uma pessoa
 def colecao_vazia() -> dict:
-    return {"v": 1, "itens": {}, "equipados": [], "ids": [], "log": [], "est": {}, "est_pids": []}
+    return {"v": 1, "itens": {}, "equipados": [], "ids": [], "log": [], "est": {}, "est_pids": [], "frag": {}, "mig2": 1}
 
 
 IDS_MAX, LOG_MAX = 500, 100
 
-# Por enquanto TODOS os setups estão liberados: o jogador só escolhe quais usar (até MAX_EQUIPADOS). A coleção por cartas continua intacta (o que alguém já
-# conquistou fica registrado) e volta a valer, sem mexer em mais nada, trocando esta chave para False.
-LIBERAR_TODOS = True
+# Setups se liberam juntando FRAGMENTOS (baús e partidas online). Cada liga abre os fragmentos de setups novos. True = tudo liberado (desliga o sistema).
+LIBERAR_TODOS = False
+INICIAIS = ("martelo", "setup_classico")                               # todo mundo começa com 1 padrão de candle e 1 estratégia
+CUSTO_FRAG = {"comum": 20, "rara": 50, "epica": 100, "lendaria": 250}   # fragmentos para liberar, pela raridade
+FRAG_BAU = {"comum": 2, "raro": 4, "epico": 8, "lendario": 15}         # fragmentos por baú, pela raridade do baú
+FRAG_VITORIA, FRAG_EMPATE = 2, 1                                       # por partida online
+CHANCE_MAIS_PERTO = 0.5                                                # proteção contra azar: metade das vezes vai para o que está mais perto de liberar
+# liga (0 Bronze .. 5 Lenda) a partir da qual os fragmentos de cada setup começam a cair. Setup novo pode trazer "liga" no setup.json.
+LIGA_SETUP = {"martelo": 0, "setup_classico": 0, "estrela_cadente": 0, "engolfo_alta": 1, "larry_williams": 1, "mark_minervini": 2, "turtle_trading": 3}
 
 
 def tem(doc: dict, setup_id: str) -> bool:
-    """O jogador pode usar este setup? (liberado para todos, ou a carta dele está na coleção.)"""
-    return bool(info(setup_id)) and (LIBERAR_TODOS or setup_id in doc["itens"])
+    """O jogador pode usar este setup? (liberado para todos, inicial, ou já liberado na coleção.)"""
+    return bool(info(setup_id)) and (LIBERAR_TODOS or setup_id in INICIAIS or setup_id in doc["itens"])
+
+
+def liga_de(setup_id: str) -> int:
+    i = info(setup_id) or {}
+    return int(i.get("liga", LIGA_SETUP.get(setup_id, 0)))
+
+
+def custo(setup_id: str) -> int:
+    return CUSTO_FRAG.get((info(setup_id) or {}).get("raridade"), CUSTO_FRAG["comum"])
+
+
+def dar_fragmentos(doc: dict, seed: str, n: int, liga: int, origem: str, agora_iso: str) -> dict | None:
+    """Entrega `n` fragmentos a UM setup que a liga da pessoa já abre. Prioriza os ainda bloqueados (metade das vezes o mais perto de liberar);
+    sem bloqueados, vão para os já liberados (nível visual). Completa o custo → libera. Determinístico pela semente."""
+    if n <= 0:
+        return None
+    abertos = [s["id"] for s in catalogo() if liga_de(s["id"]) <= liga and s["id"] not in INICIAIS]
+    bloq = sorted(x for x in abertos if x not in doc["itens"])
+    pool = bloq or sorted(abertos)
+    if not pool:
+        return None
+    rng = C._rng("frag|" + seed)
+    if bloq and rng.random() < CHANCE_MAIS_PERTO:
+        sid = max(bloq, key=lambda x: (doc["frag"].get(x, 0) / custo(x), x))
+    else:
+        sid = rng.choice(pool)
+    doc["frag"][sid] = int(doc["frag"].get(sid, 0)) + int(n)
+    liberou = False
+    if sid not in doc["itens"] and doc["frag"][sid] >= custo(sid):
+        doc["frag"][sid] -= custo(sid)                                  # o que sobra já conta para o nível
+        conquistar(doc, sid, origem, agora_iso)
+        liberou = True
+    _registrar(doc, "fragmentos", agora_iso, setup=sid, n=int(n), origem=origem)
+    return {"id": sid, "n": int(n), "frag": doc["frag"][sid], "custo": custo(sid), "liberou": liberou}
 MAX_EQUIPADOS = 2      # cada jogador usa 2 setups ao mesmo tempo: 1 padrão de candle (tipo "candle") e 1 estratégia (Larry Williams, Turtle...)
 
 
@@ -457,9 +497,16 @@ def normalizar(doc) -> dict:
     d = colecao_vazia()
     if isinstance(doc, dict) and doc.get("v") == 1:
         d["itens"] = {str(k): dict(v) for k, v in (doc.get("itens") or {}).items() if isinstance(v, dict)}      # o que foi conquistado nunca sai
+        d["frag"] = {str(k): max(0, int(v)) for k, v in (doc.get("frag") or {}).items() if isinstance(v, (int, float)) and info(str(k))}
         bruto = doc.get("equipados")
         if bruto is None:
             bruto = [doc.get("equipado")]                                                                          # formato antigo (um só)
+        if not doc.get("mig2"):        # quando tudo era liberado: quem já usava um setup (equipado ou com ativações) fica com ele para sempre
+            usados = [x for x in (bruto if isinstance(bruto, list) else []) if isinstance(x, str)]
+            usados += [k for k, e in (doc.get("est") or {}).items() if isinstance(e, dict) and int(e.get("ativacoes") or 0) > 0]
+            for x in usados:
+                if info(x) and x not in d["itens"] and x not in INICIAIS:
+                    d["itens"][x] = {"desde": None, "origem": "ja_usava"}
         eqs = []
         for x in bruto if isinstance(bruto, list) else []:
             if tem(d, x) and x not in eqs and _tipo(x) not in [_tipo(e) for e in eqs]:                               # só o que existe e o jogador pode usar, no máximo 1 de cada tipo

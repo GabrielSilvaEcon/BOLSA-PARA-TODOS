@@ -44,12 +44,64 @@ def _visao(s: dict, doc: dict) -> dict:
             "estatisticas": SU.estatisticas(doc, s["id"])}
 
 
+def liga(email: str) -> int:
+    """A liga (0 Bronze .. 5 Lenda) que abre os fragmentos: a maior entre os jogos online, pelos troféus atuais (com piso, quase nunca desce)."""
+    import trofeus as TF
+    try:
+        bruto = banco.sis_estado_ler(email, "trofeus") or {}
+        d = TF.sanear(bruto, str(bruto.get("temp") or ""))[0]
+        return max(TF.divisao(d[j]["t"])["nivel"] for j in TF.JOGOS)
+    except Exception:
+        return 0
+
+
+def _bloqueado(s: dict, doc: dict, lg: int) -> dict:
+    import trofeus as TF
+    lsu = SU.liga_de(s["id"])
+    return {"id": s["id"], "nome": s["nome"], "raridade": s["raridade"], "tipo": s.get("tipo"), "resumo": s.get("resumo"), "cores": s.get("cores"),
+            "arte": s.get("arte"), "frag": int(doc["frag"].get(s["id"], 0)), "custo": SU.custo(s["id"]), "liga": lsu,
+            "liga_nome": TF.DIVISOES[min(lsu, len(TF.DIVISOES) - 1)][1], "aberto": lsu <= lg}
+
+
 def listar(email: str) -> dict:
-    """Tudo liberado: o catálogo inteiro. Com a liberação desligada: só o que ela conquistou (o resto não aparece: nem o nome, nem a regra, só quantos faltam)."""
+    """Os setups que ela pode usar (iniciais + liberados) e os bloqueados, com os fragmentos juntados e a liga que abre cada um."""
     doc = ler(email)
-    itens = [_visao(s, doc) for s in SU.catalogo() if SU.tem(doc, s["id"])]
-    return {"itens": itens, "equipados": doc["equipados"], "limite": SU.MAX_EQUIPADOS, "conquistados": len(itens), "total": len(SU.catalogo()),
-            "todos_liberados": SU.LIBERAR_TODOS}
+    lg = liga(email)
+    itens = [{**_visao(s, doc), "frag": int(doc["frag"].get(s["id"], 0)), "custo": SU.custo(s["id"])} for s in SU.catalogo() if SU.tem(doc, s["id"])]
+    bloq = [_bloqueado(s, doc, lg) for s in SU.catalogo() if not SU.tem(doc, s["id"])]
+    bloq.sort(key=lambda x: (not x["aberto"], x["liga"], -x["frag"] / x["custo"]))
+    return {"itens": itens, "bloqueados": bloq, "equipados": doc["equipados"], "limite": SU.MAX_EQUIPADOS, "conquistados": len(itens), "total": len(SU.catalogo()),
+            "todos_liberados": SU.LIBERAR_TODOS, "liga": lg}
+
+
+def _avisar_liberado(email: str, sid: str) -> None:
+    s = SU.info(sid) or {}
+    try:
+        banco.sis_notif_inserir(email, {"dedup": "setup_liberado|" + sid, "categoria": "sistema", "importancia": "media",
+                                        "titulo": f"🔓 SETUP LIBERADO: {s.get('nome', sid)}!",
+                                        "texto": f"Você juntou todos os fragmentos do {s.get('nome', sid)}. Equipe em Meus Setups e use nas partidas X1!",
+                                        "origem": "fragmentos", "pagina": "setups"})
+    except Exception as e:
+        banco.registrar_erro("setups.liberado_aviso", e)
+
+
+def fragmentos_partida(email: str, pid: str, placar: float) -> dict | None:
+    """Fragmentos de UMA partida online terminada (vitória 2, empate 1, derrota 0). Repetir a mesma partida não entrega de novo."""
+    if SU.LIBERAR_TODOS:
+        return None
+    n = SU.FRAG_VITORIA if placar > 0.5 else (SU.FRAG_EMPATE if placar == 0.5 else 0)
+    if n <= 0:
+        return None
+    doc = ler_para_gravar(email)
+    chave = "frag:" + str(pid)[:60]
+    if chave in doc["ids"]:
+        return None
+    doc["ids"] = (doc["ids"] + [chave])[-SU.IDS_MAX:]
+    r = SU.dar_fragmentos(doc, f"{banco._h_conta(email)}|{pid}", n, liga(email), "partida", CD._agora_iso())
+    gravar(email, doc)
+    if r and r["liberou"]:
+        _avisar_liberado(email, r["id"])
+    return {**r, "nome": (SU.info(r["id"]) or {}).get("nome")} if r else None
 
 
 def registrar_estatistica(email: str, pid: str, linhas: list[dict]) -> bool:
@@ -78,7 +130,7 @@ def desequipar(email: str, setup_id: str) -> dict:
 def presente_inicial(email: str) -> dict | None:
     """Presente de boas-vindas: a carta do setup básico, uma vez só por conta (contas antigas e novas). Já entra equipada se houver espaço.
     Devolve o setup (com nova=True) quando entregou agora, ou None se já tinha sido entregue (ou a pessoa já tinha o setup)."""
-    if SU.LIBERAR_TODOS:                                     # tudo liberado: não há brinde nem aviso de "carta ganha"
+    if SU.LIBERAR_TODOS or SU.INICIAIS:                      # tudo liberado, ou todo mundo já começa com os iniciais: não há brinde nem aviso
         return None
     doc = ler_para_gravar(email)
     if PRESENTE_REF in doc["ids"]:
@@ -104,16 +156,18 @@ def presente_inicial(email: str) -> dict | None:
 
 
 def recompensa_bau(email: str, ref: str, rar_bau: str) -> dict:
-    """Setup de um baú já aberto. Mesmo baú (mesma `ref`) = mesmo resultado, entregue uma vez só. {'ja': bool, 'setup': {...nova: True} | None}"""
-    if SU.LIBERAR_TODOS:                                     # tudo liberado: o baú não sorteia setup (não há o que ganhar)
-        return {"ja": True, "setup": None}
+    """Fragmentos de um baú já aberto. Mesmo baú (mesma `ref`) = mesmo resultado, entregue uma vez só.
+    {'ja': bool, 'fragmentos': {id, nome, n, frag, custo, liberou} | None, 'setup': {...nova: True} se completou e liberou}"""
+    if SU.LIBERAR_TODOS:                                     # tudo liberado: o baú não dá fragmentos (não há o que liberar)
+        return {"ja": True, "setup": None, "fragmentos": None}
     doc = ler_para_gravar(email)
     chave = "bau:" + ref
     if chave in doc["ids"]:
-        return {"ja": True, "setup": None}
-    sid = SU.sortear_do_bau(f"{banco._h_conta(email)}|{ref}", rar_bau, doc, CD.regras()["baus"])
+        return {"ja": True, "setup": None, "fragmentos": None}
     doc["ids"] = (doc["ids"] + [chave])[-SU.IDS_MAX:]
-    if sid:
-        SU.conquistar(doc, sid, "bau_" + rar_bau, CD._agora_iso())
+    r = SU.dar_fragmentos(doc, f"{banco._h_conta(email)}|{ref}", SU.FRAG_BAU.get(rar_bau, SU.FRAG_BAU["comum"]), liga(email), "bau_" + rar_bau, CD._agora_iso())
     gravar(email, doc)
-    return {"ja": False, "setup": {**_visao(SU.info(sid), doc), "nova": True} if sid else None}
+    if r and r["liberou"]:
+        _avisar_liberado(email, r["id"])
+    return {"ja": False, "fragmentos": {**r, "nome": (SU.info(r["id"]) or {}).get("nome")} if r else None,
+            "setup": {**_visao(SU.info(r["id"]), doc), "nova": True} if r and r["liberou"] else None}
