@@ -29,4 +29,15 @@ void main() {
     expect(corDaEntrada(-1), const Color(0xFFFF4D6D));
     expect(corDaEntrada(0), const Color(0xFF4B8BFF));
   });
+
+  test('sequência de acertos: aviso a partir de 2, som sobe até o nível 5 e existe', () {
+    expect(avisoSequencia(0), isNull);
+    expect(avisoSequencia(1), isNull);
+    final sons = [for (final n in [2, 3, 4, 5, 9]) avisoSequencia(n)!.$2];
+    expect(sons, ['seq_2', 'seq_3', 'seq_4', 'seq_5', 'seq_5']);
+    expect(avisoSequencia(9)!.$1, contains('9'));
+    for (final s in sons.toSet()) {
+      expect(File('assets/som/$s.wav').existsSync(), isTrue);
+    }
+  });
 }
