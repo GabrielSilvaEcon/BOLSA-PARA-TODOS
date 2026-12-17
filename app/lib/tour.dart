@@ -48,8 +48,8 @@ const passosTour = <PassoTour>[
     botao: 'Bora!',
   ),
   PassoTour(alvo: 'cab_moedas', titulo: 'Ticker Coins (TC)', texto: 'As moedas do jogo. Você ganha TC com lições, missões e partidas, e troca por itens na Loja.'),
-  PassoTour(alvo: 'home_liga', titulo: 'Seu perfil', texto: 'Toque no seu avatar para ver seu perfil e sua liga. Partidas online valem degraus: vitória sobe 1, derrota desce 1. A cada 5 há um degrau de ouro que te protege. Suba de liga: Bronze, Prata, Ouro... até Lenda!'),
-  PassoTour(alvo: 'home_rank', titulo: 'Ranking do Trade Battle', texto: 'Veja sua liga, seu degrau e sua posição no ranking do Trade Battle.'),
+  PassoTour(alvo: 'home_liga', titulo: 'Seu perfil', texto: 'Toque no seu avatar para ver seu perfil e sua liga. Partidas online valem troféus: vitória dá +30, derrota tira −20. Ao entrar numa liga, você não cai mais dela. Suba de liga: Bronze, Prata, Ouro... até Lenda!'),
+  PassoTour(alvo: 'home_rank', titulo: 'Ranking do Trade Battle', texto: 'Veja sua liga, seus troféus e sua posição no ranking do Trade Battle.'),
   PassoTour(
     secao: true,
     alvo: 'nav_2',

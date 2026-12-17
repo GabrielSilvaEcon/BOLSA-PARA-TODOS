@@ -396,21 +396,23 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
         ),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(dv['ouro'] == true ? 'Degrau de Ouro: você não desce de liga!' : (prox == null ? 'Liga máxima' : 'Próxima: ${prox['nome']}'), style: const TextStyle(fontSize: 11.5, color: Colors.white)),
+            Text(prox == null ? 'Lenda: sem teto!' : 'Faltam ${dv['falta'] ?? 0} 🏆 para ${prox['nome']}', style: const TextStyle(fontSize: 11.5, color: Colors.white)),
             const SizedBox(height: 6),
             AnimatedBuilder(
               animation: _c,
               builder: (ctx, _) {
                 final f = _fase(0.4, 1.0);
                 final delta = (t['delta'] as num?)?.toInt() ?? 0;
-                final nDeg = ((dv['degraus'] as num?) ?? 10).toInt(), deg = ((dv['degrau'] as num?) ?? 1).toInt();
-                final antes = ((deg - delta).clamp(1, nDeg)) / nDeg; // onde a barra estava antes da partida
+                final total = ((t['t'] as num?) ?? 0).toInt();
+                final ini = ((dv['min'] as num?) ?? 0).toInt();
+                final larg = prox == null ? 1200 : (((prox['min'] as num?) ?? (ini + 1)).toInt() - ini);
+                final antes = ((total - delta - ini) / larg).clamp(0.0, 1.0); // onde a barra estava antes da partida
                 final agora = (antes + (pct - antes) * f).clamp(0.0, 1.0);
-                final tro = (deg - delta + delta * f).round().clamp(1, nDeg);
+                final tro = (total - delta + delta * f).round();
                 return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(value: agora, minHeight: 9, backgroundColor: Colors.white12, color: const Color(0xFFF2B84B))),
                   const SizedBox(height: 3),
-                  Text('Degrau $tro / ${dv['degraus'] ?? 10}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
+                  Text('🏆 $tro  (${delta >= 0 ? '+' : ''}$delta)', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
                 ]);
               },
             ),
@@ -458,7 +460,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                   nota: r.pnl == null ? null : 'placar ${ResultadoPartida.moeda(r.pnl!)}'),
               const SizedBox(width: 8),
               if (delta != null)
-                _numero(Icons.shield_rounded, 'DEGRAUS', () {
+                _numero(Icons.emoji_events_rounded, 'TROFÉUS', () {
                   final v = (delta * _fase(0.3, 0.9)).round();
                   return '${v >= 0 ? '+' : ''}$v';
                 }(), delta >= 0 ? const Color(0xFFF2B84B) : const Color(0xFFFF8FA3))

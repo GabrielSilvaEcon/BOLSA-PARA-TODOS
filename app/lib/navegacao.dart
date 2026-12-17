@@ -355,7 +355,7 @@ class EmBreveTela extends StatelessWidget {
 }
 
 
-/// Aba Liga: a torre de degraus da liga do jogador (a mesma tela que abre ao tocar na arena).
+/// Aba Liga: os troféus e a liga do jogador (a mesma tela que abre ao tocar na arena).
 class LigaTela extends StatefulWidget {
   const LigaTela({super.key, required this.api});
   final Api api;
@@ -389,7 +389,7 @@ class _LigaTelaState extends State<LigaTela> {
     if (_t != null) {
       return DivisoesTela(t: _t!, jogo: 'trade', aoJogar: () async {
         await procurarAdversario(context, widget.api);
-        if (mounted) _carregar(); // voltou da partida: degrau e últimos resultados atualizados
+        if (mounted) _carregar(); // voltou da partida: troféus e últimos resultados atualizados
       });
     }
     return Scaffold(

@@ -1,68 +1,82 @@
-"""Degraus, ligas e temporadas dos jogos online (Trade Battle e Ticker Battle) · regras puras, sem banco e sem rede.
+"""Troféus, ligas e temporadas dos jogos online (Trade Battle e Ticker Battle) · regras puras, sem banco e sem rede.
 
-Cada jogo tem os seus degraus. Só partida ONLINE vale degrau (contra o sistema é treino). Vitória sobe 1 degrau, derrota desce 1, empate não muda.
-Cada liga tem 10 degraus e, a cada 5, há um DEGRAU DE OURO (5 e 10): ao chegar nele, a pessoa nunca mais desce abaixo dele na temporada.
-O campo `t` guardado é o degrau absoluto (0 a 59): liga = t // 10, degrau na liga = t % 10 + 1. (O nome do campo vem do tempo dos troféus.)
-Temporada = mês do calendário (horário de Brasília). Na virada, todo mundo volta ao degrau 1 e recebe uma vez o prêmio da MAIOR liga
-alcançada na temporada que acabou.
-Documento por conta: {"temp": "2026-11", "trade": {"t", "max"}, "ticker": {...}, "ids": [...], "premios": {temp: {...}}}
+Cada jogo tem os seus troféus (`t`, sem teto). Só partida ONLINE vale troféu (contra o sistema é treino). Vitória dá ~+30, derrota tira ~-20,
+ajustados pela força do adversário (ganhar de quem tem mais troféus vale mais; perder para ele custa menos). Empate não muda.
+Cada liga começa num número de troféus (DIVISOES); ao entrar numa liga, a pessoa não cai mais abaixo do início dela (piso).
+Temporada = mês do calendário (horário de Brasília). Na virada, quem passou do Ouro volta metade do que tinha acima dele (como no Clash)
+e quem jogou online na temporada recebe uma vez o prêmio da MAIOR liga alcançada nela.
+Documento por conta: {"v": 2, "temp": "2026-11", "trade": {"t", "max", "n"}, "ticker": {...}, "ids": [...], "premios": {temp: {...}}}
+Documentos antigos (v1, `t` = degrau 0..59) são convertidos na leitura para os troféus equivalentes.
 """
 from __future__ import annotations
 
 JOGOS = ("trade", "ticker")
-DEGRAUS_LIGA = 10              # degraus em cada liga
-OURO_A_CADA = 5                # degrau de ouro: o 5 e o 10 de cada liga
+VITORIA, DERROTA = 30, 20       # troféus de uma vitória / derrota contra alguém com os mesmos troféus
+AJUSTE_POR = 40                # a cada 40 troféus de diferença para o adversário, 1 troféu a mais (ou a menos)
+FAIXA_VITORIA = (20, 40)
+FAIXA_DERROTA = (10, 30)
+RESET_ACIMA = 1000             # na virada da temporada, quem passou disto volta metade do que tinha acima
+DEGRAUS_LIGA = 10              # só para converter documentos antigos (degraus por liga)
 IDS_MAX = 300
 ULTIMOS_MAX = 10               # últimos resultados online guardados por jogo (para a tela da liga)
 
-# (id, nome, degrau absoluto onde a liga começa, cor, prêmio em TC no fim da temporada)
+# (id, nome, troféus onde a liga começa, cor, prêmio em TC no fim da temporada)
 DIVISOES = (
     ("bronze", "Bronze", 0, "#E0803A", 10),
-    ("prata", "Prata", 10, "#C0C7D4", 25),
-    ("ouro", "Ouro", 20, "#F2B84B", 50),
-    ("platina", "Platina", 30, "#9FC3E6", 80),
-    ("diamante", "Diamante", 40, "#3D8BFF", 120),
-    ("lenda", "Lenda", 50, "#FFC93C", 200),
+    ("prata", "Prata", 400, "#C0C7D4", 25),
+    ("ouro", "Ouro", 1000, "#F2B84B", 50),
+    ("platina", "Platina", 1800, "#9FC3E6", 80),
+    ("diamante", "Diamante", 2800, "#3D8BFF", 120),
+    ("lenda", "Lenda", 4000, "#FFC93C", 200),
 )
-TOPO = len(DIVISOES) * DEGRAUS_LIGA - 1      # último degrau (59)
+LARGURA_LENDA = 1200           # só para converter degraus antigos da Lenda e desenhar a barra (a Lenda não tem teto)
 PISO_RESET = 0
 
 
-def eh_ouro(t: int) -> bool:
-    return (int(t) % DEGRAUS_LIGA + 1) % OURO_A_CADA == 0
+def _nivel(t: int) -> int:
+    return max(i for i, d in enumerate(DIVISOES) if t >= d[2])
 
 
 def piso(t: int) -> int:
-    """O degrau abaixo do qual a pessoa não desce mais: o último degrau de ouro em que ela já está (ou o 1º degrau)."""
-    t = max(0, min(TOPO, int(t or 0)))
-    return max(0, (t + 1) // OURO_A_CADA * OURO_A_CADA - 1)
+    """Troféus abaixo dos quais a pessoa não desce mais: o início da liga em que ela está."""
+    return DIVISOES[_nivel(max(0, int(t or 0)))][2]
 
 
 def divisao(t: int) -> dict:
-    """A liga e o degrau de quem está no degrau absoluto `t`, com a próxima liga e quantos degraus faltam."""
-    t = max(0, min(TOPO, int(t or 0)))
-    i = t // DEGRAUS_LIGA
+    """A liga de quem tem `t` troféus, com a próxima liga, quantos troféus faltam e o progresso dentro da liga (0..1)."""
+    t = max(0, int(t or 0))
+    i = _nivel(t)
     d = DIVISOES[i]
     prox = DIVISOES[i + 1] if i + 1 < len(DIVISOES) else None
-    deg = t % DEGRAUS_LIGA + 1
-    return {"id": d[0], "nome": d[1], "min": d[2], "cor": d[3], "premio": d[4], "nivel": i,
-            "degrau": deg, "degraus": DEGRAUS_LIGA, "ouro": eh_ouro(t), "piso": piso(t),
+    fim = prox[2] if prox else d[2] + LARGURA_LENDA
+    return {"id": d[0], "nome": d[1], "min": d[2], "cor": d[3], "premio": d[4], "nivel": i, "trofeus": t, "piso": d[2],
             "prox": ({"id": prox[0], "nome": prox[1], "min": prox[2]} if prox else None),
-            "falta": (prox[2] - t) if prox else 0, "pct": round(deg / DEGRAUS_LIGA, 4)}
+            "falta": (prox[2] - t) if prox else 0, "pct": round(min(1.0, (t - d[2]) / (fim - d[2])), 4)}
 
 
 def tabela() -> list[dict]:
-    return [{"id": i, "nome": n, "min": m, "cor": c, "premio": p, "degraus": DEGRAUS_LIGA} for i, n, m, c, p in DIVISOES]
+    return [{"id": i, "nome": n, "min": m, "cor": c, "premio": p} for i, n, m, c, p in DIVISOES]
 
 
 def delta(meus: int, deles: float, placar: float) -> int:
-    """Degraus ganhos (+1), perdidos (-1) ou 0 (empate). `deles` não conta mais (todo mundo vale 1 degrau). Perder no piso não desce."""
-    meus = max(0, min(TOPO, int(meus or 0)))
+    """Troféus ganhos ou perdidos numa partida. Contra quem tem mais troféus, ganhar vale mais e perder custa menos. Perder no piso não desce."""
+    meus = max(0, int(meus or 0))
+    ajuste = round((float(deles if deles is not None else meus) - meus) / AJUSTE_POR)
     if placar > 0.5:
-        return min(1, TOPO - meus)
+        return max(FAIXA_VITORIA[0], min(FAIXA_VITORIA[1], VITORIA + ajuste))
     if placar < 0.5:
-        return -min(1, meus - piso(meus))
+        perde = max(FAIXA_DERROTA[0], min(FAIXA_DERROTA[1], DERROTA - ajuste))
+        return -min(perde, meus - piso(meus))
     return 0
+
+
+def de_degrau(t: int) -> int:
+    """Degrau absoluto antigo (0..59) → troféus equivalentes (o mesmo ponto dentro da mesma liga)."""
+    t = max(0, min(len(DIVISOES) * DEGRAUS_LIGA - 1, int(t or 0)))
+    i, deg = divmod(t, DEGRAUS_LIGA)
+    ini = DIVISOES[i][2]
+    fim = DIVISOES[i + 1][2] if i + 1 < len(DIVISOES) else ini + LARGURA_LENDA
+    return ini + (fim - ini) * deg // DEGRAUS_LIGA
 
 
 def placar_por_posicao(pos: int, n: int) -> float:
@@ -72,7 +86,7 @@ def placar_por_posicao(pos: int, n: int) -> float:
 
 
 def vazio(temp: str) -> dict:
-    return {"temp": temp, "trade": {"t": 0, "max": 0}, "ticker": {"t": 0, "max": 0}, "ids": [], "premios": {}, "h2h": {}}
+    return {"v": 2, "temp": temp, "trade": {"t": 0, "max": 0, "n": 0}, "ticker": {"t": 0, "max": 0, "n": 0}, "ids": [], "premios": {}, "h2h": {}}
 
 
 def sanear(doc: dict | None, temp: str) -> tuple[dict, dict | None]:
@@ -81,7 +95,8 @@ def sanear(doc: dict | None, temp: str) -> tuple[dict, dict | None]:
     d = dict(doc or {})
     if not d.get("temp"):
         return vazio(temp), None
-    out = {"temp": d["temp"], "ids": [str(x) for x in (d.get("ids") or [])][-IDS_MAX:], "premios": dict(d.get("premios") or {})}
+    antigo = d.get("v") != 2                                      # degraus (v1): converte para troféus
+    out = {"v": 2, "temp": d["temp"], "ids": [str(x) for x in (d.get("ids") or [])][-IDS_MAX:], "premios": dict(d.get("premios") or {})}
     for k in ("sem", "sem_ant", "trn", "ult"):                    # semana, semana passada, torneio e última partida
         if isinstance(d.get(k), dict):
             out[k] = dict(d[k])
@@ -90,8 +105,13 @@ def sanear(doc: dict | None, temp: str) -> tuple[dict, dict | None]:
         out["dsd_max"] = float(d["dsd_max"])
     for j in JOGOS:
         g = d.get(j) or {}
-        out[j] = {"t": max(0, int(g.get("t") or 0)), "max": max(0, int(g.get("max") or 0))}
+        t, mx = max(0, int(g.get("t") or 0)), max(0, int(g.get("max") or 0))
+        if antigo:
+            t, mx = de_degrau(t), de_degrau(mx)
+        out[j] = {"t": t, "max": max(mx, t), "n": max(0, int(g.get("n") or (1 if antigo and mx > 0 else 0)))}
         rec = [int(x) for x in (g.get("rec") or []) if isinstance(x, (int, float))][-ULTIMOS_MAX:]
+        if antigo:
+            rec = [VITORIA if x > 0 else (-DERROTA if x < 0 else 0) for x in rec]
         if rec:
             out[j]["rec"] = rec
     if out["temp"] == temp:
@@ -101,8 +121,10 @@ def sanear(doc: dict | None, temp: str) -> tuple[dict, dict | None]:
     for j in JOGOS:
         dv = divisao(out[j]["max"])
         fim["jogos"][j] = {"max": out[j]["max"], "divisao": dv["nome"], "id": dv["id"]}
-        melhor = max(melhor, dv["premio"]) if out[j]["max"] > 0 else melhor
-        out[j] = {"t": 0, "max": 0, **({"rec": out[j]["rec"]} if out[j].get("rec") else {})}   # todo mundo recomeça no degrau 1 (os últimos resultados ficam)
+        melhor = max(melhor, dv["premio"]) if out[j]["n"] > 0 else melhor            # prêmio só para quem jogou online na temporada
+        t = out[j]["t"]
+        t = RESET_ACIMA + (t - RESET_ACIMA) // 2 if t > RESET_ACIMA else t           # volta metade do que tinha acima do Ouro
+        out[j] = {"t": t, "max": t, "n": 0, **({"rec": out[j]["rec"]} if out[j].get("rec") else {})}   # os últimos resultados ficam
     fim["premio"] = melhor
     out["premios"][fim["temp"]] = fim
     out["temp"] = temp
@@ -118,9 +140,10 @@ def registrar(doc: dict, jogo: str, pid: str, meus_deles: float, placar: float) 
         return doc, None
     g = doc[jogo]
     d = delta(g["t"], meus_deles, placar)
-    g["t"] = max(0, min(TOPO, g["t"] + d))
+    g["t"] = max(0, g["t"] + d)
     g["max"] = max(g["max"], g["t"])
-    g["rec"] = (list(g.get("rec") or []) + [d])[-ULTIMOS_MAX:]      # últimas partidas online: +1 subiu, -1 desceu, 0 ficou
+    g["n"] = int(g.get("n") or 0) + 1
+    g["rec"] = (list(g.get("rec") or []) + [d])[-ULTIMOS_MAX:]      # últimas partidas online: troféus ganhos (+) ou perdidos (-)
     doc["ids"] = (doc["ids"] + [pid])[-IDS_MAX:]
     return doc, d
 

@@ -107,7 +107,7 @@ def test_agir_e_idempotente():
 
 
 def test_nivel_do_bot_sobe_com_os_troféus_do_jogador():
-    assert [BOTS.nivel_para(t)["id"] for t in (0, 9, 10, 29, 30, 59)] == ["normal", "normal", "dificil", "dificil", "mestre", "mestre"]
+    assert [BOTS.nivel_para(t)["id"] for t in (0, 399, 400, 1799, 1800, 5000)] == ["normal", "normal", "dificil", "dificil", "mestre", "mestre"]
     b0, b1 = BOTS.novo("abc", 1, 0), BOTS.novo("abc", 1, 1500)
     assert b0["trofeus"] == 0 and b1["trofeus"] == 1500 + BOTS.NIVEL["mestre"]["trofeus"]       # o bot nunca vale menos que o jogador
 
@@ -174,7 +174,7 @@ def test_ranking_de_troféus_tem_jogadores_da_casa_com_pontuacao_baixa(dois, mon
     ana, _ = dois
     for jogo in ("trade", "ticker"):
         r = ana.get(f"/ranking/{jogo}/tela").json()
-        assert r["total"] >= 8 and max(l["valor"] for l in r["linhas"]) <= 260 and all(l["nome"] for l in r["linhas"])
+        assert r["total"] >= 8 and max(l["valor"] for l in r["linhas"]) <= 700 and all(l["nome"] for l in r["linhas"])
         assert ana.get(f"/ranking/{jogo}/tela", params={"filtro": "amigos"}).json()["total"] <= 2     # só amigos de verdade
     monkeypatch.setattr(BOTS, "BOTS_ATIVOS", False)
     assert ana.get("/ranking/trade/tela").json()["total"] <= 2

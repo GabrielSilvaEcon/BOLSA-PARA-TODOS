@@ -188,7 +188,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
             height: w * 1672 / 941,
             child: IgnorePointer(child: Image.asset('assets/home2/fundo_touro_urso.webp', fit: BoxFit.fill)),
           ),
-          // tocar na arena abre a torre de degraus da liga (Divisões)
+          // tocar na arena abre a tela da liga (Divisões)
           Positioned(left: p.x, top: p.y, width: p.larg, height: p.alt, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _tocarArena)),
           // lateral esquerda: Notícias; direita: Mais (Setups, Cenário, Mensagens, Amigos, Torneio) e Perfil
           // Escola do Caçador (tutorial para iniciantes, com partida de treino guiada): sempre à mão para refazer

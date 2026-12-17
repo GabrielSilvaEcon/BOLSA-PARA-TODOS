@@ -421,7 +421,9 @@ def consultar_busca(email: str, agora: float | None = None) -> dict:
 def _partida_com_bot(email: str, pid: str, agora: float) -> dict:
     """Coloca um bot na busca do jogador e começa a partida na hora. Idempotente: se o bot já está lá, só devolve a partida."""
     try:
-        troféus = int((banco.sis_estado_ler(email, "trofeus") or {}).get("trade", {}).get("t") or 0)
+        import trofeus as TF
+        bruto = banco.sis_estado_ler(email, "trofeus") or {}
+        troféus = int(TF.sanear(bruto, str(bruto.get("temp") or ""))[0]["trade"]["t"])     # sanear (sem virar a temporada) converte degraus antigos
     except Exception:
         troféus = 0
     bot = BOTS.novo(pid, int(agora) % 997, troféus)

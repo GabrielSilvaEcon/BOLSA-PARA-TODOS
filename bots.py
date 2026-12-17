@@ -22,8 +22,8 @@ NOMES = ("rafa_trader", "lu.invest", "CarolBull", "pedroh78", "thi_ago", "julian
 # ele conta no ranking. O nível sai dos troféus do jogador (de 0 em diante): quem está melhor enfrenta bot mais forte.
 NIVEIS = (
     {"id": "normal", "nome": "Normal", "acerto": 0.62, "trades": (2, 3), "horizonte": (18, 36), "stop_atr": 3.0, "alvo_r": 1.5, "capital": 0.5, "trofeus": 0, "de": 0},
-    {"id": "dificil", "nome": "Difícil", "acerto": 0.72, "trades": (2, 4), "horizonte": (18, 40), "stop_atr": 3.0, "alvo_r": 1.5, "capital": 0.7, "trofeus": 0, "de": 10},
-    {"id": "mestre", "nome": "Mestre", "acerto": 0.82, "trades": (3, 4), "horizonte": (20, 42), "stop_atr": 3.0, "alvo_r": 1.5, "capital": 0.9, "trofeus": 0, "de": 30},
+    {"id": "dificil", "nome": "Difícil", "acerto": 0.72, "trades": (2, 4), "horizonte": (18, 40), "stop_atr": 3.0, "alvo_r": 1.5, "capital": 0.7, "trofeus": 0, "de": 400},
+    {"id": "mestre", "nome": "Mestre", "acerto": 0.82, "trades": (3, 4), "horizonte": (20, 42), "stop_atr": 3.0, "alvo_r": 1.5, "capital": 0.9, "trofeus": 0, "de": 1800},
 )
 NIVEL = {n["id"]: n for n in NIVEIS}
 
@@ -73,7 +73,7 @@ def semente_de(txt: str) -> int:
     return int(hashlib.sha256(str(txt).encode()).hexdigest()[:8], 16)
 
 
-def fantasmas_do_ranking(jogo: str, temporada: str, dia: int, n: int = 14, teto: int = 14) -> list[dict]:
+def fantasmas_do_ranking(jogo: str, temporada: str, dia: int, n: int = 14, teto: int = 700) -> list[dict]:
     """Jogadores da casa que aparecem nos rankings de troféus (Trade e Ticker) com pontuação baixa: nunca passam de `teto` (meio da Prata) e
     sobem devagar ao longo do mês. Determinístico (mesma temporada = mesmos nomes), sem gravar nada."""
     saida = []
