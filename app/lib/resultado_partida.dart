@@ -1,6 +1,8 @@
 import 'som.dart';
 import 'package:flutter/material.dart';
 
+import 'replay.dart';
+
 import 'package:flutter/services.dart';
 
 import 'animacoes.dart';
@@ -393,6 +395,20 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
             decoration: _neon(const Color(0xFF2E8BFF), canto: 10, brilho: 0.35),
             child: ClipRRect(borderRadius: BorderRadius.circular(6), child: SizedBox(height: 130, width: double.infinity, child: CustomPaint(painter: _Velas(r.velas)))),
           ),
+          if (widget.tela != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  key: const Key('abrir_replay'),
+                  onPressed: () => abrirReplay(context, widget.tela!, titulo: r.ticker == '—' ? '' : r.ticker),
+                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFFC93C), foregroundColor: const Color(0xFF2A1400), padding: const EdgeInsets.symmetric(vertical: 12)),
+                  icon: const Icon(Icons.play_circle_fill_rounded),
+                  label: const Text('VER REPLAY DA PARTIDA', style: TextStyle(fontWeight: FontWeight.w900)),
+                ),
+              ),
+            ),
         ],
         if (total > 0) ...[
           _secao(Icons.format_list_bulleted_rounded, 'SEQUÊNCIA DAS OPERAÇÕES'),
