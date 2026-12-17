@@ -1,0 +1,48 @@
+{
+  "id": "ind_obv",
+  "nome": "OBV",
+  "raridade": "epica",
+  "resumo": "Indicador: volume antes do preço. O OBV soma o volume dos dias de alta e subtrai o dos de baixa. Quando ele bate recorde antes do preço, o dinheiro já está entrando.",
+  "caracteristicas": [
+    "Indicador · Volume antes do preço",
+    "Sinal: O OBV bate recorde de 20 velas e o preço ainda não.",
+    "O OBV soma o volume dos dias de alta e subtrai o dos de baixa. Quando ele bate recorde antes do preço, o dinheiro já está entrando.",
+    "Stop: 1,5 ATR além do candle do sinal; alvo: 2 vezes o risco"
+  ],
+  "indicadores": [
+    "OBV (volume acumulado)"
+  ],
+  "regra": {
+    "compra": "O OBV bate recorde de 20 velas e o preço ainda não.",
+    "venda": "O OBV bate recorde de 20 velas e o preço ainda não."
+  },
+  "saida": "Na perda do stop ou no alvo de 2 para 1.",
+  "cores": {
+    "principal": "#7CFF6B",
+    "brilho": "#FFD76A"
+  },
+  "fonte_regra": "A ativação acontece no candle em que o sinal do indicador aparece, em qualquer ponto do gráfico.",
+  "assets": {
+    "carta": null,
+    "ativacao": null,
+    "moldura": null,
+    "icone": null,
+    "efeitos": []
+  },
+  "tipo": "indicador",
+  "direcao": "ambos",
+  "regiao": "Qualquer região",
+  "subtitulo": "Volume antes do preço",
+  "stop_texto": "1,5 ATR além do candle do sinal",
+  "alvo_texto": "2:1 em relação ao risco",
+  "carta": {
+    "gatilho": "O OBV bate recorde de 20 velas e o preço ainda não.",
+    "stop": "1,5 ATR além do candle",
+    "alvo": "2 vezes o risco (2:1)",
+    "alvo_curto": "Alvo 2:1",
+    "melhor": "O OBV soma o volume dos dias de alta e subtrai o dos de baixa. Quando ele bate recorde antes do preço, o dinheiro já está entrando",
+    "autor": "Indicador técnico",
+    "regiao": "Qualquer",
+    "saida": "Stop ou alvo"
+  }
+}

@@ -13,7 +13,7 @@ GARANTIAS
  · O adversário vê a ativação (nome do setup, sentido e ponto no gráfico), mas não o stop e o alvo, e nunca quem equipou o quê antes de ativar.
 
 ESTADO (`p["setups"]`, JSON puro)
-    equip    {jogador: [até 2 ids de setups equipados], congelados quando a partida começa}      varrido  {jogador: candles fechados já avaliados}
+    equip    {jogador: [até 3 ids de cartas equipadas], congelados quando a partida começa}      varrido  {jogador: candles fechados já avaliados}
     armado   {jogador: {setup: gatilho esperando o preço}}                                    n, ultimo  {jogador: ativações, candle da última}
     regioes  {'rodada|jogador': [regiões de interesse marcadas na estratégia, CONGELADAS no começo do replay]}
     sinais   [{id, jogador, setup, direcao, candle, preco, stop, alvo, motivo, regiao, t, estado, ...}]       evento  {sinal, t_ini, prazo} | None
@@ -39,7 +39,7 @@ ESTADOS_FINAIS = ("aceito", "recusado", "expirado")
 
 # ------------------------------------------------------------------ começo da partida
 def iniciar(jogadores: list[str], equipados: dict) -> dict:
-    """Congela os setups equipados (até 2) de cada jogador no começo da partida. `equipados` já vem validado (só as cartas que a pessoa tem)."""
+    """Congela os setups equipados (até 3) de cada jogador no começo da partida. `equipados` já vem validado (só as cartas que a pessoa tem)."""
     return {"v": 1, "equip": {j: list(equipados.get(j) or []) for j in jogadores}, "varrido": {}, "armado": {}, "n": {}, "ultimo": {}, "sinais": [], "evento": None, "regioes": {}}
 
 

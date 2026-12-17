@@ -1,0 +1,48 @@
+{
+  "id": "ind_mm_cruzamento",
+  "nome": "Cruzamento de Médias",
+  "raridade": "comum",
+  "resumo": "Indicador: tendência começando. Quando a média de 9 cruza a de 21, a direção recente do preço mudou: é o começo de uma tendência.",
+  "caracteristicas": [
+    "Indicador · Tendência começando",
+    "Sinal: A média rápida (9) cruza a lenta (21).",
+    "Quando a média de 9 cruza a de 21, a direção recente do preço mudou: é o começo de uma tendência.",
+    "Stop: 1,5 ATR além do candle do sinal; alvo: 2 vezes o risco"
+  ],
+  "indicadores": [
+    "Médias exponenciais de 9 e 21"
+  ],
+  "regra": {
+    "compra": "A média rápida (9) cruza a lenta (21).",
+    "venda": "A média rápida (9) cruza a lenta (21)."
+  },
+  "saida": "Na perda do stop ou no alvo de 2 para 1.",
+  "cores": {
+    "principal": "#3D8BFF",
+    "brilho": "#FFD76A"
+  },
+  "fonte_regra": "A ativação acontece no candle em que o sinal do indicador aparece, em qualquer ponto do gráfico.",
+  "assets": {
+    "carta": null,
+    "ativacao": null,
+    "moldura": null,
+    "icone": null,
+    "efeitos": []
+  },
+  "tipo": "indicador",
+  "direcao": "ambos",
+  "regiao": "Qualquer região",
+  "subtitulo": "Tendência começando",
+  "stop_texto": "1,5 ATR além do candle do sinal",
+  "alvo_texto": "2:1 em relação ao risco",
+  "carta": {
+    "gatilho": "A média rápida (9) cruza a lenta (21).",
+    "stop": "1,5 ATR além do candle",
+    "alvo": "2 vezes o risco (2:1)",
+    "alvo_curto": "Alvo 2:1",
+    "melhor": "Quando a média de 9 cruza a de 21, a direção recente do preço mudou: é o começo de uma tendência.",
+    "autor": "Indicador técnico",
+    "regiao": "Qualquer",
+    "saida": "Stop ou alvo"
+  }
+}

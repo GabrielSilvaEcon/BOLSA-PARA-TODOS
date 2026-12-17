@@ -1,0 +1,48 @@
+{
+  "id": "ind_volume",
+  "nome": "Volume Clímax",
+  "raridade": "rara",
+  "resumo": "Indicador: exaustão do movimento. Um volume gigante no fim de um movimento costuma ser pânico ou euforia: os últimos entraram e o movimento perde combustível.",
+  "caracteristicas": [
+    "Indicador · Exaustão do movimento",
+    "Sinal: Volume 3× acima do normal depois de 5 velas no mesmo sentido.",
+    "Um volume gigante no fim de um movimento costuma ser pânico ou euforia: os últimos entraram e o movimento perde combustível.",
+    "Stop: 1,5 ATR além do candle do sinal; alvo: 2 vezes o risco"
+  ],
+  "indicadores": [
+    "Volume e média de volume de 20 velas"
+  ],
+  "regra": {
+    "compra": "Volume 3× acima do normal depois de 5 velas no mesmo sentido.",
+    "venda": "Volume 3× acima do normal depois de 5 velas no mesmo sentido."
+  },
+  "saida": "Na perda do stop ou no alvo de 2 para 1.",
+  "cores": {
+    "principal": "#FF8A3D",
+    "brilho": "#FFD76A"
+  },
+  "fonte_regra": "A ativação acontece no candle em que o sinal do indicador aparece, em qualquer ponto do gráfico.",
+  "assets": {
+    "carta": null,
+    "ativacao": null,
+    "moldura": null,
+    "icone": null,
+    "efeitos": []
+  },
+  "tipo": "indicador",
+  "direcao": "ambos",
+  "regiao": "Qualquer região",
+  "subtitulo": "Exaustão do movimento",
+  "stop_texto": "1,5 ATR além do candle do sinal",
+  "alvo_texto": "2:1 em relação ao risco",
+  "carta": {
+    "gatilho": "Volume 3× acima do normal depois de 5 velas no mesmo sentido.",
+    "stop": "1,5 ATR além do candle",
+    "alvo": "2 vezes o risco (2:1)",
+    "alvo_curto": "Alvo 2:1",
+    "melhor": "Um volume gigante no fim de um movimento costuma ser pânico ou euforia: os últimos entraram e o movimento perde combustível.",
+    "autor": "Indicador técnico",
+    "regiao": "Qualquer",
+    "saida": "Stop ou alvo"
+  }
+}

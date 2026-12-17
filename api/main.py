@@ -2196,7 +2196,7 @@ def sala_desistir(pid: str, q: Quem = Depends(quem)) -> dict:
 # ------------------------------------------------------------------ Setups colecionáveis (Meus Setups)
 @app.get("/setups")
 def setups_listar(q: Quem = Depends(quem)) -> dict:
-    """As cartas de setup que a pessoa tem, os equipados (até 2) e quantos faltam. O que ela não desbloqueou não aparece."""
+    """As cartas de setup que a pessoa tem, os equipados (até 3) e quantos faltam. O que ela não desbloqueou não aparece."""
     import setups_dados as SD
     return SD.listar(q.email)
 
@@ -2207,7 +2207,7 @@ class EquiparSetup(BaseModel):
 
 @app.post("/setups/equipar")
 def setups_equipar(b: EquiparSetup, q: Quem = Depends(quem)) -> dict:
-    """Equipa um setup para as partidas X1 (até 2 ao mesmo tempo). Só quem tem a carta; a conferência é do servidor."""
+    """Equipa um setup para as partidas X1 (até 3, um de cada tipo). Só quem tem a carta; a conferência é do servidor."""
     import setups as SU
     import setups_dados as SD
     try:

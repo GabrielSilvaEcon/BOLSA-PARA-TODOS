@@ -1,7 +1,7 @@
 """Setups colecionáveis · leitura e gravação no banco e ligação com os baús e com a partida X1.
 
 - Coleção de cada pessoa: banco.sis_estado (chave CH_COLECAO), separada da coleção de cartas. Toda mudança passa pelas regras de setups.py.
-- O que foi conquistado fica para sempre; só se equipa o setup cuja carta a pessoa tem. Os setups equipados (até 2) valem sozinhos nas partidas X1 (congelados no começo).
+- O que foi conquistado fica para sempre; só se equipa o setup cuja carta a pessoa tem. Os setups equipados (até 3) valem sozinhos nas partidas X1 (congelados no começo).
 - Baús: a roleta do setup é uma rolagem à parte (setups.sortear_do_bau), pelo mesmo ponto onde as cartas do baú já são entregues.
 """
 from __future__ import annotations
@@ -34,7 +34,7 @@ def gravar(email: str, doc: dict) -> None:
 
 
 def equipados(email: str) -> list[str]:
-    """Os setups equipados (até 2), já conferidos contra as cartas que a pessoa realmente tem (a conferência é de `normalizar`)."""
+    """Os setups equipados (até 3), já conferidos contra as cartas que a pessoa realmente tem (a conferência é de `normalizar`)."""
     return ler(email)["equipados"]
 
 

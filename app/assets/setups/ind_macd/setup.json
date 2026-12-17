@@ -1,0 +1,48 @@
+{
+  "id": "ind_macd",
+  "nome": "MACD",
+  "raridade": "epica",
+  "resumo": "Indicador: divergência: força acabando. Se o preço sobe para um topo novo mas o MACD fica mais baixo, a alta está perdendo força: é a divergência.",
+  "caracteristicas": [
+    "Indicador · Divergência: força acabando",
+    "Sinal: O preço faz topo novo e o MACD não acompanha (ou fundo).",
+    "Se o preço sobe para um topo novo mas o MACD fica mais baixo, a alta está perdendo força: é a divergência.",
+    "Stop: 1,5 ATR além do candle do sinal; alvo: 2 vezes o risco"
+  ],
+  "indicadores": [
+    "MACD (12, 26)"
+  ],
+  "regra": {
+    "compra": "O preço faz topo novo e o MACD não acompanha (ou fundo).",
+    "venda": "O preço faz topo novo e o MACD não acompanha (ou fundo)."
+  },
+  "saida": "Na perda do stop ou no alvo de 2 para 1.",
+  "cores": {
+    "principal": "#FF5C8A",
+    "brilho": "#FFD76A"
+  },
+  "fonte_regra": "A ativação acontece no candle em que o sinal do indicador aparece, em qualquer ponto do gráfico.",
+  "assets": {
+    "carta": null,
+    "ativacao": null,
+    "moldura": null,
+    "icone": null,
+    "efeitos": []
+  },
+  "tipo": "indicador",
+  "direcao": "ambos",
+  "regiao": "Qualquer região",
+  "subtitulo": "Divergência: força acabando",
+  "stop_texto": "1,5 ATR além do candle do sinal",
+  "alvo_texto": "2:1 em relação ao risco",
+  "carta": {
+    "gatilho": "O preço faz topo novo e o MACD não acompanha (ou fundo).",
+    "stop": "1,5 ATR além do candle",
+    "alvo": "2 vezes o risco (2:1)",
+    "alvo_curto": "Alvo 2:1",
+    "melhor": "Se o preço sobe para um topo novo mas o MACD fica mais baixo, a alta está perdendo força: é a divergência.",
+    "autor": "Indicador técnico",
+    "regiao": "Qualquer",
+    "saida": "Stop ou alvo"
+  }
+}

@@ -22,6 +22,7 @@ import os
 
 import cartas as C
 import cartas_catalogo as CAT
+import indicadores_cartas as IC
 
 PASTA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "app", "assets", "setups")
 # Textos da carta (setup.json > "carta"): tamanho máximo de cada um, para caberem nos painéis da arte.
@@ -566,7 +567,7 @@ def _detectar_padrao(setup_id: str, v: list[dict], regioes: list[dict] | None) -
             "motivo": f"{spec['nome']} formado" + (f" na {ROTULO_REGIAO[reg['tipo']]} que você marcou." if reg else " no gráfico.")}
 
 
-DETECTORES = {"setup_classico": _classico, "turtle_trading": _turtle, "larry_williams": _larry, "mark_minervini": _minervini}
+DETECTORES = {"setup_classico": _classico, "turtle_trading": _turtle, "larry_williams": _larry, "mark_minervini": _minervini, **IC.DETECTORES}
 
 
 def detectar(setup_id: str, fechados: list[dict], regioes: list[dict] | None = None) -> dict | None:
@@ -637,7 +638,7 @@ IDS_MAX, LOG_MAX = 500, 100
 
 # Setups se liberam juntando FRAGMENTOS (baús e partidas online). Cada liga abre os fragmentos de setups novos. True = tudo liberado (desliga o sistema).
 LIBERAR_TODOS = False
-INICIAIS = ("martelo", "setup_classico")                               # todo mundo começa com 1 padrão de candle e 1 estratégia
+INICIAIS = ("martelo", "setup_classico", "ind_mm_cruzamento")                               # todo mundo começa com 1 padrão de candle, 1 estratégia e 1 indicador
 CUSTO_FRAG = {"comum": 20, "rara": 50, "epica": 100, "lendaria": 250}   # fragmentos para liberar, pela raridade
 FRAG_BAU = 5                                                           # fragmentos por baú (o baú tem uma raridade só)
 FRAG_VITORIA, FRAG_EMPATE = 2, 1                                       # por partida online
@@ -646,7 +647,10 @@ CHANCE_MAIS_PERTO = 0.5                                                # proteç
 LIGA_SETUP = {"martelo": 0, "setup_classico": 0, "estrela_cadente": 0, "martelo_invertido": 0, "enforcado": 0,
               "engolfo_alta": 1, "engolfo_baixa": 1, "penetracao": 1, "nuvem_negra": 1, "larry_williams": 1,
               "harami_alta": 2, "estrela_manha": 2, "estrela_noite": 2, "mark_minervini": 2,
-              "turtle_trading": 3, "tres_soldados": 4, "tres_corvos": 4}
+              "turtle_trading": 3, "tres_soldados": 4, "tres_corvos": 4,
+              # indicadores
+              "ind_mm_cruzamento": 0, "ind_ifr": 0, "ind_tendencia": 1, "ind_vwap": 1, "ind_volume": 2, "ind_adx": 2,
+              "ind_macd": 3, "ind_obv": 3, "ind_ichimoku": 4, "ind_fibonacci": 4, "ind_poc": 5}
 
 
 def tem(doc: dict, setup_id: str) -> bool:
@@ -716,12 +720,13 @@ def dar_fragmentos(doc: dict, seed: str, n: int, liga: int, origem: str, agora_i
     alvo = custo(sid) if sid not in doc["itens"] and sid not in INICIAIS else custo_nivel(sid, nv)
     return {"id": sid, "n": int(n), "frag": doc["frag"][sid], "custo": alvo or 0, "liberou": liberou,
             "nivel": nv, "subiu_nivel": subiu > 0, "dono": tem(doc, sid)}
-MAX_EQUIPADOS = 2      # cada jogador usa 2 setups ao mesmo tempo: 1 padrão de candle (tipo "candle") e 1 estratégia (Larry Williams, Turtle...)
+MAX_EQUIPADOS = 3      # cada jogador usa 3 cartas ao mesmo tempo: 1 padrão de candle, 1 estratégia (Larry Williams, Turtle...) e 1 indicador
 
 
 def _tipo(setup_id: str) -> str:
     i = info(setup_id)
-    return "candle" if i and i.get("tipo") == "candle" else "estrategia"
+    t = (i or {}).get("tipo")
+    return t if t in ("candle", "indicador") else "estrategia"
 
 
 def normalizar(doc) -> dict:
@@ -834,7 +839,7 @@ def conquistar(doc: dict, setup_id: str, origem: str, agora_iso: str) -> bool:
 
 
 def equipar(doc: dict, setup_id: str, agora_iso: str) -> dict:
-    """Equipa um setup que a pessoa pode usar. Cada jogador leva 1 padrão de candle e 1 estratégia: equipar outro do mesmo tipo TROCA o anterior."""
+    """Equipa um setup que a pessoa pode usar. Cada jogador leva 1 padrão de candle, 1 estratégia e 1 indicador: equipar outro do mesmo tipo TROCA o anterior."""
     if not info(setup_id):
         raise ErroSetup("Setup desconhecido.")
     if not tem(doc, setup_id):

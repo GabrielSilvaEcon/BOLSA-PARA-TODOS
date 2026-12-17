@@ -1,0 +1,48 @@
+{
+  "id": "ind_tendencia",
+  "nome": "Linha de Tendência",
+  "raridade": "comum",
+  "resumo": "Indicador: rompimento da lta ou ltb. Fundos cada vez mais altos formam a LTA. Quando o preço fecha abaixo dela, a sequência quebrou e a alta pode acabar.",
+  "caracteristicas": [
+    "Indicador · Rompimento da LTA ou LTB",
+    "Sinal: O preço fecha do outro lado da linha que liga 2 fundos (ou 2 topos).",
+    "Fundos cada vez mais altos formam a LTA. Quando o preço fecha abaixo dela, a sequência quebrou e a alta pode acabar.",
+    "Stop: 1,5 ATR além do candle do sinal; alvo: 2 vezes o risco"
+  ],
+  "indicadores": [
+    "Linha ligando os 2 últimos fundos subindo (LTA) ou topos descendo (LTB)"
+  ],
+  "regra": {
+    "compra": "O preço fecha do outro lado da linha que liga 2 fundos (ou 2 topos).",
+    "venda": "O preço fecha do outro lado da linha que liga 2 fundos (ou 2 topos)."
+  },
+  "saida": "Na perda do stop ou no alvo de 2 para 1.",
+  "cores": {
+    "principal": "#2EE59D",
+    "brilho": "#FFD76A"
+  },
+  "fonte_regra": "A ativação acontece no candle em que o sinal do indicador aparece, em qualquer ponto do gráfico.",
+  "assets": {
+    "carta": null,
+    "ativacao": null,
+    "moldura": null,
+    "icone": null,
+    "efeitos": []
+  },
+  "tipo": "indicador",
+  "direcao": "ambos",
+  "regiao": "Qualquer região",
+  "subtitulo": "Rompimento da LTA ou LTB",
+  "stop_texto": "1,5 ATR além do candle do sinal",
+  "alvo_texto": "2:1 em relação ao risco",
+  "carta": {
+    "gatilho": "O preço fecha do outro lado da linha que liga 2 fundos (ou 2 topos).",
+    "stop": "1,5 ATR além do candle",
+    "alvo": "2 vezes o risco (2:1)",
+    "alvo_curto": "Alvo 2:1",
+    "melhor": "Fundos cada vez mais altos formam a LTA. Quando o preço fecha abaixo dela, a sequência quebrou e a alta pode acabar.",
+    "autor": "Indicador técnico",
+    "regiao": "Qualquer",
+    "saida": "Stop ou alvo"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "id": "ind_adx",
+  "nome": "ADX",
+  "raridade": "rara",
+  "resumo": "Indicador: tendência ganhando força. O ADX não diz o lado, diz a FORÇA. Acima de 25 o mercado saiu da lateralidade e entrou numa tendência de verdade.",
+  "caracteristicas": [
+    "Indicador · Tendência ganhando força",
+    "Sinal: O ADX passa de 25; o +DI e o -DI dizem o lado.",
+    "O ADX não diz o lado, diz a FORÇA. Acima de 25 o mercado saiu da lateralidade e entrou numa tendência de verdade.",
+    "Stop: 1,5 ATR além do candle do sinal; alvo: 2 vezes o risco"
+  ],
+  "indicadores": [
+    "ADX, +DI e -DI de 14"
+  ],
+  "regra": {
+    "compra": "O ADX passa de 25; o +DI e o -DI dizem o lado.",
+    "venda": "O ADX passa de 25; o +DI e o -DI dizem o lado."
+  },
+  "saida": "Na perda do stop ou no alvo de 2 para 1.",
+  "cores": {
+    "principal": "#4FD8FF",
+    "brilho": "#FFD76A"
+  },
+  "fonte_regra": "A ativação acontece no candle em que o sinal do indicador aparece, em qualquer ponto do gráfico.",
+  "assets": {
+    "carta": null,
+    "ativacao": null,
+    "moldura": null,
+    "icone": null,
+    "efeitos": []
+  },
+  "tipo": "indicador",
+  "direcao": "ambos",
+  "regiao": "Qualquer região",
+  "subtitulo": "Tendência ganhando força",
+  "stop_texto": "1,5 ATR além do candle do sinal",
+  "alvo_texto": "2:1 em relação ao risco",
+  "carta": {
+    "gatilho": "O ADX passa de 25; o +DI e o -DI dizem o lado.",
+    "stop": "1,5 ATR além do candle",
+    "alvo": "2 vezes o risco (2:1)",
+    "alvo_curto": "Alvo 2:1",
+    "melhor": "O ADX não diz o lado, diz a FORÇA. Acima de 25 o mercado saiu da lateralidade e entrou numa tendência de verdade.",
+    "autor": "Indicador técnico",
+    "regiao": "Qualquer",
+    "saida": "Stop ou alvo"
+  }
+}
