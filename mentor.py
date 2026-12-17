@@ -104,9 +104,158 @@ def _achados_op(t: dict, rep: list[dict], est: dict, linhas_romp: list[float]) -
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------
+# leitura do gráfico NO MOMENTO da entrada (só velas anteriores à vela da entrada: nada do futuro entra na nota)
+# ------------------------------------------------------------------------------------------------------------------------------------
+MIN_VELAS = 15
+LIM_INCL = 0.8     # inclinação mínima da média (em amplitudes médias de vela, em 5 velas) para chamar de tendência
+
+
+def _sma(xs: list[float], n: int) -> float | None:
+    return sum(xs[-n:]) / n if len(xs) >= n else None
+
+
+def contexto(velas: list[dict]) -> dict | None:
+    """Fatos do gráfico até aqui. None quando há poucas velas para uma leitura honesta."""
+    if len(velas) < MIN_VELAS:
+        return None
+    c = [float(v["c"]) for v in velas]
+    n = min(20, len(velas))
+    ult, ant = velas[-n // 2:], velas[-n:-n // 2]
+    mm = _sma(c, n)
+    mm_antes = sum(c[-n - 5:-5]) / n if len(c) >= n + 5 else None
+    amp = sum(v["h"] - v["l"] for v in velas[-14:]) / min(14, len(velas)) or 1e-9
+    incl = (mm - mm_antes) / amp if mm_antes else 0.0          # quanto a média andou em 5 velas, medido em "velas médias"
+    topo_sobe = max(v["h"] for v in ult) > max(v["h"] for v in ant)
+    fundo_sobe = min(v["l"] for v in ult) > min(v["l"] for v in ant)
+    topo_cai = max(v["h"] for v in ult) < max(v["h"] for v in ant)
+    fundo_cai = min(v["l"] for v in ult) < min(v["l"] for v in ant)
+    if topo_sobe and fundo_sobe and incl > LIM_INCL:
+        tend = "alta"
+    elif topo_cai and fundo_cai and incl < -LIM_INCL:
+        tend = "baixa"
+    else:
+        tend = "lateral"
+    vols = [float(v.get("v") or 0) for v in velas[-n:]]
+    vmed = sum(vols[:-1]) / max(1, len(vols) - 1)
+    vrel = (vols[-1] / vmed) if vmed > 0 else None
+    seq, cor = 0, None
+    for v in reversed(velas):
+        k = "alta" if v["c"] > v["o"] else ("baixa" if v["c"] < v["o"] else None)
+        if k is None or (cor and k != cor):
+            break
+        cor, seq = k, seq + 1
+    janela = velas[-n:]
+    return {"tendencia": tend, "media": mm, "acima_media": c[-1] > mm, "amplitude": amp, "vol_rel": vrel,
+            "seq": seq, "seq_dir": cor, "seq_mov": abs(c[-1] - float(velas[-seq]["o"])) if seq else 0.0,
+            "topo": max(v["h"] for v in janela), "fundo": min(v["l"] for v in janela), "n": len(velas)}
+
+
+_NOME_TEND = {"alta": "de alta (topos e fundos subindo, média inclinada para cima)", "baixa": "de baixa (topos e fundos caindo, média inclinada para baixo)",
+              "lateral": "sem tendência clara (preço andando de lado)"}
+
+
+def _achados_contexto(t: dict, ctx: dict | None, est: dict) -> tuple[list[dict], dict]:
+    """Achados da DECISÃO de entrar, com o que estava na tela. Devolve (achados, resumo para a tela)."""
+    n = t.get("n", 1)
+    if ctx is None:
+        return [], {"op": n, "suficiente": False, "texto": f"Operação {n}: poucas velas antes da entrada para ler o gráfico com segurança."}
+    alta = t["direcao"] == "alta"
+    e = float(t["entrada"])
+    amp = ctx["amplitude"]
+    out = []
+    tend = ctx["tendencia"]
+    if tend != "lateral":
+        if (tend == "alta") == alta:
+            out.append({"id": "a_favor_tendencia", "neg": False, "op": n, "prova": f"Quando você entrou, o gráfico estava {_NOME_TEND[tend]} e a operação {n} foi a favor."})
+        else:
+            out.append({"id": "contra_tendencia", "neg": True, "op": n,
+                        "prova": f"Quando você entrou, o gráfico estava {_NOME_TEND[tend]}, mas a operação {n} foi {'de compra' if alta else 'de venda'}."})
+    niveis = (est.get("marcas") or {}).get("niveis") or []
+    sup = [float(x["preco"]) for x in niveis if x.get("papel") == "suporte" and x.get("preco") is not None]
+    res = [float(x["preco"]) for x in niveis if x.get("papel") == "resistencia" and x.get("preco") is not None]
+    marcado = bool(sup if not alta else res)
+    teto = min([r for r in res if r >= e], default=None) if alta else None
+    piso = max([s for s in sup if s <= e], default=None) if not alta else None
+    if alta and teto is None and tend == "lateral":
+        teto = ctx["topo"] if ctx["topo"] >= e else None
+    if not alta and piso is None and tend == "lateral":
+        piso = ctx["fundo"] if ctx["fundo"] <= e else None
+    rompe = est.get("tipo") == "rompimento"
+    if alta and teto is not None and 0 <= teto - e < 0.5 * amp and not rompe:
+        out.append({"id": "colado_barreira", "neg": True, "op": n,
+                    "prova": f"Você comprou em {_f(e)}, logo abaixo de {'a resistência que você marcou' if marcado else 'o topo recente'} em {_f(teto)}: pouco espaço até o preço encontrar vendedores."})
+    if not alta and piso is not None and 0 <= e - piso < 0.5 * amp and not rompe:
+        out.append({"id": "colado_barreira", "neg": True, "op": n,
+                    "prova": f"Você vendeu em {_f(e)}, logo acima de {'o suporte que você marcou' if marcado else 'o fundo recente'} em {_f(piso)}: pouco espaço até o preço encontrar compradores."})
+    stop = t.get("stop_ini", t.get("stop"))
+    if alta and sup and stop is not None:
+        s = max([x for x in sup if x <= e], default=None)
+        if s is not None and e - s <= 1.0 * amp and stop < s:
+            out.append({"id": "perto_apoio", "neg": False, "op": n, "prova": f"Comprou em {_f(e)}, perto do suporte em {_f(s)}, com o stop abaixo dele ({_f(stop)})."})
+    if not alta and res and stop is not None:
+        r = min([x for x in res if x >= e], default=None)
+        if r is not None and r - e <= 1.0 * amp and stop > r:
+            out.append({"id": "perto_apoio", "neg": False, "op": n, "prova": f"Vendeu em {_f(e)}, perto da resistência em {_f(r)}, com o stop acima dela ({_f(stop)})."})
+    vr = ctx["vol_rel"]
+    if rompe and vr is not None:
+        if vr < 0.7:
+            out.append({"id": "sem_volume", "neg": True, "op": n, "prova": f"No rompimento, o volume da última vela antes da entrada era {_f(vr * 100, 0)}% da média: pouca força confirmando."})
+        elif vr >= 1.5:
+            out.append({"id": "com_volume", "neg": False, "op": n, "prova": f"O volume antes da entrada estava {_f(vr, 1)} vezes acima da média: o movimento tinha força."})
+    if ctx["seq"] >= 5 and ctx["seq_dir"] == t["direcao"] and ctx["seq_mov"] > 3 * amp:
+        out.append({"id": "esticado", "neg": True, "op": n,
+                    "prova": f"Antes da entrada houve {ctx['seq']} velas seguidas {'de alta' if alta else 'de baixa'}: o movimento já estava esticado e costuma respirar."})
+    txt = f"Operação {n}: gráfico {_NOME_TEND[tend]}, preço {'acima' if ctx['acima_media'] else 'abaixo'} da média de {_f(ctx['media'])}"
+    if vr is not None:
+        txt += f", volume {_f(vr * 100, 0)}% da média"
+    return out, {"op": n, "suficiente": True, "tendencia": tend, "texto": txt + "."}
+
+
+def _fora(rep: list[dict], ant: list[dict], trades: list[dict]) -> dict | None:
+    """Primeiro rompimento com volume, a favor da tendência, num momento SEM operação aberta. Só aprendizado: não entra em nota nem em tag."""
+    aberto = set()
+    for t in trades:
+        a, b = t.get("i_entrada"), t.get("i_saida")
+        if a is not None:
+            aberto.update(range(a, (b if b is not None else len(rep) - 1) + 1))
+    for k in range(len(rep)):
+        if k in aberto:
+            continue
+        ctx = contexto(ant + rep[:k])
+        if not ctx or ctx["tendencia"] == "lateral" or ctx["vol_rel"] is None:
+            continue
+        v = rep[k]
+        vols = [float(x.get("v") or 0) for x in (ant + rep[:k])[-19:]]
+        m = sum(vols) / len(vols) if vols else 0
+        if m <= 0 or float(v.get("v") or 0) < 1.5 * m:
+            continue
+        if ctx["tendencia"] == "alta" and v["c"] > ctx["topo"]:
+            return {"vela": k + 1, "texto": f"Na vela {k + 1}, o preço rompeu o topo recente ({_f(ctx['topo'])}) com volume forte, a favor da tendência de alta, e você estava de fora. Não era garantia, mas era um sinal a observar."}
+        if ctx["tendencia"] == "baixa" and v["c"] < ctx["fundo"]:
+            return {"vela": k + 1, "texto": f"Na vela {k + 1}, o preço perdeu o fundo recente ({_f(ctx['fundo'])}) com volume forte, a favor da tendência de baixa, e você estava de fora. Não era garantia, mas era um sinal a observar."}
+    return None
+
+
+# ------------------------------------------------------------------------------------------------------------------------------------
 # textos (variam com o nível; o "como" é sempre prático)
 # ------------------------------------------------------------------------------------------------------------------------------------
 TXT = {
+    "contra_tendencia": {"titulo": "Operação contra a tendência",
+                         "porque": "Contra a tendência você nada contra a correnteza: o movimento principal tende a continuar e a operação precisa de muita sorte.",
+                         "como": "Antes de entrar, olhe topos, fundos e a inclinação da média. Opere a favor deles ou espere uma reversão clara.",
+                         "desafio": "Na próxima partida, antes de cada entrada, diga para si: a tendência é de alta, de baixa ou de lado? Só entre a favor dela."},
+    "colado_barreira": {"titulo": "Entrada colada numa barreira",
+                        "porque": "Comprar logo abaixo de uma resistência (ou vender logo acima de um suporte) deixa pouco espaço para o preço andar a seu favor.",
+                        "como": "Espere o preço romper a barreira ou voltar para perto do apoio do outro lado antes de entrar.",
+                        "desafio": "Na próxima partida, antes de entrar, procure a barreira mais próxima e só entre se houver espaço até ela."},
+    "sem_volume": {"titulo": "Rompimento sem volume",
+                   "porque": "Rompimento com volume baixo mostra pouca gente participando: é o tipo que mais vira falso rompimento.",
+                   "como": "Olhe as barras de volume: no rompimento, elas devem ficar acima das anteriores.",
+                   "desafio": "Na próxima partida de rompimento, só entre se o volume estiver acima da média."},
+    "esticado": {"titulo": "Entrada depois de um movimento esticado",
+                 "porque": "Depois de muitas velas seguidas na mesma direção, o preço costuma parar ou voltar um pouco: entrar ali é comprar caro ou vender barato.",
+                 "como": "Espere uma pausa ou um recuo (pullback) e entre na retomada, com stop mais curto.",
+                 "desafio": "Na próxima partida, se houver 5 velas seguidas na mesma cor, espere um recuo antes de entrar."},
     "saida_antecipada": {"titulo": "Saída antes do alvo",
                          "porque": "Sair antes do plano corta o ganho que a sua própria análise previa. Repetido, isso deixa o lucro médio menor que a perda média.",
                          "como": "Antes de encerrar, pergunte: a razão da entrada ainda vale? Se vale, deixe o alvo trabalhar. Se mudou, saia sem culpa.",
@@ -142,7 +291,7 @@ TXT = {
 }
 BOM = {"alvo_atingido": "Saiu no alvo planejado: disciplina de saída.", "stop_respeitado": "Stop definido e respeitado: risco sob controle.",
        "entrada_confirmada": "Esperou a confirmação do rompimento para entrar.", "saida_protegeu": "Saída que protegeu o lucro antes de o preço voltar.",
-       "seguiu_plano": "Operou na direção da sua estratégia.", "rr_bom": "Planejou um ganho maior que o risco."}   # em ordem de importância
+       "a_favor_tendencia": "Operou a favor da tendência.", "perto_apoio": "Entrou perto de um apoio, com stop protegido atrás dele.", "com_volume": "Entrou com volume confirmando.", "seguiu_plano": "Operou na direção da sua estratégia.", "rr_bom": "Planejou um ganho maior que o risco."}   # em ordem de importância
 LICAO = {
     "iniciante": {"risco": "Stop é o cinto de segurança do trade: você define antes onde vai sair se errar. Assim, um erro nunca vira um desastre.",
                   "saida": "Plano é: onde entro, onde saio se errar (stop) e onde saio se acertar (alvo). Seguir o plano vale mais que adivinhar.",
@@ -158,8 +307,8 @@ LICAO = {
                  "ok": "Execução consistente. O próximo passo é otimizar a eficiência: entrar mais perto do invalidante e dimensionar a posição pelo risco."},
 }
 _GRUPO = {"saida_antecipada": "saida", "oportunidade": "saida", "stop_afastado": "risco", "sem_stop": "risco", "rr_baixo": "risco", "limite": "risco",
-          "precipitada": "plano", "contra_plano": "plano"}
-_PRIORIDADE = ["stop_afastado", "limite", "sem_stop", "contra_plano", "precipitada", "saida_antecipada", "rr_baixo", "oportunidade"]
+          "precipitada": "plano", "contra_plano": "plano", "contra_tendencia": "plano", "colado_barreira": "plano", "sem_volume": "plano", "esticado": "plano"}
+_PRIORIDADE = ["stop_afastado", "limite", "sem_stop", "contra_plano", "precipitada", "contra_tendencia", "colado_barreira", "sem_volume", "esticado", "saida_antecipada", "rr_baixo", "oportunidade"]
 
 
 def nivel_por_partidas(n: int) -> str:
@@ -170,8 +319,9 @@ def nivel_por_partidas(n: int) -> str:
 # ------------------------------------------------------------------------------------------------------------------------------------
 # diagnóstico da partida
 # ------------------------------------------------------------------------------------------------------------------------------------
-def diagnosticar(trades: list[dict], rep: list[dict], est: dict | None, res: dict | None = None, nivel: str = "iniciante") -> dict:
-    est, res = est or {}, res or {}
+def diagnosticar(trades: list[dict], rep: list[dict], est: dict | None, res: dict | None = None, nivel: str = "iniciante", ant: list[dict] | None = None) -> dict:
+    """`ant`: velas de análise mostradas antes do replay (o gráfico desde o início da partida)."""
+    est, res, ant = est or {}, res or {}, list(ant or [])
     if nivel not in NIVEIS:
         nivel = "iniciante"
     if not trades:
@@ -181,11 +331,14 @@ def diagnosticar(trades: list[dict], rep: list[dict], est: dict | None, res: dic
                 "licao": "Ficar de fora também é uma decisão válida quando o gráfico não mostra o seu sinal. Mas, para treinar, procure ao menos uma entrada que siga a sua estratégia.",
                 "desafio": "Na próxima partida, faça pelo menos uma operação com stop e alvo definidos."}
     linhas_romp = [float(n["preco"]) for n in ((est.get("marcas") or {}).get("niveis") or []) if n.get("papel") == "rompimento" and n.get("preco") is not None]
-    ach = []
+    ach, leitura = [], []
     for t in trades:
         if t.get("i_saida") is None or t.get("entrada") in (None, 0):
             continue
         ach += _achados_op(t, rep, est, linhas_romp)
+        a, resumo = _achados_contexto(t, contexto(ant + rep[:t.get("i_entrada") or 0]), est)
+        ach += a
+        leitura.append(resumo)
     if res.get("limite_atingido"):
         ach.append({"id": "limite", "neg": True, "op": None, "prova": "Você atingiu o limite de perda da partida e as novas entradas foram bloqueadas."})
     if not ach:
@@ -232,7 +385,8 @@ def diagnosticar(trades: list[dict], rep: list[dict], est: dict | None, res: dic
     grupo = _GRUPO.get(principal["id"]) if principal else "ok"
     return {"v": 1, "nivel": nivel, "suficiente": True, "quadrante": quad, "diagnostico": frase, "atencao": atencao, "bem": bem[:4], "diferente": diferente,
             "licao": LICAO[nivel][grupo or "ok"], "licoes": {n: LICAO[n][grupo or "ok"] for n in NIVEIS}, "desafio": TXT[principal["id"]]["desafio"] if principal else "Na próxima partida, repita o processo: entrada com stop e alvo, sem afastar o stop.",
-            "tags": sorted({a["id"] for a in negs} | ({"boa_execucao"} if boa else set()))}
+            "tags": sorted({a["id"] for a in negs} | ({"boa_execucao"} if boa else set())),
+            "leitura": leitura, "fora": _fora(rep, ant, trades)}
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------
@@ -242,7 +396,8 @@ HIST_MAX = 10
 JANELA = 5
 _NOME_HABITO = {"saida_antecipada": "encerrar operações antes do alvo planejado", "stop_afastado": "afastar o stop durante a operação",
                 "sem_stop": "operar sem stop", "precipitada": "entrar antes da confirmação", "contra_plano": "operar contra a própria estratégia",
-                "rr_baixo": "arriscar mais do que busca ganhar", "oportunidade": "sair antes de o movimento terminar", "limite": "chegar ao limite de perda"}
+                "rr_baixo": "arriscar mais do que busca ganhar", "oportunidade": "sair antes de o movimento terminar", "limite": "chegar ao limite de perda", "contra_tendencia": "operar contra a tendência",
+                "colado_barreira": "entrar colado em suporte ou resistência", "sem_volume": "entrar em rompimento sem volume", "esticado": "entrar depois de movimentos esticados"}
 
 
 def registrar(hist: list | None, pid: str, tags: list[str]) -> tuple[list, bool]:

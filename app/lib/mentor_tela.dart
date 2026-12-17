@@ -133,6 +133,8 @@ class _MentorPartidaState extends State<MentorPartida> {
     final bem = _lista(dados['bem']), dif = _lista(dados['diferente']);
     final pad = dados['padroes'] is Map ? dados['padroes'] as Map : const {};
     final habitos = _lista(pad['habitos']), evol = _lista(pad['evolucao']);
+    final leitura = _lista(dados['leitura']);
+    final fora = dados['fora'] is Map ? dados['fora'] as Map : null;
     _ordem = 0;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
@@ -151,6 +153,10 @@ class _MentorPartidaState extends State<MentorPartida> {
       ]),
       _seletor(),
       _card(icone: Icons.insights_rounded, titulo: 'DIAGNÓSTICO DA PARTIDA', cor: _azul, filhos: [_txt('${dados['diagnostico'] ?? ''}', tam: 14.5, peso: FontWeight.w700)]),
+      if (leitura.isNotEmpty)
+        _card(icone: Icons.candlestick_chart_rounded, titulo: 'QUANDO VOCÊ ENTROU', cor: _azul, filhos: [
+          for (final l in leitura) _item('O que o gráfico mostrava', '${l['texto']}', _azul),
+        ]),
       if (at != null)
         _card(icone: Icons.priority_high_rounded, titulo: 'PRINCIPAL PONTO DE ATENÇÃO', cor: _vermelho, filhos: [
           _txt('${at['titulo']}', tam: 15, peso: FontWeight.w900),
@@ -167,6 +173,12 @@ class _MentorPartidaState extends State<MentorPartida> {
         _card(icone: Icons.history_rounded, titulo: 'SEU HISTÓRICO', cor: _roxo, filhos: [
           for (final h in habitos) _item('Hábito que se repete', '${h['texto']}', _vermelho),
           for (final e in evol) _item('Evolução', '${e['texto']}', _verde),
+        ]),
+      if (fora != null)
+        _card(icone: Icons.visibility_rounded, titulo: 'ENQUANTO VOCÊ ESTAVA DE FORA', cor: _roxo, filhos: [
+          _txt('${fora['texto']}', tam: 13.5),
+          const SizedBox(height: 4),
+          _txt('Só aprendizado: isto não muda nenhuma nota.', tam: 12, cor: _lilas),
         ]),
       _card(icone: Icons.school_rounded, titulo: 'LIÇÃO DO MENTOR', cor: _roxo, filhos: [_txt('${(dados['licoes'] is Map ? (dados['licoes'] as Map)[_nivel] : null) ?? dados['licao'] ?? ''}')]),
       _card(icone: Icons.flag_rounded, titulo: 'DESAFIO PARA A PRÓXIMA PARTIDA', cor: _ouro, filhos: [_txt('${dados['desafio'] ?? ''}', peso: FontWeight.w700)]),

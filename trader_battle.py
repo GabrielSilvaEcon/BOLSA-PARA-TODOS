@@ -1799,7 +1799,7 @@ def _fechar_rodada_mesa(p: dict, cenario: dict) -> None:
         res["limite_atingido"] = bool(sim["bloq"])
         try:                                                                   # Mentor: diagnóstico da partida calculado UMA vez, junto do resultado
             import mentor as MT
-            res["mentor"] = MT.diagnosticar(sim["trades"], cen_r["candles"][cen_r["n_analise"]:], p["estrategias"][k], res)
+            res["mentor"] = MT.diagnosticar(sim["trades"], cen_r["candles"][cen_r["n_analise"]:], p["estrategias"][k], res, ant=cen_r["candles"][:cen_r["n_analise"]])
         except Exception:
             res["mentor"] = None
         p["resultados"][k] = res
