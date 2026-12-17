@@ -133,10 +133,43 @@ def caixa(eu_email: str) -> dict:
         if r["para_h"] == eu and not r["lida_em"]:
             c["nao_lidas"] += 1
     nomes = _nomes() if por else {}
-    conversas = sorted(por.values(), key=lambda c: c["em"], reverse=True)
+    fora = _dispensadas(eu_email)
+    conversas = sorted((c for c in por.values() if c["em"] > fora["conversas"].get(c["com_h"], "")), key=lambda c: c["em"], reverse=True)
     for c in conversas:
         c["nome"] = nomes.get(c["com_h"], "Jogador")
-    return {"conversas": conversas, "avisos": _avisos(eu_email)}
+    avisos = [a for a in _avisos(eu_email) if str(a["id"]) not in fora["avisos"]]
+    return {"conversas": conversas, "avisos": avisos}
+
+
+_CHAVE_FORA = "msg_dispensadas"
+
+
+def _dispensadas(eu_email: str) -> dict:
+    d = banco.sis_estado_ler(eu_email, _CHAVE_FORA) or {}
+    return {"conversas": dict(d.get("conversas") or {}), "avisos": list(d.get("avisos") or [])}
+
+
+def dispensar(eu_email: str, tipo: str, ident: str, agora: datetime | None = None) -> None:
+    """A pessoa arrastou a mensagem para o lado: marca como lida e tira da caixa.
+    Conversa: some até chegar mensagem nova daquele amigo (aí volta, com a nova). Aviso do clã: some para sempre. Alertas do sistema: a API arquiva."""
+    eu, ident = _h(eu_email), str(ident or "")[:80]
+    d = _dispensadas(eu_email)
+    if tipo == "conversa":
+        quando = seg.iso(_agora(agora))
+        for r in banco._selecionar("msg_mensagens", {"para_h": eu, "de_h": ident, "removida": 0}, ["id", "lida_em"], limite=500):
+            if not r["lida_em"]:
+                banco._atualizar_n("msg_mensagens", {"id": r["id"]}, {"lida_em": quando})
+        ult = banco._selecionar("msg_mensagens", {"para_h": eu, "de_h": ident}, ["criado_em"], ordem="criado_em", desc=True, limite=1)
+        ult2 = banco._selecionar("msg_mensagens", {"para_h": ident, "de_h": eu}, ["criado_em"], ordem="criado_em", desc=True, limite=1)
+        d["conversas"][ident] = max([r["criado_em"] for r in ult + ult2] or [quando])
+        if len(d["conversas"]) > 300:
+            d["conversas"] = dict(sorted(d["conversas"].items(), key=lambda kv: kv[1])[-300:])
+    elif tipo == "aviso":
+        if ident not in d["avisos"]:
+            d["avisos"] = (d["avisos"] + [ident])[-300:]
+    else:
+        raise ErroMensagem("Tipo de mensagem inválido.")
+    banco.sis_estado_gravar(eu_email, _CHAVE_FORA, d)
 
 
 def avisos_vistos(eu_email: str, agora: datetime | None = None) -> None:
@@ -156,7 +189,8 @@ def nao_lidas(eu_email: str) -> int:
     """Número para o sino: mensagens recebidas não lidas + avisos do clã ainda não vistos."""
     eu = _h(eu_email)
     n = sum(1 for r in banco._selecionar("msg_mensagens", {"para_h": eu, "removida": 0}, ["lida_em"], limite=1000) if not r["lida_em"])
-    return n + sum(1 for a in _avisos(eu_email) if a["novo"])
+    fora = _dispensadas(eu_email)["avisos"]
+    return n + sum(1 for a in _avisos(eu_email) if a["novo"] and str(a["id"]) not in fora)
 
 
 def avisar_cla(clan_id: str, autor_email: str, texto: str, chave: str) -> dict:

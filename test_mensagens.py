@@ -128,3 +128,31 @@ def test_avisos_so_do_meu_cla_e_vistos(db):
     assert M.caixa(C)["avisos"] == []                                            # quem não é do clã não vê
     S.sair(cid, B, T0 + HORA)
     assert M.caixa(B)["avisos"] == [] and M.nao_lidas(B) == 0                    # quem saiu não vê mais
+
+
+# ------------------------------------------------------------------ arrastar para o lado (dispensar)
+def test_dispensar_conversa_some_le_e_volta_com_mensagem_nova(db):
+    amigos(A, B)
+    enviar(B, A, "oi 1", quando=T0)
+    M.dispensar(A, "conversa", h(B), T0 + SEG)
+    assert M.caixa(A)["conversas"] == [] and M.nao_lidas(A) == 0                  # some e fica lida
+    enviar(B, A, "oi 2", quando=T0 + 2 * SEG)
+    (c,) = M.caixa(A)["conversas"]
+    assert c["ultima"] == "oi 2" and c["nao_lidas"] == 1                           # mensagem nova: a conversa volta
+
+
+def test_dispensar_aviso_some_e_nao_conta_no_sino(db):
+    cid = fundar(A)
+    entrar(cid, B)
+    M.avisar_cla(cid, A, "aviso 1", "k1")
+    (a,) = M.caixa(B)["avisos"]
+    assert M.nao_lidas(B) == 1
+    M.dispensar(B, "aviso", str(a["id"]))
+    assert M.caixa(B)["avisos"] == [] and M.nao_lidas(B) == 0
+    M.avisar_cla(cid, A, "aviso 2", "k2")
+    assert [x["texto"] for x in M.caixa(B)["avisos"]] == ["aviso 2"]               # aviso novo aparece
+
+
+def test_dispensar_tipo_invalido(db):
+    with pytest.raises(M.ErroMensagem):
+        M.dispensar(A, "outro", "x")

@@ -691,6 +691,26 @@ def mensagens_avisos_vistos(q: Quem = Depends(quem)) -> dict:
     return {"ok": True}
 
 
+class MsgDispensar(BaseModel):
+    tipo: str          # conversa | aviso | sistema
+    id: str
+
+
+@app.post("/mensagens/dispensar")
+def mensagens_dispensar(b: MsgDispensar, q: Quem = Depends(quem)) -> dict:
+    """Arrastou para o lado: marca como lida e tira da caixa (não volta, a não ser conversa com mensagem nova)."""
+    if b.tipo == "sistema":
+        try:
+            banco.notif_marcar(q.ator, [b.id], True)
+            banco.notif_arquivar(q.ator, [b.id], True)
+        except Exception as e:
+            _erro(e)
+        return {"ok": True}
+    import mensagens as M
+    _msg(M.dispensar, q.email, b.tipo, b.id)
+    return {"ok": True}
+
+
 @app.post("/mensagens/{mid}/denunciar")
 def mensagens_denunciar(mid: str, d: MsgDenuncia, q: Quem = Depends(quem)) -> dict:
     """Denuncia quem mandou a mensagem (só quem a recebeu). Vai para a mesma fila das denúncias de perfil."""

@@ -1,3 +1,4 @@
+import 'navegacao.dart';
 import 'dart:async';
 
 import 'ds.dart';
@@ -144,14 +145,49 @@ class _MensagensTelaState extends State<MensagensTela> {
 
   Widget _conversa(Map<String, dynamic> c) {
     final n = (c['nao_lidas'] as num?)?.toInt() ?? 0;
-    return _item(tipo: 'mensagem', titulo: '${c['nome'] ?? 'Jogador'}', texto: '${c['ultima'] ?? ''}', em: quandoBr(c['em']), destaque: n > 0, selo: n, aoTocar: () => _abrirConversa(c));
+    return _arrastavel('conversa', '${c['com_h']}', c, _conversas,
+        _item(tipo: 'mensagem', titulo: '${c['nome'] ?? 'Jogador'}', texto: '${c['ultima'] ?? ''}', em: quandoBr(c['em']), destaque: n > 0, selo: n, aoTocar: () => _abrirConversa(c)));
   }
 
-  Widget _aviso(Map<String, dynamic> a) => _item(
-      tipo: 'cla', titulo: '${a['titulo']} · ${a['clan']}', texto: '${a['texto']}', em: quandoBr(a['em']), destaque: a['novo'] == true, aoTocar: () => _abrirAviso(a));
+  /// Arrastar para o lado: marca como lida e tira da caixa (o servidor guarda; não volta, a não ser conversa com mensagem nova).
+  Widget _arrastavel(String tipo, String id, Map<String, dynamic> m, List<Map<String, dynamic>> lista, Widget filho) {
+    if (_semMensagens && tipo != 'sistema') return filho;
+    return Dismissible(
+      key: ValueKey('$tipo:$id'),
+      background: _fundoArrastar(Alignment.centerLeft),
+      secondaryBackground: _fundoArrastar(Alignment.centerRight),
+      onDismissed: (_) {
+        setState(() => lista.remove(m));
+        widget.api.post('/mensagens/dispensar', {'tipo': tipo, 'id': id}).then((_) {
+          saldoMudou.value++; // o número do sino do topo cai
+        }).catchError((_) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Não consegui apagar agora. Tente de novo.')));
+            _carregar(); // volta a mensagem que não saiu no servidor
+          }
+        });
+      },
+      child: filho,
+    );
+  }
 
-  Widget _alerta(Map<String, dynamic> n) => _item(
-      tipo: tipoDeNotificacao(titulo: '${n['titulo'] ?? ''}', importancia: '${n['importancia'] ?? ''}'), titulo: '${n['titulo'] ?? ''}', texto: '${n['texto'] ?? ''}', em: quandoBr(n['quando']), destaque: n['lida'] != true, aoTocar: () => _lerAlerta(n));
+  Widget _fundoArrastar(Alignment a) => Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        alignment: a,
+        decoration: BoxDecoration(color: const Color(0x3326D07C), borderRadius: BorderRadius.circular(18)),
+        child: const Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.done_all_rounded, color: Color(0xFF26D07C)),
+          SizedBox(width: 6),
+          Text('Lida', style: TextStyle(color: Color(0xFF26D07C), fontWeight: FontWeight.w900)),
+        ]),
+      );
+
+  Widget _aviso(Map<String, dynamic> a) => _arrastavel('aviso', '${a['id']}', a, _avisos, _item(
+      tipo: 'cla', titulo: '${a['titulo']} · ${a['clan']}', texto: '${a['texto']}', em: quandoBr(a['em']), destaque: a['novo'] == true, aoTocar: () => _abrirAviso(a)));
+
+  Widget _alerta(Map<String, dynamic> n) => _arrastavel('sistema', '${n['id']}', n, _sistema, _item(
+      tipo: tipoDeNotificacao(titulo: '${n['titulo'] ?? ''}', importancia: '${n['importancia'] ?? ''}'), titulo: '${n['titulo'] ?? ''}', texto: '${n['texto'] ?? ''}', em: quandoBr(n['quando']), destaque: n['lida'] != true, aoTocar: () => _lerAlerta(n)));
 
   Widget _aba(List<Widget> itens, String vazio) => RefreshIndicator(
         onRefresh: _carregar,
