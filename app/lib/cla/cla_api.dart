@@ -1,3 +1,4 @@
+import '../navegacao.dart';
 import 'dart:math';
 
 import '../api.dart';
@@ -56,6 +57,7 @@ class ClaApi {
   Future<Map<String, dynamic>> entrar(String id, int depositoCentavos, String chave) async {
     final r = await api.post('/clas/$id/entrar', {'chave': chave, 'deposito': depositoCentavos});
     cache.invalidar();
+    if (depositoCentavos > 0) saldoMudou.value++; // depósito saiu da Carteira
     return r;
   }
 
@@ -122,9 +124,21 @@ class ClaApi {
   // ---- Reserva
   Future<Map<String, dynamic>> reserva(String id) => api.get('/clas/$id/reserva');
   Future<Map<String, dynamic>> extrato(String id, {int? antesSeq}) => api.get('/clas/$id/reserva/extrato?limite=30${antesSeq == null ? '' : '&antes_seq=$antesSeq'}');
-  Future<Map<String, dynamic>> resgatar(String id, int centavos, String chave) => api.post('/clas/$id/reserva/resgatar', {'chave': chave, 'valor': centavos});
-  Future<Map<String, dynamic>> sacar(String id, int? centavos, String chave) => api.post('/clas/$id/reserva/sacar', {'chave': chave, if (centavos != null) 'valor': centavos});
-  Future<Map<String, dynamic>> reinvestir(String id, int? centavos, String chave) => api.post('/clas/$id/reserva/reinvestir', {'chave': chave, if (centavos != null) 'valor': centavos});
+  Future<Map<String, dynamic>> resgatar(String id, int centavos, String chave) async {
+    final r = await api.post('/clas/$id/reserva/resgatar', {'chave': chave, 'valor': centavos});
+    saldoMudou.value++; // dinheiro da Reserva entrou/saiu da Carteira: topo e Home na hora
+    return r;
+  }
+  Future<Map<String, dynamic>> sacar(String id, int? centavos, String chave) async {
+    final r = await api.post('/clas/$id/reserva/sacar', {'chave': chave, if (centavos != null) 'valor': centavos});
+    saldoMudou.value++; // dinheiro da Reserva entrou/saiu da Carteira: topo e Home na hora
+    return r;
+  }
+  Future<Map<String, dynamic>> reinvestir(String id, int? centavos, String chave) async {
+    final r = await api.post('/clas/$id/reserva/reinvestir', {'chave': chave, if (centavos != null) 'valor': centavos});
+    saldoMudou.value++; // dinheiro da Reserva entrou/saiu da Carteira: topo e Home na hora
+    return r;
+  }
   Future<Map<String, dynamic>> reinvestirAuto(String id, bool ligado) => api.post('/clas/$id/reserva/reinvestir-auto', {'ligado': ligado});
 
   // ---- Guerras

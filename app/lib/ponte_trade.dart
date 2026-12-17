@@ -1,3 +1,4 @@
+import 'navegacao.dart';
 import 'package:flutter/material.dart';
 
 import 'api.dart';
@@ -53,6 +54,7 @@ class _PonteTradeState extends State<PonteTrade> {
     try {
       final r = await widget.api.post(rota);
       _mudou = true;
+      saldoMudou.value++; // topo e Home com o T$ novo na hora
       Som.tocar('moeda');
       if (mounted) setState(() => _ok = '+${_m(r['transferido'])} no Trade!');
       await _ler();

@@ -1,3 +1,4 @@
+import 'navegacao.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -430,6 +431,7 @@ class _DetalheCartaTelaState extends State<DetalheCartaTela> with TickerProvider
       final r = await widget.api.post('/cartas/evoluir', {'tk': _c['tk'], 'ind': ind});
       if (!mounted) return;
       setState(() => _atualizar(r));
+      saldoMudou.value++; // moedas gastas na evolução já no topo
       _evo.forward(from: 0);
     } catch (e) {
       if (mounted) _aviso(e.toString(), ok: false);
