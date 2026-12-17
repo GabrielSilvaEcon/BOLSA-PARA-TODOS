@@ -43,6 +43,7 @@ IconData _iconeDe(String id) => switch (id) {
       'ind_ichimoku' => Icons.cloud_queue,
       'ind_fibonacci' => Icons.architecture,
       'ind_poc' => Icons.align_horizontal_left,
+      'ind_gap' => Icons.unfold_more,
       _ => Icons.ssid_chart,
     };
 

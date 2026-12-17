@@ -650,7 +650,7 @@ LIGA_SETUP = {"martelo": 0, "setup_classico": 0, "estrela_cadente": 0, "martelo_
               "turtle_trading": 3, "tres_soldados": 4, "tres_corvos": 4,
               # indicadores
               "ind_mm_cruzamento": 0, "ind_ifr": 0, "ind_tendencia": 1, "ind_vwap": 1, "ind_volume": 2, "ind_adx": 2,
-              "ind_macd": 3, "ind_obv": 3, "ind_ichimoku": 4, "ind_fibonacci": 4, "ind_poc": 5}
+              "ind_macd": 3, "ind_obv": 3, "ind_ichimoku": 4, "ind_fibonacci": 4, "ind_poc": 5, "ind_gap": 5}
 
 
 def tem(doc: dict, setup_id: str) -> bool:

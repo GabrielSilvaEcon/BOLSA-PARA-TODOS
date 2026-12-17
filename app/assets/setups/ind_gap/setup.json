@@ -1,0 +1,48 @@
+{
+  "id": "ind_gap",
+  "nome": "Gap",
+  "raridade": "epica",
+  "resumo": "Indicador: gap que falhou. Gap é um buraco no gráfico: o preço abre longe do fechamento anterior. Quando o gap não se sustenta e o preço volta, quem entrou no susto desiste e o movimento vira.",
+  "caracteristicas": [
+    "Indicador · Gap que falhou",
+    "Sinal: O preço abre com um gap e fecha de volta dentro do candle anterior.",
+    "Gap é um buraco no gráfico: o preço abre longe do fechamento anterior. Quando o gap não se sustenta e o preço volta, quem entrou no susto desiste e o movimento vira.",
+    "Stop: 1,5 ATR além do candle do sinal; alvo: 2 vezes o risco"
+  ],
+  "indicadores": [
+    "Gap de pelo menos 0,3 ATR além do candle anterior"
+  ],
+  "regra": {
+    "compra": "Gap de baixa que fecha de volta acima da mínima anterior.",
+    "venda": "Gap de alta que fecha de volta abaixo da máxima anterior."
+  },
+  "saida": "Na perda do stop ou no alvo de 2 para 1.",
+  "cores": {
+    "principal": "#7AE7FF",
+    "brilho": "#FFD76A"
+  },
+  "fonte_regra": "A ativação acontece no candle em que o gap falha. Só existe em ações: cripto negocia 24 horas e quase não tem gap.",
+  "assets": {
+    "carta": null,
+    "ativacao": null,
+    "moldura": null,
+    "icone": null,
+    "efeitos": []
+  },
+  "tipo": "indicador",
+  "direcao": "ambos",
+  "regiao": "Qualquer região",
+  "subtitulo": "Gap que falhou",
+  "stop_texto": "1,5 ATR além do candle do sinal",
+  "alvo_texto": "2:1 em relação ao risco",
+  "carta": {
+    "gatilho": "O preço abre com um gap e fecha de volta dentro do candle anterior.",
+    "stop": "1,5 ATR além do candle",
+    "alvo": "2 vezes o risco (2:1)",
+    "alvo_curto": "Alvo 2:1",
+    "melhor": "Gap é um buraco no gráfico. Quando ele não se sustenta e o preço volta, quem entrou no susto desiste e o movimento vira.",
+    "autor": "Indicador técnico",
+    "regiao": "Qualquer",
+    "saida": "Stop ou alvo"
+  }
+}
