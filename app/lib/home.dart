@@ -21,10 +21,10 @@ import 'patrimonio_animado.dart';
 import 'portal.dart';
 import 'setups.dart';
 import 'tour.dart';
-import 'partida.dart';
 import 'procurar.dart';
 import 'ranking.dart' show DivisoesTela;
 import 'semana_resumo.dart';
+import 'escola/escola.dart';
 
 /// Tela inicial (a "capa" do jogo), igual à arte de referência, sem rolagem:
 ///   1. placa do jogador (escudo, nome e divisão) e quadro com o saldo da Carteira em T$
@@ -191,8 +191,8 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
           // tocar na arena abre a torre de degraus da liga (Divisões)
           Positioned(left: p.x, top: p.y, width: p.larg, height: p.alt, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _tocarArena)),
           // lateral esquerda: Notícias; direita: Mais (Setups, Cenário, Mensagens, Amigos, Torneio) e Perfil
-          // tutorial da partida (treino guiado): sempre à mão para refazer
-          Positioned(left: Ds.margem / 2, top: yAt(0.43), width: at, height: at, child: _lateral('assets/home2/livro.webp', 'Treino', () => _abrir(PartidaTela(api: widget.api, corrida: 'rapida', corpoInicio: const {'corrida': 'rapida', 'tutorial': true})))),
+          // Escola do Caçador (tutorial para iniciantes, com partida de treino guiada): sempre à mão para refazer
+          Positioned(left: Ds.margem / 2, top: yAt(0.43), width: at, height: at, child: _lateral('assets/home2/livro.webp', 'Treino', () => abrirEscola(context, widget.api))),
           Positioned(right: Ds.margem / 2, top: yAt(0.43), width: at, height: at, child: KeyedSubtree(key: _chaveMais, child: _lateral('assets/home2/mais.webp', 'Mais', _mais, aviso: _nMensagens))),
           if (_home?['semana'] is Map)
             Positioned(left: Ds.margem / 2, top: yAt(0.60), width: at, height: at, child: _lateral('emoji:📅', 'Semana', () => abrirResumoSemana(context, _home!['semana'] as Map))),

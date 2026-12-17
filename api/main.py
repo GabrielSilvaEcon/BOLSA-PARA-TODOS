@@ -708,6 +708,48 @@ class MsgDispensar(BaseModel):
     id: str
 
 
+class EscolaProgresso(BaseModel):
+    modulo: str | None = None          # grafico · partida
+    passo: str | None = None           # id do passo em que o jogador está
+    concluido: list[str] | None = None # módulos terminados
+    pulou: bool | None = None
+    erros: int | None = None           # tentativas erradas (o tutorial adapta as explicações)
+
+
+_ESCOLA_MODULOS = ("grafico", "partida")
+
+
+@app.get("/escola")
+def escola_ler(q: Quem = Depends(quem)) -> dict:
+    """Progresso da Escola do Caçador (tutorial para iniciantes) e se o jogador já jogou partidas de verdade."""
+    st = banco.sis_estado_ler(q.email, "escola") or {}
+    try:
+        feitos = TCA._estado_trade(q.email)["feitos"]
+        ja_jogou = any(str(k).startswith("trader:") for k in feitos)
+    except Exception:
+        ja_jogou = False
+    return {"modulo": st.get("modulo"), "passo": st.get("passo"), "concluido": [m for m in (st.get("concluido") or []) if m in _ESCOLA_MODULOS],
+            "pulou": bool(st.get("pulou")), "erros": int(st.get("erros") or 0), "ja_jogou": ja_jogou}
+
+
+@app.post("/escola")
+def escola_gravar(b: EscolaProgresso, q: Quem = Depends(quem)) -> dict:
+    """Guarda onde o jogador parou. Só progresso: não dá prêmio, não mexe em saldo, ranking nem estatísticas."""
+    st = banco.sis_estado_ler(q.email, "escola") or {}
+    if b.modulo in _ESCOLA_MODULOS:
+        st["modulo"] = b.modulo
+    if b.passo is not None:
+        st["passo"] = b.passo[:40]
+    if b.concluido is not None:
+        st["concluido"] = sorted({*(st.get("concluido") or []), *(m for m in b.concluido if m in _ESCOLA_MODULOS)})
+    if b.pulou is not None:
+        st["pulou"] = b.pulou
+    if b.erros is not None:
+        st["erros"] = max(0, min(int(b.erros), 10_000))
+    banco.sis_estado_gravar(q.email, "escola", st)
+    return escola_ler(q)
+
+
 RECORDES_CHAVES = ("lucro_partida", "seq_mesa", "seq_aprender", "patrimonio")
 
 
@@ -1503,12 +1545,7 @@ def _estado_solo(q: Quem, pid: str, d: dict, p: dict, cen: dict, marca: tuple | 
         d["p"] = p
         if fechar or banco._js(p) != marca[1]:             # consulta sem novidade não regrava (menos atropelo); a versão do motor não sobe em toda jogada, então compara o conteúdo
             _gravar_solo_se(q, pid, d, marca)              # perdeu para outra gravação? refaz tudo, ainda sem nenhum efeito colateral
-    if fechar and p.get("tutorial"):                      # tutorial: só o LUCRO entra no saldo do Trade, uma única vez na vida; nada de ranking ou XP
-        try:
-            pnl = ((((p.get("resultados") or {}).get(TB._chave(1, q.email)) or {}).get("fin")) or {}).get("pnl") or 0.0
-            TCA.lancar_trade(q.email, "tutorial_trade", max(0.0, float(pnl)))
-        except Exception as e:
-            banco.registrar_erro("api.tutorial_lucro", e)
+    if fechar and p.get("tutorial"):                      # tutorial: nada entra no saldo do Trade, no ranking nem no XP (treino é só treino)
         d["fechada"] = True
         regravar = True
     elif fechar and p.get("guerra"):                         # gráfico de GUERRA DE CLÃS: o resultado é do servidor e vai só para o placar da guerra (nada na Carteira, ranking ou XP)

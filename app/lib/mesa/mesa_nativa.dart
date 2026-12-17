@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 
 import '../recordes.dart';
+import '../tour.dart' show TourAlvo;
 
 import '../grafico/modelo.dart';
 import '../som.dart';
@@ -465,7 +466,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         Column(children: [
           _topo(d, m),
           _placar(d),
-          Expanded(child: _grafico(d, m)),
+          Expanded(child: _alvo('esc_grafico', _grafico(d, m))),
           _painelPosicao(m),
           _boleta(d, m),
         ]),
@@ -511,8 +512,8 @@ class _MesaNativaViewState extends State<MesaNativaView> {
           ]),
         ),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(moeda(acum, sinal: true), style: TextStyle(color: cor, fontWeight: FontWeight.w900, fontSize: 15)),
-          Text('⏱ ${(seg ~/ 60).toString().padLeft(2, '0')}:${(seg % 60).toString().padLeft(2, '0')}', style: const TextStyle(color: _ouro, fontWeight: FontWeight.w800, fontSize: 12)),
+          _alvo('esc_saldo', Text(moeda(acum, sinal: true), style: TextStyle(color: cor, fontWeight: FontWeight.w900, fontSize: 15))),
+          _alvo('esc_relogio', Text('⏱ ${(seg ~/ 60).toString().padLeft(2, '0')}:${(seg % 60).toString().padLeft(2, '0')}', style: const TextStyle(color: _ouro, fontWeight: FontWeight.w800, fontSize: 12))),
         ]),
       ]),
     );
@@ -759,6 +760,9 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       child: Text(t, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 12.5), overflow: TextOverflow.ellipsis),
     );
   }
+
+  /// Marca um elemento que a Escola do Caçador pode acender (sem id: o próprio elemento).
+  Widget _alvo(String id, Widget w) => id.isEmpty ? w : TourAlvo(id: id, child: w);
 
   /// Botão da vez no tutorial: borda dourada pulsando.
   Widget _brilho(String passo, Widget w) {
@@ -1082,8 +1086,8 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     final ger = at && m['pode_gerir'] == true && livre;
     final enc = at && m['pode_encerrar'] == true && livre;
     final q = _qtd();
-    Widget grande(String t, String sub, Color cor, bool ok, VoidCallback f, IconData ic) => Expanded(
-          child: Padding(
+    Widget grande(String t, String sub, Color cor, bool ok, VoidCallback f, IconData ic, {String alvo = ''}) => Expanded(
+          child: _alvo(alvo, Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: FilledButton(
               style: FilledButton.styleFrom(
@@ -1105,10 +1109,10 @@ class _MesaNativaViewState extends State<MesaNativaView> {
               ]),
               ),
             ),
-          ),
+          )),
         );
-    Widget peq(String t, Color cor, bool ok, VoidCallback f, {bool on = false}) => Expanded(
-          child: Padding(
+    Widget peq(String t, Color cor, bool ok, VoidCallback f, {bool on = false, String alvo = ''}) => Expanded(
+          child: _alvo(alvo, Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: OutlinedButton(
               style: OutlinedButton.styleFrom(
@@ -1121,7 +1125,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
               onPressed: ok ? f : null,
               child: FittedBox(fit: BoxFit.scaleDown, child: Text(t, style: const TextStyle(fontWeight: FontWeight.w800))),
             ),
-          ),
+          )),
         );
     final vendeZera = p != null && p['direcao'] == 'alta' && q >= (p['q'] as num) - _passo(m) / 2;
     final compraZera = p != null && p['direcao'] == 'baixa' && q >= (p['q'] as num) - _passo(m) / 2;
@@ -1129,7 +1133,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
       color: const Color(0xFF0E1438),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Row(children: [
+        _alvo('esc_valor', Row(children: [
           const Padding(padding: EdgeInsets.only(left: 4, right: 6), child: Text('Valor', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w800))),
           IconButton.filledTonal(onPressed: () => _soma(-1), icon: const Icon(Icons.remove_rounded)),
           Expanded(
@@ -1148,23 +1152,23 @@ class _MesaNativaViewState extends State<MesaNativaView> {
             ),
           ),
           IconButton.filledTonal(onPressed: () => _soma(1), icon: const Icon(Icons.add_rounded)),
-          TextButton(onPressed: _maximo, child: const Text('Máx', style: TextStyle(fontWeight: FontWeight.w900))),
-        ]),
+          _alvo('esc_max', TextButton(onPressed: _maximo, child: const Text('Máx', style: TextStyle(fontWeight: FontWeight.w900)))),
+        ])),
         Padding(
           padding: const EdgeInsets.only(top: 2, bottom: 6),
           child: Text('≈ ${_fmtQtd(q)} ${_un(q)}', style: const TextStyle(color: Colors.white54, fontSize: 11.5)),
         ),
         Row(children: [
           _brilhoExp('comprar', grande(compraZera ? 'ZERAR' : 'COMPRAR', p?['direcao'] == 'alta' ? 'aumenta a posição' : (compraZera ? 'fecha tudo' : 'opere na alta'), _verde, podeComprar,
-              () => _ordem('alta'), Icons.trending_up_rounded)),
+              () => _ordem('alta'), Icons.trending_up_rounded, alvo: 'esc_comprar')),
           grande(vendeZera ? 'ZERAR' : 'VENDER', p?['direcao'] == 'baixa' ? 'aumenta a posição' : (vendeZera ? 'fecha tudo' : 'opere na queda'), _verm, podeVender,
-              () => _ordem('baixa'), Icons.trending_down_rounded),
+              () => _ordem('baixa'), Icons.trending_down_rounded, alvo: 'esc_vender'),
         ]),
         const SizedBox(height: 8),
         Row(children: [
-          _brilhoExp('stop', peq('🛑 Stop', _verm, ger, () => setState(() => ferramenta = ferramenta == 'stop' ? null : 'stop'), on: ferramenta == 'stop')),
-          _brilhoExp('alvo', peq('🎯 Alvo', _verde, ger, () => setState(() => ferramenta = ferramenta == 'alvo' ? null : 'alvo'), on: ferramenta == 'alvo')),
-          _brilhoExp('zerar', peq('🏁 Zerar', _ouro, enc, () => _acao({'tipo': 'encerrar'}))),
+          _brilhoExp('stop', peq('🛑 Stop', _verm, ger, () => setState(() => ferramenta = ferramenta == 'stop' ? null : 'stop'), on: ferramenta == 'stop', alvo: 'esc_stop')),
+          _brilhoExp('alvo', peq('🎯 Alvo', _verde, ger, () => setState(() => ferramenta = ferramenta == 'alvo' ? null : 'alvo'), on: ferramenta == 'alvo', alvo: 'esc_alvo')),
+          _brilhoExp('zerar', peq('🏁 Zerar', _ouro, enc, () => _acao({'tipo': 'encerrar'}), alvo: 'esc_zerar')),
           SizedBox(
             width: 44,
             child: IconButton(

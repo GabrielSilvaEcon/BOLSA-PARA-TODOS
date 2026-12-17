@@ -6,6 +6,7 @@ import 'animacoes.dart';
 import 'api.dart';
 import 'grafico/grafico.dart';
 import 'grafico/modelo.dart';
+import 'tour.dart' show TourAlvo;
 
 /// Fase da estratégia do Trade Battle, feita no próprio app: o gráfico real (sem nome nem data), as ferramentas de desenho
 /// e a leitura Subir · Cair. Os desenhos vão junto com a estratégia e, no fim, o servidor confere cada um
@@ -363,11 +364,11 @@ class _EstrategiaViewState extends State<EstrategiaView> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(children: [
+          TourAlvo(id: 'esc_direcao', child: Row(children: [
             botao('alta', 'Subir', Icons.trending_up_rounded, const Color(0xFF26D07C)),
             const SizedBox(width: 7),
             botao('baixa', 'Cair', Icons.trending_down_rounded, const Color(0xFFFF4D6D)),
-          ]),
+          ])),
           const Padding(
             padding: EdgeInsets.only(top: 6),
             child: Text('Acertou a direção? +5% de bônus no lucro.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFF2B84B))),
@@ -378,7 +379,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
               child: Text(_erro, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFF8FA3), fontWeight: FontWeight.w700)),
             ),
           const SizedBox(height: 8),
-          SizedBox(
+          TourAlvo(id: 'esc_confirmar', child: SizedBox(
             width: double.infinity,
             height: 50,
             child: FilledButton(
@@ -397,7 +398,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
                       ? 'Escolha Subir ou Cair'
                       : 'Confirmar estratégia${_desenhos.isEmpty ? '' : ' · ${_desenhos.length} desenho${_desenhos.length > 1 ? 's' : ''}'}'),
             ),
-          ),
+          )),
         ],
       ),
     );

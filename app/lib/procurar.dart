@@ -5,6 +5,7 @@ import 'setups.dart' show escolherSetups;
 import 'api.dart';
 import 'partida.dart';
 import 'portal.dart';
+import 'escola/escola.dart';
 
 /// BATALHAR / Procurar adversário do Trade Battle (partida rápida, X1 online): a interface some e fica só a arena; a porta
 /// abre quando o servidor confirma o adversário. Usado pela Home, pelo Social, pelo Aprender e pelo Ranking.
@@ -58,11 +59,11 @@ Future<bool> setupsProntos(BuildContext context, Api api) async {
 }
 
 
-/// Na 1ª Batalha: convida para o tutorial curto da partida (gráfico que sobe, cada comando explicado). Só pergunta uma vez.
+/// Na 1ª Batalha: convida para a Escola do Caçador (quem ainda não fez). Só pergunta uma vez.
 /// Devolve true quando abriu o tutorial (aí a busca por adversário não começa).
 Future<bool> oferecerTutorial(BuildContext context, Api api) async {
   final prefs = await SharedPreferences.getInstance();
-  if (prefs.getBool('tutorial_trade') == true || !context.mounted) return false;
+  if (prefs.getBool('tutorial_trade') == true || (prefs.getStringList('escola_concluido') ?? const []).contains('partida') || !context.mounted) return false;
   await prefs.setBool('tutorial_trade', true);
   final fazer = await showDialog<bool>(
     context: context,
@@ -71,7 +72,7 @@ Future<bool> oferecerTutorial(BuildContext context, Api api) async {
       backgroundColor: const Color(0xFF14284F),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xFFFFC233), width: 1.5)),
       title: const Text('Sua primeira batalha!', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
-      content: const Text('Antes, um treino rápido de 1 minuto: você aprende a comprar, usar stop, alvo e zerar. E o lucro do treino vai para o seu saldo do Trade!', style: TextStyle(color: Color(0xFFCFE3FF), height: 1.35)),
+      content: const Text('Antes, que tal a Escola do Caçador? Em poucos minutos você aprende a ler o gráfico e faz uma partida de treino guiada, com dinheiro de mentira.', style: TextStyle(color: Color(0xFFCFE3FF), height: 1.35)),
       actions: [
         TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Pular')),
         FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Fazer o treino')),
@@ -79,6 +80,6 @@ Future<bool> oferecerTutorial(BuildContext context, Api api) async {
     ),
   );
   if (fazer != true || !context.mounted) return false;
-  await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PartidaTela(api: api, corrida: 'rapida', corpoInicio: const {'corrida': 'rapida', 'tutorial': true})));
+  await abrirEscola(context, api);
   return true;
 }
