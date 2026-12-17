@@ -181,15 +181,26 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
         child: Stack(children: [
           // fundo: o touro e o urso frente a frente no palco, com o gráfico atrás; o palco fica logo acima dos três botões
           const Positioned.fill(child: ColoredBox(color: Color(0xFF0A1430))),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: g.topoBaixo - w * 1150 / 941,
-            height: w * 1672 / 941,
+          Positioned.fromRect(
+            rect: Arena.fundo(w, h, topo),
             child: IgnorePointer(child: Image.asset('assets/home2/fundo_touro_urso.webp', fit: BoxFit.fill)),
           ),
           // tocar na arena abre a tela da liga (Divisões)
-          Positioned(left: p.x, top: p.y, width: p.larg, height: p.alt, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _tocarArena)),
+          Positioned(
+            left: p.x,
+            top: p.y,
+            width: p.larg,
+            height: p.alt,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _tocarArena,
+              child: AnimatedBuilder(
+                animation: _toque,
+                builder: (_, ch) => Transform.scale(scale: 1 - 0.08 * math.sin(_toque.value * math.pi), child: ch),
+                child: Image.asset(Arena.fechada(liga), key: const Key('home_liga'), fit: BoxFit.contain),
+              ),
+            ),
+          ),
           // lateral esquerda: Notícias; direita: Mais (Setups, Cenário, Mensagens, Amigos, Torneio) e Perfil
           // Escola do Caçador (tutorial para iniciantes, com partida de treino guiada): sempre à mão para refazer
           Positioned(left: Ds.margem / 2, top: yAt(0.43), width: at, height: at, child: _lateral('assets/home2/livro.webp', 'Treino', () => abrirEscola(context, widget.api))),
