@@ -1,6 +1,7 @@
 import 'mesa/mesa_nativa.dart';
 import 'som.dart';
 import 'tempos_vivo.dart';
+import 'tempo_real.dart';
 import 'dart:async';
 import 'dart:math';
 
@@ -68,6 +69,8 @@ class _PartidaTelaState extends State<PartidaTela> {
   int _seqOk = 0;
   String _erro = '';
   int _seqErro = 0;
+  void Function()? _desligarAviso;
+  bool _deNovo = false;
 
   @override
   void initState() {
@@ -83,6 +86,7 @@ class _PartidaTelaState extends State<PartidaTela> {
   void dispose() {
     Musica.partidaTerminou();
     _relogio?.cancel();
+    _desligarAviso?.call();
     _mesa.fechar();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (modoJogo.value > 0) modoJogo.value--;
@@ -100,6 +104,7 @@ class _PartidaTelaState extends State<PartidaTela> {
       if (mounted) setState(() => _pid = sala ?? r['id']?.toString());
       _aplicar(r);
       _relogio = Timer.periodic(const Duration(seconds: 1), (_) => _consultar());
+      if (sala != null) _desligarAviso = ouvirSala(sala, _consultar); // duelo: a jogada do adversário chega na hora
     } catch (e) {
       if (mounted) setState(() => _erroInicio = e.toString());
     }
@@ -109,7 +114,11 @@ class _PartidaTelaState extends State<PartidaTela> {
   String get _base => widget.salaId == null ? '/trade/solo/$_pid' : '/trade/salas/$_pid';
 
   Future<void> _consultar() async {
-    if (_ocupado || _pid == null || _fim) return;
+    if (_pid == null || _fim) return;
+    if (_ocupado) {
+      _deNovo = true; // aviso chegou no meio de uma consulta: busca de novo assim que ela acabar
+      return;
+    }
     _ocupado = true;
     final id = _ordem.novo();
     try {
@@ -119,6 +128,10 @@ class _PartidaTelaState extends State<PartidaTela> {
       // falha de rede passageira: tenta de novo no próximo segundo
     } finally {
       _ocupado = false;
+      if (_deNovo) {
+        _deNovo = false;
+        _consultar();
+      }
     }
   }
 

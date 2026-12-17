@@ -104,6 +104,11 @@ def _mutar(pid: str, fn, agora: float, row: dict | None = None) -> dict:
         if st in ("finalizada", "cancelada"):
             campos["finalizada_em"] = _iso(agora)
         if banco._atualizar_n("tb_partidas", {"id": pid, "versao": r["versao"]}, campos):
+            try:
+                import aviso_tempo_real as ATR
+                ATR.avisar(pid, r["versao"] + 1)                        # o app dos jogadores busca o estado novo na hora
+            except Exception:
+                pass
             if n.get("p") and len(n["p"]["resultados"]) != len((d.get("p") or {}).get("resultados") or {}):
                 TCA.liquidar_seguro(n["p"])                           # resultados novos: lança no patrimônio de todos (idempotente)
             if n.get("p") and TB.motor_de(n["p"]) == TB.MOTOR_MESA and n["p"]["fase"] in ("analise", "replay") and _faltam_stakes(n["p"]):
