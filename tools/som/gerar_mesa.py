@@ -72,3 +72,6 @@ salvar("resp_errada", mix(tom(233, 0.28, 0.35, "tri", queda=3), tom(247, 0.28, 0
 salvar("licao_fim", seq([mix(tom(f, 0.14, 0.3, "quad", queda=3), tom(f * 2, 0.14, 0.08)) for f in (523, 659, 784)] + [mix(tom(1047, 0.6, 0.35, queda=3), tom(784, 0.6, 0.2, queda=3))]))
 salvar("licao_perfeita", mix(seq([mix(tom(f, 0.12, 0.3, "quad", queda=3), tom(f * 1.5, 0.12, 0.1)) for f in (659, 784, 988, 1175)] + [mix(tom(1319, 0.9, 0.35, queda=2.5), tom(1976, 0.9, 0.18, queda=2.5), tom(2637, 0.9, 0.1, queda=2.5))]),
                              atraso(mix(*[atraso(tom(f, 0.12, 0.12, queda=5), i * 0.06) for i, f in enumerate((3136, 3520, 3951, 4186, 4699))]), 0.55)))
+# NOVO RECORDE pessoal: fanfarra de metais curta (dó-sol-dó subindo) + acorde longo com brilho de sinos por cima
+salvar("recorde", mix(seq([mix(tom(f, 0.11, 0.32, "quad", queda=2), tom(f * 2, 0.11, 0.1)) for f in (523, 784, 1047)] + [mix(tom(1047, 1.1, 0.34, "quad", queda=1.8), tom(1319, 1.1, 0.24, queda=1.8), tom(1568, 1.1, 0.22, queda=1.8))]),
+                      atraso(mix(*[atraso(tom(f, 0.2, 0.1, queda=6), i * 0.08) for i, f in enumerate((2093, 2637, 3136, 4186, 3136, 4186))]), 0.4)))

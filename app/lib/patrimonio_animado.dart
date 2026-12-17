@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'resultado_partida.dart';
+import 'recordes.dart';
 import 'som.dart';
 
 /// Cartão do patrimônio da Home com "dopamina": quando o valor SOBE (fim de partida, ponte, dividendos), o número conta até o novo valor,
@@ -23,6 +24,22 @@ class _PatrimonioAnimadoState extends State<PatrimonioAnimado> with SingleTicker
   double _total() => (widget.trade + (widget.carteira ?? 0)).toDouble();
 
   @override
+  void initState() {
+    super.initState();
+    if (_para > 0) Recordes.bater(Recordes.patrimonio, _para, primeiraConta: false); // primeira vez: só guarda, sem festa
+  }
+
+  /// Patrimônio acima do maior já visto: faixa "Novo recorde!" depois da contagem do número.
+  void _verRecorde(double v) {
+    Recordes.bater(Recordes.patrimonio, v, primeiraConta: false).then((bateu) {
+      if (!bateu || !widget.som) return;
+      Future.delayed(const Duration(milliseconds: 1500), () {
+        if (mounted) mostrarRecorde(context, 'Maior patrimônio', ResultadoPartida.moeda(v, sinal: false));
+      });
+    });
+  }
+
+  @override
   void didUpdateWidget(PatrimonioAnimado old) {
     super.didUpdateWidget(old);
     final novo = _total();
@@ -34,6 +51,7 @@ class _PatrimonioAnimadoState extends State<PatrimonioAnimado> with SingleTicker
       _para = novo;
       if (widget.som) Som.tocar('moeda');
       _c.forward(from: 0);
+      _verRecorde(novo);
     } else {
       _de = _para = novo;
       _ganho = 0;
