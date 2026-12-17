@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
 import '../recordes.dart';
@@ -99,6 +100,9 @@ class _MesaNativaViewState extends State<MesaNativaView> {
   final valor = TextEditingController();
   String _valorTok = '';
   String? aviso;
+
+  /// "+T\$ 9,66" subindo no meio do gráfico quando uma operação fecha no lucro (o número muda de chave a cada saída).
+  (String, int)? lucroFlutua;
   bool _perguntaMotivo = false; // "Por que entrou?" aparece logo depois de abrir uma operação, sem travar nada
   Timer? _motivoT;
   Timer? _avisoT, _proxT;
@@ -134,8 +138,12 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     _recebe();
   }
 
+  /// A escala de preço que desliza (ver _EscalaSuave).
+  final _escala = _EscalaSuave();
+
   @override
   void dispose() {
+    _escala.dispose();
     widget.host.dados.removeListener(_recebe);
     _avisoT?.cancel();
     _motivoT?.cancel();
@@ -323,6 +331,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
             HapticFeedback.mediumImpact();
           });
         }
+        if (v > 0) setState(() => lucroFlutua = ('+${moeda(v)}', n));
         switch (som) {
           case 'ordem_alvo':
             _avisa('🎯 Alvo executado: ${moeda(v, sinal: true)}');
@@ -540,6 +549,35 @@ class _MesaNativaViewState extends State<MesaNativaView> {
           _painelPosicao(d, m),
           _boleta(d, m),
         ]),
+        if (lucroFlutua != null)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: TweenAnimationBuilder<double>(
+                key: ValueKey(lucroFlutua!.$2),
+                tween: Tween(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 1800),
+                onEnd: () {
+                  if (mounted) setState(() => lucroFlutua = null);
+                },
+                builder: (_, t, __) => Align(
+                  alignment: Alignment(0, 0.1 - 0.5 * Curves.easeOut.transform(t)),
+                  child: Opacity(
+                    opacity: t < 0.75 ? 1 : (1 - (t - 0.75) / 0.25),
+                    child: Transform.scale(
+                      scale: 0.6 + 0.5 * Curves.elasticOut.transform((t * 2.2).clamp(0.0, 1.0)),
+                      child: Text(lucroFlutua!.$1,
+                          key: const Key('mesa_lucro_flutua'),
+                          style: const TextStyle(
+                              fontSize: 42,
+                              fontWeight: FontWeight.w900,
+                              color: _verde,
+                              shadows: [Shadow(color: Color(0xFF0B5C34), blurRadius: 2, offset: Offset(0, 3)), Shadow(color: Color(0xAA2BE38B), blurRadius: 22)])),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         if (tutPasso != null) Positioned(left: 10, right: 10, top: 64, child: _balaoTutorial(m)),
         if (ev != null) Positioned(left: 8, right: 8, bottom: 8, child: _janelaSetup(ev, m)),
         if (cartaPop != null)
@@ -683,7 +721,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         mDes = {...m, 'posicao': {...posA, _arrasto!: _arrastoPreco}};
       }
       final tam = Size(bc.maxWidth, bc.maxHeight);
-      final pintor = _Pintor(velas: velas, calc: calc!, cw: cw, off: off, ind: ind, mesa: mDes, sr: d['sr'] as Map?, ferramenta: ferramenta, setup: (d['setup'] as Map?)?.cast<String, dynamic>(), adversarios: (d['adversarios'] as List?) ?? const [], fonte: DefaultTextStyle.of(context).style.fontFamily, fonteReserva: DefaultTextStyle.of(context).style.fontFamilyFallback);
+      final pintor = _Pintor(velas: velas, calc: calc!, cw: cw, off: off, ind: ind, mesa: mDes, sr: d['sr'] as Map?, ferramenta: ferramenta, setup: (d['setup'] as Map?)?.cast<String, dynamic>(), adversarios: (d['adversarios'] as List?) ?? const [], fonte: DefaultTextStyle.of(context).style.fontFamily, fonteReserva: DefaultTextStyle.of(context).style.fontFamilyFallback, escala: _escala);
       return Stack(children: [
         Positioned.fill(
           child: GestureDetector(
@@ -759,6 +797,21 @@ class _MesaNativaViewState extends State<MesaNativaView> {
             ),
           ),
         ),
+        // escolhendo ou arrastando stop/alvo: o lado certo do preço fica verde, o errado vermelho
+        if ((ferramenta ?? _arrasto) != null && posA != null && a?['modo'] == 'replay')
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                key: const Key('mesa_zonas'),
+                painter: _Zonas(
+                  y: pintor.yDe(_precoAtual(m), tam),
+                  certoEmBaixo: ((ferramenta ?? _arrasto) == 'stop') == (posA['direcao'] == 'alta'),
+                  direita: _Pintor.eixo,
+                  nome: (ferramenta ?? _arrasto) == 'stop' ? 'STOP' : 'ALVO',
+                ),
+              ),
+            ),
+          ),
         Positioned(left: 6, top: 6, child: _botaoIndicadores()),
         if (!seguir)
           Positioned(
@@ -849,7 +902,8 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     String t;
     Color c = Colors.white70;
     if (!_livre) {
-      t = '⏳ Enviando ordem…';
+      t = '⚡ Ordem enviada…';
+      c = _ouro;
     } else if ((m['fila'] as List?)?.isNotEmpty == true) {
       t = '⏳ Ordem enviada · executa na abertura do próximo candle';
     } else if (p == null && _pendentes(m).isNotEmpty) {
@@ -1274,14 +1328,14 @@ class _MesaNativaViewState extends State<MesaNativaView> {
 
   Widget _boleta(Map<String, dynamic> d, Map<String, dynamic> m) {
     final at = d['modo'] == 'replay' && d['pausada'] != true;
-    final livre = _livre;
     final p = m['posicao'] as Map?;
-    final abre = at && m['pode_abrir'] == true && livre;
-    final red = at && m['pode_reduzir'] == true && livre;
+    // enquanto a ordem vai ao servidor os botões NÃO escurecem (parecia travado): o toque repetido só é ignorado (_acao)
+    final abre = at && m['pode_abrir'] == true;
+    final red = at && m['pode_reduzir'] == true;
     final podeComprar = abre && (p == null || p['direcao'] == 'alta') || red && p?['direcao'] == 'baixa';
     final podeVender = abre && (p == null || p['direcao'] == 'baixa') || red && p?['direcao'] == 'alta';
-    final ger = at && m['pode_gerir'] == true && livre;
-    final enc = at && m['pode_encerrar'] == true && livre;
+    final ger = at && m['pode_gerir'] == true;
+    final enc = at && m['pode_encerrar'] == true;
     final q = _qtd();
     Widget grande(String t, String sub, Color cor, bool ok, VoidCallback f, IconData ic, {String alvo = ''}) => Expanded(
           child: _alvo(alvo, Padding(
@@ -1418,8 +1472,67 @@ List<double> afastarEtiquetas(List<double> ys, int fixa) {
   return out;
 }
 
+/// Escala de preço do gráfico que DESLIZA até a nova (em vez de pular quando aparece um setup, um stop distante ou o zoom muda).
+/// Fica no State da mesa (o pintor é recriado a cada quadro) e pede quadros só enquanto está andando.
+class _EscalaSuave extends ChangeNotifier {
+  double? lo, hi;
+  double _aLo = 0, _aHi = 1;
+  Duration? _ultimo;
+  bool _agendado = false, _morto = false;
+
+  (double, double) seguir(double alvoLo, double alvoHi) {
+    _aLo = alvoLo;
+    _aHi = alvoHi;
+    if (lo == null || hi == null || hi! <= lo!) {
+      lo = alvoLo;
+      hi = alvoHi;
+    } else if (!_perto) {
+      _agenda();
+    }
+    return (lo!, hi!);
+  }
+
+  bool get _perto {
+    final tol = (_aHi - _aLo).abs() * 0.002;
+    return (lo! - _aLo).abs() <= tol && (hi! - _aHi).abs() <= tol;
+  }
+
+  void _agenda() {
+    if (_agendado || _morto) return;
+    _agendado = true;
+    SchedulerBinding.instance.scheduleFrameCallback(_passo);
+    SchedulerBinding.instance.ensureVisualUpdate();
+  }
+
+  void _passo(Duration ts) {
+    _agendado = false;
+    if (_morto || lo == null) return;
+    final dt = _ultimo == null ? 16.0 : (ts - _ultimo!).inMicroseconds / 1000;
+    _ultimo = ts;
+    final k = 1 - exp(-dt.clamp(0.0, 100.0) / 110);
+    lo = lo! + (_aLo - lo!) * k;
+    hi = hi! + (_aHi - hi!) * k;
+    if (_perto) {
+      lo = _aLo;
+      hi = _aHi;
+      _ultimo = null;
+    } else {
+      _agenda();
+    }
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _morto = true;
+    super.dispose();
+  }
+}
+
 class _Pintor extends CustomPainter {
-  _Pintor({required this.velas, required this.calc, required this.cw, required this.off, required this.ind, required this.mesa, required this.sr, required this.ferramenta, this.setup, this.adversarios = const [], this.fonte, this.fonteReserva});
+  _Pintor({required this.velas, required this.calc, required this.cw, required this.off, required this.ind, required this.mesa, required this.sr, required this.ferramenta, this.setup, this.adversarios = const [], this.fonte, this.fonteReserva, this.escala})
+      : super(repaint: escala);
+  final _EscalaSuave? escala;
   final Map<String, dynamic>? setup;
   final String? fonte; // mesma fonte do app nos textos do gráfico
   final List<String>? fonteReserva;
@@ -1500,8 +1613,15 @@ class _Pintor extends CustomPainter {
       hi = 1;
     }
     final pad = max((hi - lo) * 0.08, hi * 0.001);
-    _lo = lo - pad;
-    _hi = hi + pad;
+    final e = escala;
+    if (e == null) {
+      _lo = lo - pad;
+      _hi = hi + pad;
+    } else {
+      final (l, h) = e.seguir(lo - pad, hi + pad);
+      _lo = l;
+      _hi = h;
+    }
   }
 
   double _y(double p) => _mTop + (_hi - p) / (_hi - _lo) * _mH;
@@ -2012,4 +2132,35 @@ class _Pintor extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _Pintor o) => true;
+}
+
+/// Faixas de ajuda ao marcar stop/alvo: o lado onde a linha pode ficar (verde, "STOP aqui") e o outro (vermelho, bloqueado).
+class _Zonas extends CustomPainter {
+  _Zonas({required this.y, required this.certoEmBaixo, required this.direita, required this.nome});
+  final double y, direita;
+  final bool certoEmBaixo;
+  final String nome;
+
+  @override
+  void paint(Canvas c, Size s) {
+    final w = s.width - direita;
+    final yy = y.clamp(0.0, s.height);
+    final cima = Rect.fromLTWH(0, 0, w, yy), baixo = Rect.fromLTWH(0, yy, w, s.height - yy);
+    final certo = certoEmBaixo ? baixo : cima, errado = certoEmBaixo ? cima : baixo;
+    c.drawRect(certo, Paint()..color = const Color(0x1F2BE38B));
+    c.drawRect(errado, Paint()..color = const Color(0x1AFF3B6B));
+    c.drawLine(Offset(0, yy), Offset(w, yy), Paint()
+      ..color = Colors.white54
+      ..strokeWidth = 1);
+    void rotulo(String t, Rect r, Color cor) {
+      if (r.height < 26) return;
+      final tp = TextPainter(text: TextSpan(text: t, style: TextStyle(color: cor, fontWeight: FontWeight.w900, fontSize: 13)), textDirection: TextDirection.ltr)..layout();
+      tp.paint(c, Offset(r.center.dx - tp.width / 2, r.center.dy - tp.height / 2));
+    }
+    rotulo('✓ $nome aqui', certo, const Color(0xCC2BE38B));
+    rotulo('✕ não pode', errado, const Color(0x99FF6B8B));
+  }
+
+  @override
+  bool shouldRepaint(_Zonas o) => o.y != y || o.certoEmBaixo != certoEmBaixo || o.nome != nome;
 }

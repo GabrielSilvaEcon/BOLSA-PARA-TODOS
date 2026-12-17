@@ -9,6 +9,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import 'portal.dart';
+import 'perfil.dart' show imagemAvatar;
 import 'package:flutter/services.dart';
 
 import 'api.dart';
@@ -248,7 +249,7 @@ class _PartidaTelaState extends State<PartidaTela> {
       _seqTratada = seq;
       if (_ordem.aceitar(id)) _aplicar(r);
     } catch (e) {
-      _erro = e.toString();
+      _erro = mensagemErroMesa(e);
       _seqErro = seq;
       _seqTratada = seq;
       _redesenhar();
@@ -460,20 +461,6 @@ class _Carregando extends StatefulWidget {
   State<_Carregando> createState() => _CarregandoState();
 }
 
-/// Dicas da tela de carregamento (trocam a cada 3 s).
-const dicasCarregando = [
-  'Defina o stop antes de entrar: ele decide quanto você pode perder.',
-  'Não persiga o preço. Se perdeu a entrada, espere o próximo sinal.',
-  'Alvo pelo menos 2× maior que o stop deixa a conta a seu favor.',
-  'Suas cartas sobem de nível com fragmentos e dão bônus nas operações.',
-  'Nos últimos 30 s vem o leilão de fechamento: decida antes do sino!',
-  'Candle de pavio longo mostra briga entre compradores e vendedores.',
-  'Operar menos e melhor rende mais que operar toda hora.',
-  'Tendência de alta: topos e fundos cada vez mais altos.',
-  'Mande uma frase rápida para o adversário: "Bom trade!"',
-  'Rompeu a resistência? Ela pode virar suporte no reteste.',
-];
-
 class _CarregandoState extends State<_Carregando> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..repeat();
   Timer? _t, _dicaT;
@@ -481,9 +468,13 @@ class _CarregandoState extends State<_Carregando> with SingleTickerProviderState
   late int _dica = Random().nextInt(dicasCarregando.length);
   final _inicio = DateTime.now();
 
+  /// O confronto que o portal acabou de mostrar (você x adversário): o VS continua aqui enquanto o gráfico carrega.
+  final Map<String, dynamic>? _vs = confrontoAtual;
+
   @override
   void initState() {
     super.initState();
+    confrontoAtual = null; // vale só para esta partida
     _t = Timer(const Duration(seconds: 6), () {
       if (mounted) setState(() => _demorando = true);
     });
@@ -515,6 +506,7 @@ class _CarregandoState extends State<_Carregando> with SingleTickerProviderState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (_vs != null) ...[_confronto(_vs), const SizedBox(height: 22)],
             SizedBox(
               height: 70,
               child: AnimatedBuilder(
@@ -600,4 +592,42 @@ class _CarregandoState extends State<_Carregando> with SingleTickerProviderState
       ),
     );
   }
+
+  /// Você x adversário, com o VS no meio balançando (a mesma cena do portal, sem o corte para uma tela vazia).
+  Widget _confronto(Map<String, dynamic> c) {
+    final voce = (c['voce'] as Map?) ?? const {};
+    final adv = ((c['adversarios'] as List?)?.whereType<Map>().firstOrNull) ?? const {};
+    final larg = min(MediaQuery.sizeOf(context).width * 0.3, 130.0);
+    Widget lado(Map j, bool azul) => SizedBox(
+          width: larg + 10,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Medalhao(largura: larg, azul: azul, foto: imagemAvatar(j['avatar_img'])),
+            Text('${j['nome'] ?? ''}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: azul ? const Color(0xFF3FB6FF) : const Color(0xFFFF4D63), blurRadius: 10)])),
+          ]),
+        );
+    return Row(key: const Key('carregando_vs'), mainAxisSize: MainAxisSize.min, children: [
+      lado(voce, true),
+      AnimatedBuilder(
+        animation: _c,
+        builder: (_, ch) => Transform.scale(scale: 1 + 0.08 * sin(_c.value * 2 * pi), child: ch),
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 6),
+          child: Text('VS',
+              style: TextStyle(fontSize: 40, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, color: Color(0xFFFFD34D), shadows: [Shadow(color: Color(0xFF3FB6FF), blurRadius: 14, offset: Offset(-3, 0)), Shadow(color: Color(0xFFFF4D63), blurRadius: 14, offset: Offset(3, 0))])),
+        ),
+      ),
+      lado(adv, false),
+    ]);
+  }
+}
+
+/// Erro do servidor numa jogada, em palavras de jogador (o servidor fala a língua das regras; aqui vira aviso de mesa).
+String mensagemErroMesa(Object e) {
+  final m = '$e'.replaceFirst('Exception: ', '').trim();
+  if (m.contains('durante o replay')) return 'Mercado fechado: as ordens só valem com o gráfico andando.';
+  if (m.contains('pausa técnica')) return 'Partida em pausa: espere o gráfico voltar a andar.';
+  return m;
 }
