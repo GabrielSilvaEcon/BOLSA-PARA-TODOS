@@ -4,11 +4,13 @@ Regras de cada sinal (só olham candles já fechados; o sinal é o do ÚLTIMO ca
 - mm_cruzamento: a média exponencial de 9 cruza a de 21 (o Larry Williams usa a VIRADA da 9, não o cruzamento).
 - ifr: o IFR(14) VOLTA da sobrevenda (cruza 30 para cima) ou da sobrecompra (cruza 70 para baixo).
 - vwap: em tendência (10 velas do mesmo lado da VWAP de 50), o preço volta até a VWAP e repica a favor.
-- sar: os pontos do Parabolic SAR mudam de lado.
+- tendencia: o primeiro fechamento do outro lado da LTA (2 fundos subindo) ou da LTB (2 topos descendo).
+- poc: o preço volta ao POC do Volume Profile (100 velas) depois de 10 velas longe e repica.
 - volume: depois de 5 velas no mesmo sentido, volume 3× acima da média: exaustão (clímax).
 Fora da lista por repetirem outras cartas nos testes com gráficos reais: Bollinger (dispara junto com o IFR ou com o Turtle),
 ATR de explosão (junto com o Turtle), cruzamento da VWAP (junto com o cruzamento de médias), Estocástico (mesmo papel do IFR),
-Média de 200 (Minervini).
+Média de 200 (Minervini), Parabolic SAR (junto com a linha de tendência), Heikin Ashi (junto com o IFR),
+Aroon (junto com o Turtle), Pivot Points (raro e junto com VWAP/Fibonacci). Gap: não há gaps em cripto, falta testar com ações.
 - macd_div: o preço faz o maior fechamento das últimas 30 velas, mas o MACD fica abaixo do pico anterior (e o inverso): força acabando.
 - adx: o ADX(14) passa de 25 (a tendência ganhou força); o lado é dado pelo +DI e -DI.
 - obv: o OBV faz o maior valor das últimas 20 velas e o preço NÃO (o volume chegou antes); e o inverso.
@@ -163,39 +165,6 @@ def vwap(v: list[dict]) -> dict | None:
     return None
 
 
-def _sar(v: list[dict], af0: float = 0.02, afm: float = 0.2) -> list[bool]:
-    """Lado do Parabolic SAR em cada vela (True = SAR embaixo, tendência de alta)."""
-    alta = v[1]["c"] > v[0]["c"]
-    ep, s, af = (v[0]["h"], v[0]["l"], af0) if alta else (v[0]["l"], v[0]["h"], af0)
-    lados = [alta]
-    for i in range(1, len(v)):
-        s = s + af * (ep - s)
-        if alta:
-            s = min(s, v[i - 1]["l"], v[max(0, i - 2)]["l"])
-            if v[i]["l"] < s:
-                alta, s, ep, af = False, ep, v[i]["l"], af0
-            elif v[i]["h"] > ep:
-                ep, af = v[i]["h"], min(afm, af + af0)
-        else:
-            s = max(s, v[i - 1]["h"], v[max(0, i - 2)]["h"])
-            if v[i]["h"] > s:
-                alta, s, ep, af = True, ep, v[i]["h"], af0
-            elif v[i]["l"] < ep:
-                ep, af = v[i]["l"], min(afm, af + af0)
-        lados.append(alta)
-    return lados
-
-
-def sar(v: list[dict]) -> dict | None:
-    """Parabolic SAR: os pontos mudam de lado (o stop móvel da tendência foi atingido)."""
-    if len(v) < 40:
-        return None
-    l = _sar(v[-120:])
-    if l[-1] == l[-2]:
-        return None
-    return _sinal(v, l[-1], atr(v)[-1], f"Os pontos do SAR passaram para {'baixo' if l[-1] else 'cima'} do preço: o stop móvel virou para {'alta' if l[-1] else 'baixa'}.")
-
-
 def volume_climax(v: list[dict]) -> dict | None:
     """Volume Clímax: depois de 5 velas no mesmo sentido, um volume 3× acima da média de 20: exaustão, o movimento pode virar."""
     if len(v) < 25:
@@ -333,15 +302,63 @@ def fibonacci(v: list[dict]) -> dict | None:
     return _sinal(v, False, a, "O preço subiu até os 61,8% de Fibonacci da queda e foi rejeitado: a resistência da retração segurou.")
 
 
+def _pivos(v: list[dict], ini: int, fim: int, topo: bool, k: int = 3) -> list[int]:
+    campo = "h" if topo else "l"
+    return [i for i in range(ini + k, fim - k)
+            if all((v[i][campo] >= v[i + d][campo]) if topo else (v[i][campo] <= v[i + d][campo]) for d in range(-k, k + 1))]
+
+
+def linha_tendencia(v: list[dict]) -> dict | None:
+    """Linha de Tendência: a LTA liga os 2 últimos fundos subindo (a LTB, os 2 últimos topos descendo); o sinal é o primeiro fechamento do outro lado."""
+    if len(v) < 60:
+        return None
+    n, x = len(v), v[-1]
+    f = _pivos(v, n - 50, n - 1, topo=False)
+    if len(f) >= 2 and v[f[-1]]["l"] > v[f[-2]]["l"] and f[-1] - f[-2] >= 5:
+        i, j = f[-2], f[-1]
+        inc = (v[j]["l"] - v[i]["l"]) / (j - i)
+        if all(v[t]["c"] >= v[j]["l"] + inc * (t - j) for t in range(j, n - 1)) and x["c"] < v[j]["l"] + inc * (n - 1 - j):
+            return _sinal(v, False, atr(v)[-1], "O preço fechou abaixo da linha de tendência de alta (LTA): a sequência de fundos subindo quebrou.")
+    t = _pivos(v, n - 50, n - 1, topo=True)
+    if len(t) >= 2 and v[t[-1]]["h"] < v[t[-2]]["h"] and t[-1] - t[-2] >= 5:
+        i, j = t[-2], t[-1]
+        inc = (v[j]["h"] - v[i]["h"]) / (j - i)
+        if all(v[q]["c"] <= v[j]["h"] + inc * (q - j) for q in range(j, n - 1)) and x["c"] > v[j]["h"] + inc * (n - 1 - j):
+            return _sinal(v, True, atr(v)[-1], "O preço fechou acima da linha de tendência de baixa (LTB): a sequência de topos descendo quebrou.")
+    return None
+
+
+def poc(v: list[dict], n: int = 100, faixas: int = 30) -> dict | None:
+    """Volume Profile: o POC é o preço onde mais se negociou nas 100 velas (até 11 velas atrás). Depois de 10 velas longe dele, o preço volta e repica."""
+    if len(v) < n + 15:
+        return None
+    j = v[-n - 11:-11]
+    lo, hi = min(x["l"] for x in j), max(x["h"] for x in j)
+    if hi <= lo:
+        return None
+    vol = [0.0] * faixas
+    for x in j:
+        k = min(faixas - 1, int(((x["h"] + x["l"] + x["c"]) / 3 - lo) / (hi - lo) * faixas))
+        vol[k] += float(x.get("v") or 0)
+    p = lo + (max(range(faixas), key=lambda k: vol[k]) + 0.5) * (hi - lo) / faixas
+    x, rec = v[-1], v[-11:-1]
+    if all(y["l"] > p for y in rec) and x["l"] <= p < x["c"] and x["c"] > x["o"]:
+        return _sinal(v, True, atr(v)[-1], "O preço voltou ao POC, o preço onde mais se negociou, e repicou: ali tem muita gente comprada.")
+    if all(y["h"] < p for y in rec) and x["h"] >= p > x["c"] and x["c"] < x["o"]:
+        return _sinal(v, False, atr(v)[-1], "O preço voltou ao POC, o preço onde mais se negociou, e foi rejeitado: ali tem muita gente vendida.")
+    return None
+
+
 DETECTORES = {
     "ind_mm_cruzamento": mm_cruzamento,
     "ind_ifr": ifr,
     "ind_vwap": vwap,
-    "ind_sar": sar,
     "ind_volume": volume_climax,
     "ind_macd": macd_div,
     "ind_adx": adx,
     "ind_obv": obv,
     "ind_ichimoku": ichimoku,
     "ind_fibonacci": fibonacci,
+    "ind_tendencia": linha_tendencia,
+    "ind_poc": poc,
 }
