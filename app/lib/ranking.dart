@@ -289,7 +289,7 @@ class _RankingTelaState extends State<RankingTela> {
         child: Padding(
           padding: const EdgeInsets.all(18),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('Fim da temporada!', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: _ouro)),
+            const Text('Fim da temporada!', style: TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: _ouro)),
             const SizedBox(height: 10),
             for (final e in jogos.entries)
               Padding(
@@ -331,7 +331,7 @@ class _RankingTelaState extends State<RankingTela> {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Text('🏆', style: TextStyle(fontSize: 34)),
+          const Text('🏆', style: TextStyle(fontFamily: 'Baloo2', fontSize: 34)),
           const SizedBox(width: 8),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -473,7 +473,7 @@ class _RankingTelaState extends State<RankingTela> {
         const SizedBox(width: 10),
         const Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Ranking', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Colors.white)),
+            Text('Ranking', style: TextStyle(fontFamily: 'Baloo2', fontSize: 28, fontWeight: FontWeight.w900, color: Colors.white)),
             Text('Veja quem são os melhores traders do jogo.', style: TextStyle(fontSize: 13, color: Color(0xFF9FC2FF))),
           ]),
         ),
@@ -927,12 +927,12 @@ class DivisoesTela extends StatelessWidget {
     return Row(children: [
       _escudo(cor, Column(mainAxisSize: MainAxisSize.min, children: [
         const Text('LIGA', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF2A1400))),
-        Text('${nivel + 1}', style: const TextStyle(fontSize: 26, height: 1, fontWeight: FontWeight.w900, color: Color(0xFF2A1400))),
+        Text('${nivel + 1}', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 26, height: 1, fontWeight: FontWeight.w900, color: Color(0xFF2A1400))),
       ])),
       const SizedBox(width: 14),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          FittedBox(fit: BoxFit.scaleDown, child: Text(nome, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Colors.white))),
+          FittedBox(fit: BoxFit.scaleDown, child: Text(nome, style: const TextStyle(fontFamily: 'Baloo2', fontSize: 30, fontWeight: FontWeight.w900, color: Colors.white))),
           const Text('Partidas online valem troféus', style: TextStyle(fontSize: 12.5, color: _lila)),
           const SizedBox(height: 6),
           _Pulsa(
@@ -969,7 +969,7 @@ class DivisoesTela extends StatelessWidget {
               tween: Tween(begin: 0, end: tro.toDouble()),
               duration: const Duration(milliseconds: 900),
               curve: Curves.easeOut,
-              builder: (_, v, __) => Text('🏆 ${_milhar(v.round())}', key: const Key('liga_trofeus'), style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900, color: Colors.white)),
+              builder: (_, v, __) => Text('🏆 ${_milhar(v.round())}', key: const Key('liga_trofeus'), style: const TextStyle(fontFamily: 'Baloo2', fontSize: 32, fontWeight: FontWeight.w900, color: Colors.white)),
             ),
             const SizedBox(height: 8),
             TweenAnimationBuilder<double>(

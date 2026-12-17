@@ -248,7 +248,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
             const SizedBox(height: 4),
             FittedBox(child: Text(rot, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white))),
             Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 5, horizontal: 8), color: Colors.white12),
-            FittedBox(child: Text(valor, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: c, shadows: [Shadow(color: c.withValues(alpha: 0.6), blurRadius: 8)]))),
+            FittedBox(child: Text(valor, style: TextStyle(fontFamily: 'Baloo2', fontSize: 24, fontWeight: FontWeight.w900, color: c, shadows: [Shadow(color: c.withValues(alpha: 0.6), blurRadius: 8)]))),
             if (nota != null) FittedBox(child: Text(nota, style: const TextStyle(fontSize: 11, color: Colors.white))),
           ]),
         ),
@@ -307,7 +307,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
             shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(10), side: const BorderSide(color: Color(0xFF2EC6B0), width: 1.4)),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(r.ticker, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Colors.white)),
+            Text(r.ticker, style: const TextStyle(fontFamily: 'Baloo2', fontSize: 30, fontWeight: FontWeight.w900, color: Colors.white)),
             if (r.nome.isNotEmpty && r.nome.toUpperCase() != r.ticker.toUpperCase()) Text(r.nome, style: const TextStyle(fontSize: 12.5, color: _lilas)),
             if (r.periodo.isNotEmpty) Text(r.periodo, style: const TextStyle(fontSize: 14, color: _lilas)),
             const SizedBox(height: 6),
@@ -326,7 +326,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
             child: CustomPaint(
               painter: _Rosca(r.vitorias, r.derrotas, r.empates),
               child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text('$total', style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: Colors.white)),
+                Text('$total', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 34, fontWeight: FontWeight.w900, color: Colors.white)),
                 const Text('Operações', style: TextStyle(fontSize: 12, color: Colors.white)),
               ])),
             ),
@@ -389,7 +389,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('SUA LIGA', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: _lilas)),
-            Text('${dv['nome'] ?? t['divisao'] ?? ''}', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color.lerp(cor, Colors.white, 0.25))),
+            Text('${dv['nome'] ?? t['divisao'] ?? ''}', style: TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: Color.lerp(cor, Colors.white, 0.25))),
             if (t['subiu'] == true) const Text('Você subiu de liga!', style: TextStyle(fontWeight: FontWeight.w900, color: _ouro)),
             if (t['caiu'] == true) const Text('Você caiu de liga.', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFFF8FA3))),
           ]),

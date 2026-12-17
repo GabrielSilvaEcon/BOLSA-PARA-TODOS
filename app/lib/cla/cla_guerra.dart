@@ -149,7 +149,7 @@ class _ClaGuerraHubState extends State<ClaGuerraHub> {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.hourglass_bottom_rounded, color: GCor.ouro, size: 30),
             const SizedBox(width: 10),
-            Column(children: [Text(rotTempo, style: const TextStyle(color: Colors.white, fontSize: 12)), Text(_faltam(alvo), style: const TextStyle(color: GCor.ouro, fontWeight: FontWeight.w900, fontSize: 24))]),
+            Column(children: [Text(rotTempo, style: const TextStyle(color: Colors.white, fontSize: 12)), Text(_faltam(alvo), style: const TextStyle(fontFamily: 'Baloo2', color: GCor.ouro, fontWeight: FontWeight.w900, fontSize: 24))]),
           ]),
         ),
       ],
@@ -340,7 +340,7 @@ class _ClaGuerraHubState extends State<ClaGuerraHub> {
               FittedBox(fit: BoxFit.scaleDown, child: Row(children: [
                 const Text('👑', style: TextStyle(fontSize: 20)),
                 const SizedBox(width: 6),
-                Text(tpontos(pts(id)), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white)),
+                Text(tpontos(pts(id)), style: const TextStyle(fontFamily: 'Baloo2', fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white)),
               ])),
             ]),
           ),
@@ -351,7 +351,7 @@ class _ClaGuerraHubState extends State<ClaGuerraHub> {
         blendMode: BlendMode.dstIn,
         shaderCallback: (r) => const LinearGradient(colors: [Colors.transparent, Colors.black, Colors.black, Colors.transparent], stops: [0, .14, .86, 1]).createShader(r),
         child: Image.asset('assets/cla/guerra_$arte.webp', height: 230, fit: BoxFit.contain, semanticLabel: titulo,
-          errorBuilder: (_, __, ___) => Center(child: Text(titulo, style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: corT))))),
+          errorBuilder: (_, __, ___) => Center(child: Text(titulo, style: TextStyle(fontFamily: 'Baloo2', fontSize: 34, fontWeight: FontWeight.w900, color: corT))))),
       const SizedBox(height: 8),
       if (anulada) ...[
         GuerraPainel(child: Text.rich(TextSpan(style: const TextStyle(fontSize: 15, color: Colors.white, height: 1.35), children: [
@@ -371,7 +371,7 @@ class _ClaGuerraHubState extends State<ClaGuerraHub> {
           ])),
         ])),
       ] else ...[
-        Row(children: [placa(meu, const Color(0xFF2E7CF0)), const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Text('X', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Color(0xFF8FD0FF)))), placa(adv, const Color(0xFFE0303F))]),
+        Row(children: [placa(meu, const Color(0xFF2E7CF0)), const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Text('X', style: TextStyle(fontFamily: 'Baloo2', fontSize: 26, fontWeight: FontWeight.w900, color: Color(0xFF8FD0FF)))), placa(adv, const Color(0xFFE0303F))]),
         const SizedBox(height: 4),
         Text('Critério: ${r['criterio'] ?? g['motivo'] ?? '—'}', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFB8C8E8), fontSize: 12)),
       ],
@@ -390,7 +390,7 @@ class _ClaGuerraHubState extends State<ClaGuerraHub> {
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('MVP do Clã', style: TextStyle(color: GCor.ouro, fontWeight: FontWeight.w900, fontSize: 16)),
-              Text((mvp['email'] as String).split('@').first, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 22)),
+              Text((mvp['email'] as String).split('@').first, style: const TextStyle(fontFamily: 'Baloo2', fontWeight: FontWeight.w900, fontSize: 22)),
               Text('+${tpontos(mvp['pontos'] as num?)} pontos', style: const TextStyle(color: Color(0xFFB8C8E8), fontSize: 15)),
             ])),
           ]),
@@ -571,7 +571,7 @@ class _ClaGuerraEscalacaoState extends State<ClaGuerraEscalacao> {
             height: 50,
             decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: GCor.ouro, width: 2), color: const Color(0xFF1B3B7A)),
             alignment: Alignment.center,
-            child: Text((_nomes[e] ?? e)[0].toUpperCase(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22)),
+            child: Text((_nomes[e] ?? e)[0].toUpperCase(), style: const TextStyle(fontFamily: 'Baloo2', color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22)),
           ),
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -605,7 +605,7 @@ class _ClaGuerraEscalacaoState extends State<ClaGuerraEscalacao> {
                     const SizedBox(width: 48),
                     Expanded(child: Column(children: [
                       const Text('Escalados', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                      Text('${_sel.length}/$_n', style: const TextStyle(color: GCor.ouro, fontWeight: FontWeight.w900, fontSize: 38, height: 1.1)),
+                      Text('${_sel.length}/$_n', style: const TextStyle(fontFamily: 'Baloo2', color: GCor.ouro, fontWeight: FontWeight.w900, fontSize: 38, height: 1.1)),
                     ])),
                     TextButton(onPressed: () => setState(() => _sel..clear()..addAll(_sugestao.take(_n))), child: const Text('Sugestão', style: TextStyle(color: GCor.azul, fontWeight: FontWeight.w800))),
                   ]),
@@ -893,7 +893,7 @@ class _ClaRankingState extends State<ClaRanking> {
               boxShadow: [BoxShadow(color: cor.withValues(alpha: .45), blurRadius: 12)],
             ),
             child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text('$pos', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(blurRadius: 4)])),
+              Text('$pos', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(blurRadius: 4)])),
               FittedBox(fit: BoxFit.scaleDown, child: Text('${x['nome']}', style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white))),
               FittedBox(fit: BoxFit.scaleDown, child: Text('👑 ${x['pontos']} pts', style: const TextStyle(fontSize: 12, color: Colors.white))),
             ])),
@@ -954,7 +954,7 @@ class _ClaRankingState extends State<ClaRanking> {
           Expanded(child: Text('${x['nome']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16))),
           Column(children: [
             const Text('Minha Posição', style: TextStyle(color: ClaCores.texto2, fontSize: 11)),
-            Text('#${x['posicao']}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: ClaCores.ouroClaro)),
+            Text('#${x['posicao']}', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: ClaCores.ouroClaro)),
           ]),
         ]),
       );
@@ -1020,7 +1020,7 @@ class _LinhaEscalado extends StatelessWidget {
         const SizedBox(width: 14),
         Expanded(child: Text(nome, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16))),
         if (auto) const Padding(padding: EdgeInsets.only(left: 6), child: ClaChip('AUTO')),
-        if (primeiro) const Padding(padding: EdgeInsets.only(left: 6), child: Text('👑', style: TextStyle(fontSize: 26))),
+        if (primeiro) const Padding(padding: EdgeInsets.only(left: 6), child: Text('👑', style: TextStyle(fontFamily: 'Baloo2', fontSize: 26))),
       ]),
     );
   }

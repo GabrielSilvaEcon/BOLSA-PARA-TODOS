@@ -28,6 +28,15 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  fonts:
+    - family: Baloo2
+      fonts:
+        - asset: assets/fonts/Baloo2-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Baloo2-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Baloo2-ExtraBold.ttf
+          weight: 800
   assets:
     - assets/mascote.webp
     - assets/abertura.webp
@@ -65,6 +74,16 @@ flutter:
     - assets/setups/martelo/
     - assets/setups/engolfo_alta/
     - assets/setups/estrela_cadente/
+    - assets/setups/martelo_invertido/
+    - assets/setups/enforcado/
+    - assets/setups/engolfo_baixa/
+    - assets/setups/penetracao/
+    - assets/setups/nuvem_negra/
+    - assets/setups/harami_alta/
+    - assets/setups/estrela_manha/
+    - assets/setups/estrela_noite/
+    - assets/setups/tres_soldados/
+    - assets/setups/tres_corvos/
     - assets/logos/setores/
     - assets/logos/cripto/
     - assets/avatares/

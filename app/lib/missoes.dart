@@ -187,7 +187,7 @@ class _MissoesTelaState extends State<MissoesTela> {
           TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: ((p['total'] as num?) ?? 0).toDouble()),
             duration: const Duration(milliseconds: 1000),
-            builder: (ctx, v, _) => Text('${v.round()}', style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: _ouro)),
+            builder: (ctx, v, _) => Text('${v.round()}', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 30, fontWeight: FontWeight.w900, color: _ouro)),
           ),
         ]),
         const SizedBox(height: 10),

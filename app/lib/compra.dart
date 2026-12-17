@@ -156,7 +156,7 @@ class _CompraTelaState extends State<CompraTela> {
                   child: Row(children: [
                     const Icon(Icons.trending_up_rounded, color: _azul, size: 30),
                     const SizedBox(width: 10),
-                    Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(compra ? 'Comprar ativo' : 'Vender ativo', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)))),
+                    Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(compra ? 'Comprar ativo' : 'Vender ativo', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)))),
                   ]),
                 ),
               ),
@@ -181,7 +181,7 @@ class _CompraTelaState extends State<CompraTela> {
                       TextField(
                         controller: _ativo,
                         textCapitalization: TextCapitalization.characters,
-                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white),
+                        style: const TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white),
                         onSubmitted: (_) => _verPreco(),
                         decoration: InputDecoration(
                           isDense: true,

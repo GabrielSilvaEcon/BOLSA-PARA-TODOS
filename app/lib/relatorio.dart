@@ -176,7 +176,7 @@ class _RelatorioTelaState extends State<RelatorioTela> {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text('Resultado da partida',
-                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Color(0xCC000000), blurRadius: 8)])),
+                        style: TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Color(0xCC000000), blurRadius: 8)])),
                   ),
                 ),
               ]),
@@ -225,7 +225,7 @@ class _RelatorioTelaState extends State<RelatorioTela> {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('O ativo era', style: TextStyle(fontSize: 12, color: Color(0xFFC8D6EE))),
-              Text('${rev['ticker'] ?? '—'}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Color(0xFFFFD66B))),
+              Text('${rev['ticker'] ?? '—'}', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 26, fontWeight: FontWeight.w900, color: Color(0xFFFFD66B))),
               Text('${rev['nome'] ?? ''} · ${rev['de'] ?? ''} a ${rev['ate'] ?? ''} · ${rev['tf_nome'] ?? ''}',
                   style: const TextStyle(fontSize: 12, color: Color(0xFFC8D6EE))),
             ]),
@@ -272,7 +272,7 @@ class _RelatorioTelaState extends State<RelatorioTela> {
             Flexible(
               child: FittedBox(
                 child: Text('${v > 0 ? '+' : ''}${v.toStringAsFixed(1).replaceAll('.', ',')} pts',
-                    style: TextStyle(fontSize: 38, fontWeight: FontWeight.w900, color: cor, shadows: [Shadow(color: cor.withValues(alpha: 0.6), blurRadius: 16)])),
+                    style: TextStyle(fontFamily: 'Baloo2', fontSize: 38, fontWeight: FontWeight.w900, color: cor, shadows: [Shadow(color: cor.withValues(alpha: 0.6), blurRadius: 16)])),
               ),
             ),
           ]),
@@ -305,7 +305,7 @@ class _RelatorioTelaState extends State<RelatorioTela> {
               LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(cor, Colors.white, 0.55)!, cor]).createShader(r),
           child: Text(titulo,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: const TextStyle(fontFamily: 'Baloo2', 
                   fontSize: 25, fontWeight: FontWeight.w900, letterSpacing: 0.6, color: Colors.white, shadows: [Shadow(color: Color(0xCC000814), blurRadius: 10)])),
         ),
         const SizedBox(height: 2),

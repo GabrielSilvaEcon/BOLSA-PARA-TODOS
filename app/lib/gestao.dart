@@ -147,7 +147,7 @@ class _GestaoTelaState extends State<GestaoTela> {
             decoration: _neon(),
             child: Column(children: [
               const Text('Patrimônio total', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _lila)),
-              FittedBox(fit: BoxFit.scaleDown, child: Text(_moeda(_d!['total'] as num? ?? 0), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white))),
+              FittedBox(fit: BoxFit.scaleDown, child: Text(_moeda(_d!['total'] as num? ?? 0), style: const TextStyle(fontFamily: 'Baloo2', fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white))),
             ]),
           ),
           _titulo('Como seu dinheiro está dividido'),

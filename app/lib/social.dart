@@ -366,7 +366,7 @@ class _SocialTelaState extends State<SocialTela> {
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          const Text('Social', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)),
+          const Text('Social', style: TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)),
           const Spacer(),
           for (final (id, rot) in const [('trade', 'Trade')])
             Padding(
@@ -854,7 +854,7 @@ class _DesafiandoState extends State<_Desafiando> with SingleTickerProviderState
                               scale: 1 + 0.15 * _pulso.value,
                               child: const Padding(
                                 padding: EdgeInsets.symmetric(horizontal: 10),
-                                child: Text('VS', style: TextStyle(fontSize: 38, fontWeight: FontWeight.w900, color: _ouro, shadows: [Shadow(color: Color(0xAAF2B84B), blurRadius: 16)])),
+                                child: Text('VS', style: TextStyle(fontFamily: 'Baloo2', fontSize: 38, fontWeight: FontWeight.w900, color: _ouro, shadows: [Shadow(color: Color(0xAAF2B84B), blurRadius: 16)])),
                               ),
                             ),
                           ),

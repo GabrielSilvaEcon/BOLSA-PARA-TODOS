@@ -126,7 +126,7 @@ class _FaixaRecordeState extends State<FaixaRecorde> with SingleTickerProviderSt
             boxShadow: [BoxShadow(color: const Color(0xFFFFD54F).withValues(alpha: 0.35 + 0.4 * brilho), blurRadius: 14 + 16 * brilho)],
           ),
           child: Row(children: [
-            const Text('🏆', style: TextStyle(fontSize: 30)),
+            const Text('🏆', style: TextStyle(fontFamily: 'Baloo2', fontSize: 30)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [

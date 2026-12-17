@@ -1,0 +1,50 @@
+{
+  "id": "tres_soldados",
+  "nome": "Três Soldados Brancos",
+  "raridade": "epica",
+  "resumo": "Padrão de candle: possível continuação de alta.",
+  "caracteristicas": [
+    "Padrão de candle · sinal de alta",
+    "Gatilho: Três Soldados Brancos identificado em qualquer ponto do gráfico",
+    "Três candles fortes de alta, cada um abrindo dentro do corpo do anterior, fechando mais alto e quase sem sombra superior.",
+    "Stop abaixo da mínima do padrão e alvo de 2 para 1",
+    "Funciona melhor saindo de um fundo ou rompendo uma resistência."
+  ],
+  "indicadores": [
+    "Corpo e sombras do candle",
+    "Qualquer região do gráfico"
+  ],
+  "regra": {
+    "compra": "Três candles fortes de alta, cada um abrindo dentro do corpo do anterior, fechando mais alto e quase sem sombra superior. Stop abaixo da mínima; alvo de 2 vezes o risco.",
+    "venda": "Este setup só compra."
+  },
+  "saida": "Na perda do stop ou no alvo de 2 para 1.",
+  "cores": {
+    "principal": "#E8F4FF",
+    "brilho": "#FFD76A"
+  },
+  "fonte_regra": "A ativação acontece assim que o padrão de candle FECHA no gráfico, em qualquer ponto: não precisa de suporte, resistência ou zona desenhados por você.",
+  "assets": {
+    "carta": null,
+    "ativacao": null,
+    "moldura": null,
+    "icone": null,
+    "efeitos": []
+  },
+  "tipo": "candle",
+  "direcao": "compra",
+  "regiao": "Qualquer região",
+  "subtitulo": "Sinal de alta",
+  "stop_texto": "Abaixo da mínima do padrão",
+  "alvo_texto": "2:1 em relação ao risco",
+  "carta": {
+    "gatilho": "Três altas fortes seguidas, cada uma abrindo dentro da anterior.",
+    "stop": "Abaixo da mínima do padrão",
+    "alvo": "2 vezes o risco (2:1)",
+    "alvo_curto": "Alvo 2:1",
+    "melhor": "Funciona melhor saindo de um fundo ou rompendo uma resistência.",
+    "autor": "Padrão de candle clássico",
+    "regiao": "Qualquer",
+    "saida": "Stop ou alvo"
+  }
+}

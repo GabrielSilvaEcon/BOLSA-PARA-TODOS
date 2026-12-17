@@ -163,7 +163,7 @@ class _ClaInicioState extends State<ClaInicio> {
     return [
       ClaBanner(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Entre para um clã', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: ClaCores.ouroClaro)),
+          const Text('Entre para um clã', style: TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: ClaCores.ouroClaro)),
           const SizedBox(height: 6),
           const Text('Jogue em equipe, participe das guerras de fim de semana e use a Reserva do Clã para aprender renda fixa com T\$ virtuais.', style: TextStyle(color: ClaCores.texto, height: 1.35)),
           const SizedBox(height: 14),

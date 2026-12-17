@@ -213,7 +213,7 @@ class _PerfilTelaState extends State<PerfilTela> {
                             height: 48,
                             alignment: Alignment.center,
                             decoration: _neonDec(),
-                            child: const Text('Meu Perfil', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)),
+                            child: const Text('Meu Perfil', style: TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)),
                           ),
                         ),
                         if (d != null) ...[
@@ -290,7 +290,7 @@ class _PerfilTelaState extends State<PerfilTela> {
                   const Positioned(
                     top: -20,
                     child: Flutua(
-                      child: Text('👑', style: TextStyle(fontSize: 26, shadows: [Shadow(color: Color(0xAAF2B84B), blurRadius: 10)])),
+                      child: Text('👑', style: TextStyle(fontFamily: 'Baloo2', fontSize: 26, shadows: [Shadow(color: Color(0xAAF2B84B), blurRadius: 10)])),
                     ),
                   ),
                   Positioned(
@@ -660,7 +660,7 @@ class _PerfilTelaState extends State<PerfilTela> {
                             gradient: const RadialGradient(colors: [Color(0xFF6B4A1E), Color(0xFF3A2410)]),
                             border: Border.all(color: const Color(0x99F2B84B), width: 2),
                           ),
-                          child: Opacity(opacity: 0.45, child: Text(e, style: const TextStyle(fontSize: 22))),
+                          child: Opacity(opacity: 0.45, child: Text(e, style: const TextStyle(fontFamily: 'Baloo2', fontSize: 22))),
                         ),
                         const Positioned(right: -2, bottom: -2, child: Icon(Icons.lock_rounded, size: 16, color: Color(0xFFFFE08A))),
                       ]),
@@ -693,7 +693,7 @@ class _PerfilTelaState extends State<PerfilTela> {
                           border: Border.all(color: const Color(0xFFF2B84B), width: 2),
                           boxShadow: const [BoxShadow(color: Color(0x66F2B84B), blurRadius: 8)],
                         ),
-                        child: Text('${m['emblema'] ?? '🏅'}', style: const TextStyle(fontSize: 24)),
+                        child: Text('${m['emblema'] ?? '🏅'}', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 24)),
                       ),
                     ),
                   ),

@@ -1279,7 +1279,13 @@ def _trof_registrar(q: "Quem", jogo: str, pid: str, adversarios: list[str], plac
             except Exception:
                 nome, av = "Adversário", ""
             rev = {"h": h, "amigo": amigo, "placar": doc["h2h"].get(h), "nome": nome, "avatar_img": av}
-        doc["ult"] = {"jogo": jogo, "id": str(pid), "delta": d, "t": doc[jogo]["t"], "divisao": depois["nome"], "dv": depois,
+        frag = None
+        try:                                                 # fragmentos de setup da partida (vitória 2, empate 1); se falhar, os troféus continuam valendo
+            import setups_dados as SD
+            frag = SD.fragmentos_partida(q.email, f"{jogo}:{pid}", placar)
+        except Exception as e:
+            banco.registrar_erro("api.setups_fragmentos", e)
+        doc["ult"] = {"jogo": jogo, "id": str(pid), "delta": d, "fragmentos": frag, "t": doc[jogo]["t"], "divisao": depois["nome"], "dv": depois,
                       "resultado": "vitoria" if placar > 0.5 else ("empate" if placar == 0.5 else "derrota"),
                       "subiu": depois["nivel"] > antes["nivel"], "caiu": depois["nivel"] < antes["nivel"], "revanche": rev}
         banco.sis_estado_gravar(q.email, CHAVE_TROFEUS, doc)
@@ -2701,6 +2707,8 @@ def _ct_bau(q: Quem, ref: str, res: dict) -> dict:
         st = SD.recompensa_bau(q.email, ref, str(res.get("raridade") or "comum"))
         if st["setup"]:
             out = {**out, "setup": st["setup"]}
+        if st.get("fragmentos"):
+            out = {**out, "fragmentos": st["fragmentos"]}
     except Exception as e:
         banco.registrar_erro("api.setups_bau", e)
     return out

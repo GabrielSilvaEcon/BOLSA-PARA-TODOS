@@ -106,7 +106,7 @@ class _ResultadoTreinoTelaState extends State<ResultadoTreinoTela> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
             child: ListView(padding: const EdgeInsets.all(18), children: [
-              const Text('🎉 Treino concluído!', textAlign: TextAlign.center, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Color(0xFFF7C84A))),
+              const Text('🎉 Treino concluído!', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Baloo2', fontSize: 26, fontWeight: FontWeight.w900, color: Color(0xFFF7C84A))),
               const SizedBox(height: 6),
               TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: tot),

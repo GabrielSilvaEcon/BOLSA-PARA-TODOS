@@ -51,7 +51,7 @@ Future<void> mostrarComoFunciona(BuildContext context, {required String titulo, 
                 Expanded(
                   child: Text(titulo,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Color(0xFF0B1E4A), offset: Offset(0, 2), blurRadius: 1)])),
+                      style: const TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Color(0xFF0B1E4A), offset: Offset(0, 2), blurRadius: 1)])),
                 ),
                 GestureDetector(
                   onTap: () => Navigator.of(ctx).pop(),

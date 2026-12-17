@@ -159,7 +159,7 @@ Widget _cabecalho(BuildContext context, Api api, String titulo, Object? saldo) =
             alignment: Alignment.centerLeft,
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               if (titulo == 'Pesquisar Ativos') ...[_ic('ic_titulo', 28), const SizedBox(width: 8)],
-              Text(titulo, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)),
+              Text(titulo, style: const TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)),
               if (titulo != 'Pesquisar Ativos') ...[const SizedBox(width: 8), _ic('ic_titulo', 26)],
             ]),
           ),
@@ -502,7 +502,7 @@ class _MercadoTelaState extends State<MercadoTela> {
               bottom: 18,
               width: 200,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Comece sua análise!', style: TextStyle(fontSize: 26, height: 1.05, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Colors.black87, blurRadius: 8)])),
+                Text('Comece sua análise!', style: TextStyle(fontFamily: 'Baloo2', fontSize: 26, height: 1.05, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Colors.black87, blurRadius: 8)])),
                 SizedBox(height: 6),
                 Text('Pesquise, estude e evolua no mercado financeiro.', style: TextStyle(fontSize: 13.5, color: Color(0xFFC9D6F5), shadows: [Shadow(color: Colors.black87, blurRadius: 4)])),
               ]),
@@ -941,7 +941,7 @@ class _AcaoTelaState extends State<AcaoTela> {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                FittedBox(fit: BoxFit.scaleDown, child: Text(widget.ticker, style: const TextStyle(fontSize: 32, height: 1, fontWeight: FontWeight.w900, color: Colors.white))),
+                FittedBox(fit: BoxFit.scaleDown, child: Text(widget.ticker, style: const TextStyle(fontFamily: 'Baloo2', fontSize: 32, height: 1, fontWeight: FontWeight.w900, color: Colors.white))),
                 const SizedBox(height: 4),
                 Row(children: [
                   Flexible(
@@ -1223,7 +1223,7 @@ class _AcaoTelaState extends State<AcaoTela> {
                 SizedBox(width: 24),
                 Icon(Icons.shopping_cart_rounded, color: Colors.white, size: 32),
                 SizedBox(width: 10),
-                Text('Comprar Ativo', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Color(0xFF0B6B16), offset: Offset(0, 2))])),
+                Text('Comprar Ativo', style: TextStyle(fontFamily: 'Baloo2', fontSize: 24, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Color(0xFF0B6B16), offset: Offset(0, 2))])),
                 SizedBox(width: 24),
                 Icon(Icons.keyboard_double_arrow_right_rounded, color: Color(0x88FFFFFF), size: 30),
               ]),
@@ -1440,7 +1440,7 @@ class _CriptoTelaState extends State<CriptoTela> {
             const SizedBox(height: 6),
             if (d != null)
               Wrap(crossAxisAlignment: WrapCrossAlignment.end, spacing: 8, children: [
-                Text(_usd(d['preco']), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Colors.white)),
+                Text(_usd(d['preco']), style: const TextStyle(fontFamily: 'Baloo2', fontSize: 24, fontWeight: FontWeight.w900, color: Colors.white)),
                 if (v is num)
                   Container(
                     margin: const EdgeInsets.only(bottom: 4),
@@ -1597,7 +1597,7 @@ class CartaoNota extends StatelessWidget {
                   builder: (ctx, x, _) => Stack(alignment: Alignment.center, children: [
                     SizedBox.expand(child: CircularProgressIndicator(value: x / 100, strokeWidth: 10, color: cor, backgroundColor: const Color(0x33FFFFFF), strokeCap: StrokeCap.round)),
                     Column(mainAxisSize: MainAxisSize.min, children: [
-                      Text(x.round().toString(), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Colors.white, height: 1)),
+                      Text(x.round().toString(), style: const TextStyle(fontFamily: 'Baloo2', fontSize: 30, fontWeight: FontWeight.w900, color: Colors.white, height: 1)),
                       const Text('/100', style: TextStyle(fontSize: 12, color: Colors.white)),
                     ]),
                   ]),
@@ -1659,7 +1659,7 @@ Widget _topoAtivo({required String ticker, required String nome, String? sub, Ob
           if (sub != null) Text(sub, maxLines: 2, style: const TextStyle(fontSize: 12.5, color: _lilas)),
           const SizedBox(height: 6),
           Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
-            if (preco != null) Text('$moeda ${_num(preco, 2)}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Colors.white)),
+            if (preco != null) Text('$moeda ${_num(preco, 2)}', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 24, fontWeight: FontWeight.w900, color: Colors.white)),
             if (varDia != null)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
@@ -1840,7 +1840,7 @@ class _TesouroTelaState extends State<TesouroTela> {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Text('Taxa de hoje', style: TextStyle(fontSize: 12.5, color: _lilas)),
-                  Text(d['taxa'] is num ? '${_num(d['taxa'] as num, 2)}% ao ano' : '—', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: _ouro)),
+                  Text(d['taxa'] is num ? '${_num(d['taxa'] as num, 2)}% ao ano' : '—', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 24, fontWeight: FontWeight.w900, color: _ouro)),
                   Text('Vence em ${dataVela('${d['vencimento']}')}', style: const TextStyle(fontSize: 12.5, color: Colors.white)),
                 ]),
               ),

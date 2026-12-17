@@ -101,7 +101,7 @@ class GuerraBotao extends StatelessWidget {
                   if (icone != null) Icon(icone, color: fg, size: 28) else const SizedBox(width: 28),
                   const SizedBox(width: 8),
                   Expanded(child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text(texto, style: TextStyle(color: fg, fontWeight: FontWeight.w900, fontSize: 18))))),
-                  Text('»', style: TextStyle(color: fg, fontWeight: FontWeight.w900, fontSize: 28, height: 1)),
+                  Text('»', style: TextStyle(fontFamily: 'Baloo2', color: fg, fontWeight: FontWeight.w900, fontSize: 28, height: 1)),
                 ]),
         ),
       ),
@@ -153,7 +153,7 @@ class GuerraPlacar extends StatelessWidget {
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           const Icon(Icons.workspace_premium_rounded, color: GCor.ouro, size: 24),
           const SizedBox(width: 6),
-          Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(valor, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 24)))),
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(valor, style: const TextStyle(fontFamily: 'Baloo2', color: Colors.white, fontWeight: FontWeight.w900, fontSize: 24)))),
         ]),
       );
 }

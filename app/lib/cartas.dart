@@ -298,7 +298,7 @@ class _Face extends StatelessWidget {
               child: Row(children: [
                 SizedBox(
                   width: 46,
-                  child: Text('${info['icone'] ?? '🏢'}', textAlign: TextAlign.center, style: TextStyle(fontSize: 32, shadows: [Shadow(color: cor, blurRadius: 10)])),
+                  child: Text('${info['icone'] ?? '🏢'}', textAlign: TextAlign.center, style: TextStyle(fontFamily: 'Baloo2', fontSize: 32, shadows: [Shadow(color: cor, blurRadius: 10)])),
                 ),
                 const SizedBox(width: 6),
                 Expanded(

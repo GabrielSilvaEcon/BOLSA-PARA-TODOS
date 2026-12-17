@@ -22,6 +22,16 @@ IconData _iconeDe(String id) => switch (id) {
       'martelo' => Icons.vertical_align_bottom,
       'engolfo_alta' => Icons.stacked_bar_chart,
       'estrela_cadente' => Icons.star_border,
+      'martelo_invertido' => Icons.vertical_align_top,
+      'enforcado' => Icons.vertical_align_bottom,
+      'engolfo_baixa' => Icons.stacked_bar_chart,
+      'penetracao' => Icons.trending_up,
+      'nuvem_negra' => Icons.cloud,
+      'harami_alta' => Icons.child_friendly,
+      'estrela_manha' => Icons.wb_sunny,
+      'estrela_noite' => Icons.nightlight_round,
+      'tres_soldados' => Icons.military_tech,
+      'tres_corvos' => Icons.flight,
       _ => Icons.ssid_chart,
     };
 
@@ -77,6 +87,86 @@ Future<void> revelarSetup(BuildContext context, Map<String, dynamic> setup, {Voi
             ]),
           ],
         ),
+      ),
+    ),
+  );
+}
+
+/// Barra de fragmentos de um setup (anima de `de` até `frag`).
+class BarraFragmentos extends StatelessWidget {
+  const BarraFragmentos({super.key, required this.frag, required this.custo, this.de, this.cor = const Color(0xFFFFC93C), this.altura = 14});
+  final int frag, custo;
+  final int? de;
+  final Color cor;
+  final double altura;
+
+  @override
+  Widget build(BuildContext context) {
+    final fim = custo <= 0 ? 1.0 : (frag / custo).clamp(0.0, 1.0);
+    final ini = custo <= 0 ? fim : ((de ?? frag) / custo).clamp(0.0, 1.0);
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: ini, end: fim),
+      duration: const Duration(milliseconds: 1100),
+      curve: Curves.easeOutCubic,
+      builder: (_, v, __) => Stack(alignment: Alignment.center, children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(altura),
+          child: Stack(children: [
+            Container(height: altura, color: const Color(0xFF1B2B55)),
+            FractionallySizedBox(
+              widthFactor: v,
+              child: Container(height: altura, decoration: BoxDecoration(gradient: LinearGradient(colors: [cor.withValues(alpha: .75), cor]))),
+            ),
+          ]),
+        ),
+        Text('${(v * custo).round().clamp(0, custo)} / $custo', style: TextStyle(fontSize: altura * .72, fontWeight: FontWeight.w900, color: Colors.white, shadows: const [Shadow(blurRadius: 3)])),
+      ]),
+    );
+  }
+}
+
+/// Fragmentos que vieram num baú ou numa partida: "+4 fragmentos" e a barra enchendo. Se completou, avisa que liberou.
+Future<void> revelarFragmentos(BuildContext context, Map f) {
+  final n = ((f['n'] as num?) ?? 0).toInt(), frag = ((f['frag'] as num?) ?? 0).toInt(), custo = ((f['custo'] as num?) ?? 1).toInt();
+  final liberou = f['liberou'] == true;
+  final id = '${f['id']}';
+  Som.tocar(liberou ? 'ativar' : 'moeda');
+  return showDialog<void>(
+    context: context,
+    barrierColor: const Color(0xE6030A1C),
+    builder: (ctx) => Dialog(
+      backgroundColor: const Color(0xFF10274A),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xFFFFC93C), width: 1.5)),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(liberou ? '🔓 SETUP LIBERADO!' : '+$n FRAGMENTO${n == 1 ? '' : 'S'}!', key: const Key('frag_titulo'), style: const TextStyle(color: Color(0xFFFFD76A), fontWeight: FontWeight.w900, fontSize: 20)),
+          const SizedBox(height: 12),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: .3, end: 1),
+            duration: const Duration(milliseconds: 600),
+            curve: Curves.elasticOut,
+            builder: (_, v, ch) => Transform.scale(scale: v, child: ch),
+            child: Container(
+              width: 74,
+              height: 74,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF1B2B55), border: Border.all(color: const Color(0xFFFFC93C), width: 2), boxShadow: const [BoxShadow(color: Color(0x88FFC93C), blurRadius: 18)]),
+              child: Icon(_iconeDe(id), color: Colors.white, size: 38),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text('${f['nome'] ?? id}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)),
+          const SizedBox(height: 10),
+          if (liberou)
+            const Text('Você juntou todos os fragmentos! Equipe em Meus Setups e use nas partidas X1.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70))
+          else ...[
+            BarraFragmentos(frag: frag, custo: custo, de: (frag - n).clamp(0, custo), altura: 18),
+            const SizedBox(height: 6),
+            Text(custo - frag <= 0 ? '' : 'Faltam ${custo - frag} para liberar!', style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700)),
+          ],
+          const SizedBox(height: 14),
+          SizedBox(width: double.infinity, child: FilledButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Continuar'))),
+        ]),
       ),
     ),
   );
@@ -197,6 +287,44 @@ class _SetupsTelaState extends State<SetupsTela> {
     );
   }
 
+  Widget _bloqueado(Map b) {
+    final aberto = b['aberto'] == true;
+    final cor = _corDe(b);
+    final frag = ((b['frag'] as num?) ?? 0).toInt(), custo = ((b['custo'] as num?) ?? 1).toInt();
+    return Opacity(
+      opacity: aberto ? 1 : .6,
+      child: Container(
+        key: Key('bloq_${b['id']}'),
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: const Color(0xFF10274A), borderRadius: BorderRadius.circular(14), border: Border.all(color: cor.withValues(alpha: .7))),
+        child: Row(children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF1B2B55), border: Border.all(color: cor, width: 1.5)),
+            child: Icon(aberto ? _iconeDe('${b['id']}') : Icons.lock_rounded, color: Colors.white, size: 24),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Flexible(child: Text('${b['nome']}', overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15))),
+                const SizedBox(width: 6),
+                Text(rotulosRaridade[b['raridade']] ?? '', style: TextStyle(color: cor, fontWeight: FontWeight.w800, fontSize: 12)),
+              ]),
+              const SizedBox(height: 6),
+              if (aberto)
+                BarraFragmentos(frag: frag, custo: custo, cor: cor)
+              else
+                Text('🔒 Chegue à liga ${b['liga_nome']} para os fragmentos começarem a cair', style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w700)),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+
   Widget _bloco(String titulo, List<String> linhas) {
     if (linhas.isEmpty) return const SizedBox.shrink();
     return Padding(
@@ -214,6 +342,7 @@ class _SetupsTelaState extends State<SetupsTela> {
     final d = _d;
     final itens = (d?['itens'] as List? ?? []).cast<Map>().map((m) => m.cast<String, dynamic>()).toList();
     final total = ((d?['total'] as num?) ?? 0).toInt();
+    final bloq = (d?['bloqueados'] as List? ?? []).cast<Map>();
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(backgroundColor: const Color(0xFF0C192E), title: const Text('Meus Setups')),
@@ -224,12 +353,12 @@ class _SetupsTelaState extends State<SetupsTela> {
               : ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
-                    Text(_liberados ? '${itens.length} setups disponíveis · $_nEquipados/$_limite equipados' : '${itens.length} de $total cartas de setup · $_nEquipados/$_limite equipados', style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700)),
+                    Text(_liberados ? '${itens.length} setups disponíveis · $_nEquipados/$_limite equipados' : '${itens.length} de $total setups liberados · $_nEquipados/$_limite equipados', style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 4),
                     Text(
                         _liberados
                             ? 'Por enquanto todos os setups estão liberados: escolha até 2 para serem monitorados em tempo real nas suas partidas X1 e solo.'
-                            : 'As cartas de setup vêm dos baús. Sem a carta, não há setup para usar. Equipe até 2 para serem monitorados em tempo real nas suas partidas X1 e solo.',
+                            : 'Junte fragmentos nos baús e vencendo partidas online para liberar setups novos. Cada liga abre setups mais fortes. Equipe até 2 para serem monitorados nas suas partidas X1 e solo.',
                         style: const TextStyle(color: Colors.white54, fontSize: 12.5)),
                     const SizedBox(height: 6),
                     const Text('Toque numa carta para usar (ou tirar) o setup. Segure por 2 segundos para virar a carta e ver o verso e os detalhes.', style: TextStyle(color: Color(0xFFFFD76A), fontSize: 12.5, fontWeight: FontWeight.w700)),
@@ -276,9 +405,11 @@ class _SetupsTelaState extends State<SetupsTela> {
                             ),
                         ],
                       ),
-                    if (!_liberados && itens.length < total) ...[
-                      const SizedBox(height: 22),
-                      Center(child: Text('${total - itens.length} ainda para descobrir', style: const TextStyle(color: Colors.white38, fontWeight: FontWeight.w700))),
+                    if (!_liberados && bloq.isNotEmpty) ...[
+                      const SizedBox(height: 24),
+                      const Text('PARA LIBERAR', style: TextStyle(color: Color(0xFFFFD76A), fontWeight: FontWeight.w900, letterSpacing: .8)),
+                      const SizedBox(height: 8),
+                      for (final b in bloq) _bloqueado(b),
                     ],
                   ],
                 ),
@@ -486,7 +617,7 @@ class _EscolhaSetupsState extends State<_EscolhaSetups> {
   Widget _cabecalho() => Row(children: [
         const Icon(Icons.style_rounded, size: 40, color: Color(0xFF4FC3FF)),
         const SizedBox(width: 12),
-        const Expanded(child: Text('Meus Setups', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white))),
+        const Expanded(child: Text('Meus Setups', style: TextStyle(fontFamily: 'Baloo2', fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white))),
         GestureDetector(
           onTap: () => Navigator.of(context).pop(),
           child: Container(

@@ -192,7 +192,7 @@ class _CenarioTelaState extends State<CenarioTela> {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Text('Economia do Brasil', style: TextStyle(fontSize: 14, color: Colors.white)),
-                  FittedBox(fit: BoxFit.scaleDown, child: Text(rot, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: Color.lerp(cor, Colors.white, 0.15), shadows: [Shadow(color: cor, blurRadius: 10)]))),
+                  FittedBox(fit: BoxFit.scaleDown, child: Text(rot, style: TextStyle(fontFamily: 'Baloo2', fontSize: 30, fontWeight: FontWeight.w900, color: Color.lerp(cor, Colors.white, 0.15), shadows: [Shadow(color: cor, blurRadius: 10)]))),
                   if (g['confianca'] != null)
                     Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
                       const Text('Confiança da leitura:', style: TextStyle(fontSize: 13, color: _lilas)),
@@ -269,7 +269,7 @@ class _CenarioTelaState extends State<CenarioTela> {
                           Expanded(child: Text('${p['rotulo']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Colors.white))),
                         ]),
                         const SizedBox(height: 2),
-                        FittedBox(child: Text(_fmt(p), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Colors.white))),
+                        FittedBox(child: Text(_fmt(p), style: const TextStyle(fontFamily: 'Baloo2', fontSize: 28, fontWeight: FontWeight.w900, color: Colors.white))),
                         Text(p['ref'] != null ? '${p['ref']}' : ' ', style: const TextStyle(fontSize: 11, color: _lilas)),
                         if (aberto) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${p['explica']}', style: const TextStyle(fontSize: 12.5, color: Colors.white))),
                       ]),

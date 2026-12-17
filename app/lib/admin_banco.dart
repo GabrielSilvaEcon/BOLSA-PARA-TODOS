@@ -91,7 +91,7 @@ class _Geral extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: _cartao, borderRadius: BorderRadius.circular(18), border: Border.all(color: _azul.withValues(alpha: 0.5), width: 1.4)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('$total perguntas', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22)),
+        Text('$total perguntas', style: const TextStyle(fontFamily: 'Baloo2', color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22)),
         const SizedBox(height: 2),
         Text('$ok com fonte conferida nos últimos $validade dias', style: const TextStyle(color: _lilas)),
         const SizedBox(height: 10),
@@ -136,7 +136,7 @@ class _LinhaArea extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ListTile(
         onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AreaBancoTela(api: api, areaId: '${area['id']}', titulo: '${area['titulo']}'))),
-        leading: Text('${area['icone'] ?? ''}', style: const TextStyle(fontSize: 26)),
+        leading: Text('${area['icone'] ?? ''}', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 26)),
         title: Text('${area['titulo']}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
         subtitle: Text('$total perguntas · $ok conferidas${pendentes > 0 ? ' · $pendentes a rever' : ''}', style: TextStyle(color: pendentes > 0 ? _ouro : _verde, fontWeight: FontWeight.w700)),
         trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white70),

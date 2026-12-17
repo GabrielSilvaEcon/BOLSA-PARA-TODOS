@@ -126,7 +126,7 @@ class _EventosTelaState extends State<EventosTela> {
               Text('${p['rotulo'] ?? ''} · faltam ${p['dias_restantes'] ?? '—'} dias', style: const TextStyle(fontSize: 12, color: _lilas)),
             ]),
           ),
-          Text('$feitos/$total', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: _ouro)),
+          Text('$feitos/$total', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: _ouro)),
         ]),
         const SizedBox(height: 10),
         Row(children: [

@@ -154,7 +154,7 @@ class _VivoTelaState extends State<VivoTela> {
             Text(linha, style: const TextStyle(color: _lilas, fontSize: 12.5)),
           ]),
         ),
-        if (nota != null) Text(nota, style: TextStyle(color: cor, fontSize: 26, fontWeight: FontWeight.w900)),
+        if (nota != null) Text(nota, style: TextStyle(fontFamily: 'Baloo2', color: cor, fontSize: 26, fontWeight: FontWeight.w900)),
       ]),
     );
   }

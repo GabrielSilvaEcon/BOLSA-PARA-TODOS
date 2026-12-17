@@ -130,7 +130,7 @@ class _AprenderTelaState extends State<AprenderTela> {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text('Escolha o seu caminho', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, color: Colors.white, shadows: [Shadow(color: Colors.black54, offset: Offset(0, 2), blurRadius: 3)])),
+                child: Text('Escolha o seu caminho', style: TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, color: Colors.white, shadows: [Shadow(color: Colors.black54, offset: Offset(0, 2), blurRadius: 3)])),
               ),
             ),
           ]),
@@ -245,7 +245,7 @@ class _CardArea extends StatelessWidget {
                   border: Border.all(color: Colors.white, width: 2),
                   boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.7), blurRadius: 12)],
                 ),
-                child: Text('${a['icone']}', style: const TextStyle(fontSize: 29)),
+                child: Text('${a['icone']}', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 29)),
               ),
               const SizedBox(height: 8),
               Text('${a['titulo']}',
@@ -279,7 +279,7 @@ class _CardArea extends StatelessWidget {
                 child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.local_fire_department_rounded, size: 14, color: Colors.white), const SizedBox(width: 2), Text('$erros', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.white))]),
               ),
             ),
-          if (!breve && total > 0 && feitas == total) const Positioned(right: 8, top: 8, child: Text('🏅', style: TextStyle(fontSize: 26))),
+          if (!breve && total > 0 && feitas == total) const Positioned(right: 8, top: 8, child: Text('🏅', style: TextStyle(fontFamily: 'Baloo2', fontSize: 26))),
         ]),
       ),
     );
@@ -391,7 +391,7 @@ class _AreaTelaState extends State<AreaTela> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Row(children: [
                       IconButton(tooltip: 'Voltar ao Aprender', onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 28)),
-                      Text(cert == null ? '${a['icone'] ?? ''}' : '🎓', style: const TextStyle(fontSize: 34)),
+                      Text(cert == null ? '${a['icone'] ?? ''}' : '🎓', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 34)),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -441,7 +441,7 @@ class _AreaTelaState extends State<AreaTela> {
               border: Border.all(color: const Color(0xFFF2B84B), width: 1.4),
             ),
             child: Row(children: [
-              const Text('📝', style: TextStyle(fontSize: 22)),
+              const Text('📝', style: TextStyle(fontFamily: 'Baloo2', fontSize: 22)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text('Simulado · ${m['questoes']} perguntas · aprovação com ${(((m['corte'] as num?) ?? 0.7) * 100).round()}%',
@@ -555,7 +555,7 @@ class _AreaTelaState extends State<AreaTela> {
             ),
             child: Row(
               children: [
-                Text('${u['icone'] ?? '📘'}', style: const TextStyle(fontSize: 34)),
+                Text('${u['icone'] ?? '📘'}', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 34)),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -583,7 +583,7 @@ class _AreaTelaState extends State<AreaTela> {
                       decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), color: const Color(0xFF0B1426), border: Border.all(color: const Color(0xFF2A3A5C))),
                       child: Text('$feitas/$total', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.white)),
                     ),
-                    if (u['completa'] == true) const Padding(padding: EdgeInsets.only(top: 4), child: Text('🏅', style: TextStyle(fontSize: 22))),
+                    if (u['completa'] == true) const Padding(padding: EdgeInsets.only(top: 4), child: Text('🏅', style: TextStyle(fontFamily: 'Baloo2', fontSize: 22))),
                   ],
                 ),
               ],
@@ -692,7 +692,7 @@ class _AreaTelaState extends State<AreaTela> {
                       ? Image.asset('assets/aprender/lic_$img.webp', fit: BoxFit.cover)
                       : DecoratedBox(
                           decoration: const BoxDecoration(gradient: RadialGradient(colors: [Color(0xFF3A3FD0), Color(0xFF1A1A86)])),
-                          child: Center(child: Text('${l['icone'] ?? '⭐'}', style: const TextStyle(fontSize: 30))),
+                          child: Center(child: Text('${l['icone'] ?? '⭐'}', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 30))),
                         ),
                 ),
               ),
@@ -1117,7 +1117,7 @@ class _AulaTelaState extends State<AulaTela> {
               children: [
                 Text(
                   '${d['titulo']}',
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white),
+                  style: const TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white),
                 ),
                 if (d['min'] != null) Text('Leitura de ${d['min']} min', style: const TextStyle(color: _lilas)),
                 const SizedBox(height: 10),
@@ -1545,7 +1545,7 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
         ..._opcoesDe(ex, r),
         if (!ok) ...[
           const SizedBox(height: 4),
-          _cartaoDica(const Text('💡', style: TextStyle(fontSize: 34)), 'Resposta Correta:', '${r['certa']}'),
+          _cartaoDica(const Text('💡', style: TextStyle(fontFamily: 'Baloo2', fontSize: 34)), 'Resposta Correta:', '${r['certa']}'),
         ],
         if ('${r['explicacao']}'.isNotEmpty) _cartaoDica(const Icon(Icons.school_rounded, color: Color(0xFFF7C84A), size: 36), 'Dica do TickerHunters:', '${r['explicacao']}'),
         if (!ok)
@@ -1777,7 +1777,7 @@ class _BotaoJogo extends StatelessWidget {
                         const SizedBox(width: 12),
                       ],
                       Text(texto,
-                          style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, letterSpacing: 1, color: letra, shadows: const [
+                          style: TextStyle(fontFamily: 'Baloo2', fontSize: 24, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, letterSpacing: 1, color: letra, shadows: const [
                             Shadow(color: Color(0x66000000), offset: Offset(0, 2)),
                           ])),
                       if (iconeDepois != null) ...[const SizedBox(width: 6), Icon(iconeDepois, color: letra, size: 32)],
@@ -1967,10 +1967,10 @@ class _FimState extends State<_Fim> with SingleTickerProviderStateMixin {
                 const SizedBox(height: 14),
                 Row(children: [
                   _quadro(
-                      const Text('⭐', style: TextStyle(fontSize: 30)), const Color(0xFFFFC93C), '+${(xp * Curves.easeOut.transform(((t - 0.3) / 0.4).clamp(0.0, 1.0))).round()}', 'XP', fase(0.3, 0.6)),
+                      const Text('⭐', style: TextStyle(fontFamily: 'Baloo2', fontSize: 30)), const Color(0xFFFFC93C), '+${(xp * Curves.easeOut.transform(((t - 0.3) / 0.4).clamp(0.0, 1.0))).round()}', 'XP', fase(0.3, 0.6)),
                   const SizedBox(width: 8),
                   _quadro(
-                      const Text('🔥', style: TextStyle(fontSize: 30)), const Color(0xFFFF8A3D), '${f['ofensiva'] ?? 0}', (f['ofensiva'] ?? 0) == 1 ? 'dia seguido' : 'dias seguidos', fase(0.4, 0.7)),
+                      const Text('🔥', style: TextStyle(fontFamily: 'Baloo2', fontSize: 30)), const Color(0xFFFF8A3D), '${f['ofensiva'] ?? 0}', (f['ofensiva'] ?? 0) == 1 ? 'dia seguido' : 'dias seguidos', fase(0.4, 0.7)),
                   const SizedBox(width: 8),
                   _quadro(Image.asset('assets/home/ic_moeda.webp', height: 34), const Color(0xFFB88BFF), tc > 0 ? '+$tc' : '0', 'Ticker Coins', fase(0.5, 0.8)),
                 ]),
@@ -2076,7 +2076,7 @@ class _FimState extends State<_Fim> with SingleTickerProviderStateMixin {
           border: Border.all(color: const Color(0xFFF2B84B), width: 2),
         ),
         child: Row(children: [
-          const Text('⭐', style: TextStyle(fontSize: 36)),
+          const Text('⭐', style: TextStyle(fontFamily: 'Baloo2', fontSize: 36)),
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -2131,7 +2131,7 @@ class _FimState extends State<_Fim> with SingleTickerProviderStateMixin {
             ),
             child: Column(children: [
               SizedBox(height: 36, child: Center(child: ic)),
-              FittedBox(child: Text(v, style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: c, shadows: const [Shadow(color: Colors.black54, offset: Offset(0, 2))]))),
+              FittedBox(child: Text(v, style: TextStyle(fontFamily: 'Baloo2', fontSize: 30, fontWeight: FontWeight.w900, color: c, shadows: const [Shadow(color: Colors.black54, offset: Offset(0, 2))]))),
               Text(t, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white)),
             ]),
           ),

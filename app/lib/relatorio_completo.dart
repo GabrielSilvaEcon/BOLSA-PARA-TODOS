@@ -76,7 +76,7 @@ class RelatorioCompleto extends StatelessWidget {
           decoration: BoxDecoration(color: const Color(0x22FFFFFF), borderRadius: BorderRadius.circular(14)),
           child: Column(children: [
             const Text('O ativo era', style: TextStyle(color: _lila, fontSize: 12)),
-            Text('${rv['ticker'] ?? ''}', style: const TextStyle(color: _ouro, fontSize: 26, fontWeight: FontWeight.w900)),
+            Text('${rv['ticker'] ?? ''}', style: const TextStyle(fontFamily: 'Baloo2', color: _ouro, fontSize: 26, fontWeight: FontWeight.w900)),
             Text('📅 ${rv['periodo'] ?? ''}${rv['demo'] == true ? ' · simulado' : ''}', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 12)),
           ]),
         ),

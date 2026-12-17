@@ -125,7 +125,7 @@ class _SimuladorTelaState extends State<SimuladorTela> {
               decoration: _neon(),
               child: Column(children: [
                 const Text('Em quanto seu dinheiro pode virar', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _lila)),
-                FittedBox(fit: BoxFit.scaleDown, child: Text(moeda(fim), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: _verde))),
+                FittedBox(fit: BoxFit.scaleDown, child: Text(moeda(fim), style: const TextStyle(fontFamily: 'Baloo2', fontSize: 28, fontWeight: FontWeight.w900, color: _verde))),
                 Text('em ${_anos.round()} anos', style: const TextStyle(fontSize: 12, color: _lila)),
                 const SizedBox(height: 10),
                 SizedBox(height: 120, width: double.infinity, child: CustomPaint(painter: _Grafico(saldo, investido))),

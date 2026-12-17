@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import 'setups.dart' show BarraFragmentos;
+
 import 'api.dart';
 
 /// Escudo de uma divisão (Bronze, Prata, Ouro, Platina, Diamante e Lenda). Se existir a arte em assets/ranking/<id>.webp ela é
@@ -119,7 +121,7 @@ class TrofeusGanhos extends StatelessWidget {
           Row(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.emoji_events_rounded, color: Color(0xFFF2B84B), size: 30),
             const SizedBox(width: 6),
-            Text(d == 0 ? '± 0 🏆' : (d > 0 ? '+$d 🏆' : '$d 🏆'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: cor)),
+            Text(d == 0 ? '± 0 🏆' : (d > 0 ? '+$d 🏆' : '$d 🏆'), style: TextStyle(fontFamily: 'Baloo2', fontSize: 24, fontWeight: FontWeight.w900, color: cor)),
           ]),
           Text(
               t['subiu'] == true
@@ -128,6 +130,23 @@ class TrofeusGanhos extends StatelessWidget {
                       ? 'Você caiu para ${t['divisao']}.'
                       : '${t['t'] ?? ''} 🏆 · ${t['divisao']}',
               style: TextStyle(fontWeight: FontWeight.w900, color: t['subiu'] == true ? const Color(0xFFF2B84B) : Colors.white)),
+          if (t['fragmentos'] is Map) ...[
+            const SizedBox(height: 6),
+            Text((t['fragmentos'] as Map)['liberou'] == true
+                    ? '🔓 ${(t['fragmentos'] as Map)['nome']} LIBERADO!'
+                    : '🧩 +${(t['fragmentos'] as Map)['n']} fragmentos · ${(t['fragmentos'] as Map)['nome']}',
+                key: const Key('partida_frag'), style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFFFD76A))),
+            if ((t['fragmentos'] as Map)['liberou'] != true)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: SizedBox(
+                    width: 200,
+                    child: BarraFragmentos(
+                        frag: (((t['fragmentos'] as Map)['frag'] as num?) ?? 0).toInt(),
+                        custo: (((t['fragmentos'] as Map)['custo'] as num?) ?? 1).toInt(),
+                        de: ((((t['fragmentos'] as Map)['frag'] as num?) ?? 0).toInt() - (((t['fragmentos'] as Map)['n'] as num?) ?? 0).toInt()).clamp(0, 1 << 20))),
+              ),
+          ],
         ]),
       ),
     );
@@ -223,7 +242,7 @@ class ResultadoTrofeusTela extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('${dv['nome'] ?? t['divisao'] ?? ''}', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Color.lerp(cor, Colors.white, 0.3))),
+                      Text('${dv['nome'] ?? t['divisao'] ?? ''}', style: TextStyle(fontFamily: 'Baloo2', fontSize: 24, fontWeight: FontWeight.w900, color: Color.lerp(cor, Colors.white, 0.3))),
                       Text(dv['ouro'] == true ? 'Degrau de Ouro: você não desce de liga!' : (prox == null ? 'Liga máxima!' : 'Próxima: ${prox['nome']}'), style: const TextStyle(fontSize: 12.5, color: Color(0xFFD4E2F7))),
                       const SizedBox(height: 8),
                       TweenAnimationBuilder<double>(
