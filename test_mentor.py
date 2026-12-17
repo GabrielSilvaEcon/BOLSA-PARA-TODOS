@@ -220,3 +220,38 @@ def test_16_comprar_no_topo_do_mercado_lateral_e_apontado():
     t = op(entrada=101.0, stop=99.0, alvo=104.0, stop_ini=99.0, i_entrada=0, i_saida=1)
     d = MT.diagnosticar([t], [_vela(101, 101), _vela(101, 101)], EST, {"fin": {"pnl_bruto": 0}}, ant=ant)
     assert "colado_barreira" in d["tags"] and d["leitura"][0]["tendencia"] == "lateral"
+
+
+# ---------------- etapa 2: tamanho da posição ----------------
+def test_17_risco_alto_pelo_tamanho_e_pelo_stop():
+    t = op(q=100, entrada=100.0, stop=96.0, stop_ini=96.0)               # 100 × 4 = 400 de risco num saldo de 1000 = 40%
+    d = MT.diagnosticar([t], velas([100, 100.5, 101]), EST, {"fin": {"pnl_bruto": 100, "aposta": 1000.0}})
+    assert "risco_alto" in d["tags"] and d["atencao"]["id"] == "risco_alto" and "40%" in d["atencao"]["o_que"]
+    assert d["quadrante"] == "lucro_ma"                                     # lucrou, mas arriscou demais
+
+
+def test_18_risco_proporcional_e_reconhecido():
+    t = op(q=10, entrada=100.0, stop=98.0, stop_ini=98.0)                 # 10 × 2 = 20 num saldo de 1000 = 2%
+    d = MT.diagnosticar([t], velas([100, 100.5, 101]), EST, {"fin": {"pnl_bruto": 10, "aposta": 1000.0}})
+    assert "risco_ok" in ids(d, "bem") and "risco_alto" not in d["tags"]
+    assert "perderia cerca de 2%" in d["leitura"][0]["texto"]
+
+
+def test_19_sem_quantidade_ou_saldo_nao_inventa():
+    d = MT.diagnosticar([op()], velas([100, 100.5, 101]), EST, {"fin": {"pnl_bruto": 10}})
+    assert not ({"risco_alto"} & set(d["tags"])) and "risco_ok" not in ids(d, "bem")
+
+
+def test_20_sem_stop_avisa_que_nao_da_para_medir():
+    t = op(q=5, com_stop=False, stop=None, stop_ini=None)
+    d = MT.diagnosticar([t], velas([100, 100.5, 101]), EST, {"fin": {"pnl_bruto": 10, "aposta": 1000.0}})
+    assert "não dá para medir" in d["leitura"][0]["texto"] and "risco_alto" not in d["tags"]
+
+
+def test_21_partida_com_quantidade_guarda_stop_inicial_e_afastamento():
+    import trader_qtd as TQ
+    p = {"direcao": "alta", "stop": None}
+    TQ._anota_stop(p, 98.0); p["stop"] = 98.0
+    TQ._anota_stop(p, 99.0); p["stop"] = 99.0          # a favor: não conta
+    TQ._anota_stop(p, 97.0); p["stop"] = 97.0          # contra: conta
+    assert p["stop_ini"] == 98.0 and p["afrouxou"] == 1
