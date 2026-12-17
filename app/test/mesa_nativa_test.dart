@@ -85,6 +85,32 @@ void main() {
     expect(find.textContaining('ENTRAR NA OPERAÇÃO'), findsNothing);
   });
 
+  testWidgets('carta de indicador: desenha as linhas do servidor no gráfico (preço e painel)', (t) async {
+    final base = fixture('mesa_inicio')..remove('tutorial');
+    final cartas = {
+            'mm': {
+              'titulo': 'Médias 9 e 21',
+              'linhas': [
+                {'nome': 'MME 9', 'cor': '#4DD0E1', 'pts': [for (var i = -20; i <= 0; i++) [i, 46.0 + i * 0.01]]},
+              ],
+              'niveis': [{'nome': 'POC', 'preco': 46.1, 'cor': '#FFD76A'}],
+            },
+            'ifr': {
+              'titulo': 'IFR 14',
+              'painel': {'linhas': [{'nome': 'IFR', 'cor': '#B388FF', 'pts': [for (var i = -20; i <= 0; i++) [i, 50 + i]]}], 'niveis': [30, 70], 'min': 0, 'max': 100},
+            },
+    };
+    for (final e in cartas.entries) {
+      final args = comSetup(base);
+      ((args['setup'] as Map)['evento'] as Map)
+        ..['indicador'] = e.value
+        ..['padrao'] = null;
+      await montar(t, args);
+      await t.pump(const Duration(milliseconds: 300));
+      expect(t.takeException(), isNull);
+    }
+  });
+
   testWidgets('tutorial: começa pedindo COMPRAR e passa para o Stop quando a posição abre', (t) async {
     final (mesa, _) = await montar(t, fixture('mesa_inicio'));
     expect(find.text('1 · Entre na operação'), findsOneWidget);

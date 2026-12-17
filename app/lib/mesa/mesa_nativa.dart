@@ -1308,6 +1308,26 @@ class _Pintor extends CustomPainter {
         hi = max(hi, v);
       }
     }
+    // linhas e níveis do indicador em curso (no preço) entram na escala, para não sumirem fora do gráfico
+    final indic = ev?['indicador'] as Map?, ci = (ev?['candle'] as num?)?.toInt();
+    if (indic != null && ci != null) {
+      for (final l in (indic['linhas'] as List? ?? const [])) {
+        for (final pt in ((l as Map)['pts'] as List? ?? const [])) {
+          final i = ci + ((pt as List)[0] as num).toInt(), v = (pt[1] as num).toDouble();
+          if (i >= i0 && i <= i1) {
+            lo = min(lo, v);
+            hi = max(hi, v);
+          }
+        }
+      }
+      for (final n in (indic['niveis'] as List? ?? const [])) {
+        final v = ((n as Map)['preco'] as num?)?.toDouble();
+        if (v != null) {
+          lo = min(lo, v);
+          hi = max(hi, v);
+        }
+      }
+    }
     if (!lo.isFinite) {
       lo = 0;
       hi = 1;
@@ -1319,6 +1339,151 @@ class _Pintor extends CustomPainter {
 
   double _y(double p) => _mTop + (_hi - p) / (_hi - _lo) * _mH;
   double _x(int i) => (i - off) * cw + cw / 2;
+
+  static Color _corHex(Object? h, Color padrao) {
+    final s = '${h ?? ''}'.replaceFirst('#', '');
+    final v = int.tryParse(s, radix: 16);
+    return v == null || s.length != 6 ? padrao : Color(0xFF000000 | v);
+  }
+
+  /// Linhas da carta de indicador que ativou. Pontos em [deslocamento, valor], deslocamento 0 = candle do sinal.
+  /// No preço: linhas (com faixa preenchida entre duas, na nuvem de Ichimoku) e níveis horizontais (Fibonacci, POC).
+  /// Osciladores (IFR, MACD, ADX, OBV, volume): um painel por cima do pé do gráfico, com escala própria.
+  void _desenharIndicador(Canvas c, Map d, int ci, int i0, int i1, double pw,
+      void Function(String, Offset, Color, {double tam, FontWeight w, bool dir}) texto) {
+    List<(int, double)> pts(Map l) => [
+          for (final p in (l['pts'] as List? ?? const []))
+            if (p is List && p.length >= 2 && p[0] is num && p[1] is num) (ci + (p[0] as num).toInt(), (p[1] as num).toDouble())
+        ];
+    Path caminho(List<(int, double)> ps, double Function(double) y) {
+      final path = Path();
+      var m = false;
+      for (final (i, v) in ps) {
+        if (i < i0 - 1 || i > i1 + 1) continue;
+        m ? path.lineTo(_x(i), y(v)) : path.moveTo(_x(i), y(v));
+        m = true;
+      }
+      return path;
+    }
+
+    Paint traco(Color cor, [double w = 2]) => Paint()
+      ..color = cor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final linhas = [for (final l in (d['linhas'] as List? ?? const [])) if (l is Map) l];
+    final faixa = d['faixa'] as List?;
+    if (faixa != null && faixa.length == 2 && linhas.length > 1) {
+      final a = pts(linhas[0]), b = pts(linhas[1]);
+      final area = Path();
+      var ok = false;
+      for (final (i, v) in a) {
+        if (i < i0 - 1 || i > i1 + 1) continue;
+        ok ? area.lineTo(_x(i), _y(v)) : area.moveTo(_x(i), _y(v));
+        ok = true;
+      }
+      for (final (i, v) in b.reversed) {
+        if (i < i0 - 1 || i > i1 + 1) continue;
+        area.lineTo(_x(i), _y(v));
+      }
+      if (ok) c.drawPath(area, Paint()..color = _corHex(linhas[0]['cor'], _azul).withValues(alpha: 0.16));
+    }
+    for (final l in linhas) {
+      final cor = _corHex(l['cor'], _ouro);
+      c.drawPath(caminho(pts(l), _y), traco(Colors.black.withValues(alpha: 0.45), 4));
+      c.drawPath(caminho(pts(l), _y), traco(cor, 2.2));
+    }
+    for (final n in (d['niveis'] as List? ?? const [])) {
+      final v = ((n as Map)['preco'] as num?)?.toDouble();
+      if (v == null) continue;
+      final cor = _corHex(n['cor'], _ouro), y = _y(v);
+      _tracejada(c, y, pw, Paint()
+        ..color = cor.withValues(alpha: 0.85)
+        ..strokeWidth = 1.4);
+      texto('${n['nome'] ?? ''}', Offset(6, y - 8), cor, tam: 10, w: FontWeight.w800);
+    }
+    // painel do oscilador no pé do gráfico
+    final pn = d['painel'] as Map?;
+    if (pn != null) {
+      final r = Rect.fromLTWH(0, _mTop + _mH * 0.70, pw, _mH * 0.30);
+      c.drawRect(r, Paint()..color = const Color(0xE6120C2C));
+      c.drawLine(r.topLeft, r.topRight, Paint()..color = const Color(0x55B388FF));
+      final pl = [for (final l in (pn['linhas'] as List? ?? const [])) if (l is Map) l];
+      final barras = [for (final b in (pn['barras'] as List? ?? const [])) if (b is List && b.length >= 2 && b[0] is num && b[1] is num) b];
+      var lo = (pn['min'] as num?)?.toDouble() ?? double.infinity, hi = (pn['max'] as num?)?.toDouble() ?? -double.infinity;
+      final fixoLo = pn['min'] != null, fixoHi = pn['max'] != null;
+      void inclui(double v) {
+        if (!fixoLo) lo = min(lo, v);
+        if (!fixoHi) hi = max(hi, v);
+      }
+
+      for (final l in pl) {
+        for (final (i, v) in pts(l)) {
+          if (i >= i0 && i <= i1) inclui(v);
+        }
+      }
+      for (final b in barras) {
+        final i = ci + (b[0] as num).toInt();
+        if (i >= i0 && i <= i1) inclui((b[1] as num).toDouble());
+      }
+      for (final n in (pn['niveis'] as List? ?? const [])) {
+        if (n is num) inclui(n.toDouble());
+      }
+      if (!lo.isFinite || !hi.isFinite || hi <= lo) {
+        lo = lo.isFinite ? lo : 0;
+        hi = lo + 1;
+      }
+      final pad = (hi - lo) * 0.08;
+      final a = r.top + 16, h = r.height - 20, l0 = lo - (fixoLo ? 0 : pad), h0 = hi + (fixoHi ? 0 : pad);
+      double y(double v) => a + (h0 - v) / (h0 - l0) * h;
+      c.save();
+      c.clipRect(r);
+      final bw = max(1.0, min(cw * 0.7, 14.0));
+      for (final b in barras) {
+        final i = ci + (b[0] as num).toInt();
+        if (i < i0 || i > i1) continue;
+        final v = (b[1] as num).toDouble();
+        final cor = (b.length > 2 && b[2] == true ? _verde : _verm).withValues(alpha: i == ci ? 0.95 : 0.5);
+        c.drawRect(Rect.fromLTRB(_x(i) - bw / 2, y(v), _x(i) + bw / 2, y(l0)), Paint()..color = cor);
+      }
+      for (final n in (pn['niveis'] as List? ?? const [])) {
+        if (n is! num) continue;
+        _tracejada(c, y(n.toDouble()), pw, Paint()
+          ..color = const Color(0x88FFFFFF)
+          ..strokeWidth = 1);
+        texto(n % 1 == 0 ? '${n.toInt()}' : '$n', Offset(pw - 4, y(n.toDouble()) - 7), const Color(0xAAFFFFFF), tam: 9, dir: true);
+      }
+      for (final l in pl) {
+        c.drawPath(caminho(pts(l), y), traco(_corHex(l['cor'], _ouro), 2));
+      }
+      if (ci >= i0 && ci <= i1) {
+        c.drawLine(Offset(_x(ci), r.top), Offset(_x(ci), r.bottom), Paint()
+          ..color = const Color(0x66FFD76A)
+          ..strokeWidth = 1);
+      }
+      c.restore();
+      var x = 6.0;
+      for (final l in pl) {
+        final cor = _corHex(l['cor'], _ouro), nome = '${l['nome'] ?? ''}';
+        texto(nome, Offset(x, r.top + 9), cor, tam: 10, w: FontWeight.w800);
+        x += nome.length * 6.5 + 12;
+      }
+    }
+    // nome do indicador no alto do gráfico
+    final titulo = '${d['titulo'] ?? ''}';
+    if (titulo.isNotEmpty) {
+      final tp = TextPainter(
+          text: TextSpan(text: '📈 $titulo', style: TextStyle(color: const Color(0xFF1A1036), fontSize: 11, fontWeight: FontWeight.w900, fontFamily: fonte, fontFamilyFallback: fonteReserva)),
+          textDirection: TextDirection.ltr)
+        ..layout();
+      final x0 = pw - tp.width - 20; // canto de cima à direita: à esquerda fica o botão de indicadores
+      final rr = RRect.fromRectAndRadius(Rect.fromLTWH(x0, _mTop + 4, tp.width + 14, tp.height + 6), const Radius.circular(10));
+      c.drawRRect(rr, Paint()..color = _ouro);
+      tp.paint(c, Offset(x0 + 7, _mTop + 7));
+    }
+  }
 
   double yDe(double p, Size s) {
     _layout(s);
@@ -1448,6 +1613,10 @@ class _Pintor extends CustomPainter {
     }
     if (ind.contains('mm20')) serie(calc.mm20, _ouro);
     if (ind.contains('mme9')) serie(calc.mme9, const Color(0xFF4DD0E1));
+    // carta de indicador em curso: as linhas dele (vêm do servidor, calculadas até o candle do sinal)
+    final indic = ev?['indicador'] as Map?;
+    final ci0 = (ev?['candle'] as num?)?.toInt();
+    if (indic != null && ci0 != null) _desenharIndicador(c, indic, ci0, i0, i1, pw, texto);
     // sinais de setup já ativados: triângulo no candle (cheio = meu, vazado = do adversário)
     for (final mk in (setup?['marcas'] as List? ?? const [])) {
       final ci = ((mk as Map)['candle'] as num?)?.toInt();
