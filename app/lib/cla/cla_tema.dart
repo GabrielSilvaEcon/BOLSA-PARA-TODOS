@@ -264,7 +264,7 @@ class ClaEstado extends StatelessWidget {
     if (carregando) return const Center(child: CircularProgressIndicator(color: ClaCores.ouro));
     if (erro != null) {
       return Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.cloud_off_rounded, color: ClaCores.texto2, size: 40),
@@ -277,7 +277,7 @@ class ClaEstado extends StatelessWidget {
     }
     if (vazio != null) {
       return Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Opacity(opacity: .9, child: Image.asset('assets/ranking/urso_aponta.webp', height: 96, errorBuilder: (_, __, ___) => const Icon(Icons.shield_outlined, size: 56, color: ClaCores.roxoSuave))),

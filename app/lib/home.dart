@@ -208,6 +208,11 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
           if (_home?['semana'] is Map)
             Positioned(left: Ds.margem / 2, top: yAt(0.60), width: at, height: at, child: _lateral('emoji:📅', 'Semana', () => abrirResumoSemana(context, _home!['semana'] as Map))),
           Positioned(right: Ds.margem / 2, top: yAt(0.60), width: at, height: at, child: _lateral('assets/cla/kit_icone_escudo.webp', 'Clã', () => _abrir(ClaInicio(api: widget.api)))),
+          // a Batalha ladeada pelos atalhos do que se usa nela: o deck (Coleção) e a liga
+          Positioned(left: Ds.margem / 2, top: yAt(0.77), width: at, height: at, child: KeyedSubtree(key: const Key('home_deck'), child: _lateral('', 'Deck', () => abrirAba(5), simbolo: Icons.style_rounded))),
+          Positioned(right: Ds.margem / 2, top: yAt(0.77), width: at, height: at, child: KeyedSubtree(key: const Key('home_liga_atalho'), child: _lateral('', 'Liga', _divisoes, simbolo: Icons.emoji_events_rounded))),
+          if (_div['nome'] != null)
+            Positioned(left: Ds.margem + at * 0.6, right: Ds.margem + at * 0.6, top: g.fimTopo + Ds.e8, child: Center(child: _proximoPremio())),
           Positioned(left: xs[0], top: g.topoBaixo, width: larguras[0], height: hb, child: TourAlvo(id: 'nav_2', child: Reflexo(raio: 24, intervalo: const Duration(milliseconds: 5000), child: _grande('assets/home2/livro.webp', 'Aprender', const [Color(0xFF1E57C8), Color(0xFF0C2B7A)], const Color(0xFF3D8BFF), () => abrirAba(2))))),
           Positioned(left: xs[1], top: g.topoBaixo - hb * 0.08, width: larguras[1], height: hb * 1.08, child: TourAlvo(id: 'home_trade', child: TourAlvo(id: 'home_rank', child: BrilhoPulsante(t: _pulso, cor: const Color(0xFFFFC93C), child: _grande('assets/home2/espadas.webp', 'Batalha', const [Color(0xFFFFC233), Color(0xFFE08A0C)], const Color(0xFFFFE680), () => procurarAdversario(context, widget.api), escuro: true))))),
           Positioned(left: xs[2], top: g.topoBaixo, width: larguras[2], height: hb, child: TourAlvo(id: 'home_mercado', child: Faiscas(t: _pulso, child: _grande('assets/home2/negociar.webp', 'Negociar', const [Color(0xFF13804A), Color(0xFF0A4A2C)], const Color(0xFF2BD26E), () => abrirAba(1))))),
@@ -247,7 +252,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
   }
 
   /// Botão quadrado da lateral: moldura neon, ícone e nome embaixo.
-  Widget _lateral(String icone, String rotulo, VoidCallback f, {int aviso = 0}) => Pressionavel(
+  Widget _lateral(String icone, String rotulo, VoidCallback f, {int aviso = 0, IconData? simbolo}) => Pressionavel(
         aoTocar: f,
         brilho: const Color(0xFF8FE3FF),
         child: Stack(clipBehavior: Clip.none, fit: StackFit.expand, children: [
@@ -259,7 +264,10 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
             ),
             padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
             child: Column(children: [
-              Expanded(child: icone.startsWith('emoji:') ? FittedBox(child: Text(icone.substring(6), style: const TextStyle(fontSize: 40))) : Image.asset(icone, fit: BoxFit.contain)),
+              Expanded(
+                  child: simbolo != null
+                      ? FittedBox(child: Icon(simbolo, color: const Color(0xFFFFC93C), shadows: const [Shadow(color: Color(0xAAFFC93C), blurRadius: 10)]))
+                      : icone.startsWith('emoji:') ? FittedBox(child: Text(icone.substring(6), style: const TextStyle(fontSize: 40))) : Image.asset(icone, fit: BoxFit.contain)),
               const SizedBox(height: 3),
               FittedBox(fit: BoxFit.scaleDown, child: Text(rotulo, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white))),
             ]),
@@ -429,6 +437,68 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
   }
 
   Map get _div => ((_home?['competicao'] as Map?)?['divisao'] as Map?) ?? const {};
+
+  static Color _corHex(Object? hex) {
+    final v = int.tryParse('${hex ?? ''}'.replaceFirst('#', ''), radix: 16);
+    return v == null ? const Color(0xFFFFC93C) : Color(0xFF000000 | v);
+  }
+
+  /// Cartão "Próximo prêmio": os troféus, a barra da temporada até a próxima liga e o prêmio que ela vale. Toque abre a liga.
+  Widget _proximoPremio() {
+    final d = _div;
+    final prox = d['prox'] as Map?;
+    final cor = _corHex(d['cor']);
+    final tro = ((_home?['competicao'] as Map?)?['t'] as num?)?.toInt() ?? ((d['trofeus'] as num?)?.toInt() ?? 0);
+    final pct = ((d['pct'] as num?) ?? 0).toDouble().clamp(0.0, 1.0);
+    return Pressionavel(
+      aoTocar: _divisoes,
+      brilho: const Color(0xFFFFC93C),
+      child: Container(
+        key: const Key('home_proximo_premio'),
+        constraints: const BoxConstraints(maxWidth: 340),
+        padding: const EdgeInsets.fromLTRB(10, 7, 12, 8),
+        decoration: ShapeDecoration(
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xE6122A5C), Color(0xE60A1838)]),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: cor.withValues(alpha: .8), width: 1.6)),
+          shadows: [BoxShadow(color: cor.withValues(alpha: .35), blurRadius: 14)],
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.emoji_events_rounded, size: 30, color: cor, shadows: [Shadow(color: cor, blurRadius: 10)]),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(prox == null ? '$tro troféus · ${d['nome']}: sem teto!' : '$tro troféus · faltam ${d['falta']} para ${prox['nome']}',
+                    style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Colors.white)),
+              ),
+              const SizedBox(height: 4),
+              SizedBox(
+                width: 210,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0, end: pct),
+                    duration: const Duration(milliseconds: 900),
+                    curve: Curves.easeOut,
+                    builder: (_, v, __) => LinearProgressIndicator(value: v, minHeight: 8, backgroundColor: const Color(0xFF22306A), valueColor: AlwaysStoppedAnimation(cor)),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 3),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('Prêmio da temporada: ${d['nome']} vale ${d['premio']} TC',
+                    key: const Key('home_premio_temporada'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFFFFD66B))),
+              ),
+            ]),
+          ),
+          const SizedBox(width: 4),
+          const Icon(Icons.chevron_right_rounded, color: Colors.white70),
+        ]),
+      ),
+    );
+  }
 
   /// Home ainda chegando: os mesmos blocos em cinza, no lugar de um giro no vazio.
   Widget _esqueleto() => const Column(children: [

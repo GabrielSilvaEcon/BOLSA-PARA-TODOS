@@ -82,6 +82,7 @@ class _ClaInicioState extends State<ClaInicio> {
   Map<String, dynamic>? _d;
   String _resumoGuerra = 'Ver guerra', _resumoReserva = 'Ver reserva';
   List<Map<String, dynamic>> _top = const [];
+  int? _nPedidos;
   bool _carregando = true;
   String? _erro;
 
@@ -96,6 +97,7 @@ class _ClaInicioState extends State<ClaInicio> {
       final r = await _c.meu(forcar: forcar);
       var resumoGuerra = 'Ver guerra', resumoReserva = 'Ver reserva';
       var top = <Map<String, dynamic>>[];
+      int? nPedidos;
       final cla = r['cla'] as Map?;
       if (cla != null) {
         final id = cla['id'] as String;
@@ -105,6 +107,10 @@ class _ClaInicioState extends State<ClaInicio> {
         try {
           final m = (await _c.reserva(id))['minha'] as Map?;
           resumoReserva = m?['aberta'] == true ? tcentavos(m!['capital'] as num?) : 'Sem aplicação';
+        } catch (_) {}
+        try {
+          final pd = (await widget.api.get('/clas/$id/pedidos'))['pedidos'] as List?;
+          nPedidos = pd?.whereType<Map>().where((p) => p['meu'] != true && ((p['rec'] as num?) ?? 0) < ((p['max'] as num?) ?? 1)).length;
         } catch (_) {}
       } else {
         try {
@@ -117,6 +123,7 @@ class _ClaInicioState extends State<ClaInicio> {
         _resumoGuerra = resumoGuerra;
         _resumoReserva = resumoReserva;
         _top = top;
+        _nPedidos = nPedidos;
         _carregando = false;
         _erro = null;
       });
@@ -282,6 +289,33 @@ class _ClaInicioState extends State<ClaInicio> {
           const SizedBox(width: 8),
         ]),
       );
+    final online = ((cla['membros_lista'] as List?) ?? const []).whereType<Map>().where((m) => m['online'] == true).length;
+    Widget dado(Key k, IconData ic, Color cor, String valor, String rotulo) => Expanded(
+          child: Container(
+            key: k,
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+            decoration: BoxDecoration(color: const Color(0x55071433), borderRadius: BorderRadius.circular(10), border: Border.all(color: cor.withValues(alpha: .5))),
+            child: Column(children: [
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(ic, color: cor, size: 18),
+                const SizedBox(width: 4),
+                Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(valor, style: TextStyle(color: cor, fontWeight: FontWeight.w900, fontSize: 17)))),
+              ]),
+              FittedBox(fit: BoxFit.scaleDown, child: Text(rotulo, style: const TextStyle(color: ClaCores.texto2, fontSize: 11, fontWeight: FontWeight.w700))),
+            ]),
+          ),
+        );
+    final topo = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      cabecalho,
+      const SizedBox(height: 6),
+      Row(children: [
+        dado(const Key('cla_pontos'), Icons.emoji_events_rounded, ClaCores.ouro, '${cla['pontos_guerra'] ?? 0}', 'Pontos de guerra'),
+        const SizedBox(width: 6),
+        dado(const Key('cla_online'), Icons.circle, ClaCores.verde, '$online/${cla['membros']}', 'Online agora'),
+        const SizedBox(width: 6),
+        dado(const Key('cla_pedidos'), Icons.volunteer_activism_rounded, const Color(0xFFFF8AE2), _nPedidos == null ? '—' : '$_nPedidos', 'Pedidos p/ doar'),
+      ]),
+    ]);
     final botoes = [
       _botaoHub(const ValueKey('hub_cla'), 'kit_icone_escudo', 'Clã', '${cla['membros']}/20 membros', () => _abrir(ClaPerfil(api: widget.api, clanId: id, cla: _c, eu: eu))),
       _botaoHub(const ValueKey('hub_guerra'), 'kit_icone_espadas', 'Guerra', _resumoGuerra, () => _abrir(ClaGuerraHub(api: widget.api, cla: _c, clanId: id, cargo: cargo ?? 'membro', eu: eu))),
@@ -289,7 +323,7 @@ class _ClaInicioState extends State<ClaInicio> {
       _botaoHub(const ValueKey('hub_cartas'), '', 'Cartas', 'Doe e peça', () => _abrir(ClaDoacoes(api: widget.api, clanId: id, nomes: nomes)),
           simbolo: Icons.style_rounded),
     ];
-    final chat = ClaChat(api: _c, clanId: id, eu: eu, nomes: nomes, moderador: gerencia, embutido: true);
+    final chat = ClaChat(api: _c, clanId: id, eu: eu, nomes: nomes, moderador: gerencia, embutido: true, pedidos: true);
     final moldura = BeveledRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: ClaCores.neon, width: 2));
     final caixaChat = Material(
       color: ClaCores.painel,
@@ -308,7 +342,7 @@ class _ClaInicioState extends State<ClaInicio> {
           SizedBox(
             width: 380,
             child: ListView(padding: const EdgeInsets.all(14), children: [
-              cabecalho,
+              topo,
               const SizedBox(height: 12),
               for (final b in botoes) Padding(padding: const EdgeInsets.only(bottom: 10), child: b),
             ]),
@@ -321,11 +355,11 @@ class _ClaInicioState extends State<ClaInicio> {
       ]);
       if (caixa.maxHeight < 620) {
         // tela baixa (ou fonte grande): a página rola e o bate-papo ganha altura fixa, para nada ficar espremido
-        return ListView(padding: const EdgeInsets.fromLTRB(14, 14, 14, 10), children: [cabecalho, const SizedBox(height: 10), linha, const ClaTitulo('Bate-papo'), SizedBox(height: 380, child: caixaChat)]);
+        return ListView(padding: const EdgeInsets.fromLTRB(14, 14, 14, 10), children: [topo, const SizedBox(height: 10), linha, const ClaTitulo('Bate-papo'), SizedBox(height: 380, child: caixaChat)]);
       }
       return Padding(
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [cabecalho, const SizedBox(height: 10), linha, const ClaTitulo('Bate-papo'), Expanded(child: caixaChat)]),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [topo, const SizedBox(height: 10), linha, const ClaTitulo('Bate-papo'), Expanded(child: caixaChat)]),
       );
     });
   }

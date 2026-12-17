@@ -122,19 +122,30 @@ class _ColecaoTelaState extends State<ColecaoTela> with TickerProviderStateMixin
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(titulo, style: const TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white, height: 1.1)),
-              Text(sub, style: const TextStyle(color: Color(0xFFFF8AE2), fontWeight: FontWeight.w800)),
+              FittedBox(fit: BoxFit.scaleDown, child: Text(titulo, maxLines: 1, style: const TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white, height: 1.1))),
+              FittedBox(fit: BoxFit.scaleDown, child: Text(sub, maxLines: 1, style: const TextStyle(color: Color(0xFFFF8AE2), fontWeight: FontWeight.w800))),
             ]),
           ),
           if (acao != null) acao,
         ]),
       );
 
-  Widget _secao(String t, {Color cor = Colors.white}) => Padding(
+  Widget _secao(String t, {Color cor = Colors.white, String? extra}) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
         child: Row(children: [
           const Expanded(child: Divider(color: Color(0x334FA8FF), thickness: 2)),
-          Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Text(t, style: TextStyle(fontFamily: 'Baloo2', fontSize: 20, fontWeight: FontWeight.w800, color: cor))),
+          Flexible(
+              flex: 4,
+              child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: FittedBox(fit: BoxFit.scaleDown, child: Text(t, maxLines: 1, style: TextStyle(fontFamily: 'Baloo2', fontSize: 20, fontWeight: FontWeight.w800, color: cor))))),
+          if (extra != null)
+            Container(
+              margin: const EdgeInsets.only(right: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+              decoration: BoxDecoration(color: cor.withValues(alpha: .18), borderRadius: BorderRadius.circular(10)),
+              child: Text(extra, style: TextStyle(color: cor, fontWeight: FontWeight.w900, fontSize: 13)),
+            ),
           const Expanded(child: Divider(color: Color(0x334FA8FF), thickness: 2)),
         ]),
       );
@@ -147,40 +158,41 @@ class _ColecaoTelaState extends State<ColecaoTela> with TickerProviderStateMixin
     final nDecks = ((_d?['decks'] as List?)?.length ?? 1).clamp(1, 3);
     final selFora = _sel != null && fora.any((x) => x['id'] == _sel);
     return LayoutBuilder(builder: (ctx, c) {
-      final w = min(140.0, (c.maxWidth - 48) / 3);
+      // deck fixo no alto (como no Clash): as 3 cartas ficam paradas e só a coleção rola embaixo. Em tela baixa, rola tudo junto.
+      final fixo = c.maxHeight >= 600;
+      final w = fixo ? min(104.0, (c.maxWidth - 48) / 3) : min(140.0, (c.maxWidth - 48) / 3);
       final col = c.maxWidth >= 560 ? 6 : 4;
       final wc = (c.maxWidth - 24 - (col - 1) * 8) / col;
-      return ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+      final topo = <Widget>[
         _cabecalho('Seu deck', '${eq.length} de 3 cartas equipadas',
-            acao: nDecks < 2
-                ? null
-                : Row(mainAxisSize: MainAxisSize.min, children: [
-                    for (var i = 0; i < 3; i++)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 6),
-                        child: Pressionavel(
-                          aoTocar: i == ativo ? null : () => _trocarDeck(i),
-                          child: AnimatedContainer(
-                            key: Key('deck_n_$i'),
-                            duration: const Duration(milliseconds: 180),
-                            width: 38,
-                            height: 38,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(10),
-                              gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: i == ativo ? const [Color(0xFFFFB347), Color(0xFFE0751E)] : const [Color(0xFF3A2D6B), Color(0xFF261C4D)]),
-                              border: Border.all(color: i == ativo ? _ouro : const Color(0xFF4A3D85), width: 2),
-                            ),
-                            child: Text('${i + 1}',
-                                style: TextStyle(fontFamily: 'Baloo2', fontSize: 20, fontWeight: FontWeight.w800, color: i == ativo ? Colors.white : const Color(0xFFB9AEE8))),
-                          ),
+            acao: Row(mainAxisSize: MainAxisSize.min, children: [
+              _botaoSugestao(eq),
+              if (nDecks >= 2)
+                for (var i = 0; i < 3; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: Pressionavel(
+                      aoTocar: i == ativo ? null : () => _trocarDeck(i),
+                      child: AnimatedContainer(
+                        key: Key('deck_n_$i'),
+                        duration: const Duration(milliseconds: 180),
+                        width: 30,
+                        height: 34,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                          gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: i == ativo ? const [Color(0xFFFFB347), Color(0xFFE0751E)] : const [Color(0xFF3A2D6B), Color(0xFF261C4D)]),
+                          border: Border.all(color: i == ativo ? _ouro : const Color(0xFF4A3D85), width: 2),
                         ),
+                        child: Text('${i + 1}',
+                            style: TextStyle(fontFamily: 'Baloo2', fontSize: 18, fontWeight: FontWeight.w800, color: i == ativo ? Colors.white : const Color(0xFFB9AEE8))),
                       ),
-                  ])),
-        _resumo(eq.values.toList()),
+                    ),
+                  ),
+            ])),
         const SizedBox(height: 6),
         Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
           for (final (i, (tipo, nome, icone)) in _tipos.indexed)
@@ -200,7 +212,7 @@ class _ColecaoTelaState extends State<ColecaoTela> with TickerProviderStateMixin
                       ]),
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 4),
                   KeyedSubtree(
                     key: _slot[tipo],
                     child: _AlvoPulsando(
@@ -212,8 +224,9 @@ class _ColecaoTelaState extends State<ColecaoTela> with TickerProviderStateMixin
               ),
             ),
         ]),
+        _resumo(eq.values.toList()),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+          padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 200),
             child: Text(
@@ -222,9 +235,11 @@ class _ColecaoTelaState extends State<ColecaoTela> with TickerProviderStateMixin
                     : 'Leve 1 padrão de candle, 1 estratégia e 1 indicador. Toque numa carta para ver, trocar ou remover.',
                 key: ValueKey(selFora),
                 textAlign: TextAlign.center,
-                style: TextStyle(color: selFora ? _ouro : const Color(0xFFCFE3FF), height: 1.3, fontWeight: selFora ? FontWeight.w800 : FontWeight.w600)),
+                style: TextStyle(fontSize: 12.5, color: selFora ? _ouro : const Color(0xFFCFE3FF), height: 1.25, fontWeight: selFora ? FontWeight.w800 : FontWeight.w600)),
           ),
         ),
+      ];
+      final colecao = <Widget>[
         if (fora.isNotEmpty) ...[
           _secao('Coleção'),
           Padding(
@@ -232,8 +247,91 @@ class _ColecaoTelaState extends State<ColecaoTela> with TickerProviderStateMixin
             child: Wrap(spacing: 8, runSpacing: 12, children: [for (final (i, s) in fora.indexed) Entrada(ordem: i, child: _cartaTroca(s, wc))]),
           ),
         ],
+      ];
+      if (!fixo) return ListView(padding: const EdgeInsets.only(bottom: 24), children: [...topo, ...colecao]);
+      return Column(children: [
+        Container(
+          key: const Key('deck_fixo'),
+          padding: const EdgeInsets.only(bottom: 6),
+          decoration: const BoxDecoration(
+            color: _fundo,
+            boxShadow: [BoxShadow(color: Color(0xAA000000), blurRadius: 10, offset: Offset(0, 4))],
+          ),
+          child: Column(children: topo),
+        ),
+        Expanded(child: ListView(padding: const EdgeInsets.only(bottom: 24), children: colecao)),
       ]);
     });
+  }
+
+  /// A melhor carta de cada tipo: maior nível, depois a mais rara e, no empate, a de mais acertos.
+  Map<String, Map<String, dynamic>> _sugestao() {
+    final melhor = <String, Map<String, dynamic>>{};
+    double acerto(Map s) {
+      final e = (s['estatisticas'] as Map?) ?? const {};
+      final c = ((e['com_resultado'] as num?) ?? 0).toDouble();
+      return c == 0 ? 0 : ((e['vitorias'] as num?) ?? 0) / c;
+    }
+    int cmp(Map a, Map b) {
+      var r = _nv(b).compareTo(_nv(a));
+      if (r == 0) r = (_pesoRaridade[b['raridade']] ?? 0).compareTo(_pesoRaridade[a['raridade']] ?? 0);
+      if (r == 0) r = acerto(b).compareTo(acerto(a));
+      return r != 0 ? r : '${a['nome']}'.compareTo('${b['nome']}');
+    }
+    for (final s in _itens) {
+      final t = tipoCarta(s);
+      if (melhor[t] == null || cmp(s, melhor[t]!) < 0) melhor[t] = s;
+    }
+    return melhor;
+  }
+
+  bool _sugerindo = false;
+
+  /// Botão SUGESTÃO: monta o deck sozinho com as melhores cartas (cada uma voa para o seu lugar).
+  Widget _botaoSugestao(Map<String, Map<String, dynamic>> eq) {
+    final sug = _sugestao();
+    final pronto = _tipos.every((t) => sug[t.$1] == null || eq[t.$1]?['id'] == sug[t.$1]!['id']);
+    return Pressionavel(
+      aoTocar: pronto || _sugerindo ? null : () => _aplicarSugestao(sug, eq),
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 200),
+        opacity: pronto ? .45 : 1,
+        child: Container(
+          key: const Key('sugestao'),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3DDC84), Color(0xFF15924E)]),
+            border: Border.all(color: const Color(0xFFB4FFD3)),
+            boxShadow: pronto ? null : const [BoxShadow(color: Color(0x663DDC84), blurRadius: 10)],
+          ),
+          child: const Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 16),
+            SizedBox(width: 4),
+            Text('Sugestão', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13)),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _aplicarSugestao(Map<String, Map<String, dynamic>> sug, Map<String, Map<String, dynamic>> eq) async {
+    setState(() => (_sugerindo = true, _sel = null));
+    Som.tocar('ativar');
+    try {
+      for (final (tipo, _, _) in _tipos) {
+        final s = sug[tipo];
+        if (s == null || eq[tipo]?['id'] == s['id']) continue;
+        final envio = widget.api.post('/setups/equipar', {'id': '${s['id']}'});
+        await _voar(_chaveCarta['${s['id']}'], _slot[tipo], s);
+        final r = await envio;
+        if (mounted && r.containsKey('itens')) setState(() => _d = r);
+      }
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Não foi possível montar o deck agora.')));
+    } finally {
+      if (mounted) setState(() => _sugerindo = false);
+    }
   }
 
   static int _nv(Map s) => ((s['nivel'] as num?) ?? 1).toInt();
@@ -251,10 +349,10 @@ class _ColecaoTelaState extends State<ColecaoTela> with TickerProviderStateMixin
           child: Container(
             key: k,
             margin: const EdgeInsets.symmetric(horizontal: 4),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(color: const Color(0xFF14284F), borderRadius: BorderRadius.circular(14), border: Border.all(color: cor.withValues(alpha: .6), width: 1.5)),
             child: Row(children: [
-              Icon(ic, color: cor, size: 22),
+              Icon(ic, color: cor, size: 20),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -266,7 +364,7 @@ class _ColecaoTelaState extends State<ColecaoTela> with TickerProviderStateMixin
           ),
         );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
       child: Row(children: [
         chip(const Key('resumo_bonus'), Icons.bolt_rounded, 'Bônus total', '+$bonus%', _ouro),
         chip(const Key('resumo_acerto'), Icons.gps_fixed_rounded, 'Acerto médio', com == 0 ? '—' : '${(100 * vit / com).round()}%',
@@ -450,8 +548,15 @@ class _ColecaoTelaState extends State<ColecaoTela> with TickerProviderStateMixin
           KeyedSubtree(key: const Key('secao_quase'), child: _secao('Quase subindo', cor: const Color(0xFF3DDC84))),
           grade(quase, (s, w) => _carta(s, w, key: Key('quase_${s['id']}'))),
         ],
-        if (tem.isNotEmpty) ...[_secao('Encontradas'), grade(tem, (s, w) => _carta(s, w))],
-        if (faltam.isNotEmpty) ...[_secao('Para liberar', cor: const Color(0xFFFF8AE2)), grade(faltam, _bloqueada)],
+        if (tem.isNotEmpty) ...[_secao('Encontradas', extra: '${tem.length}'), grade(tem, (s, w) => _carta(s, w))],
+        if (faltam.isNotEmpty) ...[
+          _secao('Não encontradas', extra: '${faltam.length}', cor: const Color(0xFFFF8AE2)),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: Text('Abra baús e suba de liga para encontrar estas cartas.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFCFE3FF), fontSize: 12.5)),
+          ),
+          grade(faltam, _bloqueada),
+        ],
       ]);
     });
   }
