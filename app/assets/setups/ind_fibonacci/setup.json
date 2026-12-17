@@ -1,0 +1,48 @@
+{
+  "id": "ind_fibonacci",
+  "nome": "Fibonacci",
+  "raridade": "lendaria",
+  "resumo": "Indicador: retração de 61,8%. Depois de um movimento forte, o preço costuma voltar uma parte antes de continuar. 61,8% é a retração mais famosa.",
+  "caracteristicas": [
+    "Indicador · Retração de 61,8%",
+    "Sinal: O preço toca pela primeira vez 61,8% da última perna e reage.",
+    "Depois de um movimento forte, o preço costuma voltar uma parte antes de continuar. 61,8% é a retração mais famosa.",
+    "Stop: 1,5 ATR além do candle do sinal; alvo: 2 vezes o risco"
+  ],
+  "indicadores": [
+    "Retração de Fibonacci da última perna (40 velas)"
+  ],
+  "regra": {
+    "compra": "O preço toca pela primeira vez 61,8% da última perna e reage.",
+    "venda": "O preço toca pela primeira vez 61,8% da última perna e reage."
+  },
+  "saida": "Na perda do stop ou no alvo de 2 para 1.",
+  "cores": {
+    "principal": "#FFD76A",
+    "brilho": "#FFD76A"
+  },
+  "fonte_regra": "A ativação acontece no candle em que o sinal do indicador aparece, em qualquer ponto do gráfico.",
+  "assets": {
+    "carta": null,
+    "ativacao": null,
+    "moldura": null,
+    "icone": null,
+    "efeitos": []
+  },
+  "tipo": "indicador",
+  "direcao": "ambos",
+  "regiao": "Qualquer região",
+  "subtitulo": "Retração de 61,8%",
+  "stop_texto": "1,5 ATR além do candle do sinal",
+  "alvo_texto": "2:1 em relação ao risco",
+  "carta": {
+    "gatilho": "O preço toca pela primeira vez 61,8% da última perna e reage.",
+    "stop": "1,5 ATR além do candle",
+    "alvo": "2 vezes o risco (2:1)",
+    "alvo_curto": "Alvo 2:1",
+    "melhor": "Depois de um movimento forte, o preço costuma voltar uma parte antes de continuar. 61,8% é a retração mais famosa.",
+    "autor": "Indicador técnico",
+    "regiao": "Qualquer",
+    "saida": "Stop ou alvo"
+  }
+}

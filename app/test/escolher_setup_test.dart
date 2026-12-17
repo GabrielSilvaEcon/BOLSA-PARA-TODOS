@@ -9,7 +9,7 @@ Map<String, dynamic> _s(String id, String nome, String rar, String tipo, String 
     };
 
 Map<String, dynamic> _dados() => {
-      'limite': 2,
+      'limite': 3,
       'itens': [
         _s('martelo', 'Martelo', 'comum', 'candle', 'compra', 'Suporte / Zona de alta', eq: true),
         _s('engolfo_alta', 'Engolfo de Alta', 'rara', 'candle', 'compra', 'Suporte / Zona de alta'),
@@ -18,6 +18,7 @@ Map<String, dynamic> _dados() => {
         _s('larry_williams', 'Larry Williams', 'epica', 'estrategia', 'ambos', 'Qualquer região'),
         _s('mark_minervini', 'Mark Minervini', 'epica', 'estrategia', 'compra', 'Qualquer região'),
         _s('setup_classico', 'Setup Clássico', 'epica', 'estrategia', 'compra', 'Qualquer região'),
+        _s('ind_ifr', 'IFR', 'comum', 'indicador', 'ambos', 'Qualquer região'),
       ],
     };
 
@@ -56,22 +57,27 @@ void main() {
       expect(t.takeException(), isNull);
       expect(find.text('Meus Setups'), findsOneWidget);
       expect(find.byType(PageView), findsOneWidget);                 // a escolha é num carrossel
-      expect(find.text('1 / 2'), findsOneWidget);
+      expect(find.text('1 / 3'), findsOneWidget);
       expect(find.text('Martelo'), findsOneWidget);
     });
   }
 
-  testWidgets('escolha no carrossel: 1 candle + 1 estratégia; outro do mesmo tipo troca; Confirmar Setups só com os dois', (t) async {
+  testWidgets('escolha no carrossel: 1 de cada tipo (candle, estratégia, indicador); outro do mesmo tipo troca; Confirmar só com os três', (t) async {
     await _abre(t, const Size(390, 800));
-    expect(find.text('Escolha 1 candle e 1 estratégia'), findsOneWidget);
+    expect(find.text('Escolha 1 de cada tipo'), findsOneWidget);
     await _ate(t, 'Engolfo de Alta');
     await t.tapAt(t.getTopLeft(_carta('Engolfo de Alta')) + const Offset(40, 40));
     await t.pumpAndSettle();
-    expect(find.text('1 / 2'), findsOneWidget);                       // trocou o martelo
+    expect(find.text('1 / 3'), findsOneWidget);                       // trocou o martelo
     await _ate(t, 'Turtle Trading');
     await t.tapAt(t.getTopLeft(_carta('Turtle Trading')) + const Offset(40, 40));
     await t.pumpAndSettle();
-    expect(find.text('2 / 2'), findsOneWidget);
+    expect(find.text('2 / 3'), findsOneWidget);
+    expect(find.text('Escolha 1 de cada tipo'), findsOneWidget);
+    await _ate(t, 'IFR');
+    await t.tapAt(t.getTopLeft(_carta('IFR')) + const Offset(40, 40));
+    await t.pumpAndSettle();
+    expect(find.text('3 / 3'), findsOneWidget);
     expect(find.text('Confirmar Setups'), findsOneWidget);
     expect(find.text('EM USO'), findsWidgets);
   });
@@ -86,7 +92,7 @@ void main() {
     await g.up();
     await t.pumpAndSettle();
     expect(find.textContaining('Toque na carta para voltar à frente'), findsOneWidget);
-    expect(find.text('1 / 2'), findsOneWidget);
+    expect(find.text('1 / 3'), findsOneWidget);
     await t.tap(find.text('Fechar'));
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);

@@ -32,6 +32,17 @@ IconData _iconeDe(String id) => switch (id) {
       'estrela_noite' => Icons.nightlight_round,
       'tres_soldados' => Icons.military_tech,
       'tres_corvos' => Icons.flight,
+      'ind_mm_cruzamento' => Icons.compare_arrows,
+      'ind_ifr' => Icons.speed,
+      'ind_tendencia' => Icons.show_chart,
+      'ind_vwap' => Icons.balance,
+      'ind_volume' => Icons.equalizer,
+      'ind_adx' => Icons.fitness_center,
+      'ind_macd' => Icons.call_split,
+      'ind_obv' => Icons.water_drop,
+      'ind_ichimoku' => Icons.cloud_queue,
+      'ind_fibonacci' => Icons.architecture,
+      'ind_poc' => Icons.align_horizontal_left,
       _ => Icons.ssid_chart,
     };
 
@@ -143,6 +154,9 @@ class NivelSetup extends StatelessWidget {
   }
 }
 
+/// O tipo da carta: 'candle' (padrão de candle), 'indicador' ou 'estrategia'.
+String tipoCarta(Map s) => s['tipo'] == 'candle' || s['tipo'] == 'indicador' ? '${s['tipo']}' : 'estrategia';
+
 /// Fragmentos que vieram num baú ou numa partida: "+4 fragmentos" e a barra enchendo. Se completou, avisa que liberou.
 Future<void> revelarFragmentos(BuildContext context, Map f) {
   final n = ((f['n'] as num?) ?? 0).toInt(), frag = ((f['frag'] as num?) ?? 0).toInt(), custo = ((f['custo'] as num?) ?? 1).toInt();
@@ -222,7 +236,7 @@ class _SetupsTelaState extends State<SetupsTela> {
   }
 
   bool get _liberados => _d?['todos_liberados'] == true;
-  int get _limite => ((_d?['limite'] as num?) ?? 2).toInt();
+  int get _limite => ((_d?['limite'] as num?) ?? 3).toInt();
   int get _nEquipados => (_d?['equipados'] as List? ?? []).length;
 
   bool _segurou = false; // depois de segurar 2 s a carta abre o verso; o toque que vem ao soltar não pode também equipar
@@ -489,13 +503,13 @@ class _EscolhaSetupsState extends State<_EscolhaSetups> {
     } catch (_) {}
   }
 
-  int get _limite => ((_d?['limite'] as num?) ?? 2).toInt();
+  int get _limite => ((_d?['limite'] as num?) ?? 3).toInt();
   List<Map<String, dynamic>> get _itens => ((_d?['itens'] as List?) ?? const []).cast<Map>().map((m) => m.cast<String, dynamic>()).toList();
 
-  /// Obrigatório: 1 padrão de candle + 1 estratégia.
+  /// Obrigatório: 1 padrão de candle + 1 estratégia + 1 indicador.
   bool get _completo {
-    final tipos = {for (final i in _itens) '${i['id']}': i['tipo'] == 'candle'};
-    return _sel.where((x) => tipos[x] == true).length == 1 && _sel.where((x) => tipos[x] == false).length == 1;
+    final tipos = {for (final i in _itens) '${i['id']}': tipoCarta(i)};
+    return ['candle', 'estrategia', 'indicador'].every((t) => _sel.where((x) => tipos[x] == t).length == 1);
   }
 
   bool _segurou = false; // depois de segurar 2 s abre o verso; o toque que vem ao soltar não pode também marcar a carta
@@ -529,8 +543,8 @@ class _EscolhaSetupsState extends State<_EscolhaSetups> {
       if (_sel.contains(id)) {
         _sel.remove(id);
       } else {
-        final candle = s['tipo'] == 'candle';
-        _sel.removeWhere((x) => _itens.any((i) => '${i['id']}' == x && (i['tipo'] == 'candle') == candle));   // 1 de cada tipo: escolher outro do mesmo tipo troca o anterior
+        final tipo = tipoCarta(s);
+        _sel.removeWhere((x) => _itens.any((i) => '${i['id']}' == x && tipoCarta(i) == tipo));   // 1 de cada tipo: escolher outro do mesmo tipo troca o anterior
         _sel.add(id);
       }
     });
@@ -663,7 +677,7 @@ class _EscolhaSetupsState extends State<_EscolhaSetups> {
           const Icon(Icons.info_outline_rounded, color: Color(0xFFCFE3FF), size: 22),
           const SizedBox(width: 6),
           const Expanded(
-            child: Text('1 padrão de candle + 1 estratégia por partida.', style: TextStyle(fontSize: 12, height: 1.25, color: Color(0xFFCFE3FF))),
+            child: Text('1 candle + 1 estratégia + 1 indicador por partida.', style: TextStyle(fontSize: 12, height: 1.25, color: Color(0xFFCFE3FF))),
           ),
         ]),
       );
@@ -700,7 +714,7 @@ class _EscolhaSetupsState extends State<_EscolhaSetups> {
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             _salvando ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.settings_rounded, color: Colors.white, size: 28),
             const SizedBox(width: 10),
-            Flexible(child: Text(_completo ? 'Confirmar Setups' : 'Escolha 1 candle e 1 estratégia', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white))),
+            Flexible(child: Text(_completo ? 'Confirmar Setups' : 'Escolha 1 de cada tipo', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white))),
             const SizedBox(width: 8),
             const Icon(Icons.chevron_right_rounded, color: Colors.white),
           ]),

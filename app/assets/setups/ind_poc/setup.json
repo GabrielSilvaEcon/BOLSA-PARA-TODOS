@@ -1,0 +1,48 @@
+{
+  "id": "ind_poc",
+  "nome": "Volume Profile",
+  "raridade": "lendaria",
+  "resumo": "Indicador: repique no poc. O POC é o preço onde mais se negociou: muita gente tem posição ali e defende. Quando o preço volta, costuma repicar.",
+  "caracteristicas": [
+    "Indicador · Repique no POC",
+    "Sinal: O preço volta ao preço mais negociado (POC) e repica.",
+    "O POC é o preço onde mais se negociou: muita gente tem posição ali e defende. Quando o preço volta, costuma repicar.",
+    "Stop: 1,5 ATR além do candle do sinal; alvo: 2 vezes o risco"
+  ],
+  "indicadores": [
+    "Volume Profile das últimas 100 velas"
+  ],
+  "regra": {
+    "compra": "O preço volta ao preço mais negociado (POC) e repica.",
+    "venda": "O preço volta ao preço mais negociado (POC) e repica."
+  },
+  "saida": "Na perda do stop ou no alvo de 2 para 1.",
+  "cores": {
+    "principal": "#C0C7D4",
+    "brilho": "#FFD76A"
+  },
+  "fonte_regra": "A ativação acontece no candle em que o sinal do indicador aparece, em qualquer ponto do gráfico.",
+  "assets": {
+    "carta": null,
+    "ativacao": null,
+    "moldura": null,
+    "icone": null,
+    "efeitos": []
+  },
+  "tipo": "indicador",
+  "direcao": "ambos",
+  "regiao": "Qualquer região",
+  "subtitulo": "Repique no POC",
+  "stop_texto": "1,5 ATR além do candle do sinal",
+  "alvo_texto": "2:1 em relação ao risco",
+  "carta": {
+    "gatilho": "O preço volta ao preço mais negociado (POC) e repica.",
+    "stop": "1,5 ATR além do candle",
+    "alvo": "2 vezes o risco (2:1)",
+    "alvo_curto": "Alvo 2:1",
+    "melhor": "O POC é o preço onde mais se negociou: muita gente tem posição ali e defende. Quando o preço volta, costuma repicar.",
+    "autor": "Indicador técnico",
+    "regiao": "Qualquer",
+    "saida": "Stop ou alvo"
+  }
+}

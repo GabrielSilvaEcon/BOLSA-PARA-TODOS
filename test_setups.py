@@ -641,8 +641,8 @@ def test_x1_sem_resposta_o_servidor_recusa_na_consulta_de_qualquer_jogador(monke
 def test_api_meus_setups_comeca_com_os_iniciais_e_mostra_os_bloqueados_com_fragmentos(cli):
     from test_api import EU
     r = cli.get("/setups").json()
-    assert [i["id"] for i in r["itens"]] == sorted(SU.INICIAIS, key=lambda x: [s["id"] for s in SU.catalogo()].index(x)) and r["conquistados"] == 2 and r["liga"] == 0
-    assert len(r["bloqueados"]) == len(SU.catalogo()) - 2 and all(b["frag"] == 0 and b["custo"] == SU.custo(b["id"]) for b in r["bloqueados"])
+    assert [i["id"] for i in r["itens"]] == sorted(SU.INICIAIS, key=lambda x: [s["id"] for s in SU.catalogo()].index(x)) and r["conquistados"] == len(SU.INICIAIS) and r["liga"] == 0
+    assert len(r["bloqueados"]) == len(SU.catalogo()) - len(SU.INICIAIS) and all(b["frag"] == 0 and b["custo"] == SU.custo(b["id"]) for b in r["bloqueados"])
     est = next(b for b in r["bloqueados"] if b["id"] == "estrela_cadente")
     turtle = next(b for b in r["bloqueados"] if b["id"] == "turtle_trading")
     assert est["aberto"] and est["custo"] == 20 and not turtle["aberto"] and turtle["liga_nome"] == "Platina" and turtle["custo"] == 250
@@ -653,13 +653,13 @@ def test_api_meus_setups_comeca_com_os_iniciais_e_mostra_os_bloqueados_com_fragm
     assert cli.post("/setups/equipar", json={"id": "martelo"}).json()["equipados"] == ["setup_classico", "martelo"]
     _conquistar(EU, "turtle_trading")
     assert cli.post("/setups/equipar", json={"id": "turtle_trading"}).json()["equipados"] == ["martelo", "turtle_trading"]   # outra estratégia troca a anterior
-    assert cli.get("/setups").json()["conquistados"] == 3
+    assert cli.get("/setups").json()["conquistados"] == len(SU.INICIAIS) + 1
 
 
 @pytest.fixture
 def so_estrela_no_bronze(monkeypatch):
     """Deixa só a Estrela Cadente aberta no Bronze (os outros padrões comuns vão para a Lenda), para os testes saberem onde o fragmento cai."""
-    for x in ("martelo_invertido", "enforcado"):
+    for x in ("martelo_invertido", "enforcado", "ind_ifr"):
         monkeypatch.setitem(SU.LIGA_SETUP, x, 5)
 
 
@@ -1135,3 +1135,29 @@ def test_nivel_maximo_para_de_receber():
             doc["itens"][x] = {"desde": None, "origem": "teste"}
         doc["nv"][x] = SU.NIVEL_MAX
     assert SU.dar_fragmentos(doc, "x", 5, 5, "bau", "2026-01-01T00:00:00") is None
+
+
+# ---- cartas de indicador
+def test_indicadores_no_catalogo_com_tipo_e_liga():
+    ind = [s for s in SU.catalogo() if s["tipo"] == "indicador"]
+    assert len(ind) == 11 and all(SU.detectar(s["id"], []) is None for s in ind)
+    assert all(s["id"] in SU.LIGA_SETUP for s in ind)
+    assert "ind_mm_cruzamento" in SU.INICIAIS
+
+
+def test_equipa_3_cartas_uma_de_cada_tipo():
+    d = SU.colecao_vazia()
+    for x in ("martelo", "setup_classico", "ind_mm_cruzamento"):
+        SU.equipar(d, x, AG)
+    assert sorted(d["equipados"]) == sorted(["martelo", "setup_classico", "ind_mm_cruzamento"]) and SU.MAX_EQUIPADOS == 3
+    d["itens"]["ind_ifr"] = {"desde": None, "origem": "teste"}
+    SU.equipar(d, "ind_ifr", AG)                                            # outro indicador troca o anterior
+    assert "ind_ifr" in d["equipados"] and "ind_mm_cruzamento" not in d["equipados"] and len(d["equipados"]) == 3
+    assert SU.normalizar(d)["equipados"] == d["equipados"]
+
+
+def test_sinal_de_indicador_tem_direcao_stop_e_alvo():
+    v = [{"o": 100 - i * 0.5, "h": 100.6 - i * 0.5, "l": 99.4 - i * 0.5, "c": 100 - i * 0.5 - 0.3, "v": 100} for i in range(40)]
+    v += [{"o": v[-1]["c"] + i, "h": v[-1]["c"] + i + 1.5, "l": v[-1]["c"] + i - 0.2, "c": v[-1]["c"] + i + 1.2, "v": 100} for i in range(1, 15)]
+    s = next(SU.detectar("ind_mm_cruzamento", v[:k]) for k in range(30, len(v) + 1) if SU.detectar("ind_mm_cruzamento", v[:k]))
+    assert s["direcao"] == "alta" and s["stop"] < v[-1]["c"] and s["alvo"] > s["stop"] and "21" in s["motivo"]

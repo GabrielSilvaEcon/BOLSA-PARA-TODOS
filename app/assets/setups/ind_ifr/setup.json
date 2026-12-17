@@ -1,0 +1,48 @@
+{
+  "id": "ind_ifr",
+  "nome": "IFR",
+  "raridade": "comum",
+  "resumo": "Indicador: preço esticado voltando. O IFR mede se o preço subiu ou caiu demais em pouco tempo. Quando ele volta da zona extrema, o exagero começa a se corrigir.",
+  "caracteristicas": [
+    "Indicador · Preço esticado voltando",
+    "Sinal: O IFR sai de abaixo de 30 ou de acima de 70.",
+    "O IFR mede se o preço subiu ou caiu demais em pouco tempo. Quando ele volta da zona extrema, o exagero começa a se corrigir.",
+    "Stop: 1,5 ATR além do candle do sinal; alvo: 2 vezes o risco"
+  ],
+  "indicadores": [
+    "IFR (índice de força relativa) de 14"
+  ],
+  "regra": {
+    "compra": "O IFR sai de abaixo de 30 ou de acima de 70.",
+    "venda": "O IFR sai de abaixo de 30 ou de acima de 70."
+  },
+  "saida": "Na perda do stop ou no alvo de 2 para 1.",
+  "cores": {
+    "principal": "#B57BFF",
+    "brilho": "#FFD76A"
+  },
+  "fonte_regra": "A ativação acontece no candle em que o sinal do indicador aparece, em qualquer ponto do gráfico.",
+  "assets": {
+    "carta": null,
+    "ativacao": null,
+    "moldura": null,
+    "icone": null,
+    "efeitos": []
+  },
+  "tipo": "indicador",
+  "direcao": "ambos",
+  "regiao": "Qualquer região",
+  "subtitulo": "Preço esticado voltando",
+  "stop_texto": "1,5 ATR além do candle do sinal",
+  "alvo_texto": "2:1 em relação ao risco",
+  "carta": {
+    "gatilho": "O IFR sai de abaixo de 30 ou de acima de 70.",
+    "stop": "1,5 ATR além do candle",
+    "alvo": "2 vezes o risco (2:1)",
+    "alvo_curto": "Alvo 2:1",
+    "melhor": "O IFR mede se o preço subiu ou caiu demais em pouco tempo. Quando ele volta da zona extrema, o exagero começa a se corrigir.",
+    "autor": "Indicador técnico",
+    "regiao": "Qualquer",
+    "saida": "Stop ou alvo"
+  }
+}

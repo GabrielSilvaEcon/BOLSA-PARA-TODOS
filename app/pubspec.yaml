@@ -84,6 +84,17 @@ flutter:
     - assets/setups/estrela_noite/
     - assets/setups/tres_soldados/
     - assets/setups/tres_corvos/
+    - assets/setups/ind_mm_cruzamento/
+    - assets/setups/ind_ifr/
+    - assets/setups/ind_tendencia/
+    - assets/setups/ind_vwap/
+    - assets/setups/ind_volume/
+    - assets/setups/ind_adx/
+    - assets/setups/ind_macd/
+    - assets/setups/ind_obv/
+    - assets/setups/ind_ichimoku/
+    - assets/setups/ind_fibonacci/
+    - assets/setups/ind_poc/
     - assets/logos/setores/
     - assets/logos/cripto/
     - assets/avatares/

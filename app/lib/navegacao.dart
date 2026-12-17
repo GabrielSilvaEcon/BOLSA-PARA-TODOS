@@ -1,3 +1,4 @@
+import 'colecao.dart';
 import 'procurar.dart' show procurarAdversario;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -25,14 +26,14 @@ const _itens = <(String, String, IconData)>[
   ('Aprender', 'assets/nav/aprender.webp', Icons.menu_book_outlined),
   ('Ranking', 'assets/nav/ranking.webp', Icons.emoji_events_outlined),
   ('Loja', 'assets/nav/loja.webp', Icons.shopping_cart_outlined),
-  ('Liga', 'assets/home2/liga.webp', Icons.shield_outlined),
+  ('Coleção', 'assets/home2/liga.webp', Icons.style_outlined),
   ('Carteira', 'assets/home2/carteira.webp', Icons.account_balance_wallet_outlined),
 ];
 
 /// Pedido de troca de aba vindo de dentro de uma tela (ex.: "Jogar agora" da Home abre a aba Jogos).
 final abaPedida = ValueNotifier<int?>(null);
 
-/// Abre a aba [i] (0 Início, 1 Negociar, 2 Aprender, 3 Ranking, 4 Loja, 5 Liga).
+/// Abre a aba [i] (0 Início, 1 Negociar, 2 Aprender, 3 Ranking, 4 Loja, 5 Coleção).
 void abrirAba(int i) => abaPedida.value = i;
 
 /// Partida aberta: o cabeçalho e a barra de baixo somem para o gráfico usar a tela inteira (a mesa tem o próprio botão de voltar).
@@ -125,7 +126,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     if (i == 2) return AprenderTela(api: widget.api);
     if (i == 3) return RankingTela(api: widget.api);
     if (i == 4) return LojaTela(api: widget.api);
-    if (i == 5) return LigaTela(api: widget.api);
+    if (i == 5) return ColecaoTela(api: widget.api);
     if (i == 6) return CarteiraTela(api: widget.api);
     return EmBreveTela(titulo: _itens[i].$1, icone: _itens[i].$3);
   }
@@ -234,7 +235,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     );
   }
 
-  /// Menu de baixo: Carteira, Loja, Batalha (Início), Ranking e Liga numa barra arredondada; o item aberto fica dourado.
+  /// Menu de baixo: Carteira, Loja, Batalha (Início), Ranking e Coleção numa barra arredondada; o item aberto fica dourado.
   static const _ordem = [6, 4, 0, 3, 5];
   static const _iconeNav = {0: 'assets/home2/espadas.webp', 6: 'assets/home2/carteira.webp', 1: 'assets/home2/negociar.webp', 4: 'assets/home2/loja.webp', 3: 'assets/home2/ranking.webp', 5: 'assets/home2/liga.webp'};
 
@@ -270,7 +271,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     );
   }
 
-  static const _iconeSimples = {6: Icons.account_balance_wallet_rounded, 4: Icons.shopping_cart_rounded, 3: Icons.emoji_events_rounded, 5: Icons.shield_rounded};
+  static const _iconeSimples = {6: Icons.account_balance_wallet_rounded, 4: Icons.shopping_cart_rounded, 3: Icons.emoji_events_rounded, 5: Icons.style_rounded};
 
   Widget _botao(int i) {
     final ativo = i == _aba;

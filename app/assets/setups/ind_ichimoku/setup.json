@@ -1,0 +1,48 @@
+{
+  "id": "ind_ichimoku",
+  "nome": "Nuvem de Ichimoku",
+  "raridade": "epica",
+  "resumo": "Indicador: o preço atravessou a nuvem. A nuvem mostra o equilíbrio do mercado. Atravessá-la de baixo para cima é sinal de que a tendência virou para alta.",
+  "caracteristicas": [
+    "Indicador · O preço atravessou a nuvem",
+    "Sinal: O fechamento sai da nuvem pelo outro lado.",
+    "A nuvem mostra o equilíbrio do mercado. Atravessá-la de baixo para cima é sinal de que a tendência virou para alta.",
+    "Stop: 1,5 ATR além do candle do sinal; alvo: 2 vezes o risco"
+  ],
+  "indicadores": [
+    "Nuvem de Ichimoku (Senkou A e B)"
+  ],
+  "regra": {
+    "compra": "O fechamento sai da nuvem pelo outro lado.",
+    "venda": "O fechamento sai da nuvem pelo outro lado."
+  },
+  "saida": "Na perda do stop ou no alvo de 2 para 1.",
+  "cores": {
+    "principal": "#FF6AD5",
+    "brilho": "#FFD76A"
+  },
+  "fonte_regra": "A ativação acontece no candle em que o sinal do indicador aparece, em qualquer ponto do gráfico.",
+  "assets": {
+    "carta": null,
+    "ativacao": null,
+    "moldura": null,
+    "icone": null,
+    "efeitos": []
+  },
+  "tipo": "indicador",
+  "direcao": "ambos",
+  "regiao": "Qualquer região",
+  "subtitulo": "O preço atravessou a nuvem",
+  "stop_texto": "1,5 ATR além do candle do sinal",
+  "alvo_texto": "2:1 em relação ao risco",
+  "carta": {
+    "gatilho": "O fechamento sai da nuvem pelo outro lado.",
+    "stop": "1,5 ATR além do candle",
+    "alvo": "2 vezes o risco (2:1)",
+    "alvo_curto": "Alvo 2:1",
+    "melhor": "A nuvem mostra o equilíbrio do mercado. Atravessá-la de baixo para cima é sinal de que a tendência virou para alta.",
+    "autor": "Indicador técnico",
+    "regiao": "Qualquer",
+    "saida": "Stop ou alvo"
+  }
+}
