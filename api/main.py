@@ -1606,15 +1606,16 @@ def _estado_solo(q: Quem, pid: str, d: dict, p: dict, cen: dict, marca: tuple | 
 
 
 def _exigir_setups(q) -> None:
-    """Para entrar em qualquer partida a pessoa precisa ter os 2 setups equipados (1 padrão de candle + 1 estratégia)."""
+    """Para entrar em qualquer partida a pessoa precisa ter as 3 cartas equipadas (1 padrão de candle, 1 estratégia e 1 indicador)."""
     try:
         import setups_dados as SD
-        n = len(SD.equipados(q.email))
+        import setups as SU
+        tipos = {SU._tipo(x) for x in SD.equipados(q.email)}
     except Exception as e:
         banco.registrar_erro("api.exigir_setups", e)
         return                                           # falha de leitura não trava o jogo
-    if n < 2:
-        raise HTTPException(409, "Equipe 2 setups antes de jogar: 1 padrão de candle e 1 estratégia (Central › Meus Setups).")
+    if len(tipos) < 3:
+        raise HTTPException(409, "Equipe 3 cartas antes de jogar: 1 padrão de candle, 1 estratégia e 1 indicador (Central › Meus Setups).")
 
 
 class NovaPartida(BaseModel):

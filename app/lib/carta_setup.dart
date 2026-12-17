@@ -112,7 +112,7 @@ class CartaSetup extends StatelessWidget {
   List<Widget> _frente(double k, Color clara, Widget Function(double, double, double, double, Widget) caixa, bool detalhado) {
     final dir = '${setup['direcao']}';
     final (dirTxt, dirCor) = switch (dir) { 'venda' => ('▼ Venda', _vermelho), 'ambos' => ('▲▼ Ambos', const Color(0xFFFFD76A)), _ => ('▲ Compra', _verde) };
-    final tipo = '${setup['tipo']}' == 'candle' ? 'Candle' : 'Método';
+    final tipo = '${setup['tipo']}' == 'candle' ? 'Candle' : '${setup['tipo']}' == 'indicador' ? 'Indicador' : 'Método';
     final alvo = _t('alvo_curto').isEmpty ? 'Alvo' : _t('alvo_curto');
     final cores = (setup['cores'] as Map?) ?? const {};
     Widget rotulo(double cx, String t, Color cor) => caixa(cx - 100, 822, cx + 100, 862, Center(child: TextoUmaLinha(t, tamanho: 30 * k, cor: cor, peso: FontWeight.w900)));
@@ -331,6 +331,17 @@ class IlustracaoSetup extends CustomPainter {
     'estrela_manha': [[86, 88, 78, 80], [80, 82, 72, 74], [74, 76, 66, 68], [68, 70, 60, 62], [62, 63, 44, 46], [44, 46, 38, 42], [43, 60, 42, 58], [58, 68, 57, 66], [66, 76, 65, 74]],
     'estrela_noite': [[14, 22, 12, 20], [20, 28, 18, 26], [26, 34, 24, 32], [32, 40, 30, 38], [38, 56, 37, 54], [56, 62, 54, 58], [57, 58, 40, 42], [42, 43, 32, 34], [34, 35, 24, 26]],
     'tres_soldados': [[50, 54, 42, 44], [44, 48, 38, 40], [40, 44, 34, 36], [36, 40, 32, 38], [38, 40, 34, 36], [36, 50, 35, 49], [44, 62, 43, 61], [56, 75, 55, 74], [74, 84, 72, 82]],
+    'ind_mm_cruzamento': [[70, 72, 62, 64], [64, 66, 54, 56], [56, 58, 47, 49], [49, 51, 40, 42], [42, 47, 36, 45], [45, 55, 43, 53], [53, 66, 51, 64], [64, 76, 62, 74], [74, 84, 72, 82]],
+    'ind_ifr': [[78, 80, 70, 72], [72, 74, 63, 65], [65, 67, 56, 58], [58, 60, 49, 51], [51, 53, 42, 44], [44, 46, 36, 38], [38, 48, 37, 47], [47, 56, 46, 55], [55, 64, 54, 62]],
+    'ind_tendencia': [[28, 36, 26, 34], [34, 43, 32, 41], [41, 51, 39, 49], [49, 57, 47, 55], [54, 64, 52, 62], [60, 66, 59, 65], [64, 66, 50, 52], [52, 54, 42, 44], [44, 46, 34, 36]],
+    'ind_vwap': [[40, 47, 39, 46], [46, 53, 45, 52], [52, 61, 51, 60], [60, 63, 56, 57], [57, 58, 54, 55], [55, 56, 53, 54], [54, 60, 51, 59], [59, 66, 58, 65], [65, 72, 64, 71]],
+    'ind_volume': [[78, 80, 70, 72], [72, 74, 63, 65], [65, 67, 56, 58], [58, 60, 49, 51], [51, 53, 42, 44], [44, 46, 30, 34], [34, 40, 26, 38], [38, 50, 37, 48], [48, 58, 47, 56]],
+    'ind_adx': [[50, 56, 46, 52], [52, 56, 48, 50], [50, 55, 46, 53], [53, 57, 49, 51], [51, 58, 50, 57], [57, 64, 56, 63], [63, 71, 62, 70], [70, 78, 69, 77], [77, 86, 76, 85]],
+    'ind_macd': [[30, 38, 28, 36], [36, 46, 34, 44], [44, 56, 42, 54], [54, 62, 50, 58], [58, 59, 48, 50], [50, 54, 46, 52], [52, 60, 50, 58], [58, 66, 56, 64], [64, 65, 54, 56]],
+    'ind_obv': [[50, 56, 46, 52], [52, 58, 48, 50], [50, 54, 44, 48], [48, 56, 46, 54], [54, 57, 49, 51], [51, 55, 47, 53], [53, 57, 50, 55], [55, 58, 52, 56], [56, 64, 55, 63]],
+    'ind_ichimoku': [[64, 66, 56, 58], [58, 60, 50, 52], [52, 54, 45, 47], [47, 52, 44, 50], [50, 54, 47, 52], [52, 56, 50, 54], [54, 59, 52, 57], [57, 66, 56, 65], [65, 74, 64, 72]],
+    'ind_fibonacci': [[30, 36, 28, 34], [34, 46, 33, 44], [44, 58, 43, 56], [56, 70, 55, 68], [68, 72, 60, 62], [62, 63, 52, 54], [54, 55, 44, 47], [46, 56, 44, 54], [54, 64, 53, 62]],
+    'ind_poc': [[46, 52, 44, 50], [50, 52, 44, 46], [46, 51, 45, 49], [49, 62, 48, 60], [60, 68, 58, 66], [66, 67, 56, 58], [58, 59, 47, 52], [52, 60, 50, 58], [58, 66, 57, 64]],
     'tres_corvos': [[50, 58, 46, 56], [56, 62, 52, 60], [60, 66, 56, 64], [64, 68, 60, 62], [62, 66, 60, 64], [64, 65, 50, 51], [56, 57, 38, 39], [44, 45, 25, 26], [26, 28, 16, 18]],
   };
 
@@ -348,11 +359,28 @@ class IlustracaoSetup extends CustomPainter {
     'tres_corvos': (5, 7, '3 corvos', null, false),
   };
 
+  /// Indicadores: linhas sobre o preço, um painel embaixo (oscilador ou volume, com níveis) e a vela do sinal.
+  /// (linhas sobre o preço [(rótulo, valores)], painel (rótulo, valores, níveis, barras?) ou null, vela do sinal, rótulo do sinal, alta?, linha horizontal)
+  static const _ind = <String, (List<(String, List<double>)>, (String, List<double>, List<double>, bool)?, int, String, bool, (double, String)?)>{
+    'ind_mm_cruzamento': ([('MME 9', [66, 60, 54, 48, 45, 47, 53, 62, 72]), ('MME 21', [62, 60, 57, 54, 51, 50, 51, 54, 59])], null, 6, 'Cruzou', true, null),
+    'ind_ifr': ([], ('IFR', [55, 45, 38, 30, 24, 20, 33, 44, 52], [30, 70], false), 6, 'Saiu dos 30', true, null),
+    'ind_tendencia': ([('LTA', [26, 32.5, 39, 45.5, 52, 58.5, 65, 71.5, 78])], null, 6, 'Rompeu', false, null),
+    'ind_vwap': ([('VWAP', [41, 44, 47, 50, 51, 52, 53, 54, 56])], null, 6, 'Repique', true, null),
+    'ind_volume': ([], ('Volume', [10, 12, 11, 13, 14, 18, 48, 14, 12], [], true), 6, 'Clímax', true, null),
+    'ind_adx': ([], ('ADX', [12, 13, 14, 15, 18, 21, 27, 32, 36], [25], false), 6, 'Passou de 25', true, null),
+    'ind_macd': ([], ('MACD', [8, 18, 26, 28, 18, 12, 16, 20, 14], [], false), 7, 'Divergência', false, null),
+    'ind_obv': ([], ('OBV', [10, 14, 12, 18, 20, 22, 28, 34, 40], [], false), 7, 'Recorde', true, null),
+    'ind_ichimoku': ([('Nuvem', [58, 57, 56, 55, 54, 53, 52, 52, 52]), ('', [50, 51, 52, 53, 54, 55, 56, 57, 58])], null, 7, 'Atravessou', true, null),
+    'ind_fibonacci': ([], null, 7, 'Reagiu', true, (44.8, '61,8%')),
+    'ind_poc': ([], null, 6, 'Repique', true, (48, 'POC')),
+  };
+
   @override
   void paint(Canvas c, Size s) {
     final velas = _v[id] ?? _v['engolfo_alta']!;
     final n = velas.length;
-    final comVolume = id == 'mark_minervini' || id == 'setup_classico';
+    final ind = _ind[id];
+    final comVolume = id == 'mark_minervini' || id == 'setup_classico' || ind?.$2 != null;
     final x0 = s.width * 0.05, larg = s.width * 0.9, topo = s.height * 0.12, alt = s.height * (comVolume ? 0.56 : 0.72);
     final lo = velas.map((v) => v[2]).reduce(min) - 3, hi = velas.map((v) => v[1]).reduce(max) + 3;
     double y(double v) => topo + (hi - v) / (hi - lo) * alt;
@@ -410,6 +438,68 @@ class IlustracaoSetup extends CustomPainter {
     final g = Paint()..color = Colors.white.withValues(alpha: .05)..strokeWidth = 1;
     for (var i = 1; i < 5; i++) {
       c.drawLine(Offset(x0, topo + alt * i / 5), Offset(x0 + larg, topo + alt * i / 5), g);
+    }
+
+    if (ind != null) {
+      if (ind.$6 != null) linha(ind.$6!.$1, ind.$6!.$2);
+      if (id == 'ind_ichimoku') {
+        final nuvem = Path();
+        final a = ind.$1[0].$2, b = ind.$1[1].$2;
+        for (var i = 0; i < n; i++) {
+          final p = Offset(x0 + passo * (i + .5), y(a[i]));
+          i == 0 ? nuvem.moveTo(p.dx, p.dy) : nuvem.lineTo(p.dx, p.dy);
+        }
+        for (var i = n - 1; i >= 0; i--) {
+          nuvem.lineTo(x0 + passo * (i + .5), y(b[i]));
+        }
+        c.drawPath(nuvem, Paint()..color = cor.withValues(alpha: .28));
+      }
+      for (var i = 0; i < n; i++) {
+        desenhaVela(i, destaque: i == ind.$3);
+      }
+      final cores = [brilho, cor];
+      c.save();
+      c.clipRect(Rect.fromLTWH(x0, topo - 6, larg, alt + 12));
+      for (final (k, (rot, vals)) in ind.$1.indexed) {
+        final m = Path();
+        for (var i = 0; i < n; i++) {
+          final p = Offset(x0 + passo * (i + .5), y(vals[i]));
+          i == 0 ? m.moveTo(p.dx, p.dy) : m.lineTo(p.dx, p.dy);
+        }
+        c.drawPath(m, Paint()..style = PaintingStyle.stroke..strokeWidth = 3.4..color = cores[k % 2]);
+      }
+      c.restore();
+      for (final (k, (rot, _)) in ind.$1.indexed) {
+        if (rot.isNotEmpty) texto(rot, x0 + k * larg * 0.3, topo - s.height * 0.09, f: 0.07, c0: cores[k % 2]);
+      }
+      final pn = ind.$2;
+      if (pn != null) {
+        final pTopo = topo + alt + s.height * 0.05, pAlt = s.height * 0.13;
+        final lo2 = [...pn.$2, ...pn.$3].reduce(min) - 4, hi2 = [...pn.$2, ...pn.$3].reduce(max) + 4;
+        double y2(double v) => pTopo + (hi2 - v) / (hi2 - lo2) * pAlt;
+        for (final nv in pn.$3) {
+          for (var x = x0; x < x0 + larg; x += 12) {
+            c.drawLine(Offset(x, y2(nv)), Offset(min(x + 6, x0 + larg), y2(nv)), Paint()..color = Colors.white.withValues(alpha: .45)..strokeWidth = 1.6);
+          }
+        }
+        if (pn.$4) {
+          for (var i = 0; i < n; i++) {
+            final cx = x0 + passo * (i + .5);
+            c.drawRect(Rect.fromLTRB(cx - corpo / 2, y2(pn.$2[i]), cx + corpo / 2, pTopo + pAlt), Paint()..color = (i == ind.$3 ? brilho : cor).withValues(alpha: .7));
+          }
+        } else {
+          final m = Path();
+          for (var i = 0; i < n; i++) {
+            final p = Offset(x0 + passo * (i + .5), y2(pn.$2[i]));
+            i == 0 ? m.moveTo(p.dx, p.dy) : m.lineTo(p.dx, p.dy);
+          }
+          c.drawPath(m, Paint()..style = PaintingStyle.stroke..strokeWidth = 3..color = brilho);
+        }
+        texto(pn.$1, x0, pTopo + pAlt + s.height * 0.01, f: 0.07);
+      }
+      texto(ind.$4, x0 + larg, topo - s.height * 0.09, al: TextAlign.right, f: 0.07, c0: ind.$5 ? _verde : _vermelho);
+      c.drawRect(Rect.fromLTWH(x0, topo + alt + 1, larg, 0), tp);
+      return;
     }
 
     switch (id) {
