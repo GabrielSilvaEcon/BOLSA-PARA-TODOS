@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'api.dart';
 import 'som.dart';
 
 /// Recordes pessoais do jogador (ficam guardados no aparelho): maior lucro numa partida, maior sequência de acertos
@@ -10,6 +11,35 @@ class Recordes {
   Recordes._();
 
   static const lucroPartida = 'lucro_partida', seqMesa = 'seq_mesa', seqAprender = 'seq_aprender', patrimonio = 'patrimonio';
+
+  static const chaves = [lucroPartida, seqMesa, seqAprender, patrimonio];
+  static Api? _api;
+
+  /// Ao entrar: junta os recordes do aparelho com os da conta (fica o maior de cada) e guarda o resultado nos dois.
+  static Future<void> sincronizar(Api api) async {
+    _api = api;
+    try {
+      final p = await SharedPreferences.getInstance();
+      final locais = {for (final k in chaves) if (p.getDouble('recorde_$k') != null) k: p.getDouble('recorde_$k')!};
+      final r = await api.post('/recordes', {'valores': locais});
+      final v = (r['valores'] as Map?) ?? const {};
+      for (final e in v.entries) {
+        if (e.value is num) await p.setDouble('recorde_${e.key}', (e.value as num).toDouble());
+      }
+    } catch (_) {
+      // sem servidor agora: fica o do aparelho e tenta de novo na próxima entrada
+    }
+  }
+
+  /// Os recordes guardados (para o perfil).
+  static Future<Map<String, double>> todos() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      return {for (final k in chaves) if (p.getDouble('recorde_$k') != null) k: p.getDouble('recorde_$k')!};
+    } catch (_) {
+      return const {};
+    }
+  }
 
   /// Grava [valor] se for maior que o recorde guardado e diz se bateu. Sem recorde anterior: quando [primeiraConta]
   /// é false (ex.: patrimônio, que todo mundo já tem), só guarda o valor, sem festa.
@@ -20,6 +50,7 @@ class Recordes {
       final antes = p.getDouble(k);
       if (antes != null && valor <= antes + 0.004) return false;
       await p.setDouble(k, valor);
+      _api?.post('/recordes', {'valores': {chave: valor}}).catchError((_) => <String, dynamic>{}); // também na conta
       return antes != null || primeiraConta;
     } catch (_) {
       return false; // sem armazenamento: o jogo segue sem recordes

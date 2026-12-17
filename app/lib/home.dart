@@ -21,9 +21,10 @@ import 'patrimonio_animado.dart';
 import 'portal.dart';
 import 'setups.dart';
 import 'tour.dart';
-import 'partida.dart';
 import 'procurar.dart';
 import 'ranking.dart' show DivisoesTela;
+import 'semana_resumo.dart';
+import 'escola/escola.dart';
 
 /// Tela inicial (a "capa" do jogo), igual à arte de referência, sem rolagem:
 ///   1. placa do jogador (escudo, nome e divisão) e quadro com o saldo da Carteira em T$
@@ -190,9 +191,11 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
           // tocar na arena abre a torre de degraus da liga (Divisões)
           Positioned(left: p.x, top: p.y, width: p.larg, height: p.alt, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _tocarArena)),
           // lateral esquerda: Notícias; direita: Mais (Setups, Cenário, Mensagens, Amigos, Torneio) e Perfil
-          // tutorial da partida (treino guiado): sempre à mão para refazer
-          Positioned(left: Ds.margem / 2, top: yAt(0.43), width: at, height: at, child: _lateral('assets/home2/livro.webp', 'Treino', () => _abrir(PartidaTela(api: widget.api, corrida: 'rapida', corpoInicio: const {'corrida': 'rapida', 'tutorial': true})))),
+          // Escola do Caçador (tutorial para iniciantes, com partida de treino guiada): sempre à mão para refazer
+          Positioned(left: Ds.margem / 2, top: yAt(0.43), width: at, height: at, child: _lateral('assets/home2/livro.webp', 'Treino', () => abrirEscola(context, widget.api))),
           Positioned(right: Ds.margem / 2, top: yAt(0.43), width: at, height: at, child: KeyedSubtree(key: _chaveMais, child: _lateral('assets/home2/mais.webp', 'Mais', _mais, aviso: _nMensagens))),
+          if (_home?['semana'] is Map)
+            Positioned(left: Ds.margem / 2, top: yAt(0.60), width: at, height: at, child: _lateral('emoji:📅', 'Semana', () => abrirResumoSemana(context, _home!['semana'] as Map))),
           Positioned(right: Ds.margem / 2, top: yAt(0.60), width: at, height: at, child: _lateral('assets/cla/kit_icone_escudo.webp', 'Clã', () => _abrir(ClaInicio(api: widget.api)))),
           Positioned(left: xs[0], top: g.topoBaixo, width: larguras[0], height: hb, child: TourAlvo(id: 'nav_2', child: Reflexo(raio: 24, intervalo: const Duration(milliseconds: 5000), child: _grande('assets/home2/livro.webp', 'Aprender', const [Color(0xFF1E57C8), Color(0xFF0C2B7A)], const Color(0xFF3D8BFF), () => abrirAba(2))))),
           Positioned(left: xs[1], top: g.topoBaixo - hb * 0.08, width: larguras[1], height: hb * 1.08, child: TourAlvo(id: 'home_trade', child: TourAlvo(id: 'home_rank', child: BrilhoPulsante(t: _pulso, cor: const Color(0xFFFFC93C), child: _grande('assets/home2/espadas.webp', 'Batalha', const [Color(0xFFFFC233), Color(0xFFE08A0C)], const Color(0xFFFFE680), () => procurarAdversario(context, widget.api), escuro: true))))),
@@ -245,7 +248,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
             ),
             padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
             child: Column(children: [
-              Expanded(child: Image.asset(icone, fit: BoxFit.contain)),
+              Expanded(child: icone.startsWith('emoji:') ? FittedBox(child: Text(icone.substring(6), style: const TextStyle(fontSize: 40))) : Image.asset(icone, fit: BoxFit.contain)),
               const SizedBox(height: 3),
               FittedBox(fit: BoxFit.scaleDown, child: Text(rotulo, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white))),
             ]),

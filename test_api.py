@@ -57,7 +57,7 @@ def test_partida_solo_inteira_pela_api(cli, monkeypatch):
     assert len(hist) == 1 and hist[0]["modo"] == "solo"
 
 
-def test_tutorial_da_partida_comeca_no_grafico_e_so_o_lucro_vai_para_o_saldo_uma_vez(cli, monkeypatch):
+def test_tutorial_da_partida_comeca_no_grafico_e_nao_mexe_no_saldo(cli, monkeypatch):
     import trader_carteira as TCA
     t = {"agora": 2_000_000.0}
     monkeypatch.setattr(API, "_agora", lambda: t["agora"])
@@ -72,7 +72,7 @@ def test_tutorial_da_partida_comeca_no_grafico_e_so_o_lucro_vai_para_o_saldo_uma
         return fim["fim"]["resultado"]["fin"]["pnl"]
     pnl = jogar()
     s1 = TCA.saldo_trade(EU)
-    assert s1 == pytest.approx(10_000.0 + max(0.0, pnl))
+    assert s1 == pytest.approx(10_000.0)                                    # treino não paga nada (saldo real intocado)
     jogar()
     assert TCA.saldo_trade(EU) == s1                                           # refazer o tutorial não paga de novo
     assert cli.get("/jogos/historico").json()["trade"] == []                    # nem entra no histórico/ranking

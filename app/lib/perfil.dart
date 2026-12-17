@@ -12,6 +12,8 @@ import 'navegacao.dart';
 import 'personagem/editor_personagem.dart';
 import 'personagem/personagem.dart';
 import 'planos.dart' show PlanosTela;
+import 'recordes.dart';
+import 'resultado_partida.dart' show ResultadoPartida;
 
 /// Meu Perfil (como no app antigo, perfis_app.pagina_meu_perfil): avatar com raridade, nível e XP, sequência, ranking, moedas e
 /// patrimônio, desempenho nos jogos, conquistas, "Sobre mim" e as opções da conta. Editar abre a edição (nome, usuário, bio, avatar,
@@ -241,6 +243,8 @@ class _PerfilTelaState extends State<PerfilTela> {
                       const SizedBox(height: 10),
                       Entrada(ordem: 3, child: _desempenho(d)),
                       const SizedBox(height: 10),
+                      Entrada(ordem: 4, child: _recordes()),
+                      const SizedBox(height: 10),
                       Entrada(ordem: 4, child: _conquistas(d)),
                       const SizedBox(height: 10),
                       Entrada(ordem: 5, child: _sobre(d)),
@@ -404,6 +408,41 @@ class _PerfilTelaState extends State<PerfilTela> {
       ),
     );
   }
+
+  /// Os recordes pessoais (lucro numa partida, sequências e patrimônio); some enquanto não houver nenhum.
+  Widget _recordes() => FutureBuilder<Map<String, double>>(
+        future: _recordesF,
+        builder: (_, s) {
+          final r = s.data ?? const {};
+          if (r.isEmpty) return const SizedBox.shrink();
+          String m(double v) => ResultadoPartida.moeda(v, sinal: false);
+          final linhas = [
+            if (r[Recordes.lucroPartida] != null) ('💰', 'Maior lucro numa partida', m(r[Recordes.lucroPartida]!)),
+            if (r[Recordes.seqMesa] != null) ('🔥', 'Maior sequência na mesa', '${r[Recordes.seqMesa]!.round()} seguidas'),
+            if (r[Recordes.seqAprender] != null) ('🎓', 'Maior sequência no Aprender', '${r[Recordes.seqAprender]!.round()} seguidas'),
+            if (r[Recordes.patrimonio] != null) ('🏦', 'Maior patrimônio', m(r[Recordes.patrimonio]!)),
+          ];
+          return _caixa(
+            cor: const Color(0xFFF2B84B),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('🏆 Meus recordes', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Color(0xFFFFE08A))),
+              const SizedBox(height: 8),
+              for (final (ic, t, v) in linhas)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(children: [
+                    Text(ic, style: const TextStyle(fontSize: 18)),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(t, style: const TextStyle(fontSize: 13.5, color: Colors.white))),
+                    Text(v, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFFFFE08A))),
+                  ]),
+                ),
+            ]),
+          );
+        },
+      );
+
+  late final Future<Map<String, double>> _recordesF = Recordes.todos();
 
   Widget _numeros(Map d) {
     final rk = (d['ranking'] as Map?) ?? const {};

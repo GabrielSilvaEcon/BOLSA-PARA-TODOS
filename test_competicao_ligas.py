@@ -194,4 +194,7 @@ def test_fechamento_publica_ranking_geral_e_avisa_sem_ligas(bd):
     assert len(novo) == 1
     J.avisar_posicoes({"ana@x.com": novo}, datetime(2026, 11, 11, tzinfo=UTC), ent)
     J.avisar_posicoes({"ana@x.com": novo}, datetime(2026, 11, 11, tzinfo=UTC), ent)
-    assert len(banco.notif_listar(a)) == antes + 1
+    # o aviso novo de posição substitui o anterior da mesma regra (alertas repetidos não se acumulam) e a 2ª entrega não duplica
+    lista = banco.notif_listar(a)
+    assert len(lista) == antes
+    assert sum(1 for n in lista if n["chave"].endswith("2026-11-11")) == 1
