@@ -418,6 +418,10 @@ def test_os_dois_veem_o_evento_mas_so_o_dono_decide_e_o_adversario_nao_ve_o_stop
     assert dono and outro and dono["sinal"] == outro["sinal"] and dono["setup"]["nome"] == outro["setup"]["nome"] == "Turtle Trading"
     assert dono["pode_decidir"] and dono["voce_e_dono"] and dono["dono"] == "Você"
     assert dono["nivel"] == outro["nivel"] >= 1                                            # "Nome Nv.N" aparece igual para os dois
+    dk = SV.visao(p, A, t + 1)["deck"]
+    assert dk and all({"id", "nome", "tipo", "nivel", "armado", "ativou"} <= set(c) for c in dk)
+    assert sum(c["ativou"] for c in dk) == 1                                               # a carta que ativou conta 1
+    assert [c["id"] for c in SV.visao(p, B, t + 1)["deck"]] == p["setups"]["equip"][B]     # cada um vê só as suas cartas
     assert not outro["pode_decidir"] and not outro["voce_e_dono"] and outro["dono"] == "Jogador 1"
     assert dono["stop"] == 1.5 and dono["alvo"] == 99.0                                    # o dono vê as proteções
     assert outro["stop"] is None and outro["alvo"] is None and outro["motivo"] == ""       # o adversário não

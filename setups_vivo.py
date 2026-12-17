@@ -430,4 +430,10 @@ def visao(p: dict, email: str, agora: float) -> dict | None:
                "anim_ms": int(ANIM_S * 1000), "destaque_ms": int(_destaque(x) * 1000), "janela_ms": int(JANELA_S * 1000),
                "decorrido_ms": max(0, int((agora - ev["t_ini"]) * 1000)), "restante_ms": max(0, int((ev["prazo"] - agora) * 1000)),
                "pode_decidir": bool(dono and agora < ev["prazo"])}
-    return {"evento": out, "marcas": marcas, "avisos": avisos}
+    # as cartas deste jogador na partida (barra de baixo da mesa): nível, se está armada esperando o preço e quantas vezes já ativou
+    arm = s.get("armado", {}).get(email) or {}
+    deck = [{"id": c, "nome": (SU.info(c) or {}).get("nome", c), "tipo": (SU.info(c) or {}).get("tipo", "estrategia"), "raridade": (SU.info(c) or {}).get("raridade"),
+             "nivel": int(((s.get("nivel") or {}).get(email) or {}).get(c) or 1), "armado": isinstance(arm, dict) and c in arm,
+             "ativou": sum(1 for x in s["sinais"] if x["jogador"] == email and x["setup"] == c and x["estado"] != "ignorado")}
+            for c in (s.get("equip") or {}).get(email) or []]
+    return {"evento": out, "marcas": marcas, "avisos": avisos, "deck": deck}

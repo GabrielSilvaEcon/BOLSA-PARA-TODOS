@@ -10,6 +10,7 @@ import '../tour.dart' show TourAlvo;
 
 import '../grafico/modelo.dart';
 import '../som.dart';
+import '../efeitos.dart' show corRaridade;
 import 'indicadores.dart';
 
 /// Mesa do Trade Game feita em Flutter (sem página web). Fala o MESMO protocolo da mesa web:
@@ -536,7 +537,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
           _topo(d, m),
           _placar(d),
           Expanded(child: _alvo('esc_grafico', _grafico(d, m))),
-          _painelPosicao(m),
+          _painelPosicao(d, m),
           _boleta(d, m),
         ]),
         if (tutPasso != null) Positioned(left: 10, right: 10, top: 64, child: _balaoTutorial(m)),
@@ -593,9 +594,6 @@ class _MesaNativaViewState extends State<MesaNativaView> {
   }
 
   Widget _topo(Map<String, dynamic> d, Map<String, dynamic> m) {
-    final seg = (d['seg'] as num?)?.toInt() ?? 0;
-    final acum = (m['total_val'] as num?)?.toDouble() ?? 0;
-    final cor = acum > 0 ? _verde : (acum < 0 ? _verm : Colors.white70);
     return Container(
       padding: const EdgeInsets.fromLTRB(6, 6, 10, 6),
       decoration: const BoxDecoration(color: Color(0xFF0E1438), border: Border(bottom: BorderSide(color: Color(0x334B8BFF)))),
@@ -611,50 +609,61 @@ class _MesaNativaViewState extends State<MesaNativaView> {
             Text('${d['tf_nome'] ?? ''}', style: const TextStyle(color: Colors.white60, fontSize: 11.5)),
           ]),
         ),
-        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          _alvo('esc_saldo', Text(moeda(acum, sinal: true), style: TextStyle(color: cor, fontWeight: FontWeight.w900, fontSize: 15))),
-          _alvo('esc_relogio', Text('⏱ ${(seg ~/ 60).toString().padLeft(2, '0')}:${(seg % 60).toString().padLeft(2, '0')}', style: const TextStyle(color: _ouro, fontWeight: FontWeight.w800, fontSize: 12))),
-        ]),
+        _alvo('esc_relogio', _relogio(d)),
       ]),
     );
   }
 
-  /// Placar da partida em T$ (todos os jogadores) e, nas partidas online, o botão de emotes.
+  /// Relógio grande no canto (como o "Restante" dos jogos de arena): fica vermelho nos últimos 30 s do replay.
+  Widget _relogio(Map<String, dynamic> d) {
+    final seg = (d['seg'] as num?)?.toInt() ?? 0;
+    final rep = d['modo'] == 'replay';
+    final fim = rep && seg <= 30;
+    final cor = fim ? _verm : _ouro;
+    final rot = rep ? 'Fechamento' : (d['modo'] == 'analise' ? 'Análise' : 'Tempo');
+    return Container(
+      key: const Key('mesa_relogio'),
+      padding: const EdgeInsets.fromLTRB(10, 3, 10, 4),
+      decoration: BoxDecoration(
+        color: fim ? const Color(0x33FF4D6D) : const Color(0xFF141A44),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: cor, width: 1.5),
+      ),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text(rot, style: TextStyle(color: cor.withValues(alpha: 0.85), fontSize: 9.5, fontWeight: FontWeight.w800, height: 1.1)),
+        Text('${(seg ~/ 60).toString().padLeft(2, '0')}:${(seg % 60).toString().padLeft(2, '0')}',
+            style: TextStyle(color: fim ? Colors.white : cor, fontWeight: FontWeight.w900, fontSize: 21, height: 1.05, fontFeatures: const [FontFeature.tabularFigures()])),
+      ]),
+    );
+  }
+
+  static Color _corPlacar(String c) => c == 'pos' || c == 'up' ? _verde : (c == 'neg' || c == 'down' ? _verm : Colors.white70);
+
+  /// Adversários no alto da mesa (você fica embaixo, junto da boleta).
   Widget _placar(Map<String, dynamic> d) {
     final js = ((d['placar'] as Map?)?['jogadores'] as List?) ?? const [];
-    final multi = d['multi'] == true;
-    if (js.length < 2 && !multi) return const SizedBox.shrink();
-    Color cor(String c) => c == 'pos' || c == 'up' ? _verde : (c == 'neg' || c == 'down' ? _verm : Colors.white70);
+    final outros = [for (final j in js.cast<Map>()) if (j['voce'] != true) j];
+    if (outros.isEmpty) return const SizedBox.shrink();
     return Container(
-      height: 40,
+      key: const Key('mesa_adversarios'),
+      height: 38,
       padding: const EdgeInsets.symmetric(horizontal: 8),
       color: const Color(0xFF0B1030),
-      child: Row(children: [
-        Expanded(
-          child: ListView(scrollDirection: Axis.horizontal, children: [
-            for (final j in js.cast<Map>())
-              Container(
-                margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: j['voce'] == true ? const Color(0x334B8BFF) : const Color(0x14FFFFFF),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: j['voce'] == true ? _azul : Colors.white12),
-                ),
-                child: Text.rich(TextSpan(children: [
-                  TextSpan(text: '${j['pos'] ?? ''}º ', style: const TextStyle(color: _ouro, fontWeight: FontWeight.w900, fontSize: 12)),
-                  TextSpan(text: '${j['rotulo']}  ', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
-                  TextSpan(text: '${j['txt'] ?? ''}', style: TextStyle(color: cor('${j['cor']}'), fontWeight: FontWeight.w900, fontSize: 12)),
-                ])),
-              ),
-          ]),
-        ),
-        if (multi)
-          IconButton(
-            tooltip: 'Emotes',
-            onPressed: () => _envia('emotes'),
-            icon: const Icon(Icons.emoji_emotions_rounded, color: _ouro),
+      child: ListView(scrollDirection: Axis.horizontal, children: [
+        for (final j in outros)
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
+            padding: const EdgeInsets.fromLTRB(4, 0, 12, 0),
+            decoration: BoxDecoration(color: const Color(0x22FF4D6D), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0x66FF4D6D))),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              const CircleAvatar(radius: 11, backgroundColor: Color(0xFF3A1430), child: Icon(Icons.person_rounded, size: 15, color: Color(0xFFFF9FB2))),
+              const SizedBox(width: 6),
+              Text.rich(TextSpan(children: [
+                TextSpan(text: '${j['pos'] ?? ''}º ', style: const TextStyle(color: _ouro, fontWeight: FontWeight.w900, fontSize: 12)),
+                TextSpan(text: '${j['rotulo']}  ', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12)),
+                TextSpan(text: '${j['txt'] ?? ''}', style: TextStyle(color: _corPlacar('${j['cor']}'), fontWeight: FontWeight.w900, fontSize: 12)),
+              ])),
+            ]),
           ),
       ]),
     );
@@ -776,7 +785,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
           Positioned(
             left: 12,
             right: _Pintor.eixo + 12,
-            top: 44,
+            bottom: 10,
             child: IgnorePointer(
               child: Center(
                 child: Container(
@@ -833,7 +842,8 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     );
   }
 
-  Widget _painelPosicao(Map<String, dynamic> m) {
+  /// Faixa de baixo: emotes (online), o seu placar, a posição e as suas 3 cartas.
+  Widget _painelPosicao(Map<String, dynamic> d, Map<String, dynamic> m) {
     final p = m['posicao'] as Map?;
     final aberto = (m['aberto_val'] as num?)?.toDouble() ?? 0;
     String t;
@@ -853,13 +863,86 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       t = '🛑 A perda chegou ao capital da partida: sem novas entradas';
       c = _verm;
     } else {
-      t = 'Sem posição · pronto para operar · poder ${moeda((m['poder'] as num?)?.toDouble() ?? 0)}';
+      t = 'Sem posição\nPoder ${moeda((m['poder'] as num?)?.toDouble() ?? 0)}';
     }
+    final eu = [for (final j in (((d['placar'] as Map?)?['jogadores'] as List?) ?? const []).cast<Map>()) if (j['voce'] == true) j].firstOrNull;
+    final acum = (m['total_val'] as num?)?.toDouble() ?? 0;
+    final multi = d['multi'] == true;
+    final deck = [for (final x in (((d['setup'] as Map?)?['deck'] as List?) ?? const [])) if (x is Map) x];
+    final meuTxt = eu != null && multi ? '${eu['txt'] ?? ''}' : moeda(acum, sinal: true);
+    final meuCor = eu != null && multi ? _corPlacar('${eu['cor']}') : (acum > 0 ? _verde : (acum < 0 ? _verm : Colors.white70));
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.fromLTRB(6, 4, 8, 4),
       color: const Color(0xFF0B1030),
-      child: Text(t, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 12.5), overflow: TextOverflow.ellipsis),
+      child: Row(children: [
+        if (multi)
+          SizedBox(
+            width: 34,
+            height: 34,
+            child: IconButton(
+              key: const Key('mesa_emotes'),
+              padding: EdgeInsets.zero,
+              tooltip: 'Emotes e frases',
+              onPressed: () => _envia('emotes'),
+              icon: const Icon(Icons.chat_bubble_rounded, color: _ouro, size: 22),
+            ),
+          ),
+        _alvo('esc_saldo', Container(
+          key: const Key('mesa_eu'),
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+          decoration: BoxDecoration(color: const Color(0x334B8BFF), borderRadius: BorderRadius.circular(12), border: Border.all(color: _azul)),
+          child: Text.rich(TextSpan(children: [
+            TextSpan(text: eu != null && multi ? '${eu['pos'] ?? ''}º Você  ' : 'Você  ', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
+            TextSpan(text: meuTxt, style: TextStyle(color: meuCor, fontWeight: FontWeight.w900, fontSize: 13)),
+          ])),
+        )),
+        const SizedBox(width: 8),
+        Expanded(child: Text(t, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 12), maxLines: 2, overflow: TextOverflow.ellipsis)),
+        for (final x in deck) _cartaDeck(x),
+      ]),
+    );
+  }
+
+  /// Carta do deck na faixa de baixo: ícone do tipo e o nível; brilha dourada quando está armada esperando o preço.
+  Widget _cartaDeck(Map x) {
+    final tipo = '${x['tipo']}';
+    final ic = tipo == 'padrao' ? Icons.candlestick_chart_rounded : (tipo == 'indicador' ? Icons.show_chart_rounded : Icons.route_rounded);
+    final cor = corRaridade['${x['raridade']}'] ?? const Color(0xFF9FB2C8);
+    final armado = x['armado'] == true;
+    final ativou = (x['ativou'] as num?)?.toInt() ?? 0;
+    return Tooltip(
+      message: '${x['nome']} · Nv.${x['nivel']}${armado ? ' · armada' : ''}',
+      child: Container(
+        key: Key('deck_carta_${x['id']}'),
+        width: 32,
+        height: 38,
+        margin: const EdgeInsets.only(left: 4),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(colors: [Color.lerp(cor, Colors.black, 0.35)!, const Color(0xFF141A44)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+          borderRadius: BorderRadius.circular(7),
+          border: Border.all(color: armado ? _ouro : cor, width: armado ? 2 : 1.2),
+          boxShadow: armado ? const [BoxShadow(color: Color(0xAAF2B84B), blurRadius: 10)] : null,
+        ),
+        child: Stack(clipBehavior: Clip.none, children: [
+          Center(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(ic, size: 17, color: Colors.white),
+              Text('Nv${x['nivel']}', style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900, height: 1.1)),
+            ]),
+          ),
+          if (ativou > 0)
+            Positioned(
+              right: -5,
+              top: -5,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                decoration: BoxDecoration(color: _verde, borderRadius: BorderRadius.circular(8)),
+                child: Text('$ativou', style: const TextStyle(color: Colors.black, fontSize: 9, fontWeight: FontWeight.w900)),
+              ),
+            ),
+        ]),
+      ),
     );
   }
 
@@ -1248,7 +1331,6 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       color: const Color(0xFF0E1438),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         _alvo('esc_valor', Row(children: [
-          const Padding(padding: EdgeInsets.only(left: 4, right: 6), child: Text('Valor', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w800))),
           IconButton.filledTonal(onPressed: () => _soma(-1), icon: const Icon(Icons.remove_rounded)),
           Expanded(
             child: TextField(
@@ -1261,30 +1343,17 @@ class _MesaNativaViewState extends State<MesaNativaView> {
                 isDense: true,
                 prefixText: 'T\$ ',
                 prefixStyle: const TextStyle(color: Colors.white54),
+                // quantas ações o valor compra, dentro do próprio campo (um andar a menos na boleta)
+                suffixText: '≈ ${_fmtQtd(q)} ${_un(q)}',
+                suffixStyle: const TextStyle(color: Colors.white54, fontSize: 11),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
           ),
           IconButton.filledTonal(onPressed: () => _soma(1), icon: const Icon(Icons.add_rounded)),
-          _alvo('esc_max', TextButton(onPressed: _maximo, child: const Text('Máx', style: TextStyle(fontWeight: FontWeight.w900)))),
-        ])),
-        Padding(
-          padding: const EdgeInsets.only(top: 2, bottom: 6),
-          child: Text('≈ ${_fmtQtd(q)} ${_un(q)}', style: const TextStyle(color: Colors.white54, fontSize: 11.5)),
-        ),
-        Row(children: [
-          _brilhoExp('comprar', grande(compraZera ? 'ZERAR' : 'COMPRAR', p?['direcao'] == 'alta' ? 'aumenta a posição' : (compraZera ? 'fecha tudo' : 'opere na alta'), _verde, podeComprar,
-              () => _ordem('alta'), Icons.trending_up_rounded, alvo: 'esc_comprar')),
-          grande(vendeZera ? 'ZERAR' : 'VENDER', p?['direcao'] == 'baixa' ? 'aumenta a posição' : (vendeZera ? 'fecha tudo' : 'opere na queda'), _verm, podeVender,
-              () => _ordem('baixa'), Icons.trending_down_rounded, alvo: 'esc_vender'),
-        ]),
-        const SizedBox(height: 8),
-        Row(children: [
-          _brilhoExp('stop', peq('🛑 Stop', _verm, ger, () => setState(() => ferramenta = ferramenta == 'stop' ? null : 'stop'), on: ferramenta == 'stop', alvo: 'esc_stop')),
-          _brilhoExp('alvo', peq('🎯 Alvo', _verde, ger, () => setState(() => ferramenta = ferramenta == 'alvo' ? null : 'alvo'), on: ferramenta == 'alvo', alvo: 'esc_alvo')),
-          _brilhoExp('zerar', peq('🏁 Zerar', _ouro, enc, () => _acao({'tipo': 'encerrar'}), alvo: 'esc_zerar')),
+          _alvo('esc_max', TextButton(style: TextButton.styleFrom(minimumSize: const Size(40, 40), padding: const EdgeInsets.symmetric(horizontal: 6)), onPressed: _maximo, child: const Text('Máx', style: TextStyle(fontWeight: FontWeight.w900)))),
           SizedBox(
-            width: 44,
+            width: 40,
             child: IconButton(
               tooltip: 'Mais ordens',
               onPressed: at ? () => _maisOrdens() : null,
@@ -1295,7 +1364,26 @@ class _MesaNativaViewState extends State<MesaNativaView> {
               ),
             ),
           ),
+        ])),
+        const SizedBox(height: 8),
+        Row(children: [
+          // só o botão que dá para usar aparece (se os dois estão parados, os dois ficam, apagados)
+          if (podeComprar || !podeVender)
+            _brilhoExp('comprar', grande(compraZera ? 'ZERAR' : 'COMPRAR', p?['direcao'] == 'alta' ? 'aumenta a posição' : (compraZera ? 'fecha tudo' : 'opere na alta'), _verde, podeComprar,
+                () => _ordem('alta'), Icons.trending_up_rounded, alvo: 'esc_comprar')),
+          if (podeVender || !podeComprar)
+            grande(vendeZera ? 'ZERAR' : 'VENDER', p?['direcao'] == 'baixa' ? 'aumenta a posição' : (vendeZera ? 'fecha tudo' : 'opere na queda'), _verm, podeVender,
+                () => _ordem('baixa'), Icons.trending_down_rounded, alvo: 'esc_vender'),
         ]),
+        // Stop / Alvo / Zerar: só com posição (ou ordem) para cuidar — sem posição, nada de botões apagados
+        if (ger || enc || ferramenta != null) ...[
+        const SizedBox(height: 8),
+        Row(children: [
+          _brilhoExp('stop', peq('🛑 Stop', _verm, ger, () => setState(() => ferramenta = ferramenta == 'stop' ? null : 'stop'), on: ferramenta == 'stop', alvo: 'esc_stop')),
+          _brilhoExp('alvo', peq('🎯 Alvo', _verde, ger, () => setState(() => ferramenta = ferramenta == 'alvo' ? null : 'alvo'), on: ferramenta == 'alvo', alvo: 'esc_alvo')),
+          _brilhoExp('zerar', peq('🏁 Zerar', _ouro, enc, () => _acao({'tipo': 'encerrar'}), alvo: 'esc_zerar')),
+        ]),
+        ],
       ]),
     );
   }
@@ -1313,6 +1401,21 @@ class _Calc {
   final List<double?> mm20, mme9, rsi14, at;
   final Bandas bb;
   final Macd md;
+}
+
+/// Posições finais das etiquetas de preço do eixo (separadas por pelo menos [altEtq]); a de índice [fixa] não se mexe (-1: nenhuma).
+const altEtq = 17.0;
+List<double> afastarEtiquetas(List<double> ys, int fixa) {
+  final out = [...ys];
+  final ordem = [for (var i = 0; i < ys.length; i++) i]..sort((a, b) => ys[a].compareTo(ys[b]));
+  final f = fixa < 0 ? 0 : ordem.indexOf(fixa);
+  for (var k = f + 1; k < ordem.length; k++) {
+    out[ordem[k]] = max(out[ordem[k]], out[ordem[k - 1]] + altEtq);
+  }
+  for (var k = f - 1; k >= 0; k--) {
+    out[ordem[k]] = min(out[ordem[k]], out[ordem[k + 1]] - altEtq);
+  }
+  return out;
 }
 
 class _Pintor extends CustomPainter {
@@ -1333,6 +1436,10 @@ class _Pintor extends CustomPainter {
 
   // layout guardado na última pintura (para converter toque em preço)
   late double _mTop, _mH, _lo, _hi;
+
+  /// Etiquetas de preço do eixo: juntadas e desenhadas no fim, afastadas umas das outras para nunca se cobrirem.
+  /// A do preço atual (fixa) fica no lugar; as outras andam para cima ou para baixo e ganham um risquinho até o preço de verdade.
+  final _etqs = <({double y, String t, Color cor, bool fixa})>[];
 
   List<String> get _paineis => [for (final k in const ['rsi', 'macd', 'atr']) if (ind.contains(k)) k];
 
@@ -1742,7 +1849,7 @@ class _Pintor extends CustomPainter {
     // preço atual
     final px = (mesa['preco_atual'] as num?)?.toDouble() ?? velas.last.c;
     _tracejada(c, _y(px), pw, Paint()..color = Colors.white38);
-    _etiqueta(c, tp, pw, _y(px), preco(px), const Color(0xFF3A3F6E));
+    _etiqueta(c, tp, pw, _y(px), preco(px), const Color(0xFF3A3F6E), fixa: true);
 
     // ordem de entrada pendente: linha azul tracejada
     for (final o in (mesa['ordens'] as List? ?? const [])) {
@@ -1779,6 +1886,8 @@ class _Pintor extends CustomPainter {
         if (v != null) linha(v, cor, moeda((v - ent) * q * sinal, sinal: true));
       }
     }
+
+    _soltarEtiquetas(c, tp, pw);
 
     // painéis de baixo
     var top = _mTop + _mH + 8;
@@ -1877,12 +1986,21 @@ class _Pintor extends CustomPainter {
     }
   }
 
-  void _etiqueta(Canvas c, TextPainter tp, double pw, double y, String t, Color cor) {
-    tp.text = TextSpan(text: t, style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800, fontFamily: fonte, fontFamilyFallback: fonteReserva));
-    tp.layout();
-    final r = RRect.fromRectAndRadius(Rect.fromLTWH(pw + 1, y - 8, eixo - 2, 16), const Radius.circular(4));
-    c.drawRRect(r, Paint()..color = cor);
-    tp.paint(c, Offset(pw + 4, y - tp.height / 2));
+  void _etiqueta(Canvas c, TextPainter tp, double pw, double y, String t, Color cor, {bool fixa = false}) => _etqs.add((y: y, t: t, cor: cor, fixa: fixa));
+
+  void _soltarEtiquetas(Canvas c, TextPainter tp, double pw) {
+    if (_etqs.isEmpty) return;
+    final ys = afastarEtiquetas([for (final e in _etqs) e.y], _etqs.indexWhere((e) => e.fixa));
+    for (var i = 0; i < _etqs.length; i++) {
+      final e = _etqs[i], y = ys[i];
+      if ((y - e.y).abs() > 1) c.drawLine(Offset(pw - 4, e.y), Offset(pw + 1, y), Paint()..color = e.cor..strokeWidth = 1.2);
+      tp.text = TextSpan(text: e.t, style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800, fontFamily: fonte, fontFamilyFallback: fonteReserva));
+      tp.layout();
+      final r = RRect.fromRectAndRadius(Rect.fromLTWH(pw + 1, y - 8, eixo - 2, 16), const Radius.circular(4));
+      c.drawRRect(r, Paint()..color = e.cor);
+      tp.paint(c, Offset(pw + 4, y - tp.height / 2));
+    }
+    _etqs.clear();
   }
 
   static double _passoBonito(double r) {
