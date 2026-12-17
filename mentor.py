@@ -154,7 +154,7 @@ _NOME_TEND = {"alta": "de alta (topos e fundos subindo, média inclinada para ci
               "lateral": "sem tendência clara (preço andando de lado)"}
 
 
-def _achados_contexto(t: dict, ctx: dict | None, est: dict) -> tuple[list[dict], dict]:
+def _achados_contexto(t: dict, ctx: dict | None, est: dict, velas_ate: list[dict] | None = None) -> tuple[list[dict], dict]:
     """Achados da DECISÃO de entrar, com o que estava na tela. Devolve (achados, resumo para a tela)."""
     n = t.get("n", 1)
     if ctx is None:
@@ -205,10 +205,14 @@ def _achados_contexto(t: dict, ctx: dict | None, est: dict) -> tuple[list[dict],
     if ctx["seq"] >= 5 and ctx["seq_dir"] == t["direcao"] and ctx["seq_mov"] > 3 * amp:
         out.append({"id": "esticado", "neg": True, "op": n,
                     "prova": f"Antes da entrada houve {ctx['seq']} velas seguidas {'de alta' if alta else 'de baixa'}: o movimento já estava esticado e costuma respirar."})
+    mini = None
+    if velas_ate:
+        mini = {"velas": [[round(float(v["o"]), 4), round(float(v["h"]), 4), round(float(v["l"]), 4), round(float(v["c"]), 4)] for v in velas_ate[-30:]],
+                "entrada": round(e, 4), "direcao": t["direcao"], "media": round(ctx["media"], 4)}
     txt = f"Operação {n}: gráfico {_NOME_TEND[tend]}, preço {'acima' if ctx['acima_media'] else 'abaixo'} da média de {_f(ctx['media'])}"
     if vr is not None:
         txt += f", volume {_f(vr * 100, 0)}% da média"
-    return out, {"op": n, "suficiente": True, "tendencia": tend, "texto": txt + "."}
+    return out, {"op": n, "suficiente": True, "tendencia": tend, "texto": txt + ".", "mini": mini}
 
 
 def _fora(rep: list[dict], ant: list[dict], trades: list[dict]) -> dict | None:
@@ -337,6 +341,11 @@ LICAO = {
                  "plano": "Consistência: as entradas precisam vir do mesmo gatilho para que o resultado mostre se a estratégia funciona. Entradas fora do gatilho misturam amostras.",
                  "ok": "Execução consistente. O próximo passo é otimizar a eficiência: entrar mais perto do invalidante e dimensionar a posição pelo risco."},
 }
+# desafio → onde treinar na Escola do Caçador (módulo e passo de onde começar)
+ESCOLA = {"contra_tendencia": ("grafico", "g_media"), "esticado": ("grafico", "g_media"), "colado_barreira": ("grafico", "g_sr"),
+          "sem_volume": ("grafico", "g_ind"), "precipitada": ("grafico", "g_romp"),
+          "sem_stop": ("partida", "p_stop"), "stop_afastado": ("partida", "p_stop"), "risco_alto": ("partida", "p_valor"), "rr_baixo": ("partida", "p_alvo"),
+          "limite": ("partida", "p_valor"), "contra_plano": ("partida", "p_dir"), "saida_antecipada": ("partida", "p_alvo"), "oportunidade": ("partida", "p_alvo")}
 _GRUPO = {"saida_antecipada": "saida", "oportunidade": "saida", "stop_afastado": "risco", "sem_stop": "risco", "rr_baixo": "risco", "limite": "risco",
           "precipitada": "plano", "contra_plano": "plano", "contra_tendencia": "plano", "colado_barreira": "plano", "sem_volume": "plano", "esticado": "plano", "risco_alto": "risco"}
 _PRIORIDADE = ["stop_afastado", "limite", "risco_alto", "sem_stop", "contra_plano", "precipitada", "contra_tendencia", "colado_barreira", "sem_volume", "esticado", "saida_antecipada", "rr_baixo", "oportunidade"]
@@ -368,7 +377,8 @@ def diagnosticar(trades: list[dict], rep: list[dict], est: dict | None, res: dic
         if t.get("i_saida") is None or t.get("entrada") in (None, 0):
             continue
         ach += _achados_op(t, rep, est, linhas_romp)
-        a, resumo = _achados_contexto(t, contexto(ant + rep[:t.get("i_entrada") or 0]), est)
+        ate = ant + rep[:t.get("i_entrada") or 0]
+        a, resumo = _achados_contexto(t, contexto(ate), est, ate)
         ach += a
         a, tam = _achados_tamanho(t, cap)
         ach += a
@@ -422,7 +432,8 @@ def diagnosticar(trades: list[dict], rep: list[dict], est: dict | None, res: dic
     return {"v": 1, "nivel": nivel, "suficiente": True, "quadrante": quad, "diagnostico": frase, "atencao": atencao, "bem": bem[:4], "diferente": diferente,
             "licao": LICAO[nivel][grupo or "ok"], "licoes": {n: LICAO[n][grupo or "ok"] for n in NIVEIS}, "desafio": TXT[principal["id"]]["desafio"] if principal else "Na próxima partida, repita o processo: entrada com stop e alvo, sem afastar o stop.",
             "tags": sorted({a["id"] for a in negs} | ({"boa_execucao"} if boa else set())),
-            "leitura": leitura, "fora": _fora(rep, ant, trades), "tipo": est.get("tipo"), "notas": notas(trades, ach, leitura, bool(res.get("limite_atingido")))}
+            "leitura": leitura, "fora": _fora(rep, ant, trades), "tipo": est.get("tipo"),
+            "escola": ({"modulo": ESCOLA[principal["id"]][0], "passo": ESCOLA[principal["id"]][1]} if principal and principal["id"] in ESCOLA else None), "notas": notas(trades, ach, leitura, bool(res.get("limite_atingido")))}
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------

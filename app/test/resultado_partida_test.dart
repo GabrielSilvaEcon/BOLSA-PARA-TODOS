@@ -150,9 +150,14 @@ void main() {
       await _mostra(t, r, tela, fim: fim);
       expect(find.text('Raio-X'), findsNothing);
       await _aba(t, 'Mentor');
-      await _ve(t, ['MENTOR TICKERHUNTERS', 'DIAGNÓSTICO DA PARTIDA', 'PRINCIPAL PONTO DE ATENÇÃO', 'Operação sem stop', 'VOCÊ FEZ BEM',
-        'O QUE VOCÊ PODERIA TER FEITO DIFERENTE', 'SEU HISTÓRICO', 'Apareceu em 3 das últimas 4 partidas.', 'LIÇÃO DO MENTOR', 'DESAFIO PARA A PRÓXIMA PARTIDA',
-        'Na próxima partida, toda operação nasce com stop.']);
+      await _ve(t, ['MENTOR TICKERHUNTERS', 'DIAGNÓSTICO DA PARTIDA', 'PRINCIPAL PONTO DE ATENÇÃO', 'Operação sem stop', 'LIÇÃO DO MENTOR', 'DESAFIO PARA A PRÓXIMA PARTIDA',
+        'Na próxima partida, toda operação nasce com stop.', 'Ver aula completa']);
+      expect(find.text('VOCÊ FEZ BEM'), findsNothing);                 // resumo curto: o resto fica na aula completa
+      await t.ensureVisible(find.text('Ver aula completa'));
+      await t.pump();
+      await t.tap(find.text('Ver aula completa'));
+      await t.pumpAndSettle();
+      await _ve(t, ['VOCÊ FEZ BEM', 'O QUE VOCÊ PODERIA TER FEITO DIFERENTE', 'SEU HISTÓRICO', 'Apareceu em 3 das últimas 4 partidas.']);
       await t.ensureVisible(find.text('Avançado'));
       await t.pump();
       await t.tap(find.text('Avançado'));

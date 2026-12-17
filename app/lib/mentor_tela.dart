@@ -15,8 +15,11 @@ const _lilas = Color(0xFFC8D6EE);
 const mentorNiveis = {'iniciante': 'Iniciante', 'intermediario': 'Intermediário', 'avancado': 'Avançado'};
 
 class MentorPartida extends StatefulWidget {
-  const MentorPartida({super.key, required this.dados});
+  const MentorPartida({super.key, required this.dados, this.aoTreinar});
   final Map dados;
+
+  /// Abre a Escola do Caçador no treino ligado ao desafio ({modulo, passo}). Sem ele, o botão não aparece.
+  final void Function(Map escola)? aoTreinar;
 
   @override
   State<MentorPartida> createState() => _MentorPartidaState();
@@ -24,7 +27,8 @@ class MentorPartida extends StatefulWidget {
 
 class _MentorPartidaState extends State<MentorPartida> {
   static const _chave = 'mentor_nivel';
-  static String? _escolhido;                       // lembrado entre telas sem reler o aparelho
+  static String? _escolhido;
+  bool _aula = false;                              // resumo curto; a aula completa abre no botão                       // lembrado entre telas sem reler o aparelho
   Map get dados => widget.dados;
 
   @override
@@ -188,39 +192,135 @@ class _MentorPartidaState extends State<MentorPartida> {
           _txt('Avaliam as suas decisões, não o lucro.', tam: 12, cor: _lilas),
           for (final n in notas) _nota(n),
         ]),
-      if (leitura.isNotEmpty)
-        _card(icone: Icons.candlestick_chart_rounded, titulo: 'QUANDO VOCÊ ENTROU', cor: _azul, filhos: [
-          for (final l in leitura) _item('O que o gráfico mostrava', '${l['texto']}', _azul),
-        ]),
       if (at != null)
         _card(icone: Icons.priority_high_rounded, titulo: 'PRINCIPAL PONTO DE ATENÇÃO', cor: _vermelho, filhos: [
           _txt('${at['titulo']}', tam: 15, peso: FontWeight.w900),
-          const SizedBox(height: 6),
-          _item('O que aconteceu', '${at['o_que']}', _vermelho),
-          _item('Por que merece atenção', '${at['porque']}', _ouro),
+          if (_aula) ...[
+            const SizedBox(height: 6),
+            _item('O que aconteceu', '${at['o_que']}', _vermelho),
+            _item('Por que merece atenção', '${at['porque']}', _ouro),
+          ],
           _item('Como melhorar', '${at['como']}', _verde),
         ]),
-      if (bem.isNotEmpty)
-        _card(icone: Icons.check_circle_rounded, titulo: 'VOCÊ FEZ BEM', cor: _verde, filhos: [for (final b in bem) _item('${b['titulo']}', '${b['texto']}', _verde)]),
-      if (dif.isNotEmpty)
-        _card(icone: Icons.alt_route_rounded, titulo: 'O QUE VOCÊ PODERIA TER FEITO DIFERENTE', cor: _ouro, filhos: [for (final d in dif) _item('${d['titulo']}', '${d['texto']}', _ouro)]),
-      if (habitos.isNotEmpty || evol.isNotEmpty || notasEvol.isNotEmpty || estr != null || expec != null)
-        _card(icone: Icons.history_rounded, titulo: 'SEU HISTÓRICO', cor: _roxo, filhos: [
-          for (final h in habitos) _item('Hábito que se repete', '${h['texto']}', _vermelho),
-          for (final e in evol) _item('Evolução', '${e['texto']}', _verde),
-          for (final n in notasEvol) _item(n['sobe'] == true ? 'Nota subindo' : 'Nota caindo', '${n['texto']}', n['sobe'] == true ? _verde : _vermelho),
-          if (estr != null) _item('Sua estratégia mais forte', '${estr['texto']}', _ouro),
-          if (expec != null) _item('Seus números', '${expec['texto']}', _azul),
-        ]),
-      if (fora != null)
-        _card(icone: Icons.visibility_rounded, titulo: 'ENQUANTO VOCÊ ESTAVA DE FORA', cor: _roxo, filhos: [
-          _txt('${fora['texto']}', tam: 13.5),
-          const SizedBox(height: 4),
-          _txt('Só aprendizado: isto não muda nenhuma nota.', tam: 12, cor: _lilas),
-        ]),
       _card(icone: Icons.school_rounded, titulo: 'LIÇÃO DO MENTOR', cor: _roxo, filhos: [_txt('${(dados['licoes'] is Map ? (dados['licoes'] as Map)[_nivel] : null) ?? dados['licao'] ?? ''}')]),
-      _card(icone: Icons.flag_rounded, titulo: 'DESAFIO PARA A PRÓXIMA PARTIDA', cor: _ouro, filhos: [_txt('${dados['desafio'] ?? ''}', peso: FontWeight.w700)]),
+      _card(icone: Icons.flag_rounded, titulo: 'DESAFIO PARA A PRÓXIMA PARTIDA', cor: _ouro, filhos: [
+        _txt('${dados['desafio'] ?? ''}', peso: FontWeight.w700),
+        if (dados['escola'] is Map && widget.aoTreinar != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.icon(
+                onPressed: () => widget.aoTreinar!(dados['escola'] as Map),
+                style: FilledButton.styleFrom(backgroundColor: _ouro, foregroundColor: const Color(0xFF2A1600)),
+                icon: const Icon(Icons.school_rounded, size: 18),
+                label: const Text('Treinar isso na Escola', style: TextStyle(fontWeight: FontWeight.w900)),
+              ),
+            ),
+          ),
+      ]),
+      const SizedBox(height: 12),
+      OutlinedButton.icon(
+        onPressed: () => setState(() => _aula = !_aula),
+        style: OutlinedButton.styleFrom(foregroundColor: _azul, side: const BorderSide(color: _azul, width: 1.6), padding: const EdgeInsets.symmetric(vertical: 12)),
+        icon: Icon(_aula ? Icons.expand_less_rounded : Icons.menu_book_rounded),
+        label: Text(_aula ? 'Fechar aula completa' : 'Ver aula completa', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
+      ),
+      if (_aula) ...[
+        if (leitura.isNotEmpty)
+          _card(icone: Icons.candlestick_chart_rounded, titulo: 'QUANDO VOCÊ ENTROU', cor: _azul, filhos: [
+            for (final l in leitura) ...[
+              if (l['mini'] is Map) Padding(padding: const EdgeInsets.only(top: 8), child: MiniGraficoEntrada(dados: l['mini'] as Map)),
+              _item('O que o gráfico mostrava', '${l['texto']}', _azul),
+            ],
+          ]),
+        if (bem.isNotEmpty)
+          _card(icone: Icons.check_circle_rounded, titulo: 'VOCÊ FEZ BEM', cor: _verde, filhos: [for (final b in bem) _item('${b['titulo']}', '${b['texto']}', _verde)]),
+        if (dif.isNotEmpty)
+          _card(icone: Icons.alt_route_rounded, titulo: 'O QUE VOCÊ PODERIA TER FEITO DIFERENTE', cor: _ouro, filhos: [for (final d in dif) _item('${d['titulo']}', '${d['texto']}', _ouro)]),
+        if (habitos.isNotEmpty || evol.isNotEmpty || notasEvol.isNotEmpty || estr != null || expec != null)
+          _card(icone: Icons.history_rounded, titulo: 'SEU HISTÓRICO', cor: _roxo, filhos: [
+            for (final h in habitos) _item('Hábito que se repete', '${h['texto']}', _vermelho),
+            for (final e in evol) _item('Evolução', '${e['texto']}', _verde),
+            for (final n in notasEvol) _item(n['sobe'] == true ? 'Nota subindo' : 'Nota caindo', '${n['texto']}', n['sobe'] == true ? _verde : _vermelho),
+            if (estr != null) _item('Sua estratégia mais forte', '${estr['texto']}', _ouro),
+            if (expec != null) _item('Seus números', '${expec['texto']}', _azul),
+          ]),
+        if (fora != null)
+          _card(icone: Icons.visibility_rounded, titulo: 'ENQUANTO VOCÊ ESTAVA DE FORA', cor: _roxo, filhos: [
+            _txt('${fora['texto']}', tam: 13.5),
+            const SizedBox(height: 4),
+            _txt('Só aprendizado: isto não muda nenhuma nota.', tam: 12, cor: _lilas),
+          ]),
+      ],
       const SizedBox(height: 8),
     ]);
   }
+}
+
+
+/// Miniatura do gráfico até a vela anterior à entrada (nada do futuro), com a média e a linha da entrada.
+class MiniGraficoEntrada extends StatelessWidget {
+  const MiniGraficoEntrada({super.key, required this.dados});
+  final Map dados;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        height: 110,
+        decoration: BoxDecoration(color: const Color(0x55000000), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0x334FC3FF))),
+        child: CustomPaint(painter: _PintorMini(dados), size: Size.infinite),
+      );
+}
+
+class _PintorMini extends CustomPainter {
+  _PintorMini(this.d);
+  final Map d;
+
+  @override
+  void paint(Canvas c, Size s) {
+    final vs = [for (final v in (d['velas'] is List ? d['velas'] as List : const [])) if (v is List && v.length == 4) [for (final x in v) (x as num).toDouble()]];
+    if (vs.isEmpty) return;
+    final e = (d['entrada'] as num?)?.toDouble();
+    final m = (d['media'] as num?)?.toDouble();
+    var lo = vs.map((v) => v[2]).reduce((a, b) => a < b ? a : b), hi = vs.map((v) => v[1]).reduce((a, b) => a > b ? a : b);
+    for (final x in [e, m]) {
+      if (x != null) {
+        lo = x < lo ? x : lo;
+        hi = x > hi ? x : hi;
+      }
+    }
+    final pad = (hi - lo) * 0.08 + 1e-9;
+    lo -= pad;
+    hi += pad;
+    const ml = 6.0, mr = 34.0, mv = 8.0;
+    double y(double p) => mv + (hi - p) / (hi - lo) * (s.height - 2 * mv);
+    final w = (s.width - ml - mr) / vs.length;
+    for (var k = 0; k < vs.length; k++) {
+      final v = vs[k];
+      final x = ml + w * (k + 0.5);
+      final cor = v[3] >= v[0] ? const Color(0xFF26D07C) : const Color(0xFFFF4D6D);
+      final p = Paint()..color = cor;
+      c.drawLine(Offset(x, y(v[1])), Offset(x, y(v[2])), p..strokeWidth = 1);
+      final t = y(v[0] > v[3] ? v[0] : v[3]), b = y(v[0] > v[3] ? v[3] : v[0]);
+      c.drawRect(Rect.fromLTRB(x - w * 0.32, t, x + w * 0.32, (b - t).abs() < 1 ? t + 1 : b), p);
+    }
+    if (m != null) {
+      c.drawLine(Offset(ml, y(m)), Offset(s.width - mr, y(m)), Paint()..color = const Color(0xAAFFD66B)..strokeWidth = 1);
+    }
+    if (e != null) {
+      final cor = d['direcao'] == 'baixa' ? const Color(0xFFFF4D6D) : const Color(0xFF26D07C);
+      final yy = y(e);
+      for (var x = ml; x < s.width - mr; x += 8) {
+        c.drawLine(Offset(x, yy), Offset(x + 4, yy), Paint()..color = cor..strokeWidth = 1.4);
+      }
+      final tp = TextPainter(
+          text: TextSpan(text: d['direcao'] == 'baixa' ? 'VENDA' : 'COMPRA', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w900, color: cor)),
+          textDirection: TextDirection.ltr)
+        ..layout();
+      tp.paint(c, Offset(s.width - mr + 2, yy - tp.height / 2));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PintorMini o) => o.d != d;
 }
