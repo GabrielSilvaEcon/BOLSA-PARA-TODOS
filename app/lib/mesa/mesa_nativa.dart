@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 
+import '../recordes.dart';
+
 import '../grafico/modelo.dart';
 import '../som.dart';
 import 'indicadores.dart';
@@ -99,6 +101,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
   int _nSaidas = -1;
   Set<String> _pendAntes = {};
   int _seguidos = 0; // saídas no lucro em sequência nesta partida
+  bool _recordeFestejado = false; // a faixa de recorde de sequência aparece uma vez por partida (depois só atualiza)
 
   // setups ao vivo (quem decide e o prazo são do servidor; aqui só se mostra e se manda a escolha)
   String? _stpEnviado; // sinal cuja decisão já foi mandada
@@ -279,6 +282,16 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         Som.tocar(som);
         _seguidos = v > 0 ? _seguidos + 1 : 0;
         final sq = avisoSequencia(_seguidos);
+        if (_seguidos >= 2) {
+          final n = _seguidos;
+          Recordes.bater(Recordes.seqMesa, n.toDouble()).then((bateu) {
+            if (!bateu || _recordeFestejado) return;
+            _recordeFestejado = true;
+            Future.delayed(const Duration(milliseconds: 2700), () {
+              if (mounted) mostrarRecorde(context, 'Maior sequência de acertos', '$n seguidas', som: Som.ligado.value);
+            });
+          });
+        }
         if (sq != null) {
           // depois do som da saída: o aviso da sequência e o arpejo que sobe a cada acerto
           Future.delayed(const Duration(milliseconds: 1300), () {

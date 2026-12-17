@@ -10,6 +10,7 @@ import 'grafico_didatico.dart';
 import 'navegacao.dart';
 import 'tour.dart';
 import 'procurar.dart';
+import 'recordes.dart';
 import 'som.dart';
 
 /// Aprender (a Jornada do app antigo: jornada.py e jornada_player.py): trilha de unidades com lições curtas no estilo Duolingo.
@@ -1145,6 +1146,7 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
   Map<String, dynamic>? _ex;
   Map<String, dynamic>? _retorno; // resposta corrigida (faixa de baixo)
   int _seguidos = 0, _maiorSeq = 0; // respostas certas em sequência nesta lição
+  bool _recordeFestejado = false; // a faixa de recorde aparece uma vez por lição (depois só atualiza)
   Map<String, dynamic>? _proximo; // o que veio junto com a correção
   Map<String, dynamic>? _fim;
   String? _erro;
@@ -1216,6 +1218,16 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
       _seguidos = ok ? _seguidos + 1 : 0;
       if (_seguidos > _maiorSeq) _maiorSeq = _seguidos;
       final sq = avisoSequencia(_seguidos);
+      if (_seguidos >= 3) {
+        final n = _seguidos;
+        Recordes.bater(Recordes.seqAprender, n.toDouble()).then((bateu) {
+          if (!bateu || _recordeFestejado) return;
+          _recordeFestejado = true;
+          Future.delayed(const Duration(milliseconds: 1500), () {
+            if (mounted) mostrarRecorde(context, 'Maior sequência de acertos', '$n seguidas');
+          });
+        });
+      }
       if (sq != null) {
         Future.delayed(const Duration(milliseconds: 650), () {
           if (!mounted) return;

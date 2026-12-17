@@ -1,4 +1,5 @@
 import 'mesa/mesa_nativa.dart';
+import 'recordes.dart';
 import 'som.dart';
 import 'tempos_vivo.dart';
 import 'tempo_real.dart';
@@ -238,10 +239,23 @@ class _PartidaTelaState extends State<PartidaTela> {
   }
 
   /// Resultado da partida no app (ativo revelado, pontos, gráfico real com os desenhos ✔/✖). O relatório completo fica a um toque.
+  /// Maior lucro numa partida: a faixa "Novo recorde!" aparece por cima da tela de resultado.
+  void _verRecordeLucro(Map<String, dynamic> f) {
+    final pnl = ((((f['resultado'] as Map?)?['fin'] as Map?)?['pnl']) as num?)?.toDouble() ?? 0;
+    if (pnl <= 0) return;
+    Recordes.bater(Recordes.lucroPartida, pnl).then((bateu) {
+      if (!bateu) return;
+      Future.delayed(const Duration(milliseconds: 1800), () {
+        if (mounted) mostrarRecorde(context, 'Maior lucro numa partida', ResultadoPartida.moeda(pnl, sinal: true));
+      });
+    });
+  }
+
   Future<void> _abrirResultado() async {
     final f = _fimDados, tela = _ultima;
     if (f == null || tela == null || _resultadoAberto || !mounted) return;
     _resultadoAberto = true;
+    _verRecordeLucro(f);
     final solo = widget.salaId == null;
     if (ResultadoPartida.temAdversario(f)) {
       // duelo: VITÓRIA / EMPATE / DERROTA com lucro, pontos, troféus, adversário e operações; a análise completa fica a um toque
