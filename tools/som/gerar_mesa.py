@@ -65,3 +65,10 @@ for n, base in ((2, 523), (3, 587), (4, 659), (5, 740)):
     notas = [base * r for r in (1, 1.25, 1.5, 2)[: min(n, 4)]] + ([base * 2.5] if n >= 5 else [])
     salvar(f"seq_{n}", mix(*[atraso(mix(tom(f, 0.22, 0.32, "quad", queda=4), tom(f * 2, 0.22, 0.1, queda=4)), i * 0.07) for i, f in enumerate(notas)],
                            atraso(tom(notas[-1] * 2, 0.5, 0.12, queda=3), len(notas) * 0.07)))
+
+# APRENDER: resposta certa (ding duplo brilhante), resposta errada (buzz suave, sem punir), fim da lição e lição perfeita
+salvar("resp_certa", seq([mix(tom(1047, 0.09, 0.35), tom(2093, 0.09, 0.1)), mix(tom(1568, 0.35, 0.38, queda=4), tom(3136, 0.35, 0.1, queda=4))], 0.0))
+salvar("resp_errada", mix(tom(233, 0.28, 0.35, "tri", queda=3), tom(247, 0.28, 0.3, "tri", queda=3)))
+salvar("licao_fim", seq([mix(tom(f, 0.14, 0.3, "quad", queda=3), tom(f * 2, 0.14, 0.08)) for f in (523, 659, 784)] + [mix(tom(1047, 0.6, 0.35, queda=3), tom(784, 0.6, 0.2, queda=3))]))
+salvar("licao_perfeita", mix(seq([mix(tom(f, 0.12, 0.3, "quad", queda=3), tom(f * 1.5, 0.12, 0.1)) for f in (659, 784, 988, 1175)] + [mix(tom(1319, 0.9, 0.35, queda=2.5), tom(1976, 0.9, 0.18, queda=2.5), tom(2637, 0.9, 0.1, queda=2.5))]),
+                             atraso(mix(*[atraso(tom(f, 0.12, 0.12, queda=5), i * 0.06) for i, f in enumerate((3136, 3520, 3951, 4186, 4699))]), 0.55)))

@@ -260,3 +260,11 @@ class _Onda extends StatelessWidget {
         ),
       );
 }
+
+/// Sequência de acertos (saídas no lucro na mesa, respostas certas no Aprender): o aviso e o som de cada nível (a partir de 2 seguidas; 5 ou mais usa o som mais alto). Abaixo de 2: nada.
+(String, String)? avisoSequencia(int seguidos) {
+  if (seguidos < 2) return null;
+  final txt = switch (seguidos) { 2 => '🔥 2 acertos seguidos!', 3 => '🔥🔥 3 acertos seguidos!', 4 => '🔥🔥🔥 4 seguidos! Mão quente!', _ => '👑 $seguidos acertos seguidos! Imparável!' };
+  return (txt, 'seq_${seguidos.clamp(2, 5)}');
+}
+
