@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/mesa/mesa_nativa.dart';
+import 'package:tickerhunters/som.dart';
 
 void main() {
   test('cada desfecho tem o seu som, todos diferentes e todos existem', () {
@@ -39,5 +40,16 @@ void main() {
     for (final s in sons.toSet()) {
       expect(File('assets/som/$s.wav').existsSync(), isTrue);
     }
+  });
+
+  test('Aprender: sons de certo, errado, fim e lição perfeita existem e são diferentes', () {
+    const sons = ['resp_certa', 'resp_errada', 'licao_fim', 'licao_perfeita'];
+    final bytes = <String>{};
+    for (final s in sons) {
+      final f = File('assets/som/$s.wav');
+      expect(f.existsSync(), isTrue, reason: s);
+      bytes.add(f.lengthSync().toString() + f.readAsBytesSync().skip(200).take(64).join(','));
+    }
+    expect(bytes.length, sons.length);
   });
 }

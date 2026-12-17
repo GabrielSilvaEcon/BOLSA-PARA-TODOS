@@ -10,6 +10,7 @@ import 'grafico_didatico.dart';
 import 'navegacao.dart';
 import 'tour.dart';
 import 'procurar.dart';
+import 'som.dart';
 
 /// Aprender (a Jornada do app antigo: jornada.py e jornada_player.py): trilha de unidades com lições curtas no estilo Duolingo.
 /// Nada fica trancado; o erro volta ao fim da fila (sem vidas) e vai para a revisão. XP só por estudar.
@@ -1143,6 +1144,7 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
   Map<String, dynamic>? _s; // sessão (título, progresso) e exercício atual
   Map<String, dynamic>? _ex;
   Map<String, dynamic>? _retorno; // resposta corrigida (faixa de baixo)
+  int _seguidos = 0, _maiorSeq = 0; // respostas certas em sequência nesta lição
   Map<String, dynamic>? _proximo; // o que veio junto com a correção
   Map<String, dynamic>? _fim;
   String? _erro;
@@ -1210,6 +1212,17 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
       if (!mounted) return;
       final ok = res['ok'] == true;
       ok ? HapticFeedback.lightImpact() : HapticFeedback.heavyImpact();
+      Som.tocar(ok ? 'resp_certa' : 'resp_errada');
+      _seguidos = ok ? _seguidos + 1 : 0;
+      if (_seguidos > _maiorSeq) _maiorSeq = _seguidos;
+      final sq = avisoSequencia(_seguidos);
+      if (sq != null) {
+        Future.delayed(const Duration(milliseconds: 650), () {
+          if (!mounted) return;
+          Som.tocar(sq.$2);
+          HapticFeedback.mediumImpact();
+        });
+      }
       if (!ok) _tremor.forward(from: 0);
       setState(() {
         _retorno = res;
@@ -1682,9 +1695,23 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
       );
     }
     final ok = r['ok'] == true;
+    final sq = ok ? avisoSequencia(_seguidos) : null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(30, 6, 30, 14),
-      child: _BotaoJogo(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        if (sq != null)
+          TweenAnimationBuilder<double>(
+            key: ValueKey(_seguidos),
+            tween: Tween(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 650),
+            curve: Curves.elasticOut,
+            builder: (_, v, filho) => Transform.scale(scale: v, child: filho),
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(sq.$1, style: const TextStyle(color: Color(0xFFFFB238), fontSize: 18, fontWeight: FontWeight.w900, shadows: [Shadow(color: Colors.black54, blurRadius: 6)])),
+            ),
+          ),
+        _BotaoJogo(
         texto: 'CONTINUAR',
         iconeDepois: Icons.play_arrow_rounded,
         cores: ok ? const [Color(0xFF6BFF5A), Color(0xFF12A83C)] : const [Color(0xFFFFE27A), Color(0xFFF5A623)],
@@ -1692,6 +1719,7 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
         letra: ok ? Colors.white : const Color(0xFF3B2600),
         aoTocar: _continuar,
       ),
+      ]),
     );
   }
 }
@@ -1843,6 +1871,12 @@ class _Fim extends StatefulWidget {
 
 class _FimState extends State<_Fim> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600))..forward();
+
+  @override
+  void initState() {
+    super.initState();
+    Som.tocar(widget.fim['perfeita'] == true ? 'licao_perfeita' : 'licao_fim');
+  }
   late final List<(double, double, double, Color)> _conf = [
     for (var i = 0; i < 40; i++)
       (Random(i).nextDouble(), Random(i * 7).nextDouble(), Random(i * 13).nextDouble(), [const Color(0xFF26D07C), const Color(0xFFF2B84B), const Color(0xFFFF6AD5), const Color(0xFF38B6FF)][i % 4]),
