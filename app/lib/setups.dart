@@ -125,10 +125,29 @@ class BarraFragmentos extends StatelessWidget {
   }
 }
 
+/// Estrelas do nível do setup (só visual) e a barra para o próximo nível.
+class NivelSetup extends StatelessWidget {
+  const NivelSetup({super.key, required this.s});
+  final Map s;
+  @override
+  Widget build(BuildContext context) {
+    final nv = ((s['nivel'] as num?) ?? 1).toInt(), mx = ((s['nivel_max'] as num?) ?? 5).toInt();
+    final frag = ((s['frag'] as num?) ?? 0).toInt(), custo = ((s['custo'] as num?) ?? 0).toInt();
+    return SizedBox(
+      width: 168,
+      child: Column(children: [
+        Text('${'★' * nv}${'☆' * (mx - nv)}', key: Key('nivel_${s['id']}'), style: const TextStyle(color: Color(0xFFFFC93C), fontSize: 16, letterSpacing: 2)),
+        if (nv < mx && custo > 0) BarraFragmentos(frag: frag, custo: custo, de: frag, altura: 12),
+      ]),
+    );
+  }
+}
+
 /// Fragmentos que vieram num baú ou numa partida: "+4 fragmentos" e a barra enchendo. Se completou, avisa que liberou.
 Future<void> revelarFragmentos(BuildContext context, Map f) {
   final n = ((f['n'] as num?) ?? 0).toInt(), frag = ((f['frag'] as num?) ?? 0).toInt(), custo = ((f['custo'] as num?) ?? 1).toInt();
-  final liberou = f['liberou'] == true;
+  final liberou = f['liberou'] == true, subiu = f['subiu_nivel'] == true, dono = f['dono'] == true;
+  final nv = ((f['nivel'] as num?) ?? 1).toInt();
   final id = '${f['id']}';
   Som.tocar(liberou ? 'ativar' : 'moeda');
   return showDialog<void>(
@@ -140,7 +159,7 @@ Future<void> revelarFragmentos(BuildContext context, Map f) {
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(liberou ? '🔓 SETUP LIBERADO!' : '+$n FRAGMENTO${n == 1 ? '' : 'S'}!', key: const Key('frag_titulo'), style: const TextStyle(color: Color(0xFFFFD76A), fontWeight: FontWeight.w900, fontSize: 20)),
+          Text(liberou ? '🔓 SETUP LIBERADO!' : subiu ? '⭐ SUBIU PARA O NÍVEL $nv!' : '+$n FRAGMENTO${n == 1 ? '' : 'S'}!', key: const Key('frag_titulo'), style: const TextStyle(color: Color(0xFFFFD76A), fontWeight: FontWeight.w900, fontSize: 20)),
           const SizedBox(height: 12),
           TweenAnimationBuilder<double>(
             tween: Tween(begin: .3, end: 1),
@@ -160,9 +179,10 @@ Future<void> revelarFragmentos(BuildContext context, Map f) {
           if (liberou)
             const Text('Você juntou todos os fragmentos! Equipe em Meus Setups e use nas partidas X1.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70))
           else ...[
-            BarraFragmentos(frag: frag, custo: custo, de: (frag - n).clamp(0, custo), altura: 18),
+            if (dono) Text('${'★' * nv}', style: const TextStyle(color: Color(0xFFFFC93C), fontSize: 22, letterSpacing: 3)),
+            if (custo > 0) BarraFragmentos(frag: frag, custo: custo, de: subiu ? 0 : (frag - n).clamp(0, custo), altura: 18),
             const SizedBox(height: 6),
-            Text(custo - frag <= 0 ? '' : 'Faltam ${custo - frag} para liberar!', style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700)),
+            Text(custo - frag <= 0 ? (dono ? 'Nível máximo! Moldura de lenda.' : '') : dono ? 'Faltam ${custo - frag} para o nível ${nv + 1}!' : 'Faltam ${custo - frag} para liberar!', style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700)),
           ],
           const SizedBox(height: 14),
           SizedBox(width: double.infinity, child: FilledButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Continuar'))),
@@ -399,6 +419,7 @@ class _SetupsTelaState extends State<SetupsTela> {
                                 ]),
                                 const SizedBox(height: 6),
                                 Text('${s['nome']}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                                if (s['nivel'] != null) NivelSetup(s: s),
                               ]),
                               ),
                               ),

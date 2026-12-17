@@ -630,7 +630,7 @@ def info(setup_id: str) -> dict | None:
 
 # ------------------------------------------------------------------ coleção de uma pessoa
 def colecao_vazia() -> dict:
-    return {"v": 1, "itens": {}, "equipados": [], "ids": [], "log": [], "est": {}, "est_pids": [], "frag": {}, "mig2": 1}
+    return {"v": 1, "itens": {}, "equipados": [], "ids": [], "log": [], "est": {}, "est_pids": [], "frag": {}, "nv": {}, "mig2": 1}
 
 
 IDS_MAX, LOG_MAX = 500, 100
@@ -663,6 +663,31 @@ def custo(setup_id: str) -> int:
     return CUSTO_FRAG.get((info(setup_id) or {}).get("raridade"), CUSTO_FRAG["comum"])
 
 
+NIVEL_MAX = 5          # nível visual do setup (1..5): moldura e estrelas, NÃO muda a força do setup
+
+
+def nivel(doc: dict, setup_id: str) -> int:
+    return max(1, min(NIVEL_MAX, int(doc.get("nv", {}).get(setup_id, 1))))
+
+
+def custo_nivel(setup_id: str, nv: int) -> int | None:
+    """Fragmentos para subir do nível `nv` para o próximo (None no máximo)."""
+    return None if nv >= NIVEL_MAX else custo(setup_id) * nv
+
+
+def _subir_niveis(doc: dict, sid: str) -> int:
+    subiu = 0
+    while tem(doc, sid):
+        nv = nivel(doc, sid)
+        c = custo_nivel(sid, nv)
+        if c is None or doc["frag"].get(sid, 0) < c:
+            break
+        doc["frag"][sid] -= c
+        doc.setdefault("nv", {})[sid] = nv + 1
+        subiu += 1
+    return subiu
+
+
 def dar_fragmentos(doc: dict, seed: str, n: int, liga: int, origem: str, agora_iso: str) -> dict | None:
     """Entrega `n` fragmentos a UM setup que a liga da pessoa já abre. Prioriza os ainda bloqueados (metade das vezes o mais perto de liberar);
     sem bloqueados, vão para os já liberados (nível visual). Completa o custo → libera. Determinístico pela semente."""
@@ -670,7 +695,8 @@ def dar_fragmentos(doc: dict, seed: str, n: int, liga: int, origem: str, agora_i
         return None
     abertos = [s["id"] for s in catalogo() if liga_de(s["id"]) <= liga and s["id"] not in INICIAIS]
     bloq = sorted(x for x in abertos if x not in doc["itens"])
-    pool = bloq or sorted(abertos)
+    pool = bloq or sorted(set(abertos) | {x for x in INICIAIS if info(x)})
+    pool = [x for x in pool if x in bloq or nivel(doc, x) < NIVEL_MAX] if not bloq else pool
     if not pool:
         return None
     rng = C._rng("frag|" + seed)
@@ -680,12 +706,16 @@ def dar_fragmentos(doc: dict, seed: str, n: int, liga: int, origem: str, agora_i
         sid = rng.choice(pool)
     doc["frag"][sid] = int(doc["frag"].get(sid, 0)) + int(n)
     liberou = False
-    if sid not in doc["itens"] and doc["frag"][sid] >= custo(sid):
+    if not tem(doc, sid) and doc["frag"][sid] >= custo(sid):
         doc["frag"][sid] -= custo(sid)                                  # o que sobra já conta para o nível
         conquistar(doc, sid, origem, agora_iso)
         liberou = True
+    subiu = 0 if liberou else _subir_niveis(doc, sid)
     _registrar(doc, "fragmentos", agora_iso, setup=sid, n=int(n), origem=origem)
-    return {"id": sid, "n": int(n), "frag": doc["frag"][sid], "custo": custo(sid), "liberou": liberou}
+    nv = nivel(doc, sid)
+    alvo = custo(sid) if sid not in doc["itens"] and sid not in INICIAIS else custo_nivel(sid, nv)
+    return {"id": sid, "n": int(n), "frag": doc["frag"][sid], "custo": alvo or 0, "liberou": liberou,
+            "nivel": nv, "subiu_nivel": subiu > 0, "dono": tem(doc, sid)}
 MAX_EQUIPADOS = 2      # cada jogador usa 2 setups ao mesmo tempo: 1 padrão de candle (tipo "candle") e 1 estratégia (Larry Williams, Turtle...)
 
 
@@ -699,6 +729,7 @@ def normalizar(doc) -> dict:
     if isinstance(doc, dict) and doc.get("v") == 1:
         d["itens"] = {str(k): dict(v) for k, v in (doc.get("itens") or {}).items() if isinstance(v, dict)}      # o que foi conquistado nunca sai
         d["frag"] = {str(k): max(0, int(v)) for k, v in (doc.get("frag") or {}).items() if isinstance(v, (int, float)) and info(str(k))}
+        d["nv"] = {str(k): max(1, min(NIVEL_MAX, int(v))) for k, v in (doc.get("nv") or {}).items() if isinstance(v, (int, float)) and info(str(k))}
         bruto = doc.get("equipados")
         if bruto is None:
             bruto = [doc.get("equipado")]                                                                          # formato antigo (um só)
