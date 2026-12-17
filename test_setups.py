@@ -27,7 +27,8 @@ def _cartas_valem(monkeypatch):
 # ====================================================================================== catálogo e artes modulares
 def test_catalogo_tem_os_setups_com_todos_os_campos():
     cat = {s["id"]: s for s in SU.catalogo()}
-    assert set(cat) == {"larry_williams", "turtle_trading", "mark_minervini", "setup_classico", "martelo", "engolfo_alta", "estrela_cadente"}
+    assert {"larry_williams", "turtle_trading", "mark_minervini", "setup_classico", "martelo", "engolfo_alta", "estrela_cadente"} <= set(cat)
+    assert set(cat) == set(SU.DETECTORES) | set(SU.PADROES)
     for s in cat.values():
         assert s["nome"] and s["resumo"] and s["caracteristicas"] and s["indicadores"] and s["regra"]["compra"] and s["raridade"] in CAT.RARIDADES
         assert set(s["assets"]) == {"carta", "ativacao", "moldura", "icone", "efeitos"} and s["cores"]["principal"]
@@ -641,11 +642,11 @@ def test_api_meus_setups_comeca_com_os_iniciais_e_mostra_os_bloqueados_com_fragm
     from test_api import EU
     r = cli.get("/setups").json()
     assert [i["id"] for i in r["itens"]] == sorted(SU.INICIAIS, key=lambda x: [s["id"] for s in SU.catalogo()].index(x)) and r["conquistados"] == 2 and r["liga"] == 0
-    assert len(r["bloqueados"]) == 5 and all(b["frag"] == 0 and b["custo"] == SU.custo(b["id"]) for b in r["bloqueados"])
+    assert len(r["bloqueados"]) == len(SU.catalogo()) - 2 and all(b["frag"] == 0 and b["custo"] == SU.custo(b["id"]) for b in r["bloqueados"])
     est = next(b for b in r["bloqueados"] if b["id"] == "estrela_cadente")
     turtle = next(b for b in r["bloqueados"] if b["id"] == "turtle_trading")
     assert est["aberto"] and est["custo"] == 20 and not turtle["aberto"] and turtle["liga_nome"] == "Platina" and turtle["custo"] == 250
-    assert r["bloqueados"][0]["id"] == "estrela_cadente"                                               # o que já dá para juntar vem primeiro
+    assert r["bloqueados"][0]["aberto"] and r["bloqueados"][0]["liga"] == 0                           # o que já dá para juntar vem primeiro
     assert cli.post("/setups/equipar", json={"id": "turtle_trading"}).status_code == 400            # ainda bloqueado
     assert cli.post("/setups/equipar", json={"id": "inventado"}).status_code == 400
     assert cli.post("/setups/equipar", json={"id": "setup_classico"}).json()["equipados"] == ["setup_classico"]
@@ -655,7 +656,14 @@ def test_api_meus_setups_comeca_com_os_iniciais_e_mostra_os_bloqueados_com_fragm
     assert cli.get("/setups").json()["conquistados"] == 3
 
 
-def test_fragmentos_vao_para_o_que_a_liga_abre_e_completar_libera():
+@pytest.fixture
+def so_estrela_no_bronze(monkeypatch):
+    """Deixa só a Estrela Cadente aberta no Bronze (os outros padrões comuns vão para a Lenda), para os testes saberem onde o fragmento cai."""
+    for x in ("martelo_invertido", "enforcado"):
+        monkeypatch.setitem(SU.LIGA_SETUP, x, 5)
+
+
+def test_fragmentos_vao_para_o_que_a_liga_abre_e_completar_libera(so_estrela_no_bronze):
     d = SU.colecao_vazia()
     r = SU.dar_fragmentos(d, "s1", 4, 0, "bau_raro", AG)
     assert r["id"] == "estrela_cadente" and r["frag"] == 4 and not r["liberou"]                        # no Bronze só a Estrela Cadente está aberta
@@ -665,7 +673,7 @@ def test_fragmentos_vao_para_o_que_a_liga_abre_e_completar_libera():
     r = SU.dar_fragmentos(d, "s3", 2, 0, "partida", AG)
     assert r["id"] == "estrela_cadente" and not r["liberou"]                                            # nada bloqueado aberto: vai para o nível
     ids = {SU.dar_fragmentos(d, f"p{k}", 1, 1, "partida", AG)["id"] for k in range(30)}
-    assert ids == {"engolfo_alta", "larry_williams"}                                                     # Prata abre os dois raros
+    assert len(ids) >= 3 and ids <= {x for x in SU.LIGA_SETUP if SU.LIGA_SETUP[x] == 1}                 # Prata abre os raros dela
     assert SU.dar_fragmentos(SU.colecao_vazia(), "x", 3, 0, "p", AG) == SU.dar_fragmentos(SU.colecao_vazia(), "x", 3, 0, "p", AG)   # determinístico
     assert SU.dar_fragmentos(d, "z", 0, 0, "p", AG) is None
 
@@ -679,7 +687,7 @@ def test_quem_ja_usava_um_setup_quando_tudo_era_liberado_fica_com_ele():
     assert novo["equipados"] == [] and "turtle_trading" not in novo["itens"]
 
 
-def test_api_bau_da_fragmentos_uma_vez_so_e_nao_mexe_nas_outras_recompensas(cli, monkeypatch):
+def test_api_bau_da_fragmentos_uma_vez_so_e_nao_mexe_nas_outras_recompensas(cli, monkeypatch, so_estrela_no_bronze):
     import test_api as T
     T._cartas_teste()
     cli.post("/ticker/tutorial/bau")
@@ -691,7 +699,7 @@ def test_api_bau_da_fragmentos_uma_vez_so_e_nao_mexe_nas_outras_recompensas(cli,
     assert "fragmentos" not in de_novo and "cartas" not in de_novo                                    # o mesmo baú não entrega duas vezes
 
 
-def test_api_juntar_todos_os_fragmentos_libera_com_aviso_no_sino(cli, monkeypatch):
+def test_api_juntar_todos_os_fragmentos_libera_com_aviso_no_sino(cli, monkeypatch, so_estrela_no_bronze):
     import setups_dados as SD
     from test_api import EU
     monkeypatch.setitem(SU.CUSTO_FRAG, "comum", 3)
@@ -712,7 +720,8 @@ def test_api_liga_maior_abre_fragmentos_de_setups_novos(cli):
     banco.sis_estado_gravar(EU, "trofeus", {"v": 2, "temp": "2026-12", "trade": {"t": 1900, "max": 1900, "n": 1}, "ticker": {"t": 0, "max": 0, "n": 0}, "ids": [], "premios": {}})
     assert SD.liga(EU) == 3
     r = cli.get("/setups").json()
-    assert r["liga"] == 3 and all(b["aberto"] for b in r["bloqueados"])                                # Platina: até o Turtle já cai
+    assert r["liga"] == 3 and all(b["aberto"] == (b["liga"] <= 3) for b in r["bloqueados"])             # Platina: até o Turtle já cai
+    assert next(b for b in r["bloqueados"] if b["id"] == "turtle_trading")["aberto"]
 
 
 def test_api_se_a_roleta_de_setup_falhar_o_bau_continua_igual(cli, monkeypatch):
@@ -849,7 +858,7 @@ def liberado(monkeypatch):
 
 def test_liberado_a_coleta_lista_todos_e_o_jogador_so_escolhe_ate_dois(cli, liberado):
     r = cli.get("/setups").json()
-    assert r["todos_liberados"] is True and r["total"] == 7 and len(r["itens"]) == 7 and r["equipados"] == []
+    assert r["todos_liberados"] is True and r["total"] == len(SU.catalogo()) and len(r["itens"]) == len(SU.catalogo()) and r["equipados"] == []
     assert {i["id"] for i in r["itens"]} == {s["id"] for s in SU.catalogo()}
     assert cli.post("/setups/equipar", json={"id": "martelo"}).json()["equipados"] == ["martelo"]                     # sem ter carta nenhuma
     assert cli.post("/setups/equipar", json={"id": "mark_minervini"}).json()["equipados"] == ["martelo", "mark_minervini"]

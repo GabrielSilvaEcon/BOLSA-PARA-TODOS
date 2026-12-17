@@ -310,6 +310,154 @@ def _estrela_cadente(v: list[dict]) -> dict | None:
     return {"extremo": x["h"], "stop": x["h"] + PAD_STOP_FOLGA * amp}
 
 
+def _tendencia(v: list[dict], alta: bool, n: int = 5) -> bool:
+    """Tendência ANTES do padrão (as `n` velas anteriores): fechamento final além do inicial e a maioria dos passos no mesmo sentido."""
+    if len(v) < n + 2:
+        return False
+    c = [x["c"] for x in v[-n - 2:-1]]
+    passos = [b > a if alta else b < a for a, b in zip(c, c[1:])]
+    return ((c[-1] > c[0]) if alta else (c[-1] < c[0])) and sum(passos) >= 0.6 * len(passos)
+
+
+def _alta(x: dict) -> bool:
+    return x["c"] > x["o"]
+
+
+def _baixa(x: dict) -> bool:
+    return x["c"] < x["o"]
+
+
+def _forte(x: dict, f: float = 0.5) -> bool:
+    corpo, amp, _, _ = _partes(x)
+    return amp > 0 and corpo >= f * amp
+
+
+def _stop_abaixo(vs: list[dict]) -> dict:
+    lo, hi = min(x["l"] for x in vs), max(x["h"] for x in vs)
+    return {"extremo": lo, "stop": lo - PAD_STOP_FOLGA * (hi - lo)}
+
+
+def _stop_acima(vs: list[dict]) -> dict:
+    lo, hi = min(x["l"] for x in vs), max(x["h"] for x in vs)
+    return {"extremo": hi, "stop": hi + PAD_STOP_FOLGA * (hi - lo)}
+
+
+def _martelo_invertido(v: list[dict]) -> dict | None:
+    """Forma da estrela cadente (sombra de cima longa), mas DEPOIS de uma queda: os compradores testaram subir."""
+    x = v[-1]
+    corpo, amp, inf, sup = _partes(x)
+    if amp <= 0 or corpo > PAD_CORPO_MAX * amp or sup < PAD_SOMBRA_X * corpo or inf > PAD_SOMBRA_OPOSTA_MAX * amp or not _tendencia(v, alta=False):
+        return None
+    return _stop_abaixo([x])
+
+
+def _enforcado(v: list[dict]) -> dict | None:
+    """Forma do martelo (sombra de baixo longa), mas DEPOIS de uma alta: os vendedores já conseguiram derrubar o preço."""
+    x = v[-1]
+    corpo, amp, inf, sup = _partes(x)
+    if amp <= 0 or corpo > PAD_CORPO_MAX * amp or inf < PAD_SOMBRA_X * corpo or sup > PAD_SOMBRA_OPOSTA_MAX * amp or not _tendencia(v, alta=True):
+        return None
+    return _stop_acima([x])
+
+
+def _engolfo_baixa(v: list[dict]) -> dict | None:
+    if len(v) < 2:
+        return None
+    a, b = v[-2], v[-1]
+    if not (_alta(a) and _baixa(b) and b["o"] >= a["c"] and b["c"] <= a["o"]):
+        return None
+    return _stop_acima([a, b])
+
+
+def _penetracao(v: list[dict]) -> dict | None:
+    """Linha de penetração: depois de uma vela forte de baixa, a de alta abre abaixo do fechamento dela e fecha acima da METADE do corpo (sem engolir)."""
+    if len(v) < 2:
+        return None
+    a, b = v[-2], v[-1]
+    meio = (a["o"] + a["c"]) / 2
+    if not (_baixa(a) and _forte(a) and _alta(b) and b["o"] <= a["c"] and meio < b["c"] < a["o"]):
+        return None
+    return _stop_abaixo([a, b])
+
+
+def _nuvem_negra(v: list[dict]) -> dict | None:
+    """Nuvem negra: depois de uma vela forte de alta, a de baixa abre acima do fechamento dela e fecha abaixo da METADE do corpo (sem engolir)."""
+    if len(v) < 2:
+        return None
+    a, b = v[-2], v[-1]
+    meio = (a["o"] + a["c"]) / 2
+    if not (_alta(a) and _forte(a) and _baixa(b) and b["o"] >= a["c"] and a["o"] < b["c"] < meio):
+        return None
+    return _stop_acima([a, b])
+
+
+def _harami_alta(v: list[dict]) -> dict | None:
+    """Harami de alta: depois de uma queda, uma vela forte de baixa e, DENTRO do corpo dela, uma pequena de alta (a queda perdeu força)."""
+    if len(v) < 2:
+        return None
+    a, b = v[-2], v[-1]
+    ca, cb = abs(a["c"] - a["o"]), abs(b["c"] - b["o"])
+    if not (_baixa(a) and _forte(a, 0.6) and _alta(b) and b["o"] >= a["c"] and b["c"] <= a["o"] and cb <= 0.5 * ca and _tendencia(v[:-1], alta=False)):
+        return None
+    return _stop_abaixo([a, b])
+
+
+def _estrela_manha(v: list[dict]) -> dict | None:
+    """Estrela da manhã: vela forte de baixa, uma vela pequena embaixo (a dúvida) e uma de alta que fecha acima da metade da primeira."""
+    if len(v) < 3:
+        return None
+    a, b, c = v[-3], v[-2], v[-1]
+    ca = abs(a["c"] - a["o"])
+    if not (_baixa(a) and _forte(a) and abs(b["c"] - b["o"]) <= 0.3 * ca and max(b["o"], b["c"]) <= a["c"] + 0.1 * ca
+            and _alta(c) and c["c"] > (a["o"] + a["c"]) / 2):
+        return None
+    return _stop_abaixo([a, b, c])
+
+
+def _estrela_noite(v: list[dict]) -> dict | None:
+    """Estrela da noite: vela forte de alta, uma vela pequena em cima (a dúvida) e uma de baixa que fecha abaixo da metade da primeira."""
+    if len(v) < 3:
+        return None
+    a, b, c = v[-3], v[-2], v[-1]
+    ca = abs(a["c"] - a["o"])
+    if not (_alta(a) and _forte(a) and abs(b["c"] - b["o"]) <= 0.3 * ca and min(b["o"], b["c"]) >= a["c"] - 0.1 * ca
+            and _baixa(c) and c["c"] < (a["o"] + a["c"]) / 2):
+        return None
+    return _stop_acima([a, b, c])
+
+
+def _tres_soldados(v: list[dict]) -> dict | None:
+    """Três soldados brancos: três velas fortes de alta seguidas, cada uma abrindo dentro do corpo da anterior e fechando mais alto, quase sem sombra em cima."""
+    if len(v) < 3:
+        return None
+    t = v[-3:]
+    for k, x in enumerate(t):
+        _, amp, _, sup = _partes(x)
+        if not (_alta(x) and _forte(x) and sup <= 0.3 * amp):
+            return None
+        if k and not (t[k - 1]["o"] <= x["o"] <= t[k - 1]["c"] and x["c"] > t[k - 1]["c"]):
+            return None
+    return _stop_abaixo(t)
+
+
+def _tres_corvos(v: list[dict]) -> dict | None:
+    """Três corvos negros: três velas fortes de baixa seguidas, cada uma abrindo dentro do corpo da anterior e fechando mais baixo, quase sem sombra embaixo."""
+    if len(v) < 3:
+        return None
+    t = v[-3:]
+    for k, x in enumerate(t):
+        _, amp, inf, _ = _partes(x)
+        if not (_baixa(x) and _forte(x) and inf <= 0.3 * amp):
+            return None
+        if k and not (t[k - 1]["c"] <= x["o"] <= t[k - 1]["o"] and x["c"] < t[k - 1]["c"]):
+            return None
+    return _stop_acima(t)
+
+
+def _lic(ideia, porque, partes, rotulos):
+    return {"ideia": ideia, "porque": porque, "partes": partes, "rotulos": [{"k": k, "onde": o, "txt": t} for k, o, t in rotulos]}
+
+
 # Um motor só: cada carta é só uma linha aqui (direção, onde pode ativar e o critério do candle).
 PADROES = {
     "martelo": {"nome": "Martelo", "direcao": "alta", "regioes": ("suporte", "zona_alta"), "criterio": _martelo, "n": 1,
@@ -327,6 +475,56 @@ PADROES = {
                                   "porque": "Numa resistência, mostra que a alta perdeu força e os vendedores assumiram o controle.",
                                   "partes": ["Corpo pequeno embaixo", "Sombra superior de pelo menos 2× o corpo", "Quase sem sombra inferior"],
                                   "rotulos": [{"k": 0, "onde": "corpo", "txt": "Corpo pequeno"}, {"k": 0, "onde": "sombra_sup", "txt": "Sombra longa (≥ 2× o corpo)"}]}},
+    "martelo_invertido": {"nome": "Martelo Invertido", "direcao": "alta", "regioes": ("suporte", "zona_alta"), "criterio": _martelo_invertido, "n": 1,
+                          "licao": _lic("Depois de uma queda, os compradores empurraram o preço para cima pela primeira vez, mesmo sem segurar a alta.",
+                                        "É o primeiro sinal de que a queda pode estar acabando: vale ainda mais num suporte.",
+                                        ["Vem depois de uma queda", "Corpo pequeno embaixo", "Sombra superior de pelo menos 2× o corpo"],
+                                        [(0, "corpo", "Corpo pequeno"), (0, "sombra_sup", "Teste dos compradores")])},
+    "enforcado": {"nome": "Enforcado", "direcao": "baixa", "regioes": ("resistencia", "zona_baixa"), "criterio": _enforcado, "n": 1,
+                  "licao": _lic("Depois de uma alta, os vendedores conseguiram derrubar bem o preço durante o candle, mesmo que ele tenha voltado.",
+                                "Mostra que a alta já não está tão firme: numa resistência, pode ser o fim da subida.",
+                                ["Vem depois de uma alta", "Corpo pequeno no topo", "Sombra inferior de pelo menos 2× o corpo"],
+                                [(0, "corpo", "Corpo pequeno"), (0, "sombra_inf", "Os vendedores apareceram")])},
+    "engolfo_baixa": {"nome": "Engolfo de Baixa", "direcao": "baixa", "regioes": ("resistencia", "zona_baixa"), "criterio": _engolfo_baixa, "n": 2,
+                      "licao": _lic("Um candle de baixa cobre por inteiro o corpo do candle de alta anterior: a força vendedora engoliu a compradora.",
+                                    "Numa resistência, a virada em um único candle sinaliza possível reversão para baixo.",
+                                    ["1º candle: alta", "2º candle: baixa, corpo envolve o anterior"],
+                                    [(0, "corpo", "1º: alta"), (1, "corpo", "2º: baixa engole")])},
+    "penetracao": {"nome": "Linha de Penetração", "direcao": "alta", "regioes": ("suporte", "zona_alta"), "criterio": _penetracao, "n": 2,
+                   "licao": _lic("Depois de um candle forte de baixa, o seguinte abre mais baixo e mesmo assim fecha acima da metade dele.",
+                                 "Os compradores recuperaram mais da metade da queda em um candle: sinal de reversão para cima.",
+                                 ["1º candle: baixa forte", "2º: abre abaixo e fecha acima da metade do 1º"],
+                                 [(0, "corpo", "Baixa forte"), (1, "corpo", "Passa da metade")])},
+    "nuvem_negra": {"nome": "Nuvem Negra", "direcao": "baixa", "regioes": ("resistencia", "zona_baixa"), "criterio": _nuvem_negra, "n": 2,
+                    "licao": _lic("Depois de um candle forte de alta, o seguinte abre mais alto e mesmo assim fecha abaixo da metade dele.",
+                                  "Os vendedores devolveram mais da metade da alta em um candle: sinal de reversão para baixo.",
+                                  ["1º candle: alta forte", "2º: abre acima e fecha abaixo da metade do 1º"],
+                                  [(0, "corpo", "Alta forte"), (1, "corpo", "Cobre a metade")])},
+    "harami_alta": {"nome": "Harami de Alta", "direcao": "alta", "regioes": ("suporte", "zona_alta"), "criterio": _harami_alta, "n": 2,
+                    "licao": _lic("Depois de uma queda, um candle pequeno de alta nasce DENTRO do corpo do candle grande de baixa anterior.",
+                                  "A queda perdeu força de repente: o mercado parou para pensar e pode virar para cima.",
+                                  ["Vem depois de uma queda", "1º: baixa grande", "2º: alta pequena dentro do corpo do 1º"],
+                                  [(0, "corpo", "Baixa grande"), (1, "corpo", "Pequeno, por dentro")])},
+    "estrela_manha": {"nome": "Estrela da Manhã", "direcao": "alta", "regioes": ("suporte", "zona_alta"), "criterio": _estrela_manha, "n": 3,
+                      "licao": _lic("Três candles: uma baixa forte, um candle pequeno de dúvida lá embaixo e uma alta que fecha acima da metade do primeiro.",
+                                    "É a virada completa: a queda, a parada e a reação dos compradores.",
+                                    ["1º: baixa forte", "2º: corpo pequeno (dúvida)", "3º: alta acima da metade do 1º"],
+                                    [(0, "corpo", "Queda"), (1, "corpo", "Dúvida"), (2, "corpo", "Virada")])},
+    "estrela_noite": {"nome": "Estrela da Noite", "direcao": "baixa", "regioes": ("resistencia", "zona_baixa"), "criterio": _estrela_noite, "n": 3,
+                      "licao": _lic("Três candles: uma alta forte, um candle pequeno de dúvida lá em cima e uma baixa que fecha abaixo da metade do primeiro.",
+                                    "É a virada completa: a alta, a parada e a reação dos vendedores.",
+                                    ["1º: alta forte", "2º: corpo pequeno (dúvida)", "3º: baixa abaixo da metade do 1º"],
+                                    [(0, "corpo", "Alta"), (1, "corpo", "Dúvida"), (2, "corpo", "Virada")])},
+    "tres_soldados": {"nome": "Três Soldados Brancos", "direcao": "alta", "regioes": ("suporte", "zona_alta"), "criterio": _tres_soldados, "n": 3,
+                      "licao": _lic("Três candles fortes de alta seguidos, cada um abrindo dentro do anterior e fechando mais alto.",
+                                    "Os compradores dominaram três vezes seguidas: a alta tem força para continuar.",
+                                    ["Três altas fortes seguidas", "Cada uma abre dentro do corpo da anterior", "Quase sem sombra em cima"],
+                                    [(0, "corpo", "1º"), (1, "corpo", "2º"), (2, "corpo", "3º")])},
+    "tres_corvos": {"nome": "Três Corvos Negros", "direcao": "baixa", "regioes": ("resistencia", "zona_baixa"), "criterio": _tres_corvos, "n": 3,
+                    "licao": _lic("Três candles fortes de baixa seguidos, cada um abrindo dentro do anterior e fechando mais baixo.",
+                                  "Os vendedores dominaram três vezes seguidas: a queda tem força para continuar.",
+                                  ["Três baixas fortes seguidas", "Cada uma abre dentro do corpo da anterior", "Quase sem sombra embaixo"],
+                                  [(0, "corpo", "1º"), (1, "corpo", "2º"), (2, "corpo", "3º")])},
 }
 
 
@@ -445,7 +643,10 @@ FRAG_BAU = 5                                                           # fragmen
 FRAG_VITORIA, FRAG_EMPATE = 2, 1                                       # por partida online
 CHANCE_MAIS_PERTO = 0.5                                                # proteção contra azar: metade das vezes vai para o que está mais perto de liberar
 # liga (0 Bronze .. 5 Lenda) a partir da qual os fragmentos de cada setup começam a cair. Setup novo pode trazer "liga" no setup.json.
-LIGA_SETUP = {"martelo": 0, "setup_classico": 0, "estrela_cadente": 0, "engolfo_alta": 1, "larry_williams": 1, "mark_minervini": 2, "turtle_trading": 3}
+LIGA_SETUP = {"martelo": 0, "setup_classico": 0, "estrela_cadente": 0, "martelo_invertido": 0, "enforcado": 0,
+              "engolfo_alta": 1, "engolfo_baixa": 1, "penetracao": 1, "nuvem_negra": 1, "larry_williams": 1,
+              "harami_alta": 2, "estrela_manha": 2, "estrela_noite": 2, "mark_minervini": 2,
+              "turtle_trading": 3, "tres_soldados": 4, "tres_corvos": 4}
 
 
 def tem(doc: dict, setup_id: str) -> bool:

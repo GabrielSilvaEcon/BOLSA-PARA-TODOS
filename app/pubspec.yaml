@@ -65,6 +65,16 @@ flutter:
     - assets/setups/martelo/
     - assets/setups/engolfo_alta/
     - assets/setups/estrela_cadente/
+    - assets/setups/martelo_invertido/
+    - assets/setups/enforcado/
+    - assets/setups/engolfo_baixa/
+    - assets/setups/penetracao/
+    - assets/setups/nuvem_negra/
+    - assets/setups/harami_alta/
+    - assets/setups/estrela_manha/
+    - assets/setups/estrela_noite/
+    - assets/setups/tres_soldados/
+    - assets/setups/tres_corvos/
     - assets/logos/setores/
     - assets/logos/cripto/
     - assets/avatares/

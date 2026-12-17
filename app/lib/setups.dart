@@ -22,6 +22,16 @@ IconData _iconeDe(String id) => switch (id) {
       'martelo' => Icons.vertical_align_bottom,
       'engolfo_alta' => Icons.stacked_bar_chart,
       'estrela_cadente' => Icons.star_border,
+      'martelo_invertido' => Icons.vertical_align_top,
+      'enforcado' => Icons.vertical_align_bottom,
+      'engolfo_baixa' => Icons.stacked_bar_chart,
+      'penetracao' => Icons.trending_up,
+      'nuvem_negra' => Icons.cloud,
+      'harami_alta' => Icons.child_friendly,
+      'estrela_manha' => Icons.wb_sunny,
+      'estrela_noite' => Icons.nightlight_round,
+      'tres_soldados' => Icons.military_tech,
+      'tres_corvos' => Icons.flight,
       _ => Icons.ssid_chart,
     };
 
