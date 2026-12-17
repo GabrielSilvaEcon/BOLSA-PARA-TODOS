@@ -420,6 +420,7 @@ def visao(p: dict, email: str, agora: float) -> dict | None:
         dono = x["jogador"] == email
         out = {"sinal": x["id"], "setup": {"id": x["setup"], "nome": info.get("nome"), "raridade": info.get("raridade"), "cores": info.get("cores"),
                                            "assets": info.get("assets"), "provisorio": info.get("provisorio"), "resumo": info.get("resumo"), "saida": info.get("saida")},
+               "nivel": int(((s.get("nivel") or {}).get(x["jogador"]) or {}).get(x["setup"]) or 1),   # só para mostrar "Nome Nv.N" quando a carta ativa
                "dono": "Você" if dono else rot[x["jogador"]], "voce_e_dono": dono, "direcao": x["direcao"], "candle": x["candle"], "preco": x["preco"],
                "stop": x["stop"] if dono else None, "alvo": x["alvo"] if dono else None, "saida_ref": x.get("saida_ref") if dono else None, "motivo": x["motivo"] if dono else "",
                "padrao": ({"candles": x["padrao"]["candles"], "licao": (SU.PADROES.get(x["setup"]) or {}).get("licao")} if x.get("padrao") else None),   # a lição é para os dois: o que o adversário não vê é a região, o stop e o alvo

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'setups.dart' show BarraFragmentos;
 
 import 'api.dart';
+import 'som.dart';
 
 /// Escudo de uma divisão (Bronze, Prata, Ouro, Platina, Lendária e Lenda). Se existir a arte em assets/ranking/<id>.webp ela é
 /// usada; enquanto não existir, o escudo é desenhado aqui, na cor da divisão, com o ícone e o número de estrelas do nível.
@@ -221,12 +222,7 @@ class ResultadoTrofeusTela extends StatelessWidget {
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     const Icon(Icons.emoji_events_rounded, color: _ouroT, size: 46),
                     const SizedBox(width: 8),
-                    TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0, end: d.toDouble()),
-                      duration: const Duration(milliseconds: 1000),
-                      builder: (ctx, v, _) =>
-                          Text('${d >= 0 ? '+' : ''}${v.round()}', style: TextStyle(fontSize: 52, fontWeight: FontWeight.w900, color: d >= 0 ? const Color(0xFF6BFF8A) : const Color(0xFFFF6B87))),
-                    ),
+                    ContaTrofeus(d: d),
                   ]),
                 ),
               ),
@@ -259,7 +255,15 @@ class ResultadoTrofeusTela extends StatelessWidget {
                       const SizedBox(height: 4),
                       Align(
                         alignment: Alignment.centerRight,
-                        child: Text(prox == null ? '${t['t'] ?? ''} 🏆 · Lenda' : '${t['t'] ?? ''} 🏆 · faltam ${dv['falta'] ?? 0} para ${prox['nome']}', style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white)),
+                        child: TweenAnimationBuilder<double>(
+                          // o total também conta, junto com o +N
+                          tween: Tween(begin: (((t['t'] as num?) ?? 0) - d).toDouble(), end: ((t['t'] as num?) ?? 0).toDouble()),
+                          duration: ContaTrofeus.duracao,
+                          curve: ContaTrofeus.curva,
+                          builder: (ctx, v, _) => Text(
+                              t['t'] == null ? '' : (prox == null ? '${v.round()} 🏆 · Lenda' : '${v.round()} 🏆 · faltam ${dv['falta'] ?? 0} para ${prox['nome']}'),
+                              style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white)),
+                        ),
                       ),
                     ]),
                   ),
@@ -299,3 +303,58 @@ class ResultadoTrofeusTela extends StatelessWidget {
 }
 
 const _ouroT = Color(0xFFF2B84B);
+
+/// "+29" dos troféus: espera um instante, conta com tique a cada número (no máximo ~14 tiques) e dá um pulo no fim.
+class ContaTrofeus extends StatefulWidget {
+  const ContaTrofeus({super.key, required this.d});
+  final int d;
+  static const duracao = Duration(milliseconds: 1700);
+  static const curva = Interval(0.25, 0.85, curve: Curves.easeOutCubic);
+
+  @override
+  State<ContaTrofeus> createState() => _ContaTrofeusState();
+}
+
+class _ContaTrofeusState extends State<ContaTrofeus> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: ContaTrofeus.duracao)
+    ..addListener(_tique)
+    ..forward();
+  int _ult = 0, _tiques = 0;
+  bool _fim = false;
+
+  void _tique() {
+    final v = (widget.d * ContaTrofeus.curva.transform(_c.value)).round();
+    if (v != _ult) {
+      _ult = v;
+      if (_tiques++ < 14) Som.tocar('tique');
+    }
+    if (!_fim && _c.value >= 0.85) {
+      _fim = true;
+      if (widget.d > 0) Som.tocar('moeda');
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.d;
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (_, __) {
+        final v = (d * ContaTrofeus.curva.transform(_c.value)).round();
+        // pulo no fim: 0.85 → 1.0
+        final pulo = _c.value < 0.85 ? 1.0 : 1 + 0.25 * sin(((_c.value - 0.85) / 0.15) * pi);
+        return Transform.scale(
+          scale: pulo,
+          child: Text('${d >= 0 ? '+' : ''}$v',
+              key: const Key('conta_trofeus'), style: TextStyle(fontSize: 52, fontWeight: FontWeight.w900, color: d >= 0 ? const Color(0xFF6BFF8A) : const Color(0xFFFF6B87))),
+        );
+      },
+    );
+  }
+}

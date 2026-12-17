@@ -1,0 +1,30 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tickerhunters/api.dart';
+import 'package:tickerhunters/partida.dart';
+
+/// Servidor que demora: a partida fica no carregamento.
+class Lento extends Api {
+  Lento() : super(tokenAtual: () => null);
+  @override
+  Future<Map<String, dynamic>> post(String c, [Map<String, dynamic>? corpo]) => Completer<Map<String, dynamic>>().future;
+}
+
+void main() {
+  testWidgets('carregando a partida: porcentagem subindo e dicas que trocam', (t) async {
+    await t.pumpWidget(MaterialApp(home: PartidaTela(api: Lento())));
+    await t.pump(const Duration(milliseconds: 500));
+    final p1 = int.parse(t.widget<Text>(find.byKey(const Key('carregando_pct'))).data!.replaceAll('%', ''));
+    final d1 = t.widget<Text>(find.textContaining('Dica: ')).data;
+    await t.pump(const Duration(seconds: 3));
+    await t.pump(const Duration(milliseconds: 400));
+    final p2 = int.parse(t.widget<Text>(find.byKey(const Key('carregando_pct'))).data!.replaceAll('%', ''));
+    expect(p2, greaterThan(p1));
+    expect(p2, lessThanOrEqualTo(95));
+    expect(t.widget<Text>(find.textContaining('Dica: ').last).data, isNot(d1));
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 1));
+  });
+}

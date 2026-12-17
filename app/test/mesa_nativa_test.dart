@@ -78,6 +78,17 @@ void main() {
     expect(ev.where((e) => e['evento'] == 'setup'), hasLength(1));
   });
 
+  testWidgets('carta que ativa: "Nome Nv.N" salta na tela e some', (t) async {
+    final base = fixture('mesa_inicio')..remove('tutorial');
+    final args = comSetup(base);
+    ((args['setup'] as Map)['evento'] as Map)['nivel'] = 3;
+    await montar(t, args);
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('Martelo Nv.3'), findsOneWidget);
+    await t.pump(const Duration(seconds: 2));
+    expect(find.byKey(const Key('carta_pop')), findsNothing);
+  });
+
   testWidgets('setup do adversário: só mostra, sem botões', (t) async {
     final base = fixture('mesa_inicio')..remove('tutorial');
     await montar(t, comSetup(base, dono: false));

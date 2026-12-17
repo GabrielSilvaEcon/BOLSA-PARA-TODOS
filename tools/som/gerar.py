@@ -151,3 +151,7 @@ def badalada(f=660, d=1.6):
 
 if __name__ == "__main__" and "sino" in __import__("sys").argv:
     salvar("sino", mix(badalada(), np.concatenate([np.zeros(int(SR * .38)), badalada()]), np.concatenate([np.zeros(int(SR * .76)), badalada(d=2.2)])))
+
+# tique do fechamento (contagem 10…1 nos últimos segundos da partida): clique seco de relógio
+if __name__ == "__main__" and "tique" in __import__("sys").argv:
+    salvar("tique", mix(tom(1800, 0.05, .35, queda=9), tom(3600, 0.03, .12, queda=12), ruido(0.02, .10, 14, corte=6000)))

@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 
 import 'api.dart';
 import 'emotes.dart';
+import 'fechamento.dart';
 import 'tour.dart';
 import 'escudo.dart';
 import 'estrategia.dart';
@@ -59,6 +60,7 @@ class _PartidaTelaState extends State<PartidaTela> {
   Map<String, dynamic>? _ultima;
   Timer? _relogio;
   final _emotes = GlobalKey<EmotesPartidaState>();
+  final _fechamento = GlobalKey<AvisoFechamentoState>(); // contagem do fechamento, leilão e "mercado fechado" (só visual)
   bool _ocupado = false;
   bool _fim = false;
   bool _relatorioAberto = false;
@@ -163,6 +165,7 @@ class _PartidaTelaState extends State<PartidaTela> {
       args['som'] = Som.ligado.value; // o botão de som de Minha conta vale também dentro da mesa
       _ultima = args;
       _mesa.desenhar(args);
+      _fechamento.currentState?.atualizar(args);
       final est = r['fase'] == 'analise' && args['corrida'] == true; // pela fase da partida: no fim a tela também vem como "analise"
       if (est != _estrategia) _mesa.toques(!est);
       if (mounted && (est || est != _estrategia)) setState(() => _estrategia = est);
@@ -425,6 +428,7 @@ class _PartidaTelaState extends State<PartidaTela> {
           Positioned.fill(child: SafeArea(child: _mesa.widget())),
           if (widget.salaId != null && _pid != null && !_fim)
             Positioned.fill(child: SafeArea(child: EmotesPartida(key: _emotes, api: widget.api, base: _base))),
+          if (widget.aoFimTreino == null) Positioned.fill(child: SafeArea(child: AvisoFechamento(key: _fechamento))),
           if (_estrategia && _ultima != null && _pid != null)
             Positioned.fill(
               child: EstrategiaView(
@@ -456,10 +460,26 @@ class _Carregando extends StatefulWidget {
   State<_Carregando> createState() => _CarregandoState();
 }
 
+/// Dicas da tela de carregamento (trocam a cada 3 s).
+const dicasCarregando = [
+  'Defina o stop antes de entrar: ele decide quanto você pode perder.',
+  'Não persiga o preço. Se perdeu a entrada, espere o próximo sinal.',
+  'Alvo pelo menos 2× maior que o stop deixa a conta a seu favor.',
+  'Suas cartas sobem de nível com fragmentos e dão bônus nas operações.',
+  'Nos últimos 30 s vem o leilão de fechamento: decida antes do sino!',
+  'Candle de pavio longo mostra briga entre compradores e vendedores.',
+  'Operar menos e melhor rende mais que operar toda hora.',
+  'Tendência de alta: topos e fundos cada vez mais altos.',
+  'Mande uma frase rápida para o adversário: "Bom trade!"',
+  'Rompeu a resistência? Ela pode virar suporte no reteste.',
+];
+
 class _CarregandoState extends State<_Carregando> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..repeat();
-  Timer? _t;
+  Timer? _t, _dicaT;
   bool _demorando = false;
+  late int _dica = Random().nextInt(dicasCarregando.length);
+  final _inicio = DateTime.now();
 
   @override
   void initState() {
@@ -467,13 +487,23 @@ class _CarregandoState extends State<_Carregando> with SingleTickerProviderState
     _t = Timer(const Duration(seconds: 6), () {
       if (mounted) setState(() => _demorando = true);
     });
+    _dicaT = Timer.periodic(const Duration(seconds: 3), (_) {
+      if (mounted) setState(() => _dica = (_dica + 1) % dicasCarregando.length);
+    });
   }
 
   @override
   void dispose() {
     _c.dispose();
     _t?.cancel();
+    _dicaT?.cancel();
     super.dispose();
+  }
+
+  /// Porcentagem do carregamento: anda rápido no começo e vai devagar até 95% (o servidor não diz quanto falta; some quando chega).
+  int _pct() {
+    final s = DateTime.now().difference(_inicio).inMilliseconds / 1000;
+    return (95 * (1 - exp(-s / (_demorando ? 12 : 2.5)))).round().clamp(1, 95);
   }
 
   @override
@@ -514,6 +544,25 @@ class _CarregandoState extends State<_Carregando> with SingleTickerProviderState
             ),
             const SizedBox(height: 18),
             const Text('Preparando o gráfico…', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white)),
+            const SizedBox(height: 10),
+            // barra com a porcentagem (redesenha junto com os candles)
+            AnimatedBuilder(
+              animation: _c,
+              builder: (_, __) {
+                final p = _pct();
+                return SizedBox(
+                  width: 220,
+                  child: Column(children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(value: p / 100, minHeight: 10, backgroundColor: const Color(0x33FFFFFF), color: const Color(0xFF26D07C)),
+                    ),
+                    const SizedBox(height: 4),
+                    Text('$p%', key: const Key('carregando_pct'), style: const TextStyle(fontFamily: 'Nunito', fontWeight: FontWeight.w900, fontSize: 13, color: Color(0xFFC8D6EE))),
+                  ]),
+                );
+              },
+            ),
             const SizedBox(height: 6),
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 400),
@@ -523,6 +572,28 @@ class _CarregandoState extends State<_Carregando> with SingleTickerProviderState
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 13.5, height: 1.35, color: Color(0xFFC8D6EE)),
               ),
+            ),
+            const SizedBox(height: 22),
+            // dica (troca a cada 3 s)
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 28),
+              padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
+              decoration: BoxDecoration(
+                color: const Color(0xCC14306A),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFF4F88E6)),
+              ),
+              child: Row(children: [
+                const Icon(Icons.lightbulb_rounded, color: Color(0xFFFFD76A), size: 22),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 350),
+                    child: Text('Dica: ${dicasCarregando[_dica]}',
+                        key: ValueKey('dica$_dica'), style: const TextStyle(fontSize: 13, height: 1.3, color: Color(0xFFE3EEFF), fontWeight: FontWeight.w600)),
+                  ),
+                ),
+              ]),
             ),
           ],
         ),

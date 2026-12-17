@@ -119,6 +119,11 @@ class _MesaNativaViewState extends State<MesaNativaView> {
   String? boa;
   Timer? _boaT;
 
+  /// "EMA Nv.3" saltando na tela quando uma carta ativa (só visual).
+  String? cartaPop;
+  int _cartaPopId = 0;
+  Timer? _cartaPopT;
+
   Map<String, dynamic>? get mesa => (a?['mesa'] as Map?)?.cast<String, dynamic>();
 
   @override
@@ -136,6 +141,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     _proxT?.cancel();
     _tique?.cancel();
     _boaT?.cancel();
+    _cartaPopT?.cancel();
     valor.dispose();
     super.dispose();
   }
@@ -193,6 +199,16 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       if (_tique == null) {
         final combo = ev['combo'] is List && (ev['combo'] as List).isNotEmpty;
         Som.tocar(combo ? 'recorde' : 'ativar'); // setup acabou de ativar (COMBO tem som de festa)
+        final nome = '${(ev['setup'] as Map?)?['nome'] ?? ''}';
+        final nv = (ev['nivel'] as num?)?.toInt();
+        if (nome.isNotEmpty && nv != null) {
+          cartaPop = '${ev['voce_e_dono'] == true ? '' : 'Adversário: '}$nome Nv.$nv';
+          _cartaPopId++;
+          _cartaPopT?.cancel();
+          _cartaPopT = Timer(const Duration(milliseconds: 1800), () {
+            if (mounted) setState(() => cartaPop = null);
+          });
+        }
         combo ? HapticFeedback.heavyImpact() : HapticFeedback.mediumImpact();
       }
       _stpRecebido = DateTime.now();
@@ -525,6 +541,37 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         ]),
         if (tutPasso != null) Positioned(left: 10, right: 10, top: 64, child: _balaoTutorial(m)),
         if (ev != null) Positioned(left: 8, right: 8, bottom: 8, child: _janelaSetup(ev, m)),
+        if (cartaPop != null)
+          Positioned(
+            left: 12,
+            right: 12,
+            top: 110,
+            child: IgnorePointer(
+              child: Center(
+                child: TweenAnimationBuilder<double>(
+                  key: ValueKey('cartaPop$_cartaPopId'),
+                  tween: Tween(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 1700),
+                  builder: (_, t, c) {
+                    final entra = Curves.elasticOut.transform((t / 0.3).clamp(0.0, 1.0));
+                    final op = t < 0.8 ? 1.0 : 1 - (t - 0.8) / 0.2;
+                    return Opacity(opacity: op.clamp(0.0, 1.0), child: Transform.translate(offset: Offset(0, -18 * t), child: Transform.scale(scale: 0.3 + 0.7 * entra, child: c)));
+                  },
+                  child: Container(
+                    key: const Key('carta_pop'),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xE6120E40),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: _corSetup(ev ?? const {}), width: 2),
+                      boxShadow: [BoxShadow(color: _corSetup(ev ?? const {}).withValues(alpha: 0.7), blurRadius: 16)],
+                    ),
+                    child: Text(cartaPop!, style: const TextStyle(fontFamily: 'Baloo2', fontWeight: FontWeight.w800, fontSize: 20, color: Colors.white, shadows: [Shadow(color: Color(0xAA000000), offset: Offset(0, 2))])),
+                  ),
+                ),
+              ),
+            ),
+          ),
         if (boa != null)
           Positioned.fill(
             child: IgnorePointer(

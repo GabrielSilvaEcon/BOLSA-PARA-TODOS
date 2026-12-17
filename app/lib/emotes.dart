@@ -16,6 +16,12 @@ const emotesPartida = <String, String>{
 
 String emoteGif(String e) => 'assets/emotes/$e.gif';
 
+/// Frases rápidas: vão pelo mesmo caminho dos emotes (o servidor aceita estes nomes) e aparecem num balão de texto.
+const frasesPartida = <String, String>{
+  'f_sorte': 'Boa sorte!', 'f_trade': 'Bom trade!', 'f_stop': 'Stop!',
+  'f_quase': 'Foi por pouco!', 'f_bomjogo': 'Bom jogo!', 'f_uau': 'Uau!',
+};
+
 /// Camada por cima da mesa: botão de emotes (abre a lista) e os balões que aparecem quando alguém manda um.
 /// Os emotes chegam pela consulta da partida (a cada segundo): a tela chama [EmotesPartidaState.receber].
 class EmotesPartida extends StatefulWidget {
@@ -50,7 +56,7 @@ class EmotesPartidaState extends State<EmotesPartida> {
   }
 
   void _mostrar(String e, bool meu) {
-    if (!emotesPartida.containsKey(e) || !mounted) return;
+    if ((!emotesPartida.containsKey(e) && !frasesPartida.containsKey(e)) || !mounted) return;
     final b = _Balao(++_idBalao, e, meu);
     setState(() => _baloes.add(b));
     if (!meu) Som.tocar('toque');
@@ -131,7 +137,28 @@ class EmotesPartidaState extends State<EmotesPartida> {
                   border: Border.all(color: const Color(0xCC5FA8FF), width: Ds.contornoForte),
                   boxShadow: const [BoxShadow(color: Color(0x882F8BFF), blurRadius: 14)],
                 ),
-                child: Wrap(children: [
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  // frases rápidas: duas colunas de pílulas
+                  Wrap(spacing: 4, runSpacing: 4, children: [
+                    for (final f in frasesPartida.entries)
+                      Pressionavel(
+                        key: Key('frase_${f.key}'),
+                        aoTocar: () => _enviar(f.key),
+                        child: Container(
+                          width: (4 * 52 - 4) / 2,
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF2B4FB8),
+                            borderRadius: BorderRadius.circular(Ds.raioPilula),
+                            border: Border.all(color: const Color(0xFF9FD0FF), width: Ds.contorno),
+                          ),
+                          child: Text(f.value, style: const TextStyle(fontFamily: 'Nunito', fontWeight: FontWeight.w900, fontSize: 12.5, color: Colors.white)),
+                        ),
+                      ),
+                  ]),
+                  const SizedBox(height: Ds.e8),
+                  Wrap(children: [
                   for (final e in emotesPartida.entries)
                     Semantics(
                       button: true,
@@ -145,6 +172,7 @@ class EmotesPartidaState extends State<EmotesPartida> {
                         ),
                       ),
                     ),
+                  ]),
                 ]),
               ),
             ],
@@ -170,7 +198,8 @@ class _BalaoView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final txt = emotesPartida[emote]!;
+    final frase = frasesPartida[emote];
+    final txt = frase ?? emotesPartida[emote]!;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: const Duration(milliseconds: 2500),
@@ -188,7 +217,13 @@ class _BalaoView extends StatelessWidget {
           boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 10, offset: Offset(0, 4))],
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Semantics(label: txt, child: Image.asset(emoteGif(emote), width: 96, height: 96, gaplessPlayback: true)),
+          if (frase != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Ds.e8, Ds.e4, 0, Ds.e4),
+              child: Text(frase, key: const Key('balao_frase'), style: const TextStyle(fontFamily: 'Baloo2', fontWeight: FontWeight.w800, fontSize: 24, color: Colors.white, shadows: [Shadow(color: Color(0x99000000), offset: Offset(0, 2))])),
+            )
+          else
+            Semantics(label: txt, child: Image.asset(emoteGif(emote), width: 96, height: 96, gaplessPlayback: true)),
           const SizedBox(width: Ds.e8),
           Text(meu ? 'Você' : 'Adversário', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xCCFFFFFF))),
         ]),
