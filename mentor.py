@@ -422,7 +422,7 @@ def diagnosticar(trades: list[dict], rep: list[dict], est: dict | None, res: dic
     return {"v": 1, "nivel": nivel, "suficiente": True, "quadrante": quad, "diagnostico": frase, "atencao": atencao, "bem": bem[:4], "diferente": diferente,
             "licao": LICAO[nivel][grupo or "ok"], "licoes": {n: LICAO[n][grupo or "ok"] for n in NIVEIS}, "desafio": TXT[principal["id"]]["desafio"] if principal else "Na próxima partida, repita o processo: entrada com stop e alvo, sem afastar o stop.",
             "tags": sorted({a["id"] for a in negs} | ({"boa_execucao"} if boa else set())),
-            "leitura": leitura, "fora": _fora(rep, ant, trades), "notas": notas(trades, ach, leitura, bool(res.get("limite_atingido")))}
+            "leitura": leitura, "fora": _fora(rep, ant, trades), "tipo": est.get("tipo"), "notas": notas(trades, ach, leitura, bool(res.get("limite_atingido")))}
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------
@@ -489,7 +489,7 @@ def notas(trades: list[dict], ach: list[dict], leitura: list[dict], limite: bool
 # ------------------------------------------------------------------------------------------------------------------------------------
 # memória de comportamento (várias partidas)
 # ------------------------------------------------------------------------------------------------------------------------------------
-HIST_MAX = 10
+HIST_MAX = 30
 JANELA = 5
 _NOME_HABITO = {"saida_antecipada": "encerrar operações antes do alvo planejado", "stop_afastado": "afastar o stop durante a operação",
                 "sem_stop": "operar sem stop", "precipitada": "entrar antes da confirmação", "contra_plano": "operar contra a própria estratégia",
@@ -497,13 +497,66 @@ _NOME_HABITO = {"saida_antecipada": "encerrar operações antes do alvo planejad
                 "colado_barreira": "entrar colado em suporte ou resistência", "sem_volume": "entrar em rompimento sem volume", "esticado": "entrar depois de movimentos esticados", "risco_alto": "arriscar uma fatia grande do saldo numa operação"}
 
 
-def registrar(hist: list | None, pid: str, tags: list[str]) -> tuple[list, bool]:
-    """Acrescenta a partida `pid` ao histórico (no máximo HIST_MAX). Idempotente: a mesma partida nunca entra duas vezes."""
+def registrar(hist: list | None, pid: str, tags: list[str], notas_p: list | None = None, tipo: str | None = None, ops: list | None = None) -> tuple[list, bool]:
+    """Acrescenta a partida `pid` ao histórico (no máximo HIST_MAX). Idempotente: a mesma partida nunca entra duas vezes.
+    Guarda também as notas (id → valor), o tipo de estratégia e o resultado % de cada operação (para acerto/expectativa)."""
     h = [x for x in (hist or []) if isinstance(x, dict) and x.get("pid")]
     if any(x["pid"] == pid for x in h):
         return h, False
-    h.append({"pid": pid, "tags": sorted(set(tags or []))})
+    item = {"pid": pid, "tags": sorted(set(tags or []))}
+    nt = {n["id"]: n["valor"] for n in (notas_p or []) if isinstance(n, dict) and isinstance(n.get("valor"), (int, float))}
+    if nt:
+        item["n"] = nt
+    if tipo:
+        item["tipo"] = tipo
+    if ops:
+        item["ops"] = [round(float(o), 3) for o in ops if isinstance(o, (int, float))][:20]
+    h.append(item)
     return h[-HIST_MAX:], True
+
+
+_NOME_TIPO = {"rompimento": "rompimento", "continuacao": "continuação de tendência", "reversao": "reversão"}
+MIN_OPS_EXPECT = 20
+
+
+def evolucao_numeros(hist: list | None) -> dict:
+    """Números de várias partidas: notas (3 últimas × 3 anteriores), estratégia com melhor resultado e acerto/expectativa. Só com base suficiente."""
+    h = [x for x in (hist or []) if isinstance(x, dict)]
+    out = {"notas": [], "estrategia": None, "expectativa": None}
+    for chave, nome in NOTAS:
+        vals = [x["n"][chave] for x in h if chave in (x.get("n") or {})]
+        if len(vals) < 6:
+            continue
+        a, b = sum(vals[-6:-3]) / 3, sum(vals[-3:]) / 3
+        if abs(b - a) >= 15:
+            sobe = b > a
+            out["notas"].append({"id": chave, "de": round(a), "para": round(b), "sobe": sobe,
+                                 "texto": f"Sua nota de {nome.lower()} {'subiu' if sobe else 'caiu'} de {round(a)} para {round(b)} (média das 3 últimas partidas contra as 3 anteriores)."
+                                          + ("" if sobe else " Vale rever esse ponto.")})
+    por_tipo: dict = {}
+    for x in h:
+        if x.get("tipo") in _NOME_TIPO and x.get("ops"):
+            por_tipo.setdefault(x["tipo"], []).append(sum(x["ops"]))
+    base = {k: v for k, v in por_tipo.items() if len(v) >= 3}
+    if len(base) >= 2:
+        k = max(base, key=lambda t: sum(base[t]) / len(base[t]))
+        med = sum(base[k]) / len(base[k])
+        if med > 0:
+            out["estrategia"] = {"id": k, "texto": f"Seu melhor resultado médio vem de {_NOME_TIPO[k]}: {_f(med, 1)}% por partida em {len(base[k])} partidas. "
+                                                   "É resultado, não garantia: continue medindo."}
+    rets = [r for x in h for r in (x.get("ops") or [])]
+    if len(rets) >= MIN_OPS_EXPECT:
+        g = [r for r in rets if r > 0]
+        pr = [-r for r in rets if r < 0]
+        ac = len(g) / len(rets)
+        gm = sum(g) / len(g) if g else 0.0
+        pm = sum(pr) / len(pr) if pr else 0.0
+        ex = ac * gm - (1 - ac) * pm
+        out["expectativa"] = {"ops": len(rets), "acerto": round(ac * 100), "ganho_medio": round(gm, 2), "perda_media": round(pm, 2), "valor": round(ex, 2),
+                              "texto": f"Nas suas últimas {len(rets)} operações: acertou {round(ac * 100)}%, ganho médio {_f(gm)}%, perda média {_f(pm)}%. "
+                                       f"Expectativa: {'+' if ex >= 0 else '−'}{_f(abs(ex))}% por operação"
+                                       + (" — positiva: o processo está pagando." if ex > 0 else " — negativa: reduzir a perda média é o caminho mais rápido.")}
+    return out
 
 
 def padroes(hist: list | None) -> dict:

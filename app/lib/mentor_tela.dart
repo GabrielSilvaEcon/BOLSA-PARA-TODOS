@@ -158,6 +158,10 @@ class _MentorPartidaState extends State<MentorPartida> {
     final bem = _lista(dados['bem']), dif = _lista(dados['diferente']);
     final pad = dados['padroes'] is Map ? dados['padroes'] as Map : const {};
     final habitos = _lista(pad['habitos']), evol = _lista(pad['evolucao']);
+    final num = pad['numeros'] is Map ? pad['numeros'] as Map : const {};
+    final notasEvol = _lista(num['notas']);
+    final estr = num['estrategia'] is Map ? num['estrategia'] as Map : null;
+    final expec = num['expectativa'] is Map ? num['expectativa'] as Map : null;
     final leitura = _lista(dados['leitura']);
     final notas = _lista(dados['notas']);
     final fora = dados['fora'] is Map ? dados['fora'] as Map : null;
@@ -200,10 +204,13 @@ class _MentorPartidaState extends State<MentorPartida> {
         _card(icone: Icons.check_circle_rounded, titulo: 'VOCÊ FEZ BEM', cor: _verde, filhos: [for (final b in bem) _item('${b['titulo']}', '${b['texto']}', _verde)]),
       if (dif.isNotEmpty)
         _card(icone: Icons.alt_route_rounded, titulo: 'O QUE VOCÊ PODERIA TER FEITO DIFERENTE', cor: _ouro, filhos: [for (final d in dif) _item('${d['titulo']}', '${d['texto']}', _ouro)]),
-      if (habitos.isNotEmpty || evol.isNotEmpty)
+      if (habitos.isNotEmpty || evol.isNotEmpty || notasEvol.isNotEmpty || estr != null || expec != null)
         _card(icone: Icons.history_rounded, titulo: 'SEU HISTÓRICO', cor: _roxo, filhos: [
           for (final h in habitos) _item('Hábito que se repete', '${h['texto']}', _vermelho),
           for (final e in evol) _item('Evolução', '${e['texto']}', _verde),
+          for (final n in notasEvol) _item(n['sobe'] == true ? 'Nota subindo' : 'Nota caindo', '${n['texto']}', n['sobe'] == true ? _verde : _vermelho),
+          if (estr != null) _item('Sua estratégia mais forte', '${estr['texto']}', _ouro),
+          if (expec != null) _item('Seus números', '${expec['texto']}', _azul),
         ]),
       if (fora != null)
         _card(icone: Icons.visibility_rounded, titulo: 'ENQUANTO VOCÊ ESTAVA DE FORA', cor: _roxo, filhos: [

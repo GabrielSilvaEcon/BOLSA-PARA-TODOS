@@ -91,11 +91,11 @@ def test_12_sem_operacoes():
     assert d["suficiente"] is False and "sem_operacao" in d["tags"] and d["desafio"]
 
 
-def test_historico_nao_duplica_a_mesma_partida_e_guarda_no_maximo_10():
+def test_historico_nao_duplica_a_mesma_partida_e_guarda_no_maximo_hist_max():
     h, novo = MT.registrar([], "x", ["a"])
     h, novo2 = MT.registrar(h, "x", ["a"])
     assert novo and not novo2 and len(h) == 1
-    for i in range(20):
+    for i in range(MT.HIST_MAX + 10):
         h, _ = MT.registrar(h, f"p{i}", [])
     assert len(h) == MT.HIST_MAX
 
@@ -292,3 +292,44 @@ def test_25_sem_stop_e_risco_alto_pesam_no_risco():
     t = op(q=100, entrada=100.0, stop=96.0, stop_ini=96.0)
     d2 = MT.diagnosticar([t], velas([100, 100.5, 101]), EST, {"fin": {"pnl_bruto": 1, "aposta": 1000.0}})
     assert _nota(d2, "risco")["valor"] < 50 and "grande demais" in _nota(d2, "risco")["motivo"]
+
+
+# ---------------- etapa 4: memória com números ----------------
+def _hist(notas_seq, tipo="rompimento", ops=(1.0,)):
+    h = []
+    for k, v in enumerate(notas_seq):
+        h, _ = MT.registrar(h, f"p{k}", [], [{"id": "risco", "valor": v}], tipo, list(ops))
+    return h
+
+
+def test_26_nota_que_subiu_aparece_com_numeros():
+    ev = MT.evolucao_numeros(_hist([30, 40, 50, 70, 80, 90]))
+    n = ev["notas"][0]
+    assert n["id"] == "risco" and n["de"] == 40 and n["para"] == 80 and "subiu de 40 para 80" in n["texto"]
+
+
+def test_27_poucas_partidas_nao_tira_conclusao():
+    ev = MT.evolucao_numeros(_hist([30, 90, 90, 90, 90]))
+    assert ev["notas"] == [] and ev["expectativa"] is None and ev["estrategia"] is None
+
+
+def test_28_melhor_estrategia_so_com_3_partidas_de_cada():
+    h = _hist([50] * 3, "rompimento", [2.0]) 
+    for k in range(3):
+        h, _ = MT.registrar(h, f"c{k}", [], None, "continuacao", [-1.0])
+    ev = MT.evolucao_numeros(h)
+    assert ev["estrategia"]["id"] == "rompimento" and "3 partidas" in ev["estrategia"]["texto"]
+
+
+def test_29_expectativa_so_com_20_operacoes():
+    assert MT.evolucao_numeros(_hist([50] * 6, ops=[2.0, -1.0, 1.0]))["expectativa"] is None    # 18 operações
+    ev = MT.evolucao_numeros(_hist([50] * 7, ops=[2.0, -1.0, 1.0]))                            # 21 operações
+    e = ev["expectativa"]
+    assert e["ops"] == 21 and e["acerto"] == 67 and e["valor"] > 0
+
+
+def test_30_registrar_continua_idempotente_e_limita_tamanho():
+    h = _hist([50] * 40)
+    assert len(h) == MT.HIST_MAX
+    h2, novo = MT.registrar(h, h[-1]["pid"], [])
+    assert not novo and h2 == h
