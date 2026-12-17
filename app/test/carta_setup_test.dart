@@ -64,6 +64,17 @@ void main() {
       expect(txt, isNot(contains(antigo)), reason: 'esses textos agora são da arte');
     }
   });
+  testWidgets('verso: nível no hexágono, barra de acerto e ícone do tipo no fundo', (t) async {
+    await _mostra(t, CartaSetup(setup: {..._setup('engolfo_alta'), 'nivel': 4}, largura: 300, verso: true));
+    expect(find.text('4', findRichText: true), findsNWidgets(2));                   // nível no hexágono + entradas
+    expect(find.byKey(const Key('barra_acerto')), findsOneWidget);
+    expect(find.byKey(const Key('icone_fundo')), findsOneWidget);
+    final sem = _setup('martelo')..['estatisticas'] = {'ativacoes': 0, 'entradas': 0, 'taxa': null};
+    await _mostra(t, CartaSetup(setup: sem, largura: 300, verso: true));
+    expect(find.byKey(const Key('barra_acerto')), findsNothing);                     // sem acerto, sem barra
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('sem ativações ainda: zeros e traço, sem inventar acerto', (t) async {
     final s = _setup('martelo')..['estatisticas'] = {'ativacoes': 0, 'entradas': 0, 'taxa': null, 'retorno_medio': null, 'lucro_total': null, 'melhor_entrada': null};
     await _mostra(t, CartaSetup(setup: s, largura: 300, verso: true));

@@ -392,31 +392,45 @@ class CartaNovaVerso extends StatelessWidget {
           SizedBox(height: 2 * k),
           Text(texto, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12 * k, fontWeight: FontWeight.w600, color: const Color(0xFFDCE4FF), height: 1.15)),
         ]);
-    Widget quadro(String rot, String valor, Color cor) => Container(
+    Widget quadro(String rot, String valor, Color cor, [double? barra]) => Container(
           decoration: BoxDecoration(color: const Color(0xFF14183A), borderRadius: BorderRadius.circular(10 * k), border: Border.all(color: const Color(0xFF4B45D6), width: 1.6 * k)),
           padding: EdgeInsets.symmetric(horizontal: 6 * k, vertical: 1 * k),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(rot, style: TextStyle(fontSize: 9.5 * k, fontWeight: FontWeight.w600, color: const Color(0xFFAAB6E8))))),
             Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(valor, style: TextStyle(fontSize: 17 * k, fontWeight: FontWeight.w900, color: cor)))),
+            if (barra != null)
+              Padding(
+                padding: EdgeInsets.fromLTRB(4 * k, 1 * k, 4 * k, 2 * k),
+                child: ClipRRect(
+                  key: const Key('barra_acerto'),
+                  borderRadius: BorderRadius.circular(3 * k),
+                  child: SizedBox(height: 5 * k, child: LinearProgressIndicator(value: barra.clamp(0, 1).toDouble(), color: cor, backgroundColor: const Color(0xFF0B0E26))),
+                ),
+              ),
           ]),
         );
     final quadros = [
-      ('Ativações', '${n('ativacoes')}', Colors.white),
-      ('Entradas', '${n('entradas')}', Colors.white),
-      ('Acerto', taxa == null ? '—' : '${taxa.toInt()}%', taxa == null ? Colors.white : (taxa >= 50 ? _verde : _vermelho)),
-      ('Lucro total', lucro == null ? '—' : tc(lucro), corDe(lucro)),
-      ('Retorno médio', ret == null ? '—' : pct(ret), corDe(ret)),
-      ('Melhor entrada', melhor == null ? '—' : tc(melhor), corDe(melhor)),
+      ('Ativações', '${n('ativacoes')}', Colors.white, null),
+      ('Entradas', '${n('entradas')}', Colors.white, null),
+      ('Acerto', taxa == null ? '—' : '${taxa.toInt()}%', taxa == null ? Colors.white : (taxa >= 50 ? _verde : _vermelho), taxa == null ? null : taxa / 100),
+      ('Lucro total', lucro == null ? '—' : tc(lucro), corDe(lucro), null),
+      ('Retorno médio', ret == null ? '—' : pct(ret), corDe(ret), null),
+      ('Melhor entrada', melhor == null ? '—' : tc(melhor), corDe(melhor), null),
     ];
+    final nivel = (setup['nivel'] as num?)?.toInt();
+    final icone = switch ('${setup['tipo']}') { 'candle' => Icons.candlestick_chart, 'indicador' => Icons.ssid_chart, _ => Icons.psychology_alt };
     return SizedBox(
       width: largura,
       height: largura * proporcaoCartaNova,
       child: Stack(children: [
         Positioned.fill(child: CustomPaint(painter: _Moldura(k, verso: true))),
+        // ícone do tipo, grande e apagado no fundo
+        em(40, 70, 260, 290, Icon(icone, key: const Key('icone_fundo'), size: 200 * k, color: Colors.white.withValues(alpha: .055))),
         em(6, 26, 294, 74, CustomPaint(
           painter: _Faixa(k),
-          child: Padding(padding: EdgeInsets.symmetric(horizontal: 26 * k, vertical: 6 * k), child: FittedBox(fit: BoxFit.scaleDown, child: _Contornado('${setup['nome']}', 24 * k))),
+          child: Padding(padding: EdgeInsets.fromLTRB(nivel != null ? 62 * k : 26 * k, 6 * k, 26 * k, 6 * k), child: FittedBox(fit: BoxFit.scaleDown, child: _Contornado('${setup['nome']}', 24 * k))),
         )),
+        if (nivel != null) em(-2, -4, 78, 76, CustomPaint(painter: _Hexagono(k), child: Center(child: Padding(padding: EdgeInsets.only(top: 2 * k), child: _Contornado('$nivel', 40 * k))))),
         if (largura >= 200) ...[
           em(30, 84, 270, 232, Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
             bloco('COMO FUNCIONA', gatilho),
@@ -431,7 +445,7 @@ class CartaNovaVerso extends StatelessWidget {
             mainAxisSpacing: 6 * k,
             crossAxisSpacing: 6 * k,
             childAspectRatio: 2.55,
-            children: [for (final (r, v, cor) in quadros) quadro(r, v, cor)],
+            children: [for (final (r, v, cor, b) in quadros) quadro(r, v, cor, b)],
           )),
         ],
       ]),
