@@ -311,8 +311,9 @@ class _ModuloGraficoTelaState extends State<ModuloGraficoTela> with TickerProvid
 
 /// MÓDULOS 2 e 3: a tela da partida do jogo, ligada ao mercado de treino, com a camada guiada.
 class PartidaGuiadaTela extends StatefulWidget {
-  const PartidaGuiadaTela({super.key, required this.api, required this.progresso, this.segPorVela = 1.4});
+  const PartidaGuiadaTela({super.key, required this.api, required this.progresso, this.segPorVela = 1.4, this.foco});
   final Api api;
+  final String? foco;
   final ProgressoEscola progresso;
   final double segPorVela;
 
@@ -322,7 +323,7 @@ class PartidaGuiadaTela extends StatefulWidget {
 
 class _PartidaGuiadaTelaState extends State<PartidaGuiadaTela> {
   late final MercadoTreino _mercado = MercadoTreino(segPorVela: widget.segPorVela);
-  late final ControleEscola _controle = ControleEscola(_mercado, progresso: widget.progresso);
+  late final ControleEscola _controle = ControleEscola(_mercado, progresso: widget.progresso, foco: widget.foco);
   late final ApiTreino _api = ApiTreino(_mercado, aoErro: (_) => _controle.erro());
 
   @override

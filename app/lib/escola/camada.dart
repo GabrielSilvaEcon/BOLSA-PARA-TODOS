@@ -189,8 +189,8 @@ class _CamadaEscolaState extends State<CamadaEscola> with SingleTickerProviderSt
     final p = c.passo;
     final total = c.passos.length;
     final balao = BalaoEscola(
-      titulo: p.titulo,
-      texto: c.texto,
+      titulo: c.emFoco ? '🎯 ${p.titulo}' : p.titulo,
+      texto: c.emFoco ? 'É ISSO que o Mentor pediu para você treinar!\n\n${c.texto}' : c.texto,
       atual: c.i + 1,
       total: total,
       destaqueDica: c.dificuldade,

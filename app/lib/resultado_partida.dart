@@ -533,7 +533,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
     if (e['modulo'] == 'grafico') {
       nav.push(MaterialPageRoute<bool>(builder: (_) => ModuloGraficoTela(progresso: prog, comecaEm: '${e['passo']}')));
     } else {
-      nav.push(MaterialPageRoute<void>(builder: (_) => PartidaGuiadaTela(api: api, progresso: prog)));
+      nav.push(MaterialPageRoute<void>(builder: (_) => PartidaGuiadaTela(api: api, progresso: prog, foco: '${e['passo']}')));
     }
   }
 

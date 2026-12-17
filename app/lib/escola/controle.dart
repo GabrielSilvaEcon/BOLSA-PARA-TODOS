@@ -64,7 +64,7 @@ class ProgressoEscola {
 /// Condutor da partida guiada (módulos 2 e 3): qual passo está na tela, o que o conclui e quando o relógio anda.
 /// Ouve o mercado de treino; percebe dificuldade (erros ou demora) e troca a explicação por uma mais simples.
 class ControleEscola extends ChangeNotifier {
-  ControleEscola(this.mercado, {this.passos = moduloPartida, this.progresso, this.limiteDemora = const Duration(seconds: 20)}) {
+  ControleEscola(this.mercado, {this.passos = moduloPartida, this.progresso, this.foco, this.limiteDemora = const Duration(seconds: 20)}) {
     mercado.aoEvento = _evento;
     _entrar();
   }
@@ -73,6 +73,18 @@ class ControleEscola extends ChangeNotifier {
   final List<PassoEscola> passos;
   final ProgressoEscola? progresso;
   final Duration limiteDemora;
+
+  /// Veio do Mentor para treinar um ponto: os passos só de explicação antes dele são pulados (os de ação ficam, porque montam a operação).
+  final String? foco;
+
+  /// Este é o passo que o Mentor mandou treinar.
+  bool get emFoco => foco != null && passo.id == foco;
+
+  bool _pulaAteFoco(PassoEscola p) {
+    if (foco == null) return false;
+    final f = passos.indexWhere((x) => x.id == foco);
+    return f > i && p.espera == null && p.velas == 0;
+  }
 
   int i = 0;
   int _maisLonge = 0; // o passo mais adiante já alcançado (Voltar não desfaz o que foi feito no mercado)
@@ -102,6 +114,10 @@ class ControleEscola extends ChangeNotifier {
     _demorou = false;
     _demora?.cancel();
     final p = passo;
+    if (!revisao && _pulaAteFoco(p)) {
+      scheduleMicrotask(proximo);
+      return;
+    }
     mercado.rodando = !revisao && _relogioLivre && mercado.fase == 'replay';
     if (p.espera != null && !revisao) {
       _demora = Timer(limiteDemora, () {
