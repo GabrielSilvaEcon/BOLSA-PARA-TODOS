@@ -230,11 +230,13 @@ void main() {
     expect(find.text('Nv3'), findsNothing);
   });
 
-  testWidgets('com posição comprada: só o botão útil (VENDER/ZERAR), sem botões de Stop/Alvo/Zerar', (t) async {
+  testWidgets('com posição comprada: VENDER/ZERAR e o botão ZERAR que sai de tudo; sem Stop/Alvo', (t) async {
     final base = fixture('mesa_posicao')..remove('tutorial');
-    await montar(t, base);
+    final (_, ev) = await montar(t, base);
     expect(find.text('🛑 Stop'), findsNothing); // stop e alvo agora se marcam arrastando a linha da entrada
-    expect(find.text('🏁 Zerar'), findsNothing);
+    await t.tap(find.byKey(const Key('mesa_zerar')));
+    await t.pump();
+    expect(ev.any((e) => e['evento'] == 'acao' && (e['dados'] as Map?)?['tipo'] == 'encerrar'), isTrue);
     expect(find.byTooltip('Mais ordens'), findsNothing);
   });
 

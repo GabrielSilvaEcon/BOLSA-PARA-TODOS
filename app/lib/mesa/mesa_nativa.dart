@@ -1311,11 +1311,29 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         Row(children: [
           // só o botão que dá para usar aparece (se os dois estão parados, os dois ficam, apagados)
           if (podeComprar || !podeVender)
-            _brilhoExp('comprar', grande(compraZera ? 'ZERAR' : 'COMPRAR', p?['direcao'] == 'alta' ? 'aumenta a posição' : (compraZera ? 'fecha tudo' : 'opere na alta'), _verde, podeComprar,
+            _brilhoExp('comprar', grande('COMPRAR', p?['direcao'] == 'alta' ? 'aumenta a posição' : (compraZera ? 'fecha tudo' : 'opere na alta'), _verde, podeComprar,
                 () => _ordem('alta'), Icons.trending_up_rounded, alvo: 'esc_comprar')),
           if (podeVender || !podeComprar)
-            grande(vendeZera ? 'ZERAR' : 'VENDER', p?['direcao'] == 'baixa' ? 'aumenta a posição' : (vendeZera ? 'fecha tudo' : 'opere na queda'), _verm, podeVender,
+            grande('VENDER', p?['direcao'] == 'baixa' ? 'aumenta a posição' : (vendeZera ? 'fecha tudo' : 'opere na queda'), _verm, podeVender,
                 () => _ordem('baixa'), Icons.trending_down_rounded, alvo: 'esc_vender'),
+          // com posição aberta: sair de tudo num toque, sem precisar acertar a quantidade
+          if (p != null && at)
+            _alvo('esc_zerar', Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: FilledButton(
+                key: const Key('mesa_zerar'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: _ouro,
+                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                ),
+                onPressed: () => _acao({'tipo': 'encerrar'}),
+                child: const Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text('🏁 ZERAR', style: TextStyle(color: Color(0xFF2A1400), fontWeight: FontWeight.w900, fontSize: 16)),
+                  Text('sai de tudo', style: TextStyle(color: Color(0xAA2A1400), fontSize: 11)),
+                ]),
+              ),
+            )),
         ]),
       ]),
     );
