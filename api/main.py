@@ -885,6 +885,18 @@ def _plano_de(q: "Quem") -> str:
         return "gratuito"
 
 
+def _alterar_progresso(q: "Quem", alterar):
+    """Altera o progresso de estudo (XP, jornada, ofensiva) sem perder outra gravação simultânea (banco.alterar_dados).
+    `alterar(progresso)` devolve `(novo_progresso, resultado)`; `novo_progresso=None` = nada a gravar. Devolve o resultado."""
+    def no_doc(dados: dict):
+        novo, resultado = alterar(ED.normalizar(dados.get("edu_progresso")))
+        if novo is None:
+            return None, resultado
+        dados["edu_progresso"] = novo
+        return dados, resultado
+    return banco.alterar_dados(q.ator, q.email, no_doc)
+
+
 def _prog_estudo(q: "Quem"):
     """(dados, progresso de estudo) da conta, para os baús e o escudo de ofensiva."""
     dados = banco.ler_dados(q.ator, q.email) or {}
@@ -993,9 +1005,7 @@ def loja_comprar(c: Compra, q: Quem = Depends(quem)) -> dict:
     r = TC.comprar(q.conta.get("id"), c.pid, c.req[:64], _plano_de(q))
     if r.get("ok") and not r.get("duplicada") and c.pid == "escudo_ofensiva":
         try:
-            dados, p = _prog_estudo(q)
-            dados["edu_progresso"] = JO.registrar_escudo(p)
-            banco.gravar_dados(q.ator, q.email, dados)
+            _alterar_progresso(q, lambda p: (JO.registrar_escudo(p), None))
         except Exception as e:
             banco.registrar_erro("api.escudo", e)
     if not r.get("ok"):
@@ -1508,25 +1518,23 @@ def _pagar_xp(q: Quem, pid: str, info: dict) -> dict:
     uma vez por partida, só nas XP_PARTIDAS_DIA primeiras do dia, nunca TickerCoins. Falha aqui nunca derruba a partida."""
     n = int((info or {}).get("xp") or 0)
     try:
-        a = q.ator
-        dados = banco.ler_dados(a, q.email) or {}
-        p = dict(ED.normalizar(dados.get("edu_progresso")))
-        tx = dict(p.get("trader_xp") or {})
-        if pid in tx:
-            return {"xp": tx[pid]["xp"], "status": "pago"}
-        if n <= 0:
-            return {"xp": 0, "status": "zero"}
-        hoje = JO.hoje().isoformat()
-        if sum(1 for v in tx.values() if v.get("d") == hoje) >= TB.XP_PARTIDAS_DIA:
-            return {"xp": 0, "status": "limite"}
-        j = JO.normalizar_jornada(p.get("jornada"))
-        j["xp"] += n
-        j["xp_dia"][hoje] = int(j["xp_dia"].get(hoje, 0)) + n
-        tx[pid] = {"d": hoje, "xp": n}
-        p["jornada"], p["trader_xp"] = j, tx
-        dados["edu_progresso"] = p
-        banco.gravar_dados(a, q.email, dados)
-        return {"xp": n, "status": "pago"}
+        def pagar(p: dict):
+            p = dict(p)
+            tx = dict(p.get("trader_xp") or {})
+            if pid in tx:
+                return None, {"xp": tx[pid]["xp"], "status": "pago"}
+            if n <= 0:
+                return None, {"xp": 0, "status": "zero"}
+            hoje = JO.hoje().isoformat()
+            if sum(1 for v in tx.values() if v.get("d") == hoje) >= TB.XP_PARTIDAS_DIA:
+                return None, {"xp": 0, "status": "limite"}
+            j = JO.normalizar_jornada(p.get("jornada"))
+            j["xp"] += n
+            j["xp_dia"][hoje] = int(j["xp_dia"].get(hoje, 0)) + n
+            tx[pid] = {"d": hoje, "xp": n}
+            p["jornada"], p["trader_xp"] = j, tx
+            return p, {"xp": n, "status": "pago"}
+        return _alterar_progresso(q, pagar)
     except Exception as e:
         banco.registrar_erro("api.pagar_xp", e)
         return {"xp": 0, "status": "erro"}
@@ -3149,9 +3157,6 @@ def perfil_salvar(f: PerfilEdicao, q: Quem = Depends(quem)) -> dict:
 CHAVE_LICAO = "jor_api|{h}"
 
 
-def _apr_gravar(q: Quem, dados: dict, p: dict) -> None:
-    dados["edu_progresso"] = p
-    banco.gravar_dados(q.ator, q.email, dados)
 
 
 def _apr_ex_tela(ex: dict) -> dict:
@@ -3304,11 +3309,12 @@ def aprender_responder(r: RespostaApr, q: Quem = Depends(quem)) -> dict:
         except Exception as e:
             banco.registrar_erro("api.aprender_nivel", e)
         return {**out, "sessao": None, "exercicio": None, "fim": res}
-    dados, p = _prog_estudo(q)
-    antes = {c["id"] for c in ED.conquistas(p) if c["ok"]}
-    primeira_vez = bool(s2.get("licao")) and not s2.get("revisao") and not s2.get("simulado") and s2["licao"] not in JO._jor(p)["licoes"]
-    p2, res = JO.concluir_sessao(p, s2)
-    _apr_gravar(q, dados, p2)
+    def concluir(p: dict):
+        antes = {c["id"] for c in ED.conquistas(p) if c["ok"]}
+        primeira_vez = bool(s2.get("licao")) and not s2.get("revisao") and not s2.get("simulado") and s2["licao"] not in JO._jor(p)["licoes"]
+        p2, res = JO.concluir_sessao(p, s2)
+        return p2, (p, p2, res, antes, primeira_vez)
+    p, p2, res, antes, primeira_vez = _alterar_progresso(q, concluir)
     try:                                                 # ranking de estudo da semana: só a 1ª conclusão de cada lição pontua
         import estudo_ranking as ER
         pts = ER.pontos(primeira_vez, bool(res.get("perfeita")))
