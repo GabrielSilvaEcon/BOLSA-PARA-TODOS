@@ -669,85 +669,151 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     final acum = (m['total_val'] as num?)?.toDouble() ?? 0;
     return Container(
       key: const Key('mesa_topo'),
-      padding: const EdgeInsets.fromLTRB(2, 6, 8, 6),
-      decoration: const BoxDecoration(color: Color(0xFF0E1438), border: Border(bottom: BorderSide(color: Color(0x334B8BFF)))),
-      child: Row(children: [
-        SizedBox(
-          width: 36,
-          child: IconButton(
-            tooltip: 'Voltar',
-            padding: EdgeInsets.zero,
-            onPressed: () => _envia('voltar'),
-            icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+      height: 112,
+      decoration: const BoxDecoration(
+        // azul do seu lado, vermelho do adversário, escuro no meio
+        gradient: LinearGradient(colors: [Color(0xFF0C2A6E), Color(0xFF070B22), Color(0xFF070B22), Color(0xFF5A0D22)], stops: [0, 0.38, 0.62, 1]),
+        border: Border(bottom: BorderSide(color: Color(0x554B8BFF))),
+      ),
+      child: Stack(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+          child: Row(children: [
+            Expanded(
+              child: _jogadorTopo(
+                key: const Key('mesa_topo_voce'),
+                nome: '${cVoce['nome'] ?? 'Você'}',
+                img: cVoce['avatar_img'],
+                txt: eu != null && multi ? '${eu['txt'] ?? ''}' : moeda(acum, sinal: true),
+                cor: eu != null && multi ? _corPlacar('${eu['cor']}') : (acum > 0 ? _verde : (acum < 0 ? _verm : Colors.white70)),
+                azul: true,
+              ),
+            ),
+            const SizedBox(width: 4),
+            _alvo('esc_relogio', _relogio(d)),
+            const SizedBox(width: 4),
+            Expanded(
+              child: adv == null
+                  ? const SizedBox.shrink()
+                  : _jogadorTopo(
+                      key: const Key('mesa_topo_adv'),
+                      nome: '${cAdv?['nome'] ?? adv['rotulo'] ?? ''}',
+                      img: cAdv?['avatar_img'],
+                      txt: '${adv['txt'] ?? ''}',
+                      cor: _corPlacar('${adv['cor']}'),
+                      azul: false,
+                    ),
+            ),
+          ]),
+        ),
+        // voltar: pequeno, no canto, para não roubar espaço dos jogadores
+        Positioned(
+          left: 0,
+          top: 0,
+          child: SizedBox(
+            width: 30,
+            height: 30,
+            child: IconButton(
+              tooltip: 'Voltar',
+              padding: EdgeInsets.zero,
+              iconSize: 18,
+              onPressed: () => _envia('voltar'),
+              icon: const Icon(Icons.arrow_back_rounded, color: Colors.white70),
+            ),
           ),
         ),
-        Expanded(
-          child: _jogadorTopo(
-            key: const Key('mesa_topo_voce'),
-            nome: '${cVoce['nome'] ?? 'Você'}',
-            img: cVoce['avatar_img'],
-            txt: eu != null && multi ? '${eu['txt'] ?? ''}' : moeda(acum, sinal: true),
-            cor: eu != null && multi ? _corPlacar('${eu['cor']}') : (acum > 0 ? _verde : (acum < 0 ? _verm : Colors.white70)),
-            azul: true,
-          ),
-        ),
-        const SizedBox(width: 6),
-        _alvo('esc_relogio', _relogio(d)),
-        const SizedBox(width: 6),
-        Expanded(
-          child: adv == null
-              ? const SizedBox.shrink()
-              : _jogadorTopo(
-                  key: const Key('mesa_topo_adv'),
-                  nome: '${cAdv?['nome'] ?? adv['rotulo'] ?? ''}',
-                  img: cAdv?['avatar_img'],
-                  txt: '${adv['txt'] ?? ''}',
-                  cor: _corPlacar('${adv['cor']}'),
-                  azul: false,
-                ),
-        ),
-        const SizedBox(width: 30), // equilibra o botão Voltar: o tempo fica no centro da tela
       ]),
     );
   }
 
-  /// Um lado do topo: o avatar redondo (azul você, vermelho o adversário), o nome e o resultado.
+  /// Um lado do topo: o avatar grande num aro brilhante (azul você, vermelho o adversário) com a coroa embaixo,
+  /// o nome e o resultado numa plaquinha com a seta de alta ou de queda.
   Widget _jogadorTopo({Key? key, required String nome, Object? img, required String txt, required Color cor, required bool azul}) {
-    final borda = azul ? _azul : _verm;
-    final foto = Container(
-      width: 38,
-      height: 38,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF141A44), border: Border.all(color: borda, width: 2), boxShadow: [BoxShadow(color: borda.withValues(alpha: 0.5), blurRadius: 8)]),
-      child: ClipOval(child: imagemAvatar(img)),
-    );
-    final textos = Flexible(
-      child: Column(crossAxisAlignment: azul ? CrossAxisAlignment.start : CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
-        Text(nome, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12.5)),
-        if (txt.isNotEmpty) Text(txt, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: cor, fontWeight: FontWeight.w900, fontSize: 12)),
+    final borda = azul ? const Color(0xFF2F8BFF) : const Color(0xFFFF3B5C);
+    final foto = SizedBox(
+      width: 82,
+      height: 90,
+      child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
+        Container(
+          width: 80,
+          height: 80,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: const Color(0xFF141A44),
+            border: Border.all(color: borda, width: 3),
+            boxShadow: [BoxShadow(color: borda.withValues(alpha: 0.75), blurRadius: 16, spreadRadius: 1)],
+          ),
+          child: ClipOval(child: imagemAvatar(img)),
+        ),
+        Positioned(
+          bottom: 0,
+          child: Container(
+            width: 22,
+            height: 18,
+            decoration: ShapeDecoration(
+              color: const Color(0xFF0B1030),
+              shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(6), side: BorderSide(color: borda, width: 1.5)),
+            ),
+            child: const Icon(Icons.workspace_premium_rounded, size: 12, color: Colors.white),
+          ),
+        ),
       ]),
     );
-    return Row(key: key, mainAxisAlignment: azul ? MainAxisAlignment.start : MainAxisAlignment.end, children: azul ? [foto, const SizedBox(width: 6), textos] : [textos, const SizedBox(width: 6), foto]);
+    final positivo = txt.startsWith('+') || (!txt.startsWith('−') && !txt.startsWith('-') && cor == _verde);
+    final negativo = txt.startsWith('−') || txt.startsWith('-');
+    final placa = txt.isEmpty
+        ? const SizedBox.shrink()
+        : Container(
+            margin: const EdgeInsets.only(top: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            decoration: ShapeDecoration(
+              color: const Color(0xCC070B22),
+              shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(8), side: BorderSide(color: cor.withValues(alpha: 0.7), width: 1.2)),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (positivo || negativo) Icon(positivo ? Icons.trending_up_rounded : Icons.trending_down_rounded, color: cor, size: 15),
+              if (positivo || negativo) const SizedBox(width: 3),
+              Flexible(child: Text(txt, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: cor, fontWeight: FontWeight.w900, fontSize: 13.5))),
+            ]),
+          );
+    final textos = Flexible(
+      child: Column(crossAxisAlignment: azul ? CrossAxisAlignment.start : CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
+        Text(nome, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15, shadows: [Shadow(color: Colors.black, blurRadius: 4)])),
+        placa,
+      ]),
+    );
+    return Row(key: key, mainAxisAlignment: azul ? MainAxisAlignment.start : MainAxisAlignment.end, children: azul ? [foto, const SizedBox(width: 5), textos] : [textos, const SizedBox(width: 5), foto]);
   }
 
-  /// Relógio grande no canto (como o "Restante" dos jogos de arena): fica vermelho nos últimos 30 s do replay.
+  /// Relógio no centro do topo: placa dourada octogonal. Fica vermelho nos últimos 30 s do replay.
   Widget _relogio(Map<String, dynamic> d) {
     final seg = (d['seg'] as num?)?.toInt() ?? 0;
     final rep = d['modo'] == 'replay';
     final fim = rep && seg <= 30;
-    final cor = fim ? _verm : _ouro;
-    final rot = rep ? 'Fechamento' : (d['modo'] == 'analise' ? 'Análise' : 'Tempo');
+    final cor = fim ? _verm : const Color(0xFFFFC83C);
+    final rot = d['modo'] == 'analise' ? 'ANÁLISE' : (fim ? 'ÚLTIMOS SEGUNDOS' : 'PARTIDA EM ANDAMENTO');
     return Container(
       key: const Key('mesa_relogio'),
-      padding: const EdgeInsets.fromLTRB(10, 3, 10, 4),
-      decoration: BoxDecoration(
-        color: fim ? const Color(0x33FF4D6D) : const Color(0xFF141A44),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: cor, width: 1.5),
+      width: 112,
+      padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
+      decoration: ShapeDecoration(
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [fim ? const Color(0xFF3A0A18) : const Color(0xFF141A44), const Color(0xFF070B22)]),
+        shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: cor, width: 2.2)),
+        shadows: [BoxShadow(color: cor.withValues(alpha: 0.45), blurRadius: 14)],
       ),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(rot, style: TextStyle(color: cor.withValues(alpha: 0.85), fontSize: 9.5, fontWeight: FontWeight.w800, height: 1.1)),
-        Text('${(seg ~/ 60).toString().padLeft(2, '0')}:${(seg % 60).toString().padLeft(2, '0')}',
-            style: TextStyle(color: fim ? Colors.white : cor, fontWeight: FontWeight.w900, fontSize: 21, height: 1.05, fontFeatures: const [FontFeature.tabularFigures()])),
+        FittedBox(child: Text(rot, style: TextStyle(color: cor, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 0.3, height: 1.1))),
+        Container(height: 1, margin: const EdgeInsets.symmetric(vertical: 3), color: cor.withValues(alpha: 0.4)),
+        FittedBox(
+          child: Text('${(seg ~/ 60).toString().padLeft(2, '0')}:${(seg % 60).toString().padLeft(2, '0')}',
+              style: TextStyle(
+                  color: fim ? Colors.white : cor,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 32,
+                  height: 1.0,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                  shadows: [Shadow(color: cor.withValues(alpha: 0.6), blurRadius: 10), const Shadow(color: Color(0xFF7A4B00), offset: Offset(0, 2))])),
+        ),
       ]),
     );
   }
