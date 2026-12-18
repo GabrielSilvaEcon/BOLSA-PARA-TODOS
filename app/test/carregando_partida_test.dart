@@ -18,13 +18,13 @@ void main() {
     await t.pumpWidget(MaterialApp(home: PartidaTela(api: Lento())));
     await t.pump(const Duration(milliseconds: 500));
     final p1 = int.parse(t.widget<Text>(find.byKey(const Key('carregando_pct'))).data!.replaceAll('%', ''));
-    final d1 = t.widget<Text>(find.textContaining('Dica: ')).data;
+    final d1 = t.widget<Text>(find.textContaining('Dica: ')).textSpan!.toPlainText();
     await t.pump(const Duration(seconds: 3));
     await t.pump(const Duration(milliseconds: 400));
     final p2 = int.parse(t.widget<Text>(find.byKey(const Key('carregando_pct'))).data!.replaceAll('%', ''));
     expect(p2, greaterThan(p1));
     expect(p2, lessThanOrEqualTo(95));
-    expect(t.widget<Text>(find.textContaining('Dica: ').last).data, isNot(d1));
+    expect(t.widget<Text>(find.textContaining('Dica: ').last).textSpan!.toPlainText(), isNot(d1));
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 1));
   });
