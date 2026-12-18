@@ -56,3 +56,26 @@ def test_premium_sem_ts_e_tc_limitado():
     ps = [P.premio(n, "p") for n in range(1, P.NIVEIS + 1)]
     assert all(p["tipo"] != "ts" for p in ps)
     assert sum(p["valor"] for p in ps if p["tipo"] == "tc") < P.PRECO_PREMIUM_TC
+
+
+def test_cofre_vitoria_ate_4_espacos():
+    import baus as B
+    d = {}
+    for i in range(6):
+        B.cofre_vitoria(d, f"p{i}", "comum")
+    assert len(d["slots"]) == B.MAX_COFRES
+    assert not B.cofre_vitoria(d, "p0", "comum")
+    d["slots"].pop(0)
+    assert B.cofre_vitoria(d, "p9", "raro") and not B.cofre_vitoria(d, "p9", "raro")
+    assert B.elegiveis_vitoria(d)[-1]["origem"] == "vitoria"
+
+
+def test_api_cofre_vitoria_abre_e_libera_espaco(cli):
+    import banco
+    from test_api import EU
+    banco.sis_estado_gravar(EU, "cofres_vitoria", {"slots": [{"ref": "x:1", "raridade": "raro"}], "ids": ["x:1"]})
+    lo = cli.get("/loja").json()
+    assert lo["bau"]["ativo"] is False and len(lo["baus"]) == 1
+    r = cli.post("/loja/bau/0").json()
+    assert r["raridade"] == "raro"
+    assert cli.get("/loja").json()["baus"] == []

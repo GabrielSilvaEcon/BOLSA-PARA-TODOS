@@ -5,7 +5,8 @@ from __future__ import annotations
 
 from datetime import date
 
-ORIGENS = ("marco", "semanal")
+ORIGENS = ("marco", "semanal", "vitoria")
+MAX_COFRES = 4                      # espaços de cofre de vitória na tela inicial: com os 4 cheios, a vitória não dá cofre
 DIAS_SEMANA_OFENSIVA = 7
 # raridade do baú de cada marco do passe (1 a 10): quanto mais longe, mais raro
 RARIDADE_MARCO = {1: "comum", 2: "comum", 3: "comum", 4: "raro", 5: "raro", 6: "raro", 7: "epico", 8: "epico", 9: "epico", 10: "lendario"}
@@ -33,3 +34,16 @@ def todos(estado_passe: dict, ofensiva: int, hoje: date) -> list[dict]:
     b = baus_do_passe(estado_passe)
     s = bau_semanal(ofensiva, hoje)
     return b + ([s] if s else [])
+
+
+def cofre_vitoria(doc: dict | None, ref: str, raridade: str) -> bool:
+    """Guarda 1 cofre pela vitória `ref` (uma vez por partida). Com os espaços cheios não guarda. True = ganhou."""
+    if ref in doc.setdefault("ids", []) or len(doc.setdefault("slots", [])) >= MAX_COFRES:
+        return False
+    doc["ids"] = (doc["ids"] + [ref])[-200:]
+    doc["slots"].append({"ref": ref, "raridade": raridade})
+    return True
+
+
+def elegiveis_vitoria(doc: dict | None) -> list[dict]:
+    return [{"origem": "vitoria", "ref": s["ref"], "raridade": s["raridade"], "rotulo": "Cofre da Vitória"} for s in (doc or {}).get("slots", [])]

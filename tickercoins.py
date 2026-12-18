@@ -85,6 +85,7 @@ CFG_PADRAO = {
     "bau_diario": {"ativo": True, "premios": {"comum": {"valor": 3, "peso": 65}, "raro": {"valor": 6, "peso": 25},
                                               "epico": {"valor": 12, "peso": 9}, "lendario": {"valor": 25, "peso": 1}}},
     "bau_marco": {"ativo": True, "premios": {"comum": 4, "raro": 8, "epico": 15, "lendario": 40}},
+    "bau_vitoria": {"ativo": True, "premios": {"comum": 4, "raro": 8, "epico": 15, "lendario": 40}},
     # Cofres pagam T$ (saldo do Trade) em vez de TC, mais 1 item de avatar novo. Valores provisórios para teste (o balanceamento vem no fim).
     "bau_ts": {"ativo": True, "diario": {"comum": 300, "raro": 600, "epico": 1200, "lendario": 2500}, "multiplo_progresso": 10},
     "bau_semanal": {"ativo": True, "premios": {"comum": {"valor": 8, "peso": 55}, "raro": {"valor": 15, "peso": 30},
@@ -475,7 +476,7 @@ def _bau_valido(el: dict) -> tuple[str, str, str | None]:
     o, ref, rar = str((el or {}).get("origem")), str((el or {}).get("ref") or ""), (el or {}).get("raridade")
     if o not in B.ORIGENS or not ref or len(ref) > 40:
         raise ErroTC("Baú inválido.")
-    if o == "marco" and rar not in ("comum", "raro", "epico", "lendario"):
+    if o in ("marco", "vitoria") and rar not in ("comum", "raro", "epico", "lendario"):
         raise ErroTC("Baú inválido.")
     return o, ref, rar
 
@@ -493,7 +494,7 @@ def baus_status(conta_id: str, elegiveis: list[dict]) -> list[dict]:
             o, ref, rar = _bau_valido(el)
         except ErroTC:
             continue
-        if not (cfg.get("bau_" + ("marco" if o == "marco" else "semanal")) or {}).get("ativo"):
+        if not (cfg.get("bau_" + o) or {}).get("ativo"):
             continue
         linha = _por_chave(_chave_bau(conta_id, o, ref)) if conta_id else None
         d = dict(el)
@@ -510,8 +511,8 @@ def abrir_bau(conta_id: str, el: dict, agora: datetime | None = None) -> dict:
     cfg = config()
     if not conta_id:
         raise ErroTC("Baú indisponível.")
-    if o == "marco":
-        b = cfg["bau_marco"]
+    if o in ("marco", "vitoria"):
+        b = cfg["bau_" + o]
         valor = int(b["premios"][rar])
     else:
         b = cfg["bau_semanal"]
@@ -522,7 +523,7 @@ def abrir_bau(conta_id: str, el: dict, agora: datetime | None = None) -> dict:
     if ts_ativo():
         linha = _registrar_bau(conta_id, f"bonus:bau_{o}", f"Baú ({o}) {ref}", _chave_bau(conta_id, o, ref), ref, rar, agora)
         rr = (linha.get("dados") or {}).get("raridade") or rar
-        return {"raridade": rr, "valor": int(linha["delta"]), "ts": ts_do_bau(rr, progresso=True), "novo": not linha.get("duplicado")}
+        return {"raridade": rr, "valor": int(linha["delta"]), "ts": ts_do_bau(rr, progresso=o != "vitoria"), "novo": not linha.get("duplicado")}
     linha = creditar(conta_id, valor, f"bonus:bau_{o}", f"Baú ({o}) {ref}", _chave_bau(conta_id, o, ref), ref, {"raridade": rar}, agora=agora)
     return {"raridade": (linha.get("dados") or {}).get("raridade") or rar, "valor": int(linha["delta"]), "novo": not linha.get("duplicado")}
 

@@ -249,7 +249,7 @@ class _FilaCofresState extends State<FilaCofres> with SingleTickerProviderStateM
     if (!e.pronto) {
       Som.tocar('toque');
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(e.raridade == null ? 'Vença partidas online e conclua lições para ganhar cofres.' : 'O cofre diário renova em ${e.texto}.')));
+          content: Text(e.raridade == null ? 'Vença batalhas para ganhar cofres (até 4 guardados).' : 'O cofre diário renova em ${e.texto}.')));
       return;
     }
     _abrindo = true;
