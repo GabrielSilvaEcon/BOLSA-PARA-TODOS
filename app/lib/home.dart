@@ -1,3 +1,4 @@
+import 'passe_tela.dart';
 import 'visual_batalha.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -410,6 +411,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
                     shadows: const [BoxShadow(color: Color(0xAA3FA2FF), blurRadius: 20)],
                   ),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    item('passe', Icons.workspace_premium_rounded, const Color(0xFFFFC83C), 'Passe de Temporada'),
                     item('setups', Icons.settings_rounded, const Color(0xFF3FC8FF), 'Editar Setups'),
                     if (_home?['saldo_trade'] is num) item('ponte', Icons.account_balance_wallet_rounded, const Color(0xFF2BD26E), 'Trazer da Carteira'),
                     item('mensagens', Icons.chat_rounded, const Color(0xFF5CD6FF), 'Mensagens', aviso: _nMensagens),
@@ -424,6 +426,8 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     );
     if (!mounted || escolha == null) return;
     switch (escolha) {
+      case 'passe':
+        await _abrir(PasseTela(api: widget.api));
       case 'setups':
         await escolherSetups(context, widget.api);   // o mesmo pop-up de cartas do "Adicionar setups"
       case 'ponte':
