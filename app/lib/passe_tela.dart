@@ -85,10 +85,10 @@ class _PasseTelaState extends State<PasseTela> {
         _ => '?',
       };
 
-  IconData _icone(Map p) => switch (p['tipo']) {
-        'ts' => Icons.payments_rounded,
-        'item' => (p['id'] as String).startsWith('velas') ? Icons.candlestick_chart_rounded : Icons.wallpaper_rounded,
-        _ => Icons.face_rounded,
+  String _arte(Map p) => switch (p['tipo']) {
+        'ts' => 'assets/passe/ts.webp',
+        'item' => (p['id'] as String).startsWith('velas') ? 'assets/passe/velas.webp' : 'assets/passe/fundo.webp',
+        _ => 'assets/avatares/aguia_p.webp',
       };
 
   Widget _celula(int n, String t, Map p, bool premium) {
@@ -111,7 +111,7 @@ class _PasseTelaState extends State<PasseTela> {
             Opacity(
               opacity: pego ? 0.35 : 1,
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(_icone(p), color: cor, size: 24),
+                Image.asset(_arte(p), width: 30, height: 30),
                 Text(_rotulo(p), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
               ]),
             ),
@@ -135,7 +135,10 @@ class _PasseTelaState extends State<PasseTela> {
           : Column(children: [
               Container(
                 padding: const EdgeInsets.all(16),
-                decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF2A1A6E), Color(0xFF0E1438)])),
+                decoration: const BoxDecoration(
+                  color: Color(0xFF0E1438),
+                  image: DecorationImage(image: AssetImage('assets/passe/topo.webp'), fit: BoxFit.cover, colorFilter: ColorFilter.mode(Color(0x99000000), BlendMode.darken)),
+                ),
                 child: Column(children: [
                   Row(children: [
                     Text('Nível ${d['nivel']}', key: const Key('passe_nivel'), style: const TextStyle(fontFamily: 'Baloo2', fontSize: 28, fontWeight: FontWeight.w900, color: Colors.white)),
@@ -166,7 +169,11 @@ class _PasseTelaState extends State<PasseTela> {
                       ),
                     )
                   else
-                    const Text('👑 Passe Premium ativo', style: TextStyle(color: _ouro, fontWeight: FontWeight.w900)),
+                    Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Image.asset('assets/passe/premium.webp', width: 44, height: 44),
+                      const SizedBox(width: 8),
+                      const Text('👑 Passe Premium ativo', style: TextStyle(color: _ouro, fontWeight: FontWeight.w900)),
+                    ]),
                 ]),
               ),
               const Padding(

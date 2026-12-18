@@ -543,7 +543,7 @@ class _AberturaCofreState extends State<AberturaCofre> with TickerProviderStateM
                   child: Column(children: [
                     Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                       if (ts > 0)
-                        const Text('T\$', style: TextStyle(fontFamily: 'Baloo2', fontSize: 30, fontWeight: FontWeight.w900, color: Color(0xFF7CFFB2)))
+                        Image.asset('assets/loja/ts.webp', width: 40, height: 40)
                       else
                         Image.asset('assets/loja/tc.webp', width: 40, height: 40),
                       const SizedBox(width: 8),

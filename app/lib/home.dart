@@ -183,13 +183,13 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     double yLat(int i, int n) => g.topoCofres - Ds.e16 - (n - i) * at - (n - 1 - i) * Ds.e8;
     final esquerda = <Widget>[
       TourAlvo(id: 'home_treino', child: _lateral('assets/home2/livro.webp', 'Treino', () => abrirEscola(context, widget.api))),
-      if (_home?['semana'] is Map) _lateral('emoji:📅', 'Semana', () => abrirResumoSemana(context, _home!['semana'] as Map)),
-      KeyedSubtree(key: const Key('home_deck'), child: _lateral('', 'Deck', () => abrirAba(5), simbolo: Icons.style_rounded)),
+      if (_home?['semana'] is Map) _lateral('assets/home2/semana.webp', 'Semana', () => abrirResumoSemana(context, _home!['semana'] as Map)),
+      KeyedSubtree(key: const Key('home_deck'), child: _lateral('assets/home2/deck.webp', 'Deck', () => abrirAba(5))),
     ];
     final direita = <Widget>[
       KeyedSubtree(key: _chaveMais, child: _lateral('assets/home2/mais.webp', 'Mais', _mais, aviso: _nMensagens)),
       KeyedSubtree(key: const Key('home_cla'), child: _lateral('assets/cla/kit_icone_escudo.webp', claLiberado(_nivelAtual) ? 'Clã' : 'Clã 🔒', _tocarCla)),
-      KeyedSubtree(key: const Key('home_liga_atalho'), child: _lateral('', 'Liga', _divisoes, simbolo: Icons.emoji_events_rounded)),
+      KeyedSubtree(key: const Key('home_liga_atalho'), child: _lateral('assets/home2/liga.webp', 'Liga', _divisoes)),
     ];
     final ga = g.util;
     return SingleChildScrollView(
