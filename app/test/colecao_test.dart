@@ -26,7 +26,7 @@ class _Api extends Api {
   Future<Map<String, dynamic>> post(String caminho, [Map<String, dynamic>? corpo]) async {
     chamadas.add('$caminho ${corpo ?? ''}');
     final id = corpo?['id'];
-    if (caminho == '/setups/equipar') eq = {...eq.where((x) => !(x.startsWith('ind_') && '$id'.startsWith('ind_'))), '$id'};
+    if (caminho == '/setups/equipar' && !eq.contains('$id')) eq = {...(eq.length >= 3 ? eq.skip(1) : eq), '$id'};   // deck cheio: sai a mais antiga
     if (caminho == '/setups/desequipar') eq = {...eq}..remove(id);
     if (caminho == '/setups/deck') (deck = corpo!['n'] as int, eq = deck == 0 ? {'martelo', 'setup_classico', 'ind_mm_cruzamento'} : <String>{});
     return get('/setups');
@@ -100,24 +100,24 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     await t.tap(find.byKey(const Key('troca_ind_ifr')));
     await t.pump(const Duration(milliseconds: 400));
-    expect(find.text('Toque em USAR: ela entra no lugar da carta do mesmo tipo.'), findsOneWidget);
+    expect(find.text('Toque em USAR: ela entra no lugar da carta que pisca.'), findsOneWidget);
     await t.tap(find.byKey(const Key('usar_ind_ifr')));
     await t.pump(const Duration(milliseconds: 200));
     await t.pump(const Duration(seconds: 1));
     expect(api.chamadas, contains('/setups/equipar {id: ind_ifr}'));
-    expect(find.byKey(const Key('troca_ind_mm_cruzamento')), findsOneWidget);   // a que saiu voltou para a coleção
+    expect(find.byKey(const Key('troca_martelo')), findsOneWidget);   // a que saiu voltou para a coleção
     expect(t.takeException(), isNull);
 
-    await t.ensureVisible(find.byKey(const Key('deck_candle')));
-    await t.tap(find.byKey(const Key('deck_candle')));
+    await t.ensureVisible(find.byKey(const Key('deck_0')));
+    await t.tap(find.byKey(const Key('deck_0')));
     await t.pump(const Duration(milliseconds: 400));
-    expect(find.byKey(const Key('det_martelo')), findsOneWidget);
-    await t.ensureVisible(find.byKey(const Key('rem_martelo')));
+    expect(find.byKey(const Key('det_setup_classico')), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('rem_setup_classico')));
     await t.pump(const Duration(milliseconds: 300));
-    await t.tap(find.byKey(const Key('rem_martelo')));
+    await t.tap(find.byKey(const Key('rem_setup_classico')));
     await t.pump(const Duration(seconds: 1));
-    expect(api.chamadas.last, '/setups/desequipar {id: martelo}');
-    expect(find.byKey(const Key('deck_vazio_candle')), findsOneWidget);
+    expect(api.chamadas.last, '/setups/desequipar {id: setup_classico}');
+    expect(find.byKey(const Key('deck_vazio_2')), findsOneWidget);   // as outras sobem, o espaço vazio fica no fim
 
     await t.ensureVisible(find.byKey(const Key('deck_n_1')));
     await t.tap(find.byKey(const Key('deck_n_1')));
@@ -137,19 +137,19 @@ void main() {
     await t.pump(const Duration(seconds: 2));
     await t.pump(const Duration(seconds: 2));
     expect(find.byKey(const Key('deck_fixo')), findsOneWidget);
-    final y0 = t.getTopLeft(find.byKey(const Key('deck_candle'))).dy;
+    final y0 = t.getTopLeft(find.byKey(const Key('deck_0'))).dy;
     await t.drag(find.byKey(const Key('troca_ind_ifr')), const Offset(0, -300));
     await t.pump(const Duration(milliseconds: 500));
-    expect(t.getTopLeft(find.byKey(const Key('deck_candle'))).dy, y0);          // a coleção rolou, o deck ficou parado
+    expect(t.getTopLeft(find.byKey(const Key('deck_0'))).dy, y0);          // a coleção rolou, o deck ficou parado
     await t.tap(find.byKey(const Key('sugestao')));                              // IFR (nível 5) é melhor que Cruzamento de Médias (nível 2)
     await t.pump();
     await t.pump(const Duration(seconds: 1));
     await t.pump(const Duration(seconds: 1));
-    expect(api.chamadas, ['/setups/equipar {id: ind_ifr}']);
-    expect(find.byKey(const Key('deck_indicador')), findsOneWidget);
+    expect(api.chamadas, ['/setups/desequipar {id: setup_classico}', '/setups/equipar {id: ind_ifr}']);   // as 3 melhores, de qualquer tipo
+    expect(find.byKey(const Key('deck_2')), findsOneWidget);
     await t.tap(find.byKey(const Key('sugestao')));                              // já está montado: não chama de novo
     await t.pump(const Duration(seconds: 1));
-    expect(api.chamadas.length, 1);
+    expect(api.chamadas.length, 2);
 
     await t.tap(find.byKey(const Key('aba_colecao_1')));
     await t.pump(const Duration(seconds: 2));
@@ -176,9 +176,9 @@ void main() {
     await t.pumpWidget(MaterialApp(home: RepaintBoundary(key: const Key('foto'), child: ColecaoTela(api: _Api()))));
     await t.pump(const Duration(seconds: 2));
     expect(find.text('Deck'), findsOneWidget);
-    expect(find.byKey(const Key('deck_candle')), findsOneWidget);
-    expect(find.byKey(const Key('deck_estrategia')), findsOneWidget);
-    expect(find.byKey(const Key('deck_indicador')), findsOneWidget);
+    expect(find.byKey(const Key('deck_0')), findsOneWidget);
+    expect(find.byKey(const Key('deck_1')), findsOneWidget);
+    expect(find.byKey(const Key('deck_2')), findsOneWidget);
     expect(find.text('3 de 3 cartas equipadas'), findsOneWidget);
     expect(find.text('+6%'), findsOneWidget);                                   // bônus total: níveis 3 + 1 + 2
     expect(find.text('60%'), findsOneWidget);                                   // acerto médio: 3 de 5
@@ -197,7 +197,7 @@ void main() {
     expect(t.takeException(), isNull);
     await _foto(t, 'cartas');
     expect(find.text('Por nível'), findsOneWidget);
-    for (final o in ['Por raridade', 'Perto de subir', 'Por nome']) {
+    for (final o in ['Perto de subir', 'Por nome']) {
       await t.tap(find.byKey(const Key('ordenar')));
       await t.pump(const Duration(milliseconds: 400));
       expect(find.text(o), findsOneWidget);

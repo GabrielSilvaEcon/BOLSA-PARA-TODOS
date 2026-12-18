@@ -18,7 +18,8 @@ const estilosRaridade = <String, (List<Color>, Color, Color, String)>{
   'lendaria': ([Color(0xFFFFF3B8), Color(0xFFFFC93C), Color(0xFFD98200), Color(0xFFFFD76A)], Color(0xFFFFC93C), Color(0xFFFFC93C), 'LENDÁRIA'),
 };
 
-String raridadeDe(Map s) => estilosRaridade.containsKey(s['raridade']) ? '${s['raridade']}' : 'comum';
+/// As cartas de setup não têm raridade: todas usam o mesmo visual.
+String raridadeDe(Map s) => 'comum';
 
 /// Moldura da carta: nas lendárias um brilho arco-íris gira em volta do aro (parado quando o aparelho pede menos animação).
 class _MolduraCarta extends StatefulWidget {
@@ -58,24 +59,6 @@ class _MolduraCartaState extends State<_MolduraCarta> with SingleTickerProviderS
     if (g == null) return CustomPaint(painter: _Moldura(widget.k, widget.raridade, verso: widget.verso, giro: widget.raridade == 'lendaria' ? 0 : null));
     return AnimatedBuilder(animation: g, builder: (_, __) => CustomPaint(painter: _Moldura(widget.k, widget.raridade, verso: widget.verso, giro: g.value)));
   }
-}
-
-/// Selo da raridade, preso na borda de baixo da carta.
-Widget _seloRaridade(double k, String raridade) {
-  final (_, _, cor, nome) = estilosRaridade[raridade]!;
-  return Center(
-    child: Container(
-      key: Key('selo_$raridade'),
-      padding: EdgeInsets.symmetric(horizontal: 9 * k, vertical: 1.5 * k),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0E1236),
-        borderRadius: BorderRadius.circular(8 * k),
-        border: Border.all(color: cor, width: 1.6 * k),
-        boxShadow: [BoxShadow(color: cor.withValues(alpha: .5), blurRadius: 6 * k)],
-      ),
-      child: Text(nome, style: TextStyle(fontSize: 8.5 * k, fontWeight: FontWeight.w900, color: cor, letterSpacing: 1 * k, height: 1.2)),
-    ),
-  );
 }
 
 /// O que vai na caixa de baixo da carta.
@@ -198,6 +181,8 @@ class CartaNova extends StatelessWidget {
             child: Text(tipo, style: TextStyle(fontSize: 8.5 * k, fontWeight: FontWeight.w900, color: const Color(0xFFBFD0FF), letterSpacing: .6 * k)),
           ),
         )),
+        // moldura nova (arte): azul e dourada, por cima do fundo e da janela; a faixa do nome passa por cima dela
+        Positioned.fill(child: IgnorePointer(child: Image.asset('assets/cartas/moldura_setup.webp', fit: BoxFit.fill, errorBuilder: (_, __, ___) => const SizedBox()))),
         // faixa roxa com o nome
         em(6, 226, 294, 278, CustomPaint(
           painter: _Faixa(k),
@@ -225,7 +210,6 @@ class CartaNova extends StatelessWidget {
           if (rodape != null) em(42, 362, 258, 414, _rodape(k, rodape!)),
         ],
         // selo da raridade na borda de baixo
-        em(90, 431, 210, 449, _seloRaridade(k, raridadeDe(setup))),
         // hexágono com o nível
         if (nivel != null) em(-2, -4, 78, 76, CustomPaint(painter: _Hexagono(k), child: Center(child: Padding(padding: EdgeInsets.only(top: 2 * k), child: _Contornado('$nivel', 40 * k))))),
       ]),
@@ -516,7 +500,6 @@ class CartaNovaVerso extends StatelessWidget {
           painter: _Faixa(k),
           child: Padding(padding: EdgeInsets.fromLTRB(nivel != null ? 62 * k : 26 * k, 6 * k, 26 * k, 6 * k), child: FittedBox(fit: BoxFit.scaleDown, child: _Contornado('${setup['nome']}', 24 * k))),
         )),
-        em(90, 431, 210, 449, _seloRaridade(k, raridadeDe(setup))),
         if (nivel != null) em(-2, -4, 78, 76, CustomPaint(painter: _Hexagono(k), child: Center(child: Padding(padding: EdgeInsets.only(top: 2 * k), child: _Contornado('$nivel', 40 * k))))),
         if (largura >= 200) ...[
           em(30, 84, 270, 232, Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [

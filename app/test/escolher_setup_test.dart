@@ -62,18 +62,17 @@ void main() {
     });
   }
 
-  testWidgets('escolha no carrossel: 1 de cada tipo (candle, estratégia, indicador); outro do mesmo tipo troca; Confirmar só com os três', (t) async {
+  testWidgets('escolha no carrossel: 3 cartas de qualquer tipo; cheia, sai a mais antiga; Confirmar só com os três', (t) async {
     await _abre(t, const Size(390, 800));
-    expect(find.text('Escolha 1 de cada tipo'), findsOneWidget);
+    expect(find.text('Escolha 3 cartas'), findsOneWidget);
     await _ate(t, 'Engolfo de Alta');
     await t.tapAt(t.getTopLeft(_carta('Engolfo de Alta')) + const Offset(40, 40));
     await t.pumpAndSettle();
-    expect(find.text('1 / 3'), findsOneWidget);                       // trocou o martelo
+    expect(find.text('2 / 3'), findsOneWidget);                       // somou ao martelo
     await _ate(t, 'Turtle Trading');
     await t.tapAt(t.getTopLeft(_carta('Turtle Trading')) + const Offset(40, 40));
     await t.pumpAndSettle();
-    expect(find.text('2 / 3'), findsOneWidget);
-    expect(find.text('Escolha 1 de cada tipo'), findsOneWidget);
+    expect(find.text('3 / 3'), findsOneWidget);
     await _ate(t, 'IFR');
     await t.tapAt(t.getTopLeft(_carta('IFR')) + const Offset(40, 40));
     await t.pumpAndSettle();

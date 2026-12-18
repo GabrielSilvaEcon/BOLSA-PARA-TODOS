@@ -47,7 +47,7 @@ Future<bool> setupsProntos(BuildContext context, Api api) async {
         SizedBox(width: 10),
         Expanded(child: Text('Escolha seus setups', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900))),
       ]),
-      content: const Text('Para batalhar você precisa equipar 3 cartas: 1 padrão de candle, 1 estratégia e 1 indicador.', style: TextStyle(color: Color(0xFFCFE3FF), height: 1.35)),
+      content: const Text('Para batalhar você precisa equipar 3 cartas no seu deck.', style: TextStyle(color: Color(0xFFCFE3FF), height: 1.35)),
       actions: [
         TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Agora não')),
         FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Adicionar setups')),

@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'animacoes.dart';
 import 'api.dart';
 import 'carta_setup.dart';
-import 'cartas.dart' show coresRaridade, rotulosRaridade;
 
 /// Setups colecionáveis. Tudo vem do servidor (`GET /setups`): a tela só mostra o que a pessoa conquistou e deixa equipar um.
 /// A arte de cada setup mora em assets/setups/<id>/ (o servidor já manda o caminho só quando o arquivo existe); sem arte, entra o
@@ -48,7 +47,7 @@ IconData _iconeDe(String id) => switch (id) {
       _ => Icons.ssid_chart,
     };
 
-Color _corDe(Map s) => (coresRaridade[s['raridade']] ?? coresRaridade['comum']!).$1;
+Color _corDe(Map s) => const Color(0xFF4DA3FF); // sem raridade: todas com a mesma cor
 
 /// Carta do setup: a arte enviada, ou o espaço provisório (marcado) quando ela ainda não existe ou não carrega.
 class SetupCarta extends StatelessWidget {
@@ -81,7 +80,6 @@ Future<void> revelarSetup(BuildContext context, Map<String, dynamic> setup, {Voi
             CartaGirando(setup: setup, largura: 230),
             const SizedBox(height: 10),
             Text('${setup['nome']}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)),
-            Text(rotulosRaridade[setup['raridade']] ?? '', style: TextStyle(color: cor, fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
             const Text('Com esta carta você já pode usar o setup. Equipe em Meus Setups (até 2) para usar nas partidas X1 e solo.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontSize: 12.5)),
             const SizedBox(height: 14),
@@ -289,7 +287,6 @@ class _SetupsTelaState extends State<SetupsTela> {
                 Center(child: CartaGirando(setup: {...s, 'equipado': equipado}, largura: min(340.0, MediaQuery.of(context).size.width - 56), inicialVerso: verso)),
                 const SizedBox(height: 12),
                 Text('${s['nome']}', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 20)),
-                Text(rotulosRaridade[s['raridade']] ?? '', textAlign: TextAlign.center, style: TextStyle(color: _corDe(s), fontWeight: FontWeight.w800)),
                 if ('${s['resumo']}'.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text('${s['resumo']}', style: const TextStyle(color: Colors.white70, height: 1.35))),
                 if ('${s['fonte_regra'] ?? ''}'.isNotEmpty)
                   Padding(padding: const EdgeInsets.only(top: 8), child: Text('${s['fonte_regra']}', style: const TextStyle(color: Colors.white54, fontStyle: FontStyle.italic, fontSize: 11.5, height: 1.3))),
@@ -343,7 +340,6 @@ class _SetupsTelaState extends State<SetupsTela> {
               Row(children: [
                 Flexible(child: Text('${b['nome']}', overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15))),
                 const SizedBox(width: 6),
-                Text(rotulosRaridade[b['raridade']] ?? '', style: TextStyle(color: cor, fontWeight: FontWeight.w800, fontSize: 12)),
               ]),
               const SizedBox(height: 6),
               if (aberto)
@@ -503,11 +499,8 @@ class _EscolhaSetupsState extends State<_EscolhaSetups> {
   int get _limite => ((_d?['limite'] as num?) ?? 3).toInt();
   List<Map<String, dynamic>> get _itens => ((_d?['itens'] as List?) ?? const []).cast<Map>().map((m) => m.cast<String, dynamic>()).toList();
 
-  /// Obrigatório: 1 padrão de candle + 1 estratégia + 1 indicador.
-  bool get _completo {
-    final tipos = {for (final i in _itens) '${i['id']}': tipoCarta(i)};
-    return ['candle', 'estrategia', 'indicador'].every((t) => _sel.where((x) => tipos[x] == t).length == 1);
-  }
+  /// Obrigatório: 3 cartas, de qualquer tipo.
+  bool get _completo => _sel.length == _limite;
 
   bool _segurou = false; // depois de segurar 2 s abre o verso; o toque que vem ao soltar não pode também marcar a carta
 
@@ -540,8 +533,7 @@ class _EscolhaSetupsState extends State<_EscolhaSetups> {
       if (_sel.contains(id)) {
         _sel.remove(id);
       } else {
-        final tipo = tipoCarta(s);
-        _sel.removeWhere((x) => _itens.any((i) => '${i['id']}' == x && tipoCarta(i) == tipo));   // 1 de cada tipo: escolher outro do mesmo tipo troca o anterior
+        if (_sel.length >= _limite) _sel.remove(_sel.first);   // cheio: a escolhida mais antiga sai
         _sel.add(id);
       }
     });
@@ -711,7 +703,7 @@ class _EscolhaSetupsState extends State<_EscolhaSetups> {
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             _salvando ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.settings_rounded, color: Colors.white, size: 28),
             const SizedBox(width: 10),
-            Flexible(child: Text(_completo ? 'Confirmar Setups' : 'Escolha 1 de cada tipo', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white))),
+            Flexible(child: Text(_completo ? 'Confirmar Setups' : 'Escolha 3 cartas', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white))),
             const SizedBox(width: 8),
             const Icon(Icons.chevron_right_rounded, color: Colors.white),
           ]),
@@ -731,8 +723,7 @@ class _CartaEscolha extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final roxo = setup['raridade'] == 'epica' || setup['raridade'] == 'lendaria';
-    final cor = marcado ? const Color(0xFF2EE59D) : (roxo ? const Color(0xFF9B6BFF) : _hex((setup['cores'] as Map?)?['principal']));
+    final cor = marcado ? const Color(0xFF2EE59D) : _hex((setup['cores'] as Map?)?['principal']);
     return GestureDetector(
       onTap: aoTocar,
       behavior: HitTestBehavior.opaque,

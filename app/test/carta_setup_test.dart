@@ -75,16 +75,6 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('cada raridade ganha o seu selo; sem raridade conhecida vira comum', (t) async {
-    for (final r in ['comum', 'rara', 'epica', 'lendaria']) {
-      await _mostra(t, CartaSetup(setup: _setup('engolfo_alta', rar: r), largura: 300));
-      expect(find.byKey(Key('selo_$r')), findsOneWidget, reason: r);
-    }
-    await _mostra(t, CartaSetup(setup: _setup('engolfo_alta', rar: 'xyz'), largura: 300, verso: true));
-    expect(find.byKey(const Key('selo_comum')), findsOneWidget);
-    expect(t.takeException(), isNull);
-  });
-
   testWidgets('sem ativações ainda: zeros e traço, sem inventar acerto', (t) async {
     final s = _setup('martelo')..['estatisticas'] = {'ativacoes': 0, 'entradas': 0, 'taxa': null, 'retorno_medio': null, 'lucro_total': null, 'melhor_entrada': null};
     await _mostra(t, CartaSetup(setup: s, largura: 300, verso: true));
