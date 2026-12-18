@@ -33,6 +33,12 @@ import 'escola/escola.dart';
 ///   4. lista (Cenário, Torneio, Carteira, Missões, Loja), a liga no centro (escudo com louros, faixa da divisão, troféus e barra)
 ///      e, à direita, Mercado em Alta/Baixa e a melhor nota do Desafio
 /// Dados: `GET /eu` e `GET /home` (indicadores, missões, cenário, desafio, troféus, torneio e pedidos de amizade).
+/// Nível em que o Clã abre (o jogador novo conhece primeiro o treino, a batalha e as lições).
+const nivelCla = 5;
+
+/// Clã liberado para este nível? Sem nível conhecido (carregando), libera.
+bool claLiberado(int? nivel) => nivel == null || nivel >= nivelCla;
+
 class HomeTela extends StatefulWidget {
   const HomeTela({super.key, required this.api});
   final Api api;
@@ -179,7 +185,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     ];
     final direita = <Widget>[
       KeyedSubtree(key: _chaveMais, child: _lateral('assets/home2/mais.webp', 'Mais', _mais, aviso: _nMensagens)),
-      _lateral('assets/cla/kit_icone_escudo.webp', 'Clã', () => _abrir(ClaInicio(api: widget.api))),
+      KeyedSubtree(key: const Key('home_cla'), child: _lateral('assets/cla/kit_icone_escudo.webp', claLiberado(_nivelAtual) ? 'Clã' : 'Clã 🔒', _tocarCla)),
       KeyedSubtree(key: const Key('home_liga_atalho'), child: _lateral('', 'Liga', _divisoes, simbolo: Icons.emoji_events_rounded)),
     ];
     final ga = g.util;
@@ -238,6 +244,21 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
   }
 
   /// Botão quadrado da lateral: moldura neon, ícone e nome embaixo.
+  /// Nível da conta (do `/eu`); sem leitura ainda, null (não bloqueia nada enquanto carrega).
+  int? get _nivelAtual => ((_eu?['nivel'] as Map?)?['nivel'] as num?)?.toInt();
+
+  void _tocarCla() {
+    final n = _nivelAtual;
+    if (claLiberado(n)) {
+      _abrir(ClaInicio(api: widget.api));
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      key: const Key('cla_bloqueado'),
+      content: Text('🔒 O Clã abre no nível $nivelCla. Faltam ${nivelCla - (n ?? 0)}: jogue batalhas e faça lições para subir!'),
+    ));
+  }
+
   Widget _lateral(String icone, String rotulo, VoidCallback f, {int aviso = 0, IconData? simbolo}) => Pressionavel(
         aoTocar: f,
         brilho: const Color(0xFF8FE3FF),
