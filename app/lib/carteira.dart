@@ -405,7 +405,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             alignment: Alignment.centerLeft,
             decoration: caixa,
-            child: const Row(children: [Icon(Icons.format_list_bulleted_rounded, color: _branco, size: 22), SizedBox(width: 8), Text('Meus Ativos', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: _branco))]),
+            child: const Row(children: [Icon(Icons.format_list_bulleted_rounded, color: _branco, size: 22), SizedBox(width: 8), Flexible(child: Text('Meus Ativos', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: _branco)))]),
           ),
         ),
         const SizedBox(width: 6),
