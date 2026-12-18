@@ -656,7 +656,8 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
             child: GestureDetector(
               key: Key('card_$i'),
               onTap: () { i == _pag ? abrir() : _pc.animateToPage(i, duration: const Duration(milliseconds: 280), curve: Curves.easeOut); },
-              child: Moldura(roxa: i != 1, child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: 250, child: filho))),
+              // o card mantém o formato da moldura (não estica no tablet) e o conteúdo encolhe para caber dentro dela
+              child: Center(child: AspectRatio(aspectRatio: 0.7, child: Moldura(roxa: i != 1, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: 250, child: filho)))))),
             ),
           );
         },
@@ -775,7 +776,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
         body: Stack(children: [
           const Positioned.fill(child: Image(image: AssetImage('assets/resultado/arena.webp'), fit: BoxFit.cover, alignment: Alignment.topCenter)),
           SafeArea(
-            child: LayoutBuilder(builder: (ctx, c) {
+            child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: LayoutBuilder(builder: (ctx, c) {   // no tablet a tela fica com a largura de um celular, centralizada
               final h = c.maxHeight, w = c.maxWidth;
               return Column(children: [
                 SizedBox(height: h * 0.135),
@@ -853,7 +854,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                   ),
                 ),
               ]);
-            }),
+            }))),
           ),
           if ((r.estado == 'vitoria' || (r.bruto ?? r.pnl ?? 0) > 0) && _animar) const Positioned.fill(child: ConfeteLeve()),   // ganhou dinheiro: a festa é aqui, no resultado
           Positioned(
