@@ -1,4 +1,5 @@
 import 'escudo.dart' show Escudo;
+import 'conquistas_batalha.dart' show abrirConquistasBatalha;
 import 'passe_tela.dart';
 import 'visual_batalha.dart';
 import 'dart:async';
@@ -185,6 +186,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     final esquerda = <Widget>[
       TourAlvo(id: 'home_treino', child: _lateral('assets/home2/livro.webp', 'Treino', () => abrirEscola(context, widget.api))),
       if (_home?['semana'] is Map) _lateral('assets/home2/semana.webp', 'Semana', () => abrirResumoSemana(context, _home!['semana'] as Map)),
+      KeyedSubtree(key: const Key('home_conquistas'), child: _lateral('assets/home/ic_trofeu.webp', 'Conquistas', () => abrirConquistasBatalha(context, widget.api))),
       KeyedSubtree(key: const Key('home_deck'), child: _lateral('assets/home2/deck.webp', 'Deck', () => abrirAba(5))),
     ];
     final direita = <Widget>[

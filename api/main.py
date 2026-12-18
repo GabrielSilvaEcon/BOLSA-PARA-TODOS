@@ -1334,12 +1334,118 @@ def _trof_registrar(q: "Quem", jogo: str, pid: str, adversarios: list[str], plac
         res_txt = "vitoria" if placar > 0.5 else ("empate" if placar == 0.5 else "derrota")
         passe = _passe_somar(q, f"{jogo}:{pid}", res_txt)
         cofre = _cofre_vitoria(q, f"{jogo}:{pid}") if res_txt == "vitoria" else None
+        _cb_registrar(q, f"{jogo}:{pid}", res_txt, int(depois["nivel"]))
         doc["ult"] = {"jogo": jogo, "id": str(pid), "delta": d, "fragmentos": frag, "passe": passe, "cofre": cofre, "t": doc[jogo]["t"], "divisao": depois["nome"], "dv": depois,
                       "resultado": "vitoria" if placar > 0.5 else ("empate" if placar == 0.5 else "derrota"),
                       "subiu": depois["nivel"] > antes["nivel"], "caiu": depois["nivel"] < antes["nivel"], "revanche": rev}
         banco.sis_estado_gravar(q.email, CHAVE_TROFEUS, doc)
     except Exception as e:
         banco.registrar_erro("api.trofeus", e)
+
+
+# ------------------------------------------------------------------ conquistas das batalhas (medalhas, missões do dia, vitrine)
+CHAVE_CB = "conquistas_batalha"
+
+
+def _cb_hoje() -> str:
+    return _agora_brt().date().isoformat()
+
+
+def _cb_doc(email: str) -> dict:
+    import conquistas_batalha as CB
+    return CB.sanear(banco.sis_estado_ler(email, CHAVE_CB), _cb_hoje())
+
+
+def _cb_registrar(q: "Quem", pid: str, resultado: str, nivel_liga: int) -> None:
+    """Conta a partida nas medalhas e missões (uma vez por partida). Se falhar, a partida continua valendo."""
+    import conquistas_batalha as CB
+    try:
+        doc = _cb_doc(q.email)
+        if CB.registrar(doc, pid, resultado, nivel_liga, _cb_hoje()):
+            banco.sis_estado_gravar(q.email, CHAVE_CB, doc)
+    except Exception as e:
+        banco.registrar_erro("api.conquistas_batalha", e)
+
+
+@app.get("/batalha/conquistas")
+def cb_tela(q: Quem = Depends(quem)) -> dict:
+    import conquistas_batalha as CB
+    return CB.tela(_cb_doc(q.email))
+
+
+class CbMedalhaIn(BaseModel):
+    id: str
+    nivel: str
+
+
+@app.post("/batalha/conquistas/resgatar")
+def cb_resgatar(corpo: CbMedalhaIn, q: Quem = Depends(quem)) -> dict:
+    """Prêmio de um nível de medalha (uma vez): T$ no saldo do Trade ou fragmentos de setup (sem nada a liberar, vira T$)."""
+    import conquistas_batalha as CB
+    import trader_carteira as TCA
+    doc = _cb_doc(q.email)
+    ok, msg = CB.pode_resgatar(doc, corpo.id, corpo.nivel)
+    if not ok:
+        raise HTTPException(400, msg)
+    pr = CB.premio(corpo.nivel)
+    ref = f"medalha:{corpo.id}:{corpo.nivel}"
+    out = {"tipo": pr["tipo"], "valor": pr["valor"]}
+    if pr["tipo"] == "fragmentos":
+        import setups_dados as SD
+        fr = (SD.recompensa_bau(q.email, ref, "medalha", int(pr["valor"])) or {}).get("fragmentos")
+        if fr:
+            out["nome"] = fr.get("nome")
+        else:
+            pr = out = {"tipo": "ts", "valor": 800}
+    if pr["tipo"] == "ts":
+        TCA.lancar_trade(q.email, ref, float(pr["valor"]))
+    doc["resg"].append(f"{corpo.id}:{corpo.nivel}")
+    banco.sis_estado_gravar(q.email, CHAVE_CB, doc)
+    return {**out, "conquistas": CB.tela(doc)}
+
+
+class CbMissaoIn(BaseModel):
+    id: str
+
+
+@app.post("/batalha/missoes/resgatar")
+def cb_missao(corpo: CbMissaoIn, q: Quem = Depends(quem)) -> dict:
+    """Missão do dia cumprida: pontos extras do Ticker Pass (uma vez por dia)."""
+    import conquistas_batalha as CB
+    import passe_batalha as PS
+    doc = _cb_doc(q.email)
+    ok, msg = CB.missao_ok(doc, corpo.id)
+    if not ok:
+        raise HTTPException(400, msg)
+    pts = CB.pts_missao(corpo.id)
+    ps = _passe_doc(q)
+    ps["pts"] = int(ps.get("pts") or 0) + pts
+    banco.sis_estado_gravar(q.email, CHAVE_PASSE, ps)
+    doc["dia"]["resg"].append(corpo.id)
+    banco.sis_estado_gravar(q.email, CHAVE_CB, doc)
+    return {"pts": pts, "nivel_passe": PS.nivel(ps["pts"]), "conquistas": CB.tela(doc)}
+
+
+class CbVitrineIn(BaseModel):
+    ids: list[str]
+
+
+@app.post("/batalha/vitrine")
+def cb_vitrine(corpo: CbVitrineIn, q: Quem = Depends(quem)) -> dict:
+    """Até 3 medalhas alcançadas para mostrar no perfil e no confronto."""
+    import conquistas_batalha as CB
+    doc = _cb_doc(q.email)
+    v = CB.definir_vitrine(doc, corpo.ids[:10])
+    banco.sis_estado_gravar(q.email, CHAVE_CB, doc)
+    return {"vitrine": v, "publica": CB.vitrine_publica(doc)}
+
+
+def _cb_vitrine_de(email: str) -> list:
+    try:
+        import conquistas_batalha as CB
+        return CB.vitrine_publica(_cb_doc(email))
+    except Exception:
+        return []
 
 
 # ------------------------------------------------------------------ passe de temporada (passe.py): mesma temporada dos troféus
@@ -2243,7 +2349,8 @@ def _lado_confronto(email: str, bots: dict) -> dict:
             nome, av = "Jogador", ""
         t = int(_trof_doc(email)["trade"]["t"])
     dv = TF.divisao(t)
-    return {"nome": nome, "avatar_img": av, "trofeus": t, "divisao": {k: dv[k] for k in ("id", "nome", "cor", "nivel")}}
+    return {"nome": nome, "avatar_img": av, "trofeus": t, "divisao": {k: dv[k] for k in ("id", "nome", "cor", "nivel")},
+            "vitrine": [] if email in bots else _cb_vitrine_de(email)}
 
 
 @app.get("/trade/salas/{pid}/confronto")
@@ -3192,6 +3299,7 @@ def _perfil_meu(q: Quem) -> dict:
             "nivel": ne, "titulo": prog["titulo"], "xp": prog["xp"], "ofensiva": ofensiva, "licoes": licoes, "moedas": moedas, "patrimonio": pat,
             "ranking": _ranking_da_casa(a, q.email), "jogos": PF.jogos(placar, rt, rk), "estat": J.estatisticas(placar), "desempenho": J.desempenho(placar),
             "conquistas": {"ok": prog["conquistas"], "total": prog["conquistas_total"], "medalhas": prog["medalhas"]},
+            "vitrine": _cb_vitrine_de(q.email),
             "privacidade": doc["privacidade"], "moldura": _pf_loja(q, "moldura", ativos_loja, eq_loja), "tema": _pf_loja(q, "tema", ativos_loja, eq_loja),
             "opcoes": {"visivel": PF.VISIVEL, "pedidos": PF.PEDIDOS}}
 
