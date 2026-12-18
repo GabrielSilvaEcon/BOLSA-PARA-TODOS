@@ -44,18 +44,36 @@ const passosTour = <PassoTour>[
     secao: true,
     titulo: 'Bem-vindo, caçador!',
     texto: 'Eu sou o Hunter. Aqui você aprende a investir jogando, com dinheiro virtual: sem risco nenhum.\n\n'
-        'Vamos fazer o seu primeiro dia juntos: aprender, analisar, comprar e jogar. Leva uns 5 minutos e vale até 100 Ticker Coins!',
+        'Vamos fazer o seu primeiro dia juntos: treinar, batalhar, aprender e investir. Leva uns 5 minutos e vale até 100 Ticker Coins!',
     botao: 'Bora!',
   ),
   PassoTour(alvo: 'cab_moedas', titulo: 'Ticker Coins (TC)', texto: 'As moedas do jogo. Você ganha TC com lições, missões e partidas, e troca por itens na Loja.'),
-  PassoTour(alvo: 'home_liga', titulo: 'Seu perfil', texto: 'Toque no seu avatar para ver seu perfil e sua liga. Partidas online valem troféus: vitória dá +30, derrota tira −20. Ao entrar numa liga, você não cai mais dela. Suba de liga: Bronze, Prata, Ouro... até Lenda!'),
-  PassoTour(alvo: 'home_rank', titulo: 'Ranking do Trade Battle', texto: 'Veja sua liga, seus troféus e sua posição no ranking do Trade Battle.'),
+  // 1 · Treino: a Escola do Caçador (lê o gráfico e faz uma partida guiada, com dinheiro de mentira). Ela avisa 'partida' no fim ou ao pular.
+  PassoTour(
+    secao: true,
+    alvo: 'home_treino',
+    evento: 'partida',
+    marco: 'jogar',
+    espera: 'Termine o treino para continuar o tour',
+    titulo: '1 · Treino',
+    texto: 'Primeiro, o treino: em poucos minutos você aprende a ler o gráfico e faz uma partida guiada. Toque em Treino.',
+  ),
+  PassoTour(titulo: 'Mandou bem!', texto: 'Treino feito! Agora você já sabe comprar, vender e se proteger com o stop.'),
+  // 2 · Batalha: só mostra onde fica (a partida online fica para quando o jogador quiser).
+  PassoTour(
+    secao: true,
+    alvo: 'home_trade',
+    titulo: '2 · Batalha',
+    texto: 'Este é o botão mais importante: BATALHA. Você enfrenta outro caçador no mesmo gráfico real. Quem lucrar mais vence.',
+  ),
+  PassoTour(alvo: 'home_liga', titulo: 'Troféus e liga', texto: 'Batalhas online valem troféus: vitória dá +30, derrota tira −20. Ao entrar numa liga, você não cai mais dela. Suba de Bronze até Lenda!'),
+  // 3 · Aprender
   PassoTour(
     secao: true,
     alvo: 'nav_2',
     evento: 'aba_2',
-    titulo: '1 · Aprender',
-    texto: 'Todo bom investidor começa estudando. Toque em Aprender.',
+    titulo: '3 · Aprender',
+    texto: 'Quem estuda vence mais batalhas. Toque em Aprender.',
   ),
   PassoTour(
     alvo: 'area_financas',
@@ -71,8 +89,9 @@ const passosTour = <PassoTour>[
     titulo: 'Sua primeira lição',
     texto: 'Lições curtas, de 2 minutos. Toque nela e depois em Começar. Eu espero você terminar!',
   ),
-  PassoTour(titulo: 'Mandou bem!', texto: 'Primeira lição feita! Agora vamos usar o que você aprendeu para analisar uma empresa de verdade.'),
-  PassoTour(secao: true, evento: 'aba_0', titulo: '2 · Analisar', texto: 'Volte ao Início (botão voltar do celular).'),
+  PassoTour(titulo: 'Mandou bem!', texto: 'Primeira lição feita! Por último, o modo investidor: analisar uma empresa e montar a sua carteira.'),
+  // 4 · Mercado (modo investidor): Análise e Carteira
+  PassoTour(secao: true, evento: 'aba_0', titulo: '4 · Mercado', texto: 'Volte ao Início (botão voltar do celular).'),
   PassoTour(alvo: 'home_mercado', evento: 'tela_mercado', titulo: 'O Mercado', texto: 'Aqui ficam as ações da bolsa e as criptomoedas, com dados reais. Toque para abrir.'),
   PassoTour(alvo: 'mercado_acao', evento: 'tela_acao', titulo: 'Escolha uma empresa', texto: 'Toque nesta empresa para ver a análise completa dela.'),
   PassoTour(
@@ -87,8 +106,7 @@ const passosTour = <PassoTour>[
     texto: 'Lucro, dívidas e dividendos explicados em palavras simples. Mais abaixo ficam o preço justo e os indicadores (P/L, ROE...) para quem quer ir fundo.',
   ),
   PassoTour(titulo: 'Analisou? Hora de comprar!', texto: 'Você tem um capital virtual na Carteira para montar a sua carteira de investimentos.'),
-  PassoTour(secao: true, evento: 'aba_0', titulo: '3 · Comprar', texto: 'Volte ao Início (botão voltar do celular).'),
-  PassoTour(alvo: 'home_carteira', evento: 'tela_carteira', titulo: 'Sua Carteira', texto: 'No botão Mercado ficam a sua Carteira (dinheiro virtual e investimentos) e a Análise de ativos. Toque para abrir.'),
+  PassoTour(alvo: 'home_carteira', evento: 'tela_carteira', titulo: 'Sua Carteira', texto: 'No botão Mercado do menu fica a sua Carteira: dinheiro virtual e investimentos. Toque para abrir.'),
   PassoTour(
     alvo: 'cart_comprar',
     evento: 'compra',
@@ -98,27 +116,11 @@ const passosTour = <PassoTour>[
     texto:
         'Se a carteira ainda não estiver ativa, escolha um apelido e toque em Participar. Depois toque em Comprar, digite o código da ação (por exemplo PETR4) e a quantidade. É dinheiro virtual: pode testar sem medo!',
   ),
-  PassoTour(titulo: 'Você é investidor!', texto: 'A sua carteira segue o mercado de verdade, dia após dia. Agora, a parte mais divertida: jogar.'),
-  PassoTour(secao: true, evento: 'aba_0', titulo: '4 · Jogar', texto: 'Volte ao Início (botão voltar do celular).'),
-  PassoTour(
-    alvo: 'home_trade',
-    evento: 'tela_trade',
-    titulo: 'Trade Battle',
-    texto: 'Você opera um gráfico real, comprando e vendendo no tempo certo, e disputa com outros jogadores. Toque para entrar.',
-  ),
-  PassoTour(
-    alvo: 'trade_solo',
-    evento: 'partida',
-    marco: 'jogar',
-    espera: 'Termine a partida de treino para concluir o tour',
-    titulo: 'Partida de treino',
-    texto: 'Já deixei a duração Rápida escolhida. Toque em Jogar Solo: compre quando achar que vai subir e venda antes de cair!',
-  ),
   PassoTour(
     secao: true,
     marco: 'fim',
     titulo: 'Primeiro dia concluído!',
-    texto: 'Você aprendeu, analisou, comprou e jogou: já é um caçador de verdade! Aqui vão +50 TC de presente.\n\n'
+    texto: 'Você treinou, aprendeu, analisou e investiu: já é um caçador de verdade! Aqui vão +50 TC de presente.\n\n'
         'Volte todo dia: missões, ranking e novas lições. Boa caçada!',
     botao: 'Concluir',
   ),

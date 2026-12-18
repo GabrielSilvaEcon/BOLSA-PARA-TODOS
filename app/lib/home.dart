@@ -173,7 +173,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     final at = g.atalho;
     double yLat(int i, int n) => g.topoCofres - Ds.e16 - (n - i) * at - (n - 1 - i) * Ds.e8;
     final esquerda = <Widget>[
-      _lateral('assets/home2/livro.webp', 'Treino', () => abrirEscola(context, widget.api)),
+      TourAlvo(id: 'home_treino', child: _lateral('assets/home2/livro.webp', 'Treino', () => abrirEscola(context, widget.api))),
       if (_home?['semana'] is Map) _lateral('emoji:📅', 'Semana', () => abrirResumoSemana(context, _home!['semana'] as Map)),
       KeyedSubtree(key: const Key('home_deck'), child: _lateral('', 'Deck', () => abrirAba(5), simbolo: Icons.style_rounded)),
     ];
