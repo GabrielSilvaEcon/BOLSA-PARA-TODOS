@@ -183,12 +183,7 @@ Future<void> revelarFragmentos(BuildContext context, Map f) {
             duration: const Duration(milliseconds: 600),
             curve: Curves.elasticOut,
             builder: (_, v, ch) => Transform.scale(scale: v, child: ch),
-            child: Container(
-              width: 74,
-              height: 74,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF1B2B55), border: Border.all(color: const Color(0xFFFFC93C), width: 2), boxShadow: const [BoxShadow(color: Color(0x88FFC93C), blurRadius: 18)]),
-              child: Icon(_iconeDe(id), color: Colors.white, size: 38),
-            ),
+            child: Image.asset(liberou ? 'assets/efeitos/setup_liberado.webp' : subiu ? 'assets/efeitos/nivel.webp' : 'assets/efeitos/fragmentos.webp', key: const Key('frag_arte'), height: 120),
           ),
           const SizedBox(height: 10),
           Text('${f['nome'] ?? id}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)),

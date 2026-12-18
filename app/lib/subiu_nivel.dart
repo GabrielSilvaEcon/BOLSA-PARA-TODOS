@@ -83,6 +83,7 @@ class _SubiuNivelState extends State<SubiuNivel> with TickerProviderStateMixin {
               ),
             ),
             Column(mainAxisSize: MainAxisSize.min, children: [
+              Opacity(opacity: textos, child: Transform.scale(scale: .6 + .4 * textos, child: Image.asset('assets/efeitos/nivel.webp', height: 90))),
               Opacity(
                 opacity: textos,
                 child: Transform.translate(

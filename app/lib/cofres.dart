@@ -530,7 +530,7 @@ class _AberturaCofreState extends State<AberturaCofre> with TickerProviderStateM
                         opacity: (1 - abre).clamp(0.0, 1.0),
                         child: Transform.rotate(angle: math.sin(disco) * 0.03 + alav * 0.04, child: Image.asset(arteCofre(widget.raridade), fit: BoxFit.contain)),
                       ),
-                      if (abre > 0) Opacity(opacity: abre.clamp(0.0, 1.0), child: Image.asset('assets/cofre/aberto.webp', fit: BoxFit.contain)),
+                      if (abre > 0) Opacity(opacity: abre.clamp(0.0, 1.0), child: Image.asset('assets/cofre/aberto_${const {'diario', 'comum', 'raro', 'epico', 'lendario'}.contains(widget.raridade) ? widget.raridade : 'comum'}.webp', fit: BoxFit.contain)),
                     ]),
                   ),
                 ),
