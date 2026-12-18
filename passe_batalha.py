@@ -15,7 +15,7 @@ PRECO_PREMIUM_TC = 600
 IDS_MAX = 300
 
 # itens cosméticos da trilha premium, na ordem dos níveis pares (2, 4, ...); níveis 18 e 20: item de avatar épico/lendário
-_ITENS_PREMIUM = ["velas_retro", "fbat_floresta", "velas_gelo", "fbat_cidade", "velas_neon", "fbat_espaco", "velas_ouro", "fbat_vulcao"]
+_ITENS_PREMIUM = ["velas_retro", "fbat_cidade", "velas_gelo", "fbat_espaco", "velas_neon", "fbat_wallstreet", "velas_ouro", "fbat_vulcao"]
 
 
 def vazio(temp: str) -> dict:

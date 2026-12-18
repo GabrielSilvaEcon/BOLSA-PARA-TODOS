@@ -11,5 +11,6 @@ void main() {
     final p = VisualBatalha.de({'velas': null, 'fundo': null});
     expect(p.alta, isNull);
     expect(p.fundoDe, isNull);
+    expect(VisualBatalha.de({'fundo': {'de': '#000000', 'para': '#000000', 'img': 'fbat_arena'}}).imagem, 'assets/batalha/fbat_arena.webp');
   });
 }

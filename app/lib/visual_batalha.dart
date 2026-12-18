@@ -4,8 +4,11 @@ import 'api.dart';
 
 /// O visual da batalha que o jogador equipou na Loja: cor dos candles e fundo do gráfico. Só aparência.
 class VisualBatalha {
-  const VisualBatalha({this.alta, this.baixa, this.fundoDe, this.fundoPara});
+  const VisualBatalha({this.alta, this.baixa, this.fundoDe, this.fundoPara, this.imagem});
   final Color? alta, baixa, fundoDe, fundoPara;
+
+  /// Arte do fundo (assets/batalha/<img>.webp), quando o fundo tem uma.
+  final String? imagem;
 
   static Color? _cor(dynamic s) {
     final t = '${s ?? ''}'.replaceAll('#', '');
@@ -15,7 +18,7 @@ class VisualBatalha {
 
   factory VisualBatalha.de(Map? m) {
     final v = m?['velas'] as Map?, f = m?['fundo'] as Map?;
-    return VisualBatalha(alta: _cor(v?['alta']), baixa: _cor(v?['baixa']), fundoDe: _cor(f?['de']), fundoPara: _cor(f?['para']));
+    return VisualBatalha(alta: _cor(v?['alta']), baixa: _cor(v?['baixa']), fundoDe: _cor(f?['de']), fundoPara: _cor(f?['para']), imagem: f?['img'] is String ? 'assets/batalha/${f!['img']}.webp' : null);
   }
 }
 

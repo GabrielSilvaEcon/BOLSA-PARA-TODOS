@@ -554,7 +554,11 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     final vis = visualBatalha.value;
     return DecoratedBox(
       decoration: vis.fundoDe != null && vis.fundoPara != null
-          ? BoxDecoration(gradient: LinearGradient(colors: [vis.fundoDe!, vis.fundoPara!], begin: Alignment.topCenter, end: Alignment.bottomCenter))
+          ? BoxDecoration(
+              gradient: LinearGradient(colors: [vis.fundoDe!, vis.fundoPara!], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+              // a arte fica escurecida para os candles continuarem fáceis de ler
+              image: vis.imagem == null ? null : DecorationImage(image: AssetImage(vis.imagem!), fit: BoxFit.cover, colorFilter: const ColorFilter.mode(Color(0x8C000000), BlendMode.darken)),
+            )
           : const BoxDecoration(color: _fundo),
       child: Stack(children: [
         Column(children: [

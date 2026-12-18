@@ -643,6 +643,7 @@ class _Previa extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: cor, width: 2),
             gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [_cor(p['de']), _cor(p['para'])]),
+            image: p['img'] is String ? DecorationImage(image: AssetImage('assets/batalha/${p['img']}.webp'), fit: BoxFit.cover) : null,
           ),
         );
       case 'efeito':
