@@ -771,6 +771,50 @@ def gravar_dados(ator: Ator | None, email: str, dados: dict) -> None:
                     "dados=excluded.dados, atualizado=excluded.atualizado", (ator.email, txt, agora))
 
 
+class ConflitoDados(ErroBanco):
+    """Muitas gravações ao mesmo tempo nos dados da conta: nem a última tentativa conseguiu gravar."""
+
+
+def _marca_dados(anterior: str | None) -> str:
+    """Marca de versão da linha de perfis (coluna `atualizado`): data/hora UTC com microssegundos, sempre diferente da anterior."""
+    from datetime import datetime, timezone
+    while True:
+        m = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+        if m != anterior:
+            return m
+
+
+def alterar_dados(ator: Ator | None, email: str, alterar, tentativas: int = 8):
+    """Lê, altera e grava os dados da conta SEM perder a gravação de outro pedido que chegou ao mesmo tempo.
+
+    `alterar(dados)` recebe uma cópia dos dados atuais e devolve `(novos_dados, resultado)`; `novos_dados=None` = nada a gravar.
+    A gravação só vale se a linha ainda estiver na versão lida (coluna `atualizado`, compare-and-set); se outro pedido gravou
+    no meio, relê e chama `alterar` de novo com os dados novos. Por isso `alterar` precisa ser uma conta pura (sem efeitos fora).
+    Devolve o `resultado` da tentativa que gravou (ou que não tinha nada a gravar)."""
+    import copy
+    exigir_dono(ator, email)
+    for _ in range(max(1, tentativas)):
+        r = _selecionar("perfis", {"email": ator.email}, ["dados", "atualizado"], limite=1)
+        atual = _de_js(r[0]["dados"]) if r else {}
+        anterior = r[0].get("atualizado") if r else None
+        novos, resultado = alterar(copy.deepcopy(atual if isinstance(atual, dict) else {}))
+        if novos is None:
+            return resultado
+        marca = _marca_dados(anterior)
+        if not r:
+            try:
+                _inserir("perfis", {"email": ator.email, "dados": _js(novos), "atualizado": marca})
+                return resultado
+            except Duplicado:
+                continue                       # outro pedido criou a linha agora: relê e refaz
+        if anterior is None:                   # linha antiga sem versão: grava direto (só acontece uma vez por conta)
+            _atualizar("perfis", {"email": ator.email}, {"dados": _js(novos), "atualizado": marca})
+            return resultado
+        if _atualizar_n("perfis", {"email": ator.email, "atualizado": anterior}, {"dados": _js(novos), "atualizado": marca}):
+            return resultado
+    raise ConflitoDados("muitas gravações ao mesmo tempo nos dados da conta")
+
+
 def apagar_dados(ator: Ator | None, email: str) -> None:
     exigir_dono(ator, email)
     _apagar("perfis", {"email": ator.email})
