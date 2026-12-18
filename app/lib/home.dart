@@ -1,3 +1,4 @@
+import 'escudo.dart' show Escudo;
 import 'passe_tela.dart';
 import 'visual_batalha.dart';
 import 'dart:async';
@@ -222,21 +223,8 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
             Positioned(left: Ds.margem / 2, top: yLat(i, esquerda.length), width: at, height: at, child: esquerda[i]),
           for (var i = 0; i < direita.length; i++)
             Positioned(right: Ds.margem / 2, top: yLat(i, direita.length), width: at, height: at, child: direita[i]),
-          if (_div['nome'] != null)
-            Positioned(left: Ds.margem, right: Ds.margem, top: topo + Ds.e8 + Ds.alturaRecurso + Ds.e16, child: Center(child: _proximoPremio())),
-          // Ticker Pass: o banner logo acima dos cofres
-          Positioned(
-            left: (w - ga * 0.62) / 2,
-            width: ga * 0.62,
-            top: g.topoCofres - ga * 0.62 * 472 / 720 - Ds.e8,
-            height: ga * 0.62 * 472 / 720,
-            child: Pressionavel(
-              key: const Key('home_ticker_pass'),
-              aoTocar: () => _abrir(PasseTela(api: widget.api)),
-              brilho: const Color(0xFFFFC83C),
-              child: Image.asset('assets/home2/ticker_pass.webp', fit: BoxFit.contain),
-            ),
-          ),
+          // liga (emblema da liga + barra de troféus) e, ao lado, o Ticker Pass, na mesma linha logo abaixo do topo
+          Positioned(left: Ds.margem, right: Ds.margem, top: topo + Ds.e8 + Ds.alturaRecurso + Ds.e16, child: Center(child: _linhaLigaPasse(w - 2 * Ds.margem))),
           // os cofres (o "baú" do jogo), logo acima dos botões
           Positioned(left: (w - ga) / 2, width: ga, top: g.topoCofres, height: g.alturaCofres, child: FilaCofres(api: widget.api, altura: g.alturaCofres)),
           Positioned(left: xs[0], top: g.topoBaixo, width: larguras[0], height: hb, child: TourAlvo(id: 'nav_2', child: Reflexo(raio: 24, intervalo: const Duration(milliseconds: 5000), child: _grande('assets/home2/livro.webp', 'Aprender', const [Color(0xFF1E57C8), Color(0xFF0C2B7A)], const Color(0xFF3D8BFF), () => abrirAba(2))))),
@@ -468,11 +456,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
 
   Map get _div => ((_home?['competicao'] as Map?)?['divisao'] as Map?) ?? const {};
 
-  static Color _corHex(Object? hex) {
-    final v = int.tryParse('${hex ?? ''}'.replaceFirst('#', ''), radix: 16);
-    return v == null ? const Color(0xFFFFC93C) : Color(0xFF000000 | v);
-  }
-
   /// Quanto falta para a temporada (o mês, no horário de Brasília) acabar, como "27d 12h".
   static String fimTemporada([DateTime? agora]) {
     final brt = (agora ?? DateTime.now()).toUtc().subtract(const Duration(hours: 3));
@@ -481,67 +464,115 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     return d.inDays > 0 ? '${d.inDays}d ${d.inHours % 24}h' : '${d.inHours}h ${d.inMinutes % 60}m';
   }
 
-  /// Cartão da temporada (largura toda, logo abaixo do topo): troféus, quanto falta para a próxima liga, a barra,
-  /// o prêmio da temporada e o tempo até ela acabar. Toque abre a liga.
-  Widget _proximoPremio() {
+  /// Linha do topo: a liga (arte com o emblema da liga do jogador e a barra) e o Ticker Pass ao lado, da mesma altura.
+  Widget _linhaLigaPasse(double largura) {
+    final total = largura.clamp(0.0, 560.0);
+    const gap = 6.0;
+    final wBarra = (total - gap) / 2.08;
+    final h = wBarra / (1337 / 678);
+    return SizedBox(
+      width: total,
+      height: h,
+      child: Row(children: [
+        Expanded(child: _div['nome'] != null ? _proximoPremio(wBarra, h) : const SizedBox()),
+        const SizedBox(width: gap),
+        SizedBox(
+          width: h * 720 / 472,
+          height: h,
+          child: Pressionavel(
+            key: const Key('home_ticker_pass'),
+            aoTocar: () => _abrir(PasseTela(api: widget.api)),
+            brilho: const Color(0xFFFFC83C),
+            child: Image.asset('assets/home2/ticker_pass.webp', fit: BoxFit.contain),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  /// Cartão da liga (arte): o emblema da liga do jogador à esquerda e, na barra, troféus, quanto falta para a próxima liga,
+  /// a barra de progresso, o prêmio da temporada e o tempo até ela acabar. Toque abre a liga.
+  Widget _proximoPremio(double wBarra, double h) {
     final d = _div;
     final prox = d['prox'] as Map?;
-    final cor = _corHex(d['cor']);
     final tro = ((_home?['competicao'] as Map?)?['t'] as num?)?.toInt() ?? ((d['trofeus'] as num?)?.toInt() ?? 0);
     final pct = ((d['pct'] as num?) ?? 0).toDouble().clamp(0.0, 1.0);
+    final esc = h * 1.1;
     return Pressionavel(
       aoTocar: _divisoes,
       brilho: const Color(0xFFFFC93C),
-      child: Container(
-        key: const Key('home_proximo_premio'),
-        constraints: const BoxConstraints(maxWidth: 520),
-        padding: const EdgeInsets.fromLTRB(10, 7, 12, 7),
-        decoration: ShapeDecoration(
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xE6122A5C), Color(0xE60A1838)]),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: cor.withValues(alpha: .8), width: 1.6)),
-          shadows: [BoxShadow(color: cor.withValues(alpha: .35), blurRadius: 14)],
-        ),
-        child: Row(children: [
-          Icon(Icons.emoji_events_rounded, size: 34, color: const Color(0xFFFFC93C), shadows: [Shadow(color: cor, blurRadius: 10)]),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(prox == null ? '$tro troféus · ${d['nome']}: sem teto!' : '$tro troféus · faltam ${d['falta']} para ${prox['nome']}',
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white)),
+      child: LayoutBuilder(builder: (ctx, c) {
+        final wb = c.maxWidth - esc * 0.55;   // a barra encolhe se a linha ficar apertada
+        return Stack(key: const Key('home_proximo_premio'), clipBehavior: Clip.none, children: [
+          Positioned(
+            left: esc * 0.55,
+            top: 0,
+            width: wb,
+            height: h,
+            child: Stack(children: [
+              Positioned.fill(child: Image.asset('assets/home2/liga_barra.webp', fit: BoxFit.fill)),
+              // textos na área escura de cima
+              Positioned(
+                left: esc * 0.5,
+                right: wb * 0.09,
+                top: h * 0.27,
+                height: h * 0.34,
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(prox == null ? '🏆 $tro · ${d['nome']}: sem teto!' : '🏆 $tro · faltam ${d['falta']} p/ ${prox['nome']}',
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white)),
+                    ),
+                  ),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Row(children: [
+                        Text('${d['premio']} TC', key: const Key('home_premio_temporada'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Color(0xFFFFD66B))),
+                        const Text('  ·  ⏱ ', style: TextStyle(fontSize: 12, color: Colors.white70)),
+                        Text(fimTemporada(), key: const Key('home_fim_temporada'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
+                      ]),
+                    ),
+                  ),
+                ]),
               ),
-              const SizedBox(height: 4),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: pct),
-                  duration: const Duration(milliseconds: 900),
-                  curve: Curves.easeOut,
-                  builder: (_, v, __) => LinearProgressIndicator(value: v, minHeight: 8, backgroundColor: const Color(0xFF22306A), valueColor: const AlwaysStoppedAnimation(Color(0xFFFFC93C))),
-                ),
-              ),
-              const SizedBox(height: 3),
-              Row(children: [
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text('Prêmio da temporada: ${d['premio']} TC',
-                        key: const Key('home_premio_temporada'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFFFFD66B))),
+              // a barra de verdade por cima da barra desenhada na arte
+              Positioned(
+                left: wb * 0.086,
+                width: wb * (0.902 - 0.086),
+                top: h * 0.667,
+                height: h * (0.779 - 0.667),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(h),
+                  child: ColoredBox(
+                    color: const Color(0xFF0A1F5A),
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: pct),
+                      duration: const Duration(milliseconds: 900),
+                      curve: Curves.easeOut,
+                      builder: (_, v, __) => Align(
+                        alignment: Alignment.centerLeft,
+                        child: FractionallySizedBox(
+                          widthFactor: v,
+                          heightFactor: 1,
+                          child: const DecoratedBox(
+                            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE066), Color(0xFFFFB300)])),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-                const Icon(Icons.schedule_rounded, size: 13, color: Colors.white70),
-                const SizedBox(width: 3),
-                Text(fimTemporada(), key: const Key('home_fim_temporada'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.white)),
-              ]),
+              ),
             ]),
           ),
-          const SizedBox(width: 4),
-          const Icon(Icons.chevron_right_rounded, color: Colors.white70),
-        ]),
-      ),
+          // o emblema da liga do jogador, por cima da ponta da barra
+          Positioned(left: 0, top: (h - esc) / 2, width: esc, height: esc, child: Escudo.de(d, tamanho: esc)),
+        ]);
+      }),
     );
   }
 
