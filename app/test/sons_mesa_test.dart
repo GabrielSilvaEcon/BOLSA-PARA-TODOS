@@ -52,4 +52,10 @@ void main() {
     }
     expect(bytes.length, sons.length);
   });
+
+  test('fechar a operação: som positivo no ganho e negativo na perda', () {
+    expect(somDoFechamento(12.5), 'saida_ganho');
+    expect(somDoFechamento(-3), 'saida_perda');
+    expect(somDoFechamento(0), 'saida_perda');
+  });
 }

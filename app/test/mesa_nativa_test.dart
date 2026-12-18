@@ -177,16 +177,22 @@ void main() {
         {'rotulo': 'Jogador 2', 'ops': [{'direcao': 'baixa', 'indice_entrada': 5, 'preco_entrada': 50.0, 'aberta': true}]},
       ],
     });
-    // adversário em cima, você embaixo (junto da boleta)
-    expect(find.descendant(of: find.byKey(const Key('mesa_adversarios')), matching: find.textContaining('Jogador 2')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('mesa_eu')), matching: find.textContaining('+T\$ 12,00')), findsOneWidget);
-    expect(t.getRect(find.byKey(const Key('mesa_adversarios'))).top, lessThan(t.getRect(find.byKey(const Key('mesa_eu'))).top));
+    // topo: você (avatar) à esquerda, o tempo no centro, o adversário (avatar) à direita; o ativo não aparece
+    final voce = t.getRect(find.byKey(const Key('mesa_topo_voce'))), rel = t.getRect(find.byKey(const Key('mesa_relogio'))), adv = t.getRect(find.byKey(const Key('mesa_topo_adv')));
+    expect(voce.right, lessThanOrEqualTo(rel.left));
+    expect(adv.left, greaterThanOrEqualTo(rel.right));
+    expect((rel.center.dx - 206).abs(), lessThan(8)); // o tempo no centro
+    expect(find.descendant(of: find.byKey(const Key('mesa_topo_adv')), matching: find.textContaining('Jogador 2')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('mesa_topo_voce')), matching: find.textContaining('+T\$ 12,00')), findsOneWidget);
+    expect(find.byKey(const Key('mesa_adversarios')), findsNothing); // um adversário só: está no topo
+    expect(find.text('${base['ticker']}'), findsNothing);
+    expect(find.text('${base['tf_nome']}'), findsNothing);
     await t.tap(find.byTooltip('Emotes e frases'));
     await t.pump();
     expect(ev.last['evento'], 'emotes');
   });
 
-  testWidgets('layout: relógio grande, sem posição não mostra Stop/Alvo/Zerar apagados, cartas do deck na faixa', (t) async {
+  testWidgets('layout: relógio grande, sem posição não mostra Stop/Alvo/Zerar apagados, sem os ícones das cartas na boleta', (t) async {
     final base = fixture('mesa_inicio')..remove('tutorial');
     await montar(t, {
       ...base,
@@ -203,10 +209,8 @@ void main() {
     expect(find.byKey(const Key('mesa_relogio')), findsOneWidget);
     expect(find.text('🛑 Stop'), findsNothing);
     expect(find.text('🏁 Zerar'), findsNothing);
-    expect(find.byKey(const Key('deck_carta_martelo')), findsOneWidget);
-    expect(find.text('Nv3'), findsOneWidget);
-    expect(find.text('2'), findsOneWidget); // a IFR já ativou 2 vezes
-    expect(find.byTooltip('Martelo · Nv.3 · armada'), findsOneWidget);
+    expect(find.byKey(const Key('deck_carta_martelo')), findsNothing);
+    expect(find.text('Nv3'), findsNothing);
   });
 
   testWidgets('com posição comprada: só o botão útil (VENDER/ZERAR) e o Stop/Alvo/Zerar aparecem', (t) async {

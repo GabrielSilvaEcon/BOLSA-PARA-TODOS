@@ -6,12 +6,12 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import '../perfil.dart' show imagemAvatar;
 import '../recordes.dart';
 import '../tour.dart' show TourAlvo;
 
 import '../grafico/modelo.dart';
 import '../som.dart';
-import '../efeitos.dart' show corRaridade;
 import 'indicadores.dart';
 
 /// Mesa do Trade Game feita em Flutter (sem página web). Fala o MESMO protocolo da mesa web:
@@ -71,6 +71,12 @@ String somDaSaida(String motivo, double v) {
   return v > 0 ? 'op_lucro' : 'op_prejuizo'; // você encerrou ou fim da rodada
 }
 
+
+/// O confronto da partida online (nome e foto dos dois), guardado pelo portal: o topo da mesa mostra os avatares.
+Map<String, dynamic>? confrontoPartida;
+
+/// Som de fechar a operação (qualquer saída): positivo no ganho, negativo na perda.
+String somDoFechamento(double v) => v > 0 ? 'saida_ganho' : 'saida_perda';
 
 /// Cor da linha de entrada conforme o resultado da operação aberta: lucro verde, prejuízo vermelho, zerado azul.
 Color corDaEntrada(double resultado) => resultado > 0 ? _verde : (resultado < 0 ? _verm : _azul);
@@ -136,6 +142,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     super.initState();
     widget.host.dados.addListener(_recebe);
     _recebe();
+    Som.preparar(const ['saida_ganho', 'saida_perda']);
   }
 
   /// A escala de preço que desliza (ver _EscalaSuave).
@@ -309,7 +316,8 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         final v = (o['val'] as num?)?.toDouble() ?? 0;
         final por = '${o['motivo'] ?? o['saida'] ?? ''}';
         final som = somDaSaida(por, v);
-        Som.tocar(som);
+        // o som de fechar a operação: um positivo no ganho e um negativo na perda, alto o bastante para aparecer por cima da música
+        Som.tocar(somDoFechamento(v), volume: 1.0);
         _seguidos = v > 0 ? _seguidos + 1 : 0;
         final sq = avisoSequencia(_seguidos);
         if (_seguidos >= 2) {
@@ -631,25 +639,77 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     );
   }
 
+  /// Topo da partida: você (avatar) à esquerda, o tempo no centro e o adversário (avatar) à direita. O ativo fica oculto (não aparece).
   Widget _topo(Map<String, dynamic> d, Map<String, dynamic> m) {
+    final js = (((d['placar'] as Map?)?['jogadores'] as List?) ?? const []).whereType<Map>().toList();
+    final eu = js.where((j) => j['voce'] == true).firstOrNull;
+    final adv = js.where((j) => j['voce'] != true).firstOrNull;
+    final c = confrontoPartida;
+    final cVoce = (c?['voce'] as Map?) ?? const {};
+    final cAdvs = ((c?['adversarios'] as List?) ?? const []).whereType<Map>().toList();
+    final cAdv = cAdvs.where((x) => adv != null && '${x['nome']}' == '${adv['rotulo']}').firstOrNull ?? cAdvs.firstOrNull;
+    final multi = d['multi'] == true;
+    final acum = (m['total_val'] as num?)?.toDouble() ?? 0;
     return Container(
-      padding: const EdgeInsets.fromLTRB(6, 6, 10, 6),
+      key: const Key('mesa_topo'),
+      padding: const EdgeInsets.fromLTRB(2, 6, 8, 6),
       decoration: const BoxDecoration(color: Color(0xFF0E1438), border: Border(bottom: BorderSide(color: Color(0x334B8BFF)))),
       child: Row(children: [
-        IconButton(
-          tooltip: 'Voltar',
-          onPressed: () => _envia('voltar'),
-          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+        SizedBox(
+          width: 36,
+          child: IconButton(
+            tooltip: 'Voltar',
+            padding: EdgeInsets.zero,
+            onPressed: () => _envia('voltar'),
+            icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+          ),
         ),
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${d['ticker'] ?? ''}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15), overflow: TextOverflow.ellipsis),
-            Text('${d['tf_nome'] ?? ''}', style: const TextStyle(color: Colors.white60, fontSize: 11.5)),
-          ]),
+          child: _jogadorTopo(
+            key: const Key('mesa_topo_voce'),
+            nome: '${cVoce['nome'] ?? 'Você'}',
+            img: cVoce['avatar_img'],
+            txt: eu != null && multi ? '${eu['txt'] ?? ''}' : moeda(acum, sinal: true),
+            cor: eu != null && multi ? _corPlacar('${eu['cor']}') : (acum > 0 ? _verde : (acum < 0 ? _verm : Colors.white70)),
+            azul: true,
+          ),
         ),
+        const SizedBox(width: 6),
         _alvo('esc_relogio', _relogio(d)),
+        const SizedBox(width: 6),
+        Expanded(
+          child: adv == null
+              ? const SizedBox.shrink()
+              : _jogadorTopo(
+                  key: const Key('mesa_topo_adv'),
+                  nome: '${cAdv?['nome'] ?? adv['rotulo'] ?? ''}',
+                  img: cAdv?['avatar_img'],
+                  txt: '${adv['txt'] ?? ''}',
+                  cor: _corPlacar('${adv['cor']}'),
+                  azul: false,
+                ),
+        ),
+        const SizedBox(width: 30), // equilibra o botão Voltar: o tempo fica no centro da tela
       ]),
     );
+  }
+
+  /// Um lado do topo: o avatar redondo (azul você, vermelho o adversário), o nome e o resultado.
+  Widget _jogadorTopo({Key? key, required String nome, Object? img, required String txt, required Color cor, required bool azul}) {
+    final borda = azul ? _azul : _verm;
+    final foto = Container(
+      width: 38,
+      height: 38,
+      decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF141A44), border: Border.all(color: borda, width: 2), boxShadow: [BoxShadow(color: borda.withValues(alpha: 0.5), blurRadius: 8)]),
+      child: ClipOval(child: imagemAvatar(img)),
+    );
+    final textos = Flexible(
+      child: Column(crossAxisAlignment: azul ? CrossAxisAlignment.start : CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+        Text(nome, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12.5)),
+        if (txt.isNotEmpty) Text(txt, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: cor, fontWeight: FontWeight.w900, fontSize: 12)),
+      ]),
+    );
+    return Row(key: key, mainAxisAlignment: azul ? MainAxisAlignment.start : MainAxisAlignment.end, children: azul ? [foto, const SizedBox(width: 6), textos] : [textos, const SizedBox(width: 6), foto]);
   }
 
   /// Relógio grande no canto (como o "Restante" dos jogos de arena): fica vermelho nos últimos 30 s do replay.
@@ -681,7 +741,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
   Widget _placar(Map<String, dynamic> d) {
     final js = ((d['placar'] as Map?)?['jogadores'] as List?) ?? const [];
     final outros = [for (final j in js.cast<Map>()) if (j['voce'] != true) j];
-    if (outros.isEmpty) return const SizedBox.shrink();
+    if (outros.length < 2) return const SizedBox.shrink(); // um adversário só: ele já está no topo, com o avatar
     return Container(
       key: const Key('mesa_adversarios'),
       height: 38,
@@ -922,7 +982,6 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     final eu = [for (final j in (((d['placar'] as Map?)?['jogadores'] as List?) ?? const []).cast<Map>()) if (j['voce'] == true) j].firstOrNull;
     final acum = (m['total_val'] as num?)?.toDouble() ?? 0;
     final multi = d['multi'] == true;
-    final deck = [for (final x in (((d['setup'] as Map?)?['deck'] as List?) ?? const [])) if (x is Map) x];
     final meuTxt = eu != null && multi ? '${eu['txt'] ?? ''}' : moeda(acum, sinal: true);
     final meuCor = eu != null && multi ? _corPlacar('${eu['cor']}') : (acum > 0 ? _verde : (acum < 0 ? _verm : Colors.white70));
     return Container(
@@ -953,50 +1012,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         )),
         const SizedBox(width: 8),
         Expanded(child: Text(t, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 12), maxLines: 2, overflow: TextOverflow.ellipsis)),
-        for (final x in deck) _cartaDeck(x),
       ]),
-    );
-  }
-
-  /// Carta do deck na faixa de baixo: ícone do tipo e o nível; brilha dourada quando está armada esperando o preço.
-  Widget _cartaDeck(Map x) {
-    final tipo = '${x['tipo']}';
-    final ic = tipo == 'padrao' ? Icons.candlestick_chart_rounded : (tipo == 'indicador' ? Icons.show_chart_rounded : Icons.route_rounded);
-    final cor = corRaridade['${x['raridade']}'] ?? const Color(0xFF9FB2C8);
-    final armado = x['armado'] == true;
-    final ativou = (x['ativou'] as num?)?.toInt() ?? 0;
-    return Tooltip(
-      message: '${x['nome']} · Nv.${x['nivel']}${armado ? ' · armada' : ''}',
-      child: Container(
-        key: Key('deck_carta_${x['id']}'),
-        width: 32,
-        height: 38,
-        margin: const EdgeInsets.only(left: 4),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(colors: [Color.lerp(cor, Colors.black, 0.35)!, const Color(0xFF141A44)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
-          borderRadius: BorderRadius.circular(7),
-          border: Border.all(color: armado ? _ouro : cor, width: armado ? 2 : 1.2),
-          boxShadow: armado ? const [BoxShadow(color: Color(0xAAF2B84B), blurRadius: 10)] : null,
-        ),
-        child: Stack(clipBehavior: Clip.none, children: [
-          Center(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(ic, size: 17, color: Colors.white),
-              Text('Nv${x['nivel']}', style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900, height: 1.1)),
-            ]),
-          ),
-          if (ativou > 0)
-            Positioned(
-              right: -5,
-              top: -5,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-                decoration: BoxDecoration(color: _verde, borderRadius: BorderRadius.circular(8)),
-                child: Text('$ativou', style: const TextStyle(color: Colors.black, fontSize: 9, fontWeight: FontWeight.w900)),
-              ),
-            ),
-        ]),
-      ),
     );
   }
 
