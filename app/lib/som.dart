@@ -29,14 +29,26 @@ class Som {
   }
 
   /// Toca `assets/som/<nome>.wav`. Respeita o botão de som; falhas são engolidas.
-  static Future<void> tocar(String nome, {String? canal}) async {
+  static Future<void> tocar(String nome, {String? canal, double volume = 0.7}) async {
     if (!ligado.value) return;
     try {
       await somMisturado();
       final p = _players.putIfAbsent(canal ?? nome, () => AudioPlayer()..setReleaseMode(ReleaseMode.stop));
       await p.stop();
-      await p.play(AssetSource('som/$nome.wav'), volume: 0.7, mode: PlayerMode.lowLatency);
+      await p.play(AssetSource('som/$nome.wav'), volume: volume, mode: PlayerMode.lowLatency);
     } catch (_) {}
+  }
+
+  /// Deixa sons já carregados (a primeira vez que um som toca no Android pode sair mudo enquanto ele carrega).
+  static Future<void> preparar(List<String> nomes) async {
+    for (final nome in nomes) {
+      try {
+        await somMisturado();
+        final p = _players.putIfAbsent(nome, () => AudioPlayer()..setReleaseMode(ReleaseMode.stop));
+        await p.setPlayerMode(PlayerMode.lowLatency);
+        await p.setSource(AssetSource('som/$nome.wav'));
+      } catch (_) {}
+    }
   }
 }
 

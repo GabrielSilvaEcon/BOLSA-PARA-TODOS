@@ -79,3 +79,29 @@ salvar("recorde", mix(seq([mix(tom(f, 0.11, 0.32, "quad", queda=2), tom(f * 2, 0
 salvar("achou", mix(mix(tom(55, 0.9, 0.55, queda=3.5, f2=40), ruido(0.25, 0.25, queda=14)),
                     tom(300, 0.7, 0.18, "tri", queda=1.5, f2=1200),
                     atraso(mix(tom(392, 1.0, 0.3, "quad", queda=2), tom(587, 1.0, 0.22, "quad", queda=2), tom(784, 1.0, 0.18, queda=2)), 0.45)))
+
+
+# FECHOU A OPERAÇÃO (o som principal, bem claro, por cima da música):
+# GANHO: arpejo maior subindo (dó-mi-sol-dó) com acorde brilhante no fim e moedas tilintando
+def _ganho():
+    notas = (523, 659, 784, 1047)
+    arp = mix(*[atraso(mix(tom(f, 0.22, 0.42, "tri", queda=4), tom(f * 2, 0.22, 0.12, queda=5)), i * 0.075) for i, f in enumerate(notas)])
+    acorde = atraso(mix(*[tom(f, 0.75, 0.22, "tri", queda=3.2) for f in (1047, 1319, 1568, 2093)]), 0.3)
+    moedas = mix(*[atraso(tom(f, 0.09, 0.16, "quad", queda=6), 0.32 + i * 0.07) for i, f in enumerate((2637, 3136, 2794, 3520, 3136))])
+    return mix(arp, acorde, moedas)
+
+
+# PERDA: "uó-uó-uóóó" descendo (três notas graves e a última tremendo), claro mas sem susto
+def _perda():
+    def nota(f, d, vib=0.0):
+        t = np.arange(int(SR * d)) / SR
+        freq = f * (1 + vib * np.sin(2 * np.pi * 6 * t))
+        fase = 2 * np.pi * np.cumsum(freq) / SR
+        onda = 0.6 * (2 / np.pi * np.arcsin(np.sin(fase))) + 0.25 * np.sin(2 * fase) + 0.15 * np.sign(np.sin(fase))
+        env = np.minimum(1, t / 0.02) * np.minimum(1, (d - t) / 0.06)
+        return onda * env * 0.5
+    return seq([nota(392, 0.2), nota(370, 0.2), nota(349, 0.2), nota(330, 0.55, vib=0.025)], 0.03)
+
+
+for _n, _o in (("saida_ganho", _ganho()), ("saida_perda", _perda())):
+    salvar(_n, _o / np.abs(_o).max())  # no volume máximo (0.9): precisa aparecer por cima da música

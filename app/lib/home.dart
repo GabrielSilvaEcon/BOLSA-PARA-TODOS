@@ -42,7 +42,6 @@ class HomeTela extends StatefulWidget {
 }
 
 class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
-  late final AnimationController _toque = AnimationController(vsync: this, duration: const Duration(milliseconds: 380));
   late final AnimationController _pulso = AnimationController(vsync: this, duration: const Duration(seconds: 10))..repeat();
 
   @override
@@ -50,7 +49,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     Efeitos.reduzidos.removeListener(_efeitosMudaram);
     saldoMudou.removeListener(_saldoMudou);
     _pulso.dispose();
-    _toque.dispose();
     super.dispose();
   }
 
@@ -157,7 +155,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     final h = hTotal - dsAlturaMenu(context, w);
     final liga = '${_div['id'] ?? 'bronze'}';
     ligaArena.value = liga; // o portal da batalha usa a mesma arena
-    final p = Arena.posicao(liga, w, h, topo); // a mesma posição da tela do portal: a arena não pula ao tocar em BATALHAR
     final g = DsHome.de(w, h, topo); // a grade do design system (ds.dart): tudo do mesmo tamanho em qualquer aparelho
 
     // fileira de baixo (modelo "Mercado em Confronto"): Aprender e Negociar quadrados, BATALHA larga no meio (o maior botão da tela)
@@ -209,22 +206,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
                 decoration: BoxDecoration(
                   gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000A1430), Color(0xCC0A1430), Color(0xEE0A1430)], stops: [0, 0.3, 1]),
                 ),
-              ),
-            ),
-          ),
-          // tocar na arena abre a tela da liga (Divisões)
-          Positioned(
-            left: p.x,
-            top: p.y,
-            width: p.larg,
-            height: p.alt,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: _tocarArena,
-              child: AnimatedBuilder(
-                animation: _toque,
-                builder: (_, ch) => Transform.scale(scale: 1 - 0.08 * math.sin(_toque.value * math.pi), child: ch),
-                child: Image.asset(Arena.fechada(liga), key: const Key('home_liga'), fit: BoxFit.contain),
               ),
             ),
           ),
@@ -435,14 +416,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     }
   }
 
-
-  /// Toque na arena: brilho dourado + aperto, e abre as ligas.
-  Future<void> _tocarArena() async {
-    if (_toque.isAnimating) return;
-    await _toque.forward(from: 0);
-    _toque.value = 0;
-    await _divisoes();
-  }
 
   Future<void> _divisoes() async {
     try {

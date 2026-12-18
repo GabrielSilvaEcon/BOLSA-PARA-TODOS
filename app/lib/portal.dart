@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'api.dart';
 import 'ds.dart';
 import 'som.dart';
+import 'mesa/mesa_nativa.dart' show confrontoPartida;
 import 'perfil.dart' show imagemAvatar;
 
 /// A liga do jogador (a Home atualiza ao carregar). Define qual arena aparece na Home e no portal da batalha.
@@ -86,27 +87,11 @@ class ArenaCena extends StatelessWidget {
       final w = c.maxWidth, h = c.maxHeight - dsAlturaMenu(ctx, c.maxWidth); // (na Home o céu passa por trás do menu)
       final p = Arena.posicao(liga, w, h, MediaQuery.paddingOf(ctx).top);
       final cor = Arena.cor(liga);
-      final dx = tremor * 5 * math.sin(tempo * 90);
-      final dy = tremor * 3 * math.cos(tempo * 70) + flutua * 7 * math.sin(tempo * 2 * math.pi * 0.25);
       final pulso = energia * (0.8 + 0.2 * math.sin(tempo * 2 * math.pi * 0.6));
       return Stack(fit: StackFit.expand, children: [
         // o mesmo fundo da Home (touro e urso), na mesma posição: o escudo da liga não pula ao abrir a batalha
         const ColoredBox(color: Color(0xFF0A1430)),
         Positioned.fromRect(rect: Arena.fundo(w, h, MediaQuery.paddingOf(ctx).top), child: Image.asset('assets/home2/fundo_touro_urso.webp', fit: BoxFit.fill)),
-        Positioned(
-          left: p.x + dx,
-          width: p.larg,
-          top: p.y + dy,
-          height: p.alt,
-          child: Transform.scale(
-            // aperta e solta, como um botão
-            scale: 1 - 0.06 * math.sin(toque * math.pi),
-            child: Stack(fit: StackFit.expand, children: [
-              Image.asset(Arena.fechada(liga), fit: BoxFit.contain, gaplessPlayback: true),
-              if (abertura > 0) Opacity(opacity: (abertura * 0.5).clamp(0.0, 1.0), child: Image.asset(Arena.aberta(liga), fit: BoxFit.contain, gaplessPlayback: true, color: Colors.white, colorBlendMode: BlendMode.modulate)),
-            ]),
-          ),
-        ),
         // brilho dourado sobre a construção (luz somada: clareia em dourado sem esconder a arte) — mostra que a arena é tocável
         if (dourado > 0)
           Positioned(
@@ -260,6 +245,7 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
     if (!mounted) return;
     final temAdv = ((c?['adversarios'] as List?) ?? const []).isNotEmpty;
     confrontoAtual = temAdv ? c : null;
+    confrontoPartida = confrontoAtual; // o topo da mesa mostra os avatares dos dois
     setState(() {
       _dados = temAdv ? c : null;
       _msg = 'ADVERSÁRIO ENCONTRADO';
