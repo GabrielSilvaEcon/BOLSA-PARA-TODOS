@@ -121,6 +121,7 @@ flutter:
     - assets/logos/setores/
     - assets/logos/cripto/
     - assets/avatares/
+    - assets/portal/
 
 # Ícone do app no Android (gerado no build do APK pelo robô app_apk): o touro do TickerHunters com a moeda
 flutter_launcher_icons:
