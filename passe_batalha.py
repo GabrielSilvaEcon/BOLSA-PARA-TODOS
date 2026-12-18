@@ -37,16 +37,19 @@ def nivel(pts: int) -> int:
 
 def premio(n: int, trilha: str) -> dict:
     """Prêmio do nível `n` (1..NIVEIS) na trilha 'g' (grátis) ou 'p' (premium).
-    {"tipo": "ts", "valor"} · {"tipo": "item", "id"} · {"tipo": "avatar", "raridade"}."""
+    Premium = mais rápido e mais estilo (fragmentos, visuais, avatares, parte do TC de volta), nunca T$.
+    {"tipo": "ts", "valor"} · {"tipo": "fragmentos", "valor"} · {"tipo": "tc", "valor"} · {"tipo": "item", "id"} · {"tipo": "avatar", "raridade"}."""
     if trilha == "g":
         if n % 5 == 0:
             return {"tipo": "avatar", "raridade": {5: "raro", 10: "raro", 15: "epico", 20: "lendario"}[n]}
-        return {"tipo": "ts", "valor": 200}
-    if n % 2 == 1:
-        return {"tipo": "ts", "valor": 500}
-    if n >= 18:
+        return {"tipo": "fragmentos", "valor": 5} if n % 2 else {"tipo": "ts", "valor": 200}
+    if n in (5, 10, 15):
+        return {"tipo": "tc", "valor": 50}
+    if n >= 18 and n % 2 == 0:
         return {"tipo": "avatar", "raridade": "epico" if n == 18 else "lendario"}
-    return {"tipo": "item", "id": _ITENS_PREMIUM[n // 2 - 1]}
+    if n % 2 == 0:
+        return {"tipo": "item", "id": _ITENS_PREMIUM[[2, 4, 6, 8, 12, 14, 16].index(n)]}
+    return {"tipo": "fragmentos", "valor": 10}
 
 
 def somar(doc: dict, pid: str, resultado: str) -> int:

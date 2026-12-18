@@ -44,7 +44,12 @@ class _PasseTelaState extends State<PasseTela> {
       final pass = r['passe'] as Map<String, dynamic>?;
       if (mounted) {
         setState(() => _d = {...?_d, ...?pass});
-        _aviso(r['tipo'] == 'ts' ? '+${r['valor']} T\$ no saldo do Trade!' : '🎁 ${r['nome']} liberado!');
+        _aviso(switch (r['tipo']) {
+          'ts' => '+${r['valor']} T\$ no saldo do Trade!',
+          'tc' => '+${r['valor']} TC na sua conta!',
+          'fragmentos' => '🧩 +${r['valor']} fragmentos${r['nome'] != null ? ' de ${r['nome']}' : ''}!',
+          _ => '🎁 ${r['nome']} liberado!',
+        });
       }
     } catch (e) {
       if (mounted) _aviso('$e');
@@ -59,7 +64,7 @@ class _PasseTelaState extends State<PasseTela> {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Ticker Pass Premium'),
-        content: Text('Libera a trilha premium desta temporada por $preco TC.\nSó visual e T\$: não dá vantagem na batalha.'),
+        content: Text('Libera a trilha premium desta temporada por $preco TC.\nAvança mais rápido: mais fragmentos de setup, visuais, avatares e 150 TC de volta. Não dá vantagem na batalha.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Agora não')),
           FilledButton(key: const Key('passe_confirmar'), onPressed: () => Navigator.pop(c, true), child: Text('Ativar · $preco TC')),
@@ -80,13 +85,15 @@ class _PasseTelaState extends State<PasseTela> {
 
   String _rotulo(Map p) => switch (p['tipo']) {
         'ts' => '${p['valor']} T\$',
+        'tc' => '${p['valor']} TC',
+        'fragmentos' => '${p['valor']} Frag.',
         'item' => (p['id'] as String).startsWith('velas') ? 'Candles' : 'Fundo',
         'avatar' => 'Avatar ${p['raridade']}',
         _ => '?',
       };
 
   String _arte(Map p) => switch (p['tipo']) {
-        'ts' => 'assets/passe/ts.webp',
+        'ts' || 'tc' || 'fragmentos' => 'assets/passe/ts.webp',
         'item' => (p['id'] as String).startsWith('velas') ? 'assets/passe/velas.webp' : 'assets/passe/fundo.webp',
         _ => 'assets/passe/avatar.webp',
       };

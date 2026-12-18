@@ -30,7 +30,7 @@ def test_todos_os_premios_existem():
     for n in range(1, P.NIVEIS + 1):
         for t in "gp":
             pr = P.premio(n, t)
-            assert pr["tipo"] in ("ts", "item", "avatar")
+            assert pr["tipo"] in ("ts", "item", "avatar", "fragmentos", "tc")
             if pr["tipo"] == "item":
                 assert pr["id"] in ids
     assert len(P.tela(P.vazio("x"))["linhas"]) == P.NIVEIS
@@ -46,7 +46,13 @@ def test_api_passe_premium_e_resgate(cli):
     assert cli.post("/passe/resgatar", json={"nivel": 1, "trilha": "g"}).status_code == 400
     d = P.sanear(None, t["temp"]); d["pts"] = 2 * P.PONTOS_NIVEL
     banco.sis_estado_gravar(EU, "passe_batalha", d)
-    r = cli.post("/passe/resgatar", json={"nivel": 1, "trilha": "g"}).json()
+    r = cli.post("/passe/resgatar", json={"nivel": 2, "trilha": "g"}).json()
     assert r["tipo"] == "ts" and r["valor"] == 200
-    assert cli.post("/passe/resgatar", json={"nivel": 1, "trilha": "g"}).status_code == 400   # não pega duas vezes
+    assert cli.post("/passe/resgatar", json={"nivel": 2, "trilha": "g"}).status_code == 400   # não pega duas vezes
     assert cli.post("/passe/resgatar", json={"nivel": 1, "trilha": "p"}).status_code == 400   # premium travado
+
+
+def test_premium_sem_ts_e_tc_limitado():
+    ps = [P.premio(n, "p") for n in range(1, P.NIVEIS + 1)]
+    assert all(p["tipo"] != "ts" for p in ps)
+    assert sum(p["valor"] for p in ps if p["tipo"] == "tc") < P.PRECO_PREMIUM_TC

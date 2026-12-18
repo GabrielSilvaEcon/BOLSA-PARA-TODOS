@@ -1385,6 +1385,17 @@ def passe_resgatar(corpo: PasseResgateIn, q: Quem = Depends(quem)) -> dict:
         else:
             pr = {"tipo": "ts", "valor": 500}
             out["tipo"] = "ts"
+    elif pr["tipo"] == "fragmentos":
+        import setups_dados as SD
+        fr = (SD.recompensa_bau(q.email, ref, "passe", int(pr["valor"])) or {}).get("fragmentos")
+        if fr:
+            out.update({"valor": pr["valor"], "nome": fr.get("nome")})
+        else:                                               # nada a liberar: troca por T$
+            pr = {"tipo": "ts", "valor": 200}
+            out["tipo"] = "ts"
+    elif pr["tipo"] == "tc":
+        TC.creditar(cid, int(pr["valor"]), "passe", "Ticker Pass", f"passe:{cid}:{doc['temp']}:{corpo.trilha}{corpo.nivel}", ref=ref)
+        out["valor"] = pr["valor"]
     if pr["tipo"] == "ts":
         TCA.lancar_trade(q.email, ref, float(pr["valor"]))
         out["valor"] = pr["valor"]

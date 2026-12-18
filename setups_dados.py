@@ -236,7 +236,7 @@ def presente_inicial(email: str) -> dict | None:
     return {**_visao(s, doc), "nova": True}
 
 
-def recompensa_bau(email: str, ref: str, rar_bau: str) -> dict:
+def recompensa_bau(email: str, ref: str, rar_bau: str, n: int | None = None) -> dict:
     """Fragmentos de um baú já aberto. Mesmo baú (mesma `ref`) = mesmo resultado, entregue uma vez só.
     {'ja': bool, 'fragmentos': {id, nome, n, frag, custo, liberou} | None, 'setup': {...nova: True} se completou e liberou}"""
     if SU.LIBERAR_TODOS:                                     # tudo liberado: o baú não dá fragmentos (não há o que liberar)
@@ -246,7 +246,7 @@ def recompensa_bau(email: str, ref: str, rar_bau: str) -> dict:
     if chave in doc["ids"]:
         return {"ja": True, "setup": None, "fragmentos": None}
     doc["ids"] = (doc["ids"] + [chave])[-SU.IDS_MAX:]
-    r = SU.dar_fragmentos(doc, f"{banco._h_conta(email)}|{ref}", SU.FRAG_BAU, liga(email), "bau_" + rar_bau, CD._agora_iso())
+    r = SU.dar_fragmentos(doc, f"{banco._h_conta(email)}|{ref}", n or SU.FRAG_BAU, liga(email), "bau_" + rar_bau, CD._agora_iso())
     gravar(email, doc)
     if r and r["liberou"]:
         _avisar_liberado(email, r["id"])
