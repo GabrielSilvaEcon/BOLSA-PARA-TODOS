@@ -1337,3 +1337,16 @@ def test_nivel_das_cartas_fica_congelado_no_comeco():
     s = SV.iniciar([A, B], {A: ["martelo", "ind_ifr"], B: []}, {A: {"martelo": 4, "ind_ifr": 99}})
     assert s["nivel"] == {A: {"martelo": 4, "ind_ifr": SU.NIVEL_MAX}, B: {}}
     assert SV.iniciar([A], {A: ["martelo"]})["nivel"] == {A: {"martelo": 1}}                # sem nível informado: 1
+
+
+def test_api_bau_da_ts_e_item_de_avatar_sem_dar_tc(cli, monkeypatch, so_estrela_no_bronze):
+    import test_api as T
+    T._cartas_teste()
+    cli.post("/ticker/tutorial/bau")
+    antes = cli.get("/loja").json().get("saldo")
+    r = cli.post("/loja/bau").json()
+    assert r.get("ts", 0) > 0 and r.get("valor", 0) == 0
+    assert r.get("avatar") is None or r["avatar"]["nome"]
+    assert cli.get("/loja").json().get("saldo") == antes                                               # TC não muda
+    de_novo = cli.post("/loja/bau").json()
+    assert "avatar" not in de_novo

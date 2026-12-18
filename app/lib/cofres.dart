@@ -461,7 +461,7 @@ class _AberturaCofreState extends State<AberturaCofre> with TickerProviderStateM
     final util = tela.width - 2 * Ds.margem - 2 * Ds.e8;
     final alvo = Offset(Ds.margem + util * 18 / 25 + 2 * Ds.e8 + util * 7 / 50, topo + Ds.e8 + Ds.alturaRecurso / 2);
     final valor = ((_r?['valor'] as num?) ?? 0).toInt();
-    if (valor > 0) moedasVoando(context, n: math.min(12, 4 + valor ~/ 5), para: alvo, de: Offset(tela.width / 2, tela.height * 0.42), rotulo: 'TC');
+    if (valor > 0 && ((_r?['ts'] as num?) ?? 0) == 0) moedasVoando(context, n: math.min(12, 4 + valor ~/ 5), para: alvo, de: Offset(tela.width / 2, tela.height * 0.42), rotulo: 'TC');
     Navigator.of(context).pop(_r);
   }
 
@@ -482,7 +482,9 @@ class _AberturaCofreState extends State<AberturaCofre> with TickerProviderStateM
           final premio = _f(0.65, 0.85);
           final tremor = alav > 0 && alav < 1 ? math.sin(_abre.value * 220) * 4 * (1 - alav) : 0.0;
           final disco = esperando ? _espera.value * 2 * math.pi : (1 - Curves.easeOut.transform(trava)) * 6 * math.pi;
-          final valor = ((_r?['valor'] as num?) ?? 0).toInt();
+          final ts = ((_r?['ts'] as num?) ?? 0).toInt();
+          final valor = ts > 0 ? ts : ((_r?['valor'] as num?) ?? 0).toInt();
+          final avatar = _r?['avatar'] as Map?;
           return Stack(alignment: Alignment.center, children: [
             // raios girando atrás do cofre aberto
             if (abre > 0)
@@ -540,13 +542,23 @@ class _AberturaCofreState extends State<AberturaCofre> with TickerProviderStateM
                   scale: 0.6 + 0.4 * Curves.easeOutBack.transform(premio),
                   child: Column(children: [
                     Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Image.asset('assets/loja/tc.webp', width: 40, height: 40),
+                      if (ts > 0)
+                        const Text('T\$', style: TextStyle(fontFamily: 'Baloo2', fontSize: 30, fontWeight: FontWeight.w900, color: Color(0xFF7CFFB2)))
+                      else
+                        Image.asset('assets/loja/tc.webp', width: 40, height: 40),
                       const SizedBox(width: 8),
                       Text('+${(valor * Curves.easeOut.transform(_f(0.65, 0.95))).round()}',
                           key: const Key('cofre_valor'),
                           style: const TextStyle(fontFamily: 'Baloo2', fontSize: 44, fontWeight: FontWeight.w900, color: Color(0xFFFFD34D), shadows: [Shadow(color: Color(0xFF7A4B00), blurRadius: 6)])),
                     ]),
-                    const Text('Ticker Coins', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white70)),
+                    Text(ts > 0 ? 'para o saldo do Trade' : 'Ticker Coins', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white70)),
+                    if (avatar != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text('🎁 Item de avatar: ${avatar['nome']}',
+                            key: const Key('cofre_avatar'), textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white)),
+                      ),
                     const SizedBox(height: 4),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),

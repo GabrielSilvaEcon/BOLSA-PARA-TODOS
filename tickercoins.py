@@ -85,6 +85,8 @@ CFG_PADRAO = {
     "bau_diario": {"ativo": True, "premios": {"comum": {"valor": 3, "peso": 65}, "raro": {"valor": 6, "peso": 25},
                                               "epico": {"valor": 12, "peso": 9}, "lendario": {"valor": 25, "peso": 1}}},
     "bau_marco": {"ativo": True, "premios": {"comum": 4, "raro": 8, "epico": 15, "lendario": 40}},
+    # Cofres pagam T$ (saldo do Trade) em vez de TC, mais 1 item de avatar novo. Valores provisórios para teste (o balanceamento vem no fim).
+    "bau_ts": {"ativo": True, "diario": {"comum": 300, "raro": 600, "epico": 1200, "lendario": 2500}, "multiplo_progresso": 10},
     "bau_semanal": {"ativo": True, "premios": {"comum": {"valor": 8, "peso": 55}, "raro": {"valor": 15, "peso": 30},
                                                "epico": {"valor": 30, "peso": 13}, "lendario": {"valor": 60, "peso": 2}}},
     "campanhas": [],                            # [{"id","rotulo","multiplicador","inicio","fim"}] (datas ISO); multiplica recompensas de atividade
@@ -377,6 +379,76 @@ def bau_diario(conta_id: str, agora: datetime | None = None) -> dict:
     return out
 
 
+def ts_ativo() -> bool:
+    """Cofres pagam T$ + item de avatar (em vez de TC)?"""
+    return bool((config().get("bau_ts") or {}).get("ativo"))
+
+
+def ts_do_bau(raridade: str, progresso: bool = False) -> float:
+    """T$ que um cofre desta raridade dá (os de progresso, semanal e marco, valem `multiplo_progresso` vezes o diário)."""
+    b = config().get("bau_ts") or {}
+    v = float((b.get("diario") or {}).get(raridade) or (b.get("diario") or {}).get("comum") or 0)
+    return v * (float(b.get("multiplo_progresso") or 1) if progresso else 1)
+
+
+def _registrar_bau(conta_id: str, origem: str, descricao: str, chave: str, ref: str, raridade: str, agora) -> dict:
+    """Marca o cofre como aberto no livro SEM mexer no saldo de TC (linha de valor zero, tipo "ajuste"): a mesma chave idempotente de
+    sempre, então "já abriu hoje" e "não abre duas vezes" continuam valendo. O prêmio (T$ e item) é entregue por quem chamou."""
+    return _lancar(conta_id, "ajuste", 0, "confirmada", origem, descricao, chave, ref, {"raridade": raridade, "premio": "ts"}, agora=agora)
+
+
+def conceder_item(conta_id: str, pid: str, req: str, origem: str = "bau", agora: datetime | None = None) -> dict | None:
+    """Entrega um item da Loja de graça (preço 0), uma vez por `req`. Já tem o item: não entrega de novo. Devolve a compra ou None."""
+    p = produto(pid)
+    if not conta_id or not p:
+        return None
+    cid = f"c_{req}"
+    ja = banco._selecionar("tc_compras", {"id": cid}, None, limite=1)
+    if ja:
+        return _compra(ja[0])
+    if any(c["produto_id"] == pid for c in beneficios_ativos(conta_id, agora)):
+        return None
+    agora = _agora(agora)
+    linha = {"id": cid, "conta_id": conta_id, "produto_id": pid, "preco": 0, "estado": "confirmada", "criado_em": _iso(agora),
+             "expira_em": None, "usos_restantes": None, "livro_chave": f"presente:{req}", "dados": banco._js({"nome": p["nome"], "origem": origem})}
+    try:
+        banco._inserir("tc_compras", linha)
+    except banco.Duplicado:
+        r = banco._selecionar("tc_compras", {"id": cid}, None, limite=1)
+        return _compra(r[0]) if r else None
+    return _compra(linha)
+
+
+_RAR_AVATAR = {"comum": ("raro", "epico", "lendario"), "raro": ("raro", "epico", "lendario"),
+               "epico": ("epico", "lendario", "raro"), "lendario": ("lendario", "epico", "raro")}
+
+
+def item_avatar_do_bau(conta_id: str, ref: str, raridade: str, agora: datetime | None = None) -> dict | None:
+    """1 item de avatar que a pessoa ainda não tem, da raridade do cofre (ou a mais próxima), sorteado de forma fixa por cofre.
+    Uma vez por cofre (`ref`). Sem itens novos para dar: None."""
+    if not conta_id:
+        return None
+    req = "bau_" + hashlib.sha256(f"{conta_id}:{ref}".encode()).hexdigest()[:24]
+    ja = banco._selecionar("tc_compras", {"id": f"c_{req}"}, None, limite=1)
+    if ja:
+        p = produto(ja[0]["produto_id"]) or {}
+        return {"id": p.get("id"), "nome": p.get("nome"), "raridade": p.get("raridade"), "efeito": p.get("efeito"), "previa": None}
+    tem = {c["produto_id"] for c in beneficios_ativos(conta_id, agora)}
+    novos = [p for p in LC.ITENS_AVATAR if p["id"] not in tem and (produto(p["id"]) or {}).get("ativo", True)]
+    if not novos:
+        return None
+    for r in _RAR_AVATAR.get(raridade, _RAR_AVATAR["comum"]):
+        grupo = sorted((p for p in novos if p.get("raridade") == r), key=lambda p: p["id"])
+        if grupo:
+            break
+    else:
+        grupo = sorted(novos, key=lambda p: p["id"])
+    escolhido = grupo[int(hashlib.sha256(req.encode()).hexdigest(), 16) % len(grupo)]
+    if not conceder_item(conta_id, escolhido["id"], req, "bau", agora):
+        return None
+    return {"id": escolhido["id"], "nome": escolhido["nome"], "raridade": escolhido.get("raridade"), "efeito": escolhido.get("efeito")}
+
+
 def abrir_bau_diario(conta_id: str, agora: datetime | None = None) -> dict:
     """Abre o baú do dia (uma vez só por dia e conta; chave idempotente). Não conta no teto diário de atividades."""
     b = config().get("bau_diario") or {}
@@ -387,7 +459,12 @@ def abrir_bau_diario(conta_id: str, agora: datetime | None = None) -> dict:
     valor = int(b["premios"][r]["valor"])
     if valor <= 0:
         raise ErroTC("O baú diário está indisponível.")
-    linha = creditar(conta_id, valor, "bonus:bau_diario", f"Baú diário ({r})", f"bau:{conta_id}:{dia}", dia, {"raridade": r}, agora=agora)
+    chave = f"bau:{conta_id}:{dia}"
+    if ts_ativo():
+        linha = _registrar_bau(conta_id, "bonus:bau_diario", f"Baú diário ({r})", chave, dia, r, agora)
+        rr = (linha.get("dados") or {}).get("raridade") or r
+        return {"raridade": rr, "valor": int(linha["delta"]), "ts": ts_do_bau(rr), "novo": not linha.get("duplicado")}
+    linha = creditar(conta_id, valor, "bonus:bau_diario", f"Baú diário ({r})", chave, dia, {"raridade": r}, agora=agora)
     return {"raridade": (linha.get("dados") or {}).get("raridade") or r, "valor": int(linha["delta"]), "novo": not linha.get("duplicado")}
 
 
@@ -442,6 +519,10 @@ def abrir_bau(conta_id: str, el: dict, agora: datetime | None = None) -> dict:
         valor = int(b["premios"][rar]["valor"])
     if not b.get("ativo") or valor <= 0:
         raise ErroTC("Este baú está indisponível.")
+    if ts_ativo():
+        linha = _registrar_bau(conta_id, f"bonus:bau_{o}", f"Baú ({o}) {ref}", _chave_bau(conta_id, o, ref), ref, rar, agora)
+        rr = (linha.get("dados") or {}).get("raridade") or rar
+        return {"raridade": rr, "valor": int(linha["delta"]), "ts": ts_do_bau(rr, progresso=True), "novo": not linha.get("duplicado")}
     linha = creditar(conta_id, valor, f"bonus:bau_{o}", f"Baú ({o}) {ref}", _chave_bau(conta_id, o, ref), ref, {"raridade": rar}, agora=agora)
     return {"raridade": (linha.get("dados") or {}).get("raridade") or rar, "valor": int(linha["delta"]), "novo": not linha.get("duplicado")}
 

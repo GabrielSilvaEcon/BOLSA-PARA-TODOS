@@ -2759,12 +2759,29 @@ def cartas_catalogo_app(q: Quem = Depends(quem)) -> dict:
 
 
 def _ct_bau(q: Quem, ref: str, res: dict) -> dict:
-    """Cartas do baú que acabou de abrir (uma vez por baú; se algo falhar, as moedas continuam valendo)."""
+    """Cartas do baú que acabou de abrir (uma vez por baú; se algo falhar, as moedas continuam valendo).
+    Com os cofres em T$: o T$ vai para o saldo do Trade (não conta em nenhum ranking: os rankings usam só o resultado das operações)
+    e vem 1 item de avatar novo. Os dois são idempotentes por cofre (repetir o pedido não entrega de novo)."""
     import cartas_dados as CD
     out = res
+    if res.get("ts"):
+        try:
+            import trader_carteira as TCA
+            TCA.lancar_trade(q.email, "bau:" + ref, float(res["ts"]))
+        except Exception as e:
+            banco.registrar_erro("api.bau_ts", e)
+            out = {**out, "ts": 0}
+        if not res.get("novo"):
+            out = {**out, "ts": 0}                         # repetir o pedido não mostra T$ de novo (o lançamento é idempotente)
+        try:
+            it = TC.item_avatar_do_bau(q.conta.get("id"), ref, str(res.get("raridade") or "comum"))
+            if it and res.get("novo"):
+                out = {**out, "avatar": {"nome": it["nome"], "raridade": it["raridade"]}}
+        except Exception as e:
+            banco.registrar_erro("api.bau_avatar", e)
     try:
         r = CD.recompensa_bau(q.email, ref, str(res.get("raridade") or "comum"))
-        out = {**res, "cartas": r["itens"]} if not r["ja"] else res
+        out = {**out, "cartas": r["itens"]} if not r["ja"] else out
     except Exception as e:
         banco.registrar_erro("api.cartas_bau", e)
     try:                                                   # setups: rolagem à parte, que não mexe nas cartas nem nas moedas do baú
