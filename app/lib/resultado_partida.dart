@@ -127,6 +127,44 @@ class ResultadoPartida {
     }
   }
 
+  /// "Por quê?": até 2 frases curtas tiradas dos dados reais da partida (placar, operações, movimento do ativo).
+  /// Só explica: não muda pontos, troféus nem nada da partida.
+  List<String> get motivos {
+    final m = <String>[];
+    final eu = placar.where((x) => x['voce'] == true).firstOrNull;
+    final outros = [for (final x in placar) if (x['voce'] != true) (x['pontos'] as num?)?.toDouble() ?? 0.0];
+    final meus = (eu?['pontos'] as num?)?.toDouble() ?? pontos;
+    if (operacoes.isEmpty) {
+      m.add('Você não abriu nenhuma operação: sem operar, o placar fica em zero.');
+    } else if (meus != null && outros.isNotEmpty) {
+      final rival = outros.reduce((a, b) => a > b ? a : b);
+      final dif = (meus - rival).abs();
+      if (dif >= 0.05) {
+        m.add(meus > rival
+            ? 'Seu placar (${moeda(meus)}) ficou ${moeda(dif, sinal: false)} acima do adversário. O placar é o lucro final em T\$.'
+            : 'O adversário fez ${moeda(dif, sinal: false)} a mais que você. O placar é o lucro final em T\$.');
+      }
+    }
+    final v = variacao;
+    if (v != null && operacoes.isNotEmpty && v.abs() >= 0.3) {
+      if (v > 0 && compras == 0) {
+        m.add('O ativo subiu ${num1(v, sinal: false)}% e você só apostou na queda.');
+      } else if (v < 0 && vendas == 0) {
+        m.add('O ativo caiu ${num1(v, sinal: false)}% e você só apostou na alta.');
+      }
+    }
+    if (m.length < 2 && operacoes.length >= 2) {
+      final vals = [for (final o in operacoes) o['val'] as double];
+      final pior = vals.reduce((a, b) => a < b ? a : b), melhor = vals.reduce((a, b) => a > b ? a : b);
+      if (pior < 0 && pior.abs() > melhor.abs()) {
+        m.add('A pior operação (${moeda(pior)}) pesou mais que a melhor: o stop ajuda a cortar a perda cedo.');
+      } else if (melhor > 0) {
+        m.add('Acertou $vitorias de ${operacoes.length} operações; a melhor rendeu ${moeda(melhor)}.');
+      }
+    }
+    return m.take(2).toList();
+  }
+
   String get rodape => switch (estado) {
         'vitoria' => 'Excelente desempenho! Continue evoluindo e conquiste novas recompensas!',
         'empate' => 'O equilíbrio também é parte da estratégia! Analise suas operações e volte ainda mais forte!',
@@ -533,7 +571,14 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
         child: Row(children: [
           Icon(Icons.trending_up_rounded, color: _cor, size: 26),
           const SizedBox(width: 10),
-          Expanded(child: Text(r.rodape, style: const TextStyle(fontSize: 13.5, fontStyle: FontStyle.italic, color: Colors.white))),
+          Expanded(
+            child: r.motivos.isEmpty
+                ? Text(r.rodape, style: const TextStyle(fontSize: 13.5, fontStyle: FontStyle.italic, color: Colors.white))
+                : Column(key: const Key('resultado_motivos'), crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    const Text('POR QUÊ?', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1, color: Color(0xFFFFD34A))),
+                    for (final t in r.motivos) Text('• $t', style: const TextStyle(fontSize: 12.5, height: 1.3, color: Colors.white)),
+                  ]),
+          ),
         ]),
       ),
     ];
