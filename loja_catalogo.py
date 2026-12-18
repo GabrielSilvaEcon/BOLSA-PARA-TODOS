@@ -35,10 +35,13 @@ FAMILIAS = {
     "distintivo": {"rotulo": "Emblema", "sub": "selos", "equipavel": True},
     "bonus_limite": {"rotulo": "Benefício", "sub": "beneficios", "equipavel": False},
     "escudo": {"rotulo": "Proteção de ofensiva", "sub": "beneficios", "equipavel": False},
+    "velas": {"rotulo": "Cor dos candles", "sub": "batalha", "equipavel": True},           # só visual: o gráfico da batalha
+    "fundo_batalha": {"rotulo": "Fundo da batalha", "sub": "batalha", "equipavel": True},
     "avatar": {"rotulo": "Item de avatar", "sub": "avatar", "equipavel": False},     # usado no editor do personagem (personagem.py)
 }
 # (id, rótulo, grupo principal, texto de "em preparação" quando não há item real)
 SUBGRUPOS = (
+    ("batalha", "Visual da batalha", "especiais", "Nenhum visual de batalha disponível agora."),
     ("fundos", "Fundos de perfil", "especiais", "Nenhum fundo disponível agora."),
     ("efeitos", "Efeitos", "especiais", "Nenhum efeito disponível agora."),
     ("selos", "Selos e emblemas", "especiais", "Nenhum selo disponível agora."),
@@ -101,6 +104,16 @@ ITENS = [
           {"cor": "#9B6BFF", "estilo": "gira", "cores": ["#9B6BFF", "#2BD4C0", "#38B6FF"]}),
     _item("mold_lend_solar", "moldura", "Moldura Lendária Solar", "Aro dourado com brilho que pulsa de leve.", "lendario", 750, "#FFB938",
           {"cor": "#FFB938", "estilo": "pulsa"}),
+    # --- visual da batalha (só aparência do gráfico; não muda nada na partida)
+    _item("velas_neon", "velas", "Candles Neon", "Ciano e rosa neon nos candles da batalha.", "raro", 120, "#00E5FF", {"alta": "#00E5FF", "baixa": "#FF3DCB"}),
+    _item("velas_ouro", "velas", "Candles Ouro e Roxo", "Alta dourada, queda roxa.", "epico", 260, "#FFC83C", {"alta": "#FFC83C", "baixa": "#9B6BFF"}),
+    _item("velas_gelo", "velas", "Candles Gelo", "Azul-gelo e branco nos candles.", "raro", 110, "#9FE7F5", {"alta": "#9FE7F5", "baixa": "#E8EEFF"}),
+    _item("velas_retro", "velas", "Candles Retrô", "Verde e laranja de terminal antigo.", "comum", 50, "#39FF14", {"alta": "#39FF14", "baixa": "#FF8C1A"}),
+    _item("fbat_cidade", "fundo_batalha", "Fundo Cidade à Noite", "Sala de trader com a cidade em neon pela janela.", "raro", 140, "#2F7DE1", {"de": "#0B2350", "para": "#050814", "img": "fbat_cidade"}),
+    _item("fbat_espaco", "fundo_batalha", "Fundo Espaço", "Nebulosa roxa e um planeta no canto.", "raro", 160, "#5B3DFF", {"de": "#1A0B3D", "para": "#02010A", "img": "fbat_espaco"}),
+    _item("fbat_wallstreet", "fundo_batalha", "Fundo Wall Street", "Salão da bolsa em mármore e ouro.", "epico", 300, "#F2B84B", {"de": "#2A1E05", "para": "#050402", "img": "fbat_wallstreet"}),
+    _item("fbat_vulcao", "fundo_batalha", "Fundo Vulcão", "Lava e brasas para batalhas quentes.", "epico", 340, "#FF5A36", {"de": "#3D0A05", "para": "#0D0202", "img": "fbat_vulcao"}),
+    _item("fbat_arena", "fundo_batalha", "Fundo Arena Touro vs Urso", "O touro dourado e o urso azul frente a frente.", "lendario", 600, "#FFC83C", {"de": "#1A1405", "para": "#02030A", "img": "fbat_arena"}),
     # --- fundos do cartão de perfil
     _item("fundo_noite", "fundo", "Fundo Noite Azul", "Degradê azul-noite no seu cartão de perfil.", "comum", 50, "#2F7DE1",
           {"de": "#17306B", "para": "#0B1233"}),

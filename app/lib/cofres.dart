@@ -16,6 +16,9 @@ import 'som.dart';
 /// o disco da senha gira, os 3 números travam, a alavanca roda, a porta abre com um clarão e as moedas voam até o saldo.
 /// Tudo aqui é só apresentação: quem sorteia e credita é o servidor.
 
+/// Arte do cofre de cada raridade (o diário tem a sua própria).
+String arteCofre(String? raridade) => 'assets/cofre/${const {'diario', 'comum', 'raro', 'epico', 'lendario'}.contains(raridade) ? raridade : 'comum'}.webp';
+
 /// Cor do aro de cada raridade (o diário é dourado).
 const coresCofre = {
   'comum': Color(0xFFB8C4D6),
@@ -323,7 +326,7 @@ class _FilaCofresState extends State<FilaCofres> with SingleTickerProviderStateM
                         padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
                         child: Transform.translate(
                           offset: Offset(0, -3 * p),
-                          child: AspectRatio(aspectRatio: 1, child: CustomPaint(painter: PinturaCofre(cor: cor, trancado: !e.pronto, disco: p * 0.6))),
+                          child: AspectRatio(aspectRatio: 1, child: Opacity(opacity: e.pronto ? 1 : 0.55, child: Image.asset(arteCofre(e.raridade), fit: BoxFit.contain))),
                         ),
                       ),
                     ),
@@ -521,9 +524,14 @@ class _AberturaCofreState extends State<AberturaCofre> with TickerProviderStateM
                   child: SizedBox(
                     width: lado,
                     height: lado,
-                    child: CustomPaint(
-                        key: const Key('cofre_grande'),
-                        painter: PinturaCofre(cor: _cor, abertura: abre, disco: disco, alavanca: alav * math.pi * 1.5, luz: clarao)),
+                    child: Stack(key: const Key('cofre_grande'), fit: StackFit.expand, children: [
+                      // a arte do cofre fechado gira um pouco enquanto a senha roda; quando a porta abre, troca pela arte aberta
+                      Opacity(
+                        opacity: (1 - abre).clamp(0.0, 1.0),
+                        child: Transform.rotate(angle: math.sin(disco) * 0.03 + alav * 0.04, child: Image.asset(arteCofre(widget.raridade), fit: BoxFit.contain)),
+                      ),
+                      if (abre > 0) Opacity(opacity: abre.clamp(0.0, 1.0), child: Image.asset('assets/cofre/aberto_${const {'diario', 'comum', 'raro', 'epico', 'lendario'}.contains(widget.raridade) ? widget.raridade : 'comum'}.webp', fit: BoxFit.contain)),
+                    ]),
                   ),
                 ),
               ),
@@ -543,7 +551,7 @@ class _AberturaCofreState extends State<AberturaCofre> with TickerProviderStateM
                   child: Column(children: [
                     Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                       if (ts > 0)
-                        const Text('T\$', style: TextStyle(fontFamily: 'Baloo2', fontSize: 30, fontWeight: FontWeight.w900, color: Color(0xFF7CFFB2)))
+                        Image.asset('assets/loja/ts.webp', width: 40, height: 40)
                       else
                         Image.asset('assets/loja/tc.webp', width: 40, height: 40),
                       const SizedBox(width: 8),

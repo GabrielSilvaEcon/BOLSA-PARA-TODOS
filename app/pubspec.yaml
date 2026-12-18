@@ -65,6 +65,10 @@ flutter:
     - assets/cenario_brasil.webp
     - assets/home/
     - assets/home2/
+    - assets/batalha/
+    - assets/passe/
+    - assets/cofre/
+    - assets/efeitos/
     - assets/carteira/
     - assets/personagem/
     - assets/jogos/

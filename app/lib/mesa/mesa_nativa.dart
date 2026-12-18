@@ -13,6 +13,7 @@ import '../tour.dart' show TourAlvo;
 import '../grafico/modelo.dart';
 import '../som.dart';
 import 'indicadores.dart';
+import '../visual_batalha.dart';
 
 /// Mesa do Trade Game feita em Flutter (sem página web). Fala o MESMO protocolo da mesa web:
 /// recebe os dados da partida em [desenhar] e devolve as jogadas em [aoEvento] ({seq, evento, dados}).
@@ -35,6 +36,9 @@ class MesaNativa {
 const _fundo = Color(0xFF070B22);
 const _verde = Color(0xFF26D07C);
 const _verm = Color(0xFFFF4D6D);
+// cores do gráfico: as da Loja (cor dos candles) quando equipadas, senão as padrão
+Color get _vAlta => visualBatalha.value.alta ?? _verde;
+Color get _vBaixa => visualBatalha.value.baixa ?? _verm;
 const _azul = Color(0xFF4B8BFF);
 const _ouro = Color(0xFFF2B84B);
 const _lilas = Color(0xFFC4B5FF);
@@ -339,7 +343,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
             HapticFeedback.mediumImpact();
           });
         }
-        if (v > 0) setState(() => lucroFlutua = ('+${moeda(v)}', n));
+        if (v != 0) setState(() => lucroFlutua = (moeda(v, sinal: true), n));   // lucro sobe em verde, prejuízo sobe em vermelho, com o mesmo efeito
         switch (som) {
           case 'ordem_alvo':
             _avisa('🎯 Alvo executado: ${moeda(v, sinal: true)}');
@@ -547,8 +551,15 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     if (d == null || velas.isEmpty) return const ColoredBox(color: _fundo, child: Center(child: CircularProgressIndicator()));
     final m = mesa ?? const {};
     final ev = evSetup;
-    return ColoredBox(
-      color: _fundo,
+    final vis = visualBatalha.value;
+    return DecoratedBox(
+      decoration: vis.fundoDe != null && vis.fundoPara != null
+          ? BoxDecoration(
+              gradient: LinearGradient(colors: [vis.fundoDe!, vis.fundoPara!], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+              // a arte fica escurecida para os candles continuarem fáceis de ler
+              image: vis.imagem == null ? null : DecorationImage(image: AssetImage(vis.imagem!), fit: BoxFit.cover, colorFilter: const ColorFilter.mode(Color(0x8C000000), BlendMode.darken)),
+            )
+          : const BoxDecoration(color: _fundo),
       child: Stack(children: [
         Column(children: [
           _topo(d, m),
@@ -575,11 +586,17 @@ class _MesaNativaViewState extends State<MesaNativaView> {
                       scale: 0.6 + 0.5 * Curves.elasticOut.transform((t * 2.2).clamp(0.0, 1.0)),
                       child: Text(lucroFlutua!.$1,
                           key: const Key('mesa_lucro_flutua'),
-                          style: const TextStyle(
-                              fontSize: 42,
-                              fontWeight: FontWeight.w900,
-                              color: _verde,
-                              shadows: [Shadow(color: Color(0xFF0B5C34), blurRadius: 2, offset: Offset(0, 3)), Shadow(color: Color(0xAA2BE38B), blurRadius: 22)])),
+                          style: lucroFlutua!.$1.startsWith('−')
+                              ? const TextStyle(
+                                  fontSize: 42,
+                                  fontWeight: FontWeight.w900,
+                                  color: _verm,
+                                  shadows: [Shadow(color: Color(0xFF6B0A1E), blurRadius: 2, offset: Offset(0, 3)), Shadow(color: Color(0xAAFF4D6D), blurRadius: 22)])
+                              : const TextStyle(
+                                  fontSize: 42,
+                                  fontWeight: FontWeight.w900,
+                                  color: _verde,
+                                  shadows: [Shadow(color: Color(0xFF0B5C34), blurRadius: 2, offset: Offset(0, 3)), Shadow(color: Color(0xAA2BE38B), blurRadius: 22)])),
                     ),
                   ),
                 ),
@@ -1836,7 +1853,7 @@ class _Pintor extends CustomPainter {
       }
       for (var i = i0; i <= i1 && mv > 0; i++) {
         final h = velas[i].v / mv * _mH * 0.16;
-        c.drawRect(Rect.fromLTWH(_x(i) - bw / 2, _mTop + _mH - h, bw, h), Paint()..color = (velas[i].alta ? _verde : _verm).withValues(alpha: 0.3));
+        c.drawRect(Rect.fromLTWH(_x(i) - bw / 2, _mTop + _mH - h, bw, h), Paint()..color = (velas[i].alta ? _vAlta : _vBaixa).withValues(alpha: 0.3));
       }
     }
     // suportes e resistências
@@ -1908,7 +1925,7 @@ class _Pintor extends CustomPainter {
     // candles
     for (var i = i0; i <= i1; i++) {
       final v = velas[i];
-      final cor = v.alta ? _verde : _verm;
+      final cor = v.alta ? _vAlta : _vBaixa;
       final x = _x(i);
       c.drawLine(Offset(x, _y(v.h)), Offset(x, _y(v.l)), Paint()..color = cor);
       final y1 = _y(max(v.o, v.c)), y2 = _y(min(v.o, v.c));

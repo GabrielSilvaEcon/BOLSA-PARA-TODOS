@@ -1,3 +1,5 @@
+import 'passe_tela.dart';
+import 'visual_batalha.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
@@ -79,6 +81,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
       if (r['saldo'] != null) patrimonioConhecido = r['saldo'];
       if (mounted) setState(() => _cart = {'patrimonio': r['saldo']});
     }).catchError((_) {});
+    carregarVisualBatalha(widget.api);
     widget.api.get('/home').then((r) {
       if (mounted) setState(() => _home = r);
     }).catchError((_) {});
@@ -180,13 +183,13 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     double yLat(int i, int n) => g.topoCofres - Ds.e16 - (n - i) * at - (n - 1 - i) * Ds.e8;
     final esquerda = <Widget>[
       TourAlvo(id: 'home_treino', child: _lateral('assets/home2/livro.webp', 'Treino', () => abrirEscola(context, widget.api))),
-      if (_home?['semana'] is Map) _lateral('emoji:📅', 'Semana', () => abrirResumoSemana(context, _home!['semana'] as Map)),
-      KeyedSubtree(key: const Key('home_deck'), child: _lateral('', 'Deck', () => abrirAba(5), simbolo: Icons.style_rounded)),
+      if (_home?['semana'] is Map) _lateral('assets/home2/semana.webp', 'Semana', () => abrirResumoSemana(context, _home!['semana'] as Map)),
+      KeyedSubtree(key: const Key('home_deck'), child: _lateral('assets/home2/deck.webp', 'Deck', () => abrirAba(5))),
     ];
     final direita = <Widget>[
       KeyedSubtree(key: _chaveMais, child: _lateral('assets/home2/mais.webp', 'Mais', _mais, aviso: _nMensagens)),
       KeyedSubtree(key: const Key('home_cla'), child: _lateral('assets/cla/kit_icone_escudo.webp', claLiberado(_nivelAtual) ? 'Clã' : 'Clã 🔒', _tocarCla)),
-      KeyedSubtree(key: const Key('home_liga_atalho'), child: _lateral('', 'Liga', _divisoes, simbolo: Icons.emoji_events_rounded)),
+      KeyedSubtree(key: const Key('home_liga_atalho'), child: _lateral('assets/home2/liga.webp', 'Liga', _divisoes)),
     ];
     final ga = g.util;
     return SingleChildScrollView(
@@ -221,6 +224,19 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
             Positioned(right: Ds.margem / 2, top: yLat(i, direita.length), width: at, height: at, child: direita[i]),
           if (_div['nome'] != null)
             Positioned(left: Ds.margem, right: Ds.margem, top: topo + Ds.e8 + Ds.alturaRecurso + Ds.e16, child: Center(child: _proximoPremio())),
+          // Ticker Pass: o banner logo acima dos cofres
+          Positioned(
+            left: (w - ga * 0.62) / 2,
+            width: ga * 0.62,
+            top: g.topoCofres - ga * 0.62 * 472 / 720 - Ds.e8,
+            height: ga * 0.62 * 472 / 720,
+            child: Pressionavel(
+              key: const Key('home_ticker_pass'),
+              aoTocar: () => _abrir(PasseTela(api: widget.api)),
+              brilho: const Color(0xFFFFC83C),
+              child: Image.asset('assets/home2/ticker_pass.webp', fit: BoxFit.contain),
+            ),
+          ),
           // os cofres (o "baú" do jogo), logo acima dos botões
           Positioned(left: (w - ga) / 2, width: ga, top: g.topoCofres, height: g.alturaCofres, child: FilaCofres(api: widget.api, altura: g.alturaCofres)),
           Positioned(left: xs[0], top: g.topoBaixo, width: larguras[0], height: hb, child: TourAlvo(id: 'nav_2', child: Reflexo(raio: 24, intervalo: const Duration(milliseconds: 5000), child: _grande('assets/home2/livro.webp', 'Aprender', const [Color(0xFF1E57C8), Color(0xFF0C2B7A)], const Color(0xFF3D8BFF), () => abrirAba(2))))),
@@ -408,6 +424,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
                     shadows: const [BoxShadow(color: Color(0xAA3FA2FF), blurRadius: 20)],
                   ),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    item('passe', Icons.workspace_premium_rounded, const Color(0xFFFFC83C), 'Ticker Pass'),
                     item('setups', Icons.settings_rounded, const Color(0xFF3FC8FF), 'Editar Setups'),
                     if (_home?['saldo_trade'] is num) item('ponte', Icons.account_balance_wallet_rounded, const Color(0xFF2BD26E), 'Trazer da Carteira'),
                     item('mensagens', Icons.chat_rounded, const Color(0xFF5CD6FF), 'Mensagens', aviso: _nMensagens),
@@ -422,6 +439,8 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     );
     if (!mounted || escolha == null) return;
     switch (escolha) {
+      case 'passe':
+        await _abrir(PasseTela(api: widget.api));
       case 'setups':
         await escolherSetups(context, widget.api);   // o mesmo pop-up de cartas do "Adicionar setups"
       case 'ponte':

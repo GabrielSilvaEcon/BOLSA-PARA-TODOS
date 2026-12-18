@@ -32,7 +32,7 @@ const _faq = [
       ),
       ('O que são Ticker Coins (TC)?', 'A moeda do jogo. Você ganha estudando, jogando e cumprindo missões, e usa na Loja para comprar itens de avatar, fundos e efeitos. TC não é dinheiro de verdade.'),
       ('Como subo de nível?', 'Ganhando XP: cada lição, revisão, missão e partida dá XP. A barra do nível fica no topo da tela e no seu Perfil.'),
-      ('O que é o Hunter Pass?', 'O passe da temporada (um mês). Cada marco de XP que você atinge libera um símbolo ou título para o seu perfil. Ele aparece na tela inicial e em Eventos.'),
+      ('O que é o Ticker Pass?', 'O passe da temporada: uma trilha de 20 níveis que dura um mês. As partidas online dão pontos (vitória 10, empate 6, derrota 4) e cada nível tem um prêmio grátis e um premium. Fica no banner Ticker Pass da tela inicial.'),
     ]
   ),
   (

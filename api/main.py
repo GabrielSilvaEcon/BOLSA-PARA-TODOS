@@ -12,6 +12,7 @@ Ainda não está aqui (próximas partes da etapa 1): login com Google, XP da par
 """
 from __future__ import annotations
 
+import hashlib
 import os
 import random
 import time
@@ -922,6 +923,21 @@ def _fmt_quando(iso) -> str:
 KINDS_LOJA = ("tema", "moldura", "avatar")  # a Loja vende temas, molduras e itens de avatar; o resto não aparece nem pode ser comprado
 
 
+@app.get("/loja/visual-batalha")
+def loja_visual_batalha(q: Quem = Depends(quem)) -> dict:
+    """Cor dos candles e fundo da batalha que a pessoa equipou na Loja (só aparência; null = o padrão do jogo)."""
+    out = {"velas": None, "fundo": None}
+    try:
+        eq = TC.equipado(q.email)
+        for tipo, chave in (("velas", "velas"), ("fundo_batalha", "fundo")):
+            p = TC._POR_ID.get(eq.get(tipo) or "")
+            if p and (p.get("efeito") or {}).get("kind") == tipo:
+                out[chave] = {k: v for k, v in p["efeito"].items() if k != "kind"}
+    except Exception as e:
+        banco.registrar_erro("api.visual_batalha", e)
+    return out
+
+
 @app.get("/loja")
 def loja(q: Quem = Depends(quem)) -> dict:
     """Loja Ticker, como a do app antigo (tickercoins_app.pagina_economia): saldo; Recompensas (baú diário e baús de progresso);
@@ -1295,12 +1311,105 @@ def _trof_registrar(q: "Quem", jogo: str, pid: str, adversarios: list[str], plac
             frag = SD.fragmentos_partida(q.email, f"{jogo}:{pid}", placar)
         except Exception as e:
             banco.registrar_erro("api.setups_fragmentos", e)
-        doc["ult"] = {"jogo": jogo, "id": str(pid), "delta": d, "fragmentos": frag, "t": doc[jogo]["t"], "divisao": depois["nome"], "dv": depois,
+        res_txt = "vitoria" if placar > 0.5 else ("empate" if placar == 0.5 else "derrota")
+        passe = _passe_somar(q, f"{jogo}:{pid}", res_txt)
+        doc["ult"] = {"jogo": jogo, "id": str(pid), "delta": d, "fragmentos": frag, "passe": passe, "t": doc[jogo]["t"], "divisao": depois["nome"], "dv": depois,
                       "resultado": "vitoria" if placar > 0.5 else ("empate" if placar == 0.5 else "derrota"),
                       "subiu": depois["nivel"] > antes["nivel"], "caiu": depois["nivel"] < antes["nivel"], "revanche": rev}
         banco.sis_estado_gravar(q.email, CHAVE_TROFEUS, doc)
     except Exception as e:
         banco.registrar_erro("api.trofeus", e)
+
+
+# ------------------------------------------------------------------ passe de temporada (passe.py): mesma temporada dos troféus
+CHAVE_PASSE = "passe_batalha"
+
+
+def _passe_doc(q: "Quem") -> dict:
+    import passe_batalha as PS
+    return PS.sanear(banco.sis_estado_ler(q.email, CHAVE_PASSE), _temporada())
+
+
+def _passe_somar(q: "Quem", pid: str, resultado: str) -> dict | None:
+    """Pontos do passe de UMA partida online (uma vez por partida). Se falhar, a partida continua valendo."""
+    import passe_batalha as PS
+    try:
+        doc = _passe_doc(q)
+        antes = PS.nivel(doc["pts"])
+        ganho = PS.somar(doc, pid, resultado)
+        if not ganho:
+            return None
+        banco.sis_estado_gravar(q.email, CHAVE_PASSE, doc)
+        return {"pts": ganho, "nivel": PS.nivel(doc["pts"]), "subiu": PS.nivel(doc["pts"]) > antes}
+    except Exception as e:
+        banco.registrar_erro("api.passe", e)
+        return None
+
+
+@app.get("/passe")
+def passe_tela(q: Quem = Depends(quem)) -> dict:
+    import passe_batalha as PS
+    return {**PS.tela(_passe_doc(q)), "saldo_tc": TC.saldo(q.conta.get("id"))}
+
+
+class PasseResgateIn(BaseModel):
+    nivel: int
+    trilha: str
+
+
+@app.post("/passe/resgatar")
+def passe_resgatar(corpo: PasseResgateIn, q: Quem = Depends(quem)) -> dict:
+    """Entrega o prêmio de um nível (uma vez). T$ vai para o saldo do Trade (fora dos rankings); item vai para a Loja/editor."""
+    import passe_batalha as PS
+    import trader_carteira as TCA
+    doc = _passe_doc(q)
+    ok, msg = PS.pode_resgatar(doc, corpo.nivel, corpo.trilha)
+    if not ok:
+        raise HTTPException(400, msg)
+    pr = PS.premio(corpo.nivel, corpo.trilha)
+    cid = q.conta.get("id")
+    ref = f"passe:{doc['temp']}:{corpo.trilha}{corpo.nivel}"
+    out = {"tipo": pr["tipo"]}
+    if pr["tipo"] == "item":
+        p = TC.produto(pr["id"])
+        dado = TC.conceder_item(cid, pr["id"], "passe_" + hashlib.sha256(f"{cid}:{ref}".encode()).hexdigest()[:24], "passe")
+        if dado and p:
+            out.update({"nome": p["nome"], "raridade": p.get("raridade")})
+        else:                                               # já tinha o item: troca por T$
+            pr = {"tipo": "ts", "valor": 500}
+            out["tipo"] = "ts"
+    elif pr["tipo"] == "avatar":
+        it = TC.item_avatar_do_bau(cid, ref, pr["raridade"])
+        if it:
+            out.update({"nome": it["nome"], "raridade": it["raridade"]})
+        else:
+            pr = {"tipo": "ts", "valor": 500}
+            out["tipo"] = "ts"
+    if pr["tipo"] == "ts":
+        TCA.lancar_trade(q.email, ref, float(pr["valor"]))
+        out["valor"] = pr["valor"]
+    doc["resg"].append(f"{corpo.trilha}{corpo.nivel}")
+    banco.sis_estado_gravar(q.email, CHAVE_PASSE, doc)
+    return {**out, "passe": PS.tela(doc)}
+
+
+@app.post("/passe/premium")
+def passe_premium(q: Quem = Depends(quem)) -> dict:
+    """Libera a trilha premium desta temporada, pagando com TC (uma vez por temporada; pedir de novo não cobra de novo)."""
+    import passe_batalha as PS
+    doc = _passe_doc(q)
+    if doc["premium"]:
+        return {"ok": True, "passe": PS.tela(doc)}
+    cid = q.conta.get("id")
+    try:
+        TC.debitar(cid, PS.PRECO_PREMIUM_TC, "loja", f"Passe Premium {doc['temp']}", f"passe:{cid}:{doc['temp']}", doc["temp"])
+    except TC.SaldoInsuficiente:
+        raise HTTPException(400, "TC insuficiente para o Passe Premium.")
+    except TC.ErroTC as e:
+        raise HTTPException(400, str(e))
+    doc["premium"] = True
+    banco.sis_estado_gravar(q.email, CHAVE_PASSE, doc)
+    return {"ok": True, "passe": PS.tela(doc)}
 
 
 def _trof_ultimo(q: "Quem", pid: str) -> dict | None:
@@ -3842,7 +3951,7 @@ def eventos(q: Quem = Depends(quem)) -> dict:
     from datetime import datetime, timedelta, timezone
     cid = q.conta.get("id")
     agora = datetime.now(timezone.utc)
-    out = {"campanhas": [], "bau": None, "baus_pendentes": 0, "passe": None, "desafio": None, "recompensas": []}
+    out = {"campanhas": [], "bau": None, "baus_pendentes": 0, "desafio": None, "recompensas": []}
     try:
         for c in TC.config().get("campanhas") or []:
             ini, fim = TC._de_iso(c.get("inicio")), TC._de_iso(c.get("fim"))
@@ -3859,9 +3968,6 @@ def eventos(q: Quem = Depends(quem)) -> dict:
     try:
         prog = ED.normalizar((banco.ler_dados(q.ator, q.email) or {}).get("edu_progresso"))
         hoje = (agora - timedelta(hours=3)).date()
-        pa = PA.estado(JO._jor(prog)["xp_dia"], hoje)
-        out["passe"] = {k: pa.get(k) for k in ("rotulo", "dias_restantes", "feitos", "total", "falta", "completo", "xp")}
-        out["passe"]["proximo"] = {k: (pa.get("proximo") or {}).get(k) for k in ("nome", "simbolo", "honraria", "xp")} if pa.get("proximo") else None
         import jogar as JG
         d = JG.desafio_semana(prog)
         out["desafio"] = {k: d.get(k) for k in ("titulo", "texto", "atual", "alvo", "ok", "pontos")}

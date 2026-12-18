@@ -1,0 +1,87 @@
+"""Passe de temporada · regras puras, sem banco e sem rede.
+
+Uma temporada = um mês (a mesma dos troféus). Cada partida online dá pontos (vitória 10, empate 6, derrota 4);
+a cada PONTOS_NIVEL pontos sobe um nível, até NIVEIS. Cada nível tem um prêmio na trilha grátis e outro na premium.
+A trilha premium é liberada uma vez por temporada (hoje com TC; depois pela Google Play). Valores provisórios: o balanceamento
+de economia fica para o fim do app.
+Documento por conta: {"temp": "2026-12", "pts": 0, "premium": False, "resg": ["g1", "p1", ...], "ids": [partidas já contadas]}
+"""
+from __future__ import annotations
+
+NIVEIS = 20
+PONTOS_NIVEL = 30
+PONTOS = {"vitoria": 10, "empate": 6, "derrota": 4}
+PRECO_PREMIUM_TC = 600
+IDS_MAX = 300
+
+# itens cosméticos da trilha premium, na ordem dos níveis pares (2, 4, ...); níveis 18 e 20: item de avatar épico/lendário
+_ITENS_PREMIUM = ["velas_retro", "fbat_cidade", "velas_gelo", "fbat_espaco", "velas_neon", "fbat_wallstreet", "velas_ouro", "fbat_vulcao"]
+
+
+def vazio(temp: str) -> dict:
+    return {"temp": temp, "pts": 0, "premium": False, "resg": [], "ids": []}
+
+
+def sanear(doc: dict | None, temp: str) -> dict:
+    """Documento válido da temporada `temp` (temporada nova = passe novo, do zero)."""
+    d = doc or {}
+    if d.get("temp") != temp:
+        return vazio(temp)
+    return {"temp": temp, "pts": max(0, int(d.get("pts") or 0)), "premium": bool(d.get("premium")),
+            "resg": [str(x) for x in (d.get("resg") or [])], "ids": [str(x) for x in (d.get("ids") or [])][-IDS_MAX:]}
+
+
+def nivel(pts: int) -> int:
+    return min(NIVEIS, pts // PONTOS_NIVEL)
+
+
+def premio(n: int, trilha: str) -> dict:
+    """Prêmio do nível `n` (1..NIVEIS) na trilha 'g' (grátis) ou 'p' (premium).
+    {"tipo": "ts", "valor"} · {"tipo": "item", "id"} · {"tipo": "avatar", "raridade"}."""
+    if trilha == "g":
+        if n % 5 == 0:
+            return {"tipo": "avatar", "raridade": {5: "raro", 10: "raro", 15: "epico", 20: "lendario"}[n]}
+        return {"tipo": "ts", "valor": 200}
+    if n % 2 == 1:
+        return {"tipo": "ts", "valor": 500}
+    if n >= 18:
+        return {"tipo": "avatar", "raridade": "epico" if n == 18 else "lendario"}
+    return {"tipo": "item", "id": _ITENS_PREMIUM[n // 2 - 1]}
+
+
+def somar(doc: dict, pid: str, resultado: str) -> int:
+    """Conta os pontos de UMA partida (uma vez por id). Devolve os pontos ganhos (0 se já contou)."""
+    pid = str(pid)
+    if not pid or pid in doc["ids"] or resultado not in PONTOS:
+        return 0
+    doc["ids"] = (doc["ids"] + [pid])[-IDS_MAX:]
+    ganho = PONTOS[resultado]
+    doc["pts"] += ganho
+    return ganho
+
+
+def pode_resgatar(doc: dict, n: int, trilha: str) -> tuple[bool, str]:
+    if trilha not in ("g", "p") or not (1 <= n <= NIVEIS):
+        return False, "Prêmio inválido."
+    if f"{trilha}{n}" in doc["resg"]:
+        return False, "Você já pegou este prêmio."
+    if nivel(doc["pts"]) < n:
+        return False, f"Chegue ao nível {n} do passe."
+    if trilha == "p" and not doc["premium"]:
+        return False, "Este prêmio é do Passe Premium."
+    return True, ""
+
+
+def tela(doc: dict) -> dict:
+    """O que o app desenha: nível, barra, e a lista de níveis com os prêmios das duas trilhas e o estado de cada um."""
+    nv = nivel(doc["pts"])
+    linhas = []
+    for n in range(1, NIVEIS + 1):
+        lin = {"nivel": n}
+        for t in ("g", "p"):
+            ok, _ = pode_resgatar(doc, n, t)
+            lin[t] = {**premio(n, t), "pego": f"{t}{n}" in doc["resg"], "pode": ok}
+        linhas.append(lin)
+    return {"temp": doc["temp"], "pts": doc["pts"], "nivel": nv, "niveis": NIVEIS, "pontos_nivel": PONTOS_NIVEL,
+            "no_nivel": doc["pts"] - nv * PONTOS_NIVEL if nv < NIVEIS else PONTOS_NIVEL,
+            "premium": doc["premium"], "preco_premium": PRECO_PREMIUM_TC, "pontos": dict(PONTOS), "linhas": linhas}

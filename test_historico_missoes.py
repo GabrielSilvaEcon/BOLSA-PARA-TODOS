@@ -37,8 +37,7 @@ def test_rotas(cli):
 
 def test_eventos_e_glossario(cli):
     e = cli.get("/eventos")
-    assert e.status_code == 200 and {"campanhas", "bau", "passe", "desafio", "recompensas"} <= set(e.json())
-    assert e.json()["passe"]["total"] > 0
+    assert e.status_code == 200 and {"campanhas", "bau", "desafio", "recompensas"} <= set(e.json()) and "passe" not in e.json()
     g = cli.get("/ajuda/glossario").json()["termos"]
     assert len(g) > 20 and all(t["oque"] for t in g)
 

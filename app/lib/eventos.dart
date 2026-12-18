@@ -93,7 +93,6 @@ class _EventosTelaState extends State<EventosTela> {
                     ]),
                   ),
                 if (d != null) ...[
-                  if (d['passe'] is Map) Entrada(ordem: 0, child: _passe(d['passe'] as Map)),
                   _titulo('Eventos ativos', Icons.auto_awesome_rounded, const Color(0xFFFFD27A)),
                   Entrada(ordem: 1, child: _ativos(d)),
                   if (d['desafio'] is Map) ...[
@@ -107,55 +106,6 @@ class _EventosTelaState extends State<EventosTela> {
             ),
           ),
         ),
-      ]),
-    );
-  }
-
-  Widget _passe(Map p) {
-    final total = (p['total'] as num?)?.toInt() ?? 0, feitos = (p['feitos'] as num?)?.toInt() ?? 0;
-    final prox = p['proximo'] as Map?;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: _caixa(const Color(0xFF4B7DFF), 'loja'),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const Icon(Icons.workspace_premium_rounded, color: _ouro, size: 30),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('HUNTER PASS', style: TextStyle(fontSize: 17, letterSpacing: 1, fontWeight: FontWeight.w900, color: Colors.white)),
-              Text('${p['rotulo'] ?? ''} · faltam ${p['dias_restantes'] ?? '—'} dias', style: const TextStyle(fontSize: 12, color: _lilas)),
-            ]),
-          ),
-          Text('$feitos/$total', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: _ouro)),
-        ]),
-        const SizedBox(height: 10),
-        Row(children: [
-          for (var i = 0; i < total; i++)
-            Expanded(
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: 1),
-                duration: Duration(milliseconds: 300 + 80 * i),
-                builder: (ctx, v, _) => Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 2),
-                  height: 10,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(999),
-                    color: i < feitos ? Color.lerp(const Color(0x55082450), _ouro, v) : const Color(0x55082450),
-                    border: Border.all(color: _ouro.withValues(alpha: 0.5)),
-                  ),
-                ),
-              ),
-            ),
-        ]),
-        const SizedBox(height: 8),
-        Text(
-            p['completo'] == true
-                ? 'Temporada completa! Você ganhou todas as honrarias.'
-                : prox == null
-                    ? 'Estude para avançar nos marcos.'
-                    : 'Próximo: ${prox['simbolo'] ?? ''} ${prox['nome'] ?? ''} (faltam ${p['falta'] ?? '—'} XP) · ${prox['honraria'] ?? ''}',
-            style: const TextStyle(fontSize: 12.5, color: Colors.white)),
       ]),
     );
   }

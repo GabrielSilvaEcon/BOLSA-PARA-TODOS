@@ -1,3 +1,4 @@
+import 'visual_batalha.dart';
 import 'som.dart';
 import 'dart:math';
 
@@ -70,6 +71,7 @@ class _LojaTelaState extends State<LojaTela> {
   Future<void> _carregar() async {
     try {
       final r = await widget.api.get('/loja');
+      carregarVisualBatalha(widget.api);
       if (mounted) {
         setState(() {
           _d = r;
@@ -626,6 +628,13 @@ class _Previa extends StatelessWidget {
             ],
           ),
         );
+      case 'velas':
+        Color c(dynamic x) => VisualBatalha.de({'velas': {'alta': x, 'baixa': x}}).alta ?? cor;
+        final a = c(p['alta']), b = c(p['baixa']);
+        return Row(mainAxisSize: MainAxisSize.min, key: const Key('previa_velas'), children: [
+          for (final (k, h) in [(a, 34.0), (b, 22.0), (a, 40.0), (b, 28.0)])
+            Container(width: 10, height: h, margin: const EdgeInsets.symmetric(horizontal: 3), decoration: BoxDecoration(color: k, borderRadius: BorderRadius.circular(2))),
+        ]);
       case 'fundo':
         return Container(
           width: 92,
@@ -634,6 +643,7 @@ class _Previa extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: cor, width: 2),
             gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [_cor(p['de']), _cor(p['para'])]),
+            image: p['img'] is String ? DecorationImage(image: AssetImage('assets/batalha/${p['img']}.webp'), fit: BoxFit.cover) : null,
           ),
         );
       case 'efeito':

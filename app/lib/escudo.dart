@@ -198,13 +198,12 @@ class ResultadoTrofeusTela extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 520),
             child: ListView(padding: const EdgeInsets.fromLTRB(18, 10, 18, 24), shrinkWrap: true, children: [
-              if (res == 'vitoria')
-                TweenAnimationBuilder<double>(
+              TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0.6, end: 1),
                   duration: const Duration(milliseconds: 900),
                   curve: Curves.elasticOut,
                   builder: (ctx, s, c) => Transform.scale(scale: s, child: c),
-                  child: Image.asset('assets/ranking/urso_vitoria.webp', height: 230),
+                  child: Image.asset('assets/efeitos/${const {'vitoria', 'empate'}.contains(res) ? res : 'derrota'}.webp', key: const Key('resultado_emblema'), height: 210),
                 ),
               const SizedBox(height: 6),
               TweenAnimationBuilder<double>(

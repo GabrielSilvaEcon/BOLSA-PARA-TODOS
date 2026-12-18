@@ -712,3 +712,11 @@ def test_por_que_entrou_chega_ao_mentor(cli, monkeypatch):
     fim = jogar(True)
     m = fim["resultado"]["mentor"] if "mentor" in (fim.get("resultado") or {}) else fim["mentor"]
     assert any(l.get("motivo") == "tendencia" for l in m["leitura"]), m["leitura"]
+
+
+def test_visual_batalha_padrao_e_equipado(cli):
+    import tickercoins as TC
+    assert cli.get("/loja/visual-batalha").json() == {"velas": None, "fundo": None}
+    p = TC._POR_ID["velas_neon"]
+    assert p["efeito"]["kind"] == "velas" and p["efeito"]["alta"].startswith("#")
+    assert "velas" in __import__("loja_catalogo").equipaveis() and "fundo_batalha" in __import__("loja_catalogo").equipaveis()
