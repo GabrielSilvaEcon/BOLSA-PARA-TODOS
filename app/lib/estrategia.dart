@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'animacoes.dart';
 import 'api.dart';
 import 'grafico/grafico.dart';
+import 'visual_batalha.dart';
 import 'grafico/modelo.dart';
 import 'tour.dart' show TourAlvo;
 
@@ -211,6 +212,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
   }
 
   Widget _grafico(Map a) {
+    final vis = visualBatalha.value;
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
@@ -222,12 +224,24 @@ class _EstrategiaViewState extends State<EstrategiaView> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            Image.asset('assets/fundo_app.webp', fit: BoxFit.cover),
-            const ColoredBox(color: Color(0xC4040C24)),
+            // o mesmo visual da batalha: o fundo e a cor dos candles que o jogador escolheu na Loja
+            if (vis.fundoDe != null && vis.fundoPara != null)
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(colors: [vis.fundoDe!, vis.fundoPara!], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+                  image: vis.imagem == null ? null : DecorationImage(image: AssetImage(vis.imagem!), fit: BoxFit.cover, colorFilter: const ColorFilter.mode(Color(0x8C000000), BlendMode.darken)),
+                ),
+              )
+            else ...[
+              Image.asset('assets/fundo_app.webp', fit: BoxFit.cover),
+              const ColoredBox(color: Color(0xC4040C24)),
+            ],
             if (_velas.isEmpty)
               const Center(child: CircularProgressIndicator())
             else
               GraficoNativo(
+                corAlta: vis.alta,
+                corBaixa: vis.baixa,
                 velas: _velas,
                 desenhos: _desenhos,
                 ferramenta: _enviada ? null : _ferramenta,

@@ -40,26 +40,43 @@ void main() {
     expect(ev.lastWhere((e) => e['evento'] == 'acao')['dados']['q'], 1.0);
   });
 
-  testWidgets('com posição: Stop + toque no gráfico move o stop; linhas mostram o valor em T\$', (t) async {
-    final (_, ev) = await montar(t, fixture('mesa_posicao'));
-    expect(find.textContaining('Comprado'), findsOneWidget);
-    await t.tap(find.text('🛑 Stop'));
-    await t.pump();
-    expect(find.textContaining('onde fica o STOP'), findsOneWidget);
-    // toque perto do fundo da área de preços (abaixo do preço atual)
+  testWidgets('com posição: arrastar a linha da ENTRADA para baixo marca o stop; a posição aparece no topo', (t) async {
+    final args = fixture('mesa_posicao')..remove('tutorial');
+    final (_, ev) = await montar(t, args);
+    expect(find.byKey(const Key('mesa_posicao_topo')), findsOneWidget);
+    expect(find.textContaining('▲ 5'), findsOneWidget);
     final area = t.getRect(find.byKey(const ValueKey('mesa-grafico')));
-    await t.tapAt(Offset(area.center.dx - 60, area.top + area.height * 0.8));
+    final g = await t.startGesture(Offset(area.center.dx - 40, _yDoPreco(t, area, args, 30.28)));
+    await t.pump();
+    for (var i = 0; i < 4; i++) {
+      await g.moveBy(const Offset(0, 20));
+      await t.pump();
+    }
+    expect(find.byKey(const Key('mesa_zonas')), findsOneWidget);
+    await g.up();
     await t.pump();
     final ult = ev.lastWhere((e) => e['evento'] == 'acao')['dados'];
     expect(ult['tipo'], 'mover_stop');
-    expect((ult['preco'] as num) < (fixture('mesa_posicao')['mesa']['preco_atual'] as num), isTrue);
+    expect((ult['preco'] as num) < 30.22, isTrue);
+    await t.pump(const Duration(seconds: 3));
   });
 
-  testWidgets('Zerar encerra a posição', (t) async {
-    final (_, ev) = await montar(t, fixture('mesa_posicao'));
-    await t.tap(find.text('🏁 Zerar'));
+  testWidgets('arrastar a linha da ENTRADA para cima marca o alvo', (t) async {
+    final args = fixture('mesa_posicao')..remove('tutorial');
+    final (_, ev) = await montar(t, args);
+    final area = t.getRect(find.byKey(const ValueKey('mesa-grafico')));
+    final g = await t.startGesture(Offset(area.center.dx - 40, _yDoPreco(t, area, args, 30.28)));
     await t.pump();
-    expect(ev.lastWhere((e) => e['evento'] == 'acao')['dados']['tipo'], 'encerrar');
+    for (var i = 0; i < 3; i++) {
+      await g.moveBy(const Offset(0, -20));
+      await t.pump();
+    }
+    await g.up();
+    await t.pump();
+    final ult = ev.lastWhere((e) => e['evento'] == 'acao')['dados'];
+    expect(ult['tipo'], 'mover_alvo');
+    expect((ult['preco'] as num) > 30.28, isTrue);
+    await t.pump(const Duration(seconds: 3));
   });
 
   testWidgets('setup: o dono escolhe quanto entrar e ENTRAR manda a decisão com a quantidade', (t) async {
@@ -213,10 +230,12 @@ void main() {
     expect(find.text('Nv3'), findsNothing);
   });
 
-  testWidgets('com posição comprada: só o botão útil (VENDER/ZERAR) e o Stop/Alvo/Zerar aparecem', (t) async {
+  testWidgets('com posição comprada: só o botão útil (VENDER/ZERAR), sem botões de Stop/Alvo/Zerar', (t) async {
     final base = fixture('mesa_posicao')..remove('tutorial');
     await montar(t, base);
-    expect(find.text('🛑 Stop'), findsOneWidget);
+    expect(find.text('🛑 Stop'), findsNothing); // stop e alvo agora se marcam arrastando a linha da entrada
+    expect(find.text('🏁 Zerar'), findsNothing);
+    expect(find.byTooltip('Mais ordens'), findsNothing);
   });
 
   test('etiquetas do eixo: afastadas, a do preço atual não se mexe', () {
@@ -225,34 +244,6 @@ void main() {
     expect(ys[0], lessThanOrEqualTo(105 - altEtq));
     expect(ys[2], greaterThanOrEqualTo(105 + altEtq));
     expect(ys[3], 300);
-  });
-
-  testWidgets('Mais ordens: programa compra limite e liga o stop móvel', (t) async {
-    final base = fixture('mesa_inicio')..remove('tutorial');
-    final (_, ev) = await montar(t, base);
-    await t.tap(find.byTooltip('Mais ordens'));
-    await t.pumpAndSettle();
-    await t.enterText(find.widgetWithText(TextField, 'Preço de entrada'), '50,5');
-    await t.tap(find.text('Programar compra'));
-    await t.pumpAndSettle();
-    final d = ev.lastWhere((e) => e['evento'] == 'acao')['dados'];
-    expect(d['tipo'], 'limite');
-    expect(d['preco'], 50.5);
-    expect((d['q'] as num) > 0, isTrue);
-    await t.pump(const Duration(seconds: 2)); // o painel libera os campos depois de fechar
-  });
-
-  testWidgets('com posição, o stop móvel manda a distância', (t) async {
-    final (_, ev) = await montar(t, fixture('mesa_posicao'));
-    await t.tap(find.byTooltip('Mais ordens'));
-    await t.pumpAndSettle();
-    await t.enterText(find.widgetWithText(TextField, 'Distância (R\$)'), '0,4');
-    await t.tap(find.text('Ligar'));
-    await t.pumpAndSettle();
-    final d = ev.lastWhere((e) => e['evento'] == 'acao')['dados'];
-    expect(d, containsPair('tipo', 'stop_movel'));
-    expect(d['dist'], 0.4);
-    await t.pump(const Duration(seconds: 2));
   });
 
   testWidgets('pede o próximo candle na hora que o servidor indicou', (t) async {
@@ -281,7 +272,7 @@ void main() {
     m['passo'] = 0.0001;
     m['posicao'] = {...(m['posicao'] as Map), 'q': 0.0035};
     await montar(t, {...args, 'mesa': m});
-    expect(find.textContaining('Comprado 0,0035'), findsOneWidget);
+    expect(find.textContaining('▲ 0,0035'), findsOneWidget);
     await t.pump(const Duration(seconds: 3));
   });
 

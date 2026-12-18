@@ -29,7 +29,12 @@ class GraficoNativo extends StatefulWidget {
     this.resultados,
     this.selos = 1,
     this.datas,
+    this.corAlta,
+    this.corBaixa,
   });
+
+  /// Cores dos candles (as que o jogador comprou na Loja); sem elas, verde e vermelho de sempre.
+  final Color? corAlta, corBaixa;
 
   /// Relatório: só olhar (arrastar e dar zoom), sem desenhar nem mexer nos desenhos.
   final bool somenteLeitura;
@@ -412,7 +417,8 @@ class _Pintor extends CustomPainter {
   _Pintor(this.g);
   final _GraficoNativoState g;
 
-  static const _up = Color(0xFF26D07C), _dn = Color(0xFFFF4D6D);
+  Color get _up => g.widget.corAlta ?? const Color(0xFF26D07C);
+  Color get _dn => g.widget.corBaixa ?? const Color(0xFFFF4D6D);
 
   @override
   void paint(Canvas canvas, Size size) {

@@ -37,20 +37,23 @@ void main() {
     await t.pump(const Duration(seconds: 5));
   });
 
-  testWidgets('marcando o stop: faixas do lado certo e do errado; botões não escurecem com a ordem indo', (t) async {
+  testWidgets('arrastando a entrada: faixas do lado certo e do errado; soltou, manda a ordem', (t) async {
     final (_, ev) = await montar(t, fixture('mesa_posicao'));
-    await t.tap(find.text('🛑 Stop'));
-    await t.pump();
-    expect(find.byKey(const Key('mesa_zonas')), findsOneWidget);
     final area = t.getRect(find.byKey(const ValueKey('mesa-grafico')));
-    await t.tapAt(Offset(area.center.dx - 60, area.top + area.height * 0.8));
+    final cp = t.widget<CustomPaint>(find.byKey(const ValueKey('mesa-grafico')));
+    final y = area.top + ((cp.painter as dynamic).yDe(30.28, area.size) as double);
+    final g = await t.startGesture(Offset(area.center.dx - 40, y));
+    await t.pump();
+    for (var i = 0; i < 4; i++) {
+      await g.moveBy(const Offset(0, 20));
+      await t.pump();
+    }
+    expect(find.byKey(const Key('mesa_zonas')), findsOneWidget);
+    await g.up();
     await t.pump();
     expect(find.byKey(const Key('mesa_zonas')), findsNothing);
     expect(ev.where((e) => e['evento'] == 'acao'), isNotEmpty);
-    // a ordem ainda não voltou do servidor: o botão Zerar continua aceso (com onPressed)
-    final zerar = t.widget<OutlinedButton>(find.ancestor(of: find.text('🏁 Zerar'), matching: find.byType(OutlinedButton)));
-    expect(zerar.onPressed, isNotNull);
-    expect(find.textContaining('Ordem enviada'), findsOneWidget);
+    expect(find.textContaining('enviando'), findsOneWidget);
     await t.pump(const Duration(seconds: 6));
   });
 }
