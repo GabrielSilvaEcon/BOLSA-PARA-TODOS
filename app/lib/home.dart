@@ -1,3 +1,4 @@
+import 'visual_batalha.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
@@ -79,6 +80,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
       if (r['saldo'] != null) patrimonioConhecido = r['saldo'];
       if (mounted) setState(() => _cart = {'patrimonio': r['saldo']});
     }).catchError((_) {});
+    carregarVisualBatalha(widget.api);
     widget.api.get('/home').then((r) {
       if (mounted) setState(() => _home = r);
     }).catchError((_) {});

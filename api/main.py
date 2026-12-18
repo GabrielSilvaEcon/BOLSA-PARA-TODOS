@@ -922,6 +922,21 @@ def _fmt_quando(iso) -> str:
 KINDS_LOJA = ("tema", "moldura", "avatar")  # a Loja vende temas, molduras e itens de avatar; o resto não aparece nem pode ser comprado
 
 
+@app.get("/loja/visual-batalha")
+def loja_visual_batalha(q: Quem = Depends(quem)) -> dict:
+    """Cor dos candles e fundo da batalha que a pessoa equipou na Loja (só aparência; null = o padrão do jogo)."""
+    out = {"velas": None, "fundo": None}
+    try:
+        eq = TC.equipado(q.email)
+        for tipo, chave in (("velas", "velas"), ("fundo_batalha", "fundo")):
+            p = TC._POR_ID.get(eq.get(tipo) or "")
+            if p and (p.get("efeito") or {}).get("kind") == tipo:
+                out[chave] = {k: v for k, v in p["efeito"].items() if k != "kind"}
+    except Exception as e:
+        banco.registrar_erro("api.visual_batalha", e)
+    return out
+
+
 @app.get("/loja")
 def loja(q: Quem = Depends(quem)) -> dict:
     """Loja Ticker, como a do app antigo (tickercoins_app.pagina_economia): saldo; Recompensas (baú diário e baús de progresso);
