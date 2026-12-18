@@ -669,7 +669,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     final acum = (m['total_val'] as num?)?.toDouble() ?? 0;
     return Container(
       key: const Key('mesa_topo'),
-      height: 112,
+      height: 96,
       decoration: const BoxDecoration(
         // azul do seu lado, vermelho do adversário, escuro no meio
         gradient: LinearGradient(colors: [Color(0xFF0C2A6E), Color(0xFF070B22), Color(0xFF070B22), Color(0xFF5A0D22)], stops: [0, 0.38, 0.62, 1]),
@@ -677,7 +677,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       ),
       child: Stack(children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+          padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
           child: Row(children: [
             Expanded(
               child: _jogadorTopo(
@@ -731,12 +731,12 @@ class _MesaNativaViewState extends State<MesaNativaView> {
   Widget _jogadorTopo({Key? key, required String nome, Object? img, required String txt, required Color cor, required bool azul}) {
     final borda = azul ? const Color(0xFF2F8BFF) : const Color(0xFFFF3B5C);
     final foto = SizedBox(
-      width: 82,
-      height: 90,
+      width: 70,
+      height: 78,
       child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
         Container(
-          width: 80,
-          height: 80,
+          width: 68,
+          height: 68,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: const Color(0xFF141A44),
@@ -765,24 +765,24 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         ? const SizedBox.shrink()
         : Container(
             margin: const EdgeInsets.only(top: 4),
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
             decoration: ShapeDecoration(
               color: const Color(0xCC070B22),
               shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(8), side: BorderSide(color: cor.withValues(alpha: 0.7), width: 1.2)),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (positivo || negativo) Icon(positivo ? Icons.trending_up_rounded : Icons.trending_down_rounded, color: cor, size: 15),
-              if (positivo || negativo) const SizedBox(width: 3),
-              Flexible(child: Text(txt, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: cor, fontWeight: FontWeight.w900, fontSize: 13.5))),
+              if (positivo || negativo) Icon(positivo ? Icons.trending_up_rounded : Icons.trending_down_rounded, color: cor, size: 12),
+              if (positivo || negativo) const SizedBox(width: 2),
+              Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(txt, maxLines: 1, style: TextStyle(color: cor, fontWeight: FontWeight.w900, fontSize: 12)))),
             ]),
           );
     final textos = Flexible(
       child: Column(crossAxisAlignment: azul ? CrossAxisAlignment.start : CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
-        Text(nome, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15, shadows: [Shadow(color: Colors.black, blurRadius: 4)])),
+        FittedBox(fit: BoxFit.scaleDown, child: Text(nome, maxLines: 1, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13, shadows: [Shadow(color: Colors.black, blurRadius: 4)]))),
         placa,
       ]),
     );
-    return Row(key: key, mainAxisAlignment: azul ? MainAxisAlignment.start : MainAxisAlignment.end, children: azul ? [foto, const SizedBox(width: 5), textos] : [textos, const SizedBox(width: 5), foto]);
+    return Row(key: key, mainAxisAlignment: azul ? MainAxisAlignment.start : MainAxisAlignment.end, children: azul ? [foto, const SizedBox(width: 3), textos] : [textos, const SizedBox(width: 3), foto]);
   }
 
   /// Relógio no centro do topo: placa dourada octogonal. Fica vermelho nos últimos 30 s do replay.
@@ -791,11 +791,11 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     final rep = d['modo'] == 'replay';
     final fim = rep && seg <= 30;
     final cor = fim ? _verm : const Color(0xFFFFC83C);
-    final rot = d['modo'] == 'analise' ? 'ANÁLISE' : (fim ? 'ÚLTIMOS SEGUNDOS' : 'PARTIDA EM ANDAMENTO');
+    final rot = d['modo'] == 'analise' ? 'ANÁLISE' : (fim ? 'FINAL' : 'AO VIVO');
     return Container(
       key: const Key('mesa_relogio'),
-      width: 112,
-      padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
+      width: 80,
+      padding: const EdgeInsets.fromLTRB(4, 5, 4, 5),
       decoration: ShapeDecoration(
         gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [fim ? const Color(0xFF3A0A18) : const Color(0xFF141A44), const Color(0xFF070B22)]),
         shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: cor, width: 2.2)),
@@ -809,7 +809,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
               style: TextStyle(
                   color: fim ? Colors.white : cor,
                   fontWeight: FontWeight.w900,
-                  fontSize: 32,
+                  fontSize: 22,
                   height: 1.0,
                   fontFeatures: const [FontFeature.tabularFigures()],
                   shadows: [Shadow(color: cor.withValues(alpha: 0.6), blurRadius: 10), const Shadow(color: Color(0xFF7A4B00), offset: Offset(0, 2))])),
