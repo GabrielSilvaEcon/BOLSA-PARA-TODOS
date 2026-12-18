@@ -268,7 +268,7 @@ def test_loja_so_tem_tema_moldura_e_avatar(cli):
 
 def test_loja_bau_compra_e_usa(cli):
     import tickercoins as TC
-    assert cli.post("/loja/bau").json()["valor"] > 0                       # baú diário credita
+    assert (lambda b: b["ts"] > 0 and b["valor"] == 0)(cli.post("/loja/bau").json())   # baú diário dá T$, não TC
     assert cli.post("/loja/bau").json().get("novo") is False                # só um por dia: abrir de novo não credita outra vez
     TC.creditar("id-" + EU, 500, "teste", "Moedas de teste", "teste:500")
     d = cli.get("/loja").json()
