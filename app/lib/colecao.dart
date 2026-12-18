@@ -30,7 +30,7 @@ class _ColecaoTelaState extends State<ColecaoTela> with TickerProviderStateMixin
   String _filtro = 'todas';
   String _ordem = 'nivel';
   String? _sel;                                                   // carta tocada na aba Deck (mostra Usar/Detalhes/Remover)
-  final _slot = {for (final t in _tipos) t.$1: GlobalKey()};
+  final _slot = {for (var i = 0; i < 3; i++) 's$i': GlobalKey()};
   final _chaveCarta = <String, GlobalKey>{};
 
   @override
@@ -150,9 +150,20 @@ class _ColecaoTelaState extends State<ColecaoTela> with TickerProviderStateMixin
         ]),
       );
 
-  // ---- DECK: as 3 cartas que vão para a partida (1 de cada tipo), como no Clash: decks 1/2/3, resumo e a coleção logo embaixo para trocar
+  /// As cartas do deck em espaços 's0'..'s2', na ordem em que foram equipadas (qualquer tipo).
+  Map<String, Map<String, dynamic>> _equipadas() {
+    final eqs = _itens.where((x) => x['equipado'] == true).toList();
+    final ordem = ((_d?['equipados'] as List?) ?? const []).map((e) => '$e').toList();
+    eqs.sort((a, b) => (ordem.indexOf('${a['id']}') < 0 ? 99 : ordem.indexOf('${a['id']}')).compareTo(ordem.indexOf('${b['id']}') < 0 ? 99 : ordem.indexOf('${b['id']}')));
+    return {for (final (i, s) in eqs.take(3).indexed) 's$i': s};
+  }
+
+  /// Onde a carta nova entra: no primeiro espaço vazio; com o deck cheio, no lugar da mais antiga (o servidor faz o mesmo).
+  String _destino(Map<String, Map<String, dynamic>> eq) => [for (var i = 0; i < 3; i++) 's$i'].firstWhere((k) => eq[k] == null, orElse: () => 's0');
+
+  // ---- DECK: as 3 cartas que vão para a partida (de qualquer tipo), como no Clash: decks 1/2/3, resumo e a coleção logo embaixo para trocar
   Widget _deck() {
-    final eq = {for (final s in _itens.where((x) => x['equipado'] == true)) tipoCarta(s): s};
+    final eq = _equipadas();
     final fora = _itens.where((x) => x['equipado'] != true).toList()..sort((a, b) => _nv(b).compareTo(_nv(a)));
     final ativo = ((_d?['deck_ativo'] as num?) ?? 0).toInt();
     final nDecks = ((_d?['decks'] as List?)?.length ?? 1).clamp(1, 3);
@@ -195,7 +206,9 @@ class _ColecaoTelaState extends State<ColecaoTela> with TickerProviderStateMixin
             ])),
         const SizedBox(height: 6),
         Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          for (final (i, (tipo, nome, icone)) in _tipos.indexed)
+          for (var i = 0; i < 3; i++)
+            for (final slot in ['s$i'])
+            for (final (nome, icone) in [_rotuloSlot(eq[slot])])
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6),
               child: Entrada(
@@ -214,10 +227,10 @@ class _ColecaoTelaState extends State<ColecaoTela> with TickerProviderStateMixin
                   ),
                   const SizedBox(height: 4),
                   KeyedSubtree(
-                    key: _slot[tipo],
+                    key: _slot[slot],
                     child: _AlvoPulsando(
-                      ativo: selFora && tipoCarta(fora.firstWhere((x) => x['id'] == _sel)) == tipo,
-                      child: eq[tipo] == null ? _vazio(w, key: Key('deck_vazio_$tipo')) : _cartaTroca(eq[tipo]!, w, noDeck: true, key: Key('deck_$tipo')),
+                      ativo: selFora && _destino(eq) == slot,
+                      child: eq[slot] == null ? _vazio(w, key: Key('deck_vazio_$i')) : _cartaTroca(eq[slot]!, w, noDeck: true, key: Key('deck_$i')),
                     ),
                   ),
                 ]),
@@ -231,8 +244,8 @@ class _ColecaoTelaState extends State<ColecaoTela> with TickerProviderStateMixin
             duration: const Duration(milliseconds: 200),
             child: Text(
                 selFora
-                    ? 'Toque em USAR: ela entra no lugar da carta do mesmo tipo.'
-                    : 'Leve 1 padrão de candle, 1 estratégia e 1 indicador. Toque numa carta para ver, trocar ou remover.',
+                    ? (eq.length >= 3 ? 'Toque em USAR: ela entra no lugar da carta que pisca.' : 'Toque em USAR: ela entra no espaço vazio.')
+                    : 'Leve 3 cartas, de qualquer tipo. Toque numa carta para ver, trocar ou remover.',
                 key: ValueKey(selFora),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12.5, color: selFora ? _ouro : const Color(0xFFCFE3FF), height: 1.25, fontWeight: selFora ? FontWeight.w800 : FontWeight.w600)),
@@ -264,9 +277,15 @@ class _ColecaoTelaState extends State<ColecaoTela> with TickerProviderStateMixin
     });
   }
 
-  /// A melhor carta de cada tipo: maior nível, depois a mais rara e, no empate, a de mais acertos.
+  /// Rótulo em cima de cada espaço do deck: o tipo da carta que está nele.
+  (String, IconData) _rotuloSlot(Map<String, dynamic>? s) {
+    if (s == null) return ('Vazio', Icons.add_rounded);
+    final t = _tipos.firstWhere((x) => x.$1 == tipoCarta(s), orElse: () => _tipos.first);
+    return (t.$2, t.$3);
+  }
+
+  /// As 3 melhores cartas, de qualquer tipo: maior nível e, no empate, a de mais acertos.
   Map<String, Map<String, dynamic>> _sugestao() {
-    final melhor = <String, Map<String, dynamic>>{};
     double acerto(Map s) {
       final e = (s['estatisticas'] as Map?) ?? const {};
       final c = ((e['com_resultado'] as num?) ?? 0).toDouble();
@@ -274,15 +293,11 @@ class _ColecaoTelaState extends State<ColecaoTela> with TickerProviderStateMixin
     }
     int cmp(Map a, Map b) {
       var r = _nv(b).compareTo(_nv(a));
-      if (r == 0) r = (_pesoRaridade[b['raridade']] ?? 0).compareTo(_pesoRaridade[a['raridade']] ?? 0);
       if (r == 0) r = acerto(b).compareTo(acerto(a));
       return r != 0 ? r : '${a['nome']}'.compareTo('${b['nome']}');
     }
-    for (final s in _itens) {
-      final t = tipoCarta(s);
-      if (melhor[t] == null || cmp(s, melhor[t]!) < 0) melhor[t] = s;
-    }
-    return melhor;
+    final todas = [..._itens]..sort(cmp);
+    return {for (final (i, s) in todas.take(3).indexed) 's$i': s};
   }
 
   bool _sugerindo = false;
@@ -290,7 +305,7 @@ class _ColecaoTelaState extends State<ColecaoTela> with TickerProviderStateMixin
   /// Botão SUGESTÃO: monta o deck sozinho com as melhores cartas (cada uma voa para o seu lugar).
   Widget _botaoSugestao(Map<String, Map<String, dynamic>> eq) {
     final sug = _sugestao();
-    final pronto = _tipos.every((t) => sug[t.$1] == null || eq[t.$1]?['id'] == sug[t.$1]!['id']);
+    final pronto = sug.values.every((x) => eq.values.any((e) => e['id'] == x['id']));
     return Pressionavel(
       aoTocar: pronto || _sugerindo ? null : () => _aplicarSugestao(sug, eq),
       child: AnimatedOpacity(
@@ -319,11 +334,16 @@ class _ColecaoTelaState extends State<ColecaoTela> with TickerProviderStateMixin
     setState(() => (_sugerindo = true, _sel = null));
     Som.tocar('ativar');
     try {
-      for (final (tipo, _, _) in _tipos) {
-        final s = sug[tipo];
-        if (s == null || eq[tipo]?['id'] == s['id']) continue;
+      // tira primeiro as que não estão na sugestão, para as novas caírem nos espaços livres
+      for (final e in eq.values.where((e) => !sug.values.any((x) => x['id'] == e['id'])).toList()) {
+        final r = await widget.api.post('/setups/desequipar', {'id': '${e['id']}'});
+        if (mounted && r.containsKey('itens')) setState(() => _d = r);
+      }
+      for (final s in sug.values) {
+        final agora = _equipadas();
+        if (agora.values.any((e) => e['id'] == s['id'])) continue;
         final envio = widget.api.post('/setups/equipar', {'id': '${s['id']}'});
-        await _voar(_chaveCarta['${s['id']}'], _slot[tipo], s);
+        await _voar(_chaveCarta['${s['id']}'], _slot[_destino(agora)], s);
         final r = await envio;
         if (mounted && r.containsKey('itens')) setState(() => _d = r);
       }
@@ -441,7 +461,7 @@ class _ColecaoTelaState extends State<ColecaoTela> with TickerProviderStateMixin
     setState(() => _sel = null);
     Som.tocar('ativar');
     final envio = widget.api.post('/setups/equipar', {'id': id});
-    await _voar(_chaveCarta[id], _slot[tipoCarta(s)], s);
+    await _voar(_chaveCarta[id], _slot[_destino(_equipadas())], s);
     try {
       final r = await envio;
       if (mounted && r.containsKey('itens')) setState(() => _d = r);
@@ -561,7 +581,7 @@ class _ColecaoTelaState extends State<ColecaoTela> with TickerProviderStateMixin
     });
   }
 
-  static const _ordens = [('nivel', 'Por nível'), ('raridade', 'Por raridade'), ('perto', 'Perto de subir'), ('nome', 'Por nome')];
+  static const _ordens = [('nivel', 'Por nível'), ('perto', 'Perto de subir'), ('nome', 'Por nome')];
   static const _pesoRaridade = {'lendaria': 3, 'epica': 2, 'rara': 1, 'comum': 0};
 
   /// Quanto falta para o próximo nível (0..1+; −1 no nível máximo).

@@ -251,10 +251,10 @@ def test_conquista_e_permanente_e_so_se_equipa_o_que_se_tem():
     assert SU.equipar(d, "martelo", AG) == {"equipados": ["turtle_trading", "martelo"]}                   # 2 ao mesmo tempo: 1 estratégia + 1 padrão de candle
     assert SU.equipar(d, "martelo", AG)["equipados"] == ["turtle_trading", "martelo"]                     # repetir não duplica
     SU.conquistar(d, "larry_williams", "bau_comum", AG)
-    assert SU.equipar(d, "larry_williams", AG)["equipados"] == ["martelo", "larry_williams"]              # outra estratégia TROCA a estratégia anterior
+    assert SU.equipar(d, "larry_williams", AG)["equipados"] == ["turtle_trading", "martelo", "larry_williams"]   # qualquer tipo: 2 estratégias juntas
     SU.conquistar(d, "engolfo_alta", "bau_comum", AG)
-    assert SU.equipar(d, "engolfo_alta", AG)["equipados"] == ["larry_williams", "engolfo_alta"]           # e outro padrão de candle troca o padrão
-    assert SU.desequipar(d, "larry_williams", AG) == {"equipados": ["engolfo_alta"]}
+    assert SU.equipar(d, "engolfo_alta", AG)["equipados"] == ["martelo", "larry_williams", "engolfo_alta"]   # cheio: sai a mais antiga
+    assert SU.desequipar(d, "larry_williams", AG) == {"equipados": ["martelo", "engolfo_alta"]}
 
 
 def test_colecao_do_formato_antigo_vira_lista_e_mais_de_dois_equipados_adulterados_sao_cortados():
@@ -265,7 +265,7 @@ def test_colecao_do_formato_antigo_vira_lista_e_mais_de_dois_equipados_adulterad
     assert SU.normalizar(antigo)["equipados"] == ["larry_williams"]
     SU.conquistar(d, "martelo", "t", AG)
     d["equipados"] = ["turtle_trading", "larry_williams", "mark_minervini", "martelo", "turtle_trading", "inventado"]
-    assert SU.normalizar(d)["equipados"] == ["turtle_trading", "martelo"]                    # no máximo 1 estratégia e 1 padrão de candle
+    assert SU.normalizar(d)["equipados"] == ["turtle_trading", "larry_williams", "mark_minervini"]   # no máximo 3, de qualquer tipo
 
 
 def test_normalizar_nunca_perde_conquista_mas_descarta_equipado_invalido():
@@ -686,7 +686,7 @@ def test_api_meus_setups_comeca_com_os_iniciais_e_mostra_os_bloqueados_com_fragm
     assert cli.post("/setups/equipar", json={"id": "setup_classico"}).json()["equipados"] == ["setup_classico"]
     assert cli.post("/setups/equipar", json={"id": "martelo"}).json()["equipados"] == ["setup_classico", "martelo"]
     _conquistar(EU, "turtle_trading")
-    assert cli.post("/setups/equipar", json={"id": "turtle_trading"}).json()["equipados"] == ["martelo", "turtle_trading"]   # outra estratégia troca a anterior
+    assert cli.post("/setups/equipar", json={"id": "turtle_trading"}).json()["equipados"] == ["setup_classico", "martelo", "turtle_trading"]   # qualquer tipo
     assert cli.get("/setups").json()["conquistados"] == len(SU.INICIAIS) + 1
 
 
@@ -896,10 +896,10 @@ def test_liberado_a_coleta_lista_todos_e_o_jogador_so_escolhe_ate_dois(cli, libe
     assert {i["id"] for i in r["itens"]} == {s["id"] for s in SU.catalogo()}
     assert cli.post("/setups/equipar", json={"id": "martelo"}).json()["equipados"] == ["martelo"]                     # sem ter carta nenhuma
     assert cli.post("/setups/equipar", json={"id": "mark_minervini"}).json()["equipados"] == ["martelo", "mark_minervini"]
-    assert cli.post("/setups/equipar", json={"id": "turtle_trading"}).json()["equipados"] == ["martelo", "turtle_trading"]   # 1 estratégia + 1 padrão: a nova estratégia troca a anterior
+    assert cli.post("/setups/equipar", json={"id": "turtle_trading"}).json()["equipados"] == ["martelo", "mark_minervini", "turtle_trading"]   # qualquer tipo
     assert cli.post("/setups/equipar", json={"id": "inventado"}).status_code == 400                                    # e o que não existe não vale
-    assert cli.post("/setups/desequipar", json={"id": "martelo"}).json()["equipados"] == ["turtle_trading"]
-    assert cli.post("/setups/equipar", json={"id": "engolfo_alta"}).json()["equipados"] == ["turtle_trading", "engolfo_alta"]
+    assert cli.post("/setups/desequipar", json={"id": "martelo"}).json()["equipados"] == ["mark_minervini", "turtle_trading"]
+    assert cli.post("/setups/equipar", json={"id": "engolfo_alta"}).json()["equipados"] == ["mark_minervini", "turtle_trading", "engolfo_alta"]
 
 
 def test_liberado_nao_ha_brinde_nem_aviso_e_o_bau_nao_da_fragmentos(cli, liberado):
@@ -1179,14 +1179,19 @@ def test_indicadores_no_catalogo_com_tipo_e_liga():
     assert "ind_mm_cruzamento" in SU.INICIAIS
 
 
-def test_equipa_3_cartas_uma_de_cada_tipo():
+def test_equipa_3_cartas_de_qualquer_tipo():
     d = SU.colecao_vazia()
     for x in ("martelo", "setup_classico", "ind_mm_cruzamento"):
         SU.equipar(d, x, AG)
     assert sorted(d["equipados"]) == sorted(["martelo", "setup_classico", "ind_mm_cruzamento"]) and SU.MAX_EQUIPADOS == 3
     d["itens"]["ind_ifr"] = {"desde": None, "origem": "teste"}
-    SU.equipar(d, "ind_ifr", AG)                                            # outro indicador troca o anterior
-    assert "ind_ifr" in d["equipados"] and "ind_mm_cruzamento" not in d["equipados"] and len(d["equipados"]) == 3
+    SU.equipar(d, "ind_ifr", AG)                                            # deck cheio: a mais antiga sai
+    assert "ind_ifr" in d["equipados"] and "martelo" not in d["equipados"] and len(d["equipados"]) == 3
+    d2 = SU.colecao_vazia()
+    for x in ("ind_mm_cruzamento", "ind_ifr"):
+        d2["itens"][x] = {"desde": None, "origem": "teste"}
+        SU.equipar(d2, x, AG)
+    assert d2["equipados"] == ["ind_mm_cruzamento", "ind_ifr"]               # dois do mesmo tipo podem
     assert SU.normalizar(d)["equipados"] == d["equipados"]
 
 

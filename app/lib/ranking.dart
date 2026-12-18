@@ -567,25 +567,11 @@ class _RankingTelaState extends State<RankingTela> {
             ]));
       });
 
+  /// Número da posição discreto: a ordem já diz quem é quem, o destaque fica no avatar.
   Widget _selo(Object? pos) {
     final n = pos is num ? pos.toInt() : null;
-    final cor = switch (n) { 1 => const Color(0xFFFFC83A), 2 => const Color(0xFFC9D2E6), 3 => const Color(0xFFE08A4A), _ => null };
-    final txt = Text(n == null ? '—' : '$n', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: cor == null ? Colors.white : const Color(0xFF1A1030)));
-    if (cor == null) return SizedBox(width: 30, child: Center(child: txt));
-    return Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-      Container(
-        width: 30,
-        height: 34,
-        alignment: Alignment.center,
-        decoration: ShapeDecoration(
-          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(cor, Colors.white, .35)!, cor]),
-          shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(9), side: BorderSide(color: Color.lerp(cor, Colors.black, .35)!, width: 1.4)),
-          shadows: [BoxShadow(color: cor.withValues(alpha: .5), blurRadius: 8)],
-        ),
-        child: txt,
-      ),
-      if (n == 1) const Positioned(top: -12, child: Text('👑', style: TextStyle(fontSize: 13))),
-    ]);
+    final cor = switch (n) { 1 => const Color(0xFFFFC83A), 2 => const Color(0xFFC9D2E6), 3 => const Color(0xFFE08A4A), _ => const Color(0xFF8FA3D9) };
+    return SizedBox(width: 16, child: Text(n == null ? '—' : '$n', textAlign: TextAlign.center, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: cor)));
   }
 
   String _ts2(Object? v) => v is num ? '${v < 0 ? '-' : ''}T\$ ${_ts(v.abs(), sinal: false).replaceFirst('T\$ ', '')}' : '—';
@@ -607,7 +593,7 @@ class _RankingTelaState extends State<RankingTela> {
     return LayoutBuilder(builder: (_, c) {
       final w = largura ?? c.maxWidth;
       return Container(
-        height: 62,
+        height: 68,
         decoration: BoxDecoration(
           color: primeiro
               ? const Color(0x33F2B84B)
@@ -631,8 +617,11 @@ class _RankingTelaState extends State<RankingTela> {
             child: Row(children: [
               const SizedBox(width: 8),
               _selo(x['pos']),
-              const SizedBox(width: 6),
-              _avatar(x['avatar_img'], 32, const Color(0xFF3FA2FF), 2),
+              const SizedBox(width: 2),
+              Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
+                _avatar(x['avatar_img'], 50, switch (x['pos']) { 1 => const Color(0xFFFFC83A), 2 => const Color(0xFFC9D2E6), 3 => const Color(0xFFE08A4A), _ => const Color(0xFF3FA2FF) }, 2.5),
+                if (x['pos'] == 1) const Positioned(top: -11, child: Text('👑', style: TextStyle(fontSize: 14))),
+              ]),
               const SizedBox(width: 6),
               Expanded(
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [

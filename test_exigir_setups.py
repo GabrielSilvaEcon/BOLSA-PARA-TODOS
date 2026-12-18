@@ -10,7 +10,7 @@ class Q:
 
 
 def test_sem_as_3_cartas_nao_joga(monkeypatch):
-    for eq in ([], ["martelo"], ["martelo", "larry_williams"], ["martelo", "ind_ifr"], ["larry_williams", "setup_classico", "ind_ifr"]):
+    for eq in ([], ["martelo"], ["martelo", "larry_williams"], ["martelo", "ind_ifr"]):
         monkeypatch.setattr(SD, "equipados", lambda e, eq=eq: eq)
         with pytest.raises(HTTPException) as ex:
             API._exigir_setups(Q())

@@ -722,7 +722,7 @@ def dar_fragmentos(doc: dict, seed: str, n: int, liga: int, origem: str, agora_i
     alvo = custo(sid) if sid not in doc["itens"] and sid not in INICIAIS else custo_nivel(sid, nv)
     return {"id": sid, "n": int(n), "frag": doc["frag"][sid], "custo": alvo or 0, "liberou": liberou,
             "nivel": nv, "subiu_nivel": subiu > 0, "dono": tem(doc, sid)}
-MAX_EQUIPADOS = 3      # cada jogador usa 3 cartas ao mesmo tempo: 1 padrão de candle, 1 estratégia (Larry Williams, Turtle...) e 1 indicador
+MAX_EQUIPADOS = 3      # cada jogador usa 3 cartas ao mesmo tempo, de qualquer tipo (padrão de candle, estratégia ou indicador)
 
 
 def _tipo(setup_id: str) -> str:
@@ -772,7 +772,7 @@ def normalizar(doc) -> dict:
 def _deck_valido(d: dict, bruto) -> list:
     eqs = []
     for x in bruto if isinstance(bruto, list) else []:
-        if isinstance(x, str) and tem(d, x) and x not in eqs and _tipo(x) not in [_tipo(e) for e in eqs]:      # só o que existe e o jogador pode usar, no máximo 1 de cada tipo
+        if isinstance(x, str) and tem(d, x) and x not in eqs:      # só o que existe e o jogador pode usar (qualquer tipo)
             eqs.append(x)
     return eqs[:MAX_EQUIPADOS]
 
@@ -941,14 +941,14 @@ def conquistar(doc: dict, setup_id: str, origem: str, agora_iso: str) -> bool:
 
 
 def equipar(doc: dict, setup_id: str, agora_iso: str) -> dict:
-    """Equipa um setup que a pessoa pode usar. Cada jogador leva 1 padrão de candle, 1 estratégia e 1 indicador: equipar outro do mesmo tipo TROCA o anterior."""
+    """Equipa um setup que a pessoa pode usar. Até 3 cartas de qualquer tipo; com o deck cheio, a mais antiga sai para a nova entrar."""
     if not info(setup_id):
         raise ErroSetup("Setup desconhecido.")
     if not tem(doc, setup_id):
         raise ErroSetup("Você ainda não tem a carta deste setup.")
     if setup_id not in doc["equipados"]:
-        for velho in [e for e in doc["equipados"] if _tipo(e) == _tipo(setup_id)]:
-            doc["equipados"].remove(velho)
+        while len(doc["equipados"]) >= MAX_EQUIPADOS:
+            velho = doc["equipados"].pop(0)
             _registrar(doc, "desequipar", agora_iso, setup=velho)
         doc["equipados"].append(setup_id)
         _registrar(doc, "equipar", agora_iso, setup=setup_id)
