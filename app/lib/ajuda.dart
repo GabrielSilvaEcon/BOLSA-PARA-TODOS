@@ -85,7 +85,7 @@ const _faq = [
     Color(0xFFFF6B8A),
     'loja',
     [
-      ('O que tem na Loja?', 'Temas e molduras para o seu perfil, comprados com TC, e o baú diário com TC de presente.'),
+      ('O que tem na Loja?', 'Temas e molduras para o seu perfil, comprados com TC, Os cofres (o diário é grátis) ficam na tela inicial, logo acima do botão BATALHA.'),
       ('Como troco meu avatar ou nome?', 'Toque no seu avatar no topo da tela, abra o Perfil e toque em Editar. O nome de usuário pode ser trocado de novo depois de 7 dias.'),
     ]
   ),

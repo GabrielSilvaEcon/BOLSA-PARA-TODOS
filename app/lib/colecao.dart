@@ -553,7 +553,7 @@ class _ColecaoTelaState extends State<ColecaoTela> with TickerProviderStateMixin
           _secao('Não encontradas', extra: '${faltam.length}', cor: const Color(0xFFFF8AE2)),
           const Padding(
             padding: EdgeInsets.fromLTRB(16, 0, 16, 10),
-            child: Text('Abra baús e suba de liga para encontrar estas cartas.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFCFE3FF), fontSize: 12.5)),
+            child: Text('Abra cofres e suba de liga para encontrar estas cartas.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFCFE3FF), fontSize: 12.5)),
           ),
           grade(faltam, _bloqueada),
         ],

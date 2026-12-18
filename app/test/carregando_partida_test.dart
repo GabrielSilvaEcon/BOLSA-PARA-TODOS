@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/partida.dart';
+import 'package:tickerhunters/portal.dart' show confrontoAtual;
 
 /// Servidor que demora: a partida fica no carregamento.
 class Lento extends Api {
@@ -24,6 +25,27 @@ void main() {
     expect(p2, greaterThan(p1));
     expect(p2, lessThanOrEqualTo(95));
     expect(t.widget<Text>(find.textContaining('Dica: ').last).data, isNot(d1));
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('vindo do portal: o VS (você x adversário) continua enquanto o gráfico carrega, uma vez só', (t) async {
+    confrontoAtual = {
+      'voce': {'nome': 'Hunter'},
+      'adversarios': [
+        {'nome': 'luana.swing'},
+      ],
+    };
+    await t.pumpWidget(MaterialApp(home: PartidaTela(api: Lento())));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('carregando_vs')), findsOneWidget);
+    expect(find.text('luana.swing'), findsOneWidget);
+    expect(find.text('Preparando o gráfico…'), findsOneWidget);
+    expect(confrontoAtual, isNull);
+    await t.pumpWidget(const SizedBox());
+    await t.pumpWidget(MaterialApp(home: PartidaTela(api: Lento())));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('carregando_vs')), findsNothing);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 1));
   });

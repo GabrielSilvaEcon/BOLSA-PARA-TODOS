@@ -78,6 +78,13 @@ class DsHome {
   double get baseBaixo => h - math.max(Ds.e16, w * 0.17); // borda de baixo da fileira: um respiro de céu acima do menu fixo (como na referência)
   double get topoBaixo => baseBaixo - alturaBaixo;
 
+  /// fileira dos cofres: 4 espaços quadrados logo acima dos botões
+  double get alturaCofres => ((util - 3 * Ds.e8) / 4 * 0.92).clamp(60.0, 92.0);
+  double get topoCofres => topoBaixo - Ds.e16 - alturaCofres;
+
+  /// onde o palco do touro e do urso termina (acima dos cofres)
+  double get topoPalco => topoCofres - Ds.e8;
+
   /// atalhos laterais (Cenário, Carteira): todos do mesmo tamanho, numa coluna com 12 entre eles
   double get atalho => (w * 0.145).clamp(52.0, 100.0);
 

@@ -14,6 +14,23 @@ final ligaArena = ValueNotifier<String>('bronze');
 
 /// As arenas por liga: cada uma tem a arte com a porta fechada e a mesma arte com a porta aberta (mesmo enquadramento).
 /// [porta] é o centro da porta em frações da arte; [cor] é a luz que sai do corredor.
+/// Dicas da tela de carregamento (trocam a cada 3 s).
+const dicasCarregando = [
+  'Defina o stop antes de entrar: ele decide quanto você pode perder.',
+  'Não persiga o preço. Se perdeu a entrada, espere o próximo sinal.',
+  'Alvo pelo menos 2× maior que o stop deixa a conta a seu favor.',
+  'Suas cartas sobem de nível com fragmentos e dão bônus nas operações.',
+  'Nos últimos 30 s vem o leilão de fechamento: decida antes do sino!',
+  'Candle de pavio longo mostra briga entre compradores e vendedores.',
+  'Operar menos e melhor rende mais que operar toda hora.',
+  'Tendência de alta: topos e fundos cada vez mais altos.',
+  'Mande uma frase rápida para o adversário: "Bom trade!"',
+  'Rompeu a resistência? Ela pode virar suporte no reteste.',
+];
+
+/// O confronto (você e o adversário) que o portal acabou de mostrar: a tela de carregamento da partida continua com o VS.
+Map<String, dynamic>? confrontoAtual;
+
 class Arena {
   // a arte de cada liga (escudo com o nome) fica no lugar do logo do fundo do touro e do urso
   static const _cores = <String, Color>{
@@ -31,16 +48,21 @@ class Arena {
   static String aberta(String liga) => fechada(liga);
   static Color cor(String liga) => _cores[_id(liga)]!;
 
+  /// Quanto a arte do touro e do urso passa da largura da tela.
+  static const zoom = 1.0;
+
   /// O fundo (touro e urso): a mesma posição na Home e no portal. Medidas da arte: 941 x 1672; o palco fica logo acima dos botões.
   static Rect fundo(double w, double h, double topo) {
     final g = DsHome.de(w, h, topo);
-    return Rect.fromLTWH(0, g.topoBaixo - w * 1150 / 941, w, w * 1672 / 941);
+    // a arte um pouco maior que a tela (o touro e o urso em destaque, como no modelo escolhido), centrada
+    final l = w * zoom;
+    return Rect.fromLTWH((w - l) / 2, g.topoPalco - l * 1150 / 941, l, l * 1672 / 941);
   }
 
   /// Onde o escudo da liga fica: no centro do fundo, entre o touro e o urso, com a base logo acima do palco.
   static ({double x, double y, double larg, double alt, Offset porta}) posicao(String liga, double w, double h, double topo) {
     final f = fundo(w, h, topo);
-    final larg = math.min(w * 0.30, 200.0), alt = larg / _aspecto;
+    final larg = math.min(w * 0.30 * zoom, 230.0), alt = larg / _aspecto;
     final base = f.top + f.width * 1020 / 941;
     final x = (w - larg) / 2, y = base - alt;
     return (x: x, y: y, larg: larg, alt: alt, porta: Offset(x + larg * 0.5, y + alt * 0.45));
@@ -237,6 +259,7 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
     } catch (_) {}
     if (!mounted) return;
     final temAdv = ((c?['adversarios'] as List?) ?? const []).isNotEmpty;
+    confrontoAtual = temAdv ? c : null;
     setState(() {
       _dados = temAdv ? c : null;
       _msg = 'ADVERSÁRIO ENCONTRADO';
@@ -284,6 +307,9 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
               ArenaCena(liga: liga, abertura: abre, energia: luz, tempo: t, tremor: tremor, flutua: 1 - _f(0, 0.1)),
               // radar: ondas de luz saindo da porta enquanto procura
               if (!_achou && _erro == null) IgnorePointer(child: CustomPaint(painter: _Radar(p.porta, t, Arena.cor(liga)))),
+              // o scanner: arcos girando em volta da arena, varrendo o mercado atrás de um rival
+              if (!_achou && _erro == null)
+                IgnorePointer(child: CustomPaint(key: const Key('portal_scanner'), painter: _Scanner(p.porta, t, Arena.cor(liga), p.larg * 0.95))),
               // clarão que sai do corredor, na cor da liga
               if (clarao > 0)
                 IgnorePointer(
@@ -409,6 +435,18 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
             const SizedBox(height: 4),
             Text(seg, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white70, fontFeatures: [FontFeature.tabularFigures()])),
             if (!_achou) ...[
+              const SizedBox(height: 10),
+              // dica trocando a cada 3 s enquanto procura
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 350),
+                child: Container(
+                  key: ValueKey(_seg ~/ 3),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  decoration: BoxDecoration(color: const Color(0xAA0A1838), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0x664F88E6))),
+                  child: Text('💡 ${dicasCarregando[(_seg ~/ 3) % dicasCarregando.length]}',
+                      key: const Key('portal_dica'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, height: 1.3, color: Color(0xFFE3EEFF), fontWeight: FontWeight.w600)),
+                ),
+              ),
               const SizedBox(height: 12),
               _botao('CANCELAR', () => Navigator.of(context).maybePop()),
             ],
@@ -505,4 +543,41 @@ class _Radar extends CustomPainter {
 
   @override
   bool shouldRepaint(_Radar o) => o.t != t;
+}
+
+/// Scanner da busca: dois arcos em volta do escudo girando em sentidos opostos e um ponteiro de radar varrendo.
+class _Scanner extends CustomPainter {
+  _Scanner(this.centro, this.t, this.cor, this.raio);
+  final Offset centro;
+  final double t, raio;
+  final Color cor;
+
+  @override
+  void paint(Canvas c, Size s) {
+    final luz = Color.lerp(cor, const Color(0xFF7DFFAE), 0.5)!;
+    final r1 = Rect.fromCircle(center: centro, radius: raio), r2 = Rect.fromCircle(center: centro, radius: raio * 0.82);
+    final a = t * 1.6, b = -t * 2.3;
+    final p1 = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round
+      ..color = luz.withValues(alpha: 0.75);
+    final p2 = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round
+      ..color = luz.withValues(alpha: 0.45);
+    for (var i = 0; i < 3; i++) {
+      c.drawArc(r1, a + i * 2 * math.pi / 3, 0.9, false, p1);
+      c.drawArc(r2, b + i * 2 * math.pi / 3, 0.5, false, p2);
+    }
+    // ponteiro do radar com rastro
+    final ang = t * 2.4;
+    c.drawArc(r1, ang - 0.8, 0.8, true, Paint()
+      ..shader = SweepGradient(startAngle: ang - 0.8, endAngle: ang, colors: [luz.withValues(alpha: 0), luz.withValues(alpha: 0.22)], transform: GradientRotation(0))
+          .createShader(r1));
+  }
+
+  @override
+  bool shouldRepaint(_Scanner o) => o.t != t;
 }

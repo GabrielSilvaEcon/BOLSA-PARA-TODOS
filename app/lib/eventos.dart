@@ -42,9 +42,10 @@ class _EventosTelaState extends State<EventosTela> {
     }
   }
 
+  /// Os cofres ficam na tela inicial.
   void _loja() {
     Navigator.of(context).popUntil((r) => r.isFirst);
-    abrirAba(4);
+    abrirAba(0);
   }
 
   BoxDecoration _caixa(Color cor, [String? arte]) => BoxDecoration(
@@ -194,9 +195,9 @@ class _EventosTelaState extends State<EventosTela> {
       for (final c in camps) _linha(Icons.rocket_launch_rounded, const Color(0xFFFF6B8A), '${c['rotulo']}', 'Até ${c['fim']}', '${c['multiplicador']}× TC'),
       if (bau != null && bau['ativo'] == true)
         bau['aberto'] == true
-            ? _linha(Icons.redeem_rounded, _verde, 'Baú diário', 'Já aberto hoje. Volte amanhã!', '+${bau['valor']} TC')
-            : _linha(Icons.redeem_rounded, _ouro, 'Baú diário', 'Disponível agora na Loja', null, acao: _loja, rotulo: 'Abrir'),
-      if (pend > 0) _linha(Icons.inventory_2_rounded, const Color(0xFF6CA3FF), 'Baús de progresso', '$pend ${pend == 1 ? 'baú esperando' : 'baús esperando'} por você', null, acao: _loja),
+            ? _linha(Icons.redeem_rounded, _verde, 'Cofre diário', 'Já aberto hoje. Volte amanhã!', '+${bau['valor']} TC')
+            : _linha(Icons.redeem_rounded, _ouro, 'Cofre diário', 'Disponível agora na tela inicial', null, acao: _loja, rotulo: 'Abrir'),
+      if (pend > 0) _linha(Icons.inventory_2_rounded, const Color(0xFF6CA3FF), 'Cofres de progresso', '$pend ${pend == 1 ? 'cofre esperando' : 'cofres esperando'} por você', null, acao: _loja),
     ];
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),

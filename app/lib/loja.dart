@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'animacoes.dart';
 import 'api.dart';
 import 'aprender.dart' show FundoCidade;
-import 'setups.dart';
 import 'efeitos.dart';
 import 'navegacao.dart';
 import 'personagem/personagem.dart';
@@ -46,17 +45,12 @@ String _milhar(num v) {
   return b.toString();
 }
 
-String _rar(Object? r) => rotRaridade.containsKey(r) ? '$r' : 'comum';
 
 class _LojaTelaState extends State<LojaTela> {
   Map<String, dynamic>? _d;
   String? _erro;
   int _aba = 0;
   bool _ocupado = false;
-
-  /// Baú aberto agora há pouco (diário ou de progresso): mostrado no cartão, com a animação de abrir.
-  Map<String, dynamic>? _bauNovo;
-  Map<String, dynamic>? _bauProgNovo;
 
   /// Aviso da última ação (compra feita, erro), no topo da aba — nada de pop-up.
   (bool, String)? _aviso;
@@ -102,33 +96,6 @@ class _LojaTelaState extends State<LojaTela> {
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }
-  }
-
-  void _abrirBau() => _acao(() => widget.api.post('/loja/bau'), (r) {
-        _bauNovo = r;
-        _cartasDoBau(r);
-      });
-
-  void _abrirBauProg(int indice) => _acao(() => widget.api.post('/loja/bau/$indice'), (r) {
-        _bauProgNovo = r;
-        _cartasDoBau(r);
-      });
-
-  /// Cartas colecionáveis que vieram no baú: aparecem depois da animação do baú (uma a uma, com a revelação).
-  void _cartasDoBau(Map<String, dynamic> r) {
-    final setup = r['setup'], frag = r['fragmentos'];
-    if (setup is! Map && frag is! Map) return;
-    // 3,6 s da abertura + a fase das estrelas do baú (650 ms por estrela, ver BauAnimado)
-    final estrelas = ordemRaridade.indexOf(_rar(r['raridade'])) + 1;
-    Future.delayed(Duration(milliseconds: 3700 + 350 + 650 * estrelas), () async {
-      if (!mounted) return;
-      if (frag is Map) await revelarFragmentos(context, frag);     // a barra de fragmentos enchendo
-      // setup que completou os fragmentos e foi liberado agora
-      if (setup is Map && mounted) {
-        await revelarSetup(context, setup.cast<String, dynamic>(), titulo: '🔓 SETUP LIBERADO!',
-            abrirMeusSetups: () => escolherSetups(context, widget.api));
-      }
-    });
   }
 
   void _usar(String? pid, String tipo) => _acao(
@@ -344,100 +311,30 @@ class _LojaTelaState extends State<LojaTela> {
 
   // ---------------------------------------------------------------- Recompensas
   List<Widget> _recompensas(Map<String, dynamic> d) {
-    final bau = (d['bau'] as Map?)?.cast<String, dynamic>() ?? const {};
-    final pend = ((d['baus'] as List?) ?? const []).cast<Map>();
+    // os cofres (o antigo baú diário e os baús de progresso) ficam na tela inicial, logo acima do botão BATALHA
+    final n = ((d['baus'] as List?) ?? const []).length + ((d['bau'] as Map?)?['ativo'] == true && (d['bau'] as Map)['aberto'] != true ? 1 : 0);
     return [
-      if (bau['ativo'] == true) ...[
-        _secao('Recompensas em destaque', Icons.star_rounded, const Color(0xFFFFD76A), pill: 'Renova à meia-noite'),
-        const SizedBox(height: 8),
-        if (_bauNovo != null || bau['aberto'] == true) ...[
-          BauAnimado(
-            key: ValueKey('bau-${_bauNovo != null}'),
-            raridade: _rar((_bauNovo ?? bau)['raridade']),
-            valor: (((_bauNovo ?? bau)['valor'] as num?) ?? 0).toInt(),
-            animar: _bauNovo != null && _bauNovo!['novo'] != false,
-          ),
-          if (_bauNovo == null || _bauNovo!['novo'] == false) ...[
-            const SizedBox(height: 8),
-            _cartao(child: const Text('Você já abriu o baú de hoje. Volte amanhã para um novo!', style: TextStyle(fontSize: 14, color: _lila))),
-          ],
-        ] else
-          _bauFechado(),
-        const SizedBox(height: 14),
-      ],
-      if (_bauProgNovo != null) ...[
-        BauAnimado(
-          key: ValueKey(_bauProgNovo),
-          raridade: _rar(_bauProgNovo!['raridade']),
-          valor: ((_bauProgNovo!['valor'] as num?) ?? 0).toInt(),
-          titulo: '${_bauProgNovo!['rotulo'] ?? 'Baú'} aberto!',
-        ),
-        const SizedBox(height: 14),
-      ],
-      if (pend.isNotEmpty) ...[
-        _secao('Baús para abrir', Icons.card_giftcard_rounded, const Color(0xFFFFD76A)),
-        const SizedBox(height: 8),
-        _grade([
-          for (final b in pend.take(6))
-            _caixa(
-              topo: Image.asset('assets/loja/bau_${_rar(b['raridade'])}.webp', height: 64),
-              nome: '${b['rotulo'] ?? 'Baú'}',
-              sub: b['raridade'] != null ? 'Baú ${rotRaridade[_rar(b['raridade'])]!.toLowerCase()}' : 'Prêmio surpresa',
-              botao: _botaoOuro('Abrir', _ocupado ? null : () => _abrirBauProg(((b['indice'] as num?) ?? 0).toInt())),
-            ),
+      _secao('Seus cofres', Icons.lock_rounded, const Color(0xFFFFD76A)),
+      const SizedBox(height: 8),
+      _cartao(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(n > 0 ? 'Você tem $n ${n == 1 ? 'cofre' : 'cofres'} para abrir!' : 'Nenhum cofre para abrir agora.',
+              key: const Key('loja_cofres'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),
+          const SizedBox(height: 4),
+          const Text('Os cofres agora ficam na tela inicial, logo acima do botão BATALHA. O cofre diário é grátis e renova à meia-noite.',
+              style: TextStyle(fontSize: 13.5, color: _lila, height: 1.35)),
+          const SizedBox(height: 10),
+          _botaoOuro('Ver meus cofres', () => abrirAba(0)),
         ]),
-        if (pend.length > 6)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text('Mais ${pend.length - 6} baús esperando. Abra estes para liberar os próximos.', style: const TextStyle(fontSize: 12.5, color: _lila)),
-          ),
-        const SizedBox(height: 14),
-      ],
+      ),
+      const SizedBox(height: 14),
       _secao('Como ganhar mais', Icons.lightbulb_rounded, _verde),
       const SizedBox(height: 8),
       _cartao(
-        child: const Text('Conclua lições na Jornada, jogue partidas online e abra o baú diário. Cada conquista rende Ticker Coins.', style: TextStyle(fontSize: 14, color: _lila, height: 1.35)),
+        child: const Text('Conclua lições na Jornada, jogue partidas online e abra o cofre diário. Cada conquista rende Ticker Coins.', style: TextStyle(fontSize: 14, color: _lila, height: 1.35)),
       ),
     ];
   }
-
-  Widget _bauFechado() => Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xCCF2B84B), width: 2),
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1E4786), Color(0xFF0E264A)]),
-        ),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Image.asset('assets/loja/bau.webp', height: 92),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Baú diário', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Colors.white)),
-                      SizedBox(height: 2),
-                      Text('Receba uma recompensa surpresa!', style: TextStyle(fontSize: 13.5, color: _lila)),
-                      SizedBox(height: 6),
-                      Text('Grátis hoje', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: _ouro)),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), color: const Color(0x332EE59D), border: Border.all(color: _verde)),
-                  child: const Text('Disponível: 1', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: _verde)),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            _botaoOuro('Abrir', _ocupado ? null : _abrirBau),
-          ],
-        ),
-      );
 
   // ---------------------------------------------------------------- Loja
   List<Widget> _loja(Map<String, dynamic> d) {
@@ -807,7 +704,7 @@ class _ConfirmaCompra extends StatelessWidget {
             if (falta)
               const Padding(
                 padding: EdgeInsets.only(top: 6),
-                child: Text('Saldo insuficiente. Ganhe mais TC na Jornada ou no baú diário.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFFF8FA3))),
+                child: Text('Saldo insuficiente. Ganhe mais TC na Jornada ou no cofre diário.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFFF8FA3))),
               ),
             const SizedBox(height: 12),
             SizedBox(
