@@ -75,7 +75,7 @@ class DsHome {
   /// fileira de baixo: os três botões com a MESMA altura (Editar Setups, Procurar Adversário, Torneio)
   /// proporções das artes: 1,26 · 1,96 · 1,08 (largura/altura) + 2 espaços de 8
   double get alturaBaixo => ((util - 2 * Ds.e8) / (1.26 + 1.96 + 1.08) * 0.82).clamp(56.0, 124.0);
-  double get baseBaixo => h - math.max(Ds.e16, w * 0.17); // borda de baixo da fileira: um respiro de céu acima do menu fixo (como na referência)
+  double get baseBaixo => h - Ds.e8; // borda de baixo da fileira: colada no menu fixo (só um respiro de 8)
   double get topoBaixo => baseBaixo - alturaBaixo;
 
   /// fileira dos cofres: 4 espaços quadrados logo acima dos botões
