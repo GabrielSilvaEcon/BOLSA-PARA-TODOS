@@ -206,7 +206,7 @@ class ResultadoPartidaTela extends StatefulWidget {
 }
 
 class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with SingleTickerProviderStateMixin {
-  final _pc = PageController();
+  final _pc = PageController(viewportFraction: 0.93);
   final _chaveTela = GlobalKey();
   List<(String, List<Widget>)> _paginasAtuais = const [];
 
@@ -517,48 +517,66 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
   Widget _pagina(List<Widget> filhos) => Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
-          child: ListView(padding: const EdgeInsets.fromLTRB(14, 0, 14, 12), children: filhos),
+          child: ListView(padding: const EdgeInsets.fromLTRB(4, 0, 4, 12), children: filhos),
         ),
       );
 
   List<Widget> _filhosResultado(BuildContext context) {
     final trofeus = r.trofeus;
     final delta = (trofeus?['delta'] as num?)?.toInt();
-    final topo = switch (r.estado) { 'vitoria' => 'topo_vitoria', 'empate' => 'topo_empate', _ => 'topo_derrota' };
+    final topo = switch (r.estado) { 'vitoria' => 'titulo_vitoria', 'empate' => 'titulo_empate', _ => 'titulo_derrota' };
     var ordem = 0;
+    final topoTela = MediaQuery.sizeOf(context).height;
     return [
+      SizedBox(height: (topoTela * 0.13).clamp(40.0, 140.0)),   // o touro e o urso do fundo ficam à mostra em cima da faixa
       Entrada(
         ordem: ordem++,
-        child: Stack(children: [
-          Image.asset('assets/resultado/$topo.webp', width: double.infinity, fit: BoxFit.fitWidth),
-        ]),
+        child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: Image.asset('assets/resultado/$topo.webp', width: double.infinity, fit: BoxFit.fitWidth)),
       ),
-      Row(children: [
-        Expanded(child: Container(height: 2, decoration: BoxDecoration(gradient: LinearGradient(colors: [Colors.transparent, _cor])))),
-        Flexible(flex: 6, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text(r.subtitulo, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15.5, fontStyle: FontStyle.italic, fontWeight: FontWeight.w700, color: Colors.white)))),
-        Expanded(child: Container(height: 2, decoration: BoxDecoration(gradient: LinearGradient(colors: [_cor, Colors.transparent])))),
-      ]),
-      const SizedBox(height: 14),
+      Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Text(r.subtitulo, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15.5, fontStyle: FontStyle.italic, fontWeight: FontWeight.w800, color: Colors.white, shadows: [Shadow(color: Colors.black, blurRadius: 6)])),
+      ),
+      const SizedBox(height: 12),
       Entrada(
         ordem: ordem++,
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (ctx, _) => IntrinsicHeight(
-            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              _numero(Icons.bar_chart_rounded, 'LUCRO DAS OPERAÇÕES', (r.bruto ?? r.pnl) == null ? '—' : ResultadoPartida.moeda((r.bruto ?? r.pnl)! * _fase(0.0, 0.6)),
-                  (r.bruto ?? r.pnl ?? 0) < 0 ? _vermelho : _verde),
-              const SizedBox(width: 8),
-              _numero(Icons.star_rounded, 'BÔNUS DA ESTRATÉGIA', r.bonusPct == null ? '—' : '+${ResultadoPartida.num1(r.bonusPct! * _fase(0.15, 0.75), sinal: false)}%', const Color(0xFF4FC3FF),
-                  nota: r.pnl == null ? null : 'placar ${ResultadoPartida.moeda(r.pnl!)}'),
-              const SizedBox(width: 8),
-              if (delta != null)
-                _numero(Icons.emoji_events_rounded, 'TROFÉUS', () {
-                  final v = (delta * _fase(0.3, 0.9)).round();
-                  return '${v >= 0 ? '+' : ''}$v';
-                }(), delta >= 0 ? const Color(0xFFF2B84B) : const Color(0xFFFF8FA3))
-              else
-                _numero(Icons.bolt_rounded, 'XP', r.xp == null ? '—' : '+${(r.xp! * _fase(0.3, 0.9)).round()}', const Color(0xFFF2B84B), nota: r.xp == 0 ? 'limite do dia' : null),
-            ]),
+        child: Moldura(
+          roxa: false,
+          child: AnimatedBuilder(
+            animation: _c,
+            builder: (ctx, _) {
+              final lucro = r.pnl ?? r.bruto;
+              final cl = (lucro ?? 0) < 0 ? _vermelho : _verde;
+              return Column(children: [
+                const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Text('🏆', style: TextStyle(fontSize: 22)),
+                  SizedBox(width: 8),
+                  Text('RESULTADO', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, letterSpacing: 1, color: Color(0xFFBFD8FF))),
+                ]),
+                const SizedBox(height: 8),
+                Text((lucro ?? 0) < 0 ? 'Seu prejuízo' : 'Seu lucro', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white)),
+                FittedBox(
+                  child: Text(lucro == null ? '—' : ResultadoPartida.moeda(lucro * _fase(0.0, 0.6)),
+                      key: const Key('resultado_lucro'),
+                      style: TextStyle(fontFamily: 'Baloo2', fontSize: 44, height: 1.1, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, color: cl, shadows: [Shadow(color: cl.withValues(alpha: 0.7), blurRadius: 14)])),
+                ),
+                const SizedBox(height: 8),
+                IntrinsicHeight(
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    _numero(Icons.star_rounded, 'BÔNUS DA ESTRATÉGIA', r.bonusPct == null ? '—' : '+${ResultadoPartida.num1(r.bonusPct! * _fase(0.15, 0.75), sinal: false)}%', const Color(0xFF4FC3FF),
+                        nota: r.bruto == null ? null : 'operações ${ResultadoPartida.moeda(r.bruto!)}'),
+                    const SizedBox(width: 8),
+                    if (delta != null)
+                      _numero(Icons.emoji_events_rounded, 'TROFÉUS', () {
+                        final v = (delta * _fase(0.3, 0.9)).round();
+                        return '${v >= 0 ? '+' : ''}$v';
+                      }(), delta >= 0 ? const Color(0xFFF2B84B) : const Color(0xFFFF8FA3))
+                    else
+                      _numero(Icons.bolt_rounded, 'XP', r.xp == null ? '—' : '+${(r.xp! * _fase(0.3, 0.9)).round()}', const Color(0xFFF2B84B), nota: r.xp == 0 ? 'limite do dia' : null),
+                  ]),
+                ),
+              ]);
+            },
           ),
         ),
       ),
@@ -566,20 +584,13 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
       if (r.cartas.isNotEmpty) ...[Entrada(ordem: ordem++, child: _bonusCartas()), const SizedBox(height: 12)],
       if (r.placar.length > 1) ...[Entrada(ordem: ordem++, child: _adversarios()), const SizedBox(height: 12)],
       if (trofeus != null) ...[Entrada(ordem: ordem++, child: _divisao()), const SizedBox(height: 12)],
-      _caixa(
-        borda: _cor,
-        child: Row(children: [
-          Icon(Icons.trending_up_rounded, color: _cor, size: 26),
-          const SizedBox(width: 10),
-          Expanded(
-            child: r.motivos.isEmpty
-                ? Text(r.rodape, style: const TextStyle(fontSize: 13.5, fontStyle: FontStyle.italic, color: Colors.white))
-                : Column(key: const Key('resultado_motivos'), crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    const Text('POR QUÊ?', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1, color: Color(0xFFFFD34A))),
-                    for (final t in r.motivos) Text('• $t', style: const TextStyle(fontSize: 12.5, height: 1.3, color: Colors.white)),
-                  ]),
-          ),
-        ]),
+      MolduraMentor(
+        child: r.motivos.isEmpty
+            ? Text(r.rodape, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Colors.white))
+            : Column(key: const Key('resultado_motivos'), crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                const Text('💡 MENTOR', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: 1, color: Color(0xFFFFD34A))),
+                for (final t in r.motivos) Text('• $t', style: const TextStyle(fontSize: 12.5, height: 1.3, color: Colors.white)),
+              ]),
       ),
     ];
   }
@@ -647,8 +658,8 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
     // cada tela do carrossel: o tipo (para o texto do compartilhar) e o conteúdo (o mesmo vai inteiro na imagem compartilhada)
     final paginas = <(String, List<Widget>)>[
       ('resultado', _filhosResultado(context)),
-      ('operacoes', [const SizedBox(height: 10), _operacoes(context)]),
-      if (temAnalise) ('analise', [const SizedBox(height: 10), AnaliseDesenhos(fim: widget.fim!, tela: widget.tela!)]),
+      ('operacoes', [const SizedBox(height: 10), Moldura(child: _operacoes(context))]),
+      if (temAnalise) ('analise', [const SizedBox(height: 10), Moldura(child: AnaliseDesenhos(fim: widget.fim!, tela: widget.tela!))]),
       if (mentor != null) ('mentor', [const SizedBox(height: 10), MentorPartida(dados: mentor, aoTreinar: widget.api == null ? null : (e) => _treinar(context, e))])
       else if (raiox.isNotEmpty) ('raiox', [const SizedBox(height: 10), _raiox(raiox)]),
     ];
@@ -657,15 +668,16 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
     return PopScope(
       canPop: false,
       child: Scaffold(
-        backgroundColor: Colors.transparent,
+        backgroundColor: const Color(0xFF0A1638),
         body: Stack(children: [
+          const Positioned.fill(child: Image(image: AssetImage('assets/resultado/arena.webp'), fit: BoxFit.cover, alignment: Alignment.topCenter)),
           SafeArea(
           child: Column(children: [
             Expanded(
               child: RepaintBoundary(
                 key: _chaveTela,
                 child: DecoratedBox(
-                decoration: const BoxDecoration(color: Color(0xFF0A1638), image: DecorationImage(image: AssetImage('assets/fundo_app.webp'), fit: BoxFit.cover)),
+                decoration: const BoxDecoration(color: Color(0x00000000)),
                 child: PageView(
                 controller: _pc,
                 onPageChanged: (i) => setState(() => _pag = i),
@@ -725,13 +737,16 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                         ),
                       ])
                     else
-                      SizedBox(
-                        width: double.infinity,
-                        height: 54,
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(backgroundColor: const Color(0xFF2F7BFF), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
-                          onPressed: widget.continuar,
-                          child: const Text('CONTINUAR  »', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 0.5)),
+                      Semantics(
+                        button: true,
+                        label: 'CONTINUAR',
+                        child: GestureDetector(
+                          key: const Key('resultado_continuar'),
+                          onTap: () {
+                            Som.tocar('toque');
+                            widget.continuar();
+                          },
+                          child: ConstrainedBox(constraints: const BoxConstraints(maxHeight: 74), child: Image.asset('assets/resultado/botao_continuar.webp', fit: BoxFit.contain)),
                         ),
                       ),
                   ]),
@@ -864,4 +879,56 @@ class _Velas extends CustomPainter {
 
   @override
   bool shouldRepaint(_Velas o) => o.velas != velas;
+}
+
+
+/// Moldura neon (arte) que estica com o conteúdo: azul no Resultado, roxa nas outras páginas.
+class Moldura extends StatelessWidget {
+  const Moldura({super.key, required this.child, this.roxa = true});
+  final Widget child;
+  final bool roxa;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.fromLTRB(18, 24, 18, 24),
+        decoration: BoxDecoration(
+          image: DecorationImage(
+            image: AssetImage(roxa ? 'assets/resultado/moldura_roxa.webp' : 'assets/resultado/moldura_azul.webp'),
+            centerSlice: roxa ? const Rect.fromLTRB(150, 150, 830, 1252) : const Rect.fromLTRB(150, 150, 797, 1228),
+            scale: 3.2,
+          ),
+        ),
+        child: child,
+      );
+}
+
+/// Caixa do Mentor (arte): o mascote no círculo à esquerda e o texto ao lado.
+class MolduraMentor extends StatelessWidget {
+  const MolduraMentor({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AspectRatio(
+        aspectRatio: 1938 / 608,
+        child: LayoutBuilder(builder: (ctx, c) {
+          final w = c.maxWidth, h = c.maxHeight;
+          return Stack(children: [
+            Positioned.fill(child: Image.asset('assets/resultado/moldura_mentor.webp', fit: BoxFit.fill)),
+            Positioned(
+              left: w * 0.075,
+              top: h * 0.2,
+              width: h * 0.6,
+              height: h * 0.6,
+              child: ClipOval(child: Image.asset('assets/home/mascote_principal.webp', fit: BoxFit.cover)),
+            ),
+            Positioned(
+              left: w * 0.355,
+              right: w * 0.05,
+              top: h * 0.14,
+              bottom: h * 0.14,
+              child: Align(alignment: Alignment.centerLeft, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: SizedBox(width: w * 0.595, child: child))),
+            ),
+          ]);
+        }),
+      );
 }

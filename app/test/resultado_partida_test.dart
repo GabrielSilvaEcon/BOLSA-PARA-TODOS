@@ -113,8 +113,8 @@ void main() {
       testWidgets('carrossel ${e.$3} (${tela.width.toInt()}x${tela.height.toInt()}): três páginas com tudo e sem estourar', (t) async {
         final r = ResultadoPartida.de(_fim(meu: e.$1, rival: e.$2, trofeus: {..._tr, 'resultado': e.$3}), _tela());
         await _mostra(t, r, tela);
-        await _ve(t, ['LUCRO DAS OPERAÇÕES', '+T\$ 1.250,00', 'BÔNUS DA ESTRATÉGIA', 'TROFÉUS', '+30', 'PLACAR DO DUELO', 'SUA LIGA', 'Faltam 240 🏆 para Prata', '🏆 160  (+30)']);
-        expect(find.text('CONTINUAR  »'), findsOneWidget);                       // o botão fica sempre à vista, fora das páginas
+        await _ve(t, ['Seu lucro', '+T\$ 1.250,00', 'BÔNUS DA ESTRATÉGIA', 'TROFÉUS', '+30', 'PLACAR DO DUELO', 'SUA LIGA', 'Faltam 240 🏆 para Prata', '🏆 160  (+30)']);
+        expect(find.byKey(const Key('resultado_continuar')), findsOneWidget);                       // o botão fica sempre à vista, fora das páginas
         await _aba(t, 'Operações');
         await _ve(t, ['OPERAÇÕES REALIZADAS', 'PETR4', 'Variação no jogo', 'SEQUÊNCIA DAS OPERAÇÕES', 'Placar = lucro das operações + bônus (linhas confirmadas e direção certa). Vence o maior placar.']);
         await _aba(t, 'Análise');
@@ -122,7 +122,7 @@ void main() {
         await _aba(t, 'Raio-X');
         await _ve(t, ['RAIO-X DA PARTIDA', 'SUA LEITURA', 'Você comprou cedo.', 'Total 50 de 100.']);
         expect(find.text('linha de operação'), findsNothing);
-        expect(find.text('CONTINUAR  »'), findsOneWidget);
+        expect(find.byKey(const Key('resultado_continuar')), findsOneWidget);
         expect(t.takeException(), isNull);
         await t.pumpWidget(const SizedBox());
       });
@@ -246,6 +246,7 @@ void main() {
       expect(find.text('+T\$ 1.250,00'), findsNothing, reason: 'ainda subindo');
       expect(find.text('🏆 160  (+30)'), findsNothing, reason: 'a barra parte de onde estava antes da partida (20 troféus)');
       await t.pump(const Duration(seconds: 3));
+      await t.scrollUntilVisible(find.text('🏆 160  (+30)'), 150, scrollable: find.byType(Scrollable).at(1));
       expect(find.text('+T\$ 1.250,00'), findsOneWidget);
       expect(find.text('+30'), findsOneWidget);
       expect(find.text('🏆 160  (+30)'), findsOneWidget);
@@ -266,6 +267,7 @@ void main() {
       await abre(t, 'vitoria', semAnimacao: true);
       await t.pump();
       expect(find.text('+T\$ 1.250,00'), findsOneWidget);
+      await t.scrollUntilVisible(find.text('🏆 160  (+30)'), 150, scrollable: find.byType(Scrollable).at(1));
       expect(find.text('🏆 160  (+30)'), findsOneWidget);
       expect(find.byType(ConfeteLeve), findsNothing);
       await t.pumpWidget(const SizedBox());
