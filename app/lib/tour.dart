@@ -88,7 +88,7 @@ const passosTour = <PassoTour>[
   ),
   PassoTour(titulo: 'Analisou? Hora de comprar!', texto: 'Você tem um capital virtual na Carteira para montar a sua carteira de investimentos.'),
   PassoTour(secao: true, evento: 'aba_0', titulo: '3 · Comprar', texto: 'Volte ao Início (botão voltar do celular).'),
-  PassoTour(alvo: 'home_carteira', evento: 'tela_carteira', titulo: 'Sua Carteira', texto: 'Aqui fica o seu dinheiro virtual e os seus investimentos. Toque para abrir.'),
+  PassoTour(alvo: 'home_carteira', evento: 'tela_carteira', titulo: 'Sua Carteira', texto: 'No botão Mercado ficam a sua Carteira (dinheiro virtual e investimentos) e a Análise de ativos. Toque para abrir.'),
   PassoTour(
     alvo: 'cart_comprar',
     evento: 'compra',

@@ -15,7 +15,7 @@ import 'loja.dart';
 import 'perfil.dart';
 import 'mercado.dart';
 import 'ranking.dart';
-import 'carteira.dart';
+import 'mercado_area.dart';
 import 'som.dart';
 import 'versao.dart';
 
@@ -27,14 +27,20 @@ const _itens = <(String, String, IconData)>[
   ('Ranking', 'assets/nav/ranking.webp', Icons.emoji_events_outlined),
   ('Loja', 'assets/nav/loja.webp', Icons.shopping_cart_outlined),
   ('Coleção', 'assets/home2/liga.webp', Icons.style_outlined),
-  ('Carteira', 'assets/home2/carteira.webp', Icons.account_balance_wallet_outlined),
+  ('Mercado', 'assets/home2/carteira.webp', Icons.account_balance_wallet_outlined),
 ];
 
 /// Pedido de troca de aba vindo de dentro de uma tela (ex.: "Jogar agora" da Home abre a aba Jogos).
 final abaPedida = ValueNotifier<int?>(null);
 
-/// Abre a aba [i] (0 Início, 1 Negociar, 2 Aprender, 3 Ranking, 4 Loja, 5 Coleção).
+/// Abre a aba [i] (0 Início, 1 Análise antiga (use abrirMercado), 6 Mercado (Carteira + Análise), 2 Aprender, 3 Ranking, 4 Loja, 5 Coleção).
 void abrirAba(int i) => abaPedida.value = i;
+
+/// Abre a área Mercado na sub-aba [sub] (0 Carteira, 1 Análise).
+void abrirMercado(int sub) {
+  mercadoSubAba.value = sub;
+  abaPedida.value = 6;
+}
 
 /// Partida aberta: o cabeçalho e a barra de baixo somem para o gráfico usar a tela inteira (a mesa tem o próprio botão de voltar).
 /// Conta as partidas abertas (trocar "Jogar de novo" abre uma e fecha a outra), para não piscar o cabeçalho no meio.
@@ -127,13 +133,14 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     if (i == 3) return RankingTela(api: widget.api);
     if (i == 4) return LojaTela(api: widget.api);
     if (i == 5) return ColecaoTela(api: widget.api);
-    if (i == 6) return CarteiraTela(api: widget.api);
+    if (i == 6) return MercadoArea(api: widget.api);
     return EmBreveTela(titulo: _itens[i].$1, icone: _itens[i].$3);
   }
 
 
   void _tocar(int i) {
     Tour.evento('aba_$i');
+    if (i == 6 && _aba != 6) mercadoSubAba.value = 0; // botão Mercado do menu abre na Carteira (a Análise abre pelo botão da Home)
     if (i == _aba) {
       _chaves[i].currentState?.popUntil((r) => r.isFirst); // tocar na aba aberta volta para o começo dela
       return;
@@ -235,7 +242,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     );
   }
 
-  /// Menu de baixo: Carteira, Loja, Batalha (Início), Ranking e Coleção numa barra arredondada; o item aberto fica dourado.
+  /// Menu de baixo: Mercado (Carteira + Análise), Loja, Batalha (Início), Ranking e Coleção numa barra arredondada; o item aberto fica dourado.
   static const _ordem = [6, 4, 0, 3, 5];
   static const _iconeNav = {0: 'assets/home2/espadas.webp', 6: 'assets/home2/carteira.webp', 1: 'assets/home2/negociar.webp', 4: 'assets/home2/loja.webp', 3: 'assets/home2/ranking.webp', 5: 'assets/home2/liga.webp'};
 
