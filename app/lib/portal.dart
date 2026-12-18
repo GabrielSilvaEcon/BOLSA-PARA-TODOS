@@ -73,7 +73,9 @@ class Arena {
 /// A arena da liga: o céu da própria arte desfocado de ponta a ponta e, por cima, a arte com a porta fechada; [abertura]
 /// (0..1) revela a versão com a porta aberta. [energia] acende a luz do corredor e [tremor] sacode a ilha.
 class ArenaCena extends StatelessWidget {
-  const ArenaCena({super.key, required this.liga, this.abertura = 0, this.energia = 0.2, this.tremor = 0, this.tempo = 0, this.toque = 0, this.dourado = 0, this.flutua = 0});
+  const ArenaCena({super.key, required this.liga, this.abertura = 0, this.energia = 0.2, this.tremor = 0, this.tempo = 0, this.toque = 0, this.dourado = 0, this.flutua = 0, this.vazio = 0});
+  /// [vazio] 0..1: o touro e o urso somem (a arena vazia aparece por cima) quando o adversário é encontrado
+  final double vazio;
   /// [flutua] 0..1: a ilha sobe e desce devagar (viva enquanto procura adversário)
   final double flutua;
   final String liga;
@@ -87,11 +89,12 @@ class ArenaCena extends StatelessWidget {
       final w = c.maxWidth, h = c.maxHeight - dsAlturaMenu(ctx, c.maxWidth); // (na Home o céu passa por trás do menu)
       final p = Arena.posicao(liga, w, h, MediaQuery.paddingOf(ctx).top);
       final cor = Arena.cor(liga);
-      final pulso = energia * (0.8 + 0.2 * math.sin(tempo * 2 * math.pi * 0.6));
+      final pulso = energia * (1 - vazio) * (0.8 + 0.2 * math.sin(tempo * 2 * math.pi * 0.6));
       return Stack(fit: StackFit.expand, children: [
         // o mesmo fundo da Home (touro e urso), na mesma posição: o escudo da liga não pula ao abrir a batalha
         const ColoredBox(color: Color(0xFF0A1430)),
         Positioned.fromRect(rect: Arena.fundo(w, h, MediaQuery.paddingOf(ctx).top), child: Image.asset('assets/home2/fundo_touro_urso.webp', fit: BoxFit.fill)),
+        if (vazio > 0) Opacity(opacity: vazio.clamp(0.0, 1.0), child: Image.asset('assets/portal/fundo.webp', fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox())),
         // brilho dourado sobre a construção (luz somada: clareia em dourado sem esconder a arte) — mostra que a arena é tocável
         if (dourado > 0)
           Positioned(
@@ -290,7 +293,7 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
             final clarao = math.sin(_f(0.30, 0.48) * math.pi);
             final fim = _f(0.88, 1.0, Curves.easeIn);
             return Stack(fit: StackFit.expand, children: [
-              ArenaCena(liga: liga, abertura: abre, energia: luz, tempo: t, tremor: tremor, flutua: 1 - _f(0, 0.1)),
+              ArenaCena(liga: liga, abertura: abre, energia: luz, tempo: t, tremor: tremor, flutua: 1 - _f(0, 0.1), vazio: _f(0.02, 0.22, Curves.easeInOut)),
               // radar: ondas de luz saindo da porta enquanto procura
               if (!_achou && _erro == null) IgnorePointer(child: CustomPaint(painter: _Radar(p.porta, t, Arena.cor(liga)))),
               // o scanner: arcos girando em volta da arena, varrendo o mercado atrás de um rival
@@ -325,47 +328,34 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
   List<Widget> _jogadores(double w, double h, ({double x, double y, double larg, double alt, Offset porta}) p) {
     final voce = (_dados!['voce'] as Map?) ?? const {};
     final adv = ((_dados!['adversarios'] as List?)?.whereType<Map>().firstOrNull) ?? const {};
-    final vem = _f(0.36, 0.68, Curves.easeOutCubic);
+    final vem = _f(0.30, 0.62, Curves.easeOutBack);
     if (vem <= 0) return const [];
-    final origem = p.porta;
-    final alvoY = p.porta.dy + w * 0.06;
-    final tam = w * 0.36;
+    final alvoY = h * 0.47;
+    final tam = w * 0.46;
     final nomes = _f(0.62, 0.80, Curves.easeOut);
     final vs = _f(0.64, 0.82, Curves.elasticOut);
     Widget lado(Map j, bool esquerda) {
-      final alvo = Offset(esquerda ? w * 0.22 : w * 0.78, alvoY);
-      // trajeto: primeiro avança pelo corredor (cresce no lugar), depois abre para o seu lado
-      final avanca = Curves.easeOut.transform((vem / 0.55).clamp(0.0, 1.0));
-      final lateral = Curves.easeInOut.transform(((vem - 0.35) / 0.65).clamp(0.0, 1.0));
-      final pos = Offset(origem.dx + (alvo.dx - origem.dx) * lateral, origem.dy + (alvo.dy - origem.dy) * avanca);
-      final escala = 0.08 + 0.92 * Curves.easeIn.transform(vem);
+      // você (azul) entra pelo canto de baixo à direita e fica embaixo; o adversário (vermelho) entra pelo canto de cima à esquerda
+      final alvo = esquerda ? Offset(w * 0.60, h * 0.70) : Offset(w * 0.40, h * 0.24);
+      final origem = esquerda ? Offset(w * 1.3, h * 1.15) : Offset(-w * 0.3, -h * 0.15);
+      final pos = Offset.lerp(origem, alvo, vem)!;
       final cor = esquerda ? const Color(0xFF3FB6FF) : const Color(0xFFFF4D63);
-      final d = tam * escala;
       return Positioned(
         left: pos.dx - tam / 2,
         top: pos.dy - tam / 2,
         width: tam,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          SizedBox(
-            width: tam,
-            height: tam * 1.32,
-            child: Center(
-              child: Opacity(
-                opacity: (vem * 3).clamp(0.0, 1.0),
-                child: Medalhao(largura: d, azul: esquerda, foto: imagemAvatar(j['avatar_img'])),
-              ),
-            ),
+          Transform.rotate(
+            angle: (1 - vem) * (esquerda ? 0.5 : -0.5),
+            child: Medalhao(largura: tam, azul: esquerda, foto: imagemAvatar(j['avatar_img'])),
           ),
           Opacity(
             opacity: nomes,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text('${j['nome'] ?? ''}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: cor, blurRadius: 10), const Shadow(color: Colors.black, offset: Offset(0, 2), blurRadius: 3)])),
-            ),
+            child: Text('${j['nome'] ?? ''}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: cor, blurRadius: 10), const Shadow(color: Colors.black, offset: Offset(0, 2), blurRadius: 3)])),
           ),
         ]),
       );
@@ -458,30 +448,26 @@ class Medalhao extends StatelessWidget {
   final bool azul;
   final Widget foto;
 
-  // a moldura tem 553 x 611; o furo fica no centro (50%, 52,3%) e tem 65,7% da largura
-  static const _aspecto = 611 / 553, _furoY = 0.523, _furo = 0.657;
+  // a moldura nova é quadrada; o furo fica em (50%, 51%) e tem ~53% da largura
+  static const _furoY = 0.51, _furo = 0.535;
 
   @override
   Widget build(BuildContext context) {
-    final w = largura, hm = w * _aspecto;
+    final w = largura;
     final cor = azul ? const Color(0xFF3F8CFF) : const Color(0xFFFF3B4E);
-    final ft = w * (_furo + 0.03); // a foto passa um pouco por baixo da borda, sem fresta
-    final bw = w * 0.42;
+    final ft = w * (_furo + 0.02); // a foto passa um pouco por baixo da borda, sem fresta
     return SizedBox(
       width: w,
-      height: hm * 1.2,
+      height: w,
       child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
-        // a bandeira atrás, pendurada na parte de baixo da moldura
-        Positioned(top: hm * 0.62, width: bw, child: Image.asset('assets/home/duelo_band_${azul ? 'azul' : 'verm'}.webp', fit: BoxFit.contain)),
-        // a luz interna discreta
         Positioned(
-          top: hm * _furoY - ft / 2,
+          top: w * _furoY - ft / 2,
           width: ft,
           height: ft,
           child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF0B1A47), boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.55), blurRadius: w * 0.12)])),
         ),
-        Positioned(top: hm * _furoY - ft / 2, width: ft, height: ft, child: ClipOval(child: SizedBox.expand(child: FittedBox(fit: BoxFit.cover, clipBehavior: Clip.hardEdge, child: SizedBox(width: ft, height: ft, child: foto))))),
-        Positioned(top: 0, width: w, height: hm, child: Image.asset('assets/home/duelo_mold_${azul ? 'azul' : 'verm'}.webp', fit: BoxFit.fill)),
+        Positioned(top: w * _furoY - ft / 2, width: ft, height: ft, child: ClipOval(child: SizedBox.expand(child: FittedBox(fit: BoxFit.cover, clipBehavior: Clip.hardEdge, child: SizedBox(width: ft, height: ft, child: foto))))),
+        Positioned(top: 0, width: w, height: w, child: Image.asset('assets/portal/mold_${azul ? 'azul' : 'verm'}.webp', fit: BoxFit.fill)),
       ]),
     );
   }
