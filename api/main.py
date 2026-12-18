@@ -904,15 +904,31 @@ def _prog_estudo(q: "Quem"):
     return dados, ED.normalizar(dados.get("edu_progresso"))
 
 
+CHAVE_COFRES = "cofres_vitoria"
+
+
 def _baus_elegiveis(q: "Quem") -> list[dict]:
-    """Baús a que a pessoa tem direito (marcos do Hunter Pass e semana de ofensiva), como no app antigo. Falha = nenhum."""
+    """Cofres guardados na tela inicial: só os de vitória (até 4). O diário, o de ofensiva e os de marco saíram. Falha = nenhum."""
     try:
         import baus as B
-        _, p = _prog_estudo(q)
-        hoje = JO.hoje()
-        return B.todos(PA.estado(JO._jor(p)["xp_dia"], hoje), JO.ofensiva(p), hoje)
+        return B.elegiveis_vitoria(banco.sis_estado_ler(q.email, CHAVE_COFRES))
     except Exception:
         return []
+
+
+def _cofre_vitoria(q: "Quem", ref: str) -> bool:
+    """Venceu: guarda 1 cofre (raridade sorteada fixa por partida), se houver espaço. Se falhar, a partida continua valendo."""
+    try:
+        import baus as B
+        cfg = TC.config().get("bau_diario") or {}
+        rar = TC._sortear_bau(q.conta.get("id") or q.email, "vit:" + ref, cfg.get("premios") or {"comum": {"peso": 1}})
+        doc = banco.sis_estado_ler(q.email, CHAVE_COFRES) or {}
+        if B.cofre_vitoria(doc, ref, rar):
+            banco.sis_estado_gravar(q.email, CHAVE_COFRES, doc)
+            return True
+    except Exception as e:
+        banco.registrar_erro("api.cofre_vitoria", e)
+    return False
 
 
 def _fmt_quando(iso) -> str:
@@ -971,7 +987,7 @@ def loja(q: Quem = Depends(quem)) -> dict:
         itens.append({"id": p["id"], "nome": p["nome"], "desc": p.get("desc") or "", "preco": int(p["preco"]), "raridade": VT.raridade(p),
                       "status": stt, "kind": kind, "equipavel": VT.equipavel(p), "em_uso": eq.get(kind) == p["id"], "previa": VT.previa(p)})
     itens.sort(key=lambda x: (x["status"]["tem"], x["preco"]))
-    bau = par["bau"].get()
+    bau = {**par["bau"].get(), "ativo": False}             # o cofre diário saiu: agora os cofres vêm das vitórias
     pend = [{"indice": i, "rotulo": el.get("rotulo", "Baú"), "raridade": el.get("raridade")}
             for i, el in enumerate(TC.baus_status(cid, par["elegiveis"].get())) if not el["aberto"]]
     compras = [{"nome": (TC.produto(x["produto_id"]) or {}).get("nome", x["produto_id"]), "preco": int(x["preco"]),
@@ -1005,6 +1021,10 @@ def loja_bau_progresso(indice: int, q: Quem = Depends(quem)) -> dict:
         res = {**TC.abrir_bau(q.conta.get("id"), el), "rotulo": el.get("rotulo", "Baú")}
     except TC.ErroTC as e:
         _erro(e)
+    if el.get("origem") == "vitoria":                        # abriu: libera o espaço
+        doc = banco.sis_estado_ler(q.email, CHAVE_COFRES) or {}
+        doc["slots"] = [x for x in doc.get("slots", []) if x.get("ref") != el.get("ref")]
+        banco.sis_estado_gravar(q.email, CHAVE_COFRES, doc)
     return _ct_bau(q, f"{el.get('origem')}:{el.get('ref')}", res)
 
 
@@ -1313,7 +1333,8 @@ def _trof_registrar(q: "Quem", jogo: str, pid: str, adversarios: list[str], plac
             banco.registrar_erro("api.setups_fragmentos", e)
         res_txt = "vitoria" if placar > 0.5 else ("empate" if placar == 0.5 else "derrota")
         passe = _passe_somar(q, f"{jogo}:{pid}", res_txt)
-        doc["ult"] = {"jogo": jogo, "id": str(pid), "delta": d, "fragmentos": frag, "passe": passe, "t": doc[jogo]["t"], "divisao": depois["nome"], "dv": depois,
+        cofre = _cofre_vitoria(q, f"{jogo}:{pid}") if res_txt == "vitoria" else False
+        doc["ult"] = {"jogo": jogo, "id": str(pid), "delta": d, "fragmentos": frag, "passe": passe, "cofre": cofre, "t": doc[jogo]["t"], "divisao": depois["nome"], "dv": depois,
                       "resultado": "vitoria" if placar > 0.5 else ("empate" if placar == 0.5 else "derrota"),
                       "subiu": depois["nivel"] > antes["nivel"], "caiu": depois["nivel"] < antes["nivel"], "revanche": rev}
         banco.sis_estado_gravar(q.email, CHAVE_TROFEUS, doc)
