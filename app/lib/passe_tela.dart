@@ -58,7 +58,7 @@ class _PasseTelaState extends State<PasseTela> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Passe Premium'),
+        title: const Text('Ticker Pass Premium'),
         content: Text('Libera a trilha premium desta temporada por $preco TC.\nSó visual e T\$: não dá vantagem na batalha.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Agora não')),
@@ -129,7 +129,7 @@ class _PasseTelaState extends State<PasseTela> {
     final d = _d;
     return Scaffold(
       backgroundColor: const Color(0xFF070B22),
-      appBar: AppBar(title: const Text('Passe de Temporada'), backgroundColor: const Color(0xFF0E1438)),
+      appBar: AppBar(title: const Text('Ticker Pass'), backgroundColor: const Color(0xFF0E1438)),
       body: d == null
           ? Center(child: _erro == null ? const CircularProgressIndicator() : Text('Não deu para abrir o passe.\n$_erro', textAlign: TextAlign.center))
           : Column(children: [
@@ -162,7 +162,7 @@ class _PasseTelaState extends State<PasseTela> {
                         style: FilledButton.styleFrom(backgroundColor: _ouro, foregroundColor: Colors.black),
                         onPressed: _premium,
                         icon: const Icon(Icons.workspace_premium_rounded),
-                        label: Text('Ativar Passe Premium · ${d['preco_premium']} TC', style: const TextStyle(fontWeight: FontWeight.w900)),
+                        label: Text('Ativar Premium · ${d['preco_premium']} TC', style: const TextStyle(fontWeight: FontWeight.w900)),
                       ),
                     )
                   else

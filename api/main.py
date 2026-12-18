@@ -3951,7 +3951,7 @@ def eventos(q: Quem = Depends(quem)) -> dict:
     from datetime import datetime, timedelta, timezone
     cid = q.conta.get("id")
     agora = datetime.now(timezone.utc)
-    out = {"campanhas": [], "bau": None, "baus_pendentes": 0, "passe": None, "desafio": None, "recompensas": []}
+    out = {"campanhas": [], "bau": None, "baus_pendentes": 0, "desafio": None, "recompensas": []}
     try:
         for c in TC.config().get("campanhas") or []:
             ini, fim = TC._de_iso(c.get("inicio")), TC._de_iso(c.get("fim"))
@@ -3968,9 +3968,6 @@ def eventos(q: Quem = Depends(quem)) -> dict:
     try:
         prog = ED.normalizar((banco.ler_dados(q.ator, q.email) or {}).get("edu_progresso"))
         hoje = (agora - timedelta(hours=3)).date()
-        pa = PA.estado(JO._jor(prog)["xp_dia"], hoje)
-        out["passe"] = {k: pa.get(k) for k in ("rotulo", "dias_restantes", "feitos", "total", "falta", "completo", "xp")}
-        out["passe"]["proximo"] = {k: (pa.get("proximo") or {}).get(k) for k in ("nome", "simbolo", "honraria", "xp")} if pa.get("proximo") else None
         import jogar as JG
         d = JG.desafio_semana(prog)
         out["desafio"] = {k: d.get(k) for k in ("titulo", "texto", "atual", "alvo", "ok", "pontos")}

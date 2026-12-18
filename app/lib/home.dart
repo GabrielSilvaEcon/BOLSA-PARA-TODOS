@@ -224,6 +224,19 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
             Positioned(right: Ds.margem / 2, top: yLat(i, direita.length), width: at, height: at, child: direita[i]),
           if (_div['nome'] != null)
             Positioned(left: Ds.margem, right: Ds.margem, top: topo + Ds.e8 + Ds.alturaRecurso + Ds.e16, child: Center(child: _proximoPremio())),
+          // Ticker Pass: o banner logo acima dos cofres
+          Positioned(
+            left: (w - ga * 0.62) / 2,
+            width: ga * 0.62,
+            top: g.topoCofres - ga * 0.62 * 472 / 720 - Ds.e8,
+            height: ga * 0.62 * 472 / 720,
+            child: Pressionavel(
+              key: const Key('home_ticker_pass'),
+              aoTocar: () => _abrir(PasseTela(api: widget.api)),
+              brilho: const Color(0xFFFFC83C),
+              child: Image.asset('assets/home2/ticker_pass.webp', fit: BoxFit.contain),
+            ),
+          ),
           // os cofres (o "baú" do jogo), logo acima dos botões
           Positioned(left: (w - ga) / 2, width: ga, top: g.topoCofres, height: g.alturaCofres, child: FilaCofres(api: widget.api, altura: g.alturaCofres)),
           Positioned(left: xs[0], top: g.topoBaixo, width: larguras[0], height: hb, child: TourAlvo(id: 'nav_2', child: Reflexo(raio: 24, intervalo: const Duration(milliseconds: 5000), child: _grande('assets/home2/livro.webp', 'Aprender', const [Color(0xFF1E57C8), Color(0xFF0C2B7A)], const Color(0xFF3D8BFF), () => abrirAba(2))))),
@@ -411,7 +424,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
                     shadows: const [BoxShadow(color: Color(0xAA3FA2FF), blurRadius: 20)],
                   ),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    item('passe', Icons.workspace_premium_rounded, const Color(0xFFFFC83C), 'Passe de Temporada'),
+                    item('passe', Icons.workspace_premium_rounded, const Color(0xFFFFC83C), 'Ticker Pass'),
                     item('setups', Icons.settings_rounded, const Color(0xFF3FC8FF), 'Editar Setups'),
                     if (_home?['saldo_trade'] is num) item('ponte', Icons.account_balance_wallet_rounded, const Color(0xFF2BD26E), 'Trazer da Carteira'),
                     item('mensagens', Icons.chat_rounded, const Color(0xFF5CD6FF), 'Mensagens', aviso: _nMensagens),
