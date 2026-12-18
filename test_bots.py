@@ -125,7 +125,7 @@ def test_dificuldade_cresce_com_o_nivel():
                 total += 1
         taxa[nid] = certas / total
     assert taxa["normal"] < taxa["dificil"] < taxa["mestre"]
-    assert 0.55 < taxa["normal"] < 0.7 and taxa["mestre"] > 0.75                               # nem trivial nem invencível
+    assert 0.42 < taxa["normal"] < 0.58 and 0.52 < taxa["mestre"] < 0.68                       # Normal joga como iniciante; Mestre desafia sem ser invencível
 
 
 def test_partida_com_bot_conta_para_ranking_e_troféus_com_o_valor_do_bot(monkeypatch):

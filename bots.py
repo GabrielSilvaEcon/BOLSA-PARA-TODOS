@@ -21,9 +21,9 @@ NOMES = ("rafa_trader", "lu.invest", "CarolBull", "pedroh78", "thi_ago", "julian
 # `stop_atr`/`alvo_r`: distância do stop (em ATR) e alvo (múltiplo do risco); `capital`: fração do capital usada; `trofeus`: quanto acima dos troféus do jogador
 # ele conta no ranking. O nível sai dos troféus do jogador (de 0 em diante): quem está melhor enfrenta bot mais forte.
 NIVEIS = (
-    {"id": "normal", "nome": "Normal", "acerto": 0.62, "trades": (2, 3), "horizonte": (18, 36), "stop_atr": 3.0, "alvo_r": 1.5, "capital": 0.5, "trofeus": 0, "de": 0},
-    {"id": "dificil", "nome": "Difícil", "acerto": 0.72, "trades": (2, 4), "horizonte": (18, 40), "stop_atr": 3.0, "alvo_r": 1.5, "capital": 0.7, "trofeus": 0, "de": 400},
-    {"id": "mestre", "nome": "Mestre", "acerto": 0.82, "trades": (3, 4), "horizonte": (20, 42), "stop_atr": 3.0, "alvo_r": 1.5, "capital": 0.9, "trofeus": 0, "de": 1800},
+    {"id": "normal", "nome": "Normal", "acerto": 0.50, "trades": (2, 3), "horizonte": (18, 36), "stop_atr": 3.0, "alvo_r": 1.5, "capital": 0.5, "trofeus": 0, "de": 0},
+    {"id": "dificil", "nome": "Difícil", "acerto": 0.55, "trades": (2, 4), "horizonte": (18, 40), "stop_atr": 3.0, "alvo_r": 1.5, "capital": 0.7, "trofeus": 0, "de": 400},
+    {"id": "mestre", "nome": "Mestre", "acerto": 0.60, "trades": (3, 4), "horizonte": (20, 42), "stop_atr": 3.0, "alvo_r": 1.5, "capital": 0.9, "trofeus": 0, "de": 1800},
 )
 NIVEL = {n["id"]: n for n in NIVEIS}
 
