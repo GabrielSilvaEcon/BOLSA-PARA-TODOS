@@ -476,6 +476,19 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     setState(() => _poeValor(max(passo, _valorNum + s * passo)));
   }
 
+  /// Qual linha o dedo está criando/movendo. Saindo da entrada: do lado do lucro é alvo, do lado da perda é stop
+  /// (comparado ao preço atual, a mesma regra que a mesa confere). Parado em cima da entrada: nenhuma ainda.
+  String? _kArrasto(Map<String, dynamic>? m) {
+    if (_arrasto != 'entrada') return _arrasto;
+    final p = m?['posicao'] as Map?, pr = _arrastoPreco;
+    if (p == null || pr == null) return null;
+    final ent = (p['preco_entrada'] as num).toDouble();
+    if ((pr - ent).abs() < 0.005) return null;
+    final atual = _precoAtual(m);
+    final compra = p['direcao'] == 'alta';
+    return (compra ? pr > atual : pr < atual) ? 'alvo' : 'stop';
+  }
+
   void _linha(String k, double pr) {
     final p = (mesa?['posicao'] as Map?);
     if (p == null) return _avisa('Abra uma posição antes de marcar o ${k == 'stop' ? 'stop' : 'alvo'}');
@@ -513,7 +526,6 @@ class _MesaNativaViewState extends State<MesaNativaView> {
           _topo(d, m),
           _placar(d),
           Expanded(child: _alvo('esc_grafico', _grafico(d, m))),
-          _painelPosicao(d, m),
           _boleta(d, m),
         ]),
         if (lucroFlutua != null)
@@ -628,14 +640,15 @@ class _MesaNativaViewState extends State<MesaNativaView> {
           padding: const EdgeInsets.fromLTRB(2, 8, 2, 8),
           child: Row(children: [
             Expanded(
-              child: _jogadorTopo(
+              child: _alvo('esc_saldo', _jogadorTopo(
                 key: const Key('mesa_topo_voce'),
                 nome: '${cVoce['nome'] ?? 'Você'}',
                 img: cVoce['avatar_img'],
                 txt: eu != null && multi ? '${eu['txt'] ?? ''}' : moeda(acum, sinal: true),
                 cor: eu != null && multi ? _corPlacar('${eu['cor']}') : (acum > 0 ? _verde : (acum < 0 ? _verm : Colors.white70)),
                 azul: true,
-              ),
+                extra: _linhaPosicao(m),
+              )),
             ),
             const SizedBox(width: 4),
             _alvo('esc_relogio', _relogio(d)),
@@ -676,7 +689,21 @@ class _MesaNativaViewState extends State<MesaNativaView> {
 
   /// Um lado do topo: o avatar grande num aro brilhante (azul você, vermelho o adversário) com a coroa embaixo,
   /// o nome e o resultado numa plaquinha com a seta de alta ou de queda.
-  Widget _jogadorTopo({Key? key, required String nome, Object? img, required String txt, required Color cor, required bool azul}) {
+  /// A posição aberta em uma linha curta para o topo: "▲ 8 · −T$ 1,82" (ou a ordem a caminho / a pendente).
+  (String, Color)? _linhaPosicao(Map<String, dynamic> m) {
+    final p = m['posicao'] as Map?;
+    if (!_livre) return ('⚡ enviando…', _ouro);
+    if ((m['fila'] as List?)?.isNotEmpty == true) return ('⏳ no próximo candle', _ouro);
+    if (p != null) {
+      final aberto = (m['aberto_val'] as num?)?.toDouble() ?? 0;
+      return ('${p['direcao'] == 'alta' ? '▲' : '▼'} ${_fmtQtd((p['q'] as num).toDouble())} · ${moeda(aberto, sinal: true)}', aberto > 0 ? _verde : (aberto < 0 ? _verm : Colors.white70));
+    }
+    if (_pendentes(m).isNotEmpty) return ('⏳ ordem programada', _azul);
+    if ((m['limite'] as Map?)?['bloqueado'] == true) return ('🛑 sem novas entradas', _verm);
+    return null;
+  }
+
+  Widget _jogadorTopo({Key? key, required String nome, Object? img, required String txt, required Color cor, required bool azul, (String, Color)? extra}) {
     final borda = azul ? const Color(0xFF2F8BFF) : const Color(0xFFFF3B5C);
     final foto = SizedBox(
       width: 70,
@@ -728,6 +755,11 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       child: Column(crossAxisAlignment: azul ? CrossAxisAlignment.start : CrossAxisAlignment.end, mainAxisAlignment: MainAxisAlignment.center, mainAxisSize: MainAxisSize.min, children: [
         FittedBox(fit: BoxFit.scaleDown, child: Text(nome, maxLines: 1, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13, shadows: [Shadow(color: Colors.black, blurRadius: 4)]))),
         placa,
+        if (extra != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: FittedBox(fit: BoxFit.scaleDown, child: Text(extra.$1, key: const Key('mesa_posicao_topo'), maxLines: 1, style: TextStyle(color: extra.$2, fontWeight: FontWeight.w800, fontSize: 11))),
+          ),
       ]),
     );
     return Row(key: key, mainAxisAlignment: azul ? MainAxisAlignment.start : MainAxisAlignment.end, children: azul ? [foto, const SizedBox(width: 3), textos] : [textos, const SizedBox(width: 3), foto]);
@@ -808,8 +840,9 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       // arrastando stop/alvo: desenha a linha onde o dedo está (a ordem só vai ao soltar)
       var mDes = m;
       final posA = m['posicao'] as Map?;
-      if (_arrasto != null && _arrastoPreco != null && posA != null) {
-        mDes = {...m, 'posicao': {...posA, _arrasto!: _arrastoPreco}};
+      final kArr = _kArrasto(m);
+      if (kArr != null && _arrastoPreco != null && posA != null) {
+        mDes = {...m, 'posicao': {...posA, kArr: _arrastoPreco}};
       }
       final tam = Size(bc.maxWidth, bc.maxHeight);
       final pintor = _Pintor(velas: velas, calc: calc!, cw: cw, off: off, ind: ind, mesa: mDes, sr: d['sr'] as Map?, ferramenta: ferramenta, setup: (d['setup'] as Map?)?.cast<String, dynamic>(), adversarios: (d['adversarios'] as List?) ?? const [], fonte: DefaultTextStyle.of(context).style.fontFamily, fonteReserva: DefaultTextStyle.of(context).style.fontFamilyFallback, escala: _escala);
@@ -832,6 +865,12 @@ class _MesaNativaViewState extends State<MesaNativaView> {
                     _arrastoPreco = v;
                   }
                 }
+                // dedo na linha da ENTRADA: puxar para o lado do lucro cria o alvo, para o lado da perda cria o stop
+                final ent = (pos['preco_entrada'] as num?)?.toDouble();
+                if (_arrasto == null && ent != null && (pintor.yDe(ent, tam) - (_dedo0 ?? s.localFocalPoint).dy).abs() <= 22) {
+                  _arrasto = 'entrada';
+                  _arrastoPreco = ent;
+                }
                 if (_arrasto != null) {
                   HapticFeedback.selectionClick();
                   setState(() {});
@@ -843,9 +882,16 @@ class _MesaNativaViewState extends State<MesaNativaView> {
               _foco0 = s.localFocalPoint;
             },
             onScaleEnd: (_) {
-              final k = _arrasto, pr = _arrastoPreco;
-              if (k == null) return;
-              final antes = ((m['posicao'] as Map?)?[k] as num?)?.toDouble();
+              final k = _kArrasto(m), pr = _arrastoPreco, daEntrada = _arrasto == 'entrada';
+              if (_arrasto == null) return;
+              if (k == null) {
+                setState(() {
+                  _arrasto = null;
+                  _arrastoPreco = null;
+                });
+                return;
+              }
+              final antes = daEntrada ? ((m['posicao'] as Map?)?['preco_entrada'] as num?)?.toDouble() : ((m['posicao'] as Map?)?[k] as num?)?.toDouble();
               setState(() {
                 _arrasto = null;
                 _arrastoPreco = null;
@@ -889,16 +935,16 @@ class _MesaNativaViewState extends State<MesaNativaView> {
           ),
         ),
         // escolhendo ou arrastando stop/alvo: o lado certo do preço fica verde, o errado vermelho
-        if ((ferramenta ?? _arrasto) != null && posA != null && a?['modo'] == 'replay')
+        if ((ferramenta ?? kArr) != null && posA != null && a?['modo'] == 'replay')
           Positioned.fill(
             child: IgnorePointer(
               child: CustomPaint(
                 key: const Key('mesa_zonas'),
                 painter: _Zonas(
                   y: pintor.yDe(_precoAtual(m), tam),
-                  certoEmBaixo: ((ferramenta ?? _arrasto) == 'stop') == (posA['direcao'] == 'alta'),
+                  certoEmBaixo: ((ferramenta ?? kArr) == 'stop') == (posA['direcao'] == 'alta'),
                   direita: _Pintor.eixo,
-                  nome: (ferramenta ?? _arrasto) == 'stop' ? 'STOP' : 'ALVO',
+                  nome: (ferramenta ?? kArr) == 'stop' ? 'STOP' : 'ALVO',
                 ),
               ),
             ),
@@ -984,67 +1030,6 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     );
   }
 
-  /// Faixa de baixo: emotes (online), o seu placar, a posição e as suas 3 cartas.
-  Widget _painelPosicao(Map<String, dynamic> d, Map<String, dynamic> m) {
-    final p = m['posicao'] as Map?;
-    final aberto = (m['aberto_val'] as num?)?.toDouble() ?? 0;
-    String t;
-    Color c = Colors.white70;
-    if (!_livre) {
-      t = '⚡ Ordem enviada…';
-      c = _ouro;
-    } else if ((m['fila'] as List?)?.isNotEmpty == true) {
-      t = '⏳ Ordem enviada · executa na abertura do próximo candle';
-    } else if (p == null && _pendentes(m).isNotEmpty) {
-      final o = _pendentes(m).first;
-      t = '⏳ Ordem ${o['tipo'] == 'limite' ? 'limite' : 'stop'} ${o['direcao'] == 'alta' ? 'compra' : 'venda'} em ${preco((o['preco'] as num).toDouble())}';
-      c = _azul;
-    } else if (p != null) {
-      t = '${p['trail'] != null ? '🔁 ' : ''}${p['direcao'] == 'alta' ? 'Comprado' : 'Vendido'} ${_fmtQtd((p['q'] as num).toDouble())} · PM ${preco((p['preco_entrada'] as num).toDouble())} · ${moeda(aberto, sinal: true)}';
-      c = aberto > 0 ? _verde : (aberto < 0 ? _verm : Colors.white);
-    } else if ((m['limite'] as Map?)?['bloqueado'] == true) {
-      t = '🛑 A perda chegou ao capital da partida: sem novas entradas';
-      c = _verm;
-    } else {
-      t = 'Sem posição\nPoder ${moeda((m['poder'] as num?)?.toDouble() ?? 0)}';
-    }
-    final eu = [for (final j in (((d['placar'] as Map?)?['jogadores'] as List?) ?? const []).cast<Map>()) if (j['voce'] == true) j].firstOrNull;
-    final acum = (m['total_val'] as num?)?.toDouble() ?? 0;
-    final multi = d['multi'] == true;
-    final meuTxt = eu != null && multi ? '${eu['txt'] ?? ''}' : moeda(acum, sinal: true);
-    final meuCor = eu != null && multi ? _corPlacar('${eu['cor']}') : (acum > 0 ? _verde : (acum < 0 ? _verm : Colors.white70));
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(6, 4, 8, 4),
-      color: const Color(0xFF0B1030),
-      child: Row(children: [
-        if (multi)
-          SizedBox(
-            width: 34,
-            height: 34,
-            child: IconButton(
-              key: const Key('mesa_emotes'),
-              padding: EdgeInsets.zero,
-              tooltip: 'Emotes e frases',
-              onPressed: () => _envia('emotes'),
-              icon: const Icon(Icons.chat_bubble_rounded, color: _ouro, size: 22),
-            ),
-          ),
-        _alvo('esc_saldo', Container(
-          key: const Key('mesa_eu'),
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-          decoration: BoxDecoration(color: const Color(0x334B8BFF), borderRadius: BorderRadius.circular(12), border: Border.all(color: _azul)),
-          child: Text.rich(TextSpan(children: [
-            TextSpan(text: eu != null && multi ? '${eu['pos'] ?? ''}º Você  ' : 'Você  ', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
-            TextSpan(text: meuTxt, style: TextStyle(color: meuCor, fontWeight: FontWeight.w900, fontSize: 13)),
-          ])),
-        )),
-        const SizedBox(width: 8),
-        Expanded(child: Text(t, style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 12), maxLines: 2, overflow: TextOverflow.ellipsis)),
-      ]),
-    );
-  }
-
   /// Marca um elemento que a Escola do Caçador pode acender (sem id: o próprio elemento).
   Widget _alvo(String id, Widget w) => id.isEmpty ? w : TourAlvo(id: id, child: w);
 
@@ -1075,9 +1060,9 @@ class _MesaNativaViewState extends State<MesaNativaView> {
   Widget _balaoTutorial(Map<String, dynamic> m) {
     final (tit, txt) = switch (tutPasso) {
       'comprar' => ('1 · Entre na operação', 'Sua estratégia aqui é Subir (nas batalhas você escolhe; acertar a direção vale +5% de bônus). Quem acha que vai subir compra. Toque em COMPRAR.'),
-      'stop' => ('2 · Proteja-se com o Stop', ferramenta == 'stop' ? 'Agora toque no gráfico um pouco ABAIXO do preço. Se o preço cair até ali, você sai com uma perda pequena.' : 'O Stop limita a sua perda. Toque em Stop.'),
-      'alvo' => ('3 · Marque o Alvo', ferramenta == 'alvo' ? 'Toque no gráfico ACIMA do preço: é onde você quer realizar o lucro.' : 'O Alvo é onde você embolsa o lucro sozinho. Toque em Alvo.'),
-      'zerar' => ('4 · Agora é com o mercado', 'Stop e alvo prontos: a operação se cuida sozinha. Se quiser sair antes, toque em Zerar.'),
+      'stop' => ('2 · Proteja-se com o Stop', ferramenta == 'stop' ? 'Agora toque no gráfico um pouco ABAIXO do preço. Se o preço cair até ali, você sai com uma perda pequena.' : 'O Stop limita a sua perda. Arraste a linha da sua ENTRADA para BAIXO do preço.'),
+      'alvo' => ('3 · Marque o Alvo', ferramenta == 'alvo' ? 'Toque no gráfico ACIMA do preço: é onde você quer realizar o lucro.' : 'O Alvo é onde você embolsa o lucro sozinho. Arraste a linha da sua ENTRADA para CIMA do preço.'),
+      'zerar' => ('4 · Agora é com o mercado', 'Stop e alvo prontos: a operação se cuida sozinha. Para ajustar, arraste as linhas. Para sair antes, toque em ZERAR.'),
       _ => () {
           final ops = (m['operacoes'] as List?) ?? const [];
           final v = ops.fold<double>(0, (s, o) => s + ((o as Map)['val'] as num? ?? 0).toDouble());
@@ -1249,128 +1234,6 @@ class _MesaNativaViewState extends State<MesaNativaView> {
   /// Ordens de entrada pendentes (limite / stop de entrada); stop e alvo da posição não entram aqui.
   List<Map> _pendentes(Map<String, dynamic> m) => [for (final o in (m['ordens'] as List? ?? const [])) if ((o as Map)['id'] != 'stop' && o['id'] != 'alvo') o];
 
-  double? _num(String t) {
-    final x = t.trim().replaceAll(',', '.');
-    return x.isEmpty ? null : double.tryParse(x);
-  }
-
-  Future<void> _maisOrdens() async {
-    var tipo = 'limite';
-    final cPreco = TextEditingController(), cStop = TextEditingController(), cAlvo = TextEditingController();
-    final at = calc?.at.isNotEmpty == true ? calc!.at.last : null;
-    final cTrail = TextEditingController(text: at == null ? '' : (at * 1.5).toStringAsFixed(2).replaceAll('.', ','));
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: const Color(0xFF0E1438),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) => StatefulBuilder(builder: (ctx, set) {
-        final m = mesa ?? const {};
-        final p = m['posicao'] as Map?;
-        final pend = _pendentes(m);
-        InputDecoration dec(String t) => InputDecoration(labelText: t, isDense: true, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)));
-        void envia(String dir) {
-          final pr = _num(cPreco.text), st = _num(cStop.text), al = _num(cAlvo.text);
-          if (pr == null) return _avisa('Informe o preço de entrada');
-          final q = _qtd();
-          if (q <= 0) return _avisa('Informe o valor da ordem na boleta');
-          final d = <String, dynamic>{'tipo': tipo, 'direcao': dir, 'preco': pr, 'q': q};
-          if (st != null) d['stop'] = st;
-          if (al != null) d['alvo'] = al;
-          if (_acao(d)) Navigator.of(ctx).pop();
-        }
-
-        return Padding(
-          padding: EdgeInsets.fromLTRB(16, 14, 16, 16 + MediaQuery.viewInsetsOf(ctx).bottom),
-          child: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const Text('NOVA ORDEM PROGRAMADA', style: TextStyle(color: _ouro, fontWeight: FontWeight.w900, letterSpacing: 1)),
-              const SizedBox(height: 8),
-              SegmentedButton<String>(
-                segments: const [ButtonSegment(value: 'limite', label: Text('Limite')), ButtonSegment(value: 'stop_entrada', label: Text('Stop de entrada'))],
-                selected: {tipo},
-                onSelectionChanged: (v) => set(() => tipo = v.first),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Text(
-                  tipo == 'limite' ? 'Executa se o preço chegar ao valor (compra mais barato / vende mais caro).' : 'Executa quando o preço romper o valor (entra a favor do movimento).',
-                  style: const TextStyle(color: Colors.white60, fontSize: 12),
-                ),
-              ),
-              TextField(controller: cPreco, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: dec('Preço de entrada')),
-              const SizedBox(height: 8),
-              Row(children: [
-                Expanded(child: TextField(controller: cStop, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: dec('Stop (opcional)'))),
-                const SizedBox(width: 8),
-                Expanded(child: TextField(controller: cAlvo, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: dec('Alvo (opcional)'))),
-              ]),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Text('Quantidade: ≈ ${_fmtQtd(_qtd())} ${_un(_qtd())} (valor da boleta)', style: const TextStyle(color: Colors.white54, fontSize: 12)),
-              ),
-              Row(children: [
-                Expanded(child: FilledButton(style: FilledButton.styleFrom(backgroundColor: _verde), onPressed: m['pode_abrir'] == true ? () => envia('alta') : null, child: const Text('Programar compra'))),
-                const SizedBox(width: 8),
-                Expanded(child: FilledButton(style: FilledButton.styleFrom(backgroundColor: _verm), onPressed: m['pode_abrir'] == true ? () => envia('baixa') : null, child: const Text('Programar venda'))),
-              ]),
-              if (p != null) ...[
-                const Divider(height: 28, color: Colors.white12),
-                const Text('STOP MÓVEL', style: TextStyle(color: _ouro, fontWeight: FontWeight.w900, letterSpacing: 1)),
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 6),
-                  child: Text('O stop acompanha o preço a favor da posição, sempre à mesma distância, e nunca volta atrás. Sugestão: 1,5 × ATR.', style: TextStyle(color: Colors.white60, fontSize: 12)),
-                ),
-                if (p['trail'] != null) Text('Ligado: distância ${preco((p['trail'] as num).toDouble())}', style: const TextStyle(color: _verde, fontWeight: FontWeight.w800)),
-                Row(children: [
-                  Expanded(child: TextField(controller: cTrail, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: dec('Distância (R\$)'))),
-                  const SizedBox(width: 8),
-                  FilledButton(
-                    onPressed: m['pode_gerir'] == true
-                        ? () {
-                            final v = _num(cTrail.text);
-                            if (v == null || v <= 0) return _avisa('Informe a distância do stop móvel');
-                            if (_acao({'tipo': 'stop_movel', 'dist': v})) Navigator.of(ctx).pop();
-                          }
-                        : null,
-                    child: const Text('Ligar'),
-                  ),
-                ]),
-              ],
-              if (pend.isNotEmpty) ...[
-                const Divider(height: 28, color: Colors.white12),
-                const Text('ORDENS PENDENTES', style: TextStyle(color: _ouro, fontWeight: FontWeight.w900, letterSpacing: 1)),
-                for (final o in pend)
-                  ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      '${o['tipo'] == 'limite' ? 'Limite' : 'Stop'} ${o['direcao'] == 'alta' ? 'compra' : 'venda'} ${o['q'] ?? ''} em ${preco((o['preco'] as num).toDouble())}',
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
-                    ),
-                    trailing: TextButton(
-                      onPressed: m['pode_cancelar'] == true
-                          ? () {
-                              if (_acao({'tipo': 'cancelar', 'qual': '${o['id']}'})) Navigator.of(ctx).pop();
-                            }
-                          : null,
-                      child: const Text('Cancelar', style: TextStyle(color: _verm)),
-                    ),
-                  ),
-              ],
-            ]),
-          ),
-        );
-      }),
-    );
-    // o painel ainda anima ao fechar: libera os campos depois que ele sumiu
-    Future.delayed(const Duration(seconds: 1), () {
-      for (final c in [cPreco, cStop, cAlvo, cTrail]) {
-        c.dispose();
-      }
-    });
-  }
-
   Widget _boleta(Map<String, dynamic> d, Map<String, dynamic> m) {
     final at = d['modo'] == 'replay' && d['pausada'] != true;
     final p = m['posicao'] as Map?;
@@ -1379,8 +1242,6 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     final red = at && m['pode_reduzir'] == true;
     final podeComprar = abre && (p == null || p['direcao'] == 'alta') || red && p?['direcao'] == 'baixa';
     final podeVender = abre && (p == null || p['direcao'] == 'baixa') || red && p?['direcao'] == 'alta';
-    final ger = at && m['pode_gerir'] == true;
-    final enc = at && m['pode_encerrar'] == true;
     final q = _qtd();
     Widget grande(String t, String sub, Color cor, bool ok, VoidCallback f, IconData ic, {String alvo = ''}) => Expanded(
           child: _alvo(alvo, Padding(
@@ -1404,22 +1265,6 @@ class _MesaNativaViewState extends State<MesaNativaView> {
                 ]),
               ]),
               ),
-            ),
-          )),
-        );
-    Widget peq(String t, Color cor, bool ok, VoidCallback f, {bool on = false, String alvo = ''}) => Expanded(
-          child: _alvo(alvo, Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.white,
-                backgroundColor: on ? cor.withValues(alpha: 0.25) : null,
-                side: BorderSide(color: ok ? cor : Colors.white12, width: on ? 2 : 1),
-                padding: const EdgeInsets.symmetric(vertical: 9),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              onPressed: ok ? f : null,
-              child: FittedBox(fit: BoxFit.scaleDown, child: Text(t, style: const TextStyle(fontWeight: FontWeight.w800))),
             ),
           )),
         );
@@ -1451,18 +1296,16 @@ class _MesaNativaViewState extends State<MesaNativaView> {
           ),
           IconButton.filledTonal(onPressed: () => _soma(1), icon: const Icon(Icons.add_rounded)),
           _alvo('esc_max', TextButton(style: TextButton.styleFrom(minimumSize: const Size(40, 40), padding: const EdgeInsets.symmetric(horizontal: 6)), onPressed: _maximo, child: const Text('Máx', style: TextStyle(fontWeight: FontWeight.w900)))),
-          SizedBox(
-            width: 40,
-            child: IconButton(
-              tooltip: 'Mais ordens',
-              onPressed: at ? () => _maisOrdens() : null,
-              icon: Badge(
-                isLabelVisible: _pendentes(m).isNotEmpty,
-                label: Text('${_pendentes(m).length}'),
-                child: const Icon(Icons.tune_rounded, color: Colors.white),
+          if (d['multi'] == true)
+            SizedBox(
+              width: 40,
+              child: IconButton(
+                key: const Key('mesa_emotes'),
+                tooltip: 'Emotes e frases',
+                onPressed: () => _envia('emotes'),
+                icon: const Icon(Icons.chat_bubble_rounded, color: _ouro),
               ),
             ),
-          ),
         ])),
         const SizedBox(height: 8),
         Row(children: [
@@ -1474,15 +1317,6 @@ class _MesaNativaViewState extends State<MesaNativaView> {
             grande(vendeZera ? 'ZERAR' : 'VENDER', p?['direcao'] == 'baixa' ? 'aumenta a posição' : (vendeZera ? 'fecha tudo' : 'opere na queda'), _verm, podeVender,
                 () => _ordem('baixa'), Icons.trending_down_rounded, alvo: 'esc_vender'),
         ]),
-        // Stop / Alvo / Zerar: só com posição (ou ordem) para cuidar — sem posição, nada de botões apagados
-        if (ger || enc || ferramenta != null) ...[
-        const SizedBox(height: 8),
-        Row(children: [
-          _brilhoExp('stop', peq('🛑 Stop', _verm, ger, () => setState(() => ferramenta = ferramenta == 'stop' ? null : 'stop'), on: ferramenta == 'stop', alvo: 'esc_stop')),
-          _brilhoExp('alvo', peq('🎯 Alvo', _verde, ger, () => setState(() => ferramenta = ferramenta == 'alvo' ? null : 'alvo'), on: ferramenta == 'alvo', alvo: 'esc_alvo')),
-          _brilhoExp('zerar', peq('🏁 Zerar', _ouro, enc, () => _acao({'tipo': 'encerrar'}), alvo: 'esc_zerar')),
-        ]),
-        ],
       ]),
     );
   }
