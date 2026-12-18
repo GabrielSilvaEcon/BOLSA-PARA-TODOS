@@ -88,7 +88,7 @@ class _PasseTelaState extends State<PasseTela> {
   String _arte(Map p) => switch (p['tipo']) {
         'ts' => 'assets/passe/ts.webp',
         'item' => (p['id'] as String).startsWith('velas') ? 'assets/passe/velas.webp' : 'assets/passe/fundo.webp',
-        _ => 'assets/avatares/aguia_p.webp',
+        _ => 'assets/passe/avatar.webp',
       };
 
   Widget _celula(int n, String t, Map p, bool premium) {

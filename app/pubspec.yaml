@@ -67,6 +67,7 @@ flutter:
     - assets/home2/
     - assets/batalha/
     - assets/passe/
+    - assets/cofre/
     - assets/carteira/
     - assets/personagem/
     - assets/jogos/
