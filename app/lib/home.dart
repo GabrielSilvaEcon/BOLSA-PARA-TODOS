@@ -313,7 +313,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
 
   final _chaveMais = GlobalKey();
 
-  /// Menu "Mais": balão neon logo abaixo do botão, com o fundo desfocado: Editar Setups, Cenário Econômico, Mensagens, Amigos e Torneio.
+  /// Menu "Mais": balão neon logo abaixo do botão, com o fundo desfocado: Editar Setups, Trazer da Carteira, Mensagens e Amigos.
   Future<void> _mais() async {
     final caixa = _chaveMais.currentContext?.findRenderObject() as RenderBox?;
     final alvo = caixa == null ? Rect.zero : caixa.localToGlobal(Offset.zero) & caixa.size;
@@ -391,7 +391,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
                     if (_home?['saldo_trade'] is num) item('ponte', Icons.account_balance_wallet_rounded, const Color(0xFF2BD26E), 'Trazer da Carteira'),
                     item('mensagens', Icons.chat_rounded, const Color(0xFF5CD6FF), 'Mensagens', aviso: _nMensagens),
                     item('amigos', Icons.group_rounded, const Color(0xFFB57BFF), 'Amigos'),
-                    item('torneio', Icons.emoji_events_rounded, const Color(0xFFFFC93C), 'Torneio'),
                   ]),
                 ),
               ]),
@@ -410,9 +409,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
         await _abrir(MensagensTela(api: widget.api), janela: true);
       case 'amigos':
         await _abrir(SocialTela(api: widget.api));
-      case 'torneio':
-        // o torneio vai ser recriado: por enquanto só avisa
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Torneio: em breve!')));
     }
   }
 
