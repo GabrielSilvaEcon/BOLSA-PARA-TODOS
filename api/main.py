@@ -920,7 +920,7 @@ def _fmt_quando(iso) -> str:
     return d.astimezone(TC.timezone(TC.timedelta(hours=-3))).strftime("%d/%m %H:%M") if d else ""
 
 
-KINDS_LOJA = ("tema", "moldura", "avatar")  # a Loja vende temas, molduras e itens de avatar; o resto não aparece nem pode ser comprado
+KINDS_LOJA = ("avatar", "velas", "fundo_batalha")  # a Loja vende itens de avatar, cor dos candles e fundo da batalha (tema e moldura saíram)
 
 
 @app.get("/loja/visual-batalha")

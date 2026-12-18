@@ -52,6 +52,7 @@ class _LojaTelaState extends State<LojaTela> {
   String? _erro;
   int _aba = 0;
   bool _ocupado = false;
+  String _abaLoja = 'fundo_batalha';
 
   /// Aviso da última ação (compra feita, erro), no topo da aba — nada de pop-up.
   (bool, String)? _aviso;
@@ -355,15 +356,44 @@ class _LojaTelaState extends State<LojaTela> {
           ),
         )
       else
-        for (final (kind, titulo, icone) in const [('avatar', 'Avatar', Icons.face_rounded)])
-          if (itens.any((it) => it['kind'] == kind)) ...[
-            _secao(titulo, icone, const Color(0xFFFFD76A)),
-            const SizedBox(height: 8),
-            _grade([
-              for (final (i, it) in itens.where((it) => it['kind'] == kind).indexed) _entrada(i, _itemVitrine(it, saldo)),
+        ...() {
+          const abas = [('fundo_batalha', 'Fundos', Icons.wallpaper_rounded), ('velas', 'Candles', Icons.candlestick_chart_rounded), ('avatar', 'Avatar', Icons.face_rounded)];
+          final aba = abas.any((a) => a.$1 == _abaLoja) ? _abaLoja : abas.first.$1;
+          final daAba = itens.where((it) => it['kind'] == aba).toList();
+          return <Widget>[
+            Row(children: [
+              for (final (kind, titulo, icone) in abas)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: GestureDetector(
+                      key: Key('loja_aba_$kind'),
+                      onTap: () => setState(() => _abaLoja = kind),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        padding: const EdgeInsets.symmetric(vertical: 9),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          color: kind == aba ? const Color(0xFFFFD76A) : const Color(0xFF1A2350),
+                          border: Border.all(color: const Color(0xFFFFD76A).withValues(alpha: kind == aba ? 1 : 0.35)),
+                        ),
+                        child: Column(children: [
+                          Icon(icone, size: 20, color: kind == aba ? const Color(0xFF1A1405) : Colors.white70),
+                          const SizedBox(height: 2),
+                          Text(titulo, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: kind == aba ? const Color(0xFF1A1405) : Colors.white70)),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
             ]),
-            const SizedBox(height: 14),
-          ],
+            const SizedBox(height: 12),
+            if (daAba.isEmpty)
+              _cartao(child: const Text('Nada desse tipo à venda agora.', style: TextStyle(color: _lila)))
+            else
+              _grade([for (final (i, it) in daAba.indexed) _entrada(i, _itemVitrine(it, saldo))]),
+          ];
+        }(),
       const SizedBox(height: 16),
       _secao('Minhas compras', Icons.shopping_bag_rounded, const Color(0xFF9CBFFF)),
       const SizedBox(height: 8),
