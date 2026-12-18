@@ -1,6 +1,8 @@
 import 'som.dart';
 import 'package:flutter/material.dart';
 
+import 'cofres.dart' show arteCofre;
+
 import 'replay.dart';
 
 import 'package:flutter/services.dart';
@@ -589,12 +591,21 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                       style: const TextStyle(fontFamily: 'Baloo2', fontSize: 26, height: 1.1, fontWeight: FontWeight.w900, color: Colors.white)),
                 ),
               ]),
-            ),
+            ),            if (r.trofeus?['cofre'] is String) _cofreGanho('${r.trofeus!['cofre']}'),
           ]),
         ),
       ]),
     );
   }
+
+  /// Ganhou um cofre na vitória: a arte do cofre com "+1" (vai para a tela inicial, até 4).
+  Widget _cofreGanho(String rar) => Transform.scale(
+        scale: 0.6 + 0.4 * Curves.elasticOut.transform(_fase(0.55, 1.0)),
+        child: Column(key: const Key('resultado_cofre'), mainAxisSize: MainAxisSize.min, children: [
+          Image.asset(arteCofre(rar), width: 50, height: 50, fit: BoxFit.contain),
+          const Text('+1 cofre', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Color(0xFFFFC93C))),
+        ]),
+      );
 
   Widget _cardAnalise() {
     final certo = (r.pnl ?? r.bruto ?? 0) > 0;

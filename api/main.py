@@ -916,7 +916,7 @@ def _baus_elegiveis(q: "Quem") -> list[dict]:
         return []
 
 
-def _cofre_vitoria(q: "Quem", ref: str) -> bool:
+def _cofre_vitoria(q: "Quem", ref: str) -> str | None:
     """Venceu: guarda 1 cofre (raridade sorteada fixa por partida), se houver espaço. Se falhar, a partida continua valendo."""
     try:
         import baus as B
@@ -925,10 +925,10 @@ def _cofre_vitoria(q: "Quem", ref: str) -> bool:
         doc = banco.sis_estado_ler(q.email, CHAVE_COFRES) or {}
         if B.cofre_vitoria(doc, ref, rar):
             banco.sis_estado_gravar(q.email, CHAVE_COFRES, doc)
-            return True
+            return rar
     except Exception as e:
         banco.registrar_erro("api.cofre_vitoria", e)
-    return False
+    return None
 
 
 def _fmt_quando(iso) -> str:
@@ -1333,7 +1333,7 @@ def _trof_registrar(q: "Quem", jogo: str, pid: str, adversarios: list[str], plac
             banco.registrar_erro("api.setups_fragmentos", e)
         res_txt = "vitoria" if placar > 0.5 else ("empate" if placar == 0.5 else "derrota")
         passe = _passe_somar(q, f"{jogo}:{pid}", res_txt)
-        cofre = _cofre_vitoria(q, f"{jogo}:{pid}") if res_txt == "vitoria" else False
+        cofre = _cofre_vitoria(q, f"{jogo}:{pid}") if res_txt == "vitoria" else None
         doc["ult"] = {"jogo": jogo, "id": str(pid), "delta": d, "fragmentos": frag, "passe": passe, "cofre": cofre, "t": doc[jogo]["t"], "divisao": depois["nome"], "dv": depois,
                       "resultado": "vitoria" if placar > 0.5 else ("empate" if placar == 0.5 else "derrota"),
                       "subiu": depois["nivel"] > antes["nivel"], "caiu": depois["nivel"] < antes["nivel"], "revanche": rev}

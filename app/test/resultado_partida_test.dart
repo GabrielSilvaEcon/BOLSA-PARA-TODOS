@@ -163,6 +163,20 @@ void main() {
     }
   }
 
+  testWidgets('vitória com cofre mostra o cofre ganho no resultado', (t) async {
+    final fim = _fim(meu: 50, rival: 30, trofeus: {..._tr, 'cofre': 'raro'});
+    await _mostra(t, ResultadoPartida.de(fim, _tela()), const Size(390, 844), fim: fim);
+    expect(find.byKey(const Key('resultado_cofre')), findsOneWidget);
+    expect(find.text('+1 cofre'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('sem cofre (espaços cheios) não mostra o cofre', (t) async {
+    final fim = _fim(meu: 50, rival: 30, trofeus: _tr);
+    await _mostra(t, ResultadoPartida.de(fim, _tela()), const Size(390, 844), fim: fim);
+    expect(find.byKey(const Key('resultado_cofre')), findsNothing);
+  });
+
   testWidgets('bônus das cartas aparece no resultado, com o nível e o valor', (t) async {
     final fim = {
       ..._fim(meu: 50, rival: 30, trofeus: _tr),
