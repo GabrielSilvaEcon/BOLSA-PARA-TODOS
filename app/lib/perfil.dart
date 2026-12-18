@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import 'conquistas_batalha.dart';
+
 import 'desempenho.dart';
 
 import 'animacoes.dart';
@@ -639,6 +641,20 @@ class _PerfilTelaState extends State<PerfilTela> {
             ],
           ),
           const SizedBox(height: 8),
+          InkWell(
+            key: const Key('perfil_conquistas_batalha'),
+            onTap: () => abrirConquistasBatalha(context, widget.api),
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(children: [
+                const Text('⚔️ Medalhas das batalhas', style: TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
+                const SizedBox(width: 8),
+                if ((d['vitrine'] as List?)?.isNotEmpty ?? false) VitrineMedalhas(itens: d['vitrine'] as List, tamanho: 16),
+                const Spacer(),
+                const Icon(Icons.chevron_right_rounded, color: Colors.white),
+              ]),
+            ),
+          ),
           if (med.isEmpty) ...[
             // sem medalhas ainda: as próximas aparecem trancadas, para mostrar o que dá para ganhar
             Row(children: [

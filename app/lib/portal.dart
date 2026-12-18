@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+
+import 'conquistas_batalha.dart' show VitrineMedalhas;
 import 'package:flutter/services.dart';
 
 import 'api.dart';
@@ -356,7 +358,8 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: cor, blurRadius: 10), const Shadow(color: Colors.black, offset: Offset(0, 2), blurRadius: 3)])),
-          ),
+          ),          if ((j['vitrine'] as List?)?.isNotEmpty ?? false)
+            Opacity(opacity: nomes, child: VitrineMedalhas(key: Key('vitrine_confronto_${esquerda ? 'eu' : 'rival'}'), itens: j['vitrine'] as List, tamanho: 16)),
         ]),
       );
     }
