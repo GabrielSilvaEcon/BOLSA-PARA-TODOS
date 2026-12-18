@@ -13,7 +13,8 @@ void main() {
     await t.pump(); // quadro do post-frame: as moedas entram
     await t.pump(const Duration(milliseconds: 300));
     expect(find.byKey(const Key('moedas_voando')), findsOneWidget);
-    expect(find.text('+T\$ 500'), findsOneWidget);
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.text('+T\$ 500,00'), findsOneWidget);
     await t.pumpAndSettle();
     expect(find.byKey(const Key('moedas_voando')), findsNothing);
     expect(find.textContaining('1.500'), findsOneWidget);

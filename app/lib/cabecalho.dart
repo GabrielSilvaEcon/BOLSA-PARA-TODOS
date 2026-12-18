@@ -1,6 +1,8 @@
 
 import 'ds.dart';
 import 'package:flutter/material.dart';
+import 'dart:math' show sin, pi;
+import 'package:flutter/services.dart';
 
 import 'personagem/personagem.dart';
 import 'carteira.dart';
@@ -248,11 +250,17 @@ class _SaldoAnimadoState extends State<SaldoAnimado> with SingleTickerProviderSt
   bool _voar = false, _tocou = true;
   static const _chegada = 0.35;
 
+  // cada moeda que chega faz "plim" (3 toques em sequência), não só um no começo
+  int _toques = 0;
+  static const _marcas = [_chegada, 0.43, 0.51, 0.60];
   void _chegou() {
-    if (!_tocou && _c.value >= _chegada) {
-      _tocou = true;
+    if (_tocou) return;
+    while (_toques < _marcas.length && _c.value >= _marcas[_toques]) {
+      _toques++;
       Som.tocar('moeda');
+      if (_toques == 1) HapticFeedback.lightImpact();
     }
+    if (_toques >= _marcas.length) _tocou = true;
   }
 
   @override
@@ -277,6 +285,7 @@ class _SaldoAnimadoState extends State<SaldoAnimado> with SingleTickerProviderSt
       _ganho = v - antes;
       _voar = !Efeitos.reduzidos.value;
       _tocou = false;
+      _toques = 0;
       _c.forward(from: 0);
     } else {
       _de = _para = v;
@@ -312,20 +321,37 @@ class _SaldoAnimadoState extends State<SaldoAnimado> with SingleTickerProviderSt
         final anim = _c.isAnimating;
         final v = _de + (_para - _de) * t;
         final brilho = anim ? (1 - (2 * _c.value - 1).abs()) : 0.0;
+        // "pulo" do número quando as moedas chegam
+        final pulo = anim && _c.value >= _chegada ? sin(((_c.value - _chegada) / 0.3).clamp(0.0, 1.0) * pi) : 0.0;
+        final ganhoTxt = _ganho.toStringAsFixed(2).replaceAll('.', ',');
         return Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-          Text.rich(
-            TextSpan(children: [
-              const TextSpan(text: 'T\$ ', style: TextStyle(fontSize: 13, color: Color(0xFF7CFFB0))),
-              TextSpan(text: inteiroHud(v), style: TextStyle(fontSize: 17, color: Color.lerp(Colors.white, const Color(0xFF7CFFB0), brilho))),
-            ]),
-            style: TextStyle(fontWeight: FontWeight.w900, shadows: [...contornoHud, if (brilho > 0) Shadow(color: const Color(0xFF3DFFA0).withValues(alpha: brilho), blurRadius: 14)]),
+          Transform.scale(
+            scale: 1 + 0.28 * pulo,
+            child: Text.rich(
+              TextSpan(children: [
+                const TextSpan(text: 'T\$ ', style: TextStyle(fontSize: 13, color: Color(0xFF7CFFB0))),
+                TextSpan(text: inteiroHud(v), style: TextStyle(fontSize: 17, color: Color.lerp(Colors.white, const Color(0xFF7CFFB0), brilho))),
+              ]),
+              style: TextStyle(fontWeight: FontWeight.w900, shadows: [...contornoHud, if (brilho > 0) Shadow(color: const Color(0xFF3DFFA0).withValues(alpha: brilho), blurRadius: 14)]),
+            ),
           ),
-          if (anim && _ganho > 0)
+          // "+T$ 8,80" aparece embaixo do saldo (por cima ficava fora da tela) e sobe até ele
+          if (anim && _ganho > 0 && _c.value >= _chegada * 0.8)
             Positioned(
-              top: -18 - 16 * _c.value,
+              top: 30 - 14 * ((_c.value - _chegada * 0.8) / (1 - _chegada * 0.8)),
               child: Opacity(
-                opacity: (1 - _c.value).clamp(0.0, 1.0),
-                child: Text('+T\$ ${inteiroHud(_ganho)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF7CFFB0), shadows: contornoHud)),
+                opacity: (_c.value < 0.85 ? 1.0 : (1 - _c.value) / 0.15).clamp(0.0, 1.0),
+                child: Container(
+                  key: const Key('saldo_ganho'),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xE60B3A24),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: const Color(0xFF3DFFA0), width: 1.4),
+                    boxShadow: const [BoxShadow(color: Color(0x993DFFA0), blurRadius: 12)],
+                  ),
+                  child: Text('+T\$ $ganhoTxt', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Color(0xFF7CFFB0))),
+                ),
               ),
             ),
         ]);
