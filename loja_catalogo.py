@@ -39,8 +39,6 @@ FAMILIAS = {
 }
 # (id, rótulo, grupo principal, texto de "em preparação" quando não há item real)
 SUBGRUPOS = (
-    ("temas", "Temas visuais", "temas", "Nenhum tema disponível agora."),
-    ("molduras", "Molduras", "especiais", "Nenhuma moldura disponível agora."),
     ("fundos", "Fundos de perfil", "especiais", "Nenhum fundo disponível agora."),
     ("efeitos", "Efeitos", "especiais", "Nenhum efeito disponível agora."),
     ("selos", "Selos e emblemas", "especiais", "Nenhum selo disponível agora."),
@@ -48,7 +46,7 @@ SUBGRUPOS = (
     ("avatar", "Itens de avatar", "especiais", "Nenhum item de avatar disponível agora."),
 )
 # Grupos principais mostrados como abas da loja (a terceira é a que já existia: bônus de uso diário).
-GRUPOS = (("temas", "Temas visuais"), ("especiais", "Itens especiais"), ("beneficios", "Benefícios"))
+GRUPOS = (("especiais", "Itens especiais"), ("beneficios", "Benefícios"))
 
 
 def equipaveis() -> tuple:
@@ -167,6 +165,10 @@ def _itens_avatar() -> list[dict]:
 
 
 ITENS_AVATAR = _itens_avatar()
+# Tema visual e moldura saíram do jogo (decisão do dono): continuam no código para quem já tem, mas não são vendidos.
+RETIRADOS = {"tema", "moldura"}
+ITENS = [i for i in ITENS if i["efeito"]["kind"] not in RETIRADOS]
+ITENS_SAZONAIS = [i for i in ITENS_SAZONAIS if i["efeito"]["kind"] not in RETIRADOS]
 TODOS = ITENS + ITENS_SAZONAIS + ITENS_AVATAR
 POR_ID = {i["id"]: i for i in TODOS}
 

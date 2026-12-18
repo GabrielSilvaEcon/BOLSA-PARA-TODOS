@@ -30,7 +30,7 @@ const _faq = [
         'O que é o TickerHunters?',
         'Um jogo para aprender a investir: você estuda no Aprender, treina nos jogos e monta uma carteira virtual, tudo com dinheiro de mentira (T\$) e dados reais do mercado.'
       ),
-      ('O que são Ticker Coins (TC)?', 'A moeda do jogo. Você ganha estudando, jogando e cumprindo missões, e usa na Loja para comprar temas e molduras. TC não é dinheiro de verdade.'),
+      ('O que são Ticker Coins (TC)?', 'A moeda do jogo. Você ganha estudando, jogando e cumprindo missões, e usa na Loja para comprar itens de avatar, fundos e efeitos. TC não é dinheiro de verdade.'),
       ('Como subo de nível?', 'Ganhando XP: cada lição, revisão, missão e partida dá XP. A barra do nível fica no topo da tela e no seu Perfil.'),
       ('O que é o Hunter Pass?', 'O passe da temporada (um mês). Cada marco de XP que você atinge libera um símbolo ou título para o seu perfil. Ele aparece na tela inicial e em Eventos.'),
     ]
@@ -85,7 +85,7 @@ const _faq = [
     Color(0xFFFF6B8A),
     'loja',
     [
-      ('O que tem na Loja?', 'Temas e molduras para o seu perfil, comprados com TC, Os cofres (o diário é grátis) ficam na tela inicial, logo acima do botão BATALHA.'),
+      ('O que tem na Loja?', 'Itens de avatar, fundos e efeitos, comprados com TC. Os cofres (o diário é grátis) ficam na tela inicial, logo acima do botão BATALHA.'),
       ('Como troco meu avatar ou nome?', 'Toque no seu avatar no topo da tela, abra o Perfil e toque em Editar. O nome de usuário pode ser trocado de novo depois de 7 dias.'),
     ]
   ),
