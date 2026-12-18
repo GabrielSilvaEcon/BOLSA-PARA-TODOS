@@ -343,7 +343,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
             HapticFeedback.mediumImpact();
           });
         }
-        if (v > 0) setState(() => lucroFlutua = ('+${moeda(v)}', n));
+        if (v != 0) setState(() => lucroFlutua = (moeda(v, sinal: true), n));   // lucro sobe em verde, prejuízo sobe em vermelho, com o mesmo efeito
         switch (som) {
           case 'ordem_alvo':
             _avisa('🎯 Alvo executado: ${moeda(v, sinal: true)}');
@@ -586,11 +586,17 @@ class _MesaNativaViewState extends State<MesaNativaView> {
                       scale: 0.6 + 0.5 * Curves.elasticOut.transform((t * 2.2).clamp(0.0, 1.0)),
                       child: Text(lucroFlutua!.$1,
                           key: const Key('mesa_lucro_flutua'),
-                          style: const TextStyle(
-                              fontSize: 42,
-                              fontWeight: FontWeight.w900,
-                              color: _verde,
-                              shadows: [Shadow(color: Color(0xFF0B5C34), blurRadius: 2, offset: Offset(0, 3)), Shadow(color: Color(0xAA2BE38B), blurRadius: 22)])),
+                          style: lucroFlutua!.$1.startsWith('−')
+                              ? const TextStyle(
+                                  fontSize: 42,
+                                  fontWeight: FontWeight.w900,
+                                  color: _verm,
+                                  shadows: [Shadow(color: Color(0xFF6B0A1E), blurRadius: 2, offset: Offset(0, 3)), Shadow(color: Color(0xAAFF4D6D), blurRadius: 22)])
+                              : const TextStyle(
+                                  fontSize: 42,
+                                  fontWeight: FontWeight.w900,
+                                  color: _verde,
+                                  shadows: [Shadow(color: Color(0xFF0B5C34), blurRadius: 2, offset: Offset(0, 3)), Shadow(color: Color(0xAA2BE38B), blurRadius: 22)])),
                     ),
                   ),
                 ),
