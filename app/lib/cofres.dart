@@ -17,6 +17,9 @@ import 'som.dart';
 /// Tudo aqui é só apresentação: quem sorteia e credita é o servidor.
 
 /// Arte do cofre de cada raridade (o diário tem a sua própria).
+/// Cofres com a abertura animada em vídeo (arte gerada, sem fundo): toca uma vez quando o servidor responde.
+const cofresComVideo = {'raro'};
+
 String arteCofre(String? raridade) => 'assets/cofre/${const {'diario', 'comum', 'raro', 'epico', 'lendario'}.contains(raridade) ? raridade : 'comum'}.webp';
 
 /// Cor do aro de cada raridade (o diário é dourado).
@@ -421,6 +424,9 @@ class _AberturaCofreState extends State<AberturaCofre> with TickerProviderStateM
   String get _rarFinal => _r == null ? widget.raridade : (widget.raridade == 'diario' ? 'diario' : _rar(_r!['raridade'] ?? widget.raridade));
   Color get _cor => coresCofre[_rarFinal] ?? coresCofre['comum']!;
 
+  /// Abertura em vídeo: só com efeitos ligados e para as raridades que já têm a animação pronta.
+  bool get _video => cofresComVideo.contains(widget.raridade) && Efeitos.reduzidos.value == false;
+
   @override
   void initState() {
     super.initState();
@@ -439,6 +445,7 @@ class _AberturaCofreState extends State<AberturaCofre> with TickerProviderStateM
       setState(() => _r = r);
       _espera.stop();
       if (!ligados) _abre.duration = const Duration(milliseconds: 900);
+      if (_video) _abre.duration = const Duration(milliseconds: 4200);    // o vídeo abre em ~1,6 s; o prêmio entra depois da explosão
       _abre.forward();
     } catch (e) {
       Som.tocar('erro');
@@ -533,19 +540,27 @@ class _AberturaCofreState extends State<AberturaCofre> with TickerProviderStateM
                     width: lado,
                     height: lado,
                     child: Stack(key: const Key('cofre_grande'), fit: StackFit.expand, children: [
+                      if (_video && !esperando)
+                        OverflowBox(
+                          maxWidth: lado * 1.35,
+                          maxHeight: lado * 1.8,
+                          child: Image.asset('assets/cofre/video_${widget.raridade}.webp', key: const Key('cofre_video'), fit: BoxFit.contain, gaplessPlayback: true),
+                        )
+                      else ...[
                       // a arte do cofre fechado gira um pouco enquanto a senha roda; quando a porta abre, troca pela arte aberta
                       Opacity(
                         opacity: (1 - abre).clamp(0.0, 1.0),
                         child: Transform.rotate(angle: math.sin(disco) * 0.03 + alav * 0.04, child: Image.asset(arteCofre(widget.raridade), fit: BoxFit.contain)),
                       ),
                       if (abre > 0) Opacity(opacity: abre.clamp(0.0, 1.0), child: Image.asset('assets/cofre/aberto_${const {'diario', 'comum', 'raro', 'epico', 'lendario'}.contains(widget.raridade) ? widget.raridade : 'comum'}.webp', fit: BoxFit.contain)),
+                      ],
                     ]),
                   ),
                 ),
               ),
             ),
             // moedas explodindo para fora da porta
-            if (abre > 0 && premio < 1)
+            if (abre > 0 && premio < 1 && !_video)
               Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _Explosao(t: _f(0.47, 0.85), centro: Offset(tela.width / 2, tela.height * 0.42), cor: _cor)))),
             // o prêmio
             Positioned(
