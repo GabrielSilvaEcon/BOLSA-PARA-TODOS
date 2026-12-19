@@ -814,12 +814,9 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
             child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 520), child: LayoutBuilder(builder: (ctx, c) {   // no tablet a tela fica com a largura de um celular, centralizada
               final h = c.maxHeight, w = c.maxWidth;
               return Column(children: [
-                SizedBox(height: h * 0.135),
+                SizedBox(height: h * 0.19),   // o título desce para onde ficava a frase (a frase saiu)
                 Entrada(ordem: 0, child: Padding(padding: EdgeInsets.symmetric(horizontal: w * 0.05), child: SizedBox(height: h * 0.12, child: Image.asset('assets/resultado/$topo.webp', fit: BoxFit.contain)))),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 2, 24, 6),
-                  child: Text(r.subtitulo, textAlign: TextAlign.center, maxLines: 2, style: const TextStyle(fontSize: 15.5, fontStyle: FontStyle.italic, fontWeight: FontWeight.w800, color: Colors.white, shadows: [Shadow(color: Colors.black, blurRadius: 6)])),
-                ),
+                const SizedBox(height: 6),
                 Expanded(
                   child: PageView(
                     controller: _pc,
