@@ -1,5 +1,4 @@
 import 'dart:ui' as ui;
-import 'escudo.dart' show Escudo;
 import 'conquistas_batalha.dart' show abrirConquistasBatalha;
 import 'passe_tela.dart';
 import 'visual_batalha.dart';
@@ -182,11 +181,13 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     final topoMis = topoCof - Ds.e8 - hMis;
     final hb = g.alturaBaixo * 0.92;
     final topoBat = topoMis - Ds.e12 - hb;
-    final topoLiga = topo + Ds.e8 + _altTopo + Ds.e8;
-    const altLiga = 66.0;
-    final fimLiga = topoLiga + altLiga + Ds.e8;
+    final largLiga = math.min(w * 0.84, 460.0);
+    final altLiga = largLiga / (1316 / 320);
+    final topoLiga = topo + Ds.e8 + _altTopo + altLiga * 0.42;   // o troféu sai por cima da faixa
+    final fimLiga = topoLiga + altLiga + 16 + Ds.e8;
     // atalhos laterais: no máximo do tamanho que cabe entre a liga e o BATALHAR (4 de cada lado sem encostar na liga)
-    final at = math.min(g.atalho * 0.92, (topoBat - Ds.e16 - fimLiga - 3 * Ds.e8) / 4);
+    final nLat = _home?['semana'] is Map ? 4 : 3;
+    final at = math.min(g.atalho * 0.92, (topoBat - Ds.e16 - fimLiga - (nLat - 1) * Ds.e8) / nLat);
     // atalhos laterais: empilhados de baixo para cima a partir do palco (o de baixo é o último da lista)
     double yLat(int i, int n) => topoBat - Ds.e16 - (n - i) * at - (n - 1 - i) * Ds.e8;
     final esquerda = <Widget>[
@@ -225,7 +226,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
             Positioned(right: Ds.margem / 2, top: yLat(i, direita.length), width: at, height: at, child: direita[i]),
           // liga: troféus e barra até a próxima liga
           if (_div['nome'] != null)
-            Positioned(left: (w - math.min(w * 0.78, 420.0)) / 2, width: math.min(w * 0.78, 420.0), top: topoLiga, height: altLiga, child: _faixaLiga(altLiga)),
+            Positioned(left: (w - largLiga) / 2, width: largLiga, top: topoLiga, height: altLiga, child: _faixaLiga(largLiga, altLiga)),
           // BATALHAR: o maior botão da tela
           Positioned(
             left: (w - ga) / 2 + ga * 0.12,
@@ -418,7 +419,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
             ),
           ),
         ),
-        Expanded(child: Padding(padding: const EdgeInsets.fromLTRB(6, 4, 6, 0), child: _logo())),
+        Expanded(child: Padding(padding: const EdgeInsets.fromLTRB(6, 4, 6, 0), child: Image.asset('assets/home3/logo.webp', key: const Key('home_logo'), fit: BoxFit.contain))),
         SizedBox(
           width: 128,
           child: Column(children: [
@@ -431,24 +432,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
             ),
           ]),
         ),
-      ]),
-    );
-  }
-
-  /// Logo em texto (sem fundo): "TICKER" e "HUNTERS" em dourado e azul, com contorno escuro.
-  Widget _logo() {
-    Widget linha(String t, List<Color> cores) => Stack(children: [
-          Text(t, style: TextStyle(fontFamily: 'Baloo2', fontSize: 34, height: 0.95, fontWeight: FontWeight.w900, foreground: Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 6
-            ..color = const Color(0xFF2A1600))),
-          Text(t, style: TextStyle(fontFamily: 'Baloo2', fontSize: 34, height: 0.95, fontWeight: FontWeight.w900, foreground: Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cores).createShader(const Rect.fromLTWH(0, 0, 0, 34)))),
-        ]);
-    return FittedBox(
-      key: const Key('home_logo'),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        linha('TICKER', const [Color(0xFFFFEFA0), Color(0xFFF2A81C)]),
-        linha('HUNTERS', const [Color(0xFF9FE4FF), Color(0xFF2E8BFF)]),
       ]),
     );
   }
@@ -473,58 +456,71 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
         ),
       );
 
-  /// Faixa da liga como na arte: troféu com o número embaixo, o nome da liga, a barra até a próxima e o emblema. Toque abre a liga.
-  Widget _faixaLiga(double alt) {
+  /// Faixa da liga como na arte: moldura dourada, troféu em cima do número de troféus, o nome da liga e a barra até a próxima. Toque abre a liga.
+  /// Posições em fração da moldura (assets/home3/liga_faixa.webp, 1316 x 320).
+  Widget _faixaLiga(double larg, double alt) {
     final d = _div;
     final tro = ((_home?['competicao'] as Map?)?['t'] as num?)?.toInt() ?? ((d['trofeus'] as num?)?.toInt() ?? 0);
     final pct = ((d['pct'] as num?) ?? 0).toDouble().clamp(0.0, 1.0);
     final prox = d['prox'] as Map?;
+    Rect r(double x0, double y0, double x1, double y1) => Rect.fromLTRB(larg * x0, alt * y0, larg * x1, alt * y1);
     return Pressionavel(
       aoTocar: _divisoes,
       brilho: const Color(0xFFFFC93C),
-      child: Container(
+      child: SizedBox(
         key: const Key('home_proximo_premio'),
+        width: larg,
         height: alt,
-        padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF243E7A), Color(0xFF101F48)]),
-          border: Border.all(color: const Color(0xFFE8B84A), width: 2.4),
-          boxShadow: const [BoxShadow(color: Color(0x66FFC233), blurRadius: 12)],
-        ),
-        child: Row(children: [
-          Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Expanded(child: Image.asset('assets/home/trofeu.webp', fit: BoxFit.contain)),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(6), color: const Color(0xFF0A1638), border: Border.all(color: const Color(0xFF6A5A2A))),
-              child: Text(inteiroHud(tro), key: const Key('home_trofeus'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFFFFD24A))),
-            ),
-          ]),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              FittedBox(fit: BoxFit.scaleDown, child: Text('${d['nome'] ?? ''}', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 21, height: 1.1, fontWeight: FontWeight.w900, color: Colors.white, shadows: contornoHud))),
-              const SizedBox(height: 3),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: LinearProgressIndicator(value: pct, minHeight: 9, backgroundColor: const Color(0xFF0A1638), color: const Color(0xFFFFC233)),
-              ),
-              const SizedBox(height: 2),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(children: [
-                  Text(prox == null ? 'Sem teto!' : 'faltam ${d['falta']} p/ ${prox['nome']}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFFB9C6F0))),
-                  const Text('  ·  ', style: TextStyle(fontSize: 11, color: Colors.white54)),
-                  Text('${d['premio']} TC', key: const Key('home_premio_temporada'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFFFFD66B))),
-                  const Text('  ·  ⏱ ', style: TextStyle(fontSize: 11, color: Colors.white54)),
-                  Text(fimTemporada(), key: const Key('home_fim_temporada'), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white)),
-                ]),
-              ),
-            ]),
+        child: Stack(clipBehavior: Clip.none, children: [
+          Positioned.fill(child: Image.asset('assets/home3/liga_faixa.webp', fit: BoxFit.fill)),
+          Positioned.fromRect(rect: r(0.13, -0.42, 0.29, 0.56), child: Image.asset('assets/home3/trofeu.webp', fit: BoxFit.contain)),
+          Positioned.fromRect(
+            rect: r(0.10, 0.55, 0.32, 0.79),
+            child: FittedBox(child: Text(inteiroHud(tro), key: const Key('home_trofeus'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFFFFD24A), shadows: contornoHud))),
           ),
-          const SizedBox(width: 6),
-          Escudo.de(d, tamanho: alt * 0.7),
+          Positioned.fromRect(
+            rect: r(0.36, 0.17, 0.80, 0.55),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text('Liga ${d['nome'] ?? ''}', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white, shadows: contornoHud)),
+            ),
+          ),
+          Positioned.fromRect(
+            rect: r(0.37, 0.615, 0.785, 0.725),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(alt),
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: pct),
+                duration: const Duration(milliseconds: 900),
+                curve: Curves.easeOut,
+                builder: (_, v, __) => Align(
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(
+                    widthFactor: v,
+                    heightFactor: 1,
+                    child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE066), Color(0xFFFFB300)]))),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: alt * 0.98,
+            height: 16,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(children: [
+                Text(prox == null ? 'Sem teto!' : 'faltam ${d['falta']} p/ ${prox['nome']}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.white, shadows: contornoHud)),
+                const Text('  ·  ', style: TextStyle(fontSize: 11.5, color: Colors.white70)),
+                Text('${d['premio']} TC', key: const Key('home_premio_temporada'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFFFFD66B), shadows: contornoHud)),
+                const Text('  ·  ⏱ ', style: TextStyle(fontSize: 11.5, color: Colors.white70)),
+                Text(fimTemporada(), key: const Key('home_fim_temporada'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.white, shadows: contornoHud)),
+              ]),
+            ),
+          ),
         ]),
       ),
     );
@@ -568,7 +564,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
                           child: icone.startsWith('emoji:') ? FittedBox(child: Text(icone.substring(6), style: const TextStyle(fontSize: 40))) : Image.asset(icone, fit: BoxFit.contain),
                         ),
                       )),
-            Text(rotulo,
+            FittedBox(fit: BoxFit.scaleDown, child: Text(rotulo,
                 maxLines: 1,
                 overflow: TextOverflow.visible,
                 softWrap: false,
@@ -578,7 +574,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
                   Shadow(color: Color(0xFF06122E), blurRadius: 0, offset: Offset(1.2, -1.2)),
                   Shadow(color: Color(0xFF06122E), blurRadius: 0, offset: Offset(-1.2, -1.2)),
                   Shadow(color: Color(0xCC000000), blurRadius: 6, offset: Offset(0, 2)),
-                ])),
+                ]))),
           ]),
           if (aviso > 0)
             Positioned(
