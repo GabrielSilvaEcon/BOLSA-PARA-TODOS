@@ -186,11 +186,11 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     final esquerda = <Widget>[
       TourAlvo(id: 'home_treino', child: _lateral('assets/home2/treino.webp', 'Treino', () => abrirEscola(context, widget.api))),
       if (_home?['semana'] is Map) _lateral('assets/home2/semana.webp', 'Semana', () => abrirResumoSemana(context, _home!['semana'] as Map)),
-      KeyedSubtree(key: const Key('home_conquistas'), child: _lateral('assets/home/ic_trofeu.webp', 'Conquistas', () => abrirConquistasBatalha(context, widget.api))),
+      KeyedSubtree(key: const Key('home_conquistas'), child: _lateral('assets/home2/conquistas.webp', 'Conquistas', () => abrirConquistasBatalha(context, widget.api))),
       KeyedSubtree(key: const Key('home_deck'), child: _lateral('assets/home2/deck.webp', 'Deck', () => abrirAba(5))),
     ];
     final direita = <Widget>[
-      KeyedSubtree(key: _chaveMais, child: _lateral('assets/home2/mais.webp', 'Mais', _mais, aviso: _nMensagens)),
+      KeyedSubtree(key: _chaveMais, child: _lateral('assets/home2/mais_novo.webp', 'Mais', _mais, aviso: _nMensagens)),
       KeyedSubtree(key: const Key('home_cla'), child: _lateral('assets/home2/cla.webp', claLiberado(_nivelAtual) ? 'Clã' : 'Clã 🔒', _tocarCla)),
       KeyedSubtree(key: const Key('home_liga_atalho'), child: _lateral('assets/home2/liga.webp', 'Liga', _divisoes)),
     ];
