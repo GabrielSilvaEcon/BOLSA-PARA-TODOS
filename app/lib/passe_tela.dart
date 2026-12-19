@@ -93,7 +93,9 @@ class _PasseTelaState extends State<PasseTela> {
       };
 
   String _arte(Map p) => switch (p['tipo']) {
-        'ts' || 'tc' || 'fragmentos' => 'assets/passe/ts.webp',
+        'ts' => 'assets/passe/ts.webp',
+        'tc' => 'assets/home/moeda_tc.webp',
+        'fragmentos' => 'assets/efeitos/fragmentos.webp',
         'item' => (p['id'] as String).startsWith('velas') ? 'assets/passe/velas.webp' : 'assets/passe/fundo.webp',
         _ => 'assets/passe/avatar.webp',
       };
