@@ -60,18 +60,11 @@ Future<void> _ve(WidgetTester t, List<String> textos) async {
   }
 }
 
-/// Abre os detalhes do card [i] (0 Análise, 1 Resultado, 2 Operações): desliza até ele e toca.
-Future<void> _abre(WidgetTester t, int i) async {
-  for (var k = 0; k < 3; k++) {
-    final c = find.byKey(Key('card_$i'));
-    final dx = c.evaluate().isEmpty ? (i == 0 ? -999.0 : 999.0) : t.getCenter(c).dx - t.getCenter(find.byType(PageView)).dx;
-    if (dx.abs() < 20) break;
-    await t.drag(find.byType(PageView), Offset(dx > 0 ? -260 : 260, 0));
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 700));
-    await t.pump(const Duration(milliseconds: 300));
-  }
-  await t.tap(find.byKey(Key('card_$i')));
+/// Toca num trecho da tela (rolando até ele) e espera a página de detalhes abrir.
+Future<void> _abre(WidgetTester t, Finder f) async {
+  await t.ensureVisible(f);
+  await t.pump();
+  await t.tap(f);
   await t.pump();
   await t.pump(const Duration(milliseconds: 700));
   expect(find.byKey(const Key('detalhe_voltar')), findsOneWidget);
@@ -85,6 +78,8 @@ Future<void> _volta(WidgetTester t) async {
 }
 
 Future<void> _mentor(WidgetTester t) async {
+  await t.ensureVisible(find.byKey(const Key('resultado_motivos')));
+  await t.pump();
   await t.tap(find.byKey(const Key('resultado_motivos')));
   await t.pump();
   await t.pump(const Duration(milliseconds: 700));
@@ -135,28 +130,26 @@ void main() {
 
   for (final tela in const [Size(390, 844), Size(360, 640)]) {
     for (final e in [(50.0, 30.0, 'vitoria'), (40.0, 40.0, 'empate'), (30.0, 50.0, 'derrota')]) {
-      testWidgets('carrossel ${e.$3} (${tela.width.toInt()}x${tela.height.toInt()}): três páginas com tudo e sem estourar', (t) async {
+      testWidgets('tela única ${e.$3} (${tela.width.toInt()}x${tela.height.toInt()}): tudo à vista rolando e sem estourar', (t) async {
         final r = ResultadoPartida.de(_fim(meu: e.$1, rival: e.$2, trofeus: {..._tr, 'resultado': e.$3}), _tela());
         await _mostra(t, r, tela);
-        for (final x in ['Seu lucro', '+T\$ 1.250,00', 'Placar', '4 - 1', 'Bônus das Cartas', 'Liga', 'Bronze', '💡 MENTOR', 'Operações realizadas', 'Ver Replay']) {
-          expect(find.text(x), findsWidgets, reason: x);
-        }
+        await _ve(t, ['4 - 1', '+T\$ 1.250,00', 'TROFÉUS E LIGA', 'Bronze', 'SUAS OPERAÇÕES', '6 operações · 4 acertos · 1 erro', 'Ver replay']);
         expect(find.byKey(const Key('resultado_continuar')), findsOneWidget);                       // o botão fica sempre à vista
+        expect(find.byKey(const Key('resultado_motivos')), findsOneWidget);                         // o Mentor
         expect(t.takeException(), isNull);
-        await _abre(t, 1);
+        await _abre(t, find.text('Bronze'));
         await _ve(t, ['PLACAR DO DUELO', 'SUA LIGA', 'Faltam 240 🏆 para Prata', '🏆 160  (+30)']);
         await _volta(t);
-        await _abre(t, 2);
+        await _abre(t, find.text('6 operações · 4 acertos · 1 erro'));
         await _ve(t, ['OPERAÇÕES REALIZADAS', 'PETR4', 'Variação no jogo', 'SEQUÊNCIA DAS OPERAÇÕES', 'Placar = lucro das operações + bônus (linhas confirmadas e direção certa). Vence o maior placar.']);
         await _volta(t);
-        await _abre(t, 0);
+        await _abre(t, find.byKey(const Key('resultado_grafico')));
         await _ve(t, ['O gráfico real da partida']);
         await _volta(t);
         await _mentor(t);
         await _ve(t, ['RAIO-X DA PARTIDA', 'SUA LEITURA', 'Você comprou cedo.', 'Total 50 de 100.']);
         await _volta(t);
         expect(find.text('linha de operação'), findsNothing);
-        expect(find.byKey(const Key('resultado_continuar')), findsOneWidget);
         expect(t.takeException(), isNull);
         await t.pumpWidget(const SizedBox());
       });
@@ -195,14 +188,16 @@ void main() {
     final r = ResultadoPartida.de(fim, _tela());
     expect(r.cartas, hasLength(2));
     await _mostra(t, r, const Size(390, 844), fim: fim);
-    expect(find.text('🃏 +T\$ 4,00'), findsOneWidget);                                        // soma do bônus no card
-    await _abre(t, 1);
+    expect(find.byKey(const Key('premio_cartas')), findsOneWidget);                            // prêmio: soma do bônus
+    expect(find.textContaining('Bônus das cartas', findRichText: true), findsOneWidget);
+    expect(find.textContaining('+T\$ 4,00', findRichText: true), findsOneWidget);
+    await _abre(t, find.text('Bronze'));
     await _ve(t, ['🃏 BÔNUS DAS CARTAS', 'Martelo · nível 3 (3,0%)', '+T\$ 3,00', 'IFR · nível 2 (2,0%)', 'T\$ 1,00 a menos de prejuízo']);
     expect(t.takeException(), isNull);
   });
 
   for (final tela in const [Size(390, 844), Size(360, 640)]) {
-    testWidgets('aba Mentor substitui o Raio-X (${tela.width.toInt()}x${tela.height.toInt()}): todos os cards, sem estourar', (t) async {
+    testWidgets('aba Mentor substitui o Raio-X (${tela.width.toInt()}x${tela.height.toInt()}): sem estourar', (t) async {
       final fim = {
         ..._fim(meu: 50, rival: 30),
         'mentor': {
@@ -241,10 +236,10 @@ void main() {
     });
   }
 
-  testWidgets('deslizar para o lado troca de página; sem dados de análise a tela tem duas páginas', (t) async {
+  testWidgets('sem dados de análise, o gráfico abre as operações', (t) async {
     final r = ResultadoPartida.de(_fim(meu: 50, rival: 30), _tela());
     await _mostra(t, r, const Size(390, 844), analise: false);
-    await _abre(t, 0);                                            // sem análise: o card abre as operações
+    await _abre(t, find.byKey(const Key('resultado_grafico')));   // sem análise: o gráfico abre as operações
     await _ve(t, ['OPERAÇÕES REALIZADAS']);
     expect(t.takeException(), isNull);
   });
@@ -255,7 +250,7 @@ void main() {
     expect(find.text('XP'), findsOneWidget);
     expect(find.text('+40'), findsOneWidget);
     expect(find.text('Liga'), findsNothing);
-    await _abre(t, 2);
+    await _abre(t, find.text('6 operações · 4 acertos · 1 erro'));
     await _ve(t, ['SEQUÊNCIA DAS OPERAÇÕES']);
     final ver = find.textContaining('Ver todas as operações');
     await t.ensureVisible(ver);                                   // scrollUntilVisible só garante que foi construído, não que está na tela
@@ -291,10 +286,11 @@ void main() {
       await t.pump(const Duration(milliseconds: 50));
       await t.pump(const Duration(milliseconds: 300));
       expect(find.text('+T\$ 1.250,00'), findsNothing, reason: 'ainda subindo');
-      expect(find.text('🏆 160  (+30)'), findsNothing, reason: 'a barra parte de onde estava antes da partida (20 troféus)');
+      expect(find.text('160 🏆'), findsNothing, reason: 'os troféus sobem de onde estavam antes da partida (130)');
       await t.pump(const Duration(seconds: 3));
       expect(find.text('+T\$ 1.250,00'), findsOneWidget);
-      await _abre(t, 1);
+      expect(find.text('160 🏆'), findsOneWidget);
+      await _abre(t, find.text('Bronze'));
       await _ve(t, ['🏆 160  (+30)']);
       await t.pumpWidget(const SizedBox());
     });
@@ -313,7 +309,8 @@ void main() {
       await abre(t, 'vitoria', semAnimacao: true);
       await t.pump();
       expect(find.text('+T\$ 1.250,00'), findsOneWidget);
-      await _abre(t, 1);
+      expect(find.text('160 🏆'), findsOneWidget);
+      await _abre(t, find.text('Bronze'));
       await _ve(t, ['🏆 160  (+30)']);
       expect(find.byType(ConfeteLeve), findsNothing);
       await t.pumpWidget(const SizedBox());
@@ -364,7 +361,7 @@ void main() {
     });
   });
 
-  testWidgets('fim da partida: Voltar ao menu e Jogar novamente no lugar de CONTINUAR', (t) async {
+  testWidgets('fim da partida: Menu e JOGAR DE NOVO no lugar de CONTINUAR', (t) async {
     final r = ResultadoPartida.de(_fim(meu: 30, rival: 50), _tela());
     t.view.physicalSize = const Size(360, 640);
     t.view.devicePixelRatio = 1;
@@ -373,8 +370,8 @@ void main() {
     await t.pumpWidget(MaterialApp(home: ResultadoPartidaTela(r: r, continuar: () {}, voltarAoMenu: () => menu++, jogarNovamente: () => de_novo++)));
     await t.pump(const Duration(seconds: 2));
     expect(find.text('CONTINUAR  »'), findsNothing);
-    await t.tap(find.text('Voltar ao menu'));
-    await t.tap(find.text('Jogar novamente'));
+    await t.tap(find.text('Menu'));
+    await t.tap(find.text('JOGAR DE NOVO'));
     expect((menu, de_novo), (1, 1));
     expect(t.takeException(), isNull);
   });
