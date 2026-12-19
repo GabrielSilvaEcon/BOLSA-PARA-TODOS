@@ -92,10 +92,10 @@ class _PasseTelaState extends State<PasseTela> {
       };
 
   String _arte(Map p) => switch (p['tipo']) {
-        'ts' => 'assets/passe/ts.webp',
-        'tc' => 'assets/home/moeda_tc.webp',
-        'fragmentos' => 'assets/efeitos/fragmentos.webp',
-        'item' => (p['id'] as String).startsWith('velas') ? 'assets/passe/velas.webp' : 'assets/passe/fundo.webp',
+        'ts' => 'assets/passe/ic_ts.webp',
+        'tc' => 'assets/passe/ic_tc.webp',
+        'fragmentos' => 'assets/passe/ic_cartas.webp',
+        'item' => (p['id'] as String).startsWith('velas') ? 'assets/passe/ic_velas.webp' : 'assets/passe/ic_fundo.webp',
         _ => 'assets/passe/avatar.webp',
       };
 
@@ -164,7 +164,7 @@ class _PasseTelaState extends State<PasseTela> {
               ],
             ]),
           ),
-          if (travado && !pego) const Padding(padding: EdgeInsets.only(left: 2), child: Icon(Icons.lock_rounded, size: 18, color: Color(0xFFFFD36B))),
+          if (travado && !pego) Padding(padding: const EdgeInsets.only(left: 2), child: Image.asset('assets/passe/ic_cadeado.webp', width: 20, height: 20, errorBuilder: (_, __, ___) => const Icon(Icons.lock_rounded, size: 18, color: Color(0xFFFFD36B)))),
         ]),
       ),
     );
@@ -177,11 +177,7 @@ class _PasseTelaState extends State<PasseTela> {
             Positioned(
               left: -4,
               top: -6,
-              child: Container(
-                padding: const EdgeInsets.all(2),
-                decoration: BoxDecoration(color: _rox2, shape: BoxShape.circle, border: Border.all(color: _ouro, width: 1.4)),
-                child: const Icon(Icons.workspace_premium_rounded, size: 14, color: _ouro),
-              ),
+              child: Image.asset('assets/passe/ic_coroa.webp', width: 26, height: 26, errorBuilder: (_, __, ___) => const Icon(Icons.workspace_premium_rounded, size: 18, color: _ouro)),
             ),
         ]),
       ),
