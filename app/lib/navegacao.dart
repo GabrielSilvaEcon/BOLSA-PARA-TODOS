@@ -242,9 +242,9 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     );
   }
 
-  /// Menu de baixo: Mercado (Carteira + Análise), Loja, Batalha (Início), Ranking e Coleção numa barra arredondada; o item aberto fica dourado.
-  static const _ordem = [6, 4, 0, 3, 5];
-  static const _iconeNav = {0: 'assets/home2/espadas.webp', 6: 'assets/home2/carteira.webp', 1: 'assets/home2/negociar.webp', 4: 'assets/home2/loja.webp', 3: 'assets/home2/ranking.webp', 5: 'assets/home2/liga.webp'};
+  /// Menu de baixo: Loja, Mercado (Carteira + Análise), Início, Ranking e Aprender numa barra arredondada; o item aberto fica dourado.
+  static const _ordem = [4, 6, 0, 3, 2];
+  static const _iconeNav = {0: 'assets/home3/nav_inicio.webp', 6: 'assets/home3/nav_mercado.webp', 4: 'assets/home3/nav_loja.webp', 3: 'assets/home3/nav_ranking.webp', 2: 'assets/home3/nav_aprender.webp'};
 
   Widget _barra() {
     return SafeArea(
@@ -282,7 +282,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
 
   Widget _botao(int i) {
     final ativo = i == _aba;
-    final rotulo = i == 0 ? 'Batalha' : _itens[i].$1;
+    final rotulo = _itens[i].$1;
     const ouro = Color(0xFFFFC233);
     return TourAlvo(
       id: i == 6 ? 'home_carteira' : 'nav_$i',
@@ -298,9 +298,9 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
               child: AnimatedScale(
                 duration: const Duration(milliseconds: 180),
                 scale: ativo ? 1.12 : 0.92,
-                child: i == 0
+                child: _iconeNav[i] != null
                     ? Image.asset(_iconeNav[i]!, fit: BoxFit.contain)
-                    : FittedBox(child: Icon(_iconeSimples[i], color: ativo ? ouro : const Color(0xFF8FC4FF), shadows: [Shadow(color: (ativo ? ouro : const Color(0xFF3FA2FF)).withValues(alpha: 0.6), blurRadius: 10)])),
+                    : FittedBox(child: Icon(_iconeSimples[i], color: ativo ? ouro : const Color(0xFF8FC4FF))),
               ),
             ),
             const SizedBox(height: 2),

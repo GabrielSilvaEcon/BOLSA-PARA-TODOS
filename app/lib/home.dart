@@ -64,6 +64,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
   }
 
   Map<String, dynamic>? _eu, _home;
+  Map? _conq; // /batalha/conquistas: a missão do dia
   int _nMensagens = 0;
   Map _cart = const {}; // /carteira: patrimônio em T\$
   String? _erro;
@@ -115,6 +116,9 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
       }).catchError((_) {});
       widget.api.get('/home').then((r) {
         if (mounted) setState(() => _home = r);
+      }).catchError((_) {});
+      widget.api.get('/batalha/conquistas').then((r) {
+        if (mounted) setState(() => _conq = r);
       }).catchError((_) {});
       final r = await widget.api.get('/eu');
       if (mounted) setState(() => _eu = r);
@@ -169,72 +173,130 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     ligaArena.value = liga; // o portal da batalha usa a mesma arena
     final g = DsHome.de(w, h, topo); // a grade do design system (ds.dart): tudo do mesmo tamanho em qualquer aparelho
 
-    // fileira de baixo (modelo "Mercado em Confronto"): Aprender e Negociar quadrados, BATALHA larga no meio (o maior botão da tela)
-    final hb = g.alturaBaixo;
-    // como nas artes escolhidas: Aprender e Negociar largos, BATALHA no meio com as espadas ao lado do nome
-    final lq = (g.util - 2 * Ds.e8) * 0.28;
-    final lb = g.util - 2 * Ds.e8 - 2 * lq;
-    final larguras = [lq, lb, lq];
-    var x = (w - larguras.reduce((a, b) => a + b) - 2 * Ds.e8) / 2;
-    final xs = <double>[];
-    for (final l in larguras) {
-      xs.add(x);
-      x += l + Ds.e8;
-    }
-    // atalhos laterais: 3 de cada lado, empilhados logo acima dos cofres (o de baixo é o último da lista)
+    // de baixo para cima (como na arte aprovada): cofres, missão do dia, BATALHAR; acima, o palco do touro x urso entre a liga e o botão
+    final ga = g.util;
+    final altC = g.alturaCofres * 1.15;
+    final topoCof = h - Ds.e8 - altC;
+    const hMis = 40.0;
+    final topoMis = topoCof - Ds.e8 - hMis;
+    final hb = g.alturaBaixo * 0.92;
+    final topoBat = topoMis - Ds.e12 - hb;
+    final topoLiga = topo + Ds.e8 + Ds.alturaRecurso + Ds.e16;
+    final fimLiga = topoLiga + _alturaLiga(w - 2 * Ds.margem) + Ds.e8;
     final at = g.atalho;
-    double yLat(int i, int n) => g.topoCofres - Ds.e16 - (n - i) * at - (n - 1 - i) * Ds.e8;
+    // atalhos laterais: empilhados de baixo para cima a partir do palco (o de baixo é o último da lista)
+    double yLat(int i, int n) => topoBat - Ds.e16 - (n - i) * at - (n - 1 - i) * Ds.e8;
     final esquerda = <Widget>[
       TourAlvo(id: 'home_treino', child: _lateral('assets/home2/treino.webp', 'Treino', () => abrirEscola(context, widget.api))),
+      KeyedSubtree(key: const Key('home_cla'), child: _lateral('assets/home2/cla.webp', claLiberado(_nivelAtual) ? 'Clã' : 'Clã 🔒', _tocarCla)),
       if (_home?['semana'] is Map) _lateral('assets/home2/semana.webp', 'Semana', () => abrirResumoSemana(context, _home!['semana'] as Map)),
-      KeyedSubtree(key: const Key('home_conquistas'), child: _lateral('assets/home2/conquistas.webp', 'Conquistas', () => abrirConquistasBatalha(context, widget.api))),
       KeyedSubtree(key: const Key('home_deck'), child: _lateral('assets/home2/deck.webp', 'Deck', () => abrirAba(5))),
     ];
     final direita = <Widget>[
+      KeyedSubtree(key: const Key('home_conquistas'), child: _lateral('assets/home2/conquistas.webp', 'Conquistas', () => abrirConquistasBatalha(context, widget.api))),
+      KeyedSubtree(key: const Key('home_ticker_pass'), child: _lateral('assets/home2/ticker_pass.webp', 'Passe', () => _abrir(PasseTela(api: widget.api)))),
       KeyedSubtree(key: _chaveMais, child: _lateral('assets/home2/mais_novo.webp', 'Mais', _mais, aviso: _nMensagens)),
-      KeyedSubtree(key: const Key('home_cla'), child: _lateral('assets/home2/cla.webp', claLiberado(_nivelAtual) ? 'Clã' : 'Clã 🔒', _tocarCla)),
-      KeyedSubtree(key: const Key('home_liga_atalho'), child: _lateral('assets/home2/liga.webp', 'Liga', _divisoes)),
     ];
-    final ga = g.util;
+    final palcoTopo = fimLiga;
+    final palcoAlt = (topoBat - Ds.e8 - palcoTopo).clamp(80.0, 2000.0);
+    final palcoLarg = math.min(w - 2 * (at * 0.55), palcoAlt * 1.25);
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       child: SizedBox(
         width: w,
         height: hTotal,
         child: Stack(children: [
-          // fundo: o touro e o urso frente a frente no palco, com o gráfico atrás; o palco fica logo acima dos cofres
-          const Positioned.fill(child: ColoredBox(color: Color(0xFF0A1430))),
-          Positioned.fromRect(
-            rect: Arena.fundo(w, h, topo),
-            child: IgnorePointer(child: Image.asset('assets/home2/fundo_touro_urso.webp', fit: BoxFit.fill)),
-          ),
-          // véu escuro embaixo: os cofres e os botões ficam legíveis sobre o palco
+          const Positioned.fill(child: ColoredBox(color: Color(0xFF070D26))),
+          Positioned.fill(child: IgnorePointer(child: Image.asset('assets/home3/fundo.webp', fit: BoxFit.cover, alignment: Alignment.topCenter))),
+          // o palco: touro x urso, centralizado no espaço livre
           Positioned(
-            left: 0,
-            right: 0,
-            top: g.topoCofres - Ds.e16,
-            bottom: 0,
-            child: const IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000A1430), Color(0xCC0A1430), Color(0xEE0A1430)], stops: [0, 0.3, 1]),
-                ),
-              ),
-            ),
+            left: (w - palcoLarg) / 2,
+            width: palcoLarg,
+            top: palcoTopo,
+            height: palcoAlt,
+            child: IgnorePointer(child: Image.asset('assets/home3/touro_urso.webp', key: const Key('home_palco'), fit: BoxFit.contain, alignment: Alignment.bottomCenter)),
           ),
           for (var i = 0; i < esquerda.length; i++)
             Positioned(left: Ds.margem / 2, top: yLat(i, esquerda.length), width: at, height: at, child: esquerda[i]),
           for (var i = 0; i < direita.length; i++)
             Positioned(right: Ds.margem / 2, top: yLat(i, direita.length), width: at, height: at, child: direita[i]),
-          // liga (emblema da liga + barra de troféus) e, ao lado, o Ticker Pass, na mesma linha logo abaixo do topo
-          Positioned(left: Ds.margem, right: Ds.margem, top: topo + Ds.e8 + Ds.alturaRecurso + Ds.e16, child: Center(child: _linhaLigaPasse(w - 2 * Ds.margem))),
-          // os cofres (o "baú" do jogo), logo acima dos botões
-          Positioned(left: (w - ga) / 2, width: ga, top: g.topoCofres, height: g.alturaCofres, child: FilaCofres(api: widget.api, altura: g.alturaCofres)),
-          Positioned(left: xs[0], top: g.topoBaixo, width: larguras[0], height: hb, child: TourAlvo(id: 'nav_2', child: Reflexo(raio: 24, intervalo: const Duration(milliseconds: 5000), child: _grande('assets/home2/livro.webp', 'Aprender', const [Color(0xFF1E57C8), Color(0xFF0C2B7A)], const Color(0xFF3D8BFF), () => abrirAba(2))))),
-          Positioned(left: xs[1], top: g.topoBaixo - hb * 0.08, width: larguras[1], height: hb * 1.08, child: TourAlvo(id: 'home_trade', child: TourAlvo(id: 'home_rank', child: BrilhoPulsante(t: _pulso, cor: const Color(0xFFFFC93C), child: _grande('assets/home2/espadas.webp', 'BATALHA', const [Color(0xFFFFC233), Color(0xFFE08A0C)], const Color(0xFFFFE680), () => procurarAdversario(context, widget.api), escuro: true, largo: true))))),
-          Positioned(left: xs[2], top: g.topoBaixo, width: larguras[2], height: hb, child: TourAlvo(id: 'home_mercado', child: Faiscas(t: _pulso, child: _grande('assets/home2/negociar.webp', 'Mercado', const [Color(0xFF13804A), Color(0xFF0A4A2C)], const Color(0xFF2BD26E), () => abrirMercado(1))))),
-          // topo: XP e moedas; embaixo, o cartão do jogador e os três botões
+          // liga: troféus e barra até a próxima liga
+          if (_div['nome'] != null)
+            Positioned(left: Ds.margem, right: Ds.margem, top: topoLiga, height: _alturaLiga(w - 2 * Ds.margem), child: Center(child: SizedBox(width: math.min(w - 2 * Ds.margem, 420), child: _proximoPremio(0, _alturaLiga(w - 2 * Ds.margem))))),
+          // BATALHAR: o maior botão da tela
+          Positioned(
+            left: (w - ga) / 2 + ga * 0.08,
+            width: ga * 0.84,
+            top: topoBat,
+            height: hb,
+            child: TourAlvo(id: 'home_trade', child: TourAlvo(id: 'home_rank', child: BrilhoPulsante(t: _pulso, cor: const Color(0xFF32D27A), child: _batalhar(() => procurarAdversario(context, widget.api))))),
+          ),
+          Positioned(left: (w - ga) / 2, width: ga, top: topoMis, height: hMis, child: _missaoDoDia()),
+          Positioned(left: (w - ga) / 2, width: ga, top: topoCof, height: altC, child: FilaCofres(api: widget.api, altura: altC)),
           Positioned(left: Ds.margem, right: Ds.margem, top: topo + Ds.e8, child: _topo(g)),
+        ]),
+      ),
+    );
+  }
+
+  double _alturaLiga(double largura) => (math.min(largura, 420.0)) / (1337 / 678) * 0.62;
+
+  /// O botão principal: verde, borda dourada, "BATALHAR" grande e "X1 · 2 minutos" embaixo.
+  Widget _batalhar(VoidCallback f) => Pressionavel(
+        aoTocar: f,
+        brilho: const Color(0xFF32D27A),
+        child: Container(
+          key: const Key('home_batalhar'),
+          decoration: ShapeDecoration(
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF5BEA6E), Color(0xFF1AA845)]),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: Color(0xFFFFD24A), width: 3.5)),
+            shadows: const [BoxShadow(color: Color(0x8832D27A), blurRadius: 18), BoxShadow(color: Color(0xAA000000), blurRadius: 0, offset: Offset(0, 5))],
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Flexible(
+              flex: 3,
+              child: FittedBox(
+                child: Text('BATALHAR',
+                    style: TextStyle(fontFamily: 'Baloo2', fontSize: 40, height: 1, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Color(0xFF0B5A24), offset: Offset(0, 3))])),
+              ),
+            ),
+            const Flexible(
+              child: FittedBox(child: Text('X1 · 2 minutos', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFFFFF3B0)))),
+            ),
+          ]),
+        ),
+      );
+
+  /// Tira da missão do dia (a primeira ainda aberta); toque abre as Conquistas.
+  Widget _missaoDoDia() {
+    final mis = ((_conq?['missoes'] as List?) ?? const []).cast<Map>().where((m) => m['pego'] != true).toList();
+    if (mis.isEmpty) return const SizedBox();
+    final m = mis.firstWhere((m) => (m['progresso'] as num) < (m['meta'] as num), orElse: () => mis.first);
+    final prog = ((m['progresso'] as num?) ?? 0).toDouble(), meta = ((m['meta'] as num?) ?? 1).toDouble();
+    return Pressionavel(
+      aoTocar: () => abrirConquistasBatalha(context, widget.api),
+      child: Container(
+        key: const Key('home_missao'),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), color: const Color(0xE6102452), border: Border.all(color: const Color(0xFF2E5FB0), width: 1.4)),
+        child: Row(children: [
+          const Text('🎯', style: TextStyle(fontSize: 18)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${m['nome']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.white)),
+              const SizedBox(height: 3),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(9),
+                child: LinearProgressIndicator(value: (prog / meta).clamp(0.0, 1.0), minHeight: 6, backgroundColor: const Color(0xFF0A1F5A), color: const Color(0xFF3FA2FF)),
+              ),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          Text('${prog.toInt()}/${meta.toInt()}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.white)),
+          const SizedBox(width: 10),
+          Text(prog >= meta ? 'Resgatar!' : '+${m['pts']} pts do Passe', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: prog >= meta ? const Color(0xFF32D27A) : const Color(0xFFFFD24A))),
         ]),
       ),
     );
@@ -299,46 +361,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
               ),
             ),
         ]),
-      );
-
-  /// Botão grande da fileira de baixo (Aprender, Batalha, Carteira).
-  Widget _grande(String icone, String rotulo, List<Color> cores, Color borda, VoidCallback f, {bool escuro = false, bool largo = false}) => Pressionavel(
-        aoTocar: f,
-        brilho: borda,
-        child: Container(
-          width: double.infinity,                    // o botão ocupa o espaço reservado (mesmo tamanho para todos), o ícone se ajusta dentro
-          height: double.infinity,
-          decoration: ShapeDecoration(
-            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cores),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: BorderSide(color: borda, width: 3)),
-            shadows: [BoxShadow(color: borda.withValues(alpha: 0.55), blurRadius: 18)],
-          ),
-          padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
-          child: largo
-              // BATALHA: as espadas à esquerda e o nome grande ao lado
-              ? Row(children: [
-                  Expanded(flex: 3, child: Image.asset(icone, fit: BoxFit.contain)),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    flex: 7,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(rotulo, style: TextStyle(fontFamily: 'Baloo2', fontSize: 34, fontWeight: FontWeight.w800, color: Colors.white, shadows: [Shadow(color: escuro ? const Color(0xFF7A4300) : Colors.black54, blurRadius: 4, offset: const Offset(0, 2))])),
-                    ),
-                  ),
-                ])
-              : Column(children: [
-                  Expanded(flex: 6, child: Image.asset(icone, fit: BoxFit.contain)),
-                  const SizedBox(height: 4),
-                  Expanded(
-                    flex: 4,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(rotulo, style: TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white, shadows: [Shadow(color: escuro ? const Color(0xFF7A4300) : Colors.black54, blurRadius: 4, offset: const Offset(0, 1.5))])),
-                    ),
-                  ),
-                ]),
-        ),
       );
 
   final _chaveMais = GlobalKey();
@@ -467,32 +489,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     final fim = DateTime.utc(brt.year, brt.month + 1, 1);
     final d = fim.difference(DateTime.utc(brt.year, brt.month, brt.day, brt.hour, brt.minute));
     return d.inDays > 0 ? '${d.inDays}d ${d.inHours % 24}h' : '${d.inHours}h ${d.inMinutes % 60}m';
-  }
-
-  /// Linha do topo: a liga (arte com o emblema da liga do jogador e a barra) e o Ticker Pass ao lado, da mesma altura.
-  Widget _linhaLigaPasse(double largura) {
-    final total = largura.clamp(0.0, 560.0);
-    const gap = 6.0;
-    final wBarra = (total - gap) / 2.08;
-    final h = wBarra / (1337 / 678);
-    return SizedBox(
-      width: total,
-      height: h,
-      child: Row(children: [
-        Expanded(child: _div['nome'] != null ? _proximoPremio(wBarra, h) : const SizedBox()),
-        const SizedBox(width: gap),
-        SizedBox(
-          width: h * 720 / 472,
-          height: h,
-          child: Pressionavel(
-            key: const Key('home_ticker_pass'),
-            aoTocar: () => _abrir(PasseTela(api: widget.api)),
-            brilho: const Color(0xFFFFC83C),
-            child: Image.asset('assets/home2/ticker_pass.webp', fit: BoxFit.contain),
-          ),
-        ),
-      ]),
-    );
   }
 
   /// Cartão da liga (arte): o emblema da liga do jogador à esquerda e, na barra, troféus, quanto falta para a próxima liga,
