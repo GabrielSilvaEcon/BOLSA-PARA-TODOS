@@ -173,6 +173,7 @@ void main() {
     await _fotografar(t, 'cofre_abrindo');
     await t.pump(const Duration(milliseconds: 1400));
     await t.pump(const Duration(milliseconds: 400));
+    await t.pump(const Duration(milliseconds: 1200));          // o cofre raro abre com o vídeo, que leva um pouco mais
     expect(find.text('+12'), findsOneWidget);
     expect(find.text('Cofre da Temporada 9 aberto!'), findsOneWidget);
     await _fotografar(t, 'cofre_premio');
