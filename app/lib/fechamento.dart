@@ -198,21 +198,7 @@ class _SeloLeilaoState extends State<_SeloLeilao> with SingleTickerProviderState
     return AnimatedBuilder(
       animation: _c,
       builder: (_, c) => Opacity(opacity: 0.6 + 0.4 * _c.value, child: c),
-      child: Container(
-        key: const Key('selo_leilao'),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [Color(0xFFFFE08A), Color(0xFFE0A21B)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: const Color(0xFF7A4B00), width: 1.5),
-          boxShadow: const [BoxShadow(color: Color(0x88FFC83C), blurRadius: 12)],
-        ),
-        child: const Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.gavel_rounded, size: 15, color: Color(0xFF4A2A00)),
-          SizedBox(width: 5),
-          Text('RETA FINAL · 2X', style: TextStyle(fontFamily: 'Nunito', fontWeight: FontWeight.w900, fontSize: 11.5, letterSpacing: 0.6, color: Color(0xFF4A2A00))),
-        ]),
-      ),
+      child: Image.asset('assets/mesa/selo_reta_final.webp', key: const Key('selo_leilao'), width: 150, fit: BoxFit.contain),
     );
   }
 }
