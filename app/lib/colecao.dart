@@ -58,7 +58,10 @@ class _ColecaoTelaState extends State<ColecaoTela> with TickerProviderStateMixin
       body: SafeArea(
         bottom: false,
         child: Column(children: [
-          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(40, 6, 40, 4),
+            child: Image.asset('assets/cartas/titulo_colecao.webp', key: const Key('titulo_colecao'), height: 54, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox(height: 8)),
+          ),
           _abas(),
           Expanded(
             child: _d == null

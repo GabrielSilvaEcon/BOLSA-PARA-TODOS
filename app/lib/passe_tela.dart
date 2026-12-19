@@ -138,7 +138,11 @@ class _PasseTelaState extends State<PasseTela> {
     final d = _d;
     return Scaffold(
       backgroundColor: const Color(0xFF070B22),
-      appBar: AppBar(title: const Text('Ticker Pass'), backgroundColor: const Color(0xFF0E1438)),
+      appBar: AppBar(
+        centerTitle: true,
+        backgroundColor: const Color(0xFF0E1438),
+        title: Image.asset('assets/passe/logo_ticker_pass.webp', key: const Key('passe_logo'), height: 46, errorBuilder: (_, __, ___) => const Text('Ticker Pass')),
+      ),
       body: d == null
           ? Center(child: _erro == null ? const CircularProgressIndicator() : Text('Não deu para abrir o passe.\n$_erro', textAlign: TextAlign.center))
           : Column(children: [
@@ -188,28 +192,39 @@ class _PasseTelaState extends State<PasseTela> {
               const Padding(
                 padding: EdgeInsets.fromLTRB(16, 10, 16, 4),
                 child: Row(children: [
-                  SizedBox(width: 36),
-                  Expanded(child: Center(child: Text('GRÁTIS', style: TextStyle(color: Color(0xFF5CD6FF), fontWeight: FontWeight.w900)))),
-                  Expanded(child: Center(child: Text('PREMIUM', style: TextStyle(color: _ouro, fontWeight: FontWeight.w900)))),
+                  SizedBox(width: 44),
+                  Expanded(child: Center(child: Image(image: AssetImage('assets/passe/faixa_gratis.webp'), height: 34, semanticLabel: 'GRÁTIS'))),
+                  Expanded(child: Center(child: Image(image: AssetImage('assets/passe/faixa_premium.webp'), height: 34, semanticLabel: 'PREMIUM'))),
                 ]),
               ),
               Expanded(
                 child: ListView(padding: const EdgeInsets.fromLTRB(12, 0, 12, 24), children: [
-                  for (final l in (d['linhas'] as List).cast<Map>())
+                  for (final l in (d['linhas'] as List).cast<Map>()) ...[
+                    if (l['nivel'] == (d['linhas'] as List).length)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10, bottom: 4),
+                        child: Image.asset('assets/passe/faixa_premios_finais.webp', key: const Key('passe_premios_finais'), height: 44, errorBuilder: (_, __, ___) => const SizedBox()),
+                      ),
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Row(children: [
-                        Container(
-                          width: 36,
-                          height: 36,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(shape: BoxShape.circle, color: (l['nivel'] as int) <= (d['nivel'] as int) ? _roxo : const Color(0xFF1E2A66)),
-                          child: Text('${l['nivel']}', style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white)),
+                        // escudo dourado com asas e o número do nível; apagado enquanto não chegou nele
+                        SizedBox(
+                          width: 44,
+                          height: 40,
+                          child: Stack(alignment: Alignment.center, children: [
+                            Opacity(
+                              opacity: (l['nivel'] as int) <= (d['nivel'] as int) ? 1 : .4,
+                              child: Image.asset('assets/passe/escudo_nivel.webp', width: 44, height: 40, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox()),
+                            ),
+                            Text('${l['nivel']}', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Color(0xCC3A2200), blurRadius: 3, offset: Offset(0, 1))])),
+                          ]),
                         ),
                         _celula(l['nivel'] as int, 'g', l['g'] as Map, d['premium'] == true),
                         _celula(l['nivel'] as int, 'p', l['p'] as Map, d['premium'] == true),
                       ]),
                     ),
+                  ],
                 ]),
               ),
             ]),
