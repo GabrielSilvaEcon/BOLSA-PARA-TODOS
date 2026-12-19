@@ -34,7 +34,7 @@ void main() {
     final api = _ApiFalsa();
     await t.pumpWidget(MaterialApp(home: PasseTela(api: api)));
     await t.pumpAndSettle();
-    expect(find.text('Nível 2'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('passe_nivel')), matching: find.text('2')), findsOneWidget);
     await t.tap(find.byKey(const Key('passe_g_1')));
     await t.pumpAndSettle();
     expect(api.pedidos, ['/passe/resgatar']);
