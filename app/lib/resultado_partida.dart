@@ -668,20 +668,21 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
               key: Key('card_$i'),
               onTap: () { i == _pag ? abrir() : _pc.animateToPage(i, duration: const Duration(milliseconds: 280), curve: Curves.easeOut); },
               // o card mantém o formato da moldura (não estica no tablet) e o conteúdo encolhe para caber dentro dela
-              child: Center(child: AspectRatio(aspectRatio: 0.7, child: Moldura(roxa: i != 1, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: 250, child: filho)))))),
+              child: Center(child: AspectRatio(aspectRatio: 0.7, child: Moldura(roxa: i != 1, card: true, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox(width: 250, child: filho)))))),
             ),
           );
         },
       );
 
   /// Caixa do Mentor: frase curta conforme o desempenho e a dica principal (toque abre a aula completa).
-  Widget _mentorCurto(BuildContext context, VoidCallback? abrir) {
+  Widget _mentorCurto(BuildContext context, VoidCallback? abrir, [Map? mentor]) {
     final (destaque, cor) = switch (r.estado) {
       'vitoria' => ('excelente!', const Color(0xFF6BFF5A)),
       'empate' => ('equilibrado!', _azulEmpate),
       _ => ((r.pnl ?? 0) > 0 ? 'quase lá!' : 'em evolução!', const Color(0xFFFFC93C)),
     };
     final dica = r.motivos.isNotEmpty ? r.motivos.first : 'Continue focando na sua estratégia.';
+    final notas = ((mentor?['notas'] as List?) ?? const []).whereType<Map>().where((n) => n['valor'] is num).toList();
     return GestureDetector(
       key: const Key('resultado_motivos'),
       onTap: abrir,
@@ -693,6 +694,14 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
             TextSpan(text: destaque, style: TextStyle(color: cor, fontWeight: FontWeight.w900)),
           ]), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.white)),
           const SizedBox(height: 4),
+          if (notas.isNotEmpty)
+            FittedBox(
+              key: const Key('mentor_notas'),
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(children: [for (final n in notas.take(3)) _notaCurta(n)]),
+            )
+          else
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(color: const Color(0x55000814), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0x553F78D8))),
@@ -700,6 +709,21 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
           ),
         ]),
       ),
+    );
+  }
+
+  /// Uma nota do Mentor em pílula: nome e número (verde 70+, amarelo 40+, vermelho abaixo).
+  Widget _notaCurta(Map n) {
+    final v = (n['valor'] as num).round();
+    final cor = v >= 70 ? const Color(0xFF6BFF5A) : (v >= 40 ? const Color(0xFFFFC93C) : const Color(0xFFFF5A6E));
+    return Container(
+      margin: const EdgeInsets.only(right: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(color: const Color(0x66000814), borderRadius: BorderRadius.circular(14), border: Border.all(color: cor.withValues(alpha: 0.8))),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text('${n['nome']}', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white)),
+        Text('$v', style: TextStyle(fontFamily: 'Baloo2', fontSize: 20, height: 1.05, fontWeight: FontWeight.w900, color: cor)),
+      ]),
     );
   }
 
@@ -816,7 +840,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                       ),
                   ]),
                 ),
-                Center(child: ConstrainedBox(constraints: BoxConstraints(maxWidth: 560, maxHeight: h * 0.17), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: _mentorCurto(context, abrirMentor)))),
+                Center(child: ConstrainedBox(constraints: BoxConstraints(maxWidth: 560, maxHeight: h * 0.17), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: _mentorCurto(context, abrirMentor, mentor)))),
                 const SizedBox(height: 6),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
@@ -992,13 +1016,13 @@ class _Velas extends CustomPainter {
 
 /// Moldura neon (arte) que estica com o conteúdo: azul no Resultado, roxa nas outras páginas.
 class Moldura extends StatelessWidget {
-  const Moldura({super.key, required this.child, this.roxa = true});
+  const Moldura({super.key, required this.child, this.roxa = true, this.card = false});
   final Widget child;
-  final bool roxa;
+  final bool roxa, card;   // card do carrossel: conteúdo bem dentro do aro
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.fromLTRB(14, 24, 14, 24),
+        padding: card ? const EdgeInsets.fromLTRB(40, 50, 40, 46) : const EdgeInsets.fromLTRB(14, 24, 14, 24),   // card: dentro do aro da arte (~47 px)
         decoration: BoxDecoration(
           image: DecorationImage(
             image: AssetImage(roxa ? 'assets/resultado/moldura_roxa.webp' : 'assets/resultado/moldura_azul.webp'),
