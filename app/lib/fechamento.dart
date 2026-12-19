@@ -198,7 +198,7 @@ class _SeloLeilaoState extends State<_SeloLeilao> with SingleTickerProviderState
     return AnimatedBuilder(
       animation: _c,
       builder: (_, c) => Opacity(opacity: 0.6 + 0.4 * _c.value, child: c),
-      child: Image.asset('assets/mesa/selo_reta_final.webp', key: const Key('selo_leilao'), width: 150, fit: BoxFit.contain),
+      child: Image.asset('assets/batalha/selo_reta_final.webp', key: const Key('selo_leilao'), width: 150, fit: BoxFit.contain),
     );
   }
 }
