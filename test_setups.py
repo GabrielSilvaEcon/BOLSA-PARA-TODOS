@@ -679,7 +679,7 @@ def test_api_meus_setups_comeca_com_os_iniciais_e_mostra_os_bloqueados_com_fragm
     assert len(r["bloqueados"]) == len(SU.catalogo()) - len(SU.INICIAIS) and all(b["frag"] == 0 and b["custo"] == SU.custo(b["id"]) for b in r["bloqueados"])
     est = next(b for b in r["bloqueados"] if b["id"] == "estrela_cadente")
     turtle = next(b for b in r["bloqueados"] if b["id"] == "turtle_trading")
-    assert est["aberto"] and est["custo"] == 20 and not turtle["aberto"] and turtle["liga_nome"] == "Platina" and turtle["custo"] == 250
+    assert est["aberto"] and est["custo"] == 1 and not turtle["aberto"] and turtle["liga_nome"] == "Platina" and turtle["custo"] == 1
     assert r["bloqueados"][0]["aberto"] and r["bloqueados"][0]["liga"] == 0                           # o que já dá para juntar vem primeiro
     assert cli.post("/setups/equipar", json={"id": "turtle_trading"}).status_code == 400            # ainda bloqueado
     assert cli.post("/setups/equipar", json={"id": "inventado"}).status_code == 400
@@ -700,14 +700,12 @@ def so_estrela_no_bronze(monkeypatch):
 def test_fragmentos_vao_para_o_que_a_liga_abre_e_completar_libera(so_estrela_no_bronze):
     d = SU.colecao_vazia()
     r = SU.dar_fragmentos(d, "s1", 4, 0, "bau_raro", AG)
-    assert r["id"] == "estrela_cadente" and r["frag"] == 4 and not r["liberou"]                        # no Bronze só a Estrela Cadente está aberta
-    r = SU.dar_fragmentos(d, "s2", 17, 0, "partida", AG)
-    assert r["liberou"] and "estrela_cadente" in d["itens"] and d["frag"]["estrela_cadente"] == 1     # 21 - 20: a sobra fica para o nível
+    assert r["id"] == "estrela_cadente" and r["liberou"] and d["frag"]["estrela_cadente"] == 3       # a 1ª carta libera; as outras 3 vão para o nível
     assert SU.tem(d, "estrela_cadente") and not SU.tem(d, "engolfo_alta")
     r = SU.dar_fragmentos(d, "s3", 2, 0, "partida", AG)
     assert r["id"] in ("estrela_cadente",) + SU.INICIAIS and not r["liberou"]                         # nada bloqueado aberto: vai para o nível
     ids = {SU.dar_fragmentos(d, f"p{k}", 1, 1, "partida", AG)["id"] for k in range(30)}
-    assert len(ids) >= 3 and ids <= {x for x in SU.LIGA_SETUP if SU.LIGA_SETUP[x] == 1}                 # Prata abre os raros dela
+    assert len(ids) >= 3
     assert SU.dar_fragmentos(SU.colecao_vazia(), "x", 3, 0, "p", AG) == SU.dar_fragmentos(SU.colecao_vazia(), "x", 3, 0, "p", AG)   # determinístico
     assert SU.dar_fragmentos(d, "z", 0, 0, "p", AG) is None
 
@@ -728,20 +726,17 @@ def test_api_bau_da_fragmentos_uma_vez_so_e_nao_mexe_nas_outras_recompensas(cli,
     r = cli.post("/loja/bau").json()
     assert r["cartas"] and all(c["tk"] and c["raridade"] for c in r["cartas"])                        # as cartas do baú continuam as mesmas
     f = r["fragmentos"]
-    assert f["id"] == "estrela_cadente" and f["n"] == SU.FRAG_BAU and f["nome"] and f["custo"] == 20
+    assert f["id"] == "estrela_cadente" and f["n"] == SU.FRAG_BAU and f["nome"] and f["liberou"]
     de_novo = cli.post("/loja/bau").json()
     assert "fragmentos" not in de_novo and "cartas" not in de_novo                                    # o mesmo baú não entrega duas vezes
 
 
-def test_api_juntar_todos_os_fragmentos_libera_com_aviso_no_sino(cli, monkeypatch, so_estrela_no_bronze):
+def test_api_carta_nova_libera_com_aviso_no_sino(cli, monkeypatch, so_estrela_no_bronze):
     import setups_dados as SD
     from test_api import EU
-    monkeypatch.setitem(SU.CUSTO_FRAG, "comum", 3)
-    assert SD.fragmentos_partida(EU, "p1", 0) is None                                                  # derrota não dá fragmento
-    a = SD.fragmentos_partida(EU, "p1", 1)
-    assert a["n"] == SU.FRAG_VITORIA and not a["liberou"] and SD.fragmentos_partida(EU, "p1", 1) is None   # a mesma partida não repete
-    b = SD.fragmentos_partida(EU, "p2", 0.5)
-    assert b["n"] == SU.FRAG_EMPATE and b["liberou"]
+    assert SD.fragmentos_partida(EU, "p1", 1) is None                                                  # a partida não dá cartas (a vitória dá o cofre)
+    r = SD.recompensa_bau(EU, "c1", "comum")
+    assert r["fragmentos"]["liberou"]
     assert "estrela_cadente" in [i["id"] for i in cli.get("/setups").json()["itens"]]
     avisos = [x for x in cli.get("/alertas").json()["itens"] if "LIBERADO" in x["titulo"]]
     assert len(avisos) == 1 and "Estrela" in avisos[0]["titulo"]
@@ -1149,10 +1144,12 @@ def test_nivel_sobe_com_fragmentos_extras():
     for s in SU.catalogo():
         if s["id"] not in SU.INICIAIS:
             doc["itens"][s["id"]] = {"desde": None, "origem": "teste"}
-    assert SU.nivel(doc, "martelo") == 1 and SU.custo_nivel("martelo", 1) == 20 and SU.custo_nivel("martelo", 5) is None
+    assert SU.nivel(doc, "martelo") == 1 and SU.custo_nivel("martelo", 1) == 4 and SU.custo_nivel("martelo", 5) is None
     subiu = False
     for i in range(200):
         r = SU.dar_fragmentos(doc, f"s{i}", 5, 5, "bau", "2026-01-01T00:00:00")
+        if r is None:                                                    # tudo no nível máximo
+            break
         assert r["dono"] and not r["liberou"]
         subiu |= r["subiu_nivel"]
     assert subiu and any(SU.nivel(doc, x) > 1 for x in doc["nv"])

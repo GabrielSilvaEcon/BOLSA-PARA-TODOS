@@ -251,7 +251,7 @@ class CartaNova extends StatelessWidget {
             SizedBox(width: 9 * k),
             Expanded(
               child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text('Fragmentos', textAlign: TextAlign.center, style: TextStyle(fontSize: 12 * k, fontWeight: FontWeight.w900, color: const Color(0xFFE3E8FF))),
+                Text('Cartas', textAlign: TextAlign.center, style: TextStyle(fontSize: 12 * k, fontWeight: FontWeight.w900, color: const Color(0xFFE3E8FF))),
                 SizedBox(height: 3 * k),
                 Stack(alignment: Alignment.center, children: [
                   ClipRRect(

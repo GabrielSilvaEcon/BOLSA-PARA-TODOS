@@ -280,7 +280,7 @@ class _TutorialBattleTelaState extends State<TutorialBattleTela> {
     setState(() => _abrindo = true);
     try {
       final r = await widget.api.post('/ticker/tutorial/bau');
-      final cartas = (r['cartas'] as List? ?? []).cast<Map>().map((m) => m.cast<String, dynamic>()).toList();
+      final cartas = (r['fragmentos'] as List? ?? []).cast<Map>().map((m) => m.cast<String, dynamic>()).toList();
       if (!mounted) return;
       await revelarCartas(context, cartas, titulo: 'Baú Iniciante aberto!');
       final st = r['setup']; // brinde: a carta do setup básico

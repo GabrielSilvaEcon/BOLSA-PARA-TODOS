@@ -14,7 +14,7 @@ const _nomeNivel = {'bronze': 'Bronze', 'prata': 'Prata', 'ouro': 'Ouro'};
 
 String rotuloPremio(Map p) => switch (p['tipo']) {
       'ts' => 'T\$ ${p['valor']}',
-      'fragmentos' => '🧩 ${p['valor']}',
+      'fragmentos' => '🃏 ${p['valor']}',
       _ => '🎁',
     };
 

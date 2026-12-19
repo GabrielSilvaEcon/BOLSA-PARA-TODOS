@@ -53,12 +53,12 @@ void main() {
     await t.pumpWidget(MaterialApp(home: ClaDoacoes(api: api, clanId: 'c1', nomes: const {'ana@x': 'Ana'})));
     await t.pump(const Duration(seconds: 1));
     expect(find.text('Ana pede'), findsOneWidget);
-    expect(find.text('Você tem 3 fragmentos desta carta'), findsOneWidget);
+    expect(find.text('Você tem 3 cópias desta carta'), findsOneWidget);
     await t.tap(find.byKey(const Key('doar_p1')));
     await t.pump(const Duration(seconds: 1));
     expect(api.chamadas.single, '/clas/c1/doar {para: ana@x, pedido: p1}');
     expect(find.text('Doados hoje: 1/20'), findsOneWidget);
-    expect(find.text('Você tem 2 fragmentos desta carta'), findsOneWidget);
+    expect(find.text('Você tem 2 cópias desta carta'), findsOneWidget);
 
     await t.tap(find.byKey(const Key('pedir_frag')));
     await t.pump(const Duration(seconds: 1));
