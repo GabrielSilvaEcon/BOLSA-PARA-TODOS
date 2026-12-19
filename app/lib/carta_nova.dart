@@ -164,11 +164,15 @@ class CartaNova extends StatelessWidget {
           borderRadius: BorderRadius.circular(10 * k),
           child: Stack(children: [
             Positioned.fill(child: CustomPaint(painter: _FundoArte())),
+            // arte desenhada da carta, quando existe; senão, o desenho das velas
             Positioned.fill(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(14 * k, 30 * k, 8 * k, 6 * k),
-                child: CustomPaint(painter: IlustracaoSetup('${setup['id']}', _hex(cores['principal'], const Color(0xFF4DA3FF)), _hex(cores['brilho'], const Color(0xFFFFD76A)), brilhoVelas: true)),
-              ),
+              child: Image.asset('assets/cartas/arte_${setup['id']}.webp',
+                  key: Key('arte_carta_${setup['id']}'),
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Padding(
+                        padding: EdgeInsets.fromLTRB(14 * k, 30 * k, 8 * k, 6 * k),
+                        child: CustomPaint(painter: IlustracaoSetup('${setup['id']}', _hex(cores['principal'], const Color(0xFF4DA3FF)), _hex(cores['brilho'], const Color(0xFFFFD76A)), brilhoVelas: true)),
+                      )),
             ),
           ]),
         )),
@@ -184,13 +188,13 @@ class CartaNova extends StatelessWidget {
         // moldura nova (arte): azul e dourada, por cima do fundo e da janela; a faixa do nome passa por cima dela
         Positioned.fill(child: IgnorePointer(child: Image.asset('assets/cartas/moldura_setup.webp', fit: BoxFit.fill, errorBuilder: (_, __, ___) => const SizedBox()))),
         // faixa roxa com o nome
-        em(6, 226, 294, 278, CustomPaint(
-          painter: _Faixa(k),
-          child: Padding(
+        em(6, 226, 294, 278, Stack(fit: StackFit.expand, children: [
+          Image.asset('assets/cartas/faixa_nome.webp', fit: BoxFit.fill, errorBuilder: (_, __, ___) => CustomPaint(painter: _Faixa(k))),
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 26 * k, vertical: 6 * k),
             child: FittedBox(fit: BoxFit.scaleDown, child: _Contornado('${setup['nome']}', 27 * k)),
           ),
-        )),
+        ])),
         if (compacta) ...[
           // carta pequena: só o tipo e o sentido, em letra grande
           em(36, 290, 264, 410, Column(mainAxisAlignment: MainAxisAlignment.center, children: [
