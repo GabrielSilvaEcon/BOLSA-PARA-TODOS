@@ -86,7 +86,7 @@ class DsHome {
   double get topoPalco => topoCofres - Ds.e8;
 
   /// atalhos laterais (Cenário, Carteira): todos do mesmo tamanho, numa coluna com 12 entre eles
-  double get atalho => (w * 0.145).clamp(52.0, 100.0);
+  double get atalho => (w * 0.19).clamp(60.0, 120.0);
 
   /// cartão do jogador e botões do canto
   double get larguraCartao => util * 0.62;
