@@ -1,0 +1,52 @@
+import 'dart:io';
+import 'dart:ui' show ImageByteFormat;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tickerhunters/resultado_partida.dart';
+
+void main() {
+  final dir = Platform.environment['RES_FOTO'];
+  for (final estado in ['vitoria', 'derrota']) {
+    testWidgets('foto do resultado $estado', (t) async {
+      if (dir == null) return;
+      final r = FontLoader('Roboto')..addFont(rootBundle.load('assets/fonts/Nunito-SemiBold.ttf'));
+      await r.load();
+      for (final f in ['Baloo2-ExtraBold', 'Baloo2-Bold']) {
+        final l = FontLoader('Baloo2')..addFont(rootBundle.load('assets/fonts/$f.ttf'));
+        await l.load();
+      }
+      t.view.physicalSize = const Size(1125, 3300);
+      t.view.devicePixelRatio = 3;
+      final v = estado == 'vitoria';
+      final velas = [for (var i = 0; i < 40; i++) {'o': 30.0 + i * 0.1, 'h': 30.5 + i * 0.1, 'l': 29.8 + i * 0.1, 'c': 30.2 + i * 0.1, 't': 'x'}];
+      final fim = {
+        'resultado': {'pontos': v ? 50.0 : 30.0, 'fin': {'pnl': v ? 42.8 : -18.5, 'pct_aposta': 12.5, 'bonus_cartas': [{'setup': 'a', 'nome': 'A', 'nivel': 2, 'pct': 2, 'pnl': 5, 'extra': 1.2}]}},
+        'revelado': {'ticker': 'PETR4', 'nome': 'Petrobras', 'de': '05/01', 'ate': '06/01', 'tf_nome': '15 min'},
+        'placar': [
+          {'rotulo': 'Você', 'voce': true, 'pos': 1, 'pontos': v ? 50.0 : 30.0},
+          {'rotulo': 'Lucas_B3', 'voce': false, 'pos': 2, 'pontos': v ? 30.0 : 50.0},
+        ],
+        'xp': {'xp': 40},
+        'trofeus': {'delta': v ? 30 : -18, 't': 1150, 'divisao': 'Ouro', 'resultado': estado, if (v) 'cofre': 'raro', 'passe': {'pts': 10},
+          'dv': {'id': 'ouro', 'nome': 'Ouro', 'cor': '#F2B84B', 'nivel': 2, 'pct': 0.6, 'min': 1000, 'falta': 650, 'prox': {'nome': 'Platina', 'min': 1800}}},
+        'mentor': {'notas': [{'nome': 'Leitura de tendência', 'valor': 82}, {'nome': 'Momento da entrada', 'valor': 74}, {'nome': 'Gestão de risco', 'valor': 90}]},
+      };
+      final tela = {'candles': velas, 'revelados': 20, 'mesa': {'operacoes': [{'direcao': 'alta', 'q': 10, 'val': 68.0}, {'direcao': 'baixa', 'q': 10, 'val': 20.0}, {'direcao': 'alta', 'q': 10, 'val': -15.0}]}};
+      final k = GlobalKey();
+      await t.runAsync(() async {
+        await t.pumpWidget(RepaintBoundary(key: k, child: MaterialApp(debugShowCheckedModeBanner: false, home: ResultadoPartidaTela(r: ResultadoPartida.de(fim, tela), continuar: () {}, fim: fim, tela: tela, jogarNovamente: () {}, voltarAoMenu: () {}))));
+        for (var i = 0; i < 12; i++) { await Future.delayed(const Duration(milliseconds: 250)); await t.pump(const Duration(milliseconds: 250)); }
+        for (final e in find.byType(Image).evaluate()) { await precacheImage((e.widget as Image).image, e); }
+        for (final e in find.byType(Container).evaluate()) {
+          final d = (e.widget as Container).decoration;
+          if (d is BoxDecoration && d.image != null) await precacheImage(d.image!.image, e);
+        }
+        await t.pump(const Duration(milliseconds: 300));
+        final img = await (k.currentContext!.findRenderObject() as dynamic).toImage(pixelRatio: 2.0);
+        final png = await img.toByteData(format: ImageByteFormat.png);
+        File('$dir/res_$estado.png').writeAsBytesSync(png!.buffer.asUint8List());
+      });
+    });
+  }
+}
