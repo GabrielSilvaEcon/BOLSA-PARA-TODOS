@@ -146,7 +146,7 @@ void main() {
       expect(find.byKey(Key('cofre_$i')), findsOneWidget);
     }
     expect(find.text('BATALHAR'), findsOneWidget);
-    expect(find.text('Semana'), findsOneWidget);
+    expect(find.text('Semana'), findsNothing); // o resumo da semana fica no menu Mais
     // de cima para baixo: atalhos, BATALHAR e, embaixo, os cofres
     final cofre = t.getRect(find.byKey(const Key('cofre_0')));
     final batalha = t.getRect(find.byKey(const Key('home_batalhar')));
