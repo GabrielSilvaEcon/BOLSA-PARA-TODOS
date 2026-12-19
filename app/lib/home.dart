@@ -186,14 +186,13 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     final topoLiga = topo + Ds.e8 + _altTopo + altLiga * 0.42;   // o troféu sai por cima da faixa
     final fimLiga = topoLiga + altLiga + 16 + Ds.e8;
     // atalhos laterais: no máximo do tamanho que cabe entre a liga e o BATALHAR (4 de cada lado sem encostar na liga)
-    final nLat = _home?['semana'] is Map ? 4 : 3;
+    const nLat = 3;
     final at = math.min(g.atalho * 0.92, (topoBat - Ds.e16 - fimLiga - (nLat - 1) * Ds.e8) / nLat);
     // atalhos laterais: empilhados de baixo para cima a partir do palco (o de baixo é o último da lista)
     double yLat(int i, int n) => topoBat - Ds.e16 - (n - i) * at - (n - 1 - i) * Ds.e8;
     final esquerda = <Widget>[
       TourAlvo(id: 'home_treino', child: _lateral('assets/home2/treino.webp', 'Treino', () => abrirEscola(context, widget.api))),
       KeyedSubtree(key: const Key('home_cla'), child: _lateral('assets/home2/cla.webp', claLiberado(_nivelAtual) ? 'Clã' : 'Clã 🔒', _tocarCla)),
-      if (_home?['semana'] is Map) _lateral('assets/home2/semana.webp', 'Semana', () => abrirResumoSemana(context, _home!['semana'] as Map)),
       KeyedSubtree(key: const Key('home_deck'), child: _lateral('assets/home2/deck.webp', 'Deck', () => abrirAba(5))),
     ];
     final direita = <Widget>[
@@ -647,16 +646,18 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
           Positioned.fill(child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 4, sigmaY: 4), child: GestureDetector(onTap: () => Navigator.of(ctx).pop()))),
           Positioned(
             right: math.max(10, direita - 6),
-            top: alvo.bottom + 2,
+            top: alvo.center.dy < MediaQuery.sizeOf(ctx).height / 2 ? alvo.bottom + 2 : null,
+            bottom: alvo.center.dy < MediaQuery.sizeOf(ctx).height / 2 ? null : MediaQuery.sizeOf(ctx).height - alvo.top + 2,
             width: larg,
             child: Material(
               type: MaterialType.transparency,
               child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 // a pontinha do balão, apontando para o botão Mais
-                Padding(
-                  padding: EdgeInsets.only(right: alvo.width / 2 - 8),
-                  child: CustomPaint(size: const Size(24, 12), painter: _Ponta()),
-                ),
+                if (alvo.center.dy < MediaQuery.sizeOf(ctx).height / 2)
+                  Padding(
+                    padding: EdgeInsets.only(right: alvo.width / 2 - 8),
+                    child: CustomPaint(size: const Size(24, 12), painter: _Ponta()),
+                  ),
                 Container(
                   padding: const EdgeInsets.fromLTRB(10, 10, 10, 3),
                   decoration: ShapeDecoration(
@@ -665,7 +666,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
                     shadows: const [BoxShadow(color: Color(0xAA3FA2FF), blurRadius: 20)],
                   ),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    item('passe', Icons.workspace_premium_rounded, const Color(0xFFFFC83C), 'Ticker Pass'),
+                    if (_home?['semana'] is Map) item('semana', Icons.calendar_month_rounded, const Color(0xFFFFC83C), 'Resumo da semana'),
                     item('setups', Icons.settings_rounded, const Color(0xFF3FC8FF), 'Editar Setups'),
                     if (_home?['saldo_trade'] is num) item('ponte', Icons.account_balance_wallet_rounded, const Color(0xFF2BD26E), 'Trazer da Carteira'),
                     item('mensagens', Icons.chat_rounded, const Color(0xFF5CD6FF), 'Mensagens', aviso: _nMensagens),
@@ -680,8 +681,8 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     );
     if (!mounted || escolha == null) return;
     switch (escolha) {
-      case 'passe':
-        await _abrir(PasseTela(api: widget.api));
+      case 'semana':
+        abrirResumoSemana(context, _home!['semana'] as Map);
       case 'setups':
         await escolherSetups(context, widget.api);   // o mesmo pop-up de cartas do "Adicionar setups"
       case 'ponte':
