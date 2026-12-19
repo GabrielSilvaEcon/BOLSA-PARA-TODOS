@@ -218,3 +218,19 @@ def test_reta_final_so_conta_o_que_aconteceu_nos_ultimos_30s():
     dentro = {"direcao": "baixa", "entrada": 130.0, "saida": 132.0, "i_entrada": s + 2, "i_saida": s + 5, "q": 10}  # prejuízo também conta
     rf = TB.reta_final_pnl([antes, cruza, dentro], velas, n)
     assert rf == (135.0 - velas[s - 1]["c"]) * 10 + (-(132.0 - 130.0) * 10)
+
+
+def test_cenario_guardado_com_replay_antigo_mais_longo_e_encurtado_e_continua_valendo():
+    """A Rápida passou de 56 para 36 candles de replay: os gráficos reais já guardados (56) continuam servindo, cortados no começo."""
+    import trader_dados as TD2
+    import trader_battle as TB2
+    c = TD2.demo_corrida("rapida", 5)
+    na, k = c["n_analise"], 3
+    extra = 20
+    velho = {**c, "demo": False, "velas_t": c["velas_t"] + [f"extra{i}" for i in range(extra)],
+             "grupo": c["grupo"] + [36 + i // k for i in range(extra * k)],
+             "candles": c["candles"] + [c["candles"][-1]] * (extra * k)}
+    assert not TB2.validar_cenario(velho)[0]
+    novo = TD2.encurtar_corrida(velho)
+    assert TB2.validar_cenario(novo)[0]
+    assert len(novo["velas_t"]) == 36 and novo["candles"] == velho["candles"][:na + len(novo["grupo"])]

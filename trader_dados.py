@@ -264,9 +264,27 @@ def carregar_corrida(formato: str, cid: str, banco=None) -> dict | None:
         c = _banco(banco).cfg_ler(CHAVE_CEN_CORRIDA.format(formato=formato, id=cid))
     except Exception:
         return None
+    if c:
+        c = encurtar_corrida(c)
     if not c or not TB.validar_cenario(c)[0] or c.get("demo") or c.get("corrida") != formato:
         return None
     return c
+
+
+def encurtar_corrida(c: dict) -> dict:
+    """Cenário guardado com mais candles de replay do que a duração pede hoje (ex.: a Rápida passou de 56 para 36):
+    usa só o começo, sem inventar nada. Os candles reais continuam os mesmos, só a partida acaba antes."""
+    sp = TB.spec_corrida(c.get("corrida")) if isinstance(c, dict) else None
+    g, vt = c.get("grupo"), c.get("velas_t")
+    if not sp or not isinstance(g, list) or not isinstance(vt, list) or len(vt) <= sp["n_replay"]:
+        return c
+    n = sp["n_replay"]
+    g2 = [x for x in g if isinstance(x, int) and x < n]
+    try:
+        na = int(c["n_analise"])
+    except (KeyError, TypeError, ValueError):
+        return c
+    return {**c, "grupo": g2, "velas_t": vt[:n], "candles": list(c.get("candles") or [])[:na + len(g2)]}
 
 
 def _item(c: dict) -> dict:
