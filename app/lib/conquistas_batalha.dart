@@ -11,7 +11,11 @@ Future<void> abrirConquistasBatalha(BuildContext context, Api api) =>
 
 const _corNivel = {'bronze': Color(0xFFE0803A), 'prata': Color(0xFFC0C7D4), 'ouro': Color(0xFFF2B84B)};
 /// Arte de cada medalha (prateada; o app pinta de bronze ou ouro). Sem arte ainda: o emoji.
-const _arteMedalha = {'vitorias': 'assets/conquistas/medalha_vencedor.webp'};
+const _arteMedalha = {
+  'vitorias': 'assets/conquistas/medalha_vencedor.webp',
+  'liga': 'assets/conquistas/medalha_escalador.webp',
+  'dias': 'assets/conquistas/medalha_assiduo.webp',
+};
 const _tinta = {'bronze': Color(0xFFE6A46A), 'prata': Color(0xFFFFFFFF), 'ouro': Color(0xFFFFD24A)};
 
 /// A medalha desenhada (com a cor do nível) ou o emoji, se ela ainda não tem arte.
