@@ -145,14 +145,14 @@ void main() {
     for (var i = 0; i < 4; i++) {
       expect(find.byKey(Key('cofre_$i')), findsOneWidget);
     }
-    expect(find.text('BATALHA'), findsOneWidget);
+    expect(find.text('BATALHAR'), findsOneWidget);
     expect(find.text('Semana'), findsOneWidget);
-    // os cofres ficam entre o palco e os botões
+    // de cima para baixo: atalhos, BATALHAR e, embaixo, os cofres
     final cofre = t.getRect(find.byKey(const Key('cofre_0')));
-    final batalha = t.getRect(find.text('BATALHA'));
+    final batalha = t.getRect(find.byKey(const Key('home_batalhar')));
     final deck = t.getRect(find.byKey(const Key('home_deck')));
-    expect(cofre.bottom, lessThan(batalha.top));
-    expect(deck.bottom, lessThan(cofre.top));
+    expect(batalha.bottom, lessThan(cofre.top));
+    expect(deck.bottom, lessThan(batalha.top));
     await _fotografar(t, 'home');
     await _limpar(t);
   });
