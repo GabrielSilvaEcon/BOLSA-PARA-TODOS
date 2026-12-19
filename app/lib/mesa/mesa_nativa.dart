@@ -654,7 +654,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         width: w,
         height: h,
         child: Stack(children: [
-          Positioned.fill(child: Image.asset('assets/mesa/faixa_placar.webp', fit: BoxFit.fill, errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF0E1438)))),
+          Positioned.fill(child: Image.asset('assets/batalha/faixa_placar.webp', fit: BoxFit.fill, errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF0E1438)))),
           lado(const Key('mesa_topo_voce'), true, _alvo('esc_saldo', Row(children: [
             slot(cVoce['avatar_img']),
             textos('${cVoce['nome'] ?? 'Você'}', eu != null && multi ? '${eu['txt'] ?? ''}' : moeda(acum, sinal: true), eu != null && multi ? _corPlacar('${eu['cor']}') : (acum > 0 ? _verde : (acum < 0 ? _verm : Colors.white70)), true),
@@ -1182,7 +1182,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
               child: Container(
                 height: 54,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(image: DecorationImage(image: AssetImage('assets/mesa/$arq.webp'), fit: BoxFit.fill)),
+                decoration: BoxDecoration(image: DecorationImage(image: AssetImage('assets/batalha/$arq.webp'), fit: BoxFit.fill)),
                 child: filho,
               ),
             ),
@@ -1263,7 +1263,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
                 child: GestureDetector(
                   key: const Key('mesa_emotes'),
                   onTap: () => _envia('emotes'),
-                  child: Container(width: 46, height: 46, decoration: const BoxDecoration(image: DecorationImage(image: AssetImage('assets/mesa/btn_emote.webp'), fit: BoxFit.contain))),
+                  child: Container(width: 46, height: 46, decoration: const BoxDecoration(image: DecorationImage(image: AssetImage('assets/batalha/btn_emote.webp'), fit: BoxFit.contain))),
                 ),
               ),
             ),
