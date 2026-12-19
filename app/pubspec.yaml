@@ -85,6 +85,8 @@ flutter:
     - assets/notif/
     - assets/noticias/
     - assets/resultado/
+    - assets/conquistas/
+    - assets/molduras/
     - assets/nav/
     - assets/som/
     - assets/emotes/

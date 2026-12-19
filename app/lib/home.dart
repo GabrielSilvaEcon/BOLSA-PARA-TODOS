@@ -184,14 +184,14 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     final at = g.atalho;
     double yLat(int i, int n) => g.topoCofres - Ds.e16 - (n - i) * at - (n - 1 - i) * Ds.e8;
     final esquerda = <Widget>[
-      TourAlvo(id: 'home_treino', child: _lateral('assets/home2/livro.webp', 'Treino', () => abrirEscola(context, widget.api))),
+      TourAlvo(id: 'home_treino', child: _lateral('assets/home2/treino.webp', 'Treino', () => abrirEscola(context, widget.api))),
       if (_home?['semana'] is Map) _lateral('assets/home2/semana.webp', 'Semana', () => abrirResumoSemana(context, _home!['semana'] as Map)),
       KeyedSubtree(key: const Key('home_conquistas'), child: _lateral('assets/home/ic_trofeu.webp', 'Conquistas', () => abrirConquistasBatalha(context, widget.api))),
       KeyedSubtree(key: const Key('home_deck'), child: _lateral('assets/home2/deck.webp', 'Deck', () => abrirAba(5))),
     ];
     final direita = <Widget>[
       KeyedSubtree(key: _chaveMais, child: _lateral('assets/home2/mais.webp', 'Mais', _mais, aviso: _nMensagens)),
-      KeyedSubtree(key: const Key('home_cla'), child: _lateral('assets/cla/kit_icone_escudo.webp', claLiberado(_nivelAtual) ? 'Clã' : 'Clã 🔒', _tocarCla)),
+      KeyedSubtree(key: const Key('home_cla'), child: _lateral('assets/home2/cla.webp', claLiberado(_nivelAtual) ? 'Clã' : 'Clã 🔒', _tocarCla)),
       KeyedSubtree(key: const Key('home_liga_atalho'), child: _lateral('assets/home2/liga.webp', 'Liga', _divisoes)),
     ];
     final ga = g.util;
@@ -275,14 +275,14 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xFF2E5FB0), width: 1.6)),
               shadows: const [BoxShadow(color: Color(0x66000000), blurRadius: 10, offset: Offset(0, 3))],
             ),
-            padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
+            padding: const EdgeInsets.fromLTRB(5, 5, 5, 4),
             child: Column(children: [
               Expanded(
                   child: simbolo != null
                       ? FittedBox(child: Icon(simbolo, color: const Color(0xFFFFC93C), shadows: const [Shadow(color: Color(0xAAFFC93C), blurRadius: 10)]))
                       : icone.startsWith('emoji:') ? FittedBox(child: Text(icone.substring(6), style: const TextStyle(fontSize: 40))) : Image.asset(icone, fit: BoxFit.contain)),
               const SizedBox(height: 3),
-              FittedBox(fit: BoxFit.scaleDown, child: Text(rotulo, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white))),
+              FittedBox(fit: BoxFit.scaleDown, child: Text(rotulo, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white))),
             ]),
           )),
           if (aviso > 0)
