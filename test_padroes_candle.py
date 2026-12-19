@@ -179,3 +179,8 @@ def test_regiao_marcada_nao_muda_o_resultado():
 def test_sem_o_padrao_nao_ativa():
     assert SU.detectar("martelo", FUNDO, []) is None
     assert SU.detectar("estrela_cadente", FUNDO + [martelo()], []) is None
+
+
+@pytest.fixture(autouse=True)
+def _ritmo_4s(monkeypatch):
+    monkeypatch.setattr(TB, "SEG_POR_CANDLE", 4.0)                  # estes testes usam DT = 4 s por candle

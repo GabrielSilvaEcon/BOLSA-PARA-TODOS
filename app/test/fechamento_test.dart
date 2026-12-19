@@ -14,14 +14,14 @@ void main() {
     expect(find.byKey(const Key('aviso_fechamento')), findsNothing);
     a.atualizar(tela(60));
     await t.pump();
-    expect(find.text('60 SEGUNDOS\nPARA O FECHAMENTO'), findsOneWidget);
+    expect(find.byKey(const Key('aviso_fechamento')), findsNothing); // sem aviso de 60 s
     await t.pump(const Duration(seconds: 3));
     expect(find.byKey(const Key('aviso_fechamento')), findsNothing);
     expect(find.byKey(const Key('selo_leilao')), findsNothing);
     a.atualizar(tela(31));
     a.atualizar(tela(30));
     await t.pump();
-    expect(find.text('30 SEGUNDOS\nLEILÃO DE FECHAMENTO'), findsOneWidget);
+    expect(find.text('RETA FINAL\nLUCRO 2X NO PLACAR'), findsOneWidget);
     expect(find.byKey(const Key('selo_leilao')), findsOneWidget);
     await t.pump(const Duration(seconds: 3));
     // pausa do setup: nada de contagem

@@ -337,7 +337,8 @@ def test_bau_sem_chance_nao_traz_setup_e_a_raridade_segue_os_pesos_do_proprio_ba
 
 # ====================================================================================== ativação ao vivo (sobre o estado da partida)
 @pytest.fixture
-def jogo():
+def jogo(monkeypatch):
+    monkeypatch.setattr(TB, "SEG_POR_CANDLE", 4.0)                                         # estes testes cobrem os setups no ritmo de 4 s por candle
     cen = TD.demo_corrida("rapida", 11)
     sp = TB.CORRIDAS["rapida"]
     jogs = [A, B]

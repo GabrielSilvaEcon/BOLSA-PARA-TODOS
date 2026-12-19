@@ -118,13 +118,12 @@ def test_janela_nos_limites_de_inicio_e_encerramento(db):
     a, b, bid = guerra_aceita()
     W.avancar(bid, SAB)
     dur = W.tempo_do_grafico_s("rapida")
-    assert dur == 120 + 56 * 4.0                                                # análise + replay do motor
+    assert dur == TB.T_ANALISE_S + TB.CORRIDAS["rapida"]["n_replay"] * TB.SEG_POR_CANDLE                                                # análise + replay do motor
     ultimo_ok = J["domingo"] - timedelta(seconds=dur + 30)                      # margem de 30 s
     W.proxima_partida(bid, "u00@x", ultimo_ok)                                  # exatamente no limite: aceito
     with pytest.raises(S.ErroCla, match="Não há mais tempo"):
         W.proxima_partida(bid, "u01@x", ultimo_ok + timedelta(seconds=1))      # 1 s depois: recusado
     assert not banco._selecionar("clan_battle_matches", {"battle_id": bid, "email": "u01@x"}, ["id"])                   # recusa não reserva gráfico
-    import trader_battle as TB
     pk = banco._selecionar("clan_battle_matches", {"battle_id": bid, "email": "u00@x"}, None)[0]
     W.registrar_partida(pk["id"], "u00@x", "p1")
     p = {"id": "p1", "guerra": pk["id"], "resultados": {TB._chave(1, "u00@x"): {"fin": {"pnl": 50.0, "n_ops": 1, "ops": [{"pnl": 50.0}]}}}}

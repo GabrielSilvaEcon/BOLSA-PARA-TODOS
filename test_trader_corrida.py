@@ -106,7 +106,7 @@ def _fim_com(trades_fn, est=None):
 def test_placar_da_partida_e_o_lucro_com_o_bonus_das_linhas():
     r = _fim_com(lambda p, cen: TB.registrar_acao(p, cen, "eu@x.com", {"aid": "a", "tipo": "mercado", "direcao": "alta", "q": 200}, 1002.1))
     b = 5.0 if r["bonus"]["direcao_ok"] else 0.0                                        # sem linhas: só o bônus da direção certa
-    assert r["pontos"] == r["fin"]["pnl"] and r["fin"]["bonus_pct"] == b and r["fin"]["pnl"] == TL.aplicar_bonus(r["fin"]["pnl_bruto"], b)
+    assert r["pontos"] == round(r["fin"]["pnl"] + r["reta_final"]["pnl"], 2) and r["fin"]["bonus_pct"] == b and r["fin"]["pnl"] == TL.aplicar_bonus(r["fin"]["pnl_bruto"], b)
     assert 0 <= r["qualidade_nota"] <= 100
 
 
@@ -207,3 +207,14 @@ def test_trava_ocupada_no_fim_o_t_entra_na_proxima_leitura():
             assert TCA.liquidar(p) == 0                                  # e nunca duas vezes
         finally:
             WG.trava, TCA.lancar_trade = orig_trava, orig_lancar
+
+
+def test_reta_final_so_conta_o_que_aconteceu_nos_ultimos_30s():
+    n = 36
+    s = n - int(round(TB.RETA_FINAL_S / TB.SEG_POR_CANDLE))                 # 12 candles finais
+    velas = [{"c": 100.0 + i} for i in range(n)]
+    antes = {"direcao": "alta", "entrada": 100.0, "saida": 110.0, "i_entrada": 0, "i_saida": s - 2, "q": 10}       # fechou antes: nada
+    cruza = {"direcao": "alta", "entrada": 100.0, "saida": 135.0, "i_entrada": 0, "i_saida": n - 1, "q": 10}       # só o trecho final
+    dentro = {"direcao": "baixa", "entrada": 130.0, "saida": 132.0, "i_entrada": s + 2, "i_saida": s + 5, "q": 10}  # prejuízo também conta
+    rf = TB.reta_final_pnl([antes, cruza, dentro], velas, n)
+    assert rf == (135.0 - velas[s - 1]["c"]) * 10 + (-(132.0 - 130.0) * 10)

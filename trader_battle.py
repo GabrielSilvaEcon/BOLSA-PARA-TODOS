@@ -28,7 +28,7 @@ from datetime import datetime
 
 RODADAS = 10
 MIN_CENARIOS_REAIS = 3                     # abaixo disso a central avisa "modo demonstração" (não depende do número de rodadas)
-T_ANALISE_S = 120
+T_ANALISE_S = 30
 T_REPLAY_S = 30                            # duração do replay: tempo suficiente para acompanhar a operação e encerrá-la quando quiser
 ESPERA_ENTRADA = 0.25                      # fração do replay em que a ordem limite espera o preço tocar a entrada; depois disso entra a mercado
                                            # (0 = sempre a mercado no 1º candle). Assim a operação SEMPRE acontece, tocando ou não o preço de entrada.
@@ -46,7 +46,7 @@ TIMEFRAMES = {"15m": {"nome": "15 minutos", "n_analise": 120, "na_aceitos": (120
 # CANDLE SE FORMANDO (etapa D): o replay guarda os candles MENORES reais (`sub`) e cada um é um passo da partida. O candle do gráfico é a soma
 # dos passos já revelados (abertura do 1º, máxima e mínima de todos, fechamento do último): ele cresce na tela exatamente como aconteceu.
 # A simulação (ordens, stop, alvo, taxa) roda passo a passo nesses preços reais; nada entre dois passos é inventado.
-CORRIDAS = {"rapida": {"tf": "15m", "sub": "5m", "k": 3, "n_analise": 300, "n_replay": 56},         # 56 × 15 min = 2 pregões · 3 passos por candle
+CORRIDAS = {"rapida": {"tf": "15m", "sub": "5m", "k": 3, "n_analise": 300, "n_replay": 36},         # 36 × 15 min ≈ 1 pregão · 3 passos por candle · 90 s de replay
             "intermediaria": {"tf": "1h", "sub": "5m", "k": 12, "n_analise": 300, "n_replay": 56},  # 56 × 1 h ≈ 8 pregões · 12 passos por candle
             "longa": {"tf": "1d", "sub": "1h", "k": 7, "n_analise": 300, "n_replay": 80}}           # 80 dias ≈ 4 meses · ~7 passos (horas do pregão)
 ROTULO_CORRIDA = {"rapida": "Rápida", "intermediaria": "Intermediária", "longa": "Longa"}
@@ -61,7 +61,27 @@ T_ESTRATEGIA_VIVO_S = 30.0
 
 def spec_corrida(nome):
     return CORRIDAS.get(nome) or CORRIDAS_VIVO.get(nome)
-SEG_POR_CANDLE = 4.0
+SEG_POR_CANDLE = 2.5
+# RETA FINAL: o resultado dos últimos 30 s do replay vale 2x NO PLACAR DA BATALHA (troféus/vencedor). O dinheiro (Carteira) e o ranking
+# continuam com o lucro real da operação, sem esse 2x. Preços, stop e alvo não mudam.
+RETA_FINAL_S = 30.0
+RETA_FINAL_MULT = 2.0
+
+
+def reta_final_pnl(trades: list[dict], candles_replay: list[dict], n_velas: int) -> float:
+    """Lucro/prejuízo (T$) que aconteceu dentro da Reta Final (últimos RETA_FINAL_S do replay), operação por operação.
+    Operação aberta antes da Reta Final conta só o movimento a partir do fechamento do candle anterior a ela. Índices em candles do gráfico."""
+    s = max(0, n_velas - int(round(RETA_FINAL_S / SEG_POR_CANDLE)))
+    if s <= 0 or not trades:
+        return 0.0
+    ref_s = float(candles_replay[s - 1]["c"])
+    tot = 0.0
+    for t in trades:
+        if t["i_saida"] < s or "q" not in t:
+            continue
+        ref = float(t["entrada"]) if t["i_entrada"] >= s else ref_s
+        tot += _lado(t["direcao"]) * (float(t["saida"]) - ref) * float(t["q"])
+    return round(tot, 2)
 JOGADORES_MIN, JOGADORES_MAX = 1, 4          # nesta etapa joga 1; a estrutura já aceita 2 a 4
 DIRECOES = ("alta", "baixa", "lateral")
 ESTRATEGIAS = ("continuacao", "reversao", "rompimento", "aguardar")
@@ -1832,6 +1852,10 @@ def _fechar_rodada_mesa(p: dict, cenario: dict) -> None:
             res = avaliar_corrida(cen_r, p["estrategias"][k], sim["trades"], fin if fin is not None else {"pnl": 0.0}, bool(cfg_de(p).get("vivo")))
             if fin is not None and p.get("setups"):
                 _bonus_das_cartas(p, j, sim["trades"], fin, res)
+            if fin is not None and not cfg_de(p).get("vivo"):               # Reta Final: só o placar ganha o extra; `fin` (dinheiro/ranking) fica real
+                rf = reta_final_pnl(sim["trades"], cen_r["candles"][cen_r["n_analise"]:], int(cfg_de(p).get("n_velas") or len(cen_r["candles"]) - cen_r["n_analise"]))
+                res["reta_final"] = {"pnl": rf, "mult": RETA_FINAL_MULT}
+                res["pontos"] = round(float(res["pontos"]) + (RETA_FINAL_MULT - 1) * rf, 2)
             res["fin"] = fin
             res["qtd"] = True
             res["relatorio"] = TQ.relatorio(sim)
