@@ -85,7 +85,7 @@ class _ClaDoacoesState extends State<ClaDoacoes> {
               padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
               child: Text('Qual carta você quer subir?', style: TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white)),
             ),
-            const Text('O clã doa fragmentos dela para você.', style: TextStyle(color: ClaCores.texto2)),
+            const Text('O clã doa cópias dela para você.', style: TextStyle(color: ClaCores.texto2)),
             const SizedBox(height: 8),
             Expanded(
               child: cartas.isEmpty
@@ -158,7 +158,7 @@ class _ClaDoacoesState extends State<ClaDoacoes> {
             ),
           ]),
           const SizedBox(height: 10),
-          ClaBotao(espera > 0 ? 'Novo pedido em ${max(1, espera.round())} h' : 'PEDIR FRAGMENTOS',
+          ClaBotao(espera > 0 ? 'Novo pedido em ${max(1, espera.round())} h' : 'PEDIR CARTAS',
               key: const Key('pedir_frag'), icone: const Icon(Icons.back_hand_rounded, size: 20), aoPressionar: espera > 0 ? null : _pedir),
         ]),
       ),
@@ -167,7 +167,7 @@ class _ClaDoacoesState extends State<ClaDoacoes> {
       if (outros.isEmpty)
         const Padding(
           padding: EdgeInsets.symmetric(vertical: 12),
-          child: Text('Ninguém pediu fragmentos agora. Peça os seus e chame o clã!', textAlign: TextAlign.center, style: TextStyle(color: ClaCores.texto2)),
+          child: Text('Ninguém pediu cartas agora. Peça as suas e chame o clã!', textAlign: TextAlign.center, style: TextStyle(color: ClaCores.texto2)),
         ),
       for (final p in outros) Padding(padding: const EdgeInsets.only(bottom: 10), child: _pedido(p)),
     ]);
@@ -215,7 +215,7 @@ class CartaoPedido extends StatelessWidget {
               if (maisUm != null) Positioned(right: 0, top: -6, child: _MaisUm(key: ValueKey('${id}_$maisUm'))),
             ]),
             const SizedBox(height: 4),
-            Text(cheio ? 'Pedido completo! 🎉' : (meu ? 'Esperando o clã doar…' : 'Você tem $tenho fragmento${tenho == 1 ? '' : 's'} desta carta'),
+            Text(cheio ? 'Pedido completo! 🎉' : (meu ? 'Esperando o clã doar…' : 'Você tem $tenho cópia${tenho == 1 ? '' : 's'} desta carta'),
                 style: TextStyle(color: cheio ? ClaCores.verde : ClaCores.texto2, fontSize: 12, fontWeight: FontWeight.w700)),
           ]),
         ),

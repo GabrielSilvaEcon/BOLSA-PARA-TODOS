@@ -174,7 +174,7 @@ Future<void> revelarFragmentos(BuildContext context, Map f) {
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(liberou ? '🔓 SETUP LIBERADO!' : subiu ? '⭐ SUBIU PARA O NÍVEL $nv!' : '+$n FRAGMENTO${n == 1 ? '' : 'S'}!', key: const Key('frag_titulo'), style: const TextStyle(color: Color(0xFFFFD76A), fontWeight: FontWeight.w900, fontSize: 20)),
+          Text(liberou ? '🔓 SETUP LIBERADO!' : subiu ? '⭐ SUBIU PARA O NÍVEL $nv!' : '+$n CARTA${n == 1 ? '' : 'S'}!', key: const Key('frag_titulo'), style: const TextStyle(color: Color(0xFFFFD76A), fontWeight: FontWeight.w900, fontSize: 20)),
           const SizedBox(height: 12),
           TweenAnimationBuilder<double>(
             tween: Tween(begin: .3, end: 1),
@@ -187,7 +187,7 @@ Future<void> revelarFragmentos(BuildContext context, Map f) {
           Text('${f['nome'] ?? id}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)),
           const SizedBox(height: 10),
           if (liberou)
-            const Text('Você juntou todos os fragmentos! Equipe em Meus Setups e use nas partidas X1.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70))
+            const Text('Você ganhou esta carta! Equipe em Meus Setups e use nas partidas X1.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70))
           else ...[
             if (dono) Text('${'★' * nv}', style: const TextStyle(color: Color(0xFFFFC93C), fontSize: 22, letterSpacing: 3)),
             if (custo > 0) BarraFragmentos(frag: frag, custo: custo, de: subiu ? 0 : (frag - n).clamp(0, custo), altura: 18),
@@ -345,7 +345,7 @@ class _SetupsTelaState extends State<SetupsTela> {
               if (aberto)
                 BarraFragmentos(frag: frag, custo: custo, cor: cor)
               else
-                Text('🔒 Chegue à liga ${b['liga_nome']} para os fragmentos começarem a cair', style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                Text('🔒 Chegue à liga ${b['liga_nome']} para as cartas começarem a cair', style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w700)),
             ]),
           ),
         ]),
@@ -386,7 +386,7 @@ class _SetupsTelaState extends State<SetupsTela> {
                     Text(
                         _liberados
                             ? 'Por enquanto todos os setups estão liberados: escolha até 2 para serem monitorados em tempo real nas suas partidas X1 e solo.'
-                            : 'Junte fragmentos nos cofres e vencendo partidas online para liberar setups novos. Cada liga abre setups mais fortes. Equipe até 2 para serem monitorados nas suas partidas X1 e solo.',
+                            : 'Ganhe cartas nos cofres (cada vitória dá um cofre) para liberar setups novos. Cada liga abre setups mais fortes. Equipe até 2 para serem monitorados nas suas partidas X1 e solo.',
                         style: const TextStyle(color: Colors.white54, fontSize: 12.5)),
                     const SizedBox(height: 6),
                     const Text('Toque numa carta para usar (ou tirar) o setup. Segure por 2 segundos para virar a carta e ver o verso e os detalhes.', style: TextStyle(color: Color(0xFFFFD76A), fontSize: 12.5, fontWeight: FontWeight.w700)),

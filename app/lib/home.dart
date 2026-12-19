@@ -1,3 +1,4 @@
+import 'dart:ui' as ui;
 import 'escudo.dart' show Escudo;
 import 'conquistas_batalha.dart' show abrirConquistasBatalha;
 import 'passe_tela.dart';
@@ -184,14 +185,14 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     final at = g.atalho;
     double yLat(int i, int n) => g.topoCofres - Ds.e16 - (n - i) * at - (n - 1 - i) * Ds.e8;
     final esquerda = <Widget>[
-      TourAlvo(id: 'home_treino', child: _lateral('assets/home2/livro.webp', 'Treino', () => abrirEscola(context, widget.api))),
+      TourAlvo(id: 'home_treino', child: _lateral('assets/home2/treino.webp', 'Treino', () => abrirEscola(context, widget.api))),
       if (_home?['semana'] is Map) _lateral('assets/home2/semana.webp', 'Semana', () => abrirResumoSemana(context, _home!['semana'] as Map)),
-      KeyedSubtree(key: const Key('home_conquistas'), child: _lateral('assets/home/ic_trofeu.webp', 'Conquistas', () => abrirConquistasBatalha(context, widget.api))),
+      KeyedSubtree(key: const Key('home_conquistas'), child: _lateral('assets/home2/conquistas.webp', 'Conquistas', () => abrirConquistasBatalha(context, widget.api))),
       KeyedSubtree(key: const Key('home_deck'), child: _lateral('assets/home2/deck.webp', 'Deck', () => abrirAba(5))),
     ];
     final direita = <Widget>[
-      KeyedSubtree(key: _chaveMais, child: _lateral('assets/home2/mais.webp', 'Mais', _mais, aviso: _nMensagens)),
-      KeyedSubtree(key: const Key('home_cla'), child: _lateral('assets/cla/kit_icone_escudo.webp', claLiberado(_nivelAtual) ? 'Clã' : 'Clã 🔒', _tocarCla)),
+      KeyedSubtree(key: _chaveMais, child: _lateral('assets/home2/mais_novo.webp', 'Mais', _mais, aviso: _nMensagens)),
+      KeyedSubtree(key: const Key('home_cla'), child: _lateral('assets/home2/cla.webp', claLiberado(_nivelAtual) ? 'Clã' : 'Clã 🔒', _tocarCla)),
       KeyedSubtree(key: const Key('home_liga_atalho'), child: _lateral('assets/home2/liga.webp', 'Liga', _divisoes)),
     ];
     final ga = g.util;
@@ -269,22 +270,24 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
         aoTocar: f,
         brilho: const Color(0xFF8FE3FF),
         child: Stack(clipBehavior: Clip.none, fit: StackFit.expand, children: [
-          Reflexo(raio: 20, intervalo: const Duration(milliseconds: 6500), atraso: Duration(milliseconds: rotulo.length * 300), child: Container(
-            decoration: ShapeDecoration(
-              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xE6122A5C), Color(0xE60A1838)]),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xFF2E5FB0), width: 1.6)),
-              shadows: const [BoxShadow(color: Color(0x66000000), blurRadius: 10, offset: Offset(0, 3))],
-            ),
-            padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
-            child: Column(children: [
-              Expanded(
-                  child: simbolo != null
-                      ? FittedBox(child: Icon(simbolo, color: const Color(0xFFFFC93C), shadows: const [Shadow(color: Color(0xAAFFC93C), blurRadius: 10)]))
-                      : icone.startsWith('emoji:') ? FittedBox(child: Text(icone.substring(6), style: const TextStyle(fontSize: 40))) : Image.asset(icone, fit: BoxFit.contain)),
-              const SizedBox(height: 3),
-              FittedBox(fit: BoxFit.scaleDown, child: Text(rotulo, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white))),
-            ]),
-          )),
+          // sem caixa: o próprio desenho com contorno claro, brilho atrás e sombra embaixo (parece em relevo, fora do fundo)
+          Column(children: [
+            Expanded(
+                child: simbolo != null
+                    ? FittedBox(child: Icon(simbolo, color: const Color(0xFFFFC93C), shadows: const [Shadow(color: Color(0xAAFFC93C), blurRadius: 10)]))
+                    : icone.startsWith('emoji:') ? FittedBox(child: Text(icone.substring(6), style: const TextStyle(fontSize: 40))) : IconeRelevo(icone)),
+            Text(rotulo,
+                maxLines: 1,
+                overflow: TextOverflow.visible,
+                softWrap: false,
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.white, shadows: [
+                  Shadow(color: Color(0xFF06122E), blurRadius: 0, offset: Offset(1.2, 1.2)),
+                  Shadow(color: Color(0xFF06122E), blurRadius: 0, offset: Offset(-1.2, 1.2)),
+                  Shadow(color: Color(0xFF06122E), blurRadius: 0, offset: Offset(1.2, -1.2)),
+                  Shadow(color: Color(0xFF06122E), blurRadius: 0, offset: Offset(-1.2, -1.2)),
+                  Shadow(color: Color(0xCC000000), blurRadius: 6, offset: Offset(0, 2)),
+                ])),
+          ]),
           if (aviso > 0)
             Positioned(
               right: -4,
@@ -620,4 +623,25 @@ class _Ponta extends CustomPainter {
 
   @override
   bool shouldRepaint(_Ponta o) => false;
+}
+
+
+/// Ícone "em relevo": sombra escura deslocada embaixo, brilho azul atrás, contorno claro seguindo o desenho e o desenho por cima.
+class IconeRelevo extends StatelessWidget {
+  const IconeRelevo(this.arte, {super.key});
+  final String arte;
+
+  Widget _silhueta(Color cor, {double escala = 1, double blur = 0, Offset desloc = Offset.zero}) {
+    Widget w = ColorFiltered(colorFilter: ColorFilter.mode(cor, BlendMode.srcIn), child: Image.asset(arte, fit: BoxFit.contain));
+    if (blur > 0) w = ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur), child: w);
+    return Transform.translate(offset: desloc, child: Transform.scale(scale: escala, child: w));
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
+        _silhueta(const Color(0x9000AEEF), escala: 1.12, blur: 7),          // brilho
+        _silhueta(const Color(0xCC000000), escala: 1.02, blur: 2, desloc: const Offset(0, 4)),   // sombra (relevo)
+        _silhueta(const Color(0xFFE8F6FF), escala: 1.07),                    // contorno claro
+        Image.asset(arte, fit: BoxFit.contain),
+      ]);
 }

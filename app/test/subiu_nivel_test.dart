@@ -95,7 +95,7 @@ void main() {
     await t.tap(find.text('abrir'));
     await t.pump();
     await t.pump(const Duration(seconds: 1));
-    expect(find.text('+5 FRAGMENTOS!'), findsOneWidget);
+    expect(find.text('+5 CARTAS!'), findsOneWidget);
     expect(find.text('SUBIU DE NÍVEL!'), findsNothing);
     expect(t.takeException(), isNull);
   });

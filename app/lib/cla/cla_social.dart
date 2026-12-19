@@ -244,7 +244,7 @@ class _ClaChatState extends State<ClaChat> {
                 padding: const EdgeInsets.only(right: 6),
                 child: IconButton(
                   key: const Key('chat_pedir'),
-                  tooltip: 'Pedir fragmentos ao clã',
+                  tooltip: 'Pedir cartas ao clã',
                   onPressed: _abrirDoacoes,
                   visualDensity: VisualDensity.compact,
                   style: IconButton.styleFrom(backgroundColor: const Color(0xFF15924E), foregroundColor: Colors.white),

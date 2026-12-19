@@ -7,8 +7,8 @@ import 'package:flutter/services.dart';
 import 'som.dart';
 
 /// Fechamento do pregão na partida (só visual: não muda nada do jogo).
-/// - faltando 60 s e 30 s: faixa grande "60 SEGUNDOS PARA O FECHAMENTO";
-/// - dos 30 s em diante: selo dourado "LEILÃO DE FECHAMENTO" piscando;
+/// - aos 30 s: faixa grande "RETA FINAL · LUCRO 2X NO PLACAR";
+/// - dos 30 s em diante: selo dourado "RETA FINAL · 2X" piscando (o 2x vale só no placar da batalha, não no ranking);
 /// - 10…1: números grandes caindo com tique;
 /// - quando o replay acaba: "MERCADO FECHADO!" com o sino.
 /// A tela chama [AvisoFechamentoState.atualizar] com o retrato da mesa a cada consulta.
@@ -85,10 +85,8 @@ class AvisoFechamentoState extends State<AvisoFechamento> {
     final leilao = seg <= 30 && (ant ?? 0) > 0;
     if (leilao != _leilao) setState(() => _leilao = leilao);
     if (ant == null || seg >= ant) return;
-    if (ant > 60 && seg <= 60 && seg > 30) {
-      _mostraFaixa('60 SEGUNDOS\nPARA O FECHAMENTO');
-    } else if (ant > 30 && seg <= 30 && seg > 10) {
-      _mostraFaixa('30 SEGUNDOS\nLEILÃO DE FECHAMENTO');
+    if (ant > 30 && seg <= 30 && seg > 10) {
+      _mostraFaixa('RETA FINAL\nLUCRO 2X NO PLACAR');
     } else if (seg <= 10) {
       final id = ++_idNum;
       setState(() {
@@ -212,7 +210,7 @@ class _SeloLeilaoState extends State<_SeloLeilao> with SingleTickerProviderState
         child: const Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.gavel_rounded, size: 15, color: Color(0xFF4A2A00)),
           SizedBox(width: 5),
-          Text('LEILÃO DE FECHAMENTO', style: TextStyle(fontFamily: 'Nunito', fontWeight: FontWeight.w900, fontSize: 11.5, letterSpacing: 0.6, color: Color(0xFF4A2A00))),
+          Text('RETA FINAL · 2X', style: TextStyle(fontFamily: 'Nunito', fontWeight: FontWeight.w900, fontSize: 11.5, letterSpacing: 0.6, color: Color(0xFF4A2A00))),
         ]),
       ),
     );

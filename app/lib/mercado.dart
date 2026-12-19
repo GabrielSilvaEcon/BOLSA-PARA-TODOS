@@ -242,7 +242,6 @@ class _MercadoTelaState extends State<MercadoTela> {
   Timer? _espera;
   List<Map>? _achados;
   bool _buscando = false;
-  bool _todosDestaques = false;
 
   @override
   void initState() {
@@ -337,23 +336,24 @@ class _MercadoTelaState extends State<MercadoTela> {
     return '';
   }
 
+  bool _abrirBusca = false;
+
   @override
   Widget build(BuildContext context) {
     final d = _d;
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: const Color(0xFF070D26),
       body: Stack(fit: StackFit.expand, children: [
-        const _FundoMercado(),
+        const _GradeFundo(),
         SafeArea(
           child: RefreshIndicator(
             onRefresh: _carregar,
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 720),
-                child: ListView(controller: _rolagem, padding: const EdgeInsets.fromLTRB(12, 8, 12, 30), children: [
-                  Entrada(ordem: 0, child: _fileiraAbas()),
-                  const SizedBox(height: 6),
-                  Entrada(ordem: 1, child: _heroi()),
+                child: ListView(controller: _rolagem, padding: const EdgeInsets.fromLTRB(16, 10, 16, 30), children: [
+                  Entrada(ordem: 0, child: _topoMercado()),
+                  if (_abrirBusca) ...[const SizedBox(height: 10), _campoBusca()],
                   if (_achados != null || _buscando) Entrada(ordem: 0, child: _resultados()),
                   if (d == null && _erro == null) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: _ciano))),
                   if (d == null && _erro != null)
@@ -366,15 +366,15 @@ class _MercadoTelaState extends State<MercadoTela> {
                     ),
                   if (d != null) ...[
                     if (((d['hoje'] as List?) ?? const []).isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Entrada(ordem: 2, child: _destaques(((d['hoje'] as List?) ?? const []).cast<Map>())),
+                      const SizedBox(height: 14),
+                      Entrada(ordem: 1, child: _mercadoHoje(((d['hoje'] as List?) ?? const []).cast<Map>())),
                     ],
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
+                    Entrada(ordem: 2, child: _fileiraAbas()),
+                    const SizedBox(height: 18),
                     Entrada(ordem: 3, child: _populares(d)),
-                    const SizedBox(height: 12),
-                    Entrada(ordem: 4, child: _dica()),
-                    const SizedBox(height: 14),
-                    Text('${d['aviso'] ?? ''}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, color: Color(0xFFB9C6F0))),
+                    const SizedBox(height: 16),
+                    Text('${d['aviso'] ?? 'Leitura educativa: não é recomendação de compra'}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, color: Color(0xFF9FB0D8))),
                   ],
                 ]),
               ),
@@ -385,40 +385,127 @@ class _MercadoTelaState extends State<MercadoTela> {
     );
   }
 
-  Widget _campoBusca() => Row(children: [
+  /// Topo: voltar, "MERCADO" dourado e a lupa redonda (abre o campo de busca).
+  Widget _topoMercado() => Row(children: [
+        if (Navigator.of(context).canPop()) ...[_voltar(context), const SizedBox(width: 10)],
         Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text('MERCADO',
+                key: const Key('mercado_titulo'),
+                style: TextStyle(fontFamily: 'Baloo2', fontSize: 38, height: 1.0, fontWeight: FontWeight.w900, foreground: Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE58A), Color(0xFFF2A81C)]).createShader(const Rect.fromLTWH(0, 0, 0, 40)), shadows: const [Shadow(color: Color(0xFF3A2200), offset: Offset(0, 3), blurRadius: 0), Shadow(color: Color(0x88F2B84B), blurRadius: 14)])),
+          ),
+        ),
+        Pressionavel(
+          aoTocar: () {
+            setState(() => _abrirBusca = !_abrirBusca);
+            if (_abrirBusca) _foco.requestFocus();
+          },
           child: Container(
+            key: const Key('mercado_lupa'),
+            width: 54,
+            height: 54,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              color: const Color(0xE60A1638),
-              border: Border.all(color: const Color(0xFF3FB8FF), width: 1.6),
-              boxShadow: const [BoxShadow(color: Color(0x803FB8FF), blurRadius: 14)],
+              shape: BoxShape.circle,
+              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF4FA8FF), Color(0xFF1A4FC8)]),
+              border: Border.all(color: const Color(0xFFFFD36A), width: 2.5),
+              boxShadow: const [BoxShadow(color: Color(0x884FA8FF), blurRadius: 12), BoxShadow(color: Color(0x99000000), blurRadius: 4, offset: Offset(0, 3))],
             ),
-            child: TextField(
-              controller: _busca,
-              focusNode: _foco,
-              onChanged: _digitou,
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF6CD3FF), size: 26),
-                suffixIcon: _busca.text.isEmpty
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.close_rounded, color: Colors.white),
-                        onPressed: () {
-                          _busca.clear();
-                          _digitou('');
-                        }),
-                hintText: 'Pesquisar ativo (ex: PETR4, VALE3)',
-                hintStyle: const TextStyle(color: Color(0xFFA9B8E8), fontWeight: FontWeight.w500),
-              ),
-            ),
+            child: const Icon(Icons.search_rounded, color: Colors.white, size: 30),
           ),
         ),
       ]);
+
+  /// "MERCADO HOJE": card verde com até 3 blocos (índice, valor, variação e a linha de tendência) e o touro no canto.
+  Widget _mercadoHoje(List<Map> itens) {
+    final alta = itens.isNotEmpty && itens.first['var'] is num && (itens.first['var'] as num) >= 0;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(18),
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF145A3A), Color(0xFF0B2E25)]),
+        border: Border.all(color: const Color(0xFFE8B84A), width: 2),
+        boxShadow: const [BoxShadow(color: Color(0x5532D27A), blurRadius: 16)],
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text('MERCADO HOJE', style: TextStyle(fontFamily: 'Baloo2', fontSize: 21, fontWeight: FontWeight.w900, color: const Color(0xFFFFD36A), shadows: const [Shadow(color: Color(0xFF3A2200), offset: Offset(0, 2))])))),
+          const SizedBox(width: 6),
+          Icon(alta ? Icons.trending_up_rounded : Icons.trending_down_rounded, color: alta ? _verde : _vermelho, size: 26),
+          const Spacer(),
+          if (alta) SizedBox(width: 56, height: 44, child: Image.asset('assets/home/touro_mercado.webp', fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox())),
+        ]),
+        const SizedBox(height: 8),
+        Row(children: [
+          for (final (i, it) in itens.take(3).indexed) ...[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(child: _blocoHoje(it)),
+          ],
+        ]),
+      ]),
+    );
+  }
+
+  Widget _blocoHoje(Map it) {
+    final v = it['var'];
+    final nota = '${it['nota'] ?? ''}';
+    final sobe = v is num ? v >= 0 : !nota.contains('alto');
+    final cor = sobe ? _verde : _vermelho;
+    return Container(
+      height: 96,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        color: const Color(0xAA06201A),
+        border: Border.all(color: cor.withValues(alpha: 0.45), width: 1.2),
+      ),
+      child: Stack(children: [
+        Positioned(right: 4, bottom: 6, width: 52, height: 26, child: CustomPaint(painter: _Tendencia(cor, sobe))),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(9, 8, 6, 6),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('${it['rotulo']}'.toUpperCase(), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: cor.withValues(alpha: 0.95)))),
+            const SizedBox(height: 4),
+            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('${it['valor']}', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Colors.white))),
+            const SizedBox(height: 2),
+            if (v is num) _var(v) else if (nota.isNotEmpty) FittedBox(fit: BoxFit.scaleDown, child: Text(nota, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: cor))),
+          ]),
+        ),
+      ]),
+    );
+  }
+
+  Widget _campoBusca() => Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          color: const Color(0xE60A1638),
+          border: Border.all(color: const Color(0xFF3FB8FF), width: 1.6),
+          boxShadow: const [BoxShadow(color: Color(0x803FB8FF), blurRadius: 14)],
+        ),
+        child: TextField(
+          controller: _busca,
+          focusNode: _foco,
+          onChanged: _digitou,
+          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            border: InputBorder.none,
+            contentPadding: const EdgeInsets.symmetric(vertical: 14),
+            prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF6CD3FF), size: 26),
+            suffixIcon: _busca.text.isEmpty
+                ? null
+                : IconButton(
+                    icon: const Icon(Icons.close_rounded, color: Colors.white),
+                    onPressed: () {
+                      _busca.clear();
+                      _digitou('');
+                    }),
+            hintText: 'Pesquisar ativo (ex: PETR4, VALE3)',
+            hintStyle: const TextStyle(color: Color(0xFFA9B8E8), fontWeight: FontWeight.w500),
+          ),
+        ),
+      );
 
   Widget _resultados() {
     final r = _achados ?? const [];
@@ -452,27 +539,33 @@ class _MercadoTelaState extends State<MercadoTela> {
         ),
       );
 
+  /// As 5 categorias em botões grandes com relevo: a escolhida fica dourada.
   Widget _fileiraAbas() => Row(children: [
         for (final (i, (id, rot, ic)) in _abas.indexed) ...[
-          if (i > 0) const SizedBox(width: 6),
+          if (i > 0) const SizedBox(width: 7),
           Expanded(
             child: Pressionavel(
               aoTocar: () => _trocarAba(id),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                height: 64,
+                height: 82,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(16),
                   gradient: _aba == id
-                      ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFCF4A), Color(0xFFC98A0C)])
-                      : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF13205E), Color(0xFF0A1240)]),
-                  border: Border.all(color: _aba == id ? const Color(0xFFFFE9A0) : const Color(0xFF2B3C8C), width: 1.6),
-                  boxShadow: [BoxShadow(color: (_aba == id ? _ouro : _neon).withValues(alpha: 0.45), blurRadius: 10)],
+                      ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFD866), Color(0xFFD98E0A)])
+                      : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2E5AB8), Color(0xFF16306E)]),
+                  border: Border.all(color: _aba == id ? const Color(0xFFFFF1B8) : const Color(0xFF5C86E0), width: 1.6),
+                  boxShadow: [
+                    BoxShadow(color: (_aba == id ? _ouro : const Color(0xFF2E5AB8)).withValues(alpha: 0.5), blurRadius: 10),
+                    const BoxShadow(color: Color(0xAA000000), blurRadius: 0, offset: Offset(0, 4)),
+                  ],
                 ),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  ic == null ? const Icon(Icons.bar_chart_rounded, color: Colors.white, size: 28) : _ic(ic, 28),
-                  const SizedBox(height: 2),
-                  FittedBox(child: Text(rot, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white))),
+                  ic == null ? const Icon(Icons.apartment_rounded, color: Colors.white, size: 34) : _ic(ic, 36),
+                  const SizedBox(height: 4),
+                  FittedBox(
+                      child: Text(rot.toUpperCase(),
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Color(0xAA000000), offset: Offset(0, 1.5))]))),
                 ]),
               ),
             ),
@@ -480,107 +573,7 @@ class _MercadoTelaState extends State<MercadoTela> {
         ],
       ]);
 
-  /// Herói da referência: touro x urso, "Comece sua análise!" e o campo de busca logo abaixo, sumindo no fundo.
-  Widget _heroi() => Column(children: [
-        SizedBox(
-          height: 190,
-          child: Stack(children: [
-            // a lupa sobre o gráfico, à direita, sumindo para a esquerda
-            Positioned(
-              right: -8,
-              top: 0,
-              bottom: 0,
-              width: 280,
-              child: ShaderMask(
-                shaderCallback: (r) => const LinearGradient(colors: [Colors.transparent, Colors.white, Colors.white], stops: [0, 0.35, 1]).createShader(r),
-                blendMode: BlendMode.dstIn,
-                child: Image.asset('assets/mercado/heroi_lupa.webp', fit: BoxFit.cover, alignment: const Alignment(0.4, 0)),
-              ),
-            ),
-            const Positioned(
-              left: 14,
-              bottom: 18,
-              width: 200,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Comece sua análise!', style: TextStyle(fontFamily: 'Baloo2', fontSize: 26, height: 1.05, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Colors.black87, blurRadius: 8)])),
-                SizedBox(height: 6),
-                Text('Pesquise, estude e evolua no mercado financeiro.', style: TextStyle(fontSize: 13.5, color: Color(0xFFC9D6F5), shadows: [Shadow(color: Colors.black87, blurRadius: 4)])),
-              ]),
-            ),
-          ]),
-        ),
-        Padding(padding: const EdgeInsets.fromLTRB(8, 4, 8, 6), child: _campoBusca()),
-      ]);
-
-  static const _visualDestaque = {
-    'Ibovespa': ('ic_ibov', Color(0xFF22D36B)),
-    'Bitcoin': ('ic_btc', Color(0xFFFF9F1C)),
-    'Ethereum': ('ic_eth', Color(0xFFA35BFF)),
-    'Dólar': ('ic_dolar', Color(0xFFFF3B5C)),
-    'Índice do medo': ('ic_alerta', Color(0xFFFF6BB5)),
-  };
-
-  Widget _cartaoDestaque(Map it, double w) {
-    final (ic, cor) = _visualDestaque['${it['rotulo']}'] ?? ('ic_ibov', _ciano);
-    final v = it['var'];
-    final nota = '${it['nota'] ?? ''}';
-    final sobe = v is num ? v >= 0 : !nota.contains('alto');
-    return Container(
-      width: w,
-      height: 128,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF0142146), Color(0xF00B1433)]),
-        border: Border.all(color: (v is num ? (v >= 0 ? _verde : _vermelho) : const Color(0xFF34467A)).withValues(alpha: 0.45), width: 1.4),
-        boxShadow: [BoxShadow(color: (v is num ? (v >= 0 ? _verde : _vermelho) : const Color(0xFF000814)).withValues(alpha: 0.18), blurRadius: 10, offset: const Offset(0, 3))],
-      ),
-      child: Stack(children: [
-        Positioned(left: 0, right: 0, bottom: 0, height: 40, child: CustomPaint(painter: _Tendencia(v is num ? (v >= 0 ? _verde : _vermelho) : cor, sobe))),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(10, 10, 8, 0),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              _ic(ic, 26),
-              const SizedBox(width: 6),
-              Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('${it['rotulo']}'.toUpperCase(), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.white)))),
-            ]),
-            const SizedBox(height: 6),
-            FittedBox(fit: BoxFit.scaleDown, child: Text('${it['valor']}', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Colors.white))),
-            if (v is num) _var(v) else if (nota.isNotEmpty) Text(nota, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: sobe ? _verde : _vermelho)),
-          ]),
-        ),
-      ]),
-    );
-  }
-
-  Widget _destaques(List<Map> itens) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 0, 0, 4),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _tituloPainel('ic_estrela', 'Destaques do Mercado',
-              direita: _pilula(_todosDestaques ? 'Ver menos' : 'Ver todos', () => setState(() => _todosDestaques = !_todosDestaques))),
-          LayoutBuilder(builder: (ctx, c) {
-            final w = (c.maxWidth - 3 * 8) / 4;
-            if (_todosDestaques) {
-              final w2 = (c.maxWidth - 8) / 2;
-              return Wrap(spacing: 8, runSpacing: 8, children: [for (final it in itens) _cartaoDestaque(it, w2)]);
-            }
-            return SizedBox(
-              height: 140,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                clipBehavior: Clip.none,
-                itemCount: itens.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (_, i) => _cartaoDestaque(itens[i], max(104.0, w)),
-              ),
-            );
-          }),
-        ]),
-      );
-
-  static const _tituloAba = {'acoes': 'Ações Populares', 'fii': 'FIIs Populares', 'cripto': 'Criptomoedas', 'etf': 'ETFs Populares', 'tesouro': 'Tesouro Direto'};
+  static const _tituloAba = {'acoes': 'EM ALTA HOJE', 'fii': 'FIIs POPULARES', 'cripto': 'CRIPTOMOEDAS', 'etf': 'ETFs POPULARES', 'tesouro': 'TESOURO DIRETO'};
 
   Widget _populares(Map d) {
     final List<Map> itens;
@@ -590,120 +583,118 @@ class _MercadoTelaState extends State<MercadoTela> {
       final chave = const {'acoes': 'populares', 'fii': 'fiis', 'etf': 'etfs', 'cripto': 'criptos'}[_aba]!;
       itens = ((d[chave] as List?) ?? const []).cast<Map>();
     }
-    final rolar = ScrollController();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 0, 4),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _tituloPainel('ic_fogo', _tituloAba[_aba]!),
-        Padding(padding: const EdgeInsets.only(bottom: 8, left: 2), child: Text(_descAba(d), style: const TextStyle(fontSize: 12, color: Color(0xFFB9C6F0)))),
-        if (_aba == 'tesouro' && _tesouroFalhou)
-          Center(child: TextButton(onPressed: _carregarTesouro, child: const Text('Não consegui os títulos agora. Tentar de novo', style: TextStyle(color: _ciano))))
-        else if (_aba == 'tesouro' && _tesouro == null)
-          const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator(color: _ciano)))
-        else
-          SizedBox(
-            height: 132,
-            child: Row(children: [
-              Expanded(
-                child: ListView.separated(
-                  controller: rolar,
-                  scrollDirection: Axis.horizontal,
-                  clipBehavior: Clip.none,
-                  itemCount: itens.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
-                  itemBuilder: (_, i) => i == 0 && _aba == 'acoes' ? TourAlvo(id: 'mercado_acao', child: _ficha(itens[i])) : _ficha(itens[i]),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Semantics(
-                button: true,
-                label: 'Mais ativos',
-                child: Pressionavel(
-                  aoTocar: () => rolar.hasClients ? rolar.animateTo(min(rolar.offset + 260, rolar.position.maxScrollExtent), duration: const Duration(milliseconds: 400), curve: Curves.easeOut) : null,
-                  child: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF0A1446), border: Border.all(color: _neon, width: 1.4)),
-                    child: const Icon(Icons.chevron_right_rounded, color: Colors.white),
-                  ),
-                ),
-              ),
-            ]),
-          ),
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        const Text('🔥', style: TextStyle(fontSize: 22)),
+        const SizedBox(width: 6),
+        Text(_tituloAba[_aba]!, style: const TextStyle(fontFamily: 'Baloo2', fontSize: 21, fontWeight: FontWeight.w900, color: Color(0xFFFFB648), shadows: [Shadow(color: Color(0xFF3A1A00), offset: Offset(0, 2))])),
       ]),
-    );
+      if (_descAba(d).isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 8, left: 2), child: Text(_descAba(d), style: const TextStyle(fontSize: 12, color: Color(0xFFB9C6F0)))),
+      if (_aba == 'tesouro' && _tesouroFalhou)
+        Center(child: TextButton(onPressed: _carregarTesouro, child: const Text('Não consegui os títulos agora. Tentar de novo', style: TextStyle(color: _ciano))))
+      else if (_aba == 'tesouro' && _tesouro == null)
+        const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator(color: _ciano)))
+      else
+        for (final (i, e) in itens.indexed)
+          Padding(padding: const EdgeInsets.only(bottom: 10), child: i == 0 && _aba == 'acoes' ? TourAlvo(id: 'mercado_acao', child: _ficha(e)) : _ficha(e)),
+    ]);
   }
 
-  /// Ficha de um ativo no mesmo formato dos cartões da Carteira (borda verde/vermelha, logo, código, setor, minigráfico e variação).
+  /// Um ativo da lista: logo num círculo branco, código grande e nome, preço, pílula da variação e as mini velas. A borda brilha na cor do dia.
   Widget _ficha(Map e) {
     final tesouro = e['tipo'] == 'tesouro';
     final v = e['var'];
     final codigo = tesouro ? '${e['titulo']}'.replaceFirst('Tesouro ', '') : '${e['ticker']}';
     final sobe = v is num ? v >= 0 : true;
-    final cor = tesouro ? const Color(0xFF3FA2FF) : (sobe ? const Color(0xFF2BE36A) : const Color(0xFFFF3B55));
+    final cor = tesouro ? const Color(0xFF3FA2FF) : (sobe ? _verde : _vermelho);
     final preco = e['preco'];
     return Pressionavel(
       aoTocar: () => _abrir(e),
       child: Container(
-        width: 168,
-        decoration: ShapeDecoration(
-          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(cor, const Color(0xFF07122A), 0.78)!, const Color(0xF007122A)]),
-          shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: cor, width: 1.6)),
-          shadows: [BoxShadow(color: cor.withValues(alpha: .5), blurRadius: 12)],
+        height: 84,
+        padding: const EdgeInsets.fromLTRB(10, 8, 12, 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF16284F), Color(0xFF0C1836)]),
+          border: Border.all(color: cor.withValues(alpha: 0.75), width: 1.5),
+          boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.25), blurRadius: 10)],
         ),
-        child: Stack(children: [
-          if (!tesouro) Positioned(right: 6, top: 8, width: 56, height: 30, child: CustomPaint(painter: Faisca(sobe, cor, codigo.hashCode))),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: const Color(0xFF0A1838), borderRadius: BorderRadius.circular(9), border: Border.all(color: cor.withValues(alpha: 0.7))),
-                  child: tesouro ? _ic('ic_tesouro', 28) : logoAtivo(e['logo'], '${e['ticker']}', tam: 32),
-                ),
-                const SizedBox(width: 6),
-                Expanded(child: Text(tesouro ? '$codigo ${'${e['vencimento']}'.substring(0, 4)}' : codigo, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white))),
-                if (!tesouro) const SizedBox(width: 52),
-              ]),
-              const SizedBox(height: 4),
-              Text(tesouro ? 'vence ${dataVela('${e['vencimento']}')}' : '${e['setor'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFFD4E2F7))),
-              const Spacer(),
-              if (preco is num)
-                Row(children: [
-                  const Expanded(child: Text('Preço Atual', style: TextStyle(fontSize: 11, color: Color(0xFF9FB4E8)))),
-                  Text(_brl(preco), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Colors.white)),
-                ]),
-              const SizedBox(height: 3),
-              if (tesouro)
-                Text(e['taxa'] is num ? '${_num(e['taxa'] as num, 2)}% a.a.' : '—', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: _ouro))
-              else if (v is num)
-                FittedBox(fit: BoxFit.scaleDown, child: _var(v, tam: 13)),
+        child: Row(children: [
+          Container(
+            width: 58,
+            height: 58,
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white,
+              border: Border.all(color: const Color(0xFFE8B84A), width: 2.5),
+              boxShadow: const [BoxShadow(color: Color(0x88000000), blurRadius: 4, offset: Offset(0, 2))],
+            ),
+            child: ClipOval(child: tesouro ? _ic('ic_tesouro', 40) : FittedBox(child: logoAtivo(e['logo'], '${e['ticker']}', tam: 44))),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(tesouro ? '$codigo ${'${e['vencimento']}'.substring(0, 4)}' : codigo, maxLines: 1, style: const TextStyle(fontSize: 22, height: 1.1, fontWeight: FontWeight.w900, color: Colors.white)),
+              ),
+              Text(tesouro ? 'vence ${dataVela('${e['vencimento']}')}' : '${e['nome'] ?? e['setor'] ?? ''}'.toUpperCase(),
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF9FB0D8))),
             ]),
           ),
+          Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+            if (preco is num) Text(_brl(preco), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),
+            const SizedBox(height: 4),
+            if (tesouro)
+              Text(e['taxa'] is num ? '${_num(e['taxa'] as num, 2)}% a.a.' : '—', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: _ouro))
+            else if (v is num)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), color: cor.withValues(alpha: 0.16), border: Border.all(color: cor.withValues(alpha: 0.7))),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(sobe ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded, color: cor, size: 14),
+                  Text('${sobe ? '+' : ''}${_num(v, 1)}%', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: cor)),
+                ]),
+              ),
+          ]),
+          if (!tesouro) ...[const SizedBox(width: 10), SizedBox(width: 44, height: 40, child: CustomPaint(painter: Faisca(sobe, cor, codigo.hashCode)))],
         ]),
       ),
     );
   }
+}
 
-  Widget _dica() => Container(
-        padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
-        decoration: _neonBox(),
-        child: Row(children: [
-          _ic('dica', 44),
-          const SizedBox(width: 8),
-          const Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Dica do TickerHunters:', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFFFFD84A))),
-              SizedBox(height: 2),
-              Text('Analise os indicadores e acompanhe a tendência do ativo antes de investir!', style: TextStyle(fontSize: 12.5, color: Colors.white)),
-            ]),
-          ),
-          _ic('dica_graf', 40),
-        ]),
+/// Fundo do Mercado: azul-marinho com uma grade digital bem leve.
+class _GradeFundo extends StatelessWidget {
+  const _GradeFundo();
+
+  @override
+  Widget build(BuildContext context) => const DecoratedBox(
+        decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(0, -0.6), radius: 1.3, colors: [Color(0xFF13245A), Color(0xFF070D26)])),
+        child: CustomPaint(painter: _Grade()),
       );
+}
+
+class _Grade extends CustomPainter {
+  const _Grade();
+
+  @override
+  void paint(Canvas c, Size s) {
+    final p = Paint()
+      ..color = const Color(0x143F78D8)
+      ..strokeWidth = 1;
+    for (double x = 0; x < s.width; x += 32) {
+      c.drawLine(Offset(x, 0), Offset(x, s.height), p);
+    }
+    for (double y = 0; y < s.height; y += 32) {
+      c.drawLine(Offset(0, y), Offset(s.width, y), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Grade o) => false;
 }
 
 /// Análise de um ativo (Análise de Ativos): cabeçalho com logo, nome, setor, variação e preço; gráfico de velas real;

@@ -51,10 +51,10 @@ def test_visao_mostra_o_candle_se_formando_e_nunca_o_futuro():
     assert completo["c"] == rep[2 * k - 1]["c"]                                   # o candle fechado tem o fechamento do último passo dele
 
 
-def test_quatro_segundos_por_candle_do_grafico():
+def test_segundos_por_candle_do_grafico():
     for f, sp in TB.CORRIDAS.items():
         p, _cen = _partida(f)
-        assert TB.cfg_de(p)["t_replay_s"] == sp["n_replay"] * 4.0
+        assert TB.cfg_de(p)["t_replay_s"] == sp["n_replay"] * TB.SEG_POR_CANDLE
 
 
 def test_ordem_a_mercado_executa_no_preco_real_do_proximo_passo():

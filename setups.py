@@ -641,9 +641,11 @@ DECKS_MAX = 3          # decks salvos (como no Clash): o ativo é sempre o de `e
 # Setups se liberam juntando FRAGMENTOS (baús e partidas online). Cada liga abre os fragmentos de setups novos. True = tudo liberado (desliga o sistema).
 LIBERAR_TODOS = False
 INICIAIS = ("martelo", "setup_classico", "ind_mm_cruzamento")                               # todo mundo começa com 1 padrão de candle, 1 estratégia e 1 indicador
-CUSTO_FRAG = {"comum": 20, "rara": 50, "epica": 100, "lendaria": 250}   # fragmentos para liberar, pela raridade
-FRAG_BAU = 5                                                           # fragmentos por baú (o baú tem uma raridade só)
-FRAG_VITORIA, FRAG_EMPATE = 2, 1                                       # por partida online
+# Os cofres dão as próprias CARTAS de setup (não fragmentos): a 1ª carta libera o setup; as repetidas sobem o nível.
+# (O campo continua se chamando "frag" no banco: agora conta cartas.)
+CARTAS_NIVEL = {"comum": 4, "rara": 3, "epica": 2, "lendaria": 1}    # cartas para subir do nível n para n+1 = base × n
+FRAG_BAU = 5                                                           # cartas por cofre
+FRAG_VITORIA, FRAG_EMPATE = 0, 0                                       # a partida não dá cartas: a vitória dá o cofre
 CHANCE_MAIS_PERTO = 0.5                                                # proteção contra azar: metade das vezes vai para o que está mais perto de liberar
 # liga (0 Bronze .. 5 Lenda) a partir da qual os fragmentos de cada setup começam a cair. Setup novo pode trazer "liga" no setup.json.
 LIGA_SETUP = {"martelo": 0, "setup_classico": 0, "estrela_cadente": 0, "martelo_invertido": 0, "enforcado": 0,
@@ -666,7 +668,12 @@ def liga_de(setup_id: str) -> int:
 
 
 def custo(setup_id: str) -> int:
-    return CUSTO_FRAG.get((info(setup_id) or {}).get("raridade"), CUSTO_FRAG["comum"])
+    """Cartas para liberar: a primeira carta que chega já libera o setup (como no Clash)."""
+    return 1
+
+
+def _base_nivel(setup_id: str) -> int:
+    return CARTAS_NIVEL.get((info(setup_id) or {}).get("raridade"), CARTAS_NIVEL["comum"])
 
 
 NIVEL_MAX = 5          # nível da carta (1..5): moldura, estrelas e o bônus de nível (setups_vivo.bonus_cartas: +1% por nível)
@@ -677,8 +684,8 @@ def nivel(doc: dict, setup_id: str) -> int:
 
 
 def custo_nivel(setup_id: str, nv: int) -> int | None:
-    """Fragmentos para subir do nível `nv` para o próximo (None no máximo)."""
-    return None if nv >= NIVEL_MAX else custo(setup_id) * nv
+    """Cartas para subir do nível `nv` para o próximo (None no máximo)."""
+    return None if nv >= NIVEL_MAX else _base_nivel(setup_id) * nv
 
 
 def _subir_niveis(doc: dict, sid: str) -> int:
@@ -707,7 +714,7 @@ def dar_fragmentos(doc: dict, seed: str, n: int, liga: int, origem: str, agora_i
         return None
     rng = C._rng("frag|" + seed)
     if bloq and rng.random() < CHANCE_MAIS_PERTO:
-        sid = max(bloq, key=lambda x: (doc["frag"].get(x, 0) / custo(x), x))
+        sid = rng.choice(bloq)                                          # carta nova (ainda não liberada)
     else:
         sid = rng.choice(pool)
     doc["frag"][sid] = int(doc["frag"].get(sid, 0)) + int(n)

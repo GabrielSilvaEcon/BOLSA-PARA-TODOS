@@ -22,7 +22,7 @@ const dicasCarregando = [
   'Defina o stop antes de entrar: ele decide quanto você pode perder.',
   'Não persiga o preço. Se perdeu a entrada, espere o próximo sinal.',
   'Alvo pelo menos 2× maior que o stop deixa a conta a seu favor.',
-  'Suas cartas sobem de nível com fragmentos e dão bônus nas operações.',
+  'Suas cartas sobem de nível com cartas repetidas e dão bônus nas operações.',
   'Nos últimos 30 s vem o leilão de fechamento: decida antes do sino!',
   'Candle de pavio longo mostra briga entre compradores e vendedores.',
   'Operar menos e melhor rende mais que operar toda hora.',

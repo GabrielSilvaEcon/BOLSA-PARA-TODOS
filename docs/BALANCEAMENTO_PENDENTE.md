@@ -19,3 +19,13 @@ Anotações para o balanceamento final da economia (XP, T$, TC, troféus, baús)
 4. Primeira vitória do dia vale o dobro.
 5. XP pequeno por bom processo: operar com stop, seguir o sinal de uma carta do deck.
 6. Mostrar a conta do XP na tela de resultado ("+20 vitória · +10 lucro · +5 sequência").
+
+## Avatares mais atrativos (para depois)
+
+- Hoje o avatar principal é o rosto simples (adventurer) e os itens são peças do rosto: pouco atrativo.
+- Já existem 58 bichos em `app/assets/avatares` (touro_executivo, panda_analista, pinguim_bitcoin, lobo_eletrico...).
+- Passo 1 (sem arte nova): bichos viram o avatar principal (home, perfil, confronto, ranking).
+- Passo 2: versões raras de cada bicho (moldura/brilho por raridade); comuns em cofres e no Pass, lendários na loja.
+- Itens que valem dinheiro real (só visual, o adversário vê): avatar animado, entrada de batalha no confronto,
+  efeito de vitória, moldura de perfil, emotes exclusivos, pacotes do mês por tempo limitado.
+- Depende do usuário: artes novas (prompts prontos, um por item) e autorização da cobrança do Google Play.

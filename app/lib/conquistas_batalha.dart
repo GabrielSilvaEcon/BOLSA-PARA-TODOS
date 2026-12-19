@@ -10,11 +10,28 @@ Future<void> abrirConquistasBatalha(BuildContext context, Api api) =>
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => ConquistasBatalhaTela(api: api)));
 
 const _corNivel = {'bronze': Color(0xFFE0803A), 'prata': Color(0xFFC0C7D4), 'ouro': Color(0xFFF2B84B)};
+/// Arte de cada medalha (prateada; o app pinta de bronze ou ouro). Sem arte ainda: o emoji.
+const _arteMedalha = {
+  'vitorias': 'assets/conquistas/medalha_vencedor.webp',
+  'liga': 'assets/conquistas/medalha_escalador.webp',
+  'dias': 'assets/conquistas/medalha_assiduo.webp',
+  'partidas': 'assets/conquistas/medalha_veterano.webp',
+};
+const _tinta = {'bronze': Color(0xFFE6A46A), 'prata': Color(0xFFFFFFFF), 'ouro': Color(0xFFFFD24A)};
+
+/// A medalha desenhada (com a cor do nível) ou o emoji, se ela ainda não tem arte.
+Widget desenhoMedalha(Map m, String? nivel, double tam) {
+  final arte = _arteMedalha[m['id']];
+  if (arte == null) return Text('${m['emblema']}', style: TextStyle(fontSize: tam * 0.8));
+  final img = Image.asset(arte, width: tam, height: tam, fit: BoxFit.contain);
+  return nivel == null ? img : ColorFiltered(colorFilter: ColorFilter.mode(_tinta[nivel]!, BlendMode.modulate), child: img);
+}
+
 const _nomeNivel = {'bronze': 'Bronze', 'prata': 'Prata', 'ouro': 'Ouro'};
 
 String rotuloPremio(Map p) => switch (p['tipo']) {
       'ts' => 'T\$ ${p['valor']}',
-      'fragmentos' => '🧩 ${p['valor']}',
+      'fragmentos' => '🃏 ${p['valor']}',
       _ => '🎁',
     };
 
@@ -92,7 +109,11 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
           : RefreshIndicator(
               onRefresh: _ler,
               child: ListView(padding: const EdgeInsets.fromLTRB(14, 12, 14, 30), children: [
-                _titulo('🎯 Missões do dia', 'Cumpra e ganhe pontos extras do Ticker Pass'),
+                Row(children: [
+                  Image.asset('assets/conquistas/missoes_dia.webp', width: 52, height: 52),
+                  const SizedBox(width: 8),
+                  Expanded(child: _titulo('Missões do dia', 'Cumpra e ganhe pontos extras do Ticker Pass')),
+                ]),
                 for (final m in ((d['missoes'] as List?) ?? const []).cast<Map>()) _missao(m),
                 const SizedBox(height: 18),
                 _recordes((d['recordes'] as Map?) ?? const {}),
@@ -176,7 +197,7 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
       decoration: _caixa(cor),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Opacity(opacity: alc == 0 ? 0.4 : 1, child: Text('${m['emblema']}', style: const TextStyle(fontSize: 30))),
+          Opacity(opacity: alc == 0 ? 0.4 : 1, child: desenhoMedalha(m, alc == 0 ? null : '${niveis[alc - 1]['nivel']}', 44)),
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -234,7 +255,7 @@ class VitrineMedalhas extends StatelessWidget {
             margin: const EdgeInsets.symmetric(horizontal: 2),
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xAA0A1430), border: Border.all(color: _corNivel[v['nivel']] ?? Colors.white, width: 2)),
-            child: Text('${v['emblema']}', style: TextStyle(fontSize: tamanho)),
+            child: desenhoMedalha(v, '${v['nivel']}', tamanho * 1.2),
           ),
       ]);
 }

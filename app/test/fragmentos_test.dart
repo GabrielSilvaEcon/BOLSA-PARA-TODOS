@@ -30,7 +30,7 @@ void main() {
     expect(find.text('PARA LIBERAR'), findsOneWidget);
     expect(find.text('6 / 20'), findsOneWidget);
     expect(find.textContaining('Chegue à liga Platina'), findsOneWidget);
-    expect(find.textContaining('Junte fragmentos'), findsOneWidget);
+    expect(find.textContaining('Ganhe cartas'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -43,7 +43,7 @@ void main() {
     revelarFragmentos(c, {'id': 'estrela_cadente', 'nome': 'Estrela Cadente', 'n': 5, 'frag': 11, 'custo': 20, 'liberou': false});
     await t.pump();
     await t.pump(const Duration(seconds: 2));
-    expect(find.text('+5 FRAGMENTOS!'), findsOneWidget);
+    expect(find.text('+5 CARTAS!'), findsOneWidget);
     expect(find.text('11 / 20'), findsOneWidget);
     expect(find.text('Faltam 9 para liberar!'), findsOneWidget);
     await t.tap(find.text('Continuar'));
