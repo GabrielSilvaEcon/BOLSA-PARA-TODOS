@@ -183,7 +183,8 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     final topoBat = topoMis - Ds.e12 - hb;
     final topoLiga = topo + Ds.e8 + Ds.alturaRecurso + Ds.e16;
     final fimLiga = topoLiga + _alturaLiga(w - 2 * Ds.margem) + Ds.e8;
-    final at = g.atalho;
+    // atalhos laterais: no máximo do tamanho que cabe entre a liga e o BATALHAR (4 de cada lado sem encostar na liga)
+    final at = math.min(g.atalho, (topoBat - Ds.e16 - fimLiga - 3 * Ds.e8) / 4);
     // atalhos laterais: empilhados de baixo para cima a partir do palco (o de baixo é o último da lista)
     double yLat(int i, int n) => topoBat - Ds.e16 - (n - i) * at - (n - 1 - i) * Ds.e8;
     final esquerda = <Widget>[
@@ -255,14 +256,14 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             Flexible(
-              flex: 3,
+              flex: 2,
               child: FittedBox(
                 child: Text('BATALHAR',
                     style: TextStyle(fontFamily: 'Baloo2', fontSize: 40, height: 1, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Color(0xFF0B5A24), offset: Offset(0, 3))])),
               ),
             ),
             const Flexible(
-              child: FittedBox(child: Text('X1 · 2 minutos', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFFFFF3B0)))),
+              child: FittedBox(child: Text('X1 · 2 minutos', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFFFFF3B0)))),
             ),
           ]),
         ),
