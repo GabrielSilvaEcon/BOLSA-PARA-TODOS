@@ -258,16 +258,14 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
             alignment: Alignment.bottomCenter,
             child: Container(
               height: hBase * 1.12,
-              margin: const EdgeInsets.fromLTRB(10, 0, 10, 6),
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-              decoration: ShapeDecoration(
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF2102452), Color(0xF2081634)]),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26), side: const BorderSide(color: Color(0xFF2E5FB0), width: 1.6)),
-                shadows: const [BoxShadow(color: Color(0x88000000), blurRadius: 14, offset: Offset(0, 4))],
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1A2F5E), Color(0xFF0B1636)]),
+                border: Border(top: BorderSide(color: Color(0xFF3A5A9E), width: 1.6)),
+                boxShadow: [BoxShadow(color: Color(0x88000000), blurRadius: 14, offset: Offset(0, -2))],
               ),
-              child: Row(children: [
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 for (final (k, i) in _ordem.indexed) ...[
-                  if (k > 0) Container(width: 1.2, margin: const EdgeInsets.symmetric(vertical: 10), color: const Color(0x553FA2FF)),
+                  if (k > 0) Container(width: 1.2, color: const Color(0x553FA2FF)),
                   Expanded(child: _botao(i)),
                 ],
               ]),
@@ -293,7 +291,16 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => _tocar(i),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          child: AnimatedContainer(
+           duration: const Duration(milliseconds: 180),
+           padding: const EdgeInsets.fromLTRB(4, 6, 4, 4),
+           decoration: ativo
+               ? const BoxDecoration(
+                   gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFD866), Color(0xFFD98E0A)]),
+                   border: Border(top: BorderSide(color: Color(0xFFFFF1B8), width: 2)),
+                 )
+               : const BoxDecoration(),
+           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             Expanded(
               child: AnimatedScale(
                 duration: const Duration(milliseconds: 180),
@@ -306,9 +313,10 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
             const SizedBox(height: 2),
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(rotulo, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: ativo ? ouro : Colors.white)),
+              child: Text(rotulo, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: ativo ? const Color(0xFF4A2A00) : Colors.white)),
             ),
           ]),
+          ),
         ),
       ),
     );

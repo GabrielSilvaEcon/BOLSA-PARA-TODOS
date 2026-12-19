@@ -321,7 +321,7 @@ class _FilaCofresState extends State<FilaCofres> with SingleTickerProviderStateM
                   )
                 : Stack(clipBehavior: Clip.none, children: [
                     Positioned.fill(
-                      bottom: 20,
+                      bottom: 38,
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
                         child: Transform.translate(
@@ -333,17 +333,25 @@ class _FilaCofresState extends State<FilaCofres> with SingleTickerProviderStateM
                     Positioned(
                       left: 4,
                       right: 4,
+                      bottom: 24,
+                      height: 15,
+                      child: FittedBox(child: Text(const {'comum': 'Comum', 'raro': 'Raro', 'epico': 'Épico', 'lendario': 'Lendário', 'diario': 'Diário'}[e.raridade] ?? '', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Color(0xCC000000), offset: Offset(0, 1.5))]))),
+                    ),
+                    Positioned(
+                      left: 5,
+                      right: 5,
                       bottom: 4,
-                      height: 18,
+                      height: 19,
                       child: Container(
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(8),
                           color: e.pronto ? null : const Color(0xCC0A1028),
-                          gradient: e.pronto ? const LinearGradient(colors: [Color(0xFFFFE27A), Color(0xFFF0A21A)]) : null,
+                          gradient: e.pronto ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF5BEA6E), Color(0xFF1AA845)]) : null,
+                          border: e.pronto ? Border.all(color: const Color(0xFFB9FFD0), width: 1) : null,
                         ),
                         child: FittedBox(
-                          child: Text(e.texto, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: e.pronto ? const Color(0xFF5A3300) : Colors.white)),
+                          child: Text(e.texto, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Color(0xFF0B5A24), offset: Offset(0, 1))])),
                         ),
                       ),
                     ),

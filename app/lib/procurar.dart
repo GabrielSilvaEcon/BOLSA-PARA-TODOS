@@ -9,13 +9,16 @@ import 'escola/escola.dart';
 
 /// BATALHAR / Procurar adversário do Trade Battle (partida rápida, X1 online): a interface some e fica só a arena; a porta
 /// abre quando o servidor confirma o adversário. Usado pela Home, pelo Social, pelo Aprender e pelo Ranking.
+/// Formato escolhido no botão MODO da Home (rápida, intermediária ou longa).
+final modoBatalha = ValueNotifier<String>('rapida');
+
 Future<void> procurarAdversario(BuildContext context, Api api) async {
   if (await oferecerTutorial(context, api) || !context.mounted) return;
   if (!await setupsProntos(context, api) || !context.mounted) return;
   return abrirPortal(context,
     api: api,
     rota: '/trade/fila',
-    entrar: () => api.post('/trade/fila', {'corrida': 'rapida'}),
+    entrar: () => api.post('/trade/fila', {'corrida': modoBatalha.value}),
     confronto: (id) => '/trade/salas/$id/confronto',
     abrir: (id) => PageRouteBuilder<void>(
           transitionDuration: const Duration(milliseconds: 500),
