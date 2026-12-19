@@ -611,7 +611,7 @@ class _PartidaOnlineTelaState extends State<PartidaOnlineTela> with TickerProvid
   // ---------------------------------------------------------------- escolha secreta
   Widget _escolha(Map v) {
     final eu = (v['eu'] as Map?) ?? const {};
-    final cartas = (v['fragmentos'] as Map?) ?? const {};
+    final cartas = (v['cartas'] as Map?) ?? const {};
     final usadas = ((eu['usadas'] as List?) ?? const []).cast<String>();
     final mao = ((eu['deck'] as List?) ?? const []).cast<String>().where((t) => !usadas.contains(t)).toList();
     final minha = (cartas[_carta] as Map?) ?? const {};
@@ -704,7 +704,7 @@ class _PartidaOnlineTelaState extends State<PartidaOnlineTela> with TickerProvid
       Row(children: [
         Expanded(
             child: Column(children: [
-          CartaTk(tk: '${e['tk']}', largura: 128, dados: dadosDoDuelo((v['fragmentos'] as Map?)?[e['tk']])),
+          CartaTk(tk: '${e['tk']}', largura: 128, dados: dadosDoDuelo((v['cartas'] as Map?)?[e['tk']])),
           const SizedBox(height: 4),
           Text('${(_meta[e['ind']] as Map?)?['nome'] ?? e['ind']}', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFFFD66B)))
         ])),
