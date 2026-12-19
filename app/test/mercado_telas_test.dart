@@ -101,17 +101,16 @@ void main() {
     await http.runWithClient(() async {
       await t.pumpWidget(MaterialApp(home: MercadoTela(api: Api())));
       await assentar(t);
-      expect(find.text('Comece sua análise!'), findsOneWidget);
-      expect(find.text('ÍNDICE DO MEDO'), findsOneWidget);
+      expect(find.text('MERCADO'), findsOneWidget);
+      expect(find.text('MERCADO HOJE'), findsOneWidget);
       expect(find.text('PETR4'), findsOneWidget);
-      expect(find.text('Petróleo'), findsOneWidget);
-      await t.tap(find.text('FIIs'));
+      await t.tap(find.text('FIIS'));
       await assentar(t);
       await t.scrollUntilVisible(find.text('MXRF11'), 200, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
       expect(find.text('MXRF11'), findsOneWidget);
-      await t.ensureVisible(find.text('Tesouro').first);
+      await t.ensureVisible(find.text('TESOURO').first);
       await t.pumpAndSettle();
-      await t.tap(find.text('Tesouro').first);
+      await t.tap(find.text('TESOURO').first);
       await assentar(t);
       await t.scrollUntilVisible(find.text('IPCA+ 2035'), 200, scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first);
       expect(find.text('IPCA+ 2035'), findsOneWidget);

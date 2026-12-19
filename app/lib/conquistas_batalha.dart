@@ -15,6 +15,7 @@ const _arteMedalha = {
   'vitorias': 'assets/conquistas/medalha_vencedor.webp',
   'liga': 'assets/conquistas/medalha_escalador.webp',
   'dias': 'assets/conquistas/medalha_assiduo.webp',
+  'partidas': 'assets/conquistas/medalha_veterano.webp',
 };
 const _tinta = {'bronze': Color(0xFFE6A46A), 'prata': Color(0xFFFFFFFF), 'ouro': Color(0xFFFFD24A)};
 
