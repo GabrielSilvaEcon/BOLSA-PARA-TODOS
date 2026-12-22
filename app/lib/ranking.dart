@@ -476,7 +476,7 @@ class _RankingTelaState extends State<RankingTela> {
     final dv = eu['divisao'] as Map?;
     final sub = _jogo == 'carteira'
         ? [if (eu['dd'] is num) 'Queda máxima: ${(eu['dd'] as num).toStringAsFixed(1).replaceAll('.', ',')}%', if (eu['dias'] != null) 'Dias na temporada: ${eu['dias']}'].join('  ·  ')
-        : [if ('${eu['ativo'] ?? ''}'.isNotEmpty) 'Ativo: ${eu['ativo']}'].join(' · ');
+        : [if ('${eu['ativo'] ?? ''}'.isNotEmpty) 'Ativo: ${eu['ativo']}', if (_bonusTxt(eu).isNotEmpty) 'Bônus de linhas ${_bonusTxt(eu)}', if (eu['falta'] is num) 'Faltam ${eu['falta']} pontos para subir de posição'].join(' · ');
     final neg = v is num && v < 0;
     return Container(
       key: const Key('rk_sua_posicao'),
@@ -518,6 +518,7 @@ Row(children: [
           constraints: const BoxConstraints(maxWidth: 120),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
             FittedBox(fit: BoxFit.scaleDown, child: Text(_valor(v), key: const Key('rk_meu_valor'), style: TextStyle(fontFamily: 'Baloo2', fontSize: 26, fontWeight: FontWeight.w900, color: _jogo == 'carteira' || (_jogo == 'trade' && _metrica != 'trofeus') ? (neg ? _verm : _verde) : _ouro))),
+            if (_jogo != 'carteira' && (_jogo == 'estudo' || _metrica == 'trofeus')) _hoje(eu),
             if (_jogo == 'trade' && _metrica == 'trofeus') Row(mainAxisSize: MainAxisSize.min, children: [const Text('troféus ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: _ouro)), _imgIcone('icone_trofeu', 16)]),
           ]),
         ),
@@ -535,6 +536,26 @@ Row(children: [
       };
 
   /// 1284 -> "1.284"
+  /// "BTC · bônus +12%" (o bônus das linhas da partida, quando o servidor sabe).
+  String _bonusTxt(Map x) {
+    final b = x['bonus'];
+    return b is num && b != 0 ? '${b > 0 ? '+' : '-'}${b.abs().toStringAsFixed(b == b.roundToDouble() ? 0 : 1).replaceAll('.', ',')}%' : '';
+  }
+
+  String _ativoBonus(Map x) {
+    final at = '${x['ativo'] ?? ''}', bn = _bonusTxt(x);
+    return [if (at.isNotEmpty) at, if (bn.isNotEmpty) 'bônus $bn'].join(' · ');
+  }
+
+  Widget _hoje(Map x, {double tam = 12}) {
+    final h = x['hoje'];
+    if (h is! num || h == 0) return const SizedBox.shrink();
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(h > 0 ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded, size: tam + 2, color: h > 0 ? _verde : _verm),
+      Text('${h > 0 ? '+' : '-'}${_milhar(h.abs())} hoje', key: const Key('rk_hoje'), style: TextStyle(fontSize: tam, fontWeight: FontWeight.w800, color: h > 0 ? _verde : _verm)),
+    ]);
+  }
+
   String _milhar(num v) {
     final i = v.abs().round().toString();
     final b = StringBuffer(v < 0 ? '-' : '');
@@ -609,7 +630,7 @@ Row(children: [
     final trof = _jogo == 'trade' && _metrica == 'trofeus';
     final colorido = _jogo == 'carteira' || (_jogo == 'trade' && !trof);
     final cor = colorido && v is num ? (v < 0 ? _verm : _verde) : Colors.white;
-    final sub = _jogo == 'trade' && !trof ? '${x['ativo'] ?? ''}' : '';
+    final sub = _jogo == 'trade' && !trof ? _ativoBonus(x) : '';
     final medalha = pos is num && pos <= 3 ? [const Color(0xFFFFC83A), const Color(0xFFC9D2E6), const Color(0xFFE08A4A)][pos.toInt() - 1] : null;
     return Container(
       margin: eu ? const EdgeInsets.symmetric(horizontal: 4, vertical: 2) : null,

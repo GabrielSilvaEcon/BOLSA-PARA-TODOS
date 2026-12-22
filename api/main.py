@@ -1168,6 +1168,7 @@ def ranking_tela(jogo: str, filtro: str = "geral", periodo: str = "geral", metri
     if not meu:
         t = _trof_doc(q.email)[jogo]["t"]
         meu = _rk_linha(None, q.email, perfis, q.email, t, {"divisao": TF.divisao(t)})
+    meu["hoje"] = TF.pontos_dia(_trof_doc(q.email), _agora_brt().date().isoformat())
     out = {"jogo": jogo, "nome": J.NOME[jogo], "total": len(saida), "linhas": saida[:100], "eu": meu, "unidade": "troféus",
            "hora": _agora_brt().strftime("%H:%M")}
     if jogo == "trade":
@@ -1210,6 +1211,8 @@ def _ranking_trade_metrica(q: "Quem", metrica: str, perfis: dict, ok, temp, jogo
             extra["colunas"] = {"lucro": dp["lucro"], "retorno": dp["ret_medio"], "melhor": (dp["melhor"] or {}).get("ret"), "pior": (dp["pior"] or {}).get("ret")}
         if ln.get("ativo"):
             extra["ativo"] = ln["ativo"]
+        if isinstance(ln.get("bonus"), (int, float)):
+            extra["bonus"] = ln["bonus"]
         saida.append(_rk_linha(i, email, perfis, q.email, ln["valor"], extra, apelido=ap))
     meu = next((x for x in saida if x["eu"]), None)
     if not meu:
@@ -1303,6 +1306,7 @@ def _trof_registrar(q: "Quem", jogo: str, pid: str, adversarios: list[str], plac
         depois = TF.divisao(doc[jogo]["t"])
         hoje = _agora_brt().date()
         TF.anotar_semana(doc, TF.semana_id(hoje), d)
+        TF.anotar_dia(doc, hoje.isoformat(), d)
         TF.anotar_torneio(doc, TF.torneio_id(hoje), d)
         advs = [e for e in adversarios if e and e != q.email]
         for e in advs:
@@ -1604,7 +1608,8 @@ def _registrar_ranking(q: Quem, pid: str, p: dict, fz: dict, res: dict | None, a
         doc, mudou = J.registrar_trade(doc, pid, meu["pontos"], len(fz["rodadas"]), TB.cfg_de(p).get("formato") or "",
                                        meu["pos"] if n > 1 else None, n, time.strftime("%Y-%m-%d %H:%M"),
                                        lucro=fin.get("pnl"), retorno=fin.get("pct_aposta"), qualidade=(res or {}).get("qualidade_nota"),
-                                       ativo="" if "oculto" in str(ativo).lower() else ativo)
+                                       ativo="" if "oculto" in str(ativo).lower() else ativo,
+                                       bonus=((res or {}).get("bonus") or {}).get("pct"))
         if mudou:
             banco.jogos_placar_gravar(q.ator, doc)
     except Exception as e:
@@ -3569,7 +3574,7 @@ def aprender_responder(r: RespostaApr, q: Quem = Depends(quem)) -> dict:
         pts = ER.pontos(primeira_vez, bool(res.get("perfeita")))
         if pts:
             sem = ER.semana_id(_agora_brt().date())
-            banco.sis_estado_gravar(q.email, ER.CHAVE, ER.somar(banco.sis_estado_ler(q.email, ER.CHAVE), sem, pts))
+            banco.sis_estado_gravar(q.email, ER.CHAVE, ER.somar(banco.sis_estado_ler(q.email, ER.CHAVE), sem, pts, _agora_brt().date().isoformat()))
         res["pts_estudo"] = pts
     except Exception as e:
         banco.registrar_erro("api.estudo_ranking", e)
@@ -4664,6 +4669,12 @@ def _ranking_estudo(q: "Quem", perfis: dict, ok) -> dict:
     saida = [_rk_linha(i, e, perfis, q.email, v) for i, (v, e) in enumerate(linhas, 1)]
     meu = next((x for x in saida if x["eu"]), None) or _rk_linha(None, q.email, perfis, q.email, 0)
     hoje = _agora_brt().date()
+    try:
+        meu["hoje"] = ER.pts_do_dia(banco.sis_estado_ler(q.email, ER.CHAVE), hoje.isoformat())
+    except Exception:
+        meu["hoje"] = 0
+    if meu.get("pos") and meu["pos"] > 1:                                  # quantos pontos faltam para passar quem está logo acima
+        meu["falta"] = max(1, int(saida[meu["pos"] - 2]["valor"]) - int(meu["valor"] or 0) + 1)
     return {"jogo": "estudo", "nome": "Estudo", "total": len(saida), "linhas": saida[:100], "eu": meu, "unidade": "pontos de estudo",
             "zera_em_dias": 7 - hoje.weekday(), "hora": _agora_brt().strftime("%H:%M")}
 

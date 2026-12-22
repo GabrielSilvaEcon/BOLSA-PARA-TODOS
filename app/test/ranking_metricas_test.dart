@@ -15,7 +15,7 @@ void main() {
     final cli = MockClient((r) async {
       pedidos.add(r.url.toString());
       final corpo = r.url.path == '/ranking/trade/tela'
-          ? {'nome': 'Trade Battle', 'total': 1, 'linhas': [linha], 'eu': {'pos': 42, 'nome': 'leo', 'valor': 1500.5, 'eu': true, 'divisao': {'nome': 'Ouro'}}, 'hora': '10:00',
+          ? {'nome': 'Trade Battle', 'total': 1, 'linhas': [linha], 'eu': {'pos': 42, 'nome': 'leo', 'valor': 1500.5, 'eu': true, 'divisao': {'nome': 'Ouro'}, 'hoje': 12, 'ativo': 'BTC', 'bonus': 12.0}, 'hora': '10:00',
              'desempenho': {'partidas': 2, 'lucro': 600.0, 'ret_total': 6.0, 'ret_medio': 3.0, 'melhor': {'ret': 10.0, 'ativo': 'PETR4'}, 'pior': {'ret': -4.0, 'ativo': 'VALE3'}, 'top5': {'vitorias': 1, 'partidas': 2}}}
           : <String, dynamic>{};
       return http.Response(jsonEncode(corpo), 200, headers: {'content-type': 'application/json; charset=utf-8'});
@@ -34,9 +34,11 @@ void main() {
       }
       expect(find.byKey(const Key('rk_sua_posicao')), findsOneWidget);
       expect(find.text('Seu Desempenho no Trade'), findsNothing);
+      expect(find.text('+12 hoje'), findsOneWidget);                                  // saldo de troféus do dia
       await t.tap(find.byKey(const Key('rk_metrica_melhor')));
       await t.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
       expect(pedidos.any((u) => u.contains('metrica=melhor')), isTrue);
+      expect(find.textContaining('Bônus de linhas +12%'), findsOneWidget);
       await t.tap(find.byKey(const Key('rk_seletor')));
       await t.pumpAndSettle();
       expect(find.text('Aprender'), findsOneWidget);

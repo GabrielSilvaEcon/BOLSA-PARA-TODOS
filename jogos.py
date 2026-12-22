@@ -70,7 +70,7 @@ RET_MAX_PARTIDA = 1000.0                   # % do capital
 def vazio() -> dict:
     return {"v": 1, "apelido": "", TRADE: {"pts": 0.0, "partidas": 0, "salas": 0, "vitorias": 0, "melhor": None, "ids": [], "hist": [],
                                            "lucro": 0.0, "ret_soma": 0.0, "n_ret": 0, "qual_soma": 0.0, "n_qual": 0,
-                                           "ret_max": None, "ret_min": None, "at_max": "", "at_min": ""},
+                                           "ret_max": None, "ret_min": None, "at_max": "", "at_min": "", "bn_max": None, "bn_min": None},
             TICKER: {"v": 0, "e": 0, "d": 0, "ids": [], "hist": []}}
 
 
@@ -103,6 +103,9 @@ def sanear(doc) -> dict:
         out[TRADE][k] = None if t.get(k) is None or not n_ret else round(max(-RET_MAX_PARTIDA, min(RET_MAX_PARTIDA, _num(t.get(k)))), 3)
     out[TRADE]["at_max"] = str(t.get("at_max") or "")[:12] if out[TRADE]["ret_max"] is not None else ""
     out[TRADE]["at_min"] = str(t.get("at_min") or "")[:12] if out[TRADE]["ret_min"] is not None else ""
+    for k, base in (("bn_max", "ret_max"), ("bn_min", "ret_min")):               # bônus de linhas (%) daquela partida, quando se sabe
+        v = t.get(k)
+        out[TRADE][k] = round(max(-100.0, min(100.0, _num(v))), 1) if isinstance(v, (int, float)) and out[TRADE][base] is not None else None
     k = d.get(TICKER) if isinstance(d.get(TICKER), dict) else {}
     out[TICKER].update(v=_int(k.get("v")), e=_int(k.get("e")), d=_int(k.get("d")),
                        ids=[str(x)[:40] for x in (k.get("ids") or []) if x][-IDS_GUARDADOS:],
@@ -111,7 +114,8 @@ def sanear(doc) -> dict:
 
 
 def registrar_trade(doc, pid: str, pontos: float, rodadas: int, formato: str, pos: int | None, n_jog: int, em: str, apelido: str = "",
-                    lucro: float | None = None, retorno: float | None = None, qualidade: float | None = None, ativo: str = "") -> tuple[dict, bool]:
+                    lucro: float | None = None, retorno: float | None = None, qualidade: float | None = None, ativo: str = "",
+                    bonus: float | None = None) -> tuple[dict, bool]:
     """Soma uma partida TERMINADA do Trade Battle (pontos já calculados pelo servidor). Devolve (doc, mudou). Repetir o mesmo `pid` não soma.
     Só partidas ONLINE (sala com 2 ou mais jogadores) contam para o ranking: a partida solo não soma nada."""
     d = sanear(doc)
@@ -143,10 +147,13 @@ def registrar_trade(doc, pid: str, pontos: float, rodadas: int, formato: str, po
         at = str(ativo or "")[:12]
         if at:
             h["ativo"] = at
+        bn = None if bonus is None else round(max(-100.0, min(100.0, _num(bonus))), 1)
+        if bn is not None:
+            h["bonus"] = bn
         if t["ret_max"] is None or rt > t["ret_max"]:
-            t["ret_max"], t["at_max"] = rt, at
+            t["ret_max"], t["at_max"], t["bn_max"] = rt, at, bn
         if t["ret_min"] is None or rt < t["ret_min"]:
-            t["ret_min"], t["at_min"] = rt, at
+            t["ret_min"], t["at_min"], t["bn_min"] = rt, at, bn
     if qualidade is not None:
         qn = round(max(0.0, min(100.0, _num(qualidade))), 1)
         t["qual_soma"] = round(t["qual_soma"] + qn, 1)
@@ -193,11 +200,11 @@ def _linha(jogo: str, email: str, d: dict, metrica: str = "pts") -> dict | None:
         if metrica == "melhor":                             # a melhor partida (maior retorno)
             if t["ret_max"] is None:
                 return None
-            return {**base, "valor": t["ret_max"], "desempate": t["lucro"], "n_metrica": t["n_ret"], "ativo": t["at_max"]}
+            return {**base, "valor": t["ret_max"], "desempate": t["lucro"], "n_metrica": t["n_ret"], "ativo": t["at_max"], "bonus": t.get("bn_max")}
         if metrica == "pior":                               # a pior partida: quem perde menos na pior fica na frente
             if t["ret_min"] is None:
                 return None
-            return {**base, "valor": t["ret_min"], "desempate": t["lucro"], "n_metrica": t["n_ret"], "ativo": t["at_min"]}
+            return {**base, "valor": t["ret_min"], "desempate": t["lucro"], "n_metrica": t["n_ret"], "ativo": t["at_min"], "bonus": t.get("bn_min")}
         if metrica == "top5":                               # vitórias nas últimas 5 partidas online
             ult = top5(t)
             if ult is None:
