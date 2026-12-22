@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 
 import 'api.dart';
 import 'ds.dart';
@@ -17,8 +18,20 @@ import 'som.dart';
 /// Tudo aqui é só apresentação: quem sorteia e credita é o servidor.
 
 /// Arte do cofre de cada raridade (o diário tem a sua própria).
-/// Cofres com a abertura animada em vídeo (arte gerada, sem fundo): toca uma vez quando o servidor responde.
-const cofresComVideo = {'raro'};
+/// Cofres com a abertura animada em vídeo: basta existir o arquivo `assets/cofre/video_<raridade>.webp` (WebP animado, toca uma vez). Nada para ligar no código:
+/// para trocar ou acrescentar um vídeo, converta com `tools/cofre/converter_video.sh` e coloque o arquivo nessa pasta.
+Set<String>? _videosDeCofre;
+
+Future<Set<String>> videosDeCofre() async {
+  if (_videosDeCofre != null) return _videosDeCofre!;
+  try {
+    final manifesto = await AssetManifest.loadFromAssetBundle(rootBundle);
+    final re = RegExp(r'^assets/cofre/video_(\w+)\.webp$');
+    return _videosDeCofre = {for (final a in manifesto.listAssets()) if (re.firstMatch(a) != null) re.firstMatch(a)!.group(1)!};
+  } catch (_) {
+    return <String>{};                                // sem manifesto (ou erro): segue com a animação desenhada
+  }
+}
 
 String arteCofre(String? raridade) => 'assets/cofre/${const {'diario', 'comum', 'raro', 'epico', 'lendario'}.contains(raridade) ? raridade : 'comum'}.webp';
 
@@ -424,8 +437,9 @@ class _AberturaCofreState extends State<AberturaCofre> with TickerProviderStateM
   String get _rarFinal => _r == null ? widget.raridade : (widget.raridade == 'diario' ? 'diario' : _rar(_r!['raridade'] ?? widget.raridade));
   Color get _cor => coresCofre[_rarFinal] ?? coresCofre['comum']!;
 
-  /// Abertura em vídeo: só com efeitos ligados e para as raridades que já têm a animação pronta.
-  bool get _video => cofresComVideo.contains(widget.raridade) && Efeitos.reduzidos.value == false;
+  /// Abertura em vídeo: só com efeitos ligados e para as raridades que têm o arquivo de vídeo.
+  bool _temVideo = false;
+  bool get _video => _temVideo && Efeitos.reduzidos.value == false;
 
   @override
   void initState() {
@@ -438,14 +452,15 @@ class _AberturaCofreState extends State<AberturaCofre> with TickerProviderStateM
   Future<void> _esperar() async {
     final ligados = Efeitos.reduzidos.value == false;
     try {
-      final res = await Future.wait([widget.pedido, Future.delayed(Duration(milliseconds: ligados ? 700 : 0))]);
+      final res = await Future.wait([widget.pedido, Future.delayed(Duration(milliseconds: ligados ? 700 : 0)), videosDeCofre()]);
       if (!mounted) return;
       final r = res.first as Map<String, dynamic>;
+      _temVideo = (res[2] as Set<String>).contains(widget.raridade);
       // o diário traz a raridade sorteada: o aro do cofre passa a mostrá-la no fim
       setState(() => _r = r);
       _espera.stop();
       if (!ligados) _abre.duration = const Duration(milliseconds: 900);
-      if (_video) _abre.duration = const Duration(milliseconds: 4200);    // o vídeo abre em ~1,6 s; o prêmio entra depois da explosão
+      if (_video) _abre.duration = Duration(milliseconds: widget.raridade == 'lendario' ? 7600 : 4200);    // o prêmio entra aos 65%: o vídeo lendário (5,5 s) termina com o cofre aberto e vazio antes disso
       _abre.forward();
     } catch (e) {
       Som.tocar('erro');
@@ -544,7 +559,12 @@ class _AberturaCofreState extends State<AberturaCofre> with TickerProviderStateM
                         OverflowBox(
                           maxWidth: lado * 1.35,
                           maxHeight: lado * 1.8,
-                          child: Image.asset('assets/cofre/video_${widget.raridade}.webp', key: const Key('cofre_video'), fit: BoxFit.contain, gaplessPlayback: true),
+                          // as bordas do vídeo somem num degradê: o fundo escuro dele se mistura com o da tela
+                          child: ShaderMask(
+                            blendMode: BlendMode.dstIn,
+                            shaderCallback: (r) => const RadialGradient(radius: .72, colors: [Colors.white, Colors.white, Color(0x00FFFFFF)], stops: [0, .62, 1]).createShader(r),
+                            child: Image.asset('assets/cofre/video_${widget.raridade}.webp', key: const Key('cofre_video'), fit: BoxFit.contain, gaplessPlayback: true),
+                          ),
                         )
                       else ...[
                       // a arte do cofre fechado gira um pouco enquanto a senha roda; quando a porta abre, troca pela arte aberta

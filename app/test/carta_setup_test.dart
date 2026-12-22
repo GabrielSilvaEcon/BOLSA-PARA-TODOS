@@ -205,4 +205,30 @@ void main() {
       expect(segunda, lessThanOrEqualTo(primeira + 50));
     });
   });
+
+  testWidgets('carta nova: começa virada para baixo (dorso com o logo), vira e vira a carta de sempre', (t) async {
+    await _mostra(t, CartaRevelando(setup: _setup('engolfo_alta'), largura: 230));
+    expect(find.byKey(const Key('carta_dorso')), findsOneWidget);                  // entra mostrando só o dorso
+    expect(_tudo(t), isNot(contains('Engolfo de Alta')));                          // a frente ainda não apareceu
+    await t.pump(const Duration(milliseconds: 700));                               // passou o atraso: a virada começa, ainda de costas
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const Key('carta_dorso')), findsOneWidget);
+    await t.pump(const Duration(milliseconds: 1200));                              // virou
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const Key('carta_dorso')), findsNothing);
+    expect(_tudo(t), contains('Engolfo de Alta'));
+    expect(_tudo(t), contains('Segure a carta por 2 segundos'));                   // agora é a CartaGirando normal
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('carta nova com efeitos reduzidos já entra de frente, sem virada', (t) async {
+    t.view.physicalSize = const Size(900, 1400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(home: MediaQuery(data: const MediaQueryData(disableAnimations: true, size: Size(900, 1400)), child: Scaffold(body: Center(child: CartaRevelando(setup: _setup('engolfo_alta'), largura: 230))))));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const Key('carta_dorso')), findsNothing);
+    expect(_tudo(t), contains('Engolfo de Alta'));
+    expect(t.takeException(), isNull);
+  });
 }

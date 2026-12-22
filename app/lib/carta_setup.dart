@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -218,6 +219,87 @@ class _CartaGirandoState extends State<CartaGirando> with SingleTickerProviderSt
       const SizedBox(height: 6),
       Text(_verso ? 'Toque na carta para voltar à frente' : 'Segure a carta por 2 segundos para ver o verso', style: const TextStyle(color: Color(0x99FFFFFF), fontSize: 12)),
     ]);
+  }
+}
+
+/// Carta recém-conquistada: aparece virada para baixo (o dorso com o logo), dá uma pequena balançada e vira mostrando a frente. Depois vira a carta de sempre
+/// ([CartaGirando]: segurar para ver o verso). Com efeitos reduzidos, já entra de frente.
+class CartaRevelando extends StatefulWidget {
+  const CartaRevelando({super.key, required this.setup, required this.largura, this.atraso = const Duration(milliseconds: 650)});
+  final Map<String, dynamic> setup;
+  final double largura;
+  final Duration atraso;
+
+  @override
+  State<CartaRevelando> createState() => _CartaRevelandoState();
+}
+
+class _CartaRevelandoState extends State<CartaRevelando> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 950));
+  Timer? _espera;
+  bool _pronta = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _c.addStatusListener((st) {
+      if (st == AnimationStatus.completed && mounted) setState(() => _pronta = true);
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_espera != null || _pronta) return;
+    if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) {
+      _pronta = true;
+    } else {
+      _espera = Timer(widget.atraso, () {
+        if (mounted) _c.forward();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _espera?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_pronta) return CartaGirando(setup: widget.setup, largura: widget.largura);
+    final frente = Transform(alignment: Alignment.center, transform: Matrix4.identity()..rotateY(pi), child: CartaSetup(setup: widget.setup, largura: widget.largura));
+    return SizedBox(
+      width: widget.largura,
+      height: widget.largura * proporcaoCartaSetup + 24,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (ctx, _) {
+          final t = Curves.easeInOutCubic.transform(_c.value);
+          final ang = t * pi;
+          final sobe = sin(t * pi) * 10;                    // levanta um pouco no meio da virada
+          final brilho = sin(t * pi);
+          return Align(
+            alignment: Alignment.topCenter,
+            child: Transform.translate(
+              offset: Offset(0, -sobe),
+              child: DecoratedBox(
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), boxShadow: [BoxShadow(color: const Color(0xFFFFD76A).withValues(alpha: .55 * brilho), blurRadius: 34 * brilho, spreadRadius: 4 * brilho)]),
+                child: Transform(
+                  alignment: Alignment.center,
+                  transform: Matrix4.identity()
+                    ..setEntry(3, 2, 0.0012)
+                    ..rotateY(ang),
+                  child: ang > pi / 2 ? frente : CartaDorso(key: const Key('carta_dorso'), largura: widget.largura),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 }
 
