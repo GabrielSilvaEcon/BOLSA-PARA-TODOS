@@ -1,63 +1,145 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tickerhunters/ranking.dart' show DivisoesTela;
+import 'package:tickerhunters/api.dart';
+import 'package:tickerhunters/liga_tela.dart';
+import 'package:tickerhunters/som.dart';
 
-Map<String, dynamic> _t({int trofeus = 160, List<int> ultimos = const [30, 32, -20, 28], int restante = 4 * 86400 + 21 * 3600, bool lenda = false}) => {
-      'temporada': {'restante_s': restante},
-      'divisoes': [
-        for (final (n, c, p, m) in const [('Bronze', '#E0803A', 10, 0), ('Prata', '#C0C7D4', 25, 400), ('Ouro', '#F2B84B', 50, 1000), ('Platina', '#9FC3E6', 80, 1800), ('Diamante', '#3D8BFF', 120, 2800), ('Lenda', '#FFC93C', 200, 4000)])
-          {'nome': n, 'cor': c, 'premio': p, 'min': m},
+const _divs = [('bronze', 'Bronze', 0), ('prata', 'Prata', 400), ('ouro', 'Ouro', 1000), ('platina', 'Platina', 1800), ('diamante', 'Diamante', 2800), ('lenda', 'Lenda', 4000)];
+int _liga(int m) => _divs.lastIndexWhere((d) => m >= d.$3);
+
+Map<String, dynamic> _caminho(int recorde, Set<int> pegos) => {
+      'recorde': recorde,
+      'passos': [
+        for (var m = 100; m <= 6000; m += m >= 4000 ? 200 : 100)
+          {
+            'm': m,
+            'liga': _liga(m),
+            'portal': _divs.any((d) => d.$3 == m),
+            'premio': _divs.any((d) => d.$3 == m)
+                ? {'tipo': 'avatar', 'raridade': 'raro'}
+                : m % 300 == 0
+                    ? {'tipo': 'cofre', 'raridade': 'comum'}
+                    : m % 300 == 200
+                        ? {'tipo': 'fragmentos', 'valor': 3}
+                        : {'tipo': 'ts', 'valor': 1500},
+            'pego': pegos.contains(m),
+            'pode': m <= recorde && !pegos.contains(m),
+          },
       ],
-      'jogos': {
-        'trade': {
-          't': trofeus,
-          'divisao': lenda
-              ? {'id': 'lenda', 'nome': 'Lenda', 'cor': '#FFC93C', 'premio': 200, 'nivel': 5, 'min': 4000, 'pct': 0.3, 'falta': 0, 'prox': null}
-              : {'id': 'bronze', 'nome': 'Bronze', 'cor': '#E0803A', 'premio': 10, 'nivel': 0, 'min': 0, 'pct': trofeus / 400, 'falta': 400 - trofeus, 'prox': {'id': 'prata', 'nome': 'Prata', 'min': 400}},
-          'ultimos': ultimos,
-        },
-      },
     };
 
-Future<void> _mostra(WidgetTester t, Map<String, dynamic> dados, {VoidCallback? jogar}) async {
-  t.view.physicalSize = const Size(390 * 2, 844 * 2);
+Map<String, dynamic> _t(int trofeus, {Set<int> pegos = const {}, int? recorde, List<int> ultimos = const [30, 32, -20], bool antigo = false}) => {
+      'temporada': {'restante_s': 9 * 86400 + 4 * 3600},
+      'jogos': {
+        'trade': {'t': trofeus, 'divisao': {'id': _divs[_liga(trofeus)].$1, 'nome': _divs[_liga(trofeus)].$2, 'nivel': _liga(trofeus)}, 'ultimos': ultimos},
+      },
+      if (!antigo) 'caminho': _caminho(recorde ?? trofeus, pegos),
+    };
+
+class _Api extends Api {
+  _Api(this.resposta) : super(tokenAtual: () => null);
+  final Map<String, dynamic>? resposta;
+  final pedidos = <Object?>[];
+  @override
+  Future<Map<String, dynamic>> post(String c, [Map<String, dynamic>? b]) async {
+    pedidos.add((c, b?['marco']));
+    return resposta ?? (throw Exception('Você já pegou este prêmio.'));
+  }
+}
+
+Future<_Api> _mostra(WidgetTester t, Map<String, dynamic> dados, {Map<String, dynamic>? resposta, VoidCallback? jogar, Size tela = const Size(390, 844)}) async {
+  t.view.physicalSize = tela * 2;
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
-  await t.pumpWidget(MaterialApp(home: DivisoesTela(t: dados, jogo: 'trade', aoJogar: jogar)));
-  await t.pump(const Duration(seconds: 2));
+  final api = _Api(resposta);
+  await t.pumpWidget(const SizedBox());
+  await t.pumpWidget(MaterialApp(home: LigaTela(api: api, t: dados, rosto: const SizedBox.square(key: Key('rosto'), dimension: 65), aoJogar: jogar)));
+  await t.pump(const Duration(milliseconds: 300));
+  expect(t.takeException(), isNull);
+  return api;
 }
 
 void main() {
-  testWidgets('liga: troféus, quanto falta, últimas partidas com o saldo, caminho e botão de jogar', (t) async {
+  setUp(() => Som.ligado.value = false);
+
+  testWidgets('mostra a liga, os troféus, onde o jogador está, o que falta e o prêmio para resgatar', (t) async {
     var jogou = false;
-    await _mostra(t, _t(), jogar: () => jogou = true);
-    expect(find.text('Bronze'), findsWidgets);
-    expect(find.text('🏆 160'), findsOneWidget);
-    expect(find.text('Faltam 240 🏆 para Prata'), findsOneWidget);
-    expect(find.textContaining('umas 8 vitórias'), findsOneWidget);
-    expect(find.textContaining('3 vitórias, 1 derrota · saldo +70 🏆'), findsOneWidget);
-    expect(find.text('+32'), findsOneWidget);
-    await t.scrollUntilVisible(find.byKey(const Key('trilha_voce')), 200);
-    expect(find.text('VOCÊ · 160 🏆'), findsOneWidget);                         // o degrau atual (Bronze) marca você e a barra até a Prata
-    expect(find.text('Lenda'), findsOneWidget);
-    expect(find.text('200 TC'), findsOneWidget);
-    expect(t.getTopLeft(find.byKey(const Key('trilha_5'))).dy < t.getTopLeft(find.byKey(const Key('trilha_0'))).dy, isTrue);   // em pé: a Lenda no alto
-    await t.scrollUntilVisible(find.text('⚔️ Jogar online e subir'), 200);
-    await t.pump(const Duration(milliseconds: 500));
-    await t.tap(find.text('⚔️ Jogar online e subir'));
+    await _mostra(t, _t(1150, pegos: {for (var m = 100; m <= 1000; m += 100) m}), jogar: () => jogou = true);
+    expect(find.text('LIGA OURO'), findsOneWidget);
+    expect(find.text('9D 4H'), findsOneWidget);
+    expect(find.text('1.150'), findsNWidgets(2)); // na barra e no marcador
+    expect(find.text('FALTAM 50', findRichText: true), findsOneWidget);
+    expect(find.byKey(const Key('rosto')), findsOneWidget);
+    expect(find.byKey(const Key('liga_resgatar_1100')), findsOneWidget);
+    expect(find.byKey(const Key('liga_pego_1000')), findsOneWidget);
+    expect(t.getCenter(find.byKey(const Key('liga_marco_1200'))).dy < t.getCenter(find.byKey(const Key('liga_marco_1100'))).dy, isTrue); // sobe
+    await t.tap(find.byKey(const Key('liga_jogar')));
     expect(jogou, isTrue);
-    expect(t.takeException(), isNull);
   });
 
-  testWidgets('liga: sem partidas, a 1 vitória da próxima e na Lenda', (t) async {
-    await _mostra(t, _t(ultimos: const []));
+  testWidgets('resgatar T\$: pede ao servidor, mostra o prêmio na Carteira e marca como pego', (t) async {
+    final api = await _mostra(t, _t(150), resposta: {'tipo': 'ts', 'valor': 200.0, 'marco': 100, 'caminho': _caminho(150, {100})});
+    await t.tap(find.byKey(const Key('liga_resgatar_100')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+    expect(api.pedidos, [('/trofeus/resgatar', 100)]);
+    expect(find.text('+200 T\$'), findsWidgets);
+    expect(find.text('para a sua Carteira'), findsOneWidget);
+    await t.tap(find.text('CONTINUAR'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const Key('liga_premio')), findsNothing);
+    expect(find.byKey(const Key('liga_resgatar_100')), findsNothing);
+    expect(find.byKey(const Key('liga_pego_100')), findsOneWidget);
+  });
+
+  testWidgets('se o servidor recusar, avisa e o botão volta', (t) async {
+    await _mostra(t, _t(150));
+    await t.tap(find.byKey(const Key('liga_resgatar_100')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.text('Você já pegou este prêmio.'), findsOneWidget);
+    expect(find.text('RESGATAR'), findsOneWidget);
+  });
+
+  testWidgets('quem caiu ainda pega o prêmio do recorde', (t) async {
+    await _mostra(t, _t(180, recorde: 210, pegos: {100}));
+    expect(find.byKey(const Key('liga_resgatar_200')), findsOneWidget);
+    expect(find.text('FALTAM 120', findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('rola do Bronze à Lenda em telas de vários tamanhos, sem erro', (t) async {
+    for (final tela in const [Size(320, 568), Size(390, 844), Size(430, 932), Size(800, 1100)]) {
+      for (final n in const [0, 390, 2790, 6000, 9999]) {
+        await _mostra(t, _t(n), tela: tela);
+        final c = t.widget<SingleChildScrollView>(find.byKey(const Key('liga_caminho'))).controller!;
+        for (final f in const [0.0, 0.2, 0.45, 0.7, 1.0]) {
+          c.jumpTo(c.position.maxScrollExtent * f);
+          await t.pump();
+          expect(t.takeException(), isNull);
+        }
+        expect(find.byKey(const Key('liga_marco_0')), findsOneWidget); // embaixo de tudo, a entrada do Bronze
+      }
+    }
+  });
+
+  testWidgets('toque na barra mostra as últimas partidas; sem nenhuma, convida a jogar', (t) async {
+    await _mostra(t, _t(150));
+    await t.tap(find.byKey(const Key('liga_nome')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.text('+32'), findsOneWidget);
+    expect(find.text('2 vitórias · 1 derrota · saldo +42 troféus'), findsOneWidget);
+    await _mostra(t, _t(0, ultimos: const []));
+    await t.tap(find.byKey(const Key('liga_nome')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
     expect(find.textContaining('Nenhuma ainda'), findsOneWidget);
-    expect(find.text('⚔️ Jogar online e subir'), findsNothing);
-    await _mostra(t, _t(trofeus: 380, restante: 3600));
-    expect(find.textContaining('sobe para a Prata'), findsOneWidget);
-    await _mostra(t, _t(trofeus: 4350, lenda: true));
-    expect(find.text('🏆 4.350'), findsOneWidget);
-    expect(find.text('Lenda: sem teto!'), findsOneWidget);
-    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('servidor antigo (sem o caminho): abre sem quebrar', (t) async {
+    await _mostra(t, _t(150, antigo: true));
+    expect(find.text('LIGA BRONZE'), findsOneWidget);
+    expect(find.text('RESGATAR'), findsNothing);
   });
 }

@@ -160,7 +160,7 @@ def aplicar_creditos(estado: dict, creditos: list[dict]) -> tuple[dict, int]:
             n += 1
             continue
         if c.get("tipo") == "ponte":
-            # Transferência da Carteira para o Trade Game (negativa): sai do caixa e conta como retirada (aporte negativo), então NÃO vira prejuízo no retorno.
+            # Transferência antiga da Carteira para o Trade Game (não existe mais; só lançamentos já gravados): sai do caixa e conta como retirada (aporte negativo), então NÃO vira prejuízo no retorno.
             if v == 0:
                 continue
             e["caixa"] = round(float(e.get("caixa", 0.0)) + v, 2)

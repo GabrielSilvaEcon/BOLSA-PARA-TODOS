@@ -87,7 +87,7 @@ CFG_PADRAO = {
                                               "epico": {"valor": 12, "peso": 9}, "lendario": {"valor": 25, "peso": 1}}},
     "bau_marco": {"ativo": True, "premios": {"comum": 4, "raro": 8, "epico": 15, "lendario": 40}},
     "bau_vitoria": {"ativo": True, "premios": {"comum": 4, "raro": 8, "epico": 15, "lendario": 40}},
-    # Cofres pagam T$ (saldo do Trade) em vez de TC, mais 1 item de avatar novo. Valores provisórios para teste (o balanceamento vem no fim).
+    # Cofres pagam T$ (na Carteira) em vez de TC, mais 1 item de avatar novo. Valores provisórios para teste (o balanceamento vem no fim).
     "bau_ts": {"ativo": True, "diario": {"comum": 300, "raro": 600, "epico": 1200, "lendario": 2500}, "multiplo_progresso": 10},
     "bau_semanal": {"ativo": True, "premios": {"comum": {"valor": 8, "peso": 55}, "raro": {"valor": 15, "peso": 30},
                                                "epico": {"valor": 30, "peso": 13}, "lendario": {"valor": 60, "peso": 2}}},

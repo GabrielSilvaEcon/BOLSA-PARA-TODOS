@@ -73,17 +73,32 @@ def saldo_trade(email: str) -> float:
 
 
 def lancar_trade(email: str, chave: str, pnl: float) -> bool:
-    """Lança o resultado de uma partida no saldo do Trade, uma vez só por chave, respeitando o piso. Devolve True se lançou."""
+    """Lança o resultado de uma partida no saldo do Trade, uma vez só por chave, respeitando o piso. Devolve True se lançou.
+    É a ÚNICA forma de o saldo do Trade mudar: lucro e prejuízo das operações. Prêmio em T$ vai para a Carteira (`premio_ts`)."""
     st = _estado_trade(email)
     if chave in st["feitos"]:
         return False
     st["saldo"] = round(max(PISO_TRADE, st["saldo"] + float(pnl)), 2)
-    todos = st["feitos"] + [chave]
-    ponte = [k for k in todos if k.startswith("ponte:")][-120:]        # transferências da Carteira: guardadas por mais tempo (nunca creditar duas vezes)
-    st["feitos"] = ponte + [k for k in todos if not k.startswith("ponte:")][-_FEITOS_MAX:]
+    st["feitos"] = (st["feitos"] + [chave])[-_FEITOS_MAX:]
     banco.sis_estado_gravar(email, _CHAVE_TRADE, st)
     if chave.startswith("trader:"):
         anotar_semana(email, float(pnl))
+    return True
+
+
+def premio_ts(email: str, ref: str, valor: float, descricao: str, conta: str | None = None, agora: datetime | None = None) -> bool:
+    """T$ ganho como prêmio (cofre, passe, medalha, caminho da liga): entra no caixa da CARTEIRA e soma no patrimônio, uma vez só por `ref`.
+    É aporte: não conta como lucro no retorno nem no ranking da Carteira. O saldo do Trade NUNCA recebe prêmio: ele só muda com o resultado das partidas."""
+    if float(valor) <= 0 or ref in _estado_trade(email)["feitos"]:        # prêmio antigo, da época em que ia para o saldo do Trade: não paga de novo
+        return False
+    conta = conta or conta_id(email) or email
+    agora = agora or datetime.now(timezone.utc)
+    if not WG._inserir_credito(email, conta, f"premio:{conta}:{ref}", "premio", float(valor), WG.hoje_brt(agora).isoformat(), descricao, {"ref": ref}, agora):
+        return False
+    try:
+        WG.sincronizar(email)
+    except Exception as e:                                                # já está no livro: entra na Carteira na próxima leitura
+        banco.registrar_erro("trader_carteira.premio", e)
     return True
 
 

@@ -44,6 +44,7 @@ class _Api extends Api {
           'semana': {'ganho': 9.89, 'partidas': 19},
           'competicao': {
             't': 420,
+            'premios': 3,
             'divisao': {'id': 'prata', 'nome': 'Prata', 'cor': '#C0C8D8', 'pct': 0.42, 'falta': 580, 'premio': 25, 'prox': {'nome': 'Ouro'}},
           },
         };
@@ -140,6 +141,7 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 1200));
     expect(find.byKey(const Key('home_proximo_premio')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('home_liga_premios')), matching: find.text('3')), findsOneWidget); // prêmios esperando na liga
     expect(find.byKey(const Key('home_fim_temporada')), findsOneWidget);
     expect(find.byKey(const Key('cofre_gratis')), findsOneWidget);
     for (var i = 0; i < 4; i++) {

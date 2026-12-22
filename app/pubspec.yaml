@@ -61,6 +61,7 @@ flutter:
           weight: 900
   assets:
     - assets/mesa_trade/
+    - assets/liga/
     - assets/mascote.webp
     - assets/abertura.webp
     - assets/logo_th.webp

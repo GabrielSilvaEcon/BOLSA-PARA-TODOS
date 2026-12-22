@@ -1154,6 +1154,8 @@ def trofeus_meus(q: Quem = Depends(quem)) -> dict:
     import trofeus as TF
     doc = _trof_meu(q)
     doc.pop("aviso_fim", None)
+    import caminho_liga as CL
+    caminho = CL.tela(_caminho_doc(q), CL.recorde(doc))
     fim = next((v for k, v in sorted(doc["premios"].items(), reverse=True) if isinstance(v, dict) and not v.get("visto") and v.get("premio")), None)
     if fim:                                                # a tela de fim de temporada aparece uma vez só
         fim = dict(fim)
@@ -1164,7 +1166,58 @@ def trofeus_meus(q: Quem = Depends(quem)) -> dict:
     return {"temporada": {"id": doc["temp"], "rotulo": f"{MESES[agora.month - 1].capitalize()} de {agora.year}", "dias_restantes": ult_dia - agora.day + 1,
                           "restante_s": int((agora.replace(day=ult_dia, hour=23, minute=59, second=59, microsecond=0) - agora).total_seconds()) + 1},
             "jogos": {j: {"t": doc[j]["t"], "max": doc[j]["max"], "divisao": TF.divisao(doc[j]["t"]), "ultimos": doc[j].get("rec") or []} for j in TF.JOGOS},
-            "divisoes": TF.tabela(), "fim_temporada": fim, "reset": TF.PISO_RESET}
+            "divisoes": TF.tabela(), "fim_temporada": fim, "reset": TF.PISO_RESET, "caminho": caminho}
+
+
+CHAVE_CAMINHO = "caminho_liga"
+
+
+def _caminho_doc(q: "Quem") -> dict:
+    """Prêmios do caminho da liga que a conta já pegou."""
+    import caminho_liga as CL
+    return CL.sanear(banco.sis_estado_ler(q.email, CHAVE_CAMINHO))
+
+
+class CaminhoIn(BaseModel):
+    marco: int
+
+
+@app.post("/trofeus/resgatar")
+def trofeus_resgatar(corpo: CaminhoIn, q: Quem = Depends(quem)) -> dict:
+    """Entrega o prêmio de um ponto do caminho da liga (uma vez por conta). T$ vai para a Carteira. Nunca dá TC."""
+    import caminho_liga as CL
+    import trader_carteira as TCA
+    doc = _caminho_doc(q)
+    rec = CL.recorde(_trof_meu(q))
+    m = corpo.marco
+    ok, msg = CL.pode_resgatar(doc, rec, m)
+    if not ok:
+        raise HTTPException(400, msg)
+    pr = CL.premio(m)
+    ref = f"liga:{m}"
+    out = {"tipo": pr["tipo"], "marco": m}
+    ts = float(pr["valor"]) if pr["tipo"] == "ts" else 0.0
+    if pr["tipo"] == "cofre":
+        out.update(_ct_bau(q, ref, {"raridade": pr["raridade"], "valor": 0, "ts": TC.ts_do_bau(pr["raridade"]), "novo": True}))
+    elif pr["tipo"] == "avatar":
+        it = TC.item_avatar_do_bau(q.conta.get("id"), ref, pr["raridade"])
+        if it:
+            out.update({"nome": it["nome"], "raridade": it["raridade"]})
+        else:                                               # já tem todos os itens: troca por T$
+            ts = float(CL.TS_NO_LUGAR["avatar"][pr["raridade"]])
+    elif pr["tipo"] == "fragmentos":
+        import setups_dados as SD
+        r = SD.recompensa_bau(q.email, ref, "liga", int(pr["valor"])) or {}
+        if r.get("fragmentos"):
+            out.update({"valor": pr["valor"], "fragmentos": r["fragmentos"], "setup": r.get("setup")})
+        else:                                               # nenhuma carta precisa de cópias: troca por T$
+            ts = float(CL.TS_NO_LUGAR["fragmentos"] * int(pr["valor"]))
+    if ts:
+        TCA.premio_ts(q.email, ref, ts, f"Prêmio da liga: {m} troféus", q.conta.get("id"))
+        out.update({"tipo": "ts", "valor": ts})
+    doc["resg"].append(m)
+    banco.sis_estado_gravar(q.email, CHAVE_CAMINHO, doc)
+    return {**out, "caminho": CL.tela(doc, rec)}
 
 
 @app.get("/ranking/{jogo}/tela")
@@ -1430,7 +1483,7 @@ class CbMedalhaIn(BaseModel):
 
 @app.post("/batalha/conquistas/resgatar")
 def cb_resgatar(corpo: CbMedalhaIn, q: Quem = Depends(quem)) -> dict:
-    """Prêmio de um nível de medalha (uma vez): T$ no saldo do Trade ou fragmentos de setup (sem nada a liberar, vira T$)."""
+    """Prêmio de um nível de medalha (uma vez): T$ na Carteira ou fragmentos de setup (sem nada a liberar, vira T$)."""
     import conquistas_batalha as CB
     import trader_carteira as TCA
     doc = _cb_doc(q.email)
@@ -1448,7 +1501,7 @@ def cb_resgatar(corpo: CbMedalhaIn, q: Quem = Depends(quem)) -> dict:
         else:
             pr = out = {"tipo": "ts", "valor": 800}
     if pr["tipo"] == "ts":
-        TCA.lancar_trade(q.email, ref, float(pr["valor"]))
+        TCA.premio_ts(q.email, ref, float(pr["valor"]), "Prêmio de medalha", q.conta.get("id"))
     doc["resg"].append(f"{corpo.id}:{corpo.nivel}")
     banco.sis_estado_gravar(q.email, CHAVE_CB, doc)
     return {**out, "conquistas": CB.tela(doc)}
@@ -1536,7 +1589,7 @@ class PasseResgateIn(BaseModel):
 
 @app.post("/passe/resgatar")
 def passe_resgatar(corpo: PasseResgateIn, q: Quem = Depends(quem)) -> dict:
-    """Entrega o prêmio de um nível (uma vez). T$ vai para o saldo do Trade (fora dos rankings); item vai para a Loja/editor."""
+    """Entrega o prêmio de um nível (uma vez). T$ vai para a Carteira; item vai para a Loja/editor."""
     import passe_batalha as PS
     import trader_carteira as TCA
     doc = _passe_doc(q)
@@ -1574,7 +1627,7 @@ def passe_resgatar(corpo: PasseResgateIn, q: Quem = Depends(quem)) -> dict:
         TC.creditar(cid, int(pr["valor"]), "passe", "Ticker Pass", f"passe:{cid}:{doc['temp']}:{corpo.trilha}{corpo.nivel}", ref=ref)
         out["valor"] = pr["valor"]
     if pr["tipo"] == "ts":
-        TCA.lancar_trade(q.email, ref, float(pr["valor"]))
+        TCA.premio_ts(q.email, ref, float(pr["valor"]), f"Ticker Pass: nível {corpo.nivel}", cid)
         out["valor"] = pr["valor"]
     doc["resg"].append(f"{corpo.trilha}{corpo.nivel}")
     banco.sis_estado_gravar(q.email, CHAVE_PASSE, doc)
@@ -3067,14 +3120,14 @@ def cartas_catalogo_app(q: Quem = Depends(quem)) -> dict:
 
 def _ct_bau(q: Quem, ref: str, res: dict) -> dict:
     """Cartas do baú que acabou de abrir (uma vez por baú; se algo falhar, as moedas continuam valendo).
-    Com os cofres em T$: o T$ vai para o saldo do Trade (não conta em nenhum ranking: os rankings usam só o resultado das operações)
+    Com os cofres em T$: o T$ vai para a Carteira (soma no patrimônio, sem contar como lucro no ranking)
     e vem 1 item de avatar novo. Os dois são idempotentes por cofre (repetir o pedido não entrega de novo)."""
     import cartas_dados as CD
     out = res
     if res.get("ts"):
         try:
             import trader_carteira as TCA
-            TCA.lancar_trade(q.email, "bau:" + ref, float(res["ts"]))
+            TCA.premio_ts(q.email, "bau:" + ref, float(res["ts"]), "Prêmio de cofre", q.conta.get("id"))
         except Exception as e:
             banco.registrar_erro("api.bau_ts", e)
             out = {**out, "ts": 0}
@@ -4076,36 +4129,6 @@ def trade_saldo(q: Quem = Depends(quem)) -> dict:
     return {"saldo": TCA.saldo_trade(q.email)}
 
 
-def _ponte(fn, email: str) -> dict:
-    import trade_ponte as TP
-    import wallet_game as WG
-    try:
-        return fn(email)
-    except TP.ErroPonte as e:
-        raise HTTPException(400, str(e))
-    except WG.TravaOcupada as e:
-        raise HTTPException(409, str(e))
-
-
-@app.get("/trade/ponte")
-def trade_ponte(q: Quem = Depends(quem)) -> dict:
-    """Resgate da Carteira e dividendos para o Trade: o que está disponível agora."""
-    import trade_ponte as TP
-    return TP.situacao(q.email)
-
-
-@app.post("/trade/resgate")
-def trade_resgate(q: Quem = Depends(quem)) -> dict:
-    import trade_ponte as TP
-    return _ponte(TP.resgatar, q.email)
-
-
-@app.post("/trade/dividendos")
-def trade_dividendos(q: Quem = Depends(quem)) -> dict:
-    import trade_ponte as TP
-    return _ponte(TP.mandar_dividendos, q.email)
-
-
 @app.get("/home")
 def home(q: Quem = Depends(quem)) -> dict:
     """O que a tela inicial mostra além do /eu: Pregão Orbit (4 indicadores do Mercado hoje), missões do dia e o último veredito
@@ -4138,6 +4161,11 @@ def home(q: Quem = Depends(quem)) -> dict:
         jogo = max(TF.JOGOS, key=lambda j: doc[j]["t"])
         comp = {"jogo": jogo, "t": doc[jogo]["t"], "divisao": TF.divisao(doc[jogo]["t"]), "desafio_max": doc.get("dsd_max"),
                 "jogos": {j: {"t": doc[j]["t"], "max": doc[j]["max"], "divisao": TF.divisao(doc[j]["t"])} for j in TF.JOGOS}}
+        try:                                               # prêmios esperando no caminho da liga (bolinha na faixa da liga)
+            import caminho_liga as CL
+            comp["premios"] = CL.prontos(_caminho_doc(q), CL.recorde(doc))
+        except Exception:
+            comp["premios"] = 0
         st = _torneio_status()
         t = doc.get("trn") or {}
         trn = {"aberto": st["aberto"], "segundos": st.get("segundos"), "inscrito": bool(t.get("id") == st["id"] and t.get("insc"))}

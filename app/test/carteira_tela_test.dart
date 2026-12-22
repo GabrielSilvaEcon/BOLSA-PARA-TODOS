@@ -40,7 +40,7 @@ void main() {
     expect(find.text('+5,6%'), findsOneWidget);
     expect(find.text('Nv 14'), findsOneWidget);
     expect(find.text('0,14 BTC'), findsOneWidget);
-    for (final k in ['cart_btn_comprar', 'cart_btn_vender', 'cart_btn_extrato', 'cart_btn_trade', 'cart_ver_ranking']) {
+    for (final k in ['cart_btn_comprar', 'cart_btn_vender', 'cart_btn_extrato', 'cart_ver_ranking']) {
       expect(find.byKey(Key(k)), findsOneWidget, reason: k);
     }
     expect(tester(t), isNull);

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'procurar.dart' show procurarAdversario;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -436,54 +435,3 @@ class EmBreveTela extends StatelessWidget {
 }
 
 
-/// Aba Liga: os troféus e a liga do jogador (a mesma tela que abre ao tocar na arena).
-class LigaTela extends StatefulWidget {
-  const LigaTela({super.key, required this.api});
-  final Api api;
-
-  @override
-  State<LigaTela> createState() => _LigaTelaState();
-}
-
-class _LigaTelaState extends State<LigaTela> {
-  Map<String, dynamic>? _t;
-  String? _erro;
-
-  @override
-  void initState() {
-    super.initState();
-    _carregar();
-  }
-
-  Future<void> _carregar() async {
-    setState(() => _erro = null);
-    try {
-      final t = await widget.api.get('/trofeus');
-      if (mounted) setState(() => _t = t);
-    } catch (_) {
-      if (mounted) setState(() => _erro = 'Não foi possível abrir a liga.');
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_t != null) {
-      return DivisoesTela(t: _t!, jogo: 'trade', aoJogar: () async {
-        await procurarAdversario(context, widget.api);
-        if (mounted) _carregar(); // voltou da partida: troféus e últimos resultados atualizados
-      });
-    }
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: Center(
-        child: _erro == null
-            ? const CircularProgressIndicator()
-            : Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(_erro!, style: const TextStyle(color: Colors.white)),
-                const SizedBox(height: 8),
-                OutlinedButton(onPressed: _carregar, child: const Text('Tentar de novo')),
-              ]),
-      ),
-    );
-  }
-}
