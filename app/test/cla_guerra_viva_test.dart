@@ -8,7 +8,7 @@ import 'package:tickerhunters/cla/cla_inicio.dart' show resumoDaGuerraViva;
 import 'cla_test.dart' show ApiFalsa, montar;
 
 Map<String, dynamic> regras() => {
-      'banca': 1000000, 'premio': 500000, 'max_operacoes': 30, 'max_abertas': 6, 'min_ordem': 10000, 'custo_pct': 0.1, 'melhores': 10, 'min_jogadores': 1,
+      'banca': 1000000, 'premio': 500000, 'max_abertas': 6, 'min_ordem': 10000, 'custo_pct': 0.1, 'melhores': 10, 'min_jogadores': 1,
       'moedas': [{'simbolo': 'BTC', 'nome': 'Bitcoin'}, {'simbolo': 'ETH', 'nome': 'Ethereum'}],
     };
 

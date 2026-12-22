@@ -89,14 +89,12 @@ def test_banca_e_limites_sao_do_servidor(db):
         GV.abrir(a, "u00@x", "BTC", "compra", 10_000, "k-abre-007", SAB)
 
 
-def test_limite_de_operacoes_na_guerra(db):
-    banco.cfg_gravar("clan_guerra_viva", {"max_operacoes": 3})
+def test_nao_ha_limite_de_operacoes(db):
     a, _ = dois_clas()
-    for i in range(3):
-        p = GV.abrir(a, "u00@x", "BTC", "compra", 10_000, f"k-op-000{i}", SAB)["posicao"]
+    for i in range(40):
+        p = GV.abrir(a, "u00@x", "BTC", "compra", 10_000, f"k-op-{i:05d}", SAB)["posicao"]
         GV.fechar(a, "u00@x", p["id"], SAB)
-    with pytest.raises(R.ErroCla, match="Limite"):
-        GV.abrir(a, "u00@x", "BTC", "compra", 10_000, "k-op-0009", SAB)
+    assert GV.estado(a, "u00@x", SAB)["eu"]["ops"] == 40
 
 
 def test_repetir_a_mesma_chave_nao_abre_duas_vezes_e_fechar_duas_vezes_e_seguro(db):
@@ -208,7 +206,7 @@ def test_tela_traz_o_que_o_app_le(db):
     GV.abrir(a, "u00@x", "BTC", "compra", 50_000, "k-tela-00001", SAB)
     e = GV.estado(a, "u00@x", DOM)
     assert {"guerra", "regras", "precos", "eu", "ranking", "meu_cla", "resultado", "ativa"} <= set(e)
-    assert {"banca", "premio", "moedas", "min_ordem", "max_operacoes"} <= set(e["regras"])
+    assert {"banca", "premio", "moedas", "min_ordem"} <= set(e["regras"])
     assert {"caixa", "patrimonio", "retorno_pct", "posicoes", "ops"} <= set(e["eu"])
     assert e["guerra"]["estado"] == "ao_vivo" and e["eu"]["posicoes"][0]["moeda"] == "BTC"
     ap = GV.estado(a, "u00@x", APOS)

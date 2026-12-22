@@ -33,7 +33,6 @@ CONFIG_PADRAO = {
     "banca": 1_000_000,                # centavos: T$ 10.000 (igual para todos)
     "premio": 500_000,                 # centavos: prêmio fixo do clã vencedor (valor provisório; balancear no fim do app)
     "moedas": ["BTC", "ETH", "SOL", "BNB", "XRP", "DOGE"],
-    "max_operacoes": 30,               # aberturas por jogador na guerra
     "max_abertas": 6,                  # posições abertas ao mesmo tempo
     "min_ordem": 10_000,               # centavos: T$ 100 por ordem
     "custo_pct": 0.1,                  # % cobrado na abertura e no fechamento (evita ganhar com micro-oscilações)
@@ -210,8 +209,6 @@ def abrir(clan_id: str, email: str, moeda: str, lado: str, valor: int, chave: st
             return {"ok": True, "repetido": True}
         if len(c["pos"]) >= int(cfg["max_abertas"]):
             raise B.ErroCla(f"No máximo {cfg['max_abertas']} posições abertas ao mesmo tempo.")
-        if c["ops"] >= int(cfg["max_operacoes"]):
-            raise B.ErroCla(f"Limite de {cfg['max_operacoes']} operações nesta guerra.")
         custo = _custo(valor, cfg)
         if valor + custo > int(c["caixa"]):
             raise B.ErroCla("Banca da guerra insuficiente para essa ordem.")
@@ -353,7 +350,7 @@ def estado(clan_id: str, email: str, agora: datetime | None = None) -> dict:
         except B.ErroCla:
             res = resultado(j["id"])                                          # preço de fechamento indisponível: tenta de novo na próxima abertura da tela
     out = {"guerra": {"id": j["id"], "estado": j["estado"], "inicio": _iso(j["inicio"]), "fim": _iso(j["fim"]), "proxima": _iso(j["proxima"]), "agora": _iso(agora)},
-           "regras": {"banca": int(cfg["banca"]), "premio": int(cfg["premio"]), "max_operacoes": int(cfg["max_operacoes"]), "max_abertas": int(cfg["max_abertas"]),
+           "regras": {"banca": int(cfg["banca"]), "premio": int(cfg["premio"]), "max_abertas": int(cfg["max_abertas"]),
                       "min_ordem": int(cfg["min_ordem"]), "custo_pct": float(cfg["custo_pct"]), "melhores": int(cfg["melhores"]), "min_jogadores": int(cfg["min_jogadores"]),
                       "moedas": [{"simbolo": m, "nome": NOMES.get(m, m)} for m in cfg["moedas"]]},
            "ativa": bool(cfg["ativa"]), "precos": None, "eu": None, "ranking": [], "meu_cla": None, "resultado": res}

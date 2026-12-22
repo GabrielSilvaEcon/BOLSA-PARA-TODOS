@@ -193,7 +193,6 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
 
   Widget _minhaConta(Map<String, dynamic> e) {
     final eu = e['eu'] as Map;
-    final regras = e['regras'] as Map;
     final ret = (eu['retorno_pct'] as num?)?.toDouble() ?? 0;
     return ClaPainel(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -205,7 +204,7 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
         const SizedBox(height: 8),
         Row(children: [
           Expanded(child: _dado('Livre', tcentavos(eu['caixa'] as num?))),
-          Expanded(child: _dado('Operações', '${eu['ops']}/${regras['max_operacoes']}')),
+          Expanded(child: _dado('Operações', '${eu['ops']}')),
         ]),
       ]),
     );
@@ -356,7 +355,6 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
           'Cada jogador recebe a mesma banca de ${tcentavos(r['banca'] as num?)}, só para a guerra. Seu saldo da Carteira não é usado.',
           'A nota do clã é a média do retorno dos ${r['melhores']} melhores jogadores. Vale a partir de ${r['min_jogadores']} jogadores.',
           'No fim, as posições abertas fecham sozinhas. O clã de maior nota leva ${tcentavos(r['premio'] as num?)}, dividido entre quem jogou.',
-          'No máximo ${r['max_operacoes']} operações por jogador.',
         ])
           Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('• $t', style: const TextStyle(color: ClaCores.texto2, height: 1.3))),
       ]),
