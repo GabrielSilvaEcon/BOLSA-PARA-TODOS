@@ -80,7 +80,7 @@ class CabecalhoState extends State<Cabecalho> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(Ds.margem, 12, Ds.margem, 8),
+      padding: const EdgeInsets.fromLTRB(Ds.margem, 14, Ds.margem, 16),
       child: HudRecursos(
         nivel: _eu?['nivel'] as Map?,
         patrimonio: _patrimonio,

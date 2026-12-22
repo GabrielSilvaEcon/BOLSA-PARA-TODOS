@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'animacoes.dart';
 import 'api.dart';
+import 'ranking.dart' show RankingTela;
 import 'aprender.dart' show FundoCidade;
 import 'arte_cartao.dart';
 import 'perfil.dart' show imagemAvatar;
@@ -100,6 +101,7 @@ class _SocialTelaState extends State<SocialTela> {
   Map<String, dynamic>? _d;
   String? _erro;
   String _jogo = 'trade';
+  int _aba = 0; // 0 amigos, 1 ranking entre amigos
   bool _ocupado = false;
 
   @override
@@ -177,14 +179,38 @@ class _SocialTelaState extends State<SocialTela> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
               child: Column(children: [
+                Row(children: [
+                  IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
+                  for (final (i, rot, ic) in const [(0, 'Amigos', Icons.group_rounded), (1, 'Ranking', Icons.emoji_events_rounded)])
+                    Expanded(
+                      child: GestureDetector(
+                        key: Key('social_aba_$i'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => setState(() => _aba = i),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          height: 40,
+                          margin: const EdgeInsets.fromLTRB(0, 6, 10, 6),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(99),
+                            gradient: _aba == i ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFDE86), Color(0xFFE3A93A)]) : null,
+                            color: _aba == i ? null : const Color(0xFF14284F),
+                            border: Border.all(color: _aba == i ? const Color(0xFFFFE9A6) : const Color(0xFF2C4A82)),
+                          ),
+                          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            Icon(ic, size: 19, color: _aba == i ? const Color(0xFF6B4508) : const Color(0xFF8FAFDB)),
+                            const SizedBox(width: 6),
+                            Text(rot, style: TextStyle(fontFamily: 'Lilita', fontSize: 16, color: _aba == i ? const Color(0xFF6B4508) : const Color(0xFF8FAFDB))),
+                          ]),
+                        ),
+                      ),
+                    ),
+                ]),
+                if (_aba == 1) Expanded(child: RankingTela(api: widget.api, amigos: true)) else
                 Expanded(
                   child: RefreshIndicator(
                     onRefresh: _carregar,
                     child: ListView(padding: const EdgeInsets.fromLTRB(12, 4, 12, 16), children: [
-                      Row(children: [
-                        IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
-                        const Expanded(child: Text('Amigos', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white))),
-                      ]),
                       Entrada(ordem: ordem++, child: _placa(convites.length, recebidos.length)),
                       if (d == null && _erro == null) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
                       if (d == null && _erro != null)
@@ -212,7 +238,7 @@ class _SocialTelaState extends State<SocialTela> {
                     ]),
                   ),
                 ),
-                _rodape(),
+                if (_aba == 0) _rodape(),
               ]),
             ),
           ),
@@ -403,7 +429,7 @@ class _SocialTelaState extends State<SocialTela> {
           divisor('On-line hoje'),
           if (online.isEmpty) const Center(child: Text('Nenhum amigo entrou hoje.', style: TextStyle(color: _lilas))),
           for (final a in online) _linha(a, online: true, toque: true),
-          divisor('Classificação · ${_jogo == 'trade' ? 'pontos do Trade Battle' : 'vitórias no Ticker Battle'}'),
+          divisor('Todos os amigos'),
           for (final (i, a) in classe.indexed) _linha(a, pos: i + 1, toque: a['_eu'] != true, online: a['atividade'] == 'hoje'),
         ],
       ]),
