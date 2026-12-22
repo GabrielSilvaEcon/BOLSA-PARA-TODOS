@@ -156,7 +156,7 @@ class _CompraTelaState extends State<CompraTela> {
                   child: Row(children: [
                     const Icon(Icons.trending_up_rounded, color: _azul, size: 30),
                     const SizedBox(width: 10),
-                    Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(compra ? 'Comprar ativo' : 'Vender ativo', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)))),
+                    Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(compra ? 'Simular compra' : 'Simular venda', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)))),
                   ]),
                 ),
               ),
@@ -279,7 +279,7 @@ class _CompraTelaState extends State<CompraTela> {
                   padding: const EdgeInsets.symmetric(horizontal: 18),
                   child: Row(children: [
                     Icon(compra ? Icons.shopping_cart_rounded : Icons.sell_rounded, color: const Color(0xFF1A1030), size: 30),
-                    Expanded(child: Text(compra ? 'Confirmar compra' : 'Confirmar venda', textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF1A1030)))),
+                    Expanded(child: Text('Confirmar simulação', textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF1A1030)))),
                     const Icon(Icons.keyboard_double_arrow_right_rounded, color: Color(0xFFFFF6D0), size: 32),
                   ]),
                 ),
@@ -289,7 +289,7 @@ class _CompraTelaState extends State<CompraTela> {
             const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Icon(Icons.info_outline_rounded, color: _azul, size: 22),
               SizedBox(width: 8),
-              Expanded(child: Text('A ordem é executada na hora, pela cotação do momento, como no jogo.', style: TextStyle(fontSize: 12.5, color: Color(0xFFD4E2F7)))),
+              Expanded(child: Text('Ordem fictícia, com T\$ do jogo, pela cotação do momento. Não é dinheiro real.', style: TextStyle(fontSize: 12.5, color: Color(0xFFD4E2F7)))),
             ]),
           ],
         ),

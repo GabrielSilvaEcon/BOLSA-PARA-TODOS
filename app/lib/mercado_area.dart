@@ -11,7 +11,7 @@ final mercadoSubAba = ValueNotifier<int?>(null);
 final mercadoNaCarteira = ValueNotifier<bool>(true);
 
 /// Área MERCADO (menu de baixo): o "modo investidor" num lugar só, com duas abas no topo:
-/// Carteira (a corretora simulada) e Análise (ações, FIIs, Tesouro e cripto). As telas são as mesmas de antes;
+/// Carteira (a corretora simulada) e Análise (ações, FIIs, ETFs e cripto). As telas são as mesmas de antes;
 /// cada uma só é montada na primeira vez que é aberta e depois fica guardada (não recarrega ao trocar).
 class MercadoArea extends StatefulWidget {
   const MercadoArea({super.key, required this.api, this.inicial = 0});

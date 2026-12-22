@@ -1,0 +1,554 @@
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+
+import 'aprender.dart' show LicaoTela;
+import 'api.dart';
+import 'grafico/modelo.dart' show Vela;
+import 'grafico_analise.dart';
+import 'grafico_tela.dart' show rotaTelaCheia;
+
+Route<void> rotaTreino(Api api) => MaterialPageRoute(settings: const RouteSettings(name: rotaTelaCheia), builder: (_) => TreinoGraficoTela(api: api));
+
+enum Nota { bom, quase, ruim, info }
+
+/// Uma linha da correção.
+typedef ItemCorrecao = ({IconData icone, String texto, Nota nota});
+
+const rotulosDesfecho = {'cima': 'Rompe para cima', 'lado': 'Fica entre as linhas', 'baixo': 'Rompe para baixo'};
+
+/// Um exercício vindo do servidor: velas reais antigas, sem nome nem data, e a correção (teto, piso, toques e o que veio depois).
+class Exercicio {
+  Exercicio(Map m)
+      : velas = [for (final v in (m['velas'] as List).cast<Map>()) Vela.de(v)],
+        corte = (m['corte'] as num).toInt(),
+        tol = (m['tol'] as num).toDouble(),
+        res = ((m['resistencia'] as Map)['nivel'] as num).toDouble(),
+        sup = ((m['suporte'] as Map)['nivel'] as num).toDouble(),
+        toquesRes = [for (final i in (m['resistencia'] as Map)['toques'] as List) (i as num).toInt()],
+        toquesSup = [for (final i in (m['suporte'] as Map)['toques'] as List) (i as num).toInt()],
+        desfecho = '${m['desfecho']}',
+        rompeu = (m['rompeu_em'] as num?)?.toInt(),
+        volumeAlto = m['volume_alto'] == true,
+        porque = '${m['porque'] ?? ''}';
+  final List<Vela> velas;
+  final int corte;
+  final double tol, res, sup;
+  final List<int> toquesRes, toquesSup;
+  final String desfecho, porque;
+  final int? rompeu;
+  final bool volumeAlto;
+
+  /// Quão perto a linha do jogador ficou do teto (ou piso) mais tocado.
+  Nota notaNivel(LinhaAnalise? l) {
+    if (l == null) return Nota.ruim;
+    final d = (l.p1 - (l.tipo == TipoLinha.resistencia ? res : sup)).abs();
+    return d <= tol * 1.3 ? Nota.bom : d <= tol * 4 ? Nota.quase : Nota.ruim;
+  }
+
+  ItemCorrecao _nivel(LinhaAnalise? l, TipoLinha t) {
+    final r = t == TipoLinha.resistencia, n = notaNivel(l);
+    final toques = (r ? toquesRes : toquesSup).length;
+    final acima = l != null && l.p1 > (r ? res : sup);
+    return (
+      icone: r ? Icons.vertical_align_top_rounded : Icons.vertical_align_bottom_rounded,
+      nota: n,
+      texto: '${t.rotulo}: ${switch (n) {
+        Nota.bom => '$toques toques, bem marcad${r ? 'a' : 'o'}',
+        Nota.quase => 'um pouco ${acima ? 'acima' : 'abaixo'} do ideal',
+        _ => 'longe dos ${r ? 'topos' : 'fundos'}',
+      }}',
+    );
+  }
+
+  /// Quantos topos ou fundos encostam na linha de tendência.
+  int _toquesTendencia(LinhaAnalise l) {
+    var n = 0, ultimo = -9;
+    for (var i = max(0, min(l.i1, l.i2).floor()); i <= min(corte - 1, max(l.i1, l.i2).ceil()); i++) {
+      final p = l.em(i);
+      if (i - ultimo >= 3 && min((velas[i].h - p).abs(), (velas[i].l - p).abs()) <= tol * 0.8) {
+        n++;
+        ultimo = i;
+      }
+    }
+    return n;
+  }
+
+  List<ItemCorrecao> corrigir(QuadroLinhas q, String escolha) {
+    final t = q.de(TipoLinha.tendencia);
+    final tt = t == null ? 0 : _toquesTendencia(t);
+    return [
+      _nivel(q.de(TipoLinha.resistencia), TipoLinha.resistencia),
+      _nivel(q.de(TipoLinha.suporte), TipoLinha.suporte),
+      if (t != null) (icone: Icons.show_chart_rounded, texto: tt >= 2 ? 'Tendência: encosta em $tt velas' : 'Tendência: quase não encosta nas velas', nota: tt >= 2 ? Nota.bom : Nota.quase),
+      (icone: Icons.track_changes_rounded, texto: 'Você escolheu: ${rotulosDesfecho[escolha]}', nota: escolha == desfecho ? Nota.bom : Nota.ruim),
+      if (escolha != desfecho) (icone: Icons.flag_rounded, texto: 'O que veio: ${rotulosDesfecho[desfecho]}', nota: Nota.info),
+      (icone: Icons.bar_chart_rounded, texto: rompeu == null ? 'Volume: não houve rompimento' : 'Volume: ${volumeAlto ? 'subiu' : 'não subiu'} no rompimento', nota: Nota.info),
+    ];
+  }
+}
+
+/// Treino Gráfico: o jogador marca suporte e resistência num trecho antigo e sem nome, escolhe o que vem depois e o app corrige. Sem prêmio.
+class TreinoGraficoTela extends StatefulWidget {
+  const TreinoGraficoTela({super.key, required this.api});
+  final Api api;
+
+  @override
+  State<TreinoGraficoTela> createState() => _TreinoGraficoTelaState();
+}
+
+class _TreinoGraficoTelaState extends State<TreinoGraficoTela> {
+  List<Exercicio>? _ex;
+  String? _erro;
+  int _n = 0;
+  QuadroLinhas _q = QuadroLinhas(umaPorTipo: true);
+  TipoLinha? _ferramenta = TipoLinha.resistencia;
+  String? _escolha;
+  bool _corrigido = false, _fim = false;
+  int _linhasBoas = 0, _escolhasBoas = 0;
+  final _rolagem = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _buscar();
+  }
+
+  @override
+  void dispose() {
+    _q.dispose();
+    _rolagem.dispose();
+    super.dispose();
+  }
+
+  Future<void> _buscar() async {
+    setState(() {
+      _erro = null;
+      _ex = null;
+      _n = _linhasBoas = _escolhasBoas = 0;
+      _fim = false;
+      _limpar();
+    });
+    try {
+      final r = await widget.api.get('/treino/grafico');
+      final l = [for (final m in (r['graficos'] as List).cast<Map>()) Exercicio(m)];
+      if (l.isEmpty) throw 'Não consegui os gráficos do treino agora.';
+      if (mounted) setState(() => _ex = l);
+    } catch (e) {
+      if (mounted) setState(() => _erro = e.toString());
+    }
+  }
+
+  void _limpar() {
+    _q.dispose();
+    _q = QuadroLinhas(umaPorTipo: true);
+    _ferramenta = TipoLinha.resistencia;
+    _escolha = null;
+    _corrigido = false;
+  }
+
+  bool get _marcou => _q.de(TipoLinha.resistencia) != null && _q.de(TipoLinha.suporte) != null;
+
+  void _conferir() {
+    final e = _ex![_n];
+    setState(() {
+      _corrigido = true;
+      _ferramenta = null;
+      _linhasBoas += [TipoLinha.resistencia, TipoLinha.suporte].where((t) => e.notaNivel(_q.de(t)) == Nota.bom).length;
+      if (_escolha == e.desfecho) _escolhasBoas++;
+    });
+    if (_rolagem.hasClients) _rolagem.jumpTo(0);
+  }
+
+  void _proximo() {
+    setState(() {
+      if (_n + 1 >= _ex!.length) {
+        _fim = true;
+      } else {
+        _n++;
+        _limpar();
+      }
+    });
+    if (_rolagem.hasClients) _rolagem.jumpTo(0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = Medida(context), ex = _ex;
+    return Scaffold(
+      backgroundColor: gFundo,
+      body: Column(children: [
+        TopoAnalise(
+          titulo: 'TREINO GRÁFICO',
+          icone: Icons.track_changes_rounded,
+          direita: Container(
+            padding: EdgeInsets.symmetric(horizontal: m(24), vertical: m(14)),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: const Color(0xFF1C3158), border: Border.all(color: const Color(0xFF3A5C94), width: 1.3)),
+            child: Text(_fim ? 'Resumo' : 'Gráfico ${_n + 1} de ${ex?.length ?? 5}', style: m.tf(33, const Color(0xFFB9D0F2)).copyWith(fontWeight: FontWeight.w700)),
+          ),
+        ),
+        Expanded(
+          child: ex == null
+              ? Center(
+                  child: _erro == null
+                      ? const CircularProgressIndicator(color: gOuro)
+                      : Padding(
+                          padding: EdgeInsets.all(m(60)),
+                          child: Column(mainAxisSize: MainAxisSize.min, children: [
+                            Text(_erro!, textAlign: TextAlign.center, style: m.tf(36, Colors.white)),
+                            TextButton(onPressed: _buscar, child: const Text('Tentar de novo', style: TextStyle(color: gOuro))),
+                          ]),
+                        ),
+                )
+              : LayoutBuilder(
+                  builder: (_, c) => ListenableBuilder(
+                    listenable: _q,
+                    builder: (_, __) => ListView(
+                      controller: _rolagem,
+                      padding: EdgeInsets.fromLTRB(max(m(48), (c.maxWidth - 520) / 2 + m(48)), m(40), max(m(48), (c.maxWidth - 520) / 2 + m(48)), m(30)),
+                      children: _fim ? _resumo(m) : [_etapas(m), SizedBox(height: m(44)), ...(_corrigido ? _correcao(m, ex[_n], c.maxHeight / m.u) : _marcar(m, ex[_n], c.maxHeight / m.u))],
+                    ),
+                  ),
+                ),
+        ),
+      ]),
+    );
+  }
+
+  // ---------------------------------------------------------------- etapas
+  Widget _etapas(Medida m) {
+    final atual = _corrigido ? 2 : _marcou ? 1 : 0;
+    const nomes = ['Marcar', 'Escolher', 'Correção'];
+    Widget bola(int i) {
+      final feita = i < atual, agora = i == atual;
+      return Container(
+        width: m(78),
+        height: m(78),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: feita ? gVerde : agora ? null : const Color(0xFF1A2947),
+          gradient: agora ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF7DC8E), Color(0xFFCB9C3C)]) : null,
+          border: feita || agora ? null : Border.all(color: gBorda, width: 1.5),
+          boxShadow: agora ? const [BoxShadow(color: Color(0x88E9BE62), blurRadius: 12)] : null,
+        ),
+        child: feita ? Icon(Icons.check_rounded, color: const Color(0xFF07231A), size: m(52)) : Text('${i + 1}', style: m.tf(40, agora ? const Color(0xFF4A350A) : const Color(0xFF4F6798)).copyWith(fontWeight: FontWeight.w800)),
+      );
+    }
+
+    return Column(children: [
+      Padding(
+        padding: EdgeInsets.symmetric(horizontal: m(126)),
+        child: Row(children: [
+          for (var i = 0; i < 3; i++) ...[
+            if (i > 0) Expanded(child: Container(height: m(12), color: i <= atual ? gVerde : const Color(0xFF1F3158))),
+            bola(i),
+          ],
+        ]),
+      ),
+      SizedBox(height: m(12)),
+      Row(children: [
+        for (final (i, n) in nomes.indexed)
+          Expanded(
+            child: Text(n, textAlign: TextAlign.center, style: m.tf(35, i < atual ? gVerde : i == atual ? gOuro : const Color(0xFF5C74A3)).copyWith(fontWeight: FontWeight.w700)),
+          ),
+      ]),
+    ]);
+  }
+
+  // ---------------------------------------------------------------- 1 e 2: marcar e escolher
+  List<Widget> _marcar(Medida m, Exercicio e, double altura) {
+    final falta = !_marcou
+        ? 'Falta marcar ${_q.de(TipoLinha.resistencia) == null ? 'a resistência' : 'o suporte'}.'
+        : _escolha == null
+            ? 'Agora escolha o que acontece depois.'
+            : 'Trecho antigo de gráfico real. Conteúdo educativo.';
+    return [
+      PainelG(
+        ouro: true,
+        padding: EdgeInsets.symmetric(horizontal: m(44), vertical: m(30)),
+        child: Row(children: [
+          Icon(Icons.search_rounded, color: gOuro, size: m(100)),
+          SizedBox(width: m(28)),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Ativo misterioso', style: m.tt(48, Colors.white)),
+              Text('Marque o suporte e a resistência deste gráfico.', style: m.tf(35, gTexto)),
+            ]),
+          ),
+        ]),
+      ),
+      SizedBox(height: m(38)),
+      PainelG(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SizedBox(
+            height: m((altura - 1530).clamp(430, 700)),
+            child: Stack(children: [
+              Positioned.fill(
+                child: GraficoAnalise(
+                  key: ValueKey('t$_n'),
+                  velas: e.velas.sublist(0, e.corte),
+                  vagas: e.velas.length,
+                  quadro: _q,
+                  ferramenta: _ferramenta,
+                  escala: false,
+                  treino: MarcasTreino(corte: e.corte),
+                ),
+              ),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Row(children: [
+                    Spacer(flex: e.corte),
+                    Expanded(
+                      flex: e.velas.length - e.corte,
+                      child: Container(
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(color: const Color(0xFF0D1526), borderRadius: BorderRadius.horizontal(right: Radius.circular(m(20))), border: Border.all(color: gBorda, width: 1.3)),
+                        child: CustomPaint(
+                          painter: const _Listras(),
+                          child: Center(
+                            child: FittedBox(
+                              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                                Icon(Icons.lock_rounded, color: const Color(0xFF7F97C4), size: m(86)),
+                                Text('?', style: m.tt(120, const Color(0xFF7F97C4))),
+                              ]),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ]),
+                ),
+              ),
+            ]),
+          ),
+          SizedBox(height: m(36)),
+          Row(children: [
+            Icon(Icons.design_services_rounded, color: gTexto, size: m(46)),
+            SizedBox(width: m(12)),
+            Text('DESENHAR', style: m.tt(38, gTexto)),
+          ]),
+          SizedBox(height: m(16)),
+          Row(children: [
+            for (final t in TipoLinha.values) ...[
+              Expanded(child: BotaoFerramenta(key: Key('treino_${t.name}'), rotulo: t.rotulo, tipo: t, alto: 150, ligado: _ferramenta == t, aoTocar: () => setState(() => _ferramenta = t))),
+              SizedBox(width: m(26)),
+            ],
+            Expanded(child: BotaoFerramenta(key: const Key('treino_desfazer'), rotulo: 'Desfazer', icone: Icons.undo_rounded, alto: 150, aoTocar: _q.podeDesfazer ? _q.desfazer : null)),
+          ]),
+        ]),
+      ),
+      SizedBox(height: m(38)),
+      PainelG(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('O QUE ACONTECE DEPOIS?', style: m.tt(38, gTexto)),
+          SizedBox(height: m(20)),
+          Row(children: [
+            for (final (i, id) in rotulosDesfecho.keys.indexed) ...[
+              if (i > 0) SizedBox(width: m(26)),
+              Expanded(
+                child: BotaoFerramenta(
+                  key: Key('treino_$id'),
+                  rotulo: rotulosDesfecho[id]!,
+                  alto: 170,
+                  ligado: _escolha == id,
+                  desenho: CustomPaint(size: Size(m(104), m(70)), painter: _Desfecho(id, _escolha == id ? gOuro : gTexto)),
+                  aoTocar: () => setState(() => _escolha = id),
+                ),
+              ),
+            ],
+          ]),
+        ]),
+      ),
+      SizedBox(height: m(44)),
+      BotaoGrandeG(key: const Key('treino_conferir'), rotulo: 'CONFERIR ANÁLISE', alto: 112, letra: 46, aoTocar: _marcou && _escolha != null ? _conferir : null),
+      SizedBox(height: m(32)),
+      Text(falta, key: const Key('treino_dica'), textAlign: TextAlign.center, style: m.tf(29, _marcou && _escolha != null ? gTexto : gOuro)),
+    ];
+  }
+
+  // ---------------------------------------------------------------- 3: correção
+  List<Widget> _correcao(Medida m, Exercicio e, double altura) {
+    final itens = e.corrigir(_q, _escolha!);
+    Widget selo(Nota n) => switch (n) {
+          Nota.bom => Icon(Icons.check_rounded, color: gVerde, size: m(50)),
+          Nota.quase => Icon(Icons.warning_rounded, color: const Color(0xFFF2B335), size: m(46)),
+          Nota.ruim => Icon(Icons.close_rounded, color: gVermelho, size: m(50)),
+          Nota.info => Icon(Icons.info_rounded, color: const Color(0xFF6E9BD6), size: m(44)),
+        };
+    return [
+      PainelG(
+        padding: EdgeInsets.all(m(30)),
+        child: SizedBox(
+          height: m((altura - 1290).clamp(520, 820)),
+          child: Stack(children: [
+            Positioned.fill(
+              child: GraficoAnalise(
+                key: ValueKey('c$_n'),
+                velas: e.velas,
+                quadro: _q,
+                escala: false,
+                treino: MarcasTreino(
+                  corte: e.corte,
+                  revelado: true,
+                  toquesRes: e.toquesRes,
+                  toquesSup: e.toquesSup,
+                  nivelRes: e.res,
+                  nivelSup: e.sup,
+                  idealRes: e.notaNivel(_q.de(TipoLinha.resistencia)) != Nota.bom,
+                  idealSup: e.notaNivel(_q.de(TipoLinha.suporte)) != Nota.bom,
+                  rompeu: e.rompeu,
+                ),
+              ),
+            ),
+            Positioned(
+              right: m(6),
+              top: 0,
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: m(16), vertical: m(8)),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(m(12)), color: const Color(0xEE1B2C4E), border: Border.all(color: const Color(0xFF3A5C94))),
+                child: Text('O que aconteceu', style: m.tf(28, const Color(0xFFB9CBEA))),
+              ),
+            ),
+          ]),
+        ),
+      ),
+      SizedBox(height: m(38)),
+      PainelG(
+        key: const Key('treino_correcao'),
+        ouro: true,
+        cor: const Color(0xFF2E2A26),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Icon(Icons.verified_rounded, color: gOuro, size: m(54)),
+            SizedBox(width: m(16)),
+            Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('CORREÇÃO DA SUA ANÁLISE', style: m.tt(39, Colors.white)))),
+          ]),
+          for (final (i, x) in itens.indexed)
+            Container(
+              padding: EdgeInsets.symmetric(vertical: m(13)),
+              decoration: i == 0 ? null : const BoxDecoration(border: Border(top: BorderSide(color: Color(0x33FFFFFF)))),
+              child: Row(children: [
+                Icon(x.icone, color: const Color(0xFFC9A35A), size: m(44)),
+                SizedBox(width: m(20)),
+                Expanded(child: Text(x.texto, style: m.tf(36, Colors.white))),
+                selo(x.nota),
+              ]),
+            ),
+        ]),
+      ),
+      SizedBox(height: m(38)),
+      PainelG(
+        child: Row(children: [
+          Icon(Icons.lightbulb_rounded, color: const Color(0xFFF5C44E), size: m(88)),
+          SizedBox(width: m(30)),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('POR QUE ACONTECEU?', style: m.tt(38, const Color(0xFFA9C4EE))),
+              SizedBox(height: m(6)),
+              Text(e.porque, style: m.tf(33, gTexto)),
+            ]),
+          ),
+        ]),
+      ),
+      SizedBox(height: m(42)),
+      Row(children: [
+        Expanded(
+          child: BotaoGrandeG(
+            key: const Key('treino_licao'),
+            rotulo: 'VER LIÇÃO',
+            icone: Icons.menu_book_rounded,
+            azul: true,
+            alto: 108,
+            letra: 40,
+            aoTocar: () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => LicaoTela(api: widget.api, licao: 'lt_suporte'))),
+          ),
+        ),
+        SizedBox(width: m(36)),
+        Expanded(child: BotaoGrandeG(key: const Key('treino_proximo'), rotulo: _n + 1 < _ex!.length ? 'PRÓXIMO GRÁFICO' : 'VER RESUMO', alto: 108, letra: 40, aoTocar: _proximo)),
+      ]),
+      SizedBox(height: m(32)),
+      Text('O passado não garante o futuro. Conteúdo educativo.', textAlign: TextAlign.center, style: m.tf(29, gTexto)),
+    ];
+  }
+
+  List<Widget> _resumo(Medida m) {
+    final n = _ex!.length;
+    Widget linha(IconData ic, String t, String v) => Padding(
+          padding: EdgeInsets.symmetric(vertical: m(18)),
+          child: Row(children: [
+            Icon(ic, color: gOuro, size: m(60)),
+            SizedBox(width: m(24)),
+            Expanded(child: Text(t, style: m.tf(38, Colors.white))),
+            Text(v, style: m.tt(52, gOuro)),
+          ]),
+        );
+    return [
+      PainelG(
+        key: const Key('treino_resumo'),
+        ouro: true,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('TREINO CONCLUÍDO', style: m.tt(54, Colors.white)),
+          SizedBox(height: m(20)),
+          linha(Icons.straighten_rounded, 'Linhas bem marcadas', '$_linhasBoas de ${n * 2}'),
+          linha(Icons.track_changes_rounded, 'Escolhas certas', '$_escolhasBoas de $n'),
+          SizedBox(height: m(14)),
+          Text('Marcar bem as linhas é o que se treina. O que vem depois nem sempre dá para acertar.', style: m.tf(33, gTexto)),
+        ]),
+      ),
+      SizedBox(height: m(44)),
+      BotaoGrandeG(rotulo: 'TREINAR DE NOVO', alto: 112, letra: 46, aoTocar: _buscar),
+    ];
+  }
+}
+
+class _Listras extends CustomPainter {
+  const _Listras();
+  @override
+  void paint(Canvas c, Size z) {
+    final p = Paint()..color = const Color(0xFF16213A)..strokeWidth = 9;
+    for (var x = -z.height; x < z.width; x += 24) {
+      c.drawLine(Offset(x, z.height), Offset(x + z.height, 0), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Listras o) => false;
+}
+
+/// Desenho simples de cada opção: rompe para cima, fica entre as linhas, rompe para baixo.
+class _Desfecho extends CustomPainter {
+  const _Desfecho(this.id, this.cor);
+  final String id;
+  final Color cor;
+  @override
+  void paint(Canvas c, Size z) {
+    final p = Paint()..color = cor..style = PaintingStyle.stroke..strokeWidth = z.height * .075..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round;
+    Offset o(double x, double y) => Offset(z.width * x, z.height * (id == 'baixo' ? 1 - y : y));
+    if (id == 'lado') {
+      c.drawLine(o(0, .08), o(1, .08), p);
+      c.drawLine(o(0, .92), o(1, .92), p);
+      final q = Path()..moveTo(o(.05, .72).dx, o(.05, .72).dy);
+      for (var k = 0; k <= 60; k++) {
+        final x = .05 + .9 * k / 60, a = o(x, .5 + .22 * cos(k / 60 * 3 * 2 * pi));
+        q.lineTo(a.dx, a.dy);
+      }
+      c.drawPath(q, p);
+      return;
+    }
+    c.drawLine(o(0, .52), o(.32, .52), p);
+    c.drawLine(o(.7, .52), o(1, .52), p);
+    final q = Path();
+    for (final (i, (x, y)) in const [(.05, .95), (.3, .5), (.45, .68), (.9, .06)].indexed) {
+      i == 0 ? q.moveTo(o(x, y).dx, o(x, y).dy) : q.lineTo(o(x, y).dx, o(x, y).dy);
+    }
+    q
+      ..moveTo(o(.66, .06).dx, o(.66, .06).dy)
+      ..lineTo(o(.9, .06).dx, o(.9, .06).dy)
+      ..lineTo(o(.9, .4).dx, o(.9, .4).dy);
+    c.drawPath(q, p);
+  }
+
+  @override
+  bool shouldRepaint(_Desfecho o) => o.cor != cor || o.id != id;
+}

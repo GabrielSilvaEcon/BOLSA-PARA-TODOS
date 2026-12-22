@@ -9,6 +9,7 @@ import 'aprender.dart';
 import 'api.dart';
 import 'ds.dart';
 import 'cabecalho.dart';
+import 'grafico_tela.dart' show rotaTelaCheia;
 import 'home.dart';
 import 'tour.dart';
 import 'loja.dart';
@@ -72,8 +73,8 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
   late final _pilhaRanking = _Pilha(_redesenhar);
   bool get _homeInicial => _aba == 0 && _pilhaInicio.n <= 1;
 
-  /// Telas com cabeçalho próprio: a Home, o Ranking e a Carteira (aba Mercado, na sub-aba Carteira).
-  bool get _semCabecalho => _homeInicial || (_aba == 3 && _pilhaRanking.n <= 1) || (_aba == 6 && _pilhaMercado.n <= 1 && mercadoNaCarteira.value);
+  /// Telas com cabeçalho próprio: a Home, o Ranking, a Carteira (aba Mercado, na sub-aba Carteira) e as telas Gráfico e Treino.
+  bool get _semCabecalho => _homeInicial || (_aba == 3 && _pilhaRanking.n <= 1) || (_aba == 6 && (_pilhaMercado.n <= 1 ? mercadoNaCarteira.value : _pilhaMercado.frente == rotaTelaCheia));
 
   @override
   void initState() {
@@ -340,17 +341,21 @@ class _Pilha extends NavigatorObserver {
   _Pilha(this.mudou);
   final VoidCallback mudou;
   int n = 0;
-  void _troca(int d) {
+  String? frente; // nome da tela que está por cima
+  void _troca(int d, Route? topo) {
     n += d;
+    if (topo is! PopupRoute) frente = topo?.settings.name;
     WidgetsBinding.instance.addPostFrameCallback((_) => mudou());
   }
 
   @override
-  void didPush(Route route, Route? previousRoute) => _troca(1);
+  void didPush(Route route, Route? previousRoute) => _troca(1, route);
   @override
-  void didPop(Route route, Route? previousRoute) => _troca(-1);
+  void didPop(Route route, Route? previousRoute) => _troca(-1, previousRoute);
   @override
-  void didRemove(Route route, Route? previousRoute) => _troca(-1);
+  void didRemove(Route route, Route? previousRoute) => _troca(-1, previousRoute);
+  @override
+  void didReplace({Route? newRoute, Route? oldRoute}) => _troca(0, newRoute);
 }
 
 /// Aba que ainda não foi feita no app novo: avisa que está a caminho.
