@@ -1,16 +1,15 @@
 """Clãs · dados de teste (só administradores): cria jogadores fictícios, um clã adversário com 5 membros e põe 5 fictícios no clã do admin.
-Usa o fluxo real (criar/entrar com depósito), então tudo fica igual a um clã de verdade. Pode ser chamado de novo sem duplicar nada."""
+Usa o fluxo real (criar/entrar), então tudo fica igual a um clã de verdade. Pode ser chamado de novo sem duplicar nada."""
 from datetime import datetime, timedelta, timezone
 
 import banco
 import clan_servico as S
 
 DOMINIO = "@teste.tickerhunters"
-DEPOSITO = 20_000                                   # T$ 200,00 por jogador fictício
 MEUS = ["Ana Touro", "Beto Candle", "Carla Pivô", "Davi Suporte", "Eva Rompimento"]
 RIVAIS = ["Lobo Short", "Mia Gap", "Nico Stop", "Olga Topo", "Paulo Fundo"]
 RIVAL = {"nome": "Ursos de Teste", "sigla": "URS", "lema": "Clã fictício para testar guerras",
-         "descricao": "Clã de teste criado pela administração.", "publico": True, "deposito_minimo": 10_000}
+         "descricao": "Clã de teste criado pela administração.", "publico": True}
 
 
 def _id_rival() -> str:
@@ -41,10 +40,10 @@ def semear(email_admin: str, agora: datetime | None = None) -> dict:
     # 1) clã adversário: o primeiro fictício funda, os outros 4 entram
     rivais = [_conta(n, iso) for n in RIVAIS]
     rival = S.meu_cla(rivais[0])
-    rival_id = (rival.get("clan_id") or rival.get("id")) if rival else S.criar(rivais[0], RIVAL, DEPOSITO, "teste-rival", agora)["clan_id"]
+    rival_id = (rival.get("clan_id") or rival.get("id")) if rival else S.criar(rivais[0], RIVAL, "teste-rival", agora)["clan_id"]
     for e in rivais[1:]:
         if not S.meu_cla(e):
-            S.entrar(rival_id, e, DEPOSITO, "teste", agora)
+            S.entrar(rival_id, e, "teste", agora)
     # 2) 5 fictícios no clã do admin (entram como convidados, valendo mesmo se o clã for fechado)
     novos = 0
     for n in MEUS:
@@ -54,7 +53,7 @@ def semear(email_admin: str, agora: datetime | None = None) -> dict:
         if not banco._selecionar("clan_invites", {"clan_id": meu_id, "para_email": e, "estado": "pendente"}, ["id"], limite=1):
             banco._inserir("clan_invites", {"id": f"teste|{meu_id}|{e}", "clan_id": meu_id, "de_email": email_admin, "para_email": e,
                                             "estado": "pendente", "criado_em": iso, "expira_em": S._iso(agora.replace(year=agora.year + 1))})
-        S.entrar(meu_id, e, DEPOSITO, "teste", agora)
+        S.entrar(meu_id, e, "teste", agora)
         novos += 1
     # 3) fictícios valem para a escalação (exige 7+ dias de clã) e o rival fica na fila do 5×5 para o admin achar guerra
     antigo = S._iso(agora - timedelta(days=8))

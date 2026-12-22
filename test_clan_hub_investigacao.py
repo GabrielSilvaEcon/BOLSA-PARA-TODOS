@@ -87,9 +87,3 @@ def test_investigacao_pelo_admin_dos_secrets_retem_e_a_decisao_fica_auditada(db,
     W.processar(APOS + timedelta(hours=3))
     assert S.cla(a)["pontos_guerra"] == pontos                               # negada: nada novo é liberado
     assert como("chefe@x").post(f"/clas/guerras/{bid}/revisao", json={"aprovar": True}).status_code == 400   # não dá para "liberar" o que já foi decidido por revisão
-
-
-def test_api_da_reserva_informa_que_a_emissao_esta_desligada_por_padrao(db):
-    cid = fundar()
-    r = como("u00@x").get(f"/clas/{cid}/reserva").json()
-    assert r["minha"]["config"]["emissao_ativa"] is False and r["minha"]["config"]["ligada"] is True

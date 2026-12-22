@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 import pytest
 
 import banco
-import clan_reserva as R
+import clan_base as R
 import clan_servico as S
 import clan_teste as CT
 
@@ -18,7 +18,6 @@ def db(tmp_path):
     banco.migrar_sqlite()
     with sqlite3.connect(tmp_path / "t.db") as c:
         c.execute("insert into contas (id,email,nome,papel,status,email_verificado,provedor,criado_em) values ('a','adm@x','Adm','admin','ativa',1,'google','2026-01-01T00:00:00Z')")
-    R.registrar_taxa("2026-01-01T03:00:00.000Z", "0.10", "teste")
     yield
     banco.usar_sqlite(None)
 
@@ -26,7 +25,7 @@ def db(tmp_path):
 def test_semear_cria_rival_e_completa_meu_cla(db, monkeypatch):
     import clan_guerra as W
     monkeypatch.setattr(W, "fonte_cenarios", lambda corrida: [{"id": f"c{i}"} for i in range(120)])
-    cid = S.criar("adm@x", {"nome": "Caramelos", "sigla": "WALL", "publico": False, "deposito_minimo": 10_000}, 50_000, "c1", T0)["clan_id"]
+    cid = S.criar("adm@x", {"nome": "Caramelos", "sigla": "WALL", "publico": False}, "c1", T0)["clan_id"]
     r = CT.semear("adm@x", T0)
     assert r["novos_no_meu_cla"] == 5 and S.cla(cid)["membros"] == 6 and r["rival_procurando"]
     assert S.cla(r["cla_rival"])["membros"] == 5
@@ -43,7 +42,7 @@ def test_ficticios_jogam_sozinhos_e_admin_joga_os_seus(db, monkeypatch):
     from datetime import timedelta
     import clan_guerra as W
     monkeypatch.setattr(W, "fonte_cenarios", lambda corrida: [{"id": f"c{i}", "ticker": "PETR4", "de": 1, "ate": 2} for i in range(120)])
-    cid = S.criar("adm@x", {"nome": "Caramelos", "sigla": "WALL", "publico": False, "deposito_minimo": 10_000}, 50_000, "c1", T0 - timedelta(days=10))["clan_id"]
+    cid = S.criar("adm@x", {"nome": "Caramelos", "sigla": "WALL", "publico": False}, "c1", T0 - timedelta(days=10))["clan_id"]
     r = CT.semear("adm@x", T0)
     g = W.procurar(cid, "adm@x", 5, T0)
     assert g["estado"] == "escalacao"

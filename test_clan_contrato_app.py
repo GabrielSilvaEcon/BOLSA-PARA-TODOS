@@ -66,17 +66,13 @@ def limpar():
 
 def test_respostas_trazem_as_chaves_que_as_telas_leem(db):
     a = como("u00@x")
-    cid = a.post("/clas", json={"chave": "criar-contrato-1", "deposito": 50_000, "nome": DADOS["nome"], "sigla": DADOS["sigla"], "deposito_minimo": 20_000}).json()["clan_id"]
-    como("u01@x").post(f"/clas/{cid}/entrar", json={"chave": "entrada-contrato-1", "deposito": 30_000})
+    cid = a.post("/clas", json={"chave": "criar-contrato-1", "nome": DADOS["nome"], "sigla": DADOS["sigla"]}).json()["clan_id"]
+    como("u01@x").post(f"/clas/{cid}/entrar", json={"chave": "entrada-contrato-1"})
     meu = a.get("/clas/meu").json()
     assert {"cla", "convites"} <= set(meu) and {"id", "nome", "sigla", "nivel", "membros", "meu_cargo", "membros_lista", "brasao"} <= set(meu["cla"])
     assert {"email", "nome", "cargo", "online", "desde"} <= set(meu["cla"]["membros_lista"][0])
     lista = a.get("/clas").json()
     assert {"itens", "tem_mais"} <= set(lista) and {"id", "nome", "sigla", "nivel", "membros", "posicao", "publico", "lema", "brasao"} <= set(lista["itens"][0])
-    res = a.get(f"/clas/{cid}/reserva").json()
-    assert {"minha", "cla", "selic"} <= set(res) and {"aberta", "capital", "disponivel", "deposito_inicial", "reinvestir", "desde"} <= set(res["minha"]) and {"capital_total", "contas"} <= set(res["cla"])
-    ex = a.get(f"/clas/{cid}/reserva/extrato").json()["itens"][0]
-    assert {"seq", "tipo", "delta_capital", "delta_disponivel", "criado_em"} <= set(ex)
     chat = a.get(f"/clas/{cid}/chat").json()
     assert {"itens", "cursor", "tem_mais_antigas", "proximo_ms"} <= set(chat)
     a.post(f"/clas/{cid}/chat", json={"texto": "oi", "chave": "k1chavechave"})

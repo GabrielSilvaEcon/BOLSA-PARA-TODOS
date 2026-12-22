@@ -6,7 +6,7 @@ import pytest
 import banco
 import clan_guerra as W
 import clan_guerra_calculo as G
-import clan_reserva as R
+import clan_base as R
 import clan_servico as S
 import wallet_game as WG
 from test_clan_servico import DADOS, T0, U, db, entrar, fundar, paralelo  # noqa: F401
@@ -382,20 +382,7 @@ def test_mesmo_par_repetido_vira_suspeita(db):
     assert "par_repetido" in r["suspeitas"] and S.cla(a)["pontos_guerra"] == 0 and not banco._selecionar("clan_battle_rewards", None, ["id"])
 
 
-# ------------------------------------------------------------------ nível sem efeito na Reserva, temporada, divisão, conquistas, histórico
-def test_nivel_do_cla_nao_muda_o_rendimento_da_reserva(db):
-    a, b, bid = guerra_inteira(120.0, 40.0)
-    W.avancar(bid, APOS)
-    assert S.cla(a)["nivel"] >= 1
-    assert "nivel" not in str(R.CONFIG_PADRAO).lower()
-    import clan_reserva_calculo as RC
-    base = {"x": {"capital_inicial": 100_000, "eventos": [], "entrada": 0, "saida": None}}
-    taxas = [{"vigencia": 0, "taxa_aa": "0.10"}]
-    assert RC.fechar_periodo(base, 0, 7 * 86400, taxas) == RC.fechar_periodo(base, 0, 7 * 86400, taxas)       # a função de rendimento nem recebe o nível
-    import inspect
-    assert "nivel" not in inspect.signature(RC.fechar_periodo).parameters and "nivel" not in inspect.getsource(RC)
-
-
+# ------------------------------------------------------------------ temporada, divisão, conquistas, histórico
 def test_temporada_divisao_ranking_conquistas_e_historico(db):
     a, b, bid = guerra_inteira(120.0, 40.0)
     W.avancar(bid, APOS)

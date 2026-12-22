@@ -156,21 +156,6 @@ def creditos_todos() -> dict[str, list[dict]]:
     return out
 
 
-def _reserva_t(email: str) -> float:
-    """Valor (T$) que a pessoa tem na Reserva do Clã: capital aplicado + saldo disponível das contas abertas."""
-    rows = banco._selecionar("clan_reserve_accounts", {"email": email}, ["capital", "disponivel", "encerrada_em"], limite=200)
-    return round(sum(int(r["capital"]) + int(r["disponivel"]) for r in rows if not r.get("encerrada_em")) / 100, 2)
-
-
-def reservas_todas() -> dict[str, float]:
-    """{email: T$ na Reserva} de todas as contas abertas, numa só consulta (fechamento diário)."""
-    out: dict[str, float] = {}
-    for r in banco._selecionar_todos("clan_reserve_accounts", None, ["email", "capital", "disponivel", "encerrada_em"]):
-        if not r.get("encerrada_em"):
-            out[r["email"]] = out.get(r["email"], 0) + int(r["capital"]) + int(r["disponivel"])
-    return {k: round(v / 100, 2) for k, v in out.items()}
-
-
 def sincronizar(email: str, hoje: str | None = None) -> dict:
     """Garante que a carteira da conta contém todos os créditos do livro. Devolve a carteira (criando-a em memória se ainda não existe)."""
     cart = banco.sis_estado_ler(email, CH_CART) or {}
@@ -180,11 +165,6 @@ def sincronizar(email: str, hoje: str | None = None) -> dict:
     creditos = creditos_do_email(email)
     novo, n = C.aplicar_creditos(base, creditos)
     mudou = bool(n)
-    if any(c.get("tipo") == "reserva" for c in creditos) or novo.get("res"):          # só quem usa a Reserva paga a consulta extra
-        res = _reserva_t(email)
-        if abs(res - float(novo.get("res") or 0.0)) > 0.004 or "res" not in novo:
-            novo["res"] = res
-            mudou = True
     if mudou:
         banco.sis_estado_gravar(email, CH_CART, novo)
     return novo

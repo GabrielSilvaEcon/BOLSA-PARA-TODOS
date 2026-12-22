@@ -31,7 +31,7 @@ def limpar():
 
 
 def corpo(**k):
-    return {"chave": "criar-0001", "deposito": 50_000, "nome": DADOS["nome"], "sigla": DADOS["sigla"], "deposito_minimo": 20_000, **k}
+    return {"chave": "criar-0001", "nome": DADOS["nome"], "sigla": DADOS["sigla"], **k}
 
 
 def test_sem_login_nao_entra():
@@ -49,9 +49,8 @@ def test_fluxo_completo_pela_api(db):
     b = como("u01@x")
     assert [c["sigla"] for c in b.get("/clas").json()["itens"]] == ["LBM"]
     assert b.get(f"/clas/{cid}").json()["meu_cargo"] is None and "membros_lista" not in b.get(f"/clas/{cid}").json()
-    assert b.post(f"/clas/{cid}/entrar", json={"chave": "entrada-001", "deposito": 10_000}).status_code == 400          # abaixo do mínimo
-    assert b.post(f"/clas/{cid}/entrar", json={"chave": "entrada-001", "deposito": 30_000}).status_code == 200
-    assert b.post(f"/clas/{cid}/entrar", json={"chave": "entrada-001", "deposito": 30_000}).json().get("ja_membro")
+    assert b.post(f"/clas/{cid}/entrar", json={"chave": "entrada-001"}).status_code == 200
+    assert b.post(f"/clas/{cid}/entrar", json={"chave": "entrada-001"}).json().get("ja_membro")
     assert b.post(f"/clas/{cid}/convidar", json={"email": "u02@x"}).status_code == 400                                   # membro comum não convida
     assert b.post(f"/clas/{cid}/cargo", json={"email": "u01@x", "cargo": "oficial"}).status_code == 400
     assert a.post(f"/clas/{cid}/cargo", json={"email": "u01@x", "cargo": "oficial"}).status_code == 200
@@ -65,7 +64,7 @@ def test_expulsao_pela_api_so_abre_votacao(db):
     a = como("u00@x")
     cid = a.post("/clas", json=corpo()).json()["clan_id"]
     for i in (1, 2, 3):
-        como(U[i]).post(f"/clas/{cid}/entrar", json={"chave": f"entrada-00{i}", "deposito": 30_000})
+        como(U[i]).post(f"/clas/{cid}/entrar", json={"chave": f"entrada-00{i}"})
     r = a.post(f"/clas/{cid}/expulsao", json={"alvo": "u03@x", "motivo": "Comportamento abusivo no chat"})
     assert r.status_code == 400 and "elegíveis" in r.text                          # ninguém tem 7 dias ainda: sem eleitores, sem votação
     assert S.membro(cid, "u03@x")                                                   # e o alvo continua no clã
@@ -82,7 +81,7 @@ def test_social_pela_api_privacidade_e_permissoes(db):
     a = como("u00@x")
     cid = a.post("/clas", json=corpo()).json()["clan_id"]
     for i in (1, 2):
-        como(U[i]).post(f"/clas/{cid}/entrar", json={"chave": f"entrada-00{i}", "deposito": 30_000})
+        como(U[i]).post(f"/clas/{cid}/entrar", json={"chave": f"entrada-00{i}"})
     b, c = como("u01@x"), como("u02@x")
     assert b.post(f"/clas/{cid}/chat", json={"texto": "olá clã", "chave": "t1"}).status_code == 200
     assert a.get(f"/clas/{cid}/chat").json()["itens"][0]["texto"] == "olá clã" and a.get(f"/clas/{cid}/chat").json()["proximo_ms"] == 5000

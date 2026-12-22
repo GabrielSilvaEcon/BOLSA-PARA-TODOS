@@ -196,7 +196,7 @@ def aplicar_creditos(estado: dict, creditos: list[dict]) -> tuple[dict, int]:
 
 def patrimonio(estado: dict, precos: dict | None = None) -> float:
     """Caixa mais posições. precos: {ticker: fechamento}; sem preço novo usa o último conhecido (ou o preço médio)."""
-    total = float(estado.get("caixa", 0.0)) + float(estado.get("res") or 0.0)      # Carteira + Reserva do Clã (capital aplicado e saldo disponível lá)
+    total = float(estado.get("caixa", 0.0))
     for tk, p in (estado.get("pos") or {}).items():
         px = (precos or {}).get(tk) or (estado.get("ult") or {}).get(tk) or p.get("pm") or 0.0
         total += p["q"] * px

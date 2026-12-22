@@ -4893,75 +4893,9 @@ def tour_passo(d: TourPasso, q: Quem = Depends(quem)) -> dict:
     return {**doc, "ativo": TO.ativo(doc), "tc": ganho}
 
 
-# ------------------------------------------------------------------ Reserva do Clã (educacional, T$ virtuais). O depósito inicial acontece na entrada no clã.
-class ReservaOp(BaseModel):
-    chave: str                                   # idempotência: o app gera um id por clique; repetir o mesmo id nunca lança duas vezes
-    valor: int | None = None                     # centavos de T$ (None = tudo, onde fizer sentido)
-
-
-def _reserva(fn, *a, **k):
-    import clan_reserva as CR
-    try:
-        return fn(*a, **k)
-    except CR.ErroReserva as e:
-        raise HTTPException(400, str(e))
-
-
-def _chave_ok(b: ReservaOp) -> str:
-    if not (8 <= len(b.chave) <= 80):
-        raise HTTPException(400, "Operação sem identificador.")
-    return b.chave
-
-
-@app.get("/clas/{clan_id}/reserva")
-def reserva_minha(clan_id: str, q: Quem = Depends(quem)) -> dict:
-    """Minha Reserva neste clã (saldos em centavos) e o agregado do clã, sem saldos individuais de outras pessoas."""
-    import clan_reserva as CR
-    return {"minha": CR.resumo(clan_id, q.email), "cla": CR.visao_cla(clan_id), "selic": CR.taxa_atual()}
-
-
-@app.get("/clas/{clan_id}/reserva/extrato")
-def reserva_extrato(clan_id: str, antes_seq: int | None = None, limite: int = 50, q: Quem = Depends(quem)) -> dict:
-    import clan_reserva as CR
-    return {"itens": CR.extrato(clan_id, q.email, limite, antes_seq)}
-
-
-@app.post("/clas/{clan_id}/reserva/resgatar")
-def reserva_resgatar(clan_id: str, b: ReservaOp, q: Quem = Depends(quem)) -> dict:
-    """Resgate parcial do capital (respeita o saldo mínimo). Para sair do clã use o resgate total."""
-    import clan_reserva as CR
-    if not b.valor:
-        raise HTTPException(400, "Informe o valor.")
-    return _reserva(CR.resgatar_parcial, clan_id, q.email, b.valor, _chave_ok(b))
-
-
-@app.post("/clas/{clan_id}/reserva/sacar")
-def reserva_sacar(clan_id: str, b: ReservaOp, q: Quem = Depends(quem)) -> dict:
-    """Saca rendimento e dividendos (saldo disponível) para a Carteira."""
-    import clan_reserva as CR
-    return _reserva(CR.sacar_rendimento, clan_id, q.email, b.valor, _chave_ok(b))
-
-
-@app.post("/clas/{clan_id}/reserva/reinvestir")
-def reserva_reinvestir(clan_id: str, b: ReservaOp, q: Quem = Depends(quem)) -> dict:
-    import clan_reserva as CR
-    return _reserva(CR.reinvestir, clan_id, q.email, b.valor, _chave_ok(b))
-
-
-class ReservaAuto(BaseModel):
-    ligado: bool
-
-
-@app.post("/clas/{clan_id}/reserva/reinvestir-auto")
-def reserva_reinvestir_auto(clan_id: str, b: ReservaAuto, q: Quem = Depends(quem)) -> dict:
-    import clan_reserva as CR
-    return _reserva(CR.definir_reinvestir_auto, clan_id, q.email, b.ligado)
-
-
-# ------------------------------------------------------------------ Clãs (criação, entrada com depósito, cargos, convites, expulsão por votação)
+# ------------------------------------------------------------------ Clãs (criação, entrada, cargos, convites, expulsão por votação)
 class ClaCriar(BaseModel):
     chave: str
-    deposito: int
     nome: str
     sigla: str
     lema: str = ""
@@ -4969,13 +4903,11 @@ class ClaCriar(BaseModel):
     brasao: str = ""
     capa: str = ""
     publico: bool = True
-    deposito_minimo: int | None = None
     aprovacao_manual: bool = False
 
 
 class ClaEntrar(BaseModel):
     chave: str
-    deposito: int
 
 
 class ClaEmail(BaseModel):
@@ -5021,10 +4953,10 @@ class ClaEditar(BaseModel):
 
 
 def _cla_op(fn, *a, **k):
-    import clan_reserva as CR
+    import clan_base as CB
     try:
         return fn(*a, **k)
-    except (CR.ErroReserva, CR.TravaOcupada if hasattr(CR, "TravaOcupada") else CR.ErroReserva) as e:
+    except CB.ErroCla as e:
         raise HTTPException(400, str(e))
 
 
@@ -5049,8 +4981,8 @@ def clas_criar(b: ClaCriar, q: Quem = Depends(quem)) -> dict:
     if not (8 <= len(b.chave) <= 80):
         raise HTTPException(400, "Operação sem identificador.")
     dados = {"nome": b.nome, "sigla": b.sigla, "lema": b.lema, "descricao": b.descricao, "brasao": b.brasao, "capa": b.capa, "publico": b.publico,
-             "deposito_minimo": b.deposito_minimo, "regras": {"aprovacao_manual": b.aprovacao_manual}}
-    return _cla_op(CS.criar, q.email, dados, b.deposito, b.chave)
+             "regras": {"aprovacao_manual": b.aprovacao_manual}}
+    return _cla_op(CS.criar, q.email, dados, b.chave)
 
 
 @app.get("/clas/{clan_id}")
@@ -5070,7 +5002,7 @@ def clas_entrar(clan_id: str, b: ClaEntrar, q: Quem = Depends(quem)) -> dict:
     import clan_servico as CS
     if not (8 <= len(b.chave) <= 80):
         raise HTTPException(400, "Operação sem identificador.")
-    return _cla_op(CS.entrar, clan_id, q.email, b.deposito, b.chave)
+    return _cla_op(CS.entrar, clan_id, q.email, b.chave)
 
 
 @app.post("/clas/{clan_id}/sair")
@@ -5207,10 +5139,10 @@ class SocVotoSuc(BaseModel):
 
 
 def _soc(fn, *a, **k):
-    import clan_reserva as CR
+    import clan_base as CB
     try:
         return fn(*a, **k)
-    except CR.ErroReserva as e:
+    except CB.ErroCla as e:
         raise HTTPException(400, str(e))
 
 
@@ -5460,10 +5392,10 @@ def admin_aprender_pergunta_original(pid: str, q: Quem = Depends(quem)) -> dict:
 
 
 def _guerra_op(fn, *a, **k):
-    import clan_reserva as CR
+    import clan_base as CB
     try:
         return fn(*a, **k)
-    except CR.ErroReserva as e:
+    except CB.ErroCla as e:
         raise HTTPException(400, str(e))
 
 
@@ -5520,6 +5452,47 @@ def clas_guerra_atual(clan_id: str, q: Quem = Depends(quem)) -> dict:
 def clas_guerra_historico(clan_id: str, q: Quem = Depends(quem)) -> dict:
     import clan_guerra as CG
     return {"itens": _guerra_op(CG.historico, clan_id, q.email)}
+
+
+# ------------------------------------------------------------------ Guerra de Clãs AO VIVO (48 h, todos contra todos, cripto real; preço e placar só do servidor)
+class GuerraVivaOrdem(BaseModel):
+    chave: str
+    moeda: str
+    lado: str
+    valor: int                                   # centavos de T$ da banca da guerra
+
+
+class GuerraVivaFechar(BaseModel):
+    posicao_id: str
+
+
+@app.get("/clas/{clan_id}/guerra-viva")
+def clas_guerra_viva(clan_id: str, q: Quem = Depends(quem)) -> dict:
+    import clan_guerra_viva as GV
+    return _guerra_op(GV.estado, clan_id, q.email)
+
+
+@app.post("/clas/{clan_id}/guerra-viva/abrir")
+def clas_guerra_viva_abrir(clan_id: str, b: GuerraVivaOrdem, q: Quem = Depends(quem)) -> dict:
+    import clan_guerra_viva as GV
+    if not (8 <= len(b.chave) <= 80):
+        raise HTTPException(400, "Operação sem identificador.")
+    return _guerra_op(GV.abrir, clan_id, q.email, b.moeda.upper(), b.lado, b.valor, b.chave)
+
+
+@app.post("/clas/{clan_id}/guerra-viva/fechar")
+def clas_guerra_viva_fechar(clan_id: str, b: GuerraVivaFechar, q: Quem = Depends(quem)) -> dict:
+    import clan_guerra_viva as GV
+    return _guerra_op(GV.fechar, clan_id, q.email, b.posicao_id)
+
+
+@app.get("/clas/{clan_id}/guerra-viva/grafico/{moeda}")
+def clas_guerra_viva_grafico(clan_id: str, moeda: str, intervalo: str = "15m", q: Quem = Depends(quem)) -> dict:
+    import clan_guerra_viva as GV
+    import clan_servico as CS
+    if not CS.membro(clan_id, q.email):
+        raise HTTPException(403, "Só membros do clã.")
+    return {"moeda": moeda.upper(), "intervalo": intervalo, "velas": _guerra_op(GV.grafico, moeda.upper(), intervalo)}
 
 
 @app.get("/clas/{clan_id}/conquistas")

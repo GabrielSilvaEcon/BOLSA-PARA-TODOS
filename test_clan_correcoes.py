@@ -96,18 +96,3 @@ def test_reparo_nao_devolve_taxa_que_nunca_foi_cobrada_e_devolve_exatamente_o_va
     antes = banco._selecionar("wg_creditos", None, ["id"])
     S.reparar_orfaos(T0)
     assert banco._selecionar("wg_creditos", None, ["id"]) == antes                                 # ANTES: creditava a taxa atual da configuração ao "líder" sem ter cobrado nada
-    # clã criado COM taxa de T$ 500 que falha no depósito: devolve T$ 500 mesmo que a configuração tenha mudado depois
-    import clan_reserva as R
-    real = R.depositar
-    R.depositar = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("queda"))
-    try:
-        with pytest.raises(RuntimeError):
-            fundar("u03@x", "taxa1")
-    finally:
-        R.depositar = real
-    banco.cfg_gravar("clan_regras", {"custo_criacao": 999_999})
-    saldo = round(R.caixa_virtual("u03@x") * 100)
-    S.reparar_orfaos(T0 + timedelta(days=1))
-    assert round(R.caixa_virtual("u03@x") * 100) == saldo                                          # já tinha sido devolvida na própria falha; reparo não devolve de novo
-    taxas = banco._selecionar("wg_creditos", {"tipo": "taxa", "email": "u03@x"}, ["valor"])
-    assert sorted(x["valor"] for x in taxas) == [-500.0, 500.0]
