@@ -1033,7 +1033,13 @@ def explicar_mesa(r: dict) -> list[tuple[str, str]]:
         bn, fin = r.get("bonus") or {}, r.get("fin") or {}
         nome = {"suporte": "Suporte", "resistencia": "Resistência", "rompimento": "Rompimento"}
         for x in bn.get("linhas") or []:
-            if x.get("anulada"):
+            if x.get("invalida"):
+                linhas.append(("Linha inválida", f"{nome.get(x['papel'], x['papel'])} em {x['preco']:.2f}: posição que não vale (suporte fica abaixo do preço, resistência acima, rompimento longe do preço)."))
+            elif x.get("duplicada"):
+                linhas.append(("Linha repetida", f"{nome.get(x['papel'], x['papel'])} em {x['preco']:.2f}: já havia outra do mesmo tipo na mesma zona, só a primeira vale."))
+            elif x.get("ok") is False and x.get("bonus_pct"):
+                linhas.append(("Linha errada", f"{nome.get(x['papel'], x['papel'])} em {x['preco']:.2f}: {x['bonus_pct']:.1f}% de bônus."))
+            elif x.get("anulada"):
                 linhas.append(("Linha anulada", f"{nome.get(x['papel'], x['papel'])} em {x['preco']:.2f}: outra linha contrária no mesmo nível, as duas não contam."))
             elif x.get("ok"):
                 linhas.append(("Linha confirmada", f"{nome.get(x['papel'], x['papel'])} em {x['preco']:.2f}: +{x['bonus_pct']:.1f}% de bônus."))
@@ -1043,7 +1049,7 @@ def explicar_mesa(r: dict) -> list[tuple[str, str]]:
             teto = " (teto de 30%)" if bn.get("teto") else ""
             def tf(v):
                 return ("+" if v >= 0 else "−") + "T$ " + f"{abs(v):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
-            efeito = "aumenta o lucro" if fin["pnl_bruto"] > 0 else "diminui o prejuízo"
+            efeito = ("aumenta o lucro" if fin.get("bonus_pct", 0) > 0 else "reduz o lucro") if fin["pnl_bruto"] > 0 else ("alivia o prejuízo" if bn.get("alivio_pct") else "prejuízo mantido")
             linhas.append(("Placar", f"Resultado {tf(fin['pnl_bruto'])} com bônus de {fin.get('bonus_pct', 0):.1f}%{teto} ({efeito}) = {tf(fin['pnl'])}."
                            if fin.get("bonus_pct") else f"Resultado {tf(fin['pnl'])} (sem linha confirmada nem direção certa: sem bônus)."))
         return linhas
@@ -1785,7 +1791,7 @@ def avaliar_corrida(cen_r: dict, est: dict, trades: list[dict], fin: dict | None
         dec = est.get("direcao")
         bonus = TL.bonus_linhas(leitura, base["real"]["ref"], cripto, direcao_ok=dec in ("alta", "baixa") and dec == base["real"]["direcao"])
         bruto = float(fin.get("pnl") or 0.0)
-        ajustado = TL.aplicar_bonus(bruto, bonus["pct"])
+        ajustado = TL.aplicar_bonus(bruto, bonus["pct"], bonus["alivio_pct"])
         fin["pnl_bruto"], fin["bonus_pct"], fin["pnl"] = bruto, bonus["pct"], ajustado
         cap = float(fin.get("aposta") or 0)
         if cap > 0:

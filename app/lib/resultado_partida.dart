@@ -585,11 +585,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                 right: w * 0.28,
                 top: h * 0.3,
                 height: h * 0.48,
-                child: FittedBox(
-                  child: Text('${r.vitorias} - ${r.derrotas}',
-                      key: const Key('resultado_placar'),
-                      style: const TextStyle(fontFamily: 'Baloo2', fontWeight: FontWeight.w900, color: Colors.white, fontSize: 60, height: 1, shadows: [Shadow(color: Colors.black54, blurRadius: 6, offset: Offset(0, 3))])),
-                ),
+                child: FittedBox(child: _placarReal()),
               ),
             ]),
           );
@@ -600,6 +596,24 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
               style: TextStyle(fontFamily: 'Baloo2', fontSize: 34, height: 1.1, fontWeight: FontWeight.w900, color: cl, shadows: [Shadow(color: cl.withValues(alpha: 0.7), blurRadius: 14)])),
         ),
       ]),
+    );
+  }
+
+  /// Placar real do duelo: o seu lucro contra o do adversário em T$ (o mesmo número que decide quem venceu), cada um na cor de quem está na frente.
+  Widget _placarReal() {
+    double pt(Map x) => (x['pontos'] as num?)?.toDouble() ?? 0;
+    final eu = r.placar.where((x) => x['voce'] == true).firstOrNull;
+    final outros = [for (final x in r.placar) if (x['voce'] != true) pt(x)];
+    final meu = eu == null ? (r.pontos ?? 0) : pt(eu);
+    final adv = outros.isEmpty ? 0.0 : outros.reduce((a, b) => a > b ? a : b);
+    final empate = (meu - adv).abs() < 0.05;
+    final cMeu = empate ? Colors.white : (meu > adv ? const Color(0xFF3DDC84) : Colors.white);
+    final cAdv = empate ? Colors.white : (adv > meu ? const Color(0xFFFF4D4D) : Colors.white);
+    String n(double v) => ResultadoPartida.moeda(v);
+    TextStyle e(Color c) => TextStyle(fontFamily: 'Baloo2', fontWeight: FontWeight.w900, color: c, fontSize: 40, height: 1, shadows: const [Shadow(color: Colors.black54, blurRadius: 6, offset: Offset(0, 3))]);
+    return Text.rich(
+      TextSpan(children: [TextSpan(text: n(meu), style: e(cMeu)), TextSpan(text: '  ×  ', style: e(Colors.white54)), TextSpan(text: n(adv), style: e(cAdv))]),
+      key: const Key('resultado_placar'),
     );
   }
 

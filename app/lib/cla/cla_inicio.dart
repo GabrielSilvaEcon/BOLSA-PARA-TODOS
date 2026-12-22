@@ -8,8 +8,8 @@ import 'cla_api.dart';
 import 'cla_doacoes.dart';
 import 'cla_arte.dart';
 import 'cla_editar.dart';
-import 'cla_guerra.dart';
-import 'cla_reserva.dart';
+import 'cla_ranking.dart';
+import 'cla_guerra_viva.dart';
 import 'cla_social.dart';
 import 'cla_tema.dart';
 
@@ -68,6 +68,22 @@ String resumoDaGuerra(Map? g) => switch (g?['estado']) {
       _ => 'Ver guerra',
     };
 
+/// Resumo da guerra ao vivo para o botão do clã.
+String resumoDaGuerraViva(Map? e) {
+  final g = e?['guerra'] as Map?;
+  if (g == null) return 'Ver guerra';
+  if (g['estado'] == 'ao_vivo') {
+    final fim = DateTime.tryParse('${g['fim']}');
+    final agora = DateTime.tryParse('${g['agora']}');
+    if (fim != null && agora != null) {
+      final h = fim.difference(agora).inHours;
+      return h >= 1 ? 'Ao vivo · ${h}h' : 'Ao vivo · última hora';
+    }
+    return 'Ao vivo';
+  }
+  return 'Próxima: sábado';
+}
+
 /// 1. Página inicial dos clãs.
 class ClaInicio extends StatefulWidget {
   const ClaInicio({super.key, required this.api, ClaApi? cla}) : _cla = cla;
@@ -80,7 +96,7 @@ class ClaInicio extends StatefulWidget {
 class _ClaInicioState extends State<ClaInicio> {
   late final ClaApi _c = widget._cla ?? ClaApi(widget.api);
   Map<String, dynamic>? _d;
-  String _resumoGuerra = 'Ver guerra', _resumoReserva = 'Ver reserva';
+  String _resumoGuerra = 'Ver guerra';
   List<Map<String, dynamic>> _top = const [];
   int? _nPedidos;
   bool _carregando = true;
@@ -95,19 +111,15 @@ class _ClaInicioState extends State<ClaInicio> {
   Future<void> _carregar({bool forcar = false}) async {
     try {
       final r = await _c.meu(forcar: forcar);
-      var resumoGuerra = 'Ver guerra', resumoReserva = 'Ver reserva';
+      var resumoGuerra = 'Ver guerra';
       var top = <Map<String, dynamic>>[];
       int? nPedidos;
       final cla = r['cla'] as Map?;
       if (cla != null) {
         final id = cla['id'] as String;
         try {
-          resumoGuerra = resumoDaGuerra((await _c.guerraAtual(id))['guerra'] as Map?);
+          resumoGuerra = resumoDaGuerraViva(await _c.guerraViva(id));
         } catch (_) {}      // resumo é enfeite: o botão abre a guerra mesmo assim
-        try {
-          final m = (await _c.reserva(id))['minha'] as Map?;
-          resumoReserva = m?['aberta'] == true ? tcentavos(m!['capital'] as num?) : 'Sem aplicação';
-        } catch (_) {}
         try {
           final pd = (await widget.api.get('/clas/$id/pedidos'))['pedidos'] as List?;
           nPedidos = pd?.whereType<Map>().where((p) => p['meu'] != true && ((p['rec'] as num?) ?? 0) < ((p['max'] as num?) ?? 1)).length;
@@ -121,7 +133,6 @@ class _ClaInicioState extends State<ClaInicio> {
       if (mounted) setState(() {
         _d = r;
         _resumoGuerra = resumoGuerra;
-        _resumoReserva = resumoReserva;
         _top = top;
         _nPedidos = nPedidos;
         _carregando = false;
@@ -173,7 +184,7 @@ class _ClaInicioState extends State<ClaInicio> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('Entre para um clã', style: TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: ClaCores.ouroClaro)),
           const SizedBox(height: 6),
-          const Text('Jogue em equipe, participe das guerras de fim de semana e use a Reserva do Clã para aprender renda fixa com T\$ virtuais.', style: TextStyle(color: ClaCores.texto, height: 1.35)),
+          const Text('Jogue em equipe, e dispute a guerra de 48 horas nos gráficos ao vivo de cripto: o clã que mais lucrar leva o prêmio em T\$.', style: TextStyle(color: ClaCores.texto, height: 1.35)),
           const SizedBox(height: 14),
           ClaBotao('Buscar clãs', aoPressionar: () => _abrir(ClaBusca(api: widget.api, cla: _c))),
           const SizedBox(height: 8),
@@ -193,7 +204,7 @@ class _ClaInicioState extends State<ClaInicio> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('${cv['nome']} [${cv['sigla']}]', style: const TextStyle(fontWeight: FontWeight.w800)),
-                    Text('Depósito mínimo ${tcentavos(cv['deposito_minimo'] as num?)} · expira ${dataBr(cv['expira_em'] as String?)}', style: const TextStyle(color: ClaCores.texto2, fontSize: 12)),
+                    Text('Convite expira ${dataBr(cv['expira_em'] as String?)}', style: const TextStyle(color: ClaCores.texto2, fontSize: 12)),
                   ]),
                 ),
                 TextButton(
@@ -318,8 +329,7 @@ class _ClaInicioState extends State<ClaInicio> {
     ]);
     final botoes = [
       _botaoHub(const ValueKey('hub_cla'), 'kit_icone_escudo', 'Clã', '${cla['membros']}/20 membros', () => _abrir(ClaPerfil(api: widget.api, clanId: id, cla: _c, eu: eu))),
-      _botaoHub(const ValueKey('hub_guerra'), 'kit_icone_espadas', 'Guerra', _resumoGuerra, () => _abrir(ClaGuerraHub(api: widget.api, cla: _c, clanId: id, cargo: cargo ?? 'membro', eu: eu))),
-      _botaoHub(const ValueKey('hub_reserva'), 'kit_icone_bau', 'Reserva', _resumoReserva, () => _abrir(ClaReserva(api: _c, clanId: id))),
+      _botaoHub(const ValueKey('hub_guerra'), 'kit_icone_espadas', 'Guerra', _resumoGuerra, () => _abrir(ClaGuerraViva(api: _c, clanId: id))),
       _botaoHub(const ValueKey('hub_cartas'), '', 'Cartas', 'Doe e peça', () => _abrir(ClaDoacoes(api: widget.api, clanId: id, nomes: nomes)),
           simbolo: Icons.style_rounded),
     ];
@@ -607,18 +617,12 @@ class ClaCriar extends StatefulWidget {
 
 class _ClaCriarState extends State<ClaCriar> {
   final _nome = TextEditingController(), _sigla = TextEditingController(), _lema = TextEditingController(), _desc = TextEditingController();
-  final _depMin = TextEditingController(text: '200,00'), _depFund = TextEditingController(text: '500,00');
   String _brasao = 'coroa';
   bool _publico = true, _aprov = false, _enviando = false;
   final String _chave = chaveOp();
   String? _erro;
 
   Future<void> _criar() async {
-    final dm = paraCentavos(_depMin.text), df = paraCentavos(_depFund.text);
-    if (dm == null || df == null) {
-      setState(() => _erro = 'Informe os valores de depósito.');
-      return;
-    }
     setState(() {
       _enviando = true;
       _erro = null;
@@ -626,14 +630,12 @@ class _ClaCriarState extends State<ClaCriar> {
     try {
       final r = await widget.cla.criar({
         'chave': _chave,
-        'deposito': df,
         'nome': _nome.text,
         'sigla': _sigla.text,
         'lema': _lema.text,
         'descricao': _desc.text,
         'brasao': _brasao,
         'publico': _publico,
-        'deposito_minimo': dm,
         'aprovacao_manual': _aprov,
       });
       if (!mounted) return;
@@ -670,11 +672,8 @@ class _ClaCriarState extends State<ClaCriar> {
           const ClaTitulo('Recrutamento'),
           SwitchListTile(contentPadding: EdgeInsets.zero, value: _publico, onChanged: (v) => setState(() => _publico = v), title: const Text('Clã público'), subtitle: const Text('Privado: só entra por convite ou solicitação aprovada'), activeColor: ClaCores.ouro),
           SwitchListTile(contentPadding: EdgeInsets.zero, value: _aprov, onChanged: (v) => setState(() => _aprov = v), title: const Text('Aprovar solicitações'), subtitle: const Text('Mesmo sendo público, quem quer entrar precisa ser aprovado'), activeColor: ClaCores.ouro),
-          TextField(controller: _depMin, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Depósito mínimo para entrar', prefixText: 'T\$ ')),
-          const SizedBox(height: 10),
-          TextField(controller: _depFund, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Seu depósito inicial na Reserva', prefixText: 'T\$ ')),
           const SizedBox(height: 8),
-          const Text('Criar um clã tem uma taxa em T\$ definida pelo servidor (não volta) e o depósito inicial fica na SUA Reserva: só você o movimenta. A Reserva é educacional, com T\$ virtuais.', style: TextStyle(color: ClaCores.texto2, fontSize: 12, height: 1.35)),
+          const Text('Criar um clã tem uma taxa em T\$ definida pelo servidor (não volta). Entrar em um clã é grátis.', style: TextStyle(color: ClaCores.texto2, fontSize: 12, height: 1.3)),
           if (_erro != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_erro!, style: const TextStyle(color: ClaCores.vermelho))),
           const SizedBox(height: 14),
           ClaBotao('Criar clã', aoPressionar: _criar, ocupado: _enviando),
@@ -722,13 +721,9 @@ class _ClaPerfilState extends State<ClaPerfil> {
   }
 
   Future<void> _entrar() async {
-    final d = _d!;
-    final v = await pedirValor(context,
-        titulo: 'Entrar no clã', dica: 'Depósito inicial único na Reserva do Clã (mínimo ${tcentavos(d['deposito_minimo'] as num?)}). Fica no SEU nome e você pode resgatar. Sem novos aportes depois.', sugestao: (d['deposito_minimo'] as num?)?.toInt(), confirmar: 'Depositar e entrar');
-    if (v == null || !mounted) return;
     setState(() => _ocupado = true);
     try {
-      await widget.cla.entrar(widget.clanId, v, _chaveEntrada); // a mesma chave se tocar de novo: o servidor não cobra duas vezes
+      await widget.cla.entrar(widget.clanId, _chaveEntrada); // a mesma chave se tocar de novo: o servidor não entra duas vezes
       if (!mounted) return;
       aviso(context, 'Você entrou no clã!');
       _chaveEntrada = chaveOp();
@@ -743,7 +738,7 @@ class _ClaPerfilState extends State<ClaPerfil> {
   Future<void> _solicitar() async {
     try {
       await widget.cla.solicitar(widget.clanId, '');
-      if (mounted) aviso(context, 'Solicitação enviada. Se for aprovada, volte aqui para depositar e entrar.');
+      if (mounted) aviso(context, 'Solicitação enviada. Se for aprovada, volte aqui para entrar.');
     } catch (e) {
       if (mounted) aviso(context, e.toString(), erro: true);
     }
@@ -756,8 +751,8 @@ class _ClaPerfilState extends State<ClaPerfil> {
         child: AlertDialog(
           backgroundColor: ClaCores.painel,
           title: const Text('Sair do clã?'),
-          content: const Text('Você receberá todo o seu saldo da Reserva (capital + rendimentos + dividendos) na Carteira. O líder precisa transferir a liderança antes de sair.'),
-          actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Ficar')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Sair e resgatar'))],
+          content: const Text('O líder precisa transferir a liderança antes de sair.'),
+          actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Ficar')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Sair'))],
         ),
       ),
     );
@@ -826,12 +821,6 @@ class _ClaPerfilState extends State<ClaPerfil> {
                       ClaChip(d['publico'] == 1 || d['publico'] == true ? 'Público' : 'Privado', cor: d['publico'] == 1 || d['publico'] == true ? ClaCores.verde : ClaCores.texto2),
                     ]),
                     if ((d['descricao'] as String? ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(d['descricao'] as String, textAlign: TextAlign.center, style: const TextStyle(color: ClaCores.texto2, height: 1.35))),
-                    const SizedBox(height: 10),
-                    Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.savings_rounded, color: ClaCores.ouro, size: 18),
-                      const SizedBox(width: 6),
-                      Flexible(child: Text('Depósito mínimo para entrar: ${tcentavos(d['deposito_minimo'] as num?)}', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700))),
-                    ]),
                   ]),
                 ),
                 const SizedBox(height: 12),
@@ -899,7 +888,7 @@ class _ClaPerfilState extends State<ClaPerfil> {
                       backgroundColor: ClaCores.painel,
                       title: Text('Votação contra ${m['nome']}'),
                       content: Column(mainAxisSize: MainAxisSize.min, children: [
-                        const Text('Expulsão só por votação dos membros (7+ dias de clã), com 24 h de defesa. O membro recebe tudo da Reserva de volta.', style: TextStyle(color: ClaCores.texto2, fontSize: 12)),
+                        const Text('Expulsão só por votação dos membros (7+ dias de clã), com 24 h de defesa.', style: TextStyle(color: ClaCores.texto2, fontSize: 12)),
                         TextField(controller: motivo, maxLines: 3, decoration: const InputDecoration(labelText: 'Motivo (obrigatório)')),
                       ]),
                       actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Abrir votação'))],
@@ -1045,17 +1034,6 @@ class _ClaRecrutamentoState extends State<ClaRecrutamento> {
     }
   }
 
-  Future<void> _regras() async {
-    final min = await pedirValor(context, titulo: 'Depósito mínimo do clã', dica: 'Vale para novos membros. O servidor confere os limites globais.');
-    if (min == null || !mounted) return;
-    try {
-      await widget.api.editar(widget.clanId, {'deposito_minimo': min});
-      if (mounted) aviso(context, 'Depósito mínimo atualizado.');
-    } catch (e) {
-      if (mounted) aviso(context, e.toString(), erro: true);
-    }
-  }
-
   @override
   Widget build(BuildContext context) => ClaTela(
         titulo: 'Recrutamento',
@@ -1066,7 +1044,6 @@ class _ClaRecrutamentoState extends State<ClaRecrutamento> {
             const SizedBox(width: 8),
             FilledButton(onPressed: _convidar, child: const Text('Convidar')),
           ]),
-          if (widget.cargo == 'lider') ...[const SizedBox(height: 12), ClaBotao('Alterar depósito mínimo', secundario: true, aoPressionar: _regras)],
           const ClaTitulo('Solicitações para entrar'),
           if (_carregando)
             const Center(child: CircularProgressIndicator(color: ClaCores.ouro))
@@ -1086,7 +1063,7 @@ class _ClaRecrutamentoState extends State<ClaRecrutamento> {
                   ]),
                 ),
               ),
-          const Padding(padding: EdgeInsets.only(top: 8), child: Text('Quem é aceito ainda precisa fazer o depósito inicial na Reserva para concluir a entrada.', style: TextStyle(color: ClaCores.texto2, fontSize: 12))),
+          const Padding(padding: EdgeInsets.only(top: 8), child: Text('Quem é aceito ainda precisa tocar em Entrar para concluir a entrada.', style: TextStyle(color: ClaCores.texto2, fontSize: 12))),
         ]),
       );
 }

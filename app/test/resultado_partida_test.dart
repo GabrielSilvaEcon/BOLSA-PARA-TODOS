@@ -133,7 +133,8 @@ void main() {
       testWidgets('tela única ${e.$3} (${tela.width.toInt()}x${tela.height.toInt()}): tudo à vista rolando e sem estourar', (t) async {
         final r = ResultadoPartida.de(_fim(meu: e.$1, rival: e.$2, trofeus: {..._tr, 'resultado': e.$3}), _tela());
         await _mostra(t, r, tela);
-        await _ve(t, ['4 - 1', '+T\$ 1.250,00', 'TROFÉUS E LIGA', 'Bronze', 'SUAS OPERAÇÕES', '6 operações · 4 acertos · 1 erro', 'Ver replay']);
+        await _ve(t, ['+T\$ 1.250,00', 'TROFÉUS E LIGA', 'Bronze', 'SUAS OPERAÇÕES', '6 operações · 4 acertos · 1 erro', 'Ver replay']);
+        expect(t.widget<Text>(find.byKey(const Key('resultado_placar'))).textSpan!.toPlainText(), '${ResultadoPartida.moeda(e.$1)}  ×  ${ResultadoPartida.moeda(e.$2)}');   // placar real: lucro dos dois
         expect(find.byKey(const Key('resultado_continuar')), findsOneWidget);                       // o botão fica sempre à vista
         expect(find.byKey(const Key('resultado_motivos')), findsOneWidget);                         // o Mentor
         expect(t.takeException(), isNull);

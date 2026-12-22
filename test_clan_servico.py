@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 import banco
-import clan_reserva as R
+import clan_base as R
 import clan_servico as S
 import wallet_game as WG
 
@@ -14,7 +14,7 @@ AGORA_T = "2026-03-01T12:00:00.000Z"
 T0 = datetime(2026, 3, 1, 15, tzinfo=timezone.utc)
 DIA = timedelta(days=1)
 U = [f"u{i:02d}@x" for i in range(30)]
-DADOS = {"nome": "Lobos do Mercado", "sigla": "LBM", "lema": "Caçamos juntos", "descricao": "Clã de teste", "publico": True, "deposito_minimo": 20_000}
+DADOS = {"nome": "Lobos do Mercado", "sigla": "LBM", "lema": "Caçamos juntos", "descricao": "Clã de teste", "publico": True}
 
 
 @pytest.fixture
@@ -24,7 +24,6 @@ def db(tmp_path):
     with sqlite3.connect(tmp_path / "t.db") as c:
         for e in U:
             c.execute("insert into contas (id,email,nome,papel,status,email_verificado,provedor,criado_em) values (?,?,?,?,?,?,?,?)", (e, e, e.split("@")[0], "usuario", "ativa", 1, "google", AGORA_T))
-    R.registrar_taxa("2026-01-01T03:00:00.000Z", "0.10", "teste")
     yield
     banco.usar_sqlite(None)
 
@@ -33,12 +32,12 @@ def caixa(e):
     return round(R.caixa_virtual(e) * 100)
 
 
-def fundar(email="u00@x", chave="criar-1", dep=50_000, dados=None, quando=T0):
-    return S.criar(email, {**DADOS, **(dados or {})}, dep, chave, quando)["clan_id"]
+def fundar(email="u00@x", chave="criar-1", dados=None, quando=T0):
+    return S.criar(email, {**DADOS, **(dados or {})}, chave, quando)["clan_id"]
 
 
-def entrar(cid, email, dep=30_000, quando=T0, chave=None):
-    return S.entrar(cid, email, dep, chave or f"e-{email}", quando)
+def entrar(cid, email, quando=T0, chave=None):
+    return S.entrar(cid, email, chave or f"e-{email}", quando)
 
 
 def cargos(cid):
@@ -50,7 +49,7 @@ def paralelo(n, fn):
     def alvo(i):
         try:
             ok.append(fn(i))
-        except R.ErroReserva as e:
+        except R.ErroCla as e:
             erros.append(e)
         except Exception as e:
             erros.append(("BUG", repr(e)))
@@ -61,80 +60,70 @@ def paralelo(n, fn):
 
 
 # ------------------------------------------------------------------ criação
-def test_criar_cobra_taxa_deposita_e_faz_o_fundador_lider(db):
+def test_criar_cobra_so_a_taxa_e_faz_o_fundador_lider(db):
     antes = caixa("u00@x")
     cid = fundar()
     assert cargos(cid) == {"u00@x": "lider"}
-    assert antes - caixa("u00@x") == 50_000 + 50_000                              # taxa T$ 500 (queimada) + depósito T$ 500 (vai para a Reserva)
-    assert R.resumo(cid, "u00@x")["capital"] == 50_000
+    assert antes - caixa("u00@x") == 50_000                                       # só a taxa de criação T$ 500 (queimada); nenhum depósito
     assert S.cla(cid)["membros"] == 1 and S.cla(cid)["nivel"] == 1
-    assert R.auditar()["problemas"] == []
 
 
 def test_criar_e_idempotente_e_so_um_cla_por_pessoa(db):
     cid = fundar(chave="x1")
     antes = caixa("u00@x")
-    assert S.criar("u00@x", DADOS, 50_000, "x1", T0)["clan_id"] == cid          # mesma chave: nada de novo
+    assert S.criar("u00@x", DADOS, "x1", T0)["clan_id"] == cid          # mesma chave: nada de novo
     assert caixa("u00@x") == antes and len(banco._selecionar("clan_clans", None, ["id"])) == 1
     with pytest.raises(S.ErroCla, match="já está em um clã"):
-        S.criar("u00@x", {**DADOS, "nome": "Outro", "sigla": "OUT"}, 50_000, "x2", T0)
+        S.criar("u00@x", {**DADOS, "nome": "Outro", "sigla": "OUT"}, "x2", T0)
 
 
 def test_nome_e_sigla_unicos_sem_diferenca_de_maiuscula_ou_acento(db):
     fundar()
     with pytest.raises(S.ErroCla, match="nome"):
-        S.criar("u01@x", {**DADOS, "nome": "LOBOS DO MÉRCADO", "sigla": "ZZZ"}, 50_000, "a", T0)
+        S.criar("u01@x", {**DADOS, "nome": "LOBOS DO MÉRCADO", "sigla": "ZZZ"}, "a", T0)
     with pytest.raises(S.ErroCla, match="sigla"):
-        S.criar("u01@x", {**DADOS, "nome": "Outro Nome", "sigla": "lbm"}, 50_000, "b", T0)
+        S.criar("u01@x", {**DADOS, "nome": "Outro Nome", "sigla": "lbm"}, "b", T0)
     assert caixa("u01@x") == caixa("u02@x")                                       # nada foi cobrado de quem falhou
 
 
-@pytest.mark.parametrize("campo,valor", [("nome", "ab"), ("nome", "x" * 40), ("sigla", "A"), ("sigla", "ABCDE"), ("sigla", "A-B"), ("lema", "x" * 61), ("descricao", "x" * 301), ("deposito_minimo", 1)])
+@pytest.mark.parametrize("campo,valor", [("nome", "ab"), ("nome", "x" * 40), ("sigla", "A"), ("sigla", "ABCDE"), ("sigla", "A-B"), ("lema", "x" * 61), ("descricao", "x" * 301)])
 def test_validacoes_de_criacao(db, campo, valor):
     with pytest.raises(S.ErroCla):
-        S.criar("u03@x", {**DADOS, campo: valor}, 50_000, "v", T0)
+        S.criar("u03@x", {**DADOS, campo: valor}, "v", T0)
     assert not banco._selecionar("clan_clans", None, ["id"])
 
 
 def test_criar_sem_saldo_livre_nao_cria_nada_e_nao_cobra(db):
     antes = caixa("u03@x")
-    banco.cfg_gravar("clan_reserva", {"deposito_max": 5_000_000, "limite_capital_conta": 5_000_000})
+    banco.cfg_gravar("clan_regras", {"custo_criacao": 500_000_000})
     with pytest.raises(R.SaldoInsuficiente):
-        S.criar("u03@x", {**DADOS, "deposito_minimo": 20_000}, 2_000_000, "p", T0)
+        S.criar("u03@x", {**DADOS}, "p", T0)
     assert caixa("u03@x") == antes and not banco._selecionar("clan_clans", None, ["id"])
 
 
-def test_deposito_do_fundador_abaixo_do_minimo_do_cla_e_recusado_sem_cobrar_taxa(db):
-    antes = caixa("u03@x")
-    with pytest.raises(S.ErroCla):
-        S.criar("u03@x", {**DADOS, "deposito_minimo": 40_000}, 30_000, "m", T0)
-    assert caixa("u03@x") == antes
-
-
 def test_queda_apos_a_taxa_e_o_cla_e_concluida_pelo_retry(db, monkeypatch):
-    real = R.depositar
-    monkeypatch.setattr(R, "depositar", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("queda")))
-    antes = caixa("u00@x")
+    real = banco._inserir
+    def quebra(t, linha):
+        if t == "clan_members":
+            raise RuntimeError("queda")
+        return real(t, linha)
+    monkeypatch.setattr(banco, "_inserir", quebra)
     with pytest.raises(RuntimeError):
         fundar(chave="q1")
-    assert [c["estado"] for c in banco._selecionar("clan_clans", None, ["estado"])] == ["dissolvido"] and caixa("u00@x") == antes   # tudo desfeito, taxa devolvida
-    monkeypatch.setattr(R, "depositar", real)
-    fundar(chave="q2")
+    monkeypatch.setattr(banco, "_inserir", real)
+    fundar(chave="q1")                                                           # mesma chave: o retry conclui o clã sem cobrar outra taxa
     assert S.meu_cla("u00@x")
 
 
 # ------------------------------------------------------------------ entrada
-def test_entrada_exige_deposito_e_so_confirma_com_conta_na_reserva(db):
+def test_entrada_nao_move_t_e_e_idempotente(db):
     cid = fundar()
     antes = caixa("u01@x")
-    with pytest.raises(S.ErroCla, match="mínimo"):
-        entrar(cid, "u01@x", dep=10_000)
-    assert caixa("u01@x") == antes and not S.membro(cid, "u01@x") and S.cla(cid)["membros"] == 1
-    entrar(cid, "u01@x", dep=30_000)
+    entrar(cid, "u01@x")
     m = S.membro(cid, "u01@x")
-    assert m["cargo"] == "membro" and R.resumo(cid, "u01@x")["capital"] == 30_000 and caixa("u01@x") == antes - 30_000
-    assert S.cla(cid)["membros"] == 2 and R.auditar()["problemas"] == []
-    assert entrar(cid, "u01@x")["ja_membro"]                                     # repetir não cobra de novo
+    assert m["cargo"] == "membro" and caixa("u01@x") == antes                    # entrar não custa nada
+    assert S.cla(cid)["membros"] == 2
+    assert entrar(cid, "u01@x")["ja_membro"]
 
 
 def test_so_um_cla_por_pessoa_na_entrada(db):
@@ -149,8 +138,7 @@ def test_cla_privado_so_por_convite_ou_solicitacao_aprovada(db):
     with pytest.raises(S.ErroCla, match="convidado"):
         entrar(cid, "u01@x")
     S.convidar(cid, "u00@x", "u01@x", T0)
-    entrar(cid, "u01@x")                                                         # convite não dispensa o depósito
-    assert R.resumo(cid, "u01@x")["capital"] == 30_000
+    entrar(cid, "u01@x")
     S.solicitar(cid, "u02@x", "quero entrar", T0)
     with pytest.raises(S.ErroCla, match="convidado"):
         entrar(cid, "u02@x")
@@ -186,17 +174,13 @@ def test_so_quem_tem_permissao_convida_e_decide(db):
 def test_lotacao_concorrente_nunca_passa_do_maximo(db):
     banco.cfg_gravar("clan_regras", {"max_membros": 5})
     cid = fundar()
-    ok, erros = paralelo(14, lambda i: entrar(cid, U[i + 1], 20_000, chave=f"e{i}"))
+    ok, erros = paralelo(14, lambda i: entrar(cid, U[i + 1], chave=f"e{i}"))
     assert not [e for e in erros if isinstance(e, tuple)], erros
     assert len(ok) == 4 and S.cla(cid)["membros"] == 5 and len(cargos(cid)) == 5
-    contas_abertas = [c for c in banco._selecionar("clan_reserve_accounts", {"clan_id": cid}, ["encerrada_em"]) if not c["encerrada_em"]]
-    assert len(contas_abertas) == 5                                              # quem não coube não ficou com depósito
-    assert R.auditar()["problemas"] == [] and R.auditar()["em_transito"] == 0
 
 
-def test_entrada_interrompida_depois_do_deposito_e_corrigida_pelo_reparo(db, monkeypatch):
+def test_entrada_interrompida_e_corrigida_pelo_reparo(db, monkeypatch):
     cid = fundar()
-    antes = caixa("u01@x")
     real = banco._inserir
     class QuedaDura(BaseException):                                              # processo morto: nenhum `except Exception` consegue compensar
         pass
@@ -208,9 +192,9 @@ def test_entrada_interrompida_depois_do_deposito_e_corrigida_pelo_reparo(db, mon
     with pytest.raises(QuedaDura):
         entrar(cid, "u01@x")
     monkeypatch.setattr(banco, "_inserir", real)
-    assert caixa("u01@x") == antes - 30_000 and S.cla(cid)["membros"] == 2       # depósito feito, sem membro (a queda foi dura)
+    assert S.cla(cid)["membros"] == 2                                            # vaga ocupada, sem membro (a queda foi dura)
     r = S.reparar_orfaos(T0 + timedelta(minutes=30))
-    assert r["depositos_devolvidos"] == 1 and caixa("u01@x") == antes and S.cla(cid)["membros"] == 1 and R.auditar()["problemas"] == []
+    assert r["contadores"] == 1 and S.cla(cid)["membros"] == 1
 
 
 # ------------------------------------------------------------------ liderança, saída
@@ -223,14 +207,12 @@ def test_transferir_lideranca_mantem_um_unico_lider_e_registra(db):
     assert banco._selecionar("clan_leader_log", {"clan_id": cid}, ["para_email"])[0]["para_email"] == "u01@x"
 
 
-def test_lider_nao_sai_sem_transferir_e_membro_sai_recebendo_tudo(db):
+def test_lider_nao_sai_sem_transferir_e_membro_sai(db):
     cid = fundar(); entrar(cid, "u01@x")
     with pytest.raises(S.ErroCla, match="transfira"):
         S.sair(cid, "u00@x", T0)
-    antes = caixa("u01@x")
-    r = S.sair(cid, "u01@x", T0 + DIA)
-    assert r["devolvido"] == 30_000 and caixa("u01@x") == antes + 30_000
-    assert not S.membro(cid, "u01@x") and S.cla(cid)["membros"] == 1 and R.resumo(cid, "u01@x")["aberta"] is False
+    S.sair(cid, "u01@x", T0 + DIA)
+    assert not S.membro(cid, "u01@x") and S.cla(cid)["membros"] == 1
     entrar(cid, "u01@x", chave="de-novo", quando=T0 + 2 * DIA)                    # pode voltar
     assert S.membro(cid, "u01@x")
 
@@ -248,16 +230,13 @@ def test_lider_nao_apaga_o_cla_com_gente_dentro_nem_toca_em_saldos(db):
     d = S.detalhe(cid, "u00@x", T0)
     texto = str(d).lower()
     assert "capital" not in texto and "disponivel" not in texto and "saldo" not in texto           # nem o líder vê saldos
-    assert R.resumo(cid, "u01@x")["capital"] == 30_000
-    with pytest.raises(R.ErroReserva):
-        R.resgatar_total(cid, "u02@x", "outro", T0)                              # a API de saldo só age sobre a conta de quem pede: o líder não tem como mirar o membro
 
 
 # ------------------------------------------------------------------ expulsão por votação
 def montar_cla(n=6):
     cid = fundar()
     for i in range(1, n):
-        entrar(cid, U[i], 30_000, T0)
+        entrar(cid, U[i], T0)
     return cid
 
 
@@ -271,7 +250,7 @@ def test_expulsao_exige_motivo_permissao_e_nao_mira_o_lider(db):
         S.abrir_expulsao(cid, "u00@x", "u00@x", "motivo longo o bastante", T0)
 
 
-def test_expulsao_aprovada_devolve_tudo_ao_expulso_sem_confisco(db):
+def test_expulsao_aprovada_tira_o_membro_e_registra(db):
     cid = montar_cla(6)
     depois = T0 + 8 * DIA                                                        # todos com mais de 7 dias
     v = S.abrir_expulsao(cid, "u00@x", "u05@x", "Violou as regras do clã repetidamente", depois)["votacao_id"]
@@ -279,7 +258,6 @@ def test_expulsao_aprovada_devolve_tudo_ao_expulso_sem_confisco(db):
         S.votar(cid, "u01@x", v, "sim", depois + timedelta(hours=1))             # ainda na janela de defesa
     S.defender(cid, "u05@x", v, "Foi um mal-entendido", depois + timedelta(hours=2))
     abre = depois + timedelta(hours=25)
-    antes = caixa("u05@x")
     for e, voto in (("u00@x", "sim"), ("u01@x", "sim"), ("u02@x", "sim"), ("u03@x", "nao")):
         S.votar(cid, e, v, voto, abre)
     with pytest.raises(S.ErroCla, match="já votou"):
@@ -289,10 +267,9 @@ def test_expulsao_aprovada_devolve_tudo_ao_expulso_sem_confisco(db):
     assert S.apurar(cid, v, abre)["estado"] == "votando"                         # prazo ainda aberto e faltam votos
     r = S.apurar(cid, v, depois + timedelta(hours=80))
     assert r["estado"] == "aprovada" and (r["sim"], r["nao"]) == (3, 1)          # 3 de 4 válidos = 75% ≥ 2/3 ; 4 de 5 elegíveis votaram
-    assert caixa("u05@x") == antes + 30_000 and not S.membro(cid, "u05@x")      # resgate integral na Carteira do expulso
-    assert S.apurar(cid, v, depois + timedelta(hours=90))["ja_encerrada"] is True and caixa("u05@x") == antes + 30_000
+    assert not S.membro(cid, "u05@x")
+    assert S.apurar(cid, v, depois + timedelta(hours=90))["ja_encerrada"] is True
     assert "expulso" in [h["tipo"] for h in S.historico(cid, "u00@x")]
-    assert R.auditar()["problemas"] == [] and R.auditar()["em_transito"] == 0
 
 
 def test_expulsao_sem_quorum_ou_sem_dois_tercos_nao_expulsa(db):
@@ -313,7 +290,7 @@ def test_expulsao_sem_quorum_ou_sem_dois_tercos_nao_expulsa(db):
 def test_so_vota_quem_tem_7_dias_de_clan(db):
     cid = montar_cla(4)
     agora = T0 + 8 * DIA
-    entrar(cid, "u10@x", 30_000, agora - DIA, "novo")                            # entrou há 1 dia
+    entrar(cid, "u10@x", agora - DIA, "novo")                            # entrou há 1 dia
     v = S.abrir_expulsao(cid, "u00@x", "u03@x", "Motivo suficientemente longo aqui", agora)["votacao_id"]
     with pytest.raises(S.ErroCla, match="7 dias"):
         S.votar(cid, "u10@x", v, "sim", agora + timedelta(hours=25))
@@ -327,7 +304,7 @@ def test_apuracao_simultanea_expulsa_uma_vez(db):
         S.votar(cid, e, v, "sim", depois + timedelta(hours=25))
     ok, erros = paralelo(6, lambda i: S.apurar(cid, v, depois + timedelta(hours=80)))
     assert not erros and S.cla(cid)["membros"] == 4
-    assert len(banco._selecionar("clan_reserve_ledger", {"tipo": "resgate_expulsao"}, ["id"])) == 1 and R.auditar()["problemas"] == []
+    assert not S.membro(cid, "u04@x")
 
 
 # ------------------------------------------------------------------ lista, ranking, presença, progressão
@@ -345,11 +322,10 @@ def test_busca_ranking_e_paginacao(db):
     assert len(p["itens"]) == 2 and p["tem_mais"] and len(S.listar(por_pagina=2, pagina=1)["itens"]) == 1
 
 
-def test_pontos_de_guerra_nunca_diminuem_e_nao_dao_bonus_de_rendimento(db):
+def test_pontos_de_guerra_nunca_diminuem(db):
     cid = fundar()
     S.creditar_pontos_guerra(cid, 500)
     assert S.creditar_pontos_guerra(cid, -50) == 0 and S.cla(cid)["pontos_guerra"] == 500
-    assert "nivel" not in str(R.config()) and "nivel" not in str(R.CONFIG_PADRAO)             # a Reserva não tem bônus por nível
 
 
 def test_presenca_e_detalhe_so_para_membros(db):
@@ -379,6 +355,5 @@ def test_conservacao_de_t_em_todos_os_fluxos(db):
     cid = fundar(); [entrar(cid, U[i]) for i in range(1, 5)]
     S.sair(cid, "u03@x", T0 + DIA)
     taxas = 50_000
-    total = sum(caixa(e) for e in U[:6]) + sum(int(c["capital"]) + int(c["disponivel"]) for c in banco._selecionar("clan_reserve_accounts", None, None) if not c["encerrada_em"])
+    total = sum(caixa(e) for e in U[:6])
     assert total == inicio - taxas                                               # só a taxa de criação (queimada) sai do sistema
-    assert R.auditar()["problemas"] == []

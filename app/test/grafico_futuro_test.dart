@@ -65,4 +65,20 @@ void main() {
     expect(g.margemDireitaPx as double, greaterThan((g.larguraUtilPx as double) * 0.2));
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('trava das linhas: suporte só abaixo do preço, resistência só acima, sem repetir na mesma zona', (t) async {
+    final ds = <Desenho>[];
+    var g = await _monta(t, ds, ferramenta: Ferramenta.suporte);
+    final pw = g.larguraUtilPx as double;
+    await t.tapAt(Offset(pw - 60, 15));                       // bem acima do preço atual: não vale
+    await t.pump();
+    expect(ds, isEmpty, reason: 'suporte acima do preço é recusado');
+    await t.tapAt(Offset(pw - 60, 270));                      // abaixo do preço: vale
+    await t.pump();
+    expect(ds, hasLength(1));
+    await t.tapAt(Offset(pw - 60, 270));                      // mesma zona: repetida, recusada
+    await t.pump();
+    expect(ds, hasLength(1), reason: 'duas linhas do mesmo tipo na mesma zona não somam');
+    expect(t.takeException(), isNull);
+  });
 }

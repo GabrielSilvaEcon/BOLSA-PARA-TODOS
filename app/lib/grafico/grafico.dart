@@ -105,11 +105,44 @@ class _GraficoNativoState extends State<GraficoNativo> with TickerProviderStateM
   /// Preço no fim da análise: a referência contra a qual o servidor confere os desenhos.
   double get _refPreco => widget.velas.isEmpty ? 0 : widget.velas[_fimAnalise - 1].c;
 
-  /// Pode desenhar em qualquer lugar; o acerto é que vale proporcional à distância (igual ao servidor). Aqui só se avisa, sem bloquear.
+  /// ATR de 14 candles até o fim da análise (a "régua de ruído" do ativo, a mesma do servidor).
+  double get _atr {
+    final n = _fimAnalise;
+    if (n < 2) return 0;
+    var soma = 0.0, k = 0;
+    for (var i = max(1, n - 14); i < n; i++) {
+      final v = widget.velas[i], pc = widget.velas[i - 1].c;
+      soma += max(v.h - v.l, max((v.h - pc).abs(), (v.l - pc).abs()));
+      k++;
+    }
+    return k == 0 ? 0 : soma / k;
+  }
+
+  /// Tolerância (±0,25 ATR, com piso de 0,2% do preço): zona onde duas linhas contam como a mesma e zona morta do rompimento.
+  double get _tol => max(max(.25 * _atr, .002 * _refPreco), .01);
+
+  /// Por que esta linha não vale (ou null se vale). As mesmas travas do servidor: o servidor não pontua o que a tela deixar passar.
+  String? _recusa(Ferramenta f, double pr) {
+    if (!f.nivel || f == Ferramenta.alvo || _refPreco <= 0) return null;
+    final ref = _refPreco, tol = _tol;
+    if (f == Ferramenta.suporte && pr > ref + tol) return 'O suporte fica abaixo do preço atual. Para apostar que o preço sobe, use o rompimento.';
+    if (f == Ferramenta.resistencia && pr < ref - tol) return 'A resistência fica acima do preço atual. Para apostar que o preço cai, use o rompimento.';
+    if (f == Ferramenta.rompimento && (pr - ref).abs() <= tol) return 'O rompimento não pode ficar colado no preço atual. Afaste a linha.';
+    for (final d in widget.desenhos) {
+      if (!d.ferramenta.nivel || d.ferramenta == Ferramenta.alvo || ((d.p1 ?? 0) - pr).abs() > tol) continue;
+      return d.ferramenta == f
+          ? 'Você já tem ${f.rotulo.toLowerCase()} nessa zona. Duas linhas do mesmo tipo juntas não somam.'
+          : 'Essa zona já tem ${d.ferramenta.rotulo.toLowerCase()}. Linhas de tipos diferentes no mesmo lugar se anulam.';
+    }
+    return null;
+  }
+
+  /// Linha confirmada soma, linha errada desconta o mesmo valor; a distância só rende até 2 ATR.
   void _avisarPeso(double dist) {
     if (_refPreco <= 0) return;
-    final pct = (dist / _refPreco * 100).toStringAsFixed(1).replaceAll('.', ',');
-    widget.aoAviso?.call('Se esta linha se confirmar: +$pct% de bônus no lucro (máx. 30% somando tudo).');
+    final plena = max(max(2 * _atr, .016 * _refPreco), .02);
+    final pct = (min(dist, plena) / _refPreco * 100).toStringAsFixed(1).replaceAll('.', ',');
+    widget.aoAviso?.call('Se acertar: +$pct% de bônus. Se errar: −$pct%. Se o preço nem chegar lá, não conta (teto de 30% no total).');
   }
 
   late List<double?> _mm20 = media(widget.velas, 20), _mm50 = media(widget.velas, 50), _mm200 = media(widget.velas, 200);
@@ -209,6 +242,12 @@ class _GraficoNativoState extends State<GraficoNativo> with TickerProviderStateM
       return;
     }
     if (f.nivel) {
+      final motivo = _recusa(f, pr);
+      if (motivo != null) {
+        HapticFeedback.heavyImpact();
+        widget.aoAviso?.call(motivo);
+        return;
+      }
       _adicionar(Desenho.nivel(f, pr));
       _avisarPeso((pr - _refPreco).abs());
     } else if (f.doisPontos) {

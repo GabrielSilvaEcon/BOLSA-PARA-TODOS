@@ -196,7 +196,7 @@ def aplicar_creditos(estado: dict, creditos: list[dict]) -> tuple[dict, int]:
 
 def patrimonio(estado: dict, precos: dict | None = None) -> float:
     """Caixa mais posições. precos: {ticker: fechamento}; sem preço novo usa o último conhecido (ou o preço médio)."""
-    total = float(estado.get("caixa", 0.0)) + float(estado.get("res") or 0.0)      # Carteira + Reserva do Clã (capital aplicado e saldo disponível lá)
+    total = float(estado.get("caixa", 0.0))
     for tk, p in (estado.get("pos") or {}).items():
         px = (precos or {}).get(tk) or (estado.get("ult") or {}).get(tk) or p.get("pm") or 0.0
         total += p["q"] * px
@@ -451,6 +451,15 @@ def retorno_periodo(estado: dict, desde: str | None) -> float | None:
     return _liq(h[-1]) / base - 1
 
 
+def retorno_dia(estado: dict) -> float | None:
+    """Retorno do último pregão fechado (patrimônio de hoje contra o de ontem, sem os bônus). None com menos de 2 fechamentos."""
+    h = (estado or {}).get("hist") or []
+    if len(h) < 2:
+        return None
+    ant = _liq(h[-2])
+    return _liq(h[-1]) / ant - 1 if ant > 0 else None
+
+
 def queda_maxima(estado: dict) -> float:
     pico, pior = capital_de(estado), 0.0
     for x in (estado or {}).get("hist") or []:
@@ -507,12 +516,13 @@ def montar_ranking(participantes: list[dict], hoje: date, topo: int = 100) -> di
             if r is None:
                 continue
             linhas.append({"apelido": p["apelido"], "email": p["email"], "ret": r, "dd": queda_maxima(est), "dias": len(hist),
-                           "pat": _liq(hist[-1]), "cap": capital_de(est)})
+                           "pat": _liq(hist[-1]), "cap": capital_de(est), "dia": retorno_dia(est)})
         linhas.sort(key=lambda x: (-round(x["ret"], 8), -x["dias"], x["apelido"].lower()))
         for i, x in enumerate(linhas, 1):
             posicoes.setdefault(x["email"], {})[nome] = i
         listas[nome] = [{"pos": i, "apelido": x["apelido"], "ret": round(x["ret"], 6), "dd": round(x["dd"], 6), "dias": x["dias"],
-                         "pat": round(x["pat"], 2), "cap": round(x["cap"], 2)}
+                         "pat": round(x["pat"], 2), "cap": round(x["cap"], 2),
+                         **({"dia": round(x["dia"], 6)} if x.get("dia") is not None else {})}
                         for i, x in enumerate(linhas[:topo], 1)]
         listas[nome + "_n"] = len(linhas)
     # ranking ajustado ao risco (Sharpe desde o início): premia retorno por unidade de risco, não só quem apostou tudo num papel

@@ -25,8 +25,15 @@ Future<void> _mostra(WidgetTester t, Widget w) async {
   t.view.physicalSize = const Size(900, 1400);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
+  await t.pumpWidget(const SizedBox());                                   // desmonta tudo (inclusive pop-ups abertos) antes de montar a próxima
   await t.pumpWidget(MaterialApp(home: Scaffold(body: Center(child: w))));
   await t.pump(const Duration(milliseconds: 300));
+}
+
+/// Abre o pop-up "Ver meu desempenho" do verso.
+Future<void> _abreDesempenho(WidgetTester t) async {
+  await t.tap(find.byKey(const Key('ver_desempenho')));
+  await t.pump(const Duration(milliseconds: 400));
 }
 
 void main() {
@@ -48,29 +55,36 @@ void main() {
     expect(_tudo(t), contains('Venda'));
   });
 
-  testWidgets('verso (300 px): nome, como funciona, quando ativa, saída e os 6 números do jogador (lucro em T\$)', (t) async {
+  testWidgets('verso (300 px): como usar, entrada, stop, uso e os 6 números do jogador no pop-up (lucro em T\$)', (t) async {
     await _mostra(t, CartaSetup(setup: _setup('engolfo_alta'), largura: 300, verso: true));
     final txt = _tudo(t);
-    for (final s in ['Engolfo de Alta', 'Candle de alta que engole o de baixa, em um suporte marcado por você.', 'Ao fechar o candle do padrão · Região: Suporte', 'Stop: Abaixo da menor mínima dos dois candles | Alvo 2:1']) {
+    for (final s in ['Engolfo de Alta', 'Como usar', 'Compra: Candle de alta que engole o de baixa, em um suporte marcado por você.', 'Stop: Abaixo da menor mínima dos dois candles', 'Funciona melhor em suportes com confirmação de volume ou tendência.', '4 entradas · 67% de acerto', 'Carta ainda bloqueada']) {
       expect(txt, contains(s), reason: s);
     }
+    expect(txt, contains('Ver meu'));
+    expect(find.byKey(const Key('barra_acerto')), findsNothing, reason: 'os números completos ficam no pop-up');
+    await _abreDesempenho(t);
+    expect(_tudo(t), contains('SEU DESEMPENHO'));
     expect(find.text('6', findRichText: true), findsOneWidget);                      // ativações
-    expect(find.text('4', findRichText: true), findsOneWidget);                      // entradas
     expect(find.text('67%', findRichText: true), findsOneWidget);                    // acerto
     expect(find.text('+T\$ 1.409,75', findRichText: true), findsOneWidget);           // lucro total, com milhar e vírgula
     expect(find.text('+1,3%', findRichText: true), findsOneWidget);                  // retorno médio com uma casa, vírgula e sinal
     expect(find.text('−T\$ 310,50', findRichText: true), findsOneWidget);            // melhor entrada (aqui negativa: sinal de menos de verdade)
-    for (final antigo in ['GATILHO', 'QUANDO FUNCIONA MELHOR', 'ACERTO · MÉDIA']) {
-      expect(txt, isNot(contains(antigo)), reason: 'esses textos agora são da arte');
-    }
-  });
-  testWidgets('verso: nível no hexágono, barra de acerto e ícone do tipo no fundo', (t) async {
-    await _mostra(t, CartaSetup(setup: {..._setup('engolfo_alta'), 'nivel': 4}, largura: 300, verso: true));
-    expect(find.text('4', findRichText: true), findsNWidgets(2));                   // nível no hexágono + entradas
     expect(find.byKey(const Key('barra_acerto')), findsOneWidget);
-    expect(find.byKey(const Key('icone_fundo')), findsOneWidget);
+    await t.tap(find.text('Fechar'));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('SEU DESEMPENHO'), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('verso: nível no losango com o bônus; sem acerto, sem barra no pop-up', (t) async {
+    await _mostra(t, CartaSetup(setup: {..._setup('engolfo_alta'), 'nivel': 4}, largura: 300, verso: true));
+    expect(find.text('4', findRichText: true), findsOneWidget);                     // nível no losango
+    expect(_tudo(t), contains('Nível 4 · +4% de bônus'));
     final sem = _setup('martelo')..['estatisticas'] = {'ativacoes': 0, 'entradas': 0, 'taxa': null};
     await _mostra(t, CartaSetup(setup: sem, largura: 300, verso: true));
+    expect(_tudo(t), contains('Sem entradas ainda'));
+    await _abreDesempenho(t);
     expect(find.byKey(const Key('barra_acerto')), findsNothing);                     // sem acerto, sem barra
     expect(t.takeException(), isNull);
   });
@@ -78,13 +92,16 @@ void main() {
   testWidgets('sem ativações ainda: zeros e traço, sem inventar acerto', (t) async {
     final s = _setup('martelo')..['estatisticas'] = {'ativacoes': 0, 'entradas': 0, 'taxa': null, 'retorno_medio': null, 'lucro_total': null, 'melhor_entrada': null};
     await _mostra(t, CartaSetup(setup: s, largura: 300, verso: true));
+    await _abreDesempenho(t);
     expect(find.text('0', findRichText: true), findsNWidgets(2));
     expect(find.text('—', findRichText: true), findsNWidgets(4));                    // acerto, lucro, retorno médio e melhor entrada
     final sem = _setup('martelo')..remove('estatisticas');                          // servidor antigo: sem o campo
     await _mostra(t, CartaSetup(setup: sem, largura: 300, verso: true));
+    await _abreDesempenho(t);
     expect(find.text('—', findRichText: true), findsNWidgets(4));
     final antigo = _setup('martelo')..['estatisticas'] = {'ativacoes': 3, 'entradas': 2, 'taxa': 50, 'retorno_medio': 0.5};      // partidas de antes do lucro ser guardado
     await _mostra(t, CartaSetup(setup: antigo, largura: 300, verso: true));
+    await _abreDesempenho(t);
     expect(find.text('50%', findRichText: true), findsOneWidget);
     expect(find.text('—', findRichText: true), findsNWidgets(2));                    // lucro total e melhor entrada: sem dado, sem inventar zero
     expect(t.takeException(), isNull);
@@ -119,16 +136,16 @@ void main() {
 
   testWidgets('segurar a carta por 2 segundos vira para o verso; um toque no verso volta; tocar ou segurar pouco não vira', (t) async {
     await _mostra(t, CartaGirando(setup: _setup('engolfo_alta'), largura: 300));
-    expect(_tudo(t), isNot(contains('Ao fechar o candle')));
+    expect(_tudo(t), isNot(contains('Como usar')));
     expect(_tudo(t), contains('Segure a carta por 2 segundos'));
     await t.tap(find.byType(CartaSetup));                                      // um toque na frente não faz nada
     await t.pump(const Duration(milliseconds: 700));
-    expect(_tudo(t), isNot(contains('Ao fechar o candle')));
+    expect(_tudo(t), isNot(contains('Como usar')));
     var g = await t.startGesture(t.getCenter(find.byType(CartaSetup)));         // segura só 1 s e solta: não vira
     await t.pump(const Duration(milliseconds: 1000));
     await g.up();
     await t.pump(const Duration(milliseconds: 700));
-    expect(_tudo(t), isNot(contains('Ao fechar o candle')));
+    expect(_tudo(t), isNot(contains('Como usar')));
     g = await t.startGesture(t.getCenter(find.byType(CartaSetup)));             // segura 2 s: vira (com animação)
     await t.pump(const Duration(milliseconds: 50));                             // o relógio da animação só começa no primeiro quadro depois do toque
     await t.pump(const Duration(milliseconds: 1000));
@@ -136,12 +153,12 @@ void main() {
     await g.up();
     await t.pump(const Duration(milliseconds: 100));
     await t.pump(const Duration(milliseconds: 700));
-    expect(_tudo(t), contains('Ao fechar o candle'));
+    expect(_tudo(t), contains('Como usar'));
     expect(_tudo(t), contains('Toque na carta para voltar'));
     await t.tap(find.byType(CartaSetup));                                      // um toque no verso volta para a frente
     await t.pump(const Duration(milliseconds: 50));
     await t.pump(const Duration(milliseconds: 700));
-    expect(_tudo(t), isNot(contains('Ao fechar o candle')));
+    expect(_tudo(t), isNot(contains('Como usar')));
     expect(t.takeException(), isNull);
   });
 
@@ -187,5 +204,31 @@ void main() {
       print('MEDIDA 14 cartas: 1ª montagem ${primeira} ms, 2ª montagem ${segunda} ms');
       expect(segunda, lessThanOrEqualTo(primeira + 50));
     });
+  });
+
+  testWidgets('carta nova: começa virada para baixo (dorso com o logo), vira e vira a carta de sempre', (t) async {
+    await _mostra(t, CartaRevelando(setup: _setup('engolfo_alta'), largura: 230));
+    expect(find.byKey(const Key('carta_dorso')), findsOneWidget);                  // entra mostrando só o dorso
+    expect(_tudo(t), isNot(contains('Engolfo de Alta')));                          // a frente ainda não apareceu
+    await t.pump(const Duration(milliseconds: 700));                               // passou o atraso: a virada começa, ainda de costas
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const Key('carta_dorso')), findsOneWidget);
+    await t.pump(const Duration(milliseconds: 1200));                              // virou
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const Key('carta_dorso')), findsNothing);
+    expect(_tudo(t), contains('Engolfo de Alta'));
+    expect(_tudo(t), contains('Segure a carta por 2 segundos'));                   // agora é a CartaGirando normal
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('carta nova com efeitos reduzidos já entra de frente, sem virada', (t) async {
+    t.view.physicalSize = const Size(900, 1400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(home: MediaQuery(data: const MediaQueryData(disableAnimations: true, size: Size(900, 1400)), child: Scaffold(body: Center(child: CartaRevelando(setup: _setup('engolfo_alta'), largura: 230))))));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.byKey(const Key('carta_dorso')), findsNothing);
+    expect(_tudo(t), contains('Engolfo de Alta'));
+    expect(t.takeException(), isNull);
   });
 }

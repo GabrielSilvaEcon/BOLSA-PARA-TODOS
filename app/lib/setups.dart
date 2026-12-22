@@ -77,7 +77,7 @@ Future<void> revelarSetup(BuildContext context, Map<String, dynamic> setup, {Voi
           children: [
             Text(titulo, style: TextStyle(color: Color(0xFFFFD76A), fontWeight: FontWeight.w900, fontSize: 16)),
             const SizedBox(height: 12),
-            CartaGirando(setup: setup, largura: 230),
+            CartaRevelando(setup: setup, largura: 230),
             const SizedBox(height: 10),
             Text('${setup['nome']}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)),
             const SizedBox(height: 6),

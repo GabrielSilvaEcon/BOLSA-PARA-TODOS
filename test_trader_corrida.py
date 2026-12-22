@@ -106,7 +106,7 @@ def _fim_com(trades_fn, est=None):
 def test_placar_da_partida_e_o_lucro_com_o_bonus_das_linhas():
     r = _fim_com(lambda p, cen: TB.registrar_acao(p, cen, "eu@x.com", {"aid": "a", "tipo": "mercado", "direcao": "alta", "q": 200}, 1002.1))
     b = 5.0 if r["bonus"]["direcao_ok"] else 0.0                                        # sem linhas: só o bônus da direção certa
-    assert r["pontos"] == round(r["fin"]["pnl"] + r["reta_final"]["pnl"], 2) and r["fin"]["bonus_pct"] == b and r["fin"]["pnl"] == TL.aplicar_bonus(r["fin"]["pnl_bruto"], b)
+    assert r["pontos"] == round(r["fin"]["pnl"] + r["reta_final"]["pnl"], 2) and r["fin"]["bonus_pct"] == b and r["fin"]["pnl"] == TL.aplicar_bonus(r["fin"]["pnl_bruto"], b, r["bonus"]["alivio_pct"])
     assert 0 <= r["qualidade_nota"] <= 100
 
 

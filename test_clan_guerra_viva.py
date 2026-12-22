@@ -1,0 +1,233 @@
+"""Guerra de Clãs ao vivo: calendário de 48 h, ordens com preço do servidor, banca igual, placar, prêmio fixo idempotente."""
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+import banco
+import clan_base as R
+import clan_guerra_viva as GV
+import clan_servico as S
+from test_clan_servico import DIA, T0, U, db, entrar, fundar  # noqa: F401
+
+SAB = datetime(2026, 3, 7, 3, tzinfo=timezone.utc)                    # sábado 00:00 em Brasília
+DOM = SAB + timedelta(hours=24)
+FIM = SAB + timedelta(hours=48)
+APOS = FIM + timedelta(hours=2)
+PRECO = {"BTC": 100_000.0, "ETH": 4_000.0, "SOL": 200.0, "BNB": 600.0, "XRP": 2.0, "DOGE": 0.2}
+
+
+@pytest.fixture(autouse=True)
+def precos(monkeypatch):
+    px = dict(PRECO)
+    monkeypatch.setattr(GV, "precos_agora", lambda moedas, cfg=None: dict(px))
+    monkeypatch.setattr(GV, "preco_no_fim", lambda m, fim: px[m])
+    GV._memo.clear()
+    yield px
+    GV._memo.clear()
+
+
+def dois_clas():
+    a = fundar("u00@x", "ca", dados={"nome": "Alpha Clã", "sigla": "ALP"})
+    b = fundar("u10@x", "cb", dados={"nome": "Beta Clã", "sigla": "BET"})
+    for i in (1, 2, 3):
+        entrar(a, U[i])
+        entrar(b, U[10 + i])
+    return a, b
+
+
+def caixa(e):
+    return round(R.caixa_virtual(e) * 100)
+
+
+# ------------------------------------------------------------------ calendário
+def test_guerra_comeca_no_sabado_e_dura_48_horas():
+    assert GV.janela(SAB - timedelta(minutes=1))["estado"] == "encerrada" and GV.janela(SAB - timedelta(minutes=1))["id"] == "gv20260228"
+    j = GV.janela(SAB)
+    assert j["estado"] == "ao_vivo" and j["id"] == "gv20260307" and j["fim"] - j["inicio"] == timedelta(hours=48)
+    assert GV.janela(FIM - timedelta(minutes=1))["estado"] == "ao_vivo"
+    assert GV.janela(FIM)["estado"] == "encerrada" and GV.janela(FIM)["proxima"] == SAB + timedelta(days=7)
+
+
+# ------------------------------------------------------------------ ordens
+def test_compra_lucra_com_a_alta_e_venda_lucra_com_a_queda(db, precos):
+    a, _ = dois_clas()
+    GV.abrir(a, "u00@x", "BTC", "compra", 100_000, "k-compra-1", SAB)
+    GV.abrir(a, "u00@x", "ETH", "venda", 100_000, "k-venda-0001", SAB)
+    precos["BTC"] = 110_000.0                                              # +10%
+    precos["ETH"] = 3_600.0                                                # -10%: quem vendeu ganha
+    e = GV.estado(a, "u00@x", DOM)
+    assert [p["pnl"] for p in e["eu"]["posicoes"]] == [10_000, 10_000]
+    custo = 2 * 100                                                        # 0,1% de cada abertura
+    assert e["eu"]["patrimonio"] == 1_000_000 - custo + 20_000
+    for p in e["eu"]["posicoes"]:
+        GV.fechar(a, "u00@x", p["id"], DOM)
+    e = GV.estado(a, "u00@x", DOM)
+    assert e["eu"]["posicoes"] == [] and e["eu"]["caixa"] == 1_000_000 + 20_000 - 200 - 2 * 110                         # fecha com custo sobre o valor devolvido
+
+
+def test_prejuizo_nunca_passa_do_valor_da_posicao(db, precos):
+    a, _ = dois_clas()
+    GV.abrir(a, "u00@x", "SOL", "venda", 200_000, "k-short-0001", SAB)
+    precos["SOL"] = 900.0                                                  # sobe 350%: venda a descoberto perderia mais que a posição
+    e = GV.estado(a, "u00@x", DOM)
+    assert e["eu"]["posicoes"][0]["pnl"] == -200_000
+
+
+def test_banca_e_limites_sao_do_servidor(db):
+    a, _ = dois_clas()
+    with pytest.raises(R.ErroCla, match="mínima"):
+        GV.abrir(a, "u00@x", "BTC", "compra", 5_000, "k-minimo-001", SAB)
+    with pytest.raises(R.ErroCla, match="insuficiente"):
+        GV.abrir(a, "u00@x", "BTC", "compra", 1_000_001, "k-grande-001", SAB)
+    with pytest.raises(R.ErroCla, match="fora da guerra"):
+        GV.abrir(a, "u00@x", "PEPE", "compra", 10_000, "k-moeda-001", SAB)
+    with pytest.raises(R.ErroCla, match="comprar ou vender"):
+        GV.abrir(a, "u00@x", "BTC", "alavancado", 10_000, "k-lado-0001", SAB)
+    for i in range(6):
+        GV.abrir(a, "u00@x", "BTC", "compra", 10_000, f"k-abre-00{i}", SAB)
+    with pytest.raises(R.ErroCla, match="ao mesmo tempo"):
+        GV.abrir(a, "u00@x", "BTC", "compra", 10_000, "k-abre-007", SAB)
+
+
+def test_nao_ha_limite_de_operacoes(db):
+    a, _ = dois_clas()
+    for i in range(40):
+        p = GV.abrir(a, "u00@x", "BTC", "compra", 10_000, f"k-op-{i:05d}", SAB)["posicao"]
+        GV.fechar(a, "u00@x", p["id"], SAB)
+    assert GV.estado(a, "u00@x", SAB)["eu"]["ops"] == 40
+
+
+def test_repetir_a_mesma_chave_nao_abre_duas_vezes_e_fechar_duas_vezes_e_seguro(db):
+    a, _ = dois_clas()
+    r1 = GV.abrir(a, "u00@x", "BTC", "compra", 50_000, "k-dup-00001", SAB)
+    assert GV.abrir(a, "u00@x", "BTC", "compra", 50_000, "k-dup-00001", SAB).get("repetido")
+    e = GV.estado(a, "u00@x", SAB)
+    assert len(e["eu"]["posicoes"]) == 1 and e["eu"]["ops"] == 1
+    GV.fechar(a, "u00@x", r1["posicao"]["id"], SAB)
+    assert GV.fechar(a, "u00@x", r1["posicao"]["id"], SAB).get("repetido")
+
+
+def test_so_vale_durante_a_guerra_e_so_para_membro(db):
+    a, _ = dois_clas()
+    with pytest.raises(R.ErroCla, match="em andamento"):
+        GV.abrir(a, "u00@x", "BTC", "compra", 10_000, "k-fora-0001", FIM + timedelta(minutes=1))
+    with pytest.raises(R.ErroCla, match="em andamento"):
+        GV.abrir(a, "u00@x", "BTC", "compra", 10_000, "k-fora-0002", SAB - timedelta(hours=1))
+    with pytest.raises(R.ErroCla, match="não é membro"):
+        GV.abrir(a, "u05@x", "BTC", "compra", 10_000, "k-intruso-01", SAB)
+
+
+def test_nao_mexe_na_carteira_do_jogador(db, precos):
+    a, _ = dois_clas()
+    antes = caixa("u01@x")
+    p = GV.abrir(a, "u01@x", "BTC", "compra", 500_000, "k-carteira-1", SAB)["posicao"]
+    precos["BTC"] = 120_000.0
+    GV.fechar(a, "u01@x", p["id"], DOM)
+    assert caixa("u01@x") == antes                                         # a banca da guerra é separada da Carteira
+
+
+def test_quem_troca_de_cla_no_meio_nao_joga_por_outro(db):
+    a, b = dois_clas()
+    GV.abrir(a, "u01@x", "BTC", "compra", 10_000, "k-troca-0001", SAB)
+    S.sair(a, "u01@x", DOM)
+    entrar(b, "u01@x", quando=DOM)
+    with pytest.raises(R.ErroCla, match="outro clã"):
+        GV.abrir(b, "u01@x", "BTC", "compra", 10_000, "k-troca-0002", DOM)
+
+
+# ------------------------------------------------------------------ placar e prêmio
+def jogar(cid, emails, ganho_pct, precos):
+    """Cada jogador compra BTC com 100% da banca (menos custo); o retorno final vem do preço de fechamento."""
+    for i, e in enumerate(emails):
+        GV.abrir(cid, e, "BTC", "compra", 900_000, f"k-{cid[:4]}-{i}-0001", SAB)
+
+
+def test_vence_o_cla_de_maior_media_e_o_premio_fixo_e_dividido_e_pago_uma_vez(db, precos):
+    a, b = dois_clas()
+    ea, eb = ["u00@x", "u01@x", "u02@x"], ["u10@x", "u11@x", "u12@x"]
+    for i, e in enumerate(ea):
+        GV.abrir(a, e, "BTC", "compra", 900_000, f"k-a-{i}-00001", SAB)       # alta: lucram
+    for i, e in enumerate(eb):
+        GV.abrir(b, e, "BTC", "venda", 900_000, f"k-b-{i}-00001", SAB)        # venda: perdem com a alta
+    precos["BTC"] = 105_000.0
+    antes = {e: caixa(e) for e in ea + eb}
+    r = GV.apurar(None, APOS)
+    assert r["vencedor"] == a and [x["clan_id"] for x in r["clas"]] == [a, b] and r["clas"][0]["pontuacao"] > 0 > r["clas"][1]["pontuacao"]
+    for e in ea:
+        assert caixa(e) == antes[e] + 500_000 // 3                         # prêmio fixo dividido igualmente entre quem jogou
+    for e in eb:
+        assert caixa(e) == antes[e]
+    pontos_a, pontos_b = S.cla(a)["pontos_guerra"], S.cla(b)["pontos_guerra"]
+    assert (pontos_a, pontos_b) == (30, 10)
+    GV.apurar(None, APOS + timedelta(hours=5))                             # de novo: nada é pago nem somado outra vez
+    assert {e: caixa(e) for e in ea + eb} == {e: antes[e] + (500_000 // 3 if e in ea else 0) for e in ea + eb}
+    assert (S.cla(a)["pontos_guerra"], S.cla(b)["pontos_guerra"]) == (30, 10)
+
+
+def test_posicao_aberta_fecha_sozinha_no_preco_do_fim(db, precos):
+    a, _ = dois_clas()
+    for i, e in enumerate(["u00@x", "u01@x", "u02@x"]):
+        GV.abrir(a, e, "ETH", "compra", 500_000, f"k-aberta-{i}-01", SAB)
+    precos["ETH"] = 4_400.0                                                # +10% no preço final
+    r = GV.apurar(None, APOS)
+    assert r["clas"][0]["pontuacao"] == pytest.approx(4.95, abs=0.01)      # 500k * 10% = 50k sobre 1M, menos o custo de 0,1% da abertura
+
+
+def test_cla_com_um_so_jogador_ja_vale_e_pode_vencer(db, precos):
+    a, b = dois_clas()
+    GV.abrir(a, "u01@x", "BTC", "compra", 900_000, "k-so-um-0001", SAB)
+    precos["BTC"] = 150_000.0
+    r = GV.apurar(None, APOS)
+    assert r["vencedor"] == a and r["clas"][0]["qualificado"] is True and r["clas"][0]["jogadores"] == 1
+    assert caixa("u01@x") == caixa("u02@x") + 500_000                   # único jogador leva o prêmio inteiro
+
+
+def test_cla_abaixo_do_minimo_configurado_nao_vence(db, precos):
+    banco.cfg_gravar("clan_guerra_viva", {"min_jogadores": 3})
+    a, b = dois_clas()
+    GV.abrir(a, "u01@x", "BTC", "compra", 900_000, "k-so-um-0001", SAB)
+    precos["BTC"] = 150_000.0
+    r = GV.apurar(None, APOS)
+    assert r["vencedor"] is None and caixa("u01@x") == caixa("u02@x") and S.cla(a)["pontos_guerra"] == 0
+
+
+def test_pontuacao_usa_so_os_melhores():
+    cfg = {**GV.CONFIG_PADRAO, "melhores": 2}
+    assert GV.pontuacao([10.0, 4.0, -50.0, 1.0], cfg) == 7.0 and GV.pontuacao([], cfg) == 0.0
+
+
+def test_apurar_antes_do_fim_nao_faz_nada(db):
+    dois_clas()
+    assert GV.apurar(None, DOM) is None
+
+
+def test_tela_traz_o_que_o_app_le(db):
+    a, _ = dois_clas()
+    GV.abrir(a, "u00@x", "BTC", "compra", 50_000, "k-tela-00001", SAB)
+    e = GV.estado(a, "u00@x", DOM)
+    assert {"guerra", "regras", "precos", "eu", "ranking", "meu_cla", "resultado", "ativa"} <= set(e)
+    assert {"banca", "premio", "moedas", "min_ordem"} <= set(e["regras"])
+    assert {"caixa", "patrimonio", "retorno_pct", "posicoes", "ops"} <= set(e["eu"])
+    assert e["guerra"]["estado"] == "ao_vivo" and e["eu"]["posicoes"][0]["moeda"] == "BTC"
+    ap = GV.estado(a, "u00@x", APOS)
+    assert ap["guerra"]["estado"] == "encerrada" and ap["resultado"]["guerra"] == "gv20260307"
+
+
+# ------------------------------------------------------------------ API
+def test_rotas_da_api(db, monkeypatch):
+    from test_clan_api import como
+    import api.main as API
+    a, b = dois_clas()
+    monkeypatch.setattr(GV, "janela", lambda agora=None, cfg=None: {"id": "gv20260307", "inicio": SAB, "fim": FIM, "proxima": SAB + timedelta(days=7), "estado": "ao_vivo"})
+    monkeypatch.setattr(GV, "grafico", lambda m, i="15m", n=96: [{"t": 1, "a": 1.0, "max": 2.0, "min": 0.5, "f": 1.5}])
+    try:
+        c = como("u00@x")
+        assert c.get(f"/clas/{a}/guerra-viva").json()["guerra"]["estado"] == "ao_vivo"
+        r = c.post(f"/clas/{a}/guerra-viva/abrir", json={"chave": "api-ordem-001", "moeda": "btc", "lado": "compra", "valor": 50_000}).json()
+        assert r["ok"] and r["posicao"]["moeda"] == "BTC"
+        assert c.post(f"/clas/{a}/guerra-viva/abrir", json={"chave": "x", "moeda": "BTC", "lado": "compra", "valor": 50_000}).status_code == 400
+        assert c.post(f"/clas/{b}/guerra-viva/abrir", json={"chave": "api-ordem-002", "moeda": "BTC", "lado": "compra", "valor": 50_000}).status_code == 400   # clã alheio
+        assert c.get(f"/clas/{a}/guerra-viva/grafico/BTC").json()["velas"][0]["f"] == 1.5
+        assert c.post(f"/clas/{a}/guerra-viva/fechar", json={"posicao_id": r["posicao"]["id"]}).json()["ok"]
+    finally:
+        API.app.dependency_overrides.clear()

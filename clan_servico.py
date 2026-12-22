@@ -1,10 +1,9 @@
-"""Clãs · serviço (criação, entrada com depósito, cargos, convites, solicitações, liderança, saída, expulsão por votação, ranking, histórico, presença).
+"""Clãs · serviço (criação, entrada, cargos, convites, solicitações, liderança, saída, expulsão por votação, ranking, histórico, presença).
 
 REGRAS-CHAVE (todas aplicadas no servidor; o app só mostra)
-· Entrada = vaga reservada (contador com compare-and-set) → depósito único validado e lançado no livro da Reserva → membro ativo. Falha em qualquer ponto desfaz o passo anterior
-  (vaga devolvida, depósito resgatado) e `reparar_orfaos()` conserta quedas no meio. Ninguém entra sem depósito conciliado.
-· O líder NÃO tem função alguma que mexa em saldo de outro membro, confisque T$, saque rendimento alheio ou apague o clã com gente dentro. Expulsão só por votação; o resgate é
-  automático, integral e vai para a Carteira do próprio expulso.
+· Entrada = vaga reservada (contador com compare-and-set) → membro ativo. Falha em qualquer ponto devolve a vaga e `reparar_orfaos()` conserta quedas no meio.
+  Não existe depósito: entrar em um clã não move T$ (a única cobrança é a taxa de criação).
+· O líder NÃO tem função alguma que mexa em saldo de outro membro, confisque T$ ou apague o clã com gente dentro. Expulsão só por votação.
 · Limites e custos em `config_sistema` (chave `clan_regras`): nada fixo no código.
 """
 from __future__ import annotations
@@ -16,7 +15,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 import banco
-import clan_reserva as R
+import clan_base as R
 import seguranca as seg
 
 CHAVE_CFG = "clan_regras"
@@ -46,8 +45,7 @@ PERMISSOES = {                          # ação → cargos que podem
 }
 
 
-class ErroCla(R.ErroReserva):      # mesma família: a API devolve 400 com a mensagem
-    pass
+ErroCla = R.ErroCla                # a API devolve 400 com a mensagem
 
 
 def config() -> dict:
@@ -140,29 +138,23 @@ def _validar_dados(d: dict, cfg: dict) -> dict:
     texto = norm(" ".join([nome, sigla, lema, desc]))
     if any(norm(p) and norm(p) in texto for p in cfg["palavras_bloqueadas"]):
         raise ErroCla("O texto contém termos não permitidos.")
-    rc = R.config()
-    dep = int(d.get("deposito_minimo") or rc["deposito_min"])
-    if not (rc["deposito_min"] <= dep <= rc["deposito_max"]):
-        raise ErroCla(f"O depósito mínimo do clã deve ficar entre T$ {R.brl(rc['deposito_min']):.2f} e T$ {R.brl(rc['deposito_max']):.2f}.")
     regras = d.get("regras") or {}
     return {"nome": nome, "nome_norm": norm(nome), "sigla": sigla, "sigla_norm": norm(sigla), "lema": lema, "descricao": desc,
             "brasao": str(d.get("brasao") or "")[:40], "capa": str(d.get("capa") or "")[:40], "publico": 1 if d.get("publico", True) else 0,
-            "deposito_minimo": dep, "regras": banco._js({"aprovacao_manual": bool(regras.get("aprovacao_manual", False))})}
+            "deposito_minimo": 0, "regras": banco._js({"aprovacao_manual": bool(regras.get("aprovacao_manual", False))})}
 
 
 # ------------------------------------------------------------------ criação
-def criar(email: str, dados: dict, deposito: int, chave: str, agora: datetime | None = None) -> dict:
-    """Cria o clã: taxa (queimada) → clã → depósito do fundador → fundador como líder. Idempotente pela `chave`."""
+def criar(email: str, dados: dict, chave: str, agora: datetime | None = None) -> dict:
+    """Cria o clã: taxa (queimada) → clã → fundador como líder. Idempotente pela `chave`."""
     agora, cfg = _agora(agora), config()
     clan_id = "c" + hashlib.sha1(f"{email}|{chave}".encode()).hexdigest()[:20]
     ja = cla(clan_id)
     if ja:                                                    # retry: conclui o que faltar
-        return _concluir_criacao(ja, email, int(deposito), chave, agora)
+        return _concluir_criacao(ja, email, chave, agora)
     if meu_cla(email):
         raise ErroCla("Você já está em um clã. Saia dele antes de criar outro.")
     v = _validar_dados(dados, cfg)
-    if int(deposito) < v["deposito_minimo"]:
-        raise ErroCla("O depósito do fundador não pode ser menor que o mínimo do clã.")
     for col, msg in (("nome_norm", "Já existe um clã com esse nome."), ("sigla_norm", "Já existe um clã com essa sigla.")):
         if banco._selecionar("clan_clans", {col: v[col], "estado": "ativo"}, ["id"], limite=1):
             raise ErroCla(msg)
@@ -170,8 +162,8 @@ def criar(email: str, dados: dict, deposito: int, chave: str, agora: datetime | 
     wg = R._wg()
     try:
         with wg.trava(email):
-            if taxa and wg.caixa_livre(email)["livre"] * 100 + 1e-6 < taxa + int(deposito):
-                raise R.SaldoInsuficiente(f"Para criar o clã você precisa de T$ {R.brl(taxa + int(deposito)):.2f} livres (taxa + depósito).")
+            if taxa and wg.caixa_livre(email)["livre"] * 100 + 1e-6 < taxa:
+                raise R.SaldoInsuficiente(f"Para criar o clã você precisa de T$ {R.brl(taxa):.2f} livres (taxa de criação).")
             if taxa:
                 R._mov_carteira_tipo(email, f"clan:taxa:{clan_id}", -taxa, "Taxa de criação de clã", agora, {"op": "taxa_criacao", "clan_id": clan_id}, "taxa")
     except wg.TravaOcupada as e:
@@ -182,7 +174,7 @@ def criar(email: str, dados: dict, deposito: int, chave: str, agora: datetime | 
     except banco.Duplicado:
         _estornar_taxa(email, clan_id, taxa, agora)
         raise ErroCla("Já existe um clã com esse nome ou sigla.")
-    return _concluir_criacao(linha, email, int(deposito), chave, agora)
+    return _concluir_criacao(linha, email, chave, agora)
 
 
 def _estornar_taxa(email, clan_id, taxa, agora):
@@ -195,15 +187,8 @@ def _estornar_taxa(email, clan_id, taxa, agora):
         R._mov_carteira_tipo(deb[0]["email"], f"clan:taxa-est:{clan_id}", centavos, "Estorno da taxa de criação de clã", agora, {"op": "estorno_taxa", "clan_id": clan_id}, "taxa")
 
 
-def _concluir_criacao(c: dict, email: str, deposito: int, chave: str, agora: datetime) -> dict:
+def _concluir_criacao(c: dict, email: str, chave: str, agora: datetime) -> dict:
     clan_id = c["id"]
-    try:
-        R.depositar(clan_id, email, deposito, f"dep:{clan_id}:{email}:fundador", agora, exigir_membro=False)
-    except Exception:
-        if not R.conta_aberta(clan_id, email):               # sem depósito conciliado: desfaz o clã e devolve a taxa
-            banco._atualizar("clan_clans", {"id": clan_id}, {"estado": "dissolvido", "membros": 0, "atualizado": _iso(agora)})
-            _estornar_taxa(email, clan_id, int(config()["custo_criacao"]), agora)
-        raise
     if not membro(clan_id, email):
         try:
             banco._inserir("clan_members", {"id": f"{clan_id}|{email}", "clan_id": clan_id, "email": email, "cargo": "lider", "entrada_em": _iso(agora),
@@ -229,8 +214,8 @@ def _pode_entrar(c: dict, email: str, agora: datetime) -> str:
     raise ErroCla("Este clã só aceita quem foi convidado ou teve a solicitação aprovada.")
 
 
-def entrar(clan_id: str, email: str, deposito: int, chave: str, agora: datetime | None = None) -> dict:
-    """Entrada com depósito: vaga → depósito (livro) → membro ativo. Idempotente por `chave`; falhas desfazem os passos feitos."""
+def entrar(clan_id: str, email: str, chave: str, agora: datetime | None = None) -> dict:
+    """Entrada: vaga → membro ativo. Idempotente por `chave`; falhas devolvem a vaga."""
     agora, cfg = _agora(agora), config()
     if membro(clan_id, email):
         return {"clan_id": clan_id, "ja_membro": True}
@@ -239,16 +224,8 @@ def entrar(clan_id: str, email: str, deposito: int, chave: str, agora: datetime 
         raise ErroCla("Você já está em um clã.")
     c = _cla_ativo(clan_id)
     origem = _pode_entrar(c, email, agora)
-    if int(deposito) < int(c["deposito_minimo"] or 0):
-        raise ErroCla(f"Este clã exige depósito mínimo de T$ {R.brl(int(c['deposito_minimo'])):.2f}.")
     if not _ajustar_membros(clan_id, +1, cfg["max_membros"]):
         raise ErroCla("O clã está lotado.")
-    ck = f"dep:{clan_id}:{email}:{chave}"
-    try:
-        R.depositar(clan_id, email, int(deposito), ck, agora, exigir_membro=False)        # só segue com o depósito validado e lançado no livro
-    except Exception:
-        _ajustar_membros(clan_id, -1)
-        raise
     try:
         try:
             banco._inserir("clan_members", {"id": f"{clan_id}|{email}", "clan_id": clan_id, "email": email, "cargo": "membro", "entrada_em": _iso(agora),
@@ -257,12 +234,11 @@ def entrar(clan_id: str, email: str, deposito: int, chave: str, agora: datetime 
             if not banco._atualizar_n("clan_members", {"id": f"{clan_id}|{email}", "ativo": 0}, {"cargo": "membro", "ativo": 1, "entrada_em": _iso(agora), "saida_em": None, "motivo_saida": None}):
                 raise
     except Exception:
-        R.resgatar_total(clan_id, email, f"desfaz:{ck}", agora)                              # sem membro, devolve o depósito e a vaga
-        _ajustar_membros(clan_id, -1)
-        raise ErroCla("Não foi possível concluir a entrada; seu depósito foi devolvido.")
+        _ajustar_membros(clan_id, -1)                                                        # sem membro, devolve a vaga
+        raise ErroCla("Não foi possível concluir a entrada. Tente de novo.")
     if origem == "convite":
         banco._atualizar_n("clan_invites", {"clan_id": clan_id, "para_email": email, "estado": "pendente"}, {"estado": "aceito"})
-    _historico(clan_id, email, "entrou", {"origem": origem, "deposito": int(deposito)}, agora)
+    _historico(clan_id, email, "entrou", {"origem": origem}, agora)
     return {"clan_id": clan_id, "cargo": "membro"}
 
 
@@ -390,43 +366,12 @@ def editar(clan_id: str, autor: str, campos: dict, agora: datetime | None = None
 
 # ------------------------------------------------------------------ saída
 def _encerrar_membro(clan_id: str, email: str, motivo: str, chave_resgate: str, agora: datetime, expulsao: bool = False) -> dict:
-    """Resgate integral da Reserva (Carteira do próprio membro) → membro inativo → vaga devolvida. Idempotente."""
+    """Membro inativo → vaga devolvida. Idempotente."""
     pago = 0
-    if R.conta_aberta(clan_id, email) or banco._selecionar("clan_reserve_ledger", {"chave": chave_resgate}, ["id"], limite=1):
-        pago = R.resgatar_total(clan_id, email, chave_resgate, agora, expulsao=expulsao)["pago"]
     if banco._atualizar_n("clan_members", {"clan_id": clan_id, "email": email, "ativo": 1}, {"ativo": 0, "saida_em": _iso(agora), "motivo_saida": motivo}):
         _ajustar_membros(clan_id, -1)
         _historico(clan_id, email, "expulso" if expulsao else "saiu", {"motivo": motivo, "devolvido": pago}, agora)
-    retirar_de_guerras(clan_id, email, "expulso" if expulsao else "saiu do clã", agora)      # idempotente: roda de novo se a queda foi entre os passos
     return {"devolvido": pago}
-
-
-ESTADOS_GUERRA_VIVA = ["desafio", "escalacao", "sabado", "domingo"]
-
-
-def retirar_de_guerras(clan_id: str, email: str, motivo: str, agora: datetime) -> int:
-    """Quem deixa o clã (saída ou expulsão) sai das escalações das guerras em andamento e perde o gráfico que estava aberto (vale 0). O que já foi jogado e fechado
-    continua no placar (resultado esportivo). Devolve em quantas guerras estava escalado."""
-    n = 0
-    for col in ("a_clan", "b_clan"):
-        for b in banco._selecionar("clan_battles", {col: clan_id, "estado": ("in", ESTADOS_GUERRA_VIVA)}, ["id"], limite=5):
-            tirou = banco._atualizar_n("clan_battle_rosters", {"battle_id": b["id"], "clan_id": clan_id, "email": email, "ativo": 1}, {"ativo": 0})
-            banco._atualizar_n("clan_battle_matches", {"battle_id": b["id"], "email": email, "estado": "aberta"}, {"estado": "desistiu", "finalizada_em": _iso(agora)})
-            if tirou:
-                n += 1
-                _historico(clan_id, email, "escalacao_invalidada", {"guerra": b["id"], "motivo": motivo}, agora)
-    return n
-
-
-def cancelar_guerras_do_cla(clan_id: str, motivo: str, agora: datetime) -> int:
-    """Clã dissolvido: as guerras vivas dele são canceladas, sem penalidade para o adversário."""
-    n = 0
-    for col in ("a_clan", "b_clan"):
-        for b in banco._selecionar("clan_battles", {col: clan_id, "estado": ("in", ESTADOS_GUERRA_VIVA)}, ["id", "estado"], limite=5):
-            if banco._atualizar_n("clan_battles", {"id": b["id"], "estado": b["estado"]}, {"estado": "cancelada", "motivo_fim": motivo, "atualizado": _iso(agora)}):
-                banco._atualizar_n("clan_battle_matches", {"battle_id": b["id"], "estado": "aberta"}, {"estado": "desistiu", "finalizada_em": _iso(agora)})
-                n += 1
-    return n
 
 
 def sair(clan_id: str, email: str, agora: datetime | None = None) -> dict:
@@ -442,7 +387,6 @@ def sair(clan_id: str, email: str, agora: datetime | None = None) -> dict:
     if m["cargo"] == "lider":                                                # último membro: o clã é encerrado (não havia mais ninguém a quem dar conta)
         banco._atualizar("clan_clans", {"id": clan_id}, {"estado": "dissolvido", "atualizado": _iso(agora)})
         _historico(clan_id, email, "dissolvido", {}, agora)
-        cancelar_guerras_do_cla(clan_id, "clã dissolvido (sem penalidade)", agora)
     return r
 
 
@@ -629,27 +573,19 @@ def creditar_pontos_guerra(clan_id: str, pontos: int) -> int:
 
 # ------------------------------------------------------------------ recuperação
 def reparar_orfaos(agora: datetime | None = None) -> dict:
-    """Conserta quedas no meio da entrada/criação: contadores de vaga errados, e contas da Reserva abertas sem membro (devolve o depósito)."""
+    """Conserta quedas no meio da entrada/criação: contadores de vaga errados, clãs sem fundador e clãs sem líder."""
     agora, cfg = _agora(agora), config()
     corte = _iso(agora - timedelta(minutes=cfg["orfao_minutos"]))
-    feito = {"contadores": 0, "depositos_devolvidos": 0, "clas_desfeitos": 0}
+    feito = {"contadores": 0, "clas_desfeitos": 0}
     for c in banco._selecionar_todos("clan_clans", {"estado": "ativo"}, ["id", "membros", "criado_em", "lider"]):
         ativos = {m["email"] for m in banco._selecionar("clan_members", {"clan_id": c["id"], "ativo": 1}, ["email"], limite=50)}
-        contas = banco._selecionar("clan_reserve_accounts", {"clan_id": c["id"]}, ["email", "encerrada_em", "aberta_em"], limite=200)
-        for ct in contas:
-            if not ct.get("encerrada_em") and ct["email"] not in ativos and ct["aberta_em"] <= corte:
-                R.resgatar_total(c["id"], ct["email"], f"orfao:{c['id']}:{ct['email']}:{ct['aberta_em']}", agora)       # depósito sem membro: devolve
-                feito["depositos_devolvidos"] += 1
         if not ativos and c["criado_em"] <= corte:                       # criação interrompida (sem fundador): dissolve e devolve a taxa
             banco._atualizar("clan_clans", {"id": c["id"]}, {"estado": "dissolvido", "membros": 0, "atualizado": _iso(agora)})
             _estornar_taxa(c["lider"], c["id"], int(cfg["custo_criacao"]), agora)
             feito["clas_desfeitos"] += 1
             continue
-        contas = banco._selecionar("clan_reserve_accounts", {"clan_id": c["id"]}, ["email", "encerrada_em", "aberta_em"], limite=200)     # relê: o loop acima pode ter devolvido depósitos
-        abertas = {ct["email"] for ct in contas if not ct.get("encerrada_em")}
-        pend = len(abertas - ativos)                                      # depósitos recentes ainda sem membro: entradas em curso, não mexe no contador
         esperado = len(ativos)
-        if int(c["membros"]) != esperado and not pend:                    # sem entradas em curso: o contador tem que bater com os membros
+        if int(c["membros"]) != esperado:                                 # o contador tem que bater com os membros
             banco._atualizar_n("clan_clans", {"id": c["id"], "membros": int(c["membros"])}, {"membros": esperado})
             feito["contadores"] += 1
         if ativos and not any(m["cargo"] == "lider" for m in banco._selecionar("clan_members", {"clan_id": c["id"], "ativo": 1}, ["cargo"], limite=50)):
@@ -657,3 +593,16 @@ def reparar_orfaos(agora: datetime | None = None) -> dict:
                           key=lambda m: (CARGOS.index(m["cargo"]), m["entrada_em"]))[0]["email"]
             _trocar_lider(c["id"], None, novo, "líder ausente após falha: assumiu o membro mais graduado e antigo", agora)
     return feito
+
+
+# ------------------------------------------------------------------ ranking
+DIVISOES = ((2, "Bronze"), (4, "Prata"), (5, "Ouro"), (6, "Platina"), (99, "Diamante"))
+
+
+def ranking_temporada(limite: int = 50) -> dict:
+    """Ranking dos clãs ativos pelos pontos de guerra (progressão permanente: a Guerra ao vivo soma pontos a cada vitória/participação)."""
+    rows = banco._selecionar("clan_clans", {"estado": "ativo"}, ["id", "nome", "sigla", "nivel", "pontos_guerra", "brasao"], ordem="pontos_guerra", desc=True, limite=max(1, min(int(limite), 100)))
+    rows.sort(key=lambda r: (-int(r["pontos_guerra"]), r["id"]))
+    itens = [{"posicao": i, "clan_id": r["id"], "nome": r["nome"], "sigla": r["sigla"], "nivel": r["nivel"], "brasao": r["brasao"], "pontos": int(r["pontos_guerra"]),
+              "divisao": next(n for lim, n in DIVISOES if int(r["nivel"]) <= lim), "guerras": 0, "vitorias": 0, "empates": 0, "derrotas": 0} for i, r in enumerate(rows, 1)]
+    return {"temporada": "geral", "itens": itens}

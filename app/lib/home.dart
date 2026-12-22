@@ -418,7 +418,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
             ),
           ),
         ),
-        Expanded(child: Padding(padding: const EdgeInsets.fromLTRB(6, 4, 6, 0), child: Image.asset('assets/home3/logo.webp', key: const Key('home_logo'), fit: BoxFit.contain))),
+        const Spacer(),                                   // sem logo no topo: o espaço fica livre entre o avatar e as moedas
         SizedBox(
           width: 128,
           child: Column(children: [

@@ -26,7 +26,7 @@ DIVISOES = (
     ("prata", "Prata", 400, "#C0C7D4", 25),
     ("ouro", "Ouro", 1000, "#F2B84B", 50),
     ("platina", "Platina", 1800, "#9FC3E6", 80),
-    ("diamante", "Lendária", 2800, "#FFB52E", 120),
+    ("diamante", "Diamante", 2800, "#FFB52E", 120),
     ("lenda", "Lenda", 4000, "#FFC93C", 200),
 )
 LARGURA_LENDA = 1200           # só para converter degraus antigos da Lenda e desenhar a barra (a Lenda não tem teto)
@@ -97,7 +97,7 @@ def sanear(doc: dict | None, temp: str) -> tuple[dict, dict | None]:
         return vazio(temp), None
     antigo = d.get("v") != 2                                      # degraus (v1): converte para troféus
     out = {"v": 2, "temp": d["temp"], "ids": [str(x) for x in (d.get("ids") or [])][-IDS_MAX:], "premios": dict(d.get("premios") or {})}
-    for k in ("sem", "sem_ant", "trn", "ult"):                    # semana, semana passada, torneio e última partida
+    for k in ("sem", "sem_ant", "trn", "ult", "dia"):                    # semana, semana passada, torneio e última partida
         if isinstance(d.get(k), dict):
             out[k] = dict(d[k])
     out["h2h"] = {str(h): dict(v) for h, v in (d.get("h2h") or {}).items() if isinstance(v, dict)}
@@ -174,6 +174,20 @@ def anotar_semana(doc: dict, sem: str, delta: int) -> None:
         s = {"id": sem, "pts": 0}
     s["pts"] = int(s.get("pts") or 0) + int(delta)
     doc["sem"] = s
+
+
+def anotar_dia(doc: dict, dia: str, delta: int) -> None:
+    """Saldo de troféus de HOJE (nos dois jogos), para o "+N hoje" do Ranking. Zera sozinho quando o dia muda."""
+    s = doc.get("dia") or {}
+    if s.get("id") != dia:
+        s = {"id": dia, "pts": 0}
+    s["pts"] = int(s.get("pts") or 0) + int(delta)
+    doc["dia"] = s
+
+
+def pontos_dia(doc: dict, dia: str) -> int:
+    s = doc.get("dia") or {}
+    return int(s.get("pts") or 0) if s.get("id") == dia else 0
 
 
 def pontos_semana(doc: dict, sem: str) -> int:

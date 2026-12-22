@@ -1,4 +1,3 @@
-import '../navegacao.dart';
 import 'dart:math';
 
 import '../api.dart';
@@ -27,7 +26,7 @@ class CacheCla {
   void invalidar([String? prefixo]) => prefixo == null ? _m.clear() : _m.removeWhere((k, _) => k.startsWith(prefixo));
 }
 
-/// Todas as chamadas dos Clãs, Reserva e Guerras. NENHUMA regra de negócio aqui: o app só pede, mostra a resposta do servidor e repete a mesma `chave`.
+/// Todas as chamadas dos Clãs e Guerras. NENHUMA regra de negócio aqui: o app só pede, mostra a resposta do servidor e repete a mesma `chave`.
 class ClaApi {
   ClaApi(this.api, {CacheCla? cache}) : cache = cache ?? CacheCla();
   final Api api;
@@ -54,10 +53,9 @@ class ClaApi {
     return r;
   }
 
-  Future<Map<String, dynamic>> entrar(String id, int depositoCentavos, String chave) async {
-    final r = await api.post('/clas/$id/entrar', {'chave': chave, 'deposito': depositoCentavos});
+  Future<Map<String, dynamic>> entrar(String id, String chave) async {
+    final r = await api.post('/clas/$id/entrar', {'chave': chave});
     cache.invalidar();
-    if (depositoCentavos > 0) saldoMudou.value++; // depósito saiu da Carteira
     return r;
   }
 
@@ -121,36 +119,12 @@ class ClaApi {
   Future<Map<String, dynamic>> sucessao(String id) => api.get('/clas/$id/sucessao');
   Future<Map<String, dynamic>> votarSucessao(String id, String sid, String candidato) => api.post('/clas/$id/sucessao/$sid/votar', {'candidato': candidato});
 
-  // ---- Reserva
-  Future<Map<String, dynamic>> reserva(String id) => api.get('/clas/$id/reserva');
-  Future<Map<String, dynamic>> extrato(String id, {int? antesSeq}) => api.get('/clas/$id/reserva/extrato?limite=30${antesSeq == null ? '' : '&antes_seq=$antesSeq'}');
-  Future<Map<String, dynamic>> resgatar(String id, int centavos, String chave) async {
-    final r = await api.post('/clas/$id/reserva/resgatar', {'chave': chave, 'valor': centavos});
-    saldoMudou.value++; // dinheiro da Reserva entrou/saiu da Carteira: topo e Home na hora
-    return r;
-  }
-  Future<Map<String, dynamic>> sacar(String id, int? centavos, String chave) async {
-    final r = await api.post('/clas/$id/reserva/sacar', {'chave': chave, if (centavos != null) 'valor': centavos});
-    saldoMudou.value++; // dinheiro da Reserva entrou/saiu da Carteira: topo e Home na hora
-    return r;
-  }
-  Future<Map<String, dynamic>> reinvestir(String id, int? centavos, String chave) async {
-    final r = await api.post('/clas/$id/reserva/reinvestir', {'chave': chave, if (centavos != null) 'valor': centavos});
-    saldoMudou.value++; // dinheiro da Reserva entrou/saiu da Carteira: topo e Home na hora
-    return r;
-  }
-  Future<Map<String, dynamic>> reinvestirAuto(String id, bool ligado) => api.post('/clas/$id/reserva/reinvestir-auto', {'ligado': ligado});
+  // ---- Guerra ao vivo (48 h, todos contra todos, cripto real): preço, ordem e placar são do servidor
+  Future<Map<String, dynamic>> guerraViva(String id) => api.get('/clas/$id/guerra-viva');
+  Future<Map<String, dynamic>> abrirOrdem(String id, String moeda, String lado, int centavos, String chave) =>
+      api.post('/clas/$id/guerra-viva/abrir', {'chave': chave, 'moeda': moeda, 'lado': lado, 'valor': centavos});
+  Future<Map<String, dynamic>> fecharPosicao(String id, String posicaoId) => api.post('/clas/$id/guerra-viva/fechar', {'posicao_id': posicaoId});
+  Future<Map<String, dynamic>> graficoViva(String id, String moeda, {String intervalo = '15m'}) => api.get('/clas/$id/guerra-viva/grafico/$moeda?intervalo=$intervalo');
 
-  // ---- Guerras
-  Future<Map<String, dynamic>> guerraAtual(String id) => api.get('/clas/$id/guerras/atual');
-  Future<Map<String, dynamic>> guerraHistorico(String id) => api.get('/clas/$id/guerras/historico');
-  Future<Map<String, dynamic>> guerraDetalhe(String id, String gid) => api.get('/clas/$id/guerras/$gid');
-  Future<Map<String, dynamic>> desafiar(String id, String alvo, int formato) => api.post('/clas/$id/guerras', {'alvo': alvo, 'formato': formato});
-  Future<Map<String, dynamic>> procurarGuerra(String id, int formato) => api.post('/clas/$id/guerras/procurar', {'formato': formato});
-  Future<Map<String, dynamic>> responderDesafio(String id, String gid, bool aceitar) => api.post('/clas/$id/guerras/$gid/responder', {'aceitar': aceitar});
-  Future<Map<String, dynamic>> cancelarDesafio(String id, String gid) => api.post('/clas/$id/guerras/$gid/cancelar');
-  Future<Map<String, dynamic>> escalacao(String id, String gid) => api.get('/clas/$id/guerras/$gid/escalacao');
-  Future<Map<String, dynamic>> escalar(String id, String gid, List<String> emails) => api.post('/clas/$id/guerras/$gid/escalacao', {'emails': emails});
-  Future<Map<String, dynamic>> conquistas(String id) => api.get('/clas/$id/conquistas');
   Future<Map<String, dynamic>> rankingTemporada({String? temporada}) => _lerComCache('/clas/ranking/temporada${temporada == null ? '' : '?temporada=$temporada'}');
 }

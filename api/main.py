@@ -1168,6 +1168,7 @@ def ranking_tela(jogo: str, filtro: str = "geral", periodo: str = "geral", metri
     if not meu:
         t = _trof_doc(q.email)[jogo]["t"]
         meu = _rk_linha(None, q.email, perfis, q.email, t, {"divisao": TF.divisao(t)})
+    meu["hoje"] = TF.pontos_dia(_trof_doc(q.email), _agora_brt().date().isoformat())
     out = {"jogo": jogo, "nome": J.NOME[jogo], "total": len(saida), "linhas": saida[:100], "eu": meu, "unidade": "troféus",
            "hora": _agora_brt().strftime("%H:%M")}
     if jogo == "trade":
@@ -1192,24 +1193,30 @@ def _ranking_trade_metrica(q: "Quem", metrica: str, perfis: dict, ok, temp, jogo
     except Exception:
         trof = {}
     rows = []
+    dia_hoje = time.strftime("%Y-%m-%d")                     # o placar guarda "em" com time.strftime (mesmo relógio)
     try:
         for r in banco.sis_comp_todos(J.CH_PLACAR, cache_s=15):
             if not ok(r["email"]):
                 continue
             ln = J.linha_metrica(J.TRADE if jogo == "trade" else J.TICKER, r["email"], r.get("dados"), metrica)
             if ln:
-                rows.append((ln, r["email"], (r.get("dados") or {}).get("apelido") or "", J.desempenho(r.get("dados")) if jogo == "trade" else None))
+                rows.append((ln, r["email"], (r.get("dados") or {}).get("apelido") or "", J.desempenho(r.get("dados")) if jogo == "trade" else None,
+                             J.retorno_hoje(r.get("dados"), dia_hoje) if jogo == "trade" and metrica == "retorno" else None))
     except Exception as e:
         _erro(e, 503)
     rows.sort(key=lambda x: (-x[0]["valor"], -x[0]["desempate"], x[2].lower()))
     saida = []
-    for i, (ln, email, ap, dp) in enumerate(rows, 1):
+    for i, (ln, email, ap, dp, hj) in enumerate(rows, 1):
         t = trof.get(email, 0)
         extra = {"divisao": TF.divisao(t), "trofeus": t, "n": ln.get("n_metrica")}
         if dp:                                                   # tabela da tela: as 4 colunas de cada jogador (a ordem segue a métrica escolhida)
             extra["colunas"] = {"lucro": dp["lucro"], "retorno": dp["ret_medio"], "melhor": (dp["melhor"] or {}).get("ret"), "pior": (dp["pior"] or {}).get("ret")}
         if ln.get("ativo"):
             extra["ativo"] = ln["ativo"]
+        if isinstance(ln.get("bonus"), (int, float)):
+            extra["bonus"] = ln["bonus"]
+        if hj is not None:
+            extra["hoje"] = hj
         saida.append(_rk_linha(i, email, perfis, q.email, ln["valor"], extra, apelido=ap))
     meu = next((x for x in saida if x["eu"]), None)
     if not meu:
@@ -1227,7 +1234,7 @@ def _ranking_carteira(q: "Quem", periodo: str, perfis: dict, ok) -> dict:
     """Ranking da Carteira (competição do app antigo): retorno no período ou Sharpe (ajustado ao risco), com os mesmos participantes."""
     import competicao as C
     import ranking_parcial as RP
-    per = periodo if periodo in ("geral", "mes", "semana", "risco") else "geral"
+    per = "mes"                       # o ranking da Carteira é só da temporada (o mês corrente); sem semana, tudo ou risco
     listas, rotulo = RP.escolher(banco.comp_publico_ler("comp_ranking") or {})
     email_de = {}
     try:
@@ -1248,11 +1255,12 @@ def _ranking_carteira(q: "Quem", periodo: str, perfis: dict, ok) -> dict:
             continue
         valor = x.get("sh") if per == "risco" else round(float(x.get("ret") or 0) * 100, 2)
         linha = _rk_linha(len(saida) + 1, email, perfis, q.email if x.get("apelido") != meu_ap else email, valor,
-                          {"dd": round(float(x.get("dd") or 0) * 100, 2), "dias": x.get("dias")}, apelido=x.get("apelido") or "")
+                          {"dd": round(float(x.get("dd") or 0) * 100, 2), "dias": x.get("dias"),
+                           **({"hoje": round(float(x["dia"]) * 100, 2)} if isinstance(x.get("dia"), (int, float)) else {})}, apelido=x.get("apelido") or "")
         linha["eu"] = x.get("apelido") == meu_ap
         saida.append(linha)
-    return {"jogo": "carteira", "nome": "Carteira", "periodo": per, "total": len(saida), "linhas": saida[:100],
-            "eu": next((x for x in saida if x["eu"]), None), "unidade": "Sharpe" if per == "risco" else "% de retorno", "rotulo": rotulo,
+    return {"jogo": "carteira", "nome": "Carteira", "periodo": "temporada", "total": len(saida), "linhas": saida[:100],
+            "eu": next((x for x in saida if x["eu"]), None), "unidade": "% de retorno", "rotulo": rotulo,
             "hora": _agora_brt().strftime("%H:%M")}
 
 
@@ -1303,6 +1311,7 @@ def _trof_registrar(q: "Quem", jogo: str, pid: str, adversarios: list[str], plac
         depois = TF.divisao(doc[jogo]["t"])
         hoje = _agora_brt().date()
         TF.anotar_semana(doc, TF.semana_id(hoje), d)
+        TF.anotar_dia(doc, hoje.isoformat(), d)
         TF.anotar_torneio(doc, TF.torneio_id(hoje), d)
         advs = [e for e in adversarios if e and e != q.email]
         for e in advs:
@@ -1604,7 +1613,8 @@ def _registrar_ranking(q: Quem, pid: str, p: dict, fz: dict, res: dict | None, a
         doc, mudou = J.registrar_trade(doc, pid, meu["pontos"], len(fz["rodadas"]), TB.cfg_de(p).get("formato") or "",
                                        meu["pos"] if n > 1 else None, n, time.strftime("%Y-%m-%d %H:%M"),
                                        lucro=fin.get("pnl"), retorno=fin.get("pct_aposta"), qualidade=(res or {}).get("qualidade_nota"),
-                                       ativo="" if "oculto" in str(ativo).lower() else ativo)
+                                       ativo="" if "oculto" in str(ativo).lower() else ativo,
+                                       bonus=((res or {}).get("bonus") or {}).get("pct"))
         if mudou:
             banco.jogos_placar_gravar(q.ator, doc)
     except Exception as e:
@@ -1810,15 +1820,7 @@ def _estado_solo(q: Quem, pid: str, d: dict, p: dict, cen: dict, marca: tuple | 
     if fechar and p.get("tutorial"):                      # tutorial: nada entra no saldo do Trade, no ranking nem no XP (treino é só treino)
         d["fechada"] = True
         regravar = True
-    elif fechar and p.get("guerra"):                         # gráfico de GUERRA DE CLÃS: o resultado é do servidor e vai só para o placar da guerra (nada na Carteira, ranking ou XP)
-        try:
-            import clan_guerra as CG
-            CG.concluir_partida(p["guerra"], q.email, p, __import__("datetime").datetime.fromtimestamp(agora, __import__("datetime").timezone.utc))
-        except Exception as e:
-            banco.registrar_erro("api.guerra_concluir", e)
-        d["fechada"] = True
-        regravar = True
-    elif fim and d.get("fechada") and not p.get("guerra") and not p.get("tutorial"):
+    elif fim and d.get("fechada") and not p.get("tutorial"):
         TCA.liquidar_seguro(p)                             # já fechada: relança o que ficou para trás (trava ocupada no fechamento); idempotente, não duplica
     elif fechar:
         TCA.liquidar_seguro(p)
@@ -1844,19 +1846,10 @@ def _estado_solo(q: Quem, pid: str, d: dict, p: dict, cen: dict, marca: tuple | 
     args["avatares"] = _avatares_mesa(q, pid, p)
     if p.get("tutorial"):
         args["tutorial"] = True
-    if fim and p.get("guerra"):
-        import clan_guerra as CG
-        if not CG.revelacao_liberada(p["guerra"]):              # ao terminar o gráfico a mesa mostraria o ativo: em guerra só depois do encerramento oficial
-            args["ticker"] = "Ativo oculto"
     out = {"id": pid, "fase": p["fase"], "tela": args}
     if fim:
         res = (p.get("resultados") or {}).get(TB._chave(1, q.email))
         out["fim"] = {"resultado": res, "revelado": TB.revelacao(p, cen), "final": TB.resumo_final(p, q.email), "xp": d.get("xp_pago"), "adversario": TB.leitura_adversario(p, q.email), "mentor": _mentor_fim(q, pid, res)}
-        if p.get("guerra"):
-            out["guerra"] = {"match_id": p["guerra"]}
-            import clan_guerra as CG
-            if not CG.revelacao_liberada(p["guerra"]):          # guerra em andamento: o outro clã joga o MESMO gráfico; ativo e período só aparecem no encerramento oficial
-                out["fim"]["revelado"] = {"ticker": "Ativo oculto", "nome": "Revelado quando a guerra terminar", "oculto": True}
     return _com_etag(out)
 
 
@@ -3586,7 +3579,7 @@ def aprender_responder(r: RespostaApr, q: Quem = Depends(quem)) -> dict:
         pts = ER.pontos(primeira_vez, bool(res.get("perfeita")))
         if pts:
             sem = ER.semana_id(_agora_brt().date())
-            banco.sis_estado_gravar(q.email, ER.CHAVE, ER.somar(banco.sis_estado_ler(q.email, ER.CHAVE), sem, pts))
+            banco.sis_estado_gravar(q.email, ER.CHAVE, ER.somar(banco.sis_estado_ler(q.email, ER.CHAVE), sem, pts, _agora_brt().date().isoformat()))
         res["pts_estudo"] = pts
     except Exception as e:
         banco.registrar_erro("api.estudo_ranking", e)
@@ -4016,7 +4009,8 @@ def home(q: Quem = Depends(quem)) -> dict:
     try:                                                   # resumo da semana do Trade Game (T$ ganhos, partidas, melhor partida)
         semana = TCA.resumo_semana(q.email)
     except Exception:
-        semana = None
+        semana = {"total": 0.0, "partidas": 0, "melhor": None, "anterior": None}
+    semana = {**semana, **_semana_extra(q)}                # + troféus, estudo, carteira e retorno/bônus do Trade (o "hoje" também)
     try:                                                   # cartão de patrimônio: Carteira + Trade
         import wallet_game as WG
         sc = TCA.situacao(q.email)["pat"] if WG._participa(q.email) else None
@@ -4024,6 +4018,45 @@ def home(q: Quem = Depends(quem)) -> dict:
         sc = None
     return {"missoes": miss, "cenario": cen, "desafio": dsd, "competicao": comp, "torneio": trn, "amigos": {"pedidos": pedidos}, "saldo_trade": st, "semana": semana,
             "saldo_carteira": sc}
+
+
+def _semana_extra(q: "Quem") -> dict:
+    """O que o Ranking mostra, também no resumo da semana da Home: troféus, estudo, Carteira e o retorno/bônus de linhas do Trade, com o "hoje".
+    Cada parte falha sozinha (sem dado, some) e nada aqui grava."""
+    out: dict = {}
+    hoje = _agora_brt().date()
+    dia = hoje.isoformat()
+    try:
+        import trofeus as TF
+        doc = _trof_doc(q.email)
+        out["trofeus"] = {"semana": TF.pontos_semana(doc, TF.semana_id(hoje)), "hoje": TF.pontos_dia(doc, dia),
+                          "divisao": TF.divisao(doc["trade"]["t"])["nome"]}
+    except Exception:
+        pass
+    try:
+        import estudo_ranking as ER
+        est = banco.sis_estado_ler(q.email, ER.CHAVE)
+        out["estudo"] = {"semana": ER.pts_da_semana(est, ER.semana_id(hoje)), "hoje": ER.pts_do_dia(est, dia)}
+    except Exception:
+        pass
+    try:
+        import competicao as C
+        cart = banco.comp_carteira_ler(q.ator)
+        if isinstance(cart, dict) and cart.get("v") == 1 and cart.get("hist"):
+            r, d = C.retorno_periodo(cart, C.inicio_semana(hoje)), C.retorno_dia(cart)
+            out["carteira"] = {"semana": None if r is None else round(r * 100, 2), "hoje": None if d is None else round(d * 100, 2)}
+    except Exception:
+        pass
+    try:
+        import competicao as C0
+        ini = C0.inicio_semana(hoje)
+        placar = banco.jogos_placar_ler(q.ator)
+        rp = J.resumo_periodo(placar, ini)
+        if rp["n"]:
+            out["trade"] = {"retorno": rp["ret"], "bonus": rp["bonus"], "hoje": J.retorno_hoje(placar, time.strftime("%Y-%m-%d"))}
+    except Exception:
+        pass
+    return out
 
 
 @app.get("/home/cotacoes")
@@ -4681,6 +4714,12 @@ def _ranking_estudo(q: "Quem", perfis: dict, ok) -> dict:
     saida = [_rk_linha(i, e, perfis, q.email, v) for i, (v, e) in enumerate(linhas, 1)]
     meu = next((x for x in saida if x["eu"]), None) or _rk_linha(None, q.email, perfis, q.email, 0)
     hoje = _agora_brt().date()
+    try:
+        meu["hoje"] = ER.pts_do_dia(banco.sis_estado_ler(q.email, ER.CHAVE), hoje.isoformat())
+    except Exception:
+        meu["hoje"] = 0
+    if meu.get("pos") and meu["pos"] > 1:                                  # quantos pontos faltam para passar quem está logo acima
+        meu["falta"] = max(1, int(saida[meu["pos"] - 2]["valor"]) - int(meu["valor"] or 0) + 1)
     return {"jogo": "estudo", "nome": "Estudo", "total": len(saida), "linhas": saida[:100], "eu": meu, "unidade": "pontos de estudo",
             "zera_em_dias": 7 - hoje.weekday(), "hora": _agora_brt().strftime("%H:%M")}
 
@@ -4893,75 +4932,9 @@ def tour_passo(d: TourPasso, q: Quem = Depends(quem)) -> dict:
     return {**doc, "ativo": TO.ativo(doc), "tc": ganho}
 
 
-# ------------------------------------------------------------------ Reserva do Clã (educacional, T$ virtuais). O depósito inicial acontece na entrada no clã.
-class ReservaOp(BaseModel):
-    chave: str                                   # idempotência: o app gera um id por clique; repetir o mesmo id nunca lança duas vezes
-    valor: int | None = None                     # centavos de T$ (None = tudo, onde fizer sentido)
-
-
-def _reserva(fn, *a, **k):
-    import clan_reserva as CR
-    try:
-        return fn(*a, **k)
-    except CR.ErroReserva as e:
-        raise HTTPException(400, str(e))
-
-
-def _chave_ok(b: ReservaOp) -> str:
-    if not (8 <= len(b.chave) <= 80):
-        raise HTTPException(400, "Operação sem identificador.")
-    return b.chave
-
-
-@app.get("/clas/{clan_id}/reserva")
-def reserva_minha(clan_id: str, q: Quem = Depends(quem)) -> dict:
-    """Minha Reserva neste clã (saldos em centavos) e o agregado do clã, sem saldos individuais de outras pessoas."""
-    import clan_reserva as CR
-    return {"minha": CR.resumo(clan_id, q.email), "cla": CR.visao_cla(clan_id), "selic": CR.taxa_atual()}
-
-
-@app.get("/clas/{clan_id}/reserva/extrato")
-def reserva_extrato(clan_id: str, antes_seq: int | None = None, limite: int = 50, q: Quem = Depends(quem)) -> dict:
-    import clan_reserva as CR
-    return {"itens": CR.extrato(clan_id, q.email, limite, antes_seq)}
-
-
-@app.post("/clas/{clan_id}/reserva/resgatar")
-def reserva_resgatar(clan_id: str, b: ReservaOp, q: Quem = Depends(quem)) -> dict:
-    """Resgate parcial do capital (respeita o saldo mínimo). Para sair do clã use o resgate total."""
-    import clan_reserva as CR
-    if not b.valor:
-        raise HTTPException(400, "Informe o valor.")
-    return _reserva(CR.resgatar_parcial, clan_id, q.email, b.valor, _chave_ok(b))
-
-
-@app.post("/clas/{clan_id}/reserva/sacar")
-def reserva_sacar(clan_id: str, b: ReservaOp, q: Quem = Depends(quem)) -> dict:
-    """Saca rendimento e dividendos (saldo disponível) para a Carteira."""
-    import clan_reserva as CR
-    return _reserva(CR.sacar_rendimento, clan_id, q.email, b.valor, _chave_ok(b))
-
-
-@app.post("/clas/{clan_id}/reserva/reinvestir")
-def reserva_reinvestir(clan_id: str, b: ReservaOp, q: Quem = Depends(quem)) -> dict:
-    import clan_reserva as CR
-    return _reserva(CR.reinvestir, clan_id, q.email, b.valor, _chave_ok(b))
-
-
-class ReservaAuto(BaseModel):
-    ligado: bool
-
-
-@app.post("/clas/{clan_id}/reserva/reinvestir-auto")
-def reserva_reinvestir_auto(clan_id: str, b: ReservaAuto, q: Quem = Depends(quem)) -> dict:
-    import clan_reserva as CR
-    return _reserva(CR.definir_reinvestir_auto, clan_id, q.email, b.ligado)
-
-
-# ------------------------------------------------------------------ Clãs (criação, entrada com depósito, cargos, convites, expulsão por votação)
+# ------------------------------------------------------------------ Clãs (criação, entrada, cargos, convites, expulsão por votação)
 class ClaCriar(BaseModel):
     chave: str
-    deposito: int
     nome: str
     sigla: str
     lema: str = ""
@@ -4969,13 +4942,11 @@ class ClaCriar(BaseModel):
     brasao: str = ""
     capa: str = ""
     publico: bool = True
-    deposito_minimo: int | None = None
     aprovacao_manual: bool = False
 
 
 class ClaEntrar(BaseModel):
     chave: str
-    deposito: int
 
 
 class ClaEmail(BaseModel):
@@ -5021,10 +4992,10 @@ class ClaEditar(BaseModel):
 
 
 def _cla_op(fn, *a, **k):
-    import clan_reserva as CR
+    import clan_base as CB
     try:
         return fn(*a, **k)
-    except (CR.ErroReserva, CR.TravaOcupada if hasattr(CR, "TravaOcupada") else CR.ErroReserva) as e:
+    except CB.ErroCla as e:
         raise HTTPException(400, str(e))
 
 
@@ -5049,8 +5020,8 @@ def clas_criar(b: ClaCriar, q: Quem = Depends(quem)) -> dict:
     if not (8 <= len(b.chave) <= 80):
         raise HTTPException(400, "Operação sem identificador.")
     dados = {"nome": b.nome, "sigla": b.sigla, "lema": b.lema, "descricao": b.descricao, "brasao": b.brasao, "capa": b.capa, "publico": b.publico,
-             "deposito_minimo": b.deposito_minimo, "regras": {"aprovacao_manual": b.aprovacao_manual}}
-    return _cla_op(CS.criar, q.email, dados, b.deposito, b.chave)
+             "regras": {"aprovacao_manual": b.aprovacao_manual}}
+    return _cla_op(CS.criar, q.email, dados, b.chave)
 
 
 @app.get("/clas/{clan_id}")
@@ -5070,7 +5041,7 @@ def clas_entrar(clan_id: str, b: ClaEntrar, q: Quem = Depends(quem)) -> dict:
     import clan_servico as CS
     if not (8 <= len(b.chave) <= 80):
         raise HTTPException(400, "Operação sem identificador.")
-    return _cla_op(CS.entrar, clan_id, q.email, b.deposito, b.chave)
+    return _cla_op(CS.entrar, clan_id, q.email, b.chave)
 
 
 @app.post("/clas/{clan_id}/sair")
@@ -5207,10 +5178,10 @@ class SocVotoSuc(BaseModel):
 
 
 def _soc(fn, *a, **k):
-    import clan_reserva as CR
+    import clan_base as CB
     try:
         return fn(*a, **k)
-    except CR.ErroReserva as e:
+    except CB.ErroCla as e:
         raise HTTPException(400, str(e))
 
 
@@ -5322,23 +5293,6 @@ def clas_sucessao_votar(clan_id: str, sid: str, b: SocVotoSuc, q: Quem = Depends
 
 
 # ------------------------------------------------------------------ Guerras de Clãs (tudo decidido no servidor; o app só mostra e joga os gráficos pelas rotas /trade/solo)
-class GuerraDesafio(BaseModel):
-    alvo: str
-    formato: int
-
-
-class GuerraResposta(BaseModel):
-    aceitar: bool
-
-
-class GuerraEscalacao(BaseModel):
-    emails: list[str]
-
-
-class GuerraRevisao(BaseModel):
-    aprovar: bool
-
-
 def _exigir_admin(q: "Quem") -> None:
     """Administrador = papel EFETIVO da conta: o gravado no banco OU elevado pela lista de admins dos secrets (contas.papel_da_conta)."""
     import contas
@@ -5460,128 +5414,57 @@ def admin_aprender_pergunta_original(pid: str, q: Quem = Depends(quem)) -> dict:
 
 
 def _guerra_op(fn, *a, **k):
-    import clan_reserva as CR
+    import clan_base as CB
     try:
         return fn(*a, **k)
-    except CR.ErroReserva as e:
+    except CB.ErroCla as e:
         raise HTTPException(400, str(e))
 
 
 @app.get("/clas/ranking/temporada")
 def clas_ranking_temporada(temporada: str | None = None, q: Quem = Depends(quem)) -> dict:
-    import clan_guerra as CG
-    return CG.ranking_temporada(temporada)
+    import clan_servico as CS
+    return CS.ranking_temporada()
 
 
-@app.post("/clas/guerras/{bid}/revisao")
-def clas_guerra_revisao(bid: str, b: GuerraRevisao, q: Quem = Depends(quem)) -> dict:
-    """Decisão sobre guerra com suspeita de manipulação (só administrador)."""
-    import clan_guerra as CG
-    _exigir_admin(q)
-    return _guerra_op(CG.liberar_revisao, bid, q.email, b.aprovar)
+# ------------------------------------------------------------------ Guerra de Clãs AO VIVO (48 h, todos contra todos, cripto real; preço e placar só do servidor)
+class GuerraVivaOrdem(BaseModel):
+    chave: str
+    moeda: str
+    lado: str
+    valor: int                                   # centavos de T$ da banca da guerra
 
 
-@app.post("/clas/{clan_id}/guerras")
-def clas_guerra_desafiar(clan_id: str, b: GuerraDesafio, q: Quem = Depends(quem)) -> dict:
-    import clan_guerra as CG
-    return _guerra_op(CG.desafiar, clan_id, q.email, b.alvo, b.formato)
+class GuerraVivaFechar(BaseModel):
+    posicao_id: str
 
 
-class GuerraBusca(BaseModel):
-    formato: int
+@app.get("/clas/{clan_id}/guerra-viva")
+def clas_guerra_viva(clan_id: str, q: Quem = Depends(quem)) -> dict:
+    import clan_guerra_viva as GV
+    return _guerra_op(GV.estado, clan_id, q.email)
 
 
-@app.post("/clas/{clan_id}/guerras/procurar")
-def clas_guerra_procurar(clan_id: str, b: GuerraBusca, q: Quem = Depends(quem)) -> dict:
-    """Guerra por pareamento aleatório: entra na fila do formato ou já pareia com quem espera."""
-    import clan_guerra as CG
-    return _guerra_op(CG.procurar, clan_id, q.email, b.formato)
+@app.post("/clas/{clan_id}/guerra-viva/abrir")
+def clas_guerra_viva_abrir(clan_id: str, b: GuerraVivaOrdem, q: Quem = Depends(quem)) -> dict:
+    import clan_guerra_viva as GV
+    if not (8 <= len(b.chave) <= 80):
+        raise HTTPException(400, "Operação sem identificador.")
+    return _guerra_op(GV.abrir, clan_id, q.email, b.moeda.upper(), b.lado, b.valor, b.chave)
 
 
-@app.post("/clas/{clan_id}/guerras/{bid}/responder")
-def clas_guerra_responder(clan_id: str, bid: str, b: GuerraResposta, q: Quem = Depends(quem)) -> dict:
-    import clan_guerra as CG
-    return _guerra_op(CG.responder, clan_id, q.email, bid, b.aceitar)
+@app.post("/clas/{clan_id}/guerra-viva/fechar")
+def clas_guerra_viva_fechar(clan_id: str, b: GuerraVivaFechar, q: Quem = Depends(quem)) -> dict:
+    import clan_guerra_viva as GV
+    return _guerra_op(GV.fechar, clan_id, q.email, b.posicao_id)
 
 
-@app.post("/clas/{clan_id}/guerras/{bid}/cancelar")
-def clas_guerra_cancelar(clan_id: str, bid: str, q: Quem = Depends(quem)) -> dict:
-    import clan_guerra as CG
-    return _guerra_op(CG.cancelar_desafio, clan_id, q.email, bid)
-
-
-@app.get("/clas/{clan_id}/guerras/atual")
-def clas_guerra_atual(clan_id: str, q: Quem = Depends(quem)) -> dict:
-    import clan_guerra as CG
-    return {"guerra": _guerra_op(CG.guerra_atual, clan_id, q.email)}
-
-
-@app.get("/clas/{clan_id}/guerras/historico")
-def clas_guerra_historico(clan_id: str, q: Quem = Depends(quem)) -> dict:
-    import clan_guerra as CG
-    return {"itens": _guerra_op(CG.historico, clan_id, q.email)}
-
-
-@app.get("/clas/{clan_id}/conquistas")
-def clas_conquistas(clan_id: str, q: Quem = Depends(quem)) -> dict:
-    import clan_guerra as CG
-    return {"itens": CG.conquistas_do_cla(clan_id)}
-
-
-@app.get("/clas/{clan_id}/guerras/{bid}")
-def clas_guerra_detalhe(clan_id: str, bid: str, q: Quem = Depends(quem)) -> dict:
-    import clan_guerra as CG
-    return _guerra_op(CG.detalhe, bid, q.email)
-
-
-@app.get("/clas/{clan_id}/guerras/{bid}/escalacao")
-def clas_guerra_escalacao(clan_id: str, bid: str, q: Quem = Depends(quem)) -> dict:
-    import clan_guerra as CG
+@app.get("/clas/{clan_id}/guerra-viva/grafico/{moeda}")
+def clas_guerra_viva_grafico(clan_id: str, moeda: str, intervalo: str = "15m", q: Quem = Depends(quem)) -> dict:
+    import clan_guerra_viva as GV
     import clan_servico as CS
     if not CS.membro(clan_id, q.email):
-        raise HTTPException(400, "Só membros do clã veem a escalação.")
-    return {"escalacao": CG.roster(bid, clan_id), "sugestao": CG.sugestao(clan_id)}
+        raise HTTPException(403, "Só membros do clã.")
+    return {"moeda": moeda.upper(), "intervalo": intervalo, "velas": _guerra_op(GV.grafico, moeda.upper(), intervalo)}
 
 
-@app.post("/clas/{clan_id}/guerras/{bid}/escalacao")
-def clas_guerra_escalar(clan_id: str, bid: str, b: GuerraEscalacao, q: Quem = Depends(quem)) -> dict:
-    import clan_guerra as CG
-    return _guerra_op(CG.escalar, bid, clan_id, q.email, b.emails)
-
-
-@app.post("/clas/{clan_id}/guerras/{bid}/jogar")
-def clas_guerra_jogar(clan_id: str, bid: str, q: Quem = Depends(quem)) -> dict:
-    """Começa (ou retoma) o próximo gráfico do jogador na guerra. O gráfico e o capital vêm do servidor; a partida corre pelas rotas /trade/solo/{id}."""
-    import clan_guerra as CG
-    pk = _guerra_op(CG.proxima_partida, bid, q.email)
-    pub = lambda x: {k: v for k, v in x.items() if k != "cenario_id"}      # o id do gráfico NUNCA vai para o app (revelaria ativo/período antes do fim da guerra)
-    if pk["partida_id"]:
-        return _enxuga(_com_solo(q, pk["partida_id"], lambda d, p, cen, m: _estado_solo(q, pk["partida_id"], d, p, cen, m)), None, None, None, None) | {"guerra": pub(pk)}
-    cen = TD.carregar_corrida(pk["corrida"], pk["cenario_id"])
-    if not cen:
-        raise HTTPException(503, "O gráfico desta guerra não está disponível agora. Tente de novo em instantes.")
-    pid = uuid.uuid4().hex[:10]
-    cap = float(pk["capital"])
-    try:
-        p = TB.nova_partida(cen, cen["tf"], [q.email], _agora(), pid=pid, apostas={q.email: {"stake": cap, "pat": cap, "conta": ""}}, corrida=pk["corrida"])
-    except TB.ErroTrader as e:
-        _erro(e, 409)
-    p["guerra"] = pk["match_id"]                           # marca: o fim da partida vai para o placar da guerra, não para a Carteira
-    if not CG.registrar_partida(pk["match_id"], q.email, pid):
-        pk = CG.proxima_partida(bid, q.email)              # outra aba criou antes: usa a que ficou registrada
-        if pk["partida_id"] and pk["partida_id"] != pid:
-            return _enxuga(_com_solo(q, pk["partida_id"], lambda d, p2, cen2, m: _estado_solo(q, pk["partida_id"], d, p2, cen2, m)), None, None, None, None) | {"guerra": pub(pk)}
-    reg = {"p": p, "cen": TD.referencia_corrida(cen, sum(map(ord, bid)) % 100000), "estado": {}}
-    return _estado_solo(q, pid, reg, p, cen) | {"guerra": pub(pk)}
-
-
-class GuerraInvestigar(BaseModel):
-    motivo: str
-
-
-@app.post("/clas/guerras/{bid}/investigar")
-def clas_guerra_investigar(bid: str, b: GuerraInvestigar, q: Quem = Depends(quem)) -> dict:
-    """Retém pontos e T$ da guerra enquanto houver investigação (só administrador, pelo papel efetivo)."""
-    import clan_guerra as CG
-    _exigir_admin(q)
-    return _guerra_op(CG.abrir_investigacao, bid, q.email, b.motivo)
