@@ -128,7 +128,7 @@ def _extrato() -> None:
     st.markdown("<div class='tc-sec'>Histórico</div>", unsafe_allow_html=True)
     hist = TC.historico(c["id"], 60)
     if not hist:
-        st.markdown(AT.html_vazio("Nenhuma movimentação ainda", "Conclua uma lição na Jornada para ganhar suas primeiras moedas."), unsafe_allow_html=True)
+        st.markdown(AT.html_vazio("Nenhuma movimentação ainda", "As moedas que você ganhar aparecem aqui."), unsafe_allow_html=True)
     for x in hist:
         st.markdown(_linha_hist(x), unsafe_allow_html=True)
 

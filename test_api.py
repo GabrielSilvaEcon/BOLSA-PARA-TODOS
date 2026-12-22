@@ -481,6 +481,7 @@ def test_aprender_licao_inteira(cli):
         r = cli.post("/aprender/responder", json={"id": r["exercicio"]["id"], "resposta": _resposta_certa(r["exercicio"])}).json()
     f = r["fim"]
     assert f["xp"] == 10 and not f["perfeita"] and f["ofensiva"] == 1        # 10 XP (sem bônus de perfeita), 1º dia de sequência
+    assert f["tc"] == 0                                                    # estudar não dá TickerCoins
     m2 = cli.get("/aprender").json()
     assert m2["resumo"]["xp"] == 10 and m2["resumo"]["erros"] == 1 and m2["mapa"][0]["licoes"][0]["estado"] == "concluida"
     rv = cli.post("/aprender/licao/revisao").json()["exercicio"]           # o que errou entra na revisão

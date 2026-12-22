@@ -3515,7 +3515,7 @@ def aprender_area(area: str, cert: str | None = None, q: Quem = Depends(quem)) -
         raise HTTPException(404, "área não encontrada")
     _, p = _prog_estudo(q)
     j = JO._jor(p)
-    out = {"area": a, "cert": AA.CERT_POR_ID.get(cert) if cert else None, "erros": len(AA.erros_da_area(j["erros"], area, cert)),
+    out = {"resumo": JO.resumo(p), "area": a, "cert": AA.CERT_POR_ID.get(cert) if cert else None, "erros": len(AA.erros_da_area(j["erros"], area, cert)),
            "nivelamento": AA.tem_nivelamento(area) and cert is None,
            "simulado": {"questoes": AA.SIMULADO_QUESTOES, "corte": AA.SIMULADO_CORTE} if AA.tem_simulado(cert) else None}
     try:
@@ -3626,14 +3626,8 @@ def aprender_responder(r: RespostaApr, q: Quem = Depends(quem)) -> dict:
         banco.registrar_erro("api.estudo_ranking", e)
     banco.cfg_gravar(CHAVE_LICAO.format(h=banco._h_conta(q.email)), {})
     novas = [c for c in ED.conquistas(p2) if c["ok"] and c["id"] not in antes]
-    tc = 0
-    try:
-        linhas = TC.recompensar_sessao(q.conta.get("id"), {**res, "ok": True}, [c["id"] for c in novas])
-        tc = sum(int(x["delta"]) for x in linhas or [])
-    except Exception as e:
-        banco.registrar_erro("api.aprender_moedas", e)
     res["conquistas_novas"] = [c["titulo"] for c in novas]
-    res["tc"] = tc
+    res["tc"] = 0                                        # estudar só dá XP; o campo fica para os apps já instalados
     res["nivel_antes"], res["nivel_depois"] = NV.nivel_de(res["xp_antes"]), NV.nivel_de(res["xp_depois"])
     if s2.get("simulado"):
         import aprender_areas as AA

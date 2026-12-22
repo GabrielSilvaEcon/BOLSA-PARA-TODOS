@@ -47,7 +47,7 @@ const passosTour = <PassoTour>[
         'Vamos fazer o seu primeiro dia juntos: treinar, batalhar, aprender e investir. Leva uns 5 minutos e vale até 100 Ticker Coins!',
     botao: 'Bora!',
   ),
-  PassoTour(alvo: 'cab_moedas', titulo: 'Ticker Coins (TC)', texto: 'As moedas do jogo. Você ganha TC com lições, missões e partidas, e troca por itens na Loja.'),
+  PassoTour(alvo: 'cab_moedas', titulo: 'Ticker Coins (TC)', texto: 'As moedas do jogo. Você ganha TC em missões, desafios e torneios, e troca por itens na Loja.'),
   // 1 · Treino: a Escola do Caçador (lê o gráfico e faz uma partida guiada, com dinheiro de mentira). Ela avisa 'partida' no fim ou ao pular.
   PassoTour(
     secao: true,
