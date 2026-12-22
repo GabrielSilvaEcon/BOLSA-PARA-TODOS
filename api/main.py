@@ -1227,7 +1227,7 @@ def _ranking_carteira(q: "Quem", periodo: str, perfis: dict, ok) -> dict:
     """Ranking da Carteira (competição do app antigo): retorno no período ou Sharpe (ajustado ao risco), com os mesmos participantes."""
     import competicao as C
     import ranking_parcial as RP
-    per = periodo if periodo in ("geral", "mes", "semana", "risco") else "geral"
+    per = "mes"                       # o ranking da Carteira é só da temporada (o mês corrente); sem semana, tudo ou risco
     listas, rotulo = RP.escolher(banco.comp_publico_ler("comp_ranking") or {})
     email_de = {}
     try:
@@ -1251,8 +1251,8 @@ def _ranking_carteira(q: "Quem", periodo: str, perfis: dict, ok) -> dict:
                           {"dd": round(float(x.get("dd") or 0) * 100, 2), "dias": x.get("dias")}, apelido=x.get("apelido") or "")
         linha["eu"] = x.get("apelido") == meu_ap
         saida.append(linha)
-    return {"jogo": "carteira", "nome": "Carteira", "periodo": per, "total": len(saida), "linhas": saida[:100],
-            "eu": next((x for x in saida if x["eu"]), None), "unidade": "Sharpe" if per == "risco" else "% de retorno", "rotulo": rotulo,
+    return {"jogo": "carteira", "nome": "Carteira", "periodo": "temporada", "total": len(saida), "linhas": saida[:100],
+            "eu": next((x for x in saida if x["eu"]), None), "unidade": "% de retorno", "rotulo": rotulo,
             "hora": _agora_brt().strftime("%H:%M")}
 
 
