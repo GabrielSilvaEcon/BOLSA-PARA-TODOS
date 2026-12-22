@@ -51,3 +51,21 @@ def test_bonus_de_linhas_acompanha_a_melhor_e_a_pior_partida():
 def test_partida_sem_bonus_conhecido_nao_inventa_numero():
     doc = _partida(J.vazio(), "a", 5.0, "BTC", None)
     assert J.linha_metrica(J.TRADE, "x@y", doc, "melhor")["bonus"] is None
+
+
+def test_resumo_do_periodo_do_trade_soma_o_retorno_e_tira_a_media_do_bonus():
+    doc = J.vazio()
+    doc = J.registrar_trade(doc, "a", 10, 1, "corrida", 1, 2, "2026-12-21 10:00", lucro=100, retorno=4.0, ativo="BTC", bonus=10.0)[0]
+    doc = J.registrar_trade(doc, "b", 10, 1, "corrida", 1, 2, "2026-12-22 09:00", lucro=-50, retorno=-1.0, ativo="ETH", bonus=20.0)[0]
+    doc = J.registrar_trade(doc, "c", 10, 1, "corrida", 1, 2, "2026-12-10 09:00", lucro=900, retorno=9.0, ativo="SOL", bonus=99.0)[0]   # semana passada
+    r = J.resumo_periodo(doc, "2026-12-21")
+    assert r == {"n": 2, "ret": 3.0, "bonus": 15.0}
+    assert J.retorno_hoje(doc, "2026-12-22") == -1.0
+    assert J.resumo_periodo(doc, "2027-01-01") == {"n": 0, "ret": None, "bonus": None}
+
+
+def test_retorno_do_dia_da_carteira_usa_os_dois_ultimos_fechamentos():
+    import competicao as C
+    est = {"v": 1, "hist": [{"d": "2026-12-21", "p": 1000.0, "a": 0.0}, {"d": "2026-12-22", "p": 1012.0, "a": 0.0}], "cap": 1000.0}
+    assert round(C.retorno_dia(est) * 100, 2) == 1.2
+    assert C.retorno_dia({"v": 1, "hist": [{"d": "2026-12-22", "p": 1000.0, "a": 0.0}]}) is None

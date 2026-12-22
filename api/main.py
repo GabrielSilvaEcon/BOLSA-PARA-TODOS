@@ -1193,18 +1193,20 @@ def _ranking_trade_metrica(q: "Quem", metrica: str, perfis: dict, ok, temp, jogo
     except Exception:
         trof = {}
     rows = []
+    dia_hoje = time.strftime("%Y-%m-%d")                     # o placar guarda "em" com time.strftime (mesmo relógio)
     try:
         for r in banco.sis_comp_todos(J.CH_PLACAR, cache_s=15):
             if not ok(r["email"]):
                 continue
             ln = J.linha_metrica(J.TRADE if jogo == "trade" else J.TICKER, r["email"], r.get("dados"), metrica)
             if ln:
-                rows.append((ln, r["email"], (r.get("dados") or {}).get("apelido") or "", J.desempenho(r.get("dados")) if jogo == "trade" else None))
+                rows.append((ln, r["email"], (r.get("dados") or {}).get("apelido") or "", J.desempenho(r.get("dados")) if jogo == "trade" else None,
+                             J.retorno_hoje(r.get("dados"), dia_hoje) if jogo == "trade" and metrica == "retorno" else None))
     except Exception as e:
         _erro(e, 503)
     rows.sort(key=lambda x: (-x[0]["valor"], -x[0]["desempate"], x[2].lower()))
     saida = []
-    for i, (ln, email, ap, dp) in enumerate(rows, 1):
+    for i, (ln, email, ap, dp, hj) in enumerate(rows, 1):
         t = trof.get(email, 0)
         extra = {"divisao": TF.divisao(t), "trofeus": t, "n": ln.get("n_metrica")}
         if dp:                                                   # tabela da tela: as 4 colunas de cada jogador (a ordem segue a métrica escolhida)
@@ -1213,6 +1215,8 @@ def _ranking_trade_metrica(q: "Quem", metrica: str, perfis: dict, ok, temp, jogo
             extra["ativo"] = ln["ativo"]
         if isinstance(ln.get("bonus"), (int, float)):
             extra["bonus"] = ln["bonus"]
+        if hj is not None:
+            extra["hoje"] = hj
         saida.append(_rk_linha(i, email, perfis, q.email, ln["valor"], extra, apelido=ap))
     meu = next((x for x in saida if x["eu"]), None)
     if not meu:
@@ -1251,7 +1255,8 @@ def _ranking_carteira(q: "Quem", periodo: str, perfis: dict, ok) -> dict:
             continue
         valor = x.get("sh") if per == "risco" else round(float(x.get("ret") or 0) * 100, 2)
         linha = _rk_linha(len(saida) + 1, email, perfis, q.email if x.get("apelido") != meu_ap else email, valor,
-                          {"dd": round(float(x.get("dd") or 0) * 100, 2), "dias": x.get("dias")}, apelido=x.get("apelido") or "")
+                          {"dd": round(float(x.get("dd") or 0) * 100, 2), "dias": x.get("dias"),
+                           **({"hoje": round(float(x["dia"]) * 100, 2)} if isinstance(x.get("dia"), (int, float)) else {})}, apelido=x.get("apelido") or "")
         linha["eu"] = x.get("apelido") == meu_ap
         saida.append(linha)
     return {"jogo": "carteira", "nome": "Carteira", "periodo": "temporada", "total": len(saida), "linhas": saida[:100],
@@ -4004,7 +4009,8 @@ def home(q: Quem = Depends(quem)) -> dict:
     try:                                                   # resumo da semana do Trade Game (T$ ganhos, partidas, melhor partida)
         semana = TCA.resumo_semana(q.email)
     except Exception:
-        semana = None
+        semana = {"total": 0.0, "partidas": 0, "melhor": None, "anterior": None}
+    semana = {**semana, **_semana_extra(q)}                # + troféus, estudo, carteira e retorno/bônus do Trade (o "hoje" também)
     try:                                                   # cartão de patrimônio: Carteira + Trade
         import wallet_game as WG
         sc = TCA.situacao(q.email)["pat"] if WG._participa(q.email) else None
@@ -4012,6 +4018,45 @@ def home(q: Quem = Depends(quem)) -> dict:
         sc = None
     return {"missoes": miss, "cenario": cen, "desafio": dsd, "competicao": comp, "torneio": trn, "amigos": {"pedidos": pedidos}, "saldo_trade": st, "semana": semana,
             "saldo_carteira": sc}
+
+
+def _semana_extra(q: "Quem") -> dict:
+    """O que o Ranking mostra, também no resumo da semana da Home: troféus, estudo, Carteira e o retorno/bônus de linhas do Trade, com o "hoje".
+    Cada parte falha sozinha (sem dado, some) e nada aqui grava."""
+    out: dict = {}
+    hoje = _agora_brt().date()
+    dia = hoje.isoformat()
+    try:
+        import trofeus as TF
+        doc = _trof_doc(q.email)
+        out["trofeus"] = {"semana": TF.pontos_semana(doc, TF.semana_id(hoje)), "hoje": TF.pontos_dia(doc, dia),
+                          "divisao": TF.divisao(doc["trade"]["t"])["nome"]}
+    except Exception:
+        pass
+    try:
+        import estudo_ranking as ER
+        est = banco.sis_estado_ler(q.email, ER.CHAVE)
+        out["estudo"] = {"semana": ER.pts_da_semana(est, ER.semana_id(hoje)), "hoje": ER.pts_do_dia(est, dia)}
+    except Exception:
+        pass
+    try:
+        import competicao as C
+        cart = banco.comp_carteira_ler(q.ator)
+        if isinstance(cart, dict) and cart.get("v") == 1 and cart.get("hist"):
+            r, d = C.retorno_periodo(cart, C.inicio_semana(hoje)), C.retorno_dia(cart)
+            out["carteira"] = {"semana": None if r is None else round(r * 100, 2), "hoje": None if d is None else round(d * 100, 2)}
+    except Exception:
+        pass
+    try:
+        import competicao as C0
+        ini = C0.inicio_semana(hoje)
+        placar = banco.jogos_placar_ler(q.ator)
+        rp = J.resumo_periodo(placar, ini)
+        if rp["n"]:
+            out["trade"] = {"retorno": rp["ret"], "bonus": rp["bonus"], "hoje": J.retorno_hoje(placar, time.strftime("%Y-%m-%d"))}
+    except Exception:
+        pass
+    return out
 
 
 @app.get("/home/cotacoes")

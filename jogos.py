@@ -246,6 +246,20 @@ def desempenho(doc) -> dict:
             "top5": {"vitorias": ult[0], "partidas": ult[1]} if ult else None}
 
 
+def retorno_hoje(doc, dia: str) -> float | None:
+    """Soma do retorno (% do capital) das partidas online de HOJE (dia = "AAAA-MM-DD"), pelo histórico do placar. None sem partida hoje."""
+    hs = [h for h in sanear(doc)[TRADE]["hist"] if str(h.get("em") or "")[:10] == dia and h.get("ret") is not None]
+    return round(sum(_num(h["ret"]) for h in hs), 3) if hs else None
+
+
+def resumo_periodo(doc, desde: str) -> dict:
+    """Partidas online do Trade desde `desde` ("AAAA-MM-DD", inclusive), pelo histórico do placar: quantas, soma do retorno (% do capital)
+    e média do bônus de linhas (só das partidas em que ele é conhecido). Sem partida: ret e bonus None."""
+    hs = [h for h in sanear(doc)[TRADE]["hist"] if str(h.get("em") or "")[:10] >= desde and h.get("ret") is not None]
+    bn = [_num(h["bonus"]) for h in hs if h.get("bonus") is not None]
+    return {"n": len(hs), "ret": round(sum(_num(h["ret"]) for h in hs), 3) if hs else None, "bonus": round(sum(bn) / len(bn), 1) if bn else None}
+
+
 def montar_ranking(jogo: str, linhas: list[dict], eu_email: str | None = None, base_pos: dict | None = None, metrica: str = "pts") -> dict:
     """Ranking de UM jogo a partir de [{email, dados}] (uma consulta). Ordena pela métrica do jogo; desempate pelo critério do jogo e
     depois pelo apelido. `base_pos` ({hash: posição}) dá a variação desde o início do dia. Entrega só apelido (nunca e-mail)."""

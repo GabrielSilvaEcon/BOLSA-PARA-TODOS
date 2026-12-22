@@ -518,7 +518,7 @@ Row(children: [
           constraints: const BoxConstraints(maxWidth: 120),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
             FittedBox(fit: BoxFit.scaleDown, child: Text(_valor(v), key: const Key('rk_meu_valor'), style: TextStyle(fontFamily: 'Baloo2', fontSize: 26, fontWeight: FontWeight.w900, color: _jogo == 'carteira' || (_jogo == 'trade' && _metrica != 'trofeus') ? (neg ? _verm : _verde) : _ouro))),
-            if (_jogo != 'carteira' && (_jogo == 'estudo' || _metrica == 'trofeus')) _hoje(eu),
+            if (_jogo != 'trade' || _metrica == 'trofeus' || _metrica == 'retorno') _hoje(eu),
             if (_jogo == 'trade' && _metrica == 'trofeus') Row(mainAxisSize: MainAxisSize.min, children: [const Text('troféus ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: _ouro)), _imgIcone('icone_trofeu', 16)]),
           ]),
         ),
@@ -550,10 +550,12 @@ Row(children: [
   Widget _hoje(Map x, {double tam = 12}) {
     final h = x['hoje'];
     if (h is! num || h == 0) return const SizedBox.shrink();
-    return Row(mainAxisSize: MainAxisSize.min, children: [
+    final pct = _jogo == 'carteira' || (_jogo == 'trade' && _metrica == 'retorno');
+    final txt = pct ? '${h.abs().toStringAsFixed(1).replaceAll('.', ',')}%' : _milhar(h.abs());
+    return FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
       Icon(h > 0 ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded, size: tam + 2, color: h > 0 ? _verde : _verm),
-      Text('${h > 0 ? '+' : '-'}${_milhar(h.abs())} hoje', key: const Key('rk_hoje'), style: TextStyle(fontSize: tam, fontWeight: FontWeight.w800, color: h > 0 ? _verde : _verm)),
-    ]);
+      Text('${h > 0 ? '+' : '-'}$txt hoje', key: const Key('rk_hoje'), style: TextStyle(fontSize: tam, fontWeight: FontWeight.w800, color: h > 0 ? _verde : _verm)),
+    ]));
   }
 
   String _milhar(num v) {
@@ -683,10 +685,13 @@ Row(children: [
           constraints: const BoxConstraints(maxWidth: 110),
           child: FittedBox(
             fit: BoxFit.scaleDown,
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Row(mainAxisSize: MainAxisSize.min, children: [
               Text(_valor(v) + (_jogo == 'trade' && _metrica == 'top5' && x['n'] != null ? '/${x['n']}' : ''), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: cor)),
               const SizedBox(width: 3),
               if (_jogo == 'carteira' && v is num) Icon(v < 0 ? Icons.arrow_drop_down_rounded : Icons.arrow_drop_up_rounded, size: 26, color: cor) else if (!colorido) _icone(t: 20),
+              ]),
+              if (eu) _hoje(x, tam: 11),
             ]),
           ),
         ),

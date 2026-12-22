@@ -25,6 +25,28 @@ class ResumoSemana extends StatefulWidget {
     return d > 0 ? '▲ $v a mais que na semana passada' : '▼ $v a menos que na semana passada';
   }
 
+  static String _pct(num v) => '${v >= 0 ? '+' : '-'}${v.abs().toStringAsFixed(1).replaceAll('.', ',')}%';
+  static String _int(num v) => '${v >= 0 ? '+' : '-'}${v.abs().round()}';
+
+  /// As linhas extras do resumo (as mesmas medidas do Ranking): [ícone, título, valor da semana, "hoje" ou null, cor do valor].
+  /// Só entra o que o servidor mandou; sem dado, a linha some.
+  static List<(String, String, String, String?, bool?)> extras(Map s) {
+    final out = <(String, String, String, String?, bool?)>[];
+    String? hoje(num? v, String Function(num) f) => v == null || v == 0 ? null : '${f(v)} hoje';
+    final t = s['trofeus'];
+    if (t is Map && t['semana'] is num) out.add(('🏆', 'Troféus${t['divisao'] != null ? ' · ${t['divisao']}' : ''}', _int(t['semana'] as num), hoje(t['hoje'] as num?, _int), (t['semana'] as num) >= 0));
+    final e = s['estudo'];
+    if (e is Map && e['semana'] is num && (e['semana'] as num) > 0) out.add(('📖', 'Estudo', '${(e['semana'] as num).round()} pontos', hoje(e['hoje'] as num?, _int), true));
+    final c = s['carteira'];
+    if (c is Map && c['semana'] is num) out.add(('💼', 'Carteira', _pct(c['semana'] as num), hoje(c['hoje'] as num?, _pct), (c['semana'] as num) >= 0));
+    final tr = s['trade'];
+    if (tr is Map && tr['retorno'] is num) {
+      out.add(('📈', 'Retorno no Trade', _pct(tr['retorno'] as num), hoje(tr['hoje'] as num?, _pct), (tr['retorno'] as num) >= 0));
+      if (tr['bonus'] is num) out.add(('📐', 'Bônus de linhas (média)', _pct(tr['bonus'] as num), null, (tr['bonus'] as num) >= 0));
+    }
+    return out;
+  }
+
   @override
   State<ResumoSemana> createState() => _ResumoSemanaState();
 }
@@ -88,8 +110,34 @@ class _ResumoSemanaState extends State<ResumoSemana> with SingleTickerProviderSt
             Text(comp, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: comp.startsWith('▲') ? const Color(0xFF39E07A) : (comp.startsWith('▼') ? const Color(0xFFFFB86B) : Colors.white70))),
           ],
         ],
+        ..._linhasExtras(),
       ]),
     );
+  }
+
+  List<Widget> _linhasExtras() {
+    final ex = ResumoSemana.extras(widget.semana);
+    if (ex.isEmpty) return const [];
+    const verde = Color(0xFF39E07A), verm = Color(0xFFFF5A6E);
+    return [
+      const SizedBox(height: 14),
+      const Divider(color: Color(0x33FFFFFF), height: 1),
+      const SizedBox(height: 8),
+      for (final (ic, titulo, valor, hj, bom) in ex)
+        Padding(
+          key: Key('semana_extra_$titulo'),
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(children: [
+            Text(ic, style: const TextStyle(fontSize: 18)),
+            const SizedBox(width: 10),
+            Expanded(child: Text(titulo, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white))),
+            Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text(valor, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: bom == false ? verm : verde)),
+              if (hj != null) Text(hj, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white60)),
+            ]),
+          ]),
+        ),
+    ];
   }
 
   Widget _item(String ic, String v, String t) => Expanded(

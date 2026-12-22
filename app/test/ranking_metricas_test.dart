@@ -14,8 +14,8 @@ void main() {
     final linha = {'pos': 1, 'nome': 'bia_t', 'usuario': 'bia_t', 'valor': 1500.5, 'eu': false, 'divisao': {'nome': 'Bronze'}, 'ativo': ''};
     final cli = MockClient((r) async {
       pedidos.add(r.url.toString());
-      final corpo = r.url.path == '/ranking/trade/tela'
-          ? {'nome': 'Trade Battle', 'total': 1, 'linhas': [linha], 'eu': {'pos': 42, 'nome': 'leo', 'valor': 1500.5, 'eu': true, 'divisao': {'nome': 'Ouro'}, 'hoje': 12, 'ativo': 'BTC', 'bonus': 12.0}, 'hora': '10:00',
+      final corpo = r.url.path.startsWith('/ranking/')
+          ? {'nome': 'Trade Battle', 'total': 1, 'linhas': [linha], 'eu': {'pos': 42, 'nome': 'leo', 'valor': 1500.5, 'eu': true, 'divisao': {'nome': 'Ouro'}, 'hoje': 12, 'ativo': 'BTC', 'bonus': 12.0, 'dd': -3.1, 'dias': 14}, 'hora': '10:00',
              'desempenho': {'partidas': 2, 'lucro': 600.0, 'ret_total': 6.0, 'ret_medio': 3.0, 'melhor': {'ret': 10.0, 'ativo': 'PETR4'}, 'pior': {'ret': -4.0, 'ativo': 'VALE3'}, 'top5': {'vitorias': 1, 'partidas': 2}}}
           : <String, dynamic>{};
       return http.Response(jsonEncode(corpo), 200, headers: {'content-type': 'application/json; charset=utf-8'});
@@ -44,6 +44,7 @@ void main() {
       expect(find.text('Aprender'), findsOneWidget);
       await t.tap(find.text('Carteira'));
       await t.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
+      expect(find.text('+12,0% hoje'), findsWidgets);                                // retorno do dia na Carteira (mesmo mock: hoje=12)
       expect(find.byKey(const Key('rk_temporada')), findsOneWidget);                 // etiqueta da temporada só na Carteira
       expect(find.text('Amigos'), findsNothing);                                      // e sem filtro de amigos
       expect(find.byKey(const Key('rk_metrica_melhor')), findsNothing);
