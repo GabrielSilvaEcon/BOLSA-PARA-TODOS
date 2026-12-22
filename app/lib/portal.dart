@@ -10,6 +10,7 @@ import 'api.dart';
 import 'ds.dart';
 import 'som.dart';
 import 'mesa/mesa_nativa.dart' show confrontoPartida;
+import 'mesa_trade.dart' show TrocaPlano;
 import 'perfil.dart' show imagemAvatar;
 
 /// A liga do jogador (a Home atualiza ao carregar). Define qual arena aparece na Home e no portal da batalha.
@@ -22,7 +23,7 @@ const dicasCarregando = [
   'Defina o stop antes de entrar: ele decide quanto você pode perder.',
   'Não persiga o preço. Se perdeu a entrada, espere o próximo sinal.',
   'Alvo pelo menos 2× maior que o stop deixa a conta a seu favor.',
-  'Suas cartas sobem de nível com cartas repetidas e dão bônus nas operações.',
+  'Juntou as cópias? Toque em EVOLUIR em Minha Mesa: a carta dá mais lucro.',
   'Nos últimos 30 s vem o leilão de fechamento: decida antes do sino!',
   'Candle de pavio longo mostra briga entre compradores e vendedores.',
   'Operar menos e melhor rende mais que operar toda hora.',
@@ -427,6 +428,7 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
                 ),
               ),
               const SizedBox(height: 12),
+              if (widget.rota == '/trade/fila') Padding(padding: const EdgeInsets.only(bottom: 12), child: TrocaPlano(api: widget.api)), // só o duelo rápido usa as cartas da mesa
               _botao('CANCELAR', () => Navigator.of(context).maybePop()),
             ],
           ],

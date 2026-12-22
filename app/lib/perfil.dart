@@ -10,6 +10,7 @@ import 'animacoes.dart';
 import 'api.dart';
 import 'aprender.dart' show GraficoEnfeite;
 import 'conta.dart';
+import 'emotes.dart' show emotesPartida, emoteGif;
 import 'navegacao.dart';
 import 'personagem/editor_personagem.dart';
 import 'personagem/personagem.dart';
@@ -248,6 +249,8 @@ class _PerfilTelaState extends State<PerfilTela> {
                       Entrada(ordem: 4, child: _recordes()),
                       const SizedBox(height: 10),
                       Entrada(ordem: 4, child: _conquistas(d)),
+                      const SizedBox(height: 10),
+                      Entrada(ordem: 5, child: _emotes()),
                       const SizedBox(height: 10),
                       Entrada(ordem: 5, child: _sobre(d)),
                       const SizedBox(height: 10),
@@ -614,6 +617,52 @@ class _PerfilTelaState extends State<PerfilTela> {
           Text(v, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: cor)),
           const Icon(Icons.chevron_right_rounded, color: Colors.white),
         ]),
+      );
+
+  /// Os emotes do duelo: toque para ver todos (só carrega as figuras quando abre).
+  Widget _emotes() => Pressionavel(
+        key: const Key('perfil_emotes'),
+        aoTocar: () => showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          backgroundColor: const Color(0xFF0A1838),
+          builder: (ctx) => Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text('EMOTES ${emotesPartida.length}/${emotesPartida.length}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFFFFE08A))),
+                const SizedBox(height: 4),
+                const Text('Mande no duelo pelo botão de emotes da mesa.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: _lilas)),
+                const SizedBox(height: 14),
+                GridView.count(
+                  crossAxisCount: 4,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 0.8,
+                  children: [
+                    for (final e in emotesPartida.entries)
+                      Column(key: Key('emote_${e.key}'), children: [
+                        Expanded(child: Image.asset(emoteGif(e.key), fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.emoji_emotions, color: Color(0xFFFFC93C)))),
+                        FittedBox(child: Text(e.value, style: const TextStyle(fontSize: 12, color: Colors.white))),
+                      ]),
+                  ],
+                ),
+              ]),
+            ),
+          ),
+        ),
+        child: _caixa(
+          child: Row(children: [
+            const Icon(Icons.emoji_emotions_rounded, color: Color(0xFFFFC93C), size: 28),
+            const SizedBox(width: 8),
+            const Expanded(child: Text('Meus emotes', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white))),
+            Text('${emotesPartida.length}/${emotesPartida.length}', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFFFE08A))),
+            const Icon(Icons.chevron_right_rounded, color: Colors.white70),
+          ]),
+        ),
       );
 
   Widget _conquistas(Map d) {

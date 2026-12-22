@@ -312,6 +312,11 @@ class IlustracaoSetup extends CustomPainter {
   /// Velas com brilho em volta (estilo novo das cartas).
   final bool brilhoVelas;
 
+  /// Os mesmos dados servem aos gráficos da mesa (grafico_carta.dart).
+  static List<List<double>>? velasDe(String id) => _v[id];
+  static (int, int, String, (double, String)?, bool)? padraoDe(String id) => _padrao[id];
+  static (List<(String, List<double>)>, (String, List<double>, List<double>, bool)?, int, String, bool, (double, String)?)? indicadorDe(String id) => _ind[id];
+
   // vela = (abertura, máxima, mínima, fechamento) numa escala de 0 a 100
   static const _v = <String, List<List<double>>>{
     'engolfo_alta': [[72, 74, 64, 66], [66, 68, 57, 59], [59, 61, 49, 51], [51, 53, 43, 45], [46, 48, 36, 38], [40, 41, 34, 35], [33, 56, 31, 54], [54, 66, 52, 63], [63, 74, 61, 72]],

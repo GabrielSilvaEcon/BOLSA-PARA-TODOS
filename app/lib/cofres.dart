@@ -9,7 +9,8 @@ import 'ds.dart';
 import 'efeitos_home.dart' show Efeitos;
 import 'moedas_voando.dart';
 import 'navegacao.dart' show saldoMudou;
-import 'setups.dart' show revelarFragmentos, revelarSetup, escolherSetups;
+import 'navegacao.dart' show abrirAba;
+import 'setups.dart' show revelarFragmentos, revelarSetup;
 import 'som.dart';
 
 /// Cofres: o "baú" do jogo com cara de bolsa. Os mesmos prêmios de antes (baú diário e baús de progresso do servidor:
@@ -406,7 +407,7 @@ Future<void> abrirCofre(BuildContext context, Api api, {int? indice, String rari
   final frag = r['fragmentos'], setup = r['setup'];
   if (frag is Map) await revelarFragmentos(context, frag);
   if (setup is Map && context.mounted) {
-    await revelarSetup(context, setup.cast<String, dynamic>(), titulo: '🔓 SETUP LIBERADO!', abrirMeusSetups: () => escolherSetups(context, api));
+    await revelarSetup(context, setup.cast<String, dynamic>(), titulo: '🔓 CARTA LIBERADA!', abrirMesa: () => abrirAba(5));
   }
 }
 
