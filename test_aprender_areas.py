@@ -132,3 +132,13 @@ def test_fase5_cpro_r_e_cpro_i_sem_misturar():
         pos = Counter(e["correta"] for lid in ids for e in J.LICAO_POR_ID[lid]["exercicios"] if e["tipo"] in ("escolha", "completar"))
         assert len(pos) >= 3                                                           # resposta certa não fica sempre no mesmo lugar
     assert not any(c["em_breve"] for c in AA.certificacoes({}))
+
+
+def test_resumo_traz_a_proxima_licao_da_area():
+    r = {a["id"]: a for a in AA.resumo_areas({}, [])}
+    prox = next(l for u in AA.mapa_area({}, "trading") for l in u["licoes"] if l["estado"] == "proxima")
+    assert r["trading"]["proxima"] == prox["titulo"] and r["certificacoes"]["proxima"] is None
+    r = {a["id"]: a for a in AA.resumo_areas({prox["id"]: {}}, [])}
+    assert r["trading"]["proxima"] not in (None, prox["titulo"]) and r["trading"]["feitas"] == 1
+    tudo = {l: {} for l in AA.licoes_da_area("economizar")}
+    assert next(a for a in AA.resumo_areas(tudo, []) if a["id"] == "economizar")["proxima"] is None

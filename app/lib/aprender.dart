@@ -13,17 +13,10 @@ import 'procurar.dart';
 import 'recordes.dart';
 import 'som.dart';
 
-/// Aprender (a Jornada do app antigo: jornada.py e jornada_player.py): trilha de unidades com lições curtas no estilo Duolingo.
+/// Aprender (a Jornada do app antigo: jornada.py e jornada_player.py): trilha de unidades com lições curtas no estilo Duolingo. A tela de
+/// entrada (o carrossel de mundos) fica em aprender_mundos.dart; aqui estão a trilha de cada mundo, a aula e a lição.
 /// Nada fica trancado; o erro volta ao fim da fila (sem vidas) e vai para a revisão. XP só por estudar.
 /// Quem corrige e paga XP e TickerCoins é sempre o servidor; o app só mostra a pergunta e manda a resposta.
-class AprenderTela extends StatefulWidget {
-  const AprenderTela({super.key, required this.api});
-  final Api api;
-
-  @override
-  State<AprenderTela> createState() => _AprenderTelaState();
-}
-
 const _lilas = Color(0xFFD4E2F7);
 
 Color _hex(Object? h, [Color p = const Color(0xFF6CA3FF)]) {
@@ -32,266 +25,13 @@ Color _hex(Object? h, [Color p = const Color(0xFF6CA3FF)]) {
   return v == null ? p : Color(0xFF000000 | v);
 }
 
-class _AprenderTelaState extends State<AprenderTela> {
-  Map<String, dynamic>? _d;
-  String? _erro;
-
-  @override
-  void initState() {
-    super.initState();
-    _carregar();
-  }
-
-  Future<void> _carregar() async {
-    try {
-      final r = await widget.api.get('/aprender');
-      if (mounted) {
-        setState(() {
-          _d = r;
-          _erro = null;
-        });
-      }
-    } catch (e) {
-      if (mounted) setState(() => _erro = e.toString());
-    }
-  }
-
-  Future<void> _entrar(Map a) async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => AreaTela(api: widget.api, area: '${a['id']}', titulo: '${a['titulo']}')));
-    _carregar();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final d = _d;
-    final areas = ((d?['areas'] as List?) ?? const []).cast<Map>();
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        RefreshIndicator(
-          onRefresh: _carregar,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(10, 10, 10, 30),
-                children: [
-                  if (d == null && _erro == null) const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator())),
-                  if (d == null && _erro != null) Text(_erro!, style: const TextStyle(color: Colors.white)),
-                  if (d != null) ...[
-                    Entrada(ordem: 0, child: LayoutBuilder(builder: (ctx, c) => _cena(d, c.maxWidth))),
-                    const SizedBox(height: 12),
-                    LayoutBuilder(builder: (ctx, c) {
-                      final col = c.maxWidth >= 600 ? 3 : 2;
-                      final w = (c.maxWidth - 10 * (col - 1)) / col;
-                      return Wrap(spacing: 10, runSpacing: 10, children: [
-                        for (final (i, a) in areas.indexed) SizedBox(width: w, child: Entrada(ordem: 1 + i, child: TourAlvo(id: 'area_${a['id']}', child: _CardArea(a: a, aoTocar: () => _entrar(a))))),
-                      ]);
-                    }),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// Topo no visual da referência: a lousa com o gráfico ao fundo, o touro professor apontando,
-  /// o painel "Sua Jornada" à direita e a faixa "Escolha o seu caminho" (a faixa azul da própria arte da lousa).
-  Widget _cena(Map d, double w) {
-    const aspLousa = 1857 / 783, aspTouro = 803 / 696;
-    final hLousa = w / aspLousa;
-    final h = w * 0.86;
-    final topoLousa = h - hLousa;
-    final topoFaixa = topoLousa + hLousa * 0.71, altFaixa = hLousa * 0.22;
-    final hTouro = topoFaixa - 2;
-    return SizedBox(
-      height: h,
-      child: Stack(clipBehavior: Clip.none, children: [
-        Positioned(left: 0, right: 0, top: topoLousa, height: hLousa, child: Image.asset('assets/aprender/topo_lousa.webp', fit: BoxFit.fill)),
-        Positioned(left: -w * 0.04, top: 0, height: hTouro, width: hTouro * aspTouro, child: Image.asset('assets/aprender/touro_prof.webp', fit: BoxFit.contain, alignment: Alignment.bottomLeft)),
-        Positioned(right: w * 0.02, top: h * 0.05, width: w * 0.48, child: _painelJornada(d)),
-        Positioned(
-          left: w * 0.25,
-          width: w * 0.62,
-          top: topoFaixa,
-          height: altFaixa,
-          child: Row(children: [
-            Container(
-              width: altFaixa * 0.72,
-              height: altFaixa * 0.72,
-              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0xFFFFE07A), Color(0xFFF2B84B)])),
-              child: Icon(Icons.explore_rounded, color: const Color(0xFF13234F), size: altFaixa * 0.55),
-            ),
-            const SizedBox(width: 8),
-            const Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text('Escolha o seu caminho', style: TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, color: Colors.white, shadows: [Shadow(color: Colors.black54, offset: Offset(0, 2), blurRadius: 3)])),
-              ),
-            ),
-          ]),
-        ),
-      ]),
-    );
-  }
-
-  Widget _painelJornada(Map d) {
-    final r = (d['resumo'] as Map?) ?? const {};
-    final meta = ((r['meta_dia'] as num?) ?? 20).toDouble(), hoje = ((r['xp_hoje'] as num?) ?? 0).toDouble();
-    final of = (r['ofensiva'] as num?)?.toInt() ?? 0;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-      decoration: ShapeDecoration(
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF0102454), Color(0xF0081536)]),
-        shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Color(0xFF2E8BFF), width: 1.6)),
-        shadows: const [BoxShadow(color: Color(0x662E8BFF), blurRadius: 12)],
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        const FittedBox(fit: BoxFit.scaleDown, child: Text('Sua Jornada', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white))),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            r['meta_atingida'] == true ? 'Meta do dia batida! 🎉' : 'Meta do dia: ${hoje.round()}/${meta.round()} XP',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: r['meta_atingida'] == true ? const Color(0xFF3DDC84) : _lilas),
-          ),
-        ),
-        const SizedBox(height: 6),
-        TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: (hoje / meta).clamp(0.0, 1.0)),
-          duration: const Duration(milliseconds: 1100),
-          curve: Curves.easeOutCubic,
-          builder: (ctx, v, _) => ClipRRect(
-            borderRadius: BorderRadius.circular(999),
-            child: LinearProgressIndicator(value: v, minHeight: 10, backgroundColor: const Color(0x334B82D6), color: const Color(0xFF3DDC84)),
-          ),
-        ),
-        const SizedBox(height: 7),
-        Row(children: [
-          _chip(Icons.local_fire_department_rounded, '$of ${of == 1 ? 'dia' : 'dias'}', const Color(0xFFFF8A3D)),
-          const SizedBox(width: 4),
-          _chip(Icons.star_rounded, '${r['xp'] ?? 0} XP', const Color(0xFFFFC93C)),
-          const SizedBox(width: 4),
-          _chip(Icons.bolt_rounded, '${r['licoes_feitas'] ?? 0} lições', const Color(0xFF3DDC84)),
-        ]),
-      ]),
-    );
-  }
-
-  Widget _chip(IconData ic, String t, Color c) => Flexible(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            color: c.withValues(alpha: 0.16),
-            border: Border.all(color: c.withValues(alpha: 0.7)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(ic, size: 14, color: c),
-              const SizedBox(width: 3),
-              Flexible(
-                child: FittedBox(fit: BoxFit.scaleDown, child: Text(
-                  t,
-                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: c),
-                )),
-              ),
-            ],
-          ),
-        ),
-      );
-}
-
-/// Card de uma área na tela inicial do Aprender: arte, ícone grande, nome, descrição, progresso e avisos.
-class _CardArea extends StatelessWidget {
-  const _CardArea({required this.a, required this.aoTocar});
-  final Map a;
-  final VoidCallback aoTocar;
-
-  @override
-  Widget build(BuildContext context) {
-    final cor = _hex(a['cor']);
-    final feitas = (a['feitas'] as num?)?.toInt() ?? 0, total = (a['total'] as num?)?.toInt() ?? 0;
-    final erros = (a['erros'] as num?)?.toInt() ?? 0;
-    final breve = a['em_breve'] == true;
-    return Pressionavel(
-      aoTocar: aoTocar,
-      child: Container(
-        height: 186,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(cor, const Color(0xFF0B1A47), 0.45)!, const Color(0xFF070F2E)]),
-          border: Border.all(color: Color.lerp(cor, Colors.white, 0.15)!, width: 2.4),
-          // arte própria da área (a mesma do fundo dentro da área), ocupando o cartão todo
-          image: DecorationImage(image: AssetImage('assets/aprender/areas/${a['id']}.webp'), fit: BoxFit.cover, opacity: 0.6, onError: (_, __) {}),
-          boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.75), blurRadius: 18, spreadRadius: 1), const BoxShadow(color: Color(0x99000814), offset: Offset(0, 4), blurRadius: 6)],
-        ),
-        child: Stack(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(
-                width: 58,
-                height: 58,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(colors: [Color.lerp(cor, Colors.white, 0.35)!, cor]),
-                  border: Border.all(color: Colors.white, width: 2),
-                  boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.7), blurRadius: 12)],
-                ),
-                child: Text('${a['icone']}', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 29)),
-              ),
-              const SizedBox(height: 8),
-              Text('${a['titulo']}',
-                  maxLines: 2,
-                  style: const TextStyle(fontSize: 17, height: 1.1, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Colors.black54, offset: Offset(0, 1), blurRadius: 2)])),
-              const SizedBox(height: 2),
-              Expanded(child: Text('${a['descricao']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, height: 1.2, color: Colors.white, shadows: [Shadow(color: Colors.black87, blurRadius: 3)]))),
-              if (breve)
-                const Text('Em breve', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: Color(0xFFF2B84B)))
-              else ...[
-                Row(children: [
-                  Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(999),
-                      child: LinearProgressIndicator(value: total == 0 ? 0 : feitas / total, minHeight: 7, backgroundColor: const Color(0x55000814), color: cor),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text('$feitas/$total', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Colors.white)),
-                ]),
-              ],
-            ]),
-          ),
-          if (erros > 0)
-            Positioned(
-              right: 8,
-              top: 8,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), color: const Color(0xFFFF8A3D), border: Border.all(color: Colors.white, width: 1.4)),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.local_fire_department_rounded, size: 14, color: Colors.white), const SizedBox(width: 2), Text('$erros', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.white))]),
-              ),
-            ),
-          if (!breve && total > 0 && feitas == total) const Positioned(right: 8, top: 8, child: Text('🏅', style: TextStyle(fontFamily: 'Baloo2', fontSize: 26))),
-        ]),
-      ),
-    );
-  }
-}
-
 /// Tela de uma área (um "mundo" do Aprender): as trilhas daquela área, com voltar para o Aprender.
 /// Em Certificações, primeiro a lista de certificações; cada certificação abre as suas trilhas e o seu simulado.
 class AreaTela extends StatefulWidget {
-  const AreaTela({super.key, required this.api, required this.area, required this.titulo, this.cert});
+  const AreaTela({super.key, required this.api, required this.area, required this.titulo, this.cert, this.comecar = false});
   final Api api;
   final String area, titulo;
+  final bool comecar; // veio do botão CONTINUAR: já abre a próxima lição (ou a revisão que estiver esperando)
   final String? cert;
 
   @override
@@ -306,7 +46,7 @@ class _AreaTelaState extends State<AreaTela> {
   void initState() {
     super.initState();
     Tour.evento('tela_area_${widget.area}');
-    _carregar();
+    _carregar().then((_) => _comecarProxima());
   }
 
   Future<void> _carregar() async {
@@ -320,6 +60,22 @@ class _AreaTelaState extends State<AreaTela> {
       }
     } catch (e) {
       if (mounted) setState(() => _erro = e.toString());
+    }
+  }
+
+  void _comecarProxima() {
+    if (!widget.comecar || !mounted || _d == null || Tour.passo.value != null) return; // no tour, a pessoa toca na lição
+    if (_revisaoPendente) {
+      _abrir(_idRevisao);
+      return;
+    }
+    for (final u in ((_d?['mapa'] as List?) ?? const []).cast<Map>()) {
+      for (final l in ((u['licoes'] as List?) ?? const []).cast<Map>()) {
+        if (l['estado'] == 'proxima') {
+          _abrir('${l['id']}');
+          return;
+        }
+      }
     }
   }
 

@@ -83,6 +83,7 @@ flutter:
     - assets/planos/
     - assets/aprender/
     - assets/aprender/areas/
+    - assets/aprender/mundos/
     - assets/cards/
     - assets/ranking/
     - assets/cla/

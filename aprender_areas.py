@@ -123,7 +123,9 @@ def resumo_areas(feitas: dict, erros: list[str]) -> list[dict]:
         else:
             ids = licoes_da_area(a["id"])
         ex = [e for e in erros if J.EX_POR_ID.get(e, {}).get("licao") in ids]
-        out.append({**a, "feitas": sum(1 for lid in ids if lid in feitas), "total": len(ids), "erros": len(ex), "em_breve": not ids})
+        out.append({**a, "feitas": sum(1 for lid in ids if lid in feitas), "total": len(ids), "erros": len(ex), "em_breve": not ids,
+                    "proxima": next((J.LICAO_POR_ID[l]["titulo"] for u in unidades_da_area(a["id"]) for l in u["licoes"] if l not in feitas), None)
+                    if a["id"] != "certificacoes" else None})        # em Certificações a pessoa escolhe a prova antes
     return out
 
 
