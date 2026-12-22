@@ -298,7 +298,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
     final difDia = serie.length >= 2 ? serie.last - serie[serie.length - 2] : null;
     final cor = _corPct(varDia);
     return Stack(key: const Key('cart_patrimonio'), children: [
-      Positioned.fill(child: Image.asset('assets/carteira/moldura_patrimonio.webp', fit: BoxFit.fill, centerSlice: const Rect.fromLTRB(100, 100, 1100, 409), scale: 4.6, filterQuality: FilterQuality.medium)),
+      Positioned.fill(child: Image.asset('assets/carteira/moldura_patrimonio.webp', fit: BoxFit.fill, centerSlice: const Rect.fromLTRB(100 / 4.6, 100 / 4.6, 1100 / 4.6, 409 / 4.6), scale: 4.6, filterQuality: FilterQuality.medium)),
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
       child: Row(children: [

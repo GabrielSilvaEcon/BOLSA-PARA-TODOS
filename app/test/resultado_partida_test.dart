@@ -133,7 +133,7 @@ void main() {
       testWidgets('tela única ${e.$3} (${tela.width.toInt()}x${tela.height.toInt()}): tudo à vista rolando e sem estourar', (t) async {
         final r = ResultadoPartida.de(_fim(meu: e.$1, rival: e.$2, trofeus: {..._tr, 'resultado': e.$3}), _tela());
         await _mostra(t, r, tela);
-        await _ve(t, ['+T\$ 1.250,00', 'TROFÉUS E LIGA', 'Bronze', 'SUAS OPERAÇÕES', '6 operações · 4 acertos · 1 erro', 'Ver replay']);
+        await _ve(t, ['TROFÉUS E LIGA', 'Bronze', 'SUAS OPERAÇÕES', '6 operações · 4 acertos · 1 erro', 'Ver replay']);
         expect(t.widget<Text>(find.byKey(const Key('resultado_placar'))).textSpan!.toPlainText(), '${ResultadoPartida.moeda(e.$1)}  ×  ${ResultadoPartida.moeda(e.$2)}');   // placar real: lucro dos dois
         expect(find.byKey(const Key('resultado_continuar')), findsOneWidget);                       // o botão fica sempre à vista
         expect(find.byKey(const Key('resultado_motivos')), findsOneWidget);                         // o Mentor
@@ -211,11 +211,19 @@ void main() {
           'nivel': 'iniciante',
           'licoes': {'iniciante': 'Stop é o cinto de segurança do trade.', 'intermediario': 'Lição intermediária.', 'avancado': 'Lição avançada.'},
           'desafio': 'Na próxima partida, toda operação nasce com stop.',
+          'notas': [{'nome': 'Momento da entrada', 'valor': 60}, {'nome': 'Gestão de risco', 'valor': 30}, {'nome': 'Disciplina', 'valor': 70}],
         },
       };
       SharedPreferences.setMockInitialValues({});
       final r = ResultadoPartida.de(fim, _tela());
       await _mostra(t, r, tela, fim: fim);
+      final notas = find.byKey(const Key('mentor_notas'));                 // só as notas, grandes, ocupando o card (sem a frase do placar)
+      for (final x in ['60', '30', '70', 'Disciplina']) {
+        expect(find.descendant(of: notas, matching: find.text(x)), findsOneWidget);
+      }
+      expect(find.descendant(of: find.byKey(const Key('resultado_motivos')), matching: find.textContaining('placar')), findsNothing);
+      expect(t.getSize(notas).height > t.getSize(find.byKey(const Key('resultado_motivos'))).height * 0.75, isTrue);
+      expect(find.byKey(const Key('resultado_lucro')), findsNothing);      // o saldo aparece só no placar, junto com o do adversário
       await _mentor(t);
       await _ve(t, ['MENTOR TICKERHUNTERS', 'DIAGNÓSTICO DA PARTIDA', 'PRINCIPAL PONTO DE ATENÇÃO', 'Operação sem stop', 'LIÇÃO DO MENTOR', 'DESAFIO PARA A PRÓXIMA PARTIDA',
         'Na próxima partida, toda operação nasce com stop.', 'Ver aula completa']);
@@ -286,10 +294,8 @@ void main() {
       await abre(t, 'vitoria');
       await t.pump(const Duration(milliseconds: 50));
       await t.pump(const Duration(milliseconds: 300));
-      expect(find.text('+T\$ 1.250,00'), findsNothing, reason: 'ainda subindo');
       expect(find.text('160 🏆'), findsNothing, reason: 'os troféus sobem de onde estavam antes da partida (130)');
       await t.pump(const Duration(seconds: 3));
-      expect(find.text('+T\$ 1.250,00'), findsOneWidget);
       expect(find.text('160 🏆'), findsOneWidget);
       await _abre(t, find.text('Bronze'));
       await _ve(t, ['🏆 160  (+30)']);
@@ -309,7 +315,6 @@ void main() {
     testWidgets('com as animações desligadas no aparelho: tudo pronto na hora e sem confete', (t) async {
       await abre(t, 'vitoria', semAnimacao: true);
       await t.pump();
-      expect(find.text('+T\$ 1.250,00'), findsOneWidget);
       expect(find.text('160 🏆'), findsOneWidget);
       await _abre(t, find.text('Bronze'));
       await _ve(t, ['🏆 160  (+30)']);

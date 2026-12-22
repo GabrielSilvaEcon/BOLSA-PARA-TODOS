@@ -1,3 +1,4 @@
+import 'dart:math' show min;
 import 'som.dart';
 import 'package:flutter/material.dart';
 
@@ -552,22 +553,17 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
       key: key,
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 34, 18, 16),
-      decoration: BoxDecoration(image: DecorationImage(image: AssetImage('assets/resultado/$arq.webp'), centerSlice: corte, scale: 2, fit: BoxFit.fill)),
+      decoration: BoxDecoration(image: DecorationImage(image: AssetImage('assets/resultado/$arq.webp'), centerSlice: Rect.fromLTRB(corte.left / 2, corte.top / 2, corte.right / 2, corte.bottom / 2), scale: 2, fit: BoxFit.fill)),
       child: filho,
     );
     return Stack(children: [
       aoTocar == null ? c : GestureDetector(behavior: HitTestBehavior.opaque, onTap: aoTocar, child: c),
-      Positioned(top: 0, left: 0, right: 0, height: 28, child: IgnorePointer(child: Center(child: Text(aba, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Color(0xFFFFF1C2), shadows: [Shadow(color: Colors.black54, blurRadius: 2)]))))),
+      Positioned(top: 0, left: 0, right: 0, height: 28, child: IgnorePointer(child: Center(child: FractionallySizedBox(widthFactor: 0.3, child: FittedBox(fit: BoxFit.scaleDown, child: Text(aba, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Color(0xFFFFF1C2), shadows: [Shadow(color: Colors.black54, blurRadius: 2)]))))))),
     ]);
   }
 
   Widget _blocoPlacar() {
-    final lucro = r.pnl ?? r.bruto;
-    final cl = (lucro ?? 0) < 0 ? _vermelho : _verde;
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (ctx, _) => Column(mainAxisSize: MainAxisSize.min, children: [
-        LayoutBuilder(builder: (ctx, cs) {
+    return LayoutBuilder(builder: (ctx, cs) {
           final w = cs.maxWidth, h = w * 295 / 900, d = w * 0.152;
           Widget av(double cx, Object? img) => Positioned(left: w * cx - d / 2, top: h * 0.47 - d / 2, width: d, height: d, child: ClipOval(child: imagemAvatar(img)));
           Widget nome(double cx, String t) => Positioned(left: w * (cx - 0.1), width: w * 0.2, top: h * 0.86 - 11, height: 22, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text(t, maxLines: 1, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14, shadows: [Shadow(color: Colors.black87, blurRadius: 3)])))));
@@ -589,14 +585,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
               ),
             ]),
           );
-        }),
-        FittedBox(
-          child: Text(lucro == null ? '—' : ResultadoPartida.moeda(lucro * _fase(0.0, 0.6)),
-              key: const Key('resultado_lucro'),
-              style: TextStyle(fontFamily: 'Baloo2', fontSize: 34, height: 1.1, fontWeight: FontWeight.w900, color: cl, shadows: [Shadow(color: cl.withValues(alpha: 0.7), blurRadius: 14)])),
-        ),
-      ]),
-    );
+        });
   }
 
   /// Placar real do duelo: o seu lucro contra o do adversário em T$ (o mesmo número que decide quem venceu), cada um na cor de quem está na frente.
@@ -767,7 +756,6 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
 
   Widget _blocoMentor(BuildContext context, VoidCallback? abrir, Map? mentor) {
     final notas = ((mentor?['notas'] as List?) ?? const []).whereType<Map>().where((n) => n['valor'] is num).take(3).toList();
-    final dica = r.motivos.isNotEmpty ? r.motivos.first : r.subtitulo;
     return GestureDetector(
       key: const Key('resultado_motivos'),
       onTap: abrir,
@@ -782,20 +770,11 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
             Positioned(
               left: w * 0.30,
               right: w * 0.05,
-              top: h * 0.12,
-              bottom: h * 0.10,
-              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: const Color(0x66294A7A), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFF4D6FA3))),
-                  child: Text(dica, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, height: 1.15, color: Colors.white)),
-                ),
-                if (notas.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  FittedBox(key: const Key('mentor_notas'), fit: BoxFit.scaleDown, child: Row(children: [for (final n in notas) _nota(n)])),
-                ],
-              ]),
+              top: h * 0.10,
+              bottom: h * 0.11,
+              child: notas.isEmpty
+                  ? Center(child: Text(abrir == null ? 'Faça uma operação para o Mentor avaliar' : 'Toque para ver a análise', textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white70)))
+                  : Row(key: const Key('mentor_notas'), children: [for (final n in notas) Expanded(child: _nota(n))]),
             ),
           ]),
         );
@@ -803,25 +782,33 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
     );
   }
 
-  /// Uma nota do Mentor: anel com o número e o nome ao lado (verde 70+, amarelo 40+, vermelho abaixo).
+  /// Uma nota do Mentor: anel grande com o número e o nome embaixo (verde 70+, amarelo 40+, vermelho abaixo). Ocupa a altura toda do card.
   Widget _nota(Map n) {
     final v = (n['valor'] as num).round();
     final cor = v >= 70 ? const Color(0xFF3DDC7A) : (v >= 40 ? const Color(0xFFFFC93C) : const Color(0xFFFF5A6E));
-    return Padding(
-      padding: const EdgeInsets.only(right: 10),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
+    return LayoutBuilder(builder: (_, c) {
+      final alt = c.maxHeight, nome = alt * 0.30, d = min(alt - nome - 3, c.maxWidth * 0.9), traco = d * 0.105;
+      return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         SizedBox(
-          width: 34,
-          height: 34,
+          width: d,
+          height: d,
           child: Stack(alignment: Alignment.center, children: [
-            CircularProgressIndicator(value: (v / 100).clamp(0.0, 1.0), strokeWidth: 3.5, color: cor, backgroundColor: Colors.white12),
-            Text('$v', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.white)),
+            SizedBox.square(dimension: d - traco, child: CircularProgressIndicator(value: (v / 100).clamp(0.0, 1.0), strokeWidth: traco, strokeCap: StrokeCap.round, color: cor, backgroundColor: Colors.white12)),
+            Text('$v', textScaler: TextScaler.noScaling, style: TextStyle(fontFamily: 'Baloo2', fontSize: d * 0.42, height: 1, fontWeight: FontWeight.w900, color: Colors.white)),
           ]),
         ),
-        const SizedBox(width: 5),
-        SizedBox(width: 58, child: Text('${n['nome']}', maxLines: 2, style: const TextStyle(fontSize: 11, height: 1.1, color: Colors.white70))),
-      ]),
-    );
+        const SizedBox(height: 3),
+        SizedBox(
+          height: nome,
+          width: c.maxWidth,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.topCenter,
+            child: SizedBox(width: 74, child: Text('${n['nome']}', maxLines: 2, textAlign: TextAlign.center, textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 11.5, height: 1.1, fontWeight: FontWeight.w700, color: Color(0xFFD5DEF0)))),
+          ),
+        ),
+      ]);
+    });
   }
 
   Widget _imgBotao(String arq, Widget filho, VoidCallback? f, {double altura = 54, Key? key}) => GestureDetector(
@@ -1105,7 +1092,7 @@ class Moldura extends StatelessWidget {
         decoration: BoxDecoration(
           image: DecorationImage(
             image: AssetImage(roxa ? 'assets/resultado/moldura_roxa.webp' : 'assets/resultado/moldura_azul.webp'),
-            centerSlice: roxa ? const Rect.fromLTRB(150, 150, 830, 1252) : const Rect.fromLTRB(150, 150, 797, 1228),
+            centerSlice: roxa ? const Rect.fromLTRB(150 / 3.2, 150 / 3.2, 830 / 3.2, 1252 / 3.2) : const Rect.fromLTRB(150 / 3.2, 150 / 3.2, 797 / 3.2, 1228 / 3.2), // em pontos da tela (pixels da arte / escala)
             scale: 3.2,
           ),
         ),
@@ -1135,8 +1122,8 @@ class MolduraMentor extends StatelessWidget {
             Positioned(
               left: w * 0.355,
               right: w * 0.05,
-              top: h * 0.14,
-              bottom: h * 0.14,
+              top: h * 0.10,
+              bottom: h * 0.11,
               child: Align(alignment: Alignment.centerLeft, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: SizedBox(width: w * 0.595, child: child))),
             ),
           ]);
