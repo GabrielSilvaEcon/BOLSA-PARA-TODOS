@@ -40,7 +40,7 @@ String tipoDeNotificacao({String? titulo, String? importancia}) {
     ('temporada', ['temporada']),
     ('aprender', ['aula', 'aprender']),
     ('dica', ['dica']),
-    ('alvo', [' alvo ']),
+    ('alvo', [' alvo ', ' na sua resistencia ', ' no seu suporte ']),
     ('stop', [' stop ']),
     ('relatorio', ['relatorio']),
     ('lucro', ['lucro', 'retorno']),

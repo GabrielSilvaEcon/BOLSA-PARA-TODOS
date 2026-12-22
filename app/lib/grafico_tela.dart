@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -59,6 +60,10 @@ class _GraficoTelaState extends State<GraficoTela> {
 
   @override
   void dispose() {
+    if (_espera?.isActive ?? false) {
+      _espera!.cancel();
+      _enviarLinhas(); // saiu da tela logo depois de desenhar
+    }
     for (final q in _quadros.values) {
       q.dispose();
     }
@@ -77,6 +82,9 @@ class _GraficoTelaState extends State<GraficoTela> {
     } catch (_) {
       _guardadas = {};
     }
+    try {
+      _avisar = (await SharedPreferences.getInstance()).getBool('aviso_${widget.codigo}') ?? true;
+    } catch (_) {}
     if (mounted) setState(_montarLinhas);
   }
 
@@ -97,11 +105,52 @@ class _GraficoTelaState extends State<GraficoTela> {
     _quadro.linhas = ls;
   }
 
+  // ---- aviso no sino quando o preço chegar num suporte ou resistência que a pessoa marcou (de qualquer período)
+  bool _avisar = true;
+  Timer? _espera;
+
+  void _mandarLinhas() {
+    _espera?.cancel();
+    _espera = Timer(const Duration(milliseconds: 900), _enviarLinhas); // junta os ajustes seguidos num envio só
+  }
+
+  Future<void> _enviarLinhas() async {
+    _espera = null;
+    final ls = [
+      if (_avisar)
+        for (final p in (_guardadas ?? const {}).values.whereType<List>())
+          for (final l in p.whereType<List>())
+            if (l.length == 5 && l[0] != TipoLinha.tendencia.name) {'tipo': l[0], 'preco': l[2]}
+    ];
+    try {
+      final r = await widget.api.post('${widget.caminho}/linhas', {'linhas': ls});
+      if (!mounted || r['vigiando'] is! int || r['vigiando'] == 0) return;
+      final sp = await SharedPreferences.getInstance();
+      if (sp.getBool('aviso_linha_explicado') ?? false) return;
+      await sp.setBool('aviso_linha_explicado', true);
+      if (mounted) _dizer('🔔 Quando o preço chegar na sua linha, o aviso aparece no sino do app.');
+    } catch (_) {} // sem internet ou servidor antigo: as linhas continuam no aparelho e vão no próximo desenho
+  }
+
+  void _dizer(String t) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(t)));
+
+  Future<void> _trocarAviso() async {
+    setState(() => _avisar = !_avisar);
+    _dizer(_avisar ? '🔔 Aviso ligado para ${widget.codigo}: suporte e resistência.' : 'Aviso desligado para ${widget.codigo}.');
+    _mandarLinhas();
+    try {
+      await (await SharedPreferences.getInstance()).setBool('aviso_${widget.codigo}', _avisar);
+    } catch (_) {}
+  }
+
   Future<void> _guardarLinhas() async {
     final v = _series[_p];
     if (v == null) return;
     String t(double i) => v[i.round().clamp(0, v.length - 1)].t;
     (_guardadas ??= {})[_p] = [for (final l in _quadro.linhas) [l.tipo.name, t(l.i1), l.p1, t(l.i2), l.p2]];
+    _mandarLinhas();
     try {
       await (await SharedPreferences.getInstance()).setString(_chave, jsonEncode(_guardadas));
     } catch (_) {} // sem espaço no aparelho: as linhas valem só até sair da tela
@@ -173,6 +222,7 @@ class _GraficoTelaState extends State<GraficoTela> {
               ('IFR', 'Compara a força das altas e das quedas nas últimas 14 velas, de 0 a 100. A faixa vai de 30 a 70.'),
               ('Bollinger', 'Duas bandas em volta da média de 20 velas. Abrem quando o preço oscila mais e fecham quando oscila menos.'),
               ('Suporte e resistência', 'Preços em que a queda ou a alta já parou outras vezes. É você quem marca.'),
+              ('Aviso no sino', 'Com o sino ligado, o app avisa quando o preço chegar num suporte ou resistência que você marcou. Linha de tendência não tem aviso.'),
               ('Tendência', 'Linha que liga fundos cada vez mais altos ou topos cada vez mais baixos.'),
             ]) ...[
               SizedBox(height: m(26)),
@@ -459,6 +509,22 @@ class _GraficoTelaState extends State<GraficoTela> {
           Expanded(
             child: Text(_ferramenta == null ? '' : _ferramenta == TipoLinha.tendencia ? 'arraste de um ponto ao outro' : 'toque no preço ou arraste',
                 textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis, style: m.tf(27, gOuro)),
+          ),
+          SizedBox(width: m(16)),
+          Semantics(
+            button: true,
+            toggled: _avisar,
+            label: 'Avisar quando o preço chegar nas minhas linhas',
+            child: Pressionavel(
+              aoTocar: _trocarAviso,
+              child: Container(
+                key: const Key('graf_aviso'),
+                width: m(76),
+                height: m(60),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(m(18)), color: _avisar ? const Color(0xFF4A4030) : gBotao, border: Border.all(color: _avisar ? gOuro : gBorda, width: 1.3)),
+                child: Icon(_avisar ? Icons.notifications_active_rounded : Icons.notifications_off_rounded, color: _avisar ? gOuro : gTexto, size: m(40)),
+              ),
+            ),
           ),
         ]),
         SizedBox(height: m(14)),

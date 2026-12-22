@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'api.dart';
 import 'cla/cla_api.dart' show chaveOp;
 import 'cla/cla_tema.dart';
+import 'grafico_tela.dart' show rotaGrafico;
 import 'notif_icones.dart';
 
 /// Mensagens (o sino): conversas com amigos, avisos do clã e os alertas do sistema numa caixa só, com "Escrever".
@@ -73,6 +74,8 @@ class _MensagensTelaState extends State<MensagensTela> {
   }
 
   Future<void> _lerAlerta(Map<String, dynamic> n) async {
+    final g = n['grafico'];
+    if (g is Map) Navigator.of(context).push(rotaGrafico(widget.api, caminho: '${g['caminho']}', codigo: '${g['codigo']}', moeda: '${g['moeda']}'));
     if (n['lida'] == true || n['id'] == null) return;
     try {
       await widget.api.post('/alertas/lidas', {'ids': ['${n['id']}']});

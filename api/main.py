@@ -659,8 +659,9 @@ def _sem_repetidos(itens: list[dict]) -> list[dict]:
 
 
 def _alerta_item(n: dict) -> dict:
+    g = (n.get("dados") or {}).get("grafico")                 # aviso de linha do Gráfico: tocar nele abre o gráfico do ativo
     return {"id": n.get("id"), "titulo": n.get("titulo") or "", "texto": n.get("texto") or "", "quando": str(n.get("quando") or ""),
-            "lida": bool(n.get("lida")), "importancia": n.get("importancia") or "", "ativo": n.get("ativo") or ""}
+            "lida": bool(n.get("lida")), "importancia": n.get("importancia") or "", "ativo": n.get("ativo") or "", **({"grafico": g} if g else {})}
 
 
 @app.post("/alertas/lidas")
@@ -3910,6 +3911,103 @@ def mercado_cripto_historico(gid: str, periodo: str = "1a", q: Quem = Depends(qu
     p = periodo if periodo in MA.PERIODOS_CRIPTO else "1a"
     serie = _merc_cache(f"hist:{g}:{p}", 60 if MA.PERIODOS_CRIPTO[p][2] else 300, lambda: MA.historico_cripto(sim, p)) or []
     return {"periodo": p, "serie": serie, "variacao": MA.variacao_periodo(serie)}
+
+
+# ---- aviso das linhas que a pessoa desenhou no Gráfico (ver linhas_aviso.py)
+class LinhaIn(BaseModel):
+    tipo: str
+    preco: float
+
+
+class LinhasIn(BaseModel):
+    linhas: list[LinhaIn] = []          # vazia = parar de avisar sobre este ativo
+
+
+def _linhas_ativo(tipo: str, tk: str) -> dict:
+    """Confere o ativo da rota e devolve {caminho, codigo, moeda}."""
+    if tipo == "acao":
+        t = _merc_tk(tk)
+    elif tipo == "fundo":
+        t = _merc_fundo(tk)
+    elif tipo == "cripto":
+        t, sim = _merc_cripto(tk)
+        return {"caminho": f"/mercado/cripto/{t}", "codigo": sim, "moeda": "US$"}
+    else:
+        raise HTTPException(404, "Ativo não encontrado.")
+    return {"caminho": f"/mercado/{tipo}/{t}", "codigo": t, "moeda": "R$"}
+
+
+def _linhas_serie(caminho: str, periodo: str) -> list[dict]:
+    """As mesmas velas (e o mesmo cache) que a tela Gráfico usa."""
+    import mercado_api as MA
+    _, _, tipo, tk = caminho.split("/")
+    if tipo == "cripto":
+        g, sim = _merc_cripto(tk)
+        if periodo == "1a":
+            return _merc_cache(f"hist:{g}:dias", 300, lambda: MA.historico_cripto(sim, "1a", juntar=False)) or []
+        return _merc_cache(f"hist:{g}:{periodo}", 60, lambda: MA.historico_cripto(sim, periodo)) or []
+    return _merc_cache(f"hist:{tk}:{periodo}", 120 if MA.PERIODOS[periodo][2] else 900, lambda: MA.historico(tk, periodo)) or []
+
+
+def _linhas_velas(caminho: str, desde: str) -> list[dict]:
+    """Velas desde `desde`: as de hoje e, só se a linha for mais antiga, as da semana e as do ano."""
+    import linhas_aviso as LA
+    series: list[list[dict]] = []
+    for p in ("1d", "1s", "1a"):
+        series.append(_linhas_serie(caminho, p))
+        v = LA.juntar(*series)
+        if v and v[0]["t"] <= desde:
+            break
+    return LA.juntar(*series)
+
+
+@app.post("/mercado/{tipo}/{tk}/linhas")
+def mercado_linhas(tipo: str, tk: str, body: LinhasIn, q: Quem = Depends(quem)) -> dict:
+    """Guarda os suportes e resistências que a pessoa marcou neste ativo, para avisar quando o preço chegar neles."""
+    import linhas_aviso as LA
+    ativo = _linhas_ativo(tipo, tk)
+    linhas = LA.linhas_validas([x.model_dump() for x in body.linhas])
+    serie = _linhas_serie(ativo["caminho"], "1d") if linhas else []
+    doc = LA.guardar(banco.sis_estado_ler(q.email, LA.CHAVE), ativo, linhas, _agora_brt().strftime("%Y-%m-%dT%H:%M"), serie[-1]["c"] if serie else None)
+    try:
+        banco.sis_estado_gravar(q.email, LA.CHAVE, doc)
+    except Exception as e:
+        _erro(e)
+    return {"ok": True, "vigiando": len(linhas)}
+
+
+@app.post("/mercado/linhas/conferir")
+def mercado_linhas_conferir(q: Quem = Depends(quem)) -> dict:
+    """O app chama ao abrir e a cada 5 min: o preço chegou em alguma linha desde que ela foi feita? Cada linha avisa uma vez só."""
+    import linhas_aviso as LA
+    doc = banco.sis_estado_ler(q.email, LA.CHAVE)
+    achados = {}
+    for a in doc.get("itens") or []:
+        vivas = [l for l in a["linhas"] if not l.get("tocou")]
+        if not vivas:
+            continue
+        try:
+            velas = _linhas_velas(a["caminho"], min(l["desde"] for l in vivas))
+        except HTTPException:                                  # ativo que saiu do Mercado
+            continue
+        for l in vivas:
+            t = LA.toque(velas, l)
+            if t:
+                achados[(a["caminho"], l["tipo"], l["preco"], l["desde"])] = (a, l, t)
+    novos = []
+    if achados:
+        for a, l, t in achados.values():
+            n = LA.notificacao(a, l, t)
+            if banco.notif_inserir(q.ator, n):                 # a chave única impede aviso repetido se duas conferências correrem juntas
+                novos.append({"titulo": n["titulo"], "grafico": n["dados"]["grafico"]})
+        doc = banco.sis_estado_ler(q.email, LA.CHAVE)          # relê: a pessoa pode ter mexido nas linhas enquanto as cotações vinham
+        for a in doc.get("itens") or []:
+            for l in a["linhas"]:
+                x = achados.get((a["caminho"], l["tipo"], l["preco"], l["desde"]))
+                if x:
+                    l["tocou"] = x[2]
+        banco.sis_estado_gravar(q.email, LA.CHAVE, doc)
+    return {"novos": novos}
 
 
 @app.get("/treino/grafico")

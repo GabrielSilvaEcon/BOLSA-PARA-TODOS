@@ -35,6 +35,14 @@ Map exercicio() {
 class _Api extends Api {
   _Api(this.pedidos) : super(tokenAtual: () => null);
   final List<String> pedidos;
+  final List<Object?> enviados = [];
+  @override
+  Future<Map<String, dynamic>> post(String c, [Map<String, dynamic>? corpo]) async {
+    pedidos.add(c);
+    enviados.add(corpo?['linhas']);
+    return {'ok': true, 'vigiando': (corpo?['linhas'] as List?)?.length ?? 0};
+  }
+
   @override
   Future<Map<String, dynamic>> get(String c) async {
     pedidos.add(c);
@@ -175,6 +183,34 @@ void main() {
     await abrir(t, GraficoTela(api: _Api([]), caminho: '/mercado/cripto/bitcoin', codigo: 'BTC', moeda: 'US\$'), tela: const Size(320, 568));
     expect(t.takeException(), isNull);
     await abrir(t, TreinoGraficoTela(api: _Api([])), tela: const Size(320, 568));
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Gráfico: suporte e resistência vão para o aviso; tendência não; o sino desliga', (t) async {
+    final api = _Api([]);
+    await abrir(t, GraficoTela(api: api, caminho: '/mercado/acao/PETR4', codigo: 'PETR4'));
+    Future<void> toque(String k) async {
+      await t.ensureVisible(find.byKey(Key(k)));
+      await t.tap(find.byKey(Key(k)));
+      await t.pump(const Duration(milliseconds: 300));
+    }
+
+    await toque('graf_tendencia');
+    final a = t.getRect(find.byType(GraficoAnalise));
+    await t.dragFrom(a.topLeft + const Offset(40, 90), const Offset(120, -40));
+    await toque('graf_suporte');
+    await t.tapAt(a.topLeft + Offset(80, a.height * .6));
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(quadro(t).linhas.length, 2);
+    expect(api.pedidos.where((p) => p.endsWith('/linhas')), ['/mercado/acao/PETR4/linhas']); // ajustes seguidos: um envio só
+    expect((api.enviados.last as List).single['tipo'], 'suporte');
+    expect(find.textContaining('o aviso aparece no sino'), findsOneWidget);
+    await toque('graf_aviso');
+    await t.pump(const Duration(seconds: 1));
+    expect(api.enviados.last, isEmpty);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 5));
     expect(t.takeException(), isNull);
   });
 }
