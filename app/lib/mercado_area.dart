@@ -7,6 +7,9 @@ import 'mercado.dart';
 /// Sub-aba pedida de fora (ex.: botão Mercado da Home abre direto na Análise): 0 Carteira, 1 Análise.
 final mercadoSubAba = ValueNotifier<int?>(null);
 
+/// true com a sub-aba Carteira aberta: ela tem cabeçalho próprio, então o geral do app some.
+final mercadoNaCarteira = ValueNotifier<bool>(true);
+
 /// Área MERCADO (menu de baixo): o "modo investidor" num lugar só, com duas abas no topo:
 /// Carteira (a corretora simulada) e Análise (ações, FIIs, Tesouro e cripto). As telas são as mesmas de antes;
 /// cada uma só é montada na primeira vez que é aberta e depois fica guardada (não recarrega ao trocar).
@@ -49,6 +52,8 @@ class _MercadoAreaState extends State<MercadoArea> {
       _sub = i;
       _abertas.add(i);
     });
+    // depois do quadro: este aviso pode chegar no meio da montagem da tela
+    WidgetsBinding.instance.addPostFrameCallback((_) => mercadoNaCarteira.value = i == 0);
   }
 
   Widget _chip(int i, String rotulo, IconData icone) {
@@ -81,7 +86,7 @@ class _MercadoAreaState extends State<MercadoArea> {
   Widget build(BuildContext context) {
     return ColoredBox(
       color: const Color(0xFF0A1430),
-      child: Column(children: [
+      child: SafeArea(bottom: false, child: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
           child: Row(children: [
@@ -92,11 +97,11 @@ class _MercadoAreaState extends State<MercadoArea> {
         ),
         Expanded(
           child: IndexedStack(index: _sub, children: [
-            _abertas.contains(0) ? CarteiraTela(api: widget.api) : const SizedBox.shrink(),
+            _abertas.contains(0) ? CarteiraTela(api: widget.api, cabecalho: true) : const SizedBox.shrink(),
             _abertas.contains(1) ? MercadoTela(api: widget.api) : const SizedBox.shrink(),
           ]),
         ),
-      ]),
+      ])),
     );
   }
 }

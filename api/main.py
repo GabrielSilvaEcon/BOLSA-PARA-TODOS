@@ -459,6 +459,16 @@ def _carteira_periodos(est: dict, q: "Quem") -> dict:
             out["queda_maxima"] = round(C.queda_maxima(est) * 100, 2)
     except Exception:
         pass
+    try:                                                   # temporada = o mês, com a mesma lista da aba Ranking
+        import competicao as C
+        import ranking_parcial as RP
+        ap = str(C.sanear_perfil(banco.comp_ordens_ler(q.ator)).get("apelido") or "")
+        mes = RP.escolher(banco.comp_publico_ler("comp_ranking") or {})[0].get("mes") or []
+        eu = next((x for x in mes if ap and x.get("apelido") == ap), None)
+        if eu:
+            out["temporada"] = {"pos": eu["pos"], "ret": round(float(eu.get("ret") or 0) * 100, 2)}
+    except Exception:
+        pass
     try:
         out["saldo_trade"] = TCA.saldo_trade(q.email)
     except Exception:

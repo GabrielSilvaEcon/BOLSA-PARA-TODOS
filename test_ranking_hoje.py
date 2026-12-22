@@ -77,8 +77,12 @@ def test_carteira_traz_semana_total_e_queda_maxima(monkeypatch):
     est = {"v": 1, "cap": 1000.0, "hist": [{"d": "2026-12-14", "p": 1000.0, "a": 0.0}, {"d": "2026-12-15", "p": 900.0, "a": 0.0},
                                            {"d": "2026-12-16", "p": 1100.0, "a": 0.0}]}
     monkeypatch.setattr(M.TCA, "saldo_trade", lambda email: 777.0)
-    class Q: email = "a@b.c"
+    monkeypatch.setattr(M.banco, "comp_ordens_ler", lambda a: {"apelido": "eu_mesmo", "aceite": True})
+    monkeypatch.setattr(M.banco, "comp_publico_ler", lambda k: {"listas": {"geral": [{"pos": 9, "apelido": "eu_mesmo", "ret": 0.5}],
+                                                                           "mes": [{"pos": 2, "apelido": "eu_mesmo", "ret": 0.034}]}})
+    class Q: email = "a@b.c"; ator = None
     r = M._carteira_periodos(est, Q())
     assert r["saldo_trade"] == 777.0 and r["retorno_total"] == round(C.retorno_total(est) * 100, 2)
+    assert r["temporada"] == {"pos": 2, "ret": 3.4}                                   # a do mês, não a geral
     assert r["queda_maxima"] < 0 and "var_semana" in r
     assert M._carteira_periodos({}, Q())["saldo_trade"] == 777.0                      # sem histórico: só o saldo

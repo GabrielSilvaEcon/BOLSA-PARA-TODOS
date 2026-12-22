@@ -33,6 +33,9 @@ const _itens = <(String, String, IconData)>[
 /// Pedido de troca de aba vindo de dentro de uma tela (ex.: "Jogar agora" da Home abre a aba Jogos).
 final abaPedida = ValueNotifier<int?>(null);
 
+/// Uma tela com cabeçalho próprio (Carteira) pede para abrir o Meu Perfil: some 1.
+final perfilPedido = ValueNotifier<int>(0);
+
 /// Abre a aba [i] (0 Início, 1 Análise antiga (use abrirMercado), 6 Mercado (Carteira + Análise), 2 Aprender, 3 Ranking, 4 Loja, 5 Coleção).
 void abrirAba(int i) => abaPedida.value = i;
 
@@ -65,13 +68,19 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
 
   /// Quantas telas estão empilhadas na aba Início: na tela inicial (só 1), o cabeçalho some e a arte vai de ponta a ponta.
   late final _pilhaInicio = _Pilha(_redesenhar);
-  bool get _semCabecalho => _aba == 0 && _pilhaInicio.n <= 1;
+  late final _pilhaMercado = _Pilha(_redesenhar);
+  bool get _homeInicial => _aba == 0 && _pilhaInicio.n <= 1;
+
+  /// Telas com cabeçalho próprio: a Home e a Carteira (aba Mercado, na sub-aba Carteira).
+  bool get _semCabecalho => _homeInicial || (_aba == 6 && _pilhaMercado.n <= 1 && mercadoNaCarteira.value);
 
   @override
   void initState() {
     super.initState();
     abaPedida.addListener(_trocarPedida);
     modoJogo.addListener(_redesenhar);
+    mercadoNaCarteira.addListener(_redesenhar);
+    perfilPedido.addListener(_abrirPerfil);
     conferirVersaoSempre(); // aviso de APK novo (só no app instalado)
     Tour.iniciar(widget.api); // tour guiado do primeiro acesso (só se ainda não foi feito nem pulado)
     Musica.iniciar(); // trilha ambiente: começa ao entrar no jogo
@@ -111,6 +120,8 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
   void dispose() {
     abaPedida.removeListener(_trocarPedida);
     modoJogo.removeListener(_redesenhar);
+    mercadoNaCarteira.removeListener(_redesenhar);
+    perfilPedido.removeListener(_abrirPerfil);
     _entrada.dispose();
     super.dispose();
   }
@@ -185,7 +196,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
       },
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        extendBody: _semCabecalho, // na tela da arena, o céu continua por trás do menu de baixo
+        extendBody: _homeInicial, // na tela da arena, o céu continua por trás do menu de baixo
         body: Column(
           children: [
             if (modoJogo.value == 0 && !_semCabecalho) SafeArea(bottom: false, child: Cabecalho(api: widget.api, abrirAlertas: _abrirAlertas, abrirPerfil: _abrirPerfil)),
@@ -223,7 +234,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
                         enabled: i == _aba,
                         child: Navigator(
                           key: _chaves[i],
-                          observers: [if (i == 0) _pilhaInicio],
+                          observers: [if (i == 0) _pilhaInicio, if (i == 6) _pilhaMercado],
                           // a tela raiz da aba não desenha fundo próprio: o fundo da tela inteira aparece contínuo até atrás do menu
                           onGenerateRoute: (_) => PageRouteBuilder(pageBuilder: (c1, a1, a2) => _raiz(i)),
                         ),
