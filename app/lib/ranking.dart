@@ -16,11 +16,15 @@ import 'procurar.dart';
 /// Ticker por troféus da temporada; Carteira pelo retorno da temporada. Sempre geral: o ranking dos amigos fica na tela Amigos.
 /// Troféus e números do Trade só mudam em partidas online.
 class RankingTela extends StatefulWidget {
-  const RankingTela({super.key, required this.api, this.unico});
+  const RankingTela({super.key, required this.api, this.unico, this.amigos = false});
   final Api api;
 
   /// Abre só um ranking, sem as abas e com o botão de voltar (o Torneio, que mora na tela inicial).
   final String? unico;
+
+  /// Só você e seus amigos: é a aba Ranking da tela Amigos (sem o topo e o título, que são da aba Ranking do menu).
+  final bool amigos;
+  bool get _doMenu => unico == null && !amigos;
 
   @override
   State<RankingTela> createState() => _RankingTelaState();
@@ -69,12 +73,12 @@ class _RankingTelaState extends State<RankingTela> {
   void initState() {
     super.initState();
     if (widget.unico != null) _jogo = widget.unico!;
-    final p = widget.unico != null ? null : rankingPedido.value;
+    final p = widget._doMenu ? rankingPedido.value : null;
     if (p != null) {
       _jogo = p;
       rankingPedido.value = null;
     }
-    if (widget.unico == null) {
+    if (widget._doMenu) {
       rankingPedido.addListener(_pedido);
       saldoMudou.addListener(_lerCabecalho);
       _lerCabecalho();
@@ -103,7 +107,7 @@ class _RankingTelaState extends State<RankingTela> {
     });
     try {
       final rs = await Future.wait([
-        widget.api.get(_jogo == 'desafio' ? '/desafio/ranking?filtro=geral' : '/ranking/$_jogo/tela?filtro=geral&periodo=$_periodo&metrica=${_jogo == 'ticker' ? 'vitorias' : _metrica}'),
+        widget.api.get(_jogo == 'desafio' ? '/desafio/ranking?filtro=geral' : '/ranking/$_jogo/tela?filtro=${widget.amigos ? 'amigos' : 'geral'}&periodo=$_periodo&metrica=${_jogo == 'ticker' ? 'vitorias' : _metrica}'),
         if (_t == null) widget.api.get('/trofeus'),
       ]);
       if (_jogo == 'torneio') _tor = await widget.api.get('/torneio');
@@ -181,7 +185,7 @@ class _RankingTelaState extends State<RankingTela> {
             decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0D1B3E), Color(0xFF0A1230), Color(0xFF080E26)])),
           ),
           Column(children: [
-            if (widget.unico == null) _topo(),
+            if (widget._doMenu) _topo(),
             Expanded(
               child: RefreshIndicator(
                 onRefresh: _carregar,
@@ -197,9 +201,8 @@ class _RankingTelaState extends State<RankingTela> {
                             const Text('Torneio de fim de semana', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white)),
                           ]),
                         if (widget.unico == null) ...[
-                          _barraXp(),
-                          _titulo(),
-                          SizedBox(height: _p(34)),
+                          if (widget._doMenu) ...[_barraXp(), _titulo()],
+                          SizedBox(height: _p(widget._doMenu ? 34 : 20)),
                           Entrada(ordem: 0, child: _seletor()),
                           SizedBox(height: _p(12)),
                         ],
@@ -222,7 +225,9 @@ class _RankingTelaState extends State<RankingTela> {
                         else if (_falhou && _d == null)
                           _vazio('O ranking não carregou agora. Tente de novo em instantes.')
                         else if (total == 0) ...[
-                          _vazio(_jogo == 'torneio'
+                          _vazio(widget.amigos
+                              ? 'Nem você nem seus amigos apareceram neste ranking ainda.'
+                              : _jogo == 'torneio'
                               ? 'Ninguém pontuou no torneio deste fim de semana ainda. Inscreva-se e jogue online!'
                               : _jogo == 'semana'
                                   ? 'Adicione amigos para disputar a semana com eles.'
