@@ -73,11 +73,12 @@ def fim_do_dia(agora: datetime | None = None) -> datetime:
 
 # ------------------------------------------------------------------ configuração (administrador altera; nada de preço fixo no código)
 CFG_PADRAO = {
+    # estudo não paga TC (ver recompensar_sessao)
     "recompensas": {
-        "licao": {"rotulo": "Concluir uma lição pela primeira vez", "valor": 5, "ativo": True},
-        "licao_perfeita": {"rotulo": "Lição sem nenhum erro (primeira vez)", "valor": 2, "ativo": True},
-        "revisao": {"rotulo": "Concluir uma revisão de erros (1 por dia)", "valor": 1, "ativo": True},
-        "conquista": {"rotulo": "Desbloquear uma conquista da Jornada", "valor": 10, "ativo": True},
+        "licao": {"rotulo": "Concluir uma lição pela primeira vez", "valor": 5, "ativo": False},
+        "licao_perfeita": {"rotulo": "Lição sem nenhum erro (primeira vez)", "valor": 2, "ativo": False},
+        "revisao": {"rotulo": "Concluir uma revisão de erros (1 por dia)", "valor": 1, "ativo": False},
+        "conquista": {"rotulo": "Desbloquear uma conquista da Jornada", "valor": 10, "ativo": False},
         "desafio": {"rotulo": "Concluir um desafio educativo", "valor": 8, "ativo": True},
     },
     "limite_diario_ganhos": 40,                 # teto de TC por dia vindos de atividades (anúncios têm limite próprio)
@@ -529,32 +530,8 @@ def abrir_bau(conta_id: str, el: dict, agora: datetime | None = None) -> dict:
 
 
 def recompensar_sessao(conta_id: str, resultado: dict, conquistas_novas: list | None = None, agora: datetime | None = None) -> list[dict]:
-    """Aplica as regras ao resultado de uma sessão da Jornada (o dict de `jornada.concluir_sessao`). Nunca levanta erro."""
-    out = []
-    try:
-        if not resultado or not resultado.get("ok"):
-            return out
-        agora = _agora(agora)
-        if resultado.get("revisao"):
-            x = recompensar(conta_id, "revisao", (agora - timedelta(hours=3)).strftime("%Y-%m-%d"), agora=agora)
-            return [x] if x else out
-        lic = resultado.get("licao")
-        if lic:
-            for ev, cond in (("licao", True), ("licao_perfeita", bool(resultado.get("perfeita")))):
-                if cond:
-                    x = recompensar(conta_id, ev, lic, agora=agora)
-                    if x:
-                        out.append(x)
-        for c in conquistas_novas or []:
-            x = recompensar(conta_id, "conquista", str(c), f"Conquista: {c}", agora=agora)
-            if x:
-                out.append(x)
-    except Exception as e:
-        try:
-            banco.registrar_erro("tickercoins.recompensar", e)
-        except Exception:
-            pass
-    return out
+    """Estudar não paga TickerCoins (só XP): TC é moeda paga. Fica aqui, e não na configuração, para nenhum ajuste salvo religar sem querer."""
+    return []
 
 
 # ------------------------------------------------------------------ anúncios recompensados (estrutura pronta; sem provedor = indisponível)

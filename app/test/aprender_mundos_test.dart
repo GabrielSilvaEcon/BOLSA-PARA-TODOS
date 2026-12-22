@@ -148,7 +148,7 @@ void main() {
     expect(find.byKey(const Key('mapa_depois')), findsNothing); // uma trilha só
     await t.tap(find.byKey(const Key('licao_a4')));
     await passar(t);
-    expect(find.text('Começar lição'), findsOneWidget);
+    expect(find.text('COMEÇAR LIÇÃO'), findsOneWidget);
     await t.tapAt(const Offset(20, 60));
     await passar(t);
     await t.tap(find.byKey(const Key('mapa_jogar')));

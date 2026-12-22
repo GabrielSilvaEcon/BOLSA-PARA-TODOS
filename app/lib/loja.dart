@@ -334,7 +334,7 @@ class _LojaTelaState extends State<LojaTela> {
       _secao('Como ganhar mais', Icons.lightbulb_rounded, _verde),
       const SizedBox(height: 8),
       _cartao(
-        child: const Text('Conclua lições na Jornada, jogue partidas online e abra o cofre diário. Cada conquista rende Ticker Coins.', style: TextStyle(fontSize: 14, color: _lila, height: 1.35)),
+        child: const Text('Cumpra as missões da carteira, vá bem no desafio do dia e suba nos torneios e nas temporadas.', style: TextStyle(fontSize: 14, color: _lila, height: 1.35)),
       ),
     ];
   }
@@ -744,7 +744,7 @@ class _ConfirmaCompra extends StatelessWidget {
             if (falta)
               const Padding(
                 padding: EdgeInsets.only(top: 6),
-                child: Text('Saldo insuficiente. Ganhe mais TC na Jornada ou no cofre diário.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFFF8FA3))),
+                child: Text('Saldo insuficiente. Ganhe mais TC nas missões da carteira, no desafio do dia e nos torneios.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFFF8FA3))),
               ),
             const SizedBox(height: 12),
             SizedBox(

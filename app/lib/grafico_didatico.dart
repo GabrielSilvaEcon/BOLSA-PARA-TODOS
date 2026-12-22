@@ -7,22 +7,22 @@ import 'package:flutter/material.dart';
 /// linhas: [{y, rotulo?, cor: suporte | resistencia | neutra}]
 /// pontos: [{i, y, rotulo, lado: esq | dir | acima | abaixo}]
 class GraficoDidatico extends StatelessWidget {
-  const GraficoDidatico({super.key, required this.spec, this.altura = 210});
+  const GraficoDidatico({super.key, required this.spec, this.altura = 210, this.u = 0.36});
   final Map<String, dynamic> spec;
   final double altura;
+  final double u; // tamanho de 1 ponto da arte (1125 de largura)
 
-  static const _fundo = Color(0xFF0B1A47);
-  static const _borda = Color(0xFF2B4F9E);
+  static const _fundo = Color(0xFF14223B);
+  static const _borda = Color(0xFF273F6E);
 
   @override
   Widget build(BuildContext context) {
     final legenda = '${spec['legenda'] ?? ''}';
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(32 * u),
         color: _fundo,
-        border: Border.all(color: _borda, width: 1.6),
+        border: Border.all(color: _borda, width: 5 * u),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(
@@ -49,8 +49,8 @@ class _PintorGrafico extends CustomPainter {
   final Map<String, dynamic> spec;
   final TextStyle base;
 
-  static const _verde = Color(0xFF2DD4A0);
-  static const _vermelho = Color(0xFFFF5A7A);
+  static const _verde = Color(0xFF2BA873);
+  static const _vermelho = Color(0xFFE2484A);
   static const _amarelo = Color(0xFFFFD66B);
   static const _azul = Color(0xFF5BE0FF);
 
@@ -93,10 +93,23 @@ class _PintorGrafico extends CustomPainter {
     maxY += folga;
 
     const ml = 14.0, mr = 14.0, mt = 14.0, mb = 14.0;
-    final w = size.width - ml - mr, h = size.height - mt - mb;
+    // com etiqueta nas linhas, os candles começam depois dela só quando ela taparia algum
+    var recuo = 0.0;
+    final h = size.height - mt - mb, livre = size.width - ml - mr;
+    for (final ln in linhas.where((l) => l['rotulo'] != null)) {
+      final tp = TextPainter(text: TextSpan(text: '${ln['rotulo']}', style: base.copyWith(fontSize: 11.5, fontWeight: FontWeight.w700)), textDirection: TextDirection.ltr)..layout();
+      final larg = tp.width + 14, folgaY = (maxY - minY) * 13 / h, ly = _n(ln['y']);
+      for (final (i, d) in dados.indexed) {
+        if (livre / dados.length * i > larg) break;
+        final (hi, lo) = velas ? (_n((d as List)[1]), _n(d[2])) : (_n(d), _n(d));
+        if (lo < ly + folgaY && hi > ly - folgaY && larg > recuo) recuo = larg;
+      }
+    }
+    recuo = recuo.clamp(0.0, size.width * 0.34);
+    final w = size.width - ml - mr - recuo;
     double y(double v) => mt + h * (1 - (v - minY) / (maxY - minY));
     final slot = w / dados.length;
-    double x(num i) => ml + slot * (i + 0.5);
+    double x(num i) => ml + recuo + slot * (i + 0.5);
 
     // grade leve
     final grade = Paint()..color = const Color(0x1AFFFFFF)..strokeWidth = 1;
@@ -115,15 +128,15 @@ class _PintorGrafico extends CustomPainter {
       }
     }
 
-    final corpoW = (slot * 0.56).clamp(6.0, 44.0);
+    final corpoW = (slot * 0.62).clamp(4.0, 44.0);
     if (velas) {
       for (final (i, d) in dados.indexed) {
         final o = _n((d as List)[0]), hi = _n(d[1]), lo = _n(d[2]), c = _n(d[3]);
         final cor = c >= o ? _verde : _vermelho;
         final cx = x(i);
-        canvas.drawLine(Offset(cx, y(hi)), Offset(cx, y(lo)), Paint()..color = cor..strokeWidth = 2.2..strokeCap = StrokeCap.round);
+        canvas.drawLine(Offset(cx, y(hi)), Offset(cx, y(lo)), Paint()..color = cor..strokeWidth = (corpoW * 0.22).clamp(1.3, 2.2));
         final topo = y(o > c ? o : c), base = y(o > c ? c : o);
-        final corpo = RRect.fromRectAndRadius(Rect.fromLTRB(cx - corpoW / 2, topo, cx + corpoW / 2, (base - topo) < 3 ? topo + 3 : base), const Radius.circular(3));
+        final corpo = RRect.fromRectAndRadius(Rect.fromLTRB(cx - corpoW / 2, topo, cx + corpoW / 2, (base - topo) < 3 ? topo + 3 : base), Radius.circular((corpoW * 0.12).clamp(0.6, 3)));
         canvas.drawRRect(corpo, Paint()..color = cor);
       }
     } else {
@@ -138,20 +151,21 @@ class _PintorGrafico extends CustomPainter {
       }
     }
 
-    // rótulos das linhas por cima dos candles: no canto esquerdo, o suporte embaixo da linha e o resto em cima
+    // etiqueta colorida na ponta esquerda de cada linha
     for (final ln in linhas) {
       final r = ln['rotulo'];
       if (r == null) continue;
-      final abaixo = '${ln['cor']}' == 'suporte';
-      final yy = y(_n(ln['y']));
-      _texto(canvas, '$r', Offset(ml + 2, abaixo ? yy + 4 : yy - 4), _cor(ln['cor']), ancora: abaixo ? _Ancora.inicioAbaixo : _Ancora.inicioAcima, negrito: true, fundo: true);
+      final tp = TextPainter(text: TextSpan(text: '$r', style: base.copyWith(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white)), textDirection: TextDirection.ltr)..layout();
+      final cx = Rect.fromLTWH(ml - 4, y(_n(ln['y'])) - tp.height / 2 - 3, tp.width + 12, tp.height + 6);
+      canvas.drawRRect(RRect.fromRectAndRadius(cx, const Radius.circular(4)), Paint()..color = '${ln['cor']}' == 'suporte' || '${ln['cor']}' == 'resistencia' ? _cor(ln['cor']) : const Color(0xFF9A7326));
+      tp.paint(canvas, cx.topLeft + const Offset(6, 3));
     }
 
     // pontos rotulados por cima de tudo
     for (final p in pontos) {
       final c = Offset(x(_n(p['i'])), y(_n(p['y'])));
       canvas.drawCircle(c, 5, Paint()..color = Colors.white);
-      canvas.drawCircle(c, 5, Paint()..color = const Color(0xFF0B1A47)..style = PaintingStyle.stroke..strokeWidth = 1.6);
+      canvas.drawCircle(c, 5, Paint()..color = const Color(0xFF14223B)..style = PaintingStyle.stroke..strokeWidth = 1.6);
       final r = '${p['rotulo']}';
       final folga = velas ? corpoW / 2 + 9 : 9.0; // nos candles, o rótulo lateral sai do corpo
       switch ('${p['lado']}') {
@@ -177,8 +191,6 @@ class _PintorGrafico extends CustomPainter {
       _Ancora.inicioCentro => Offset(o.dx, o.dy - tp.height / 2),
       _Ancora.centroAbaixo => Offset(o.dx - tp.width / 2, o.dy),
       _Ancora.centroAcima => Offset(o.dx - tp.width / 2, o.dy - tp.height),
-      _Ancora.inicioAcima => Offset(o.dx, o.dy - tp.height),
-      _Ancora.inicioAbaixo => Offset(o.dx, o.dy),
     };
     if (fundo) {
       // etiqueta com fundo escuro: continua legível quando passa por cima de um candle
@@ -191,4 +203,4 @@ class _PintorGrafico extends CustomPainter {
   bool shouldRepaint(covariant _PintorGrafico old) => old.spec != spec || old.base != base;
 }
 
-enum _Ancora { fimCentro, inicioCentro, centroAbaixo, centroAcima, inicioAcima, inicioAbaixo }
+enum _Ancora { fimCentro, inicioCentro, centroAbaixo, centroAcima }

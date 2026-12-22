@@ -196,7 +196,7 @@ class _EventosTelaState extends State<EventosTela> {
         padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
         decoration: _caixa(_ouro, 'cofre'),
         child: rs.isEmpty
-            ? const Padding(padding: EdgeInsets.all(10), child: Text('Você ainda não ganhou TickerCoins. Estude e jogue para ganhar!', style: TextStyle(color: Colors.white)))
+            ? const Padding(padding: EdgeInsets.all(10), child: Text('Você ainda não ganhou TickerCoins. Missões, desafios e torneios rendem TC!', style: TextStyle(color: Colors.white)))
             : Column(children: [
                 for (final r in rs) _linha(Icons.toll_rounded, _ouro, '${r['descricao']}', _data('${r['em']}'), '+${r['tc']} TC'),
               ]),
