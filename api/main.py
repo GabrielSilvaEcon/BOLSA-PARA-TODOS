@@ -571,12 +571,20 @@ def carteira_comecar(body: ComecarIn, q: Quem = Depends(quem)) -> dict:
     return {"ok": True, "apelido": novo["apelido"]}
 
 
+def _id_ativo(codigo: str) -> str:
+    """Código digitado (ou vindo do Mercado) no id da carteira: 'btc' vira 'CRIPTO:BTC'; os demais ficam como estão."""
+    import ativos_jogo as A
+    import mercado_api as MA
+    tk = str(codigo or "").upper().strip()
+    return A.id_cripto(tk) if tk in A.CRIPTOS or tk in {c[2] for c in MA.CRIPTOS} else tk
+
+
 @app.get("/carteira/preco")
 def carteira_preco(ativo: str, q: Quem = Depends(quem)) -> dict:
-    """Cotação atual de um ativo (B3, EUA e cripto). Fundos e Tesouro ainda não têm preço ao vivo aqui."""
+    """Cotação atual de um ativo (B3, EUA e cripto). Fundos de investimento ainda não têm preço ao vivo aqui."""
     import ativos_jogo as A
     import cotacoes_jogo as CJ
-    tk = ativo.upper().strip()
+    tk = _id_ativo(ativo)
     if not A.valido(tk):
         raise HTTPException(400, "Ativo não encontrado no jogo.")
     px = CJ.preco_agora(tk)
@@ -599,7 +607,7 @@ def carteira_ordem(body: OrdemIn, q: Quem = Depends(quem)) -> dict:
     lado = {"C": "C", "COMPRAR": "C", "V": "V", "VENDER": "V"}.get(str(body.lado or "").upper().strip())
     if not lado:
         raise HTTPException(400, "Escolha compra ou venda.")
-    tk = body.ativo.upper().strip()
+    tk = _id_ativo(body.ativo)
     if not A.valido(tk):
         raise HTTPException(400, "Ativo não encontrado no jogo.")
     qtd = A.norm_qtd(tk, body.qtd)
@@ -651,8 +659,9 @@ def _sem_repetidos(itens: list[dict]) -> list[dict]:
 
 
 def _alerta_item(n: dict) -> dict:
+    g = (n.get("dados") or {}).get("grafico")                 # aviso de linha do Gráfico: tocar nele abre o gráfico do ativo
     return {"id": n.get("id"), "titulo": n.get("titulo") or "", "texto": n.get("texto") or "", "quando": str(n.get("quando") or ""),
-            "lida": bool(n.get("lida")), "importancia": n.get("importancia") or "", "ativo": n.get("ativo") or ""}
+            "lida": bool(n.get("lida")), "importancia": n.get("importancia") or "", "ativo": n.get("ativo") or "", **({"grafico": g} if g else {})}
 
 
 @app.post("/alertas/lidas")
@@ -3660,6 +3669,13 @@ def _merc_cache(chave: str, ttl: float, f):
     return v
 
 
+def _merc_lido(chave: str) -> str | None:
+    """Quando o dado guardado foi lido da fonte ('AAAA-MM-DDTHH:MM', Brasília): a tela mostra a hora verdadeira, não a de agora."""
+    from datetime import datetime, timedelta, timezone
+    c = _MERC_CACHE.get(chave)
+    return datetime.fromtimestamp(c[0], timezone(timedelta(hours=-3))).strftime("%Y-%m-%dT%H:%M") if c else None
+
+
 def _merc_empresa(e: dict) -> dict:
     return {"ticker": e["ticker"], "nome": e["nome"], "setor": e.get("setor"), "logo": _logo_ativo(e["ticker"])}
 
@@ -3822,32 +3838,14 @@ def _merc_tk(tk: str) -> str:
 
 @app.get("/mercado/acao/{tk}")
 def mercado_acao(tk: str, q: Quem = Depends(quem)) -> dict:
-    """Leitura de uma ação: preço, variação do dia, gráfico de 1 ano, indicadores com faixas, preço justo (Graham e Bazin) e o resumo
-    em palavras simples. Contas do app antigo (mercado_api.py)."""
+    """Tela Gráfico de uma ação: preço, variação do dia e as velas de 1 ano. A análise é do jogador (ver mercado_api.montar_acao)."""
     import mercado_api as MA
     import recursos as R
-    import analise_bloqueio as AB
     t = _merc_tk(tk)
-    cfg, plano = AB.config(banco.cfg_ler_cache(AB.CFG)), "gratuito"
-    if cfg["ligado"]:
-        try:
-            import planos as PL
-            plano = PL.plano_de(q.email, q.conta.get("papel"))
-        except Exception:
-            plano = "gratuito"
-        ok, uso = AB.pode_abrir(cfg, plano, banco.sis_estado_ler(q.email, AB.USO), _agora_brt().date().isoformat(), t)
-        if not ok:
-            raise HTTPException(402, f"Você já analisou {cfg['gratis_por_dia']} ativos hoje. Assine o Plus para análises ilimitadas.")
-        banco.sis_estado_gravar(q.email, AB.USO, uso)
-    d = _merc_cache("acao:" + t, 900, lambda: MA.dados_acao(t))
-    if not d or not d.get("preco"):
-        raise HTTPException(424, "Não consegui os dados dessa ação agora. Tente de novo em instantes.")  # 424 e não 5xx: o app não fica repetindo
     serie = _merc_cache("hist:" + t + ":1a", 900, lambda: MA.historico(t, "1a")) or []
-    d = {**d, "var_dia": MA.var_dia(serie)}
-    out = MA.montar_acao(t, d, R.POR_TICKER[t])
-    out["logo"] = _logo_ativo(t)
-    out["serie"] = serie
-    return AB.aplicar(out, cfg, plano)       # bloqueio por plano (desligado até a assinatura existir)
+    if not serie:
+        raise HTTPException(424, "Não consegui os dados dessa ação agora. Tente de novo em instantes.")  # 424 e não 5xx: o app não fica repetindo
+    return {**MA.montar_acao(t, serie, R.POR_TICKER[t]), "logo": _logo_ativo(t), "lido_em": _merc_lido("hist:" + t + ":1a")}
 
 
 @app.get("/mercado/acao/{tk}/historico")
@@ -3869,17 +3867,13 @@ def _merc_fundo(tk: str) -> str:
 
 @app.get("/mercado/fundo/{tk}")
 def mercado_fundo(tk: str, q: Quem = Depends(quem)) -> dict:
-    """FII ou ETF: preço, gráfico de 1 ano em velas e o rendimento dos últimos 12 meses (Yahoo)."""
-    import dados as DA
+    """FII ou ETF: preço, variação do dia e as velas de 1 ano (Yahoo)."""
     import mercado_api as MA
     t = _merc_fundo(tk)
     serie = _merc_cache(f"hist:{t}:1a", 900, lambda: MA.historico(t, "1a")) or []
     if not serie:
         raise HTTPException(424, "Não consegui os dados desse fundo agora. Tente de novo em instantes.")
-    prov = _merc_cache("prov:" + t, 21600, lambda: MA.soma_proventos_12m(DA._chart_yahoo(t, "1y", "1d", "div")[0]))
-    out = MA.montar_fundo(t, serie, prov)
-    out["logo"] = _logo_ativo(t)
-    return out
+    return {**MA.montar_fundo(t, serie), "logo": _logo_ativo(t), "lido_em": _merc_lido(f"hist:{t}:1a")}
 
 
 @app.get("/mercado/fundo/{tk}/historico")
@@ -3891,50 +3885,151 @@ def mercado_fundo_historico(tk: str, periodo: str = "1a", q: Quem = Depends(quem
     return {"periodo": p, "serie": serie, "variacao": MA.variacao_periodo(serie)}
 
 
-def _tesouro_tab():
-    import cotacoes_jogo as CJ
-    return _merc_cache("tesouro_tab", 21600, CJ.ler_tesouro)
-
-
-@app.get("/mercado/tesouro")
-def mercado_tesouro(q: Quem = Depends(quem)) -> dict:
-    """Títulos do Tesouro Direto à venda: taxa e preço do último dia útil (Tesouro Transparente)."""
+def _merc_cripto(gid: str) -> tuple[str, str]:
     import mercado_api as MA
-    itens = MA.tesouro_lista(_tesouro_tab())
-    for it in itens:
-        it["explica"] = MA.tesouro_explica(it["titulo"])
-    return {"itens": itens, "aviso": "Dados do Tesouro Transparente. Não é recomendação."}
-
-
-@app.get("/mercado/tesouro/{tid}")
-def mercado_tesouro_titulo(tid: str, q: Quem = Depends(quem)) -> dict:
-    import mercado_api as MA
-    d = MA.tesouro_detalhe(_tesouro_tab(), (tid or "").lower()[:60])
-    if not d:
-        raise HTTPException(404, "Título não encontrado.")
-    return d
+    c = next((c for c in MA.CRIPTOS if c[0] == (gid or "").lower().strip()), None)
+    if not c:
+        raise HTTPException(404, "Criptomoeda não encontrada.")
+    return c[0], c[2]
 
 
 @app.get("/mercado/cripto/{gid}")
 def mercado_cripto(gid: str, q: Quem = Depends(quem)) -> dict:
-    """Leitura de uma criptomoeda: preço em dólar, gráfico de 1 ano e os seis quadros do app antigo (cripto.py, CoinGecko)."""
-    import cripto as CR
+    """Tela Gráfico de uma criptomoeda: preço em dólar, variação do dia e as velas de 1 ano (Binance)."""
     import mercado_api as MA
-    g = (gid or "").lower().strip()
-    if not MA.ID_CRIPTO.fullmatch(g):
-        raise HTTPException(404, "Criptomoeda não encontrada.")
-
-    def ler():
-        try:
-            return CR.analisar_moeda(g)
-        except CR.ErroAPI as e:
-            if "404" in str(e):
-                raise HTTPException(404, "Criptomoeda não encontrada.")
-            return None
-    m = _merc_cache("cripto:" + g, 600, ler)
-    if not m or m.get("preco") is None:
+    g, sim = _merc_cripto(gid)
+    serie = _merc_cache(f"hist:{g}:dias", 300, lambda: MA.historico_cripto(sim, "1a", juntar=False)) or []
+    if not serie:
         raise HTTPException(424, "Não consegui os dados dessa criptomoeda agora. Tente de novo em instantes.")
-    return MA.montar_cripto(m)
+    return {**MA.montar_cripto(g, serie), "lido_em": _merc_lido(f"hist:{g}:dias")}
+
+
+@app.get("/mercado/cripto/{gid}/historico")
+def mercado_cripto_historico(gid: str, periodo: str = "1a", q: Quem = Depends(quem)) -> dict:
+    import mercado_api as MA
+    g, sim = _merc_cripto(gid)
+    p = periodo if periodo in MA.PERIODOS_CRIPTO else "1a"
+    serie = _merc_cache(f"hist:{g}:{p}", 60 if MA.PERIODOS_CRIPTO[p][2] else 300, lambda: MA.historico_cripto(sim, p)) or []
+    return {"periodo": p, "serie": serie, "variacao": MA.variacao_periodo(serie)}
+
+
+# ---- aviso das linhas que a pessoa desenhou no Gráfico (ver linhas_aviso.py)
+class LinhaIn(BaseModel):
+    tipo: str
+    preco: float
+
+
+class LinhasIn(BaseModel):
+    linhas: list[LinhaIn] = []          # vazia = parar de avisar sobre este ativo
+
+
+def _linhas_ativo(tipo: str, tk: str) -> dict:
+    """Confere o ativo da rota e devolve {caminho, codigo, moeda}."""
+    if tipo == "acao":
+        t = _merc_tk(tk)
+    elif tipo == "fundo":
+        t = _merc_fundo(tk)
+    elif tipo == "cripto":
+        t, sim = _merc_cripto(tk)
+        return {"caminho": f"/mercado/cripto/{t}", "codigo": sim, "moeda": "US$"}
+    else:
+        raise HTTPException(404, "Ativo não encontrado.")
+    return {"caminho": f"/mercado/{tipo}/{t}", "codigo": t, "moeda": "R$"}
+
+
+def _linhas_serie(caminho: str, periodo: str) -> list[dict]:
+    """As mesmas velas (e o mesmo cache) que a tela Gráfico usa."""
+    import mercado_api as MA
+    _, _, tipo, tk = caminho.split("/")
+    if tipo == "cripto":
+        g, sim = _merc_cripto(tk)
+        if periodo == "1a":
+            return _merc_cache(f"hist:{g}:dias", 300, lambda: MA.historico_cripto(sim, "1a", juntar=False)) or []
+        return _merc_cache(f"hist:{g}:{periodo}", 60, lambda: MA.historico_cripto(sim, periodo)) or []
+    return _merc_cache(f"hist:{tk}:{periodo}", 120 if MA.PERIODOS[periodo][2] else 900, lambda: MA.historico(tk, periodo)) or []
+
+
+def _linhas_velas(caminho: str, desde: str) -> list[dict]:
+    """Velas desde `desde`: as de hoje e, só se a linha for mais antiga, as da semana e as do ano."""
+    import linhas_aviso as LA
+    series: list[list[dict]] = []
+    for p in ("1d", "1s", "1a"):
+        series.append(_linhas_serie(caminho, p))
+        v = LA.juntar(*series)
+        if v and v[0]["t"] <= desde:
+            break
+    return LA.juntar(*series)
+
+
+@app.post("/mercado/{tipo}/{tk}/linhas")
+def mercado_linhas(tipo: str, tk: str, body: LinhasIn, q: Quem = Depends(quem)) -> dict:
+    """Guarda os suportes e resistências que a pessoa marcou neste ativo, para avisar quando o preço chegar neles."""
+    import linhas_aviso as LA
+    ativo = _linhas_ativo(tipo, tk)
+    linhas = LA.linhas_validas([x.model_dump() for x in body.linhas])
+    serie = _linhas_serie(ativo["caminho"], "1d") if linhas else []
+    doc = LA.guardar(banco.sis_estado_ler(q.email, LA.CHAVE), ativo, linhas, _agora_brt().strftime("%Y-%m-%dT%H:%M"), serie[-1]["c"] if serie else None)
+    try:
+        banco.sis_estado_gravar(q.email, LA.CHAVE, doc)
+    except Exception as e:
+        _erro(e)
+    return {"ok": True, "vigiando": len(linhas)}
+
+
+@app.post("/mercado/linhas/conferir")
+def mercado_linhas_conferir(q: Quem = Depends(quem)) -> dict:
+    """O app chama ao abrir e a cada 5 min: o preço chegou em alguma linha desde que ela foi feita? Cada linha avisa uma vez só."""
+    import linhas_aviso as LA
+    doc = banco.sis_estado_ler(q.email, LA.CHAVE)
+    achados = {}
+    for a in doc.get("itens") or []:
+        vivas = [l for l in a["linhas"] if not l.get("tocou")]
+        if not vivas:
+            continue
+        try:
+            velas = _linhas_velas(a["caminho"], min(l["desde"] for l in vivas))
+        except HTTPException:                                  # ativo que saiu do Mercado
+            continue
+        for l in vivas:
+            t = LA.toque(velas, l)
+            if t:
+                achados[(a["caminho"], l["tipo"], l["preco"], l["desde"])] = (a, l, t)
+    novos = []
+    if achados:
+        for a, l, t in achados.values():
+            n = LA.notificacao(a, l, t)
+            if banco.notif_inserir(q.ator, n):                 # a chave única impede aviso repetido se duas conferências correrem juntas
+                novos.append({"titulo": n["titulo"], "grafico": n["dados"]["grafico"]})
+        doc = banco.sis_estado_ler(q.email, LA.CHAVE)          # relê: a pessoa pode ter mexido nas linhas enquanto as cotações vinham
+        for a in doc.get("itens") or []:
+            for l in a["linhas"]:
+                x = achados.get((a["caminho"], l["tipo"], l["preco"], l["desde"]))
+                if x:
+                    l["tocou"] = x[2]
+        banco.sis_estado_gravar(q.email, LA.CHAVE, doc)
+    return {"novos": novos}
+
+
+@app.get("/treino/grafico")
+def treino_grafico_novo(q: Quem = Depends(quem)) -> dict:
+    """Cinco trechos antigos de gráficos reais, sem nome nem data, já com a correção (não vale prêmio, então o app corrige na hora)."""
+    import random
+    import cripto_vivo as CV
+    import mercado_api as MA
+    import treino_grafico as TG
+
+    def ler(m: str) -> list[dict]:
+        fim = int((time.time() - TG.ANTIGO_DIAS * 86400) * 1000)
+        brutas = CV._buscar_binance(m + "USDT", "1d", 1000, fim)
+        return TG.exercicios(MA.velas_binance(brutas))
+    todos: list[dict] = []
+    for m in random.sample(TG.MOEDAS, len(TG.MOEDAS)):         # algumas moedas por vez: cada uma fica guardada por um dia
+        todos += _merc_cache("treino:" + m, 86400, lambda m=m: ler(m)) or []
+        if len(todos) >= 20:
+            break
+    if len(todos) < 5:
+        raise HTTPException(424, "Não consegui os gráficos do treino agora. Tente de novo em instantes.")
+    return {"graficos": TG.sortear(todos, 5)}
 
 
 # ------------------------------------------------------------------ Cenário econômico (botão da tela inicial) e dados da Home

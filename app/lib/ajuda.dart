@@ -74,8 +74,9 @@ const _faq = [
     'moedas',
     [
       ('O que é a Carteira?', 'Uma carteira virtual com T\$ para você comprar e vender ativos reais, ao preço real, e acompanhar o resultado. As missões da carteira dão XP, TC e mais capital.'),
-      ('O que mostra o Mercado?', 'Como estão Ibovespa, dólar e bitcoin hoje, e a leitura de cada ação (preço justo, saúde e dividendos) ou criptomoeda (tendência, risco e diluição).'),
-      ('O que é o preço justo?', 'Uma estimativa de quanto a ação vale pelos métodos de Graham (lucro e patrimônio) e Bazin (dividendos). É um ponto de partida para estudar, não uma garantia.'),
+      ('O que mostra o Mercado?', 'Como estão Ibovespa, dólar e bitcoin hoje e o gráfico real de ações, FIIs, ETFs e criptomoedas. No gráfico você marca suporte, resistência e tendência. O app não diz o que comprar.'),
+      ('Como funciona o aviso das minhas linhas?', 'Você marca um suporte ou uma resistência no gráfico e, quando o preço chegar lá, aparece um aviso no sino do app. O sino ao lado de DESENHAR liga e desliga.'),
+      ('O que é o Treino Gráfico?', 'Trechos antigos de gráficos reais, sem nome. Você marca o suporte e a resistência, escolhe o que vem depois e o app corrige na hora.'),
       ('O que é o Cenário econômico?', 'Um resumo de juros, inflação, dólar e emprego no Brasil, com os setores que tendem a ganhar ou sofrer nesse ambiente.'),
     ]
   ),
@@ -177,7 +178,7 @@ class _AjudaTelaState extends State<AjudaTela> {
                     border: InputBorder.none,
                     contentPadding: EdgeInsets.symmetric(vertical: 14),
                     prefixIcon: Icon(Icons.search_rounded, color: Color(0xFF9BBFFF)),
-                    hintText: 'Busque: ranking, preço justo, P/L…',
+                    hintText: 'Busque: ranking, suporte, clã…',
                     hintStyle: TextStyle(color: Color(0xFF93ADD6), fontWeight: FontWeight.w500),
                   ),
                 ),

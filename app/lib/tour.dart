@@ -93,19 +93,19 @@ const passosTour = <PassoTour>[
   // 4 · Mercado (modo investidor): Análise e Carteira
   PassoTour(secao: true, evento: 'aba_0', titulo: '4 · Mercado', texto: 'Volte ao Início (botão voltar do celular).'),
   PassoTour(alvo: 'home_mercado', evento: 'tela_mercado', titulo: 'O Mercado', texto: 'Aqui ficam as ações da bolsa e as criptomoedas, com dados reais. Toque para abrir.'),
-  PassoTour(alvo: 'mercado_acao', evento: 'tela_acao', titulo: 'Escolha uma empresa', texto: 'Toque nesta empresa para ver a análise completa dela.'),
+  PassoTour(alvo: 'mercado_acao', evento: 'tela_acao', titulo: 'Escolha uma empresa', texto: 'Toque nesta empresa para abrir o gráfico dela.'),
   PassoTour(
-    alvo: 'acao_preco',
-    titulo: 'O preço está bom?',
-    texto: 'Compara o preço de hoje com quanto a empresa parece valer pelos lucros e dividendos. Mais barata que o valor estimado pode ser uma oportunidade!',
+    alvo: 'graf_desenhar',
+    titulo: 'Você é o analista',
+    texto: 'Este é o gráfico real do ativo. Com os botões Suporte, Resistência e Tendência você marca as suas linhas. O app não diz o que comprar.',
   ),
   PassoTour(
-    alvo: 'acao_saude',
+    alvo: 'graf_treinar',
     marco: 'analisar',
-    titulo: 'A empresa é saudável?',
-    texto: 'Lucro, dívidas e dividendos explicados em palavras simples. Mais abaixo ficam o preço justo e os indicadores (P/L, ROE...) para quem quer ir fundo.',
+    titulo: 'Treine antes',
+    texto: 'No Treino Gráfico você marca as linhas em trechos antigos e o app corrige na hora.',
   ),
-  PassoTour(titulo: 'Analisou? Hora de comprar!', texto: 'Você tem um capital virtual na Carteira para montar a sua carteira de investimentos.'),
+  PassoTour(titulo: 'Agora, a sua Carteira', texto: 'Você tem um capital virtual na Carteira para montar a sua carteira de investimentos.'),
   PassoTour(alvo: 'home_carteira', evento: 'tela_carteira', titulo: 'Sua Carteira', texto: 'No botão Mercado do menu fica a sua Carteira: dinheiro virtual e investimentos. Toque para abrir.'),
   PassoTour(
     alvo: 'cart_comprar',

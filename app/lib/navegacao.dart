@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'colecao.dart';
 import 'procurar.dart' show procurarAdversario;
 import 'package:flutter/material.dart';
@@ -9,6 +11,7 @@ import 'aprender.dart';
 import 'api.dart';
 import 'ds.dart';
 import 'cabecalho.dart';
+import 'grafico_tela.dart' show rotaGrafico, rotaTelaCheia;
 import 'home.dart';
 import 'tour.dart';
 import 'loja.dart';
@@ -62,7 +65,7 @@ class Principal extends StatefulWidget {
   State<Principal> createState() => _PrincipalState();
 }
 
-class _PrincipalState extends State<Principal> with SingleTickerProviderStateMixin {
+class _PrincipalState extends State<Principal> with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   int _aba = 0;
   final _chaves = List.generate(_itens.length, (_) => GlobalKey<NavigatorState>());
 
@@ -72,8 +75,8 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
   late final _pilhaRanking = _Pilha(_redesenhar);
   bool get _homeInicial => _aba == 0 && _pilhaInicio.n <= 1;
 
-  /// Telas com cabeçalho próprio: a Home, o Ranking e a Carteira (aba Mercado, na sub-aba Carteira).
-  bool get _semCabecalho => _homeInicial || (_aba == 3 && _pilhaRanking.n <= 1) || (_aba == 6 && _pilhaMercado.n <= 1 && mercadoNaCarteira.value);
+  /// Telas com cabeçalho próprio: a Home, o Ranking, a Carteira (aba Mercado, na sub-aba Carteira) e as telas Gráfico e Treino.
+  bool get _semCabecalho => _homeInicial || (_aba == 3 && _pilhaRanking.n <= 1) || (_aba == 6 && (_pilhaMercado.n <= 1 ? mercadoNaCarteira.value : _pilhaMercado.frente == rotaTelaCheia));
 
   @override
   void initState() {
@@ -84,7 +87,49 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     perfilPedido.addListener(_abrirPerfil);
     conferirVersaoSempre(); // aviso de APK novo (só no app instalado)
     Tour.iniciar(widget.api); // tour guiado do primeiro acesso (só se ainda não foi feito nem pulado)
+    WidgetsBinding.instance.addObserver(this);
+    _relogioLinhas = Timer.periodic(const Duration(minutes: 5), (_) => _conferirLinhas());
+    _conferirLinhas();
     Musica.iniciar(); // trilha ambiente: começa ao entrar no jogo
+  }
+
+  // ---- aviso das linhas desenhadas no Gráfico: o servidor confere ao abrir o app, ao voltar para ele e a cada 5 minutos
+  Timer? _relogioLinhas;
+  DateTime? _linhasEm;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _conferirLinhas();
+  }
+
+  Future<void> _conferirLinhas() async {
+    final agora = DateTime.now();
+    if (modoJogo.value > 0 || (_linhasEm != null && agora.difference(_linhasEm!).inSeconds < 60)) return; // nunca no meio de uma partida
+    _linhasEm = agora;
+    try {
+      final r = await widget.api.post('/mercado/linhas/conferir', {});
+      final novos = ((r['novos'] as List?) ?? const []).whereType<Map>().toList();
+      if (novos.isEmpty || !mounted) return;
+      saldoMudou.value++; // o número do sino sobe
+      if (modoJogo.value > 0) return; // entrou numa partida enquanto conferia: fica só no sino
+      final g = novos.first['grafico'];
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        duration: const Duration(seconds: 6),
+        content: Text(novos.length == 1 ? '🔔 ${novos.first['titulo']}' : '🔔 O preço chegou em ${novos.length} linhas suas'),
+        action: SnackBarAction(
+          label: 'VER',
+          onPressed: () {
+            if (!mounted) return;
+            if (novos.length > 1 || g is! Map) {
+              _abrirAlertas();
+              return;
+            }
+            _irPara(6);
+            _chaves[6].currentState?.push(rotaGrafico(widget.api, caminho: '${g['caminho']}', codigo: '${g['codigo']}', moeda: '${g['moeda']}'));
+          },
+        ),
+      ));
+    } catch (_) {} // sem internet ou servidor antigo: confere na próxima
   }
 
   // ---- deslizar para trocar de seção (segunda forma de navegar; os botões continuam valendo)
@@ -119,6 +164,8 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _relogioLinhas?.cancel();
     abaPedida.removeListener(_trocarPedida);
     modoJogo.removeListener(_redesenhar);
     mercadoNaCarteira.removeListener(_redesenhar);
@@ -340,17 +387,21 @@ class _Pilha extends NavigatorObserver {
   _Pilha(this.mudou);
   final VoidCallback mudou;
   int n = 0;
-  void _troca(int d) {
+  String? frente; // nome da tela que está por cima
+  void _troca(int d, Route? topo) {
     n += d;
+    if (topo is! PopupRoute) frente = topo?.settings.name;
     WidgetsBinding.instance.addPostFrameCallback((_) => mudou());
   }
 
   @override
-  void didPush(Route route, Route? previousRoute) => _troca(1);
+  void didPush(Route route, Route? previousRoute) => _troca(1, route);
   @override
-  void didPop(Route route, Route? previousRoute) => _troca(-1);
+  void didPop(Route route, Route? previousRoute) => _troca(-1, previousRoute);
   @override
-  void didRemove(Route route, Route? previousRoute) => _troca(-1);
+  void didRemove(Route route, Route? previousRoute) => _troca(-1, previousRoute);
+  @override
+  void didReplace({Route? newRoute, Route? oldRoute}) => _troca(0, newRoute);
 }
 
 /// Aba que ainda não foi feita no app novo: avisa que está a caminho.
