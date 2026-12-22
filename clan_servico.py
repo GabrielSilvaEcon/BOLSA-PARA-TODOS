@@ -371,36 +371,7 @@ def _encerrar_membro(clan_id: str, email: str, motivo: str, chave_resgate: str, 
     if banco._atualizar_n("clan_members", {"clan_id": clan_id, "email": email, "ativo": 1}, {"ativo": 0, "saida_em": _iso(agora), "motivo_saida": motivo}):
         _ajustar_membros(clan_id, -1)
         _historico(clan_id, email, "expulso" if expulsao else "saiu", {"motivo": motivo, "devolvido": pago}, agora)
-    retirar_de_guerras(clan_id, email, "expulso" if expulsao else "saiu do clã", agora)      # idempotente: roda de novo se a queda foi entre os passos
     return {"devolvido": pago}
-
-
-ESTADOS_GUERRA_VIVA = ["desafio", "escalacao", "sabado", "domingo"]
-
-
-def retirar_de_guerras(clan_id: str, email: str, motivo: str, agora: datetime) -> int:
-    """Quem deixa o clã (saída ou expulsão) sai das escalações das guerras em andamento e perde o gráfico que estava aberto (vale 0). O que já foi jogado e fechado
-    continua no placar (resultado esportivo). Devolve em quantas guerras estava escalado."""
-    n = 0
-    for col in ("a_clan", "b_clan"):
-        for b in banco._selecionar("clan_battles", {col: clan_id, "estado": ("in", ESTADOS_GUERRA_VIVA)}, ["id"], limite=5):
-            tirou = banco._atualizar_n("clan_battle_rosters", {"battle_id": b["id"], "clan_id": clan_id, "email": email, "ativo": 1}, {"ativo": 0})
-            banco._atualizar_n("clan_battle_matches", {"battle_id": b["id"], "email": email, "estado": "aberta"}, {"estado": "desistiu", "finalizada_em": _iso(agora)})
-            if tirou:
-                n += 1
-                _historico(clan_id, email, "escalacao_invalidada", {"guerra": b["id"], "motivo": motivo}, agora)
-    return n
-
-
-def cancelar_guerras_do_cla(clan_id: str, motivo: str, agora: datetime) -> int:
-    """Clã dissolvido: as guerras vivas dele são canceladas, sem penalidade para o adversário."""
-    n = 0
-    for col in ("a_clan", "b_clan"):
-        for b in banco._selecionar("clan_battles", {col: clan_id, "estado": ("in", ESTADOS_GUERRA_VIVA)}, ["id", "estado"], limite=5):
-            if banco._atualizar_n("clan_battles", {"id": b["id"], "estado": b["estado"]}, {"estado": "cancelada", "motivo_fim": motivo, "atualizado": _iso(agora)}):
-                banco._atualizar_n("clan_battle_matches", {"battle_id": b["id"], "estado": "aberta"}, {"estado": "desistiu", "finalizada_em": _iso(agora)})
-                n += 1
-    return n
 
 
 def sair(clan_id: str, email: str, agora: datetime | None = None) -> dict:
@@ -416,7 +387,6 @@ def sair(clan_id: str, email: str, agora: datetime | None = None) -> dict:
     if m["cargo"] == "lider":                                                # último membro: o clã é encerrado (não havia mais ninguém a quem dar conta)
         banco._atualizar("clan_clans", {"id": clan_id}, {"estado": "dissolvido", "atualizado": _iso(agora)})
         _historico(clan_id, email, "dissolvido", {}, agora)
-        cancelar_guerras_do_cla(clan_id, "clã dissolvido (sem penalidade)", agora)
     return r
 
 
@@ -623,3 +593,16 @@ def reparar_orfaos(agora: datetime | None = None) -> dict:
                           key=lambda m: (CARGOS.index(m["cargo"]), m["entrada_em"]))[0]["email"]
             _trocar_lider(c["id"], None, novo, "líder ausente após falha: assumiu o membro mais graduado e antigo", agora)
     return feito
+
+
+# ------------------------------------------------------------------ ranking
+DIVISOES = ((2, "Bronze"), (4, "Prata"), (5, "Ouro"), (6, "Platina"), (99, "Diamante"))
+
+
+def ranking_temporada(limite: int = 50) -> dict:
+    """Ranking dos clãs ativos pelos pontos de guerra (progressão permanente: a Guerra ao vivo soma pontos a cada vitória/participação)."""
+    rows = banco._selecionar("clan_clans", {"estado": "ativo"}, ["id", "nome", "sigla", "nivel", "pontos_guerra", "brasao"], ordem="pontos_guerra", desc=True, limite=max(1, min(int(limite), 100)))
+    rows.sort(key=lambda r: (-int(r["pontos_guerra"]), r["id"]))
+    itens = [{"posicao": i, "clan_id": r["id"], "nome": r["nome"], "sigla": r["sigla"], "nivel": r["nivel"], "brasao": r["brasao"], "pontos": int(r["pontos_guerra"]),
+              "divisao": next(n for lim, n in DIVISOES if int(r["nivel"]) <= lim), "guerras": 0, "vitorias": 0, "empates": 0, "derrotas": 0} for i, r in enumerate(rows, 1)]
+    return {"temporada": "geral", "itens": itens}

@@ -8,7 +8,7 @@ import 'cla_api.dart';
 import 'cla_doacoes.dart';
 import 'cla_arte.dart';
 import 'cla_editar.dart';
-import 'cla_guerra.dart';
+import 'cla_ranking.dart';
 import 'cla_guerra_viva.dart';
 import 'cla_social.dart';
 import 'cla_tema.dart';

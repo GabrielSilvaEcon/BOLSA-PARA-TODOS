@@ -35,7 +35,7 @@ def rotas_do_servidor():
 
 def test_toda_rota_chamada_pelo_app_existe_no_servidor():
     app_rotas = rotas_do_app()
-    assert len(app_rotas) >= 40                                         # a extração achou as chamadas (senão o teste não prova nada)
+    assert len(app_rotas) >= 30                                         # a extração achou as chamadas (senão o teste não prova nada)
     srv = rotas_do_servidor()
     faltando = [(m, c) for m, c in app_rotas if not any(mm == m and rx.match(c.replace("{x}", "abc")) for mm, rx, _ in srv)]
     assert faltando == [], f"o app chama rotas que o servidor não tem: {faltando}"
@@ -81,19 +81,5 @@ def test_respostas_trazem_as_chaves_que_as_telas_leem(db):
     assert {"fixadas", "itens", "tem_mais"} <= set(a.get(f"/clas/{cid}/mural").json())
     assert {"chat", "privadas"} <= set(a.get(f"/clas/{cid}/nao-lidas").json())
     assert "itens" in a.get(f"/clas/{cid}/moderacao").json() and "aberta" in a.get(f"/clas/{cid}/sucessao").json() and "itens" in a.get(f"/clas/{cid}/votacoes").json()
-    assert {"itens"} <= set(a.get(f"/clas/{cid}/historico").json()) and a.get("/clas/ranking/temporada").json()["itens"] == []
-    assert a.get(f"/clas/{cid}/guerras/atual").json() == {"guerra": None} and a.get(f"/clas/{cid}/guerras/historico").json() == {"itens": []} and a.get(f"/clas/{cid}/conquistas").json() == {"itens": []}
-
-
-def test_detalhe_de_guerra_traz_o_que_as_telas_de_guerra_leem(db, monkeypatch):
-    import clan_guerra as W
-    from test_clan_guerra import CENARIOS, CH, J, guerra_aceita
-    monkeypatch.setattr(W, "fonte_cenarios", lambda corrida: CENARIOS)
-    a_id, b_id, bid = guerra_aceita()
-    d = W.detalhe(bid, "u00@x", J["fecha_escalacao"] - __import__("datetime").timedelta(hours=1))
-    for k in ("id", "estado", "formato", "semana", "a", "b", "vencedor", "motivo", "inicio", "fim", "placar", "liberacao_financeira", "orcamento_ativo", "meu_cla", "graficos_por_dia", "classificados_domingo", "resultado", "clas", "escalacao"):
-        assert k in d, k
-    assert {"nome", "sigla"} <= set(d["clas"][a_id])
-    cli = como("u00@x")
-    esc = cli.get(f"/clas/{a_id}/guerras/{bid}/escalacao").json()
-    assert {"escalacao", "sugestao"} <= set(esc)
+    assert {"itens"} <= set(a.get(f"/clas/{cid}/historico").json()) and a.get("/clas/ranking/temporada").json()["itens"][0]["clan_id"] == cid
+    assert {"guerra", "regras", "eu", "ranking", "meu_cla"} <= set(a.get(f"/clas/{cid}/guerra-viva").json())

@@ -126,16 +126,5 @@ class ClaApi {
   Future<Map<String, dynamic>> fecharPosicao(String id, String posicaoId) => api.post('/clas/$id/guerra-viva/fechar', {'posicao_id': posicaoId});
   Future<Map<String, dynamic>> graficoViva(String id, String moeda, {String intervalo = '15m'}) => api.get('/clas/$id/guerra-viva/grafico/$moeda?intervalo=$intervalo');
 
-  // ---- Guerras (antigas, fora do ar)
-  Future<Map<String, dynamic>> guerraAtual(String id) => api.get('/clas/$id/guerras/atual');
-  Future<Map<String, dynamic>> guerraHistorico(String id) => api.get('/clas/$id/guerras/historico');
-  Future<Map<String, dynamic>> guerraDetalhe(String id, String gid) => api.get('/clas/$id/guerras/$gid');
-  Future<Map<String, dynamic>> desafiar(String id, String alvo, int formato) => api.post('/clas/$id/guerras', {'alvo': alvo, 'formato': formato});
-  Future<Map<String, dynamic>> procurarGuerra(String id, int formato) => api.post('/clas/$id/guerras/procurar', {'formato': formato});
-  Future<Map<String, dynamic>> responderDesafio(String id, String gid, bool aceitar) => api.post('/clas/$id/guerras/$gid/responder', {'aceitar': aceitar});
-  Future<Map<String, dynamic>> cancelarDesafio(String id, String gid) => api.post('/clas/$id/guerras/$gid/cancelar');
-  Future<Map<String, dynamic>> escalacao(String id, String gid) => api.get('/clas/$id/guerras/$gid/escalacao');
-  Future<Map<String, dynamic>> escalar(String id, String gid, List<String> emails) => api.post('/clas/$id/guerras/$gid/escalacao', {'emails': emails});
-  Future<Map<String, dynamic>> conquistas(String id) => api.get('/clas/$id/conquistas');
   Future<Map<String, dynamic>> rankingTemporada({String? temporada}) => _lerComCache('/clas/ranking/temporada${temporada == null ? '' : '?temporada=$temporada'}');
 }

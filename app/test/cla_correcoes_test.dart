@@ -4,75 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/cla/cla_api.dart';
 import 'package:tickerhunters/cla/cla_editar.dart';
-import 'package:tickerhunters/cla/cla_guerra.dart';
 import 'package:tickerhunters/cla/cla_inicio.dart';
 
-import 'cla_test.dart' show ApiFalsa, detalheCla, montar, fundo, frente;
-
-Map<String, dynamic> guerraMin(String estado) => {
-      'id': 'g1', 'estado': estado, 'formato': 5, 'semana': '2026-W11', 'a': 'c1', 'b': 'c2', 'vencedor': null, 'motivo': null, 'inicio': '2026-03-14T03:00:00.000Z', 'fim': '2026-03-16T03:00:00.000Z',
-      'placar': {'c1': {'total': 10, 'participacao': 100, 'liquido': 10}, 'c2': {'total': 5, 'participacao': 100, 'liquido': 5}}, 'liberacao_financeira': 'ok', 'orcamento_ativo': false, 'meu_cla': 'c1',
-      'graficos_por_dia': 5, 'classificados_domingo': null, 'resultado': null, 'clas': {'c1': {'nome': 'Lobos'}, 'c2': {'nome': 'Águias'}}, 'escalacao': [], 'jogadores': [],
-    };
+import 'cla_test.dart' show ApiFalsa, detalheCla, montar;
 
 void main() {
-  group('hub da guerra: atualização periódica', () {
-    Widget hub(ApiFalsa api) => ClaGuerraHub(api: api, cla: ClaApi(api), clanId: 'c1', cargo: 'lider', eu: 'ana@x');
-
-    testWidgets('em partida: a cada 30 s com a tela à frente; em segundo plano e com outra tela por cima: nenhuma consulta', (t) async {
-      final api = ApiFalsa({
-        'GET /clas/c1/guerras/atual': (_) => {'guerra': guerraMin('sabado')},
-        'GET /clas/c1/guerras/historico': (_) => {'itens': []},
-        'GET /clas/c1/conquistas': (_) => {'itens': []},
-      });
-      await montar(t, hub(api));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(api.quantas('GET /clas/c1/guerras/atual'), 1);
-      await t.pump(const Duration(seconds: 30));
-      await t.pump(const Duration(seconds: 30));
-      expect(api.quantas('GET /clas/c1/guerras/atual'), 3); // 1 inicial + 1 por 30 s
-      await fundo(t);
-      await t.pump(const Duration(minutes: 10));
-      expect(api.quantas('GET /clas/c1/guerras/atual'), 3); // segundo plano: zero
-      await frente(t);
-      await t.pump(const Duration(milliseconds: 100));
-      expect(api.quantas('GET /clas/c1/guerras/atual'), 4); // voltou: atualiza na hora
-      // navegação: outra tela por cima do hub
-      await t.ensureVisible(find.text('Histórico de guerras'));
-      await t.tap(find.text('Histórico de guerras'));
-      await t.pumpAndSettle();
-      final antes = api.quantas('GET /clas/c1/guerras/atual');
-      await t.pump(const Duration(minutes: 5));
-      expect(api.quantas('GET /clas/c1/guerras/atual'), antes); // coberto por outra tela: zero
-      await t.pageBack();
-      await t.pumpAndSettle();
-      expect(api.quantas('GET /clas/c1/guerras/atual'), antes + 1); // ao voltar, recarrega uma vez
-      await t.pump(const Duration(seconds: 30));
-      expect(api.quantas('GET /clas/c1/guerras/atual'), antes + 2); // e retoma o ritmo
-    });
-
-    testWidgets('fora de partida o ritmo é de 2 min; sem guerra, 5 min', (t) async {
-      final api = ApiFalsa({'GET /clas/c1/guerras/atual': (_) => {'guerra': guerraMin('escalacao')}});
-      await montar(t, hub(api));
-      await t.pump(const Duration(milliseconds: 100));
-      await t.pump(const Duration(seconds: 30)); // 1ª consulta periódica (ritmo inicial de 30 s); depois passa a 2 min
-      final n0 = api.quantas('GET /clas/c1/guerras/atual');
-      await t.pump(const Duration(seconds: 100));
-      expect(api.quantas('GET /clas/c1/guerras/atual'), n0);
-      await t.pump(const Duration(seconds: 25));
-      expect(api.quantas('GET /clas/c1/guerras/atual'), n0 + 1);
-      final sem = ApiFalsa({'GET /clas/c1/guerras/atual': (_) => {'guerra': null}});
-      await montar(t, hub(sem));
-      await t.pump(const Duration(milliseconds: 100));
-      await t.pump(const Duration(seconds: 30));
-      final m0 = sem.quantas('GET /clas/c1/guerras/atual');
-      await t.pump(const Duration(minutes: 4));
-      expect(sem.quantas('GET /clas/c1/guerras/atual'), m0);
-      await t.pump(const Duration(minutes: 1, seconds: 5));
-      expect(sem.quantas('GET /clas/c1/guerras/atual'), m0 + 1);
-    });
-  });
-
   group('edição do clã', () {
     testWidgets('líder: campos preenchidos, salva só com o que o servidor aceita e mostra o erro dele', (t) async {
       var tentativa = 0;
