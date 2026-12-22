@@ -69,10 +69,11 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
   /// Quantas telas estão empilhadas na aba Início: na tela inicial (só 1), o cabeçalho some e a arte vai de ponta a ponta.
   late final _pilhaInicio = _Pilha(_redesenhar);
   late final _pilhaMercado = _Pilha(_redesenhar);
+  late final _pilhaRanking = _Pilha(_redesenhar);
   bool get _homeInicial => _aba == 0 && _pilhaInicio.n <= 1;
 
-  /// Telas com cabeçalho próprio: a Home e a Carteira (aba Mercado, na sub-aba Carteira).
-  bool get _semCabecalho => _homeInicial || (_aba == 6 && _pilhaMercado.n <= 1 && mercadoNaCarteira.value);
+  /// Telas com cabeçalho próprio: a Home, o Ranking e a Carteira (aba Mercado, na sub-aba Carteira).
+  bool get _semCabecalho => _homeInicial || (_aba == 3 && _pilhaRanking.n <= 1) || (_aba == 6 && _pilhaMercado.n <= 1 && mercadoNaCarteira.value);
 
   @override
   void initState() {
@@ -234,7 +235,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
                         enabled: i == _aba,
                         child: Navigator(
                           key: _chaves[i],
-                          observers: [if (i == 0) _pilhaInicio, if (i == 6) _pilhaMercado],
+                          observers: [if (i == 0) _pilhaInicio, if (i == 6) _pilhaMercado, if (i == 3) _pilhaRanking],
                           // a tela raiz da aba não desenha fundo próprio: o fundo da tela inteira aparece contínuo até atrás do menu
                           onGenerateRoute: (_) => PageRouteBuilder(pageBuilder: (c1, a1, a2) => _raiz(i)),
                         ),

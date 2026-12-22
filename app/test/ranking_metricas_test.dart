@@ -27,7 +27,7 @@ void main() {
       await t.pumpWidget(MaterialApp(home: RankingTela(api: Api())));
       await t.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
       expect(find.byKey(const Key('rk_seletor')), findsOneWidget);
-      expect(find.text('RANKING'), findsOneWidget);
+      expect(find.byKey(const Key('rk_titulo')), findsOneWidget);
       expect(find.text('Trade'), findsOneWidget);
       for (final m in ['trofeus', 'retorno', 'melhor', 'pior']) {
         expect(find.byKey(Key('rk_metrica_$m')), findsOneWidget);

@@ -8,7 +8,7 @@ import 'tour.dart';
 import 'carteira_extra.dart';
 import 'ativo_carteira.dart';
 import 'compra.dart';
-import 'navegacao.dart' show perfilPedido;
+import 'navegacao.dart' show abrirAba, perfilPedido;
 import 'perfil.dart' show imagemAvatar;
 import 'ponte_trade.dart';
 import 'ranking.dart';
@@ -150,7 +150,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
               builder: (context, caixa) {
                 final largura = math.min(caixa.maxWidth, 520.0);
                 return ListView(
-                  padding: EdgeInsets.symmetric(horizontal: math.max(8, (caixa.maxWidth - largura) / 2 + 8), vertical: 10),
+                  padding: EdgeInsets.symmetric(horizontal: math.max(18, (caixa.maxWidth - largura) / 2 + 18), vertical: 10),
                   children: [
                     if (_carregando && _cart == null)
                       const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
@@ -159,7 +159,11 @@ class _CarteiraTelaState extends State<CarteiraTela> {
                       const SizedBox(height: 8),
                       OutlinedButton(onPressed: _carregar, child: const Text('Tentar de novo')),
                     ] else
-                      ..._conteudo(tema, largura - 16),
+                      // desenhada numa largura fixa e reduzida para a do celular: letras, margens e cartões ficam na proporção da arte
+                      FittedBox(
+                        fit: BoxFit.fitWidth,
+                        child: SizedBox(width: 432, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _conteudo(tema))),
+                      ),
                     const SizedBox(height: 16),
                     const Text(
                       'Jogo educativo. Sem recomendação de compra ou venda.',
@@ -177,31 +181,31 @@ class _CarteiraTelaState extends State<CarteiraTela> {
     );
   }
 
-  List<Widget> _conteudo(ThemeData tema, double largura) {
+  List<Widget> _conteudo(ThemeData tema) {
     final comecou = _cart?['comecou'] == true;
     return [
       _cabecalho(),
-      const SizedBox(height: 12),
+      const SizedBox(height: 18),
       _cartaoPatrimonio(),
-      const SizedBox(height: 10),
+      const SizedBox(height: 14),
       _metricas(),
       const SizedBox(height: 12),
       if (!comecou) ...[TourAlvo(id: 'cart_comprar', child: _comecarCartao(tema)), const SizedBox(height: 12)],
       _caixaInvestido(),
-      const SizedBox(height: 10),
+      const SizedBox(height: 14),
       _posicoes(),
-      const SizedBox(height: 10),
+      const SizedBox(height: 14),
       _suaPosicao(),
-      const SizedBox(height: 10),
+      const SizedBox(height: 14),
       _acoes(),
     ];
   }
 
-  static const _ouroTom = Color(0xFFFFC93C);
+  static const _ouroTom = Color(0xFFEFC25A);
 
   static Image _ic(String nome, double tam) => Image.asset('assets/carteira/ic_$nome.webp', width: tam, height: tam, fit: BoxFit.contain, filterQuality: FilterQuality.medium);
 
-  Widget _avatar(double tam, String? selo, {double fonte = 11}) => SizedBox(
+  Widget _avatar(double tam, String? selo, {double fonte = 10}) => SizedBox(
         width: tam,
         height: tam,
         child: Stack(clipBehavior: Clip.none, children: [
@@ -222,7 +226,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
                   gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE08A), Color(0xFFD9982A)]),
                   border: Border.all(color: const Color(0xFF7A4E0C)),
                 ),
-                child: Text(selo, style: TextStyle(fontSize: fonte, fontWeight: FontWeight.w900, color: const Color(0xFF3A2405), height: 1.15)),
+                child: Text(selo, style: TextStyle(fontSize: fonte, fontFamily: 'Baloo2', fontWeight: FontWeight.w900, color: const Color(0xFF3A2405), height: 1.15)),
               ),
             ),
         ]),
@@ -282,7 +286,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
               Text.rich(TextSpan(children: [
                 const TextSpan(text: 'T\$ ', style: TextStyle(color: Color(0xFF9BE15D))),
                 TextSpan(text: _moeda(saldo, semCentavos: saldo >= 100000).replaceFirst('T\$ ', '')),
-              ]), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: _branco)),
+              ]), style: const TextStyle(fontSize: 13.5, fontFamily: 'Baloo2', fontWeight: FontWeight.w900, height: 1.25, color: _branco)),
               const SizedBox(width: 6),
               _ic('mais', 20),
             ]),
@@ -311,16 +315,16 @@ class _CarteiraTelaState extends State<CarteiraTela> {
         Expanded(
           flex: 11,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('PATRIMÔNIO', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: _ouroTom)),
+            const Text('PATRIMÔNIO', style: TextStyle(fontFamily: 'Baloo2', fontSize: 14, fontWeight: FontWeight.w800, height: 1.25, color: _ouroTom)),
             const SizedBox(height: 4),
-            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(_moeda(pat), key: const Key('cart_pat_valor'), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: _branco))),
+            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(_moeda(pat), key: const Key('cart_pat_valor'), style: const TextStyle(fontSize: 35, fontFamily: 'Baloo2', fontWeight: FontWeight.w900, height: 1.25, color: _branco))),
             const SizedBox(height: 6),
             if (varDia != null)
               Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), color: cor.withValues(alpha: 0.18), border: Border.all(color: cor.withValues(alpha: 0.7))),
-                  child: Text('${_seta(varDia)}${_pct1(varDia)} hoje', key: const Key('cart_hoje'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: cor)),
+                  child: Text('${_seta(varDia)}${_pct1(varDia)} hoje', key: const Key('cart_hoje'), style: TextStyle(fontSize: 13, fontFamily: 'Baloo2', fontWeight: FontWeight.w900, height: 1.25, color: cor)),
                 ),
                 if (difDia != null) Text('${difDia >= 0 ? '+' : '−'}${_moeda(difDia.abs())}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: cor)),
               ])
@@ -358,7 +362,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
           child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
             FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(rotulo, style: const TextStyle(fontSize: 11.5, color: _lila))),
             Row(children: [
-              Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(v == null ? '—' : _pct1(v), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: cor)))),
+              Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(v == null ? '—' : _pct1(v), style: TextStyle(fontSize: 16, fontFamily: 'Baloo2', fontWeight: FontWeight.w900, height: 1.25, color: cor)))),
               Icon(queda || (v != null && v < 0) ? Icons.trending_down_rounded : Icons.trending_up_rounded, size: 15, color: cor),
             ]),
           ]),
@@ -368,11 +372,11 @@ class _CarteiraTelaState extends State<CarteiraTela> {
 
     return Row(key: const Key('cart_metricas'), children: [
       m('Hoje', _cart?['var_dia'] as num?),
-      const SizedBox(width: 6),
+      const SizedBox(width: 10),
       m('Semana', _cart?['var_semana'] as num?),
-      const SizedBox(width: 6),
+      const SizedBox(width: 10),
       m('Total', _cart?['retorno_total'] as num?),
-      const SizedBox(width: 6),
+      const SizedBox(width: 10),
       m('Queda máxima', _cart?['queda_maxima'] as num?, queda: true),
     ]);
   }
@@ -399,7 +403,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(rotulo, style: const TextStyle(fontSize: 12, color: _lila)),
-                FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(_moeda(v), key: Key(chave), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: _branco))),
+                FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(_moeda(v), key: Key(chave), style: const TextStyle(fontSize: 17, fontFamily: 'Baloo2', fontWeight: FontWeight.w900, height: 1.25, color: _branco))),
               ]),
             ),
           ]),
@@ -409,7 +413,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
       padding: const EdgeInsets.all(12),
       decoration: _painel,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('CAIXA E INVESTIDO', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: _ouroTom)),
+        const Text('CAIXA E INVESTIDO', style: TextStyle(fontSize: 13, fontFamily: 'Baloo2', fontWeight: FontWeight.w900, height: 1.25, color: _ouroTom)),
         const SizedBox(height: 8),
         Row(children: [lado('moedas', 'Em caixa', caixa, 'cart_v_caixa'), lado('grafico', 'Investido', inv, 'cart_v_investido')]),
         const SizedBox(height: 8),
@@ -437,7 +441,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
       decoration: _painel,
       child: Column(children: [
         Row(children: [
-          const Expanded(child: Text('MINHAS POSIÇÕES', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: _ouroTom))),
+          const Expanded(child: Text('MINHAS POSIÇÕES', style: TextStyle(fontSize: 13, fontFamily: 'Baloo2', fontWeight: FontWeight.w900, height: 1.25, color: _ouroTom))),
           Text('${lista.length} ${lista.length == 1 ? 'ativo' : 'ativos'}', style: const TextStyle(fontSize: 12, color: _lila)),
         ]),
         if (lista.isEmpty)
@@ -487,7 +491,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
             flex: 6,
             child: Text.rich(
               TextSpan(children: [
-                TextSpan(text: codigo, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: _branco)),
+                TextSpan(text: codigo, style: const TextStyle(fontSize: 14, fontFamily: 'Baloo2', fontWeight: FontWeight.w900, height: 1.25, color: _branco)),
                 if (nome.isNotEmpty) TextSpan(text: ' · $nome', style: const TextStyle(fontSize: 12.5, color: _lila)),
               ]),
               maxLines: 1,
@@ -496,14 +500,14 @@ class _CarteiraTelaState extends State<CarteiraTela> {
           ),
           Expanded(flex: 3, child: Text('${_qtd(p['qtd'])} ${classe == 'cripto' ? codigo : 'un.'}', textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: _branco))),
           const SizedBox(width: 8),
-          Expanded(flex: 4, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text(_moeda(p['valor']), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: _branco)))),
+          Expanded(flex: 4, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text(_moeda(p['valor']), style: const TextStyle(fontSize: 14, fontFamily: 'Baloo2', fontWeight: FontWeight.w900, height: 1.25, color: _branco)))),
           const SizedBox(width: 8),
           Container(
             width: 56,
             padding: const EdgeInsets.symmetric(vertical: 3),
             alignment: Alignment.center,
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(7), color: cor.withValues(alpha: 0.16), border: Border.all(color: cor.withValues(alpha: 0.8))),
-            child: Text(res == null ? '—' : _pct1(res), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: cor)),
+            child: Text(res == null ? '—' : _pct1(res), style: TextStyle(fontSize: 12, fontFamily: 'Baloo2', fontWeight: FontWeight.w900, height: 1.25, color: cor)),
           ),
         ]),
       ),
@@ -527,20 +531,23 @@ class _CarteiraTelaState extends State<CarteiraTela> {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const FittedBox(fit: BoxFit.scaleDown, child: Text('SUA POSIÇÃO NA TEMPORADA', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: _ouroTom))),
+            const FittedBox(fit: BoxFit.scaleDown, child: Text('SUA POSIÇÃO NA TEMPORADA', style: TextStyle(fontSize: 13, fontFamily: 'Baloo2', fontWeight: FontWeight.w900, height: 1.25, color: _ouroTom))),
             FittedBox(fit: BoxFit.scaleDown, child: Text(faltam == 0 ? 'Ranking da temporada · último dia' : 'Ranking da temporada · ${faltam == 1 ? 'falta 1 dia' : 'faltam $faltam dias'}', style: const TextStyle(fontSize: 11.5, color: _lila))),
           ]),
         ),
         const SizedBox(width: 8),
-        if (tot != null) Text(_pct1(tot), key: const Key('cart_ret_temporada'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: cor)),
+        if (tot != null) Text(_pct1(tot), key: const Key('cart_ret_temporada'), style: TextStyle(fontSize: 17, fontFamily: 'Baloo2', fontWeight: FontWeight.w900, height: 1.25, color: cor)),
         const SizedBox(width: 8),
         GestureDetector(
           key: const Key('cart_ver_ranking'),
-          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => Scaffold(backgroundColor: const Color(0xFF0B1230), body: SafeArea(child: RankingTela(api: widget.api, unico: 'carteira'))))),
+          onTap: () {
+            rankingPedido.value = 'carteira'; // a aba Ranking já abre na Carteira
+            abrirAba(3);
+          },
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), gradient: const LinearGradient(colors: [Color(0xFF7B4FD6), Color(0xFF4B2A9A)]), border: Border.all(color: _ouroTom)),
-            child: const Text('Ver ranking', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: _branco)),
+            child: const Text('Ver ranking', style: TextStyle(fontSize: 12, fontFamily: 'Baloo2', fontWeight: FontWeight.w900, height: 1.25, color: _branco)),
           ),
         ),
       ]),
@@ -560,7 +567,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 _ic(ic, 20),
                 const SizedBox(width: 4),
-                Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(rotulo, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: Colors.white, height: 1.05)))),
+                Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(rotulo, textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, fontFamily: 'Baloo2', fontWeight: FontWeight.w900, color: Colors.white, height: 1.05)))),
               ]),
             ),
           ),
@@ -572,11 +579,11 @@ class _CarteiraTelaState extends State<CarteiraTela> {
 
     return Row(children: [
       b('cart_btn_comprar', 'Comprar', 'comprar', const [Color(0xFF45D483), Color(0xFF22AE5E)], () => compra('C')),
-      const SizedBox(width: 6),
+      const SizedBox(width: 10),
       b('cart_btn_vender', 'Vender', 'vender', const [Color(0xFFFF7585), Color(0xFFE84A60)], () => compra('V')),
-      const SizedBox(width: 6),
+      const SizedBox(width: 10),
       b('cart_btn_extrato', 'Extrato', 'extrato', const [Color(0xFF35A9DC), Color(0xFF1C7DB5)], () => abrirJanela(context, HistoricoCarteiraTela(api: widget.api), telaInteira: true)),
-      const SizedBox(width: 6),
+      const SizedBox(width: 10),
       b('cart_btn_trade', 'Transferir\np/ Trade', 'transferir', const [Color(0xFFF2C04A), Color(0xFFD9982A)], _transferir),
     ]);
   }
