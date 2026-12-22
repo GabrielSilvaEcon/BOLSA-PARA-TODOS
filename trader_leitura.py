@@ -180,7 +180,7 @@ def avaliar_desenhos(marcas: dict | None, n_ini: int, rep: list[dict], ref: floa
                       "valor": valor_sobre_acaso(ok, acaso, w), "texto": txt if ok is None else _com_peso(txt, w)})
     contam = [x["valor"] for x in itens if x["valor"] is not None]
     nota = round(100 * sum(contam) / len(contam), 1) if contam else None
-    return {"itens": itens, "nota": nota, "avaliados": len(contam), "acertos": sum(1 for x in itens if x["ok"]), "tol": round(tol, 4)}
+    return {"itens": itens, "nota": nota, "avaliados": len(contam), "acertos": sum(1 for x in itens if x["ok"]), "tol": round(tol, 4), "plena": round(plena, 4)}
 
 
 # ------------------------------------------------------------------ bônus das linhas (pontuação nova do Trade Game)
@@ -193,23 +193,59 @@ FATOR_CRIPTO = 0.5
 BONUS_DIRECAO = 0.05      # acertou se o preço ia subir ou descer (alta/baixa declarada = direção real): +5%, dentro do mesmo teto
 
 
+def _invalida(papel: str, p: float, ref: float, tol: float) -> bool:
+    """Posição que não vale: suporte acima do preço, resistência abaixo, rompimento colado no preço (zona morta de ±tol)."""
+    if papel == "suporte":
+        return p > ref + tol
+    if papel == "resistencia":
+        return p < ref - tol
+    return abs(p - ref) <= tol
+
+
+ALIVIO_MAX = 0.15         # prejuízo: alívio máximo (só com a direção certa E bônus positivo nas linhas)
+
+
 def bonus_linhas(leitura: dict | None, ref: float, cripto: bool = False, direcao_ok: bool = False) -> dict:
+    """Linha certa soma, linha errada desconta (mesmo valor), linha que o preço não alcançou não conta. O valor da linha é a distância até o preço
+    de referência, limitada a `plena` (2 ATR): longe demais não rende mais. Não contam: posição inválida, linha repetida do mesmo papel na mesma zona
+    (só a primeira vale) e linhas de papéis diferentes na mesma zona (se anulam). O total das linhas fica entre −teto e +teto."""
     itens = [x for x in ((leitura or {}).get("itens") or []) if x.get("tipo") == "nivel" and x.get("papel") in PAPEIS_BONUS]
     tol = float((leitura or {}).get("tol") or 0.0)
+    plena = float((leitura or {}).get("plena") or 0.0)
+    estado = {}
+    for i, x in enumerate(itens):
+        if _invalida(x["papel"], float(x["preco"]), ref, tol):
+            estado[i] = "invalida"
+    for i, x in enumerate(itens):
+        if i in estado:
+            continue
+        if any(j < i and j not in estado and itens[j]["papel"] == x["papel"] and abs(float(itens[j]["preco"]) - float(x["preco"])) <= tol for j in range(len(itens))):
+            estado[i] = "duplicada"
+    validas = [i for i in range(len(itens)) if i not in estado]
+    for i in validas:
+        if any(j != i and itens[j]["papel"] != itens[i]["papel"] and abs(float(itens[j]["preco"]) - float(itens[i]["preco"])) <= tol for j in validas):
+            estado[i] = "anulada"
     out, soma = [], 0.0
-    for x in itens:
+    for i, x in enumerate(itens):
         p = float(x["preco"])
-        anulada = any(y is not x and y["papel"] != x["papel"] and abs(float(y["preco"]) - p) <= tol for y in itens)
         dist = abs(p - ref) / ref if ref > 0 else 0.0
-        vale = 0.0 if (anulada or x.get("ok") is not True) else dist * (FATOR_CRIPTO if cripto else 1.0)
+        efetiva = min(abs(p - ref), plena) / ref if (ref > 0 and plena > 0) else dist
+        vale = 0.0
+        if i not in estado and x.get("ok") is not None:
+            vale = efetiva * (FATOR_CRIPTO if cripto else 1.0) * (1 if x["ok"] else -1)
         soma += vale
-        out.append({"papel": x["papel"], "preco": x["preco"], "ok": x.get("ok"), "anulada": anulada, "dist_pct": round(dist * 100, 2), "bonus_pct": round(vale * 100, 2)})
-    if direcao_ok:
-        soma += BONUS_DIRECAO
-    return {"pct": round(min(BONUS_TETO, soma) * 100, 2), "teto": soma > BONUS_TETO, "cripto": cripto, "linhas": out,
-            "direcao_ok": bool(direcao_ok), "direcao_pct": round(BONUS_DIRECAO * 100, 2) if direcao_ok else 0.0}
+        out.append({"papel": x["papel"], "preco": x["preco"], "ok": x.get("ok"), "anulada": estado.get(i) == "anulada", "invalida": estado.get(i) == "invalida",
+                    "duplicada": estado.get(i) == "duplicada", "dist_pct": round(dist * 100, 2), "bonus_pct": round(vale * 100, 2)})
+    linhas = max(-BONUS_TETO, min(BONUS_TETO, soma))
+    total = max(-BONUS_TETO, min(BONUS_TETO, linhas + (BONUS_DIRECAO if direcao_ok else 0.0)))
+    alivio = min(ALIVIO_MAX, total) if (direcao_ok and linhas > 0) else 0.0
+    return {"pct": round(total * 100, 2), "linhas_pct": round(linhas * 100, 2), "alivio_pct": round(alivio * 100, 2), "teto": abs(soma + (BONUS_DIRECAO if direcao_ok else 0.0)) > BONUS_TETO + 1e-9, "cripto": cripto,
+            "linhas": out, "direcao_ok": bool(direcao_ok), "direcao_pct": round(BONUS_DIRECAO * 100, 2) if direcao_ok else 0.0}
 
 
-def aplicar_bonus(pnl: float, bonus_pct: float) -> float:
-    b = max(0.0, float(bonus_pct)) / 100.0
-    return round(pnl * (1 + b) if pnl > 0 else pnl * (1 - b), 2)
+def aplicar_bonus(pnl: float, bonus_pct: float, alivio_pct: float = 0.0) -> float:
+    """Lucro × (1 + bônus), com o bônus podendo ser negativo (linhas erradas tiram do lucro). Prejuízo fica como está; só ganha o alívio (≤ 15%)
+    quando a direção estava certa e as linhas somaram positivo."""
+    if pnl > 0:
+        return round(pnl * (1 + float(bonus_pct) / 100.0), 2)
+    return round(pnl * (1 - max(0.0, float(alivio_pct)) / 100.0), 2)
