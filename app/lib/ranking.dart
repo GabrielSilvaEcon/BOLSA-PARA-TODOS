@@ -1,4 +1,3 @@
-import 'como_funciona.dart';
 
 import 'package:flutter/material.dart';
 
@@ -111,14 +110,15 @@ class _RankingTelaState extends State<RankingTela> {
     if (_jogo == 'trade') {
       return switch (_metrica) {
         'lucro' => _ts(v),
-        'top5' || 'trofeus' => '${v.toInt()}',
+        'top5' => '${v.toInt()}',
+        'trofeus' => _milhar(v),
         _ => _pct(v),
       };
     }
     if (_jogo == 'carteira') {
             return '${v >= 0 ? '+' : ''}${v.toStringAsFixed(2).replaceAll('.', ',')}%';
     }
-    if (_jogo == 'estudo') return '${v.toInt()} pontos';
+    if (_jogo == 'estudo') return '${_milhar(v)} pontos';
     return '${v.toInt()}';
   }
 
@@ -218,22 +218,6 @@ class _RankingTelaState extends State<RankingTela> {
                           if (_jogo == 'trade' || _jogo == 'ticker') FilledButton.icon(onPressed: () => procurarAdversario(context, widget.api), icon: const Icon(Icons.play_arrow_rounded), label: Text('Jogar ${_d?['nome'] ?? ''} online')),
                         ] else ...[
                           _classificacao(linhas, total),
-                          const SizedBox(height: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: const Color(0xFF2E6BE0), width: 1.4),
-                              color: const Color(0xE60A1838),
-                            ),
-                            child: Row(children: [
-                              Icon(_jogo == 'carteira' ? Icons.info_rounded : Icons.schedule_rounded, size: 20, color: const Color(0xFF9FC2FF)),
-                              const SizedBox(width: 10),
-                              Expanded(child: Text('${_explicacao()} · ${_d?['rotulo'] ?? 'Atualizado'} às ${_d?['hora'] ?? '--:--'}', style: const TextStyle(fontSize: 11.5, color: Color(0xFFD4E2F7)))),
-                              const SizedBox(width: 6),
-                              const Icon(Icons.bar_chart_rounded, size: 22, color: Color(0xFF3FA2FF)),
-                            ]),
-                          ),
                         ],
                       ],
                     ),
@@ -374,27 +358,6 @@ class _RankingTelaState extends State<RankingTela> {
   }
 
   // ---- abas e filtros
-  Widget _chip(String rot, bool on, VoidCallback f, {double altura = 40}) => Expanded(
-        child: GestureDetector(
-          onTap: f,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            height: altura,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              gradient: on ? const LinearGradient(colors: [Color(0xFF2E7BFF), Color(0xFF1F5FD8)]) : null,
-              color: on ? null : const Color(0xCC10224A),
-              border: Border.all(color: on ? const Color(0xFF8FC0FF) : const Color(0x556CA3FF), width: on ? 1.6 : 1),
-            ),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: Text(rot, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Colors.white))),
-            ),
-          ),
-        ),
-      );
-
   // ---- seletor de ranking (um por vez) e métricas do Trade, como na arte
   static const _jogosMenu = [
     ('trade', 'Trade', Icons.bar_chart_rounded),
@@ -410,20 +373,9 @@ class _RankingTelaState extends State<RankingTela> {
   static const _verde = Color(0xFF3DDC84), _verm = Color(0xFFFF5C7A);
 
   Widget _titulo() => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        const SizedBox(width: 8),
         const Text('RANKING', style: TextStyle(fontFamily: 'Baloo2', fontSize: 32, fontWeight: FontWeight.w900, color: Color(0xFFFFD76A), shadows: [Shadow(color: Color(0x99F2B84B), blurRadius: 14)])),
         const SizedBox(width: 8),
         const Icon(Icons.emoji_events_rounded, color: _ouro, size: 34, shadows: [Shadow(color: Color(0x99F2B84B), blurRadius: 12)]),
-        const SizedBox(width: 2),
-        const BotaoInfo(titulo: 'Como funciona o ranking', itens: [
-          'Use o seletor no alto para trocar entre Trade, Aprender e Carteira.',
-          'Trade: só partidas online contam. Troféus levam você de divisão (Bronze até Diamante).',
-          'Retorno: o retorno médio por partida online (a partir de 3 partidas).',
-          'Melhor trade: o maior retorno que você fez numa partida online.',
-          'Pior trade: a sua pior partida. Quem perde menos fica na frente.',
-          'Aprender: pontos por lição nova concluída na semana. Zera toda segunda.',
-          'Carteira: o retorno da sua carteira virtual na temporada.',
-        ]),
       ]);
 
   Widget _seletor() {
@@ -465,46 +417,44 @@ class _RankingTelaState extends State<RankingTela> {
     );
   }
 
-  Widget _metricasTrade() => Row(children: [
-        for (final (i, m) in _metricasMenu.indexed) ...[
-          if (i > 0) const SizedBox(width: 4),
-          Expanded(
-            child: GestureDetector(
-              key: Key('rk_metrica_${m.$1}'),
-              onTap: () => _trocar(metrica: m.$1),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                height: 36,
-                alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  gradient: _metrica == m.$1 ? const LinearGradient(colors: [Color(0xFFFFD76A), Color(0xFFE0A530)]) : null,
-                  color: _metrica == m.$1 ? null : const Color(0xCC10224A),
-                  border: Border.all(color: _metrica == m.$1 ? const Color(0xFFFFE9A8) : const Color(0x556CA3FF), width: _metrica == m.$1 ? 1.6 : 1),
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(m.$3, size: 15, color: _metrica == m.$1 ? const Color(0xFF3A2500) : _ouro),
-                    const SizedBox(width: 3),
-                    Text(m.$2, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: _metrica == m.$1 ? const Color(0xFF3A2500) : const Color(0xFFD4E2F7))),
-                  ]),
+  Widget _metricasTrade() => Container(
+        padding: const EdgeInsets.all(3),
+        decoration: _capsula,
+        child: Row(children: [
+          for (final m in _metricasMenu)
+            Expanded(
+              child: GestureDetector(
+                key: Key('rk_metrica_${m.$1}'),
+                onTap: () => _trocar(metrica: m.$1),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  height: 36,
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), gradient: _metrica == m.$1 ? _douradoGrad : null),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(m.$3, size: 16, color: _metrica == m.$1 ? const Color(0xFF4A3000) : _ouro),
+                      const SizedBox(width: 3),
+                      Text(m.$2, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: _metrica == m.$1 ? const Color(0xFF4A3000) : const Color(0xFF8FB4F0))),
+                    ]),
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
-      ]);
-
+        ]),
+      );
   /// Uma linha logo abaixo dos filtros: o que o ranking mede. Na Carteira, leva a etiqueta da temporada (dias que faltam até o fim do mês).
   Widget _linhaExplicacao() {
     final agora = DateTime.now();
     final faltam = DateTime(agora.year, agora.month + 1, 1).difference(DateTime(agora.year, agora.month, agora.day)).inDays;
     return Padding(
       padding: const EdgeInsets.only(top: 8),
-      child: Row(children: [
-        Expanded(child: Text(_explicacao(), key: const Key('rk_explicacao'), style: const TextStyle(fontSize: 12.5, color: Color(0xFFD4E2F7)))),
+      child: Row(mainAxisAlignment: _jogo == 'carteira' ? MainAxisAlignment.start : MainAxisAlignment.center, children: [
+        Icon(switch (_jogo) { 'estudo' => Icons.menu_book_rounded, 'carteira' => Icons.account_balance_wallet_rounded, _ => _metrica == 'melhor' ? Icons.auto_awesome_rounded : _metrica == 'pior' ? Icons.trending_down_rounded : _metrica == 'retorno' ? Icons.trending_up_rounded : Icons.emoji_events_rounded }, size: 20, color: _ouro),
+        const SizedBox(width: 8),
+        Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(_explicacao(), key: const Key('rk_explicacao'), style: const TextStyle(fontSize: 14, color: Color(0xFFD4E2F7))))),
         if (_jogo == 'carteira')
           Container(
             key: const Key('rk_temporada'),
@@ -523,7 +473,7 @@ class _RankingTelaState extends State<RankingTela> {
     final dv = eu['divisao'] as Map?;
     final sub = _jogo == 'carteira'
         ? [if (eu['dd'] is num) 'Queda máxima: ${(eu['dd'] as num).toStringAsFixed(1).replaceAll('.', ',')}%', if (eu['dias'] != null) 'Dias na temporada: ${eu['dias']}'].join('  ·  ')
-        : [if (dv != null) '${dv['nome']}', if ('${eu['ativo'] ?? ''}'.isNotEmpty) 'Ativo: ${eu['ativo']}'].join(' · ');
+        : [if ('${eu['ativo'] ?? ''}'.isNotEmpty) 'Ativo: ${eu['ativo']}'].join(' · ');
     final neg = v is num && v < 0;
     return Container(
       key: const Key('rk_sua_posicao'),
@@ -537,7 +487,7 @@ class _RankingTelaState extends State<RankingTela> {
       ),
       child: Row(children: [
         Stack(clipBehavior: Clip.none, children: [
-          _avatar(eu['avatar_img'], 58, _ouro, 2),
+          _avatar(eu['avatar_img'], 54, _ouro, 2),
           Positioned(
             bottom: -6,
             left: 0,
@@ -551,52 +501,101 @@ class _RankingTelaState extends State<RankingTela> {
             ),
           ),
         ]),
-        const SizedBox(width: 14),
+        const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('SUA POSIÇÃO', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: _ouro)),
-            Text('${eu['nome'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)),
+            const FittedBox(fit: BoxFit.scaleDown, child: Text('SUA POSIÇÃO', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: _ouro))),
+            Text('${eu['nome'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: 'Baloo2', fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white)),
             if (sub.isNotEmpty) Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: _lila)),
           ]),
         ),
-        if (dv != null) Padding(padding: const EdgeInsets.only(right: 6), child: Escudo.de(dv, tamanho: 40)),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 130),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(_valor(v), key: const Key('rk_meu_valor'), style: TextStyle(fontFamily: 'Baloo2', fontSize: 26, fontWeight: FontWeight.w900, color: _jogo == 'carteira' || (_jogo == 'trade' && _metrica != 'trofeus') ? (neg ? _verm : _verde) : _ouro)),
+        if (dv != null && _jogo == 'trade' && _metrica == 'trofeus')
+          Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Escudo.de(dv, tamanho: 38),
+              Text('${dv['nome']}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: _corDivisao(dv['nome']))),
+            ]),
           ),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 120),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
+            FittedBox(fit: BoxFit.scaleDown, child: Text(_valor(v), key: const Key('rk_meu_valor'), style: TextStyle(fontFamily: 'Baloo2', fontSize: 26, fontWeight: FontWeight.w900, color: _jogo == 'carteira' || (_jogo == 'trade' && _metrica != 'trofeus') ? (neg ? _verm : _verde) : _ouro))),
+            if (_jogo == 'trade' && _metrica == 'trofeus') const Text('troféus 🏆', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: _ouro)),
+          ]),
         ),
       ]),
     );
   }
 
-  Widget _filtros() => Row(children: [
-        _chip('Geral', _filtro == 'geral', () => _trocar(filtro: 'geral'), altura: 32),
-        const SizedBox(width: 6),
-        _chip('Amigos', _filtro == 'amigos', () => _trocar(filtro: 'amigos'), altura: 32),
-      ]);
+  static Color _corDivisao(Object? nome) => switch ('$nome') {
+        'Diamante' || 'Lenda' => const Color(0xFF6CC8FF),
+        'Platina' => const Color(0xFFB9C8E0),
+        'Ouro' => _ouro,
+        'Prata' => const Color(0xFFC9D2E6),
+        _ => const Color(0xFFE08A4A),
+      };
 
-  /// Classificação completa num painel com título e número de jogadores (sem pódio, como na arte).
+  /// 1284 -> "1.284"
+  String _milhar(num v) {
+    final i = v.abs().round().toString();
+    final b = StringBuffer(v < 0 ? '-' : '');
+    for (var k = 0; k < i.length; k++) {
+      if (k > 0 && (i.length - k) % 3 == 0) b.write('.');
+      b.write(i[k]);
+    }
+    return b.toString();
+  }
+
+  BoxDecoration get _capsula => BoxDecoration(
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: const Color(0x886CA3FF), width: 1.4),
+        color: const Color(0xCC0A1838),
+      );
+
+  static const _douradoGrad = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE08A), Color(0xFFE0A530)]);
+
+  /// Geral | Amigos: cápsula centralizada, a opção escolhida em dourado.
+  Widget _filtros() => Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 300),
+          child: Container(
+            padding: const EdgeInsets.all(4),
+            decoration: _capsula,
+            child: Row(children: [
+              for (final (id, rot) in const [('geral', 'Geral'), ('amigos', 'Amigos')])
+                Expanded(
+                  child: GestureDetector(
+                    key: Key('rk_filtro_$id'),
+                    onTap: () => _trocar(filtro: id),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      height: 38,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), gradient: _filtro == id ? _douradoGrad : null),
+                      child: Text(rot, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: _filtro == id ? const Color(0xFF4A3000) : const Color(0xFF8FB4F0))),
+                    ),
+                  ),
+                ),
+            ]),
+          ),
+        ),
+      );
+
   Widget _classificacao(List<Map<String, dynamic>> linhas, int total) {
-    final nome = switch (_jogo) { 'trade' => 'Trade', 'ticker' => 'Ticker Battle', 'carteira' => 'Carteira', 'desafio' => 'Desafio do dia', 'semana' => 'Semana', 'estudo' => 'Estudo', _ => 'Torneio' };
     return Container(
-      padding: const EdgeInsets.fromLTRB(6, 8, 6, 6),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF2E6BE0), width: 1.6),
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF0132A5A), Color(0xF00A1838)]),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFF2E5AB0), width: 1.5),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF0132A5C), Color(0xF00A1838)]),
       ),
       child: Column(children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
+          padding: const EdgeInsets.fromLTRB(16, 13, 16, 10),
           child: Row(children: [
-            Icon(_jogo == 'carteira' ? Icons.account_balance_wallet_rounded : Icons.emoji_events_rounded, color: _jogo == 'carteira' ? const Color(0xFF5CC8FF) : _ouro, size: 26),
-            const SizedBox(width: 10),
-            Expanded(child: Text('Classificação - $nome', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white))),
-            Text('$total jogador${total == 1 ? '' : 'es'}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _lila)),
-            const SizedBox(width: 6),
-            const Icon(Icons.people_alt_rounded, size: 18, color: Color(0xFF9FC2FF)),
+            const Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text('CLASSIFICAÇÃO', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF8FB4F0))))),
+            const Spacer(),
+            Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text('${_milhar(total)} jogador${total == 1 ? '' : 'es'}', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: _lila)))),
           ]),
         ),
         for (final x in linhas) _linha(x),
@@ -604,6 +603,78 @@ class _RankingTelaState extends State<RankingTela> {
     );
   }
 
+  Widget _linha(Map<String, dynamic> x) {
+    final eu = x['eu'] == true;
+    final v = x['valor'];
+    final dv = x['divisao'] as Map?;
+    final pos = x['pos'];
+    final trof = _jogo == 'trade' && _metrica == 'trofeus';
+    final colorido = _jogo == 'carteira' || (_jogo == 'trade' && !trof);
+    final cor = colorido && v is num ? (v < 0 ? _verm : _verde) : Colors.white;
+    final sub = _jogo == 'trade' && !trof ? '${x['ativo'] ?? ''}' : '';
+    final medalha = pos is num && pos <= 3 ? [const Color(0xFFFFC83A), const Color(0xFFC9D2E6), const Color(0xFFE08A4A)][pos.toInt() - 1] : null;
+    return Container(
+      margin: eu ? const EdgeInsets.symmetric(horizontal: 4, vertical: 2) : null,
+      padding: EdgeInsets.symmetric(horizontal: eu ? 8 : 12, vertical: 8),
+      decoration: eu
+          ? BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: _ouro, width: 2),
+              gradient: const LinearGradient(colors: [Color(0xAA2E6BE0), Color(0x552E6BE0)]),
+              boxShadow: const [BoxShadow(color: Color(0x55F2B84B), blurRadius: 10)])
+          : const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFF1B3A72), width: 1))),
+      child: Row(children: [
+        SizedBox(
+          width: 48,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: medalha != null
+              ? Row(children: [
+                  Icon(Icons.military_tech_rounded, size: 22, color: medalha),
+                  Text('$pos°', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: medalha)),
+                ])
+              : Text(pos == null ? '—' : '#$pos', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white)),
+          ),
+        ),
+        _avatar(x['avatar_img'], 38, eu ? _ouro : const Color(0xFF5C9DFF), 2),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text.rich(
+              TextSpan(children: [
+                TextSpan(text: '${x['coroa'] == true ? '👑 ' : ''}${x['nome'] ?? ''}'),
+                if (eu) const TextSpan(text: ' (Você)', style: TextStyle(color: _ouro)),
+              ]),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: Colors.white),
+            ),
+            if (sub.isNotEmpty) Text(sub, style: const TextStyle(fontSize: 11.5, color: _lila)),
+          ]),
+        ),
+        if (trof && dv != null) ...[
+          Escudo.de(dv, tamanho: 26),
+          const SizedBox(width: 3),
+          Text('${dv['nome']}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _corDivisao(dv['nome']))),
+          const SizedBox(width: 8),
+        ],
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 110),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text(_valor(v) + (_jogo == 'trade' && _metrica == 'top5' && x['n'] != null ? '/${x['n']}' : ''), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: cor)),
+              const SizedBox(width: 3),
+              if (_jogo == 'carteira' && v is num) Icon(v < 0 ? Icons.arrow_drop_down_rounded : Icons.arrow_drop_up_rounded, size: 26, color: cor) else if (!colorido) _icone(t: 20),
+            ]),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  /// Classificação completa num painel com título e número de jogadores (sem pódio, como na arte).
   Widget _card(String texto) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
@@ -638,66 +709,6 @@ class _RankingTelaState extends State<RankingTela> {
           : _jogo == 'ticker'
               ? Icon(Icons.military_tech_rounded, size: t, color: _ouro)
               : Icon(Icons.emoji_events_rounded, size: t, color: _ouro);
-
-  Widget _linha(Map<String, dynamic> x) {
-    final eu = x['eu'] == true;
-    final v = x['valor'];
-    final dv = x['divisao'] as Map?;
-    final sub = _jogo == 'carteira' ? [if (x['dd'] is num) 'queda máx. ${(x['dd'] as num).toStringAsFixed(1).replaceAll('.', ',')}%', if (x['dias'] != null) '${x['dias']} pregões'].join(' · ') : [if (dv != null) '${dv['nome']}', if ('${x['usuario'] ?? ''}'.isNotEmpty) '@${x['usuario']}'].join(' · ');
-    final ouro = (eu && _jogo != 'trade') || (x['pos'] == 1 && _jogo == 'trade');
-    final azul = eu && !ouro;
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 3),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-            color: ouro
-                ? _ouro
-                : azul
-                    ? const Color(0xFF3FA2FF)
-                    : const Color(0xFF26457F),
-            width: ouro || azul ? 2 : 1.2),
-        gradient: LinearGradient(
-            colors: ouro
-                ? const [Color(0x47F2B84B), Color(0x14F2B84B)]
-                : azul
-                    ? const [Color(0x553FA2FF), Color(0x1A3FA2FF)]
-                    : const [Color(0xE6122A5C), Color(0xE60A1A3E)]),
-        boxShadow: [if (ouro) const BoxShadow(color: Color(0x59F2B84B), blurRadius: 12), if (azul) const BoxShadow(color: Color(0x593FA2FF), blurRadius: 12)],
-      ),
-      child: Row(children: [
-        SizedBox(
-          width: 30,
-          child: Text(x['pos'] == null ? '—' : switch (x['pos']) { 1 => '🥇', 2 => '🥈', 3 => '🥉', _ => '${x['pos']}' }, style: TextStyle(fontSize: x['pos'] is num && (x['pos'] as num) <= 3 ? 20 : 15, fontWeight: FontWeight.w900, color: switch (x['pos']) { 1 => const Color(0xFFFFD25A), 2 => const Color(0xFFD7DDF0), 3 => const Color(0xFFE09A5A), _ => Colors.white })),
-        ),
-        _avatar(x['avatar_img'], 40, const Color(0xFF5C9DFF), 2),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${x['coroa'] == true ? '👑 ' : ''}${x['nome'] ?? ''}${eu ? ' (você)' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white)),
-            if (sub.isNotEmpty) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.6, fontWeight: FontWeight.w600, color: _lila)),
-          ]),
-        ),
-        if (dv != null) Padding(padding: const EdgeInsets.only(right: 6), child: Escudo.de(dv, tamanho: 28)),
-        ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 120),
-            child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(6, 3, 2, 3),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    _jogo == 'carteira' && v is num ? Icon(Icons.trending_up_rounded, size: 18, color: v < 0 ? const Color(0xFFFF4D6D) : const Color(0xFF3DDC84)) : _icone(),
-                    const SizedBox(width: 3),
-                    Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
-                      Text(_valor(v) + (_jogo == 'trade' && _metrica == 'top5' && x['n'] != null ? '/${x['n']}' : ''), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: (_jogo == 'carteira' || (_jogo == 'trade' && _metrica != 'top5')) && v is num && v < 0 ? const Color(0xFFFF6B87) : Colors.white)),
-                      if ('${x['ativo'] ?? ''}'.isNotEmpty) Text('${x['ativo']}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: _lila)),
-                    ]),
-                  ]),
-                ))),
-      ]),
-    );
-  }
 
   Widget _avatar(Object? img, double tam, Color cor, double aro) {
     return Container(

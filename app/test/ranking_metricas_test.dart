@@ -45,8 +45,7 @@ void main() {
       expect(find.byKey(const Key('rk_temporada')), findsOneWidget);                 // etiqueta da temporada só na Carteira
       expect(find.text('Amigos'), findsNothing);                                      // e sem filtro de amigos
       expect(find.byKey(const Key('rk_metrica_melhor')), findsNothing);
-      final ex = t.takeException(); if (ex != null) { debugPrint('EXC $ex'); }
-      expect(ex, isNull);
+      expect(t.takeException(), isNull);
     }, () => cli);
   });
 }
