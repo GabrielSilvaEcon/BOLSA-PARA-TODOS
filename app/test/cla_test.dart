@@ -8,7 +8,6 @@ import 'package:tickerhunters/cla/cla_chat_controle.dart';
 import 'package:tickerhunters/cla/cla_editar.dart';
 import 'package:tickerhunters/cla/cla_guerra.dart';
 import 'package:tickerhunters/cla/cla_inicio.dart';
-import 'package:tickerhunters/cla/cla_reserva.dart';
 import 'package:tickerhunters/cla/cla_social.dart';
 import 'package:tickerhunters/cla/cla_tema.dart';
 import 'package:tickerhunters/mensagens.dart';
@@ -173,7 +172,7 @@ void main() {
       await t.dragUntilVisible(find.text('Convites recebidos'.toUpperCase()), find.byType(ListView), const Offset(0, -200));   // o banner ficou mais alto: a seção de convites está abaixo da dobra
       expect(find.text('Convites recebidos'.toUpperCase()), findsOneWidget);
       expect(find.text('Águias [AGL]'), findsOneWidget);
-      expect(find.textContaining('T\$ 300,00'), findsOneWidget);
+      expect(find.textContaining('Convite expira'), findsOneWidget);
     });
 
     testWidgets('início: erro do servidor mostra "Tentar de novo" e recarrega', (t) async {
@@ -228,12 +227,11 @@ void main() {
       final posts = [for (var i = 0; i < api.chamadas.length; i++) if (api.chamadas[i] == 'POST /clas') api.corpos[i]!];
       expect(posts.length, 2);
       expect(posts[0]['chave'], posts[1]['chave']); // retry = mesma operação: o servidor não cria dois clãs nem cobra duas vezes
-      expect(posts[0]['deposito'], 50000);
-      expect(posts[0]['deposito_minimo'], 20000);
+      expect(posts[0].containsKey('deposito'), isFalse);        // criar clã não leva mais depósito
       expect(posts[0]['nome'], 'Lobos');
     });
 
-    testWidgets('perfil de quem não é membro: entrar manda depósito em centavos com chave estável', (t) async {
+    testWidgets('perfil de quem não é membro: entrar não leva depósito e repete a mesma chave', (t) async {
       var tentativa = 0;
       final api = ApiFalsa({
         'GET /clas/c1': (_) => detalheCla(cargo: null),
@@ -247,21 +245,17 @@ void main() {
       expect(find.text('Sair do clã'), findsNothing);
       expect(find.text('O histórico é visível só para membros.'), findsOneWidget);
       await t.tap(find.text('Entrar no clã'));
-      await t.pumpAndSettle();
-      await t.tap(find.text('Depositar e entrar'));
       await t.pump(const Duration(milliseconds: 200));
       expect(find.text('Saldo insuficiente na Carteira.'), findsOneWidget);
       api.rotas['GET /clas/c1'] = (_) => detalheCla();
       api.rotas['GET /clas/c1/historico'] = (_) => {'itens': []};
       await t.pump(const Duration(seconds: 5));
       await t.tap(find.text('Entrar no clã'));
-      await t.pumpAndSettle();
-      await t.tap(find.text('Depositar e entrar'));
       await t.pump(const Duration(milliseconds: 300));
       final posts = [for (var i = 0; i < api.chamadas.length; i++) if (api.chamadas[i] == 'POST /clas/c1/entrar') api.corpos[i]!];
       expect(posts.length, 2);
       expect(posts[0]['chave'], posts[1]['chave']);
-      expect(posts[0]['deposito'], 20000); // sugerido = mínimo do clã, em centavos
+      expect(posts[0].containsKey('deposito'), isFalse);
     });
 
     testWidgets('perfil de membro: lista com cargo e online; líder vê ações de cargo, expulsão só abre votação', (t) async {
@@ -274,46 +268,6 @@ void main() {
       expect(find.text('Entrou no clã'), findsOneWidget);
       expect(find.byIcon(Icons.gavel_rounded), findsNWidgets(2)); // não aparece para o próprio líder
       expect(find.byTooltip('Abrir votação de expulsão'), findsNWidgets(2));
-    });
-
-    testWidgets('reserva: mostra o que o servidor calcula, nunca saldos alheios, e envia chave nas operações', (t) async {
-      final api = ApiFalsa({
-        'GET /clas/c1/reserva': (_) => {
-              'minha': {'aberta': true, 'capital': 100000, 'disponivel': 2500, 'deposito_inicial': 100000, 'reinvestir': false, 'desde': '2026-03-01T10:00:00.000Z', 'config': {}},
-              'cla': {'capital_total': 500000, 'contas': 5, 'ultimo_fechamento': null},
-              'selic': {'taxa_aa': '0.1475', 'vigencia': '2026-02-01T03:00:00.000Z', 'fonte': 'BCB SGS 432 (meta Selic, % a.a.)'},
-            },
-        'GET /clas/c1/reserva/extrato': (_) => {'itens': [{'seq': 2, 'tipo': 'dividendo', 'delta_capital': 0, 'delta_disponivel': 800, 'criado_em': '2026-03-09T03:20:00.000Z'}, {'seq': 1, 'tipo': 'deposito', 'delta_capital': 100000, 'delta_disponivel': 0, 'criado_em': '2026-03-01T10:00:00.000Z'}]},
-        'POST /clas/c1/reserva/sacar': (_) => {'pago': 2500},
-      });
-      await montar(t, ClaReserva(api: ClaApi(api), clanId: 'c1'), tela: const Size(390, 2200));
-      await t.pump(const Duration(milliseconds: 200));
-      expect(t.takeException(), isNull);
-      expect(find.text('T\$ 1.000,00'), findsWidgets);
-      expect(find.text('T\$ 25,00'), findsOneWidget);
-      expect(find.textContaining('14.75% a.a.'), findsOneWidget);
-      expect(find.textContaining('BCB SGS 432'), findsOneWidget);
-      expect(find.text('Dividendo do clã'), findsOneWidget);
-      expect(find.text('+T\$ 8,00'), findsOneWidget);
-      expect(find.textContaining('Funcionalidade educacional'), findsOneWidget);
-      expect(find.textContaining('nunca são exibidos'), findsOneWidget);
-      await t.tap(find.text('Sacar rendimentos'));
-      await t.pumpAndSettle();
-      await t.enterText(find.byType(TextField), '25,00');
-      await t.tap(find.text('Sacar'));
-      await t.pump(const Duration(milliseconds: 300));
-      final i = api.chamadas.indexOf('POST /clas/c1/reserva/sacar');
-      expect(api.corpos[i]!['valor'], 2500);
-      expect((api.corpos[i]!['chave'] as String).length, greaterThan(8));
-    });
-
-    testWidgets('reserva sem conta aberta: estado vazio, sem botões de saque', (t) async {
-      final api = ApiFalsa({'GET /clas/c1/reserva': (_) => {'minha': {'aberta': false, 'config': {}}, 'cla': {'capital_total': 0, 'contas': 0}, 'selic': null}});
-      await montar(t, ClaReserva(api: ClaApi(api), clanId: 'c1'), tela: const Size(390, 1300));   // painéis mais altos: o "Como rende" precisa caber na área construída
-      await t.pump(const Duration(milliseconds: 200));
-      expect(find.textContaining('Você não tem Reserva aberta'), findsOneWidget);
-      expect(find.text('Resgate parcial'), findsNothing);
-      expect(find.textContaining('Taxa de referência ainda não coletada'), findsOneWidget);
     });
 
     testWidgets('mural: fixadas primeiro; só quem pode vê o botão de publicar', (t) async {
@@ -1089,12 +1043,11 @@ void main() {
 
   group('hub do clã (3 botões + chat aberto)', () {
     Map<String, dynamic> msg(String id, String de, String texto) => {'id': id, 'de': de, 'texto': texto, 'removida': false, 'em': '2026-03-01T10:00:0${id.length}.000Z'};
-    ApiFalsa servidor({String cargo = 'lider', Map<String, dynamic>? guerra, bool reservaAberta = true}) => ApiFalsa({
+    ApiFalsa servidor({String cargo = 'lider', Map<String, dynamic>? guerra, Map<String, dynamic>? viva}) => ApiFalsa({
           'GET /clas/meu': (_) => {'cla': detalheCla(cargo: cargo), 'convites': [], 'eu': 'ana@x'},
           'GET /clas/c1/nao-lidas': (_) => {'chat': 0, 'privadas': {}},
           'GET /clas/c1/chat': (_) => {'itens': [msg('m1', 'bia@x', 'bora guerra sábado?'), msg('m22', 'ana@x', 'fechado')], 'cursor': '2026-03-01T10:00:03.000Z', 'tem_mais_antigas': false, 'proximo_ms': 5000},
-          'GET /clas/c1/guerras/atual': (_) => {'guerra': guerra},
-          'GET /clas/c1/reserva': (_) => {'minha': reservaAberta ? {'aberta': true, 'capital': 50000} : {'aberta': false}, 'cla': {}},
+          'GET /clas/c1/guerra-viva': (_) => viva ?? {'guerra': {'estado': 'encerrada', 'agora': '2026-03-04T12:00:00.000Z', 'fim': '2026-03-03T03:00:00.000Z'}},
         });
 
     testWidgets('cabeçalho, 3 botões com resumo e o chat aberto na própria tela; sem mural, privadas nem ranking', (t) async {
@@ -1105,9 +1058,8 @@ void main() {
       expect(find.text('Clã'), findsWidgets);
       expect(find.text('3/20 membros'), findsOneWidget);
       expect(find.text('Guerra'), findsOneWidget);
-      expect(find.text('Sem guerra'), findsOneWidget);
-      expect(find.text('Reserva'), findsOneWidget);
-      expect(find.text('T\$ 500,00'), findsOneWidget);
+      expect(find.text('Próxima: sábado'), findsOneWidget);
+      expect(find.text('Reserva'), findsNothing);
       expect(find.text('bora guerra sábado?'), findsOneWidget);   // chat aberto, sem abrir outra tela
       expect(find.widgetWithText(TextField, 'Mensagem'), findsOneWidget);
       for (final saiu in ['Mural de avisos', 'Mensagens privadas', 'Ranking de Clãs', 'Chat do clã']) {
@@ -1115,11 +1067,10 @@ void main() {
       }
     });
 
-    testWidgets('guerra em andamento aparece no botão; reserva sem conta mostra "Sem aplicação"', (t) async {
-      await montar(t, ClaInicio(api: servidor(guerra: {'estado': 'sabado'}, reservaAberta: false)), tela: const Size(390, 900));
+    testWidgets('guerra ao vivo aparece no botão com as horas que faltam', (t) async {
+      await montar(t, ClaInicio(api: servidor(viva: {'guerra': {'estado': 'ao_vivo', 'agora': '2026-03-07T12:00:00.000Z', 'fim': '2026-03-09T03:00:00.000Z'}})), tela: const Size(390, 900));
       await t.pump(const Duration(milliseconds: 200));
-      expect(find.text('Dia 1: em jogo'), findsOneWidget);
-      expect(find.text('Sem aplicação'), findsOneWidget);
+      expect(find.text('Ao vivo · 39h'), findsOneWidget);
     });
 
     testWidgets('⚙ só para líder/oficial, com Recrutamento, Moderação, Editar clã e Aviso para o clã', (t) async {
@@ -1164,8 +1115,7 @@ void main() {
     ApiFalsa servidor(String cargo) => ApiFalsa({
           'GET /clas/meu': (_) => {'cla': detalheCla(cargo: cargo), 'convites': [], 'eu': 'ana@x'},
           'GET /clas/c1/chat': (_) => {'itens': [], 'cursor': 'x', 'tem_mais_antigas': false, 'proximo_ms': 5000},
-          'GET /clas/c1/guerras/atual': (_) => {'guerra': null},
-          'GET /clas/c1/reserva': (_) => {'minha': {'aberta': false}, 'cla': {}},
+          'GET /clas/c1/guerra-viva': (_) => {'guerra': {'estado': 'encerrada', 'agora': '2026-03-04T12:00:00.000Z', 'fim': '2026-03-03T03:00:00.000Z'}},
         });
 
     testWidgets('oficial vê o ⚙, mas sem "Aviso para o clã"', (t) async {
@@ -1189,17 +1139,8 @@ void main() {
     });
   });
 
-  group('visual das referências (painéis com arte, Reserva e Perfil)', () {
+  group('visual das referências (painéis com arte e Perfil)', () {
     bool temArte(String nome) => find.byWidgetPredicate((w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/cla/$nome.webp').evaluate().isNotEmpty;
-    ApiFalsa reserva() => ApiFalsa({
-          'GET /clas/c1/reserva': (_) => {
-                'minha': {'aberta': true, 'capital': 50000, 'disponivel': 0, 'deposito_inicial': 50000, 'reinvestir': false, 'desde': '2026-03-01T10:00:00.000Z', 'config': {}},
-                'cla': {'capital_total': 50000, 'contas': 1},
-                'selic': {'taxa_aa': '0.1375', 'vigencia': '2026-09-17T03:00:00.000Z', 'fonte': 'BCB SGS 432 (meta Selic, % a.a.)'},
-              },
-          'GET /clas/c1/reserva/extrato': (_) => {'itens': [{'seq': 1, 'tipo': 'deposito', 'delta_capital': 50000, 'delta_disponivel': 0, 'criado_em': '2026-03-01T10:00:00.000Z'}], 'tem_mais': false},
-        });
-
     testWidgets('painel com arte mostra a imagem de cada lado; sem arte ou com arquivo inexistente não quebra', (t) async {
       await montar(t, const Scaffold(body: Column(children: [
         ClaPainel(arte: 'ref_moedas_reserva', child: Text('a')),
@@ -1226,24 +1167,6 @@ void main() {
       expect(n, 1);
     });
 
-    testWidgets('Reserva: castelo, baú de moedas e estandarte; textos e botões de sempre', (t) async {
-      final api = reserva();
-      await montar(t, ClaReserva(api: ClaApi(api), clanId: 'c1'), tela: const Size(390, 2400));
-      await t.pump(const Duration(milliseconds: 200));
-      expect(t.takeException(), isNull);
-      for (final a in ['ref_castelo_reserva', 'ref_moedas_reserva', 'ref_estandarte_cla']) {
-        expect(temArte(a), isTrue, reason: a);
-      }
-      for (final x in ['CAPITAL APLICADO', 'Resgate parcial', 'Sacar rendimentos', 'Reinvestir', 'Capital total do clã', 'Reservas abertas']) {
-        expect(find.text(x), findsOneWidget, reason: x);
-      }
-      expect(find.text('Depósito inicial'), findsNWidgets(2));        // no cartão do capital e no extrato
-      {
-      }
-      expect(find.textContaining('Taxa de referência (Selic'), findsOneWidget);
-      expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);   // seta do Resgate parcial
-    });
-
     testWidgets('Perfil: laterais do cartão com castelo e tocha, e o urso no histórico com um só registro', (t) async {
       final api = ApiFalsa({'GET /clas/c1': (_) => detalheCla(), 'GET /clas/c1/historico': (_) => {'itens': [{'tipo': 'criou', 'email': 'ana@x', 'criado_em': '2026-03-02T10:00:00.000Z', 'detalhe': {}}]}});
       await montar(t, ClaPerfil(api: api, clanId: 'c1', cla: ClaApi(api)), tela: const Size(390, 1300));
@@ -1255,16 +1178,6 @@ void main() {
       expect(find.text('Clã criado'), findsOneWidget);
     });
 
-    testWidgets('320 px com fonte 1,3×: Reserva e Perfil sem estouro', (t) async {
-      final api = reserva();
-      await montar(t, MediaQuery(data: const MediaQueryData(textScaler: TextScaler.linear(1.3)), child: ClaReserva(api: ClaApi(api), clanId: 'c1')), tela: const Size(320, 640));
-      await t.pump(const Duration(milliseconds: 200));
-      expect(t.takeException(), isNull);
-      final api2 = ApiFalsa({'GET /clas/c1': (_) => detalheCla(), 'GET /clas/c1/historico': (_) => {'itens': []}});
-      await montar(t, MediaQuery(data: const MediaQueryData(textScaler: TextScaler.linear(1.3)), child: ClaPerfil(api: api2, clanId: 'c1', cla: ClaApi(api2))), tela: const Size(320, 640));
-      await t.pump(const Duration(milliseconds: 200));
-      expect(t.takeException(), isNull);
-    });
   });
 
   group('tela do clã com o kit de arte', () {
@@ -1272,21 +1185,20 @@ void main() {
     ApiFalsa servidor() => ApiFalsa({
           'GET /clas/meu': (_) => {'cla': detalheCla(), 'convites': [], 'eu': 'ana@x'},
           'GET /clas/c1/chat': (_) => {'itens': [], 'cursor': 'x', 'tem_mais_antigas': false, 'proximo_ms': 5000},
-          'GET /clas/c1/guerras/atual': (_) => {'guerra': null},
-          'GET /clas/c1/reserva': (_) => {'minha': {'aberta': true, 'capital': 50000}, 'cla': {}},
+          'GET /clas/c1/guerra-viva': (_) => {'guerra': {'estado': 'encerrada', 'agora': '2026-03-04T12:00:00.000Z', 'fim': '2026-03-03T03:00:00.000Z'}},
         });
 
-    testWidgets('castelo no cartão, ícones de escudo/espadas/baú nos botões e o salão no fundo do bate-papo', (t) async {
+    testWidgets('castelo no cartão, ícones de escudo e espadas nos botões e o salão no fundo do bate-papo', (t) async {
       await montar(t, ClaInicio(api: servidor()), tela: const Size(390, 900));
       await t.pump(const Duration(milliseconds: 200));
       expect(t.takeException(), isNull);
-      for (final a in ['kit_castelo', 'kit_icone_escudo', 'kit_icone_espadas', 'kit_icone_bau', 'kit_salao']) {
+      for (final a in ['kit_castelo', 'kit_icone_escudo', 'kit_icone_espadas', 'kit_salao']) {
         expect(arte(a), isTrue, reason: a);
       }
-      for (final k in ['hub_cla', 'hub_guerra', 'hub_reserva', 'hub_cartas']) {
+      for (final k in ['hub_cla', 'hub_guerra', 'hub_cartas']) {
         expect(find.byKey(ValueKey(k)), findsOneWidget, reason: k);
       }
-      expect(find.byIcon(Icons.chevron_right_rounded), findsNWidgets(4));    // uma seta em cada botão
+      expect(find.byIcon(Icons.chevron_right_rounded), findsNWidgets(3));    // uma seta em cada botão
     });
 
     testWidgets('perfil: "Sair do clã" com ícone de porta', (t) async {
