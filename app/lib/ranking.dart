@@ -378,6 +378,12 @@ class _RankingTelaState extends State<RankingTela> {
         const Icon(Icons.emoji_events_rounded, color: _ouro, size: 34, shadows: [Shadow(color: Color(0x99F2B84B), blurRadius: 12)]),
       ]);
 
+  /// Moldura de imagem que estica só o miolo (os cantos ficam do tamanho certo).
+  Widget _nove(String arq, Rect fatia, double escala, EdgeInsets pad, Widget filho) => Stack(children: [
+        Positioned.fill(child: Image.asset('assets/ranking/$arq.webp', fit: BoxFit.fill, centerSlice: fatia, scale: escala, filterQuality: FilterQuality.medium)),
+        Padding(padding: pad, child: filho),
+      ]);
+
   Widget _seletor() {
     final atual = _jogosMenu.firstWhere((j) => j.$1 == _jogo, orElse: () => _jogosMenu.first);
     return Center(
@@ -397,15 +403,12 @@ class _RankingTelaState extends State<RankingTela> {
               ]),
             ),
         ],
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 9),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: _ouro, width: 2),
-            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1B3A78), Color(0xFF0E2352)]),
-            boxShadow: const [BoxShadow(color: Color(0x55F2B84B), blurRadius: 14)],
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
+        child: _nove(
+          'pilula_seletor',
+          const Rect.fromLTRB(110, 70, 690, 140),
+          3.7,
+          const EdgeInsets.symmetric(horizontal: 34, vertical: 11),
+          Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(atual.$3, color: _ouro, size: 30),
             const SizedBox(width: 10),
             Text(atual.$2, style: const TextStyle(fontFamily: 'Baloo2', fontSize: 26, fontWeight: FontWeight.w900, color: Colors.white)),
@@ -452,7 +455,7 @@ class _RankingTelaState extends State<RankingTela> {
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Row(mainAxisAlignment: _jogo == 'carteira' ? MainAxisAlignment.start : MainAxisAlignment.center, children: [
-        Icon(switch (_jogo) { 'estudo' => Icons.menu_book_rounded, 'carteira' => Icons.account_balance_wallet_rounded, _ => _metrica == 'melhor' ? Icons.auto_awesome_rounded : _metrica == 'pior' ? Icons.trending_down_rounded : _metrica == 'retorno' ? Icons.trending_up_rounded : Icons.emoji_events_rounded }, size: 20, color: _ouro),
+        (_jogo == 'estudo' ? _imgIcone('icone_livro', 20) : _jogo == 'trade' && _metrica == 'trofeus' ? _imgIcone('icone_trofeu', 20) : Icon(_jogo == 'carteira' ? Icons.account_balance_wallet_rounded : _metrica == 'melhor' ? Icons.auto_awesome_rounded : _metrica == 'pior' ? Icons.trending_down_rounded : Icons.trending_up_rounded, size: 20, color: _ouro)),
         const SizedBox(width: 8),
         Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(_explicacao(), key: const Key('rk_explicacao'), style: const TextStyle(fontSize: 14, color: Color(0xFFD4E2F7))))),
         if (_jogo == 'carteira')
@@ -478,14 +481,8 @@ class _RankingTelaState extends State<RankingTela> {
     return Container(
       key: const Key('rk_sua_posicao'),
       margin: const EdgeInsets.only(top: 6, bottom: 10),
-      padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _ouro, width: 2.2),
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1B3A78), Color(0xFF0A1A3E)]),
-        boxShadow: const [BoxShadow(color: Color(0x66F2B84B), blurRadius: 16)],
-      ),
-      child: Row(children: [
+      child: _nove('moldura_posicao', const Rect.fromLTRB(110, 110, 1090, 234), 3.4, const EdgeInsets.fromLTRB(24, 16, 26, 16),
+Row(children: [
         Stack(clipBehavior: Clip.none, children: [
           _avatar(eu['avatar_img'], 54, _ouro, 2),
           Positioned(
@@ -521,10 +518,11 @@ class _RankingTelaState extends State<RankingTela> {
           constraints: const BoxConstraints(maxWidth: 120),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
             FittedBox(fit: BoxFit.scaleDown, child: Text(_valor(v), key: const Key('rk_meu_valor'), style: TextStyle(fontFamily: 'Baloo2', fontSize: 26, fontWeight: FontWeight.w900, color: _jogo == 'carteira' || (_jogo == 'trade' && _metrica != 'trofeus') ? (neg ? _verm : _verde) : _ouro))),
-            if (_jogo == 'trade' && _metrica == 'trofeus') const Text('troféus 🏆', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: _ouro)),
+            if (_jogo == 'trade' && _metrica == 'trofeus') Row(mainAxisSize: MainAxisSize.min, children: [const Text('troféus ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: _ouro)), _imgIcone('icone_trofeu', 16)]),
           ]),
         ),
       ]),
+      ),
     );
   }
 
@@ -631,7 +629,8 @@ class _RankingTelaState extends State<RankingTela> {
             alignment: Alignment.centerLeft,
             child: medalha != null
               ? Row(children: [
-                  Icon(Icons.military_tech_rounded, size: 22, color: medalha),
+                  Image.asset('assets/ranking/medalha_${(pos as num).toInt()}.webp', height: 28, errorBuilder: (_, __, ___) => Icon(Icons.military_tech_rounded, size: 22, color: medalha)),
+                  const SizedBox(width: 2),
                   Text('$pos°', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: medalha)),
                 ])
               : Text(pos == null ? '—' : '#$pos', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white)),
@@ -692,8 +691,14 @@ class _RankingTelaState extends State<RankingTela> {
         child: Text(texto, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13.8, color: Color(0xFFD4E2F7))),
       );
 
+  Widget _imgIcone(String nome, double t) => Image.asset('assets/ranking/$nome.webp', height: t, fit: BoxFit.contain, errorBuilder: (_, __, ___) => Icon(nome == 'icone_livro' ? Icons.menu_book_rounded : Icons.emoji_events_rounded, size: t, color: _ouro));
+
   Widget _icone({double t = 15}) => _jogo == 'carteira'
       ? Icon(Icons.trending_up_rounded, size: t, color: const Color(0xFF6BFF8A))
+      : _jogo == 'estudo'
+          ? _imgIcone('icone_livro', t)
+          : _jogo == 'trade' && _metrica == 'trofeus'
+              ? _imgIcone('icone_trofeu', t)
       : _jogo == 'trade'
           ? Icon(
               switch (_metrica) {
@@ -708,7 +713,7 @@ class _RankingTelaState extends State<RankingTela> {
               color: _metrica == 'pior' ? const Color(0xFFFF5C7A) : _ouro)
           : _jogo == 'ticker'
               ? Icon(Icons.military_tech_rounded, size: t, color: _ouro)
-              : Icon(Icons.emoji_events_rounded, size: t, color: _ouro);
+              : _imgIcone('icone_trofeu', t);
 
   Widget _avatar(Object? img, double tam, Color cor, double aro) {
     return Container(
