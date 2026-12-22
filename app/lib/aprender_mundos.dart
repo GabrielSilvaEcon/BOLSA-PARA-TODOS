@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'animacoes.dart';
 import 'api.dart';
 import 'aprender.dart' show AreaTela;
+import 'grafico_tela.dart' show rotaTelaCheia;
 import 'navegacao.dart' show saldoMudou;
 import 'tour.dart';
 
@@ -95,7 +96,9 @@ class _AprenderTelaState extends State<AprenderTela> {
   }
 
   Future<void> _entrar(Map a, {bool comecar = false}) async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AreaTela(api: widget.api, area: '${a['id']}', titulo: '${a['titulo']}', comecar: comecar)));
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+        settings: const RouteSettings(name: rotaTelaCheia),
+        builder: (_) => AreaTela(api: widget.api, area: '${a['id']}', titulo: '${a['titulo']}', comecar: comecar, resumo: _d?['resumo'] as Map?)));
     _carregar();
   }
 
@@ -107,7 +110,7 @@ class _AprenderTelaState extends State<AprenderTela> {
       child: LayoutBuilder(builder: (_, c) {
         final u = c.maxWidth / 1125;
         return Column(children: [
-          _topo(u),
+          TopoAprender(u: u, resumo: _d?['resumo'] as Map?),
           Expanded(
             child: n == 0
                 ? Center(
@@ -126,7 +129,7 @@ class _AprenderTelaState extends State<AprenderTela> {
                     final f = (a.maxHeight / (1681 * u)).clamp(0.5, 1.12);
                     return Column(children: [
                       SizedBox(height: 74 * u * f),
-                      Text('ESCOLHA O SEU MUNDO', style: _t(44 * u, _azulTexto)),
+                      Text('ESCOLHA O SEU MUNDO', style: textoAprender(44 * u, _azulTexto)),
                       SizedBox(height: 28 * u * f),
                       Expanded(child: _carrossel(areas, u)),
                       SizedBox(height: 28 * u * f),
@@ -140,59 +143,6 @@ class _AprenderTelaState extends State<AprenderTela> {
     );
   }
 
-  static TextStyle _t(double tam, Color cor, [FontWeight peso = FontWeight.w700]) => TextStyle(fontFamily: 'Roboto', fontSize: tam, height: 1.15, letterSpacing: 0, fontWeight: peso, color: cor);
-
-  // ---------------------------------------------------------------- topo
-  Widget _topo(double u) {
-    final r = (_d?['resumo'] as Map?) ?? const {};
-    final of = (r['ofensiva'] as num?)?.toInt() ?? 0;
-    final hoje = (r['xp_hoje'] as num?)?.round() ?? 0, meta = (r['meta_dia'] as num?)?.round() ?? 20;
-    Widget pilula(String ic, String t, String fala) => Semantics(
-          label: fala,
-          excludeSemantics: true,
-          child: Container(
-            height: 76 * u,
-            padding: EdgeInsets.only(left: 24 * u, right: 26 * u),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: const Color(0xFF17233F), border: Border.all(color: const Color(0xFF2B4069), width: 3.5 * u)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Image.asset('assets/aprender/mundos/$ic.webp', height: 47 * u),
-              SizedBox(width: 11 * u),
-              Text(t, style: _t(37 * u, const Color(0xFFF0CE8A), FontWeight.w600)),
-            ]),
-          ),
-        );
-    const ouro = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF6D98C), Color(0xFFD9A94E)]);
-    return Column(children: [
-      Container(
-        padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
-        child: SizedBox(
-          height: 156 * u,
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 52 * u),
-            child: Row(children: [
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Row(children: [
-                    Image.asset('assets/aprender/mundos/livro.webp', width: 77 * u),
-                    SizedBox(width: 22 * u),
-                    ShaderMask(blendMode: BlendMode.srcIn, shaderCallback: ouro.createShader, child: Text('APRENDER', style: _t(68 * u, Colors.white))),
-                  ]),
-                ),
-              ),
-              SizedBox(width: 20 * u),
-              pilula('fogo', '$of ${of == 1 ? 'dia' : 'dias'}',
-                  '$of dias seguidos estudando'),
-              SizedBox(width: 24 * u),
-              pilula('estrela', '$hoje/$meta XP', 'Meta do dia: $hoje de $meta XP'),
-            ]),
-          ),
-        ),
-      ),
-      Container(height: 6 * u, decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFFA87D33), Color(0xFFF0CE7E), Color(0xFFA87D33)]))),
-    ]);
-  }
 
   // ---------------------------------------------------------------- carrossel
   Widget _carrossel(List<Map> areas, double u) => PageView.builder(
@@ -276,9 +226,81 @@ class _AprenderTelaState extends State<AprenderTela> {
             padding: EdgeInsets.symmetric(horizontal: 4 * u),
             alignment: Alignment.center,
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: erros > 0 ? const Color(0xFFE8843C) : const Color(0xFF2FAE5B)),
-            child: erros > 0 ? Text('$erros', style: _t(24 * u, Colors.white)) : Icon(Icons.check_rounded, size: 27 * u, color: const Color(0xFF0C2A1A)),
+            child: erros > 0 ? Text('$erros', style: textoAprender(24 * u, Colors.white)) : Icon(Icons.check_rounded, size: 27 * u, color: const Color(0xFF0C2A1A)),
           ),
         ),
+    ]);
+  }
+}
+
+/// Letra das telas do Aprender (a da arte aprovada).
+TextStyle textoAprender(double tam, Color cor, [FontWeight peso = FontWeight.w700]) =>
+    TextStyle(fontFamily: 'Roboto', fontSize: tam, height: 1.15, letterSpacing: 0, fontWeight: peso, color: cor);
+
+/// Topo próprio do Aprender: título, dias seguidos e a meta de XP do dia. [u] é o tamanho de 1 ponto da arte (1125 de largura).
+class TopoAprender extends StatelessWidget {
+  const TopoAprender({super.key, required this.u, this.resumo, this.voltar});
+  final double u;
+  final Map? resumo;
+  final VoidCallback? voltar;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = resumo ?? const {};
+    final of = (r['ofensiva'] as num?)?.toInt() ?? 0;
+    final hoje = (r['xp_hoje'] as num?)?.round() ?? 0, meta = (r['meta_dia'] as num?)?.round() ?? 20;
+    Widget pilula(String ic, String t, String fala) => Semantics(
+          label: fala,
+          excludeSemantics: true,
+          child: Container(
+            height: 76 * u,
+            padding: EdgeInsets.only(left: 24 * u, right: 26 * u),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: const Color(0xFF17233F), border: Border.all(color: const Color(0xFF2B4069), width: 3.5 * u)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Image.asset('assets/aprender/mundos/$ic.webp', height: 47 * u),
+              SizedBox(width: 11 * u),
+              Text(t, style: textoAprender(37 * u, const Color(0xFFF0CE8A), FontWeight.w600)),
+            ]),
+          ),
+        );
+    const ouro = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF6D98C), Color(0xFFD9A94E)]);
+    return Column(children: [
+      Container(
+        padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+        child: SizedBox(
+          height: 156 * u,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 52 * u).copyWith(left: (voltar == null ? 52 : 14) * u),
+            child: Row(children: [
+              if (voltar != null)
+                SizedBox(
+                  width: 84 * u,
+                  height: double.infinity,
+                  child: IconButton(tooltip: 'Voltar', padding: EdgeInsets.zero, onPressed: voltar, icon: Icon(Icons.arrow_back_ios_new_rounded, size: 54 * u, color: _ouro)),
+                ),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(children: [
+                    Image.asset('assets/aprender/mundos/livro.webp', width: 77 * u),
+                    SizedBox(width: 22 * u),
+                    ShaderMask(blendMode: BlendMode.srcIn, shaderCallback: ouro.createShader, child: Text('APRENDER', style: textoAprender(68 * u, Colors.white))),
+                  ]),
+                ),
+              ),
+              SizedBox(width: 20 * u),
+              if (resumo != null) ...[
+              pilula('fogo', '$of ${of == 1 ? 'dia' : 'dias'}',
+                  '$of dias seguidos estudando'),
+              SizedBox(width: 24 * u),
+              pilula('estrela', '$hoje/$meta XP', 'Meta do dia: $hoje de $meta XP'),
+              ],
+            ]),
+          ),
+        ),
+      ),
+      Container(height: 6 * u, decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFFA87D33), Color(0xFFF0CE7E), Color(0xFFA87D33)]))),
     ]);
   }
 }
@@ -290,7 +312,7 @@ class _Mundo extends StatelessWidget {
   final double u, longe; // longe: 0 no meio, 1 nos vizinhos
   final VoidCallback aoTocar, aoContinuar;
 
-  static TextStyle _t(double tam, Color cor, [FontWeight peso = FontWeight.w700]) => _AprenderTelaState._t(tam, cor, peso);
+  static TextStyle _t(double tam, Color cor, [FontWeight peso = FontWeight.w700]) => textoAprender(tam, cor, peso);
 
   @override
   Widget build(BuildContext context) {
@@ -335,11 +357,10 @@ class _Mundo extends StatelessWidget {
                 left: 0,
                 right: 0,
                 top: 0,
-                height: max(c.maxHeight - 440 * z, c.maxHeight * 0.4),
+                // as artes são 4:5, com o assunto no alto e o pé escuro por baixo do texto; a do Trading (sem o pé) acaba antes dele
+                height: id == 'trading' ? max(c.maxHeight - 440 * z, c.maxHeight * 0.4) : min(c.maxWidth * 1.25, c.maxHeight * 0.86),
                 child: Image.asset('assets/aprender/mundos/$id.webp',
-                    fit: BoxFit.cover,
-                    alignment: Alignment.bottomCenter,
-                    errorBuilder: (_, __, ___) => Image.asset('assets/aprender/areas/$id.webp', fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox())),
+                    fit: BoxFit.cover, alignment: id == 'trading' ? Alignment.bottomCenter : Alignment.topCenter, errorBuilder: (_, __, ___) => const SizedBox()),
               ),
               // a arte some no azul-noite antes do texto
               Positioned(

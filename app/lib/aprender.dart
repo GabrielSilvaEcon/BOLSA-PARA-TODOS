@@ -5,8 +5,10 @@ import 'package:flutter/services.dart';
 
 import 'animacoes.dart';
 import 'api.dart';
+import 'aprender_mapa.dart';
 import 'arte_cartao.dart';
 import 'grafico_didatico.dart';
+import 'grafico_tela.dart' show rotaTelaCheia;
 import 'navegacao.dart';
 import 'tour.dart';
 import 'procurar.dart';
@@ -28,11 +30,12 @@ Color _hex(Object? h, [Color p = const Color(0xFF6CA3FF)]) {
 /// Tela de uma área (um "mundo" do Aprender): as trilhas daquela área, com voltar para o Aprender.
 /// Em Certificações, primeiro a lista de certificações; cada certificação abre as suas trilhas e o seu simulado.
 class AreaTela extends StatefulWidget {
-  const AreaTela({super.key, required this.api, required this.area, required this.titulo, this.cert, this.comecar = false});
+  const AreaTela({super.key, required this.api, required this.area, required this.titulo, this.cert, this.comecar = false, this.resumo});
   final Api api;
   final String area, titulo;
   final bool comecar; // veio do botão CONTINUAR: já abre a próxima lição (ou a revisão que estiver esperando)
   final String? cert;
+  final Map? resumo; // dias seguidos e XP do dia, para o topo já abrir preenchido
 
   @override
   State<AreaTela> createState() => _AreaTelaState();
@@ -41,10 +44,14 @@ class AreaTela extends StatefulWidget {
 class _AreaTelaState extends State<AreaTela> {
   Map<String, dynamic>? _d;
   String? _erro;
+  Object? _avatar; // o rosto que o jogador escolheu, para o marcador do mapa
 
   @override
   void initState() {
     super.initState();
+    widget.api.get('/eu').then((r) {
+      if (mounted) setState(() => _avatar = r['avatar_img']);
+    }).catchError((_) {});
     Tour.evento('tela_area_${widget.area}');
     _carregar().then((_) => _comecarProxima());
   }
@@ -106,9 +113,6 @@ class _AreaTelaState extends State<AreaTela> {
     }
   }
 
-  /// Marca um elemento para o tour guiado (sem id, devolve o próprio elemento).
-  Widget _alvo(String? id, Widget w) => id == null ? w : TourAlvo(id: id, child: w);
-
   Future<void> _aula(String aid) => Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => AulaTela(api: widget.api, aula: aid),
@@ -123,7 +127,24 @@ class _AreaTelaState extends State<AreaTela> {
     final cor = _hex(cert?['cor'] ?? a['cor']);
     final mapa = ((d?['mapa'] as List?) ?? const []).cast<Map>();
     final certs = ((d?['certificacoes'] as List?) ?? const []).cast<Map>();
-    final sim = d?['simulado'] is Map ? d!['simulado'] as Map : null;
+    if (mapa.isNotEmpty) {
+      return MapaLicoes(
+        area: widget.area,
+        mundo: widget.titulo,
+        trilhas: mapa,
+        erros: (d?['erros'] as num?)?.toInt() ?? 0,
+        resumo: (d?['resumo'] as Map?) ?? widget.resumo,
+        avatar: _avatar,
+        recomendada: d?['recomendada'],
+        simulado: d?['simulado'] is Map ? d!['simulado'] as Map : null,
+        aoAbrir: _opcoes,
+        aoJogar: _abrir,
+        aoRevisar: () => _abrir(_idRevisao),
+        aoSimulado: () => _abrir('simulado:${widget.cert}'),
+        aoPraticar: widget.area == 'trading' ? () => procurarAdversario(context, widget.api) : null,
+      );
+    }
+    // sem mapa: a escolha da certificação (ou carregando, sem internet, em breve)
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Stack(fit: StackFit.expand, children: [
@@ -133,7 +154,7 @@ class _AreaTelaState extends State<AreaTela> {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
-              child: ListView(padding: const EdgeInsets.fromLTRB(10, 6, 10, 30), children: [
+              child: ListView(padding: EdgeInsets.fromLTRB(10, 6 + MediaQuery.paddingOf(context).top, 10, 30), children: [
                 // cabeçalho da área com o voltar
                 Container(
                   padding: const EdgeInsets.fromLTRB(4, 6, 14, 10),
@@ -156,8 +177,6 @@ class _AreaTelaState extends State<AreaTela> {
                         ]),
                       ),
                     ]),
-                    // certificação: o simulado entra no mesmo card do topo (um card só)
-                    if (sim != null) _linhaSimulado(sim),
                   ]),
                 ),
                 const SizedBox(height: 10),
@@ -172,9 +191,7 @@ class _AreaTelaState extends State<AreaTela> {
                       child: Text('Conteúdo de estudo, sem vínculo com a ANBIMA. Confira sempre o programa oficial vigente.',
                           textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, color: _lilas)),
                     ),
-                  for (final (k, u) in mapa.indexed) Entrada(ordem: 1 + k, child: _unidade(u, k)),
-                  if (widget.area == 'trading' && mapa.isNotEmpty) Entrada(ordem: 2 + mapa.length, child: _praticar()),
-                  if (mapa.isEmpty && certs.isEmpty) _emBreve(),
+                  if (certs.isEmpty) _emBreve(),
                 ],
               ]),
             ),
@@ -184,57 +201,6 @@ class _AreaTelaState extends State<AreaTela> {
     );
   }
 
-  /// Simulado da certificação, dentro do card do topo: perguntas sorteadas só das lições dela, com nota de corte de referência.
-  Widget _linhaSimulado(Map m) => Padding(
-        padding: const EdgeInsets.fromLTRB(10, 6, 0, 0),
-        child: Pressionavel(
-          aoTocar: () => _abrir('simulado:${widget.cert}'),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(10, 7, 8, 7),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              color: const Color(0x33F2B84B),
-              border: Border.all(color: const Color(0xFFF2B84B), width: 1.4),
-            ),
-            child: Row(children: [
-              const Text('📝', style: TextStyle(fontFamily: 'Baloo2', fontSize: 22)),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text('Simulado · ${m['questoes']} perguntas · aprovação com ${(((m['corte'] as num?) ?? 0.7) * 100).round()}%',
-                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white)),
-              ),
-              const Icon(Icons.play_circle_fill_rounded, color: Color(0xFFF2B84B), size: 26),
-            ]),
-          ),
-        ),
-      );
-
-  /// Fim da área de Trading: praticar no Trade Battle, com dinheiro virtual (opcional).
-  Widget _praticar() => Pressionavel(
-        aoTocar: () => procurarAdversario(context, widget.api),
-        child: Container(
-          height: 90,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFF2B84B), width: 2)),
-          child: Stack(fit: StackFit.expand, children: [
-            Image.asset('assets/home/btn_trade.webp', fit: BoxFit.cover),
-            Container(color: const Color(0x66000814)),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
-              child: Row(children: [
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                    Text('Pratique no Trade Battle', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Colors.black, blurRadius: 4)])),
-                    Text('Teste stop, alvo e o seu plano com dinheiro virtual.', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.white)),
-                  ]),
-                ),
-                Icon(Icons.play_circle_fill_rounded, color: Color(0xFFF2B84B), size: 38),
-              ]),
-            ),
-          ]),
-        ),
-      );
-
   Widget _cardCert(Map c) {
     final cor = _hex(c['cor']);
     final feitas = (c['feitas'] as num?)?.toInt() ?? 0, total = (c['total'] as num?)?.toInt() ?? 0;
@@ -242,7 +208,8 @@ class _AreaTelaState extends State<AreaTela> {
       padding: const EdgeInsets.only(bottom: 10),
       child: Pressionavel(
         aoTocar: () async {
-          await Navigator.of(context).push(MaterialPageRoute(builder: (_) => AreaTela(api: widget.api, area: widget.area, titulo: '${c['titulo']}', cert: '${c['id']}')));
+          await Navigator.of(context).push(MaterialPageRoute(
+              settings: const RouteSettings(name: rotaTelaCheia), builder: (_) => AreaTela(api: widget.api, area: widget.area, titulo: '${c['titulo']}', cert: '${c['id']}', resumo: (_d?['resumo'] as Map?) ?? widget.resumo)));
           _carregar();
         },
         child: Container(
@@ -292,219 +259,6 @@ class _AreaTelaState extends State<AreaTela> {
         ]),
       );
 
-  // ---- unidade: cabeçalho colorido e a trilha de lições em zigue-zague, ligadas por uma linha
-  Widget _unidade(Map u, int k) {
-    final cor = _hex(u['cor']);
-    final ls = ((u['licoes'] as List?) ?? const []).cast<Map>();
-    final feitas = (u['feitas'] as num?)?.toInt() ?? 0, total = (u['total'] as num?)?.toInt() ?? 1;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              color: const Color(0xCC06101F),
-              border: Border.all(color: Color.lerp(cor, Colors.white, 0.15)!, width: 2),
-              boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.55), blurRadius: 14)],
-            ),
-            child: Row(
-              children: [
-                Text('${u['icone'] ?? '📘'}', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 34)),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Trilha ${k + 1}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFFB9C6E6))),
-                      Text('${u['titulo']}', style: const TextStyle(fontSize: 19, height: 1.1, fontWeight: FontWeight.w900, color: Colors.white)),
-                      const SizedBox(height: 2),
-                      Text('${u['descricao'] ?? ''}', style: const TextStyle(fontSize: 12, color: Color(0xFFB9C6E6))),
-                      if (u['id'] == _d?['recomendada'])
-                        Container(
-                          margin: const EdgeInsets.only(top: 5),
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), color: const Color(0xFFF2B84B), border: Border.all(color: Colors.white)),
-                          child: const Text('⭐ Recomendada para você', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Color(0xFF3B2600))),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Column(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), color: const Color(0xFF0B1426), border: Border.all(color: const Color(0xFF2A3A5C))),
-                      child: Text('$feitas/$total', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.white)),
-                    ),
-                    if (u['completa'] == true) const Padding(padding: EdgeInsets.only(top: 4), child: Text('🏅', style: TextStyle(fontFamily: 'Baloo2', fontSize: 22))),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          LayoutBuilder(
-            builder: (ctx, c) {
-              const passo = 134.0, topo = 30.0;
-              final w = c.maxWidth;
-              double x(int i) => w / 2 + sin(i * 1.1) * w * 0.26;
-              final n = ls.length, completa = u['completa'] == true;
-              return SizedBox(
-                height: passo * (n + 1) + topo,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Positioned.fill(
-                      child: CustomPaint(painter: _Caminho([for (var i = 0; i <= n; i++) Offset(x(i), topo + passo * i + 34)], [for (final l in ls) l['estado'] == 'concluida'], cor)),
-                    ),
-                    for (final (i, l) in ls.indexed) Positioned(left: x(i) - 60, top: topo + passo * i, width: 120, child: _no(l, cor)),
-                    Positioned(left: x(n) - 60, top: topo + passo * n, width: 120, child: _bau(completa, total - feitas)),
-                  ],
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Fim da trilha: o baú mostra se a trilha já foi completada (a medalha 🏅 que o jogo já dá ao concluir todas as lições).
-  Widget _bau(bool completa, int faltam) {
-    final anel = completa ? const Color(0xFFF2B84B) : const Color(0xFF4F7BFF);
-    return Column(children: [
-      Pressionavel(
-        aoTocar: () => ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(completa ? 'Trilha completa! 🏅 Você concluiu todas as lições.' : 'Conclua mais $faltam ${faltam == 1 ? 'lição' : 'lições'} para completar a trilha.'))),
-        child: Container(
-          width: 84,
-          height: 84,
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(anel, Colors.white, 0.45)!, anel, Color.lerp(anel, Colors.black, 0.35)!]),
-            boxShadow: [BoxShadow(color: anel.withValues(alpha: completa ? 0.85 : 0.4), blurRadius: completa ? 24 : 10)],
-          ),
-          child: ClipOval(
-            child: ColorFiltered(
-              colorFilter: completa
-                  ? const ColorFilter.mode(Colors.transparent, BlendMode.dst)
-                  : const ColorFilter.matrix(<double>[0.4, 0.4, 0.1, 0, 0, 0.35, 0.35, 0.1, 0, 0, 0.3, 0.3, 0.2, 0, 0, 0, 0, 0, 1, 0]),
-              child: Image.asset('assets/aprender/bau.webp', fit: BoxFit.cover),
-            ),
-          ),
-        ),
-      ),
-      const SizedBox(height: 4),
-      Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: const Color(0xE006101F), border: Border.all(color: anel.withValues(alpha: 0.8))),
-        child: const Text('Recompensa\nda Trilha', textAlign: TextAlign.center, style: TextStyle(fontSize: 11.5, height: 1.15, fontWeight: FontWeight.w800, color: Colors.white)),
-      ),
-    ]);
-  }
-
-  Widget _estrelas(Map l) {
-    final feita = l['estado'] == 'concluida';
-    final m = ((l['melhor'] as num?) ?? 0).toDouble();
-    final n = !feita ? 0 : (m >= 0.9 ? 3 : (m >= 0.6 ? 2 : 1));
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      for (var i = 0; i < 3; i++) Icon(Icons.star_rounded, size: 17, color: i < n ? const Color(0xFFFFC83D) : const Color(0xFF3B4A6B)),
-    ]);
-  }
-
-  Widget _no(Map l, Color cor) {
-    final est = '${l['estado']}';
-    final feita = est == 'concluida', prox = est == 'proxima';
-    final img = _iconeLicao['${l['id']}'];
-    final anel = feita ? const Color(0xFFF2B84B) : (prox ? const Color(0xFF2EE88A) : const Color(0xFF4F7BFF));
-    final bola = _alvo(
-        prox ? 'aprender_proxima' : null,
-        Pressionavel(
-          aoTocar: () => _opcoes(l),
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Container(
-                width: 72,
-                height: 72,
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(anel, Colors.white, 0.45)!, anel, Color.lerp(anel, Colors.black, 0.35)!]),
-                  boxShadow: [
-                    BoxShadow(color: Color.lerp(anel, Colors.black, 0.55)!, offset: const Offset(0, 5)),
-                    BoxShadow(
-                      color: anel.withValues(alpha: prox ? 0.8 : 0.45),
-                      blurRadius: prox ? 20 : 12,
-                    ),
-                  ],
-                ),
-                child: ClipOval(
-                  child: img != null
-                      ? Image.asset('assets/aprender/lic_$img.webp', fit: BoxFit.cover)
-                      : DecoratedBox(
-                          decoration: const BoxDecoration(gradient: RadialGradient(colors: [Color(0xFF3A3FD0), Color(0xFF1A1A86)])),
-                          child: Center(child: Text('${l['icone'] ?? '⭐'}', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 30))),
-                        ),
-                ),
-              ),
-              if (feita)
-                Positioned(
-                  right: -2,
-                  bottom: -2,
-                  child: Container(
-                    width: 26,
-                    height: 26,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: const Color(0xFFF2B84B),
-                      border: Border.all(color: Colors.white, width: 2),
-                    ),
-                    child: const Icon(Icons.check_rounded, size: 17, color: Color(0xFF3B2600)),
-                  ),
-                ),
-            ],
-          ),
-        ));
-    return Column(
-      children: [
-        prox ? _Pulsando(cor: const Color(0xFF12A83C), child: bola) : bola,
-        const SizedBox(height: 4),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            color: const Color(0xE006101F),
-            border: Border.all(color: (feita || prox ? anel : const Color(0xFF4F88E6)).withValues(alpha: 0.8)),
-          ),
-          child: Text(
-            '${l['titulo']}',
-            maxLines: 2,
-            textAlign: TextAlign.center,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 11.5, height: 1.15, fontWeight: FontWeight.w800, color: Colors.white),
-          ),
-        ),
-        Padding(padding: const EdgeInsets.only(top: 2), child: _estrelas(l)),
-        if (l['nivel'] == 'intermediario' || l['nivel'] == 'avancado')
-          Container(
-            margin: const EdgeInsets.only(top: 3),
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              color: l['nivel'] == 'avancado' ? const Color(0xFFB0306B) : const Color(0xFF2A62C8),
-              border: Border.all(color: Colors.white70),
-            ),
-            child: Text(l['nivel'] == 'avancado' ? 'Avançado' : 'Intermediário', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.white)),
-          ),
-      ],
-    );
-  }
-
   void _opcoes(Map l) {
     final feita = l['estado'] == 'concluida';
     if (!feita && _revisaoPendente) {
@@ -527,6 +281,8 @@ class _AreaTelaState extends State<AreaTela> {
               style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Colors.white),
             ),
             const SizedBox(height: 4),
+            if (l['nivel'] == 'intermediario' || l['nivel'] == 'avancado')
+              Text(l['nivel'] == 'avancado' ? 'Nível avançado' : 'Nível intermediário', style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFF2B84B))),
             Text(
               feita
                   ? 'Lição concluída · melhor resultado ${(((l['melhor'] as num?) ?? 0) * 100).round()}% de acertos de primeira. Refaça para treinar (+10 XP).'
@@ -570,22 +326,6 @@ class _AreaTelaState extends State<AreaTela> {
   }
 }
 
-/// Ícone desenhado de cada lição (assets/aprender/lic_*.webp); as outras usam o emoji num disco azul.
-const _iconeLicao = {
-  'l_risco': 'balanca',
-  'l_val': 'balanca',
-  'l_juros': 'grafico',
-  'l_acoes': 'grafico',
-  'l_tec': 'grafico',
-  'l_risc2': 'grafico',
-  'l_inflacao': 'carrinho',
-  'l_reserva': 'boia',
-  'l_risc1': 'boia',
-  'l_rf_como': 'banco',
-  'l_fundos': 'banco',
-  'l_rf_taxa': 'ampulheta',
-};
-
 /// Fundo da cidade roxa (Aprender e Perfil), parado atrás da rolagem e escurecido para não brigar com os cartões.
 class FundoCidade extends StatelessWidget {
   const FundoCidade({super.key});
@@ -611,41 +351,17 @@ class FundoCidade extends StatelessWidget {
       );
 }
 
-/// Fundo de cada área do Aprender: a ilustração do cartão da área (assets/aprender/areas/<id>.webp) no pé da tela, sumindo para a cor
-/// escura do cartão no alto, para o texto e a trilha ficarem legíveis.
-const _baseArea = {
-  'economizar': Color(0xFF011C1E),
-  'financas': Color(0xFF011C1E),
-  'cartoes': Color(0xFF0D2E53),
-  'investimentos': Color(0xFF0A0B34),
-  'trading': Color(0xFF150514),
-  'cripto': Color(0xFF3B240E),
-  'certificacoes': Color(0xFF110943),
-  'especializacoes': Color(0xFF012A3D),
-};
-
+/// Fundo da tela sem mapa: a arte do mundo, escurecida para o texto ficar legível.
 class FundoArea extends StatelessWidget {
   const FundoArea({super.key, required this.area});
   final String area;
 
   @override
-  Widget build(BuildContext context) {
-    final base = _baseArea[area];
-    if (base == null) return const FundoCidade();
-    return Stack(fit: StackFit.expand, children: [
-      ColoredBox(color: base),
-      Align(
-        alignment: Alignment.bottomCenter,
-        child: ShaderMask(
-          blendMode: BlendMode.dstIn,
-          shaderCallback: (r) =>
-              const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Colors.black, Colors.black], stops: [0, 0.4, 1]).createShader(r),
-          child: Image.asset('assets/aprender/areas/$area.webp', width: double.infinity, fit: BoxFit.fitWidth, alignment: Alignment.bottomCenter),
-        ),
-      ),
-      DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [base.withValues(alpha: 0), base.withValues(alpha: 0.35)]))),
-    ]);
-  }
+  Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
+        const ColoredBox(color: Color(0xFF0B1024)),
+        Image.asset('assets/aprender/mundos/$area.webp', fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (_, __, ___) => const SizedBox()),
+        const ColoredBox(color: Color(0x990B1024)),
+      ]);
 }
 
 /// Velas e seta subindo, apagadas, no canto direito dos cartões de destaque (Jornada e Perfil).
@@ -692,98 +408,6 @@ class _Enfeite extends CustomPainter {
 
   @override
   bool shouldRepaint(_Enfeite o) => false;
-}
-
-/// Linha da trilha ligando as lições: dourada onde já foi feita, apagada no resto.
-class _Caminho extends CustomPainter {
-  _Caminho(this.pts, this.feitos, this.cor);
-  final List<Offset> pts;
-  final List<bool> feitos;
-  final Color cor;
-
-  @override
-  void paint(Canvas c, Size s) {
-    for (var i = 0; i + 1 < pts.length; i++) {
-      final a = pts[i], b = pts[i + 1];
-      final p = Path()
-        ..moveTo(a.dx, a.dy)
-        ..cubicTo(a.dx, (a.dy + b.dy) / 2, b.dx, (a.dy + b.dy) / 2, b.dx, b.dy);
-      final tinta = Paint()
-        ..color = i < feitos.length && feitos[i] ? const Color(0xFFF2B84B) : const Color(0xAA9DB4E8)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 4
-        ..strokeCap = StrokeCap.round;
-      for (final m in p.computeMetrics()) {
-        // traço tracejado, como na referência
-        for (var d = 0.0; d < m.length; d += 22) {
-          c.drawPath(m.extractPath(d, min(d + 12, m.length)), tinta);
-        }
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Caminho o) => true;
-}
-
-/// A próxima lição pulsa e mostra "COMEÇAR" em cima.
-class _Pulsando extends StatefulWidget {
-  const _Pulsando({required this.cor, required this.child});
-  final Color cor;
-  final Widget child;
-
-  @override
-  State<_Pulsando> createState() => _PulsandoState();
-}
-
-class _PulsandoState extends State<_Pulsando> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-        animation: _c,
-        builder: (ctx, f) => Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.center,
-          children: [
-            Container(
-              width: 72 + 24 * _c.value,
-              height: 72 + 24 * _c.value,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: widget.cor.withValues(alpha: 0.25 * (1 - _c.value)),
-              ),
-            ),
-            f!,
-            Positioned(
-              top: -24,
-              child: Transform.translate(
-                offset: Offset(0, -3 * _c.value),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
-                    gradient: const LinearGradient(colors: [Color(0xFF2EE88A), Color(0xFF12A83C)]),
-                    border: Border.all(color: const Color(0xFFB8FFD9)),
-                    boxShadow: const [BoxShadow(color: Color(0x8812A83C), blurRadius: 10)],
-                  ),
-                  child: const Text(
-                    'COMEÇAR',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Colors.white),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-        child: widget.child,
-      );
 }
 
 /// Texto da aula (o mesmo do app antigo), com títulos e negrito simples.

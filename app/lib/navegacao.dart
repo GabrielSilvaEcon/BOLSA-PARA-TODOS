@@ -77,7 +77,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
   bool get _homeInicial => _aba == 0 && _pilhaInicio.n <= 1;
 
   /// Telas com cabeçalho próprio: a Home, o Ranking, o Aprender, a Carteira (aba Mercado, na sub-aba Carteira) e as telas Gráfico e Treino.
-  bool get _semCabecalho => _homeInicial || (_aba == 3 && _pilhaRanking.n <= 1) || (_aba == 2 && _pilhaAprender.n <= 1) || (_aba == 6 && (_pilhaMercado.n <= 1 ? mercadoNaCarteira.value : _pilhaMercado.frente == rotaTelaCheia));
+  bool get _semCabecalho => _homeInicial || (_aba == 3 && _pilhaRanking.n <= 1) || (_aba == 2 && (_pilhaAprender.n <= 1 || _pilhaAprender.frente == rotaTelaCheia)) || (_aba == 6 && (_pilhaMercado.n <= 1 ? mercadoNaCarteira.value : _pilhaMercado.frente == rotaTelaCheia));
 
   @override
   void initState() {

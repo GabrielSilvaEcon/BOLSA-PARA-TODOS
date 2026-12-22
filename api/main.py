@@ -3515,7 +3515,7 @@ def aprender_area(area: str, cert: str | None = None, q: Quem = Depends(quem)) -
         raise HTTPException(404, "área não encontrada")
     _, p = _prog_estudo(q)
     j = JO._jor(p)
-    out = {"area": a, "cert": AA.CERT_POR_ID.get(cert) if cert else None, "erros": len(AA.erros_da_area(j["erros"], area, cert)),
+    out = {"resumo": JO.resumo(p), "area": a, "cert": AA.CERT_POR_ID.get(cert) if cert else None, "erros": len(AA.erros_da_area(j["erros"], area, cert)),
            "nivelamento": AA.tem_nivelamento(area) and cert is None,
            "simulado": {"questoes": AA.SIMULADO_QUESTOES, "corte": AA.SIMULADO_CORTE} if AA.tem_simulado(cert) else None}
     try:
