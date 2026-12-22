@@ -441,7 +441,29 @@ def carteira(q: Quem = Depends(quem)) -> dict:
             "nao_realizado": r["nao_realizado"], "patrimonio": r["patrimonio"], "posicoes": posicoes,
             "rent_nao_realizada": r["rent_nao_realizada"], "comecou": bool(perfil.get("aceite")), "apelido": perfil.get("apelido") or "",
             "ranking": _ranking_da_casa(q.ator, q.email).get("pos"), "moedas": _moedas_seguro(q),
-            "serie": _serie_patrimonio(est), "var_dia": _var_dia(est), "missao": _missao_ativa_seguro(q)}
+            "serie": _serie_patrimonio(est), "var_dia": _var_dia(est), "missao": _missao_ativa_seguro(q),
+            **_carteira_periodos(est, q)}
+
+
+def _carteira_periodos(est: dict, q: "Quem") -> dict:
+    """Retorno da semana e total (em %), queda máxima (em %, negativa) e o saldo T$ do Trade, para a tela da Carteira. Cada um some se não houver dado."""
+    out: dict = {}
+    try:
+        import competicao as C
+        if isinstance(est, dict) and est.get("v") == 1 and est.get("hist"):
+            hoje = _agora_brt().date()
+            r = C.retorno_periodo(est, C.inicio_semana(hoje))
+            t = C.retorno_total(est)
+            out["var_semana"] = None if r is None else round(r * 100, 2)
+            out["retorno_total"] = None if t is None else round(t * 100, 2)
+            out["queda_maxima"] = round(C.queda_maxima(est) * 100, 2)
+    except Exception:
+        pass
+    try:
+        out["saldo_trade"] = TCA.saldo_trade(q.email)
+    except Exception:
+        out["saldo_trade"] = None
+    return out
 
 
 def _logo_ativo(tk: str):

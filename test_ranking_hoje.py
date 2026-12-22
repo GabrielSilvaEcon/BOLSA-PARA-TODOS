@@ -69,3 +69,16 @@ def test_retorno_do_dia_da_carteira_usa_os_dois_ultimos_fechamentos():
     est = {"v": 1, "hist": [{"d": "2026-12-21", "p": 1000.0, "a": 0.0}, {"d": "2026-12-22", "p": 1012.0, "a": 0.0}], "cap": 1000.0}
     assert round(C.retorno_dia(est) * 100, 2) == 1.2
     assert C.retorno_dia({"v": 1, "hist": [{"d": "2026-12-22", "p": 1000.0, "a": 0.0}]}) is None
+
+
+def test_carteira_traz_semana_total_e_queda_maxima(monkeypatch):
+    from api import main as M
+    import competicao as C
+    est = {"v": 1, "cap": 1000.0, "hist": [{"d": "2026-12-14", "p": 1000.0, "a": 0.0}, {"d": "2026-12-15", "p": 900.0, "a": 0.0},
+                                           {"d": "2026-12-16", "p": 1100.0, "a": 0.0}]}
+    monkeypatch.setattr(M.TCA, "saldo_trade", lambda email: 777.0)
+    class Q: email = "a@b.c"
+    r = M._carteira_periodos(est, Q())
+    assert r["saldo_trade"] == 777.0 and r["retorno_total"] == round(C.retorno_total(est) * 100, 2)
+    assert r["queda_maxima"] < 0 and "var_semana" in r
+    assert M._carteira_periodos({}, Q())["saldo_trade"] == 777.0                      # sem histórico: só o saldo
