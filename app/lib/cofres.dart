@@ -392,23 +392,24 @@ class _FilaCofresState extends State<FilaCofres> with SingleTickerProviderStateM
 
 /// Abre um cofre: chama o servidor (o disco gira enquanto espera), mostra a abertura em tela cheia e, no fim, os
 /// fragmentos e o setup liberado (se vieram). [indice] nulo = cofre diário.
-Future<void> abrirCofre(BuildContext context, Api api, {int? indice, String raridade = 'comum', String nome = 'Cofre'}) async {
-  final pedido = indice == null ? api.post('/loja/bau') : api.post('/loja/bau/$indice');
+Future<Map<String, dynamic>?> abrirCofre(BuildContext context, Api api, {int? indice, String raridade = 'comum', String nome = 'Cofre', Future<Map<String, dynamic>>? pedido}) async {
+  pedido ??= indice == null ? api.post('/loja/bau') : api.post('/loja/bau/$indice');
   final r = await showGeneralDialog<Map<String, dynamic>>(
     context: context,
     barrierDismissible: false,
     barrierColor: const Color(0xEE050A1C),
     transitionDuration: const Duration(milliseconds: 220),
     transitionBuilder: (_, a, __, f) => FadeTransition(opacity: a, child: f),
-    pageBuilder: (_, __, ___) => AberturaCofre(pedido: pedido, raridade: raridade, nome: nome),
+    pageBuilder: (_, __, ___) => AberturaCofre(pedido: pedido!, raridade: raridade, nome: nome),
   );
   saldoMudou.value++;
-  if (r == null || !context.mounted) return;
+  if (r == null || !context.mounted) return r;
   final frag = r['fragmentos'], setup = r['setup'];
   if (frag is Map) await revelarFragmentos(context, frag);
   if (setup is Map && context.mounted) {
     await revelarSetup(context, setup.cast<String, dynamic>(), titulo: '🔓 CARTA LIBERADA!', abrirMesa: () => abrirAba(5));
   }
+  return r;
 }
 
 /// A abertura em tela cheia. Fases (depois que o servidor respondeu):
@@ -603,7 +604,7 @@ class _AberturaCofreState extends State<AberturaCofre> with TickerProviderStateM
                           key: const Key('cofre_valor'),
                           style: const TextStyle(fontFamily: 'Baloo2', fontSize: 44, fontWeight: FontWeight.w900, color: Color(0xFFFFD34D), shadows: [Shadow(color: Color(0xFF7A4B00), blurRadius: 6)])),
                     ]),
-                    Text(ts > 0 ? 'para o saldo do Trade' : 'Ticker Coins', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white70)),
+                    Text(ts > 0 ? 'para a sua Carteira' : 'Ticker Coins', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white70)),
                     if (avatar != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 6),

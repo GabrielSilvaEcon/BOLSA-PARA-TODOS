@@ -7,9 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/mesa/mesa_nativa.dart';
-import 'package:tickerhunters/ponte_trade.dart';
 import 'package:tickerhunters/som.dart';
 
 import 'mesa_nativa_test.dart' show fixture, comSetup;
@@ -31,17 +29,6 @@ Future<void> _carregarFontes() async {
   await d.load();
   final m = FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(File('$_fontes/MaterialIcons-Regular.otf').readAsBytesSync())));
   await m.load();
-}
-
-class _Api extends Api {
-  _Api() : super(tokenAtual: () => null);
-  @override
-  Future<Map<String, dynamic>> get(String c) async => {
-        'saldo_trade': 2350.0,
-        'caixa_livre': 18420.0,
-        'resgate': {'limite': 3000, 'alvo': 10000, 'usado': false, 'valor': 7650.0, 'pode': true},
-        'dividendos': {'valor': 186.4, 'usado': false, 'pode': true},
-      };
 }
 
 final _chave = GlobalKey();
@@ -102,25 +89,6 @@ void main() {
     await _tela(t, Scaffold(body: mesa.widget()), '3-tutorial', depois: () async {
       mesa.desenhar(fixture('mesa_inicio'));
       await t.pump();
-    });
-  }, skip: !_ligado);
-
-  testWidgets('captura: trazer da carteira', (t) async {
-    await _tela(
-        t,
-        Scaffold(
-          body: Stack(fit: StackFit.expand, children: [
-            Image.asset('assets/fundo_app.webp', fit: BoxFit.cover),
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Material(color: const Color(0xFF0E1B3D), borderRadius: BorderRadius.circular(22), elevation: 12, child: PonteTrade(api: _Api())),
-              ),
-            ),
-          ]),
-        ),
-        '4-carteira', depois: () async {
-      await t.runAsync(() => precacheImage(const AssetImage('assets/fundo_app.webp'), t.element(find.byType(Scaffold))));
     });
   }, skip: !_ligado);
 }

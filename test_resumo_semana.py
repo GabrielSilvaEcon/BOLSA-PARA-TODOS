@@ -31,9 +31,9 @@ def test_semana_nova_guarda_a_passada(tmp_path):
     assert TCA.resumo_semana("eu@x.com", datetime(2026, 12, 30, tzinfo=timezone.utc))["anterior"] is None  # duas semanas depois: não compara
 
 
-def test_lancamento_de_partida_anota_e_ponte_nao(tmp_path):
+def test_lancamento_de_partida_anota_e_outro_nao(tmp_path):
     _db(tmp_path)
     TCA.lancar_trade("eu@x.com", "trader:p1:1:eu@x.com", 75.0)
-    TCA.lancar_trade("eu@x.com", "ponte:abc", 500.0)
+    TCA.lancar_trade("eu@x.com", "outro:abc", 500.0)
     r = TCA.resumo_semana("eu@x.com")
     assert r["partidas"] == 1 and r["total"] == 75.0

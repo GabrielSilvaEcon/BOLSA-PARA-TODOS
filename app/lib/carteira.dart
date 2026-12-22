@@ -10,7 +10,6 @@ import 'ativo_carteira.dart';
 import 'compra.dart';
 import 'navegacao.dart' show abrirAba, perfilPedido;
 import 'perfil.dart' show imagemAvatar;
-import 'ponte_trade.dart';
 import 'ranking.dart';
 
 /// Carteira igual à do app antigo (carteira_game.py + carteira_visual.py), com as mesmas medidas e cores:
@@ -276,27 +275,18 @@ class _CarteiraTelaState extends State<CarteiraTela> {
       ),
       const SizedBox(width: 12),
       if (saldo is num)
-        GestureDetector(
-          key: const Key('cart_saldo'),
-          onTap: _transferir,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(11, 4, 5, 4),
+        Container(
+            key: const Key('cart_saldo'),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: const Color(0xFF14244C), border: Border.all(color: const Color(0xFF3A5490), width: 1.3)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Text.rich(TextSpan(children: [
                 const TextSpan(text: 'T\$ ', style: TextStyle(color: Color(0xFF9BE15D))),
                 TextSpan(text: _moeda(saldo, semCentavos: saldo >= 100000).replaceFirst('T\$ ', '')),
               ]), style: const TextStyle(fontSize: 13.5, fontFamily: 'Baloo2', fontWeight: FontWeight.w900, height: 1.25, color: _branco)),
-              const SizedBox(width: 6),
-              _ic('mais', 20),
             ]),
           ),
-        ),
     ]);
-  }
-
-  Future<void> _transferir() async {
-    if (await abrirPonteTrade(context, widget.api) && mounted) _carregar();
   }
 
   // ---- patrimônio (moldura dourada) com o gráfico de 30 dias
@@ -583,8 +573,6 @@ class _CarteiraTelaState extends State<CarteiraTela> {
       b('cart_btn_vender', 'Vender', 'vender', const [Color(0xFFFF7585), Color(0xFFE84A60)], () => compra('V')),
       const SizedBox(width: 10),
       b('cart_btn_extrato', 'Extrato', 'extrato', const [Color(0xFF35A9DC), Color(0xFF1C7DB5)], () => abrirJanela(context, HistoricoCarteiraTela(api: widget.api), telaInteira: true)),
-      const SizedBox(width: 10),
-      b('cart_btn_trade', 'Transferir\np/ Trade', 'transferir', const [Color(0xFFF2C04A), Color(0xFFD9982A)], _transferir),
     ]);
   }
 

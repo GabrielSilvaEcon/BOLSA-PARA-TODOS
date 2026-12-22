@@ -21,12 +21,11 @@ import 'navegacao.dart';
 import 'perfil.dart';
 import 'personagem/personagem.dart';
 import 'social.dart';
-import 'ponte_trade.dart';
 import 'cofres.dart';
 import 'portal.dart';
 import 'tour.dart';
 import 'procurar.dart';
-import 'ranking.dart' show DivisoesTela;
+import 'liga_tela.dart';
 import 'semana_resumo.dart';
 import 'escola/escola.dart';
 
@@ -461,6 +460,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     final tro = ((_home?['competicao'] as Map?)?['t'] as num?)?.toInt() ?? ((d['trofeus'] as num?)?.toInt() ?? 0);
     final pct = ((d['pct'] as num?) ?? 0).toDouble().clamp(0.0, 1.0);
     final prox = d['prox'] as Map?;
+    final premios = ((_home?['competicao'] as Map?)?['premios'] as num?)?.toInt() ?? 0; // prêmios esperando no caminho da liga
     Rect r(double x0, double y0, double x1, double y1) => Rect.fromLTRB(larg * x0, alt * y0, larg * x1, alt * y1);
     return Pressionavel(
       aoTocar: _divisoes,
@@ -472,6 +472,20 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
         child: Stack(clipBehavior: Clip.none, children: [
           Positioned.fill(child: Image.asset('assets/home3/liga_faixa.webp', fit: BoxFit.fill)),
           Positioned.fromRect(rect: r(0.13, -0.42, 0.29, 0.56), child: Image.asset('assets/home3/trofeu.webp', fit: BoxFit.contain)),
+          if (premios > 0)
+            Positioned(
+              right: larg * 0.02,
+              top: -9,
+              child: Container(
+                key: const Key('home_liga_premios'),
+                constraints: const BoxConstraints(minWidth: 24),
+                height: 24,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: const Color(0xFFFF3B3B), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white, width: 2)),
+                child: Text('$premios', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: Colors.white)),
+              ),
+            ),
           Positioned.fromRect(
             rect: r(0.10, 0.55, 0.32, 0.79),
             child: FittedBox(child: Text(inteiroHud(tro), key: const Key('home_trofeus'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFFFFD24A), shadows: contornoHud))),
@@ -589,7 +603,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
 
   final _chaveMais = GlobalKey();
 
-  /// Menu "Mais": balão neon logo abaixo do botão, com o fundo desfocado: Minha Mesa, Trazer da Carteira, Mensagens e Amigos.
+  /// Menu "Mais": balão neon logo abaixo do botão, com o fundo desfocado: Minha Mesa, Mensagens e Amigos.
   Future<void> _mais() async {
     final caixa = _chaveMais.currentContext?.findRenderObject() as RenderBox?;
     final alvo = caixa == null ? Rect.zero : caixa.localToGlobal(Offset.zero) & caixa.size;
@@ -667,7 +681,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     if (_home?['semana'] is Map) item('semana', Icons.calendar_month_rounded, const Color(0xFFFFC83C), 'Resumo da semana'),
                     item('setups', Icons.desktop_windows_rounded, const Color(0xFF3FC8FF), 'Minha Mesa'),
-                    if (_home?['saldo_trade'] is num) item('ponte', Icons.account_balance_wallet_rounded, const Color(0xFF2BD26E), 'Trazer da Carteira'),
                     item('mensagens', Icons.chat_rounded, const Color(0xFF5CD6FF), 'Mensagens', aviso: _nMensagens),
                     item('amigos', Icons.group_rounded, const Color(0xFFB57BFF), 'Amigos'),
                   ]),
@@ -684,8 +697,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
         abrirResumoSemana(context, _home!['semana'] as Map);
       case 'setups':
         abrirAba(5);
-      case 'ponte':
-        if (await abrirPonteTrade(context, widget.api) && mounted) _carregar();
       case 'mensagens':
         await _abrir(MensagensTela(api: widget.api), janela: true);
       case 'amigos':
@@ -698,10 +709,16 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     try {
       final t = await widget.api.get('/trofeus');
       if (!mounted) return;
-      await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (ctx) => DivisoesTela(t: t, jogo: 'trade', aoJogar: () {
-        Navigator.of(ctx).pop();
-        procurarAdversario(context, widget.api);
-      })));
+      await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
+          builder: (ctx) => LigaTela(
+              api: widget.api,
+              t: t,
+              rosto: PersonagemFigura(cfg: personagemDe((_eu?['perfil'] as Map?)?['personagem']), tamanho: 65, busto: true),
+              aoJogar: () {
+                Navigator.of(ctx).pop();
+                procurarAdversario(context, widget.api);
+              })));
+      if (mounted) _carregar(); // prêmios resgatados: a bolinha da faixa e o patrimônio mudam
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Não foi possível abrir as divisões. Tente de novo.')));
     }

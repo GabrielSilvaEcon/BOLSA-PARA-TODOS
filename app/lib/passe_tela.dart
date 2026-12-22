@@ -44,7 +44,7 @@ class _PasseTelaState extends State<PasseTela> {
       if (mounted) {
         setState(() => _d = {...?_d, ...?pass});
         _aviso(switch (r['tipo']) {
-          'ts' => '+${r['valor']} T\$ no saldo do Trade!',
+          'ts' => '+${r['valor']} T\$ na sua Carteira!',
           'tc' => '+${r['valor']} TC na sua conta!',
           'fragmentos' => '🃏 +${r['valor']} cartas${r['nome'] != null ? ' de ${r['nome']}' : ''}!',
           _ => '🎁 ${r['nome']} liberado!',

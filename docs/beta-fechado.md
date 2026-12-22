@@ -60,7 +60,7 @@
 **Notas da versão (beta):**
 > Primeira versão de teste! Mesa de trade nova, mais leve; resgate da Carteira e dividendos para o Trade; cartão de patrimônio na tela inicial. Conte pra gente o que achou e o que deu errado.
 
-**Imagens (prontas em `docs/play/`):** `icone-512.png` (ícone), `destaque-1024x500.png` (imagem de destaque) e as capturas 1080×1920 `1-mesa.png`, `2-setup.png`, `3-tutorial.png`, `4-carteira.png`. Para refazer as capturas: `cd app && flutter test test/capturas_play_test.dart --dart-define=CAPTURAS=true`.
+**Imagens (prontas em `docs/play/`):** `icone-512.png` (ícone), `destaque-1024x500.png` (imagem de destaque) e as capturas 1080×1920 `1-mesa.png`, `2-setup.png` e `3-tutorial.png`. Para refazer as capturas: `cd app && flutter test test/capturas_play_test.dart --dart-define=CAPTURAS=true`.
 
 > **Pagamentos:** a versão da Play (`app_playstore.yml`, com `VERSAO_PLAY=true`) não vende nada: os Planos aparecem como "Assinatura em breve". A compra pelo Mercado Pago continua só no APK de teste e na web. Para vender na Play, será preciso usar o faturamento da Google Play.
 
