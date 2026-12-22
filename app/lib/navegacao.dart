@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'colecao.dart';
 import 'procurar.dart' show procurarAdversario;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +11,7 @@ import 'api.dart';
 import 'ds.dart';
 import 'cabecalho.dart';
 import 'grafico_tela.dart' show rotaGrafico, rotaTelaCheia;
+import 'mesa_trade.dart' show MesaTradeTela;
 import 'home.dart';
 import 'tour.dart';
 import 'loja.dart';
@@ -29,7 +29,7 @@ const _itens = <(String, String, IconData)>[
   ('Aprender', 'assets/nav/aprender.webp', Icons.menu_book_outlined),
   ('Ranking', 'assets/nav/ranking.webp', Icons.emoji_events_outlined),
   ('Loja', 'assets/nav/loja.webp', Icons.shopping_cart_outlined),
-  ('Coleção', 'assets/home2/liga.webp', Icons.style_outlined),
+  ('Minha Mesa', 'assets/home2/liga.webp', Icons.style_outlined),
   ('Mercado', 'assets/home2/carteira.webp', Icons.account_balance_wallet_outlined),
 ];
 
@@ -39,7 +39,7 @@ final abaPedida = ValueNotifier<int?>(null);
 /// Uma tela com cabeçalho próprio (Carteira) pede para abrir o Meu Perfil: some 1.
 final perfilPedido = ValueNotifier<int>(0);
 
-/// Abre a aba [i] (0 Início, 1 Análise antiga (use abrirMercado), 6 Mercado (Carteira + Análise), 2 Aprender, 3 Ranking, 4 Loja, 5 Coleção).
+/// Abre a aba [i] (0 Início, 1 Análise antiga (use abrirMercado), 6 Mercado (Carteira + Análise), 2 Aprender, 3 Ranking, 4 Loja, 5 Minha Mesa).
 void abrirAba(int i) => abaPedida.value = i;
 
 /// Abre a área Mercado na sub-aba [sub] (0 Carteira, 1 Análise).
@@ -74,10 +74,11 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
   late final _pilhaMercado = _Pilha(_redesenhar);
   late final _pilhaRanking = _Pilha(_redesenhar);
   late final _pilhaAprender = _Pilha(_redesenhar);
+  late final _pilhaMesa = _Pilha(_redesenhar);
   bool get _homeInicial => _aba == 0 && _pilhaInicio.n <= 1;
 
-  /// Telas com cabeçalho próprio: a Home, o Ranking, o Aprender, a Carteira (aba Mercado, na sub-aba Carteira) e as telas Gráfico e Treino.
-  bool get _semCabecalho => _homeInicial || (_aba == 3 && _pilhaRanking.n <= 1) || (_aba == 2 && (_pilhaAprender.n <= 1 || _pilhaAprender.frente == rotaTelaCheia)) || (_aba == 6 && (_pilhaMercado.n <= 1 ? mercadoNaCarteira.value : _pilhaMercado.frente == rotaTelaCheia));
+  /// Telas com cabeçalho próprio: a Home, o Ranking, o Aprender, a Minha Mesa, a Carteira (aba Mercado, na sub-aba Carteira) e as telas Gráfico e Treino.
+  bool get _semCabecalho => _homeInicial || (_aba == 5 && (_pilhaMesa.n <= 1 || _pilhaMesa.frente == rotaTelaCheia)) || (_aba == 3 && _pilhaRanking.n <= 1) || (_aba == 2 && (_pilhaAprender.n <= 1 || _pilhaAprender.frente == rotaTelaCheia)) || (_aba == 6 && (_pilhaMercado.n <= 1 ? mercadoNaCarteira.value : _pilhaMercado.frente == rotaTelaCheia));
 
   @override
   void initState() {
@@ -192,7 +193,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     if (i == 2) return AprenderTela(api: widget.api);
     if (i == 3) return RankingTela(api: widget.api);
     if (i == 4) return LojaTela(api: widget.api);
-    if (i == 5) return ColecaoTela(api: widget.api);
+    if (i == 5) return MesaTradeTela(api: widget.api);
     if (i == 6) return MercadoArea(api: widget.api);
     return EmBreveTela(titulo: _itens[i].$1, icone: _itens[i].$3);
   }
@@ -283,7 +284,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
                         enabled: i == _aba,
                         child: Navigator(
                           key: _chaves[i],
-                          observers: [if (i == 0) _pilhaInicio, if (i == 6) _pilhaMercado, if (i == 3) _pilhaRanking, if (i == 2) _pilhaAprender],
+                          observers: [if (i == 0) _pilhaInicio, if (i == 6) _pilhaMercado, if (i == 3) _pilhaRanking, if (i == 2) _pilhaAprender, if (i == 5) _pilhaMesa],
                           // a tela raiz da aba não desenha fundo próprio: o fundo da tela inteira aparece contínuo até atrás do menu
                           onGenerateRoute: (_) => PageRouteBuilder(pageBuilder: (c1, a1, a2) => _raiz(i)),
                         ),

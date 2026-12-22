@@ -5,7 +5,7 @@ import 'animacoes.dart';
 import 'api.dart';
 import 'aprender.dart' show FundoCidade;
 import 'cartas.dart';
-import 'colecao.dart';
+import 'mesa_trade.dart' show MesaTradeTela;
 import 'setups.dart' show revelarSetup;
 import 'ticker_duelo.dart';
 import 'ticker_online.dart';
@@ -87,7 +87,7 @@ class _TickerTelaState extends State<TickerTela> {
   Future<void> _baralho() async {
     final d = _d;
     if (d == null) return;
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ColecaoTela(api: widget.api)));
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => MesaTradeTela(api: widget.api)));
     _carregar();
   }
 
@@ -295,7 +295,7 @@ class _TutorialBattleTelaState extends State<TutorialBattleTela> {
   }
 
   Future<void> _irColecao() async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ColecaoTela(api: widget.api)));
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => MesaTradeTela(api: widget.api)));
     if (mounted) setState(() => _passo = 2);
   }
 

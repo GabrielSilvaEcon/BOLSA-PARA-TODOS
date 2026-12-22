@@ -688,28 +688,42 @@ def custo_nivel(setup_id: str, nv: int) -> int | None:
     return None if nv >= NIVEL_MAX else _base_nivel(setup_id) * nv
 
 
-def _subir_niveis(doc: dict, sid: str) -> int:
-    subiu = 0
-    while tem(doc, sid):
-        nv = nivel(doc, sid)
-        c = custo_nivel(sid, nv)
-        if c is None or doc["frag"].get(sid, 0) < c:
-            break
-        doc["frag"][sid] -= c
-        doc.setdefault("nv", {})[sid] = nv + 1
-        subiu += 1
-    return subiu
+def pronta(doc: dict, sid: str) -> bool:
+    """A carta já tem cópias para subir de nível? (Quem evolui é o jogador, no botão EVOLUIR.)"""
+    c = custo_nivel(sid, nivel(doc, sid))
+    return tem(doc, sid) and c is not None and int(doc["frag"].get(sid, 0)) >= c
+
+
+def evoluir(doc: dict, sid: str, agora_iso: str) -> dict:
+    """Sobe a carta UM nível, gastando as cópias dela. Não custa T$ nem TickerCoins."""
+    if not tem(doc, sid):
+        raise ErroSetup("Você ainda não tem esta carta.")
+    nv = nivel(doc, sid)
+    c = custo_nivel(sid, nv)
+    if c is None:
+        raise ErroSetup("Esta carta já está no nível máximo.")
+    if int(doc["frag"].get(sid, 0)) < c:
+        raise ErroSetup("Ainda faltam cópias para evoluir esta carta.")
+    doc["frag"][sid] = int(doc["frag"][sid]) - c
+    doc.setdefault("nv", {})[sid] = nv + 1
+    _registrar(doc, "evoluiu", agora_iso, setup=sid, nivel=nv + 1)
+    return {"id": sid, "nivel": nv + 1}
+
+
+def _completa(doc: dict, sid: str) -> bool:
+    """As cópias guardadas já bastam para chegar ao nível máximo: a carta não precisa receber mais."""
+    return int(doc["frag"].get(sid, 0)) >= sum(custo_nivel(sid, n) or 0 for n in range(nivel(doc, sid), NIVEL_MAX))
 
 
 def dar_fragmentos(doc: dict, seed: str, n: int, liga: int, origem: str, agora_iso: str) -> dict | None:
     """Entrega `n` fragmentos a UM setup que a liga da pessoa já abre. Prioriza os ainda bloqueados (metade das vezes o mais perto de liberar);
-    sem bloqueados, vão para os já liberados (nível visual). Completa o custo → libera. Determinístico pela semente."""
+    sem bloqueados, vão para os já liberados (cópias para evoluir). Completa o custo → libera. Determinístico pela semente."""
     if n <= 0:
         return None
     abertos = [s["id"] for s in catalogo() if liga_de(s["id"]) <= liga and s["id"] not in INICIAIS]
     bloq = sorted(x for x in abertos if x not in doc["itens"])
     pool = bloq or sorted(set(abertos) | {x for x in INICIAIS if info(x)})
-    pool = [x for x in pool if x in bloq or nivel(doc, x) < NIVEL_MAX] if not bloq else pool
+    pool = [x for x in pool if not _completa(doc, x)] if not bloq else pool
     if not pool:
         return None
     rng = C._rng("frag|" + seed)
@@ -723,12 +737,11 @@ def dar_fragmentos(doc: dict, seed: str, n: int, liga: int, origem: str, agora_i
         doc["frag"][sid] -= custo(sid)                                  # o que sobra já conta para o nível
         conquistar(doc, sid, origem, agora_iso)
         liberou = True
-    subiu = 0 if liberou else _subir_niveis(doc, sid)
     _registrar(doc, "fragmentos", agora_iso, setup=sid, n=int(n), origem=origem)
     nv = nivel(doc, sid)
     alvo = custo(sid) if sid not in doc["itens"] and sid not in INICIAIS else custo_nivel(sid, nv)
     return {"id": sid, "n": int(n), "frag": doc["frag"][sid], "custo": alvo or 0, "liberou": liberou,
-            "nivel": nv, "subiu_nivel": subiu > 0, "dono": tem(doc, sid)}
+            "nivel": nv, "subiu_nivel": False, "pronta": pronta(doc, sid), "dono": tem(doc, sid)}
 MAX_EQUIPADOS = 3      # cada jogador usa 3 cartas ao mesmo tempo, de qualquer tipo (padrão de candle, estratégia ou indicador)
 
 
@@ -856,8 +869,7 @@ def doar(doador: dict, recebe: dict, pedido_id: str, clan_id: str, agora_iso: st
     recebe["frag"][sid] = int(recebe["frag"].get(sid, 0)) + 1
     p["rec"] += 1
     recebe["recebidos"] = int(recebe.get("recebidos") or 0) + 1
-    subiu = _subir_niveis(recebe, sid)
-    return {"sid": sid, "rec": p["rec"], "max": p["max"], "subiu_nivel": subiu > 0, "doados_hoje": doador["doa"]["n"]}
+    return {"sid": sid, "rec": p["rec"], "max": p["max"], "pronta": pronta(recebe, sid), "doados_hoje": doador["doa"]["n"]}
 
 
 def _salvar_deck_ativo(doc: dict) -> None:
@@ -947,18 +959,59 @@ def conquistar(doc: dict, setup_id: str, origem: str, agora_iso: str) -> bool:
     return True
 
 
-def equipar(doc: dict, setup_id: str, agora_iso: str) -> dict:
-    """Equipa um setup que a pessoa pode usar. Até 3 cartas de qualquer tipo; com o deck cheio, a mais antiga sai para a nova entrar."""
+def equipar(doc: dict, setup_id: str, agora_iso: str, lugar: int | None = None) -> dict:
+    """Equipa um setup que a pessoa pode usar. Até 3 cartas de qualquer tipo; com o deck cheio, a mais antiga sai para a nova entrar.
+    Com `lugar` (0, 1 ou 2: o monitor da mesa), entra exatamente ali; se ela já está em outro monitor, os dois trocam de lugar."""
     if not info(setup_id):
         raise ErroSetup("Setup desconhecido.")
     if not tem(doc, setup_id):
         raise ErroSetup("Você ainda não tem a carta deste setup.")
-    if setup_id not in doc["equipados"]:
+    eqs = doc["equipados"]
+    if lugar is not None:
+        if not isinstance(lugar, int) or isinstance(lugar, bool) or not 0 <= lugar < MAX_EQUIPADOS:
+            raise ErroSetup("Lugar inválido na mesa.")
+        if setup_id in eqs:
+            if lugar < len(eqs):
+                i = eqs.index(setup_id)
+                eqs[i], eqs[lugar] = eqs[lugar], eqs[i]
+        elif lugar < len(eqs):
+            _registrar(doc, "desequipar", agora_iso, setup=eqs[lugar])
+            eqs[lugar] = setup_id
+            _registrar(doc, "equipar", agora_iso, setup=setup_id)
+        else:
+            eqs.append(setup_id)
+            _registrar(doc, "equipar", agora_iso, setup=setup_id)
+        _salvar_deck_ativo(doc)
+    elif setup_id not in eqs:
         while len(doc["equipados"]) >= MAX_EQUIPADOS:
             velho = doc["equipados"].pop(0)
             _registrar(doc, "desequipar", agora_iso, setup=velho)
         doc["equipados"].append(setup_id)
         _registrar(doc, "equipar", agora_iso, setup=setup_id)
+        _salvar_deck_ativo(doc)
+    return {"equipados": list(doc["equipados"])}
+
+
+def avisa(setup_id: str) -> tuple[bool, bool]:
+    """(avisa alta?, avisa queda?) de uma carta."""
+    d = (info(setup_id) or {}).get("direcao")
+    return d != "venda", d != "compra"
+
+
+def montar(doc: dict, agora_iso: str) -> dict:
+    """MONTAR PARA MIM: as 3 cartas de maior nível (no empate, a de mais acerto), desde que a mesa avise alta E queda sempre que der."""
+    def nota(sid: str) -> tuple:
+        return (-nivel(doc, sid), -(estatisticas(doc, sid)["taxa"] or 0), sid)
+    minhas = sorted((s["id"] for s in catalogo() if tem(doc, s["id"])), key=nota)
+    mesa = minhas[:MAX_EQUIPADOS]
+    for lado in (0, 1):
+        if mesa and not any(avisa(x)[lado] for x in mesa):
+            nova = next((x for x in minhas if avisa(x)[lado]), None)
+            if nova:                                                    # todas da mesa só avisam o outro lado: sai a pior delas
+                mesa = mesa[:MAX_EQUIPADOS - 1] + [nova]
+    if set(mesa) != set(doc["equipados"]):
+        doc["equipados"] = mesa
+        _registrar(doc, "montar", agora_iso)
         _salvar_deck_ativo(doc)
     return {"equipados": list(doc["equipados"])}
 

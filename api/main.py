@@ -1904,7 +1904,7 @@ def _exigir_setups(q) -> None:
         banco.registrar_erro("api.exigir_setups", e)
         return                                           # falha de leitura não trava o jogo
     if n < SU.MAX_EQUIPADOS:
-        raise HTTPException(409, "Equipe 3 cartas antes de jogar (menu Coleção › Deck).")
+        raise HTTPException(409, "Complete as 3 cartas da sua mesa antes de jogar (Minha Mesa).")
 
 
 class NovaPartida(BaseModel):
@@ -2494,6 +2494,11 @@ def setups_listar(q: Quem = Depends(quem)) -> dict:
 
 class EquiparSetup(BaseModel):
     id: str
+    lugar: int | None = None                                 # 0, 1 ou 2: o monitor da mesa em que a carta entra
+
+
+class IdSetup(BaseModel):
+    id: str
 
 
 @app.post("/setups/equipar")
@@ -2502,7 +2507,7 @@ def setups_equipar(b: EquiparSetup, q: Quem = Depends(quem)) -> dict:
     import setups as SU
     import setups_dados as SD
     try:
-        SD.equipar(q.email, b.id)
+        SD.equipar(q.email, b.id, b.lugar)
     except SU.ErroSetup as e:
         raise HTTPException(400, str(e))
     return SD.listar(q.email)
@@ -2512,6 +2517,26 @@ def setups_equipar(b: EquiparSetup, q: Quem = Depends(quem)) -> dict:
 def setups_desequipar(b: EquiparSetup, q: Quem = Depends(quem)) -> dict:
     import setups_dados as SD
     SD.desequipar(q.email, b.id)
+    return SD.listar(q.email)
+
+
+@app.post("/setups/evoluir")
+def setups_evoluir(b: IdSetup, q: Quem = Depends(quem)) -> dict:
+    """Botão EVOLUIR: sobe a carta um nível, gastando só as cópias dela."""
+    import setups as SU
+    import setups_dados as SD
+    try:
+        r = SD.evoluir(q.email, b.id)
+    except SU.ErroSetup as e:
+        raise HTTPException(400, str(e))
+    return {**SD.listar(q.email), "evoluiu": r}
+
+
+@app.post("/setups/montar")
+def setups_montar(q: Quem = Depends(quem)) -> dict:
+    """MONTAR PARA MIM: as melhores cartas da pessoa no plano ativo, cobrindo alta e queda."""
+    import setups_dados as SD
+    SD.montar(q.email)
     return SD.listar(q.email)
 
 

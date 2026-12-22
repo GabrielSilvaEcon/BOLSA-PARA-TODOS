@@ -40,12 +40,13 @@ def test_regras_puras_do_pedido_e_da_doacao():
     assert SU.pedir(a, "martelo", "c1", "p3", "2026-12-17T18:01:00")["id"] == "p3"
 
 
-def test_doacao_sobe_o_nivel_quando_completa():
+def test_doacao_deixa_a_carta_pronta_para_evoluir():
     a, b = SU.colecao_vazia(), SU.colecao_vazia()
     SU.pedir(a, "martelo", "c1", "p1", AG)
     a["frag"]["martelo"] = SU.custo_nivel("martelo", 1) - 1
     b["frag"]["martelo"] = 1
-    assert SU.doar(b, a, "p1", "c1", AG)["subiu_nivel"] is True and SU.nivel(a, "martelo") == 2
+    assert SU.doar(b, a, "p1", "c1", AG)["pronta"] is True and SU.nivel(a, "martelo") == 1
+    assert SU.evoluir(a, "martelo", AG)["nivel"] == 2
 
 
 def test_fluxo_pela_api(db):

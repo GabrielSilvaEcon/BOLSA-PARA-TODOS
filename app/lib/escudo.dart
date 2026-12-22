@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import 'subiu_nivel.dart';
 
 import 'setups.dart' show BarraFragmentos;
 
@@ -137,8 +136,8 @@ class TrofeusGanhos extends StatelessWidget {
             const SizedBox(height: 6),
             Text((t['fragmentos'] as Map)['liberou'] == true
                     ? '🔓 ${(t['fragmentos'] as Map)['nome']} LIBERADO!'
-                    : (t['fragmentos'] as Map)['subiu_nivel'] == true
-                        ? '⭐ ${(t['fragmentos'] as Map)['nome']} subiu para o nível ${(t['fragmentos'] as Map)['nivel']}!'
+                    : (t['fragmentos'] as Map)['pronta'] == true
+                        ? '⭐ ${(t['fragmentos'] as Map)['nome']} pronta para evoluir!'
                         : '🃏 +${(t['fragmentos'] as Map)['n']} cartas · ${(t['fragmentos'] as Map)['nome']}',
                 key: const Key('partida_frag'), style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFFFD76A))),
             if ((t['fragmentos'] as Map)['liberou'] != true && ((((t['fragmentos'] as Map)['custo'] as num?) ?? 0) > 0))
@@ -168,11 +167,6 @@ class ResultadoTrofeusTela extends StatelessWidget {
   static Future<void> abrir(BuildContext context, Map t, {Api? api}) async {
     final nav = Navigator.of(context, rootNavigator: true);
     await nav.push(PageRouteBuilder<void>(opaque: false, pageBuilder: (_, __, ___) => ResultadoTrofeusTela(t: t, api: api), transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c)));
-    final f = t['fragmentos'];
-    // a carta subiu de nível com os fragmentos da partida: a festa vem depois dos troféus
-    if (f is Map && f['subiu_nivel'] == true && f['liberou'] != true && nav.mounted) {
-      await celebrarNivel(nav.context, f, ((f['nivel'] as num?) ?? 2).toInt());
-    }
   }
 
   @override

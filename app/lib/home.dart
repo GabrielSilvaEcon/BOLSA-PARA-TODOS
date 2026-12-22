@@ -24,7 +24,6 @@ import 'social.dart';
 import 'ponte_trade.dart';
 import 'cofres.dart';
 import 'portal.dart';
-import 'setups.dart';
 import 'tour.dart';
 import 'procurar.dart';
 import 'ranking.dart' show DivisoesTela;
@@ -163,7 +162,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
 
   // ---- A tela inicial: a cidade com a ilha do touro de ponta a ponta (sem cabeçalho); por cima, no topo, a barrinha do XP e
   // das moedas, o cartão do jogador (nome e liga) e os botões Perfil, Notícias e "..."; ao lado da ilha, Cenário e Carteira;
-  // embaixo Editar Setups, Procurar Adversário e Torneio. Medidas em pixels da arte (841 x 1170).
+  // embaixo Minha Mesa, Procurar Adversário e Torneio. Medidas em pixels da arte (841 x 1170).
 
   Widget _cena(double w, double hTotal) {
     final topo = MediaQuery.paddingOf(context).top;
@@ -590,7 +589,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
 
   final _chaveMais = GlobalKey();
 
-  /// Menu "Mais": balão neon logo abaixo do botão, com o fundo desfocado: Editar Setups, Trazer da Carteira, Mensagens e Amigos.
+  /// Menu "Mais": balão neon logo abaixo do botão, com o fundo desfocado: Minha Mesa, Trazer da Carteira, Mensagens e Amigos.
   Future<void> _mais() async {
     final caixa = _chaveMais.currentContext?.findRenderObject() as RenderBox?;
     final alvo = caixa == null ? Rect.zero : caixa.localToGlobal(Offset.zero) & caixa.size;
@@ -667,7 +666,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
                   ),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     if (_home?['semana'] is Map) item('semana', Icons.calendar_month_rounded, const Color(0xFFFFC83C), 'Resumo da semana'),
-                    item('setups', Icons.settings_rounded, const Color(0xFF3FC8FF), 'Editar Setups'),
+                    item('setups', Icons.desktop_windows_rounded, const Color(0xFF3FC8FF), 'Minha Mesa'),
                     if (_home?['saldo_trade'] is num) item('ponte', Icons.account_balance_wallet_rounded, const Color(0xFF2BD26E), 'Trazer da Carteira'),
                     item('mensagens', Icons.chat_rounded, const Color(0xFF5CD6FF), 'Mensagens', aviso: _nMensagens),
                     item('amigos', Icons.group_rounded, const Color(0xFFB57BFF), 'Amigos'),
@@ -684,7 +683,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
       case 'semana':
         abrirResumoSemana(context, _home!['semana'] as Map);
       case 'setups':
-        await escolherSetups(context, widget.api);   // o mesmo pop-up de cartas do "Adicionar setups"
+        abrirAba(5);
       case 'ponte':
         if (await abrirPonteTrade(context, widget.api) && mounted) _carregar();
       case 'mensagens':

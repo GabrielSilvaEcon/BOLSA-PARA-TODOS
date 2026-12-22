@@ -306,6 +306,26 @@ def test_api_trocar_deck(cli):
     assert c.post("/setups/deck", json={"n": 5}).status_code == 400
 
 
+def test_api_evoluir_trocar_no_lugar_e_montar(cli):
+    from test_api import EU
+    import setups_dados as SD
+    assert cli.post("/setups/evoluir", json={"id": "martelo"}).status_code == 400                 # sem cópias
+    doc = SD.ler_para_gravar(EU)
+    doc["frag"]["martelo"] = 5
+    SD.gravar(EU, doc)
+    r = cli.post("/setups/evoluir", json={"id": "martelo"}).json()
+    m = next(i for i in r["itens"] if i["id"] == "martelo")
+    assert r["evoluiu"] == {"id": "martelo", "nivel": 2} and m["nivel"] == 2 and m["frag"] == 1
+    assert cli.post("/setups/evoluir", json={"id": "martelo"}).status_code == 400
+    r = cli.post("/setups/montar").json()
+    assert set(r["equipados"]) == set(SU.INICIAIS) and r["equipados"][0] == "martelo"            # a de maior nível em cima
+    _conquistar(EU, "ind_ifr")
+    r = cli.post("/setups/equipar", json={"id": "ind_ifr", "lugar": 1}).json()
+    assert r["equipados"][1] == "ind_ifr" and r["equipados"][0] == "martelo" and len(r["equipados"]) == 3
+    assert cli.post("/setups/equipar", json={"id": "martelo", "lugar": 9}).status_code == 400
+    assert all(b["direcao"] in ("compra", "venda", "ambos") for b in r["bloqueados"])
+
+
 def test_bau_e_deterministico_e_so_traz_setup_que_ela_ainda_nao_tem():
     d = SU.colecao_vazia()
     baus = CAT.BAUS
@@ -739,7 +759,7 @@ def test_api_carta_nova_libera_com_aviso_no_sino(cli, monkeypatch, so_estrela_no
     r = SD.recompensa_bau(EU, "c1", "comum")
     assert r["fragmentos"]["liberou"]
     assert "estrela_cadente" in [i["id"] for i in cli.get("/setups").json()["itens"]]
-    avisos = [x for x in cli.get("/alertas").json()["itens"] if "LIBERADO" in x["titulo"]]
+    avisos = [x for x in cli.get("/alertas").json()["itens"] if "LIBERADA" in x["titulo"]]
     assert len(avisos) == 1 and "Estrela" in avisos[0]["titulo"]
 
 
@@ -1139,24 +1159,71 @@ def test_padrao_de_candle_ativa_ao_se_formar_sem_suporte_marcado():
     assert SU.detectar("martelo", base + [martelo], []) == sig
 
 
-# ---- etapa 4: nível visual com fragmentos extras
-def test_nivel_sobe_com_fragmentos_extras():
+# ---- evolução: as cópias juntam e quem sobe o nível é o jogador
+def test_copias_juntam_e_so_o_jogador_evolui():
     doc = SU.colecao_vazia()
     for s in SU.catalogo():
         if s["id"] not in SU.INICIAIS:
             doc["itens"][s["id"]] = {"desde": None, "origem": "teste"}
     assert SU.nivel(doc, "martelo") == 1 and SU.custo_nivel("martelo", 1) == 4 and SU.custo_nivel("martelo", 5) is None
-    subiu = False
-    for i in range(200):
-        r = SU.dar_fragmentos(doc, f"s{i}", 5, 5, "bau", "2026-01-01T00:00:00")
-        if r is None:                                                    # tudo no nível máximo
+    pronta = False
+    for i in range(400):
+        r = SU.dar_fragmentos(doc, f"s{i}", 5, 5, "bau", AG)
+        if r is None:                                                    # todas já têm cópias até o nível máximo
             break
-        assert r["dono"] and not r["liberou"]
-        subiu |= r["subiu_nivel"]
-    assert subiu and any(SU.nivel(doc, x) > 1 for x in doc["nv"])
-    assert all(1 <= v <= SU.NIVEL_MAX for v in doc["nv"].values())
+        assert r["dono"] and not r["liberou"] and not r["subiu_nivel"]
+        pronta |= r["pronta"]
+    else:
+        raise AssertionError("os cofres deveriam parar de dar cópias que não servem para nada")
+    assert pronta and not doc["nv"]                                      # nenhum nível subiu sozinho
+    antes = doc["frag"]["martelo"]
+    for nv, c in ((2, 4), (3, 8), (4, 12), (5, 16)):
+        assert SU.pronta(doc, "martelo") and SU.evoluir(doc, "martelo", AG) == {"id": "martelo", "nivel": nv}
+        antes -= c
+        assert doc["frag"]["martelo"] == antes
+    with pytest.raises(SU.ErroSetup):
+        SU.evoluir(doc, "martelo", AG)                                   # nível máximo
     d2 = SU.normalizar(doc)
-    assert d2["nv"] == doc["nv"]
+    assert d2["nv"] == doc["nv"] == {"martelo": 5}
+
+
+def test_evoluir_exige_a_carta_e_as_copias():
+    doc = SU.colecao_vazia()
+    doc["frag"]["martelo"] = 3
+    doc["frag"]["ind_macd"] = 50
+    for sid in ("martelo", "ind_macd", "nao_existe"):
+        with pytest.raises(SU.ErroSetup):
+            SU.evoluir(doc, sid, AG)
+    assert doc["frag"] == {"martelo": 3, "ind_macd": 50} and not doc["nv"]
+
+
+def test_troca_a_carta_do_monitor_escolhido():
+    d = SU.colecao_vazia()
+    for x in ("martelo", "setup_classico", "ind_mm_cruzamento"):
+        SU.equipar(d, x, AG)
+    d["itens"]["ind_ifr"] = {"desde": None, "origem": "teste"}
+    SU.equipar(d, "ind_ifr", AG, 1)
+    assert d["equipados"] == ["martelo", "ind_ifr", "ind_mm_cruzamento"] == d["decks"][0]
+    SU.equipar(d, "martelo", AG, 2)                                         # já está na mesa: os dois monitores trocam
+    assert d["equipados"] == ["ind_mm_cruzamento", "ind_ifr", "martelo"]
+    for ruim in (3, -1, True):
+        with pytest.raises(SU.ErroSetup):
+            SU.equipar(d, "setup_classico", AG, ruim)
+    vazia = SU.colecao_vazia()
+    SU.equipar(vazia, "martelo", AG, 2)                                     # mesa vazia: entra no primeiro lugar livre
+    assert vazia["equipados"] == ["martelo"]
+
+
+def test_montar_para_mim_cobre_alta_e_queda():
+    d = SU.colecao_vazia()
+    for x in ("engolfo_alta", "harami_alta", "estrela_cadente"):
+        d["itens"][x] = {"desde": None, "origem": "teste"}
+    d["nv"] = {"engolfo_alta": 4, "harami_alta": 3, "martelo": 3}
+    r = SU.montar(d, AG)["equipados"]
+    assert r[:2] == ["engolfo_alta", "harami_alta"] and SU.avisa(r[2])[1]   # as melhores só avisam alta: entra uma que avisa queda
+    assert d["decks"][0] == r
+    n = len(d["log"])
+    assert SU.montar(d, AG)["equipados"] == r and len(d["log"]) == n        # já estava montada
 
 
 def test_nivel_maximo_para_de_receber():

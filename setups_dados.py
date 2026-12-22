@@ -66,7 +66,7 @@ def liga(email: str) -> int:
 def _bloqueado(s: dict, doc: dict, lg: int) -> dict:
     import trofeus as TF
     lsu = SU.liga_de(s["id"])
-    return {"id": s["id"], "nome": s["nome"], "raridade": s["raridade"], "tipo": s.get("tipo"), "resumo": s.get("resumo"), "cores": s.get("cores"),
+    return {"id": s["id"], "nome": s["nome"], "raridade": s["raridade"], "tipo": s.get("tipo"), "direcao": s.get("direcao"), "resumo": s.get("resumo"), "carta": s.get("carta"), "cores": s.get("cores"),
             "arte": s.get("arte"), "frag": int(doc["frag"].get(s["id"], 0)), "custo": SU.custo(s["id"]), "liga": lsu,
             "liga_nome": TF.DIVISOES[min(lsu, len(TF.DIVISOES) - 1)][1], "aberto": lsu <= lg}
 
@@ -88,8 +88,8 @@ def _avisar_liberado(email: str, sid: str) -> None:
     s = SU.info(sid) or {}
     try:
         banco.sis_notif_inserir(email, {"dedup": "setup_liberado|" + sid, "categoria": "sistema", "importancia": "media",
-                                        "titulo": f"🔓 SETUP LIBERADO: {s.get('nome', sid)}!",
-                                        "texto": f"Você juntou todos os fragmentos do {s.get('nome', sid)}. Equipe em Meus Setups e use nas partidas X1!",
+                                        "titulo": f"🔓 CARTA LIBERADA: {s.get('nome', sid)}!",
+                                        "texto": f"A carta {s.get('nome', sid)} é sua. Coloque na sua mesa e use nas partidas X1!",
                                         "origem": "fragmentos", "pagina": "setups"})
     except Exception as e:
         banco.registrar_erro("setups.liberado_aviso", e)
@@ -123,9 +123,24 @@ def registrar_estatistica(email: str, pid: str, linhas: list[dict]) -> bool:
     return True
 
 
-def equipar(email: str, setup_id: str) -> dict:
+def equipar(email: str, setup_id: str, lugar: int | None = None) -> dict:
     doc = ler_para_gravar(email)
-    r = SU.equipar(doc, setup_id, CD._agora_iso())
+    r = SU.equipar(doc, setup_id, CD._agora_iso(), lugar)
+    gravar(email, doc)
+    return r
+
+
+def evoluir(email: str, setup_id: str) -> dict:
+    with _TRAVA_DOACAO:                                       # dois toques juntos não gastam as mesmas cópias, nem brigam com uma doação
+        doc = ler_para_gravar(email)
+        r = SU.evoluir(doc, setup_id, CD._agora_iso())
+        gravar(email, doc)
+    return r
+
+
+def montar(email: str) -> dict:
+    doc = ler_para_gravar(email)
+    r = SU.montar(doc, CD._agora_iso())
     gravar(email, doc)
     return r
 
@@ -228,7 +243,7 @@ def presente_inicial(email: str) -> dict | None:
     try:                                                     # o aviso no sino; se falhar, o presente continua valendo
         banco.sis_notif_inserir(email, {"dedup": "setup_presente|" + PRESENTE_ID, "categoria": "sistema", "importancia": "media",
                                         "titulo": f"🎁 Presente: carta do {s['nome']}",
-                                        "texto": f"Você ganhou a carta do {s['nome']}. Com ela, o setup já vale nas suas partidas X1 (ele foi equipado em Meus Setups; "
+                                        "texto": f"Você ganhou a carta do {s['nome']}. Com ela, o setup já vale nas suas partidas X1 (ela já está na sua mesa; "
                                                  f"você pode usar até {SU.MAX_EQUIPADOS} ao mesmo tempo).",
                                         "origem": "presente", "pagina": "setups"})
     except Exception as e:

@@ -60,6 +60,7 @@ flutter:
         - asset: assets/fonts/Nunito-Black.ttf
           weight: 900
   assets:
+    - assets/mesa_trade/
     - assets/mascote.webp
     - assets/abertura.webp
     - assets/logo_th.webp
