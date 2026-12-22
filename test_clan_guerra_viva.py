@@ -175,14 +175,22 @@ def test_posicao_aberta_fecha_sozinha_no_preco_do_fim(db, precos):
     assert r["clas"][0]["pontuacao"] == pytest.approx(4.95, abs=0.01)      # 500k * 10% = 50k sobre 1M, menos o custo de 0,1% da abertura
 
 
-def test_cla_com_poucos_jogadores_nao_vence(db, precos):
+def test_cla_com_um_so_jogador_ja_vale_e_pode_vencer(db, precos):
     a, b = dois_clas()
-    GV.abrir(a, "u00@x", "BTC", "compra", 900_000, "k-so-um-0001", SAB)
-    GV.abrir(a, "u01@x", "BTC", "compra", 900_000, "k-so-dois-001", SAB)
+    GV.abrir(a, "u01@x", "BTC", "compra", 900_000, "k-so-um-0001", SAB)
     precos["BTC"] = 150_000.0
     r = GV.apurar(None, APOS)
-    assert r["vencedor"] is None and r["clas"][0]["qualificado"] is False
-    assert caixa("u01@x") == caixa("u02@x") and S.cla(a)["pontos_guerra"] == 0
+    assert r["vencedor"] == a and r["clas"][0]["qualificado"] is True and r["clas"][0]["jogadores"] == 1
+    assert caixa("u01@x") == caixa("u02@x") + 500_000                   # único jogador leva o prêmio inteiro
+
+
+def test_cla_abaixo_do_minimo_configurado_nao_vence(db, precos):
+    banco.cfg_gravar("clan_guerra_viva", {"min_jogadores": 3})
+    a, b = dois_clas()
+    GV.abrir(a, "u01@x", "BTC", "compra", 900_000, "k-so-um-0001", SAB)
+    precos["BTC"] = 150_000.0
+    r = GV.apurar(None, APOS)
+    assert r["vencedor"] is None and caixa("u01@x") == caixa("u02@x") and S.cla(a)["pontos_guerra"] == 0
 
 
 def test_pontuacao_usa_so_os_melhores():

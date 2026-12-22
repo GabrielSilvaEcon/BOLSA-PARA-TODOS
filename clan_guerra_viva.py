@@ -4,7 +4,7 @@ REGRAS (todas no servidor; o app só mostra e pede)
 · A guerra começa sempre no mesmo dia/hora (padrão: sábado 00:00 de Brasília) e dura 48 horas. Não há adversário fixo: todos os clãs disputam o mesmo placar.
 · Banca IGUAL para todo mundo: T$ 10.000 de uso exclusivo da guerra (dinheiro de jogo da guerra; NUNCA sai nem entra na Carteira). Quem não joga não perde nada.
 · Preço = cotação real da Binance lida PELO SERVIDOR na hora da ordem. O app nunca manda preço. Comprar (alta) ou vender a descoberto (queda), sem alavancagem.
-· Placar do clã = média do retorno % dos N melhores jogadores que operaram (padrão 10). Clã só entra na disputa com o mínimo de jogadores (padrão 3).
+· Placar do clã = média do retorno % dos N melhores jogadores que operaram (padrão 10). Clã só entra na disputa com o mínimo de jogadores (padrão 1).
 · Ao fim, posições abertas fecham sozinhas no preço do último minuto da guerra. Vence o clã de maior pontuação; empate: mais jogadores, depois menor id.
 · Prêmio FIXO em T$ para o clã vencedor, dividido igualmente entre os jogadores dele que operaram. Crédito idempotente (chave única por guerra e jogador).
   Os demais clãs qualificados ganham pontos de clã (progressão permanente, sem T$).
@@ -38,7 +38,7 @@ CONFIG_PADRAO = {
     "min_ordem": 10_000,               # centavos: T$ 100 por ordem
     "custo_pct": 0.1,                  # % cobrado na abertura e no fechamento (evita ganhar com micro-oscilações)
     "melhores": 10,
-    "min_jogadores": 3,
+    "min_jogadores": 1,
     "pontos_vencedor": 30,
     "pontos_participante": 10,
     "cache_preco_s": 3,

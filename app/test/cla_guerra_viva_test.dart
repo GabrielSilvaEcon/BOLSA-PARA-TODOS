@@ -8,7 +8,7 @@ import 'package:tickerhunters/cla/cla_inicio.dart' show resumoDaGuerraViva;
 import 'cla_test.dart' show ApiFalsa, montar;
 
 Map<String, dynamic> regras() => {
-      'banca': 1000000, 'premio': 500000, 'max_operacoes': 30, 'max_abertas': 6, 'min_ordem': 10000, 'custo_pct': 0.1, 'melhores': 10, 'min_jogadores': 3,
+      'banca': 1000000, 'premio': 500000, 'max_operacoes': 30, 'max_abertas': 6, 'min_ordem': 10000, 'custo_pct': 0.1, 'melhores': 10, 'min_jogadores': 1,
       'moedas': [{'simbolo': 'BTC', 'nome': 'Bitcoin'}, {'simbolo': 'ETH', 'nome': 'Ethereum'}],
     };
 
@@ -38,7 +38,7 @@ void main() {
     expect(find.byKey(const Key('gv_premio')), findsOneWidget);
     expect(find.textContaining('T\$ 5.000,00'), findsWidgets);
     expect(find.text('Lobos [LBM]'), findsOneWidget);
-    expect(find.textContaining('precisa de 3 para valer'), findsOneWidget);
+    expect(find.textContaining('precisa de'), findsOneWidget);
     expect(find.text('+1.20%'), findsOneWidget);
     expect(find.textContaining('Compra BTC'), findsOneWidget);
     await t.pumpWidget(const SizedBox());                                    // desmonta: cancela os temporizadores
