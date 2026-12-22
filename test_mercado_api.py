@@ -85,6 +85,7 @@ def test_rotas_fundo(cli, monkeypatch):
 
 
 def test_cripto_do_mercado_vira_ativo_da_carteira():
+    import api.main as API
     import ativos_jogo as A
     for _, _, simbolo in MA.CRIPTOS:                     # o botão "Simular compra" manda só o símbolo
         assert A.classe(API._id_ativo(simbolo)) == "cripto"
