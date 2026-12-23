@@ -7,12 +7,12 @@ import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/cla/cla_api.dart';
 import 'package:tickerhunters/cla/cla_arte.dart';
 import 'package:tickerhunters/cla/cla_chat_controle.dart';
+import 'package:tickerhunters/cla/cla_aviso.dart';
 import 'package:tickerhunters/cla/cla_editar.dart';
 import 'package:tickerhunters/cla/cla_criar.dart';
 import 'package:tickerhunters/cla/cla_inicio.dart';
 import 'package:tickerhunters/cla/cla_social.dart';
 import 'package:tickerhunters/cla/cla_tema.dart';
-import 'package:tickerhunters/mensagens.dart';
 
 typedef Rota = dynamic Function(Map<String, dynamic>? corpo);
 
@@ -757,15 +757,15 @@ void main() {
       expect(find.text('Aviso para o clã'), findsNothing);
     });
 
-    testWidgets('líder: "Aviso para o clã" abre o Escrever já para o clã todo', (t) async {
+    testWidgets('líder: o menu abre a tela de aviso com o clã dele', (t) async {
       await montar(t, ClaInicio(api: servidor('lider')), tela: const Size(390, 900));
       await t.pump(const Duration(milliseconds: 200));
       await t.tap(find.byTooltip('Gestão do clã'));
       await t.pumpAndSettle();
       await t.tap(find.text('Aviso para o clã'));
       await t.pumpAndSettle();
-      expect(find.byType(EscreverTela), findsOneWidget);
-      expect(find.text('Para: Todo o clã'), findsOneWidget);
+      expect(find.byType(ClaAviso), findsOneWidget);
+      expect(find.text('Chega para todos os 3 membros'), findsOneWidget);
     });
   });
 

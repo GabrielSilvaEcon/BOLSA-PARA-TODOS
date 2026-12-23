@@ -54,6 +54,54 @@ class EtiquetaOuro extends StatelessWidget {
       );
 }
 
+/// A arte do salão atrás do escudo do clã. Em tela larga as pontas somem no fundo.
+class FundoSalao extends StatelessWidget {
+  const FundoSalao(this.arte, {super.key, required this.u, required this.alt});
+  final String arte;
+  final double u, alt;
+  @override
+  Widget build(BuildContext context) {
+    final i = Image.asset('assets/cla/$arte.webp', width: 1189 * u, height: alt * u, fit: BoxFit.fill, filterQuality: FilterQuality.medium);
+    if (MediaQuery.sizeOf(context).width <= 1190 * u) return i;
+    return ShaderMask(blendMode: BlendMode.dstIn, shaderCallback: (r) => const LinearGradient(stops: [0, .12, .88, 1], colors: [Color(0x00000000), Colors.black, Colors.black, Color(0x00000000)]).createShader(r), child: i);
+  }
+}
+
+/// O nome do clã em branco com contorno e a sigla na etiqueta dourada, sobre o salão. Sem nome, aparece o lugar dele, apagado.
+class NomeSiglaCla extends StatelessWidget {
+  const NomeSiglaCla(this.nome, this.sigla, {super.key, required this.u, this.chave});
+  final String nome, sigla;
+  final double u;
+  final Key? chave;
+  @override
+  Widget build(BuildContext context) {
+    final n = nome.isEmpty ? 'NOME DO CLÃ' : nome.toUpperCase();
+    return Opacity(
+      opacity: nome.isEmpty ? .5 : 1,
+      child: SizedBox(
+        width: 1090 * u,
+        height: 80 * u,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(children: [
+            Stack(children: [
+              ExcludeSemantics(
+                child: Text(n, style: rubik(64 * u, p: FontWeight.w600).copyWith(color: null, foreground: Paint()
+                  ..style = PaintingStyle.stroke
+                  ..strokeWidth = 9 * u
+                  ..strokeJoin = StrokeJoin.round
+                  ..color = const Color(0xFF12233A))),
+              ),
+              Text(n, key: chave, style: rubik(64 * u, p: FontWeight.w600)),
+            ]),
+            if (sigla.isNotEmpty) ...[SizedBox(width: 22 * u), EtiquetaOuro(sigla.toUpperCase(), u: u, alt: 54, tam: 37, borda: 24)],
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
 /// O rosto do membro no anel dourado.
 class FotoMembro extends StatelessWidget {
   const FotoMembro(this.img, {super.key, required this.tam, this.online});

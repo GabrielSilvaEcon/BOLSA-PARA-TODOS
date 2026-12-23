@@ -399,11 +399,10 @@ class _ConversaTelaState extends State<ConversaTela> {
       );
 }
 
-/// Escrever: para um amigo; o líder também pode mandar aviso para "Todo o clã". Com `paraCla`, o destino já vem fixo no clã.
+/// Escrever: para um amigo; o líder também pode mandar aviso para "Todo o clã".
 class EscreverTela extends StatefulWidget {
-  const EscreverTela({super.key, required this.api, this.paraCla});
+  const EscreverTela({super.key, required this.api});
   final Api api;
-  final String? paraCla;
 
   @override
   State<EscreverTela> createState() => _EscreverTelaState();
@@ -419,13 +418,7 @@ class _EscreverTelaState extends State<EscreverTela> {
   @override
   void initState() {
     super.initState();
-    if (widget.paraCla != null) {
-      _clanLider = widget.paraCla;
-      _para = _cla;
-      _carregando = false;
-    } else {
-      _carregar();
-    }
+    _carregar();
   }
 
   @override
@@ -494,21 +487,17 @@ class _EscreverTelaState extends State<EscreverTela> {
 
   @override
   Widget build(BuildContext context) => ClaTela(
-        titulo: widget.paraCla != null ? 'Aviso para o clã' : 'Escrever',
+        titulo: 'Escrever',
         child: ClaEstado(
           carregando: _carregando,
           child: ListView(padding: const EdgeInsets.all(14), children: [
-            if (widget.paraCla != null)
-              const Text('Para: Todo o clã', style: TextStyle(fontWeight: FontWeight.w800, color: ClaCores.ouroClaro))
-            else ...[
-              const ClaTitulo('Para'),
-              if (_amigos.isEmpty && _clanLider == null)
-                const Text('Você ainda não tem amigos para conversar. Adicione amigos no Social.', style: TextStyle(color: ClaCores.texto2)),
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                if (_clanLider != null) _opcao(_cla, 'Todo o clã', Icons.shield_rounded),
-                for (final a in _amigos) _opcao('${a['h']}', '${a['nome'] ?? a['usuario'] ?? 'Amigo'}', Icons.person_rounded),
-              ]),
-            ],
+            const ClaTitulo('Para'),
+            if (_amigos.isEmpty && _clanLider == null)
+              const Text('Você ainda não tem amigos para conversar. Adicione amigos no Social.', style: TextStyle(color: ClaCores.texto2)),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              if (_clanLider != null) _opcao(_cla, 'Todo o clã', Icons.shield_rounded),
+              for (final a in _amigos) _opcao('${a['h']}', '${a['nome'] ?? a['usuario'] ?? 'Amigo'}', Icons.person_rounded),
+            ]),
             const SizedBox(height: 14),
             TextField(controller: _texto, maxLength: 1000, minLines: 3, maxLines: 8, decoration: const InputDecoration(hintText: 'Escreva a mensagem', border: OutlineInputBorder())),
             if (_erro != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(_erro!, style: const TextStyle(color: ClaCores.vermelho))),
