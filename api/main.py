@@ -3393,7 +3393,7 @@ _PAGINA_EXCLUIR = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-
 <title>Excluir conta · TickerHunters</title><style>body{font-family:system-ui,sans-serif;background:#0b1a44;color:#e8eefc;max-width:640px;margin:0 auto;padding:24px;line-height:1.5}
 h1{color:#f2b84b}a{color:#4fc3ff}li{margin:6px 0}.c{background:#132a63;border-radius:12px;padding:14px 18px;margin:16px 0}</style></head><body>
 <h1>Excluir sua conta do TickerHunters</h1>
-<div class="c"><b>Pelo aplicativo:</b><ol><li>Abra o TickerHunters e entre na sua conta.</li><li>Toque no seu avatar e abra <b>Perfil</b> → <b>Minha conta</b>.</li>
+<div class="c"><b>Pelo aplicativo:</b><ol><li>Abra o TickerHunters e entre na sua conta.</li><li>Na tela inicial, toque na engrenagem (<b>Configurações</b>).</li>
 <li>No fim da tela, toque em <b>Excluir minha conta</b> e confirme.</li></ol></div>
 <div class="c"><b>Sem o aplicativo:</b> entre pela versão web em <a href="https://gabrielsilvaecon.github.io/BOLSA-PARA-TODOS/">gabrielsilvaecon.github.io/BOLSA-PARA-TODOS</a>
 e siga os mesmos passos.</div>

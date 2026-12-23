@@ -163,7 +163,7 @@ class _PartidaTelaState extends State<PartidaTela> {
       args['ok_seq'] = _seqOk;
       args['erro'] = _erro;
       args['erro_seq'] = _seqErro;
-      args['som'] = Som.ligado.value; // o botão de som de Minha conta vale também dentro da mesa
+      args['som'] = Som.ligado.value; // o botão de som de Configurações vale também dentro da mesa
       _ultima = args;
       _mesa.desenhar(args);
       _fechamento.currentState?.atualizar(args);

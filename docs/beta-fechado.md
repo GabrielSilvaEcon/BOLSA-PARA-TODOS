@@ -69,7 +69,7 @@
 |---|---|
 | Coleta ou compartilha dados? | Sim, coleta |
 | Dados criptografados em trânsito? | Sim (HTTPS) |
-| O usuário pode pedir exclusão? | Sim: no app (Perfil → Minha conta) e em https://tickerhunters-api.onrender.com/excluir-conta |
+| O usuário pode pedir exclusão? | Sim: no app (Tela inicial → engrenagem (Configurações)) e em https://tickerhunters-api.onrender.com/excluir-conta |
 | **Informações pessoais → E-mail** | Coletado · obrigatório · funcionalidade do app e gerenciamento da conta |
 | **Informações pessoais → Nome** (apelido) | Coletado · obrigatório · funcionalidade do app |
 | **Atividade no app → Interações / histórico** (partidas, progresso) | Coletado · funcionalidade do app |
