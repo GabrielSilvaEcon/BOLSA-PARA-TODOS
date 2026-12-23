@@ -5237,7 +5237,7 @@ def _cla_op(fn, *a, **k):
 def clas_listar(busca: str = "", pagina: int = 0, por_pagina: int = 20, ordem: str = "nivel", q: Quem = Depends(quem)) -> dict:
     """Busca e ranking de clãs (paginado). Mostra só dados públicos."""
     import clan_servico as CS
-    return CS.listar(busca[:40], max(0, pagina), por_pagina, ordem)
+    return CS.listar(busca[:40], max(0, pagina), por_pagina, ordem, q.email)
 
 
 def _cla_avatares(d: dict) -> dict:

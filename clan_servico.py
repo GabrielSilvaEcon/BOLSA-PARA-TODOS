@@ -506,7 +506,25 @@ def _publico(c: dict) -> dict:
     return {k: c[k] for k in ("id", "nome", "sigla", "lema", "descricao", "brasao", "capa", "publico", "deposito_minimo", "nivel", "pontos_guerra", "membros")}
 
 
-def listar(busca: str = "", pagina: int = 0, por_pagina: int = 20, ordem: str = "nivel") -> dict:
+def _entradas(clans: list[dict], email: str, agora: datetime, cfg: dict) -> dict:
+    """O que o jogador pode fazer em cada clã: 'livre' | 'convite' | 'aprovado' (entram direto), 'pedir', 'pendente' (já pediu) ou 'lotado'. A mesma regra de `_pode_entrar`."""
+    ids = [c["id"] for c in clans]
+    if not ids:
+        return {}
+    conv = {i["clan_id"] for i in banco._selecionar("clan_invites", {"para_email": email, "estado": "pendente"}, ["clan_id", "expira_em"], limite=50) if i["expira_em"] > _iso(agora)}
+    ped = {}
+    for r in banco._selecionar("clan_join_requests", {"email": email, "clan_id": ("in", ids), "estado": ("in", ["aceito", "pendente"])}, ["clan_id", "estado"], limite=200):
+        ped[r["clan_id"]] = "aprovado" if r["estado"] == "aceito" or ped.get(r["clan_id"]) == "aprovado" else "pendente"
+    out = {}
+    for c in clans:
+        regras = banco._de_js(c["regras"]) if c.get("regras") else {}
+        livre = c["publico"] and not regras.get("aprovacao_manual")
+        out[c["id"]] = ("lotado" if int(c["membros"]) >= cfg["max_membros"] else "convite" if c["id"] in conv else
+                        "aprovado" if ped.get(c["id"]) == "aprovado" else "livre" if livre else ped.get(c["id"], "pedir"))
+    return out
+
+
+def listar(busca: str = "", pagina: int = 0, por_pagina: int = 20, ordem: str = "nivel", email: str | None = None) -> dict:
     """Clãs ativos para busca e ranking (públicos e privados aparecem na lista; só o conteúdo interno é restrito). Paginado."""
     por_pagina = max(1, min(int(por_pagina), 50))
     f: dict = {"estado": "ativo"}
@@ -514,11 +532,16 @@ def listar(busca: str = "", pagina: int = 0, por_pagina: int = 20, ordem: str = 
         f["nome_norm"] = ("contem", norm(busca))
     cols = ["id", "nome", "sigla", "lema", "descricao", "brasao", "capa", "publico", "deposito_minimo", "nivel", "pontos_guerra", "membros"]
     col = {"nivel": "pontos_guerra", "membros": "membros", "nome": "nome_norm"}.get(ordem, "pontos_guerra")
-    rows = banco._selecionar("clan_clans", f, cols + ["nome_norm"], ordem=col, desc=(col != "nome_norm"), limite=por_pagina * (int(pagina) + 1) + 1)
+    rows = banco._selecionar("clan_clans", f, cols + ["nome_norm", "regras"], ordem=col, desc=(col != "nome_norm"), limite=por_pagina * (int(pagina) + 1) + 1)
     inicio = por_pagina * int(pagina)
     itens = [{k: r[k] for k in cols} for r in rows[inicio:inicio + por_pagina]]
     for i, it in enumerate(itens, inicio + 1):
         it["posicao"] = i
+    if email:
+        cfg = config()
+        ent = _entradas(rows[inicio:inicio + por_pagina], email, _agora(None), cfg)
+        for it in itens:
+            it["entrada"], it["max_membros"] = ent[it["id"]], cfg["max_membros"]
     return {"itens": itens, "tem_mais": len(rows) > inicio + por_pagina}
 
 
@@ -531,7 +554,9 @@ def detalhe(clan_id: str, email: str, agora: datetime | None = None) -> dict:
     out = {**_publico(c), "regras": banco._de_js(c["regras"]) if c.get("regras") else {}, "lider": c["lider"] if membro(clan_id, email) else None}
     m = membro(clan_id, email)
     out["meu_cargo"] = m["cargo"] if m else None
-    out["nivel_fim"] = nivel_fim(int(c["pontos_guerra"]), cfg)
+    out["nivel_fim"], out["max_membros"] = nivel_fim(int(c["pontos_guerra"]), cfg), cfg["max_membros"]
+    if not m:
+        out["entrada"] = _entradas([c], email, agora, cfg)[c["id"]]
     if m:
         limite = _iso(agora - timedelta(seconds=cfg["online_segundos"]))
         rows = banco._selecionar("clan_members", {"clan_id": clan_id, "ativo": 1}, ["email", "cargo", "entrada_em", "ultimo_acesso"], ordem="entrada_em", limite=50)
@@ -554,7 +579,11 @@ def historico(clan_id: str, email: str, limite: int = 50, antes: str | None = No
     f: dict = {"clan_id": clan_id}
     if antes:
         f["criado_em"] = ("lt", antes)
-    return banco._selecionar("clan_history", f, ["tipo", "email", "detalhe", "criado_em"], ordem="criado_em", desc=True, limite=max(1, min(int(limite), 100)))
+    itens = banco._selecionar("clan_history", f, ["tipo", "email", "detalhe", "criado_em"], ordem="criado_em", desc=True, limite=max(1, min(int(limite), 100)))
+    nomes = {r["email"]: r["nome"] for r in banco._selecionar("contas", {"email": ("in", sorted({x["email"] for x in itens}))}, ["email", "nome"], limite=100)} if itens else {}
+    for x in itens:                                                          # o nome de quem já saiu do clã também aparece
+        x["nome"], x["detalhe"] = nomes.get(x["email"]) or x["email"].split("@")[0], banco._de_js(x["detalhe"]) if x.get("detalhe") else {}
+    return itens
 
 
 def votacoes(clan_id: str, email: str) -> list[dict]:

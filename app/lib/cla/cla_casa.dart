@@ -123,7 +123,7 @@ class TopoCla extends StatelessWidget {
 
 /// O salão com o brasão, o nome, a barra de nível e a linha de pontos; embaixo dele encostam as abas.
 class SalaoCla extends StatelessWidget {
-  const SalaoCla({super.key, required this.u, required this.cla, required this.abas, this.baixo = false, this.guerra = false});
+  const SalaoCla({super.key, required this.u, required this.cla, required this.abas, this.baixo = false, this.faixa = false});
   final double u;
   final Map<String, dynamic> cla;
   final Widget abas;
@@ -131,8 +131,8 @@ class SalaoCla extends StatelessWidget {
   /// Com o teclado aberto (ou em tela baixa) fica só a faixa das abas: o espaço é das mensagens.
   final bool baixo;
 
-  /// Na aba GUERRA o salão vira uma faixa baixa, sem o brasão: o espaço é do gráfico.
-  final bool guerra;
+  /// Em GUERRA e MEMBROS o salão vira uma faixa baixa, sem o brasão: o espaço é do gráfico e da lista.
+  final bool faixa;
 
   @override
   Widget build(BuildContext context) {
@@ -141,15 +141,15 @@ class SalaoCla extends StatelessWidget {
     Text t(String s, double tam, Color cor, [FontWeight p = FontWeight.w400]) => Text(s, maxLines: 1, style: rubik(tam * u, p: p, cor: cor, sombra: [Shadow(color: const Color(0xB3060E1A), blurRadius: 5 * u, offset: Offset(0, 2 * u))]));
     return MediaQuery.withNoTextScaling(
       child: SizedBox(
-        height: (baixo ? 142 : (guerra ? 290 : 588)) * u,
+        height: (baixo ? 142 : (faixa ? 290 : 588)) * u,
         width: double.infinity,
         child: Stack(children: [
-          Positioned.fill(bottom: 18 * u, child: Image.asset('assets/cla/${guerra ? 'guerra' : 'casa'}_salao.webp', fit: BoxFit.cover, alignment: baixo ? Alignment.bottomCenter : Alignment.center, filterQuality: FilterQuality.medium)),
+          Positioned.fill(bottom: 18 * u, child: Image.asset('assets/cla/${faixa ? 'guerra' : 'casa'}_salao.webp', fit: BoxFit.cover, alignment: baixo ? Alignment.bottomCenter : Alignment.center, filterQuality: FilterQuality.medium)),
           Center(
             child: SizedBox(
               width: 1189 * u,
               child: Stack(children: [
-                if (!baixo && !guerra) ...[
+                if (!baixo && !faixa) ...[
                   Positioned(left: 88 * u, top: 68 * u, width: 242 * u, height: 318 * u, child: FittedBox(child: BrasaoClan(brasao: cla['brasao'] as String?, tamanho: 240 * u))),
                   Positioned(
                     left: 384 * u,

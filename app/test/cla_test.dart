@@ -8,7 +8,6 @@ import 'package:tickerhunters/cla/cla_api.dart';
 import 'package:tickerhunters/cla/cla_arte.dart';
 import 'package:tickerhunters/cla/cla_chat_controle.dart';
 import 'package:tickerhunters/cla/cla_editar.dart';
-import 'package:tickerhunters/cla/cla_ranking.dart';
 import 'package:tickerhunters/cla/cla_inicio.dart';
 import 'package:tickerhunters/cla/cla_social.dart';
 import 'package:tickerhunters/cla/cla_tema.dart';
@@ -161,59 +160,6 @@ void main() {
   });
 
   group('telas', () {
-    testWidgets('início sem clã: convites, buscar e criar; sem estourar em tela pequena', (t) async {
-      final api = ApiFalsa({
-        'GET /clas/meu': (_) => {'cla': null, 'convites': [{'clan_id': 'c9', 'nome': 'Águias', 'sigla': 'AGL', 'de': 'x@x', 'deposito_minimo': 30000, 'expira_em': '2026-03-10T10:00:00.000Z'}]},
-      });
-      await montar(t, ClaInicio(api: api), tela: const Size(360, 640));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(t.takeException(), isNull);
-      expect(find.text('Entre para um clã'), findsOneWidget);
-      expect(find.text('Buscar clãs'), findsOneWidget);
-      expect(find.text('Criar meu clã'), findsOneWidget);
-      await t.dragUntilVisible(find.text('Convites recebidos'.toUpperCase()), find.byType(ListView), const Offset(0, -200));   // o banner ficou mais alto: a seção de convites está abaixo da dobra
-      expect(find.text('Convites recebidos'.toUpperCase()), findsOneWidget);
-      expect(find.text('Águias [AGL]'), findsOneWidget);
-      expect(find.textContaining('Convite expira'), findsOneWidget);
-    });
-
-    testWidgets('início: erro do servidor mostra "Tentar de novo" e recarrega', (t) async {
-      var falha = true;
-      final api = ApiFalsa({'GET /clas/meu': (_) => falha ? throw ApiErro('Servidor indisponível') : {'cla': null, 'convites': []}});
-      await montar(t, ClaInicio(api: api));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(find.text('Servidor indisponível'), findsOneWidget);
-      falha = false;
-      await t.tap(find.text('Tentar de novo'));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(find.text('Entre para um clã'), findsOneWidget);
-    });
-
-    testWidgets('busca: pagina, espera parar de digitar e mostra vazio', (t) async {
-      var pedidos = <String>[];
-      final api = ApiFalsa({
-        'GET /clas': (_) => {'itens': [{'id': 'c1', 'nome': 'Lobos', 'sigla': 'LBO', 'lema': 'x', 'brasao': 'lobo', 'publico': 1, 'nivel': 3, 'membros': 12, 'posicao': 1}], 'tem_mais': true},
-      });
-      await montar(t, ClaBusca(api: api, cla: ClaApi(api)));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(find.text('LOBOS'), findsOneWidget);
-      expect(find.text('Carregar mais'), findsOneWidget);
-      pedidos = List.of(api.chamadas);
-      await t.enterText(find.byType(TextField), 'l');
-      await t.enterText(find.byType(TextField), 'lo');
-      await t.enterText(find.byType(TextField), 'lob');
-      await t.pump(const Duration(milliseconds: 600));
-      expect(api.chamadas.length - pedidos.length, 1); // 3 toques no teclado, 1 só consulta
-      expect(api.chamadas.last, contains('busca=lob'));
-    });
-
-    testWidgets('busca sem resultados', (t) async {
-      final api = ApiFalsa({'GET /clas': (_) => {'itens': [], 'tem_mais': false}});
-      await montar(t, ClaBusca(api: api, cla: ClaApi(api)));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(find.text('Nenhum clã encontrado.'), findsOneWidget);
-    });
-
     testWidgets('criar clã envia a mesma chave se tocar de novo e mostra o erro do servidor', (t) async {
       var n = 0;
       final api = ApiFalsa({'POST /clas': (c) => n++ == 0 ? throw ApiErro('Já existe um clã com esse nome.') : {'clan_id': 'cNovo', 'nome': 'X', 'sigla': 'XXX'}, 'GET /clas/cNovo': (_) => detalheCla(), 'GET /clas/c1/historico': (_) => {'itens': []}});
@@ -231,45 +177,6 @@ void main() {
       expect(posts[0]['chave'], posts[1]['chave']); // retry = mesma operação: o servidor não cria dois clãs nem cobra duas vezes
       expect(posts[0].containsKey('deposito'), isFalse);        // criar clã não leva mais depósito
       expect(posts[0]['nome'], 'Lobos');
-    });
-
-    testWidgets('perfil de quem não é membro: entrar não leva depósito e repete a mesma chave', (t) async {
-      var tentativa = 0;
-      final api = ApiFalsa({
-        'GET /clas/c1': (_) => detalheCla(cargo: null),
-        'POST /clas/c1/entrar': (c) => tentativa++ == 0 ? throw ApiErro('Saldo insuficiente na Carteira.') : {'clan_id': 'c1', 'cargo': 'membro'},
-        'POST /clas/c1/solicitar': (_) => {'ok': true},
-      });
-      await montar(t, ClaPerfil(api: api, clanId: 'c1', cla: ClaApi(api)));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(find.text('Lobos do Mercado [LBM]'), findsOneWidget);
-      expect(find.text('Entrar no clã'), findsOneWidget);
-      expect(find.text('Sair do clã'), findsNothing);
-      expect(find.text('O histórico é visível só para membros.'), findsOneWidget);
-      await t.tap(find.text('Entrar no clã'));
-      await t.pump(const Duration(milliseconds: 200));
-      expect(find.text('Saldo insuficiente na Carteira.'), findsOneWidget);
-      api.rotas['GET /clas/c1'] = (_) => detalheCla();
-      api.rotas['GET /clas/c1/historico'] = (_) => {'itens': []};
-      await t.pump(const Duration(seconds: 5));
-      await t.tap(find.text('Entrar no clã'));
-      await t.pump(const Duration(milliseconds: 300));
-      final posts = [for (var i = 0; i < api.chamadas.length; i++) if (api.chamadas[i] == 'POST /clas/c1/entrar') api.corpos[i]!];
-      expect(posts.length, 2);
-      expect(posts[0]['chave'], posts[1]['chave']);
-      expect(posts[0].containsKey('deposito'), isFalse);
-    });
-
-    testWidgets('perfil de membro: lista com cargo e online; líder vê ações de cargo, expulsão só abre votação', (t) async {
-      final api = ApiFalsa({'GET /clas/c1': (_) => detalheCla(), 'GET /clas/c1/historico': (_) => {'itens': [{'tipo': 'entrou', 'email': 'caio@x', 'criado_em': '2026-03-02T10:00:00.000Z', 'detalhe': {}}]}, 'POST /clas/c1/expulsao': (_) => {'votacao_id': 'v1'}});
-      await montar(t, ClaPerfil(api: api, clanId: 'c1', cla: ClaApi(api)), tela: const Size(390, 1000));   // o cabeçalho com bandeira ficou mais alto: o histórico precisa caber na tela do teste
-      await t.pump(const Duration(milliseconds: 200));
-      expect(find.text('Membros (3)'.toUpperCase()), findsOneWidget);
-      expect(find.text('OFICIAL'), findsOneWidget);
-      expect(find.text('Sair do clã'), findsOneWidget);
-      expect(find.text('Entrou no clã'), findsOneWidget);
-      expect(find.byIcon(Icons.gavel_rounded), findsNWidgets(2)); // não aparece para o próprio líder
-      expect(find.byTooltip('Abrir votação de expulsão'), findsNWidgets(2));
     });
 
     testWidgets('mural: fixadas primeiro; só quem pode vê o botão de publicar', (t) async {
@@ -470,22 +377,6 @@ void main() {
     });
   });
 
-  group('ranking de clãs', () {
-    testWidgets('ranking competitivo: posição, divisão e destaque do meu clã; vazio', (t) async {
-      final api = ApiFalsa({'GET /clas/ranking/temporada': (_) => {'temporada': '2026-03', 'itens': [{'posicao': 1, 'clan_id': 'c2', 'nome': 'Águias', 'sigla': 'AGL', 'nivel': 4, 'pontos': 18, 'vitorias': 6, 'empates': 0, 'derrotas': 1, 'divisao': 'Ouro'}, {'posicao': 2, 'clan_id': 'c1', 'nome': 'Lobos', 'sigla': 'LBO', 'nivel': 2, 'pontos': 7, 'vitorias': 2, 'empates': 1, 'derrotas': 2, 'divisao': 'Prata'}]}});
-      await montar(t, ClaRanking(api: api, cla: ClaApi(api), meuClan: 'c1'));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(find.text('Águias [AGL]'), findsOneWidget);
-      expect(find.text('Ouro'), findsWidgets);   // selo (e a aba, quando visível)
-      expect(find.text('Minha Posição'), findsOneWidget);
-      expect(find.text('2V 1E 2D · Nv 2'), findsOneWidget);
-      final vazio = ApiFalsa({'GET /clas/ranking/temporada': (_) => {'temporada': '2026-03', 'itens': []}});
-      await montar(t, ClaRanking(api: vazio, cla: ClaApi(vazio)));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(find.textContaining('Nenhum clã pontuou'), findsOneWidget);
-    });
-  });
-
   group('desempenho (medidas informativas e limites)', () {
     testWidgets('chat com 600 mensagens constrói só as visíveis (lista preguiçosa)', (t) async {
       final itens = [for (var i = 0; i < 600; i++) {'id': 'm$i', 'de': i.isEven ? 'bia@x' : 'ana@x', 'texto': 'mensagem número $i', 'removida': false, 'em': '2026-03-01T10:${(i ~/ 60).toString().padLeft(2, '0')}:${(i % 60).toString().padLeft(2, '0')}.000Z'}];
@@ -542,9 +433,6 @@ void main() {
       expect(caminhoBrasao('espada'), isNull);
       expect(caminhoBrasao(null), isNull);
       expect(caminhoBrasao(''), isNull);
-      expect(caminhoBandeira('touro'), 'assets/cla/bandeira_touro.webp');
-      expect(caminhoBandeira('xyz'), isNull);
-      expect(caminhoBandeira('martelo'), isNull); // desenhada na cor do brasão
       expect(brasoes.length, 32);
       expect(brasoes.toSet().length, 32);
       expect(brasoes.any(brasoesDaPrimeiraColecao.contains), isFalse);
@@ -574,9 +462,6 @@ void main() {
       expect(find.text('Escolhido: Ombro-Cabeça-Ombro'), findsOneWidget);
       expect(find.byKey(const ValueKey('brasao_lobo')), findsNothing);
       expect(t.takeException(), isNull);
-      await montar(t, const Scaffold(body: Center(child: BandeiraClan(brasao: 'martelo'))));
-      expect(find.byType(BrasaoClan), findsOneWidget);
-      expect(t.takeException(), isNull);
     });
 
     testWidgets('brasão novo mostra a imagem', (t) async {
@@ -585,56 +470,9 @@ void main() {
       expect(find.byType(Image), findsOneWidget);
     });
 
-    testWidgets('bandeira: imagem com arte; sem arte, cartão com o brasão', (t) async {
-      await montar(t, const Scaffold(body: Center(child: BandeiraClan(brasao: 'touro'))));
-      expect(find.byType(Image), findsOneWidget);
-      await montar(t, const Scaffold(body: Center(child: BandeiraClan(brasao: 'xyz'))));
-      expect(t.takeException(), isNull);
-      expect(find.byType(BrasaoClan), findsOneWidget);
-    });
-  });
-
-  group('medalha de ranking', () {
-    testWidgets('posições 1 a 6 usam a arte', (t) async {
-      for (final n in [1, 2, 6]) {
-        await montar(t, Scaffold(body: Center(child: MedalhaRank(posicao: n))));
-        expect(t.takeException(), isNull, reason: 'posição $n');
-        expect(find.byType(Image), findsOneWidget, reason: 'posição $n');
-      }
-    });
-
-    testWidgets('fora de 1–6 (0, negativa, 7, 150) mostra hexágono com o número, sem exceção', (t) async {
-      for (final n in [7, 150, 0, -3]) {
-        await montar(t, Scaffold(body: Center(child: MedalhaRank(posicao: n))));
-        expect(t.takeException(), isNull, reason: 'posição $n');
-        expect(find.byType(Image), findsNothing, reason: 'posição $n');
-        expect(find.text('$n'), findsOneWidget, reason: 'posição $n');
-      }
-    });
-
-    testWidgets('leitor de tela fala "1º lugar"', (t) async {
-      final h = t.ensureSemantics();
-      await montar(t, const Scaffold(body: Center(child: MedalhaRank(posicao: 1))));
-      expect(find.bySemanticsLabel('1º lugar'), findsOneWidget);
-      h.dispose();
-    });
-
-    testWidgets('em tela de 320 px e fonte 1,3×, o número de 3 dígitos cabe', (t) async {
-      await montar(t, const MediaQuery(data: MediaQueryData(textScaler: TextScaler.linear(1.3)), child: Scaffold(body: Center(child: MedalhaRank(posicao: 100)))), tela: const Size(320, 568));
-      expect(t.takeException(), isNull);
-    });
   });
 
   group('tema dos clãs', () {
-    testWidgets('banner: cabe em 320 px com fonte 1,3×, e sem a imagem usa a reserva', (t) async {
-      for (final img in ['assets/cla/urso_muralha.webp', 'assets/cla/nao_existe.webp']) {
-        await montar(t, MediaQuery(data: const MediaQueryData(textScaler: TextScaler.linear(1.3)), child: Scaffold(body: ClaBanner(imagem: img, child: const Text('Entre para um clã')))), tela: const Size(320, 568));
-        await t.pump(const Duration(milliseconds: 100));
-        expect(t.takeException(), isNull, reason: img);
-        expect(find.text('Entre para um clã'), findsOneWidget);
-      }
-    });
-
     testWidgets('botão principal e secundário: texto achável, tocam, e desabilitam sem ação ou ocupados', (t) async {
       var n = 0;
       await montar(t, Scaffold(body: Column(children: [ClaBotao('Buscar clãs', aoPressionar: () => n++), ClaBotao('Criar meu clã', secundario: true, aoPressionar: () => n += 10), const ClaBotao('Parado', aoPressionar: null)])));
@@ -656,68 +494,7 @@ void main() {
     });
   });
 
-  group('tela inicial sem clã (visual novo)', () {
-    List<Map<String, dynamic>> itens(int n) => [for (var i = 1; i <= n; i++) {'id': 'c$i', 'posicao': i, 'nome': 'Clã $i', 'sigla': 'C$i', 'lema': 'Lema $i', 'brasao': 'lobo', 'publico': 1, 'nivel': 2, 'membros': 5, 'pontos_guerra': 100 - i}];
-    // a lista da tela inicial vem da busca "Mais fortes" (tem dados mesmo antes de algum clã pontuar na temporada)
-    Map<String, Rota> rotas(Rota busca) => {'GET /clas/meu': (_) => {'cla': null, 'convites': []}, 'GET /clas': busca};
-
-    testWidgets('prévia: até 5 clãs com medalha, mais o atalho do ranking completo', (t) async {
-      await montar(t, ClaInicio(api: ApiFalsa(rotas((_) => {'temporada': 'T1', 'itens': itens(6), 'tem_mais': true}))), tela: const Size(360, 1900));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(t.takeException(), isNull);
-      expect(find.byType(MedalhaRank), findsNWidgets(5));
-      expect(find.text('CLÃ 1'), findsOneWidget);
-      expect(find.text('CLÃ 6'), findsNothing);
-      expect(find.text('Entrar'), findsNWidgets(5));
-      expect(find.text('Ver ranking completo'), findsOneWidget);
-    });
-
-    testWidgets('ranking vazio: sem medalhas, botões de buscar e criar seguem lá', (t) async {
-      await montar(t, ClaInicio(api: ApiFalsa(rotas((_) => {'itens': [], 'tem_mais': false}))));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(find.byType(MedalhaRank), findsNothing);
-      expect(find.text('Buscar clãs'), findsOneWidget);
-      expect(find.text('Criar meu clã'), findsOneWidget);
-    });
-
-    testWidgets('ranking com erro não derruba a tela nem mostra "Tentar de novo"', (t) async {
-      await montar(t, ClaInicio(api: ApiFalsa(rotas((_) => throw ApiErro('fora do ar')))));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(t.takeException(), isNull);
-      expect(find.text('Entre para um clã'), findsOneWidget);
-      expect(find.text('Tentar de novo'), findsNothing);
-    });
-
-    testWidgets('320 px com fonte 1,3× e 5 clãs: sem estouro', (t) async {
-      await montar(t, MediaQuery(data: const MediaQueryData(textScaler: TextScaler.linear(1.3)), child: ClaInicio(api: ApiFalsa(rotas((_) => {'itens': itens(5), 'tem_mais': false})))), tela: const Size(320, 568));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(t.takeException(), isNull);
-    });
-
-    testWidgets('os botões continuam abrindo a busca e a criação', (t) async {
-      await montar(t, ClaInicio(api: ApiFalsa(rotas((_) => {'itens': [], 'tem_mais': false}))), tela: const Size(360, 900));
-      await t.pump(const Duration(milliseconds: 100));
-      await t.tap(find.text('Buscar clãs'));
-      await t.pumpAndSettle();
-      expect(find.byType(ClaBusca), findsOneWidget);
-      t.state<NavigatorState>(find.byType(Navigator)).pop();
-      await t.pumpAndSettle();
-      await t.tap(find.text('Criar meu clã'));
-      await t.pumpAndSettle();
-      expect(find.byType(ClaCriar), findsOneWidget);
-    });
-  });
-
   group('perfil, cartão e ranking com arte', () {
-    testWidgets('perfil do clã mostra bandeira e brasão grandes', (t) async {
-      final api = ApiFalsa({'GET /clas/c1': (_) => detalheCla(), 'GET /clas/c1/historico': (_) => {'itens': []}});
-      await montar(t, ClaPerfil(api: api, clanId: 'c1', cla: ClaApi(api)), tela: const Size(360, 900));
-      await t.pump(const Duration(milliseconds: 200));
-      expect(t.takeException(), isNull);
-      expect(find.byType(BandeiraClan), findsOneWidget);
-      expect(find.byType(BrasaoClan), findsWidgets);
-    });
-
     testWidgets('início com clã: topo com pontos de guerra, online agora', (t) async {
       final api = ApiFalsa({
         'GET /clas/meu': (_) => {'cla': detalheCla(), 'convites': []},
@@ -739,17 +516,6 @@ void main() {
       expect(find.byWidgetPredicate((w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/cla/casa_salao.webp'), findsOneWidget);
     });
 
-    testWidgets('ranking: medalhas com arte de 1 a 6 e hexágono do 7º em diante', (t) async {
-      final itens = [for (var i = 1; i <= 8; i++) {'posicao': i, 'clan_id': 'c$i', 'nome': 'Clã $i', 'sigla': 'C$i', 'nivel': 1, 'pontos': 50 - i, 'vitorias': 1, 'empates': 0, 'derrotas': 0, 'divisao': 'Ouro'}];
-      final api = ApiFalsa({'GET /clas/ranking/temporada': (_) => {'temporada': 'T1', 'itens': itens}});
-      await montar(t, ClaRanking(api: api, cla: ClaApi(api), meuClan: 'c3'), tela: const Size(360, 1000));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(t.takeException(), isNull);
-      expect(find.byType(MedalhaRank), findsNWidgets(8));
-      expect(find.descendant(of: find.byType(MedalhaRank), matching: find.byType(Image)), findsNWidgets(6));
-      expect(find.descendant(of: find.byType(MedalhaRank).at(6), matching: find.text('7')), findsOneWidget);
-      expect(find.descendant(of: find.byType(MedalhaRank).at(7), matching: find.text('8')), findsOneWidget);
-    });
   });
 
   group('brasão na criação, edição e busca', () {
@@ -804,138 +570,16 @@ void main() {
       h.dispose();
     });
 
-    testWidgets('busca: resultado sem brasão monta a reserva, com brasão mostra a arte', (t) async {
-      final api = ApiFalsa({'GET /clas': (_) => {'itens': [
-            {'id': 'c1', 'nome': 'Lobos', 'sigla': 'LBO', 'lema': 'x', 'brasao': 'lobo', 'publico': 1, 'nivel': 3, 'membros': 12, 'posicao': 1},
-            {'id': 'c2', 'nome': 'Sem Brasão', 'sigla': 'SEM', 'lema': 'y', 'publico': 1, 'nivel': 1, 'membros': 2, 'posicao': 2},
-          ], 'tem_mais': false}});
-      await montar(t, ClaBusca(api: api, cla: ClaApi(api)), tela: const Size(390, 900));
-      await t.pump(const Duration(milliseconds: 600));
-      expect(t.takeException(), isNull);
-      expect(find.text('LOBOS'), findsOneWidget);
-      expect(find.text('SEM BRASÃO'), findsOneWidget);
-      expect(find.descendant(of: find.byType(BrasaoClan), matching: find.byType(Image)), findsOneWidget);   // só o clã com brasão tem arte
-    });
   });
 
   group('telas estreitas com fonte grande (320 px, 1,3×)', () {
     Widget grande(Widget w) => MediaQuery(data: const MediaQueryData(textScaler: TextScaler.linear(1.3)), child: w);
-
-    testWidgets('ranking com 8 clãs e nomes longos não estoura', (t) async {
-      final itens = [for (var i = 1; i <= 8; i++) {'posicao': i * 20, 'clan_id': 'c$i', 'nome': 'Clã com um nome bem comprido $i', 'sigla': 'C$i', 'nivel': 12, 'pontos': 1234, 'vitorias': 10, 'empates': 2, 'derrotas': 3, 'divisao': 'Ouro'}];   // a fonte de teste (Ahem) é ~2× mais larga que a real: valores curtos para o teste medir o layout, não a fonte
-      final api = ApiFalsa({'GET /clas/ranking/temporada': (_) => {'temporada': 'T1', 'itens': itens}});
-      await montar(t, grande(ClaRanking(api: api, cla: ClaApi(api), meuClan: 'c2')), tela: const Size(320, 568));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(t.takeException(), isNull);
-    });
-
-    testWidgets('perfil com bandeira e brasão não estoura', (t) async {
-      final api = ApiFalsa({'GET /clas/c1': (_) => detalheCla(), 'GET /clas/c1/historico': (_) => {'itens': []}});
-      await montar(t, grande(ClaPerfil(api: api, clanId: 'c1', cla: ClaApi(api))), tela: const Size(320, 568));
-      await t.pump(const Duration(milliseconds: 200));
-      expect(t.takeException(), isNull);
-    });
 
     testWidgets('criação com os 8 brasões não estoura', (t) async {
       final api = ApiFalsa({});
       await montar(t, grande(ClaCriar(api: api, cla: ClaApi(api))), tela: const Size(320, 568));
       await t.pump(const Duration(milliseconds: 100));
       expect(t.takeException(), isNull);
-    });
-  });
-
-  group('banner em telas largas (tablet)', () {
-    testWidgets('celular: arte em cima (~150 px); tablet: faixa horizontal com o texto à esquerda e o urso à direita', (t) async {
-      await montar(t, const Scaffold(body: SingleChildScrollView(child: ClaBanner(child: Text('x')))), tela: const Size(360, 800));
-      expect(t.getSize(find.byType(Image).first).height, inInclusiveRange(150, 180));
-      await montar(t, const Scaffold(body: SingleChildScrollView(child: ClaBanner(child: Text('x')))), tela: const Size(1280, 900));
-      expect(t.takeException(), isNull);
-      final img = t.getRect(find.byType(Image).first);
-      expect(img.height, inInclusiveRange(220, 320));
-      expect(img.left, greaterThan(400));                                   // a arte fica à direita
-      expect(t.getTopLeft(find.text('x')).dx, lessThan(img.left));          // o texto fica à esquerda dela
-    });
-  });
-
-  group('busca com o visual da referência', () {
-    List<Map<String, dynamic>> clas(int n) => [for (var i = 1; i <= n; i++) {'id': 'c$i', 'nome': 'Clã número $i', 'sigla': 'C$i', 'lema': 'Lema $i', 'brasao': brasoes[(i - 1) % brasoes.length], 'publico': i == 2 ? 0 : 1, 'nivel': 3, 'membros': 10 + i, 'pontos_guerra': 2000 - i * 10, 'posicao': i}];
-    ApiFalsa servidor(int n) => ApiFalsa({'GET /clas': (_) => {'itens': clas(n), 'tem_mais': false}});
-
-    testWidgets('cartão: medalha de posição, nome em caixa alta, lema, membros, pontos e botão Entrar', (t) async {
-      final api = servidor(3);
-      await montar(t, ClaBusca(api: api, cla: ClaApi(api)), tela: const Size(390, 1000));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(t.takeException(), isNull);
-      expect(find.byType(MedalhaRank), findsNWidgets(3));
-      expect(find.text('CLÃ NÚMERO 1'), findsOneWidget);
-      expect(find.text('Lema 1'), findsOneWidget);
-      expect(find.text('11/20'), findsOneWidget);
-      expect(find.text('1990'), findsOneWidget);
-      expect(find.text('Entrar'), findsNWidgets(3));
-      expect(find.text('PRIVADO'), findsOneWidget);   // só o clã 2 é privado
-    });
-
-    testWidgets('tocar em Entrar abre o perfil do clã', (t) async {
-      final api = servidor(1);
-      await montar(t, ClaBusca(api: api, cla: ClaApi(api)), tela: const Size(390, 1000));
-      await t.pump(const Duration(milliseconds: 100));
-      await t.tap(find.text('Entrar'));
-      await t.pumpAndSettle();
-      expect(find.byType(ClaPerfil), findsOneWidget);
-    });
-
-    testWidgets('os filtros trocam a ordem na consulta', (t) async {
-      final api = servidor(2);
-      await montar(t, ClaBusca(api: api, cla: ClaApi(api)), tela: const Size(800, 1000));   // a fonte de teste é ~2× mais larga: a 3ª pílula só é construída em tela maior
-      await t.pump(const Duration(milliseconds: 100));
-      await t.tap(find.text('Mais cheios'));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(api.chamadas.last, contains('ordem=membros'));
-      await t.tap(find.text('A–Z'));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(api.chamadas.last, contains('ordem=nome'));
-    });
-
-    testWidgets('celular de 320 px com fonte 1,3× e tablet de 1280 px: sem estouro', (t) async {
-      for (final tela in const [Size(320, 568), Size(1280, 900)]) {
-        final api = servidor(3);
-        await montar(t, MediaQuery(data: const MediaQueryData(textScaler: TextScaler.linear(1.3)), child: ClaBusca(api: api, cla: ClaApi(api))), tela: tela);
-        await t.pump(const Duration(milliseconds: 100));
-        expect(t.takeException(), isNull, reason: '$tela');
-        expect(find.text('Entrar'), findsWidgets, reason: '$tela');
-      }
-    });
-  });
-
-  group('ranking completo inclui clãs que ainda não pontuaram', () {
-    Map<String, dynamic> busca(String id, String nome) => {'id': id, 'nome': nome, 'sigla': id.toUpperCase(), 'lema': '', 'brasao': 'lobo', 'publico': 1, 'nivel': 1, 'membros': 3, 'pontos_guerra': 0, 'posicao': 1};
-
-    testWidgets('temporada vazia: lista os clãs existentes com "Sem pontos", sem a mensagem de vazio', (t) async {
-      final api = ApiFalsa({
-        'GET /clas/ranking/temporada': (_) => {'temporada': 'T1', 'itens': []},
-        'GET /clas': (_) => {'itens': [busca('aa', 'Alfa'), busca('bb', 'Beta')], 'tem_mais': false},
-      });
-      await montar(t, ClaRanking(api: api, cla: ClaApi(api)), tela: const Size(390, 900));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(t.takeException(), isNull);
-      expect(find.text('Alfa [AA]'), findsOneWidget);
-      expect(find.text('Beta [BB]'), findsOneWidget);
-      expect(find.text('Sem pontos'), findsNWidgets(2));
-      expect(find.textContaining('Nenhum clã pontuou'), findsNothing);
-    });
-
-    testWidgets('quem pontuou vem primeiro; os demais seguem depois, sem repetir', (t) async {
-      final api = ApiFalsa({
-        'GET /clas/ranking/temporada': (_) => {'temporada': 'T1', 'itens': [{'posicao': 1, 'clan_id': 'aa', 'nome': 'Alfa', 'sigla': 'AA', 'nivel': 2, 'pontos': 9, 'vitorias': 3, 'empates': 0, 'derrotas': 0, 'divisao': 'Ouro'}]},
-        'GET /clas': (_) => {'itens': [busca('aa', 'Alfa'), busca('bb', 'Beta')], 'tem_mais': false},
-      });
-      await montar(t, ClaRanking(api: api, cla: ClaApi(api)), tela: const Size(390, 900));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(find.text('Alfa [AA]'), findsOneWidget);
-      expect(find.text('Ouro'), findsWidgets);
-      expect(find.text('Sem pontos'), findsOneWidget);
-      expect(t.getTopLeft(find.text('Alfa [AA]')).dy, lessThan(t.getTopLeft(find.text('Beta [BB]')).dy));
-      expect(find.descendant(of: find.byType(MedalhaRank).at(1), matching: find.byType(Image)), findsOneWidget);   // Beta é o 2º
     });
   });
 
@@ -1004,7 +648,7 @@ void main() {
       await t.tap(find.byKey(const Key('cla_aba_membros')));
       await t.pump(const Duration(milliseconds: 200));
       await t.pump(const Duration(milliseconds: 200));
-      expect(find.byType(ClaPerfil), findsOneWidget);
+      expect(find.byType(ClaMembros), findsOneWidget);
       expect(find.byType(AppBar), findsNothing);                // sem segunda barra de título
       expect(find.text('LÍDER'), findsOneWidget);
       final antes = api.quantas('GET /clas/c1/chat');
@@ -1083,47 +727,6 @@ void main() {
     });
   });
 
-  group('visual das referências (painéis com arte e Perfil)', () {
-    bool temArte(String nome) => find.byWidgetPredicate((w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/cla/$nome.webp').evaluate().isNotEmpty;
-    testWidgets('painel com arte mostra a imagem de cada lado; sem arte ou com arquivo inexistente não quebra', (t) async {
-      await montar(t, const Scaffold(body: Column(children: [
-        ClaPainel(arte: 'ref_moedas_reserva', child: Text('a')),
-        ClaPainel(arteEsq: 'ref_lateral_esq', arte: 'ref_lateral_dir', child: Text('b')),
-        ClaPainel(arte: 'nao_existe', child: Text('c')),
-        ClaPainel(child: Text('d')),
-      ])), tela: const Size(390, 900));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(t.takeException(), isNull);
-      expect(find.byType(Image), findsNWidgets(4));       // 1 + 2 + 1 (a inexistente tenta carregar e cai na reserva)
-      for (final x in ['a', 'b', 'c', 'd']) {
-        expect(find.text(x), findsOneWidget);
-      }
-    });
-
-    testWidgets('tela com castelo no topo e botão com ícone e seta', (t) async {
-      var n = 0;
-      await montar(t, ClaTela(titulo: 'Reserva do Clã', arteTopo: 'ref_castelo_reserva', child: ClaBotao('Resgate parcial', icone: const Icon(Icons.inventory_2_rounded), seta: true, aoPressionar: () => n++)));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(temArte('ref_castelo_reserva'), isTrue);
-      expect(find.byIcon(Icons.inventory_2_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.chevron_right_rounded), findsOneWidget);
-      await t.tap(find.text('Resgate parcial'));
-      expect(n, 1);
-    });
-
-    testWidgets('Perfil: laterais do cartão com castelo e tocha, e o urso no histórico com um só registro', (t) async {
-      final api = ApiFalsa({'GET /clas/c1': (_) => detalheCla(), 'GET /clas/c1/historico': (_) => {'itens': [{'tipo': 'criou', 'email': 'ana@x', 'criado_em': '2026-03-02T10:00:00.000Z', 'detalhe': {}}]}});
-      await montar(t, ClaPerfil(api: api, clanId: 'c1', cla: ClaApi(api)), tela: const Size(390, 1300));
-      await t.pump(const Duration(milliseconds: 200));
-      expect(t.takeException(), isNull);
-      for (final a in ['ref_lateral_esq', 'ref_lateral_dir', 'ref_urso_cla']) {
-        expect(temArte(a), isTrue, reason: a);
-      }
-      expect(find.text('Clã criado'), findsOneWidget);
-    });
-
-  });
-
   group('tela do clã com o kit de arte', () {
     bool arte(String nome) => find.byWidgetPredicate((w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/cla/$nome.webp').evaluate().isNotEmpty;
     ApiFalsa servidor() => ApiFalsa({
@@ -1139,14 +742,6 @@ void main() {
       for (final a in ['casa_salao', 'aba_papo', 'aba_guerra', 'aba_membros', 'brasao_lobo']) {
         expect(arte(a), isTrue, reason: a);
       }
-    });
-
-    testWidgets('perfil: "Sair do clã" com ícone de porta', (t) async {
-      final api = ApiFalsa({'GET /clas/c1': (_) => detalheCla(), 'GET /clas/c1/historico': (_) => {'itens': []}});
-      await montar(t, ClaPerfil(api: api, clanId: 'c1', cla: ClaApi(api)), tela: const Size(390, 1300));
-      await t.pump(const Duration(milliseconds: 200));
-      expect(find.text('Sair do clã'), findsOneWidget);
-      expect(find.byIcon(Icons.logout_rounded), findsOneWidget);
     });
 
     testWidgets('celular de 320 px com fonte 1,3× e tablet: sem estouro', (t) async {

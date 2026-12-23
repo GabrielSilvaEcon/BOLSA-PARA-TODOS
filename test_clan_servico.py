@@ -322,6 +322,28 @@ def test_busca_ranking_e_paginacao(db):
     assert len(p["itens"]) == 2 and p["tem_mais"] and len(S.listar(por_pagina=2, pagina=1)["itens"]) == 1
 
 
+def test_busca_diz_o_que_da_para_fazer_em_cada_cla(db):
+    livre = fundar(dados={"nome": "Livre", "sigla": "LIV"})
+    priv = fundar("u01@x", "c2", dados={"nome": "Privado", "sigla": "PRI", "publico": False})
+    aprova = fundar("u02@x", "c3", dados={"nome": "Aprova", "sigla": "APR", "regras": {"aprovacao_manual": True}})
+    agora = datetime.now(timezone.utc)
+    ent = lambda: {x["id"]: x["entrada"] for x in S.listar(email="u05@x")["itens"]}
+    assert ent() == {livre: "livre", priv: "pedir", aprova: "pedir"}
+    assert "entrada" not in S.listar()["itens"][0] and "regras" not in S.listar(email="u05@x")["itens"][0]
+    S.solicitar(aprova, "u05@x", "", agora)
+    S.convidar(priv, "u01@x", "u05@x", agora)
+    assert ent() == {livre: "livre", priv: "convite", aprova: "pendente"}
+    assert S.detalhe(priv, "u05@x", agora)["entrada"] == "convite" and "entrada" not in S.detalhe(priv, "u01@x", agora)
+    with pytest.raises(S.ErroCla):
+        S.entrar(aprova, "u05@x", "chave-pend", agora)
+    S.decidir_solicitacao(aprova, "u02@x", S.solicitacoes(aprova, "u02@x")[0]["id"], True, agora)
+    assert ent()[aprova] == "aprovado"
+    assert S.detalhe(priv, "u05@x", agora + timedelta(days=60))["entrada"] == "pedir"      # convite vencido não vale
+    banco._atualizar("clan_clans", {"id": priv}, {"membros": S.config()["max_membros"]})
+    assert ent()[priv] == "lotado"
+    assert S.entrar(aprova, "u05@x", "chave-aprov", agora)["cargo"] == "membro"            # a lista e a regra de entrada concordam
+
+
 def test_pontos_de_guerra_nunca_diminuem(db):
     cid = fundar()
     S.creditar_pontos_guerra(cid, 500)
@@ -346,8 +368,10 @@ def test_historico_registra_entradas_saidas_e_cargos(db):
     cid = fundar(); entrar(cid, "u01@x")
     S.definir_cargo(cid, "u00@x", "u01@x", "oficial", T0)
     S.sair(cid, "u01@x", T0)
-    tipos = [h["tipo"] for h in S.historico(cid, "u00@x")]
-    assert {"criou", "entrou", "promovido", "saiu"} <= set(tipos)
+    hist = S.historico(cid, "u00@x")
+    assert {"criou", "entrou", "promovido", "saiu"} <= {h["tipo"] for h in hist}
+    assert all(h["nome"] and "@" not in h["nome"] for h in hist)                                      # inclusive de quem já saiu
+    assert next(h for h in hist if h["tipo"] == "promovido")["detalhe"]["para"] == "oficial"
 
 
 def test_conservacao_de_t_em_todos_os_fluxos(db):

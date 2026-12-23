@@ -8,6 +8,7 @@ import 'cla_api.dart';
 import 'cla_arte.dart';
 import 'cla_casa.dart';
 import 'cla_inicio.dart' show paraCentavos;
+import 'cla_pecas.dart';
 import 'cla_tema.dart';
 
 const _verde = Color(0xFF45B86B), _vermelho = Color(0xFFE24B47), _apagado = Color(0xFF8FA6B8), _claro = Color(0xFFF4F7F9);
@@ -423,7 +424,7 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
       alt: 117 * u,
       padding: EdgeInsets.only(left: 38 * u, right: 34 * u),
       child: Row(children: [
-        CustomPaint(size: Size(33 * u, 24 * u), painter: _Seta(compra, compra ? _verde : _vermelho)),
+        CustomPaint(size: Size(33 * u, 24 * u), painter: SetaCla(compra, compra ? _verde : _vermelho)),
         SizedBox(width: 22 * u),
         Expanded(
           child: FittedBox(
@@ -633,121 +634,6 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
       ),
     );
   }
-}
-
-/// Painel azul-petróleo da guerra; [ouro] = borda dourada.
-class PainelGuerra extends StatelessWidget {
-  const PainelGuerra({super.key, required this.u, required this.child, this.ouro = false, this.alt, this.padding, this.cores});
-  final double u;
-  final double? alt;
-  final bool ouro;
-  final EdgeInsets? padding;
-  final List<Color>? cores;
-  final Widget child;
-  @override
-  Widget build(BuildContext context) {
-    final l = (ouro ? 5 : 3.5) * u;
-    return Container(
-      height: alt,
-      padding: EdgeInsets.all(l),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28 * u),
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: ouro ? const [Color(0xFFC9A766), Color(0xFF8F713F)] : const [Color(0xFF34596C), Color(0xFF2B4960)]),
-        boxShadow: [BoxShadow(color: const Color(0x66050B16), blurRadius: 14 * u, offset: Offset(0, 6 * u))],
-      ),
-      child: Container(
-        padding: padding,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(28 * u - l), gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cores ?? (ouro ? const [Color(0xFF1B4358), Color(0xFF14253C)] : const [Color(0xFF173B4E), Color(0xFF162B40)]))),
-        child: child,
-      ),
-    );
-  }
-}
-
-enum CorBotao {
-  ouro([Color(0xFFF7D983), Color(0xFFCB9445)], Color(0xFFF9E3A4), Color(0xFF4F390C)),
-  azul([Color(0xFF274F6B), Color(0xFF17314A)], Color(0xFF2F5F83), Color(0xFFF4F7F9)),
-  ceu([Color(0xFF34729B), Color(0xFF25517A)], Color(0xFF4C8AB4), Color(0xFFF4F7F9)),
-  verde([Color(0xFF3FB062), Color(0xFF237A3C)], Color(0xFF63D184), Color(0xFFF4F7F9)),
-  vermelho([Color(0xFFE04A43), Color(0xFFA82624)], Color(0xFFF2716A), Color(0xFFF4F7F9));
-
-  const CorBotao(this.fundo, this.fio, this.letra);
-  final List<Color> fundo;
-  final Color fio, letra;
-}
-
-/// Botão de moldura dourada; [seta] true = para cima, false = para baixo.
-class BotaoGuerra extends StatelessWidget {
-  const BotaoGuerra(this.t, {super.key, required this.alt, required this.cor, required this.tam, required this.aoTocar, this.seta, this.icone, this.aceso = false, this.ocupado = false});
-  final String t;
-  final double alt, tam;
-  final CorBotao cor;
-  final bool? seta;
-  final IconData? icone;
-  final bool aceso, ocupado;
-  final VoidCallback? aoTocar;
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        enabled: aoTocar != null,
-        selected: aceso,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: aoTocar,
-          child: Opacity(
-            opacity: aoTocar == null && !ocupado ? .55 : 1,
-            child: Container(
-              height: alt,
-              padding: EdgeInsets.all(alt * .055),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(alt * .24),
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFE5C681), Color(0xFF94713A)]),
-                boxShadow: [if (aceso) BoxShadow(color: const Color(0x80EDBB5A), blurRadius: alt * .22) else BoxShadow(color: const Color(0x80060C1A), blurRadius: alt * .1, offset: Offset(0, alt * .05))],
-              ),
-              child: Container(
-                padding: EdgeInsets.all(alt * .028),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(alt * .185), color: Color.lerp(cor.fundo.last, Colors.black, .45)),
-                child: Container(
-                  alignment: Alignment.center,
-                  padding: EdgeInsets.symmetric(horizontal: alt * .1),
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(alt * .16), border: Border.all(color: cor.fio, width: alt * .022), gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cor.fundo)),
-                  child: ocupado
-                      ? SizedBox.square(dimension: alt * .42, child: CircularProgressIndicator(strokeWidth: 2.4, color: cor.letra))
-                      : FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            if (seta != null) ...[CustomPaint(size: Size(tam * .95, tam * .7), painter: _Seta(seta!, cor.letra)), SizedBox(width: tam * .55)],
-                            if (icone != null) ...[Icon(icone, size: tam * 1.25, color: const Color(0xFFE9C674)), SizedBox(width: tam * .4)],
-                            Text(t, maxLines: 1, style: rubik(tam, p: FontWeight.w600, cor: cor.letra, sombra: cor == CorBotao.ouro ? null : [Shadow(color: const Color(0x80071226), blurRadius: tam * .1, offset: Offset(0, tam * .06))])),
-                          ]),
-                        ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-}
-
-class _Seta extends CustomPainter {
-  _Seta(this.cima, this.cor);
-  final bool cima;
-  final Color cor;
-  @override
-  void paint(Canvas c, Size s) {
-    final y0 = cima ? s.height : 0.0, y1 = cima ? 0.0 : s.height;
-    final p = Path()..addPolygon([Offset(0, y0), Offset(s.width / 2, y1), Offset(s.width, y0)], true);
-    c.drawPath(p, Paint()..color = cor);
-    c.drawPath(p, Paint()
-      ..color = cor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = s.width * .1
-      ..strokeJoin = StrokeJoin.round);
-  }
-
-  @override
-  bool shouldRepaint(_Seta o) => o.cima != cima || o.cor != cor;
 }
 
 /// O gráfico: grade discreta, barras verdes e vermelhas, os preços à direita e a linha pontilhada no preço atual.
