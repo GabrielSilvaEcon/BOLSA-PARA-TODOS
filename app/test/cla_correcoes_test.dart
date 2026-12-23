@@ -15,7 +15,7 @@ void main() {
     testWidgets('líder: campos preenchidos, salva só com o que o servidor aceita e mostra o erro dele', (t) async {
       var tentativa = 0;
       final api = ApiFalsa({
-        'GET /clas/c1': (_) => {...detalheCla(), 'capa': 'ouro', 'regras': {'aprovacao_manual': true}},
+        'GET /clas/c1': (_) => {...detalheCla(), 'regras': {'aprovacao_manual': true}},
         'POST /clas/c1/editar': (c) => tentativa++ == 0 ? throw ApiErro('Já existe um clã com esse nome.') : {'ok': true},
       });
       await montar(t, ClaEditar(api: ClaApi(api), clanId: 'c1'), tela: const Size(390, 2300));
@@ -23,17 +23,20 @@ void main() {
       expect(find.widgetWithText(TextField, 'Caçamos juntos'), findsOneWidget);
       expect((t.widget(find.widgetWithText(TextField, 'Clã de teste')) as TextField).controller!.text, 'Clã de teste');
       await t.enterText(find.widgetWithText(TextField, 'Caçamos juntos'), 'Novo lema');
-      await t.tap(find.byKey(const ValueKey('capa_oceano')));
+      expect((t.widget(find.byKey(const Key('cr_previa_nome'))) as Text).data, 'LOBOS DO MERCADO');
+      expect(find.byKey(const Key('cr_nome')), findsNothing);                // nome e sigla não mudam aqui
+      expect(find.byKey(const ValueKey('brasao_lobo')), findsOneWidget);     // o brasão antigo que o clã já usa continua na fila
       await t.tap(find.byKey(const ValueKey('brasao_foguete')));
+      await t.tap(find.byKey(const Key('cr_aberto')));
       await t.pump();
-      await t.tap(find.text('Salvar alterações'));
+      await t.tap(find.text('SALVAR ALTERAÇÕES'));
       await t.pump(const Duration(milliseconds: 100));
       expect(find.textContaining('Já existe um clã'), findsOneWidget); // mensagem do servidor, como veio
-      await t.tap(find.text('Salvar alterações'));
+      await t.tap(find.text('SALVAR ALTERAÇÕES'));
       await t.pump(const Duration(milliseconds: 300));
       final corpos = [for (var i = 0; i < api.chamadas.length; i++) if (api.chamadas[i] == 'POST /clas/c1/editar') api.corpos[i]!];
       expect(corpos.length, 2);
-      expect(corpos[1], {'lema': 'Novo lema', 'descricao': 'Clã de teste', 'brasao': 'foguete', 'capa': 'oceano', 'publico': true, 'aprovacao_manual': true});
+      expect(corpos[1], {'lema': 'Novo lema', 'descricao': 'Clã de teste', 'brasao': 'foguete', 'publico': true, 'aprovacao_manual': false});
     });
 
     testWidgets('quem não é líder vê o bloqueio e nenhum botão de salvar', (t) async {
@@ -41,7 +44,7 @@ void main() {
       await montar(t, ClaEditar(api: ClaApi(api), clanId: 'c1'));
       await t.pump(const Duration(milliseconds: 100));
       expect(find.text('Só o líder pode editar o clã.'), findsOneWidget);
-      expect(find.text('Salvar alterações'), findsNothing);
+      expect(find.text('SALVAR ALTERAÇÕES'), findsNothing);
     });
 
     testWidgets('erro de carregamento permite tentar de novo', (t) async {
@@ -53,7 +56,7 @@ void main() {
       falha = false;
       await t.tap(find.text('Tentar de novo'));
       await t.pump(const Duration(milliseconds: 100));
-      expect(find.text('Salvar alterações'), findsOneWidget);
+      expect(find.text('SALVAR ALTERAÇÕES'), findsOneWidget);
     });
 
   });
@@ -105,7 +108,14 @@ void main() {
       expect(find.text('Lobos do Mercado'.toUpperCase()), findsWidgets);
       await t.tap(find.byKey(const Key('cla_voltar')).last);
       await t.pumpAndSettle(const Duration(milliseconds: 100));
-      for (final (item, titulo) in [('Moderação', 'Moderação'), ('Editar clã', 'Editar clã'), ('Aviso para o clã', 'Aviso para o clã')]) {
+      await t.tap(find.byTooltip('Gestão do clã'));
+      await t.pumpAndSettle(const Duration(milliseconds: 100));
+      await t.tap(find.text('Editar clã'));
+      await t.pumpAndSettle(const Duration(milliseconds: 100));
+      expect(find.text('EDITAR CLÃ'), findsWidgets);
+      await t.tap(find.byKey(const Key('cla_voltar')).last);
+      await t.pumpAndSettle(const Duration(milliseconds: 100));
+      for (final (item, titulo) in [('Moderação', 'Moderação'), ('Aviso para o clã', 'Aviso para o clã')]) {
         await t.tap(find.byTooltip('Gestão do clã'));
         await t.pumpAndSettle(const Duration(milliseconds: 100));
         await t.tap(find.text(item));

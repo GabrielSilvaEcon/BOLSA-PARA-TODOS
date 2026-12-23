@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../api.dart';
 import '../perfil_pecas.dart' show TextoOuro, rubik;
 import 'cla_api.dart';
 import 'cla_arte.dart';
@@ -11,11 +10,12 @@ import 'cla_tema.dart';
 
 const _apagado = Color(0xFF8193A2);
 
-/// Criação do clã. O servidor valida tudo (nome, sigla, limites); o app só envia, sempre com a mesma `chave` de operação.
+/// Criação e edição do clã, na mesma tela. O servidor valida tudo (nome, sigla, limites, permissão); o app só envia.
+/// Na criação vai sempre a mesma `chave` de operação. Na edição ([atual]) o nome e a sigla ficam como estão.
 class ClaCriar extends StatefulWidget {
-  const ClaCriar({super.key, required this.api, required this.cla});
-  final Api api;
+  const ClaCriar({super.key, required this.cla, this.atual});
   final ClaApi cla;
+  final Map<String, dynamic>? atual; // o clã que está sendo editado; nulo = criar
   @override
   State<ClaCriar> createState() => _ClaCriarState();
 }
@@ -25,33 +25,53 @@ class _ClaCriarState extends State<ClaCriar> {
   String _brasao = brasoes.first;
   bool _simbolos = false, _aberto = true, _enviando = false;
   final String _chave = chaveOp();
-  String? _erro;
+  String? _erro, _antigo; // [_antigo]: brasão da primeira coleção, que só quem já usa ainda pode escolher
+  ScrollController? _rola;
+  bool get _edita => widget.atual != null;
+  List<String> get _ids => [if (_antigo != null && _simbolos) _antigo!, ...(_simbolos ? brasoesSimbolos : brasoesPadroes).keys];
+
+  @override
+  void initState() {
+    super.initState();
+    final a = widget.atual;
+    if (a == null) return;
+    _nome.text = '${a['nome'] ?? ''}';
+    _sigla.text = '${a['sigla'] ?? ''}';
+    _lema.text = '${a['lema'] ?? ''}';
+    _desc.text = '${a['descricao'] ?? ''}';
+    _brasao = '${a['brasao'] ?? ''}';
+    if (brasoesDaPrimeiraColecao.contains(_brasao)) _antigo = _brasao;
+    _simbolos = _antigo != null || brasoesSimbolos.containsKey(_brasao);
+    // a entrada só é livre com o clã público e sem aprovação; no resto, o líder aceita os pedidos
+    _aberto = (a['publico'] == 1 || a['publico'] == true) && (a['regras'] as Map?)?['aprovacao_manual'] != true;
+  }
+
+  /// A fila de brasões já abre com o escolhido à vista.
+  ScrollController _fila(double u) => _rola ??= ScrollController(initialScrollOffset: ((_ids.indexOf(_brasao) - 1.5) * 244 * u).clamp(0, (_ids.length * 244 + 84 - 1189) * u));
 
   @override
   void dispose() {
     for (final c in [_nome, _sigla, _lema, _desc]) {
       c.dispose();
     }
+    _rola?.dispose();
     super.dispose();
   }
 
-  Future<void> _criar() async {
+  Future<void> _enviar() async {
     setState(() {
       _enviando = true;
       _erro = null;
     });
     try {
-      await widget.cla.criar({
-        'chave': _chave,
-        'nome': _nome.text,
-        'sigla': _sigla.text,
-        'lema': _lema.text,
-        'descricao': _desc.text,
-        'brasao': _brasao,
-        'publico': _aberto,
-        'aprovacao_manual': !_aberto,
-      });
+      final campos = {'lema': _lema.text, 'descricao': _desc.text, 'brasao': _brasao, 'publico': _aberto, 'aprovacao_manual': !_aberto};
+      if (_edita) {
+        await widget.cla.editar('${widget.atual!['id']}', campos);
+      } else {
+        await widget.cla.criar({'chave': _chave, 'nome': _nome.text, 'sigla': _sigla.text, ...campos});
+      }
       if (!mounted) return;
+      if (_edita) aviso(context, 'Clã atualizado.');
       Navigator.of(context).maybePop(); // a tela dos clãs recarrega e já abre o clã novo
     } catch (e) {
       if (mounted) setState(() {
@@ -69,7 +89,7 @@ class _ClaCriarState extends State<ClaCriar> {
       child: Scaffold(
         backgroundColor: claNoite,
         body: Column(children: [
-          if (!teclado || tela.height - insets > 300) TopoCla(u: u, titulo: 'CRIAR CLÃ') else SizedBox(height: MediaQuery.paddingOf(context).top),
+          if (!teclado || tela.height - insets > 300) TopoCla(u: u, titulo: _edita ? 'EDITAR CLÃ' : 'CRIAR CLÃ') else SizedBox(height: MediaQuery.paddingOf(context).top),
           if (!baixo) ListenableBuilder(listenable: Listenable.merge([_nome, _sigla, _lema]), builder: (_, __) => _Previa(u: u, brasao: _brasao, nome: _nome.text.trim(), sigla: _sigla.text.trim(), lema: _lema.text.trim())),
           Expanded(
             key: const ValueKey('campos'), // a prévia some com o teclado aberto: sem a chave o campo perderia o foco
@@ -87,7 +107,7 @@ class _ClaCriarState extends State<ClaCriar> {
                 padding: const EdgeInsets.fromLTRB(45, 30, 45, 28),
                 child: Column(children: [
                   if (_erro != null) Padding(padding: EdgeInsets.only(bottom: 20 * u), child: Text(_erro!, textAlign: TextAlign.center, style: rubik(33 * u, p: FontWeight.w500, cor: const Color(0xFFFF7A72)))),
-                  BotaoGuerra('CRIAR CLÃ', key: const Key('cr_criar'), alt: 112 * u, tam: 44 * u, cor: CorBotao.ouro, arte: 'ic_criar', ocupado: _enviando, aoTocar: _enviando ? null : _criar),
+                  BotaoGuerra(_edita ? 'SALVAR ALTERAÇÕES' : 'CRIAR CLÃ', key: const Key('cr_criar'), alt: 112 * u, tam: 44 * u, cor: CorBotao.ouro, arte: _edita ? null : 'ic_criar', ocupado: _enviando, aoTocar: _enviando ? null : _enviar),
                 ]),
               ),
             ),
@@ -96,9 +116,16 @@ class _ClaCriarState extends State<ClaCriar> {
     );
   }
 
+  void _trocarAba(bool simbolos) => setState(() {
+        _simbolos = simbolos;
+        final antes = _rola; // a outra fila começa do escolhido, se ele estiver nela, ou do início
+        _rola = null;
+        if (antes != null) WidgetsBinding.instance.addPostFrameCallback((_) => antes.dispose());
+      });
+
   Widget _corpo(double u) {
     final margem = EdgeInsets.symmetric(horizontal: 53 * u);
-    final ids = (_simbolos ? brasoesSimbolos : brasoesPadroes).keys.toList();
+    final ids = _ids;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Padding(
         padding: EdgeInsets.fromLTRB(53 * u, 36 * u, 53 * u, 14 * u),
@@ -108,12 +135,13 @@ class _ClaCriarState extends State<ClaCriar> {
           Expanded(child: Text(nomeBrasao(_brasao), key: const Key('cr_brasao_nome'), textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(36 * u, cor: _apagado))),
         ]),
       ),
-      Padding(padding: margem, child: _DuasAbas(u: u, direita: _simbolos, aoTrocar: (v) => setState(() => _simbolos = v))),
+      Padding(padding: margem, child: _DuasAbas(u: u, direita: _simbolos, aoTrocar: _trocarAba)),
       SizedBox(height: 32 * u),
       SizedBox(
         height: 237 * u,
         child: ListView.separated(
           key: ValueKey('cr_brasoes_$_simbolos'),
+          controller: _edita ? _fila(u) : null,
           clipBehavior: Clip.none,
           scrollDirection: Axis.horizontal,
           padding: margem,
@@ -126,12 +154,12 @@ class _ClaCriarState extends State<ClaCriar> {
       Padding(
         padding: margem,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (!_edita) ...[Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(flex: 774, child: _Campo(u: u, chave: 'cr_nome', titulo: 'NOME', c: _nome, max: 24, maiusculas: TextCapitalization.words)),
             SizedBox(width: 21 * u),
             Expanded(flex: 288, child: _Campo(u: u, chave: 'cr_sigla', titulo: 'SIGLA', c: _sigla, max: 4, contar: false, maiusculas: TextCapitalization.characters)),
           ]),
-          SizedBox(height: 21 * u),
+          SizedBox(height: 21 * u)],
           _Campo(u: u, chave: 'cr_lema', titulo: 'LEMA', c: _lema, max: 60, maiusculas: TextCapitalization.sentences),
           SizedBox(height: 21 * u),
           _Campo(u: u, chave: 'cr_desc', titulo: 'DESCRIÇÃO', c: _desc, max: 300, alt: 168, linhas: 4, maiusculas: TextCapitalization.sentences),

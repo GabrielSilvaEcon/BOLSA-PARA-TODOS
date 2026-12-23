@@ -164,7 +164,7 @@ void main() {
     testWidgets('criar clã envia a mesma chave se tocar de novo e mostra o erro do servidor', (t) async {
       var n = 0;
       final api = ApiFalsa({'POST /clas': (c) => n++ == 0 ? throw ApiErro('Já existe um clã com esse nome.') : {'clan_id': 'cNovo', 'nome': 'X', 'sigla': 'XXX'}, 'GET /clas/cNovo': (_) => detalheCla(), 'GET /clas/c1/historico': (_) => {'itens': []}});
-      await montar(t, ClaCriar(api: api, cla: ClaApi(api)), tela: const Size(390, 2300));
+      await montar(t, ClaCriar(cla: ClaApi(api)), tela: const Size(390, 2300));
       await t.enterText(find.byKey(const Key('cr_nome')), 'Lobos');
       await t.enterText(find.byKey(const Key('cr_sigla')), 'lbo');
             await t.tap(find.byKey(const Key('cr_criar')));
@@ -435,17 +435,34 @@ void main() {
       }
     });
 
-    testWidgets('escolher um brasão novo muda a seleção e o nome; o antigo do clã continua à mão', (t) async {
-      String? novo;
-      await montar(t, Scaffold(body: SingleChildScrollView(child: EscolhaBrasao(atual: 'lobo', original: 'lobo', aoEscolher: (b) => novo = b))), tela: const Size(390, 1500));
+    testWidgets('edição: o brasão antigo do clã continua à mão depois de escolher outro; os outros antigos não aparecem', (t) async {
+      final api = ApiFalsa({'GET /clas/c1': (_) => detalheCla(), 'POST /clas/c1/editar': (_) => {'ok': true}});
+      await montar(t, ClaEditar(api: ClaApi(api), clanId: 'c1'), tela: const Size(390, 1500));
+      await t.pump(const Duration(milliseconds: 200));
+      await t.tap(find.byKey(const ValueKey('brasao_raio')));
+      await t.pump();
+      expect((t.widget(find.byKey(const Key('cr_brasao_nome'))) as Text).data, 'Raio');
       expect(find.byKey(const ValueKey('brasao_lobo')), findsOneWidget);
       expect(find.byKey(const ValueKey('brasao_touro')), findsNothing);
-      await t.tap(find.byKey(const ValueKey('brasao_oco')));
-      expect(novo, 'oco');
-      await montar(t, Scaffold(body: SingleChildScrollView(child: EscolhaBrasao(atual: 'oco', aoEscolher: (_) {}))), tela: const Size(320, 1500));
-      expect(find.text('Escolhido: Ombro-Cabeça-Ombro'), findsOneWidget);
-      expect(find.byKey(const ValueKey('brasao_lobo')), findsNothing);
+      await t.tap(find.byKey(const Key('cr_padroes')));
+      await t.pump();
+      await t.tap(find.byKey(const ValueKey('brasao_martelo')));
+      await t.pump();
+      expect((t.widget(find.byKey(const Key('cr_brasao_nome'))) as Text).data, 'Martelo');
       expect(t.takeException(), isNull);
+    });
+
+    testWidgets('edição: a fila abre com o brasão do clã à vista e a tela cabe em celular pequeno, deitado, tablet e com fonte grande', (t) async {
+      for (final tela in [const Size(320, 568), const Size(844, 390), const Size(1280, 900)]) {
+        for (final b in ['elliott', 'montanha', 'martelo']) {
+          final api = ApiFalsa({'GET /clas/c1': (_) => {...detalheCla(), 'brasao': b}});
+          await montar(t, Builder(builder: (c) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: const TextScaler.linear(1.3)), child: ClaEditar(api: ClaApi(api), clanId: 'c1'))), tela: tela);
+          await t.pump(const Duration(milliseconds: 200));
+          expect(find.byKey(ValueKey('brasao_$b')).hitTestable(), findsOneWidget, reason: '$tela $b');
+          expect(t.takeException(), isNull, reason: '$tela $b');
+          await t.pumpWidget(const SizedBox());
+        }
+      }
     });
 
     testWidgets('brasão novo mostra a imagem', (t) async {
@@ -505,7 +522,7 @@ void main() {
   group('brasão na criação, edição e busca', () {
     Future<List<Map<String, dynamic>>> criarCom(WidgetTester t, {String? tocar}) async {
       final api = ApiFalsa({'POST /clas': (c) => {'clan_id': 'cNovo', 'nome': 'X', 'sigla': 'XXX'}, 'GET /clas/cNovo': (_) => detalheCla(), 'GET /clas/c1/historico': (_) => {'itens': []}});
-      await montar(t, ClaCriar(api: api, cla: ClaApi(api)), tela: const Size(390, 2300));
+      await montar(t, ClaCriar(cla: ClaApi(api)), tela: const Size(390, 2300));
       await t.enterText(find.byKey(const Key('cr_nome')), 'Lobos');
       await t.enterText(find.byKey(const Key('cr_sigla')), 'lbo');
       if (tocar != null) await t.tap(find.byKey(ValueKey('brasao_$tocar')));
@@ -526,7 +543,7 @@ void main() {
 
     testWidgets('criação: símbolos em outra aba, entrada aberta ou com aprovação, limite de letras', (t) async {
       final api = ApiFalsa({'POST /clas': (c) => {'clan_id': 'cNovo'}});
-      await montar(t, ClaCriar(api: api, cla: ClaApi(api)), tela: const Size(390, 844));
+      await montar(t, ClaCriar(cla: ClaApi(api)), tela: const Size(390, 844));
       expect(find.textContaining('axa'), findsNothing);                      // criar é grátis
       expect(find.text('NOME DO CLÃ'), findsWidgets);
       expect(find.byKey(const ValueKey('brasao_raio')), findsNothing);
@@ -557,12 +574,9 @@ void main() {
       await montar(t, ClaEditar(api: ClaApi(api), clanId: 'c1'), tela: const Size(390, 2300));
       await t.pump(const Duration(milliseconds: 200));
       expect(t.takeException(), isNull);
-      for (final b in brasoes) {
-        expect(find.byKey(ValueKey('brasao_$b')), findsOneWidget, reason: b);
-        expect(find.bySemanticsLabel(RegExp('Brasão $b, .*selecionado')), findsNothing);
-      }
-      await t.ensureVisible(find.widgetWithText(FilledButton, 'Salvar alterações'));
-      await t.tap(find.widgetWithText(FilledButton, 'Salvar alterações'));
+      expect(find.byKey(const ValueKey('brasao_martelo')), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is Semantics && w.properties.selected == true && (w.properties.label ?? '').startsWith('Brasão')), findsNothing);
+      await t.tap(find.text('SALVAR ALTERAÇÕES'));
       await t.pump(const Duration(milliseconds: 200));
       final i = api.chamadas.indexOf('POST /clas/c1/editar');
       expect(api.corpos[i]!['brasao'], 'escudo');
@@ -574,9 +588,11 @@ void main() {
       final api = ApiFalsa({'GET /clas/c1': (_) => {...detalheCla(), 'brasao': 'escudo'}});
       await montar(t, ClaEditar(api: ClaApi(api), clanId: 'c1'), tela: const Size(390, 2300));
       await t.pump(const Duration(milliseconds: 200));
+      await t.tap(find.byKey(const Key('cr_simbolos')));
+      await t.pump();
       await t.tap(find.byKey(const ValueKey('brasao_raio')));
       await t.pump();
-      expect(find.bySemanticsLabel(RegExp('Brasão raio, Raio, selecionado')), findsOneWidget);
+      expect(t.getSemantics(find.bySemanticsLabel('Brasão raio, Raio')), isSemantics(isSelected: true, isButton: true));
       h.dispose();
     });
 
@@ -588,7 +604,7 @@ void main() {
     testWidgets('criação não estoura em celular pequeno, deitado, tablet e com o teclado aberto (o texto não se perde)', (t) async {
       for (final tela in [const Size(320, 568), const Size(844, 390), const Size(1280, 900)]) {
         final api = ApiFalsa({'POST /clas': (_) => throw ApiErro('Já existe um clã com esse nome.')});
-        await montar(t, grande(ClaCriar(api: api, cla: ClaApi(api))), tela: tela);
+        await montar(t, grande(ClaCriar(cla: ClaApi(api))), tela: tela);
         await t.ensureVisible(find.byKey(const Key('cr_desc')));
         await t.pump();
         await t.tap(find.byKey(const Key('cr_desc')));

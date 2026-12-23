@@ -10,6 +10,7 @@ Princípio: **o app só mostra e pede**. Nenhuma regra de negócio, juro, rateio
 | `cla_chat_controle.dart` | `ChatEstado` (junta por id, cursor, paginação para trás, ritmo do servidor) e `Polling` (consulta só com a tela à frente **e** o app em primeiro plano). |
 | `cla_inicio.dart` | Página inicial do clã (abas e menu), privadas. |
 | `cla_criar.dart` | Criação do clã: prévia, brasão, campos, quem pode entrar. Criar é grátis. |
+| `cla_editar.dart` | Edição do clã (só o líder): abre a tela de criar já preenchida; nome e sigla não mudam. |
 | `cla_recrutar.dart` | Recrutar: amigos sem clã, busca por nome ou @usuário (`GET /clas/{id}/recrutar`) e pedidos de entrada. O e-mail nunca aparece. |
 | `cla_social.dart` | Chat (geral e privado), mural, moderação. |
 | `cla_reserva.dart` | Reserva do Clã. |
