@@ -12,6 +12,7 @@ import 'package:tickerhunters/conquistas_batalha.dart';
 import 'package:tickerhunters/liga_tela.dart';
 import 'package:tickerhunters/perfil.dart';
 import 'package:tickerhunters/perfil_meu.dart';
+import 'package:tickerhunters/personagem/editor_personagem.dart';
 import 'package:tickerhunters/personagem/personagem.dart';
 
 Map<String, dynamic> _perfil() => {
@@ -54,13 +55,13 @@ Future<void> _passar(WidgetTester t, [int n = 20]) async {
   }
 }
 
-Future<void> _montar(WidgetTester t, Map<String, dynamic> d, {double alto = 1720, double largo = 393, Future<void> Function()? sair, Map<String, dynamic>? cla = _comCla}) async {
+Future<void> _montar(WidgetTester t, Map<String, dynamic> d, {double alto = 1720, double largo = 393, Map<String, dynamic>? cla = _comCla}) async {
   SharedPreferences.setMockInitialValues({'recorde_lucro_partida': 1240.0, 'recorde_seq_mesa': 6.0, 'recorde_seq_aprender': 14.0, 'recorde_patrimonio': 130000.0});
   t.view.physicalSize = Size(largo * 2, alto * 2);
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
   await t.pumpWidget(RepaintBoundary(
-      key: const Key('foto'), child: MaterialApp(debugShowCheckedModeBanner: false, theme: ThemeData(brightness: Brightness.dark, fontFamily: 'Nunito'), home: PerfilTela(key: UniqueKey(), api: _Api(d, cla), aoSair: sair ?? () async {}))));
+      key: const Key('foto'), child: MaterialApp(debugShowCheckedModeBanner: false, theme: ThemeData(brightness: Brightness.dark, fontFamily: 'Nunito'), home: PerfilTela(key: UniqueKey(), api: _Api(d, cla)))));
   await _passar(t);
   expect(t.takeException(), isNull);
 }
@@ -106,7 +107,7 @@ void main() {
     await _montar(t, _perfil());
     for (final x in const [
       '@gabriel', 'INVESTIDOR EM FORMAÇÃO', '1.640 / 1.800 XP', '12', 'LIGA OURO', '1.150 troféus', '7 dias', '#24', 'T\$ 125.400', '62%', '31 vitórias', '19 derrotas', 'Últimas 5', '+T\$ 8.420', //
-      '+1,8%', '+12,4%', '-6,1%', 'BTC', 'T\$ 1.240', '6 seguidas', '14 seguidas', '10 de 24', 'No jogo desde 12/08/2026', 'Sair da conta', 'MEU CLÃ', 'TOUROS DA BOLSA', 'Nível 4 · 12 de 20 membros', 'GESTOR',
+      '+1,8%', '+12,4%', '-6,1%', 'BTC', 'T\$ 1.240', '6 seguidas', '14 seguidas', '10 de 24', 'No jogo desde 12/08/2026', 'MEU CLÃ', 'TOUROS DA BOLSA', 'Nível 4 · 12 de 20 membros', 'GESTOR',
     ]) {
       expect(find.text(x), findsOneWidget, reason: x);
     }
@@ -139,9 +140,8 @@ void main() {
     expect(find.text('OLHEIRO'), findsOneWidget);
   });
 
-  testWidgets('os botões abrem a liga, as conquistas (com as do Aprender), a edição e saem da conta', (t) async {
-    var saiu = 0;
-    await _montar(t, _perfil(), sair: () async => saiu++);
+  testWidgets('os botões abrem a liga, as conquistas (com as do Aprender), a edição e, pela foto, o editor de avatar', (t) async {
+    await _montar(t, _perfil());
     Future<void> abre(String k, Type tela) async {
       await t.tap(find.byKey(Key(k)));
       await _passar(t);
@@ -156,12 +156,9 @@ void main() {
     await abre('perfil_cla', ClaInicio);
     await abre('perfil_conquistas', ConquistasBatalhaTela);
     await abre('perfil_editar', EditarPerfilTela);
-    await abre('perfil_op_cadeado', EditarPerfilTela);
-    await t.tap(find.byKey(const Key('perfil_op_sair')));
-    await _passar(t);
-    expect(saiu, 0); // pergunta antes
-    await t.tap(find.text('Sim, sair'));
-    await _passar(t);
-    expect(saiu, 1);
+    await abre('perfil_avatar', EditorPersonagem);
+    for (final x in ['CONTA', 'Meu plano', 'Privacidade', 'Minha conta', 'Sair da conta', 'Editar avatar']) {
+      expect(find.text(x), findsNothing, reason: 'coisas da conta ficam na engrenagem da tela inicial: $x');
+    }
   });
 }

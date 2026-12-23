@@ -46,7 +46,7 @@ class SegurancaConta {
   }
 }
 
-/// Minha conta no app: dados da conta (e nome), segurança (senha e outros aparelhos), atividades e cópia dos dados.
+/// Configurações (a engrenagem da tela inicial): dados da conta, quem vê o perfil, som, segurança, atividades, cópia dos dados e sair da conta.
 /// Preferências de exibição e painel do Streamlit não entram: o app novo ainda não usa essas configurações.
 class ContaTela extends StatefulWidget {
   const ContaTela({super.key, required this.api, this.seguranca = const SegurancaConta()});
@@ -60,6 +60,8 @@ class ContaTela extends StatefulWidget {
 class _ContaTelaState extends State<ContaTela> {
   Map<String, dynamic>? _c;
   List<Map> _atividades = const [];
+  Map<String, dynamic>? _priv; // privacidade do perfil (nula = não deu para ler)
+  Map _opcoes = const {};
   String? _erro;
   bool _admin = false;
   bool _ocupado = false;
@@ -102,6 +104,10 @@ class _ContaTelaState extends State<ContaTela> {
       try {
         ativ = ((await widget.api.get('/conta/atividades'))['itens'] as List).whereType<Map>().toList();
       } catch (_) {}
+      Map? perfil;
+      try {
+        perfil = await widget.api.get('/perfil');
+      } catch (_) {}
       var admin = false;
       try {
         admin = (await widget.api.get('/admin/eu'))['admin'] == true; // só mostra o atalho; cada rota de admin confere o papel de novo
@@ -111,6 +117,7 @@ class _ContaTelaState extends State<ContaTela> {
         _c = r;
         _admin = admin;
         _atividades = ativ;
+        if (perfil?['privacidade'] is Map) (_priv = Map<String, dynamic>.from(perfil!['privacidade'] as Map), _opcoes = (perfil['opcoes'] as Map?) ?? const {});
         _erro = null;
         if (_nome.text.isEmpty) _nome.text = '${r['nome'] ?? ''}';
       });
@@ -177,6 +184,65 @@ class _ContaTelaState extends State<ContaTela> {
         await _carregar();
       });
 
+  /// Cada mudança de privacidade é gravada na hora; se o servidor recusar, a opção volta ao que era.
+  Future<void> _mudarPriv(String k, Object? v) async {
+    final antes = _priv!;
+    if (_ocupado || antes[k] == v) return;
+    setState(() => _priv = {...antes, k: v});
+    await _roda(() async {
+      try {
+        await widget.api.post('/perfil', {'privacidade': _priv});
+      } catch (_) {
+        if (mounted) setState(() => _priv = antes);
+        rethrow;
+      }
+    });
+  }
+
+  Future<void> _sair() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF10274A),
+        title: const Text('Sair da sua conta neste aparelho?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Sim, sair')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await widget.seguranca.sairTudo();
+    if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
+  }
+
+  Widget _privacidade() {
+    final p = _priv!;
+    Widget lista(String k, String rot) {
+      final op = (_opcoes[k] as Map?) ?? const {};
+      return DropdownButtonFormField<String>(
+        key: Key('priv_$k'),
+        isExpanded: true,
+        initialValue: op.containsKey(p[k]) ? '${p[k]}' : null,
+        decoration: InputDecoration(labelText: rot, labelStyle: const TextStyle(color: _lilas)),
+        dropdownColor: const Color(0xFF143362),
+        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+        items: [for (final e in op.entries) DropdownMenuItem(value: '${e.key}', child: Text('${e.value}'))],
+        onChanged: (v) => _mudarPriv(k, v),
+      );
+    }
+
+    return _caixa('Quem vê meu perfil', Icons.visibility_rounded, _azul, [
+      lista('visivel', 'Quem vê meu perfil'),
+      lista('pedidos', 'Quem pode me pedir amizade'),
+      for (final (k, t) in const [('mostrar_bio', 'Mostrar minha bio'), ('mostrar_nivel', 'Mostrar nível e XP'), ('mostrar_conquistas', 'Mostrar conquistas'), ('mostrar_jogos', 'Mostrar desempenho nos jogos')])
+        Row(children: [
+          Expanded(child: Text(t, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
+          Switch(key: Key('priv_$k'), value: p[k] != false, onChanged: (v) => _mudarPriv(k, v)),
+        ]),
+    ]);
+  }
+
   Future<void> _trocarSenha() => _roda(() async {
         final n = _nova.text, c = _conf.text;
         if (n.length < 8) throw 'A nova senha precisa ter pelo menos 8 caracteres.';
@@ -242,7 +308,7 @@ class _ContaTelaState extends State<ContaTela> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
-          title: const Text('Minha conta', style: TextStyle(fontWeight: FontWeight.w900)), backgroundColor: Colors.transparent, foregroundColor: Colors.white),
+          title: const Text('Configurações', style: TextStyle(fontWeight: FontWeight.w900)), backgroundColor: Colors.transparent, foregroundColor: Colors.white),
       extendBodyBehindAppBar: true,
       body: Stack(fit: StackFit.expand, children: [
         const FundoCidade(),
@@ -286,6 +352,7 @@ class _ContaTelaState extends State<ContaTela> {
                         label: const Text('Criar clãs de teste'),
                       ),
                     ]),
+                  if (_priv != null) _privacidade(),
                   _caixa('Segurança', Icons.lock_rounded, _verde, [
                     if (senha) ...[
                       const Text('Alterar senha', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
@@ -366,6 +433,13 @@ class _ContaTelaState extends State<ContaTela> {
                       label: const Text('Excluir minha conta'),
                     ),
                   ]),
+                  OutlinedButton.icon(
+                    key: const Key('conta_sair'),
+                    onPressed: _ocupado ? null : _sair,
+                    style: OutlinedButton.styleFrom(foregroundColor: _vermelho, side: const BorderSide(color: _vermelho), padding: const EdgeInsets.symmetric(vertical: 14)),
+                    icon: const Icon(Icons.logout_rounded),
+                    label: const Text('Sair da conta', style: TextStyle(fontWeight: FontWeight.w900)),
+                  ),
                 ]),
         ),
       ]),

@@ -7,7 +7,6 @@ import 'cla/cla_arte.dart' show BrasaoClan;
 import 'cla/cla_inicio.dart' show ClaInicio;
 import 'cla/cla_tema.dart' show cargosNome;
 import 'conquistas_batalha.dart' show ConquistasBatalhaTela;
-import 'conta.dart';
 import 'escudo.dart';
 import 'grafico_tela.dart' show rotaTelaCheia;
 import 'home.dart' show claLiberado, nivelCla;
@@ -19,18 +18,16 @@ import 'personagem/cenario.dart';
 import 'perfil_figuras.dart';
 import 'personagem/editor_personagem.dart';
 import 'personagem/personagem.dart';
-import 'planos.dart' show PlanosTela;
 import 'recordes.dart';
 
 /// O Meu Perfil ocupa a tela toda (sem o cabeçalho geral): tem o próprio topo.
-Route<void> rotaPerfil(Api api, {Future<void> Function()? aoSair}) =>
-    MaterialPageRoute(settings: const RouteSettings(name: rotaTelaCheia), builder: (_) => PerfilTela(api: api, aoSair: aoSair));
+Route<void> rotaPerfil(Api api) =>
+    MaterialPageRoute(settings: const RouteSettings(name: rotaTelaCheia), builder: (_) => PerfilTela(api: api));
 
 /// Meu Perfil, montado nas medidas da arte aprovada (largura 924). Dados de `GET /perfil`; nada de XP, troféus ou conquistas é editável aqui.
 class PerfilTela extends StatefulWidget {
-  const PerfilTela({super.key, required this.api, this.aoSair});
+  const PerfilTela({super.key, required this.api});
   final Api api;
-  final Future<void> Function()? aoSair;
 
   @override
   State<PerfilTela> createState() => _PerfilTelaState();
@@ -66,10 +63,10 @@ class _PerfilTelaState extends State<PerfilTela> {
     }
   }
 
-  Future<void> _editar({bool privacidade = false}) async {
+  Future<void> _editar() async {
     final d = _d;
     if (d == null) return;
-    final mudou = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => EditarPerfilTela(api: widget.api, perfil: d, abrirPrivacidade: privacidade)));
+    final mudou = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => EditarPerfilTela(api: widget.api, perfil: d)));
     if (mudou == true) {
       _carregar();
       saldoMudou.value++; // o cabeçalho relê o avatar
@@ -84,21 +81,6 @@ class _PerfilTelaState extends State<PerfilTela> {
   Future<void> _liga() async {
     await abrirLiga(context, widget.api, _d?['personagem']);
     if (mounted) _carregar();
-  }
-
-  Future<void> _sair() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF10274A),
-        title: const Text('Sair da sua conta neste aparelho?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Sim, sair')),
-        ],
-      ),
-    );
-    if (ok == true) await widget.aoSair?.call();
   }
 
   @override
@@ -175,8 +157,6 @@ class _PerfilTelaState extends State<PerfilTela> {
       lado(_conquistas(d, u)),
       SizedBox(height: 27 * u),
       lado(_sobre(d, u)),
-      SizedBox(height: 27 * u),
-      lado(_conta(u)),
     ];
   }
 
@@ -206,7 +186,20 @@ class _PerfilTelaState extends State<PerfilTela> {
           child: GestureDetector(
             key: const Key('perfil_avatar'),
             onTap: () => _abrir(EditorPersonagem(api: widget.api, xp: pct)),
-            child: RostoMedalhao(personagem: p, pct: pct, u: u * k),
+            child: Semantics(button: true, label: 'Editar avatar', child: RostoMedalhao(personagem: p, pct: pct, u: u * k)),
+          ),
+        ),
+        // o pincel avisa que a foto se edita ao toque (o toque passa para o medalhão)
+        Positioned(
+          left: (461 + 122 - 31) * u,
+          top: (463 - 122 - 31 - y0) * u,
+          child: IgnorePointer(
+            child: Container(
+              width: 62 * u,
+              height: 62 * u,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF17355A), border: Border.all(color: ouroMedio, width: 4 * u)),
+              child: Icon(Icons.brush_rounded, size: 34 * u, color: const Color(0xFFF1D88C)),
+            ),
           ),
         ),
         Positioned(left: (461 - 92.5 * k) * u, top: (610 - 68.5 * k - y0) * u, child: SeloNivel(u: u * k, nivel: nv['nivel'] ?? '—')),
@@ -561,42 +554,6 @@ class _PerfilTelaState extends State<PerfilTela> {
           ]),
         ),
       ),
-    );
-  }
-
-  Widget _conta(double u) {
-    final linhas = <(String, String, VoidCallback)>[
-      ('rosto', 'Editar avatar', () => _abrir(EditorPersonagem(api: widget.api, xp: _xp(_d ?? const {})))),
-      ('coroa', 'Meu plano', () => _abrir(PlanosTela(api: widget.api))),
-      ('cadeado', 'Privacidade', () => _editar(privacidade: true)),
-      ('engrenagem', 'Minha conta', () => _abrir(ContaTela(api: widget.api))),
-      if (widget.aoSair != null) ('sair', 'Sair da conta', _sair),
-    ];
-    return PainelPerfil(
-      u: u,
-      padding: EdgeInsets.fromLTRB(34 * u, 24 * u, 34 * u, 8 * u),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _titulo('CONTA', u),
-        for (final (i, (arte, t, f)) in linhas.indexed) ...[
-          if (i > 0) _traco(u),
-          Semantics(
-            button: true,
-            child: InkWell(
-              key: Key('perfil_op_$arte'),
-              onTap: f,
-              child: SizedBox(
-                height: 71 * u,
-                child: Row(children: [
-                  SizedBox(width: 45 * u, child: Image.asset('assets/perfil/ic_$arte.webp', height: 43 * u, fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
-                  SizedBox(width: 17 * u),
-                  Expanded(child: Text(t, style: rubik(31 * u, cor: arte == 'sair' ? perfilVermelho : Colors.white))),
-                  Transform.translate(offset: Offset(15 * u, 0), child: Icon(Icons.chevron_right_rounded, size: 58 * u, color: arte == 'sair' ? perfilVermelho : ouroMedio)),
-                ]),
-              ),
-            ),
-          ),
-        ],
-      ]),
     );
   }
 }
