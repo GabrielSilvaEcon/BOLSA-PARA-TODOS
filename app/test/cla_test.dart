@@ -42,7 +42,7 @@ class ApiFalsa extends Api {
 Map<String, dynamic> membro(String email, String cargo, {bool online = false}) => {'email': email, 'nome': email.split('@').first, 'cargo': cargo, 'desde': '2026-03-01T10:00:00.000Z', 'online': online};
 
 Map<String, dynamic> detalheCla({String? cargo = 'lider', int membros = 3}) => {
-      'id': 'c1', 'nome': 'Lobos do Mercado', 'sigla': 'LBM', 'lema': 'Caçamos juntos', 'descricao': 'Clã de teste', 'brasao': 'lobo', 'capa': '', 'publico': 1, 'deposito_minimo': 20000, 'nivel': 2, 'pontos_guerra': 130, 'membros': membros,
+      'id': 'c1', 'nome': 'Lobos do Mercado', 'sigla': 'LBM', 'lema': 'Caçamos juntos', 'descricao': 'Clã de teste', 'brasao': 'lobo', 'capa': '', 'publico': 1, 'deposito_minimo': 20000, 'nivel': 2, 'pontos_guerra': 130, 'nivel_fim': 300, 'membros': membros,
       'regras': {}, 'meu_cargo': cargo,
       if (cargo != null) 'membros_lista': [membro('ana@x', 'lider', online: true), membro('bia@x', 'oficial'), membro('caio@x', 'membro', online: true)],
     };
@@ -265,7 +265,7 @@ void main() {
       await montar(t, ClaPerfil(api: api, clanId: 'c1', cla: ClaApi(api)), tela: const Size(390, 1000));   // o cabeçalho com bandeira ficou mais alto: o histórico precisa caber na tela do teste
       await t.pump(const Duration(milliseconds: 200));
       expect(find.text('Membros (3)'.toUpperCase()), findsOneWidget);
-      expect(find.text('Oficial'), findsOneWidget);
+      expect(find.text('OFICIAL'), findsOneWidget);
       expect(find.text('Sair do clã'), findsOneWidget);
       expect(find.text('Entrou no clã'), findsOneWidget);
       expect(find.byIcon(Icons.gavel_rounded), findsNWidgets(2)); // não aparece para o próprio líder
@@ -344,37 +344,63 @@ void main() {
       expect(api.quantas('GET /clas/c1/chat'), antes + 1);
     });
 
-    testWidgets('pedidos de fragmentos aparecem no meio do chat, na hora certa, com DOAR ali mesmo', (t) async {
-      Map<String, dynamic> pedido(int rec) => {
-            'pedidos': [
-              {'id': 'p1', 'de': 'bia@x', 'meu': false, 'sid': 'martelo', 'nome': 'Martelo', 'raridade': 'comum', 'tipo': 'candle', 'rec': rec, 'max': 10, 'tenho': 3, 'desde': '2026-03-01T10:00:05.000Z'},
-            ],
-          };
+    testWidgets('proposta de troca aparece no meio do chat, na hora certa, com TROCAR ali mesmo', (t) async {
+      Map<String, dynamic> setup(String id, String nome) => {'id': id, 'nome': nome, 'nivel': 2, 'tenho': 3, 'dono': true, 'custo': 8};
+      Map<String, dynamic> p(String id, String de, {bool posso = true, String? motivo}) =>
+          {'id': id, 'de': de, 'meu': de == 'ana@x', 'desde': '2026-03-01T10:00:05.000Z', 'da': setup('martelo', 'Martelo'), 'quer': setup('enforcado', 'Enforcado'), 'posso': posso, 'motivo': motivo};
       final api = ApiFalsa({
-        'GET /clas/c1/chat': (_) => resp([msg('1', 'bia@x', 'Bom dia', '2026-03-01T10:00:00.000Z'), msg('2', 'caio@x', 'Doem aí!', '2026-03-01T10:00:09.000Z')]),
-        'GET /clas/c1/pedidos': (_) => pedido(2),
-        'POST /clas/c1/doar': (_) => pedido(3),
+        'GET /clas/c1/chat': (_) => resp([msg('1', 'bia@x', 'Bom dia', '2026-03-01T10:00:00.000Z'), msg('2', 'caio@x', 'Quem troca?', '2026-03-01T10:00:09.000Z')]),
+        'GET /clas/c1/trocas': (_) => {'trocas': [p('t1', 'bia@x')]},
+        'POST /clas/c1/trocas/aceitar': (_) => {'trocas': [p('t2', 'ana@x', posso: false), p('t3', 'caio@x', posso: false, motivo: 'Você não tem este setup repetido')]},
+        'POST /clas/c1/trocas/cancelar': (_) => {'trocas': []},
       });
-      await montar(t, ClaChat(api: ClaApi(api), clanId: 'c1', eu: 'ana@x', nomes: const {'bia@x': 'Bia'}, pedidos: true));
+      await montar(t, ClaChat(api: ClaApi(api), clanId: 'c1', eu: 'ana@x', nomes: const {'bia@x': 'Bia'}, trocas: true), tela: const Size(390, 1100));
       await t.pump(const Duration(milliseconds: 100));
-      expect(find.text('Bia pede'), findsOneWidget);
-      final yBom = t.getTopLeft(find.text('Bom dia')).dy, yPed = t.getTopLeft(find.text('Bia pede')).dy, yDoem = t.getTopLeft(find.text('Doem aí!')).dy;
-      expect(yBom < yPed && yPed < yDoem, isTrue);                                // entre as mensagens, pela hora do pedido
-      await t.tap(find.byKey(const Key('doar_p1')));
+      expect(find.text('Bia quer trocar'), findsOneWidget);
+      final yBom = t.getTopLeft(find.text('Bom dia')).dy, yTroca = t.getTopLeft(find.text('Bia quer trocar')).dy, yQuem = t.getTopLeft(find.text('Quem troca?')).dy;
+      expect(yBom < yTroca && yTroca < yQuem, isTrue);                            // entre as mensagens, pela hora da proposta
+      await t.tap(find.byKey(const Key('trocar_t1')));
       await t.pump(const Duration(milliseconds: 300));
       await t.pump(const Duration(seconds: 1));
-      expect(api.corpos[api.chamadas.indexOf('POST /clas/c1/doar')], {'para': 'bia@x', 'pedido': 'p1'});
-      expect(find.text('3 / 10'), findsOneWidget);
-      expect(find.byKey(const Key('chat_pedir')), findsOneWidget);
+      expect(api.corpos[api.chamadas.indexOf('POST /clas/c1/trocas/aceitar')], {'de': 'bia@x', 'troca': 't1'});
+      expect(find.text('Sua proposta'), findsOneWidget);
+      expect(find.text('Você não tem este setup repetido'), findsOneWidget);       // a do Caio não dá para aceitar: o botão fica apagado
+      await t.tap(find.byKey(const Key('trocar_t3')), warnIfMissed: false);
+      await t.pump(const Duration(milliseconds: 300));
+      expect(api.quantas('POST /clas/c1/trocas/aceitar'), 1);
+      await t.tap(find.byKey(const Key('trocar_t2')));
+      await t.pump(const Duration(milliseconds: 300));
       await t.pump(const Duration(seconds: 1));
+      expect(api.quantas('POST /clas/c1/trocas/cancelar'), 1);
+      expect(find.text('Sua proposta'), findsNothing);
     });
 
-    testWidgets('conversa privada e chat sem pedidos não consultam os pedidos', (t) async {
+    testWidgets('botão + do chat abre o pop-up de trocar setup', (t) async {
+      final api = ApiFalsa({
+        'GET /clas/c1/chat': (_) => resp([]),
+        'GET /clas/c1/trocas': (_) => {'trocas': []},
+        'GET /clas/c1/trocas/opcoes': (_) => {'dar': [], 'querer': [], 'aberta': null, 'horas': 24},
+      });
+      await montar(t, ClaChat(api: ClaApi(api), clanId: 'c1', eu: 'ana@x', trocas: true));
+      await t.pump(const Duration(milliseconds: 100));
+      await t.tap(find.byKey(const Key('chat_mais')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 500));
+      await t.tap(find.text('Trocar setup'));
+      for (var i = 0; i < 4; i++) { await t.pump(const Duration(milliseconds: 300)); }
+      expect(find.byKey(const Key('troca_popup')), findsOneWidget);
+      expect(find.textContaining('você precisa de um setup repetido'), findsOneWidget);
+      await t.tap(find.byKey(const Key('troca_fechar')));
+      for (var i = 0; i < 3; i++) { await t.pump(const Duration(milliseconds: 300)); }
+      expect(find.byKey(const Key('troca_popup')), findsNothing);
+    });
+
+    testWidgets('conversa privada e chat sem trocas não consultam as propostas', (t) async {
       final api = ApiFalsa({'GET /clas/c1/chat': (_) => resp([])});
       await montar(t, ClaChat(api: ClaApi(api), clanId: 'c1', eu: 'ana@x'));
       await t.pump(const Duration(seconds: 31));
-      expect(api.quantas('GET /clas/c1/pedidos'), 0);
-      expect(find.byKey(const Key('chat_pedir')), findsNothing);
+      expect(api.quantas('GET /clas/c1/trocas'), 0);
+      expect(find.byKey(const Key('chat_mais')), findsNothing);
     });
 
     testWidgets('enviar usa chave e limpa o campo; erro do servidor (ex.: silenciado) aparece e mantém o texto', (t) async {
@@ -387,12 +413,12 @@ void main() {
       await t.pump(const Duration(milliseconds: 100));
       expect(find.text('Nenhuma mensagem ainda. Diga olá!'), findsOneWidget);
       await t.enterText(find.byType(TextField), 'oi pessoal');
-      await t.tap(find.byIcon(Icons.send_rounded));
+      await t.tap(find.byKey(const Key('chat_enviar')));
       await t.pump(const Duration(milliseconds: 100));
       expect(find.textContaining('silenciado'), findsOneWidget);
       expect((t.widget(find.byType(TextField)) as TextField).controller!.text, 'oi pessoal');
       ok = true;
-      await t.tap(find.byIcon(Icons.send_rounded));
+      await t.tap(find.byKey(const Key('chat_enviar')));
       await t.pump(const Duration(milliseconds: 200));
       final posts = [for (var i = 0; i < api.chamadas.length; i++) if (api.chamadas[i] == 'POST /clas/c1/chat') api.corpos[i]!];
       expect(posts.length, 2);
@@ -692,29 +718,25 @@ void main() {
       expect(find.byType(BrasaoClan), findsWidgets);
     });
 
-    testWidgets('início com clã: topo com pontos de guerra, online agora e pedidos para doar', (t) async {
+    testWidgets('início com clã: topo com pontos de guerra, online agora', (t) async {
       final api = ApiFalsa({
         'GET /clas/meu': (_) => {'cla': detalheCla(), 'convites': []},
-        'GET /clas/c1/pedidos': (_) => {'pedidos': [
-              {'id': 'p1', 'de': 'bia@x', 'meu': false, 'rec': 2, 'max': 10},
-              {'id': 'p2', 'de': 'caio@x', 'meu': false, 'rec': 10, 'max': 10},
-              {'id': 'p3', 'de': 'ana@x', 'meu': true, 'rec': 0, 'max': 10},
-            ]},
       });
       await montar(t, ClaInicio(api: api), tela: const Size(390, 900));
       await t.pump(const Duration(milliseconds: 200));
-      expect(find.descendant(of: find.byKey(const Key('cla_pontos')), matching: find.text('130')), findsOneWidget);
-      expect(find.descendant(of: find.byKey(const Key('cla_online')), matching: find.text('2/3')), findsOneWidget);
-      expect(find.descendant(of: find.byKey(const Key('cla_pedidos')), matching: find.text('1')), findsOneWidget);   // só o da Bia: o meu não conta e o cheio já fechou
+      expect(find.descendant(of: find.byKey(const Key('cla_pontos')), matching: find.text('130 pontos')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('cla_online')), matching: find.text('2 online')), findsOneWidget);
+      expect(find.text('NÍVEL 2'), findsOneWidget);
+      expect(find.text('130 / 300'), findsOneWidget);
       await t.pump(const Duration(seconds: 1));
     });
 
-    testWidgets('início com clã: cartão traz o castelo, também em 320 px com fonte 1,3×', (t) async {
+    testWidgets('início com clã: topo traz o salão do castelo, também em 320 px com fonte 1,3×', (t) async {
       final api = ApiFalsa({'GET /clas/meu': (_) => {'cla': detalheCla(), 'convites': []}, 'GET /clas/c1/nao-lidas': (_) => {'chat': 0, 'privadas': {}}});
       await montar(t, MediaQuery(data: const MediaQueryData(textScaler: TextScaler.linear(1.3)), child: ClaInicio(api: api)), tela: const Size(320, 568));
       await t.pump(const Duration(milliseconds: 100));
       expect(t.takeException(), isNull);
-      expect(find.byWidgetPredicate((w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/cla/kit_castelo.webp'), findsOneWidget);   // o castelo com estandartes substitui a bandeira
+      expect(find.byWidgetPredicate((w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/cla/casa_salao.webp'), findsOneWidget);
     });
 
     testWidgets('ranking: medalhas com arte de 1 a 6 e hexágono do 7º em diante', (t) async {
@@ -917,7 +939,7 @@ void main() {
     });
   });
 
-  group('hub do clã (3 botões + chat aberto)', () {
+  group('tela do clã (3 abas, bate-papo aberto)', () {
     Map<String, dynamic> msg(String id, String de, String texto) => {'id': id, 'de': de, 'texto': texto, 'removida': false, 'em': '2026-03-01T10:00:0${id.length}.000Z'};
     ApiFalsa servidor({String cargo = 'lider', Map<String, dynamic>? guerra, Map<String, dynamic>? viva}) => ApiFalsa({
           'GET /clas/meu': (_) => {'cla': detalheCla(cargo: cargo), 'convites': [], 'eu': 'ana@x'},
@@ -926,64 +948,110 @@ void main() {
           'GET /clas/c1/guerra-viva': (_) => viva ?? {'guerra': {'estado': 'encerrada', 'agora': '2026-03-04T12:00:00.000Z', 'fim': '2026-03-03T03:00:00.000Z'}},
         });
 
-    testWidgets('cabeçalho, 3 botões com resumo e o chat aberto na própria tela; sem mural, privadas nem ranking', (t) async {
+    testWidgets('topo, 3 abas e o bate-papo aberto na própria tela; sem mural, privadas nem ranking', (t) async {
       await montar(t, ClaInicio(api: servidor()), tela: const Size(390, 900));
       await t.pump(const Duration(milliseconds: 200));
       expect(t.takeException(), isNull);
-      expect(find.text('Lobos do Mercado'), findsOneWidget);
-      expect(find.text('Clã'), findsWidgets);
-      expect(find.text('3/20 membros'), findsOneWidget);
-      expect(find.text('Guerra'), findsOneWidget);
-      expect(find.text('Próxima: sábado'), findsOneWidget);
-      expect(find.text('Reserva'), findsNothing);
-      expect(find.text('bora guerra sábado?'), findsOneWidget);   // chat aberto, sem abrir outra tela
-      expect(find.widgetWithText(TextField, 'Mensagem'), findsOneWidget);
-      for (final saiu in ['Mural de avisos', 'Mensagens privadas', 'Ranking de Clãs', 'Chat do clã']) {
+      expect(find.text('LOBOS DO MERCADO'), findsWidgets);
+      for (final aba in ['BATE-PAPO', 'GUERRA', 'MEMBROS']) {
+        expect(find.text(aba), findsOneWidget, reason: aba);
+      }
+      expect(find.text('3'), findsOneWidget);                   // quantos membros
+      expect(find.text('AO VIVO'), findsNothing);
+      expect(find.text('bora guerra sábado?'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Escreva uma mensagem'), findsOneWidget);
+      for (final saiu in ['Mural de avisos', 'Mensagens privadas', 'Ranking de Clãs', 'Chat do clã', 'Reserva']) {
         expect(find.text(saiu), findsNothing, reason: saiu);
       }
     });
 
-    testWidgets('guerra ao vivo aparece no botão com as horas que faltam', (t) async {
-      await montar(t, ClaInicio(api: servidor(viva: {'guerra': {'estado': 'ao_vivo', 'agora': '2026-03-07T12:00:00.000Z', 'fim': '2026-03-09T03:00:00.000Z'}})), tela: const Size(390, 900));
-      await t.pump(const Duration(milliseconds: 200));
-      expect(find.text('Ao vivo · 39h'), findsOneWidget);
-    });
-
-    testWidgets('⚙ só para líder/oficial, com Recrutamento, Moderação, Editar clã e Aviso para o clã', (t) async {
+    testWidgets('minha mensagem fica à direita, sem nome; a dos outros à esquerda, com nome e cargo', (t) async {
       await montar(t, ClaInicio(api: servidor()), tela: const Size(390, 900));
       await t.pump(const Duration(milliseconds: 200));
-      await t.tap(find.byTooltip('Gestão do clã'));
-      await t.pumpAndSettle();
-      for (final item in ['Recrutamento', 'Moderação', 'Editar clã', 'Aviso para o clã']) {
-        expect(find.text(item), findsOneWidget, reason: item);
-      }
-      await montar(t, ClaInicio(api: servidor(cargo: 'membro')), tela: const Size(390, 900));
-      await t.pump(const Duration(milliseconds: 200));
-      expect(find.byTooltip('Gestão do clã'), findsNothing);
+      expect(t.getTopRight(find.text('fechado')).dx, greaterThan(340));
+      expect(t.getTopLeft(find.text('bora guerra sábado?')).dx, lessThan(100));
+      expect(find.text('bia'), findsOneWidget);
+      expect(find.text('OFICIAL'), findsOneWidget);
+      expect(find.text('ana'), findsNothing);
     });
 
-    testWidgets('botão Clã abre o perfil, que tem o atalho de Votações para todos', (t) async {
-      final api = servidor(cargo: 'membro');
-      api.rotas['GET /clas/c1'] = (_) => detalheCla(cargo: 'membro');
+    testWidgets('o bate-papo ocupa a maior parte da tela; com o teclado aberto o topo encolhe e o campo continua à vista', (t) async {
+      await montar(t, ClaInicio(api: servidor()), tela: const Size(390, 844));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(t.getSize(find.byType(ClaChat)).height, greaterThan(844 * .6));
+      t.view.viewInsets = const FakeViewPadding(bottom: 330);
+      addTearDown(t.view.resetViewInsets);
+      await t.pump(const Duration(milliseconds: 200));
+      expect(t.takeException(), isNull);
+      expect(find.byKey(const Key('cla_pontos')), findsNothing);
+      expect(t.getBottomLeft(find.byType(TextField)).dy, lessThan(844 - 330));
+      expect(t.getSize(find.byType(ClaChat)).height, greaterThan(300));
+    });
+
+    testWidgets('etiqueta AO VIVO só com a guerra no ar', (t) async {
+      await montar(t, ClaInicio(api: servidor(viva: {'guerra': {'estado': 'ao_vivo', 'agora': '2026-03-07T12:00:00.000Z', 'fim': '2026-03-09T03:00:00.000Z'}})), tela: const Size(390, 900));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(find.text('AO VIVO'), findsOneWidget);
+    });
+
+    testWidgets('trocar de aba não perde o texto escrito e o bate-papo escondido não consulta o servidor', (t) async {
+      final api = servidor();
+      api.rotas['GET /clas/c1'] = (_) => detalheCla();
       api.rotas['GET /clas/c1/historico'] = (_) => {'itens': []};
       await montar(t, ClaInicio(api: api), tela: const Size(390, 900));
       await t.pump(const Duration(milliseconds: 200));
-      await t.tap(find.byKey(const ValueKey('hub_cla')));
-      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField), 'rascunho');
+      await t.tap(find.byKey(const Key('cla_aba_membros')));
+      await t.pump(const Duration(milliseconds: 200));
+      await t.pump(const Duration(milliseconds: 200));
       expect(find.byType(ClaPerfil), findsOneWidget);
-      expect(find.byTooltip('Votações'), findsOneWidget);
+      expect(find.byType(AppBar), findsNothing);                // sem segunda barra de título
+      expect(find.text('LÍDER'), findsOneWidget);
+      final antes = api.quantas('GET /clas/c1/chat');
+      await t.pump(const Duration(seconds: 12));
+      expect(api.quantas('GET /clas/c1/chat'), antes);
+      await t.tap(find.byKey(const Key('cla_aba_papo')));
+      await t.pump(const Duration(milliseconds: 200));
+      expect((t.widget(find.byType(TextField)) as TextField).controller!.text, 'rascunho');
+      await t.pump(const Duration(seconds: 6));
+      expect(api.quantas('GET /clas/c1/chat'), greaterThan(antes));
     });
 
-    testWidgets('celular 320 px com fonte 1,3× e tablet: sem estouro; no tablet o chat fica ao lado', (t) async {
-      await montar(t, MediaQuery(data: const MediaQueryData(textScaler: TextScaler.linear(1.3)), child: ClaInicio(api: servidor())), tela: const Size(320, 640));
-      await t.pump(const Duration(milliseconds: 200));
-      expect(t.takeException(), isNull);
-      await montar(t, ClaInicio(api: servidor()), tela: const Size(1280, 900));
-      await t.pump(const Duration(milliseconds: 200));
-      expect(t.takeException(), isNull);
-      final chat = t.getTopLeft(find.widgetWithText(TextField, 'Mensagem'));
-      final botao = t.getTopLeft(find.byKey(const ValueKey('hub_cla')));
-      expect(chat.dx, greaterThan(botao.dx + 200));
+    testWidgets('⚙: gestão só para líder/oficial; Votações para todos', (t) async {
+      const gestao = ['Recrutamento', 'Moderação', 'Editar clã', 'Aviso para o clã'];
+      for (final cargo in ['lider', 'membro']) {
+        await montar(t, ClaInicio(api: servidor(cargo: cargo)), tela: const Size(390, 900));
+        await t.pump(const Duration(milliseconds: 200));
+        await t.tap(find.byTooltip('Gestão do clã'));
+        await t.pumpAndSettle();
+        expect(find.text('Votações'), findsOneWidget);
+        for (final item in gestao) {
+          expect(find.text(item), cargo == 'lider' ? findsOneWidget : findsNothing, reason: '$cargo: $item');
+        }
+        await t.tapAt(const Offset(10, 880));   // fecha o menu
+        await t.pumpAndSettle();
+      }
+    });
+
+    testWidgets('sem estouro nas 3 abas: 320 px com fonte 1,3×, celular deitado e tablet (conversa no centro)', (t) async {
+      for (final (tela, fonte) in [(const Size(320, 568), 1.3), (const Size(844, 390), 1.0), (const Size(1280, 900), 1.0)]) {
+        final api = servidor();
+        api.rotas['GET /clas/c1'] = (_) => detalheCla();
+        api.rotas['GET /clas/c1/historico'] = (_) => {'itens': []};
+        await montar(t, Builder(builder: (c) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(fonte)), child: ClaInicio(api: api))), tela: tela);
+        await t.pump(const Duration(milliseconds: 200));
+        for (final aba in ['papo', 'guerra', 'membros']) {
+          await t.tap(find.byKey(Key('cla_aba_$aba')));
+          await t.pump(const Duration(milliseconds: 200));
+          expect(t.takeException(), isNull, reason: '$tela $aba');
+        }
+        if (tela.width > 1000) {
+          await t.tap(find.byKey(const Key('cla_aba_papo')));
+          await t.pump(const Duration(milliseconds: 200));
+          expect(t.getTopLeft(find.byType(TextField)).dx, greaterThan(360));
+          expect(t.getTopRight(find.byType(TextField)).dx, lessThan(920));
+        }
+      }
     });
   });
 
@@ -1064,17 +1132,13 @@ void main() {
           'GET /clas/c1/guerra-viva': (_) => {'guerra': {'estado': 'encerrada', 'agora': '2026-03-04T12:00:00.000Z', 'fim': '2026-03-03T03:00:00.000Z'}},
         });
 
-    testWidgets('castelo no cartão, ícones de escudo e espadas nos botões e o salão no fundo do bate-papo', (t) async {
+    testWidgets('salão no topo, desenho em cada aba e o brasão do clã', (t) async {
       await montar(t, ClaInicio(api: servidor()), tela: const Size(390, 900));
       await t.pump(const Duration(milliseconds: 200));
       expect(t.takeException(), isNull);
-      for (final a in ['kit_castelo', 'kit_icone_escudo', 'kit_icone_espadas', 'kit_salao']) {
+      for (final a in ['casa_salao', 'aba_papo', 'aba_guerra', 'aba_membros', 'brasao_lobo']) {
         expect(arte(a), isTrue, reason: a);
       }
-      for (final k in ['hub_cla', 'hub_guerra', 'hub_cartas']) {
-        expect(find.byKey(ValueKey(k)), findsOneWidget, reason: k);
-      }
-      expect(find.byIcon(Icons.chevron_right_rounded), findsNWidgets(3));    // uma seta em cada botão
     });
 
     testWidgets('perfil: "Sair do clã" com ícone de porta', (t) async {

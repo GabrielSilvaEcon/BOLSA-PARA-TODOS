@@ -66,7 +66,7 @@ class _PasseTelaState extends State<PasseTela> {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Ticker Pass Premium'),
-        content: Text('Libera a trilha premium desta temporada por $preco TC.\nAvança mais rápido: mais cartas de setup, visuais, avatares e 150 TC de volta. Não dá vantagem na batalha.'),
+        content: Text('Libera a trilha premium desta temporada por $preco TC.\nAvança mais rápido: mais setups, visuais, avatares e 150 TC de volta. Não dá vantagem na batalha.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Agora não')),
           FilledButton(key: const Key('passe_confirmar'), onPressed: () => Navigator.pop(c, true), child: Text('Ativar · $preco TC')),
@@ -88,7 +88,7 @@ class _PasseTelaState extends State<PasseTela> {
   String _rotulo(Map p) => switch (p['tipo']) {
         'ts' => 'T\$ ${p['valor']}',
         'tc' => '${p['valor']} TC',
-        'fragmentos' => '${p['valor']} cartas',
+        'fragmentos' => '${p['valor']} setups',
         'item' => (p['id'] as String).startsWith('velas') ? 'Candles' : 'Fundo',
         'avatar' => 'Avatar ${const {'comum': 'Comum', 'raro': 'Raro', 'epico': 'Épico', 'lendario': 'Lendário'}['${p['raridade']}'] ?? p['raridade']}',
         _ => '?',

@@ -43,16 +43,16 @@ class Premio {
   static Premio _visual(TipoPremio t, Map m) => Premio(t, nome: '${m['nome'] ?? 'Visual novo'}', raridade: m['raridade'] as String?, previa: (m['previa'] as Map?)?.cast<String, dynamic>(), itemId: m['item_id'] as String?);
 
   /// Uma carta nova dada de presente.
-  static Premio cartaNova(Map s) => Premio(TipoPremio.cartas, valor: 1, nome: '${s['nome'] ?? 'Carta'}', dados: {'id': s['id'], 'liberou': true, 'carta': s});
+  static Premio cartaNova(Map s) => Premio(TipoPremio.cartas, valor: 1, nome: '${s['nome'] ?? 'Setup'}', dados: {'id': s['id'], 'liberou': true, 'carta': s});
 
   /// Lê a resposta do servidor (cofre, caminho da liga, Passe ou medalha). O mais especial fica por último.
   static List<Premio> da(Map r) {
     int n(Object? v) => (v as num?)?.toInt() ?? 0;
     final tipo = r['tipo'], valor = n(r['valor']), frag = r['fragmentos'];
     final cartas = frag is Map
-        ? Premio(TipoPremio.cartas, valor: n(frag['n']), nome: '${frag['nome'] ?? 'Carta'}', dados: frag)
+        ? Premio(TipoPremio.cartas, valor: n(frag['n']), nome: '${frag['nome'] ?? 'Setup'}', dados: frag)
         : tipo == 'fragmentos'
-            ? Premio(TipoPremio.cartas, valor: valor, nome: '${r['nome'] ?? 'Carta'}')
+            ? Premio(TipoPremio.cartas, valor: valor, nome: '${r['nome'] ?? 'Setup'}')
             : null;
     final ts = n(r['ts']) > 0 ? n(r['ts']) : (tipo == 'ts' ? valor : 0);
     final tc = tipo == 'tc' || (tipo == null && ts == 0) ? valor : 0;
@@ -245,7 +245,7 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
     final titulo = switch (p.tipo) {
       TipoPremio.ts => 'T\$ NA CARTEIRA',
       TipoPremio.tc => 'TICKER COINS',
-      TipoPremio.cartas => p.nova ? 'CARTA NOVA!' : (p.pronta ? 'PRONTA PARA EVOLUIR!' : 'CARTAS'),
+      TipoPremio.cartas => p.nova ? 'SETUP NOVO!' : (p.pronta ? 'PRONTO PARA EVOLUIR!' : 'SETUPS'),
       TipoPremio.avatar => 'VISUAL DE AVATAR',
       TipoPremio.item => 'VISUAL DE BATALHA',
     };
@@ -328,11 +328,11 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
             _linha(p.nome.toUpperCase(), u, 66, brancoMesa),
             SizedBox(height: 16 * u),
             if (p.nova)
-              _linha('Agora ela é sua. Coloque na mesa e use nas partidas.', u, 38, cinzaAzul, peso: FontWeight.w400)
+              _linha('Agora ele é seu. Coloque na mesa e use nas partidas.', u, 38, cinzaAzul, peso: FontWeight.w400)
             else if (p._custo > 0) ...[
               Stack(alignment: Alignment.center, children: [
                 BarraCopiasMesa(u: u, frac: (_a.value > 0.64 ? p._tem : max(0, p._tem - p.valor)) / p._custo, larg: 700, altura: 60, cheia: p.pronta && _a.value > 0.85),
-                Text('${p._tem}/${p._custo} CARTAS', key: const Key('revelacao_cartas'), textScaler: TextScaler.noScaling, style: letraMesa(34 * u, p.pronta && _a.value > 0.85 ? const Color(0xFF5E3C0C) : brancoMesa)),
+                Text('${p._tem}/${p._custo} SETUPS', key: const Key('revelacao_cartas'), textScaler: TextScaler.noScaling, style: letraMesa(34 * u, p.pronta && _a.value > 0.85 ? const Color(0xFF5E3C0C) : brancoMesa)),
               ]),
               SizedBox(height: 14 * u),
               _linha(p.pronta ? 'Evolua em Minha Mesa para o nível ${p._nivel + 1}' : 'Faltam ${p._custo - p._tem} para o nível ${p._nivel + 1}', u, 40, p.pronta ? const Color(0xFFFFD97A) : cinzaAzul, peso: FontWeight.w400),

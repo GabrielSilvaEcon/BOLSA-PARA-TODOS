@@ -326,7 +326,7 @@ class FiltrosLado extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.symmetric(horizontal: 76 * u),
         child: Row(children: [
-          for (final (i, (id, t)) in const [('todas', 'TODAS'), ('compra', 'COMPRA'), ('venda', 'VENDA'), ('ambos', 'OS DOIS')].indexed) ...[
+          for (final (i, (id, t)) in const [('todas', 'TODOS'), ('compra', 'COMPRA'), ('venda', 'VENDA'), ('ambos', 'OS DOIS')].indexed) ...[
             if (i > 0) SizedBox(width: 25 * u),
             Expanded(
               child: Semantics(
@@ -408,7 +408,7 @@ class TelaMonitor extends StatelessWidget {
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             Container(width: 74 * u, height: 74 * u, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: ouroMesa, width: 4 * u)), child: Icon(Icons.add_rounded, color: ouroMesa, size: 54 * u)),
             SizedBox(height: 16 * u),
-            Text('ESCOLHER CARTA', textScaler: TextScaler.noScaling, style: letraMesa(30 * u, cinzaAzul)),
+            Text('ESCOLHER SETUP', textScaler: TextScaler.noScaling, style: letraMesa(30 * u, cinzaAzul)),
           ]),
         ),
       );
@@ -434,7 +434,7 @@ class TelaMonitor extends StatelessWidget {
             right: 2 * u,
             top: 2 * u,
             child: Tooltip(
-              message: 'Trocar carta',
+              message: 'Trocar setup',
               child: Pressionavel(
                 key: Key('trocar_${s['id']}'),
                 aoTocar: aoTrocar,
@@ -485,7 +485,7 @@ Matrix4 perspectiva(double w, double h, List<Offset> q) {
   );
 }
 
-/// A carta em miniatura, dentro de um monitorzinho com pé (Biblioteca) ou só a tela (Trocar carta).
+/// A carta em miniatura, dentro de um monitorzinho com pé (Setups) ou só a tela (Trocar setup).
 class MiniMonitor extends StatelessWidget {
   const MiniMonitor({super.key, required this.u, required this.id, this.pe = true, this.trancada = false, this.ouro = false});
   final double u;

@@ -241,7 +241,7 @@ def test_conquista_e_permanente_e_so_se_equipa_o_que_se_tem():
     d = SU.colecao_vazia()
     assert SU.conquistar(d, "turtle_trading", "bau_raro", AG) is True
     assert SU.conquistar(d, "turtle_trading", "bau_raro", AG) is False             # não duplica
-    with pytest.raises(SU.ErroSetup, match="carta"):
+    with pytest.raises(SU.ErroSetup, match="setup"):
         SU.equipar(d, "larry_williams", AG)                                         # sem a carta, sem o setup
     with pytest.raises(SU.ErroSetup, match="desconhecido"):
         SU.equipar(d, "inventado", AG)
@@ -742,7 +742,7 @@ def test_api_carta_nova_libera_com_aviso_no_sino(cli, monkeypatch, so_estrela_no
     r = SD.recompensa_bau(EU, "c1", "comum")
     assert r["fragmentos"]["liberou"]
     assert "estrela_cadente" in [i["id"] for i in cli.get("/setups").json()["itens"]]
-    avisos = [x for x in cli.get("/alertas").json()["itens"] if "LIBERADA" in x["titulo"]]
+    avisos = [x for x in cli.get("/alertas").json()["itens"] if "LIBERADO" in x["titulo"]]
     assert len(avisos) == 1 and "Estrela" in avisos[0]["titulo"]
 
 

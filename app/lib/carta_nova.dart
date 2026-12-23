@@ -14,7 +14,7 @@ sealed class RodapeCarta {
   const RodapeCarta();
 }
 
-/// Carta ainda bloqueada: precisa chegar a uma liga.
+/// Setup ainda bloqueado: precisa chegar a uma liga.
 class RodapeLiga extends RodapeCarta {
   const RodapeLiga(this.liga);
   final String liga;
@@ -376,7 +376,7 @@ class CartaNovaVerso extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(nivel == null ? 'Carta ainda bloqueada' : 'Nível $nivel · +$nivel% de bônus', style: TextStyle(fontSize: 10.5 * k, height: 1.1, fontWeight: FontWeight.w900, color: _amarelo)),
+                      Text(nivel == null ? 'Setup ainda bloqueado' : 'Nível $nivel · +$nivel% de bônus', style: TextStyle(fontSize: 10.5 * k, height: 1.1, fontWeight: FontWeight.w900, color: _amarelo)),
                       Text(linhaUso, style: TextStyle(fontSize: 8.8 * k, height: 1.1, fontWeight: FontWeight.w600, color: const Color(0xFF9FC4FF))),
                     ]),
                   ),

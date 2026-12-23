@@ -191,10 +191,10 @@ void main() {
     expect(r.cartas, hasLength(2));
     await _mostra(t, r, const Size(390, 844), fim: fim);
     expect(find.byKey(const Key('premio_cartas')), findsOneWidget);                            // prêmio: soma do bônus
-    expect(find.textContaining('Bônus das cartas', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Bônus dos setups', findRichText: true), findsOneWidget);
     expect(find.textContaining('+T\$ 4,00', findRichText: true), findsOneWidget);
     await _abre(t, find.text('Bronze'));
-    await _ve(t, ['🃏 BÔNUS DAS CARTAS', 'Martelo · nível 3 (3,0%)', '+T\$ 3,00', 'IFR · nível 2 (2,0%)', 'T\$ 1,00 a menos de prejuízo']);
+    await _ve(t, ['🃏 BÔNUS DOS SETUPS', 'Martelo · nível 3 (3,0%)', '+T\$ 3,00', 'IFR · nível 2 (2,0%)', 'T\$ 1,00 a menos de prejuízo']);
     expect(t.takeException(), isNull);
   });
 

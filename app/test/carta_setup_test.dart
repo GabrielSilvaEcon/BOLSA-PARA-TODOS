@@ -58,7 +58,7 @@ void main() {
   testWidgets('verso (300 px): como usar, entrada, stop, uso e os 6 números do jogador no pop-up (lucro em T\$)', (t) async {
     await _mostra(t, CartaSetup(setup: _setup('engolfo_alta'), largura: 300, verso: true));
     final txt = _tudo(t);
-    for (final s in ['Engolfo de Alta', 'Como usar', 'Compra: Candle de alta que engole o de baixa, em um suporte marcado por você.', 'Stop: Abaixo da menor mínima dos dois candles', 'Funciona melhor em suportes com confirmação de volume ou tendência.', '4 entradas · 67% de acerto', 'Carta ainda bloqueada']) {
+    for (final s in ['Engolfo de Alta', 'Como usar', 'Compra: Candle de alta que engole o de baixa, em um suporte marcado por você.', 'Stop: Abaixo da menor mínima dos dois candles', 'Funciona melhor em suportes com confirmação de volume ou tendência.', '4 entradas · 67% de acerto', 'Setup ainda bloqueado']) {
       expect(txt, contains(s), reason: s);
     }
     expect(txt, contains('Ver meu'));
@@ -137,7 +137,7 @@ void main() {
   testWidgets('segurar a carta por 2 segundos vira para o verso; um toque no verso volta; tocar ou segurar pouco não vira', (t) async {
     await _mostra(t, CartaGirando(setup: _setup('engolfo_alta'), largura: 300));
     expect(_tudo(t), isNot(contains('Como usar')));
-    expect(_tudo(t), contains('Segure a carta por 2 segundos'));
+    expect(_tudo(t), contains('Segure o setup por 2 segundos'));
     await t.tap(find.byType(CartaSetup));                                      // um toque na frente não faz nada
     await t.pump(const Duration(milliseconds: 700));
     expect(_tudo(t), isNot(contains('Como usar')));
@@ -154,7 +154,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 100));
     await t.pump(const Duration(milliseconds: 700));
     expect(_tudo(t), contains('Como usar'));
-    expect(_tudo(t), contains('Toque na carta para voltar'));
+    expect(_tudo(t), contains('Toque no setup para voltar'));
     await t.tap(find.byType(CartaSetup));                                      // um toque no verso volta para a frente
     await t.pump(const Duration(milliseconds: 50));
     await t.pump(const Duration(milliseconds: 700));
@@ -217,7 +217,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 100));
     expect(find.byKey(const Key('carta_dorso')), findsNothing);
     expect(_tudo(t), contains('Engolfo de Alta'));
-    expect(_tudo(t), contains('Segure a carta por 2 segundos'));                   // agora é a CartaGirando normal
+    expect(_tudo(t), contains('Segure o setup por 2 segundos'));                   // agora é a CartaGirando normal
     expect(t.takeException(), isNull);
   });
 

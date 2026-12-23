@@ -2000,7 +2000,7 @@ def _exigir_setups(q) -> None:
         banco.registrar_erro("api.exigir_setups", e)
         return                                           # falha de leitura não trava o jogo
     if n < SU.MAX_EQUIPADOS:
-        raise HTTPException(409, "Complete as 3 cartas da sua mesa antes de jogar (Minha Mesa).")
+        raise HTTPException(409, "Complete os 3 setups da sua mesa antes de jogar (Minha Mesa).")
 
 
 class NovaPartida(BaseModel):
@@ -2656,44 +2656,53 @@ def setups_trocar_deck(b: TrocarDeck, q: Quem = Depends(quem)) -> dict:
     return SD.listar(q.email)
 
 
-class PedirFrag(BaseModel):
-    setup: str
-
-
-class DoarFrag(BaseModel):
-    para: str
-    pedido: str
-
-
-@app.get("/clas/{clan_id}/pedidos")
-def clas_pedidos(clan_id: str, q: Quem = Depends(quem)) -> dict:
-    """Pedidos de fragmentos abertos no clã (como os pedidos de cartas do Clash) e quanto eu ainda posso doar hoje."""
+def _troca(fn, *a) -> dict:
     import setups as SU
-    import setups_dados as SD
     try:
-        return SD.pedidos_cla(clan_id, q.email)
+        return fn(*a)
     except SU.ErroSetup as e:
         raise HTTPException(400, str(e))
 
 
-@app.post("/clas/{clan_id}/pedidos")
-def clas_pedir(clan_id: str, b: PedirFrag, q: Quem = Depends(quem)) -> dict:
-    import setups as SU
-    import setups_dados as SD
-    try:
-        return SD.pedir_cla(clan_id, q.email, b.setup)
-    except SU.ErroSetup as e:
-        raise HTTPException(400, str(e))
+class ProporTroca(BaseModel):
+    da: str
+    quer: str
 
 
-@app.post("/clas/{clan_id}/doar")
-def clas_doar(clan_id: str, b: DoarFrag, q: Quem = Depends(quem)) -> dict:
-    import setups as SU
+class AceitarTroca(BaseModel):
+    de: str
+    troca: str
+
+
+@app.get("/clas/{clan_id}/trocas")
+def clas_trocas(clan_id: str, q: Quem = Depends(quem)) -> dict:
+    """Propostas de troca de setups abertas no clã (aparecem no meio do bate-papo)."""
     import setups_dados as SD
-    try:
-        return SD.doar_cla(clan_id, q.email, b.para, b.pedido)
-    except SU.ErroSetup as e:
-        raise HTTPException(400, str(e))
+    return _troca(SD.trocas_cla, clan_id, q.email)
+
+
+@app.get("/clas/{clan_id}/trocas/opcoes")
+def clas_trocas_opcoes(clan_id: str, q: Quem = Depends(quem)) -> dict:
+    import setups_dados as SD
+    return _troca(SD.opcoes_troca, clan_id, q.email)
+
+
+@app.post("/clas/{clan_id}/trocas")
+def clas_trocas_propor(clan_id: str, b: ProporTroca, q: Quem = Depends(quem)) -> dict:
+    import setups_dados as SD
+    return _troca(SD.propor_troca, clan_id, q.email, b.da, b.quer)
+
+
+@app.post("/clas/{clan_id}/trocas/cancelar")
+def clas_trocas_cancelar(clan_id: str, q: Quem = Depends(quem)) -> dict:
+    import setups_dados as SD
+    return _troca(SD.cancelar_troca, clan_id, q.email)
+
+
+@app.post("/clas/{clan_id}/trocas/aceitar")
+def clas_trocas_aceitar(clan_id: str, b: AceitarTroca, q: Quem = Depends(quem)) -> dict:
+    import setups_dados as SD
+    return _troca(SD.aceitar_troca, clan_id, q.email, b.de, b.troca)
 
 
 # ------------------------------------------------------------------ Ticker Battle: duelo contra o sistema (mesmas regras de battle.py)
@@ -5231,12 +5240,21 @@ def clas_listar(busca: str = "", pagina: int = 0, por_pagina: int = 20, ordem: s
     return CS.listar(busca[:40], max(0, pagina), por_pagina, ordem)
 
 
+def _cla_avatares(d: dict) -> dict:
+    """Põe o avatar de cada membro na lista (o rosto no bate-papo e na aba Membros)."""
+    if d.get("membros_lista"):
+        perfis = _rk_perfis()
+        for m in d["membros_lista"]:
+            m["avatar_img"] = _avatar_img(None, (perfis.get(m["email"]) or {}).get("personagem")) or _avatar_bot(m["nome"])
+    return d
+
+
 @app.get("/clas/meu")
 def clas_meu(q: Quem = Depends(quem)) -> dict:
     """Meu clã (se houver) e meus convites pendentes."""
     import clan_servico as CS
     m = CS.meu_cla(q.email)
-    return {"cla": CS.detalhe(m["clan_id"], q.email) if m else None, "convites": CS.convites_meus(q.email)}
+    return {"cla": _cla_avatares(CS.detalhe(m["clan_id"], q.email)) if m else None, "convites": CS.convites_meus(q.email), "eu": q.email}
 
 
 @app.post("/clas")
@@ -5258,7 +5276,7 @@ def clas_detalhe(clan_id: str, q: Quem = Depends(quem)) -> dict:
             CS.batimento(clan_id, q.email)                  # presença: no máximo 1 escrita por minuto
         except Exception as e:
             banco.registrar_erro("api.clas_batimento", e)
-    return d
+    return _cla_avatares(d)
 
 
 @app.post("/clas/{clan_id}/entrar")
