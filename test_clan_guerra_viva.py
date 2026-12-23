@@ -209,6 +209,8 @@ def test_tela_traz_o_que_o_app_le(db):
     assert {"banca", "premio", "moedas", "min_ordem"} <= set(e["regras"])
     assert {"caixa", "patrimonio", "retorno_pct", "posicoes", "ops"} <= set(e["eu"])
     assert e["guerra"]["estado"] == "ao_vivo" and e["eu"]["posicoes"][0]["moeda"] == "BTC"
+    assert {"brasao", "nome", "jogadores", "pontuacao", "qualificado", "posicao"} <= set(e["ranking"][0])
+    assert e["meu_cla"]["membros"][0]["email"] == "u00@x" and {"nome", "ops", "retorno_pct"} <= set(e["meu_cla"]["membros"][0])   # o app acha o rosto pelo e-mail
     ap = GV.estado(a, "u00@x", APOS)
     assert ap["guerra"]["estado"] == "encerrada" and ap["resultado"]["guerra"] == "gv20260307"
 
