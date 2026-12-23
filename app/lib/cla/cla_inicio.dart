@@ -229,6 +229,7 @@ class _ClaInicioState extends State<ClaInicio> {
             u: u,
             cla: cla,
             baixo: baixo,
+            guerra: _aba == 1,
             abas: AbasCla(u: u, atual: _aba, membros: ((cla['membros'] as num?) ?? 0).toInt(), aoVivo: _aoVivo, aoTocar: (i) => setState(() => _aba = i)),
           ),
           Expanded(
@@ -256,7 +257,7 @@ class _ClaInicioState extends State<ClaInicio> {
                     ),
                   ),
                 ),
-                if (_aba == 1) SafeArea(top: false, child: _centro(ClaGuerraViva(api: _c, clanId: id, embutido: true))),
+                if (_aba == 1) ClaGuerraViva(api: _c, clanId: id, eu: eu, fotos: _porEmail(cla, 'avatar_img')),
                 if (_aba == 2) SafeArea(top: false, child: _centro(ClaPerfil(api: widget.api, clanId: id, cla: _c, eu: eu, embutido: true, aoMudar: () => _carregar(forcar: true)))),
               ]),
             ),
