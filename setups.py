@@ -628,7 +628,8 @@ def info(setup_id: str) -> dict | None:
 # ------------------------------------------------------------------ coleção de uma pessoa
 def colecao_vazia() -> dict:
     return {"v": 1, "itens": {}, "equipados": [], "ids": [], "log": [], "est": {}, "est_pids": [], "frag": {}, "nv": {}, "mig2": 1,
-            "decks": [[] for _ in range(DECKS_MAX)], "deck_ativo": 0, "pedido": None, "pedido_ult": None, "doa": {"dia": "", "n": 0}, "doados": 0, "recebidos": 0}
+            "decks": [[] for _ in range(DECKS_MAX)], "deck_ativo": 0, "pedido": None, "pedido_ult": None, "doa": {"dia": "", "n": 0}, "doados": 0, "recebidos": 0,
+            "troca": None}
 
 
 IDS_MAX, LOG_MAX = 500, 100
@@ -787,6 +788,9 @@ def normalizar(doc) -> dict:
         a = doc.get("doa") if isinstance(doc.get("doa"), dict) else {}
         d["doa"] = {"dia": str(a.get("dia") or ""), "n": max(0, int(a.get("n") or 0))}
         d["doados"], d["recebidos"] = max(0, int(doc.get("doados") or 0)), max(0, int(doc.get("recebidos") or 0))
+        t = doc.get("troca")
+        if isinstance(t, dict) and isinstance(t.get("id"), str) and info(str(t.get("da"))) and info(str(t.get("quer"))):
+            d["troca"] = {k: str(t.get(k) or "") for k in ("id", "da", "quer", "cla", "desde")}
         d["ids"] = list(doc.get("ids") or [])[-IDS_MAX:]
         d["log"] = list(doc.get("log") or [])[:LOG_MAX]
         d["est"] = _est_limpa(doc.get("est"))
@@ -875,6 +879,83 @@ def doar(doador: dict, recebe: dict, pedido_id: str, clan_id: str, agora_iso: st
     p["rec"] += 1
     recebe["recebidos"] = int(recebe.get("recebidos") or 0) + 1
     return {"sid": sid, "rec": p["rec"], "max": p["max"], "pronta": pronta(recebe, sid), "doados_hoje": doador["doa"]["n"]}
+
+
+# ------------------------------------------------------------------ troca de cartas no clã: 1 por 1, só cartas repetidas
+TROCA_HORAS = 24                                                         # sem ninguém aceitar, a proposta sai e a carta volta
+
+
+def pode_receber(doc: dict, sid: str, liga: int) -> bool:
+    """Carta que a pessoa já tem, ou nova de uma liga que ela já alcançou (a troca não pula a liga, como nos cofres)."""
+    return bool(info(sid)) and (tem(doc, sid) or liga_de(sid) <= liga)
+
+
+def _receber(doc: dict, sid: str, agora_iso: str) -> bool:
+    """Entrega 1 carta. A primeira de uma carta nova libera o setup. Devolve se liberou."""
+    if tem(doc, sid):
+        doc["frag"][sid] = int(doc["frag"].get(sid, 0)) + 1
+        return False
+    conquistar(doc, sid, "troca", agora_iso)
+    return True
+
+
+def opcoes_troca(doc: dict, liga: int) -> dict:
+    """O que dá para oferecer (repetidas) e o que dá para querer (o que ainda sobe de nível ou é novo)."""
+    ids = [s["id"] for s in catalogo()]
+    return {"dar": [x for x in ids if int(doc["frag"].get(x, 0)) > 0], "querer": [x for x in ids if pode_receber(doc, x, liga) and nivel(doc, x) < NIVEL_MAX]}
+
+
+def propor_troca(doc: dict, da: str, quer: str, clan_id: str, tid: str, liga: int, agora_iso: str) -> dict:
+    """Abre a proposta. A carta oferecida sai das repetidas e fica guardada nela até alguém aceitar, a pessoa cancelar ou o prazo acabar."""
+    if doc.get("troca"):
+        raise ErroSetup("Você já tem uma proposta aberta. Cancele a atual para fazer outra.")
+    if not info(da) or not info(quer):
+        raise ErroSetup("Carta desconhecida.")
+    if da == quer:
+        raise ErroSetup("Escolha duas cartas diferentes.")
+    if int(doc["frag"].get(da, 0)) < 1:
+        raise ErroSetup("Você não tem carta repetida desta para trocar.")
+    if not pode_receber(doc, quer, liga):
+        raise ErroSetup("Esta carta abre em uma liga mais alta.")
+    if nivel(doc, quer) >= NIVEL_MAX:
+        raise ErroSetup("Sua carta já está no nível máximo.")
+    doc["frag"][da] = int(doc["frag"][da]) - 1
+    doc["troca"] = {"id": tid, "da": da, "quer": quer, "cla": clan_id, "desde": agora_iso}
+    _registrar(doc, "troca_proposta", agora_iso, setup=da, quer=quer)
+    return dict(doc["troca"])
+
+
+def cancelar_troca(doc: dict) -> bool:
+    """Fecha a proposta e devolve a carta guardada."""
+    t = doc.get("troca")
+    if not t:
+        return False
+    doc["frag"][t["da"]] = int(doc["frag"].get(t["da"], 0)) + 1
+    doc["troca"] = None
+    return True
+
+
+def vencer_troca(doc: dict, agora_iso: str) -> bool:
+    """Passou do prazo: a carta volta."""
+    t = doc.get("troca")
+    return bool(t) and _horas_desde(t["desde"], agora_iso) >= TROCA_HORAS and cancelar_troca(doc)
+
+
+def aceitar_troca(dono: dict, eu: dict, tid: str, clan_id: str, liga_eu: int, agora_iso: str) -> dict:
+    """Fecha a troca: `eu` dá a carta pedida e leva a oferecida. Altera os dois documentos."""
+    t = dono.get("troca")
+    if not t or t["id"] != tid or t["cla"] != clan_id:
+        raise ErroSetup("Esta proposta não existe mais.")
+    if int(eu["frag"].get(t["quer"], 0)) < 1:
+        raise ErroSetup("Você não tem carta repetida desta para trocar.")
+    if not pode_receber(eu, t["da"], liga_eu):
+        raise ErroSetup("A carta oferecida abre em uma liga mais alta que a sua.")
+    dono["troca"] = None
+    eu["frag"][t["quer"]] = int(eu["frag"][t["quer"]]) - 1
+    r = {"dei": t["quer"], "recebi": t["da"], "liberou": _receber(eu, t["da"], agora_iso), "liberou_dono": _receber(dono, t["quer"], agora_iso)}
+    _registrar(dono, "trocou", agora_iso, setup=t["da"], por=t["quer"])
+    _registrar(eu, "trocou", agora_iso, setup=t["quer"], por=t["da"])
+    return r
 
 
 def _salvar_deck_ativo(doc: dict) -> None:

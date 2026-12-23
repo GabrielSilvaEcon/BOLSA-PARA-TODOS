@@ -16,10 +16,17 @@ PRESENTE_ID = "setup_classico"        # o setup de boas-vindas: o mais simples, 
 PRESENTE_REF = "presente:inicial"
 
 
+def _em_dia(bruto) -> dict:
+    """A coleção conferida, com a proposta de troca vencida já desfeita (a carta aparece de volta na hora, sem depender de tarefa agendada)."""
+    doc = SU.normalizar(bruto)
+    SU.vencer_troca(doc, CD._agora_iso())
+    return doc
+
+
 def ler(email: str) -> dict:
     """Leitura para MOSTRAR (telas, setups equipados): se o banco falhar devolve uma coleção vazia, para a tela não quebrar. NUNCA use para gravar de volta."""
     try:
-        return SU.normalizar(banco.sis_estado_ler(email, CH_COLECAO))
+        return _em_dia(banco.sis_estado_ler(email, CH_COLECAO))
     except Exception:
         return SU.colecao_vazia()
 
@@ -27,7 +34,7 @@ def ler(email: str) -> dict:
 def ler_para_gravar(email: str) -> dict:
     """Leitura de quem vai gravar de volta (ler, mudar, gravar): se o banco falhar, LEVANTA o erro em vez de devolver uma coleção vazia. Antes, uma falha passageira
     de leitura fazia a gravação seguinte trocar TODO o histórico (conquistas, setups em uso e estatísticas) por só a última partida."""
-    return SU.normalizar(banco.sis_estado_ler(email, CH_COLECAO))
+    return _em_dia(banco.sis_estado_ler(email, CH_COLECAO))
 
 
 def gravar(email: str, doc: dict) -> None:
@@ -233,6 +240,79 @@ def doar_cla(clan_id: str, email: str, para: str, pedido_id: str) -> dict:
         except Exception as e:
             banco.registrar_erro("setups.doacao_aviso", e)
     return {**pedidos_cla(clan_id, email), "doacao": r}
+
+
+# ------------------------------------------------------------------ troca de cartas no clã
+def _carta_troca(sid: str, doc: dict) -> dict:
+    s = SU.info(sid) or {}
+    return {**s, "nivel": SU.nivel(doc, sid), "nivel_max": SU.NIVEL_MAX, "tenho": int(doc["frag"].get(sid, 0)), "dono": SU.tem(doc, sid)}
+
+
+def trocas_cla(clan_id: str, email: str) -> dict:
+    """As propostas abertas do clã (uma por membro, no máximo), com as duas cartas e se eu posso aceitar."""
+    _membro_cla(clan_id, email)
+    meu, lg = ler(email), liga(email)
+    emails = [r["email"] for r in banco._selecionar("clan_members", {"clan_id": clan_id, "ativo": 1}, ["email"], limite=50)]
+    out = []
+    for e in emails:
+        t = (meu if e == email else ler(e)).get("troca")
+        if not t or t["cla"] != clan_id:
+            continue
+        motivo = None if e == email else "Você não tem esta carta repetida" if int(meu["frag"].get(t["quer"], 0)) < 1 else \
+            None if SU.pode_receber(meu, t["da"], lg) else "A carta oferecida abre em uma liga mais alta"
+        out.append({"id": t["id"], "de": e, "meu": e == email, "desde": t["desde"], "da": _carta_troca(t["da"], meu), "quer": _carta_troca(t["quer"], meu),
+                    "posso": e != email and motivo is None, "motivo": motivo})
+    return {"trocas": sorted(out, key=lambda x: x["desde"]), "horas": SU.TROCA_HORAS}
+
+
+def opcoes_troca(clan_id: str, email: str) -> dict:
+    """Para o pop-up "Trocar carta": o que eu posso dar, o que posso querer e a minha proposta aberta, se houver."""
+    _membro_cla(clan_id, email)
+    doc = ler(email)
+    o = SU.opcoes_troca(doc, liga(email))
+    return {"dar": [_carta_troca(x, doc) for x in o["dar"]], "querer": [_carta_troca(x, doc) for x in o["querer"]], "aberta": doc.get("troca"), "horas": SU.TROCA_HORAS}
+
+
+def propor_troca(clan_id: str, email: str, da: str, quer: str) -> dict:
+    import uuid
+    _membro_cla(clan_id, email)
+    with _TRAVA_DOACAO:
+        doc = ler_para_gravar(email)
+        SU.propor_troca(doc, da, quer, clan_id, uuid.uuid4().hex, liga(email), CD._agora_iso())
+        gravar(email, doc)
+    return trocas_cla(clan_id, email)
+
+
+def cancelar_troca(clan_id: str, email: str) -> dict:
+    with _TRAVA_DOACAO:
+        doc = ler_para_gravar(email)
+        if SU.cancelar_troca(doc):
+            gravar(email, doc)
+    return trocas_cla(clan_id, email)
+
+
+def aceitar_troca(clan_id: str, email: str, de: str, tid: str) -> dict:
+    """Grava primeiro quem propôs: a proposta some antes de tudo, então repetir o pedido nunca entrega a carta duas vezes."""
+    if de == email:
+        raise SU.ErroSetup("Esta proposta é sua.")
+    _membro_cla(clan_id, email)
+    _membro_cla(clan_id, de)
+    with _TRAVA_DOACAO:
+        dono, eu = ler_para_gravar(de), ler_para_gravar(email)
+        r = SU.aceitar_troca(dono, eu, tid, clan_id, liga(email), CD._agora_iso())
+        gravar(de, dono)
+        gravar(email, eu)
+    nome = lambda sid: (SU.info(sid) or {}).get("nome", sid)
+    if r["liberou"]:
+        _avisar_liberado(email, r["recebi"])
+    if r["liberou_dono"]:
+        _avisar_liberado(de, r["dei"])
+    try:
+        banco.sis_notif_inserir(de, {"dedup": f"troca|{tid}", "categoria": "sistema", "importancia": "media", "titulo": "🔄 TROCA FEITA!",
+                                     "texto": f"Você deu {nome(r['recebi'])} e recebeu {nome(r['dei'])}.", "origem": "cla", "pagina": "colecao"})
+    except Exception as e:
+        banco.registrar_erro("setups.troca_aviso", e)
+    return {**trocas_cla(clan_id, email), "troca": {"dei": _carta_troca(r["dei"], eu), "recebi": _carta_troca(r["recebi"], eu), "liberou": r["liberou"]}}
 
 
 def presente_inicial(email: str) -> dict | None:

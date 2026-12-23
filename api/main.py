@@ -2696,6 +2696,55 @@ def clas_doar(clan_id: str, b: DoarFrag, q: Quem = Depends(quem)) -> dict:
         raise HTTPException(400, str(e))
 
 
+def _troca(fn, *a) -> dict:
+    import setups as SU
+    try:
+        return fn(*a)
+    except SU.ErroSetup as e:
+        raise HTTPException(400, str(e))
+
+
+class ProporTroca(BaseModel):
+    da: str
+    quer: str
+
+
+class AceitarTroca(BaseModel):
+    de: str
+    troca: str
+
+
+@app.get("/clas/{clan_id}/trocas")
+def clas_trocas(clan_id: str, q: Quem = Depends(quem)) -> dict:
+    """Propostas de troca de cartas abertas no clã (aparecem no meio do bate-papo)."""
+    import setups_dados as SD
+    return _troca(SD.trocas_cla, clan_id, q.email)
+
+
+@app.get("/clas/{clan_id}/trocas/opcoes")
+def clas_trocas_opcoes(clan_id: str, q: Quem = Depends(quem)) -> dict:
+    import setups_dados as SD
+    return _troca(SD.opcoes_troca, clan_id, q.email)
+
+
+@app.post("/clas/{clan_id}/trocas")
+def clas_trocas_propor(clan_id: str, b: ProporTroca, q: Quem = Depends(quem)) -> dict:
+    import setups_dados as SD
+    return _troca(SD.propor_troca, clan_id, q.email, b.da, b.quer)
+
+
+@app.post("/clas/{clan_id}/trocas/cancelar")
+def clas_trocas_cancelar(clan_id: str, q: Quem = Depends(quem)) -> dict:
+    import setups_dados as SD
+    return _troca(SD.cancelar_troca, clan_id, q.email)
+
+
+@app.post("/clas/{clan_id}/trocas/aceitar")
+def clas_trocas_aceitar(clan_id: str, b: AceitarTroca, q: Quem = Depends(quem)) -> dict:
+    import setups_dados as SD
+    return _troca(SD.aceitar_troca, clan_id, q.email, b.de, b.troca)
+
+
 # ------------------------------------------------------------------ Ticker Battle: duelo contra o sistema (mesmas regras de battle.py)
 # O duelo fica no banco com as cartas CONGELADAS no início (como no app antigo, onde ficava na sessão). O app só manda "qual carta" e
 # "qual indicador"; o servidor escolhe a adversária (regra fixa e pública), compara os valores reais e guarda o histórico.
