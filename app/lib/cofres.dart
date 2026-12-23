@@ -36,6 +36,9 @@ Future<Set<String>> videosDeCofre() async {
 
 String arteCofre(String? raridade) => 'assets/cofre/${const {'diario', 'comum', 'raro', 'epico', 'lendario'}.contains(raridade) ? raridade : 'comum'}.webp';
 
+/// Altura do vídeo (em lados do cofre) quando o enquadramento é mais aberto: assim o cofre aparece do mesmo tamanho em todos.
+const _alturaVideo = {'raro': 2.14};
+
 /// Cor do aro de cada raridade (o diário é dourado).
 const coresCofre = {
   'comum': Color(0xFFB8C4D6),
@@ -528,23 +531,6 @@ class _AberturaCofreState extends State<AberturaCofre> with TickerProviderStateM
                   child: CustomPaint(painter: _Raios(cor: _cor, giro: _giro.value * 2 * math.pi, centro: Offset(tela.width / 2, tela.height * 0.42))),
                 ),
               ),
-            Positioned(
-              top: tela.height * 0.12,
-              left: 16,
-              right: 16,
-              child: Column(children: [
-                FittedBox(
-                  child: Text(premio > 0 ? '${nomeCofre(_r?['rotulo'] ?? widget.nome)} aberto!' : 'Abrindo ${widget.nome.toLowerCase().startsWith('cofre') ? widget.nome : 'cofre'}…',
-                      key: const Key('cofre_titulo'),
-                      style: const TextStyle(fontFamily: 'Baloo2', fontSize: 30, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Colors.black, blurRadius: 8)])),
-                ),
-                const SizedBox(height: 10),
-                // a senha: 3 números rolando até travar
-                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  for (var i = 0; i < 3; i++) _digito(i, esperando, trava),
-                ]),
-              ]),
-            ),
             // o cofre
             Positioned(
               top: tela.height * 0.42 - lado / 2,
@@ -559,7 +545,7 @@ class _AberturaCofreState extends State<AberturaCofre> with TickerProviderStateM
                       if (_video && !esperando)
                         OverflowBox(
                           maxWidth: lado * 1.35,
-                          maxHeight: lado * 1.8,
+                          maxHeight: lado * (_alturaVideo[widget.raridade] ?? 1.8),
                           // as bordas do vídeo somem num degradê: o fundo escuro dele se mistura com o da tela
                           child: ShaderMask(
                             blendMode: BlendMode.dstIn,
@@ -579,6 +565,24 @@ class _AberturaCofreState extends State<AberturaCofre> with TickerProviderStateM
                   ),
                 ),
               ),
+            ),
+            // o título e a senha ficam na frente: o fundo do vídeo não pode escurecê-los
+            Positioned(
+              top: tela.height * 0.12,
+              left: 16,
+              right: 16,
+              child: Column(children: [
+                FittedBox(
+                  child: Text(premio > 0 ? '${nomeCofre(_r?['rotulo'] ?? widget.nome)} aberto!' : 'Abrindo ${widget.nome.toLowerCase().startsWith('cofre') ? widget.nome : 'cofre'}…',
+                      key: const Key('cofre_titulo'),
+                      style: const TextStyle(fontFamily: 'Baloo2', fontSize: 30, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Colors.black, blurRadius: 8)])),
+                ),
+                const SizedBox(height: 10),
+                // a senha: 3 números rolando até travar
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  for (var i = 0; i < 3; i++) _digito(i, esperando, trava),
+                ]),
+              ]),
             ),
             // moedas explodindo para fora da porta
             if (abre > 0 && premio < 1 && !_video)
