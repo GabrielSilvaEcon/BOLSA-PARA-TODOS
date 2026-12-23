@@ -33,7 +33,7 @@ import 'escola/escola.dart';
 /// Tela inicial (a "capa" do jogo), igual à arte de referência, sem rolagem:
 ///   1. placa do jogador (escudo, nome e divisão) e quadro com o saldo da Carteira em T$
 ///   2. o urso do joinha e a placa do Desafio do dia (contagem e se você já jogou)
-///   3. os botões grandes do Trade Battle e do Ticker Battle
+///   3. o botão grande do Trade Battle
 ///   4. lista (Cenário, Torneio, Carteira, Missões, Loja), a liga no centro (escudo com louros, faixa da divisão, troféus e barra)
 ///      e, à direita, Mercado em Alta/Baixa e a melhor nota do Desafio
 /// Dados: `GET /eu` e `GET /home` (indicadores, missões, cenário, desafio, troféus, torneio e pedidos de amizade).

@@ -5,7 +5,7 @@ import 'api.dart';
 import 'aprender.dart' show FundoCidade;
 import 'arte_cartao.dart';
 
-/// Atalhos "Mais da sua carteira": o extrato de operações e as conquistas da carteira virtual (as mesmas do app antigo).
+/// O extrato de operações da carteira virtual.
 const _lilas = Color(0xFFD4E2F7);
 const _verde = Color(0xFF26D07C);
 const _vermelho = Color(0xFFFF5A7A);
@@ -165,118 +165,6 @@ class _HistoricoCarteiraTelaState extends State<HistoricoCarteiraTela> {
                       if (res is num) Text('${res >= 0 ? '+' : ''}T\$ ${_n(res, 2)}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: res >= 0 ? _verde : _vermelho)),
                     ]),
                 ]),
-              );
-            }),
-          ),
-      ];
-    });
-  }
-}
-
-/// Conquistas da carteira: as desbloqueadas (com a data) e as que faltam (apagadas, com a recompensa).
-class ConquistasCarteiraTela extends StatefulWidget {
-  const ConquistasCarteiraTela({super.key, required this.api});
-  final Api api;
-
-  @override
-  State<ConquistasCarteiraTela> createState() => _ConquistasCarteiraTelaState();
-}
-
-class _ConquistasCarteiraTelaState extends State<ConquistasCarteiraTela> {
-  Map<String, dynamic>? _d;
-  String? _erro;
-
-  @override
-  void initState() {
-    super.initState();
-    _carregar();
-  }
-
-  Future<void> _carregar() async {
-    try {
-      final r = await widget.api.get('/carteira/conquistas');
-      if (mounted) setState(() => _d = r);
-    } catch (e) {
-      if (mounted) setState(() => _erro = e.toString());
-    }
-  }
-
-  Color _cor(Object? h) {
-    final s = '${h ?? ''}'.replaceFirst('#', '');
-    final v = s.length == 6 ? int.tryParse(s, radix: 16) : null;
-    return v == null ? _ouro : Color(0xFF000000 | v);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final itens = ((_d?['itens'] as List?) ?? const []).cast<Map>();
-    return _base(context, 'Conquistas da carteira', _d == null ? null : const SizedBox(), _erro, _carregar, () {
-      final ok = (_d?['ok'] as num?)?.toInt() ?? 0, total = (_d?['total'] as num?)?.toInt() ?? 0;
-      return [
-        Entrada(
-          ordem: 0,
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: _ouro, width: 2),
-              gradient: const LinearGradient(colors: [Color(0xFF6B3A12), Color(0xFF102046)]),
-              image: arteCartao('loja', opacidade: 0.4),
-            ),
-            child: Row(children: [
-              const Text('🏅', style: TextStyle(fontSize: 40)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('$ok de $total conquistas', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white)),
-                  const SizedBox(height: 6),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(999),
-                    child: LinearProgressIndicator(value: total == 0 ? 0 : ok / total, minHeight: 9, backgroundColor: const Color(0x55082450), color: _ouro),
-                  ),
-                ]),
-              ),
-            ]),
-          ),
-        ),
-        const SizedBox(height: 12),
-        for (final (i, c) in itens.indexed)
-          Entrada(
-            ordem: 1 + i,
-            child: Builder(builder: (ctx) {
-              final feita = c['desbloqueada_em'] != null;
-              final cor = _cor(c['cor']);
-              final tc = ((c['recompensa'] as Map?)?['tc']);
-              return Opacity(
-                opacity: feita ? 1 : 0.6,
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: feita ? cor : const Color(0xFF4F88E6), width: feita ? 2 : 1.2),
-                    gradient: LinearGradient(colors: [Color.lerp(cor, const Color(0xFF0B2C5E), feita ? 0.5 : 0.8)!, const Color(0xEE082450)]),
-                    boxShadow: [if (feita) BoxShadow(color: cor.withValues(alpha: 0.4), blurRadius: 12)],
-                  ),
-                  child: Row(children: [
-                    Container(
-                      width: 52,
-                      height: 52,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: cor.withValues(alpha: 0.25), border: Border.all(color: feita ? cor : Colors.white24, width: 2)),
-                      child: feita ? Text('${c['emblema'] ?? '🏅'}', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 26)) : const Icon(Icons.lock_rounded, color: Colors.white54),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text('${c['nome']}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white)),
-                        Text('${c['descricao']}', style: const TextStyle(fontSize: 12, color: _lilas)),
-                        if (feita) Text('Desbloqueada em ${_data(c['desbloqueada_em'])}', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: cor)),
-                      ]),
-                    ),
-                    if (tc is num && tc > 0) Text('+$tc TC', style: const TextStyle(fontWeight: FontWeight.w900, color: _ouro)),
-                  ]),
-                ),
               );
             }),
           ),

@@ -14,41 +14,18 @@ import 'perfil_pecas.dart' show TextoOuro, rubik;
 import 'ranking.dart' show RankingTela;
 import 'partida.dart' show PartidaTela;
 import 'procurar.dart' show setupsProntos;
-import 'ticker.dart';
-import 'ticker_online.dart';
-
-/// Ticker Battle precisa de baralho, e quem nunca abriu o Baú Iniciante não tem carta nenhuma (INICIAL = ()).
-/// Só a aba do jogo abria o tutorial, então desafiar daqui morria num "Escolha pelo menos 3 cartas" sem saída:
-/// as cartas vêm justamente do baú. Abre o tutorial antes, como a aba do jogo faz.
-Future<void> _garantirBaralho(NavigatorState nav, Api api, String jogo) async {
-  if (jogo != 'ticker') return;
-  try {
-    final c = await api.get('/ticker/central');
-    if (c['tutorial_pendente'] == true && nav.mounted) {
-      await nav.push(MaterialPageRoute(builder: (_) => TutorialBattleTela(api: api)));
-    }
-  } catch (_) {
-    // servidor sem resposta: segue e deixa o desafio falhar com a mensagem dele
-  }
-}
 
 /// Desafio PvP direto a um amigo, de qualquer tela (ex.: Revanche no fim da partida): abre a espera "VS" e, se ele aceitar,
-/// a partida (Trade Battle na mesa, Ticker Battle no duelo online).
-Future<void> desafiarAmigo(BuildContext context, Api api, Map amigo, String jogo, {Object? euImg}) async {
+/// a partida.
+Future<void> desafiarAmigo(BuildContext context, Api api, Map amigo, {Object? euImg}) async {
   final nav = Navigator.of(context, rootNavigator: true);
   final msg = ScaffoldMessenger.maybeOf(context);
-  await _garantirBaralho(nav, api, jogo);
-  if (!nav.mounted) return;
-  String? corrida;
-  if (jogo == 'trade') {
-    if (!await setupsProntos(nav.context, api) || !nav.mounted) return;
-    corrida = await escolherModoX1(nav.context);
-    if (corrida == null) return;
-  }
-  if (!nav.mounted) return;
-  final r = await nav.push<Map>(MaterialPageRoute(builder: (_) => _Desafiando(api: api, amigo: amigo, jogo: jogo, euImg: euImg, corrida: corrida)));
+  if (!await setupsProntos(nav.context, api) || !nav.mounted) return;
+  final corrida = await escolherModoX1(nav.context);
+  if (corrida == null || !nav.mounted) return;
+  final r = await nav.push<Map>(MaterialPageRoute(builder: (_) => _Desafiando(api: api, amigo: amigo, euImg: euImg, corrida: corrida)));
   if (r != null && r['estado'] == 'aceito' && r['id'] != null) {
-    await nav.push(MaterialPageRoute(builder: (_) => r['jogo'] == 'trade' ? PartidaTela(api: api, salaId: '${r['id']}') : PartidaOnlineTela(api: api, pid: '${r['id']}')));
+    await nav.push(MaterialPageRoute(builder: (_) => PartidaTela(api: api, salaId: '${r['id']}')));
   } else if (r != null && r['msg'] != null) {
     msg?.showSnackBar(SnackBar(content: Text('${r['msg']}')));
   }
@@ -110,15 +87,15 @@ class _SocialTelaState extends State<SocialTela> {
   }
 
   Future<void> _aceitarDesafio(Map c) async {
-    if (c['jogo'] == 'trade' && (!await setupsProntos(context, widget.api) || !mounted)) return;
+    if (!await setupsProntos(context, widget.api) || !mounted) return;
     final r = await _post('/social/convite/entrar', {'h': c['h']});
     if (r == null || r['id'] == null || !mounted) return;
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => r['jogo'] == 'trade' ? PartidaTela(api: widget.api, salaId: '${r['id']}') : PartidaOnlineTela(api: widget.api, pid: '${r['id']}')));
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PartidaTela(api: widget.api, salaId: '${r['id']}')));
     if (mounted) _carregar();
   }
 
   Future<void> _desafiar(Map a) async {
-    await desafiarAmigo(context, widget.api, a, 'trade', euImg: (_d?['eu'] as Map?)?['avatar_img']);
+    await desafiarAmigo(context, widget.api, a, euImg: (_d?['eu'] as Map?)?['avatar_img']);
     if (mounted) _carregar();
   }
 
@@ -232,13 +209,13 @@ class _SocialTelaState extends State<SocialTela> {
 
   // ---- lista
   Widget _amigos(double u) {
-    final amigos = _lista('amigos'), convites = _lista('convites'), recebidos = _lista('recebidos'), enviados = _lista('enviados');
+    final amigos = _lista('amigos'), convites = _lista('convites').where((c) => c['jogo'] == 'trade').toList(), recebidos = _lista('recebidos'), enviados = _lista('enviados');
     final hoje = amigos.where((a) => a['atividade'] == 'hoje').toList(), outros = amigos.where((a) => a['atividade'] != 'hoje').toList();
     final soAqui = convites.isEmpty && recebidos.isEmpty; // sem nada em cima, a primeira seção encosta nas abas
     final itens = <Widget>[
       if (!soAqui) SizedBox(height: 66 * u),
       if (_d == null && _erro != null) RecadoCla(u: u, texto: _erro, aoTentar: _carregar) else if (_d == null) RecadoCla(u: u),
-      for (final c in convites) _cartao(u, c, '${c['nome']} te desafiou!', '${c['jogo_nome'] ?? 'Trade Battle'}', aceso: true, fim: _simNao(u, c, () => _post('/social/convite/recusar', {'h': c['h']}), () => _aceitarDesafio(c))),
+      for (final c in convites) _cartao(u, c, '${c['nome']} te desafiou!', 'Trade Battle X1', aceso: true, fim: _simNao(u, c, () => _post('/social/convite/recusar', {'h': c['h']}), () => _aceitarDesafio(c))),
       for (final r in recebidos)
         _cartao(u, r, '${r['nome']}', 'quer ser seu amigo',
             fim: _simNao(u, r, () => _post('/social/responder', {'h': r['h'], 'aceitar': false}), () => _post('/social/responder', {'h': r['h'], 'aceitar': true}, ok: 'Agora vocês são amigos!'))),
@@ -507,14 +484,13 @@ class _BuscaState extends State<_Busca> {
 /// Quem desafia espera aqui: os dois avatares frente a frente, o relógio de 3 minutos e o botão Cancelar. Quando o amigo aceita, a tela
 /// fecha e a partida abre direto; se ele recusar ou o tempo acabar, volta com o aviso.
 class _Desafiando extends StatefulWidget {
-  const _Desafiando({required this.api, required this.amigo, required this.jogo, this.euImg, this.corrida});
+  const _Desafiando({required this.api, required this.amigo, required this.corrida, this.euImg});
   final Api api;
 
-  /// Só no Trade Battle: 'rapida' ou 'vivo'.
-  final String? corrida;
+  /// 'rapida' ou 'vivo'.
+  final String corrida;
   final Object? euImg;
   final Map amigo;
-  final String jogo;
 
   @override
   State<_Desafiando> createState() => _DesafiandoState();
@@ -541,7 +517,7 @@ class _DesafiandoState extends State<_Desafiando> with SingleTickerProviderState
 
   Future<void> _comecar() async {
     try {
-      await widget.api.post('/social/desafiar', {'h': widget.amigo['h'], 'jogo': widget.jogo, if (widget.corrida != null) 'corrida': widget.corrida});
+      await widget.api.post('/social/desafiar', {'h': widget.amigo['h'], 'jogo': 'trade', 'corrida': widget.corrida});
     } catch (e) {
       if (mounted) setState(() => _erro = e.toString());
       return;
@@ -577,8 +553,7 @@ class _DesafiandoState extends State<_Desafiando> with SingleTickerProviderState
 
   @override
   Widget build(BuildContext context) {
-    final nomeJogo = widget.jogo == 'trade' ? 'Trade Battle' : 'Ticker Battle';
-    final cor = widget.jogo == 'trade' ? _verde : const Color(0xFF4B7DFF);
+    const cor = _verde;
     Widget lado(Object? img, String nome) => Column(mainAxisSize: MainAxisSize.min, children: [
           Container(
             width: 104,
@@ -617,7 +592,7 @@ class _DesafiandoState extends State<_Desafiando> with SingleTickerProviderState
                         FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Voltar')),
                       ])
                     : Column(mainAxisSize: MainAxisSize.min, children: [
-                        Text('DESAFIO · ${nomeJogo.toUpperCase()}', style: TextStyle(fontSize: 15, letterSpacing: 2, fontWeight: FontWeight.w900, color: cor)),
+                        Text('DESAFIO X1', style: TextStyle(fontSize: 15, letterSpacing: 2, fontWeight: FontWeight.w900, color: cor)),
                         const SizedBox(height: 26),
                         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                           lado(widget.euImg, 'Você'),

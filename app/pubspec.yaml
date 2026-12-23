@@ -91,7 +91,6 @@ flutter:
     - assets/abertura.webp
     - assets/abertura_movimento.webp
     - assets/logo_th.webp
-    - assets/fundo_login.webp
     - assets/fundo_app.webp
     - assets/cenario_brasil.webp
     - assets/home/
@@ -105,7 +104,6 @@ flutter:
     - assets/personagem/
     - assets/perfil/
     - assets/jogos/
-    - assets/ticker/
     - assets/mercado/
     - assets/cartas/
     - assets/loja/
