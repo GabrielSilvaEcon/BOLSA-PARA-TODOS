@@ -53,6 +53,7 @@ for _d in (
     _m("lt_wyckoff_acumulacao", "4", "b3_breakout"),
     _m("lt_price_action", "1", "b3_price_action"),
     _m("lt_price_action", "5", "b3_simuladores"),
+    _m("l_tec", "1 2", "b3_analise_tecnica"),
     _m("lt_stop", "1", "b3_stop_loss", "b3_tipos_ofertas"),
     # Criptomoedas
     _m("lk_bitcoin", "1", "blockstream_oferta", "bitcoin_halving"),

@@ -53,7 +53,6 @@ class _CarteiraTelaState extends State<CarteiraTela> {
   @override
   void initState() {
     super.initState();
-    Tour.evento('tela_carteira');
     _carregar();
   }
 
@@ -73,8 +72,9 @@ class _CarteiraTelaState extends State<CarteiraTela> {
     }).catchError((_) {}); // sem o /eu a tela só fica sem avatar e nível
     try {
       final r = await widget.api.get('/carteira');
-      setState(() => _cart = r);
+      if (mounted) setState(() => _cart = r);
     } catch (e) {
+      if (!mounted) return;
       setState(() => _erro = 'Não consegui carregar a sua carteira agora.');
     } finally {
       if (mounted) setState(() => _carregando = false);

@@ -256,7 +256,7 @@ LICOES_MAIS = [
              opcoes=["taxa de desconto e crescimento na perpetuidade", "cor do site", "número de funcionários", "horário do pregão"], correta=0,
              explicacao="Por isso se testam vários cenários, e não apenas um."),
     ]),
-    dict(id="l_tec", unidade="u_analise", titulo="Análise técnica", icone="📉", icone_svg="grafico", aula="tec_1", exercicios=[
+    dict(id="l_tec", unidade="ut_grafico", titulo="Análise técnica", icone="📉", icone_svg="grafico", aula="tec_1", exercicios=[
         dict(tipo="escolha", pergunta="A análise técnica estuda...",
              opcoes=["o gráfico de preços e volumes", "somente o balanço", "somente a opinião de amigos", "o salário dos diretores"], correta=0,
              explicacao="Ela observa o que o preço e o volume vêm fazendo."),

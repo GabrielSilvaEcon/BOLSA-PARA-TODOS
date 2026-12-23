@@ -15,9 +15,8 @@ import 'home.dart';
 import 'tour.dart';
 import 'loja.dart';
 import 'perfil.dart';
-import 'mercado.dart';
 import 'ranking.dart';
-import 'mercado_area.dart';
+import 'carteira.dart';
 import 'som.dart';
 import 'versao.dart';
 
@@ -29,7 +28,7 @@ const _itens = <(String, String, IconData)>[
   ('Ranking', 'assets/nav/ranking.webp', Icons.emoji_events_outlined),
   ('Loja', 'assets/nav/loja.webp', Icons.shopping_cart_outlined),
   ('Minha Mesa', 'assets/home2/liga.webp', Icons.style_outlined),
-  ('Mercado', 'assets/home2/carteira.webp', Icons.account_balance_wallet_outlined),
+  ('Carteira', 'assets/home2/carteira.webp', Icons.account_balance_wallet_outlined),
 ];
 
 /// Pedido de troca de aba vindo de dentro de uma tela (ex.: "Jogar agora" da Home abre a aba Jogos).
@@ -38,14 +37,8 @@ final abaPedida = ValueNotifier<int?>(null);
 /// Uma tela com cabeçalho próprio (Carteira) pede para abrir o Meu Perfil: some 1.
 final perfilPedido = ValueNotifier<int>(0);
 
-/// Abre a aba [i] (0 Início, 1 Análise antiga (use abrirMercado), 6 Mercado (Carteira + Análise), 2 Aprender, 3 Ranking, 4 Loja, 5 Minha Mesa).
+/// Abre a aba [i] (0 Início, 2 Aprender, 3 Ranking, 4 Loja, 5 Minha Mesa, 6 Carteira). A 1 não existe mais.
 void abrirAba(int i) => abaPedida.value = i;
-
-/// Abre a área Mercado na sub-aba [sub] (0 Carteira, 1 Análise).
-void abrirMercado(int sub) {
-  mercadoSubAba.value = sub;
-  abaPedida.value = 6;
-}
 
 /// Partida aberta: o cabeçalho e a barra de baixo somem para o gráfico usar a tela inteira (a mesa tem o próprio botão de voltar).
 /// Conta as partidas abertas (trocar "Jogar de novo" abre uma e fecha a outra), para não piscar o cabeçalho no meio.
@@ -70,21 +63,23 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
 
   /// Quantas telas estão empilhadas na aba Início: na tela inicial (só 1), o cabeçalho some e a arte vai de ponta a ponta.
   late final _pilhaInicio = _Pilha(_redesenhar);
-  late final _pilhaMercado = _Pilha(_redesenhar);
+  late final _pilhaCarteira = _Pilha(_redesenhar);
   late final _pilhaRanking = _Pilha(_redesenhar);
   late final _pilhaAprender = _Pilha(_redesenhar);
   late final _pilhaMesa = _Pilha(_redesenhar);
   bool get _homeInicial => _aba == 0 && _pilhaInicio.n <= 1;
 
-  /// Telas com cabeçalho próprio: a Home, o Ranking, o Aprender, a Minha Mesa, a Carteira (aba Mercado, na sub-aba Carteira) e as telas Gráfico e Treino.
-  bool get _semCabecalho => _homeInicial || (_aba == 5 && (_pilhaMesa.n <= 1 || _pilhaMesa.frente == rotaTelaCheia)) || (_aba == 3 && _pilhaRanking.n <= 1) || (_aba == 2 && (_pilhaAprender.n <= 1 || _pilhaAprender.frente == rotaTelaCheia)) || (_aba == 6 && (_pilhaMercado.n <= 1 ? mercadoNaCarteira.value : _pilhaMercado.frente == rotaTelaCheia));
+  /// Telas com cabeçalho próprio: a primeira de cada aba (menos a Loja) e, em qualquer aba, as telas Gráfico e Treino Gráfico.
+  bool get _semCabecalho {
+    final p = switch (_aba) { 0 => _pilhaInicio, 2 => _pilhaAprender, 3 => _pilhaRanking, 5 => _pilhaMesa, 6 => _pilhaCarteira, _ => null };
+    return p != null && (p.n <= 1 || p.frente == rotaTelaCheia);
+  }
 
   @override
   void initState() {
     super.initState();
     abaPedida.addListener(_trocarPedida);
     modoJogo.addListener(_redesenhar);
-    mercadoNaCarteira.addListener(_redesenhar);
     perfilPedido.addListener(_abrirPerfil);
     conferirVersaoSempre(); // aviso de APK novo (só no app instalado)
     Tour.iniciar(widget.api); // tour guiado do primeiro acesso (só se ainda não foi feito nem pulado)
@@ -169,7 +164,6 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     _relogioLinhas?.cancel();
     abaPedida.removeListener(_trocarPedida);
     modoJogo.removeListener(_redesenhar);
-    mercadoNaCarteira.removeListener(_redesenhar);
     perfilPedido.removeListener(_abrirPerfil);
     _entrada.dispose();
     super.dispose();
@@ -188,19 +182,17 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
 
   Widget _raiz(int i) {
     if (i == 0) return HomeTela(api: widget.api);
-    if (i == 1) return MercadoTela(api: widget.api);
     if (i == 2) return AprenderTela(api: widget.api);
     if (i == 3) return RankingTela(api: widget.api);
     if (i == 4) return LojaTela(api: widget.api);
     if (i == 5) return MesaTradeTela(api: widget.api);
-    if (i == 6) return MercadoArea(api: widget.api);
+    if (i == 6) return ColoredBox(color: const Color(0xFF0A1430), child: SafeArea(bottom: false, child: CarteiraTela(api: widget.api, cabecalho: true)));
     return EmBreveTela(titulo: _itens[i].$1, icone: _itens[i].$3);
   }
 
 
   void _tocar(int i) {
     Tour.evento('aba_$i');
-    if (i == 6 && _aba != 6) mercadoSubAba.value = 0; // botão Mercado do menu abre na Carteira (a Análise abre pelo botão da Home)
     if (i == _aba) {
       _chaves[i].currentState?.popUntil((r) => r.isFirst); // tocar na aba aberta volta para o começo dela
       return;
@@ -283,7 +275,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
                         enabled: i == _aba,
                         child: Navigator(
                           key: _chaves[i],
-                          observers: [if (i == 0) _pilhaInicio, if (i == 6) _pilhaMercado, if (i == 3) _pilhaRanking, if (i == 2) _pilhaAprender, if (i == 5) _pilhaMesa],
+                          observers: [if (i == 0) _pilhaInicio, if (i == 6) _pilhaCarteira, if (i == 3) _pilhaRanking, if (i == 2) _pilhaAprender, if (i == 5) _pilhaMesa],
                           // a tela raiz da aba não desenha fundo próprio: o fundo da tela inteira aparece contínuo até atrás do menu
                           onGenerateRoute: (_) => PageRouteBuilder(pageBuilder: (c1, a1, a2) => _raiz(i)),
                         ),
@@ -302,7 +294,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     );
   }
 
-  /// Menu de baixo: Loja, Mercado (Carteira + Análise), Início, Ranking e Aprender numa barra arredondada; o item aberto fica dourado.
+  /// Menu de baixo: Loja, Carteira, Início, Ranking e Aprender numa barra arredondada; o item aberto fica dourado.
   static const _ordem = [4, 6, 0, 3, 2];
   static const _iconeNav = {0: 'assets/home3/nav_inicio.webp', 6: 'assets/home3/nav_mercado.webp', 4: 'assets/home3/nav_loja.webp', 3: 'assets/home3/nav_ranking.webp', 2: 'assets/home3/nav_aprender.webp'};
 

@@ -8,30 +8,31 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'animacoes.dart';
 import 'api.dart';
 import 'arte_cartao.dart';
+import 'ativo_mercado.dart' show logoAtivo;
 import 'compra.dart';
 import 'grafico/modelo.dart' show Vela;
 import 'grafico_analise.dart';
 import 'grafico_velas.dart' show GraficoVelas, dataVela, numBr;
-import 'mercado.dart' show logoAtivo;
-import 'tour.dart';
-import 'treino_grafico.dart';
 
 /// Nome das rotas que têm topo próprio: a navegação esconde o cabeçalho geral enquanto uma delas está na frente.
 const rotaTelaCheia = 'tela_cheia';
 
-Route<void> rotaGrafico(Api api, {required String caminho, required String codigo, String? nome, Object? logo, String moeda = 'R\$'}) => MaterialPageRoute(
-    settings: const RouteSettings(name: rotaTelaCheia), builder: (_) => GraficoTela(api: api, caminho: caminho, codigo: codigo, nome: nome, logo: logo, moeda: moeda));
+Route<void> rotaGrafico(Api api, {required String caminho, required String codigo, String? nome, Object? logo, String moeda = 'R\$', bool voltarParaOrdem = false}) => MaterialPageRoute(
+    settings: const RouteSettings(name: rotaTelaCheia), builder: (_) => GraficoTela(api: api, caminho: caminho, codigo: codigo, nome: nome, logo: logo, moeda: moeda, voltarParaOrdem: voltarParaOrdem));
 
 /// Gráfico de um ativo (ação, FII, ETF ou cripto): dado real, ferramentas de desenho e indicadores para o JOGADOR analisar.
 /// De propósito não há nota, preço justo, conclusão nem sinal de compra. As linhas ficam guardadas no aparelho.
 class GraficoTela extends StatefulWidget {
-  const GraficoTela({super.key, required this.api, required this.caminho, required this.codigo, this.nome, this.logo, this.moeda = 'R\$'});
+  const GraficoTela({super.key, required this.api, required this.caminho, required this.codigo, this.nome, this.logo, this.moeda = 'R\$', this.voltarParaOrdem = false});
   final Api api;
   final String caminho; // ex.: /mercado/acao/PETR4
   final String codigo;
   final String? nome;
   final Object? logo;
   final String moeda;
+
+  /// Aberto de dentro da compra ou da posição na Carteira: o botão de baixo volta para ela, em vez de abrir outra compra.
+  final bool voltarParaOrdem;
 
   @override
   State<GraficoTela> createState() => _GraficoTelaState();
@@ -53,7 +54,6 @@ class _GraficoTelaState extends State<GraficoTela> {
   @override
   void initState() {
     super.initState();
-    Tour.evento('tela_acao');
     _lerLinhas();
     _carregar();
   }
@@ -280,27 +280,14 @@ class _GraficoTelaState extends State<GraficoTela> {
                     // o que sobra da tela vai para o gráfico, que é o que importa aqui
                     _painel(m, (c.maxHeight / m.u - 1424).clamp(400, 760).toDouble()),
                   SizedBox(height: m(30)),
-                  Row(children: [
-                    Expanded(
-                      child: TourAlvo(
-                        id: 'graf_treinar',
-                        child: BotaoGrandeG(
-                            key: const Key('graf_treinar'),
-                            rotulo: 'TREINAR ANÁLISE',
-                            icone: Icons.track_changes_rounded,
-                            aoTocar: () => Navigator.of(context).push(rotaTreino(widget.api))),
-                      ),
-                    ),
-                    SizedBox(width: m(28)),
-                    Expanded(
-                      child: BotaoGrandeG(
-                          key: const Key('graf_simular'),
-                          rotulo: 'SIMULAR COMPRA (T\$)',
-                          icone: Icons.shopping_bag_outlined,
-                          azul: true,
-                          aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CompraTela(api: widget.api, ativoInicial: widget.codigo)))),
-                    ),
-                  ]),
+                  if (widget.voltarParaOrdem)
+                    BotaoGrandeG(key: const Key('graf_voltar'), rotulo: 'VOLTAR PARA A ORDEM', icone: Icons.arrow_back_rounded, aoTocar: () => Navigator.of(context).maybePop())
+                  else
+                    BotaoGrandeG(
+                        key: const Key('graf_simular'),
+                        rotulo: 'SIMULAR COMPRA (T\$)',
+                        icone: Icons.shopping_bag_outlined,
+                        aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => CompraTela(api: widget.api, ativoInicial: widget.codigo)))),
                   SizedBox(height: m(34)),
                   Text(
                     '${[
@@ -460,38 +447,35 @@ class _GraficoTelaState extends State<GraficoTela> {
                   alignment: Alignment.centerLeft,
                   child: Text('${dataVela(sel.t)}   Abr ${precoG(sel.o)}   Máx ${precoG(sel.h)}   Mín ${precoG(sel.l)}   Fech ${precoG(sel.c)}', style: m.tf(29, Colors.white))),
         ),
-        TourAlvo(
-          id: 'graf_desenhar',
-          child: SizedBox(
-            height: m(altoGrafico),
-            child: ok
-                ? GraficoAnalise(
-                    key: ValueKey(_p),
-                    velas: v,
-                    quadro: _quadro,
-                    ferramenta: _ferramenta,
-                    emLinha: _emLinha,
-                    medias: _ligados.contains('medias'),
-                    volume: _ligados.contains('volume'),
-                    ifr: _ligados.contains('ifr'),
-                    bollinger: _ligados.contains('bollinger'),
-                    aoTocarVela: (x) => setState(() => _vela = x),
-                    aoTerminar: _guardarLinhas,
-                  )
-                : v == null && !_falhou.contains(_p)
-                    ? const Center(child: CircularProgressIndicator(color: gOuro))
-                    : Center(
-                        child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          Text(_p == '1d' ? 'Sem negócios hoje ainda.' : 'Gráfico indisponível agora.', style: m.tf(34, gTexto)),
-                          TextButton(
-                              onPressed: () {
-                                _series.remove(_p);
-                                _trocar(_p);
-                              },
-                              child: const Text('Tentar de novo', style: TextStyle(color: gOuro))),
-                        ]),
-                      ),
-          ),
+        SizedBox(
+          height: m(altoGrafico),
+          child: ok
+              ? GraficoAnalise(
+                  key: ValueKey(_p),
+                  velas: v,
+                  quadro: _quadro,
+                  ferramenta: _ferramenta,
+                  emLinha: _emLinha,
+                  medias: _ligados.contains('medias'),
+                  volume: _ligados.contains('volume'),
+                  ifr: _ligados.contains('ifr'),
+                  bollinger: _ligados.contains('bollinger'),
+                  aoTocarVela: (x) => setState(() => _vela = x),
+                  aoTerminar: _guardarLinhas,
+                )
+              : v == null && !_falhou.contains(_p)
+                  ? const Center(child: CircularProgressIndicator(color: gOuro))
+                  : Center(
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Text(_p == '1d' ? 'Sem negócios hoje ainda.' : 'Gráfico indisponível agora.', style: m.tf(34, gTexto)),
+                        TextButton(
+                            onPressed: () {
+                              _series.remove(_p);
+                              _trocar(_p);
+                            },
+                            child: const Text('Tentar de novo', style: TextStyle(color: gOuro))),
+                      ]),
+                    ),
         ),
         SizedBox(height: m(10)),
         if (ok)

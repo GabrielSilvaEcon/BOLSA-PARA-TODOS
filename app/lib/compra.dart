@@ -1,13 +1,17 @@
-import 'navegacao.dart';
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'ativo_mercado.dart';
+import 'grafico_velas.dart';
+import 'navegacao.dart';
 
 /// Compra e venda na hora, ao preço atual (servidor: `POST /carteira/ordem`). Mesmas regras do jogo.
 class CompraTela extends StatefulWidget {
   const CompraTela({super.key, required this.api, this.ladoInicial = 'C', this.ativoInicial});
   final Api api;
-  final String? ativoInicial; // vem preenchido quando a compra é aberta pela Análise de Ativos
+  final String? ativoInicial; // vem preenchido quando a compra é aberta pelo gráfico de um ativo
   final String ladoInicial;
 
   @override
@@ -21,6 +25,9 @@ class _CompraTelaState extends State<CompraTela> {
   Map<String, dynamic>? _preco;
   String? _aviso;
   bool _ocupado = false;
+  Timer? _espera;
+  List<AtivoMercado> _achados = const []; // sugestões enquanto digita o nome ou o código
+  AtivoMercado? _merc; // o ativo da cotação, quando ele tem gráfico
 
   @override
   void initState() {
@@ -33,22 +40,63 @@ class _CompraTelaState extends State<CompraTela> {
 
   @override
   void dispose() {
+    _espera?.cancel();
     _ativo.dispose();
     _qtd.dispose();
     super.dispose();
   }
 
+  void _digitou(String t) {
+    _espera?.cancel();
+    setState(() {
+      _preco = null; // a cotação e o gráfico eram do ativo anterior
+      _merc = null;
+      _achados = const [];
+    });
+    if (t.trim().length < 2) return;
+    _espera = Timer(const Duration(milliseconds: 350), () async {
+      try {
+        final r = await AtivoMercado.buscar(widget.api, t);
+        if (mounted && _ativo.text == t) setState(() => _achados = r.take(5).toList());
+      } catch (_) {} // sem sugestões: ainda dá para digitar o código e ver o preço
+    });
+  }
+
+  /// O código digitado; se a pessoa escreveu o nome e só um ativo combina, o código dele.
+  String _codigo() {
+    final t = _ativo.text.trim().toUpperCase();
+    if (_achados.length == 1 && _achados.first.codigo != t) _ativo.text = _achados.first.codigo;
+    return _ativo.text.trim().toUpperCase();
+  }
+
+  void _escolher(AtivoMercado a) {
+    _ativo.text = a.codigo;
+    _verPreco();
+  }
+
+  Future<void> _lerGrafico(String tk) async {
+    try {
+      final a = await AtivoMercado.doCodigo(widget.api, tk);
+      if (mounted && _ativo.text.trim().toUpperCase() == tk) setState(() => _merc = a);
+    } catch (_) {} // sem gráfico: a compra continua pelo preço
+  }
+
   Future<void> _verPreco() async {
-    final tk = _ativo.text.trim().toUpperCase();
+    _espera?.cancel();
+    FocusScope.of(context).unfocus();
+    final tk = _codigo();
     if (tk.isEmpty) {
-      setState(() => _aviso = 'Digite o ativo, por exemplo PETR4.');
+      setState(() => _aviso = 'Digite o nome ou o código, por exemplo Petrobras ou PETR4.');
       return;
     }
     setState(() {
       _ocupado = true;
       _aviso = null;
       _preco = null;
+      _merc = null;
+      _achados = const [];
     });
+    _lerGrafico(tk);
     try {
       final r = await widget.api.get('/carteira/preco?ativo=${Uri.encodeQueryComponent(tk)}');
       if (mounted) setState(() => _preco = r);
@@ -60,10 +108,10 @@ class _CompraTelaState extends State<CompraTela> {
   }
 
   Future<void> _enviar() async {
-    final tk = _ativo.text.trim().toUpperCase();
+    final tk = _codigo();
     final qtd = double.tryParse(_qtd.text.trim().replaceAll(',', '.'));
     if (tk.isEmpty) {
-      setState(() => _aviso = 'Digite o ativo, por exemplo PETR4.');
+      setState(() => _aviso = 'Digite o nome ou o código, por exemplo Petrobras ou PETR4.');
       return;
     }
     if (qtd == null || qtd <= 0) {
@@ -107,6 +155,26 @@ class _CompraTelaState extends State<CompraTela> {
   Widget _botaoQtd(IconData ic, VoidCallback f) => InkWell(
         onTap: f,
         child: Container(width: 52, height: 48, decoration: _neon(), child: Icon(ic, color: Colors.white, size: 26)),
+      );
+
+  Widget _sugestao(AtivoMercado a) => InkWell(
+        key: Key('sugestao_${a.codigo}'),
+        onTap: () => _escolher(a),
+        child: Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Row(children: [
+            logoAtivo(a.logo, a.codigo, tam: 38),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(a.codigo, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white)),
+                Text(a.nome, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _lila)),
+              ]),
+            ),
+            Text(a.rotuloTipo, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _azul)),
+            const Icon(Icons.chevron_right_rounded, color: _azul),
+          ]),
+        ),
       );
 
   Widget _lado2(String id, String rot) {
@@ -176,10 +244,12 @@ class _CompraTelaState extends State<CompraTela> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('Ativo (ex.: PETR4)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _lila)),
+                      const Text('Nome ou código (ex.: Petrobras)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _lila)),
                       const SizedBox(height: 4),
                       TextField(
+                        key: const Key('compra_ativo'),
                         controller: _ativo,
+                        onChanged: _digitou,
                         textCapitalization: TextCapitalization.characters,
                         style: const TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white),
                         onSubmitted: (_) => _verPreco(),
@@ -195,6 +265,7 @@ class _CompraTelaState extends State<CompraTela> {
                     ]),
                   ),
                 ]),
+                for (final a in _achados) _sugestao(a),
                 const SizedBox(height: 14),
                 Row(children: [_lado2('C', 'Comprar'), const SizedBox(width: 10), _lado2('V', 'Vender')]),
               ]),
@@ -258,6 +329,17 @@ class _CompraTelaState extends State<CompraTela> {
                   Text(_rs((_preco!['px'] as num?) ?? 0), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF3DDC84))),
                 ]),
               ),
+            ],
+            if (_merc != null) ...[
+              const SizedBox(height: 12),
+              GraficoVelas(
+                key: ValueKey('grafico_${_merc!.codigo}'),
+                periodoInicial: '1m',
+                moeda: _merc!.moeda,
+                carregar: (per) => widget.api.get('${_merc!.caminho}/historico?periodo=$per'),
+              ),
+              const SizedBox(height: 8),
+              BotaoVerGrafico(aoTocar: () => _merc!.abrirGrafico(context, widget.api)),
             ],
             if (_aviso != null) ...[
               const SizedBox(height: 12),

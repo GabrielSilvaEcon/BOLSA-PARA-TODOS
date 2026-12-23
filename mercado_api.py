@@ -1,4 +1,4 @@
-"""Mercado no app novo: Mercado hoje, busca de ativos e a tela Gráfico (preço, variação e velas de ações, FIIs, ETFs e criptomoedas). O app NÃO analisa o ativo: quem analisa é o jogador, desenhando no gráfico; o treino corrige só trechos antigos e sem nome
+"""Ativos da Carteira no app novo: busca e a tela Gráfico (preço, variação e velas de ações, FIIs, ETFs e criptomoedas). O app NÃO analisa o ativo: quem analisa é o jogador, desenhando no gráfico; o treino corrige só trechos antigos e sem nome
 (treino_grafico.py). As funções `montar_*` são puras; `historico` e `historico_cripto` falam com as fontes (Yahoo e Binance)."""
 from __future__ import annotations
 
@@ -7,15 +7,7 @@ from datetime import datetime
 
 AVISO = "Conteúdo educativo. Não é recomendação de investimento."
 
-# Cartões da tela Mercado: (id, título, descrição, pronto no app novo?)
-TIPOS = (
-    ("acoes", "Ações", "Gráfico real para você analisar", True),
-    ("cripto", "Criptomoedas", "Gráfico real, 24 horas por dia", True),
-    ("fii", "FIIs", "Fundos imobiliários: aluguel que cai todo mês", True),
-    ("etf", "ETFs", "Uma cesta de ativos em um só código", True),
-)
-
-# FIIs da tela Mercado: (código, nome, segmento)
+# FIIs com gráfico: (código, nome, segmento)
 FIIS = (
     ("MXRF11", "Maxi Renda", "Papel (recebíveis)"), ("HGLG11", "CSHG Logística", "Galpões logísticos"),
     ("KNRI11", "Kinea Renda Imobiliária", "Híbrido (lajes e galpões)"), ("XPML11", "XP Malls", "Shoppings"),
@@ -23,7 +15,7 @@ FIIS = (
     ("BTLG11", "BTG Logística", "Galpões logísticos"), ("HGRU11", "CSHG Renda Urbana", "Renda urbana"),
     ("CPTS11", "Capitânia Securities", "Papel (recebíveis)"), ("XPLG11", "XP Log", "Galpões logísticos"),
 )
-# ETFs da tela Mercado: (código, nome, o que ele acompanha)
+# ETFs com gráfico: (código, nome, o que ele acompanha)
 ETFS = (
     ("BOVA11", "iShares Ibovespa", "Ibovespa: as maiores ações da B3"), ("IVVB11", "iShares S&P 500", "S&P 500: as 500 maiores dos EUA, em reais"),
     ("SMAL11", "iShares Small Cap", "Empresas menores da B3"), ("HASH11", "Hashdex Nasdaq Crypto", "Cesta de criptomoedas"),
@@ -46,7 +38,7 @@ def montar_fundo(tk: str, serie: list[dict]) -> dict:
             "serie": serie, "fonte": "Yahoo Finance", "aviso": AVISO}
 
 
-# Criptomoedas da tela Mercado: (id na CoinGecko, nome, símbolo). Logos em app/assets/logos/cripto/.
+# Criptomoedas com gráfico: (id na CoinGecko, nome, símbolo). Logos em app/assets/logos/cripto/.
 CRIPTOS = (
     ("bitcoin", "Bitcoin", "BTC"), ("ethereum", "Ethereum", "ETH"), ("solana", "Solana", "SOL"), ("ripple", "XRP", "XRP"),
     ("binancecoin", "BNB", "BNB"), ("cardano", "Cardano", "ADA"), ("dogecoin", "Dogecoin", "DOGE"), ("chainlink", "Chainlink", "LINK"),
@@ -63,10 +55,6 @@ def logo_cripto(simbolo: str | None):
 
 def cripto_item(gid: str, nome: str, simbolo: str) -> dict:
     return {"tipo": "cripto", "id": gid, "ticker": simbolo, "nome": nome, "setor": "Criptomoeda", "logo": logo_cripto(simbolo)}
-
-
-def criptos_populares() -> list[dict]:
-    return [cripto_item(*c) for c in CRIPTOS]
 
 
 def buscar_criptos(texto: str) -> list[dict]:

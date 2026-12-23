@@ -5,14 +5,10 @@ import mercado_api as MA
 from test_api import cli  # noqa: F401  (mesma conta de teste)
 
 def test_rotas_mercado(cli, monkeypatch):
-    import inicio_painel as IP
     import api.main as API
     API._MERC_CACHE.clear()
-    monkeypatch.setattr(IP, "mercado_hoje", lambda: [{"rotulo": "Ibovespa", "valor": "130.000", "var": 0.5}])
-    monkeypatch.setattr(API, "_ethereum_hoje", lambda: {"rotulo": "Ethereum", "valor": "R$ 20.000", "var": 1.0})
     monkeypatch.setattr(MA, "historico", lambda tk, p="1a": [{"t": "2026-11-18", "c": 29.0}, {"t": "2026-11-19", "c": 30.0}])
-    m = cli.get("/mercado").json()
-    assert m["hoje"][0]["rotulo"] == "Ibovespa" and m["populares"] and any(t["pronto"] for t in m["tipos"])
+    assert cli.get("/mercado").status_code == 404                      # a tela Análise saiu: ficam a busca e o gráfico da Carteira
     b = cli.get("/mercado/busca", params={"texto": "petro"}).json()["itens"]
     assert any(i["ticker"] == "PETR4" for i in b)
     a = cli.get("/mercado/acao/petr4").json()
@@ -42,10 +38,6 @@ def test_cripto_montar_e_rota(cli, monkeypatch):
     assert cli.get("/mercado/cripto/BTC!!").status_code == 404
     b = cli.get("/mercado/busca", params={"texto": "bit"}).json()["itens"]
     assert b[0]["tipo"] == "cripto" and b[0]["id"] == "bitcoin"
-    import inicio_painel as IP
-    monkeypatch.setattr(IP, "mercado_hoje", lambda: [])
-    m = cli.get("/mercado").json()
-    assert [t["id"] for t in m["tipos"]] == ["acoes", "cripto", "fii", "etf"] and m["criptos"][0]["id"] == "bitcoin"
 
 
 def test_velas_do_chart_ohlcv_e_limite():
@@ -74,8 +66,6 @@ def test_rotas_fundo(cli, monkeypatch):
     API._MERC_CACHE.clear()
     serie = [{"t": "2026-11-18", "o": 9.0, "h": 10.0, "l": 9.0, "c": 9.5, "v": 1}, {"t": "2026-11-19", "o": 9.5, "h": 10.0, "l": 9.0, "c": 10.0, "v": 2}]
     monkeypatch.setattr(MA, "historico", lambda tk, p="1a": serie)
-    m = cli.get("/mercado").json()
-    assert m["fiis"][0]["ticker"] == "MXRF11" and m["etfs"] and "tesouro" not in {t["id"] for t in m["tipos"]}
     assert any(i["ticker"] == "HGLG11" for i in cli.get("/mercado/busca", params={"texto": "logística"}).json()["itens"])
     f = cli.get("/mercado/fundo/mxrf11").json()
     assert f["preco"] == 10.0 and f["tipo"] == "fii"

@@ -100,10 +100,8 @@ MAPA: dict[str, list[str]] = {
     "l_div_3": ["b3_acao_barata", "b3_dividend_yield"],
     "l_div_4": ["b3_acao_barata"],
     "l_div_5": ["b3_dividendos"],
-    # valuation e análise técnica
+    # valuation
     "l_val_1": ["b3_valuation"],
-    "l_tec_1": ["b3_analise_tecnica"],
-    "l_tec_2": ["b3_analise_tecnica"],
     # riscos
     "l_risc1_1": ["b3_fatores_risco", "b3_risco_mercado", "b3_cdb"],
     "l_risc1_2": ["b3_volatilidade"],

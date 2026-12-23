@@ -7,6 +7,7 @@ import '../api.dart';
 import '../partida.dart';
 import '../som.dart';
 import '../tour.dart' show Tour;
+import '../treino_grafico.dart';
 import 'camada.dart';
 import 'controle.dart';
 import 'grafico_escola.dart';
@@ -82,6 +83,9 @@ class _EscolaTelaState extends State<EscolaTela> {
               _cartao('🎮', tituloModulo('partida'), 'Subir ou cair, comprar ou vender, valor, saldo virtual, lucro e prejuízo, cronômetro e encerramento. Com uma partida guiada!', p,
                   _modulo2,
                   aviso: !g && _prog.jaJogou ? null : (!g ? 'Recomendado depois do Módulo 1' : null)),
+              const SizedBox(height: 12),
+              _cartao('🎯', 'Treino Gráfico', 'Marque o suporte e a resistência em gráficos reais antigos, diga o que vem depois e veja a correção na hora. Pode repetir quanto quiser.', false,
+                  () => Navigator.of(context).push(rotaTreino(widget.api))),
               if (_prog.jaJogou && !g)
                 const Padding(
                   padding: EdgeInsets.only(top: 12),
