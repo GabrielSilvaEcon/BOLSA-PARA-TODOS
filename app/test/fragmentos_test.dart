@@ -96,11 +96,11 @@ void main() {
     await celebrarSubida(c, {'subiu': false, 't': 390, 'dv': {'id': 'bronze', 'nome': 'Bronze'}});
     await t.pump();
     expect(find.byKey(const Key('subida_liga')), findsNothing);
-    celebrarSubida(c, {'subiu': true, 't': 412, 'dv': {'id': 'prata', 'nome': 'Liga Prata'}});
+    celebrarSubida(c, {'subiu': true, 't': 1412, 'dv': {'id': 'prata', 'nome': 'Liga Prata'}});
     await passa(t, 5400);
     expect(find.text('VOCÊ SUBIU DE LIGA!'), findsOneWidget);
     expect(find.byKey(const Key('subida_nome')), findsOneWidget);
-    expect(find.text('412 TROFÉUS'), findsOneWidget);
+    expect(find.text('1.412 TROFÉUS'), findsOneWidget);
     await t.tap(find.byKey(const Key('subida_ok')));
     await passa(t, 100);
     expect(find.byKey(const Key('subida_liga')), findsNothing);

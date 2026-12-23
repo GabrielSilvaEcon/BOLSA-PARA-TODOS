@@ -285,11 +285,11 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
     return Column(children: [
       ...switch (p.tipo) {
         TipoPremio.ts => [
-            _linha('+${_milhar(conta)} T\$', u, 150, const Color(0xFFFFD97A), key: const Key('revelacao_valor')),
+            _linha('+${milhar(conta)} T\$', u, 150, const Color(0xFFFFD97A), key: const Key('revelacao_valor')),
             _linha('somados ao seu patrimônio', u, 42, brancoMesa, peso: FontWeight.w400),
           ],
         TipoPremio.tc => [
-            _linha('+${_milhar(conta)}', u, 150, const Color(0xFFE3B5FF), key: const Key('revelacao_valor')),
+            _linha('+${milhar(conta)}', u, 150, const Color(0xFFE3B5FF), key: const Key('revelacao_valor')),
             _linha('Ticker Coins na sua conta', u, 42, brancoMesa, peso: FontWeight.w400),
           ],
         TipoPremio.cartas => [
@@ -476,7 +476,7 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
   // ------------------------------------------------------------------ o resumo do que veio
 
   List<Widget> _cenaResumo(double u) {
-    String nome(Premio p) => switch (p.tipo) { TipoPremio.ts => '+${_milhar(p.valor)} T\$', TipoPremio.tc => '+${_milhar(p.valor)} TC', TipoPremio.cartas => p.valor > 1 ? '${p.nome} +${p.valor}' : p.nome, _ => p.nome };
+    String nome(Premio p) => switch (p.tipo) { TipoPremio.ts => '+${milhar(p.valor)} T\$', TipoPremio.tc => '+${milhar(p.valor)} TC', TipoPremio.cartas => p.valor > 1 ? '${p.nome} +${p.valor}' : p.nome, _ => p.nome };
     Widget arte(Premio p) => switch (p.tipo) {
           TipoPremio.ts => Image.asset('assets/liga/moedas.webp', width: 190 * u, fit: BoxFit.contain),
           TipoPremio.tc => Image.asset('assets/passe/ic_tc.webp', width: 180 * u, fit: BoxFit.contain),
@@ -515,7 +515,7 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
   }
 }
 
-String _milhar(int n) => '$n'.replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]}.');
+String milhar(int n) => '$n'.replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]}.');
 
 // -------------------------------------------------------------------- pintores
 

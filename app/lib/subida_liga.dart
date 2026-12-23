@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'confete.dart';
 import 'efeitos_home.dart' show Efeitos;
 import 'mesa_pecas.dart' show BotaoOuroMesa, TituloMesa, brancoMesa, letraMesa;
-import 'revelacao.dart' show Fagulhas, FormaFagulha, OndaLuz, RaiosLuz;
+import 'revelacao.dart' show Fagulhas, FormaFagulha, OndaLuz, RaiosLuz, milhar;
 import 'som.dart';
 
 const _ids = ['bronze', 'prata', 'ouro', 'platina', 'diamante', 'lenda'];
@@ -209,7 +209,7 @@ class _SubidaLigaTelaState extends State<SubidaLigaTela> with TickerProviderStat
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(Icons.emoji_events_rounded, color: const Color(0xFFFFC83D), size: 76 * u),
                 SizedBox(width: 14 * u),
-                Text('${(widget.trofeus * _f(0.72, 0.92)).round()} TROFÉUS', key: const Key('subida_trofeus'), textScaler: TextScaler.noScaling, style: letraMesa(62 * u, brancoMesa)),
+                Text('${milhar((widget.trofeus * _f(0.72, 0.92)).round())} TROFÉUS', key: const Key('subida_trofeus'), textScaler: TextScaler.noScaling, style: letraMesa(62 * u, brancoMesa)),
               ]),
             ),
             SizedBox(height: 20 * u),
