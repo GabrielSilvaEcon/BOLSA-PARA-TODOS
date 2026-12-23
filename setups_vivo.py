@@ -418,7 +418,7 @@ def visao(p: dict, email: str, agora: float) -> dict | None:
         x = next(x for x in s["sinais"] if x["id"] == ev["sinal"])
         info = SU.info(x["setup"]) or {}
         dono = x["jogador"] == email
-        out = {"sinal": x["id"], "setup": {"id": x["setup"], "nome": info.get("nome"), "raridade": info.get("raridade"), "cores": info.get("cores"),
+        out = {"sinal": x["id"], "setup": {"id": x["setup"], "nome": info.get("nome"), "cores": info.get("cores"),
                                            "assets": info.get("assets"), "provisorio": info.get("provisorio"), "resumo": info.get("resumo"), "saida": info.get("saida")},
                "nivel": int(((s.get("nivel") or {}).get(x["jogador"]) or {}).get(x["setup"]) or 1),   # só para mostrar "Nome Nv.N" quando a carta ativa
                "dono": "Você" if dono else rot[x["jogador"]], "voce_e_dono": dono, "direcao": x["direcao"], "candle": x["candle"], "preco": x["preco"],
@@ -432,7 +432,7 @@ def visao(p: dict, email: str, agora: float) -> dict | None:
                "pode_decidir": bool(dono and agora < ev["prazo"])}
     # as cartas deste jogador na partida (barra de baixo da mesa): nível, se está armada esperando o preço e quantas vezes já ativou
     arm = s.get("armado", {}).get(email) or {}
-    deck = [{"id": c, "nome": (SU.info(c) or {}).get("nome", c), "tipo": (SU.info(c) or {}).get("tipo", "estrategia"), "raridade": (SU.info(c) or {}).get("raridade"),
+    deck = [{"id": c, "nome": (SU.info(c) or {}).get("nome", c), "tipo": (SU.info(c) or {}).get("tipo", "estrategia"),
              "nivel": int(((s.get("nivel") or {}).get(email) or {}).get(c) or 1), "armado": isinstance(arm, dict) and c in arm,
              "ativou": sum(1 for x in s["sinais"] if x["jogador"] == email and x["setup"] == c and x["estado"] != "ignorado")}
             for c in (s.get("equip") or {}).get(email) or []]

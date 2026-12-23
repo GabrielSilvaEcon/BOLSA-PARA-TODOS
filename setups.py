@@ -2,7 +2,7 @@
 
 Cada setup mora numa pasta própria, `app/assets/setups/<id>/`, com um `setup.json` e as artes dele:
 
-    setup.json   id, nome, raridade, resumo, caracteristicas[], indicadores[], regra{compra, venda}, cores{principal, brilho},
+    setup.json   id, nome, resumo, caracteristicas[], indicadores[], regra{compra, venda}, cores{principal, brilho},
                  assets{carta, ativacao, moldura, icone, efeitos[]}      (nomes de arquivo DENTRO da pasta; null = ainda provisório)
     carta.webp, ativacao.webp, moldura.webp, icone.webp, efeitos/...     as artes, quando forem enviadas
 
@@ -21,7 +21,6 @@ import json
 import os
 
 import cartas as C
-import cartas_catalogo as CAT
 import indicadores_cartas as IC
 
 PASTA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "app", "assets", "setups")
@@ -590,8 +589,6 @@ def _ler_um(pasta: str) -> dict:
         raise ErroSetup(f"{id_}/setup.json: o id precisa ser igual ao nome da pasta.")
     if id_ not in DETECTORES and id_ not in PADROES:
         raise ErroSetup(f"{id_}: não há detector para este setup.")
-    if d.get("raridade") not in CAT.RARIDADES:
-        raise ErroSetup(f"{id_}: raridade inválida.")
     if not str(d.get("nome") or "").strip():
         raise ErroSetup(f"{id_}: falta o nome.")
     a = d.get("assets") or {}
@@ -603,7 +600,7 @@ def _ler_um(pasta: str) -> dict:
     cores = {"principal": "#8FB4F0", "brilho": "#FFFFFF", **(d.get("cores") or {})}
     c = d.get("carta") or {}
     carta = {k: str(c.get(k) or "")[:n] for k, n in LIMITES_CARTA.items()}      # textos curtos que cabem nos painéis da carta (frente e verso)
-    return {"id": id_, "nome": str(d["nome"]).strip(), "raridade": d["raridade"], "resumo": str(d.get("resumo") or ""),
+    return {"id": id_, "nome": str(d["nome"]).strip(), "resumo": str(d.get("resumo") or ""),
             "caracteristicas": [str(x) for x in d.get("caracteristicas") or []], "indicadores": [str(x) for x in d.get("indicadores") or []],
             "regra": {"compra": str((d.get("regra") or {}).get("compra") or ""), "venda": str((d.get("regra") or {}).get("venda") or "")},
             "fonte_regra": str(d.get("fonte_regra") or ""), "saida": str(d.get("saida") or ""),
@@ -613,12 +610,11 @@ def _ler_um(pasta: str) -> dict:
 
 @functools.lru_cache(maxsize=1)
 def catalogo() -> tuple[dict, ...]:
-    """Todos os setups do jogo, na ordem da raridade e do nome. Lê as pastas uma vez; `recarregar()` lê de novo."""
+    """Todos os setups do jogo, na ordem da liga que os abre e do nome. Lê as pastas uma vez; `recarregar()` lê de novo."""
     if not os.path.isdir(PASTA):
         return ()
     itens = [_ler_um(os.path.join(PASTA, n)) for n in sorted(os.listdir(PASTA)) if os.path.isfile(os.path.join(PASTA, n, "setup.json"))]
-    ordem = {r: i for i, r in enumerate(CAT.RARIDADES)}
-    return tuple(sorted(itens, key=lambda s: (ordem[s["raridade"]], s["nome"])))
+    return tuple(sorted(itens, key=lambda s: (int(s.get("liga", LIGA_SETUP.get(s["id"], 0))), s["nome"])))
 
 
 def recarregar() -> None:
@@ -643,9 +639,9 @@ LIBERAR_TODOS = False
 INICIAIS = ("martelo", "setup_classico", "ind_mm_cruzamento")                               # todo mundo começa com 1 padrão de candle, 1 estratégia e 1 indicador
 # Os cofres dão as próprias CARTAS de setup (não fragmentos): a 1ª carta libera o setup; as repetidas sobem o nível.
 # (O campo continua se chamando "frag" no banco: agora conta cartas.)
-# Cartas repetidas e Ticker Coins para subir do nível 1→2, 2→3, 3→4 e 4→5. Valores provisórios: o balanceamento da economia fica para o fim do app.
-CARTAS_NIVEL = {"comum": (10, 20, 40, 80), "rara": (8, 16, 32, 64), "epica": (5, 10, 20, 40), "lendaria": (3, 6, 12, 24)}
-TC_NIVEL = {"comum": (5, 15, 30, 60), "rara": (10, 25, 50, 100), "epica": (20, 50, 100, 200), "lendaria": (40, 100, 200, 400)}
+# Cartas repetidas e Ticker Coins para subir do nível 1→2, 2→3, 3→4 e 4→5, iguais para todas (as cartas não têm raridade). Valores provisórios: o balanceamento da economia fica para o fim do app.
+CARTAS_NIVEL = (10, 20, 40, 80)
+TC_NIVEL = (10, 25, 50, 100)
 FRAG_BAU = 5                                                           # cartas por cofre
 FRAG_VITORIA, FRAG_EMPATE = 0, 0                                       # a partida não dá cartas: a vitória dá o cofre
 CHANCE_MAIS_PERTO = 0.5                                                # proteção contra azar: metade das vezes vai para o que está mais perto de liberar
@@ -674,10 +670,6 @@ def custo(setup_id: str) -> int:
     return 1
 
 
-def _por_nivel(tabela: dict, setup_id: str, nv: int) -> int | None:
-    return None if nv >= NIVEL_MAX else tabela.get((info(setup_id) or {}).get("raridade"), tabela["comum"])[nv - 1]
-
-
 NIVEL_MAX = 5          # nível da carta (1..5): moldura, estrelas e o bônus de nível (setups_vivo.bonus_cartas: +1% por nível)
 
 
@@ -687,12 +679,12 @@ def nivel(doc: dict, setup_id: str) -> int:
 
 def custo_nivel(setup_id: str, nv: int) -> int | None:
     """Cartas para subir do nível `nv` para o próximo (None no máximo)."""
-    return _por_nivel(CARTAS_NIVEL, setup_id, nv)
+    return None if nv >= NIVEL_MAX else CARTAS_NIVEL[nv - 1]
 
 
 def tc_nivel(setup_id: str, nv: int) -> int | None:
     """Ticker Coins para subir do nível `nv` para o próximo (None no máximo)."""
-    return _por_nivel(TC_NIVEL, setup_id, nv)
+    return None if nv >= NIVEL_MAX else TC_NIVEL[nv - 1]
 
 
 def pronta(doc: dict, sid: str) -> bool:
@@ -826,7 +818,7 @@ def trocar_deck(doc: dict, n: int, agora_iso: str) -> dict:
 
 # ------------------------------------------------------------------ doação de fragmentos no clã (como os pedidos de cartas do Clash)
 # Os limites ficam aqui para o balanceamento final da economia.
-DOACAO_PEDIDO = {"comum": 10, "rara": 5, "epica": 2, "lendaria": 1}     # quantos fragmentos cabem em um pedido, pela raridade da carta
+DOACAO_PEDIDO = 10                                                       # quantas cartas cabem em um pedido
 DOACAO_INTERVALO_H = 8                                                  # um pedido novo a cada 8 h
 DOACAO_DIA_MAX = 20                                                     # cada pessoa doa até 20 fragmentos por dia
 
@@ -855,7 +847,7 @@ def pedir(doc: dict, sid: str, clan_id: str, pid: str, agora_iso: str) -> dict:
     falta = pode_pedir_em(doc, agora_iso)
     if falta > 0:
         raise ErroSetup(f"Você pode fazer outro pedido em {max(1, round(falta))} h.")
-    doc["pedido"] = {"id": pid, "sid": sid, "cla": clan_id, "desde": agora_iso, "max": DOACAO_PEDIDO.get(info(sid)["raridade"], 1), "rec": 0}
+    doc["pedido"] = {"id": pid, "sid": sid, "cla": clan_id, "desde": agora_iso, "max": DOACAO_PEDIDO, "rec": 0}
     doc["pedido_ult"] = agora_iso
     _registrar(doc, "pedido", agora_iso, setup=sid)
     return dict(doc["pedido"])
@@ -1035,21 +1027,3 @@ def desequipar(doc: dict, setup_id: str, agora_iso: str) -> dict:
         _registrar(doc, "desequipar", agora_iso, setup=setup_id)
         _salvar_deck_ativo(doc)
     return {"equipados": list(doc["equipados"])}
-
-
-# ------------------------------------------------------------------ baús
-# Chance de um baú de cada tier trazer UM setup, além do que ele já traz. É uma rolagem à parte: as cartas e as moedas do baú não mudam.
-# A raridade do setup sai da MESMA tabela de pesos do baú (cartas_catalogo.BAUS[...]["chances"]), então baú melhor favorece setup mais raro.
-CHANCE_BAU = {"comum": 0.04, "raro": 0.08, "epico": 0.15, "lendario": 0.30}
-
-
-def sortear_do_bau(seed: str, rar_bau: str, doc: dict, baus: dict, chance: dict | None = None) -> str | None:
-    """Setup que veio neste baú, ou None. Determinístico: mesma semente, mesmo resultado. Só sai o que ela ainda NÃO conquistou."""
-    rng = C._rng("setup|" + seed)
-    if rng.random() >= float((chance or CHANCE_BAU).get(rar_bau, 0.0)):
-        return None
-    livres = {r: sorted(s["id"] for s in catalogo() if s["raridade"] == r and s["id"] not in doc["itens"]) for r in CAT.RARIDADES}
-    if not any(livres.values()):
-        return None
-    conf = baus.get(rar_bau) or baus["comum"]
-    return rng.choice(livres[C._sortear_raridade(rng, conf["chances"], livres)])

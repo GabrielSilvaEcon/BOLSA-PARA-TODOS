@@ -2,7 +2,6 @@
 
 - Coleção de cada pessoa: banco.sis_estado (chave CH_COLECAO), separada da coleção de cartas. Toda mudança passa pelas regras de setups.py.
 - O que foi conquistado fica para sempre; só se equipa o setup cuja carta a pessoa tem. Os setups equipados (até 3) valem sozinhos nas partidas X1 (congelados no começo).
-- Baús: a roleta do setup é uma rolagem à parte (setups.sortear_do_bau), pelo mesmo ponto onde as cartas do baú já são entregues.
 """
 from __future__ import annotations
 
@@ -66,7 +65,7 @@ def liga(email: str) -> int:
 def _bloqueado(s: dict, doc: dict, lg: int) -> dict:
     import trofeus as TF
     lsu = SU.liga_de(s["id"])
-    return {"id": s["id"], "nome": s["nome"], "raridade": s["raridade"], "tipo": s.get("tipo"), "direcao": s.get("direcao"), "resumo": s.get("resumo"), "carta": s.get("carta"), "cores": s.get("cores"),
+    return {"id": s["id"], "nome": s["nome"], "tipo": s.get("tipo"), "direcao": s.get("direcao"), "resumo": s.get("resumo"), "carta": s.get("carta"), "cores": s.get("cores"),
             "arte": s.get("arte"), "frag": int(doc["frag"].get(s["id"], 0)), "custo": SU.custo(s["id"]), "liga": lsu,
             "liga_nome": TF.DIVISOES[min(lsu, len(TF.DIVISOES) - 1)][1], "aberto": lsu <= lg}
 
@@ -196,12 +195,12 @@ def pedidos_cla(clan_id: str, email: str) -> dict:
         if not p or p["cla"] != clan_id:
             continue
         s = SU.info(p["sid"]) or {}
-        pedidos.append({"id": p["id"], "de": e, "meu": e == email, "sid": p["sid"], "nome": s.get("nome"), "raridade": s.get("raridade"), "tipo": SU._tipo(p["sid"]),
+        pedidos.append({"id": p["id"], "de": e, "meu": e == email, "sid": p["sid"], "nome": s.get("nome"), "tipo": SU._tipo(p["sid"]),
                         "rec": p["rec"], "max": p["max"], "desde": p["desde"], "nivel": SU.nivel(d, p["sid"]),
                         "tenho": int(meu["frag"].get(p["sid"], 0)), "carta": {**s, "nivel": SU.nivel(d, p["sid"]), "nivel_max": SU.NIVEL_MAX}})
     pedidos.sort(key=lambda x: (not x["meu"], x["rec"] >= x["max"], x["desde"]), reverse=False)
     return {"pedidos": pedidos, "doados_hoje": hoje, "doar_max_dia": SU.DOACAO_DIA_MAX, "pedir_em_h": round(SU.pode_pedir_em(meu, agora), 1),
-            "doados": meu["doados"], "recebidos": meu["recebidos"], "limites": SU.DOACAO_PEDIDO}
+            "doados": meu["doados"], "recebidos": meu["recebidos"], "pedir_max": SU.DOACAO_PEDIDO}
 
 
 def pedir_cla(clan_id: str, email: str, sid: str) -> dict:

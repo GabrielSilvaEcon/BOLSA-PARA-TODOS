@@ -72,7 +72,7 @@ class _ClaDoacoesState extends State<ClaDoacoes> {
     final cartas = ((col['itens'] as List?) ?? const []).cast<Map>().map((m) => m.cast<String, dynamic>())
         .where((s) => ((s['nivel'] as num?) ?? 1) < ((s['nivel_max'] as num?) ?? 5)).toList()
       ..sort((a, b) => ((b['frag'] as num? ?? 0) / max(1, (b['custo'] as num? ?? 1))).compareTo((a['frag'] as num? ?? 0) / max(1, (a['custo'] as num? ?? 1))));
-    final limites = ((_d?['limites'] as Map?) ?? const {}).cast<String, dynamic>();
+    final pedirMax = ((_d?['pedir_max'] as num?) ?? 10).toInt();
     final escolhida = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: ClaCores.painel,
@@ -104,7 +104,7 @@ class _ClaDoacoesState extends State<ClaDoacoes> {
                                 child: Column(children: [
                                   SetupCarta(setup: s, largura: w),
                                   const SizedBox(height: 3),
-                                  Text('até ${limites[s['raridade']] ?? 1}', style: const TextStyle(color: ClaCores.ouroClaro, fontWeight: FontWeight.w800, fontSize: 11.5)),
+                                  Text('até $pedirMax', style: const TextStyle(color: ClaCores.ouroClaro, fontWeight: FontWeight.w800, fontSize: 11.5)),
                                 ]),
                               ),
                             ),
@@ -197,7 +197,7 @@ class CartaoPedido extends StatelessWidget {
     final id = p['id'] as String;
     final rec = (p['rec'] as num?)?.toInt() ?? 0, mx = (p['max'] as num?)?.toInt() ?? 1, tenho = (p['tenho'] as num?)?.toInt() ?? 0;
     final cheio = rec >= mx, meu = p['meu'] == true;
-    final carta = ((p['carta'] as Map?) ?? {'id': p['sid'], 'nome': p['nome'], 'raridade': p['raridade'], 'tipo': p['tipo']}).cast<String, dynamic>();
+    final carta = ((p['carta'] as Map?) ?? {'id': p['sid'], 'nome': p['nome'], 'tipo': p['tipo']}).cast<String, dynamic>();
     final larg = compacto ? 54.0 : 74.0;
     return ClaPainel(
       key: Key('pedido_$id'),

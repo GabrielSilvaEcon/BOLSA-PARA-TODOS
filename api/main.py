@@ -4551,7 +4551,7 @@ def _vitrine(email: str) -> dict:
         for sid in SD.equipados(email)[:2]:
             i = SU.info(sid)
             if i:
-                sets.append({k: i[k] for k in ("id", "nome", "raridade", "subtitulo", "tipo", "direcao", "cores", "carta")})
+                sets.append({k: i[k] for k in ("id", "nome", "subtitulo", "tipo", "direcao", "cores", "carta")})
         return {"divisao": div, "setups": sets}
     except Exception as e:
         banco.registrar_erro("api.vitrine", e)

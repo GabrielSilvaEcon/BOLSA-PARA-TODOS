@@ -1,7 +1,6 @@
 {
   "id": "ind_tendencia",
   "nome": "Linha de Tendência",
-  "raridade": "comum",
   "resumo": "Indicador: rompimento da lta ou ltb. Fundos cada vez mais altos formam a LTA. Quando o preço fecha abaixo dela, a sequência quebrou e a alta pode acabar.",
   "caracteristicas": [
     "Indicador · Rompimento da LTA ou LTB",

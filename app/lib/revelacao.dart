@@ -20,7 +20,7 @@ class Premio {
   final TipoPremio tipo;
   final int valor;
   final String nome;
-  final String? raridade;
+  final String? raridade; // só dos itens de visual
   final Map<String, dynamic>? previa; // o desenho do item, como na Loja
   final Map dados; // cartas: {id, nome, n, frag, custo, nivel, liberou, dono, carta}
 
@@ -33,20 +33,21 @@ class Premio {
   Color get cor => switch (tipo) {
         TipoPremio.ts => const Color(0xFFFFC83D),
         TipoPremio.tc => const Color(0xFFC46BFF),
-        _ => coresCofre[const {'rara': 'raro', 'epica': 'epico', 'lendaria': 'lendario'}[raridade] ?? raridade] ?? const Color(0xFF7FB6F5),
+        TipoPremio.cartas => nova ? const Color(0xFFFFC83D) : const Color(0xFF4DA3FF), // as cartas não têm raridade: azul da moldura; dourado quando é nova
+        _ => coresCofre[raridade] ?? const Color(0xFF7FB6F5),
       };
 
   static Premio _visual(TipoPremio t, Map m) => Premio(t, nome: '${m['nome'] ?? 'Visual novo'}', raridade: m['raridade'] as String?, previa: (m['previa'] as Map?)?.cast<String, dynamic>());
 
   /// Uma carta nova dada de presente.
-  static Premio cartaNova(Map s) => Premio(TipoPremio.cartas, valor: 1, nome: '${s['nome'] ?? 'Carta'}', raridade: s['raridade'] as String?, dados: {'id': s['id'], 'liberou': true, 'carta': s});
+  static Premio cartaNova(Map s) => Premio(TipoPremio.cartas, valor: 1, nome: '${s['nome'] ?? 'Carta'}', dados: {'id': s['id'], 'liberou': true, 'carta': s});
 
   /// Lê a resposta do servidor (cofre, caminho da liga, Passe ou medalha). O mais especial fica por último.
   static List<Premio> da(Map r) {
     int n(Object? v) => (v as num?)?.toInt() ?? 0;
     final tipo = r['tipo'], valor = n(r['valor']), frag = r['fragmentos'];
     final cartas = frag is Map
-        ? Premio(TipoPremio.cartas, valor: n(frag['n']), nome: '${frag['nome'] ?? 'Carta'}', raridade: (frag['carta'] as Map?)?['raridade'] as String?, dados: frag)
+        ? Premio(TipoPremio.cartas, valor: n(frag['n']), nome: '${frag['nome'] ?? 'Carta'}', dados: frag)
         : tipo == 'fragmentos'
             ? Premio(TipoPremio.cartas, valor: valor, nome: '${r['nome'] ?? 'Carta'}')
             : null;

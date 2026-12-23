@@ -17,7 +17,7 @@ class _Api extends Api {
   var rec = 2, tenho = 3, meuPedido = false, hoje = 0;
 
   Map<String, dynamic> get _estado => {
-        'doados_hoje': hoje, 'doar_max_dia': 20, 'pedir_em_h': meuPedido ? 8 : 0, 'doados': hoje, 'recebidos': 0, 'limites': {'comum': 10},
+        'doados_hoje': hoje, 'doar_max_dia': 20, 'pedir_em_h': meuPedido ? 8 : 0, 'doados': hoje, 'recebidos': 0, 'pedir_max': 10,
         'pedidos': [
           if (meuPedido) {'id': 'p2', 'de': 'eu@x', 'meu': true, 'sid': 'martelo', 'nome': 'Martelo', 'rec': 0, 'max': 10, 'tenho': 0, 'carta': _carta('martelo', 'Martelo')},
           {'id': 'p1', 'de': 'ana@x', 'meu': false, 'sid': 'engolfo_alta', 'nome': 'Engolfo de Alta', 'rec': rec, 'max': 10, 'tenho': tenho, 'carta': _carta('engolfo_alta', 'Engolfo de Alta')},

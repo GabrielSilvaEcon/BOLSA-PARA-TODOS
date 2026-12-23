@@ -1,7 +1,6 @@
 {
   "id": "ind_mm_cruzamento",
   "nome": "Cruzamento de Médias",
-  "raridade": "comum",
   "resumo": "Indicador: tendência começando. Quando a média de 9 cruza a de 21, a direção recente do preço mudou: é o começo de uma tendência.",
   "caracteristicas": [
     "Indicador · Tendência começando",

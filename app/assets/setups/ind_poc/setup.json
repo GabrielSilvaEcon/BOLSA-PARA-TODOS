@@ -1,7 +1,6 @@
 {
   "id": "ind_poc",
   "nome": "Volume Profile",
-  "raridade": "lendaria",
   "resumo": "Indicador: repique no poc. O POC é o preço onde mais se negociou: muita gente tem posição ali e defende. Quando o preço volta, costuma repicar.",
   "caracteristicas": [
     "Indicador · Repique no POC",

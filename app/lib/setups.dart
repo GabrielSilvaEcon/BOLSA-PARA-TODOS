@@ -47,7 +47,7 @@ class SetupCarta extends StatelessWidget {
   final Map<String, dynamic> setup;
   final double largura;
 
-  /// A carta (frente) com a arte da raridade, o desenho do padrão e os textos do cadastro. Para virar ao toque, use [CartaGirando].
+  /// A carta (frente) com a moldura, o desenho do padrão e os textos do cadastro. Para virar ao toque, use [CartaGirando].
   @override
   Widget build(BuildContext context) => CartaSetup(setup: setup, largura: largura);
 }

@@ -1,7 +1,6 @@
 {
   "id": "ind_macd",
   "nome": "MACD",
-  "raridade": "epica",
   "resumo": "Indicador: divergência: força acabando. Se o preço sobe para um topo novo mas o MACD fica mais baixo, a alta está perdendo força: é a divergência.",
   "caracteristicas": [
     "Indicador · Divergência: força acabando",
