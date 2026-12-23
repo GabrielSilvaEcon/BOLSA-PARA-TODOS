@@ -159,17 +159,6 @@ void main() {
       expect(api.corpos[i]!['texto'], 'Guerra sábado 20h');
       expect(api.quantas('POST /mensagens/enviar'), 0);
     });
-
-    testWidgets('aberto já para o clã (pelo ⚙ do líder): destino fixo em "Todo o clã"', (t) async {
-      final api = ApiFalsa(rotas(cargo: 'lider'));
-      await montar(t, EscreverTela(api: api, paraCla: 'c1'));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(find.text('Para: Todo o clã'), findsOneWidget);
-      await t.enterText(find.byType(TextField), 'Reunião');
-      await t.tap(find.text('Enviar'));
-      await t.pump(const Duration(milliseconds: 100));
-      expect(api.quantas('POST /clas/c1/aviso'), 1);
-    });
   });
 
   group('cabeçalho', () {

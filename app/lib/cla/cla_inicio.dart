@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
-import '../mensagens.dart' show EscreverTela;
 import 'cla_api.dart';
+import 'cla_aviso.dart';
 import 'cla_busca.dart';
 import 'cla_casa.dart';
 import 'cla_editar.dart';
@@ -161,7 +161,7 @@ class _ClaInicioState extends State<ClaInicio> {
         'recrutar' => _abrir(ClaRecrutar(api: _c, cla: cla)),
         'moderacao' => _abrir(ClaModeracao(api: _c, clanId: id)),
         'editar' => _abrir(ClaEditar(api: _c, clanId: id)),
-        _ => _abrir(EscreverTela(api: widget.api, paraCla: id)),   // aviso: só o líder (chega nas Mensagens de cada membro)
+        _ => _abrir(ClaAviso(api: widget.api, cla: cla)),   // aviso: só o líder (chega nas Mensagens de cada membro)
       },
       itemBuilder: (_) => [
         item('cargos', Icons.military_tech_outlined, 'Cargos do clã'),

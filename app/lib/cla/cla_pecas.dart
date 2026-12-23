@@ -122,6 +122,19 @@ class SetaCla extends CustomPainter {
   bool shouldRepaint(SetaCla o) => o.cima != cima || o.cor != cor;
 }
 
+/// Brilho dourado em volta do que está escolhido.
+class Aceso extends StatelessWidget {
+  const Aceso({super.key, required this.u, required this.aceso, required this.child});
+  final double u;
+  final bool aceso;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(28 * u), boxShadow: [if (aceso) BoxShadow(color: const Color(0x73EDBB5A), blurRadius: 24 * u, spreadRadius: 2 * u)]),
+        child: child,
+      );
+}
+
 /// Rodapé fixo, separado pela linha dourada.
 class RodapeCla extends StatelessWidget {
   const RodapeCla({super.key, required this.u, required this.child, this.padding = const EdgeInsets.fromLTRB(48, 34, 48, 46)});

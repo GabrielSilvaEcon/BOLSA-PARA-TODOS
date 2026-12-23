@@ -189,7 +189,7 @@ class _ClaCriarState extends State<ClaCriar> {
         onTap: () => setState(() => _brasao = b),
         child: SizedBox(
           width: 222 * u,
-          child: _Aceso(
+          child: Aceso(
             u: u,
             aceso: sel,
             child: PainelGuerra(
@@ -220,7 +220,7 @@ class _ClaCriarState extends State<ClaCriar> {
           key: Key(chave),
           behavior: HitTestBehavior.opaque,
           onTap: aoTocar,
-          child: _Aceso(
+          child: Aceso(
             u: u,
             aceso: sel,
             child: PainelGuerra(
@@ -247,19 +247,6 @@ class _ClaCriarState extends State<ClaCriar> {
             ),
           ),
         ),
-      );
-}
-
-/// Brilho dourado em volta do que está escolhido.
-class _Aceso extends StatelessWidget {
-  const _Aceso({required this.u, required this.aceso, required this.child});
-  final double u;
-  final bool aceso;
-  final Widget child;
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(28 * u), boxShadow: [if (aceso) BoxShadow(color: const Color(0x73EDBB5A), blurRadius: 24 * u, spreadRadius: 2 * u)]),
-        child: child,
       );
 }
 
@@ -361,42 +348,14 @@ class _Previa extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final arte = Image.asset('assets/cla/criar_salao.webp', width: 1189 * u, height: 477 * u, fit: BoxFit.fill, filterQuality: FilterQuality.medium);
-    final n = nome.isEmpty ? 'NOME DO CLÃ' : nome.toUpperCase();
     return MediaQuery.withNoTextScaling(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         SizedBox(
           height: 477 * u,
           child: Stack(alignment: Alignment.topCenter, children: [
-            // em tela larga as pontas da arte somem no fundo
-            if (MediaQuery.sizeOf(context).width > 1190 * u) ShaderMask(blendMode: BlendMode.dstIn, shaderCallback: (r) => const LinearGradient(stops: [0, .12, .88, 1], colors: [Color(0x00000000), Colors.black, Colors.black, Color(0x00000000)]).createShader(r), child: arte) else arte,
+            FundoSalao('criar_salao', u: u, alt: 477),
             Positioned(top: 47 * u, child: BrasaoClan(brasao: brasao, tamanho: 211 * u)),
-            Positioned(
-              top: 331 * u,
-              child: Opacity(
-                opacity: nome.isEmpty ? .5 : 1,
-                child: SizedBox(
-                  width: 1090 * u,
-                  height: 80 * u,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(children: [
-                      Stack(children: [
-                        ExcludeSemantics(
-                          child: Text(n, style: rubik(64 * u, p: FontWeight.w600).copyWith(color: null, foreground: Paint()
-                            ..style = PaintingStyle.stroke
-                            ..strokeWidth = 9 * u
-                            ..strokeJoin = StrokeJoin.round
-                            ..color = const Color(0xFF12233A))),
-                        ),
-                        Text(n, key: const Key('cr_previa_nome'), style: rubik(64 * u, p: FontWeight.w600)),
-                      ]),
-                      if (sigla.isNotEmpty) ...[SizedBox(width: 22 * u), EtiquetaOuro(sigla.toUpperCase(), u: u, alt: 54, tam: 37, borda: 24)],
-                    ]),
-                  ),
-                ),
-              ),
-            ),
+            Positioned(top: 331 * u, child: NomeSiglaCla(nome, sigla, u: u, chave: const Key('cr_previa_nome'))),
             Positioned(top: 411 * u, child: SizedBox(width: 1090 * u, child: Text(lema, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(36 * u, cor: const Color(0xFFDDBB74))))),
           ]),
         ),
