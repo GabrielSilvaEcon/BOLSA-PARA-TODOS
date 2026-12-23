@@ -28,7 +28,7 @@ Map<String, dynamic> _tela({List<Map>? ops}) => {
     };
 
 Map<String, dynamic> _fim({required double meu, required double rival, double pnl = 1250, Map? trofeus}) => {
-      'resultado': {'pontos': meu, 'fin': {'pnl': pnl, 'pct_aposta': 12.5}},
+      'resultado': <String, dynamic>{'pontos': meu, 'fin': {'pnl': pnl, 'pct_aposta': 12.5}},
       'revelado': {'ticker': 'PETR4', 'nome': 'Petrobras PN', 'de': '05/01/2026', 'ate': '06/01/2026', 'tf_nome': '15 minutos'},
       'placar': [
         {'rotulo': 'Você', 'voce': true, 'pos': 1, 'pontos': meu, 'ret_pct': 12.5},
@@ -275,6 +275,17 @@ void main() {
     (f['revelado'] as Map)['nome'] = 'PETR4';
     final r = ResultadoPartida.de(f, _tela());
     expect(r.nome.toUpperCase(), r.ticker.toUpperCase());          // o modelo guarda; a tela esconde a segunda linha
+  });
+
+  testWidgets('aviso da Reta Final 2x no placar: só quando a partida teve', (t) async {
+    for (final tem in [true, false]) {
+      final fim = _fim(meu: 18.1, rival: 7.2, pnl: 8.33);
+      if (tem) (fim['resultado'] as Map)['reta_final'] = {'pnl': 9.77, 'mult': 2.0};
+      await _mostra(t, ResultadoPartida.de(fim, _tela()), const Size(360, 640), fim: fim);
+      expect(find.text('inclui Reta Final 2x'), tem ? findsOneWidget : findsNothing);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    }
   });
 
   group('momento do resultado (animação)', () {
