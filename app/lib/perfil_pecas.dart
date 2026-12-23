@@ -154,21 +154,21 @@ class _PintorMoldura extends CustomPainter {
   bool shouldRepaint(_PintorMoldura o) => o.u != u;
 }
 
-/// O fundo do medalhão: raios dourados, a grade e o gráfico em alta. Centro em (461, 533) da arte, com o topo em [y0].
+/// O fundo do medalhão: raios dourados, a grade e o gráfico em alta. Centro em (461, 463) da arte, com o topo em [y0].
 class FundoMedalhao extends CustomPainter {
   FundoMedalhao(this.u, this.y0);
   final double u, y0;
 
   /// (x, topo do pavio, topo do corpo, base do corpo, base do pavio), medidos na arte.
   static const _barras = [
-    (49, 628, 661, 728, 762), (85, 586, 620, 662, 693), (122, 543, 590, 626, 672), (158, 594, 622, 684, 712), (195, 640, 668, 703, 737), (231, 590, 622, 668, 700),
-    (693, 425, 450, 490, 530), (729, 405, 450, 514, 541), (765, 468, 500, 534, 575), (801, 432, 463, 500, 530), (838, 375, 409, 466, 498), (874, 305, 342, 408, 437), //
+    (49, 628, 661, 728, 762), (85, 586, 620, 662, 693), (122, 543, 590, 626, 662), (158, 594, 622, 684, 716), (195, 640, 668, 703, 737), (231, 593, 622, 668, 700), (267, 553, 579, 624, 655), (302, 505, 536, 583, 608),
+    (620, 500, 517, 552, 573), (656, 463, 487, 521, 543), (693, 421, 448, 490, 513), (729, 405, 450, 514, 543), (765, 468, 500, 534, 575), (801, 432, 463, 500, 530), (838, 375, 409, 466, 498), (874, 305, 342, 408, 437), //
   ];
 
   @override
   void paint(Canvas c, Size s) {
     Offset pt(num x, num y) => Offset(x * u, (y - y0) * u);
-    final centro = pt(461, 533);
+    final centro = pt(461, 463);
     final grade = Paint()
       ..strokeWidth = 1.2 * u
       ..color = const Color(0x142F6FA8);
@@ -178,11 +178,11 @@ class FundoMedalhao extends CustomPainter {
     for (var x = 58; x < 924; x += 62) {
       c.drawLine(pt(x, 290), pt(x, 830), grade);
     }
-    final raio = 400 * u;
+    final raio = 320 * u;
     final luz = Paint()
-      ..shader = const RadialGradient(colors: [Color(0x80D9B45A), Color(0x40C79F4B), Color(0x18C79F4B), Color(0x00C79F4B)], stops: [.5, .7, .86, 1]).createShader(Rect.fromCircle(center: centro, radius: raio));
-    for (var i = 0; i < 18; i++) {
-      final a = i * math.pi / 9 + .09, l = i.isEven ? .1 : .062;
+      ..shader = const RadialGradient(colors: [Color(0x5CD9B45A), Color(0x30C79F4B), Color(0x12C79F4B), Color(0x00C79F4B)], stops: [.5, .7, .86, 1]).createShader(Rect.fromCircle(center: centro, radius: raio));
+    for (var i = 0; i < 14; i++) {
+      final a = i * math.pi / 7 + (i.isEven ? .02 : -.05), l = i.isEven ? .085 : .05;
       c.drawPath(
           Path()
             ..moveTo(centro.dx, centro.dy)
@@ -191,7 +191,7 @@ class FundoMedalhao extends CustomPainter {
             ..close(),
           luz);
     }
-    c.drawCircle(centro, 330 * u, Paint()..shader = const RadialGradient(colors: [Color(0x99E8C468), Color(0x3CE8C468), Color(0x10E8C468), Color(0x00E8C468)], stops: [.7, .8, .9, 1]).createShader(Rect.fromCircle(center: centro, radius: 330 * u)));
+    c.drawCircle(centro, 237 * u, Paint()..shader = const RadialGradient(colors: [Color(0x99E8C468), Color(0x3CE8C468), Color(0x10E8C468), Color(0x00E8C468)], stops: [.7, .8, .9, 1]).createShader(Rect.fromCircle(center: centro, radius: 237 * u)));
     final corpo = Paint()..color = const Color(0xB38C7A4D), linha = Paint()
       ..color = const Color(0xB3A48D55)
       ..strokeWidth = 2.6 * u;
@@ -199,7 +199,7 @@ class FundoMedalhao extends CustomPainter {
       c.drawLine(pt(x, a), pt(x, e), linha);
       c.drawRect(Rect.fromLTRB((x - 11.5) * u, (b - y0) * u, (x + 11.5) * u, (d - y0) * u), corpo);
     }
-    for (final (x, y, r) in const [(666, 337, 20), (256, 350, 14), (266, 741, 14), (703, 688, 10), (216, 405, 5), (694, 393, 4)]) {
+    for (final (x, y, r) in const [(626, 324, 16), (294, 337, 13), (311, 620, 13), (646, 583, 8), (259, 382, 5)]) {
       final o = pt(x, y), g = r * u;
       final p = Path()..moveTo(o.dx, o.dy - g);
       for (var i = 1; i <= 4; i++) {

@@ -277,12 +277,12 @@ class _EditarPerfilTelaState extends State<EditarPerfilTela> {
   Widget _privacidade() {
     final op = (widget.perfil['opcoes'] as Map?) ?? const {};
     final vis = (op['visivel'] as Map?) ?? const {}, ped = (op['pedidos'] as Map?) ?? const {};
-    Widget sw(String k, String t) => SwitchListTile(
+    Widget sw(String k, String t) => Material(type: MaterialType.transparency, child: SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(t, style: const TextStyle(color: Colors.white)),
           value: _priv[k] != false,
           onChanged: (v) => setState(() => _priv[k] = v),
-        );
+        ));
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
       decoration: BoxDecoration(
