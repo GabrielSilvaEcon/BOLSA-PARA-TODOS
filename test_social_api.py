@@ -119,9 +119,12 @@ def test_perfil_do_jogador_traz_o_placar_entre_os_dois_o_cla_e_a_atividade(dois,
     bia.post("/social/responder", json={"h": h_ana, "aceitar": True})
     from api import main as M
     real = M._trof_doc
+    from datetime import datetime, timezone
+    conta = banco.sis_conta_por_email
+    monkeypatch.setattr(banco, "sis_conta_por_email", lambda e: {**(conta(e) or {}), "ultimo_login": datetime.now(timezone.utc).isoformat()})
     monkeypatch.setattr(M, "_trof_doc", lambda e: {**real(e), "h2h": {h_bia: {"v": 3, "e": 0, "d": 2}}} if banco._h_conta(e) == h_ana else real(e))
     p = ana.get(f"/social/perfil/{h_bia}").json()
-    assert p["rel"] == "amigos" and p["h2h"] == {"v": 3, "e": 0, "d": 2} and "atividade" in p
+    assert p["rel"] == "amigos" and p["h2h"] == {"v": 3, "e": 0, "d": 2} and p["atividade"] == "hoje"
     c = bia.post("/clas", json={"nome": "Touros da Bolsa", "sigla": "TDB", "lema": "", "descricao": "", "brasao": "tres_soldados", "publico": True, "chave": "criar-cla-teste"})
     if c.status_code == 200:
         p = ana.get(f"/social/perfil/{h_bia}").json()
