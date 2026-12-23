@@ -389,6 +389,32 @@ void main() {
     });
   });
 
+  testWidgets('subiu de liga: os botões esperam a festa, e depois dela o resultado volta ao normal', (t) async {
+    t.view.physicalSize = const Size(360, 640);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final tr = {..._tr, 'subiu': true, 't': 412, 'dv': {...(_tr['dv'] as Map), 'id': 'prata', 'nome': 'Liga Prata'}};
+    var menu = 0;
+    await t.pumpWidget(MaterialApp(home: ResultadoPartidaTela(r: ResultadoPartida.de(_fim(meu: 50, rival: 30, trofeus: tr), _tela()), continuar: () {}, voltarAoMenu: () => menu++, jogarNovamente: () {})));
+    await t.pump(const Duration(milliseconds: 500));
+    await t.tap(find.text('Menu'), warnIfMissed: false);
+    expect(menu, 0);                                                          // cedo demais: a festa ainda vem
+    await t.pump(const Duration(milliseconds: 1300));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('subida_liga')), findsOneWidget);
+    await t.pump(const Duration(milliseconds: 5400));
+    await t.pump(const Duration(milliseconds: 100));
+    await t.tap(find.byKey(const Key('subida_ok')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump();
+    expect(find.byKey(const Key('subida_liga')), findsNothing);
+    await t.tap(find.text('Menu'));
+    expect(menu, 1);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('fim da partida: Menu e JOGAR DE NOVO no lugar de CONTINUAR', (t) async {
     final r = ResultadoPartida.de(_fim(meu: 30, rival: 50), _tela());
     t.view.physicalSize = const Size(360, 640);

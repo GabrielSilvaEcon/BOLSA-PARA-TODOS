@@ -76,7 +76,7 @@ def listar(email: str) -> dict:
     doc = ler(email)
     lg = liga(email)
     itens = [{**_visao(s, doc), "frag": int(doc["frag"].get(s["id"], 0)), "nivel": SU.nivel(doc, s["id"]),
-              "custo": SU.custo_nivel(s["id"], SU.nivel(doc, s["id"])) or 0, "nivel_max": SU.NIVEL_MAX}
+              "custo": SU.custo_nivel(s["id"], SU.nivel(doc, s["id"])) or 0, "tc": SU.tc_nivel(s["id"], SU.nivel(doc, s["id"])) or 0, "nivel_max": SU.NIVEL_MAX}
              for s in SU.catalogo() if SU.tem(doc, s["id"])]
     bloq = [_bloqueado(s, doc, lg) for s in SU.catalogo() if not SU.tem(doc, s["id"])]
     bloq.sort(key=lambda x: (not x["aberto"], x["liga"], -x["frag"] / x["custo"]))
@@ -130,9 +130,22 @@ def equipar(email: str, setup_id: str, lugar: int | None = None) -> dict:
     return r
 
 
-def evoluir(email: str, setup_id: str) -> dict:
-    with _TRAVA_DOACAO:                                       # dois toques juntos não gastam as mesmas cópias, nem brigam com uma doação
+def evoluir(email: str, setup_id: str, conta_id: str, tc: int | None) -> dict:
+    """Sobe a carta um nível, gastando as cartas repetidas e as Ticker Coins. `tc` é o preço que a pessoa viu e confirmou na tela:
+    se não for o de agora, nada é cobrado. A cobrança é uma por carta e nível: repetir o pedido (ou uma falha ao gravar) não cobra de novo."""
+    import tickercoins as TC
+    with _TRAVA_DOACAO:                                       # dois toques juntos não gastam as mesmas cartas, nem brigam com uma doação
         doc = ler_para_gravar(email)
+        SU.pode_evoluir(doc, setup_id)
+        nv = SU.nivel(doc, setup_id)
+        preco = SU.tc_nivel(setup_id, nv)
+        if tc != preco:
+            raise SU.ErroSetup(f"Evoluir esta carta custa {preco} Ticker Coins. Atualize o app ou abra a tela de novo para confirmar.")
+        try:
+            TC.debitar(conta_id, preco, "evoluir_carta", f"Evoluir {(SU.info(setup_id) or {}).get('nome', setup_id)} para o nível {nv + 1}",
+                       f"evoluir:{conta_id}:{setup_id}:{nv + 1}", setup_id)
+        except TC.ErroTC as e:
+            raise SU.ErroSetup(str(e))
         r = SU.evoluir(doc, setup_id, CD._agora_iso())
         gravar(email, doc)
     return r
@@ -216,8 +229,8 @@ def doar_cla(clan_id: str, email: str, para: str, pedido_id: str) -> dict:
         nome = (SU.info(r["sid"]) or {}).get("nome", r["sid"])
         try:
             banco.sis_notif_inserir(para, {"dedup": f"doacao|{pedido_id}|{'cheio' if r['rec'] >= r['max'] else '1'}", "categoria": "sistema", "importancia": "media",
-                                           "titulo": "🎁 FRAGMENTOS RECEBIDOS!" if r["rec"] < r["max"] else "🎁 PEDIDO COMPLETO!",
-                                           "texto": f"Seu clã doou fragmentos de {nome} ({r['rec']}/{r['max']}).", "origem": "cla", "pagina": "colecao"})
+                                           "titulo": "🎁 CARTAS RECEBIDAS!" if r["rec"] < r["max"] else "🎁 PEDIDO COMPLETO!",
+                                           "texto": f"Seu clã doou cartas de {nome} ({r['rec']}/{r['max']}).", "origem": "cla", "pagina": "colecao"})
         except Exception as e:
             banco.registrar_erro("setups.doacao_aviso", e)
     return {**pedidos_cla(clan_id, email), "doacao": r}
@@ -265,5 +278,5 @@ def recompensa_bau(email: str, ref: str, rar_bau: str, n: int | None = None) -> 
     gravar(email, doc)
     if r and r["liberou"]:
         _avisar_liberado(email, r["id"])
-    return {"ja": False, "fragmentos": {**r, "nome": (SU.info(r["id"]) or {}).get("nome")} if r else None,
+    return {"ja": False, "fragmentos": {**r, "nome": (SU.info(r["id"]) or {}).get("nome"), "carta": {**_visao(SU.info(r["id"]), doc), "nivel": r["nivel"]}} if r else None,
             "setup": {**_visao(SU.info(r["id"]), doc), "nova": True} if r and r["liberou"] else None}

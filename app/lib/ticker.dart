@@ -6,7 +6,7 @@ import 'api.dart';
 import 'aprender.dart' show FundoCidade;
 import 'cartas.dart';
 import 'mesa_trade.dart' show MesaTradeTela;
-import 'setups.dart' show revelarSetup;
+import 'revelacao.dart' show Premio, revelarPremios;
 import 'ticker_duelo.dart';
 import 'ticker_online.dart';
 
@@ -284,7 +284,7 @@ class _TutorialBattleTelaState extends State<TutorialBattleTela> {
       if (!mounted) return;
       await revelarCartas(context, cartas, titulo: 'Baú Iniciante aberto!');
       final st = r['setup']; // brinde: a carta do setup básico
-      if (mounted && st is Map) await revelarSetup(context, st.cast<String, dynamic>(), titulo: '🎁 PRESENTE DE BOAS-VINDAS!');
+      if (mounted && st is Map) await revelarPremios(context, [Premio.cartaNova(st)]);
       if (mounted) setState(() { _passo = 1; _abrindo = false; });
     } catch (e) {
       if (mounted) {

@@ -53,6 +53,13 @@ void main() {
     await t.tap(find.byKey(const Key('medalha_pegar_vitorias_bronze')));
     await t.pump();
     expect(api.pedidos, contains('/batalha/conquistas/resgatar'));
+    if (find.byKey(const Key('revelacao')).evaluate().isNotEmpty) {
+      await t.pump(const Duration(milliseconds: 3400));
+      await t.pump(const Duration(milliseconds: 100));
+      await t.tap(find.byKey(const Key('revelacao_ok')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+    }
     await t.tap(find.byKey(const Key('vitrine_vitorias')));
     await t.pump();
     expect(find.byIcon(Icons.star_rounded), findsOneWidget);

@@ -643,7 +643,9 @@ LIBERAR_TODOS = False
 INICIAIS = ("martelo", "setup_classico", "ind_mm_cruzamento")                               # todo mundo começa com 1 padrão de candle, 1 estratégia e 1 indicador
 # Os cofres dão as próprias CARTAS de setup (não fragmentos): a 1ª carta libera o setup; as repetidas sobem o nível.
 # (O campo continua se chamando "frag" no banco: agora conta cartas.)
-CARTAS_NIVEL = {"comum": 4, "rara": 3, "epica": 2, "lendaria": 1}    # cartas para subir do nível n para n+1 = base × n
+# Cartas repetidas e Ticker Coins para subir do nível 1→2, 2→3, 3→4 e 4→5. Valores provisórios: o balanceamento da economia fica para o fim do app.
+CARTAS_NIVEL = {"comum": (10, 20, 40, 80), "rara": (8, 16, 32, 64), "epica": (5, 10, 20, 40), "lendaria": (3, 6, 12, 24)}
+TC_NIVEL = {"comum": (5, 15, 30, 60), "rara": (10, 25, 50, 100), "epica": (20, 50, 100, 200), "lendaria": (40, 100, 200, 400)}
 FRAG_BAU = 5                                                           # cartas por cofre
 FRAG_VITORIA, FRAG_EMPATE = 0, 0                                       # a partida não dá cartas: a vitória dá o cofre
 CHANCE_MAIS_PERTO = 0.5                                                # proteção contra azar: metade das vezes vai para o que está mais perto de liberar
@@ -672,8 +674,8 @@ def custo(setup_id: str) -> int:
     return 1
 
 
-def _base_nivel(setup_id: str) -> int:
-    return CARTAS_NIVEL.get((info(setup_id) or {}).get("raridade"), CARTAS_NIVEL["comum"])
+def _por_nivel(tabela: dict, setup_id: str, nv: int) -> int | None:
+    return None if nv >= NIVEL_MAX else tabela.get((info(setup_id) or {}).get("raridade"), tabela["comum"])[nv - 1]
 
 
 NIVEL_MAX = 5          # nível da carta (1..5): moldura, estrelas e o bônus de nível (setups_vivo.bonus_cartas: +1% por nível)
@@ -685,17 +687,22 @@ def nivel(doc: dict, setup_id: str) -> int:
 
 def custo_nivel(setup_id: str, nv: int) -> int | None:
     """Cartas para subir do nível `nv` para o próximo (None no máximo)."""
-    return None if nv >= NIVEL_MAX else _base_nivel(setup_id) * nv
+    return _por_nivel(CARTAS_NIVEL, setup_id, nv)
+
+
+def tc_nivel(setup_id: str, nv: int) -> int | None:
+    """Ticker Coins para subir do nível `nv` para o próximo (None no máximo)."""
+    return _por_nivel(TC_NIVEL, setup_id, nv)
 
 
 def pronta(doc: dict, sid: str) -> bool:
-    """A carta já tem cópias para subir de nível? (Quem evolui é o jogador, no botão EVOLUIR.)"""
+    """A carta já tem cartas repetidas para subir de nível? (Quem evolui é o jogador, no botão EVOLUIR.)"""
     c = custo_nivel(sid, nivel(doc, sid))
     return tem(doc, sid) and c is not None and int(doc["frag"].get(sid, 0)) >= c
 
 
-def evoluir(doc: dict, sid: str, agora_iso: str) -> dict:
-    """Sobe a carta UM nível, gastando as cópias dela. Não custa T$ nem TickerCoins."""
+def pode_evoluir(doc: dict, sid: str) -> int:
+    """Confere se a carta pode subir de nível e devolve quantas cartas ela gasta. Não muda nada."""
     if not tem(doc, sid):
         raise ErroSetup("Você ainda não tem esta carta.")
     nv = nivel(doc, sid)
@@ -703,7 +710,13 @@ def evoluir(doc: dict, sid: str, agora_iso: str) -> dict:
     if c is None:
         raise ErroSetup("Esta carta já está no nível máximo.")
     if int(doc["frag"].get(sid, 0)) < c:
-        raise ErroSetup("Ainda faltam cópias para evoluir esta carta.")
+        raise ErroSetup("Ainda faltam cartas para evoluir.")
+    return c
+
+
+def evoluir(doc: dict, sid: str, agora_iso: str) -> dict:
+    """Sobe a carta UM nível, gastando as cartas repetidas. As Ticker Coins (tc_nivel) são cobradas por quem chama (setups_dados.evoluir)."""
+    c, nv = pode_evoluir(doc, sid), nivel(doc, sid)
     doc["frag"][sid] = int(doc["frag"][sid]) - c
     doc.setdefault("nv", {})[sid] = nv + 1
     _registrar(doc, "evoluiu", agora_iso, setup=sid, nivel=nv + 1)
@@ -836,7 +849,7 @@ def pedir(doc: dict, sid: str, clan_id: str, pid: str, agora_iso: str) -> dict:
     if not info(sid):
         raise ErroSetup("Setup desconhecido.")
     if not tem(doc, sid):
-        raise ErroSetup("Só dá para pedir fragmentos de uma carta que você já tem.")
+        raise ErroSetup("Só dá para pedir uma carta que você já tem.")
     if nivel(doc, sid) >= NIVEL_MAX:
         raise ErroSetup("Esta carta já está no nível máximo.")
     falta = pode_pedir_em(doc, agora_iso)
@@ -859,9 +872,9 @@ def doar(doador: dict, recebe: dict, pedido_id: str, clan_id: str, agora_iso: st
     if doador["doa"]["dia"] != dia:
         doador["doa"] = {"dia": dia, "n": 0}
     if doador["doa"]["n"] >= DOACAO_DIA_MAX:
-        raise ErroSetup(f"Você já doou {DOACAO_DIA_MAX} fragmentos hoje. Volte amanhã!")
+        raise ErroSetup(f"Você já doou {DOACAO_DIA_MAX} cartas hoje. Volte amanhã!")
     if int(doador["frag"].get(sid, 0)) < 1:
-        raise ErroSetup("Você não tem fragmentos desta carta para doar.")
+        raise ErroSetup("Você não tem cartas repetidas desta para doar.")
     doador["frag"][sid] = int(doador["frag"][sid]) - 1
     doador["doa"]["n"] += 1
     doador["doados"] = int(doador.get("doados") or 0) + 1

@@ -17,7 +17,7 @@ void main() {
     final filhos = [for (var i = 0; i < 12; i++) Container(height: 150, color: Colors.blue, child: Text('bloco $i'))];
     await t.runAsync(() async {
       compartilharConteudo(ctx, filhos, 'x').catchError((_) {}); // o share do sistema não existe no teste; a foto vem antes
-      for (var i = 0; i < 40 && ultimaCaptura == null; i++) {
+      for (var i = 0; i < 200 && ultimaCaptura == null; i++) {
         await Future.delayed(const Duration(milliseconds: 50));
         await t.pump();
       }

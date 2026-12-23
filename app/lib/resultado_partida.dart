@@ -16,6 +16,7 @@ import 'escola/controle.dart' show ProgressoEscola;
 import 'escola/escola.dart' show ModuloGraficoTela, PartidaGuiadaTela;
 import 'mentor_tela.dart';
 import 'perfil.dart' show imagemAvatar;
+import 'subida_liga.dart' show celebrarSubida;
 import 'mesa/mesa_nativa.dart' show confrontoPartida;
 import 'relatorio.dart' show AnaliseDesenhos;
 
@@ -228,10 +229,19 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
     _animar = !MediaQuery.of(context).disableAnimations;          // quem desligou as animações no aparelho vê tudo pronto, sem confete
     if (!_animar) {
       _c.value = 1;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _festaLiga());
       return;
     }
-    _c.forward();
+    _c.forward().whenComplete(_festaLiga);
     _vibrar();
+  }
+
+  /// Subiu de liga: os troféus terminam de contar e a festa toma a tela. Até ela aparecer, os botões esperam.
+  late bool _esperaFesta = r.trofeus?['subiu'] == true;
+  Future<void> _festaLiga() async {
+    if (!_esperaFesta || !mounted) return;
+    await celebrarSubida(context, r.trofeus!);
+    if (mounted) setState(() => _esperaFesta = false);
   }
 
   /// O toque do resultado: vitória é forte e em dois tempos; empate e derrota são leves (a derrota não é castigo).
@@ -904,7 +914,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
       canPop: false,
       child: Scaffold(
         backgroundColor: fundo,
-        body: Stack(children: [
+        body: AbsorbPointer(absorbing: _esperaFesta, child: Stack(children: [
           SafeArea(
             bottom: false,
             child: Center(
@@ -977,7 +987,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
               ),
             ),
           ),
-        ]),
+        ])),
       ),
     );
   }

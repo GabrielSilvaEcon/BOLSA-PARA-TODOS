@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'api.dart';
 import 'navegacao.dart' show saldoMudou;
+import 'revelacao.dart' show Premio, revelarPremios;
 import 'som.dart';
 
 /// Conquistas das batalhas: missões do dia (pontos extras do Ticker Pass), medalhas em bronze/prata/ouro com prêmio
@@ -70,11 +71,13 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
     setState(() => _ocupado = true);
     try {
       final r = await widget.api.post(rota, corpo);
-      Som.tocar('moeda');
       if (mounted) {
         setState(() => _d = (r['conquistas'] as Map?)?.cast<String, dynamic>() ?? _d);
-        _aviso(texto(r));
         saldoMudou.value++;
+        final ganhos = Premio.da(r);
+        if (ganhos.isEmpty) Som.tocar('moeda');
+        await revelarPremios(context, ganhos);
+        if (mounted) _aviso(texto(r));
       }
     } catch (e) {
       if (mounted) _aviso('$e');

@@ -21,6 +21,7 @@ class _Api extends Api {
   _Api() : super(tokenAtual: () => null);
   final chamadas = <String>[];
   bool cair = false;
+  int? tc; // preço em Ticker Coins (nulo = servidor antigo, que não cobra)
   final cartas = [
     _c('martelo', 'Martelo', 'compra', nv: 3, frag: 12, custo: 12, taxa: 62),
     _c('engolfo_alta', 'Engolfo de Alta', 'compra', nv: 2, frag: 5, custo: 8, taxa: 55),
@@ -34,7 +35,8 @@ class _Api extends Api {
   Map<String, dynamic> _tudo() => jsonDecode(jsonEncode({
         'limite': 3,
         'total': 7,
-        'itens': [for (final c in cartas) {...c, 'equipado': decks[ativo].contains(c['id'])}],
+        'itens': [for (final c in cartas) {...c, if (tc != null) 'tc': tc, 'equipado': decks[ativo].contains(c['id'])}],
+        if (tc != null) 'saldo_tc': 40,
         'bloqueados': [
           {'id': 'ind_macd', 'nome': 'MACD', 'direcao': 'ambos', 'frag': 0, 'custo': 1, 'liga_nome': 'Diamante', 'aberto': false},
           {'id': 'tres_corvos', 'nome': 'Três Corvos', 'direcao': 'venda', 'frag': 0, 'custo': 1, 'liga_nome': 'Bronze', 'aberto': true},
@@ -48,7 +50,7 @@ class _Api extends Api {
   @override
   Future<Map<String, dynamic>> post(String caminho, [Map<String, dynamic>? corpo]) async {
     chamadas.add('$caminho ${corpo ?? ''}');
-    if (cair) throw ApiErro('Ainda faltam cópias para evoluir esta carta.');
+    if (cair) throw ApiErro('Ainda faltam cartas para evoluir.');
     final d = decks[ativo];
     if (caminho == '/setups/deck') ativo = corpo!['n'];
     if (caminho == '/setups/montar') decks[ativo] = ['ind_ifr', 'martelo', 'engolfo_alta'];
@@ -157,12 +159,39 @@ void main() {
     expect(find.byKey(const Key('mesa_prontas')), findsNothing);
   });
 
+  testWidgets('evoluir custa Ticker Coins: mostra o preço, e só cobra depois de confirmar', (t) async {
+    final api = _Api()..tc = 25;
+    await _abre(t, MesaTradeTela(api: api));
+    await _toca(t, find.byKey(const Key('evoluir_martelo')));
+    expect(find.byKey(const Key('evoluir_preco')), findsOneWidget);
+    expect(find.text('25'), findsOneWidget);
+    expect(find.text('Você tem 40 TC'), findsOneWidget);
+    await _toca(t, find.text('AGORA NÃO'));
+    expect(api.chamadas, isEmpty);
+    await _toca(t, find.byKey(const Key('evoluir_martelo')));
+    await t.tap(find.byKey(const Key('evoluir_ok')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(api.chamadas, ['/setups/evoluir {id: martelo, tc: 25}']);
+    await t.pump(const Duration(milliseconds: 2600));
+    await _toca(t, find.byKey(const Key('evoluiu_ok')));
+  });
+
+  testWidgets('sem Ticker Coins suficientes: diz quanto falta e leva à Loja, sem chamar o servidor', (t) async {
+    final api = _Api()..tc = 90;
+    await _abre(t, MesaTradeTela(api: api));
+    await _toca(t, find.byKey(const Key('evoluir_martelo')));
+    expect(find.text('Você tem 40 TC. Faltam 50.'), findsOneWidget);
+    await _toca(t, find.text('IR PARA A LOJA'));
+    expect(api.chamadas, isEmpty);
+  });
+
   testWidgets('se o servidor recusa a evolução, aparece o motivo e nada muda', (t) async {
     final api = _Api();
     await _abre(t, MesaTradeTela(api: api));
     api.cair = true;
     await _toca(t, find.byKey(const Key('evoluir_martelo')));
-    expect(find.text('Ainda faltam cópias para evoluir esta carta.'), findsOneWidget);
+    expect(find.text('Ainda faltam cartas para evoluir.'), findsOneWidget);
     expect(find.byKey(const Key('evoluiu_nivel')), findsNothing);
     expect(find.text('NÍVEL 3'), findsOneWidget);
   });
@@ -188,7 +217,7 @@ void main() {
     final m = MesaDados(api);
     await m.carregar();
     await _abre(t, CartaDetalheTela(m: m, id: 'martelo'), tela: const Size(390, 844));
-    for (final n in ['62%', 'PLANO A', 'Avisa: candle com sombra longa embaixo', 'Stop: abaixo da mínima', 'Alvo: 2 vezes o risco', '+3% no lucro', '+4% no lucro', '12/12 CÓPIAS']) {
+    for (final n in ['62%', 'PLANO A', 'Avisa: candle com sombra longa embaixo', 'Stop: abaixo da mínima', 'Alvo: 2 vezes o risco', '+3% no lucro', '+4% no lucro', '12/12 CARTAS']) {
       expect(find.text(n), findsOneWidget, reason: n);
     }
     await _abre(t, CartaDetalheTela(key: UniqueKey(), m: m, id: 'ind_ifr'), tela: const Size(390, 844));

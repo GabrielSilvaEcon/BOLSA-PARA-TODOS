@@ -8,6 +8,7 @@ import 'api.dart';
 import 'grafico_carta.dart';
 import 'grafico_tela.dart' show rotaTelaCheia;
 import 'mesa_pecas.dart';
+import 'navegacao.dart' show abrirAba, saldoMudou;
 import 'som.dart';
 
 /// Os dados da mesa (GET /setups): as cartas, os 3 planos e o que está em cada monitor. As 4 telas usam o mesmo objeto.
@@ -32,11 +33,17 @@ class MesaDados extends ChangeNotifier {
     return [for (var i = 0; i < 3; i++) i < ids.length ? carta(ids[i]) : null];
   }
 
+  /// Saldo de Ticker Coins (o servidor manda ao abrir a mesa e depois de evoluir).
+  int? saldoTc;
+
   int get prontas => cartas.where((c) => c.pronta).length;
+
+  void _saldo() => saldoTc = (d?['saldo_tc'] as num?)?.toInt() ?? saldoTc;
 
   Future<void> carregar() async {
     try {
       d = await api.get('/setups');
+      _saldo();
       erro = null;
     } catch (e) {
       erro = 'Não foi possível abrir a sua mesa.';
@@ -53,6 +60,7 @@ class MesaDados extends ChangeNotifier {
     var ok = false;
     try {
       d = await api.post(rota, corpo);
+      _saldo();
       ok = true;
     } catch (e) {
       aviso?.showSnackBar(SnackBar(content: Text(e is ApiErro ? e.mensagem : 'Não foi possível salvar agora. Tente de novo.')));
@@ -125,7 +133,7 @@ class _MesaTradeTelaState extends State<MesaTradeTela> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // a aba fica guardada: cada vez que volta a aparecer, confere as cópias que chegaram
+    // a aba fica guardada: cada vez que volta a aparecer, confere as cartas que chegaram
     final v = TickerMode.valuesOf(context).enabled;
     if (v && !_visivel) unawaited(_m.carregar());
     _visivel = v;
@@ -603,7 +611,7 @@ class LinhaBiblioteca extends StatelessWidget {
 String comoLibera(Map s) {
   if (s['aberto'] != true) return 'LIBERA NA LIGA ${s['liga_nome']}'.toUpperCase();
   final custo = numMesa(s['custo']);
-  return custo > 1 ? 'SAI NOS COFRES · ${numMesa(s['frag'])}/$custo CÓPIAS' : 'SAI NOS COFRES E NAS VITÓRIAS';
+  return custo > 1 ? 'SAI NOS COFRES · ${numMesa(s['frag'])}/$custo CARTAS' : 'SAI NOS COFRES E NAS VITÓRIAS';
 }
 
 /// O detalhe de uma carta: o gráfico com stop e alvo, os números, como ela funciona e a evolução.
@@ -651,7 +659,7 @@ class CartaDetalheTela extends StatelessWidget {
                       child: Column(children: [
                         Row(children: [
                           for (final (i, (t, v)) in (trancada
-                                  ? [('CÓPIAS', '${numMesa(s['frag'])}/${numMesa(s['custo'])}'), ('LIGA', '${s['liga_nome'] ?? '—'}'.toUpperCase()), ('NA MESA', '—')]
+                                  ? [('CARTAS', '${numMesa(s['frag'])}/${numMesa(s['custo'])}'), ('LIGA', '${s['liga_nome'] ?? '—'}'.toUpperCase()), ('NA MESA', '—')]
                                   : [('ACERTO', s.acerto == null ? '—' : '${s.acerto!.round()}%'), ('AVISOS', '${numMesa(est['ativacoes'])}'), ('NA MESA', onde.isEmpty ? '—' : (onde.length == 1 ? 'PLANO ${onde.first}' : onde.join(', ')))])
                               .indexed) ...[
                             if (i > 0) SizedBox(width: 26 * u),
@@ -679,7 +687,7 @@ class CartaDetalheTela extends StatelessWidget {
                     ),
                     if (!trancada) ...[
                       SizedBox(height: 48 * u),
-                      if (s.pronta) BotaoOuroMesa('EVOLUIR', key: const Key('det_evoluir'), u: u, seta: true, ocupado: m.ocupado, aoTocar: () => evoluirCarta(context, m, s)),
+                      if (s.pronta) BotaoOuroMesa(s.tcMesa > 0 ? 'EVOLUIR · ${s.tcMesa} TC' : 'EVOLUIR', key: const Key('det_evoluir'), u: u, seta: true, ocupado: m.ocupado, aoTocar: () => evoluirCarta(context, m, s)),
                       if (s['equipado'] != true)
                         s.pronta
                             ? TextButton(key: const Key('det_colocar'), onPressed: () => _colocar(context), child: Text('COLOCAR NA MESA', textScaler: TextScaler.noScaling, style: letraMesa(38 * u, ouroMesa)))
@@ -760,7 +768,7 @@ class CartaDetalheTela extends StatelessWidget {
       );
 }
 
-/// EVOLUÇÃO: as 5 luzes, o nível de agora e o próximo, o que muda no lucro e as cópias.
+/// EVOLUÇÃO: as 5 luzes, o nível de agora e o próximo, o que muda no lucro e as cartas.
 class PainelEvolucao extends StatelessWidget {
   const PainelEvolucao({super.key, required this.u, required this.s});
   final double u;
@@ -794,7 +802,7 @@ class PainelEvolucao extends StatelessWidget {
             top: 283 * u,
             child: Stack(alignment: Alignment.center, children: [
               BarraCopiasMesa(u: u, frac: s.fracCopias, larg: 897, altura: 60, cheia: s.pronta || max),
-              Text(max ? 'CARTA COMPLETA' : '${s.textoCopias} CÓPIAS', textScaler: TextScaler.noScaling, style: letraMesa(34 * u, s.pronta || max ? const Color(0xFF5E3C0C) : brancoMesa, s.pronta || max ? FontWeight.w700 : FontWeight.w500)),
+              Text(max ? 'CARTA COMPLETA' : '${s.textoCopias} CARTAS', textScaler: TextScaler.noScaling, style: letraMesa(34 * u, s.pronta || max ? const Color(0xFF5E3C0C) : brancoMesa, s.pronta || max ? FontWeight.w700 : FontWeight.w500)),
             ]),
           ),
         ]),
@@ -869,9 +877,20 @@ class _QualMonitor extends StatelessWidget {
   }
 }
 
-/// Toque em EVOLUIR: o servidor sobe o nível e a festa aparece. Só gasta cópias da própria carta.
+/// Toque em EVOLUIR: mostra o preço (cartas repetidas + Ticker Coins) e, confirmado, o servidor cobra, sobe o nível e a festa aparece.
 Future<void> evoluirCarta(BuildContext context, MesaDados m, Map<String, dynamic> s) async {
-  if (!await m.enviar(context, '/setups/evoluir', {'id': s['id']}) || !context.mounted) return;
+  final tc = s.tcMesa;
+  if (tc > 0) {
+    final ok = await showDialog<bool>(context: context, barrierColor: const Color(0xCC050914), builder: (_) => _PrecoEvoluir(s: s, saldo: m.saldoTc));
+    if (ok == null || !context.mounted) return;
+    if (!ok) {
+      Navigator.of(context).popUntil((r) => r.isFirst);
+      abrirAba(4); // Loja
+      return;
+    }
+  }
+  if (!await m.enviar(context, '/setups/evoluir', {'id': s['id'], if (tc > 0) 'tc': tc}) || !context.mounted) return;
+  saldoMudou.value++;
   final nova = m.carta('${s['id']}') ?? s;
   await showGeneralDialog<void>(
     context: context,
@@ -879,6 +898,54 @@ Future<void> evoluirCarta(BuildContext context, MesaDados m, Map<String, dynamic
     transitionDuration: const Duration(milliseconds: 200),
     pageBuilder: (_, __, ___) => EvoluiuTela(carta: nova),
   );
+}
+
+/// Quanto custa evoluir. Devolve true (evoluir), false (ir à Loja, quando faltam Ticker Coins) ou null (desistiu).
+class _PrecoEvoluir extends StatelessWidget {
+  const _PrecoEvoluir({required this.s, required this.saldo});
+  final Map<String, dynamic> s;
+  final int? saldo;
+
+  @override
+  Widget build(BuildContext context) {
+    final u = min(MediaQuery.sizeOf(context).width, 460.0) / 1125, tc = s.tcMesa, falta = saldo == null ? 0 : max(0, tc - saldo!);
+    Widget custo(String arte, String valor, String nome) => Expanded(
+          child: Column(children: [
+            Image.asset(arte, width: 170 * u, height: 150 * u, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+            SizedBox(height: 10 * u),
+            Text(valor, textScaler: TextScaler.noScaling, style: letraMesa(64 * u, brancoMesa)),
+            Text(nome, textScaler: TextScaler.noScaling, style: letraMesa(34 * u, cinzaAzul, FontWeight.w400)),
+          ]),
+        );
+    return Center(
+      child: Material(
+        type: MaterialType.transparency,
+        child: SizedBox(
+          key: const Key('evoluir_preco'),
+          width: 973 * u,
+          child: CaixaMesa(
+            u: u,
+            ouro: true,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(44 * u, 48 * u, 44 * u, 24 * u),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                FittedBox(fit: BoxFit.scaleDown, child: Text(s.nomeMesa, textScaler: TextScaler.noScaling, style: letraMesa(52 * u, ouroMesa))),
+                Text('Nível ${s.nivelMesa} para ${s.nivelMesa + 1}   ·   +${s.nivelMesa + 1}% no lucro', textScaler: TextScaler.noScaling, style: letraMesa(38 * u, const Color(0xFF45BE7F), FontWeight.w500)),
+                SizedBox(height: 40 * u),
+                Row(children: [custo('assets/passe/ic_cartas.webp', '${s.custoMesa}', 'cartas repetidas'), custo('assets/passe/ic_tc.webp', '$tc', 'Ticker Coins')]),
+                SizedBox(height: 34 * u),
+                if (saldo != null)
+                  Text(falta > 0 ? 'Você tem $saldo TC. Faltam $falta.' : 'Você tem $saldo TC', key: const Key('evoluir_saldo'), textScaler: TextScaler.noScaling, style: letraMesa(38 * u, falta > 0 ? vermelhoMesa : cinzaAzul, FontWeight.w500)),
+                SizedBox(height: 34 * u),
+                BotaoOuroMesa(falta > 0 ? 'IR PARA A LOJA' : 'EVOLUIR', key: const Key('evoluir_ok'), u: u, seta: falta == 0, aoTocar: () => Navigator.of(context).pop(falta == 0)),
+                TextButton(onPressed: () => Navigator.of(context).pop(), child: Text('AGORA NÃO', textScaler: TextScaler.noScaling, style: letraMesa(36 * u, cinzaAzul))),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// A evolução: o monitor pisca em ouro, a luz nova acende e o número do nível sobe.

@@ -607,6 +607,18 @@ class _LojaTelaState extends State<LojaTela> {
 }
 
 /// Miniatura do item (o que o servidor manda em `previa`): emoji, anel de moldura, tema, fundo, efeito ou texto.
+class PreviaItem extends StatelessWidget {
+  const PreviaItem(this.p, {super.key, this.tamanho = 72});
+  final Map<String, dynamic> p;
+  final double? tamanho; // nulo = enche o espaço que tiver
+
+  /// O mesmo desenho da Loja, no tamanho pedido (a animação de prêmio mostra o próprio item, grande).
+  @override
+  Widget build(BuildContext context) => p['tipo'] == 'avatar'
+      ? PersonagemFigura(cfg: {...personagemPadrao, '${p['campo']}': '${p['peca']}'}, tamanho: tamanho ?? 72)
+      : SizedBox.square(dimension: tamanho, child: FittedBox(child: _Previa(p)));
+}
+
 class _Previa extends StatelessWidget {
   const _Previa(this.p);
   final Map<String, dynamic> p;

@@ -45,7 +45,7 @@ void main() {
     Som.ligado.value = false;
   });
 
-  testWidgets('Doação no clã: doar 1 fragmento e pedir os seus', (t) async {
+  testWidgets('Doação no clã: doar 1 carta e pedir as suas', (t) async {
     t.view.physicalSize = const Size(390, 844);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -53,12 +53,12 @@ void main() {
     await t.pumpWidget(MaterialApp(home: ClaDoacoes(api: api, clanId: 'c1', nomes: const {'ana@x': 'Ana'})));
     await t.pump(const Duration(seconds: 1));
     expect(find.text('Ana pede'), findsOneWidget);
-    expect(find.text('Você tem 3 cópias desta carta'), findsOneWidget);
+    expect(find.text('Você tem 3 cartas desta'), findsOneWidget);
     await t.tap(find.byKey(const Key('doar_p1')));
     await t.pump(const Duration(seconds: 1));
     expect(api.chamadas.single, '/clas/c1/doar {para: ana@x, pedido: p1}');
     expect(find.text('Doados hoje: 1/20'), findsOneWidget);
-    expect(find.text('Você tem 2 cópias desta carta'), findsOneWidget);
+    expect(find.text('Você tem 2 cartas desta'), findsOneWidget);
 
     await t.tap(find.byKey(const Key('pedir_frag')));
     await t.pump(const Duration(seconds: 1));

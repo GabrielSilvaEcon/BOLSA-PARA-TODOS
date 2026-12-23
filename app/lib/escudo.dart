@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 
 import 'setups.dart' show BarraFragmentos;
+import 'subida_liga.dart' show celebrarSubida;
 
 import 'api.dart';
 import 'som.dart';
@@ -167,6 +168,7 @@ class ResultadoTrofeusTela extends StatelessWidget {
   static Future<void> abrir(BuildContext context, Map t, {Api? api}) async {
     final nav = Navigator.of(context, rootNavigator: true);
     await nav.push(PageRouteBuilder<void>(opaque: false, pageBuilder: (_, __, ___) => ResultadoTrofeusTela(t: t, api: api), transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c)));
+    if (nav.mounted) await celebrarSubida(nav.context, t); // subiu de liga: a festa vem logo depois dos troféus
   }
 
   @override

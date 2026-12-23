@@ -6,10 +6,11 @@ import 'animacoes.dart' show Pressionavel;
 import 'api.dart';
 import 'cofres.dart' show abrirCofre, arteCofre;
 import 'efeitos_home.dart' show Efeitos;
-import 'mesa_pecas.dart' show BotaoOuroMesa, Confere, letraMesa;
+import 'mesa_pecas.dart' show Confere, letraMesa;
 import 'navegacao.dart' show abrirAba, saldoMudou;
-import 'setups.dart' show revelarFragmentos, revelarSetup;
+import 'revelacao.dart' show Premio, revelarPremios;
 import 'som.dart';
+import 'subida_liga.dart' show verdeAlta;
 
 /// Caminho da liga: a linha do gráfico sobe do Bronze até a Lenda e a cada 100 troféus há uma plataforma com prêmio.
 /// Tudo medido na arte aprovada (1125 x 2000); `u` é o tamanho na tela de 1 ponto da arte. As regras e a entrega ficam no servidor.
@@ -87,15 +88,7 @@ class _LigaTelaState extends State<LigaTela> {
       } else {
         r = await pedido;
         if (!mounted) return;
-        if (r['fragmentos'] is Map) {
-          await revelarFragmentos(context, r['fragmentos'] as Map);
-          if (r['setup'] is Map && mounted) {
-            await revelarSetup(context, (r['setup'] as Map).cast<String, dynamic>(), titulo: '🔓 CARTA LIBERADA!', abrirMesa: _irMesa);
-          }
-        } else {
-          Som.tocar('moeda');
-          await _mostrarPremio(context, r);
-        }
+        await revelarPremios(context, Premio.da(r), abrirMesa: _irMesa);
         saldoMudou.value++;
       }
     } catch (e) {
@@ -460,7 +453,7 @@ class _Cenarios extends StatelessWidget {
       );
 }
 
-/// A linha do gráfico: sobe de plataforma em plataforma com o "quique" no meio. Acesa até onde o jogador está, escura dali para cima.
+/// A linha do gráfico: verde de alta, sobe de plataforma em plataforma com o "quique" no meio. Acesa até onde o jogador está, escura dali para cima.
 class _Linha extends CustomPainter {
   const _Linha({required this.u, required this.y0, required this.i0, required this.i1, required this.aceso, required this.ultimo});
   final double u, y0, aceso;
@@ -508,10 +501,10 @@ class _Linha extends CustomPainter {
       }
       if (aceso > i) {
         final p = traco(aceso >= i + 1 ? c : _corte(c, aceso - i));
-        canvas.drawPath(p, tinta(58, const Color(0x80FFC24A), 14));
-        canvas.drawPath(p, tinta(35, const Color(0xFFF3BE58)));
-        canvas.drawPath(p, tinta(25, const Color(0xFFFFE491)));
-        canvas.drawPath(p, tinta(9, const Color(0xFFFFF6CF), 2.5));
+        canvas.drawPath(p, tinta(62, const Color(0xB300E676), 16));
+        canvas.drawPath(p, tinta(37, const Color(0xFF04592F)));
+        canvas.drawPath(p, tinta(27, verdeAlta));
+        canvas.drawPath(p, tinta(9, const Color(0xFFDFFFEC), 2.5));
       }
     }
   }
@@ -637,42 +630,6 @@ class _FlutuaState extends State<_Flutua> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) => AnimatedBuilder(animation: _c, builder: (_, f) => Transform.translate(offset: Offset(0, -widget.dist * Curves.easeInOut.transform(_c.value)), child: f), child: widget.child);
 }
-
-/// Prêmio entregue na hora: T$ na Carteira ou um visual novo.
-Future<void> _mostrarPremio(BuildContext context, Map r) => showGeneralDialog<void>(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: 'Fechar',
-      barrierColor: const Color(0xE6050A1C),
-      transitionDuration: const Duration(milliseconds: 320),
-      transitionBuilder: (_, a, __, f) => FadeTransition(opacity: a, child: ScaleTransition(scale: Tween(begin: 0.7, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutBack)), child: f)),
-      pageBuilder: (ctx, _, __) {
-        final u = MediaQuery.sizeOf(ctx).width / 1125;
-        final ts = r['tipo'] == 'ts';
-        return Material(
-          type: MaterialType.transparency,
-          child: Center(
-            child: Column(key: const Key('liga_premio'), mainAxisSize: MainAxisSize.min, children: [
-              Container(
-                width: 620 * u,
-                height: 470 * u,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(gradient: RadialGradient(radius: 0.6, colors: [Color(0xAAFFC93C), Color(0x00FFC93C)])),
-                child: Image.asset(ts ? '${_pasta}moedas.webp' : 'assets/passe/avatar.webp', width: 420 * u, height: 420 * u, fit: BoxFit.contain),
-              ),
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 80 * u),
-                child: FittedBox(child: _Contornado(ts ? '+${milharLiga(r['valor'] as num)} T\$' : '${r['nome'] ?? 'Visual novo'}', u: u, tam: ts ? 120 : 78, cor: const Color(0xFFFFD97A))),
-              ),
-              SizedBox(height: 14 * u),
-              Text(ts ? 'para a sua Carteira' : 'Visual novo para o seu avatar', textScaler: TextScaler.noScaling, style: letraMesa(44 * u, _branco, FontWeight.w500)),
-              SizedBox(height: 70 * u),
-              BotaoOuroMesa('CONTINUAR', u: u, aoTocar: () => Navigator.of(ctx).pop()),
-            ]),
-          ),
-        );
-      },
-    );
 
 /// As últimas partidas online e quanto cada uma mexeu nos troféus (toque na barra de cima).
 class _UltimasPartidas extends StatelessWidget {
