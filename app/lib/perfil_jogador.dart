@@ -154,7 +154,7 @@ class _PerfilJogadorState extends State<PerfilJogador> {
   }
 
   Map<String, dynamic> get _amigo => {..._p!, 'h': widget.h};
-  void _desafiar() => _seguir((nav) => desafiarAmigo(nav.context, widget.api, _amigo, 'trade', euImg: _amigo['eu_img']));
+  void _desafiar() => _seguir((nav) => desafiarAmigo(nav.context, widget.api, _amigo, euImg: _amigo['eu_img']));
   void _conversar() => _seguir((nav) => nav.push(MaterialPageRoute<void>(builder: (_) => ConversaTela(api: widget.api, com: widget.h, nome: '${_amigo['nome']}', foto: _amigo['avatar_img']))));
 
   @override

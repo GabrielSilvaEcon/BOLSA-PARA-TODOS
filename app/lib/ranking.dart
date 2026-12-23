@@ -108,7 +108,7 @@ class _RankingTelaState extends State<RankingTela> {
     });
     try {
       final rs = await Future.wait([
-        widget.api.get(_jogo == 'desafio' ? '/desafio/ranking?filtro=geral' : '/ranking/$_jogo/tela?filtro=${widget.amigos ? 'amigos' : 'geral'}&periodo=$_periodo&metrica=${_jogo == 'ticker' ? 'vitorias' : _metrica}'),
+        widget.api.get(_jogo == 'desafio' ? '/desafio/ranking?filtro=geral' : '/ranking/$_jogo/tela?filtro=${widget.amigos ? 'amigos' : 'geral'}&periodo=$_periodo&metrica=$_metrica'),
         if (_t == null) widget.api.get('/trofeus'),
       ]);
       if (_jogo == 'torneio') _tor = await widget.api.get('/torneio');
@@ -238,11 +238,9 @@ class _RankingTelaState extends State<RankingTela> {
                                           ? 'Ninguém terminou o Desafio do dia de hoje ainda. Seja o primeiro!'
                                           : _jogo == 'carteira'
                                               ? 'Ainda não há participantes neste ranking. Ele mostra quem tem a carteira ativa há alguns pregões.'
-                                              : _jogo == 'trade'
-                                                  ? (_metrica == 'retorno' ? 'O retorno médio aparece a partir de 3 partidas online. Jogue online para entrar!' : 'Ninguém tem partidas online com esse número ainda. Jogue online para entrar!')
-                                                  : 'Ninguém venceu um duelo online do Ticker Battle ainda. Seja o primeiro!'),
+                                              : (_metrica == 'retorno' ? 'O retorno médio aparece a partir de 3 partidas online. Jogue online para entrar!' : 'Ninguém tem partidas online com esse número ainda. Jogue online para entrar!')),
                           const SizedBox(height: 8),
-                          if (_jogo == 'trade' || _jogo == 'ticker') FilledButton.icon(onPressed: () => procurarAdversario(context, widget.api), icon: const Icon(Icons.play_arrow_rounded), label: Text('Jogar ${_d?['nome'] ?? ''} online')),
+                          if (_jogo == 'trade') FilledButton.icon(onPressed: () => procurarAdversario(context, widget.api), icon: const Icon(Icons.play_arrow_rounded), label: Text('Jogar ${_d?['nome'] ?? ''} online')),
                         ] else ...[
                           _classificacao(linhas, total),
                         ],
@@ -264,7 +262,7 @@ class _RankingTelaState extends State<RankingTela> {
         'semana' => 'Saldo de troféus nesta semana',
         'estudo' => 'Pontos por lição nova concluída nesta semana (refazer não conta). Zera toda segunda',
         'desafio' => 'O mesmo gráfico para todos, uma tentativa por dia',
-        'trade' => switch (_metrica) {
+        _ => switch (_metrica) {
             'trofeus' => 'Troféus ganhos nesta temporada em partidas online',
             'lucro' => 'Lucro somado (T\$) nas partidas online',
             'retorno' => 'Retorno médio por partida online (mín. 3 partidas)',
@@ -272,7 +270,6 @@ class _RankingTelaState extends State<RankingTela> {
             'pior' => 'A pior partida online: quem perde menos fica na frente',
             _ => 'Vitórias nas suas últimas 5 partidas online',
           },
-        _ => 'Vitórias nos duelos online do Ticker Battle',
       };
 
   void _mostrarFimTemporada(Map fim) {
@@ -287,13 +284,13 @@ class _RankingTelaState extends State<RankingTela> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             const Text('Fim da temporada!', style: TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: _ouro)),
             const SizedBox(height: 10),
-            for (final e in jogos.entries)
+            for (final e in jogos.entries.where((e) => e.key == 'trade'))
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Row(children: [
                   Escudo(id: '${(e.value as Map)['id']}', cor: Colors.amber, tamanho: 40),
                   const SizedBox(width: 10),
-                  Expanded(child: Text('${e.key == 'trade' ? 'Trade Battle' : 'Ticker Battle'}: ${(e.value as Map)['divisao']} (recorde: ${(e.value as Map)['max']} 🏆)', style: const TextStyle(color: Colors.white))),
+                  Expanded(child: Text('Trade Battle: ${(e.value as Map)['divisao']} (recorde: ${(e.value as Map)['max']} 🏆)', style: const TextStyle(color: Colors.white))),
                 ]),
               ),
             const SizedBox(height: 8),
@@ -928,9 +925,7 @@ class _RankingTelaState extends State<RankingTela> {
               },
               size: t,
               color: _metrica == 'pior' ? const Color(0xFFFF5C7A) : _ouro)
-          : _jogo == 'ticker'
-              ? Icon(Icons.military_tech_rounded, size: t, color: _ouro)
-              : _imgIcone('icone_trofeu', t);
+          : _imgIcone('icone_trofeu', t);
 
   Widget _avatar(Object? img, double tam, Color cor, double aro) {
     return Container(
