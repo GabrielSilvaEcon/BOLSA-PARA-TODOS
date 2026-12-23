@@ -7,12 +7,12 @@ import 'package:flutter/material.dart';
 import 'animacoes.dart';
 import 'api.dart';
 import 'aprender.dart' show FundoCidade;
-import 'efeitos.dart';
+import 'cofres.dart' show nomeCofre;
 import 'navegacao.dart';
 import 'personagem/personagem.dart';
 
 /// Loja Ticker, como a do app antigo (tickercoins_app.pagina_economia): título, saldo de Ticker Coins e três abas.
-///   · Recompensas: baú diário e baús de progresso. O resultado de abrir aparece no PRÓPRIO cartão ("Baú Raro aberto!"), sem pop-up.
+///   · Recompensas: cofre diário e cofres de progresso, abertos na tela inicial.
 ///   · Loja: vitrine com a prévia de cada item e o botão certo (Trocar, Usar, Tirar, Ativo ou Faltam N) + Minhas compras.
 ///   · Extrato: total recebido e usado, benefícios ativos e histórico.
 /// Dados do servidor (`GET /loja`); quem sorteia, cobra e credita é sempre o servidor.
@@ -61,12 +61,6 @@ class _LojaTelaState extends State<LojaTela> {
   void initState() {
     super.initState();
     _carregar();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    precarregarEfeitos(context);
   }
 
   Future<void> _carregar() async {
@@ -472,7 +466,7 @@ class _LojaTelaState extends State<LojaTela> {
       else
         for (final h in hist) ...[
           _linha(
-            titulo: '${h['descricao']}',
+            titulo: nomeCofre(h['descricao']), // lançamentos antigos ainda dizem "Baú"
             detalhe: '${h['quando']}${h['pendente'] == true ? ' · ${h['estado']}' : ''} · saldo ${h['saldo_apos']} TC',
             valor: '${((h['delta'] as num?) ?? 0) > 0 ? '+' : ''}${h['delta']} TC',
             cor: ((h['delta'] as num?) ?? 0) >= 0 ? _verde : const Color(0xFFFF8FA3),

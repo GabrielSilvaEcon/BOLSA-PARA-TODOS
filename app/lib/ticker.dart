@@ -5,6 +5,7 @@ import 'animacoes.dart';
 import 'api.dart';
 import 'aprender.dart' show FundoCidade;
 import 'cartas.dart';
+import 'cofres.dart' show arteCofre;
 import 'mesa_trade.dart' show MesaTradeTela;
 import 'revelacao.dart' show Premio, revelarPremios;
 import 'ticker_duelo.dart';
@@ -260,7 +261,7 @@ Widget _caixa({required Widget child, Color borda = const Color(0xFF4F88E6)}) =>
 // ===================================================================================== Tutorial de Boas-Vindas
 
 /// Fluxo de onboarding do Ticker Battle: aparece uma única vez quando o jogador entra pela primeira vez.
-/// Passo 0 → introdução + abertura do Baú Iniciante → revelarCartas (animação existente).
+/// Passo 0 → introdução + abertura do Cofre Iniciante → revelarCartas (animação existente).
 /// Passo 1 → instrução para equipar cartas na Coleção.
 /// Passo 2 → confirmação e botão "Batalhar!".
 class TutorialBattleTela extends StatefulWidget {
@@ -282,7 +283,7 @@ class _TutorialBattleTelaState extends State<TutorialBattleTela> {
       final r = await widget.api.post('/ticker/tutorial/bau');
       final cartas = (r['cartas'] as List? ?? []).cast<Map>().map((m) => m.cast<String, dynamic>()).toList();
       if (!mounted) return;
-      await revelarCartas(context, cartas, titulo: 'Baú Iniciante aberto!');
+      await revelarCartas(context, cartas, titulo: 'Cofre Iniciante aberto!');
       final st = r['setup']; // brinde: a carta do setup básico
       if (mounted && st is Map) await revelarPremios(context, [Premio.cartaNova(st)]);
       if (mounted) setState(() { _passo = 1; _abrindo = false; });
@@ -331,9 +332,9 @@ class _TutorialBattleTelaState extends State<TutorialBattleTela> {
     centro: Reflexo(
       raio: 24,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Image.asset('assets/loja/bau_raro.webp', width: 150),
+        Image.asset(arteCofre('raro'), width: 150),
         const SizedBox(height: 6),
-        const Text('Baú Iniciante', style: TextStyle(color: Color(0xFFFFB938), fontWeight: FontWeight.bold, fontSize: 15)),
+        const Text('Cofre Iniciante', style: TextStyle(color: Color(0xFFFFB938), fontWeight: FontWeight.bold, fontSize: 15)),
       ]),
     ),
     botao: FilledButton.icon(
@@ -341,7 +342,7 @@ class _TutorialBattleTelaState extends State<TutorialBattleTela> {
       icon: _abrindo
           ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white))
           : const Icon(Icons.lock_open_rounded),
-      label: Text(_abrindo ? 'Abrindo...' : 'Abrir meu Baú!'),
+      label: Text(_abrindo ? 'Abrindo...' : 'Abrir meu cofre!'),
       style: FilledButton.styleFrom(
         backgroundColor: const Color(0xFFFFB938), foregroundColor: Colors.black87,
         minimumSize: const Size(double.infinity, 52),

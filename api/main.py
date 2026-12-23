@@ -1029,7 +1029,7 @@ def loja(q: Quem = Depends(quem)) -> dict:
                       "status": stt, "kind": kind, "equipavel": VT.equipavel(p), "em_uso": eq.get(kind) == p["id"], "previa": VT.previa(p)})
     itens.sort(key=lambda x: (x["status"]["tem"], x["preco"]))
     bau = {**par["bau"].get(), "ativo": False}             # o cofre diário saiu: agora os cofres vêm das vitórias
-    pend = [{"indice": i, "rotulo": el.get("rotulo", "Baú"), "raridade": el.get("raridade")}
+    pend = [{"indice": i, "rotulo": el.get("rotulo", "Cofre"), "raridade": el.get("raridade")}
             for i, el in enumerate(TC.baus_status(cid, par["elegiveis"].get())) if not el["aberto"]]
     compras = [{"nome": (TC.produto(x["produto_id"]) or {}).get("nome", x["produto_id"]), "preco": int(x["preco"]),
                 "quando": _fmt_quando(x["criado_em"]), "estado": TC.ROTULO_ESTADO.get(x["estado"], x["estado"])} for x in todas[:20]]
@@ -1056,10 +1056,10 @@ def loja_bau_progresso(indice: int, q: Quem = Depends(quem)) -> dict:
     """Abre um baú de progresso (marco do passe ou semana de ofensiva). Uma vez por baú."""
     lista = _baus_elegiveis(q)
     if not 0 <= indice < len(lista):
-        raise HTTPException(404, "Baú não encontrado.")
+        raise HTTPException(404, "Cofre não encontrado.")
     el = lista[indice]
     try:
-        res = {**TC.abrir_bau(q.conta.get("id"), el), "rotulo": el.get("rotulo", "Baú")}
+        res = {**TC.abrir_bau(q.conta.get("id"), el), "rotulo": el.get("rotulo", "Cofre")}
     except TC.ErroTC as e:
         _erro(e)
     if el.get("origem") == "vitoria":                        # abriu: libera o espaço
