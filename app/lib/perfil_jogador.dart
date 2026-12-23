@@ -6,6 +6,8 @@ import 'api.dart';
 import 'carta_setup.dart';
 import 'escudo.dart';
 import 'perfil.dart' show imagemAvatar;
+import 'personagem/cenario.dart';
+import 'personagem/personagem.dart' show personagemDe;
 
 const _lilas = Color(0xFFD4E2F7);
 const _verde = Color(0xFF26D07C);
@@ -165,12 +167,20 @@ class PerfilJogadorConteudo extends StatelessWidget {
       controller: rolagem,
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
       children: [
-        Center(
-          child: Container(
-            width: 86,
-            height: 86,
-            decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white.withValues(alpha: 0.8), width: 2), color: const Color(0xFF152845)),
-            child: ClipOval(child: imagemAvatar(p['avatar_img'])),
+        // o cenário que a pessoa escolheu, com o rosto no meio
+        ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: SizedBox(
+            height: 164,
+            child: MiniCenario(
+              personagemDe(p['personagem'])['cenario']!,
+              rosto: Container(
+                width: 112,
+                height: 112,
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFFE2BE66), width: 4), color: const Color(0xFF152845)),
+                child: ClipOval(child: imagemAvatar(p['avatar_img'])),
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 8),

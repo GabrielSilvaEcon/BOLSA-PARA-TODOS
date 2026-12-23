@@ -103,6 +103,8 @@ CATALOGO: dict[str, dict] = {
                                             _p("viseira", "Viseira", preco=150), _p("cowboy", "Chapéu de cowboy", preco=150), _p("capelo", "Formatura", preco=150), _p("noel", "Gorro de Natal", preco=150),
                                             _p("touro", "Chifres de touro", preco=250), _p("urso", "Gorro de urso", preco=250), _p("cartola", "Cartola", preco=250), _p("louros", "Louros de ouro", preco=250),
                                             _p("viking", "Capacete viking", preco=250), _p("mago", "Chapéu de mago", preco=250), _p("aureola", "Auréola", preco=250), _p("astronauta", "Rumo à Lua", preco=500)]},
+    # Cenário atrás do avatar no perfil. "alta" e "calmo" o app desenha; os outros são arte em app/assets/perfil/cenario_<id>.webp.
+    "cenario": {"nome": "Cenário do perfil", "pecas": [_p("alta", "Mercado em alta"), _p("calmo", "Mercado calmo")]},
     "piercing": {"nome": "Piercing", "pecas": [_p("nenhum", "Sem piercing"), _p("piercing", "Completo", preco=100), _p("pi_sobrancelha", "Sobrancelha", preco=80),
                                                  _p("pi_labio", "Lábio", preco=80), _p("pi_nariz", "Nariz", preco=80)]},
     "brinco": {"nome": "Brincos", "pecas": [_p("nenhum", "Sem brinco")] + [_p(f"variant0{i}", NOMES_BRINCO[i], preco=BRINCOS_PAGOS.get(f"variant0{i}", 0)) for i in range(1, 7)]
@@ -111,11 +113,11 @@ CATALOGO: dict[str, dict] = {
 CORES: dict[str, list] = {"pele": PELES, "cor_cabelo": CORES_CABELO, "fundo": FUNDOS}
 # ordem das abas no editor (cores ficam junto da peça que tingem)
 ABAS = [("pele", "Pele"), ("fundo", "Fundo"), ("cabelo", "Cabelo"), ("cor_cabelo", "Cor do cabelo"), ("olhos", "Olhos"), ("sobrancelhas", "Sobrancelhas"),
-        ("boca", "Boca"), ("detalhe", "Detalhes"), ("oculos", "Óculos"), ("barba", "Barba"), ("brinco", "Brincos"), ("chapeu", "Cabeça"), ("piercing", "Piercing")]
+        ("boca", "Boca"), ("detalhe", "Detalhes"), ("oculos", "Óculos"), ("barba", "Barba"), ("brinco", "Brincos"), ("chapeu", "Cabeça"), ("piercing", "Piercing"), ("cenario", "Cenário")]
 
 PADRAO = {"v": VERSAO, "pele": "pele3", "cabelo": "short04", "cor_cabelo": "castanho_esc", "olhos": "variant12", "sobrancelhas": "variant03",
           "boca": "variant23", "detalhe": "nenhum", "oculos": "nenhum", "brinco": "nenhum", "chapeu": "nenhum", "piercing": "nenhum",
-          "barba": "nenhum", "fundo": "auto"}
+          "barba": "nenhum", "fundo": "auto", "cenario": "alta"}
 CAMPOS = tuple(k for k in PADRAO if k != "v")
 
 

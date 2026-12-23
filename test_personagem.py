@@ -96,6 +96,9 @@ def test_toda_peca_tem_desenho_e_as_novas_batem_com_o_gerador():
     d = PG._pecas()
     for campo, cat in PG.CATALOGO.items():
         for x in cat["pecas"]:
+            if campo == "cenario":
+                assert x["id"] in ("alta", "calmo") or os.path.exists(f"app/assets/perfil/cenario_{x['id']}.webp"), x["id"]
+                continue
             if x["id"] not in ("nenhum", "careca"):
                 assert x["id"] in d.get(grupos.get(campo, ""), {}) or x["id"] in d["loja"], (campo, x["id"])
     assert all(d["loja"][k] == v for k, v in A.PECAS.items())                      # mudou o desenho: rode tools/pecas_avatar.py

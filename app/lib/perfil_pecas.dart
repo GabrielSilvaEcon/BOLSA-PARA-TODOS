@@ -159,13 +159,20 @@ class _PintorMoldura extends CustomPainter {
 
 /// O fundo do medalhão: raios dourados, a grade e o gráfico em alta. Centro em (461, 463) da arte, com o topo em [y0].
 class FundoMedalhao extends CustomPainter {
-  FundoMedalhao(this.u, this.y0);
+  FundoMedalhao(this.u, this.y0, {this.calmo = false});
   final double u, y0;
+  final bool calmo;
 
   /// (x, topo do pavio, topo do corpo, base do corpo, base do pavio), medidos na arte.
   static const _barras = [
     (49, 628, 661, 728, 762), (85, 586, 620, 662, 693), (122, 543, 590, 626, 662), (158, 594, 622, 684, 716), (195, 640, 668, 703, 737), (231, 593, 622, 668, 700), (267, 553, 579, 624, 655), (302, 505, 536, 583, 608),
     (620, 500, 517, 552, 573), (656, 463, 487, 521, 543), (693, 421, 448, 490, 513), (729, 405, 450, 514, 543), (765, 468, 500, 534, 575), (801, 432, 463, 500, 530), (838, 375, 409, 466, 498), (874, 305, 342, 408, 437), //
+  ];
+
+  /// Mercado calmo: andando de lado, em azul.
+  static const _barrasCalmas = [
+    (49, 560, 588, 620, 650), (85, 568, 595, 625, 655), (122, 555, 582, 618, 645), (158, 562, 590, 622, 652), (195, 558, 585, 615, 648), (231, 565, 592, 625, 655), (267, 560, 588, 620, 648), (302, 560, 588, 620, 650),
+    (620, 440, 468, 500, 530), (656, 448, 475, 505, 535), (693, 435, 462, 498, 525), (729, 442, 470, 502, 532), (765, 438, 465, 495, 528), (801, 445, 472, 505, 535), (838, 440, 468, 500, 528), (874, 440, 468, 500, 530), //
   ];
 
   @override
@@ -183,7 +190,7 @@ class FundoMedalhao extends CustomPainter {
     }
     final raio = 320 * u;
     final luz = Paint()
-      ..shader = const RadialGradient(colors: [Color(0x5CD9B45A), Color(0x30C79F4B), Color(0x12C79F4B), Color(0x00C79F4B)], stops: [.5, .7, .86, 1]).createShader(Rect.fromCircle(center: centro, radius: raio));
+      ..shader = RadialGradient(colors: calmo ? const [Color(0x4D6FB4F0), Color(0x266FB4F0), Color(0x106FB4F0), Color(0x006FB4F0)] : const [Color(0x5CD9B45A), Color(0x30C79F4B), Color(0x12C79F4B), Color(0x00C79F4B)], stops: const [.5, .7, .86, 1]).createShader(Rect.fromCircle(center: centro, radius: raio));
     for (var i = 0; i < 14; i++) {
       final a = i * math.pi / 7 + (i.isEven ? .02 : -.05), l = i.isEven ? .085 : .05;
       c.drawPath(
@@ -194,11 +201,11 @@ class FundoMedalhao extends CustomPainter {
             ..close(),
           luz);
     }
-    c.drawCircle(centro, 237 * u, Paint()..shader = const RadialGradient(colors: [Color(0x99E8C468), Color(0x3CE8C468), Color(0x10E8C468), Color(0x00E8C468)], stops: [.7, .8, .9, 1]).createShader(Rect.fromCircle(center: centro, radius: 237 * u)));
-    final corpo = Paint()..color = const Color(0xB38C7A4D), linha = Paint()
-      ..color = const Color(0xB3A48D55)
+    c.drawCircle(centro, 237 * u, Paint()..shader = RadialGradient(colors: calmo ? const [Color(0x806FB4F0), Color(0x306FB4F0), Color(0x0D6FB4F0), Color(0x006FB4F0)] : const [Color(0x99E8C468), Color(0x3CE8C468), Color(0x10E8C468), Color(0x00E8C468)], stops: const [.7, .8, .9, 1]).createShader(Rect.fromCircle(center: centro, radius: 237 * u)));
+    final corpo = Paint()..color = calmo ? const Color(0xB33F78B0) : const Color(0xB38C7A4D), linha = Paint()
+      ..color = calmo ? const Color(0xB35F9BD4) : const Color(0xB3A48D55)
       ..strokeWidth = 2.6 * u;
-    for (final (x, a, b, d, e) in _barras) {
+    for (final (x, a, b, d, e) in calmo ? _barrasCalmas : _barras) {
       c.drawLine(pt(x, a), pt(x, e), linha);
       c.drawRect(Rect.fromLTRB((x - 11.5) * u, (b - y0) * u, (x + 11.5) * u, (d - y0) * u), corpo);
     }
@@ -209,12 +216,12 @@ class FundoMedalhao extends CustomPainter {
         final f = -math.pi / 2 + i * math.pi / 2;
         p.quadraticBezierTo(o.dx + math.cos(f - math.pi / 4) * g * .12, o.dy + math.sin(f - math.pi / 4) * g * .12, o.dx + math.cos(f) * g, o.dy + math.sin(f) * g);
       }
-      c.drawPath(p, Paint()..color = const Color(0xFFF8E6A8));
+      c.drawPath(p, Paint()..color = calmo ? const Color(0xFFCFE6FF) : const Color(0xFFF8E6A8));
     }
   }
 
   @override
-  bool shouldRepaint(FundoMedalhao o) => o.u != u;
+  bool shouldRepaint(FundoMedalhao o) => o.u != u || o.calmo != calmo;
 }
 
 /// O medalhão dourado (raio 240 na arte) com o arco azul do XP: `pct` de 0 a 1, a partir do topo.

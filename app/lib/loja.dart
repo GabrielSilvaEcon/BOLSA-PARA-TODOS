@@ -9,6 +9,7 @@ import 'api.dart';
 import 'aprender.dart' show FundoCidade;
 import 'cofres.dart' show nomeCofre;
 import 'navegacao.dart';
+import 'personagem/cenario.dart';
 import 'personagem/personagem.dart';
 
 /// Loja Ticker, como a do app antigo (tickercoins_app.pagina_economia): título, saldo de Ticker Coins e três abas.
@@ -608,7 +609,7 @@ class PreviaItem extends StatelessWidget {
 
   /// O mesmo desenho da Loja, no tamanho pedido (a animação de prêmio mostra o próprio item, grande).
   @override
-  Widget build(BuildContext context) => p['tipo'] == 'avatar'
+  Widget build(BuildContext context) => p['tipo'] == 'avatar' && p['campo'] != 'cenario'
       ? PersonagemFigura(cfg: {...personagemPadrao, '${p['campo']}': '${p['peca']}'}, tamanho: tamanho ?? 72)
       : SizedBox.square(dimension: tamanho, child: FittedBox(child: _Previa(p)));
 }
@@ -622,6 +623,7 @@ class _Previa extends StatelessWidget {
     final cor = _cor(p['cor']);
     switch (p['tipo']) {
       case 'avatar':
+        if (p['campo'] == 'cenario') return ClipRRect(borderRadius: BorderRadius.circular(12), child: SizedBox(width: 104, height: 62, child: MiniCenario('${p['peca']}')));
         return PersonagemFigura(cfg: {...personagemPadrao, '${p['campo']}': '${p['peca']}'}, tamanho: 72);
       case 'emoji':
         return Container(

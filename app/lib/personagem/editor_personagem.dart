@@ -8,6 +8,7 @@ import '../animacoes.dart' show Pressionavel;
 import '../api.dart';
 import '../perfil_pecas.dart';
 
+import 'cenario.dart';
 import 'editor_pecas.dart';
 import 'personagem.dart';
 
@@ -103,14 +104,18 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
     try {
       await widget.api.post('/perfil/personagem', {'personagem': _cfg});
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Avatar salvo!')));
+      if (widget.aoConcluir != null) {
+        _avisar('Avatar salvo!');
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Avatar salvo!')));
+      }
       if (widget.aoConcluir != null) {
         widget.aoConcluir!();
       } else {
         Navigator.of(context).pop(true);
       }
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      if (mounted) _avisar('$e');
     } finally {
       if (mounted) setState(() => _salvando = false);
     }
@@ -141,7 +146,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
   void _sortear() {
     final r = Random(), novo = {..._cfg};
     _itens.forEach((campo, itens) {
-      if (campo == 'fundo') return; // o fundo é escolha de quem olha, não sorteia
+      if (campo == 'fundo' || campo == 'cenario') return; // sorteia o rosto, não o que fica atrás dele
       final livres = [for (final i in itens) if (_livre(i)) '${i['id']}'];
       if (livres.isEmpty || !novo.containsKey(campo)) return;
       novo[campo] = livres.contains('nenhum') && r.nextDouble() < .6 ? 'nenhum' : livres[r.nextInt(livres.length)];
@@ -154,9 +159,15 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
     _mostrarEscolhido();
   }
 
-  void _bloqueado(Map<String, dynamic> it) => ScaffoldMessenger.of(context)
+  void _cenario() => escolherCenario(context,
+      itens: _itens['cenario']!, cfg: _cfg, atual: () => _cfg['cenario']!, livre: _livre, aoEscolher: (id) => _escolher('cenario', id), aoBloqueado: _bloqueado);
+
+  void _bloqueado(Map<String, dynamic> it) => _avisar('${it['nome']}: compre na Loja por ${it['preco_tc']} TickerCoins.');
+
+  /// O aviso fica acima do Salvar, para não cobrir o botão.
+  void _avisar(String t) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text('${it['nome']}: compre na Loja por ${it['preco_tc']} TickerCoins.')));
+    ..showSnackBar(SnackBar(content: Text(t), behavior: SnackBarBehavior.floating, margin: EdgeInsets.fromLTRB(16, 0, 16, 200 * _u + MediaQuery.paddingOf(context).bottom)));
 
   double _u = 1;
 
@@ -217,9 +228,8 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
 
   // ---- o palco: medalhão com o rosto e o botão Sortear (`v` = unidade da arte, menor quando o palco encolhe)
   Widget _palco(double v) => ClipRect(
-        child: CustomPaint(
-          painter: FundoPalco(v),
-          child: Stack(alignment: Alignment.topCenter, children: [
+        child: Stack(alignment: Alignment.topCenter, children: [
+            Positioned.fill(child: CenarioPerfil(_cfg['cenario']!, desenho: (calmo) => FundoPalco(v, calmo: calmo))),
             Positioned(
               top: (526 - 257 - 197) * v,
               width: 514 * v,
@@ -253,8 +263,13 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
               ),
             ),
             Positioned(right: 38 * v, top: (684 - 197) * v, child: BotaoSortear(key: const Key('editor_sortear'), u: v, giros: _sorteios, aoTocar: _itens.isEmpty ? null : _sortear)),
-          ]),
-        ),
+            if ((_itens['cenario'] ?? const []).isNotEmpty)
+              Positioned(
+                right: 60 * v,
+                top: (684 - 197 - 120) * v,
+                child: BotaoRedondo(key: const Key('editor_cenario'), u: v * 100 / 98, icone: Icons.edit_rounded, rotulo: 'Trocar o cenário do perfil', aoTocar: _cenario),
+              ),
+        ]),
       );
 
   Widget _categorias(double u) => Container(

@@ -14,6 +14,7 @@ import 'liga_tela.dart' show abrirLiga;
 import 'navegacao.dart' show saldoMudou;
 import 'perfil.dart' show EditarPerfilTela;
 import 'perfil_pecas.dart';
+import 'personagem/cenario.dart';
 import 'personagem/editor_pecas.dart' show DiscoRosto;
 import 'personagem/editor_personagem.dart';
 import 'personagem/personagem.dart';
@@ -210,7 +211,7 @@ class _PerfilTelaState extends State<PerfilTela> {
     return SizedBox(
       height: (948 - y0) * u,
       child: Stack(clipBehavior: Clip.none, children: [
-        Positioned.fill(child: CustomPaint(painter: FundoMedalhao(u, y0))),
+        Positioned.fill(child: CenarioPerfil(personagemDe(p)['cenario']!, alinhamento: Alignment.topCenter, esmaecer: true, desenho: (calmo) => FundoMedalhao(u, y0, calmo: calmo))),
         Positioned(
           left: (461 - raio) * u,
           top: (463 - raio - y0) * u,

@@ -37,6 +37,7 @@ void main() {
         expect(find.text(txt), findsOneWidget, reason: txt);
       }
       await t.scrollUntilVisible(find.text('🕑 Últimas partidas'), 200, scrollable: find.byType(Scrollable).first);
+      await t.scrollUntilVisible(find.text('Derrota'), 100, scrollable: find.byType(Scrollable).first);
       expect(find.text('Derrota'), findsOneWidget);
       expect(t.takeException(), isNull);
     });
