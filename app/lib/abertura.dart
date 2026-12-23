@@ -30,9 +30,12 @@ const _imagens = [
   'assets/mascote.webp', 'assets/fundo_app.webp',
 ];
 
+const _logo = 'assets/home3/logo.webp';
+
 class _AberturaTelaState extends State<AberturaTela> with TickerProviderStateMixin {
   late final AnimationController _barra = AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
   late final AnimationController _vida = AnimationController(vsync: this, duration: const Duration(seconds: 6))..repeat(reverse: true);
+  late final AnimationController _entrada = AnimationController(vsync: this, duration: const Duration(milliseconds: 750));
   double _alvo = 0;
   String _etapa = 'Carregando o jogo…';
   bool _pronto = false;
@@ -51,6 +54,7 @@ class _AberturaTelaState extends State<AberturaTela> with TickerProviderStateMix
   void dispose() {
     _barra.dispose();
     _vida.dispose();
+    _entrada.dispose();
     super.dispose();
   }
 
@@ -63,7 +67,9 @@ class _AberturaTelaState extends State<AberturaTela> with TickerProviderStateMix
 
   Future<void> _carregar() async {
     final inicio = DateTime.now();
-    await precacheImage(const AssetImage('assets/abertura.webp'), context);
+    await Future.wait([precacheImage(const AssetImage('assets/abertura.webp'), context), precacheImage(const AssetImage(_logo), context)]);
+    if (!mounted) return;
+    MediaQuery.disableAnimationsOf(context) ? _entrada.value = 1 : _entrada.forward();
     _avancar(0.08, 'Carregando o jogo…');
 
     // 1. imagens das telas principais
@@ -115,6 +121,8 @@ class _AberturaTelaState extends State<AberturaTela> with TickerProviderStateMix
   }
 
   Widget _tela() {
+    final tela = MediaQuery.sizeOf(context);
+    final topoLogo = max(tela.height * 0.075, MediaQuery.paddingOf(context).top + 12);
     return Scaffold(
       key: const ValueKey('abertura'),
       backgroundColor: Colors.transparent,
@@ -126,6 +134,40 @@ class _AberturaTelaState extends State<AberturaTela> with TickerProviderStateMix
             animation: _vida,
             builder: (ctx, f) => Transform.scale(scale: 1.0 + 0.035 * Curves.easeInOut.transform(_vida.value), child: f),
             child: Image.asset('assets/abertura.webp', fit: BoxFit.cover, alignment: Alignment.center, gaplessPlayback: true),
+          ),
+          // a logo cai em cima do duelo, com um brilho dourado que pulsa (círculo que apaga antes da borda)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: topoLogo + tela.height * 0.105 - tela.width / 2,
+            height: tela.width,
+            child: IgnorePointer(
+              child: AnimatedBuilder(
+                animation: Listenable.merge([_entrada, _vida]),
+                builder: (ctx, _) => DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(colors: [const Color(0xFFE4B85C).withValues(alpha: (0.22 + 0.16 * _vida.value) * _entrada.value), const Color(0x00E4B85C)]),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: tela.width * 0.12,
+            right: tela.width * 0.12,
+            top: topoLogo,
+            height: tela.height * 0.21,
+            child: AnimatedBuilder(
+              animation: Listenable.merge([_entrada, _vida]),
+              builder: (ctx, logo) => Opacity(
+                opacity: (_entrada.value * 3).clamp(0.0, 1.0),
+                child: Transform.scale(
+                  scale: 1.7 - 0.7 * Curves.easeOutBack.transform(_entrada.value),
+                  child: logo,
+                ),
+              ),
+              child: Image.asset(_logo, key: const Key('abertura_logo'), fit: BoxFit.contain, filterQuality: FilterQuality.medium, semanticLabel: 'TickerHunters'),
+            ),
           ),
           Positioned(
             left: 0,
@@ -166,7 +208,7 @@ class _AberturaTelaState extends State<AberturaTela> with TickerProviderStateMix
   }
 }
 
-/// Barra no estilo da arte: cápsula com borda dourada, enchimento roxo-magenta e uma faísca na ponta, com a porcentagem ao lado.
+/// Barra no estilo da arte: cápsula com borda dourada, enchimento verde de alta e uma faísca na ponta, com a porcentagem ao lado.
 class _Barra extends StatelessWidget {
   const _Barra({required this.valor, required this.brilho});
   final double valor;
@@ -188,7 +230,7 @@ class _Barra extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                   color: const Color(0xFF061630),
                   border: Border.all(color: const Color(0xFFE9A84B), width: 2),
-                  boxShadow: [BoxShadow(color: const Color(0xFF4B7DFF).withValues(alpha: 0.45 + 0.2 * brilho), blurRadius: 16)],
+                  boxShadow: [BoxShadow(color: const Color(0xFFE4B85C).withValues(alpha: 0.25 + 0.2 * brilho), blurRadius: 16)],
                 ),
                 child: Stack(
                   clipBehavior: Clip.none,
@@ -197,7 +239,7 @@ class _Barra extends StatelessWidget {
                       width: cheio,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(999),
-                        gradient: const LinearGradient(colors: [Color(0xFF2F71F7), Color(0xFF4B7DFF), Color(0xFFFF6AD5)]),
+                        gradient: const LinearGradient(colors: [Color(0xFF0B8F4D), Color(0xFF19E07A), Color(0xFFB9FFD8)]),
                       ),
                     ),
                     // faísca na ponta
