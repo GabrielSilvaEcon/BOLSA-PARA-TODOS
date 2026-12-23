@@ -332,3 +332,82 @@ class ChaveOuro extends StatelessWidget {
         ),
       );
 }
+
+TextStyle barlow(double t, {bool forte = false, Color cor = Colors.white}) =>
+    TextStyle(fontFamily: 'Barlow', fontSize: t, height: 1.2, letterSpacing: 0, fontWeight: forte ? FontWeight.w700 : FontWeight.w500, color: cor);
+
+/// Cores do [BotaoMoldura]: borda, sulco escuro, filete, miolo (cada um de cima para baixo) e o brilho no meio das bordas.
+enum CorMoldura {
+  ouro([0xFFF0D88A, 0xFFAF7B28], [0xFFA37E30, 0xFF7F541D], [0xFFF0CF7E, 0xFFC49547], [0xFFEBC66B, 0xFFD9B058, 0xFFBB832E], 0xFFFFF9CC),
+  verde([0xFF4ECD86, 0xFF2A8653], [0xFF1C703F, 0xFF195C39], [0xFF58D086, 0xFF389161], [0xFF3FB56C, 0xFF35995D, 0xFF2B7F4E], 0xFFA6FFA0),
+  verdeApagado([0xFF2F7F58, 0xFF205A40], [0xFF14412C, 0xFF113625], [0xFF2F7F58, 0xFF24664A], [0xFF22624A, 0xFF1D543F, 0xFF194736], 0xFF4FAE7C),
+  vermelho([0xFFFF6E66, 0xFFB8332F], [0xFF8E2426, 0xFF741B1E], [0xFFFF7A70, 0xFFC4403C], [0xFFE84C48, 0xFFCB3B39, 0xFFA92C2D], 0xFFFFC0A8),
+  vermelhoApagado([0xFFB84847, 0xFF8B2C28], [0xFF6D1D1E, 0xFF5F181C], [0xFFB74344, 0xFF832A2C], [0xFF983435, 0xFF842A29, 0xFF711F23], 0xFFD8605A);
+
+  const CorMoldura(this.borda, this.sulco, this.filete, this.miolo, this.luz);
+  final List<int> borda, sulco, filete, miolo;
+  final int luz;
+}
+
+/// Botão grande de moldura dupla, com um risco de luz em cima e embaixo. `aceso` = brilho em volta.
+class BotaoMoldura extends StatelessWidget {
+  const BotaoMoldura({super.key, required this.u, required this.cor, required this.child, required this.aoTocar, this.alt = 162, this.aceso = false});
+  final double u, alt;
+  final CorMoldura cor;
+  final Widget child;
+  final bool aceso;
+  final VoidCallback? aoTocar;
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        enabled: aoTocar != null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: aoTocar,
+          child: Opacity(
+            opacity: aoTocar == null ? .5 : 1,
+            child: CustomPaint(
+              painter: _PintorMoldura(u, cor, aceso),
+              child: SizedBox(
+                height: alt * u,
+                child: Center(child: Padding(padding: EdgeInsets.symmetric(horizontal: 34 * u), child: FittedBox(fit: BoxFit.scaleDown, child: child))),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+class _PintorMoldura extends CustomPainter {
+  _PintorMoldura(this.u, this.cor, this.aceso);
+  final double u;
+  final CorMoldura cor;
+  final bool aceso;
+  @override
+  void paint(Canvas c, Size s) {
+    final a = Offset.zero & s;
+    RRect r(double d) => RRect.fromRectAndRadius(a.deflate(d * u), Radius.circular((36 - d * .9) * u));
+    Paint deg(List<int> l) => Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [for (final x in l) Color(x)]).createShader(a);
+    if (aceso) c.drawRRect(r(-3), Paint()..color = Color(cor.borda.first).withValues(alpha: .75)..maskFilter = MaskFilter.blur(BlurStyle.normal, 17 * u));
+    c.drawRRect(r(0).shift(Offset(0, 6 * u)), Paint()..color = const Color(0x99040A14)..maskFilter = MaskFilter.blur(BlurStyle.normal, 7 * u));
+    c.drawRRect(r(0), deg(cor.borda));
+    c.drawRRect(r(8), deg(cor.sulco));
+    c.drawRRect(r(13.5), deg(cor.filete));
+    c.drawRRect(r(18.5), deg(cor.miolo));
+    // risco de luz no meio, em cima e embaixo, com um clarão para dentro
+    final forca = cor == CorMoldura.ouro || aceso ? 1.0 : .7;
+    c.save();
+    c.clipRRect(r(0));
+    for (final (y, f) in [(15.0 * u, 1.0), (s.height - 15 * u, .8)]) {
+      final luz = Color(cor.luz);
+      final clarao = Rect.fromCenter(center: Offset(s.width / 2, y), width: s.width * .55, height: 58 * u);
+      c.drawOval(clarao, Paint()..shader = RadialGradient(colors: [luz.withValues(alpha: .5 * f * forca), luz.withValues(alpha: 0)]).createShader(Rect.fromCircle(center: clarao.center, radius: clarao.width / 2))..maskFilter = MaskFilter.blur(BlurStyle.normal, 8 * u));
+      final z = Rect.fromCenter(center: Offset(s.width / 2, y), width: s.width * .7, height: 7 * u);
+      c.drawRect(z, Paint()..shader = LinearGradient(colors: [luz.withValues(alpha: 0), luz.withValues(alpha: f * forca), luz.withValues(alpha: 0)]).createShader(z)..maskFilter = MaskFilter.blur(BlurStyle.normal, 1.5 * u));
+    }
+    c.restore();
+  }
+
+  @override
+  bool shouldRepaint(_PintorMoldura o) => o.u != u || o.cor != cor || o.aceso != aceso;
+}

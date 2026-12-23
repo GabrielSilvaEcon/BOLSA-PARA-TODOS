@@ -31,7 +31,12 @@ class GraficoNativo extends StatefulWidget {
     this.datas,
     this.corAlta,
     this.corBaixa,
+    this.arte,
   });
+
+  /// Medida `u` do desenho novo (fase da estratégia): grade azul, preços limpos à direita e uma etiqueta na ponta de cada linha.
+  /// Nula = o desenho do relatório.
+  final double? arte;
 
   /// Cores dos candles (as que o jogador comprou na Loja); sem elas, verde e vermelho de sempre.
   final Color? corAlta, corBaixa;
@@ -75,7 +80,6 @@ class GraficoNativo extends StatefulWidget {
 }
 
 const _eixo = 50.0;
-const _rodape = 16.0;
 
 /// Espaço vazio à direita do último candle (fração da largura do gráfico): é onde os próximos vão nascer. Dá para rolar até ele e desenhar ali
 /// (alvo, tendência, zona). Antes eram só 3 candles de folga e o último candle ficava colado no canto.
@@ -169,7 +173,18 @@ class _GraficoNativoState extends State<GraficoNativo> with TickerProviderStateM
     super.dispose();
   }
 
-  double get _pw => max(60, _w - _eixo);
+  /// No desenho novo o eixo tem a largura do preço (cripto tem números compridos).
+  double get _larguraEixo {
+    final u = widget.arte;
+    if (u == null || widget.velas.isEmpty) return _eixo;
+    final tp = TextPainter(text: TextSpan(text: precoTxt(widget.velas.last.c), style: _estiloEixo(u)), textDirection: TextDirection.ltr)..layout();
+    return tp.width + 75 * u;
+  }
+
+  /// O eixo do tempo fica embaixo; o desenho novo não tem.
+  double get _rodape => widget.arte == null ? 16 : 3 * widget.arte!;
+
+  double get _pw => max(60, _w - _larguraEixo);
 
   /// Para os testes: quanto sobra de espaço (px) entre o último candle e o eixo de preços, e a largura útil do gráfico.
   @visibleForTesting
@@ -452,40 +467,57 @@ class _GraficoNativoState extends State<GraficoNativo> with TickerProviderStateM
   }
 }
 
+TextStyle _estiloEixo(double u) => TextStyle(fontFamily: 'Barlow', fontSize: 40.3 * u, height: 1.2, letterSpacing: 0, fontWeight: FontWeight.w500, color: const Color(0xFF8496AC));
+
 class _Pintor extends CustomPainter {
   _Pintor(this.g);
   final _GraficoNativoState g;
 
-  Color get _up => g.widget.corAlta ?? const Color(0xFF26D07C);
-  Color get _dn => g.widget.corBaixa ?? const Color(0xFFFF4D6D);
+  Color get _up => g.widget.corAlta ?? (g.widget.arte == null ? const Color(0xFF26D07C) : const Color(0xFF3DB47C));
+  Color get _dn => g.widget.corBaixa ?? (g.widget.arte == null ? const Color(0xFFFF4D6D) : const Color(0xFFF24D4A));
 
   @override
   void paint(Canvas canvas, Size size) {
     if (g._n == 0 || g._cw <= 0) return;
     final w = g.widget;
-    final pw = g._pw, h = size.height - _rodape;
+    final pw = g._pw, h = size.height - g._rodape, u = w.arte;
     final (lo, hi) = g._dominio;
     final (i0, i1) = g._visiveis;
     canvas.save();
     canvas.clipRect(Rect.fromLTWH(0, 0, size.width, size.height));
 
+    if (u == null) {
     // marca d'água
     _texto(canvas, 'TICKER HUNTER', Offset(pw / 2, h * 0.46), max(18, min(48, pw * 0.1)), const Color(0x12AAC9FF), centro: true, peso: FontWeight.w900);
     _texto(canvas, w.tfNome, Offset(pw / 2, h * 0.46 + max(18, min(48, pw * 0.1)) * 0.8), 12, const Color(0x14AAC9FF), centro: true, peso: FontWeight.w800);
+    }
 
     // grade e eixo de preços
     final passo = _passo((hi - lo) / 5);
     final grade = Paint()
-      ..color = const Color(0x10FFFFFF)
-      ..strokeWidth = 1;
+      ..color = u == null ? const Color(0x10FFFFFF) : const Color(0xFF27496A)
+      ..strokeWidth = u == null ? 1 : max(1, 3 * u);
+    if (u != null) {
+      for (var x = pw; x > 20 * u; x -= 146 * u) {
+        canvas.drawLine(Offset(x, 0), Offset(x, h), grade);
+      }
+      canvas.drawLine(Offset(0, h), Offset(pw, h), Paint()
+        ..color = const Color(0xFF355E85)
+        ..strokeWidth = 4 * u);
+    }
     for (var p = (lo / passo).ceil() * passo; p < hi; p += passo) {
       final y = g._y(p);
       canvas.drawLine(Offset(0, y), Offset(pw, y), grade);
-      _texto(canvas, precoTxt(p), Offset(pw + 4, y), 10, const Color(0xFFC8D6EE));
+      if (u == null) {
+        _texto(canvas, precoTxt(p), Offset(pw + 4, y), 10, const Color(0xFFC8D6EE));
+      } else if (y > 24 * u && y < h - 24 * u) {
+        final tp = TextPainter(text: TextSpan(text: precoTxt(p), style: _estiloEixo(u)), textDirection: TextDirection.ltr)..layout();
+        tp.paint(canvas, Offset(pw + 27 * u, y - tp.height / 2));
+      }
     }
 
     // o espaço do futuro: onde os próximos candles vão nascer (na análise, para ajudar a ler e a desenhar; no relatório a partida já acabou)
-    if (!w.somenteLeitura) {
+    if (!w.somenteLeitura && u == null) {
       final x0 = g._x(g._n - 1) + g._cw / 2;
       if (x0 < pw) {
         canvas.drawRect(Rect.fromLTRB(max(0, x0), 0, pw, h), Paint()..color = const Color(0x0AAAC9FF));
@@ -531,7 +563,7 @@ class _Pintor extends CustomPainter {
       double ajusta(double p) => meio + (p - meio) * e;
       canvas.drawLine(Offset(x, g._y(ajusta(v.h))), Offset(x, g._y(ajusta(v.l))), Paint()
         ..color = cor
-        ..strokeWidth = 1);
+        ..strokeWidth = u == null ? 1 : max(1, 3 * u));
       final y1 = g._y(ajusta(max(v.o, v.c))), y2 = g._y(ajusta(min(v.o, v.c)));
       canvas.drawRect(Rect.fromLTWH(x - bw / 2, y1, bw, max(1, y2 - y1)), Paint()..color = cor);
     }
@@ -572,18 +604,19 @@ class _Pintor extends CustomPainter {
     if (w.indicadores.contains('mm200')) serie(g._mm200, const Color(0xFFE6E6F0));
 
     // último preço
-    final u = w.velas.last;
-    final yu = g._y(u.c);
-    _tracejada(canvas, yu, pw, const Color(0x66FFFFFF), [2, 3]);
-    _etiqueta(canvas, precoTxt(u.c), pw, yu, size.width, const Color(0xFFE9F1FF), const Color(0xFF0C192E));
+    final ult = w.velas.last;
+    final yu = g._y(ult.c);
+    _tracejada(canvas, yu, pw, Color(u == null ? 0x66FFFFFF : 0x40FFFFFF), [2, 3]);
+    if (u == null) _etiqueta(canvas, precoTxt(ult.c), pw, yu, size.width, const Color(0xFFE9F1FF), const Color(0xFF0C192E));
 
     // desenhos
     final usados = <double>[];
+    final etiquetas = <Rect>[];
     for (final d in w.desenhos) {
       final acende = identical(d, g._novo) ? (1 - g._fx.value) : 0.0;
       final arrastando = identical(d, g._arrastando);
-      final lw = 2.0 + 3 * acende + (arrastando ? 1.5 : 0);
-      final cor = d.cor;
+      final lw = (u == null ? 2.0 : 5 * u) + 3 * acende + (arrastando ? 1.5 : 0);
+      final cor = u == null ? d.cor : _corLinha[d.ferramenta] ?? d.cor;
       if (d.ferramenta.nivel) {
         final y = g._y(d.p1!);
         if (acende > 0) {
@@ -592,11 +625,15 @@ class _Pintor extends CustomPainter {
             ..strokeWidth = 12 * acende);
         }
         if (d.ferramenta == Ferramenta.rompimento) {
-          _tracejada(canvas, y, pw, cor, [8, 4], largura: lw);
+          _tracejada(canvas, y, pw, cor, u == null ? [8, 4] : [16 * u, 9 * u], largura: lw);
         } else {
           canvas.drawLine(Offset(0, y), Offset(pw, y), Paint()
             ..color = cor
             ..strokeWidth = lw);
+        }
+        if (u != null) {
+          _etiquetaArte(canvas, u, d.ferramenta, y, pw, cor, etiquetas, acende);
+          continue;
         }
         _etiqueta(canvas, precoTxt(d.p1!), pw, y, size.width, cor, const Color(0xFF06101F));
         _rotulo(canvas, d.ferramenta.rotulo.toUpperCase(), y, cor, usados);
@@ -687,6 +724,11 @@ class _Pintor extends CustomPainter {
       canvas.drawCircle(o, 6, Paint()..color = w.ferramenta!.cor);
     }
 
+    if (u != null) {
+      canvas.restore();
+      return;
+    }
+
     // eixo do tempo (gráfico diário: número do pregão)
     final diario = w.tfNome == '1 dia';
     final gap = max(1, (70 / g._cw).round());
@@ -701,6 +743,30 @@ class _Pintor extends CustomPainter {
     }
     canvas.restore();
   }
+
+  static const _corLinha = {Ferramenta.suporte: Color(0xFF3FB67D), Ferramenta.resistencia: Color(0xFFE24C4C), Ferramenta.rompimento: Color(0xFFC9A355)};
+  static const _fundoEtiqueta = {Ferramenta.suporte: Color(0xFF2B7855), Ferramenta.resistencia: Color(0xFF8C3536), Ferramenta.rompimento: Color(0xFF85702F)};
+
+  /// O nome da linha na ponta direita; se já houver uma etiqueta ali, esta vai para o lado.
+  void _etiquetaArte(Canvas c, double u, Ferramenta f, double y, double pw, Color cor, List<Rect> outras, double acende) {
+    final tp = _tp2(f.rotulo, 34.6 * u);
+    var r = Rect.fromLTWH(pw - 10 * u - tp.width - 36 * u, y - 28 * u, tp.width + 36 * u, 56 * u);
+    for (var k = 0; k < outras.length; k++) {
+      for (final o in outras) {
+        if (o.overlaps(r)) r = r.shift(Offset(o.left - 8 * u - r.right, 0));
+      }
+    }
+    outras.add(r);
+    final rr = RRect.fromRectAndRadius(r.inflate(6 * u * acende), Radius.circular(12 * u));
+    c.drawRRect(rr, Paint()..color = _fundoEtiqueta[f] ?? cor);
+    c.drawRRect(rr, Paint()
+      ..color = cor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4 * u);
+    tp.paint(c, Offset(r.left + 18 * u, y - tp.height / 2));
+  }
+
+  TextPainter _tp2(String t, double s) => TextPainter(text: TextSpan(text: t, style: TextStyle(fontFamily: 'Barlow', fontSize: s, height: 1.2, letterSpacing: 0, fontWeight: FontWeight.w500, color: Colors.white)), textDirection: TextDirection.ltr)..layout();
 
   double _cascata(double ent, int i, int i0, int i1) {
     if (ent >= 1) return 1;

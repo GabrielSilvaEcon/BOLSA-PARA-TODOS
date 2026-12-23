@@ -224,14 +224,15 @@ def test_sala_com_dois_jogadores_do_comeco_ao_fim(cli, monkeypatch):
     banco.sis_atualizar_conta("id-bia@x.com", {"status": "ativa"})
     bia = TestClient(API.app)
     bia.headers["Authorization"] = f"Bearer {contas.criar_sessao('id-bia@x.com')}"
-    sala = cli.post("/trade/salas", json={"corrida": "rapida"})
-    assert sala.status_code == 200, sala.text
-    pid = sala.json()["id"]
-    espera = cli.get(f"/trade/salas/{pid}").json()
-    assert espera["estado"] == "sala" and espera["sala"]["criador"] and espera["sala"]["n"] == 1
-    assert bia.post("/trade/salas/entrar", json={"codigo": espera["sala"]["codigo"]}).status_code == 200
-    assert bia.post(f"/trade/salas/{pid}/iniciar").status_code == 400                # só o criador inicia
-    r = cli.post(f"/trade/salas/{pid}/iniciar")
+    for rota in ("/trade/salas", "/trade/salas/entrar", "/trade/salas/x/iniciar"):
+        assert cli.post(rota, json={"codigo": "ABC234"}).status_code in (404, 405)       # não existe mais sala com código: só X1
+    import trader_online_dados as OL
+    eu = EU
+    sala = OL.criar_sala(eu, "", t["agora"], corrida="rapida")
+    pid = sala["id"]
+    OL.entrar_na_sala("bia@x.com", sala["codigo"], t["agora"])
+    OL.iniciar(pid, eu, t["agora"])
+    r = cli.get(f"/trade/salas/{pid}")
     assert r.status_code == 200, r.text
     assert r.json()["estado"] == "jogo" and r.json()["tela"]["multi"] is True
     for c in (cli, bia):

@@ -33,7 +33,7 @@ class PartidaTela extends StatefulWidget {
   final Api api;
   final String corrida;
 
-  /// Partida de uma sala com amigos (já criada e iniciada). Sem ela, é a partida solo.
+  /// Partida X1 (já criada e iniciada). Sem ela, é a partida solo.
   final String? salaId;
 
   /// Rota que cria a partida solo no lugar de /trade/solo (ex.: '/desafio/jogar', o gráfico do Desafio do dia).
@@ -153,7 +153,7 @@ class _PartidaTelaState extends State<PartidaTela> {
     if (r == null) return; // não encaixou: descarta; a próxima consulta pede o estado completo
     if (r['estado'] == 'cancelada') {
       _relogio?.cancel();
-      if (mounted) setState(() => _erroInicio = 'A sala foi cancelada.');
+      if (mounted) setState(() => _erroInicio = 'A partida foi cancelada.');
       return;
     }
     final tela = r['tela'];

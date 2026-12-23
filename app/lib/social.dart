@@ -6,12 +6,14 @@ import 'api.dart';
 import 'cla/cla_casa.dart';
 import 'cla/cla_pecas.dart';
 import 'cla/cla_tema.dart' show ClaTema, aviso;
+import 'desafio.dart';
 import 'mensagens.dart' show ConversaTela;
 import 'perfil.dart' show imagemAvatar;
 import 'perfil_jogador.dart';
 import 'perfil_pecas.dart' show TextoOuro, rubik;
 import 'ranking.dart' show RankingTela;
-import 'sala.dart';
+import 'partida.dart' show PartidaTela;
+import 'procurar.dart' show setupsProntos;
 import 'ticker.dart';
 import 'ticker_online.dart';
 
@@ -30,38 +32,8 @@ Future<void> _garantirBaralho(NavigatorState nav, Api api, String jogo) async {
   }
 }
 
-/// Pergunta o modo do desafio no Trade Battle: Partida rápida (replay de gráfico gravado, como sempre) ou Ao vivo (cripto de agora). Devolve a `corrida` para o servidor
-/// (null = o replay de sempre) ou `false` se a pessoa desistiu.
-Future<Object?> _escolherModoTrade(BuildContext context) => showModalBottomSheet<Object>(
-      context: context,
-      backgroundColor: const Color(0xFF10274A),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Desafiar no Trade Battle', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 4),
-            const Text('Escolha o modo da batalha:', style: TextStyle(color: Color(0xFFD4E2F7))),
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop('replay'),
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), backgroundColor: const Color(0xFF12A83C)),
-              child: const Text('PARTIDA RÁPIDA · gráfico gravado, ~6 min', style: TextStyle(fontWeight: FontWeight.w900)),
-            ),
-            const SizedBox(height: 8),
-            FilledButton(
-              onPressed: () => Navigator.of(ctx).pop('vivo'),
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), backgroundColor: const Color(0xFFD7305A)),
-              child: const Text('🔴 AO VIVO · cripto de agora, 30 min', style: TextStyle(fontWeight: FontWeight.w900)),
-            ),
-          ]),
-        ),
-      ),
-    );
-
 /// Desafio PvP direto a um amigo, de qualquer tela (ex.: Revanche no fim da partida): abre a espera "VS" e, se ele aceitar,
-/// a partida (Trade Battle na sala, Ticker Battle no duelo online).
+/// a partida (Trade Battle na mesa, Ticker Battle no duelo online).
 Future<void> desafiarAmigo(BuildContext context, Api api, Map amigo, String jogo, {Object? euImg}) async {
   final nav = Navigator.of(context, rootNavigator: true);
   final msg = ScaffoldMessenger.maybeOf(context);
@@ -69,14 +41,14 @@ Future<void> desafiarAmigo(BuildContext context, Api api, Map amigo, String jogo
   if (!nav.mounted) return;
   String? corrida;
   if (jogo == 'trade') {
-    final modo = await _escolherModoTrade(nav.context);
-    if (modo == null) return;
-    corrida = modo == 'vivo' ? 'vivo' : null;
+    if (!await setupsProntos(nav.context, api) || !nav.mounted) return;
+    corrida = await escolherModoX1(nav.context);
+    if (corrida == null) return;
   }
   if (!nav.mounted) return;
   final r = await nav.push<Map>(MaterialPageRoute(builder: (_) => _Desafiando(api: api, amigo: amigo, jogo: jogo, euImg: euImg, corrida: corrida)));
   if (r != null && r['estado'] == 'aceito' && r['id'] != null) {
-    await nav.push(MaterialPageRoute(builder: (_) => r['jogo'] == 'trade' ? SalaTela(api: api, salaId: '${r['id']}') : PartidaOnlineTela(api: api, pid: '${r['id']}')));
+    await nav.push(MaterialPageRoute(builder: (_) => r['jogo'] == 'trade' ? PartidaTela(api: api, salaId: '${r['id']}') : PartidaOnlineTela(api: api, pid: '${r['id']}')));
   } else if (r != null && r['msg'] != null) {
     msg?.showSnackBar(SnackBar(content: Text('${r['msg']}')));
   }
@@ -138,9 +110,10 @@ class _SocialTelaState extends State<SocialTela> {
   }
 
   Future<void> _aceitarDesafio(Map c) async {
+    if (c['jogo'] == 'trade' && (!await setupsProntos(context, widget.api) || !mounted)) return;
     final r = await _post('/social/convite/entrar', {'h': c['h']});
     if (r == null || r['id'] == null || !mounted) return;
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => r['jogo'] == 'trade' ? SalaTela(api: widget.api, salaId: '${r['id']}') : PartidaOnlineTela(api: widget.api, pid: '${r['id']}')));
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => r['jogo'] == 'trade' ? PartidaTela(api: widget.api, salaId: '${r['id']}') : PartidaOnlineTela(api: widget.api, pid: '${r['id']}')));
     if (mounted) _carregar();
   }
 
@@ -537,7 +510,7 @@ class _Desafiando extends StatefulWidget {
   const _Desafiando({required this.api, required this.amigo, required this.jogo, this.euImg, this.corrida});
   final Api api;
 
-  /// Só no Trade Battle: 'vivo' para o modo Ao vivo (null = o replay de sempre).
+  /// Só no Trade Battle: 'rapida' ou 'vivo'.
   final String? corrida;
   final Object? euImg;
   final Map amigo;

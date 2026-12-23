@@ -861,10 +861,11 @@ def test_api_x1_de_ponta_a_ponta_com_dois_jogadores(dois, monkeypatch):
         c.post("/setups/desequipar", json={"id": "setup_classico"})                                 # o brinde de boas-vindas sai do caminho: só a Ana ativa
     _conquistar("ana@x.com", "turtle_trading")
     assert ana.post("/setups/equipar", json={"id": "turtle_trading"}).status_code == 200
-    sala = ana.post("/trade/salas", json={"corrida": "rapida"}).json()
-    assert bia.post("/trade/salas/entrar", json={"codigo": sala["codigo"]}).status_code == 200
+    import trader_online_dados as OL
+    sala = OL.criar_sala("ana@x.com", "", t["agora"], corrida="rapida")
     pid = sala["id"]
-    assert ana.post(f"/trade/salas/{pid}/iniciar").status_code == 200
+    OL.entrar_na_sala("bia@x.com", sala["codigo"], t["agora"])
+    OL.iniciar(pid, "ana@x.com", t["agora"])
     t["agora"] += 5
     for c in (ana, bia):
         assert c.post(f"/trade/salas/{pid}/estrategia", json={"direcao": "alta"}).status_code == 200

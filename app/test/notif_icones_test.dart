@@ -25,6 +25,7 @@ void main() {
         'Nova mensagem de Bia': 'mensagem',
         'Fim da temporada': 'temporada',
         'Partida encontrada: oponente pronto': 'partida_encontrada',
+        '@bia desafiou você no Trade Battle': 'partida_encontrada',
         'Partida finalizada: você venceu': 'partida_finalizada',
         'Nova aula disponível': 'aprender',
         'Dica do dia': 'dica',

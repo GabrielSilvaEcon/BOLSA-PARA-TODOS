@@ -162,7 +162,7 @@ def test_convites_so_entre_amigos_e_expiram(bd, monkeypatch):
     assert len(cv) == 1 and cv[0]["codigo"] == "XY12b" and cv[0]["jogo"] == "ticker" and cv[0]["h"] == _h(bd, A)
     assert not bd.convites_recebidos(C) and not bd.convites_recebidos(A)
     notifs = bd._selecionar("notificacoes", {"email": B.email}, ["titulo", "pagina"])
-    assert any("convidou" in n["titulo"] for n in notifs) and any("quer ser seu amigo" in n["titulo"] for n in notifs)
+    assert any("desafiou" in n["titulo"] for n in notifs) and any("quer ser seu amigo" in n["titulo"] for n in notifs)
     bd.convite_apagar(B, _h(bd, A))
     assert not bd.convites_recebidos(B)
     bd.convite_jogo_enviar(A, _h(bd, B), "trade", "QQQ111")
