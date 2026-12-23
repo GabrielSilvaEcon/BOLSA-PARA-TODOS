@@ -53,7 +53,6 @@ class _CarteiraTelaState extends State<CarteiraTela> {
   @override
   void initState() {
     super.initState();
-    Tour.evento('tela_carteira');
     _carregar();
   }
 

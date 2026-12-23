@@ -2,6 +2,7 @@ import 'navegacao.dart';
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'ativo_mercado.dart';
 import 'grafico_velas.dart';
 
 /// Pop-up de um ativo da Carteira: cartão do ativo, gráfico, quanto você tem, e compra/venda rápida com quantidade.
@@ -41,21 +42,23 @@ class _AtivoCarteiraState extends State<AtivoCarteira> {
   String get _nome => _rot.contains(' · ') ? _rot.split(' · ').first : '';
   double get _preco => ((p['preco'] as num?) ?? 0).toDouble();
 
-  String? get _rotaHist => switch (_classe) {
-        'acao' => '/mercado/acao/$_codigo',
-        'fii' || 'etf' => '/mercado/fundo/$_codigo',
-        _ => null,
-      };
+  AtivoMercado? _merc; // o ativo no jogo, quando ele tem gráfico
+  String? get _rotaHist => _merc?.caminho;
 
   @override
   void initState() {
     super.initState();
-    final r = _rotaHist;
-    if (r != null) {
-      widget.api.get(r).then((v) {
-        if (mounted) setState(() => _info = v);
-      }).catchError((_) {});
-    }
+    _lerGrafico();
+  }
+
+  Future<void> _lerGrafico() async {
+    try {
+      final a = await AtivoMercado.doCodigo(widget.api, _codigo);
+      if (a == null || !mounted) return;
+      setState(() => _merc = a);
+      final v = await widget.api.get(a.caminho);
+      if (mounted) setState(() => _info = v);
+    } catch (_) {} // sem gráfico: o cartão continua com preço, compra e venda
   }
 
   String _rs(num v) {
@@ -152,9 +155,11 @@ class _AtivoCarteiraState extends State<AtivoCarteira> {
               const SizedBox(height: 10),
               GraficoVelas(
                 periodoInicial: '1m',
-                inicial: ((_info?['serie'] as List?) ?? const []).cast<Map>(),
+                moeda: _merc!.moeda,
                 carregar: (per) => widget.api.get('${_rotaHist!}/historico?periodo=$per'),
               ),
+              const SizedBox(height: 8),
+              BotaoVerGrafico(aoTocar: () => _merc!.abrirGrafico(context, widget.api)),
             ],
             const SizedBox(height: 10),
             // você possui / valor atual

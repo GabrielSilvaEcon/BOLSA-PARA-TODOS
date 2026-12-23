@@ -9,7 +9,7 @@ import 'navegacao.dart';
 /// Tour guiado do primeiro acesso (onboarding interativo).
 ///
 /// O urso leva o jogador por um primeiro dia completo de "caçador": conhece a tela inicial, faz a primeira lição (aprender),
-/// abre uma empresa no Mercado (analisar), faz a primeira compra na Carteira (comprar) e joga uma partida de treino (jogar).
+/// conhece o Treino Gráfico (analisar), faz a primeira compra na Carteira (comprar) e joga uma partida de treino (jogar).
 /// Cada passo escurece a tela e deixa aceso só o que é para tocar (o resto não responde). Nos passos de fazer de verdade
 /// (lição, compra, partida) a camada some e o tour espera o aviso da tela (`Tour.evento`). O servidor (`/tour`) guarda onde o
 /// jogador parou e paga, uma vez cada, os Ticker Coins dos marcos.
@@ -58,7 +58,12 @@ const passosTour = <PassoTour>[
     titulo: '1 · Treino',
     texto: 'Primeiro, o treino: em poucos minutos você aprende a ler o gráfico e faz uma partida guiada. Toque em Treino.',
   ),
-  PassoTour(titulo: 'Mandou bem!', texto: 'Treino feito! Agora você já sabe comprar, vender e se proteger com o stop.'),
+  PassoTour(
+    marco: 'analisar',
+    titulo: 'Mandou bem!',
+    texto: 'Treino feito! Agora você já sabe comprar, vender e se proteger com o stop.\n\n'
+        'No mesmo botão Treino fica o Treino Gráfico: você marca suporte e resistência e o app corrige na hora.',
+  ),
   // 2 · Batalha: só mostra onde fica (a partida online fica para quando o jogador quiser).
   PassoTour(
     secao: true,
@@ -89,24 +94,9 @@ const passosTour = <PassoTour>[
     titulo: 'Sua primeira lição',
     texto: 'Lições curtas, de 2 minutos. Toque nela e depois em Começar. Eu espero você terminar!',
   ),
-  PassoTour(titulo: 'Mandou bem!', texto: 'Primeira lição feita! Por último, o modo investidor: analisar uma empresa e montar a sua carteira.'),
-  // 4 · Mercado (modo investidor): Análise e Carteira
-  PassoTour(secao: true, evento: 'aba_0', titulo: '4 · Mercado', texto: 'Volte ao Início (botão voltar do celular).'),
-  PassoTour(alvo: 'home_mercado', evento: 'tela_mercado', titulo: 'O Mercado', texto: 'Aqui ficam as ações da bolsa e as criptomoedas, com dados reais. Toque para abrir.'),
-  PassoTour(alvo: 'mercado_acao', evento: 'tela_acao', titulo: 'Escolha uma empresa', texto: 'Toque nesta empresa para abrir o gráfico dela.'),
-  PassoTour(
-    alvo: 'graf_desenhar',
-    titulo: 'Você é o analista',
-    texto: 'Este é o gráfico real do ativo. Com os botões Suporte, Resistência e Tendência você marca as suas linhas. O app não diz o que comprar.',
-  ),
-  PassoTour(
-    alvo: 'graf_treinar',
-    marco: 'analisar',
-    titulo: 'Treine antes',
-    texto: 'No Treino Gráfico você marca as linhas em trechos antigos e o app corrige na hora.',
-  ),
-  PassoTour(titulo: 'Agora, a sua Carteira', texto: 'Você tem um capital virtual na Carteira para montar a sua carteira de investimentos.'),
-  PassoTour(alvo: 'home_carteira', evento: 'tela_carteira', titulo: 'Sua Carteira', texto: 'No botão Mercado do menu fica a sua Carteira: dinheiro virtual e investimentos. Toque para abrir.'),
+  PassoTour(titulo: 'Mandou bem!', texto: 'Primeira lição feita! Por último, o modo investidor: montar a sua carteira.'),
+  // 4 · Carteira (modo investidor)
+  PassoTour(secao: true, alvo: 'home_carteira', evento: 'aba_6', titulo: '4 · Carteira', texto: 'Aqui você investe com dinheiro virtual e preços reais. Toque em Carteira.'),
   PassoTour(
     alvo: 'cart_comprar',
     evento: 'compra',
@@ -114,13 +104,13 @@ const passosTour = <PassoTour>[
     espera: 'Faça a sua primeira compra para continuar o tour',
     titulo: 'Sua primeira compra',
     texto:
-        'Se a carteira ainda não estiver ativa, escolha um apelido e toque em Participar. Depois toque em Comprar, digite o código da ação (por exemplo PETR4) e a quantidade. É dinheiro virtual: pode testar sem medo!',
+        'Se a carteira ainda não estiver ativa, escolha um apelido e toque em Participar. Depois toque em Comprar, digite o nome da empresa (por exemplo Petrobras), veja o gráfico e escolha a quantidade. É dinheiro virtual: pode testar sem medo!',
   ),
   PassoTour(
     secao: true,
     marco: 'fim',
     titulo: 'Primeiro dia concluído!',
-    texto: 'Você treinou, aprendeu, analisou e investiu: já é um caçador de verdade! Aqui vão +50 TC de presente.\n\n'
+    texto: 'Você treinou, aprendeu e investiu: já é um caçador de verdade! Aqui vão +50 TC de presente.\n\n'
         'Volte todo dia: missões, ranking e novas lições. Boa caçada!',
     botao: 'Concluir',
   ),

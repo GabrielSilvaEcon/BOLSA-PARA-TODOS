@@ -2,9 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/tour.dart';
 
 void main() {
-  test('tour começa pela Escola (Treino) e pela Batalha; Mercado fica por último', () {
+  test('tour começa pela Escola (Treino) e pela Batalha; Carteira fica por último', () {
     final secoes = [for (final p in passosTour) if (p.secao) p.titulo];
-    expect(secoes.take(5).toList(), ['Bem-vindo, caçador!', '1 · Treino', '2 · Batalha', '3 · Aprender', '4 · Mercado']);
+    expect(secoes.take(5).toList(), ['Bem-vindo, caçador!', '1 · Treino', '2 · Batalha', '3 · Aprender', '4 · Carteira']);
     final treino = passosTour.firstWhere((p) => p.titulo == '1 · Treino');
     expect(treino.alvo, 'home_treino');
     expect(treino.evento, 'partida'); // a Escola avisa ao terminar ou pular

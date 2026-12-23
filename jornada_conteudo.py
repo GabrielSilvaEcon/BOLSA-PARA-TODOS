@@ -27,9 +27,9 @@ UNIDADES = [
     dict(id="u_carteira", titulo="Montando a carteira", icone="🧩", icone_svg="escudo", cor="#B07CFF",
          descricao="Diversificação, alocação e acompanhamento.",
          licoes=["l_div2", "l_carteira"]),
-    dict(id="u_analise", titulo="Analisando ativos", icone="🔍", icone_svg="predio", cor="#FF6B8A",
-         descricao="Empresas, indicadores, dividendos, valuation e análise técnica.",
-         licoes=["l_fa", "l_ind", "l_div", "l_val", "l_tec"]),
+    dict(id="u_analise", titulo="Análise fundamentalista", icone="🔍", icone_svg="predio", cor="#FF6B8A",
+         descricao="O negócio, o lucro, a dívida, os indicadores, os dividendos e o preço justo.",
+         licoes=["lfu_intro", "lfu_negocio", "lfu_lucro", "lfu_divida", "lfu_multiplos", "lfu_roe", "l_ind", "l_div", "l_val", "l_fa"]),
     dict(id="u_riscos", titulo="Risco na prática", icone="🌊", icone_svg="alvo", cor="#FF9B3D",
          descricao="Tipos de risco, Sharpe e drawdown.",
          licoes=["l_risc1", "l_risc2"]),
@@ -111,9 +111,11 @@ import aprender_limpeza as _AL
 import aprender_investimentos as _AI  # noqa: E402
 import aprender_trading as _AT  # noqa: E402
 import aprender_economizar as _AEC  # noqa: E402
+import aprender_fundamentalista as _AFU  # noqa: E402
 
-MODULOS_NOVOS = (_AEC, _AF, _AC, _AI, _AT, _AK, _AE, _ACPA, _ACPR, _ACPI, _AB)
+MODULOS_NOVOS = (_AEC, _AF, _AC, _AI, _AT, _AK, _AE, _ACPA, _ACPR, _ACPI, _AFU, _AB)
 _E.FONTES.update(_AB.FONTES_NOVAS)
+_E.FONTES.update(_AFU.FONTES_NOVAS)
 for _m in MODULOS_NOVOS:
     UNIDADES.extend(_m.UNIDADES)
     LICOES.extend(_m.LICOES)
