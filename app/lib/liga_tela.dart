@@ -22,26 +22,26 @@ const _ouro = Color(0xFFEBC264), _branco = Color(0xFFF8FAFD), _rodape = Color(0x
 const _passo = 184.0, _meio = 724.5;
 const _nomesCofre = {'comum': 'Cofre comum', 'raro': 'Cofre raro', 'epico': 'Cofre épico', 'lendario': 'Cofre lendário'};
 
-/// Uma liga no caminho: a arena (largura e proporção da arte), o metal das bordas e as cores do mundo, de cima para baixo.
+/// Uma liga no caminho: a arena (largura e proporção da arte), o metal das bordas e a cor do nome.
 class _Liga {
-  const _Liga(this.id, this.nome, this.larg, this.prop, this.folga, this.metal, this.letra, this.mundo);
+  const _Liga(this.id, this.nome, this.larg, this.prop, this.folga, this.metal, this.letra);
   final String id, nome;
 
   /// Da arena até o primeiro prêmio (mais, quando ela é larga em cima).
   final double folga;
   final double larg, prop;
-  final List<Color> metal, mundo;
+  final List<Color> metal;
   final Color letra;
   double get alt => larg * prop;
 }
 
 const _ligas = [
-  _Liga('bronze', 'SARDINHA', 592, .917, 34, [Color(0xFFE5A67C), Color(0xFFB8693F), Color(0xFF7E4123)], Color(0xFFFFE7D2), [Color(0xFF1B78A6), Color(0xFF2FA9BE), Color(0xFF6CC9C0), Color(0xFFE8CFA0)]),
-  _Liga('prata', 'ATUM', 740, .917, 40, [Color(0xFFC9D3DE), Color(0xFF8796A8), Color(0xFF4E5C70)], Color(0xFFF3F7FC), [Color(0xFF1A2A40), Color(0xFF2A4560), Color(0xFF17364F), Color(0xFF1C4560)]),
-  _Liga('ouro', 'PEIXE-ESPADA', 790, .892, 100, [Color(0xFFF6D88B), Color(0xFFC98F3C), Color(0xFF87571D)], Color(0xFFFFF3CF), [Color(0xFFD98A4E), Color(0xFFE9B676), Color(0xFF3FA08E), Color(0xFF237A77)]),
-  _Liga('platina', 'TUBARÃO', 740, 1.05, 44, [Color(0xFF9FB2C4), Color(0xFF5B7086), Color(0xFF2C3D50)], Color(0xFFEFF6FC), [Color(0xFF0D1B2B), Color(0xFF173449), Color(0xFF12415A), Color(0xFF0E2F45)]),
-  _Liga('diamante', 'ORCA', 740, 1.05, 96, [Color(0xFFE2F8FC), Color(0xFF8CCBD9), Color(0xFF3F8798)], Color(0xFFFFFFFF), [Color(0xFF17486B), Color(0xFF4C9CBB), Color(0xFFA5DCE8), Color(0xFF4D9DB8)]),
-  _Liga('lenda', 'BALEIA', 790, 1.041, 44, [Color(0xFFFFE39A), Color(0xFFCB9438), Color(0xFF6B4512)], Color(0xFFFFF1C4), [Color(0xFF0A0F2A), Color(0xFF17235C), Color(0xFF1F3F86), Color(0xFF14285C)]),
+  _Liga('bronze', 'SARDINHA', 592, .917, 34, [Color(0xFFE5A67C), Color(0xFFB8693F), Color(0xFF7E4123)], Color(0xFFFFE7D2)),
+  _Liga('prata', 'ATUM', 740, .917, 40, [Color(0xFFC9D3DE), Color(0xFF8796A8), Color(0xFF4E5C70)], Color(0xFFF3F7FC)),
+  _Liga('ouro', 'PEIXE-ESPADA', 790, .892, 100, [Color(0xFFF6D88B), Color(0xFFC98F3C), Color(0xFF87571D)], Color(0xFFFFF3CF)),
+  _Liga('platina', 'TUBARÃO', 740, 1.05, 44, [Color(0xFF9FB2C4), Color(0xFF5B7086), Color(0xFF2C3D50)], Color(0xFFEFF6FC)),
+  _Liga('diamante', 'ORCA', 740, 1.05, 96, [Color(0xFFE2F8FC), Color(0xFF8CCBD9), Color(0xFF3F8798)], Color(0xFFFFFFFF)),
+  _Liga('lenda', 'BALEIA', 790, 1.041, 44, [Color(0xFFFFE39A), Color(0xFFCB9438), Color(0xFF6B4512)], Color(0xFFFFF1C4)),
 ];
 
 String milharLiga(num n) => '${n.round()}'.replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]}.');
@@ -75,7 +75,7 @@ class _Mapa {
       } else {
         final antes = nos[n.i - 1], topo = antes.portal ? topoArena(antes.liga, y) : y;
         y = topo + (antes.portal ? _ligas[antes.liga].folga : _passo) + (veio ? (antes.portal ? 270 : 190) : 0);
-        if (veio) voce = antes.portal ? topo + 128 : (topo + y) / 2 - 4;
+        if (veio) voce = antes.portal ? topo + 128 : (n.i.isEven ? y - 230 : (topo + y) / 2 - 4); // prêmio à direita: mais abaixo, para a plaquinha não cobrir
       }
       ys.add(y);
       if (n.portal) portais[n.liga] = y;
@@ -259,14 +259,13 @@ class _LigaTelaState extends State<LigaTela> {
   // ---- o mundo de cada liga
   Widget _mundo(int l, _Mapa m, double u, double alto) {
     final de = m.comeco(l), ate = m.portais.containsKey(l + 1) ? m.comeco(l + 1) : alto / u, liga = _ligas[l];
-    final cores = DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: liga.mundo)));
     return Positioned(
       key: Key('liga_mundo_$l'),
       left: 0,
       right: 0,
       top: alto - ate * u,
       height: (ate - math.max(de, 0)) * u,
-      child: Image.asset('${_pasta}mundo_${liga.id}.webp', fit: BoxFit.cover, alignment: Alignment.bottomCenter, gaplessPlayback: true, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => cores),
+      child: Image.asset('${_pasta}mundo_${liga.id}.webp', fit: BoxFit.cover, alignment: Alignment.bottomCenter, gaplessPlayback: true, filterQuality: FilterQuality.medium),
     );
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/liga_tela.dart';
+import 'package:tickerhunters/pecas_ouro.dart' show escalaArte;
 import 'package:tickerhunters/som.dart';
 
 const _divs = [('bronze', 'Sardinha', 0), ('prata', 'Atum', 400), ('ouro', 'Peixe-Espada', 1000), ('platina', 'Tubarão', 1800), ('diamante', 'Orca', 2800), ('lenda', 'Baleia', 4000)];
@@ -94,6 +95,11 @@ void main() {
     // dentro da liga, entre dois prêmios
     await _mostra(t, _t(650));
     expect(r('liga_marco_700').bottom, lessThan(r('liga_voce').top));
+    // prêmio seguinte à direita (800): a plaquinha FALTAM fica abaixo do cartão dele (que vai 113 pontos da arte abaixo do marco)
+    await _mostra(t, _t(750));
+    expect(r('liga_faltam').top - r('liga_marco_800').center.dy, greaterThan(113 * escalaArte(390)));
+    expect(r('liga_voce').bottom, lessThan(r('liga_marco_700').top));
+    await _mostra(t, _t(650));
     expect(r('liga_voce').bottom, lessThan(r('liga_marco_600').top));
   });
 
