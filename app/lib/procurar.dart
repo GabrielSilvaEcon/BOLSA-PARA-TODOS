@@ -53,7 +53,10 @@ Future<bool> setupsProntos(BuildContext context, Api api) async {
       ],
     ),
   );
-  if (escolha == 'mesa') abrirAba(5);
+  if (escolha == 'mesa' && context.mounted) {
+    Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst); // o que estiver por cima (Amigos) sai da frente da aba
+    abrirAba(5);
+  }
   if (escolha != 'montar') return false;
   try {
     return faltam(await api.post('/setups/montar', {})) <= 0;

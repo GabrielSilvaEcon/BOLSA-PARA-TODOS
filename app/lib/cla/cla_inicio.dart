@@ -10,6 +10,7 @@ import 'cla_casa.dart';
 import 'cla_editar.dart';
 import 'cla_guerra_viva.dart';
 import 'cla_membros.dart';
+import 'cla_moderacao.dart';
 import 'cla_recrutar.dart';
 import 'cla_social.dart';
 import 'cla_tema.dart';

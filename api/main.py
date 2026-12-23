@@ -661,7 +661,7 @@ def _sem_repetidos(itens: list[dict]) -> list[dict]:
 def _alerta_item(n: dict) -> dict:
     g = (n.get("dados") or {}).get("grafico")                 # aviso de linha do Gráfico: tocar nele abre o gráfico do ativo
     return {"id": n.get("id"), "titulo": n.get("titulo") or "", "texto": n.get("texto") or "", "quando": str(n.get("quando") or ""),
-            "lida": bool(n.get("lida")), "importancia": n.get("importancia") or "", "ativo": n.get("ativo") or "", **({"grafico": g} if g else {})}
+            "lida": bool(n.get("lida")), "importancia": n.get("importancia") or "", "ativo": n.get("ativo") or "", "pagina": n.get("pagina") or "", **({"grafico": g} if g else {})}
 
 
 @app.post("/alertas/lidas")
@@ -713,6 +713,8 @@ def mensagens_caixa(q: Quem = Depends(quem)) -> dict:
     """Caixa de Mensagens: conversas com amigos, avisos do meu clã e os alertas do sistema (os mesmos de /alertas)."""
     import mensagens as M
     cx = _msg(M.caixa, q.email)
+    for c in cx["conversas"]:
+        c["avatar_img"] = _avatar_img(None, c.pop("personagem", None))
     try:
         cx["sistema"] = [_alerta_item(n) for n in _sem_repetidos(banco.notif_listar(q.ator, limite=50))]
     except Exception:
@@ -5529,9 +5531,13 @@ def clas_denunciar(clan_id: str, b: SocDenuncia, q: Quem = Depends(quem)) -> dic
 
 @app.get("/clas/{clan_id}/moderacao")
 def clas_moderacao(clan_id: str, q: Quem = Depends(quem)) -> dict:
-    """Fila de denúncias abertas (só trecho denunciado). Líder e gestores."""
+    """Fila de denúncias abertas (só trecho denunciado, sem dizer quem denunciou). Líder e gestores."""
     import clan_social as K
-    return {"itens": _soc(K.denuncias, clan_id, q.email)}
+    itens = _soc(K.denuncias, clan_id, q.email)
+    perfis = _rk_perfis() if itens else {}
+    for d in itens:
+        d["avatar_img"] = _avatar_img(None, (perfis.get(d["alvo_email"]) or {}).get("personagem")) or _avatar_bot(d["nome"])
+    return {"itens": itens}
 
 
 @app.post("/clas/{clan_id}/moderacao/{did}")

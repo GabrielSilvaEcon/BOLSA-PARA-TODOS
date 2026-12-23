@@ -222,7 +222,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
   }
 
   Future<void> _abrirAlertas() async {
-    await abrirJanela<void>(context, MensagensTela(api: widget.api), telaInteira: true);
+    await abrirMensagens(context, widget.api);
   }
 
   @override

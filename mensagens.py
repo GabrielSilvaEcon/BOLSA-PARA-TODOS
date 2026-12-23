@@ -94,9 +94,12 @@ def conversa(eu_email: str, outro_h: str, antes: str | None = None, limite: int 
                       for r in pagina], "tem_mais": tem_mais}
 
 
-def _nomes() -> dict[str, str]:
+def _perfis(contas: list[str]) -> dict[str, dict]:
+    """Nome e personagem de cada conta (por código), como na tela Amigos."""
+    import perfis as PF
     try:
-        return {h: str((p or {}).get("usuario") or "Jogador")[:20] for h, (_, p) in banco.sis_perfis_por_hash().items()}
+        todos = banco.sis_perfis_por_hash()
+        return {h: PF.sanear(todos[h][1]) for h in contas if h in todos}
     except Exception:
         return {}
 
@@ -127,16 +130,17 @@ def caixa(eu_email: str) -> dict:
     por: dict[str, dict] = {}
     for r in recebidas + enviadas:
         outro = r["de_h"] if r["para_h"] == eu else r["para_h"]
-        c = por.setdefault(outro, {"com_h": outro, "ultima": "", "em": "", "nao_lidas": 0})
+        c = por.setdefault(outro, {"com_h": outro, "ultima": "", "em": "", "nao_lidas": 0, "minha": False})
         if r["criado_em"] > c["em"]:
-            c["ultima"], c["em"] = r["texto"][:120], r["criado_em"]
+            c["ultima"], c["em"], c["minha"] = r["texto"][:120], r["criado_em"], r["de_h"] == eu
         if r["para_h"] == eu and not r["lida_em"]:
             c["nao_lidas"] += 1
-    nomes = _nomes() if por else {}
     fora = _dispensadas(eu_email)
     conversas = sorted((c for c in por.values() if c["em"] > fora["conversas"].get(c["com_h"], "")), key=lambda c: c["em"], reverse=True)
+    perfis = _perfis([c["com_h"] for c in conversas]) if conversas else {}
     for c in conversas:
-        c["nome"] = nomes.get(c["com_h"], "Jogador")
+        p = perfis.get(c["com_h"]) or {}
+        c["nome"], c["personagem"] = p.get("nome") or p.get("usuario") or "Jogador", p.get("personagem")
     avisos = [a for a in _avisos(eu_email) if str(a["id"]) not in fora["avisos"]]
     return {"conversas": conversas, "avisos": avisos}
 

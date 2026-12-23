@@ -103,6 +103,10 @@ def test_caixa_agrupa_por_amigo_e_conta_nao_lidas(db):
     assert [c["com_h"] for c in cx["conversas"]] == [h(C), h(B)]               # mais recente primeiro
     assert cx["conversas"][0]["ultima"] == "oi de C 2" and cx["conversas"][0]["nao_lidas"] == 2
     assert "@" not in str(cx)                                                    # nenhum e-mail sai
+    assert not cx["conversas"][0]["minha"]
+    enviar(A, B, "minha resposta", quando=T0 + 3 * SEG)
+    c = M.caixa(A)["conversas"][0]
+    assert c["minha"] and c["ultima"] == "minha resposta" and "personagem" in c      # "Você: ..." e o rosto do amigo
 
 
 # ------------------------------------------------------------------ avisos do clã
