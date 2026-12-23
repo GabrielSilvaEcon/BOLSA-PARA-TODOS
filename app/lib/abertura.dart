@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math';
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -30,12 +31,9 @@ const _imagens = [
   'assets/mascote.webp', 'assets/fundo_app.webp',
 ];
 
-const _logo = 'assets/home3/logo.webp';
-
 class _AberturaTelaState extends State<AberturaTela> with TickerProviderStateMixin {
   late final AnimationController _barra = AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
   late final AnimationController _vida = AnimationController(vsync: this, duration: const Duration(seconds: 6))..repeat(reverse: true);
-  late final AnimationController _entrada = AnimationController(vsync: this, duration: const Duration(milliseconds: 750));
   double _alvo = 0;
   String _etapa = 'Carregando o jogo…';
   bool _pronto = false;
@@ -54,7 +52,6 @@ class _AberturaTelaState extends State<AberturaTela> with TickerProviderStateMix
   void dispose() {
     _barra.dispose();
     _vida.dispose();
-    _entrada.dispose();
     super.dispose();
   }
 
@@ -67,9 +64,7 @@ class _AberturaTelaState extends State<AberturaTela> with TickerProviderStateMix
 
   Future<void> _carregar() async {
     final inicio = DateTime.now();
-    await Future.wait([precacheImage(const AssetImage('assets/abertura.webp'), context), precacheImage(const AssetImage(_logo), context)]);
-    if (!mounted) return;
-    MediaQuery.disableAnimationsOf(context) ? _entrada.value = 1 : _entrada.forward();
+    await precacheImage(const AssetImage('assets/abertura.webp'), context);
     _avancar(0.08, 'Carregando o jogo…');
 
     // 1. imagens das telas principais
@@ -120,158 +115,175 @@ class _AberturaTelaState extends State<AberturaTela> with TickerProviderStateMix
     );
   }
 
+  // Medidas da arte aprovada (1189 × 2576): a cena, a logo e o piso estão na imagem; a barra, a etapa e a porcentagem são do app.
+  static const _aw = 1189.0, _ah = 2576.0;
+
   Widget _tela() {
-    final tela = MediaQuery.sizeOf(context);
-    final topoLogo = max(tela.height * 0.075, MediaQuery.paddingOf(context).top + 12);
     return Scaffold(
       key: const ValueKey('abertura'),
-      backgroundColor: Colors.transparent,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          // a arte "respira": um zoom bem lento, para dar vida enquanto carrega
-          AnimatedBuilder(
-            animation: _vida,
-            builder: (ctx, f) => Transform.scale(scale: 1.0 + 0.035 * Curves.easeInOut.transform(_vida.value), child: f),
-            child: Image.asset('assets/abertura.webp', fit: BoxFit.cover, alignment: Alignment.center, gaplessPlayback: true),
-          ),
-          // a logo cai em cima do duelo, com um brilho dourado que pulsa (círculo que apaga antes da borda)
-          Positioned(
-            left: 0,
-            right: 0,
-            top: topoLogo + tela.height * 0.105 - tela.width / 2,
-            height: tela.width,
-            child: IgnorePointer(
-              child: AnimatedBuilder(
-                animation: Listenable.merge([_entrada, _vida]),
-                builder: (ctx, _) => DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(colors: [const Color(0xFFE4B85C).withValues(alpha: (0.22 + 0.16 * _vida.value) * _entrada.value), const Color(0x00E4B85C)]),
+      backgroundColor: const Color(0xFF0C1124),
+      body: LayoutBuilder(builder: (ctx, c) {
+        // cobre a tela; em tela larga (tablet, celular curto) corta no máximo 6% em cima e embaixo, e as laterais somem no fundo desfocado
+        final u = min(max(c.maxWidth / _aw, c.maxHeight / _ah), c.maxHeight * 1.12 / _ah);
+        final w = _aw * u, h = _ah * u;
+        final sobra = w < c.maxWidth - 0.5;
+        const arte = Image(image: AssetImage('assets/abertura.webp'), fit: BoxFit.fill, gaplessPlayback: true, semanticLabel: 'TickerHunters');
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            if (sobra)
+              ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: 28, sigmaY: 28, tileMode: TileMode.clamp),
+                child: const Opacity(opacity: 0.55, child: Image(image: AssetImage('assets/abertura.webp'), fit: BoxFit.cover, excludeFromSemantics: true)),
+              ),
+            OverflowBox(
+              minWidth: w,
+              maxWidth: w,
+              minHeight: h,
+              maxHeight: h,
+              child: Stack(
+                children: [
+                  // a cena "respira": um zoom bem lento, e a explosão do centro pulsa
+                  Positioned.fill(
+                    child: AnimatedBuilder(
+                      animation: _vida,
+                      builder: (ctx, f) {
+                        final v = Curves.easeInOut.transform(_vida.value), p = 0.5 + 0.5 * sin(_vida.value * 6 * pi);
+                        return Transform.scale(
+                          scale: 1 + 0.015 * v,
+                          child: Stack(fit: StackFit.expand, children: [
+                            f!,
+                            Positioned(
+                              left: (592 - 420) * u,
+                              top: (1080 - 420) * u,
+                              width: 840 * u,
+                              height: 840 * u,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: RadialGradient(colors: [const Color(0xFFFFE08A).withValues(alpha: 0.10 + 0.32 * p), const Color(0xFFE4B85C).withValues(alpha: 0.04 + 0.12 * p), const Color(0x00E4B85C)], stops: const [0, 0.35, 1]),
+                                ),
+                              ),
+                            ),
+                          ]),
+                        );
+                      },
+                      child: sobra
+                          ? ShaderMask(
+                              blendMode: BlendMode.dstIn,
+                              shaderCallback: (r) => const LinearGradient(colors: [Color(0x00FFFFFF), Colors.white, Colors.white, Color(0x00FFFFFF)], stops: [0, 0.07, 0.93, 1]).createShader(r),
+                              child: arte,
+                            )
+                          : arte,
+                    ),
                   ),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            left: tela.width * 0.12,
-            right: tela.width * 0.12,
-            top: topoLogo,
-            height: tela.height * 0.21,
-            child: AnimatedBuilder(
-              animation: Listenable.merge([_entrada, _vida]),
-              builder: (ctx, logo) => Opacity(
-                opacity: (_entrada.value * 3).clamp(0.0, 1.0),
-                child: Transform.scale(
-                  scale: 1.7 - 0.7 * Curves.easeOutBack.transform(_entrada.value),
-                  child: logo,
-                ),
-              ),
-              child: Image.asset(_logo, key: const Key('abertura_logo'), fit: BoxFit.contain, filterQuality: FilterQuality.medium, semanticLabel: 'TickerHunters'),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: MediaQuery.of(context).size.height * 0.17,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 28),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AnimatedSwitcher(
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 2070 * u,
+                    height: 110 * u,
+                    child: Center(
+                      child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 300),
-                        child: Text(
-                          _etapa,
-                          key: ValueKey(_etapa),
-                          style: const TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFFEEF4FF),
-                            shadows: [Shadow(color: Color(0xCC000000), blurRadius: 8)],
-                          ),
-                        ),
+                        child: _Letra(_etapa, key: ValueKey(_etapa), tam: 67 * u, cor: const Color(0xFFFBE6AD)),
                       ),
-                      const SizedBox(height: 12),
-                      AnimatedBuilder(animation: Listenable.merge([_barra, _vida]), builder: (ctx, _) => _Barra(valor: _barra.value, brilho: _vida.value)),
-                    ],
+                    ),
                   ),
-                ),
+                  Positioned(
+                    left: 238 * u,
+                    top: 2186 * u,
+                    width: 713 * u,
+                    height: 93 * u,
+                    child: AnimatedBuilder(
+                      animation: Listenable.merge([_barra, _vida]),
+                      builder: (ctx, _) => CustomPaint(key: const Key('abertura_barra'), painter: _BarraPainter(valor: _barra.value, vida: _vida.value)),
+                    ),
+                  ),
+                  Positioned(
+                    left: 968 * u,
+                    top: 2182 * u,
+                    height: 100 * u,
+                    child: Center(
+                      child: AnimatedBuilder(
+                        animation: _barra,
+                        builder: (ctx, _) => _Letra('${(_barra.value * 100).round()}%', key: const Key('abertura_pct'), tam: 68 * u, cor: const Color(0xFFEDB54E)),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-        ],
-      ),
+          ],
+        );
+      }),
     );
   }
 }
 
-/// Barra no estilo da arte: cápsula com borda dourada, enchimento verde de alta e uma faísca na ponta, com a porcentagem ao lado.
-class _Barra extends StatelessWidget {
-  const _Barra({required this.valor, required this.brilho});
-  final double valor;
-  final double brilho;
+/// Letra gorda com contorno escuro, como na arte. O tamanho acompanha o desenho, não a fonte do sistema.
+class _Letra extends StatelessWidget {
+  const _Letra(this.texto, {super.key, required this.tam, required this.cor});
+  final String texto;
+  final double tam;
+  final Color cor;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: LayoutBuilder(
-            builder: (ctx, c) {
-              final w = c.maxWidth;
-              final cheio = max(18.0, (w - 6) * valor);
-              return Container(
-                height: 26,
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(999),
-                  color: const Color(0xFF061630),
-                  border: Border.all(color: const Color(0xFFE9A84B), width: 2),
-                  boxShadow: [BoxShadow(color: const Color(0xFFE4B85C).withValues(alpha: 0.25 + 0.2 * brilho), blurRadius: 16)],
-                ),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Container(
-                      width: cheio,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(999),
-                        gradient: const LinearGradient(colors: [Color(0xFF0B8F4D), Color(0xFF19E07A), Color(0xFFB9FFD8)]),
-                      ),
-                    ),
-                    // faísca na ponta
-                    Positioned(
-                      left: cheio - 14,
-                      top: -6,
-                      child: Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: RadialGradient(colors: [
-                            Colors.white.withValues(alpha: 0.95),
-                            const Color(0xFFFFC56B).withValues(alpha: 0.75),
-                            const Color(0x00FF8A3D),
-                          ], stops: const [0, 0.35, 1]),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-        const SizedBox(width: 10),
-        SizedBox(
-          width: 50,
-          child: Text('${(valor * 100).round()}%',
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Color(0xCC000000), blurRadius: 6)])),
-        ),
-      ],
-    );
+    final base = TextStyle(fontFamily: 'Lilita', fontSize: tam, height: 1.1);
+    return Stack(children: [
+      ExcludeSemantics(
+        child: Text(texto,
+            maxLines: 1,
+            textScaler: TextScaler.noScaling,
+            style: base.copyWith(
+                foreground: Paint()
+                  ..style = PaintingStyle.stroke
+                  ..strokeJoin = StrokeJoin.round
+                  ..strokeWidth = tam * 0.19
+                  ..color = const Color(0xFF191933))),
+      ),
+      Text(texto, maxLines: 1, textScaler: TextScaler.noScaling, style: base.copyWith(color: cor)),
+    ]);
   }
+}
+
+/// Barra da arte: cápsula de borda dourada, fundo azul-noite e enchimento verde com brilho em cima.
+class _BarraPainter extends CustomPainter {
+  _BarraPainter({required this.valor, required this.vida});
+  final double valor, vida;
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final k = s.height / 93;
+    RRect capsula(double m) {
+      final r = Rect.fromLTRB(m * k, m * k, s.width - m * k, s.height - m * k);
+      return RRect.fromRectAndRadius(r, Radius.circular(r.height / 2));
+    }
+
+    Paint vertical(Rect r, List<Color> c, [List<double>? p]) => Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: c, stops: p).createShader(r);
+
+    canvas.drawRRect(capsula(0), Paint()..color = const Color(0xFF0E1830));
+    final ouro = capsula(5);
+    canvas.drawRRect(ouro, vertical(ouro.outerRect, const [Color(0xFFF3DC86), Color(0xFFE2B158), Color(0xFFE6BA57), Color(0xFFAD7A24)], const [0, 0.12, 0.86, 1]));
+    canvas.drawRRect(capsula(16), Paint()..color = const Color(0xFF171A2C));
+    final fundo = capsula(18);
+    canvas.drawRRect(fundo, vertical(fundo.outerRect, const [Color(0xFF14203A), Color(0xFF243458)]));
+
+    final d = capsula(20).outerRect;
+    final w = max(d.height * 0.7, d.width * valor.clamp(0.0, 1.0));
+    final cheio = Rect.fromLTWH(d.left, d.top, w, d.height);
+    canvas.save();
+    canvas.clipRRect(capsula(20));
+    final forma = RRect.fromRectAndCorners(cheio, topLeft: Radius.circular(d.height / 2), bottomLeft: Radius.circular(d.height / 2), topRight: Radius.circular(18 * k), bottomRight: Radius.circular(18 * k));
+    canvas.drawRRect(forma, Paint()..color = const Color(0xFF45EB87));
+    canvas.clipRRect(forma);
+    canvas.drawRect(Rect.fromLTRB(cheio.left, cheio.top, cheio.right - 15 * k, cheio.bottom), vertical(cheio, const [Color(0xFF2FD070), Color(0xFF22CA6B), Color(0xFF1AB46E)]));
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(cheio.left + 14 * k, cheio.top + 5 * k, max(cheio.left + 16 * k, cheio.right - 16 * k), cheio.top + 24 * k), Radius.circular(9 * k)), Paint()..color = const Color(0xFF6BF085));
+    // reflexo que corre pela parte cheia
+    final x = cheio.left + (w + 120 * k) * ((vida * 3) % 1) - 60 * k;
+    canvas.drawRect(cheio, Paint()..shader = const LinearGradient(colors: [Color(0x00FFFFFF), Color(0x66FFFFFF), Color(0x00FFFFFF)]).createShader(Rect.fromLTWH(x - 45 * k, 0, 90 * k, s.height)));
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_BarraPainter o) => o.valor != valor || o.vida != vida;
 }
