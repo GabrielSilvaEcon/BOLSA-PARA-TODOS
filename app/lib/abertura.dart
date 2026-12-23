@@ -7,36 +7,48 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'api.dart';
 import 'cabecalho.dart';
+import 'personagem/personagem.dart';
 
 /// Tela de abertura (arte do Gabriel). A barra mostra o carregamento DE VERDADE, para o jogador já entrar com tudo pronto:
-///   1. imagens das telas principais (Home, cabeçalho e barra de baixo) ficam na memória;
-///   2. com sessão aberta: acorda o servidor e já traz nível, moedas e ranking (o cabeçalho abre preenchido, sem "Nível —");
-///   3. no fim, entra com um esmaecer suave. Sem internet ou servidor lento, entra mesmo assim depois de um tempo.
+///   1. imagens da tela inicial e do menu ficam na memória;
+///   2. com sessão aberta: acorda o servidor e já busca tudo o que a tela inicial mostra (perfil, saldo, liga, cofres, missão, mensagens);
+///   3. a tela inicial é montada por baixo, já preenchida, e só então a abertura some. Sem internet ou com o servidor fora, entra depois de [_limite].
 class AberturaTela extends StatefulWidget {
-  const AberturaTela({super.key, required this.depois});
+  const AberturaTela({super.key, required this.depois, this.api});
 
   /// A tela que vem depois (login ou o app).
   final Widget depois;
+
+  /// Só nos testes: servidor usado no lugar do da sessão aberta.
+  final Api? api;
 
   @override
   State<AberturaTela> createState() => _AberturaTelaState();
 }
 
 const _imagens = [
-  'assets/home/cidade_dia.webp', 'assets/home/urso_joinha.webp', 'assets/home/placa_desafio.webp', 'assets/home/btn_trade.webp',
-  'assets/home/btn_ticker.webp', 'assets/home/touro_mercado.webp', 'assets/home/banner_urso.webp', 'assets/home/louro.webp',
-  'assets/home/ic_moeda.webp', 'assets/home/ic_trofeu.webp', 'assets/home/ic_engrenagem.webp', 'assets/home/ic_grafico.webp',
-  'assets/home/mascote_principal.webp', 'assets/cabecalho/coroa.webp', 'assets/cabecalho/mais.webp', 'assets/nav/inicio.webp',
-  'assets/nav/jogos.webp', 'assets/nav/aprender.webp', 'assets/nav/ranking.webp', 'assets/nav/loja.webp',
-  'assets/mascote.webp', 'assets/fundo_app.webp',
+  'assets/home3/fundo.webp', 'assets/home3/touro_urso.webp', 'assets/home3/liga_faixa.webp', 'assets/home3/trofeu.webp', 'assets/home/moeda_tc.webp',
+  'assets/home2/treino.webp', 'assets/home2/cla.webp', 'assets/home2/deck.webp', 'assets/home2/conquistas.webp', 'assets/home2/ticker_pass.webp',
+  'assets/home2/mais_novo.webp', 'assets/home3/nav_inicio.webp', 'assets/home3/nav_mercado.webp', 'assets/home3/nav_loja.webp',
+  'assets/home3/nav_ranking.webp', 'assets/home3/nav_aprender.webp', 'assets/cofre/diario.webp', 'assets/cofre/comum.webp', 'assets/cofre/raro.webp',
+  'assets/cofre/epico.webp', 'assets/cofre/lendario.webp', 'assets/cabecalho/coroa.webp', 'assets/cabecalho/mais.webp', 'assets/home/ic_moeda.webp',
+  'assets/fundo_app.webp', 'assets/mascote.webp',
 ];
+
+/// Tudo o que a tela inicial pede ao servidor ao abrir (home.dart, cofres.dart e o portão do personagem).
+const _pedidos = ['/perfil/personagem', '/eu', '/home', '/trade/saldo', '/loja', '/batalha/conquistas', '/mensagens/contagem'];
+
+/// Servidor fora do ar: depois disto entra assim mesmo (a tela inicial tem o próprio "tentar de novo").
+const _limite = Duration(seconds: 90);
 
 class _AberturaTelaState extends State<AberturaTela> with TickerProviderStateMixin {
   late final AnimationController _barra = AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
   late final AnimationController _vida = AnimationController(vsync: this, duration: const Duration(seconds: 6))..repeat(reverse: true);
   double _alvo = 0;
   String _etapa = 'Carregando o jogo…';
-  bool _pronto = false;
+  bool _pronto = false; // a tela seguinte já está montada, por baixo
+  bool _saindo = false; // a abertura está esmaecendo
+  bool _fim = false;
   bool _comecou = false;
 
   @override
@@ -58,8 +70,8 @@ class _AberturaTelaState extends State<AberturaTela> with TickerProviderStateMix
   void _avancar(double v, String etapa) {
     if (!mounted) return;
     setState(() => _etapa = etapa);
-    _alvo = v;
-    _barra.animateTo(v, duration: const Duration(milliseconds: 600), curve: Curves.easeOutCubic);
+    _alvo = max(_alvo, v); // a barra nunca volta
+    _barra.animateTo(_alvo, duration: const Duration(milliseconds: 600), curve: Curves.easeOutCubic);
   }
 
   Future<void> _carregar() async {
@@ -77,42 +89,65 @@ class _AberturaTelaState extends State<AberturaTela> with TickerProviderStateMix
       _avancar(0.08 + 0.37 * n / _imagens.length, 'Preparando as telas…');
     }));
 
-    // 2. servidor e perfil (só com sessão aberta)
-    Session? sessao;
+    // 2. tudo o que a tela inicial mostra (só com sessão aberta)
+    var api = widget.api;
     try {
-      sessao = Supabase.instance.client.auth.currentSession;
-    } catch (_) {
-      sessao = null; // Supabase não iniciado (prévia): só as imagens
-    }
-    if (sessao != null) {
-      _avancar(0.5, 'Conectando ao servidor…');
-      final api = Api(tokenAtual: () => Supabase.instance.client.auth.currentSession?.accessToken);
-      final lento = Timer(const Duration(seconds: 6), () => _avancar(max(_alvo, 0.62), 'O servidor está acordando…'));
-      try {
-        euInicial = await api.get('/eu').timeout(const Duration(seconds: 40));
-        _avancar(0.92, 'Carregando seu perfil…');
-      } catch (_) {
-        _avancar(0.92, 'Entrando…'); // sem servidor agora: o cabeçalho tenta de novo sozinho
-      } finally {
-        lento.cancel();
-      }
-    }
+      if (Supabase.instance.client.auth.currentSession != null) api ??= Api(tokenAtual: () => Supabase.instance.client.auth.currentSession?.accessToken);
+    } catch (_) {} // Supabase não iniciado (prévia): só as imagens
+    if (api != null) await _servidor(api);
 
     // um mínimo de tempo para a arte aparecer (sem piscar) e o fim da barra
     final passou = DateTime.now().difference(inicio);
     if (passou < const Duration(milliseconds: 1300)) await Future.delayed(const Duration(milliseconds: 1300) - passou);
     _avancar(1, 'Pronto!');
     await Future.delayed(const Duration(milliseconds: 650));
-    if (mounted) setState(() => _pronto = true);
+    if (!mounted) return;
+    setState(() => _pronto = true);
+    await Future.delayed(const Duration(milliseconds: 400)); // a tela inicial se monta escondida atrás da abertura
+    if (mounted) setState(() => _saindo = true);
+  }
+
+  Future<void> _servidor(Api api) async {
+    _avancar(0.5, 'Conectando ao servidor…');
+    final lento = Timer(const Duration(seconds: 6), () => _avancar(0.52, 'O servidor está acordando…'));
+    var n = 0, criarPersonagem = false;
+    try {
+      await Future.wait([
+        PecasPersonagem.carregar().then<void>((_) {}).catchError((_) {}),
+        for (final p in _pedidos)
+          api.adiantar(p).then<void>((r) {
+            if (p == '/eu') euInicial = r;
+            if (p == '/perfil/personagem') criarPersonagem = r['obrigatorio'] == true;
+          }).catchError((_) {}).then((_) {
+            lento.cancel();
+            _avancar(0.5 + 0.45 * ++n / _pedidos.length, 'Montando sua tela inicial…');
+          }), // se falhar, a própria tela oferece "tentar de novo"
+      ]).timeout(_limite);
+    } catch (_) {
+      _avancar(0.95, 'Entrando…');
+    } finally {
+      lento.cancel();
+    }
+    Api.encerrarAdiantadas(limpar: criarPersonagem); // primeiro acesso: o perfil muda ao criar o personagem
   }
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 700),
-      switchInCurve: Curves.easeOut,
-      child: _pronto ? widget.depois : _tela(),
-    );
+    return Stack(fit: StackFit.expand, children: [
+      if (_pronto) KeyedSubtree(key: const ValueKey('depois'), child: widget.depois),
+      if (!_fim)
+        IgnorePointer(
+          key: const ValueKey('camada_abertura'),
+          ignoring: _saindo,
+          child: AnimatedOpacity(
+            opacity: _saindo ? 0 : 1,
+            duration: const Duration(milliseconds: 600),
+            curve: Curves.easeOut,
+            onEnd: () => setState(() => _fim = true),
+            child: _tela(),
+          ),
+        ),
+    ]);
   }
 
   // Medidas da arte aprovada (1189 × 2576): a cena, a logo e o piso estão na imagem; a barra, a etapa e a porcentagem são do app.

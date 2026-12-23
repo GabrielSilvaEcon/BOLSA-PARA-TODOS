@@ -28,7 +28,49 @@ class Api {
 
   /// Chamadas com nova tentativa: o servidor grátis "dorme" e leva alguns segundos para acordar.
   /// Tenta até 4 vezes (esperas de 2, 4 e 8 s) quando não há resposta ou o servidor responde 5xx.
-  Future<Map<String, dynamic>> get(String caminho) => _com_tentativas(() => http.get(Uri.parse('$apiBase$caminho'), headers: _cabecalhos));
+  Future<Map<String, dynamic>> get(String caminho) {
+    final chave = '${tokenAtual?.call()} $caminho', g = _adiantadas[chave];
+    if (g != null) {
+      if (DateTime.now().isBefore(g.vale)) {
+        // a primeira entrega abre uma janela curta: as abas nascem juntas e algumas pedem a mesma coisa
+        if (!g.entregue) _adiantadas[chave] = (vale: DateTime.now().add(Duration(seconds: g.corpo == null ? 1 : 3)), entregue: true, corpo: g.corpo);
+        if (g.corpo == null) return Future.error(ApiErro('O servidor não respondeu.')); // já tentou na abertura: a tela mostra logo o "tentar de novo"
+        return Future.value(jsonDecode(g.corpo!) as Map<String, dynamic>); // cópia: uma tela não mexe nos dados da outra
+      }
+      _adiantadas.remove(chave);
+    }
+    return _buscar(caminho);
+  }
+
+  /// Busca agora e guarda para a primeira tela que pedir o mesmo [caminho] (a abertura do app usa isto para a tela inicial nascer pronta).
+  /// Vale por até 60 s, para a mesma sessão, e só nos 3 s depois da primeira entrega (daí em diante busca de novo).
+  Future<Map<String, dynamic>> adiantar(String caminho) async {
+    final leva = _leva;
+    void guardar(String? corpo) {
+      if (leva != _leva) return; // chegou depois que a abertura terminou: já seria velha
+      _adiantadas['${tokenAtual?.call()} $caminho'] = (vale: DateTime.now().add(const Duration(seconds: 60)), entregue: false, corpo: corpo);
+    }
+
+    try {
+      final r = await _buscar(caminho);
+      guardar(jsonEncode(r));
+      return r;
+    } catch (_) {
+      guardar(null);
+      rethrow;
+    }
+  }
+
+  static final _adiantadas = <String, ({DateTime vale, bool entregue, String? corpo})>{};
+  static int _leva = 0;
+
+  /// Fim da abertura: o que chegar daqui em diante não é mais guardado. Com [limpar], joga fora também o que já chegou.
+  static void encerrarAdiantadas({bool limpar = false}) {
+    _leva++;
+    if (limpar) _adiantadas.clear();
+  }
+
+  Future<Map<String, dynamic>> _buscar(String caminho) => _com_tentativas(() => http.get(Uri.parse('$apiBase$caminho'), headers: _cabecalhos));
 
   Future<Map<String, dynamic>> post(String caminho, [Map<String, dynamic>? corpo]) => _com_tentativas(
         () => http.post(Uri.parse('$apiBase$caminho'), headers: _cabecalhos, body: jsonEncode(corpo ?? {})),
