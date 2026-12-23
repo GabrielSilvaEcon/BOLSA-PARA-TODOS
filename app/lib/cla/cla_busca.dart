@@ -97,7 +97,7 @@ class _ClaBuscaState extends State<ClaBusca> {
   }
 
   Future<void> _criar() async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ClaCriar(api: widget.api, cla: widget.cla)));
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ClaCriar(cla: widget.cla)));
     if (mounted) await widget.aoMudar();
   }
 
