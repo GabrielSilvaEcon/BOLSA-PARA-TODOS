@@ -22,11 +22,10 @@ String entradaCla(Map c) {
 
 /// Tela de quem ainda não tem clã: convites, busca, os clãs e o botão de criar o seu.
 class ClaBusca extends StatefulWidget {
-  const ClaBusca({super.key, required this.api, required this.cla, this.convites = const [], this.taxa, required this.aoMudar});
+  const ClaBusca({super.key, required this.api, required this.cla, this.convites = const [], required this.aoMudar});
   final Api api;
   final ClaApi cla;
   final List<Map<String, dynamic>> convites;
-  final int? taxa; // de criação, em centavos de T$
 
   /// Entrou em um clã, criou o seu ou recusou um convite.
   final Future<void> Function() aoMudar;
@@ -98,7 +97,7 @@ class _ClaBuscaState extends State<ClaBusca> {
   }
 
   Future<void> _criar() async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ClaCriar(api: widget.api, cla: widget.cla, taxa: widget.taxa)));
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ClaCriar(api: widget.api, cla: widget.cla)));
     if (mounted) await widget.aoMudar();
   }
 

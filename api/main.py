@@ -5245,8 +5245,7 @@ def clas_meu(q: Quem = Depends(quem)) -> dict:
     """Meu clã (se houver) e meus convites pendentes."""
     import clan_servico as CS
     m = CS.meu_cla(q.email)
-    return {"cla": _cla_avatares(CS.detalhe(m["clan_id"], q.email)) if m else None, "convites": CS.convites_meus(q.email), "eu": q.email,
-            "custo_criacao": int(CS.config()["custo_criacao"])}
+    return {"cla": _cla_avatares(CS.detalhe(m["clan_id"], q.email)) if m else None, "convites": CS.convites_meus(q.email), "eu": q.email}
 
 
 @app.post("/clas")

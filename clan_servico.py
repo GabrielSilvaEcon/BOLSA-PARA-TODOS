@@ -2,7 +2,7 @@
 
 REGRAS-CHAVE (todas aplicadas no servidor; o app só mostra)
 · Entrada = vaga reservada (contador com compare-and-set) → membro ativo. Falha em qualquer ponto devolve a vaga e `reparar_orfaos()` conserta quedas no meio.
-  Não existe depósito: entrar em um clã não move T$ (a única cobrança é a taxa de criação).
+  Não existe depósito: criar e entrar em um clã é grátis, não move T$.
 · O líder NÃO tem função alguma que mexa em saldo de outro membro, confisque T$ ou apague o clã com gente dentro. Quem promove, rebaixa e expulsa é só o líder, na hora (não há votação).
 · Cargos (chave no banco → nome no jogo): lider → Líder, oficial → Gestor, veterano → Olheiro, membro → Membro. O expulso só volta com convite ou pedido aceito.
 · Limites e custos em `config_sistema` (chave `clan_regras`): nada fixo no código.
@@ -22,7 +22,6 @@ import seguranca as seg
 CHAVE_CFG = "clan_regras"
 CONFIG_PADRAO = {
     "max_membros": 20,
-    "custo_criacao": 50_000,            # centavos de T$ (T$ 500): taxa de criação, queimada (não vai para ninguém)
     "nome_min": 3, "nome_max": 24, "lema_max": 60, "descricao_max": 300,
     "palavras_bloqueadas": [],
     "convite_dias": 7,
@@ -150,7 +149,7 @@ def _validar_dados(d: dict, cfg: dict) -> dict:
 
 # ------------------------------------------------------------------ criação
 def criar(email: str, dados: dict, chave: str, agora: datetime | None = None) -> dict:
-    """Cria o clã: taxa (queimada) → clã → fundador como líder. Idempotente pela `chave`."""
+    """Cria o clã (grátis): clã → fundador como líder. Idempotente pela `chave`."""
     agora, cfg = _agora(agora), config()
     clan_id = "c" + hashlib.sha1(f"{email}|{chave}".encode()).hexdigest()[:20]
     ja = cla(clan_id)
@@ -162,33 +161,12 @@ def criar(email: str, dados: dict, chave: str, agora: datetime | None = None) ->
     for col, msg in (("nome_norm", "Já existe um clã com esse nome."), ("sigla_norm", "Já existe um clã com essa sigla.")):
         if banco._selecionar("clan_clans", {col: v[col], "estado": "ativo"}, ["id"], limite=1):
             raise ErroCla(msg)
-    taxa = int(cfg["custo_criacao"])
-    wg = R._wg()
-    try:
-        with wg.trava(email):
-            if taxa and wg.caixa_livre(email)["livre"] * 100 + 1e-6 < taxa:
-                raise R.SaldoInsuficiente(f"Para criar o clã você precisa de T$ {R.brl(taxa):.2f} livres (taxa de criação).")
-            if taxa:
-                R._mov_carteira_tipo(email, f"clan:taxa:{clan_id}", -taxa, "Taxa de criação de clã", agora, {"op": "taxa_criacao", "clan_id": clan_id}, "taxa")
-    except wg.TravaOcupada as e:
-        raise R.Conflito(str(e))
     linha = {"id": clan_id, **v, "lider": email, "nivel": 1, "pontos_guerra": 0, "membros": 1, "estado": "ativo", "criado_em": _iso(agora), "atualizado": _iso(agora)}
     try:
         banco._inserir("clan_clans", linha)
     except banco.Duplicado:
-        _estornar_taxa(email, clan_id, taxa, agora)
         raise ErroCla("Já existe um clã com esse nome ou sigla.")
     return _concluir_criacao(linha, email, chave, agora)
-
-
-def _estornar_taxa(email, clan_id, taxa, agora):
-    """Devolve a taxa de criação SÓ se ela foi de fato cobrada, e exatamente o valor cobrado (nunca pelo valor atual da configuração, nunca a quem não pagou)."""
-    deb = banco._selecionar("wg_creditos", {"chave": f"clan:taxa:{clan_id}"}, ["email", "valor"], limite=1)
-    if not deb:
-        return
-    centavos = round(-float(deb[0]["valor"]) * 100)
-    if centavos > 0:
-        R._mov_carteira_tipo(deb[0]["email"], f"clan:taxa-est:{clan_id}", centavos, "Estorno da taxa de criação de clã", agora, {"op": "estorno_taxa", "clan_id": clan_id}, "taxa")
 
 
 def _concluir_criacao(c: dict, email: str, chave: str, agora: datetime) -> dict:
@@ -542,9 +520,8 @@ def reparar_orfaos(agora: datetime | None = None) -> dict:
     feito = {"contadores": 0, "clas_desfeitos": 0}
     for c in banco._selecionar_todos("clan_clans", {"estado": "ativo"}, ["id", "membros", "criado_em", "lider"]):
         ativos = {m["email"] for m in banco._selecionar("clan_members", {"clan_id": c["id"], "ativo": 1}, ["email"], limite=50)}
-        if not ativos and c["criado_em"] <= corte:                       # criação interrompida (sem fundador): dissolve e devolve a taxa
+        if not ativos and c["criado_em"] <= corte:                       # criação interrompida (sem fundador): dissolve
             banco._atualizar("clan_clans", {"id": c["id"]}, {"estado": "dissolvido", "membros": 0, "atualizado": _iso(agora)})
-            _estornar_taxa(c["lider"], c["id"], int(cfg["custo_criacao"]), agora)
             feito["clas_desfeitos"] += 1
             continue
         esperado = len(ativos)

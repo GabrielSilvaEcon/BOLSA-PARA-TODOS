@@ -117,7 +117,7 @@ class _ClaInicioState extends State<ClaInicio> {
     final cla = _d?['cla'] as Map<String, dynamic>?;
     if (!_carregando && _erro == null) {
       if (cla != null) return _casa(cla);
-      return ClaBusca(api: widget.api, cla: _c, taxa: (_d?['custo_criacao'] as num?)?.toInt(), convites: ((_d?['convites'] as List?) ?? const []).cast<Map<String, dynamic>>(), aoMudar: () => _carregar(forcar: true));
+      return ClaBusca(api: widget.api, cla: _c, convites: ((_d?['convites'] as List?) ?? const []).cast<Map<String, dynamic>>(), aoMudar: () => _carregar(forcar: true));
     }
     return ClaTema(
       child: Scaffold(

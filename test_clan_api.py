@@ -113,7 +113,6 @@ def amigos(x, y):
 def test_recrutar_mostra_amigos_sem_cla_busca_por_nome_e_nunca_o_email(db):
     a = como("u00@x")
     cid = a.post("/clas", json=corpo()).json()["clan_id"]
-    assert a.get("/clas/meu").json()["custo_criacao"] == S.config()["custo_criacao"]
     for e, u in (("u00@x", "lider"), ("u01@x", "marina"), ("u02@x", "pedro"), ("u03@x", "julia"), ("u04@x", "mariano"), ("u05@x", "mariofeio"), ("u06@x", "marfim")):
         perfil(e, u, u.title(), **({"visivel": "ninguem"} if u == "marfim" else {"mostrar_nivel": False} if u == "pedro" else {}))
     for e in ("u01@x", "u02@x", "u03@x"):

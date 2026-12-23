@@ -524,10 +524,10 @@ void main() {
       expect(posts.single['brasao'], 'martelo');
     });
 
-    testWidgets('criação: símbolos em outra aba, entrada aberta ou com aprovação, limite de letras e a taxa do servidor', (t) async {
+    testWidgets('criação: símbolos em outra aba, entrada aberta ou com aprovação, limite de letras', (t) async {
       final api = ApiFalsa({'POST /clas': (c) => {'clan_id': 'cNovo'}});
-      await montar(t, ClaCriar(api: api, cla: ClaApi(api), taxa: 50000), tela: const Size(390, 844));
-      expect(find.text('Taxa de criação: T\$ 500,00'), findsOneWidget);
+      await montar(t, ClaCriar(api: api, cla: ClaApi(api)), tela: const Size(390, 844));
+      expect(find.textContaining('axa'), findsNothing);                      // criar é grátis
       expect(find.text('NOME DO CLÃ'), findsWidgets);
       expect(find.byKey(const ValueKey('brasao_raio')), findsNothing);
       await t.tap(find.byKey(const Key('cr_simbolos')));
@@ -587,8 +587,8 @@ void main() {
 
     testWidgets('criação não estoura em celular pequeno, deitado, tablet e com o teclado aberto (o texto não se perde)', (t) async {
       for (final tela in [const Size(320, 568), const Size(844, 390), const Size(1280, 900)]) {
-        final api = ApiFalsa({'POST /clas': (_) => throw ApiErro('Para criar o clã você precisa de T\$ 500.00 livres (taxa de criação).')});
-        await montar(t, grande(ClaCriar(api: api, cla: ClaApi(api), taxa: 50000)), tela: tela);
+        final api = ApiFalsa({'POST /clas': (_) => throw ApiErro('Já existe um clã com esse nome.')});
+        await montar(t, grande(ClaCriar(api: api, cla: ClaApi(api))), tela: tela);
         await t.ensureVisible(find.byKey(const Key('cr_desc')));
         await t.pump();
         await t.tap(find.byKey(const Key('cr_desc')));
@@ -601,7 +601,7 @@ void main() {
         expect((t.widget(find.byKey(const Key('cr_desc'))) as TextField).controller!.text.length, greaterThan(270));
         await t.tap(find.byKey(const Key('cr_criar')));
         await t.pump(const Duration(milliseconds: 100));
-        expect(find.textContaining('T\$ 500.00 livres'), findsOneWidget);
+        expect(find.text('Já existe um clã com esse nome.'), findsOneWidget);
         expect(t.takeException(), isNull, reason: '$tela');
         await t.pumpWidget(const SizedBox());
       }

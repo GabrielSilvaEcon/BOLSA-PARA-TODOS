@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 
 import '../api.dart';
 import '../perfil_pecas.dart' show TextoOuro, rubik;
-import '../revelacao.dart' show milhar;
 import 'cla_api.dart';
 import 'cla_arte.dart';
 import 'cla_casa.dart';
@@ -12,12 +11,11 @@ import 'cla_tema.dart';
 
 const _apagado = Color(0xFF8193A2);
 
-/// Criação do clã. O servidor valida tudo (nome, sigla, limites, taxa, saldo); o app só envia, sempre com a mesma `chave` de operação.
+/// Criação do clã. O servidor valida tudo (nome, sigla, limites); o app só envia, sempre com a mesma `chave` de operação.
 class ClaCriar extends StatefulWidget {
-  const ClaCriar({super.key, required this.api, required this.cla, this.taxa});
+  const ClaCriar({super.key, required this.api, required this.cla});
   final Api api;
   final ClaApi cla;
-  final int? taxa; // centavos de T$, informada pelo servidor
   @override
   State<ClaCriar> createState() => _ClaCriarState();
 }
@@ -67,7 +65,6 @@ class _ClaCriarState extends State<ClaCriar> {
   Widget build(BuildContext context) {
     final tela = MediaQuery.sizeOf(context), u = escalaCla(tela.width);
     final insets = MediaQuery.viewInsetsOf(context).bottom, teclado = insets > 0, baixo = teclado || tela.height < 540;
-    final taxa = widget.taxa;
     return ClaTema(
       child: Scaffold(
         backgroundColor: claNoite,
@@ -87,15 +84,9 @@ class _ClaCriarState extends State<ClaCriar> {
             MediaQuery.withNoTextScaling(
               child: RodapeCla(
                 u: u,
-                padding: const EdgeInsets.fromLTRB(45, 14, 45, 29),
+                padding: const EdgeInsets.fromLTRB(45, 30, 45, 28),
                 child: Column(children: [
-                  ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: 47 * u),
-                    child: _erro != null
-                        ? Text(_erro!, textAlign: TextAlign.center, style: rubik(33 * u, p: FontWeight.w500, cor: const Color(0xFFFF7A72)))
-                        : Text(taxa == null ? 'Criar um clã tem uma taxa em T\$.' : 'Taxa de criação: T\$ ${milhar(taxa ~/ 100)},${(taxa % 100).toString().padLeft(2, '0')}', style: rubik(33 * u, cor: const Color(0xFF8C9FB0))),
-                  ),
-                  SizedBox(height: 12 * u),
+                  if (_erro != null) Padding(padding: EdgeInsets.only(bottom: 20 * u), child: Text(_erro!, textAlign: TextAlign.center, style: rubik(33 * u, p: FontWeight.w500, cor: const Color(0xFFFF7A72)))),
                   BotaoGuerra('CRIAR CLÃ', key: const Key('cr_criar'), alt: 112 * u, tam: 44 * u, cor: CorBotao.ouro, arte: 'ic_criar', ocupado: _enviando, aoTocar: _enviando ? null : _criar),
                 ]),
               ),
