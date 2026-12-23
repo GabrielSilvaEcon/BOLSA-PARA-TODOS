@@ -42,8 +42,20 @@ def pts_do_dia(doc, dia: str) -> int:
         return 0
 
 
+def pts_da_temporada(doc, temp: str) -> int:
+    d = doc if isinstance(doc, dict) else {}
+    if d.get("temp") != temp:
+        return 0
+    try:
+        return max(0, min(PTS_MAX, int(d.get("pts_temp") or 0)))
+    except (TypeError, ValueError):
+        return 0
+
+
 def somar(doc, semana: str, pts: int, dia: str = "") -> dict:
     novo = {"semana": semana, "pts": min(PTS_MAX, pts_da_semana(doc, semana) + max(0, int(pts)))}
-    if dia:                                           # pontos de hoje, para o "+N hoje" do Ranking
-        novo.update(dia=dia, pts_dia=min(PTS_MAX, pts_do_dia(doc, dia) + max(0, int(pts))))
+    if dia:                                           # pontos de hoje ("+N hoje" do Ranking) e da temporada (o mês, no Relatório do Trader)
+        temp = dia[:7]
+        novo.update(dia=dia, pts_dia=min(PTS_MAX, pts_do_dia(doc, dia) + max(0, int(pts))),
+                    temp=temp, pts_temp=min(PTS_MAX, pts_da_temporada(doc, temp) + max(0, int(pts))))
     return novo

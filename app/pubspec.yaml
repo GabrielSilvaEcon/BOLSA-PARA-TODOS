@@ -118,6 +118,9 @@ flutter:
     - assets/resultado/
     - assets/conquistas/
     - assets/replay/
+    - assets/relatorio/
+    - assets/mentor/
+    - assets/treino/
     - assets/config/
     - assets/estrategia/
     - assets/entrar/

@@ -27,7 +27,7 @@ import 'portal.dart';
 import 'tour.dart';
 import 'procurar.dart';
 import 'liga_tela.dart';
-import 'semana_resumo.dart';
+import 'relatorio_trader.dart';
 import 'escola/escola.dart';
 
 /// Tela inicial (a "capa" do jogo), igual à arte de referência, sem rolagem:
@@ -692,7 +692,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
                     shadows: const [BoxShadow(color: Color(0xAA3FA2FF), blurRadius: 20)],
                   ),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    if (_home?['semana'] is Map) item('semana', Icons.calendar_month_rounded, const Color(0xFFFFC83C), 'Resumo da semana'),
+                    item('relatorio', Icons.insights_rounded, const Color(0xFFFFC83C), 'Relatório do Trader'),
                     item('setups', Icons.desktop_windows_rounded, const Color(0xFF3FC8FF), 'Minha Mesa'),
                     item('mensagens', Icons.chat_rounded, const Color(0xFF5CD6FF), 'Mensagens', aviso: _nMensagens),
                     item('amigos', Icons.group_rounded, const Color(0xFFB57BFF), 'Amigos'),
@@ -706,8 +706,8 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     );
     if (!mounted || escolha == null) return;
     switch (escolha) {
-      case 'semana':
-        abrirResumoSemana(context, _home!['semana'] as Map);
+      case 'relatorio':
+        await abrirRelatorioTrader(context, widget.api);
       case 'setups':
         abrirAba(5);
       case 'mensagens':

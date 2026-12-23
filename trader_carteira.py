@@ -81,8 +81,6 @@ def lancar_trade(email: str, chave: str, pnl: float) -> bool:
     st["saldo"] = round(max(PISO_TRADE, st["saldo"] + float(pnl)), 2)
     st["feitos"] = (st["feitos"] + [chave])[-_FEITOS_MAX:]
     banco.sis_estado_gravar(email, _CHAVE_TRADE, st)
-    if chave.startswith("trader:"):
-        anotar_semana(email, float(pnl))
     return True
 
 
@@ -102,43 +100,16 @@ def premio_ts(email: str, ref: str, valor: float, descricao: str, conta: str | N
     return True
 
 
-_CHAVE_SEMANA = "trade_semana"
-
-
-def _semana_id(agora: datetime | None = None) -> str:
-    a = agora or datetime.now(timezone.utc)
-    ano, sem, _ = a.isocalendar()
-    return f"{ano}-W{sem:02d}"
-
-
-def anotar_semana(email: str, pnl: float, agora: datetime | None = None) -> None:
-    """Só estatística para o resumo da semana na Home (não mexe no saldo): soma do resultado, partidas e melhor partida."""
+def anotar_relatorio(email: str, res: dict, agora: datetime | None = None) -> None:
+    """Soma a partida no Relatório do Trader (relatorio_trader.py). Só estatística: falhar aqui nunca atrapalha o resultado."""
+    import relatorio_trader as RT
     try:
-        sid = _semana_id(agora)
-        st = banco.sis_estado_ler(email, _CHAVE_SEMANA) or {}
-        atual = st.get("atual") or {}
-        if atual.get("id") != sid:
-            st = {"anterior": atual if atual else st.get("anterior"), "atual": {"id": sid, "total": 0.0, "n": 0, "melhor": None}}
-            atual = st["atual"]
-        atual["total"] = round(float(atual.get("total") or 0) + pnl, 2)
-        atual["n"] = int(atual.get("n") or 0) + 1
-        atual["melhor"] = round(pnl, 2) if atual.get("melhor") is None else round(max(float(atual["melhor"]), pnl), 2)
-        banco.sis_estado_gravar(email, _CHAVE_SEMANA, st)
+        fin = res["fin"]
+        ops = [o.get("pnl") for o in fin.get("ops") or [] if isinstance(o, dict)] or [fin["pnl"]]
+        dia = WG.hoje_brt(agora or datetime.now(timezone.utc)).isoformat()
+        banco.sis_estado_gravar(email, RT.CHAVE, RT.anotar(banco.sis_estado_ler(email, RT.CHAVE), dia, fin["pnl"], ops, fin.get("pat_ini"), (res.get("mentor") or {}).get("notas")))
     except Exception as e:
-        banco.registrar_erro("trader_carteira.anotar_semana", e)
-
-
-def resumo_semana(email: str, agora: datetime | None = None) -> dict:
-    """Resumo desta semana (segunda a domingo) e a comparação com a semana passada."""
-    sid = _semana_id(agora)
-    st = banco.sis_estado_ler(email, _CHAVE_SEMANA) or {}
-    atual, ant = st.get("atual") or {}, st.get("anterior") or {}
-    if atual.get("id") != sid:                      # ninguém jogou ainda nesta semana: a "atual" gravada virou a passada
-        ant, atual = (atual if atual else ant), {}
-    from datetime import timedelta
-    passada = _semana_id((agora or datetime.now(timezone.utc)) - timedelta(days=7))
-    return {"total": float(atual.get("total") or 0), "partidas": int(atual.get("n") or 0), "melhor": atual.get("melhor"),
-            "anterior": float(ant.get("total") or 0) if ant and ant.get("id") == passada else None}
+        banco.registrar_erro("trader_carteira.relatorio", e)
 
 
 CAPITAL_MIN = 50.0           # 5% do piso do Trade: sempre dá para jogar
@@ -182,6 +153,7 @@ def liquidar(p: dict, agora: datetime | None = None) -> int:
                     with WG.trava(j):
                         if lancar_trade(j, f"trader:{p['id']}:{rod}:{j}", fin["pnl"]):
                             n += 1
+                            anotar_relatorio(j, r, agora)
                 except WG.TravaOcupada:
                     pass
                 except Exception as e:

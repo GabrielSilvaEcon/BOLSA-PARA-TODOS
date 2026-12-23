@@ -26,9 +26,19 @@ class VoltarOuro extends StatelessWidget {
       );
 }
 
+/// O mesmo disco do voltar, com outro desenho dentro.
+class DiscoOuro extends StatelessWidget {
+  const DiscoOuro({super.key, required this.u, required this.tam, required this.child});
+  final double u, tam;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => CustomPaint(painter: _PintorVoltar(u, seta: false), child: SizedBox.square(dimension: tam * u, child: child));
+}
+
 class _PintorVoltar extends CustomPainter {
-  _PintorVoltar(this.u);
+  _PintorVoltar(this.u, {this.seta = true});
   final double u;
+  final bool seta;
   @override
   void paint(Canvas c, Size s) {
     final o = s.center(Offset.zero), r = s.width / 2;
@@ -41,6 +51,7 @@ class _PintorVoltar extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.6 * u
       ..color = const Color(0xFF2B6296));
+    if (!seta) return;
     final k = r / (77 * u);
     c.drawPath(
         Path()
@@ -410,4 +421,123 @@ class _PintorMoldura extends CustomPainter {
 
   @override
   bool shouldRepaint(_PintorMoldura o) => o.u != u || o.cor != cor || o.aceso != aceso;
+}
+
+/// Verde, vermelho e amarelo dos números nas telas de desempenho.
+const verdeNum = Color(0xFF4CC37F), vermelhoNum = Color(0xFFE5504C), amareloNum = Color(0xFFF3BF3F);
+
+/// Texto de uma linha nas medidas da arte: `cy` é o meio das letras maiúsculas; encolhe se não couber entre `l` e `r` (margens).
+Widget textoArte(double u, String t, double tam, {required double cy, double l = 0, double r = 0, double? larg, Alignment al = Alignment.centerLeft, bool forte = false, Color cor = Colors.white, List<Shadow>? sombra, Key? key}) => Positioned(
+      left: l * u,
+      right: larg == null ? r * u : null,
+      width: larg == null ? null : larg * u,
+      top: (cy - tam * .65) * u,
+      height: tam * 1.2 * u,
+      child: FittedBox(fit: BoxFit.scaleDown, alignment: al, child: Text(t, key: key, maxLines: 1, style: barlow(tam * u, forte: forte, cor: cor).copyWith(shadows: sombra))),
+    );
+
+/// Fio azul fino que separa as partes de um painel.
+Widget fioArte(double u, {required double l, required double t, double? r, double? larg, double? alt}) => Positioned(
+      left: l * u,
+      top: t * u,
+      right: r == null ? null : r * u,
+      width: larg == null ? null : larg * u,
+      height: (alt ?? 4) * u,
+      child: const ColoredBox(color: Color(0xFF284B6C)),
+    );
+
+/// Abas em linha (HOJE · SEMANA · TEMPORADA): a escolhida é dourada. `folga` = espaço entre a escolhida e a moldura.
+class AbasOuro extends StatelessWidget {
+  const AbasOuro({super.key, required this.u, required this.nomes, required this.atual, required this.aoTocar, this.alt = 100, this.tam = 50, this.folga = 0, this.chave = 'aba'});
+  final double u, alt, tam, folga;
+  final List<String> nomes;
+  final int atual;
+  final String chave;
+  final ValueChanged<int> aoTocar;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: alt * u,
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: const Color(0xFF13233D), borderRadius: BorderRadius.circular(28 * u), border: Border.all(color: const Color(0xFF244669), width: 5 * u)),
+          child: Row(children: [
+            for (final (i, n) in nomes.indexed)
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: i == atual,
+                  child: GestureDetector(
+                    key: Key('${chave}_$i'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => aoTocar(i),
+                    child: CustomPaint(
+                      painter: i == atual ? _PintorAba(u, folga) : null,
+                      child: Center(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 20 * u),
+                          child: FittedBox(fit: BoxFit.scaleDown, child: Text(n, maxLines: 1, style: barlow(tam * u, forte: true, cor: i == atual ? const Color(0xFF5A3A12) : const Color(0xFF7C8DA3)))),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+      );
+}
+
+class _PintorAba extends CustomPainter {
+  _PintorAba(this.u, this.folga);
+  final double u, folga;
+  @override
+  void paint(Canvas c, Size s) {
+    final a = (Offset.zero & s).deflate(folga * u);
+    RRect r(double d) => RRect.fromRectAndRadius(a.deflate(d * u), Radius.circular((24 - d) * u));
+    Paint deg(List<Color> l) => Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l).createShader(a);
+    c.drawRRect(r(0).shift(Offset(0, 5 * u)), Paint()..color = const Color(0x99040A14)..maskFilter = MaskFilter.blur(BlurStyle.normal, 6 * u));
+    c.drawRRect(r(0), deg(const [Color(0xFFF1D68B), Color(0xFF9A6B2A)]));
+    c.drawRRect(r(5), deg(const [Color(0xFFF6DE92), Color(0xFFD0A24D)]));
+    c.drawRRect(r(9), deg(const [Color(0xFFE9C56B), Color(0xFFD9B159), Color(0xFFC4943F)]));
+  }
+
+  @override
+  bool shouldRepaint(_PintorAba o) => o.u != u || o.folga != folga;
+}
+
+/// Topo azul com o título dourado, o botão de voltar e a linha de luz embaixo. `alt` já inclui a linha; a barra do aparelho soma por cima.
+class TopoOuro extends StatelessWidget {
+  const TopoOuro({super.key, required this.u, required this.alt, required this.filhos});
+  final double u, alt;
+
+  /// Posicionados na arte de 1449 de largura.
+  final List<Widget> filhos;
+  @override
+  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [
+        Container(
+          width: double.infinity,
+          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF11253E), Color(0xFF1A405E)])),
+          child: Center(child: SizedBox(width: 1449 * u, height: (alt - 24) * u, child: Stack(clipBehavior: Clip.none, children: filhos))),
+        ),
+        Container(height: 4 * u, color: const Color(0xFF335980)),
+        Container(height: 4 * u, color: const Color(0xFF12283C)),
+        LinhaLuz(u: u, alt: 16),
+      ]);
+}
+
+/// Setinha cheia ao lado de um número: verde para cima, vermelha para baixo.
+class PontaValor extends CustomPainter {
+  PontaValor({required this.sobe});
+  final bool sobe;
+  @override
+  void paint(Canvas c, Size s) => c.drawPath(
+      Path()
+        ..moveTo(s.width / 2, sobe ? 0 : s.height)
+        ..lineTo(s.width, sobe ? s.height : 0)
+        ..lineTo(0, sobe ? s.height : 0)
+        ..close(),
+      Paint()..color = sobe ? verdeNum : vermelhoNum);
+
+  @override
+  bool shouldRepaint(PontaValor o) => o.sobe != sobe;
 }
