@@ -302,7 +302,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
         border: Border.all(color: ouro.withValues(alpha: 0.7)),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('🃏 BÔNUS DAS CARTAS', style: TextStyle(color: ouro, fontWeight: FontWeight.w900, letterSpacing: 1)),
+        const Text('🃏 BÔNUS DOS SETUPS', style: TextStyle(color: ouro, fontWeight: FontWeight.w900, letterSpacing: 1)),
         const SizedBox(height: 4),
         for (final b in widget.r.cartas)
           Padding(
@@ -723,7 +723,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
             if (r.cartas.isNotEmpty)
               Container(
                 key: const Key('premio_cartas'),
-                child: _pilula(Text.rich(TextSpan(children: [const TextSpan(text: 'Bônus das cartas ', style: TextStyle(color: Colors.white)), TextSpan(text: '+${ResultadoPartida.moeda(bonus * _fase(0.15, 0.75), sinal: false)}', style: const TextStyle(color: _verde, fontWeight: FontWeight.w900))]), style: const TextStyle(fontSize: 14)), const Color(0xFFB07CFF)),
+                child: _pilula(Text.rich(TextSpan(children: [const TextSpan(text: 'Bônus dos setups ', style: TextStyle(color: Colors.white)), TextSpan(text: '+${ResultadoPartida.moeda(bonus * _fase(0.15, 0.75), sinal: false)}', style: const TextStyle(color: _verde, fontWeight: FontWeight.w900))]), style: const TextStyle(fontSize: 14)), const Color(0xFFB07CFF)),
               ),
           ]),
         ),

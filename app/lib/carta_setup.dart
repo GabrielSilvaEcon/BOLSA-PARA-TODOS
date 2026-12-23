@@ -217,7 +217,7 @@ class _CartaGirandoState extends State<CartaGirando> with SingleTickerProviderSt
         ),
       ),
       const SizedBox(height: 6),
-      Text(_verso ? 'Toque na carta para voltar à frente' : 'Segure a carta por 2 segundos para ver o verso', style: const TextStyle(color: Color(0x99FFFFFF), fontSize: 12)),
+      Text(_verso ? 'Toque no setup para voltar à frente' : 'Segure o setup por 2 segundos para ver o verso', style: const TextStyle(color: Color(0x99FFFFFF), fontSize: 12)),
     ]);
   }
 }

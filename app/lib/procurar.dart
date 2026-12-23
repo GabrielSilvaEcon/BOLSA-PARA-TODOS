@@ -46,7 +46,7 @@ Future<bool> setupsProntos(BuildContext context, Api api) async {
       backgroundColor: const Color(0xFF14203B),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: Color(0xFFD9A751), width: 2)),
       title: const Text('Sua mesa está incompleta', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
-      content: Text('Falta${n == 1 ? '' : 'm'} $n carta${n == 1 ? '' : 's'} para batalhar. Quer que o jogo monte com as suas melhores?', style: const TextStyle(color: Color(0xFFCFE3FF), height: 1.35)),
+      content: Text('Falta${n == 1 ? '' : 'm'} $n setup${n == 1 ? '' : 's'} para batalhar. Quer que o jogo monte com os seus melhores?', style: const TextStyle(color: Color(0xFFCFE3FF), height: 1.35)),
       actions: [
         TextButton(onPressed: () => Navigator.of(ctx).pop('mesa'), child: const Text('Abrir Minha Mesa')),
         FilledButton(onPressed: () => Navigator.of(ctx).pop('montar'), child: const Text('Montar para mim')),

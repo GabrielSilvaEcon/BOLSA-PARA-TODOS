@@ -139,7 +139,7 @@ class TrofeusGanhos extends StatelessWidget {
                     ? '🔓 ${(t['fragmentos'] as Map)['nome']} LIBERADO!'
                     : (t['fragmentos'] as Map)['pronta'] == true
                         ? '⭐ ${(t['fragmentos'] as Map)['nome']} pronta para evoluir!'
-                        : '🃏 +${(t['fragmentos'] as Map)['n']} cartas · ${(t['fragmentos'] as Map)['nome']}',
+                        : '🃏 +${(t['fragmentos'] as Map)['n']} setups · ${(t['fragmentos'] as Map)['nome']}',
                 key: const Key('partida_frag'), style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFFFD76A))),
             if ((t['fragmentos'] as Map)['liberou'] != true && ((((t['fragmentos'] as Map)['custo'] as num?) ?? 0) > 0))
               Padding(

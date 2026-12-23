@@ -17,7 +17,7 @@ def _doc(**frag):
 
 def test_propor_guarda_a_carta_e_cancelar_devolve():
     a = _doc(martelo=1)
-    with pytest.raises(SU.ErroSetup, match="repetida"):
+    with pytest.raises(SU.ErroSetup, match="repetido"):
         SU.propor_troca(a, "enforcado", "martelo", "c1", "t0", 0, AG)
     with pytest.raises(SU.ErroSetup, match="diferentes"):
         SU.propor_troca(a, "martelo", "martelo", "c1", "t0", 0, AG)
@@ -44,7 +44,7 @@ def test_aceitar_troca_uma_por_uma_e_nada_se_perde():
     SU.propor_troca(a, "martelo", "enforcado", "c1", "t1", 0, AG)
     with pytest.raises(SU.ErroSetup, match="não existe"):
         SU.aceitar_troca(a, b, "t1", "c2", 0, AG)                               # proposta de outro clã
-    with pytest.raises(SU.ErroSetup, match="repetida"):
+    with pytest.raises(SU.ErroSetup, match="repetido"):
         SU.aceitar_troca(a, _doc(), "t1", "c1", 0, AG)
     antes = SU.tem(b, "martelo"), SU.tem(a, "enforcado")
     r = SU.aceitar_troca(a, b, "t1", "c1", 0, AG)
@@ -90,3 +90,10 @@ def test_fluxo_pela_api(db):
     assert SU.tem(SD.ler("u00@x"), "enforcado") and SU.tem(SD.ler("u01@x"), "martelo")
     assert a.post(url, json={"da": "martelo", "quer": "enforcado"}).status_code == 200
     assert a.post(url + "/cancelar").json()["trocas"] == [] and SD.ler("u00@x")["frag"]["martelo"] == 1
+
+
+def test_hora_da_proposta_vai_no_relogio_do_bate_papo():
+    """A coleção guarda a hora de Brasília e o bate-papo usa UTC: sem converter, a proposta apareceria 3 horas acima na conversa."""
+    import setups_dados as SD
+    assert SD._utc("2026-03-01T22:30:05") == "2026-03-02T01:30:05.000Z"
+    assert SD._utc("") == ""

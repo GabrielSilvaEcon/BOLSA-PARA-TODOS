@@ -213,7 +213,7 @@ class _SubidaLigaTelaState extends State<SubidaLigaTela> with TickerProviderStat
               ]),
             ),
             SizedBox(height: 20 * u),
-            Opacity(opacity: _f(0.8, 0.9), child: FittedBox(child: Text('Cartas novas e prêmios maiores liberados', textScaler: TextScaler.noScaling, style: letraMesa(44 * u, brancoMesa, FontWeight.w500)))),
+            Opacity(opacity: _f(0.8, 0.9), child: FittedBox(child: Text('Setups novos e prêmios maiores liberados', textScaler: TextScaler.noScaling, style: letraMesa(44 * u, brancoMesa, FontWeight.w500)))),
           ]),
         ),
       Positioned(

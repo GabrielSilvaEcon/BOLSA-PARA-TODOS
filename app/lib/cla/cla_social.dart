@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../som.dart';
 import 'cla_api.dart';
-import 'cla_doacoes.dart' show CartaoPedido, ClaDoacoes;
 import 'cla_chat_controle.dart';
 import 'cla_tema.dart';
+import 'cla_troca.dart';
 
 /// Chat do clã (geral ou privado). Consulta a cada 5 s só com a tela à frente e o app aberto; envia com `chave` (toque duplo não duplica); rolar para cima pagina.
 class ClaChat extends StatefulWidget {
-  const ClaChat({super.key, required this.api, required this.clanId, required this.eu, this.com, this.titulo, this.moderador = false, this.nomes = const {}, this.embutido = false, this.pedidos = false});
+  const ClaChat({super.key, required this.api, required this.clanId, required this.eu, this.com, this.titulo, this.moderador = false, this.nomes = const {}, this.embutido = false, this.trocas = false});
   final ClaApi api;
   final String clanId;
   final String eu;
@@ -17,7 +17,7 @@ class ClaChat extends StatefulWidget {
   final bool moderador;
   final Map<String, String> nomes; // e-mail → nome (já vem do detalhe do clã)
   final bool embutido; // dentro de outra tela (a do clã): sem barra de título própria
-  final bool pedidos; // mostra os pedidos de fragmentos do clã no meio das mensagens, com o botão DOAR ali mesmo
+  final bool trocas; // botão "+" para propor uma troca de setups e as propostas do clã no meio das mensagens
 
   @override
   State<ClaChat> createState() => _ClaChatState();
@@ -34,45 +34,45 @@ class _ClaChatState extends State<ClaChat> {
   String? _erro;
   String? _erroEnvio; // erro do último envio, em faixa acima do campo (um aviso flutuante cobriria o botão de enviar)
   String? _chaveEnvio;
-  List<Map<String, dynamic>> _pedidos = const [];
-  int _tickPedidos = 0;
-  final _doando = <String>{};
-  final _maisUm = <String, int>{};
+  List<Map<String, dynamic>> _trocas = const [];
+  int _tickTrocas = 0;
+  final _ocupadas = <String>{};
 
-  bool get _comPedidos => widget.pedidos && widget.com == null;
+  bool get _comTrocas => widget.trocas && widget.com == null;
 
-  Future<void> _lerPedidos() async {
-    if (!_comPedidos) return;
+  Future<void> _lerTrocas() async {
+    if (!_comTrocas) return;
     try {
-      _aplicarPedidos(await widget.api.api.get('/clas/${widget.clanId}/pedidos'));
-    } catch (_) {}      // os pedidos são um extra do chat: se falharem, as mensagens seguem
+      _aplicarTrocas(await widget.api.api.get('/clas/${widget.clanId}/trocas'));
+    } catch (_) {}      // as trocas são um extra do chat: se falharem, as mensagens seguem
   }
 
-  void _aplicarPedidos(Map<String, dynamic> r) {
+  void _aplicarTrocas(Map<String, dynamic> r) {
     if (!mounted) return;
-    setState(() => _pedidos = ((r['pedidos'] as List?) ?? const []).whereType<Map>().map((m) => m.cast<String, dynamic>()).toList());
+    setState(() => _trocas = ((r['trocas'] as List?) ?? const []).whereType<Map>().map((m) => m.cast<String, dynamic>()).toList());
   }
 
-  Future<void> _doar(Map<String, dynamic> p) async {
-    final id = p['id'] as String;
-    if (_doando.contains(id)) return;
-    setState(() => _doando.add(id));
+  /// TROCAR na proposta de outra pessoa, ou CANCELAR na minha.
+  Future<void> _responderTroca(Map<String, dynamic> p) async {
+    final id = p['id'] as String, meu = p['meu'] == true;
+    if (_ocupadas.contains(id)) return;
+    setState(() => _ocupadas.add(id));
     try {
-      final r = await widget.api.api.post('/clas/${widget.clanId}/doar', {'para': p['de'], 'pedido': id});
-      Som.tocar('moeda');
-      _maisUm[id] = (_maisUm[id] ?? 0) + 1;
-      _aplicarPedidos(r);
+      final r = await widget.api.api.post('/clas/${widget.clanId}/trocas/${meu ? 'cancelar' : 'aceitar'}', meu ? null : {'de': p['de'], 'troca': id});
+      _aplicarTrocas(r);
+      if (!meu && mounted) await revelarTroca(context, r);
     } catch (e) {
       Som.tocar('erro');
       if (mounted) aviso(context, e.toString(), erro: true);
+      _lerTrocas(); // a proposta pode já ter sido aceita por outra pessoa
     } finally {
-      if (mounted) setState(() => _doando.remove(id));
+      if (mounted) setState(() => _ocupadas.remove(id));
     }
   }
 
-  Future<void> _abrirDoacoes() async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ClaDoacoes(api: widget.api.api, clanId: widget.clanId, nomes: widget.nomes)));
-    _lerPedidos();
+  Future<void> _proporTroca() async {
+    final r = await abrirTroca(context, widget.api.api, widget.clanId);
+    if (r != null) _aplicarTrocas(r);
   }
 
   Future<Map<String, dynamic>> _buscar({String? depois, String? antes}) =>
@@ -98,7 +98,7 @@ class _ClaChatState extends State<ClaChat> {
         _erro = null;
       });
       _poll.iniciar();
-      _lerPedidos();
+      _lerTrocas();
     } catch (e) {
       if (mounted) setState(() {
         _carregando = false;
@@ -111,7 +111,7 @@ class _ClaChatState extends State<ClaChat> {
     final r = await _buscar(depois: _e.cursor);
     if (!mounted) return null;
     if (r['limitado'] != true && _e.aplicar(r) > 0) setState(() {});
-    if (_comPedidos && ++_tickPedidos % 6 == 0) _lerPedidos();      // os pedidos mudam devagar: 1 consulta a cada ~30 s
+    if (_comTrocas && ++_tickTrocas % 6 == 0) _lerTrocas();      // as propostas mudam devagar: 1 consulta a cada ~30 s
     return Duration(milliseconds: _e.proximoMs);
   }
 
@@ -195,9 +195,9 @@ class _ClaChatState extends State<ClaChat> {
 
   @override
   Widget build(BuildContext context) {
-    // lista invertida: a mais nova fica embaixo e a rolagem começa nela. Os pedidos de fragmentos entram no meio, pela hora em que foram feitos.
-    final msgs = [..._e.itens, for (final p in _pedidos) {...p, '_pedido': true, 'em': p['desde']}];
-    if (_pedidos.isNotEmpty) msgs.sort((a, b) => '${a['em'] ?? ''}'.compareTo('${b['em'] ?? ''}'));
+    // lista invertida: a mais nova fica embaixo e a rolagem começa nela. As propostas de troca entram no meio, pela hora em que foram feitas.
+    final msgs = [..._e.itens, for (final p in _trocas) {...p, '_troca': true, 'em': p['desde']}];
+    if (_trocas.isNotEmpty) msgs.sort((a, b) => '${a['em'] ?? ''}'.compareTo('${b['em'] ?? ''}'));
     final lista = msgs.reversed.toList();
     final corpo = Column(children: [
         Expanded(
@@ -220,11 +220,11 @@ class _ClaChatState extends State<ClaChat> {
               itemBuilder: (c, i) {
                 if (i >= lista.length) return const Padding(padding: EdgeInsets.all(12), child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: ClaCores.ouro))));
                 final m = lista[i];
-                if (m['_pedido'] == true) {
+                if (m['_troca'] == true) {
                   return Padding(
-                    key: ValueKey('chat_pedido_${m['id']}'),
+                    key: ValueKey('chat_troca_${m['id']}'),
                     padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: CartaoPedido(p: m, nome: _nome(m['de'] as String), compacto: true, doando: _doando.contains(m['id']), maisUm: _maisUm[m['id']], aoDoar: () => _doar(m)),
+                    child: CartaoTroca(t: m, nome: _nome(m['de'] as String), ocupado: _ocupadas.contains(m['id']), aoTocar: () => _responderTroca(m)),
                   );
                 }
                 final meu = m['de'] == widget.eu;
@@ -239,16 +239,33 @@ class _ClaChatState extends State<ClaChat> {
           padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
           decoration: const BoxDecoration(color: ClaCores.painel, border: Border(top: BorderSide(color: ClaCores.borda))),
           child: Row(children: [
-            if (_comPedidos)
+            if (_comTrocas)
               Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: IconButton(
-                  key: const Key('chat_pedir'),
-                  tooltip: 'Pedir cartas ao clã',
-                  onPressed: _abrirDoacoes,
-                  visualDensity: VisualDensity.compact,
-                  style: IconButton.styleFrom(backgroundColor: const Color(0xFF15924E), foregroundColor: Colors.white),
-                  icon: const Icon(Icons.back_hand_rounded),
+                padding: const EdgeInsets.only(right: 8),
+                child: PopupMenuButton<int>(
+                  key: const Key('chat_mais'),
+                  tooltip: 'Mais opções',
+                  color: ClaCores.painel2,
+                  position: PopupMenuPosition.over,
+                  offset: const Offset(0, -64),
+                  onSelected: (_) => _proporTroca(),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
+                      key: Key('chat_trocar_setup'),
+                      value: 0,
+                      child: Row(children: [Icon(Icons.swap_horiz_rounded, color: ClaCores.ouro), SizedBox(width: 10), Text('Trocar setup', style: TextStyle(color: ClaCores.texto, fontWeight: FontWeight.w700))]),
+                    ),
+                  ],
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0xFFE4C069), width: 2),
+                      gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF28527F), Color(0xFF16305A)]),
+                    ),
+                    child: const Icon(Icons.add_rounded, color: Color(0xFFEFD27F), size: 28),
+                  ),
                 ),
               ),
             Expanded(

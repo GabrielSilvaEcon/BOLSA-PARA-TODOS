@@ -40,7 +40,7 @@ void main() {
     revelarPremios(c, Premio.da({'fragmentos': {'id': 'estrela_cadente', 'nome': 'Estrela Cadente', 'n': 5, 'frag': 11, 'custo': 20, 'nivel': 2, 'dono': true}}));
     await passa(t);
     expect(find.text('+5'), findsOneWidget);
-    expect(find.text('11/20 CARTAS'), findsOneWidget);
+    expect(find.text('11/20 SETUPS'), findsOneWidget);
     expect(find.text('Faltam 9 para o nível 3'), findsOneWidget);
     expect(find.textContaining('ragmento'), findsNothing);
     await t.tap(find.byKey(const Key('revelacao_ok')));
@@ -50,7 +50,7 @@ void main() {
     var mesa = 0;
     revelarPremios(c, Premio.da({'fragmentos': {'id': 'martelo', 'nome': 'Martelo', 'n': 5, 'frag': 42, 'custo': 40, 'nivel': 3, 'dono': true, 'pronta': true}}), abrirMesa: () => mesa++);
     await passa(t);
-    expect(find.text('PRONTA PARA EVOLUIR!'), findsOneWidget);
+    expect(find.text('PRONTO PARA EVOLUIR!'), findsOneWidget);
     expect(find.text('Evolua em Minha Mesa para o nível 4'), findsOneWidget);
     await t.tap(find.byKey(const Key('revelacao_mesa')));
     await passa(t, 100);

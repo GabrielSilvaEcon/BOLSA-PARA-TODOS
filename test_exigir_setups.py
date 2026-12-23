@@ -14,7 +14,7 @@ def test_sem_as_3_cartas_nao_joga(monkeypatch):
         monkeypatch.setattr(SD, "equipados", lambda e, eq=eq: eq)
         with pytest.raises(HTTPException) as ex:
             API._exigir_setups(Q())
-        assert ex.value.status_code == 409 and "3 cartas" in ex.value.detail
+        assert ex.value.status_code == 409 and "3 setups" in ex.value.detail
 
 
 def test_com_candle_estrategia_e_indicador_joga(monkeypatch):

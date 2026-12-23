@@ -2000,7 +2000,7 @@ def _exigir_setups(q) -> None:
         banco.registrar_erro("api.exigir_setups", e)
         return                                           # falha de leitura não trava o jogo
     if n < SU.MAX_EQUIPADOS:
-        raise HTTPException(409, "Complete as 3 cartas da sua mesa antes de jogar (Minha Mesa).")
+        raise HTTPException(409, "Complete os 3 setups da sua mesa antes de jogar (Minha Mesa).")
 
 
 class NovaPartida(BaseModel):
@@ -2656,46 +2656,6 @@ def setups_trocar_deck(b: TrocarDeck, q: Quem = Depends(quem)) -> dict:
     return SD.listar(q.email)
 
 
-class PedirFrag(BaseModel):
-    setup: str
-
-
-class DoarFrag(BaseModel):
-    para: str
-    pedido: str
-
-
-@app.get("/clas/{clan_id}/pedidos")
-def clas_pedidos(clan_id: str, q: Quem = Depends(quem)) -> dict:
-    """Pedidos de fragmentos abertos no clã (como os pedidos de cartas do Clash) e quanto eu ainda posso doar hoje."""
-    import setups as SU
-    import setups_dados as SD
-    try:
-        return SD.pedidos_cla(clan_id, q.email)
-    except SU.ErroSetup as e:
-        raise HTTPException(400, str(e))
-
-
-@app.post("/clas/{clan_id}/pedidos")
-def clas_pedir(clan_id: str, b: PedirFrag, q: Quem = Depends(quem)) -> dict:
-    import setups as SU
-    import setups_dados as SD
-    try:
-        return SD.pedir_cla(clan_id, q.email, b.setup)
-    except SU.ErroSetup as e:
-        raise HTTPException(400, str(e))
-
-
-@app.post("/clas/{clan_id}/doar")
-def clas_doar(clan_id: str, b: DoarFrag, q: Quem = Depends(quem)) -> dict:
-    import setups as SU
-    import setups_dados as SD
-    try:
-        return SD.doar_cla(clan_id, q.email, b.para, b.pedido)
-    except SU.ErroSetup as e:
-        raise HTTPException(400, str(e))
-
-
 def _troca(fn, *a) -> dict:
     import setups as SU
     try:
@@ -2716,7 +2676,7 @@ class AceitarTroca(BaseModel):
 
 @app.get("/clas/{clan_id}/trocas")
 def clas_trocas(clan_id: str, q: Quem = Depends(quem)) -> dict:
-    """Propostas de troca de cartas abertas no clã (aparecem no meio do bate-papo)."""
+    """Propostas de troca de setups abertas no clã (aparecem no meio do bate-papo)."""
     import setups_dados as SD
     return _troca(SD.trocas_cla, clan_id, q.email)
 

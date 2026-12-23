@@ -157,7 +157,7 @@ class _MesaTradeTelaState extends State<MesaTradeTela> {
     final antes = '${_m.d?['equipados']}';
     if (await _m.enviar(context, '/setups/montar', {}) && mounted) {
       Som.tocar('ativar');
-      if ('${_m.d?['equipados']}' == antes) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sua mesa já está com as melhores cartas.')));
+      if ('${_m.d?['equipados']}' == antes) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sua mesa já está com os melhores setups.')));
     }
   }
 
@@ -225,7 +225,7 @@ class _MesaTradeTelaState extends State<MesaTradeTela> {
                 ouro: true,
                 larg: 7,
                 linha: true,
-                child: Center(child: Text('BIBLIOTECA ${_m.cartas.length}/${_m.total}', textScaler: TextScaler.noScaling, style: letraMesa(38 * u, brancoMesa))),
+                child: Center(child: Text('SETUPS ${_m.cartas.length}/${_m.total}', textScaler: TextScaler.noScaling, style: letraMesa(38 * u, brancoMesa))),
               ),
             )),
         if (_m.prontas > 0)
@@ -244,7 +244,7 @@ class _MesaTradeTelaState extends State<MesaTradeTela> {
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Container(width: 15 * u, height: 15 * u, decoration: BoxDecoration(shape: BoxShape.circle, color: usadas.length == 3 ? const Color(0xFF3CCB7F) : const Color(0xFFE5A23D))),
                   SizedBox(width: 11 * u),
-                  Text(usadas.length == 3 ? '${nomesPlano[plano]} VAI PARA A PARTIDA' : 'FALTA${usadas.length == 2 ? '' : 'M'} ${3 - usadas.length} CARTA${usadas.length == 2 ? '' : 'S'} NO ${nomesPlano[plano]}',
+                  Text(usadas.length == 3 ? '${nomesPlano[plano]} VAI PARA A PARTIDA' : 'FALTA${usadas.length == 2 ? '' : 'M'} ${3 - usadas.length} SETUP${usadas.length == 2 ? '' : 'S'} NO ${nomesPlano[plano]}',
                       textScaler: TextScaler.noScaling, style: letraMesa(28 * u, const Color(0xFF93A2BF), FontWeight.w400)),
                 ]),
               ),
@@ -271,7 +271,7 @@ class _MesaTradeTelaState extends State<MesaTradeTela> {
 
   Widget _leitura(double u, int alta, int queda, int n) {
     final (ok, frase) = n == 0
-        ? (false, 'Sua mesa está vazia. Escolha 3 cartas.')
+        ? (false, 'Sua mesa está vazia. Escolha 3 setups.')
         : alta > 0 && queda > 0
             ? (true, 'Mesa equilibrada: cobre alta e queda.')
             : (false, alta > 0 ? 'Sua mesa não avisa quedas.' : 'Sua mesa não avisa altas.');
@@ -281,7 +281,7 @@ class _MesaTradeTelaState extends State<MesaTradeTela> {
           width: 428 * u,
           bottom: 0,
           child: Stack(children: [
-            TextoMesa('$t: $q CARTA${q == 1 ? '' : 'S'}', u: u, x: 0, cap: 116, tam: 31.2, cor: cor, larg: 428),
+            TextoMesa('$t: $q SETUP${q == 1 ? '' : 'S'}', u: u, x: 0, cap: 116, tam: 31.2, cor: cor, larg: 428),
             Positioned(left: 0, top: 157 * u, child: CustomPaint(size: Size(428 * u, 40 * u), painter: _BarraLeitura(q / 3, u, cheia))),
           ]),
         );
@@ -374,7 +374,7 @@ class _TrocarCartaTelaState extends State<TrocarCartaTela> {
             int queda(List<Map<String, dynamic>> l) => l.where((c) => c.avisaQueda).length;
             return Column(children: [
               SizedBox(height: 14 * u),
-              TopoMesa(u: u, titulo: _sai == null ? 'ESCOLHER CARTA' : 'TROCAR CARTA'),
+              TopoMesa(u: u, titulo: _sai == null ? 'ESCOLHER SETUP' : 'TROCAR SETUP'),
               Expanded(
                 child: _Some(
                 child: ListView(padding: EdgeInsets.only(bottom: 20 * u), children: [
@@ -393,7 +393,7 @@ class _TrocarCartaTelaState extends State<TrocarCartaTela> {
                   if (lista.isEmpty)
                     Padding(
                       padding: EdgeInsets.fromLTRB(110 * u, 60 * u, 110 * u, 60 * u),
-                      child: Text(todas.isEmpty ? 'Todas as suas cartas já estão na mesa. Abra cofres e vença partidas para descobrir outras.' : 'Nenhuma carta deste tipo fora da mesa.',
+                      child: Text(todas.isEmpty ? 'Todos os seus setups já estão na mesa. Abra cofres e vença partidas para descobrir outros.' : 'Nenhum setup deste tipo fora da mesa.',
                           textAlign: TextAlign.center, style: letraMesa(38 * u, cinzaAzul, FontWeight.w400)),
                     ),
                   for (final s in lista)
@@ -506,7 +506,7 @@ class _LinhaTroca extends StatelessWidget {
       );
 }
 
-/// BIBLIOTECA: todas as cartas do jogo, com as que podem evoluir na frente.
+/// SETUPS: todos os setups do jogo, com os que podem evoluir na frente.
 class BibliotecaTela extends StatefulWidget {
   const BibliotecaTela({super.key, required this.m});
   final MesaDados m;
@@ -536,14 +536,14 @@ class _BibliotecaTelaState extends State<BibliotecaTela> {
             Widget linha(Map<String, dynamic> s, {double vao = 20}) => Padding(padding: EdgeInsets.fromLTRB(76 * u, 0, 76 * u, vao * u), child: LinhaBiblioteca(key: Key('bib_${s['id']}'), u: u, s: s, m: m));
             return Column(children: [
               SizedBox(height: 14 * u),
-              TopoMesa(u: u, titulo: 'BIBLIOTECA', direita: TituloMesa('${m.cartas.length}/${m.total}', u: u, tam: 58)),
+              TopoMesa(u: u, titulo: 'SETUPS', direita: TituloMesa('${m.cartas.length}/${m.total}', u: u, tam: 58)),
               Padding(padding: EdgeInsets.fromLTRB(76 * u, 16 * u, 76 * u, 54 * u), child: BarraCopiasMesa(u: u, frac: m.total == 0 ? 0 : m.cartas.length / m.total, larg: 973, altura: 28, cheia: true)),
               FiltrosLado(u: u, atual: _filtro, aoTocar: (f) => setState(() => _filtro = f)),
               SizedBox(height: 22 * u),
               Expanded(
                 child: ListView(padding: EdgeInsets.only(bottom: 40 * u), children: [
-                  if (prontas.isNotEmpty) ...[secao('PRONTA${prontas.length == 1 ? '' : 'S'} PARA EVOLUIR', ouroMesa, 26), for (final s in prontas) linha(s, vao: 22)],
-                  if (outras.isNotEmpty) ...[secao('MINHAS CARTAS', const Color(0xFFC5CDDC), 26), for (final s in outras) linha(s)],
+                  if (prontas.isNotEmpty) ...[secao('PRONTO${prontas.length == 1 ? '' : 'S'} PARA EVOLUIR', ouroMesa, 26), for (final s in prontas) linha(s, vao: 22)],
+                  if (outras.isNotEmpty) ...[secao('MEUS SETUPS', const Color(0xFFC5CDDC), 26), for (final s in outras) linha(s)],
                   if (descobrir.isNotEmpty) ...[secao('PARA DESCOBRIR', const Color(0xFF7C8AA6), 28), for (final s in descobrir) linha(s)],
                 ]),
               ),
@@ -611,7 +611,7 @@ class LinhaBiblioteca extends StatelessWidget {
 String comoLibera(Map s) {
   if (s['aberto'] != true) return 'LIBERA NA LIGA ${s['liga_nome']}'.toUpperCase();
   final custo = numMesa(s['custo']);
-  return custo > 1 ? 'SAI NOS COFRES · ${numMesa(s['frag'])}/$custo CARTAS' : 'SAI NOS COFRES E NAS VITÓRIAS';
+  return custo > 1 ? 'SAI NOS COFRES · ${numMesa(s['frag'])}/$custo SETUPS' : 'SAI NOS COFRES E NAS VITÓRIAS';
 }
 
 /// O detalhe de uma carta: o gráfico com stop e alvo, os números, como ela funciona e a evolução.
@@ -659,7 +659,7 @@ class CartaDetalheTela extends StatelessWidget {
                       child: Column(children: [
                         Row(children: [
                           for (final (i, (t, v)) in (trancada
-                                  ? [('CARTAS', '${numMesa(s['frag'])}/${numMesa(s['custo'])}'), ('LIGA', '${s['liga_nome'] ?? '—'}'.toUpperCase()), ('NA MESA', '—')]
+                                  ? [('SETUPS', '${numMesa(s['frag'])}/${numMesa(s['custo'])}'), ('LIGA', '${s['liga_nome'] ?? '—'}'.toUpperCase()), ('NA MESA', '—')]
                                   : [('ACERTO', s.acerto == null ? '—' : '${s.acerto!.round()}%'), ('AVISOS', '${numMesa(est['ativacoes'])}'), ('NA MESA', onde.isEmpty ? '—' : (onde.length == 1 ? 'PLANO ${onde.first}' : onde.join(', ')))])
                               .indexed) ...[
                             if (i > 0) SizedBox(width: 26 * u),
@@ -758,7 +758,7 @@ class CartaDetalheTela extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('COMO LIBERAR', textScaler: TextScaler.noScaling, style: letraMesa(37.5 * u, ouroMesa)),
                   SizedBox(height: 8 * u),
-                  Text(s['aberto'] == true ? 'Ela já pode sair nos cofres e nas suas vitórias.' : 'Chegue à liga ${s['liga_nome']}. A partir dela, a carta sai nos cofres e nas vitórias.',
+                  Text(s['aberto'] == true ? 'Ele já pode sair nos cofres e nas suas vitórias.' : 'Chegue à liga ${s['liga_nome']}. A partir dela, o setup sai nos cofres e nas vitórias.',
                       textScaler: TextScaler.noScaling, style: letraMesa(38 * u, brancoMesa, FontWeight.w400)),
                 ]),
               ),
@@ -802,7 +802,7 @@ class PainelEvolucao extends StatelessWidget {
             top: 283 * u,
             child: Stack(alignment: Alignment.center, children: [
               BarraCopiasMesa(u: u, frac: s.fracCopias, larg: 897, altura: 60, cheia: s.pronta || max),
-              Text(max ? 'CARTA COMPLETA' : '${s.textoCopias} CARTAS', textScaler: TextScaler.noScaling, style: letraMesa(34 * u, s.pronta || max ? const Color(0xFF5E3C0C) : brancoMesa, s.pronta || max ? FontWeight.w700 : FontWeight.w500)),
+              Text(max ? 'SETUP COMPLETO' : '${s.textoCopias} SETUPS', textScaler: TextScaler.noScaling, style: letraMesa(34 * u, s.pronta || max ? const Color(0xFF5E3C0C) : brancoMesa, s.pronta || max ? FontWeight.w700 : FontWeight.w500)),
             ]),
           ),
         ]),
@@ -863,7 +863,7 @@ class _QualMonitor extends StatelessWidget {
             child: Padding(
               padding: EdgeInsets.fromLTRB(34 * u, 40 * u, 34 * u, 20 * u),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text('QUAL CARTA SAI DA MESA?', textScaler: TextScaler.noScaling, style: letraMesa(42 * u, ouroMesa)),
+                Text('QUAL SETUP SAI DA MESA?', textScaler: TextScaler.noScaling, style: letraMesa(42 * u, ouroMesa)),
                 SizedBox(height: 28 * u),
                 for (final (i, s) in mesa.indexed)
                   if (s != null) Padding(padding: EdgeInsets.only(bottom: 20 * u), child: _LinhaTroca(key: Key('sai_$i'), u: u, s: s, marcada: false, aoTocar: () => Navigator.of(context).pop(i))),
@@ -932,7 +932,7 @@ class _PrecoEvoluir extends StatelessWidget {
                 FittedBox(fit: BoxFit.scaleDown, child: Text(s.nomeMesa, textScaler: TextScaler.noScaling, style: letraMesa(52 * u, ouroMesa))),
                 Text('Nível ${s.nivelMesa} para ${s.nivelMesa + 1}   ·   +${s.nivelMesa + 1}% no lucro', textScaler: TextScaler.noScaling, style: letraMesa(38 * u, const Color(0xFF45BE7F), FontWeight.w500)),
                 SizedBox(height: 40 * u),
-                Row(children: [custo('assets/passe/ic_cartas.webp', '${s.custoMesa}', 'cartas repetidas'), custo('assets/passe/ic_tc.webp', '$tc', 'Ticker Coins')]),
+                Row(children: [custo('assets/passe/ic_cartas.webp', '${s.custoMesa}', 'setups repetidos'), custo('assets/passe/ic_tc.webp', '$tc', 'Ticker Coins')]),
                 SizedBox(height: 34 * u),
                 if (saldo != null)
                   Text(falta > 0 ? 'Você tem $saldo TC. Faltam $falta.' : 'Você tem $saldo TC', key: const Key('evoluir_saldo'), textScaler: TextScaler.noScaling, style: letraMesa(38 * u, falta > 0 ? vermelhoMesa : cinzaAzul, FontWeight.w500)),
@@ -999,7 +999,7 @@ class _EvoluiuTelaState extends State<EvoluiuTela> with SingleTickerProviderStat
               width: 1125 * u,
               height: 1400 * u,
               child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
-                Positioned(top: 40 * u, child: Opacity(opacity: fim, child: TituloMesa('CARTA EVOLUÍDA', u: u, tam: 84))),
+                Positioned(top: 40 * u, child: Opacity(opacity: fim, child: TituloMesa('SETUP EVOLUÍDO', u: u, tam: 84))),
                 Positioned(
                   left: 80 * u,
                   top: 150 * u,
@@ -1047,7 +1047,7 @@ class _EvoluiuTelaState extends State<EvoluiuTela> with SingleTickerProviderStat
                     opacity: fim,
                     child: Column(children: [
                       Text('+$nv% no lucro', key: const Key('evoluiu_bonus'), textScaler: TextScaler.noScaling, style: letraMesa(50 * u, const Color(0xFF45BE7F), FontWeight.w500)),
-                      Text('nas operações que ela avisar', textScaler: TextScaler.noScaling, style: letraMesa(34 * u, cinzaAzul, FontWeight.w400)),
+                      Text('nas operações que ele avisar', textScaler: TextScaler.noScaling, style: letraMesa(34 * u, cinzaAzul, FontWeight.w400)),
                     ]),
                   ),
                 ),
@@ -1088,7 +1088,7 @@ class _TrocaPlanoState extends State<TrocaPlano> {
   void _escolher(int i) {
     if (i == _m.plano) return;
     if (i >= _m.planos.length || _m.planos[i].length < 3) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('O ${nomesPlano[i]} ainda não tem 3 cartas. Monte em Minha Mesa.')));
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('O ${nomesPlano[i]} ainda não tem 3 setups. Monte em Minha Mesa.')));
       return;
     }
     _m.enviar(context, '/setups/deck', {'n': i});

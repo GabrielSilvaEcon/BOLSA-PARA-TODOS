@@ -97,9 +97,9 @@ void main() {
 
   testWidgets('a mesa mostra as 3 cartas, a leitura e quantas podem evoluir', (t) async {
     await _abre(t, MesaTradeTela(api: _Api()));
-    expect(find.text('BIBLIOTECA 5/7'), findsOneWidget);
+    expect(find.text('SETUPS 5/7'), findsOneWidget);
     expect(t.widget<Text>(find.byKey(const Key('mesa_prontas'))).data, '1');
-    for (final n in ['MARTELO', 'ENGOLFO DE ALTA', 'HARAMI DE ALTA', 'PLANO A VAI PARA A PARTIDA', 'AVISA ALTA: 3 CARTAS', 'AVISA QUEDA: 0 CARTAS', 'Sua mesa não avisa quedas.']) {
+    for (final n in ['MARTELO', 'ENGOLFO DE ALTA', 'HARAMI DE ALTA', 'PLANO A VAI PARA A PARTIDA', 'AVISA ALTA: 3 SETUPS', 'AVISA QUEDA: 0 SETUPS', 'Sua mesa não avisa quedas.']) {
       expect(find.text(n), findsOneWidget, reason: n);
     }
     expect(find.byKey(const Key('evoluir_martelo')), findsOneWidget);
@@ -112,8 +112,8 @@ void main() {
     await _abre(t, MesaTradeTela(api: api));
     await _toca(t, find.byKey(const Key('plano_1')));
     expect(api.chamadas, ['/setups/deck {n: 1}']);
-    expect(find.text('FALTAM 2 CARTAS NO PLANO B'), findsOneWidget);
-    expect(find.text('ESCOLHER CARTA'), findsNWidgets(2));
+    expect(find.text('FALTAM 2 SETUPS NO PLANO B'), findsOneWidget);
+    expect(find.text('ESCOLHER SETUP'), findsNWidgets(2));
     await _toca(t, find.byKey(const Key('plano_1')));                            // já está nele: não chama de novo
     expect(api.chamadas.length, 1);
     await _toca(t, find.byKey(const Key('mesa_montar')));
@@ -128,7 +128,7 @@ void main() {
     expect(find.text('SAI DA MESA'), findsOneWidget);
     expect(find.byKey(const Key('troca_harami_alta')), findsNothing);             // só aparece quem está fora da mesa
     await _toca(t, find.byKey(const Key('filtro_compra')));
-    expect(find.text('Nenhuma carta deste tipo fora da mesa.'), findsOneWidget);
+    expect(find.text('Nenhum setup deste tipo fora da mesa.'), findsOneWidget);
     await _toca(t, find.byKey(const Key('filtro_venda')));
     await _toca(t, find.byKey(const Key('troca_estrela_cadente')));
     expect(find.text('AVISA ALTA: 3'), findsOneWidget);
@@ -199,7 +199,7 @@ void main() {
   testWidgets('biblioteca: prontas na frente, filtro e cartas para descobrir', (t) async {
     await _abre(t, MesaTradeTela(api: _Api()), tela: const Size(390, 1400));
     await _toca(t, find.byKey(const Key('mesa_biblioteca')));
-    for (final n in ['PRONTA PARA EVOLUIR', 'MINHAS CARTAS', 'PARA DESCOBRIR', 'LIBERA NA LIGA DIAMANTE', 'SAI NOS COFRES E NAS VITÓRIAS', 'MÁX']) {
+    for (final n in ['PRONTO PARA EVOLUIR', 'MEUS SETUPS', 'PARA DESCOBRIR', 'LIBERA NA LIGA DIAMANTE', 'SAI NOS COFRES E NAS VITÓRIAS', 'MÁX']) {
       expect(find.text(n), findsOneWidget, reason: n);
     }
     expect(find.text('NA MESA'), findsNWidgets(2));                               // o Martelo mostra EVOLUIR no lugar
@@ -217,13 +217,13 @@ void main() {
     final m = MesaDados(api);
     await m.carregar();
     await _abre(t, CartaDetalheTela(m: m, id: 'martelo'), tela: const Size(390, 844));
-    for (final n in ['62%', 'PLANO A', 'Avisa: candle com sombra longa embaixo', 'Stop: abaixo da mínima', 'Alvo: 2 vezes o risco', '+3% no lucro', '+4% no lucro', '12/12 CARTAS']) {
+    for (final n in ['62%', 'PLANO A', 'Avisa: candle com sombra longa embaixo', 'Stop: abaixo da mínima', 'Alvo: 2 vezes o risco', '+3% no lucro', '+4% no lucro', '12/12 SETUPS']) {
       expect(find.text(n), findsOneWidget, reason: n);
     }
     await _abre(t, CartaDetalheTela(key: UniqueKey(), m: m, id: 'ind_ifr'), tela: const Size(390, 844));
     expect(find.text('NÍVEL MÁXIMO'), findsOneWidget);
     await _toca(t, find.byKey(const Key('det_colocar')));
-    expect(find.text('QUAL CARTA SAI DA MESA?'), findsOneWidget);
+    expect(find.text('QUAL SETUP SAI DA MESA?'), findsOneWidget);
     await _toca(t, find.byKey(const Key('sai_2')));
     expect(api.chamadas, ['/setups/equipar {id: ind_ifr, lugar: 2}']);
     expect(find.text('A, B'), findsOneWidget);
@@ -243,7 +243,7 @@ void main() {
     await _abre(t, Scaffold(body: Center(child: TrocaPlano(api: api))));
     await _toca(t, find.byKey(const Key('busca_plano_1')));
     expect(api.chamadas, isEmpty);
-    expect(find.textContaining('PLANO B ainda não tem 3 cartas'), findsOneWidget);
+    expect(find.textContaining('PLANO B ainda não tem 3 setups'), findsOneWidget);
     api.decks[1] = ['ind_ifr', 'martelo', 'estrela_cadente'];
     await _abre(t, Scaffold(body: Center(child: TrocaPlano(key: UniqueKey(), api: api))));
     await _toca(t, find.byKey(const Key('busca_plano_1')));
@@ -255,7 +255,7 @@ void main() {
     bool? pode;
     await _abre(t, Builder(builder: (c) => TextButton(onPressed: () async => pode = await setupsProntos(c, api), child: const Text('ir'))));
     await _toca(t, find.text('ir'));
-    expect(find.textContaining('Faltam 3 cartas'), findsOneWidget);
+    expect(find.textContaining('Faltam 3 setups'), findsOneWidget);
     await _toca(t, find.text('Montar para mim'));
     expect(pode, isTrue);
     expect(api.decks[2].length, 3);

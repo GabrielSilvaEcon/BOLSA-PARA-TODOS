@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../mensagens.dart' show EscreverTela;
 import 'cla_api.dart';
-import 'cla_doacoes.dart';
 import 'cla_arte.dart';
 import 'cla_editar.dart';
 import 'cla_ranking.dart';
@@ -98,7 +97,6 @@ class _ClaInicioState extends State<ClaInicio> {
   Map<String, dynamic>? _d;
   String _resumoGuerra = 'Ver guerra';
   List<Map<String, dynamic>> _top = const [];
-  int? _nPedidos;
   bool _carregando = true;
   String? _erro;
 
@@ -113,17 +111,12 @@ class _ClaInicioState extends State<ClaInicio> {
       final r = await _c.meu(forcar: forcar);
       var resumoGuerra = 'Ver guerra';
       var top = <Map<String, dynamic>>[];
-      int? nPedidos;
       final cla = r['cla'] as Map?;
       if (cla != null) {
         final id = cla['id'] as String;
         try {
           resumoGuerra = resumoDaGuerraViva(await _c.guerraViva(id));
         } catch (_) {}      // resumo é enfeite: o botão abre a guerra mesmo assim
-        try {
-          final pd = (await widget.api.get('/clas/$id/pedidos'))['pedidos'] as List?;
-          nPedidos = pd?.whereType<Map>().where((p) => p['meu'] != true && ((p['rec'] as num?) ?? 0) < ((p['max'] as num?) ?? 1)).length;
-        } catch (_) {}
       } else {
         try {
           final rk = await _c.buscar(ordem: 'nivel');      // "Mais fortes": tem dados mesmo antes de algum clã pontuar na temporada
@@ -134,7 +127,6 @@ class _ClaInicioState extends State<ClaInicio> {
         _d = r;
         _resumoGuerra = resumoGuerra;
         _top = top;
-        _nPedidos = nPedidos;
         _carregando = false;
         _erro = null;
       });
@@ -240,7 +232,7 @@ class _ClaInicioState extends State<ClaInicio> {
         ],
       );
 
-  Widget _botaoHub(Key k, String icone, String titulo, String resumo, VoidCallback aoTocar, {IconData? simbolo}) {
+  Widget _botaoHub(Key k, String icone, String titulo, String resumo, VoidCallback aoTocar) {
     final forma = BeveledRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: ClaCores.ouro, width: 2.5));
     return Material(
       key: k,
@@ -255,10 +247,7 @@ class _ClaInicioState extends State<ClaInicio> {
           padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
           child: Stack(children: [
             Column(mainAxisSize: MainAxisSize.min, children: [
-              if (simbolo != null)
-                SizedBox(height: 58, child: Icon(simbolo, size: 46, color: ClaCores.ouroClaro, shadows: const [Shadow(color: ClaCores.ouro, blurRadius: 12)]))
-              else
-                Image.asset('assets/cla/$icone.webp', height: 58, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.shield_rounded, color: ClaCores.ouro, size: 34)),
+              Image.asset('assets/cla/$icone.webp', height: 58, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.shield_rounded, color: ClaCores.ouro, size: 34)),
               const SizedBox(height: 6),
               FittedBox(fit: BoxFit.scaleDown, child: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 19))),
               const SizedBox(height: 2),
@@ -323,17 +312,13 @@ class _ClaInicioState extends State<ClaInicio> {
         dado(const Key('cla_pontos'), Icons.emoji_events_rounded, ClaCores.ouro, '${cla['pontos_guerra'] ?? 0}', 'Pontos de guerra'),
         const SizedBox(width: 6),
         dado(const Key('cla_online'), Icons.circle, ClaCores.verde, '$online/${cla['membros']}', 'Online agora'),
-        const SizedBox(width: 6),
-        dado(const Key('cla_pedidos'), Icons.volunteer_activism_rounded, const Color(0xFFFF8AE2), _nPedidos == null ? '—' : '$_nPedidos', 'Pedidos p/ doar'),
       ]),
     ]);
     final botoes = [
       _botaoHub(const ValueKey('hub_cla'), 'kit_icone_escudo', 'Clã', '${cla['membros']}/20 membros', () => _abrir(ClaPerfil(api: widget.api, clanId: id, cla: _c, eu: eu))),
       _botaoHub(const ValueKey('hub_guerra'), 'kit_icone_espadas', 'Guerra', _resumoGuerra, () => _abrir(ClaGuerraViva(api: _c, clanId: id))),
-      _botaoHub(const ValueKey('hub_cartas'), '', 'Cartas', 'Doe e peça', () => _abrir(ClaDoacoes(api: widget.api, clanId: id, nomes: nomes)),
-          simbolo: Icons.style_rounded),
     ];
-    final chat = ClaChat(api: _c, clanId: id, eu: eu, nomes: nomes, moderador: gerencia, embutido: true, pedidos: true);
+    final chat = ClaChat(api: _c, clanId: id, eu: eu, nomes: nomes, moderador: gerencia, embutido: true, trocas: true);
     final moldura = BeveledRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: ClaCores.neon, width: 2));
     final caixaChat = Material(
       color: ClaCores.painel,

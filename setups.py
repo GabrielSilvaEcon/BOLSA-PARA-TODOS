@@ -628,7 +628,7 @@ def info(setup_id: str) -> dict | None:
 # ------------------------------------------------------------------ coleção de uma pessoa
 def colecao_vazia() -> dict:
     return {"v": 1, "itens": {}, "equipados": [], "ids": [], "log": [], "est": {}, "est_pids": [], "frag": {}, "nv": {}, "mig2": 1,
-            "decks": [[] for _ in range(DECKS_MAX)], "deck_ativo": 0, "pedido": None, "pedido_ult": None, "doa": {"dia": "", "n": 0}, "doados": 0, "recebidos": 0,
+            "decks": [[] for _ in range(DECKS_MAX)], "deck_ativo": 0,
             "troca": None}
 
 
@@ -697,13 +697,13 @@ def pronta(doc: dict, sid: str) -> bool:
 def pode_evoluir(doc: dict, sid: str) -> int:
     """Confere se a carta pode subir de nível e devolve quantas cartas ela gasta. Não muda nada."""
     if not tem(doc, sid):
-        raise ErroSetup("Você ainda não tem esta carta.")
+        raise ErroSetup("Você ainda não tem este setup.")
     nv = nivel(doc, sid)
     c = custo_nivel(sid, nv)
     if c is None:
-        raise ErroSetup("Esta carta já está no nível máximo.")
+        raise ErroSetup("Este setup já está no nível máximo.")
     if int(doc["frag"].get(sid, 0)) < c:
-        raise ErroSetup("Ainda faltam cartas para evoluir.")
+        raise ErroSetup("Ainda faltam setups repetidos para evoluir.")
     return c
 
 
@@ -780,14 +780,6 @@ def normalizar(doc) -> dict:
         brutos = doc.get("decks") if isinstance(doc.get("decks"), list) else []
         d["decks"] = [_deck_valido(d, brutos[i] if i < len(brutos) else []) for i in range(DECKS_MAX)]
         d["decks"][d["deck_ativo"]] = list(d["equipados"])                                                          # o deck ativo é o que está equipado
-        p = doc.get("pedido")
-        if isinstance(p, dict) and info(str(p.get("sid"))) and isinstance(p.get("id"), str):
-            d["pedido"] = {"id": p["id"], "sid": str(p["sid"]), "cla": str(p.get("cla") or ""), "desde": str(p.get("desde") or ""),
-                           "max": max(0, int(p.get("max") or 0)), "rec": max(0, int(p.get("rec") or 0))}
-        d["pedido_ult"] = doc.get("pedido_ult") if isinstance(doc.get("pedido_ult"), str) else None
-        a = doc.get("doa") if isinstance(doc.get("doa"), dict) else {}
-        d["doa"] = {"dia": str(a.get("dia") or ""), "n": max(0, int(a.get("n") or 0))}
-        d["doados"], d["recebidos"] = max(0, int(doc.get("doados") or 0)), max(0, int(doc.get("recebidos") or 0))
         t = doc.get("troca")
         if isinstance(t, dict) and isinstance(t.get("id"), str) and info(str(t.get("da"))) and info(str(t.get("quer"))):
             d["troca"] = {k: str(t.get(k) or "") for k in ("id", "da", "quer", "cla", "desde")}
@@ -820,11 +812,8 @@ def trocar_deck(doc: dict, n: int, agora_iso: str) -> dict:
     return {"equipados": list(doc["equipados"]), "deck_ativo": n}
 
 
-# ------------------------------------------------------------------ doação de fragmentos no clã (como os pedidos de cartas do Clash)
-# Os limites ficam aqui para o balanceamento final da economia.
-DOACAO_PEDIDO = 10                                                       # quantas cartas cabem em um pedido
-DOACAO_INTERVALO_H = 8                                                  # um pedido novo a cada 8 h
-DOACAO_DIA_MAX = 20                                                     # cada pessoa doa até 20 fragmentos por dia
+# ------------------------------------------------------------------ troca de setups no clã: 1 por 1, só repetidos
+TROCA_HORAS = 24                                                         # sem ninguém aceitar, a proposta sai e o setup volta
 
 
 def _horas_desde(iso_a: str | None, iso_b: str) -> float:
@@ -833,56 +822,6 @@ def _horas_desde(iso_a: str | None, iso_b: str) -> float:
         return (datetime.fromisoformat(iso_b[:19]) - datetime.fromisoformat(str(iso_a)[:19])).total_seconds() / 3600
     except (TypeError, ValueError):
         return 1e9
-
-
-def pode_pedir_em(doc: dict, agora_iso: str) -> float:
-    """Horas que faltam para poder pedir de novo (0 = já pode)."""
-    return max(0.0, DOACAO_INTERVALO_H - _horas_desde(doc.get("pedido_ult"), agora_iso))
-
-
-def pedir(doc: dict, sid: str, clan_id: str, pid: str, agora_iso: str) -> dict:
-    """Abre um pedido de fragmentos de uma carta que a pessoa tem (e que ainda não está no nível máximo)."""
-    if not info(sid):
-        raise ErroSetup("Setup desconhecido.")
-    if not tem(doc, sid):
-        raise ErroSetup("Só dá para pedir uma carta que você já tem.")
-    if nivel(doc, sid) >= NIVEL_MAX:
-        raise ErroSetup("Esta carta já está no nível máximo.")
-    falta = pode_pedir_em(doc, agora_iso)
-    if falta > 0:
-        raise ErroSetup(f"Você pode fazer outro pedido em {max(1, round(falta))} h.")
-    doc["pedido"] = {"id": pid, "sid": sid, "cla": clan_id, "desde": agora_iso, "max": DOACAO_PEDIDO, "rec": 0}
-    doc["pedido_ult"] = agora_iso
-    _registrar(doc, "pedido", agora_iso, setup=sid)
-    return dict(doc["pedido"])
-
-
-def doar(doador: dict, recebe: dict, pedido_id: str, clan_id: str, agora_iso: str) -> dict:
-    """Passa 1 fragmento de quem doa para quem pediu. Quem doa precisa ter pelo menos 1 fragmento desta carta guardado. Altera os dois documentos."""
-    p = recebe.get("pedido")
-    if not p or p["id"] != pedido_id or p["cla"] != clan_id:
-        raise ErroSetup("Este pedido não existe mais.")
-    if p["rec"] >= p["max"]:
-        raise ErroSetup("Este pedido já foi completado.")
-    sid, dia = p["sid"], agora_iso[:10]
-    if doador["doa"]["dia"] != dia:
-        doador["doa"] = {"dia": dia, "n": 0}
-    if doador["doa"]["n"] >= DOACAO_DIA_MAX:
-        raise ErroSetup(f"Você já doou {DOACAO_DIA_MAX} cartas hoje. Volte amanhã!")
-    if int(doador["frag"].get(sid, 0)) < 1:
-        raise ErroSetup("Você não tem cartas repetidas desta para doar.")
-    doador["frag"][sid] = int(doador["frag"][sid]) - 1
-    doador["doa"]["n"] += 1
-    doador["doados"] = int(doador.get("doados") or 0) + 1
-    _registrar(doador, "doou", agora_iso, setup=sid)
-    recebe["frag"][sid] = int(recebe["frag"].get(sid, 0)) + 1
-    p["rec"] += 1
-    recebe["recebidos"] = int(recebe.get("recebidos") or 0) + 1
-    return {"sid": sid, "rec": p["rec"], "max": p["max"], "pronta": pronta(recebe, sid), "doados_hoje": doador["doa"]["n"]}
-
-
-# ------------------------------------------------------------------ troca de cartas no clã: 1 por 1, só cartas repetidas
-TROCA_HORAS = 24                                                         # sem ninguém aceitar, a proposta sai e a carta volta
 
 
 def pode_receber(doc: dict, sid: str, liga: int) -> bool:
@@ -910,15 +849,15 @@ def propor_troca(doc: dict, da: str, quer: str, clan_id: str, tid: str, liga: in
     if doc.get("troca"):
         raise ErroSetup("Você já tem uma proposta aberta. Cancele a atual para fazer outra.")
     if not info(da) or not info(quer):
-        raise ErroSetup("Carta desconhecida.")
+        raise ErroSetup("Setup desconhecido.")
     if da == quer:
-        raise ErroSetup("Escolha duas cartas diferentes.")
+        raise ErroSetup("Escolha dois setups diferentes.")
     if int(doc["frag"].get(da, 0)) < 1:
-        raise ErroSetup("Você não tem carta repetida desta para trocar.")
+        raise ErroSetup("Você não tem este setup repetido para trocar.")
     if not pode_receber(doc, quer, liga):
-        raise ErroSetup("Esta carta abre em uma liga mais alta.")
+        raise ErroSetup("Este setup abre em uma liga mais alta.")
     if nivel(doc, quer) >= NIVEL_MAX:
-        raise ErroSetup("Sua carta já está no nível máximo.")
+        raise ErroSetup("Seu setup já está no nível máximo.")
     doc["frag"][da] = int(doc["frag"][da]) - 1
     doc["troca"] = {"id": tid, "da": da, "quer": quer, "cla": clan_id, "desde": agora_iso}
     _registrar(doc, "troca_proposta", agora_iso, setup=da, quer=quer)
@@ -947,9 +886,9 @@ def aceitar_troca(dono: dict, eu: dict, tid: str, clan_id: str, liga_eu: int, ag
     if not t or t["id"] != tid or t["cla"] != clan_id:
         raise ErroSetup("Esta proposta não existe mais.")
     if int(eu["frag"].get(t["quer"], 0)) < 1:
-        raise ErroSetup("Você não tem carta repetida desta para trocar.")
+        raise ErroSetup("Você não tem este setup repetido para trocar.")
     if not pode_receber(eu, t["da"], liga_eu):
-        raise ErroSetup("A carta oferecida abre em uma liga mais alta que a sua.")
+        raise ErroSetup("O setup oferecido abre em uma liga mais alta que a sua.")
     dono["troca"] = None
     eu["frag"][t["quer"]] = int(eu["frag"][t["quer"]]) - 1
     r = {"dei": t["quer"], "recebi": t["da"], "liberou": _receber(eu, t["da"], agora_iso), "liberou_dono": _receber(dono, t["quer"], agora_iso)}
@@ -1051,7 +990,7 @@ def equipar(doc: dict, setup_id: str, agora_iso: str, lugar: int | None = None) 
     if not info(setup_id):
         raise ErroSetup("Setup desconhecido.")
     if not tem(doc, setup_id):
-        raise ErroSetup("Você ainda não tem a carta deste setup.")
+        raise ErroSetup("Você ainda não tem este setup.")
     eqs = doc["equipados"]
     if lugar is not None:
         if not isinstance(lugar, int) or isinstance(lugar, bool) or not 0 <= lugar < MAX_EQUIPADOS:
