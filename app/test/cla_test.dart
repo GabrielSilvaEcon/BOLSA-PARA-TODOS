@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -215,7 +217,7 @@ void main() {
     testWidgets('criar clã envia a mesma chave se tocar de novo e mostra o erro do servidor', (t) async {
       var n = 0;
       final api = ApiFalsa({'POST /clas': (c) => n++ == 0 ? throw ApiErro('Já existe um clã com esse nome.') : {'clan_id': 'cNovo', 'nome': 'X', 'sigla': 'XXX'}, 'GET /clas/cNovo': (_) => detalheCla(), 'GET /clas/c1/historico': (_) => {'itens': []}});
-      await montar(t, ClaCriar(api: api, cla: ClaApi(api)), tela: const Size(390, 1500));
+      await montar(t, ClaCriar(api: api, cla: ClaApi(api)), tela: const Size(390, 2300));
       await t.enterText(find.widgetWithText(TextField, 'Nome do clã'), 'Lobos');
       await t.enterText(find.widgetWithText(TextField, 'Sigla (2 a 4 letras)'), 'lbo');
       await t.ensureVisible(find.widgetWithText(FilledButton, 'Criar clã'));
@@ -507,7 +509,7 @@ void main() {
   });
 
   group('arte dos clãs', () {
-    test('caminhos: só os 8 brasões novos têm arte', () {
+    test('caminhos: os 32 brasões e os da primeira coleção têm arte', () {
       expect(caminhoBrasao('lobo'), 'assets/cla/brasao_lobo.webp');
       expect(caminhoBrasao('aguia_azul'), 'assets/cla/brasao_aguia_azul.webp');
       expect(caminhoBrasao('escudo'), isNull);
@@ -516,8 +518,14 @@ void main() {
       expect(caminhoBrasao(''), isNull);
       expect(caminhoBandeira('touro'), 'assets/cla/bandeira_touro.webp');
       expect(caminhoBandeira('xyz'), isNull);
-      expect(brasoes.length, 8);
-      expect(brasoes.toSet().length, 8);
+      expect(caminhoBandeira('martelo'), isNull); // desenhada na cor do brasão
+      expect(brasoes.length, 32);
+      expect(brasoes.toSet().length, 32);
+      expect(brasoes.any(brasoesDaPrimeiraColecao.contains), isFalse);
+      for (final b in [...brasoes, ...brasoesDaPrimeiraColecao]) {
+        expect(File(caminhoBrasao(b)!).existsSync(), isTrue, reason: b);
+        expect(b.length, lessThanOrEqualTo(40), reason: 'o servidor corta em 40 letras');
+      }
     });
 
     testWidgets('brasão desconhecido, nulo ou antigo cai no desenho atual, sem erro', (t) async {
@@ -527,6 +535,22 @@ void main() {
         expect(find.byType(Image), findsNothing, reason: 'brasão $b');
         expect(find.byIcon(b == 'espada' ? Icons.gavel_rounded : Icons.shield_rounded), findsOneWidget, reason: 'brasão $b');
       }
+    });
+
+    testWidgets('escolher um brasão novo muda a seleção e o nome; o antigo do clã continua à mão', (t) async {
+      String? novo;
+      await montar(t, Scaffold(body: SingleChildScrollView(child: EscolhaBrasao(atual: 'lobo', original: 'lobo', aoEscolher: (b) => novo = b))), tela: const Size(390, 1500));
+      expect(find.byKey(const ValueKey('brasao_lobo')), findsOneWidget);
+      expect(find.byKey(const ValueKey('brasao_touro')), findsNothing);
+      await t.tap(find.byKey(const ValueKey('brasao_oco')));
+      expect(novo, 'oco');
+      await montar(t, Scaffold(body: SingleChildScrollView(child: EscolhaBrasao(atual: 'oco', aoEscolher: (_) {}))), tela: const Size(320, 1500));
+      expect(find.text('Escolhido: Ombro-Cabeça-Ombro'), findsOneWidget);
+      expect(find.byKey(const ValueKey('brasao_lobo')), findsNothing);
+      expect(t.takeException(), isNull);
+      await montar(t, const Scaffold(body: Center(child: BandeiraClan(brasao: 'martelo'))));
+      expect(find.byType(BrasaoClan), findsOneWidget);
+      expect(t.takeException(), isNull);
     });
 
     testWidgets('brasão novo mostra a imagem', (t) async {
@@ -709,7 +733,7 @@ void main() {
   group('brasão na criação, edição e busca', () {
     Future<List<Map<String, dynamic>>> criarCom(WidgetTester t, {String? tocar}) async {
       final api = ApiFalsa({'POST /clas': (c) => {'clan_id': 'cNovo', 'nome': 'X', 'sigla': 'XXX'}, 'GET /clas/cNovo': (_) => detalheCla(), 'GET /clas/c1/historico': (_) => {'itens': []}});
-      await montar(t, ClaCriar(api: api, cla: ClaApi(api)), tela: const Size(390, 1500));
+      await montar(t, ClaCriar(api: api, cla: ClaApi(api)), tela: const Size(390, 2300));
       await t.enterText(find.widgetWithText(TextField, 'Nome do clã'), 'Lobos');
       await t.enterText(find.widgetWithText(TextField, 'Sigla (2 a 4 letras)'), 'lbo');
       if (tocar != null) await t.tap(find.byKey(ValueKey('brasao_$tocar')));
@@ -719,25 +743,25 @@ void main() {
       return [for (var i = 0; i < api.chamadas.length; i++) if (api.chamadas[i] == 'POST /clas') api.corpos[i]!];
     }
 
-    testWidgets('criação: oferece os 8 brasões com arte e envia o escolhido', (t) async {
-      final posts = await criarCom(t, tocar: 'touro');
-      expect(posts.single['brasao'], 'touro');
+    testWidgets('criação: oferece os brasões com arte e envia o escolhido', (t) async {
+      final posts = await criarCom(t, tocar: 'oco');
+      expect(posts.single['brasao'], 'oco');
     });
 
-    testWidgets('criação: sem escolher, o clã nasce com o brasão "coroa"', (t) async {
+    testWidgets('criação: sem escolher, o clã nasce com o primeiro da lista (Martelo)', (t) async {
       final posts = await criarCom(t);
-      expect(posts.single['brasao'], 'coroa');
+      expect(posts.single['brasao'], 'martelo');
     });
 
     testWidgets('edição de clã antigo ("escudo"): nenhum brasão novo vem marcado e salvar sem tocar mantém o antigo', (t) async {
       final h = t.ensureSemantics();   // sem isso o rótulo "selecionado" nem existe e a checagem passaria vazia
       final api = ApiFalsa({'GET /clas/c1': (_) => {...detalheCla(), 'brasao': 'escudo'}, 'POST /clas/c1/editar': (_) => {'ok': true}});
-      await montar(t, ClaEditar(api: ClaApi(api), clanId: 'c1'), tela: const Size(390, 1500));
+      await montar(t, ClaEditar(api: ClaApi(api), clanId: 'c1'), tela: const Size(390, 2300));
       await t.pump(const Duration(milliseconds: 200));
       expect(t.takeException(), isNull);
       for (final b in brasoes) {
         expect(find.byKey(ValueKey('brasao_$b')), findsOneWidget, reason: b);
-        expect(find.bySemanticsLabel(RegExp('Brasão $b, selecionado')), findsNothing);
+        expect(find.bySemanticsLabel(RegExp('Brasão $b, .*selecionado')), findsNothing);
       }
       await t.ensureVisible(find.widgetWithText(FilledButton, 'Salvar alterações'));
       await t.tap(find.widgetWithText(FilledButton, 'Salvar alterações'));
@@ -750,11 +774,11 @@ void main() {
     testWidgets('edição: tocar num brasão o marca como selecionado para o leitor de tela', (t) async {
       final h = t.ensureSemantics();
       final api = ApiFalsa({'GET /clas/c1': (_) => {...detalheCla(), 'brasao': 'escudo'}});
-      await montar(t, ClaEditar(api: ClaApi(api), clanId: 'c1'), tela: const Size(390, 1500));
+      await montar(t, ClaEditar(api: ClaApi(api), clanId: 'c1'), tela: const Size(390, 2300));
       await t.pump(const Duration(milliseconds: 200));
-      await t.tap(find.byKey(const ValueKey('brasao_lobo')));
+      await t.tap(find.byKey(const ValueKey('brasao_raio')));
       await t.pump();
-      expect(find.bySemanticsLabel(RegExp('Brasão lobo, selecionado')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Brasão raio, Raio, selecionado')), findsOneWidget);
       h.dispose();
     });
 
@@ -812,7 +836,7 @@ void main() {
   });
 
   group('busca com o visual da referência', () {
-    List<Map<String, dynamic>> clas(int n) => [for (var i = 1; i <= n; i++) {'id': 'c$i', 'nome': 'Clã número $i', 'sigla': 'C$i', 'lema': 'Lema $i', 'brasao': brasoes[(i - 1) % 8], 'publico': i == 2 ? 0 : 1, 'nivel': 3, 'membros': 10 + i, 'pontos_guerra': 2000 - i * 10, 'posicao': i}];
+    List<Map<String, dynamic>> clas(int n) => [for (var i = 1; i <= n; i++) {'id': 'c$i', 'nome': 'Clã número $i', 'sigla': 'C$i', 'lema': 'Lema $i', 'brasao': brasoes[(i - 1) % brasoes.length], 'publico': i == 2 ? 0 : 1, 'nivel': 3, 'membros': 10 + i, 'pontos_guerra': 2000 - i * 10, 'posicao': i}];
     ApiFalsa servidor(int n) => ApiFalsa({'GET /clas': (_) => {'itens': clas(n), 'tem_mais': false}});
 
     testWidgets('cartão: medalha de posição, nome em caixa alta, lema, membros, pontos e botão Entrar', (t) async {
