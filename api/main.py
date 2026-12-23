@@ -2390,16 +2390,12 @@ def _pagina_relatorio(res: dict, revelado: dict | None, xp: dict) -> str:
             + f"<div class='ab'>{botoes}</div>{corpo}</section>{js}</body></html>")
 
 
-# ------------------------------------------------------------------ Trade Battle · salas online (2 a 4 jogadores)
+# ------------------------------------------------------------------ Trade Battle · partidas online (X1)
 def _sala(fn, *args):
     try:
         return fn(*args)
     except (OL.ErroSala, TB.ErroTrader) as e:
         _erro(e)
-
-
-class NovaSala(BaseModel):
-    corrida: str = "intermediaria"
 
 
 class Busca(BaseModel):
@@ -2431,29 +2427,6 @@ def trade_fila(q: Quem = Depends(quem)) -> dict:
 def trade_fila_sair(q: Quem = Depends(quem)) -> dict:
     _sala(OL.sair_da_busca, q.email, _agora())
     return {"ok": True}
-
-
-@app.post("/trade/salas")
-def sala_criar(d: NovaSala, q: Quem = Depends(quem)) -> dict:
-    if d.corrida not in TB.CORRIDAS:
-        raise HTTPException(400, "duração inválida")
-    _exigir_setups(q)
-    return _sala(OL.criar_sala, q.email, TB.CORRIDAS[d.corrida]["tf"], _agora(), TB.FORMATO_PADRAO, d.corrida)
-
-
-class Codigo(BaseModel):
-    codigo: str
-
-
-@app.post("/trade/salas/entrar")
-def sala_entrar(d: Codigo, q: Quem = Depends(quem)) -> dict:
-    return _sala(OL.entrar_na_sala, q.email, d.codigo, _agora())
-
-
-@app.post("/trade/salas/{pid}/iniciar")
-def sala_iniciar(pid: str, q: Quem = Depends(quem)) -> dict:
-    _sala(OL.iniciar, pid, q.email, _agora())
-    return sala_ver(pid, q)
 
 
 def _avatares_iniciais() -> list:
@@ -2497,7 +2470,7 @@ def sala_confronto(pid: str, q: Quem = Depends(quem)) -> dict:
 
 @app.get("/trade/salas/{pid}")
 def sala_ver(pid: str, q: Quem = Depends(quem), e: str | None = None, n: int | None = None, u: float | None = None, fk: str | None = None) -> dict:
-    """Sala de espera ("sala": código e jogadores), partida ("jogo": o que a mesa desenha, como na partida solo) ou "cancelada".
+    """Partida ("jogo": o que a mesa desenha, como na partida solo), "sala" (o adversário ainda não entrou) ou "cancelada".
     No fim: placar dos jogos e XP (uma vez por partida, como no app antigo). Parâmetros e/n/u/fk: consulta incremental (ver _enxuga)."""
     return _enxuga(_sala_resposta(pid, q), e, n, u, fk)
 
@@ -2706,6 +2679,47 @@ def clas_trocas_cancelar(clan_id: str, q: Quem = Depends(quem)) -> dict:
 def clas_trocas_aceitar(clan_id: str, b: AceitarTroca, q: Quem = Depends(quem)) -> dict:
     import setups_dados as SD
     return _troca(SD.aceitar_troca, clan_id, q.email, b.de, b.troca)
+
+
+# ------------------------------------------------------------------ Desafio X1 no bate-papo do clã (clan_desafios.py)
+def _desafio_cla(fn, *a) -> dict:
+    import clan_desafios as CDF
+    try:
+        return _sala(getattr(CDF, fn), *a)
+    except CDF.ErroDesafio as e:
+        raise HTTPException(400, str(e))
+
+
+class ProporDesafio(BaseModel):
+    corrida: str = "rapida"
+
+
+class AceitarDesafio(BaseModel):
+    de: str
+    desafio: str
+
+
+@app.get("/clas/{clan_id}/desafios")
+def clas_desafios(clan_id: str, q: Quem = Depends(quem)) -> dict:
+    """Desafios X1 abertos no clã (aparecem no meio do bate-papo)."""
+    return _desafio_cla("listar", clan_id, q.email)
+
+
+@app.post("/clas/{clan_id}/desafios")
+def clas_desafios_propor(clan_id: str, b: ProporDesafio, q: Quem = Depends(quem)) -> dict:
+    _exigir_setups(q)
+    return _desafio_cla("propor", clan_id, q.email, b.corrida)
+
+
+@app.post("/clas/{clan_id}/desafios/cancelar")
+def clas_desafios_cancelar(clan_id: str, q: Quem = Depends(quem)) -> dict:
+    return _desafio_cla("cancelar", clan_id, q.email)
+
+
+@app.post("/clas/{clan_id}/desafios/aceitar")
+def clas_desafios_aceitar(clan_id: str, b: AceitarDesafio, q: Quem = Depends(quem)) -> dict:
+    _exigir_setups(q)
+    return _desafio_cla("aceitar", clan_id, q.email, b.de, b.desafio, _agora())
 
 
 # ------------------------------------------------------------------ Ticker Battle: duelo contra o sistema (mesmas regras de battle.py)
@@ -4699,7 +4713,7 @@ def social_desafiar(d: SocialDesafio, q: Quem = Depends(quem)) -> dict:
     if rel != AM.AMIGOS:
         raise HTTPException(400, "Você só pode desafiar amigos.")
     if d.jogo == "trade":
-        corrida = d.corrida if TB.spec_corrida(d.corrida or "") else NovaSala().corrida      # replay (como sempre) ou "vivo"
+        corrida = d.corrida if TB.spec_corrida(d.corrida or "") else "rapida"      # o mesmo X1 do BATALHAR, ou "vivo"
         s = _sala(OL.criar_sala, q.email, TB.spec_corrida(corrida)["tf"], _agora(), TB.FORMATO_PADRAO, corrida)
     elif d.jogo == "ticker":
         import battle_online_dados as BOD

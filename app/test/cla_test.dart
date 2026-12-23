@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart';
+import 'package:tickerhunters/partida.dart' show PartidaTela;
 import 'package:tickerhunters/cla/cla_api.dart';
 import 'package:tickerhunters/cla/cla_arte.dart';
 import 'package:tickerhunters/cla/cla_chat_controle.dart';
@@ -297,11 +298,101 @@ void main() {
       expect(find.byKey(const Key('troca_popup')), findsNothing);
     });
 
+    Map<String, dynamic> dsf(String id, String de, {String corrida = 'rapida', int resta = 170}) => {'id': id, 'de': de, 'meu': de == 'ana@x', 'corrida': corrida, 'desde': '2026-03-01T10:00:05.000Z', 'resta': resta};
+    const mesaCheia = {'limite': 3, 'equipados': ['a', 'b', 'c']};
+
+    testWidgets('desafio X1 aparece no meio do chat; quem perde a vez vê o motivo', (t) async {
+      var abertos = [dsf('d1', 'bia@x')];
+      final api = ApiFalsa({
+        'GET /clas/c1/chat': (_) => resp([msg('1', 'bia@x', 'Bom dia', '2026-03-01T10:00:00.000Z'), msg('2', 'caio@x', 'Quem joga?', '2026-03-01T10:00:09.000Z')]),
+        'GET /clas/c1/trocas': (_) => {'trocas': []},
+        'GET /clas/c1/desafios': (_) => {'desafios': abertos, 'comecou': null},
+        'GET /setups': (_) => mesaCheia,
+        'POST /clas/c1/desafios/aceitar': (_) {
+          abertos = [];
+          throw ApiErro('Outra pessoa aceitou primeiro.');
+        },
+      });
+      await montar(t, ClaChat(api: ClaApi(api), clanId: 'c1', eu: 'ana@x', nomes: const {'bia@x': 'Bia'}, trocas: true), tela: const Size(390, 1000));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('Bia quer um X1'), findsOneWidget);
+      expect(find.text('Partida Rápida · '), findsOneWidget);
+      final yBom = t.getTopLeft(find.text('Bom dia')).dy, y = t.getTopLeft(find.text('Bia quer um X1')).dy, yQuem = t.getTopLeft(find.text('Quem joga?')).dy;
+      expect(yBom < y && y < yQuem, isTrue);
+      await t.tap(find.byKey(const Key('desafiar_d1')));
+      for (var i = 0; i < 4; i++) { await t.pump(const Duration(milliseconds: 200)); }
+      expect(api.corpos[api.chamadas.indexOf('POST /clas/c1/desafios/aceitar')], {'de': 'bia@x', 'desafio': 'd1'});
+      expect(find.text('Outra pessoa aceitou primeiro.'), findsOneWidget);
+      expect(find.text('Bia quer um X1'), findsNothing);
+      await t.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('+ → Desafiar X1: escolhe o modo, espera na conversa e cancela; sair do clã também cancela', (t) async {
+      var abertos = <Map<String, dynamic>>[];
+      final api = ApiFalsa({
+        'GET /clas/c1/chat': (_) => resp([]),
+        'GET /clas/c1/trocas': (_) => {'trocas': []},
+        'GET /clas/c1/desafios': (_) => {'desafios': abertos, 'comecou': null},
+        'GET /setups': (_) => mesaCheia,
+        'POST /clas/c1/desafios': (c) => {'desafios': abertos = [dsf('d2', 'ana@x', corrida: '${c!['corrida']}')], 'comecou': null},
+        'POST /clas/c1/desafios/cancelar': (_) => {'desafios': abertos = [], 'comecou': null},
+      });
+      await montar(t, ClaChat(api: ClaApi(api), clanId: 'c1', eu: 'ana@x', trocas: true));
+      await t.pump(const Duration(milliseconds: 100));
+      Future<void> desafia() async {
+        await t.tap(find.byKey(const Key('chat_mais')));
+        for (var i = 0; i < 3; i++) { await t.pump(const Duration(milliseconds: 250)); }
+        await t.tap(find.text('Desafiar X1'));
+        for (var i = 0; i < 4; i++) { await t.pump(const Duration(milliseconds: 250)); }
+        await t.tap(find.byKey(const Key('x1_vivo')));
+        for (var i = 0; i < 4; i++) { await t.pump(const Duration(milliseconds: 250)); }
+      }
+
+      await desafia();
+      expect(find.text('Seu desafio X1'), findsOneWidget);
+      expect(find.text('Ao Vivo · '), findsOneWidget);
+      expect(t.takeException(), isNull);
+      final antes = api.quantas('GET /clas/c1/desafios');
+      await t.pump(const Duration(seconds: 2));
+      expect(api.quantas('GET /clas/c1/desafios'), greaterThan(antes), reason: 'espera conferindo a cada 2 s');
+      await t.tap(find.byKey(const Key('desafiar_d2')));
+      for (var i = 0; i < 3; i++) { await t.pump(const Duration(milliseconds: 250)); }
+      expect(find.text('Seu desafio X1'), findsNothing);
+      expect(api.quantas('POST /clas/c1/desafios/cancelar'), 1);
+      await desafia();
+      await t.pumpWidget(const SizedBox());
+      await t.pump();
+      expect(api.quantas('POST /clas/c1/desafios/cancelar'), 2);
+    });
+
+    testWidgets('quando alguém aceita, a partida abre sozinha para quem desafiou, uma vez só', (t) async {
+      Map<String, dynamic> estado = {'desafios': [dsf('d3', 'ana@x')], 'comecou': null};
+      final api = ApiFalsa({
+        'GET /clas/c1/chat': (_) => resp([]),
+        'GET /clas/c1/trocas': (_) => {'trocas': []},
+        'GET /clas/c1/desafios': (_) => estado,
+        'GET /trade/salas/p77': (_) => throw ApiErro('partida de teste'),
+      });
+      await montar(t, ClaChat(api: ClaApi(api), clanId: 'c1', eu: 'ana@x', trocas: true));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('Seu desafio X1'), findsOneWidget);
+      estado = {'desafios': [], 'comecou': 'p77'};
+      await t.pump(const Duration(seconds: 2));
+      for (var i = 0; i < 4; i++) { await t.pump(const Duration(milliseconds: 250)); }
+      expect(find.byType(PartidaTela), findsOneWidget);
+      t.state<NavigatorState>(find.byType(Navigator).first).pop();
+      for (var i = 0; i < 4; i++) { await t.pump(const Duration(milliseconds: 250)); }
+      await t.pump(const Duration(seconds: 6));
+      expect(find.byType(PartidaTela), findsNothing);
+      expect(api.quantas('GET /trade/salas/p77'), 1);
+    });
+
     testWidgets('conversa privada e chat sem trocas não consultam as propostas', (t) async {
       final api = ApiFalsa({'GET /clas/c1/chat': (_) => resp([])});
       await montar(t, ClaChat(api: ClaApi(api), clanId: 'c1', eu: 'ana@x'));
       await t.pump(const Duration(seconds: 31));
       expect(api.quantas('GET /clas/c1/trocas'), 0);
+      expect(api.quantas('GET /clas/c1/desafios'), 0);
       expect(find.byKey(const Key('chat_mais')), findsNothing);
     });
 

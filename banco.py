@@ -1929,8 +1929,8 @@ def convite_jogo_enviar(ator: Ator | None, h_amigo: str, jogo: str, codigo: str)
     cfg_gravar(f"cvj|{outro}|{eu}", {"jogo": jogo, "codigo": cod, "em": seg.iso()})
     dono = sis_perfis_por_hash().get(outro)
     if dono:
-        _notificar(dono[0], f"cvj|{eu}|{cod}", f"{_meu_usuario(ator)} convidou você para o {AM.JOGOS_CONVITE[jogo]}",
-                   f"Código da sala: {cod}. Toque para entrar", "jogos-amigos")
+        _notificar(dono[0], f"cvj|{eu}|{cod}", f"{_meu_usuario(ator)} desafiou você no {AM.JOGOS_CONVITE[jogo]}",
+                   "Toque para ver o desafio", "jogos-amigos")
 
 
 def convites_recebidos(ator: Ator | None) -> list[dict]:

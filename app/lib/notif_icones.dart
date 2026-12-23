@@ -30,7 +30,7 @@ String tipoDeNotificacao({String? titulo, String? importancia}) {
     ('amigo_online', ['amigo online', 'entrou no jogo']),
     ('amizade', ['amizade', 'amigo']),
     ('mensagem', ['mensagem']),
-    ('partida_encontrada', ['partida encontrada', 'oponente']),
+    ('partida_encontrada', ['partida encontrada', 'oponente', ' desafiou voce ']),
     ('partida_iniciada', ['partida iniciada', 'partida comecou']),
     ('partida_finalizada', ['partida finalizada', 'resultado da partida']),
     ('ranking', ['ranking']),

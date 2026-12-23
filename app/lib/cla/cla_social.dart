@@ -1,6 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../desafio.dart';
+import '../navegacao.dart' show modoJogo;
+import '../partida.dart' show PartidaTela;
 import '../perfil_jogador.dart' show FotoPerfil;
+import '../procurar.dart' show setupsProntos;
 import '../som.dart';
 import 'cla_api.dart';
 import '../perfil_pecas.dart' show rubik;
@@ -24,7 +30,7 @@ class ClaChat extends StatefulWidget {
   final Map<String, String> cargos; // e-mail → cargo (a etiqueta ao lado do nome)
   final bool ativo; // a aba do bate-papo está à frente? Fora dela não consulta o servidor
   final bool embutido; // dentro de outra tela (a do clã): sem barra de título própria
-  final bool trocas; // botão "+" para propor uma troca de setups e as propostas do clã no meio das mensagens
+  final bool trocas; // botão "+" (trocar setup e desafiar X1), com as propostas e os desafios do clã no meio das mensagens
 
   @override
   State<ClaChat> createState() => _ClaChatState();
@@ -82,6 +88,96 @@ class _ClaChatState extends State<ClaChat> {
     if (r != null) _aplicarTrocas(r);
   }
 
+  // ---- desafio X1: aparece na conversa e o primeiro que aceitar joga
+  List<Map<String, dynamic>> _desafios = const [];
+  Timer? _esperando; // com um desafio meu aberto, confere a cada 2 s se alguém aceitou
+  static String? _abri; // a última partida que o desafio já abriu, para nunca abrir a mesma duas vezes
+  String get _urlDesafios => '/clas/${widget.clanId}/desafios';
+
+  Future<void> _lerDesafios() async {
+    if (!_comTrocas) return;
+    try {
+      _aplicarDesafios(await widget.api.api.get(_urlDesafios));
+    } catch (_) {} // como nas trocas: se falhar, as mensagens seguem
+  }
+
+  void _aplicarDesafios(Map<String, dynamic> r) {
+    if (!mounted) return;
+    final agora = DateTime.now();
+    setState(() => _desafios = [
+          for (final m in ((r['desafios'] as List?) ?? const []).whereType<Map>()) {...m.cast<String, dynamic>(), 'ate': agora.add(Duration(seconds: (m['resta'] as num?)?.toInt() ?? 0))},
+        ]);
+    final pid = r['comecou'] as String?;
+    if (_desafios.any((d) => d['meu'] == true)) {
+      _esperando ??= Timer.periodic(const Duration(seconds: 2), (_) => _conferirMeu());
+    } else {
+      _esperando?.cancel();
+      _esperando = null;
+    }
+    if (pid != null && pid != _abri) _jogar(pid);
+  }
+
+  void _conferirMeu() {
+    final vida = WidgetsBinding.instance.lifecycleState;
+    if (vida != null && vida != AppLifecycleState.resumed) return; // com o jogo fechado o desafio some da conversa sozinho
+    if (modoJogo.value > 0) {
+      _desistirDoMeu(); // entrou em outra partida: não dá para esperar por esta
+      return;
+    }
+    _lerDesafios();
+  }
+
+  void _desistirDoMeu() {
+    if (_esperando == null) return;
+    _esperando?.cancel();
+    _esperando = null;
+    widget.api.api.post('$_urlDesafios/cancelar').then((_) {}, onError: (_) {});
+  }
+
+  Future<void> _jogar(String pid) async {
+    _abri = pid;
+    Som.tocar('achou');
+    await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => PartidaTela(api: widget.api.api, salaId: pid)));
+    _lerDesafios();
+  }
+
+  Future<void> _desafiar() async {
+    final api = widget.api.api;
+    if (!await setupsProntos(context, api) || !mounted) return;
+    final modo = await escolherModoX1(context);
+    if (modo == null || !mounted) return;
+    try {
+      _aplicarDesafios(await api.post(_urlDesafios, {'corrida': modo}));
+      if (_rolagem.hasClients) _rolagem.jumpTo(0); // o desafio é a fala mais nova
+    } catch (e) {
+      if (mounted) aviso(context, e.toString(), erro: true);
+    }
+  }
+
+  /// ACEITAR no desafio de outra pessoa, ou CANCELAR no meu.
+  Future<void> _responderDesafio(Map<String, dynamic> d) async {
+    final id = d['id'] as String, meu = d['meu'] == true, api = widget.api.api;
+    if (_ocupadas.contains(id)) return;
+    setState(() => _ocupadas.add(id));
+    try {
+      if (meu) {
+        _aplicarDesafios(await api.post('$_urlDesafios/cancelar'));
+      } else if (await setupsProntos(context, api)) {
+        final r = await api.post('$_urlDesafios/aceitar', {'de': d['de'], 'desafio': id});
+        if (mounted) {
+          _desistirDoMeu();
+          await _jogar('${r['id']}');
+        }
+      }
+    } catch (e) {
+      Som.tocar('erro');
+      if (mounted) aviso(context, e.toString(), erro: true);
+      _lerDesafios(); // outra pessoa pode ter aceitado primeiro
+    } finally {
+      if (mounted) setState(() => _ocupadas.remove(id));
+    }
+  }
+
   Future<Map<String, dynamic>> _buscar({String? depois, String? antes}) =>
       widget.com == null ? widget.api.chat(widget.clanId, depois: depois, antes: antes) : widget.api.privada(widget.clanId, widget.com!, depois: depois, antes: antes);
 
@@ -106,6 +202,7 @@ class _ClaChatState extends State<ClaChat> {
       });
       _poll.iniciar();
       _lerTrocas();
+      _lerDesafios();
     } catch (e) {
       if (mounted) setState(() {
         _carregando = false;
@@ -119,6 +216,7 @@ class _ClaChatState extends State<ClaChat> {
     if (!mounted) return null;
     if (r['limitado'] != true && _e.aplicar(r) > 0) setState(() {});
     if (_comTrocas && ++_tickTrocas % 6 == 0) _lerTrocas();      // as propostas mudam devagar: 1 consulta a cada ~30 s
+    if (_esperando == null) _lerDesafios();      // o desafio vale só 3 minutos: confere junto com as mensagens
     return Duration(milliseconds: _e.proximoMs);
   }
 
@@ -196,6 +294,7 @@ class _ClaChatState extends State<ClaChat> {
   @override
   void dispose() {
     _poll.parar();
+    _desistirDoMeu(); // saiu do clã com o desafio aberto: ninguém vai aceitar no vazio
     _texto.dispose();
     _rolagem.dispose();
     super.dispose();
@@ -205,9 +304,9 @@ class _ClaChatState extends State<ClaChat> {
 
   @override
   Widget build(BuildContext context) {
-    // lista invertida: a mais nova fica embaixo e a rolagem começa nela. As propostas de troca entram no meio, pela hora em que foram feitas.
-    final msgs = [..._e.itens, for (final p in _trocas) {...p, '_troca': true, 'em': p['desde']}];
-    if (_trocas.isNotEmpty) msgs.sort((a, b) => '${a['em'] ?? ''}'.compareTo('${b['em'] ?? ''}'));
+    // lista invertida: a mais nova fica embaixo e a rolagem começa nela. As trocas e os desafios entram no meio, pela hora em que foram feitos.
+    final msgs = [..._e.itens, for (final p in _trocas) {...p, '_troca': true, 'em': p['desde']}, for (final d in _desafios) {...d, '_desafio': true, 'em': d['desde']}];
+    if (_trocas.isNotEmpty || _desafios.isNotEmpty) msgs.sort((a, b) => '${a['em'] ?? ''}'.compareTo('${b['em'] ?? ''}'));
     final lista = msgs.reversed.toList();
     final corpo = ColoredBox(
       color: claNoite,
@@ -234,15 +333,17 @@ class _ClaChatState extends State<ClaChat> {
                 itemCount: lista.length + (_e.temMaisAntigas ? 1 : 0),
                 itemBuilder: (c, i) {
                   if (i >= lista.length) return const Padding(padding: EdgeInsets.all(12), child: Center(child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: ClaCores.ouro))));
-                  final m = lista[i], de = m['de'] as String, troca = m['_troca'] == true;
+                  final m = lista[i], de = m['de'] as String, troca = m['_troca'] == true, desafio = m['_desafio'] == true;
                   return _Fala(
-                    key: ValueKey(troca ? 'chat_troca_${m['id']}' : m['id']),
+                    key: ValueKey(troca ? 'chat_troca_${m['id']}' : (desafio ? 'chat_desafio_${m['id']}' : m['id'])),
                     u: u,
                     meu: de == widget.eu || m['meu'] == true,
                     nome: _nome(de),
                     foto: FotoPerfil(widget.pessoas[de], api: widget.api.api, tam: 122 * u),
                     cargo: widget.cargos[de],
-                    child: troca
+                    child: desafio
+                        ? CartaoDesafio(d: m, nome: _nome(de), foto: (tam) => FotoPerfil(widget.pessoas[de], api: widget.api.api, tam: tam), u: u, ocupado: _ocupadas.contains(m['id']), aoTocar: () => _responderDesafio(m))
+                        : troca
                         ? CartaoTroca(t: m, nome: _nome(de), u: u, ocupado: _ocupadas.contains(m['id']), aoTocar: () => _responderTroca(m))
                         : BalaoCla(m['removida'] == true ? 'Mensagem removida' : '${m['texto'] ?? ''}', meu: de == widget.eu, u: u, apagado: m['removida'] == true, aoSegurar: m['removida'] == true ? null : () => _acoes(m)),
                   );
@@ -266,12 +367,18 @@ class _ClaChatState extends State<ClaChat> {
       position: PopupMenuPosition.over,
       offset: const Offset(0, -64),
       padding: EdgeInsets.zero,
-      onSelected: (_) => _proporTroca(),
+      onSelected: (i) => i == 0 ? _proporTroca() : _desafiar(),
       itemBuilder: (_) => [
         PopupMenuItem(
           key: const Key('chat_trocar_setup'),
           value: 0,
           child: Row(children: [Image.asset('assets/cla/troca_moeda.webp', width: 30), const SizedBox(width: 10), const Text('Trocar setup', style: TextStyle(fontFamily: 'Rubik', color: Colors.white, fontWeight: FontWeight.w500, fontSize: 15))]),
+        ),
+        PopupMenuItem(
+          key: const Key('chat_desafiar'),
+          value: 1,
+          enabled: !_desafios.any((d) => d['meu'] == true), // um desafio aberto por vez
+          child: Row(children: [Image.asset('assets/conquistas/ic_espadas.webp', width: 30), const SizedBox(width: 10), const Text('Desafiar X1', style: TextStyle(fontFamily: 'Rubik', color: Colors.white, fontWeight: FontWeight.w500, fontSize: 15))]),
         ),
       ],
       child: RedondoCla(u: u, icone: Icons.add_rounded, tam: 72),
