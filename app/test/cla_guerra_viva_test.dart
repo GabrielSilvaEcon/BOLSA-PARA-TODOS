@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart' show ApiErro;
 import 'package:tickerhunters/cla/cla_api.dart';
 import 'package:tickerhunters/cla/cla_guerra_viva.dart';
-import 'package:tickerhunters/cla/cla_inicio.dart' show resumoDaGuerraViva;
 
 import 'cla_test.dart' show ApiFalsa, montar;
 
@@ -97,11 +96,5 @@ void main() {
     expect(find.text('SEU CLÃ VENCEU!'), findsOneWidget);
     expect(find.byKey(const Key('gv_comprar')), findsNothing);
     await t.pumpWidget(const SizedBox());
-  });
-
-  test('resumo do botão do hub', () {
-    expect(resumoDaGuerraViva(aoVivo()), 'Ao vivo · 24h');
-    expect(resumoDaGuerraViva({'guerra': {'estado': 'encerrada'}}), 'Próxima: sábado');
-    expect(resumoDaGuerraViva(null), 'Ver guerra');
   });
 }

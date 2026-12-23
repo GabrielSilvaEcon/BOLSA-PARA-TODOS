@@ -4,7 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/cla/cla_api.dart';
 import 'package:tickerhunters/cla/cla_editar.dart';
+import 'package:tickerhunters/cla/cla_guerra_viva.dart';
 import 'package:tickerhunters/cla/cla_inicio.dart';
+import 'package:tickerhunters/cla/cla_social.dart';
 
 import 'cla_test.dart' show ApiFalsa, detalheCla, montar;
 
@@ -89,7 +91,7 @@ void main() {
       Future<void> voltar(String razao) async {
         await t.pageBack();
         await t.pumpAndSettle(const Duration(milliseconds: 100));
-        expect(find.text('Clãs'), findsWidgets, reason: 'voltou para o início depois de $razao');
+        expect(find.byKey(const Key('cla_aba_papo')), findsOneWidget, reason: 'voltou para o início depois de $razao');
       }
 
       Future<void> conferirTitulo(String titulo, String razao) async {
@@ -97,29 +99,20 @@ void main() {
         expect(find.descendant(of: find.byType(AppBar), matching: find.text(titulo)), findsOneWidget, reason: razao);
       }
 
-      // os botões grandes (o bate-papo já está aberto na própria tela)
-      for (final (chave, titulo) in [('hub_cla', 'Lobos do Mercado'), ('hub_guerra', 'Guerra de Clãs')]) {
-        await t.tap(find.byKey(ValueKey(chave)));
-        await conferirTitulo(titulo, chave);
-        await voltar(chave);
+      // as abas trocam o conteúdo na própria tela
+      for (final (aba, tipo) in [('membros', ClaPerfil), ('guerra', ClaGuerraViva), ('papo', ClaChat)]) {
+        await t.tap(find.byKey(Key('cla_aba_$aba')));
+        await t.pump(const Duration(milliseconds: 300));
+        expect(find.byType(tipo), findsOneWidget, reason: aba);
       }
       // menu ⚙ do líder
-      for (final (item, titulo) in [('Recrutamento', 'Recrutamento'), ('Moderação', 'Moderação'), ('Editar clã', 'Editar clã'), ('Aviso para o clã', 'Aviso para o clã')]) {
+      for (final (item, titulo) in [('Votações', 'Votações e liderança'), ('Recrutamento', 'Recrutamento'), ('Moderação', 'Moderação'), ('Editar clã', 'Editar clã'), ('Aviso para o clã', 'Aviso para o clã')]) {
         await t.tap(find.byTooltip('Gestão do clã'));
         await t.pumpAndSettle(const Duration(milliseconds: 100));
         await t.tap(find.text(item));
         await conferirTitulo(titulo, item);
         await voltar(item);
       }
-      // votações: pelo perfil do clã
-      await t.tap(find.byKey(const ValueKey('hub_cla')));
-      await t.pumpAndSettle(const Duration(milliseconds: 100));
-      await t.tap(find.byTooltip('Votações'));
-      await conferirTitulo('Votações e liderança', 'Votações');
-      await t.pageBack();
-      await t.pumpAndSettle(const Duration(milliseconds: 100));
-      await voltar('perfil');
-      expect(t.takeException(), isNull);
       expect(t.takeException(), isNull);
     });
   });

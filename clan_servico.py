@@ -74,6 +74,11 @@ def nivel_por_pontos(pontos: int, cfg: dict | None = None) -> int:
     return max(1, sum(1 for x in lim if pontos >= x))
 
 
+def nivel_fim(pontos: int, cfg: dict | None = None) -> int | None:
+    """Pontos em que começa o próximo nível (None no último)."""
+    return next((x for x in (cfg or config())["pontos_por_nivel"] if x > pontos), None)
+
+
 # ------------------------------------------------------------------ leitura básica
 def cla(clan_id: str) -> dict | None:
     r = banco._selecionar("clan_clans", {"id": clan_id}, None, limite=1)
@@ -526,6 +531,7 @@ def detalhe(clan_id: str, email: str, agora: datetime | None = None) -> dict:
     out = {**_publico(c), "regras": banco._de_js(c["regras"]) if c.get("regras") else {}, "lider": c["lider"] if membro(clan_id, email) else None}
     m = membro(clan_id, email)
     out["meu_cargo"] = m["cargo"] if m else None
+    out["nivel_fim"] = nivel_fim(int(c["pontos_guerra"]), cfg)
     if m:
         limite = _iso(agora - timedelta(seconds=cfg["online_segundos"]))
         rows = banco._selecionar("clan_members", {"clan_id": clan_id, "ativo": 1}, ["email", "cargo", "entrada_em", "ultimo_acesso"], ordem="entrada_em", limite=50)

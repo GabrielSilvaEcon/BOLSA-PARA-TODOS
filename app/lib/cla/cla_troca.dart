@@ -80,8 +80,9 @@ class SetupMoldura extends StatelessWidget {
 
 /// Os blocos do padrão, grandes: os do sinal em destaque e os vizinhos mais apagados.
 class SinalGrande extends CustomPainter {
-  const SinalGrande(this.id);
+  const SinalGrande(this.id, {this.margem = .13});
   final String id;
+  final double margem; // sobra em cima e embaixo
 
   static bool tem(String id) => IlustracaoSetup.padraoDe(id) != null || const {'martelo', 'estrela_cadente', 'engolfo_alta'}.contains(id);
 
@@ -91,8 +92,8 @@ class SinalGrande extends CustomPainter {
     final todos = IlustracaoSetup.velasDe(id)!;
     final de = max(0, a - 1), v = todos.sublist(de, min(todos.length, b + 2));
     final alto = v.map((e) => e[1]).reduce(max), baixo = v.map((e) => e[2]).reduce(min);
-    final passo = s.width * .92 / v.length, corpo = min(passo * .62, s.width * .2), h = s.height * .74;
-    double y(double p) => s.height * .13 + (alto - p) / (alto - baixo) * h;
+    final passo = s.width * .92 / v.length, corpo = min(passo * .62, s.width * .2), h = s.height * (1 - 2 * margem);
+    double y(double p) => s.height * margem + (alto - p) / (alto - baixo) * h;
     for (var i = 0; i < v.length; i++) {
       final x = s.width * .04 + passo * (i + .5), alta = v[i][3] >= v[i][0], sinal = de + i >= a && de + i <= b, op = sinal ? 1.0 : .38;
       final cor = alta ? const Color(0xFF3FBF63) : const Color(0xFFE5484A), borda = alta ? const Color(0xFF145C31) : const Color(0xFF7C1A24);
@@ -344,50 +345,63 @@ class _TrocaSetupState extends State<TrocaSetup> {
 
 /// Uma proposta no meio do bate-papo: o que a pessoa oferece, o que quer e o botão TROCAR (ou CANCELAR, na própria).
 class CartaoTroca extends StatelessWidget {
-  const CartaoTroca({super.key, required this.t, required this.nome, required this.aoTocar, this.ocupado = false});
+  const CartaoTroca({super.key, required this.t, required this.nome, required this.u, required this.aoTocar, this.ocupado = false});
   final Map<String, dynamic> t;
   final String nome;
+  final double u;
   final bool ocupado;
   final VoidCallback aoTocar;
 
   @override
   Widget build(BuildContext context) {
-    const u = .36; // a mesma escala da arte num celular comum
     final meu = t['meu'] == true, posso = t['posso'] == true;
-    Widget lado(String rot, Object? s) => Column(children: [
-          Text(rot, style: rubik(12, p: FontWeight.w500, cor: const Color(0xFF9DB4D2))),
-          const SizedBox(height: 5),
-          SetupMoldura(s: ((s as Map?) ?? const {}).cast<String, dynamic>(), larg: 82),
-        ]);
-    return Align(
-      alignment: meu ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        key: Key('troca_${t['id']}'),
-        width: 262,
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+    Widget lado(String rot, Object? s) {
+      final id = '${(s as Map?)?['id']}';
+      return Container(
+        width: 337 * u,
+        height: 256 * u,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFC79F54), width: 1.5),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF19334E), Color(0xFF141E37)]),
+          borderRadius: BorderRadius.circular(26 * u),
+          border: Border.all(color: const Color(0xFF2D6285), width: 4 * u),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF234661), Color(0xFF1F3D5A)]),
         ),
-        child: MediaQuery.withNoTextScaling(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(meu ? 'Sua proposta' : '$nome quer trocar', maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(14, p: FontWeight.w600, cor: const Color(0xFFF0D383))),
-            const SizedBox(height: 8),
-            Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-              lado(meu ? 'VOCÊ DÁ' : 'OFERECE', t['da']),
-              Padding(padding: const EdgeInsets.only(top: 18), child: Image.asset('assets/cla/troca_moeda.webp', width: 36, filterQuality: FilterQuality.medium)),
-              lado(meu ? 'VOCÊ QUER' : 'QUER', t['quer']),
-            ]),
-            const SizedBox(height: 11),
-            SizedBox(
-              width: double.infinity,
-              height: 40,
-              child: BotaoTroca(meu ? 'CANCELAR' : 'TROCAR', key: Key('trocar_${t['id']}'), u: u, azul: meu, ocupado: ocupado, aoTocar: ocupado || (!meu && !posso) ? null : aoTocar),
-            ),
-            if (!meu && !posso && t['motivo'] != null) Padding(padding: const EdgeInsets.only(top: 7), child: Text('${t['motivo']}', textAlign: TextAlign.center, style: rubik(12, cor: const Color(0xFF9DB4D2)))),
+        child: Column(children: [
+          SizedBox(height: 14 * u),
+          Text(rot, style: rubik(31 * u, p: FontWeight.w500, cor: const Color(0xFF7F9FB9))),
+          SizedBox(height: 7 * u),
+          SizedBox(
+            width: SinalGrande.tem(id) ? 170 * u : 210 * u,
+            height: 124 * u,
+            child: SinalGrande.tem(id) ? CustomPaint(painter: SinalGrande(id, margem: .03)) : CustomPaint(painter: GraficoCarta(id, tela: TelaGrafico.mini)),
+          ),
+          Expanded(child: Center(child: Padding(padding: EdgeInsets.symmetric(horizontal: 14 * u), child: FittedBox(fit: BoxFit.scaleDown, child: Text('${s?['nome'] ?? ''}', maxLines: 1, style: rubik(35 * u, p: FontWeight.w500)))))),
+          SizedBox(height: 6 * u),
+        ]),
+      );
+    }
+
+    return Container(
+      key: Key('troca_${t['id']}'),
+      width: 783 * u,
+      padding: EdgeInsets.fromLTRB(28 * u, 24 * u, 28 * u, 24 * u),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(30 * u),
+        border: Border.all(color: const Color(0xFFA88B57), width: 5 * u),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF173248), Color(0xFF192D49)]),
+        boxShadow: [BoxShadow(color: const Color(0x80060E1A), blurRadius: 12 * u, offset: Offset(0, 6 * u))],
+      ),
+      child: MediaQuery.withNoTextScaling(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(meu ? 'Sua proposta' : '$nome quer trocar', maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(39.5 * u, p: FontWeight.w500, cor: const Color(0xFFDDBC6B))),
+          SizedBox(height: 18 * u),
+          Stack(alignment: Alignment.center, children: [
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [lado(meu ? 'VOCÊ DÁ' : 'OFERECE', t['da']), lado(meu ? 'VOCÊ QUER' : 'QUER', t['quer'])]),
+            Image.asset('assets/cla/troca_moeda.webp', width: 100 * u, filterQuality: FilterQuality.medium),
           ]),
-        ),
+          SizedBox(height: 25 * u),
+          SizedBox(width: 256 * u, height: 85 * u, child: BotaoTroca(meu ? 'CANCELAR' : 'TROCAR', key: Key('trocar_${t['id']}'), u: u, azul: meu, ocupado: ocupado, aoTocar: ocupado || (!meu && !posso) ? null : aoTocar)),
+          if (!meu && !posso && t['motivo'] != null) Padding(padding: EdgeInsets.only(top: 16 * u), child: Text('${t['motivo']}', textAlign: TextAlign.center, style: rubik(33 * u, cor: const Color(0xFF9DB4C8)))),
+        ]),
       ),
     );
   }

@@ -9,9 +9,10 @@ import 'cla_tema.dart';
 /// Guerra de Clãs AO VIVO: 48 horas, todos os clãs contra todos, nos gráficos reais de cripto. Banca igual para todos (a do servidor).
 /// NENHUMA regra aqui: preço, lucro, placar e prêmio vêm prontos do servidor; o app só pede a ordem e mostra a resposta.
 class ClaGuerraViva extends StatefulWidget {
-  const ClaGuerraViva({super.key, required this.api, required this.clanId});
+  const ClaGuerraViva({super.key, required this.api, required this.clanId, this.embutido = false});
   final ClaApi api;
   final String clanId;
+  final bool embutido; // dentro da tela do clã: sem barra de título própria
   @override
   State<ClaGuerraViva> createState() => _ClaGuerraVivaState();
 }
@@ -119,9 +120,7 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
   @override
   Widget build(BuildContext context) {
     final e = _e;
-    return ClaTela(
-      titulo: 'Guerra de Clãs',
-      child: e == null
+    final corpo = e == null
           ? ClaEstado(carregando: _erro == null, erro: _erro, aoTentar: _carregar)
           : RefreshIndicator(
               onRefresh: _carregar,
@@ -142,8 +141,8 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
                 const SizedBox(height: 12),
                 _regras(e),
               ]),
-            ),
-    );
+            );
+    return widget.embutido ? corpo : ClaTela(titulo: 'Guerra de Clãs', child: corpo);
   }
 
   Widget _cabeca(Map<String, dynamic> e) {

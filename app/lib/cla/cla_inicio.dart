@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../mensagens.dart' show EscreverTela;
+import '../perfil_pecas.dart' show rubik;
 import 'cla_api.dart';
 import 'cla_arte.dart';
+import 'cla_casa.dart';
 import 'cla_editar.dart';
 import 'cla_ranking.dart';
 import 'cla_guerra_viva.dart';
@@ -54,35 +56,6 @@ Future<int?> pedirValor(BuildContext context, {required String titulo, String? d
   );
 }
 
-/// Resumo do estado da guerra para o botão do clã.
-String resumoDaGuerra(Map? g) => switch (g?['estado']) {
-      null => 'Sem guerra',
-      'desafio' => 'Desafio pendente',
-      'escalacao' => 'Escalação',
-      'sabado' => 'Dia 1: em jogo',
-      'domingo' => 'Dia 2: em jogo',
-      'apurando' => 'Apurando',
-      'finalizada' => 'Resultado',
-      'anulada' => 'Anulada',
-      _ => 'Ver guerra',
-    };
-
-/// Resumo da guerra ao vivo para o botão do clã.
-String resumoDaGuerraViva(Map? e) {
-  final g = e?['guerra'] as Map?;
-  if (g == null) return 'Ver guerra';
-  if (g['estado'] == 'ao_vivo') {
-    final fim = DateTime.tryParse('${g['fim']}');
-    final agora = DateTime.tryParse('${g['agora']}');
-    if (fim != null && agora != null) {
-      final h = fim.difference(agora).inHours;
-      return h >= 1 ? 'Ao vivo · ${h}h' : 'Ao vivo · última hora';
-    }
-    return 'Ao vivo';
-  }
-  return 'Próxima: sábado';
-}
-
 /// 1. Página inicial dos clãs.
 class ClaInicio extends StatefulWidget {
   const ClaInicio({super.key, required this.api, ClaApi? cla}) : _cla = cla;
@@ -95,7 +68,8 @@ class ClaInicio extends StatefulWidget {
 class _ClaInicioState extends State<ClaInicio> {
   late final ClaApi _c = widget._cla ?? ClaApi(widget.api);
   Map<String, dynamic>? _d;
-  String _resumoGuerra = 'Ver guerra';
+  int _aba = 0; // 0 bate-papo, 1 guerra, 2 membros
+  bool _aoVivo = false;
   List<Map<String, dynamic>> _top = const [];
   bool _carregando = true;
   String? _erro;
@@ -109,14 +83,14 @@ class _ClaInicioState extends State<ClaInicio> {
   Future<void> _carregar({bool forcar = false}) async {
     try {
       final r = await _c.meu(forcar: forcar);
-      var resumoGuerra = 'Ver guerra';
+      var aoVivo = false;
       var top = <Map<String, dynamic>>[];
       final cla = r['cla'] as Map?;
       if (cla != null) {
         final id = cla['id'] as String;
         try {
-          resumoGuerra = resumoDaGuerraViva(await _c.guerraViva(id));
-        } catch (_) {}      // resumo é enfeite: o botão abre a guerra mesmo assim
+          aoVivo = (await _c.guerraViva(id))['guerra']?['estado'] == 'ao_vivo';
+        } catch (_) {}      // a etiqueta AO VIVO é enfeite: a aba abre a guerra mesmo assim
       } else {
         try {
           final rk = await _c.buscar(ordem: 'nivel');      // "Mais fortes": tem dados mesmo antes de algum clã pontuar na temporada
@@ -125,7 +99,7 @@ class _ClaInicioState extends State<ClaInicio> {
       }
       if (mounted) setState(() {
         _d = r;
-        _resumoGuerra = resumoGuerra;
+        _aoVivo = aoVivo;
         _top = top;
         _carregando = false;
         _erro = null;
@@ -133,7 +107,7 @@ class _ClaInicioState extends State<ClaInicio> {
     } catch (e) {
       if (mounted) setState(() {
         _carregando = false;
-        _erro = e.toString();
+        if (_d == null) _erro = e.toString(); // numa recarga que falhou, fica o que já estava na tela
       });
     }
   }
@@ -146,12 +120,10 @@ class _ClaInicioState extends State<ClaInicio> {
   @override
   Widget build(BuildContext context) {
     final cla = _d?['cla'] as Map<String, dynamic>?;
-    final cargo = cla?['meu_cargo'] as String?;
-    final gerencia = cargo == 'lider' || cargo == 'oficial';
+    if (cla != null && !_carregando && _erro == null) return _casa(cla);
     return ClaTela(
       titulo: 'Clãs',
-      acoes: [if (cla != null && gerencia) _menuGestao(cla['id'] as String, cargo!)],
-      child: cla != null && !_carregando && _erro == null ? _hub(cla) : ClaEstado(
+      child: ClaEstado(
         carregando: _carregando,
         erro: _erro,
         aoTentar: () {
@@ -214,150 +186,87 @@ class _ClaInicioState extends State<ClaInicio> {
     ];
   }
 
-  Widget _menuGestao(String id, String cargo) => PopupMenuButton<String>(
-        tooltip: 'Gestão do clã',
-        icon: const Icon(Icons.settings_rounded, color: ClaCores.ouro),
-        color: ClaCores.painel2,
-        onSelected: (v) => switch (v) {
-          'recrutamento' => _abrir(ClaRecrutamento(api: _c, clanId: id, cargo: cargo)),
-          'moderacao' => _abrir(ClaModeracao(api: _c, clanId: id)),
-          'editar' => _abrir(ClaEditar(api: _c, clanId: id)),
-          _ => _abrir(EscreverTela(api: widget.api, paraCla: id)),   // aviso: só o líder (chega nas Mensagens de cada membro)
-        },
-        itemBuilder: (_) => [
-          const PopupMenuItem(value: 'recrutamento', child: ListTile(leading: Icon(Icons.person_add_alt_1_outlined), title: Text('Recrutamento'))),
-          const PopupMenuItem(value: 'moderacao', child: ListTile(leading: Icon(Icons.shield_outlined), title: Text('Moderação'))),
-          if (cargo == 'lider') const PopupMenuItem(value: 'editar', child: ListTile(leading: Icon(Icons.edit_outlined), title: Text('Editar clã'))),
-          if (cargo == 'lider') const PopupMenuItem(value: 'aviso', child: ListTile(leading: Icon(Icons.campaign_outlined), title: Text('Aviso para o clã'))),
-        ],
-      );
+  Widget _menu(Map<String, dynamic> cla, double u) {
+    final id = cla['id'] as String, cargo = cla['meu_cargo'] as String?;
+    final gerencia = cargo == 'lider' || cargo == 'oficial';
+    PopupMenuItem<String> item(String v, IconData ic, String t) => PopupMenuItem(value: v, child: ListTile(leading: Icon(ic, color: ClaCores.ouro), title: Text(t)));
+    return PopupMenuButton<String>(
+      tooltip: 'Gestão do clã',
+      color: const Color(0xFF1B3A5A),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFB08B4E), width: 1.5)),
+      padding: EdgeInsets.zero,
+      onSelected: (v) => switch (v) {
+        'votacoes' => _abrir(ClaVotacoes(api: _c, clanId: id, eu: _d?['eu'] as String? ?? '', nomes: _porEmail(cla, 'nome'))),
+        'recrutamento' => _abrir(ClaRecrutamento(api: _c, clanId: id, cargo: cargo!)),
+        'moderacao' => _abrir(ClaModeracao(api: _c, clanId: id)),
+        'editar' => _abrir(ClaEditar(api: _c, clanId: id)),
+        _ => _abrir(EscreverTela(api: widget.api, paraCla: id)),   // aviso: só o líder (chega nas Mensagens de cada membro)
+      },
+      itemBuilder: (_) => [
+        item('votacoes', Icons.how_to_vote_outlined, 'Votações'),
+        if (gerencia) item('recrutamento', Icons.person_add_alt_1_outlined, 'Recrutamento'),
+        if (gerencia) item('moderacao', Icons.shield_outlined, 'Moderação'),
+        if (cargo == 'lider') item('editar', Icons.edit_outlined, 'Editar clã'),
+        if (cargo == 'lider') item('aviso', Icons.campaign_outlined, 'Aviso para o clã'),
+      ],
+      child: RedondoCla(u: u, icone: Icons.settings_rounded, tam: 72),
+    );
+  }
 
-  Widget _botaoHub(Key k, String icone, String titulo, String resumo, VoidCallback aoTocar) {
-    final forma = BeveledRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: ClaCores.ouro, width: 2.5));
-    return Material(
-      key: k,
-      color: ClaCores.painel,
-      shape: forma,
-      elevation: 2,
-      shadowColor: ClaCores.ouro.withValues(alpha: .5),
-      child: InkWell(
-        customBorder: forma,
-        onTap: aoTocar,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
-          child: Stack(children: [
-            Column(mainAxisSize: MainAxisSize.min, children: [
-              Image.asset('assets/cla/$icone.webp', height: 58, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.shield_rounded, color: ClaCores.ouro, size: 34)),
-              const SizedBox(height: 6),
-              FittedBox(fit: BoxFit.scaleDown, child: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 19))),
-              const SizedBox(height: 2),
-              Text(resumo, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(color: ClaCores.neon, fontSize: 12.5, fontWeight: FontWeight.w700)),
-            ]),
-            const Positioned(right: 0, bottom: 0, child: Icon(Icons.chevron_right_rounded, color: ClaCores.roxoSuave, size: 20)),
-          ]),
-        ),
+  Map<String, String> _porEmail(Map cla, String campo) => {for (final m in ((cla['membros_lista'] as List?) ?? const []).whereType<Map>()) '${m['email']}': '${m[campo] ?? ''}'};
+
+  /// MEU CLÃ: o salão com o brasão em cima, as três abas e, quase na tela toda, o bate-papo (ou a guerra, ou os membros).
+  Widget _casa(Map<String, dynamic> cla) {
+    final id = cla['id'] as String, cargo = cla['meu_cargo'] as String?, eu = _d?['eu'] as String? ?? '';
+    final tela = MediaQuery.sizeOf(context), u = escalaCla(tela.width);
+    final baixo = MediaQuery.viewInsetsOf(context).bottom > 0 || tela.height < 540;
+    return ClaTema(
+      child: Scaffold(
+        backgroundColor: claNoite,
+        body: Column(children: [
+          TopoCla(u: u, titulo: 'MEU CLÃ', direita: _menu(cla, u)),
+          SalaoCla(
+            u: u,
+            cla: cla,
+            baixo: baixo,
+            abas: AbasCla(u: u, atual: _aba, membros: ((cla['membros'] as num?) ?? 0).toInt(), aoVivo: _aoVivo, aoTocar: (i) => setState(() => _aba = i)),
+          ),
+          Expanded(
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: true,
+              child: Stack(children: [
+                // o bate-papo continua montado nas outras abas: o texto que estava sendo escrito não se perde
+                Offstage(
+                  offstage: _aba != 0,
+                  child: TickerMode(
+                    enabled: _aba == 0,
+                    child: ClaChat(
+                      key: ValueKey('chat_$id'),
+                      api: _c,
+                      clanId: id,
+                      eu: eu,
+                      nomes: _porEmail(cla, 'nome'),
+                      fotos: _porEmail(cla, 'avatar_img'),
+                      cargos: _porEmail(cla, 'cargo'),
+                      moderador: cargo == 'lider' || cargo == 'oficial',
+                      ativo: _aba == 0,
+                      embutido: true,
+                      trocas: true,
+                    ),
+                  ),
+                ),
+                if (_aba == 1) SafeArea(top: false, child: _centro(ClaGuerraViva(api: _c, clanId: id, embutido: true))),
+                if (_aba == 2) SafeArea(top: false, child: _centro(ClaPerfil(api: widget.api, clanId: id, cla: _c, eu: eu, embutido: true, aoMudar: () => _carregar(forcar: true)))),
+              ]),
+            ),
+          ),
+        ]),
       ),
     );
   }
 
-  Widget _hub(Map<String, dynamic> cla) {
-    final id = cla['id'] as String;
-    final cargo = cla['meu_cargo'] as String?;
-    final gerencia = cargo == 'lider' || cargo == 'oficial';
-    final nomes = {for (final m in (cla['membros_lista'] as List? ?? const [])) (m as Map)['email'] as String: m['nome'] as String};
-    final eu = _d?['eu'] as String? ?? '';
-    final cabecalho = ClaPainel(
-        destaque: true,
-        arte: 'kit_castelo',
-        larguraArte: 190,
-        aoTocar: () => _abrir(ClaPerfil(api: widget.api, clanId: id, cla: _c)),
-        child: Row(children: [
-          BrasaoClan(brasao: cla['brasao'] as String?, tamanho: 56),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(cla['nome'] as String, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 2),
-              Wrap(spacing: 6, runSpacing: 4, children: [
-                ClaChip('[${cla['sigla']}]', cor: ClaCores.ouro),
-                ClaChip('Nível ${cla['nivel']}', cor: const Color(0xFF9B7BFF)),
-                ClaChip('${cla['membros']}/20', cor: const Color(0xFF5C9AFF)),
-                ClaChip(cargosNome[cargo] ?? '—', cor: ClaCores.verde),
-              ]),
-            ]),
-          ),
-          const SizedBox(width: 8),
-        ]),
-      );
-    final online = ((cla['membros_lista'] as List?) ?? const []).whereType<Map>().where((m) => m['online'] == true).length;
-    Widget dado(Key k, IconData ic, Color cor, String valor, String rotulo) => Expanded(
-          child: Container(
-            key: k,
-            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-            decoration: BoxDecoration(color: const Color(0x55071433), borderRadius: BorderRadius.circular(10), border: Border.all(color: cor.withValues(alpha: .5))),
-            child: Column(children: [
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Icon(ic, color: cor, size: 18),
-                const SizedBox(width: 4),
-                Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(valor, style: TextStyle(color: cor, fontWeight: FontWeight.w900, fontSize: 17)))),
-              ]),
-              FittedBox(fit: BoxFit.scaleDown, child: Text(rotulo, style: const TextStyle(color: ClaCores.texto2, fontSize: 11, fontWeight: FontWeight.w700))),
-            ]),
-          ),
-        );
-    final topo = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      cabecalho,
-      const SizedBox(height: 6),
-      Row(children: [
-        dado(const Key('cla_pontos'), Icons.emoji_events_rounded, ClaCores.ouro, '${cla['pontos_guerra'] ?? 0}', 'Pontos de guerra'),
-        const SizedBox(width: 6),
-        dado(const Key('cla_online'), Icons.circle, ClaCores.verde, '$online/${cla['membros']}', 'Online agora'),
-      ]),
-    ]);
-    final botoes = [
-      _botaoHub(const ValueKey('hub_cla'), 'kit_icone_escudo', 'Clã', '${cla['membros']}/20 membros', () => _abrir(ClaPerfil(api: widget.api, clanId: id, cla: _c, eu: eu))),
-      _botaoHub(const ValueKey('hub_guerra'), 'kit_icone_espadas', 'Guerra', _resumoGuerra, () => _abrir(ClaGuerraViva(api: _c, clanId: id))),
-    ];
-    final chat = ClaChat(api: _c, clanId: id, eu: eu, nomes: nomes, moderador: gerencia, embutido: true, trocas: true);
-    final moldura = BeveledRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: ClaCores.neon, width: 2));
-    final caixaChat = Material(
-      color: ClaCores.painel,
-      shape: moldura,
-      clipBehavior: Clip.antiAlias,
-      child: Stack(children: [
-        // o salão de tochas e estandartes no fundo, escurecido para as mensagens continuarem legíveis
-        Positioned.fill(child: Image.asset('assets/cla/kit_salao.webp', fit: BoxFit.cover, color: const Color(0xCC071433), colorBlendMode: BlendMode.darken, errorBuilder: (_, __, ___) => const SizedBox.shrink())),
-        chat,
-      ]),
-    );
-    return LayoutBuilder(builder: (context, caixa) {
-      if (caixa.maxWidth >= 900) {
-        // tablet: cabeçalho e botões à esquerda, bate-papo ocupando a direita
-        return Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          SizedBox(
-            width: 380,
-            child: ListView(padding: const EdgeInsets.all(14), children: [
-              topo,
-              const SizedBox(height: 12),
-              for (final b in botoes) Padding(padding: const EdgeInsets.only(bottom: 10), child: b),
-            ]),
-          ),
-          Expanded(child: Padding(padding: const EdgeInsets.fromLTRB(0, 14, 14, 14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [const ClaTitulo('Bate-papo'), Expanded(child: caixaChat)]))),
-        ]);
-      }
-      final linha = Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        for (var i = 0; i < botoes.length; i++) ...[if (i > 0) const SizedBox(width: 8), Expanded(child: botoes[i])],
-      ]);
-      if (caixa.maxHeight < 620) {
-        // tela baixa (ou fonte grande): a página rola e o bate-papo ganha altura fixa, para nada ficar espremido
-        return ListView(padding: const EdgeInsets.fromLTRB(14, 14, 14, 10), children: [topo, const SizedBox(height: 10), linha, const ClaTitulo('Bate-papo'), SizedBox(height: 380, child: caixaChat)]);
-      }
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [topo, const SizedBox(height: 10), linha, const ClaTitulo('Bate-papo'), Expanded(child: caixaChat)]),
-      );
-    });
-  }
+  Widget _centro(Widget w) => Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 700), child: w));
 }
 
 /// 2. Busca de clãs (com paginação e ordenação).
@@ -657,11 +566,13 @@ class _ClaCriarState extends State<ClaCriar> {
 
 /// 4. Perfil do clã (visão pública ou de membro) com Entrar / Solicitar / membros / sair.
 class ClaPerfil extends StatefulWidget {
-  const ClaPerfil({super.key, required this.api, required this.clanId, required this.cla, this.eu});
+  const ClaPerfil({super.key, required this.api, required this.clanId, required this.cla, this.eu, this.embutido = false, this.aoMudar});
   final Api api;
   final String clanId;
   final ClaApi cla;
   final String? eu;   // quem está vendo: com ele (e sendo membro) aparece o atalho de Votações
+  final bool embutido; // a aba MEMBROS da tela do clã: sem barra de título nem o cartão com o brasão, que já estão em cima
+  final VoidCallback? aoMudar; // mudou o cargo de alguém
   @override
   State<ClaPerfil> createState() => _ClaPerfilState();
 }
@@ -743,6 +654,8 @@ class _ClaPerfilState extends State<ClaPerfil> {
   Widget build(BuildContext context) {
     final d = _d;
     final cargo = d?['meu_cargo'] as String?;
+    final corpo = _corpo(d, cargo);
+    if (widget.embutido) return corpo;
     return ClaTela(
       titulo: d == null ? 'Clã' : '${d['nome']}',
       acoes: [
@@ -762,7 +675,11 @@ class _ClaPerfilState extends State<ClaPerfil> {
             },
           ),
       ],
-      child: ClaEstado(
+      child: corpo,
+    );
+  }
+
+  Widget _corpo(Map<String, dynamic>? d, String? cargo) => ClaEstado(
         carregando: _carregando,
         erro: _erro,
         aoTentar: () {
@@ -775,7 +692,10 @@ class _ClaPerfilState extends State<ClaPerfil> {
         child: d == null
             ? const SizedBox.shrink()
             : ListView(padding: const EdgeInsets.all(14), children: [
-                ClaPainel(
+                if (widget.embutido) ...[
+                  for (final (i, x) in ['${d['lema'] ?? ''}', '${d['descricao'] ?? ''}'].indexed)
+                    if (x.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(i == 0 ? '"$x"' : x, textAlign: TextAlign.center, style: rubik(14.5, cor: i == 0 ? claOuroLetra : claApagado, italico: i == 0))),
+                ] else ClaPainel(
                   destaque: true,
                   arteEsq: 'ref_lateral_esq',
                   arte: 'ref_lateral_dir',
@@ -812,21 +732,24 @@ class _ClaPerfilState extends State<ClaPerfil> {
                 const _TituloComIcone(Icons.forum_rounded, 'Histórico do clã'),
                 if (cargo != null) _Historico(cla: widget.cla, clanId: widget.clanId) else const Text('O histórico é visível só para membros.', style: TextStyle(color: ClaCores.texto2)),
               ]),
-      ),
-    );
-  }
+      );
 
   Widget _linhaMembro(Map<String, dynamic> m, String meuCargo) {
     final cg = m['cargo'] as String;
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
-      child: ClaPainel(
+      child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF2D6285), width: 1.3),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF234661), Color(0xFF1B3650)]),
+        ),
         child: Row(children: [
-          Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, color: m['online'] == true ? ClaCores.verde : ClaCores.borda)),
-          const SizedBox(width: 10),
-          Expanded(child: Text(m['nome'] as String, style: const TextStyle(fontWeight: FontWeight.w700))),
-          ClaChip(cargosNome[cg] ?? cg, cor: cg == 'lider' ? ClaCores.ouro : (cg == 'oficial' ? ClaCores.roxoSuave : ClaCores.texto2)),
+          FotoMembro(m['avatar_img'], tam: 42, online: m['online'] == true),
+          const SizedBox(width: 12),
+          Expanded(child: Text(m['nome'] as String, style: rubik(16, p: FontWeight.w500))),
+          cg == 'membro' ? Text(cargosNome[cg]!, style: rubik(13, cor: claApagado)) : EtiquetaOuro((cargosNome[cg] ?? cg).toUpperCase(), u: .36, alt: 58, tam: 33),
           if (meuCargo == 'lider' && cg != 'lider')
             PopupMenuButton<String>(
               color: ClaCores.painel2,
@@ -838,6 +761,7 @@ class _ClaPerfilState extends State<ClaPerfil> {
                     await widget.cla.cargo(widget.clanId, m['email'] as String, v);
                   }
                   await _carregar(forcar: true);
+                  widget.aoMudar?.call();
                 } catch (e) {
                   if (mounted) aviso(context, e.toString(), erro: true);
                 }

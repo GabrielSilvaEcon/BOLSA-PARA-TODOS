@@ -70,7 +70,11 @@ def test_respostas_trazem_as_chaves_que_as_telas_leem(db):
     como("u01@x").post(f"/clas/{cid}/entrar", json={"chave": "entrada-contrato-1"})
     meu = a.get("/clas/meu").json()
     assert {"cla", "convites"} <= set(meu) and {"id", "nome", "sigla", "nivel", "membros", "meu_cargo", "membros_lista", "brasao"} <= set(meu["cla"])
-    assert {"email", "nome", "cargo", "online", "desde"} <= set(meu["cla"]["membros_lista"][0])
+    assert {"email", "nome", "cargo", "online", "desde", "avatar_img"} <= set(meu["cla"]["membros_lista"][0])
+    assert meu["eu"] == "u00@x"                                                     # o app põe as mensagens da própria pessoa à direita
+    assert meu["cla"]["nivel"] == 1 and meu["cla"]["nivel_fim"] == 100              # a barra de nível: pontos até o próximo
+    assert all(m["avatar_img"].startswith("pg:") for c in (meu["cla"], a.get(f"/clas/{cid}").json()) for m in c["membros_lista"])
+    assert "membros_lista" not in como("u02@x").get(f"/clas/{cid}").json()          # quem é de fora não recebe a lista
     lista = a.get("/clas").json()
     assert {"itens", "tem_mais"} <= set(lista) and {"id", "nome", "sigla", "nivel", "membros", "posicao", "publico", "lema", "brasao"} <= set(lista["itens"][0])
     chat = a.get(f"/clas/{cid}/chat").json()
