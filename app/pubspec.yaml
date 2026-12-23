@@ -36,6 +36,19 @@ flutter:
           weight: 700
         - asset: assets/fonts/Baloo2-ExtraBold.ttf
           weight: 800
+    - family: Rubik
+      fonts:
+        - asset: assets/fonts/Rubik-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Rubik-Italic.ttf
+          weight: 400
+          style: italic
+        - asset: assets/fonts/Rubik-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Rubik-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Rubik-Bold.ttf
+          weight: 700
     - family: Lilita
       fonts:
         - asset: assets/fonts/LilitaOne-Regular.ttf
@@ -78,6 +91,7 @@ flutter:
     - assets/efeitos/
     - assets/carteira/
     - assets/personagem/
+    - assets/perfil/
     - assets/jogos/
     - assets/ticker/
     - assets/mercado/

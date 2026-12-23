@@ -123,6 +123,15 @@ def vitrine_publica(doc: dict) -> list[dict]:
     return out
 
 
+def resumo(doc: dict) -> list[dict]:
+    """Todas as medalhas com o nível alcançado (None = nenhum ainda) e quantos níveis já foram: é o painel do Meu Perfil."""
+    out = []
+    for m in MEDALHAS:
+        n = nivel_atual(doc, m)
+        out.append({"id": m["id"], "emblema": m["emblema"], "nome": m["nome"], "nivel": NIVEIS[n - 1] if n else None, "feitos": n, "total": len(NIVEIS)})
+    return out
+
+
 def tela(doc: dict) -> dict:
     meds = []
     for m in MEDALHAS:

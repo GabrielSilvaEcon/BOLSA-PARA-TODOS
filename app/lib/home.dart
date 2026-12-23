@@ -18,7 +18,7 @@ import 'cla/cla_inicio.dart' show ClaInicio;
 import 'mensagens.dart';
 import 'cabecalho.dart';
 import 'navegacao.dart';
-import 'perfil.dart';
+import 'perfil_meu.dart' show rotaPerfil;
 import 'personagem/personagem.dart';
 import 'social.dart';
 import 'cofres.dart';
@@ -139,13 +139,14 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
   }
 
   /// Abre o Meu Perfil (o cartão com nome e liga).
-  Future<void> _perfil() => _abrir(PerfilTela(
-      api: widget.api,
-      aoSair: () async {
-        try {
-          await Supabase.instance.client.auth.signOut();
-        } catch (_) {}
-      }));
+  Future<void> _perfil() async {
+    await Navigator.of(context).push(rotaPerfil(widget.api, aoSair: () async {
+      try {
+        await Supabase.instance.client.auth.signOut();
+      } catch (_) {}
+    }));
+    if (mounted) _carregar();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -706,22 +707,8 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
 
 
   Future<void> _divisoes() async {
-    try {
-      final t = await widget.api.get('/trofeus');
-      if (!mounted) return;
-      await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
-          builder: (ctx) => LigaTela(
-              api: widget.api,
-              t: t,
-              rosto: PersonagemFigura(cfg: personagemDe((_eu?['perfil'] as Map?)?['personagem']), tamanho: 65, busto: true),
-              aoJogar: () {
-                Navigator.of(ctx).pop();
-                procurarAdversario(context, widget.api);
-              })));
-      if (mounted) _carregar(); // prêmios resgatados: a bolinha da faixa e o patrimônio mudam
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Não foi possível abrir as divisões. Tente de novo.')));
-    }
+    await abrirLiga(context, widget.api, (_eu?['perfil'] as Map?)?['personagem']);
+    if (mounted) _carregar(); // prêmios resgatados: a bolinha da faixa e o patrimônio mudam
   }
 
   Map get _div => ((_home?['competicao'] as Map?)?['divisao'] as Map?) ?? const {};

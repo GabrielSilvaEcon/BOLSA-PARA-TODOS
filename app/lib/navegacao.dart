@@ -14,7 +14,7 @@ import 'mesa_trade.dart' show MesaTradeTela;
 import 'home.dart';
 import 'tour.dart';
 import 'loja.dart';
-import 'perfil.dart';
+import 'perfil_meu.dart' show rotaPerfil;
 import 'ranking.dart';
 import 'carteira.dart';
 import 'som.dart';
@@ -67,12 +67,13 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
   late final _pilhaRanking = _Pilha(_redesenhar);
   late final _pilhaAprender = _Pilha(_redesenhar);
   late final _pilhaMesa = _Pilha(_redesenhar);
+  late final _pilhaLoja = _Pilha(_redesenhar);
   bool get _homeInicial => _aba == 0 && _pilhaInicio.n <= 1;
 
-  /// Telas com cabeçalho próprio: a primeira de cada aba (menos a Loja) e, em qualquer aba, as telas Gráfico e Treino Gráfico.
+  /// Telas com cabeçalho próprio: a primeira de cada aba (menos a Loja) e, em qualquer aba, as telas Gráfico, Treino Gráfico e Meu Perfil.
   bool get _semCabecalho {
-    final p = switch (_aba) { 0 => _pilhaInicio, 2 => _pilhaAprender, 3 => _pilhaRanking, 5 => _pilhaMesa, 6 => _pilhaCarteira, _ => null };
-    return p != null && (p.n <= 1 || p.frente == rotaTelaCheia);
+    final p = switch (_aba) { 0 => _pilhaInicio, 2 => _pilhaAprender, 3 => _pilhaRanking, 4 => _pilhaLoja, 5 => _pilhaMesa, 6 => _pilhaCarteira, _ => null };
+    return p != null && ((p.n <= 1 && _aba != 4) || p.frente == rotaTelaCheia);
   }
 
   @override
@@ -213,15 +214,11 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
   }
 
   Future<void> _abrirPerfil() async {
-    await _chaves[_aba].currentState?.push(MaterialPageRoute(
-          builder: (_) => PerfilTela(
-              api: widget.api,
-              aoSair: () async {
-                try {
-                  await Supabase.instance.client.auth.signOut();
-                } catch (_) {}
-              }),
-        ));
+    await _chaves[_aba].currentState?.push(rotaPerfil(widget.api, aoSair: () async {
+      try {
+        await Supabase.instance.client.auth.signOut();
+      } catch (_) {}
+    }));
   }
 
   Future<void> _abrirAlertas() async {
@@ -275,7 +272,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
                         enabled: i == _aba,
                         child: Navigator(
                           key: _chaves[i],
-                          observers: [if (i == 0) _pilhaInicio, if (i == 6) _pilhaCarteira, if (i == 3) _pilhaRanking, if (i == 2) _pilhaAprender, if (i == 5) _pilhaMesa],
+                          observers: [if (i == 0) _pilhaInicio, if (i == 6) _pilhaCarteira, if (i == 3) _pilhaRanking, if (i == 2) _pilhaAprender, if (i == 5) _pilhaMesa, if (i == 4) _pilhaLoja],
                           // a tela raiz da aba não desenha fundo próprio: o fundo da tela inteira aparece contínuo até atrás do menu
                           onGenerateRoute: (_) => PageRouteBuilder(pageBuilder: (c1, a1, a2) => _raiz(i)),
                         ),

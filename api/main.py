@@ -3373,6 +3373,25 @@ def perfil_meu(q: Quem = Depends(quem)) -> dict:
         return _perfil_meu(q)
 
 
+def _pf_medalhas(email: str) -> list:
+    """As medalhas das batalhas, na ordem do catálogo, com o nível que a conta já tem (None = ainda não conquistou)."""
+    import conquistas_batalha as CB
+    try:
+        return CB.resumo(_cb_doc(email))
+    except Exception:
+        return []
+
+
+def _pf_liga(email: str) -> dict | None:
+    """Liga e troféus do Trade nesta temporada, para a faixa do perfil. None se não der para ler."""
+    import trofeus as TF
+    try:
+        dv = TF.divisao(int(_trof_doc(email)["trade"]["t"]))
+    except Exception:
+        return None
+    return {k: dv[k] for k in ("id", "nome", "cor", "nivel", "trofeus", "pct", "falta")}
+
+
 def _perfil_meu(q: Quem) -> dict:
     import avatares as AV
     import perfis as PF
@@ -3421,7 +3440,7 @@ def _perfil_meu(q: Quem) -> dict:
             "nivel": ne, "titulo": prog["titulo"], "xp": prog["xp"], "ofensiva": ofensiva, "licoes": licoes, "moedas": moedas, "patrimonio": pat,
             "ranking": _ranking_da_casa(a, q.email), "jogos": PF.jogos(placar, rt, rk), "estat": J.estatisticas(placar), "desempenho": J.desempenho(placar),
             "conquistas": {"ok": prog["conquistas"], "total": prog["conquistas_total"], "medalhas": prog["medalhas"]},
-            "vitrine": _cb_vitrine_de(q.email),
+            "vitrine": _cb_vitrine_de(q.email), "medalhas_batalha": _pf_medalhas(q.email), "liga": _pf_liga(q.email), "ultimas": J.ultimas(placar),
             "privacidade": doc["privacidade"], "moldura": _pf_loja(q, "moldura", ativos_loja, eq_loja), "tema": _pf_loja(q, "tema", ativos_loja, eq_loja),
             "opcoes": {"visivel": PF.VISIVEL, "pedidos": PF.PEDIDOS}}
 
