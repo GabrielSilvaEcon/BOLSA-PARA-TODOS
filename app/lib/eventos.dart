@@ -5,6 +5,7 @@ import 'animacoes.dart';
 import 'api.dart';
 import 'aprender.dart' show FundoCidade;
 import 'arte_cartao.dart';
+import 'cofres.dart' show nomeCofre;
 import 'missoes.dart';
 import 'navegacao.dart';
 
@@ -198,7 +199,7 @@ class _EventosTelaState extends State<EventosTela> {
         child: rs.isEmpty
             ? const Padding(padding: EdgeInsets.all(10), child: Text('Você ainda não ganhou TickerCoins. Missões, desafios e torneios rendem TC!', style: TextStyle(color: Colors.white)))
             : Column(children: [
-                for (final r in rs) _linha(Icons.toll_rounded, _ouro, '${r['descricao']}', _data('${r['em']}'), '+${r['tc']} TC'),
+                for (final r in rs) _linha(Icons.toll_rounded, _ouro, nomeCofre(r['descricao']), _data('${r['em']}'), '+${r['tc']} TC'),
               ]),
       );
 

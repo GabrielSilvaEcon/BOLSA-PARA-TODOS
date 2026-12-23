@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'cla_api.dart';
-import 'cla_inicio.dart' show BrasaoClan, brasoes;
+import 'cla_arte.dart' show BrasaoClan, EscolhaBrasao;
 import 'cla_tema.dart';
 
 /// Edição do clã (só o líder). O app envia o que a pessoa mudou; o servidor valida permissão, textos, limites do depósito mínimo e unicidade — e a mensagem dele é mostrada como veio.
@@ -16,6 +16,7 @@ class ClaEditar extends StatefulWidget {
 class _ClaEditarState extends State<ClaEditar> {
   final _lema = TextEditingController(), _desc = TextEditingController();
   String _brasao = 'escudo', _capa = 'noite';
+  String? _original;
   bool _publico = true, _aprov = false;
   bool _carregando = true, _salvando = false, _lider = false;
   String? _erro, _erroSalvar;
@@ -42,6 +43,7 @@ class _ClaEditarState extends State<ClaEditar> {
         _lema.text = d['lema'] as String? ?? '';
         _desc.text = d['descricao'] as String? ?? '';
         _brasao = (d['brasao'] as String?)?.isNotEmpty == true ? d['brasao'] as String : 'escudo';
+        _original = _brasao;
         _capa = capasCla.containsKey(d['capa']) ? d['capa'] as String : 'noite';
         _publico = d['publico'] == 1 || d['publico'] == true;
         _aprov = ((d['regras'] as Map?)?['aprovacao_manual']) == true;
@@ -112,14 +114,7 @@ class _ClaEditarState extends State<ClaEditar> {
                       ),
                   ]),
                   const ClaTitulo('Brasão'),
-                  Wrap(spacing: 10, children: [
-                    for (final b in brasoes)
-                      GestureDetector(
-                        key: ValueKey('brasao_$b'),
-                        onTap: () => setState(() => _brasao = b),
-                        child: Semantics(label: 'Brasão $b${_brasao == b ? ', selecionado' : ''}', button: true, child: Opacity(opacity: _brasao == b ? 1 : .5, child: Container(padding: const EdgeInsets.all(4), decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: _brasao == b ? ClaCores.ouro : Colors.transparent, width: 2)), child: BrasaoClan(brasao: b, tamanho: 52)))),
-                      ),
-                  ]),
+                  EscolhaBrasao(atual: _brasao, original: _original, aoEscolher: (b) => setState(() => _brasao = b)),
                   const SizedBox(height: 8),
                   TextField(controller: _lema, maxLength: 60, decoration: const InputDecoration(labelText: 'Lema')),
                   TextField(controller: _desc, maxLength: 300, maxLines: 3, decoration: const InputDecoration(labelText: 'Descrição')),

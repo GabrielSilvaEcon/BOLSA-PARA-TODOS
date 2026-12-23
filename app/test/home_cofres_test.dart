@@ -175,7 +175,7 @@ void main() {
     await _fotografar(t, 'cofre_abrindo');
     await t.pump(const Duration(milliseconds: 1400));
     await t.pump(const Duration(milliseconds: 400));
-    await t.pump(const Duration(milliseconds: 1200));          // o cofre raro abre com o vídeo, que leva um pouco mais
+    await t.pump(const Duration(milliseconds: 1200));          // tempo da abertura até a revelação
     await t.pump(const Duration(milliseconds: 300));
     expect(find.byKey(const Key('cofre_grande')), findsNothing);          // a porta abriu: entra a revelação do prêmio
     await t.pump(const Duration(milliseconds: 3200));

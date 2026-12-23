@@ -8,6 +8,8 @@ import 'cofres.dart' show abrirCofre, arteCofre;
 import 'efeitos_home.dart' show Efeitos;
 import 'mesa_pecas.dart' show Confere, letraMesa;
 import 'navegacao.dart' show abrirAba, saldoMudou;
+import 'personagem/personagem.dart';
+import 'procurar.dart' show procurarAdversario;
 import 'revelacao.dart' show Premio, revelarPremios;
 import 'som.dart';
 import 'subida_liga.dart' show verdeAlta;
@@ -37,6 +39,25 @@ class _No {
   final Map? premio;
   bool get esq => i.isEven;
   double get x => esq ? _xEsq : _xDir;
+}
+
+/// Abre a tela da liga (lê os troféus antes). `personagem` = o avatar escolhido pelo jogador.
+Future<void> abrirLiga(BuildContext context, Api api, Object? personagem) async {
+  try {
+    final t = await api.get('/trofeus');
+    if (!context.mounted) return;
+    await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
+        builder: (ctx) => LigaTela(
+            api: api,
+            t: t,
+            rosto: PersonagemFigura(cfg: personagemDe(personagem), tamanho: 65, busto: true),
+            aoJogar: () {
+              Navigator.of(ctx).pop();
+              procurarAdversario(context, api);
+            })));
+  } catch (_) {
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Não foi possível abrir as divisões. Tente de novo.')));
+  }
 }
 
 class LigaTela extends StatefulWidget {

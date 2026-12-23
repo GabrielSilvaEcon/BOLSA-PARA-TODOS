@@ -37,8 +37,11 @@ String rotuloPremio(Map p) => switch (p['tipo']) {
     };
 
 class ConquistasBatalhaTela extends StatefulWidget {
-  const ConquistasBatalhaTela({super.key, required this.api});
+  const ConquistasBatalhaTela({super.key, required this.api, this.aprender});
   final Api api;
+
+  /// Medalhas do Aprender ({ok, total, medalhas}), que o Meu Perfil manda para mostrar tudo no mesmo lugar.
+  final Map? aprender;
 
   @override
   State<ConquistasBatalhaTela> createState() => _ConquistasBatalhaTelaState();
@@ -123,6 +126,7 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
                 const SizedBox(height: 18),
                 _titulo('🏅 Medalhas', 'Toque na ⭐ para mostrar até 3 na sua vitrine'),
                 for (final m in ((d['medalhas'] as List?) ?? const []).cast<Map>()) _medalha(m, ((d['vitrine'] as List?) ?? const []).contains(m['id'])),
+                if (widget.aprender != null) _doAprender(widget.aprender!),
               ]),
             ),
     );
@@ -141,6 +145,25 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: borda, width: 1.4),
       );
+
+  Widget _doAprender(Map a) {
+    final med = ((a['medalhas'] as List?) ?? const []).whereType<Map>().toList();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _titulo('🎓 Medalhas do Aprender', '${a['ok'] ?? 0} de ${a['total'] ?? 0} conquistadas'),
+        if (med.isEmpty) const Text('Conclua lições no Aprender para ganhar as primeiras.', style: TextStyle(color: Colors.white)),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final m in med)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: _caixa(const Color(0x99F2B84B)),
+              child: Text('${m['emblema'] ?? '🏅'} ${m['nome']}', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Colors.white)),
+            ),
+        ]),
+      ]),
+    );
+  }
 
   Widget _missao(Map m) {
     final p = (m['progresso'] as num).toInt(), meta = (m['meta'] as num).toInt();

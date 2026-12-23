@@ -1,0 +1,550 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../animacoes.dart' show Pressionavel;
+import '../perfil_pecas.dart';
+
+/// Peças do editor de avatar, nas medidas da arte aprovada (largura 1125): `u` = largura da tela / 1125.
+const _ouro = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF0D688), Color(0xFFC79A4E)]);
+const _marrom = Color(0xFF3F2C10);
+
+/// O traço dourado que separa as faixas da tela.
+class LinhaOuro extends StatelessWidget {
+  const LinhaOuro({super.key, required this.u});
+  final double u;
+  @override
+  Widget build(BuildContext context) => Container(
+        height: 5 * u,
+        decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF8A6A36), Color(0xFFD9B665), Color(0xFFF0D88C), Color(0xFFD9B665), Color(0xFF8A6A36)])),
+      );
+}
+
+/// "EDITAR AVATAR": letra dourada com contorno marrom.
+class TituloEditor extends StatelessWidget {
+  const TituloEditor(this.t, {super.key, required this.u});
+  final String t;
+  final double u;
+  @override
+  Widget build(BuildContext context) {
+    TextStyle e({Paint? p, List<Shadow>? s}) => TextStyle(fontFamily: 'Rubik', fontSize: 59.5 * u, fontWeight: FontWeight.w700, height: 1.18, letterSpacing: 0, foreground: p, color: p == null ? Colors.white : null, shadows: s);
+    return Stack(children: [
+      ExcludeSemantics(
+        child: Text(t,
+            maxLines: 1,
+            style: e(
+                p: Paint()
+                  ..style = PaintingStyle.stroke
+                  ..strokeWidth = 8 * u
+                  ..strokeJoin = StrokeJoin.round
+                  ..color = const Color(0xFF7D5A22),
+                s: [Shadow(color: const Color(0xB0000000), blurRadius: 8 * u, offset: Offset(0, 5 * u))])),
+      ),
+      ShaderMask(
+        blendMode: BlendMode.srcIn,
+        shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [.2, .5, .85], colors: [Color(0xFFFFFBEA), Color(0xFFF3DC98), Color(0xFFD9AA50)]).createShader(r),
+        child: Text(t, maxLines: 1, style: e()),
+      ),
+    ]);
+  }
+}
+
+/// O fundo do palco: a grade, os raios dourados e o gráfico em alta. O desenho vai de y 197 a 872 da arte.
+class FundoPalco extends CustomPainter {
+  FundoPalco(this.v);
+  final double v;
+
+  /// (x, topo do pavio, topo do corpo, base do corpo, base do pavio, alta), medidos na arte.
+  static const _barras = [
+    (60, 665, 704, 781, 821, true), (104, 616, 656, 704, 740, true), (149, 565, 620, 661, 703, true), (193, 624, 657, 730, 767, false), (237, 677, 712, 751, 791, false), (281, 622, 658, 711, 743, true),
+    (325, 575, 608, 659, 687, true), (844, 424, 455, 503, 530, true), (888, 404, 457, 530, 566, true), (932, 476, 515, 554, 602, true), (976, 435, 472, 516, 558, true), (1020, 370, 410, 474, 514, true),
+    (1064, 288, 331, 408, 442, true), //
+  ];
+
+  @override
+  void paint(Canvas c, Size s) {
+    final area = Offset.zero & s;
+    c.drawRect(area, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0B1829), Color(0xFF0D2445)]).createShader(area));
+    Offset pt(num x, num y) => Offset(s.width / 2 + (x - 562.5) * v, (y - 197) * v);
+    final centro = pt(563, 526);
+    final grade = Paint()
+      ..strokeWidth = 1.6 * v
+      ..color = const Color(0x244A86C4);
+    for (var y = 272; y < 872; y += 72) {
+      c.drawLine(Offset(0, pt(0, y).dy), Offset(s.width, pt(0, y).dy), grade);
+    }
+    for (var x = -12; x < 1200; x += 71) {
+      c.drawLine(pt(x - 8, 197), pt(x - 8, 872), grade);
+    }
+    final raio = 480 * v;
+    final luz = Paint()..shader = const RadialGradient(colors: [Color(0x5CD9B45A), Color(0x3DC79F4B), Color(0x1AC79F4B), Color(0x00C79F4B)], stops: [.5, .6, .8, 1]).createShader(Rect.fromCircle(center: centro, radius: raio));
+    for (var i = 0; i < 16; i++) {
+      final a = i * math.pi / 8, l = i % 4 == 0 ? .1 : i.isEven ? .06 : .045;
+      c.drawPath(
+          Path()
+            ..moveTo(centro.dx, centro.dy)
+            ..lineTo(centro.dx + math.cos(a - l) * raio, centro.dy + math.sin(a - l) * raio)
+            ..lineTo(centro.dx + math.cos(a + l) * raio, centro.dy + math.sin(a + l) * raio)
+            ..close(),
+          luz);
+    }
+    c.drawCircle(centro, 345 * v, Paint()..shader = const RadialGradient(colors: [Color(0x73E8C468), Color(0x1FE8C468), Color(0x00E8C468)], stops: [.72, .84, 1]).createShader(Rect.fromCircle(center: centro, radius: 345 * v)));
+    for (final (x, a, b, d, e, alta) in _barras) {
+      final cor = alta ? const Color(0xFF45A268) : const Color(0xFFB0484B), base = alta ? const Color(0xFF256144) : const Color(0xFF70323C);
+      final pavio = Paint()..strokeWidth = 3.4 * v;
+      c.drawLine(pt(x, a), pt(x, b), pavio..color = cor);
+      c.drawLine(pt(x, d), pt(x, e), pavio..color = alta ? const Color(0xFF8A7A46) : const Color(0xFF9A4246));
+      final r = Rect.fromPoints(pt(x - 14, b), pt(x + 14, d));
+      c.drawRect(r, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [cor, base]).createShader(r));
+      c.drawRect(
+          r.deflate(v),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2 * v
+            ..color = cor);
+    }
+    for (final (x, y, g) in const [(796, 322, 21), (323, 340, 17), (346, 742, 17), (829, 690, 11), (273, 405, 5)]) {
+      final o = pt(x, y), q = g * v;
+      final p = Path()..moveTo(o.dx, o.dy - q);
+      for (var i = 1; i <= 4; i++) {
+        final f = -math.pi / 2 + i * math.pi / 2;
+        p.quadraticBezierTo(o.dx + math.cos(f - math.pi / 4) * q * .14, o.dy + math.sin(f - math.pi / 4) * q * .14, o.dx + math.cos(f) * q, o.dy + math.sin(f) * q);
+      }
+      c.drawPath(p, Paint()..color = const Color(0xFFF1D48A));
+    }
+  }
+
+  @override
+  bool shouldRepaint(FundoPalco o) => o.v != v;
+}
+
+/// O disco de ouro atrás do rosto (raio 186), por cima do anel do medalhão.
+class DiscoRosto extends CustomPainter {
+  DiscoRosto(this.v);
+  final double v;
+  @override
+  void paint(Canvas c, Size s) {
+    final o = s.center(Offset.zero);
+    void disco(double r, List<Color> cores) =>
+        c.drawCircle(o, r * v, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cores).createShader(Rect.fromCircle(center: o, radius: r * v)));
+    disco(194, const [Color(0xFFB07A30), Color(0xFFF3D786)]);
+    disco(188, const [Color(0xFF8E6124), Color(0xFFD29B45)]);
+    disco(183, const [Color(0xFFF0CF74), Color(0xFFDDAE50), Color(0xFFB9802F)]);
+  }
+
+  @override
+  bool shouldRepaint(DiscoRosto o) => o.v != v;
+}
+
+/// A seta de desfazer da arte: ponta à esquerda e a volta por baixo.
+class SetaDesfazer extends StatelessWidget {
+  const SetaDesfazer(this.t, {super.key});
+  final double t;
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: Size.square(t), painter: _PintorSeta());
+}
+
+class _PintorSeta extends CustomPainter {
+  @override
+  void paint(Canvas c, Size s) {
+    final t = s.width;
+    c.drawPath(
+        Path()
+          ..moveTo(t * .3, t * .08)
+          ..lineTo(t * .07, t * .31)
+          ..lineTo(t * .3, t * .54)
+          ..moveTo(t * .07, t * .31)
+          ..lineTo(t * .65, t * .31)
+          ..arcToPoint(Offset(t * .65, t * .87), radius: Radius.circular(t * .28))
+          ..lineTo(t * .3, t * .87),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = t * .125
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..color = Colors.white);
+  }
+
+  @override
+  bool shouldRepaint(_PintorSeta o) => false;
+}
+
+/// O botão redondo com o dado: monta um rosto ao acaso.
+class BotaoSortear extends StatelessWidget {
+  const BotaoSortear({super.key, required this.u, required this.giros, required this.aoTocar});
+  final double u;
+  final int giros;
+  final VoidCallback? aoTocar;
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: 'Sortear um avatar',
+        excludeSemantics: true,
+        child: Pressionavel(
+          aoTocar: aoTocar,
+          child: SizedBox(
+            width: 144 * u,
+            height: 148 * u,
+            child: Stack(alignment: Alignment.topCenter, clipBehavior: Clip.none, children: [
+              Container(
+                width: 141 * u,
+                height: 141 * u,
+                padding: EdgeInsets.all(6 * u),
+                decoration: BoxDecoration(shape: BoxShape.circle, gradient: _ouro, boxShadow: [BoxShadow(color: const Color(0x4DE8C468), blurRadius: 16 * u)]),
+                child: Container(
+                  padding: EdgeInsets.all(5 * u),
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF17365A)),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFF3A6A9C), width: 3 * u), gradient: const RadialGradient(colors: [Color(0xFF235384), Color(0xFF17375F)])),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 31 * u,
+                child: TweenAnimationBuilder<double>(
+                  key: ValueKey(giros),
+                  tween: Tween(begin: giros == 0 ? 1 : 0, end: 1),
+                  duration: const Duration(milliseconds: 600),
+                  curve: Curves.easeOutBack,
+                  builder: (_, x, dado) => Transform.rotate(angle: x * 2 * math.pi, child: dado),
+                  child: CustomPaint(size: Size(68 * u, 73 * u), painter: _PintorDado()),
+                ),
+              ),
+              Positioned(
+                top: 110 * u,
+                child: Stack(children: [
+                  Text('SORTEAR',
+                      style: TextStyle(fontFamily: 'Rubik', fontSize: 28 * u, fontWeight: FontWeight.w600, height: 1.18, letterSpacing: 0, foreground: Paint()
+                        ..style = PaintingStyle.stroke
+                        ..strokeWidth = 9 * u
+                        ..strokeJoin = StrokeJoin.round
+                        ..color = const Color(0xFF0E2340))),
+                  ShaderMask(blendMode: BlendMode.srcIn, shaderCallback: _ouro.createShader, child: Text('SORTEAR', style: TextStyle(fontFamily: 'Rubik', fontSize: 28 * u, fontWeight: FontWeight.w600, height: 1.18, letterSpacing: 0, color: Colors.white))),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// Um dado visto de canto: três faces douradas com os pontos vazados.
+class _PintorDado extends CustomPainter {
+  @override
+  void paint(Canvas c, Size s) {
+    final w = s.width, h = s.height;
+    // cada face: canto de origem e os dois lados (em frações do desenho)
+    final faces = [
+      (Offset(0, h * .22), Offset(w * .5, -h * .22), Offset(w * .5, h * .22), const [(.5, .5), (.24, .24), (.76, .24), (.24, .76), (.76, .76)], const Color(0xFFE9CB7B)),
+      (Offset(0, h * .22), Offset(w * .5, h * .22), Offset(0, h * .56), const [(.5, .5), (.24, .22), (.76, .22), (.24, .78), (.76, .78)], const Color(0xFFD9B461)),
+      (Offset(w * .5, h * .44), Offset(w * .5, -h * .22), Offset(0, h * .56), const [(.5, .5), (.24, .78), (.76, .22)], const Color(0xFFC59A4C)),
+    ];
+    for (final (o, a, b, pontos, cor) in faces) {
+      c.save();
+      c.transform((Matrix4.identity()
+            ..setEntry(0, 0, a.dx)
+            ..setEntry(1, 0, a.dy)
+            ..setEntry(0, 1, b.dx)
+            ..setEntry(1, 1, b.dy)
+            ..setEntry(0, 3, o.dx)
+            ..setEntry(1, 3, o.dy))
+          .storage);
+      final p = Path()
+        ..fillType = PathFillType.evenOdd
+        ..addRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(.035, .035, .965, .965), const Radius.circular(.13)));
+      for (final (x, y) in pontos) {
+        p.addOval(Rect.fromCircle(center: Offset(x, y), radius: .105));
+      }
+      c.drawPath(p, Paint()..color = cor);
+      c.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PintorDado o) => false;
+}
+
+/// Uma categoria (CABELO, PELE...): pílula com ícone e nome.
+class BotaoCategoria extends StatelessWidget {
+  const BotaoCategoria({super.key, required this.id, required this.nome, required this.u, required this.escolhida, required this.pele, required this.aoTocar});
+  final String id, nome;
+  final double u;
+  final bool escolhida;
+  final Color pele;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final icone = switch (id) {
+      'pele' => Container(
+          width: 38 * u,
+          height: 38 * u,
+          decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(pele, Colors.white, .25)!, pele, Color.lerp(pele, Colors.black, .12)!]))),
+      'olhos' => ShaderMask(blendMode: BlendMode.srcIn, shaderCallback: _ouro.createShader, child: Icon(Icons.visibility_rounded, size: 40 * u, color: Colors.white)),
+      'cabelo' || 'boca' || 'oculos' => CustomPaint(size: Size((id == 'oculos' ? 43 : id == 'boca' ? 38 : 34) * u, 34 * u), painter: _PintorIcone(id)),
+      _ => null,
+    };
+    return Semantics(
+      selected: escolhida,
+      button: true,
+      child: Pressionavel(
+        aoTocar: aoTocar,
+        child: Container(
+          height: 66 * u,
+          padding: EdgeInsets.symmetric(horizontal: 18 * u),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(33 * u),
+            border: Border.all(color: escolhida ? const Color(0xFFE6C56F) : const Color(0xFF2F4E73), width: 4 * u),
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: escolhida ? const [Color(0xFF1A3A5E), Color(0xFF2A527F)] : const [Color(0xFF1A2F4A), Color(0xFF172A43)]),
+            boxShadow: [if (escolhida) BoxShadow(color: const Color(0x80E8C468), blurRadius: 14 * u)],
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (icone != null) ...[icone, SizedBox(width: 10 * u)],
+            Text(nome, style: rubik(26.5 * u, p: FontWeight.w500, cor: escolhida ? const Color(0xFFF2F2EE) : const Color(0xFFC6CCD2))),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _PintorIcone extends CustomPainter {
+  _PintorIcone(this.id);
+  final String id;
+  @override
+  void paint(Canvas c, Size s) {
+    final w = s.width, h = s.height;
+    final p = Paint()..shader = _ouro.createShader(Offset.zero & s);
+    if (id == 'cabelo') {
+      // cabelo repartido, com as pontas dos lados
+      c.drawPath(
+          Path()
+            ..moveTo(w * .06, h * .96)
+            ..cubicTo(-w * .08, h * .5, w * .08, h * .06, w * .46, h * .04)
+            ..cubicTo(w * .95, -h * .02, w * 1.1, h * .5, w * .93, h * .96)
+            ..cubicTo(w * .86, h * .9, w * .8, h * .8, w * .8, h * .62)
+            ..cubicTo(w * .66, h * .6, w * .5, h * .5, w * .42, h * .36)
+            ..cubicTo(w * .38, h * .5, w * .3, h * .58, w * .2, h * .62)
+            ..cubicTo(w * .2, h * .8, w * .15, h * .9, w * .06, h * .96)
+            ..close(),
+          p);
+    } else if (id == 'boca') {
+      c.drawPath(
+          Path()
+            ..moveTo(0, h * .47)
+            ..cubicTo(w * .2, h * .34, w * .32, h * .2, w * .4, h * .22)
+            ..quadraticBezierTo(w * .5, h * .3, w * .6, h * .22)
+            ..cubicTo(w * .68, h * .2, w * .8, h * .34, w, h * .47)
+            ..quadraticBezierTo(w * .5, h * .55, 0, h * .47)
+            ..close(),
+          p);
+      c.drawPath(
+          Path()
+            ..moveTo(w * .08, h * .55)
+            ..quadraticBezierTo(w * .5, h * .64, w * .92, h * .55)
+            ..cubicTo(w * .76, h * .9, w * .24, h * .9, w * .08, h * .55)
+            ..close(),
+          p);
+    } else {
+      final t = p
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = h * .085
+        ..strokeCap = StrokeCap.round;
+      for (final x in [.24, .76]) {
+        c.drawRRect(RRect.fromRectAndCorners(Rect.fromCenter(center: Offset(w * x, h * .54), width: w * .38, height: h * .46), topLeft: Radius.circular(h * .13), topRight: Radius.circular(h * .13), bottomLeft: Radius.circular(h * .24), bottomRight: Radius.circular(h * .24)), t);
+      }
+      c.drawArc(Rect.fromCenter(center: Offset(w * .5, h * .5), width: w * .15, height: h * .2), math.pi, math.pi, false, t);
+      c.drawLine(Offset(w * .05, h * .4), Offset(0, h * .34), t);
+      c.drawLine(Offset(w * .95, h * .4), Offset(w, h * .34), t);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PintorIcone o) => o.id != id;
+}
+
+/// O selo redondo de "escolhido".
+class _Certo extends StatelessWidget {
+  const _Certo(this.d);
+  final double d;
+  @override
+  Widget build(BuildContext context) => Container(
+        width: d,
+        height: d,
+        decoration: const BoxDecoration(shape: BoxShape.circle, gradient: _ouro),
+        child: Icon(Icons.check_rounded, size: d * .78, color: const Color(0xFF22324A)),
+      );
+}
+
+/// Uma cor (de pele ou de cabelo). A bolinha tem 102 e cada uma ocupa 132,3 da arte.
+class BolinhaCor extends StatelessWidget {
+  const BolinhaCor({super.key, required this.u, required this.cor, required this.nome, required this.escolhida, required this.livre, required this.aoTocar});
+  final double u;
+  final Color cor;
+  final String nome;
+  final bool escolhida, livre;
+  final VoidCallback aoTocar;
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        selected: escolhida,
+        label: livre ? nome : '$nome, bloqueada',
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: aoTocar,
+          child: SizedBox(
+            width: 132.3 * u,
+            child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+              if (escolhida)
+                Container(
+                  width: 114 * u,
+                  height: 114 * u,
+                  decoration: BoxDecoration(shape: BoxShape.circle, gradient: _ouro, boxShadow: [BoxShadow(color: const Color(0x80E8C468), blurRadius: 14 * u)]),
+                ),
+              if (escolhida) Container(width: 103 * u, height: 103 * u, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF14233A))),
+              Container(
+                width: (escolhida ? 94 : 103) * u,
+                height: (escolhida ? 94 : 103) * u,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: cor, border: Border.all(color: Color.lerp(cor, Colors.white, .18)!, width: (escolhida ? 2 : 5) * u)),
+              ),
+              if (escolhida) Positioned(left: 84 * u, top: 25 * u, child: _Certo(37 * u)),
+              if (!livre)
+                Positioned(
+                  left: 84 * u,
+                  top: 94 * u,
+                  child: Stack(alignment: Alignment.center, children: [
+                    Icon(Icons.lock, size: 46 * u, color: const Color(0xFF0E1D30)),
+                    ShaderMask(blendMode: BlendMode.srcIn, shaderCallback: _ouro.createShader, child: Icon(Icons.lock, size: 37 * u, color: Colors.white)),
+                  ]),
+                ),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// O painel de borda dourada das opções: aberto embaixo, continua por trás do rodapé.
+class PainelOpcoes extends StatelessWidget {
+  const PainelOpcoes({super.key, required this.u, required this.child});
+  final double u;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        foregroundPainter: _PintorPainel(u),
+        child: ClipRRect(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28 * u)),
+          child: ColoredBox(color: const Color(0xFF14243B), child: Padding(padding: EdgeInsets.symmetric(horizontal: 4 * u), child: child)),
+        ),
+      );
+}
+
+class _PintorPainel extends CustomPainter {
+  _PintorPainel(this.u);
+  final double u;
+  @override
+  void paint(Canvas c, Size s) {
+    final m = 2 * u, r = 26 * u;
+    c.drawPath(
+        Path()
+          ..moveTo(m, s.height)
+          ..lineTo(m, m + r)
+          ..arcToPoint(Offset(m + r, m), radius: Radius.circular(r))
+          ..lineTo(s.width - m - r, m)
+          ..arcToPoint(Offset(s.width - m, m + r), radius: Radius.circular(r))
+          ..lineTo(s.width - m, s.height),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4 * u
+          ..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFD9B665), Color(0xFFA9854A), Color(0xFFC9A257)]).createShader(Offset.zero & s));
+  }
+
+  @override
+  bool shouldRepaint(_PintorPainel o) => o.u != u;
+}
+
+/// Uma opção: o rosto da pessoa com aquela peça, o nome e, se for paga, a etiqueta de preço.
+class CartaoOpcao extends StatelessWidget {
+  const CartaoOpcao({super.key, required this.u, required this.nome, required this.preco, required this.escolhido, required this.aoTocar, required this.child, this.desce = 0});
+  final double u, desce;
+  final String nome;
+  final String? preco;
+  final bool escolhido;
+  final VoidCallback aoTocar;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        selected: escolhido,
+        child: Pressionavel(
+          aoTocar: aoTocar,
+          child: Container(
+            foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(20 * u), border: Border.all(color: escolhido ? const Color(0xFFE6C56F) : const Color(0xFF335577), width: (escolhido ? 6 : 4) * u)),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20 * u),
+              color: const Color(0xFF1C324B),
+              gradient: escolhido ? const RadialGradient(center: Alignment(0, -.12), radius: .62, colors: [Color(0xFF3FA3D8), Color(0xFF2C73A8), Color(0xFF234E78)], stops: [.35, .66, 1]) : null,
+              boxShadow: [BoxShadow(color: escolhido ? const Color(0x73E8C468) : const Color(0x40050B16), blurRadius: (escolhido ? 16 : 8) * u, offset: Offset(0, escolhido ? 0 : 4 * u))],
+            ),
+            child: Stack(alignment: Alignment.topCenter, children: [
+              Positioned(top: desce - 3 * u, child: child),
+              Positioned(
+                left: 9 * u,
+                right: 9 * u,
+                bottom: 14 * u,
+                height: 34 * u,
+                child: FittedBox(fit: BoxFit.scaleDown, child: Text(nome, maxLines: 1, style: rubik(28.5 * u, cor: const Color(0xFFF1F4F7), sombra: [Shadow(color: const Color(0xFF14243B), blurRadius: 5 * u), Shadow(color: const Color(0xFF14243B), blurRadius: 3 * u)]))),
+              ),
+              if (escolhido) Positioned(right: 16 * u, top: 16 * u, child: _Certo(38 * u)),
+              if (preco != null)
+                Positioned(
+                  right: 8 * u,
+                  top: 8 * u,
+                  child: Container(
+                    height: 38 * u,
+                    padding: EdgeInsets.symmetric(horizontal: 9 * u),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(8 * u), gradient: _ouro, boxShadow: [BoxShadow(color: const Color(0x66050B16), blurRadius: 5 * u)]),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.lock, size: 24 * u, color: _marrom),
+                      SizedBox(width: 5 * u),
+                      Text(preco!, style: rubik(24.5 * u, p: FontWeight.w500, cor: _marrom)),
+                    ]),
+                  ),
+                ),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// O botão verde de ponta a ponta, com moldura dourada.
+class BotaoVerde extends StatelessWidget {
+  const BotaoVerde(this.t, {super.key, required this.u, this.ocupado = false});
+  final String t;
+  final double u;
+  final bool ocupado;
+  @override
+  Widget build(BuildContext context) => Container(
+        height: 116 * u,
+        padding: EdgeInsets.all(6 * u),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(26 * u),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFEBD283), Color(0xFFB08542)]),
+          boxShadow: [BoxShadow(color: const Color(0x80050B16), blurRadius: 12 * u, offset: Offset(0, 5 * u))],
+        ),
+        child: Container(
+          padding: EdgeInsets.all(4 * u),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20 * u), color: const Color(0xFF14532C)),
+          child: Container(
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16 * u),
+              border: Border.all(color: const Color(0xFF49B56A), width: 3 * u),
+              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF34A757), Color(0xFF1F6A3A)]),
+            ),
+            child: ocupado
+                ? SizedBox.square(dimension: 48 * u, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 5 * u))
+                : Text(t, style: rubik(47 * u, p: FontWeight.w600, sombra: [Shadow(color: const Color(0x99103A1E), blurRadius: 4 * u, offset: Offset(0, 4 * u))])),
+          ),
+        ),
+      );
+}

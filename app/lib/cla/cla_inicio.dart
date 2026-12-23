@@ -617,7 +617,7 @@ class ClaCriar extends StatefulWidget {
 
 class _ClaCriarState extends State<ClaCriar> {
   final _nome = TextEditingController(), _sigla = TextEditingController(), _lema = TextEditingController(), _desc = TextEditingController();
-  String _brasao = 'coroa';
+  String _brasao = brasoes.first;
   bool _publico = true, _aprov = false, _enviando = false;
   final String _chave = chaveOp();
   String? _erro;
@@ -657,18 +657,7 @@ class _ClaCriarState extends State<ClaCriar> {
           TextField(controller: _lema, maxLength: 60, decoration: const InputDecoration(labelText: 'Lema')),
           TextField(controller: _desc, maxLength: 300, maxLines: 3, decoration: const InputDecoration(labelText: 'Descrição')),
           const ClaTitulo('Brasão'),
-          Wrap(spacing: 10, children: [
-            for (final b in brasoes)
-              GestureDetector(
-                key: ValueKey('brasao_$b'),
-                onTap: () => setState(() => _brasao = b),
-                child: Semantics(
-                  label: 'Brasão $b${_brasao == b ? ', selecionado' : ''}',
-                  button: true,
-                  child: Opacity(opacity: _brasao == b ? 1 : .5, child: Container(padding: const EdgeInsets.all(4), decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: _brasao == b ? ClaCores.ouro : Colors.transparent, width: 2)), child: BrasaoClan(brasao: b, tamanho: 52))),
-                ),
-              ),
-          ]),
+          EscolhaBrasao(atual: _brasao, aoEscolher: (b) => setState(() => _brasao = b)),
           const ClaTitulo('Recrutamento'),
           SwitchListTile(contentPadding: EdgeInsets.zero, value: _publico, onChanged: (v) => setState(() => _publico = v), title: const Text('Clã público'), subtitle: const Text('Privado: só entra por convite ou solicitação aprovada'), activeColor: ClaCores.ouro),
           SwitchListTile(contentPadding: EdgeInsets.zero, value: _aprov, onChanged: (v) => setState(() => _aprov = v), title: const Text('Aprovar solicitações'), subtitle: const Text('Mesmo sendo público, quem quer entrar precisa ser aprovado'), activeColor: ClaCores.ouro),

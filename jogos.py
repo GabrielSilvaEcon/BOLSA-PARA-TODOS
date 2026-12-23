@@ -233,6 +233,12 @@ def top5(t: dict) -> tuple[int, int] | None:
     return (sum(1 for h in ult if h.get("pos") == 1), len(ult)) if ult else None
 
 
+def ultimas(doc, n: int = 5) -> list[bool]:
+    """As últimas `n` partidas online do Trade Battle, da mais antiga para a mais nova: True = venceu."""
+    ult = [h for h in (sanear(doc)[TRADE].get("hist") or []) if _int(h.get("n"), 0, 4) >= 2][:n]
+    return [h.get("pos") == 1 for h in reversed(ult)]
+
+
 def desempenho(doc) -> dict:
     """Card "Seu desempenho no Trade" da tela de Ranking (só partidas online): lucro total em T$ e retorno somado, retorno médio,
     melhor e pior partida (com o ativo, quando conhecido) e as vitórias nas últimas 5."""

@@ -48,23 +48,25 @@ void main() {
     });
     var concluiu = false;
     await montar(t, EditorPersonagem(api: api, obrigatorio: true, aoConcluir: () => concluiu = true));
-    expect(find.text('Crie seu personagem'), findsOneWidget);
-    expect(find.byIcon(Icons.arrow_back_rounded), findsNothing);              // primeiro acesso: não sai sem confirmar
-    await t.tap(find.byWidgetPredicate((w) => w is Container && w.decoration is BoxDecoration && (w.decoration as BoxDecoration).color == const Color(0xFF4A2A18)));
+    expect(find.text('CRIE SEU AVATAR'), findsWidgets);
+    expect(find.byKey(const Key('editor_voltar')), findsNothing);              // primeiro acesso: não sai sem confirmar
+    await t.tap(find.byKey(const ValueKey('aba_pele')));
+    await t.pump();
+    await t.tap(find.byKey(const ValueKey('opcao_pele_pele8')));
     await t.pump(const Duration(milliseconds: 300));
-    await t.tap(find.text('Cabelo'));
+    await t.tap(find.byKey(const ValueKey('aba_cabelo')));
     await t.pump();
     await t.tap(find.byKey(const ValueKey('opcao_cabelo_long16')));
     await t.pump(const Duration(milliseconds: 300));
-    await t.tap(find.byIcon(Icons.undo_rounded));                             // desfaz o cabelo
+    await t.tap(find.byKey(const Key('editor_desfazer')));                             // desfaz o cabelo
     await t.pump(const Duration(milliseconds: 300));
     await t.tap(find.byKey(const ValueKey('opcao_cabelo_long16')));
     await t.pump(const Duration(milliseconds: 300));
-    await t.tap(find.text('Óculos'));
+    await t.tap(find.byKey(const ValueKey('aba_oculos')));
     await t.pump();
     await t.tap(find.byKey(const ValueKey('opcao_oculos_visor_neon')));      // da Loja: bloqueada
     await t.pump(const Duration(milliseconds: 300));
-    await t.tap(find.text('Confirmar meu avatar'));
+    await t.tap(find.byKey(const Key('editor_salvar')));
     await t.pump(const Duration(milliseconds: 300));
     final corpo = api.corpos[api.chamadas.indexOf('POST /perfil/personagem')]!['personagem'] as Map;
     expect(corpo['pele'], 'pele8');
@@ -73,10 +75,35 @@ void main() {
     expect(concluiu, isTrue);
   });
 
+  testWidgets('editor: sortear usa só peças liberadas e dá para desfazer', (t) async {
+    final api = ApiFalsa({
+      'GET /perfil/personagem': (_) => {'catalogo': catalogo(), 'personagem': {...personagemPadrao, 'boca': 'variant05'}},
+      'POST /perfil/personagem': (c) => {'personagem': c!['personagem']},
+    });
+    await montar(t, Builder(builder: (_) => EditorPersonagem(api: api, aoConcluir: () {})));
+    for (var i = 0; i < 25; i++) {
+      await t.tap(find.byKey(const Key('editor_sortear')));
+      await t.pump(const Duration(milliseconds: 700));
+      await t.tap(find.byKey(const Key('editor_salvar')));
+      await t.pump(const Duration(milliseconds: 300));
+      final c = api.corpos.last!['personagem'] as Map;
+      expect(c['oculos'], 'nenhum'); // o visor é pago
+      expect(c['boca'], 'variant05'); // campo que o servidor não mandou fica como está
+      expect(['pele3', 'pele8'], contains(c['pele']));
+    }
+    for (var i = 0; i < 25; i++) {
+      await t.tap(find.byKey(const Key('editor_desfazer')));
+      await t.pump(const Duration(milliseconds: 250));
+    }
+    await t.tap(find.byKey(const Key('editor_salvar')));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(api.corpos.last!['personagem'], {...personagemPadrao, 'boca': 'variant05'});
+  });
+
   testWidgets('portão: conta nova vai ao editor; conta antiga segue direto', (t) async {
     final nova = ApiFalsa({'GET /perfil/personagem': (_) => {'catalogo': catalogo(), 'personagem': null, 'obrigatorio': true}});
     await montar(t, PortaoPersonagem(api: nova, child: const Text('JOGO')));
-    expect(find.text('Crie seu personagem'), findsOneWidget);
+    expect(find.text('CRIE SEU AVATAR'), findsWidgets);
     expect(find.text('JOGO'), findsNothing);
     final antiga = ApiFalsa({'GET /perfil/personagem': (_) => {'catalogo': catalogo(), 'personagem': null, 'obrigatorio': false}});
     await montar(t, PortaoPersonagem(key: const ValueKey('antiga'), api: antiga, child: const Text('JOGO')));

@@ -18,7 +18,7 @@ def baus_do_passe(estado: dict) -> list[dict]:
     for m in (estado or {}).get("marcos", []):
         if m.get("ok"):
             n = int(m["n"])
-            out.append({"origem": "marco", "ref": f"{estado['id']}:{n}", "raridade": RARIDADE_MARCO.get(n, "comum"), "rotulo": f"Baú da Temporada {n}"})
+            out.append({"origem": "marco", "ref": f"{estado['id']}:{n}", "raridade": RARIDADE_MARCO.get(n, "comum"), "rotulo": f"Cofre da Temporada {n}"})
     return out
 
 
@@ -27,7 +27,7 @@ def bau_semanal(ofensiva: int, hoje: date) -> dict | None:
     if int(ofensiva) < DIAS_SEMANA_OFENSIVA:
         return None
     ano, sem, _ = hoje.isocalendar()
-    return {"origem": "semanal", "ref": f"{ano}-W{sem:02d}", "raridade": None, "rotulo": "Baú da Ofensiva"}
+    return {"origem": "semanal", "ref": f"{ano}-W{sem:02d}", "raridade": None, "rotulo": "Cofre da Ofensiva"}
 
 
 def todos(estado_passe: dict, ofensiva: int, hoje: date) -> list[dict]:

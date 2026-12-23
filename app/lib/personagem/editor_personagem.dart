@@ -1,18 +1,39 @@
-// Editor do personagem (criação no primeiro acesso e "Editar avatar" no perfil). Mostra o personagem no centro, em tempo real,
-// abas de categorias com miniatura de cada opção, desfazer e "Confirmar meu avatar". Salva só a configuração.
+// Editor do personagem (criação no primeiro acesso e "Editar avatar" no perfil), nas medidas da arte aprovada (largura 1125): o rosto
+// no medalhão, em tempo real, sorteio, categorias, cores e um cartão por opção. Salva só a configuração.
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
+import '../animacoes.dart' show Pressionavel;
 import '../api.dart';
-import '../cla/guerra_neon.dart';
+import '../perfil_pecas.dart';
+
+import 'editor_pecas.dart';
 import 'personagem.dart';
 
+/// Uma categoria do editor: as cores (bolinhas) em cima e as peças (cartões) embaixo. Os nomes dos campos são os do servidor.
+typedef _Aba = ({String id, String nome, String? cor, List<String> pecas});
+const List<_Aba> _abasTela = [
+  (id: 'cabelo', nome: 'CABELO', cor: 'cor_cabelo', pecas: ['cabelo']),
+  (id: 'pele', nome: 'PELE', cor: 'pele', pecas: ['detalhe']),
+  (id: 'olhos', nome: 'OLHOS', cor: null, pecas: ['olhos']),
+  (id: 'boca', nome: 'BOCA', cor: null, pecas: ['boca']),
+  (id: 'oculos', nome: 'ÓCULOS', cor: null, pecas: ['oculos']),
+  (id: 'acessorios', nome: 'ACESSÓRIOS', cor: null, pecas: ['chapeu', 'brinco', 'piercing']),
+  (id: 'sobrancelhas', nome: 'SOBRANCELHAS', cor: null, pecas: ['sobrancelhas']),
+];
+const _titulos = {'cor_cabelo': 'COR DO CABELO', 'pele': 'TOM DE PELE', 'detalhe': 'DETALHES DO ROSTO', 'chapeu': 'CABEÇA', 'brinco': 'BRINCOS', 'piercing': 'PIERCING'};
+
 class EditorPersonagem extends StatefulWidget {
-  const EditorPersonagem({super.key, required this.api, this.obrigatorio = false, this.aoConcluir});
+  const EditorPersonagem({super.key, required this.api, this.obrigatorio = false, this.aoConcluir, this.xp = 1});
   final Api api;
 
   /// Primeiro acesso: não dá para sair sem confirmar.
   final bool obrigatorio;
   final VoidCallback? aoConcluir;
+
+  /// Quanto do nível já foi feito (0 a 1): o arco azul do medalhão, igual ao do perfil.
+  final double xp;
 
   @override
   State<EditorPersonagem> createState() => _EditorPersonagemState();
@@ -21,8 +42,10 @@ class EditorPersonagem extends StatefulWidget {
 class _EditorPersonagemState extends State<EditorPersonagem> {
   Map<String, String> _cfg = {...personagemPadrao};
   final List<Map<String, String>> _historico = [];
-  List<Map<String, dynamic>> _abas = const [];
-  String _aba = 'pele';
+  Map<String, List<Map<String, dynamic>>> _itens = const {};
+  String _aba = 'cabelo';
+  int _sorteios = 0;
+  final _rolagem = ScrollController(), _rolagemCor = ScrollController();
   bool _carregando = true, _salvando = false;
   String? _erro;
 
@@ -32,16 +55,26 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
     _carregar();
   }
 
+  @override
+  void dispose() {
+    _rolagem.dispose();
+    _rolagemCor.dispose();
+    super.dispose();
+  }
+
   Future<void> _carregar() async {
     try {
       final r = await widget.api.get('/perfil/personagem');
       if (!mounted) return;
       setState(() {
-        _abas = (((r['catalogo'] as Map?)?['abas'] as List?) ?? const []).cast<Map<String, dynamic>>();
+        _itens = {
+          for (final a in ((r['catalogo'] as Map?)?['abas'] as List?) ?? const []) '${a['id']}': ((a['itens'] as List?) ?? const []).cast<Map<String, dynamic>>(),
+        };
         if (r['personagem'] != null) _cfg = personagemDe(r['personagem']);
         _carregando = false;
         _erro = null;
       });
+      _mostrarEscolhido();
     } catch (e) {
       if (mounted) setState(() {
         _carregando = false;
@@ -81,148 +114,265 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
     }
   }
 
-  Color? _corItem(Map<String, dynamic> it) {
-    final h = it['cor'] as String?;
-    if (h == null || h.length != 7) return null;
-    return Color(int.parse('FF${h.substring(1)}', radix: 16));
+  bool _livre(Map<String, dynamic> it) => it['liberado'] != false && it['disponivel'] != false;
+
+  void _abrirAba(String id) {
+    if (id == _aba) return;
+    setState(() => _aba = id);
+    _mostrarEscolhido();
   }
+
+  /// Ao abrir uma categoria, a tela já vai até a opção em uso (são 46 cabelos: ela pode estar lá embaixo).
+  void _mostrarEscolhido() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final a = _abasTela.firstWhere((x) => x.id == _aba), u = _u;
+        int pos(String c) => (_itens[c] ?? const []).indexWhere((i) => i['id'] == _cfg[c]);
+        void ir(ScrollController c, double v) {
+          if (c.hasClients) c.jumpTo(v.clamp(0.0, c.position.maxScrollExtent));
+        }
+
+        ir(_rolagem, a.pecas.length > 1 ? 0 : (pos(a.pecas.first) ~/ 4 - 1) * 260.5 * u);
+        if (a.cor != null) ir(_rolagemCor, (pos(a.cor!) - 5) * 132.3 * u);
+      });
+
+  /// Monta um rosto ao acaso, só com o que a pessoa já pode usar. Óculos e enfeites ficam de fora na maioria das vezes.
+  void _sortear() {
+    final r = Random(), novo = {..._cfg};
+    _itens.forEach((campo, itens) {
+      final livres = [for (final i in itens) if (_livre(i)) '${i['id']}'];
+      if (livres.isEmpty || !novo.containsKey(campo)) return;
+      novo[campo] = livres.contains('nenhum') && r.nextDouble() < .6 ? 'nenhum' : livres[r.nextInt(livres.length)];
+    });
+    setState(() {
+      _historico.add({..._cfg});
+      _cfg = novo;
+      _sorteios++;
+    });
+    _mostrarEscolhido();
+  }
+
+  void _bloqueado(Map<String, dynamic> it) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text('${it['nome']}: compre na Loja por ${it['preco_tc']} TickerCoins.')));
+
+  double _u = 1;
 
   @override
-  Widget build(BuildContext context) {
-    final aba = _abas.where((a) => a['id'] == _aba).firstOrNull;
-    return PopScope(
-      canPop: !widget.obrigatorio,
-      child: Scaffold(
-        backgroundColor: const Color(0xFF071433),
-        body: SafeArea(
-          child: Column(children: [
-            // topo: voltar (se puder), título, desfazer
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-              child: Row(children: [
-                if (!widget.obrigatorio)
-                  _botaoIcone(Icons.arrow_back_rounded, 'Voltar', () => Navigator.of(context).maybePop())
-                else
-                  const SizedBox(width: 48),
-                Expanded(
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 10),
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: gNeon(brilho: .6),
-                    child: Text(widget.obrigatorio ? 'Crie seu personagem' : 'Editar avatar', textAlign: TextAlign.center, style: const TextStyle(color: GCor.ouro, fontWeight: FontWeight.w900, fontSize: 20)),
-                  ),
+  Widget build(BuildContext context) => PopScope(
+        canPop: !widget.obrigatorio,
+        child: Scaffold(
+          backgroundColor: const Color(0xFF0F1F2F),
+          body: MediaQuery.withNoTextScaling(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: SafeArea(
+                  bottom: false,
+                  child: LayoutBuilder(builder: (_, c) {
+                    final u = _u = c.maxWidth / 1125;
+                    final a = _abasTela.firstWhere((x) => x.id == _aba);
+                    // em tela baixa o palco encolhe, para sobrarem duas fileiras de opções
+                    final palco = (c.maxHeight - 1325 * u).clamp(430 * u, 675 * u);
+                    return ColoredBox(
+                      color: const Color(0xFF0B1726),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        _topo(u),
+                        LinhaOuro(u: u),
+                        SizedBox(height: palco, child: _palco(palco / 675)),
+                        LinhaOuro(u: u),
+                        _categorias(u),
+                        LinhaOuro(u: u),
+                        Expanded(child: _opcoes(a, u)),
+                        _rodape(u),
+                      ]),
+                    );
+                  }),
                 ),
-                _botaoIcone(Icons.undo_rounded, 'Desfazer', _historico.isEmpty ? null : _desfazer),
-              ]),
-            ),
-            // palco: personagem em destaque
-            Expanded(
-              flex: 5,
-              child: Stack(alignment: Alignment.center, children: [
-                Positioned(
-                  bottom: 18,
-                  child: Container(width: 220, height: 34, decoration: BoxDecoration(borderRadius: BorderRadius.circular(120), gradient: const RadialGradient(colors: [Color(0xAA2E8BFF), Color(0x002E8BFF)]))),
-                ),
-                LayoutBuilder(builder: (c, b) {
-                  final t = (b.maxHeight * .95).clamp(120.0, 420.0);
-                  return PersonagemFigura(cfg: _cfg, tamanho: t);
-                }),
-              ]),
-            ),
-            const SizedBox(height: 10),
-            // abas de categorias
-            SizedBox(
-              height: 44,
-              child: _carregando
-                  ? const SizedBox.shrink()
-                  : ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 10), children: [
-                      for (final a in _abas)
-                        GestureDetector(
-                          onTap: () => setState(() => _aba = a['id'] as String),
-                          child: Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 4),
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            alignment: Alignment.center,
-                            decoration: gNeon(borda: _aba == a['id'] ? GCor.ouro : GCor.azul, brilho: _aba == a['id'] ? .6 : .2,
-                                cores: _aba == a['id'] ? const [Color(0xFF2B5FD9), Color(0xFF173B8F)] : null),
-                            child: Text('${a['nome']}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-                          ),
-                        ),
-                    ]),
-            ),
-            const SizedBox(height: 8),
-            // opções da aba
-            Expanded(
-              flex: 3,
-              child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 12),
-                padding: const EdgeInsets.all(10),
-                decoration: gNeon(),
-                child: _carregando
-                    ? const Center(child: CircularProgressIndicator())
-                    : _erro != null
-                        ? Center(child: TextButton(onPressed: _carregar, child: Text('Não carregou. Tocar para tentar de novo.\n$_erro', textAlign: TextAlign.center)))
-                        : GridView.count(
-                            crossAxisCount: aba?['tipo'] == 'cor' ? 5 : 4,
-                            mainAxisSpacing: 8,
-                            crossAxisSpacing: 8,
-                            children: [for (final it in ((aba?['itens'] as List?) ?? const []).cast<Map<String, dynamic>>()) _opcao(aba!, it)],
-                          ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-              child: GuerraBotao('Confirmar meu avatar', icone: Icons.check_rounded, cor: GCor.verde, ocupado: _salvando, aoPressionar: _carregando ? null : _confirmar),
+          ),
+        ),
+      );
+
+  Widget _topo(double u) => Container(
+        height: 192 * u,
+        padding: EdgeInsets.fromLTRB(42 * u, 10 * u, 42 * u, 0),
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0F1F2F), Color(0xFF122237)])),
+        child: Row(children: [
+          if (widget.obrigatorio)
+            SizedBox(width: 106 * u)
+          else
+            BotaoRedondo(key: const Key('editor_voltar'), u: u * 106 / 98, icone: Icons.chevron_left_rounded, rotulo: 'Voltar', aoTocar: () => Navigator.of(context).maybePop()),
+          Expanded(child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: TituloEditor(widget.obrigatorio ? 'CRIE SEU AVATAR' : 'EDITAR AVATAR', u: u)))),
+          AnimatedOpacity(
+            duration: const Duration(milliseconds: 200),
+            opacity: _historico.isEmpty ? .45 : 1,
+            child: BotaoRedondo(key: const Key('editor_desfazer'), u: u * 106 / 98, icone: Icons.undo_rounded, rotulo: 'Desfazer', aoTocar: _desfazer, desenho: SetaDesfazer(48 * u)),
+          ),
+        ]),
+      );
+
+  // ---- o palco: medalhão com o rosto e o botão Sortear (`v` = unidade da arte, menor quando o palco encolhe)
+  Widget _palco(double v) => ClipRect(
+        child: CustomPaint(
+          painter: FundoPalco(v),
+          child: Stack(alignment: Alignment.topCenter, children: [
+            Positioned(
+              top: (526 - 257 - 197) * v,
+              width: 514 * v,
+              height: 514 * v,
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: widget.xp.clamp(0.0, 1.0)),
+                duration: const Duration(milliseconds: 1100),
+                curve: Curves.easeOutCubic,
+                builder: (_, x, rosto) => CustomPaint(painter: Medalhao(257 / 240 * v, x, arco: const [Color(0xFF7ADDFF), Color(0xFF43B2FB), Color(0xFF2A7BEF)]), child: CustomPaint(painter: DiscoRosto(v), child: rosto)),
+                child: Center(
+                  child: ClipOval(
+                    child: SizedBox.square(
+                      dimension: 396 * v,
+                      child: Stack(clipBehavior: Clip.none, children: [
+                        Positioned(
+                          left: (345 - 365) * v,
+                          top: (326 - 328) * v,
+                          child: TweenAnimationBuilder<double>(
+                            key: ValueKey(_sorteios),
+                            tween: Tween(begin: _sorteios == 0 ? 1 : .55, end: 1),
+                            duration: const Duration(milliseconds: 550),
+                            curve: Curves.elasticOut,
+                            builder: (_, e, f) => Transform.scale(scale: e, child: f),
+                            child: PersonagemFigura(cfg: _cfg, tamanho: 434 * v),
+                          ),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
             ),
-            const Padding(
-              padding: EdgeInsets.only(bottom: 6),
-              child: Text(creditoPersonagem, textAlign: TextAlign.center, style: TextStyle(color: Colors.white38, fontSize: 10)),
-            ),
+            Positioned(right: 38 * v, top: (684 - 197) * v, child: BotaoSortear(key: const Key('editor_sortear'), u: v, giros: _sorteios, aoTocar: _itens.isEmpty ? null : _sortear)),
           ]),
         ),
-      ),
-    );
-  }
+      );
 
-  Widget _opcao(Map<String, dynamic> aba, Map<String, dynamic> it) {
-    final campo = aba['id'] as String;
-    final sel = _cfg[campo] == it['id'];
-    final liberado = it['liberado'] != false && it['disponivel'] != false;
-    final cor = _corItem(it);
-    return GestureDetector(
-      key: ValueKey('opcao_${campo}_${it['id']}'),
-      onTap: liberado ? () => _escolher(campo, it['id'] as String) : () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${it['nome']}: compre na Loja por ${it['preco_tc']} TickerCoins.'))),
-      child: Opacity(
-        opacity: liberado ? 1 : .45,
-        child: Container(
-          alignment: Alignment.center,
-          decoration: cor != null
-              ? BoxDecoration(color: cor, shape: BoxShape.circle, border: Border.all(color: sel ? GCor.ouro : Colors.white24, width: sel ? 4 : 2))
-              : gNeon(borda: sel ? GCor.ouro : GCor.azul, brilho: sel ? .7 : .15, cores: sel ? const [Color(0xFF2B5FD9), Color(0xFF173B8F)] : null),
-          child: cor != null
-              ? (sel
-                  ? const Icon(Icons.check_rounded, color: Colors.white, shadows: [Shadow(blurRadius: 4)])
-                  : (!liberado ? const Icon(Icons.lock_rounded, color: Colors.white, size: 18, shadows: [Shadow(blurRadius: 4)]) : null))
-              : Stack(alignment: Alignment.center, children: [
-                  LayoutBuilder(builder: (_, b) => PersonagemFigura(cfg: {..._cfg, campo: it['id'] as String}, tamanho: b.biggest.shortestSide - 4)),
-                  if (it['id'] == 'nenhum' || it['id'] == 'careca')
-                    Positioned(bottom: 2, child: Text('${it['nome']}', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700, shadows: [Shadow(blurRadius: 3)]))),
-                  if (!liberado) Positioned(bottom: 2, child: Text('🔒 ${it['preco_tc']} TC', style: const TextStyle(color: GCor.ouro, fontSize: 11))),
-                ]),
+  Widget _categorias(double u) => Container(
+        height: 112 * u,
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF132436), Color(0xFF12233A)])),
+        child: ListView(
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.symmetric(horizontal: 43 * u, vertical: 23 * u),
+          children: [
+            for (final a in _abasTela)
+              Padding(
+                padding: EdgeInsets.only(right: 19 * u),
+                child: Builder(builder: (cx) => BotaoCategoria(key: ValueKey('aba_${a.id}'), id: a.id, nome: a.nome, u: u, escolhida: a.id == _aba, pele: Color(int.parse('FF${coresPele[_cfg['pele']] ?? coresPele['pele3']}', radix: 16)), aoTocar: () {
+                  _abrirAba(a.id);
+                  Scrollable.ensureVisible(cx, alignment: .5, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+                })),
+              ),
+          ],
+        ),
+      );
+
+  Widget _opcoes(_Aba a, double u) {
+    if (_carregando) return const Center(child: CircularProgressIndicator(color: ouroMedio));
+    if (_erro != null) {
+      return Center(
+        child: Padding(
+          padding: EdgeInsets.all(40 * u),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(_erro!, textAlign: TextAlign.center, maxLines: 3, overflow: TextOverflow.ellipsis, style: rubik(32 * u)),
+            TextButton(onPressed: _carregar, child: const Text('Tentar de novo')),
+          ]),
+        ),
+      );
+    }
+    final cores = a.cor == null ? const <Map<String, dynamic>>[] : _itens[a.cor] ?? const <Map<String, dynamic>>[];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (cores.isNotEmpty) ...[
+        Padding(padding: EdgeInsets.fromLTRB(43 * u, 30 * u, 43 * u, 0), child: SizedBox(height: 36 * u, child: Align(alignment: Alignment.centerLeft, child: TextoOuro(_titulos[a.cor] ?? '', tam: 30 * u, peso: FontWeight.w500)))),
+        SizedBox(
+          height: 158 * u,
+          child: ListView(
+            key: ValueKey('cores_${a.cor}'),
+            controller: _rolagemCor,
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.fromLTRB(28 * u, 0, 28 * u, 12 * u),
+            children: [
+              for (final it in cores)
+                BolinhaCor(
+                  key: ValueKey('opcao_${a.cor}_${it['id']}'),
+                  u: u,
+                  cor: Color(int.parse('FF${'${it['cor']}'.replaceFirst('#', '')}', radix: 16)),
+                  nome: '${it['nome']}',
+                  escolhida: _cfg[a.cor] == it['id'],
+                  livre: _livre(it),
+                  aoTocar: () => _livre(it) ? _escolher(a.cor!, '${it['id']}') : _bloqueado(it),
+                ),
+            ],
+          ),
+        ),
+      ] else
+        SizedBox(height: 28 * u),
+      Expanded(
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 40 * u),
+          child: PainelOpcoes(
+            u: u,
+            child: CustomScrollView(
+              key: ValueKey('pecas_${a.id}'),
+              controller: _rolagem,
+              slivers: [
+                for (final campo in a.pecas) ...[
+                  if (_titulos[campo] != null && (_itens[campo] ?? const []).isNotEmpty)
+                    SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(31 * u, 28 * u, 31 * u, 0), child: Align(alignment: Alignment.centerLeft, child: TextoOuro(_titulos[campo]!, tam: 28 * u, peso: FontWeight.w500)))),
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(31 * u, (_titulos[campo] == null ? 31 : 18) * u, 31 * u, 0),
+                    sliver: SliverGrid(
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 26 * u, crossAxisSpacing: 26 * u, mainAxisExtent: 234.5 * u),
+                      delegate: SliverChildListDelegate([for (final it in _itens[campo] ?? const <Map<String, dynamic>>[]) _cartao(campo, it, u)]),
+                    ),
+                  ),
+                ],
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(31 * u, 34 * u, 31 * u, 34 * u),
+                    child: Text(creditoPersonagem, textAlign: TextAlign.center, style: rubik(21 * u, cor: const Color(0x80FFFFFF))),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
+    ]);
+  }
+
+  Widget _cartao(String campo, Map<String, dynamic> it, double u) {
+    final id = '${it['id']}';
+    // cabelo comprido ocupa mais altura: um pouco menor, para não cobrir o nome
+    final chapeu = campo == 'chapeu', t = (chapeu ? 192 : campo == 'cabelo' && id.startsWith('long') ? 202 : 223) * u;
+    return CartaoOpcao(
+      key: ValueKey('opcao_${campo}_$id'),
+      u: u,
+      nome: '${it['nome']}',
+      preco: _livre(it) ? null : '${it['preco_tc']} TC',
+      escolhido: _cfg[campo] == id,
+      desce: chapeu ? 27 * u : 0, // a etiqueta de preço não pode cobrir a coroa
+      aoTocar: () => _livre(it) ? _escolher(campo, id) : _bloqueado(it),
+      child: PersonagemFigura(cfg: {..._cfg, campo: id}, tamanho: t),
     );
   }
 
-  Widget _botaoIcone(IconData i, String dica, VoidCallback? f) => SizedBox(
-        width: 48,
-        height: 48,
-        child: Tooltip(
-          message: dica,
-          child: GestureDetector(
-            onTap: f,
-            child: Opacity(opacity: f == null ? .4 : 1, child: Container(decoration: gNeon(), child: Icon(i, color: Colors.white))),
-          ),
+  Widget _rodape(double u) => Container(
+        padding: EdgeInsets.fromLTRB(38 * u, 29 * u, 38 * u, max(28 * u, MediaQuery.paddingOf(context).bottom + 10 * u)),
+        decoration: BoxDecoration(
+          color: const Color(0xFF122237),
+          border: Border(top: BorderSide(color: const Color(0xFF2F4E73), width: 4 * u)),
+        ),
+        child: Pressionavel(
+          key: const Key('editor_salvar'),
+          aoTocar: _carregando || _salvando || _erro != null ? null : _confirmar,
+          child: BotaoVerde('SALVAR AVATAR', u: u, ocupado: _salvando),
         ),
       );
 }

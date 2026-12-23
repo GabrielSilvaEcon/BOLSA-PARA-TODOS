@@ -30,7 +30,7 @@ FAMILIAS = {
     "fundo": {"rotulo": "Fundo do perfil", "sub": "fundos", "equipavel": True},
     "efeito_nivel": {"rotulo": "Efeito de nível", "sub": "efeitos", "equipavel": True},
     "efeito_conquista": {"rotulo": "Efeito de conquista", "sub": "efeitos", "equipavel": True},
-    "efeito_bau": {"rotulo": "Efeito de baú", "sub": "efeitos", "equipavel": True},
+    "efeito_bau": {"rotulo": "Efeito de cofre", "sub": "efeitos", "equipavel": True},
     "selo": {"rotulo": "Selo", "sub": "selos", "equipavel": True},
     "distintivo": {"rotulo": "Emblema", "sub": "selos", "equipavel": True},
     "bonus_limite": {"rotulo": "Benefício", "sub": "beneficios", "equipavel": False},
@@ -131,9 +131,9 @@ ITENS = [
     _item("fx_conquista_ouro", "efeito_conquista", "Conquista: Chuva de ouro", "Chuva dourada nas suas conquistas.", "epico", 320, "#F2B84B",
           {"formas": "estrela", "cores": ["#F2B84B", "#FFD66B", "#FFF1B8"]}),
     # --- efeito de abertura de baú (cores dos brilhos ao abrir)
-    _item("fx_bau_dourado", "efeito_bau", "Baú: Brilho dourado", "Brilhos dourados ao abrir baús.", "raro", 140, "#FFD66B",
+    _item("fx_bau_dourado", "efeito_bau", "Cofre: Brilho dourado", "Brilhos dourados ao abrir cofres.", "raro", 140, "#FFD66B",
           {"formas": "estrela", "cores": ["#FFD66B", "#FFF1B8", "#F2B84B"]}),
-    _item("fx_bau_cristal", "efeito_bau", "Baú: Cristal", "Faíscas de cristal ao abrir baús.", "epico", 300, "#7DE3FF",
+    _item("fx_bau_cristal", "efeito_bau", "Cofre: Cristal", "Faíscas de cristal ao abrir cofres.", "epico", 300, "#7DE3FF",
           {"formas": "bolha", "cores": ["#7DE3FF", "#B8F1FF", "#9B6BFF"]}),
     # --- proteção de ofensiva (benefício de 7 dias: perdoa 1 dia sem estudo; o registro da janela é feito na compra, em jornada.registrar_escudo)
     {**_item("escudo_ofensiva", "escudo", "Escudo de ofensiva", "Perdoa 1 dia sem estudo nos 7 dias seguintes à compra, sem zerar a sequência.", "comum", 70, "#3DDC97",
@@ -157,7 +157,7 @@ ITENS_SAZONAIS += [
           {"paleta": "blackfriday"}, janela=("11-20", "11-30"), evento="Black Friday"),
     _item("mold_blackfriday", "moldura", "Moldura Black Friday", "Aro amarelo-ouro com brilho que pulsa.", "raro", 140, "#FFD400",
           {"cor": "#FFD400", "estilo": "pulsa"}, janela=("11-20", "11-30"), evento="Black Friday"),
-    _item("fx_bau_blackfriday", "efeito_bau", "Baú: Black Friday", "Brilhos amarelo-ouro ao abrir baús, só na temporada.", "raro", 160, "#FFD400",
+    _item("fx_bau_blackfriday", "efeito_bau", "Cofre: Black Friday", "Brilhos amarelo-ouro ao abrir cofres, só na temporada.", "raro", 160, "#FFD400",
           {"formas": "estrela", "cores": ["#FFD400", "#FFFFFF", "#F2B84B"]}, janela=("11-20", "11-30"), evento="Black Friday"),
 ]
 

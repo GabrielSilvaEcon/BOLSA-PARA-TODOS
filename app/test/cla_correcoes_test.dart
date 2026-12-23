@@ -16,13 +16,13 @@ void main() {
         'GET /clas/c1': (_) => {...detalheCla(), 'capa': 'ouro', 'regras': {'aprovacao_manual': true}},
         'POST /clas/c1/editar': (c) => tentativa++ == 0 ? throw ApiErro('Já existe um clã com esse nome.') : {'ok': true},
       });
-      await montar(t, ClaEditar(api: ClaApi(api), clanId: 'c1'), tela: const Size(390, 1400));
+      await montar(t, ClaEditar(api: ClaApi(api), clanId: 'c1'), tela: const Size(390, 2300));
       await t.pump(const Duration(milliseconds: 100));
       expect(find.widgetWithText(TextField, 'Caçamos juntos'), findsOneWidget);
       expect((t.widget(find.widgetWithText(TextField, 'Clã de teste')) as TextField).controller!.text, 'Clã de teste');
       await t.enterText(find.widgetWithText(TextField, 'Caçamos juntos'), 'Novo lema');
       await t.tap(find.byKey(const ValueKey('capa_oceano')));
-      await t.tap(find.byKey(const ValueKey('brasao_dragao')));
+      await t.tap(find.byKey(const ValueKey('brasao_foguete')));
       await t.pump();
       await t.tap(find.text('Salvar alterações'));
       await t.pump(const Duration(milliseconds: 100));
@@ -31,7 +31,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 300));
       final corpos = [for (var i = 0; i < api.chamadas.length; i++) if (api.chamadas[i] == 'POST /clas/c1/editar') api.corpos[i]!];
       expect(corpos.length, 2);
-      expect(corpos[1], {'lema': 'Novo lema', 'descricao': 'Clã de teste', 'brasao': 'dragao', 'capa': 'oceano', 'publico': true, 'aprovacao_manual': true});
+      expect(corpos[1], {'lema': 'Novo lema', 'descricao': 'Clã de teste', 'brasao': 'foguete', 'capa': 'oceano', 'publico': true, 'aprovacao_manual': true});
     });
 
     testWidgets('quem não é líder vê o bloqueio e nenhum botão de salvar', (t) async {
@@ -45,7 +45,7 @@ void main() {
     testWidgets('erro de carregamento permite tentar de novo', (t) async {
       var falha = true;
       final api = ApiFalsa({'GET /clas/c1': (_) => falha ? throw ApiErro('sem rede') : detalheCla()});
-      await montar(t, ClaEditar(api: ClaApi(api), clanId: 'c1'), tela: const Size(390, 1400));
+      await montar(t, ClaEditar(api: ClaApi(api), clanId: 'c1'), tela: const Size(390, 2300));
       await t.pump(const Duration(milliseconds: 100));
       expect(find.text('sem rede'), findsOneWidget);
       falha = false;

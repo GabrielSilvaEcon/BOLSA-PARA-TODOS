@@ -50,24 +50,45 @@ def _preco_cabelo(c):
     return 250 if c in CABELOS_EPICOS else 120 if c in CABELOS_RAROS else 0
 
 
-def _var(n, fora=(), rotulo=""):
-    return [_p(f"variant{i:02d}", f"{rotulo} {k}") for k, i in enumerate((i for i in range(1, n + 1) if f"variant{i:02d}" not in fora), 1)]
+# Nome de cada peça, como aparece embaixo dela no editor e na Loja.
+NOMES_CABELO = {
+    "short01": "Curto liso", "short02": "Franja", "short03": "Cacheado", "short04": "Social", "short05": "Coque", "short06": "Franjão", "short07": "Ondulado",
+    "short08": "Bagunçado", "short09": "Topete solto", "short10": "Repartido", "short11": "Topete", "short12": "Tufo", "short13": "Ralo", "short14": "Curtinho",
+    "short15": "Moicano", "short16": "Espetado", "short17": "Crespo", "short18": "Dreads curtos", "short19": "Raspado",
+    "long01": "Chanel", "long02": "Chanel solto", "long03": "Flores coloridas", "long04": "Desfiado", "long05": "Comprido liso", "long06": "Ondas longas",
+    "long07": "Franja reta", "long08": "Coroa de flores", "long09": "Comprido solto", "long10": "Coque alto", "long11": "Coque e franja", "long12": "Meio preso",
+    "long13": "Dois coques", "long14": "Marias baixas", "long15": "Maria-chiquinha", "long16": "Trança", "long17": "Cachos de lado", "long18": "Flor no cabelo",
+    "long19": "Rabo de cavalo", "long20": "Franja no rosto", "long21": "Repicado", "long22": "Volumoso", "long23": "Coques redondos", "long24": "Ondas curtas",
+    "long25": "Joãozinho", "long26": "Chanel desfiado"}
+NOMES_OLHOS = {1: "Cílios abertos", 2: "Olhar de lado", 3: "Curiosos", 4: "Sonolentos", 5: "Cílios baixos", 6: "Cílios longos", 7: "Amendoados", 9: "Arregalados",
+               10: "Desconfiados", 11: "Firmes", 12: "Atentos", 13: "Espertos", 14: "Semicerrados", 15: "Preocupados", 16: "Cansados", 17: "Sérios",
+               18: "Entediados", 19: "Sorrindo", 20: "Fechados", 21: "Piscada", 22: "Piscadela", 24: "Redondos", 25: "Distraídos", 26: "Surpresos"}
+NOMES_SOBRANCELHAS = {1: "Grossa brava", 2: "Brava", 3: "Reta", 4: "Monocelha", 5: "Pontinhos", 6: "Fininha", 7: "Preocupada", 8: "Levantada", 9: "Arqueada",
+                      10: "Suave", 11: "Surpresa", 12: "Desconfiada", 13: "Com falha", 14: "Rala", 15: "Curtinha"}
+NOMES_BOCA = {1: "Sorriso aberto", 2: "Sorriso leve", 3: "Espanto", 4: "Torta", 5: "Sorriso e batom", 6: "Batom", 8: "Biquinho", 9: "Séria", 12: "Língua de lado",
+              16: "Língua de fora", 17: "Beijo", 19: "Ondulada", 20: "Assobio", 21: "Boquinha", 22: "Dentes", 23: "Sorrisão", 25: "Gargalhada", 29: "Bico",
+              30: "Risada"}
+NOMES_OCULOS = {1: "Escuros", 2: "Armação grossa", 3: "De leitura", 4: "Redondos", 5: "Meia armação"}
+NOMES_BRINCO = {1: "Argola", 2: "Pérola", 3: "Três pontos", 4: "Duplo", 5: "Cartilagem", 6: "Ponto"}
+
+
+def _var(n, fora, nomes):
+    return [_p(f"variant{i:02d}", nomes[i]) for i in range(1, n + 1) if f"variant{i:02d}" not in fora]
 
 
 CATALOGO: dict[str, dict] = {
-    "cabelo": {"nome": "Cabelo", "pecas": [_p("careca", "Careca")] + [_p(c, ("Curto " if c[0] == "s" else "Longo ") + str(int(c[-2:])),
-                                                                      preco=_preco_cabelo(c)) for c in _CABELOS]},
-    "olhos": {"nome": "Olhos", "pecas": _var(26, _OLHOS_FORA, "Olhos")},
-    "sobrancelhas": {"nome": "Sobrancelhas", "pecas": _var(15, (), "Sobrancelha")},
-    "boca": {"nome": "Boca", "pecas": _var(30, _BOCAS_FORA, "Boca")},
+    "cabelo": {"nome": "Cabelo", "pecas": [_p("careca", "Careca")] + [_p(c, NOMES_CABELO[c], preco=_preco_cabelo(c)) for c in _CABELOS]},
+    "olhos": {"nome": "Olhos", "pecas": _var(26, _OLHOS_FORA, NOMES_OLHOS)},
+    "sobrancelhas": {"nome": "Sobrancelhas", "pecas": _var(15, (), NOMES_SOBRANCELHAS)},
+    "boca": {"nome": "Boca", "pecas": _var(30, _BOCAS_FORA, NOMES_BOCA)},
     "detalhe": {"nome": "Detalhes", "pecas": [_p("nenhum", "Nenhum"), _p("mustache", "Bigode"), _p("blush", "Bochecha rosada"),
                                               _p("birthmark", "Pinta"), _p("freckles", "Sardas")]},
-    "oculos": {"nome": "Óculos", "pecas": [_p("nenhum", "Sem óculos")] + [_p(f"variant0{i}", f"Óculos {i}", preco=OCULOS_PAGOS.get(f"variant0{i}", 0)) for i in range(1, 6)]},
+    "oculos": {"nome": "Óculos", "pecas": [_p("nenhum", "Sem óculos")] + [_p(f"variant0{i}", NOMES_OCULOS[i], preco=OCULOS_PAGOS.get(f"variant0{i}", 0)) for i in range(1, 6)]},
     # Itens da Loja (desenhados para o TickerHunters no traço do Adventurer; grupo "loja" do adventurer.json)
     "chapeu": {"nome": "Cabeça", "pecas": [_p("nenhum", "Nada"), _p("bandana", "Bandana", preco=150), _p("bone", "Boné TH", preco=150),
                                             _p("touca", "Touca", preco=150), _p("headset", "Headset gamer", preco=250), _p("coroa", "Coroa de campeão", preco=500)]},
     "piercing": {"nome": "Piercing", "pecas": [_p("nenhum", "Sem piercing"), _p("piercing", "Piercing", preco=100)]},
-    "brinco": {"nome": "Brincos", "pecas": [_p("nenhum", "Sem brinco")] + [_p(f"variant0{i}", f"Brinco {i}", preco=BRINCOS_PAGOS.get(f"variant0{i}", 0)) for i in range(1, 7)]},
+    "brinco": {"nome": "Brincos", "pecas": [_p("nenhum", "Sem brinco")] + [_p(f"variant0{i}", NOMES_BRINCO[i], preco=BRINCOS_PAGOS.get(f"variant0{i}", 0)) for i in range(1, 7)]},
 }
 CORES: dict[str, list] = {"pele": PELES, "cor_cabelo": CORES_CABELO}
 # ordem das abas no editor (cores ficam junto da peça que tingem)

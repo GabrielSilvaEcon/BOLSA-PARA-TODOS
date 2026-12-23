@@ -150,19 +150,19 @@ def _validar_config(cfg: dict) -> None:
     for r, o in b["premios"].items():
         if r not in ("comum", "raro", "epico", "lendario") or not (isinstance(o.get("valor"), int) and 0 <= o["valor"] <= 1000
                                                                     and isinstance(o.get("peso"), int) and 0 <= o["peso"] <= 1000):
-            raise ErroTC(f"Prêmio do baú inválido: “{r}”.")
+            raise ErroTC(f"Prêmio do cofre inválido: “{r}”.")
     if b.get("ativo") and sum(int(o["peso"]) for o in b["premios"].values()) <= 0:
-        raise ErroTC("O baú diário precisa de ao menos um prêmio com peso.")
+        raise ErroTC("O cofre diário precisa de ao menos um prêmio com peso.")
     for r, v in cfg["bau_marco"]["premios"].items():
         if r not in ("comum", "raro", "epico", "lendario") or not (isinstance(v, int) and 0 <= v <= 1000):
-            raise ErroTC(f"Prêmio do baú de marco inválido: “{r}”.")
+            raise ErroTC(f"Prêmio do cofre de marco inválido: “{r}”.")
     bs = cfg["bau_semanal"]
     for r, o in bs["premios"].items():
         if r not in ("comum", "raro", "epico", "lendario") or not (isinstance(o.get("valor"), int) and 0 <= o["valor"] <= 1000
                                                                     and isinstance(o.get("peso"), int) and 0 <= o["peso"] <= 1000):
-            raise ErroTC(f"Prêmio do baú semanal inválido: “{r}”.")
+            raise ErroTC(f"Prêmio do cofre semanal inválido: “{r}”.")
     if bs.get("ativo") and sum(int(o["peso"]) for o in bs["premios"].values()) <= 0:
-        raise ErroTC("O baú semanal precisa de ao menos um prêmio com peso.")
+        raise ErroTC("O cofre semanal precisa de ao menos um prêmio com peso.")
     for pid, o in cfg["produtos"].items():
         if "preco" in o and not (isinstance(o["preco"], int) and 0 <= o["preco"] <= MAX_VALOR):
             raise ErroTC(f"Preço inválido em “{pid}”.")
@@ -455,18 +455,18 @@ def abrir_bau_diario(conta_id: str, agora: datetime | None = None) -> dict:
     """Abre o baú do dia (uma vez só por dia e conta; chave idempotente). Não conta no teto diário de atividades."""
     b = config().get("bau_diario") or {}
     if not conta_id or not b.get("ativo"):
-        raise ErroTC("O baú diário está indisponível.")
+        raise ErroTC("O cofre diário está indisponível.")
     dia = _dia_bau(agora)
     r = _sortear_bau(conta_id, dia, b["premios"])
     valor = int(b["premios"][r]["valor"])
     if valor <= 0:
-        raise ErroTC("O baú diário está indisponível.")
+        raise ErroTC("O cofre diário está indisponível.")
     chave = f"bau:{conta_id}:{dia}"
     if ts_ativo():
-        linha = _registrar_bau(conta_id, "bonus:bau_diario", f"Baú diário ({r})", chave, dia, r, agora)
+        linha = _registrar_bau(conta_id, "bonus:bau_diario", f"Cofre diário ({r})", chave, dia, r, agora)
         rr = (linha.get("dados") or {}).get("raridade") or r
         return {"raridade": rr, "valor": int(linha["delta"]), "ts": ts_do_bau(rr), "novo": not linha.get("duplicado")}
-    linha = creditar(conta_id, valor, "bonus:bau_diario", f"Baú diário ({r})", chave, dia, {"raridade": r}, agora=agora)
+    linha = creditar(conta_id, valor, "bonus:bau_diario", f"Cofre diário ({r})", chave, dia, {"raridade": r}, agora=agora)
     return {"raridade": (linha.get("dados") or {}).get("raridade") or r, "valor": int(linha["delta"]), "novo": not linha.get("duplicado")}
 
 
@@ -476,9 +476,9 @@ def _bau_valido(el: dict) -> tuple[str, str, str | None]:
     import baus as B
     o, ref, rar = str((el or {}).get("origem")), str((el or {}).get("ref") or ""), (el or {}).get("raridade")
     if o not in B.ORIGENS or not ref or len(ref) > 40:
-        raise ErroTC("Baú inválido.")
+        raise ErroTC("Cofre inválido.")
     if o in ("marco", "vitoria") and rar not in ("comum", "raro", "epico", "lendario"):
-        raise ErroTC("Baú inválido.")
+        raise ErroTC("Cofre inválido.")
     return o, ref, rar
 
 
@@ -511,7 +511,7 @@ def abrir_bau(conta_id: str, el: dict, agora: datetime | None = None) -> dict:
     o, ref, rar = _bau_valido(el)
     cfg = config()
     if not conta_id:
-        raise ErroTC("Baú indisponível.")
+        raise ErroTC("Cofre indisponível.")
     if o in ("marco", "vitoria"):
         b = cfg["bau_" + o]
         valor = int(b["premios"][rar])
@@ -520,12 +520,12 @@ def abrir_bau(conta_id: str, el: dict, agora: datetime | None = None) -> dict:
         rar = _sortear_bau(conta_id, "sem:" + ref, b["premios"])
         valor = int(b["premios"][rar]["valor"])
     if not b.get("ativo") or valor <= 0:
-        raise ErroTC("Este baú está indisponível.")
+        raise ErroTC("Este cofre está indisponível.")
     if ts_ativo():
-        linha = _registrar_bau(conta_id, f"bonus:bau_{o}", f"Baú ({o}) {ref}", _chave_bau(conta_id, o, ref), ref, rar, agora)
+        linha = _registrar_bau(conta_id, f"bonus:bau_{o}", f"Cofre ({o}) {ref}", _chave_bau(conta_id, o, ref), ref, rar, agora)
         rr = (linha.get("dados") or {}).get("raridade") or rar
         return {"raridade": rr, "valor": int(linha["delta"]), "ts": ts_do_bau(rr, progresso=o != "vitoria"), "novo": not linha.get("duplicado")}
-    linha = creditar(conta_id, valor, f"bonus:bau_{o}", f"Baú ({o}) {ref}", _chave_bau(conta_id, o, ref), ref, {"raridade": rar}, agora=agora)
+    linha = creditar(conta_id, valor, f"bonus:bau_{o}", f"Cofre ({o}) {ref}", _chave_bau(conta_id, o, ref), ref, {"raridade": rar}, agora=agora)
     return {"raridade": (linha.get("dados") or {}).get("raridade") or rar, "valor": int(linha["delta"]), "novo": not linha.get("duplicado")}
 
 
