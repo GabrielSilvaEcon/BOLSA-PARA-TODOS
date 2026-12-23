@@ -11,7 +11,7 @@ import 'package:tickerhunters/ranking.dart';
 void main() {
   testWidgets('seletor, métricas do Trade, sua posição e Carteira só com a temporada', (t) async {
     final pedidos = <String>[];
-    final linha = {'pos': 1, 'nome': 'bia_t', 'usuario': 'bia_t', 'valor': 1500.5, 'eu': false, 'divisao': {'nome': 'Bronze'}, 'ativo': ''};
+    final linha = {'pos': 1, 'nome': 'bia_t', 'usuario': 'bia_t', 'valor': 1500.5, 'eu': false, 'divisao': {'nome': 'Sardinha'}, 'ativo': ''};
     final cli = MockClient((r) async {
       pedidos.add(r.url.toString());
       final corpo = r.url.path.startsWith('/ranking/')

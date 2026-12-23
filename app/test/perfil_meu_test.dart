@@ -19,7 +19,7 @@ Map<String, dynamic> _perfil() => {
       'nome': 'Gabriel', 'usuario': 'gabriel', 'bio': 'Aprendendo a operar um dia de cada vez.', 'desde': '2026-08-12', 'titulo': 'Investidor em Formação', 'xp': 1640,
       'personagem': {'pele': 'pele3', 'cabelo': 'short16', 'cor_cabelo': 'castanho_esc', 'olhos': 'variant26', 'sobrancelhas': 'variant03', 'boca': 'variant01', 'oculos': 'variant02', 'detalhe': 'mustache'},
       'nivel': {'nivel': 12, 'pct': .86, 'xp_proximo': 1800, 'maximo': false}, 'ofensiva': 7, 'licoes': 9, 'patrimonio': 125400, 'ranking': {'pos': 24},
-      'liga': {'id': 'ouro', 'nome': 'Ouro', 'cor': '#F2B84B', 'nivel': 2, 'trofeus': 1150, 'pct': .19, 'falta': 650},
+      'liga': {'id': 'ouro', 'nome': 'Peixe-Espada', 'cor': '#F2B84B', 'nivel': 2, 'trofeus': 1150, 'pct': .19, 'falta': 650},
       'estat': {'partidas': 50, 'vitorias': 31, 'derrotas': 19, 'taxa': 62.0}, 'ultimas': [true, true, true, true, false],
       'desempenho': {'lucro': 8420, 'ret_medio': 1.8, 'melhor': {'ret': 12.4, 'ativo': 'BTC'}, 'pior': {'ret': -6.1, 'ativo': 'ETH'}},
       'conquistas': {'ok': 1, 'total': 9, 'medalhas': [{'emblema': '🎓', 'nome': 'Primeira lição'}]},
@@ -43,7 +43,7 @@ class _Api extends Api {
   Future<Map<String, dynamic>> get(String c) async => switch (c) {
         '/perfil' => d,
         '/clas/meu' => cla ?? (throw ApiErro('sem rede')),
-        '/trofeus' => {'temporada': {'restante_s': 900000}, 'jogos': {'trade': {'t': 1150, 'divisao': {'id': 'ouro', 'nome': 'Ouro', 'nivel': 2}, 'ultimos': []}}},
+        '/trofeus' => {'temporada': {'restante_s': 900000}, 'jogos': {'trade': {'t': 1150, 'divisao': {'id': 'ouro', 'nome': 'Peixe-Espada', 'nivel': 2}, 'ultimos': []}}},
         '/batalha/conquistas' => {'missoes': [], 'medalhas': [], 'vitrine': [], 'recordes': {}},
         _ => {},
       };
@@ -106,7 +106,7 @@ void main() {
   testWidgets('mostra os dados reais do jogador, de cima a baixo', (t) async {
     await _montar(t, _perfil());
     for (final x in const [
-      '@gabriel', 'INVESTIDOR EM FORMAÇÃO', '1.640 / 1.800 XP', '12', 'LIGA OURO', '1.150 troféus', '7 dias', '#24', 'T\$ 125.400', '62%', '31 vitórias', '19 derrotas', 'Últimas 5', '+T\$ 8.420', //
+      '@gabriel', 'INVESTIDOR EM FORMAÇÃO', '1.640 / 1.800 XP', '12', 'LIGA PEIXE-ESPADA', '1.150 troféus', '7 dias', '#24', 'T\$ 125.400', '62%', '31 vitórias', '19 derrotas', 'Últimas 5', '+T\$ 8.420', //
       '+1,8%', '+12,4%', '-6,1%', 'BTC', 'T\$ 1.240', '6 seguidas', '14 seguidas', '10 de 24', 'No jogo desde 12/08/2026', 'MEU CLÃ', 'TOUROS DA BOLSA', 'Nível 4 · 12 de 20 membros', 'GESTOR',
     ]) {
       expect(find.text(x), findsOneWidget, reason: x);

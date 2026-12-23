@@ -479,7 +479,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
         ),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(prox == null ? 'Lenda: sem teto!' : 'Faltam ${dv['falta'] ?? 0} 🏆 para ${prox['nome']}', style: const TextStyle(fontSize: 11.5, color: Colors.white)),
+            Text(prox == null ? 'Baleia: sem teto!' : 'Faltam ${dv['falta'] ?? 0} 🏆 para ${prox['nome']}', style: const TextStyle(fontSize: 11.5, color: Colors.white)),
             const SizedBox(height: 6),
             AnimatedBuilder(
               animation: _c,
@@ -680,7 +680,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                 else if (t['caiu'] == true)
                   const Text('Você caiu de liga.', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFFF8FA3), fontSize: 12.5))
                 else
-                  Text(prox == null ? 'Lenda: sem teto!' : 'Faltam ${dv['falta'] ?? 0} 🏆 para ${prox['nome']}', style: const TextStyle(fontSize: 12.5, color: Color(0xFFB8C4DD))),
+                  Text(prox == null ? 'Baleia: sem teto!' : 'Faltam ${dv['falta'] ?? 0} 🏆 para ${prox['nome']}', style: const TextStyle(fontSize: 12.5, color: Color(0xFFB8C4DD))),
               ]),
             ),
           ]);

@@ -78,7 +78,7 @@ class CartaCompartilhar extends StatelessWidget {
                 const SizedBox(height: 8),
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   if (dv.isNotEmpty) ...[Escudo.de(dv, tamanho: 26), const SizedBox(width: 6)],
-                  Flexible(child: Text(dv.isNotEmpty ? 'Divisão ${dv['nome']} · TickerHunters' : 'TickerHunters · Duelo de trading', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFFD4E2F7)))),
+                  Flexible(child: Text(dv.isNotEmpty ? 'Liga ${dv['nome']} · TickerHunters' : 'TickerHunters · Duelo de trading', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFFD4E2F7)))),
                 ]),
               ]),
             ),

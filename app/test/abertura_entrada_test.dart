@@ -40,7 +40,7 @@ const _respostas = <String, Map<String, dynamic>>{
     'competicao': {
       't': 420,
       'premios': 3,
-      'divisao': {'id': 'prata', 'nome': 'Prata', 'cor': '#C0C8D8', 'pct': 0.42, 'falta': 580, 'premio': 25, 'prox': {'nome': 'Ouro'}},
+      'divisao': {'id': 'prata', 'nome': 'Atum', 'cor': '#C0C8D8', 'pct': 0.42, 'falta': 580, 'premio': 25, 'prox': {'nome': 'Peixe-Espada'}},
     },
   },
 };
@@ -135,7 +135,7 @@ void main() {
     }
     // no primeiro instante em que a abertura começa a sumir, a tela inicial já está completa por baixo
     expect(find.byKey(const Key('home_trofeus')), findsOneWidget);
-    expect(find.text('Liga Prata'), findsOneWidget);
+    expect(find.text('LIGA ATUM'), findsWidgets);
     expect(find.byKey(const Key('cofre_gratis')), findsOneWidget);
     expect(find.descendant(of: find.byType(HomeTela), matching: find.text('105')), findsOneWidget);
     expect(find.descendant(of: find.byType(HomeTela), matching: find.byType(CircularProgressIndicator)), findsNothing);

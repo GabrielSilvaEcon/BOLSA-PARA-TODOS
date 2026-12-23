@@ -71,7 +71,7 @@ const passosTour = <PassoTour>[
     titulo: '2 · Batalha',
     texto: 'Este é o botão mais importante: BATALHA. Você enfrenta outro caçador no mesmo gráfico real. Quem lucrar mais vence.',
   ),
-  PassoTour(alvo: 'home_liga', titulo: 'Troféus e liga', texto: 'Batalhas online valem troféus: vitória dá +30, derrota tira −20. Ao entrar numa liga, você não cai mais dela. Suba de Bronze até Lenda!'),
+  PassoTour(alvo: 'home_liga', titulo: 'Troféus e liga', texto: 'Batalhas online valem troféus: vitória dá +30, derrota tira −20. Ao entrar numa liga, você não cai mais dela. Suba da Sardinha até a Baleia!'),
   // 3 · Aprender
   PassoTour(
     secao: true,

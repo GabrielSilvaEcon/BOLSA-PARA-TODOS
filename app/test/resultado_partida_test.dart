@@ -41,8 +41,8 @@ Map<String, dynamic> _fim({required double meu, required double rival, double pn
     };
 
 final _tr = {
-  'delta': 30, 't': 160, 'divisao': 'Bronze', 'resultado': 'vitoria',
-  'dv': {'id': 'bronze', 'nome': 'Bronze', 'cor': '#CD7F32', 'nivel': 0, 'pct': 0.4, 'min': 0, 'falta': 240, 'prox': {'nome': 'Prata', 'min': 400}},
+  'delta': 30, 't': 160, 'divisao': 'Sardinha', 'resultado': 'vitoria',
+  'dv': {'id': 'bronze', 'nome': 'Sardinha', 'cor': '#CD7F32', 'nivel': 0, 'pct': 0.4, 'min': 0, 'falta': 240, 'prox': {'nome': 'Atum', 'min': 400}},
 };
 
 Future<void> _mostra(WidgetTester t, ResultadoPartida r, Size tela, {bool analise = true, Map<String, dynamic>? fim}) async {
@@ -134,13 +134,13 @@ void main() {
       testWidgets('tela única ${e.$3} (${tela.width.toInt()}x${tela.height.toInt()}): tudo à vista rolando e sem estourar', (t) async {
         final r = ResultadoPartida.de(_fim(meu: e.$1, rival: e.$2, trofeus: {..._tr, 'resultado': e.$3}), _tela());
         await _mostra(t, r, tela);
-        await _ve(t, ['TROFÉUS E LIGA', 'Bronze', 'SUAS OPERAÇÕES', '6 operações · 4 acertos · 1 erro', 'Ver replay']);
+        await _ve(t, ['TROFÉUS E LIGA', 'Sardinha', 'SUAS OPERAÇÕES', '6 operações · 4 acertos · 1 erro', 'Ver replay']);
         expect(t.widget<Text>(find.byKey(const Key('resultado_placar'))).textSpan!.toPlainText(), '${ResultadoPartida.moeda(e.$1)}  ×  ${ResultadoPartida.moeda(e.$2)}');   // placar real: lucro dos dois
         expect(find.byKey(const Key('resultado_continuar')), findsOneWidget);                       // o botão fica sempre à vista
         expect(find.byKey(const Key('resultado_motivos')), findsOneWidget);                         // o Mentor
         expect(t.takeException(), isNull);
-        await _abre(t, find.text('Bronze'));
-        await _ve(t, ['PLACAR DO DUELO', 'SUA LIGA', 'Faltam 240 🏆 para Prata', '🏆 160  (+30)']);
+        await _abre(t, find.text('Sardinha'));
+        await _ve(t, ['PLACAR DO DUELO', 'SUA LIGA', 'Faltam 240 🏆 para Atum', '🏆 160  (+30)']);
         await _volta(t);
         await _abre(t, find.text('6 operações · 4 acertos · 1 erro'));
         await _ve(t, ['OPERAÇÕES REALIZADAS', 'PETR4', 'Variação no jogo', 'SEQUÊNCIA DAS OPERAÇÕES', 'Placar = lucro das operações + bônus (linhas confirmadas e direção certa). Vence o maior placar.']);
@@ -193,7 +193,7 @@ void main() {
     expect(find.byKey(const Key('premio_cartas')), findsOneWidget);                            // prêmio: soma do bônus
     expect(find.textContaining('Bônus dos setups', findRichText: true), findsOneWidget);
     expect(find.textContaining('+T\$ 4,00', findRichText: true), findsOneWidget);
-    await _abre(t, find.text('Bronze'));
+    await _abre(t, find.text('Sardinha'));
     await _ve(t, ['🃏 BÔNUS DOS SETUPS', 'Martelo · nível 3 (3,0%)', '+T\$ 3,00', 'IFR · nível 2 (2,0%)', 'T\$ 1,00 a menos de prejuízo']);
     expect(t.takeException(), isNull);
   });
@@ -304,7 +304,7 @@ void main() {
       expect(find.text('160 🏆'), findsNothing, reason: 'os troféus sobem de onde estavam antes da partida (130)');
       await t.pump(const Duration(seconds: 3));
       expect(find.text('160 🏆'), findsOneWidget);
-      await _abre(t, find.text('Bronze'));
+      await _abre(t, find.text('Sardinha'));
       await _ve(t, ['🏆 160  (+30)']);
       await t.pumpWidget(const SizedBox());
     });
@@ -323,7 +323,7 @@ void main() {
       await abre(t, 'vitoria', semAnimacao: true);
       await t.pump();
       expect(find.text('160 🏆'), findsOneWidget);
-      await _abre(t, find.text('Bronze'));
+      await _abre(t, find.text('Sardinha'));
       await _ve(t, ['🏆 160  (+30)']);
       expect(find.byType(ConfeteLeve), findsNothing);
       await t.pumpWidget(const SizedBox());
@@ -339,7 +339,7 @@ void main() {
       expect(find.text('Compartilhar o resultado'), findsOneWidget);
       final card = find.byType(CartaCompartilhar);
       expect(card, findsOneWidget);
-      for (final txt in ['LUCRO', '+T\$ 1.250,00', 'PONTOS', 'TROFÉUS', '+30', 'Divisão Bronze · TickerHunters']) {
+      for (final txt in ['LUCRO', '+T\$ 1.250,00', 'PONTOS', 'TROFÉUS', '+30', 'Liga Sardinha · TickerHunters']) {
         expect(find.descendant(of: card, matching: find.text(txt)), findsOneWidget, reason: txt);
       }
       final todos = t.widgetList<Text>(find.descendant(of: card, matching: find.byType(Text))).map((e) => e.data ?? '').join('|');
@@ -378,7 +378,7 @@ void main() {
     t.view.physicalSize = const Size(360, 640);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    final tr = {..._tr, 'subiu': true, 't': 412, 'dv': {...(_tr['dv'] as Map), 'id': 'prata', 'nome': 'Liga Prata'}};
+    final tr = {..._tr, 'subiu': true, 't': 412, 'dv': {...(_tr['dv'] as Map), 'id': 'prata', 'nome': 'Liga Atum'}};
     var menu = 0;
     await t.pumpWidget(MaterialApp(home: ResultadoPartidaTela(r: ResultadoPartida.de(_fim(meu: 50, rival: 30, trofeus: tr), _tela()), continuar: () {}, voltarAoMenu: () => menu++, jogarNovamente: () {})));
     await t.pump(const Duration(milliseconds: 500));

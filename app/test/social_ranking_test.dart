@@ -15,7 +15,7 @@ class _Api extends Api {
     pedidos.add(c);
     if (c == '/social') return {'amigos': [], 'convites': [], 'recebidos': [], 'enviados': []};
     if (c.startsWith('/ranking/')) {
-      final eu = {'pos': 1, 'nome': 'leo', 'valor': 910, 'eu': true, 'divisao': {'id': 'prata', 'nome': 'Prata'}};
+      final eu = {'pos': 1, 'nome': 'leo', 'valor': 910, 'eu': true, 'divisao': {'id': 'prata', 'nome': 'Atum'}};
       return {'total': 1, 'linhas': [eu], 'eu': eu};
     }
     return {};

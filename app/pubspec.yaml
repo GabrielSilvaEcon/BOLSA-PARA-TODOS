@@ -93,6 +93,8 @@ flutter:
     - assets/logo_th.webp
     - assets/fundo_app.webp
     - assets/cenario_brasil.webp
+    - assets/inicio/
+    - assets/arena/
     - assets/home/
     - assets/home2/
     - assets/home3/
@@ -127,7 +129,6 @@ flutter:
     - assets/estrategia/
     - assets/entrar/
     - assets/molduras/
-    - assets/nav/
     - assets/som/
     - assets/emotes/
     - assets/cabecalho/

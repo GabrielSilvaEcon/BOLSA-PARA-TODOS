@@ -683,7 +683,7 @@ def test_api_meus_setups_comeca_com_os_iniciais_e_mostra_os_bloqueados_com_fragm
     assert len(r["bloqueados"]) == len(SU.catalogo()) - len(SU.INICIAIS) and all(b["frag"] == 0 and b["custo"] == SU.custo(b["id"]) for b in r["bloqueados"])
     est = next(b for b in r["bloqueados"] if b["id"] == "estrela_cadente")
     turtle = next(b for b in r["bloqueados"] if b["id"] == "turtle_trading")
-    assert est["aberto"] and est["custo"] == 1 and not turtle["aberto"] and turtle["liga_nome"] == "Platina" and turtle["custo"] == 1
+    assert est["aberto"] and est["custo"] == 1 and not turtle["aberto"] and turtle["liga_nome"] == "Tubarão" and turtle["custo"] == 1
     assert r["bloqueados"][0]["aberto"] and r["bloqueados"][0]["liga"] == 0                           # o que já dá para juntar vem primeiro
     assert cli.post("/setups/equipar", json={"id": "turtle_trading"}).status_code == 400            # ainda bloqueado
     assert cli.post("/setups/equipar", json={"id": "inventado"}).status_code == 400

@@ -38,8 +38,8 @@ def test_mesmo_grafico_uma_tentativa_e_ranking(dois, monkeypatch):
     assert d["jogaram"] == 2 and d["meu"]["terminou"] and d["meu"]["pos"] in (1, 2) and d["meu"]["de"] == 2
     hm = ana.get("/home").json()
     h = hm["competicao"]
-    assert h["divisao"]["nome"] == "Bronze" and h["desafio_max"] == d["meu"]["nota"]       # melhor nota no topo da Home
-    assert set(h["jogos"]) == {"trade", "ticker"} and h["jogos"]["ticker"]["divisao"]["nome"] == "Bronze"   # a liga dos dois jogos
+    assert h["divisao"]["nome"] == "Sardinha" and h["desafio_max"] == d["meu"]["nota"]       # melhor nota no topo da Home
+    assert set(h["jogos"]) == {"trade", "ticker"} and h["jogos"]["ticker"]["divisao"]["nome"] == "Sardinha"   # a liga dos dois jogos
     assert ana.get("/eu").json()["trofeus"] == 0                                     # cápsula do troféu no cabeçalho
     assert set(hm["torneio"]) == {"aberto", "segundos", "inscrito"} and hm["amigos"]["pedidos"] == 0
     rk = ana.get("/desafio/ranking").json()

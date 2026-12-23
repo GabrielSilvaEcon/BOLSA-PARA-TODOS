@@ -1,0 +1,640 @@
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+
+import 'animacoes.dart' show Pressionavel;
+import 'api.dart';
+import 'cabecalho.dart' show SaldoAnimado, inteiroHud;
+import 'cofres.dart' show FilaCofres;
+import 'ds.dart' show dsAlturaMenu;
+import 'efeitos_home.dart' show Efeitos;
+import 'pecas_ouro.dart';
+import 'personagem/editor_pecas.dart' show FundoPalco;
+import 'personagem/cenario.dart';
+import 'personagem/personagem.dart';
+import 'tour.dart' show TourAlvo;
+
+/// O desenho da tela inicial. Medidas da arte aprovada (1449 x 2576, com o menu de baixo em 2376): `u` é o tamanho na tela de 1 ponto dela.
+/// O topo fica preso em cima, a bandeja dos cofres e o BATALHAR ficam presos no menu, e a arena da liga ocupa o que sobra no meio.
+const _pasta = 'assets/inicio/';
+const _azulLetra = Color(0xFFA9BACD), _marrom = Color(0xFF54300E);
+
+class CenaInicio extends StatelessWidget {
+  const CenaInicio({
+    super.key,
+    required this.api,
+    required this.eu,
+    required this.home,
+    required this.saldo,
+    required this.missao,
+    required this.mensagens,
+    required this.claAberto,
+    required this.modo,
+    required this.pulso,
+    required this.aoTocar,
+  });
+  final Api api;
+
+  /// Respostas de `/eu` e `/home` (vazias enquanto chegam).
+  final Map eu, home;
+  final num? saldo;
+
+  /// A missão do dia que falta fazer ou resgatar; null = nenhuma.
+  final Map? missao;
+  final int mensagens;
+  final bool claAberto;
+
+  /// Nome do modo da batalha, como aparece no botão.
+  final String modo;
+  final Animation<double> pulso;
+
+  /// perfil, carteira, loja, amigos, mensagens, menu, passe, treino, cla, conquistas, liga, mesa, batalhar ou modo.
+  final void Function(String) aoTocar;
+
+  Map get _comp => (home['competicao'] as Map?) ?? const {};
+  Map get _div => (_comp['divisao'] as Map?) ?? const {};
+  int get _trofeus => ((_comp['t'] ?? _div['trofeus'] ?? eu['trofeus']) as num? ?? 0).toInt();
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (_, cs) {
+        final w = cs.maxWidth, menu = dsAlturaMenu(context, w), barra = MediaQuery.paddingOf(context).top;
+        // tela baixa: tudo diminui junto até 82%; daí em diante a tela rola
+        final cheio = escalaArte(w), util = cs.maxHeight - menu - barra, u = (util / 2256).clamp(cheio * .82, cheio);
+        final alt = max(cs.maxHeight, menu + barra + 2256 * u), x0 = (w - 1449 * u) / 2, chao = alt - menu;
+        double cima(double y) => barra + (y - 120) * u;
+        double baixo(double y) => chao - (2376 - y) * u;
+        Widget em(double x, double y, double larg, double a, Widget f) => Positioned(left: x0 + x * u, top: y, width: larg * u, height: a * u, child: f);
+        // a arena: do nome da liga até a barra dos troféus, no maior tamanho que couber
+        final sobra = max(0.0, chao - barra - 2256 * u), sobe = min(sobra * .22, 70 * u), ini = cima(782), fim = baixo(1656) - sobe, folga = max(0.0, fim - ini);
+        final hArena = min(folga - 210 * u, 930 * u), yArena = ini + 104 * u + max(0.0, folga - 210 * u - hArena) / 2, lArena = hArena * 1150 / 1055, cx = x0 + 770 * u;
+        final passo = 223 * u + min(sobra * .14, 60 * u);
+        return MediaQuery.withNoTextScaling(
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: SizedBox(
+              width: w,
+              height: alt,
+              child: Stack(children: [
+                Positioned.fill(child: CustomPaint(painter: _Fundo(u, Offset(cx, yArena + hArena * .5)))),
+                Positioned(left: x0, top: yArena - 104 * u, width: 1449 * u, height: 100 * u, child: Center(child: SizedBox(width: 690 * u, child: FittedBox(fit: BoxFit.scaleDown, child: _nomeLiga(u))))),
+                Positioned(left: cx - lArena / 2, top: yArena, width: lArena, height: hArena, child: _arena(context, u)),
+                Positioned(left: x0 + 370 * u, top: yArena + hArena + 6 * u, width: 710 * u, height: 100 * u, child: _barraLiga(u)),
+                // topo
+                em(64, cima(116), 416, 140, _xp(u)),
+                em(512, cima(116), 460, 140, _dinheiro(u)),
+                em(1010, cima(116), 376, 140, TourAlvo(id: 'cab_moedas', child: _tc(u))),
+                Positioned(left: 0, top: cima(300), width: x0 + 760 * u, height: 414 * u, child: _jogador(u, x0)),
+                em(923, cima(340), 131, 132, _quadrado(u, 'amigos', 'Amigos', const Rect.fromLTWH(21, 28, 92, 78), aviso: ((home['amigos'] as Map?)?['pedidos'] as num?)?.toInt() ?? 0)),
+                em(1087, cima(340), 131, 132, _quadrado(u, 'mensagens', 'Mensagens', const Rect.fromLTWH(21, 28, 90, 80), aviso: mensagens)),
+                em(1251, cima(340), 131, 132, _quadrado(u, 'menu', 'Menu', const Rect.fromLTWH(27, 32, 78, 66))),
+                em(914, cima(518), 476, 176, _passe(u)),
+                // laterais
+                for (final (i, (id, nome)) in [('treino', 'Treino'), ('cla', claAberto ? 'Clã' : 'Clã 🔒'), ('conquistas', 'Conquistas')].indexed)
+                  Positioned(left: x0 + 40 * u, top: cima(754) + i * passo, width: 218 * u, height: 190 * u, child: _redondo(u, id, nome)),
+                if (missao != null) em(1077, cima(757), 305, 206, _missaoDoDia(u, missao!)),
+                // embaixo
+                em(194, baixo(1680) - sobe, 1062, 342, FilaCofres(api: api, u: u)),
+                em(60, baixo(2072), 1330, 252, _acao(u)),
+              ]),
+            ),
+          ),
+        );
+      });
+
+  Widget _toque(String id, String nome, Widget filho, {Key? key}) => Semantics(button: true, label: nome, child: Pressionavel(key: key ?? Key('home_$id'), aoTocar: () => aoTocar(id), child: filho));
+
+  // ---- topo
+  Widget _capsula(double u, {required double esq, required Widget filho, double cheia = 0}) => Positioned(
+        left: esq * u,
+        right: 4 * u,
+        top: 24 * u,
+        height: 99 * u,
+        child: CustomPaint(painter: _Capsula(u, cheia), child: filho),
+      );
+
+  Widget _xp(double u) {
+    final n = eu['nivel'] as Map?, tem = n?['xp_no_nivel'] is num && n?['xp_faixa'] is num;
+    return _toque(
+        'perfil',
+        'Nível ${n?['nivel'] ?? ''}',
+        Stack(children: [
+          _capsula(u,
+              esq: 62,
+              cheia: ((n?['pct'] as num?) ?? 0).toDouble().clamp(0.0, 1.0),
+              filho: Padding(
+                padding: EdgeInsets.fromLTRB(84 * u, 14 * u, 30 * u, 14 * u),
+                child: FittedBox(fit: BoxFit.scaleDown, child: Text(tem ? '${inteiroHud(n!['xp_no_nivel'])}/${inteiroHud(n['xp_faixa'])}' : '', style: _numero(44 * u))),
+              )),
+          Positioned(left: 0, top: 2 * u, width: 136 * u, height: 140 * u, child: Image.asset('${_pasta}estrela.webp', filterQuality: FilterQuality.medium)),
+          Positioned(left: 26 * u, top: 40 * u, width: 78 * u, height: 70 * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text('${n?['nivel'] ?? '—'}', key: const Key('home_nivel'), style: _numero(60 * u)))),
+        ]),
+        key: const Key('home_xp'));
+  }
+
+  Widget _dinheiro(double u) => _toque(
+      'carteira',
+      'Saldo',
+      Stack(children: [
+        _capsula(u, esq: 52, filho: Padding(padding: EdgeInsets.fromLTRB(106 * u, 12 * u, 26 * u, 12 * u), child: FittedBox(fit: BoxFit.scaleDown, child: SaldoAnimado(valor: saldo, estilo: _numero(57 * u))))),
+        Positioned(left: 0, top: 6 * u, width: 156 * u, height: 134 * u, child: Image.asset('${_pasta}notas.webp', filterQuality: FilterQuality.medium)),
+      ]),
+      key: const Key('home_ts'));
+
+  Widget _tc(double u) => _toque(
+      'loja',
+      'TickerCoins',
+      Stack(children: [
+        _capsula(u, esq: 40, filho: Padding(padding: EdgeInsets.fromLTRB(84 * u, 14 * u, 102 * u, 14 * u), child: FittedBox(fit: BoxFit.scaleDown, child: Text(eu['moedas'] is num ? inteiroHud(eu['moedas']) : '—', style: _numero(54 * u))))),
+        Positioned(left: 2 * u, top: 14 * u, width: 120 * u, height: 120 * u, child: Image.asset('${_pasta}tc.webp', filterQuality: FilterQuality.medium)),
+        Positioned(right: 20 * u, top: 37 * u, width: 74 * u, height: 74 * u, child: CustomPaint(painter: _Mais(u))),
+      ]),
+      key: const Key('home_tc'));
+
+  Widget _jogador(double u, double x0) {
+    final p = (eu['perfil'] as Map?) ?? const {}, cfg = personagemDe(p['personagem']), cenario = cfg['cenario'] ?? '';
+    final cla = home['cla'] as Map?, nome = '${p['nome'] ?? p['usuario'] ?? ''}'.trim();
+    return _toque(
+        'perfil',
+        'Meu Perfil',
+        Stack(clipBehavior: Clip.none, children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 43 * u,
+            height: 234 * u,
+            child: CustomPaint(
+              painter: _Faixa(u, false),
+              foregroundPainter: _Faixa(u, true),
+              child: ClipPath(
+                clipper: _CorteFaixa(u),
+                // o cenário que o jogador escolheu; quem não escolheu fica com a cidade
+                child: cenariosDesenhados.contains(cenario) || cenario.isEmpty
+                    ? Image.asset('${_pasta}faixa.webp', fit: BoxFit.fitHeight, alignment: Alignment.centerRight)
+                    : CenarioPerfil(cenario, desenho: (calmo) => FundoPalco(u, calmo: calmo)),
+              ),
+            ),
+          ),
+          Positioned(left: x0 + 80 * u, top: 0, width: 230 * u, height: 230 * u, child: PersonagemFigura(cfg: cfg, tamanho: 230 * u, busto: true)),
+          Positioned(
+            left: x0 + 62 * u,
+            top: 227 * u,
+            width: 264 * u,
+            height: 186 * u,
+            child: CustomPaint(
+              painter: _Placa(u),
+              child: Stack(children: [
+                textoArte(u, nome.isEmpty ? 'Jogador' : nome, 42.5, cy: 38, l: 16, r: 16, al: Alignment.center, forte: true),
+                textoArte(u, cla == null ? 'Sem clã' : '${cla['nome']}', 32.5, cy: 81, l: 16, r: 16, al: Alignment.center, cor: _azulLetra),
+                Positioned(
+                  left: 20 * u,
+                  right: 20 * u,
+                  top: 102 * u,
+                  height: 52 * u,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Image.asset('${_pasta}trofeu.webp', height: 50 * u, filterQuality: FilterQuality.medium),
+                      SizedBox(width: 6 * u),
+                      Text(inteiroHud(_trofeus), key: const Key('home_trofeus'), style: barlow(40 * u, forte: true, cor: const Color(0xFFE9BD63))),
+                    ]),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        ]),
+        key: const Key('home_avatar'));
+  }
+
+  Widget _quadrado(double u, String id, String nome, Rect r, {int aviso = 0}) => _toque(
+      id,
+      nome,
+      Stack(clipBehavior: Clip.none, children: [
+        Positioned.fill(child: CustomPaint(painter: _Quadrado(u))),
+        Positioned(left: r.left * u, top: r.top * u, width: r.width * u, height: r.height * u, child: Image.asset('$_pasta$id.webp', filterQuality: FilterQuality.medium)),
+        if (aviso > 0) Positioned(right: -15 * u, top: -15 * u, child: SeloAviso(aviso, u: u)),
+      ]));
+
+  Widget _passe(double u) {
+    final p = (home['passe'] as Map?) ?? const {}, no = (p['no_nivel'] as num?)?.toDouble(), de = (p['pontos_nivel'] as num?)?.toDouble() ?? 0, prontos = (p['prontos'] as num?)?.toInt() ?? 0;
+    return _toque(
+        'passe',
+        'Ticker Pass',
+        Stack(clipBehavior: Clip.none, children: [
+          Positioned.fill(child: Image.asset('${_pasta}passe.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+          if (no != null && de > 0) ...[
+            Positioned(
+              left: 178 * u,
+              top: 99 * u,
+              width: 240 * u,
+              height: 40 * u,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FractionallySizedBox(
+                  widthFactor: (.13 + .87 * no / de).clamp(0.0, 1.0),
+                  heightFactor: 1,
+                  child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(20 * u), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFDE86), Color(0xFFE0A03E)]))),
+                ),
+              ),
+            ),
+            textoArte(u, '${no.toInt()}/${de.toInt()}', 32, cy: 119, l: 214, r: 60, al: Alignment.center, forte: true, sombra: _contorno(u, 3)),
+          ],
+          Positioned(left: 148 * u, top: 89 * u, width: 60 * u, height: 60 * u, child: CustomPaint(painter: _Losango(u))),
+          textoArte(u, '${p['nivel'] ?? '—'}', 35, cy: 119, l: 158, larg: 40, al: Alignment.center, forte: true, cor: _marrom),
+          if (prontos > 0) Positioned(right: -4 * u, top: -12 * u, child: SeloAviso(prontos, u: u)),
+        ]));
+  }
+
+  // ---- laterais
+  Widget _redondo(double u, String id, String nome) {
+    final b = _toque(
+        id,
+        nome,
+        Stack(clipBehavior: Clip.none, children: [
+          Positioned(left: 29 * u, top: 0, width: 160 * u, height: 160 * u, child: CustomPaint(painter: _Disco(u))),
+          Positioned(left: 56 * u, top: 25 * u, width: 106 * u, height: 110 * u, child: Image.asset('$_pasta$id.webp', filterQuality: FilterQuality.medium)),
+          textoArte(u, nome, 36.5, cy: 160, l: 0, r: 0, al: Alignment.center, forte: true, sombra: _contorno(u, 5)),
+        ]));
+    return id == 'treino' ? TourAlvo(id: 'home_treino', child: b) : b;
+  }
+
+  Widget _missaoDoDia(double u, Map m) {
+    final prog = ((m['progresso'] as num?) ?? 0).toDouble(), meta = max(1.0, ((m['meta'] as num?) ?? 1).toDouble()), pronta = prog >= meta;
+    return _toque(
+        'missao',
+        'Missão do dia',
+        CustomPaint(
+          painter: _Cartao(u, pronta),
+          child: Stack(children: [
+            textoArte(u, 'MISSÃO DO DIA', 36.8, cy: 40, l: 22, r: 22, al: Alignment.center, forte: true, cor: const Color(0xFFE9BD63)),
+            Positioned(left: 22 * u, right: 22 * u, top: 74 * u, height: 58 * u, child: Center(child: Text('${m['nome']}', maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: barlow(('${m['nome']}'.length > 19 ? 26 : 32.7) * u, cor: const Color(0xFFDDE6F0)).copyWith(height: 1.08)))),
+            Positioned(left: 28 * u, right: 26 * u, top: 136 * u, height: 43 * u, child: CustomPaint(painter: _Barra(u, prog / meta, pronta ? const [Color(0xFF6FE39A), Color(0xFF2E9E5B)] : const [Color(0xFFF7CF7C), Color(0xFFC98F3C)]))),
+            textoArte(u, pronta ? 'RESGATAR' : '${prog.toInt()}/${meta.toInt()}', pronta ? 28 : 31.7, cy: 158, l: 30, r: 28, al: Alignment.center, forte: true, sombra: _contorno(u, 3)),
+          ]),
+        ));
+  }
+
+  // ---- a liga
+  Widget _nomeLiga(double u) => Stack(children: [
+        Text('LIGA ${'${_div['nome'] ?? ''}'.toUpperCase()}', style: barlow(77 * u, forte: true, cor: const Color(0xCC07101D)).copyWith(shadows: [Shadow(color: const Color(0xCC07101D), offset: Offset(0, 5 * u), blurRadius: 8 * u)])),
+        ShaderMask(
+          shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE9AE), Color(0xFFD9A24C)], stops: [.25, .8]).createShader(r),
+          child: ExcludeSemantics(child: Text('LIGA ${'${_div['nome'] ?? ''}'.toUpperCase()}', key: const Key('home_liga_nome'), style: barlow(77 * u, forte: true))),
+        ),
+      ]);
+
+  Widget _arena(BuildContext context, double u) {
+    final arte = Image.asset('assets/arena/${_div['id'] ?? 'bronze'}.webp',
+        key: const Key('home_palco'), fit: BoxFit.contain, alignment: Alignment.bottomCenter, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => Image.asset('assets/arena/bronze.webp', fit: BoxFit.contain, alignment: Alignment.bottomCenter));
+    return _toque(
+        'liga',
+        'Liga ${_div['nome'] ?? ''}',
+        CustomPaint(
+          painter: _Sombra(u),
+          child: Efeitos.ligados(context) ? AnimatedBuilder(animation: pulso, child: arte, builder: (_, f) => Transform.translate(offset: Offset(0, -7 * u * (1 - cos(pulso.value * 4 * pi)) / 2), child: f)) : arte,
+        ),
+        key: const Key('home_arena'));
+  }
+
+  Widget _barraLiga(double u) {
+    final prox = _div['prox'] as Map?;
+    return IgnorePointer(
+      child: Stack(clipBehavior: Clip.none, children: [
+        Positioned(left: 40 * u, right: 0, top: 22 * u, height: 62 * u, child: CustomPaint(painter: _Barra(u, ((_div['pct'] as num?) ?? 0).toDouble(), const [Color(0xFFFFD98C), Color(0xFFD08F3E)], fio: 5))),
+        textoArte(u, prox == null ? inteiroHud(_trofeus) : '${inteiroHud(_trofeus)}/${inteiroHud((prox['min'] as num?) ?? 0)}', 39, cy: 53, l: 110, r: 20, al: Alignment.center, forte: true, sombra: _contorno(u, 4), key: const Key('home_liga_barra')),
+        Positioned(left: -14 * u, top: -22 * u, width: 150 * u, height: 150 * u, child: Image.asset('assets/liga/escudo_${_div['id'] ?? 'bronze'}.webp', filterQuality: FilterQuality.medium)),
+      ]),
+    );
+  }
+
+  // ---- BATALHAR, com a Minha Mesa e a Liga dos lados (medidas dentro do recorte de 1330 x 252)
+  Widget _acao(double u) {
+    final premios = (_comp['premios'] as num?)?.toInt() ?? 0;
+    Widget lado(double x, double larg, String id, String nome, Key key) =>
+        Positioned(left: x * u, top: 14 * u, width: larg * u, height: 222 * u, child: Semantics(button: true, label: nome, child: GestureDetector(key: key, behavior: HitTestBehavior.opaque, onTap: () => aoTocar(id))));
+    final batalhar = _toque(
+        'batalhar',
+        'Batalhar',
+        Stack(children: [
+          Positioned.fill(child: Image.asset('${_pasta}batalhar.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+          Positioned(
+            left: 130 * u,
+            top: 122 * u,
+            width: 382 * u,
+            height: 92 * u,
+            child: GestureDetector(
+              key: const Key('home_modo'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => aoTocar('modo'),
+              child: Align(
+                alignment: const Alignment(0, -.2),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text(modo, style: barlow(41.7 * u, cor: _marrom)),
+                    Icon(Icons.keyboard_arrow_down_rounded, size: 46 * u, color: _marrom),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        ]));
+    return Stack(clipBehavior: Clip.none, children: [
+      Positioned(
+        left: 370 * u,
+        top: 24 * u,
+        width: 590 * u,
+        height: 204 * u,
+        child: AnimatedBuilder(
+          animation: pulso,
+          builder: (_, __) => DecoratedBox(
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(60 * u), boxShadow: [BoxShadow(color: const Color(0xFFE9A93A).withValues(alpha: .30 + .20 * sin(pulso.value * 10 * pi)), blurRadius: 46 * u, spreadRadius: 8 * u)])),
+        ),
+      ),
+      Positioned.fill(child: Image.asset('${_pasta}acao.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+      lado(8, 330, 'mesa', 'Minha Mesa', const Key('home_deck')),
+      Positioned(left: 992 * u, top: 14 * u, width: 330 * u, height: 222 * u, child: const TourAlvo(id: 'home_liga', child: SizedBox.expand())),
+      lado(992, 330, 'liga', 'Liga', const Key('home_liga_botao')),
+      Positioned(left: 344 * u, top: 4 * u, width: 642 * u, height: 244 * u, child: TourAlvo(id: 'home_trade', child: TourAlvo(id: 'home_rank', child: batalhar))),
+      if (premios > 0) Positioned(right: -4 * u, top: -4 * u, child: IgnorePointer(child: SeloAviso(premios, u: u, key: const Key('home_liga_premios')))),
+    ]);
+  }
+}
+
+TextStyle _numero(double t) => barlow(t, forte: true).copyWith(shadows: [Shadow(color: const Color(0xB3081423), offset: Offset(0, t * .05), blurRadius: t * .08)]);
+
+List<Shadow> _contorno(double u, double e) => [for (final (x, y) in const [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0), (0.0, 1.4)]) Shadow(color: const Color(0xD90A1626), offset: Offset(x * e * .6 * u, y * e * .6 * u), blurRadius: e * .6 * u)];
+
+Paint _deg(Rect a, List<Color> l, [List<double>? p]) => Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l, stops: p).createShader(a);
+Paint _som(double u, double b) => Paint()
+  ..color = const Color(0x8C050B16)
+  ..maskFilter = MaskFilter.blur(BlurStyle.normal, b * u);
+const _ouroBorda = [Color(0xFFE4C078), Color(0xFF9E7B40)];
+
+/// Bolinha vermelha com o número do que está esperando.
+class SeloAviso extends StatelessWidget {
+  const SeloAviso(this.n, {super.key, required this.u});
+  final int n;
+  final double u;
+  @override
+  Widget build(BuildContext context) => Container(
+        height: 57 * u,
+        constraints: BoxConstraints(minWidth: 57 * u),
+        padding: EdgeInsets.symmetric(horizontal: 12 * u),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(29 * u), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF04B49), Color(0xFFD93434)]), boxShadow: [BoxShadow(color: const Color(0x80050B16), blurRadius: 8 * u, offset: Offset(0, 4 * u))]),
+        child: Text(n > 99 ? '99+' : '$n', style: barlow(38 * u, forte: true).copyWith(height: 1)),
+      );
+}
+
+/// Fundo do mar: azul-noite com a luz descendo sobre a arena. De propósito calmo, para a arena saltar na frente.
+class _Fundo extends CustomPainter {
+  _Fundo(this.u, this.luz);
+  final double u;
+  final Offset luz;
+  @override
+  void paint(Canvas c, Size s) {
+    final a = Offset.zero & s;
+    c.drawRect(a, _deg(a, const [Color(0xFF091626), Color(0xFF0D2138), Color(0xFF0A192B), Color(0xFF091626)], const [0, .42, .74, 1]));
+    c.saveLayer(a, Paint()..blendMode = BlendMode.plus);
+    for (final (x, l, f) in const [(-420.0, 150.0, .13), (-150.0, 210.0, .17), (170.0, 170.0, .15), (430.0, 120.0, .11)]) {
+      final topo = luz.dx + x * .45 * u, fim = luz.dx + x * 1.5 * u, y1 = luz.dy + 560 * u;
+      c.drawPath(
+          Path()
+            ..moveTo(topo - l * .25 * u, 0)
+            ..lineTo(topo + l * .25 * u, 0)
+            ..lineTo(fim + l * u, y1)
+            ..lineTo(fim - l * u, y1)
+            ..close(),
+          Paint()
+            ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [const Color(0x0048A6E0), const Color(0xFF48A6E0).withValues(alpha: f), const Color(0x0048A6E0)], stops: const [.1, .45, 1]).createShader(Rect.fromLTRB(0, 0, s.width, y1))
+            ..maskFilter = MaskFilter.blur(BlurStyle.normal, 26 * u));
+    }
+    final r = Rect.fromCenter(center: luz, width: 1700 * u, height: 1350 * u);
+    c.drawOval(r, Paint()..shader = const RadialGradient(colors: [Color(0x8C1F79B8), Color(0x401A5E94), Color(0x00124468)], stops: [0, .55, 1]).createShader(r));
+    c.restore();
+  }
+
+  @override
+  bool shouldRepaint(_Fundo o) => o.u != u || o.luz != luz;
+}
+
+class _Sombra extends CustomPainter {
+  _Sombra(this.u);
+  final double u;
+  @override
+  void paint(Canvas c, Size s) => c.drawOval(Rect.fromCenter(center: Offset(s.width * .52, s.height * .86), width: s.width * .94, height: s.height * .30), Paint()
+    ..color = const Color(0xB3030912)
+    ..maskFilter = MaskFilter.blur(BlurStyle.normal, 34 * u));
+  @override
+  bool shouldRepaint(_Sombra o) => o.u != u;
+}
+
+class _Capsula extends CustomPainter {
+  _Capsula(this.u, this.cheia);
+  final double u, cheia;
+  @override
+  void paint(Canvas c, Size s) {
+    final a = Offset.zero & s;
+    RRect r(double d) => RRect.fromRectAndRadius(a.deflate(d * u), Radius.circular(s.height));
+    c.drawRRect(r(0).shift(Offset(0, 6 * u)), _som(u, 9));
+    c.drawRRect(r(0), _deg(a, _ouroBorda));
+    c.drawRRect(r(6), _deg(a, const [Color(0xFF14253C), Color(0xFF1B3047)]));
+    if (cheia > 0) {
+      final f = a.deflate(12 * u), larg = 60 * u + (f.width - 60 * u) * cheia;
+      final b = Rect.fromLTWH(f.left, f.top, larg, f.height);
+      c.drawRRect(RRect.fromRectAndRadius(b, Radius.circular(26 * u)), _deg(b, const [Color(0xFF3FA4E4), Color(0xFF1E66B0)]));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Capsula o) => o.u != u || o.cheia != cheia;
+}
+
+class _Mais extends CustomPainter {
+  _Mais(this.u);
+  final double u;
+  @override
+  void paint(Canvas c, Size s) {
+    final a = Offset.zero & s, m = a.center;
+    c.drawCircle(m, s.width / 2, _deg(a, const [Color(0xFFFFE08E), Color(0xFFC98A33)]));
+    c.drawCircle(m, s.width / 2 - 5 * u, _deg(a, const [Color(0xFFF0BC57), Color(0xFFDDA143)]));
+    final p = Paint()..color = const Color(0xFF6B4214);
+    for (final (l, h) in [(40.0, 9.0), (9.0, 40.0)]) {
+      c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: m, width: l * u, height: h * u), Radius.circular(3 * u)), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Mais o) => o.u != u;
+}
+
+/// Contorno da bandeira do jogador, com o corte em V na direita.
+Path _bandeira(Size s, double u, double d) => Path()
+  ..moveTo(-20 * u, d * u)
+  ..lineTo(s.width - d * 2.3 * u, d * u)
+  ..lineTo(s.width - (75 + d * 1.1) * u, s.height / 2)
+  ..lineTo(s.width - d * 2.3 * u, s.height - d * u)
+  ..lineTo(-20 * u, s.height - d * u)
+  ..close();
+
+class _CorteFaixa extends CustomClipper<Path> {
+  _CorteFaixa(this.u);
+  final double u;
+  @override
+  Path getClip(Size s) => _bandeira(s, u, 10);
+  @override
+  bool shouldReclip(_CorteFaixa o) => o.u != u;
+}
+
+class _Faixa extends CustomPainter {
+  _Faixa(this.u, this.frente);
+  final double u;
+  final bool frente;
+  @override
+  void paint(Canvas c, Size s) {
+    final a = Offset.zero & s;
+    if (!frente) {
+      c.drawPath(_bandeira(s, u, 0).shift(Offset(0, 8 * u)), _som(u, 11));
+      c.drawPath(_bandeira(s, u, 4), Paint()..color = const Color(0xFF14263E));
+      return;
+    }
+    c.drawPath(Path.combine(PathOperation.difference, _bandeira(s, u, 0), _bandeira(s, u, 14)), _deg(a, const [Color(0xFFE8C67E), Color(0xFFB08A4A)]));
+    c.drawPath(
+        _bandeira(s, u, 15),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3 * u
+          ..color = const Color(0x8C07101D));
+  }
+
+  @override
+  bool shouldRepaint(_Faixa o) => o.u != u;
+}
+
+class _Placa extends CustomPainter {
+  _Placa(this.u);
+  final double u;
+  @override
+  void paint(Canvas c, Size s) {
+    final a = Offset.zero & s;
+    Path p(double d) {
+      final l = d * u, r = s.width - d * u, t = d * u, q = 18 * u;
+      return Path()
+        ..moveTo(l + q, t)
+        ..lineTo(r - q, t)
+        ..quadraticBezierTo(r, t, r, t + q)
+        ..lineTo(r, s.height - 46 * u - d * .7 * u)
+        ..lineTo(s.width / 2, s.height - d * 1.1 * u)
+        ..lineTo(l, s.height - 46 * u - d * .7 * u)
+        ..lineTo(l, t + q)
+        ..quadraticBezierTo(l, t, l + q, t)
+        ..close();
+    }
+
+    c.drawPath(p(0).shift(Offset(0, 7 * u)), _som(u, 9));
+    c.drawPath(p(0), _deg(a, _ouroBorda));
+    c.drawPath(p(6), _deg(a, const [Color(0xFF1C3350), Color(0xFF13253E)]));
+  }
+
+  @override
+  bool shouldRepaint(_Placa o) => o.u != u;
+}
+
+class _Quadrado extends CustomPainter {
+  _Quadrado(this.u);
+  final double u;
+  @override
+  void paint(Canvas c, Size s) {
+    final a = Offset.zero & s;
+    RRect r(double d) => RRect.fromRectAndRadius(a.deflate(d * u), Radius.circular((26 - d * .7) * u));
+    c.drawRRect(r(0).shift(Offset(0, 7 * u)), _som(u, 9));
+    c.drawRRect(r(0), _deg(a, const [Color(0xFF5378A6), Color(0xFF35557F)]));
+    c.drawRRect(r(6), Paint()..color = const Color(0xFF10233B));
+    c.drawRRect(r(11), _deg(a, const [Color(0xFF26496F), Color(0xFF1B3451)]));
+    c.drawRRect(r(14), _deg(a, const [Color(0xFF1C3856), Color(0xFF192F49)]));
+  }
+
+  @override
+  bool shouldRepaint(_Quadrado o) => o.u != u;
+}
+
+class _Disco extends CustomPainter {
+  _Disco(this.u);
+  final double u;
+  @override
+  void paint(Canvas c, Size s) {
+    final a = Offset.zero & s, m = a.center, r = s.width / 2;
+    c.drawCircle(m + Offset(0, 7 * u), r, _som(u, 10));
+    c.drawCircle(m, r, _deg(a, const [Color(0xFF8DB2D6), Color(0xFF4D7AA8)]));
+    c.drawCircle(m, r - 8 * u, Paint()..color = const Color(0xFF10233B));
+    c.drawCircle(m, r - 13 * u, _deg(a, const [Color(0xFF2C5580), Color(0xFF214264)]));
+    c.drawCircle(m, r - 16 * u, _deg(a, const [Color(0xFF1C3957), Color(0xFF1D3B5B)]));
+  }
+
+  @override
+  bool shouldRepaint(_Disco o) => o.u != u;
+}
+
+class _Losango extends CustomPainter {
+  _Losango(this.u);
+  final double u;
+  @override
+  void paint(Canvas c, Size s) {
+    final a = Offset.zero & s, l = s.width / sqrt2;
+    void q(double d, Paint p) => c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: l - d * u, height: l - d * u), Radius.circular(6 * u)), p);
+    c.save();
+    c.translate(a.center.dx, a.center.dy);
+    c.rotate(pi / 4);
+    q(-4, Paint()..color = const Color(0xFF7A4B16));
+    q(2, Paint()..color = const Color(0xFFFFE9A8));
+    q(8, Paint()..color = const Color(0xFFF0BE58));
+    c.restore();
+  }
+
+  @override
+  bool shouldRepaint(_Losango o) => o.u != u;
+}
+
+class _Cartao extends CustomPainter {
+  _Cartao(this.u, this.aceso);
+  final double u;
+  final bool aceso;
+  @override
+  void paint(Canvas c, Size s) {
+    final a = Offset.zero & s;
+    RRect r(double d) => RRect.fromRectAndRadius(a.deflate(d * u), Radius.circular((26 - d) * u));
+    c.drawRRect(r(0).shift(Offset(0, 7 * u)), _som(u, 10));
+    if (aceso) c.drawRRect(r(0), Paint()..color = const Color(0x994CC37F)..maskFilter = MaskFilter.blur(BlurStyle.outer, 16 * u));
+    c.drawRRect(r(0), _deg(a, _ouroBorda));
+    c.drawRRect(r(6), _deg(a, const [Color(0xFF203A58), Color(0xFF1B3049)]));
+    c.save();
+    c.clipRRect(r(6));
+    c.drawRect(Rect.fromLTWH(0, 0, s.width, 70 * u), Paint()..color = const Color(0x7310223A));
+    c.restore();
+  }
+
+  @override
+  bool shouldRepaint(_Cartao o) => o.u != u || o.aceso != aceso;
+}
+
+class _Barra extends CustomPainter {
+  _Barra(this.u, this.pct, this.cores, {this.fio = 3});
+  final double u, pct, fio;
+  final List<Color> cores;
+  @override
+  void paint(Canvas c, Size s) {
+    final a = Offset.zero & s;
+    RRect r(double d) => RRect.fromRectAndRadius(a.deflate(d * u), Radius.circular(s.height));
+    if (fio > 3) c.drawRRect(r(0).shift(Offset(0, 6 * u)), _som(u, 9));
+    c.drawRRect(r(0), fio > 3 ? _deg(a, _ouroBorda) : (Paint()..color = const Color(0xFF3A5677)));
+    c.drawRRect(r(fio), Paint()..color = const Color(0xFF12223A));
+    if (pct <= 0) return;
+    final f = a.deflate((fio + 2) * u);
+    final b = Rect.fromLTWH(f.left, f.top, f.height + (f.width - f.height) * pct.clamp(0.0, 1.0), f.height);
+    c.drawRRect(RRect.fromRectAndRadius(b, Radius.circular(f.height)), _deg(b, cores));
+  }
+
+  @override
+  bool shouldRepaint(_Barra o) => o.u != u || o.pct != pct || o.cores != cores;
+}

@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 
 import 'api.dart';
-import 'ds.dart';
+import 'pecas_ouro.dart' show barlow, escalaArte;
 import 'efeitos_home.dart' show Efeitos;
 import 'moedas_voando.dart';
 import 'navegacao.dart' show saldoMudou;
@@ -206,11 +206,11 @@ List<_Espaco> espacosCofres(Map? d, {DateTime? agora}) {
   if (bau['ativo'] == true) {
     out.add(bau['aberto'] == true
         ? _Espaco(raridade: 'diario', diario: true, texto: ateMeiaNoite(agora), nome: 'Cofre diário')
-        : const _Espaco(raridade: 'diario', diario: true, pronto: true, texto: 'ABRIR!', nome: 'Cofre diário'));
+        : const _Espaco(raridade: 'diario', diario: true, pronto: true, texto: 'ABRIR', nome: 'Cofre diário'));
   }
   for (final b in ((d?['baus'] as List?) ?? const []).cast<Map>()) {
     if (out.length >= 4) break;
-    out.add(_Espaco(raridade: _rar(b['raridade']), indice: (b['indice'] as num?)?.toInt() ?? 0, pronto: true, texto: 'ABRIR!', nome: nomeCofre(b['rotulo'])));
+    out.add(_Espaco(raridade: _rar(b['raridade']), indice: (b['indice'] as num?)?.toInt() ?? 0, pronto: true, texto: 'ABRIR', nome: nomeCofre(b['rotulo'])));
   }
   while (out.length < 4) {
     out.add(const _Espaco());
@@ -220,9 +220,11 @@ List<_Espaco> espacosCofres(Map? d, {DateTime? agora}) {
 
 /// A fileira de cofres da tela inicial. Relê sozinha quando o saldo muda (fim de partida, lição, loja).
 class FilaCofres extends StatefulWidget {
-  const FilaCofres({super.key, required this.api, this.altura = 84});
+  const FilaCofres({super.key, required this.api, required this.u});
   final Api api;
-  final double altura;
+
+  /// Tamanho na tela de 1 ponto da arte da tela inicial (a bandeja mede 1062 x 342).
+  final double u;
 
   @override
   State<FilaCofres> createState() => _FilaCofresState();
@@ -284,113 +286,111 @@ class _FilaCofresState extends State<FilaCofres> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     final esp = espacosCofres(_d);
-    final temGratis = esp.first.diario && esp.first.pronto;
-    return SizedBox(
-      height: widget.altura,
+    final u = widget.u;
+    return CustomPaint(
+      painter: _Bandeja(u),
       child: Stack(clipBehavior: Clip.none, children: [
-        Row(children: [
-          for (var i = 0; i < 4; i++) ...[
-            if (i > 0) const SizedBox(width: Ds.e8),
-            Expanded(child: _slot(esp[i], i, extra: i == 3 && _extras > 0 ? _extras : 0)),
-          ],
-        ]),
-        if (temGratis)
-          Positioned(
-            left: 2,
-            top: -14,
-            child: Container(
-              key: const Key('cofre_gratis'),
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-              decoration: BoxDecoration(
-                  color: const Color(0xFF1FB86A), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFFB9FFD9), width: 1.2)),
-              child: const Text('🎁 Grátis!', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Colors.white)),
-            ),
-          ),
+        for (var i = 0; i < 4; i++)
+          Positioned(left: (40 + i * 252) * u, top: 36 * u, width: 224 * u, height: 273 * u, child: _slot(esp[i], i)),
+        if (_extras > 0) Positioned(right: 8 * u, top: 4 * u, child: IgnorePointer(child: Container(
+          padding: EdgeInsets.symmetric(horizontal: 14 * u, vertical: 6 * u),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(40 * u), color: const Color(0xFFE23D3C)),
+          child: Text('+$_extras', style: barlow(34 * u, forte: true).copyWith(height: 1.1)),
+        ))),
       ]),
     );
   }
 
-  Widget _slot(_Espaco e, int i, {int extra = 0}) {
-    final cor = e.raridade == null ? const Color(0xFF3A4C86) : coresCofre[e.raridade]!;
-    final vazio = e.raridade == null;
-    return GestureDetector(
-      key: Key('cofre_$i'),
-      onTap: () => _tocar(e),
-      child: AnimatedBuilder(
-        animation: _pulso,
-        builder: (_, __) {
-          final p = e.pronto ? _pulso.value : 0.0;
-          return Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: vazio ? const [Color(0x99101A3C), Color(0x99101A3C)] : [Color.lerp(const Color(0xFF16224A), cor, 0.25)!, const Color(0xFF0C1430)]),
-              border: Border.all(color: vazio ? const Color(0xFF34477E) : cor.withValues(alpha: 0.6 + 0.4 * p), width: e.pronto ? 2.2 : 1.4),
-              boxShadow: e.pronto ? [BoxShadow(color: cor.withValues(alpha: 0.25 + 0.35 * p), blurRadius: 8 + 10 * p)] : null,
-            ),
-            child: vazio
-                ? const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(6),
-                      child: FittedBox(
-                        child: Text('Vença\npara\nganhar', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF8EA3D8), height: 1.15)),
-                      ),
+  Widget _slot(_Espaco e, int i) {
+    final u = widget.u, vazio = e.raridade == null, cor = e.pronto ? const Color(0xFFF2D08A) : const Color(0xFFB4C4D4);
+    return Semantics(
+      button: true,
+      label: vazio ? 'Espaço de cofre vazio' : e.nome,
+      child: GestureDetector(
+        key: Key('cofre_$i'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _tocar(e),
+        child: vazio
+            ? CustomPaint(painter: _Tracejado(u), child: Center(child: Image.asset('assets/inicio/cofre_vazio.webp', width: 160 * u, filterQuality: FilterQuality.medium)))
+            : AnimatedBuilder(
+                animation: _pulso,
+                builder: (_, __) {
+                  final p = e.pronto ? _pulso.value : 0.0;
+                  return Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(24 * u),
+                      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: e.pronto ? const [Color(0xFFD5A855), Color(0xFFB5812F)] : const [Color(0xFF8A9BAD), Color(0xFF5D6E80)]),
+                      border: Border.all(color: cor, width: 6 * u),
+                      boxShadow: e.pronto ? [BoxShadow(color: cor.withValues(alpha: .28 + .34 * p), blurRadius: (22 + 22 * p) * u)] : null,
                     ),
-                  )
-                : Stack(clipBehavior: Clip.none, children: [
-                    Positioned.fill(
-                      bottom: 38,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
-                        child: Transform.translate(
-                          offset: Offset(0, -3 * p),
-                          child: AspectRatio(aspectRatio: 1, child: Opacity(opacity: e.pronto ? 1 : 0.55, child: Image.asset(arteCofre(e.raridade), fit: BoxFit.contain))),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      left: 4,
-                      right: 4,
-                      bottom: 24,
-                      height: 15,
-                      child: FittedBox(child: Text(const {'comum': 'Comum', 'raro': 'Raro', 'epico': 'Épico', 'lendario': 'Lendário', 'diario': 'Diário'}[e.raridade] ?? '', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Color(0xCC000000), offset: Offset(0, 1.5))]))),
-                    ),
-                    Positioned(
-                      left: 5,
-                      right: 5,
-                      bottom: 4,
-                      height: 19,
-                      child: Container(
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(8),
-                          color: e.pronto ? null : const Color(0xCC0A1028),
-                          gradient: e.pronto ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF5BEA6E), Color(0xFF1AA845)]) : null,
-                          border: e.pronto ? Border.all(color: const Color(0xFFB9FFD0), width: 1) : null,
-                        ),
-                        child: FittedBox(
-                          child: Text(e.texto, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Color(0xFF0B5A24), offset: Offset(0, 1))])),
-                        ),
-                      ),
-                    ),
-                    if (extra > 0)
+                    child: Stack(children: [
+                      Positioned(left: 14 * u, right: 14 * u, top: (10 - 6 * p) * u, height: 182 * u, child: Image.asset(arteCofre(e.raridade), fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
                       Positioned(
-                        right: -5,
-                        top: -6,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                          decoration: BoxDecoration(color: const Color(0xFFFF3B55), borderRadius: BorderRadius.circular(99), border: Border.all(color: Colors.white, width: 1.3)),
-                          child: Text('+$extra', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: Colors.white)),
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        height: 66 * u,
+                        child: Padding(
+                          key: e.diario && e.pronto ? const Key('cofre_gratis') : null,
+                          padding: EdgeInsets.fromLTRB(10 * u, 0, 10 * u, 12 * u),
+                          child: Center(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(e.texto, style: barlow((e.pronto ? 42.4 : 46) * u, forte: true, cor: e.pronto ? const Color(0xFFFFF1C9) : Colors.white).copyWith(shadows: [Shadow(color: e.pronto ? const Color(0xCC5A3A0C) : const Color(0xB31A2838), offset: Offset(0, 3 * u), blurRadius: 5 * u)])),
+                            ),
+                          ),
                         ),
                       ),
-                  ]),
-          );
-        },
+                    ]),
+                  );
+                },
+              ),
       ),
     );
   }
+}
+
+/// A bandeja azul onde ficam os quatro cofres.
+class _Bandeja extends CustomPainter {
+  _Bandeja(this.u);
+  final double u;
+  @override
+  void paint(Canvas c, Size s) {
+    final a = Offset.zero & s;
+    RRect r(double d) => RRect.fromRectAndRadius(a.deflate(d * u), Radius.circular((44 - d) * u));
+    c.drawRRect(r(0).shift(Offset(0, 8 * u)), Paint()
+      ..color = const Color(0x99050B16)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, 14 * u));
+    c.drawRRect(r(0), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFD9B670), Color(0xFF9E7B40)]).createShader(a));
+    c.drawRRect(r(5), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1B3049), Color(0xFF1A2B45)]).createShader(a));
+  }
+
+  @override
+  bool shouldRepaint(_Bandeja o) => o.u != u;
+}
+
+/// Lugar de cofre ainda vazio: contorno tracejado.
+class _Tracejado extends CustomPainter {
+  _Tracejado(this.u);
+  final double u;
+  @override
+  void paint(Canvas c, Size s) {
+    final r = RRect.fromRectAndRadius((Offset.zero & s).deflate(3 * u), Radius.circular(24 * u));
+    c.drawRRect(r, Paint()..color = const Color(0x59101E33));
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4 * u
+      ..color = const Color(0xFF5C7698);
+    for (final m in (Path()..addRRect(r)).computeMetrics()) {
+      final n = (m.length / (30 * u)).round(), passo = m.length / n;
+      for (var i = 0; i < n; i++) {
+        c.drawPath(m.extractPath(i * passo, i * passo + passo * .6), p);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Tracejado o) => o.u != u;
 }
 
 /// Abre um cofre: chama o servidor (o disco gira enquanto espera), mostra a abertura em tela cheia e, quando a porta abre,
@@ -412,8 +412,8 @@ Future<Map<String, dynamic>?> abrirCofre(BuildContext context, Api api, {int? in
   // as Ticker Coins voam até a pílula do topo
   final tc = ganhos.where((p) => p.tipo == TipoPremio.tc).firstOrNull;
   if (tc != null && context.mounted) {
-    final tela = MediaQuery.sizeOf(context), util = tela.width - 2 * Ds.margem - 2 * Ds.e8;
-    final alvo = Offset(Ds.margem + util * 18 / 25 + 2 * Ds.e8 + util * 7 / 50, MediaQuery.paddingOf(context).top + Ds.e8 + Ds.alturaRecurso / 2);
+    final tela = MediaQuery.sizeOf(context), u = escalaArte(tela.width);
+    final alvo = Offset(tela.width / 2 + (1072 - 724.5) * u, MediaQuery.paddingOf(context).top + 70 * u); // a moeda do topo da tela inicial
     moedasVoando(context, n: math.min(12, 4 + tc.valor ~/ 5), para: alvo, de: Offset(tela.width / 2, tela.height * 0.42), rotulo: 'TC');
   }
   return r;

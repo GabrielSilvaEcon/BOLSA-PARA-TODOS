@@ -22,14 +22,14 @@ ULTIMOS_MAX = 10               # últimos resultados online guardados por jogo (
 
 # (id, nome, troféus onde a liga começa, cor, prêmio em TC no fim da temporada)
 DIVISOES = (
-    ("bronze", "Bronze", 0, "#E0803A", 10),
-    ("prata", "Prata", 400, "#C0C7D4", 25),
-    ("ouro", "Ouro", 1000, "#F2B84B", 50),
-    ("platina", "Platina", 1800, "#9FC3E6", 80),
-    ("diamante", "Diamante", 2800, "#35D6E8", 120),
-    ("lenda", "Lenda", 4000, "#FFC93C", 200),
+    ("bronze", "Sardinha", 0, "#E0803A", 10),
+    ("prata", "Atum", 400, "#C0C7D4", 25),
+    ("ouro", "Peixe-Espada", 1000, "#F2B84B", 50),
+    ("platina", "Tubarão", 1800, "#9FC3E6", 80),
+    ("diamante", "Orca", 2800, "#35D6E8", 120),
+    ("lenda", "Baleia", 4000, "#FFC93C", 200),
 )
-LARGURA_LENDA = 1200           # só para converter degraus antigos da Lenda e desenhar a barra (a Lenda não tem teto)
+LARGURA_LENDA = 1200           # só para converter degraus antigos da última liga e desenhar a barra (a última não tem teto)
 PISO_RESET = 0
 
 

@@ -61,44 +61,20 @@ class Ds {
       BoxDecoration(color: fundoPilula, borderRadius: BorderRadius.circular(raio), border: Border.all(color: bordaAzul, width: contorno));
 }
 
-/// A grade da tela inicial (e do portal, que usa a mesma posição da arena). Tudo sai da largura e da altura do aparelho,
-/// sem pixels soltos: funciona igual em celular pequeno, grande e tablet.
+/// Onde a arena fica no portal da batalha. Tudo sai da largura e da altura do aparelho: funciona igual em celular pequeno, grande e tablet.
 class DsHome {
-  DsHome._(this.w, this.h, this.topo);
-  final double w, h, topo;
+  DsHome._(this.w, this.h);
+  final double w, h;
 
-  static DsHome de(double w, double h, double topo) => DsHome._(w, h, topo);
+  static DsHome de(double w, double h) => DsHome._(w, h);
 
-  /// largura útil (o tablet não estica os botões além de 720)
+  /// largura útil (o tablet não estica além de 720)
   double get util => math.min(w - 2 * Ds.margem, 720);
-
-  /// fileira de baixo: os três botões com a MESMA altura (Editar Setups, Procurar Adversário, Torneio)
-  /// proporções das artes: 1,26 · 1,96 · 1,08 (largura/altura) + 2 espaços de 8
   double get alturaBaixo => ((util - 2 * Ds.e8) / (1.26 + 1.96 + 1.08) * 0.82).clamp(56.0, 124.0);
-  double get baseBaixo => h - Ds.e8; // borda de baixo da fileira: colada no menu fixo (só um respiro de 8)
-  double get topoBaixo => baseBaixo - alturaBaixo;
-
-  /// fileira dos cofres: 4 espaços quadrados logo acima dos botões
   double get alturaCofres => ((util - 3 * Ds.e8) / 4 * 0.92).clamp(60.0, 92.0);
-  double get topoCofres => topoBaixo - Ds.e16 - alturaCofres;
 
-  /// onde o palco do touro e do urso termina (acima dos cofres)
-  double get topoPalco => topoCofres - Ds.e8;
-
-  /// atalhos laterais (Cenário, Carteira): todos do mesmo tamanho, numa coluna com 12 entre eles
-  double get atalho => (w * 0.19).clamp(60.0, 120.0);
-
-  /// cartão do jogador e botões do canto
-  double get larguraCartao => util * 0.62;
-  double get botaoCanto => math.min(Ds.botaoIcone, (util - larguraCartao - 2 * Ds.e4) / 3);
-
-  /// altura do bloco do topo: pílulas (32) + 8 + linha do cartão
-  double get alturaTopo => Ds.alturaRecurso + Ds.e8 + math.max(larguraCartao / 5.6, botaoCanto + Ds.e8);
-  double get fimTopo => topo + Ds.e8 + alturaTopo;
-
-  /// espaço livre para a arena, entre o topo e a fileira de baixo
-  double get livreIni => fimTopo + Ds.e16;
-  double get livreFim => topoBaixo - Ds.e16;
+  /// onde o palco do touro e do urso termina
+  double get topoPalco => h - alturaBaixo - alturaCofres - 2 * Ds.e8 - Ds.e16;
 }
 
 /// Pílula de recurso (XP, T$, TC): mesma altura, mesmo raio e mesma borda em todo o app.
@@ -416,10 +392,10 @@ Future<T?> abrirMenu<T>(BuildContext ancora, List<DsItemMenu<T>> itens, {double 
   );
 }
 
-/// Altura total do menu de baixo (base + botão Batalha que sobe + barra do sistema). A Home desenha o céu por trás dele
-/// e usa isto para deixar a arena e os botões acima do menu; o portal da batalha usa o mesmo, para a arena não pular.
-double dsAlturaBase(double w) => (w * 0.18).clamp(60.0, 110.0);
+/// Altura total do menu de baixo (com a barra do sistema): 200 dos 1449 de largura da arte. A tela inicial passa por trás dele e usa isto para
+/// deixar os botões acima do menu; o portal da batalha usa o mesmo.
+double dsAlturaBase(double w) => (w.clamp(0.0, 560.0) * 200 / 1449).clamp(48.0, 78.0);
 double dsAlturaMenu(BuildContext context, double w) {
   final sistema = MediaQueryData.fromView(View.of(context)).padding.bottom;
-  return dsAlturaBase(w) * 1.3 + 6 + sistema;
+  return dsAlturaBase(w) + sistema;
 }

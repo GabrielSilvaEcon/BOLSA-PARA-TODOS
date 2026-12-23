@@ -294,7 +294,7 @@ class _RankingTelaState extends State<RankingTela> {
                 ]),
               ),
             const SizedBox(height: 8),
-            Text('Você ganhou +${fim['premio']} TC pela maior divisão alcançada.', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white)),
+            Text('Você ganhou +${fim['premio']} TC pela maior liga alcançada.', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white)),
             const SizedBox(height: 4),
             const Text('Quem passou do Ouro volta metade do caminho até ele. Boa temporada!', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: _lila)),
             const SizedBox(height: 12),
@@ -697,7 +697,7 @@ class _RankingTelaState extends State<RankingTela> {
             if (dv != null && trof) ...[
               Column(mainAxisSize: MainAxisSize.min, children: [
                 Escudo.de(dv, tamanho: _p(92)),
-                Text('${dv['nome']}', style: _tt(30, _corDivisao(dv['nome']))),
+                Text('${dv['nome']}', style: _tt(30, _corDivisao(dv['id']))),
               ]),
               SizedBox(width: _p(26)),
             ],
@@ -739,11 +739,11 @@ class _RankingTelaState extends State<RankingTela> {
     );
   }
 
-  static Color _corDivisao(Object? nome) => switch ('$nome') {
-        'Diamante' || 'Lenda' => const Color(0xFF6CC8FF),
-        'Platina' => const Color(0xFFB9C8E0),
-        'Ouro' => _ouro,
-        'Prata' => const Color(0xFFC9D2E6),
+  static Color _corDivisao(Object? id) => switch ('$id') {
+        'diamante' || 'lenda' => const Color(0xFF6CC8FF),
+        'platina' => const Color(0xFFB9C8E0),
+        'ouro' => _ouro,
+        'prata' => const Color(0xFFC9D2E6),
         _ => const Color(0xFFE08A4A),
       };
 
@@ -868,7 +868,7 @@ class _RankingTelaState extends State<RankingTela> {
         if (trof && dv != null) ...[
           Escudo.de(dv, tamanho: _p(56)),
           SizedBox(width: _p(8)),
-          Text('${dv['nome']}', style: _tt(28, _corDivisao(dv['nome']))),
+          Text('${dv['nome']}', style: _tt(28, _corDivisao(dv['id']))),
           SizedBox(width: _p(22)),
         ],
         Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [

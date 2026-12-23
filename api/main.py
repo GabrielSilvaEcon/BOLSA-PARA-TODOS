@@ -4261,7 +4261,20 @@ def home(q: Quem = Depends(quem)) -> dict:
         sc = TCA.situacao(q.email)["pat"] if WG._participa(q.email) else None
     except Exception:
         sc = None
-    return {"missoes": miss, "cenario": cen, "desafio": dsd, "competicao": comp, "torneio": trn, "amigos": {"pedidos": pedidos}, "saldo_trade": st,
+    try:                                                   # o cartão do Ticker Pass: nível, pontos dentro dele e prêmios esperando
+        import passe_batalha as PS
+        t = PS.tela(_passe_doc(q))
+        passe = {**{k: t[k] for k in ("nivel", "no_nivel", "pontos_nivel")}, "prontos": sum(1 for li in t["linhas"] for k in ("g", "p") if li[k]["pode"])}
+    except Exception:
+        passe = None
+    try:                                                   # o clã na placa do jogador (aqui aparece também o clã fechado: é o dele)
+        import clan_servico as CS
+        m = CS.meu_cla(q.email)
+        c = CS.cla(m["clan_id"]) if m else None
+        cla = {"nome": c["nome"]} if c and c["estado"] == "ativo" else None
+    except Exception:
+        cla = None
+    return {"missoes": miss, "cenario": cen, "passe": passe, "cla": cla, "desafio": dsd, "competicao": comp, "torneio": trn, "amigos": {"pedidos": pedidos}, "saldo_trade": st,
             "saldo_carteira": sc}
 
 

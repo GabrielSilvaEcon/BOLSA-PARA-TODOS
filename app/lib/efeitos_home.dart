@@ -104,34 +104,6 @@ class ParticulasHome extends CustomPainter {
   bool shouldRepaint(ParticulasHome o) => o.arena != arena;
 }
 
-/// Brilho pulsante discreto em volta de um botão (Batalha).
-class BrilhoPulsante extends StatelessWidget {
-  const BrilhoPulsante({super.key, required this.t, required this.cor, required this.child, this.raio = 16});
-  final Animation<double> t;
-  final Color cor;
-  final Widget child;
-  final double raio;
-
-  @override
-  Widget build(BuildContext context) {
-    if (!Efeitos.ligados(context)) return child;
-    return AnimatedBuilder(
-      animation: t,
-      child: child,
-      builder: (_, f) {
-        final k = 0.5 + 0.5 * math.sin(t.value * math.pi * 2 * 5);
-        return DecoratedBox(
-          decoration: ShapeDecoration(
-            shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(raio)),
-            shadows: [BoxShadow(color: cor.withValues(alpha: 0.25 + 0.4 * k), blurRadius: 10 + 14 * k, spreadRadius: 1 + 2 * k)],
-          ),
-          child: f,
-        );
-      },
-    );
-  }
-}
-
 /// Faíscas douradas ocasionais em volta de um botão (Carteira).
 class Faiscas extends StatelessWidget {
   const Faiscas({super.key, required this.t, required this.child});
