@@ -54,9 +54,12 @@ class TextoContorno extends StatelessWidget {
 
 /// Botão redondo do topo (voltar e editar).
 class BotaoRedondo extends StatelessWidget {
-  const BotaoRedondo({super.key, required this.u, required this.icone, required this.rotulo, required this.aoTocar});
+  const BotaoRedondo({super.key, required this.u, required this.icone, required this.rotulo, required this.aoTocar, this.desenho});
   final double u;
   final IconData icone;
+
+  /// Desenho próprio no lugar do ícone.
+  final Widget? desenho;
   final String rotulo;
   final VoidCallback aoTocar;
   @override
@@ -77,7 +80,7 @@ class BotaoRedondo extends StatelessWidget {
               child: ShaderMask(
                 blendMode: BlendMode.srcIn,
                 shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [ouroClaro, Color(0xFFC99A48)]).createShader(r),
-                child: Icon(icone, size: (icone == Icons.chevron_left_rounded ? 86 : 58) * u, color: Colors.white),
+                child: desenho ?? Icon(icone, size: (icone == Icons.chevron_left_rounded ? 86 : 58) * u, color: Colors.white),
               ),
             ),
           ),
@@ -216,8 +219,9 @@ class FundoMedalhao extends CustomPainter {
 
 /// O medalhão dourado (raio 240 na arte) com o arco azul do XP: `pct` de 0 a 1, a partir do topo.
 class Medalhao extends CustomPainter {
-  Medalhao(this.u, this.pct);
+  Medalhao(this.u, this.pct, {this.arco = const [Color(0xFF8CEBFF), Color(0xFF63BFF7), Color(0xFF3C80E6)]});
   final double u, pct;
+  final List<Color> arco;
   @override
   void paint(Canvas c, Size s) {
     final o = s.center(Offset.zero);
@@ -241,7 +245,7 @@ class Medalhao extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..color = const Color(0x6657C8FF)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, 5 * u));
-      c.drawArc(arco, -math.pi / 2, volta, false, p..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF8CEBFF), Color(0xFF63BFF7), Color(0xFF3C80E6)]).createShader(arco));
+      c.drawArc(arco, -math.pi / 2, volta, false, p..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: this.arco).createShader(arco));
     }
     disco(199, const [Color(0xFF8A642A), Color(0xFF8A642A)]);
     disco(197, const [Color(0xFFF7E19A), Color(0xFFE9C876), Color(0xFFBE9148), Color(0xFFE6C46F)]);

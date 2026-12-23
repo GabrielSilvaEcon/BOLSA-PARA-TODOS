@@ -191,11 +191,17 @@ class _PerfilTelaState extends State<PerfilTela> {
     ];
   }
 
+  /// Quanto do nível já foi feito (0 a 1).
+  double _xp(Map d) {
+    final nv = (d['nivel'] as Map?) ?? const {};
+    return nv['maximo'] == true ? 1.0 : ((nv['pct'] as num?) ?? 0).toDouble().clamp(0.0, 1.0);
+  }
+
   // ---- medalhão com o rosto, nome e título: posições da arte (y de 250 a 948)
   Widget _emblema(Map d, double u) {
     const y0 = 250.0, raio = 172.0, k = raio / 240; // o medalhão foi desenhado com raio 240 e aparece com 172
     final nv = (d['nivel'] as Map?) ?? const {};
-    final pct = nv['maximo'] == true ? 1.0 : ((nv['pct'] as num?) ?? 0).toDouble().clamp(0.0, 1.0);
+    final pct = _xp(d);
     final usuario = '${d['usuario'] ?? ''}';
     Widget linha(double y, double h, Widget w) => Positioned(left: 50 * u, right: 50 * u, top: (y - y0 - h / 2) * u, height: h * u, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: w)));
     final p = d['personagem'];
@@ -210,7 +216,7 @@ class _PerfilTelaState extends State<PerfilTela> {
           height: 2 * raio * u,
           child: GestureDetector(
             key: const Key('perfil_avatar'),
-            onTap: () => _abrir(EditorPersonagem(api: widget.api)),
+            onTap: () => _abrir(EditorPersonagem(api: widget.api, xp: pct)),
             child: TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: pct),
               duration: const Duration(milliseconds: 1200),
@@ -577,7 +583,7 @@ class _PerfilTelaState extends State<PerfilTela> {
 
   Widget _conta(double u) {
     final linhas = <(String, String, VoidCallback)>[
-      ('rosto', 'Editar avatar', () => _abrir(EditorPersonagem(api: widget.api))),
+      ('rosto', 'Editar avatar', () => _abrir(EditorPersonagem(api: widget.api, xp: _xp(_d ?? const {})))),
       ('coroa', 'Meu plano', () => _abrir(PlanosTela(api: widget.api))),
       ('cadeado', 'Privacidade', () => _editar(privacidade: true)),
       ('engrenagem', 'Minha conta', () => _abrir(ContaTela(api: widget.api))),

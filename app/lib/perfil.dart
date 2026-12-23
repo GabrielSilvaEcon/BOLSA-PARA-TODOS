@@ -204,7 +204,7 @@ class _EditarPerfilTelaState extends State<EditarPerfilTela> {
           const SizedBox(height: 8),
           Center(
             child: TextButton.icon(
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => EditorPersonagem(api: widget.api))),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => EditorPersonagem(api: widget.api, xp: (((widget.perfil['nivel'] as Map?)?['pct'] as num?) ?? 1).toDouble()))),
               icon: const Icon(Icons.face_retouching_natural_rounded),
               label: const Text('Editar avatar', style: TextStyle(fontWeight: FontWeight.w900)),
             ),
