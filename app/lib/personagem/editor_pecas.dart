@@ -120,8 +120,11 @@ class FundoPalco extends CustomPainter {
 
 /// O disco de ouro atrás do rosto (raio 186), por cima do anel do medalhão.
 class DiscoRosto extends CustomPainter {
-  DiscoRosto(this.v);
+  DiscoRosto(this.v, [this.fundo]);
   final double v;
+
+  /// O fundo escolhido pelo jogador; null = ouro.
+  final List<Color>? fundo;
   @override
   void paint(Canvas c, Size s) {
     final o = s.center(Offset.zero);
@@ -129,11 +132,11 @@ class DiscoRosto extends CustomPainter {
         c.drawCircle(o, r * v, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cores).createShader(Rect.fromCircle(center: o, radius: r * v)));
     disco(194, const [Color(0xFFB07A30), Color(0xFFF3D786)]);
     disco(188, const [Color(0xFF8E6124), Color(0xFFD29B45)]);
-    disco(183, const [Color(0xFFF0CF74), Color(0xFFDDAE50), Color(0xFFB9802F)]);
+    disco(183, fundo ?? const [Color(0xFFF0CF74), Color(0xFFDDAE50), Color(0xFFB9802F)]);
   }
 
   @override
-  bool shouldRepaint(DiscoRosto o) => o.v != v;
+  bool shouldRepaint(DiscoRosto o) => o.v != v || '${o.fundo}' != '$fundo';
 }
 
 /// A seta de desfazer da arte: ponta à esquerda e a volta por baixo.

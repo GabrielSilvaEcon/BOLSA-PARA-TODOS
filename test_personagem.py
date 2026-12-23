@@ -28,7 +28,7 @@ def test_item_pago_so_com_compra(monkeypatch):
 
 
 def test_catalogo_adventurer():
-    assert len(PG.CATALOGO["cabelo"]["pecas"]) == 46 and len(PG.CORES["cor_cabelo"]) == 14
+    assert len(PG.CATALOGO["cabelo"]["pecas"]) == 46 and len(PG.CORES["cor_cabelo"]) == 19
     assert len(PG.CATALOGO["olhos"]["pecas"]) == 24 and len(PG.CATALOGO["boca"]["pecas"]) == 19
 
 
@@ -57,7 +57,7 @@ def test_itens_da_loja_bloqueados_ate_comprar():
         PG.validar({**PG.PADRAO, "chapeu": "coroa"})
     assert PG.validar({**PG.PADRAO, "chapeu": "bandana", "piercing": "piercing"}, {"chapeu:bandana", "piercing:piercing"})["chapeu"] == "bandana"
     cab = next(a for a in PG.catalogo_tela()["abas"] if a["id"] == "chapeu")
-    assert [i["liberado"] for i in cab["itens"]] == [True, False, False, False, False, False]
+    assert [i["liberado"] for i in cab["itens"]] == [True] + [False] * 17
 
 
 def test_itens_avatar_viram_produtos_da_loja():
@@ -85,3 +85,33 @@ def test_bot_tem_personagem_fixo_e_so_com_pecas_gratis():
     assert a == b and PG.normalizar(a) == a
     assert PG.validar(a) == a                                   # sem nada comprado: só peças grátis
     assert len({str(PG.de_bot(f"Bot{i}")) for i in range(20)}) > 15
+
+
+def test_toda_peca_tem_desenho_e_as_novas_batem_com_o_gerador():
+    import os
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools"))
+    import pecas_avatar as A
+    grupos = {"cabelo": "hair", "olhos": "eyes", "sobrancelhas": "eyebrows", "boca": "mouth", "detalhe": "features", "oculos": "glasses", "brinco": "earrings"}
+    d = PG._pecas()
+    for campo, cat in PG.CATALOGO.items():
+        for x in cat["pecas"]:
+            if x["id"] not in ("nenhum", "careca"):
+                assert x["id"] in d.get(grupos.get(campo, ""), {}) or x["id"] in d["loja"], (campo, x["id"])
+    assert all(d["loja"][k] == v for k, v in A.PECAS.items())                      # mudou o desenho: rode tools/pecas_avatar.py
+
+
+def test_app_tem_as_mesmas_cores_do_servidor():
+    import re
+    t = open("app/lib/personagem/personagem.dart", encoding="utf-8").read()
+    for i, _, h in PG.CORES_CABELO + PG.PELES + [f for f in PG.FUNDOS if f[0] != "auto"]:
+        assert re.search(rf"'{i}': '{h[1:].lower()}'", t), i
+
+
+def test_fundo_do_circulo():
+    assert all(not PG._ids("fundo")[i]["preco_tc"] for i in PG._ids("fundo"))      # todos grátis
+    assert PG.fundo_de(PG.PADRAO) is None and PG.fundo_de({**PG.PADRAO, "pele": "pele8"}) == "#7CC8F5"      # pele escura não some no fundo escuro
+    assert PG.fundo_de({**PG.PADRAO, "pele": "pele8", "fundo": "noite"}) == "#1C3A66"                       # a escolha da pessoa vale
+    assert PG.normalizar({"pele": "pele2"})["fundo"] == "auto" and PG.normalizar({"pele": "pele2"})["barba"] == "nenhum"   # avatar antigo
+    assert 'fill="#1C3A66"' in PG.svg({**PG.PADRAO, "fundo": "noite"}) and "<rect x=\"50\"" not in PG.svg(PG.PADRAO)
+    assert 'barba' in PG.CAMPOS and PG._pecas()["loja"]["barba_fino"].split("{{")[0] in PG.svg({**PG.PADRAO, "barba": "barba_fino"})

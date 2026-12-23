@@ -100,6 +100,21 @@ void main() {
     expect(api.corpos.last!['personagem'], {...personagemPadrao, 'boca': 'variant05'});
   });
 
+  test('fundo do círculo: automático clareia nas peles escuras e a escolha da pessoa vale', () {
+    expect(fundoDe(personagemPadrao), isNull);
+    expect(fundoDe(personagemDe({'pele': 'pele8'}))![1], const Color(0xFF7CC8F5));
+    expect(fundoDe(personagemDe({'pele': 'pele8', 'fundo': 'noite'}))![1], const Color(0xFF1C3A66));
+  });
+
+  test('barba, óculos e brincos desenhados para o jogo entram no rosto', () {
+    final p = PecasPersonagem.prontas!;
+    final svg = svgPersonagem(personagemDe({'barba': 'barba_fino', 'oculos': 'oc_pixel', 'brinco': 'br_raio', 'detalhe': 'det_suor'}), p);
+    for (final id in ['oc_pixel', 'br_raio', 'det_suor']) {
+      expect(svg, contains(p['loja']![id]!));
+    }
+    expect(svg.indexOf(p['loja']!['barba_fino']!.split('{{').first), inInclusiveRange(1, svg.indexOf(p['loja']!['oc_pixel']!)));
+  });
+
   testWidgets('portão: conta nova vai ao editor; conta antiga segue direto', (t) async {
     final nova = ApiFalsa({'GET /perfil/personagem': (_) => {'catalogo': catalogo(), 'personagem': null, 'obrigatorio': true}});
     await montar(t, PortaoPersonagem(api: nova, child: const Text('JOGO')));

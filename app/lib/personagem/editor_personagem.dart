@@ -16,8 +16,10 @@ typedef _Aba = ({String id, String nome, String? cor, List<String> pecas});
 const List<_Aba> _abasTela = [
   (id: 'cabelo', nome: 'CABELO', cor: 'cor_cabelo', pecas: ['cabelo']),
   (id: 'pele', nome: 'PELE', cor: 'pele', pecas: ['detalhe']),
+  (id: 'fundo', nome: 'FUNDO', cor: null, pecas: ['fundo']),
   (id: 'olhos', nome: 'OLHOS', cor: null, pecas: ['olhos']),
   (id: 'boca', nome: 'BOCA', cor: null, pecas: ['boca']),
+  (id: 'barba', nome: 'BARBA', cor: null, pecas: ['barba']),
   (id: 'oculos', nome: 'ÓCULOS', cor: null, pecas: ['oculos']),
   (id: 'acessorios', nome: 'ACESSÓRIOS', cor: null, pecas: ['chapeu', 'brinco', 'piercing']),
   (id: 'sobrancelhas', nome: 'SOBRANCELHAS', cor: null, pecas: ['sobrancelhas']),
@@ -139,6 +141,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
   void _sortear() {
     final r = Random(), novo = {..._cfg};
     _itens.forEach((campo, itens) {
+      if (campo == 'fundo') return; // o fundo é escolha de quem olha, não sorteia
       final livres = [for (final i in itens) if (_livre(i)) '${i['id']}'];
       if (livres.isEmpty || !novo.containsKey(campo)) return;
       novo[campo] = livres.contains('nenhum') && r.nextDouble() < .6 ? 'nenhum' : livres[r.nextInt(livres.length)];
@@ -225,7 +228,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
                 tween: Tween(begin: 0, end: widget.xp.clamp(0.0, 1.0)),
                 duration: const Duration(milliseconds: 1100),
                 curve: Curves.easeOutCubic,
-                builder: (_, x, rosto) => CustomPaint(painter: Medalhao(257 / 240 * v, x, arco: const [Color(0xFF7ADDFF), Color(0xFF43B2FB), Color(0xFF2A7BEF)]), child: CustomPaint(painter: DiscoRosto(v), child: rosto)),
+                builder: (_, x, rosto) => CustomPaint(painter: Medalhao(257 / 240 * v, x, arco: const [Color(0xFF7ADDFF), Color(0xFF43B2FB), Color(0xFF2A7BEF)]), child: CustomPaint(painter: DiscoRosto(v, fundoDe(_cfg)), child: rosto)),
                 child: Center(
                   child: ClipOval(
                     child: SizedBox.square(
@@ -262,6 +265,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
           padding: EdgeInsets.symmetric(horizontal: 43 * u, vertical: 23 * u),
           children: [
             for (final a in _abasTela)
+              if (_itens.isEmpty || a.pecas.any((c) => (_itens[c] ?? const []).isNotEmpty) || _itens[a.cor] != null) // servidor antigo pode não ter a categoria
               Padding(
                 padding: EdgeInsets.only(right: 19 * u),
                 child: Builder(builder: (cx) => BotaoCategoria(key: ValueKey('aba_${a.id}'), id: a.id, nome: a.nome, u: u, escolhida: a.id == _aba, pele: Color(int.parse('FF${coresPele[_cfg['pele']] ?? coresPele['pele3']}', radix: 16)), aoTocar: () {
@@ -351,6 +355,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
     final id = '${it['id']}';
     // cabelo comprido ocupa mais altura: um pouco menor, para não cobrir o nome
     final chapeu = campo == 'chapeu', t = (chapeu ? 192 : campo == 'cabelo' && id.startsWith('long') ? 202 : 223) * u;
+    final cfg = {..._cfg, campo: id}, fundo = fundoDe(cfg) ?? (campo == 'fundo' ? const [Color(0xFFF0CF74), Color(0xFFDDAE50), Color(0xFFB9802F)] : null);
     return CartaoOpcao(
       key: ValueKey('opcao_${campo}_$id'),
       u: u,
@@ -359,7 +364,15 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
       escolhido: _cfg[campo] == id,
       desce: chapeu ? 27 * u : 0, // a etiqueta de preço não pode cobrir a coroa
       aoTocar: () => _livre(it) ? _escolher(campo, id) : _bloqueado(it),
-      child: PersonagemFigura(cfg: {..._cfg, campo: id}, tamanho: t),
+      child: Stack(alignment: Alignment.topCenter, clipBehavior: Clip.none, children: [
+        // o fundo escolhido também aparece aqui: sem ele, pele escura some no cartão azul
+        if (fundo != null)
+          Positioned(
+            top: (chapeu ? -12 : 14) * u,
+            child: Container(width: 166 * u, height: 166 * u, decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: fundo))),
+          ),
+        PersonagemFigura(cfg: cfg, tamanho: t),
+      ]),
     );
   }
 
