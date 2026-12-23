@@ -74,8 +74,6 @@ void main() {
         'GET /clas/ranking/temporada': (_) => {'temporada': '2026-03', 'itens': []},
         'GET /clas/c1/solicitacoes': (_) => {'itens': []},
         'GET /clas/c1/moderacao': (_) => {'itens': []},
-        'GET /clas/c1/votacoes': (_) => {'itens': []},
-        'GET /clas/c1/sucessao': (_) => {'aberta': null},
         'GET /clas': (_) => {'itens': [], 'tem_mais': false},
       });
       await montar(t, ClaInicio(api: api), tela: const Size(390, 1300));
@@ -98,7 +96,7 @@ void main() {
         expect(find.byType(tipo), findsOneWidget, reason: aba);
       }
       // menu ⚙ do líder
-      for (final (item, titulo) in [('Votações', 'Votações e liderança'), ('Recrutamento', 'Recrutamento'), ('Moderação', 'Moderação'), ('Editar clã', 'Editar clã'), ('Aviso para o clã', 'Aviso para o clã')]) {
+      for (final (item, titulo) in [('Recrutamento', 'Recrutamento'), ('Moderação', 'Moderação'), ('Editar clã', 'Editar clã'), ('Aviso para o clã', 'Aviso para o clã')]) {
         await t.tap(find.byTooltip('Gestão do clã'));
         await t.pumpAndSettle(const Duration(milliseconds: 100));
         await t.tap(find.text(item));

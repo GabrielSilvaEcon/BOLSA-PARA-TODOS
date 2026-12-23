@@ -157,15 +157,15 @@ class _ClaInicioState extends State<ClaInicio> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFB08B4E), width: 1.5)),
       padding: EdgeInsets.zero,
       onSelected: (v) => switch (v) {
-        'votacoes' => _abrir(ClaVotacoes(api: _c, clanId: id, eu: _d?['eu'] as String? ?? '', nomes: _porEmail(cla, 'nome'))),
+        'cargos' => showDialog<void>(context: context, builder: (_) => const CargosCla()),
         'recrutamento' => _abrir(ClaRecrutamento(api: _c, clanId: id, cargo: cargo!)),
         'moderacao' => _abrir(ClaModeracao(api: _c, clanId: id)),
         'editar' => _abrir(ClaEditar(api: _c, clanId: id)),
         _ => _abrir(EscreverTela(api: widget.api, paraCla: id)),   // aviso: só o líder (chega nas Mensagens de cada membro)
       },
       itemBuilder: (_) => [
-        item('votacoes', Icons.how_to_vote_outlined, 'Votações'),
-        if (gerencia) item('recrutamento', Icons.person_add_alt_1_outlined, 'Recrutamento'),
+        item('cargos', Icons.military_tech_outlined, 'Cargos do clã'),
+        if (podeConvidar(cargo)) item('recrutamento', Icons.person_add_alt_1_outlined, 'Recrutamento'),
         if (gerencia) item('moderacao', Icons.shield_outlined, 'Moderação'),
         if (cargo == 'lider') item('editar', Icons.edit_outlined, 'Editar clã'),
         if (cargo == 'lider') item('aviso', Icons.campaign_outlined, 'Aviso para o clã'),
@@ -294,7 +294,7 @@ class _ClaCriarState extends State<ClaCriar> {
       );
 }
 
-/// 5. Recrutamento: solicitações pendentes, convites e regras de entrada (líder e oficiais).
+/// 5. Recrutamento: solicitações pendentes, convites (o olheiro só convida) e regras de entrada.
 class ClaRecrutamento extends StatefulWidget {
   const ClaRecrutamento({super.key, required this.api, required this.clanId, required this.cargo});
   final ClaApi api;
@@ -313,7 +313,7 @@ class _ClaRecrutamentoState extends State<ClaRecrutamento> {
   @override
   void initState() {
     super.initState();
-    _carregar();
+    if (widget.cargo != 'veterano') _carregar(); // o olheiro só convida: os pedidos são do líder e dos gestores
   }
 
   Future<void> _carregar() async {
@@ -361,6 +361,9 @@ class _ClaRecrutamentoState extends State<ClaRecrutamento> {
             const SizedBox(width: 8),
             FilledButton(onPressed: _convidar, child: const Text('Convidar')),
           ]),
+          if (widget.cargo == 'veterano')
+            const Padding(padding: EdgeInsets.only(top: 14), child: Text('O convite aparece para o jogador na tela Clãs. Quem aceita entra direto.', style: TextStyle(color: ClaCores.texto2)))
+          else ...[
           const ClaTitulo('Solicitações para entrar'),
           if (_carregando)
             const Center(child: CircularProgressIndicator(color: ClaCores.ouro))
@@ -381,116 +384,9 @@ class _ClaRecrutamentoState extends State<ClaRecrutamento> {
                 ),
               ),
           const Padding(padding: EdgeInsets.only(top: 8), child: Text('Quem é aceito ainda precisa tocar em Entrar para concluir a entrada.', style: TextStyle(color: ClaCores.texto2, fontSize: 12))),
+          ],
         ]),
       );
-}
-
-/// Votações de expulsão e de liderança (sucessão).
-class ClaVotacoes extends StatefulWidget {
-  const ClaVotacoes({super.key, required this.api, required this.clanId, required this.eu, required this.nomes});
-  final ClaApi api;
-  final String clanId;
-  final String eu;
-  final Map<String, String> nomes;
-  @override
-  State<ClaVotacoes> createState() => _ClaVotacoesState();
-}
-
-class _ClaVotacoesState extends State<ClaVotacoes> {
-  List<Map<String, dynamic>> _v = [];
-  Map<String, dynamic>? _suc;
-  bool _carregando = true;
-  String? _erro;
-
-  @override
-  void initState() {
-    super.initState();
-    _carregar();
-  }
-
-  Future<void> _carregar() async {
-    try {
-      final v = await widget.api.votacoes(widget.clanId);
-      final s = await widget.api.sucessao(widget.clanId);
-      if (mounted) setState(() {
-        _v = (v['itens'] as List).cast<Map<String, dynamic>>();
-        _suc = s['aberta'] as Map<String, dynamic>?;
-        _carregando = false;
-        _erro = null;
-      });
-    } catch (e) {
-      if (mounted) setState(() {
-        _carregando = false;
-        _erro = e.toString();
-      });
-    }
-  }
-
-  Future<void> _fazer(Future<Map<String, dynamic>> Function() f) async {
-    try {
-      await f();
-      await _carregar();
-    } catch (e) {
-      if (mounted) aviso(context, e.toString(), erro: true);
-    }
-  }
-
-  String _n(String e) => widget.nomes[e] ?? e.split('@').first;
-
-  @override
-  Widget build(BuildContext context) => ClaTela(
-        titulo: 'Votações e liderança',
-        child: ClaEstado(
-          carregando: _carregando,
-          erro: _erro,
-          aoTentar: _carregar,
-          child: ListView(padding: const EdgeInsets.all(14), children: [
-            if (_suc != null) ...[
-              const ClaTitulo('Liderança em votação'),
-              ClaPainel(
-                destaque: true,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('O líder está inativo há ${_suc!['inativo_dias']} dias. Escolha o próximo líder até ${dataBr(_suc!['encerra_em'] as String?)}.'),
-                  const SizedBox(height: 8),
-                  for (final c in (_suc!['candidatos'] as List).cast<String>()) ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text(_n(c)), trailing: FilledButton(onPressed: () => _fazer(() => widget.api.votarSucessao(widget.clanId, _suc!['id'] as String, c)), child: const Text('Votar'))),
-                ]),
-              ),
-            ],
-            const ClaTitulo('Votações de expulsão'),
-            if (_v.isEmpty) const Text('Nenhuma votação.', style: TextStyle(color: ClaCores.texto2)),
-            for (final v in _v)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: ClaPainel(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [Expanded(child: Text(_n(v['alvo_email'] as String), style: const TextStyle(fontWeight: FontWeight.w800))), ClaChip(_estadoVoto(v['estado'] as String))]),
-                    const SizedBox(height: 4),
-                    Text(v['motivo'] as String, style: const TextStyle(color: ClaCores.texto2)),
-                    Text('Defesa até ${dataBr(v['defesa_ate'] as String?)} · encerra ${dataBr(v['encerra_em'] as String?)}', style: const TextStyle(color: ClaCores.texto2, fontSize: 11)),
-                    if ((v['defesa_texto'] as String? ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('Defesa: ${v['defesa_texto']}', style: const TextStyle(fontStyle: FontStyle.italic))),
-                    if (v['estado'] == 'votando' || v['estado'] == 'defesa')
-                      Wrap(alignment: WrapAlignment.end, spacing: 8, children: [
-                        if (v['alvo_email'] != widget.eu) ...[
-                          TextButton(onPressed: () => _fazer(() => widget.api.votarExpulsao(widget.clanId, v['id'] as String, 'nao')), child: const Text('Não expulsar')),
-                          FilledButton(onPressed: () => _fazer(() => widget.api.votarExpulsao(widget.clanId, v['id'] as String, 'sim')), child: const Text('Expulsar')),
-                        ] else
-                          TextButton(
-                            onPressed: () async {
-                              final t = TextEditingController();
-                              final ok = await showDialog<bool>(context: context, builder: (c) => ClaTema(child: AlertDialog(backgroundColor: ClaCores.painel, title: const Text('Sua defesa'), content: TextField(controller: t, maxLines: 4, maxLength: 500), actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Enviar'))])));
-                              if (ok == true) _fazer(() => widget.api.defesa(widget.clanId, v['id'] as String, t.text));
-                            },
-                            child: const Text('Enviar defesa'),
-                          ),
-                      ]),
-                  ]),
-                ),
-              ),
-          ]),
-        ),
-      );
-
-  String _estadoVoto(String e) => {'defesa': 'EM DEFESA', 'votando': 'VOTANDO', 'aprovada': 'APROVADA', 'rejeitada': 'REJEITADA', 'sem_quorum': 'SEM QUÓRUM', 'cancelada': 'CANCELADA'}[e] ?? e;
 }
 
 /// Mensagens privadas: escolhe um membro e abre a conversa (o chat privado é o mesmo componente, com o par).

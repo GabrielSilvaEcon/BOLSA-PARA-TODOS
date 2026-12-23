@@ -1,4 +1,4 @@
-"""Clãs · serviço: criação com taxa e depósito, entrada só com depósito conciliado, cargos, liderança, saída, expulsão por votação, lotação concorrente e recuperação."""
+"""Clãs · serviço: criação com taxa e depósito, entrada só com depósito conciliado, cargos, liderança, saída, expulsão, lotação concorrente e recuperação."""
 import sqlite3
 import threading
 from datetime import datetime, timedelta, timezone
@@ -226,85 +226,57 @@ def test_ultimo_membro_que_sai_encerra_o_cla_e_libera_nome(db):
 
 def test_lider_nao_apaga_o_cla_com_gente_dentro_nem_toca_em_saldos(db):
     cid = fundar(); entrar(cid, "u01@x")
-    assert not hasattr(S, "dissolver") and not hasattr(S, "confiscar") and not hasattr(S, "expulsar")
+    assert not hasattr(S, "dissolver") and not hasattr(S, "confiscar")
     d = S.detalhe(cid, "u00@x", T0)
     texto = str(d).lower()
     assert "capital" not in texto and "disponivel" not in texto and "saldo" not in texto           # nem o líder vê saldos
 
 
-# ------------------------------------------------------------------ expulsão por votação
-def montar_cla(n=6):
+# ------------------------------------------------------------------ expulsão (decisão do líder, na hora)
+def test_so_o_lider_expulsa_e_nunca_a_si_mesmo(db):
     cid = fundar()
-    for i in range(1, n):
-        entrar(cid, U[i], T0)
-    return cid
+    for i in (1, 2, 3):
+        entrar(cid, U[i])
+    S.definir_cargo(cid, "u00@x", "u01@x", "oficial", T0)
+    S.definir_cargo(cid, "u00@x", "u02@x", "veterano", T0)
+    for autor in ("u01@x", "u02@x", "u03@x", "u09@x"):
+        with pytest.raises(S.ErroCla, match="permissão"):
+            S.expulsar(cid, autor, "u03@x" if autor != "u03@x" else "u02@x", T0)
+    for alvo in ("u00@x", "u09@x"):                                              # ele mesmo; alguém de fora
+        with pytest.raises(S.ErroCla, match="Não é possível"):
+            S.expulsar(cid, "u00@x", alvo, T0)
+    assert S.cla(cid)["membros"] == 4
+    S.expulsar(cid, "u00@x", "u01@x", T0)                                        # nem o gestor escapa
+    assert not S.membro(cid, "u01@x") and S.cla(cid)["membros"] == 3
+    h = next(x for x in S.historico(cid, "u00@x") if x["tipo"] == "expulso")
+    assert h["email"] == "u01@x" and h["detalhe"]["por"] == "u00@x"
+    assert [n["titulo"] for n in banco._selecionar("notificacoes", {"email": "u01@x"}, ["titulo"])] == ["Você saiu do clã"]
 
 
-def test_expulsao_exige_motivo_permissao_e_nao_mira_o_lider(db):
-    cid = montar_cla(4)
-    with pytest.raises(S.ErroCla, match="permissão"):
-        S.abrir_expulsao(cid, "u01@x", "u02@x", "motivo longo o bastante", T0)
-    with pytest.raises(S.ErroCla, match="motivo"):
-        S.abrir_expulsao(cid, "u00@x", "u02@x", "curto", T0)
-    with pytest.raises(S.ErroCla, match="Não é possível"):
-        S.abrir_expulsao(cid, "u00@x", "u00@x", "motivo longo o bastante", T0)
+def test_expulso_so_volta_com_convite_ou_pedido_aceito(db):
+    cid = fundar(); entrar(cid, "u01@x")
+    ve = lambda: next(x["entrada"] for x in S.listar(email="u01@x")["itens"] if x["id"] == cid)
+    S.expulsar(cid, "u00@x", "u01@x", T0)
+    assert ve() == "pedir" and S.listar(email="u02@x")["itens"][0]["entrada"] == "livre"         # o clã é aberto: só o expulso precisa pedir
+    with pytest.raises(S.ErroCla, match="expulso"):
+        entrar(cid, "u01@x", chave="volta-1")
+    S.solicitar(cid, "u01@x", "", T0)
+    S.decidir_solicitacao(cid, "u00@x", S.solicitacoes(cid, "u00@x")[0]["id"], True, T0)
+    assert ve() == "aprovado"
+    entrar(cid, "u01@x", chave="volta-2")
+    S.expulsar(cid, "u00@x", "u01@x", T0 + DIA)
+    assert ve() == "pedir"                                                       # o pedido aceito antes não serve de novo
+    agora = datetime.now(timezone.utc)
+    S.convidar(cid, "u00@x", "u01@x", agora)
+    assert ve() == "convite" and entrar(cid, "u01@x", agora, "volta-3")["cargo"] == "membro"
+    S.sair(cid, "u01@x", agora)
+    assert ve() == "livre"                                                       # saiu por vontade própria: volta quando quiser
 
 
-def test_expulsao_aprovada_tira_o_membro_e_registra(db):
-    cid = montar_cla(6)
-    depois = T0 + 8 * DIA                                                        # todos com mais de 7 dias
-    v = S.abrir_expulsao(cid, "u00@x", "u05@x", "Violou as regras do clã repetidamente", depois)["votacao_id"]
-    with pytest.raises(S.ErroCla, match="defesa"):
-        S.votar(cid, "u01@x", v, "sim", depois + timedelta(hours=1))             # ainda na janela de defesa
-    S.defender(cid, "u05@x", v, "Foi um mal-entendido", depois + timedelta(hours=2))
-    abre = depois + timedelta(hours=25)
-    for e, voto in (("u00@x", "sim"), ("u01@x", "sim"), ("u02@x", "sim"), ("u03@x", "nao")):
-        S.votar(cid, e, v, voto, abre)
-    with pytest.raises(S.ErroCla, match="já votou"):
-        S.votar(cid, "u00@x", v, "nao", abre)
-    with pytest.raises(S.ErroCla, match="não pode votar"):
-        S.votar(cid, "u05@x", v, "nao", abre)                                    # o acusado não vota
-    assert S.apurar(cid, v, abre)["estado"] == "votando"                         # prazo ainda aberto e faltam votos
-    r = S.apurar(cid, v, depois + timedelta(hours=80))
-    assert r["estado"] == "aprovada" and (r["sim"], r["nao"]) == (3, 1)          # 3 de 4 válidos = 75% ≥ 2/3 ; 4 de 5 elegíveis votaram
-    assert not S.membro(cid, "u05@x")
-    assert S.apurar(cid, v, depois + timedelta(hours=90))["ja_encerrada"] is True
-    assert "expulso" in [h["tipo"] for h in S.historico(cid, "u00@x")]
-
-
-def test_expulsao_sem_quorum_ou_sem_dois_tercos_nao_expulsa(db):
-    cid = montar_cla(6)
-    depois = T0 + 8 * DIA
-    v = S.abrir_expulsao(cid, "u00@x", "u05@x", "Motivo suficientemente longo aqui", depois)["votacao_id"]
-    S.votar(cid, "u00@x", v, "sim", depois + timedelta(hours=25))               # 1 de 5 elegíveis: abaixo de 50%
-    assert S.apurar(cid, v, depois + timedelta(hours=80))["estado"] == "sem_quorum" and S.membro(cid, "u05@x")
-    with pytest.raises(S.ErroCla, match="mesmo motivo|motivo nos últimos|Já houve"):
-        S.abrir_expulsao(cid, "u00@x", "u05@x", "Motivo   suficientemente LONGO aqui", depois + 5 * DIA)       # 30 dias sem repetir o motivo
-    v2 = S.abrir_expulsao(cid, "u00@x", "u05@x", "Outro motivo diferente e longo", depois + 5 * DIA)["votacao_id"]
-    t = depois + 5 * DIA + timedelta(hours=25)
-    for e, voto in (("u00@x", "sim"), ("u01@x", "sim"), ("u02@x", "nao"), ("u03@x", "nao")):
-        S.votar(cid, e, v2, voto, t)
-    assert S.apurar(cid, v2, depois + 9 * DIA)["estado"] == "rejeitada" and S.membro(cid, "u05@x")             # 50% < 2/3
-
-
-def test_so_vota_quem_tem_7_dias_de_clan(db):
-    cid = montar_cla(4)
-    agora = T0 + 8 * DIA
-    entrar(cid, "u10@x", agora - DIA, "novo")                            # entrou há 1 dia
-    v = S.abrir_expulsao(cid, "u00@x", "u03@x", "Motivo suficientemente longo aqui", agora)["votacao_id"]
-    with pytest.raises(S.ErroCla, match="7 dias"):
-        S.votar(cid, "u10@x", v, "sim", agora + timedelta(hours=25))
-
-
-def test_apuracao_simultanea_expulsa_uma_vez(db):
-    cid = montar_cla(5)
-    depois = T0 + 8 * DIA
-    v = S.abrir_expulsao(cid, "u00@x", "u04@x", "Motivo suficientemente longo aqui", depois)["votacao_id"]
-    for e in ("u00@x", "u01@x", "u02@x", "u03@x"):
-        S.votar(cid, e, v, "sim", depois + timedelta(hours=25))
-    ok, erros = paralelo(6, lambda i: S.apurar(cid, v, depois + timedelta(hours=80)))
-    assert not erros and S.cla(cid)["membros"] == 4
-    assert not S.membro(cid, "u04@x")
+def test_expulsao_repetida_ao_mesmo_tempo_devolve_uma_vaga_so(db):
+    cid = fundar(); entrar(cid, "u01@x"); entrar(cid, "u02@x")
+    ok, erros = paralelo(6, lambda i: S.expulsar(cid, "u00@x", "u02@x", T0))
+    assert len(ok) == 1 and all(isinstance(e, S.ErroCla) for e in erros) and S.cla(cid)["membros"] == 2
 
 
 # ------------------------------------------------------------------ lista, ranking, presença, progressão

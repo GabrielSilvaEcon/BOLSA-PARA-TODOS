@@ -340,7 +340,7 @@ class _Fala extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (meu) return Padding(padding: EdgeInsets.symmetric(vertical: 18.5 * u), child: Align(alignment: Alignment.centerRight, child: child));
-    final etiqueta = cargo == 'lider' || cargo == 'oficial' ? cargosNome[cargo]!.toUpperCase() : null;
+    final etiqueta = cargo == 'membro' ? null : cargosNome[cargo]?.toUpperCase();
     return Padding(
       padding: EdgeInsets.symmetric(vertical: 18.5 * u),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -386,7 +386,7 @@ class _Balao extends StatelessWidget {
   }
 }
 
-/// Mural: fixadas primeiro e depois as mais recentes (paginado). Líder e oficiais publicam, fixam e removem.
+/// Mural: fixadas primeiro e depois as mais recentes (paginado). Líder e gestores publicam, fixam e removem.
 class ClaMural extends StatefulWidget {
   const ClaMural({super.key, required this.api, required this.clanId, required this.pode});
   final ClaApi api;
@@ -547,7 +547,7 @@ class _ClaMuralState extends State<ClaMural> {
   }
 }
 
-/// Moderação (líder e oficiais): fila de denúncias com só o trecho denunciado.
+/// Moderação (líder e gestores): fila de denúncias com só o trecho denunciado.
 class ClaModeracao extends StatefulWidget {
   const ClaModeracao({super.key, required this.api, required this.clanId});
   final ClaApi api;

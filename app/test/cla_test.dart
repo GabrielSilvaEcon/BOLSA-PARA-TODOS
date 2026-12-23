@@ -207,22 +207,6 @@ void main() {
       expect(api.corpos[i], {'decisao': 'silenciar', 'horas': 24});
       expect(find.text('Nenhuma denúncia aberta.'), findsOneWidget);
     });
-
-    testWidgets('votações: sucessão de liderança e expulsão com votos', (t) async {
-      final api = ApiFalsa({
-        'GET /clas/c1/votacoes': (_) => {'itens': [{'id': 'v1', 'alvo_email': 'caio@x', 'motivo': 'Abuso no chat', 'estado': 'votando', 'defesa_ate': '2026-03-03T10:00:00.000Z', 'encerra_em': '2026-03-05T10:00:00.000Z', 'elegiveis': 3, 'sim': 0, 'nao': 0, 'defesa_texto': 'Foi sem querer'}]},
-        'GET /clas/c1/sucessao': (_) => {'aberta': {'id': 's1', 'candidatos': ['bia@x', 'caio@x'], 'encerra_em': '2026-03-05T10:00:00.000Z', 'inativo_dias': 31}},
-        'POST /clas/c1/expulsao/v1/votar': (b) => {'ok': true, 'estado': 'votando'},
-      });
-      await montar(t, ClaVotacoes(api: ClaApi(api), clanId: 'c1', eu: 'ana@x', nomes: const {'bia@x': 'Bia', 'caio@x': 'Caio'}));
-      await t.pump(const Duration(milliseconds: 200));
-      expect(find.textContaining('inativo há 31 dias'), findsOneWidget);
-      expect(find.text('Defesa: Foi sem querer'), findsOneWidget);
-      await t.tap(find.text('Expulsar'));
-      await t.pump(const Duration(milliseconds: 200));
-      final i = api.chamadas.indexOf('POST /clas/c1/expulsao/v1/votar');
-      expect(api.corpos[i], {'voto': 'sim'});
-    });
   });
 
   group('chat', () {
@@ -615,7 +599,7 @@ void main() {
       expect(t.getTopRight(find.text('fechado')).dx, greaterThan(340));
       expect(t.getTopLeft(find.text('bora guerra sábado?')).dx, lessThan(100));
       expect(find.text('bia'), findsOneWidget);
-      expect(find.text('OFICIAL'), findsOneWidget);
+      expect(find.text('GESTOR'), findsOneWidget);
       expect(find.text('ana'), findsNothing);
     });
 
@@ -661,16 +645,17 @@ void main() {
       expect(api.quantas('GET /clas/c1/chat'), greaterThan(antes));
     });
 
-    testWidgets('⚙: gestão só para líder/oficial; Votações para todos', (t) async {
+    testWidgets('⚙: cada cargo vê só o que pode fazer; os cargos do clã, todos veem', (t) async {
       const gestao = ['Recrutamento', 'Moderação', 'Editar clã', 'Aviso para o clã'];
-      for (final cargo in ['lider', 'membro']) {
+      for (final (cargo, pode) in [('lider', gestao), ('oficial', ['Recrutamento', 'Moderação']), ('veterano', ['Recrutamento']), ('membro', <String>[])]) {
         await montar(t, ClaInicio(api: servidor(cargo: cargo)), tela: const Size(390, 900));
         await t.pump(const Duration(milliseconds: 200));
         await t.tap(find.byTooltip('Gestão do clã'));
         await t.pumpAndSettle();
-        expect(find.text('Votações'), findsOneWidget);
+        expect(find.text('Cargos do clã'), findsOneWidget);
+        expect(find.text('Votações'), findsNothing);
         for (final item in gestao) {
-          expect(find.text(item), cargo == 'lider' ? findsOneWidget : findsNothing, reason: '$cargo: $item');
+          expect(find.text(item), pode.contains(item) ? findsOneWidget : findsNothing, reason: '$cargo: $item');
         }
         await t.tapAt(const Offset(10, 880));   // fecha o menu
         await t.pumpAndSettle();
@@ -706,7 +691,7 @@ void main() {
           'GET /clas/c1/guerra-viva': (_) => {'guerra': {'estado': 'encerrada', 'agora': '2026-03-04T12:00:00.000Z', 'fim': '2026-03-03T03:00:00.000Z'}},
         });
 
-    testWidgets('oficial vê o ⚙, mas sem "Aviso para o clã"', (t) async {
+    testWidgets('gestor vê o ⚙, mas sem "Aviso para o clã"', (t) async {
       await montar(t, ClaInicio(api: servidor('oficial')), tela: const Size(390, 900));
       await t.pump(const Duration(milliseconds: 200));
       await t.tap(find.byTooltip('Gestão do clã'));

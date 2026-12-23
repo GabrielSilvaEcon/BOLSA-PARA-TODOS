@@ -383,7 +383,7 @@ class _FichaClaState extends State<FichaCla> {
       'membro' => (null, null),
       'lotado' => ('Este clã está cheio. Tente de novo quando alguém sair.', BotaoGuerra('CLÃ LOTADO', alt: 116 * u, tam: 42 * u, cor: CorBotao.cinza, aoTocar: null)),
       'pendente' => ('Pedido enviado. Quando for aprovado, volte aqui para entrar.', BotaoGuerra('AGUARDANDO', alt: 116 * u, tam: 42 * u, cor: CorBotao.cinza, aoTocar: null)),
-      'pedir' => ('Este clã escolhe quem entra: o líder ou um oficial aprova o pedido.', BotaoGuerra('PEDIR PARA ENTRAR', key: const Key('fc_pedir'), alt: 116 * u, tam: 42 * u, cor: CorBotao.vivo, ocupado: _ocupado, aoTocar: _ocupado ? null : () => _fazer(() => widget.api.solicitar(id, ''), 'pedido'))),
+      'pedir' => ('Este clã escolhe quem entra: o líder ou um gestor aprova o pedido.', BotaoGuerra('PEDIR PARA ENTRAR', key: const Key('fc_pedir'), alt: 116 * u, tam: 42 * u, cor: CorBotao.vivo, ocupado: _ocupado, aoTocar: _ocupado ? null : () => _fazer(() => widget.api.solicitar(id, ''), 'pedido'))),
       _ => (entrada == 'aprovado' ? 'Seu pedido foi aprovado!' : (entrada == 'convite' ? 'Você foi convidado para este clã.' : null), BotaoGuerra('ENTRAR NO CLÃ', key: const Key('fc_entrar'), alt: 116 * u, tam: 42 * u, cor: CorBotao.verde, ocupado: _ocupado, aoTocar: _ocupado ? null : () => _fazer(() => widget.api.entrar(id, _chave), 'entrou'))),
     };
     return Dialog(

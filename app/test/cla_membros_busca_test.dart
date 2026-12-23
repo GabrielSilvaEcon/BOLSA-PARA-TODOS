@@ -33,47 +33,67 @@ void main() {
       expect(find.text('LÍDER'), findsOneWidget);
       expect(find.text('Caçamos juntos'), findsOneWidget);
       expect(find.text('2 online'), findsOneWidget);
-      // oficial: três pontinhos em todos, menos no líder e nele mesmo
-      expect(find.byKey(const ValueKey('mb_menu_ana@x')), findsNothing);
-      expect(find.byKey(const ValueKey('mb_menu_bia@x')), findsNothing);
-      await t.tap(find.byKey(const ValueKey('mb_menu_zeca@x')));
+      expect([for (final c in ['GESTOR', 'OLHEIRO', 'Membro']) find.text(c).evaluate().length], [1, 1, 2]);
+    });
+
+    testWidgets('só o líder tem os três pontinhos; quem pode convidar vê CONVIDAR; o membro vê os CARGOS', (t) async {
+      for (final (cargo, eu) in [('oficial', 'bia@x'), ('veterano', 'bia@x'), ('membro', 'caio@x')]) {
+        await abrir(t, ApiFalsa({}), cargo: cargo, eu: eu);
+        expect(find.byType(PopupMenuButton<String>), findsNothing, reason: cargo);
+        expect(find.byKey(const Key('mb_convidar')), cargo == 'membro' ? findsNothing : findsOneWidget, reason: cargo);
+      }
+      await t.tap(find.byKey(const Key('mb_cargos')));
       await passo(t);
-      expect(find.text('Abrir votação de expulsão'), findsOneWidget);
-      expect(find.text('Tornar oficial'), findsNothing);        // cargos são só com o líder
+      for (final nome in ['LÍDER', 'GESTOR', 'OLHEIRO']) {
+        expect(find.descendant(of: find.byType(CargosCla), matching: find.text(nome)), findsOneWidget);
+      }
+      await t.tap(find.text('ENTENDI'));
+      await passo(t);
+      expect(find.byType(CargosCla), findsNothing);
     });
 
-    testWidgets('membro comum não vê os três pontinhos', (t) async {
-      await abrir(t, ApiFalsa({}), cargo: 'membro', eu: 'caio@x');
-      expect(find.byType(PopupMenuButton<String>), findsNothing);
-      expect(find.byKey(const Key('mb_votacoes')), findsOneWidget);
+    testWidgets('o olheiro convida e não busca os pedidos; o gestor vê os pedidos', (t) async {
+      for (final cargo in ['veterano', 'oficial']) {
+        final api = ApiFalsa({'GET /clas/c1/solicitacoes': (_) => {'itens': [{'id': 's1', 'email': 'leo@x', 'mensagem': ''}]}, 'POST /clas/c1/convidar': (_) => {'ok': true}});
+        await abrir(t, api, cargo: cargo, eu: 'bia@x');
+        await t.tap(find.byKey(const Key('mb_convidar')));
+        await t.pumpAndSettle();
+        expect(find.text('Aceitar'), cargo == 'oficial' ? findsOneWidget : findsNothing);
+        expect(api.quantas('GET /clas/c1/solicitacoes'), cargo == 'oficial' ? 1 : 0);
+        await t.enterText(find.byType(TextField), 'novo@x');
+        await t.tap(find.text('Convidar'));
+        await passo(t);
+        expect(api.corpos[api.chamadas.indexOf('POST /clas/c1/convidar')], {'email': 'novo@x'});
+        await t.pumpWidget(const SizedBox());
+      }
     });
 
-    testWidgets('líder muda o cargo; passar a liderança pede confirmação; expulsão só abre votação', (t) async {
-      final api = ApiFalsa({'POST /clas/c1/cargo': (_) => {'ok': true}, 'POST /clas/c1/lideranca': (_) => {'ok': true}, 'POST /clas/c1/expulsao': (_) => {'votacao_id': 'v1'}});
+    testWidgets('líder promove, rebaixa e expulsa na hora; passar a liderança e expulsar pedem confirmação', (t) async {
+      final api = ApiFalsa({'POST /clas/c1/cargo': (_) => {'ok': true}, 'POST /clas/c1/lideranca': (_) => {'ok': true}, 'POST /clas/c1/expulsar': (_) => {'ok': true}});
       await abrir(t, api);
-      Future<void> menu(String item) async {
-        await t.tap(find.byKey(const ValueKey('mb_menu_caio@x')));
+      Future<void> menu(String quem, String item) async {
+        await t.tap(find.byKey(ValueKey('mb_menu_$quem@x')));
         await passo(t);
         await t.tap(find.text(item));
         await passo(t);
       }
 
-      await menu('Tornar veterano');
+      expect(find.byKey(const ValueKey('mb_menu_ana@x')), findsNothing);        // nele mesmo, não
+      await menu('caio', 'Promover a Olheiro');
       expect(api.corpos[api.chamadas.indexOf('POST /clas/c1/cargo')], {'email': 'caio@x', 'cargo': 'veterano'});
       expect(recargas, 1);
-      await menu('Passar a liderança');
-      await t.tap(find.text('CANCELAR'));
-      await passo(t);
-      expect(api.quantas('POST /clas/c1/lideranca'), 0);
-      await menu('Passar a liderança');
-      await t.tap(find.text('PASSAR'));
-      await passo(t);
-      expect(api.quantas('POST /clas/c1/lideranca'), 1);
-      await menu('Abrir votação de expulsão');
-      await t.enterText(find.byKey(const Key('mb_motivo')), 'Ofendeu os colegas');
-      await t.tap(find.text('ABRIR'));
-      await passo(t);
-      expect(api.corpos[api.chamadas.indexOf('POST /clas/c1/expulsao')], {'alvo': 'caio@x', 'motivo': 'Ofendeu os colegas'});
+      await menu('bia', 'Rebaixar a Membro');
+      expect(api.corpos[api.chamadas.lastIndexOf('POST /clas/c1/cargo')], {'email': 'bia@x', 'cargo': 'membro'});
+      for (final (item, sim, rota) in [('Passar a liderança', 'PASSAR', 'POST /clas/c1/lideranca'), ('Expulsar do clã', 'EXPULSAR', 'POST /clas/c1/expulsar')]) {
+        await menu('caio', item);
+        await t.tap(find.text('CANCELAR'));
+        await passo(t);
+        expect(api.quantas(rota), 0);
+        await menu('caio', item);
+        await t.tap(find.text(sim));
+        await passo(t);
+        expect(api.corpos[api.chamadas.indexOf(rota)], {'email': 'caio@x'});
+      }
       expect(t.takeException(), isNull);
     });
 
@@ -98,12 +118,12 @@ void main() {
     testWidgets('histórico: texto claro para cada registro, página seguinte e erro com nova tentativa', (t) async {
       Map<String, dynamic> h(int i, String tipo, [Map d = const {}]) => {'tipo': tipo, 'email': 'x$i@x', 'nome': 'Nome $i', 'detalhe': d, 'criado_em': '2026-03-02T10:00:${(59 - i).toString().padLeft(2, '0')}.000Z'};
       var falha = false;
-      final api = ApiFalsa({'GET /clas/c1/historico': (_) => falha ? throw ApiErro('sem rede') : {'itens': [h(0, 'promovido', {'para': 'oficial'}), h(1, 'expulsao_sem_quorum'), h(2, 'tipo_novo'), for (var i = 3; i < 30; i++) h(i, 'entrou')]}});
+      final api = ApiFalsa({'GET /clas/c1/historico': (_) => falha ? throw ApiErro('sem rede') : {'itens': [h(0, 'promovido', {'para': 'oficial'}), h(1, 'expulso'), h(2, 'tipo_novo'), for (var i = 3; i < 30; i++) h(i, 'entrou')]}});
       await abrir(t, api);
       await t.tap(find.byKey(const Key('mb_historico')));
       await passo(t);
-      expect(find.text('Promovido a Oficial'), findsOneWidget);
-      expect(find.text('Votação sem votos suficientes'), findsOneWidget);
+      expect(find.text('Promovido a Gestor'), findsOneWidget);
+      expect(find.text('Expulso pelo líder'), findsOneWidget);
       expect(find.text('Registro do clã'), findsOneWidget);
       expect(find.text('02/03\n07:00'), findsWidgets);
       falha = true;
@@ -126,7 +146,7 @@ void main() {
         expect(t.takeException(), isNull, reason: '$tela');
         await t.scrollUntilVisible(find.byKey(const ValueKey('mb_um.nome.bem.comprido.mesmo.17@x')), 150, scrollable: find.byType(Scrollable).first);
         expect(t.takeException(), isNull, reason: '$tela');
-        await t.tap(find.byKey(const Key('mb_votacoes')), warnIfMissed: true);
+        await t.tap(find.byKey(const Key('mb_convidar')), warnIfMissed: true);
         await t.pumpWidget(const SizedBox());
       }
     });

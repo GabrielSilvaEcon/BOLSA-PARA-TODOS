@@ -60,15 +60,14 @@ def test_fluxo_completo_pela_api(db):
     assert como("u05@x").get(f"/clas/{cid}/historico").status_code == 400                                              # estranho não vê
 
 
-def test_expulsao_pela_api_so_abre_votacao(db):
+def test_expulsar_pela_api_so_o_lider_e_sem_votacao(db):
     a = como("u00@x")
     cid = a.post("/clas", json=corpo()).json()["clan_id"]
-    for i in (1, 2, 3):
+    for i in (1, 2):
         como(U[i]).post(f"/clas/{cid}/entrar", json={"chave": f"entrada-00{i}"})
-    r = a.post(f"/clas/{cid}/expulsao", json={"alvo": "u03@x", "motivo": "Comportamento abusivo no chat"})
-    assert r.status_code == 400 and "elegíveis" in r.text                          # ninguém tem 7 dias ainda: sem eleitores, sem votação
-    assert S.membro(cid, "u03@x")                                                   # e o alvo continua no clã
-    assert not [x for x in API.app.routes if getattr(x, "path", "").endswith("/expulsar")]      # não existe rota de expulsão direta
+    assert como("u01@x").post(f"/clas/{cid}/expulsar", json={"email": "u02@x"}).status_code == 400 and S.membro(cid, "u02@x")
+    assert como("u00@x").post(f"/clas/{cid}/expulsar", json={"email": "u02@x"}).status_code == 200 and not S.membro(cid, "u02@x")
+    assert not [x for x in API.app.routes if any(p in getattr(x, "path", "") for p in ("votacoes", "/votar", "/expulsao", "/sucessao")) and x.path.startswith("/clas")]
 
 
 def test_todas_as_rotas_de_clas_exigem_login():

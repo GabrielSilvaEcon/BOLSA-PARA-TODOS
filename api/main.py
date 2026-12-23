@@ -5166,7 +5166,7 @@ def tour_passo(d: TourPasso, q: Quem = Depends(quem)) -> dict:
     return {**doc, "ativo": TO.ativo(doc), "tc": ganho}
 
 
-# ------------------------------------------------------------------ Clãs (criação, entrada, cargos, convites, expulsão por votação)
+# ------------------------------------------------------------------ Clãs (criação, entrada, cargos, convites, expulsão)
 class ClaCriar(BaseModel):
     chave: str
     nome: str
@@ -5198,19 +5198,6 @@ class ClaSolicitar(BaseModel):
 
 class ClaDecidir(BaseModel):
     aceitar: bool
-
-
-class ClaExpulsao(BaseModel):
-    alvo: str
-    motivo: str
-
-
-class ClaVoto(BaseModel):
-    voto: str
-
-
-class ClaDefesa(BaseModel):
-    texto: str
 
 
 class ClaEditar(BaseModel):
@@ -5350,30 +5337,11 @@ def clas_historico(clan_id: str, antes: str | None = None, limite: int = 50, q: 
     return {"itens": _cla_op(CS.historico, clan_id, q.email, limite, antes)}
 
 
-@app.get("/clas/{clan_id}/votacoes")
-def clas_votacoes(clan_id: str, q: Quem = Depends(quem)) -> dict:
+@app.post("/clas/{clan_id}/expulsar")
+def clas_expulsar(clan_id: str, b: ClaEmail, q: Quem = Depends(quem)) -> dict:
+    """Só o líder, na hora. O expulso só volta com convite ou pedido aceito."""
     import clan_servico as CS
-    return {"itens": _cla_op(CS.votacoes, clan_id, q.email)}
-
-
-@app.post("/clas/{clan_id}/expulsao")
-def clas_expulsao_abrir(clan_id: str, b: ClaExpulsao, q: Quem = Depends(quem)) -> dict:
-    """Abre votação de expulsão (líder ou oficial). Não expulsa ninguém: só a votação aprovada expulsa, com resgate integral ao acusado."""
-    import clan_servico as CS
-    return _cla_op(CS.abrir_expulsao, clan_id, q.email, b.alvo, b.motivo)
-
-
-@app.post("/clas/{clan_id}/expulsao/{vid}/defesa")
-def clas_expulsao_defesa(clan_id: str, vid: str, b: ClaDefesa, q: Quem = Depends(quem)) -> dict:
-    import clan_servico as CS
-    return _cla_op(CS.defender, clan_id, q.email, vid, b.texto)
-
-
-@app.post("/clas/{clan_id}/expulsao/{vid}/votar")
-def clas_expulsao_votar(clan_id: str, vid: str, b: ClaVoto, q: Quem = Depends(quem)) -> dict:
-    import clan_servico as CS
-    r = _cla_op(CS.votar, clan_id, q.email, vid, b.voto)
-    return {**r, **_cla_op(CS.apurar, clan_id, vid)}        # se todos já votaram, encerra na hora
+    return _cla_op(CS.expulsar, clan_id, q.email, b.email)
 
 
 # ------------------------------------------------------------------ Clãs · social (chat com polling, mural, privadas, moderação, sucessão)
@@ -5414,10 +5382,6 @@ class SocSilenciar(BaseModel):
     email: str
     horas: int
     motivo: str
-
-
-class SocVotoSuc(BaseModel):
-    candidato: str
 
 
 def _soc(fn, *a, **k):
@@ -5500,7 +5464,7 @@ def clas_denunciar(clan_id: str, b: SocDenuncia, q: Quem = Depends(quem)) -> dic
 
 @app.get("/clas/{clan_id}/moderacao")
 def clas_moderacao(clan_id: str, q: Quem = Depends(quem)) -> dict:
-    """Fila de denúncias abertas (só trecho denunciado). Líder e oficiais."""
+    """Fila de denúncias abertas (só trecho denunciado). Líder e gestores."""
     import clan_social as K
     return {"itens": _soc(K.denuncias, clan_id, q.email)}
 
@@ -5521,18 +5485,6 @@ def clas_silenciar(clan_id: str, b: SocSilenciar, q: Quem = Depends(quem)) -> di
 def clas_chat_remover(clan_id: str, mid: str, q: Quem = Depends(quem)) -> dict:
     import clan_social as K
     return _soc(K.remover_mensagem, clan_id, q.email, mid)
-
-
-@app.get("/clas/{clan_id}/sucessao")
-def clas_sucessao(clan_id: str, q: Quem = Depends(quem)) -> dict:
-    import clan_social as K
-    return {"aberta": _soc(K.sucessao_atual, clan_id, q.email)}
-
-
-@app.post("/clas/{clan_id}/sucessao/{sid}/votar")
-def clas_sucessao_votar(clan_id: str, sid: str, b: SocVotoSuc, q: Quem = Depends(quem)) -> dict:
-    import clan_social as K
-    return _soc(K.votar_sucessao, clan_id, q.email, sid, b.candidato)
 
 
 # ------------------------------------------------------------------ Guerras de Clãs (tudo decidido no servidor; o app só mostra e joga os gráficos pelas rotas /trade/solo)

@@ -43,20 +43,16 @@ def test_transferencia_voluntaria_para_quem_estava_sumido_nao_e_revertida_pela_s
     r2 = K.verificar_sucessao(cid, agora + 29 * DIA)                            # só depois de 30 dias SEM abrir o clã é que a sucessão volta a valer
     assert r2["estado"] == "aviso" and lider_real(cid) == ["u01@x"]
     acesso(cid, "u00@x", agora + 30 * DIA)                                       # u00 (agora oficial) está ativo e u01 continua sem abrir o clã
-    assert K.verificar_sucessao(cid, agora + 31 * DIA)["estado"] in ("concluida", "votacao_aberta") and lider_real(cid) == ["u00@x"]
+    assert K.verificar_sucessao(cid, agora + 31 * DIA)["estado"] == "concluida" and lider_real(cid) == ["u00@x"]
 
 
 # ------------------------------------------------------------------ C3: registro fiel à liderança efetiva
-def test_votacao_com_transferencia_manual_para_outro_cancela_e_registra_a_falha(db):
+def test_votacao_antiga_aberta_e_fechada_e_o_cla_segue_a_regra_nova(db):
     cid, agora = cla_inativo(3)
-    K.verificar_sucessao(cid, agora)                                            # abre votação
-    S.transferir_lideranca(cid, "u00@x", "u02@x", agora + timedelta(hours=1))   # o líder volta e passa o cargo para outra pessoa
-    r = K.verificar_sucessao(cid, agora + timedelta(hours=80))
-    assert r == {"estado": "cancelada", "motivo": "lider_mudou"} and lider_real(cid) == ["u02@x"]
-    reg = registros(cid)[0]
-    assert reg["estado"] == "cancelada" and reg["lider_novo"] is None            # ANTES: "concluida" com lider_novo=u01 enquanto o líder real era u02
-    assert banco._de_js(reg["dados"])["falha"] == "lider_mudou"
-    assert "sucessao_falhou" in [h["tipo"] for h in S.historico(cid, "u02@x")]
+    banco._inserir("clan_succession", {"id": "suc:velha", "clan_id": cid, "lider_antigo": "u00@x", "inativo_dias": 31, "abre_em": "x", "criado_em": "x", "encerra_em": "y",
+                                       "candidatos": banco._js(["u01@x"]), "estado": "aberta", "metodo": "votacao", "criterio": "x"})
+    assert K.verificar_sucessao(cid, agora) == {"estado": "cancelada", "motivo": "votacao_extinta"} and lider_real(cid) == ["u00@x"]
+    assert K.verificar_sucessao(cid, agora)["lider"] == "u01@x" == lider_real(cid)[0]
 
 
 def test_troca_recusada_no_caminho_do_oficial_fica_registrada_e_nao_mexe_na_lideranca(db, monkeypatch):
@@ -78,7 +74,7 @@ def test_novo_lider_que_saiu_no_meio_nao_deixa_o_cla_sem_lider(db, monkeypatch):
     acesso(cid, "u01@x", T0 + 30 * DIA)
     real = S._trocar_lider
     def sai_antes(clan_id, antigo, novo, motivo, agora):
-        S._encerrar_membro(clan_id, novo, "saiu", "saida:x", agora)             # o candidato sai um instante antes da troca
+        S.sair(clan_id, novo, agora)             # o candidato sai um instante antes da troca
         return real(clan_id, antigo, novo, motivo, agora)
     monkeypatch.setattr(S, "_trocar_lider", sai_antes)
     r = K.verificar_sucessao(cid, T0 + 31 * DIA)
@@ -113,10 +109,9 @@ def test_queda_entre_a_troca_e_o_registro_so_completa_o_registro(db):
 
 
 # ------------------------------------------------------------------ concorrência
-def test_apuracao_simultanea_da_votacao_conclui_uma_vez(db):
+def test_sucessao_simultanea_conclui_uma_vez(db):
     cid, agora = cla_inativo(4)
-    K.verificar_sucessao(cid, agora)
-    ok, erros = paralelo(8, lambda i: K.verificar_sucessao(cid, agora + timedelta(hours=80)))
+    ok, erros = paralelo(8, lambda i: K.verificar_sucessao(cid, agora))
     assert not [e for e in erros if isinstance(e, tuple)], erros
     estados = [r["estado"] for r in registros(cid)]
     assert estados.count("concluida") == 1 and "aberta" not in estados and len(lider_real(cid)) == 1                 # uma conclusão; nada fica "aberta" pendurado

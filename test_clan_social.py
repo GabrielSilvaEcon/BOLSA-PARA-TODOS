@@ -127,7 +127,7 @@ def test_nao_lidas_por_escopo(db):
 # ------------------------------------------------------------------ mural
 def test_mural_so_lider_e_oficial_publicam_fixam_e_paginam(db):
     cid = cla3()
-    with pytest.raises(S.ErroCla, match="líder e os oficiais"):
+    with pytest.raises(S.ErroCla, match="líder e os gestores"):
         K.publicar(cid, "u01@x", "olá")
     S.definir_cargo(cid, "u00@x", "u01@x", "oficial", T0)
     ids = [K.publicar(cid, "u01@x" if i % 2 else "u00@x", f"aviso {i}", f"T{i}", "aviso", fixar=i < 3, agora=T0 + i * SEG * 5)["id"] for i in range(8)]
@@ -217,7 +217,7 @@ def test_oficial_e_lider_nao_veem_saldos_nem_pela_social(db):
     S.definir_cargo(cid, "u00@x", "u01@x", "oficial", T0)
     K.publicar(cid, "u00@x", "aviso", agora=T0)
     K.enviar_chat(cid, "u01@x", "oi", agora=T0)
-    tudo = str([K.ler_chat(cid, "u01@x"), K.mural(cid, "u01@x"), K.denuncias(cid, "u01@x"), K.nao_lidas(cid, "u01@x"), S.detalhe(cid, "u01@x", T0), K.sucessao_atual(cid, "u01@x")]).lower()
+    tudo = str([K.ler_chat(cid, "u01@x"), K.mural(cid, "u01@x"), K.denuncias(cid, "u01@x"), K.nao_lidas(cid, "u01@x"), S.detalhe(cid, "u01@x", T0)]).lower()
     for palavra in ("capital", "disponivel", "saldo", "reserva"):
         assert palavra not in tudo
 
@@ -253,7 +253,7 @@ def test_oficial_ativo_mais_antigo_assume_aos_30_dias(db):
     banco._atualizar("clan_members", {"clan_id": cid, "email": "u02@x"}, {"ultimo_acesso": (T0 + 30 * DIA).strftime("%Y-%m-%dT%H:%M:%S.000Z")})
     banco._atualizar("clan_members", {"clan_id": cid, "email": "u03@x"}, {"ultimo_acesso": (T0 + 30 * DIA).strftime("%Y-%m-%dT%H:%M:%S.000Z")})
     r = K.verificar_sucessao(cid, agora)
-    assert r["estado"] == "concluida" and r["metodo"] == "oficial" and r["lider"] == "u01@x"          # u01 entrou antes que u02 e u03 e está ativo
+    assert r["estado"] == "concluida" and r["metodo"] == "criterio" and r["lider"] == "u01@x"          # u01 entrou antes que u02 e u03 e está ativo
     cs = {m["email"]: m["cargo"] for m in banco._selecionar("clan_members", {"clan_id": cid, "ativo": 1}, ["email", "cargo"])}
     assert cs["u01@x"] == "lider" and cs["u00@x"] == "oficial" and list(cs.values()).count("lider") == 1
     assert S.cla(cid)["lider"] == "u01@x"
@@ -261,7 +261,7 @@ def test_oficial_ativo_mais_antigo_assume_aos_30_dias(db):
     assert log[-1]["para_email"] == "u01@x" and "inativo há 31 dias" in log[-1]["motivo"]
     assert all(any("Novo líder" in n["titulo"] for n in notifs(e)) for e in ("u00@x", "u01@x", "u02@x"))
     s = banco._selecionar("clan_succession", {"clan_id": cid}, None)[0]
-    assert s["estado"] == "concluida" and s["metodo"] == "oficial" and s["inativo_dias"] == 31 and "maior tempo" in s["criterio"]
+    assert s["estado"] == "concluida" and s["metodo"] == "criterio" and s["inativo_dias"] == 31 and "maior tempo" in s["criterio"]
     assert K.verificar_sucessao(cid, agora + SEG)["estado"] in ("ok", "aviso")        # o novo líder está ativo: nada mais acontece
     assert len(banco._selecionar("clan_succession", {"clan_id": cid}, ["id"])) == 1
 
@@ -276,47 +276,19 @@ def test_oficial_inativo_e_ignorado(db):
     assert r["lider"] == "u02@x"
 
 
-def test_sem_oficial_abre_votacao_e_vence_o_mais_votado(db):
+def test_sem_gestor_assume_o_olheiro_e_depois_o_membro_mais_antigo_sem_votacao(db):
     cid = cla3()
     entrar(cid, "u03@x")
+    S.definir_cargo(cid, "u00@x", "u03@x", "veterano", T0)
     agora = T0 + 31 * DIA
     for e in ("u01@x", "u02@x", "u03@x"):
         banco._atualizar("clan_members", {"clan_id": cid, "email": e}, {"ultimo_acesso": (T0 + 30 * DIA).strftime("%Y-%m-%dT%H:%M:%S.000Z")})
     r = K.verificar_sucessao(cid, agora)
-    sid = r["sucessao_id"]
-    assert r["estado"] == "votacao_aberta" and K.sucessao_atual(cid, "u01@x")["candidatos"] == ["u01@x", "u02@x", "u03@x"]
-    assert K.verificar_sucessao(cid, agora + timedelta(hours=1))["estado"] == "votando"
-    K.votar_sucessao(cid, "u01@x", sid, "u02@x", agora + timedelta(hours=2))
-    K.votar_sucessao(cid, "u02@x", sid, "u02@x", agora + timedelta(hours=2))
-    K.votar_sucessao(cid, "u03@x", sid, "u01@x", agora + timedelta(hours=2))
-    with pytest.raises(S.ErroCla, match="já votou"):
-        K.votar_sucessao(cid, "u03@x", sid, "u03@x", agora + timedelta(hours=3))
-    with pytest.raises(S.ErroCla, match="não pode votar"):
-        K.votar_sucessao(cid, "u00@x", sid, "u00@x", agora + timedelta(hours=3))             # o líder inativo não vota
-    r = K.verificar_sucessao(cid, agora + timedelta(hours=73))
-    assert r["estado"] == "concluida" and r["lider"] == "u02@x" and r["votos"] == {"u02@x": 2, "u01@x": 1}
-    assert S.cla(cid)["lider"] == "u02@x"
-
-
-def test_votacao_sem_votos_ou_empatada_vai_para_o_mais_antigo(db):
-    cid = cla3()
-    agora = T0 + 31 * DIA
-    for e in ("u01@x", "u02@x"):
-        banco._atualizar("clan_members", {"clan_id": cid, "email": e}, {"ultimo_acesso": (T0 + 30 * DIA).strftime("%Y-%m-%dT%H:%M:%S.000Z")})
-    sid = K.verificar_sucessao(cid, agora)["sucessao_id"]
-    r = K.verificar_sucessao(cid, agora + timedelta(hours=80))
-    assert r["lider"] == "u01@x"                                                              # ninguém votou: o de maior tempo de clã
-
-
-def test_lider_que_volta_cancela_a_votacao(db):
-    cid = cla3()
-    agora = T0 + 31 * DIA
-    for e in ("u01@x", "u02@x"):
-        banco._atualizar("clan_members", {"clan_id": cid, "email": e}, {"ultimo_acesso": (T0 + 30 * DIA).strftime("%Y-%m-%dT%H:%M:%S.000Z")})
-    K.verificar_sucessao(cid, agora)
-    S.batimento(cid, "u00@x", agora + timedelta(hours=5))                                      # o líder abriu o clã
-    assert K.verificar_sucessao(cid, agora + timedelta(hours=6))["estado"] == "cancelada"
-    assert S.cla(cid)["lider"] == "u00@x"
+    assert r["estado"] == "concluida" and r["lider"] == "u03@x" == S.cla(cid)["lider"]                        # o cargo vale mais que o tempo de clã
+    cid2 = fundar("u10@x", "c-2", dados={"nome": "Outro", "sigla": "OUT"}); entrar(cid2, "u11@x"); entrar(cid2, "u12@x", T0 + DIA)
+    for e in ("u11@x", "u12@x"):
+        banco._atualizar("clan_members", {"clan_id": cid2, "email": e}, {"ultimo_acesso": (T0 + 30 * DIA).strftime("%Y-%m-%dT%H:%M:%S.000Z")})
+    assert K.verificar_sucessao(cid2, agora)["lider"] == "u11@x"
 
 
 def test_clas_sem_ninguem_ativo_nao_mudam(db):

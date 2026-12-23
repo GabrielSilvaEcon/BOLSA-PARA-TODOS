@@ -5,7 +5,7 @@ import 'cla_api.dart';
 import 'cla_arte.dart';
 import 'cla_busca.dart' show FichaCla;
 import 'cla_casa.dart';
-import 'cla_inicio.dart' show ClaVotacoes;
+import 'cla_inicio.dart' show ClaRecrutamento;
 import 'cla_pecas.dart';
 import 'cla_tema.dart';
 
@@ -24,18 +24,12 @@ String mesAno(String? iso) {
     'criou' => ('Criou o clã', Icons.flag_rounded),
     'entrou' => ('Entrou no clã', Icons.login_rounded),
     'saiu' => ('Saiu do clã', Icons.logout_rounded),
-    'expulso' => ('Expulso por votação', Icons.gavel_rounded),
+    'expulso' => ('Expulso pelo líder', Icons.person_remove_rounded),
     'promovido' => (para == null ? 'Promovido' : 'Promovido a $para', Icons.keyboard_double_arrow_up_rounded),
     'rebaixado' => (para == null ? 'Cargo alterado' : 'Passou a $para', Icons.keyboard_double_arrow_down_rounded),
     'lider_alterado' => ('Virou líder', Icons.military_tech_rounded),
     'dissolvido' => ('Clã encerrado', Icons.block_rounded),
-    'expulsao_aberta' => ('Votação de expulsão aberta', Icons.how_to_vote_rounded),
-    'expulsao_aprovada' => ('Expulsão aprovada', Icons.how_to_vote_rounded),
-    'expulsao_rejeitada' => ('Expulsão rejeitada', Icons.how_to_vote_rounded),
-    'expulsao_sem_quorum' => ('Votação sem votos suficientes', Icons.how_to_vote_rounded),
-    'sucessao_aberta' => ('Votação de liderança aberta', Icons.how_to_vote_rounded),
-    'sucessao_cancelada' => ('Votação de liderança cancelada', Icons.how_to_vote_rounded),
-    'sucessao_falhou' => ('Votação de liderança sem resultado', Icons.how_to_vote_rounded),
+    'sucessao_falhou' => ('Troca de líder não concluída', Icons.history_rounded),
     'silenciado' => ('Silenciado no bate-papo', Icons.volume_off_rounded),
     'mensagem_ocultada_auto' => ('Mensagem ocultada por denúncias', Icons.visibility_off_rounded),
     'mural_removido' => ('Aviso removido', Icons.delete_outline_rounded),
@@ -45,7 +39,7 @@ String mesAno(String? iso) {
   };
 }
 
-/// A aba MEMBROS: o resumo do clã, a lista (ou o histórico) e os botões de votações e de sair.
+/// A aba MEMBROS: o resumo do clã, a lista (ou o histórico) e os botões de convidar e de sair.
 class ClaMembros extends StatefulWidget {
   const ClaMembros({super.key, required this.api, required this.cla, required this.eu, required this.aoMudar});
   final ClaApi api;
@@ -106,20 +100,9 @@ class _ClaMembrosState extends State<ClaMembros> {
 
   Future<void> _acao(String v, Map<String, dynamic> m) async {
     final email = m['email'] as String, nome = m['nome'] as String;
-    if (v == 'expulsao') {
-      final motivo = TextEditingController();
-      final ok = await perguntarCla(
-        context,
-        titulo: 'Votação contra $nome',
-        sim: 'ABRIR',
-        cor: CorBotao.vermelho,
-        corpo: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('Ninguém é expulso na hora: os membros com 7 dias ou mais de clã votam, e $nome tem 24 h para se defender.', style: rubik(14.5, cor: const Color(0xFFD3DEE6))),
-          const SizedBox(height: 12),
-          TextField(key: const Key('mb_motivo'), controller: motivo, maxLines: 3, style: rubik(15), decoration: const InputDecoration(labelText: 'Motivo (obrigatório)')),
-        ]),
-      );
-      if (ok && mounted) await _fazer(() => widget.api.abrirExpulsao(_id, email, motivo.text), 'Votação aberta. Acompanhe em Votações.');
+    if (v == 'expulsar') {
+      final ok = await perguntarCla(context, titulo: 'Expulsar $nome?', sim: 'EXPULSAR', cor: CorBotao.vermelho, corpo: Text('$nome sai do clã na hora e só volta com um convite ou se você aceitar um novo pedido.', textAlign: TextAlign.center, style: rubik(15, cor: const Color(0xFFD3DEE6))));
+      if (ok && mounted) await _fazer(() => widget.api.expulsar(_id, email), '$nome foi expulso do clã.');
       return;
     }
     if (v == 'lideranca') {
@@ -180,7 +163,9 @@ class _ClaMembrosState extends State<ClaMembros> {
         u: u,
         child: Row(children: [
           Expanded(
-            child: BotaoGuerra('VOTAÇÕES', key: const Key('mb_votacoes'), alt: 112 * u, tam: 42 * u, cor: CorBotao.azul, arte: 'ic_votacoes', aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ClaVotacoes(api: widget.api, clanId: _id, eu: widget.eu, nomes: {for (final m in membros) '${m['email']}': '${m['nome']}'})))),
+            child: podeConvidar(_cargo)
+                ? BotaoGuerra('CONVIDAR', key: const Key('mb_convidar'), alt: 112 * u, tam: 42 * u, cor: CorBotao.azul, arte: 'ic_convite', aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ClaRecrutamento(api: widget.api, clanId: _id, cargo: _cargo))))
+                : BotaoGuerra('CARGOS', key: const Key('mb_cargos'), alt: 112 * u, tam: 42 * u, cor: CorBotao.azul, icone: Icons.military_tech_rounded, aoTocar: () => showDialog<void>(context: context, builder: (_) => const CargosCla())),
           ),
           SizedBox(width: 38 * u),
           Expanded(child: BotaoGuerra('SAIR DO CLÃ', key: const Key('mb_sair'), alt: 112 * u, tam: 42 * u, cor: CorBotao.vermelho, arte: 'ic_sair', ocupado: _saindo, aoTocar: _saindo ? null : _sair)),
@@ -231,8 +216,18 @@ class _ClaMembrosState extends State<ClaMembros> {
 
   Widget _linha(double u, Map<String, dynamic> m) {
     final cargo = m['cargo'] as String? ?? 'membro', lider = cargo == 'lider', souEu = m['email'] == widget.eu;
-    final mando = _cargo == 'lider' || _cargo == 'oficial', menu = mando && !lider && !souEu;
-    PopupMenuItem<String> item(String v, IconData ic, String t, [Color cor = Colors.white]) => PopupMenuItem(value: v, child: Row(children: [Icon(ic, size: 21, color: claOuroLetra), const SizedBox(width: 12), Flexible(child: Text(t, style: rubik(15.5, cor: cor)))]));
+    final mando = _cargo == 'lider', menu = mando && !lider && !souEu;
+    PopupMenuItem<String> item(String v, IconData ic, String t, {Color cor = Colors.white, String? sub}) => PopupMenuItem(
+          value: v,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(children: [
+              Icon(ic, size: 22, color: claOuroLetra),
+              const SizedBox(width: 12),
+              Flexible(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t, style: rubik(15.5, cor: cor)), if (sub != null) Text(sub, style: rubik(12.5, cor: claApagado))])),
+            ]),
+          ),
+        );
     return PainelGuerra(
       key: ValueKey('mb_${m['email']}'),
       u: u,
@@ -263,13 +258,10 @@ class _ClaMembrosState extends State<ClaMembros> {
               padding: EdgeInsets.zero,
               onSelected: (v) => _acao(v, m),
               itemBuilder: (_) => [
-                if (_cargo == 'lider') ...[
-                  if (cargo != 'oficial') item('oficial', Icons.star_rounded, 'Tornar oficial'),
-                  if (cargo != 'veterano') item('veterano', Icons.verified_rounded, 'Tornar veterano'),
-                  if (cargo != 'membro') item('membro', Icons.person_rounded, 'Voltar a membro'),
-                  item('lideranca', Icons.military_tech_rounded, 'Passar a liderança'),
-                ],
-                item('expulsao', Icons.gavel_rounded, 'Abrir votação de expulsão', const Color(0xFFFF9B94)),
+                for (final (c, ic) in const [('oficial', Icons.star_rounded), ('veterano', Icons.person_search_rounded), ('membro', Icons.person_rounded)])
+                  if (c != cargo) item(c, ic, _ordemCargo[c]! < _ordemCargo[cargo]! ? 'Promover a ${cargosNome[c]}' : 'Rebaixar a ${cargosNome[c]}', sub: cargosFaz[c]),
+                item('lideranca', Icons.military_tech_rounded, 'Passar a liderança'),
+                item('expulsar', Icons.person_remove_rounded, 'Expulsar do clã', cor: const Color(0xFFFF9B94)),
               ],
               child: Padding(padding: EdgeInsets.fromLTRB(37 * u, 22 * u, 32 * u, 22 * u), child: RedondoCla(u: u * 92 / 110, icone: Icons.more_horiz_rounded, tam: 66)),
             )
@@ -306,6 +298,27 @@ class _ClaMembrosState extends State<ClaMembros> {
       ]),
     );
   }
+}
+
+/// Os cargos do clã e o que cada um pode fazer.
+class CargosCla extends StatelessWidget {
+  const CargosCla({super.key});
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        backgroundColor: const Color(0xFF17324A),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFFB08B4E), width: 1.6)),
+        title: Text('Cargos do clã', textAlign: TextAlign.center, style: rubik(20, p: FontWeight.w600, cor: claOuroLetra)),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final c in cargosNome.keys) ...[
+              _Cargo(c, u: .44),
+              Padding(padding: const EdgeInsets.only(top: 6, bottom: 16), child: Text(cargosFaz[c]!, style: rubik(14.5, cor: const Color(0xFFD3DEE6)))),
+            ],
+            Text('Só o líder dá os cargos. Se ele ficar 30 dias sem abrir o clã, assume o membro ativo de maior cargo.', style: rubik(13, cor: claApagado)),
+          ]),
+        ),
+        actions: [BotaoGuerra('ENTENDI', alt: 44, cor: CorBotao.ouro, tam: 15, aoTocar: () => Navigator.pop(context))],
+      );
 }
 
 /// A etiqueta do cargo: dourada com coroa, azul ou verde-água; "Membro" é só texto.

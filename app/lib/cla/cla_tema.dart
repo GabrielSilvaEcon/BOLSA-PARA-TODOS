@@ -53,7 +53,16 @@ BoxDecoration capaDecoracao(String? id) => BoxDecoration(
       gradient: LinearGradient(colors: capasCla[id] ?? capasCla['noite']!, begin: Alignment.topLeft, end: Alignment.bottomRight),
     );
 
-const cargosNome = {'lider': 'Líder', 'oficial': 'Oficial', 'veterano': 'Veterano', 'membro': 'Membro'};
+const cargosNome = {'lider': 'Líder', 'oficial': 'Gestor', 'veterano': 'Olheiro', 'membro': 'Membro'};
+
+/// O que cada cargo faz (quem confere é o servidor: `PERMISSOES` em clan_servico.py).
+const cargosFaz = {
+  'lider': 'Manda no clã: promove, rebaixa, expulsa, edita o clã e passa a liderança.',
+  'oficial': 'Aceita ou recusa pedidos, convida e cuida do bate-papo.',
+  'veterano': 'Convida jogadores para o clã.',
+  'membro': 'Conversa, troca setups e luta na guerra.',
+};
+bool podeConvidar(String? cargo) => cargo == 'lider' || cargo == 'oficial' || cargo == 'veterano';
 
 /// Envolve a tela com o tema roxo e dourado (só nos Clãs: o resto do app mantém o seu).
 class ClaTema extends StatelessWidget {
