@@ -8,8 +8,8 @@ import 'setups.dart' show BarraFragmentos;
 import 'api.dart';
 import 'som.dart';
 
-/// Escudo de uma divisão (Bronze, Prata, Ouro, Platina, Lendária e Lenda). Se existir a arte em assets/ranking/<id>.webp ela é
-/// usada; enquanto não existir, o escudo é desenhado aqui, na cor da divisão, com o ícone e o número de estrelas do nível.
+/// Escudo de uma liga (Bronze, Prata, Ouro, Platina, Diamante e Lenda): a mesma arte da tela da Liga, em todas as telas do jogo.
+/// Liga sem arte (id desconhecido): o escudo é desenhado aqui, na cor da liga, com o ícone e as estrelas do nível.
 class Escudo extends StatelessWidget {
   const Escudo({super.key, required this.id, required this.cor, this.tamanho = 48, this.nivel = 0});
   final String id;
@@ -30,7 +30,7 @@ class Escudo extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
         width: tamanho,
         height: tamanho,
-        child: Image.asset('assets/ranking/$id.webp', fit: BoxFit.contain, errorBuilder: (_, __, ___) => CustomPaint(painter: _Desenho(cor, nivel))),
+        child: Image.asset('assets/liga/escudo_$id.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => CustomPaint(painter: _Desenho(cor, nivel))),
       );
 }
 

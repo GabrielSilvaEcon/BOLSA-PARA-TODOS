@@ -647,7 +647,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
           final agora = (antes + (pct - antes) * f).clamp(0.0, 1.0);
           final tro = (total - delta + delta * f).round();
           return Row(children: [
-            Escudo.de(dv, tamanho: 62),
+            Escudo.de(dv, tamanho: 72),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [

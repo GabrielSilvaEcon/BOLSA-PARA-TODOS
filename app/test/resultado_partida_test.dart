@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -275,6 +276,16 @@ void main() {
     (f['revelado'] as Map)['nome'] = 'PETR4';
     final r = ResultadoPartida.de(f, _tela());
     expect(r.nome.toUpperCase(), r.ticker.toUpperCase());          // o modelo guarda; a tela esconde a segunda linha
+  });
+
+  testWidgets('o emblema é o da liga do jogador, com a mesma arte da tela da Liga', (t) async {
+    for (final id in ['bronze', 'prata', 'ouro', 'platina', 'diamante', 'lenda']) {
+      final fim = _fim(meu: 50, rival: 30, trofeus: {..._tr, 'dv': {...(_tr['dv'] as Map), 'id': id, 'nome': id}});
+      await _mostra(t, ResultadoPartida.de(fim, _tela()), const Size(390, 844), fim: fim);
+      expect(find.image(AssetImage('assets/liga/escudo_$id.webp')), findsOneWidget, reason: id);
+      expect(File('assets/liga/escudo_$id.webp').existsSync(), isTrue, reason: id);
+      await t.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('aviso da Reta Final 2x no placar: só quando a partida teve', (t) async {
