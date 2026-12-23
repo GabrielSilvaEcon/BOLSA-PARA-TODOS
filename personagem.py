@@ -83,6 +83,17 @@ def _var(n, fora, nomes):
     return [_p(f"variant{i:02d}", nomes[i]) for i in range(1, n + 1) if f"variant{i:02d}" not in fora]
 
 
+# Cenários do perfil por coleção: (id, nome, preço em TC). As coleções aparecem nesta ordem em Minha Coleção.
+CENARIOS = {
+    "Culturas do mundo": [("brasil", "Brasil", 250), ("portugal", "Portugal", 250), ("africa", "África", 250), ("eua", "Estados Unidos", 250), ("mexico", "México", 250),
+                          ("italia", "Itália", 250)],
+    "Lifestyle": [("setup", "Setup gamer", 250), ("churrasco", "Churrasco na laje", 250), ("academia", "Academia", 250), ("garagem", "Garagem dos sonhos", 250)],
+    "Mercado": [("alta", "Mercado em alta", 0), ("calmo", "Mercado calmo", 0), ("touro", "Touro dourado", 250), ("urso", "Urso no gelo", 250), ("lua", "Rumo à Lua", 250),
+                ("centro", "Centro financeiro", 150), ("moedas", "Chuva de moedas", 150), ("neon", "Neon", 150)],
+    "Anime": [("noite_anime", "Noite na cidade", 250), ("samurai", "Templo do samurai", 250)],
+}
+COLECOES = tuple(CENARIOS)
+
 CATALOGO: dict[str, dict] = {
     "cabelo": {"nome": "Cabelo", "pecas": [_p("careca", "Careca")] + [_p(c, NOMES_CABELO[c], preco=_preco_cabelo(c)) for c in _CABELOS]},
     "olhos": {"nome": "Olhos", "pecas": _var(26, _OLHOS_FORA, NOMES_OLHOS)},
@@ -103,6 +114,8 @@ CATALOGO: dict[str, dict] = {
                                             _p("viseira", "Viseira", preco=150), _p("cowboy", "Chapéu de cowboy", preco=150), _p("capelo", "Formatura", preco=150), _p("noel", "Gorro de Natal", preco=150),
                                             _p("touro", "Chifres de touro", preco=250), _p("urso", "Gorro de urso", preco=250), _p("cartola", "Cartola", preco=250), _p("louros", "Louros de ouro", preco=250),
                                             _p("viking", "Capacete viking", preco=250), _p("mago", "Chapéu de mago", preco=250), _p("aureola", "Auréola", preco=250), _p("astronauta", "Rumo à Lua", preco=500)]},
+    # Cenário atrás do avatar no perfil. "alta" e "calmo" o app desenha; os outros são arte em app/assets/perfil/cenario_<id>.webp.
+    "cenario": {"nome": "Cenário do perfil", "pecas": [{**_p(i, n, preco=t), "colecao": c} for c, xs in CENARIOS.items() for i, n, t in xs]},
     "piercing": {"nome": "Piercing", "pecas": [_p("nenhum", "Sem piercing"), _p("piercing", "Completo", preco=100), _p("pi_sobrancelha", "Sobrancelha", preco=80),
                                                  _p("pi_labio", "Lábio", preco=80), _p("pi_nariz", "Nariz", preco=80)]},
     "brinco": {"nome": "Brincos", "pecas": [_p("nenhum", "Sem brinco")] + [_p(f"variant0{i}", NOMES_BRINCO[i], preco=BRINCOS_PAGOS.get(f"variant0{i}", 0)) for i in range(1, 7)]
@@ -111,11 +124,11 @@ CATALOGO: dict[str, dict] = {
 CORES: dict[str, list] = {"pele": PELES, "cor_cabelo": CORES_CABELO, "fundo": FUNDOS}
 # ordem das abas no editor (cores ficam junto da peça que tingem)
 ABAS = [("pele", "Pele"), ("fundo", "Fundo"), ("cabelo", "Cabelo"), ("cor_cabelo", "Cor do cabelo"), ("olhos", "Olhos"), ("sobrancelhas", "Sobrancelhas"),
-        ("boca", "Boca"), ("detalhe", "Detalhes"), ("oculos", "Óculos"), ("barba", "Barba"), ("brinco", "Brincos"), ("chapeu", "Cabeça"), ("piercing", "Piercing")]
+        ("boca", "Boca"), ("detalhe", "Detalhes"), ("oculos", "Óculos"), ("barba", "Barba"), ("brinco", "Brincos"), ("chapeu", "Cabeça"), ("piercing", "Piercing"), ("cenario", "Cenário")]
 
 PADRAO = {"v": VERSAO, "pele": "pele3", "cabelo": "short04", "cor_cabelo": "castanho_esc", "olhos": "variant12", "sobrancelhas": "variant03",
           "boca": "variant23", "detalhe": "nenhum", "oculos": "nenhum", "brinco": "nenhum", "chapeu": "nenhum", "piercing": "nenhum",
-          "barba": "nenhum", "fundo": "auto"}
+          "barba": "nenhum", "fundo": "auto", "cenario": "alta"}
 CAMPOS = tuple(k for k in PADRAO if k != "v")
 
 

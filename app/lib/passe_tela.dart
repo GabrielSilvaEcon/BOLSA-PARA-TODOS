@@ -46,7 +46,7 @@ class _PasseTelaState extends State<PasseTela> {
       if (mounted) {
         setState(() => _d = {...?_d, ...?pass});
         saldoMudou.value++;
-        await revelarPremios(context, Premio.da(r), abrirMesa: _irMesa);
+        await revelarPremios(context, Premio.da(r), abrirMesa: _irMesa, api: widget.api);
       }
     } catch (e) {
       if (mounted) _aviso('$e');

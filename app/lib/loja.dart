@@ -8,7 +8,9 @@ import 'animacoes.dart';
 import 'api.dart';
 import 'aprender.dart' show FundoCidade;
 import 'cofres.dart' show nomeCofre;
+import 'colecao.dart' show ColecaoTela;
 import 'navegacao.dart';
+import 'personagem/cenario.dart';
 import 'personagem/personagem.dart';
 
 /// Loja Ticker, como a do app antigo (tickercoins_app.pagina_economia): título, saldo de Ticker Coins e três abas.
@@ -102,13 +104,7 @@ class _LojaTelaState extends State<LojaTela> {
 
   Future<void> _trocar(Map<String, dynamic> it) async {
     final saldo = ((_d?['saldo'] as num?) ?? 0).toInt();
-    final preco = ((it['preco'] as num?) ?? 0).toInt();
-    final ok = await showModalBottomSheet<bool>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => _ConfirmaCompra(item: it, saldo: saldo, preco: preco),
-    );
-    if (ok != true) return;
+    if (!await confirmarCompra(context, it, saldo)) return;
     final req = '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}';
     await _acao(
       () => widget.api.post('/loja/comprar', {'pid': it['id'], 'req': req}),
@@ -201,7 +197,11 @@ class _LojaTelaState extends State<LojaTela> {
           ),
           OutlinedButton(
             style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Color(0x995C9AFF)), shape: const StadiumBorder()),
-            onPressed: () => setState(() => _aba = 2),
+            key: const Key('loja_meus_itens'),
+            onPressed: () async {
+              await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ColecaoTela(api: widget.api)));
+              if (mounted) _carregar();
+            },
             child: const Text('Meus itens'),
           ),
         ],
@@ -351,9 +351,9 @@ class _LojaTelaState extends State<LojaTela> {
         )
       else
         ...() {
-          const abas = [('fundo_batalha', 'Fundos', Icons.wallpaper_rounded), ('velas', 'Candles', Icons.candlestick_chart_rounded), ('avatar', 'Avatar', Icons.face_rounded)];
+          const abas = [('fundo_batalha', 'Fundos', Icons.wallpaper_rounded), ('velas', 'Candles', Icons.candlestick_chart_rounded), ('avatar', 'Avatar', Icons.face_rounded), ('cenario', 'Cenários', Icons.landscape_rounded)];
           final aba = abas.any((a) => a.$1 == _abaLoja) ? _abaLoja : abas.first.$1;
-          final daAba = itens.where((it) => it['kind'] == aba).toList();
+          final daAba = itens.where((it) => ((it['previa'] as Map?)?['campo'] == 'cenario' ? 'cenario' : it['kind']) == aba).toList();
           return <Widget>[
             Row(children: [
               for (final (kind, titulo, icone) in abas)
@@ -409,7 +409,7 @@ class _LojaTelaState extends State<LojaTela> {
     final kind = '${it['kind'] ?? ''}';
     final Widget botao;
     if (tem && it['equipavel'] == true) {
-      botao = it['em_uso'] == true ? _botaoRoxo('Tirar', _ocupado ? null : () => _usar(null, kind)) : _botaoVerde('Usar', _ocupado ? null : () => _usar('${it['id']}', kind));
+      botao = it['em_uso'] == true && kind == 'avatar' ? _botaoRoxo('Em uso', null) : it['em_uso'] == true ? _botaoRoxo('Tirar', _ocupado ? null : () => _usar(null, kind)) : _botaoVerde('Usar', _ocupado ? null : () => _usar('${it['id']}', kind));
     } else if (tem) {
       botao = _botaoRoxo('Ativo', null);
     } else if (st['cls'] == 'fora') {
@@ -608,7 +608,7 @@ class PreviaItem extends StatelessWidget {
 
   /// O mesmo desenho da Loja, no tamanho pedido (a animação de prêmio mostra o próprio item, grande).
   @override
-  Widget build(BuildContext context) => p['tipo'] == 'avatar'
+  Widget build(BuildContext context) => p['tipo'] == 'avatar' && p['campo'] != 'cenario'
       ? PersonagemFigura(cfg: {...personagemPadrao, '${p['campo']}': '${p['peca']}'}, tamanho: tamanho ?? 72)
       : SizedBox.square(dimension: tamanho, child: FittedBox(child: _Previa(p)));
 }
@@ -622,6 +622,7 @@ class _Previa extends StatelessWidget {
     final cor = _cor(p['cor']);
     switch (p['tipo']) {
       case 'avatar':
+        if (p['campo'] == 'cenario') return ClipRRect(borderRadius: BorderRadius.circular(12), child: SizedBox(width: 104, height: 62, child: MiniCenario('${p['peca']}')));
         return PersonagemFigura(cfg: {...personagemPadrao, '${p['campo']}': '${p['peca']}'}, tamanho: 72);
       case 'emoji':
         return Container(
@@ -706,6 +707,16 @@ class _Previa extends StatelessWidget {
 }
 
 /// Confirmação da compra (folha de baixo): preço, saldo e saldo depois.
+/// A folha "Confirmar compra", com preço, saldo e saldo depois. true = a pessoa confirmou.
+Future<bool> confirmarCompra(BuildContext context, Map<String, dynamic> it, int saldo) async =>
+    await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (_) => _ConfirmaCompra(item: it, saldo: saldo, preco: ((it['preco'] as num?) ?? 0).toInt()),
+    ) ??
+    false;
+
 class _ConfirmaCompra extends StatelessWidget {
   const _ConfirmaCompra({required this.item, required this.saldo, required this.preco});
   final Map<String, dynamic> item;

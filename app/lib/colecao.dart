@@ -1,0 +1,555 @@
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+
+import 'animacoes.dart' show Pressionavel;
+import 'api.dart';
+import 'loja.dart' show PreviaItem, confirmarCompra;
+import 'navegacao.dart' show abrirAba, saldoMudou;
+import 'perfil_pecas.dart';
+import 'personagem/cenario.dart';
+import 'personagem/editor_pecas.dart' show FundoPalco, TituloEditor;
+import 'personagem/personagem.dart';
+import 'som.dart';
+import 'visual_batalha.dart' show carregarVisualBatalha;
+
+/// Usa um item visual (ou tira) e avisa as telas que mostram o visual da batalha.
+Future<void> usarItemColecao(Api api, String id, {bool tirar = false}) async {
+  await api.post('/colecao/usar', {'id': id, if (tirar) 'tirar': true});
+  carregarVisualBatalha(api);
+}
+
+const _icones = {'avatar': 'rosto', 'cenario': 'paisagem', 'fundo_batalha': 'espadas'};
+
+/// Minha Coleção: tudo o que é visual, em abas e grupos, com o que a pessoa tem, o que está usando e o que falta.
+/// Medidas da arte aprovada, em 923 de largura. O servidor (`GET /colecao`) manda a lista pronta, já na ordem.
+class ColecaoTela extends StatefulWidget {
+  const ColecaoTela({super.key, required this.api, this.aba});
+  final Api api;
+
+  /// A aba que abre primeiro: avatar, cenario, velas ou fundo_batalha.
+  final String? aba;
+
+  @override
+  State<ColecaoTela> createState() => _ColecaoTelaState();
+}
+
+class _ColecaoTelaState extends State<ColecaoTela> {
+  Map<String, dynamic>? _d;
+  String? _erro;
+  late String _aba = widget.aba ?? 'cenario';
+  bool _ocupado = false;
+
+  @override
+  void initState() {
+    super.initState();
+    PecasPersonagem.carregar();
+    _carregar();
+  }
+
+  Future<void> _carregar() async {
+    try {
+      final r = await widget.api.get('/colecao');
+      if (mounted) {
+        setState(() {
+          _d = r;
+          _erro = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _erro = '$e'.replaceFirst('Exception: ', ''));
+    }
+  }
+
+  void _aviso(String t) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(t), behavior: SnackBarBehavior.floating));
+
+  Future<void> _fazer(Future<void> Function() acao, String feito, String som) async {
+    if (_ocupado) return;
+    _ocupado = true;
+    try {
+      await acao();
+      Som.tocar(som);
+      await _carregar();
+      if (mounted) _aviso(feito);
+    } catch (e) {
+      Som.tocar('erro');
+      if (mounted) _aviso('$e'.replaceFirst('Exception: ', ''));
+    } finally {
+      _ocupado = false;
+    }
+  }
+
+  Future<void> _tocar(Map<String, dynamic> it) async {
+    final id = '${it['id']}', nome = '${it['nome']}';
+    if (it['em_uso'] == true) {
+      if (it['tira'] != true) return _aviso('Para trocar, use outro item desta coleção.');
+      return _fazer(() => usarItemColecao(widget.api, id, tirar: true), '$nome foi guardado.', 'tique');
+    }
+    if (it['tem'] == true) return _fazer(() => usarItemColecao(widget.api, id), '$nome em uso.', 'ativar');
+    if (_ocupado || !await confirmarCompra(context, it, ((_d?['saldo'] as num?) ?? 0).toInt())) return;
+    final req = '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}';
+    await _fazer(() async {
+      await widget.api.post('/loja/comprar', {'pid': id, 'req': req});
+      saldoMudou.value++;
+    }, '$nome agora é seu! Toque em USAR.', 'moeda');
+  }
+
+  void _irLoja() {
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    abrirAba(4);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: const Color(0xFF0B1930),
+        body: DecoratedBox(
+          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .14, .5, 1], colors: [Color(0xFF0A1526), Color(0xFF0C1E3A), Color(0xFF102D50), Color(0xFF0B1A33)])),
+          child: CustomPaint(
+            painter: _Grade(),
+            child: SafeArea(
+              bottom: false,
+              child: MediaQuery.withNoTextScaling(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: LayoutBuilder(builder: (_, c) {
+                      final u = c.maxWidth / 923;
+                      return Column(children: [
+                        _topo(u),
+                        Expanded(child: _d == null ? _espera() : _lista(_d!, u)),
+                      ]);
+                    }),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+  Widget _espera() => Center(
+        child: _erro == null
+            ? const CircularProgressIndicator(color: ouroMedio)
+            : Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text(_erro!, textAlign: TextAlign.center, style: rubik(15)),
+                  const SizedBox(height: 12),
+                  FilledButton(onPressed: _carregar, child: const Text('Tentar de novo')),
+                ]),
+              ),
+      );
+
+  Widget _topo(double u) => Column(children: [
+        Padding(
+          padding: EdgeInsets.fromLTRB(49 * u, 20 * u, 49 * u, 34 * u),
+          child: Row(children: [
+            BotaoRedondo(key: const Key('colecao_voltar'), u: u, icone: Icons.chevron_left_rounded, rotulo: 'Voltar', aoTocar: () => Navigator.of(context).maybePop()),
+            Expanded(child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: TituloEditor('MINHA COLEÇÃO', u: u * 1.03)))),
+            BotaoRedondo(key: const Key('colecao_loja'), u: u, icone: Icons.shopping_bag_rounded, rotulo: 'Ir para a Loja', aoTocar: _irLoja, desenho: CustomPaint(size: Size(48 * u, 56 * u), painter: _Sacola())),
+          ]),
+        ),
+        Container(
+          height: 3 * u,
+          margin: EdgeInsets.symmetric(horizontal: 50 * u),
+          decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0x00D9B665), Color(0xFFC9A353), Color(0xFFF6DF92), Color(0xFFC9A353), Color(0x00D9B665)])),
+        ),
+      ]);
+
+  Widget _lista(Map<String, dynamic> d, double u) {
+    final abas = ((d['abas'] as List?) ?? const []).cast<Map<String, dynamic>>();
+    final aba = abas.firstWhere((a) => a['id'] == _aba, orElse: () => abas.first);
+    final cfg = personagemDe(d['personagem']);
+    Widget lado(Widget w, double topo) => SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(49 * u, topo * u, 49 * u, 0), child: w));
+    return CustomScrollView(
+      key: ValueKey('colecao_${aba['id']}'),
+      slivers: [
+        lado(_resumo(d, cfg, u), 38),
+        lado(_abas(abas, '${aba['id']}', u), 36),
+        for (final (i, g) in ((aba['grupos'] as List?) ?? const []).cast<Map<String, dynamic>>().indexed) ...[
+          lado(_tituloGrupo(g, u), i == 0 ? 35 : 44),
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(49 * u, 29 * u, 49 * u, 0),
+            sliver: SliverGrid(
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 28.5 * u, crossAxisSpacing: 28 * u, mainAxisExtent: 317 * u),
+              delegate: SliverChildListDelegate([
+                for (final it in ((g['itens'] as List?) ?? const []).cast<Map<String, dynamic>>())
+                  _Cartao(key: Key('colecao_${it['id']}'), it: it, cfg: cfg, u: u, aoTocar: () => _tocar(it)),
+              ]),
+            ),
+          ),
+        ],
+        SliverToBoxAdapter(child: SizedBox(height: 60 * u + MediaQuery.paddingOf(context).bottom)),
+      ],
+    );
+  }
+
+  Widget _resumo(Map d, Map<String, String> cfg, double u) {
+    final tem = ((d['tem'] as num?) ?? 0).toInt(), total = ((d['total'] as num?) ?? 0).toInt(), pct = total == 0 ? 0.0 : tem / total;
+    return Container(
+      height: 241 * u,
+      padding: EdgeInsets.all(4.5 * u),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(30 * u),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFE9C66E), Color(0xFFB98B40)]),
+        boxShadow: [BoxShadow(color: const Color(0x73050B16), blurRadius: 14 * u, offset: Offset(0, 6 * u))],
+      ),
+      child: Container(
+        padding: EdgeInsets.all(5 * u),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(26 * u), color: const Color(0xFF14304C)),
+        child: Container(
+          padding: EdgeInsets.only(left: 30 * u, right: 27 * u),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(21 * u),
+            border: Border.all(color: const Color(0xFF2F6F8F), width: 2.5 * u),
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1C5268), Color(0xFF183F5B), Color(0xFF152C4A)]),
+          ),
+          child: Row(children: [
+            _Moeda(cfg: cfg, u: u),
+            SizedBox(width: 36 * u),
+            Expanded(
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                FittedBox(fit: BoxFit.scaleDown, child: Text('$tem de $total itens', key: const Key('colecao_total'), style: rubik(54 * u, p: FontWeight.w600, sombra: [Shadow(color: const Color(0x80050B16), blurRadius: 4 * u, offset: Offset(0, 3 * u))]))),
+                SizedBox(height: 12 * u),
+                _Barra(pct, u: u),
+                SizedBox(height: 12 * u),
+                Text('${(pct * 100).round()}% completa', style: rubik(33 * u, cor: const Color(0xFF74A9DC))),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _abas(List<Map<String, dynamic>> abas, String atual, double u) => SizedBox(
+        height: 113 * u,
+        child: Stack(clipBehavior: Clip.none, children: [
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20 * u),
+                border: Border.all(color: const Color(0xFF2C5C80), width: 3.5 * u),
+                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF17395A), Color(0xFF14304F)]),
+              ),
+            ),
+          ),
+          Row(children: [
+            for (final (i, a) in abas.indexed)
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: a['id'] == atual,
+                  child: GestureDetector(
+                    key: Key('colecao_aba_${a['id']}'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      Som.tocar('tique');
+                      setState(() => _aba = '${a['id']}');
+                    },
+                    child: Container(
+                      decoration: a['id'] == atual
+                          ? BoxDecoration(
+                              borderRadius: BorderRadius.circular(18 * u),
+                              border: Border.all(color: const Color(0xFFE7C46C), width: 4 * u),
+                              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2C7490), Color(0xFF1F5877)]),
+                              boxShadow: [BoxShadow(color: const Color(0x80E7C46C), blurRadius: 16 * u)],
+                            )
+                          : BoxDecoration(border: Border(right: BorderSide(color: i < 3 && abas[i + 1]['id'] != atual ? const Color(0xFF2C5C80) : Colors.transparent, width: 3 * u))),
+                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                        SizedBox(
+                          height: 47 * u,
+                          child: _icones[a['id']] == null
+                              ? CustomPaint(size: Size(53 * u, 46 * u), painter: _Barrinhas())
+                              : Image.asset('assets/perfil/col_${_icones[a['id']]}.webp', height: 46 * u, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+                        ),
+                        SizedBox(height: 4 * u),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('${a['nome']}'.toUpperCase(), maxLines: 1, style: rubik(29 * u, p: FontWeight.w500, cor: a['id'] == atual ? Colors.white : const Color(0xFFA3B4C8))),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+          ]),
+        ]),
+      );
+
+  Widget _tituloGrupo(Map g, double u) {
+    final tem = ((g['tem'] as num?) ?? 0).toInt(), total = ((g['total'] as num?) ?? 0).toInt();
+    return Column(children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        Expanded(child: Align(alignment: Alignment.centerLeft, child: FittedBox(fit: BoxFit.scaleDown, child: TextoOuro('${g['nome']}'.toUpperCase(), tam: 40 * u)))),
+        SizedBox(width: 12 * u),
+        Text('$tem de $total', style: rubik(33 * u, cor: const Color(0xFFC2CDDC))),
+      ]),
+      SizedBox(height: 9 * u),
+      _Barra(total == 0 ? 0 : tem / total, u: u),
+    ]);
+  }
+}
+
+/// A moeda dourada com o rosto do jogador (172 de diâmetro na arte).
+class _Moeda extends StatelessWidget {
+  const _Moeda({required this.cfg, required this.u});
+  final Map<String, String> cfg;
+  final double u;
+  @override
+  Widget build(BuildContext context) {
+    BoxDecoration disco(List<Color> c) => BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: c));
+    return Container(
+      width: 172 * u,
+      height: 172 * u,
+      padding: EdgeInsets.all(10 * u),
+      decoration: disco(const [Color(0xFFF7DC85), Color(0xFFB98436)]).copyWith(boxShadow: [BoxShadow(color: const Color(0x80050B16), blurRadius: 10 * u, offset: Offset(0, 5 * u))]),
+      child: Container(
+        padding: EdgeInsets.all(3.5 * u),
+        decoration: disco(const [Color(0xFF9A6C28), Color(0xFFE9C66C)]),
+        child: Container(
+          decoration: disco(const [Color(0xFFE9C468), Color(0xFFC99B45)]),
+          child: ClipOval(child: PersonagemFigura(cfg: cfg, tamanho: 145 * u, busto: true)),
+        ),
+      ),
+    );
+  }
+}
+
+class _Barra extends StatelessWidget {
+  const _Barra(this.pct, {required this.u});
+  final double pct, u;
+  @override
+  Widget build(BuildContext context) => Container(
+        height: 21 * u,
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(11 * u), color: const Color(0x66091A33), border: Border.all(color: const Color(0xFFA98A4C), width: 2 * u)),
+        child: LayoutBuilder(
+          builder: (_, c) => Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              width: pct <= 0 ? 0 : max(c.maxWidth * pct.clamp(0.0, 1.0), 17 * u),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(9 * u), gradient: const LinearGradient(colors: [Color(0xFFB98A3E), Color(0xFFE2BC62), Color(0xFFFBE59A)])),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Um item: a arte, o nome e a faixa do que dá para fazer com ele.
+class _Cartao extends StatelessWidget {
+  const _Cartao({super.key, required this.it, required this.cfg, required this.u, required this.aoTocar});
+  final Map<String, dynamic> it;
+  final Map<String, String> cfg;
+  final double u;
+  final VoidCallback aoTocar;
+
+  Widget _arte() {
+    final p = (it['previa'] as Map?)?.cast<String, dynamic>() ?? const <String, dynamic>{};
+    if (p['campo'] == 'cenario') return CenarioPerfil('${p['peca']}', desenho: (calmo) => FundoPalco(368 * u / 1125, calmo: calmo));
+    if (p['tipo'] == 'avatar') {
+      final c = {...cfg, '${p['campo']}': '${p['peca']}'};
+      if (const {'cabelo', 'cor_cabelo', 'brinco'}.contains(p['campo'])) c['chapeu'] = 'nenhum'; // o chapéu taparia a peça
+      return Center(child: PersonagemFigura(cfg: c, tamanho: 156 * u));
+    }
+    if (p['img'] is String) return Image.asset('assets/batalha/${p['img']}.webp', fit: BoxFit.cover, filterQuality: FilterQuality.medium);
+    return Center(child: PreviaItem(p, tamanho: 140 * u));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final uso = it['em_uso'] == true, tem = it['tem'] == true;
+    final previa = (it['previa'] as Map?) ?? const {};
+    final miudo = previa['tipo'] == 'velas' || (previa['tipo'] == 'avatar' && previa['campo'] != 'cenario'); // no meio, o cadeado taparia o rosto e as cores
+    final arte = ClipRRect(
+      borderRadius: BorderRadius.circular(13 * u),
+      child: SizedBox(
+        width: 368 * u,
+        height: 159 * u,
+        child: Stack(fit: StackFit.expand, children: [
+          const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3B86A8), Color(0xFF1F4B73)]))),
+          _arte(),
+          if (!tem) ColoredBox(color: Color(miudo ? 0x4014304F : 0x7A14304F)),
+          if (!tem)
+            Align(
+              alignment: miudo ? const Alignment(.94, .86) : Alignment.center,
+              child: Image.asset('assets/perfil/col_cadeado.webp', height: (miudo ? 56 : 82) * u, filterQuality: FilterQuality.medium),
+            ),
+        ]),
+      ),
+    );
+    return Semantics(
+      button: true,
+      label: '${it['nome']}, ${uso ? 'em uso' : tem ? 'usar' : '${it['preco']} TC'}',
+      excludeSemantics: true,
+      child: Pressionavel(
+        aoTocar: aoTocar,
+        child: Stack(clipBehavior: Clip.none, children: [
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24 * u),
+                border: Border.all(color: uso ? const Color(0xFFD9B45E) : tem ? const Color(0xFF2B6480) : const Color(0xFF29507A), width: 4 * u),
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: tem ? const [Color(0xFF1B4C64), Color(0xFF193A56)] : const [Color(0xFF1A3F5E), Color(0xFF162B4B)]),
+                boxShadow: [BoxShadow(color: const Color(0x66050B16), blurRadius: 10 * u, offset: Offset(0, 5 * u))],
+              ),
+            ),
+          ),
+          Positioned(left: 15 * u, right: 15 * u, top: 15 * u, height: 159 * u, child: FittedBox(fit: BoxFit.fill, child: arte)),
+          Positioned(
+            left: 16 * u,
+            right: 16 * u,
+            top: 182 * u,
+            height: 46 * u,
+            child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text('${it['nome']}', maxLines: 1, style: rubik(36 * u, p: FontWeight.w500, sombra: [Shadow(color: const Color(0x80050B16), blurRadius: 3 * u, offset: Offset(0, 2 * u))])))),
+          ),
+          Positioned(left: (uso ? 4 : 23) * u, right: (uso ? 4 : 23) * u, top: 237.5 * u, height: 60 * u, child: _faixa(uso, tem)),
+          if (uso) Positioned(right: 20 * u, top: 21 * u, child: Image.asset('assets/perfil/col_selo.webp', width: 64 * u, filterQuality: FilterQuality.medium)),
+          if (it['novo'] == true)
+            Positioned(
+              right: -1 * u,
+              top: 0,
+              width: 127 * u,
+              height: 63 * u,
+              child: CustomPaint(
+                painter: _Fita(u),
+                child: Padding(padding: EdgeInsets.only(left: 22 * u, bottom: 14 * u), child: Center(child: Text('NOVO', style: rubik(28 * u, p: FontWeight.w600)))),
+              ),
+            ),
+        ]),
+      ),
+    );
+  }
+
+  Widget _faixa(bool uso, bool tem) {
+    if (uso) {
+      return Container(
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFFDDB75F), Color(0xFFBC8D3F), Color(0xFFF2D680), Color(0xFFE9C972), Color(0xFFBC8D3F), Color(0xFFDDB75F)], stops: [0, .16, .45, .62, .87, 1])),
+        child: Text('EM USO', style: rubik(32 * u, p: FontWeight.w600, cor: const Color(0xFF5E4215))),
+      );
+    }
+    if (tem) {
+      return Container(
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12 * u),
+          border: Border.all(color: const Color(0xFF55BC6C), width: 2.5 * u),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF4CB462), Color(0xFF38994E), Color(0xFF2B8644)]),
+          boxShadow: [BoxShadow(color: const Color(0xFF1B5E34), offset: Offset(0, 4 * u))],
+        ),
+        child: Text('USAR', style: rubik(32 * u, p: FontWeight.w600, sombra: [Shadow(color: const Color(0x99103A1E), blurRadius: 3 * u, offset: Offset(0, 2 * u))])),
+      );
+    }
+    return Container(
+      alignment: Alignment.center,
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(13 * u), color: const Color(0x33101F3C), border: Border.all(color: const Color(0xFF2F5788), width: 3 * u)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Image.asset('assets/ranking/gema_tc.webp', width: 37 * u, filterQuality: FilterQuality.medium),
+        SizedBox(width: 11 * u),
+        Text('${it['preco']} TC', style: rubik(32 * u, p: FontWeight.w500, cor: const Color(0xFFB184F2))),
+      ]),
+    );
+  }
+}
+
+/// A fita vermelha "NOVO" dobrada no canto do cartão.
+class _Fita extends CustomPainter {
+  _Fita(this.u);
+  final double u;
+  @override
+  void paint(Canvas c, Size s) {
+    final w = s.width, h = s.height;
+    final p = Path()
+      ..moveTo(0, 0)
+      ..lineTo(w - 24 * u, 0)
+      ..quadraticBezierTo(w, 0, w, 24 * u)
+      ..lineTo(w, h)
+      ..quadraticBezierTo(w - 3 * u, 49 * u, w - 18 * u, 49 * u)
+      ..lineTo(36 * u, 49 * u)
+      ..quadraticBezierTo(23 * u, 49 * u, 19 * u, 32 * u)
+      ..quadraticBezierTo(14 * u, 6 * u, 0, 0)
+      ..close();
+    c.drawShadow(p, const Color(0xFF050B16), 3 * u, true);
+    c.drawPath(p, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFEE5A50), Color(0xFFC93A36)]).createShader(Offset.zero & s));
+  }
+
+  @override
+  bool shouldRepaint(_Fita o) => o.u != u;
+}
+
+/// As quatro barras do gráfico da aba (53 x 46 na arte).
+class _Barrinhas extends CustomPainter {
+  @override
+  void paint(Canvas c, Size s) {
+    final k = s.width / 53;
+    for (final (x, t0, c0, c1, t1, alta) in const [(5.0, 14.0, 20.0, 38.0, 45.0, false), (19.0, 4.0, 10.0, 31.0, 38.0, true), (33.0, 12.0, 18.0, 38.0, 45.0, false), (47.0, 0.0, 6.0, 28.0, 35.0, true)]) {
+      final cor = alta ? const Color(0xFF35B45C) : const Color(0xFFE2605E);
+      c.drawLine(Offset(x * k, t0 * k), Offset(x * k, t1 * k), Paint()..color = cor..strokeWidth = 2 * k);
+      final r = RRect.fromRectAndRadius(Rect.fromLTRB((x - 4.8) * k, c0 * k, (x + 4.8) * k, c1 * k), Radius.circular(1.5 * k));
+      c.drawRRect(r, Paint()..shader = LinearGradient(colors: [Color.lerp(cor, Colors.white, .22)!, cor, Color.lerp(cor, Colors.black, .22)!]).createShader(r.outerRect));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Barrinhas o) => false;
+}
+
+/// A sacola da Loja (o dourado vem do botão).
+class _Sacola extends CustomPainter {
+  @override
+  void paint(Canvas c, Size s) {
+    final w = s.width, h = s.height, k = w / 48;
+    final p = Paint()..color = Colors.white;
+    c.drawPath(
+        Path.combine(
+            PathOperation.difference,
+            Path()
+              ..moveTo(6 * k, 14 * k)
+              ..lineTo(w - 6 * k, 14 * k)
+              ..quadraticBezierTo(w - 3 * k, 14 * k, w - 2.6 * k, 17 * k)
+              ..lineTo(w, h - 6 * k)
+              ..quadraticBezierTo(w, h, w - 5 * k, h)
+              ..lineTo(5 * k, h)
+              ..quadraticBezierTo(0, h, 0, h - 6 * k)
+              ..lineTo(2.6 * k, 17 * k)
+              ..quadraticBezierTo(3 * k, 14 * k, 6 * k, 14 * k)
+              ..close(),
+            Path()
+              ..addArc(Rect.fromCircle(center: Offset(w / 2, 22 * k), radius: 10 * k), 0, pi)
+              ..arcTo(Rect.fromCircle(center: Offset(w / 2, 22 * k), radius: 6.5 * k), pi, -pi, false)
+              ..close()),
+        p);
+    c.drawPath(
+        Path()
+          ..moveTo(14 * k, 15 * k)
+          ..lineTo(14 * k, 11 * k)
+          ..arcToPoint(Offset(34 * k, 11 * k), radius: Radius.circular(10 * k))
+          ..lineTo(34 * k, 15 * k),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.6 * k
+          ..color = Colors.white);
+  }
+
+  @override
+  bool shouldRepaint(_Sacola o) => false;
+}
+
+/// A grade fininha do fundo.
+class _Grade extends CustomPainter {
+  @override
+  void paint(Canvas c, Size s) {
+    final p = Paint()..color = const Color(0x0F6FB6E8)..strokeWidth = 1, l = min(s.width, 520.0) / 16;
+    for (var x = l; x < s.width; x += l) {
+      c.drawLine(Offset(x, 0), Offset(x, s.height), p);
+    }
+    for (var y = l; y < s.height; y += l) {
+      c.drawLine(Offset(0, y), Offset(s.width, y), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Grade o) => false;
+}

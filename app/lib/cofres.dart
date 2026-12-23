@@ -408,7 +408,7 @@ Future<Map<String, dynamic>?> abrirCofre(BuildContext context, Api api, {int? in
   saldoMudou.value++;
   if (r == null || !context.mounted) return r;
   final ganhos = Premio.da(r);
-  await revelarPremios(context, ganhos, abrirMesa: () => abrirAba(5));
+  await revelarPremios(context, ganhos, abrirMesa: () => abrirAba(5), api: api);
   // as Ticker Coins voam até a pílula do topo
   final tc = ganhos.where((p) => p.tipo == TipoPremio.tc).firstOrNull;
   if (tc != null && context.mounted) {

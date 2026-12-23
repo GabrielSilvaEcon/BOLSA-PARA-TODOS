@@ -79,7 +79,7 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
         saldoMudou.value++;
         final ganhos = Premio.da(r);
         if (ganhos.isEmpty) Som.tocar('moeda');
-        await revelarPremios(context, ganhos);
+        await revelarPremios(context, ganhos, api: widget.api);
         if (mounted) _aviso(texto(r));
       }
     } catch (e) {

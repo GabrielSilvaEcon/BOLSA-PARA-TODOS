@@ -115,6 +115,36 @@ void main() {
     expect(svg.indexOf(p['loja']!['barba_fino']!.split('{{').first), inInclusiveRange(1, svg.indexOf(p['loja']!['oc_pixel']!)));
   });
 
+  testWidgets('lápis: troca o cenário do perfil, avisa o que é pago e desfaz', (t) async {
+    final cat = catalogo();
+    (cat['abas'] as List).add({'id': 'cenario', 'nome': 'Cenário', 'tipo': 'peca', 'itens': [
+      {'id': 'alta', 'nome': 'Mercado em alta', 'preco_tc': 0, 'liberado': true},
+      {'id': 'calmo', 'nome': 'Mercado calmo', 'preco_tc': 0, 'liberado': true},
+      {'id': 'touro', 'nome': 'Touro dourado', 'preco_tc': 250, 'liberado': false},
+    ]});
+    final api = ApiFalsa({
+      'GET /perfil/personagem': (_) => {'catalogo': cat, 'personagem': personagemPadrao},
+      'POST /perfil/personagem': (c) => {'personagem': c!['personagem']},
+    });
+    await montar(t, EditorPersonagem(api: api, aoConcluir: () {}));
+    await t.tap(find.byKey(const Key('editor_cenario')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('opcao_cenario_calmo')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('opcao_cenario_touro')));
+    await t.pumpAndSettle();
+    expect(find.text('Touro dourado: compre na Loja por 250 TickerCoins.'), findsOneWidget);
+    expect(find.byKey(const Key('cenario_fechar')), findsNothing);
+    await t.tap(find.byKey(const Key('editor_salvar')));
+    await t.pump(const Duration(milliseconds: 300));
+    expect((api.corpos.last!['personagem'] as Map)['cenario'], 'calmo');
+    await t.tap(find.byKey(const Key('editor_desfazer')));
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.byKey(const Key('editor_salvar')));
+    await t.pump(const Duration(milliseconds: 300));
+    expect((api.corpos.last!['personagem'] as Map)['cenario'], 'alta');
+  });
+
   testWidgets('portão: conta nova vai ao editor; conta antiga segue direto', (t) async {
     final nova = ApiFalsa({'GET /perfil/personagem': (_) => {'catalogo': catalogo(), 'personagem': null, 'obrigatorio': true}});
     await montar(t, PortaoPersonagem(api: nova, child: const Text('JOGO')));

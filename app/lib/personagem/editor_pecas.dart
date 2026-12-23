@@ -51,14 +51,21 @@ class TituloEditor extends StatelessWidget {
 
 /// O fundo do palco: a grade, os raios dourados e o gráfico em alta. O desenho vai de y 197 a 872 da arte.
 class FundoPalco extends CustomPainter {
-  FundoPalco(this.v);
+  FundoPalco(this.v, {this.calmo = false});
   final double v;
+  final bool calmo;
 
   /// (x, topo do pavio, topo do corpo, base do corpo, base do pavio, alta), medidos na arte.
   static const _barras = [
     (60, 665, 704, 781, 821, true), (104, 616, 656, 704, 740, true), (149, 565, 620, 661, 703, true), (193, 624, 657, 730, 767, false), (237, 677, 712, 751, 791, false), (281, 622, 658, 711, 743, true),
     (325, 575, 608, 659, 687, true), (844, 424, 455, 503, 530, true), (888, 404, 457, 530, 566, true), (932, 476, 515, 554, 602, true), (976, 435, 472, 516, 558, true), (1020, 370, 410, 474, 514, true),
     (1064, 288, 331, 408, 442, true), //
+  ];
+
+  /// Mercado calmo: andando de lado, em azul.
+  static const _barrasCalmas = [
+    (60, 560, 593, 632, 668, true), (104, 569, 602, 638, 674, false), (149, 554, 587, 629, 662, true), (193, 563, 596, 635, 671, false), (237, 557, 590, 626, 665, true), (281, 566, 599, 638, 674, false), (325, 560, 593, 632, 665, true),
+    (844, 420, 453, 492, 528, true), (888, 429, 462, 498, 534, false), (932, 414, 447, 489, 522, true), (976, 423, 456, 495, 531, false), (1020, 417, 450, 486, 525, true), (1064, 426, 459, 498, 534, false), //
   ];
 
   @override
@@ -77,7 +84,7 @@ class FundoPalco extends CustomPainter {
       c.drawLine(pt(x - 8, 197), pt(x - 8, 872), grade);
     }
     final raio = 480 * v;
-    final luz = Paint()..shader = const RadialGradient(colors: [Color(0x5CD9B45A), Color(0x3DC79F4B), Color(0x1AC79F4B), Color(0x00C79F4B)], stops: [.5, .6, .8, 1]).createShader(Rect.fromCircle(center: centro, radius: raio));
+    final luz = Paint()..shader = RadialGradient(colors: calmo ? const [Color(0x4D6FB4F0), Color(0x2E6FB4F0), Color(0x126FB4F0), Color(0x006FB4F0)] : const [Color(0x5CD9B45A), Color(0x3DC79F4B), Color(0x1AC79F4B), Color(0x00C79F4B)], stops: const [.5, .6, .8, 1]).createShader(Rect.fromCircle(center: centro, radius: raio));
     for (var i = 0; i < 16; i++) {
       final a = i * math.pi / 8, l = i % 4 == 0 ? .1 : i.isEven ? .06 : .045;
       c.drawPath(
@@ -88,12 +95,13 @@ class FundoPalco extends CustomPainter {
             ..close(),
           luz);
     }
-    c.drawCircle(centro, 345 * v, Paint()..shader = const RadialGradient(colors: [Color(0x73E8C468), Color(0x1FE8C468), Color(0x00E8C468)], stops: [.72, .84, 1]).createShader(Rect.fromCircle(center: centro, radius: 345 * v)));
-    for (final (x, a, b, d, e, alta) in _barras) {
-      final cor = alta ? const Color(0xFF45A268) : const Color(0xFFB0484B), base = alta ? const Color(0xFF256144) : const Color(0xFF70323C);
+    c.drawCircle(centro, 345 * v, Paint()..shader = RadialGradient(colors: calmo ? const [Color(0x666FB4F0), Color(0x1F6FB4F0), Color(0x006FB4F0)] : const [Color(0x73E8C468), Color(0x1FE8C468), Color(0x00E8C468)], stops: const [.72, .84, 1]).createShader(Rect.fromCircle(center: centro, radius: 345 * v)));
+    for (final (x, a, b, d, e, alta) in calmo ? _barrasCalmas : _barras) {
+      final cor = calmo ? (alta ? const Color(0xFF5AA9E8) : const Color(0xFF4F74A8)) : (alta ? const Color(0xFF45A268) : const Color(0xFFB0484B));
+      final base = calmo ? (alta ? const Color(0xFF2B5E92) : const Color(0xFF2C4468)) : (alta ? const Color(0xFF256144) : const Color(0xFF70323C));
       final pavio = Paint()..strokeWidth = 3.4 * v;
       c.drawLine(pt(x, a), pt(x, b), pavio..color = cor);
-      c.drawLine(pt(x, d), pt(x, e), pavio..color = alta ? const Color(0xFF8A7A46) : const Color(0xFF9A4246));
+      c.drawLine(pt(x, d), pt(x, e), pavio..color = calmo ? cor : (alta ? const Color(0xFF8A7A46) : const Color(0xFF9A4246)));
       final r = Rect.fromPoints(pt(x - 14, b), pt(x + 14, d));
       c.drawRect(r, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [cor, base]).createShader(r));
       c.drawRect(
@@ -110,12 +118,12 @@ class FundoPalco extends CustomPainter {
         final f = -math.pi / 2 + i * math.pi / 2;
         p.quadraticBezierTo(o.dx + math.cos(f - math.pi / 4) * q * .14, o.dy + math.sin(f - math.pi / 4) * q * .14, o.dx + math.cos(f) * q, o.dy + math.sin(f) * q);
       }
-      c.drawPath(p, Paint()..color = const Color(0xFFF1D48A));
+      c.drawPath(p, Paint()..color = calmo ? const Color(0xFFCFE6FF) : const Color(0xFFF1D48A));
     }
   }
 
   @override
-  bool shouldRepaint(FundoPalco o) => o.v != v;
+  bool shouldRepaint(FundoPalco o) => o.v != v || o.calmo != calmo;
 }
 
 /// O disco de ouro atrás do rosto (raio 186), por cima do anel do medalhão.
@@ -502,16 +510,7 @@ class CartaoOpcao extends StatelessWidget {
                 Positioned(
                   right: 8 * u,
                   top: 8 * u,
-                  child: Container(
-                    height: 38 * u,
-                    padding: EdgeInsets.symmetric(horizontal: 9 * u),
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(8 * u), gradient: _ouro, boxShadow: [BoxShadow(color: const Color(0x66050B16), blurRadius: 5 * u)]),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.lock, size: 24 * u, color: _marrom),
-                      SizedBox(width: 5 * u),
-                      Text(preco!, style: rubik(24.5 * u, p: FontWeight.w500, cor: _marrom)),
-                    ]),
-                  ),
+                  child: _Preco(preco!, u: u),
                 ),
             ]),
           ),
@@ -549,5 +548,62 @@ class BotaoVerde extends StatelessWidget {
                 : Text(t, style: rubik(47 * u, p: FontWeight.w600, sombra: [Shadow(color: const Color(0x99103A1E), blurRadius: 4 * u, offset: Offset(0, 4 * u))])),
           ),
         ),
+      );
+}
+
+/// Um cenário na folha do lápis: a miniatura larga, o nome e, se for pago, o preço.
+class CartaoCenario extends StatelessWidget {
+  const CartaoCenario({super.key, required this.u, required this.nome, required this.preco, required this.escolhido, required this.aoTocar, required this.child});
+  final double u;
+  final String nome;
+  final String? preco;
+  final bool escolhido;
+  final VoidCallback aoTocar;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        selected: escolhido,
+        child: Pressionavel(
+          aoTocar: aoTocar,
+          child: Container(
+            clipBehavior: Clip.antiAlias,
+            foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(22 * u), border: Border.all(color: escolhido ? const Color(0xFFE6C56F) : const Color(0xFF335577), width: (escolhido ? 7 : 4) * u)),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(22 * u), color: escolhido ? const Color(0xFF234E78) : const Color(0xFF1C324B)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(
+                child: Stack(fit: StackFit.expand, children: [
+                  child,
+                  if (escolhido) Positioned(right: 18 * u, top: 18 * u, child: _Certo(46 * u)),
+                  if (preco != null) Positioned(right: 12 * u, top: 12 * u, child: _Preco(preco!, u: u)),
+                ]),
+              ),
+              Container(
+                height: 72 * u,
+                alignment: Alignment.center,
+                padding: EdgeInsets.symmetric(horizontal: 14 * u),
+                child: FittedBox(fit: BoxFit.scaleDown, child: Text(nome, maxLines: 1, style: rubik(34 * u, p: FontWeight.w500))),
+              ),
+            ]),
+          ),
+        ),
+      );
+}
+
+/// A etiqueta dourada com o cadeado e o preço.
+class _Preco extends StatelessWidget {
+  const _Preco(this.t, {required this.u});
+  final String t;
+  final double u;
+  @override
+  Widget build(BuildContext context) => Container(
+        height: 38 * u,
+        padding: EdgeInsets.symmetric(horizontal: 9 * u),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(8 * u), gradient: _ouro, boxShadow: [BoxShadow(color: const Color(0x66050B16), blurRadius: 5 * u)]),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.lock, size: 24 * u, color: _marrom),
+          SizedBox(width: 5 * u),
+          Text(t, style: rubik(24.5 * u, p: FontWeight.w500, cor: _marrom)),
+        ]),
       );
 }

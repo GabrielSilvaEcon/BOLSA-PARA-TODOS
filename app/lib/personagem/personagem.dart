@@ -35,7 +35,7 @@ List<Color>? fundoDe(Map<String, String> c) {
 const personagemPadrao = <String, String>{
   'pele': 'pele3', 'cabelo': 'short04', 'cor_cabelo': 'castanho_esc', 'olhos': 'variant12', 'sobrancelhas': 'variant03', 'boca': 'variant23',
   'detalhe': 'nenhum', 'oculos': 'nenhum', 'brinco': 'nenhum', 'chapeu': 'nenhum', 'piercing': 'nenhum',
-  'barba': 'nenhum', 'fundo': 'auto',
+  'barba': 'nenhum', 'fundo': 'auto', 'cenario': 'alta',
 };
 
 Map<String, String> personagemDe(Object? x) {

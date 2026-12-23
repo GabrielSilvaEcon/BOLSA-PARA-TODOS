@@ -109,7 +109,7 @@ class _LigaTelaState extends State<LigaTela> {
       } else {
         r = await pedido;
         if (!mounted) return;
-        await revelarPremios(context, Premio.da(r), abrirMesa: _irMesa);
+        await revelarPremios(context, Premio.da(r), abrirMesa: _irMesa, api: widget.api);
         saldoMudou.value++;
       }
     } catch (e) {

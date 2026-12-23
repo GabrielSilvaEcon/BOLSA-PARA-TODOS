@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'animacoes.dart' show Pressionavel;
 import 'api.dart';
+import 'colecao.dart' show ColecaoTela;
 import 'cla/cla_arte.dart' show BrasaoClan;
 import 'cla/cla_inicio.dart' show ClaInicio;
 import 'cla/cla_tema.dart' show cargosNome;
@@ -14,6 +15,7 @@ import 'liga_tela.dart' show abrirLiga;
 import 'navegacao.dart' show saldoMudou;
 import 'perfil.dart' show EditarPerfilTela;
 import 'perfil_pecas.dart';
+import 'personagem/cenario.dart';
 import 'personagem/editor_pecas.dart' show DiscoRosto;
 import 'personagem/editor_personagem.dart';
 import 'personagem/personagem.dart';
@@ -173,6 +175,8 @@ class _PerfilTelaState extends State<PerfilTela> {
       _emblema(d, u),
       if (liga is Map) ...[lado(_faixaLiga(liga, u)), SizedBox(height: 20 * u)],
       lado(_faixaCla(d, u)),
+      SizedBox(height: 27 * u),
+      lado(_faixaColecao(d, u)),
       SizedBox(height: 40 * u),
       lado(_numeros(d, u)),
       SizedBox(height: 40 * u),
@@ -210,7 +214,7 @@ class _PerfilTelaState extends State<PerfilTela> {
     return SizedBox(
       height: (948 - y0) * u,
       child: Stack(clipBehavior: Clip.none, children: [
-        Positioned.fill(child: CustomPaint(painter: FundoMedalhao(u, y0))),
+        Positioned.fill(child: CenarioPerfil(personagemDe(p)['cenario']!, alinhamento: Alignment.topCenter, esmaecer: true, desenho: (calmo) => FundoMedalhao(u, y0, calmo: calmo))),
         Positioned(
           left: (461 - raio) * u,
           top: (463 - raio - y0) * u,
@@ -271,6 +275,37 @@ class _PerfilTelaState extends State<PerfilTela> {
       );
 
   /// A faixa do clã, par da faixa da liga: com clã abre o clã; sem clã, a busca; antes do nível mínimo, diz quando abre.
+  Widget _faixaColecao(Map d, double u) => Pressionavel(
+        key: const Key('perfil_colecao'),
+        aoTocar: () => _abrir(ColecaoTela(api: widget.api)),
+        child: MolduraOuro(
+          u: u,
+          padding: EdgeInsets.fromLTRB(32 * u, 0, 17 * u, 0),
+          child: SizedBox(
+            height: 150 * u,
+            child: Row(children: [
+              SizedBox(
+                width: 148 * u,
+                child: Center(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(14 * u),
+                    child: SizedBox(width: 148 * u, height: 89 * u, child: MiniCenario(personagemDe(d['personagem'])['cenario']!, cfg: personagemDe(d['personagem']))),
+                  ),
+                ),
+              ),
+              SizedBox(width: 19 * u),
+              Expanded(
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: TextoOuro('MINHA COLEÇÃO', tam: 42 * u)),
+                  FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('Avatar, cenários e visual da batalha', maxLines: 1, style: rubik(30 * u, cor: perfilCinza))),
+                ]),
+              ),
+              Icon(Icons.chevron_right_rounded, size: 78 * u, color: ouroMedio),
+            ]),
+          ),
+        ),
+      );
+
   Widget _faixaCla(Map d, double u) {
     final c = _cla, nivel = ((d['nivel'] as Map?)?['nivel'] as num?)?.toInt();
     final livre = c != null || claLiberado(nivel);
