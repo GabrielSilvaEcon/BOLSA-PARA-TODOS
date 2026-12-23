@@ -51,7 +51,7 @@ def test_fluxo_completo_pela_api(db):
     assert b.get(f"/clas/{cid}").json()["meu_cargo"] is None and "membros_lista" not in b.get(f"/clas/{cid}").json()
     assert b.post(f"/clas/{cid}/entrar", json={"chave": "entrada-001"}).status_code == 200
     assert b.post(f"/clas/{cid}/entrar", json={"chave": "entrada-001"}).json().get("ja_membro")
-    assert b.post(f"/clas/{cid}/convidar", json={"email": "u02@x"}).status_code == 400                                   # membro comum não convida
+    assert b.post(f"/clas/{cid}/convidar", json={"h": banco._h_conta("u02@x")}).status_code == 400                    # membro comum não convida
     assert b.post(f"/clas/{cid}/cargo", json={"email": "u01@x", "cargo": "oficial"}).status_code == 400
     assert a.post(f"/clas/{cid}/cargo", json={"email": "u01@x", "cargo": "oficial"}).status_code == 200
     d = a.get(f"/clas/{cid}").json()
@@ -98,3 +98,54 @@ def test_todas_as_rotas_sociais_exigem_login():
     rotas = [r for r in API.app.routes if getattr(r, "path", "").startswith("/clas")]
     assert len(rotas) >= 40
     assert all(API.quem in [d.call for d in r.dependant.dependencies] for r in rotas)
+
+
+def perfil(email, usuario, nome=None, **priv):
+    banco.sis_estado_gravar(email, "perfil_jogador", {"usuario": usuario, "usuario_k": usuario, "nome": nome or usuario, **({"privacidade": priv} if priv else {})})
+
+
+def amigos(x, y):
+    r = como(x).post("/social/pedir", json={"usuario": banco.sis_estado_ler(y, "perfil_jogador")["usuario"]})
+    assert r.status_code == 200, r.text
+    assert como(y).post("/social/responder", json={"h": banco._h_conta(x), "aceitar": True}).status_code == 200
+
+
+def test_recrutar_mostra_amigos_sem_cla_busca_por_nome_e_nunca_o_email(db):
+    a = como("u00@x")
+    cid = a.post("/clas", json=corpo()).json()["clan_id"]
+    for e, u in (("u00@x", "lider"), ("u01@x", "marina"), ("u02@x", "pedro"), ("u03@x", "julia"), ("u04@x", "mariano"), ("u05@x", "mariofeio"), ("u06@x", "marfim")):
+        perfil(e, u, u.title(), **({"visivel": "ninguem"} if u == "marfim" else {"mostrar_nivel": False} if u == "pedro" else {}))
+    for e in ("u01@x", "u02@x", "u03@x"):
+        amigos("u00@x", e)
+    como("u03@x").post(f"/clas/{cid}/entrar", json={"chave": "entrada-001"})
+    r = a.get(f"/clas/{cid}/recrutar")
+    assert r.status_code == 200 and "@x" not in r.text                                                     # o e-mail nunca sai
+    assert [(x["usuario"], x["estado"]) for x in r.json()["itens"]] == [("marina", "livre"), ("pedro", "livre")]   # a Júlia já tem clã
+    assert r.json()["itens"][0]["nivel"] >= 1 and r.json()["itens"][1]["nivel"] is None and all(x["avatar_img"] for x in r.json()["itens"])
+    h = r.json()["itens"][0]["h"]
+    assert a.post(f"/clas/{cid}/convidar", json={"h": h}).status_code == 200
+    assert a.post(f"/clas/{cid}/convidar", json={"h": h}).status_code == 400                               # convite repetido
+    como("u05@x").post("/social/bloquear", json={"h": banco._h_conta("u00@x")})
+    b = a.get(f"/clas/{cid}/recrutar", params={"texto": "@mar"}).json()["itens"]
+    assert [(x["usuario"], x["estado"]) for x in b] == [("mariano", "livre"), ("marina", "convidado")]      # sem quem me bloqueou nem perfil invisível
+    assert a.get(f"/clas/{cid}/recrutar", params={"texto": "julia"}).json()["itens"][0]["estado"] == "com_cla"
+    for ruim in ("inexistente", banco._h_conta("u05@x")):
+        assert a.post(f"/clas/{cid}/convidar", json={"h": ruim}).status_code == 400
+    c = como("u03@x")                                                                                       # membro comum: nem vê a lista
+    assert c.get(f"/clas/{cid}/recrutar").status_code == 400 and c.post(f"/clas/{cid}/convidar", json={"h": h}).status_code == 400
+    assert como("u01@x").get("/clas/meu").json()["convites"][0]["clan_id"] == cid
+
+
+def test_pedidos_trazem_nome_e_rosto_sem_o_email(db):
+    a = como("u00@x")
+    cid = a.post("/clas", json=corpo(publico=False, aprovacao_manual=True)).json()["clan_id"]
+    perfil("u01@x", "marina", "Marina")
+    como("u01@x").post(f"/clas/{cid}/solicitar", json={"mensagem": "Opero todo dia"})
+    como("u02@x").post(f"/clas/{cid}/solicitar", json={"mensagem": ""})                                     # conta sem perfil
+    r = a.get(f"/clas/{cid}/solicitacoes")
+    i = {x["nome"]: x for x in r.json()["itens"]}
+    assert "@x" not in r.text and i["Marina"]["usuario"] == "marina" and i["Marina"]["mensagem"] == "Opero todo dia" and i["u02"]["usuario"] is None
+    assert all(x["id"] and x["avatar_img"] for x in i.values())
+    assert a.post(f"/clas/{cid}/solicitacoes/{i['Marina']['id']}", json={"aceitar": True}).status_code == 200
+    assert [x["nome"] for x in a.get(f"/clas/{cid}/solicitacoes").json()["itens"]] == ["u02"]
+    assert como("u01@x").post(f"/clas/{cid}/entrar", json={"chave": "entrada-009"}).status_code == 200

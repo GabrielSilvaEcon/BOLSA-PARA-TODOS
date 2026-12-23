@@ -1,4 +1,4 @@
-"""Clãs · serviço: criação com taxa e depósito, entrada só com depósito conciliado, cargos, liderança, saída, expulsão, lotação concorrente e recuperação."""
+"""Clãs · serviço: criação e entrada grátis, cargos, liderança, saída, expulsão, lotação concorrente e recuperação."""
 import sqlite3
 import threading
 from datetime import datetime, timedelta, timezone
@@ -60,11 +60,11 @@ def paralelo(n, fn):
 
 
 # ------------------------------------------------------------------ criação
-def test_criar_cobra_so_a_taxa_e_faz_o_fundador_lider(db):
+def test_criar_e_gratis_e_faz_o_fundador_lider(db):
     antes = caixa("u00@x")
     cid = fundar()
     assert cargos(cid) == {"u00@x": "lider"}
-    assert antes - caixa("u00@x") == 50_000                                       # só a taxa de criação T$ 500 (queimada); nenhum depósito
+    assert caixa("u00@x") == antes                                                # nem taxa nem depósito
     assert S.cla(cid)["membros"] == 1 and S.cla(cid)["nivel"] == 1
 
 
@@ -93,15 +93,7 @@ def test_validacoes_de_criacao(db, campo, valor):
     assert not banco._selecionar("clan_clans", None, ["id"])
 
 
-def test_criar_sem_saldo_livre_nao_cria_nada_e_nao_cobra(db):
-    antes = caixa("u03@x")
-    banco.cfg_gravar("clan_regras", {"custo_criacao": 500_000_000})
-    with pytest.raises(R.SaldoInsuficiente):
-        S.criar("u03@x", {**DADOS}, "p", T0)
-    assert caixa("u03@x") == antes and not banco._selecionar("clan_clans", None, ["id"])
-
-
-def test_queda_apos_a_taxa_e_o_cla_e_concluida_pelo_retry(db, monkeypatch):
+def test_queda_no_meio_da_criacao_e_concluida_pelo_retry(db, monkeypatch):
     real = banco._inserir
     def quebra(t, linha):
         if t == "clan_members":
@@ -111,7 +103,7 @@ def test_queda_apos_a_taxa_e_o_cla_e_concluida_pelo_retry(db, monkeypatch):
     with pytest.raises(RuntimeError):
         fundar(chave="q1")
     monkeypatch.setattr(banco, "_inserir", real)
-    fundar(chave="q1")                                                           # mesma chave: o retry conclui o clã sem cobrar outra taxa
+    fundar(chave="q1")                                                           # mesma chave: o retry conclui o mesmo clã
     assert S.meu_cla("u00@x")
 
 
@@ -350,6 +342,5 @@ def test_conservacao_de_t_em_todos_os_fluxos(db):
     inicio = sum(caixa(e) for e in U[:6])
     cid = fundar(); [entrar(cid, U[i]) for i in range(1, 5)]
     S.sair(cid, "u03@x", T0 + DIA)
-    taxas = 50_000
     total = sum(caixa(e) for e in U[:6])
-    assert total == inicio - taxas                                               # só a taxa de criação (queimada) sai do sistema
+    assert total == inicio                                                       # clã não cria nem gasta T$

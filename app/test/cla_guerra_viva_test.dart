@@ -2,14 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart' show ApiErro;
 import 'package:tickerhunters/cla/cla_api.dart';
+import 'package:tickerhunters/cla/cla_guerra_dados.dart';
+import 'package:tickerhunters/cla/cla_guerra_jogar.dart';
 import 'package:tickerhunters/cla/cla_guerra_viva.dart';
 import 'package:tickerhunters/perfil_pecas.dart' show TextoOuro;
 
 import 'cla_test.dart' show ApiFalsa, montar;
 
-Map<String, dynamic> regras() => {
+Map<String, dynamic> regras([String moeda = 'BTC', String nome = 'Bitcoin']) => {
       'banca': 1000000, 'premio': 500000, 'max_abertas': 6, 'min_ordem': 10000, 'custo_pct': 0.1, 'melhores': 10, 'min_jogadores': 1,
-      'moedas': [{'simbolo': 'BTC', 'nome': 'Bitcoin'}, {'simbolo': 'ETH', 'nome': 'Ethereum'}],
+      'moedas': [{'simbolo': moeda, 'nome': nome}],
     };
 
 Map<String, dynamic> aoVivo({List<Map<String, dynamic>> posicoes = const []}) => {
@@ -20,12 +22,20 @@ Map<String, dynamic> aoVivo({List<Map<String, dynamic>> posicoes = const []}) =>
         {'posicao': 1, 'clan_id': 'c1', 'nome': 'Lobos', 'sigla': 'LBM', 'pontuacao': 3.5, 'jogadores': 4, 'qualificado': true},
         {'posicao': 2, 'clan_id': 'c2', 'nome': 'Ursos', 'sigla': 'URS', 'pontuacao': -1.0, 'jogadores': 1, 'qualificado': false},
       ],
-      'meu_cla': {'clan_id': 'c1', 'membros': [{'email': 'ana@x', 'nome': 'ana', 'retorno_pct': 4.0, 'ops': 3}, {'email': 'bia@x', 'nome': 'bia', 'retorno_pct': -1.0, 'ops': 1}]},
+      'meu_cla': {'clan_id': 'c1', 'posicao': 1, 'membros': [{'email': 'ana@x', 'nome': 'ana', 'retorno_pct': 4.0, 'ops': 3}, {'email': 'bia@x', 'nome': 'bia', 'retorno_pct': -1.0, 'ops': 1}]},
       'resultado': null,
     };
 
-Future<void> abrir(WidgetTester t, ApiFalsa api, {Size tela = const Size(390, 844), double fonte = 1}) async {
-  await montar(t, Builder(builder: (c) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(fonte)), child: Scaffold(body: ClaGuerraViva(api: ClaApi(api), clanId: 'c1', eu: 'ana@x')))), tela: tela);
+Map<String, dynamic> encerrada() => {
+      ...aoVivo(), 'precos': null,
+      'guerra': {'id': 'gv1', 'estado': 'encerrada', 'fim': '2026-03-09T03:00:00.000Z', 'agora': '2026-03-10T03:00:00.000Z', 'proxima': '2026-03-14T03:00:00.000Z'},
+      'eu': {'caixa': 1040000, 'patrimonio': 1040000, 'retorno_pct': 4.0, 'ops': 3, 'jogando': true, 'posicoes': [], 'premio': 250000},
+      'meu_cla': {...aoVivo()['meu_cla'] as Map, 'pontos': 30},
+      'resultado': {'vencedor': 'c1', 'clas': [{...(aoVivo()['ranking'] as List)[0] as Map}, {...(aoVivo()['ranking'] as List)[1] as Map, 'qualificado': true}]},
+    };
+
+Future<void> abrir(WidgetTester t, ApiFalsa api, {Size tela = const Size(390, 844), double fonte = 1, bool jogar = false}) async {
+  await montar(t, Builder(builder: (c) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(fonte)), child: jogar ? ClaGuerraJogar(api: ClaApi(api), clanId: 'c1', eu: 'ana@x') : Scaffold(body: ClaGuerraViva(api: ClaApi(api), clanId: 'c1', eu: 'ana@x')))), tela: tela);
 }
 
 List<Map<String, dynamic>> barras([int n = 96]) => [for (var i = 0; i < n; i++) {'t': i, 'a': 99000.0 + i * 10, 'max': 99040.0 + i * 10, 'min': 98980.0 + i * 10, 'f': 99010.0 + i * 10}];
@@ -40,37 +50,135 @@ void main() {
     expect(precoGuerra(.12345), '0,12345');
   });
 
-  testWidgets('guerra ao vivo: contagem, prêmio, placar dos clãs e posição aberta', (t) async {
-    final api = ApiFalsa({
-      'GET /clas/c1/guerra-viva': (_) => aoVivo(posicoes: [{'id': 'p1', 'moeda': 'BTC', 'lado': 'compra', 'valor': 100000, 'pnl': 12000, 'pnl_pct': 12.0}]),
-      'GET /clas/c1/guerra-viva/grafico/BTC': (_) => {'velas': [{'f': 1.0}, {'f': 2.0}]},
-    });
+  testWidgets('aba com a guerra no ar: contagem, prêmio, ativo sorteado, placar dos clãs e a entrada para operar', (t) async {
+    final api = ApiFalsa({'GET /clas/c1/guerra-viva': (_) => aoVivo(), 'GET /clas/c1/guerra-viva/grafico/BTC': (_) => {'velas': barras()}});
     await abrir(t, api);
     await t.pump(const Duration(milliseconds: 200));
-    expect(t.takeException(), isNull);
-    final txt = (t.widget(find.byKey(const Key('gv_contagem'))) as TextoOuro).t;
-    expect(['24:00:00', '23:59:59'], contains(txt));                         // 24 h para o fim, contadas do relógio do servidor
-    expect(find.byKey(const Key('gv_premio')), findsOneWidget);
-    expect(find.textContaining('T\$ 5.000,00'), findsWidgets);
-    expect(find.text('+1,20%'), findsOneWidget);
-    expect(find.text('Compra BTC · T\$ 1.000,00'), findsOneWidget);
-    expect(find.text('+T\$ 120,00 (+12,00%)'), findsOneWidget);
+    expect(['24:00:00', '23:59:59'], contains((t.widget(find.byKey(const Key('gv_contagem'))) as TextoOuro).t));       // 24 h para o fim, contadas do relógio do servidor
+    expect((t.widget(find.byKey(const Key('gv_premio'))) as TextoOuro).t, 'T\$ 5.000,00');
+    expect(find.text('ATIVO SORTEADO'), findsOneWidget);
     expect(find.text('US\$ 100.000,00'), findsOneWidget);
-    await t.tap(find.byKey(const Key('gv_placar')));
-    await t.pump(const Duration(milliseconds: 100));
-    expect(find.byKey(const Key('gv_comprar')), findsNothing);
     expect(find.text('LOBOS'), findsOneWidget);
     expect(find.text('SEU CLÃ'), findsOneWidget);
     expect(find.textContaining('precisa de'), findsOneWidget);
+    expect(find.byKey(const Key('gv_comprar')), findsNothing);               // operar é em tela cheia
+    expect(api.quantas('GET /clas/c1/guerra-viva/grafico'), 0);
+    await t.scrollUntilVisible(find.byKey(const Key('gv_regras')), 120, scrollable: find.byType(Scrollable).first);
     expect(find.text('Você'), findsOneWidget);
     expect(find.text('1 operação'), findsOneWidget);
-    await t.scrollUntilVisible(find.byKey(const Key('gv_regras')), 120, scrollable: find.byType(Scrollable).first);
-    await t.pump(const Duration(milliseconds: 200));
     await t.tap(find.byKey(const Key('gv_regras')));
     await t.pump(const Duration(milliseconds: 400));
     expect(find.textContaining('vender ganha se cair'), findsOneWidget);
+    await t.tap(find.text('ENTENDI'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    await t.tap(find.byKey(const Key('gv_entrar')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const Key('gv_comprar')), findsOneWidget);
+    final antes = api.quantas('GET /clas/c1/guerra-viva');
+    await t.pump(const Duration(seconds: 1));
+    expect(api.quantas('GET /clas/c1/guerra-viva') - antes, lessThanOrEqualTo(2));                                    // a aba parou de consultar por baixo
     expect(t.takeException(), isNull);
     await t.pumpWidget(const SizedBox());                                    // desmonta: cancela os temporizadores
+  });
+
+  testWidgets('operar: colocação, retorno, posições abertas e o placar pelo troféu', (t) async {
+    final api = ApiFalsa({
+      'GET /clas/c1/guerra-viva': (_) => aoVivo(posicoes: [{'id': 'p1', 'moeda': 'BTC', 'lado': 'compra', 'valor': 100000, 'preco': 99000.0, 'pnl': 12000, 'pnl_pct': 12.0}]),
+      'GET /clas/c1/guerra-viva/grafico/BTC': (_) => {'velas': barras()},
+    });
+    await abrir(t, api, jogar: true);
+    await t.pump(const Duration(milliseconds: 200));
+    await t.pump();
+    expect((t.widget(find.byKey(const Key('gv_lugar'))) as TextoOuro).t, '1º lugar');
+    expect(find.text('+1,20%'), findsOneWidget);
+    expect(find.text('T\$ 10.120,00'), findsOneWidget);
+    expect((t.widget(find.byKey(const Key('gv_abertas'))) as TextoOuro).t, 'ABERTAS 1/6');
+    expect(find.text('COMPRA · T\$ 1.000,00'), findsOneWidget);
+    expect(find.text('+T\$ 120,00'), findsOneWidget);
+    final p = (t.widget(find.byKey(const Key('gv_grafico'))) as CustomPaint).painter! as PintorBarras;
+    expect(p.entradas, [(compra: true, preco: 99000.0)]);
+    await t.tap(find.byKey(const Key('gv_trofeu')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('LOBOS'), findsOneWidget);
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('1m, 5m, 15m e 1h pedem o gráfico daquele tempo', (t) async {
+    final api = ApiFalsa({'GET /clas/c1/guerra-viva': (_) => aoVivo(), 'GET /clas/c1/guerra-viva/grafico/BTC': (_) => {'velas': barras()}});
+    await abrir(t, api, jogar: true);
+    await t.pump(const Duration(milliseconds: 200));
+    expect(api.chamadas.last, endsWith('intervalo=15m'));
+    for (final i in ['1m', '5m', '1h', '15m']) {
+      await t.tap(find.byKey(Key('gv_tempo_$i')));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(api.chamadas.last, endsWith('grafico/BTC?intervalo=$i'));
+    }
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a guerra acaba com o jogador operando: a tela fecha (com o placar aberto por cima) e a aba mostra o pódio', (t) async {
+    var fim = false;
+    final api = ApiFalsa({'GET /clas/c1/guerra-viva': (_) => fim ? encerrada() : aoVivo(), 'GET /clas/c1/guerra-viva/grafico/BTC': (_) => {'velas': barras()}});
+    await abrir(t, api);
+    await t.pump(const Duration(milliseconds: 200));
+    await t.tap(find.byKey(const Key('gv_entrar')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    await t.tap(find.byKey(const Key('gv_trofeu')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    fim = true;
+    for (var i = 0; i < 8; i++) {
+      await t.pump(const Duration(seconds: 1));
+    }
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const Key('gv_comprar')), findsNothing);
+    expect(find.byKey(const Key('gv_encerrada')), findsOneWidget);
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('encerrada: pódio, o que ganhei, meu resultado, destaques, próxima guerra e o placar completo', (t) async {
+    String ouro(String k) => (t.widget(find.byKey(Key(k))) as TextoOuro).t;
+    final api = ApiFalsa({'GET /clas/c1/guerra-viva': (_) => encerrada()});
+    await abrir(t, api, tela: const Size(390, 1000));
+    await t.pump(const Duration(milliseconds: 200));
+    expect(find.text('Ativo sorteado: Bitcoin'), findsOneWidget);
+    for (final (i, nome) in ['LOBOS', 'URSOS'].indexed) {
+      expect(find.descendant(of: find.byKey(ValueKey('gv_podio_${i + 1}')), matching: find.text(nome)), findsOneWidget);
+    }
+    expect(find.byKey(const ValueKey('gv_podio_3')), findsNothing);          // lugar vazio
+    expect(ouro('gv_resultado'), 'SEU CLÃ VENCEU!');
+    expect(find.text('+T\$ 2.500,00'), findsOneWidget);
+    expect(ouro('gv_pontos'), '+30 pontos');
+    expect(ouro('gv_no_cla'), '1º de 2');
+    expect(find.descendant(of: find.byKey(const ValueKey('gv_destaque_0')), matching: find.text('Você')), findsOneWidget);
+    expect(ouro('gv_proxima'), anyOf('4 dias 00:00:00', '3 dias 23:59:59'));
+    expect(find.byKey(const Key('gv_entrar')), findsNothing);
+    await t.tap(find.byKey(const Key('gv_ver_placar')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('SEU CLÃ'), findsOneWidget);
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('encerrada sem ter jogado, sem vencedor ou ainda apurando: nada inventado', (t) async {
+    for (final (res, texto) in [(null, 'APURANDO…'), ({'vencedor': null, 'clas': []}, 'SEU CLÃ NÃO JOGOU')]) {
+      final api = ApiFalsa({'GET /clas/c1/guerra-viva': (_) => {...encerrada(), 'resultado': res, 'ranking': [], 'eu': {'ops': 0, 'retorno_pct': 0.0, 'premio': 0}, 'meu_cla': {'membros': []}}});
+      await abrir(t, api);
+      await t.pump(const Duration(milliseconds: 200));
+      expect((t.widget(find.byKey(const Key('gv_resultado'))) as TextoOuro).t, texto);
+      expect(find.byKey(const Key('gv_minha_parte')), findsNothing);
+      expect(find.byKey(const Key('gv_pontos')), findsNothing);
+      expect(find.text('—'), findsNWidgets(2));
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('comprar manda moeda, lado e valor em centavos com a mesma chave se repetir; erro do servidor aparece', (t) async {
@@ -80,7 +188,7 @@ void main() {
       'GET /clas/c1/guerra-viva/grafico/BTC': (_) => {'velas': []},
       'POST /clas/c1/guerra-viva/abrir': (c) => n++ == 0 ? throw ApiErro('Banca da guerra insuficiente para essa ordem.') : {'ok': true},
     });
-    await abrir(t, api);
+    await abrir(t, api, jogar: true);
     await t.pump(const Duration(milliseconds: 200));
     await t.enterText(find.byKey(const Key('gv_valor')), '250,00');
     await t.ensureVisible(find.byKey(const Key('gv_comprar')));
@@ -100,31 +208,18 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('fechar posição pede ao servidor; encerrada mostra o vencedor e não mostra ordens', (t) async {
+  testWidgets('fechar posição pede ao servidor', (t) async {
     final api = ApiFalsa({
       'GET /clas/c1/guerra-viva': (_) => aoVivo(posicoes: [{'id': 'p1', 'moeda': 'ETH', 'lado': 'venda', 'valor': 50000, 'pnl': -100, 'pnl_pct': -0.2}]),
       'GET /clas/c1/guerra-viva/grafico/BTC': (_) => {'velas': []},
       'POST /clas/c1/guerra-viva/fechar': (_) => {'ok': true, 'pnl': -100},
     });
-    await abrir(t, api);
+    await abrir(t, api, jogar: true);
     await t.pump(const Duration(milliseconds: 200));
     await t.ensureVisible(find.byKey(const ValueKey('gv_fechar_p1')));
     await t.tap(find.byKey(const ValueKey('gv_fechar_p1')));
     await t.pump(const Duration(milliseconds: 200));
     expect(api.corpos[api.chamadas.indexOf('POST /clas/c1/guerra-viva/fechar')], {'posicao_id': 'p1'});
-    await t.pumpWidget(const SizedBox());
-
-    final enc = ApiFalsa({
-      'GET /clas/c1/guerra-viva': (_) => {
-            ...aoVivo(),
-            'guerra': {'id': 'gv1', 'estado': 'encerrada', 'fim': '2026-03-09T03:00:00.000Z', 'agora': '2026-03-10T03:00:00.000Z'},
-            'resultado': {'vencedor': 'c1', 'clas': [{'clan_id': 'c1', 'nome': 'Lobos'}]},
-          },
-    });
-    await abrir(t, enc);
-    await t.pump(const Duration(milliseconds: 200));
-    expect(find.text('SEU CLÃ VENCEU!'), findsOneWidget);
-    expect(find.byKey(const Key('gv_comprar')), findsNothing);
     await t.pumpWidget(const SizedBox());
   });
 
@@ -134,7 +229,7 @@ void main() {
       'GET /clas/c1/guerra-viva/grafico/BTC': (_) => {'velas': barras()},
       'POST /clas/c1/guerra-viva/abrir': (_) => {'ok': true},
     });
-    await abrir(t, api);
+    await abrir(t, api, jogar: true);
     await t.pump(const Duration(milliseconds: 200));
     String valor() => (t.widget(find.byKey(const Key('gv_valor'))) as TextField).controller!.text;
     await t.tap(find.byKey(const ValueKey('gv_pct_25')));
@@ -148,22 +243,33 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('trocar de moeda muda o preço e o gráfico; a variação conta do começo do gráfico até agora', (t) async {
+  testWidgets('o ativo é o sorteado pelo servidor: aparece com nome e preço, a ordem sai nele e não há outro para escolher', (t) async {
     final api = ApiFalsa({
-      'GET /clas/c1/guerra-viva': (_) => aoVivo(),
-      'GET /clas/c1/guerra-viva/grafico/BTC': (_) => {'velas': barras()},
+      'GET /clas/c1/guerra-viva': (_) => {...aoVivo(), 'regras': regras('ETH', 'Ethereum'), 'precos': {'ETH': 4000.5}},
       'GET /clas/c1/guerra-viva/grafico/ETH': (_) => {'velas': [{'a': 5000.0, 'max': 5000.0, 'min': 4000.0, 'f': 4000.5}]},
+      'POST /clas/c1/guerra-viva/abrir': (_) => {'ok': true},
     });
-    await abrir(t, api);
+    await abrir(t, api, jogar: true);
+    await t.pump(const Duration(milliseconds: 200));
+    await t.pump();
+    expect(find.text('ATIVO SORTEADO'), findsOneWidget);
+    expect(find.text('Ethereum'), findsOneWidget);
+    expect(find.text('US\$ 4.000,50'), findsOneWidget);
+    expect(find.text('−19,99%'), findsOneWidget);                              // do começo do gráfico até agora
+    expect(find.text('BTC'), findsNothing);
+    await t.tap(find.byKey(const ValueKey('gv_pct_25')));
+    await t.tap(find.byKey(const Key('gv_comprar')));
+    await t.pump(const Duration(milliseconds: 200));
+    expect(api.corpos[api.chamadas.indexOf('POST /clas/c1/guerra-viva/abrir')]!['moeda'], 'ETH');
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a variação conta só as barras à vista', (t) async {
+    final api = ApiFalsa({'GET /clas/c1/guerra-viva': (_) => aoVivo(), 'GET /clas/c1/guerra-viva/grafico/BTC': (_) => {'velas': barras()}});
+    await abrir(t, api, jogar: true);
     await t.pump(const Duration(milliseconds: 200));
     await t.pump();
     expect(find.text(pctGuerra((100000 / (99000 + 58 * 10) - 1) * 100)), findsOneWidget);    // só as 38 barras à vista
-    await t.tap(find.byKey(const ValueKey('gv_moeda_ETH')));
-    await t.pump(const Duration(milliseconds: 100));
-    await t.pump();
-    expect(find.text('US\$ 4.000,50'), findsOneWidget);
-    expect(find.text('Ethereum'), findsOneWidget);
-    expect(find.text('−19,99%'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });
 
@@ -173,7 +279,7 @@ void main() {
       for (final pos in [<Map<String, dynamic>>[], seis]) {
         final api = ApiFalsa({'GET /clas/c1/guerra-viva': (_) => aoVivo(posicoes: pos), 'GET /clas/c1/guerra-viva/grafico/BTC': (_) => {'velas': barras()}});
         t.view.viewInsets = FakeViewPadding(bottom: teclado);
-        await abrir(t, api, tela: tela, fonte: fonte);
+        await abrir(t, api, tela: tela, fonte: fonte, jogar: true);
         await t.pump(const Duration(milliseconds: 200));
         expect(t.takeException(), isNull, reason: '$tela');
         expect(t.getBottomLeft(find.byKey(const Key('gv_comprar'))).dy, lessThanOrEqualTo(tela.height - teclado), reason: '$tela');
@@ -182,5 +288,16 @@ void main() {
       }
     }
     t.view.resetViewInsets();
+  });
+
+  testWidgets('aba no ar e encerrada sem estouro em celular pequeno, deitado e tablet', (t) async {
+    for (final (tela, fonte) in [(const Size(320, 568), 1.3), (const Size(844, 390), 1.0), (const Size(1280, 900), 1.0)]) {
+      for (final e in [aoVivo(), encerrada()]) {
+        await abrir(t, ApiFalsa({'GET /clas/c1/guerra-viva': (_) => e}), tela: tela, fonte: fonte);
+        await t.pump(const Duration(milliseconds: 200));
+        expect(t.takeException(), isNull, reason: '$tela ${e['guerra']}');
+        await t.pumpWidget(const SizedBox());
+      }
+    }
   });
 }

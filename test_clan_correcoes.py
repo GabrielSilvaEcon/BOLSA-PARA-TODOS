@@ -42,9 +42,9 @@ def test_reparo_de_orfaos_le_todos_os_clas_acima_de_1000(db):
     assert r["clas_desfeitos"] == 1_300                                                            # ANTES: 1000 (os demais "clãs sem fundador" ficavam para sempre)
 
 
-def test_reparo_nao_devolve_taxa_que_nunca_foi_cobrada_e_devolve_exatamente_o_valor_cobrado(db):
+def test_reparo_de_cla_sem_fundador_nao_credita_nada(db):
     with sqlite3.connect(banco._caminho_sqlite) as c:                                              # clã sem membros e sem cobrança (ex.: inserido por fora)
         c.execute("insert into clan_clans (id,nome,nome_norm,sigla,sigla_norm,lider,criado_em,atualizado,membros) values ('fantasma','f','f','f','f','u02@x','2026-01-01T00:00:00.000Z','x',0)")
     antes = banco._selecionar("wg_creditos", None, ["id"])
     S.reparar_orfaos(T0)
-    assert banco._selecionar("wg_creditos", None, ["id"]) == antes                                 # ANTES: creditava a taxa atual da configuração ao "líder" sem ter cobrado nada
+    assert banco._selecionar("wg_creditos", None, ["id"]) == antes

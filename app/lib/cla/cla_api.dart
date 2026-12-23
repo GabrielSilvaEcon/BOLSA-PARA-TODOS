@@ -68,7 +68,8 @@ class ClaApi {
   Future<Map<String, dynamic>> solicitar(String id, String msg) => api.post('/clas/$id/solicitar', {'mensagem': msg});
   Future<Map<String, dynamic>> solicitacoes(String id) => api.get('/clas/$id/solicitacoes');
   Future<Map<String, dynamic>> decidirSolicitacao(String id, String sid, bool aceitar) => api.post('/clas/$id/solicitacoes/$sid', {'aceitar': aceitar});
-  Future<Map<String, dynamic>> convidar(String id, String email) => api.post('/clas/$id/convidar', {'email': email});
+  Future<Map<String, dynamic>> recrutar(String id, {String texto = ''}) => api.get('/clas/$id/recrutar?texto=${Uri.encodeQueryComponent(texto)}');
+  Future<Map<String, dynamic>> convidar(String id, String h) => api.post('/clas/$id/convidar', {'h': h});
   Future<Map<String, dynamic>> recusarConvite(String id) async {
     final r = await api.post('/clas/$id/convite/recusar');
     cache.invalidar('/clas/meu');

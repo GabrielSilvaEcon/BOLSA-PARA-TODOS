@@ -8,7 +8,7 @@ import '../revelacao.dart' show milhar;
 import 'cla_api.dart';
 import 'cla_arte.dart';
 import 'cla_casa.dart';
-import 'cla_inicio.dart' show ClaCriar;
+import 'cla_criar.dart';
 import 'cla_pecas.dart';
 import 'cla_tema.dart';
 

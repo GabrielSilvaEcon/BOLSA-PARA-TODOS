@@ -5,8 +5,8 @@ import 'cla_api.dart';
 import 'cla_arte.dart';
 import 'cla_busca.dart' show FichaCla;
 import 'cla_casa.dart';
-import 'cla_inicio.dart' show ClaRecrutamento;
 import 'cla_pecas.dart';
+import 'cla_recrutar.dart';
 import 'cla_tema.dart';
 
 const _ordemCargo = {'lider': 0, 'oficial': 1, 'veterano': 2, 'membro': 3};
@@ -164,7 +164,7 @@ class _ClaMembrosState extends State<ClaMembros> {
         child: Row(children: [
           Expanded(
             child: podeConvidar(_cargo)
-                ? BotaoGuerra('CONVIDAR', key: const Key('mb_convidar'), alt: 112 * u, tam: 42 * u, cor: CorBotao.azul, arte: 'ic_convite', aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ClaRecrutamento(api: widget.api, clanId: _id, cargo: _cargo))))
+                ? BotaoGuerra('CONVIDAR', key: const Key('mb_convidar'), alt: 112 * u, tam: 42 * u, cor: CorBotao.azul, arte: 'ic_convite', aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ClaRecrutar(api: widget.api, cla: widget.cla))))
                 : BotaoGuerra('CARGOS', key: const Key('mb_cargos'), alt: 112 * u, tam: 42 * u, cor: CorBotao.azul, icone: Icons.military_tech_rounded, aoTocar: () => showDialog<void>(context: context, builder: (_) => const CargosCla())),
           ),
           SizedBox(width: 38 * u),
