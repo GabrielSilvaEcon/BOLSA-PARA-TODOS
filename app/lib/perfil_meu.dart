@@ -14,6 +14,7 @@ import 'liga_tela.dart' show abrirLiga;
 import 'navegacao.dart' show saldoMudou;
 import 'perfil.dart' show EditarPerfilTela;
 import 'perfil_pecas.dart';
+import 'personagem/editor_pecas.dart' show DiscoRosto;
 import 'personagem/editor_personagem.dart';
 import 'personagem/personagem.dart';
 import 'planos.dart' show PlanosTela;
@@ -205,6 +206,7 @@ class _PerfilTelaState extends State<PerfilTela> {
     final usuario = '${d['usuario'] ?? ''}';
     Widget linha(double y, double h, Widget w) => Positioned(left: 50 * u, right: 50 * u, top: (y - y0 - h / 2) * u, height: h * u, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: w)));
     final p = d['personagem'];
+    final fundo = fundoDe(personagemDe(p));
     return SizedBox(
       height: (948 - y0) * u,
       child: Stack(clipBehavior: Clip.none, children: [
@@ -221,7 +223,7 @@ class _PerfilTelaState extends State<PerfilTela> {
               tween: Tween(begin: 0, end: pct),
               duration: const Duration(milliseconds: 1200),
               curve: Curves.easeOutCubic,
-              builder: (_, v, rosto) => CustomPaint(painter: Medalhao(u * k, v), child: rosto),
+              builder: (_, v, rosto) => CustomPaint(painter: Medalhao(u * k, v), child: fundo == null ? rosto : CustomPaint(painter: DiscoRosto(u * k * 171 / 194, fundo), child: rosto)),
               child: Center(
                 child: ClipOval(child: SizedBox.square(dimension: 344 * u * k, child: OverflowBox(maxWidth: 366 * u * k, maxHeight: 366 * u * k, child: PersonagemFigura(cfg: personagemDe(p), tamanho: 366 * u * k)))),
               ),

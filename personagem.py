@@ -29,7 +29,14 @@ CORES_CABELO = [("preto", "Preto", "#0E0E0E"), ("castanho_esc", "Castanho escuro
                 ("castanho_cl", "Castanho claro", "#796A45"), ("ruivo", "Ruivo", "#CB6820"), ("ruivo_esc", "Ruivo escuro", "#AC6511"),
                 ("vermelho", "Vermelho", "#AB2A18"), ("loiro_esc", "Loiro escuro", "#B9A05F"), ("loiro", "Loiro", "#E5D7A3"),
                 ("grisalho", "Grisalho", "#AFAFAF"), ("verde", "Verde", "#3EAC2C"), ("azul", "Azul", "#85C2C6"), ("rosa", "Rosa", "#DBA3BE"),
-                ("roxo", "Roxo", "#592454")]
+                ("roxo", "Roxo", "#592454"), ("platinado", "Platinado", "#F2EFE6"), ("azul_eletrico", "Azul elétrico", "#1F6FE5"),
+                ("rosa_choque", "Rosa-choque", "#E8387A"), ("laranja_neon", "Laranja neon", "#FF7A1A"), ("turquesa", "Turquesa", "#18C7B5")]
+# Fundo do círculo atrás do rosto (todos grátis: serve para o rosto aparecer bem em qualquer tom de pele). "auto" = o fundo de cada tela; nas
+# peles escuras ele vira azul-claro, para o rosto não sumir.
+FUNDOS = [("auto", "Automático", "#D9AA50"), ("ouro", "Ouro", "#DDAE50"), ("ceu", "Azul-claro", "#7CC8F5"), ("gelo", "Gelo", "#DCE6F0"), ("alta", "Verde alta", "#4CC47E"),
+          ("baixa", "Vermelho baixa", "#EB6A60"), ("laranja", "Laranja", "#FFA04D"), ("sol", "Amarelo", "#FFD95A"), ("menta", "Menta", "#8FE8D0"),
+          ("rosa", "Rosa", "#FF9FC6"), ("roxo", "Roxo", "#A77BEA"), ("noite", "Azul-noite", "#1C3A66"), ("grafite", "Grafite", "#4A5263")]
+PELES_ESCURAS = {"pele6", "pele7", "pele8"}
 
 # Olhos e bocas exagerados demais (caretas) ficam de fora do editor.
 _OLHOS_FORA = {"variant08", "variant23"}
@@ -41,7 +48,7 @@ _CABELOS = ([f"short{i:02d}" for i in range(1, 20)] + [f"long{i:02d}" for i in r
 # Raridade das peças (monetização): o simples fica grátis para todos; o mais trabalhado é vendido na Loja (TickerCoins).
 CABELOS_RAROS = {"short03", "short09", "short17", "long05", "long09", "long14", "long15", "long22", "long24", "long26"}           # 120 TC
 CABELOS_EPICOS = {"short15", "short16", "short18", "long03", "long06", "long08", "long16", "long17", "long19", "long20", "long23"}  # 250 TC
-CORES_PAGAS = {"verde": 100, "azul": 100, "rosa": 100, "roxo": 100, "vermelho": 100}                                         # cores fantasia
+CORES_PAGAS = {"verde": 100, "azul": 100, "rosa": 100, "roxo": 100, "vermelho": 100, "platinado": 100, "azul_eletrico": 100, "rosa_choque": 100, "laranja_neon": 100, "turquesa": 100}                                         # cores fantasia
 OCULOS_PAGOS = {"variant03": 80, "variant05": 80}
 BRINCOS_PAGOS = {"variant03": 80, "variant05": 80, "variant06": 80}
 
@@ -82,21 +89,33 @@ CATALOGO: dict[str, dict] = {
     "sobrancelhas": {"nome": "Sobrancelhas", "pecas": _var(15, (), NOMES_SOBRANCELHAS)},
     "boca": {"nome": "Boca", "pecas": _var(30, _BOCAS_FORA, NOMES_BOCA)},
     "detalhe": {"nome": "Detalhes", "pecas": [_p("nenhum", "Nenhum"), _p("mustache", "Bigode"), _p("blush", "Bochecha rosada"),
-                                              _p("birthmark", "Pinta"), _p("freckles", "Sardas")]},
-    "oculos": {"nome": "Óculos", "pecas": [_p("nenhum", "Sem óculos")] + [_p(f"variant0{i}", NOMES_OCULOS[i], preco=OCULOS_PAGOS.get(f"variant0{i}", 0)) for i in range(1, 6)]},
+                                              _p("birthmark", "Pinta"), _p("freckles", "Sardas"), _p("det_curativo", "Curativo"), _p("det_coracao", "Coração"), _p("det_suor", "Suando frio"),
+                                              _p("det_olheiras", "Olheiras"), _p("det_cicatriz", "Cicatriz", preco=80), _p("det_pintura", "Alta e baixa", preco=80)]},
+    "barba": {"nome": "Barba", "pecas": [_p("nenhum", "Sem barba"), _p("barba_rala", "Por fazer"), _p("barba_cavanhaque", "Cavanhaque"), _p("barba_fino", "Bigode fino"),
+                                          _p("barba_costeleta", "Costeleta"), _p("barba_cheia", "Barba cheia", preco=120), _p("barba_imperial", "Bigode imperial", preco=120),
+                                          _p("barba_viking", "Barba viking", preco=250)]},
+    "oculos": {"nome": "Óculos", "pecas": [_p("nenhum", "Sem óculos")] + [_p(f"variant0{i}", NOMES_OCULOS[i], preco=OCULOS_PAGOS.get(f"variant0{i}", 0)) for i in range(1, 6)]
+               + [_p("oc_aviador", "Aviador", preco=80), _p("oc_3d", "Óculos 3D", preco=80), _p("oc_coracao", "Corações", preco=80), _p("oc_estrela", "Estrelas", preco=80),
+                  _p("oc_tapa_olho", "Tapa-olho", preco=80), _p("oc_monoculo", "Monóculo", preco=150), _p("oc_pixel", "Pixel", preco=150), _p("oc_visor", "Visor de trader", preco=250)]},
     # Itens da Loja (desenhados para o TickerHunters no traço do Adventurer; grupo "loja" do adventurer.json)
     "chapeu": {"nome": "Cabeça", "pecas": [_p("nenhum", "Nada"), _p("bandana", "Bandana", preco=150), _p("bone", "Boné TH", preco=150),
-                                            _p("touca", "Touca", preco=150), _p("headset", "Headset gamer", preco=250), _p("coroa", "Coroa de campeão", preco=500)]},
-    "piercing": {"nome": "Piercing", "pecas": [_p("nenhum", "Sem piercing"), _p("piercing", "Piercing", preco=100)]},
-    "brinco": {"nome": "Brincos", "pecas": [_p("nenhum", "Sem brinco")] + [_p(f"variant0{i}", NOMES_BRINCO[i], preco=BRINCOS_PAGOS.get(f"variant0{i}", 0)) for i in range(1, 7)]},
+                                            _p("touca", "Touca", preco=150), _p("headset", "Headset gamer", preco=250), _p("coroa", "Coroa de campeão", preco=500),
+                                            _p("viseira", "Viseira", preco=150), _p("cowboy", "Chapéu de cowboy", preco=150), _p("capelo", "Formatura", preco=150), _p("noel", "Gorro de Natal", preco=150),
+                                            _p("touro", "Chifres de touro", preco=250), _p("urso", "Gorro de urso", preco=250), _p("cartola", "Cartola", preco=250), _p("louros", "Louros de ouro", preco=250),
+                                            _p("viking", "Capacete viking", preco=250), _p("mago", "Chapéu de mago", preco=250), _p("aureola", "Auréola", preco=250), _p("astronauta", "Rumo à Lua", preco=500)]},
+    "piercing": {"nome": "Piercing", "pecas": [_p("nenhum", "Sem piercing"), _p("piercing", "Completo", preco=100), _p("pi_sobrancelha", "Sobrancelha", preco=80),
+                                                 _p("pi_labio", "Lábio", preco=80), _p("pi_nariz", "Nariz", preco=80)]},
+    "brinco": {"nome": "Brincos", "pecas": [_p("nenhum", "Sem brinco")] + [_p(f"variant0{i}", NOMES_BRINCO[i], preco=BRINCOS_PAGOS.get(f"variant0{i}", 0)) for i in range(1, 7)]
+               + [_p("br_argolao", "Argolão", preco=80), _p("br_raio", "Raio", preco=80), _p("br_barras", "Alta e baixa", preco=120), _p("br_diamante", "Diamante", preco=250)]},
 }
-CORES: dict[str, list] = {"pele": PELES, "cor_cabelo": CORES_CABELO}
+CORES: dict[str, list] = {"pele": PELES, "cor_cabelo": CORES_CABELO, "fundo": FUNDOS}
 # ordem das abas no editor (cores ficam junto da peça que tingem)
-ABAS = [("pele", "Pele"), ("cabelo", "Cabelo"), ("cor_cabelo", "Cor do cabelo"), ("olhos", "Olhos"), ("sobrancelhas", "Sobrancelhas"),
-        ("boca", "Boca"), ("detalhe", "Detalhes"), ("oculos", "Óculos"), ("brinco", "Brincos"), ("chapeu", "Cabeça"), ("piercing", "Piercing")]
+ABAS = [("pele", "Pele"), ("fundo", "Fundo"), ("cabelo", "Cabelo"), ("cor_cabelo", "Cor do cabelo"), ("olhos", "Olhos"), ("sobrancelhas", "Sobrancelhas"),
+        ("boca", "Boca"), ("detalhe", "Detalhes"), ("oculos", "Óculos"), ("barba", "Barba"), ("brinco", "Brincos"), ("chapeu", "Cabeça"), ("piercing", "Piercing")]
 
 PADRAO = {"v": VERSAO, "pele": "pele3", "cabelo": "short04", "cor_cabelo": "castanho_esc", "olhos": "variant12", "sobrancelhas": "variant03",
-          "boca": "variant23", "detalhe": "nenhum", "oculos": "nenhum", "brinco": "nenhum", "chapeu": "nenhum", "piercing": "nenhum"}
+          "boca": "variant23", "detalhe": "nenhum", "oculos": "nenhum", "brinco": "nenhum", "chapeu": "nenhum", "piercing": "nenhum",
+          "barba": "nenhum", "fundo": "auto"}
 CAMPOS = tuple(k for k in PADRAO if k != "v")
 
 
@@ -187,6 +206,8 @@ def de_bot(nome: str) -> dict:
         out["oculos"] = "nenhum"
     if rng.random() < 0.6:
         out["detalhe"] = "nenhum"
+    if rng.random() < 0.3:
+        out["barba"] = rng.choice([i for i, p in _ids("barba").items() if not p["preco_tc"]])
     return out
 
 
@@ -206,6 +227,14 @@ def _pecas() -> dict:
     return _PECAS
 
 
+def fundo_de(cfg) -> str | None:
+    """Cor do círculo atrás do rosto, ou None para usar a da própria tela."""
+    f = cfg.get("fundo") or "auto"
+    if f == "auto":
+        f = "ceu" if cfg.get("pele") in PELES_ESCURAS else ""
+    return next((h for i, _, h in FUNDOS if i == f), None)
+
+
 def svg(cfg) -> str:
     """SVG do personagem (busto aproximado, para bolinhas de avatar). Sem configuração válida, o personagem padrão."""
     c = {**PADRAO, **(normalizar(cfg) or {})}
@@ -216,10 +245,14 @@ def svg(cfg) -> str:
 
     def g(s):
         return f'<g transform="translate(-161 -83)">{s}</g>' if s else ""
-    brinco = "" if c.get("cabelo") in _CABELO_SEM_BRINCO else peca("earrings", c.get("brinco"))
-    corpo = "".join([peca("base", "default"), g(peca("eyes", c.get("olhos"))), g(peca("eyebrows", c.get("sobrancelhas"))),
-                     g(peca("mouth", c.get("boca"))), g(peca("features", c.get("detalhe"))), g(peca("glasses", c.get("oculos"))),
-                     peca("loja", c.get("piercing")), g(peca("hair", c.get("cabelo"))), peca("loja", c.get("chapeu")), g(brinco)])
+    def loja_ou(grupo, id_):                                   # peça do pacote original (deslocada) ou desenhada para o jogo
+        return g(peca(grupo, id_)) or peca("loja", id_)
+    brinco = "" if c.get("cabelo") in _CABELO_SEM_BRINCO else loja_ou("earrings", c.get("brinco"))
+    cor_fundo = fundo_de(c)
+    fundo = f'<rect x="50" y="50" width="662" height="662" fill="{cor_fundo}"/>' if cor_fundo else ""
+    corpo = "".join([fundo, peca("base", "default"), peca("loja", c.get("barba")), g(peca("eyes", c.get("olhos"))), g(peca("eyebrows", c.get("sobrancelhas"))),
+                     g(peca("mouth", c.get("boca"))), loja_ou("features", c.get("detalhe")), loja_ou("glasses", c.get("oculos")),
+                     peca("loja", c.get("piercing")), g(peca("hair", c.get("cabelo"))), peca("loja", c.get("chapeu")), brinco])
     pele = dict((i, h) for i, _, h in PELES).get(c.get("pele"), "#ECAD80")
     cab = dict((i, h) for i, _, h in CORES_CABELO).get(c.get("cor_cabelo"), "#562306")
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="50 50 662 662" fill="none">{corpo}</svg>'
