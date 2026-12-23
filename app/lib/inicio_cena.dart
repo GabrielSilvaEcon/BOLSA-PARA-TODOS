@@ -21,7 +21,7 @@ const _pasta = 'assets/inicio/';
 const _marrom = Color(0xFF54300E);
 
 /// Cenários com o desenho principal do lado esquerdo da arte: no cartão do jogador é esse lado que aparece.
-const _cenarioEsquerda = {'touro', 'lua', 'garagem', 'portugal', 'samurai', 'italia', 'mexico', 'setup'};
+const _cenarioEsquerda = {'touro', 'lua', 'garagem', 'portugal', 'samurai', 'italia', 'mexico', 'setup', 'inglaterra', 'india'};
 
 class CenaInicio extends StatelessWidget {
   const CenaInicio({

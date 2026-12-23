@@ -85,8 +85,8 @@ def _var(n, fora, nomes):
 
 # Cenários do perfil por coleção: (id, nome, preço em TC). As coleções aparecem nesta ordem em Minha Coleção.
 CENARIOS = {
-    "Culturas do mundo": [("brasil", "Brasil", 250), ("portugal", "Portugal", 250), ("africa", "África", 250), ("eua", "Estados Unidos", 250), ("mexico", "México", 250),
-                          ("italia", "Itália", 250)],
+    "Culturas do mundo": [("brasil", "Brasil", 250), ("portugal", "Portugal", 250), ("africa", "África", 250), ("inglaterra", "Inglaterra", 250),
+                          ("eua", "Estados Unidos", 250), ("mexico", "México", 250), ("italia", "Itália", 250), ("india", "Índia", 250)],
     "Lifestyle": [("setup", "Setup gamer", 250), ("churrasco", "Churrasco na laje", 250), ("academia", "Academia", 250), ("garagem", "Garagem dos sonhos", 250)],
     "Mercado": [("alta", "Mercado em alta", 0), ("calmo", "Mercado calmo", 0), ("touro", "Touro dourado", 250), ("urso", "Urso no gelo", 250), ("lua", "Rumo à Lua", 250),
                 ("centro", "Centro financeiro", 150), ("moedas", "Chuva de moedas", 150), ("neon", "Neon", 150)],

@@ -93,7 +93,7 @@ class _Mapa {
   static double topoArena(int liga, double y) => peArena(liga, y) + _ligas[liga].alt;
 
   /// Onde o mundo da liga começa: no meio da onda, logo abaixo da arena.
-  double comeco(int liga) => liga == 0 ? -400 : portais[liga]! - 170;
+  double comeco(int liga) => liga == 0 ? -400 : portais[liga]! - 185;
 }
 
 /// Abre a tela da liga (lê os troféus antes). `personagem` = o avatar escolhido pelo jogador.
@@ -225,7 +225,7 @@ class _LigaTelaState extends State<LigaTela> {
                       return Stack(clipBehavior: Clip.none, children: [
                         for (final l in perL) _mundo(l, mapa, u, alto),
                         for (final l in perL)
-                          if (l > 0) Positioned(left: 0, right: 0, top: alto - (mapa.comeco(l) + 210) * u, height: 420 * u, child: IgnorePointer(child: CustomPaint(painter: _Onda(u, _ligas[l - 1].mundo.first)))),
+                          if (l > 0) Positioned(left: 0, right: 0, top: alto - (mapa.portais[l]! + 205) * u, height: 535 * u, child: IgnorePointer(child: Image.asset('${_pasta}onda.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium))),
                         for (final l in perL) _bordas(l, mapa, u, alto),
                         Positioned.fill(child: CustomPaint(painter: _Trilho(u, x0, mapa.ys.first + 200, nos.last.portal ? _Mapa.topoArena(nos.last.liga, mapa.ys.last) : mapa.ys.last, mapa.voce, baixo, cima))),
                         for (final n in nos)
@@ -647,36 +647,6 @@ class _Bordas extends _Fixa {
       c.drawRect(Rect.fromLTWH(dir ? a.left : a.right - 5 * u, 0, 5 * u, s.height), Paint()..color = Color.lerp(metal[2], Colors.black, .45)!);
       c.drawRect(Rect.fromLTWH(dir ? a.left + 9 * u : a.right - 12 * u, 0, 3 * u, s.height), Paint()..color = metal[2]);
     }
-  }
-}
-
-/// A onda que separa um mundo do outro.
-class _Onda extends _Fixa {
-  _Onda(super.u, this.cor);
-  final Color cor;
-  @override
-  void paint(Canvas c, Size s) {
-    final w = s.width, h = s.height;
-    Path crista(double dy) => Path()
-      ..moveTo(0, h * (.10 + dy))
-      ..cubicTo(w * .12, h * (.02 + dy), w * .20, h * (.12 + dy), w * .28, h * (.26 + dy))
-      ..cubicTo(w * .38, h * (.42 + dy), w * .55, h * (.52 + dy), w * .70, h * (.44 + dy))
-      ..cubicTo(w * .80, h * (.38 + dy), w * .82, h * (.06 + dy), w, h * (.05 + dy));
-    Path cheia(double dy) => crista(dy)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
-      ..close();
-    final a = Offset.zero & s;
-    c.drawPath(cheia(-.02), Paint()..color = const Color(0x55061320)..maskFilter = MaskFilter.blur(BlurStyle.normal, 14 * u));
-    c.drawPath(cheia(0), _deg(a, [const Color(0xFF7FD6D2), const Color(0xFF2E9DB0), cor.withValues(alpha: 0)]));
-    c.drawPath(cheia(.12), _deg(a, [const Color(0x9949B9C2), const Color(0x661E7F9C), cor.withValues(alpha: 0)]));
-    final espuma = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-    c.drawPath(crista(0), espuma..color = const Color(0xF2F2FBFA)..strokeWidth = 17 * u);
-    c.drawPath(crista(.05), espuma..color = const Color(0x99DDF4F2)..strokeWidth = 7 * u);
-    c.drawPath(crista(.13), espuma..color = const Color(0x66DDF4F2)..strokeWidth = 5 * u);
-    c.drawPath(crista(.24), espuma..color = const Color(0x40DDF4F2)..strokeWidth = 5 * u);
   }
 }
 

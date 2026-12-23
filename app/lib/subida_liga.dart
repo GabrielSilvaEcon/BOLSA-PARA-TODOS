@@ -12,6 +12,9 @@ import 'som.dart';
 const _ids = ['bronze', 'prata', 'ouro', 'platina', 'diamante', 'lenda'];
 const _luz = {'bronze': Color(0xFFFF8A3D), 'prata': Color(0xFF7DB8FF), 'ouro': Color(0xFFFFC83D), 'platina': Color(0xFF52E3D0), 'diamante': Color(0xFF5CC8FF), 'lenda': Color(0xFFC46BFF)};
 
+/// O mundo da liga. Sardinha e Atum ainda usam a arte antiga.
+String _fundo(String l) => 'assets/liga/${l == 'bronze' || l == 'prata' ? 'fundo' : 'mundo'}_$l.webp';
+
 /// A linha verde do gráfico no caminho da liga e na subida: a mesma cor nos dois lugares.
 const verdeAlta = Color(0xFF19E07A);
 
@@ -56,7 +59,7 @@ class _SubidaLigaTelaState extends State<SubidaLigaTela> with TickerProviderStat
     if (_comecou) return;
     _comecou = true;
     for (final l in {widget.liga, _antes}) {
-      precacheImage(AssetImage('assets/liga/fundo_$l.webp'), context);
+      precacheImage(AssetImage(_fundo(l)), context);
       precacheImage(AssetImage('assets/liga/escudo_$l.webp'), context);
     }
     if (Efeitos.ligados(context)) {
@@ -118,7 +121,7 @@ class _SubidaLigaTelaState extends State<SubidaLigaTela> with TickerProviderStat
         offset: treme,
         child: Transform.scale(
           scale: 1.06 + (rompeu ? 0.16 * (1 - _f(_rompe, 1)) : 0.10 * _f(0, _rompe)),
-          child: Image.asset('assets/liga/fundo_${rompeu ? widget.liga : _antes}.webp', fit: BoxFit.cover, color: Color.fromRGBO(4, 8, 24, rompeu ? 0.45 : 0.55), colorBlendMode: BlendMode.srcATop, gaplessPlayback: true),
+          child: Image.asset(_fundo(rompeu ? widget.liga : _antes), fit: BoxFit.cover, color: Color.fromRGBO(4, 8, 24, rompeu ? 0.45 : 0.55), colorBlendMode: BlendMode.srcATop, gaplessPlayback: true),
         ),
       ),
       if (rompeu) ...[
