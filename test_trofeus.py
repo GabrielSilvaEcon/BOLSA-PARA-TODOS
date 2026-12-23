@@ -18,8 +18,8 @@ def test_piso_no_inicio_de_cada_liga():
 
 
 def test_ligas_e_registro_sem_repetir():
-    assert TF.divisao(0)["nome"] == "Bronze" and TF.divisao(1240)["nome"] == "Ouro" and TF.divisao(1240)["falta"] == 560
-    assert TF.divisao(1800)["nome"] == "Platina" and TF.divisao(99999)["prox"] is None and TF.divisao(99999)["pct"] == 1.0
+    assert TF.divisao(0)["nome"] == "Sardinha" and TF.divisao(1240)["nome"] == "Peixe-Espada" and TF.divisao(1240)["falta"] == 560
+    assert TF.divisao(1800)["nome"] == "Tubarão" and TF.divisao(99999)["prox"] is None and TF.divisao(99999)["pct"] == 1.0
     assert TF.divisao(200)["pct"] == 0.5
     d = TF.vazio("2026-11")
     d, x = TF.registrar(d, "ticker", "p1", 0, 1)
@@ -34,7 +34,7 @@ def test_degraus_antigos_viram_trofeus_equivalentes():
     d = {"temp": "2026-11", "trade": {"t": 25, "max": 27, "rec": [1, -1, 0]}, "ticker": {"t": 0, "max": 0}, "ids": [], "premios": {}}
     n, fim = TF.sanear(d, "2026-11")
     assert fim is None and n["v"] == 2 and n["trade"]["t"] == 1400 and n["trade"]["max"] == 1560      # Ouro degrau 6 = metade do Ouro
-    assert TF.divisao(n["trade"]["t"])["nome"] == "Ouro" and n["trade"]["rec"] == [30, -20, 0]
+    assert TF.divisao(n["trade"]["t"])["nome"] == "Peixe-Espada" and n["trade"]["rec"] == [30, -20, 0]
     assert TF.de_degrau(59) == 4000 + 1080 and TF.de_degrau(0) == 0
     assert TF.sanear(n, "2026-11")[0]["trade"]["t"] == 1400                                             # não converte duas vezes
 
@@ -43,7 +43,7 @@ def test_virada_de_temporada_volta_metade_acima_do_ouro_e_paga_quem_jogou():
     d = {"v": 2, "temp": "2026-10", "trade": {"t": 2000, "max": 2100, "n": 3}, "ticker": {"t": 600, "max": 600, "n": 0}, "ids": [], "premios": {}}
     n, fim = TF.sanear(d, "2026-11")
     assert n["temp"] == "2026-11" and n["trade"]["t"] == 1500 and n["ticker"]["t"] == 600 and n["trade"]["max"] == 1500 and n["trade"]["n"] == 0
-    assert fim["premio"] == 80 and fim["jogos"]["trade"]["divisao"] == "Platina"
+    assert fim["premio"] == 80 and fim["jogos"]["trade"]["divisao"] == "Tubarão"
     assert TF.sanear(n, "2026-11")[1] is None
     parado = {"v": 2, "temp": "2026-10", "trade": {"t": 2000, "max": 2000, "n": 0}, "ticker": {"t": 0, "max": 0, "n": 0}, "ids": [], "premios": {}}
     assert TF.sanear(parado, "2026-11")[1] is None                                                      # não jogou: sem prêmio
@@ -62,7 +62,7 @@ def test_partida_online_da_trofeus_e_ranking(dois):
     assert v["encerrada"] and v["trofeus"]["delta"] > 0
     bia.get(f"/ticker/online/{pid}")
     t = ana.get("/trofeus").json()
-    assert t["jogos"]["ticker"]["t"] > 0 and t["jogos"]["ticker"]["divisao"]["nome"] == "Bronze" and len(t["divisoes"]) == 6
+    assert t["jogos"]["ticker"]["t"] > 0 and t["jogos"]["ticker"]["divisao"]["nome"] == "Sardinha" and len(t["divisoes"]) == 6
     rk = ana.get("/ranking/ticker/tela").json()
     assert any(l["eu"] and l["valor"] > 0 for l in rk["linhas"]) and rk["unidade"] == "troféus"
     assert [x["nome"] for x in ana.get("/ranking/ticker/tela", params={"filtro": "amigos"}).json()["linhas"]] == ["ANA_H", "BIA_H"]

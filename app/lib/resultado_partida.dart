@@ -12,8 +12,6 @@ import 'compartilhar.dart';
 import 'confete.dart';
 import 'escudo.dart';
 import 'api.dart' show Api;
-import 'escola/controle.dart' show ProgressoEscola;
-import 'escola/escola.dart' show ModuloGraficoTela, PartidaGuiadaTela;
 import 'mentor_tela.dart';
 import 'perfil_jogador.dart' show TocarPerfil;
 import 'perfil.dart' show imagemAvatar;
@@ -201,7 +199,7 @@ class ResultadoPartidaTela extends StatefulWidget {
   const ResultadoPartidaTela({super.key, required this.r, required this.continuar, this.fim, this.tela, this.jogarNovamente, this.voltarAoMenu, this.api});
   final ResultadoPartida r;
 
-  /// Para o botão do Mentor "Treinar isso na Escola". Sem ela, o botão não aparece.
+  /// Para os botões do Mentor (Aprender e Treino Gráfico). Sem ela, eles não aparecem.
   final Api? api;
   final VoidCallback continuar;
 
@@ -481,7 +479,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
         ),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(prox == null ? 'Lenda: sem teto!' : 'Faltam ${dv['falta'] ?? 0} 🏆 para ${prox['nome']}', style: const TextStyle(fontSize: 11.5, color: Colors.white)),
+            Text(prox == null ? 'Baleia: sem teto!' : 'Faltam ${dv['falta'] ?? 0} 🏆 para ${prox['nome']}', style: const TextStyle(fontSize: 11.5, color: Colors.white)),
             const SizedBox(height: 6),
             AnimatedBuilder(
               animation: _c,
@@ -682,7 +680,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                 else if (t['caiu'] == true)
                   const Text('Você caiu de liga.', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFFF8FA3), fontSize: 12.5))
                 else
-                  Text(prox == null ? 'Lenda: sem teto!' : 'Faltam ${dv['falta'] ?? 0} 🏆 para ${prox['nome']}', style: const TextStyle(fontSize: 12.5, color: Color(0xFFB8C4DD))),
+                  Text(prox == null ? 'Baleia: sem teto!' : 'Faltam ${dv['falta'] ?? 0} 🏆 para ${prox['nome']}', style: const TextStyle(fontSize: 12.5, color: Color(0xFFB8C4DD))),
               ]),
             ),
           ]);
@@ -795,7 +793,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
           height: h,
           child: Stack(children: [
             Positioned.fill(child: Image.asset('assets/resultado/mentor_moldura.webp', fit: BoxFit.fill)),
-            Positioned(left: w * 0.155 - d / 2, top: h * 0.475 - d / 2, width: d, height: d, child: ClipOval(child: Image.asset('assets/resultado/mentor_touro.webp', fit: BoxFit.cover, alignment: Alignment.topCenter))),
+            Positioned(left: w * 0.155 - d / 2, top: h * 0.475 - d / 2, width: d, height: d, child: ClipOval(child: Image.asset('assets/mentor/rosto.webp', fit: BoxFit.cover))),
             Positioned(
               left: w * 0.30,
               right: w * 0.05,
@@ -894,15 +892,9 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
         ]),
       );
 
-  void _treinar(BuildContext context, Map e) {
-    final api = widget.api!;
-    final prog = ProgressoEscola(api);
-    final nav = Navigator.of(context, rootNavigator: true);
-    if (e['modulo'] == 'grafico') {
-      nav.push(MaterialPageRoute<bool>(builder: (_) => ModuloGraficoTela(progresso: prog, comecaEm: '${e['passo']}')));
-    } else {
-      nav.push(MaterialPageRoute<void>(builder: (_) => PartidaGuiadaTela(api: api, progresso: prog, foco: '${e['passo']}')));
-    }
+  void _abrirMentor(BuildContext context, Map mentor) {
+    Som.tocar('toque');
+    abrirMentor(context, mentor, api: widget.api);
   }
 
   @override
@@ -910,7 +902,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
     final mentor = widget.fim?['mentor'] is Map ? widget.fim!['mentor'] as Map : null;   // servidor novo: Mentor no lugar do Raio-X
     final raiox = mentor == null ? _linhasRaiox() : const <(String, String)>[];
     final abrirMentor = mentor != null
-        ? () => _detalhe(context, 'Mentor', [MentorPartida(dados: mentor, aoTreinar: widget.api == null ? null : (e) => _treinar(context, e))])
+        ? () => _abrirMentor(context, mentor)
         : raiox.isNotEmpty
             ? () => _detalhe(context, 'Raio-X', [_raiox(raiox)])
             : null;

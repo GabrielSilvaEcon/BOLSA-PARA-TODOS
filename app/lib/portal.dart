@@ -57,7 +57,7 @@ class Arena {
 
   /// O fundo (touro e urso): a mesma posição na Home e no portal. Medidas da arte: 941 x 1672; o palco fica logo acima dos botões.
   static Rect fundo(double w, double h, double topo) {
-    final g = DsHome.de(w, h, topo);
+    final g = DsHome.de(w, h);
     // a arte um pouco maior que a tela (o touro e o urso em destaque, como no modelo escolhido), centrada
     final l = w * zoom;
     return Rect.fromLTWH((w - l) / 2, g.topoPalco - l * 1150 / 941, l, l * 1672 / 941);

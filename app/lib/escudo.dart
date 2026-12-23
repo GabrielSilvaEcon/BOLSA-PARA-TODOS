@@ -9,7 +9,7 @@ import 'subida_liga.dart' show celebrarSubida;
 import 'api.dart';
 import 'som.dart';
 
-/// Escudo de uma liga (Bronze, Prata, Ouro, Platina, Diamante e Lenda): a mesma arte da tela da Liga, em todas as telas do jogo.
+/// Escudo de uma liga (Sardinha, Atum, Peixe-Espada, Tubarão, Orca e Baleia): a mesma arte da tela da Liga, em todas as telas do jogo.
 /// Liga sem arte (id desconhecido): o escudo é desenhado aqui, na cor da liga, com o ícone e as estrelas do nível.
 class Escudo extends StatelessWidget {
   const Escudo({super.key, required this.id, required this.cor, this.tamanho = 48, this.nivel = 0});
@@ -79,7 +79,7 @@ class _Desenho extends CustomPainter {
       ..lineTo(cx + r, cy + r * 0.55)
       ..close();
     c.drawPath(coroa, Paint()..color = Color.lerp(cor, Colors.white, 0.6)!);
-    // estrelas do nível (Bronze 0 … Lenda 5)
+    // estrelas do nível (Sardinha 0 … Baleia 5)
     final n = nivel.clamp(0, 5);
     for (var i = 0; i < n; i++) {
       final x = cx + (i - (n - 1) / 2) * w * 0.11, y = s.height * 0.75;
@@ -159,7 +159,7 @@ class TrofeusGanhos extends StatelessWidget {
 }
 
 /// Tela cheia depois de uma partida online (como a arte de referência): VITÓRIA / DERROTA / EMPATE, os troféus ganhos ou
-/// perdidos, o escudo e a barra da divisão (subindo ou caindo na hora) e o botão Continuar.
+/// perdidos, o escudo e a barra da liga (subindo ou caindo na hora) e o botão Continuar.
 class ResultadoTrofeusTela extends StatelessWidget {
   const ResultadoTrofeusTela({super.key, required this.t, this.api});
   final Map t;
@@ -265,7 +265,7 @@ class ResultadoTrofeusTela extends StatelessWidget {
                           duration: ContaTrofeus.duracao,
                           curve: ContaTrofeus.curva,
                           builder: (ctx, v, _) => Text(
-                              t['t'] == null ? '' : (prox == null ? '${v.round()} 🏆 · Lenda' : '${v.round()} 🏆 · faltam ${dv['falta'] ?? 0} para ${prox['nome']}'),
+                              t['t'] == null ? '' : (prox == null ? '${v.round()} 🏆 · Baleia' : '${v.round()} 🏆 · faltam ${dv['falta'] ?? 0} para ${prox['nome']}'),
                               style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white)),
                         ),
                       ),
@@ -283,8 +283,8 @@ class ResultadoTrofeusTela extends StatelessWidget {
                         : t['caiu'] == true
                             ? 'Você caiu para ${dv['nome']}. Bora recuperar!'
                             : d >= 0
-                                ? 'Sua barra da divisão subiu!'
-                                : 'Sua barra da divisão desceu um pouco.',
+                                ? 'Sua barra da liga subiu!'
+                                : 'Sua barra da liga desceu um pouco.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: t['subiu'] == true ? _ouroT : Colors.white)),
               ),

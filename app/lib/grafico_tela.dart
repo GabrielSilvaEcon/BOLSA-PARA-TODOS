@@ -8,11 +8,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'animacoes.dart';
 import 'api.dart';
 import 'arte_cartao.dart';
-import 'ativo_mercado.dart' show logoAtivo;
+import 'ativo_mercado.dart' show DiscoAtivo;
 import 'compra.dart';
 import 'grafico/modelo.dart' show Vela;
 import 'grafico_analise.dart';
-import 'grafico_velas.dart' show GraficoVelas, dataVela, numBr;
+import 'grafico_velas.dart' show dataVela, numBr, periodosGrafico;
 
 /// Nome das rotas que têm topo próprio: a navegação esconde o cabeçalho geral enquanto uma delas está na frente.
 const rotaTelaCheia = 'tela_cheia';
@@ -331,7 +331,7 @@ class _GraficoTelaState extends State<GraficoTela> {
               padding: EdgeInsets.all(m(8)),
               decoration: BoxDecoration(
                   shape: BoxShape.circle, color: const Color(0xFF101A33), border: Border.all(color: gOuro, width: 2.2), boxShadow: const [BoxShadow(color: Color(0x55E9BE62), blurRadius: 8)]),
-              child: ClipOval(child: Hero(tag: 'logo-${widget.codigo}', child: logoAtivo(d?['logo'] ?? widget.logo, widget.codigo, tam: m(114)))),
+              child: ClipOval(child: Hero(tag: 'logo-${widget.codigo}', child: DiscoAtivo(logo: d?['logo'] ?? widget.logo, codigo: widget.codigo, tam: m(114)))),
             ),
                 const Spacer(),
                 FittedBox(fit: BoxFit.scaleDown, child: Text(widget.codigo, style: m.tt(84, Colors.white))),
@@ -405,7 +405,7 @@ class _GraficoTelaState extends State<GraficoTela> {
               padding: EdgeInsets.all(m(7)),
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(m(20)), border: Border.all(color: gBorda, width: 1.3)),
               child: Row(children: [
-                for (final (id, rot) in GraficoVelas.periodos)
+                for (final (id, rot) in periodosGrafico)
                   Expanded(
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,

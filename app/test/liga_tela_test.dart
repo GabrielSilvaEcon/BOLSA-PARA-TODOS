@@ -4,7 +4,7 @@ import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/liga_tela.dart';
 import 'package:tickerhunters/som.dart';
 
-const _divs = [('bronze', 'Bronze', 0), ('prata', 'Prata', 400), ('ouro', 'Ouro', 1000), ('platina', 'Platina', 1800), ('diamante', 'Diamante', 2800), ('lenda', 'Lenda', 4000)];
+const _divs = [('bronze', 'Sardinha', 0), ('prata', 'Atum', 400), ('ouro', 'Peixe-Espada', 1000), ('platina', 'Tubarão', 1800), ('diamante', 'Orca', 2800), ('lenda', 'Baleia', 4000)];
 int _liga(int m) => _divs.lastIndexWhere((d) => m >= d.$3);
 
 Map<String, dynamic> _caminho(int recorde, Set<int> pegos) => {
@@ -65,7 +65,7 @@ void main() {
   testWidgets('mostra a liga, os troféus, onde o jogador está, o que falta e o prêmio para resgatar', (t) async {
     var jogou = false;
     await _mostra(t, _t(1150, pegos: {for (var m = 100; m <= 1000; m += 100) m}), jogar: () => jogou = true);
-    expect(find.text('LIGA OURO'), findsOneWidget);
+    expect(find.text('LIGA PEIXE-ESPADA'), findsOneWidget);
     expect(find.text('9D 4H'), findsOneWidget);
     expect(find.text('1.150'), findsNWidgets(2)); // na barra e no marcador
     expect(find.text('FALTAM 50', findRichText: true), findsOneWidget);
@@ -110,7 +110,7 @@ void main() {
     expect(find.text('FALTAM 120', findRichText: true), findsOneWidget);
   });
 
-  testWidgets('rola do Bronze à Lenda em telas de vários tamanhos, sem erro', (t) async {
+  testWidgets('rola da Sardinha à Baleia em telas de vários tamanhos, sem erro', (t) async {
     for (final tela in const [Size(320, 568), Size(390, 844), Size(430, 932), Size(800, 1100)]) {
       for (final n in const [0, 390, 2790, 6000, 9999]) {
         await _mostra(t, _t(n), tela: tela);
@@ -120,7 +120,7 @@ void main() {
           await t.pump();
           expect(t.takeException(), isNull);
         }
-        expect(find.byKey(const Key('liga_marco_0')), findsOneWidget); // embaixo de tudo, a entrada do Bronze
+        expect(find.byKey(const Key('liga_marco_0')), findsOneWidget); // embaixo de tudo, a entrada da Sardinha
       }
     }
   });
@@ -141,7 +141,7 @@ void main() {
 
   testWidgets('servidor antigo (sem o caminho): abre sem quebrar', (t) async {
     await _mostra(t, _t(150, antigo: true));
-    expect(find.text('LIGA BRONZE'), findsOneWidget);
+    expect(find.text('LIGA SARDINHA'), findsOneWidget);
     expect(find.text('RESGATAR'), findsNothing);
   });
 }

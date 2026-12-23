@@ -1452,6 +1452,7 @@ def _trof_registrar(q: "Quem", jogo: str, pid: str, adversarios: list[str], plac
         hoje = _agora_brt().date()
         TF.anotar_semana(doc, TF.semana_id(hoje), d)
         TF.anotar_dia(doc, hoje.isoformat(), d)
+        TF.anotar_temporada(doc, _temporada(), d)
         TF.anotar_torneio(doc, TF.torneio_id(hoje), d)
         advs = [e for e in adversarios if e and e != q.email]
         for e in advs:
@@ -1901,9 +1902,7 @@ def _mentor_fim(q: Quem, pid: str, res: dict | None) -> dict | None:
             banco.sis_estado_gravar(q.email, "mentor_hist", {"h": h})
     except Exception as e:
         banco.registrar_erro("api.mentor_hist", e)
-    nivel = MT.nivel_por_partidas(len(h))
-    out = {**m, "nivel": nivel,   # licoes: as três versões, o jogador escolhe o nível na tela
-           "licao": (m.get("licoes") or {}).get(nivel) or m.get("licao"), "padroes": {**MT.padroes(h), "numeros": MT.evolucao_numeros(h)}}
+    out = {**m, "padroes": {**MT.padroes(h), "numeros": MT.evolucao_numeros(h)}}
     if len(_MENTOR_CACHE) > 2000:
         _MENTOR_CACHE.clear()
     _MENTOR_CACHE[ch] = out
@@ -4257,57 +4256,61 @@ def home(q: Quem = Depends(quem)) -> dict:
         st = TCA.saldo_trade(q.email)
     except Exception:
         st = None
-    try:                                                   # resumo da semana do Trade Game (T$ ganhos, partidas, melhor partida)
-        semana = TCA.resumo_semana(q.email)
-    except Exception:
-        semana = {"total": 0.0, "partidas": 0, "melhor": None, "anterior": None}
-    semana = {**semana, **_semana_extra(q)}                # + troféus, estudo, carteira e retorno/bônus do Trade (o "hoje" também)
     try:                                                   # cartão de patrimônio: Carteira + Trade
         import wallet_game as WG
         sc = TCA.situacao(q.email)["pat"] if WG._participa(q.email) else None
     except Exception:
         sc = None
-    return {"missoes": miss, "cenario": cen, "desafio": dsd, "competicao": comp, "torneio": trn, "amigos": {"pedidos": pedidos}, "saldo_trade": st, "semana": semana,
+    try:                                                   # o cartão do Ticker Pass: nível, pontos dentro dele e prêmios esperando
+        import passe_batalha as PS
+        t = PS.tela(_passe_doc(q))
+        passe = {**{k: t[k] for k in ("nivel", "no_nivel", "pontos_nivel")}, "prontos": sum(1 for li in t["linhas"] for k in ("g", "p") if li[k]["pode"])}
+    except Exception:
+        passe = None
+    try:                                                   # o clã no cartão do jogador (aqui aparece também o clã fechado: é o dele)
+        import clan_servico as CS
+        m = CS.meu_cla(q.email)
+        c = CS.cla(m["clan_id"]) if m else None
+        cla = {"nome": c["nome"], "brasao": c.get("brasao")} if c and c["estado"] == "ativo" else None
+    except Exception:
+        cla = None
+    return {"missoes": miss, "cenario": cen, "passe": passe, "cla": cla, "desafio": dsd, "competicao": comp, "torneio": trn, "amigos": {"pedidos": pedidos}, "saldo_trade": st,
             "saldo_carteira": sc}
 
 
-def _semana_extra(q: "Quem") -> dict:
-    """O que o Ranking mostra, também no resumo da semana da Home: troféus, estudo, Carteira e o retorno/bônus de linhas do Trade, com o "hoje".
-    Cada parte falha sozinha (sem dado, some) e nada aqui grava."""
-    out: dict = {}
+@app.get("/trade/relatorio")
+def trade_relatorio(q: Quem = Depends(quem)) -> dict:
+    """Relatório do Trader: Hoje, Semana e Temporada de uma vez (a tela troca de aba sem esperar). Só leitura.
+    Troféus, Carteira e Aprender entram à parte: sem dado, o campo vem None."""
+    import relatorio_trader as RT
     hoje = _agora_brt().date()
-    dia = hoje.isoformat()
+    temp = _temporada()
+    doc = banco.sis_estado_ler(q.email, RT.CHAVE)
+    out = {p: RT.relatorio(doc, p, hoje) for p in RT.PERIODOS}
+    extra: dict = {p: {"trofeus": None, "carteira": None, "aprender": None} for p in RT.PERIODOS}
     try:
         import trofeus as TF
-        doc = _trof_doc(q.email)
-        out["trofeus"] = {"semana": TF.pontos_semana(doc, TF.semana_id(hoje)), "hoje": TF.pontos_dia(doc, dia),
-                          "divisao": TF.divisao(doc["trade"]["t"])["nome"]}
-    except Exception:
-        pass
+        t = _trof_doc(q.email)
+        for p, v in zip(RT.PERIODOS, (TF.pontos_dia(t, hoje.isoformat()), TF.pontos_semana(t, TF.semana_id(hoje)), TF.pontos_temporada(t, temp))):
+            extra[p]["trofeus"] = v
+    except Exception as e:
+        banco.registrar_erro("api.relatorio_trofeus", e)
     try:
         import estudo_ranking as ER
         est = banco.sis_estado_ler(q.email, ER.CHAVE)
-        out["estudo"] = {"semana": ER.pts_da_semana(est, ER.semana_id(hoje)), "hoje": ER.pts_do_dia(est, dia)}
-    except Exception:
-        pass
+        for p, v in zip(RT.PERIODOS, (ER.pts_do_dia(est, hoje.isoformat()), ER.pts_da_semana(est, ER.semana_id(hoje)), ER.pts_da_temporada(est, temp))):
+            extra[p]["aprender"] = v
+    except Exception as e:
+        banco.registrar_erro("api.relatorio_estudo", e)
     try:
         import competicao as C
         cart = banco.comp_carteira_ler(q.ator)
         if isinstance(cart, dict) and cart.get("v") == 1 and cart.get("hist"):
-            r, d = C.retorno_periodo(cart, C.inicio_semana(hoje)), C.retorno_dia(cart)
-            out["carteira"] = {"semana": None if r is None else round(r * 100, 2), "hoje": None if d is None else round(d * 100, 2)}
-    except Exception:
-        pass
-    try:
-        import competicao as C0
-        ini = C0.inicio_semana(hoje)
-        placar = banco.jogos_placar_ler(q.ator)
-        rp = J.resumo_periodo(placar, ini)
-        if rp["n"]:
-            out["trade"] = {"retorno": rp["ret"], "bonus": rp["bonus"], "hoje": J.retorno_hoje(placar, time.strftime("%Y-%m-%d"))}
-    except Exception:
-        pass
-    return out
+            for p, v in zip(RT.PERIODOS, (C.retorno_dia(cart), C.retorno_periodo(cart, C.inicio_semana(hoje)), C.retorno_periodo(cart, C.inicio_mes(hoje)))):
+                extra[p]["carteira"] = None if v is None else round(v * 100, 2)
+    except Exception as e:
+        banco.registrar_erro("api.relatorio_carteira", e)
+    return {p: {**out[p], **extra[p]} for p in RT.PERIODOS}
 
 
 @app.get("/home/cotacoes")

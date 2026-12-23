@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 
 import 'api.dart';
 import 'ativo_mercado.dart';
-import 'grafico_velas.dart';
 import 'navegacao.dart';
+import 'pecas_ouro.dart';
+import 'velas_ouro.dart';
 
 /// Compra e venda na hora, ao preço atual (servidor: `POST /carteira/ordem`). Mesmas regras do jogo.
 class CompraTela extends StatefulWidget {
@@ -20,7 +21,8 @@ class CompraTela extends StatefulWidget {
 
 class _CompraTelaState extends State<CompraTela> {
   final _ativo = TextEditingController();
-  final _qtd = TextEditingController();
+  final _qtd = TextEditingController(text: '1');
+  List<Vela> _velas = const [];
   late String _lado = widget.ladoInicial;
   Map<String, dynamic>? _preco;
   String? _aviso;
@@ -51,6 +53,7 @@ class _CompraTelaState extends State<CompraTela> {
     setState(() {
       _preco = null; // a cotação e o gráfico eram do ativo anterior
       _merc = null;
+      _velas = const [];
       _achados = const [];
     });
     if (t.trim().length < 2) return;
@@ -77,7 +80,11 @@ class _CompraTelaState extends State<CompraTela> {
   Future<void> _lerGrafico(String tk) async {
     try {
       final a = await AtivoMercado.doCodigo(widget.api, tk);
-      if (mounted && _ativo.text.trim().toUpperCase() == tk) setState(() => _merc = a);
+      bool ainda() => mounted && _ativo.text.trim().toUpperCase() == tk;
+      if (!ainda() || a == null) return;
+      setState(() => _merc = a);
+      final r = await widget.api.get('${a.caminho}/historico?periodo=1m');
+      if (ainda()) setState(() => _velas = lerVelas((r['serie'] as List?) ?? const []));
     } catch (_) {} // sem gráfico: a compra continua pelo preço
   }
 
@@ -94,6 +101,7 @@ class _CompraTelaState extends State<CompraTela> {
       _aviso = null;
       _preco = null;
       _merc = null;
+      _velas = const [];
       _achados = const [];
     });
     _lerGrafico(tk);
@@ -101,7 +109,7 @@ class _CompraTelaState extends State<CompraTela> {
       final r = await widget.api.get('/carteira/preco?ativo=${Uri.encodeQueryComponent(tk)}');
       if (mounted) setState(() => _preco = r);
     } catch (e) {
-      if (mounted) setState(() => _aviso = e.toString());
+      if (mounted) setState(() => _aviso = e.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }
@@ -109,7 +117,7 @@ class _CompraTelaState extends State<CompraTela> {
 
   Future<void> _enviar() async {
     final tk = _codigo();
-    final qtd = double.tryParse(_qtd.text.trim().replaceAll(',', '.'));
+    final qtd = CampoQuantidade.ler(_qtd);
     if (tk.isEmpty) {
       setState(() => _aviso = 'Digite o nome ou o código, por exemplo Petrobras ou PETR4.');
       return;
@@ -129,253 +137,189 @@ class _CompraTelaState extends State<CompraTela> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(r['msg']?.toString() ?? 'Ordem executada.')));
       Navigator.of(context).pop(true);
     } catch (e) {
-      if (mounted) setState(() => _aviso = e.toString());
+      if (mounted) setState(() => _aviso = e.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }
   }
 
-  /// 12.5 vira "R$ 12,50" (cotação em reais).
-  String _rs(num v) => 'R\$ ${v.toStringAsFixed(2).replaceAll('.', ',')}';
+  void _somar(double d) => setState(() => CampoQuantidade.somar(_qtd, d));
 
-  static const _azul = Color(0xFF3FA2FF), _lila = Color(0xFF9FB4E8);
-
-  ShapeDecoration _neon({Color borda = _azul, List<Color>? cores}) => ShapeDecoration(
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cores ?? const [Color(0xF0132A5E), Color(0xF00A1838)]),
-        shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: borda, width: 1.6)),
-        shadows: [BoxShadow(color: borda.withValues(alpha: 0.35), blurRadius: 12)],
-      );
-
-  void _somar(double d) {
-    final q = double.tryParse(_qtd.text.trim().replaceAll(',', '.')) ?? 0;
-    final n = (q + d).clamp(0, 1e12);
-    setState(() => _qtd.text = n == n.roundToDouble() ? n.toInt().toString() : n.toString());
-  }
-
-  Widget _botaoQtd(IconData ic, VoidCallback f) => InkWell(
-        onTap: f,
-        child: Container(width: 52, height: 48, decoration: _neon(), child: Icon(ic, color: Colors.white, size: 26)),
-      );
-
-  Widget _sugestao(AtivoMercado a) => InkWell(
-        key: Key('sugestao_${a.codigo}'),
-        onTap: () => _escolher(a),
-        child: Padding(
-          padding: const EdgeInsets.only(top: 10),
-          child: Row(children: [
-            logoAtivo(a.logo, a.codigo, tam: 38),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(a.codigo, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white)),
-                Text(a.nome, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: _lila)),
-              ]),
-            ),
-            Text(a.rotuloTipo, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: _azul)),
-            const Icon(Icons.chevron_right_rounded, color: _azul),
-          ]),
-        ),
-      );
-
-  Widget _lado2(String id, String rot) {
-    final on = _lado == id;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => _lado = id),
-        child: Container(
-          height: 46,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: on ? const Color(0xFF8FD0FF) : const Color(0xFF5A4FD0), width: 1.6),
-            gradient: on ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3FA2FF), Color(0xFF1453D6)]) : null,
-            color: on ? null : const Color(0xCC0A1838),
-            boxShadow: on ? const [BoxShadow(color: Color(0x883FA2FF), blurRadius: 14)] : null,
-          ),
-          alignment: Alignment.center,
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (on) const Padding(padding: EdgeInsets.only(right: 8), child: Icon(Icons.check_rounded, color: Colors.white, size: 24)),
-            Text(rot, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white)),
-          ]),
-        ),
-      ),
-    );
-  }
+  double get _px => ((_preco?['px'] as num?) ?? 0).toDouble();
 
   @override
   Widget build(BuildContext context) {
-    final compra = _lado == 'C';
+    final u = escalaArte(MediaQuery.sizeOf(context).width), compra = _lado == 'C';
+    final vao = SizedBox(height: 64 * u);
     return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 16),
-          children: [
-            Row(children: [
-              InkWell(
-                onTap: () => Navigator.of(context).maybePop(),
-                child: Container(width: 64, height: 48, decoration: _neon(), child: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 28)),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Container(
-                  height: 52,
-                  decoration: _neon(),
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: Row(children: [
-                    const Icon(Icons.trending_up_rounded, color: _azul, size: 30),
-                    const SizedBox(width: 10),
-                    Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(compra ? 'Simular compra' : 'Simular venda', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)))),
-                  ]),
-                ),
-              ),
-            ]),
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: _neon(),
-              child: Column(children: [
-                Row(children: [
-                  Container(
-                    width: 76,
-                    height: 64,
-                    decoration: _neon(cores: const [Color(0xFF0E2A66), Color(0xFF081638)]),
-                    child: const Icon(Icons.bar_chart_rounded, color: _azul, size: 46),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('Nome ou código (ex.: Petrobras)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _lila)),
-                      const SizedBox(height: 4),
-                      TextField(
-                        key: const Key('compra_ativo'),
-                        controller: _ativo,
-                        onChanged: _digitou,
-                        textCapitalization: TextCapitalization.characters,
-                        style: const TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white),
-                        onSubmitted: (_) => _verPreco(),
-                        decoration: InputDecoration(
-                          isDense: true,
-                          filled: true,
-                          fillColor: const Color(0xCC081638),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF2E6BE0), width: 1.4)),
-                          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF5CE1FF), width: 1.8)),
-                        ),
-                      ),
-                    ]),
-                  ),
-                ]),
-                for (final a in _achados) _sugestao(a),
-                const SizedBox(height: 14),
-                Row(children: [_lado2('C', 'Comprar'), const SizedBox(width: 10), _lado2('V', 'Vender')]),
-              ]),
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: _neon(),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Row(children: [
-                  Icon(Icons.view_in_ar_rounded, color: Color(0xFF5CC8FF), size: 26),
-                  SizedBox(width: 10),
-                  Text('Quantidade', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white)),
-                ]),
-                const SizedBox(height: 10),
-                Row(children: [
-                  _botaoQtd(Icons.remove_rounded, () => _somar(-1)),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TextField(
-                      controller: _qtd,
-                      textAlign: TextAlign.center,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.white),
-                      decoration: InputDecoration(
-                        hintText: '0',
-                        hintStyle: const TextStyle(color: _lila),
-                        filled: true,
-                        fillColor: const Color(0xCC081638),
-                        contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF2E6BE0), width: 1.4)),
-                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF5CE1FF), width: 1.8)),
-                      ),
+      backgroundColor: fundoNoite,
+      body: DecoratedBox(
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF091524), Color(0xFF0D1F39), Color(0xFF091626)])),
+        child: Column(children: [
+          TopoMoldura(u: u, titulo: compra ? 'Comprar' : 'Vender', asset: 'assets/ordem/${compra ? 'comprar' : 'vender'}.webp', larg: compra ? 508 : 432),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (_, cs) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: cs.maxHeight),
+                  child: Center(
+                    child: SizedBox(
+                      width: 1287 * u,
+                      child: Column(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                        SizedBox(height: 40 * u),
+                        LadoOuro(
+                            u: u,
+                            lado: _lado,
+                            alt: 153,
+                            tam: 62.5,
+                            aoTocar: (l) => setState(() {
+                                  _lado = l;
+                                  _aviso = null;
+                                })),
+                        vao,
+                        _ativoPainel(u),
+                        vao,
+                        _quantidadePainel(u),
+                        vao,
+                        _resumoPainel(u),
+                        if (_aviso != null) Padding(padding: EdgeInsets.only(top: 30 * u), child: Text(_aviso!, textAlign: TextAlign.center, style: barlow(48 * u, cor: const Color(0xFFFF7A74)))),
+                        SizedBox(height: (_aviso == null ? 78 : 34) * u),
+                        BotaoOuro(compra ? 'CONFIRMAR COMPRA' : 'CONFIRMAR VENDA', key: const Key('ordem_confirmar'), u: u, larg: 1287, alt: 175, tam: 69, aoTocar: _ocupado ? null : _enviar),
+                        SizedBox(height: 26 * u),
+                        Text('Simulação com T\$ do jogo. Não é dinheiro real.', style: barlow(45.7 * u, cor: cinzaLetra)),
+                        SizedBox(height: 40 * u + MediaQuery.paddingOf(context).bottom),
+                      ]),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  _botaoQtd(Icons.add_rounded, () => _somar(1)),
-                ]),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: _ocupado ? null : _verPreco,
-                    icon: const Icon(Icons.search_rounded, color: _azul),
-                    label: const Text('Ver preço atual', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFB7CCFF))),
-                    style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFF2E6BE0)), padding: const EdgeInsets.symmetric(vertical: 12)),
-                  ),
-                ),
-              ]),
-            ),
-            if (_preco != null) ...[
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                decoration: _neon(),
-                child: Row(children: [
-                  const Icon(Icons.monetization_on_rounded, color: Color(0xFFFFC93C), size: 34),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text('${_preco!['rotulo'] ?? _preco!['ativo']} · cotação agora:', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFFD4E2F7)))),
-                  const SizedBox(width: 6),
-                  Text(_rs((_preco!['px'] as num?) ?? 0), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF3DDC84))),
-                ]),
-              ),
-            ],
-            if (_merc != null) ...[
-              const SizedBox(height: 12),
-              GraficoVelas(
-                key: ValueKey('grafico_${_merc!.codigo}'),
-                periodoInicial: '1m',
-                moeda: _merc!.moeda,
-                carregar: (per) => widget.api.get('${_merc!.caminho}/historico?periodo=$per'),
-              ),
-              const SizedBox(height: 8),
-              BotaoVerGrafico(aoTocar: () => _merc!.abrirGrafico(context, widget.api)),
-            ],
-            if (_aviso != null) ...[
-              const SizedBox(height: 12),
-              Text(_aviso!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFF6B87), fontWeight: FontWeight.w700)),
-            ],
-            const SizedBox(height: 16),
-            GestureDetector(
-              onTap: _ocupado ? null : _enviar,
-              child: Opacity(
-                opacity: _ocupado ? 0.6 : 1,
-                child: Container(
-                  height: 60,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: const Color(0xFFFFF1A8), width: 2),
-                    gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFD84D), Color(0xFFF2A71B)]),
-                    boxShadow: const [BoxShadow(color: Color(0x88F2B84B), blurRadius: 16)],
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 18),
-                  child: Row(children: [
-                    Icon(compra ? Icons.shopping_cart_rounded : Icons.sell_rounded, color: const Color(0xFF1A1030), size: 30),
-                    Expanded(child: Text('Confirmar simulação', textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF1A1030)))),
-                    const Icon(Icons.keyboard_double_arrow_right_rounded, color: Color(0xFFFFF6D0), size: 32),
-                  ]),
                 ),
               ),
             ),
-            const SizedBox(height: 12),
-            const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(Icons.info_outline_rounded, color: _azul, size: 22),
-              SizedBox(width: 8),
-              Expanded(child: Text('Ordem fictícia, com T\$ do jogo, pela cotação do momento. Não é dinheiro real.', style: TextStyle(fontSize: 12.5, color: Color(0xFFD4E2F7)))),
-            ]),
-          ],
-        ),
+          ),
+        ]),
       ),
     );
   }
+
+  Widget _ativoPainel(double u) {
+    final rot = '${_preco?['rotulo'] ?? _preco?['ativo'] ?? ''}', nome = rot.contains(' · ') ? rot.split(' · ').first : (_merc?.nome ?? ''), codigo = rot.contains(' · ') ? rot.split(' · ').last : rot;
+    final Widget corpo;
+    if (_achados.isNotEmpty) {
+      corpo = Column(children: [for (final a in _achados) _sugestao(a, u)]);
+    } else if (_preco != null) {
+      corpo = Stack(children: [
+        Positioned(left: 60 * u, top: 27 * u, child: DiscoAtivo(logo: _merc?.logo, codigo: codigo, tam: 142 * u)),
+        textoArte(u, codigo, 58.5, cy: 71, l: 237, larg: 420, forte: true),
+        textoArte(u, nome, 44.5, cy: 134, l: 237, larg: 560, cor: cinzaLetra),
+        textoArte(u, reais(_px), 84, cy: 74, l: 640, r: 60, al: Alignment.centerRight, forte: true, key: const Key('ordem_preco')),
+        textoArte(u, 'cotação agora', 45, cy: 146, l: 800, r: 60, al: Alignment.centerRight, cor: cinzaLetra),
+        if (_merc != null)
+          Positioned(
+            left: 60 * u,
+            right: 60 * u,
+            top: 214 * u,
+            height: 196 * u,
+            child: Semantics(
+              button: true,
+              label: 'Ver gráfico completo',
+              child: GestureDetector(
+                key: const Key('ver_grafico'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _merc!.abrirGrafico(context, widget.api),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(color: const Color(0xFF122743), borderRadius: BorderRadius.circular(20 * u), border: Border.all(color: const Color(0xFF284B72), width: 4 * u)),
+                  child: _velas.length < 2
+                      ? Center(child: Text('Ver gráfico completo', style: barlow(44 * u, cor: cinzaLetra)))
+                      : ClipRRect(borderRadius: BorderRadius.circular(20 * u), child: CustomPaint(size: Size.infinite, painter: PintorVelasOuro(_velas, u, colunas: 12, folga: .1))),
+                ),
+              ),
+            ),
+          ),
+      ]);
+    } else {
+      corpo = Center(
+          child: _ocupado
+              ? const CircularProgressIndicator(color: ouroLetra)
+              : Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 90 * u),
+                  child: Text('Procure pelo nome ou pelo código:\nPetrobras, PETR4, Bitcoin, MXRF11...', textAlign: TextAlign.center, style: barlow(47 * u, cor: cinzaLetra)),
+                ));
+    }
+    return PainelOuro(
+      u: u,
+      alt: 755 * u,
+      child: Stack(children: [
+        textoArte(u, 'O ATIVO', 55, cy: 72, l: 60, r: 60, forte: true, cor: ouroLetra),
+        Positioned(
+          left: 60 * u,
+          right: 60 * u,
+          top: 133 * u,
+          height: 129 * u,
+          child: Container(
+            decoration: BoxDecoration(color: const Color(0xFF12223B), borderRadius: BorderRadius.circular(28 * u), border: Border.all(color: const Color(0xFF284B72), width: 5 * u)),
+            padding: EdgeInsets.only(left: 28 * u, right: 12 * u),
+            child: Row(children: [
+              GestureDetector(key: const Key('compra_lupa'), behavior: HitTestBehavior.opaque, onTap: _ocupado ? null : _verPreco, child: Icon(Icons.search_rounded, size: 80 * u, color: const Color(0xFFC9A259))),
+              SizedBox(width: 16 * u),
+              Expanded(
+                child: TextField(
+                  key: const Key('compra_ativo'),
+                  controller: _ativo,
+                  onChanged: _digitou,
+                  onSubmitted: (_) => _verPreco(),
+                  textCapitalization: TextCapitalization.characters,
+                  textInputAction: TextInputAction.search,
+                  cursorColor: ouroLetra,
+                  style: barlow(58 * u, forte: true),
+                  decoration: InputDecoration(isDense: true, contentPadding: EdgeInsets.zero, border: InputBorder.none, hintText: 'Nome ou código', hintStyle: barlow(54 * u, cor: const Color(0xFF6C7F99))),
+                ),
+              ),
+            ]),
+          ),
+        ),
+        Positioned(left: 0, right: 0, top: 283 * u, bottom: 0, child: corpo),
+      ]),
+    );
+  }
+
+  Widget _sugestao(AtivoMercado a, double u) => GestureDetector(
+        key: Key('sugestao_${a.codigo}'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => _escolher(a),
+        child: SizedBox(
+          height: 90 * u,
+          child: Row(children: [
+            SizedBox(width: 60 * u),
+            DiscoAtivo(logo: a.logo, codigo: a.codigo, tam: 78 * u),
+            SizedBox(width: 24 * u),
+            SizedBox(width: 230 * u, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(a.codigo, style: barlow(50 * u, forte: true)))),
+            SizedBox(width: 16 * u),
+            Expanded(child: Text(a.nome, maxLines: 1, overflow: TextOverflow.ellipsis, style: barlow(44 * u, cor: cinzaLetra))),
+            Text(a.rotuloTipo, style: barlow(40 * u, cor: ouroLetra)),
+            Icon(Icons.chevron_right_rounded, size: 62 * u, color: const Color(0xFFD9B565)),
+            SizedBox(width: 44 * u),
+          ]),
+        ),
+      );
+
+  Widget _quantidadePainel(double u) => PainelOuro(
+        u: u,
+        alt: 319 * u,
+        child: Stack(children: [
+          textoArte(u, 'QUANTIDADE', 55, cy: 72, l: 60, r: 60, forte: true, cor: ouroLetra),
+          Positioned(left: 366 * u, top: 133 * u, child: PassoOuro(u: u, tam: 127, mais: false, dourado: true, aoTocar: () => _somar(-1))),
+          Positioned(left: 493 * u, right: 493 * u, top: 112 * u, height: 170 * u, child: Center(child: CampoQuantidade(key: const Key('ordem_qtd'), controle: _qtd, tam: 140 * u * (_qtd.text.length > 3 ? .8 : 1), aoMudar: () => setState(() {})))),
+          Positioned(right: 366 * u, top: 133 * u, child: PassoOuro(u: u, tam: 127, mais: true, dourado: true, aoTocar: () => _somar(1))),
+        ]),
+      );
+
+  Widget _resumoPainel(double u) => PainelOuro(
+        u: u,
+        alt: 318 * u,
+        child: Stack(children: [
+          textoArte(u, 'RESUMO', 55, cy: 72, l: 60, r: 60, forte: true, cor: ouroLetra),
+          Positioned(left: 60 * u, right: 60 * u, top: 132 * u, height: 4 * u, child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF8F6E38), Color(0xFFB08A4A), Color(0xFF8F6E38)])))),
+          textoArte(u, 'Total', 58, cy: 220, l: 60, larg: 260),
+          textoArte(u, _preco == null ? '—' : reais(_px * (CampoQuantidade.ler(_qtd) ?? 0), moeda: 'T\$'), 86, cy: 220, l: 330, r: 60, al: Alignment.centerRight, forte: true, cor: const Color(0xFFEBCB75), sombra: [Shadow(color: const Color(0x66D9A33C), blurRadius: 24 * u)], key: const Key('ordem_total')),
+        ]),
+      );
 }

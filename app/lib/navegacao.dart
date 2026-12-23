@@ -18,16 +18,17 @@ import 'ranking.dart';
 import 'carteira.dart';
 import 'som.dart';
 import 'versao.dart';
+import 'pecas_ouro.dart' show barlow, escalaArte, ouroLetra;
 
 /// Itens da barra de baixo, na mesma ordem do app antigo: (nome, ícone 3D da arte da barra, ícone simples para a tela "em breve").
-const _itens = <(String, String, IconData)>[
-  ('Início', 'assets/nav/inicio.webp', Icons.home_outlined),
-  ('Negociar', 'assets/home/ic_grafico.webp', Icons.candlestick_chart_outlined),
-  ('Aprender', 'assets/nav/aprender.webp', Icons.menu_book_outlined),
-  ('Ranking', 'assets/nav/ranking.webp', Icons.emoji_events_outlined),
-  ('Loja', 'assets/nav/loja.webp', Icons.shopping_cart_outlined),
-  ('Minha Mesa', 'assets/home2/liga.webp', Icons.style_outlined),
-  ('Carteira', 'assets/home2/carteira.webp', Icons.account_balance_wallet_outlined),
+const _itens = <(String, IconData)>[
+  ('Início', Icons.home_outlined),
+  ('Negociar', Icons.candlestick_chart_outlined),
+  ('Aprender', Icons.menu_book_outlined),
+  ('Ranking', Icons.emoji_events_outlined),
+  ('Loja', Icons.shopping_cart_outlined),
+  ('Minha Mesa', Icons.style_outlined),
+  ('Carteira', Icons.account_balance_wallet_outlined),
 ];
 
 /// Pedido de troca de aba vindo de dentro de uma tela (ex.: "Jogar agora" da Home abre a aba Jogos).
@@ -187,7 +188,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     if (i == 4) return LojaTela(api: widget.api);
     if (i == 5) return MesaTradeTela(api: widget.api);
     if (i == 6) return ColoredBox(color: const Color(0xFF0A1430), child: SafeArea(bottom: false, child: CarteiraTela(api: widget.api, cabecalho: true)));
-    return EmBreveTela(titulo: _itens[i].$1, icone: _itens[i].$3);
+    return EmBreveTela(titulo: _itens[i].$1, icone: _itens[i].$2);
   }
 
 
@@ -286,46 +287,30 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     );
   }
 
-  /// Menu de baixo: Loja, Carteira, Início, Ranking e Aprender numa barra arredondada; o item aberto fica dourado.
+  /// Menu de baixo: Loja, Carteira, Início, Ranking e Aprender; o item aberto fica dourado, com o fundo aceso.
   static const _ordem = [4, 6, 0, 3, 2];
-  static const _iconeNav = {0: 'assets/home3/nav_inicio.webp', 6: 'assets/home3/nav_mercado.webp', 4: 'assets/home3/nav_loja.webp', 3: 'assets/home3/nav_ranking.webp', 2: 'assets/home3/nav_aprender.webp'};
+  static const _iconeNav = {0: 'inicio', 6: 'carteira', 4: 'loja', 3: 'ranking', 2: 'aprender'};
 
-  Widget _barra() {
-    return SafeArea(
-      top: false,
-      child: LayoutBuilder(builder: (ctx, c) {
-        final w = c.maxWidth;
-        final hBase = dsAlturaBase(w);
-        return SizedBox(
-          height: hBase * 1.3 + 6,
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: Container(
-              height: hBase * 1.12,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1A2F5E), Color(0xFF0B1636)]),
-                border: Border(top: BorderSide(color: Color(0xFF3A5A9E), width: 1.6)),
-                boxShadow: [BoxShadow(color: Color(0x88000000), blurRadius: 14, offset: Offset(0, -2))],
-              ),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                for (final (k, i) in _ordem.indexed) ...[
-                  if (k > 0) Container(width: 1.2, color: const Color(0x553FA2FF)),
-                  Expanded(child: _botao(i)),
-                ],
-              ]),
+  Widget _barra() => SafeArea(
+        top: false,
+        child: LayoutBuilder(
+          builder: (ctx, c) => Container(
+            height: dsAlturaBase(c.maxWidth),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF12263F), Color(0xFF0C1B2F)]),
+              border: Border(top: BorderSide(color: Color(0xFF2F4C6E), width: 1.4)),
+              boxShadow: [BoxShadow(color: Color(0x88000000), blurRadius: 14, offset: Offset(0, -2))],
+            ),
+            child: MediaQuery.withNoTextScaling(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final i in _ordem) Expanded(child: _botao(i, escalaArte(c.maxWidth)))]),
             ),
           ),
-        );
-      }),
-    );
-  }
+        ),
+      );
 
-  static const _iconeSimples = {6: Icons.account_balance_wallet_rounded, 4: Icons.shopping_cart_rounded, 3: Icons.emoji_events_rounded, 5: Icons.style_rounded};
-
-  Widget _botao(int i) {
-    final ativo = i == _aba;
-    final rotulo = _itens[i].$1;
-    const ouro = Color(0xFFFFC233);
+  Widget _botao(int i, double u) {
+    final ativo = i == _aba, rotulo = _itens[i].$1;
+    const ouro = [Color(0xFFFFE3A0), Color(0xFFD9A24C)], prata = [Color(0xFFC2D3E6), Color(0xFF8CA5C2)];
     return TourAlvo(
       id: i == 6 ? 'home_carteira' : 'nav_$i',
       child: Semantics(
@@ -335,31 +320,21 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => _tocar(i),
-          child: AnimatedContainer(
-           duration: const Duration(milliseconds: 180),
-           padding: const EdgeInsets.fromLTRB(4, 6, 4, 4),
-           decoration: ativo
-               ? const BoxDecoration(
-                   gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFD866), Color(0xFFD98E0A)]),
-                   border: Border(top: BorderSide(color: Color(0xFFFFF1B8), width: 2)),
-                 )
-               : const BoxDecoration(),
-           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Expanded(
-              child: AnimatedScale(
-                duration: const Duration(milliseconds: 180),
-                scale: ativo ? 1.12 : 0.92,
-                child: _iconeNav[i] != null
-                    ? Image.asset(_iconeNav[i]!, fit: BoxFit.contain)
-                    : FittedBox(child: Icon(_iconeSimples[i], color: ativo ? ouro : const Color(0xFF8FC4FF))),
+          child: DecoratedBox(
+            decoration: ativo
+                ? BoxDecoration(
+                    gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF15273F), Color(0xFF244C6E)]),
+                    border: Border(bottom: BorderSide(color: ouroLetra, width: 9 * u)),
+                  )
+                : const BoxDecoration(),
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              ShaderMask(
+                shaderCallback: (r) => LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: ativo ? ouro : prata).createShader(r),
+                child: Image.asset('assets/inicio/nav_${_iconeNav[i]}.webp', height: (ativo ? 98 : 90) * u, width: 110 * u, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
               ),
-            ),
-            const SizedBox(height: 2),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(rotulo, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: ativo ? const Color(0xFF4A2A00) : Colors.white)),
-            ),
-          ]),
+              SizedBox(height: 6 * u),
+              Text(rotulo, maxLines: 1, style: barlow(35.5 * u, cor: ativo ? Colors.white : const Color(0xFFB4C4D8)).copyWith(height: 1.15)),
+            ]),
           ),
         ),
       ),

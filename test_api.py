@@ -749,3 +749,16 @@ def test_visual_batalha_padrao_e_equipado(cli):
     p = TC._POR_ID["velas_neon"]
     assert p["efeito"]["kind"] == "velas" and p["efeito"]["alta"].startswith("#")
     assert "velas" in __import__("loja_catalogo").equipaveis() and "fundo_batalha" in __import__("loja_catalogo").equipaveis()
+
+
+def test_relatorio_do_trader_traz_os_tres_periodos(cli):
+    import banco
+    import relatorio_trader as RT
+    r = cli.get("/trade/relatorio").json()
+    assert set(r) == {"hoje", "semana", "temporada"} and r["semana"]["partidas"] == 0 and r["semana"]["acerto"] is None
+    hoje = API._agora_brt().date().isoformat()
+    doc = RT.anotar({}, hoje, 120.5, [150.5, -30.0], 10_000.0, [])
+    banco.sis_estado_gravar(EU, RT.CHAVE, doc)
+    r = cli.get("/trade/relatorio").json()
+    for p in r.values():
+        assert p["total"] == 120.5 and p["partidas"] == 1 and {"trofeus", "carteira", "aprender"} <= set(p)

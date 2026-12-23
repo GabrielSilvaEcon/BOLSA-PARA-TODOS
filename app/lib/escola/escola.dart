@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../api.dart';
 import '../partida.dart';
+import '../pecas_ouro.dart';
 import '../som.dart';
 import '../tour.dart' show Tour;
 import '../treino_grafico.dart';
@@ -15,10 +16,10 @@ import 'mercado_treino.dart';
 import 'passos.dart';
 import 'resultado_treino.dart';
 
-/// ESCOLA DO CAÇADOR: o tutorial para quem nunca operou.
+/// TREINO: o tutorial para quem nunca operou, em etapas, e o Treino Gráfico.
 ///
-///  · Módulo 1 · Lendo o gráfico (itens 1 a 7): o gráfico de ensino com uma camada por lição e uma tarefa de toque em cada.
-///  · Módulos 2 e 3 · Decidir e jogar (itens 8 a 14): a partida de verdade (mesma tela e mesmos botões), ligada ao mercado de
+///  · Etapa 1 · Lendo o gráfico (itens 1 a 7): o gráfico de ensino com uma camada por lição e uma tarefa de toque em cada.
+///  · Etapa 2 · Decidir e jogar (itens 8 a 14): a partida de verdade (mesma tela e mesmos botões), ligada ao mercado de
 ///    treino do aparelho, com a camada guiada por cima. No fim, o resultado explicado passo a passo.
 ///
 /// Nada aqui toca no saldo, no ranking, no XP ou nas estatísticas: o treino roda no aparelho e o servidor só guarda o progresso.
@@ -61,64 +62,161 @@ class _EscolaTelaState extends State<EscolaTela> {
 
   @override
   Widget build(BuildContext context) {
+    final u = escalaArte(MediaQuery.sizeOf(context).width);
     final g = _prog.concluido.contains('grafico'), p = _prog.concluido.contains('partida');
+    // a etapa acesa é a primeira que falta; quem já jogou não precisa voltar para a leitura
+    final atual = !g && !_prog.jaJogou && !p ? 0 : (!p ? 1 : (!g ? 0 : 2));
     return Scaffold(
-      backgroundColor: const Color(0xFF070B22),
-      appBar: AppBar(backgroundColor: Colors.transparent, title: const Text('Escola do Caçador', style: TextStyle(fontWeight: FontWeight.w900))),
-      body: !_pronto
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(padding: const EdgeInsets.all(16), children: [
-              Row(children: [
-                Image.asset('assets/home/urso_joinha.webp', height: 90),
-                const SizedBox(width: 10),
-                const Expanded(
-                  child: Text('Nunca operou? Sem problema! Em poucos minutos você aprende a ler o gráfico e faz a sua primeira partida de treino, com dinheiro de mentira.',
-                      style: TextStyle(fontSize: 15, height: 1.3, color: Colors.white)),
-                ),
-              ]),
-              const SizedBox(height: 18),
-              _cartao('📈', tituloModulo('grafico'), 'Velas, corpo e pavio, média móvel, indicadores, suporte, resistência e rompimento.', g,
-                  () => _modulo1(comecaEm: _prog.modulo == 'grafico' && !g ? _prog.passo : null)),
-              const SizedBox(height: 12),
-              _cartao('🎮', tituloModulo('partida'), 'Subir ou cair, comprar ou vender, valor, saldo virtual, lucro e prejuízo, cronômetro e encerramento. Com uma partida guiada!', p,
-                  _modulo2,
-                  aviso: !g && _prog.jaJogou ? null : (!g ? 'Recomendado depois do Módulo 1' : null)),
-              const SizedBox(height: 12),
-              _cartao('🎯', 'Treino Gráfico', 'Marque o suporte e a resistência em gráficos reais antigos, diga o que vem depois e veja a correção na hora. Pode repetir quanto quiser.', false,
-                  () => Navigator.of(context).push(rotaTreino(widget.api))),
-              if (_prog.jaJogou && !g)
-                const Padding(
-                  padding: EdgeInsets.only(top: 12),
-                  child: Text('Você já jogou partidas: pode ir direto para o Módulo 2 se quiser.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF7DFFAE), fontWeight: FontWeight.w700)),
-                ),
-              const SizedBox(height: 18),
-              const Text('🔒 O treino usa um saldo fictício de T\$ 10.000. Nada muda no seu saldo, no ranking ou nas suas estatísticas.',
-                  textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, fontSize: 12.5)),
-            ]),
+      backgroundColor: fundoNoite,
+      body: DecoratedBox(
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF091524), Color(0xFF0E2140), Color(0xFF091626)], stops: [.1, .42, .8])),
+        child: Column(children: [
+          TopoMoldura(u: u, titulo: 'Treino', asset: 'assets/treino/titulo_treino.webp', larg: 378),
+          Expanded(
+            child: !_pronto
+                ? const Center(child: CircularProgressIndicator(color: ouroLetra))
+                : LayoutBuilder(
+                    builder: (_, cs) => SingleChildScrollView(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(minHeight: cs.maxHeight),
+                        child: Center(
+                          child: SizedBox(
+                            width: 1449 * u,
+                            child: Column(mainAxisSize: MainAxisSize.min, children: [
+                              SizedBox(height: 52 * u),
+                              _chamada(u),
+                              Container(
+                                  height: 4 * u,
+                                  margin: EdgeInsets.fromLTRB(78 * u, 84 * u, 78 * u, 92 * u),
+                                  decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0x00B08A4A), Color(0xFFB08A4A), Color(0x00B08A4A)]))),
+                              Column(children: [
+                                _etapa(u, 0, atual, feito: g, asset: 'lupa', titulo: 'Lendo o gráfico', texto: 'Preço, tendência, suporte\ne resistência', aoTocar: () => _modulo1(comecaEm: _prog.modulo == 'grafico' && !g ? _prog.passo : null)),
+                                _etapa(u, 1, atual, feito: p, asset: 'setas', titulo: 'Decidir e jogar', texto: 'Compra, venda e uma\npartida guiada', aoTocar: _modulo2),
+                                _etapa(u, 2, atual, asset: 'alvo', titulo: 'Treino Gráfico', texto: 'Marque linhas em gráficos\nreais e veja a correção', aoTocar: () => Navigator.of(context).push(rotaTreino(widget.api))),
+                              ]),
+                              SizedBox(height: 166 * u),
+                            ]),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+          ),
+          Container(height: 6 * u, decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF9A7338), Color(0xFFCBA35A), Color(0xFF9A7338)]))),
+          Container(
+            width: double.infinity,
+            color: const Color(0xFF13233D),
+            padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+            child: Center(
+              heightFactor: 1,
+              child: SizedBox(
+                width: 1449 * u,
+                height: 198 * u,
+                child: Row(children: [
+                  SizedBox(width: 84 * u),
+                  Image.asset('assets/treino/cadeado_grande.webp', width: 98 * u, filterQuality: FilterQuality.medium),
+                  SizedBox(width: 34 * u),
+                  Expanded(child: Text('Treino com T\$ 10.000 fictícios. Nada muda no seu saldo nem no ranking.', style: barlow(45.7 * u, cor: cinzaLetra))),
+                  SizedBox(width: 90 * u),
+                ]),
+              ),
+            ),
+          ),
+        ]),
+      ),
     );
   }
 
-  Widget _cartao(String ic, String t, String sub, bool feito, VoidCallback f, {String? aviso}) => InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: f,
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: decoracaoBalaoEscola(feito),
-          child: Row(children: [
-            Text(ic, style: const TextStyle(fontFamily: 'Baloo2', fontSize: 34)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(t, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFFF7C84A))),
-                const SizedBox(height: 3),
-                Text(sub, style: const TextStyle(fontSize: 12.5, color: Colors.white70)),
-                if (aviso != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(aviso, style: const TextStyle(fontSize: 11.5, color: Color(0xFFBFD3FF)))),
-              ]),
+  Widget _chamada(double u) => SizedBox(
+          height: 440 * u,
+          child: Stack(children: [
+            Positioned(left: 112 * u, top: 0, width: 432 * u, height: 440 * u, child: Image.asset('assets/treino/monitor.webp', filterQuality: FilterQuality.medium)),
+            textoArte(u, 'Nunca operou?', 80.5, cy: 88, l: 581, r: 60, forte: true),
+            textoArte(u, 'Sem problema!', 80.5, cy: 177, l: 581, r: 60, forte: true),
+            Positioned(left: 581 * u, right: 100 * u, top: 242 * u, child: Text('Aprenda a ler o gráfico e jogue sua primeira partida com dinheiro de mentira.', style: barlow(49 * u, cor: cinzaLetra))),
+          ]),
+        );
+
+  Widget _etapa(double u, int i, int atual, {bool feito = false, required String asset, required String titulo, required String texto, required VoidCallback aoTocar}) {
+    final acesa = i == atual, repete = i == 2;
+    final conteudo = SizedBox(
+      height: 315 * u,
+      child: Stack(children: [
+        Positioned(left: 47 * u, top: 57 * u, width: 200 * u, height: 200 * u, child: Image.asset('assets/treino/$asset.webp', filterQuality: FilterQuality.medium)),
+        textoArte(u, titulo, 58, cy: 98, l: 274, r: repete ? 460 : 60, forte: true),
+        Positioned(
+          left: 274 * u,
+          top: 143 * u,
+          width: (repete ? 700 : 520) * u,
+          height: 116 * u,
+          child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.topLeft, child: Text(texto, style: barlow(47 * u, cor: const Color(0xFFA3B2C4)))),
+        ),
+        if (repete) ...[
+          Positioned(
+            right: 47 * u,
+            top: 59 * u,
+            width: 401 * u,
+            height: 66 * u,
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: const Color(0xFF1B3F6B), borderRadius: BorderRadius.circular(17 * u), border: Border.all(color: const Color(0xFF3A74B0), width: 4 * u)),
+              child: Center(child: Padding(padding: EdgeInsets.symmetric(horizontal: 14 * u), child: FittedBox(fit: BoxFit.scaleDown, child: Text('Repita quanto quiser', style: barlow(40 * u, cor: const Color(0xFF8FC1F2)))))),
             ),
-            Icon(feito ? Icons.check_circle_rounded : Icons.play_circle_fill_rounded, color: feito ? const Color(0xFF7DFFAE) : const Color(0xFFF5A623), size: 34),
+          ),
+          Positioned(right: 38 * u, top: 116 * u, child: Icon(Icons.chevron_right_rounded, size: 92 * u, color: const Color(0xFFD9B565))),
+        ] else if (feito)
+          Positioned(
+            right: 53 * u,
+            top: 121 * u,
+            width: 232 * u,
+            height: 73 * u,
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: const Color(0xFF1C4A45), borderRadius: BorderRadius.circular(17 * u), border: Border.all(color: const Color(0xFF3BA266), width: 4 * u)),
+              child: Center(child: Text('Concluído', style: barlow(41.5 * u, cor: const Color(0xFF6BDD92)))),
+            ),
+          )
+        else if (acesa)
+          Positioned(right: 53 * u, top: 102 * u, child: BotaoOuro(i == 0 && _prog.passo != null && _prog.modulo == 'grafico' ? 'CONTINUAR' : 'COMEÇAR', key: const Key('etapa_comecar'), u: u, larg: 304, alt: 110, tam: 49, aoTocar: aoTocar))
+        else
+          Positioned(right: 38 * u, top: 111 * u, child: Icon(Icons.chevron_right_rounded, size: 92 * u, color: const Color(0xFFD9B565))),
+      ]),
+    );
+    const claro = Color(0xFFDDB765), escuro = Color(0xFF9A7338);
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        key: Key('etapa_$i'),
+        behavior: HitTestBehavior.opaque,
+        onTap: aoTocar,
+        child: SizedBox(
+          height: (i == 2 ? 315 : 382) * u,
+          child: Stack(clipBehavior: Clip.none, children: [
+            if (i < 2) Positioned(left: 132 * u, top: 157 * u, width: 15 * u, height: 382 * u, child: ColoredBox(color: i < atual || feito ? claro : escuro)),
+            Positioned(left: 190 * u, top: 153 * u, width: 60 * u, height: 9 * u, child: ColoredBox(color: acesa ? claro : escuro)),
+            Positioned(left: 242 * u, top: 0, width: 1126 * u, child: PainelOuro(u: u, luz: acesa, cores: acesa ? const [Color(0xFF26568A), Color(0xFF16305A)] : null, child: conteudo)),
+            Positioned(
+              left: 79 * u,
+              top: 97 * u,
+              child: Container(
+                width: 120 * u,
+                height: 120 * u,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: feito ? const Color(0xFFCFAE62) : (acesa ? const Color(0xFFF3D98E) : const Color(0xFFC49E5A)), width: 6 * u),
+                  gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: feito ? const [Color(0xFF3AA35F), Color(0xFF25784A)] : (acesa ? const [Color(0xFFF3D27E), Color(0xFFC08F3C)] : const [Color(0xFF17304F), Color(0xFF12223C)])),
+                  boxShadow: acesa ? [BoxShadow(color: const Color(0x99E0A93F), blurRadius: 30 * u)] : null,
+                ),
+                child: feito ? Icon(Icons.check_rounded, size: 86 * u, color: Colors.white) : Text('${i + 1}', textScaler: TextScaler.noScaling, style: barlow(67 * u, forte: true, cor: acesa ? const Color(0xFF5A3A12) : const Color(0xFFE0BC6C))),
+              ),
+            ),
           ]),
         ),
-      );
+      ),
+    );
+  }
 }
 
 /// MÓDULO 1: o gráfico de ensino em cima e o balão embaixo. Toque certo = avança com festa; errado = treme e, na 2ª vez,

@@ -38,8 +38,8 @@ class _Api extends Api {
         'itens': [for (final c in cartas) {...c, if (tc != null) 'tc': tc, 'equipado': decks[ativo].contains(c['id'])}],
         if (tc != null) 'saldo_tc': 40,
         'bloqueados': [
-          {'id': 'ind_macd', 'nome': 'MACD', 'direcao': 'ambos', 'frag': 0, 'custo': 1, 'liga_nome': 'Diamante', 'aberto': false},
-          {'id': 'tres_corvos', 'nome': 'Três Corvos', 'direcao': 'venda', 'frag': 0, 'custo': 1, 'liga_nome': 'Bronze', 'aberto': true},
+          {'id': 'ind_macd', 'nome': 'MACD', 'direcao': 'ambos', 'frag': 0, 'custo': 1, 'liga_nome': 'Orca', 'aberto': false},
+          {'id': 'tres_corvos', 'nome': 'Três Corvos', 'direcao': 'venda', 'frag': 0, 'custo': 1, 'liga_nome': 'Sardinha', 'aberto': true},
         ],
         'equipados': decks[ativo], 'decks': decks, 'deck_ativo': ativo,
       }));
@@ -199,7 +199,7 @@ void main() {
   testWidgets('biblioteca: prontas na frente, filtro e cartas para descobrir', (t) async {
     await _abre(t, MesaTradeTela(api: _Api()), tela: const Size(390, 1400));
     await _toca(t, find.byKey(const Key('mesa_biblioteca')));
-    for (final n in ['PRONTO PARA EVOLUIR', 'MEUS SETUPS', 'PARA DESCOBRIR', 'LIBERA NA LIGA DIAMANTE', 'SAI NOS COFRES E NAS VITÓRIAS', 'MÁX']) {
+    for (final n in ['PRONTO PARA EVOLUIR', 'MEUS SETUPS', 'PARA DESCOBRIR', 'LIBERA NA LIGA ORCA', 'SAI NOS COFRES E NAS VITÓRIAS', 'MÁX']) {
       expect(find.text(n), findsOneWidget, reason: n);
     }
     expect(find.text('NA MESA'), findsNWidgets(2));                               // o Martelo mostra EVOLUIR no lugar

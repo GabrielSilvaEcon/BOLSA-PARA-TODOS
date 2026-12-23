@@ -14,7 +14,7 @@ import 'revelacao.dart' show Premio, revelarPremios;
 import 'som.dart';
 import 'subida_liga.dart' show verdeAlta;
 
-/// Caminho da liga: a linha do gráfico sobe do Bronze até a Lenda e a cada 100 troféus há uma plataforma com prêmio.
+/// Caminho da liga: a linha do gráfico sobe da Sardinha até a Baleia e a cada 100 troféus há uma plataforma com prêmio.
 /// Tudo medido na arte aprovada (1125 x 2000); `u` é o tamanho na tela de 1 ponto da arte. As regras e a entrega ficam no servidor.
 const _pasta = 'assets/liga/';
 const _ouro = Color(0xFFEBC264), _branco = Color(0xFFF8FAFD), _rodape = Color(0xFF132033);
@@ -80,7 +80,7 @@ class _LigaTelaState extends State<LigaTela> {
   int get _trofeus => ((_jogo['t'] as num?) ?? 0).toInt();
   Map get _divisao => (_jogo['divisao'] as Map?) ?? const {};
 
-  /// Começa no 0 (entrada do Bronze, sem prêmio) e segue os pontos que o servidor manda.
+  /// Começa no 0 (entrada da Sardinha, sem prêmio) e segue os pontos que o servidor manda.
   List<_No> get _nos {
     final p = (_caminho?['passos'] as List?) ?? const [];
     return [
@@ -269,7 +269,7 @@ class _LigaTelaState extends State<LigaTela> {
           child: FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text('LIGA ${'${_divisao['nome'] ?? 'Bronze'}'.toUpperCase()}', key: const Key('liga_nome'), textScaler: TextScaler.noScaling, style: letraMesa(41 * u, _ouro, FontWeight.w500)),
+            child: Text('LIGA ${'${_divisao['nome'] ?? 'Sardinha'}'.toUpperCase()}', key: const Key('liga_nome'), textScaler: TextScaler.noScaling, style: letraMesa(41 * u, _ouro, FontWeight.w500)),
           ),
         ),
         Positioned(left: 268 * u, top: 113 * u, width: 53 * u, height: 48 * u, child: Image.asset('assets/home3/trofeu.webp', fit: BoxFit.contain)),

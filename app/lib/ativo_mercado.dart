@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'api.dart';
 import 'grafico_tela.dart' show rotaGrafico;
+import 'grafico_velas.dart' show numBr;
+import 'pecas_ouro.dart';
 
 /// Ativo do jogo que tem gráfico (ação, FII, ETF ou cripto), usado pela Carteira: busca pelo nome ou código e abre o gráfico.
 class AtivoMercado {
@@ -38,36 +41,68 @@ class AtivoMercado {
       Navigator.of(context).push(rotaGrafico(api, caminho: caminho, codigo: codigo, nome: nome, logo: logo, moeda: moeda, voltarParaOrdem: true));
 }
 
-/// Logo do ativo (ícone do setor) num disco; sem logo, as iniciais.
-Widget logoAtivo(Object? logo, String tk, {double tam = 44}) => Container(
+/// Logo do ativo no disco azul de aro dourado das telas de ordem; sem logo, as iniciais.
+class DiscoAtivo extends StatelessWidget {
+  const DiscoAtivo({super.key, required this.logo, required this.codigo, required this.tam});
+  final Object? logo;
+  final String codigo;
+  final double tam;
+  @override
+  Widget build(BuildContext context) {
+    final ini = Text(codigo.length >= 2 ? codigo.substring(0, 2) : codigo, textScaler: TextScaler.noScaling, style: barlow(tam * .43, forte: true));
+    return Container(
       width: tam,
       height: tam,
+      padding: EdgeInsets.all(tam * .035),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: const RadialGradient(colors: [Color(0xFF2A579E), Color(0xFF143362)]),
-        border: Border.all(color: const Color(0xFF6CA3FF), width: 1.5),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFE6C578), Color(0xFFA07A3E)]),
+        boxShadow: [BoxShadow(color: const Color(0x80050B16), blurRadius: tam * .08, offset: Offset(0, tam * .04))],
       ),
-      alignment: Alignment.center,
-      padding: EdgeInsets.all(tam * 0.16),
-      child: logo is String && logo.isNotEmpty ? Image.asset('assets/logos/$logo', fit: BoxFit.contain, errorBuilder: (_, __, ___) => _iniciais(tk, tam)) : _iniciais(tk, tam),
+      child: Container(
+        alignment: Alignment.center,
+        padding: EdgeInsets.all(tam * .15),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: const Color(0xFF3B6DA0), width: tam * .015),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF225A97), Color(0xFF15305A)]),
+        ),
+        child: logo is String && '$logo'.isNotEmpty ? Image.asset('assets/logos/$logo', fit: BoxFit.contain, errorBuilder: (_, __, ___) => FittedBox(child: ini)) : FittedBox(child: ini),
+      ),
     );
+  }
+}
 
-Widget _iniciais(String tk, double tam) => Text(tk.length >= 2 ? tk.substring(0, 2) : tk, style: TextStyle(fontSize: tam * 0.32, fontWeight: FontWeight.w900, color: Colors.white));
+/// 1234.5 vira "R$ 1.234,50"; abaixo de 1 real, com quatro casas (criptos baratas).
+String reais(num v, {String moeda = 'R\$'}) => '$moeda ${numBr(v, v != 0 && v.abs() < 1 ? 4 : 2)}';
 
-/// Botão "Ver gráfico completo" (compra e posição da Carteira).
-class BotaoVerGrafico extends StatelessWidget {
-  const BotaoVerGrafico({super.key, required this.aoTocar});
-  final VoidCallback aoTocar;
+/// Quantidade sem zeros à toa: 10, 0,14.
+String quantidade(num n) => n == n.roundToDouble() ? numBr(n, 0) : n.toStringAsFixed(6).replaceFirst(RegExp(r'0+$'), '').replaceAll('.', ',');
+
+/// Quantidade digitável, entre os botões de − e +.
+class CampoQuantidade extends StatelessWidget {
+  const CampoQuantidade({super.key, required this.controle, required this.tam, required this.aoMudar});
+  final TextEditingController controle;
+  final double tam;
+  final VoidCallback aoMudar;
+  static double? ler(TextEditingController c) => double.tryParse(c.text.trim().replaceAll(',', '.'));
+
+  /// Soma [d] sem passar de baixo do zero.
+  static void somar(TextEditingController c, double d) {
+    final n = ((ler(c) ?? 0) + d).clamp(0.0, 1e9);
+    c.text = n == n.roundToDouble() ? '${n.toInt()}' : n.toStringAsFixed(6).replaceFirst(RegExp(r'0+$'), '').replaceAll('.', ',');
+  }
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-        width: double.infinity,
-        child: OutlinedButton.icon(
-          key: const Key('ver_grafico'),
-          onPressed: aoTocar,
-          icon: const Icon(Icons.candlestick_chart_rounded, color: Color(0xFFFFC93C)),
-          label: const Text('Ver gráfico completo', style: TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
-          style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFFFFC93C)), padding: const EdgeInsets.symmetric(vertical: 11)),
-        ),
+  Widget build(BuildContext context) => TextField(
+        controller: controle,
+        onChanged: (_) => aoMudar(),
+        textAlign: TextAlign.center,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[0-9.,]')), LengthLimitingTextInputFormatter(10)],
+        cursorColor: ouroLetra,
+        // números compridos diminuem para caber entre os botões
+        style: barlow(tam * (controle.text.length <= 4 ? 1 : 4.6 / controle.text.length), forte: true),
+        decoration: InputDecoration(isDense: true, contentPadding: EdgeInsets.only(bottom: tam * .11), border: InputBorder.none, hintText: '0', hintStyle: barlow(tam, forte: true, cor: cinzaLetra)),
       );
 }

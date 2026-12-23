@@ -28,8 +28,8 @@ void main() {
           {'rotulo': 'Lucas_B3', 'voce': false, 'pos': 2, 'pontos': v ? 30.0 : 50.0},
         ],
         'xp': {'xp': 40},
-        'trofeus': {'delta': v ? 30 : -18, 't': 1150, 'divisao': 'Ouro', 'resultado': estado, if (v) 'cofre': 'raro', 'passe': {'pts': 10},
-          'dv': {'id': 'ouro', 'nome': 'Ouro', 'cor': '#F2B84B', 'nivel': 2, 'pct': 0.6, 'min': 1000, 'falta': 650, 'prox': {'nome': 'Platina', 'min': 1800}}},
+        'trofeus': {'delta': v ? 30 : -18, 't': 1150, 'divisao': 'Peixe-Espada', 'resultado': estado, if (v) 'cofre': 'raro', 'passe': {'pts': 10},
+          'dv': {'id': 'ouro', 'nome': 'Peixe-Espada', 'cor': '#F2B84B', 'nivel': 2, 'pct': 0.6, 'min': 1000, 'falta': 650, 'prox': {'nome': 'Tubarão', 'min': 1800}}},
         'mentor': {'notas': [{'nome': 'Leitura de tendência', 'valor': 82}, {'nome': 'Momento da entrada', 'valor': 74}, {'nome': 'Gestão de risco', 'valor': 90}]},
       };
       final tela = {'candles': velas, 'revelados': 20, 'mesa': {'operacoes': [{'direcao': 'alta', 'q': 10, 'val': 68.0}, {'direcao': 'baixa', 'q': 10, 'val': 20.0}, {'direcao': 'alta', 'q': 10, 'val': -15.0}]}};

@@ -20,7 +20,7 @@ Map<String, dynamic> perfil([Map<String, dynamic> mais = const {}]) => {
       ],
       'vitrine': {
         'divisao': {
-          'trade': {'id': 'ouro', 'nome': 'Ouro', 'cor': '#FFC83D', 'nivel': 2, 'trofeus': 1150},
+          'trade': {'id': 'ouro', 'nome': 'Peixe-Espada', 'cor': '#FFC83D', 'nivel': 2, 'trofeus': 1150},
         },
         'setups': [
           for (final (id, n) in [('martelo', 'Martelo'), ('engolfo_alta', 'Engolfo de alta'), ('ind_ifr', 'IFR')]) {'id': id, 'nome': n},
@@ -55,7 +55,7 @@ void main() {
       expect(find.byType(PerfilJogador), findsOneWidget);
       expect(t.getSize(find.byType(PerfilJogador)).width, lessThan(tela.width));
       final lista = find.descendant(of: find.byType(PerfilJogador), matching: find.byType(Scrollable)).first;
-      for (final x in ['Bia', '@bia_h', 'CAÇADORA', 'Gosto de swing trade', 'VOCÊS DOIS', '3 × 2', '1 empate', 'LIGA OURO', '1.150 troféus', 'TOUROS DA BOLSA', 'Nível 4 • Gestor', '60%', '6 vitórias', '3 derrotas', 'SETUPS NA MESA', 'Engolfo de alta', 'IFR', 'CONQUISTAS', '9 de 24']) {
+      for (final x in ['Bia', '@bia_h', 'CAÇADORA', 'Gosto de swing trade', 'VOCÊS DOIS', '3 × 2', '1 empate', 'LIGA PEIXE-ESPADA', '1.150 troféus', 'TOUROS DA BOLSA', 'Nível 4 • Gestor', '60%', '6 vitórias', '3 derrotas', 'SETUPS NA MESA', 'Engolfo de alta', 'IFR', 'CONQUISTAS', '9 de 24']) {
         for (var i = 0; i < 60 && find.text(x).evaluate().isEmpty; i++) {
           await t.drag(lista, const Offset(0, -80));
           await t.pump();

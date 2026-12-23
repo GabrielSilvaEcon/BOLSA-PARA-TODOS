@@ -104,7 +104,8 @@ void main() {
     await _foto(t, 'compra_busca');
     await t.tap(find.byKey(const Key('sugestao_PETR4')));
     await _passar(t);
-    expect(find.text('PETR4'), findsOneWidget); // o código entrou no campo e a lista saiu
+    expect(t.widget<TextField>(find.byKey(const Key('compra_ativo'))).controller!.text, 'PETR4'); // o código entrou no campo e a lista saiu
+    expect(find.byKey(const Key('sugestao_PETR4')), findsNothing);
     expect(find.text('R\$ 40,63'), findsWidgets);
     expect(api.pedidos, contains('/mercado/acao/PETR4/historico?periodo=1m'));
     await _foto(t, 'compra_grafico');
@@ -129,9 +130,9 @@ void main() {
     await _passar(t);
     expect(find.byKey(const Key('ver_grafico')), findsNothing); // o gráfico era do ativo anterior
     await t.enterText(find.byType(TextField).last, '2');
-    await t.ensureVisible(find.text('Confirmar simulação'));
+    await t.ensureVisible(find.byKey(const Key('ordem_confirmar')));
     await t.pump();
-    await t.tap(find.text('Confirmar simulação'));
+    await t.tap(find.byKey(const Key('ordem_confirmar')));
     await _passar(t, 2);
     expect(api.ordens.single, {'ativo': 'BTC', 'qtd': 2.0, 'lado': 'C'});
     expect(t.takeException(), isNull);
@@ -151,6 +152,26 @@ void main() {
     await _passar(t);
     expect(t.widget<GraficoTela>(find.byType(GraficoTela)).caminho, '/mercado/cripto/bitcoin');
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('posição: vender uma fração manda só o que se tem; trocar de período busca a série', (t) async {
+    final api = _Api();
+    await _montar(t, Scaffold(body: Builder(builder: (c) => TextButton(onPressed: () => abrirAtivoCarteira(c, api, {'id': 'CRIPTO:BTC', 'nome': 'Bitcoin · BTC', 'classe': 'cripto', 'qtd': 0.14, 'valor': 4250.3, 'pct': 0.024, 'preco': 1000}), child: const Text('abrir')))));
+    await t.tap(find.text('abrir'));
+    await _passar(t);
+    await t.tap(find.byKey(const Key('per_1a')));
+    await _passar(t);
+    expect(api.pedidos, contains('/mercado/cripto/bitcoin/historico?periodo=1a'));
+    await t.ensureVisible(find.byKey(const Key('lado_V')));
+    await t.tap(find.byKey(const Key('lado_V')));
+    await t.pump();
+    expect(find.text('R\$ 140,00'), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('ordem_confirmar')));
+    await t.tap(find.byKey(const Key('ordem_confirmar')));
+    await _passar(t, 2);
+    expect(api.ordens.single, {'ativo': 'BTC', 'qtd': 0.14, 'lado': 'V'});
+    expect(t.takeException(), isNull);
+    await _passar(t, 30);
   });
 
   testWidgets('menu: Carteira direto, sem a aba Análise; e o Treino Gráfico abre pelo botão Treino', (t) async {

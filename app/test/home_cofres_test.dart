@@ -9,13 +9,15 @@ import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/cofres.dart';
 import 'package:tickerhunters/conta.dart';
 import 'package:tickerhunters/home.dart';
+import 'package:tickerhunters/procurar.dart' show modoBatalha;
 import 'package:tickerhunters/som.dart';
 
 final _foto = Platform.environment['HOME_FOTO'];
 
 class _Api extends Api {
-  _Api({this.diarioAberto = false}) : super(tokenAtual: () => null);
+  _Api({this.diarioAberto = false, this.nome}) : super(tokenAtual: () => null);
   final bool diarioAberto;
+  final String? nome;
   final posts = <String>[];
 
   @override
@@ -23,7 +25,7 @@ class _Api extends Api {
     switch (c) {
       case '/eu':
         return {
-          'perfil': {'usuario': 'Hunter'},
+          'perfil': {'usuario': 'Hunter', 'nome': nome},
           'nivel': {'nivel': 10, 'pct': 0.76, 'xp_no_nivel': 760, 'xp_faixa': 1000},
           'moedas': 105,
         };
@@ -42,11 +44,13 @@ class _Api extends Api {
         };
       case '/home':
         return {
-          'semana': {'ganho': 9.89, 'partidas': 19},
+          'cla': {'nome': 'Touros'},
+          'passe': {'nivel': 3, 'no_nivel': 2, 'pontos_nivel': 10, 'prontos': 2},
+          'amigos': {'pedidos': 1},
           'competicao': {
             't': 420,
             'premios': 3,
-            'divisao': {'id': 'prata', 'nome': 'Prata', 'cor': '#C0C8D8', 'pct': 0.42, 'falta': 580, 'premio': 25, 'prox': {'nome': 'Ouro'}},
+            'divisao': {'id': 'prata', 'nome': 'Atum', 'cor': '#C0C8D8', 'pct': 0.42, 'falta': 580, 'premio': 25, 'prox': {'nome': 'Peixe-Espada', 'min': 1000}},
           },
         };
     }
@@ -141,31 +145,64 @@ void main() {
     await _montar(t, Scaffold(body: HomeTela(api: _Api())));
     await t.pump();
     await t.pump(const Duration(milliseconds: 1200));
-    expect(find.byKey(const Key('home_proximo_premio')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('home_liga_premios')), matching: find.text('3')), findsOneWidget); // prêmios esperando na liga
-    expect(find.byKey(const Key('home_fim_temporada')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('home_mensagens')), matching: find.text('4')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('home_amigos')), matching: find.text('1')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('home_passe')), matching: find.text('2/10')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('home_passe')), matching: find.text('2')), findsOneWidget); // prêmios prontos no Passe
+    expect(find.text('LIGA ATUM'), findsWidgets);
+    expect(find.text('420/1.000'), findsOneWidget);
+    expect(find.text('Touros'), findsOneWidget);
     expect(find.byKey(const Key('cofre_gratis')), findsOneWidget);
     for (var i = 0; i < 4; i++) {
       expect(find.byKey(Key('cofre_$i')), findsOneWidget);
     }
-    expect(find.text('BATALHAR'), findsOneWidget);
-    expect(find.text('Semana'), findsNothing); // o resumo da semana fica no menu Mais
-    // de cima para baixo: atalhos, BATALHAR e, embaixo, os cofres
-    final cofre = t.getRect(find.byKey(const Key('cofre_0')));
-    final batalha = t.getRect(find.byKey(const Key('home_batalhar')));
-    final deck = t.getRect(find.byKey(const Key('home_deck')));
-    expect(batalha.bottom, lessThan(cofre.top));
-    expect(deck.bottom, lessThan(batalha.top));
-    // a engrenagem fica livre, entre o avatar e as moedas, e abre as configurações
-    final eng = t.getRect(find.byKey(const Key('home_config')));
-    expect(eng.left, greaterThan(t.getRect(find.byKey(const Key('home_avatar'))).right));
-    expect(eng.right, lessThanOrEqualTo(t.getRect(find.byKey(const Key('home_ts'))).left));
+    // de cima para baixo: jogador, arena, cofres e, por último, o BATALHAR entre a Minha Mesa e a Liga
+    Rect r(String k) => t.getRect(find.byKey(Key(k)));
+    expect(r('home_arena').top, greaterThan(r('home_avatar').bottom));
+    expect(r('home_arena').bottom, lessThan(r('cofre_0').top));
+    expect(r('cofre_0').bottom, lessThan(r('home_batalhar').top));
+    expect(r('home_deck').left, lessThan(r('home_batalhar').left));
+    expect(r('home_liga_botao').right, greaterThan(r('home_batalhar').right));
     await _fotografar(t, 'home');
-    await t.tap(find.byKey(const Key('home_config')));
+    // o botão de três riscos guarda o relatório e as configurações
+    await t.tap(find.byKey(const Key('home_menu')));
     await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    expect(find.byKey(const Key('home_op_relatorio')), findsOneWidget);
+    await t.tap(find.byKey(const Key('home_op_config')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
     await t.pump(const Duration(milliseconds: 600));
     expect(find.byType(ContaTela), findsOneWidget);
     await _limpar(t);
+  });
+
+  testWidgets('trocar a duração da batalha muda o texto do BATALHAR', (t) async {
+    await _montar(t, Scaffold(body: HomeTela(api: _Api())));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 1200));
+    expect(find.text('Rápida · 2 minutos'), findsOneWidget);
+    await t.tap(find.byKey(const Key('home_modo')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    await t.tap(find.byKey(const Key('home_op_longa')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    expect(find.text('Longa · 1 dia por barra'), findsOneWidget);
+    modoBatalha.value = 'rapida';
+    await _limpar(t);
+  });
+
+  testWidgets('tela inicial cabe em celular pequeno, alto e tablet, com texto grande e nome comprido', (t) async {
+    for (final z in const [Size(320, 568), Size(360, 640), Size(412, 915), Size(800, 1280)]) {
+      await _montar(t, MediaQuery(data: MediaQueryData(size: z, textScaler: const TextScaler.linear(2)), child: Scaffold(body: HomeTela(api: _Api(nome: 'Maximiliano Albuquerque')))));
+      t.view.physicalSize = z * 2;
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 1200));
+      expect(t.takeException(), isNull, reason: '$z');
+      await _limpar(t);
+    }
   });
 
   testWidgets('abrir o cofre: senha, porta, prêmio e coletar', (t) async {

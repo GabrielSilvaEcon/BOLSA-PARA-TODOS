@@ -22,14 +22,14 @@ ULTIMOS_MAX = 10               # últimos resultados online guardados por jogo (
 
 # (id, nome, troféus onde a liga começa, cor, prêmio em TC no fim da temporada)
 DIVISOES = (
-    ("bronze", "Bronze", 0, "#E0803A", 10),
-    ("prata", "Prata", 400, "#C0C7D4", 25),
-    ("ouro", "Ouro", 1000, "#F2B84B", 50),
-    ("platina", "Platina", 1800, "#9FC3E6", 80),
-    ("diamante", "Diamante", 2800, "#35D6E8", 120),
-    ("lenda", "Lenda", 4000, "#FFC93C", 200),
+    ("bronze", "Sardinha", 0, "#E0803A", 10),
+    ("prata", "Atum", 400, "#C0C7D4", 25),
+    ("ouro", "Peixe-Espada", 1000, "#F2B84B", 50),
+    ("platina", "Tubarão", 1800, "#9FC3E6", 80),
+    ("diamante", "Orca", 2800, "#35D6E8", 120),
+    ("lenda", "Baleia", 4000, "#FFC93C", 200),
 )
-LARGURA_LENDA = 1200           # só para converter degraus antigos da Lenda e desenhar a barra (a Lenda não tem teto)
+LARGURA_LENDA = 1200           # só para converter degraus antigos da última liga e desenhar a barra (a última não tem teto)
 PISO_RESET = 0
 
 
@@ -97,7 +97,7 @@ def sanear(doc: dict | None, temp: str) -> tuple[dict, dict | None]:
         return vazio(temp), None
     antigo = d.get("v") != 2                                      # degraus (v1): converte para troféus
     out = {"v": 2, "temp": d["temp"], "ids": [str(x) for x in (d.get("ids") or [])][-IDS_MAX:], "premios": dict(d.get("premios") or {})}
-    for k in ("sem", "sem_ant", "trn", "ult", "dia"):                    # semana, semana passada, torneio e última partida
+    for k in ("sem", "sem_ant", "trn", "ult", "dia", "tmp"):                    # semana, semana passada, torneio e última partida
         if isinstance(d.get(k), dict):
             out[k] = dict(d[k])
     out["h2h"] = {str(h): dict(v) for h, v in (d.get("h2h") or {}).items() if isinstance(v, dict)}
@@ -183,6 +183,16 @@ def anotar_dia(doc: dict, dia: str, delta: int) -> None:
         s = {"id": dia, "pts": 0}
     s["pts"] = int(s.get("pts") or 0) + int(delta)
     doc["dia"] = s
+
+
+def anotar_temporada(doc: dict, temp: str, delta: int) -> None:
+    """Saldo de troféus da temporada (para o Relatório do Trader). Zera sozinho quando a temporada muda."""
+    doc["tmp"] = {"id": temp, "pts": pontos_temporada(doc, temp) + int(delta)}
+
+
+def pontos_temporada(doc: dict, temp: str) -> int:
+    s = doc.get("tmp") or {}
+    return int(s.get("pts") or 0) if s.get("id") == temp else 0
 
 
 def pontos_dia(doc: dict, dia: str) -> int:
