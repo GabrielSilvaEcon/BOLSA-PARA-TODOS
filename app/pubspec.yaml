@@ -64,6 +64,7 @@ flutter:
     - assets/liga/
     - assets/mascote.webp
     - assets/abertura.webp
+    - assets/abertura_movimento.webp
     - assets/logo_th.webp
     - assets/fundo_login.webp
     - assets/fundo_app.webp

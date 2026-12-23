@@ -20,10 +20,13 @@ void main() {
       await t.pumpWidget(RepaintBoundary(key: const Key('foto'), child: MaterialApp(debugShowCheckedModeBanner: false, theme: ThemeData(brightness: Brightness.dark, fontFamily: 'Nunito'), home: const AberturaTela(depois: SizedBox()))));
       await t.runAsync(() async {
         for (final e in find.byType(Image).evaluate()) {
-          await precacheImage((e.widget as Image).image, e);
+          final img = (e.widget as Image).image;
+          if (img is AssetImage && img.assetName.contains('movimento')) continue; // a animada só carrega com quadros correndo (abaixo)
+          await precacheImage(img, e);
         }
       });
       for (var k = 0; k < 6; k++) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 120)));
         await t.pump(const Duration(milliseconds: 200));
       }
       for (final k in ['abertura_barra', 'abertura_pct']) {
@@ -33,6 +36,7 @@ void main() {
         expect(r.top, greaterThan(tela.height * 0.8));                       // no piso, abaixo das mesas
         expect(r.bottom, lessThan(tela.height * 0.97));
       }
+      expect(t.widget<AnimatedOpacity>(find.descendant(of: find.byKey(const Key('abertura_movimento')), matching: find.byType(AnimatedOpacity))).opacity, 1); // o miolo animado carregou
       expect(t.takeException(), isNull);
       final pasta = Platform.environment['RES_FOTO'];
       if (pasta != null) {

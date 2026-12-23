@@ -128,6 +128,27 @@ class _AberturaTelaState extends State<AberturaTela> with TickerProviderStateMix
         final w = _aw * u, h = _ah * u;
         final sobra = w < c.maxWidth - 0.5;
         const arte = Image(image: AssetImage('assets/abertura.webp'), fit: BoxFit.fill, gaplessPlayback: true, semanticLabel: 'TickerHunters');
+        // o miolo animado (personagens e telão, 4,5 s em repetição) entra por cima da arte assim que carrega; a logo e o piso são sempre os da arte
+        final cena = Stack(fit: StackFit.expand, children: [
+          arte,
+          if (!MediaQuery.disableAnimationsOf(context))
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 704 * u,
+              height: 1328 * u,
+              child: Image.asset(
+                'assets/abertura_movimento.webp',
+                key: const Key('abertura_movimento'),
+                fit: BoxFit.fill,
+                gaplessPlayback: true,
+                filterQuality: FilterQuality.medium,
+                excludeFromSemantics: true,
+                frameBuilder: (_, f, n, __) => AnimatedOpacity(opacity: n == null ? 0 : 1, duration: const Duration(milliseconds: 250), child: f),
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              ),
+            ),
+        ]);
         return Stack(
           fit: StackFit.expand,
           children: [
@@ -143,37 +164,18 @@ class _AberturaTelaState extends State<AberturaTela> with TickerProviderStateMix
               maxHeight: h,
               child: Stack(
                 children: [
-                  // a cena "respira": um zoom bem lento, e a explosão do centro pulsa
+                  // a cena "respira": um zoom bem lento
                   Positioned.fill(
                     child: AnimatedBuilder(
                       animation: _vida,
-                      builder: (ctx, f) {
-                        final v = Curves.easeInOut.transform(_vida.value), p = 0.5 + 0.5 * sin(_vida.value * 6 * pi);
-                        return Transform.scale(
-                          scale: 1 + 0.015 * v,
-                          child: Stack(fit: StackFit.expand, children: [
-                            f!,
-                            Positioned(
-                              left: (592 - 420) * u,
-                              top: (1080 - 420) * u,
-                              width: 840 * u,
-                              height: 840 * u,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  gradient: RadialGradient(colors: [const Color(0xFFFFE08A).withValues(alpha: 0.10 + 0.32 * p), const Color(0xFFE4B85C).withValues(alpha: 0.04 + 0.12 * p), const Color(0x00E4B85C)], stops: const [0, 0.35, 1]),
-                                ),
-                              ),
-                            ),
-                          ]),
-                        );
-                      },
+                      builder: (ctx, f) => Transform.scale(scale: 1 + 0.015 * Curves.easeInOut.transform(_vida.value), child: f),
                       child: sobra
                           ? ShaderMask(
                               blendMode: BlendMode.dstIn,
                               shaderCallback: (r) => const LinearGradient(colors: [Color(0x00FFFFFF), Colors.white, Colors.white, Color(0x00FFFFFF)], stops: [0, 0.07, 0.93, 1]).createShader(r),
-                              child: arte,
+                              child: cena,
                             )
-                          : arte,
+                          : cena,
                     ),
                   ),
                   Positioned(
