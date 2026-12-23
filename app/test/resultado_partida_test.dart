@@ -226,14 +226,7 @@ void main() {
       expect(t.getSize(notas).height > t.getSize(find.byKey(const Key('resultado_motivos'))).height * 0.75, isTrue);
       expect(find.byKey(const Key('resultado_lucro')), findsNothing);      // o saldo aparece só no placar, junto com o do adversário
       await _mentor(t);
-      await _ve(t, ['MENTOR TICKERHUNTERS', 'DIAGNÓSTICO DA PARTIDA', 'PRINCIPAL PONTO DE ATENÇÃO', 'Operação sem stop', 'LIÇÃO DO MENTOR', 'DESAFIO PARA A PRÓXIMA PARTIDA',
-        'Na próxima partida, toda operação nasce com stop.', 'Ver aula completa']);
-      expect(find.text('VOCÊ FEZ BEM'), findsNothing);                 // resumo curto: o resto fica na aula completa
-      await t.ensureVisible(find.text('Ver aula completa'));
-      await t.pump();
-      await t.tap(find.text('Ver aula completa'));
-      await t.pumpAndSettle();
-      await _ve(t, ['VOCÊ FEZ BEM', 'O QUE VOCÊ PODERIA TER FEITO DIFERENTE', 'SEU HISTÓRICO', 'Apareceu em 3 das últimas 4 partidas.']);
+      await _ve(t, ['Você lucrou, mas a execução teve falhas.', 'Operação sem stop', 'Defina o stop junto.', 'LIÇÃO DO MENTOR', 'SEU DESAFIO', 'Na próxima partida, toda operação nasce com stop.']);
       await t.ensureVisible(find.text('Avançado'));
       await t.pump();
       await t.tap(find.text('Avançado'));

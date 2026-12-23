@@ -7,6 +7,7 @@ import 'package:tickerhunters/escola/grafico_escola.dart';
 import 'package:tickerhunters/escola/mercado_treino.dart';
 import 'package:tickerhunters/escola/passos.dart';
 import 'package:tickerhunters/escola/resultado_treino.dart';
+import 'package:tickerhunters/velas_ouro.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -97,11 +98,10 @@ void main() {
     c.dispose();
   });
 
-  test('explicação do resultado em palavras simples', () {
-    final ls = explicarOperacao({'direcao': 'alta', 'q': 100, 'entrada': 21.0, 'saida': 21.5, 'val': 50.0, 'motivo': 'alvo'});
-    expect(ls[0], contains('COMPROU 100 ações'));
-    expect(ls[1], contains('ALVO'));
-    expect(ls[2], contains('+T\$ 50,00'));
+  test('onde a operação fechou, em palavras simples', () {
+    expect(fechouOnde('alvo'), 'no seu alvo');
+    expect(fechouOnde('stop'), 'no seu stop');
+    expect(fechouOnde('manual'), 'quando você zerou');
   });
 
   testWidgets('módulo 1: errar duas vezes acende a resposta; acertar avança', (t) async {
@@ -141,9 +141,30 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await t.pumpWidget(MaterialApp(home: ResultadoTreinoTela(fim: m.resumoFinal(), api: ApiTreino(m))));
-    await t.pump(const Duration(seconds: 12));
-    expect(find.textContaining('COMPROU 100 ações'), findsOneWidget);
-    expect(find.textContaining('Nada disso mudou o seu saldo real'), findsOneWidget);
-    expect(find.text('Estou pronto! Ir para o jogo'), findsOneWidget);
+    await t.pump(const Duration(seconds: 2));
+    expect(find.text('Você comprou 100 ações'), findsOneWidget);
+    expect(find.text('Fechou quando o tempo acabou'), findsOneWidget);
+    expect(find.text('Treino não muda seu saldo nem o ranking.'), findsOneWidget);
+    final p = t.widget<CustomPaint>(find.byKey(const Key('treino_grafico'))).painter! as PintorVelasOuro;
+    expect(p.marcas.single.entrada, (m.operacoes.single['entrada'] as num).toDouble());
+    expect(p.marcas.single.ate, lessThan(p.velas.length));
+    expect(find.text('IR PARA O JOGO'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('resultado do treino: sem operação, várias operações e prejuízo, em telas pequenas', (t) async {
+    addTearDown(t.view.reset);
+    t.view.devicePixelRatio = 1;
+    Map<String, dynamic> op(double v, String m) => {'direcao': 'baixa', 'q': 50, 'entrada': 38.2, 'saida': 39.0, 'val': v, 'motivo': m, 'de': 2, 'ate': 5};
+    for (final z in const [Size(320, 568), Size(390, 844)]) {
+      for (final ops in [<Map<String, dynamic>>[], [op(-40, 'stop')], [op(-40, 'stop'), op(25, 'alvo'), op(10, 'zerar')]]) {
+        t.view.physicalSize = z;
+        await t.pumpWidget(const SizedBox());
+        await t.pumpWidget(MaterialApp(home: ResultadoTreinoTela(fim: {'total': ops.fold(0.0, (a, o) => a + (o['val'] as double)), 'operacoes': ops, 'velas': MercadoTreino().visiveis}, api: ApiTreino(MercadoTreino()))));
+        await t.pump(const Duration(seconds: 2));
+        expect(t.takeException(), isNull);
+        expect(find.textContaining('nenhuma operação'), ops.isEmpty ? findsOneWidget : findsNothing);
+      }
+    }
   });
 }

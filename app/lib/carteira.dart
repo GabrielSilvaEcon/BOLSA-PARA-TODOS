@@ -1,13 +1,13 @@
 import 'dart:math' as math;
-import 'ds.dart';
 
 import 'package:flutter/material.dart';
 
 import 'api.dart';
 import 'tour.dart';
-import 'carteira_extra.dart';
+import 'historico_carteira.dart';
 import 'ativo_carteira.dart';
 import 'compra.dart';
+import 'grafico_tela.dart' show rotaTelaCheia;
 import 'navegacao.dart' show abrirAba, perfilPedido;
 import 'perfil.dart' show imagemAvatar;
 import 'ranking.dart';
@@ -563,7 +563,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
           ),
         );
     void compra(String lado) async {
-      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => CompraTela(api: widget.api, ladoInicial: lado)));
+      await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(settings: const RouteSettings(name: rotaTelaCheia), builder: (_) => CompraTela(api: widget.api, ladoInicial: lado)));
       if (mounted) _carregar();
     }
 
@@ -572,7 +572,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
       const SizedBox(width: 10),
       b('cart_btn_vender', 'Vender', 'vender', const [Color(0xFFFF7585), Color(0xFFE84A60)], () => compra('V')),
       const SizedBox(width: 10),
-      b('cart_btn_extrato', 'Extrato', 'extrato', const [Color(0xFF35A9DC), Color(0xFF1C7DB5)], () => abrirJanela(context, HistoricoCarteiraTela(api: widget.api), telaInteira: true)),
+      b('cart_btn_extrato', 'Extrato', 'extrato', const [Color(0xFF35A9DC), Color(0xFF1C7DB5)], () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(settings: const RouteSettings(name: rotaTelaCheia), builder: (_) => HistoricoCarteiraTela(api: widget.api)))),
     ]);
   }
 

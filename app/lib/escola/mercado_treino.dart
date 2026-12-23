@@ -205,7 +205,7 @@ class MercadoTreino {
     final ent = (p['preco_entrada'] as num).toDouble();
     final d = p['direcao'] == 'alta' ? saida - ent : ent - saida;
     final val = double.parse((d * q).toStringAsFixed(2));
-    operacoes.add({'id': '${++_idOp}', 'direcao': p['direcao'], 'q': q, 'entrada': ent, 'saida': saida, 'val': val, 'motivo': motivo});
+    operacoes.add({'id': '${++_idOp}', 'direcao': p['direcao'], 'q': q, 'entrada': ent, 'saida': saida, 'val': val, 'motivo': motivo, 'de': p['indice_entrada'], 'ate': nHistorico + revelados - 1, 'stop': p['stop'] != null});
     aoEvento?.call('saiu', {'val': val, 'motivo': motivo});
   }
 
@@ -304,6 +304,7 @@ class MercadoTreino {
         'saldo_final': saldo,
         'total': total,
         'estrategia': estrategia,
+        'velas': visiveis,
         'operacoes': [for (final o in operacoes) Map<String, dynamic>.from(o)],
         'resultado': {
           'fin': {'pnl': total},

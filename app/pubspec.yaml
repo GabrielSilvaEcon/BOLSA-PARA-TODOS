@@ -121,6 +121,8 @@ flutter:
     - assets/relatorio/
     - assets/mentor/
     - assets/treino/
+    - assets/ordem/
+    - assets/x1/
     - assets/config/
     - assets/estrategia/
     - assets/entrar/

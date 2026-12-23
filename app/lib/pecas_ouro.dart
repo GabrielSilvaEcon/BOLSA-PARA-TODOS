@@ -142,23 +142,27 @@ void brilho(Canvas c, Offset o, double meiaLarg, double meiaAlt, double u) {
 
 /// A linha dourada que separa o topo e o rodapé, com o reflexo no meio.
 class LinhaLuz extends StatelessWidget {
-  const LinhaLuz({super.key, required this.u, required this.alt});
+  const LinhaLuz({super.key, required this.u, required this.alt, this.soLuz = false});
   final double u, alt;
+
+  /// Só o brilho do meio, sem a faixa (sobre a borda de um painel).
+  final bool soLuz;
   @override
-  Widget build(BuildContext context) => CustomPaint(size: Size(double.infinity, alt * u), painter: _PintorLinha(u));
+  Widget build(BuildContext context) => CustomPaint(size: Size(double.infinity, alt * u), painter: _PintorLinha(u, soLuz));
 }
 
 class _PintorLinha extends CustomPainter {
-  _PintorLinha(this.u);
+  _PintorLinha(this.u, this.soLuz);
   final double u;
+  final bool soLuz;
   @override
   void paint(Canvas c, Size s) {
-    c.drawRect(Offset.zero & s, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFD0B06E), Color(0xFFAF8848), Color(0xFF7D5A2C)]).createShader(Offset.zero & s));
+    if (!soLuz) c.drawRect(Offset.zero & s, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFD0B06E), Color(0xFFAF8848), Color(0xFF7D5A2C)]).createShader(Offset.zero & s));
     brilho(c, s.center(Offset.zero), 330 * u, s.height, u);
   }
 
   @override
-  bool shouldRepaint(_PintorLinha o) => o.u != u;
+  bool shouldRepaint(_PintorLinha o) => o.u != u || o.soLuz != soLuz;
 }
 
 /// Botão dourado de cantos redondos.
@@ -471,6 +475,7 @@ class AbasOuro extends StatelessWidget {
                     onTap: () => aoTocar(i),
                     child: CustomPaint(
                       painter: i == atual ? _PintorAba(u, folga) : null,
+                      foregroundPainter: folga > 0 && i > 0 && i != atual && i - 1 != atual ? _FioAba(u) : null,
                       child: Center(
                         child: Padding(
                           padding: EdgeInsets.symmetric(horizontal: 20 * u),
@@ -484,6 +489,15 @@ class AbasOuro extends StatelessWidget {
           ]),
         ),
       );
+}
+
+class _FioAba extends CustomPainter {
+  _FioAba(this.u);
+  final double u;
+  @override
+  void paint(Canvas c, Size s) => c.drawRect(Rect.fromLTWH(-2 * u, s.height * .2, 4 * u, s.height * .6), Paint()..color = const Color(0xFF284B6C));
+  @override
+  bool shouldRepaint(_FioAba o) => o.u != u;
 }
 
 class _PintorAba extends CustomPainter {
@@ -540,4 +554,199 @@ class PontaValor extends CustomPainter {
 
   @override
   bool shouldRepaint(PontaValor o) => o.sobe != sobe;
+}
+
+/// Topo ornamentado (Treino, Comprar, Histórico): moldura dourada nos cantos e a ponta no meio da linha de baixo.
+class TopoMoldura extends StatelessWidget {
+  const TopoMoldura({super.key, required this.u, required this.titulo, required this.asset, required this.larg, this.topo = 104.0, this.alt = 112.0});
+  final double u;
+  final String titulo, asset;
+
+  /// Medidas da imagem do título na arte de 1449.
+  final double larg, topo, alt;
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        painter: _PintorTopo(u, MediaQuery.paddingOf(context).top),
+        child: Padding(
+          padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+          child: Center(
+            heightFactor: 1,
+            child: SizedBox(
+              width: 1449 * u,
+              height: 376 * u,
+              child: Stack(children: [
+                Positioned(left: 78 * u, top: 79 * u, child: VoltarOuro(u: u, tam: 159)),
+                Positioned(left: (1449 - larg) / 2 * u, top: topo * u, width: larg * u, height: alt * u, child: Semantics(label: titulo, header: true, child: Image.asset(asset, filterQuality: FilterQuality.medium))),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
+
+class _PintorTopo extends CustomPainter {
+  _PintorTopo(this.u, this.barra);
+  final double u, barra;
+  static const _claro = Color(0xFFE0BC6C), _escuro = Color(0xFF9A7338);
+  @override
+  void paint(Canvas c, Size s) {
+    final m = s.width / 2, y = barra + 317 * u;
+    // corpo azul, com a ponta
+    Path linha(double d) => Path()
+      ..moveTo(0, y + d * u)
+      ..lineTo(m - 80 * u, y + d * u)
+      ..cubicTo(m - 45 * u, y + d * u, m - 30 * u, y + (22 + d) * u, m, y + (39 + d) * u)
+      ..cubicTo(m + 30 * u, y + (22 + d) * u, m + 45 * u, y + d * u, m + 80 * u, y + d * u)
+      ..lineTo(s.width, y + d * u);
+    final corpo = linha(0)
+      ..lineTo(s.width, 0)
+      ..lineTo(0, 0)
+      ..close();
+    final faixa = linha(0)
+      ..lineTo(s.width, y + 12 * u)
+      ..lineTo(m + 80 * u, y + 12 * u)
+      ..cubicTo(m + 45 * u, y + 12 * u, m + 30 * u, y + 34 * u, m, y + 51 * u)
+      ..cubicTo(m - 30 * u, y + 34 * u, m - 45 * u, y + 12 * u, m - 80 * u, y + 12 * u)
+      ..lineTo(0, y + 12 * u)
+      ..close();
+    c.drawPath(faixa.shift(Offset(0, 9 * u)), Paint()..color = const Color(0x99040A14)..maskFilter = MaskFilter.blur(BlurStyle.normal, 9 * u));
+    // segunda linha, por baixo da ponta
+    final fio = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4 * u
+      ..color = const Color(0xFFB08A4A);
+    for (final l in const [-1, 1]) {
+      c.drawPath(
+          Path()
+            ..moveTo(m + l * 400 * u, y + 12 * u)
+            ..lineTo(m + l * 378 * u, y + 28 * u)
+            ..lineTo(m + l * 34 * u, y + 28 * u),
+          fio);
+    }
+    final a = Rect.fromLTWH(0, 0, s.width, y);
+    c.drawPath(corpo, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0C1B34), Color(0xFF14325A)]).createShader(a));
+    c.drawPath(faixa, Paint()..shader = const LinearGradient(colors: [_escuro, _claro, _escuro]).createShader(a));
+    c.drawPath(
+        linha(1.5),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3 * u
+          ..shader = const LinearGradient(colors: [Color(0x00FFE9B0), Color(0xCCFFE9B0), Color(0x00FFE9B0)]).createShader(a));
+    // cantos: duas linhas que somem para o meio e para baixo
+    for (final esq in const [true, false]) {
+      c.save();
+      if (!esq) {
+        c.translate(s.width, 0);
+        c.scale(-1, 1);
+      }
+      c.translate(0, barra);
+      void traco(Path p, Offset de, Offset ate) => c.drawPath(
+          p,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3.4 * u
+            ..shader = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: const [Color(0xFFB08A4A), Color(0x00B08A4A)]).createShader(Rect.fromPoints(de * u, ate * u)));
+      Path reta(double x0, double y0, double x1, double y1) => Path()
+        ..moveTo(x0 * u, y0 * u)
+        ..lineTo(x1 * u, y1 * u);
+      final canto = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4 * u
+        ..color = const Color(0xFFB08A4A);
+      c.drawArc(Rect.fromCircle(center: Offset(26, 27) * u, radius: 54 * u), 0, 1.5708, false, canto);
+      traco(reta(80, 27, 400, 27), const Offset(80, 0), const Offset(400, 60));
+      traco(reta(26, 80, 26, 290), const Offset(0, 80), const Offset(60, 290));
+      traco(reta(43, 43, 250, 43), const Offset(43, 0), const Offset(250, 90));
+      traco(reta(43, 43, 43, 220), const Offset(0, 43), const Offset(90, 220));
+      c.drawPath(
+          reta(50, 292, 410, 292),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3.4 * u
+            ..shader = const LinearGradient(colors: [Color(0x00B08A4A), Color(0xFFB08A4A), Color(0x00B08A4A)]).createShader(Rect.fromLTRB(50 * u, 280 * u, 410 * u, 300 * u)));
+      c.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PintorTopo o) => o.u != u || o.barra != barra;
+}
+
+/// COMPRAR | VENDER: o lado escolhido acende em verde ou vermelho.
+class LadoOuro extends StatelessWidget {
+  const LadoOuro({super.key, required this.u, required this.lado, required this.aoTocar, required this.alt, required this.tam});
+  final double u, alt, tam;
+  final String lado;
+  final ValueChanged<String> aoTocar;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: alt * u,
+        child: DecoratedBox(
+          decoration: BoxDecoration(color: const Color(0xFF0F1F36), borderRadius: BorderRadius.circular(30 * u), border: Border.all(color: const Color(0xFF284B72), width: 5 * u)),
+          child: Row(children: [
+            for (final (id, n) in const [('C', 'COMPRAR'), ('V', 'VENDER')])
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: lado == id,
+                  child: GestureDetector(
+                    key: Key('lado_$id'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => aoTocar(id),
+                    child: CustomPaint(
+                      painter: lado == id ? _PintorLado(u, id == 'C') : null,
+                      child: Center(child: Text(n, maxLines: 1, style: barlow(tam * u, forte: true, cor: lado == id ? Colors.white : const Color(0xFF6C7F99)))),
+                    ),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+      );
+}
+
+class _PintorLado extends CustomPainter {
+  _PintorLado(this.u, this.compra);
+  final double u;
+  final bool compra;
+  @override
+  void paint(Canvas c, Size s) {
+    final a = (Offset.zero & s).deflate(9 * u);
+    RRect r(double d) => RRect.fromRectAndRadius(a.deflate(d * u), Radius.circular((22 - d) * u));
+    final cs = compra ? const [Color(0xFF3DB46B), Color(0xFF2B8A50), Color(0xFF55D989), Color(0x8036C56F)] : const [Color(0xFFD9504C), Color(0xFFA83230), Color(0xFFFF827B), Color(0x80E5504C)];
+    c.drawRRect(r(0), Paint()..color = cs[3]..maskFilter = MaskFilter.blur(BlurStyle.normal, 15 * u));
+    c.drawRRect(r(0), Paint()..color = cs[2]);
+    c.drawRRect(r(5), Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [cs[0], cs[1]]).createShader(a));
+  }
+
+  @override
+  bool shouldRepaint(_PintorLado o) => o.u != u || o.compra != compra;
+}
+
+/// Quadradinho de − e +.
+class PassoOuro extends StatelessWidget {
+  const PassoOuro({super.key, required this.u, required this.tam, required this.mais, required this.aoTocar, this.dourado = false});
+  final double u, tam;
+  final bool mais, dourado;
+  final VoidCallback aoTocar;
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        label: mais ? 'Aumentar' : 'Diminuir',
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: aoTocar,
+          child: Container(
+            width: tam * u,
+            height: tam * u,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(tam * .2 * u),
+              border: Border.all(color: dourado ? const Color(0xFFC49E5A) : const Color(0xFF2E5480), width: 5 * u),
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: dourado ? const [Color(0xFF1B3F6B), Color(0xFF132846)] : const [Color(0xFF16304E), Color(0xFF13253F)]),
+              boxShadow: [BoxShadow(color: const Color(0x66050B16), blurRadius: 14 * u, offset: Offset(0, 6 * u))],
+            ),
+            child: Icon(mais ? Icons.add_rounded : Icons.remove_rounded, size: tam * .62 * u, color: dourado ? const Color(0xFFE0BC6C) : const Color(0xFFB4C2D2)),
+          ),
+        ),
+      );
 }
