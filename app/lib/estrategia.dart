@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'animacoes.dart';
 import 'api.dart';
 import 'grafico/grafico.dart';
 import 'visual_batalha.dart';
 import 'grafico/modelo.dart';
+import 'pecas_ouro.dart';
 import 'tour.dart' show TourAlvo;
 
 /// Fase da estratégia do Trade Battle, feita no próprio app: o gráfico real (sem nome nem data), as ferramentas de desenho
@@ -32,7 +32,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
   List<Vela> _velas = const [];
   final List<Desenho> _desenhos = [];
   Ferramenta? _ferramenta;
-  final Set<String> _ind = {'vol', 'mm20'};
+  final Set<String> _ind = {}; // o gráfico abre limpo; o jogador liga o que quiser em Indicadores
   String? _leitura; // alta · aguardar · baixa
   bool _enviando = false, _enviada = false;
   String _erro = '';
@@ -69,6 +69,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
     }
     final seg = (widget.args['seg'] as num?)?.toDouble() ?? 0;
     final novo = DateTime.now().add(Duration(milliseconds: (seg * 1000).round()));
+    if (seg > _total) _total = seg;
     if (primeira || (novo.difference(_fim).inMilliseconds).abs() > 1500) _fim = novo;
     if ((widget.args['confirmados'] as Map?)?['eu'] == true) _enviada = true;
   }
@@ -137,307 +138,359 @@ class _EstrategiaViewState extends State<EstrategiaView> {
     }
   }
 
+  /// Tempo cheio do anel do relógio: 30 segundos, ou o que o servidor mandar a mais.
+  double _total = 30;
+
   @override
   Widget build(BuildContext context) {
     final a = widget.args;
-    final cf = (a['confirmados'] as Map?) ?? const {};
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: RadialGradient(center: Alignment(0, -.3), radius: 1.3, colors: [Color(0xFF13306E), Color(0xFF081332), Color(0xFF050B1E)]),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
-          child: Column(
-            children: [
-              _topo(a),
-              const SizedBox(height: 6),
-              Expanded(child: _grafico(a)),
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-                decoration: _neon(const Color(0xFF4B6BFF), brilho: .35),
-                child: Column(children: [_dica(), const SizedBox(height: 8), _ferramentas()]),
-              ),
-              const SizedBox(height: 8),
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 350),
-                child: _enviada ? _esperando(cf) : _painel(),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  static BoxDecoration _neon(Color cor, {double brilho = .5, double raio = 18, List<Color>? fundo}) => BoxDecoration(
-        borderRadius: BorderRadius.circular(raio),
-        border: Border.all(color: cor, width: 2),
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: fundo ?? const [Color(0xE6122658), Color(0xE60A1638)]),
-        boxShadow: [BoxShadow(color: cor.withValues(alpha: brilho), blurRadius: 16)],
-      );
-
-  Widget _topo(Map a) {
-    final r = _restante;
-    final urgente = r <= 20;
-    return Row(
-      children: [
-        Container(
-          decoration: _neon(const Color(0xFF3F7BFF), raio: 14),
-          child: IconButton(onPressed: widget.aoVoltar, icon: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 28), tooltip: 'Voltar'),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('${a['ticker'] ?? 'Ativo oculto'}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white)),
-              Text('${a['tf_nome'] ?? ''} · sua estratégia', style: const TextStyle(fontSize: 12, color: Color(0xFFB5C8E6))),
-            ],
-          ),
-        ),
-        Pulso2(
-          ativo: urgente,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: _neon(urgente ? const Color(0xFFFF4D6D) : const Color(0xFF26D07C), raio: 22, brilho: .6,
-                fundo: urgente ? const [Color(0xFF4A0E1E), Color(0xFF2A0812)] : const [Color(0xFF0C3A2A), Color(0xFF07261C)]),
-            child: Text('⏱ ${(r ~/ 60).toString().padLeft(2, '0')}:${(r % 60).toString().padLeft(2, '0')}',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: urgente ? const Color(0xFFFF8FA3) : const Color(0xFF7CF0C0))),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _grafico(Map a) {
-    final vis = visualBatalha.value;
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFF5A72FF), width: 2),
-        boxShadow: const [BoxShadow(color: Color(0x995A72FF), blurRadius: 18)],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            // o mesmo visual da batalha: o fundo e a cor dos candles que o jogador escolheu na Loja
-            if (vis.fundoDe != null && vis.fundoPara != null)
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(colors: [vis.fundoDe!, vis.fundoPara!], begin: Alignment.topCenter, end: Alignment.bottomCenter),
-                  image: vis.imagem == null ? null : DecorationImage(image: AssetImage(vis.imagem!), fit: BoxFit.cover, colorFilter: const ColorFilter.mode(Color(0x8C000000), BlendMode.darken)),
+    return ColoredBox(
+      color: const Color(0xFF0C1929),
+      child: MediaQuery.withNoTextScaling(
+        child: DefaultTextStyle(
+          style: barlow(16),
+          child: LayoutBuilder(builder: (context, z) {
+            final m = MediaQuery.paddingOf(context), deitado = z.maxWidth > z.maxHeight;
+            final u = deitado ? z.maxHeight / 1449 : escalaArte(z.maxWidth);
+            if (deitado) {
+              // celular deitado: o gráfico de um lado, as escolhas do outro
+              return Padding(
+                padding: EdgeInsets.fromLTRB(m.left + 30 * u, 0, m.right + 30 * u, m.bottom),
+                child: Row(children: [
+                  Expanded(child: Padding(padding: EdgeInsets.symmetric(vertical: 30 * u), child: _painelGrafico(a, u, ferramentas: false))),
+                  SizedBox(width: 30 * u),
+                  SizedBox(
+                    width: 1340 * u,
+                    child: SingleChildScrollView(child: Column(children: [_topo(a, u, 0, 1340 * u, deitado: true), SizedBox(height: 30 * u), _paleta(u), _dica(u), _baixo(u)])),
+                  ),
+                ]),
+              );
+            }
+            return Column(children: [
+              _topo(a, u, m.top, z.maxWidth),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(56 * u, 62 * u, 56 * u, 0),
+                  child: ConstrainedBox(constraints: BoxConstraints(maxWidth: 1700 * u), child: _painelGrafico(a, u)),
                 ),
-              )
-            else ...[
-              Image.asset('assets/fundo_app.webp', fit: BoxFit.cover),
-              const ColoredBox(color: Color(0xC4040C24)),
-            ],
-            if (_velas.isEmpty)
-              const Center(child: CircularProgressIndicator())
-            else
-              GraficoNativo(
-                corAlta: vis.alta,
-                corBaixa: vis.baixa,
-                velas: _velas,
-                desenhos: _desenhos,
-                ferramenta: _enviada ? null : _ferramenta,
-                indicadores: _ind,
-                tfNome: '${a['tf_nome'] ?? ''}',
-                pedirTexto: _pedirTexto,
-                aoAviso: _avisar,
-                aoMudar: ({bool usouFerramenta = false}) => setState(() {
-                  if (usouFerramenta && _ferramenta != Ferramenta.apagar) _ferramenta = null; // desenhou: volta a poder arrastar o gráfico
-                }),
               ),
-          ],
+              SizedBox(width: 1449 * u, child: _baixo(u)),
+              SizedBox(height: m.bottom > 40 * u ? m.bottom + 20 * u : 60 * u),
+            ]);
+          }),
         ),
       ),
     );
   }
 
-  Widget _dica() {
+  Widget _topo(Map a, double u, double status, double larg, {bool deitado = false}) {
+    final acima = deitado ? 0.0 : (status + 15 * u > 120 * u ? status + 15 * u : 120 * u);
+    final urgente = _restante <= 10, cor = urgente ? const Color(0xFFFF6A66) : const Color(0xFF62D98C);
+    final falta = _fim.difference(DateTime.now()).inMilliseconds / 1000;
+    return SizedBox(
+      height: acima + 342 * u,
+      width: larg,
+      child: Stack(children: [
+        Positioned.fill(
+          bottom: 14 * u,
+          child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF11253E), Color(0xFF153551), Color(0xFF1A3E5C)]))),
+        ),
+        Positioned(left: 0, right: 0, bottom: 21 * u, height: 4 * u, child: const ColoredBox(color: Color(0xFF3A5F84))),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 15 * u,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [Color(0xFF9A7236), Color(0xFFC79A4E), Color(0xFFFFF5C2), Color(0xFFC79A4E), Color(0xFF9A7236)], stops: [0, .3, .5, .7, 1]),
+              boxShadow: [BoxShadow(color: const Color(0x80E0A63C), blurRadius: 18 * u)],
+            ),
+          ),
+        ),
+        Positioned(left: 68 * u, top: acima + 74 * u, child: VoltarOuro(u: u, tam: 136, aoTocar: widget.aoVoltar)),
+        Positioned(
+          left: 230 * u,
+          right: 330 * u,
+          top: acima + 50 * u,
+          child: Transform.translate(
+            offset: Offset(50 * u, 0),
+            child: Column(children: [
+              Semantics(label: 'Estratégia', header: true, child: Image.asset('assets/estrategia/titulo.webp', width: 670 * u, filterQuality: FilterQuality.medium)),
+              FittedBox(fit: BoxFit.scaleDown, child: Text('${a['ticker'] ?? 'Ativo oculto'} · ${a['tf_nome'] ?? ''}', maxLines: 1, style: barlow(55.4 * u, cor: const Color(0xFF9DB0C6)))),
+            ]),
+          ),
+        ),
+        Positioned(
+          right: 68 * u,
+          top: acima + 15 * u,
+          child: Pulso2(
+            ativo: urgente && !_enviada,
+            child: CustomPaint(
+              painter: _Anel(u, (falta / _total).clamp(0, 1), cor),
+              child: SizedBox(
+                width: 253 * u,
+                height: 253 * u,
+                child: Center(child: Text('${_restante ~/ 60}:${(_restante % 60).toString().padLeft(2, '0')}', style: TextStyle(fontFamily: 'Inter', fontSize: 61 * u, height: 1.2, letterSpacing: 0, fontWeight: FontWeight.w700, color: cor))),
+              ),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  Widget _painelGrafico(Map a, double u, {bool ferramentas = true}) {
+    final vis = visualBatalha.value;
+    final fundo = vis.fundoDe != null && vis.fundoPara != null;
+    return PainelOuro(
+      u: u,
+      borda: 6,
+      cores: const [Color(0xFF133E58), Color(0xFF152E47), Color(0xFF11233B)],
+      child: Column(children: [
+        Expanded(
+          child: Container(
+            clipBehavior: Clip.antiAlias,
+            // o fundo que o jogador escolheu na Loja (o mesmo da batalha)
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(32 * u)),
+              gradient: fundo ? LinearGradient(colors: [vis.fundoDe!, vis.fundoPara!], begin: Alignment.topCenter, end: Alignment.bottomCenter) : null,
+              image: !fundo || vis.imagem == null ? null : DecorationImage(image: AssetImage(vis.imagem!), fit: BoxFit.cover, colorFilter: const ColorFilter.mode(Color(0x8C000000), BlendMode.darken)),
+            ),
+            padding: EdgeInsets.fromLTRB(46 * u, 70 * u, 0, 30 * u),
+            child: _velas.isEmpty
+                ? const Center(child: CircularProgressIndicator(color: ouroLetra))
+                : GraficoNativo(
+                    arte: u,
+                    corAlta: vis.alta,
+                    corBaixa: vis.baixa,
+                    velas: _velas,
+                    desenhos: _desenhos,
+                    ferramenta: _enviada ? null : _ferramenta,
+                    indicadores: _ind,
+                    tfNome: '${a['tf_nome'] ?? ''}',
+                    pedirTexto: _pedirTexto,
+                    aoAviso: _avisar,
+                    aoMudar: ({bool usouFerramenta = false}) => setState(() {
+                      if (usouFerramenta && _ferramenta != Ferramenta.apagar) _ferramenta = null; // desenhou: volta a poder arrastar o gráfico
+                    }),
+                  ),
+          ),
+        ),
+        if (ferramentas) ...[
+          Container(height: 3 * u, margin: EdgeInsets.fromLTRB(46 * u, 22 * u, 42 * u, 44 * u), color: const Color(0xFF27435F)),
+          _paleta(u),
+          _dica(u),
+        ],
+      ]),
+    );
+  }
+
+  static const _corFerramenta = {
+    'suporte': (Color(0xFF54D68C), Color(0xFF26644E), Color(0xFF19483E), Color(0xFF7FE3A6)),
+    'resistencia': (Color(0xFFAF3740), Color(0xFF692C34), Color(0xFF501D22), Color(0xFFF08A88)),
+    'rompimento': (Color(0xFFAE8942), Color(0xFF70592F), Color(0xFF5A4621), Color(0xFFF2D28A)),
+    'apagar': (Color(0xFF5A6B7B), Color(0xFF354350), Color(0xFF27303B), Color(0xFFAEB9C6)),
+    'indicadores': (Color(0xFF2D5C88), Color(0xFF173857), Color(0xFF142C48), Color(0xFF74A6DC)),
+  };
+
+  Widget _paleta(double u) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        for (final f in Ferramenta.paleta) ...[
+          _ferramentaBotao(f.name, f.rotulo, _ferramenta == f, u, _enviada ? null : () => setState(() => _ferramenta = _ferramenta == f ? null : f)),
+          SizedBox(width: 30 * u),
+        ],
+        _ferramentaBotao('indicadores', 'Indicadores', _ind.isNotEmpty, u, _indicadores),
+      ]);
+
+  Widget _ferramentaBotao(String id, String rotulo, bool on, double u, VoidCallback? f) {
+    final (borda, cima, baixo, letra) = _corFerramenta[id]!;
+    final forte = on ? Color.lerp(borda, letra, .6)! : (id == 'suporte' ? const Color(0xFF2F8A5E) : borda);
+    return Semantics(
+      button: true,
+      selected: on,
+      child: GestureDetector(
+        key: Key('ferr_$id'),
+        behavior: HitTestBehavior.opaque,
+        onTap: f,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          width: 224 * u,
+          height: 187 * u,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(34 * u),
+            border: Border.all(color: forte, width: 5 * u),
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: on ? [Color.lerp(cima, borda, .18)!, baixo] : [cima, baixo]),
+            boxShadow: [if (on) BoxShadow(color: borda.withValues(alpha: .7), blurRadius: 22 * u) else BoxShadow(color: const Color(0x66050B14), blurRadius: 9 * u, offset: Offset(0, 5 * u))],
+          ),
+          child: Column(children: [
+            SizedBox(height: 20 * u),
+            SizedBox(width: 126 * u, height: 96 * u, child: Opacity(opacity: on || id != 'suporte' ? 1 : .8, child: Image.asset('assets/estrategia/$id.webp', filterQuality: FilterQuality.medium))),
+            Expanded(child: Center(child: Padding(padding: EdgeInsets.fromLTRB(4 * u, 0, 4 * u, 14 * u), child: FittedBox(fit: BoxFit.scaleDown, child: Text(rotulo, maxLines: 1, style: barlow(34.6 * u, cor: letra)))))),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _indicadores() => janelaOuro<void>(context, (c, u) => [
+        Text('INDICADORES', style: barlow(66 * u, forte: true, cor: ouroLetra)),
+        SizedBox(height: 14 * u),
+        StatefulBuilder(
+          builder: (c, set) => Column(children: [
+            for (final (k, t) in const [('vol', 'Volume'), ('mm20', 'Média 20'), ('mm50', 'Média 50'), ('mm200', 'Média 200')])
+              Row(children: [
+                Expanded(child: Text(t, style: barlow(54 * u))),
+                ChaveOuro(
+                  key: Key('ind_$k'),
+                  u: u,
+                  rotulo: t,
+                  ligada: _ind.contains(k),
+                  aoMudar: (v) {
+                    set(() => v ? _ind.add(k) : _ind.remove(k));
+                    if (mounted) setState(() {});
+                  },
+                ),
+              ]),
+          ]),
+        ),
+      ]);
+
+  Widget _dica(double u) {
     final t = _aviso.isNotEmpty
         ? _aviso
         : _ferramenta?.dica ??
             (_desenhos.isEmpty
                 ? 'Marque suportes, resistências e rompimentos: as linhas confirmadas aumentam seu lucro e diminuem seu prejuízo.'
                 : '${_desenhos.length} desenho${_desenhos.length > 1 ? 's' : ''} · arraste para ajustar, segure para apagar.');
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 250),
-      child: Row(key: ValueKey(t), children: [
-        const Icon(Icons.lightbulb_rounded, color: Color(0xFFFFC83D), size: 26, shadows: [Shadow(color: Color(0xFFFFC83D), blurRadius: 10)]),
-        const SizedBox(width: 8),
-        Expanded(child: Text(t, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: _aviso.isNotEmpty ? const Color(0xFFFFD66B) : Colors.white))),
-      ]),
-    );
-  }
-
-  Widget _ferramentas() {
     return SizedBox(
-      height: 42,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        children: [
-          for (final f in Ferramenta.paleta) ...[
-            _chip(f),
-            const SizedBox(width: 6),
-          ],
-          PopupMenuButton<String>(
-            tooltip: 'Indicadores',
-            color: const Color(0xFF143362),
-            onSelected: (k) => setState(() => _ind.contains(k) ? _ind.remove(k) : _ind.add(k)),
-            itemBuilder: (ctx) => [
-              for (final (k, t) in const [('vol', 'Volume'), ('mm20', 'Média 20'), ('mm50', 'Média 50'), ('mm200', 'Média 200')])
-                CheckedPopupMenuItem(value: k, checked: _ind.contains(k), child: Text(t)),
-            ],
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFF68A4FF), width: 1.5),
-                color: const Color(0xFF143362),
-              ),
-              child: const Row(children: [
-                Icon(Icons.insights_rounded, size: 18, color: Color(0xFF9BBFFF)),
-                SizedBox(width: 5),
-                Text('Indicadores', style: TextStyle(fontWeight: FontWeight.w800, color: Colors.white)),
-              ]),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _chip(Ferramenta f) {
-    final on = _ferramenta == f;
-    return Pressionavel(
-      aoTocar: _enviada ? null : () => setState(() => _ferramenta = on ? null : f),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 11),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          color: on ? f.cor : Color.lerp(f.cor, const Color(0xFF07122C), .82),
-          border: Border.all(color: f.cor, width: 1.6),
-          boxShadow: [BoxShadow(color: f.cor.withValues(alpha: on ? 0.6 : 0.3), blurRadius: on ? 14 : 8)],
-        ),
-        child: Row(
-          children: [
-            Icon(f.icone, size: 18, color: on ? const Color(0xFF06101F) : f.cor),
-            const SizedBox(width: 5),
-            Text(f.rotulo, style: TextStyle(fontWeight: FontWeight.w800, color: on ? const Color(0xFF06101F) : Colors.white)),
-          ],
+      height: 128 * u,
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 250),
+        child: Padding(
+          key: ValueKey(t),
+          padding: EdgeInsets.symmetric(horizontal: 46 * u),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Image.asset('assets/estrategia/lampada.webp', width: 66 * u, filterQuality: FilterQuality.medium),
+            SizedBox(width: 8 * u),
+            Flexible(child: Text(t, maxLines: 3, overflow: TextOverflow.ellipsis, style: barlow((t.length > 62 ? 34 : 41.9) * u, cor: _aviso.isNotEmpty ? const Color(0xFFFFD980) : const Color(0xFFA5B2C4)))),
+          ]),
         ),
       ),
     );
   }
 
-  Widget _painel() {
-    Widget botao(String id, String t, IconData ic, Color cor) {
+  /// A pergunta, Subir ou Cair e o botão de confirmar; depois de enviar, a espera pelos outros.
+  Widget _baixo(double u) => SizedBox(
+        height: 624 * u,
+        child: AnimatedSwitcher(duration: const Duration(milliseconds: 350), child: _enviada ? _esperando((widget.args['confirmados'] as Map?) ?? const {}, u) : _escolha(u)),
+      );
+
+  Widget _escolha(double u) {
+    Widget lado(String id, String t, String arte, CorMoldura aceso, CorMoldura apagado, Color letra) {
       final on = _leitura == id;
       return Expanded(
-        child: Pressionavel(
+        child: BotaoMoldura(
+          key: Key('leitura_$id'),
+          u: u,
+          cor: on ? aceso : apagado,
+          aceso: on,
           aoTocar: () => setState(() => _leitura = id),
-          child: AnimatedScale(
-            scale: on ? 1.04 : 1,
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutBack,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              height: 54,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: on ? [Color.lerp(cor, Colors.white, .1)!, Color.lerp(cor, Colors.black, 0.3)!] : [Color.lerp(cor, const Color(0xFF07122C), .7)!, Color.lerp(cor, const Color(0xFF050B1E), .85)!]),
-                border: Border.all(color: on ? Color.lerp(cor, Colors.white, .4)! : cor, width: 2),
-                boxShadow: [BoxShadow(color: cor.withValues(alpha: on ? 0.7 : 0.35), blurRadius: on ? 18 : 10)],
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(ic, color: on ? Colors.white : cor),
-                  const SizedBox(width: 4),
-                  Text(t, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white)),
-                ],
-              ),
-            ),
-          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Image.asset('assets/estrategia/$arte.webp', width: 78 * u, filterQuality: FilterQuality.medium),
+            SizedBox(width: 14 * u),
+            Text(t, style: barlow(65.4 * u, forte: true, cor: on ? Colors.white : letra)),
+          ]),
         ),
       );
     }
 
-    return Container(
-      key: const ValueKey('painel'),
-      padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
-      decoration: _neon(const Color(0xFF6A5BFF), raio: 20, brilho: .45),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TourAlvo(id: 'esc_direcao', child: Row(children: [
-            botao('alta', 'Subir', Icons.trending_up_rounded, const Color(0xFF26D07C)),
-            const SizedBox(width: 7),
-            botao('baixa', 'Cair', Icons.trending_down_rounded, const Color(0xFFFF4D6D)),
-          ])),
-          const Padding(
-            padding: EdgeInsets.only(top: 6),
-            child: Text('Acertou a direção? +5% de bônus no lucro.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFF2B84B))),
-          ),
-          if (_erro.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(_erro, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFFF8FA3), fontWeight: FontWeight.w700)),
-            ),
-          const SizedBox(height: 8),
-          TourAlvo(id: 'esc_confirmar', child: SizedBox(
-            width: double.infinity,
-            height: 50,
-            child: FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFF2B84B),
-                foregroundColor: const Color(0xFF2A1A00),
-                disabledBackgroundColor: const Color(0x557C8AA8),
-                disabledForegroundColor: const Color(0xFFAAB4CC),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
-              ),
-              onPressed: _leitura == null || _enviando ? null : () => _confirmar(),
-              child: _enviando
-                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFF2A1A00)))
-                  : Text(_leitura == null
-                      ? 'Escolha Subir ou Cair'
-                      : 'Confirmar estratégia${_desenhos.isEmpty ? '' : ' · ${_desenhos.length} desenho${_desenhos.length > 1 ? 's' : ''}'}'),
-            ),
-          )),
-        ],
+    return Column(key: const ValueKey('painel'), children: [
+      SizedBox(height: 52 * u),
+      SizedBox(height: 84 * u, child: Center(child: Text('Para onde o preço vai?', style: barlow(59.8 * u, forte: true)))),
+      SizedBox(height: 26 * u),
+      TourAlvo(
+        id: 'esc_direcao',
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 96 * u),
+          child: Row(children: [
+            lado('alta', 'SUBIR', 'sobe', CorMoldura.verde, CorMoldura.verdeApagado, const Color(0xFF7FE3A6)),
+            SizedBox(width: 50 * u),
+            lado('baixa', 'CAIR', 'desce', CorMoldura.vermelho, CorMoldura.vermelhoApagado, const Color(0xFFF07A76)),
+          ]),
+        ),
       ),
-    );
+      SizedBox(
+        height: 137 * u,
+        child: Center(
+          child: Padding(
+            padding: EdgeInsets.only(left: 70 * u, right: 70 * u, bottom: 20 * u),
+            child: _erro.isEmpty
+                ? FittedBox(fit: BoxFit.scaleDown, child: Text('Acertou a direção? +5% de bônus no lucro.', style: barlow(42.1 * u, cor: const Color(0xFFD9B45F))))
+                : Text(_erro, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: barlow(40 * u, cor: const Color(0xFFFF9A94))),
+          ),
+        ),
+      ),
+      TourAlvo(
+        id: 'esc_confirmar',
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 70 * u),
+          child: BotaoMoldura(
+            key: const Key('confirmar_estrategia'),
+            u: u,
+            cor: CorMoldura.ouro,
+            aoTocar: _leitura == null || _enviando ? null : () => _confirmar(),
+            child: Text(_enviando ? 'ENVIANDO...' : (_leitura == null ? 'ESCOLHA SUBIR OU CAIR' : 'CONFIRMAR ESTRATÉGIA'), style: barlow(65.4 * u, forte: true, cor: const Color(0xFF55350F))),
+          ),
+        ),
+      ),
+    ]);
   }
 
-  Widget _esperando(Map cf) {
+  Widget _esperando(Map cf, double u) {
     final n = (cf['n'] as num?)?.toInt(), total = (cf['total'] as num?)?.toInt();
     final t = total != null && total > 1 && (n ?? 0) < total ? 'Aguardando os outros jogadores (${n ?? 0}/$total)…' : 'A partida vai começar!';
-    return Container(
+    return Padding(
       key: const ValueKey('esperando'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFF26D07C), width: 2),
-        color: const Color(0xFF0E3A2A),
+      padding: EdgeInsets.fromLTRB(70 * u, 96 * u, 70 * u, 60 * u),
+      child: PainelOuro(
+        u: u,
+        fio: true,
+        child: SizedBox.expand(
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(Icons.check_circle_rounded, color: const Color(0xFF62D98C), size: 130 * u),
+            SizedBox(height: 14 * u),
+            Text('Estratégia enviada!', style: barlow(66 * u, forte: true)),
+            SizedBox(height: 6 * u),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(t, style: barlow(46 * u, cor: const Color(0xFFA5B2C4)))),
+          ]),
+        ),
       ),
-      child: Column(children: [
-        const Icon(Icons.check_circle_rounded, color: Color(0xFF26D07C), size: 32),
-        const SizedBox(height: 4),
-        const Text('Estratégia enviada!', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),
-        Text(t, style: const TextStyle(color: Color(0xFFCFF5E0))),
-      ]),
     );
   }
+}
+
+/// O anel do relógio: dois círculos finos e o arco que esvazia com o tempo.
+class _Anel extends CustomPainter {
+  _Anel(this.u, this.f, this.cor);
+  final double u, f;
+  final Color cor;
+  @override
+  void paint(Canvas c, Size s) {
+    final o = s.center(Offset.zero);
+    Paint p(Color k, double l) => Paint()
+      ..color = k
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = l * u;
+    c.drawCircle(o, 122 * u, p(cor.withValues(alpha: .55), 14)..maskFilter = MaskFilter.blur(BlurStyle.normal, 14 * u));
+    c.drawCircle(o, 122 * u, Paint()..color = Color.lerp(const Color(0xFF14344C), cor, .16)!);
+    c.drawCircle(o, 122.5 * u, p(cor.withValues(alpha: .72), 7));
+    c.drawCircle(o, 103 * u, p(cor.withValues(alpha: .28), 14));
+    c.drawArc(Rect.fromCircle(center: o, radius: 103 * u), -1.5708, 6.28318 * f, false, p(cor, 15));
+  }
+
+  @override
+  bool shouldRepaint(_Anel o) => o.f != f || o.u != u || o.cor != cor;
 }
 
 /// Pulsa (cresce e diminui) enquanto [ativo]; usado no relógio quando o tempo está acabando.
