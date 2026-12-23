@@ -128,13 +128,8 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
   }
 
   /// Abre uma tela e, na volta, relê a Home (missões, troféus e o desafio podem ter mudado).
-  /// [janela]: abre por cima da Home (a Home continua ao fundo, escurecida), como nos jogos mobile.
-  Future<void> _abrir(Widget t, {bool janela = false}) async {
-    if (janela) {
-      await abrirJanela<void>(context, t, telaInteira: true);
-    } else {
-      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => t));
-    }
+  Future<void> _abrir(Widget t) async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => t));
     if (mounted) _carregar();
   }
 
@@ -699,7 +694,8 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
       case 'setups':
         abrirAba(5);
       case 'mensagens':
-        await _abrir(MensagensTela(api: widget.api), janela: true);
+        await abrirMensagens(context, widget.api);
+        if (mounted) _carregar();
       case 'amigos':
         await _abrir(SocialTela(api: widget.api));
     }

@@ -195,15 +195,7 @@ class _ClaRecrutarState extends State<ClaRecrutar> {
                 right: -13 * u,
                 top: -17 * u,
                 child: IgnorePointer(
-                  child: Container(
-                    key: const Key('rc_quantos'),
-                    height: 59 * u,
-                    constraints: BoxConstraints(minWidth: 59 * u),
-                    padding: EdgeInsets.symmetric(horizontal: 14 * u),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(color: const Color(0xFFE03E3E), borderRadius: BorderRadius.circular(30 * u)),
-                    child: Text(n > 99 ? '99+' : '$n', style: rubik(36 * u, p: FontWeight.w600)),
-                  ),
+                  child: SeloCla(n, key: const Key('rc_quantos'), u: u, tam: 59),
                 ),
               ),
           ]),

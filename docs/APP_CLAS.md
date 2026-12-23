@@ -12,6 +12,8 @@ Princípio: **o app só mostra e pede**. Nenhuma regra de negócio, juro, rateio
 | `cla_criar.dart` | Criação do clã: prévia, brasão, campos, quem pode entrar. Criar é grátis. |
 | `cla_editar.dart` | Edição do clã (só o líder): abre a tela de criar já preenchida; nome e sigla não mudam. |
 | `cla_aviso.dart` | Aviso para o clã (só o líder): escreve, vê como vai chegar e consulta os últimos avisos (`GET /mensagens`); envia por `POST /clas/{id}/aviso`. |
+| `cla_moderacao.dart` | Moderação (líder e gestores): uma linha por mensagem denunciada (`GET /clas/{id}/moderacao`), uma aberta por vez, e as decisões arquivar, advertir, silenciar 24h e remover. Quem denunciou nunca sai do servidor; ninguém vê nem decide denúncia contra si. |
+| `../mensagens.dart` | Mensagens (o sino), Conversa e Nova mensagem, com as peças do clã (`AbasMoldura`, `BalaoCla`, `BarraEscreverCla`, `SeloCla`). |
 | `cla_recrutar.dart` | Recrutar: amigos sem clã, busca por nome ou @usuário (`GET /clas/{id}/recrutar`) e pedidos de entrada. O e-mail nunca aparece. |
 | `cla_social.dart` | Chat (geral e privado), mural, moderação. |
 | `cla_reserva.dart` | Reserva do Clã. |

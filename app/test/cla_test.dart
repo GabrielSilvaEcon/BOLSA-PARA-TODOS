@@ -11,6 +11,7 @@ import 'package:tickerhunters/cla/cla_aviso.dart';
 import 'package:tickerhunters/cla/cla_editar.dart';
 import 'package:tickerhunters/cla/cla_criar.dart';
 import 'package:tickerhunters/cla/cla_inicio.dart';
+import 'package:tickerhunters/cla/cla_moderacao.dart';
 import 'package:tickerhunters/cla/cla_social.dart';
 import 'package:tickerhunters/cla/cla_tema.dart';
 
@@ -192,20 +193,30 @@ void main() {
       expect(find.byIcon(Icons.add_circle_outline), findsNothing);
     });
 
-    testWidgets('moderação: só o trecho denunciado e decisão com envio ao servidor', (t) async {
-      final api = ApiFalsa({
-        'GET /clas/c1/moderacao': (_) => {'itens': [{'id': 'd1', 'alvo_email': 'caio@x', 'mensagem_id': 'm1', 'autor': 'bia@x', 'motivo': 'ofensa', 'trecho': 'texto ofensivo', 'criado_em': '2026-03-05T10:00:00.000Z'}]},
-        'POST /clas/c1/moderacao/d1': (_) => {'ok': true},
-      });
-      await montar(t, ClaModeracao(api: ClaApi(api), clanId: 'c1'));
+    testWidgets('moderação: uma denúncia aberta por vez, decisão vai ao servidor e quem denunciou não aparece', (t) async {
+      Map<String, dynamic> d(String id, String nome, String trecho, {bool pode = true, String? cargo = 'membro'}) =>
+          {'id': id, 'alvo_email': '$id@x', 'nome': nome, 'cargo': cargo, 'mensagem_id': 'm$id', 'motivo': 'ofensa', 'motivos': ['ofensa', 'golpe'], 'quantas': 3, 'pode_punir': pode, 'trecho': trecho, 'criado_em': '2026-03-05T10:00:00.000Z'};
+      final fila = [d('d1', 'Caio', 'texto ofensivo'), d('d2', 'Bia', 'entra no meu grupo', pode: false, cargo: null)];
+      final api = ApiFalsa({'GET /clas/c1/moderacao': (_) => {'itens': [...fila]}, 'POST /clas/c1/moderacao/d1': (_) => {'ok': true}, 'POST /clas/c1/moderacao/d2': (_) => {'ok': true}});
+      await montar(t, ClaModeracao(api: ClaApi(api), clanId: 'c1'), tela: const Size(1189, 2114));
       await t.pump(const Duration(milliseconds: 200));
-      expect(find.text('"texto ofensivo"'), findsOneWidget);
-      api.rotas['GET /clas/c1/moderacao'] = (_) => {'itens': []};
-      await t.tap(find.text('Silenciar 24 h'));
+      expect(find.text('2 DENÚNCIAS ABERTAS'), findsOneWidget);
+      expect(find.text('texto ofensivo'), findsOneWidget);
+      expect(find.text('Motivo: ofensa, golpe · 3 denúncias'), findsOneWidget);
+      fila.removeAt(0);
+      await t.tap(find.text('SILENCIAR 24H'));
       await t.pump(const Duration(milliseconds: 200));
-      final i = api.chamadas.indexOf('POST /clas/c1/moderacao/d1');
-      expect(api.corpos[i], {'decisao': 'silenciar', 'horas': 24});
-      expect(find.text('Nenhuma denúncia aberta.'), findsOneWidget);
+      expect(api.corpos[api.chamadas.indexOf('POST /clas/c1/moderacao/d1')], {'decisao': 'silenciar', 'horas': 24});
+      expect(find.text('1 DENÚNCIA ABERTA'), findsOneWidget);
+      expect(find.text('Já saiu do clã: só dá para arquivar.'), findsOneWidget);
+      await t.tap(find.text('REMOVER'));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(api.quantas('POST /clas/c1/moderacao/d2'), 0);
+      fila.clear();
+      await t.tap(find.text('ARQUIVAR'));
+      await t.pump(const Duration(milliseconds: 200));
+      expect(api.quantas('POST /clas/c1/moderacao/d2'), 1);
+      expect(find.text('NENHUMA DENÚNCIA'), findsOneWidget);
     });
   });
 
@@ -329,8 +340,11 @@ void main() {
       await t.longPress(find.text('normal'));
       await t.pumpAndSettle();
       await t.tap(find.text('Denunciar'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Ofensa'));
       await t.pump(const Duration(milliseconds: 200));
       final i = api.chamadas.indexOf('POST /clas/c1/denunciar');
+      expect(api.corpos[i]!['motivo'], 'ofensa');
       expect(api.corpos[i]!['mensagem_id'], '2');
     });
 

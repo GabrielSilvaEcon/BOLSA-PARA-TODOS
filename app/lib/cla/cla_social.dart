@@ -5,6 +5,7 @@ import 'cla_api.dart';
 import '../perfil_pecas.dart' show rubik;
 import 'cla_casa.dart';
 import 'cla_chat_controle.dart';
+import 'cla_pecas.dart';
 import 'cla_tema.dart';
 import 'cla_troca.dart';
 
@@ -172,7 +173,9 @@ class _ClaChatState extends State<ClaChat> {
     if (escolha == null || !mounted) return;
     try {
       if (escolha == 'denunciar') {
-        await widget.api.denunciar(widget.clanId, m['id'] as String, 'Denúncia pelo app');
+        final motivo = const {'nome': 'ofensa', 'golpe': 'golpe, spam ou divulgação', 'outro': 'outro motivo'}[await motivoDaDenuncia(context)];
+        if (motivo == null) return;
+        await widget.api.denunciar(widget.clanId, m['id'] as String, motivo);
         if (mounted) aviso(context, 'Denúncia enviada à moderação.');
       } else if (escolha == 'remover') {
         await widget.api.removerMensagem(widget.clanId, m['id'] as String);
@@ -240,16 +243,13 @@ class _ClaChatState extends State<ClaChat> {
                     cargo: widget.cargos[de],
                     child: troca
                         ? CartaoTroca(t: m, nome: _nome(de), u: u, ocupado: _ocupadas.contains(m['id']), aoTocar: () => _responderTroca(m))
-                        : _Balao(m: m, meu: de == widget.eu, u: u, aoSegurar: () => _acoes(m)),
+                        : BalaoCla(m['removida'] == true ? 'Mensagem removida' : '${m['texto'] ?? ''}', meu: de == widget.eu, u: u, apagado: m['removida'] == true, aoSegurar: m['removida'] == true ? null : () => _acoes(m)),
                   );
                 },
               ),
             ),
           ),
-          if (_erroEnvio != null)
-            Container(width: double.infinity, color: const Color(0xFF3A1620), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), child: Text(_erroEnvio!, style: const TextStyle(color: ClaCores.vermelho, fontSize: 12))),
-          LinhaCla(alt: 11 * u),
-          _barraEscrever(u),
+          BarraEscreverCla(u: u, texto: _texto, ocupado: _enviando, aoEnviar: _enviar, max: 500, erro: _erroEnvio, antes: _comTrocas ? _mais(u) : null),
         ]);
       }),
     );
@@ -257,74 +257,24 @@ class _ClaChatState extends State<ClaChat> {
     return ClaTela(titulo: widget.titulo ?? (widget.com == null ? 'Chat do clã' : _nome(widget.com!)), child: corpo);
   }
 
-  Widget _barraEscrever(double u) {
-    final borda = OutlineInputBorder(borderRadius: BorderRadius.circular(55 * u), borderSide: BorderSide(color: const Color(0xFF2F5270), width: 5 * u));
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1D4460), Color(0xFF192D47)])),
-      foregroundDecoration: BoxDecoration(border: Border(top: BorderSide(color: const Color(0xFF365873), width: 3 * u))),
-      child: SafeArea(
-        top: false,
-        child: Center(
-          heightFactor: 1,
-          child: SizedBox(
-            width: 1189 * u,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(56 * u, 34 * u, 56 * u, 36 * u),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                if (_comTrocas) ...[
-                  PopupMenuButton<int>(
-                    key: const Key('chat_mais'),
-                    tooltip: 'Mais opções',
-                    color: const Color(0xFF1B3A5A),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFB08B4E), width: 1.5)),
-                    position: PopupMenuPosition.over,
-                    offset: const Offset(0, -64),
-                    padding: EdgeInsets.zero,
-                    onSelected: (_) => _proporTroca(),
-                    itemBuilder: (_) => [
-                      PopupMenuItem(
-                        key: const Key('chat_trocar_setup'),
-                        value: 0,
-                        child: Row(children: [Image.asset('assets/cla/troca_moeda.webp', width: 30), const SizedBox(width: 10), const Text('Trocar setup', style: TextStyle(fontFamily: 'Rubik', color: Colors.white, fontWeight: FontWeight.w500, fontSize: 15))]),
-                      ),
-                    ],
-                    child: RedondoCla(u: u, icone: Icons.add_rounded, tam: 72),
-                  ),
-                  SizedBox(width: 24 * u),
-                ],
-                Expanded(
-                  child: TextField(
-                    controller: _texto,
-                    maxLength: 500,
-                    minLines: 1,
-                    maxLines: 3,
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (_) => _enviar(),
-                    cursorColor: ClaCores.ouro,
-                    style: rubik(43 * u, cor: const Color(0xFFF2F5F8)),
-                    decoration: InputDecoration(
-                      hintText: 'Escreva uma mensagem',
-                      hintStyle: rubik(42.5 * u, cor: const Color(0xFF7990A3)),
-                      counterText: '',
-                      isDense: true,
-                      filled: true,
-                      fillColor: const Color(0xFF12273B),
-                      contentPadding: EdgeInsets.symmetric(horizontal: 31 * u, vertical: 30 * u),
-                      enabledBorder: borda,
-                      focusedBorder: borda.copyWith(borderSide: BorderSide(color: const Color(0xFFB08B4E), width: 5 * u)),
-                    ),
-                  ),
-                ),
-                SizedBox(width: 25 * u),
-                BotaoEnviarCla(key: const Key('chat_enviar'), u: u, ocupado: _enviando, aoTocar: _enviar),
-              ]),
-            ),
-          ),
+  Widget _mais(double u) => PopupMenuButton<int>(
+      key: const Key('chat_mais'),
+      tooltip: 'Mais opções',
+      color: const Color(0xFF1B3A5A),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFB08B4E), width: 1.5)),
+      position: PopupMenuPosition.over,
+      offset: const Offset(0, -64),
+      padding: EdgeInsets.zero,
+      onSelected: (_) => _proporTroca(),
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          key: const Key('chat_trocar_setup'),
+          value: 0,
+          child: Row(children: [Image.asset('assets/cla/troca_moeda.webp', width: 30), const SizedBox(width: 10), const Text('Trocar setup', style: TextStyle(fontFamily: 'Rubik', color: Colors.white, fontWeight: FontWeight.w500, fontSize: 15))]),
         ),
-      ),
+      ],
+      child: RedondoCla(u: u, icone: Icons.add_rounded, tam: 72),
     );
-  }
 }
 
 /// Uma fala: rosto, nome e cargo à esquerda de quem escreveu; as minhas vão à direita, só o balão.
@@ -357,31 +307,6 @@ class _Fala extends StatelessWidget {
           ]),
         ),
       ]),
-    );
-  }
-}
-
-class _Balao extends StatelessWidget {
-  const _Balao({required this.m, required this.meu, required this.u, required this.aoSegurar});
-  final Map<String, dynamic> m;
-  final bool meu;
-  final double u;
-  final VoidCallback aoSegurar;
-
-  @override
-  Widget build(BuildContext context) {
-    final removida = m['removida'] == true;
-    return GestureDetector(
-      onLongPress: removida ? null : aoSegurar,
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 31 * u, vertical: 22.5 * u),
-        constraints: BoxConstraints(maxWidth: 880 * u),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(28 * u),
-          gradient: LinearGradient(colors: meu ? const [Color(0xFF3C7B97), Color(0xFF3F819D)] : const [Color(0xFF214659), Color(0xFF254F5F)]),
-        ),
-        child: Text(removida ? 'Mensagem removida' : (m['texto'] as String? ?? ''), style: rubik(42 * u, cor: removida ? claApagado : const Color(0xFFF4F7F9), italico: removida)),
-      ),
     );
   }
 }
@@ -545,85 +470,4 @@ class _ClaMuralState extends State<ClaMural> {
       ),
     );
   }
-}
-
-/// Moderação (líder e gestores): fila de denúncias com só o trecho denunciado.
-class ClaModeracao extends StatefulWidget {
-  const ClaModeracao({super.key, required this.api, required this.clanId});
-  final ClaApi api;
-  final String clanId;
-  @override
-  State<ClaModeracao> createState() => _ClaModeracaoState();
-}
-
-class _ClaModeracaoState extends State<ClaModeracao> {
-  List<Map<String, dynamic>> _itens = [];
-  bool _carregando = true;
-  String? _erro;
-
-  @override
-  void initState() {
-    super.initState();
-    _carregar();
-  }
-
-  Future<void> _carregar() async {
-    try {
-      final r = await widget.api.moderacao(widget.clanId);
-      if (mounted) setState(() {
-        _itens = (r['itens'] as List).cast<Map<String, dynamic>>();
-        _carregando = false;
-        _erro = null;
-      });
-    } catch (e) {
-      if (mounted) setState(() {
-        _carregando = false;
-        _erro = e.toString();
-      });
-    }
-  }
-
-  Future<void> _decidir(Map<String, dynamic> d, String decisao) async {
-    try {
-      await widget.api.decidirDenuncia(widget.clanId, d['id'] as String, decisao, horas: decisao == 'silenciar' ? 24 : 0);
-      await _carregar();
-    } catch (e) {
-      if (mounted) aviso(context, e.toString(), erro: true);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => ClaTela(
-        titulo: 'Moderação',
-        child: ClaEstado(
-          carregando: _carregando,
-          erro: _erro,
-          aoTentar: _carregar,
-          vazio: _itens.isEmpty && !_carregando && _erro == null ? 'Nenhuma denúncia aberta.' : null,
-          child: ListView.builder(
-            padding: const EdgeInsets.all(14),
-            itemCount: _itens.length,
-            itemBuilder: (c, i) {
-              final d = _itens[i];
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: ClaPainel(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('"${d['trecho']}"', style: const TextStyle(fontStyle: FontStyle.italic)),
-                    const SizedBox(height: 4),
-                    Text('Autor: ${(d['alvo_email'] as String).split('@').first} · ${dataBr(d['criado_em'] as String?)}', style: const TextStyle(color: ClaCores.texto2, fontSize: 12)),
-                    const SizedBox(height: 8),
-                    Wrap(spacing: 8, children: [
-                      OutlinedButton(onPressed: () => _decidir(d, 'arquivar'), child: const Text('Arquivar')),
-                      OutlinedButton(onPressed: () => _decidir(d, 'remover'), child: const Text('Remover')),
-                      OutlinedButton(onPressed: () => _decidir(d, 'advertir'), child: const Text('Advertir')),
-                      OutlinedButton(onPressed: () => _decidir(d, 'silenciar'), child: const Text('Silenciar 24 h')),
-                    ]),
-                  ]),
-                ),
-              );
-            },
-          ),
-        ),
-      );
 }

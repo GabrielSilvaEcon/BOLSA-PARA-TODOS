@@ -189,14 +189,34 @@ def test_denuncias_ocultam_automaticamente_e_o_moderador_resolve(db):
     item = K.ler_chat(cid, "u00@x")["itens"][0]
     assert item["removida"] and item["texto"] == ""
     fila = K.denuncias(cid, "u00@x")
-    assert len(fila) == 3
+    assert len(fila) == 1 and fila[0]["quantas"] == 3 and fila[0]["motivos"] == ["ofensiva"]        # uma linha por mensagem
+    assert "autor" not in fila[0] and not any(x in str(fila) for x in ("u01@x", "u02@x", "u04@x"))      # quem denunciou fica em segredo
     with pytest.raises(S.ErroCla, match="permissão"):
         K.denuncias(cid, "u01@x")                                                     # membro comum não vê a fila
-    for d in fila:
-        K.resolver_denuncia(cid, "u00@x", d["id"], "advertir" if d is fila[0] else "arquivar")
+    K.resolver_denuncia(cid, "u00@x", fila[0]["id"], "advertir")                      # decide as três de uma vez
     with pytest.raises(S.ErroCla, match="já resolvida|não encontrada"):
         K.resolver_denuncia(cid, "u00@x", fila[0]["id"], "arquivar")
     assert not K.denuncias(cid, "u00@x") and len(banco._selecionar("clan_moderation", {"clan_id": cid}, ["id"])) >= 4        # nada é apagado
+
+
+def test_ninguem_decide_denuncia_contra_si_e_a_fila_diz_quem_da_para_punir(db):
+    cid = cla3()
+    S.definir_cargo(cid, "u00@x", "u01@x", "oficial", T0)
+    do_gestor = K.enviar_chat(cid, "u01@x", "do gestor", agora=T0)
+    do_lider = K.enviar_chat(cid, "u00@x", "do líder", agora=T0 + 20 * SEG)
+    do_membro = K.enviar_chat(cid, "u02@x", "do membro", agora=T0 + 40 * SEG)
+    for m in (do_gestor, do_lider):
+        K.denunciar(cid, "u02@x", m["id"], "ofensa", T0 + 60 * SEG)
+    K.denunciar(cid, "u00@x", do_membro["id"], "spam", T0 + 60 * SEG)                  # motivo curto também serve para silenciar
+    gestor, lider = ({d["trecho"]: d for d in K.denuncias(cid, e)} for e in ("u01@x", "u00@x"))
+    assert set(gestor) == {"do líder", "do membro"} and set(lider) == {"do gestor", "do membro"}
+    assert not gestor["do líder"]["pode_punir"] and gestor["do membro"]["pode_punir"] and lider["do gestor"]["pode_punir"]
+    assert lider["do gestor"]["cargo"] == "oficial"
+    with pytest.raises(S.ErroCla, match="contra você"):
+        K.resolver_denuncia(cid, "u01@x", lider["do gestor"]["id"], "arquivar")
+    K.resolver_denuncia(cid, "u01@x", gestor["do membro"]["id"], "silenciar", 24)
+    assert K.silenciado_ate(cid, "u02@x", T0 + 80 * SEG)
+    S.sair(cid, "u02@x", T0 + 90 * SEG)
 
 
 def test_moderador_remove_mensagem_e_autor_remove_a_propria(db):

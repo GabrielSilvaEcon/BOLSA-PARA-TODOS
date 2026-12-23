@@ -1,17 +1,24 @@
-import 'navegacao.dart';
 import 'dart:async';
 
-import 'ds.dart';
 import 'package:flutter/material.dart';
 
 import 'api.dart';
 import 'cla/cla_api.dart' show chaveOp;
+import 'cla/cla_arte.dart' show BrasaoClan;
+import 'cla/cla_aviso.dart';
+import 'cla/cla_casa.dart';
+import 'cla/cla_pecas.dart';
 import 'cla/cla_tema.dart';
 import 'grafico_tela.dart' show rotaGrafico;
+import 'navegacao.dart';
 import 'notif_icones.dart';
+import 'perfil_pecas.dart' show TextoOuro, rubik;
+import 'social.dart' show SocialTela;
 
-/// Mensagens (o sino): conversas com amigos, avisos do clã e os alertas do sistema numa caixa só, com "Escrever".
-/// O servidor decide tudo (quem é amigo, bloqueios, limite de envio, quem pode avisar o clã); o app só mostra e pede.
+const _apagado = Color(0xFF8CA2B5);
+
+/// Mensagens (o sino): conversas com amigos, avisos do clã e os alertas do sistema numa caixa só. O lápis abre "Nova mensagem".
+/// O servidor decide tudo (quem é amigo, bloqueios, limite de envio); o app só mostra e pede.
 class MensagensTela extends StatefulWidget {
   const MensagensTela({super.key, required this.api});
   final Api api;
@@ -20,18 +27,29 @@ class MensagensTela extends StatefulWidget {
   State<MensagensTela> createState() => _MensagensTelaState();
 }
 
+/// Abre as Mensagens por cima de tudo, na tela inteira.
+Future<void> abrirMensagens(BuildContext context, Api api) => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => MensagensTela(api: api)));
+
+String _dois(int n) => n.toString().padLeft(2, '0');
+
 String quandoBr(Object? v) {
-  final d = DateTime.tryParse(v?.toString() ?? '');
+  final d = DateTime.tryParse(v?.toString() ?? '')?.toLocal();
+  return d == null ? '' : '${_dois(d.day)}/${_dois(d.month)} ${_dois(d.hour)}:${_dois(d.minute)}';
+}
+
+/// Só o que ajuda a achar a mensagem: a hora se for de hoje, "ontem" ou o dia.
+String quandoCurto(Object? v, {DateTime? agora}) {
+  final d = DateTime.tryParse(v?.toString() ?? '')?.toLocal();
   if (d == null) return '';
-  final l = d.toLocal();
-  String dois(int n) => n.toString().padLeft(2, '0');
-  return '${dois(l.day)}/${dois(l.month)} ${dois(l.hour)}:${dois(l.minute)}';
+  final a = agora ?? DateTime.now(), dias = DateTime.utc(a.year, a.month, a.day).difference(DateTime.utc(d.year, d.month, d.day)).inDays;
+  return dias <= 0 ? '${_dois(d.hour)}:${_dois(d.minute)}' : dias == 1 ? 'ontem' : '${_dois(d.day)}/${_dois(d.month)}${d.year == a.year ? '' : '/${_dois(d.year % 100)}'}';
 }
 
 class _MensagensTelaState extends State<MensagensTela> {
   List<Map<String, dynamic>> _conversas = [], _avisos = [], _sistema = [];
   bool _carregando = true, _semMensagens = false;
   String? _erro;
+  int _aba = 0;
 
   @override
   void initState() {
@@ -73,84 +91,52 @@ class _MensagensTelaState extends State<MensagensTela> {
     }
   }
 
+  /// Tocar no alerta marca como lido e leva ao assunto: o gráfico, os Amigos ou, sem destino, o texto inteiro.
   Future<void> _lerAlerta(Map<String, dynamic> n) async {
-    final g = n['grafico'];
-    if (g is Map) Navigator.of(context).push(rotaGrafico(widget.api, caminho: '${g['caminho']}', codigo: '${g['codigo']}', moeda: '${g['moeda']}'));
-    if (n['lida'] == true || n['id'] == null) return;
-    try {
-      await widget.api.post('/alertas/lidas', {'ids': ['${n['id']}']});
+    if (n['lida'] != true && n['id'] != null) {
       setState(() => n['lida'] = true);
-    } catch (_) {}
+      widget.api.post('/alertas/lidas', {'ids': ['${n['id']}']}).then((_) => saldoMudou.value++).catchError((_) => 0);
+    }
+    final g = n['grafico'];
+    if (g is Map) {
+      await Navigator.of(context).push(rotaGrafico(widget.api, caminho: '${g['caminho']}', codigo: '${g['codigo']}', moeda: '${g['moeda']}'));
+    } else if (n['pagina'] == 'jogos-amigos' || _tipo(n) == 'amizade') {
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SocialTela(api: widget.api)));
+    } else {
+      await _ler('${n['titulo'] ?? ''}', '${n['texto'] ?? ''}');
+    }
   }
 
   Future<void> _abrirAviso(Map<String, dynamic> a) async {
     if (_avisos.any((x) => x['novo'] == true)) {
-      try {
-        await widget.api.post('/mensagens/avisos/vistos');
-        setState(() {
-          for (final x in _avisos) {
-            x['novo'] = false;
-          }
-        });
-      } catch (_) {}
+      setState(() {
+        for (final x in _avisos) {
+          x['novo'] = false;
+        }
+      });
+      widget.api.post('/mensagens/avisos/vistos').then((_) => saldoMudou.value++).catchError((_) => 0);
     }
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (c) => AlertDialog(
-        backgroundColor: ClaCores.painel2,
-        title: Text('${a['titulo']} · ${a['clan']}'),
-        content: SingleChildScrollView(child: Text('${a['texto']}')),
-        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Fechar'))],
-      ),
-    );
+    await _ler('${a['titulo']} · ${a['clan']}', '${a['texto']}');
   }
 
+  Future<void> _ler(String titulo, String texto) =>
+      perguntarCla(context, titulo: titulo, corpo: Text(texto, style: rubik(16, cor: const Color(0xFFD5DEE6))), sim: 'FECHAR', nao: null, cor: CorBotao.azul);
+
   Future<void> _abrirConversa(Map<String, dynamic> c) async {
-    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ConversaTela(api: widget.api, com: '${c['com_h']}', nome: '${c['nome'] ?? 'Jogador'}')));
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ConversaTela(api: widget.api, com: '${c['com_h']}', nome: '${c['nome'] ?? 'Jogador'}', foto: c['avatar_img'])));
     if (mounted) _carregar();
   }
 
   Future<void> _escrever() async {
     if (_semMensagens) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Mensagens ainda não estão disponíveis. Tente mais tarde.')));
+      aviso(context, 'Mensagens ainda não estão disponíveis. Tente mais tarde.');
       return;
     }
-    await abrirJanela(context, EscreverTela(api: widget.api), telaInteira: true);
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NovaMensagem(api: widget.api)));
     if (mounted) _carregar();
   }
 
-  Widget _item({required String tipo, required String titulo, required String texto, required String em, bool destaque = false, int selo = 0, required VoidCallback aoTocar}) =>
-      Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: ClaPainel(
-          destaque: destaque,
-          aoTocar: aoTocar,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(children: [
-            IconeNotif(tipo, tamanho: 46),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Expanded(child: Text(titulo, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
-                  const SizedBox(width: 6),
-                  Text(em, style: const TextStyle(color: ClaCores.texto2, fontSize: 11)),
-                ]),
-                const SizedBox(height: 2),
-                Text(texto, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: ClaCores.texto2, fontSize: 13)),
-              ]),
-            ),
-            if (selo > 0) ...[const SizedBox(width: 8), Badge(label: Text('$selo'))],
-          ]),
-        ),
-      );
-
-  Widget _conversa(Map<String, dynamic> c) {
-    final n = (c['nao_lidas'] as num?)?.toInt() ?? 0;
-    return _arrastavel('conversa', '${c['com_h']}', c, _conversas,
-        _item(tipo: 'mensagem', titulo: '${c['nome'] ?? 'Jogador'}', texto: '${c['ultima'] ?? ''}', em: quandoBr(c['em']), destaque: n > 0, selo: n, aoTocar: () => _abrirConversa(c)));
-  }
+  String _tipo(Map<String, dynamic> n) => tipoDeNotificacao(titulo: '${n['titulo'] ?? ''}', importancia: '${n['importancia'] ?? ''}');
 
   /// Arrastar para o lado: marca como lida e tira da caixa (o servidor guarda; não volta, a não ser conversa com mensagem nova).
   Widget _arrastavel(String tipo, String id, Map<String, dynamic> m, List<Map<String, dynamic>> lista, Widget filho) {
@@ -165,7 +151,7 @@ class _MensagensTelaState extends State<MensagensTela> {
           saldoMudou.value++; // o número do sino do topo cai
         }).catchError((_) {
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Não consegui apagar agora. Tente de novo.')));
+            aviso(context, 'Não consegui limpar agora. Tente de novo.', erro: true);
             _carregar(); // volta a mensagem que não saiu no servidor
           }
         });
@@ -174,76 +160,187 @@ class _MensagensTelaState extends State<MensagensTela> {
     );
   }
 
-  Widget _fundoArrastar(Alignment a) => Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        alignment: a,
-        decoration: BoxDecoration(color: const Color(0x3326D07C), borderRadius: BorderRadius.circular(18)),
-        child: const Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.done_all_rounded, color: Color(0xFF26D07C)),
-          SizedBox(width: 6),
-          Text('Lida', style: TextStyle(color: Color(0xFF26D07C), fontWeight: FontWeight.w900)),
-        ]),
-      );
+  Widget _fundoArrastar(Alignment a) => LayoutBuilder(builder: (_, c) {
+        final u = c.maxWidth / 1099;
+        return Container(
+          padding: EdgeInsets.symmetric(horizontal: 50 * u),
+          alignment: a,
+          decoration: BoxDecoration(color: const Color(0xFF17443F), borderRadius: BorderRadius.circular(28 * u)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.done_all_rounded, color: const Color(0xFF45C46B), size: 60 * u),
+            SizedBox(width: 16 * u),
+            Text('LIMPAR', style: rubik(40.2 * u, p: FontWeight.w600, cor: const Color(0xFF45C46B))),
+          ]),
+        );
+      });
 
-  Widget _aviso(Map<String, dynamic> a) => _arrastavel('aviso', '${a['id']}', a, _avisos, _item(
-      tipo: 'cla', titulo: '${a['titulo']} · ${a['clan']}', texto: '${a['texto']}', em: quandoBr(a['em']), destaque: a['novo'] == true, aoTocar: () => _abrirAviso(a)));
+  int _naoLidas(Map<String, dynamic> c) => (c['nao_lidas'] as num?)?.toInt() ?? 0;
 
-  Widget _alerta(Map<String, dynamic> n) => _arrastavel('sistema', '${n['id']}', n, _sistema, _item(
-      tipo: tipoDeNotificacao(titulo: '${n['titulo'] ?? ''}', importancia: '${n['importancia'] ?? ''}'), titulo: '${n['titulo'] ?? ''}', texto: '${n['texto'] ?? ''}', em: quandoBr(n['quando']), destaque: n['lida'] != true, aoTocar: () => _lerAlerta(n)));
+  /// O que a aba mostra, da mais nova para a mais antiga: a hora, se ainda não foi vista e como desenhar.
+  List<(String, bool, Widget Function(double))> get _linhas => [
+        if (_aba <= 1)
+          for (final c in _conversas)
+            ('${c['em']}', _naoLidas(c) > 0, (u) => _arrastavel('conversa', '${c['com_h']}', c, _conversas, _Cartao(
+                  u: u,
+                  arte: FotoMembro(c['avatar_img'], tam: 125.5 * u),
+                  titulo: '${c['nome'] ?? 'Jogador'}',
+                  texto: '${c['minha'] == true ? 'Você: ' : ''}${c['ultima'] ?? ''}',
+                  em: c['em'],
+                  novas: _naoLidas(c),
+                  aoTocar: () => _abrirConversa(c),
+                ))),
+        if (_aba == 0 || _aba == 2)
+          for (final a in _avisos)
+            ('${a['em']}', a['novo'] == true, (u) => _arrastavel('aviso', '${a['id']}', a, _avisos, _Cartao(
+                  u: u,
+                  arte: IconeNotif('cla', tamanho: 134 * u),
+                  titulo: '${a['titulo']} · ${a['clan']}',
+                  texto: '${a['texto']}',
+                  em: a['em'],
+                  novas: a['novo'] == true ? -1 : 0,
+                  aoTocar: () => _abrirAviso(a),
+                ))),
+        if (_aba == 0 || _aba == 3)
+          for (final n in _sistema)
+            ('${n['quando']}', n['lida'] != true, (u) => _arrastavel('sistema', '${n['id']}', n, _sistema, _Cartao(
+                  u: u,
+                  arte: IconeNotif(_tipo(n), tamanho: 134 * u),
+                  titulo: '${n['titulo'] ?? ''}',
+                  texto: '${n['texto'] ?? ''}',
+                  em: n['quando'],
+                  novas: n['lida'] == true ? 0 : -1,
+                  aoTocar: () => _lerAlerta(n),
+                ))),
+      ]..sort((a, b) => b.$1.compareTo(a.$1));
 
-  Widget _aba(List<Widget> itens, String vazio) => RefreshIndicator(
-        onRefresh: _carregar,
-        child: ListView(padding: const EdgeInsets.all(14), children: [
-          if (_semMensagens)
-            const Padding(
-              padding: EdgeInsets.only(bottom: 10),
-              child: Text('Conversas e avisos ainda não estão disponíveis. Por enquanto aparecem só os alertas.', style: TextStyle(color: ClaCores.texto2)),
-            ),
-          if (itens.isEmpty) Padding(padding: const EdgeInsets.all(30), child: Text(vazio, textAlign: TextAlign.center, style: const TextStyle(color: ClaCores.texto2))) else ...itens,
-        ]),
-      );
+  static const _vazio = ['Nada por aqui ainda.', 'Nenhuma conversa.\nToque no lápis para escrever a um amigo.', 'Nenhum aviso do clã.', 'Nenhum alerta por enquanto.'];
 
   @override
   Widget build(BuildContext context) {
-    final tudo = <(String, Widget)>[
-      for (final c in _conversas) ('${c['em']}', _conversa(c)),
-      for (final a in _avisos) ('${a['em']}', _aviso(a)),
-      for (final n in _sistema) ('${n['quando']}', _alerta(n)),
-    ]..sort((a, b) => b.$1.compareTo(a.$1));
+    final tela = MediaQuery.sizeOf(context), u = escalaCla(tela.width);
+    final linhas = _linhas, novas = [for (final l in linhas) if (l.$2) l], antigas = [for (final l in linhas) if (!l.$2) l];
+    Widget titulo(String t, {bool primeiro = false}) => Padding(padding: EdgeInsets.only(top: (primeiro ? 52 : 28) * u, bottom: 24 * u), child: TextoOuro(t, tam: 42.2 * u));
+    final itens = <Widget Function()>[
+      if (_semMensagens) () => Padding(padding: EdgeInsets.only(top: 40 * u), child: Text('Conversas e avisos ainda não estão disponíveis. Por enquanto aparecem só os alertas.', style: rubik(37.1 * u, cor: _apagado))),
+      if (_carregando)
+        () => RecadoCla(u: u)
+      else if (_erro != null)
+        () => RecadoCla(u: u, texto: _erro, aoTentar: () {
+              setState(() => _carregando = true);
+              _carregar();
+            })
+      else if (linhas.isEmpty)
+        () => RecadoCla(u: u, texto: _vazio[_aba]),
+      if (novas.isNotEmpty) () => titulo('NOVAS', primeiro: true),
+      for (final l in novas) () => Padding(padding: EdgeInsets.only(bottom: 22.5 * u), child: l.$3(u)),
+      if (antigas.isNotEmpty) () => titulo('ANTERIORES', primeiro: novas.isEmpty),
+      for (final l in antigas) () => Padding(padding: EdgeInsets.only(bottom: 22.5 * u), child: l.$3(u)),
+    ];
     return ClaTema(
-      child: DefaultTabController(
-        length: 4,
-        child: Scaffold(
-          appBar: AppBar(
-            title: const Text('Mensagens', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-            actions: [IconButton(tooltip: 'Escrever', icon: const Icon(Icons.edit_square, color: ClaCores.ouro), onPressed: _escrever)],
-            bottom: const TabBar(isScrollable: true, tabAlignment: TabAlignment.start, labelColor: ClaCores.ouro, indicatorColor: ClaCores.ouro, unselectedLabelColor: ClaCores.texto2, tabs: [
-              Tab(text: 'Tudo'),
-              Tab(text: 'Conversas'),
-              Tab(text: 'Avisos'),
-              Tab(text: 'Sistema'),
-            ]),
-          ),
-          body: SafeArea(
-            child: ClaEstado(
-              carregando: _carregando,
-              erro: _erro,
-              aoTentar: () {
-                setState(() {
-                  _carregando = true;
-                  _erro = null;
-                });
-                _carregar();
-              },
-              child: TabBarView(children: [
-                _aba([for (final x in tudo) x.$2], 'Nada por aqui ainda.'),
-                _aba([for (final c in _conversas) _conversa(c)], 'Nenhuma conversa. Toque em ✎ para escrever a um amigo.'),
-                _aba([for (final a in _avisos) _aviso(a)], 'Nenhum aviso do clã.'),
-                _aba([for (final n in _sistema) _alerta(n)], 'Nenhum alerta por enquanto.'),
+      child: Scaffold(
+        backgroundColor: claNoite,
+        body: MediaQuery.withNoTextScaling(
+          child: Column(children: [
+            TopoCla(
+              u: u,
+              titulo: 'MENSAGENS',
+              direita: RedondoCla(key: const Key('msg_escrever'), u: u, arte: 'ic_lapis', tam: 49, rotulo: 'Nova mensagem', aoTocar: _escrever),
+            ),
+            SizedBox(height: 52 * u),
+            AbasMoldura(
+              u: u,
+              atual: _aba,
+              aoTocar: (i) => setState(() => _aba = i),
+              abas: [
+                ('tudo', 'TUDO', 0),
+                ('conversas', 'CONVERSAS', _conversas.fold(0, (s, c) => s + _naoLidas(c))),
+                ('avisos', 'AVISOS', _avisos.where((a) => a['novo'] == true).length),
+                ('sistema', 'SISTEMA', _sistema.where((n) => n['lida'] != true).length),
+              ],
+            ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _carregar,
+                child: ListView.builder(
+                  key: ValueKey(_aba),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.only(bottom: 10 * u),
+                  itemCount: itens.length,
+                  itemBuilder: (_, i) => Center(child: SizedBox(width: 1099 * u, child: itens[i]())),
+                ),
+              ),
+            ),
+            if (tela.height > 540)
+              RodapeCla(
+                u: u,
+                padding: const EdgeInsets.fromLTRB(46, 51, 46, 52),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(children: [
+                    Image.asset('assets/cla/ic_arrastar.webp', height: 58 * u, filterQuality: FilterQuality.medium),
+                    SizedBox(width: 28 * u),
+                    Text('Arraste para o lado para limpar', style: rubik(41.9 * u, cor: _apagado)),
+                  ]),
+                ),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Uma linha da caixa: arte, título, a primeira linha do texto e a hora. [novas]: quantas não lidas; -1 = nova sem contagem (ponto dourado); 0 = já vista.
+class _Cartao extends StatelessWidget {
+  const _Cartao({required this.u, required this.arte, required this.titulo, required this.texto, required this.em, required this.novas, required this.aoTocar});
+  final double u;
+  final Widget arte;
+  final String titulo, texto;
+  final Object? em;
+  final int novas;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final nova = novas != 0;
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: aoTocar,
+        child: PainelGuerra(
+          u: u,
+          alt: 195.5 * u,
+          padding: EdgeInsets.only(left: 34.5 * u, right: 38.5 * u),
+          borda: nova ? const [Color(0xFFD9BC78), Color(0xFF8C6D41)] : const [Color(0xFF244560), Color(0xFF26455D)],
+          cores: nova ? const [Color(0xFF163E52), Color(0xFF152A44)] : const [Color(0xFF132B40), Color(0xFF142A3F)],
+          child: Row(children: [
+            SizedBox(width: 125.5 * u, child: OverflowBox(maxWidth: 140 * u, maxHeight: 140 * u, child: arte)),
+            SizedBox(width: 35 * u),
+            Expanded(
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(titulo, maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(45.1 * u, p: FontWeight.w500)),
+                SizedBox(height: 8 * u),
+                Text(texto.replaceAll('\n', ' '), maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(38.4 * u, cor: const Color(0xFF9FB2C1))),
               ]),
             ),
-          ),
+            SizedBox(width: 24 * u),
+            Padding(
+              padding: EdgeInsets.only(top: 12 * u),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Text(quandoCurto(em), style: rubik(38 * u, cor: _apagado)),
+                SizedBox(height: 7 * u),
+                SizedBox(
+                  height: 54 * u,
+                  child: novas > 0
+                      ? SeloCla(novas, u: u)
+                      : novas < 0
+                          ? Center(widthFactor: 1, child: Container(width: 27 * u, height: 27 * u, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFE3B565))))
+                          : null,
+                ),
+              ]),
+            ),
+          ]),
         ),
       ),
     );
@@ -252,10 +349,11 @@ class _MensagensTelaState extends State<MensagensTela> {
 
 /// Conversa com um amigo: balões, consulta a cada 10 s só com a tela aberta e campo de resposta.
 class ConversaTela extends StatefulWidget {
-  const ConversaTela({super.key, required this.api, required this.com, required this.nome});
+  const ConversaTela({super.key, required this.api, required this.com, required this.nome, this.foto});
   final Api api;
   final String com;
   final String nome;
+  final Object? foto;
 
   @override
   State<ConversaTela> createState() => _ConversaTelaState();
@@ -322,188 +420,159 @@ class _ConversaTelaState extends State<ConversaTela> {
   }
 
   Future<void> _denunciar(Map<String, dynamic> m) async {
-    final motivo = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: ClaCores.painel2,
-      builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const ListTile(title: Text('Denunciar mensagem', style: TextStyle(fontWeight: FontWeight.w800))),
-          for (final (k, t) in const [('golpe', 'Golpe, spam ou divulgação'), ('nome', 'Ofensa'), ('outro', 'Outro motivo')]) ListTile(title: Text(t), onTap: () => Navigator.pop(c, k)),
-        ]),
-      ),
-    );
+    final motivo = await motivoDaDenuncia(context);
     if (motivo == null || !mounted) return;
     try {
       final r = await widget.api.post('/mensagens/${m['id']}/denunciar', {'motivo': motivo, 'texto': motivo == 'outro' ? 'Mensagem imprópria' : ''});
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${r['msg'] ?? 'Denúncia enviada.'}')));
+      if (mounted) aviso(context, '${r['msg'] ?? 'Denúncia enviada.'}');
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      if (mounted) aviso(context, e.toString(), erro: true);
     }
   }
 
   @override
-  Widget build(BuildContext context) => ClaTela(
-        titulo: widget.nome,
-        child: Column(children: [
-          Expanded(
-            child: ClaEstado(
-              carregando: _carregando,
-              erro: _erro,
-              aoTentar: _carregar,
-              vazio: _itens.isEmpty && !_carregando && _erro == null ? 'Nenhuma mensagem ainda. Diga olá!' : null,
-              child: ListView.builder(
-                reverse: true,
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                itemCount: _itens.length,
-                itemBuilder: (c, i) {
-                  final m = _itens[_itens.length - 1 - i];
-                  final meu = m['meu'] == true;
-                  return Align(
-                    alignment: meu ? Alignment.centerRight : Alignment.centerLeft,
-                    child: GestureDetector(
-                      onLongPress: meu ? null : () => _denunciar(m),
-                      child: Container(
-                        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .75),
-                        margin: const EdgeInsets.symmetric(vertical: 3),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(color: meu ? const Color(0xFF3A2A7A) : ClaCores.painel2, borderRadius: BorderRadius.circular(14), border: Border.all(color: meu ? ClaCores.roxo : ClaCores.borda)),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                          Text('${m['texto']}'),
-                          const SizedBox(height: 2),
-                          Text(quandoBr(m['em']), style: const TextStyle(color: ClaCores.texto2, fontSize: 10)),
-                        ]),
-                      ),
+  Widget build(BuildContext context) {
+    final tela = MediaQuery.sizeOf(context), u = escalaCla(tela.width), lado = (tela.width - 1189 * u) / 2;
+    final itens = _itens;
+    return ClaTema(
+      child: Scaffold(
+        backgroundColor: claNoite,
+        body: MediaQuery.withNoTextScaling(
+          child: Column(children: [
+            if (tela.height - MediaQuery.viewInsetsOf(context).bottom > 300)
+              TopoCla(u: u, titulo: widget.nome.toUpperCase(), direita: FotoMembro(widget.foto, tam: 116 * u))
+            else
+              SizedBox(height: MediaQuery.paddingOf(context).top), // deitado, com o teclado aberto, o espaço é todo da conversa
+            Expanded(
+              child: _carregando || _erro != null || itens.isEmpty
+                  ? SingleChildScrollView(child: RecadoCla(u: u, texto: _carregando ? null : _erro ?? 'Nenhuma mensagem ainda. Diga olá!', aoTentar: _erro == null ? null : _carregar))
+                  : ListView.builder(
+                      reverse: true,
+                      padding: EdgeInsets.fromLTRB(lado + 57 * u, 40 * u, lado + 57 * u, 34 * u),
+                      itemCount: itens.length,
+                      itemBuilder: (_, i) {
+                        final m = itens[itens.length - 1 - i], meu = m['meu'] == true;
+                        return Padding(
+                          padding: EdgeInsets.symmetric(vertical: 13 * u),
+                          child: Align(alignment: meu ? Alignment.centerRight : Alignment.centerLeft, child: BalaoCla('${m['texto']}', u: u, meu: meu, rodape: quandoBr(m['em']), aoSegurar: meu ? null : () => _denunciar(m))),
+                        );
+                      },
                     ),
-                  );
-                },
-              ),
             ),
-          ),
-          if (_erroEnvio != null)
-            Container(width: double.infinity, color: const Color(0xFF3A1620), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), child: Text(_erroEnvio!, style: const TextStyle(color: ClaCores.vermelho))),
-          Container(
-            padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-            decoration: const BoxDecoration(color: ClaCores.painel, border: Border(top: BorderSide(color: ClaCores.borda))),
-            child: Row(children: [
-              Expanded(child: TextField(controller: _texto, maxLength: 1000, minLines: 1, maxLines: 3, decoration: const InputDecoration(hintText: 'Mensagem', counterText: '', isDense: true))),
-              const SizedBox(width: 8),
-              IconButton.filled(
-                tooltip: 'Enviar',
-                onPressed: _enviando ? null : _enviar,
-                style: IconButton.styleFrom(backgroundColor: ClaCores.ouro, foregroundColor: const Color(0xFF241A00)),
-                icon: const Icon(Icons.send_rounded),
-              ),
-            ]),
-          ),
-        ]),
-      );
+            BarraEscreverCla(u: u, texto: _texto, ocupado: _enviando, aoEnviar: _enviar, max: 1000, erro: _erroEnvio),
+          ]),
+        ),
+      ),
+    );
+  }
 }
 
-/// Escrever: para um amigo; o líder também pode mandar aviso para "Todo o clã".
-class EscreverTela extends StatefulWidget {
-  const EscreverTela({super.key, required this.api});
+/// Nova mensagem: escolher o amigo já abre a conversa. O líder também acha aqui o aviso para o clã.
+class NovaMensagem extends StatefulWidget {
+  const NovaMensagem({super.key, required this.api});
   final Api api;
 
   @override
-  State<EscreverTela> createState() => _EscreverTelaState();
+  State<NovaMensagem> createState() => _NovaMensagemState();
 }
 
-class _EscreverTelaState extends State<EscreverTela> {
-  static const _cla = '__cla__';
-  final _texto = TextEditingController();
-  List<Map<String, dynamic>> _amigos = [];
-  String? _clanLider, _para, _erro, _chave;
-  bool _carregando = true, _enviando = false;
+class _NovaMensagemState extends State<NovaMensagem> {
+  List<Map<String, dynamic>>? _amigos; // nulo = carregando
+  Map<String, dynamic>? _cla; // só se eu for o líder
+  String? _erro;
 
   @override
   void initState() {
     super.initState();
     _carregar();
-  }
-
-  @override
-  void dispose() {
-    _texto.dispose();
-    super.dispose();
+    _lerCla();
   }
 
   Future<void> _carregar() async {
-    List<Map<String, dynamic>> amigos = [];
-    String? clan;
+    if (_erro != null) setState(() => _erro = null);
     try {
-      final s = await widget.api.get('/social');
-      amigos = ((s['amigos'] as List?) ?? const []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
-    } catch (_) {}
-    try {
-      final m = await widget.api.get('/clas/meu');
-      final c = m['cla'] as Map?;
-      if (c != null && c['meu_cargo'] == 'lider') clan = '${c['id']}';
-    } catch (_) {}
-    if (mounted) setState(() {
-      _amigos = amigos;
-      _clanLider = clan;
-      _carregando = false;
-    });
-  }
-
-  Future<void> _enviar() async {
-    final t = _texto.text.trim();
-    if (_para == null) {
-      setState(() => _erro = 'Escolha para quem mandar.');
-      return;
-    }
-    if (t.isEmpty || _enviando) return;
-    _chave ??= chaveOp();
-    setState(() {
-      _enviando = true;
-      _erro = null;
-    });
-    try {
-      if (_para == _cla) {
-        await widget.api.post('/clas/$_clanLider/aviso', {'texto': t, 'chave': _chave});
-      } else {
-        await widget.api.post('/mensagens/enviar', {'para': _para, 'texto': t, 'chave': _chave});
-      }
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_para == _cla ? 'Aviso enviado para o clã.' : 'Mensagem enviada.')));
-      Navigator.of(context).maybePop();
+      final r = await widget.api.get('/social');
+      if (mounted) setState(() => _amigos = ((r['amigos'] as List?) ?? const []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList());
     } catch (e) {
       if (mounted) setState(() => _erro = e.toString());
-    } finally {
-      if (mounted) setState(() => _enviando = false);
     }
   }
 
-  Widget _opcao(String id, String rotulo, IconData icone) => ChoiceChip(
-        label: Text(rotulo),
-        avatar: Icon(icone, size: 18),
-        selected: _para == id,
-        selectedColor: ClaCores.roxo,
-        onSelected: (_) => setState(() {
-          _para = id;
-          _chave = null;     // destino novo = intenção nova
-        }),
-      );
+  Future<void> _lerCla() async {
+    try {
+      final c = (await widget.api.get('/clas/meu'))['cla'];
+      if (mounted && c is Map && c['meu_cargo'] == 'lider') setState(() => _cla = Map<String, dynamic>.from(c));
+    } catch (_) {} // sem isso só falta o atalho do aviso
+  }
+
+  void _trocarPor(Widget t) => Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => t));
 
   @override
-  Widget build(BuildContext context) => ClaTela(
-        titulo: 'Escrever',
-        child: ClaEstado(
-          carregando: _carregando,
-          child: ListView(padding: const EdgeInsets.all(14), children: [
-            const ClaTitulo('Para'),
-            if (_amigos.isEmpty && _clanLider == null)
-              const Text('Você ainda não tem amigos para conversar. Adicione amigos no Social.', style: TextStyle(color: ClaCores.texto2)),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              if (_clanLider != null) _opcao(_cla, 'Todo o clã', Icons.shield_rounded),
-              for (final a in _amigos) _opcao('${a['h']}', '${a['nome'] ?? a['usuario'] ?? 'Amigo'}', Icons.person_rounded),
-            ]),
-            const SizedBox(height: 14),
-            TextField(controller: _texto, maxLength: 1000, minLines: 3, maxLines: 8, decoration: const InputDecoration(hintText: 'Escreva a mensagem', border: OutlineInputBorder())),
-            if (_erro != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(_erro!, style: const TextStyle(color: ClaCores.vermelho))),
-            const SizedBox(height: 10),
-            ClaBotao('Enviar', ocupado: _enviando, aoPressionar: _enviar),
+  Widget build(BuildContext context) {
+    final u = escalaCla(MediaQuery.sizeOf(context).width), amigos = _amigos, c = _cla;
+    final itens = <Widget>[
+      if (c != null) ...[
+        _titulo(u, 'SEU CLÃ'),
+        _linha(u, 'nm_cla', SizedBox(width: 125 * u, child: Center(child: BrasaoClan(brasao: c['brasao'] as String?, tamanho: 118 * u))), 'Aviso para o clã', '${c['nome'] ?? ''}', () => _trocarPor(ClaAviso(api: widget.api, cla: c))),
+      ],
+      _titulo(u, 'SEUS AMIGOS'),
+      if (_erro != null)
+        RecadoCla(u: u, texto: _erro, aoTentar: _carregar)
+      else if (amigos == null)
+        RecadoCla(u: u)
+      else if (amigos.isEmpty)
+        RecadoCla(u: u, texto: 'Você ainda não tem amigos no jogo.\nAdicione pela tela Amigos.')
+      else
+        for (final a in amigos)
+          _linha(u, 'nm_${a['h']}', FotoMembro(a['avatar_img'], tam: 125 * u), '${a['nome'] ?? a['usuario'] ?? 'Amigo'}', [if (a['usuario'] != null) '@${a['usuario']}', if (a['nivel'] != null) 'Nível ${a['nivel']}'].join(' · '),
+              () => _trocarPor(ConversaTela(api: widget.api, com: '${a['h']}', nome: '${a['nome'] ?? a['usuario'] ?? 'Amigo'}', foto: a['avatar_img']))),
+    ];
+    return ClaTema(
+      child: Scaffold(
+        backgroundColor: claNoite,
+        body: MediaQuery.withNoTextScaling(
+          child: Column(children: [
+            TopoCla(u: u, titulo: 'NOVA MENSAGEM'),
+            Expanded(
+              child: ListView.builder(
+                padding: EdgeInsets.only(bottom: 40 * u + MediaQuery.paddingOf(context).bottom),
+                itemCount: itens.length,
+                itemBuilder: (_, i) => Center(child: SizedBox(width: 1099 * u, child: itens[i])),
+              ),
+            ),
           ]),
+        ),
+      ),
+    );
+  }
+
+  Widget _titulo(double u, String t) => Padding(padding: EdgeInsets.only(top: 50 * u, bottom: 24 * u), child: TextoOuro(t, tam: 42.2 * u));
+
+  Widget _linha(double u, String chave, Widget arte, String titulo, String sub, VoidCallback aoTocar) => Padding(
+        padding: EdgeInsets.only(bottom: 22.5 * u),
+        child: Semantics(
+          button: true,
+          child: GestureDetector(
+            key: Key(chave),
+            behavior: HitTestBehavior.opaque,
+            onTap: aoTocar,
+            child: PainelGuerra(
+              u: u,
+              alt: 195.5 * u,
+              padding: EdgeInsets.symmetric(horizontal: 34.5 * u),
+              child: Row(children: [
+                arte,
+                SizedBox(width: 35 * u),
+                Expanded(
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(titulo, maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(45.1 * u, p: FontWeight.w500)),
+                    if (sub.isNotEmpty) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(38.4 * u, cor: _apagado)),
+                  ]),
+                ),
+                Icon(Icons.chevron_right_rounded, size: 80 * u, color: const Color(0xFFDBB56C)),
+              ]),
+            ),
+          ),
         ),
       );
 }

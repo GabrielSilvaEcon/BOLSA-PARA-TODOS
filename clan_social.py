@@ -280,12 +280,17 @@ def mural(clan_id: str, email: str, antes: str | None = None, limite: int = 20) 
 
 
 # ------------------------------------------------------------------ denúncias e moderação
+def _alcanca(meu: str, dele: str) -> bool:
+    """O líder modera todos, menos outro líder; o gestor não modera outro gestor."""
+    return dele != "lider" and not (meu == "oficial" and dele == "oficial")
+
+
 def _pode_moderar(clan_id: str, autor: str, alvo: str) -> dict:
     a = _membro(clan_id, autor)
     if a["cargo"] not in S.PERMISSOES["moderar"]:
         raise S.ErroCla("Você não tem permissão de moderação.")
     t = S.membro(clan_id, alvo)
-    if not t or alvo == autor or t["cargo"] == "lider" or (a["cargo"] == "oficial" and t["cargo"] == "oficial"):
+    if not t or alvo == autor or not _alcanca(a["cargo"], t["cargo"]):
         raise S.ErroCla("Você não pode moderar esse membro.")
     return a
 
@@ -314,11 +319,28 @@ def denunciar(clan_id: str, autor: str, mensagem_id: str, motivo: str, agora: da
 
 
 def denuncias(clan_id: str, autor: str) -> list[dict]:
-    """Fila de moderação: só trecho denunciado, nunca a conversa."""
+    """Fila de moderação: uma linha por mensagem denunciada, só com o trecho. Quem denunciou nunca sai daqui, e ninguém recebe a denúncia contra si."""
     a = _membro(clan_id, autor)
     if a["cargo"] not in S.PERMISSOES["moderar"]:
         raise S.ErroCla("Você não tem permissão de moderação.")
-    return banco._selecionar("clan_moderation", {"clan_id": clan_id, "tipo": "denuncia", "estado": "aberta"}, ["id", "alvo_email", "mensagem_id", "autor", "motivo", "trecho", "criado_em"], ordem="criado_em", limite=100)
+    fila: dict[str, dict] = {}
+    for r in banco._selecionar("clan_moderation", {"clan_id": clan_id, "tipo": "denuncia", "estado": "aberta"}, ["id", "alvo_email", "mensagem_id", "motivo", "trecho", "criado_em"], ordem="criado_em", limite=100):
+        if r["alvo_email"] == autor:
+            continue
+        d = fila.setdefault(r["mensagem_id"], {**r, "quantas": 0, "motivos": []})
+        d["quantas"] += 1
+        if r["motivo"] and r["motivo"] not in d["motivos"]:
+            d["motivos"].append(r["motivo"])
+    itens = list(fila.values())
+    if itens:
+        alvos = sorted({d["alvo_email"] for d in itens})
+        cargos = {r["email"]: r["cargo"] for r in banco._selecionar("clan_members", {"clan_id": clan_id, "ativo": 1, "email": ("in", alvos)}, ["email", "cargo"], limite=100)}
+        nomes = {r["email"]: r["nome"] for r in banco._selecionar("contas", {"email": ("in", alvos)}, ["email", "nome"], limite=100)}
+        for d in itens:
+            c = d["cargo"] = cargos.get(d["alvo_email"])                          # None = já saiu do clã
+            d["nome"] = nomes.get(d["alvo_email"]) or d["alvo_email"].split("@")[0]
+            d["pode_punir"] = bool(c) and _alcanca(a["cargo"], c)
+    return itens
 
 
 def silenciar(clan_id: str, autor: str, alvo: str, horas: int, motivo: str, agora: datetime | None = None) -> dict:
@@ -363,14 +385,18 @@ def resolver_denuncia(clan_id: str, autor: str, denuncia_id: str, decisao: str, 
     d = d[0]
     if decisao not in ("arquivar", "remover", "silenciar", "advertir"):
         raise S.ErroCla("Decisão inválida.")
+    if d["alvo_email"] == autor:
+        raise S.ErroCla("Você não pode decidir uma denúncia contra você.")
     if decisao != "arquivar":
         _pode_moderar(clan_id, autor, d["alvo_email"])
-    if not banco._atualizar_n("clan_moderation", {"id": denuncia_id, "estado": "aberta"}, {"estado": "arquivada" if decisao == "arquivar" else "resolvida", "decisao": decisao, "decidido_por": autor, "resolvido_em": _iso(agora)}):
+    fim = {"estado": "arquivada" if decisao == "arquivar" else "resolvida", "decisao": decisao, "decidido_por": autor, "resolvido_em": _iso(agora)}
+    if not banco._atualizar_n("clan_moderation", {"id": denuncia_id, "estado": "aberta"}, fim):
         raise S.ErroCla("Denúncia já resolvida.")
+    banco._atualizar_n("clan_moderation", {"clan_id": clan_id, "tipo": "denuncia", "mensagem_id": d["mensagem_id"], "estado": "aberta"}, fim)   # as outras denúncias da mesma mensagem
     if decisao == "remover":
         banco._atualizar_n("clan_messages", {"id": d["mensagem_id"], "removida": 0}, {"removida": 1, "removida_por": autor})
     elif decisao == "silenciar":
-        silenciar(clan_id, autor, d["alvo_email"], int(horas) or 24, d["motivo"] or "denúncia procedente", agora)
+        silenciar(clan_id, autor, d["alvo_email"], int(horas) or 24, d["motivo"] if len(str(d["motivo"] or "").strip()) >= 5 else "denúncia procedente", agora)
     elif decisao == "advertir":
         banco._inserir("clan_moderation", {"id": uuid.uuid4().hex, "clan_id": clan_id, "tipo": "advertencia", "alvo_email": d["alvo_email"], "autor": autor, "motivo": d["motivo"] or "advertência",
                                            "estado": "resolvida", "criado_em": _iso(agora), "decidido_por": autor})

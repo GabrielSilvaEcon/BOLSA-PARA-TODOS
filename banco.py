@@ -1833,8 +1833,8 @@ def amigo_pedir(ator: Ator | None, usuario_k: str) -> str:
             cfg_gravar(f"amz|{eu}|{alvo}", {"estado": AM.AMIGOS, "em": agora})
             return "aceito"
     cfg_gravar(f"amz|{eu}|{alvo}", {"estado": AM.ENVIADA, "em": agora})
-    _notificar(email_alvo, f"amz|{eu}|{agora[:10]}", f"{_meu_usuario(ator)} quer ser seu amigo no TickerHunters",
-               "Abra Meus Amigos para aceitar ou recusar a solicitação.", "jogos-amigos")
+    _notificar(email_alvo, f"amz|{eu}|{agora[:10]}", f"{_meu_usuario(ator)} quer ser seu amigo",
+               "Toque para responder", "jogos-amigos")
     return "enviado"
 
 
@@ -1853,7 +1853,7 @@ def amigo_responder(ator: Ator | None, h_outro: str, aceitar: bool) -> bool:
     cfg_gravar(f"amz|{outro}|{eu}", {"estado": AM.AMIGOS, "em": agora})
     dono = sis_perfis_por_hash().get(outro)
     if dono:
-        _notificar(dono[0], f"amz_ok|{eu}", f"{_meu_usuario(ator)} aceitou sua solicitação de amizade", "Agora vocês podem se comparar em Meus Amigos.",
+        _notificar(dono[0], f"amz_ok|{eu}", f"{_meu_usuario(ator)} aceitou sua solicitação de amizade", "Agora vocês podem conversar e se desafiar",
                    "jogos-amigos")
     return True
 
@@ -1930,7 +1930,7 @@ def convite_jogo_enviar(ator: Ator | None, h_amigo: str, jogo: str, codigo: str)
     dono = sis_perfis_por_hash().get(outro)
     if dono:
         _notificar(dono[0], f"cvj|{eu}|{cod}", f"{_meu_usuario(ator)} convidou você para o {AM.JOGOS_CONVITE[jogo]}",
-                   f"Código da sala: {cod}. Abra Meus Amigos para entrar.", "jogos-amigos")
+                   f"Código da sala: {cod}. Toque para entrar", "jogos-amigos")
 
 
 def convites_recebidos(ator: Ator | None) -> list[dict]:

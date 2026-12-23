@@ -395,9 +395,10 @@ class _PintorAba extends CustomPainter {
 
 /// Botão redondo azul de anel dourado (voltar, engrenagem e "+").
 class RedondoCla extends StatelessWidget {
-  const RedondoCla({super.key, required this.u, required this.icone, required this.tam, this.rotulo, this.aoTocar});
+  const RedondoCla({super.key, required this.u, this.icone, this.arte, required this.tam, this.rotulo, this.aoTocar});
   final double u, tam;
-  final IconData icone;
+  final IconData? icone;
+  final String? arte; // desenho de assets/cla no lugar do ícone
 
   /// Sem [aoTocar] é só o desenho: quem recebe o toque é o menu em volta.
   final String? rotulo;
@@ -418,7 +419,7 @@ class RedondoCla extends StatelessWidget {
           child: ShaderMask(
             blendMode: BlendMode.srcIn,
             shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF0CE86), Color(0xFFC99A4C)]).createShader(r),
-            child: OverflowBox(maxWidth: double.infinity, maxHeight: double.infinity, child: icone == Icons.add_rounded ? _Mais(48 * u) : Icon(icone, size: tam * u, color: Colors.white)),
+            child: OverflowBox(maxWidth: double.infinity, maxHeight: double.infinity, child: arte != null ? Image.asset('assets/cla/$arte.webp', width: tam * u, filterQuality: FilterQuality.medium) : icone == Icons.add_rounded ? _Mais(48 * u) : Icon(icone, size: tam * u, color: Colors.white)),
           ),
         ),
       ),
