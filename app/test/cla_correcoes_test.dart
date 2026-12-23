@@ -150,17 +150,6 @@ void main() {
       });
       await montar(t, ClaInicio(api: api), tela: const Size(390, 1300));
       await t.pump(const Duration(milliseconds: 200));
-      Future<void> voltar(String razao) async {
-        await t.pageBack();
-        await t.pumpAndSettle(const Duration(milliseconds: 100));
-        expect(find.byKey(const Key('cla_aba_papo')), findsOneWidget, reason: 'voltou para o início depois de $razao');
-      }
-
-      Future<void> conferirTitulo(String titulo, String razao) async {
-        await t.pumpAndSettle(const Duration(milliseconds: 100));
-        expect(find.descendant(of: find.byType(AppBar), matching: find.text(titulo)), findsOneWidget, reason: razao);
-      }
-
       // as abas trocam o conteúdo na própria tela
       for (final (aba, tipo) in [('membros', ClaMembros), ('guerra', ClaGuerraViva), ('papo', ClaChat)]) {
         await t.tap(find.byKey(Key('cla_aba_$aba')));
@@ -193,8 +182,11 @@ void main() {
       await t.tap(find.byTooltip('Gestão do clã'));
       await t.pumpAndSettle(const Duration(milliseconds: 100));
       await t.tap(find.text('Moderação'));
-      await conferirTitulo('Moderação', 'Moderação');
-      await voltar('Moderação');
+      await t.pumpAndSettle(const Duration(milliseconds: 100));
+      expect(find.text('MODERAÇÃO'), findsWidgets);
+      await t.tap(find.byKey(const Key('cla_voltar')).last);
+      await t.pumpAndSettle(const Duration(milliseconds: 100));
+      expect(find.byKey(const Key('cla_aba_papo')), findsOneWidget);
       expect(t.takeException(), isNull);
     });
   });

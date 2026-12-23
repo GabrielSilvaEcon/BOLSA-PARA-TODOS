@@ -181,7 +181,7 @@ class _RankingTelaState extends State<RankingTela> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          const DecoratedBox(
+          if (!widget.amigos) const DecoratedBox(
             decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0D1B3E), Color(0xFF0A1230), Color(0xFF080E26)])),
           ),
           Column(children: [

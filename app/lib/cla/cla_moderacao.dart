@@ -146,7 +146,7 @@ class _ClaModeracaoState extends State<ClaModeracao> {
       u: u,
       aceso: true,
       child: CustomPaint(
-        foregroundPainter: _BrilhoBorda(u),
+        foregroundPainter: BrilhoBorda(u),
         child: PainelGuerra(
           u: u,
           ouro: true,
@@ -267,36 +267,4 @@ class _BalaoBico extends CustomPainter {
 
   @override
   bool shouldRepaint(_BalaoBico o) => o.u != u;
-}
-
-/// A luz que corre na borda dourada: mais clara no meio de cada lado.
-class _BrilhoBorda extends CustomPainter {
-  _BrilhoBorda(this.u);
-  final double u;
-  @override
-  void paint(Canvas c, Size s) {
-    const luz = Color(0xFFFBE39C), nada = Color(0x00FBE39C);
-    final r = RRect.fromRectAndRadius((Offset.zero & s).deflate(2.6 * u), Radius.circular(25.5 * u));
-    void faixa(Rect area, Gradient g) {
-      c.save();
-      c.clipRect(area.inflate(16 * u));
-      final tinta = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 5.6 * u
-        ..shader = g.createShader(area);
-      c.drawRRect(r, tinta);
-      c.drawRRect(r, tinta..maskFilter = MaskFilter.blur(BlurStyle.normal, 7 * u));
-      c.restore();
-    }
-
-    const deitada = LinearGradient(stops: [.1, .5, .9], colors: [nada, luz, nada]);
-    const empe = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [.1, .5, .9], colors: [nada, luz, nada]);
-    faixa(Rect.fromLTWH(0, 0, s.width, 8 * u), deitada);
-    faixa(Rect.fromLTWH(0, s.height - 8 * u, s.width, 8 * u), deitada);
-    faixa(Rect.fromLTWH(0, 0, 8 * u, s.height), empe);
-    faixa(Rect.fromLTWH(s.width - 8 * u, 0, 8 * u, s.height), empe);
-  }
-
-  @override
-  bool shouldRepaint(_BrilhoBorda o) => o.u != u;
 }

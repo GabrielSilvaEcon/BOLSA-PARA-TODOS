@@ -697,7 +697,8 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
         await abrirMensagens(context, widget.api);
         if (mounted) _carregar();
       case 'amigos':
-        await _abrir(SocialTela(api: widget.api));
+        await abrirAmigos(context, widget.api);
+        if (mounted) _carregar();
     }
   }
 

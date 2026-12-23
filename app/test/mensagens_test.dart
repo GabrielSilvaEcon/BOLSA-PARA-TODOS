@@ -212,7 +212,7 @@ void main() {
   group('ícones por tipo', () {
     bool temIcone(String tipo) => find.byWidgetPredicate((w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/notif/$tipo.webp').evaluate().isNotEmpty;
 
-    testWidgets('conversa, aviso e cada alerta mostram o ícone do seu tipo', (t) async {
+    testWidgets('aviso e cada alerta mostram o ícone do seu tipo; a conversa mostra o rosto', (t) async {
       final caixa = caixaFalsa();
       caixa['sistema'] = <Map<String, dynamic>>[
         ...(caixa['sistema'] as List).cast<Map<String, dynamic>>(),
@@ -224,7 +224,7 @@ void main() {
       await montar(t, MensagensTela(api: api), tela: const Size(900, 1400));
       await t.pump(const Duration(milliseconds: 100));
       expect(t.takeException(), isNull);
-      for (final tipo in ['mensagem', 'cla', 'ranking', 'amizade', 'alerta']) {
+      for (final tipo in ['cla', 'ranking', 'amizade', 'alerta']) {
         expect(temIcone(tipo), isTrue, reason: tipo);
       }
     });

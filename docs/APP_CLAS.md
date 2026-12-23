@@ -15,7 +15,7 @@ Princípio: **o app só mostra e pede**. Nenhuma regra de negócio, juro, rateio
 | `cla_moderacao.dart` | Moderação (líder e gestores): uma linha por mensagem denunciada (`GET /clas/{id}/moderacao`), uma aberta por vez, e as decisões arquivar, advertir, silenciar 24h e remover. Quem denunciou nunca sai do servidor; ninguém vê nem decide denúncia contra si. |
 | `../mensagens.dart` | Mensagens (o sino), Conversa e Nova mensagem, com as peças do clã (`AbasMoldura`, `BalaoCla`, `BarraEscreverCla`, `SeloCla`). |
 | `cla_recrutar.dart` | Recrutar: amigos sem clã, busca por nome ou @usuário (`GET /clas/{id}/recrutar`) e pedidos de entrada. O e-mail nunca aparece. |
-| `cla_social.dart` | Chat (geral e privado), mural, moderação. |
+| `cla_social.dart` | Chat (geral e privado) e mural. |
 | `cla_reserva.dart` | Reserva do Clã. |
 | `cla_guerra.dart` | Hub da guerra (desafio, aceitação, escalação, sábado, domingo, resultado), desafiar, escalar, histórico/conquistas, ranking. |
 Alterado: `app/lib/home.dart` (+1 item "Clãs" na lista da Home). Backend: ver "Mudanças no servidor".
