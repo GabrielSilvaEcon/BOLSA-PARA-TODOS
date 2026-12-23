@@ -1005,7 +1005,7 @@ def loja(q: Quem = Depends(quem)) -> dict:
     hoje = datetime.now(timezone(timedelta(hours=-3))).date()
     # leituras independentes entre si saem juntas; o que depende de outra (status dos baús) vem depois
     par = paralelo({"hist": lambda: TC.historico(cid, 60), "compras": lambda: TC.compras(cid), "eq": lambda: TC.equipado(q.email), "plano": lambda: _plano_de(q),
-                    "bau": lambda: TC.bau_diario(cid), "elegiveis": lambda: _baus_elegiveis(q), "totais": lambda: TC.totais(cid)})
+                    "pers": lambda: _pg_salvo(q), "bau": lambda: TC.bau_diario(cid), "elegiveis": lambda: _baus_elegiveis(q), "totais": lambda: TC.totais(cid)})
     try:
         hist_bruto = par["hist"].get()                            # a 1ª linha (a mais nova) já traz o saldo atual: uma consulta em vez de duas
         s = int(hist_bruto[0]["saldo_apos"]) if hist_bruto else 0
@@ -1016,6 +1016,7 @@ def loja(q: Quem = Depends(quem)) -> dict:
     possui = {b["produto_id"] for b in ativos}
     eq = par["eq"].get()
     plano = par["plano"].get()
+    pers = par["pers"].get() or {}
     itens = []
     for p in TC.produtos():
         stt = VT.status(p, possui, eq, s, hoje)
@@ -1026,7 +1027,8 @@ def loja(q: Quem = Depends(quem)) -> dict:
         if kind not in KINDS_LOJA:
             continue
         itens.append({"id": p["id"], "nome": p["nome"], "desc": p.get("desc") or "", "preco": int(p["preco"]), "raridade": VT.raridade(p),
-                      "status": stt, "kind": kind, "equipavel": VT.equipavel(p), "em_uso": eq.get(kind) == p["id"], "previa": VT.previa(p)})
+                      "status": stt, "kind": kind, "equipavel": VT.equipavel(p) or kind == "avatar", "previa": VT.previa(p),
+                      "em_uso": pers.get(p["efeito"]["campo"]) == p["efeito"]["peca"] if kind == "avatar" else eq.get(kind) == p["id"]})
     itens.sort(key=lambda x: (x["status"]["tem"], x["preco"]))
     bau = {**par["bau"].get(), "ativo": False}             # o cofre diário saiu: agora os cofres vêm das vitórias
     pend = [{"indice": i, "rotulo": el.get("rotulo", "Cofre"), "raridade": el.get("raridade")}
@@ -1098,10 +1100,51 @@ class Equipar(BaseModel):
 @app.post("/loja/equipar")
 def loja_equipar(e: Equipar, q: Quem = Depends(quem)) -> dict:
     """Usa (ou tira) um item que a conta possui: tema, moldura, emblema etc."""
+    if e.tipo == "avatar" and e.pid:                                         # peça de avatar mora no personagem do perfil
+        return colecao_usar(UsarItem(id=e.pid), q)
     try:
         return TC.equipar(q.conta.get("id"), q.email, e.pid, e.tipo)
     except TC.ErroTC as x:
         _erro(x)
+
+
+@app.get("/colecao")
+def colecao_ver(q: Quem = Depends(quem)) -> dict:
+    """Minha Coleção: os visuais da pessoa e os que faltam, por aba e grupo, com o saldo para comprar ali mesmo."""
+    import colecao as CO
+    from datetime import datetime, timedelta, timezone
+    cid = q.conta.get("id")
+    par = paralelo({"compras": lambda: TC.compras(cid), "eq": lambda: TC.equipado(q.email), "pers": lambda: _pg_salvo(q), "saldo": lambda: TC.saldo(cid)})
+    try:
+        agora = datetime.now(timezone.utc)
+        out = CO.montar(TC.produtos(), TC.vigentes(par["compras"].get()), par["eq"].get(), par["pers"].get(), agora.astimezone(timezone(timedelta(hours=-3))).date(), agora, TC._de_iso)
+        return {**out, "saldo": int(par["saldo"].get() or 0)}
+    except Exception as e:
+        _erro(e, 503)
+
+
+class UsarItem(BaseModel):
+    id: str
+    tirar: bool = False
+
+
+@app.post("/colecao/usar")
+def colecao_usar(c: UsarItem, q: Quem = Depends(quem)) -> dict:
+    """Usa (ou tira) um item visual da coleção. Peça de avatar e cenário vão para o personagem do perfil; o resto é equipado como na Loja."""
+    import colecao as CO
+    import personagem as PG
+    kind = "avatar" if CO.partes(c.id) else ((TC.produto(c.id) or {}).get("efeito") or {}).get("kind")
+    if kind not in CO.KINDS or (c.tirar and not CO.da_para_tirar(c.id, kind)):
+        raise HTTPException(400, "Escolha um item da sua coleção.")
+    if kind != "avatar":
+        return loja_equipar(Equipar(pid=None if c.tirar else c.id, tipo=kind), q)
+    import perfis as PF
+    campo, peca = CO.partes(c.id)
+    try:                                                                     # falha de leitura não pode virar "avatar padrão" gravado por cima
+        atual = PF.sanear(banco.perfil_jogador_ler(q.ator)).get("personagem")
+    except Exception as e:
+        _erro(e, 503)
+    return perfil_personagem_salvar(PersonagemCfg(personagem={**PG.PADRAO, **(atual or {}), campo: "nenhum" if c.tirar else peca}), q)
 
 
 # ------------------------------------------------------------------ rankings (só partidas online contam)
@@ -3125,7 +3168,7 @@ def cartas_catalogo_app(q: Quem = Depends(quem)) -> dict:
 def _previa_item(it: dict) -> dict:
     """Nome, raridade e o desenho de um visual que a pessoa acabou de ganhar (a animação mostra o próprio item)."""
     import loja_vitrine as VT
-    return {"nome": it["nome"], "raridade": it.get("raridade"), "previa": VT.previa(TC.produto(it["id"]) or it)}
+    return {"item_id": it["id"], "nome": it["nome"], "raridade": it.get("raridade"), "previa": VT.previa(TC.produto(it["id"]) or it)}
 
 
 def _ct_bau(q: Quem, ref: str, res: dict) -> dict:
@@ -3464,6 +3507,15 @@ def perfil_avatares(q: Quem = Depends(quem)) -> dict:
 
 class PersonagemCfg(BaseModel):
     personagem: dict
+
+
+def _pg_salvo(q: "Quem") -> dict | None:
+    """O personagem salvo no perfil (None se ainda não criou ou se a leitura falhar)."""
+    import perfis as PF
+    try:
+        return PF.sanear(banco.perfil_jogador_ler(q.ator)).get("personagem")
+    except Exception:
+        return None
 
 
 def _pg_compradas(q: "Quem") -> set:

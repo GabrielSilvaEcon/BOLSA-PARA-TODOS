@@ -285,6 +285,33 @@ def test_loja_bau_compra_e_usa(cli):
         assert next(it for it in cli.get("/loja").json()["itens"] if it["id"] == eqp["id"])["em_uso"]
 
 
+def test_colecao_mostra_compra_usa_e_tira(cli):
+    import tickercoins as TC
+    d = cli.get("/colecao").json()
+    assert [a["id"] for a in d["abas"]] == ["avatar", "cenario", "velas", "fundo_batalha"]
+    todos = lambda d: {x["id"]: x for a in d["abas"] for g in a["grupos"] for x in g["itens"]}
+    assert d["total"] == len(todos(d)) and d["tem"] == sum(x["tem"] for x in todos(d).values())
+    alta, brasil = todos(d)["av_cenario_alta"], todos(d)["av_cenario_brasil"]
+    assert alta["tem"] and alta["em_uso"] and not alta["tira"] and not brasil["tem"] and brasil["preco"] == 250
+    assert cli.post("/colecao/usar", json={"id": "av_cenario_brasil"}).status_code == 400          # não é da pessoa
+    TC.creditar("id-" + EU, 1000, "teste", "Moedas de teste", "teste:colecao")
+    assert cli.post("/loja/comprar", json={"pid": "av_cenario_brasil", "req": "col-1"}).status_code == 200
+    antes = cli.get("/perfil/personagem").json()["personagem"] or {}
+    depois_compra = cli.get("/colecao").json()
+    assert todos(depois_compra)["av_cenario_brasil"]["novo"] and depois_compra["tem"] == d["tem"] + 1
+    r = cli.post("/colecao/usar", json={"id": "av_cenario_brasil"})
+    assert r.status_code == 200, r.text
+    agora = cli.get("/perfil/personagem").json()["personagem"]
+    assert agora["cenario"] == "brasil" and all(agora[k] == v for k, v in antes.items() if k != "cenario")   # o resto do rosto não muda
+    b = todos(cli.get("/colecao").json())["av_cenario_brasil"]
+    assert b["em_uso"] and not b["novo"] and cli.post("/colecao/usar", json={"id": b["id"], "tirar": True}).status_code == 400
+    assert cli.post("/loja/comprar", json={"pid": "av_chapeu_touca", "req": "col-2"}).status_code == 200
+    assert cli.post("/loja/equipar", json={"pid": "av_chapeu_touca", "tipo": "avatar"}).status_code == 200    # o botão Usar da Loja
+    assert next(x for x in cli.get("/loja").json()["itens"] if x["id"] == "av_chapeu_touca")["em_uso"]
+    assert cli.post("/colecao/usar", json={"id": "av_chapeu_touca", "tirar": True}).json()["personagem"]["chapeu"] == "nenhum"
+    assert cli.post("/colecao/usar", json={"id": "nao_existe"}).status_code == 400
+
+
 def test_estrategia_guarda_os_desenhos(cli):
     pid = cli.post("/trade/solo", json={"corrida": "rapida"}).json()["id"]
     marcas = {"niveis": [{"preco": 25.4, "rotulo": "Suporte", "papel": "suporte"}, {"preco": 27.0, "papel": "inventado"}],

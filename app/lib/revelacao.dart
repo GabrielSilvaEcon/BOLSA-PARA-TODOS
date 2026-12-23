@@ -5,7 +5,9 @@ import 'package:flutter/services.dart';
 
 import 'carta_nova.dart' show CartaDorso, proporcaoCartaNova;
 import 'carta_setup.dart' show CartaSetup;
+import 'api.dart' show Api;
 import 'cofres.dart' show coresCofre, nomesCofre;
+import 'colecao.dart' show ColecaoTela, usarItemColecao;
 import 'efeitos_home.dart' show Efeitos;
 import 'loja.dart' show PreviaItem;
 import 'mesa_pecas.dart' show BarraCopiasMesa, BotaoOuroMesa, TituloMesa, brancoMesa, cinzaAzul, letraMesa, ouroMesa;
@@ -16,12 +18,13 @@ import 'som.dart';
 enum TipoPremio { ts, tc, cartas, avatar, item }
 
 class Premio {
-  const Premio(this.tipo, {this.valor = 0, this.nome = '', this.raridade, this.previa, this.dados = const {}});
+  const Premio(this.tipo, {this.valor = 0, this.nome = '', this.raridade, this.previa, this.itemId, this.dados = const {}});
   final TipoPremio tipo;
   final int valor;
   final String nome;
   final String? raridade; // só dos itens de visual
   final Map<String, dynamic>? previa; // o desenho do item, como na Loja
+  final String? itemId; // o item na coleção (avatar e item)
   final Map dados; // cartas: {id, nome, n, frag, custo, nivel, liberou, dono, carta}
 
   bool get nova => dados['liberou'] == true;
@@ -37,7 +40,7 @@ class Premio {
         _ => coresCofre[raridade] ?? const Color(0xFF7FB6F5),
       };
 
-  static Premio _visual(TipoPremio t, Map m) => Premio(t, nome: '${m['nome'] ?? 'Visual novo'}', raridade: m['raridade'] as String?, previa: (m['previa'] as Map?)?.cast<String, dynamic>());
+  static Premio _visual(TipoPremio t, Map m) => Premio(t, nome: '${m['nome'] ?? 'Visual novo'}', raridade: m['raridade'] as String?, previa: (m['previa'] as Map?)?.cast<String, dynamic>(), itemId: m['item_id'] as String?);
 
   /// Uma carta nova dada de presente.
   static Premio cartaNova(Map s) => Premio(TipoPremio.cartas, valor: 1, nome: '${s['nome'] ?? 'Carta'}', dados: {'id': s['id'], 'liberou': true, 'carta': s});
@@ -66,22 +69,44 @@ class Premio {
 }
 
 /// Mostra cada prêmio com a animação dele; com mais de um, termina com o resumo. [abrirMesa] aparece quando há carta nova ou pronta para evoluir.
-Future<void> revelarPremios(BuildContext context, List<Premio> premios, {VoidCallback? abrirMesa}) async {
+/// Com [api], um visual ganho traz "Usar agora" e "Ver na coleção".
+Future<void> revelarPremios(BuildContext context, List<Premio> premios, {VoidCallback? abrirMesa, Api? api}) async {
   if (premios.isEmpty) return;
-  final mesa = await showGeneralDialog<bool>(
+  final visual = api == null ? null : premios.where((p) => p.itemId != null).lastOrNull;
+  final saida = await showGeneralDialog<String>(
     context: context,
     barrierColor: const Color(0xF5050A1C),
     transitionDuration: const Duration(milliseconds: 220),
     transitionBuilder: (_, a, __, f) => FadeTransition(opacity: a, child: f),
-    pageBuilder: (_, __, ___) => RevelacaoTela(premios: premios, temMesa: abrirMesa != null),
+    pageBuilder: (_, __, ___) => RevelacaoTela(premios: premios, temMesa: abrirMesa != null, visual: visual),
   );
-  if (mesa == true) abrirMesa?.call();
+  if (saida == 'mesa') abrirMesa?.call();
+  if (visual == null || !context.mounted) return;
+  if (saida == 'usar') {
+    String aviso;
+    try {
+      await usarItemColecao(api!, visual.itemId!);
+      Som.tocar('ativar');
+      aviso = '${visual.nome} em uso.';
+    } catch (e) {
+      aviso = '$e'.replaceFirst('Exception: ', '');
+    }
+    if (context.mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(aviso)));
+  } else if (saida == 'colecao') {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ColecaoTela(api: api!, aba: abaDaColecao(visual.previa))));
+  }
 }
 
+/// Em que aba da coleção mora o item desta prévia.
+String abaDaColecao(Map<String, dynamic>? previa) => switch (previa?['tipo']) { 'velas' => 'velas', 'fundo' => 'fundo_batalha', _ => previa?['campo'] == 'cenario' ? 'cenario' : 'avatar' };
+
 class RevelacaoTela extends StatefulWidget {
-  const RevelacaoTela({super.key, required this.premios, this.temMesa = false});
+  const RevelacaoTela({super.key, required this.premios, this.temMesa = false, this.visual});
   final List<Premio> premios;
   final bool temMesa;
+
+  /// O visual que dá para usar na hora.
+  final Premio? visual;
 
   @override
   State<RevelacaoTela> createState() => _RevelacaoTelaState();
@@ -149,7 +174,7 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
     }
   }
 
-  void _sair([bool mesa = false]) => Navigator.of(context).pop(mesa);
+  void _sair([String? para]) => Navigator.of(context).pop(para);
 
   @override
   void dispose() {
@@ -261,7 +286,13 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
               opacity: _f(0.82, 1),
               child: Column(children: [
                 BotaoOuroMesa('COLETAR', key: const Key('revelacao_ok'), u: u, aoTocar: _sair),
-                if (mesa) TextButton(key: const Key('revelacao_mesa'), onPressed: () => _sair(true), child: Text('ABRIR MINHA MESA', textScaler: TextScaler.noScaling, style: letraMesa(38 * u, ouroMesa))),
+                if (widget.visual != null)
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    TextButton(key: const Key('revelacao_usar'), onPressed: () => _sair('usar'), child: Text('USAR AGORA', textScaler: TextScaler.noScaling, style: letraMesa(38 * u, const Color(0xFF6FE08A)))),
+                    SizedBox(width: 30 * u),
+                    TextButton(key: const Key('revelacao_colecao'), onPressed: () => _sair('colecao'), child: Text('VER NA COLEÇÃO', textScaler: TextScaler.noScaling, style: letraMesa(38 * u, ouroMesa))),
+                  ]),
+                if (mesa) TextButton(key: const Key('revelacao_mesa'), onPressed: () => _sair('mesa'), child: Text('ABRIR MINHA MESA', textScaler: TextScaler.noScaling, style: letraMesa(38 * u, ouroMesa))),
               ]),
             ),
           ),
