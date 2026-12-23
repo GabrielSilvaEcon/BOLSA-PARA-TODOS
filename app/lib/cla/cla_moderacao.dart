@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../perfil_jogador.dart' show FotoPerfil;
 import '../mensagens.dart' show quandoBr;
 import '../perfil_pecas.dart' show TextoOuro, rubik;
 import 'cla_api.dart';
@@ -154,7 +155,7 @@ class _ClaModeracaoState extends State<ClaModeracao> {
           cores: const [Color(0xFF173F51), Color(0xFF182B45)],
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              FotoMembro(d['avatar_img'], tam: 123 * u),
+              FotoPerfil(d, api: widget.api.api, tam: 123 * u),
               SizedBox(width: 34 * u),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -208,7 +209,7 @@ class _ClaModeracaoState extends State<ClaModeracao> {
             alt: 192 * u,
             padding: EdgeInsets.only(left: 35 * u, right: 42 * u),
             child: Row(children: [
-              FotoMembro(d['avatar_img'], tam: 123 * u),
+              FotoPerfil(d, api: widget.api.api, tam: 123 * u),
               SizedBox(width: 34 * u),
               Expanded(
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [

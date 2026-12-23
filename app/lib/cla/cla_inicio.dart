@@ -175,6 +175,7 @@ class _ClaInicioState extends State<ClaInicio> {
     );
   }
 
+  Map<String, Map> _pessoas(Map cla) => {for (final m in ((cla['membros_lista'] as List?) ?? const []).whereType<Map>()) '${m['email']}': m};
   Map<String, String> _porEmail(Map cla, String campo) => {for (final m in ((cla['membros_lista'] as List?) ?? const []).whereType<Map>()) '${m['email']}': '${m[campo] ?? ''}'};
 
   /// MEU CLÃ: o salão com o brasão em cima, as três abas e, quase na tela toda, o bate-papo (ou a guerra, ou os membros).
@@ -210,7 +211,7 @@ class _ClaInicioState extends State<ClaInicio> {
                       clanId: id,
                       eu: eu,
                       nomes: _porEmail(cla, 'nome'),
-                      fotos: _porEmail(cla, 'avatar_img'),
+                      pessoas: _pessoas(cla),
                       cargos: _porEmail(cla, 'cargo'),
                       moderador: cargo == 'lider' || cargo == 'oficial',
                       ativo: _aba == 0,
@@ -219,7 +220,7 @@ class _ClaInicioState extends State<ClaInicio> {
                     ),
                   ),
                 ),
-                if (_aba == 1) ClaGuerraViva(api: _c, clanId: id, eu: eu, fotos: _porEmail(cla, 'avatar_img'), aoMudar: (v) => v == _aoVivo || !mounted ? null : setState(() => _aoVivo = v)),
+                if (_aba == 1) ClaGuerraViva(api: _c, clanId: id, eu: eu, pessoas: _pessoas(cla), aoMudar: (v) => v == _aoVivo || !mounted ? null : setState(() => _aoVivo = v)),
                 if (_aba == 2) ClaMembros(api: _c, cla: cla, eu: eu, aoMudar: () => _carregar(forcar: true)),
               ]),
             ),

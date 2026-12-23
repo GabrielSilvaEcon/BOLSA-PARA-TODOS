@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../api.dart';
+import '../perfil_jogador.dart' show FotoPerfil;
 import '../perfil_pecas.dart' show TextoOuro, rubik;
 import 'cla_api.dart';
 import 'cla_arte.dart';
@@ -10,11 +12,12 @@ import 'cla_tema.dart';
 
 /// Placar dos clãs, os jogadores do meu clã e "Como funciona": dentro da aba GUERRA e na tela do placar.
 class PlacarGuerra extends StatelessWidget {
-  const PlacarGuerra({super.key, required this.d, required this.u, this.eu = '', this.fotos = const {}});
+  const PlacarGuerra({super.key, required this.api, required this.d, required this.u, this.eu = '', this.pessoas = const {}});
+  final Api api;
   final DadosGuerra d;
   final double u;
   final String eu;
-  final Map<String, Object?> fotos;
+  final Map<String, Map> pessoas;
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +85,7 @@ class PlacarGuerra extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: 34 * u),
       color: souEu ? const Color(0x33E3BF78) : null,
       child: Row(children: [
-        FotoMembro(fotos[x['email']], tam: 84 * u),
+        FotoPerfil(pessoas[x['email']], api: api, tam: 84 * u),
         SizedBox(width: 24 * u),
         Expanded(child: Text(souEu ? 'Você' : '${x['nome']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(37 * u, p: FontWeight.w500))),
         Text('$ops operaç${ops == 1 ? 'ão' : 'ões'}', style: rubik(30 * u, cor: apagadoGuerra)),
@@ -126,10 +129,10 @@ class PlacarGuerra extends StatelessWidget {
 
 /// O placar em tela cheia: aberto pelo troféu de quem está operando e por "VER PLACAR COMPLETO".
 class ClaGuerraPlacar extends StatefulWidget {
-  const ClaGuerraPlacar({super.key, required this.api, required this.clanId, this.eu = '', this.fotos = const {}, this.inicial});
+  const ClaGuerraPlacar({super.key, required this.api, required this.clanId, this.eu = '', this.pessoas = const {}, this.inicial});
   final ClaApi api;
   final String clanId, eu;
-  final Map<String, Object?> fotos;
+  final Map<String, Map> pessoas;
   final DadosGuerra? inicial;
   @override
   State<ClaGuerraPlacar> createState() => _ClaGuerraPlacarState();
@@ -164,7 +167,7 @@ class _ClaGuerraPlacarState extends State<ClaGuerraPlacar> {
                       ? ClaEstado(carregando: _d.erro == null, erro: _d.erro, aoTentar: _d.carregar)
                       : RefreshIndicator(
                           onRefresh: _d.carregar,
-                          child: ListView(padding: EdgeInsets.fromLTRB(lado, 0, lado, 34 * u + MediaQuery.paddingOf(context).bottom), children: [PlacarGuerra(d: _d, u: u, eu: widget.eu, fotos: widget.fotos)]),
+                          child: ListView(padding: EdgeInsets.fromLTRB(lado, 0, lado, 34 * u + MediaQuery.paddingOf(context).bottom), children: [PlacarGuerra(api: widget.api.api, d: _d, u: u, eu: widget.eu, pessoas: widget.pessoas)]),
                         ),
                 ),
               ),

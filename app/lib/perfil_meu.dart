@@ -16,7 +16,7 @@ import 'navegacao.dart' show saldoMudou;
 import 'perfil.dart' show EditarPerfilTela;
 import 'perfil_pecas.dart';
 import 'personagem/cenario.dart';
-import 'personagem/editor_pecas.dart' show DiscoRosto;
+import 'perfil_figuras.dart';
 import 'personagem/editor_personagem.dart';
 import 'personagem/personagem.dart';
 import 'planos.dart' show PlanosTela;
@@ -25,22 +25,6 @@ import 'recordes.dart';
 /// O Meu Perfil ocupa a tela toda (sem o cabeçalho geral): tem o próprio topo.
 Route<void> rotaPerfil(Api api, {Future<void> Function()? aoSair}) =>
     MaterialPageRoute(settings: const RouteSettings(name: rotaTelaCheia), builder: (_) => PerfilTela(api: api, aoSair: aoSair));
-
-String milhar(num v) {
-  final s = v.abs().round().toString();
-  final b = StringBuffer(v < 0 ? '-' : '');
-  for (var i = 0; i < s.length; i++) {
-    if (i > 0 && (s.length - i) % 3 == 0) b.write('.');
-    b.write(s[i]);
-  }
-  return b.toString();
-}
-
-/// Medalha de batalha -> desenho prateado (o app pinta de bronze ou ouro).
-const _arteMedalha = {'vitorias': 'trofeu', 'partidas': 'espadas', 'sequencia': 'chama', 'liga': 'escudo', 'dias': 'calendario'};
-
-/// Quanto de vermelho, verde e azul o desenho prateado ganha em cada nível (medido nas medalhas da arte).
-const _cor = {'bronze': (1.16, .74, .54), 'prata': (.93, 1.0, 1.1), 'ouro': (1.3, .99, .47)};
 
 /// Meu Perfil, montado nas medidas da arte aprovada (largura 924). Dados de `GET /perfil`; nada de XP, troféus ou conquistas é editável aqui.
 class PerfilTela extends StatefulWidget {
@@ -210,7 +194,6 @@ class _PerfilTelaState extends State<PerfilTela> {
     final usuario = '${d['usuario'] ?? ''}';
     Widget linha(double y, double h, Widget w) => Positioned(left: 50 * u, right: 50 * u, top: (y - y0 - h / 2) * u, height: h * u, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: w)));
     final p = d['personagem'];
-    final fundo = fundoDe(personagemDe(p));
     return SizedBox(
       height: (948 - y0) * u,
       child: Stack(clipBehavior: Clip.none, children: [
@@ -223,15 +206,7 @@ class _PerfilTelaState extends State<PerfilTela> {
           child: GestureDetector(
             key: const Key('perfil_avatar'),
             onTap: () => _abrir(EditorPersonagem(api: widget.api, xp: pct)),
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: pct),
-              duration: const Duration(milliseconds: 1200),
-              curve: Curves.easeOutCubic,
-              builder: (_, v, rosto) => CustomPaint(painter: Medalhao(u * k, v), child: fundo == null ? rosto : CustomPaint(painter: DiscoRosto(u * k * 171 / 194, fundo), child: rosto)),
-              child: Center(
-                child: ClipOval(child: SizedBox.square(dimension: 344 * u * k, child: OverflowBox(maxWidth: 366 * u * k, maxHeight: 366 * u * k, child: PersonagemFigura(cfg: personagemDe(p), tamanho: 366 * u * k)))),
-              ),
-            ),
+            child: RostoMedalhao(personagem: p, pct: pct, u: u * k),
           ),
         ),
         Positioned(left: (461 - 92.5 * k) * u, top: (610 - 68.5 * k - y0) * u, child: SeloNivel(u: u * k, nivel: nv['nivel'] ?? '—')),
@@ -424,19 +399,7 @@ class _PerfilTelaState extends State<PerfilTela> {
           Text('vitórias', style: rubik(42 * u, cor: perfilVerde)),
         ]),
         SizedBox(height: 10 * u),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(10 * u),
-          child: SizedBox(
-            height: 20 * u,
-            child: v + x == 0
-                ? const ColoredBox(color: Color(0xFF2B4664), child: SizedBox.expand())
-                : Row(children: [
-                    if (v > 0) Expanded(flex: v, child: DecoratedBox(decoration: BoxDecoration(color: perfilVerde, borderRadius: BorderRadius.circular(10 * u)), child: const SizedBox.expand())),
-                    if (v > 0 && x > 0) SizedBox(width: 5 * u),
-                    if (x > 0) Expanded(flex: x, child: DecoratedBox(decoration: BoxDecoration(color: perfilVermelho, borderRadius: BorderRadius.circular(10 * u)), child: const SizedBox.expand())),
-                  ]),
-          ),
-        ),
+        BarraVitorias(v: v, x: x, u: u),
         SizedBox(height: 12 * u),
         v + x == 0
             ? Text('Jogue sua primeira batalha para ver seus números.', style: rubik(28 * u, cor: perfilCinza))
@@ -538,24 +501,7 @@ class _PerfilTelaState extends State<PerfilTela> {
   Widget _conquistas(Map d, double u) {
     final c = (d['conquistas'] as Map?) ?? const {};
     final med = ((d['medalhas_batalha'] as List?) ?? const []).whereType<Map>().toList();
-    var ok = (c['ok'] as num?)?.toInt() ?? 0, total = (c['total'] as num?)?.toInt() ?? 0;
-    for (final m in med) {
-      ok += (m['feitos'] as num?)?.toInt() ?? 0;
-      total += (m['total'] as num?)?.toInt() ?? 0;
-    }
-    Widget medalha(Map m) {
-      final n = m['nivel'];
-      final arte = n == null ? 'trancada' : _arteMedalha[m['id']] ?? 'trofeu', colorida = arte == 'chama' && n == 'ouro'; // a chama de ouro tem arte própria
-      final (r, g, b) = _cor[n] ?? (1.0, 1.0, 1.0);
-      final img = Image.asset('assets/perfil/medalha_$arte${colorida ? '_ouro' : ''}.webp', height: 142 * u, fit: BoxFit.contain, filterQuality: FilterQuality.medium);
-      return Semantics(
-        label: '${m['nome']}: ${n ?? 'ainda não conquistada'}',
-        child: Stack(alignment: Alignment.topCenter, children: [
-          if (n == 'ouro') Container(width: 116 * u, height: 116 * u, decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: const Color(0x66F2B84B), blurRadius: 20 * u)])),
-          n == null || colorida ? img : ColorFiltered(colorFilter: ColorFilter.matrix([r, 0, 0, 0, 0, 0, g, 0, 0, 0, 0, 0, b, 0, 0, 0, 0, 0, 1, 0]), child: img),
-        ]),
-      );
-    }
+    final (ok, total) = contarConquistas(c, med);
 
     void ver() => _abrir(ConquistasBatalhaTela(api: widget.api, aprender: c));
     return MolduraOuro(
@@ -572,7 +518,7 @@ class _PerfilTelaState extends State<PerfilTela> {
           GestureDetector(
               onTap: ver,
               child: Row(children: [
-                for (final m in med) Expanded(child: Center(child: medalha(m))),
+                for (final m in med) Expanded(child: Center(child: MedalhaBatalha(m, alt: 142 * u))),
               ])),
         ],
         SizedBox(height: 19 * u),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../perfil_jogador.dart' show FotoPerfil;
 import '../perfil_pecas.dart' show TextoOuro, rubik;
 import 'cla_api.dart';
 import 'cla_arte.dart';
@@ -245,7 +246,7 @@ class _ClaRecrutarState extends State<ClaRecrutar> {
     final linha = [if (j['usuario'] != null) '@${j['usuario']}', if (j['nivel'] != null) 'Nível ${j['nivel']}'].join(' · ');
     return Expanded(
       child: Row(children: [
-        FotoMembro(j['avatar_img'], tam: 124 * u),
+        FotoPerfil(j, api: widget.api.api, tam: 124 * u),
         SizedBox(width: 34 * u),
         Expanded(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/mensagens.dart';
+import 'package:tickerhunters/perfil_jogador.dart';
 import 'package:tickerhunters/social.dart';
 
 import 'cla_test.dart' show ApiFalsa;
@@ -35,6 +36,7 @@ void main() {
             'recebidos': [_p('h4', 'Tiago')],
             'enviados': [_p('h5', 'Rafa')],
           },
+      'GET /social/perfil/h2': (_) => {..._p('h2', 'Clara'), 'rel': 'amigos', 'dono': false, 'restrito': false},
       'GET /mensagens/conversa/h1': (_) => {'itens': [], 'tem_mais': false},
       for (final r in ['responder', 'convite/recusar', 'remover']) 'POST /social/$r': (_) => {'ok': true},
     });
@@ -56,15 +58,14 @@ void main() {
     expect(api.corpos[api.chamadas.indexOf('POST /social/remover')], {'h': 'h5'});
     await t.pump(const Duration(seconds: 5)); // o aviso some
     await t.pump(const Duration(seconds: 1));
-    // tocar no amigo: opções; desfazer pede confirmação
-    await toca(find.text('Clara'));
-    await t.pump(const Duration(milliseconds: 400));
-    await toca(find.text('Desfazer amizade'));
-    await t.pump(const Duration(milliseconds: 400));
-    expect(api.quantas('POST /social/remover'), 1);
-    await toca(find.text('DESFAZER'));
-    expect(api.corpos[api.chamadas.lastIndexOf('POST /social/remover')], {'h': 'h2'});
-    await t.pump(const Duration(seconds: 1));
+    // tocar no amigo abre o perfil dele em janela; ao fechar, a lista se atualiza
+    final antes = api.quantas('GET /social');
+    await toca(find.byKey(const Key('am_perfil_h2')));
+    expect(find.byType(PerfilJogador), findsOneWidget);
+    await toca(find.byKey(const Key('pj_fechar')));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byType(PerfilJogador), findsNothing);
+    expect(api.quantas('GET /social'), greaterThan(antes + 1));
     await toca(find.byKey(const Key('am_falar_h1')));
     await t.pump(const Duration(milliseconds: 400));
     expect(find.byType(ConversaTela), findsOneWidget);

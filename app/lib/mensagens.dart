@@ -12,6 +12,7 @@ import 'cla/cla_tema.dart';
 import 'grafico_tela.dart' show rotaGrafico;
 import 'navegacao.dart';
 import 'notif_icones.dart';
+import 'perfil_jogador.dart' show FotoPerfil;
 import 'perfil_pecas.dart' show TextoOuro, rubik;
 import 'social.dart' show SocialTela;
 
@@ -182,7 +183,7 @@ class _MensagensTelaState extends State<MensagensTela> {
           for (final c in _conversas)
             ('${c['em']}', _naoLidas(c) > 0, (u) => _arrastavel('conversa', '${c['com_h']}', c, _conversas, _Cartao(
                   u: u,
-                  arte: FotoMembro(c['avatar_img'], tam: 125.5 * u),
+                  arte: FotoPerfil({'h': c['com_h'], 'avatar_img': c['avatar_img']}, api: widget.api, tam: 125.5 * u),
                   titulo: '${c['nome'] ?? 'Jogador'}',
                   texto: '${c['minha'] == true ? 'Você: ' : ''}${c['ultima'] ?? ''}',
                   em: c['em'],
@@ -440,7 +441,7 @@ class _ConversaTelaState extends State<ConversaTela> {
         body: MediaQuery.withNoTextScaling(
           child: Column(children: [
             if (tela.height - MediaQuery.viewInsetsOf(context).bottom > 300)
-              TopoCla(u: u, titulo: widget.nome.toUpperCase(), direita: FotoMembro(widget.foto, tam: 116 * u))
+              TopoCla(u: u, titulo: widget.nome.toUpperCase(), direita: FotoPerfil({'h': widget.com, 'avatar_img': widget.foto}, api: widget.api, tam: 116 * u))
             else
               SizedBox(height: MediaQuery.paddingOf(context).top), // deitado, com o teclado aberto, o espaço é todo da conversa
             Expanded(

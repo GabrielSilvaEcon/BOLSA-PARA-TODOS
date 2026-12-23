@@ -105,3 +105,34 @@ def test_perfil_do_amigo_traz_a_vitrine_com_divisao_e_setups_equipados(dois):
     v = ana.get(f"/social/perfil/{h_bia}").json()["vitrine"]
     assert [x["id"] for x in v["setups"]] == ["martelo"] and v["setups"][0]["carta"]["alvo_curto"] and "raridade" not in v["setups"][0]
     assert "email" not in str(v).lower()
+
+
+def test_perfil_do_jogador_traz_o_placar_entre_os_dois_o_cla_e_a_atividade(dois, monkeypatch):
+    import banco
+    ana, bia = dois
+    h_bia = ana.get("/social/buscar", params={"texto": "bia"}).json()["itens"][0]["h"]
+    p = ana.get(f"/social/perfil/{h_bia}").json()
+    assert p["dono"] is False and p["cla"] is None and p["h2h"] is None and "atividade" not in p        # ainda não são amigas: sem atividade
+    assert [m["id"] for m in p["medalhas_batalha"]] and len(p["medalhas_batalha"]) == 5
+    ana.post("/social/pedir", json={"usuario": "bia_h"})
+    h_ana = bia.get("/social").json()["recebidos"][0]["h"]
+    bia.post("/social/responder", json={"h": h_ana, "aceitar": True})
+    from api import main as M
+    real = M._trof_doc
+    monkeypatch.setattr(M, "_trof_doc", lambda e: {**real(e), "h2h": {h_bia: {"v": 3, "e": 0, "d": 2}}} if banco._h_conta(e) == h_ana else real(e))
+    p = ana.get(f"/social/perfil/{h_bia}").json()
+    assert p["rel"] == "amigos" and p["h2h"] == {"v": 3, "e": 0, "d": 2} and "atividade" in p
+    c = bia.post("/clas", json={"nome": "Touros da Bolsa", "sigla": "TDB", "lema": "", "descricao": "", "brasao": "tres_soldados", "publico": True, "chave": "criar-cla-teste"})
+    if c.status_code == 200:
+        p = ana.get(f"/social/perfil/{h_bia}").json()
+        assert p["cla"]["nome"] == "Touros da Bolsa" and p["cla"]["cargo"] == "lider" and p["cla"]["nivel"] == 1
+    assert "@" not in str(p).replace("@bia", "")
+    # o próprio perfil: sem placar e marcado como meu
+    meu = ana.get(f"/social/perfil/{h_ana}").json()
+    assert meu["dono"] is True and "h2h" not in meu
+
+
+def test_ranking_diz_de_quem_e_o_rosto_so_quando_da_para_ver_o_perfil():
+    from api import main as M
+    perfis = {"a@x.com": {"usuario": "a", "nome": "A"}, "b@x.com": {"usuario": "b", "nome": "B", "privacidade": {"visivel": "ninguem"}}, "bot1": {"usuario": "Bot", "nome": "Bot"}}
+    assert [bool(M._rk_linha(1, e, perfis, "z@x.com", 1)["h"]) for e in ("a@x.com", "b@x.com", "bot1", "sem@x.com")] == [True, False, False, False]

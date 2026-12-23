@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../perfil_jogador.dart' show FotoPerfil;
 import '../som.dart';
 import 'cla_api.dart';
 import '../perfil_pecas.dart' show rubik;
@@ -11,7 +12,7 @@ import 'cla_troca.dart';
 
 /// Chat do clã (geral ou privado). Consulta a cada 5 s só com a tela à frente e o app aberto; envia com `chave` (toque duplo não duplica); rolar para cima pagina.
 class ClaChat extends StatefulWidget {
-  const ClaChat({super.key, required this.api, required this.clanId, required this.eu, this.com, this.titulo, this.moderador = false, this.nomes = const {}, this.fotos = const {}, this.cargos = const {}, this.ativo = true, this.embutido = false, this.trocas = false});
+  const ClaChat({super.key, required this.api, required this.clanId, required this.eu, this.com, this.titulo, this.moderador = false, this.nomes = const {}, this.pessoas = const {}, this.cargos = const {}, this.ativo = true, this.embutido = false, this.trocas = false});
   final ClaApi api;
   final String clanId;
   final String eu;
@@ -19,7 +20,7 @@ class ClaChat extends StatefulWidget {
   final String? titulo;
   final bool moderador;
   final Map<String, String> nomes; // e-mail → nome (já vem do detalhe do clã)
-  final Map<String, Object?> fotos; // e-mail → avatar
+  final Map<String, Map> pessoas; // e-mail → membro (rosto e conta)
   final Map<String, String> cargos; // e-mail → cargo (a etiqueta ao lado do nome)
   final bool ativo; // a aba do bate-papo está à frente? Fora dela não consulta o servidor
   final bool embutido; // dentro de outra tela (a do clã): sem barra de título própria
@@ -239,7 +240,7 @@ class _ClaChatState extends State<ClaChat> {
                     u: u,
                     meu: de == widget.eu || m['meu'] == true,
                     nome: _nome(de),
-                    foto: widget.fotos[de],
+                    foto: FotoPerfil(widget.pessoas[de], api: widget.api.api, tam: 122 * u),
                     cargo: widget.cargos[de],
                     child: troca
                         ? CartaoTroca(t: m, nome: _nome(de), u: u, ocupado: _ocupadas.contains(m['id']), aoTocar: () => _responderTroca(m))
@@ -283,7 +284,7 @@ class _Fala extends StatelessWidget {
   final double u;
   final bool meu;
   final String nome;
-  final Object? foto;
+  final Widget foto;
   final String? cargo;
   final Widget child;
 
@@ -294,7 +295,7 @@ class _Fala extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.symmetric(vertical: 18.5 * u),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        FotoMembro(foto, tam: 122 * u),
+        foto,
         SizedBox(width: 24 * u),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

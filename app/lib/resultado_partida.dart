@@ -15,6 +15,7 @@ import 'api.dart' show Api;
 import 'escola/controle.dart' show ProgressoEscola;
 import 'escola/escola.dart' show ModuloGraficoTela, PartidaGuiadaTela;
 import 'mentor_tela.dart';
+import 'perfil_jogador.dart' show TocarPerfil;
 import 'perfil.dart' show imagemAvatar;
 import 'subida_liga.dart' show celebrarSubida;
 import 'mesa/mesa_nativa.dart' show confrontoPartida;
@@ -589,6 +590,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
               av(0.872, _avatarAdv),
               Positioned.fill(child: Image.asset('assets/resultado/placar_faixa.webp', fit: BoxFit.fill)),
               nome(0.137, 'Você'),
+              if (widget.api != null) Positioned(left: w * 0.872 - d / 2, top: h * 0.47 - d / 2, width: d, height: d, child: TocarPerfil(api: widget.api!, h: (r.trofeus?['revanche'] as Map?)?['h'], child: const SizedBox.expand())), // por cima da faixa
               nome(0.864, _nomeAdv),
               Positioned(
                 left: w * 0.28,

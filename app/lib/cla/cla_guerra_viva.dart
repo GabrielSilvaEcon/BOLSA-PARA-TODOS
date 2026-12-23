@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../perfil_jogador.dart' show FotoPerfil;
 import '../perfil_pecas.dart' show TextoOuro, rubik;
 import 'cla_api.dart';
 import 'cla_arte.dart';
@@ -13,10 +14,10 @@ import 'cla_tema.dart';
 /// A aba GUERRA da tela do clã. Com a guerra no ar: relógio, prêmio, ativo sorteado, placar e ENTRAR NA GUERRA (operar é em tela cheia).
 /// Encerrada: o pódio, o que o clã e eu ganhamos, os destaques e quando começa a próxima.
 class ClaGuerraViva extends StatefulWidget {
-  const ClaGuerraViva({super.key, required this.api, required this.clanId, this.eu = '', this.fotos = const {}, this.aoMudar});
+  const ClaGuerraViva({super.key, required this.api, required this.clanId, this.eu = '', this.pessoas = const {}, this.aoMudar});
   final ClaApi api;
   final String clanId, eu;
-  final Map<String, Object?> fotos; // e-mail → avatar
+  final Map<String, Map> pessoas; // e-mail → membro (rosto e conta)
   final ValueChanged<bool>? aoMudar; // a guerra começou (true) ou acabou (false) com a aba aberta
   @override
   State<ClaGuerraViva> createState() => _ClaGuerraVivaState();
@@ -51,8 +52,8 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
     if (mounted) _d.ligar();
   }
 
-  void _jogar() => _abrir(ClaGuerraJogar(api: widget.api, clanId: widget.clanId, eu: widget.eu, fotos: widget.fotos, inicial: _d));
-  void _placar() => _abrir(ClaGuerraPlacar(api: widget.api, clanId: widget.clanId, eu: widget.eu, fotos: widget.fotos, inicial: _d));
+  void _jogar() => _abrir(ClaGuerraJogar(api: widget.api, clanId: widget.clanId, eu: widget.eu, pessoas: widget.pessoas, inicial: _d));
+  void _placar() => _abrir(ClaGuerraPlacar(api: widget.api, clanId: widget.clanId, eu: widget.eu, pessoas: widget.pessoas, inicial: _d));
 
   @override
   Widget build(BuildContext context) => MediaQuery.withNoTextScaling(
@@ -80,7 +81,7 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
   List<Widget> _noAr(double u, double lado) => [
         Padding(
           padding: EdgeInsets.fromLTRB(lado, 45 * u, lado, 0),
-          child: Column(children: [_relogio(u), SizedBox(height: 36 * u), _ativo(u), PlacarGuerra(d: _d, u: u, eu: widget.eu, fotos: widget.fotos)]),
+          child: Column(children: [_relogio(u), SizedBox(height: 36 * u), _ativo(u), PlacarGuerra(api: widget.api.api, d: _d, u: u, eu: widget.eu, pessoas: widget.pessoas)]),
         ),
       ];
 
@@ -295,7 +296,7 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
       child: Row(children: [
         SizedBox(width: 40 * u, child: Center(child: Text('${i + 1}', style: rubik(40 * u, p: FontWeight.w500, cor: const [Color(0xFFE3B95E), Color(0xFFA5B4C2), Color(0xFFB9825C)][i])))),
         SizedBox(width: 20 * u),
-        FotoMembro(widget.fotos[x['email']], tam: 76 * u),
+        FotoPerfil(widget.pessoas[x['email']], api: widget.api.api, tam: 76 * u),
         SizedBox(width: 18 * u),
         Expanded(child: Text(souEu ? 'Você' : '${x['nome']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(38 * u, p: FontWeight.w500, cor: claroGuerra))),
         SizedBox(width: 16 * u),
