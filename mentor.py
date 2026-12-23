@@ -11,8 +11,6 @@ Princípios:
 """
 from __future__ import annotations
 
-NIVEIS = ("iniciante", "intermediario", "avancado")
-
 # ------------------------------------------------------------------------------------------------------------------------------------
 # achados por operação
 # ------------------------------------------------------------------------------------------------------------------------------------
@@ -444,20 +442,10 @@ TXT = {
 BOM = {"alvo_atingido": "Saiu no alvo planejado: disciplina de saída.", "stop_respeitado": "Stop definido e respeitado: risco sob controle.",
        "entrada_confirmada": "Esperou a confirmação do rompimento para entrar.", "saida_protegeu": "Saída que protegeu o lucro antes de o preço voltar.",
        "a_favor_tendencia": "Operou a favor da tendência.", "perto_apoio": "Entrou perto de um apoio, com stop protegido atrás dele.", "com_volume": "Entrou com volume confirmando.", "macd_a_favor": "O MACD confirmava a sua direção.", "risco_ok": "Tamanho da posição proporcional ao stop.", "motivo_confere": "O motivo que você deu bate com o gráfico.", "seguiu_plano": "Operou na direção da sua estratégia.", "rr_bom": "Planejou um ganho maior que o risco."}   # em ordem de importância
-LICAO = {
-    "iniciante": {"risco": "Stop é o cinto de segurança do trade: você define antes onde vai sair se errar. Assim, um erro nunca vira um desastre.",
-                  "saida": "Plano é: onde entro, onde saio se errar (stop) e onde saio se acertar (alvo). Seguir o plano vale mais que adivinhar.",
-                  "plano": "Escolha uma ideia (subir ou cair), espere o sinal e só então entre. Trocar de ideia no meio costuma sair caro.",
-                  "ok": "Você seguiu o seu plano. Repetir esse processo é o que faz alguém ganhar com o tempo."},
-    "intermediario": {"risco": "Controle o tamanho da perda antes de pensar no ganho: stop fixo e alvo pelo menos do tamanho do risco (1 : 1 ou mais).",
-                      "saida": "O resultado de muitas operações depende da relação entre o ganho médio e a perda média. Sair cedo dos ganhos e tarde das perdas inverte essa conta.",
-                      "plano": "Estratégia é um conjunto de regras: direção, gatilho de entrada, stop e alvo. Mudar uma delas no meio, sem um sinal, quebra a vantagem estatística.",
-                      "ok": "Boa execução: planejou, respeitou stop e alvo. Mantenha o processo mesmo nas partidas de prejuízo."},
-    "avancado": {"risco": "Expectativa = acerto × ganho médio − erro × perda média. Afastar stop ou operar sem ele aumenta a cauda de perda e piora a expectativa mesmo com bom acerto.",
-                 "saida": "Saídas discricionárias antes do alvo reduzem o R médio por trade. Meça: quanto das suas saídas manuais teria chegado ao alvo?",
-                 "plano": "Consistência: as entradas precisam vir do mesmo gatilho para que o resultado mostre se a estratégia funciona. Entradas fora do gatilho misturam amostras.",
-                 "ok": "Execução consistente. O próximo passo é otimizar a eficiência: entrar mais perto do invalidante e dimensionar a posição pelo risco."},
-}
+LICAO = {"risco": "Stop é o cinto de segurança do trade: você define antes onde vai sair se errar. Assim, um erro nunca vira um desastre.",
+         "saida": "Plano é: onde entro, onde saio se errar (stop) e onde saio se acertar (alvo). Seguir o plano vale mais que adivinhar.",
+         "plano": "Escolha uma ideia (subir ou cair), espere o sinal e só então entre. Trocar de ideia no meio costuma sair caro.",
+         "ok": "Você seguiu o seu plano. Repetir esse processo é o que faz alguém ganhar com o tempo."}
 # desafio → onde treinar na Escola do Caçador (módulo e passo de onde começar)
 ESCOLA = {"ifr_extremo": ("grafico", "g_ind"), "fora_banda": ("grafico", "g_ind"), "macd_contra": ("grafico", "g_ind"), "contra_tendencia": ("grafico", "g_media"), "esticado": ("grafico", "g_media"), "colado_barreira": ("grafico", "g_sr"),
           "sem_volume": ("grafico", "g_ind"), "precipitada": ("grafico", "g_romp"),
@@ -468,22 +456,15 @@ _GRUPO = {"ifr_extremo": "plano", "fora_banda": "plano", "macd_contra": "plano",
 _PRIORIDADE = ["stop_afastado", "limite", "risco_alto", "sem_stop", "contra_plano", "precipitada", "contra_tendencia", "colado_barreira", "sem_volume", "esticado", "ifr_extremo", "fora_banda", "macd_contra", "motivo_nao_confere", "intuicao", "saida_antecipada", "rr_baixo", "oportunidade"]
 
 
-def nivel_por_partidas(n: int) -> str:
-    """Nível de explicação pelo número de partidas já analisadas pelo Mentor (sem consulta extra ao banco)."""
-    return "iniciante" if n < 5 else ("intermediario" if n < 30 else "avancado")
-
-
 # ------------------------------------------------------------------------------------------------------------------------------------
 # diagnóstico da partida
 # ------------------------------------------------------------------------------------------------------------------------------------
-def diagnosticar(trades: list[dict], rep: list[dict], est: dict | None, res: dict | None = None, nivel: str = "iniciante", ant: list[dict] | None = None,
+def diagnosticar(trades: list[dict], rep: list[dict], est: dict | None, res: dict | None = None, ant: list[dict] | None = None,
                 motivos: list[dict] | None = None) -> dict:
     """`ant`: velas de análise mostradas antes do replay (o gráfico desde o início da partida)."""
     est, res, ant = est or {}, res or {}, list(ant or [])
-    if nivel not in NIVEIS:
-        nivel = "iniciante"
     if not trades:
-        return {"v": 1, "nivel": nivel, "suficiente": False, "tags": ["sem_operacao"], "quadrante": None,
+        return {"v": 1, "suficiente": False, "tags": ["sem_operacao"], "quadrante": None,
                 "diagnostico": "Nenhuma operação foi executada nesta partida, então não há decisões de entrada e saída para analisar.",
                 "atencao": None, "bem": [], "diferente": [],
                 "licao": "Ficar de fora também é uma decisão válida quando o gráfico não mostra o seu sinal. Mas, para treinar, procure ao menos uma entrada que siga a sua estratégia.",
@@ -512,9 +493,9 @@ def diagnosticar(trades: list[dict], rep: list[dict], est: dict | None, res: dic
     if res.get("limite_atingido"):
         ach.append({"id": "limite", "neg": True, "op": None, "prova": "Você atingiu o limite de perda da partida e as novas entradas foram bloqueadas."})
     if not ach:
-        return {"v": 1, "nivel": nivel, "suficiente": False, "tags": ["sem_dados"], "quadrante": None,
+        return {"v": 1, "suficiente": False, "tags": ["sem_dados"], "quadrante": None,
                 "diagnostico": "Esta partida não tem dados suficientes para um diagnóstico confiável.", "atencao": None, "bem": [], "diferente": [],
-                "licao": LICAO[nivel]["saida"], "desafio": "Na próxima partida, entre com stop e alvo definidos para o Mentor conseguir avaliar a execução."}
+                "licao": LICAO["saida"], "desafio": "Na próxima partida, entre com stop e alvo definidos para o Mentor conseguir avaliar a execução."}
 
     negs = [a for a in ach if a["neg"]]
     poss = [a for a in ach if not a["neg"]]
@@ -553,8 +534,8 @@ def diagnosticar(trades: list[dict], rep: list[dict], est: dict | None, res: dic
         bem.append({"id": a["id"], "titulo": BOM[a["id"]], "texto": a["prova"]})
     diferente = [{"id": a["id"], "titulo": TXT[a["id"]]["titulo"], "texto": a["prova"]} for a in negs if a is not principal][:3]
     grupo = _GRUPO.get(principal["id"]) if principal else "ok"
-    return {"v": 1, "nivel": nivel, "suficiente": True, "quadrante": quad, "diagnostico": frase, "atencao": atencao, "bem": bem[:4], "diferente": diferente,
-            "licao": LICAO[nivel][grupo or "ok"], "licoes": {n: LICAO[n][grupo or "ok"] for n in NIVEIS}, "desafio": TXT[principal["id"]]["desafio"] if principal else "Na próxima partida, repita o processo: entrada com stop e alvo, sem afastar o stop.",
+    return {"v": 1, "suficiente": True, "quadrante": quad, "diagnostico": frase, "atencao": atencao, "bem": bem[:4], "diferente": diferente,
+            "licao": LICAO[grupo or "ok"], "desafio": TXT[principal["id"]]["desafio"] if principal else "Na próxima partida, repita o processo: entrada com stop e alvo, sem afastar o stop.",
             "tags": sorted({a["id"] for a in negs} | ({"boa_execucao"} if boa else set())),
             "leitura": leitura, "fora": _fora(rep, ant, trades), "tipo": est.get("tipo"),
             "escola": ({"modulo": ESCOLA[principal["id"]][0], "passo": ESCOLA[principal["id"]][1]} if principal and principal["id"] in ESCOLA else None), "notas": notas(trades, ach, leitura, bool(res.get("limite_atingido")))}

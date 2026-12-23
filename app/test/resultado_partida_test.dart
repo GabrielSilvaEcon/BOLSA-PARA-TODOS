@@ -209,8 +209,6 @@ void main() {
           'diferente': [{'titulo': 'Risco maior que o retorno', 'texto': 'Alvo a 1,00 e stop a 2,00.'}],
           'padroes': {'habitos': [{'texto': 'Apareceu em 3 das últimas 4 partidas.'}], 'evolucao': [{'texto': 'Você parou de afastar o stop.'}]},
           'licao': 'Stop é o cinto de segurança do trade.',
-          'nivel': 'iniciante',
-          'licoes': {'iniciante': 'Stop é o cinto de segurança do trade.', 'intermediario': 'Lição intermediária.', 'avancado': 'Lição avançada.'},
           'desafio': 'Na próxima partida, toda operação nasce com stop.',
           'notas': [{'nome': 'Momento da entrada', 'valor': 60}, {'nome': 'Gestão de risco', 'valor': 30}, {'nome': 'Disciplina', 'valor': 70}],
         },
@@ -227,13 +225,7 @@ void main() {
       expect(find.byKey(const Key('resultado_lucro')), findsNothing);      // o saldo aparece só no placar, junto com o do adversário
       await _mentor(t);
       await _ve(t, ['Você lucrou, mas a execução teve falhas.', 'Operação sem stop', 'Defina o stop junto.', 'LIÇÃO DO MENTOR', 'SEU DESAFIO', 'Na próxima partida, toda operação nasce com stop.']);
-      await t.ensureVisible(find.text('Avançado'));
-      await t.pump();
-      await t.tap(find.text('Avançado'));
-      await t.pump();
-      await t.ensureVisible(find.text('Lição avançada.'));
-      expect(find.text('Lição avançada.'), findsOneWidget);
-      expect(find.text('Stop é o cinto de segurança do trade.'), findsNothing);
+      expect(find.text('Stop é o cinto de segurança do trade.'), findsOneWidget);
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());
     });

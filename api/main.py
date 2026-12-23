@@ -1902,9 +1902,7 @@ def _mentor_fim(q: Quem, pid: str, res: dict | None) -> dict | None:
             banco.sis_estado_gravar(q.email, "mentor_hist", {"h": h})
     except Exception as e:
         banco.registrar_erro("api.mentor_hist", e)
-    nivel = MT.nivel_por_partidas(len(h))
-    out = {**m, "nivel": nivel,   # licoes: as três versões, o jogador escolhe o nível na tela
-           "licao": (m.get("licoes") or {}).get(nivel) or m.get("licao"), "padroes": {**MT.padroes(h), "numeros": MT.evolucao_numeros(h)}}
+    out = {**m, "padroes": {**MT.padroes(h), "numeros": MT.evolucao_numeros(h)}}
     if len(_MENTOR_CACHE) > 2000:
         _MENTOR_CACHE.clear()
     _MENTOR_CACHE[ch] = out

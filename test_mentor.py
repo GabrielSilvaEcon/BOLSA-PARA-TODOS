@@ -100,10 +100,9 @@ def test_historico_nao_duplica_a_mesma_partida_e_guarda_no_maximo_hist_max():
     assert len(h) == MT.HIST_MAX
 
 
-def test_licao_muda_com_o_nivel():
+def test_uma_licao_so_conforme_o_erro():
     d = MT.diagnosticar([op(afrouxou=1, stop=96.0)], velas([100, 99, 101]), EST, {})
-    assert len({d["licoes"][n] for n in MT.NIVEIS}) == 3
-    assert MT.nivel_por_partidas(0) == "iniciante" and MT.nivel_por_partidas(10) == "intermediario" and MT.nivel_por_partidas(50) == "avancado"
+    assert d["licao"] == MT.LICAO["risco"] and "nivel" not in d and "licoes" not in d
 
 
 def test_motor_registra_stop_afastado_na_operacao():

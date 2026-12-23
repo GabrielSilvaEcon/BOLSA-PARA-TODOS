@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
 import 'aprender.dart' show AreaTela;
@@ -7,8 +6,6 @@ import 'grafico_tela.dart' show rotaTelaCheia;
 import 'pecas_ouro.dart';
 import 'treino_grafico.dart' show rotaTreino;
 
-/// Nível de linguagem escolhido pelo jogador (vale para todas as partidas, guardado no aparelho). null = o sugerido pelo servidor.
-const mentorNiveis = {'iniciante': 'Iniciante', 'intermediario': 'Intermediário', 'avancado': 'Avançado'};
 const _nomesNotas = {'tendencia': 'Tendência', 'momento': 'Entrada', 'risco': 'Risco', 'disciplina': 'Disciplina'};
 
 /// Abre a tela do Mentor por cima do resultado da partida.
@@ -16,52 +13,25 @@ Future<void> abrirMentor(BuildContext context, Map dados, {Api? api}) =>
     Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(settings: const RouteSettings(name: rotaTelaCheia), builder: (_) => MentorTela(dados: dados, api: api)));
 
 /// Mentor: como o jogador se saiu na partida, montado no servidor (mentor.py) só com regras sobre o que ele fez. A tela só desenha: a frase,
-/// as notas, o ponto de atenção, a lição do nível e o desafio. AULA COMPLETA abre o Aprender em Trading; TREINAR ISSO, o Treino Gráfico.
-class MentorTela extends StatefulWidget {
+/// as notas, o ponto de atenção, a lição e o desafio. AULA COMPLETA abre o Aprender em Trading; TREINAR ISSO, o Treino Gráfico.
+class MentorTela extends StatelessWidget {
   const MentorTela({super.key, required this.dados, this.api});
   final Map dados;
 
   /// Sem ela, os dois botões não aparecem.
   final Api? api;
 
-  @override
-  State<MentorTela> createState() => _MentorTelaState();
-}
+  void _aula(BuildContext context) => Navigator.of(context, rootNavigator: true)
+      .push(MaterialPageRoute<void>(settings: const RouteSettings(name: rotaTelaCheia), builder: (_) => AreaTela(api: api!, area: 'trading', titulo: 'Trading')));
 
-class _MentorTelaState extends State<MentorTela> {
-  static const _chave = 'mentor_nivel';
-  static String? _escolhido; // lembrado entre telas sem reler o aparelho
-  Map get dados => widget.dados;
-
-  @override
-  void initState() {
-    super.initState();
-    if (_escolhido != null) return;
-    SharedPreferences.getInstance().then((p) {
-      final v = p.getString(_chave);
-      if (v != null && mentorNiveis.containsKey(v) && mounted) setState(() => _escolhido = v);
-    }).catchError((_) {});
-  }
-
-  String get _nivel => _escolhido ?? (mentorNiveis.containsKey('${dados['nivel']}') ? '${dados['nivel']}' : 'iniciante');
-
-  void _escolher(String n) {
-    setState(() => _escolhido = n);
-    SharedPreferences.getInstance().then((p) => p.setString(_chave, n)).catchError((_) => false);
-  }
-
-  void _aula() => Navigator.of(context, rootNavigator: true)
-      .push(MaterialPageRoute<void>(settings: const RouteSettings(name: rotaTelaCheia), builder: (_) => AreaTela(api: widget.api!, area: 'trading', titulo: 'Trading')));
-
-  void _treinar() => Navigator.of(context, rootNavigator: true).push(rotaTreino(widget.api!));
+  void _treinar(BuildContext context) => Navigator.of(context, rootNavigator: true).push(rotaTreino(api!));
 
   @override
   Widget build(BuildContext context) {
     final u = escalaArte(MediaQuery.sizeOf(context).width);
     final at = dados['atencao'], notas = [for (final n in (dados['notas'] is List ? dados['notas'] as List : const [])) if (n is Map) n];
-    final licao = '${(dados['licoes'] is Map ? (dados['licoes'] as Map)[_nivel] : null) ?? dados['licao'] ?? ''}', desafio = '${dados['desafio'] ?? ''}';
-    final niveis = mentorNiveis.keys.toList();
-    final vao = SizedBox(height: 44 * u);
+    final licao = '${dados['licao'] ?? ''}', desafio = '${dados['desafio'] ?? ''}';
+    final vao = SizedBox(height: 58 * u);
     return Scaffold(
       backgroundColor: fundoNoite,
       body: DecoratedBox(
@@ -82,25 +52,15 @@ class _MentorTelaState extends State<MentorTela> {
                       child: Column(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
                         SizedBox(height: 28 * u),
                         _fala(u),
-                        vao,
-                        AbasOuro(
-                            u: u,
-                            nomes: mentorNiveis.values.toList(),
-                            atual: niveis.indexOf(_nivel),
-                            alt: 109,
-                            tam: 48,
-                            folga: 7,
-                            chave: 'mentor_nivel',
-                            aoTocar: (i) => _escolher(niveis[i])),
                         if (notas.isNotEmpty) ...[SizedBox(height: 54 * u), _notas(notas, u)],
                         if (at is Map) ...[vao, _cartao(u, 'alerta', '${at['titulo']}', '${at['como']}', alerta: true)],
                         if (licao.isNotEmpty) ...[vao, _cartao(u, 'lampada', 'LIÇÃO DO MENTOR', licao)],
                         if (desafio.isNotEmpty) ...[vao, _cartao(u, 'bandeira', 'SEU DESAFIO', desafio, luz: true)],
-                        if (widget.api != null) ...[
+                        if (api != null) ...[
                           SizedBox(height: 60 * u),
                           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                            BotaoOuro('AULA COMPLETA', key: const Key('mentor_aula'), u: u, larg: 634, alt: 144, tam: 58, azul: true, aoTocar: _aula),
-                            BotaoOuro('TREINAR ISSO', key: const Key('mentor_treinar'), u: u, larg: 634, alt: 144, tam: 58, aoTocar: _treinar),
+                            BotaoOuro('AULA COMPLETA', key: const Key('mentor_aula'), u: u, larg: 634, alt: 144, tam: 58, azul: true, aoTocar: () => _aula(context)),
+                            BotaoOuro('TREINAR ISSO', key: const Key('mentor_treinar'), u: u, larg: 634, alt: 144, tam: 58, aoTocar: () => _treinar(context)),
                           ]),
                         ],
                         SizedBox(height: 50 * u + MediaQuery.paddingOf(context).bottom),
