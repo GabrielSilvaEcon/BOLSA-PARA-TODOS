@@ -65,7 +65,7 @@ void main() {
   testWidgets('mostra a liga, os troféus, onde o jogador está, o que falta e o prêmio para resgatar', (t) async {
     var jogou = false;
     await _mostra(t, _t(1150, pegos: {for (var m = 100; m <= 1000; m += 100) m}), jogar: () => jogou = true);
-    expect(find.text('LIGA PEIXE-ESPADA'), findsOneWidget);
+    expect(t.widget<Text>(find.byKey(const Key('liga_nome'))).data, 'LIGA PEIXE-ESPADA');
     expect(find.text('9D 4H'), findsOneWidget);
     expect(find.text('1.150'), findsNWidgets(2)); // na barra e no marcador
     expect(find.text('FALTAM 50', findRichText: true), findsOneWidget);
@@ -75,6 +75,26 @@ void main() {
     expect(t.getCenter(find.byKey(const Key('liga_marco_1200'))).dy < t.getCenter(find.byKey(const Key('liga_marco_1100'))).dy, isTrue); // sobe
     await t.tap(find.byKey(const Key('liga_jogar')));
     expect(jogou, isTrue);
+  });
+
+  testWidgets('cada liga começa na arena dela, muito maior que um prêmio, e o rosto não cobre nada', (t) async {
+    Rect r(String k) => t.getRect(find.byKey(Key(k)));
+    // antes de entrar: o cadeado, o visual que vem de prêmio e o rosto logo abaixo da placa
+    await _mostra(t, _t(320, pegos: {100, 200}));
+    expect(find.byKey(const Key('liga_visual_400')), findsOneWidget);
+    expect(find.byKey(const Key('liga_mundo_1')), findsOneWidget);
+    expect(r('liga_arena_1').width, greaterThan(r('liga_resgatar_300').width * 3));
+    expect(r('liga_voce').top, greaterThan(r('liga_marco_400').bottom));
+    expect(r('liga_voce').bottom, lessThan(r('liga_marco_300').top));
+    // acabou de entrar: o visual vira botão e o rosto fica entre a arena e o primeiro prêmio
+    await _mostra(t, _t(420, pegos: {100, 200, 300}));
+    expect(find.byKey(const Key('liga_visual_400')), findsNothing);
+    expect(find.byKey(const Key('liga_resgatar_400')), findsOneWidget);
+    expect(r('liga_marco_500').bottom, lessThan(r('liga_voce').top));
+    // dentro da liga, entre dois prêmios
+    await _mostra(t, _t(650));
+    expect(r('liga_marco_700').bottom, lessThan(r('liga_voce').top));
+    expect(r('liga_voce').bottom, lessThan(r('liga_marco_600').top));
   });
 
   testWidgets('resgatar T\$: pede ao servidor, mostra o prêmio na Carteira e marca como pego', (t) async {
@@ -141,7 +161,8 @@ void main() {
 
   testWidgets('servidor antigo (sem o caminho): abre sem quebrar', (t) async {
     await _mostra(t, _t(150, antigo: true));
-    expect(find.text('LIGA SARDINHA'), findsOneWidget);
+    expect(t.widget<Text>(find.byKey(const Key('liga_nome'))).data, 'LIGA SARDINHA');
+    expect(find.byKey(const Key('liga_arena_0')), findsOneWidget);
     expect(find.text('RESGATAR'), findsNothing);
   });
 }
