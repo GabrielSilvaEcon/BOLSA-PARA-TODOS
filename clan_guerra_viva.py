@@ -326,9 +326,12 @@ def apurar(gid: str | None = None, agora: datetime | None = None) -> dict | None
     with B._wg().trava(f"__gv__:{gid}", espera=15.0):
         r = banco.cfg_ler("gv:" + gid)
         if not r:
-            tab = _tabela(gid, _fechos(j, cfg), cfg)
+            fechos = _fechos(j, cfg)
+            tab = _tabela(gid, fechos, cfg)
             qual = [x for x in tab if x["qualificado"]]
-            r = {"guerra": gid, "inicio": _iso(j["inicio"]), "fim": _iso(j["fim"]), "apurada_em": _iso(agora), "ativo": ativo_da(gid, cfg), "clas": tab,
+            for x in tab:
+                x["pontos"] = (int(cfg["pontos_vencedor"]) if x is qual[0] else int(cfg["pontos_participante"])) if x["qualificado"] else 0
+            r = {"guerra": gid, "inicio": _iso(j["inicio"]), "fim": _iso(j["fim"]), "apurada_em": _iso(agora), "ativo": ativo_da(gid, cfg), "fechos": fechos, "clas": tab,
                  "vencedor": qual[0]["clan_id"] if qual else None, "premio": int(cfg["premio"]), "pago": False, "pontos_ok": False}
             banco.cfg_gravar("gv:" + gid, r)
         if r["vencedor"] and not r["pago"]:
@@ -338,7 +341,7 @@ def apurar(gid: str | None = None, agora: datetime | None = None) -> dict | None
         if not r["pontos_ok"]:
             for x in r["clas"]:
                 if x["qualificado"]:
-                    S.creditar_pontos_guerra(x["clan_id"], int(cfg["pontos_vencedor"] if x["clan_id"] == r["vencedor"] else cfg["pontos_participante"]))
+                    S.creditar_pontos_guerra(x["clan_id"], int(x.get("pontos") or 0))
             r["pontos_ok"] = True
             banco.cfg_gravar("gv:" + gid, r)
     return r
@@ -384,30 +387,33 @@ def estado(clan_id: str, email: str, agora: datetime | None = None) -> dict:
     except B.ErroCla:
         precos = None
     out["precos"] = precos
+    valem = precos if ao_vivo else (res or {}).get("fechos")                  # depois do fim, os retornos são os do preço de fechamento
     c = _ler(email, j["id"])
     if c and c["clan"] != clan_id:
         c = None
     base = c or _vazia(j["id"], clan_id, cfg)
-    eu = {"caixa": int(base["caixa"]), "ops": int(base["ops"]), "jogando": bool(c), "posicoes": [], "fechadas": base["fechadas"][-20:], "patrimonio": int(base["caixa"]), "retorno_pct": 0.0}
-    if precos:
+    eu = {"caixa": int(base["caixa"]), "ops": int(base["ops"]), "jogando": bool(c), "posicoes": [], "fechadas": base["fechadas"][-20:], "patrimonio": int(base["caixa"]), "retorno_pct": 0.0, "premio": 0}
+    if valem:
         for p in base["pos"]:
-            px = precos.get(p["moeda"], p["preco"])
+            px = valem.get(p["moeda"], p["preco"])
             lucro = pnl_de(p, px)
             eu["posicoes"].append({**p, "preco_atual": px, "pnl": lucro, "pnl_pct": round(lucro / int(p["valor"]) * 100, 2)})
-        eu["patrimonio"] = patrimonio(base, precos)
-        eu["retorno_pct"] = retorno_pct(base, precos, cfg)
+        eu["patrimonio"] = patrimonio(base, valem)
+        eu["retorno_pct"] = retorno_pct(base, valem, cfg)
     elif base["pos"]:
         eu["posicoes"] = [{**p, "preco_atual": p["preco"], "pnl": 0, "pnl_pct": 0.0} for p in base["pos"]]
+    if c and res and res.get("pago") and res.get("vencedor") == clan_id:      # o que de fato entrou na Carteira deste jogador
+        cr = banco._selecionar("wg_creditos", {"chave": f"gv:{j['id']}:{email}"}, ["valor"], limite=1)
+        eu["premio"] = round(float(cr[0]["valor"]) * 100) if cr else 0
     out["eu"] = eu
-    if ao_vivo and precos:
-        out["ranking"] = tabela_ao_vivo(j["id"], cfg)[:20]
-    elif res:
-        out["ranking"] = res["clas"][:20]
-    mine = next((x for x in out["ranking"] if x["clan_id"] == clan_id), None)
+    tab = tabela_ao_vivo(j["id"], cfg) if ao_vivo and precos else (res or {}).get("clas", [])
+    mine = next((x for x in tab if x["clan_id"] == clan_id), None)
+    out["ranking"] = tab[:20] + ([mine] if mine and mine["posicao"] > 20 else [])
     cl = S.cla(clan_id) or {}
-    out["meu_cla"] = {"clan_id": clan_id, "nome": cl.get("nome"), "sigla": cl.get("sigla"), "posicao": mine["posicao"] if mine else None,
+    out["meu_cla"] = {"clan_id": clan_id, "nome": cl.get("nome"), "sigla": cl.get("sigla"), "brasao": cl.get("brasao"), "posicao": mine["posicao"] if mine else None,
                       "pontuacao": mine["pontuacao"] if mine else 0.0, "jogadores": mine["jogadores"] if mine else 0,
-                      "qualificado": bool(mine and mine["qualificado"]), "membros": _membros(clan_id, j["id"], precos, cfg) if precos else []}
+                      "qualificado": bool(mine and mine["qualificado"]), "pontos": int((mine or {}).get("pontos") or 0),
+                      "membros": _membros(clan_id, j["id"], valem, cfg) if valem else []}
     return out
 
 

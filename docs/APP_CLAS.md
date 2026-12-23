@@ -56,3 +56,7 @@ Cálculo de rendimento, divisão 90/10, rateio de dividendos, limites de depósi
 * **Gráfico de guerra**: durante a partida e depois dela o ativo e o período aparecem como "Ativo oculto / Revelado quando a guerra terminar" até o encerramento oficial da guerra.
 
 Guerra: cada guerra tem um ativo só, sorteado pelo servidor quando ela começa e igual para todos (`ativo_da` em `clan_guerra_viva.py`).
+
+Telas da guerra: `cla_guerra_viva.dart` é a aba (no ar: relógio, prêmio, ativo, placar e ENTRAR NA GUERRA; encerrada: pódio, ganhos, destaques e contagem da próxima),
+`cla_guerra_jogar.dart` é operar em tela cheia, `cla_guerra_placar.dart` é o placar (aba, troféu e "VER PLACAR COMPLETO") e `cla_guerra_dados.dart` faz as consultas.
+Depois do fim, `GET /clas/{id}/guerra-viva` devolve os retornos no preço de fechamento (`resultado.fechos`), `eu.premio` (o que entrou na Carteira) e `meu_cla.pontos`.

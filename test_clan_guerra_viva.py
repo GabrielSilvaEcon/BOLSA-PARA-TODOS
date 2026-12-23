@@ -241,6 +241,31 @@ def test_tela_traz_o_que_o_app_le(db):
     assert ap["guerra"]["estado"] == "encerrada" and ap["resultado"]["guerra"] == "gv20260307"
 
 
+def test_depois_do_fim_a_tela_traz_o_retorno_final_o_premio_recebido_e_os_pontos(db, precos):
+    a, b = dois_clas()
+    GV.abrir(a, "u00@x", "BTC", "compra", 500_000, "k-fim-00001", SAB)
+    GV.abrir(a, "u01@x", "BTC", "compra", 100_000, "k-fim-00002", SAB)
+    GV.abrir(b, "u10@x", "BTC", "venda", 500_000, "k-fim-00003", SAB)
+    precos["BTC"] = 110_000.0                                                # +10% no fechamento
+    GV.apurar(None, APOS)
+    precos["BTC"] = 50_000.0                                                 # o preço de depois não muda mais nada
+    e = GV.estado(a, "u00@x", APOS + timedelta(hours=9))
+    assert e["precos"] is None and e["eu"]["retorno_pct"] == pytest.approx(4.95, abs=0.01) and e["eu"]["premio"] == 250_000
+    assert [(m["email"], m["retorno_pct"]) for m in e["meu_cla"]["membros"]] == [("u00@x", 4.95), ("u01@x", 0.99)]
+    assert e["meu_cla"]["pontos"] == 30 and e["meu_cla"]["posicao"] == 1
+    assert GV.estado(a, "u02@x", APOS)["eu"]["premio"] == 0                  # do clã vencedor, mas não operou
+    p = GV.estado(b, "u10@x", APOS)
+    assert p["eu"]["premio"] == 0 and p["eu"]["retorno_pct"] < 0 and p["meu_cla"]["pontos"] == 10 and p["meu_cla"]["posicao"] == 2
+
+
+def test_cla_fora_dos_vinte_primeiros_ve_a_propria_colocacao(db, monkeypatch):
+    a, _ = dois_clas()
+    linha = {"nome": "X", "sigla": "X", "brasao": "", "jogadores": 1, "qualificado": True, "pontuacao": 1.0}
+    monkeypatch.setattr(GV, "tabela_ao_vivo", lambda gid, cfg: [{**linha, "clan_id": f"z{i}", "posicao": i} for i in range(1, 31)] + [{**linha, "clan_id": a, "posicao": 31}])
+    e = GV.estado(a, "u00@x", DOM)
+    assert [x["posicao"] for x in e["ranking"]] == [*range(1, 21), 31] and e["meu_cla"]["posicao"] == 31
+
+
 # ------------------------------------------------------------------ API
 def test_rotas_da_api(db, monkeypatch):
     from test_clan_api import como

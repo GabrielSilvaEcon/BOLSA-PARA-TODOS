@@ -79,12 +79,28 @@ class FotoMembro extends StatelessWidget {
       );
 }
 
-/// Topo: voltar, título e o botão da direita.
+/// Etiqueta vermelha ao lado do título, na mesma escala dele.
+class EtiquetaAoVivo extends StatelessWidget {
+  const EtiquetaAoVivo({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final u = escalaCla(MediaQuery.sizeOf(context).width);
+    return Container(
+      width: 149 * u,
+      height: 52 * u,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(11 * u), color: const Color(0xFFD53C39)),
+      child: Text('AO VIVO', maxLines: 1, textScaler: TextScaler.noScaling, style: rubik(30 * u, p: FontWeight.w500)),
+    );
+  }
+}
+
+/// Topo: voltar, título (com [etiqueta] ao lado e [sob] embaixo, se houver) e o botão da direita.
 class TopoCla extends StatelessWidget {
-  const TopoCla({super.key, required this.u, required this.titulo, this.direita});
+  const TopoCla({super.key, required this.u, required this.titulo, this.direita, this.etiqueta, this.sob});
   final double u;
   final String titulo;
-  final Widget? direita;
+  final Widget? direita, etiqueta, sob;
   @override
   Widget build(BuildContext context) => DecoratedBox(
         decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF142A41), Color(0xFF1E425F)])),
@@ -92,27 +108,28 @@ class TopoCla extends StatelessWidget {
           bottom: false,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             SizedBox(
-              height: 172 * u,
+              height: (sob == null ? 172 : 162) * u,
               width: 1189 * u,
-              child: Padding(padding: EdgeInsets.only(top: 13 * u), child: Stack(alignment: Alignment.center, children: [
+              child: Padding(padding: EdgeInsets.only(top: sob == null ? 13 * u : 0), child: Stack(alignment: Alignment.center, children: [
                 Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.only(left: 56 * u), child: RedondoCla(key: const Key('cla_voltar'), u: u, icone: Icons.chevron_left_rounded, tam: 98, rotulo: 'Voltar', aoTocar: () => Navigator.of(context).maybePop()))),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 190 * u),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: Stack(children: [
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [Stack(children: [
                       ExcludeSemantics(child: Text(titulo, maxLines: 1, textScaler: TextScaler.noScaling, style: _lilita(82 * u, Colors.white, traco: _contorno(11 * u, const Color(0xFF3B2711)), sombra: [Shadow(color: const Color(0x99040A14), blurRadius: 8 * u, offset: Offset(0, 5 * u))]))),
                       ShaderMask(
                         blendMode: BlendMode.srcIn,
                         shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [.2, .85], colors: [Color(0xFFF3D183), Color(0xFFCE9F4C)]).createShader(r),
                         child: Text(titulo, maxLines: 1, textScaler: TextScaler.noScaling, style: _lilita(82 * u, Colors.white)),
                       ),
-                    ]),
+                    ]), if (etiqueta != null) ...[SizedBox(width: 26 * u), etiqueta!]]),
                   ),
                 ),
                 if (direita != null) Align(alignment: Alignment.centerRight, child: Padding(padding: EdgeInsets.only(right: 56 * u), child: direita)),
               ])),
             ),
+            if (sob != null) SizedBox(height: 63 * u, child: Transform.translate(offset: Offset(0, -31 * u), child: OverflowBox(maxHeight: 94 * u, alignment: Alignment.topCenter, child: sob))),
             Container(height: 3 * u, color: const Color(0xFF365873)),
             Container(height: 5 * u, color: const Color(0xFF14293D)),
             LinhaCla(alt: 12 * u),

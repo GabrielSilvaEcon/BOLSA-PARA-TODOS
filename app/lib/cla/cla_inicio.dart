@@ -218,7 +218,7 @@ class _ClaInicioState extends State<ClaInicio> {
                     ),
                   ),
                 ),
-                if (_aba == 1) ClaGuerraViva(api: _c, clanId: id, eu: eu, fotos: _porEmail(cla, 'avatar_img')),
+                if (_aba == 1) ClaGuerraViva(api: _c, clanId: id, eu: eu, fotos: _porEmail(cla, 'avatar_img'), aoMudar: (v) => v == _aoVivo || !mounted ? null : setState(() => _aoVivo = v)),
                 if (_aba == 2) ClaMembros(api: _c, cla: cla, eu: eu, aoMudar: () => _carregar(forcar: true)),
               ]),
             ),
