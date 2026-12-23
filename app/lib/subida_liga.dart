@@ -12,8 +12,8 @@ import 'som.dart';
 const _ids = ['bronze', 'prata', 'ouro', 'platina', 'diamante', 'lenda'];
 const _luz = {'bronze': Color(0xFFFF8A3D), 'prata': Color(0xFF7DB8FF), 'ouro': Color(0xFFFFC83D), 'platina': Color(0xFF52E3D0), 'diamante': Color(0xFF5CC8FF), 'lenda': Color(0xFFC46BFF)};
 
-/// O mundo da liga. Sardinha e Atum ainda usam a arte antiga.
-String _fundo(String l) => 'assets/liga/${l == 'bronze' || l == 'prata' ? 'fundo' : 'mundo'}_$l.webp';
+/// O mundo da liga. O Atum ainda usa a arte antiga.
+String _fundo(String l) => 'assets/liga/${l == 'prata' ? 'fundo' : 'mundo'}_$l.webp';
 
 /// A linha verde do gráfico no caminho da liga e na subida: a mesma cor nos dois lugares.
 const verdeAlta = Color(0xFF19E07A);
