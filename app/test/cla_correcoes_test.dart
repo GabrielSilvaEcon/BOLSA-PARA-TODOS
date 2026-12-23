@@ -56,14 +56,6 @@ void main() {
       expect(find.text('Salvar alterações'), findsOneWidget);
     });
 
-    testWidgets('perfil: botão Editar só para o líder', (t) async {
-      for (final (cargo, esperado) in [('lider', 1), ('oficial', 0), ('membro', 0)]) {
-        final api = ApiFalsa({'GET /clas/c1': (_) => detalheCla(cargo: cargo), 'GET /clas/c1/historico': (_) => {'itens': []}});
-        await montar(t, ClaPerfil(api: api, clanId: 'c1', cla: ClaApi(api)));
-        await t.pump(const Duration(milliseconds: 200));
-        expect(find.byTooltip('Editar clã'), findsNWidgets(esperado), reason: cargo);
-      }
-    });
   });
 
   group('navegação entre as telas', () {
@@ -82,8 +74,6 @@ void main() {
         'GET /clas/ranking/temporada': (_) => {'temporada': '2026-03', 'itens': []},
         'GET /clas/c1/solicitacoes': (_) => {'itens': []},
         'GET /clas/c1/moderacao': (_) => {'itens': []},
-        'GET /clas/c1/votacoes': (_) => {'itens': []},
-        'GET /clas/c1/sucessao': (_) => {'aberta': null},
         'GET /clas': (_) => {'itens': [], 'tem_mais': false},
       });
       await montar(t, ClaInicio(api: api), tela: const Size(390, 1300));
@@ -100,13 +90,13 @@ void main() {
       }
 
       // as abas trocam o conteúdo na própria tela
-      for (final (aba, tipo) in [('membros', ClaPerfil), ('guerra', ClaGuerraViva), ('papo', ClaChat)]) {
+      for (final (aba, tipo) in [('membros', ClaMembros), ('guerra', ClaGuerraViva), ('papo', ClaChat)]) {
         await t.tap(find.byKey(Key('cla_aba_$aba')));
         await t.pump(const Duration(milliseconds: 300));
         expect(find.byType(tipo), findsOneWidget, reason: aba);
       }
       // menu ⚙ do líder
-      for (final (item, titulo) in [('Votações', 'Votações e liderança'), ('Recrutamento', 'Recrutamento'), ('Moderação', 'Moderação'), ('Editar clã', 'Editar clã'), ('Aviso para o clã', 'Aviso para o clã')]) {
+      for (final (item, titulo) in [('Recrutamento', 'Recrutamento'), ('Moderação', 'Moderação'), ('Editar clã', 'Editar clã'), ('Aviso para o clã', 'Aviso para o clã')]) {
         await t.tap(find.byTooltip('Gestão do clã'));
         await t.pumpAndSettle(const Duration(milliseconds: 100));
         await t.tap(find.text(item));

@@ -1,9 +1,10 @@
-"""Clãs · serviço (criação, entrada, cargos, convites, solicitações, liderança, saída, expulsão por votação, ranking, histórico, presença).
+"""Clãs · serviço (criação, entrada, cargos, convites, solicitações, liderança, saída, expulsão, ranking, histórico, presença).
 
 REGRAS-CHAVE (todas aplicadas no servidor; o app só mostra)
 · Entrada = vaga reservada (contador com compare-and-set) → membro ativo. Falha em qualquer ponto devolve a vaga e `reparar_orfaos()` conserta quedas no meio.
   Não existe depósito: entrar em um clã não move T$ (a única cobrança é a taxa de criação).
-· O líder NÃO tem função alguma que mexa em saldo de outro membro, confisque T$ ou apague o clã com gente dentro. Expulsão só por votação.
+· O líder NÃO tem função alguma que mexa em saldo de outro membro, confisque T$ ou apague o clã com gente dentro. Quem promove, rebaixa e expulsa é só o líder, na hora (não há votação).
+· Cargos (chave no banco → nome no jogo): lider → Líder, oficial → Gestor, veterano → Olheiro, membro → Membro. O expulso só volta com convite ou pedido aceito.
 · Limites e custos em `config_sistema` (chave `clan_regras`): nada fixo no código.
 """
 from __future__ import annotations
@@ -25,9 +26,6 @@ CONFIG_PADRAO = {
     "nome_min": 3, "nome_max": 24, "lema_max": 60, "descricao_max": 300,
     "palavras_bloqueadas": [],
     "convite_dias": 7,
-    "voto_dias_minimos": 7,             # antiguidade para votar
-    "quorum_pct": 50, "aprovacao_pct": 66.67,
-    "defesa_horas": 24, "votacao_horas": 48, "revotar_dias": 30,
     "online_segundos": 300, "batimento_segundos": 60,
     "pontos_por_nivel": [0, 100, 300, 700, 1500, 3000, 6000, 10000],      # progressão PERMANENTE por pontos de guerra (separada do ranking competitivo)
     "orfao_minutos": 10,
@@ -38,13 +36,14 @@ PERMISSOES = {                          # ação → cargos que podem
     "decidir_solicitacao": ("lider", "oficial"),
     "promover": ("lider",),
     "rebaixar": ("lider",),
-    "abrir_expulsao": ("lider", "oficial"),
+    "expulsar": ("lider",),
     "editar_cla": ("lider",),
     "transferir_lideranca": ("lider",),
     "moderar": ("lider", "oficial"),
 }
 
 
+MOTIVO_EXPULSO = "expulso pelo líder"
 ErroCla = R.ErroCla                # a API devolve 400 com a mensagem
 
 
@@ -205,6 +204,12 @@ def _concluir_criacao(c: dict, email: str, chave: str, agora: datetime) -> dict:
 
 
 # ------------------------------------------------------------------ entrada (convites, solicitações, depósito)
+def _expulso_de(ids: list[str], email: str) -> set[str]:
+    """Destes clãs, de quais o jogador foi expulso (e não voltou)."""
+    linhas = banco._selecionar("clan_members", {"email": email, "clan_id": ("in", ids), "ativo": 0}, ["clan_id", "motivo_saida"], limite=200)
+    return {m["clan_id"] for m in linhas if m["motivo_saida"] == MOTIVO_EXPULSO}
+
+
 def _pode_entrar(c: dict, email: str, agora: datetime) -> str:
     """Devolve a origem da permissão ('publico', 'convite', 'solicitacao') ou levanta ErroCla."""
     regras = banco._de_js(c["regras"]) if c.get("regras") is not None else {}
@@ -214,6 +219,8 @@ def _pode_entrar(c: dict, email: str, agora: datetime) -> str:
     sol = banco._selecionar("clan_join_requests", {"clan_id": c["id"], "email": email, "estado": "aceito"}, ["id"], limite=1)
     if sol:
         return "solicitacao"
+    if _expulso_de([c["id"]], email):
+        raise ErroCla("Você foi expulso deste clã. Para voltar, peça para entrar ou espere um convite.")
     if c["publico"] and not regras.get("aprovacao_manual"):
         return "publico"
     raise ErroCla("Este clã só aceita quem foi convidado ou teve a solicitação aprovada.")
@@ -370,13 +377,13 @@ def editar(clan_id: str, autor: str, campos: dict, agora: datetime | None = None
 
 
 # ------------------------------------------------------------------ saída
-def _encerrar_membro(clan_id: str, email: str, motivo: str, chave_resgate: str, agora: datetime, expulsao: bool = False) -> dict:
-    """Membro inativo → vaga devolvida. Idempotente."""
-    pago = 0
-    if banco._atualizar_n("clan_members", {"clan_id": clan_id, "email": email, "ativo": 1}, {"ativo": 0, "saida_em": _iso(agora), "motivo_saida": motivo}):
-        _ajustar_membros(clan_id, -1)
-        _historico(clan_id, email, "expulso" if expulsao else "saiu", {"motivo": motivo, "devolvido": pago}, agora)
-    return {"devolvido": pago}
+def _encerrar_membro(clan_id: str, m: dict, motivo: str, agora: datetime, tipo: str = "saiu", detalhe: dict | None = None) -> bool:
+    """Membro inativo → vaga devolvida. Só vale se ele ainda é membro e com o MESMO cargo lido (quem acabou de virar líder não sai por aqui)."""
+    if not banco._atualizar_n("clan_members", {"clan_id": clan_id, "email": m["email"], "ativo": 1, "cargo": m["cargo"]}, {"ativo": 0, "saida_em": _iso(agora), "motivo_saida": motivo}):
+        return False
+    _ajustar_membros(clan_id, -1)
+    _historico(clan_id, m["email"], tipo, {"motivo": motivo, **(detalhe or {})}, agora)
+    return True
 
 
 def sair(clan_id: str, email: str, agora: datetime | None = None) -> dict:
@@ -388,117 +395,32 @@ def sair(clan_id: str, email: str, agora: datetime | None = None) -> dict:
         outros = [x for x in banco._selecionar("clan_members", {"clan_id": clan_id, "ativo": 1}, ["email"], limite=50) if x["email"] != email]
         if outros:
             raise ErroCla("Antes de sair, transfira a liderança para outro membro.")
-    r = _encerrar_membro(clan_id, email, "saída voluntária", f"saida:{clan_id}:{email}:{m['entrada_em']}", agora)
+    if not _encerrar_membro(clan_id, m, "saída voluntária", agora):
+        raise ErroCla("Seu cargo mudou enquanto você saía; confira e tente de novo.")
     if m["cargo"] == "lider":                                                # último membro: o clã é encerrado (não havia mais ninguém a quem dar conta)
         banco._atualizar("clan_clans", {"id": clan_id}, {"estado": "dissolvido", "atualizado": _iso(agora)})
         _historico(clan_id, email, "dissolvido", {}, agora)
-    return r
+    return {"ok": True}
 
 
-# ------------------------------------------------------------------ expulsão por votação
-def _elegiveis(clan_id: str, alvo: str, agora: datetime, cfg: dict) -> list[str]:
-    corte = _iso(agora - timedelta(days=cfg["voto_dias_minimos"]))
-    return sorted(m["email"] for m in banco._selecionar("clan_members", {"clan_id": clan_id, "ativo": 1}, ["email", "entrada_em"], limite=50)
-                  if m["email"] != alvo and m["entrada_em"] <= corte)
-
-
-def abrir_expulsao(clan_id: str, autor: str, alvo: str, motivo: str, agora: datetime | None = None) -> dict:
-    agora, cfg = _agora(agora), config()
-    _cla_ativo(clan_id)
-    _exigir(clan_id, autor, "abrir_expulsao")
+def expulsar(clan_id: str, autor: str, alvo: str, agora: datetime | None = None) -> dict:
+    """O líder tira o membro na hora. O expulso é avisado e só volta com convite ou pedido aceito (o "aceito" antigo deixa de valer)."""
+    agora = _agora(agora)
+    c = _cla_ativo(clan_id)
+    _exigir(clan_id, autor, "expulsar")
     m = membro(clan_id, alvo)
     if not m or alvo == autor or m["cargo"] == "lider":
-        raise ErroCla("Não é possível abrir expulsão contra esse membro.")
-    motivo = str(motivo or "").strip()
-    if len(motivo) < 10:
-        raise ErroCla("Descreva o motivo (mínimo de 10 caracteres): ele fica registrado.")
-    mn = norm(motivo)
-    desde = _iso(agora - timedelta(days=cfg["revotar_dias"]))
-    if banco._selecionar("clan_expulsion_votes", {"clan_id": clan_id, "alvo_email": alvo, "motivo_norm": mn, "criado_em": ("gte", desde)}, ["id"], limite=1):
-        raise ErroCla(f"Já houve votação por esse motivo nos últimos {cfg['revotar_dias']} dias.")
-    el = _elegiveis(clan_id, alvo, agora, cfg)
-    if len(el) < 2:
-        raise ErroCla("Não há membros elegíveis suficientes para votar.")
-    defesa = agora + timedelta(hours=cfg["defesa_horas"])
-    vid = uuid.uuid4().hex
+        raise ErroCla("Não é possível expulsar esse membro.")
+    for antigo in ("aceito", "pendente"):
+        banco._atualizar_n("clan_join_requests", {"clan_id": clan_id, "email": alvo, "estado": antigo}, {"estado": "cancelado"})
+    if not _encerrar_membro(clan_id, m, MOTIVO_EXPULSO, agora, "expulso", {"por": autor}):
+        raise ErroCla("Esse membro já saiu ou mudou de cargo; confira e tente de novo.")
     try:
-        banco._inserir("clan_expulsion_votes", {"id": vid, "clan_id": clan_id, "alvo_email": alvo, "aberta_por": autor, "motivo": motivo[:300], "motivo_norm": mn[:300],
-                                                "estado": "defesa", "defesa_ate": _iso(defesa), "encerra_em": _iso(defesa + timedelta(hours=cfg["votacao_horas"])),
-                                                "elegiveis": len(el), "criado_em": _iso(agora)})
-    except banco.Duplicado:
-        raise ErroCla("Já existe uma votação aberta contra esse membro.")
-    _historico(clan_id, alvo, "expulsao_aberta", {"votacao": vid, "por": autor, "motivo": motivo[:300]}, agora)
-    return {"votacao_id": vid, "defesa_ate": _iso(defesa)}
-
-
-def _votacao(vid: str, clan_id: str) -> dict:
-    r = banco._selecionar("clan_expulsion_votes", {"id": vid, "clan_id": clan_id}, None, limite=1)
-    if not r:
-        raise ErroCla("Votação não encontrada.")
-    return r[0]
-
-
-def defender(clan_id: str, email: str, vid: str, texto: str, agora: datetime | None = None) -> dict:
-    agora = _agora(agora)
-    v = _votacao(vid, clan_id)
-    if v["alvo_email"] != email or v["estado"] != "defesa" or _iso(agora) >= v["defesa_ate"]:
-        raise ErroCla("A defesa só pode ser enviada pelo acusado, durante o prazo.")
-    banco._atualizar_n("clan_expulsion_votes", {"id": vid}, {"defesa_texto": str(texto)[:500]})
+        banco.sis_notif_inserir(alvo, {"dedup": f"cla-expulso:{clan_id}:{_iso(agora)}", "categoria": "sistema", "importancia": "alta", "titulo": "Você saiu do clã",
+                                       "texto": f"O líder tirou você do clã {c['nome']}. Você já pode entrar em outro.", "origem": "cla", "pagina": "cla", "dados": {"clan_id": clan_id}})
+    except Exception as e:
+        banco.registrar_erro("clan_servico.expulsar", e)
     return {"ok": True}
-
-
-def votar(clan_id: str, email: str, vid: str, voto: str, agora: datetime | None = None) -> dict:
-    agora, cfg = _agora(agora), config()
-    if voto not in ("sim", "nao"):
-        raise ErroCla("Voto inválido.")
-    v = _votacao(vid, clan_id)
-    if v["estado"] in ("aprovada", "rejeitada", "sem_quorum", "cancelada"):
-        raise ErroCla("Esta votação já foi encerrada.")
-    if _iso(agora) < v["defesa_ate"]:
-        raise ErroCla("A votação só abre depois do prazo de defesa do acusado.")
-    if _iso(agora) >= v["encerra_em"]:
-        raise ErroCla("O prazo desta votação acabou.")
-    if email not in _elegiveis(clan_id, v["alvo_email"], datetime.fromisoformat(v["criado_em"].replace("Z", "+00:00")), cfg):
-        raise ErroCla("Você não pode votar: é preciso ter pelo menos 7 dias no clã na abertura da votação (e o acusado não vota).")
-    if v["estado"] == "defesa":
-        banco._atualizar_n("clan_expulsion_votes", {"id": vid, "estado": "defesa"}, {"estado": "votando"})
-    try:
-        banco._inserir("clan_expulsion_ballots", {"id": f"{vid}|{email}", "votacao_id": vid, "email": email, "voto": voto, "criado_em": _iso(agora)})
-    except banco.Duplicado:
-        raise ErroCla("Você já votou.")
-    return {"ok": True}
-
-
-def apurar(clan_id: str, vid: str, agora: datetime | None = None, forcar: bool = False) -> dict:
-    """Encerra a votação (prazo vencido ou todos votaram). Quórum: ≥50% dos elegíveis votaram; aprovação: ≥2/3 dos votos válidos. Aprovada → expulsão com resgate integral."""
-    agora, cfg = _agora(agora), config()
-    v = _votacao(vid, clan_id)
-    if v["estado"] in ("aprovada", "rejeitada", "sem_quorum", "cancelada"):
-        return {"estado": v["estado"], "ja_encerrada": True}
-    votos = banco._selecionar("clan_expulsion_ballots", {"votacao_id": vid}, ["voto"], limite=100)
-    sim, nao = sum(1 for x in votos if x["voto"] == "sim"), sum(1 for x in votos if x["voto"] == "nao")
-    todos = len(votos) >= int(v["elegiveis"])
-    if _iso(agora) < v["encerra_em"] and not todos and not forcar:
-        return {"estado": v["estado"], "parcial": {"sim": sim, "nao": nao, "elegiveis": v["elegiveis"]}}
-    quorum = (sim + nao) * 100 >= cfg["quorum_pct"] * int(v["elegiveis"])
-    aprovada = quorum and (sim + nao) > 0 and sim * 100 >= cfg["aprovacao_pct"] * (sim + nao)
-    novo = "aprovada" if aprovada else ("sem_quorum" if not quorum else "rejeitada")
-    if not banco._atualizar_n("clan_expulsion_votes", {"id": vid, "estado": v["estado"]}, {"estado": novo, "sim": sim, "nao": nao, "encerrada_em": _iso(agora)}):
-        return {"estado": novo, "ja_encerrada": True}                       # outro processo encerrou primeiro
-    _historico(clan_id, v["alvo_email"], "expulsao_" + novo, {"votacao": vid, "sim": sim, "nao": nao, "elegiveis": v["elegiveis"]}, agora)
-    if aprovada:
-        _encerrar_membro(clan_id, v["alvo_email"], f"expulso por votação ({sim} a {nao}): {v['motivo'][:120]}", f"expulsao:{vid}", agora, expulsao=True)
-    return {"estado": novo, "sim": sim, "nao": nao}
-
-
-def apurar_pendentes(agora: datetime | None = None) -> int:
-    agora = _agora(agora)
-    n = 0
-    for st in ("defesa", "votando"):
-        for v in banco._selecionar("clan_expulsion_votes", {"estado": st, "encerra_em": ("lte", _iso(agora))}, ["id", "clan_id"], limite=500):
-            apurar(v["clan_id"], v["id"], agora)
-            n += 1
-    return n
 
 
 # ------------------------------------------------------------------ consulta: lista, busca, ranking, detalhe, presença
@@ -506,7 +428,25 @@ def _publico(c: dict) -> dict:
     return {k: c[k] for k in ("id", "nome", "sigla", "lema", "descricao", "brasao", "capa", "publico", "deposito_minimo", "nivel", "pontos_guerra", "membros")}
 
 
-def listar(busca: str = "", pagina: int = 0, por_pagina: int = 20, ordem: str = "nivel") -> dict:
+def _entradas(clans: list[dict], email: str, agora: datetime, cfg: dict) -> dict:
+    """O que o jogador pode fazer em cada clã: 'livre' | 'convite' | 'aprovado' (entram direto), 'pedir', 'pendente' (já pediu) ou 'lotado'. A mesma regra de `_pode_entrar`."""
+    ids = [c["id"] for c in clans]
+    if not ids:
+        return {}
+    conv = {i["clan_id"] for i in banco._selecionar("clan_invites", {"para_email": email, "estado": "pendente"}, ["clan_id", "expira_em"], limite=50) if i["expira_em"] > _iso(agora)}
+    ped = {}
+    for r in banco._selecionar("clan_join_requests", {"email": email, "clan_id": ("in", ids), "estado": ("in", ["aceito", "pendente"])}, ["clan_id", "estado"], limite=200):
+        ped[r["clan_id"]] = "aprovado" if r["estado"] == "aceito" or ped.get(r["clan_id"]) == "aprovado" else "pendente"
+    fora, out = _expulso_de(ids, email), {}
+    for c in clans:
+        regras = banco._de_js(c["regras"]) if c.get("regras") else {}
+        livre = c["publico"] and not regras.get("aprovacao_manual") and c["id"] not in fora
+        out[c["id"]] = ("lotado" if int(c["membros"]) >= cfg["max_membros"] else "convite" if c["id"] in conv else
+                        "aprovado" if ped.get(c["id"]) == "aprovado" else "livre" if livre else ped.get(c["id"], "pedir"))
+    return out
+
+
+def listar(busca: str = "", pagina: int = 0, por_pagina: int = 20, ordem: str = "nivel", email: str | None = None) -> dict:
     """Clãs ativos para busca e ranking (públicos e privados aparecem na lista; só o conteúdo interno é restrito). Paginado."""
     por_pagina = max(1, min(int(por_pagina), 50))
     f: dict = {"estado": "ativo"}
@@ -514,11 +454,16 @@ def listar(busca: str = "", pagina: int = 0, por_pagina: int = 20, ordem: str = 
         f["nome_norm"] = ("contem", norm(busca))
     cols = ["id", "nome", "sigla", "lema", "descricao", "brasao", "capa", "publico", "deposito_minimo", "nivel", "pontos_guerra", "membros"]
     col = {"nivel": "pontos_guerra", "membros": "membros", "nome": "nome_norm"}.get(ordem, "pontos_guerra")
-    rows = banco._selecionar("clan_clans", f, cols + ["nome_norm"], ordem=col, desc=(col != "nome_norm"), limite=por_pagina * (int(pagina) + 1) + 1)
+    rows = banco._selecionar("clan_clans", f, cols + ["nome_norm", "regras"], ordem=col, desc=(col != "nome_norm"), limite=por_pagina * (int(pagina) + 1) + 1)
     inicio = por_pagina * int(pagina)
     itens = [{k: r[k] for k in cols} for r in rows[inicio:inicio + por_pagina]]
     for i, it in enumerate(itens, inicio + 1):
         it["posicao"] = i
+    if email:
+        cfg = config()
+        ent = _entradas(rows[inicio:inicio + por_pagina], email, _agora(None), cfg)
+        for it in itens:
+            it["entrada"], it["max_membros"] = ent[it["id"]], cfg["max_membros"]
     return {"itens": itens, "tem_mais": len(rows) > inicio + por_pagina}
 
 
@@ -531,7 +476,9 @@ def detalhe(clan_id: str, email: str, agora: datetime | None = None) -> dict:
     out = {**_publico(c), "regras": banco._de_js(c["regras"]) if c.get("regras") else {}, "lider": c["lider"] if membro(clan_id, email) else None}
     m = membro(clan_id, email)
     out["meu_cargo"] = m["cargo"] if m else None
-    out["nivel_fim"] = nivel_fim(int(c["pontos_guerra"]), cfg)
+    out["nivel_fim"], out["max_membros"] = nivel_fim(int(c["pontos_guerra"]), cfg), cfg["max_membros"]
+    if not m:
+        out["entrada"] = _entradas([c], email, agora, cfg)[c["id"]]
     if m:
         limite = _iso(agora - timedelta(seconds=cfg["online_segundos"]))
         rows = banco._selecionar("clan_members", {"clan_id": clan_id, "ativo": 1}, ["email", "cargo", "entrada_em", "ultimo_acesso"], ordem="entrada_em", limite=50)
@@ -554,14 +501,11 @@ def historico(clan_id: str, email: str, limite: int = 50, antes: str | None = No
     f: dict = {"clan_id": clan_id}
     if antes:
         f["criado_em"] = ("lt", antes)
-    return banco._selecionar("clan_history", f, ["tipo", "email", "detalhe", "criado_em"], ordem="criado_em", desc=True, limite=max(1, min(int(limite), 100)))
-
-
-def votacoes(clan_id: str, email: str) -> list[dict]:
-    if not membro(clan_id, email):
-        raise ErroCla("Só membros veem as votações.")
-    return banco._selecionar("clan_expulsion_votes", {"clan_id": clan_id}, ["id", "alvo_email", "motivo", "estado", "defesa_ate", "encerra_em", "elegiveis", "sim", "nao", "defesa_texto"],
-                             ordem="criado_em", desc=True, limite=20)
+    itens = banco._selecionar("clan_history", f, ["tipo", "email", "detalhe", "criado_em"], ordem="criado_em", desc=True, limite=max(1, min(int(limite), 100)))
+    nomes = {r["email"]: r["nome"] for r in banco._selecionar("contas", {"email": ("in", sorted({x["email"] for x in itens}))}, ["email", "nome"], limite=100)} if itens else {}
+    for x in itens:                                                          # o nome de quem já saiu do clã também aparece
+        x["nome"], x["detalhe"] = nomes.get(x["email"]) or x["email"].split("@")[0], banco._de_js(x["detalhe"]) if x.get("detalhe") else {}
+    return itens
 
 
 # ------------------------------------------------------------------ progressão permanente (pontos de guerra; usada pelas Guerras)

@@ -94,10 +94,11 @@ class ClaApi {
   }
 
   Future<Map<String, dynamic>> historico(String id, {String? antes}) => api.get('/clas/$id/historico?limite=30${antes == null ? '' : '&antes=${Uri.encodeQueryComponent(antes)}'}');
-  Future<Map<String, dynamic>> votacoes(String id) => api.get('/clas/$id/votacoes');
-  Future<Map<String, dynamic>> abrirExpulsao(String id, String alvo, String motivo) => api.post('/clas/$id/expulsao', {'alvo': alvo, 'motivo': motivo});
-  Future<Map<String, dynamic>> votarExpulsao(String id, String vid, String voto) => api.post('/clas/$id/expulsao/$vid/votar', {'voto': voto});
-  Future<Map<String, dynamic>> defesa(String id, String vid, String texto) => api.post('/clas/$id/expulsao/$vid/defesa', {'texto': texto});
+  Future<Map<String, dynamic>> expulsar(String id, String email) async {
+    final r = await api.post('/clas/$id/expulsar', {'email': email});
+    cache.invalidar('/clas/$id');
+    return r;
+  }
 
   // ---- social
   Future<Map<String, dynamic>> chat(String id, {String? depois, String? antes}) =>
@@ -116,8 +117,6 @@ class ClaApi {
   Future<Map<String, dynamic>> decidirDenuncia(String id, String did, String decisao, {int horas = 0}) => api.post('/clas/$id/moderacao/$did', {'decisao': decisao, 'horas': horas});
   Future<Map<String, dynamic>> silenciar(String id, String email, int horas, String motivo) => api.post('/clas/$id/silenciar', {'email': email, 'horas': horas, 'motivo': motivo});
   Future<Map<String, dynamic>> removerMensagem(String id, String mid) => api.post('/clas/$id/chat/$mid/remover');
-  Future<Map<String, dynamic>> sucessao(String id) => api.get('/clas/$id/sucessao');
-  Future<Map<String, dynamic>> votarSucessao(String id, String sid, String candidato) => api.post('/clas/$id/sucessao/$sid/votar', {'candidato': candidato});
 
   // ---- Guerra ao vivo (48 h, todos contra todos, cripto real): preço, ordem e placar são do servidor
   Future<Map<String, dynamic>> guerraViva(String id) => api.get('/clas/$id/guerra-viva');

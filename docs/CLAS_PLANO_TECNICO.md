@@ -12,7 +12,7 @@ Estado: PLANO, sem nenhuma alteração destrutiva. Nada aqui foi publicado em pr
 | Configuração sem valores no código | `config_sistema` (chave por módulo, ex.: `tc_config`, `wg_config`) + `cfg_ler/cfg_gravar` | `clan_config` e `clan_reserve_config` no mesmo mecanismo; **nenhum valor econômico fixo no código** (só padrões iniciais, editáveis) |
 | Nível do jogador | `nivel.py` (nível sai do XP da Jornada) | Requisito de nível para criar clã |
 | Moderação/abuso | `abuso.py` (rajada, suspeitos; nunca suspende sozinho) e denúncias sociais (`/social/denunciar`) | Reuso para denúncia de mensagem e limite de envio; filtro de nomes impróprios será uma lista configurável nova |
-| Notificações | `banco.sis_notif_inserir` (sino do app, com `dedup`) | Convites, votações, defesa de expulsão, guerra, resgates |
+| Notificações | `banco.sis_notif_inserir` (sino do app, com `dedup`) | Convites, expulsão, guerra, resgates |
 | Amigos/online/chat | `amigos.py`, `/social*`, presença por último acesso | Presença do clã reaproveita o "visto" do jogador |
 | Partidas e cenários | Partida solo do Trade Battle (`/trade/solo`), cenários reais gravados (`trader_dados`, `tb_corrida_*`), pontuação 70/30 e relatório; `escolher_corrida(formato, semente)` | Guerra = partidas solo **com cenário imposto pelo servidor** (mesma semente/ID para os dois clãs). O cliente nunca escolhe o gráfico |
 | Ranking | `trofeus.py`, ranking semanal já existente (`/ranking/{jogo}` com `semana`) | Seleção inicial da escalação |
@@ -28,7 +28,7 @@ Clãs (cargos, convites, solicitações, votações), chat/mural/DM, guerras (ma
 
 Prefixo `clan_`. Chaves por e-mail, como o resto do projeto (`contas.email`). Todas com RLS ligado (default-deny para a chave pública).
 
-**Clãs:** `clan_clans` (nome e sigla únicos sem diferença de maiúsculas, brasão, capa, lema, descrição, público/privado, depósito mínimo, nível permanente, pontos de progressão, líder), `clan_members` (cargo, entrada, saída, motivo), `clan_invites`, `clan_join_requests`, `clan_messages` (geral e privadas), `clan_announcements`, `clan_moderation` (denúncias e ações), `clan_expulsion_votes` + `clan_expulsion_ballots`, `clan_leader_log` (sucessão), `clan_history` (entradas e saídas).
+**Clãs:** `clan_clans` (nome e sigla únicos sem diferença de maiúsculas, brasão, capa, lema, descrição, público/privado, depósito mínimo, nível permanente, pontos de progressão, líder), `clan_members` (cargo, entrada, saída, motivo), `clan_invites`, `clan_join_requests`, `clan_messages` (geral e privadas), `clan_announcements`, `clan_moderation` (denúncias e ações), `clan_expulsion_votes` + `clan_expulsion_ballots` + `clan_succession_ballots` (da votação antiga; sem uso), `clan_leader_log` (sucessão), `clan_history` (entradas e saídas).
 
 **Reserva:** `clan_reserve_accounts` (uma por membro: capital aplicado, saldo disponível, reinvestir sim/não, datas), `clan_reserve_ledger` (**imutável**; seq por conta; saldo antes/depois; taxa; período; origem; chave única), `clan_reserve_rates` (Selic anual efetiva + vigência + fonte + data de coleta), `clan_reserve_runs` (cada fechamento semanal, chave única = semana + clã: impede pagar duas vezes), `clan_reserve_config` (via `config_sistema`).
 
@@ -60,7 +60,7 @@ Prefixo `clan_`. Chaves por e-mail, como o resto do projeto (`contas.email`). To
 2. Fundação de dados: tabelas `clan_*`, índices, configuração, livro imutável, `sql_supabase()` atualizado.
 3. Reserva — serviço (depósito, resgates, reinvestimento, saga, idempotência, testes de concorrência) + job semanal + coleta da Selic.
 4. Clãs — criação, membros, cargos, convites/solicitações, regras de entrada com depósito.
-5. Clãs — governança (votação de expulsão com defesa e resgate automático), sucessão, chat, mural, DM, moderação.
+5. Clãs — governança (cargos Líder, Gestor, Olheiro e Membro; só o líder promove, rebaixa e expulsa, sem votação), sucessão, chat, mural, DM, moderação.
 6. Guerras — desafio, matchmaking, escalação, cenários, partidas, pontuação, desempate, recompensas.
 7. App Flutter — as ~20 telas ligadas aos endpoints reais.
 8. Auditoria final (segurança, consultas, integridade contábil).

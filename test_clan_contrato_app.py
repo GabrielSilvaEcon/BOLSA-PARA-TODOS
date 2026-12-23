@@ -84,6 +84,6 @@ def test_respostas_trazem_as_chaves_que_as_telas_leem(db):
     assert {"id", "de", "texto", "removida", "em"} <= set(m)
     assert {"fixadas", "itens", "tem_mais"} <= set(a.get(f"/clas/{cid}/mural").json())
     assert {"chat", "privadas"} <= set(a.get(f"/clas/{cid}/nao-lidas").json())
-    assert "itens" in a.get(f"/clas/{cid}/moderacao").json() and "aberta" in a.get(f"/clas/{cid}/sucessao").json() and "itens" in a.get(f"/clas/{cid}/votacoes").json()
+    assert "itens" in a.get(f"/clas/{cid}/moderacao").json()
     assert {"itens"} <= set(a.get(f"/clas/{cid}/historico").json()) and a.get("/clas/ranking/temporada").json()["itens"][0]["clan_id"] == cid
     assert {"guerra", "regras", "eu", "ranking", "meu_cla"} <= set(a.get(f"/clas/{cid}/guerra-viva").json())

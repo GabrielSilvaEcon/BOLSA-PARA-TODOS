@@ -106,7 +106,7 @@ void main() {
     await _montar(t, _perfil());
     for (final x in const [
       '@gabriel', 'INVESTIDOR EM FORMAÇÃO', '1.640 / 1.800 XP', '12', 'LIGA OURO', '1.150 troféus', '7 dias', '#24', 'T\$ 125.400', '62%', '31 vitórias', '19 derrotas', 'Últimas 5', '+T\$ 8.420', //
-      '+1,8%', '+12,4%', '-6,1%', 'BTC', 'T\$ 1.240', '6 seguidas', '14 seguidas', '10 de 24', 'No jogo desde 12/08/2026', 'Sair da conta', 'MEU CLÃ', 'TOUROS DA BOLSA', 'Nível 4 · 12 de 20 membros', 'OFICIAL',
+      '+1,8%', '+12,4%', '-6,1%', 'BTC', 'T\$ 1.240', '6 seguidas', '14 seguidas', '10 de 24', 'No jogo desde 12/08/2026', 'Sair da conta', 'MEU CLÃ', 'TOUROS DA BOLSA', 'Nível 4 · 12 de 20 membros', 'GESTOR',
     ]) {
       expect(find.text(x), findsOneWidget, reason: x);
     }
@@ -136,7 +136,7 @@ void main() {
     expect(find.text('Ver meu clã'), findsOneWidget);
     final longo = {'cla': {...(_comCla['cla'] as Map), 'nome': 'Os Maiores Traders do Br', 'meu_cargo': 'veterano'}};
     await _montar(t, _perfil(), cla: longo, largo: 320);
-    expect(find.text('VETERANO'), findsOneWidget);
+    expect(find.text('OLHEIRO'), findsOneWidget);
   });
 
   testWidgets('os botões abrem a liga, as conquistas (com as do Aprender), a edição e saem da conta', (t) async {

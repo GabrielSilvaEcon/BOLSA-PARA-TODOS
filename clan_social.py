@@ -4,9 +4,9 @@ PRIVACIDADE E PERMISSÕES (aplicadas no servidor)
 · Só membros ATIVOS do clã leem/escrevem no chat e no mural. Conversa privada: só os dois participantes leem; moderadores NÃO listam conversas privadas — quando uma
   mensagem privada é denunciada, a denúncia guarda só um trecho (a própria mensagem) e é só isso que o moderador vê.
 · Nenhuma função daqui devolve saldo/Reserva de ninguém; oficiais e líder não têm acesso financeiro por este módulo.
-· Moderação: oficial modera veteranos e membros; líder modera todos, exceto a si; ninguém modera o líder.
+· Moderação: gestor (oficial) modera olheiros (veterano) e membros; líder modera todos, exceto a si; ninguém modera o líder.
 CUSTO: cada consulta de chat = 2 leituras (membro + mensagens novas, por índice). `proximo_ms` = 5000 (o app para de consultar em segundo plano).
-SUCESSÃO: líder sem abrir o clã por 30 dias → 1º aviso aos 23 dias; aos 30: oficial ativo mais antigo assume; sem oficial ativo, votação de 72 h entre membros ativos (empate/sem voto → mais antigo).
+SUCESSÃO: líder sem abrir o clã por 30 dias → 1º aviso aos 23 dias; aos 30 assume, sem votação, o membro ativo de maior cargo (gestor, olheiro, membro); no empate, o mais antigo no clã.
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ CONFIG_PADRAO = {
     "denuncias_para_ocultar": 3,                      # 3 membros diferentes denunciando ocultam a mensagem até a revisão
     "silencio_max_horas": 24 * 14,
     "fixados_max": 3, "mural_max": 2000, "titulo_max": 80,
-    "sucessao_dias": 30, "sucessao_aviso_dias": 23, "sucessao_voto_horas": 72,
+    "sucessao_dias": 30, "sucessao_aviso_dias": 23,
 }
 
 
@@ -218,7 +218,7 @@ def publicar(clan_id: str, autor: str, texto: str, titulo: str = "", tipo: str =
     agora, cfg = _agora(agora), config()
     m = _membro(clan_id, autor)
     if m["cargo"] not in S.PERMISSOES["moderar"]:
-        raise S.ErroCla("Só o líder e os oficiais publicam no mural.")
+        raise S.ErroCla("Só o líder e os gestores publicam no mural.")
     if tipo not in ("comunicado", "aviso", "publicacao"):
         raise S.ErroCla("Tipo inválido.")
     t = _limpo(texto, cfg["mural_max"])
@@ -247,7 +247,7 @@ def _exigir_vaga_fixo(clan_id: str, cfg: dict) -> None:
 def fixar(clan_id: str, autor: str, pub_id: str, fixado: bool) -> dict:
     m = _membro(clan_id, autor)
     if m["cargo"] not in S.PERMISSOES["moderar"]:
-        raise S.ErroCla("Só o líder e os oficiais fixam publicações.")
+        raise S.ErroCla("Só o líder e os gestores fixam publicações.")
     if fixado:
         _exigir_vaga_fixo(clan_id, config())
     if not banco._atualizar_n("clan_announcements", {"id": pub_id, "clan_id": clan_id, "removido": 0}, {"fixado": 1 if fixado else 0}):
@@ -451,17 +451,9 @@ def verificar_sucessao(clan_id: str, agora: datetime | None = None) -> dict:
     dias = (agora - datetime.fromisoformat(ultimo.replace("Z", "+00:00"))).days
     if aberta:
         a = aberta[0]
-        if a["metodo"] == "oficial":                                          # reivindicada e interrompida antes de concluir: retoma
-            return _executar_troca(c, a, a["lider_novo"], f"sucessão automática: líder inativo há {a['inativo_dias']} dias; oficial mais antigo assumiu", ms, agora)
-        if lider["email"] != a["lider_antigo"]:                               # a liderança mudou por outro caminho (transferência manual) durante a votação
-            return _falha(clan_id, a, "lider_mudou", ms, agora, {"lider_atual": lider["email"]})
-        if ultimo >= a["abre_em"]:                                            # o líder voltou: cancela
-            banco._atualizar_n("clan_succession", {"id": a["id"], "estado": "aberta"}, {"estado": "cancelada", "concluida_em": _iso(agora)})
-            S._historico(clan_id, lider["email"], "sucessao_cancelada", {"motivo": "líder voltou"}, agora)
-            return {"estado": "cancelada"}
-        if _iso(agora) >= a["encerra_em"]:
-            return _apurar_sucessao(c, a, ms, agora, cfg)
-        return {"estado": "votando"}
+        if a["metodo"] == "votacao":                                          # aberta na regra antiga (por voto): fecha; a próxima passada já escolhe pelo cargo
+            return _falha(clan_id, a, "votacao_extinta", ms, agora)
+        return _executar_troca(c, a, a["lider_novo"], f"sucessão automática: líder inativo há {a['inativo_dias']} dias", ms, agora)      # interrompida antes de concluir: retoma
     if dias >= cfg["sucessao_dias"]:
         return _iniciar_sucessao(c, lider, ms, dias, agora, cfg)
     if dias >= cfg["sucessao_aviso_dias"]:
@@ -479,80 +471,25 @@ def _iniciar_sucessao(c: dict, lider: dict, ms: list[dict], dias: int, agora: da
     if not _lider_continua(clan_id, lider["email"]):                           # outra execução já trocou a liderança depois da nossa leitura
         return {"estado": "ja_feito"}
     corte = _iso(agora - timedelta(days=cfg["sucessao_dias"]))
-    ativos = [m for m in ms if m["email"] != lider["email"] and _ativo_desde(m, corte)]
-    oficiais = sorted([m for m in ativos if m["cargo"] == "oficial"], key=lambda m: (m["entrada_em"], m["email"]))
-    # chave natural por líder + último acesso + DIA da tentativa: o job repetido/simultâneo no mesmo dia não duplica; uma tentativa falha pode ser refeita no dia seguinte
-    sid = f"suc:{clan_id}:{lider['email']}:{(lider.get('ultimo_acesso') or lider['entrada_em'])[:10]}:{_iso(agora)[:10]}"
-    base = {"id": sid, "clan_id": clan_id, "lider_antigo": lider["email"], "inativo_dias": dias, "abre_em": _iso(agora), "criado_em": _iso(agora),
-            "candidatos": banco._js([m["email"] for m in (oficiais or ativos)])}
+    ativos = sorted([m for m in ms if m["email"] != lider["email"] and _ativo_desde(m, corte)], key=lambda m: (S.CARGOS.index(m["cargo"]), m["entrada_em"], m["email"]))
     if not ativos:
         return {"estado": "sem_candidatos"}                                    # ninguém ativo: nada a fazer (o clã fica como está)
-    if oficiais:
-        novo = oficiais[0]["email"]
-        try:                                                                   # 1) reivindica (aberta + único por clã) 2) troca 3) conclui: o registro nunca afirma o que não aconteceu
-            banco._inserir("clan_succession", {**base, "estado": "aberta", "metodo": "oficial", "lider_novo": novo,
-                                               "criterio": "oficial ativo (30 dias) com maior tempo de clã; desempate pelo e-mail"})
-        except banco.Duplicado:
-            return {"estado": "ja_feito"}
-        s = banco._selecionar("clan_succession", {"id": sid}, None, limite=1)[0]
-        return _executar_troca(c, s, novo, f"sucessão automática: líder inativo há {dias} dias; oficial mais antigo assumiu", ms, agora)
-    try:
-        banco._inserir("clan_succession", {**base, "estado": "aberta", "metodo": "votacao", "encerra_em": _iso(agora + timedelta(hours=cfg["sucessao_voto_horas"])),
-                                           "criterio": "votação entre membros ativos; empate ou sem votos: maior tempo de clã"})
+    novo = ativos[0]["email"]
+    # chave natural por líder + último acesso + DIA da tentativa: o job repetido/simultâneo no mesmo dia não duplica; uma tentativa falha pode ser refeita no dia seguinte
+    sid = f"suc:{clan_id}:{lider['email']}:{(lider.get('ultimo_acesso') or lider['entrada_em'])[:10]}:{_iso(agora)[:10]}"
+    try:                                                                       # 1) reivindica (aberta + único por clã) 2) troca 3) conclui: o registro nunca afirma o que não aconteceu
+        banco._inserir("clan_succession", {"id": sid, "clan_id": clan_id, "lider_antigo": lider["email"], "inativo_dias": dias, "abre_em": _iso(agora), "criado_em": _iso(agora),
+                                           "candidatos": banco._js([m["email"] for m in ativos]), "estado": "aberta", "metodo": "criterio", "lider_novo": novo,
+                                           "criterio": "membro ativo (30 dias) de maior cargo; no empate, maior tempo de clã"})
     except banco.Duplicado:
         return {"estado": "ja_feito"}
-    if not _lider_continua(clan_id, lider["email"]):                           # a liderança mudou entre a leitura e a abertura: fecha com motivo e NÃO avisa ninguém
-        s = banco._selecionar("clan_succession", {"id": sid}, None, limite=1)[0]
-        return _falha(clan_id, s, "lider_mudou", ms, agora)
-    for m in ms:
-        _notificar(m["email"], f"cla-suc-voto:{sid}:{m['email']}", "Votação para novo líder", f"O líder está inativo há {dias} dias. Vote no novo líder em até {cfg['sucessao_voto_horas']} horas.", "alta", {"clan_id": clan_id, "sucessao": sid})
-    S._historico(clan_id, lider["email"], "sucessao_aberta", {"id": sid, "inativo_dias": dias}, agora)
-    return {"estado": "votacao_aberta", "sucessao_id": sid}
-
-
-def votar_sucessao(clan_id: str, email: str, sid: str, candidato: str, agora: datetime | None = None) -> dict:
-    agora, cfg = _agora(agora), config()
-    m = _membro(clan_id, email)
-    s = banco._selecionar("clan_succession", {"id": sid, "clan_id": clan_id, "estado": "aberta"}, None, limite=1)
-    if not s or _iso(agora) >= s[0]["encerra_em"]:
-        raise S.ErroCla("Não há votação de liderança aberta.")
-    if email == s[0]["lider_antigo"] or m["entrada_em"] > _iso(datetime.fromisoformat(s[0]["abre_em"].replace("Z", "+00:00")) - timedelta(days=S.config()["voto_dias_minimos"])):
-        raise S.ErroCla("Você não pode votar: é preciso ter pelo menos 7 dias no clã (e o líder inativo não vota).")
-    if candidato not in banco._de_js(s[0]["candidatos"]):
-        raise S.ErroCla("Candidato inválido.")
-    try:
-        banco._inserir("clan_succession_ballots", {"id": f"{sid}|{email}", "sucessao_id": sid, "email": email, "candidato": candidato, "criado_em": _iso(agora)})
-    except banco.Duplicado:
-        raise S.ErroCla("Você já votou.")
-    return {"ok": True}
-
-
-def _apurar_sucessao(c: dict, s: dict, ms: list[dict], agora: datetime, cfg: dict) -> dict:
-    clan_id = c["id"]
-    cands = banco._de_js(s["candidatos"])
-    votos: dict[str, int] = {}
-    for b in banco._selecionar_todos("clan_succession_ballots", {"sucessao_id": s["id"]}, ["candidato"]):
-        votos[b["candidato"]] = votos.get(b["candidato"], 0) + 1
-    entrada = {m["email"]: m["entrada_em"] for m in ms}
-    vivos = [e for e in cands if e in entrada]
-    if not vivos:
-        return _falha(clan_id, s, "sem_candidato_ativo", ms, agora)
-    novo = sorted(vivos, key=lambda e: (-votos.get(e, 0), entrada[e], e))[0]
-    return _executar_troca(c, s, novo, f"sucessão automática por votação ({votos.get(novo, 0)} voto(s)): líder inativo há {s['inativo_dias']} dias", ms, agora, {"votos": votos})
+    s = banco._selecionar("clan_succession", {"id": sid}, None, limite=1)[0]
+    return _executar_troca(c, s, novo, f"sucessão automática: líder inativo há {dias} dias", ms, agora)
 
 
 def _avisar_novo_lider(clan_id: str, novo: str, ms: list[dict], agora: datetime) -> None:
     for m in ms:
         _notificar(m["email"], f"cla-suc-fim:{clan_id}:{novo}:{_iso(agora)[:10]}:{m['email']}", "Novo líder no clã", "A liderança foi transferida automaticamente por inatividade do líder.", "media", {"clan_id": clan_id, "lider": novo})
-
-
-def sucessao_atual(clan_id: str, email: str) -> dict | None:
-    _membro(clan_id, email)
-    r = banco._selecionar("clan_succession", {"clan_id": clan_id, "estado": "aberta"}, ["id", "lider_antigo", "candidatos", "encerra_em", "inativo_dias", "criterio"], limite=1)
-    if not r:
-        return None
-    r[0]["candidatos"] = banco._de_js(r[0]["candidatos"])
-    return r[0]
 
 
 def verificar_todas(agora: datetime | None = None) -> dict:

@@ -53,7 +53,16 @@ BoxDecoration capaDecoracao(String? id) => BoxDecoration(
       gradient: LinearGradient(colors: capasCla[id] ?? capasCla['noite']!, begin: Alignment.topLeft, end: Alignment.bottomRight),
     );
 
-const cargosNome = {'lider': 'Líder', 'oficial': 'Oficial', 'veterano': 'Veterano', 'membro': 'Membro'};
+const cargosNome = {'lider': 'Líder', 'oficial': 'Gestor', 'veterano': 'Olheiro', 'membro': 'Membro'};
+
+/// O que cada cargo faz (quem confere é o servidor: `PERMISSOES` em clan_servico.py).
+const cargosFaz = {
+  'lider': 'Manda no clã: promove, rebaixa, expulsa, edita o clã e passa a liderança.',
+  'oficial': 'Aceita ou recusa pedidos, convida e cuida do bate-papo.',
+  'veterano': 'Convida jogadores para o clã.',
+  'membro': 'Conversa, troca setups e luta na guerra.',
+};
+bool podeConvidar(String? cargo) => cargo == 'lider' || cargo == 'oficial' || cargo == 'veterano';
 
 /// Envolve a tela com o tema roxo e dourado (só nos Clãs: o resto do app mantém o seu).
 class ClaTema extends StatelessWidget {
@@ -84,13 +93,10 @@ class ClaTema extends StatelessWidget {
 
 /// Tela-base dos Clãs: tema, título e corpo com rolagem opcional.
 class ClaTela extends StatelessWidget {
-  const ClaTela({super.key, required this.titulo, required this.child, this.acoes, this.arteTopo});
+  const ClaTela({super.key, required this.titulo, required this.child, this.acoes});
   final String titulo;
   final Widget child;
   final List<Widget>? acoes;
-
-  /// Arte (assets/cla/<nome>.webp) atrás do título, à direita, esmaecendo para o fundo (castelo da Reserva).
-  final String? arteTopo;
 
   @override
   Widget build(BuildContext context) => ClaTema(
@@ -98,18 +104,6 @@ class ClaTela extends StatelessWidget {
           appBar: AppBar(
             title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
             actions: acoes,
-            flexibleSpace: arteTopo == null
-                ? null
-                : Align(
-                    alignment: Alignment.centerRight,
-                    child: SizedBox(
-                      width: 300,
-                      child: Stack(fit: StackFit.expand, children: [
-                        Image.asset('assets/cla/$arteTopo.webp', fit: BoxFit.cover, alignment: Alignment.centerRight, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
-                        const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [ClaCores.fundo, Color(0x00071433)], stops: [0, .7], begin: Alignment.centerLeft, end: Alignment.centerRight))),
-                      ]),
-                    ),
-                  ),
           ),
           body: DecoratedBox(
             decoration: const BoxDecoration(
@@ -123,32 +117,15 @@ class ClaTela extends StatelessWidget {
 }
 
 class ClaPainel extends StatelessWidget {
-  const ClaPainel({super.key, required this.child, this.padding = const EdgeInsets.all(14), this.destaque = false, this.aoTocar, this.arte, this.arteEsq, this.larguraArte = 150});
+  const ClaPainel({super.key, required this.child, this.padding = const EdgeInsets.all(14), this.destaque = false, this.aoTocar});
   final Widget child;
   final EdgeInsets padding;
   final bool destaque;
   final VoidCallback? aoTocar;
 
-  /// Arte (assets/cla/<nome>.webp) no lado direito / esquerdo do painel, esmaecendo para a cor do painel. Se o arquivo faltar, o painel segue sem ela.
-  final String? arte, arteEsq;
-  final double larguraArte;
-
-  Widget _lado(String nome, bool esquerda, Color fundo) => Positioned(
-        top: 0,
-        bottom: 0,
-        left: esquerda ? 0 : null,
-        right: esquerda ? null : 0,
-        width: larguraArte,
-        child: Stack(fit: StackFit.expand, children: [
-          Image.asset('assets/cla/$nome.webp', fit: BoxFit.cover, alignment: esquerda ? Alignment.centerLeft : Alignment.centerRight, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
-          DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [fundo, fundo.withValues(alpha: 0)], stops: const [0, .75], begin: esquerda ? Alignment.centerRight : Alignment.centerLeft, end: esquerda ? Alignment.centerLeft : Alignment.centerRight))),
-        ]),
-      );
-
   @override
   Widget build(BuildContext context) {
     final fundo = destaque ? ClaCores.painel2 : ClaCores.painel;
-    final miolo = Padding(padding: padding, child: child);
     final caixa = Container(
       width: double.infinity,
       clipBehavior: Clip.antiAlias,
@@ -158,13 +135,7 @@ class ClaPainel extends StatelessWidget {
         border: Border.all(color: destaque ? ClaCores.ouro : ClaCores.neon, width: 2),
         boxShadow: [BoxShadow(color: (destaque ? ClaCores.ouro : ClaCores.neon).withValues(alpha: .35), blurRadius: 14, spreadRadius: 1)],
       ),
-      child: arte == null && arteEsq == null
-          ? miolo
-          : Stack(children: [
-              if (arteEsq != null) _lado(arteEsq!, true, fundo),
-              if (arte != null) _lado(arte!, false, fundo),
-              miolo,
-            ]),
+      child: Padding(padding: padding, child: child),
     );
     return aoTocar == null ? caixa : InkWell(onTap: aoTocar, borderRadius: BorderRadius.circular(16), child: caixa);
   }

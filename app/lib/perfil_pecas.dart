@@ -11,15 +11,16 @@ TextStyle rubik(double t, {FontWeight p = FontWeight.w400, Color cor = Colors.wh
 
 /// Texto com o degradê dourado.
 class TextoOuro extends StatelessWidget {
-  const TextoOuro(this.t, {super.key, required this.tam, this.peso = FontWeight.w600});
+  const TextoOuro(this.t, {super.key, required this.tam, this.peso = FontWeight.w600, this.linhas = 1});
   final String t;
   final double tam;
   final FontWeight peso;
+  final int linhas;
   @override
   Widget build(BuildContext context) => ShaderMask(
         blendMode: BlendMode.srcIn,
         shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [ouroClaro, Color(0xFFCFA552)]).createShader(r),
-        child: Text(t, maxLines: 1, style: rubik(tam, p: peso)),
+        child: Text(t, maxLines: linhas, overflow: linhas > 1 ? TextOverflow.ellipsis : null, style: rubik(tam, p: peso)),
       );
 }
 

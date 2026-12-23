@@ -8,17 +8,17 @@ Princípio: **o app só mostra e pede**. Nenhuma regra de negócio, juro, rateio
 | `cla_tema.dart` | Identidade roxo + dourado escura (`ClaTema`, `ClaTela`, `ClaPainel`, `ClaBotao`, `ClaChip`, `ClaEstado` = carregando / erro com "Tentar de novo" / vazio com o urso), formatadores (`tcentavos`, `dataBr`). O urso só aparece em estados vazios e na vitória. |
 | `cla_api.dart` | `ClaApi`: todas as chamadas (clãs, social, Reserva, guerras) + `CacheCla` (validade 30 s, invalidação por prefixo) + `chaveOp()`. |
 | `cla_chat_controle.dart` | `ChatEstado` (junta por id, cursor, paginação para trás, ritmo do servidor) e `Polling` (consulta só com a tela à frente **e** o app em primeiro plano). |
-| `cla_inicio.dart` | Página inicial, busca, criação, perfil/membros, recrutamento, votações e liderança, privadas, histórico do clã. |
+| `cla_inicio.dart` | Página inicial, busca, criação, perfil/membros, recrutamento, privadas, histórico do clã. |
 | `cla_social.dart` | Chat (geral e privado), mural, moderação. |
 | `cla_reserva.dart` | Reserva do Clã. |
 | `cla_guerra.dart` | Hub da guerra (desafio, aceitação, escalação, sábado, domingo, resultado), desafiar, escalar, histórico/conquistas, ranking. |
 Alterado: `app/lib/home.dart` (+1 item "Clãs" na lista da Home). Backend: ver "Mudanças no servidor".
 
 ## Telas (as 19 da especificação)
-1 Página inicial dos clãs (`ClaInicio`) · 2 Perfil do clã (`ClaPerfil`) · 3 Busca (`ClaBusca`) · 4 Criação (`ClaCriar`) · 5 Recrutamento (`ClaRecrutamento` + entrar/pedir no perfil) · 6 Lista de membros (no perfil, com cargo e online) · 7 Chat (`ClaChat`) · 8 Mural (`ClaMural`) · 9 Reserva (`ClaReserva`) · 10 Histórico de guerras (`ClaGuerraHistorico`) · 11 Desafio (`ClaGuerraDesafio`) · 12 Aceitação/recusa (hub, estado `desafio`) · 13 Escalação (`ClaGuerraEscalacao`) · 14 Sábado (hub, estado `sabado`) · 15 Classificação de sábado (hub) · 16 Classificados para domingo (hub) · 17 Domingo (hub, estado `domingo`) · 18 Resultado final (hub, `finalizada`/`anulada`) · 19 Ranking competitivo (`ClaRanking`). Extras: moderação, votações/sucessão, privadas.
+1 Página inicial dos clãs (`ClaInicio`) · 2 Perfil do clã (`ClaPerfil`) · 3 Busca (`ClaBusca`) · 4 Criação (`ClaCriar`) · 5 Recrutamento (`ClaRecrutamento` + entrar/pedir no perfil) · 6 Lista de membros (no perfil, com cargo e online) · 7 Chat (`ClaChat`) · 8 Mural (`ClaMural`) · 9 Reserva (`ClaReserva`) · 10 Histórico de guerras (`ClaGuerraHistorico`) · 11 Desafio (`ClaGuerraDesafio`) · 12 Aceitação/recusa (hub, estado `desafio`) · 13 Escalação (`ClaGuerraEscalacao`) · 14 Sábado (hub, estado `sabado`) · 15 Classificação de sábado (hub) · 16 Classificados para domingo (hub) · 17 Domingo (hub, estado `domingo`) · 18 Resultado final (hub, `finalizada`/`anulada`) · 19 Ranking competitivo (`ClaRanking`). Extras: moderação, cargos, privadas.
 
 ## Navegação
-Home → "Clãs" → `ClaInicio` → atalhos (perfil, chat, privadas, mural, Reserva, guerra, ranking; gestão e moderação só para líder/oficial). A guerra joga os gráficos pela `PartidaTela` existente (`/clas/{id}/guerras/{gid}/jogar`): mesma mesa, sem duplicar o motor.
+Home → "Clãs" → `ClaInicio` → atalhos (perfil, chat, privadas, mural, Reserva, guerra, ranking; gestão e moderação conforme o cargo). A guerra joga os gráficos pela `PartidaTela` existente (`/clas/{id}/guerras/{gid}/jogar`): mesma mesa, sem duplicar o motor.
 
 ## Chat: polling, presença, cache e paginação
 * Primeira carga: 30 mensagens mais recentes; `depois=<cursor>` a cada `proximo_ms` (5 s) traz só o novo; rolar para cima pede `antes=<mais antiga>`; lista invertida e preguiçosa (`ListView.builder`).
