@@ -1,17 +1,15 @@
-import 'som.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'admin_banco.dart';
-import 'aprender.dart' show FundoCidade;
 import 'api.dart';
+import 'cla/cla_pecas.dart' show RecadoCla;
+import 'pecas_ouro.dart';
+import 'perfil_pecas.dart' show rubik;
+import 'som.dart';
 
-const _lilas = Color(0xFFD4E2F7);
-const _verde = Color(0xFF26D07C);
-const _vermelho = Color(0xFFFF5A7A);
-const _ouro = Color(0xFFF2B84B);
-const _azul = Color(0xFF4F9BFF);
+const _vermelho = Color(0xFFEF6664), _clara = Color(0xFF9FB2C6), _azulValor = Color(0xFF7099CF);
 
 /// Ações de segurança que dependem do Supabase (login do app). Em teste entram versões falsas.
 class SegurancaConta {
@@ -46,8 +44,8 @@ class SegurancaConta {
   }
 }
 
-/// Configurações (a engrenagem da tela inicial): dados da conta, quem vê o perfil, som, segurança, atividades, cópia dos dados e sair da conta.
-/// Preferências de exibição e painel do Streamlit não entram: o app novo ainda não usa essas configurações.
+/// Configurações (a engrenagem da tela inicial): conta, som, quem vê o perfil, cópia dos dados, sair e excluir a conta.
+/// Cada linha com seta abre uma janela.
 class ContaTela extends StatefulWidget {
   const ContaTela({super.key, required this.api, this.seguranca = const SegurancaConta()});
   final Api api;
@@ -69,6 +67,11 @@ class _ContaTelaState extends State<ContaTela> {
   final _nova = TextEditingController();
   final _conf = TextEditingController();
 
+  /// Com uma janela aberta, os recados e as mudanças aparecem dentro dela.
+  final _mudou = ValueNotifier<int>(0);
+  int _janelas = 0;
+  (String, bool)? _recado;
+
   @override
   void initState() {
     super.initState();
@@ -80,21 +83,14 @@ class _ContaTelaState extends State<ContaTela> {
     _nome.dispose();
     _nova.dispose();
     _conf.dispose();
+    _mudou.dispose();
     super.dispose();
   }
 
-  Future<void> _clasTeste() async {
-    setState(() => _ocupado = true);
-    String msg;
-    try {
-      final r = await widget.api.post('/admin/cla/teste', {});
-      msg = 'Pronto! Seu clã tem ${r['membros_meu_cla']} membros e o clã "${r['nome_rival']}" tem ${r['membros_rival']}.';
-    } catch (e) {
-      msg = 'Não deu: $e';
-    }
+  void _muda(VoidCallback f) {
     if (!mounted) return;
-    setState(() => _ocupado = false);
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    setState(f);
+    _mudou.value++;
   }
 
   Future<void> _carregar() async {
@@ -112,8 +108,7 @@ class _ContaTelaState extends State<ContaTela> {
       try {
         admin = (await widget.api.get('/admin/eu'))['admin'] == true; // só mostra o atalho; cada rota de admin confere o papel de novo
       } catch (_) {}
-      if (!mounted) return;
-      setState(() {
+      _muda(() {
         _c = r;
         _admin = admin;
         _atividades = ativ;
@@ -126,48 +121,221 @@ class _ContaTelaState extends State<ContaTela> {
     }
   }
 
-  void _aviso(String t, {bool erro = false}) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t), backgroundColor: erro ? _vermelho : null));
+  void _aviso(String t, {bool erro = false}) {
+    if (!mounted) return;
+    if (_janelas > 0) return _muda(() => _recado = (t, erro));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t), backgroundColor: erro ? const Color(0xFF9E2F35) : null));
+  }
 
-  Future<void> _roda(Future<void> Function() f) async {
-    if (_ocupado) return;
-    setState(() => _ocupado = true);
+  /// Faz o pedido e devolve true quando deu certo.
+  Future<bool> _roda(Future<void> Function() f) async {
+    if (_ocupado) return false;
+    _muda(() => (_ocupado = true, _recado = null));
     try {
       await f();
+      return true;
     } catch (e) {
       _aviso('$e', erro: true);
+      return false;
     } finally {
-      if (mounted) setState(() => _ocupado = false);
+      _muda(() => _ocupado = false);
     }
+  }
+
+  Future<T?> _janela<T>(String titulo, List<Widget> Function(BuildContext, double) corpo) async {
+    _janelas++;
+    _recado = null;
+    try {
+      return await janelaOuro<T>(context, (c, u) => [
+            ListenableBuilder(
+              listenable: _mudou,
+              builder: (c, _) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(titulo, textAlign: TextAlign.center, style: rubik(62 * u, p: FontWeight.w600, cor: ouroLetra)),
+                SizedBox(height: 26 * u),
+                ...corpo(c, u),
+                if (_recado case (final t, final erro)) Padding(padding: EdgeInsets.only(top: 30 * u), child: Text(t, textAlign: TextAlign.center, style: rubik(46 * u, cor: erro ? _vermelho : const Color(0xFF63CE90)))),
+              ]),
+            ),
+          ]);
+    } finally {
+      _janelas--;
+    }
+  }
+
+  Widget _texto(String t, double u, {TextAlign? al}) => Text(t, textAlign: al, style: rubik(47 * u, cor: _clara));
+  Widget _botao(String t, double u, VoidCallback? f, {Key? chave, bool azul = false}) =>
+      Padding(padding: EdgeInsets.only(top: 34 * u), child: Center(child: BotaoOuro(t, key: chave, u: u, larg: 780, alt: 124, tam: 48, azul: azul, aoTocar: _ocupado ? null : f)));
+
+  // ------------------------------------------------------------------ janelas
+
+  Future<void> _dados() => _janela('DADOS DA CONTA', (c, u) {
+        final d = _c!;
+        Widget linha(String r, String v) => Padding(
+              padding: EdgeInsets.symmetric(vertical: 13 * u),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SizedBox(width: 370 * u, child: _texto(r, u)),
+                Expanded(child: Text(v.isEmpty ? '—' : v, style: rubik(47 * u, p: FontWeight.w500))),
+              ]),
+            );
+        return [
+          linha('E-mail', '${d['email']}'),
+          linha('Cadastro', _data('${d['cadastro'] ?? ''}')),
+          linha('Entra com', _provedor('${d['provedor'] ?? ''}')),
+          linha('Tipo de conta', '${d['tipo'] ?? ''}'),
+          CampoOuro('Nome', u: u, controle: _nome, max: 60),
+          SizedBox(height: 24 * u),
+          _texto('O e-mail identifica a conta e não pode ser trocado.', u),
+          _botao('SALVAR NOME', u, _salvarNome, chave: const Key('conta_salvar_nome')),
+        ];
+      });
+
+  Future<void> _salvarNome() => _roda(() async {
+        final r = await widget.api.post('/conta/nome', {'nome': _nome.text.trim()});
+        await _carregar();
+        _aviso('${r['msg'] ?? 'Nome atualizado.'}');
+      });
+
+  Future<void> _senha() async {
+    if (!widget.seguranca.entraComSenha()) {
+      await _janela<void>('ALTERAR SENHA', (c, u) => [
+            _texto('Você entra com o Google: a senha e a verificação são gerenciadas pela sua conta Google.', u, al: TextAlign.center),
+            _botao('ENTENDI', u, () => Navigator.pop(c)),
+          ]);
+      return;
+    }
+    final ok = await _janela<bool>('ALTERAR SENHA', (c, u) => [
+          CampoOuro('Nova senha (mínimo 8 caracteres)', u: u, controle: _nova, senha: true, acao: TextInputAction.next),
+          CampoOuro('Repita a nova senha', u: u, controle: _conf, senha: true),
+          _botao('ALTERAR SENHA', u, () async {
+            if (await _trocarSenha() && c.mounted) Navigator.pop(c, true);
+          }, chave: const Key('conta_trocar_senha')),
+        ]);
+    _nova.clear();
+    _conf.clear();
+    if (ok == true) _aviso('Senha alterada.');
+  }
+
+  Future<bool> _trocarSenha() => _roda(() async {
+        final n = _nova.text, c = _conf.text;
+        if (n.length < 8) throw 'A nova senha precisa ter pelo menos 8 caracteres.';
+        if (n != c) throw 'As senhas não são iguais.';
+        await widget.seguranca.alterarSenha(n);
+      });
+
+  Future<bool> _perguntar(String titulo, String texto, String sim) async =>
+      await _janela<bool>(titulo, (c, u) => [
+            _texto(texto, u, al: TextAlign.center),
+            SizedBox(height: 40 * u),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              BotaoOuro('CANCELAR', u: u, larg: 530, alt: 124, tam: 46, azul: true, aoTocar: () => Navigator.pop(c, false)),
+              BotaoOuro(sim, key: const Key('conta_sim'), u: u, larg: 530, alt: 124, tam: 46, aoTocar: () => Navigator.pop(c, true)),
+            ]),
+          ]) ==
+      true;
+
+  Future<void> _sairOutros() async {
+    if (!await _perguntar('OUTROS APARELHOS', 'Quem estiver usando sua conta em outro celular ou computador vai precisar entrar de novo.', 'DESCONECTAR')) return;
+    await _roda(() async {
+      await widget.seguranca.sairOutros();
+      _aviso('Os outros aparelhos foram desconectados.');
+    });
+  }
+
+  Future<void> _verAtividades() => _janela('ATIVIDADES DA CONTA', (c, u) => [
+        if (_atividades.isEmpty)
+          _texto('Ainda não há atividades registradas.', u, al: TextAlign.center)
+        else
+          for (final a in _atividades.take(15))
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 18 * u),
+              child: Row(children: [
+                Expanded(child: Text('${a['rotulo']}', style: rubik(48 * u, p: FontWeight.w500, cor: a['tom'] == 'erro' ? _vermelho : Colors.white))),
+                SizedBox(width: 24 * u),
+                Text(_quando('${a['quando']}'), style: rubik(41 * u, cor: _clara)),
+              ]),
+            ),
+      ]);
+
+  /// Cada mudança de privacidade é gravada na hora; se o servidor recusar, a opção volta ao que era.
+  Future<void> _mudarPriv(String k, Object? v) async {
+    final antes = _priv!;
+    if (_ocupado || antes[k] == v) return;
+    _muda(() => _priv = {...antes, k: v});
+    await _roda(() async {
+      try {
+        await widget.api.post('/perfil', {'privacidade': _priv});
+      } catch (_) {
+        _muda(() => _priv = antes);
+        rethrow;
+      }
+    });
+  }
+
+  Map _op(String k) => (_opcoes[k] as Map?) ?? const {};
+
+  List<Widget> _escolhas(String k, double u) => [
+        for (final e in _op(k).entries)
+          Semantics(
+            selected: _priv![k] == e.key,
+            button: true,
+            child: GestureDetector(
+              key: Key('priv_${k}_${e.key}'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _mudarPriv(k, e.key),
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 24 * u),
+                child: Row(children: [
+                  Expanded(child: Text('${e.value}', style: rubik(52 * u, p: _priv![k] == e.key ? FontWeight.w500 : FontWeight.w400))),
+                  Container(
+                    width: 58 * u,
+                    height: 58 * u,
+                    padding: EdgeInsets.all(11 * u),
+                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: _priv![k] == e.key ? ouroLetra : const Color(0xFF46658A), width: 5 * u)),
+                    child: _priv![k] == e.key ? const DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: ouroLetra)) : null,
+                  ),
+                ]),
+              ),
+            ),
+          ),
+      ];
+
+  Future<void> _quemVe() => _janela('QUEM VÊ MEU PERFIL', (c, u) => [
+        ..._escolhas('visivel', u),
+        Container(height: 3 * u, margin: EdgeInsets.symmetric(vertical: 18 * u), color: const Color(0xFF274668)),
+        for (final (k, t) in const [('mostrar_bio', 'Mostrar minha bio'), ('mostrar_nivel', 'Mostrar nível e XP'), ('mostrar_conquistas', 'Mostrar conquistas'), ('mostrar_jogos', 'Mostrar desempenho nos jogos')])
+          Row(children: [
+            Expanded(child: Text(t, style: rubik(50 * u))),
+            ChaveOuro(key: Key('priv_$k'), u: u, rotulo: t, ligada: _priv![k] != false, aoMudar: (v) => _mudarPriv(k, v)),
+          ]),
+      ]);
+
+  Future<void> _quemPede() => _janela('PEDIDOS DE AMIZADE', (c, u) => [_texto('Quem pode me pedir amizade', u, al: TextAlign.center), SizedBox(height: 16 * u), ..._escolhas('pedidos', u)]);
+
+  Future<void> _copiarDados() => _roda(() async {
+        final r = await widget.api.get('/conta/dados');
+        await Clipboard.setData(ClipboardData(text: '${r['json']}'));
+        _aviso('Seus dados foram copiados. Cole numa conversa ou nota para guardar.');
+        await _carregar();
+      });
+
+  Future<void> _sair() async {
+    if (!await _perguntar('SAIR DA CONTA', 'Sair da sua conta neste aparelho? Seu progresso continua guardado.', 'SIM, SAIR')) return;
+    await widget.seguranca.sairTudo();
+    if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
   }
 
   /// Exclusão definitiva (exigência da Google Play): pede para digitar EXCLUIR (e a senha, se a conta tiver senha própria) e encerra a sessão.
   Future<void> _excluir() async {
     final conf = TextEditingController(), senha = TextEditingController();
     final comSenha = _c?['com_senha'] == true;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-          builder: (ctx, set) => AlertDialog(
-                backgroundColor: const Color(0xFF14284F),
-                title: const Text('Excluir minha conta', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
-                content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Isso apaga sua conta, seu saldo, histórico, carteira, amigos e mensagens. Não dá para desfazer.',
-                      style: TextStyle(color: _lilas)),
-                  const SizedBox(height: 12),
-                  if (comSenha) TextField(controller: senha, obscureText: true, decoration: const InputDecoration(labelText: 'Sua senha')),
-                  TextField(controller: conf, onChanged: (_) => set(() {}), decoration: const InputDecoration(labelText: 'Digite EXCLUIR para confirmar')),
-                ]),
-                actions: [
-                  TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancelar')),
-                  FilledButton(
-                    style: FilledButton.styleFrom(backgroundColor: _vermelho),
-                    onPressed: conf.text.trim().toUpperCase() == 'EXCLUIR' ? () => Navigator.of(ctx).pop(true) : null,
-                    child: const Text('Excluir para sempre'),
-                  ),
-                ],
-              )),
-    );
+    bool pode() => conf.text.trim().toUpperCase() == 'EXCLUIR';
+    final ok = await _janela<bool>('EXCLUIR MINHA CONTA', (c, u) => [
+          _texto('Isso apaga sua conta, seu saldo, histórico, carteira, amigos e mensagens. Não dá para desfazer.', u, al: TextAlign.center),
+          if (comSenha) CampoOuro('Sua senha', u: u, controle: senha, senha: true),
+          CampoOuro('Digite EXCLUIR para confirmar', u: u, controle: conf, aoMudar: (_) => _mudou.value++),
+          _botao('EXCLUIR PARA SEMPRE', u, pode() ? () => Navigator.pop(c, true) : null, chave: const Key('conta_excluir_sim')),
+          _botao('CANCELAR', u, () => Navigator.pop(c, false), azul: true),
+        ]);
     if (ok != true || !mounted) return;
     await _roda(() async {
       final r = await widget.api.post('/conta/excluir', {'senha': senha.text, 'confirmacao': conf.text.trim().toUpperCase()});
@@ -178,271 +346,166 @@ class _ContaTelaState extends State<ContaTela> {
     });
   }
 
-  Future<void> _salvarNome() => _roda(() async {
-        final r = await widget.api.post('/conta/nome', {'nome': _nome.text.trim()});
-        _aviso('${r['msg'] ?? 'Nome atualizado.'}');
-        await _carregar();
+  Future<void> _clasTeste() => _roda(() async {
+        final r = await widget.api.post('/admin/cla/teste', {});
+        _aviso('Pronto! Seu clã tem ${r['membros_meu_cla']} membros e o clã "${r['nome_rival']}" tem ${r['membros_rival']}.');
       });
-
-  /// Cada mudança de privacidade é gravada na hora; se o servidor recusar, a opção volta ao que era.
-  Future<void> _mudarPriv(String k, Object? v) async {
-    final antes = _priv!;
-    if (_ocupado || antes[k] == v) return;
-    setState(() => _priv = {...antes, k: v});
-    await _roda(() async {
-      try {
-        await widget.api.post('/perfil', {'privacidade': _priv});
-      } catch (_) {
-        if (mounted) setState(() => _priv = antes);
-        rethrow;
-      }
-    });
-  }
-
-  Future<void> _sair() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF10274A),
-        title: const Text('Sair da sua conta neste aparelho?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Sim, sair')),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    await widget.seguranca.sairTudo();
-    if (mounted) Navigator.of(context).popUntil((r) => r.isFirst);
-  }
-
-  Widget _privacidade() {
-    final p = _priv!;
-    Widget lista(String k, String rot) {
-      final op = (_opcoes[k] as Map?) ?? const {};
-      return DropdownButtonFormField<String>(
-        key: Key('priv_$k'),
-        isExpanded: true,
-        initialValue: op.containsKey(p[k]) ? '${p[k]}' : null,
-        decoration: InputDecoration(labelText: rot, labelStyle: const TextStyle(color: _lilas)),
-        dropdownColor: const Color(0xFF143362),
-        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
-        items: [for (final e in op.entries) DropdownMenuItem(value: '${e.key}', child: Text('${e.value}'))],
-        onChanged: (v) => _mudarPriv(k, v),
-      );
-    }
-
-    return _caixa('Quem vê meu perfil', Icons.visibility_rounded, _azul, [
-      lista('visivel', 'Quem vê meu perfil'),
-      lista('pedidos', 'Quem pode me pedir amizade'),
-      for (final (k, t) in const [('mostrar_bio', 'Mostrar minha bio'), ('mostrar_nivel', 'Mostrar nível e XP'), ('mostrar_conquistas', 'Mostrar conquistas'), ('mostrar_jogos', 'Mostrar desempenho nos jogos')])
-        Row(children: [
-          Expanded(child: Text(t, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
-          Switch(key: Key('priv_$k'), value: p[k] != false, onChanged: (v) => _mudarPriv(k, v)),
-        ]),
-    ]);
-  }
-
-  Future<void> _trocarSenha() => _roda(() async {
-        final n = _nova.text, c = _conf.text;
-        if (n.length < 8) throw 'A nova senha precisa ter pelo menos 8 caracteres.';
-        if (n != c) throw 'As senhas não são iguais.';
-        await widget.seguranca.alterarSenha(n);
-        _nova.clear();
-        _conf.clear();
-        _aviso('Senha alterada.');
-      });
-
-  Future<void> _sairOutros() => _roda(() async {
-        await widget.seguranca.sairOutros();
-        _aviso('Os outros aparelhos foram desconectados.');
-      });
-
-  Future<void> _copiarDados() => _roda(() async {
-        final r = await widget.api.get('/conta/dados');
-        await Clipboard.setData(ClipboardData(text: '${r['json']}'));
-        _aviso('Seus dados foram copiados. Cole numa conversa ou nota para guardar.');
-        await _carregar();
-      });
-
-  Widget _caixa(String titulo, IconData ic, Color cor, List<Widget> filhos) => Container(
-        margin: const EdgeInsets.only(bottom: 14),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18), color: const Color(0xFF10274A).withValues(alpha: 0.92), border: Border.all(color: cor, width: 1.6)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Icon(ic, color: cor, size: 20),
-            const SizedBox(width: 8),
-            Expanded(child: Text(titulo, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white))),
-          ]),
-          const SizedBox(height: 10),
-          ...filhos,
-        ]),
-      );
-
-  Widget _linha(String r, String v) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(width: 110, child: Text(r, style: const TextStyle(color: _lilas, fontSize: 13))),
-          Expanded(child: Text(v.isEmpty ? '—' : v, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14))),
-        ]),
-      );
-
-  InputDecoration _campo(String rot) => InputDecoration(
-        labelText: rot,
-        labelStyle: const TextStyle(color: _lilas),
-        filled: true,
-        fillColor: Colors.white.withValues(alpha: 0.08),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-      );
 
   String _provedor(String p) => {'google': 'Google', 'senha': 'E-mail e senha', 'ambos': 'Google e senha'}[p] ?? p;
-
   String _data(String iso) => iso.length >= 10 ? '${iso.substring(8, 10)}/${iso.substring(5, 7)}/${iso.substring(0, 4)}' : iso;
+  String _quando(String iso) => iso.length >= 16 ? '${iso.substring(8, 10)}/${iso.substring(5, 7)} ${iso.substring(11, 16)}' : iso;
+
+  // ------------------------------------------------------------------ tela
 
   @override
-  Widget build(BuildContext context) {
-    final c = _c;
-    final senha = widget.seguranca.entraComSenha();
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: AppBar(
-          title: const Text('Configurações', style: TextStyle(fontWeight: FontWeight.w900)), backgroundColor: Colors.transparent, foregroundColor: Colors.white),
-      extendBodyBehindAppBar: true,
-      body: Stack(fit: StackFit.expand, children: [
-        const FundoCidade(),
-        SafeArea(
-          child: c == null
-              ? Center(
-                  child: _erro != null
-                      ? Column(mainAxisSize: MainAxisSize.min, children: [
-                          Text(_erro!, style: const TextStyle(color: Colors.white), textAlign: TextAlign.center),
-                          const SizedBox(height: 8),
-                          OutlinedButton(onPressed: _carregar, child: const Text('Tentar de novo'))
-                        ])
-                      : const CircularProgressIndicator(),
-                )
-              : ListView(padding: const EdgeInsets.fromLTRB(16, 56, 16, 28), children: [
-                  _caixa('Dados da conta', Icons.badge_rounded, _azul, [
-                    _linha('E-mail', '${c['email']}'),
-                    _linha('Cadastro', _data('${c['cadastro'] ?? ''}')),
-                    _linha('Entra com', _provedor('${c['provedor'] ?? ''}')),
-                    _linha('Tipo de conta', '${c['tipo'] ?? ''}'),
-                    _linha('E-mail confirmado', c['email_verificado'] == true ? 'Sim' : 'Não'),
-                    const SizedBox(height: 10),
-                    TextField(controller: _nome, maxLength: 60, style: const TextStyle(color: Colors.white), decoration: _campo('Nome')),
-                    const Text('O e-mail identifica a conta e não pode ser trocado.', style: TextStyle(color: _lilas, fontSize: 12)),
-                    const SizedBox(height: 8),
-                    FilledButton(onPressed: _ocupado ? null : _salvarNome, child: const Text('Salvar nome')),
-                  ]),
-                  if (_admin)
-                    _caixa('Administração', Icons.admin_panel_settings_rounded, _ouro, [
-                      const Text('Só administradores veem esta área.', style: TextStyle(color: _lilas, fontSize: 12.5)),
-                      const SizedBox(height: 8),
-                      OutlinedButton.icon(
-                        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BancoPerguntasTela(api: widget.api))),
-                        icon: const Icon(Icons.fact_check_rounded),
-                        label: const Text('Banco de perguntas do Aprender'),
-                      ),
-                      const SizedBox(height: 8),
-                      OutlinedButton.icon(
-                        onPressed: _ocupado ? null : _clasTeste,
-                        icon: const Icon(Icons.groups_rounded),
-                        label: const Text('Criar clãs de teste'),
-                      ),
-                    ]),
-                  if (_priv != null) _privacidade(),
-                  _caixa('Segurança', Icons.lock_rounded, _verde, [
-                    if (senha) ...[
-                      const Text('Alterar senha', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 8),
-                      TextField(
-                          controller: _nova,
-                          obscureText: true,
-                          style: const TextStyle(color: Colors.white),
-                          decoration: _campo('Nova senha (mínimo 8 caracteres)')),
-                      const SizedBox(height: 8),
-                      TextField(controller: _conf, obscureText: true, style: const TextStyle(color: Colors.white), decoration: _campo('Repita a nova senha')),
-                      const SizedBox(height: 8),
-                      FilledButton(onPressed: _ocupado ? null : _trocarSenha, child: const Text('Alterar senha')),
-                      const SizedBox(height: 12),
-                    ] else
-                      const Padding(
-                          padding: EdgeInsets.only(bottom: 10),
-                          child:
-                              Text('Você entra com o Google: a senha e a verificação são gerenciadas pela sua conta Google.', style: TextStyle(color: _lilas))),
-                    OutlinedButton.icon(
-                        onPressed: _ocupado ? null : _sairOutros,
-                        icon: const Icon(Icons.devices_other_rounded),
-                        label: const Text('Desconectar os outros aparelhos')),
-                  ]),
-                  _caixa('Som', Icons.volume_up_rounded, _azul, [
-                    ValueListenableBuilder<bool>(
-                      valueListenable: Som.ligado,
-                      builder: (_, on, __) => Row(children: [
-                        const Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('Efeitos sonoros', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                            Text('Toques, seções do menu e resultado da partida.', style: TextStyle(color: _lilas, fontSize: 12)),
-                          ]),
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: const Color(0xFF0B1828),
+        resizeToAvoidBottomInset: false,
+        body: MediaQuery.withNoTextScaling(
+          child: LayoutBuilder(builder: (context, z) {
+            final u = escalaArte(z.maxWidth), topo = MediaQuery.paddingOf(context).top, lado = (z.maxWidth - 1449 * u) / 2;
+            return DecoratedBox(
+              decoration: const BoxDecoration(gradient: RadialGradient(center: Alignment(0, .05), radius: 1.1, colors: [Color(0xFF12294A), Color(0xFF0F2034), Color(0xFF0A1727)])),
+              child: Stack(children: [
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: topo + 331 * u,
+                  bottom: 0,
+                  child: _c == null
+                      ? SingleChildScrollView(child: Padding(padding: EdgeInsets.only(top: 60 * u), child: RecadoCla(u: u * 1.2, texto: _erro, aoTentar: _erro == null ? null : _carregar)))
+                      : SingleChildScrollView(
+                          key: const Key('conta_lista'),
+                          padding: EdgeInsets.fromLTRB(lado + 80 * u, 95 * u, lado + 80 * u, 60 * u + MediaQuery.paddingOf(context).bottom),
+                          child: Column(children: _corpo(_c!, u)),
                         ),
-                        Switch(value: on, onChanged: Som.definir),
-                      ]),
-                    ),
-                    ValueListenableBuilder<bool>(
-                      valueListenable: Musica.ligada,
-                      builder: (_, on, __) => Row(children: [
-                        const Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text('Música de fundo', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                            Text('Trilha do jogo fora das partidas.', style: TextStyle(color: _lilas, fontSize: 12)),
-                          ]),
-                        ),
-                        Switch(value: on, onChanged: Musica.definir),
-                      ]),
-                    ),
-                  ]),
-                  _caixa('Atividades da conta', Icons.history_rounded, _ouro, [
-                    if (_atividades.isEmpty)
-                      const Text('Ainda não há atividades registradas.', style: TextStyle(color: _lilas))
-                    else
-                      for (final a in _atividades.take(15))
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Row(children: [
-                            Expanded(
-                                child: Text('${a['rotulo']}',
-                                    style: TextStyle(color: a['tom'] == 'erro' ? _vermelho : Colors.white, fontWeight: FontWeight.w700))),
-                            Text('${a['quando']}'.replaceFirst('T', ' '), style: const TextStyle(color: _lilas, fontSize: 12)),
-                          ]),
-                        ),
-                  ]),
-                  _caixa('Privacidade e seus dados', Icons.shield_rounded, const Color(0xFF8B6CFF), [
-                    const Text(
-                        'Guardamos só o necessário: nome e e-mail para identificar você, seus dados do jogo (visíveis só para você, nem a administração vê) e registros de segurança. Sua senha nunca fica em texto.',
-                        style: TextStyle(color: _lilas, fontSize: 13)),
-                    const SizedBox(height: 10),
-                    OutlinedButton.icon(
-                        onPressed: _ocupado ? null : _copiarDados, icon: const Icon(Icons.copy_rounded), label: const Text('Copiar meus dados')),
-                    const SizedBox(height: 14),
-                    OutlinedButton.icon(
-                      onPressed: _ocupado ? null : _excluir,
-                      style: OutlinedButton.styleFrom(foregroundColor: _vermelho, side: const BorderSide(color: _vermelho)),
-                      icon: const Icon(Icons.delete_forever_rounded),
-                      label: const Text('Excluir minha conta'),
-                    ),
-                  ]),
-                  OutlinedButton.icon(
-                    key: const Key('conta_sair'),
-                    onPressed: _ocupado ? null : _sair,
-                    style: OutlinedButton.styleFrom(foregroundColor: _vermelho, side: const BorderSide(color: _vermelho), padding: const EdgeInsets.symmetric(vertical: 14)),
-                    icon: const Icon(Icons.logout_rounded),
-                    label: const Text('Sair da conta', style: TextStyle(fontWeight: FontWeight.w900)),
-                  ),
-                ]),
+                ),
+                Positioned(left: 0, right: 0, top: 0, child: _topo(u, topo, z.maxWidth)),
+              ]),
+            );
+          }),
         ),
+      );
+
+  Widget _topo(double u, double topo, double larg) => Stack(children: [
+        Container(height: topo + 322 * u, decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [.05, 1], colors: [Color(0xFF0E1D30), Color(0xFF17324F)]))),
+        if (larg > 1449 * u) Positioned(left: 0, right: 0, top: topo + 317 * u, child: Container(height: 12 * u, color: const Color(0xFF99743F))),
+        Padding(
+          padding: EdgeInsets.only(top: topo),
+          child: Center(
+            heightFactor: 1,
+            child: SizedBox(
+              width: 1449 * u,
+              height: 384 * u,
+              child: Stack(children: [
+                IgnorePointer(child: Image.asset('assets/config/topo.webp', width: 1449 * u, height: 384 * u, fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+                Positioned(left: 80 * u, top: 80 * u, child: VoltarOuro(u: u, tam: 157)),
+                Positioned(left: 300 * u, top: 92 * u, child: Semantics(label: 'Configurações', header: true, child: Image.asset('assets/config/titulo.webp', width: 852 * u, filterQuality: FilterQuality.medium))),
+              ]),
+            ),
+          ),
+        ),
+      ]);
+
+  Widget _cartao(String titulo, double u, List<Widget> linhas) => Padding(
+        padding: EdgeInsets.only(bottom: 51 * u),
+        child: PainelOuro(
+          u: u,
+          borda: 5.5,
+          cores: const [Color(0xFF193755), Color(0xFF101F36)],
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(53 * u, 0, 53 * u, 14 * u),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SizedBox(height: 114 * u, child: Padding(padding: EdgeInsets.only(top: 50 * u), child: Text(titulo, style: rubik(50.7 * u, p: FontWeight.w500, cor: ouroLetra)))),
+              for (final (i, l) in linhas.indexed) ...[if (i > 0) Container(height: 3 * u, color: const Color(0xFF243F66)), l],
+            ]),
+          ),
+        ),
+      );
+
+  Widget _linha(String arte, String texto, double u, {VoidCallback? aoTocar, String? valor, Widget? direita, Key? chave, IconData? icone}) => Semantics(
+        button: aoTocar != null,
+        child: GestureDetector(
+          key: chave,
+          behavior: HitTestBehavior.opaque,
+          onTap: aoTocar,
+          child: SizedBox(
+            height: 144.5 * u,
+            child: Row(children: [
+              SizedBox(
+                width: 74 * u,
+                child: icone != null ? Icon(icone, size: 74 * u, color: ouroLetra) : OverflowBox(maxWidth: 120 * u, maxHeight: 120 * u, child: Image.asset('assets/config/ic_$arte.webp', scale: 1, width: _largIcone[arte]! * u, filterQuality: FilterQuality.medium)),
+              ),
+              SizedBox(width: 34 * u),
+              Expanded(child: Align(alignment: Alignment.centerLeft, child: FittedBox(fit: BoxFit.scaleDown, child: Text(texto, maxLines: 1, style: rubik(49.2 * u))))),
+              SizedBox(width: 20 * u),
+              if (valor != null) Text(valor, style: rubik(49.3 * u, cor: _azulValor)),
+              if (direita != null) direita else if (aoTocar != null) Padding(padding: EdgeInsets.only(left: 32 * u, right: 8 * u), child: Image.asset('assets/config/ic_seta.webp', width: 44 * u, filterQuality: FilterQuality.medium)),
+            ]),
+          ),
+        ),
+      );
+
+  /// Largura de cada ícone na arte.
+  static const _largIcone = {'email': 94.0, 'senha': 72.0, 'aparelho': 72.0, 'relogio': 72.0, 'som': 80.0, 'musica': 80.0, 'olho': 82.0, 'amigos': 82.0, 'copia': 82.0};
+
+  List<Widget> _corpo(Map c, double u) {
+    final ok = c['email_verificado'] == true;
+    Widget chave(String arte, String t, ValueNotifier<bool> v, Future<void> Function(bool) f) =>
+        _linha(arte, t, u, direita: ValueListenableBuilder<bool>(valueListenable: v, builder: (_, on, __) => ChaveOuro(u: u, rotulo: t, ligada: on, aoMudar: f)));
+    return [
+      _cartao('CONTA', u, [
+        _linha('email', '${c['email']}', u,
+            chave: const Key('conta_dados'),
+            aoTocar: _dados,
+            direita: Container(
+              height: 75 * u,
+              padding: EdgeInsets.symmetric(horizontal: 25 * u),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(16 * u), color: ok ? const Color(0xFF1D4B49) : const Color(0xFF4A3A20), border: Border.all(color: ok ? const Color(0xFF389271) : const Color(0xFFB08A3E), width: 3.6 * u)),
+              child: Text(ok ? 'Confirmado' : 'Não confirmado', style: rubik(40 * u, cor: ok ? const Color(0xFF62CB8C) : const Color(0xFFF0C868))),
+            )),
+        _linha('senha', 'Alterar senha', u, chave: const Key('conta_senha'), aoTocar: _senha),
+        _linha('aparelho', 'Desconectar outros aparelhos', u, chave: const Key('conta_outros'), aoTocar: _sairOutros),
+        _linha('relogio', 'Atividades da conta', u, chave: const Key('conta_atividades'), aoTocar: _verAtividades),
       ]),
-    );
+      _cartao('SOM', u, [chave('som', 'Efeitos sonoros', Som.ligado, Som.definir), chave('musica', 'Música de fundo', Musica.ligada, Musica.definir)]),
+      _cartao('PRIVACIDADE', u, [
+        if (_priv != null) ...[
+          _linha('olho', 'Quem vê meu perfil', u, chave: const Key('conta_visivel'), valor: '${_op('visivel')[_priv!['visivel']] ?? ''}', aoTocar: _quemVe),
+          _linha('amigos', 'Pedidos de amizade', u, chave: const Key('conta_pedidos'), valor: '${_op('pedidos')[_priv!['pedidos']] ?? ''}', aoTocar: _quemPede),
+        ],
+        _linha('copia', 'Copiar meus dados', u, chave: const Key('conta_copiar'), aoTocar: _ocupado ? null : _copiarDados),
+      ]),
+      if (_admin)
+        _cartao('ADMINISTRAÇÃO', u, [
+          _linha('', 'Banco de perguntas do Aprender', u, icone: Icons.fact_check_outlined, aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BancoPerguntasTela(api: widget.api)))),
+          _linha('', 'Criar clãs de teste', u, icone: Icons.groups_outlined, aoTocar: _ocupado ? null : _clasTeste),
+        ]),
+      Semantics(
+        button: true,
+        child: GestureDetector(
+          key: const Key('conta_sair'),
+          behavior: HitTestBehavior.opaque,
+          onTap: _ocupado ? null : _sair,
+          child: Container(
+            height: 141 * u,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(36 * u), border: Border.all(color: const Color(0xFF7A3B4B), width: 6 * u), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF212A3A), Color(0xFF1B2839)])),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Image.asset('assets/config/ic_sair.webp', width: 76 * u, filterQuality: FilterQuality.medium),
+              SizedBox(width: 21 * u),
+              Text('SAIR DA CONTA', style: rubik(51 * u, p: FontWeight.w500, cor: _vermelho)),
+            ]),
+          ),
+        ),
+      ),
+      GestureDetector(
+        key: const Key('conta_excluir'),
+        behavior: HitTestBehavior.opaque,
+        onTap: _ocupado ? null : _excluir,
+        child: Padding(padding: EdgeInsets.fromLTRB(40 * u, 28 * u, 40 * u, 30 * u), child: Text('Excluir minha conta', style: rubik(44 * u, cor: const Color(0xFF91737C)))),
+      ),
+    ];
   }
 }

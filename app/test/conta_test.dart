@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/conta.dart';
+import 'package:tickerhunters/pecas_ouro.dart';
 
 class _ApiFalsa extends Api {
   _ApiFalsa() : super(tokenAtual: () => null);
@@ -40,114 +41,127 @@ class _ApiFalsa extends Api {
 }
 
 void main() {
-  for (final tela in const [Size(390, 844), Size(360, 640)]) {
-    for (final comSenha in [true, false]) {
-      testWidgets('Configurações (${tela.width.toInt()}x${tela.height.toInt()}, ${comSenha ? 'com senha' : 'Google'}) mostra dados, segurança, atividades e privacidade sem estourar', (t) async {
-        t.view.physicalSize = tela;
-        t.view.devicePixelRatio = 1;
-        addTearDown(t.view.reset);
-        final api = _ApiFalsa();
-        final trocas = <String>[];
-        await t.pumpWidget(MaterialApp(
-          home: ContaTela(api: api, seguranca: SegurancaConta(alterarSenha: (n) async => trocas.add(n), sairOutros: () async {}, entraComSenha: () => comSenha)),
-        ));
-        await t.pump(const Duration(milliseconds: 300));
-        final rol = find.byType(Scrollable).first;
-        for (final txt in ['Dados da conta', 'ana@x.com', '05/01/2026', 'Google', 'Mostrar conquistas', 'Segurança', 'Nome atualizado', 'Privacidade e seus dados', 'Sair da conta']) {
-          await t.scrollUntilVisible(find.text(txt), 120, scrollable: rol);
-          expect(find.text(txt), findsWidgets, reason: txt);
-          if (txt == 'Segurança') {
-            // a caixa de senha fica logo abaixo de Segurança (confere aqui: rolando até o fim, a lista desmonta o que ficou lá em cima)
-            if (comSenha) await t.scrollUntilVisible(find.text('Alterar senha').first, 120, scrollable: rol);
-            expect(find.text('Alterar senha'), comSenha ? findsWidgets : findsNothing);
-          }
-        }
-        expect(t.takeException(), isNull);
-        await t.pumpWidget(const SizedBox());
-      });
-    }
-  }
-
-  testWidgets('trocar nome chama o servidor; senha curta ou diferente não chega ao Supabase', (t) async {
-    t.view.physicalSize = const Size(390, 844);
+  Future<_ApiFalsa> abre(WidgetTester t, {Size tela = const Size(390, 844), SegurancaConta? seg}) async {
+    t.view.physicalSize = tela;
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final api = _ApiFalsa();
-    final trocas = <String>[];
-    await t.pumpWidget(MaterialApp(home: ContaTela(api: api, seguranca: SegurancaConta(alterarSenha: (n) async => trocas.add(n), sairOutros: () async {}, entraComSenha: () => true))));
+    await t.pumpWidget(MaterialApp(home: ContaTela(api: api, seguranca: seg ?? SegurancaConta(entraComSenha: () => false))));
+    await t.pump();
     await t.pump(const Duration(milliseconds: 300));
+    return api;
+  }
+
+  Future<void> toca(WidgetTester t, String k) async {
+    await t.ensureVisible(find.byKey(Key(k)));
+    await t.pump();
+    await t.tap(find.byKey(Key(k)));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+  }
+
+  Future<void> fecha(WidgetTester t) async {
+    await t.tapAt(const Offset(4, 4)); // fora da janela
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+  }
+
+  for (final tela in const [Size(390, 844), Size(360, 640), Size(820, 1180)]) {
+    testWidgets('Configurações (${tela.width.toInt()}x${tela.height.toInt()}): conta, som, privacidade, sair e excluir, sem estourar', (t) async {
+      await abre(t, tela: tela);
+      for (final txt in ['CONTA', 'ana@x.com', 'Confirmado', 'Alterar senha', 'Desconectar outros aparelhos', 'Atividades da conta', 'SOM', 'Efeitos sonoros', 'Música de fundo', 'PRIVACIDADE', 'Quem vê meu perfil', 'Pedidos de amizade', 'Copiar meus dados', 'SAIR DA CONTA', 'Excluir minha conta']) {
+        expect(find.text(txt), findsOneWidget, reason: txt);
+      }
+      expect(find.text('Todo mundo'), findsNWidgets(2));
+      for (final (k, txt) in const [('conta_dados', '05/01/2026'), ('conta_senha', 'Você entra com o Google: a senha e a verificação são gerenciadas pela sua conta Google.'), ('conta_atividades', '20/11 10:30'), ('conta_visivel', 'Mostrar conquistas'), ('conta_pedidos', 'Ninguém')]) {
+        await toca(t, k);
+        expect(find.text(txt), findsOneWidget, reason: k);
+        await fecha(t);
+        expect(find.text(txt), findsNothing, reason: k);
+      }
+      expect(t.takeException(), isNull);
+    });
+  }
+
+  testWidgets('trocar nome chama o servidor e o recado aparece na janela', (t) async {
+    final api = await abre(t);
+    await toca(t, 'conta_dados');
     await t.enterText(find.widgetWithText(TextField, 'Nome'), 'Ana Paula');
-    await t.tap(find.text('Salvar nome'));
-    await t.pump(const Duration(milliseconds: 500));
+    await toca(t, 'conta_salvar_nome');
     expect(api.posts.single, contains('/conta/nome'));
     expect(api.posts.single, contains('Ana Paula'));
-    FocusManager.instance.primaryFocus?.unfocus(); // some a alça do cursor, que ficava embaixo do dedo do teste
-    await t.pump(const Duration(milliseconds: 300));
-    final rol = find.byType(Scrollable).first;
-    await t.scrollUntilVisible(find.text('Nova senha (mínimo 8 caracteres)'), 120, scrollable: rol);
-    await t.enterText(find.widgetWithText(TextField, 'Nova senha (mínimo 8 caracteres)'), 'curta');
-    await t.enterText(find.widgetWithText(TextField, 'Repita a nova senha'), 'curta');
-    await t.ensureVisible(find.widgetWithText(FilledButton, 'Alterar senha'));
-    await t.pump();
-    await t.tap(find.widgetWithText(FilledButton, 'Alterar senha'), warnIfMissed: false);
-    await t.pump(const Duration(milliseconds: 500));
+    expect(find.text('Nome atualizado.'), findsOneWidget);
+  });
+
+  testWidgets('senha curta ou diferente não chega ao Supabase; a boa fecha a janela', (t) async {
+    final trocas = <String>[];
+    await abre(t, seg: SegurancaConta(alterarSenha: (n) async => trocas.add(n), entraComSenha: () => true));
+    await toca(t, 'conta_senha');
+    Future<void> tenta(String a, String b) async {
+      await t.enterText(find.widgetWithText(TextField, 'Nova senha (mínimo 8 caracteres)'), a);
+      await t.enterText(find.widgetWithText(TextField, 'Repita a nova senha'), b);
+      await toca(t, 'conta_trocar_senha');
+    }
+
+    await tenta('curta', 'curta');
+    expect(find.text('A nova senha precisa ter pelo menos 8 caracteres.'), findsOneWidget);
+    await tenta('senhaboa123', 'senhaboa124');
+    expect(find.text('As senhas não são iguais.'), findsOneWidget);
     expect(trocas, isEmpty);
-    await t.pump(const Duration(seconds: 6));      // o aviso (SnackBar) some e para de cobrir o botão
-    await t.pump(const Duration(seconds: 1));
-    await t.enterText(find.widgetWithText(TextField, 'Nova senha (mínimo 8 caracteres)'), 'senhaboa123');
-    await t.enterText(find.widgetWithText(TextField, 'Repita a nova senha'), 'senhaboa123');
-    await t.ensureVisible(find.widgetWithText(FilledButton, 'Alterar senha'));
-    await t.pump();
-    final bt = find.widgetWithText(FilledButton, 'Alterar senha');
-    t.widget<FilledButton>(bt).onPressed!();     // o toque em si já é coberto pelo botão "Salvar nome"; aqui vale a regra de senha
-    await t.pump(const Duration(milliseconds: 500));
+    await tenta('senhaboa123', 'senhaboa123');
     expect(trocas, ['senhaboa123']);
-    await t.pumpWidget(const SizedBox());
+    expect(find.text('Repita a nova senha'), findsNothing);
+    expect(find.text('Senha alterada.'), findsOneWidget);
   });
 
   testWidgets('privacidade do perfil: grava na hora e volta ao que era se o servidor recusar', (t) async {
-    t.view.physicalSize = const Size(390, 2600);
-    t.view.devicePixelRatio = 1;
-    addTearDown(t.view.reset);
-    final api = _ApiFalsa();
-    await t.pumpWidget(MaterialApp(home: ContaTela(api: api, seguranca: SegurancaConta(entraComSenha: () => false))));
-    await t.pump(const Duration(milliseconds: 300));
-    bool ligado() => t.widget<Switch>(find.byKey(const Key('priv_mostrar_bio'))).value;
-    await t.tap(find.byKey(const Key('priv_mostrar_bio')));
-    await t.pump(const Duration(milliseconds: 300));
+    final api = await abre(t);
+    await toca(t, 'conta_visivel');
+    bool ligado() => t.widget<ChaveOuro>(find.byKey(const Key('priv_mostrar_bio'))).ligada;
+    await toca(t, 'priv_mostrar_bio');
     expect(api.posts.single, startsWith('/perfil '));
     expect(api.corpos.single!.keys, ['privacidade'], reason: 'não mexe no nome, na bio nem no avatar');
     expect((api.corpos.single!['privacidade'] as Map)['mostrar_bio'], false);
     expect((api.corpos.single!['privacidade'] as Map)['mostrar_historico'], false, reason: 'o que já estava escolhido continua');
     expect(ligado(), false);
     api.recusa = true;
-    await t.tap(find.byKey(const Key('priv_mostrar_bio')));
-    await t.pump(const Duration(milliseconds: 300));
+    await toca(t, 'priv_mostrar_bio');
     expect(ligado(), false);
     expect(find.text('Não consegui salvar agora.'), findsOneWidget);
-    await t.pump(const Duration(seconds: 6));
-    await t.pump(const Duration(seconds: 1));
     api.recusa = false;
-    await t.tap(find.byKey(const Key('priv_visivel')));
-    await t.pump(const Duration(milliseconds: 400));
-    await t.tap(find.text('Só amigos').last);
-    await t.pump(const Duration(milliseconds: 400));
+    await toca(t, 'priv_visivel_amigos');
     expect((api.corpos.last!['privacidade'] as Map)['visivel'], 'amigos');
+    await fecha(t);
+    expect(find.text('Só amigos'), findsOneWidget, reason: 'a linha mostra a escolha nova');
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('sair da conta pergunta antes', (t) async {
-    t.view.physicalSize = const Size(390, 2600);
-    t.view.devicePixelRatio = 1;
-    addTearDown(t.view.reset);
-    var saiu = 0;
-    await t.pumpWidget(MaterialApp(home: ContaTela(api: _ApiFalsa(), seguranca: SegurancaConta(entraComSenha: () => false, sairTudo: () async => saiu++))));
-    await t.pump(const Duration(milliseconds: 300));
-    await t.tap(find.byKey(const Key('conta_sair')));
-    await t.pump(const Duration(milliseconds: 300));
+  testWidgets('desconectar outros aparelhos e sair da conta perguntam antes', (t) async {
+    var saiu = 0, outros = 0;
+    await abre(t, seg: SegurancaConta(entraComSenha: () => false, sairTudo: () async => saiu++, sairOutros: () async => outros++));
+    await toca(t, 'conta_outros');
+    expect(outros, 0);
+    await toca(t, 'conta_sim');
+    expect(outros, 1);
+    await t.pump(const Duration(seconds: 6));
+    await t.pump(const Duration(seconds: 1));
+    await toca(t, 'conta_sair');
     expect(saiu, 0);
-    await t.tap(find.text('Sim, sair'));
-    await t.pump(const Duration(milliseconds: 300));
+    await toca(t, 'conta_sim');
+    expect(saiu, 1);
+  });
+
+  testWidgets('excluir a conta só anda depois de digitar EXCLUIR', (t) async {
+    var saiu = 0;
+    final api = await abre(t, seg: SegurancaConta(entraComSenha: () => false, sairTudo: () async => saiu++));
+    await toca(t, 'conta_excluir');
+    await toca(t, 'conta_excluir_sim');
+    expect(api.posts, isEmpty);
+    await t.enterText(find.widgetWithText(TextField, 'Digite EXCLUIR para confirmar'), 'excluir');
+    await t.pump();
+    await toca(t, 'conta_excluir_sim');
+    expect(api.posts.single, contains('/conta/excluir'));
+    expect(api.corpos.single!['confirmacao'], 'EXCLUIR');
     expect(saiu, 1);
   });
 }

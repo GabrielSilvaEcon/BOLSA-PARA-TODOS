@@ -128,7 +128,7 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
       _aviso(_naVitrine.isEmpty ? 'Ganhe a primeira medalha para colocar aqui.' : 'Todas as suas medalhas já estão na vitrine.');
       return;
     }
-    final id = await _janela<String>((c, u) => [
+    final id = await janelaOuro<String>(context, (c, u) => [
           _titulo('ESCOLHA UMA MEDALHA', u),
           SizedBox(height: 40 * u),
           Wrap(alignment: WrapAlignment.center, spacing: 40 * u, runSpacing: 34 * u, children: [
@@ -150,7 +150,7 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
   /// Tocar numa medalha: os 3 níveis, os prêmios e a vitrine.
   Future<void> _abrirMedalha(Map m) async {
     final ganha = _alcancado(m) > 0, naVitrine = _naVitrine.contains('${m['id']}');
-    final ir = await _janela<bool>((c, u) => [
+    final ir = await janelaOuro<bool>(context, (c, u) => [
           MedalhaEstrela(m['id'], ganha ? _nivel(m) : null, tam: 300 * u),
           SizedBox(height: 14 * u),
           Text('${m['nome']}', style: rubik(62 * u, p: FontWeight.w600)),
@@ -174,29 +174,6 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
         ]);
     if (ir == true) await _trocarVitrine('${m['id']}');
   }
-
-  Future<T?> _janela<T>(List<Widget> Function(BuildContext, double) corpo) => showDialog<T>(
-        context: context,
-        barrierColor: const Color(0xCC060C18),
-        builder: (c) => MediaQuery.withNoTextScaling(
-          child: LayoutBuilder(builder: (c, z) {
-            final u = escalaArte(z.maxWidth);
-            return Center(
-              child: SizedBox(
-                width: 1240 * u,
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: PainelOuro(
-                    u: u,
-                    fio: true,
-                    child: SingleChildScrollView(padding: EdgeInsets.fromLTRB(64 * u, 58 * u, 64 * u, 62 * u), child: Column(mainAxisSize: MainAxisSize.min, children: corpo(c, u))),
-                  ),
-                ),
-              ),
-            );
-          }),
-        ),
-      );
 
   // ------------------------------------------------------------------ dados
 

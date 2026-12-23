@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'perfil_pecas.dart' show rubik;
+
 /// Peças de Conquistas e Replay, nas medidas das artes aprovadas (largura 1449): `u` = largura / 1449.
 const larguraMaxArte = 560.0;
 double escalaArte(double largura) => (largura < larguraMaxArte ? largura : larguraMaxArte) / 1449;
@@ -8,8 +10,9 @@ const ouroLetra = Color(0xFFD9B565), cinzaLetra = Color(0xFF8FA3B5), fundoNoite 
 
 /// Botão redondo de voltar: aro dourado e fio azul por dentro.
 class VoltarOuro extends StatelessWidget {
-  const VoltarOuro({super.key, required this.u, required this.tam});
+  const VoltarOuro({super.key, required this.u, required this.tam, this.aoTocar});
   final double u, tam;
+  final VoidCallback? aoTocar; // nulo = sai da tela
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
@@ -17,7 +20,7 @@ class VoltarOuro extends StatelessWidget {
         child: GestureDetector(
           key: const Key('voltar'),
           behavior: HitTestBehavior.opaque,
-          onTap: () => Navigator.of(context).maybePop(),
+          onTap: aoTocar ?? () => Navigator.of(context).maybePop(),
           child: CustomPaint(size: Size.square(tam * u), painter: _PintorVoltar(u)),
         ),
       );
@@ -210,4 +213,122 @@ class _PintorBotao extends CustomPainter {
 
   @override
   bool shouldRepaint(_PintorBotao o) => o.u != u || o.azul != azul;
+}
+
+/// Janela no estilo das telas novas. O conteúdo recebe a medida `u`; quando não cabe (ou com o teclado aberto), ele rola.
+Future<T?> janelaOuro<T>(BuildContext context, List<Widget> Function(BuildContext, double) corpo) => showDialog<T>(
+      context: context,
+      barrierColor: const Color(0xCC060C18),
+      builder: (c) => MediaQuery.withNoTextScaling(
+        child: LayoutBuilder(builder: (c, z) {
+          final u = escalaArte(z.maxWidth), m = MediaQuery.of(c);
+          return AnimatedPadding(
+            duration: const Duration(milliseconds: 120),
+            padding: m.viewInsets + m.viewPadding + EdgeInsets.symmetric(vertical: 30 * u),
+            child: Center(
+              child: SizedBox(
+                width: 1240 * u,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: PainelOuro(
+                    u: u,
+                    fio: true,
+                    child: Padding(
+                      padding: EdgeInsets.all(12 * u),
+                      child: SingleChildScrollView(padding: EdgeInsets.fromLTRB(52 * u, 46 * u, 52 * u, 50 * u), child: Column(mainAxisSize: MainAxisSize.min, children: corpo(c, u))),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
+      ),
+    );
+
+/// Campo de texto azul-noite que acende em dourado.
+class CampoOuro extends StatelessWidget {
+  const CampoOuro(this.rotulo, {super.key, required this.u, required this.controle, this.senha = false, this.tipo, this.dicas, this.acao, this.aoEnviar, this.aoMudar, this.max});
+  final String rotulo;
+  final double u;
+  final TextEditingController controle;
+  final bool senha;
+  final TextInputType? tipo;
+  final List<String>? dicas;
+  final TextInputAction? acao;
+  final ValueChanged<String>? aoEnviar, aoMudar;
+  final int? max;
+  @override
+  Widget build(BuildContext context) {
+    OutlineInputBorder b(Color c, double l) => OutlineInputBorder(borderRadius: BorderRadius.circular(28 * u), borderSide: BorderSide(color: c, width: l * u));
+    return Padding(
+      padding: EdgeInsets.only(top: 26 * u),
+      child: TextField(
+        controller: controle,
+        obscureText: senha,
+        keyboardType: tipo,
+        autofillHints: dicas,
+        textInputAction: acao,
+        onSubmitted: aoEnviar,
+        onChanged: aoMudar,
+        maxLength: max,
+        cursorColor: ouroLetra,
+        style: rubik(56 * u),
+        decoration: InputDecoration(
+          labelText: rotulo,
+          labelStyle: rubik(50 * u, cor: cinzaLetra),
+          floatingLabelStyle: rubik(50 * u, cor: ouroLetra),
+          counterText: '',
+          filled: true,
+          fillColor: const Color(0xFF0E1D32),
+          contentPadding: EdgeInsets.symmetric(horizontal: 40 * u, vertical: 44 * u),
+          enabledBorder: b(const Color(0xFF34567A), 3.5),
+          focusedBorder: b(const Color(0xFFD6B570), 5),
+        ),
+      ),
+    );
+  }
+}
+
+/// Liga e desliga dourado.
+class ChaveOuro extends StatelessWidget {
+  const ChaveOuro({super.key, required this.u, required this.ligada, required this.aoMudar, required this.rotulo});
+  final double u;
+  final bool ligada;
+  final String rotulo;
+  final ValueChanged<bool> aoMudar;
+  @override
+  Widget build(BuildContext context) => Semantics(
+        toggled: ligada,
+        label: rotulo,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => aoMudar(!ligada),
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 30 * u),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: 147 * u,
+              height: 79 * u,
+              padding: EdgeInsets.all(6 * u),
+              alignment: ligada ? Alignment.centerRight : Alignment.centerLeft,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(40 * u),
+                border: Border.all(color: ligada ? const Color(0xFFF0D893) : const Color(0xFF365271), width: 4.5 * u),
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: ligada ? const [Color(0xFFAC8447), Color(0xFFE9C878)] : const [Color(0xFF1B3047), Color(0xFF1E344C)]),
+                boxShadow: [if (ligada) BoxShadow(color: const Color(0x80E0A63C), blurRadius: 20 * u)],
+              ),
+              child: Container(
+                width: 58 * u,
+                height: 58 * u,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: ligada ? const [Color(0xFFC79A4E), Color(0xFFFBE7A4), Color(0xFFD2A555)] : const [Color(0xFF4A6B90), Color(0xFF3D5C7E)]),
+                  boxShadow: [BoxShadow(color: const Color(0x66040A14), blurRadius: 5 * u, offset: Offset(0, 3 * u))],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
 }
