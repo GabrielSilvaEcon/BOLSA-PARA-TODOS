@@ -433,7 +433,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                 width: double.infinity,
                 child: FilledButton.icon(
                   key: const Key('abrir_replay'),
-                  onPressed: () => abrirReplay(context, widget.tela!, titulo: r.ticker == '—' ? '' : r.ticker),
+                  onPressed: _replay,
                   style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFFC93C), foregroundColor: const Color(0xFF2A1400), padding: const EdgeInsets.symmetric(vertical: 12)),
                   icon: const Icon(Icons.play_circle_fill_rounded),
                   label: const Text('VER REPLAY DA PARTIDA', style: TextStyle(fontWeight: FontWeight.w900)),
@@ -542,6 +542,11 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
   /// Avatares do duelo: o confronto da partida (global da mesa) e, na falta dele, a revanche que o servidor mandou.
   Object? get _avatarVoce => (confrontoPartida?['voce'] as Map?)?['avatar_img'];
   Object? get _avatarAdv => ((confrontoPartida?['adversarios'] as List?)?.whereType<Map>().firstOrNull)?['avatar_img'] ?? (r.trofeus?['revanche'] as Map?)?['avatar_img'];
+  void _replay() {
+    final advs = ((confrontoPartida?['adversarios'] as List?) ?? const []).whereType<Map>().toList(), rev = r.trofeus?['revanche'];
+    abrirReplay(context, widget.tela!, titulo: r.ticker == '—' ? '' : r.ticker, eu: _avatarVoce, pessoas: advs.isEmpty && rev is Map ? [rev] : advs);
+  }
+
   String get _nomeAdv {
     final c = ((confrontoPartida?['adversarios'] as List?)?.whereType<Map>().firstOrNull)?['nome'];
     if (c != null) return '$c';
@@ -765,7 +770,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                 OutlinedButton.icon(
                   key: const Key('abrir_replay_card'),
                   style: OutlinedButton.styleFrom(foregroundColor: Colors.white, minimumSize: const Size(0, 34), padding: const EdgeInsets.symmetric(horizontal: 12), side: const BorderSide(color: Color(0xFF5C7DB0)), backgroundColor: const Color(0x66061433)),
-                  onPressed: () => abrirReplay(context, widget.tela!, titulo: r.ticker == '—' ? '' : r.ticker),
+                  onPressed: _replay,
                   icon: const Icon(Icons.play_arrow_rounded, size: 20),
                   label: const Text('Ver replay', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
                 ),

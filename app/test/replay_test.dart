@@ -1,9 +1,6 @@
-import 'dart:io';
 import 'dart:math';
-import 'dart:ui' show ImageByteFormat;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/replay.dart';
@@ -33,22 +30,6 @@ Map<String, dynamic> _tela() {
   };
 }
 
-
-Future<void> _fontes() async {
-  const dir = '/opt/flutter/bin/cache/artifacts/material_fonts';
-  for (final fam in ['FlutterTest', 'Roboto']) {
-    final l = FontLoader(fam);
-    for (final f in ['Roboto-Regular', 'Roboto-Bold', 'Roboto-Black']) {
-      l.addFont(Future.value(ByteData.sublistView(File('$dir/$f.ttf').readAsBytesSync())));
-    }
-    await l.load();
-  }
-  final b = FontLoader('Baloo2')..addFont(Future.value(ByteData.sublistView(File('assets/fonts/Baloo2-ExtraBold.ttf').readAsBytesSync())));
-  await b.load();
-  final m = FontLoader('MaterialIcons')..addFont(Future.value(ByteData.sublistView(File('$dir/MaterialIcons-Regular.otf').readAsBytesSync())));
-  await m.load();
-}
-
 void main() {
   setUpAll(() {
     final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -56,9 +37,6 @@ void main() {
       m.setMockMethodCallHandler(MethodChannel(c), (_) async => null);
     }
     Som.ligado.value = false;
-  });
-  setUp(() async {
-    if (Platform.environment['FOTO'] != null) await _fontes();
   });
 
   test('eventos: os seus e os do adversário em ordem, com o retorno calculado quando o servidor ainda não mandou', () {
@@ -69,37 +47,59 @@ void main() {
     expect(ev[3].texto, 'Você saiu a 31,20 (+3,65%)');
   });
 
-  testWidgets('replay anda, mostra cada evento na hora, pausa, muda a velocidade e volta pela barra', (t) async {
-    t.view.physicalSize = const Size(390, 844);
+  Finder no(String chave, String texto) => find.descendant(of: find.byKey(Key(chave)), matching: find.text(texto));
+  Finder marca(String quem, String oque) => find.byWidgetPredicate((w) => '${w.key}'.contains('replay_marca_${quem}_$oque'));
+
+  Future<void> abre(WidgetTester t, Map tela, {Size tam = const Size(390, 844), List<Map> pessoas = const []}) async {
+    t.view.physicalSize = tam;
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    await t.pumpWidget(MaterialApp(builder: (c, w) => RepaintBoundary(key: const Key('foto'), child: w!), home: ReplayTela(tela: _tela(), titulo: 'PETR4')));
+    await t.pumpWidget(MaterialApp(home: ReplayTela(tela: tela, titulo: 'PETR4', pessoas: pessoas)));
     await t.pump();
+  }
+
+  testWidgets('replay anda, mostra cada entrada e saída na hora, pausa, muda a velocidade e volta pela barra', (t) async {
+    final sem = t.ensureSemantics();
+    await abre(t, _tela(), pessoas: const [{'nome': 'Marina', 'avatar_img': null}]);
+    expect(find.text('Marina'), findsOneWidget);                                // o nome do confronto vale mais que o da mesa
     expect(find.text('+0,00%'), findsNWidgets(2));
+    expect(marca('eu', 'entrou'), findsNothing);
     await t.pump(const Duration(seconds: 2));                                   // ~ vela 17: Bia vendeu e você comprou
-    expect(find.text('Você comprou a 30,10'), findsOneWidget);
+    expect(marca('eu', 'entrou'), findsOneWidget);
+    expect(marca('Bia', 'saiu'), findsNothing);
     await t.pump(const Duration(seconds: 2));                                   // ~ vela 25: Bia saiu com −2%
-    expect(find.descendant(of: find.byKey(const Key('replay_adv_Bia')), matching: find.text('-2,00%')), findsOneWidget);
+    expect(no('replay_adv_Bia', '-2,00%'), findsOneWidget);
+    expect(marca('Bia', 'saiu'), findsOneWidget);
     await t.tap(find.byKey(const Key('replay_play')));                           // pausa
     await t.pump(const Duration(seconds: 3));
-    expect(find.descendant(of: find.byKey(const Key('replay_eu')), matching: find.text('+0,00%')), findsOneWidget);
+    expect(no('replay_eu', '+0,00%'), findsOneWidget);
     await t.tap(find.byKey(const Key('replay_vel')));
     await t.pump();
     expect(find.text('2x'), findsOneWidget);
     await t.tap(find.byKey(const Key('replay_play')));
     await t.pump();
     await t.pump(const Duration(seconds: 2));
-    expect(find.descendant(of: find.byKey(const Key('replay_eu')), matching: find.text('+3,65%')), findsOneWidget);
-    final dir = Platform.environment['FOTO'];
-    if (dir != null) {
-      await t.runAsync(() async {
-        final img = await t.renderObject<RenderRepaintBoundary>(find.byKey(const Key('foto'))).toImage(pixelRatio: 2);
-        File('$dir/replay.png').writeAsBytesSync((await img.toByteData(format: ImageByteFormat.png))!.buffer.asUint8List());
-      });
-    }
+    expect(no('replay_eu', '+3,65%'), findsOneWidget);
+    await t.pump(const Duration(seconds: 2));
+    await t.pump();
+    expect(find.bySemanticsLabel('Ver de novo'), findsOneWidget);                // acabou
     await t.drag(find.byKey(const Key('replay_barra')), const Offset(-400, 0));  // volta para o começo
     await t.pump();
-    expect(find.descendant(of: find.byKey(const Key('replay_eu')), matching: find.text('+0,00%')), findsOneWidget);
+    expect(no('replay_eu', '+0,00%'), findsOneWidget);
+    expect(marca('eu', 'saiu'), findsNothing);
     expect(t.takeException(), isNull);
+    sem.dispose();
+  });
+
+  testWidgets('sala com 4 jogadores, sem adversário, sem gráfico e telas de todo tamanho', (t) async {
+    final quatro = {..._tela(), 'adversarios': [...(_tela()['adversarios'] as List), {'rotulo': 'Jogador 3', 'ops': []}, {'rotulo': 'Jogador 4', 'ops': []}]};
+    for (final tam in const [Size(390, 844), Size(320, 568), Size(844, 390), Size(900, 1200)]) {
+      for (final tela in [quatro, {..._tela(), 'adversarios': []}, <String, dynamic>{'candles': []}]) {
+        await t.pumpWidget(const SizedBox());
+        await abre(t, tela, tam: tam);
+        await t.pump(const Duration(seconds: 3));
+        expect(t.takeException(), isNull, reason: '$tam');
+      }
+    }
   });
 }
