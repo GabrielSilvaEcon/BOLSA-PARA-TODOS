@@ -12,6 +12,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'animacoes.dart';
 import 'api.dart';
 import 'carteira.dart';
+import 'conta.dart' show ContaTela;
 import 'ds.dart';
 import 'efeitos_home.dart';
 import 'cla/cla_inicio.dart' show ClaInicio;
@@ -135,11 +136,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
 
   /// Abre o Meu Perfil (o cartão com nome e liga).
   Future<void> _perfil() async {
-    await Navigator.of(context).push(rotaPerfil(widget.api, aoSair: () async {
-      try {
-        await Supabase.instance.client.auth.signOut();
-      } catch (_) {}
-    }));
+    await Navigator.of(context).push(rotaPerfil(widget.api));
     if (mounted) _carregar();
   }
 
@@ -413,6 +410,26 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
           ),
         ),
         const Spacer(),                                   // sem logo no topo: o espaço fica livre entre o avatar e as moedas
+        // a engrenagem: tudo o que é da conta (o perfil fica só com o jogador)
+        Semantics(
+          button: true,
+          label: 'Configurações',
+          child: GestureDetector(
+            key: const Key('home_config'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => _abrir(ContaTela(api: widget.api)),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(6, 0, 8, 8),
+              child: Container(
+                width: 36,
+                height: 36,
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xE60A1638), border: Border.all(color: const Color(0xFFE8B84A), width: 1.6)),
+                child: Image.asset('assets/perfil/ic_engrenagem.webp', filterQuality: FilterQuality.medium),
+              ),
+            ),
+          ),
+        ),
         SizedBox(
           width: 128,
           child: Column(children: [

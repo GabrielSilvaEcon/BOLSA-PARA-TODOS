@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../perfil_jogador.dart' show FotoPerfil;
 import '../perfil_pecas.dart' show TextoOuro, rubik;
 import 'cla_api.dart';
 import 'cla_arte.dart';
@@ -238,7 +239,7 @@ class _ClaMembrosState extends State<ClaMembros> {
         constraints: BoxConstraints(minHeight: 156 * u),
         child: Row(children: [
           SizedBox(width: 33 * u),
-          FotoMembro(m['avatar_img'], tam: 122 * u, online: m['online'] == true),
+          FotoPerfil(m, api: widget.api.api, tam: 122 * u, online: m['online'] == true),
           SizedBox(width: 35 * u),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -3,6 +3,9 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import 'grafico/modelo.dart' show Vela;
+import 'pecas_ouro.dart';
+import 'perfil.dart' show imagemAvatar;
+import 'perfil_pecas.dart' show rubik;
 import 'som.dart';
 
 /// Uma entrada ou saída no replay (de você ou de um adversário).
@@ -49,15 +52,25 @@ List<EventoReplay> eventosDoReplay(Map tela) {
   return ev;
 }
 
-Future<void> abrirReplay(BuildContext context, Map tela, {String titulo = ''}) =>
-    Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => ReplayTela(tela: tela, titulo: titulo)));
+/// Quem aparece no replay: o rosto (e o nome, quando se sabe) de cada adversário, na ordem de `tela['adversarios']`.
+Future<void> abrirReplay(BuildContext context, Map tela, {String titulo = '', Object? eu, List<Map> pessoas = const []}) =>
+    Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => ReplayTela(tela: tela, titulo: titulo, eu: eu, pessoas: pessoas)));
 
-/// Replay da partida: o gráfico anda vela a vela, do começo ao fim, com as suas entradas e saídas e as do adversário
-/// aparecendo na hora em que aconteceram. Dá para pausar, mudar a velocidade e arrastar a barra.
+/// Cor de cada jogador: aro claro, aro escuro e fundo do rosto.
+const _azul = (Color(0xFF5DB4EC), Color(0xFF2C6FB4), Color(0xFF235F98)), _laranja = (Color(0xFFFCA35D), Color(0xFFC2552C), Color(0xFFC25A28));
+const _outros = [_laranja, (Color(0xFFC79BFF), Color(0xFF7443C4), Color(0xFF643AA8)), (Color(0xFFFF9CC4), Color(0xFFC23F78), Color(0xFFA83768))];
+const _verde = Color(0xFF45C07C), _vermelho = Color(0xFFEF5350), _velaAlta = Color(0xFF45B786), _velaBaixa = Color(0xFFEA4F4D);
+
+String _pct(double v) => '${v >= 0 ? '+' : ''}${v.toStringAsFixed(2).replaceAll('.', ',')}%';
+
+/// Replay da partida: o gráfico anda barra a barra, do começo ao fim, com as suas entradas e saídas e as do adversário
+/// aparecendo na hora em que aconteceram. Dá para pausar, mudar a velocidade e arrastar a barra do tempo.
 class ReplayTela extends StatefulWidget {
-  const ReplayTela({super.key, required this.tela, this.titulo = ''});
+  const ReplayTela({super.key, required this.tela, this.titulo = '', this.eu, this.pessoas = const []});
   final Map tela;
   final String titulo;
+  final Object? eu;
+  final List<Map> pessoas;
 
   @override
   State<ReplayTela> createState() => _ReplayTelaState();
@@ -68,11 +81,10 @@ class _ReplayTelaState extends State<ReplayTela> with SingleTickerProviderStateM
   late final List<Vela> _velas = [for (final c in (widget.tela['candles'] as List? ?? const [])) if (c is Map) Vela.de(c)];
   late final int _ini = (_velas.length - ((widget.tela['revelados'] as num?)?.toInt() ?? _velas.length)).clamp(0, max(0, _velas.length - 1));
   late final List<EventoReplay> _ev = eventosDoReplay(widget.tela);
+  late final List<String> _advs = [for (final a in ((widget.tela['adversarios'] as List?) ?? const []).whereType<Map>()) '${a['rotulo'] ?? 'Adversário'}'];
   late final AnimationController _a = AnimationController(vsync: this, duration: Duration(milliseconds: max(1, (_velas.length - _ini) * _msPorVela)));
   int _vel = 1;
-  int _ultimo = -1;                                        // última vela já "tocada" (sons e aviso dos eventos)
-  String? _aviso;
-  bool _avisoEu = false;
+  int _ultimo = -1;                                        // última vela já "tocada" (sons dos eventos)
 
   int get _k => _ini + ((_velas.length - 1 - _ini) * _a.value).round();
 
@@ -81,6 +93,7 @@ class _ReplayTelaState extends State<ReplayTela> with SingleTickerProviderStateM
     super.initState();
     _ultimo = _ini - 1;
     _a.addListener(_passo);
+    _a.addStatusListener((_) => setState(() {}));           // chegou ao fim: o botão vira "ver de novo"
     if (_velas.isNotEmpty) _a.forward();
   }
 
@@ -88,14 +101,10 @@ class _ReplayTelaState extends State<ReplayTela> with SingleTickerProviderStateM
     final k = _k;
     if (k > _ultimo) {
       for (final e in _ev.where((e) => e.indice > _ultimo && e.indice <= k)) {
-        _aviso = e.texto;
-        _avisoEu = e.eu;
         Som.tocar(e.entrada ? 'ordem_entrada' : ((e.pct ?? 0) >= 0 ? 'op_lucro' : 'op_prejuizo'));
       }
-      _ultimo = k;
-    } else if (k < _ultimo) {
-      _ultimo = k;                                         // voltou na barra: os eventos tocam de novo quando passar por eles
     }
+    _ultimo = k;                                           // voltou na barra: os eventos tocam de novo quando passar por eles
     setState(() {});
   }
 
@@ -126,182 +135,442 @@ class _ReplayTelaState extends State<ReplayTela> with SingleTickerProviderStateM
     setState(() {});
   }
 
+  void _irPara(double v) {
+    _a.stop();
+    _a.value = v.clamp(0, 1).toDouble();
+  }
+
   /// Resultado de quem já saiu até a vela k (soma das operações encerradas).
   double _placar(bool eu, String? quem) =>
       _ev.where((e) => !e.entrada && e.indice <= _k && e.eu == eu && (quem == null || e.quem == quem)).fold(0.0, (a, e) => a + (e.pct ?? 0));
 
+  Map? _pessoa(int i) => i >= 0 && i < widget.pessoas.length ? widget.pessoas[i] : null;
+  String _nome(int i) => '${_pessoa(i)?['nome'] ?? _advs[i]}';
+  (Color, Color, Color) _cor(EventoReplay e) => e.eu ? _azul : _outros[max(0, _advs.indexOf(e.quem)) % _outros.length];
+  Object? _foto(EventoReplay e) => e.eu ? widget.eu : _pessoa(_advs.indexOf(e.quem))?['avatar_img'];
+
   @override
-  Widget build(BuildContext context) {
-    final advs = {for (final e in _ev.where((e) => !e.eu)) e.quem}.toList();
-    return Scaffold(
-      backgroundColor: const Color(0xFF070B22),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF0B1A44),
-        foregroundColor: Colors.white,
-        title: Text(widget.titulo.isEmpty ? 'Replay da partida' : 'Replay · ${widget.titulo}', style: const TextStyle(fontWeight: FontWeight.w900)),
-      ),
-      body: _velas.isEmpty
-          ? const Center(child: Text('Sem gráfico desta partida.', style: TextStyle(color: Colors.white70)))
-          : SafeArea(
-              child: Column(children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
-                  child: Row(children: [
-                    _placa('Você', _placar(true, null), const Color(0xFF3DDC84), const Key('replay_eu')),
-                    const SizedBox(width: 8),
-                    for (final q in advs) ...[_placa(q, _placar(false, q), const Color(0xFFFF6B8A), Key('replay_adv_$q')), const SizedBox(width: 8)],
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: fundoNoite,
+        body: MediaQuery.withNoTextScaling(
+          child: LayoutBuilder(builder: (context, z) {
+            final u = escalaArte(z.maxWidth), topo = MediaQuery.paddingOf(context).top, pe = MediaQuery.paddingOf(context).bottom;
+            // na arte há um respiro de 150 no alto, que é onde fica a barra do celular
+            final cabeca = max(446 * u, 296 * u + topo), rodape = 463 * u + pe, resto = z.maxHeight - cabeca - rodape - (316 + 61 * 3 + 32) * u;
+            final grafico = _velas.isEmpty ? Center(child: Text('Sem gráfico desta partida.', style: rubik(46 * u, cor: cinzaLetra))) : _grafico(u);
+            final meio = Center(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(57 * u, 61 * u, 56 * u, 60 * u),
+                child: SizedBox(
+                  width: 1336 * u,
+                  child: Column(children: [
+                    _cartaz(u),
+                    SizedBox(height: 61 * u),
+                    SizedBox(height: max(resto, 700 * u), child: PainelOuro(u: u, cores: const [Color(0xFF183F55), Color(0xFF17334F), Color(0xFF15233D)], child: SizedBox.expand(child: grafico))),
                   ]),
                 ),
-                SizedBox(
-                  height: 40,
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 220),
-                    child: _aviso == null
-                        ? const SizedBox.shrink()
-                        : Container(
-                            key: ValueKey(_aviso),
-                            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: (_avisoEu ? const Color(0xFF3DDC84) : const Color(0xFFFF6B8A)).withValues(alpha: .18),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: _avisoEu ? const Color(0xFF3DDC84) : const Color(0xFFFF6B8A)),
-                            ),
-                            child: Text(_aviso!, key: const Key('replay_aviso'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-                          ),
-                  ),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
-                    child: CustomPaint(key: const Key('replay_grafico'), painter: _PintorReplay(_velas, _ini, _k, _ev), size: Size.infinite),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 10),
-                  child: Row(children: [
-                    IconButton.filled(
-                      key: const Key('replay_play'),
-                      onPressed: _playPause,
-                      style: IconButton.styleFrom(backgroundColor: const Color(0xFFFFC93C), foregroundColor: const Color(0xFF2A1400)),
-                      icon: Icon(_a.isAnimating ? Icons.pause_rounded : (_a.value >= 1 ? Icons.replay_rounded : Icons.play_arrow_rounded)),
-                    ),
-                    Expanded(
-                      child: Slider(
-                        key: const Key('replay_barra'),
-                        value: _a.value,
-                        activeColor: const Color(0xFFFFC93C),
-                        onChanged: (v) {
-                          _a.stop();
-                          _a.value = v;
-                        },
-                      ),
-                    ),
-                    TextButton(
-                      key: const Key('replay_vel'),
-                      onPressed: _trocarVelocidade,
-                      child: Text('${_vel}x', style: const TextStyle(color: Color(0xFFFFC93C), fontWeight: FontWeight.w900, fontSize: 16)),
-                    ),
-                  ]),
-                ),
+              ),
+            );
+            return Column(children: [
+              _topo(u, cabeca),
+              Expanded(child: resto >= 700 * u ? meio : SingleChildScrollView(child: meio)), // tela baixa (celular deitado): o meio rola
+              _rodape(u, pe),
+            ]);
+          }),
+        ),
+      );
+
+  Widget _topo(double u, double alt) => Column(children: [
+        Container(
+          height: alt - 6 * u,
+          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF12263F), Color(0xFF1C415C)])),
+          child: Center(
+            child: SizedBox(
+              width: 1449 * u,
+              child: Stack(children: [
+                Positioned(left: 69 * u, bottom: 112 * u, child: VoltarOuro(u: u, tam: 134)),
+                Positioned(left: 515 * u, bottom: 128 * u, child: Semantics(label: 'Replay', header: true, child: Image.asset('assets/replay/titulo.webp', width: 420 * u, filterQuality: FilterQuality.medium))),
+                Positioned(left: 230 * u, right: 230 * u, bottom: 37 * u, child: Center(child: Text(widget.titulo.isEmpty ? 'Sua partida' : widget.titulo, maxLines: 1, style: rubik(66 * u, p: FontWeight.w500)))),
               ]),
             ),
+          ),
+        ),
+        Container(height: 4 * u, color: const Color(0xFF36567D)),
+        Container(height: 2 * u, color: const Color(0xFF1A2B3B)),
+        LinhaLuz(u: u, alt: 16),
+      ]);
+
+  // ------------------------------------------------------------------ placar
+
+  Widget _cartaz(double u) {
+    final um = _advs.length == 1;
+    return PainelOuro(
+      u: u,
+      alt: 316 * u,
+      cores: const [Color(0xFF184058), Color(0xFF14233C)],
+      child: Stack(children: [
+        Positioned(left: 52 * u, top: 53 * u, child: _Rosto(widget.eu, _azul, u: u, tam: 210)),
+        Positioned(key: const Key('replay_eu'), left: 301 * u, top: 81 * u, child: _quem('Você', _placar(true, null), u, CrossAxisAlignment.start)),
+        if (_advs.isNotEmpty) Positioned(left: (um ? 622 : 560) * u, top: 112 * u, child: Image.asset('assets/replay/xis.webp', width: 90 * u, filterQuality: FilterQuality.medium)),
+        if (um) ...[
+          Positioned(right: 53 * u, top: 53 * u, child: _Rosto(_pessoa(0)?['avatar_img'], _laranja, u: u, tam: 210)),
+          Positioned(key: Key('replay_adv_${_advs[0]}'), right: 302 * u, top: 81 * u, child: _quem(_nome(0), _placar(false, _advs[0]), u, CrossAxisAlignment.end)),
+        ] else if (_advs.isNotEmpty)
+          Positioned(
+            left: 690 * u,
+            right: 44 * u,
+            top: 24 * u,
+            bottom: 24 * u,
+            child: Column(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+              for (final (i, q) in _advs.indexed)
+                Row(key: Key('replay_adv_$q'), children: [
+                  _Rosto(_pessoa(i)?['avatar_img'], _outros[i % _outros.length], u: u, tam: 80),
+                  SizedBox(width: 20 * u),
+                  Expanded(child: Text(_nome(i), maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(44 * u, p: FontWeight.w500))),
+                  _valor(_placar(false, q), 46 * u),
+                ]),
+            ]),
+          ),
+      ]),
     );
   }
 
-  Widget _placa(String nome, double pct, Color cor, Key k) => Expanded(
-        child: Container(
-          key: k,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(color: cor.withValues(alpha: .12), borderRadius: BorderRadius.circular(12), border: Border.all(color: cor.withValues(alpha: .7))),
-          child: Row(children: [
-            Expanded(child: Text(nome, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: cor, fontWeight: FontWeight.w900))),
-            Text('${pct >= 0 ? '+' : ''}${pct.toStringAsFixed(2).replaceAll('.', ',')}%',
-                style: TextStyle(color: pct >= 0 ? const Color(0xFF3DDC84) : const Color(0xFFFF6B6B), fontWeight: FontWeight.w900)),
-          ]),
+  Widget _valor(double v, double tam) => Text(_pct(v), maxLines: 1, style: rubik(tam, p: FontWeight.w500, cor: v == 0 ? const Color(0xFFC3D0DC) : (v > 0 ? _verde : _vermelho)));
+
+  Widget _quem(String nome, double v, double u, CrossAxisAlignment lado) => SizedBox(
+        width: 300 * u,
+        child: Column(crossAxisAlignment: lado, children: [
+          SizedBox(height: 78 * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text(nome, maxLines: 1, style: rubik(63 * u, p: FontWeight.w500)))),
+          SizedBox(height: 84 * u, child: FittedBox(fit: BoxFit.scaleDown, child: _valor(v, 72 * u))),
+        ]),
+      );
+
+  // ------------------------------------------------------------------ gráfico
+
+  Widget _grafico(double u) => LayoutBuilder(
+        key: const Key('replay_grafico'),
+        builder: (context, z) {
+          final e = _Escala(_velas, _ini, z.biggest, u);
+          return Stack(children: [
+            Positioned.fill(child: CustomPaint(painter: _PintorReplay(e, _k, _ev))),
+            ..._marcas(e, u),
+          ]);
+        },
+      );
+
+  /// Os rostos nas entradas e saídas. Quando dois caem no mesmo lugar, o mais novo fica inteiro e o antigo vira uma bolinha.
+  List<Widget> _marcas(_Escala e, double u) {
+    final ocupado = <Rect>[], etiquetas = <Widget>[], out = <Widget>[];
+    for (final ev in _ev.reversed) {
+      if (ev.indice > _k || ev.indice >= _velas.length) continue;
+      final cor = _cor(ev), ponta = e.ponta(ev), baixo = e.embaixo(ev), centro = ponta.translate(0, (baixo ? 64 : -64) * u);
+      final circulo = Rect.fromCircle(center: centro, radius: 46 * u);
+      if (ocupado.any((r) => r.overlaps(circulo.deflate(8 * u)))) {
+        out.add(Positioned(left: ponta.dx - 11 * u, top: ponta.dy - 11 * u, child: Semantics(label: ev.texto, child: Container(width: 22 * u, height: 22 * u, decoration: BoxDecoration(shape: BoxShape.circle, color: cor.$1, border: Border.all(color: const Color(0xFF12253C), width: 3 * u))))));
+        continue;
+      }
+      ocupado.add(circulo);
+      final larg = (ev.entrada || ev.pct == null ? 222.0 : 304.0 + (_pct(ev.pct!).length - 6) * 20) * u;
+      Rect caixa(bool direita) => Rect.fromLTWH(direita ? centro.dx : centro.dx - larg, centro.dy - 32 * u, larg, 64 * u);
+      final lado = [ev.entrada, !ev.entrada].where((d) => caixa(d).left >= 10 * u && caixa(d).right <= e.direita + 6 * u && !ocupado.where((r) => r != circulo).any((r) => r.overlaps(caixa(d)))).firstOrNull;
+      if (lado != null) {
+        final r = caixa(lado);
+        ocupado.add(r);
+        etiquetas.add(Positioned.fromRect(
+          rect: r,
+          child: Container(
+            key: Key('replay_marca_${ev.eu ? 'eu' : ev.quem}_${ev.entrada ? 'entrou' : 'saiu'}_${ev.indice}'),
+            padding: EdgeInsets.only(left: (lado ? 58 : 18) * u, right: (lado ? 18 : 58) * u),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(15 * u),
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [cor.$3, Color.lerp(cor.$3, Colors.black, .16)!]),
+              border: Border.all(color: cor.$1, width: 3.6 * u),
+              boxShadow: [BoxShadow(color: const Color(0x80050B16), blurRadius: 8 * u, offset: Offset(0, 5 * u))],
+            ),
+            child: FittedBox(
+              child: Text.rich(TextSpan(children: [
+                TextSpan(text: ev.entrada ? 'ENTROU' : 'SAIU', style: rubik(38 * u, p: FontWeight.w500)),
+                if (!ev.entrada && ev.pct != null) TextSpan(text: ' ${_pct(ev.pct!)}', style: rubik(38 * u, p: FontWeight.w500, cor: ev.eu || ev.pct! >= 0 ? (ev.pct! >= 0 ? const Color(0xFF55D08C) : const Color(0xFFFF8A84)) : Colors.white)),
+              ])),
+            ),
+          ),
+        ));
+      }
+      out.add(Positioned(
+        left: centro.dx - 46 * u,
+        top: centro.dy - (baixo ? 64 : 46) * u,
+        child: Semantics(label: ev.texto, child: CustomPaint(painter: _PintorPino(u, cor.$1, baixo), child: Padding(padding: EdgeInsets.only(top: (baixo ? 18 : 0) * u, bottom: (baixo ? 0 : 18) * u), child: _Rosto(_foto(ev), cor, u: u, tam: 92, fio: 6)))),
+      ));
+    }
+    return [...etiquetas.reversed, ...out.reversed];
+  }
+
+  // ------------------------------------------------------------------ rodapé
+
+  Widget _rodape(double u, double pe) => Column(mainAxisSize: MainAxisSize.min, children: [
+        LinhaLuz(u: u, alt: 16),
+        Container(height: 4 * u, color: const Color(0xFF1F303A)),
+        Container(height: 5 * u, color: const Color(0xFF35597B)),
+        Container(
+          height: 438 * u + pe,
+          padding: EdgeInsets.only(bottom: pe),
+          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1D415C), Color(0xFF13253D)])),
+          child: Center(
+            child: SizedBox(
+              width: 1449 * u,
+              child: Stack(children: [
+                Positioned(left: 40 * u, top: 32 * u, child: _barraTempo(u)),
+                Positioned(
+                  left: 612 * u,
+                  top: 158 * u,
+                  child: Semantics(
+                    button: true,
+                    label: _a.isAnimating ? 'Pausar' : (_a.value >= 1 ? 'Ver de novo' : 'Continuar'),
+                    child: GestureDetector(
+                      key: const Key('replay_play'),
+                      onTap: _velas.isEmpty ? null : _playPause,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: const Color(0x80040A14), blurRadius: 14 * u, offset: Offset(0, 8 * u))]),
+                        child: Stack(alignment: Alignment.center, children: [
+                          Image.asset('assets/replay/disco.webp', width: 224 * u, filterQuality: FilterQuality.medium),
+                          CustomPaint(size: Size.square(76 * u), painter: _PintorPlay(_a.isAnimating ? 0 : (_a.value >= 1 ? 2 : 1), u)),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(left: 1190 * u, top: 214 * u, child: BotaoOuro('${_vel}x', key: const Key('replay_vel'), u: u, larg: 186, alt: 112, tam: 61, azul: true, aoTocar: _trocarVelocidade)),
+              ]),
+            ),
+          ),
+        ),
+      ]);
+
+  String _porcento(double mais) => '${((_a.value + mais).clamp(0, 1) * 100).round()}%';
+
+  Widget _barraTempo(double u) => Semantics(
+        slider: true,
+        label: 'Tempo da partida',
+        value: _porcento(0),
+        increasedValue: _porcento(.1),
+        decreasedValue: _porcento(-.1),
+        onIncrease: () => _irPara(_a.value + .1),
+        onDecrease: () => _irPara(_a.value - .1),
+        child: GestureDetector(
+          key: const Key('replay_barra'),
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (d) => _irPara((d.localPosition.dx - 36 * u) / (1300 * u)),
+          onHorizontalDragUpdate: (d) => _irPara((d.localPosition.dx - 36 * u) / (1300 * u)),
+          child: CustomPaint(
+            size: Size(1372 * u, 110 * u),
+            painter: _PintorTempo(u, _a.value, [for (final e in _ev) if (e.indice >= _ini) (((e.indice - _ini) / max(1, _velas.length - 1 - _ini)).clamp(0, 1).toDouble(), _cor(e))]),
+          ),
         ),
       );
 }
 
-class _PintorReplay extends CustomPainter {
-  _PintorReplay(this.velas, this.ini, this.k, this.ev);
-  final List<Vela> velas;
-  final int ini, k;
-  final List<EventoReplay> ev;
-
+/// O rosto no anel da cor do jogador.
+class _Rosto extends StatelessWidget {
+  const _Rosto(this.img, this.cor, {required this.u, required this.tam, this.fio = 14});
+  final Object? img;
+  final (Color, Color, Color) cor;
+  final double u, tam, fio;
   @override
-  void paint(Canvas c, Size s) {
-    final de = max(0, ini - 12);                           // um pouco do que veio antes da partida, para dar contexto
-    final n = velas.length - de;
-    if (n <= 0) return;
-    var lo = double.infinity, hi = -double.infinity;
+  Widget build(BuildContext context) => Container(
+        width: tam * u,
+        height: tam * u,
+        padding: EdgeInsets.all(fio * (tam < 100 && fio == 14 ? .45 : 1) * u),
+        decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [cor.$1, cor.$2]), boxShadow: [BoxShadow(color: const Color(0x80050B16), blurRadius: 12 * u, offset: Offset(0, 5 * u))]),
+        child: Container(
+          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Color.lerp(cor.$3, Colors.black, .35)!, width: (tam < 100 ? 2 : 5) * u), gradient: RadialGradient(colors: [Color.lerp(cor.$3, Colors.white, .12)!, cor.$3])),
+          child: ClipOval(child: SizedBox.expand(child: imagemAvatar(img))),
+        ),
+      );
+}
+
+/// Onde cada barra e cada preço caem no quadro do gráfico.
+class _Escala {
+  _Escala(this.velas, this.ini, this.s, this.u) {
     for (var i = de; i < velas.length; i++) {
       lo = min(lo, velas[i].l);
       hi = max(hi, velas[i].h);
     }
-    if (hi <= lo) hi = lo + 1;
-    const pad = 10.0;
-    final cw = s.width / n;
-    double x(int i) => (i - de + .5) * cw;
-    double y(double p) => pad + (hi - p) / (hi - lo) * (s.height - 2 * pad);
-    // fundo da parte jogada
-    c.drawRect(Rect.fromLTRB(x(ini) - cw / 2, 0, s.width, s.height), Paint()..color = const Color(0x0FFFFFFF));
-    for (var i = de; i <= min(k, velas.length - 1); i++) {
-      final v = velas[i];
-      final cor = i < ini ? const Color(0xFF55608A) : (v.alta ? const Color(0xFF26D07C) : const Color(0xFFFF4D6D));
-      final p = Paint()..color = cor;
-      c.drawLine(Offset(x(i), y(v.h)), Offset(x(i), y(v.l)), p..strokeWidth = max(1, cw * .12));
-      final top = y(max(v.o, v.c)), base = y(min(v.o, v.c));
-      c.drawRect(Rect.fromLTRB(x(i) - cw * .35, top, x(i) + cw * .35, max(base, top + 1)), Paint()..color = cor);
+    if (hi <= lo) hi = lo + (lo.abs() * .001 + .01);
+  }
+  final List<Vela> velas;
+  final int ini;
+  final Size s;
+  final double u;
+  double lo = double.infinity, hi = -double.infinity;
+
+  late final int de = max(0, ini - 12);                    // um pouco do que veio antes da partida, para dar contexto
+  double get esquerda => 50 * u;
+  double get direita => s.width - 182 * u;
+  double get cima => 75 * u;
+  double get baixo => s.height - 59 * u;
+  double get passo => (direita - esquerda) / (velas.length - de);
+  double x(int i) => esquerda + (i - de + .5) * passo;
+  double y(double p) => cima + 128 * u + (hi - p) / (hi - lo) * (baixo - cima - 262 * u); // sobra em cima e embaixo para os rostos
+
+  /// Compra entra por baixo do preço e sai por cima; venda, o contrário.
+  bool embaixo(EventoReplay e) => e.entrada == e.alta;
+  Offset ponta(EventoReplay e) {
+    final v = velas[e.indice.clamp(0, velas.length - 1)];
+    return Offset(x(e.indice), embaixo(e) ? y(min(v.l, e.preco)) + 8 * u : y(max(v.h, e.preco)) - 8 * u);
+  }
+}
+
+class _PintorReplay extends CustomPainter {
+  _PintorReplay(this.e, this.k, this.ev);
+  final _Escala e;
+  final int k;
+  final List<EventoReplay> ev;
+
+  @override
+  void paint(Canvas c, Size s) {
+    final u = e.u, grade = Paint()..color = const Color(0xFF274862)..strokeWidth = 3 * u, eixo = Paint()..color = const Color(0xFF34597A)..strokeWidth = 4 * u;
+    // preços redondos na lateral
+    final faixa = (e.baixo - e.cima) / (e.y(e.lo) - e.y(e.hi)) * (e.hi - e.lo), bruto = faixa / max(2, (e.baixo - e.cima) / (180 * u)), pot = pow(10, (log(bruto) / ln10).floor()).toDouble();
+    final d = [1.0, 2.0, 2.5, 4.0, 5.0, 10.0].firstWhere((m) => m * pot >= bruto * .95) * pot;
+    final casas = d >= 1 ? (d == d.roundToDouble() ? (e.hi >= 1000 ? 0 : 2) : 2) : max(2, (-log(d) / ln10).ceil() + 1).clamp(2, 6);
+    double preco(double y) => e.hi - (y - e.cima - 128 * u) / (e.baixo - e.cima - 262 * u) * (e.hi - e.lo);
+    for (var p = (preco(e.baixo) / d).ceil() * d; p <= preco(e.cima); p += d) {
+      final y = e.y(p);
+      if (y > e.baixo - 20 * u || y < e.cima + 10 * u) continue;
+      c.drawLine(Offset(e.esquerda, y), Offset(e.direita, y), grade);
+      final t = TextPainter(text: TextSpan(text: p.toStringAsFixed(casas).replaceAll('.', ','), style: rubik(41 * u, cor: const Color(0xFF7F96AF))), textDirection: TextDirection.ltr)..layout();
+      final cabe = min(1.0, (s.width - e.direita - 36 * u) / t.width);
+      c.save();
+      c.translate(e.direita + 28 * u * (cabe < 1 ? .5 : 1), y - t.height * cabe / 2);
+      c.scale(cabe);
+      t.paint(c, Offset.zero);
+      c.restore();
     }
-    // operações: linha da entrada até a saída (ou até a vela atual) e os marcadores
+    for (var x = e.esquerda + 148 * u; x < e.direita - 40 * u; x += 146 * u) {
+      c.drawLine(Offset(x, e.cima), Offset(x, e.baixo), grade);
+    }
+    c.drawLine(Offset(e.direita, e.cima), Offset(e.direita, e.baixo), eixo);
+    c.drawLine(Offset(e.esquerda, e.baixo), Offset(e.direita, e.baixo), eixo);
+    // barras até o ponto atual; as de antes da partida, apagadas
+    final corpo = min(20 * u, e.passo * .69);
+    for (var i = e.de; i <= min(k, e.velas.length - 1); i++) {
+      final v = e.velas[i], x = e.x(i), p = Paint()..color = (v.alta ? _velaAlta : _velaBaixa).withValues(alpha: i < e.ini ? .42 : 1);
+      c.drawRect(Rect.fromLTRB(x - max(1.6 * u, corpo * .085), e.y(v.h), x + max(1.6 * u, corpo * .085), e.y(v.l)), p);
+      final a = e.y(max(v.o, v.c)), b = e.y(min(v.o, v.c));
+      c.drawRect(Rect.fromLTRB(x - corpo / 2, a, x + corpo / 2, max(b, a + 3 * u)), p);
+    }
+    // operação encerrada: linha tracejada da entrada até a saída, verde no lucro e vermelha no prejuízo
     final abertas = <String, EventoReplay>{};
-    for (final e in ev) {
-      if (e.indice > k) break;
-      final cor = e.eu ? const Color(0xFF3DDC84) : const Color(0xFFFF6B8A);
-      final o = Offset(x(e.indice), y(e.preco));
-      if (e.entrada) {
-        abertas[e.quem] = e;
-        final seta = Path();
-        final d = e.alta ? 1.0 : -1.0;                       // compra: seta para cima, embaixo do preço; venda: para baixo
-        seta
-          ..moveTo(o.dx, o.dy + 4 * d)
-          ..lineTo(o.dx - 7, o.dy + 16 * d)
-          ..lineTo(o.dx + 7, o.dy + 16 * d)
-          ..close();
-        c.drawPath(seta, Paint()..color = cor);
-        c.drawCircle(o, 3.5, Paint()..color = Colors.white);
-      } else {
-        final ent = abertas.remove(e.quem);
-        if (ent != null) {
-          c.drawLine(Offset(x(ent.indice), y(ent.preco)), o, Paint()
-            ..color = ((e.pct ?? 0) >= 0 ? const Color(0xFF26D07C) : const Color(0xFFFF4D6D)).withValues(alpha: .8)
-            ..strokeWidth = 2);
+    for (final x in ev) {
+      if (x.indice > k) break;
+      final chave = '${x.eu}${x.quem}';
+      if (x.entrada) {
+        abertas[chave] = x;
+      } else if (abertas.remove(chave) case final ent?) {
+        final a = e.ponta(ent), b = e.ponta(x), dist = (b - a).distance;
+        final p = Paint()
+          ..color = (x.pct ?? 0) >= 0 ? _verde : _vermelho
+          ..strokeWidth = 5 * u
+          ..strokeCap = StrokeCap.round;
+        for (var t = 4 * u; t < dist; t += 21 * u) {
+          c.drawLine(Offset.lerp(a, b, t / dist)!, Offset.lerp(a, b, min(dist, t + 10 * u) / dist)!, p);
         }
-        c.drawCircle(o, 6, Paint()..color = cor);
-        c.drawCircle(o, 6, Paint()
-          ..style = PaintingStyle.stroke
-          ..color = Colors.white
-          ..strokeWidth = 1.5);
       }
     }
-    // operação ainda aberta: linha tracejada até o preço da vela atual
-    for (final ent in abertas.values) {
-      final a = Offset(x(ent.indice), y(ent.preco)), b = Offset(x(min(k, velas.length - 1)), y(velas[min(k, velas.length - 1)].c));
-      final p = Paint()
-        ..color = (ent.eu ? const Color(0xFF3DDC84) : const Color(0xFFFF6B8A)).withValues(alpha: .7)
-        ..strokeWidth = 1.5;
-      final dist = (b - a).distance;
-      for (var t = 0.0; t < dist; t += 8) {
-        c.drawLine(Offset.lerp(a, b, t / dist)!, Offset.lerp(a, b, min(dist, t + 4) / dist)!, p);
-      }
-    }
-    // cursor na vela atual
-    c.drawLine(Offset(x(min(k, velas.length - 1)), 0), Offset(x(min(k, velas.length - 1)), s.height), Paint()
-      ..color = const Color(0x66FFC93C)
-      ..strokeWidth = 1);
   }
 
   @override
-  bool shouldRepaint(_PintorReplay old) => old.k != k || old.velas != velas;
+  bool shouldRepaint(_PintorReplay o) => o.k != k || o.e.s != e.s || o.e.velas != e.velas;
+}
+
+/// A pontinha que liga o rosto ao preço.
+class _PintorPino extends CustomPainter {
+  _PintorPino(this.u, this.cor, this.baixo);
+  final double u;
+  final Color cor;
+  final bool baixo;
+  @override
+  void paint(Canvas c, Size s) {
+    final m = s.width / 2, y = baixo ? 0.0 : s.height, d = baixo ? 1 : -1;
+    c.drawPath(Path()..addPolygon([Offset(m, y), Offset(m - 17 * u, y + 25 * u * d), Offset(m + 17 * u, y + 25 * u * d)], true), Paint()..color = cor);
+  }
+
+  @override
+  bool shouldRepaint(_PintorPino o) => o.u != u || o.cor != cor || o.baixo != baixo;
+}
+
+/// Pausa (0), continuar (1) ou ver de novo (2), gravado no botão dourado.
+class _PintorPlay extends CustomPainter {
+  _PintorPlay(this.qual, this.u);
+  final int qual;
+  final double u;
+  @override
+  void paint(Canvas c, Size s) {
+    final o = s.center(Offset.zero), escuro = Paint()..color = const Color(0xFF8A5E1D), claro = Paint()..color = const Color(0x99FBE7A4);
+    void figura(Paint p, Offset d) {
+      if (qual == 0) {
+        for (final x in const [-20.0, 20.0]) {
+          c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: o.translate(x * u, 0) + d, width: 22 * u, height: 76 * u), Radius.circular(8 * u)), p);
+        }
+      } else if (qual == 1) {
+        final t = Path()..addPolygon([o.translate(-22 * u, -34 * u) + d, o.translate(36 * u, 0) + d, o.translate(-22 * u, 34 * u) + d], true);
+        c.drawPath(t, p);
+        c.drawPath(t, Paint()
+          ..color = p.color
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = 9 * u);
+      } else {
+        final r = Rect.fromCircle(center: o + d, radius: 33 * u);
+        c.drawArc(r, -.35 * pi, 1.65 * pi, false, Paint()
+          ..color = p.color
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = 13 * u);
+        final f = o + d + Offset(cos(-.35 * pi), sin(-.35 * pi)) * 33 * u;
+        c.drawPath(Path()..addPolygon([f.translate(-22 * u, -20 * u), f.translate(15 * u, -17 * u), f.translate(-8 * u, 17 * u)], true), p);
+      }
+    }
+
+    figura(claro, Offset(0, 3 * u));
+    figura(escuro, Offset.zero);
+  }
+
+  @override
+  bool shouldRepaint(_PintorPlay o) => o.qual != qual || o.u != u;
+}
+
+/// A barra do tempo: dourada até agora, com um ponto da cor do jogador em cada operação.
+class _PintorTempo extends CustomPainter {
+  _PintorTempo(this.u, this.v, this.pontos);
+  final double u, v;
+  final List<(double, (Color, Color, Color))> pontos;
+  @override
+  void paint(Canvas c, Size s) {
+    final y = s.height / 2, x0 = 36 * u, l = 1300 * u;
+    Paint deg(Rect r, List<Color> cores) => Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cores).createShader(r);
+    final trilho = RRect.fromLTRBR(x0, y - 20 * u, x0 + l, y + 20 * u, Radius.circular(20 * u));
+    c.drawRRect(trilho, deg(trilho.outerRect, const [Color(0xFF112435), Color(0xFF182F46)]));
+    c.drawRRect(trilho, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4 * u
+      ..color = const Color(0xFF28496B));
+    final t = Offset(x0 + l * v, y), cheio = RRect.fromLTRBR(x0, y - 16 * u, max(x0 + 32 * u, t.dx), y + 16 * u, Radius.circular(16 * u));
+    c.drawRRect(cheio, Paint()..color = const Color(0x66E0A63C)..maskFilter = MaskFilter.blur(BlurStyle.normal, 8 * u));
+    c.drawRRect(cheio, deg(cheio.outerRect, const [Color(0xFFDFBE75), Color(0xFFF1D17A), Color(0xFFBD873F), Color(0xFFCFA04D)]));
+    for (final (p, cor) in pontos) {
+      final o = Offset(x0 + l * p, y);
+      c.drawCircle(o, 22 * u, Paint()..color = const Color(0xFF1B3149));
+      c.drawCircle(o, 17 * u, Paint()..color = cor.$1);
+      c.drawCircle(o, 14 * u, Paint()..color = Color.lerp(cor.$1, cor.$2, .5)!);
+    }
+    c.drawCircle(t, 38 * u, Paint()..color = const Color(0x80E0A63C)..maskFilter = MaskFilter.blur(BlurStyle.normal, 9 * u));
+    final r = Rect.fromCircle(center: t, radius: 35 * u);
+    c.drawCircle(t, 35 * u, deg(r, const [Color(0xFFFCEBA6), Color(0xFFB5883F)]));
+    c.drawCircle(t, 28 * u, deg(r, const [Color(0xFFE9C972), Color(0xFFC69A48)]));
+  }
+
+  @override
+  bool shouldRepaint(_PintorTempo o) => o.v != v || o.u != u || o.pontos.length != pontos.length;
 }

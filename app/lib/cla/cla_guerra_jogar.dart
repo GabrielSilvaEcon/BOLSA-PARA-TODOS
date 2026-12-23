@@ -16,10 +16,10 @@ import 'cla_tema.dart';
 /// Operar na guerra, em tela cheia: o relógio, a disputa, o gráfico do ativo sorteado, as posições abertas e COMPRAR / VENDER.
 /// O app só pede a ordem; preço, lucro e limites são do servidor. Quando a guerra acaba, a tela fecha sozinha.
 class ClaGuerraJogar extends StatefulWidget {
-  const ClaGuerraJogar({super.key, required this.api, required this.clanId, this.eu = '', this.fotos = const {}, this.inicial});
+  const ClaGuerraJogar({super.key, required this.api, required this.clanId, this.eu = '', this.pessoas = const {}, this.inicial});
   final ClaApi api;
   final String clanId, eu;
-  final Map<String, Object?> fotos;
+  final Map<String, Map> pessoas;
   final DadosGuerra? inicial;
   @override
   State<ClaGuerraJogar> createState() => _ClaGuerraJogarState();
@@ -101,7 +101,7 @@ class _ClaGuerraJogarState extends State<ClaGuerraJogar> {
         return r['pnl'] == null ? null : 'Posição fechada: ${tcentavos(r['pnl'] as num, sinal: true)}';
       });
 
-  void _placar() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ClaGuerraPlacar(api: widget.api, clanId: widget.clanId, eu: widget.eu, fotos: widget.fotos, inicial: _d)));
+  void _placar() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ClaGuerraPlacar(api: widget.api, clanId: widget.clanId, eu: widget.eu, pessoas: widget.pessoas, inicial: _d)));
 
   @override
   Widget build(BuildContext context) => Scaffold(

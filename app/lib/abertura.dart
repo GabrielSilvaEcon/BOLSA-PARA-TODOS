@@ -32,7 +32,7 @@ const _imagens = [
   'assets/home2/mais_novo.webp', 'assets/home3/nav_inicio.webp', 'assets/home3/nav_mercado.webp', 'assets/home3/nav_loja.webp',
   'assets/home3/nav_ranking.webp', 'assets/home3/nav_aprender.webp', 'assets/cofre/diario.webp', 'assets/cofre/comum.webp', 'assets/cofre/raro.webp',
   'assets/cofre/epico.webp', 'assets/cofre/lendario.webp', 'assets/cabecalho/coroa.webp', 'assets/cabecalho/mais.webp', 'assets/home/ic_moeda.webp',
-  'assets/fundo_app.webp', 'assets/mascote.webp',
+  'assets/fundo_app.webp', 'assets/mascote.webp', 'assets/entrar/cena.webp',
 ];
 
 /// Tudo o que a tela inicial pede ao servidor ao abrir (home.dart, cofres.dart e o portão do personagem).

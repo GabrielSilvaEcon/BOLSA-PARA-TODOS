@@ -2,8 +2,9 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'animacoes.dart';
 import 'config.dart';
+import 'pecas_ouro.dart';
+import 'perfil_pecas.dart' show rubik;
 
 /// Entrar, criar conta e recuperar a senha, pelo Supabase Auth (e-mail e senha).
 class LoginTela extends StatefulWidget {
@@ -18,6 +19,7 @@ class _LoginTelaState extends State<LoginTela> {
   final _senha = TextEditingController();
   final _nome = TextEditingController();
   bool _criando = false;
+  bool _aberto = false; // o quadro de e-mail e senha por cima da cena
   bool _ocupado = false;
   String? _aviso;
 
@@ -96,99 +98,174 @@ class _LoginTelaState extends State<LoginTela> {
 
   String _traduzir(String msg) {
     final m = msg.toLowerCase();
-    if (m.contains('invalid login')) return 'E-mail ou senha incorretos. Se você costuma entrar com o Google, toque em "Entrar com o Google".';
+    if (m.contains('invalid login')) return 'E-mail ou senha incorretos. Se você costuma entrar com o Google, volte e toque em "Entrar com o Google".';
     if (m.contains('not confirmed')) return 'Confirme seu e-mail antes de entrar. Abra o link que enviamos.';
     if (m.contains('already registered') || m.contains('already been registered')) return 'Este e-mail já tem conta. Toque em "Já tenho conta".';
     return msg;
   }
 
+  void _abrir({required bool criar}) => setState(() => (_aberto = true, _criando = criar, _aviso = null));
+  void _fechar() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => (_aberto = false, _aviso = null));
+  }
+
+  static const _fundo = Color(0xFF0C1728);
+  TextStyle _inter(double t, {bool forte = false, Color cor = Colors.white}) => TextStyle(fontFamily: 'Inter', fontSize: t, height: 1.2, letterSpacing: 0, fontWeight: forte ? FontWeight.w700 : FontWeight.w400, color: cor);
+
   @override
-  Widget build(BuildContext context) {
-    final tema = Theme.of(context);
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          image: DecorationImage(image: AssetImage('assets/fundo_app.webp'), fit: BoxFit.cover),
+  Widget build(BuildContext context) => PopScope(
+        canPop: !_aberto,
+        onPopInvokedWithResult: (saiu, _) {
+          if (!saiu) _fechar();
+        },
+        child: Scaffold(
+          backgroundColor: _fundo,
+          resizeToAvoidBottomInset: false,
+          body: MediaQuery.withNoTextScaling(
+            child: LayoutBuilder(builder: (context, z) {
+              // o desenho tem 1449x2576; em telas mais compridas a sobra vira respiro, em telas largas ele fica no meio
+              final u = [z.maxWidth / 1449, z.maxHeight / 2576].reduce((a, b) => a < b ? a : b);
+              final sobra = z.maxHeight - 2576 * u, lado = (z.maxWidth - 1449 * u) / 2, cena = sobra * .42, pe = sobra * .68;
+              Widget borda(bool esq) => Positioned(
+                    left: esq ? lado : null,
+                    right: esq ? null : lado,
+                    top: 0,
+                    bottom: 0,
+                    width: 140 * u,
+                    child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: esq ? Alignment.centerLeft : Alignment.centerRight, end: esq ? Alignment.centerRight : Alignment.centerLeft, colors: [_fundo, _fundo.withValues(alpha: 0)])))),
+                  );
+              return Stack(children: [
+                Positioned(
+                  left: lado,
+                  top: cena,
+                  width: 1449 * u,
+                  height: 2010 * u,
+                  child: Semantics(label: 'TickerHunters', header: true, child: Image.asset('assets/entrar/cena.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+                ),
+                // o alto e o pé da arte se misturam ao fundo
+                Positioned(left: 0, right: 0, top: cena - 1, height: 90 * u, child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [_fundo, _fundo.withValues(alpha: 0)]))))),
+                Positioned(left: 0, right: 0, top: cena + 1840 * u, height: 172 * u, child: IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [_fundo.withValues(alpha: 0), _fundo]))))),
+                if (lado > 1) ...[borda(true), borda(false)],
+                Positioned(left: lado, top: pe, width: 1449 * u, height: 2576 * u, child: _pe(u)),
+                if (_aberto) Positioned.fill(child: _quadro(context, z, escalaArte(z.maxWidth))),
+              ]);
+            }),
+          ),
         ),
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const SizedBox(height: 8),
-                    Center(child: Flutua(altura: 6, child: Image.asset('assets/mascote.webp', height: 104))),
-                    const SizedBox(height: 6),
-                    Entrada(ordem: 0, child: Text('TickerHunters', textAlign: TextAlign.center, style: tema.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w900, color: Colors.white))),
-                    const SizedBox(height: 4),
-                    Text(_criando ? 'Crie sua conta de jogador' : 'Entre para jogar', textAlign: TextAlign.center, style: tema.textTheme.bodyMedium?.copyWith(color: const Color(0xFFC8D9F5))),
-                    const SizedBox(height: 28),
-                  if (_criando) ...[
-                    TextField(controller: _nome, decoration: const InputDecoration(labelText: 'Nome de jogador'), textInputAction: TextInputAction.next),
-                    const SizedBox(height: 12),
-                  ],
-                  TextField(
-                    controller: _email,
-                    keyboardType: TextInputType.emailAddress,
-                    autofillHints: const [AutofillHints.email],
-                    decoration: const InputDecoration(labelText: 'E-mail'),
-                    textInputAction: TextInputAction.next,
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _senha,
-                    obscureText: true,
-                    autofillHints: const [AutofillHints.password],
-                    decoration: const InputDecoration(labelText: 'Senha (mínimo 6 caracteres)'),
-                    onSubmitted: (_) => _enviar(),
-                  ),
-                  const SizedBox(height: 8),
-                  if (_aviso != null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Text(_aviso!, textAlign: TextAlign.center, style: TextStyle(color: tema.colorScheme.error)),
-                    ),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: _ocupado ? null : _enviar,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: Text(_ocupado ? 'Aguarde…' : (_criando ? 'Criar conta' : 'Entrar')),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    key: const Key('entrar_google'),
-                    onPressed: _ocupado ? null : _google,
-                    style: OutlinedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF1F1F1F), side: const BorderSide(color: Color(0xFFDADCE0))),
-                    icon: const Text('G', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: Color(0xFF4285F4))),
-                    label: const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Text('Entrar com o Google', style: TextStyle(fontWeight: FontWeight.w700))),
-                  ),
-                  const SizedBox(height: 4),
-                  TextButton(
-                    onPressed: _ocupado ? null : () => setState(() {
-                      _criando = !_criando;
-                      _aviso = null;
-                    }),
-                    child: Text(_criando ? 'Já tenho conta' : 'Quero criar uma conta'),
-                  ),
-                  if (!_criando)
-                    TextButton(onPressed: _ocupado ? null : _esqueci, child: const Text('Esqueci a senha')),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Jogo educativo. Sem recomendação de compra ou venda.',
-                    style: tema.textTheme.bodySmall,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
+      );
+
+  Widget _pe(double u) {
+    Widget meio(double centro, double alt, Widget c) => Positioned(left: 0, right: 0, top: (centro - alt / 2) * u, height: alt * u, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: c)));
+    Widget botao(Key chave, String arte, double larg, String t, bool claro, VoidCallback f) => Semantics(
+          button: true,
+          child: GestureDetector(
+            key: chave,
+            behavior: HitTestBehavior.opaque,
+            onTap: _ocupado ? null : f,
+            child: Container(
+              width: 922 * u,
+              height: 141 * u,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(29 * u),
+                color: claro ? const Color(0xFFFDFDFE) : null,
+                gradient: claro ? null : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF17324B), Color(0xFF1D3049)]),
+                border: claro ? null : Border.all(color: const Color(0xFFB6954F), width: 5.5 * u),
+                boxShadow: [BoxShadow(color: const Color(0x66050B14), blurRadius: 16 * u, offset: Offset(0, 7 * u))],
               ),
+              padding: EdgeInsets.symmetric(horizontal: 30 * u),
+              child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Image.asset('assets/entrar/$arte.webp', width: larg * u, filterQuality: FilterQuality.medium),
+                SizedBox(width: (claro ? 22 : 24) * u),
+                Text(t, style: _inter(52.4 * u, forte: true, cor: claro ? const Color(0xFF0D1626) : Colors.white)),
+              ])),
+            ),
+          ),
+        );
+    return Stack(children: [
+      if (_aviso != null && !_aberto)
+        Positioned(
+          left: 150 * u,
+          right: 150 * u,
+          bottom: (2576 - 1870) * u,
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 40 * u, vertical: 30 * u),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(28 * u), color: const Color(0xF0101F36), border: Border.all(color: const Color(0xFFB6954F), width: 4 * u)),
+            child: Text(_aviso!, textAlign: TextAlign.center, style: _inter(44 * u)),
+          ),
+        ),
+      meio(1927, 90, Text('Aprenda. Opere. Vença.', style: _inter(57.5 * u, forte: true))),
+      meio(2089, 141, botao(const Key('entrar_google'), 'google', 78, 'Entrar com o Google', true, _google)),
+      meio(2270, 141, botao(const Key('entrar_email'), 'carta', 80, 'Entrar com e-mail', false, () => _abrir(criar: false))),
+      meio(
+        2409,
+        110,
+        Semantics(
+          button: true,
+          child: GestureDetector(
+            key: const Key('entrar_criar'),
+            behavior: HitTestBehavior.opaque,
+            onTap: _ocupado ? null : () => _abrir(criar: true),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 60 * u, vertical: 26 * u),
+              child: Text.rich(TextSpan(text: 'Não tem conta? ', style: _inter(42.6 * u, cor: const Color(0xFF8A93A0)), children: [TextSpan(text: 'Criar conta', style: _inter(42.3 * u, forte: true, cor: const Color(0xFFD9B45B)))])),
             ),
           ),
         ),
+      ),
+      meio(2518, 60, Text('Jogo educativo. Sem recomendação de compra ou venda.', style: _inter(33 * u, cor: const Color(0xFF7C8591)))),
+    ]);
+  }
+
+  /// O quadro de e-mail e senha (e do nome, para quem está criando a conta).
+  Widget _quadro(BuildContext context, BoxConstraints z, double u) {
+    final m = MediaQuery.of(context);
+    Widget link(String t, VoidCallback f) => TextButton(onPressed: _ocupado ? null : f, child: Text(t, style: rubik(46 * u, p: FontWeight.w500, cor: ouroLetra)));
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _fechar,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 120),
+        color: const Color(0xB3060C18),
+        padding: m.viewInsets + m.viewPadding + EdgeInsets.symmetric(vertical: 30 * u),
+        alignment: Alignment.center,
+        child: GestureDetector(
+          onTap: () {},
+          child: SizedBox(
+            width: 1240 * u,
+            child: PainelOuro(
+              u: u,
+              fio: true,
+              child: Padding(
+                padding: EdgeInsets.all(12 * u),
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(52 * u, 40 * u, 52 * u, 30 * u),
+                  child: AutofillGroup(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Row(children: [
+                        VoltarOuro(u: u, tam: 116, aoTocar: _fechar),
+                        Expanded(child: Text(_criando ? 'CRIAR CONTA' : 'ENTRAR', textAlign: TextAlign.center, style: rubik(64 * u, p: FontWeight.w600, cor: ouroLetra))),
+                        SizedBox(width: 116 * u),
+                      ]),
+                      SizedBox(height: 16 * u),
+                      if (_criando) CampoOuro('Nome de jogador', key: const Key('campo_nome'), u: u, controle: _nome, acao: TextInputAction.next),
+                      CampoOuro('E-mail', key: const Key('campo_email'), u: u, controle: _email, tipo: TextInputType.emailAddress, dicas: const [AutofillHints.email], acao: TextInputAction.next),
+                      CampoOuro('Senha (mínimo 6 caracteres)', key: const Key('campo_senha'), u: u, controle: _senha, senha: true, dicas: const [AutofillHints.password], aoEnviar: (_) => _enviar()),
+                      if (_aviso != null) Padding(padding: EdgeInsets.only(top: 32 * u), child: Text(_aviso!, textAlign: TextAlign.center, style: rubik(46 * u, cor: const Color(0xFFFFC9A8)))),
+                      SizedBox(height: 40 * u),
+                      BotaoOuro(_ocupado ? 'AGUARDE…' : (_criando ? 'CRIAR CONTA' : 'ENTRAR'), key: const Key('entrar_enviar'), u: u, larg: 1000, alt: 136, tam: 56, aoTocar: _ocupado ? null : _enviar),
+                      SizedBox(height: 14 * u),
+                      Wrap(alignment: WrapAlignment.center, children: [
+                        if (!_criando) link('Esqueci a senha', _esqueci),
+                        link(_criando ? 'Já tenho conta' : 'Quero criar uma conta', () => setState(() => (_criando = !_criando, _aviso = null))),
+                      ]),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );

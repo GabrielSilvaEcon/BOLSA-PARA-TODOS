@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'mensagens.dart';
 import 'aprender_mundos.dart';
@@ -214,11 +213,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
   }
 
   Future<void> _abrirPerfil() async {
-    await _chaves[_aba].currentState?.push(rotaPerfil(widget.api, aoSair: () async {
-      try {
-        await Supabase.instance.client.auth.signOut();
-      } catch (_) {}
-    }));
+    await _chaves[_aba].currentState?.push(rotaPerfil(widget.api));
   }
 
   Future<void> _abrirAlertas() async {

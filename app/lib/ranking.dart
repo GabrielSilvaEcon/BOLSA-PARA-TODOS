@@ -9,6 +9,7 @@ import 'animacoes.dart';
 import 'api.dart';
 import 'escudo.dart';
 import 'navegacao.dart' show abrirAba, perfilPedido, saldoMudou;
+import 'perfil_jogador.dart' show TocarPerfil;
 import 'procurar.dart';
 
 /// Central de rankings (aba Ranking): abas grandes TRADE, CARTEIRA e TICKER BATTLE.
@@ -854,7 +855,7 @@ class _RankingTelaState extends State<RankingTela> {
           ),
         ),
         SizedBox(width: _p(16)),
-        _avatar(x['avatar_img'], _p(60), eu ? _ouro : const Color(0xFF6FA8E0), _p(3)),
+        TocarPerfil(api: widget.api, h: eu ? null : x['h'], child: _avatar(x['avatar_img'], _p(60), eu ? _ouro : const Color(0xFF6FA8E0), _p(3))),
         SizedBox(width: _p(20)),
         Expanded(
           child: Text.rich(

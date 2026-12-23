@@ -41,7 +41,7 @@ Enquanto a conta existir. Ao excluir a conta, apagamos tudo, menos os registros 
 
 ### 5. Seus direitos
 Você pode ver, corrigir, baixar ("Copiar meus dados") e **excluir sua conta** a qualquer momento:
-- **No app:** Perfil → Minha conta → Excluir minha conta.
+- **No app:** Tela inicial → engrenagem (Configurações) → Excluir minha conta.
 - **Sem o app:** https://tickerhunters-api.onrender.com/excluir-conta
 
 Dúvidas e pedidos: TickerHunters@gmail.com.

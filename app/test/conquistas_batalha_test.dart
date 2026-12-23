@@ -19,14 +19,23 @@ Map<String, dynamic> _dados({bool pegoMissao = false, List vitrine = const []}) 
             {'nivel': 'ouro', 'meta': 200, 'desc': 'Vença 200 batalhas', 'ok': false, 'pego': false, 'premio': {'tipo': 'ts', 'valor': 1500}},
           ],
         },
+        {
+          'id': 'sequencia', 'emblema': '🔥', 'nome': 'Imparável', 'valor': 2, 'alcancado': 0,
+          'niveis': [
+            {'nivel': 'bronze', 'meta': 3, 'desc': 'Vença 3 batalhas seguidas', 'ok': false, 'pego': false, 'premio': {'tipo': 'ts', 'valor': 300}},
+            {'nivel': 'prata', 'meta': 5, 'desc': 'Vença 5 batalhas seguidas', 'ok': false, 'pego': false, 'premio': {'tipo': 'fragmentos', 'valor': 10}},
+            {'nivel': 'ouro', 'meta': 10, 'desc': 'Vença 10 batalhas seguidas', 'ok': false, 'pego': false, 'premio': {'tipo': 'ts', 'valor': 1500}},
+          ],
+        },
       ],
     };
 
 class _Api extends Api {
-  _Api() : super(tokenAtual: () => null);
+  _Api([this.vitrine = const []]) : super(tokenAtual: () => null);
+  final List vitrine;
   final pedidos = <String>[];
   @override
-  Future<Map<String, dynamic>> get(String caminho) async => _dados();
+  Future<Map<String, dynamic>> get(String caminho) async => _dados(vitrine: vitrine);
   @override
   Future<Map<String, dynamic>> post(String caminho, [Map<String, dynamic>? corpo]) async {
     pedidos.add(caminho);
@@ -37,37 +46,99 @@ class _Api extends Api {
 }
 
 void main() {
-  testWidgets('missões, recordes e medalhas: pegar missão, prêmio e vitrine', (t) async {
-    t.view.physicalSize = const Size(360, 780);
+  Future<_Api> abre(WidgetTester t, {Size tam = const Size(360, 780), List vitrine = const []}) async {
+    t.view.physicalSize = tam;
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    final api = _Api();
+    final api = _Api(vitrine);
     await t.pumpWidget(MaterialApp(home: ConquistasBatalhaTela(api: api)));
     await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    return api;
+  }
+
+  Future<void> fecharRevelacao(WidgetTester t) async {
+    if (find.byKey(const Key('revelacao')).evaluate().isEmpty) return;
+    await t.pump(const Duration(milliseconds: 3400));
+    await t.pump(const Duration(milliseconds: 100));
+    await t.tap(find.byKey(const Key('revelacao_ok')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+  }
+
+  testWidgets('missões e medalhas: pegar a missão, o prêmio do nível e ver quanto falta', (t) async {
+    final api = await abre(t);
     expect(find.text('Jogue 3 batalhas'), findsOneWidget);
-    expect(find.text('4 vitórias'), findsOneWidget);
+    expect(find.text('+20 pts'), findsOneWidget);                                // a que ainda falta mostra o que vai render
+    expect(find.byKey(const Key('missao_pegar_vencer2')), findsNothing);
     await t.tap(find.byKey(const Key('missao_pegar_jogar3')));
     await t.pump();
+    await t.pump(const Duration(milliseconds: 100));
     expect(api.pedidos, contains('/batalha/missoes/resgatar'));
-    await t.scrollUntilVisible(find.byKey(const Key('medalha_pegar_vitorias_bronze')), 200);
+    expect(find.byKey(const Key('missao_ok_jogar3')), findsOneWidget);
+    await t.drag(find.byType(ListView), const Offset(0, -300));
+    await t.pump();
+    expect(find.text('1 de 6'), findsOneWidget);
+    expect(find.text('Vença 50 batalhas'), findsOneWidget);                      // o próximo nível
+    expect(find.textContaining('12 / 50', findRichText: true), findsOneWidget);
+    expect(find.textContaining('2 / 3', findRichText: true), findsOneWidget);
+    await t.pump(const Duration(seconds: 5));                                    // o aviso da missão sai da frente
+    await t.pump(const Duration(seconds: 1));
     await t.tap(find.byKey(const Key('medalha_pegar_vitorias_bronze')));
     await t.pump();
     expect(api.pedidos, contains('/batalha/conquistas/resgatar'));
-    if (find.byKey(const Key('revelacao')).evaluate().isNotEmpty) {
-      await t.pump(const Duration(milliseconds: 3400));
-      await t.pump(const Duration(milliseconds: 100));
-      await t.tap(find.byKey(const Key('revelacao_ok')));
-      await t.pump();
-      await t.pump(const Duration(milliseconds: 400));
-    }
-    await t.tap(find.byKey(const Key('vitrine_vitorias')));
-    await t.pump();
-    expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+    await fecharRevelacao(t);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('vitrine mostra as medalhas escolhidas', (t) async {
-    await t.pumpWidget(const MaterialApp(home: Scaffold(body: VitrineMedalhas(itens: [{'emblema': '🔥', 'nivel': 'ouro'}]))));
-    expect(find.text('🔥'), findsOneWidget);
+  testWidgets('vitrine: o "+" escolhe uma medalha ganha, e tocar nela deixa tirar', (t) async {
+    final api = await abre(t);
+    await t.tap(find.byKey(const Key('vitrine_mais_0')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const Key('escolher_sequencia')), findsNothing);           // ainda não ganhou essa
+    await t.tap(find.byKey(const Key('escolher_vitorias')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(api.pedidos, contains('/batalha/vitrine'));
+    expect(find.byKey(const Key('na_vitrine_vitorias')), findsOneWidget);
+    await t.tap(find.byKey(const Key('na_vitrine_vitorias')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('TIRAR DA VITRINE'), findsOneWidget);
+    await t.tap(find.byKey(const Key('vitrine_vitorias')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const Key('na_vitrine_vitorias')), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('medalha trancada explica o que falta e não vai para a vitrine', (t) async {
+    await abre(t);
+    await t.drag(find.byType(ListView), const Offset(0, -400));
+    await t.pump();
+    await t.tap(find.byKey(const Key('medalha_sequencia')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('Vença 10 batalhas seguidas'), findsOneWidget);
+    expect(find.text('Ganhe o bronze para colocar na vitrine.'), findsOneWidget);
+    expect(find.byKey(const Key('vitrine_sequencia')), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
+  for (final tam in const [Size(320, 568), Size(844, 390), Size(900, 1200)]) {
+    testWidgets('cabe em ${tam.width.toInt()}x${tam.height.toInt()}', (t) async {
+      await abre(t, tam: tam, vitrine: ['vitorias']);
+      await t.drag(find.byType(ListView), const Offset(0, -2000));
+      await t.pump();
+      expect(t.takeException(), isNull);
+    });
+  }
+
+  testWidgets('a tela de confronto mostra as medalhas escolhidas', (t) async {
+    await t.pumpWidget(const MaterialApp(home: Scaffold(body: VitrineMedalhas(itens: [{'id': 'sequencia', 'nome': 'Imparável', 'nivel': 'ouro'}, {'id': 'dias', 'nome': 'Assíduo', 'nivel': 'bronze'}]))));
+    expect(find.byType(MedalhaEstrela), findsNWidgets(2));
+    expect(find.bySemanticsLabel('Imparável, Ouro'), findsOneWidget);
+    expect(t.takeException(), isNull);
   });
 }

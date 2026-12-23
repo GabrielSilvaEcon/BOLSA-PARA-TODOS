@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/cofres.dart';
+import 'package:tickerhunters/conta.dart';
 import 'package:tickerhunters/home.dart';
 import 'package:tickerhunters/som.dart';
 
@@ -155,7 +156,15 @@ void main() {
     final deck = t.getRect(find.byKey(const Key('home_deck')));
     expect(batalha.bottom, lessThan(cofre.top));
     expect(deck.bottom, lessThan(batalha.top));
+    // a engrenagem fica livre, entre o avatar e as moedas, e abre as configurações
+    final eng = t.getRect(find.byKey(const Key('home_config')));
+    expect(eng.left, greaterThan(t.getRect(find.byKey(const Key('home_avatar'))).right));
+    expect(eng.right, lessThanOrEqualTo(t.getRect(find.byKey(const Key('home_ts'))).left));
     await _fotografar(t, 'home');
+    await t.tap(find.byKey(const Key('home_config')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    expect(find.byType(ContaTela), findsOneWidget);
     await _limpar(t);
   });
 

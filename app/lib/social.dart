@@ -89,7 +89,7 @@ const _lilas = Color(0xFFD4E2F7);
 const _verde = Color(0xFF26D07C);
 const _apagado = Color(0xFF94AABB);
 
-/// Amigos: desafios e pedidos em cima, quem jogou hoje e os outros; em cada um, conversar e desafiar. Tocar no amigo abre o perfil e as opções.
+/// Amigos: desafios e pedidos em cima, quem jogou hoje e os outros; em cada um, conversar e desafiar. Tocar no amigo abre o perfil dele.
 /// A aba Ranking mostra só você e seus amigos. As regras (pedido, aceite, bloqueio e denúncia) passam todas pelo servidor.
 class SocialTela extends StatefulWidget {
   const SocialTela({super.key, required this.api});
@@ -147,6 +147,11 @@ class _SocialTelaState extends State<SocialTela> {
   Future<void> _desafiar(Map a) async {
     await desafiarAmigo(context, widget.api, a, 'trade', euImg: (_d?['eu'] as Map?)?['avatar_img']);
     if (mounted) _carregar();
+  }
+
+  Future<void> _perfil(Map a) async {
+    await abrirPerfilJogador(context, widget.api, '${a['h']}');
+    if (mounted) _carregar(); // lá dá para desfazer a amizade, aceitar o pedido ou bloquear
   }
 
   void _conversar(Map a) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ConversaTela(api: widget.api, com: '${a['h']}', nome: '${a['nome']}', foto: a['avatar_img'])));
@@ -297,7 +302,6 @@ class _SocialTelaState extends State<SocialTela> {
         '${a['coroa'] == true ? '👑 ' : ''}${a['nome']}',
         ['@${a['usuario']}', if (a['nivel'] != null) 'Nível ${a['nivel']}'].join(' · '),
         hoje: hoje,
-        aoTocar: () => _opcoes(a),
         fim: [
           BotaoLiso(null, key: Key('am_falar_${a['h']}'), u: u, larg: 83.5, cor: CorLisa.azul, arte: 'assets/amigos/balao.webp', altArte: 40, rotulo: 'Conversar com ${a['nome']}', aoTocar: () => _conversar(a)),
           SizedBox(width: 28.5 * u),
@@ -311,7 +315,7 @@ class _SocialTelaState extends State<SocialTela> {
         BotaoLiso('ACEITAR', key: Key('am_sim_${x['h']}'), u: u, larg: 202, cor: CorLisa.verde, aoTocar: _ocupado ? null : sim),
       ];
 
-  Widget _cartao(double u, Map x, String titulo, String sub, {bool aceso = false, bool hoje = false, VoidCallback? aoTocar, required List<Widget> fim}) {
+  Widget _cartao(double u, Map x, String titulo, String sub, {bool aceso = false, bool hoje = false, required List<Widget> fim}) {
     final cartao = Container(
       height: 185 * u,
       padding: EdgeInsets.all((aceso ? 5 : 4.5) * u),
@@ -360,8 +364,9 @@ class _SocialTelaState extends State<SocialTela> {
     return Padding(
       padding: EdgeInsets.only(bottom: 24.8 * u),
       child: Semantics(
-        button: aoTocar != null,
-        child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: aoTocar, child: aceso ? CustomPaint(foregroundPainter: BrilhoBorda(u), child: cartao) : cartao),
+        button: true,
+        label: 'Ver perfil',
+        child: GestureDetector(key: Key('am_perfil_${x['h']}'), behavior: HitTestBehavior.opaque, onTap: () => _perfil(x), child: aceso ? CustomPaint(foregroundPainter: BrilhoBorda(u), child: cartao) : cartao),
       ),
     );
   }
@@ -382,65 +387,6 @@ class _SocialTelaState extends State<SocialTela> {
         ]),
       );
 
-  // ---- opções do amigo
-  void _opcoes(Map a) {
-    Widget item(BuildContext ctx, IconData ic, String t, VoidCallback f, {Color cor = Colors.white}) => ListTile(
-          leading: Icon(ic, color: cor == Colors.white ? claOuroLetra : cor),
-          title: Text(t, style: rubik(16, cor: cor)),
-          onTap: () {
-            Navigator.of(ctx).pop();
-            f();
-          },
-        );
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: const Color(0xFF17324A),
-      isScrollControlled: true,
-      builder: (ctx) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Padding(padding: const EdgeInsets.fromLTRB(16, 20, 16, 6), child: FotoMembro(a['avatar_img'], tam: 76)),
-            Text('${a['nome']}', style: rubik(18, p: FontWeight.w600)),
-            Text('@${a['usuario']}', style: rubik(14, cor: _apagado)),
-            const SizedBox(height: 8),
-            item(ctx, Icons.person_rounded, 'Ver perfil', () => abrirPerfilJogador(context, widget.api, '${a['h']}')),
-            item(ctx, Icons.flag_rounded, 'Denunciar perfil', () => _denunciar(a)),
-            item(ctx, Icons.person_remove_rounded, 'Desfazer amizade', () => _confirmar(a, 'DESFAZER AMIZADE?', '${a['nome']} sai da sua lista de amigos.', 'DESFAZER', '/social/remover', 'Amizade desfeita.')),
-            item(ctx, Icons.block_rounded, 'Bloquear', () => _confirmar(a, 'BLOQUEAR ${'${a['nome']}'.toUpperCase()}?', 'Vocês deixam de ver um ao outro.', 'BLOQUEAR', '/social/bloquear', 'Jogador bloqueado.'), cor: const Color(0xFFF2716A)),
-          ]),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _confirmar(Map a, String titulo, String texto, String sim, String rota, String ok) async {
-    if (await perguntarCla(context, titulo: titulo, corpo: Text(texto, textAlign: TextAlign.center, style: rubik(16)), sim: sim, cor: CorBotao.vermelho)) await _post(rota, {'h': a['h']}, ok: ok);
-  }
-
-  void _denunciar(Map a) {
-    const motivos = {'nome': 'Nome ou foto ofensivos', 'bio': 'Biografia ofensiva', 'golpe': 'Golpe, spam ou divulgação', 'trapaca': 'Trapaça nos jogos', 'outro': 'Outro motivo'};
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: const Color(0xFF17324A),
-      isScrollControlled: true,
-      builder: (ctx) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Padding(padding: const EdgeInsets.fromLTRB(16, 18, 16, 6), child: Text('POR QUE DENUNCIAR?', style: rubik(17, p: FontWeight.w600, cor: claOuroLetra))),
-            for (final m in motivos.entries)
-              ListTile(
-                title: Text(m.value, style: rubik(16)),
-                onTap: () {
-                  Navigator.of(ctx).pop();
-                  _post('/social/denunciar', {'h': a['h'], 'motivo': m.key});
-                },
-              ),
-          ]),
-        ),
-      ),
-    );
-  }
-
   // ---- procurar jogador: busca por nome ou @usuario
   void _adicionar() {
     showModalBottomSheet<void>(
@@ -456,6 +402,7 @@ class _SocialTelaState extends State<SocialTela> {
 enum CorLisa {
   ouro([Color(0xFFF0D67B), Color(0xFFD59C42)], Color(0xFFF2DB92), Color(0xFF8A5C24), Color(0xFF5A3A0E)),
   azul([Color(0xFF4690B6), Color(0xFF2B5A83)], Color(0xFF63B0D2), Color(0xFF1A3E5C), Color(0xFFF4F7F9)),
+  marinho([Color(0xFF1F4768), Color(0xFF1C2E4B)], Color(0xFF356E96), Color(0xFF10243A), Color(0xFFF4F7F9)),
   verde([Color(0xFF52B957), Color(0xFF3B9246)], Color(0xFF74D377), Color(0xFF1E5A2C), Color(0xFFF7FAF7)),
   vermelho([Color(0xFFD8524A), Color(0xFFB63432)], Color(0xFFEE7A70), Color(0xFF6E1D1E), Color(0xFFFBF5F4));
 
@@ -561,7 +508,7 @@ class _BuscaState extends State<_Busca> {
               for (final x in _itens)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: CircleAvatar(backgroundColor: const Color(0xFF152845), child: ClipOval(child: imagemAvatar(x['avatar_img']))),
+                  leading: FotoPerfil(x, api: widget.api, tam: 42),
                   title: Text('${x['nome']}', style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white)),
                   subtitle: Text('@${x['usuario']}', style: const TextStyle(color: _lilas)),
                   trailing: switch (_pedidos.contains('${x['usuario']}') ? 'enviada' : x['estado']) {

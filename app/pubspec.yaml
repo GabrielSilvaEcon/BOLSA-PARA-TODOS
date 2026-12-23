@@ -49,6 +49,12 @@ flutter:
           weight: 600
         - asset: assets/fonts/Rubik-Bold.ttf
           weight: 700
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
     - family: Lilita
       fonts:
         - asset: assets/fonts/LilitaOne-Regular.ttf
@@ -97,7 +103,6 @@ flutter:
     - assets/mercado/
     - assets/cartas/
     - assets/loja/
-    - assets/planos/
     - assets/aprender/licao/
     - assets/aprender/mundos/
     - assets/cards/
@@ -108,6 +113,9 @@ flutter:
     - assets/noticias/
     - assets/resultado/
     - assets/conquistas/
+    - assets/replay/
+    - assets/config/
+    - assets/entrar/
     - assets/molduras/
     - assets/nav/
     - assets/som/

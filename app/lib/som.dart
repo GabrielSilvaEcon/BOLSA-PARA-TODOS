@@ -54,7 +54,7 @@ class Som {
 
 /// Trilha sonora CONTÍNUA do jogo: a ambiente (assets/som/musica_ambiente.ogg) fora das partidas e a de batalha
 /// (assets/som/musica_batalha.ogg, mais rápida) durante o Trade Game. Nunca para no meio: só troca de faixa com uma
-/// passagem suave (uma sobe enquanto a outra desce). Só se cala se a pessoa desligar a música em Minha conta ou se o
+/// passagem suave (uma sobe enquanto a outra desce). Só se cala se a pessoa desligar a música em Configurações ou se o
 /// app for para segundo plano (fechado/minimizado). Nunca quebra o app: sem plugin (testes) ou sem áudio, fica muda.
 class Musica with WidgetsBindingObserver {
   Musica._();

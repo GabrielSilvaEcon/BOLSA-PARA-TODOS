@@ -1188,6 +1188,7 @@ def _rk_linha(pos: int, email: str, perfis: dict, eu_email: str, valor, extra: d
     nome = (p.get("nome") or p.get("usuario")) if (visivel or eu) else ""
     pg = p.get("personagem") if (visivel or eu) else None
     return {"pos": pos, "nome": nome or apelido or "Jogador", "usuario": p.get("usuario") if visivel else "", "valor": valor, "eu": eu,
+            "h": banco._h_conta(email) if visivel and p.get("usuario") and "@" in email else None,     # tocar no rosto abre o perfil (os jogadores da casa não têm)
             "avatar_img": _avatar_img(None, pg) or _avatar_bot(nome or apelido or email[:3]), **(extra or {})}   # sem personagem: um sorteado pelo nome (nunca a arte antiga)
 
 
@@ -3392,7 +3393,7 @@ _PAGINA_EXCLUIR = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-
 <title>Excluir conta · TickerHunters</title><style>body{font-family:system-ui,sans-serif;background:#0b1a44;color:#e8eefc;max-width:640px;margin:0 auto;padding:24px;line-height:1.5}
 h1{color:#f2b84b}a{color:#4fc3ff}li{margin:6px 0}.c{background:#132a63;border-radius:12px;padding:14px 18px;margin:16px 0}</style></head><body>
 <h1>Excluir sua conta do TickerHunters</h1>
-<div class="c"><b>Pelo aplicativo:</b><ol><li>Abra o TickerHunters e entre na sua conta.</li><li>Toque no seu avatar e abra <b>Perfil</b> → <b>Minha conta</b>.</li>
+<div class="c"><b>Pelo aplicativo:</b><ol><li>Abra o TickerHunters e entre na sua conta.</li><li>Na tela inicial, toque na engrenagem (<b>Configurações</b>).</li>
 <li>No fim da tela, toque em <b>Excluir minha conta</b> e confirme.</li></ol></div>
 <div class="c"><b>Sem o aplicativo:</b> entre pela versão web em <a href="https://gabrielsilvaecon.github.io/BOLSA-PARA-TODOS/">gabrielsilvaecon.github.io/BOLSA-PARA-TODOS</a>
 e siga os mesmos passos.</div>
@@ -4600,13 +4601,34 @@ def _vitrine(email: str) -> dict:
             d = TF.divisao(int(t[j]["t"]))
             div[j] = {**{k: d[k] for k in ("id", "nome", "cor", "nivel")}, "trofeus": int(t[j]["t"])}
         sets = []
-        for sid in SD.equipados(email)[:2]:
+        for sid in SD.equipados(email)[:SU.MAX_EQUIPADOS]:
             i = SU.info(sid)
             if i:
                 sets.append({k: i[k] for k in ("id", "nome", "subtitulo", "tipo", "direcao", "cores", "carta")})
         return {"divisao": div, "setups": sets}
     except Exception as e:
         banco.registrar_erro("api.vitrine", e)
+        return {}
+
+
+def _perfil_cla(email: str) -> dict | None:
+    """O clã de quem está sendo visto (nome, nível e cargo), para a faixa do perfil. Clã escondido da busca não aparece."""
+    import clan_servico as CS
+    try:
+        m = CS.meu_cla(email)
+        c = CS.cla(m["clan_id"]) if m else None
+    except Exception:
+        return None
+    return {**{k: c[k] for k in ("nome", "sigla", "brasao", "nivel")}, "cargo": m["cargo"]} if c and c["estado"] == "ativo" and c["publico"] else None
+
+
+def _perfil_nos_dois(q: "Quem", h: str) -> dict:
+    """O placar das partidas entre quem vê e quem é visto, com o meu rosto (é dado meu: não depende da privacidade do outro)."""
+    try:
+        meu = (banco.sis_perfis_por_hash().get(banco._h_conta(q.email)) or (None, {}))[1]
+        import perfis as PF
+        return {"h2h": _trof_doc(q.email)["h2h"].get(h), "eu_img": _avatar_img(None, PF.sanear(meu).get("personagem"))}
+    except Exception:
         return {}
 
 
@@ -4625,7 +4647,7 @@ def social_perfil(h: str, q: Quem = Depends(quem)) -> dict:
     amigo = alvo["rel"] == AM.AMIGOS
     p = PF.sanear(doc)
     if not alvo["completo"]:
-        return {**PF.restrito(doc), "h": h, "rel": alvo["rel"], "avatar_img": _avatar_img(None, PF.sanear(doc).get("personagem")), "restrito": True}
+        return {**PF.restrito(doc), "h": h, "rel": alvo["rel"], "dono": False, "avatar_img": _avatar_img(None, PF.sanear(doc).get("personagem")), "restrito": True}
     prog = PF.progresso((banco.sis_dados_de(email) or {}).get("edu_progresso"))
     rt = rk = None
     try:
@@ -4635,9 +4657,10 @@ def social_perfil(h: str, q: Quem = Depends(quem)) -> dict:
     except Exception:
         placar = J.sanear(None)
     try:
-        desde = (banco.sis_conta_por_email(email) or {}).get("criado_em")
+        conta = banco.sis_conta_por_email(email) or {}
     except Exception:
-        desde = ""
+        conta = {}
+    desde = conta.get("criado_em")
     pub = PF.publico(doc, desde, prog, PF.jogos(placar, rt, rk), amigo=amigo, estat=J.estatisticas(placar), historico=PF.historico_publico(placar)) or PF.restrito(doc)
     av = p["avatar"] if p["avatar"] != PF.FOTO else PF.AVATAR_PADRAO
     extra: dict = {}
@@ -4652,7 +4675,15 @@ def social_perfil(h: str, q: Quem = Depends(quem)) -> dict:
             extra["desempenho"] = J.desempenho(placar)
         except Exception:
             pass
-    return {**{k: v for k, v in pub.items() if k != "foto"}, **extra, "h": h, "rel": alvo["rel"], "avatar_img": _avatar_img(None, p.get("personagem")), "restrito": False}
+    if pub.get("conquistas") is not None:
+        extra["medalhas_batalha"] = _pf_medalhas(email)
+    if amigo:
+        from datetime import datetime, timezone
+        extra["atividade"] = AM.atividade(conta.get("ultimo_login"), datetime.now(timezone.utc))
+    if not alvo["dono"]:
+        extra.update(_perfil_nos_dois(q, h))
+    extra["cla"] = _perfil_cla(email)
+    return {**{k: v for k, v in pub.items() if k != "foto"}, **extra, "h": h, "rel": alvo["rel"], "dono": alvo["dono"], "avatar_img": _avatar_img(None, p.get("personagem")), "restrito": False}
 
 
 CHAVE_DESAFIO = "dsf|{de}|{para}"       # o desafio PvP pendente de `de` para `para`: {jogo, id} da partida escondida
@@ -5239,6 +5270,7 @@ def _cla_avatares(d: dict) -> dict:
         perfis = _rk_perfis()
         for m in d["membros_lista"]:
             m["avatar_img"] = _avatar_img(None, (perfis.get(m["email"]) or {}).get("personagem")) or _avatar_bot(m["nome"])
+            m["h"] = banco._h_conta(m["email"])                 # tocar no rosto abre o perfil
     return d
 
 
@@ -5537,6 +5569,7 @@ def clas_moderacao(clan_id: str, q: Quem = Depends(quem)) -> dict:
     perfis = _rk_perfis() if itens else {}
     for d in itens:
         d["avatar_img"] = _avatar_img(None, (perfis.get(d["alvo_email"]) or {}).get("personagem")) or _avatar_bot(d["nome"])
+        d["h"] = banco._h_conta(d["alvo_email"])
     return {"itens": itens}
 
 
