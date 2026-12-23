@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/cla/cla_api.dart';
+import 'package:tickerhunters/cla/cla_criar.dart';
+import 'package:tickerhunters/cla/cla_recrutar.dart';
 import 'package:tickerhunters/cla/cla_inicio.dart';
 import 'package:tickerhunters/cla/cla_pecas.dart';
 
@@ -52,18 +54,78 @@ void main() {
       expect(find.byType(CargosCla), findsNothing);
     });
 
-    testWidgets('o olheiro convida e não busca os pedidos; o gestor vê os pedidos', (t) async {
+    Map<String, dynamic> pessoa(String h, String nome, {String estado = 'livre', int? nivel = 5}) => {'h': h, 'nome': nome, 'usuario': nome.toLowerCase(), 'nivel': nivel, 'avatar_img': null, 'estado': estado};
+
+    testWidgets('o olheiro convida e não busca os pedidos; o gestor vê, aceita e recusa', (t) async {
       for (final cargo in ['veterano', 'oficial']) {
-        final api = ApiFalsa({'GET /clas/c1/solicitacoes': (_) => {'itens': [{'id': 's1', 'email': 'leo@x', 'mensagem': ''}]}, 'POST /clas/c1/convidar': (_) => {'ok': true}});
+        final api = ApiFalsa({
+          'GET /clas/c1/recrutar': (_) => {'itens': [pessoa('h1', 'Marina', nivel: 12), pessoa('h2', 'Juju', estado: 'convidado', nivel: null)]},
+          'GET /clas/c1/solicitacoes': (_) => {'itens': [{'id': 's1', ...pessoa('h3', 'Leo'), 'mensagem': 'Opero todo dia'}, {'id': 's2', ...pessoa('h4', 'Rui'), 'mensagem': ''}]},
+          'POST /clas/c1/convidar': (_) => {'ok': true},
+          'POST /clas/c1/solicitacoes/s1': (_) => {'ok': true},
+          'POST /clas/c1/solicitacoes/s2': (_) => {'ok': true},
+        });
         await abrir(t, api, cargo: cargo, eu: 'bia@x');
         await t.tap(find.byKey(const Key('mb_convidar')));
         await t.pumpAndSettle();
-        expect(find.text('Aceitar'), cargo == 'oficial' ? findsOneWidget : findsNothing);
+        expect(find.byType(ClaRecrutar), findsOneWidget);
+        expect(find.text('SEUS AMIGOS SEM CLÃ'), findsOneWidget);
+        expect(find.text('@marina · Nível 12'), findsOneWidget);
+        expect(find.text('@juju'), findsOneWidget);
         expect(api.quantas('GET /clas/c1/solicitacoes'), cargo == 'oficial' ? 1 : 0);
-        await t.enterText(find.byType(TextField), 'novo@x');
-        await t.tap(find.text('Convidar'));
+        await t.tap(find.byKey(const ValueKey('rc_c_h1')));
         await passo(t);
-        expect(api.corpos[api.chamadas.indexOf('POST /clas/c1/convidar')], {'email': 'novo@x'});
+        await t.tap(find.byKey(const ValueKey('rc_c_h1')), warnIfMissed: false);      // já convidada: nada acontece
+        await t.tap(find.byKey(const ValueKey('rc_c_h2')), warnIfMissed: false);
+        await passo(t);
+        expect(find.text('CONVIDADO'), findsNWidgets(2));
+        expect(api.quantas('POST /clas/c1/convidar'), 1);
+        expect(api.corpos[api.chamadas.indexOf('POST /clas/c1/convidar')], {'h': 'h1'});
+        expect(find.byKey(const Key('rc_pedidos')), cargo == 'oficial' ? findsOneWidget : findsNothing);
+        if (cargo == 'oficial') {
+          expect(find.descendant(of: find.byKey(const Key('rc_quantos')), matching: find.text('2')), findsOneWidget);
+          await t.tap(find.byKey(const Key('rc_pedidos')));
+          await passo(t);
+          expect(find.text('Opero todo dia'), findsOneWidget);
+          await t.tap(find.byKey(const ValueKey('rc_sim_s1')));
+          await passo(t);
+          expect(find.text('Leo'), findsNothing);
+          await t.tap(find.byKey(const ValueKey('rc_nao_s2')));
+          await passo(t);
+          expect(find.text('Nenhum pedido para entrar.'), findsOneWidget);
+          expect(find.byKey(const Key('rc_quantos')), findsNothing);
+          expect([for (final s in ['s1', 's2']) api.corpos[api.chamadas.indexOf('POST /clas/c1/solicitacoes/$s')]!['aceitar']], [true, false]);
+        }
+        await t.pumpWidget(const SizedBox());
+        await t.pump(const Duration(seconds: 5));
+      }
+    });
+
+    testWidgets('recrutar: busca por nome, erro do servidor e sem estouro (pequeno, deitado, tablet, teclado aberto)', (t) async {
+      for (final tela in [const Size(320, 568), const Size(844, 390), const Size(1280, 900)]) {
+        var falha = true;
+        final api = ApiFalsa({
+          'GET /clas/c1/recrutar': (_) => falha ? throw ApiErro('Sem conexão') : {'itens': [pessoa('h1', 'Marina de nome bem comprido', estado: 'com_cla')]},
+          'GET /clas/c1/solicitacoes': (_) => {'itens': [{'id': 's1', ...pessoa('h3', 'Leonardo de nome bem comprido'), 'mensagem': 'Uma mensagem comprida. ' * 6}]},
+        });
+        await montar(t, Builder(builder: (c) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: const TextScaler.linear(1.3)), child: ClaRecrutar(api: ClaApi(api), cla: const {'id': 'c1', 'nome': 'Clã de nome com 24 letra', 'brasao': 'raio', 'membros': 20, 'max_membros': 20, 'meu_cargo': 'lider'}))), tela: tela);
+        await passo(t);
+        expect(find.text('Sem conexão'), findsOneWidget);
+        falha = false;
+        await t.enterText(find.byKey(const Key('rc_campo')), '@marina');
+        t.view.viewInsets = const FakeViewPadding(bottom: 200);
+        await t.pump(const Duration(milliseconds: 500));
+        await passo(t);
+        expect(api.chamadas.last, contains('texto=%40marina'));
+        expect(find.text('JOGADORES'), findsOneWidget);
+        expect(find.text('TEM CLÃ'), findsOneWidget);
+        expect(t.testTextInput.isVisible, isTrue);
+        t.view.resetViewInsets();
+        await t.pump();
+        await t.tap(find.byKey(const Key('rc_pedidos')));
+        await passo(t);
+        expect(find.byKey(const ValueKey('rc_sim_s1')), findsOneWidget);
+        expect(t.takeException(), isNull, reason: '$tela');
         await t.pumpWidget(const SizedBox());
       }
     });

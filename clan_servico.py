@@ -275,6 +275,19 @@ def convidar(clan_id: str, autor: str, para_email: str, agora: datetime | None =
     return {"ok": True}
 
 
+def situacao_convites(clan_id: str, autor: str, emails: list[str], agora: datetime | None = None) -> dict[str, str]:
+    """{e-mail: 'livre' | 'convidado' (convite deste clã ainda válido) | 'com_cla'}. Só para quem pode convidar."""
+    agora = _agora(agora)
+    _cla_ativo(clan_id)
+    _exigir(clan_id, autor, "convidar")
+    if not emails:
+        return {}
+    com = {m["email"] for m in banco._selecionar("clan_members", {"email": ("in", emails), "ativo": 1}, ["email"], limite=len(emails))}
+    conv = {i["para_email"] for i in banco._selecionar("clan_invites", {"clan_id": clan_id, "para_email": ("in", emails), "estado": "pendente"}, ["para_email", "expira_em"], limite=len(emails))
+            if i["expira_em"] > _iso(agora)}
+    return {e: "com_cla" if e in com else "convidado" if e in conv else "livre" for e in emails}
+
+
 def recusar_convite(clan_id: str, email: str) -> dict:
     banco._atualizar_n("clan_invites", {"clan_id": clan_id, "para_email": email, "estado": "pendente"}, {"estado": "recusado"})
     return {"ok": True}

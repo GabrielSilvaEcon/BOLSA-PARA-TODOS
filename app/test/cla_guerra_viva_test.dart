@@ -7,9 +7,9 @@ import 'package:tickerhunters/perfil_pecas.dart' show TextoOuro;
 
 import 'cla_test.dart' show ApiFalsa, montar;
 
-Map<String, dynamic> regras() => {
+Map<String, dynamic> regras([String moeda = 'BTC', String nome = 'Bitcoin']) => {
       'banca': 1000000, 'premio': 500000, 'max_abertas': 6, 'min_ordem': 10000, 'custo_pct': 0.1, 'melhores': 10, 'min_jogadores': 1,
-      'moedas': [{'simbolo': 'BTC', 'nome': 'Bitcoin'}, {'simbolo': 'ETH', 'nome': 'Ethereum'}],
+      'moedas': [{'simbolo': moeda, 'nome': nome}],
     };
 
 Map<String, dynamic> aoVivo({List<Map<String, dynamic>> posicoes = const []}) => {
@@ -148,22 +148,33 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('trocar de moeda muda o preço e o gráfico; a variação conta do começo do gráfico até agora', (t) async {
+  testWidgets('o ativo é o sorteado pelo servidor: aparece com nome e preço, a ordem sai nele e não há outro para escolher', (t) async {
     final api = ApiFalsa({
-      'GET /clas/c1/guerra-viva': (_) => aoVivo(),
-      'GET /clas/c1/guerra-viva/grafico/BTC': (_) => {'velas': barras()},
+      'GET /clas/c1/guerra-viva': (_) => {...aoVivo(), 'regras': regras('ETH', 'Ethereum'), 'precos': {'ETH': 4000.5}},
       'GET /clas/c1/guerra-viva/grafico/ETH': (_) => {'velas': [{'a': 5000.0, 'max': 5000.0, 'min': 4000.0, 'f': 4000.5}]},
+      'POST /clas/c1/guerra-viva/abrir': (_) => {'ok': true},
     });
     await abrir(t, api);
     await t.pump(const Duration(milliseconds: 200));
     await t.pump();
-    expect(find.text(pctGuerra((100000 / (99000 + 58 * 10) - 1) * 100)), findsOneWidget);    // só as 38 barras à vista
-    await t.tap(find.byKey(const ValueKey('gv_moeda_ETH')));
-    await t.pump(const Duration(milliseconds: 100));
-    await t.pump();
-    expect(find.text('US\$ 4.000,50'), findsOneWidget);
+    expect(find.text('ATIVO SORTEADO'), findsOneWidget);
     expect(find.text('Ethereum'), findsOneWidget);
-    expect(find.text('−19,99%'), findsOneWidget);
+    expect(find.text('US\$ 4.000,50'), findsOneWidget);
+    expect(find.text('−19,99%'), findsOneWidget);                              // do começo do gráfico até agora
+    expect(find.text('BTC'), findsNothing);
+    await t.tap(find.byKey(const ValueKey('gv_pct_25')));
+    await t.tap(find.byKey(const Key('gv_comprar')));
+    await t.pump(const Duration(milliseconds: 200));
+    expect(api.corpos[api.chamadas.indexOf('POST /clas/c1/guerra-viva/abrir')]!['moeda'], 'ETH');
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a variação conta só as barras à vista', (t) async {
+    final api = ApiFalsa({'GET /clas/c1/guerra-viva': (_) => aoVivo(), 'GET /clas/c1/guerra-viva/grafico/BTC': (_) => {'velas': barras()}});
+    await abrir(t, api);
+    await t.pump(const Duration(milliseconds: 200));
+    await t.pump();
+    expect(find.text(pctGuerra((100000 / (99000 + 58 * 10) - 1) * 100)), findsOneWidget);    // só as 38 barras à vista
     await t.pumpWidget(const SizedBox());
   });
 

@@ -73,6 +73,7 @@ void main() {
         'GET /clas/c1/conquistas': (_) => {'itens': []},
         'GET /clas/ranking/temporada': (_) => {'temporada': '2026-03', 'itens': []},
         'GET /clas/c1/solicitacoes': (_) => {'itens': []},
+        'GET /clas/c1/recrutar': (_) => {'itens': []},
         'GET /clas/c1/moderacao': (_) => {'itens': []},
         'GET /clas': (_) => {'itens': [], 'tem_mais': false},
       });
@@ -96,7 +97,15 @@ void main() {
         expect(find.byType(tipo), findsOneWidget, reason: aba);
       }
       // menu ⚙ do líder
-      for (final (item, titulo) in [('Recrutamento', 'Recrutamento'), ('Moderação', 'Moderação'), ('Editar clã', 'Editar clã'), ('Aviso para o clã', 'Aviso para o clã')]) {
+      await t.tap(find.byTooltip('Gestão do clã'));
+      await t.pumpAndSettle(const Duration(milliseconds: 100));
+      await t.tap(find.text('Recrutar'));
+      await t.pumpAndSettle(const Duration(milliseconds: 100));
+      expect(find.text('RECRUTAR'), findsWidgets);
+      expect(find.text('Lobos do Mercado'.toUpperCase()), findsWidgets);
+      await t.tap(find.byKey(const Key('cla_voltar')).last);
+      await t.pumpAndSettle(const Duration(milliseconds: 100));
+      for (final (item, titulo) in [('Moderação', 'Moderação'), ('Editar clã', 'Editar clã'), ('Aviso para o clã', 'Aviso para o clã')]) {
         await t.tap(find.byTooltip('Gestão do clã'));
         await t.pumpAndSettle(const Duration(milliseconds: 100));
         await t.tap(find.text(item));

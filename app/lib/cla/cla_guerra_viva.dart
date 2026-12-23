@@ -46,7 +46,6 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
   String? _erro;
   String? _ocupado; // 'compra', 'venda' ou o id da posição que está fechando
   bool _placar = false;
-  String _moeda = 'BTC';
   List<BarraPreco> _barras = const [];
   final _valor = TextEditingController();
   String _chave = chaveOp();
@@ -55,6 +54,8 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
   final _desdeCarga = Stopwatch();
   DateTime? _agoraServidor;
 
+  /// O ativo sorteado para esta guerra: um só, igual para todos.
+  String get _moeda => '${(((_e?['regras'] as Map?)?['moedas'] as List?)?.firstOrNull as Map?)?['simbolo'] ?? ''}';
   bool get _aoVivo => _e?['guerra']?['estado'] == 'ao_vivo';
 
   @override
@@ -95,13 +96,13 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
   }
 
   Future<void> _grafico() async {
-    if (!_aoVivo) return;
     final moeda = _moeda;
+    if (!_aoVivo || moeda.isEmpty) return;
     try {
       final r = await widget.api.graficoViva(widget.clanId, moeda);
       double n(Map x, String k) => ((x[k] ?? x['f']) as num).toDouble();
       final v = [for (final x in ((r['velas'] as List?) ?? const []).whereType<Map>()) (a: n(x, 'a'), max: n(x, 'max'), min: n(x, 'min'), f: n(x, 'f'))];
-      if (mounted && moeda == _moeda) setState(() => _barras = v); // a pessoa pode ter trocado de moeda enquanto carregava
+      if (mounted && moeda == _moeda) setState(() => _barras = v);
     } catch (_) {}      // o gráfico é enfeite: sem ele a ordem continua valendo
   }
 
@@ -268,13 +269,11 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
     final pos = ((e['eu'] as Map)['posicoes'] as List).whereType<Map>().toList();
     final faixas = math.max(1, pos.length) * 131 - 14;
     // o gráfico fica com o que sobra da tela; em tela baixa a parte de cima rola
-    final grafico = (altura / u - (45 + 190 + 38 + 103 + 37 + 160 + 36 + 172 + 40 + 37 + 34) - faixas).clamp(470.0, 760.0) * u;
+    final grafico = (altura / u - (45 + 190 + 38 + 103 + 37 + 160 + 36 + 37 + 34) - faixas).clamp(560.0, 970.0) * u;
     return [
       SizedBox(height: 37 * u),
       _banca(e['eu'] as Map, u),
       SizedBox(height: 36 * u),
-      _moedas(e, u),
-      SizedBox(height: 40 * u),
       _painelGrafico(e, u, grafico),
       SizedBox(height: 37 * u),
       if (pos.isEmpty)
@@ -322,55 +321,20 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
     );
   }
 
-  Widget _moedas(Map<String, dynamic> e, double u) {
-    final moedas = ((e['regras'] as Map)['moedas'] as List).whereType<Map>().toList();
-    Widget moeda(String s, String nome) {
-      final on = s == _moeda;
-      return Semantics(
-        button: true,
-        selected: on,
-        label: nome,
-        excludeSemantics: true,
-        child: GestureDetector(
-          key: ValueKey('gv_moeda_$s'),
-          behavior: HitTestBehavior.opaque,
-          onTap: () {
-            if (on) return;
-            setState(() {
-              _moeda = s;
-              _barras = const [];
-            });
-            _grafico();
-          },
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(
-              width: 124 * u,
-              height: 124 * u,
-              padding: EdgeInsets.all((on ? 8 : 6) * u),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: on ? const [Color(0xFFFFE08A), Color(0xFFE5A83C)] : const [Color(0xFFDDBB78), Color(0xFF8E6C38)]),
-                boxShadow: [if (on) BoxShadow(color: const Color(0xB3F0B54A), blurRadius: 26 * u, spreadRadius: 2 * u) else BoxShadow(color: const Color(0x80060E1A), blurRadius: 8 * u, offset: Offset(0, 4 * u))],
-              ),
-              child: ClipOval(child: ColoredBox(color: const Color(0xFF17334D), child: _arteMoeda(s, u))),
-            ),
-            SizedBox(height: 10 * u),
-            SizedBox(height: 38 * u, child: Text(s, maxLines: 1, style: rubik(32 * u, p: on ? FontWeight.w500 : FontWeight.w400, cor: on ? const Color(0xFFF0C465) : const Color(0xFFA9BAC7)))),
-          ]),
+  Widget _moedaSorteada(double u) => Container(
+        key: const Key('gv_ativo'),
+        width: 124 * u,
+        height: 124 * u,
+        padding: EdgeInsets.all(8 * u),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE08A), Color(0xFFE5A83C)]),
+          boxShadow: [BoxShadow(color: const Color(0x99F0B54A), blurRadius: 24 * u)],
         ),
+        child: ClipOval(child: ColoredBox(color: const Color(0xFF17334D), child: _arteMoeda(_moeda, u))),
       );
-    }
 
-    final fila = [for (final m in moedas) moeda('${m['simbolo']}', '${m['nome']}')];
-    return SizedBox(
-      height: 172 * u,
-      child: fila.length <= 6
-          ? Padding(padding: EdgeInsets.symmetric(horizontal: 37 * u), child: Row(mainAxisAlignment: fila.length == 6 ? MainAxisAlignment.spaceBetween : MainAxisAlignment.spaceEvenly, children: fila))
-          : ListView.separated(scrollDirection: Axis.horizontal, clipBehavior: Clip.none, itemCount: fila.length, separatorBuilder: (_, __) => SizedBox(width: 50 * u), itemBuilder: (_, i) => fila[i]),
-    );
-  }
-
-  Widget _arteMoeda(String s, double u) => Image.asset(
+  Widget _arteMoeda(String s, double u) => s.isEmpty ? const SizedBox() : Image.asset(
         'assets/cla/moeda_${s.toLowerCase()}.webp',
         fit: BoxFit.cover,
         filterQuality: FilterQuality.medium,
@@ -391,9 +355,18 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
       padding: EdgeInsets.fromLTRB(37 * u, 32 * u, 36 * u, 34 * u),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
+          _moedaSorteada(u),
+          SizedBox(width: 28 * u),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(nome, style: rubik(33 * u, cor: const Color(0xFFA3B7C4))),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(children: [
+                  Text(nome, key: const Key('gv_ativo_nome'), style: rubik(37 * u, p: FontWeight.w500, cor: const Color(0xFFD3DEE6))),
+                  SizedBox(width: 18 * u),
+                  EtiquetaOuro('ATIVO SORTEADO', u: u, alt: 40, tam: 24, borda: 18),
+                ]),
+              ),
               SizedBox(height: 4 * u),
               FittedBox(fit: BoxFit.scaleDown, child: Text(preco == null ? 'Preço indisponível' : 'US\$ ${precoGuerra(preco)}', key: const Key('gv_preco'), style: rubik((preco == null ? 42 : 58.5) * u, p: FontWeight.w600))),
             ]),

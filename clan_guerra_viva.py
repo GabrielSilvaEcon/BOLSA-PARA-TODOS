@@ -3,6 +3,7 @@
 REGRAS (todas no servidor; o app só mostra e pede)
 · A guerra começa sempre no mesmo dia/hora (padrão: sábado 00:00 de Brasília) e dura 48 horas. Não há adversário fixo: todos os clãs disputam o mesmo placar.
 · Banca IGUAL para todo mundo: T$ 10.000 de uso exclusivo da guerra (dinheiro de jogo da guerra; NUNCA sai nem entra na Carteira). Quem não joga não perde nada.
+· UM ativo por guerra, igual para todos: o servidor sorteia entre as `moedas` quando a guerra começa (antes disso ninguém sabe qual é) e guarda em `config_sistema` (`gva:<id>`).
 · Preço = cotação real da Binance lida PELO SERVIDOR na hora da ordem. O app nunca manda preço. Comprar (alta) ou vender a descoberto (queda), sem alavancagem.
 · Placar do clã = média do retorno % dos N melhores jogadores que operaram (padrão 10). Clã só entra na disputa com o mínimo de jogadores (padrão 1).
 · Ao fim, posições abertas fecham sozinhas no preço do último minuto da guerra. Vence o clã de maior pontuação; empate: mais jogadores, depois menor id.
@@ -13,6 +14,7 @@ REGRAS (todas no servidor; o app só mostra e pede)
 from __future__ import annotations
 
 import json
+import secrets
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -32,7 +34,7 @@ CONFIG_PADRAO = {
     "duracao_horas": 48,
     "banca": 1_000_000,                # centavos: T$ 10.000 (igual para todos)
     "premio": 500_000,                 # centavos: prêmio fixo do clã vencedor (valor provisório; balancear no fim do app)
-    "moedas": ["BTC", "ETH", "SOL", "BNB", "XRP", "DOGE"],
+    "moedas": ["BTC", "ETH", "SOL", "BNB", "XRP", "DOGE"],   # as que entram no sorteio de cada guerra
     "max_abertas": 6,                  # posições abertas ao mesmo tempo
     "min_ordem": 10_000,               # centavos: T$ 100 por ordem
     "custo_pct": 0.1,                  # % cobrado na abertura e no fechamento (evita ganhar com micro-oscilações)
@@ -143,6 +145,26 @@ def grafico(moeda: str, intervalo: str = "15m", n: int = 96) -> list[dict]:
     raise B.ErroCla("Gráfico indisponível agora.") from ultimo
 
 
+# ------------------------------------------------------------------ ativo da guerra
+def _sortear(moedas: list[str]) -> str:
+    return secrets.choice(moedas)
+
+
+def ativo_da(gid: str, cfg: dict) -> str:
+    """O ativo desta guerra. Sorteado uma vez só (na primeira consulta depois do início) e guardado: não muda se a lista de moedas mudar no meio."""
+    if ("a", gid) in _memo:
+        return _memo[("a", gid)]
+    m = (banco.cfg_ler("gva:" + gid) or {}).get("moeda")
+    if not m:
+        with B._wg().trava(f"__gva__:{gid}", espera=10.0):
+            m = (banco.cfg_ler("gva:" + gid) or {}).get("moeda")
+            if not m:
+                m = _sortear(list(cfg["moedas"]))
+                banco.cfg_gravar("gva:" + gid, {"moeda": m})
+    _memo[("a", gid)] = m
+    return m
+
+
 # ------------------------------------------------------------------ conta da guerra (por jogador)
 def _vazia(gid: str, clan_id: str, cfg: dict) -> dict:
     return {"guerra": gid, "clan": clan_id, "caixa": int(cfg["banca"]), "pos": [], "fechadas": [], "ops": 0, "chaves": []}
@@ -191,14 +213,15 @@ def abrir(clan_id: str, email: str, moeda: str, lado: str, valor: int, chave: st
     m = S.membro(clan_id, email)
     if not m:
         raise B.ErroCla("Você não é membro deste clã.")
-    if moeda not in cfg["moedas"]:
-        raise B.ErroCla("Moeda fora da guerra.")
+    ativo = ativo_da(j["id"], cfg)
+    if moeda != ativo:                                                         # o app confirma o ativo que está na tela
+        raise B.ErroCla(f"Nesta guerra só se opera {NOMES.get(ativo, ativo)}.")
     if lado not in ("compra", "venda"):
         raise B.ErroCla("Escolha comprar ou vender.")
     valor = int(valor)
     if valor < int(cfg["min_ordem"]):
         raise B.ErroCla(f"A ordem mínima é T$ {B.brl(int(cfg['min_ordem'])):.2f}.")
-    preco = precos_agora(cfg["moedas"], cfg)[moeda]                           # preço do servidor, nunca do app
+    preco = precos_agora([ativo], cfg)[ativo]                           # preço do servidor, nunca do app
     with _trava(email):
         c = _ler(email, j["id"])
         if c is None:
@@ -226,7 +249,7 @@ def fechar(clan_id: str, email: str, posicao_id: str, agora: datetime | None = N
     j = _exigir_ao_vivo(agora, cfg)
     if not S.membro(clan_id, email):
         raise B.ErroCla("Você não é membro deste clã.")
-    precos = precos_agora(cfg["moedas"], cfg)
+    precos = precos_agora([ativo_da(j["id"], cfg)], cfg)
     with _trava(email):
         c = _ler(email, j["id"])
         if not c or c["clan"] != clan_id:
@@ -234,7 +257,7 @@ def fechar(clan_id: str, email: str, posicao_id: str, agora: datetime | None = N
         p = next((x for x in c["pos"] if x["id"] == posicao_id), None)
         if not p:
             return {"ok": True, "repetido": True}                             # já fechada (duplo toque)
-        px = precos[p["moeda"]]
+        px = precos.get(p["moeda"], p["preco"])
         lucro = pnl_de(p, px)
         retorno = int(p["valor"]) + lucro
         c["caixa"] = int(c["caixa"]) + retorno - _custo(retorno, cfg)
@@ -280,14 +303,15 @@ def tabela_ao_vivo(gid: str, cfg: dict) -> list[dict]:
     e = _memo.get(("t", gid))
     if e and time.time() - e[0] < 8:
         return e[1]
-    t = _tabela(gid, precos_agora(cfg["moedas"], cfg), cfg)
+    t = _tabela(gid, precos_agora([ativo_da(gid, cfg)], cfg), cfg)
     _memo[("t", gid)] = (time.time(), t)
     return t
 
 
 # ------------------------------------------------------------------ apuração e prêmio
 def _fechos(j: dict, cfg: dict) -> dict[str, float]:
-    return {m: preco_no_fim(m, j["fim"]) for m in cfg["moedas"]}
+    m = ativo_da(j["id"], cfg)
+    return {m: preco_no_fim(m, j["fim"])}
 
 
 def apurar(gid: str | None = None, agora: datetime | None = None) -> dict | None:
@@ -304,7 +328,7 @@ def apurar(gid: str | None = None, agora: datetime | None = None) -> dict | None
         if not r:
             tab = _tabela(gid, _fechos(j, cfg), cfg)
             qual = [x for x in tab if x["qualificado"]]
-            r = {"guerra": gid, "inicio": _iso(j["inicio"]), "fim": _iso(j["fim"]), "apurada_em": _iso(agora), "clas": tab,
+            r = {"guerra": gid, "inicio": _iso(j["inicio"]), "fim": _iso(j["fim"]), "apurada_em": _iso(agora), "ativo": ativo_da(gid, cfg), "clas": tab,
                  "vencedor": qual[0]["clan_id"] if qual else None, "premio": int(cfg["premio"]), "pago": False, "pontos_ok": False}
             banco.cfg_gravar("gv:" + gid, r)
         if r["vencedor"] and not r["pago"]:
@@ -343,6 +367,7 @@ def estado(clan_id: str, email: str, agora: datetime | None = None) -> dict:
         raise B.ErroCla("Você não é membro deste clã.")
     j = janela(agora, cfg)
     ao_vivo = j["estado"] == "ao_vivo"
+    ativo = ativo_da(j["id"], cfg)
     res = None
     if not ao_vivo:
         try:
@@ -352,10 +377,10 @@ def estado(clan_id: str, email: str, agora: datetime | None = None) -> dict:
     out = {"guerra": {"id": j["id"], "estado": j["estado"], "inicio": _iso(j["inicio"]), "fim": _iso(j["fim"]), "proxima": _iso(j["proxima"]), "agora": _iso(agora)},
            "regras": {"banca": int(cfg["banca"]), "premio": int(cfg["premio"]), "max_abertas": int(cfg["max_abertas"]),
                       "min_ordem": int(cfg["min_ordem"]), "custo_pct": float(cfg["custo_pct"]), "melhores": int(cfg["melhores"]), "min_jogadores": int(cfg["min_jogadores"]),
-                      "moedas": [{"simbolo": m, "nome": NOMES.get(m, m)} for m in cfg["moedas"]]},
+                      "moedas": [{"simbolo": ativo, "nome": NOMES.get(ativo, ativo)}]},
            "ativa": bool(cfg["ativa"]), "precos": None, "eu": None, "ranking": [], "meu_cla": None, "resultado": res}
     try:
-        precos = precos_agora(cfg["moedas"], cfg) if ao_vivo else None
+        precos = precos_agora([ativo], cfg) if ao_vivo else None
     except B.ErroCla:
         precos = None
     out["precos"] = precos
@@ -366,8 +391,9 @@ def estado(clan_id: str, email: str, agora: datetime | None = None) -> dict:
     eu = {"caixa": int(base["caixa"]), "ops": int(base["ops"]), "jogando": bool(c), "posicoes": [], "fechadas": base["fechadas"][-20:], "patrimonio": int(base["caixa"]), "retorno_pct": 0.0}
     if precos:
         for p in base["pos"]:
-            lucro = pnl_de(p, precos[p["moeda"]])
-            eu["posicoes"].append({**p, "preco_atual": precos[p["moeda"]], "pnl": lucro, "pnl_pct": round(lucro / int(p["valor"]) * 100, 2)})
+            px = precos.get(p["moeda"], p["preco"])
+            lucro = pnl_de(p, px)
+            eu["posicoes"].append({**p, "preco_atual": px, "pnl": lucro, "pnl_pct": round(lucro / int(p["valor"]) * 100, 2)})
         eu["patrimonio"] = patrimonio(base, precos)
         eu["retorno_pct"] = retorno_pct(base, precos, cfg)
     elif base["pos"]:

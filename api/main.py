@@ -5187,6 +5187,10 @@ class ClaEmail(BaseModel):
     email: str
 
 
+class ClaConvidar(BaseModel):
+    h: str                        # o jogador, pelo mesmo código da tela Social (nunca pelo e-mail)
+
+
 class ClaCargo(BaseModel):
     email: str
     cargo: str
@@ -5241,7 +5245,8 @@ def clas_meu(q: Quem = Depends(quem)) -> dict:
     """Meu clã (se houver) e meus convites pendentes."""
     import clan_servico as CS
     m = CS.meu_cla(q.email)
-    return {"cla": _cla_avatares(CS.detalhe(m["clan_id"], q.email)) if m else None, "convites": CS.convites_meus(q.email), "eu": q.email}
+    return {"cla": _cla_avatares(CS.detalhe(m["clan_id"], q.email)) if m else None, "convites": CS.convites_meus(q.email), "eu": q.email,
+            "custo_criacao": int(CS.config()["custo_criacao"])}
 
 
 @app.post("/clas")
@@ -5280,10 +5285,63 @@ def clas_sair(clan_id: str, q: Quem = Depends(quem)) -> dict:
     return _cla_op(CS.sair, clan_id, q.email)
 
 
-@app.post("/clas/{clan_id}/convidar")
-def clas_convidar(clan_id: str, b: ClaEmail, q: Quem = Depends(quem)) -> dict:
+def _cla_jogador(email: str, doc: dict) -> dict | None:
+    """Nome, @usuario, rosto e nível (se a pessoa mostra) para as listas de Recrutar. Nunca o e-mail."""
+    import perfis as PF
+    p = PF.sanear(doc)
+    if not p["usuario"]:
+        return None
+    x = {"h": banco._h_conta(email), "usuario": p["usuario"], "nome": p["nome"] or p["usuario"], "avatar_img": _avatar_img(None, p.get("personagem")) or _avatar_bot(p["nome"] or p["usuario"]), "nivel": None}
+    if p["privacidade"]["mostrar_nivel"]:
+        try:
+            x["nivel"] = NV.nivel_de(PF.progresso((banco.sis_dados_de(email) or {}).get("edu_progresso"))["xp"])
+        except Exception:
+            pass
+    return x
+
+
+@app.get("/clas/{clan_id}/recrutar")
+def clas_recrutar(clan_id: str, texto: str = "", q: Quem = Depends(quem)) -> dict:
+    """Quem dá para convidar. Sem texto: os amigos sem clã. Com texto: jogadores pelo nome ou @usuario (sem bloqueados nem perfis invisíveis)."""
+    import amigos as AM
     import clan_servico as CS
-    return _cla_op(CS.convidar, clan_id, q.email, b.email)
+    import perfis as PF
+    _cla_op(CS.situacao_convites, clan_id, q.email, [])                    # a permissão vem antes de qualquer consulta
+    t = (texto or "").strip()[:30]
+    busca = len(t.lstrip("@")) >= 2
+    rel = _social_erro(banco.social_relacoes, q.ator)
+    mapa = banco.sis_perfis_por_hash()
+    if busca:
+        eu = banco._h_conta(q.email)
+        fora = set(banco.social_bloqueados(q.ator)) | banco.social_bloqueado_por(q.ator) | {eu}
+        cand = []
+        for h, (email, doc) in mapa.items():
+            p = PF.sanear(doc)
+            amigo = (rel.get(h) or {}).get("estado") == AM.AMIGOS
+            if h not in fora and p["usuario"] and (amigo or p["privacidade"]["visivel"] != "ninguem"):
+                cand.append({"email": email, "doc": doc, "usuario": p["usuario"], "nome": p["nome"] or p["usuario"]})
+        cand = AM.buscar(cand, t)[:15]
+    else:
+        cand = [{"email": mapa[h][0], "doc": mapa[h][1]} for h, r in rel.items() if r["estado"] == AM.AMIGOS and h in mapa]
+    sit = _cla_op(CS.situacao_convites, clan_id, q.email, [c["email"] for c in cand])
+    itens = []
+    for c in cand:
+        if not busca and sit[c["email"]] == "com_cla":
+            continue
+        x = _cla_jogador(c["email"], c["doc"])
+        if x:
+            itens.append({**x, "estado": sit[c["email"]]})
+    return {"itens": sorted(itens, key=lambda x: x["nome"].lower())}
+
+
+@app.post("/clas/{clan_id}/convidar")
+def clas_convidar(clan_id: str, b: ClaConvidar, q: Quem = Depends(quem)) -> dict:
+    import clan_servico as CS
+    _cla_op(CS.situacao_convites, clan_id, q.email, [])
+    alvo = banco.sis_perfis_por_hash().get(b.h)
+    if not alvo or b.h in set(banco.social_bloqueados(q.ator)) | banco.social_bloqueado_por(q.ator):
+        raise HTTPException(400, "Jogador não encontrado.")
+    return _cla_op(CS.convidar, clan_id, q.email, alvo[0])
 
 
 @app.post("/clas/{clan_id}/convite/recusar")
@@ -5301,7 +5359,15 @@ def clas_solicitar(clan_id: str, b: ClaSolicitar, q: Quem = Depends(quem)) -> di
 @app.get("/clas/{clan_id}/solicitacoes")
 def clas_solicitacoes(clan_id: str, q: Quem = Depends(quem)) -> dict:
     import clan_servico as CS
-    return {"itens": _cla_op(CS.solicitacoes, clan_id, q.email)}
+    itens = _cla_op(CS.solicitacoes, clan_id, q.email)
+    perfis = banco.sis_perfis_por_hash() if itens else {}
+    out = []
+    for i in itens:
+        email = i.pop("email")
+        x = _cla_jogador(email, (perfis.get(banco._h_conta(email)) or (None, {}))[1])
+        nome = email.split("@")[0]                                          # conta sem perfil: o mesmo nome que a lista de membros mostraria
+        out.append({**i, **(x or {"h": banco._h_conta(email), "usuario": None, "nome": nome, "nivel": None, "avatar_img": _avatar_bot(nome)})})
+    return {"itens": out}
 
 
 @app.post("/clas/{clan_id}/solicitacoes/{sid}")

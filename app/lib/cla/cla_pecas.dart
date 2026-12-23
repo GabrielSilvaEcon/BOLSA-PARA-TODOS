@@ -67,7 +67,7 @@ class BotaoGuerra extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           onTap: aoTocar,
           child: Opacity(
-            opacity: aoTocar == null && !ocupado ? .55 : 1,
+            opacity: aoTocar == null && !ocupado && cor != CorBotao.cinza ? .55 : 1 /* o cinza já é o apagado */,
             child: Container(
               height: alt,
               padding: EdgeInsets.all(alt * .055),
