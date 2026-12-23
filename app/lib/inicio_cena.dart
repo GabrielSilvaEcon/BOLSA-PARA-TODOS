@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'animacoes.dart' show Pressionavel;
 import 'api.dart';
 import 'cabecalho.dart' show SaldoAnimado, inteiroHud;
+import 'cla/cla_arte.dart' show BrasaoClan;
 import 'cofres.dart' show FilaCofres;
 import 'ds.dart' show dsAlturaMenu;
 import 'efeitos_home.dart' show Efeitos;
@@ -17,7 +18,10 @@ import 'tour.dart' show TourAlvo;
 /// O desenho da tela inicial. Medidas da arte aprovada (1449 x 2576, com o menu de baixo em 2376): `u` é o tamanho na tela de 1 ponto dela.
 /// O topo fica preso em cima, a bandeja dos cofres e o BATALHAR ficam presos no menu, e a arena da liga ocupa o que sobra no meio.
 const _pasta = 'assets/inicio/';
-const _azulLetra = Color(0xFFA9BACD), _marrom = Color(0xFF54300E);
+const _marrom = Color(0xFF54300E);
+
+/// Cenários com o desenho principal do lado esquerdo da arte: no cartão do jogador é esse lado que aparece.
+const _cenarioEsquerda = {'touro', 'lua', 'garagem', 'portugal', 'samurai', 'italia', 'mexico', 'setup'};
 
 class CenaInicio extends StatelessWidget {
   const CenaInicio({
@@ -83,7 +87,7 @@ class CenaInicio extends StatelessWidget {
                 em(64, cima(116), 416, 140, _xp(u)),
                 em(512, cima(116), 460, 140, _dinheiro(u)),
                 em(1010, cima(116), 376, 140, TourAlvo(id: 'cab_moedas', child: _tc(u))),
-                Positioned(left: 0, top: cima(300), width: x0 + 760 * u, height: 414 * u, child: _jogador(u, x0)),
+                em(40, cima(340), 846, 354, _jogador(u)),
                 em(923, cima(340), 131, 132, _quadrado(u, 'amigos', 'Amigos', const Rect.fromLTWH(21, 28, 92, 78), aviso: ((home['amigos'] as Map?)?['pedidos'] as num?)?.toInt() ?? 0)),
                 em(1087, cima(340), 131, 132, _quadrado(u, 'mensagens', 'Mensagens', const Rect.fromLTWH(21, 28, 90, 80), aviso: mensagens)),
                 em(1251, cima(340), 131, 132, _quadrado(u, 'menu', 'Menu', const Rect.fromLTWH(27, 32, 78, 66))),
@@ -150,59 +154,74 @@ class CenaInicio extends StatelessWidget {
       ]),
       key: const Key('home_tc'));
 
-  Widget _jogador(double u, double x0) {
+  /// O cartão do jogador: o rosto no medalhão, nome, clã e troféus ao lado, e o cenário do perfil aparecendo à direita.
+  Widget _jogador(double u) {
     final p = (eu['perfil'] as Map?) ?? const {}, cfg = personagemDe(p['personagem']), cenario = cfg['cenario'] ?? '';
     final cla = home['cla'] as Map?, nome = '${p['nome'] ?? p['usuario'] ?? ''}'.trim();
+    // sem fundo escolhido, o círculo fica azul-claro: o dourado se misturaria com o aro
+    final rosto = {...cfg, if (cfg['fundo'] == 'auto') 'fundo': 'ceu'}, naEsquerda = _cenarioEsquerda.contains(cenario);
+    const sombra = [Shadow(color: Color(0xE60B1828), blurRadius: 6), Shadow(color: Color(0xE60B1828), blurRadius: 3)];
+    Widget linha(double topo, double alt, Widget f) => Positioned(left: 330 * u, right: 40 * u, top: topo * u, height: alt * u, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: f));
     return _toque(
         'perfil',
         'Meu Perfil',
-        Stack(clipBehavior: Clip.none, children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 43 * u,
-            height: 234 * u,
-            child: CustomPaint(
-              painter: _Faixa(u, false),
-              foregroundPainter: _Faixa(u, true),
-              child: ClipPath(
-                clipper: _CorteFaixa(u),
-                // o cenário que o jogador escolheu; quem não escolheu fica com a cidade
-                child: cenariosDesenhados.contains(cenario) || cenario.isEmpty
-                    ? Image.asset('${_pasta}faixa.webp', fit: BoxFit.fitHeight, alignment: Alignment.centerRight)
-                    : CenarioPerfil(cenario, desenho: (calmo) => FundoPalco(u, calmo: calmo)),
+        CustomPaint(
+          painter: _CartaoJogador(u, false),
+          foregroundPainter: _CartaoJogador(u, true),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(38 * u),
+            child: Stack(children: [
+              Positioned(
+                left: (naEsquerda ? 580 : 352) * u,
+                right: 0,
+                top: 0,
+                bottom: 0,
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (r) => LinearGradient(colors: const [Color(0x00FFFFFF), Color(0x59FFFFFF), Colors.white], stops: naEsquerda ? const [0, .12, .3] : const [0, .28, .56]).createShader(r),
+                  // o cenário desenhado pelo app mostra as barras subindo, que ficam na ponta direita dele
+                  child: cenariosDesenhados.contains(cenario) || cenario.isEmpty
+                      ? Stack(clipBehavior: Clip.hardEdge, children: [Positioned(right: -14 * u, top: -46 * u, width: 996 * u, height: 598 * u, child: CustomPaint(painter: FundoPalco(.885 * u, calmo: cenario == 'calmo')))])
+                      : CenarioPerfil(cenario, alinhamento: naEsquerda ? Alignment.centerLeft : Alignment.centerRight, desenho: (calmo) => FundoPalco(u, calmo: calmo)),
+                ),
               ),
-            ),
-          ),
-          Positioned(left: x0 + 80 * u, top: 0, width: 230 * u, height: 230 * u, child: PersonagemFigura(cfg: cfg, tamanho: 230 * u, busto: true)),
-          Positioned(
-            left: x0 + 62 * u,
-            top: 227 * u,
-            width: 264 * u,
-            height: 186 * u,
-            child: CustomPaint(
-              painter: _Placa(u),
-              child: Stack(children: [
-                textoArte(u, nome.isEmpty ? 'Jogador' : nome, 42.5, cy: 38, l: 16, r: 16, al: Alignment.center, forte: true),
-                textoArte(u, cla == null ? 'Sem clã' : '${cla['nome']}', 32.5, cy: 81, l: 16, r: 16, al: Alignment.center, cor: _azulLetra),
-                Positioned(
-                  left: 20 * u,
-                  right: 20 * u,
-                  top: 102 * u,
-                  height: 52 * u,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
+              Positioned(
+                left: 32 * u,
+                top: 42 * u,
+                width: 270 * u,
+                height: 270 * u,
+                child: CustomPaint(
+                  painter: _Medalhao(u),
+                  child: Padding(padding: EdgeInsets.all(19 * u), child: ClipOval(child: Transform.scale(scale: 1.16, child: PersonagemFigura(cfg: rosto, tamanho: 232 * u, busto: true)))),
+                ),
+              ),
+              linha(66, 78, Text(nome.isEmpty ? 'Jogador' : nome, maxLines: 1, style: barlow(66 * u, forte: true).copyWith(shadows: sombra))),
+              linha(
+                  151,
+                  52,
+                  Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (cla != null) Padding(padding: EdgeInsets.only(right: 10 * u), child: BrasaoClan(brasao: '${cla['brasao'] ?? ''}', tamanho: 42 * u)),
+                    Text(cla == null ? 'Sem clã' : '${cla['nome']}', maxLines: 1, style: barlow(39 * u, cor: const Color(0xFFC3CFDC)).copyWith(shadows: sombra)),
+                  ])),
+              Positioned(
+                left: 330 * u,
+                top: 218 * u,
+                height: 72 * u,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(color: const Color(0xD90B1727), borderRadius: BorderRadius.circular(18 * u)),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 18 * u),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Image.asset('${_pasta}trofeu.webp', height: 50 * u, filterQuality: FilterQuality.medium),
-                      SizedBox(width: 6 * u),
-                      Text(inteiroHud(_trofeus), key: const Key('home_trofeus'), style: barlow(40 * u, forte: true, cor: const Color(0xFFE9BD63))),
+                      Image.asset('${_pasta}trofeu.webp', height: 52 * u, filterQuality: FilterQuality.medium),
+                      SizedBox(width: 11 * u),
+                      Text(inteiroHud(_trofeus), key: const Key('home_trofeus'), style: barlow(51 * u, forte: true, cor: const Color(0xFFE9BD63))),
                     ]),
                   ),
                 ),
-              ]),
-            ),
+              ),
+            ]),
           ),
-        ]),
+        ),
         key: const Key('home_avatar'));
   }
 
@@ -469,76 +488,44 @@ class _Mais extends CustomPainter {
   bool shouldRepaint(_Mais o) => o.u != u;
 }
 
-/// Contorno da bandeira do jogador, com o corte em V na direita.
-Path _bandeira(Size s, double u, double d) => Path()
-  ..moveTo(-20 * u, d * u)
-  ..lineTo(s.width - d * 2.3 * u, d * u)
-  ..lineTo(s.width - (75 + d * 1.1) * u, s.height / 2)
-  ..lineTo(s.width - d * 2.3 * u, s.height - d * u)
-  ..lineTo(-20 * u, s.height - d * u)
-  ..close();
-
-class _CorteFaixa extends CustomClipper<Path> {
-  _CorteFaixa(this.u);
-  final double u;
-  @override
-  Path getClip(Size s) => _bandeira(s, u, 10);
-  @override
-  bool shouldReclip(_CorteFaixa o) => o.u != u;
-}
-
-class _Faixa extends CustomPainter {
-  _Faixa(this.u, this.frente);
+/// O cartão do jogador: atrás, a sombra e o azul com a luz do medalhão; na frente, a borda de ouro.
+class _CartaoJogador extends CustomPainter {
+  _CartaoJogador(this.u, this.frente);
   final double u;
   final bool frente;
   @override
   void paint(Canvas c, Size s) {
     final a = Offset.zero & s;
-    if (!frente) {
-      c.drawPath(_bandeira(s, u, 0).shift(Offset(0, 8 * u)), _som(u, 11));
-      c.drawPath(_bandeira(s, u, 4), Paint()..color = const Color(0xFF14263E));
+    RRect r(double d) => RRect.fromRectAndRadius(a.deflate(d * u), Radius.circular((38 - d * .8) * u));
+    if (frente) {
+      c.drawDRRect(r(0), r(7), _deg(a, const [Color(0xFFF0D083), Color(0xFFB98F4C)]));
       return;
     }
-    c.drawPath(Path.combine(PathOperation.difference, _bandeira(s, u, 0), _bandeira(s, u, 14)), _deg(a, const [Color(0xFFE8C67E), Color(0xFFB08A4A)]));
-    c.drawPath(
-        _bandeira(s, u, 15),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3 * u
-          ..color = const Color(0x8C07101D));
+    c.drawRRect(r(0).shift(Offset(0, 8 * u)), _som(u, 11));
+    c.drawRRect(r(1), Paint()..color = const Color(0xFF122740));
+    final m = Offset(167 * u, 177 * u);
+    c.drawRRect(r(1), Paint()..shader = const RadialGradient(colors: [Color(0xB3306A94), Color(0x73255476), Color(0x00122740)], stops: [.4, .62, 1]).createShader(Rect.fromCircle(center: m, radius: 270 * u)));
   }
 
   @override
-  bool shouldRepaint(_Faixa o) => o.u != u;
+  bool shouldRepaint(_CartaoJogador o) => o.u != u;
 }
 
-class _Placa extends CustomPainter {
-  _Placa(this.u);
+/// O aro de ouro do rosto, com o fio claro por dentro.
+class _Medalhao extends CustomPainter {
+  _Medalhao(this.u);
   final double u;
   @override
   void paint(Canvas c, Size s) {
-    final a = Offset.zero & s;
-    Path p(double d) {
-      final l = d * u, r = s.width - d * u, t = d * u, q = 18 * u;
-      return Path()
-        ..moveTo(l + q, t)
-        ..lineTo(r - q, t)
-        ..quadraticBezierTo(r, t, r, t + q)
-        ..lineTo(r, s.height - 46 * u - d * .7 * u)
-        ..lineTo(s.width / 2, s.height - d * 1.1 * u)
-        ..lineTo(l, s.height - 46 * u - d * .7 * u)
-        ..lineTo(l, t + q)
-        ..quadraticBezierTo(l, t, l + q, t)
-        ..close();
-    }
-
-    c.drawPath(p(0).shift(Offset(0, 7 * u)), _som(u, 9));
-    c.drawPath(p(0), _deg(a, _ouroBorda));
-    c.drawPath(p(6), _deg(a, const [Color(0xFF1C3350), Color(0xFF13253E)]));
+    final a = Offset.zero & s, m = a.center, r = s.width / 2;
+    c.drawCircle(m + Offset(0, 7 * u), r, _som(u, 9));
+    c.drawCircle(m, r, _deg(a, const [Color(0xFFE9C46F), Color(0xFF9C6B2A)]));
+    c.drawCircle(m, r - 3 * u, _deg(a, const [Color(0xFFF7DB8D), Color(0xFFE2B257), Color(0xFFC08A3C)], const [0, .5, 1]));
+    c.drawCircle(m, r - 14 * u, _deg(a, const [Color(0xFFA87733), Color(0xFFF3D389)]));
   }
 
   @override
-  bool shouldRepaint(_Placa o) => o.u != u;
+  bool shouldRepaint(_Medalhao o) => o.u != u;
 }
 
 class _Quadrado extends CustomPainter {

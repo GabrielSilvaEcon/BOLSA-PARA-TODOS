@@ -107,16 +107,16 @@ def test_home_avisa_quantos_premios_esperam(cli):
 
 
 def test_home_mostra_o_passe_e_o_cla(cli, monkeypatch):
-    """O cartão do Ticker Pass (nível, pontos e prêmios prontos) e o nome do clã na placa do jogador, mesmo com o clã fechado."""
+    """O cartão do Ticker Pass (nível, pontos e prêmios prontos) e o nome do clã no cartão do jogador, mesmo com o clã fechado."""
     import clan_servico as CS
     import passe_batalha as PS
     p = cli.get("/home").json()
     assert p["passe"] == {"nivel": 0, "no_nivel": 0, "pontos_nivel": PS.PONTOS_NIVEL, "prontos": 0} and p["cla"] is None
     monkeypatch.setattr(API, "_passe_doc", lambda q: {**PS.sanear({}, "t"), "pts": PS.PONTOS_NIVEL * 2 + 3})
     monkeypatch.setattr(CS, "meu_cla", lambda e: {"clan_id": "c1", "cargo": "membro"})
-    monkeypatch.setattr(CS, "cla", lambda i: {"nome": "Touros", "estado": "ativo", "publico": False})
+    monkeypatch.setattr(CS, "cla", lambda i: {"nome": "Touros", "brasao": "touro", "estado": "ativo", "publico": False})
     p = cli.get("/home").json()
-    assert p["passe"]["nivel"] == 2 and p["passe"]["no_nivel"] == 3 and p["passe"]["prontos"] == 2 and p["cla"] == {"nome": "Touros"}
+    assert p["passe"]["nivel"] == 2 and p["passe"]["no_nivel"] == 3 and p["passe"]["prontos"] == 2 and p["cla"] == {"nome": "Touros", "brasao": "touro"}
 
 
 def test_so_o_resultado_das_partidas_mexe_no_saldo_do_trade():

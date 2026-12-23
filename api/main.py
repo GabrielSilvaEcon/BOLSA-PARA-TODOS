@@ -4267,11 +4267,11 @@ def home(q: Quem = Depends(quem)) -> dict:
         passe = {**{k: t[k] for k in ("nivel", "no_nivel", "pontos_nivel")}, "prontos": sum(1 for li in t["linhas"] for k in ("g", "p") if li[k]["pode"])}
     except Exception:
         passe = None
-    try:                                                   # o clã na placa do jogador (aqui aparece também o clã fechado: é o dele)
+    try:                                                   # o clã no cartão do jogador (aqui aparece também o clã fechado: é o dele)
         import clan_servico as CS
         m = CS.meu_cla(q.email)
         c = CS.cla(m["clan_id"]) if m else None
-        cla = {"nome": c["nome"]} if c and c["estado"] == "ativo" else None
+        cla = {"nome": c["nome"], "brasao": c.get("brasao")} if c and c["estado"] == "ativo" else None
     except Exception:
         cla = None
     return {"missoes": miss, "cenario": cen, "passe": passe, "cla": cla, "desafio": dsd, "competicao": comp, "torneio": trn, "amigos": {"pedidos": pedidos}, "saldo_trade": st,
