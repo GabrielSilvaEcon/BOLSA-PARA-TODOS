@@ -17,7 +17,7 @@ class _Api extends Api {
   var rec = 2, tenho = 3, meuPedido = false, hoje = 0;
 
   Map<String, dynamic> get _estado => {
-        'doados_hoje': hoje, 'doar_max_dia': 20, 'pedir_em_h': meuPedido ? 8 : 0, 'doados': hoje, 'recebidos': 0, 'limites': {'comum': 10},
+        'doados_hoje': hoje, 'doar_max_dia': 20, 'pedir_em_h': meuPedido ? 8 : 0, 'doados': hoje, 'recebidos': 0, 'pedir_max': 10,
         'pedidos': [
           if (meuPedido) {'id': 'p2', 'de': 'eu@x', 'meu': true, 'sid': 'martelo', 'nome': 'Martelo', 'rec': 0, 'max': 10, 'tenho': 0, 'carta': _carta('martelo', 'Martelo')},
           {'id': 'p1', 'de': 'ana@x', 'meu': false, 'sid': 'engolfo_alta', 'nome': 'Engolfo de Alta', 'rec': rec, 'max': 10, 'tenho': tenho, 'carta': _carta('engolfo_alta', 'Engolfo de Alta')},
@@ -45,7 +45,7 @@ void main() {
     Som.ligado.value = false;
   });
 
-  testWidgets('Doação no clã: doar 1 fragmento e pedir os seus', (t) async {
+  testWidgets('Doação no clã: doar 1 carta e pedir as suas', (t) async {
     t.view.physicalSize = const Size(390, 844);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -53,12 +53,12 @@ void main() {
     await t.pumpWidget(MaterialApp(home: ClaDoacoes(api: api, clanId: 'c1', nomes: const {'ana@x': 'Ana'})));
     await t.pump(const Duration(seconds: 1));
     expect(find.text('Ana pede'), findsOneWidget);
-    expect(find.text('Você tem 3 cópias desta carta'), findsOneWidget);
+    expect(find.text('Você tem 3 cartas desta'), findsOneWidget);
     await t.tap(find.byKey(const Key('doar_p1')));
     await t.pump(const Duration(seconds: 1));
     expect(api.chamadas.single, '/clas/c1/doar {para: ana@x, pedido: p1}');
     expect(find.text('Doados hoje: 1/20'), findsOneWidget);
-    expect(find.text('Você tem 2 cópias desta carta'), findsOneWidget);
+    expect(find.text('Você tem 2 cartas desta'), findsOneWidget);
 
     await t.tap(find.byKey(const Key('pedir_frag')));
     await t.pump(const Duration(seconds: 1));

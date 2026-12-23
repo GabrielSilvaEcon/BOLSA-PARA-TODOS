@@ -1,7 +1,6 @@
 {
   "id": "ind_ifr",
   "nome": "IFR",
-  "raridade": "comum",
   "resumo": "Indicador: preço esticado voltando. O IFR mede se o preço subiu ou caiu demais em pouco tempo. Quando ele volta da zona extrema, o exagero começa a se corrigir.",
   "caracteristicas": [
     "Indicador · Preço esticado voltando",

@@ -1,7 +1,6 @@
 {
   "id": "ind_vwap",
   "nome": "VWAP",
-  "raridade": "rara",
   "resumo": "Indicador: repique no preço médio. A VWAP é o preço médio que todo mundo pagou. Em tendência, os grandes defendem esse preço: o repique nela é uma boa entrada.",
   "caracteristicas": [
     "Indicador · Repique no preço médio",

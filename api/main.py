@@ -1202,7 +1202,7 @@ def trofeus_resgatar(corpo: CaminhoIn, q: Quem = Depends(quem)) -> dict:
     elif pr["tipo"] == "avatar":
         it = TC.item_avatar_do_bau(q.conta.get("id"), ref, pr["raridade"])
         if it:
-            out.update({"nome": it["nome"], "raridade": it["raridade"]})
+            out.update(_previa_item(it))
         else:                                               # já tem todos os itens: troca por T$
             ts = float(CL.TS_NO_LUGAR["avatar"][pr["raridade"]])
     elif pr["tipo"] == "fragmentos":
@@ -1497,7 +1497,7 @@ def cb_resgatar(corpo: CbMedalhaIn, q: Quem = Depends(quem)) -> dict:
         import setups_dados as SD
         fr = (SD.recompensa_bau(q.email, ref, "medalha", int(pr["valor"])) or {}).get("fragmentos")
         if fr:
-            out["nome"] = fr.get("nome")
+            out.update({"nome": fr.get("nome"), "fragmentos": fr})
         else:
             pr = out = {"tipo": "ts", "valor": 800}
     if pr["tipo"] == "ts":
@@ -1604,14 +1604,14 @@ def passe_resgatar(corpo: PasseResgateIn, q: Quem = Depends(quem)) -> dict:
         p = TC.produto(pr["id"])
         dado = TC.conceder_item(cid, pr["id"], "passe_" + hashlib.sha256(f"{cid}:{ref}".encode()).hexdigest()[:24], "passe")
         if dado and p:
-            out.update({"nome": p["nome"], "raridade": p.get("raridade")})
+            out.update(_previa_item(p))
         else:                                               # já tinha o item: troca por T$
             pr = {"tipo": "ts", "valor": 500}
             out["tipo"] = "ts"
     elif pr["tipo"] == "avatar":
         it = TC.item_avatar_do_bau(cid, ref, pr["raridade"])
         if it:
-            out.update({"nome": it["nome"], "raridade": it["raridade"]})
+            out.update(_previa_item(it))
         else:
             pr = {"tipo": "ts", "valor": 500}
             out["tipo"] = "ts"
@@ -1619,7 +1619,7 @@ def passe_resgatar(corpo: PasseResgateIn, q: Quem = Depends(quem)) -> dict:
         import setups_dados as SD
         fr = (SD.recompensa_bau(q.email, ref, "passe", int(pr["valor"])) or {}).get("fragmentos")
         if fr:
-            out.update({"valor": pr["valor"], "nome": fr.get("nome")})
+            out.update({"valor": pr["valor"], "nome": fr.get("nome"), "fragmentos": fr})
         else:                                               # nada a liberar: troca por T$
             pr = {"tipo": "ts", "valor": 200}
             out["tipo"] = "ts"
@@ -2542,7 +2542,7 @@ def sala_desistir(pid: str, q: Quem = Depends(quem)) -> dict:
 def setups_listar(q: Quem = Depends(quem)) -> dict:
     """As cartas de setup que a pessoa tem, os equipados (até 3) e quantos faltam. O que ela não desbloqueou não aparece."""
     import setups_dados as SD
-    return SD.listar(q.email)
+    return {**SD.listar(q.email), "saldo_tc": TC.saldo(q.conta.get("id"))}
 
 
 class EquiparSetup(BaseModel):
@@ -2573,16 +2573,20 @@ def setups_desequipar(b: EquiparSetup, q: Quem = Depends(quem)) -> dict:
     return SD.listar(q.email)
 
 
+class EvoluirSetup(IdSetup):
+    tc: int | None = None                   # o preço que a pessoa viu e confirmou
+
+
 @app.post("/setups/evoluir")
-def setups_evoluir(b: IdSetup, q: Quem = Depends(quem)) -> dict:
-    """Botão EVOLUIR: sobe a carta um nível, gastando só as cópias dela."""
+def setups_evoluir(b: EvoluirSetup, q: Quem = Depends(quem)) -> dict:
+    """Botão EVOLUIR: sobe a carta um nível, gastando as cartas repetidas e as Ticker Coins que a pessoa confirmou na tela."""
     import setups as SU
     import setups_dados as SD
     try:
-        r = SD.evoluir(q.email, b.id)
+        r = SD.evoluir(q.email, b.id, q.conta.get("id"), b.tc)
     except SU.ErroSetup as e:
         raise HTTPException(400, str(e))
-    return {**SD.listar(q.email), "evoluiu": r}
+    return {**SD.listar(q.email), "saldo_tc": TC.saldo(q.conta.get("id")), "evoluiu": r}
 
 
 @app.post("/setups/montar")
@@ -3118,6 +3122,12 @@ def cartas_catalogo_app(q: Quem = Depends(quem)) -> dict:
     return {"empresas": {tk: CD.visao_empresa(e) for tk, e in CD.catalogo().items()}}
 
 
+def _previa_item(it: dict) -> dict:
+    """Nome, raridade e o desenho de um visual que a pessoa acabou de ganhar (a animação mostra o próprio item)."""
+    import loja_vitrine as VT
+    return {"nome": it["nome"], "raridade": it.get("raridade"), "previa": VT.previa(TC.produto(it["id"]) or it)}
+
+
 def _ct_bau(q: Quem, ref: str, res: dict) -> dict:
     """Cartas do baú que acabou de abrir (uma vez por baú; se algo falhar, as moedas continuam valendo).
     Com os cofres em T$: o T$ vai para a Carteira (soma no patrimônio, sem contar como lucro no ranking)
@@ -3136,7 +3146,7 @@ def _ct_bau(q: Quem, ref: str, res: dict) -> dict:
         try:
             it = TC.item_avatar_do_bau(q.conta.get("id"), ref, str(res.get("raridade") or "comum"))
             if it and res.get("novo"):
-                out = {**out, "avatar": {"nome": it["nome"], "raridade": it["raridade"]}}
+                out = {**out, "avatar": _previa_item(it)}
         except Exception as e:
             banco.registrar_erro("api.bau_avatar", e)
     try:
@@ -4541,7 +4551,7 @@ def _vitrine(email: str) -> dict:
         for sid in SD.equipados(email)[:2]:
             i = SU.info(sid)
             if i:
-                sets.append({k: i[k] for k in ("id", "nome", "raridade", "subtitulo", "tipo", "direcao", "cores", "carta")})
+                sets.append({k: i[k] for k in ("id", "nome", "subtitulo", "tipo", "direcao", "cores", "carta")})
         return {"divisao": div, "setups": sets}
     except Exception as e:
         banco.registrar_erro("api.vitrine", e)

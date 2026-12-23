@@ -8,8 +8,8 @@ import '../setups.dart' show SetupCarta, BarraFragmentos;
 import '../som.dart';
 import 'cla_tema.dart';
 
-/// Doação de fragmentos no clã (como os pedidos de cartas do Clash): cada membro pede fragmentos de uma carta que tem (1 pedido a cada 8 h)
-/// e os outros doam, de 1 em 1, dos fragmentos que têm guardados. Os limites são do servidor (GET /clas/{id}/pedidos).
+/// Doação de cartas no clã: cada membro pede cartas repetidas de uma carta que tem (1 pedido a cada 8 h)
+/// e os outros doam, de 1 em 1, das que têm guardadas. Os limites são do servidor (GET /clas/{id}/pedidos).
 class ClaDoacoes extends StatefulWidget {
   const ClaDoacoes({super.key, required this.api, required this.clanId, this.nomes = const {}});
   final Api api;
@@ -72,7 +72,7 @@ class _ClaDoacoesState extends State<ClaDoacoes> {
     final cartas = ((col['itens'] as List?) ?? const []).cast<Map>().map((m) => m.cast<String, dynamic>())
         .where((s) => ((s['nivel'] as num?) ?? 1) < ((s['nivel_max'] as num?) ?? 5)).toList()
       ..sort((a, b) => ((b['frag'] as num? ?? 0) / max(1, (b['custo'] as num? ?? 1))).compareTo((a['frag'] as num? ?? 0) / max(1, (a['custo'] as num? ?? 1))));
-    final limites = ((_d?['limites'] as Map?) ?? const {}).cast<String, dynamic>();
+    final pedirMax = ((_d?['pedir_max'] as num?) ?? 10).toInt();
     final escolhida = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: ClaCores.painel,
@@ -85,7 +85,7 @@ class _ClaDoacoesState extends State<ClaDoacoes> {
               padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
               child: Text('Qual carta você quer subir?', style: TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white)),
             ),
-            const Text('O clã doa cópias dela para você.', style: TextStyle(color: ClaCores.texto2)),
+            const Text('O clã doa cartas dela para você.', style: TextStyle(color: ClaCores.texto2)),
             const SizedBox(height: 8),
             Expanded(
               child: cartas.isEmpty
@@ -104,7 +104,7 @@ class _ClaDoacoesState extends State<ClaDoacoes> {
                                 child: Column(children: [
                                   SetupCarta(setup: s, largura: w),
                                   const SizedBox(height: 3),
-                                  Text('até ${limites[s['raridade']] ?? 1}', style: const TextStyle(color: ClaCores.ouroClaro, fontWeight: FontWeight.w800, fontSize: 11.5)),
+                                  Text('até $pedirMax', style: const TextStyle(color: ClaCores.ouroClaro, fontWeight: FontWeight.w800, fontSize: 11.5)),
                                 ]),
                               ),
                             ),
@@ -182,7 +182,7 @@ class _ClaDoacoesState extends State<ClaDoacoes> {
       );
 }
 
-/// Um pedido de fragmentos (na tela de doações e dentro do chat do clã): a carta, a barra do que já chegou e o botão DOAR.
+/// Um pedido de cartas (na tela de doações e dentro do chat do clã): a carta, a barra do que já chegou e o botão DOAR.
 class CartaoPedido extends StatelessWidget {
   const CartaoPedido({super.key, required this.p, required this.nome, this.doando = false, this.maisUm, this.aoDoar, this.compacto = false});
   final Map<String, dynamic> p;
@@ -197,7 +197,7 @@ class CartaoPedido extends StatelessWidget {
     final id = p['id'] as String;
     final rec = (p['rec'] as num?)?.toInt() ?? 0, mx = (p['max'] as num?)?.toInt() ?? 1, tenho = (p['tenho'] as num?)?.toInt() ?? 0;
     final cheio = rec >= mx, meu = p['meu'] == true;
-    final carta = ((p['carta'] as Map?) ?? {'id': p['sid'], 'nome': p['nome'], 'raridade': p['raridade'], 'tipo': p['tipo']}).cast<String, dynamic>();
+    final carta = ((p['carta'] as Map?) ?? {'id': p['sid'], 'nome': p['nome'], 'tipo': p['tipo']}).cast<String, dynamic>();
     final larg = compacto ? 54.0 : 74.0;
     return ClaPainel(
       key: Key('pedido_$id'),
@@ -215,7 +215,7 @@ class CartaoPedido extends StatelessWidget {
               if (maisUm != null) Positioned(right: 0, top: -6, child: _MaisUm(key: ValueKey('${id}_$maisUm'))),
             ]),
             const SizedBox(height: 4),
-            Text(cheio ? 'Pedido completo! 🎉' : (meu ? 'Esperando o clã doar…' : 'Você tem $tenho cópia${tenho == 1 ? '' : 's'} desta carta'),
+            Text(cheio ? 'Pedido completo! 🎉' : (meu ? 'Esperando o clã doar…' : 'Você tem $tenho carta${tenho == 1 ? '' : 's'} desta'),
                 style: TextStyle(color: cheio ? ClaCores.verde : ClaCores.texto2, fontSize: 12, fontWeight: FontWeight.w700)),
           ]),
         ),

@@ -83,12 +83,14 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 500));
     expect(api.pedidos, [('/trofeus/resgatar', 100)]);
+    await t.pump(const Duration(milliseconds: 3200));
+    await t.pump(const Duration(milliseconds: 100));
     expect(find.text('+200 T\$'), findsWidgets);
-    expect(find.text('para a sua Carteira'), findsOneWidget);
-    await t.tap(find.text('CONTINUAR'));
+    expect(find.text('T\$ NA CARTEIRA'), findsOneWidget);
+    await t.tap(find.text('COLETAR'));
     await t.pump();
     await t.pump(const Duration(milliseconds: 500));
-    expect(find.byKey(const Key('liga_premio')), findsNothing);
+    expect(find.byKey(const Key('revelacao')), findsNothing);
     expect(find.byKey(const Key('liga_resgatar_100')), findsNothing);
     expect(find.byKey(const Key('liga_pego_100')), findsOneWidget);
   });

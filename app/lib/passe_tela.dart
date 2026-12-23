@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'navegacao.dart' show abrirAba, saldoMudou;
+import 'revelacao.dart' show Premio, revelarPremios;
 
 /// Passe de temporada: barra de nível e 20 níveis com prêmio grátis e premium. Os pontos vêm das partidas online.
 class PasseTela extends StatefulWidget {
@@ -43,18 +45,19 @@ class _PasseTelaState extends State<PasseTela> {
       final pass = r['passe'] as Map<String, dynamic>?;
       if (mounted) {
         setState(() => _d = {...?_d, ...?pass});
-        _aviso(switch (r['tipo']) {
-          'ts' => '+${r['valor']} T\$ na sua Carteira!',
-          'tc' => '+${r['valor']} TC na sua conta!',
-          'fragmentos' => '🃏 +${r['valor']} cartas${r['nome'] != null ? ' de ${r['nome']}' : ''}!',
-          _ => '🎁 ${r['nome']} liberado!',
-        });
+        saldoMudou.value++;
+        await revelarPremios(context, Premio.da(r), abrirMesa: _irMesa);
       }
     } catch (e) {
       if (mounted) _aviso('$e');
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }
+  }
+
+  void _irMesa() {
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    abrirAba(5);
   }
 
   Future<void> _premium() async {

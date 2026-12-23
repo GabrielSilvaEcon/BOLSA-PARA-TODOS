@@ -5,7 +5,6 @@ import json
 
 import pytest
 
-import cartas_catalogo as CAT
 import setups as SU
 import setups_vivo as SV
 import trader_battle as TB
@@ -30,7 +29,7 @@ def test_catalogo_tem_os_setups_com_todos_os_campos():
     assert {"larry_williams", "turtle_trading", "mark_minervini", "setup_classico", "martelo", "engolfo_alta", "estrela_cadente"} <= set(cat)
     assert set(cat) == set(SU.DETECTORES) | set(SU.PADROES)
     for s in cat.values():
-        assert s["nome"] and s["resumo"] and s["caracteristicas"] and s["indicadores"] and s["regra"]["compra"] and s["raridade"] in CAT.RARIDADES
+        assert s["nome"] and s["resumo"] and s["caracteristicas"] and s["indicadores"] and s["regra"]["compra"] and "raridade" not in s
         assert set(s["assets"]) == {"carta", "ativacao", "moldura", "icone", "efeitos"} and s["cores"]["principal"]
         assert s["id"] in SU.DETECTORES or s["id"] in SU.PADROES
 
@@ -74,7 +73,7 @@ def test_setup_json_invalido_falha_alto(tmp_path, monkeypatch):
     base = json.loads(open(f"{SU.PASTA}/turtle_trading/setup.json", encoding="utf-8").read())
     monkeypatch.setattr(SU, "PASTA", str(tmp_path))
     try:
-        for ruim, msg in (({"id": "outro"}, "id precisa ser igual"), ({"raridade": "mitica"}, "raridade inválida"), ({"nome": " "}, "falta o nome")):
+        for ruim, msg in (({"id": "outro"}, "id precisa ser igual"), ({"nome": " "}, "falta o nome")):
             (pasta / "setup.json").write_text(json.dumps({**base, **ruim}), encoding="utf-8")
             SU.recarregar()
             with pytest.raises(SU.ErroSetup, match=msg):
@@ -309,14 +308,27 @@ def test_api_trocar_deck(cli):
 def test_api_evoluir_trocar_no_lugar_e_montar(cli):
     from test_api import EU
     import setups_dados as SD
-    assert cli.post("/setups/evoluir", json={"id": "martelo"}).status_code == 400                 # sem cópias
+    import tickercoins as TC
+    cid, preco = "id-" + EU, SU.tc_nivel("martelo", 1)
+    assert cli.post("/setups/evoluir", json={"id": "martelo", "tc": preco}).status_code == 400    # sem cartas repetidas
     doc = SD.ler_para_gravar(EU)
-    doc["frag"]["martelo"] = 5
+    doc["frag"]["martelo"] = 11
     SD.gravar(EU, doc)
-    r = cli.post("/setups/evoluir", json={"id": "martelo"}).json()
+    base = TC.saldo(cid)
+    if base:
+        TC.debitar(cid, base, "teste", "zera", "zera:evoluir")
+    e = cli.post("/setups/evoluir", json={"id": "martelo", "tc": preco})                          # tem as cartas, faltam as Ticker Coins
+    assert e.status_code == 400 and SD.ler_para_gravar(EU)["frag"]["martelo"] == 11
+    TC.creditar(cid, preco + 3, "teste", "Moedas de teste", "teste:evoluir")
+    for tc in (None, preco - 1):                                                                  # app antigo ou preço diferente do que a pessoa viu: não cobra
+        assert cli.post("/setups/evoluir", json={"id": "martelo", "tc": tc}).status_code == 400
+    assert TC.saldo(cid) == preco + 3
+    m = next(i for i in cli.get("/setups").json()["itens"] if i["id"] == "martelo")
+    assert m["tc"] == preco and cli.get("/setups").json()["saldo_tc"] == preco + 3
+    r = cli.post("/setups/evoluir", json={"id": "martelo", "tc": preco}).json()
     m = next(i for i in r["itens"] if i["id"] == "martelo")
-    assert r["evoluiu"] == {"id": "martelo", "nivel": 2} and m["nivel"] == 2 and m["frag"] == 1
-    assert cli.post("/setups/evoluir", json={"id": "martelo"}).status_code == 400
+    assert r["evoluiu"] == {"id": "martelo", "nivel": 2} and m["nivel"] == 2 and m["frag"] == 1 and r["saldo_tc"] == 3
+    assert cli.post("/setups/evoluir", json={"id": "martelo", "tc": SU.tc_nivel("martelo", 2)}).status_code == 400 and TC.saldo(cid) == 3
     r = cli.post("/setups/montar").json()
     assert set(r["equipados"]) == set(SU.INICIAIS) and r["equipados"][0] == "martelo"            # a de maior nível em cima
     _conquistar(EU, "ind_ifr")
@@ -324,35 +336,6 @@ def test_api_evoluir_trocar_no_lugar_e_montar(cli):
     assert r["equipados"][1] == "ind_ifr" and r["equipados"][0] == "martelo" and len(r["equipados"]) == 3
     assert cli.post("/setups/equipar", json={"id": "martelo", "lugar": 9}).status_code == 400
     assert all(b["direcao"] in ("compra", "venda", "ambos") for b in r["bloqueados"])
-
-
-def test_bau_e_deterministico_e_so_traz_setup_que_ela_ainda_nao_tem():
-    d = SU.colecao_vazia()
-    baus = CAT.BAUS
-    todos = {s["id"] for s in SU.catalogo()}
-    assert SU.sortear_do_bau("s1", "lendario", d, baus, {"lendario": 1.0}) == SU.sortear_do_bau("s1", "lendario", d, baus, {"lendario": 1.0})
-    ganhos = set()
-    for i in range(len(todos)):
-        sid = SU.sortear_do_bau(f"x{i}", "lendario", d, baus, {"lendario": 1.0})
-        assert sid in todos and sid not in d["itens"]
-        SU.conquistar(d, sid, "t", AG)
-        ganhos.add(sid)
-    assert ganhos == todos                                                          # sem repetir, até acabar
-    assert SU.sortear_do_bau("y", "lendario", d, baus, {"lendario": 1.0}) is None   # tem todos: nada mais sai
-
-
-def test_bau_sem_chance_nao_traz_setup_e_a_raridade_segue_os_pesos_do_proprio_bau(monkeypatch):
-    d = SU.colecao_vazia()
-    assert all(SU.sortear_do_bau(f"z{i}", "comum", d, CAT.BAUS, {"comum": 0.0}) is None for i in range(200))
-    assert SU.sortear_do_bau("w", "tier_que_nao_existe", d, CAT.BAUS) is None        # tier sem chance configurada: nada
-
-    monkeypatch.setattr(SU, "catalogo", lambda: [{"id": "a", "raridade": "comum"}, {"id": "b", "raridade": "epica"}])      # os setups de verdade são todos épicos
-
-    def parte_de_epica(tier):          # a fatia de épicos acompanha os pesos do baú
-        n = sum(SU.sortear_do_bau(f"{tier}{i}", tier, d, CAT.BAUS, {tier: 1.0}) == "b" for i in range(3000))
-        return n / 3000
-    comum, lendario = parte_de_epica("comum"), parte_de_epica("lendario")
-    assert comum < 0.10 and 0.45 < lendario < 0.62 and lendario > 5 * comum          # baú melhor favorece setup mais raro
 
 
 # ====================================================================================== ativação ao vivo (sobre o estado da partida)
@@ -1165,9 +1148,9 @@ def test_copias_juntam_e_so_o_jogador_evolui():
     for s in SU.catalogo():
         if s["id"] not in SU.INICIAIS:
             doc["itens"][s["id"]] = {"desde": None, "origem": "teste"}
-    assert SU.nivel(doc, "martelo") == 1 and SU.custo_nivel("martelo", 1) == 4 and SU.custo_nivel("martelo", 5) is None
+    assert SU.nivel(doc, "martelo") == 1 and SU.custo_nivel("martelo", 1) == 10 and SU.custo_nivel("martelo", 5) is None
     pronta = False
-    for i in range(400):
+    for i in range(2000):
         r = SU.dar_fragmentos(doc, f"s{i}", 5, 5, "bau", AG)
         if r is None:                                                    # todas já têm cópias até o nível máximo
             break
@@ -1177,7 +1160,7 @@ def test_copias_juntam_e_so_o_jogador_evolui():
         raise AssertionError("os cofres deveriam parar de dar cópias que não servem para nada")
     assert pronta and not doc["nv"]                                      # nenhum nível subiu sozinho
     antes = doc["frag"]["martelo"]
-    for nv, c in ((2, 4), (3, 8), (4, 12), (5, 16)):
+    for nv, c in ((2, 10), (3, 20), (4, 40), (5, 80)):
         assert SU.pronta(doc, "martelo") and SU.evoluir(doc, "martelo", AG) == {"id": "martelo", "nivel": nv}
         antes -= c
         assert doc["frag"]["martelo"] == antes
@@ -1185,6 +1168,34 @@ def test_copias_juntam_e_so_o_jogador_evolui():
         SU.evoluir(doc, "martelo", AG)                                   # nível máximo
     d2 = SU.normalizar(doc)
     assert d2["nv"] == doc["nv"] == {"martelo": 5}
+
+
+def test_precos_de_evolucao_sobem_com_o_nivel_e_sao_iguais_para_todas():
+    for s in SU.catalogo():
+        for f in (SU.custo_nivel, SU.tc_nivel):
+            v = [f(s["id"], n) for n in range(1, SU.NIVEL_MAX)]
+            assert v == sorted(set(v)) and v[0] > 0 and f(s["id"], SU.NIVEL_MAX) is None and v == [f("martelo", n) for n in range(1, SU.NIVEL_MAX)]
+
+
+def test_falha_ao_gravar_a_evolucao_nao_cobra_duas_vezes(cli, monkeypatch):
+    from test_api import EU
+    import setups_dados as SD
+    import tickercoins as TC
+    cid, preco = "id-" + EU, SU.tc_nivel("martelo", 1)
+    doc = SD.ler_para_gravar(EU)
+    doc["frag"]["martelo"] = 10
+    SD.gravar(EU, doc)
+    TC.creditar(cid, 500, "teste", "Moedas de teste", "teste:evoluir2")
+    antes, real = TC.saldo(cid), SD.gravar
+
+    def cai(*a, **k):
+        raise RuntimeError("banco fora")
+    monkeypatch.setattr(SD, "gravar", cai)
+    with pytest.raises(Exception):
+        SD.evoluir(EU, "martelo", cid, preco)
+    monkeypatch.setattr(SD, "gravar", real)
+    assert SD.evoluir(EU, "martelo", cid, preco)["nivel"] == 2
+    assert TC.saldo(cid) == antes - preco                                # uma cobrança só, mesmo repetindo
 
 
 def test_evoluir_exige_a_carta_e_as_copias():

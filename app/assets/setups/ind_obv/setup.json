@@ -1,7 +1,6 @@
 {
   "id": "ind_obv",
   "nome": "OBV",
-  "raridade": "epica",
   "resumo": "Indicador: volume antes do preço. O OBV soma o volume dos dias de alta e subtrai o dos de baixa. Quando ele bate recorde antes do preço, o dinheiro já está entrando.",
   "caracteristicas": [
     "Indicador · Volume antes do preço",

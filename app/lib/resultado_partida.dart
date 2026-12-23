@@ -16,6 +16,7 @@ import 'escola/controle.dart' show ProgressoEscola;
 import 'escola/escola.dart' show ModuloGraficoTela, PartidaGuiadaTela;
 import 'mentor_tela.dart';
 import 'perfil.dart' show imagemAvatar;
+import 'subida_liga.dart' show celebrarSubida;
 import 'mesa/mesa_nativa.dart' show confrontoPartida;
 import 'relatorio.dart' show AnaliseDesenhos;
 
@@ -31,7 +32,7 @@ class ResultadoPartida {
   ResultadoPartida({
     required this.estado, required this.pnl, required this.pct, required this.pontos, required this.placar, required this.operacoes, required this.vitorias,
     required this.derrotas, required this.empates, required this.compras, required this.vendas, required this.ticker, required this.nome, required this.periodo,
-    required this.variacao, required this.precoFinal, required this.velas, required this.trofeus, required this.xp, this.bruto, this.bonusPct, this.cartas = const [],
+    required this.variacao, required this.precoFinal, required this.velas, required this.trofeus, required this.xp, this.bruto, this.bonusPct, this.cartas = const [], this.retaFinal = false,
   });
 
   final String estado; // vitoria | empate | derrota
@@ -48,6 +49,9 @@ class ResultadoPartida {
   final List<Map<String, dynamic>> velas;
   final Map? trofeus;
   final int? xp;
+
+  /// O placar contou em dobro o lucro dos últimos 30 s (o dinheiro que entra no saldo não).
+  final bool retaFinal;
 
   /// Só há tela de duelo quando existe adversário no placar (treino solo continua com o relatório de sempre).
   static bool temAdversario(Map<String, dynamic> fim) {
@@ -115,6 +119,7 @@ class ResultadoPartida {
       velas: velas.sublist(ini > 0 ? ini : 0),
       trofeus: trofeus,
       xp: ((fim['xp'] as Map?)?['xp'] as num?)?.toInt(),
+      retaFinal: res['reta_final'] is Map,
     );
   }
 
@@ -224,10 +229,19 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
     _animar = !MediaQuery.of(context).disableAnimations;          // quem desligou as animações no aparelho vê tudo pronto, sem confete
     if (!_animar) {
       _c.value = 1;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _festaLiga());
       return;
     }
-    _c.forward();
+    _c.forward().whenComplete(_festaLiga);
     _vibrar();
+  }
+
+  /// Subiu de liga: os troféus terminam de contar e a festa toma a tela. Até ela aparecer, os botões esperam.
+  late bool _esperaFesta = r.trofeus?['subiu'] == true;
+  Future<void> _festaLiga() async {
+    if (!_esperaFesta || !mounted) return;
+    await celebrarSubida(context, r.trofeus!);
+    if (mounted) setState(() => _esperaFesta = false);
   }
 
   /// O toque do resultado: vitória é forte e em dois tempos; empate e derrota são leves (a derrota não é castigo).
@@ -583,6 +597,14 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                 height: h * 0.48,
                 child: FittedBox(child: _placarReal()),
               ),
+              if (r.retaFinal)
+                Positioned(
+                  left: w * 0.29,
+                  right: w * 0.29,
+                  top: h * 0.65,
+                  height: h * 0.14,
+                  child: const FittedBox(fit: BoxFit.scaleDown, child: Text('inclui Reta Final 2x', key: Key('placar_reta_final'), style: TextStyle(fontSize: 11.5, height: 1.1, fontWeight: FontWeight.w800, color: Color(0xFFFFE08A), shadows: [Shadow(color: Colors.black87, blurRadius: 3)]))),
+                ),
             ]),
           );
         });
@@ -635,7 +657,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
           final agora = (antes + (pct - antes) * f).clamp(0.0, 1.0);
           final tro = (total - delta + delta * f).round();
           return Row(children: [
-            Escudo.de(dv, tamanho: 62),
+            Escudo.de(dv, tamanho: 72),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -892,7 +914,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
       canPop: false,
       child: Scaffold(
         backgroundColor: fundo,
-        body: Stack(children: [
+        body: AbsorbPointer(absorbing: _esperaFesta, child: Stack(children: [
           SafeArea(
             bottom: false,
             child: Center(
@@ -965,7 +987,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
               ),
             ),
           ),
-        ]),
+        ])),
       ),
     );
   }

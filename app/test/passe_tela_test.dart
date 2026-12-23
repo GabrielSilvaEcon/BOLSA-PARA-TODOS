@@ -36,9 +36,14 @@ void main() {
     await t.pumpAndSettle();
     expect(find.descendant(of: find.byKey(const Key('passe_nivel')), matching: find.text('2')), findsOneWidget);
     await t.tap(find.byKey(const Key('passe_g_1')));
-    await t.pumpAndSettle();
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    await t.pump(const Duration(milliseconds: 3200));
+    await t.pump(const Duration(milliseconds: 100));
     expect(api.pedidos, ['/passe/resgatar']);
-    expect(find.textContaining('+200 T\$'), findsOneWidget);
+    expect(find.text('+200 T\$'), findsOneWidget);
+    await t.tap(find.byKey(const Key('revelacao_ok')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('passe_premium')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('passe_confirmar')));

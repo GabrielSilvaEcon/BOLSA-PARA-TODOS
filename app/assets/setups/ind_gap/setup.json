@@ -1,7 +1,6 @@
 {
   "id": "ind_gap",
   "nome": "Gap",
-  "raridade": "epica",
   "resumo": "Indicador: gap que falhou. Gap é um buraco no gráfico: o preço abre longe do fechamento anterior. Quando o gap não se sustenta e o preço volta, quem entrou no susto desiste e o movimento vira.",
   "caracteristicas": [
     "Indicador · Gap que falhou",

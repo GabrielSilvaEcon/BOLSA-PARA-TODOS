@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -28,7 +29,7 @@ Map<String, dynamic> _tela({List<Map>? ops}) => {
     };
 
 Map<String, dynamic> _fim({required double meu, required double rival, double pnl = 1250, Map? trofeus}) => {
-      'resultado': {'pontos': meu, 'fin': {'pnl': pnl, 'pct_aposta': 12.5}},
+      'resultado': <String, dynamic>{'pontos': meu, 'fin': {'pnl': pnl, 'pct_aposta': 12.5}},
       'revelado': {'ticker': 'PETR4', 'nome': 'Petrobras PN', 'de': '05/01/2026', 'ate': '06/01/2026', 'tf_nome': '15 minutos'},
       'placar': [
         {'rotulo': 'Você', 'voce': true, 'pos': 1, 'pontos': meu, 'ret_pct': 12.5},
@@ -277,6 +278,27 @@ void main() {
     expect(r.nome.toUpperCase(), r.ticker.toUpperCase());          // o modelo guarda; a tela esconde a segunda linha
   });
 
+  testWidgets('o emblema é o da liga do jogador, com a mesma arte da tela da Liga', (t) async {
+    for (final id in ['bronze', 'prata', 'ouro', 'platina', 'diamante', 'lenda']) {
+      final fim = _fim(meu: 50, rival: 30, trofeus: {..._tr, 'dv': {...(_tr['dv'] as Map), 'id': id, 'nome': id}});
+      await _mostra(t, ResultadoPartida.de(fim, _tela()), const Size(390, 844), fim: fim);
+      expect(find.image(AssetImage('assets/liga/escudo_$id.webp')), findsOneWidget, reason: id);
+      expect(File('assets/liga/escudo_$id.webp').existsSync(), isTrue, reason: id);
+      await t.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('aviso da Reta Final 2x no placar: só quando a partida teve', (t) async {
+    for (final tem in [true, false]) {
+      final fim = _fim(meu: 18.1, rival: 7.2, pnl: 8.33);
+      if (tem) (fim['resultado'] as Map)['reta_final'] = {'pnl': 9.77, 'mult': 2.0};
+      await _mostra(t, ResultadoPartida.de(fim, _tela()), const Size(360, 640), fim: fim);
+      expect(find.text('inclui Reta Final 2x'), tem ? findsOneWidget : findsNothing);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    }
+  });
+
   group('momento do resultado (animação)', () {
     Future<void> abre(WidgetTester t, String estado, {bool semAnimacao = false}) async {
       t.view.physicalSize = const Size(390, 844);
@@ -365,6 +387,32 @@ void main() {
       expect(png!.sublist(0, 4), [0x89, 0x50, 0x4E, 0x47], reason: 'é um PNG de verdade');
       expect(texto, contains('revanche'));             // a derrota convida para a revanche, sem castigo
     });
+  });
+
+  testWidgets('subiu de liga: os botões esperam a festa, e depois dela o resultado volta ao normal', (t) async {
+    t.view.physicalSize = const Size(360, 640);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final tr = {..._tr, 'subiu': true, 't': 412, 'dv': {...(_tr['dv'] as Map), 'id': 'prata', 'nome': 'Liga Prata'}};
+    var menu = 0;
+    await t.pumpWidget(MaterialApp(home: ResultadoPartidaTela(r: ResultadoPartida.de(_fim(meu: 50, rival: 30, trofeus: tr), _tela()), continuar: () {}, voltarAoMenu: () => menu++, jogarNovamente: () {})));
+    await t.pump(const Duration(milliseconds: 500));
+    await t.tap(find.text('Menu'), warnIfMissed: false);
+    expect(menu, 0);                                                          // cedo demais: a festa ainda vem
+    await t.pump(const Duration(milliseconds: 1300));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('subida_liga')), findsOneWidget);
+    await t.pump(const Duration(milliseconds: 5400));
+    await t.pump(const Duration(milliseconds: 100));
+    await t.tap(find.byKey(const Key('subida_ok')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump();
+    expect(find.byKey(const Key('subida_liga')), findsNothing);
+    await t.tap(find.text('Menu'));
+    expect(menu, 1);
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('fim da partida: Menu e JOGAR DE NOVO no lugar de CONTINUAR', (t) async {

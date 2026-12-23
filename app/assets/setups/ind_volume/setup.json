@@ -1,7 +1,6 @@
 {
   "id": "ind_volume",
   "nome": "Volume Clímax",
-  "raridade": "rara",
   "resumo": "Indicador: exaustão do movimento. Um volume gigante no fim de um movimento costuma ser pânico ou euforia: os últimos entraram e o movimento perde combustível.",
   "caracteristicas": [
     "Indicador · Exaustão do movimento",

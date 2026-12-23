@@ -1,7 +1,6 @@
 {
   "id": "ind_ichimoku",
   "nome": "Nuvem de Ichimoku",
-  "raridade": "epica",
   "resumo": "Indicador: o preço atravessou a nuvem. A nuvem mostra o equilíbrio do mercado. Atravessá-la de baixo para cima é sinal de que a tendência virou para alta.",
   "caracteristicas": [
     "Indicador · O preço atravessou a nuvem",

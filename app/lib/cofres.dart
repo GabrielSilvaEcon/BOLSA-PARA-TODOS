@@ -10,7 +10,7 @@ import 'efeitos_home.dart' show Efeitos;
 import 'moedas_voando.dart';
 import 'navegacao.dart' show saldoMudou;
 import 'navegacao.dart' show abrirAba;
-import 'setups.dart' show revelarFragmentos, revelarSetup;
+import 'revelacao.dart' show Premio, TipoPremio, revelarPremios;
 import 'som.dart';
 
 /// Cofres: o "baú" do jogo com cara de bolsa. Os mesmos prêmios de antes (baú diário e baús de progresso do servidor:
@@ -390,8 +390,8 @@ class _FilaCofresState extends State<FilaCofres> with SingleTickerProviderStateM
   }
 }
 
-/// Abre um cofre: chama o servidor (o disco gira enquanto espera), mostra a abertura em tela cheia e, no fim, os
-/// fragmentos e o setup liberado (se vieram). [indice] nulo = cofre diário.
+/// Abre um cofre: chama o servidor (o disco gira enquanto espera), mostra a abertura em tela cheia e, quando a porta abre,
+/// revela cada prêmio com a animação dele. [indice] nulo = cofre diário.
 Future<Map<String, dynamic>?> abrirCofre(BuildContext context, Api api, {int? indice, String raridade = 'comum', String nome = 'Cofre', Future<Map<String, dynamic>>? pedido}) async {
   pedido ??= indice == null ? api.post('/loja/bau') : api.post('/loja/bau/$indice');
   final r = await showGeneralDialog<Map<String, dynamic>>(
@@ -404,10 +404,14 @@ Future<Map<String, dynamic>?> abrirCofre(BuildContext context, Api api, {int? in
   );
   saldoMudou.value++;
   if (r == null || !context.mounted) return r;
-  final frag = r['fragmentos'], setup = r['setup'];
-  if (frag is Map) await revelarFragmentos(context, frag);
-  if (setup is Map && context.mounted) {
-    await revelarSetup(context, setup.cast<String, dynamic>(), titulo: '🔓 CARTA LIBERADA!', abrirMesa: () => abrirAba(5));
+  final ganhos = Premio.da(r);
+  await revelarPremios(context, ganhos, abrirMesa: () => abrirAba(5));
+  // as Ticker Coins voam até a pílula do topo
+  final tc = ganhos.where((p) => p.tipo == TipoPremio.tc).firstOrNull;
+  if (tc != null && context.mounted) {
+    final tela = MediaQuery.sizeOf(context), util = tela.width - 2 * Ds.margem - 2 * Ds.e8;
+    final alvo = Offset(Ds.margem + util * 18 / 25 + 2 * Ds.e8 + util * 7 / 50, MediaQuery.paddingOf(context).top + Ds.e8 + Ds.alturaRecurso / 2);
+    moedasVoando(context, n: math.min(12, 4 + tc.valor ~/ 5), para: alvo, de: Offset(tela.width / 2, tela.height * 0.42), rotulo: 'TC');
   }
   return r;
 }
@@ -433,6 +437,7 @@ class _AberturaCofreState extends State<AberturaCofre> with TickerProviderStateM
   Map<String, dynamic>? _r;
   String? _erro;
   int _somFase = 0;
+  bool _saiu = false;
   late List<int> _senha;
   final _rnd = math.Random();
 
@@ -477,6 +482,7 @@ class _AberturaCofreState extends State<AberturaCofre> with TickerProviderStateM
       Som.tocar(switch (_somFase) { 0 || 1 || 2 => 'tique', 3 => 'ativar', 4 => 'recorde', _ => 'moeda' });
       _somFase++;
     }
+    if (t >= 0.74) _entregar();
   }
 
   @override
@@ -489,14 +495,10 @@ class _AberturaCofreState extends State<AberturaCofre> with TickerProviderStateM
 
   double _f(double a, double b) => ((_abre.value - a) / (b - a)).clamp(0.0, 1.0);
 
-  void _coletar() {
-    final tela = MediaQuery.sizeOf(context);
-    final topo = MediaQuery.paddingOf(context).top;
-    // a pílula das moedas do topo (fileira do HudRecursos: 10 · 8 · 7, com 8 entre elas)
-    final util = tela.width - 2 * Ds.margem - 2 * Ds.e8;
-    final alvo = Offset(Ds.margem + util * 18 / 25 + 2 * Ds.e8 + util * 7 / 50, topo + Ds.e8 + Ds.alturaRecurso / 2);
-    final valor = ((_r?['valor'] as num?) ?? 0).toInt();
-    if (valor > 0 && ((_r?['ts'] as num?) ?? 0) == 0) moedasVoando(context, n: math.min(12, 4 + valor ~/ 5), para: alvo, de: Offset(tela.width / 2, tela.height * 0.42), rotulo: 'TC');
+  /// A porta abriu: quem mostra o que veio, item por item, é a tela de revelação.
+  void _entregar() {
+    if (_saiu || _r == null) return;
+    _saiu = true;
     Navigator.of(context).pop(_r);
   }
 
@@ -517,9 +519,6 @@ class _AberturaCofreState extends State<AberturaCofre> with TickerProviderStateM
           final premio = _f(0.65, 0.85);
           final tremor = alav > 0 && alav < 1 ? math.sin(_abre.value * 220) * 4 * (1 - alav) : 0.0;
           final disco = esperando ? _espera.value * 2 * math.pi : (1 - Curves.easeOut.transform(trava)) * 6 * math.pi;
-          final ts = ((_r?['ts'] as num?) ?? 0).toInt();
-          final valor = ts > 0 ? ts : ((_r?['valor'] as num?) ?? 0).toInt();
-          final avatar = _r?['avatar'] as Map?;
           return Stack(alignment: Alignment.center, children: [
             // raios girando atrás do cofre aberto
             if (abre > 0)
@@ -584,56 +583,18 @@ class _AberturaCofreState extends State<AberturaCofre> with TickerProviderStateM
             // moedas explodindo para fora da porta
             if (abre > 0 && premio < 1 && !_video)
               Positioned.fill(child: IgnorePointer(child: CustomPaint(painter: _Explosao(t: _f(0.47, 0.85), centro: Offset(tela.width / 2, tela.height * 0.42), cor: _cor)))),
-            // o prêmio
-            Positioned(
-              top: tela.height * 0.42 + lado / 2 + 18,
-              left: 16,
-              right: 16,
-              child: Opacity(
-                opacity: premio,
-                child: Transform.scale(
-                  scale: 0.6 + 0.4 * Curves.easeOutBack.transform(premio),
-                  child: Column(children: [
-                    Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      if (ts > 0)
-                        Image.asset('assets/loja/ts.webp', width: 40, height: 40)
-                      else
-                        Image.asset('assets/loja/tc.webp', width: 40, height: 40),
-                      const SizedBox(width: 8),
-                      Text('+${(valor * Curves.easeOut.transform(_f(0.65, 0.95))).round()}',
-                          key: const Key('cofre_valor'),
-                          style: const TextStyle(fontFamily: 'Baloo2', fontSize: 44, fontWeight: FontWeight.w900, color: Color(0xFFFFD34D), shadows: [Shadow(color: Color(0xFF7A4B00), blurRadius: 6)])),
-                    ]),
-                    Text(ts > 0 ? 'para a sua Carteira' : 'Ticker Coins', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white70)),
-                    if (avatar != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text('🎁 Item de avatar: ${avatar['nome']}',
-                            key: const Key('cofre_avatar'), textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white)),
-                      ),
-                    const SizedBox(height: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), border: Border.all(color: _cor), color: _cor.withValues(alpha: 0.18)),
-                      child: Text(nomesCofre[_rarFinal] ?? 'Comum', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: _cor)),
-                    ),
-                  ]),
-                ),
-              ),
-            ),
-            if (_abre.value >= 0.9 || _erro != null)
+            if (_erro != null)
               Positioned(
                 bottom: MediaQuery.paddingOf(context).bottom + 40,
                 child: FilledButton(
-                  key: const Key('cofre_coletar'),
+                  key: const Key('cofre_fechar'),
                   style: FilledButton.styleFrom(
                       backgroundColor: const Color(0xFFFFC233),
                       foregroundColor: const Color(0xFF4A2A00),
                       padding: const EdgeInsets.symmetric(horizontal: 46, vertical: 14),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-                  onPressed: _erro != null ? () => Navigator.of(context).pop() : _coletar,
-                  child: Text(_erro != null ? 'FECHAR' : 'COLETAR', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900)),
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('FECHAR', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900)),
                 ),
               ),
             if (_erro != null)

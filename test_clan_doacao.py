@@ -15,10 +15,10 @@ def test_regras_puras_do_pedido_e_da_doacao():
     with pytest.raises(SU.ErroSetup, match="já tem"):
         SU.pedir(a, "turtle_trading", "c1", "p1", AG)                          # não tem a carta
     p = SU.pedir(a, "martelo", "c1", "p1", AG)
-    assert p["max"] == SU.DOACAO_PEDIDO["comum"] and p["rec"] == 0
+    assert p["max"] == SU.DOACAO_PEDIDO and p["rec"] == 0
     with pytest.raises(SU.ErroSetup, match="outro pedido"):
         SU.pedir(a, "martelo", "c1", "p2", "2026-12-17T15:00:00")              # antes de 8 h
-    with pytest.raises(SU.ErroSetup, match="não tem fragmentos"):
+    with pytest.raises(SU.ErroSetup, match="não tem cartas repetidas"):
         SU.doar(b, a, "p1", "c1", AG)
     b["frag"]["martelo"] = 3
     r = SU.doar(b, a, "p1", "c1", AG)

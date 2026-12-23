@@ -1,7 +1,6 @@
 {
   "id": "ind_adx",
   "nome": "ADX",
-  "raridade": "rara",
   "resumo": "Indicador: tendência ganhando força. O ADX não diz o lado, diz a FORÇA. Acima de 25 o mercado saiu da lateralidade e entrou numa tendência de verdade.",
   "caracteristicas": [
     "Indicador · Tendência ganhando força",

@@ -156,8 +156,7 @@ def test_10_reinicializacao_ou_reconexao_nao_duplica_sinais():
 def test_os_tres_padroes_usam_um_motor_so():
     assert {"martelo", "engolfo_alta", "estrela_cadente"} <= set(SU.PADROES)
     assert all(set(v) == {"nome", "direcao", "regioes", "criterio", "n", "licao"} for v in SU.PADROES.values())
-    rar = {s["id"]: s["raridade"] for s in SU.catalogo() if s["id"] in SU.PADROES}
-    assert (rar["martelo"], rar["engolfo_alta"], rar["estrela_cadente"]) == ("comum", "rara", "comum") and set(rar) == set(SU.PADROES)
+    assert set(SU.PADROES) <= {s["id"] for s in SU.catalogo()}
 
 
 

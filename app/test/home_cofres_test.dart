@@ -176,13 +176,17 @@ void main() {
     await t.pump(const Duration(milliseconds: 1400));
     await t.pump(const Duration(milliseconds: 400));
     await t.pump(const Duration(milliseconds: 1200));          // o cofre raro abre com o vídeo, que leva um pouco mais
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('cofre_grande')), findsNothing);          // a porta abriu: entra a revelação do prêmio
+    await t.pump(const Duration(milliseconds: 3200));
+    await t.pump(const Duration(milliseconds: 100));
     expect(find.text('+12'), findsOneWidget);
-    expect(find.text('Cofre da Temporada 9 aberto!'), findsOneWidget);
+    expect(find.text('TICKER COINS'), findsOneWidget);
     await _fotografar(t, 'cofre_premio');
-    await t.tap(find.byKey(const Key('cofre_coletar')));
+    await t.tap(find.byKey(const Key('revelacao_ok')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 1300));
-    expect(find.byKey(const Key('cofre_grande')), findsNothing);
+    expect(find.byKey(const Key('revelacao')), findsNothing);
     await _limpar(t);
   });
 

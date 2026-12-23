@@ -1,7 +1,6 @@
 {
   "id": "engolfo_alta",
   "nome": "Engolfo de Alta",
-  "raridade": "rara",
   "resumo": "Padrão de candle: possível reversão de alta quando um candle de alta engole o anterior em um suporte.",
   "caracteristicas": [
     "Padrão de candle · possível reversão de alta",

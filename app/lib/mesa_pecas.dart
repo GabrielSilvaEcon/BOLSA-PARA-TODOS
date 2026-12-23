@@ -231,7 +231,7 @@ class BotaoEvoluir extends StatelessWidget {
       );
 }
 
-/// A barra das cópias: azul enchendo, dourada quando a carta já pode evoluir.
+/// A barra das cartas repetidas: azul enchendo, dourada quando a carta já pode evoluir.
 class BarraCopiasMesa extends StatelessWidget {
   const BarraCopiasMesa({super.key, required this.u, required this.frac, required this.larg, this.altura = 13, this.cheia = false});
   final double u, frac, larg, altura;
@@ -257,7 +257,7 @@ class _PintorBarraCopias extends CustomPainter {
     c.drawRRect(r, Paint()..color = const Color(0xFF111A31));
     c.drawRRect(r.deflate(1.2 * u), Paint()..style = PaintingStyle.stroke..strokeWidth = 2.4 * u..color = const Color(0xFF304B78));
     if (v <= 0) return;
-    final grande = z.height > 50 * u; // a barra das cópias no painel EVOLUÇÃO: anel em volta e o ouro por dentro
+    final grande = z.height > 50 * u; // a barra das cartas no painel EVOLUÇÃO: anel em volta e o ouro por dentro
     if (grande && cheia) {
       c.drawRRect(r, Paint()..color = const Color(0xFF7A5A26));
       c.drawRRect(r.deflate(1.5 * u), Paint()..style = PaintingStyle.stroke..strokeWidth = 3 * u..color = const Color(0xFFD0A354));
@@ -378,6 +378,7 @@ extension CartaMesa on Map<String, dynamic> {
   int get nivelMaxMesa => this['nivel_max'] == null ? 5 : numMesa(this['nivel_max']);
   int get copias => numMesa(this['frag']);
   int get custoMesa => numMesa(this['custo']);
+  int get tcMesa => numMesa(this['tc']); // Ticker Coins para subir de nível
   bool get noMaximo => nivelMesa >= nivelMaxMesa;
   bool get pronta => !noMaximo && custoMesa > 0 && copias >= custoMesa;
   double get fracCopias => noMaximo ? 1 : (custoMesa <= 0 ? 0 : (copias / custoMesa).clamp(0.0, 1.0));
