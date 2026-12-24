@@ -27,7 +27,8 @@ class AberturaTela extends StatefulWidget {
 }
 
 const _imagens = [
-  'assets/arena/bronze.webp', 'assets/inicio/acao.webp', 'assets/inicio/amigos.webp', 'assets/inicio/batalhar.webp', 'assets/inicio/cla.webp', 'assets/inicio/cofre_vazio.webp', 'assets/inicio/conquistas.webp', 'assets/inicio/estrela.webp', 'assets/inicio/mensagens.webp', 'assets/inicio/menu.webp', 'assets/inicio/nav_aprender.webp', 'assets/inicio/nav_carteira.webp', 'assets/inicio/nav_inicio.webp', 'assets/inicio/nav_loja.webp', 'assets/inicio/nav_ranking.webp', 'assets/inicio/notas.webp', 'assets/inicio/passe.webp', 'assets/inicio/tc.webp', 'assets/inicio/treino.webp', 'assets/inicio/trofeu.webp',
+  'assets/arena/bronze.webp', 'assets/moedas/tc.webp', 'assets/moedas/ts.webp',
+  'assets/inicio/amigos.webp', 'assets/inicio/aprender.webp', 'assets/inicio/carteira.webp', 'assets/inicio/cofre.webp', 'assets/inicio/conquistas.webp', 'assets/inicio/coroa.webp', 'assets/inicio/engrenagem.webp', 'assets/inicio/grafico.webp', 'assets/inicio/loja.webp', 'assets/inicio/mensagens.webp', 'assets/inicio/mesa.webp', 'assets/inicio/nav_inicio.webp', 'assets/inicio/ranking.webp', 'assets/inicio/relatorio.webp', 'assets/inicio/sala.webp', 'assets/inicio/treino.webp', 'assets/inicio/trofeu_ouro.webp',
   'assets/cofre/diario.webp', 'assets/cofre/comum.webp', 'assets/cofre/raro.webp', 'assets/cofre/epico.webp', 'assets/cofre/lendario.webp',
   'assets/cabecalho/coroa.webp', 'assets/cabecalho/mais.webp', 'assets/home/ic_moeda.webp', 'assets/home/moeda_tc.webp', 'assets/liga/escudo_bronze.webp',
   'assets/fundo_app.webp', 'assets/mascote.webp', 'assets/entrar/cena.webp',

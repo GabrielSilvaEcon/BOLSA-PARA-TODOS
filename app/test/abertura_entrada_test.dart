@@ -136,7 +136,7 @@ void main() {
     // no primeiro instante em que a abertura começa a sumir, a tela inicial já está completa por baixo
     expect(find.byKey(const Key('home_trofeus')), findsOneWidget);
     expect(find.text('LIGA ATUM'), findsWidgets);
-    expect(find.byKey(const Key('cofre_gratis')), findsOneWidget);
+    expect(find.byKey(const Key('home_cofres')), findsOneWidget);
     expect(find.descendant(of: find.byType(HomeTela), matching: find.text('105')), findsOneWidget);
     expect(find.descendant(of: find.byType(HomeTela), matching: find.byType(CircularProgressIndicator)), findsNothing);
     await _foto(t, 'troca');

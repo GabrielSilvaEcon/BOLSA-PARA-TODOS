@@ -111,7 +111,7 @@ def test_home_mostra_o_passe_e_o_cla(cli, monkeypatch):
     import clan_servico as CS
     import passe_batalha as PS
     p = cli.get("/home").json()
-    assert p["passe"] == {"nivel": 0, "no_nivel": 0, "pontos_nivel": PS.PONTOS_NIVEL, "prontos": 0} and p["cla"] is None
+    assert p["passe"] == {"nivel": 0, "no_nivel": 0, "pontos_nivel": PS.PONTOS_NIVEL, "prontos": 0} and p["cla"] is None and p["setups"] == 0
     monkeypatch.setattr(API, "_passe_doc", lambda q: {**PS.sanear({}, "t"), "pts": PS.PONTOS_NIVEL * 2 + 3})
     monkeypatch.setattr(CS, "meu_cla", lambda e: {"clan_id": "c1", "cargo": "membro"})
     monkeypatch.setattr(CS, "cla", lambda i: {"nome": "Touros", "brasao": "touro", "estado": "ativo", "publico": False})

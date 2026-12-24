@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'mensagens.dart';
 import 'aprender_mundos.dart';
 import 'api.dart';
-import 'ds.dart';
+import 'barra.dart';
 import 'cabecalho.dart';
 import 'grafico_tela.dart' show rotaGrafico, rotaTelaCheia;
 import 'mesa_trade.dart' show MesaTradeTela;
@@ -14,11 +14,11 @@ import 'home.dart';
 import 'tour.dart';
 import 'loja.dart';
 import 'perfil_meu.dart' show rotaPerfil;
+import 'procurar.dart' show procurarAdversario;
 import 'ranking.dart';
 import 'carteira.dart';
 import 'som.dart';
 import 'versao.dart';
-import 'pecas_ouro.dart' show barlow, escalaArte, ouroLetra;
 
 /// Itens da barra de baixo, na mesma ordem do app antigo: (nome, ícone 3D da arte da barra, ícone simples para a tela "em breve").
 const _itens = <(String, IconData)>[
@@ -287,59 +287,10 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     );
   }
 
-  /// Menu de baixo: Loja, Carteira, Início, Ranking e Aprender; o item aberto fica dourado, com o fundo aceso.
-  static const _ordem = [4, 6, 0, 3, 2];
-  static const _iconeNav = {0: 'inicio', 6: 'carteira', 4: 'loja', 3: 'ranking', 2: 'aprender'};
+  /// A ordem das seções no menu de baixo (também a do deslizar com o dedo).
+  static const _ordem = [4, 2, 0, 6, 3];
 
-  Widget _barra() => SafeArea(
-        top: false,
-        child: LayoutBuilder(
-          builder: (ctx, c) => Container(
-            height: dsAlturaBase(c.maxWidth),
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF12263F), Color(0xFF0C1B2F)]),
-              border: Border(top: BorderSide(color: Color(0xFF2F4C6E), width: 1.4)),
-              boxShadow: [BoxShadow(color: Color(0x88000000), blurRadius: 14, offset: Offset(0, -2))],
-            ),
-            child: MediaQuery.withNoTextScaling(
-              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final i in _ordem) Expanded(child: _botao(i, escalaArte(c.maxWidth)))]),
-            ),
-          ),
-        ),
-      );
-
-  Widget _botao(int i, double u) {
-    final ativo = i == _aba, rotulo = _itens[i].$1;
-    const ouro = [Color(0xFFFFE3A0), Color(0xFFD9A24C)], prata = [Color(0xFFC2D3E6), Color(0xFF8CA5C2)];
-    return TourAlvo(
-      id: i == 6 ? 'home_carteira' : 'nav_$i',
-      child: Semantics(
-        button: true,
-        selected: ativo,
-        label: rotulo,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => _tocar(i),
-          child: DecoratedBox(
-            decoration: ativo
-                ? BoxDecoration(
-                    gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF15273F), Color(0xFF244C6E)]),
-                    border: Border(bottom: BorderSide(color: ouroLetra, width: 9 * u)),
-                  )
-                : const BoxDecoration(),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              ShaderMask(
-                shaderCallback: (r) => LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: ativo ? ouro : prata).createShader(r),
-                child: Image.asset('assets/inicio/nav_${_iconeNav[i]}.webp', height: (ativo ? 98 : 90) * u, width: 110 * u, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
-              ),
-              SizedBox(height: 6 * u),
-              Text(rotulo, maxLines: 1, style: barlow(35.5 * u, cor: ativo ? Colors.white : const Color(0xFFB4C4D8)).copyWith(height: 1.15)),
-            ]),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget _barra() => BarraPrincipal(aba: _aba, naHome: _homeInicial, aoTocar: _tocar, aoBatalhar: () => procurarAdversario(_chaves[0].currentContext ?? context, widget.api));
 }
 
 /// Conta as telas da pilha de uma aba (avisa quando muda).

@@ -243,7 +243,7 @@ class SaldoAnimado extends StatefulWidget {
   const SaldoAnimado({super.key, required this.valor, this.estilo});
   final num? valor;
 
-  /// Letra única para "T\$" e o número (tela inicial); sem ela, a do cabeçalho.
+  /// Letra do número na tela inicial, onde a nota já faz as vezes do "T\$"; sem ela, a do cabeçalho, com o símbolo escrito.
   final TextStyle? estilo;
   @override
   State<SaldoAnimado> createState() => _SaldoAnimadoState();
@@ -309,7 +309,7 @@ class _SaldoAnimadoState extends State<SaldoAnimado> with SingleTickerProviderSt
   Widget build(BuildContext context) {
     final e = widget.estilo;
     if (widget.valor == null) {
-      if (e != null) return Text('T\$ —', style: e);
+      if (e != null) return Text('—', style: e);
       return const Text.rich(TextSpan(children: [
         TextSpan(text: 'T\$ ', style: TextStyle(fontSize: 13, color: Color(0xFF7CFFB0))),
         TextSpan(text: '—', style: TextStyle(fontSize: 17, color: Colors.white)),
@@ -337,8 +337,8 @@ class _SaldoAnimadoState extends State<SaldoAnimado> with SingleTickerProviderSt
             scale: 1 + 0.28 * pulo,
             child: Text.rich(
               TextSpan(children: [
-                TextSpan(text: 'T\$ ', style: e ?? const TextStyle(fontSize: 13, color: Color(0xFF7CFFB0))),
-                TextSpan(text: inteiroHud(v), style: (e ?? const TextStyle(fontSize: 17)).copyWith(color: Color.lerp(Colors.white, const Color(0xFF7CFFB0), brilho))),
+                if (e == null) const TextSpan(text: 'T\$ ', style: TextStyle(fontSize: 13, color: Color(0xFF7CFFB0))),
+                TextSpan(text: inteiroHud(v), style: (e ?? const TextStyle(fontSize: 17)).copyWith(color: Color.lerp(e?.color ?? Colors.white, const Color(0xFF7CFFB0), brilho))),
               ]),
               style: TextStyle(fontWeight: FontWeight.w900, shadows: [...contornoHud, if (brilho > 0) Shadow(color: const Color(0xFF3DFFA0).withValues(alpha: brilho), blurRadius: 14)]),
             ),

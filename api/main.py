@@ -4409,7 +4409,12 @@ def home(q: Quem = Depends(quem)) -> dict:
         cla = {"nome": c["nome"], "brasao": c.get("brasao")} if c and c["estado"] == "ativo" else None
     except Exception:
         cla = None
-    return {"missoes": miss, "cenario": cen, "passe": passe, "cla": cla, "desafio": dsd, "competicao": comp, "torneio": trn, "amigos": {"pedidos": pedidos}, "saldo_trade": st,
+    try:                                                   # quantos setups estão ativos na Minha Mesa
+        import setups_dados as SD
+        ativos = len(SD.equipados(q.email))
+    except Exception:
+        ativos = None
+    return {"setups": ativos, "missoes": miss, "cenario": cen, "passe": passe, "cla": cla, "desafio": dsd, "competicao": comp, "torneio": trn, "amigos": {"pedidos": pedidos}, "saldo_trade": st,
             "saldo_carteira": sc}
 
 
