@@ -8,7 +8,7 @@ import 'cabecalho.dart' show SaldoAnimado, inteiroHud;
 import 'cla/cla_arte.dart' show BrasaoClan;
 import 'cofres.dart' show FilaCofres;
 import 'ds.dart' show dsAlturaMenu;
-import 'efeitos_home.dart' show Bolhas, Efeitos, LuzNaArte;
+import 'efeitos_home.dart' show Bolhas, Brilhos, Efeitos, LuzNaArte;
 import 'pecas_ouro.dart';
 import 'personagem/editor_pecas.dart' show FundoPalco;
 import 'personagem/cenario.dart';
@@ -92,7 +92,7 @@ class CenaInicio extends StatelessWidget {
                 em(923, cima(340), 131, 132, _quadrado(u, 'amigos', 'Amigos', const Rect.fromLTWH(21, 28, 92, 78), aviso: ((home['amigos'] as Map?)?['pedidos'] as num?)?.toInt() ?? 0)),
                 em(1087, cima(340), 131, 132, _quadrado(u, 'mensagens', 'Mensagens', const Rect.fromLTWH(21, 28, 90, 80), aviso: mensagens)),
                 em(1251, cima(340), 131, 132, _quadrado(u, 'menu', 'Menu', const Rect.fromLTWH(27, 32, 78, 66))),
-                em(914, cima(518), 476, 176, _passe(u)),
+                em(914, cima(518), 476, 176, _brilhoPasse(context, u, _passe(u))),
                 // laterais
                 for (final (i, (id, nome)) in [('treino', 'Treino'), ('cla', claAberto ? 'Clã' : 'Clã 🔒'), ('conquistas', 'Conquistas')].indexed)
                   Positioned(left: x0 + 40 * u, top: cima(754) + i * passo, width: 218 * u, height: 190 * u, child: _redondo(u, id, nome)),
@@ -242,7 +242,7 @@ class CenaInicio extends StatelessWidget {
         'Ticker Pass',
         Stack(clipBehavior: Clip.none, children: [
           Positioned.fill(child: Image.asset('${_pasta}passe.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
-          Positioned.fill(child: LuzNaArte('${_pasta}passe.webp', t: pulso, vezes: 2, atraso: .5)),
+          Positioned.fill(child: LuzNaArte('${_pasta}passe.webp', t: pulso, vezes: 4, atraso: .5)),
           if (no != null && de > 0) ...[
             Positioned(
               left: 178 * u,
@@ -267,6 +267,41 @@ class CenaInicio extends StatelessWidget {
           textoArte(u, '${p['nivel'] ?? '—'}', 35, cy: 119, l: 158, larg: 40, al: Alignment.center, forte: true, cor: _marrom),
           if (prontos > 0) Positioned(right: -4 * u, top: -12 * u, child: SeloAviso(prontos, u: u)),
         ]));
+  }
+
+  /// O bilhete do Pass é o que mais chama no topo: uma luz que vai do dourado ao roxo atrás, brilhos na borda e, com prêmio esperando, ele pula de vez em quando.
+  Widget _brilhoPasse(BuildContext context, double u, Widget bilhete) {
+    if (!Efeitos.ligados(context)) return bilhete;
+    final esperando = (((home['passe'] as Map?)?['prontos'] as num?) ?? 0) > 0;
+    return Stack(clipBehavior: Clip.none, children: [
+      Positioned.fill(
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 18 * u, vertical: 12 * u),
+          child: AnimatedBuilder(
+            animation: pulso,
+            builder: (_, __) {
+              final k = .5 + .5 * sin(pulso.value * 8 * pi);
+              return DecoratedBox(
+                decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(30 * u), boxShadow: [BoxShadow(color: Color.lerp(const Color(0xFFFFC23D), const Color(0xFFB45CFF), .5 + .5 * sin(pulso.value * 4 * pi))!.withValues(alpha: .4 + .4 * k), blurRadius: (30 + 26 * k) * u, spreadRadius: (4 + 8 * k) * u)]),
+              );
+            },
+          ),
+        ),
+      ),
+      Positioned.fill(
+        child: AnimatedBuilder(
+          animation: pulso,
+          child: bilhete,
+          builder: (_, f) {
+            // duas balançadas curtas a cada 5 s
+            final v = (pulso.value * 2 % 1.0) / .16, b = v < 1 && esperando ? sin(v * 4 * pi) * (1 - v) : 0.0;
+            return Transform.rotate(angle: b * .05, child: Transform.scale(scale: 1 + b.abs() * .05, child: f));
+          },
+        ),
+      ),
+      Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: Brilhos(pulso, quantos: 9, voltas: 5, tam: 24 * u))))),
+    ]);
   }
 
   // ---- laterais

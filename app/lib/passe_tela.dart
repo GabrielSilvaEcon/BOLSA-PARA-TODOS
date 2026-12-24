@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 
+import 'animacoes.dart' show Conta, Flutua, Respira, Salta;
 import 'api.dart';
+import 'confete.dart';
+import 'efeitos_home.dart' show Brilhos, Efeitos, PassaLuz, RaiosLuz;
 import 'navegacao.dart' show abrirAba, saldoMudou;
 import 'revelacao.dart' show Premio, revelarPremios;
+import 'som.dart';
 
 /// Passe de temporada: barra de nível e 20 níveis com prêmio grátis e premium. Os pontos vêm das partidas online.
 class PasseTela extends StatefulWidget {
@@ -15,7 +19,10 @@ class PasseTela extends StatefulWidget {
 
 const _ouro = Color(0xFFFFC83C);
 
-class _PasseTelaState extends State<PasseTela> {
+class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMixin {
+  /// O relógio de todos os brilhos da tela.
+  late final _luz = AnimationController(vsync: this, duration: const Duration(seconds: 8));
+
   Map<String, dynamic>? _d;
   String? _erro;
   bool _ocupado = false;
@@ -25,6 +32,25 @@ class _PasseTelaState extends State<PasseTela> {
     super.initState();
     _carregar();
   }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!Efeitos.ligados(context)) {
+      _luz.stop();
+    } else if (!_luz.isAnimating) {
+      _luz.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _luz.dispose();
+    super.dispose();
+  }
+
+  /// Um efeito por cima (ou por trás) de uma peça, sem atrapalhar o toque. Some com os efeitos reduzidos.
+  Widget _efeito(CustomPainter p) => Efeitos.ligados(context) ? IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: p))) : const SizedBox.shrink();
 
   Future<void> _carregar() async {
     try {
@@ -78,11 +104,61 @@ class _PasseTelaState extends State<PasseTela> {
       final r = await widget.api.post('/passe/premium');
       if (mounted) {
         setState(() => _d = {...?_d, ...?(r['passe'] as Map<String, dynamic>?)});
-        _aviso('👑 Passe Premium ativado!');
+        Som.tocar('recorde');
+        await _festa();
       }
     } catch (e) {
       if (mounted) _aviso('$e');
     }
+  }
+
+  /// A comemoração de quem ativou: coroa, raios e confete, com o que acabou de abrir.
+  Future<void> _festa() {
+    final prontos = [for (final l in (_d!['linhas'] as List).cast<Map>()) if ((l['p'] as Map)['pode'] == true) l].length;
+    return showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Fechar',
+      barrierColor: const Color(0xE6070B1E),
+      transitionDuration: const Duration(milliseconds: 250),
+      pageBuilder: (c, _, __) => Material(
+        type: MaterialType.transparency,
+        child: Stack(alignment: Alignment.center, children: [
+          const Positioned.fill(child: ConfeteLeve(quantidade: 60)),
+          Column(mainAxisSize: MainAxisSize.min, children: [
+            SizedBox.square(
+              dimension: 300,
+              child: Stack(alignment: Alignment.center, children: [
+                Positioned.fill(child: _efeito(RaiosLuz(_luz))),
+                Salta(child: Flutua(altura: 8, child: Image.asset('assets/passe/premium.webp', width: 170))),
+                SizedBox.square(dimension: 190, child: _efeito(Brilhos(_luz, quantos: 12, tam: 16))),
+              ]),
+            ),
+            Salta(atraso: 250, child: _contorno('PREMIUM ATIVADO!', 34, cor: _ouro)),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 30),
+              child: Text(prontos == 0 ? 'Jogue e ganhe os prêmios dos dois lados.' : prontos == 1 ? '1 prêmio premium já está esperando você.' : '$prontos prêmios premium já estão esperando você.',
+                  textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
+            ),
+            const SizedBox(height: 22),
+            GestureDetector(
+              key: const Key('passe_festa_ok'),
+              onTap: () => Navigator.of(c).pop(),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 44, vertical: 13),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE08A), Color(0xFFDD9A24)]),
+                  border: Border.all(color: const Color(0xFF8A5A08), width: 2),
+                ),
+                child: const Text('VER PRÊMIOS', style: TextStyle(fontFamily: 'Baloo2', fontSize: 20, height: 1.1, fontWeight: FontWeight.w900, color: Color(0xFF54300E))),
+              ),
+            ),
+          ]),
+        ]),
+      ),
+    );
   }
 
   String _rotulo(Map p) => switch (p['tipo']) {
@@ -154,7 +230,8 @@ class _PasseTelaState extends State<PasseTela> {
               if (pego) const Icon(Icons.check_rounded, color: Color(0xFF3BE070), size: 34, shadows: [Shadow(color: Color(0xAA000000), blurRadius: 3)]),
               if (pode) ...[
                 const SizedBox(height: 3),
-                Container(
+                Respira(
+                  child: Container(
                   height: 22,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
@@ -163,7 +240,7 @@ class _PasseTelaState extends State<PasseTela> {
                     border: Border.all(color: const Color(0xFF0E5A22), width: 1.4),
                   ),
                   child: _contorno('PEGAR', 13),
-                ),
+                )),
               ],
             ]),
           ),
@@ -176,6 +253,9 @@ class _PasseTelaState extends State<PasseTela> {
         onTap: pode ? () => _resgatar(n, t) : null,
         child: Stack(clipBehavior: Clip.none, children: [
           caixa,
+          // o lado premium acende em cascata, de cima para baixo
+          if (prem && !pego) Positioned.fill(child: _efeito(PassaLuz(_luz, atraso: n % 6 * .06, cor: const Color(0xFFFFEFB8)))),
+          if (pode) Positioned.fill(child: _efeito(Brilhos(_luz, quantos: 6, tam: 8, voltas: 4))),
           if (prem)
             Positioned(
               left: -4,
@@ -236,7 +316,9 @@ class _PasseTelaState extends State<PasseTela> {
           for (final (n, p) in ult)
             Expanded(
               child: Row(children: [
-                Container(
+                Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+                  if ('${p['raridade']}'.startsWith('lend')) Positioned(left: -26, right: -26, top: -26, bottom: -26, child: _efeito(RaiosLuz(_luz))),
+                  Container(
                   width: 58,
                   height: 58,
                   padding: const EdgeInsets.all(4),
@@ -248,6 +330,8 @@ class _PasseTelaState extends State<PasseTela> {
                   ),
                   child: Image.asset(_arte(p), fit: BoxFit.contain),
                 ),
+                  Positioned.fill(child: _efeito(Brilhos(_luz, quantos: 5, tam: 9))),
+                ]),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -269,22 +353,25 @@ class _PasseTelaState extends State<PasseTela> {
       decoration: const BoxDecoration(color: Color(0xFF0E1A36), border: Border(top: BorderSide(color: Color(0xFF2B3F70)))),
       child: premium
           ? Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Image.asset('assets/passe/premium.webp', width: 40, height: 40),
+              Flutua(child: Image.asset('assets/passe/premium.webp', width: 40, height: 40)),
               const SizedBox(width: 8),
-              const Text('👑 Passe Premium ativo', style: TextStyle(color: _ouro, fontWeight: FontWeight.w900, fontSize: 16)),
+              const Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text('👑 Passe Premium ativo', style: TextStyle(color: _ouro, fontWeight: FontWeight.w900, fontSize: 16)))),
             ])
           : Column(mainAxisSize: MainAxisSize.min, children: [
               GestureDetector(
                 key: const Key('passe_premium'),
                 onTap: _premium,
-                child: Container(
+                child: Respira(
+                  ate: 1.035,
+                  child: Stack(clipBehavior: Clip.none, children: [
+                  Container(
                   height: 56,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16),
                     gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFA35BEB), Color(0xFF6224B0)]),
                     border: Border.all(color: _ouro, width: 2.6),
-                    boxShadow: const [BoxShadow(color: Color(0x889B6BFF), blurRadius: 14), BoxShadow(color: Color(0x88000000), offset: Offset(0, 4), blurRadius: 3)],
+                    boxShadow: const [BoxShadow(color: Color(0xB3FFC83C), blurRadius: 20, spreadRadius: 1), BoxShadow(color: Color(0x88000000), offset: Offset(0, 4), blurRadius: 3)],
                   ),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
@@ -296,6 +383,9 @@ class _PasseTelaState extends State<PasseTela> {
                     ]),
                   ),
                 ),
+                  Positioned.fill(child: _efeito(PassaLuz(_luz, raio: 16, vezes: 3))),
+                  Positioned.fill(child: _efeito(Brilhos(_luz, quantos: 10, tam: 11, voltas: 4))),
+                ])),
               ),
               const SizedBox(height: 6),
               const Text('Libera todos os prêmios da direita, inclusive os níveis que você já passou',
@@ -331,8 +421,10 @@ class _PasseTelaState extends State<PasseTela> {
             padding: EdgeInsets.fromLTRB(10, topo + 6, 10, 0),
             child: SizedBox(
               height: 92,
-              child: Stack(alignment: Alignment.center, children: [
-                Image.asset('assets/passe/logo_ticker_pass.webp', key: const Key('passe_logo'), height: 88, errorBuilder: (_, __, ___) => _contorno('TICKER PASS', 30, cor: _ouro)),
+              child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
+                Positioned(left: 0, right: 0, top: -84, bottom: -84, child: _efeito(RaiosLuz(_luz, forca: .7))),
+                Flutua(child: Image.asset('assets/passe/logo_ticker_pass.webp', key: const Key('passe_logo'), height: 88, errorBuilder: (_, __, ___) => _contorno('TICKER PASS', 30, cor: _ouro))),
+                SizedBox(width: 150, height: 70, child: _efeito(Brilhos(_luz, quantos: 9, tam: 11, voltas: 4))),
                 Align(
                   alignment: Alignment.centerLeft,
                   child: GestureDetector(
@@ -384,10 +476,14 @@ class _PasseTelaState extends State<PasseTela> {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(12),
                       child: Stack(children: [
-                        FractionallySizedBox(
-                          widthFactor: frac,
-                          child: Container(decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF55C8FF), Color(0xFF1E78D6)]))),
+                        Conta(
+                          frac,
+                          builder: (v) => FractionallySizedBox(
+                            widthFactor: v,
+                            child: Container(decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF55C8FF), Color(0xFF1E78D6)]))),
+                          ),
                         ),
+                        Positioned.fill(child: _efeito(PassaLuz(_luz, raio: 12, vezes: 3, atraso: .4))),
                         Center(child: _contorno('${d['no_nivel']}/${d['pontos_nivel']} pontos', 15)),
                       ]),
                     ),
@@ -408,7 +504,12 @@ class _PasseTelaState extends State<PasseTela> {
             child: Row(children: [
               Expanded(child: Image.asset('assets/passe/faixa_gratis.webp', height: 40, semanticLabel: 'GRÁTIS')),
               const SizedBox(width: 30),
-              Expanded(child: Image.asset('assets/passe/faixa_premium.webp', height: 40, semanticLabel: 'PREMIUM')),
+              Expanded(
+                child: Stack(children: [
+                  Center(child: Image.asset('assets/passe/faixa_premium.webp', height: 40, semanticLabel: 'PREMIUM')),
+                  Positioned.fill(left: 12, right: 12, child: _efeito(Brilhos(_luz, quantos: 7, tam: 9, voltas: 4))),
+                ]),
+              ),
             ]),
           ),
           Expanded(

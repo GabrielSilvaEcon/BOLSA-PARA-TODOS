@@ -29,11 +29,18 @@ class _ApiFalsa extends Api {
   }
 }
 
+/// Os brilhos do Pass não param: espera um tempo em vez de esperar tudo parar.
+Future<void> passa(WidgetTester t) async {
+  for (var i = 0; i < 12; i++) {
+    await t.pump(const Duration(milliseconds: 100));
+  }
+}
+
 void main() {
   testWidgets('mostra o nível, pega prêmio grátis e ativa o premium', (t) async {
     final api = _ApiFalsa();
     await t.pumpWidget(MaterialApp(home: PasseTela(api: api)));
-    await t.pumpAndSettle();
+    await passa(t);
     expect(find.descendant(of: find.byKey(const Key('passe_nivel')), matching: find.text('2')), findsOneWidget);
     await t.tap(find.byKey(const Key('passe_g_1')));
     await t.pump();
@@ -43,11 +50,16 @@ void main() {
     expect(api.pedidos, ['/passe/resgatar']);
     expect(find.text('+200 T\$'), findsOneWidget);
     await t.tap(find.byKey(const Key('revelacao_ok')));
-    await t.pumpAndSettle();
+    await passa(t);
     await t.tap(find.byKey(const Key('passe_premium')));
-    await t.pumpAndSettle();
+    await passa(t);
     await t.tap(find.byKey(const Key('passe_confirmar')));
-    await t.pumpAndSettle();
+    await passa(t);
+    expect(find.text('PREMIUM ATIVADO!'), findsOneWidget);
+    expect(find.text('2 prêmios premium já estão esperando você.'), findsOneWidget);
+    await t.tap(find.byKey(const Key('passe_festa_ok')));
+    await passa(t);
     expect(find.text('👑 Passe Premium ativo'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
   });
 }

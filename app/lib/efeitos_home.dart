@@ -96,3 +96,80 @@ class LuzNaArte extends StatelessWidget {
           ),
         );
 }
+
+/// Raios dourados girando atrás do que merece destaque.
+class RaiosLuz extends CustomPainter {
+  RaiosLuz(this.t, {this.forca = 1}) : super(repaint: t);
+  final Animation<double> t;
+  final double forca;
+  @override
+  void paint(Canvas c, Size s) {
+    final r = s.shortestSide / 2;
+    c.translate(s.width / 2, s.height / 2);
+    c.rotate(t.value * 2 * math.pi);
+    final p = Paint()
+      ..shader = RadialGradient(colors: [const Color(0xFFFFF0B0).withValues(alpha: .7 * forca), const Color(0xFFFFD55A).withValues(alpha: .35 * forca), const Color(0x00FFD55A)], stops: const [.3, .65, 1]).createShader(Rect.fromCircle(center: Offset.zero, radius: r));
+    for (var i = 0; i < 12; i++) {
+      final g = i * math.pi / 6, l = i.isEven ? .11 : .06, a = i.isEven ? r : r * .82;
+      c.drawPath(Path()..addPolygon([Offset.zero, Offset(math.cos(g - l) * a, math.sin(g - l) * a), Offset(math.cos(g + l) * a, math.sin(g + l) * a)], true), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(RaiosLuz o) => o.t != t || o.forca != forca;
+}
+
+/// Brilhos de quatro pontas que acendem e apagam em lugares diferentes, sempre perto da borda (não cobrem o texto do meio).
+class Brilhos extends CustomPainter {
+  Brilhos(this.t, {this.quantos = 10, this.tam = 9, this.voltas = 3, this.cor = const Color(0xFFFFF3C4)}) : super(repaint: t);
+  final Animation<double> t;
+  final int quantos, voltas;
+  final double tam;
+  final Color cor;
+
+  @override
+  void paint(Canvas c, Size s) {
+    final p = Paint();
+    for (var i = 0; i < quantos; i++) {
+      final v = t.value * voltas + i / quantos, f = v % 1.0;
+      if (f > .45) continue;
+      // muda de lugar a cada vez que acende; o ciclo inteiro repete sem emenda
+      final r = math.Random(i * 97 + (v.floor() % voltas) * 13 + 5), volta = r.nextDouble() * 2 * (s.width + s.height), a = math.sin(f / .45 * math.pi), g = tam * (.6 + .6 * r.nextDouble()) * a;
+      final o = volta < s.width
+          ? Offset(volta, 0)
+          : volta < s.width + s.height
+              ? Offset(s.width, volta - s.width)
+              : volta < 2 * s.width + s.height
+                  ? Offset(volta - s.width - s.height, s.height)
+                  : Offset(0, volta - 2 * s.width - s.height);
+      c.drawCircle(o, g * .9, p..color = cor.withValues(alpha: .22 * a));
+      final d = g * .16;
+      c.drawPath(
+          Path()..addPolygon([Offset(0, -g), Offset(d, -d), Offset(g, 0), Offset(d, d), Offset(0, g), Offset(-d, d), Offset(-g, 0), Offset(-d, -d)].map((q) => q + o).toList(), true),
+          p..color = Color.lerp(cor, Colors.white, .5)!.withValues(alpha: a));
+    }
+  }
+
+  @override
+  bool shouldRepaint(Brilhos o) => o.t != t || o.quantos != quantos || o.tam != tam || o.cor != cor;
+}
+
+/// Uma faixa de luz atravessando um cartão de cantos redondos. [atraso] (0..1) faz os cartões acenderem em cascata.
+class PassaLuz extends CustomPainter {
+  PassaLuz(this.t, {this.raio = 14, this.vezes = 2, this.atraso = 0, this.cor = Colors.white}) : super(repaint: t);
+  final Animation<double> t;
+  final double raio, atraso;
+  final int vezes;
+  final Color cor;
+  @override
+  void paint(Canvas c, Size s) {
+    final k = ((t.value * vezes - atraso) % 1.0) / .28;
+    if (k >= 1) return;
+    final x = -1.6 + 3.2 * Curves.easeInOut.transform(k), a = Offset.zero & s;
+    c.drawRRect(RRect.fromRectAndRadius(a, Radius.circular(raio)),
+        Paint()..shader = LinearGradient(begin: Alignment(x - .5, -1), end: Alignment(x + .5, 1), colors: [cor.withValues(alpha: 0), cor.withValues(alpha: .42), cor.withValues(alpha: 0)], stops: const [.3, .5, .7]).createShader(a));
+  }
+
+  @override
+  bool shouldRepaint(PassaLuz o) => o.t != t || o.atraso != atraso || o.raio != raio || o.vezes != vezes || o.cor != cor;
+}

@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'animacoes.dart' show Flutua, Pressionavel, Respira;
 import 'api.dart';
 import 'cofres.dart' show abrirCofre, arteCofre;
-import 'efeitos_home.dart' show Bolhas, Efeitos, LuzNaArte;
+import 'efeitos_home.dart' show Bolhas, Efeitos, LuzNaArte, RaiosLuz;
 import 'mesa_pecas.dart' show Confere, letraMesa;
 import 'navegacao.dart' show abrirAba, saldoMudou;
 import 'pecas_ouro.dart' show barlow, escalaArte;
@@ -405,7 +405,7 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
     final texto = switch (tipo) { 'ts' => 'T\$ ${milharLiga(pr!['valor'] as num)}', 'fragmentos' => 'x${pr!['valor']}', _ => null };
     return [
       if (n.pode) em(cx, 0, 440, 400, const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(colors: [Color(0xE6FFE08A), Color(0x66FFC93C), Color(0x00FFC93C)], stops: [.35, .62, 1]))))),
-      if (n.pode) em(cx, 0, 520, 520, IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _RaiosPremio(_mar))))),
+      if (n.pode) em(cx, 0, 520, 520, IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: RaiosLuz(_mar))))),
       em(cx + (esq ? 14 : -14), 0, 284, 226, CustomPaint(painter: _CartaoPremio(u, esq, n.pode))),
       if (arte != null)
         em(
@@ -909,26 +909,6 @@ class _LuzTrilho extends CustomPainter {
 
   @override
   bool shouldRepaint(_LuzTrilho o) => o.u != u || o.x0 != x0 || o.pe != pe || o.ate != ate || o.baixo != baixo || o.cima != cima;
-}
-
-/// Raios dourados girando atrás do prêmio que está esperando.
-class _RaiosPremio extends CustomPainter {
-  _RaiosPremio(this.t) : super(repaint: t);
-  final Animation<double> t;
-  @override
-  void paint(Canvas c, Size s) {
-    final r = s.shortestSide / 2;
-    c.translate(s.width / 2, s.height / 2);
-    c.rotate(t.value * 2 * math.pi);
-    final p = Paint()..shader = const RadialGradient(colors: [Color(0xB3FFF0B0), Color(0x59FFD55A), Color(0x00FFD55A)], stops: [.3, .65, 1]).createShader(Rect.fromCircle(center: Offset.zero, radius: r));
-    for (var i = 0; i < 12; i++) {
-      final g = i * math.pi / 6, l = i.isEven ? .11 : .06, a = i.isEven ? r : r * .82;
-      c.drawPath(Path()..addPolygon([Offset.zero, Offset(math.cos(g - l) * a, math.sin(g - l) * a), Offset(math.cos(g + l) * a, math.sin(g + l) * a)], true), p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_RaiosPremio o) => o.t != t;
 }
 
 /// As últimas partidas online e quanto cada uma mexeu nos troféus (toque na barra de cima).
