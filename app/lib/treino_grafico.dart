@@ -6,9 +6,8 @@ import 'aprender.dart' show LicaoTela;
 import 'api.dart';
 import 'grafico/modelo.dart' show Vela;
 import 'grafico_analise.dart';
-import 'grafico_tela.dart' show rotaTelaCheia;
 
-Route<void> rotaTreino(Api api) => MaterialPageRoute(settings: const RouteSettings(name: rotaTelaCheia), builder: (_) => TreinoGraficoTela(api: api));
+Route<void> rotaTreino(Api api) => MaterialPageRoute(builder: (_) => TreinoGraficoTela(api: api));
 
 enum Nota { bom, quase, ruim, info }
 

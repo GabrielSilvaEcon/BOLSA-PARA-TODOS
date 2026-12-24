@@ -28,6 +28,10 @@ void main() {
       await t.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
       expect(find.byKey(const Key('rk_seletor')), findsOneWidget);
       expect(find.byKey(const Key('rk_titulo')), findsOneWidget);
+      for (final k in ['rk_avatar', 'rk_ts', 'rk_tc']) {
+        expect(find.byKey(Key(k)), findsNothing, reason: 'o topo de jogador é só da tela inicial');
+      }
+      expect(pedidos.any((u) => u.contains('/trade/saldo')), isFalse);
       expect(find.text('Trade'), findsOneWidget);
       for (final m in ['trofeus', 'retorno', 'melhor', 'pior']) {
         expect(find.byKey(Key('rk_metrica_$m')), findsOneWidget);

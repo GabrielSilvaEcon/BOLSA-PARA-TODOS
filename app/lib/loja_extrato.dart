@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'cena_arte.dart' show LetraRelevo;
 import 'cofres.dart' show nomeCofre;
-import 'grafico_tela.dart' show rotaTelaCheia;
 import 'pecas_ouro.dart' show FecharOuro, barlow;
 import 'perfil_figuras.dart' show milhar;
 
@@ -10,7 +9,7 @@ const _verde = Color(0xFF6BE37A), _vermelho = Color(0xFFFF8F8F), _cinza = Color(
 
 /// Abre o extrato de TickerCoins com o que a Loja já leu do servidor (`GET /loja`).
 Future<void> abrirExtratoTC(BuildContext context, Map dados) => Navigator.of(context, rootNavigator: true)
-    .push(MaterialPageRoute<void>(settings: const RouteSettings(name: rotaTelaCheia), builder: (_) => LojaExtratoTela(dados: dados)));
+    .push(MaterialPageRoute<void>(builder: (_) => LojaExtratoTela(dados: dados)));
 
 /// O extrato da Loja: quanto entrou e saiu, as compras e cada movimento de TickerCoins.
 class LojaExtratoTela extends StatelessWidget {

@@ -8,7 +8,6 @@ import 'api.dart';
 import 'historico_carteira.dart';
 import 'ativo_carteira.dart';
 import 'compra.dart';
-import 'grafico_tela.dart' show rotaTelaCheia;
 import 'navegacao.dart' show abrirAba, perfilPedido;
 import 'perfil.dart' show imagemAvatar;
 import 'ranking.dart';
@@ -22,13 +21,10 @@ import 'sem_conexao.dart';
 ///   5. "Meus Ativos" + ordenação
 ///   6. grade de cartões dos ativos (logo, código, nome, quantidade, valor, resultado e peso), com o desenho de fundo de cada categoria
 ///   7. Os atalhos "Mais da sua carteira"
-/// Dados do servidor (`GET /carteira`). O cabeçalho (nível, moedas, ranking, sino) é o fixo do app.
+/// Dados do servidor (`GET /carteira`).
 class CarteiraTela extends StatefulWidget {
-  const CarteiraTela({super.key, required this.api, this.cabecalho = false});
+  const CarteiraTela({super.key, required this.api});
   final Api api;
-
-  /// true na aba Mercado: o cabeçalho geral do app some e a própria tela mostra avatar, nível e saldo.
-  final bool cabecalho;
 
   @override
   State<CarteiraTela> createState() => _CarteiraTelaState();
@@ -250,7 +246,6 @@ class _CarteiraTelaState extends State<CarteiraTela> {
         _ic('cofrinho', 28),
       ]),
     );
-    if (!widget.cabecalho) return titulo;
     return Row(children: [
       GestureDetector(key: const Key('cart_avatar'), onTap: () => perfilPedido.value++, child: _avatar(54, nivel?['nivel'] is num ? 'Nv ${nivel!['nivel']}' : null)),
       const SizedBox(width: 12),
@@ -573,7 +568,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
           ),
         );
     void compra(String lado) async {
-      await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(settings: const RouteSettings(name: rotaTelaCheia), builder: (_) => CompraTela(api: widget.api, ladoInicial: lado)));
+      await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => CompraTela(api: widget.api, ladoInicial: lado)));
       if (mounted) _carregar();
     }
 
@@ -582,7 +577,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
       const SizedBox(width: 10),
       b('cart_btn_vender', 'Vender', 'vender', const [Color(0xFFFF7585), Color(0xFFE84A60)], () => compra('V')),
       const SizedBox(width: 10),
-      b('cart_btn_extrato', 'Extrato', 'extrato', const [Color(0xFF35A9DC), Color(0xFF1C7DB5)], () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(settings: const RouteSettings(name: rotaTelaCheia), builder: (_) => HistoricoCarteiraTela(api: widget.api)))),
+      b('cart_btn_extrato', 'Extrato', 'extrato', const [Color(0xFF35A9DC), Color(0xFF1C7DB5)], () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => HistoricoCarteiraTela(api: widget.api)))),
     ]);
   }
 

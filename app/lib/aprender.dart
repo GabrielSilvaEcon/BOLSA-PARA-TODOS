@@ -8,7 +8,6 @@ import 'aprender_aula.dart';
 import 'aprender_licao.dart';
 import 'aprender_mapa.dart';
 import 'aprender_pecas.dart';
-import 'grafico_tela.dart' show rotaTelaCheia;
 import 'navegacao.dart';
 import 'procurar.dart';
 
@@ -177,7 +176,7 @@ class _AreaTelaState extends State<AreaTela> {
       child: Pressionavel(
         aoTocar: () async {
           await Navigator.of(context).push(MaterialPageRoute(
-              settings: const RouteSettings(name: rotaTelaCheia), builder: (_) => AreaTela(api: widget.api, area: widget.area, titulo: '${c['titulo']}', cert: '${c['id']}', resumo: (_d?['resumo'] as Map?) ?? widget.resumo)));
+              builder: (_) => AreaTela(api: widget.api, area: widget.area, titulo: '${c['titulo']}', cert: '${c['id']}', resumo: (_d?['resumo'] as Map?) ?? widget.resumo)));
           _carregar();
         },
         child: CartaoOuro(

@@ -199,15 +199,10 @@ void main() {
   });
 
   group('cabeçalho', () {
-    testWidgets('é o mesmo topo da tela inicial: nome, nível, clã, moedas, mensagens e engrenagem', (t) async {
-      final api = ApiFalsa({'GET /eu': (_) => {'perfil': {'usuario': 'Hunter'}, 'nivel': {'nivel': 3, 'pct': .5}, 'moedas': 1234}, 'GET /trade/saldo': (_) => {'saldo': 85296}});
-      claDoTopo.value = 'Touros';
-      mensagensDoTopo.value = 2;
-      addTearDown(() => (claDoTopo.value = null, mensagensDoTopo.value = 0));
+    testWidgets('topo da tela inicial: nome, nível, clã, moedas, mensagens e engrenagem', (t) async {
       final toques = <String>[];
-      await montar(t, Scaffold(body: Column(children: [Cabecalho(api: api, aoTocar: toques.add)])));
+      await montar(t, Scaffold(body: SizedBox(width: 337.5, height: 60, child: TopoJogador(v: .3, eu: const {'perfil': {'usuario': 'Hunter'}, 'nivel': {'nivel': 3}, 'moedas': 1234}, cla: 'Touros', saldo: 85296, mensagens: 2, aoTocar: toques.add))));
       await t.pump(const Duration(milliseconds: 100));
-      expect(find.byType(TopoJogador), findsOneWidget);
       for (final s in ['Hunter', 'Nível 3', 'Touros', '1.234', '85.296']) {
         expect(find.text(s), findsOneWidget, reason: s);
       }

@@ -4,106 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'animacoes.dart' show Conta, Pressionavel, Salta;
-import 'api.dart';
 import 'ds.dart' show dsAlturaMenu;
 import 'efeitos_home.dart';
 import 'moedas_voando.dart';
-import 'navegacao.dart' show saldoMudou;
 import 'pecas_ouro.dart' show barlow, escalaArte, ouroLetra;
 import 'personagem/aro_vip.dart';
 import 'personagem/personagem.dart';
 import 'som.dart';
 import 'treino/alvos.dart';
 
-/// O cabeçalho das telas de dentro das abas: o mesmo da tela inicial, no mesmo lugar e do mesmo tamanho.
-class Cabecalho extends StatefulWidget {
-  const Cabecalho({super.key, required this.api, this.aoTocar});
-  final Api api;
-
-  /// perfil, carteira, loja, mensagens ou config.
-  final void Function(String)? aoTocar;
-
-  @override
-  State<Cabecalho> createState() => CabecalhoState();
-}
-
-/// Nível, moedas e ranking já trazidos pela tela de abertura: o cabeçalho abre preenchido (depois se atualiza sozinho).
-Map<String, dynamic>? euInicial;
-
 /// Último saldo T\$ conhecido (a Batalha e o topo das abas dividem): o topo nunca volta a mostrar "—" por uma leitura lenta.
 Object? patrimonioConhecido;
-
-/// O clã e as mensagens novas, lidos pela tela inicial: as outras telas mostram os mesmos.
-final claDoTopo = ValueNotifier<String?>(null);
-final mensagensDoTopo = ValueNotifier<int>(0);
-
-/// Relê quantas mensagens novas há.
-Future<void> lerMensagensDoTopo(Api api) => api.get('/mensagens/contagem').then((r) => mensagensDoTopo.value = (r['n'] as num?)?.toInt() ?? 0).catchError((_) => mensagensDoTopo.value);
-
-class CabecalhoState extends State<Cabecalho> {
-  Map<String, dynamic>? _eu = euInicial;
-  Object? _patrimonio = patrimonioConhecido;
-  bool _falhou = false;
-
-  @override
-  void initState() {
-    super.initState();
-    atualizar();
-    saldoMudou.addListener(atualizar);
-  }
-
-  @override
-  void dispose() {
-    saldoMudou.removeListener(atualizar);
-    super.dispose();
-  }
-
-  /// Relê nível, moedas e saldo (ao abrir a tela e quando outra tela pede).
-  Future<void> atualizar() async {
-    final cart = widget.api.get('/trade/saldo').then<Object?>((r) => r['saldo']).catchError((_) => null);
-    try {
-      final r = await widget.api.get('/eu');
-      final p = await cart;
-      if (mounted) {
-        setState(() {
-          _eu = r;
-          if (p != null) _patrimonio = patrimonioConhecido = p;
-          _falhou = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) setState(() => _falhou = true);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (_, cs) {
-        final (v, topo) = medidaTopo(context, cs.maxWidth, MediaQuery.sizeOf(context).height);
-        return MediaQuery.withNoTextScaling(
-          child: Container(
-            color: const Color(0xFF0C1929),
-            height: topo + (40 + alturaTopo + 16) * v,
-            alignment: Alignment.topCenter,
-            padding: EdgeInsets.only(top: topo + 40 * v),
-            child: SizedBox(
-              width: 1125 * v,
-              height: alturaTopo * v,
-              child: ListenableBuilder(
-                listenable: Listenable.merge([claDoTopo, mensagensDoTopo]),
-                builder: (_, __) => TopoJogador(
-                  v: v,
-                  eu: _eu ?? const {},
-                  cla: claDoTopo.value,
-                  saldo: _patrimonio is num ? _patrimonio as num : null,
-                  mensagens: mensagensDoTopo.value,
-                  aoTocar: (id) => _falhou && id == 'perfil' ? atualizar() : widget.aoTocar?.call(id),
-                ),
-              ),
-            ),
-          ),
-        );
-      });
-}
 
 const contornoHud = [
   Shadow(color: Color(0xFF07112E), offset: Offset(1.2, 1.2)),
@@ -136,7 +47,7 @@ const alturaInicio = 1850.0, alturaTopo = 200.0;
   return (v, topo(v));
 }
 
-/// O topo do jogo: rosto, nome, nível e clã, T\$, TC, mensagens e configurações. O mesmo na tela inicial e nas telas de dentro
+/// O topo do jogo: rosto, nome, nível e clã, T\$, TC, mensagens e configurações. Só na tela inicial: as outras têm o topo próprio
 /// (1125 x [alturaTopo] pontos da arte; `v` é o tamanho de 1 ponto).
 class TopoJogador extends StatelessWidget {
   const TopoJogador({super.key, required this.v, required this.eu, this.cla, this.saldo, this.mensagens = 0, required this.aoTocar});

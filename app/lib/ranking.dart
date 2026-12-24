@@ -9,7 +9,6 @@ import 'perfil.dart' show imagemAvatar;
 import 'animacoes.dart';
 import 'api.dart';
 import 'escudo.dart';
-import 'navegacao.dart' show abrirAba, perfilPedido, saldoMudou;
 import 'perfil_jogador.dart' show TocarPerfil;
 import 'procurar.dart';
 
@@ -45,8 +44,6 @@ class _RankingTelaState extends State<RankingTela> {
   Map<String, dynamic>? _d, _t, _tor;
   bool _carregando = true;
   bool _falhou = false;
-  Map<String, dynamic>? _eu; // cabeçalho: avatar, nível e TC
-  Object? _saldo; // T$ do Trade
 
   /// Medidas: tudo é dado em pixels da arte aprovada (1125 de largura) e convertido para a largura do celular.
   double _u = 393 / 1125;
@@ -59,18 +56,6 @@ class _RankingTelaState extends State<RankingTela> {
   /// Letra fina (explicações e detalhes).
   TextStyle _tf(double px, Color cor) => TextStyle(fontSize: _p(px), height: 1.2, fontWeight: FontWeight.w500, color: cor);
 
-  Future<void> _lerCabecalho() async {
-    final r = await Future.wait<Object?>([
-      widget.api.get('/eu').then<Object?>((r) => r).catchError((_) => null),
-      widget.api.get('/trade/saldo').then<Object?>((r) => r['saldo']).catchError((_) => null),
-    ]);
-    if (!mounted) return;
-    setState(() {
-      _eu = r[0] as Map<String, dynamic>? ?? _eu;
-      _saldo = r[1] ?? _saldo;
-    });
-  }
-
   @override
   void initState() {
     super.initState();
@@ -82,8 +67,6 @@ class _RankingTelaState extends State<RankingTela> {
     }
     if (widget._doMenu) {
       rankingPedido.addListener(_pedido);
-      saldoMudou.addListener(_lerCabecalho);
-      _lerCabecalho();
     }
     _carregar();
   }
@@ -91,7 +74,6 @@ class _RankingTelaState extends State<RankingTela> {
   @override
   void dispose() {
     rankingPedido.removeListener(_pedido);
-    saldoMudou.removeListener(_lerCabecalho);
     super.dispose();
   }
 
@@ -182,7 +164,6 @@ class _RankingTelaState extends State<RankingTela> {
             decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0D1B3E), Color(0xFF0A1230), Color(0xFF080E26)])),
           ),
           Column(children: [
-            if (widget._doMenu) _topo(),
             Expanded(
               child: RefreshIndicator(
                 onRefresh: _carregar,
@@ -190,7 +171,7 @@ class _RankingTelaState extends State<RankingTela> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 520),
                     child: ListView(
-                      padding: widget.unico != null ? const EdgeInsets.fromLTRB(12, 10, 12, 12) : EdgeInsets.fromLTRB(_p(52), 0, _p(52), _p(40)),
+                      padding: widget.unico != null ? const EdgeInsets.fromLTRB(12, 10, 12, 12) : EdgeInsets.fromLTRB(_p(52), widget._doMenu ? MediaQuery.paddingOf(context).top + _p(30) : 0, _p(52), _p(40)),
                       children: [
                         if (widget.unico != null)
                           Row(children: [
@@ -198,7 +179,7 @@ class _RankingTelaState extends State<RankingTela> {
                             const Text('Torneio de fim de semana', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Colors.white)),
                           ]),
                         if (widget.unico == null) ...[
-                          if (widget._doMenu) ...[_barraXp(), _titulo()],
+                          if (widget._doMenu) _titulo(),
                           SizedBox(height: _p(widget._doMenu ? 34 : 20)),
                           Entrada(ordem: 0, child: _seletor()),
                           SizedBox(height: _p(12)),
@@ -358,111 +339,6 @@ class _RankingTelaState extends State<RankingTela> {
     ('pior', 'Pior trade', Icons.trending_down_rounded),
   ];
   static const _verde = Color(0xFF3DDC84), _verm = Color(0xFFFF5C7A);
-
-  // ---- faixa de cima: avatar com o nível, T$ e TC
-  Widget _topo() {
-    final nivel = _eu?['nivel'] as Map?;
-    Widget pilula(String chave, String img, Object? v, VoidCallback aoTocar) => GestureDetector(
-          key: Key(chave),
-          onTap: aoTocar,
-          child: SizedBox(
-            width: _p(272),
-            height: _p(76),
-            child: Stack(clipBehavior: Clip.none, alignment: Alignment.centerLeft, children: [
-              Container(
-                margin: EdgeInsets.only(left: _p(36)),
-                height: _p(64),
-                padding: EdgeInsets.only(left: _p(42), right: _p(7)),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(_p(18)), color: const Color(0xFF182B54), border: Border.all(color: const Color(0xFF2C4A82), width: 1.2)),
-                child: Row(children: [
-                  Expanded(child: FittedBox(fit: BoxFit.scaleDown, child: Text(v is num ? _milhar(v) : '—', style: _tt(38.7, Colors.white)))),
-                  SizedBox(width: _p(8)),
-                  Container(
-                    width: _p(48),
-                    height: _p(48),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(_p(12)),
-                      gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3CCB78), Color(0xFF138A48)]),
-                      border: Border.all(color: const Color(0xFF0B5E33)),
-                    ),
-                    child: Icon(Icons.add_rounded, color: Colors.white, size: _p(42)),
-                  ),
-                ]),
-              ),
-              Image.asset('assets/moedas/$img.webp', width: _p(74), height: _p(76), fit: BoxFit.contain, filterQuality: FilterQuality.medium),
-            ]),
-          ),
-        );
-    final alto = MediaQuery.paddingOf(context).top;
-    return Container(
-      height: alto + _p(222),
-      padding: EdgeInsets.only(top: alto, left: _p(48), right: _p(34)),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF14264E), Color(0xFF1E3B6E)]),
-        border: Border(bottom: BorderSide(color: Color(0xFF2F5590), width: 1.6)),
-      ),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-        GestureDetector(
-          key: const Key('rk_avatar'),
-          onTap: () => perfilPedido.value++,
-          child: SizedBox(
-            width: _p(222),
-            height: _p(200),
-            child: Stack(clipBehavior: Clip.none, children: [
-              AroVip(
-                  de: _eu?['avatar_img'],
-                  child: Container(
-                width: _p(200),
-                height: _p(200),
-                padding: EdgeInsets.all(_p(9)),
-                decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFE08A), Color(0xFFC98A1E)])),
-                child: ClipOval(child: ColoredBox(color: const Color(0xFF3F86B8), child: imagemAvatar(_eu?['avatar_img']))),
-              )),
-              if (nivel?['nivel'] is num)
-                Positioned(
-                  right: 0,
-                  bottom: -_p(6),
-                  child: CustomPaint(
-                    painter: const _EscudoNivel(),
-                    child: SizedBox(
-                      width: _p(72),
-                      height: _p(84),
-                      child: Column(children: [SizedBox(height: _p(8)), Text('Nv', style: _tt(20, Colors.white)), Text('${nivel!['nivel']}', style: _tt(33, Colors.white).copyWith(height: 0.95))]),
-                    ),
-                  ),
-                ),
-            ]),
-          ),
-        ),
-        const Spacer(),
-        Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          pilula('rk_ts', 'ts', _saldo, () => abrirAba(6)),
-          SizedBox(height: _p(20)),
-          pilula('rk_tc', 'tc', _eu?['moedas'], () => abrirAba(4)),
-        ]),
-      ]),
-    );
-  }
-
-  Widget _barraXp() {
-    final pct = (((_eu?['nivel'] as Map?)?['pct'] as num?) ?? 0).toDouble().clamp(0.0, 1.0);
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Container(
-        width: _p(208),
-        height: _p(28),
-        margin: EdgeInsets.only(top: _p(22)),
-        padding: EdgeInsets.all(_p(5)),
-        alignment: Alignment.centerLeft,
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: const Color(0xFF0A1636), border: Border.all(color: const Color(0xFF2F5590), width: 1.2)),
-        child: FractionallySizedBox(
-          widthFactor: pct,
-          heightFactor: 1,
-          child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF55B8FF), Color(0xFF2B7FE0)]))),
-        ),
-      ),
-    );
-  }
 
   Widget _titulo() => CustomPaint(
         painter: const _Estrelas(),
@@ -926,29 +802,6 @@ class _Seta extends CustomPainter {
 
   @override
   bool shouldRepaint(_Seta o) => o.cor != cor || o.sobe != sobe;
-}
-
-/// Escudinho dourado do nível, no canto do avatar.
-class _EscudoNivel extends CustomPainter {
-  const _EscudoNivel();
-  @override
-  void paint(Canvas c, Size t) {
-    final w = t.width, h = t.height;
-    final p = Path()
-      ..moveTo(w / 2, 0)
-      ..quadraticBezierTo(w * 0.72, h * 0.12, w, h * 0.1)
-      ..lineTo(w, h * 0.58)
-      ..quadraticBezierTo(w * 0.94, h * 0.82, w / 2, h)
-      ..quadraticBezierTo(w * 0.06, h * 0.82, 0, h * 0.58)
-      ..lineTo(0, h * 0.1)
-      ..quadraticBezierTo(w * 0.28, h * 0.12, w / 2, 0)
-      ..close();
-    c.drawPath(p, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFD9A542), Color(0xFF9A6716)]).createShader(Offset.zero & t));
-    c.drawPath(p, Paint()..style = PaintingStyle.stroke..strokeWidth = w * 0.06..color = const Color(0xFFFFDC84));
-  }
-
-  @override
-  bool shouldRepaint(_EscudoNivel o) => false;
 }
 
 /// Estrelinhas em volta do título.

@@ -15,11 +15,8 @@ import 'grafico/modelo.dart' show Vela;
 import 'grafico_analise.dart';
 import 'grafico_velas.dart' show dataVela, numBr, periodosGrafico;
 
-/// Nome das rotas que têm topo próprio: a navegação esconde o cabeçalho geral enquanto uma delas está na frente.
-const rotaTelaCheia = 'tela_cheia';
-
 Route<void> rotaGrafico(Api api, {required String caminho, required String codigo, String? nome, Object? logo, String moeda = 'R\$', bool voltarParaOrdem = false}) => MaterialPageRoute(
-    settings: const RouteSettings(name: rotaTelaCheia), builder: (_) => GraficoTela(api: api, caminho: caminho, codigo: codigo, nome: nome, logo: logo, moeda: moeda, voltarParaOrdem: voltarParaOrdem));
+    builder: (_) => GraficoTela(api: api, caminho: caminho, codigo: codigo, nome: nome, logo: logo, moeda: moeda, voltarParaOrdem: voltarParaOrdem));
 
 /// Gráfico de um ativo (ação, FII, ETF ou cripto): dado real, ferramentas de desenho e indicadores para o JOGADOR analisar.
 /// De propósito não há nota, preço justo, conclusão nem sinal de compra. As linhas ficam guardadas no aparelho.
