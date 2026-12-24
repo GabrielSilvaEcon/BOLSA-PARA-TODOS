@@ -19,6 +19,7 @@ import 'perfil_figuras.dart';
 import 'personagem/editor_personagem.dart';
 import 'personagem/personagem.dart';
 import 'recordes.dart';
+import 'sem_conexao.dart';
 
 /// O Meu Perfil ocupa a tela toda (sem o cabeçalho geral): tem o próprio topo.
 Route<void> rotaPerfil(Api api) =>
@@ -35,7 +36,8 @@ class PerfilTela extends StatefulWidget {
 
 class _PerfilTelaState extends State<PerfilTela> {
   Map<String, dynamic>? _d;
-  String? _erro;
+  bool _caiu = false;
+  String? _motivo;
   Map? _cla; // o clã do jogador (de `/clas/meu`)
   bool _claLido = false; // a leitura deu certo: sem `_cla`, é porque não tem clã
   late final Future<Map<String, double>> _recordesF = Recordes.todos();
@@ -57,9 +59,9 @@ class _PerfilTelaState extends State<PerfilTela> {
     _lerCla();
     try {
       final r = await widget.api.get('/perfil');
-      if (mounted) setState(() => (_d = r, _erro = null));
+      if (mounted) setState(() => (_d = r, _caiu = false));
     } catch (e) {
-      if (mounted) setState(() => _erro = '$e');
+      if (mounted) setState(() => (_caiu = true, _motivo = motivoDoServidor(e)));
     }
   }
 
@@ -103,16 +105,7 @@ class _PerfilTelaState extends State<PerfilTela> {
                     _topo(u),
                     Expanded(
                       child: d == null
-                          ? Center(
-                              child: _erro == null
-                                  ? const CircularProgressIndicator(color: ouroMedio)
-                                  : Padding(
-                                      padding: const EdgeInsets.all(24),
-                                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                                        Text(_erro!, textAlign: TextAlign.center, style: rubik(32 * u)),
-                                        const SizedBox(height: 14),
-                                        FilledButton(onPressed: _carregar, child: const Text('Tentar de novo')),
-                                      ])))
+                          ? (_caiu ? SemConexao(aoTentar: _carregar, motivo: _motivo) : const Center(child: CircularProgressIndicator(color: ouroMedio)))
                           : RefreshIndicator(onRefresh: _carregar, child: ListView(padding: EdgeInsets.only(bottom: 40 * u), children: _blocos(d, u))),
                     ),
                   ]);

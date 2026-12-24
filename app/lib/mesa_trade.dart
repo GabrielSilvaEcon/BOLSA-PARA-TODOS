@@ -13,6 +13,7 @@ import 'evoluiu.dart';
 import 'mesa_pecas.dart';
 import 'monitor_setup.dart';
 import 'navegacao.dart' show abrirAba, saldoMudou;
+import 'sem_conexao.dart';
 import 'som.dart';
 import 'treino/alvos.dart';
 
@@ -21,7 +22,8 @@ class MesaDados extends ChangeNotifier {
   MesaDados(this.api);
   final Api api;
   Map<String, dynamic>? d;
-  String? erro;
+  bool caiu = false;
+  String? motivo;
   bool ocupado = false, _fim = false;
 
   List<Map<String, dynamic>> _lista(String k) => ((d?[k] as List?) ?? const []).whereType<Map>().map((m) => m.cast<String, dynamic>()).toList();
@@ -49,9 +51,10 @@ class MesaDados extends ChangeNotifier {
     try {
       d = await api.get('/setups');
       _saldo();
-      erro = null;
+      caiu = false;
     } catch (e) {
-      erro = 'Não foi possível abrir a sua mesa.';
+      caiu = true;
+      motivo = motivoDoServidor(e);
     }
     if (!_fim) notifyListeners();
   }
@@ -182,20 +185,11 @@ class _MesaTradeTelaState extends State<MesaTradeTela> {
         filho: (u, alt) => ListenableBuilder(
           listenable: _m,
           builder: (_, __) {
-            if (_m.d == null) return _espera(u);
+            if (_m.d == null) return _m.caiu ? SemConexao(aoTentar: _m.carregar, motivo: _m.motivo) : const Center(child: CircularProgressIndicator(color: ouroMesa));
             final sobra = max(0.0, alt - 1934 * u);
             return SingleChildScrollView(child: Column(children: [SizedBox(height: min(sobra * 0.35, 60 * u)), _corpo(u), SizedBox(height: 24 * u)]));
           },
         ),
-      );
-
-  Widget _espera(double u) => Center(
-        child: _m.erro == null
-            ? const CircularProgressIndicator(color: ouroMesa)
-            : Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(_m.erro!, style: letraMesa(42 * u, brancoMesa, FontWeight.w400)),
-                TextButton(onPressed: _m.carregar, child: Text('TENTAR DE NOVO', style: letraMesa(40 * u, ouroMesa))),
-              ]),
       );
 
   /// Tudo na posição da arte; [y0] é o que sobra em cima dela (a barra do celular já fica fora).

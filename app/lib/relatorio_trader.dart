@@ -9,6 +9,7 @@ import 'api.dart';
 import 'compartilhar.dart';
 import 'grafico_tela.dart' show rotaTelaCheia;
 import 'pecas_ouro.dart';
+import 'sem_conexao.dart';
 
 /// Abre o Relatório do Trader por cima de tudo.
 Future<void> abrirRelatorioTrader(BuildContext context, Api api) =>
@@ -28,7 +29,8 @@ class _RelatorioTraderTelaState extends State<RelatorioTraderTela> {
   static const _periodos = ['hoje', 'semana', 'temporada'];
   final _foto = GlobalKey();
   Map<String, dynamic>? _d;
-  String? _erro;
+  bool _caiu = false;
+  String? _motivo;
   int _aba = 1;
 
   @override
@@ -38,12 +40,11 @@ class _RelatorioTraderTelaState extends State<RelatorioTraderTela> {
   }
 
   Future<void> _carregar() async {
-    setState(() => _erro = null);
     try {
       final d = await widget.api.get('/trade/relatorio');
-      if (mounted) setState(() => _d = d);
-    } catch (_) {
-      if (mounted) setState(() => _erro = 'Não deu para abrir o relatório agora.');
+      if (mounted) setState(() => (_d = d, _caiu = false));
+    } catch (e) {
+      if (mounted) setState(() => (_caiu = true, _motivo = motivoDoServidor(e)));
     }
   }
 
@@ -93,7 +94,7 @@ class _RelatorioTraderTelaState extends State<RelatorioTraderTela> {
               ),
               Positioned(left: 66 * u, right: 66 * u, top: 254 * u, child: AbasOuro(u: u, nomes: const ['HOJE', 'SEMANA', 'TEMPORADA'], atual: _aba, chave: 'rel_aba', aoTocar: (i) => setState(() => _aba = i))),
             ]),
-            Expanded(child: d is Map ? _corpo(d, u) : _espera(u)),
+            Expanded(child: d is Map ? _corpo(d, u) : _espera()),
             if (d is Map) _rodape(d, u),
           ]),
         ),
@@ -101,15 +102,7 @@ class _RelatorioTraderTelaState extends State<RelatorioTraderTela> {
     );
   }
 
-  Widget _espera(double u) => Center(
-        child: _erro == null
-            ? const CircularProgressIndicator(color: ouroLetra)
-            : Column(mainAxisSize: MainAxisSize.min, children: [
-                Text(_erro!, textAlign: TextAlign.center, style: barlow(50 * u)),
-                SizedBox(height: 40 * u),
-                BotaoOuro('TENTAR DE NOVO', u: u, larg: 560, alt: 120, tam: 48, aoTocar: _carregar),
-              ]),
-      );
+  Widget _espera() => _caiu ? SemConexao(aoTentar: _carregar, motivo: _motivo) : const Center(child: CircularProgressIndicator(color: ouroLetra));
 
   Widget _corpo(Map d, double u) => LayoutBuilder(
         builder: (_, cs) => SingleChildScrollView(

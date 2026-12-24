@@ -47,7 +47,7 @@ class _Api extends Api {
       }));
 
   @override
-  Future<Map<String, dynamic>> get(String caminho) async => cair ? throw ApiErro('fora do ar') : _tudo();
+  Future<Map<String, dynamic>> get(String caminho) async => cair ? throw ApiErro('fora do ar', queda: true) : _tudo();
 
   @override
   Future<Map<String, dynamic>> post(String caminho, [Map<String, dynamic>? corpo]) async {
@@ -237,7 +237,7 @@ void main() {
   testWidgets('sem internet: aviso e tentar de novo', (t) async {
     final api = _Api()..cair = true;
     await _abre(t, MesaTradeTela(api: api));
-    expect(find.text('Não foi possível abrir a sua mesa.'), findsOneWidget);
+    expect(find.bySemanticsLabel('Sem conexão'), findsOneWidget);
     api.cair = false;
     await _toca(t, find.text('TENTAR DE NOVO'));
     expect(find.text('MINHA MESA'), findsOneWidget);

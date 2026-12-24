@@ -4,13 +4,15 @@ import 'package:flutter/material.dart';
 
 import 'animacoes.dart' show Pressionavel;
 import 'api.dart';
-import 'loja.dart' show PreviaItem, confirmarCompra;
+import 'comprar_tela.dart' show confirmarCompra;
+import 'loja.dart' show PreviaItem;
 import 'navegacao.dart' show abrirAba, saldoMudou;
 import 'perfil_pecas.dart';
 import 'personagem/aro_vip.dart';
 import 'personagem/cenario.dart';
 import 'personagem/editor_pecas.dart' show FundoPalco, TituloEditor;
 import 'personagem/personagem.dart';
+import 'sem_conexao.dart';
 import 'som.dart';
 import 'visual_batalha.dart' show carregarVisualBatalha;
 
@@ -37,7 +39,8 @@ class ColecaoTela extends StatefulWidget {
 
 class _ColecaoTelaState extends State<ColecaoTela> {
   Map<String, dynamic>? _d;
-  String? _erro;
+  bool _caiu = false;
+  String? _motivo;
   late String _aba = widget.aba ?? 'cenario';
   bool _ocupado = false;
 
@@ -54,11 +57,11 @@ class _ColecaoTelaState extends State<ColecaoTela> {
       if (mounted) {
         setState(() {
           _d = r;
-          _erro = null;
+          _caiu = false;
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _erro = '$e'.replaceFirst('Exception: ', ''));
+      if (mounted) setState(() => (_caiu = true, _motivo = motivoDoServidor(e)));
     }
   }
 
@@ -89,7 +92,7 @@ class _ColecaoTelaState extends State<ColecaoTela> {
       return _fazer(() => usarItemColecao(widget.api, id, tirar: true), '$nome foi guardado.', 'tique');
     }
     if (it['tem'] == true) return _fazer(() => usarItemColecao(widget.api, id), '$nome em uso.', 'ativar');
-    if (_ocupado || !await confirmarCompra(context, it, ((_d?['saldo'] as num?) ?? 0).toInt())) return;
+    if (_ocupado || !await confirmarCompra(context, it, ((_d?['saldo'] as num?) ?? 0).toInt(), personagem: _d?['personagem'] as Map?)) return;
     final req = '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}';
     await _fazer(() async {
       await widget.api.post('/loja/comprar', {'pid': id, 'req': req});
@@ -130,18 +133,7 @@ class _ColecaoTelaState extends State<ColecaoTela> {
         ),
       );
 
-  Widget _espera() => Center(
-        child: _erro == null
-            ? const CircularProgressIndicator(color: ouroMedio)
-            : Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(_erro!, textAlign: TextAlign.center, style: rubik(15)),
-                  const SizedBox(height: 12),
-                  FilledButton(onPressed: _carregar, child: const Text('Tentar de novo')),
-                ]),
-              ),
-      );
+  Widget _espera() => _caiu ? SemConexao(aoTentar: _carregar, motivo: _motivo) : const Center(child: CircularProgressIndicator(color: ouroMedio));
 
   Widget _topo(double u) => Column(children: [
         Padding(

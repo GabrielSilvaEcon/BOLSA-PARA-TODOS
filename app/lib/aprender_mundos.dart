@@ -7,6 +7,7 @@ import 'api.dart';
 import 'aprender.dart' show AreaTela;
 import 'grafico_tela.dart' show rotaTelaCheia;
 import 'navegacao.dart' show saldoMudou;
+import 'sem_conexao.dart';
 import 'treino/alvos.dart';
 
 /// Aprender: um mundo por vez num cartão gigante que desliza para os lados (tela montada pelas medidas da arte aprovada, 1125 de largura).
@@ -37,7 +38,8 @@ class _AprenderTelaState extends State<AprenderTela> {
   static const _meio = 8 * 100; // o carrossel dá a volta: começa longe das duas pontas
   final _pag = PageController(initialPage: _meio, viewportFraction: 748 / 1125);
   Map<String, dynamic>? _d;
-  String? _erro;
+  bool _caiu = false;
+  String? _motivo;
   int _p = _meio;
 
   @override
@@ -67,10 +69,10 @@ class _AprenderTelaState extends State<AprenderTela> {
       if (!mounted) return;
       setState(() {
         _d = r;
-        _erro = null;
+        _caiu = false;
       });
     } catch (e) {
-      if (mounted) setState(() => _erro = e.toString());
+      if (mounted) setState(() => (_caiu = true, _motivo = motivoDoServidor(e)));
     }
   }
 
@@ -99,17 +101,7 @@ class _AprenderTelaState extends State<AprenderTela> {
           TopoAprender(u: u, resumo: _d?['resumo'] as Map?),
           Expanded(
             child: n == 0
-                ? Center(
-                    child: _erro == null
-                        ? const CircularProgressIndicator(color: _ouro)
-                        : Padding(
-                            padding: const EdgeInsets.all(28),
-                            child: Column(mainAxisSize: MainAxisSize.min, children: [
-                              Text(_erro!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 15)),
-                              TextButton(onPressed: _carregar, child: const Text('Tentar de novo', style: TextStyle(color: _ouro))),
-                            ]),
-                          ),
-                  )
+                ? (_caiu ? SemConexao(aoTentar: _carregar, motivo: _motivo) : const Center(child: CircularProgressIndicator(color: _ouro)))
                 : LayoutBuilder(builder: (_, a) {
                     // em telas baixas o respiro diminui antes do cartão
                     final f = (a.maxHeight / (1681 * u)).clamp(0.5, 1.12);

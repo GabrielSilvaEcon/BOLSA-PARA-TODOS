@@ -1,3 +1,4 @@
+import 'sem_conexao.dart';
 import 'visual_batalha.dart';
 import 'som.dart';
 import 'dart:math';
@@ -10,6 +11,7 @@ import 'api.dart';
 import 'aprender.dart' show FundoCidade;
 import 'cofres.dart' show nomeCofre;
 import 'colecao.dart' show ColecaoTela;
+import 'comprar_tela.dart' show confirmarCompra;
 import 'navegacao.dart';
 import 'personagem/cenario.dart';
 import 'personagem/personagem.dart';
@@ -52,7 +54,8 @@ String _milhar(num v) {
 
 class _LojaTelaState extends State<LojaTela> {
   Map<String, dynamic>? _d;
-  String? _erro;
+  bool _caiu = false;
+  String? _motivo;
   int _aba = 0;
   bool _ocupado = false;
   String _abaLoja = 'fundo_batalha';
@@ -73,11 +76,11 @@ class _LojaTelaState extends State<LojaTela> {
       if (mounted) {
         setState(() {
           _d = r;
-          _erro = null;
+          _caiu = false;
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _erro = e.toString());
+      if (mounted) setState(() => (_caiu = true, _motivo = motivoDoServidor(e)));
     }
   }
 
@@ -116,6 +119,7 @@ class _LojaTelaState extends State<LojaTela> {
   @override
   Widget build(BuildContext context) {
     final d = _d;
+    if (d == null && _caiu) return SemConexao(aoTentar: _carregar, motivo: _motivo);
     // fundo da Loja (arte do Gabriel: touro, candles e moedas), parado atrás da página; um véu escuro no meio deixa os cartões legíveis
     return Stack(
       fit: StackFit.expand,
@@ -145,11 +149,7 @@ class _LojaTelaState extends State<LojaTela> {
                     children: [
                       _titulo(),
                       const SizedBox(height: 12),
-                      if (d == null && _erro != null) ...[
-                        _cartao(child: Text(_erro!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white))),
-                        const SizedBox(height: 8),
-                        FilledButton(onPressed: _carregar, child: const Text('Tentar de novo')),
-                      ] else if (d == null) ...[
+                      if (d == null) ...[
                         const Esqueleto(altura: 64, raio: 18),
                         const SizedBox(height: 12),
                         const Esqueleto(altura: 44, raio: 18),
@@ -718,90 +718,5 @@ class _Previa extends StatelessWidget {
       default:
         return Text('${p['valor'] ?? '★'}', style: TextStyle(fontFamily: 'Baloo2', fontSize: 34, fontWeight: FontWeight.w900, color: cor));
     }
-  }
-}
-
-/// Confirmação da compra (folha de baixo): preço, saldo e saldo depois.
-/// A folha "Confirmar compra", com preço, saldo e saldo depois. true = a pessoa confirmou.
-Future<bool> confirmarCompra(BuildContext context, Map<String, dynamic> it, int saldo) async =>
-    await showModalBottomSheet<bool>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (_) => _ConfirmaCompra(item: it, saldo: saldo, preco: ((it['preco'] as num?) ?? 0).toInt()),
-    ) ??
-    false;
-
-class _ConfirmaCompra extends StatelessWidget {
-  const _ConfirmaCompra({required this.item, required this.saldo, required this.preco});
-  final Map<String, dynamic> item;
-  final int saldo;
-  final int preco;
-
-  @override
-  Widget build(BuildContext context) {
-    final rar = (item['raridade'] as Map?) ?? const {};
-    final cor = _cor(rar['cor']);
-    final falta = saldo - preco < 0;
-    Widget linha(String a, String b, {bool fim = false}) => Container(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          decoration: BoxDecoration(border: fim ? const Border(top: BorderSide(color: Color(0x4DB3CFFF))) : null),
-          child: Row(children: [
-            Expanded(child: Text(a, style: const TextStyle(fontSize: 14.5, color: _lila))),
-            Text(b, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: _ouro)),
-          ]),
-        );
-    return SafeArea(
-      child: Container(
-        margin: const EdgeInsets.all(10),
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: cor, width: 2),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1E4786), Color(0xFF0C2346)]),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('Confirmar compra', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white)),
-            const SizedBox(height: 10),
-            _Previa((item['previa'] as Map?)?.cast<String, dynamic>() ?? const {}),
-            const SizedBox(height: 8),
-            Text('${item['nome']}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white)),
-            if ('${item['desc'] ?? ''}'.isNotEmpty) Text('${item['desc']}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: _lila)),
-            const SizedBox(height: 8),
-            linha('Preço', '$preco TC'),
-            linha('Seu saldo', '$saldo TC'),
-            linha('Saldo depois', '${saldo - preco} TC', fim: true),
-            if (falta)
-              const Padding(
-                padding: EdgeInsets.only(top: 6),
-                child: Text('Saldo insuficiente. Ganhe mais TC nas missões da carteira, no desafio do dia e nos torneios.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFFF8FA3))),
-              ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: FilledButton(
-                style:
-                    FilledButton.styleFrom(backgroundColor: const Color(0xFFF2B84B), foregroundColor: const Color(0xFF2A1A00), textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
-                onPressed: falta ? null : () => Navigator.of(context).pop(true),
-                child: const Text('Confirmar compra'),
-              ),
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              height: 46,
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Color(0x80B3CFFF))),
-                onPressed: () => Navigator.of(context).pop(false),
-                child: const Text('Cancelar'),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'api.dart';
 import 'ativo_mercado.dart' show quantidade, reais;
 import 'pecas_ouro.dart';
+import 'sem_conexao.dart';
 
 /// Extrato da carteira (GET /carteira/historico): o resumo e, mês a mês, compras, vendas (com o resultado), proventos, desdobramentos e
 /// ordens recusadas.
@@ -19,7 +20,8 @@ const _nomes = {'compra': 'Compra', 'aporte': 'Aporte', 'venda': 'Venda', 'prove
 
 class _HistoricoCarteiraTelaState extends State<HistoricoCarteiraTela> {
   Map<String, dynamic>? _d;
-  String? _erro;
+  bool _caiu = false;
+  String? _motivo;
 
   @override
   void initState() {
@@ -28,12 +30,11 @@ class _HistoricoCarteiraTelaState extends State<HistoricoCarteiraTela> {
   }
 
   Future<void> _carregar() async {
-    if (_erro != null) setState(() => _erro = null);
     try {
       final r = await widget.api.get('/carteira/historico');
-      if (mounted) setState(() => _d = r);
-    } catch (_) {
-      if (mounted && _d == null) setState(() => _erro = 'Não deu para abrir o histórico agora.');
+      if (mounted) setState(() => (_d = r, _caiu = false));
+    } catch (e) {
+      if (mounted) setState(() => (_caiu = true, _motivo = motivoDoServidor(e)));
     }
   }
 
@@ -54,15 +55,7 @@ class _HistoricoCarteiraTelaState extends State<HistoricoCarteiraTela> {
           TopoMoldura(u: u, titulo: 'Histórico', asset: 'assets/ordem/historico.webp', larg: 542, topo: 92, alt: 122),
           Expanded(
             child: _d == null
-                ? Center(
-                    child: _erro == null
-                        ? const CircularProgressIndicator(color: ouroLetra)
-                        : Column(mainAxisSize: MainAxisSize.min, children: [
-                            Text(_erro!, textAlign: TextAlign.center, style: barlow(50 * u)),
-                            SizedBox(height: 40 * u),
-                            BotaoOuro('TENTAR DE NOVO', u: u, larg: 560, alt: 120, tam: 48, aoTocar: _carregar),
-                          ]),
-                  )
+                ? (_caiu ? SemConexao(aoTentar: _carregar, motivo: _motivo) : const Center(child: CircularProgressIndicator(color: ouroLetra)))
                 : RefreshIndicator(
                     onRefresh: _carregar,
                     color: ouroLetra,
