@@ -15,10 +15,11 @@ from __future__ import annotations
 import hashlib
 import os
 import random
+import threading
 import time
 import uuid
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -33,6 +34,7 @@ import jornada as JO
 import nivel as NV
 import passe as PA
 import tickercoins as TC
+import anuncio_admob as AD                                 # registra o provedor de anúncios
 import trader_battle as TB
 import trader_carteira as TCA
 import trader_dados as TD
@@ -1007,7 +1009,7 @@ def loja(q: Quem = Depends(quem)) -> dict:
     hoje = datetime.now(timezone(timedelta(hours=-3))).date()
     # leituras independentes entre si saem juntas; o que depende de outra (status dos baús) vem depois
     par = paralelo({"hist": lambda: TC.historico(cid, 60), "compras": lambda: TC.compras(cid), "eq": lambda: TC.equipado(q.email), "plano": lambda: _plano_de(q),
-                    "pers": lambda: _pg_salvo(q), "bau": lambda: TC.bau_diario(cid), "elegiveis": lambda: _baus_elegiveis(q), "totais": lambda: TC.totais(cid)})
+                    "pers": lambda: _pg_salvo(q), "bau": lambda: TC.bau_diario(cid), "elegiveis": lambda: _baus_elegiveis(q), "totais": lambda: TC.totais(cid), "anuncio": lambda: _anuncio(q)})
     try:
         hist_bruto = par["hist"].get()                            # a 1ª linha (a mais nova) já traz o saldo atual: uma consulta em vez de duas
         s = int(hist_bruto[0]["saldo_apos"]) if hist_bruto else 0
@@ -1042,7 +1044,38 @@ def loja(q: Quem = Depends(quem)) -> dict:
             for x in hist_bruto]
     benef = [{"nome": (TC.produto(x["produto_id"]) or {}).get("nome", x["produto_id"]),
               "validade": "Permanente" if not x.get("expira_em") else f"até {_fmt_quando(x['expira_em'])}"} for x in ativos]
-    return {"saldo": s, "bau": bau, "baus": pend, "itens": itens, "compras": compras, "totais": par["totais"].get(), "historico": hist, "beneficios": benef}
+    return {"saldo": s, "bau": bau, "baus": pend, "itens": itens, "compras": compras, "totais": par["totais"].get(), "historico": hist, "beneficios": benef,
+            "anuncio": par["anuncio"].get()}
+
+
+def _anuncio(q: Quem) -> dict:
+    """Vídeo premiado: quanto dá, quantos já viu hoje e o que o app precisa para abrir (bloco do AdMob e a conta que vai receber)."""
+    try:
+        return {**TC.anuncio_conta(q.conta.get("id")), "bloco": AD.BLOCO, "conta": q.conta.get("id")}
+    except Exception as e:                                 # os anúncios nunca derrubam a Loja
+        banco.registrar_erro("api.anuncio", e)
+        return {"disponivel": False}
+
+
+@app.get("/loja/anuncio")
+def loja_anuncio(q: Quem = Depends(quem)) -> dict:
+    """O app consulta depois do vídeo, até o aviso do Google chegar e o saldo subir."""
+    return {**_anuncio(q), "saldo": TC.saldo(q.conta.get("id"))}
+
+
+@app.get("/anuncio/admob")
+def anuncio_admob_aviso(request: Request) -> dict:
+    """Aviso do Google de que alguém assistiu ao vídeo até o fim (sem login: quem prova a origem é a assinatura). Erro aqui faz o Google repetir."""
+    try:
+        r = TC.creditar_anuncio("admob", {"consulta": request.url.query})
+        if r and str(r.get("para") or "").startswith("mentor:"):       # vídeo no lugar dos TC: abre a análise daquela partida
+            _mentor_abrir(r["email"], r["para"][7:])
+    except Exception as e:
+        banco.registrar_erro("api.anuncio_admob", e)
+        raise HTTPException(503, "Tente de novo.")
+    if r is None:
+        raise HTTPException(400, "Aviso inválido.")
+    return {"ok": True}
 
 
 @app.post("/loja/bau")
@@ -1883,7 +1916,7 @@ def _avatares_mesa(q: Quem, pid: str, p: dict) -> dict:
 _MENTOR_CACHE: dict = {}
 
 
-def _mentor_fim(q: Quem, pid: str, res: dict | None) -> dict | None:
+def _mentor_fim(q: Quem, pid: str, res: dict | None, livre: bool = False) -> dict | None:
     """Aba Mentor: o diagnóstico da partida (calculado uma vez pelo motor) + a memória das últimas partidas da conta.
     Banco: 1 leitura e, só na primeira vez de cada partida, 1 gravação (sis_estado "mentor_hist"); depois sai do cache do processo."""
     m = (res or {}).get("mentor")
@@ -1891,7 +1924,7 @@ def _mentor_fim(q: Quem, pid: str, res: dict | None) -> dict | None:
         return None
     ch = (q.email, pid)
     if ch in _MENTOR_CACHE:
-        return _MENTOR_CACHE[ch]
+        return _MENTOR_CACHE[ch] if livre else _mentor_trava(q, pid, _MENTOR_CACHE[ch])
     import mentor as MT
     h = []
     try:
@@ -1906,7 +1939,87 @@ def _mentor_fim(q: Quem, pid: str, res: dict | None) -> dict | None:
     if len(_MENTOR_CACHE) > 2000:
         _MENTOR_CACHE.clear()
     _MENTOR_CACHE[ch] = out
-    return out
+    return out if livre else _mentor_trava(q, pid, out)       # livre: partida do tutorial
+
+
+CHAVE_MENTOR = "mentor_uso"                                # {"d": dia, "n": grátis usadas no dia, "ab": [partidas já abertas]}
+_MENTOR_TRAVA = threading.Lock()
+
+
+def _mentor_abrir(email: str, pid: str) -> None:
+    """Libera a análise da partida sem gastar consulta grátis nem TC (a pessoa assistiu a um vídeo)."""
+    if not 0 < len(pid) <= 40:
+        return
+    with _MENTOR_TRAVA:
+        u = _mentor_uso(email)
+        if pid not in u["ab"]:
+            u["ab"] = (u["ab"] + [pid])[-200:]
+            banco.sis_estado_gravar(email, CHAVE_MENTOR, u)
+
+
+def _mentor_uso(email: str) -> dict:
+    """Uso do Mentor hoje (vira à meia-noite de Brasília). As partidas já abertas continuam abertas nos outros dias."""
+    doc = banco.sis_estado_ler(email, CHAVE_MENTOR) or {}
+    hoje = TC._dia_bau()
+    return {"d": hoje, "n": int(doc.get("n") or 0) if doc.get("d") == hoje else 0, "ab": list(doc.get("ab") or [])}
+
+
+def _mentor_trava(q: Quem, pid: str, m: dict) -> dict:
+    """A análise completa só sai depois de consultada (`/mentor/{pid}`). Antes disso vão as notas, para o card do resultado.
+    Sem o que analisar (nenhuma operação) não há o que cobrar: sai aberta e não gasta consulta."""
+    if not m.get("suficiente"):
+        return m
+    try:
+        u = _mentor_uso(q.email)
+    except Exception as e:
+        banco.registrar_erro("api.mentor_uso", e)
+        u = {"n": 0, "ab": []}
+    if pid in u["ab"]:
+        return m
+    c = TC.config()["mentor"]
+    return {"bloqueado": True, "pid": pid, "notas": m.get("notas"), "gratis": max(0, int(c["gratis_dia"]) - u["n"]), "preco": int(c["preco"])}
+
+
+class ConsultaMentor(BaseModel):
+    pagar: bool = False                     # a pessoa viu o preço e confirmou
+
+
+@app.post("/mentor/{pid}")
+def mentor_consultar(pid: str, c: ConsultaMentor, q: Quem = Depends(quem)) -> dict:
+    """Consulta ao Mentor sobre uma partida: as primeiras do dia são grátis, depois cada uma custa TickerCoins (só com `pagar`)
+    ou um vídeo premiado (quem libera é o aviso do Google, em `/anuncio/admob`).
+    A mesma partida abre quantas vezes a pessoa quiser, sem gastar outra."""
+    try:                                                   # lê a análise ANTES de cobrar
+        _d, p, _c = _ler_solo(q, pid)
+        res = (p.get("resultados") or {}).get(TB._chave(1, q.email)) if p.get("fase") == "fim" else None
+    except HTTPException:
+        res = (_sala(OL.ler, pid, q.email, _agora()).get("v") or {}).get("resultado")
+    _mentor_fim(q, pid, res)
+    m = _MENTOR_CACHE.get((q.email, pid))
+    if not m:
+        raise HTTPException(404, "O Mentor não tem uma análise desta partida.")
+    cfg = TC.config()["mentor"]
+    with _MENTOR_TRAVA:
+        u = _mentor_uso(q.email)
+        if m.get("suficiente") and pid not in u["ab"]:
+            if u["n"] < int(cfg["gratis_dia"]):
+                u["n"] += 1
+            else:
+                cid, preco = q.conta.get("id"), int(cfg["preco"])
+                if not c.pagar:
+                    return {"precisa_pagar": True, "preco": preco, "saldo": TC.saldo(cid), "gratis_dia": int(cfg["gratis_dia"]), "anuncio": _anuncio(q)}
+                try:
+                    TC.debitar(cid, preco, "mentor", "Consulta ao Mentor", f"mentor:{cid}:{pid}", pid)
+                except TC.ErroTC as e:
+                    _erro(e, 409)
+            u["ab"] = (u["ab"] + [pid])[-200:]
+            banco.sis_estado_gravar(q.email, CHAVE_MENTOR, u)
+    return {"mentor": m, "gratis": max(0, int(cfg["gratis_dia"]) - u["n"])}
+
+
+def _sem_mentor(res: dict | None) -> dict | None:
+    """O resultado da partida sem a análise do Mentor (ela só sai por `_mentor_fim`)."""
+    return {k: v for k, v in res.items() if k != "mentor"} if isinstance(res, dict) else res
 
 
 def _pagar_xp(q: Quem, pid: str, info: dict) -> dict:
@@ -1988,7 +2101,7 @@ def _estado_solo(q: Quem, pid: str, d: dict, p: dict, cen: dict, marca: tuple | 
     out = {"id": pid, "fase": p["fase"], "tela": args}
     if fim:
         res = (p.get("resultados") or {}).get(TB._chave(1, q.email))
-        out["fim"] = {"resultado": res, "revelado": TB.revelacao(p, cen), "final": TB.resumo_final(p, q.email), "xp": d.get("xp_pago"), "adversario": TB.leitura_adversario(p, q.email), "mentor": _mentor_fim(q, pid, res)}
+        out["fim"] = {"resultado": _sem_mentor(res), "revelado": TB.revelacao(p, cen), "final": TB.resumo_final(p, q.email), "xp": d.get("xp_pago"), "adversario": TB.leitura_adversario(p, q.email), "mentor": _mentor_fim(q, pid, res, livre=bool(p.get("tutorial")))}
     return _com_etag(out)
 
 
@@ -2489,7 +2602,7 @@ def _sala_resposta(pid: str, q: Quem, dados: dict | None = None) -> dict:
         out["fim"] = {"xp": _pagar_xp(q, pid, (v["final"] or {}).get("xp") or {}), "placar": (v["final"] or {}).get("placar"),
                       "trofeus": _trof_ultimo(q, pid),
                       # o que a tela de resultado do app lê (o mesmo da partida solo). Sem isto ela mostrava "ativo —", lucro "—", 0,0 pts e sempre "EMPATE TÉCNICO"
-                      "resultado": v.get("resultado"), "revelado": v.get("revelado"), "final": v.get("final"), "adversario": b.get("adversario"),
+                      "resultado": _sem_mentor(v.get("resultado")), "revelado": v.get("revelado"), "final": v.get("final"), "adversario": b.get("adversario"),
                       "mentor": _mentor_fim(q, pid, v.get("resultado"))}
     return _com_etag(out)
 

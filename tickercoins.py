@@ -82,7 +82,8 @@ CFG_PADRAO = {
         "desafio": {"rotulo": "Concluir um desafio educativo", "valor": 8, "ativo": True},
     },
     "limite_diario_ganhos": 40,                 # teto de TC por dia vindos de atividades (anúncios têm limite próprio)
-    "anuncios": {"ativo": False, "valor": 3, "limite_dia": 5, "intervalo_min": 10},
+    "anuncios": {"ativo": True, "valor": 3, "limite_dia": 5, "intervalo_min": 10},   # só funciona com o bloco do AdMob (anuncio_admob.BLOCO)
+    "mentor": {"gratis_dia": 5, "preco": 3},    # análises grátis por dia; depois, preço em TC de cada uma (provisório: o balanceamento vem no fim)
     "bau_diario": {"ativo": True, "premios": {"comum": {"valor": 3, "peso": 65}, "raro": {"valor": 6, "peso": 25},
                                               "epico": {"valor": 12, "peso": 9}, "lendario": {"valor": 25, "peso": 1}}},
     "bau_marco": {"ativo": True, "premios": {"comum": 4, "raro": 8, "epico": 15, "lendario": 40}},
@@ -146,6 +147,9 @@ def _validar_config(cfg: dict) -> None:
     a = cfg["anuncios"]
     if not (0 <= int(a["valor"]) <= 1000 and 0 <= int(a["limite_dia"]) <= 100 and 0 <= int(a["intervalo_min"]) <= 1440):
         raise ErroTC("Valores de anúncio inválidos.")
+    m = cfg["mentor"]
+    if not (0 <= int(m["gratis_dia"]) <= 100 and 1 <= int(m["preco"]) <= 1000):
+        raise ErroTC("Valores do Mentor inválidos.")
     b = cfg["bau_diario"]
     for r, o in b["premios"].items():
         if r not in ("comum", "raro", "epico", "lendario") or not (isinstance(o.get("valor"), int) and 0 <= o["valor"] <= 1000
@@ -544,7 +548,8 @@ class ProvedorAnuncio:
         return False
 
     def verificar(self, payload: dict) -> dict | None:
-        """Valida a notificação do provedor (assinatura/SSV). Devolve {"tx": id_único_da_transação, "conta_id": quem assistiu}
+        """Valida a notificação do provedor (assinatura/SSV). Devolve {"tx": id_único_da_transação, "conta_id": quem assistiu,
+        "para": o que o vídeo libera (vazio = TC)}
         se for autêntica e a visualização foi concluída; None se for inválida. NUNCA devolve valor: o valor vem da configuração."""
         return None
 
@@ -564,6 +569,43 @@ def anuncios_status() -> dict:
     if not a.get("ativo"):
         return {"disponivel": False, "motivo": "Anúncios recompensados desativados no momento."}
     return {"disponivel": True, "motivo": ""}
+
+
+def anuncio_conta(conta_id: str, agora: datetime | None = None) -> dict:
+    """O que a Loja mostra: {"disponivel", "valor", "limite", "vistos", "espera_s"} (espera_s = quanto falta para o próximo vídeo)."""
+    a = config()["anuncios"]
+    out = {"disponivel": anuncios_status()["disponivel"], "valor": int(a["valor"]), "limite": int(a["limite_dia"]), "vistos": 0, "espera_s": 0}
+    if not out["disponivel"] or not conta_id:
+        return out
+    agora = _agora(agora)
+    rows = banco._selecionar("tc_livro", {"conta_id": conta_id, "criado_em": ("gte", _iso(inicio_do_dia(agora))), "origem": ("comeca", "anuncio")},
+                             ["criado_em"], limite=500)
+    out["vistos"] = len(rows)
+    ult = max((_de_iso(r["criado_em"]) for r in rows), default=None)
+    if ult:
+        out["espera_s"] = max(0, int(int(a["intervalo_min"]) * 60 - (agora - ult).total_seconds()))
+    return out
+
+
+def creditar_anuncio(provedor: str, payload: dict, agora: datetime | None = None) -> dict | None:
+    """Notificação do provedor. None = inválida (não é dele); {"creditado": bool} nos demais casos. Vídeo com `para` não paga TC: devolve também
+    {"para", "email"} para quem chamou entregar (ex.: a consulta ao Mentor). Cada visualização paga uma vez só
+    (chave = transação) e até o limite do dia. O intervalo entre vídeos vale para OFERECER o vídeo: quem já assistiu recebe o prometido."""
+    p = PROVEDORES.get(provedor)
+    v = p.verificar(payload) if p else None
+    if not v:
+        return None
+    cid = v["conta_id"]
+    conta = banco._selecionar("contas", {"id": cid}, ["email"], limite=1) if cid else None
+    if not conta:
+        return {"creditado": False}
+    if v.get("para"):
+        return {"creditado": False, "para": v["para"], "email": conta[0]["email"]}
+    a = anuncio_conta(cid, agora)
+    if not a["disponivel"] or a["valor"] <= 0 or a["vistos"] >= a["limite"]:
+        return {"creditado": False}
+    linha = creditar(cid, a["valor"], f"anuncio:{provedor}", "Vídeo premiado", f"anuncio:{provedor}:{v['tx']}", v["tx"], agora=agora)
+    return {"creditado": not linha.get("duplicado")}
 
 
 # ------------------------------------------------------------------ catálogo da Loja Ticker (só o que o app realmente entrega)

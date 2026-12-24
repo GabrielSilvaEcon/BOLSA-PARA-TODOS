@@ -892,9 +892,24 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
         ]),
       );
 
-  void _abrirMentor(BuildContext context, Map mentor) {
+  Map? _consultado;              // análise já consultada nesta tela: abre de novo sem perguntar ao servidor
+  bool _consultando = false;
+
+  Future<void> _abrirMentor(BuildContext context, Map mentor) async {
     Som.tocar('toque');
-    abrirMentor(context, mentor, api: widget.api);
+    if (mentor['bloqueado'] != true || _consultado != null) return abrirMentor(context, _consultado ?? mentor, api: widget.api);
+    if (_consultando || widget.api == null) return;
+    _consultando = true;
+    try {
+      final r = await consultarMentor(context, widget.api!, '${mentor['pid']}');
+      if (r == null || !context.mounted) return;
+      _consultado = r.dados;
+      await abrirMentor(context, r.dados, api: widget.api, gratis: r.gratis);
+    } catch (e) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      _consultando = false;
+    }
   }
 
   @override

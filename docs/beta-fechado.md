@@ -74,8 +74,9 @@
 | **Informações pessoais → Nome** (apelido) | Coletado · obrigatório · funcionalidade do app |
 | **Atividade no app → Interações / histórico** (partidas, progresso) | Coletado · funcionalidade do app |
 | **Informações financeiras → Histórico de compras** | Coletado se comprar TickerCoins · o pagamento é processado pelo Mercado Pago |
-| Compartilhado com terceiros para publicidade? | Não |
-| Usa SDK de publicidade ou analytics? | Não (nenhum no código) |
+| **Identificadores do dispositivo** (publicidade) | Coletado e compartilhado com o Google AdMob, só quando a pessoa escolhe assistir a um vídeo premiado · opcional · publicidade |
+| Usa SDK de publicidade ou analytics? | Sim: Google AdMob (vídeo premiado). Analytics: nenhum |
+| O app contém anúncios? (Conteúdo do app → Anúncios) | Sim |
 
 > O IP é usado só na hora do login, contra abuso de senha, e não é guardado como dado de perfil. Revise isso com quem for preencher o formulário.
 

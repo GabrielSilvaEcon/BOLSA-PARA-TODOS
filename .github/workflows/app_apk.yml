@@ -38,6 +38,9 @@ jobs:
           sed -i 's#android:label="[^"]*"#android:label="TickerHunters"#' $M
           # volta do login com o Google: o Android abre o app por este endereço (esquema + host de app/lib/config.dart: linkGoogleApp)
           grep -q 'login-callback' $M || sed -i 's#</activity>#<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="io.supabase.tickerhunters" android:host="login-callback"/></intent-filter>\n        </activity>#' $M
+          # AdMob (vídeo premiado): sem este código no manifesto o app fecha ao abrir. Enquanto não há conta, é o código de exemplo do Google
+          grep -q 'gms.ads.APPLICATION_ID' $M || sed -i "s#</application>#    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$(tr -d '[:space:]' < admob_app_id.txt)\"/>\n    </application>#" $M
+          grep -q 'android:value="ca-app-pub-' $M
           flutter pub get
           dart run flutter_launcher_icons            # ícone do TickerHunters (app/icone/icone.png)
           dart run flutter_native_splash:create      # cor de fundo ao abrir (sem clarão branco antes da tela de abertura)

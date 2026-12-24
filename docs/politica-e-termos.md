@@ -9,7 +9,7 @@
 
 **Controlador:** Gabriel Silva (pessoa física)
 **Contato do encarregado (LGPD):** TickerHunters@gmail.com
-**Última atualização:** 16 de dezembro de 2026
+**Última atualização:** 24 de dezembro de 2026
 
 ### 1. Que dados coletamos
 | Dado | Para quê |
@@ -21,13 +21,14 @@
 | Registros de segurança (ex.: entrada, troca de senha, exclusão) | Proteger sua conta |
 | Dados de pagamento | Processados pelo **Mercado Pago**; nós só recebemos a confirmação, não o cartão |
 
-Não usamos ferramentas de publicidade nem de rastreamento de terceiros no app.
+**Vídeos premiados (opcional):** se você escolher assistir a um vídeo para ganhar TickerCoins, o anúncio é exibido pelo **Google AdMob**. Nesse momento o Google recebe dados do aparelho (como identificador de publicidade, endereço IP e modelo) e um código interno da sua conta, usado só para creditar a recompensa. Não enviamos seu nome nem seu e-mail. Pedimos anúncios **não personalizados**. Quem não assiste aos vídeos não usa essa parte do app.
 
 ### 2. Com quem compartilhamos
 Só com quem precisamos para o app funcionar:
 - **Supabase** (login e banco de dados);
 - **Render** (servidor);
-- **Mercado Pago** (pagamentos).
+- **Mercado Pago** (pagamentos);
+- **Google AdMob** (só quando você escolhe assistir a um vídeo premiado).
 
 Não vendemos seus dados.
 
@@ -60,7 +61,7 @@ Um **jogo educativo de simulação**. Todo dinheiro dentro do jogo (T$, saldo da
 Nada no app (setups, mentor, lições, gráficos, rankings) é recomendação de compra ou venda. Resultados no jogo não garantem resultados no mercado real. Investimentos reais têm riscos.
 
 ### 3. TickerCoins e compras
-- TickerCoins são compradas com dinheiro real e usadas só dentro do jogo.
+- TickerCoins são compradas com dinheiro real ou ganhas em recompensas do jogo, como vídeos premiados (com limite por dia), e usadas só dentro do jogo.
 - Não podem ser convertidas em dinheiro nem transferidas.
 - Reembolso: você pode desistir de uma compra em até 7 dias, se as TickerCoins não tiverem sido usadas (Código de Defesa do Consumidor, art. 49). Peça pelo e-mail TickerHunters@gmail.com. Compras pela Google Play também seguem as regras de reembolso da loja.
 

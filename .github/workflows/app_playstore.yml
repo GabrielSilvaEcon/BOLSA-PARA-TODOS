@@ -39,6 +39,9 @@ jobs:
           grep -q 'android.permission.INTERNET' $M || sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' $M
           sed -i 's#android:label="[^"]*"#android:label="TickerHunters"#' $M
           grep -q 'login-callback' $M || sed -i 's#</activity>#<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="io.supabase.tickerhunters" android:host="login-callback"/></intent-filter>\n        </activity>#' $M
+          # AdMob (vídeo premiado): sem este código no manifesto o app fecha ao abrir. Enquanto não há conta, é o código de exemplo do Google
+          grep -q 'gms.ads.APPLICATION_ID' $M || sed -i "s#</application>#    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$(tr -d '[:space:]' < admob_app_id.txt)\"/>\n    </application>#" $M
+          grep -q 'android:value="ca-app-pub-' $M
           flutter pub get
           dart run flutter_launcher_icons
           dart run flutter_native_splash:create

@@ -737,9 +737,9 @@ def test_por_que_entrou_chega_ao_mentor(cli, monkeypatch):
             assert cli.post(f"/trade/solo/{pid}/motivo", json={"motivo": "chute"}).status_code == 400
             assert cli.post(f"/trade/solo/{pid}/motivo", json={"motivo": "tendencia"}).status_code == 200
         t["agora"] += TB.CORRIDAS["rapida"]["n_replay"] * TB.SEG_POR_CANDLE + 20
-        return cli.get(f"/trade/solo/{pid}").json()["fim"]
-    fim = jogar(True)
-    m = fim["resultado"]["mentor"] if "mentor" in (fim.get("resultado") or {}) else fim["mentor"]
+        cli.get(f"/trade/solo/{pid}")                      # o resultado fecha a partida
+        return pid
+    m = cli.post(f"/mentor/{jogar(True)}", json={}).json()["mentor"]
     assert any(l.get("motivo") == "tendencia" for l in m["leitura"]), m["leitura"]
 
 
