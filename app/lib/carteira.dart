@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'animacoes.dart' show Conta, Entrada;
 import 'api.dart';
 import 'tour.dart';
 import 'historico_carteira.dart';
@@ -185,16 +186,16 @@ class _CarteiraTelaState extends State<CarteiraTela> {
     return [
       _cabecalho(),
       const SizedBox(height: 18),
-      _cartaoPatrimonio(),
+      Entrada(ordem: 0, child: _cartaoPatrimonio()),
       const SizedBox(height: 14),
-      _metricas(),
+      Entrada(ordem: 1, child: _metricas()),
       const SizedBox(height: 12),
       if (!comecou) ...[TourAlvo(id: 'cart_comprar', child: _comecarCartao(tema)), const SizedBox(height: 12)],
-      _caixaInvestido(),
+      Entrada(ordem: 2, child: _caixaInvestido()),
       const SizedBox(height: 14),
-      _posicoes(),
+      Entrada(ordem: 3, child: _posicoes()),
       const SizedBox(height: 14),
-      _suaPosicao(),
+      Entrada(ordem: 4, child: _suaPosicao()),
       const SizedBox(height: 14),
       _acoes(),
     ];
@@ -307,7 +308,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('PATRIMÔNIO', style: TextStyle(fontFamily: 'Baloo2', fontSize: 14, fontWeight: FontWeight.w800, height: 1.25, color: _ouroTom)),
             const SizedBox(height: 4),
-            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(_moeda(pat), key: const Key('cart_pat_valor'), style: const TextStyle(fontSize: 35, fontFamily: 'Baloo2', fontWeight: FontWeight.w900, height: 1.25, color: _branco))),
+            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: _dinheiro(pat, const Key('cart_pat_valor'), const TextStyle(fontSize: 35, fontFamily: 'Baloo2', fontWeight: FontWeight.w900, height: 1.25, color: _branco))),
             const SizedBox(height: 6),
             if (varDia != null)
               Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
@@ -332,13 +333,16 @@ class _CarteiraTelaState extends State<CarteiraTela> {
               child: const Text('30 dias', style: TextStyle(fontSize: 11, color: _lila)),
             ),
             const SizedBox(height: 6),
-            SizedBox(height: 70, width: double.infinity, child: CustomPaint(painter: _Linha(ult, cor == _lila ? _verde : cor))),
+            SizedBox(height: 70, width: double.infinity, child: Conta(1, tempo: const Duration(milliseconds: 1400), builder: (t) => CustomPaint(painter: _Linha(ult, cor == _lila ? _verde : cor, t)))),
           ]),
         ),
       ]),
       ),
     ]);
   }
+
+  /// Valor contando até chegar no saldo de verdade.
+  Widget _dinheiro(Object? v, Key chave, TextStyle estilo) => v is num ? Conta(v, builder: (x) => Text(_moeda(x), key: chave, style: estilo)) : Text(_moeda(v), key: chave, style: estilo);
 
   // ---- 4 métricas: hoje, semana, total, queda máxima
   Widget _metricas() {
@@ -393,7 +397,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(rotulo, style: const TextStyle(fontSize: 12, color: _lila)),
-                FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(_moeda(v), key: Key(chave), style: const TextStyle(fontSize: 17, fontFamily: 'Baloo2', fontWeight: FontWeight.w900, height: 1.25, color: _branco))),
+                FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: _dinheiro(v, Key(chave), const TextStyle(fontSize: 17, fontFamily: 'Baloo2', fontWeight: FontWeight.w900, height: 1.25, color: _branco))),
               ]),
             ),
           ]),
@@ -411,11 +415,18 @@ class _CarteiraTelaState extends State<CarteiraTela> {
           borderRadius: BorderRadius.circular(99),
           child: SizedBox(
             height: 10,
-            child: Row(children: [
-              Expanded(flex: (fCaixa * 1000).round(), child: Container(color: _ouroTom)),
-              if (fCaixa > 0 && fCaixa < 1) const SizedBox(width: 2),
-              Expanded(flex: ((1 - fCaixa) * 1000).round(), child: Container(color: const Color(0xFF3FA2FF))),
-            ]),
+            child: Conta(
+              1,
+              builder: (t) => FractionallySizedBox(
+                alignment: Alignment.centerLeft,
+                widthFactor: t,
+                child: Row(children: [
+                  Expanded(flex: (fCaixa * 1000).round(), child: Container(color: _ouroTom)),
+                  if (fCaixa > 0 && fCaixa < 1) const SizedBox(width: 2),
+                  Expanded(flex: ((1 - fCaixa) * 1000).round(), child: Container(color: const Color(0xFF3FA2FF))),
+                ]),
+              ),
+            ),
           ),
         ),
       ]),
@@ -670,25 +681,28 @@ class Faisca extends CustomPainter {
 
 /// Linha do gráfico de patrimônio (últimos 30 dias), com área preenchida e o ponto final.
 class _Linha extends CustomPainter {
-  _Linha(this.v, this.cor);
+  _Linha(this.v, this.cor, this.t);
+
+  /// Quanto da linha já foi desenhado (0 a 1).
+  final double t;
   final List<double> v;
   final Color cor;
 
   @override
-  void paint(Canvas c, Size t) {
+  void paint(Canvas c, Size s) {
     if (v.length < 2) return;
     final mn = v.reduce(math.min), mx = v.reduce(math.max);
     final fa = (mx - mn).abs() < 1e-9 ? 1.0 : mx - mn;
-    Offset pt(int i) => Offset(t.width * i / (v.length - 1), t.height - 6 - (t.height - 12) * (v[i] - mn) / fa);
+    Offset pt(int i) => Offset(s.width * i / (v.length - 1), s.height - 6 - (s.height - 12) * (v[i] - mn) / fa);
     final eixo = Paint()..color = const Color(0xFF3F5C94)..strokeWidth = 1;
     final grade = Paint()..color = const Color(0x553F5C94)..strokeWidth = 1;
     for (var i = 1; i <= 10; i++) {
-      c.drawLine(Offset(t.width * i / 10, 0), Offset(t.width * i / 10, t.height), grade);
+      c.drawLine(Offset(s.width * i / 10, 0), Offset(s.width * i / 10, s.height), grade);
     }
-    c.drawLine(Offset.zero, Offset(0, t.height), eixo);
-    c.drawLine(Offset(0, t.height), Offset(t.width, t.height), eixo);
+    c.drawLine(Offset.zero, Offset(0, s.height), eixo);
+    c.drawLine(Offset(0, s.height), Offset(s.width, s.height), eixo);
     // curva suave que passa por todos os pontos sem inventar pico: a inclinação zera onde a série vira
-    final n = v.length, dx = t.width / (n - 1);
+    final n = v.length, dx = s.width / (n - 1);
     final d = [for (var i = 0; i < n - 1; i++) (pt(i + 1).dy - pt(i).dy) / dx];
     double m(int i) {
       if (i == 0) return d.first;
@@ -701,12 +715,17 @@ class _Linha extends CustomPainter {
       final a = pt(i), b = pt(i + 1);
       linha.cubicTo(a.dx + dx / 3, a.dy + m(i) * dx / 3, b.dx - dx / 3, b.dy - m(i + 1) * dx / 3, b.dx, b.dy);
     }
-    final area = Path.from(linha)..lineTo(t.width, t.height)..lineTo(0, t.height)..close();
-    c.drawPath(area, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [cor.withValues(alpha: 0.35), cor.withValues(alpha: 0)]).createShader(Offset.zero & t));
-    c.drawPath(linha, Paint()..color = cor..style = PaintingStyle.stroke..strokeWidth = 2.4..strokeJoin = StrokeJoin.round);
-    c.drawCircle(pt(v.length - 1), 3.5, Paint()..color = cor);
+    final area = Path.from(linha)..lineTo(s.width, s.height)..lineTo(0, s.height)..close();
+    // a linha corre até [t], com o ponto na ponta e a área aparecendo atrás dela
+    final m1 = linha.computeMetrics().first, ponta = m1.getTangentForOffset(m1.length * t)!.position;
+    c.save();
+    c.clipRect(Rect.fromLTRB(0, 0, ponta.dx, s.height));
+    c.drawPath(area, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [cor.withValues(alpha: 0.35), cor.withValues(alpha: 0)]).createShader(Offset.zero & s));
+    c.restore();
+    c.drawPath(m1.extractPath(0, m1.length * t), Paint()..color = cor..style = PaintingStyle.stroke..strokeWidth = 2.4..strokeJoin = StrokeJoin.round);
+    c.drawCircle(ponta, 3.5, Paint()..color = cor);
   }
 
   @override
-  bool shouldRepaint(_Linha o) => o.v != v || o.cor != cor;
+  bool shouldRepaint(_Linha o) => o.t != t || o.v != v || o.cor != cor;
 }

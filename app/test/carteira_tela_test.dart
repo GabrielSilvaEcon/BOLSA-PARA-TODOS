@@ -24,6 +24,7 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(MaterialApp(home: Scaffold(body: CarteiraTela(api: _Api(), cabecalho: true))));
     await t.pump(const Duration(milliseconds: 300));
+    await t.pump(const Duration(seconds: 2)); // os valores contam até o saldo
     expect(find.byKey(const Key('cart_titulo')), findsOneWidget);
     expect(find.text('T\$ 12.480,00', findRichText: true), findsOneWidget);
     expect(find.text('T\$ 11.240,50'), findsOneWidget);

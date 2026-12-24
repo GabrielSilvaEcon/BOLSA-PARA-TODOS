@@ -2,10 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import 'animacoes.dart' show Pressionavel;
+import 'animacoes.dart' show Flutua, Pressionavel, Respira;
 import 'api.dart';
 import 'cofres.dart' show abrirCofre, arteCofre;
-import 'efeitos_home.dart' show Efeitos;
+import 'efeitos_home.dart' show Bolhas, Efeitos, LuzNaArte;
 import 'mesa_pecas.dart' show Confere, letraMesa;
 import 'navegacao.dart' show abrirAba, saldoMudou;
 import 'pecas_ouro.dart' show barlow, escalaArte;
@@ -126,7 +126,9 @@ class LigaTela extends StatefulWidget {
   State<LigaTela> createState() => _LigaTelaState();
 }
 
-class _LigaTelaState extends State<LigaTela> {
+class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin {
+  /// O relógio do mar: ondas, bolhas, a luz correndo no trilho e o brilho dos prêmios prontos.
+  late final _mar = AnimationController(vsync: this, duration: const Duration(seconds: 9));
   ScrollController? _rol;
   late Map? _caminho = widget.t['caminho'] as Map?;
   int? _ocupado; // marco sendo resgatado
@@ -146,7 +148,18 @@ class _LigaTelaState extends State<LigaTela> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!Efeitos.ligados(context)) {
+      _mar.stop();
+    } else if (!_mar.isAnimating) {
+      _mar.repeat();
+    }
+  }
+
+  @override
   void dispose() {
+    _mar.dispose();
     _rol?.dispose();
     super.dispose();
   }
@@ -225,9 +238,10 @@ class _LigaTelaState extends State<LigaTela> {
                       return Stack(clipBehavior: Clip.none, children: [
                         for (final l in perL) _mundo(l, mapa, u, alto),
                         for (final l in perL)
-                          if (l > 0) Positioned(left: 0, right: 0, top: alto - (mapa.portais[l]! + 205) * u, height: 535 * u, child: IgnorePointer(child: Image.asset('${_pasta}onda.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium))),
+                          if (l > 0) Positioned(left: 0, right: 0, top: alto - (mapa.portais[l]! + 205) * u, height: 535 * u, child: IgnorePointer(child: _onda(u))),
                         for (final l in perL) _bordas(l, mapa, u, alto),
                         Positioned.fill(child: CustomPaint(painter: _Trilho(u, x0, mapa.ys.first + 200, nos.last.portal ? _Mapa.topoArena(nos.last.liga, mapa.ys.last) : mapa.ys.last, mapa.voce, baixo, cima))),
+                        if (Efeitos.ligados(context)) Positioned.fill(child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _LuzTrilho(_mar, u, x0, mapa.ys.first + 200, mapa.voce - 90, baixo, cima))))),
                         for (final n in nos)
                           if (n.portal && perto(mapa.ys[n.i] - 200, mapa.ys[n.i] + 900)) ..._portal(n, u, x0, alto, mapa.ys[n.i]),
                         for (final n in nos)
@@ -239,6 +253,7 @@ class _LigaTelaState extends State<LigaTela> {
                 ),
               ),
             ),
+            if (Efeitos.ligados(context)) Positioned(left: 0, right: 0, top: 0, height: altura, child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: Bolhas(_mar, quantas: 18))))),
             Positioned(left: 0, right: 0, top: 0, height: 250 * u + desce, child: _topo(u, x0, desce)),
             Positioned(left: 0, right: 0, bottom: 0, height: altRodape, child: DecoratedBox(decoration: BoxDecoration(color: _rodape, border: Border(top: BorderSide(color: const Color(0xFFCF9E50), width: 7 * u))))),
             Positioned(left: x0 + 336 * u, bottom: margem.bottom + 38 * u, width: 777 * u, height: 173 * u, child: _botaoJogar(u)),
@@ -268,6 +283,20 @@ class _LigaTelaState extends State<LigaTela> {
       child: Image.asset('${_pasta}mundo_${liga.id}.webp', fit: BoxFit.cover, alignment: Alignment.bottomCenter, gaplessPlayback: true, filterQuality: FilterQuality.medium),
     );
   }
+
+  /// A onda entre dois mundos, balançando (um pouco mais larga que a tela, para a ponta nunca aparecer).
+  Widget _onda(double u) => ClipRect(
+        clipper: const _SoLados(),
+        child: AnimatedBuilder(
+          animation: _mar,
+          child: Image.asset('${_pasta}onda.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium),
+          builder: (_, f) => Transform(
+            alignment: Alignment.center,
+            transform: Matrix4.translationValues(22 * u * math.sin(_mar.value * 4 * math.pi), 9 * u * math.sin(_mar.value * 6 * math.pi), 0)..scaleByDouble(1.04, 1, 1, 1),
+            child: f,
+          ),
+        ),
+      );
 
   Widget _bordas(int l, _Mapa m, double u, double alto) {
     final de = math.max(m.comeco(l), 0.0), ate = m.portais.containsKey(l + 1) ? m.comeco(l + 1) : alto / u;
@@ -348,12 +377,13 @@ class _LigaTelaState extends State<LigaTela> {
           aoTocar: widget.aoJogar,
           child: Stack(key: const Key('liga_jogar'), alignment: Alignment.center, children: [
             Positioned.fill(child: Image.asset('${_pasta}jogar.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+            if (widget.aoJogar != null) Positioned.fill(child: LuzNaArte('${_pasta}jogar.webp', t: _mar, vezes: 3)),
             Text('JOGAR E SUBIR', style: barlow(76 * u, forte: true, cor: _marrom)),
           ]),
         ),
       );
 
-  Widget _resgate(_No n, double u) => _Pulso(
+  Widget _resgate(_No n, double u) => Respira(
         child: Pressionavel(
           aoTocar: () => _resgatar(n),
           child: Stack(key: Key('liga_resgatar_${n.m}'), alignment: Alignment.center, children: [
@@ -375,6 +405,7 @@ class _LigaTelaState extends State<LigaTela> {
     final texto = switch (tipo) { 'ts' => 'T\$ ${milharLiga(pr!['valor'] as num)}', 'fragmentos' => 'x${pr!['valor']}', _ => null };
     return [
       if (n.pode) em(cx, 0, 440, 400, const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(colors: [Color(0xE6FFE08A), Color(0x66FFC93C), Color(0x00FFC93C)], stops: [.35, .62, 1]))))),
+      if (n.pode) em(cx, 0, 520, 520, IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _RaiosPremio(_mar))))),
       em(cx + (esq ? 14 : -14), 0, 284, 226, CustomPaint(painter: _CartaoPremio(u, esq, n.pode))),
       if (arte != null)
         em(
@@ -498,8 +529,8 @@ class _LigaTelaState extends State<LigaTela> {
       width: 460 * u,
       height: 220 * u,
       child: IgnorePointer(
-        child: _Flutua(
-          dist: 6 * u,
+        child: Flutua(
+          altura: 6 * u,
           child: Stack(key: const Key('liga_voce'), clipBehavior: Clip.none, children: [
             Positioned(
               left: 150 * u,
@@ -850,56 +881,54 @@ class _ConfereVerde extends StatelessWidget {
       ]);
 }
 
-/// Pulso do botão de resgatar (parado com os efeitos reduzidos).
-class _Pulso extends StatefulWidget {
-  const _Pulso({required this.child});
-  final Widget child;
+/// Corta só o que passa dos lados (em cima e embaixo a onda pode subir e descer).
+class _SoLados extends CustomClipper<Rect> {
+  const _SoLados();
   @override
-  State<_Pulso> createState() => _PulsoState();
+  Rect getClip(Size s) => Rect.fromLTRB(0, -s.height, s.width, s.height * 2);
+  @override
+  bool shouldReclip(_SoLados o) => false;
 }
 
-class _PulsoState extends State<_Pulso> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+/// Pulsos de luz subindo pela parte acesa do trilho, até o rosto do jogador.
+class _LuzTrilho extends CustomPainter {
+  _LuzTrilho(this.t, this.u, this.x0, this.pe, this.ate, this.baixo, this.cima) : super(repaint: t);
+  final Animation<double> t;
+  final double u, x0, pe, ate, baixo, cima;
+  static const _entre = 760.0, _rabo = 300.0;
   @override
-  void initState() {
-    super.initState();
-    if (!Efeitos.reduzidos.value) _c.repeat(reverse: true);
+  void paint(Canvas c, Size s) {
+    final x = x0 + _meio * u, anda = (t.value * 5 % 1.0) * _entre;
+    for (var ponta = pe + (((math.max(pe, baixo) - pe) / _entre).floor() - 1) * _entre + anda; ponta - _rabo < math.min(ate, cima); ponta += _entre) {
+      final de = math.max(ponta - _rabo, pe), fim = math.min(ponta, ate);
+      if (fim <= de || fim < baixo) continue;
+      final a = Rect.fromLTRB(x - 20 * u, s.height - ponta * u, x + 20 * u, s.height - (ponta - _rabo) * u);
+      c.drawRect(Rect.fromLTRB(a.left, s.height - fim * u, a.right, s.height - de * u), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00FFFFFF), Color(0xF2FFFFFF), Color(0x73FFFBE0), Color(0x00FFF3B8)], stops: [0, .22, .5, 1]).createShader(a));
+    }
   }
 
   @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => ScaleTransition(scale: Tween(begin: 1.0, end: 1.06).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)), child: widget.child);
+  bool shouldRepaint(_LuzTrilho o) => o.u != u || o.x0 != x0 || o.pe != pe || o.ate != ate || o.baixo != baixo || o.cima != cima;
 }
 
-class _Flutua extends StatefulWidget {
-  const _Flutua({required this.child, required this.dist});
-  final Widget child;
-  final double dist;
+/// Raios dourados girando atrás do prêmio que está esperando.
+class _RaiosPremio extends CustomPainter {
+  _RaiosPremio(this.t) : super(repaint: t);
+  final Animation<double> t;
   @override
-  State<_Flutua> createState() => _FlutuaState();
-}
-
-class _FlutuaState extends State<_Flutua> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1300));
-  @override
-  void initState() {
-    super.initState();
-    if (!Efeitos.reduzidos.value) _c.repeat(reverse: true);
+  void paint(Canvas c, Size s) {
+    final r = s.shortestSide / 2;
+    c.translate(s.width / 2, s.height / 2);
+    c.rotate(t.value * 2 * math.pi);
+    final p = Paint()..shader = const RadialGradient(colors: [Color(0xB3FFF0B0), Color(0x59FFD55A), Color(0x00FFD55A)], stops: [.3, .65, 1]).createShader(Rect.fromCircle(center: Offset.zero, radius: r));
+    for (var i = 0; i < 12; i++) {
+      final g = i * math.pi / 6, l = i.isEven ? .11 : .06, a = i.isEven ? r : r * .82;
+      c.drawPath(Path()..addPolygon([Offset.zero, Offset(math.cos(g - l) * a, math.sin(g - l) * a), Offset(math.cos(g + l) * a, math.sin(g + l) * a)], true), p);
+    }
   }
 
   @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(animation: _c, builder: (_, f) => Transform.translate(offset: Offset(0, -widget.dist * Curves.easeInOut.transform(_c.value)), child: f), child: widget.child);
+  bool shouldRepaint(_RaiosPremio o) => o.t != t;
 }
 
 /// As últimas partidas online e quanto cada uma mexeu nos troféus (toque na barra de cima).

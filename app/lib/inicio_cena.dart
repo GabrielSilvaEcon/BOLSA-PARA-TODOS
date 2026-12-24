@@ -2,13 +2,13 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import 'animacoes.dart' show Pressionavel;
+import 'animacoes.dart' show Conta, Pressionavel, Salta;
 import 'api.dart';
 import 'cabecalho.dart' show SaldoAnimado, inteiroHud;
 import 'cla/cla_arte.dart' show BrasaoClan;
 import 'cofres.dart' show FilaCofres;
 import 'ds.dart' show dsAlturaMenu;
-import 'efeitos_home.dart' show Efeitos;
+import 'efeitos_home.dart' show Bolhas, Efeitos, LuzNaArte;
 import 'pecas_ouro.dart';
 import 'personagem/editor_pecas.dart' show FundoPalco;
 import 'personagem/cenario.dart';
@@ -80,7 +80,8 @@ class CenaInicio extends StatelessWidget {
               height: alt,
               child: Stack(children: [
                 Positioned.fill(child: CustomPaint(painter: _Fundo(u, Offset(cx, yArena + hArena * .5)))),
-                Positioned(left: x0, top: yArena - 104 * u, width: 1449 * u, height: 100 * u, child: Center(child: SizedBox(width: 690 * u, child: FittedBox(fit: BoxFit.scaleDown, child: _nomeLiga(u))))),
+                if (Efeitos.ligados(context)) Positioned(left: x0, top: yArena - 60 * u, width: 1449 * u, height: hArena + 60 * u, child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: Bolhas(pulso, quantas: 22))))),
+                Positioned(left: x0, top: yArena - 104 * u, width: 1449 * u, height: 100 * u, child: Center(child: SizedBox(width: (missao == null ? 690 : 640) * u, child: FittedBox(fit: BoxFit.scaleDown, child: _nomeLiga(u))))),
                 Positioned(left: cx - lArena / 2, top: yArena, width: lArena, height: hArena, child: _arena(context, u)),
                 Positioned(left: x0 + 370 * u, top: yArena + hArena + 6 * u, width: 710 * u, height: 100 * u, child: _barraLiga(u)),
                 // topo
@@ -95,7 +96,7 @@ class CenaInicio extends StatelessWidget {
                 // laterais
                 for (final (i, (id, nome)) in [('treino', 'Treino'), ('cla', claAberto ? 'Clã' : 'Clã 🔒'), ('conquistas', 'Conquistas')].indexed)
                   Positioned(left: x0 + 40 * u, top: cima(754) + i * passo, width: 218 * u, height: 190 * u, child: _redondo(u, id, nome)),
-                if (missao != null) em(1077, cima(757), 305, 206, _missaoDoDia(u, missao!)),
+                if (missao != null) em(1077, cima(757), 305, 206, _pronta(context, missao!, _missaoDoDia(u, missao!))),
                 // embaixo
                 em(194, baixo(1680) - sobe, 1062, 342, FilaCofres(api: api, u: u)),
                 em(60, baixo(2072), 1330, 252, _acao(u)),
@@ -113,7 +114,7 @@ class CenaInicio extends StatelessWidget {
         right: 4 * u,
         top: 24 * u,
         height: 99 * u,
-        child: CustomPaint(painter: _Capsula(u, cheia), child: filho),
+        child: Conta(cheia, builder: (v) => CustomPaint(painter: _Capsula(u, v), child: filho)),
       );
 
   Widget _xp(double u) {
@@ -148,7 +149,7 @@ class CenaInicio extends StatelessWidget {
       'loja',
       'TickerCoins',
       Stack(children: [
-        _capsula(u, esq: 40, filho: Padding(padding: EdgeInsets.fromLTRB(84 * u, 14 * u, 102 * u, 14 * u), child: FittedBox(fit: BoxFit.scaleDown, child: Text(eu['moedas'] is num ? inteiroHud(eu['moedas']) : '—', style: _numero(54 * u))))),
+        _capsula(u, esq: 40, filho: Padding(padding: EdgeInsets.fromLTRB(84 * u, 14 * u, 102 * u, 14 * u), child: FittedBox(fit: BoxFit.scaleDown, child: eu['moedas'] is num ? Conta(eu['moedas'] as num, doZero: false, builder: (v) => Text(inteiroHud(v.round()), style: _numero(54 * u))) : Text('—', style: _numero(54 * u))))),
         Positioned(left: 2 * u, top: 14 * u, width: 120 * u, height: 120 * u, child: Image.asset('${_pasta}tc.webp', filterQuality: FilterQuality.medium)),
         Positioned(right: 20 * u, top: 37 * u, width: 74 * u, height: 74 * u, child: CustomPaint(painter: _Mais(u))),
       ]),
@@ -241,6 +242,7 @@ class CenaInicio extends StatelessWidget {
         'Ticker Pass',
         Stack(clipBehavior: Clip.none, children: [
           Positioned.fill(child: Image.asset('${_pasta}passe.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+          Positioned.fill(child: LuzNaArte('${_pasta}passe.webp', t: pulso, vezes: 2, atraso: .5)),
           if (no != null && de > 0) ...[
             Positioned(
               left: 178 * u,
@@ -249,10 +251,13 @@ class CenaInicio extends StatelessWidget {
               height: 40 * u,
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: FractionallySizedBox(
-                  widthFactor: (.13 + .87 * no / de).clamp(0.0, 1.0),
-                  heightFactor: 1,
-                  child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(20 * u), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFDE86), Color(0xFFE0A03E)]))),
+                child: Conta(
+                  (.13 + .87 * no / de).clamp(0.0, 1.0),
+                  builder: (v) => FractionallySizedBox(
+                    widthFactor: v,
+                    heightFactor: 1,
+                    child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(20 * u), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFDE86), Color(0xFFE0A03E)]))),
+                  ),
                 ),
               ),
             ),
@@ -287,11 +292,16 @@ class CenaInicio extends StatelessWidget {
           child: Stack(children: [
             textoArte(u, 'MISSÃO DO DIA', 36.8, cy: 40, l: 22, r: 22, al: Alignment.center, forte: true, cor: const Color(0xFFE9BD63)),
             Positioned(left: 22 * u, right: 22 * u, top: 74 * u, height: 58 * u, child: Center(child: Text('${m['nome']}', maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: barlow(('${m['nome']}'.length > 19 ? 26 : 32.7) * u, cor: const Color(0xFFDDE6F0)).copyWith(height: 1.08)))),
-            Positioned(left: 28 * u, right: 26 * u, top: 136 * u, height: 43 * u, child: CustomPaint(painter: _Barra(u, prog / meta, pronta ? const [Color(0xFF6FE39A), Color(0xFF2E9E5B)] : const [Color(0xFFF7CF7C), Color(0xFFC98F3C)]))),
+            Positioned(left: 28 * u, right: 26 * u, top: 136 * u, height: 43 * u, child: Conta(prog / meta, builder: (v) => CustomPaint(painter: _Barra(u, v, pronta ? const [Color(0xFF6FE39A), Color(0xFF2E9E5B)] : const [Color(0xFFF7CF7C), Color(0xFFC98F3C)])))),
             textoArte(u, pronta ? 'RESGATAR' : '${prog.toInt()}/${meta.toInt()}', pronta ? 28 : 31.7, cy: 158, l: 30, r: 28, al: Alignment.center, forte: true, sombra: _contorno(u, 3)),
           ]),
         ));
   }
+
+  /// Missão terminada: o cartão respira até o jogador resgatar.
+  Widget _pronta(BuildContext context, Map m, Widget f) => ((m['progresso'] as num?) ?? 0) < ((m['meta'] as num?) ?? 1) || !Efeitos.ligados(context)
+      ? f
+      : AnimatedBuilder(animation: pulso, child: f, builder: (_, f) => Transform.scale(scale: 1.025 + .025 * sin(pulso.value * 12 * pi), child: f));
 
   // ---- a liga
   Widget _nomeLiga(double u) => Stack(children: [
@@ -319,7 +329,7 @@ class CenaInicio extends StatelessWidget {
     final prox = _div['prox'] as Map?;
     return IgnorePointer(
       child: Stack(clipBehavior: Clip.none, children: [
-        Positioned(left: 40 * u, right: 0, top: 22 * u, height: 62 * u, child: CustomPaint(painter: _Barra(u, ((_div['pct'] as num?) ?? 0).toDouble(), const [Color(0xFFFFD98C), Color(0xFFD08F3E)], fio: 5))),
+        Positioned(left: 40 * u, right: 0, top: 22 * u, height: 62 * u, child: Conta((_div['pct'] as num?) ?? 0, tempo: const Duration(milliseconds: 1300), builder: (v) => CustomPaint(painter: _Barra(u, v, const [Color(0xFFFFD98C), Color(0xFFD08F3E)], fio: 5)))),
         textoArte(u, prox == null ? inteiroHud(_trofeus) : '${inteiroHud(_trofeus)}/${inteiroHud((prox['min'] as num?) ?? 0)}', 39, cy: 53, l: 110, r: 20, al: Alignment.center, forte: true, sombra: _contorno(u, 4), key: const Key('home_liga_barra')),
         Positioned(left: -14 * u, top: -22 * u, width: 150 * u, height: 150 * u, child: Image.asset('assets/liga/escudo_${_div['id'] ?? 'bronze'}.webp', filterQuality: FilterQuality.medium)),
       ]),
@@ -336,6 +346,7 @@ class CenaInicio extends StatelessWidget {
         'Batalhar',
         Stack(children: [
           Positioned.fill(child: Image.asset('${_pasta}batalhar.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+          Positioned.fill(child: LuzNaArte('${_pasta}batalhar.webp', t: pulso, vezes: 3)),
           Positioned(
             left: 130 * u,
             top: 122 * u,
@@ -396,14 +407,14 @@ class SeloAviso extends StatelessWidget {
   final int n;
   final double u;
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => Salta(child: Container(
         height: 57 * u,
         constraints: BoxConstraints(minWidth: 57 * u),
         padding: EdgeInsets.symmetric(horizontal: 12 * u),
         alignment: Alignment.center,
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(29 * u), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF04B49), Color(0xFFD93434)]), boxShadow: [BoxShadow(color: const Color(0x80050B16), blurRadius: 8 * u, offset: Offset(0, 4 * u))]),
         child: Text(n > 99 ? '99+' : '$n', style: barlow(38 * u, forte: true).copyWith(height: 1)),
-      );
+      ));
 }
 
 /// Fundo do mar: azul-noite com a luz descendo sobre a arena. De propósito calmo, para a arena saltar na frente.

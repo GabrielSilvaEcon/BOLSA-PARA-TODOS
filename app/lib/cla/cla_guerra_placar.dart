@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../animacoes.dart' show Conta, Entrada;
 import '../api.dart';
 import '../perfil_jogador.dart' show FotoPerfil;
 import '../perfil_pecas.dart' show TextoOuro, rubik;
@@ -26,7 +27,7 @@ class PlacarGuerra extends StatelessWidget {
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       titulo('PLACAR DOS CLÃS'),
       if (rk.isEmpty) PainelGuerra(u: u, alt: 117 * u, child: Center(child: Text(d.aoVivo ? 'Ninguém operou ainda. Seja o primeiro!' : 'Nenhum clã jogou esta guerra.', key: const Key('gv_ranking_vazio'), style: rubik(33 * u, cor: apagadoGuerra)))),
-      for (final c in rk) Padding(padding: EdgeInsets.only(bottom: 16 * u), child: _linhaCla(c, minimo, u)),
+      for (final (i, c) in rk.indexed) Entrada(key: ValueKey('gv_entra_${c['clan_id']}'), ordem: i, child: Padding(padding: EdgeInsets.only(bottom: 16 * u), child: _linhaCla(c, minimo, u))),
       if (meus.isNotEmpty) ...[
         titulo('MEU CLÃ NA GUERRA'),
         PainelGuerra(
@@ -73,7 +74,7 @@ class PlacarGuerra extends StatelessWidget {
           ]),
         ),
         SizedBox(width: 16 * u),
-        Text(pctGuerra(nota), style: rubik(44 * u, p: FontWeight.w600, cor: corGuerra(nota))),
+        nota == null ? Text(pctGuerra(nota), style: rubik(44 * u, p: FontWeight.w600, cor: corGuerra(nota))) : Conta(nota, builder: (v) => Text(pctGuerra(v), style: rubik(44 * u, p: FontWeight.w600, cor: corGuerra(nota)))),
       ]),
     );
   }

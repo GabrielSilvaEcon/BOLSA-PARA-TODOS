@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'animacoes.dart' show Flutua, Respira;
 import 'anuncio.dart';
 import 'api.dart';
 import 'pecas_ouro.dart';
@@ -121,7 +122,7 @@ class _CartaoAnuncioState extends State<CartaoAnuncio> {
             child: Padding(
               padding: EdgeInsets.fromLTRB(44 * u, 40 * u, 44 * u, 40 * u),
               child: Row(children: [
-                Image.asset('assets/inicio/tc.webp', width: 210 * u, filterQuality: FilterQuality.medium),
+                Flutua(altura: 10 * u, child: Image.asset('assets/inicio/tc.webp', width: 210 * u, filterQuality: FilterQuality.medium)),
                 SizedBox(width: 36 * u),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -142,7 +143,7 @@ class _CartaoAnuncioState extends State<CartaoAnuncio> {
                   ]),
                 ),
                 SizedBox(width: 20 * u),
-                BotaoOuro(rotulo, key: const Key('anuncio_assistir'), u: u, larg: 400, alt: 140, tam: acabou ? 46 : 56, aoTocar: pode ? _assistir : null),
+                Respira(ate: pode ? 1.05 : 1, child: BotaoOuro(rotulo, key: const Key('anuncio_assistir'), u: u, larg: 400, alt: 140, tam: acabou ? 46 : 56, aoTocar: pode ? _assistir : null)),
               ]),
             ),
           ),

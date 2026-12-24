@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'anuncio.dart';
+import 'animacoes.dart' show Conta, Entrada;
 import 'api.dart';
 import 'aprender.dart' show AreaTela;
 import 'grafico_tela.dart' show rotaTelaCheia;
@@ -125,11 +126,11 @@ class MentorTela extends StatelessWidget {
                       width: 1312 * u,
                       child: Column(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
                         SizedBox(height: 28 * u),
-                        _fala(u),
-                        if (notas.isNotEmpty) ...[SizedBox(height: 54 * u), _notas(notas, u)],
-                        if (at is Map) ...[vao, _cartao(u, 'alerta', '${at['titulo']}', '${at['como']}', alerta: true)],
-                        if (licao.isNotEmpty) ...[vao, _cartao(u, 'lampada', 'LIÇÃO DO MENTOR', licao)],
-                        if (desafio.isNotEmpty) ...[vao, _cartao(u, 'bandeira', 'SEU DESAFIO', desafio, luz: true)],
+                        Entrada(ordem: 0, child: _fala(u)),
+                        if (notas.isNotEmpty) ...[SizedBox(height: 54 * u), Entrada(ordem: 1, child: _notas(notas, u))],
+                        if (at is Map) ...[vao, Entrada(ordem: 2, child: _cartao(u, 'alerta', '${at['titulo']}', '${at['como']}', alerta: true))],
+                        if (licao.isNotEmpty) ...[vao, Entrada(ordem: 3, child: _cartao(u, 'lampada', 'LIÇÃO DO MENTOR', licao))],
+                        if (desafio.isNotEmpty) ...[vao, Entrada(ordem: 4, child: _cartao(u, 'bandeira', 'SEU DESAFIO', desafio, luz: true))],
                         if (api != null) ...[
                           SizedBox(height: 60 * u),
                           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -243,6 +244,7 @@ class MentorTela extends StatelessWidget {
 /// Nota de 0 a 100 num anel: verde a partir de 70, amarelo a partir de 40, vermelho abaixo. Sem nota, um traço.
 class _Anel extends StatelessWidget {
   const _Anel({required this.valor, required this.u});
+  static const _tempo = Duration(milliseconds: 1300);
   final int? valor;
   final double u;
   @override
@@ -251,14 +253,13 @@ class _Anel extends StatelessWidget {
     return Stack(fit: StackFit.expand, children: [
       Padding(
         padding: EdgeInsets.all(11.5 * u),
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: (v ?? 0) / 100),
-          duration: const Duration(milliseconds: 900),
-          curve: Curves.easeOutCubic,
-          builder: (_, k, __) => CircularProgressIndicator(value: k, strokeWidth: 23 * u, strokeAlign: 0, strokeCap: StrokeCap.round, color: v == 0 ? Colors.transparent : cor, backgroundColor: const Color(0xFF2B455F)),
+        child: Conta(
+          (v ?? 0) / 100,
+          tempo: _tempo,
+          builder: (k) => CircularProgressIndicator(value: k, strokeWidth: 23 * u, strokeAlign: 0, strokeCap: StrokeCap.round, color: v == 0 ? Colors.transparent : cor, backgroundColor: const Color(0xFF2B455F)),
         ),
       ),
-      Center(child: Text(v == null ? '—' : '$v', textScaler: TextScaler.noScaling, style: barlow(88 * u, forte: true, cor: cor))),
+      Center(child: Conta(v ?? 0, tempo: _tempo, builder: (k) => Text(v == null ? '—' : '${k.round()}', textScaler: TextScaler.noScaling, style: barlow(88 * u, forte: true, cor: cor)))),
     ]);
   }
 }

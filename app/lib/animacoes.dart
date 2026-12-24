@@ -30,6 +30,75 @@ class Entrada extends StatelessWidget {
   }
 }
 
+/// Vai de zero até [valor] quando aparece, e do valor antigo ao novo quando ele muda: números contando, barras enchendo, linhas se desenhando.
+class Conta extends StatelessWidget {
+  const Conta(this.valor, {super.key, required this.builder, this.tempo = const Duration(milliseconds: 900), this.doZero = true});
+
+  /// false = já aparece com o valor certo e só se mexe quando ele muda.
+  final bool doZero;
+  final num valor;
+  final Duration tempo;
+  final Widget Function(double v) builder;
+
+  @override
+  Widget build(BuildContext context) => _parado(context)
+      ? builder(valor.toDouble())
+      : TweenAnimationBuilder<double>(tween: Tween(begin: doZero ? 0 : valor.toDouble(), end: valor.toDouble()), duration: tempo, curve: Curves.easeOutCubic, builder: (_, v, __) => builder(v));
+}
+
+/// Aparece crescendo com um quique (medalhas, escudos, avisos), depois de [atraso] ms.
+class Salta extends StatelessWidget {
+  const Salta({super.key, this.atraso = 0, required this.child});
+  final int atraso;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_parado(context)) return child;
+    final total = 620 + atraso;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: total),
+      child: child,
+      builder: (_, v, f) {
+        final k = ((v * total - atraso) / 620).clamp(0.0, 1.0);
+        return Opacity(opacity: min(1, k * 4), child: Transform.scale(scale: .4 + .6 * Curves.easeOutBack.transform(k), child: f));
+      },
+    );
+  }
+}
+
+/// Cresce e volta devagar, sem parar: o botão que está esperando o jogador.
+class Respira extends StatefulWidget {
+  const Respira({super.key, required this.child, this.ate = 1.06});
+  final Widget child;
+  final double ate;
+  @override
+  State<Respira> createState() => _RespiraState();
+}
+
+class _RespiraState extends State<Respira> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_parado(context)) {
+      _c.stop();
+    } else if (!_c.isAnimating) {
+      _c.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ScaleTransition(scale: Tween(begin: 1.0, end: widget.ate).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)), child: widget.child);
+}
+
 /// Afunda um pouco quando o dedo encosta e volta com mola ao soltar.
 /// Responde no encostar (afunda e vibra), não na soltura: o retorno imediato é o que faz o toque parecer rápido.
 class Pressionavel extends StatefulWidget {

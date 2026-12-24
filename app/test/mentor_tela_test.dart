@@ -23,7 +23,7 @@ void main() {
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     await t.pumpWidget(MaterialApp(home: MentorTela(dados: d, api: api)));
-    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 2)); // os anéis e as notas contam até o valor
   }
 
   testWidgets('mostra a frase, as notas (com traço onde não há nota), o ponto de atenção, a lição e o desafio', (t) async {
