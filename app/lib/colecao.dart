@@ -7,6 +7,7 @@ import 'api.dart';
 import 'loja.dart' show PreviaItem, confirmarCompra;
 import 'navegacao.dart' show abrirAba, saldoMudou;
 import 'perfil_pecas.dart';
+import 'personagem/aro_vip.dart';
 import 'personagem/cenario.dart';
 import 'personagem/editor_pecas.dart' show FundoPalco, TituloEditor;
 import 'personagem/personagem.dart';
@@ -301,18 +302,14 @@ class _Moeda extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     BoxDecoration disco(List<Color> c) => BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: c));
-    return Container(
-      width: 172 * u,
-      height: 172 * u,
-      padding: EdgeInsets.all(10 * u),
-      decoration: disco(const [Color(0xFFF7DC85), Color(0xFFB98436)]).copyWith(boxShadow: [BoxShadow(color: const Color(0x80050B16), blurRadius: 10 * u, offset: Offset(0, 5 * u))]),
+    return AroVip(
+      de: cfg,
       child: Container(
-        padding: EdgeInsets.all(3.5 * u),
-        decoration: disco(const [Color(0xFF9A6C28), Color(0xFFE9C66C)]),
-        child: Container(
-          decoration: disco(const [Color(0xFFE9C468), Color(0xFFC99B45)]),
-          child: ClipOval(child: PersonagemFigura(cfg: cfg, tamanho: 145 * u, busto: true)),
-        ),
+        width: 172 * u,
+        height: 172 * u,
+        padding: EdgeInsets.all(7 * u),
+        decoration: disco(const [Color(0xFFF7DC85), Color(0xFFB98436)]).copyWith(boxShadow: [BoxShadow(color: const Color(0x80050B16), blurRadius: 10 * u, offset: Offset(0, 5 * u))]),
+        child: ClipOval(child: ColoredBox(color: const Color(0xFFDDAE50), child: PersonagemFigura(cfg: cfg, tamanho: 158 * u, busto: true))),
       ),
     );
   }

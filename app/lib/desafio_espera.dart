@@ -1,8 +1,12 @@
 import 'dart:math';
+import 'dart:ui' show ClipOp;
 
 import 'package:flutter/material.dart';
 
+import 'personagem/aro_vip.dart';
+import 'animacoes.dart' show Salta;
 import 'api.dart';
+import 'efeitos_home.dart' show Efeitos;
 import 'desafio.dart' show modosX1;
 import 'pecas_ouro.dart';
 import 'perfil.dart' show imagemAvatar;
@@ -24,8 +28,9 @@ class DesafioEsperaTela extends StatefulWidget {
   State<DesafioEsperaTela> createState() => _DesafioEsperaTelaState();
 }
 
-class _DesafioEsperaTelaState extends State<DesafioEsperaTela> with SingleTickerProviderStateMixin {
+class _DesafioEsperaTelaState extends State<DesafioEsperaTela> with TickerProviderStateMixin {
   static const _prazo = 180;
+  late final _onda = AnimationController(vsync: this, duration: const Duration(milliseconds: 3600))..repeat();
   late final AnimationController _pulso = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200))..repeat(reverse: true);
   bool _ativo = true;
   int _resta = _prazo;
@@ -44,6 +49,7 @@ class _DesafioEsperaTelaState extends State<DesafioEsperaTela> with SingleTicker
   @override
   void dispose() {
     _ativo = false;
+    _onda.dispose();
     _pulso.dispose();
     super.dispose();
   }
@@ -114,6 +120,8 @@ class _DesafioEsperaTelaState extends State<DesafioEsperaTela> with SingleTicker
                 child: Stack(clipBehavior: Clip.none, children: [
                   Positioned.fill(child: arte),
                   Positioned(left: 380 * u, top: 790 * u, width: 700 * u, height: 700 * u, child: FadeTransition(opacity: _pulso, child: const _Clarao())),
+                  // chamando o rival: ondas saindo do aro dele enquanto não responde
+                  if (_erro == null && Efeitos.ligados(context)) Positioned(left: (1109 - 400) * u, top: (1397 - 400) * u, width: 800 * u, height: 800 * u, child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _Chamando(_onda, u))))),
                   _rosto(u, 338.5, 867.5, 209.5, 1056, widget.euImg, const Key('x1_eu')),
                   _rosto(u, 1109, 1397, 211, 1586, widget.amigo['avatar_img'], const Key('x1_rival')),
                   textoArte(u, 'Você', 61, cy: 1109, l: 216, larg: 246, al: Alignment.center, forte: true),
@@ -135,21 +143,31 @@ class _DesafioEsperaTelaState extends State<DesafioEsperaTela> with SingleTicker
       );
 
   /// O rosto dentro do aro da arte; a plaquinha do nome cobre a parte de baixo do círculo.
-  Widget _rosto(double u, double cx, double cy, double r, double plaquinha, Object? img, Key key) => Positioned(
-        key: key,
-        left: (cx - r) * u,
-        top: (cy - r) * u,
-        width: 2 * r * u,
-        height: (plaquinha - cy + r) * u,
-        child: ClipRect(
-          child: OverflowBox(
-            alignment: Alignment.topCenter,
-            maxWidth: 2 * r * u,
-            maxHeight: 2 * r * u,
-            child: ClipOval(child: SizedBox.square(dimension: 2 * r * u, child: imagemAvatar(img))),
-          ),
+  Widget _rosto(double u, double cx, double cy, double r, double plaquinha, Object? img, Key key) {
+    final vip = temVip(img), a = vip ? r * 1.62 : r; // a borda do Passe Premium cobre o aro da arte
+    final conteudo = OverflowBox(
+      alignment: Alignment.topCenter,
+      maxWidth: 2 * a * u,
+      maxHeight: 2 * a * u,
+      child: Center(
+        child: Salta(
+          atraso: key == const Key('x1_rival') ? 450 : 100,
+          child: AroVip(de: img, rosto: 1.06, furo: .97, child: ClipOval(child: SizedBox.square(dimension: 2 * r * u, child: imagemAvatar(img)))),
         ),
-      );
+      ),
+    );
+    return Positioned(
+      key: key,
+      left: (cx - a) * u,
+      top: (cy - a) * u,
+      width: 2 * a * u,
+      height: (vip ? 2 * a : plaquinha - cy + a) * u,
+      // a borda larga continua dos dois lados da plaquinha, como se passasse por trás dela
+      child: vip
+          ? SemAroComum(pedacos: [Path()..addRRect(RRect.fromRectAndRadius(Rect.fromLTRB((a - 143) * u, (plaquinha - cy + a) * u, (a + 143) * u, 3 * a * u), Radius.circular(20 * u)))], child: conteudo)
+          : ClipRect(child: conteudo),
+    );
+  }
 
   Widget _modo(double u) => Positioned(
         left: 480 * u,
@@ -216,6 +234,31 @@ class _DesafioEsperaTelaState extends State<DesafioEsperaTela> with SingleTicker
                 textoArte(u, 'A batalha começa assim que o desafio for aceito.', 46, cy: 403, l: 60, r: 60, al: Alignment.center, cor: cinzaLetra),
               ]),
       );
+}
+
+/// Três aros dourados que crescem e somem a partir do aro da foto.
+class _Chamando extends CustomPainter {
+  _Chamando(this.t, this.u) : super(repaint: t);
+  final Animation<double> t;
+  final double u;
+  @override
+  void paint(Canvas c, Size s) {
+    // sem passar por cima da plaquinha do nome
+    c.clipRect(Rect.fromCenter(center: Offset(s.width / 2, s.height / 2 + 243 * u), width: 290 * u, height: 108 * u), clipOp: ClipOp.difference);
+    for (var i = 0; i < 3; i++) {
+      final f = (t.value + i / 3) % 1.0;
+      c.drawCircle(
+          s.center(Offset.zero),
+          (235 + 150 * f) * u,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = (12 - 8 * f) * u
+            ..color = const Color(0xFFFFD36B).withValues(alpha: .6 * (1 - f) * min(1, f * 8)));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Chamando o) => o.u != u;
 }
 
 /// Clarão que pulsa atrás do VS.

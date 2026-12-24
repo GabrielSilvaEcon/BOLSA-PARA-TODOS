@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'personagem/aro_vip.dart';
 import 'perfil_pecas.dart';
-import 'personagem/editor_pecas.dart' show DiscoRosto;
 import 'personagem/personagem.dart';
 
 /// O que o Meu Perfil e o perfil de outro jogador têm em comum: o rosto no medalhão, a barra de vitórias e as medalhas.
@@ -16,22 +16,31 @@ String milhar(num v) {
   return b.toString();
 }
 
-/// O rosto dentro do medalhão dourado, com o arco do XP enchendo até [pct]. `u` é a medida em que o medalhão tem raio 240.
+/// O rosto no medalhão, com o aro enchendo de azul até [pct] do XP, ou com a borda do Passe Premium no lugar do aro.
+/// `u` é a medida em que o medalhão tem raio 240. [rosto] troca o desenho do rosto (438 x 438 em `u`).
 class RostoMedalhao extends StatelessWidget {
-  const RostoMedalhao({super.key, required this.personagem, required this.pct, required this.u});
+  const RostoMedalhao({super.key, required this.personagem, required this.pct, required this.u, this.rosto});
   final Object? personagem;
   final double pct, u;
+  final Widget? rosto;
 
   @override
   Widget build(BuildContext context) {
     final cfg = personagemDe(personagem), fundo = fundoDe(cfg);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: pct),
-      duration: const Duration(milliseconds: 1200),
-      curve: Curves.easeOutCubic,
-      builder: (_, v, rosto) => CustomPaint(painter: Medalhao(u, v), child: fundo == null ? rosto : CustomPaint(painter: DiscoRosto(u * 171 / 194, fundo), child: rosto)),
-      child: Center(
-        child: ClipOval(child: SizedBox.square(dimension: 344 * u, child: OverflowBox(maxWidth: 366 * u, maxHeight: 366 * u, child: PersonagemFigura(cfg: cfg, tamanho: 366 * u)))),
+    return AroVip(
+      de: cfg,
+      furo: .92,
+      child: SizedBox.square(
+        dimension: 480 * u,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: temVip(cfg) ? 0 : pct),
+          duration: const Duration(milliseconds: 1200),
+          curve: Curves.easeOutCubic,
+          builder: (_, v, rosto) => CustomPaint(painter: Medalhao(u, v, fundo: fundo), child: rosto),
+          child: Center(
+            child: ClipOval(child: SizedBox.square(dimension: 438 * u, child: rosto ?? OverflowBox(maxWidth: 452 * u, maxHeight: 452 * u, child: PersonagemFigura(cfg: cfg, tamanho: 452 * u)))),
+          ),
+        ),
       ),
     );
   }

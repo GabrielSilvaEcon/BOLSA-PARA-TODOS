@@ -1,4 +1,5 @@
 
+import 'personagem/aro_vip.dart';
 import 'ds.dart';
 import 'package:flutter/material.dart';
 import 'dart:math' show sin, pi;
@@ -127,7 +128,9 @@ class HudRecursos extends StatelessWidget {
         width: 58,
         height: 58,
         child: Stack(clipBehavior: Clip.none, children: [
-          Container(
+          AroVip(
+              de: personagem,
+              child: Container(
             width: 58,
             height: 58,
             padding: const EdgeInsets.all(3),
@@ -142,7 +145,7 @@ class HudRecursos extends StatelessWidget {
                 child: PersonagemFigura(cfg: personagemDe(personagem), tamanho: 52, busto: true),
               ),
             ),
-          ),
+          )),
           Positioned(
             right: -4,
             bottom: -3,

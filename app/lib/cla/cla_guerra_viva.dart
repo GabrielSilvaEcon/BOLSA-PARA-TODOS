@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../perfil_jogador.dart' show FotoPerfil;
 import '../perfil_pecas.dart' show TextoOuro, rubik;
+import '../animacoes.dart' show Flutua, Reflexo, Salta;
+import '../confete.dart';
 import 'cla_api.dart';
 import 'cla_arte.dart';
 import 'cla_casa.dart';
@@ -87,7 +89,7 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
 
   Widget _rodapeNoAr(double u) => RodapeCla(
         u: u,
-        child: BotaoGuerra('ENTRAR NA GUERRA', key: const Key('gv_entrar'), alt: 118 * u, cor: CorBotao.ouro, tam: 46 * u, aceso: true, aoTocar: _jogar),
+        child: Reflexo(raio: 28 * u, child: BotaoGuerra('ENTRAR NA GUERRA', key: const Key('gv_entrar'), alt: 118 * u, cor: CorBotao.ouro, tam: 46 * u, aceso: true, aoTocar: _jogar)),
       );
 
   Widget _relogio(double u) {
@@ -118,7 +120,7 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
       alt: 178 * u,
       padding: EdgeInsets.symmetric(horizontal: 32 * u),
       child: Row(children: [
-        MoedaGuerra(_d.moeda, key: const Key('gv_ativo'), tam: 116 * u),
+        Flutua(altura: 7 * u, child: MoedaGuerra(_d.moeda, key: const Key('gv_ativo'), tam: 116 * u)),
         SizedBox(width: 26 * u),
         Expanded(
           child: Align(
@@ -158,6 +160,7 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
       Stack(alignment: Alignment.topCenter, children: [
         SizedBox(width: 1189 * u, height: 619 * u, child: _podio(u)),
         Padding(padding: EdgeInsets.fromLTRB(lado, 618 * u, lado, 0), child: _faixa(u)),
+        if (_d.resultado?['vencedor'] == widget.clanId) const Positioned.fill(child: ConfeteLeve()),
       ]),
       Padding(
         padding: EdgeInsets.fromLTRB(lado, 27 * u, lado, 0),
@@ -217,10 +220,11 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
             top: y * u,
             width: larg * u,
             height: larg * 1.25 * u,
-            child: DecoratedBox(
+            // o terceiro lugar entra primeiro; o campeão, por último
+            child: Salta(atraso: 300 + 420 * (clas.length - 1 - i), child: DecoratedBox(
               decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [if (i == 0) BoxShadow(color: const Color(0x66F0B54A), blurRadius: 70 * u)]),
               child: FittedBox(child: BrasaoClan(brasao: c['brasao'] as String?, tamanho: larg * u)),
-            ),
+            )),
           ),
           centro(x, yNum, 200, numero(i)),
           centro(

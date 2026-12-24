@@ -225,49 +225,36 @@ class FundoMedalhao extends CustomPainter {
   bool shouldRepaint(FundoMedalhao o) => o.u != u || o.calmo != calmo;
 }
 
-/// O medalhão dourado (raio 240 na arte) com o arco azul do XP: `pct` de 0 a 1, a partir do topo.
+/// O medalhão do rosto (raio 240 na arte): um aro só, fino e dourado, que vai ficando azul conforme o XP (`pct` de 0 a 1, a partir do topo).
 class Medalhao extends CustomPainter {
-  Medalhao(this.u, this.pct, {this.arco = const [Color(0xFF8CEBFF), Color(0xFF63BFF7), Color(0xFF3C80E6)]});
+  Medalhao(this.u, this.pct, {this.fundo, this.arco = const [Color(0xFF8CEBFF), Color(0xFF63BFF7), Color(0xFF3C80E6)]});
   final double u, pct;
+
+  /// O fundo escolhido pelo jogador; null = ouro.
+  final List<Color>? fundo;
   final List<Color> arco;
   @override
   void paint(Canvas c, Size s) {
     final o = s.center(Offset.zero);
-    void disco(double r, List<Color> cores, {Alignment de = Alignment.topCenter, Alignment ate = Alignment.bottomCenter}) =>
-        c.drawCircle(o, r * u, Paint()..shader = LinearGradient(begin: de, end: ate, colors: cores).createShader(Rect.fromCircle(center: o, radius: r * u)));
+    void disco(double r, List<Color> cores) =>
+        c.drawCircle(o, r * u, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cores).createShader(Rect.fromCircle(center: o, radius: r * u)));
     c.drawCircle(o.translate(0, 6 * u), 242 * u, Paint()..color = const Color(0x88050B16)..maskFilter = MaskFilter.blur(BlurStyle.normal, 10 * u));
     disco(240, const [Color(0xFFFBEBA8), Color(0xFFD5AE5C), Color(0xFFC0904A), Color(0xFFE4C069)]);
     disco(236, const [Color(0xFFF1D888), Color(0xFFDDB865), Color(0xFFC99B4C), Color(0xFFDDB45C)]);
-    disco(230, const [Color(0xFF8D672A), Color(0xFF8D672A)]);
-    disco(228, const [Color(0xFF122745), Color(0xFF1A3355)]);
-    final arco = Rect.fromCircle(center: o, radius: 213 * u);
     if (pct > 0) {
-      final p = Paint()
+      final volta = Rect.fromCircle(center: o, radius: 230 * u);
+      c.drawArc(volta, -math.pi / 2, pct.clamp(.004, 1.0) * 2 * math.pi, false, Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 20 * u
-        ..strokeCap = StrokeCap.round;
-      final volta = pct.clamp(.004, 1.0) * 2 * math.pi;
-      c.drawArc(arco, -math.pi / 2, volta, false, Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 24 * u
+        ..strokeWidth = 14 * u
         ..strokeCap = StrokeCap.round
-        ..color = const Color(0x6657C8FF)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 5 * u));
-      c.drawArc(arco, -math.pi / 2, volta, false, p..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: this.arco).createShader(arco));
+        ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: arco).createShader(volta));
     }
-    disco(199, const [Color(0xFF8A642A), Color(0xFF8A642A)]);
-    disco(197, const [Color(0xFFF7E19A), Color(0xFFE9C876), Color(0xFFBE9148), Color(0xFFE6C46F)]);
-    // reflexos dos lados do anel, como metal polido
-    c.drawCircle(o, 184 * u, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 24 * u
-      ..shader = const SweepGradient(colors: [Color(0x99FFF6D0), Color(0x00FFF6D0), Color(0x00FFF6D0), Color(0x99FFF6D0), Color(0x00FFF6D0), Color(0x00FFF6D0), Color(0x99FFF6D0)], stops: [0, .06, .44, .5, .56, .94, 1]).createShader(arco));
-    disco(171, const [Color(0xFF93692B), Color(0xFFD9B061)]);
-    disco(166, const [Color(0xFFF2D57E), Color(0xFFDDB45C), Color(0xFFB98A3C)]);
+    disco(222, const [Color(0xFF7A5320), Color(0xFF7A5320)]);
+    disco(219, fundo ?? const [Color(0xFFF0CF74), Color(0xFFDDAE50), Color(0xFFB9802F)]);
   }
 
   @override
-  bool shouldRepaint(Medalhao o) => o.u != u || o.pct != pct;
+  bool shouldRepaint(Medalhao o) => o.u != u || o.pct != pct || '${o.fundo}' != '$fundo';
 }
 
 /// O selo de nível: hexágono dourado com asas (185 x 135 na arte).

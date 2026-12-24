@@ -1,4 +1,5 @@
 import 'dart:math' show min;
+import 'personagem/aro_vip.dart';
 import 'som.dart';
 import 'package:flutter/material.dart';
 
@@ -583,15 +584,39 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
   Widget _blocoPlacar() {
     return LayoutBuilder(builder: (ctx, cs) {
           final w = cs.maxWidth, h = w * 295 / 900, d = w * 0.152;
-          Widget av(double cx, Object? img) => Positioned(left: w * cx - d / 2, top: h * 0.47 - d / 2, width: d, height: d, child: ClipOval(child: imagemAvatar(img)));
+          Widget av(double cx, Object? img) {
+            final t = temVip(img) ? w * 0.21 : d; // a borda do Premium é mais fina que o aro da arte: sobra mais lugar para o rosto
+            return Positioned(left: w * cx - t / 2, top: h * 0.47 - t / 2, width: t, height: t, child: ClipOval(child: imagemAvatar(img)));
+          }
           Widget nome(double cx, String t) => Positioned(left: w * (cx - 0.1), width: w * 0.2, top: h * 0.86 - 11, height: 22, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text(t, maxLines: 1, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14, shadows: [Shadow(color: Colors.black87, blurRadius: 3)])))));
           return SizedBox(
             width: w,
             height: h,
-            child: Stack(children: [
+            child: Stack(clipBehavior: Clip.none, children: [
               av(0.137, _avatarVoce),
               av(0.872, _avatarAdv),
-              Positioned.fill(child: Image.asset('assets/resultado/placar_faixa.webp', fit: BoxFit.fill)),
+              Positioned.fill(
+                child: SemAroComum(
+                  pedacos: [
+                    for (final (cx, img) in [(0.137, _avatarVoce), (0.872, _avatarAdv)])
+                      if (temVip(img)) ...[
+                        // o aro, até a fita do nome, e a coroa que vem no lado de quem joga
+                        Path.combine(PathOperation.intersect, Path()..addOval(Rect.fromCircle(center: Offset(w * cx, h * 0.5), radius: w * 0.118)), Path()..addRect(Rect.fromLTRB(0, 0, w, h * 0.757))),
+                        if (cx < .5) Path()..addRect(Rect.fromLTRB(0, 0, w * 0.168, h * 0.3)),
+                      ],
+                  ],
+                  child: Image.asset('assets/resultado/placar_faixa.webp', fit: BoxFit.fill),
+                ),
+              ),
+              for (final (cx, img) in [(0.137, _avatarVoce), (0.872, _avatarAdv)])
+                if (temVip(img))
+                  Positioned(
+                    left: w * cx - w * .145,
+                    top: h * 0.47 - w * .145,
+                    width: w * .29,
+                    height: h * 0.287 + w * .145,
+                    child: IgnorePointer(child: ClipRect(child: OverflowBox(alignment: Alignment.topCenter, maxWidth: w * .29, maxHeight: w * .29, child: ArteVip(lado: w * .29)))),
+                  ),
               nome(0.137, 'Você'),
               if (widget.api != null) Positioned(left: w * 0.872 - d / 2, top: h * 0.47 - d / 2, width: d, height: d, child: TocarPerfil(api: widget.api!, h: (r.trofeus?['revanche'] as Map?)?['h'], child: const SizedBox.expand())), // por cima da faixa
               nome(0.864, _nomeAdv),
@@ -892,9 +917,24 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
         ]),
       );
 
-  void _abrirMentor(BuildContext context, Map mentor) {
+  Map? _consultado;              // análise já consultada nesta tela: abre de novo sem perguntar ao servidor
+  bool _consultando = false;
+
+  Future<void> _abrirMentor(BuildContext context, Map mentor) async {
     Som.tocar('toque');
-    abrirMentor(context, mentor, api: widget.api);
+    if (mentor['bloqueado'] != true || _consultado != null) return abrirMentor(context, _consultado ?? mentor, api: widget.api);
+    if (_consultando || widget.api == null) return;
+    _consultando = true;
+    try {
+      final r = await consultarMentor(context, widget.api!, '${mentor['pid']}');
+      if (r == null || !context.mounted) return;
+      _consultado = r.dados;
+      await abrirMentor(context, r.dados, api: widget.api, gratis: r.gratis);
+    } catch (e) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    } finally {
+      _consultando = false;
+    }
   }
 
   @override

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'animacoes.dart' show Entrada, Respira, Salta;
 import 'api.dart';
 import 'cla/cla_pecas.dart' show RecadoCla;
 import 'navegacao.dart' show saldoMudou;
@@ -266,7 +267,7 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
         ),
       ],
       cabeca('MEDALHAS', '$feitos de $total'),
-      for (final (i, m) in med.indexed) ...[if (i > 0) SizedBox(height: 31 * u), _medalha(m, u)],
+      for (final (i, m) in med.indexed) ...[if (i > 0) SizedBox(height: 31 * u), Entrada(ordem: i < 4 ? i : 0, child: _medalha(m, u))],
       if (a != null) ...[cabeca('DO APRENDER', '${a['ok'] ?? 0} de ${a['total'] ?? 0}'), _doAprender(a, u)],
     ];
   }
@@ -285,7 +286,7 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
         Positioned(left: 57 * u, top: 116 * u, child: Text('As 3 medalhas que todos veem antes da batalha', style: rubik(47.5 * u, cor: const Color(0xFF96A9BB)))),
         for (var i = 0; i < 3; i++)
           if (i < itens.length)
-            Positioned(left: (279 + 367.5 * i - 146) * u, top: 210 * u, child: _naPrateleira(itens[i], u))
+            Positioned(left: (279 + 367.5 * i - 146) * u, top: 210 * u, child: Salta(atraso: 200 + 180 * i, child: _naPrateleira(itens[i], u)))
           else
             Positioned(
               left: (279 + 367.5 * i - 137) * u,
@@ -348,7 +349,7 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
           bottom: 0,
           child: Center(
             child: pronto
-                ? BotaoOuro('PEGAR', key: Key('missao_pegar_${m['id']}'), u: u, larg: 224, alt: 92, tam: 45, aoTocar: _ocupado ? null : () => _pegarMissao(m))
+                ? Respira(child: BotaoOuro('PEGAR', key: Key('missao_pegar_${m['id']}'), u: u, larg: 224, alt: 92, tam: 45, aoTocar: _ocupado ? null : () => _pegarMissao(m)))
                 : pego
                     ? Icon(Icons.check_circle_rounded, key: Key('missao_ok_${m['id']}'), size: 84 * u, color: const Color(0xFF52C9A4), semanticLabel: 'Recebida')
                     : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -395,7 +396,7 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
               ),
             ),
             if (pegar != null)
-              Positioned(right: 48 * u, top: 117 * u, child: BotaoOuro('PEGAR', key: Key('medalha_pegar_${m['id']}_${pegar['nivel']}'), u: u, larg: 224, alt: 90, tam: 45, aoTocar: _ocupado ? null : () => _pegarNivel(m, pegar))),
+              Positioned(right: 48 * u, top: 117 * u, child: Respira(child: BotaoOuro('PEGAR', key: Key('medalha_pegar_${m['id']}_${pegar['nivel']}'), u: u, larg: 224, alt: 90, tam: 45, aoTocar: _ocupado ? null : () => _pegarNivel(m, pegar)))),
           ]),
         ),
       ),

@@ -8,6 +8,8 @@ import 'package:tickerhunters/compartilhar.dart';
 import 'package:tickerhunters/confete.dart';
 import 'package:tickerhunters/resultado_partida.dart';
 
+import 'cla_test.dart' show ApiFalsa;
+
 List<Map<String, dynamic>> _velas() => [
       for (var i = 0; i < 40; i++) {'o': 30.0 + i * 0.1, 'h': 30.5 + i * 0.1, 'l': 29.8 + i * 0.1, 'c': 30.2 + i * 0.1, 't': '2026-01-05T10:00'},
     ];
@@ -230,6 +232,26 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
   }
+
+  testWidgets('Mentor trancado: o toque consulta uma vez e abre a análise; tocar de novo não gasta outra', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    final api = ApiFalsa({'POST /mentor/p9': (_) => {'mentor': {'diagnostico': 'ANÁLISE ABERTA', 'notas': [], 'licao': 'L', 'desafio': 'D'}, 'gratis': 4}});
+    final fim = {..._fim(meu: 50, rival: 30), 'mentor': {'bloqueado': true, 'pid': 'p9', 'gratis': 5, 'preco': 3, 'notas': [{'nome': 'Disciplina', 'valor': 70}]}};
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(home: ResultadoPartidaTela(r: ResultadoPartida.de(fim, _tela()), continuar: () {}, fim: fim, tela: _tela(), api: api)));
+    await t.pump(const Duration(seconds: 2));
+    for (var i = 0; i < 2; i++) {
+      await _mentor(t);
+      expect(find.text('ANÁLISE ABERTA'), findsOneWidget);
+      t.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+    }
+    expect(api.quantas('POST /mentor'), 1);
+    await t.pumpWidget(const SizedBox());
+  });
 
   testWidgets('sem dados de análise, o gráfico abre as operações', (t) async {
     final r = ResultadoPartida.de(_fim(meu: 50, rival: 30), _tela());

@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import '../personagem/aro_vip.dart';
 import '../perfil.dart' show imagemAvatar;
 import '../recordes.dart';
 import '../tour.dart' show TourAlvo;
@@ -630,7 +631,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
             height: h * 0.69,
             child: KeyedSubtree(key: key, child: conteudo),
           );
-      Widget slot(Object? img) => SizedBox(width: w * 0.16, child: Center(child: SizedBox(width: w * 0.118, height: w * 0.118, child: ClipOval(child: imagemAvatar(img)))));
+      Widget slot(Object? img) => SizedBox(width: w * 0.16, child: Center(child: SizedBox(width: w * 0.118, height: w * 0.118, child: AroVip(de: img, rosto: 1.08, furo: .97, child: ClipOval(child: imagemAvatar(img))))));
       Widget textos(String nome, String txt, Color cor, bool azul) {
         final neg = txt.startsWith('−') || txt.startsWith('-');
         final pos = txt.startsWith('+');
@@ -654,7 +655,15 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         width: w,
         height: h,
         child: Stack(children: [
-          Positioned.fill(child: Image.asset('assets/batalha/faixa_placar.webp', fit: BoxFit.fill, errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF0E1438)))),
+          Positioned.fill(
+            child: SemAroComum(
+              pedacos: [
+                for (final (cx, img) in [(0.081, cVoce['avatar_img']), (0.919, adv == null ? null : cAdv?['avatar_img'])])
+                  if (temVip(img)) Path()..addOval(Rect.fromCircle(center: Offset(w * cx, h * 0.343), radius: w * 0.077)),
+              ],
+              child: Image.asset('assets/batalha/faixa_placar.webp', fit: BoxFit.fill, errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF0E1438))),
+            ),
+          ),
           lado(const Key('mesa_topo_voce'), true, _alvo('esc_saldo', Row(children: [
             slot(cVoce['avatar_img']),
             textos('${cVoce['nome'] ?? 'Você'}', eu != null && multi ? '${eu['txt'] ?? ''}' : moeda(acum, sinal: true), eu != null && multi ? _corPlacar('${eu['cor']}') : (acum > 0 ? _verde : (acum < 0 ? _verm : Colors.white70)), true),

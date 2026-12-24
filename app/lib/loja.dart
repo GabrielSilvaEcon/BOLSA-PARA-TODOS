@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import 'animacoes.dart';
+import 'anuncio_cartao.dart';
 import 'api.dart';
 import 'aprender.dart' show FundoCidade;
 import 'cofres.dart' show nomeCofre;
@@ -311,6 +312,20 @@ class _LojaTelaState extends State<LojaTela> {
     // os cofres (o antigo baú diário e os baús de progresso) ficam na tela inicial, logo acima do botão BATALHA
     final n = ((d['baus'] as List?) ?? const []).length + ((d['bau'] as Map?)?['ativo'] == true && (d['bau'] as Map)['aberto'] != true ? 1 : 0);
     return [
+      if (CartaoAnuncio.cabe(d['anuncio'])) ...[
+        CartaoAnuncio(
+          key: const Key('loja_anuncio'),
+          api: widget.api,
+          dados: d['anuncio'] as Map,
+          aoGanhar: (n) {
+            Som.tocar('moeda');
+            setState(() => _aviso = (true, 'Você ganhou $n TC!'));
+            saldoMudou.value++;
+            _carregar();
+          },
+        ),
+        const SizedBox(height: 14),
+      ],
       _secao('Seus cofres', Icons.lock_rounded, const Color(0xFFFFD76A)),
       const SizedBox(height: 8),
       _cartao(
@@ -318,7 +333,7 @@ class _LojaTelaState extends State<LojaTela> {
           Text(n > 0 ? 'Você tem $n ${n == 1 ? 'cofre' : 'cofres'} para abrir!' : 'Nenhum cofre para abrir agora.',
               key: const Key('loja_cofres'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),
           const SizedBox(height: 4),
-          const Text('Os cofres agora ficam na tela inicial, logo acima do botão BATALHA. O cofre diário é grátis e renova à meia-noite.',
+          const Text('Os cofres vêm das vitórias e ficam na tela inicial, logo acima do botão BATALHAR.',
               style: TextStyle(fontSize: 13.5, color: _lila, height: 1.35)),
           const SizedBox(height: 10),
           _botaoOuro('Ver meus cofres', () => abrirAba(0)),

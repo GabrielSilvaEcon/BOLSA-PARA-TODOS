@@ -56,7 +56,7 @@ class _SubidaLigaTelaState extends State<SubidaLigaTela> with TickerProviderStat
     if (_comecou) return;
     _comecou = true;
     for (final l in {widget.liga, _antes}) {
-      precacheImage(AssetImage('assets/liga/fundo_$l.webp'), context);
+      precacheImage(AssetImage('assets/liga/mundo_$l.webp'), context);
       precacheImage(AssetImage('assets/liga/escudo_$l.webp'), context);
     }
     if (Efeitos.ligados(context)) {
@@ -118,7 +118,7 @@ class _SubidaLigaTelaState extends State<SubidaLigaTela> with TickerProviderStat
         offset: treme,
         child: Transform.scale(
           scale: 1.06 + (rompeu ? 0.16 * (1 - _f(_rompe, 1)) : 0.10 * _f(0, _rompe)),
-          child: Image.asset('assets/liga/fundo_${rompeu ? widget.liga : _antes}.webp', fit: BoxFit.cover, color: Color.fromRGBO(4, 8, 24, rompeu ? 0.45 : 0.55), colorBlendMode: BlendMode.srcATop, gaplessPlayback: true),
+          child: Image.asset('assets/liga/mundo_${rompeu ? widget.liga : _antes}.webp', fit: BoxFit.cover, color: Color.fromRGBO(4, 8, 24, rompeu ? 0.45 : 0.55), colorBlendMode: BlendMode.srcATop, gaplessPlayback: true),
         ),
       ),
       if (rompeu) ...[

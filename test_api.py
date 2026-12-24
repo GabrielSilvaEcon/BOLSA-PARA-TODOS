@@ -36,6 +36,7 @@ def test_eu_com_o_mesmo_token_do_streamlit(cli):
 
 
 def test_partida_solo_inteira_pela_api(cli, monkeypatch):
+    monkeypatch.setattr(API.random, "randrange", lambda *a: 1)              # gráfico fixo: em alguns sorteados o saldo não paga as 10 unidades no preço seguinte
     t = {"agora": 1_000_000.0}
     monkeypatch.setattr(API, "_agora", lambda: t["agora"])
     r = cli.post("/trade/solo", json={"corrida": "rapida"})
@@ -737,9 +738,9 @@ def test_por_que_entrou_chega_ao_mentor(cli, monkeypatch):
             assert cli.post(f"/trade/solo/{pid}/motivo", json={"motivo": "chute"}).status_code == 400
             assert cli.post(f"/trade/solo/{pid}/motivo", json={"motivo": "tendencia"}).status_code == 200
         t["agora"] += TB.CORRIDAS["rapida"]["n_replay"] * TB.SEG_POR_CANDLE + 20
-        return cli.get(f"/trade/solo/{pid}").json()["fim"]
-    fim = jogar(True)
-    m = fim["resultado"]["mentor"] if "mentor" in (fim.get("resultado") or {}) else fim["mentor"]
+        cli.get(f"/trade/solo/{pid}")                      # o resultado fecha a partida
+        return pid
+    m = cli.post(f"/mentor/{jogar(True)}", json={}).json()["mentor"]
     assert any(l.get("motivo") == "tendencia" for l in m["leitura"]), m["leitura"]
 
 

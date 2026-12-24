@@ -2,6 +2,7 @@ import 'dart:math' show max, min;
 
 import 'package:flutter/material.dart';
 
+import 'personagem/aro_vip.dart';
 import 'animacoes.dart';
 import 'aprender_mundos.dart' show TopoAprender, textoAprender;
 import 'perfil.dart' show imagemAvatar;
@@ -244,14 +245,16 @@ class _MapaLicoesState extends State<MapaLicoes> {
         child: _Sobe(
           child: Stack(alignment: Alignment.topCenter, children: [
             Positioned(bottom: 0, child: CustomPaint(size: Size(34 * u, 32 * u), painter: _Ponta())),
-            Container(
+            AroVip(
+                de: widget.avatar,
+                child: Container(
               key: const Key('mapa_avatar'),
               width: d,
               height: d,
               padding: EdgeInsets.all(6 * u),
               decoration: BoxDecoration(shape: BoxShape.circle, color: _ouro, boxShadow: [BoxShadow(color: const Color(0x99000814), blurRadius: 12 * u, offset: Offset(0, 4 * u))]),
               child: ClipOval(child: ColoredBox(color: const Color(0xFF1B2F57), child: imagemAvatar(widget.avatar))),
-            ),
+            )),
           ]),
         ),
       ),

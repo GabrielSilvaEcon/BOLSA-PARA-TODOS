@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'personagem/aro_vip.dart';
 import 'perfil.dart' show imagemAvatar;
 
 import 'animacoes.dart';
@@ -446,13 +447,15 @@ class _RankingTelaState extends State<RankingTela> {
             width: _p(222),
             height: _p(200),
             child: Stack(clipBehavior: Clip.none, children: [
-              Container(
+              AroVip(
+                  de: _eu?['avatar_img'],
+                  child: Container(
                 width: _p(200),
                 height: _p(200),
-                padding: EdgeInsets.all(_p(16)),
+                padding: EdgeInsets.all(_p(9)),
                 decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFE08A), Color(0xFFC98A1E)])),
                 child: ClipOval(child: ColoredBox(color: const Color(0xFF3F86B8), child: imagemAvatar(_eu?['avatar_img']))),
-              ),
+              )),
               if (nivel?['nivel'] is num)
                 Positioned(
                   right: 0,
@@ -928,18 +931,18 @@ class _RankingTelaState extends State<RankingTela> {
           : _imgIcone('icone_trofeu', t);
 
   Widget _avatar(Object? img, double tam, Color cor, double aro) {
-    return Container(
+    return AroVip(de: img, furo: .97, child: Container(
       width: tam,
       height: tam,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: const Color(0xFF152845),
-        boxShadow: [BoxShadow(color: cor, spreadRadius: aro), if (aro > 2) BoxShadow(color: cor, blurRadius: 14)],
+        boxShadow: temVip(img) ? null : [BoxShadow(color: cor, spreadRadius: aro), if (aro > 2) BoxShadow(color: cor, blurRadius: 14)],
       ),
       child: ClipOval(
         child: imagemAvatar(img),
       ),
-    );
+    ));
   }
 }
 

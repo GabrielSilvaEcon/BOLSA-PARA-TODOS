@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import 'animacoes.dart' show Conta, Entrada;
 import 'api.dart';
 import 'compartilhar.dart';
 import 'grafico_tela.dart' show rotaTelaCheia;
@@ -119,11 +120,11 @@ class _RelatorioTraderTelaState extends State<RelatorioTraderTela> {
                 width: 1336 * u,
                 child: Column(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
                   SizedBox(height: 20 * u),
-                  _resultado(d, u),
+                  Entrada(ordem: 0, child: _resultado(d, u)),
                   SizedBox(height: 50 * u),
-                  _desempenho(d, u),
+                  Entrada(ordem: 1, child: _desempenho(d, u)),
                   SizedBox(height: 50 * u),
-                  _mentor(d, u),
+                  Entrada(ordem: 2, child: _mentor(d, u)),
                   SizedBox(height: 20 * u),
                 ]),
               ),
@@ -143,7 +144,7 @@ class _RelatorioTraderTelaState extends State<RelatorioTraderTela> {
       alt: 787 * u,
       child: Stack(children: [
         textoArte(u, 'Resultado ${const ['de hoje', 'da semana', 'da temporada'][_aba]}', 49.5, cy: 88, l: 61, r: 500, cor: cinzaLetra),
-        textoArte(u, _ts(total), 96, cy: 171, l: 62, r: 420, forte: true, cor: _cor(total), key: const Key('rel_total')),
+        Positioned.fill(child: Conta(total, builder: (v) => Stack(children: [textoArte(u, _ts(v), 96, cy: 171, l: 62, r: 420, forte: true, cor: _cor(total), key: const Key('rel_total'))]))),
         if (pct != null)
           Positioned(
             right: 62 * u,
@@ -164,7 +165,7 @@ class _RelatorioTraderTelaState extends State<RelatorioTraderTela> {
               ? Center(child: Text('Nenhuma partida ${const ['hoje', 'nesta semana', 'nesta temporada'][_aba]} ainda.\nJogue uma e o seu relatório aparece aqui.', textAlign: TextAlign.center, style: barlow(46 * u, cor: cinzaLetra)))
               : Semantics(
                   label: [for (final b in barras) if (b.valor != null) '${b.rotulo}: ${_ts(b.valor!)}'].join(', '),
-                  child: CustomPaint(key: const Key('rel_barras'), size: Size.infinite, painter: BarrasResultado(barras, u)),
+                  child: Conta(1, key: ValueKey(_aba), builder: (t) => CustomPaint(key: const Key('rel_barras'), size: Size.infinite, painter: BarrasResultado(barras, u, t))),
                 ),
         ),
         if (dif != null)
@@ -304,7 +305,10 @@ class _RelatorioTraderTelaState extends State<RelatorioTraderTela> {
 
 /// Uma barra por dia (ou partida, ou bloco da temporada), saindo da linha do zero: ganho sobe, perda desce. A melhor brilha.
 class BarrasResultado extends CustomPainter {
-  BarrasResultado(this.barras, this.u);
+  BarrasResultado(this.barras, this.u, [this.t = 1]);
+
+  /// Quanto as barras já cresceram (0 a 1): uma depois da outra.
+  final double t;
   final List<({String rotulo, num? valor})> barras;
   final double u;
 
@@ -336,7 +340,7 @@ class BarrasResultado extends CustomPainter {
       final x = x0 + passo * (i + .5), v = vs[i];
       escreve(b.rotulo, x, s.height - 24 * u, barlow(41 * u, cor: b.valor == null ? const Color(0xFF6F839A) : cinzaLetra));
       if (b.valor == null) continue;
-      final h = max(v.abs() * k, 4 * u), sobe = v >= 0;
+      final h = max(v.abs() * k * ((this.t * 1.6 - .6 * i / barras.length).clamp(0.0, 1.0)), 4 * u), sobe = v >= 0;
       final a = Rect.fromLTWH(x - larg / 2, sobe ? zero - h : zero + 4 * u, larg, h), raio = Radius.circular(min(12 * u, h / 2));
       final r = RRect.fromRectAndCorners(a, topLeft: sobe ? raio : Radius.zero, topRight: sobe ? raio : Radius.zero, bottomLeft: sobe ? Radius.zero : raio, bottomRight: sobe ? Radius.zero : raio);
       if (i == melhor) c.drawRRect(r, Paint()..color = const Color(0xAA45D07F)..maskFilter = MaskFilter.blur(BlurStyle.normal, 14 * u));
@@ -348,12 +352,12 @@ class BarrasResultado extends CustomPainter {
           ..color = const Color(0xFF62DE95));
       }
       final n = v.abs().round(), t = '${v > 0 ? '+' : (v < 0 ? '-' : '')}${n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.')}';
-      escreve(t, x, sobe ? zero - h - 36 * u : zero + h + 34 * u, barlow(45 * u, forte: true, cor: v > 0 ? verdeNum : (v < 0 ? vermelhoNum : cinzaLetra)));
+      if (this.t > .75) escreve(t, x, sobe ? zero - h - 36 * u : zero + h + 34 * u, barlow(45 * u, forte: true, cor: v > 0 ? verdeNum : (v < 0 ? vermelhoNum : cinzaLetra)));
     }
   }
 
   @override
-  bool shouldRepaint(BarrasResultado o) => o.barras != barras || o.u != u;
+  bool shouldRepaint(BarrasResultado o) => o.barras != barras || o.u != u || o.t != t;
 }
 
 class _PintorCompartilhar extends CustomPainter {
