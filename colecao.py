@@ -48,7 +48,7 @@ def montar(produtos: list[dict], vigentes: list[dict], equipado: dict, cfg: dict
         x = {"id": pid, "nome": nome, "kind": kind, "previa": previa, "tem": tem, "em_uso": em_uso, "tira": em_uso and da_para_tirar(pid, kind),
              "novo": bool(tem and not em_uso and quando and agora - quando < timedelta(days=DIAS_NOVO))}
         if p is not None:
-            x.update({"preco": int(p["preco"]), "desc": p.get("desc") or "", "raridade": VT.raridade(p)})
+            x.update({"preco": int(p["preco"]), "so_liga": p.get("so_liga"), "desc": p.get("desc") or "", "raridade": VT.raridade(p)})
         grupos[aba].setdefault(grupo, []).append(x)
 
     for peca in PG.CATALOGO["cenario"]["pecas"]:                            # os cenários grátis não são itens da Loja: entram aqui

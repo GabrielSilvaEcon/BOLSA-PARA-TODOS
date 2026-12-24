@@ -432,6 +432,29 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
     ];
   }
 
+  /// O que a liga nova dá: o cenário da arena dela para o perfil (só se ganha aqui) ou, para quem já tem, T$.
+  Widget _premioDaArena(Map p, double u) {
+    if (p['tipo'] != 'avatar') {
+      return Padding(
+        padding: EdgeInsets.fromLTRB(40 * u, 12 * u, 16 * u, 12 * u),
+        child: FittedBox(fit: BoxFit.scaleDown, child: Row(children: [Image.asset('assets/moedas/ts.webp', height: 54 * u), SizedBox(width: 10 * u), Text('T\$ ${milharLiga((p['valor'] as num?) ?? 0)}', style: barlow(42 * u, forte: true))])),
+      );
+    }
+    return Padding(
+      padding: EdgeInsets.fromLTRB(40 * u, 14 * u, 14 * u, 10 * u),
+      child: Column(children: [
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(10 * u),
+            child: Image.asset('assets/perfil/cenario_${p['cenario']}.webp', width: double.infinity, fit: BoxFit.cover, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+          ),
+        ),
+        SizedBox(height: 6 * u),
+        SizedBox(height: 72 * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text('CENÁRIO EXCLUSIVO\nPARA SEU PERFIL', textAlign: TextAlign.center, style: barlow(31 * u, forte: true, cor: const Color(0xFFF0CB74)).copyWith(height: 1.12)))),
+      ]),
+    );
+  }
+
   Widget _placa(_No n, double u, bool aceso) => DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(32 * u),
@@ -499,20 +522,11 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
           ),
         ),
         em(_meio, -80, larg, 92, CustomPaint(painter: _PlacaNome(u, l.metal), child: Center(child: SizedBox(width: (larg - 80) * u, child: FittedBox(fit: BoxFit.scaleDown, child: nome))))),
-        if (n.pode)
-          em(1004, 0, 232, 84, _resgate(n, u))
-        else if (!n.pego && n.premio?['tipo'] == 'avatar')
-          em(
-            998,
-            -6,
-            256,
-            86,
-            CustomPaint(
-              key: Key('liga_visual_${n.m}'),
-              painter: _Balao(u),
-              child: Padding(padding: EdgeInsets.only(left: 26 * u), child: Center(child: Text('NOVO VISUAL\nDE AVATAR', textAlign: TextAlign.center, style: barlow(30 * u, forte: true).copyWith(height: 1.1)))),
-            ),
-          ),
+        if (!n.pego && n.premio?['tipo'] == 'avatar')
+          em(1268, -52, 318, 288, CustomPaint(key: Key('liga_visual_${n.m}'), painter: _Balao(u), child: _premioDaArena(n.premio!, u)))
+        else if (!n.pego && !n.pode && n.premio != null)
+          em(1000, -6, 260, 86, CustomPaint(key: Key('liga_visual_${n.m}'), painter: _Balao(u), child: _premioDaArena(n.premio!, u))),
+        if (n.pode) em(988, 0, 232, 84, _resgate(n, u)),
       ],
     ];
   }

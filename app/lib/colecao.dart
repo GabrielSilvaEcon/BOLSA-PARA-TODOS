@@ -92,6 +92,7 @@ class _ColecaoTelaState extends State<ColecaoTela> {
       return _fazer(() => usarItemColecao(widget.api, id, tirar: true), '$nome foi guardado.', 'tique');
     }
     if (it['tem'] == true) return _fazer(() => usarItemColecao(widget.api, id), '$nome em uso.', 'ativar');
+    if (it['so_liga'] != null) return _aviso('$nome não se compra: chegue à Liga ${it['so_liga']} para ganhar.');
     if (_ocupado || !await confirmarCompra(context, it, ((_d?['saldo'] as num?) ?? 0).toInt(), personagem: _d?['personagem'] as Map?)) return;
     final req = '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}';
     await _fazer(() async {
@@ -370,7 +371,7 @@ class _Cartao extends StatelessWidget {
     );
     return Semantics(
       button: true,
-      label: '${it['nome']}, ${uso ? 'em uso' : tem ? 'usar' : '${it['preco']} TC'}',
+      label: '${it['nome']}, ${uso ? 'em uso' : tem ? 'usar' : it['so_liga'] != null ? 'ganhe na Liga ${it['so_liga']}' : '${it['preco']} TC'}',
       excludeSemantics: true,
       child: Pressionavel(
         aoTocar: aoTocar,
@@ -434,11 +435,17 @@ class _Cartao extends StatelessWidget {
     return Container(
       alignment: Alignment.center,
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(13 * u), color: const Color(0x33101F3C), border: Border.all(color: const Color(0xFF2F5788), width: 3 * u)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Image.asset('assets/moedas/tc.webp', width: 37 * u, filterQuality: FilterQuality.medium),
-        SizedBox(width: 11 * u),
-        Text('${it['preco']} TC', style: rubik(32 * u, p: FontWeight.w500, cor: const Color(0xFFB184F2))),
-      ]),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Image.asset(it['so_liga'] != null ? 'assets/inicio/trofeu.webp' : 'assets/moedas/tc.webp', width: 37 * u, filterQuality: FilterQuality.medium),
+          SizedBox(width: 11 * u),
+          if (it['so_liga'] != null) // só se ganha entrando na liga
+            Text('Liga ${it['so_liga']}', style: rubik(30 * u, p: FontWeight.w500, cor: const Color(0xFFF0CB74)))
+          else
+            Text('${it['preco']} TC', style: rubik(32 * u, p: FontWeight.w500, cor: const Color(0xFFB184F2))),
+        ]),
+      ),
     );
   }
 }

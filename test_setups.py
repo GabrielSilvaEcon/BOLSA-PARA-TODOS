@@ -723,16 +723,21 @@ def test_quem_ja_usava_um_setup_quando_tudo_era_liberado_fica_com_ele():
     assert novo["equipados"] == [] and "turtle_trading" not in novo["itens"]
 
 
-def test_api_bau_da_fragmentos_uma_vez_so_e_nao_mexe_nas_outras_recompensas(cli, monkeypatch, so_estrela_no_bronze):
-    import test_api as T
-    T._cartas_teste()
-    cli.post("/ticker/tutorial/bau")
-    r = cli.post("/loja/bau").json()
-    assert r["cartas"] and all(c["tk"] and c["raridade"] for c in r["cartas"])                        # as cartas do baú continuam as mesmas
-    f = r["fragmentos"]
+def _cofre(cli, monkeypatch, ref="t:1"):
+    """Abre um cofre de vitória cujo prêmio é cópias de setup."""
+    import banco
+    import baus
+    from test_api import EU
+    monkeypatch.setattr(baus, "sortear", lambda s, r: {"tipo": "fragmentos", "valor": SU.FRAG_BAU})
+    banco.sis_estado_gravar(EU, "cofres_vitoria", {"slots": [{"ref": ref, "raridade": "comum"}], "ids": [ref]})
+    return cli.post("/loja/bau/0").json()
+
+
+def test_api_cofre_da_fragmentos_uma_vez_so(cli, monkeypatch, so_estrela_no_bronze):
+    cli.get("/eu")
+    f = _cofre(cli, monkeypatch)["fragmentos"]
     assert f["id"] == "estrela_cadente" and f["n"] == SU.FRAG_BAU and f["nome"] and f["liberou"]
-    de_novo = cli.post("/loja/bau").json()
-    assert "fragmentos" not in de_novo and "cartas" not in de_novo                                    # o mesmo baú não entrega duas vezes
+    assert "fragmentos" not in _cofre(cli, monkeypatch)                                               # o mesmo cofre não entrega duas vezes
 
 
 def test_api_carta_nova_libera_com_aviso_no_sino(cli, monkeypatch, so_estrela_no_bronze):
@@ -757,14 +762,12 @@ def test_api_liga_maior_abre_fragmentos_de_setups_novos(cli):
     assert next(b for b in r["bloqueados"] if b["id"] == "turtle_trading")["aberto"]
 
 
-def test_api_se_a_roleta_de_setup_falhar_o_bau_continua_igual(cli, monkeypatch):
+def test_api_se_o_premio_falhar_o_cofre_da_ts(cli, monkeypatch):
     import setups_dados as SD
-    import test_api as T
-    T._cartas_teste()
-    cli.post("/ticker/tutorial/bau")
+    cli.get("/eu")
     monkeypatch.setattr(SD, "recompensa_bau", lambda *a: (_ for _ in ()).throw(RuntimeError("falhou")))
-    r = cli.post("/loja/bau").json()
-    assert r["cartas"] and "setup" not in r and "fragmentos" not in r                                  # as cartas e as moedas não dependem dos setups
+    r = _cofre(cli, monkeypatch)
+    assert r["ts"] == 300 and "setup" not in r and "fragmentos" not in r                               # o cofre nunca abre vazio
 
 
 def _solo_ate_ativar(cli, monkeypatch, equipar=("turtle_trading",)):
@@ -830,24 +833,6 @@ def test_api_solo_sem_setup_equipado_nada_muda_e_equipar_depois_nao_vale_na_part
     t["agora"] += 4.2
     v = cli.get(f"/trade/solo/{pid}").json()
     assert v["tela"]["setup"]["evento"] is None and not v["tela"]["pausada"]                                            # congelado no começo: sem setup, sem evento
-
-
-def test_api_desafio_do_dia_nao_tem_setups_porque_o_cenario_e_igual_para_todos(dois, monkeypatch):
-    import api.main as API
-    ana, _ = dois
-    t = {"agora": 7_200_000.0}
-    monkeypatch.setattr(API, "_agora", lambda: t["agora"])
-    ana.get("/eu")
-    _conquistar("ana@x.com", "turtle_trading", equipar="turtle_trading")
-    r = ana.post("/desafio/jogar")
-    assert r.status_code == 200, r.text
-    pid = r.json()["id"]
-    assert r.json()["tela"].get("setup") is None                                                                         # nenhuma partida do desafio carrega setups
-    ana.post(f"/trade/solo/{pid}/estrategia", json={"direcao": "alta", "tipo": "continuacao"})
-    sempre(monkeypatch)
-    t["agora"] += 6
-    v = ana.get(f"/trade/solo/{pid}").json()
-    assert v["tela"].get("setup") is None and not v["tela"]["pausada"]
 
 
 def test_api_x1_de_ponta_a_ponta_com_dois_jogadores(dois, monkeypatch):
@@ -1419,16 +1404,3 @@ def test_nivel_das_cartas_fica_congelado_no_comeco():
     s = SV.iniciar([A, B], {A: ["martelo", "ind_ifr"], B: []}, {A: {"martelo": 4, "ind_ifr": 99}})
     assert s["nivel"] == {A: {"martelo": 4, "ind_ifr": SU.NIVEL_MAX}, B: {}}
     assert SV.iniciar([A], {A: ["martelo"]})["nivel"] == {A: {"martelo": 1}}                # sem nível informado: 1
-
-
-def test_api_bau_da_ts_e_item_de_avatar_sem_dar_tc(cli, monkeypatch, so_estrela_no_bronze):
-    import test_api as T
-    T._cartas_teste()
-    cli.post("/ticker/tutorial/bau")
-    antes = cli.get("/loja").json().get("saldo")
-    r = cli.post("/loja/bau").json()
-    assert r.get("ts", 0) > 0 and r.get("valor", 0) == 0
-    assert r.get("avatar") is None or r["avatar"]["nome"]
-    assert cli.get("/loja").json().get("saldo") == antes                                               # TC não muda
-    de_novo = cli.post("/loja/bau").json()
-    assert "avatar" not in de_novo

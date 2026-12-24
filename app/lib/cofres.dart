@@ -34,20 +34,19 @@ Future<Set<String>> videosDeCofre() async {
   }
 }
 
-String arteCofre(String? raridade) => 'assets/cofre/${const {'diario', 'comum', 'raro', 'epico', 'lendario'}.contains(raridade) ? raridade : 'comum'}.webp';
+String arteCofre(String? raridade) => 'assets/cofre/${const {'comum', 'raro', 'epico', 'lendario'}.contains(raridade) ? raridade : 'comum'}.webp';
 
 /// Altura do vídeo (em lados do cofre) quando o enquadramento é mais aberto: assim o cofre aparece do mesmo tamanho em todos.
 const _alturaVideo = {'raro': 2.14};
 
-/// Cor do aro de cada raridade (o diário é dourado).
+/// Cor do aro de cada raridade.
 const coresCofre = {
   'comum': Color(0xFFB8C4D6),
   'raro': Color(0xFF4DA3FF),
   'epico': Color(0xFFB05CFF),
   'lendario': Color(0xFFFFC83D),
-  'diario': Color(0xFFFFC83D),
 };
-const nomesCofre = {'comum': 'Comum', 'raro': 'Raro', 'epico': 'Épico', 'lendario': 'Lendário', 'diario': 'Diário'};
+const nomesCofre = {'comum': 'Comum', 'raro': 'Raro', 'epico': 'Épico', 'lendario': 'Lendário'};
 
 String _rar(Object? r) => coresCofre.containsKey(r) ? '$r' : 'comum';
 
@@ -182,32 +181,29 @@ class PinturaCofre extends CustomPainter {
       o.abertura != abertura || o.disco != disco || o.alavanca != alavanca || o.luz != luz || o.cor != cor || o.trancado != trancado;
 }
 
-/// Um espaço da fileira: cofre pronto ("ABRIR!"), diário já aberto (contagem até a meia-noite) ou vazio ("Vença para ganhar").
+/// Um espaço da fileira: cofre pronto ("ABRIR") ou vazio ("Vença para ganhar").
 class _Espaco {
-  const _Espaco({this.raridade, this.indice, this.diario = false, this.pronto = false, this.texto = '', this.nome = ''});
+  const _Espaco({this.raridade, this.indice = 0, this.pronto = false, this.texto = '', this.nome = ''});
   final String? raridade;
-  final int? indice;
-  final bool diario, pronto;
+  final int indice;
+  final bool pronto;
   final String texto, nome;
 }
 
-/// Tempo até a meia-noite de Brasília (quando o cofre diário renova), como "5h 12m".
-String ateMeiaNoite([DateTime? agora]) {
-  final brt = (agora ?? DateTime.now()).toUtc().subtract(const Duration(hours: 3));
-  final fim = DateTime.utc(brt.year, brt.month, brt.day + 1);
-  final d = fim.difference(DateTime.utc(brt.year, brt.month, brt.day, brt.hour, brt.minute, brt.second));
-  return d.inHours > 0 ? '${d.inHours}h ${d.inMinutes % 60}m' : '${d.inMinutes % 60}m';
+/// Por que um espaço está vazio: o jogo dá cofre nas 4 primeiras vitórias do dia.
+String avisoCofreVazio(Map? d) {
+  final n = (d?['cofres_hoje'] as num?)?.toInt();
+  return switch (n) {
+    null => 'Vença batalhas para ganhar cofres.',
+    0 => 'Você já ganhou os 4 cofres de hoje. Amanhã tem mais!',
+    1 => 'Falta 1 cofre para ganhar hoje: vença mais uma batalha.',
+    _ => 'Você ainda pode ganhar $n cofres hoje vencendo batalhas.',
+  };
 }
 
 /// Os 4 espaços da tela inicial, a partir do `GET /loja`.
-List<_Espaco> espacosCofres(Map? d, {DateTime? agora}) {
+List<_Espaco> espacosCofres(Map? d) {
   final out = <_Espaco>[];
-  final bau = (d?['bau'] as Map?) ?? const {};
-  if (bau['ativo'] == true) {
-    out.add(bau['aberto'] == true
-        ? _Espaco(raridade: 'diario', diario: true, texto: ateMeiaNoite(agora), nome: 'Cofre diário')
-        : const _Espaco(raridade: 'diario', diario: true, pronto: true, texto: 'ABRIR', nome: 'Cofre diário'));
-  }
   for (final b in ((d?['baus'] as List?) ?? const []).cast<Map>()) {
     if (out.length >= 4) break;
     out.add(_Espaco(raridade: _rar(b['raridade']), indice: (b['indice'] as num?)?.toInt() ?? 0, pronto: true, texto: 'ABRIR', nome: nomeCofre(b['rotulo'])));
@@ -287,7 +283,6 @@ class FilaCofres extends StatefulWidget {
 class _FilaCofresState extends State<FilaCofres> with SingleTickerProviderStateMixin {
   Map<String, dynamic>? _d;
   bool _abrindo = false;
-  Timer? _relogio;
   late final AnimationController _pulso = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..repeat(reverse: true);
 
   @override
@@ -295,15 +290,11 @@ class _FilaCofresState extends State<FilaCofres> with SingleTickerProviderStateM
     super.initState();
     _ler();
     saldoMudou.addListener(_ler);
-    _relogio = Timer.periodic(const Duration(seconds: 30), (_) {
-      if (mounted) setState(() {});
-    });
   }
 
   @override
   void dispose() {
     saldoMudou.removeListener(_ler);
-    _relogio?.cancel();
     _pulso.dispose();
     super.dispose();
   }
@@ -316,20 +307,19 @@ class _FilaCofresState extends State<FilaCofres> with SingleTickerProviderStateM
   }
 
   int get _extras {
-    final n = ((_d?['baus'] as List?) ?? const []).length + ((_d?['bau'] as Map?)?['ativo'] == true ? 1 : 0);
-    return math.max(0, n - 4);
+    return math.max(0, ((_d?['baus'] as List?) ?? const []).length - 4);
   }
 
   Future<void> _tocar(_Espaco e) async {
     if (_abrindo) return;
     if (!e.pronto) {
       Som.tocar('toque');
-      widget.aoAvisar(e.raridade == null ? 'Vença batalhas para ganhar cofres (até 4 guardados).' : 'O cofre diário renova em ${e.texto}.');
+      widget.aoAvisar(avisoCofreVazio(_d));
       return;
     }
     _abrindo = true;
     try {
-      await abrirCofre(context, widget.api, indice: e.diario ? null : e.indice, raridade: e.raridade ?? 'comum', nome: e.nome);
+      await abrirCofre(context, widget.api, indice: e.indice, raridade: e.raridade ?? 'comum', nome: e.nome);
     } finally {
       _abrindo = false;
       _ler();
@@ -384,7 +374,6 @@ class _FilaCofresState extends State<FilaCofres> with SingleTickerProviderStateM
                         bottom: 0,
                         height: 66 * u,
                         child: Padding(
-                          key: e.diario && e.pronto ? const Key('cofre_gratis') : null,
                           padding: EdgeInsets.fromLTRB(10 * u, 0, 10 * u, 12 * u),
                           child: Center(
                             child: FittedBox(
@@ -447,9 +436,9 @@ class _Tracejado extends CustomPainter {
 }
 
 /// Abre um cofre: chama o servidor (o disco gira enquanto espera), mostra a abertura em tela cheia e, quando a porta abre,
-/// revela cada prêmio com a animação dele. [indice] nulo = cofre diário.
-Future<Map<String, dynamic>?> abrirCofre(BuildContext context, Api api, {int? indice, String raridade = 'comum', String nome = 'Cofre', Future<Map<String, dynamic>>? pedido}) async {
-  pedido ??= indice == null ? api.post('/loja/bau') : api.post('/loja/bau/$indice');
+/// revela cada prêmio com a animação dele. Quem já pediu ao servidor passa o [pedido].
+Future<Map<String, dynamic>?> abrirCofre(BuildContext context, Api api, {int indice = 0, String raridade = 'comum', String nome = 'Cofre', Future<Map<String, dynamic>>? pedido}) async {
+  pedido ??= api.post('/loja/bau/$indice');
   final r = await showGeneralDialog<Map<String, dynamic>>(
     context: context,
     barrierDismissible: false,
@@ -497,7 +486,7 @@ class _AberturaCofreState extends State<AberturaCofre> with TickerProviderStateM
   late List<int> _senha;
   final _rnd = math.Random();
 
-  String get _rarFinal => _r == null ? widget.raridade : (widget.raridade == 'diario' ? 'diario' : _rar(_r!['raridade'] ?? widget.raridade));
+  String get _rarFinal => _r == null ? widget.raridade : _rar(_r!['raridade'] ?? widget.raridade);
   Color get _cor => coresCofre[_rarFinal] ?? coresCofre['comum']!;
 
   /// Abertura em vídeo: só com efeitos ligados e para as raridades que têm o arquivo de vídeo.
@@ -612,7 +601,7 @@ class _AberturaCofreState extends State<AberturaCofre> with TickerProviderStateM
                         opacity: (1 - abre).clamp(0.0, 1.0),
                         child: Transform.rotate(angle: math.sin(disco) * 0.03 + alav * 0.04, child: Image.asset(arteCofre(widget.raridade), fit: BoxFit.contain)),
                       ),
-                      if (abre > 0) Opacity(opacity: abre.clamp(0.0, 1.0), child: Image.asset('assets/cofre/aberto_${const {'diario', 'comum', 'raro', 'epico', 'lendario'}.contains(widget.raridade) ? widget.raridade : 'comum'}.webp', fit: BoxFit.contain)),
+                      if (abre > 0) Opacity(opacity: abre.clamp(0.0, 1.0), child: Image.asset('assets/cofre/aberto_${const {'comum', 'raro', 'epico', 'lendario'}.contains(widget.raridade) ? widget.raridade : 'comum'}.webp', fit: BoxFit.contain)),
                       ],
                     ]),
                   ),

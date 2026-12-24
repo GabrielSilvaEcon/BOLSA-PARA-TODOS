@@ -85,11 +85,11 @@ def test_cofre_vitoria_ate_4_espacos():
     import baus as B
     d = {}
     for i in range(6):
-        B.cofre_vitoria(d, f"p{i}", "comum")
+        B.cofre_vitoria(d, f"p{i}", "comum", "d1")
     assert len(d["slots"]) == B.MAX_COFRES
-    assert not B.cofre_vitoria(d, "p0", "comum")
+    assert not B.cofre_vitoria(d, "p0", "comum", "d2")
     d["slots"].pop(0)
-    assert B.cofre_vitoria(d, "p9", "raro") and not B.cofre_vitoria(d, "p9", "raro")
+    assert B.cofre_vitoria(d, "p9", "raro", "d2") and not B.cofre_vitoria(d, "p9", "raro", "d2")
     assert B.elegiveis_vitoria(d)[-1]["origem"] == "vitoria"
 
 
@@ -98,7 +98,7 @@ def test_api_cofre_vitoria_abre_e_libera_espaco(cli):
     from test_api import EU
     banco.sis_estado_gravar(EU, "cofres_vitoria", {"slots": [{"ref": "x:1", "raridade": "raro"}], "ids": ["x:1"]})
     lo = cli.get("/loja").json()
-    assert lo["bau"]["ativo"] is False and len(lo["baus"]) == 1
+    assert "bau" not in lo and len(lo["baus"]) == 1 and lo["cofres_hoje"] == 4
     r = cli.post("/loja/bau/0").json()
     assert r["raridade"] == "raro"
     assert cli.get("/loja").json()["baus"] == []

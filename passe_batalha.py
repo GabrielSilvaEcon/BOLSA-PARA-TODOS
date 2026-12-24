@@ -2,8 +2,7 @@
 
 Uma temporada = um mês (a mesma dos troféus). Cada partida online dá pontos (vitória 10, empate 6, derrota 4);
 a cada PONTOS_NIVEL pontos sobe um nível, até NIVEIS. Cada nível tem um prêmio na trilha grátis e outro na premium.
-A trilha premium é liberada uma vez por temporada (hoje com TC; depois pela Google Play). Valores provisórios: o balanceamento
-de economia fica para o fim do app.
+A trilha premium é liberada uma vez por temporada (hoje com TC; depois pela Google Play).
 Documento por conta: {"temp": "2026-12", "pts": 0, "premium": False, "resg": ["g1", "p1", ...], "ids": [partidas já contadas]}
 """
 from __future__ import annotations

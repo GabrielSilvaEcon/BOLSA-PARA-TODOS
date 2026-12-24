@@ -1,17 +1,18 @@
 """Caminho da liga · regras puras, sem banco e sem rede.
 
-A cada PASSO troféus há um prêmio, resgatado no toque e uma vez só na vida da conta. Vale o RECORDE de troféus: cair ou virar a temporada
-não tira o que já foi alcançado. O começo de cada liga (400, 1.000, ...) é o portal: dá um item de avatar. Os prêmios melhoram a cada liga.
-Nunca dá TickerCoins (TC é moeda paga). Valores provisórios: o balanceamento da economia fica para o fim do app.
-Documento por conta: {"resg": [100, 200, ...]}. O recorde sai do documento de troféus (a temporada atual e as que já acabaram).
+A cada PASSO troféus há um prêmio, resgatado no toque. Vale o recorde de troféus DA TEMPORADA: cair não tira o que já foi alcançado. Na virada do
+mês todos voltam para a primeira liga e os prêmios voltam junto; o que não foi resgatado se perde. O começo de cada liga (400, 1.000, ...) é o
+portal: na primeira vez da vida dá o CENÁRIO DA ARENA daquela liga (não se vende na Loja); nas outras temporadas dá T$. Os prêmios melhoram a
+cada liga. Nunca dá TickerCoins (TC é moeda paga).
+Documento por conta: {"temp": "2026-12", "resg": [100, 200, ...], "arenas": [400, ...]}. O recorde sai do documento de troféus.
 """
 from __future__ import annotations
 
 import trofeus as TF
+from baus import TS_NO_LUGAR
 
 PASSO = 100
 PASSO_LENDA, FIM = 200, 6000            # na Lenda (sem teto) os prêmios vêm de 200 em 200, até aqui
-TS_NO_LUGAR = {"fragmentos": 60, "avatar": {"raro": 800, "epico": 1500, "lendario": 3000}}     # sem carta ou item novo para dar: vira T$
 
 # prêmios de cada liga, na ordem do caminho ("ts" valor · "c" cópias de uma carta · nome = cofre dessa raridade)
 _LIGAS = (
@@ -22,7 +23,8 @@ _LIGAS = (
     (("ts", 2000), ("c", 20), "epico", ("ts", 2500), ("c", 20), "lendario", ("ts", 3000), ("c", 25), "epico", ("ts", 3500), "lendario"),  # Diamante 2.900-3.900
     (("ts", 5000), ("c", 30), "lendario", ("ts", 5500), ("c", 30), "lendario", ("ts", 6000), ("c", 35), ("ts", 8000), "lendario"),  # Lenda 4.200-6.000
 )
-_PORTAIS = ("raro", "raro", "epico", "epico", "lendario")                                                                       # Prata, Ouro, Platina, Diamante, Lenda
+# o cenário da arena de cada liga (id em personagem.CENARIOS) e a raridade dele: Atum, Peixe-Espada, Tubarão, Orca e Baleia
+_ARENAS = (("liga_atum", "raro"), ("liga_espada", "raro"), ("liga_tubarao", "epico"), ("liga_orca", "epico"), ("liga_baleia", "lendario"))
 
 
 def _premio(p) -> dict:
@@ -35,7 +37,7 @@ def _montar() -> list[dict]:
     out = []
     for i, (premios, d) in enumerate(zip(_LIGAS, TF.DIVISOES)):
         if i:
-            out.append({"m": d[2], "liga": i, "portal": True, "premio": {"tipo": "avatar", "raridade": _PORTAIS[i - 1]}})
+            out.append({"m": d[2], "liga": i, "portal": True, "premio": {"tipo": "avatar", "raridade": _ARENAS[i - 1][1], "cenario": _ARENAS[i - 1][0]}})
         passo = PASSO_LENDA if i == len(TF.DIVISOES) - 1 else PASSO
         for k, p in enumerate(premios):
             out.append({"m": d[2] + passo * (k + 1), "liga": i, "portal": False, "premio": _premio(p)})
@@ -46,16 +48,28 @@ PASSOS = _montar()
 _POR_M = {p["m"]: p for p in PASSOS}
 
 
-def sanear(doc: dict | None) -> dict:
-    return {"resg": sorted({int(x) for x in ((doc or {}).get("resg") or []) if isinstance(x, (int, float)) and int(x) in _POR_M})}
+def sanear(doc: dict | None, temp: str) -> dict:
+    """Documento da temporada `temp`: na virada os prêmios voltam; os cenários de arena já ganhos ficam anotados para sempre."""
+    d = doc or {}
+    lista = lambda k: sorted({int(x) for x in (d.get(k) or []) if isinstance(x, (int, float)) and int(x) in _POR_M})
+    resg = lista("resg")
+    if d.get("temp") == temp:
+        return {"temp": temp, "resg": resg, "arenas": lista("arenas")}
+    return {"temp": temp, "resg": [], "arenas": sorted(set(lista("arenas")) | {m for m in resg if _POR_M[m]["portal"]})}
 
 
 def recorde(trof: dict | None, jogo: str = "trade") -> int:
-    """O maior número de troféus que a conta já teve: o da temporada atual ou o de alguma que já acabou."""
+    """O maior número de troféus que a conta já teve na vida: abre os setups de cada liga, que não fecham mais."""
     t = trof or {}
-    vals = [(t.get(jogo) or {}).get("max"), (t.get(jogo) or {}).get("t")]
+    vals = [da_temporada(t, jogo)]
     vals += [((f.get("jogos") or {}).get(jogo) or {}).get("max") for f in (t.get("premios") or {}).values() if isinstance(f, dict)]
-    return max([int(v) for v in vals if isinstance(v, (int, float))] or [0])
+    return max(int(v) for v in vals if isinstance(v, (int, float)))
+
+
+def da_temporada(trof: dict | None, jogo: str = "trade") -> int:
+    """O maior número de troféus nesta temporada: é o que vale para os prêmios do caminho."""
+    g = (trof or {}).get(jogo) or {}
+    return max([int(v) for v in (g.get("max"), g.get("t")) if isinstance(v, (int, float))] or [0])
 
 
 def pode_resgatar(doc: dict, rec: int, m: int) -> tuple[bool, str]:
@@ -68,8 +82,12 @@ def pode_resgatar(doc: dict, rec: int, m: int) -> tuple[bool, str]:
     return True, ""
 
 
-def premio(m: int) -> dict:
-    return dict(_POR_M[m]["premio"])
+def premio(doc: dict, m: int) -> dict:
+    """O prêmio do ponto `m` para esta conta: o portal cujo cenário a pessoa já ganhou numa temporada passada dá T$."""
+    p = dict(_POR_M[m]["premio"])
+    if p["tipo"] == "avatar" and m in doc["arenas"]:
+        return {"tipo": "ts", "valor": TS_NO_LUGAR["avatar"][p["raridade"]]}
+    return p
 
 
 def prontos(doc: dict, rec: int) -> int:
@@ -79,4 +97,4 @@ def prontos(doc: dict, rec: int) -> int:
 
 def tela(doc: dict, rec: int) -> dict:
     return {"recorde": rec, "prontos": prontos(doc, rec),
-            "passos": [{**p, "pego": p["m"] in doc["resg"], "pode": p["m"] <= rec and p["m"] not in doc["resg"]} for p in PASSOS]}
+            "passos": [{**p, "premio": premio(doc, p["m"]), "pego": p["m"] in doc["resg"], "pode": p["m"] <= rec and p["m"] not in doc["resg"]} for p in PASSOS]}

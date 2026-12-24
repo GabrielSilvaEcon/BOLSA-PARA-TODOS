@@ -773,7 +773,7 @@ def _comeco_doc(q: Quem) -> tuple[dict, dict | None]:
 def comeco_ler(q: Quem = Depends(quem)) -> dict:
     """Em que etapa do começo de jogo a conta está (partida 1, cofre, avatar, mesa, partida 2 ou fim) e o que vem no cofre."""
     import comeco as CO
-    return CO.tela(_comeco_doc(q)[0])
+    return CO.tela(_comeco_doc(q)[0]) | {"tc": int(TC.config()["inicio"])}
 
 
 @app.post("/comeco")
@@ -791,9 +791,11 @@ def comeco_feito(b: ComecoFeito, q: Quem = Depends(quem)) -> dict:
         novo = CO.concluir(doc, b.feito, _agora_brt().isoformat(timespec="seconds"))
     except ValueError as e:
         raise HTTPException(409, str(e))
+    if b.feito == "cofre":                                 # o TC do cofre de boas-vindas (repetir o pedido não paga de novo)
+        TC.boas_vindas(q.conta.get("id"))
     if novo != doc:
         banco.sis_estado_gravar(q.email, "comeco", novo)
-    return CO.tela(novo)
+    return CO.tela(novo) | {"tc": int(TC.config()["inicio"])}
 
 
 RECORDES_CHAVES = ("lucro_partida", "seq_mesa", "seq_aprender", "patrimonio")
@@ -962,14 +964,23 @@ def _baus_elegiveis(q: "Quem") -> list[dict]:
         return []
 
 
+def _cofres_hoje(q: "Quem") -> int | None:
+    """Quantos cofres de vitória ainda dá para ganhar hoje (None = não deu para ler)."""
+    try:
+        import baus as B
+        return B.restam_hoje(banco.sis_estado_ler(q.email, CHAVE_COFRES), _agora_brt().date().isoformat())
+    except Exception:
+        return None
+
+
 def _cofre_vitoria(q: "Quem", ref: str) -> str | None:
-    """Venceu: guarda 1 cofre (raridade sorteada fixa por partida), se houver espaço. Se falhar, a partida continua valendo."""
+    """Venceu: guarda 1 cofre (raridade sorteada fixa por partida), se houver espaço e ainda não ganhou os do dia. Se falhar, a partida continua valendo."""
     try:
         import baus as B
         cfg = TC.config().get("bau_diario") or {}
         rar = TC._sortear_bau(q.conta.get("id") or q.email, "vit:" + ref, cfg.get("premios") or {"comum": {"peso": 1}})
         doc = banco.sis_estado_ler(q.email, CHAVE_COFRES) or {}
-        if B.cofre_vitoria(doc, ref, rar):
+        if B.cofre_vitoria(doc, ref, rar, _agora_brt().date().isoformat()):
             banco.sis_estado_gravar(q.email, CHAVE_COFRES, doc)
             return rar
     except Exception as e:
@@ -1002,7 +1013,7 @@ def loja_visual_batalha(q: Quem = Depends(quem)) -> dict:
 
 @app.get("/loja")
 def loja(q: Quem = Depends(quem)) -> dict:
-    """Loja Ticker, como a do app antigo (tickercoins_app.pagina_economia): saldo; Recompensas (baú diário e baús de progresso);
+    """Loja Ticker, como a do app antigo (tickercoins_app.pagina_economia): saldo; cofres guardados;
     Loja (itens à venda e os que você tem, com a prévia e o estado de cada um); Extrato (totais, benefícios e histórico)."""
     import loja_vitrine as VT
     from datetime import datetime, timedelta, timezone
@@ -1010,7 +1021,7 @@ def loja(q: Quem = Depends(quem)) -> dict:
     hoje = datetime.now(timezone(timedelta(hours=-3))).date()
     # leituras independentes entre si saem juntas; o que depende de outra (status dos baús) vem depois
     par = paralelo({"hist": lambda: TC.historico(cid, 60), "compras": lambda: TC.compras(cid), "eq": lambda: TC.equipado(q.email), "plano": lambda: _plano_de(q),
-                    "pers": lambda: _pg_salvo(q), "bau": lambda: TC.bau_diario(cid), "elegiveis": lambda: _baus_elegiveis(q), "totais": lambda: TC.totais(cid), "anuncio": lambda: _anuncio(q),
+                    "pers": lambda: _pg_salvo(q), "elegiveis": lambda: _baus_elegiveis(q), "totais": lambda: TC.totais(cid), "anuncio": lambda: _anuncio(q),
                     "passe": lambda: _passe_doc(q)})
     try:
         hist_bruto = par["hist"].get()                            # a 1ª linha (a mais nova) já traz o saldo atual: uma consulta em vez de duas
@@ -1036,7 +1047,6 @@ def loja(q: Quem = Depends(quem)) -> dict:
                       "status": stt, "kind": kind, "equipavel": VT.equipavel(p) or kind == "avatar", "previa": VT.previa(p),
                       "em_uso": pers.get(p["efeito"]["campo"]) == p["efeito"]["peca"] if kind == "avatar" else eq.get(kind) == p["id"]})
     itens.sort(key=lambda x: (x["status"]["tem"], x["preco"]))
-    bau = {**par["bau"].get(), "ativo": False}             # o cofre diário saiu: agora os cofres vêm das vitórias
     pend = [{"indice": i, "rotulo": el.get("rotulo", "Cofre"), "raridade": el.get("raridade")}
             for i, el in enumerate(TC.baus_status(cid, par["elegiveis"].get())) if not el["aberto"]]
     compras = [{"nome": (TC.produto(x["produto_id"]) or {}).get("nome", x["produto_id"]), "preco": int(x["preco"]),
@@ -1046,7 +1056,7 @@ def loja(q: Quem = Depends(quem)) -> dict:
             for x in hist_bruto]
     benef = [{"nome": (TC.produto(x["produto_id"]) or {}).get("nome", x["produto_id"]),
               "validade": "Permanente" if not x.get("expira_em") else f"até {_fmt_quando(x['expira_em'])}"} for x in ativos]
-    return {"saldo": s, "bau": bau, "baus": pend, "itens": itens, "compras": compras, "totais": par["totais"].get(), "historico": hist, "beneficios": benef,
+    return {"saldo": s, "baus": pend, "cofres_hoje": _cofres_hoje(q), "itens": itens, "compras": compras, "totais": par["totais"].get(), "historico": hist, "beneficios": benef,
             "anuncio": par["anuncio"].get(), "combos": _combos(possui), "personagem": pers or None, "pacotes": TC.PACOTES,
             "passe": _passe_resumo(par["passe"])}
 
@@ -1107,19 +1117,9 @@ def anuncio_admob_aviso(request: Request) -> dict:
     return {"ok": True}
 
 
-@app.post("/loja/bau")
-def loja_bau(q: Quem = Depends(quem)) -> dict:
-    """Abre o baú diário (uma vez por dia; o servidor sorteia e credita)."""
-    try:
-        res = TC.abrir_bau_diario(q.conta.get("id"))
-    except TC.ErroTC as e:
-        _erro(e)
-    return _ct_bau(q, "diario:" + TC._dia_bau(), res)
-
-
 @app.post("/loja/bau/{indice}")
 def loja_bau_progresso(indice: int, q: Quem = Depends(quem)) -> dict:
-    """Abre um baú de progresso (marco do passe ou semana de ofensiva). Uma vez por baú."""
+    """Abre um cofre guardado. Uma vez por cofre."""
     lista = _baus_elegiveis(q)
     if not 0 <= indice < len(lista):
         raise HTTPException(404, "Cofre não encontrado.")
@@ -1272,7 +1272,7 @@ def trofeus_meus(q: Quem = Depends(quem)) -> dict:
     doc = _trof_meu(q)
     doc.pop("aviso_fim", None)
     import caminho_liga as CL
-    caminho = CL.tela(_caminho_doc(q), CL.recorde(doc))
+    caminho = CL.tela(_caminho_doc(q), CL.da_temporada(doc))
     agora = _agora_brt()
     ult_dia = calendar.monthrange(agora.year, agora.month)[1]
     return {"temporada": {"id": doc["temp"], "rotulo": f"{MESES[agora.month - 1].capitalize()} de {agora.year}", "dias_restantes": ult_dia - agora.day + 1,
@@ -1294,7 +1294,7 @@ def trofeus_temporada(corpo: TemporadaIn, q: Quem = Depends(quem)) -> dict:
     if not fim or fim["temp"] != corpo.temp:
         raise HTTPException(400, "Você já abriu este prêmio.")
     rar = fim["premio"]
-    out = _ct_bau(q, f"temporada:{fim['temp']}", {"raridade": rar, "valor": 0, "ts": TC.ts_do_bau(rar), "novo": True})
+    out = _ct_bau(q, f"temporada:{fim['temp']}", {"raridade": rar, "novo": True})
     doc["premios"][fim["temp"]] = {**fim, "visto": True}
     banco.sis_estado_gravar(q.email, CHAVE_TROFEUS, doc)
     return {"tipo": "cofre", **out}
@@ -1304,9 +1304,9 @@ CHAVE_CAMINHO = "caminho_liga"
 
 
 def _caminho_doc(q: "Quem") -> dict:
-    """Prêmios do caminho da liga que a conta já pegou."""
+    """Prêmios do caminho da liga que a conta já pegou nesta temporada (e os cenários de arena da vida toda)."""
     import caminho_liga as CL
-    return CL.sanear(banco.sis_estado_ler(q.email, CHAVE_CAMINHO))
+    return CL.sanear(banco.sis_estado_ler(q.email, CHAVE_CAMINHO), _temporada())
 
 
 class CaminhoIn(BaseModel):
@@ -1315,26 +1315,26 @@ class CaminhoIn(BaseModel):
 
 @app.post("/trofeus/resgatar")
 def trofeus_resgatar(corpo: CaminhoIn, q: Quem = Depends(quem)) -> dict:
-    """Entrega o prêmio de um ponto do caminho da liga (uma vez por conta). T$ vai para a Carteira. Nunca dá TC."""
+    """Entrega o prêmio de um ponto do caminho da liga (uma vez por temporada; o cenário da arena, uma vez na vida). T$ vai para a Carteira. Nunca dá TC."""
     import caminho_liga as CL
     import trader_carteira as TCA
     doc = _caminho_doc(q)
-    rec = CL.recorde(_trof_meu(q))
+    rec = CL.da_temporada(_trof_meu(q))
     m = corpo.marco
     ok, msg = CL.pode_resgatar(doc, rec, m)
     if not ok:
         raise HTTPException(400, msg)
-    pr = CL.premio(m)
-    ref = f"liga:{m}"
+    pr = CL.premio(doc, m)
+    ref = f"liga:{doc['temp']}:{m}"
     out = {"tipo": pr["tipo"], "marco": m}
     ts = float(pr["valor"]) if pr["tipo"] == "ts" else 0.0
     if pr["tipo"] == "cofre":
-        out.update(_ct_bau(q, ref, {"raridade": pr["raridade"], "valor": 0, "ts": TC.ts_do_bau(pr["raridade"]), "novo": True}))
+        out.update(_ct_bau(q, ref, {"raridade": pr["raridade"], "novo": True}))
     elif pr["tipo"] == "avatar":
-        it = TC.item_avatar_do_bau(q.conta.get("id"), ref, pr["raridade"])
-        if it:
-            out.update(_previa_item(it))
-        else:                                               # já tem todos os itens: troca por T$
+        cid, item = q.conta.get("id"), f"av_cenario_{pr['cenario']}"
+        if TC.conceder_item(cid, item, "liga_" + hashlib.sha256(f"{cid}:{item}".encode()).hexdigest()[:24], "liga"):
+            out.update(_previa_item(TC.produto(item)))
+        else:                                               # já tinha o cenário: troca por T$
             ts = float(CL.TS_NO_LUGAR["avatar"][pr["raridade"]])
     elif pr["tipo"] == "fragmentos":
         import setups_dados as SD
@@ -2118,26 +2118,27 @@ def _sem_mentor(res: dict | None) -> dict | None:
 
 
 def _pagar_xp(q: Quem, pid: str, info: dict) -> dict:
-    """XP da partida no progresso de estudo da conta, com as mesmas regras do app antigo (trader_battle_app._pagar_xp):
-    uma vez por partida, só nas XP_PARTIDAS_DIA primeiras do dia, nunca TickerCoins. Falha aqui nunca derruba a partida."""
+    """XP da partida no progresso de estudo da conta, no fim da partida:
+    uma vez por partida, com o cansaço do dia e a primeira vitória em dobro (TB.xp_do_dia), nunca TickerCoins. Falha aqui nunca derruba a partida."""
     n = int((info or {}).get("xp") or 0)
     try:
         def pagar(p: dict):
             p = dict(p)
             tx = dict(p.get("trader_xp") or {})
             if pid in tx:
-                return None, {"xp": tx[pid]["xp"], "status": "pago"}
+                return None, {"xp": tx[pid]["xp"], "status": "pago", "dobro": bool(tx[pid].get("dobro"))}
             if n <= 0:
                 return None, {"xp": 0, "status": "zero"}
             hoje = JO.hoje().isoformat()
-            if sum(1 for v in tx.values() if v.get("d") == hoje) >= TB.XP_PARTIDAS_DIA:
-                return None, {"xp": 0, "status": "limite"}
+            do_dia = [v for v in tx.values() if v.get("d") == hoje]
+            venceu = bool(info.get("venceu"))
+            c = TB.xp_do_dia(n, venceu, len(do_dia), any(v.get("v") for v in do_dia))
             j = JO.normalizar_jornada(p.get("jornada"))
-            j["xp"] += n
-            j["xp_dia"][hoje] = int(j["xp_dia"].get(hoje, 0)) + n
-            tx[pid] = {"d": hoje, "xp": n}
+            j["xp"] += c["xp"]
+            j["xp_dia"][hoje] = int(j["xp_dia"].get(hoje, 0)) + c["xp"]
+            tx[pid] = {"d": hoje, "xp": c["xp"], "v": venceu, "dobro": c["dobro"]}
             p["jornada"], p["trader_xp"] = j, tx
-            return p, {"xp": n, "status": "pago"}
+            return p, {"xp": c["xp"], "status": "pago", "dobro": c["dobro"]}
         return _alterar_progresso(q, pagar)
     except Exception as e:
         banco.registrar_erro("api.pagar_xp", e)
@@ -2177,8 +2178,6 @@ def _estado_solo(q: Quem, pid: str, d: dict, p: dict, cen: dict, marca: tuple | 
         d["fechada"] = True
         if p.get("torneio_hora"):                         # partida ao vivo: o lucro soma no Torneio da hora
             _trh_somar(q, p["torneio_hora"], pid, (((p.get("resultados") or {}).get(TB._chave(1, q.email)) or {}).get("fin") or {}).get("pnl"))
-        if d.get("desafio"):                              # partida do Desafio do dia: a nota entra no ranking do dia
-            _desafio_nota(q, d["desafio"], pid, fz)
         regravar = True                                    # grava o fechamento (a jogada já estava gravada acima)
     if regravar:
         d["p"] = p
@@ -2385,6 +2384,7 @@ def torneio_hora(q: Quem = Depends(quem)) -> dict:
 @app.post("/torneio/hora/entrar")
 def torneio_hora_entrar(q: Quem = Depends(quem)) -> dict:
     """Entra no Torneio desta hora pagando a entrada (uma vez por hora: a chave do débito impede cobrar duas vezes)."""
+    _torneios_ligados()
     hora = _trh_hora()
     if _trh_inscrito(q, hora):
         return torneio_hora(q)
@@ -3406,40 +3406,36 @@ def _previa_item(it: dict) -> dict:
 
 
 def _ct_bau(q: Quem, ref: str, res: dict) -> dict:
-    """Cartas do baú que acabou de abrir (uma vez por baú; se algo falhar, as moedas continuam valendo).
-    Com os cofres em T$: o T$ vai para a Carteira (soma no patrimônio, sem contar como lucro no ranking)
-    e vem 1 item de avatar novo. Os dois são idempotentes por cofre (repetir o pedido não entrega de novo)."""
-    import cartas_dados as CD
-    out = res
-    if res.get("ts"):
-        try:
-            import trader_carteira as TCA
-            TCA.premio_ts(q.email, "bau:" + ref, float(res["ts"]), "Prêmio de cofre", q.conta.get("id"))
-        except Exception as e:
-            banco.registrar_erro("api.bau_ts", e)
-            out = {**out, "ts": 0}
-        if not res.get("novo"):
-            out = {**out, "ts": 0}                         # repetir o pedido não mostra T$ de novo (o lançamento é idempotente)
-        try:
-            it = TC.item_avatar_do_bau(q.conta.get("id"), ref, str(res.get("raridade") or "comum"))
-            if it and res.get("novo"):
-                out = {**out, "avatar": _previa_item(it)}
-        except Exception as e:
-            banco.registrar_erro("api.bau_avatar", e)
+    """O prêmio do cofre que acabou de abrir: UM só (baus.sortear), fixo por conta e cofre. T$ vai para a Carteira (soma no patrimônio, sem contar
+    como lucro no ranking). Tudo é idempotente por cofre: repetir o pedido não entrega nem mostra de novo."""
+    import baus as B
+    import setups_dados as SD
+    import trader_carteira as TCA
+    out = {k: v for k, v in res.items() if k not in ("ts", "valor")} | {"valor": 0}
+    if not res.get("novo"):
+        return out
+    cid = q.conta.get("id")
+    pr = B.sortear(f"{cid or q.email}|{ref}", str(res.get("raridade") or "comum"))
+    ts = pr["valor"] if pr["tipo"] == "ts" else 0
     try:
-        r = CD.recompensa_bau(q.email, ref, str(res.get("raridade") or "comum"))
-        out = {**out, "cartas": r["itens"]} if not r["ja"] else out
+        if pr["tipo"] == "fragmentos":
+            st = SD.recompensa_bau(q.email, ref, "cofre", int(pr["valor"]))
+            if st.get("fragmentos"):
+                out.update({"fragmentos": st["fragmentos"]} | ({"setup": st["setup"]} if st.get("setup") else {}))
+            else:                                          # nenhum setup precisa de cópias
+                ts = B.TS_NO_LUGAR["fragmentos"] * int(pr["valor"])
+        elif pr["tipo"] == "avatar":
+            it = TC.item_avatar_do_bau(cid, ref, pr["raridade"])
+            if it:
+                out["avatar"] = _previa_item(it)
+            else:                                          # já tem todas as peças
+                ts = B.TS_NO_LUGAR["avatar"][pr["raridade"]]
     except Exception as e:
-        banco.registrar_erro("api.cartas_bau", e)
-    try:                                                   # setups: rolagem à parte, que não mexe nas cartas nem nas moedas do baú
-        import setups_dados as SD
-        st = SD.recompensa_bau(q.email, ref, str(res.get("raridade") or "comum"))
-        if st["setup"]:
-            out = {**out, "setup": st["setup"]}
-        if st.get("fragmentos"):
-            out = {**out, "fragmentos": st["fragmentos"]}
-    except Exception as e:
-        banco.registrar_erro("api.setups_bau", e)
+        banco.registrar_erro("api.cofre_premio", e)
+        ts = 300                                           # o cofre nunca abre vazio
+    if ts:
+        TCA.premio_ts(q.email, "bau:" + ref, float(ts), "Prêmio de cofre", cid)
+        out["ts"] = ts
     return out
 
 
@@ -4435,23 +4431,15 @@ def home(q: Quem = Depends(quem)) -> dict:
         cen = {"veredito": ger.get("v")} if ger.get("v") else None
     except Exception:
         cen = None
-    try:
-        from datetime import datetime, timedelta
-        agora = _agora_brt()
-        fim = datetime.combine(agora.date() + timedelta(days=1), datetime.min.time(), tzinfo=agora.tzinfo)
-        meu = banco.cfg_ler(f"dsd|{agora.date().isoformat()}|{banco._h_conta(q.email)}") or {}
-        dsd = {"jogou": bool(meu), "terminou": meu.get("nota") is not None, "nota": meu.get("nota"), "termina_em": int((fim - agora).total_seconds())}
-    except Exception:
-        dsd = None
-    try:                                                   # o topo da Home: a melhor divisão entre os dois jogos e a melhor nota do desafio
+    try:                                                   # o topo da Home: a melhor divisão entre os dois jogos 
         import trofeus as TF
         doc = _trof_meu(q)
         jogo = max(TF.JOGOS, key=lambda j: doc[j]["t"])
-        comp = {"jogo": jogo, "t": doc[jogo]["t"], "divisao": TF.divisao(doc[jogo]["t"]), "desafio_max": doc.get("dsd_max"), "fim_temporada": TF.fim_pendente(doc),
+        comp = {"jogo": jogo, "t": doc[jogo]["t"], "divisao": TF.divisao(doc[jogo]["t"]), "fim_temporada": TF.fim_pendente(doc),
                 "jogos": {j: {"t": doc[j]["t"], "max": doc[j]["max"], "divisao": TF.divisao(doc[j]["t"])} for j in TF.JOGOS}}
         try:                                               # prêmios esperando no caminho da liga (bolinha na faixa da liga)
             import caminho_liga as CL
-            comp["premios"] = CL.prontos(_caminho_doc(q), CL.recorde(doc))
+            comp["premios"] = CL.prontos(_caminho_doc(q), CL.da_temporada(doc))
         except Exception:
             comp["premios"] = 0
         st = _torneio_status()
@@ -4491,7 +4479,7 @@ def home(q: Quem = Depends(quem)) -> dict:
         ativos = len(SD.equipados(q.email))
     except Exception:
         ativos = None
-    return {"setups": ativos, "missoes": miss, "cenario": cen, "passe": passe, "cla": cla, "desafio": dsd, "competicao": comp, "torneio": trn, "amigos": {"pedidos": pedidos}, "saldo_trade": st,
+    return {"setups": ativos, "missoes": miss, "cenario": cen, "passe": passe, "cla": cla, "competicao": comp, "torneio": trn, "amigos": {"pedidos": pedidos}, "saldo_trade": st,
             "saldo_carteira": sc}
 
 
@@ -5034,142 +5022,6 @@ def social_convite_recusar(d: SocialAlvo, q: Quem = Depends(quem)) -> dict:
     return {"ok": True}
 
 
-# ------------------------------------------------------------------ Desafio do dia (desafio_dia.py): o mesmo gráfico para todos, 1 tentativa
-CHAVE_DSD_CEN = "dsd_cen|{dia}"             # o gráfico do dia (fixado na primeira consulta: muda nada se entrarem gráficos novos)
-CHAVE_DSD = "dsd|{dia}|{h}"                 # a tentativa de cada conta: {email, pid, inicio, nota?, fim?}
-
-
-def _dsd_dia(delta: int = 0) -> str:
-    from datetime import timedelta
-    return (_agora_brt() + timedelta(days=delta)).date().isoformat()
-
-
-def _dsd_cenario(dia: str) -> dict:
-    import desafio_dia as DD
-    ref = banco.cfg_ler(CHAVE_DSD_CEN.format(dia=dia))
-    if ref:
-        cen = TD.resolver(ref)
-        if cen:
-            return cen
-    sem = DD.semente(dia)
-    cen = TD.escolher_corrida(DD.CORRIDA, sem)
-    try:
-        banco._cfg_inserir(CHAVE_DSD_CEN.format(dia=dia), TD.referencia_corrida(cen, sem))
-    except banco.Duplicado:                                   # outra pessoa fixou o gráfico ao mesmo tempo: vale o dela
-        return TD.resolver(banco.cfg_ler(CHAVE_DSD_CEN.format(dia=dia)))
-    return cen
-
-
-def _dsd_resultados(dia: str) -> list[dict]:
-    try:
-        return [r["dados"] for r in banco._cfg_prefixo(f"dsd|{dia}|", 5000)]
-    except Exception:
-        return []
-
-
-def _desafio_nota(q: "Quem", dia: str, pid: str, fz: dict) -> None:
-    try:
-        meu = next(x for x in fz["placar"] if x["voce"])
-        chave = CHAVE_DSD.format(dia=dia, h=banco._h_conta(q.email))
-        r = banco.cfg_ler(chave) or {}
-        if r.get("pid") == pid and r.get("nota") is None:
-            nota = round(float(meu["pontos"]), 1)
-            banco.cfg_gravar(chave, {**r, "nota": nota, "fim": time.strftime("%Y-%m-%dT%H:%M:%S")})
-            doc = _trof_meu(q)
-            if nota > float(doc.get("dsd_max", float("-inf"))):
-                doc["dsd_max"] = nota
-                banco.sis_estado_gravar(q.email, CHAVE_TROFEUS, doc)
-    except Exception as e:
-        banco.registrar_erro("api.desafio_nota", e)
-
-
-def _dsd_ranking(q: "Quem", dia: str, filtro: str = "geral") -> dict:
-    import desafio_dia as DD
-    todos = DD.ordenar(_dsd_resultados(dia))
-    perfis = _rk_perfis()
-    amigos = _rk_amigos(q) if filtro == "amigos" else None
-    linhas = []
-    for r in todos:
-        e = r.get("email") or ""
-        if amigos is not None and e != q.email and banco._h_conta(e) not in amigos:
-            continue
-        linhas.append(_rk_linha(r["pos"], e, perfis, q.email, r["nota"]))
-    return {"total": len(todos), "linhas": linhas[:100], "eu": next((x for x in linhas if x["eu"]), None)}
-
-
-def _dsd_pagar_ontem(q: "Quem") -> dict | None:
-    """Prêmio do desafio de ontem para quem terminou, pago uma vez (a chave do crédito impede pagar de novo)."""
-    import desafio_dia as DD
-    ontem = _dsd_dia(-1)
-    try:
-        eu = next((r for r in DD.ordenar(_dsd_resultados(ontem)) if r.get("email") == q.email), None)
-        pr = DD.premio(eu["pos"]) if eu else None
-        if not pr:
-            return None
-        lin = TC.creditar(q.conta.get("id"), pr["tc"], "bonus:desafio_dia", f"Desafio do dia {ontem}: {pr['rotulo']}",
-                          f"dsd:{q.conta.get('id')}:{ontem}", ontem)
-        return {**pr, "dia": ontem, "pos": eu["pos"], "novo": not (lin or {}).get("duplicado")}
-    except Exception as e:
-        banco.registrar_erro("api.desafio_premio", e)
-        return None
-
-
-@app.get("/desafio")
-def desafio(q: Quem = Depends(quem)) -> dict:
-    """Tela do Desafio do dia: quanto falta, quantos jogaram, se você já jogou (e sua nota e posição), o top 3 de ontem,
-    a tabela de prêmios e o prêmio de ontem (pago aqui, uma vez)."""
-    import desafio_dia as DD
-    from datetime import datetime, timedelta
-    dia = _dsd_dia()
-    agora = _agora_brt()
-    fim = datetime.combine(agora.date() + timedelta(days=1), datetime.min.time(), tzinfo=agora.tzinfo)
-    res = _dsd_resultados(dia)
-    meu = banco.cfg_ler(CHAVE_DSD.format(dia=dia, h=banco._h_conta(q.email))) or None
-    rk = _dsd_ranking(q, dia)
-    ontem = _dsd_ranking(q, _dsd_dia(-1))
-    return {"dia": dia, "termina_em": int((fim - agora).total_seconds()), "jogaram": len(res),
-            "meu": ({"pid": meu.get("pid"), "nota": meu.get("nota"), "terminou": meu.get("nota") is not None,
-                     "pos": (rk.get("eu") or {}).get("pos"), "de": rk["total"]} if meu else None),
-            "top_ontem": ontem["linhas"][:3], "premios": DD.tabela_premios(), "premio_ontem": _dsd_pagar_ontem(q)}
-
-
-@app.post("/desafio/jogar")
-def desafio_jogar(q: Quem = Depends(quem)) -> dict:
-    """Começa a única tentativa do dia (já conta como tentativa). Volta a mesma partida se ela ainda não acabou."""
-    import desafio_dia as DD
-    dia = _dsd_dia()
-    chave = CHAVE_DSD.format(dia=dia, h=banco._h_conta(q.email))
-    feito = banco.cfg_ler(chave)
-    if feito:
-        if feito.get("nota") is None and feito.get("pid"):
-            try:
-                return _com_solo(q, feito["pid"], lambda d, p, cen, m: _estado_solo(q, feito["pid"], d, p, cen, m))
-            except HTTPException:
-                pass
-        raise HTTPException(409, "Você já jogou o Desafio do dia hoje. Volte amanhã!")
-    try:
-        cen = _dsd_cenario(dia)
-        apostas = {q.email: TCA.capital_corrida(q.email, q.conta.get("id"))}
-        pid = uuid.uuid4().hex[:10]
-        p = TB.nova_partida(cen, cen["tf"], [q.email], _agora(), pid=pid, apostas=apostas, corrida=DD.CORRIDA)
-    except TCA.SemSaldo as e:
-        _erro(e, 409)
-    except TB.ErroTrader as e:
-        _erro(e, 409)
-    try:
-        banco._cfg_inserir(chave, {"email": q.email, "pid": pid, "inicio": time.strftime("%Y-%m-%dT%H:%M:%S")})
-    except banco.Duplicado:
-        raise HTTPException(409, "Você já jogou o Desafio do dia hoje. Volte amanhã!")
-    reg = {"p": p, "cen": TD.referencia_corrida(cen, DD.semente(dia)), "estado": {}, "desafio": dia}
-    return _estado_solo(q, pid, reg, p, cen)
-
-
-@app.get("/desafio/ranking")
-def desafio_ranking(dia: str | None = None, filtro: str = "geral", q: Quem = Depends(quem)) -> dict:
-    d = dia if dia in (_dsd_dia(), _dsd_dia(-1)) else _dsd_dia()
-    return {"dia": d, **_dsd_ranking(q, d, filtro), "hora": _agora_brt().strftime("%H:%M")}
-
-
 # ------------------------------------------------------------------ ranking semanal entre amigos (com a coroa) e torneio de fim de semana
 def _trof_todos() -> list[tuple[str, dict]]:
     import trofeus as TF
@@ -5241,6 +5093,14 @@ def _ranking_semana(q: "Quem", perfis: dict) -> dict:
             "unidade": "troféus na semana", "zera_em_dias": 7 - hoje.weekday(), "hora": _agora_brt().strftime("%H:%M")}
 
 
+TORNEIOS = False                            # os torneios (fim de semana e da hora) voltam depois do lançamento: ninguém entra e nada é cobrado ou pago
+
+
+def _torneios_ligados() -> None:
+    if not TORNEIOS:
+        raise HTTPException(409, "Os torneios chegam em breve.")
+
+
 def _torneio_status() -> dict:
     """O torneio atual (aberto de sexta a domingo) ou o próximo, com quanto falta para abrir ou fechar."""
     import trofeus as TF
@@ -5282,6 +5142,8 @@ def _ranking_torneio(q: "Quem", perfis: dict, ok) -> dict:
 
 def _torneio_premio_anterior(q: "Quem") -> dict | None:
     """Prêmio do torneio do fim de semana passado para o top 3, pago uma vez (a chave do crédito impede pagar de novo)."""
+    if not TORNEIOS:
+        return None
     import trofeus as TF
     from datetime import timedelta
     hoje = _agora_brt().date()
@@ -5320,6 +5182,8 @@ def torneio(q: Quem = Depends(quem)) -> dict:
 
 @app.post("/torneio/inscrever")
 def torneio_inscrever(q: Quem = Depends(quem)) -> dict:
+    """Inscreve a pessoa no torneio deste fim de semana."""
+    _torneios_ligados()
     import trofeus as TF
     st = _torneio_status()
     if not st["aberto"]:

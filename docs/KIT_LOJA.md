@@ -16,7 +16,7 @@ Rascunho para a página do app na loja. Os **limites de tamanho** abaixo são os
 > - ⚔️ **Duelos 1×1** em gráficos reais, com troféus e divisões (Bronze, Prata, Ouro…).
 > - 🃏 **Cartas de setup** de grandes nomes do mercado (Turtle Trading, Mark Minervini, Larry Williams e padrões de candle). Elas ativam no meio da partida e você decide se entra ou recusa.
 > - ✏️ **Desenhe sua leitura**: suporte, resistência, tendência e zonas. Cada acerto soma pontos.
-> - 🏆 **Desafio do dia**, torneio de fim de semana, ranking e amigos.
+> - 🏆 **Ligas por temporada**, ranking e amigos.
 > - 📚 **Aprenda jogando**: trilhas e glossário em português, do básico ao avançado.
 >
 > **Dinheiro virtual, aprendizado real.** Todas as partidas usam dinheiro de mentira (T$). O app é educativo: não faz recomendação de compra ou venda e não promete resultado financeiro.

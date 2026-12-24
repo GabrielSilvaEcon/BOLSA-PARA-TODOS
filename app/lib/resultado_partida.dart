@@ -32,7 +32,7 @@ class ResultadoPartida {
   ResultadoPartida({
     required this.estado, required this.pnl, required this.pct, required this.pontos, required this.placar, required this.operacoes, required this.vitorias,
     required this.derrotas, required this.empates, required this.compras, required this.vendas, required this.ticker, required this.nome, required this.periodo,
-    required this.variacao, required this.precoFinal, required this.velas, required this.trofeus, required this.xp, this.bruto, this.bonusPct, this.cartas = const [], this.retaFinal = false,
+    required this.variacao, required this.precoFinal, required this.velas, required this.trofeus, required this.xp, this.xpDobro = false, this.bruto, this.bonusPct, this.cartas = const [], this.retaFinal = false,
   });
 
   final String estado; // vitoria | empate | derrota
@@ -49,6 +49,9 @@ class ResultadoPartida {
   final List<Map<String, dynamic>> velas;
   final Map? trofeus;
   final int? xp;
+
+  /// Primeira vitória do dia: o XP veio em dobro.
+  final bool xpDobro;
 
   /// O placar contou em dobro o lucro dos últimos 30 s (o dinheiro que entra no saldo não).
   final bool retaFinal;
@@ -119,6 +122,7 @@ class ResultadoPartida {
       velas: velas.sublist(ini > 0 ? ini : 0),
       trofeus: trofeus,
       xp: ((fim['xp'] as Map?)?['xp'] as num?)?.toInt(),
+      xpDobro: (fim['xp'] as Map?)?['dobro'] == true,
       retaFinal: res['reta_final'] is Map,
     );
   }
@@ -618,7 +622,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
         if (r.placar.length > 1) ...[_adversarios(), const SizedBox(height: 12)],
         _divisao(),
         const SizedBox(height: 12),
-        for (final m in r.motivos) Padding(padding: const EdgeInsets.only(top: 4), child: Text('• $m', style: const TextStyle(fontSize: 13.5, height: 1.3, color: Colors.white))),
+        for (final m in [...r.motivos, if ((r.xp ?? 0) > 0) '+${r.xp} XP${r.xpDobro ? ' (primeira vitória do dia: em dobro)' : ''}']) Padding(padding: const EdgeInsets.only(top: 4), child: Text('• $m', style: const TextStyle(fontSize: 13.5, height: 1.3, color: Colors.white))),
       ]),
       child: Stack(children: [
         Positioned(left: 32 * u, top: 20 * u, width: 194 * u, height: 194 * u, child: Escudo.de(dv, tamanho: 194 * u)),

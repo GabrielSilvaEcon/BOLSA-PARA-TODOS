@@ -46,14 +46,15 @@ def test_os_premios_melhoram_a_cada_liga_e_nunca_dao_tc():
             assert tipo == "avatar" or sum(b) / len(b) > sum(a) / len(a), tipo
 
 
-def test_recorde_vale_mesmo_depois_de_cair_ou_virar_a_temporada():
+def test_recorde_da_vida_e_da_temporada():
     d = TF.vazio("2026-11")
     for i in range(50):
         d, _ = TF.registrar(d, "trade", f"p{i}", d["trade"]["t"], 1)
     assert CL.recorde(d) == 1500
     d2, _ = TF.sanear(d, "2026-12")
     assert d2["trade"]["max"] == 0 and CL.recorde(d2) == 1500
-    assert CL.recorde(None) == 0
+    assert CL.da_temporada(d) == 1500 and CL.da_temporada(d2) == 0           # os prêmios do caminho recomeçam com a temporada
+    assert CL.recorde(None) == CL.da_temporada(None) == 0
 
 
 def _trofeus(t):
@@ -81,10 +82,10 @@ def test_api_resgatar_cada_tipo_uma_vez(cli):
     r = cli.post("/trofeus/resgatar", json={"marco": 200}).json()
     assert r["tipo"] == "fragmentos" and r["fragmentos"]["n"] == 3
     r = cli.post("/trofeus/resgatar", json={"marco": 300}).json()
-    assert r["tipo"] == "cofre" and r["raridade"] == "comum" and r["ts"] > 0
-    assert TCA.situacao(EU)["pat"] == pat + 200 + r["ts"] and TCA.saldo_trade(EU) == ts
-    r = cli.post("/trofeus/resgatar", json={"marco": 400}).json()                         # portal da Prata
-    assert r["tipo"] == "avatar" and r["nome"]
+    assert r["tipo"] == "cofre" and r["raridade"] == "comum" and sum(bool(r.get(k)) for k in ("ts", "fragmentos", "avatar")) == 1
+    assert TCA.situacao(EU)["pat"] == pat + 200 + r.get("ts", 0) and TCA.saldo_trade(EU) == ts
+    r = cli.post("/trofeus/resgatar", json={"marco": 400}).json()                         # entrou na Liga Atum
+    assert r["tipo"] == "avatar" and r["nome"] == "Arena do Atum"
     assert r["caminho"]["prontos"] == 0 and TC.saldo("id-" + EU) == tc                    # nada de TC
     for m in (150, 500, -100, 99999):
         assert cli.post("/trofeus/resgatar", json={"marco": m}).status_code == 400
@@ -97,7 +98,7 @@ def test_api_todos_os_premios_ate_o_fim(cli):
     for p in CL.PASSOS:
         r = cli.post("/trofeus/resgatar", json={"marco": p["m"]})
         assert r.status_code == 200, (p, r.text)
-        assert r.json().get("nome") or r.json().get("valor") or r.json().get("ts") or r.json().get("fragmentos"), p
+        assert r.json().get("nome") or r.json().get("valor") or r.json().get("ts") or r.json().get("fragmentos") or r.json().get("avatar"), p
     assert r.json()["caminho"]["prontos"] == 0 and TC.saldo("id-" + EU) == tc
 
 

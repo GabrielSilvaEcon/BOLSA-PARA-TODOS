@@ -252,7 +252,7 @@ def test_loja_mostra_saldo_itens_e_extrato(cli):
     r = cli.get("/loja")
     assert r.status_code == 200, r.text
     d = r.json()
-    assert {"saldo", "bau", "baus", "itens", "compras", "totais", "historico", "beneficios"} <= set(d)
+    assert {"saldo", "baus", "cofres_hoje", "itens", "compras", "totais", "historico", "beneficios"} <= set(d)
     for it in d["itens"]:
         assert {"id", "nome", "preco", "raridade", "status", "previa"} <= set(it)
     sem_saldo = next((it for it in d["itens"] if it["preco"] > d["saldo"] and not it["status"]["tem"]), None)
@@ -268,10 +268,8 @@ def test_loja_so_tem_tema_moldura_e_avatar(cli):
     assert cli.post("/loja/comprar", json={"pid": outro["id"], "req": "z"}).status_code == 400
 
 
-def test_loja_bau_compra_e_usa(cli):
+def test_loja_compra_e_usa(cli):
     import tickercoins as TC
-    assert (lambda b: b["ts"] > 0 and b["valor"] == 0)(cli.post("/loja/bau").json())   # baú diário dá T$, não TC
-    assert cli.post("/loja/bau").json().get("novo") is False                # só um por dia: abrir de novo não credita outra vez
     TC.creditar("id-" + EU, 500, "teste", "Moedas de teste", "teste:500")
     d = cli.get("/loja").json()
     item = next(it for it in d["itens"] if not it["status"]["tem"] and it["preco"] <= d["saldo"])
@@ -548,11 +546,6 @@ def test_colecao_pacote_inicial_bau_evolucao_e_equipar(cli):
     trancada = next(x for x in c["cartas"] if not x["possui"])
     assert "nome" not in trancada and trancada["setor"]                    # silhueta: só raridade e setor
     assert cli.post("/ticker/tutorial/bau").json()["ja"]                   # o baú tutorial sai uma vez só
-    r = cli.post("/loja/bau").json()
-    assert r["cartas"] and all(k["tk"] and k["raridade"] for k in r["cartas"])
-    assert "cartas" not in cli.post("/loja/bau").json()                    # mesmo baú não dá cartas de novo
-    c2 = cli.get("/cartas/colecao").json()
-    assert sum(x.get("total", 0) for x in c2["cartas"]) == BT.BARALHO_MAX + len(r["cartas"])
     # evolução: dá cópias de uma carta e evolui escolhendo o ROE
     import cartas_dados as CD
     import cartas as C

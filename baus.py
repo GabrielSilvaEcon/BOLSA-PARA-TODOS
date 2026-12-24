@@ -1,15 +1,38 @@
-"""Baús ganhos por progresso (marcos do passe e semana de ofensiva). Módulo puro, sem Streamlit, rede ou banco: só decide QUAIS baús a pessoa
-tem direito a abrir, a partir do estado já derivado do estudo. Quem sorteia, credita e impede abrir duas vezes é o servidor (tickercoins.py).
+"""Cofres: os de vitória e o que sai de cada um; e os baús por progresso do app antigo (marcos do passe e semana de ofensiva).
+Módulo puro, sem Streamlit, rede ou banco: só decide QUAIS baús a pessoa tem direito a abrir, a partir do estado já derivado do estudo. Quem sorteia, credita e impede abrir duas vezes é o servidor (tickercoins.py).
 O passe continua gratuito e sem pagar nada por si: o baú é um bônus separado, aberto por ação da pessoa, em TC (XP e T$ seguem independentes)."""
 from __future__ import annotations
 
+import hashlib
 from datetime import date
 
 ORIGENS = ("marco", "semanal", "vitoria")
+VITORIAS_DIA = 4                    # só as 4 primeiras vitórias do dia dão cofre
 MAX_COFRES = 4                      # espaços de cofre de vitória na tela inicial: com os 4 cheios, a vitória não dá cofre
 DIAS_SEMANA_OFENSIVA = 7
 # raridade do baú de cada marco do passe (1 a 10): quanto mais longe, mais raro
 RARIDADE_MARCO = {1: "comum", 2: "comum", 3: "comum", 4: "raro", 5: "raro", 6: "raro", 7: "epico", 8: "epico", 9: "epico", 10: "lendario"}
+
+
+# Cada cofre traz UM prêmio só: (tipo, valor ou raridade da peça, chance em %). As chances de cada cofre somam 100.
+# "fragmentos" = cópias de um setup · "ts" = T$ na Carteira · "avatar" = uma peça de avatar que a pessoa ainda não tem.
+PREMIOS = {
+    "comum": (("fragmentos", 5, 72), ("ts", 300, 25), ("avatar", "raro", 3)),
+    "raro": (("fragmentos", 10, 62), ("ts", 600, 26), ("avatar", "raro", 12)),
+    "epico": (("fragmentos", 15, 50), ("ts", 1200, 20), ("avatar", "epico", 30)),
+    "lendario": (("fragmentos", 30, 40), ("avatar", "lendario", 60)),
+}
+TS_NO_LUGAR = {"fragmentos": 60, "avatar": {"raro": 800, "epico": 1500, "lendario": 3000}}     # sem setup ou peça nova para dar: vira T$ (por cópia / por peça)
+
+
+def sortear(semente: str, raridade: str) -> dict:
+    """O prêmio do cofre: sempre o mesmo para a mesma semente (conta + cofre). {"tipo", "valor"} ou {"tipo": "avatar", "raridade"}."""
+    x = int(hashlib.sha256(f"cofre|{semente}".encode()).hexdigest()[:12], 16) % 10_000 / 100
+    for tipo, v, chance in PREMIOS.get(raridade, PREMIOS["comum"]):
+        if x < chance:
+            break
+        x -= chance
+    return {"tipo": tipo, "raridade" if tipo == "avatar" else "valor": v}
 
 
 def baus_do_passe(estado: dict) -> list[dict]:
@@ -36,13 +59,20 @@ def todos(estado_passe: dict, ofensiva: int, hoje: date) -> list[dict]:
     return b + ([s] if s else [])
 
 
-def cofre_vitoria(doc: dict | None, ref: str, raridade: str) -> bool:
-    """Guarda 1 cofre pela vitória `ref` (uma vez por partida). Com os espaços cheios não guarda. True = ganhou."""
-    if ref in doc.setdefault("ids", []) or len(doc.setdefault("slots", [])) >= MAX_COFRES:
+def cofre_vitoria(doc: dict | None, ref: str, raridade: str, dia: str) -> bool:
+    """Guarda 1 cofre pela vitória `ref` (uma vez por partida, até VITORIAS_DIA por dia). Com os espaços cheios não guarda. True = ganhou."""
+    if ref in doc.setdefault("ids", []) or len(doc.setdefault("slots", [])) >= MAX_COFRES or restam_hoje(doc, dia) <= 0:
         return False
+    doc["hoje"] = {"dia": dia, "n": VITORIAS_DIA - restam_hoje(doc, dia) + 1}
     doc["ids"] = (doc["ids"] + [ref])[-200:]
     doc["slots"].append({"ref": ref, "raridade": raridade})
     return True
+
+
+def restam_hoje(doc: dict | None, dia: str) -> int:
+    """Quantos cofres de vitória ainda dá para ganhar no dia."""
+    h = (doc or {}).get("hoje") or {}
+    return VITORIAS_DIA - (int(h.get("n") or 0) if h.get("dia") == dia else 0)
 
 
 def elegiveis_vitoria(doc: dict | None) -> list[dict]:

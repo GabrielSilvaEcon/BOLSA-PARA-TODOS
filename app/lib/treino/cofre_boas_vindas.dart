@@ -38,6 +38,7 @@ class _CofreBoasVindasTelaState extends State<CofreBoasVindasTela> with TickerPr
   int _som = 0;
 
   List<Map<String, dynamic>> get _setups => [for (final s in (widget.dados['setups'] as List?) ?? const []) if (s is Map) s.cast<String, dynamic>()];
+  int get _tc => ((widget.dados['tc'] as num?) ?? 0).toInt();
   String get _ts => '${widget.dados['ts'] ?? 10000}'.replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]}.');
 
   @override
@@ -107,7 +108,9 @@ class _CofreBoasVindasTelaState extends State<CofreBoasVindasTela> with TickerPr
       ('T\$ $_ts', 'para começar', _arte('ts')),
       ('${_setups.length} SETUPS', 'para sua mesa', _arte('monitor')),
       ('KIT DE AVATAR', 'crie seu rosto', _arte('kit')),
+      if (_tc > 0) ('$_tc TC', 'moeda da Loja', Image.asset('assets/moedas/tc.webp', filterQuality: FilterQuality.medium)),
     ];
+    final larg = cartoes.length > 3 ? 262.0 : 333.0, passo = cartoes.length > 3 ? 277.0 : 365.0, x0 = (1190 - passo * (cartoes.length - 1) - larg) / 2 - (cartoes.length > 3 ? 0 : 2);
     return [
       Positioned.fill(child: CustomPaint(painter: _Luz(s, u, luz))),
       em(125, 209, 940, 266, Semantics(label: 'Cofre de Boas-Vindas', child: _arte('titulo_cofre'))),
@@ -125,13 +128,14 @@ class _CofreBoasVindasTelaState extends State<CofreBoasVindasTela> with TickerPr
         premio(0, 104, 758, 268, 238, _arte('ts')),
         premio(1, 407, 679, 374, 244, _arte('monitores')),
         premio(2, 790, 720, 332, 286, _arte('kit')),
+        if (_tc > 0) premio(3, 505, 905, 180, 180, Image.asset('assets/moedas/tc.webp', filterQuality: FilterQuality.medium)),
         for (final (i, (valor, frase, arte)) in cartoes.indexed)
           () {
             final t = _f(.42 + i * .08, .62 + i * .08, Curves.easeOutBack);
             return em(
-              63.0 + 365 * i,
+              x0 + passo * i,
               1680,
-              333,
+              larg,
               295,
               Opacity(
                 opacity: t.clamp(0.0, 1.0),
