@@ -25,6 +25,7 @@ import 'relatorio.dart';
 import 'relatorio_completo.dart';
 import 'resultado_partida.dart';
 import 'estado_partida.dart';
+import 'vs.dart';
 
 /// Partida solo do Trade Battle. A mesa (gráfico, boleta, placar) é a MESMA do app antigo; aqui o app só faz a ponte com o servidor:
 /// cria a partida (`POST /trade/solo`) ou entra na da sala (`/trade/salas/{id}`), consulta o andamento a cada segundo e manda as jogadas
@@ -644,11 +645,7 @@ class _CarregandoState extends State<_Carregando> with SingleTickerProviderState
       AnimatedBuilder(
         animation: _c,
         builder: (_, ch) => Transform.scale(scale: 1 + 0.08 * sin(_c.value * 2 * pi), child: ch),
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 6),
-          child: Text('VS',
-              style: TextStyle(fontSize: 40, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, color: Color(0xFFFFD34D), shadows: [Shadow(color: Color(0xFF3FB6FF), blurRadius: 14, offset: Offset(-3, 0)), Shadow(color: Color(0xFFFF4D63), blurRadius: 14, offset: Offset(3, 0))])),
-        ),
+        child: TweenAnimationBuilder<double>(tween: Tween(begin: 0, end: 1), duration: const Duration(milliseconds: 900), builder: (_, b, __) => SimboloVs(largura: larg * .8, batida: b)),
       ),
       lado(adv, false),
     ]);

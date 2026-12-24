@@ -1,5 +1,3 @@
-import 'dart:math' show min;
-import 'personagem/aro_vip.dart';
 import 'som.dart';
 import 'package:flutter/material.dart';
 
@@ -15,10 +13,12 @@ import 'escudo.dart';
 import 'api.dart' show Api;
 import 'mentor_tela.dart';
 import 'perfil_jogador.dart' show TocarPerfil;
-import 'perfil.dart' show imagemAvatar;
 import 'subida_liga.dart' show celebrarSubida;
 import 'mesa/mesa_nativa.dart' show confrontoPartida;
+import 'pecas_ouro.dart' show barlow;
 import 'relatorio.dart' show AnaliseDesenhos;
+import 'resultado_paineis.dart';
+import 'resultado_palco.dart';
 
 const _ouro = Color(0xFFFFC93C);
 const _azulEmpate = Color(0xFF5CC8FF);
@@ -220,6 +220,9 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
   bool _iniciou = false;
   bool _animar = true;
   ResultadoPartida get r => widget.r;
+
+  /// Pontos de tela por ponto da tela aprovada: [_u] nos painéis e [_r] no palco (menor em telas baixas). Acertados a cada desenho.
+  double _u = 1, _r = 1;
 
   @override
   void didChangeDependencies() {
@@ -439,6 +442,20 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                 ),
               ),
             ),
+          if (widget.fim != null && widget.tela != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  key: const Key('resultado_grafico'),
+                  onPressed: () => _detalhe(context, 'Análise', [AnaliseDesenhos(fim: widget.fim!, tela: widget.tela!)]),
+                  style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Color(0xFF5C7DB0)), padding: const EdgeInsets.symmetric(vertical: 12)),
+                  icon: const Icon(Icons.draw_rounded),
+                  label: const Text('VER ANÁLISE DOS DESENHOS', style: TextStyle(fontWeight: FontWeight.w900)),
+                ),
+              ),
+            ),
         ],
         if (total > 0) ...[
           _secao(Icons.format_list_bulleted_rounded, 'SEQUÊNCIA DAS OPERAÇÕES'),
@@ -513,7 +530,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
       builder: (ctx) => Scaffold(
         backgroundColor: const Color(0xFF0A1638),
         body: Stack(children: [
-          const Positioned.fill(child: Image(image: AssetImage('assets/resultado/arena.webp'), fit: BoxFit.cover, alignment: Alignment.topCenter)),
+          const Positioned.fill(child: Image(image: AssetImage('assets/resultado/palco.webp'), fit: BoxFit.cover, alignment: Alignment.topCenter)),
           Positioned.fill(child: Container(color: const Color(0x99060B22))),
           SafeArea(
             child: Column(children: [
@@ -553,325 +570,109 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
     return '${o?['rotulo'] ?? 'Adversário'}';
   }
 
-  Widget _banner() {
-    if (r.estado == 'empate') {
-      return AspectRatio(
-        aspectRatio: 1000 / 800,
-        child: Stack(fit: StackFit.expand, children: [
-          const Image(image: AssetImage('assets/resultado/arena.webp'), fit: BoxFit.cover, alignment: Alignment.topCenter),
-          Center(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: Image.asset('assets/resultado/titulo_empate.webp', fit: BoxFit.contain))),
-        ]),
-      );
-    }
-    return Image.asset('assets/resultado/banner_${r.estado == 'vitoria' ? 'vitoria' : 'derrota'}.webp', key: const Key('resultado_banner'), width: double.infinity, fit: BoxFit.fitWidth);
-  }
-
-  /// Painel de arte esticável (cantos e aba fixos). [aba] é o título que fica na aba do topo.
-  Widget _painel(String arq, String aba, Widget filho, {Rect corte = const Rect.fromLTRB(68, 70, 732, 192), Key? key, VoidCallback? aoTocar}) {
-    final c = Container(
-      key: key,
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 34, 18, 16),
-      decoration: BoxDecoration(image: DecorationImage(image: AssetImage('assets/resultado/$arq.webp'), centerSlice: Rect.fromLTRB(corte.left / 2, corte.top / 2, corte.right / 2, corte.bottom / 2), scale: 2, fit: BoxFit.fill)),
-      child: filho,
-    );
-    return Stack(children: [
-      aoTocar == null ? c : GestureDetector(behavior: HitTestBehavior.opaque, onTap: aoTocar, child: c),
-      Positioned(top: 0, left: 0, right: 0, height: 28, child: IgnorePointer(child: Center(child: FractionallySizedBox(widthFactor: 0.3, child: FittedBox(fit: BoxFit.scaleDown, child: Text(aba, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900, color: Color(0xFFFFF1C2), shadows: [Shadow(color: Colors.black54, blurRadius: 2)]))))))),
-    ]);
-  }
-
-  Widget _blocoPlacar() {
-    return LayoutBuilder(builder: (ctx, cs) {
-          final w = cs.maxWidth, h = w * 295 / 900, d = w * 0.152;
-          Widget av(double cx, Object? img) {
-            final t = temVip(img) ? w * 0.21 : d; // a borda do Premium é mais fina que o aro da arte: sobra mais lugar para o rosto
-            return Positioned(left: w * cx - t / 2, top: h * 0.47 - t / 2, width: t, height: t, child: ClipOval(child: imagemAvatar(img)));
-          }
-          Widget nome(double cx, String t) => Positioned(left: w * (cx - 0.1), width: w * 0.2, top: h * 0.86 - 11, height: 22, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text(t, maxLines: 1, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14, shadows: [Shadow(color: Colors.black87, blurRadius: 3)])))));
-          return SizedBox(
-            width: w,
-            height: h,
-            child: Stack(clipBehavior: Clip.none, children: [
-              av(0.137, _avatarVoce),
-              av(0.872, _avatarAdv),
-              Positioned.fill(
-                child: SemAroComum(
-                  pedacos: [
-                    for (final (cx, img) in [(0.137, _avatarVoce), (0.872, _avatarAdv)])
-                      if (temVip(img)) ...[
-                        // o aro, até a fita do nome, e a coroa que vem no lado de quem joga
-                        Path.combine(PathOperation.intersect, Path()..addOval(Rect.fromCircle(center: Offset(w * cx, h * 0.5), radius: w * 0.118)), Path()..addRect(Rect.fromLTRB(0, 0, w, h * 0.757))),
-                        if (cx < .5) Path()..addRect(Rect.fromLTRB(0, 0, w * 0.168, h * 0.3)),
-                      ],
-                  ],
-                  child: Image.asset('assets/resultado/placar_faixa.webp', fit: BoxFit.fill),
-                ),
-              ),
-              for (final (cx, img) in [(0.137, _avatarVoce), (0.872, _avatarAdv)])
-                if (temVip(img))
-                  Positioned(
-                    left: w * cx - w * .145,
-                    top: h * 0.47 - w * .145,
-                    width: w * .29,
-                    height: h * 0.287 + w * .145,
-                    child: IgnorePointer(child: ClipRect(child: OverflowBox(alignment: Alignment.topCenter, maxWidth: w * .29, maxHeight: w * .29, child: ArteVip(lado: w * .29)))),
-                  ),
-              nome(0.137, 'Você'),
-              if (widget.api != null) Positioned(left: w * 0.872 - d / 2, top: h * 0.47 - d / 2, width: d, height: d, child: TocarPerfil(api: widget.api!, h: (r.trofeus?['revanche'] as Map?)?['h'], child: const SizedBox.expand())), // por cima da faixa
-              nome(0.864, _nomeAdv),
-              Positioned(
-                left: w * 0.28,
-                right: w * 0.28,
-                top: h * 0.3,
-                height: h * 0.48,
-                child: FittedBox(child: _placarReal()),
-              ),
-              if (r.retaFinal)
-                Positioned(
-                  left: w * 0.29,
-                  right: w * 0.29,
-                  top: h * 0.65,
-                  height: h * 0.14,
-                  child: const FittedBox(fit: BoxFit.scaleDown, child: Text('inclui Reta Final 2x', key: Key('placar_reta_final'), style: TextStyle(fontSize: 11.5, height: 1.1, fontWeight: FontWeight.w800, color: Color(0xFFFFE08A), shadows: [Shadow(color: Colors.black87, blurRadius: 3)]))),
-                ),
-            ]),
-          );
-        });
-  }
-
-  /// Placar real do duelo: o seu lucro contra o do adversário em T$ (o mesmo número que decide quem venceu), cada um na cor de quem está na frente.
-  Widget _placarReal() {
+  /// Placar real do duelo: o lucro de cada um em T$ (o mesmo número que decide quem venceu), verde em quem ficou na frente.
+  Widget _lucro(bool voce) {
     double pt(Map x) => (x['pontos'] as num?)?.toDouble() ?? 0;
     final eu = r.placar.where((x) => x['voce'] == true).firstOrNull;
     final outros = [for (final x in r.placar) if (x['voce'] != true) pt(x)];
-    final meu = eu == null ? (r.pontos ?? 0) : pt(eu);
-    final adv = outros.isEmpty ? 0.0 : outros.reduce((a, b) => a > b ? a : b);
-    final empate = (meu - adv).abs() < 0.05;
-    final cMeu = empate ? Colors.white : (meu > adv ? const Color(0xFF3DDC84) : Colors.white);
-    final cAdv = empate ? Colors.white : (adv > meu ? const Color(0xFFFF4D4D) : Colors.white);
-    String n(double v) => ResultadoPartida.moeda(v);
-    TextStyle e(Color c) => TextStyle(fontFamily: 'Baloo2', fontWeight: FontWeight.w900, color: c, fontSize: 40, height: 1, shadows: const [Shadow(color: Colors.black54, blurRadius: 6, offset: Offset(0, 3))]);
-    return Text.rich(
-      TextSpan(children: [TextSpan(text: n(meu), style: e(cMeu)), TextSpan(text: '  ×  ', style: e(Colors.white54)), TextSpan(text: n(adv), style: e(cAdv))]),
-      key: const Key('resultado_placar'),
+    final v = voce ? (eu == null ? (r.pontos ?? 0) : pt(eu)) : (outros.isEmpty ? 0.0 : outros.reduce((a, b) => a > b ? a : b));
+    final venceu = r.estado == (voce ? 'vitoria' : 'derrota');
+    return Text(
+      ResultadoPartida.moeda(v),
+      key: Key(voce ? 'placar_voce' : 'placar_adv'),
+      textScaler: TextScaler.noScaling,
+      style: barlow((venceu ? 84 : (r.estado == 'empate' ? 76 : 74)) * _r, forte: true, cor: r.estado == 'empate' ? Colors.white : (venceu ? (v < 0 ? Colors.white : const Color(0xFF45D37C)) : const Color(0xFFA9B4C4)))
+          .copyWith(shadows: [Shadow(color: const Color(0xB3000000), blurRadius: 5 * _r, offset: Offset(0, 4 * _r))]),
     );
   }
 
-  static String _milhar(int v) => v.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
-
   Widget _blocoLiga() {
-    final t = r.trofeus;
+    final u = _u, t = r.trofeus;
     if (t == null) {
-      return _painel('painel_ouro', 'XP', Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        const Text('⚡ ', style: TextStyle(fontSize: 26)),
-        AnimatedBuilder(animation: _c, builder: (_, __) => Text(r.xp == null ? '—' : '+${(r.xp! * _fase(0.3, 0.9)).round()}', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 30, fontWeight: FontWeight.w900, color: Colors.white))),
-      ]));
+      return PainelResultado(
+        u: u,
+        alt: 233,
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Icon(Icons.bolt_rounded, color: _ouro, size: 96 * u),
+          SizedBox(width: 18 * u),
+          Text('XP', textScaler: TextScaler.noScaling, style: barlow(56 * u, forte: true, cor: const Color(0xFFDBB35B))),
+          SizedBox(width: 26 * u),
+          Text(r.xp == null ? '—' : '+${(r.xp! * _fase(0.3, 0.9)).round()}', textScaler: TextScaler.noScaling, style: barlow(72 * u, forte: true, cor: Colors.white)),
+        ]),
+      );
     }
-    final dv = (t['dv'] as Map?) ?? const {};
-    final prox = dv['prox'] as Map?;
+    final dv = (t['dv'] as Map?) ?? const {}, prox = dv['prox'] as Map?, f = _fase(0.4, 1.0);
     final pct = ((dv['pct'] as num?) ?? 0).toDouble().clamp(0.0, 1.0);
-    final cor = Escudo.corDe(dv['cor']);
-    return _painel(
-      'painel_ouro',
-      'TROFÉUS E LIGA',
-      AnimatedBuilder(
-        animation: _c,
-        builder: (ctx, _) {
-          final f = _fase(0.4, 1.0);
-          final delta = (t['delta'] as num?)?.toInt() ?? 0;
-          final total = ((t['t'] as num?) ?? 0).toInt();
-          final ini = ((dv['min'] as num?) ?? 0).toInt();
-          final larg = prox == null ? 1200 : (((prox['min'] as num?) ?? (ini + 1)).toInt() - ini);
-          final antes = ((total - delta - ini) / larg).clamp(0.0, 1.0);
-          final agora = (antes + (pct - antes) * f).clamp(0.0, 1.0);
-          final tro = (total - delta + delta * f).round();
-          return Row(children: [
-            Escudo.de(dv, tamanho: 72),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Row(children: [
-                  Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('${dv['nome'] ?? t['divisao'] ?? ''}', style: TextStyle(fontFamily: 'Baloo2', fontSize: 24, height: 1.1, fontWeight: FontWeight.w900, color: Color.lerp(cor, Colors.white, 0.45))))),
-                  Text('${delta >= 0 ? '+' : '−'}${delta.abs()} 🏆', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: delta >= 0 ? _verde : _vermelho)),
-                  Container(width: 1, height: 18, margin: const EdgeInsets.symmetric(horizontal: 8), color: Colors.white24),
-                  Text('${_milhar(tro)} 🏆', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white)),
-                ]),
-                const SizedBox(height: 5),
-                ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(value: agora, minHeight: 9, backgroundColor: Colors.white12, color: _verde)),
-                const SizedBox(height: 4),
-                if (t['subiu'] == true)
-                  const Text('Você subiu de liga!', style: TextStyle(fontWeight: FontWeight.w900, color: _ouro, fontSize: 12.5))
-                else if (t['caiu'] == true)
-                  const Text('Você caiu de liga.', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFFF8FA3), fontSize: 12.5))
-                else
-                  Text(prox == null ? 'Baleia: sem teto!' : 'Faltam ${dv['falta'] ?? 0} 🏆 para ${prox['nome']}', style: const TextStyle(fontSize: 12.5, color: Color(0xFFB8C4DD))),
-              ]),
-            ),
-          ]);
-        },
-      ),
+    final delta = (t['delta'] as num?)?.toInt() ?? 0, total = ((t['t'] as num?) ?? 0).toInt(), ini = ((dv['min'] as num?) ?? 0).toInt();
+    final larg = prox == null ? 1200 : (((prox['min'] as num?) ?? (ini + 1)).toInt() - ini);
+    final antes = ((total - delta - ini) / larg).clamp(0.0, 1.0), d = (delta * f).round();
+    final (nota, cor) = t['subiu'] == true
+        ? ('Você subiu de liga!', _ouro)
+        : (t['caiu'] == true ? ('Você caiu de liga.', const Color(0xFFFF8FA3)) : (prox == null ? 'Você está na maior liga!' : 'Faltam ${dv['falta'] ?? 0} para ${prox['nome']}', const Color(0xFFAEB9C8)));
+    return PainelResultado(
+      key: const Key('resultado_liga'),
+      u: u,
+      alt: 233,
       aoTocar: () => _detalhe(context, 'Resultado', [
         if (r.cartas.isNotEmpty) ...[_bonusCartas(), const SizedBox(height: 12)],
         if (r.placar.length > 1) ...[_adversarios(), const SizedBox(height: 12)],
-        if (r.trofeus != null) ...[_divisao(), const SizedBox(height: 12)],
+        _divisao(),
+        const SizedBox(height: 12),
         for (final m in r.motivos) Padding(padding: const EdgeInsets.only(top: 4), child: Text('• $m', style: const TextStyle(fontSize: 13.5, height: 1.3, color: Colors.white))),
+      ]),
+      child: Stack(children: [
+        Positioned(left: 32 * u, top: 20 * u, width: 194 * u, height: 194 * u, child: Escudo.de(dv, tamanho: 194 * u)),
+        Positioned(left: 255 * u, right: 215 * u, top: 24 * u, height: 70 * u, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('${dv['nome'] ?? t['divisao'] ?? ''}'.toUpperCase(), textScaler: TextScaler.noScaling, style: barlow(56 * u, forte: true, cor: const Color(0xFFE0B962))))),
+        Positioned(
+          right: 38 * u,
+          top: 24 * u,
+          height: 70 * u,
+          child: Row(children: [
+            Text('${d > 0 ? '+' : (d < 0 ? '−' : '')}${d.abs()}', key: const Key('resultado_trofeus'), textScaler: TextScaler.noScaling, style: barlow(56 * u, forte: true, cor: delta > 0 ? verdeResultado : (delta < 0 ? const Color(0xFFFF6B70) : Colors.white))),
+            SizedBox(width: 12 * u),
+            Image.asset('assets/ranking/icone_trofeu.webp', height: 58 * u, width: 58 * u, fit: BoxFit.contain),
+          ]),
+        ),
+        Positioned(left: 254 * u, right: 38 * u, top: 105 * u, height: 42 * u, child: BarraLiga(u: u, antes: antes, agora: (antes + (pct - antes) * f).clamp(0.0, 1.0))),
+        Positioned(left: 255 * u, right: 38 * u, top: 151 * u, height: 50 * u, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(nota, textScaler: TextScaler.noScaling, style: barlow(39 * u, cor: cor)))),
       ]),
     );
   }
 
-  Widget _pilula(Widget filho, Color borda) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-        decoration: BoxDecoration(color: borda.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(10), border: Border.all(color: borda.withValues(alpha: 0.9), width: 1.3)),
-        child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: filho),
-      );
-
+  /// A fileira dos prêmios: cofre, pontos do Passe e bônus dos setups. Sem cofre (derrota, empate ou espaços cheios), o lugar dele conta o que decidiu.
   Widget? _blocoPremios() {
-    final t = r.trofeus;
-    final cofre = t?['cofre'] is String ? '${t!['cofre']}' : null;
-    final pts = ((t?['passe'] as Map?)?['pts'] as num?)?.toInt();
+    final t = r.trofeus, cofre = t?['cofre'] is String ? '${t!['cofre']}' : null, pts = ((t?['passe'] as Map?)?['pts'] as num?)?.toInt(), motivo = r.motivos.firstOrNull;
     final bonus = r.cartas.fold<double>(0, (a, b) => a + (((b['extra'] as num?) ?? 0).toDouble()));
-    if (cofre == null && pts == null && r.cartas.isEmpty) return null;
-    return _painel(
-      'painel_ouro',
-      'PRÊMIOS DA PARTIDA',
-      Row(children: [
-        if (cofre != null)
-          Transform.scale(
-            scale: 0.6 + 0.4 * Curves.elasticOut.transform(_fase(0.55, 1.0)),
-            child: Column(key: const Key('resultado_cofre'), mainAxisSize: MainAxisSize.min, children: [
-              Image.asset(arteCofre(cofre), width: 66, height: 66, fit: BoxFit.contain),
-              const Text('+1 cofre', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: _ouro)),
-            ]),
-          ),
-        if (cofre != null && (pts != null || r.cartas.isNotEmpty)) Container(width: 1, height: 64, margin: const EdgeInsets.symmetric(horizontal: 12), color: Colors.white24),
-        Expanded(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            if (pts != null) _pilula(Text.rich(TextSpan(children: [TextSpan(text: '+$pts pts', style: const TextStyle(color: _ouro, fontWeight: FontWeight.w900)), const TextSpan(text: ' do Passe', style: TextStyle(color: Colors.white))]), style: const TextStyle(fontSize: 14)), _ouro),
-            if (pts != null && r.cartas.isNotEmpty) const SizedBox(height: 7),
-            if (r.cartas.isNotEmpty)
-              Container(
-                key: const Key('premio_cartas'),
-                child: _pilula(Text.rich(TextSpan(children: [const TextSpan(text: 'Bônus dos setups ', style: TextStyle(color: Colors.white)), TextSpan(text: '+${ResultadoPartida.moeda(bonus * _fase(0.15, 0.75), sinal: false)}', style: const TextStyle(color: _verde, fontWeight: FontWeight.w900))]), style: const TextStyle(fontSize: 14)), const Color(0xFFB07CFF)),
-              ),
-          ]),
-        ),
-      ]),
-    );
+    final l = [
+      if (cofre != null)
+        (1, CartaoPremio(key: const Key('resultado_cofre'), u: _u, arte: arteCofre(cofre), brilho: const Color(0xFF2F8DFF), valor: '+1 COFRE'))
+      else if (motivo != null)
+        (2, CartaoDecidiu(key: const Key('resultado_decidiu'), u: _u, texto: motivo)),
+      if (pts != null) (1, CartaoPremio(key: const Key('premio_passe'), u: _u, arte: 'assets/resultado/bilhete.webp', brilho: const Color(0xFFE0A02E), valor: '+$pts PASSE')),
+      if (r.cartas.isNotEmpty) (1, CartaoPremio(key: const Key('premio_cartas'), u: _u, arte: 'assets/resultado/monitor.webp', brilho: const Color(0xFF1FAE6E), valor: '+${ResultadoPartida.moeda(bonus, sinal: false)}', rotulo: 'SETUPS')),
+    ];
+    if (l.isEmpty) return null;
+    return Row(children: [
+      for (final (i, (flex, w)) in l.indexed) ...[
+        if (i > 0) SizedBox(width: 32 * _u),
+        Expanded(flex: flex, child: Transform.scale(scale: .6 + .4 * Curves.easeOutBack.transform(((_c.value - .45 - i * .12) / .3).clamp(0.0, 1.0)), child: w)),
+      ],
+    ]);
   }
 
   Widget _blocoOperacoes(BuildContext context) {
-    final vals = [for (final o in r.operacoes) o['val'] as double];
-    final melhor = vals.isEmpty ? null : vals.reduce((a, b) => a > b ? a : b);
-    final temAnalise = widget.fim != null && widget.tela != null;
-    return _painel(
-      'painel_aco',
-      'SUAS OPERAÇÕES',
-      Row(children: [
-        GestureDetector(
-          key: const Key('resultado_grafico'),
-          onTap: () => _detalhe(context, 'Análise', [temAnalise ? AnaliseDesenhos(fim: widget.fim!, tela: widget.tela!) : _operacoes(context)]),
-          child: Container(
-            width: 112,
-            height: 82,
-            decoration: BoxDecoration(color: const Color(0xFF0B1630), borderRadius: BorderRadius.circular(8), border: Border.all(color: const Color(0xFF3B557E))),
-            child: r.velas.length > 2 ? ClipRRect(borderRadius: BorderRadius.circular(8), child: CustomPaint(painter: _Velas(r.velas))) : null,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => _detalhe(context, 'Operações', [_operacoes(context)]),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text('${r.operacoes.length} ${r.operacoes.length == 1 ? 'operação' : 'operações'} · ${r.vitorias} ${r.vitorias == 1 ? 'acerto' : 'acertos'} · ${r.derrotas} ${r.derrotas == 1 ? 'erro' : 'erros'}', style: const TextStyle(fontSize: 13.5, color: Colors.white, height: 1.25)),
-              if (melhor != null && melhor > 0)
-                Text.rich(TextSpan(children: [const TextSpan(text: 'Melhor trade: ', style: TextStyle(color: Color(0xFFB8C4DD))), TextSpan(text: ResultadoPartida.moeda(melhor), style: const TextStyle(color: _verde, fontWeight: FontWeight.w900))]), style: const TextStyle(fontSize: 14)),
-              if (widget.tela != null) ...[
-                const SizedBox(height: 6),
-                OutlinedButton.icon(
-                  key: const Key('abrir_replay_card'),
-                  style: OutlinedButton.styleFrom(foregroundColor: Colors.white, minimumSize: const Size(0, 34), padding: const EdgeInsets.symmetric(horizontal: 12), side: const BorderSide(color: Color(0xFF5C7DB0)), backgroundColor: const Color(0x66061433)),
-                  onPressed: _replay,
-                  icon: const Icon(Icons.play_arrow_rounded, size: 20),
-                  label: const Text('Ver replay', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
-                ),
-              ],
-            ]),
-          ),
-        ),
-      ]),
-      corte: const Rect.fromLTRB(66, 66, 734, 200),
+    final vals = [for (final o in r.operacoes) o['val'] as double], melhor = vals.isEmpty ? null : vals.reduce((a, b) => a > b ? a : b), n = r.operacoes.length;
+    return FaixaNumeros(
+      key: const Key('resultado_operacoes'),
+      u: _u,
+      aoTocar: () => _detalhe(context, 'Operações', [_operacoes(context)]),
+      itens: [
+        ('$n', n == 1 ? 'operação' : 'operações', Colors.white),
+        ('${r.vitorias}', r.vitorias == 1 ? 'acerto' : 'acertos', r.vitorias > 0 ? verdeResultado : Colors.white),
+        (melhor == null ? '—' : ResultadoPartida.moeda(melhor), 'melhor trade', melhor == null || melhor == 0 ? Colors.white : (melhor > 0 ? verdeResultado : const Color(0xFFFF6B70))),
+      ],
     );
   }
-
-  Widget _blocoMentor(BuildContext context, VoidCallback? abrir, Map? mentor) {
-    final notas = ((mentor?['notas'] as List?) ?? const []).whereType<Map>().where((n) => n['valor'] is num).take(3).toList();
-    return GestureDetector(
-      key: const Key('resultado_motivos'),
-      onTap: abrir,
-      child: LayoutBuilder(builder: (ctx, cs) {
-        final w = cs.maxWidth, h = w * 282 / 900, d = w * 0.155;
-        return SizedBox(
-          width: w,
-          height: h,
-          child: Stack(children: [
-            Positioned.fill(child: Image.asset('assets/resultado/mentor_moldura.webp', fit: BoxFit.fill)),
-            Positioned(left: w * 0.155 - d / 2, top: h * 0.475 - d / 2, width: d, height: d, child: ClipOval(child: Image.asset('assets/mentor/rosto.webp', fit: BoxFit.cover))),
-            Positioned(
-              left: w * 0.30,
-              right: w * 0.05,
-              top: h * 0.10,
-              bottom: h * 0.11,
-              child: notas.isEmpty
-                  ? Center(child: Text(abrir == null ? 'Faça uma operação para o Mentor avaliar' : 'Toque para ver a análise', textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white70)))
-                  : Row(key: const Key('mentor_notas'), children: [for (final n in notas) Expanded(child: _nota(n))]),
-            ),
-          ]),
-        );
-      }),
-    );
-  }
-
-  /// Uma nota do Mentor: anel grande com o número e o nome embaixo (verde 70+, amarelo 40+, vermelho abaixo). Ocupa a altura toda do card.
-  Widget _nota(Map n) {
-    final v = (n['valor'] as num).round();
-    final cor = v >= 70 ? const Color(0xFF3DDC7A) : (v >= 40 ? const Color(0xFFFFC93C) : const Color(0xFFFF5A6E));
-    return LayoutBuilder(builder: (_, c) {
-      final alt = c.maxHeight, nome = alt * 0.30, d = min(alt - nome - 3, c.maxWidth * 0.9), traco = d * 0.105;
-      return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        SizedBox(
-          width: d,
-          height: d,
-          child: Stack(alignment: Alignment.center, children: [
-            SizedBox.square(dimension: d - traco, child: CircularProgressIndicator(value: (v / 100).clamp(0.0, 1.0), strokeWidth: traco, strokeCap: StrokeCap.round, color: cor, backgroundColor: Colors.white12)),
-            Text('$v', textScaler: TextScaler.noScaling, style: TextStyle(fontFamily: 'Baloo2', fontSize: d * 0.42, height: 1, fontWeight: FontWeight.w900, color: Colors.white)),
-          ]),
-        ),
-        const SizedBox(height: 3),
-        SizedBox(
-          height: nome,
-          width: c.maxWidth,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.topCenter,
-            child: SizedBox(width: 74, child: Text('${n['nome']}', maxLines: 2, textAlign: TextAlign.center, textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 11.5, height: 1.1, fontWeight: FontWeight.w700, color: Color(0xFFD5DEF0)))),
-          ),
-        ),
-      ]);
-    });
-  }
-
-  Widget _imgBotao(String arq, Widget filho, VoidCallback? f, {double altura = 54, Key? key}) => GestureDetector(
-        key: key,
-        behavior: HitTestBehavior.opaque,
-        onTap: f == null ? null : () {
-          Som.tocar('toque');
-          f();
-        },
-        child: Container(height: altura, alignment: Alignment.center, decoration: BoxDecoration(image: DecorationImage(image: AssetImage('assets/resultado/$arq.webp'), fit: BoxFit.fill)), child: filho),
-      );
 
   /// Linhas do Raio-X (como o resultado virou pontos), vindas do servidor em `fim.final.raiox`: [[rodada, [[título, texto], ...]], ...].
   /// As linhas de cada operação ficam de fora (elas já estão na página Operações).
@@ -946,90 +747,106 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
         : raiox.isNotEmpty
             ? () => _detalhe(context, 'Raio-X', [_raiox(raiox)])
             : null;
-    final temPremios = r.trofeus?['cofre'] is String || ((r.trofeus?['passe'] as Map?)?['pts'] as num?) != null || r.cartas.isNotEmpty;
-    const fundo = Color(0xFF0A1638);
-    final duelo = widget.jogarNovamente != null && widget.voltarAoMenu != null;
+    const fundo = Color(0xFF0B1934);
+    final duelo = widget.jogarNovamente != null && widget.voltarAoMenu != null, notas = ((mentor?['notas'] as List?) ?? const []).whereType<Map>().where((n) => n['valor'] is num).take(3).toList();
+    final h = (r.trofeus?['revanche'] as Map?)?['h'];
     return PopScope(
       canPop: false,
       child: Scaffold(
         backgroundColor: fundo,
-        body: AbsorbPointer(absorbing: _esperaFesta, child: Stack(children: [
-          SafeArea(
-            bottom: false,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 520),
-                child: Column(children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Column(children: [
-                        Stack(children: [
-                          _banner(),
-                          Positioned(left: 0, right: 0, bottom: 0, height: 70, child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [fundo.withValues(alpha: 0), fundo])))),
-                        ]),
-                        Transform.translate(
-                          offset: const Offset(0, -22),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
+        body: AbsorbPointer(
+          absorbing: _esperaFesta,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: LayoutBuilder(builder: (context, bc) {
+                final u = _u = bc.maxWidth / 1189, topo = MediaQuery.paddingOf(context).top, base = MediaQuery.paddingOf(context).bottom * .6;
+                final premios = _blocoPremios() != null, paineis = ((premios ? 991 : 698) + (r.retaFinal ? 27 : 0)) * u, botoes = 190 * u + base;
+                // o palco encolhe em tela baixa (até 2/3); se nem assim couber, a tela rola. Em tela alta, a sobra vira respiro entre os painéis
+                final livre = bc.maxHeight - botoes - paineis, r0 = _r = (livre / PalcoResultado.altura).clamp(u * .66, u * 1.06);
+                final folga = ((livre - PalcoResultado.altura * r0) / 5).clamp(0.0, 26 * u), desce = (topo - 118 * r0).clamp(0.0, 60.0);
+                final adv = widget.api == null ? null : (Widget f) => TocarPerfil(api: widget.api!, h: h, child: f);
+                return Stack(children: [
+                  Column(children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: Stack(children: [
+                          // o chão da arena acompanha o tamanho do palco
+                          Positioned(left: 0, right: 0, top: desce + 1153 * (r0 - u), child: const Image(image: AssetImage('assets/resultado/palco.webp'), fit: BoxFit.fitWidth, alignment: Alignment.topCenter)),
+                          Positioned(left: 0, right: 0, top: desce + 1180 * r0, height: 330 * r0, child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000B1934), fundo])))),
+                          Positioned(left: 0, right: 0, top: desce + 1508 * r0, bottom: 0, child: const ColoredBox(color: fundo)),
+                          Padding(
+                            padding: EdgeInsets.only(top: desce, bottom: 14 * u),
                             child: Column(children: [
-                              _blocoPlacar(),
-                              const SizedBox(height: 10),
-                              _blocoLiga(),
-                              if (temPremios) ...[const SizedBox(height: 12), AnimatedBuilder(animation: _c, builder: (_, __) => _blocoPremios() ?? const SizedBox.shrink())],
-                              const SizedBox(height: 12),
-                              _blocoOperacoes(context),
-                              const SizedBox(height: 12),
-                              _blocoMentor(context, abrirMentor, mentor),
+                              PalcoResultado(estado: r.estado, avatarVoce: _avatarVoce, avatarAdv: _avatarAdv, nomeAdv: _nomeAdv, placar: _lucro, r: r0, animar: _animar, aoTocarAdv: adv),
+                              SizedBox(
+                                height: (r.retaFinal ? 54 : 27) * u,
+                                child: r.retaFinal ? Align(alignment: const Alignment(0, -.6), child: Text('inclui Reta Final 2x', key: const Key('placar_reta_final'), textScaler: TextScaler.noScaling, style: barlow(33 * u, forte: true, cor: const Color(0xFFFFE08A)))) : null,
+                              ),
+                              Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 64 * u),
+                                child: AnimatedBuilder(
+                                  animation: _c,
+                                  builder: (context, _) => Column(children: [
+                                    SizedBox(height: folga),
+                                    _blocoLiga(),
+                                    SizedBox(height: 32 * u + folga),
+                                    if (premios) ...[_blocoPremios()!, SizedBox(height: 32 * u + folga)],
+                                    _blocoOperacoes(context),
+                                    SizedBox(height: 32 * u + folga),
+                                    PainelMentor(key: const Key('resultado_motivos'), u: u, notas: notas, fase: _fase(.5, 1), frase: abrirMentor == null ? 'Faça uma operação para o Mentor avaliar' : 'Toque para ver a análise', aoTocar: abrirMentor),
+                                  ]),
+                                ),
+                              ),
                             ]),
+                          ),
+                        ]),
+                      ),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(64 * u, 20 * u, 64 * u, 46 * u + base),
+                      child: Row(children: [
+                        if (duelo) ...[Expanded(flex: 243, child: _botao('Menu', Icons.home_rounded, widget.voltarAoMenu, key: const Key('resultado_menu'))), SizedBox(width: 32 * u)],
+                        if (widget.tela != null) ...[Expanded(flex: 245, child: _botao('Replay', Icons.play_arrow_rounded, _replay, key: const Key('resultado_replay'))), SizedBox(width: 31 * u)],
+                        Expanded(
+                          flex: 511,
+                          child: BotaoResultado(
+                            key: Key(duelo ? 'resultado_jogar' : 'resultado_continuar'),
+                            u: u,
+                            cor: CorResultado.verde,
+                            aoTocar: duelo ? widget.jogarNovamente : widget.continuar,
+                            child: Text(duelo ? 'JOGAR DE NOVO' : 'CONTINUAR', textScaler: TextScaler.noScaling, style: barlow(53 * u, forte: true).copyWith(shadows: [Shadow(color: const Color(0x99003300), offset: Offset(0, 3 * u), blurRadius: 4 * u)])),
                           ),
                         ),
                       ]),
                     ),
+                  ]),
+                  if ((r.estado == 'vitoria' || (r.bruto ?? r.pnl ?? 0) > 0) && _animar) const Positioned.fill(child: IgnorePointer(child: ConfeteLeve())), // ganhou dinheiro: a festa é aqui, no resultado
+                  Positioned(
+                    right: 45 * u,
+                    top: topo + 6 > 47 * u ? topo + 6 : 47 * u,
+                    width: 110 * u,
+                    child: Tooltip(message: 'Compartilhar o resultado', child: BotaoResultado(u: u, alt: 110, aoTocar: () => abrirCompartilhar(context, r), child: Icon(Icons.share_rounded, color: const Color(0xFFDCE6F2), size: 62 * u))),
                   ),
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(14, 6, 14, 10 + MediaQuery.paddingOf(context).bottom * 0.5),
-                    child: duelo
-                        ? Row(children: [
-                            Expanded(flex: 4, child: _imgBotao('btn_menu', const FittedBox(child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.home_rounded, color: Colors.white), SizedBox(width: 6), Text('Menu', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Colors.white))])), widget.voltarAoMenu, key: const Key('resultado_menu'))),
-                            const SizedBox(width: 10),
-                            Expanded(flex: 7, child: _imgBotao('btn_jogar', const FittedBox(child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.replay_rounded, color: Colors.white), SizedBox(width: 6), Text('JOGAR DE NOVO', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: Colors.black54, blurRadius: 3)]))])), widget.jogarNovamente, key: const Key('resultado_jogar'))),
-                          ])
-                        : Semantics(
-                            button: true,
-                            label: 'CONTINUAR',
-                            child: GestureDetector(
-                              key: const Key('resultado_continuar'),
-                              onTap: () {
-                                Som.tocar('toque');
-                                widget.continuar();
-                              },
-                              child: SizedBox(height: 64, child: Image.asset('assets/resultado/botao_continuar.webp', fit: BoxFit.contain)),
-                            ),
-                          ),
-                  ),
-                ]),
-              ),
+                ]);
+              }),
             ),
           ),
-          if ((r.estado == 'vitoria' || (r.bruto ?? r.pnl ?? 0) > 0) && _animar) const Positioned.fill(child: IgnorePointer(child: ConfeteLeve())),   // ganhou dinheiro: a festa é aqui, no resultado
-          Positioned(
-            left: 12,
-            top: 8,
-            child: SafeArea(
-              child: Tooltip(
-                message: 'Compartilhar o resultado',
-                child: GestureDetector(
-                  onTap: () => abrirCompartilhar(context, r),
-                  child: Container(width: 46, height: 46, alignment: Alignment.center, decoration: const BoxDecoration(image: DecorationImage(image: AssetImage('assets/resultado/btn_redondo.webp'), fit: BoxFit.contain)), child: const Icon(Icons.share_rounded, color: Colors.white, size: 22)),
-                ),
-              ),
-            ),
-          ),
-        ])),
+        ),
       ),
     );
   }
+
+  Widget _botao(String t, IconData ic, VoidCallback? f, {Key? key}) => BotaoResultado(
+        key: key,
+        u: _u,
+        aoTocar: f,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(ic, color: const Color(0xFFDCE6F2), size: 62 * _u),
+          SizedBox(width: 10 * _u),
+          Text(t, textScaler: TextScaler.noScaling, style: barlow(41 * _u, forte: true, cor: const Color(0xFFE8EEF6))),
+        ]),
+      );
 }
 
 /// Lista das operações: as 5 primeiras e "Ver todas" para abrir o resto, sem sair da tela.
@@ -1158,36 +975,5 @@ class Moldura extends StatelessWidget {
           ),
         ),
         child: child,
-      );
-}
-
-/// Caixa do Mentor (arte): o mascote no círculo à esquerda e o texto ao lado.
-class MolduraMentor extends StatelessWidget {
-  const MolduraMentor({super.key, required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => AspectRatio(
-        aspectRatio: 1938 / 608,
-        child: LayoutBuilder(builder: (ctx, c) {
-          final w = c.maxWidth, h = c.maxHeight;
-          return Stack(children: [
-            Positioned.fill(child: Image.asset('assets/resultado/moldura_mentor.webp', fit: BoxFit.fill)),
-            Positioned(
-              left: w * 0.075,
-              top: h * 0.2,
-              width: h * 0.6,
-              height: h * 0.6,
-              child: ClipOval(child: Image.asset('assets/home/mascote_principal.webp', fit: BoxFit.cover)),
-            ),
-            Positioned(
-              left: w * 0.355,
-              right: w * 0.05,
-              top: h * 0.10,
-              bottom: h * 0.11,
-              child: Align(alignment: Alignment.centerLeft, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: SizedBox(width: w * 0.595, child: child))),
-            ),
-          ]);
-        }),
       );
 }

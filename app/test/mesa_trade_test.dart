@@ -240,12 +240,12 @@ void main() {
 
   testWidgets('procurar adversário: troca de plano só para um plano completo', (t) async {
     final api = _Api();
-    await _abre(t, Scaffold(body: Center(child: TrocaPlano(api: api))));
+    await _abre(t, Scaffold(body: Center(child: TrocaPlano(api: api, u: .33))));
     await _toca(t, find.byKey(const Key('busca_plano_1')));
     expect(api.chamadas, isEmpty);
     expect(find.textContaining('PLANO B ainda não tem 3 setups'), findsOneWidget);
     api.decks[1] = ['ind_ifr', 'martelo', 'estrela_cadente'];
-    await _abre(t, Scaffold(body: Center(child: TrocaPlano(key: UniqueKey(), api: api))));
+    await _abre(t, Scaffold(body: Center(child: TrocaPlano(key: UniqueKey(), api: api, u: .33))));
     await _toca(t, find.byKey(const Key('busca_plano_1')));
     expect(api.chamadas, ['/setups/deck {n: 1}']);
   });
