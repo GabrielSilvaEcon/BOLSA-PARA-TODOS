@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'confirmacao.dart' show pedirTexto;
 import 'api.dart';
 import 'grafico/grafico.dart';
 import 'visual_batalha.dart';
@@ -96,29 +97,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
     });
   }
 
-  Future<String?> _pedirTexto() async {
-    final campo = TextEditingController();
-    final t = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF10274A),
-        title: const Text('Anotação', style: TextStyle(fontWeight: FontWeight.w900)),
-        content: TextField(
-          controller: campo,
-          autofocus: true,
-          maxLength: 40,
-          decoration: const InputDecoration(hintText: 'Ex.: fundo duplo, pivô de alta…'),
-          onSubmitted: (v) => Navigator.of(ctx).pop(v),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(campo.text), child: const Text('Anotar')),
-        ],
-      ),
-    );
-    campo.dispose();
-    return t;
-  }
+  Future<String?> _pedirTexto() => pedirTexto(context, titulo: 'Anotação', dica: 'Ex.: fundo duplo', sim: 'ANOTAR');
 
   Future<void> _confirmar({bool auto = false}) async {
     if (_enviando || _enviada) return;

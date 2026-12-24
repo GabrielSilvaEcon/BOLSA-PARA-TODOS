@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../desafio.dart';
 import '../navegacao.dart' show modoJogo;
-import '../opcoes_jogador.dart' show motivoDaDenuncia;
+import '../opcoes_jogador.dart' show SinalOpcao, abrirOpcoesJogador, motivoDaDenuncia;
 import '../partida.dart' show PartidaTela;
 import '../perfil_jogador.dart' show FotoPerfil;
 import '../procurar.dart' show setupsProntos;
@@ -258,22 +258,16 @@ class _ClaChatState extends State<ClaChat> {
 
   Future<void> _acoes(Map<String, dynamic> m) async {
     final meu = m['de'] == widget.eu;
-    final escolha = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: ClaCores.painel,
-      builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Padding(padding: const EdgeInsets.fromLTRB(16, 14, 16, 4), child: Text('Enviada em ${dataBr(m['em'] as String?)}', style: const TextStyle(color: ClaCores.texto2, fontSize: 12.5))),
-          if (!meu) ListTile(leading: const Icon(Icons.flag_outlined, color: ClaCores.ouro), title: const Text('Denunciar'), onTap: () => Navigator.pop(c, 'denunciar')),
-          if (widget.com == null && (meu || widget.moderador)) ListTile(leading: const Icon(Icons.delete_outline, color: ClaCores.vermelho), title: const Text('Remover mensagem'), onTap: () => Navigator.pop(c, 'remover')),
-          if (widget.com == null && widget.moderador && !meu) ListTile(leading: const Icon(Icons.volume_off_outlined, color: ClaCores.roxoSuave), title: const Text('Silenciar autor por 24 h'), onTap: () => Navigator.pop(c, 'silenciar')),
-        ]),
-      ),
-    );
+    final autor = {...?widget.pessoas[m['de']], 'nome': meu ? 'Você' : _nome('${m['de']}'), 'linha': 'enviada em ${dataBr(m['em'] as String?)}'};
+    final escolha = await abrirOpcoesJogador(context, autor, [
+      if (!meu) (id: 'denunciar', sinal: SinalOpcao.bandeira, titulo: 'DENUNCIAR', texto: 'Ofensa, golpe ou divulgação', perigo: false),
+      if (widget.com == null && widget.moderador && !meu) (id: 'silenciar', sinal: SinalOpcao.balao, titulo: 'SILENCIAR POR 24 H', texto: 'Não escreve no bate-papo até amanhã', perigo: false),
+      if (widget.com == null && (meu || widget.moderador)) (id: 'remover', sinal: SinalOpcao.outro, titulo: 'REMOVER MENSAGEM', texto: 'Some para todo o clã', perigo: true),
+    ]);
     if (escolha == null || !mounted) return;
     try {
       if (escolha == 'denunciar') {
-        final motivo = const {'nome': 'ofensa', 'golpe': 'golpe, spam ou divulgação', 'outro': 'outro motivo'}[await motivoDaDenuncia(context, {...?widget.pessoas[m['de']], 'nome': _nome('${m['de']}'), 'linha': 'mensagem no bate-papo'})];
+        final motivo = const {'nome': 'ofensa', 'golpe': 'golpe, spam ou divulgação', 'outro': 'outro motivo'}[await motivoDaDenuncia(context, autor)];
         if (motivo == null) return;
         await widget.api.denunciar(widget.clanId, m['id'] as String, motivo);
         if (mounted) aviso(context, 'Denúncia enviada à moderação.');
@@ -416,167 +410,6 @@ class _Fala extends StatelessWidget {
           ]),
         ),
       ]),
-    );
-  }
-}
-
-/// Mural: fixadas primeiro e depois as mais recentes (paginado). Líder e gestores publicam, fixam e removem.
-class ClaMural extends StatefulWidget {
-  const ClaMural({super.key, required this.api, required this.clanId, required this.pode});
-  final ClaApi api;
-  final String clanId;
-  final bool pode;
-
-  @override
-  State<ClaMural> createState() => _ClaMuralState();
-}
-
-class _ClaMuralState extends State<ClaMural> {
-  final List<Map<String, dynamic>> _fixadas = [];
-  final List<Map<String, dynamic>> _itens = [];
-  bool _carregando = true, _mais = false, _buscando = false;
-  String? _erro;
-
-  @override
-  void initState() {
-    super.initState();
-    _carregar();
-  }
-
-  Future<void> _carregar({bool mais = false}) async {
-    if (_buscando) return;
-    _buscando = true;
-    try {
-      final r = await widget.api.mural(widget.clanId, antes: mais && _itens.isNotEmpty ? _itens.last['criado_em'] as String : null);
-      if (!mounted) return;
-      setState(() {
-        if (!mais) {
-          _fixadas
-            ..clear()
-            ..addAll((r['fixadas'] as List).cast<Map<String, dynamic>>());
-          _itens.clear();
-        }
-        _itens.addAll((r['itens'] as List).cast<Map<String, dynamic>>());
-        _mais = r['tem_mais'] == true;
-        _carregando = false;
-        _erro = null;
-      });
-    } catch (e) {
-      if (mounted) setState(() {
-        _carregando = false;
-        _erro = e.toString();
-      });
-    } finally {
-      _buscando = false;
-    }
-  }
-
-  Future<void> _publicar() async {
-    final texto = TextEditingController();
-    final titulo = TextEditingController();
-    var tipo = 'comunicado';
-    var fixar = false;
-    final chave = chaveOp();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => StatefulBuilder(
-        builder: (c, set) => ClaTema(
-          child: AlertDialog(
-            backgroundColor: ClaCores.painel,
-            title: const Text('Nova publicação'),
-            content: SingleChildScrollView(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                TextField(controller: titulo, maxLength: 80, decoration: const InputDecoration(labelText: 'Título (opcional)')),
-                TextField(controller: texto, maxLines: 4, maxLength: 2000, decoration: const InputDecoration(labelText: 'Texto')),
-                DropdownButtonFormField<String>(
-                  value: tipo,
-                  dropdownColor: ClaCores.painel2,
-                  items: const [DropdownMenuItem(value: 'comunicado', child: Text('Comunicado')), DropdownMenuItem(value: 'aviso', child: Text('Aviso')), DropdownMenuItem(value: 'publicacao', child: Text('Publicação'))],
-                  onChanged: (v) => set(() => tipo = v ?? 'comunicado'),
-                ),
-                SwitchListTile(contentPadding: EdgeInsets.zero, value: fixar, onChanged: (v) => set(() => fixar = v), title: const Text('Fixar no topo'), activeColor: ClaCores.ouro),
-              ]),
-            ),
-            actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')), FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Publicar'))],
-          ),
-        ),
-      ),
-    );
-    if (ok != true || !mounted) return;
-    try {
-      await widget.api.publicar(widget.clanId, {'texto': texto.text, 'titulo': titulo.text, 'tipo': tipo, 'fixar': fixar, 'chave': chave});
-      await _carregar();
-    } catch (e) {
-      if (mounted) aviso(context, e.toString(), erro: true);
-    }
-  }
-
-  Widget _cartao(Map<String, dynamic> p, {required bool fixa}) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: ClaPainel(
-          destaque: fixa,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              if (fixa) const Padding(padding: EdgeInsets.only(right: 6), child: Icon(Icons.push_pin, size: 16, color: ClaCores.ouro)),
-              ClaChip(p['tipo'] == 'aviso' ? 'AVISO' : (p['tipo'] == 'publicacao' ? 'PUBLICAÇÃO' : 'COMUNICADO'), cor: p['tipo'] == 'aviso' ? ClaCores.vermelho : ClaCores.roxoSuave),
-              const Spacer(),
-              Text(dataBr(p['criado_em'] as String?), style: const TextStyle(color: ClaCores.texto2, fontSize: 11)),
-              if (widget.pode)
-                PopupMenuButton<String>(
-                  color: ClaCores.painel2,
-                  iconSize: 18,
-                  onSelected: (v) async {
-                    try {
-                      if (v == 'fixar') await widget.api.fixar(widget.clanId, p['id'] as String, !fixa);
-                      if (v == 'remover') await widget.api.removerPublicacao(widget.clanId, p['id'] as String);
-                      await _carregar();
-                    } catch (e) {
-                      if (mounted) aviso(context, e.toString(), erro: true);
-                    }
-                  },
-                  itemBuilder: (_) => [PopupMenuItem(value: 'fixar', child: Text(fixa ? 'Desafixar' : 'Fixar')), const PopupMenuItem(value: 'remover', child: Text('Remover'))],
-                ),
-            ]),
-            if ((p['titulo'] as String? ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(p['titulo'] as String, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
-            Padding(padding: const EdgeInsets.only(top: 4), child: Text(p['texto'] as String? ?? '', style: const TextStyle(color: ClaCores.texto, height: 1.35))),
-          ]),
-        ),
-      );
-
-  @override
-  Widget build(BuildContext context) {
-    final vazio = _fixadas.isEmpty && _itens.isEmpty;
-    return ClaTela(
-      titulo: 'Mural',
-      acoes: [if (widget.pode) IconButton(onPressed: _publicar, icon: const Icon(Icons.add_circle_outline, color: ClaCores.ouro))],
-      child: ClaEstado(
-        carregando: _carregando,
-        erro: _erro,
-        aoTentar: () {
-          setState(() {
-            _carregando = true;
-            _erro = null;
-          });
-          _carregar();
-        },
-        vazio: vazio && !_carregando && _erro == null ? 'O mural está vazio.${widget.pode ? ' Publique o primeiro aviso.' : ''}' : null,
-        child: RefreshIndicator(
-          onRefresh: _carregar,
-          child: ListView.builder(
-            padding: const EdgeInsets.all(14),
-            itemCount: _fixadas.length + _itens.length + (_mais ? 1 : 0),
-            itemBuilder: (c, i) {
-              if (i < _fixadas.length) return _cartao(_fixadas[i], fixa: true);
-              final j = i - _fixadas.length;
-              if (j >= _itens.length) {
-                _carregar(mais: true);
-                return const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator(color: ClaCores.ouro)));
-              }
-              return _cartao(_itens[j], fixa: false);
-            },
-          ),
-        ),
-      ),
     );
   }
 }

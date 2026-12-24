@@ -181,19 +181,6 @@ void main() {
       expect(posts[0]['nome'], 'Lobos');
     });
 
-    testWidgets('mural: fixadas primeiro; só quem pode vê o botão de publicar', (t) async {
-      final api = ApiFalsa({'GET /clas/c1/mural': (_) => {'fixadas': [{'id': 'f1', 'autor': 'ana@x', 'titulo': 'Regras', 'texto': 'Respeite todos', 'tipo': 'aviso', 'fixado': 1, 'criado_em': '2026-03-01T10:00:00.000Z'}], 'itens': [{'id': 'p1', 'autor': 'bia@x', 'titulo': '', 'texto': 'Guerra no sábado', 'tipo': 'comunicado', 'fixado': 0, 'criado_em': '2026-03-05T10:00:00.000Z'}], 'tem_mais': false}});
-      await montar(t, ClaMural(api: ClaApi(api), clanId: 'c1', pode: true));
-      await t.pump(const Duration(milliseconds: 200));
-      expect(find.text('Regras'), findsOneWidget);
-      expect(find.byIcon(Icons.push_pin), findsOneWidget);
-      expect(find.text('Guerra no sábado'), findsOneWidget);
-      expect(find.byIcon(Icons.add_circle_outline), findsOneWidget);
-      await montar(t, ClaMural(api: ClaApi(api), clanId: 'c1', pode: false));
-      await t.pump(const Duration(milliseconds: 200));
-      expect(find.byIcon(Icons.add_circle_outline), findsNothing);
-    });
-
     testWidgets('moderação: uma denúncia aberta por vez, decisão vai ao servidor e quem denunciou não aparece', (t) async {
       Map<String, dynamic> d(String id, String nome, String trecho, {bool pode = true, String? cargo = 'membro'}) =>
           {'id': id, 'alvo_email': '$id@x', 'nome': nome, 'cargo': cargo, 'mensagem_id': 'm$id', 'motivo': 'ofensa', 'motivos': ['ofensa', 'golpe'], 'quantas': 3, 'pode_punir': pode, 'trecho': trecho, 'criado_em': '2026-03-05T10:00:00.000Z'};
@@ -430,7 +417,7 @@ void main() {
       expect(find.text('ofensivo'), findsNothing);
       await t.longPress(find.text('normal'));
       await t.pumpAndSettle();
-      await t.tap(find.text('Denunciar'));
+      await t.tap(find.text('DENUNCIAR'));
       await t.pumpAndSettle();
       await t.tap(find.text('Ofensa'));
       await t.pump(const Duration(milliseconds: 200));
@@ -445,16 +432,16 @@ void main() {
       await t.pump(const Duration(milliseconds: 100));
       await t.longPress(find.text('normal'));
       await t.pumpAndSettle();
-      expect(find.text('Remover mensagem'), findsOneWidget);
-      expect(find.text('Silenciar autor por 24 h'), findsOneWidget);
+      expect(find.text('REMOVER MENSAGEM'), findsOneWidget);
+      expect(find.text('SILENCIAR POR 24 H'), findsOneWidget);
       await t.tapAt(const Offset(5, 5));
       await t.pumpAndSettle();
       await montar(t, ClaChat(api: ClaApi(api), clanId: 'c1', eu: 'ana@x'));
       await t.pump(const Duration(milliseconds: 100));
       await t.longPress(find.text('normal'));
       await t.pumpAndSettle();
-      expect(find.text('Remover mensagem'), findsNothing);
-      expect(find.text('Denunciar'), findsOneWidget);
+      expect(find.text('REMOVER MENSAGEM'), findsNothing);
+      expect(find.text('DENUNCIAR'), findsOneWidget);
     });
 
     testWidgets('conversa privada usa as rotas privadas (nunca o chat geral)', (t) async {

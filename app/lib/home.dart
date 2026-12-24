@@ -12,6 +12,7 @@ import 'api.dart';
 import 'carteira.dart';
 import 'conta.dart' show ContaTela;
 import 'efeitos_home.dart';
+import 'fim_temporada.dart' show mostrarFimTemporada;
 import 'cofres.dart' show abrirMeusCofres;
 import 'mensagens.dart';
 import 'cabecalho.dart';
@@ -73,9 +74,15 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
       if (mounted) setState(() => _cart = {'patrimonio': r['saldo']});
     }).catchError((_) {});
     carregarVisualBatalha(widget.api);
-    widget.api.get('/home').then((r) {
-      if (mounted) setState(() => _home = r);
-    }).catchError((_) {});
+    widget.api.get('/home').then(_receber).catchError((_) {});
+  }
+
+  void _receber(Map<String, dynamic> r) {
+    if (!mounted) return;
+    setState(() => _home = r);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) mostrarFimTemporada(context, widget.api, (r['competicao'] as Map?)?['fim_temporada']);
+    });
   }
 
   void _efeitosMudaram() {
@@ -100,9 +107,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
         if (r['saldo'] != null) patrimonioConhecido = r['saldo'];
         if (mounted) setState(() => _cart = {'patrimonio': r['saldo']});
       }).catchError((_) {});
-      widget.api.get('/home').then((r) {
-        if (mounted) setState(() => _home = r);
-      }).catchError((_) {});
+      widget.api.get('/home').then(_receber).catchError((_) {});
       widget.api.get('/batalha/conquistas').then((r) {
         if (mounted) setState(() => _conq = r);
       }).catchError((_) {});

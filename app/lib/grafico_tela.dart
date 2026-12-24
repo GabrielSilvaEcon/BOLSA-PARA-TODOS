@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'confirmacao.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'animacoes.dart';
@@ -205,37 +206,26 @@ class _GraficoTelaState extends State<GraficoTela> {
     return 'cada vela: ${switch (_p) { '1d' => cripto ? '15 min' : '5 min', '1s' => cripto ? '1 hora' : '30 min', '1a' => '1 semana', '5a' => '1 mês', _ => '1 dia' }}';
   }
 
-  void _explicar() {
-    final m = Medida(context);
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: gPainel,
-      isScrollControlled: true,
-      builder: (_) => SafeArea(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.all(m(54)),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('O QUE CADA UM MEDE', style: m.tt(46, gOuro)),
-            for (final (t, x) in const [
-              ('Médias', 'O preço médio das últimas 9 velas (azul) e 21 velas (dourada). Suaviza o vai e vem.'),
-              ('Volume', 'Quanto foi negociado em cada vela.'),
-              ('IFR', 'Compara a força das altas e das quedas nas últimas 14 velas, de 0 a 100. A faixa vai de 30 a 70.'),
-              ('Bollinger', 'Duas bandas em volta da média de 20 velas. Abrem quando o preço oscila mais e fecham quando oscila menos.'),
-              ('Suporte e resistência', 'Preços em que a queda ou a alta já parou outras vezes. É você quem marca.'),
-              ('Aviso no sino', 'Com o sino ligado, o app avisa quando o preço chegar num suporte ou resistência que você marcou. Linha de tendência não tem aviso.'),
-              ('Tendência', 'Linha que liga fundos cada vez mais altos ou topos cada vez mais baixos.'),
-            ]) ...[
-              SizedBox(height: m(26)),
-              Text(t, style: m.tt(36, Colors.white)),
-              Text(x, style: m.tf(34, gTexto)),
-            ],
-            SizedBox(height: m(30)),
-            Text('Nenhum deles garante o que vem depois.', style: m.tf(32, gOuro)),
-          ]),
-        ),
-      ),
-    );
-  }
+  void _explicar() => mostrarRecado(
+        context,
+        titulo: 'O que cada um mede',
+        sinal: SinalConfirma.regras,
+        corpo: (e) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          for (final (t, x) in const [
+            ('Médias', 'O preço médio das últimas 9 velas (azul) e 21 velas (dourada). Suaviza o vai e vem.'),
+            ('Volume', 'Quanto foi negociado em cada vela.'),
+            ('IFR', 'Compara a força das altas e das quedas nas últimas 14 velas, de 0 a 100. A faixa vai de 30 a 70.'),
+            ('Bollinger', 'Duas bandas em volta da média de 20 velas. Abrem quando o preço oscila mais e fecham quando oscila menos.'),
+            ('Suporte e resistência', 'Preços em que a queda ou a alta já parou outras vezes. É você quem marca.'),
+            ('Aviso no sino', 'Com o sino ligado, o app avisa quando o preço chegar num suporte ou resistência que você marcou. Linha de tendência não tem aviso.'),
+            ('Tendência', 'Linha que liga fundos cada vez mais altos ou topos cada vez mais baixos.'),
+          ]) ...[
+            Text(t, style: letraConfirma(e, 40).copyWith(color: Colors.white, fontWeight: FontWeight.w600)),
+            Padding(padding: EdgeInsets.only(top: 4 * e, bottom: 26 * e), child: Text(x, style: letraConfirma(e, 36))),
+          ],
+          Text('Nenhum deles garante o que vem depois.', style: letraConfirma(e, 34).copyWith(color: const Color(0xFFE9C56E))),
+        ]),
+      );
 
   @override
   Widget build(BuildContext context) {

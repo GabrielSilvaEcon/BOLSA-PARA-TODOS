@@ -8,7 +8,7 @@ import 'janela_ouro.dart';
 import 'perfil_pecas.dart' show rubik;
 
 /// O desenho dentro do medalhão da janela.
-enum SinalConfirma { porta, expulsar, coroa, amizade, bloquear, recado, regras, nuvem }
+enum SinalConfirma { porta, expulsar, coroa, amizade, bloquear, recado, regras, nuvem, lapis }
 
 /// "Tem certeza?": pergunta antes de uma ação séria. Devolve true quando a pessoa confirma.
 Future<bool> perguntar(BuildContext context, {required String titulo, required String texto, required String sim, String nao = 'CANCELAR', required SinalConfirma sinal}) async =>
@@ -31,6 +31,42 @@ List<String> _quebra(String t) {
   return [p.take(melhor).join(' '), p.skip(melhor).join(' ')];
 }
 
+/// Pede um texto curto. Devolve o que a pessoa escreveu ou nulo (desistiu).
+Future<String?> pedirTexto(BuildContext context, {required String titulo, required String dica, required String sim, int limite = 40}) async {
+  final campo = TextEditingController();
+  final ok = await _abrir<bool>(
+      context,
+      (c) => JanelaConfirma(
+            titulo: titulo,
+            sinal: SinalConfirma.lapis,
+            sim: sim,
+            nao: 'CANCELAR',
+            perigo: false,
+            corpo: (e) => TextField(
+              key: const Key('cf_campo'),
+              controller: campo,
+              autofocus: true,
+              maxLength: limite,
+              onSubmitted: (_) => Navigator.of(c).pop(true),
+              cursorColor: ouroJanela[0],
+              style: rubik(42 * e, cor: Colors.white),
+              decoration: InputDecoration(
+                hintText: dica,
+                hintStyle: rubik(40 * e, cor: const Color(0xFF6F8099)),
+                counterStyle: rubik(30 * e, cor: const Color(0xFF8593A8)),
+                filled: true,
+                fillColor: const Color(0xFF0C1A30),
+                contentPadding: EdgeInsets.symmetric(horizontal: 30 * e, vertical: 30 * e),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22 * e), borderSide: BorderSide(color: const Color(0xFF7D6A3E), width: 3 * e)),
+                focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22 * e), borderSide: BorderSide(color: ouroJanela[0], width: 4 * e)),
+              ),
+            ),
+          ));
+  final t = campo.text;
+  WidgetsBinding.instance.addPostFrameCallback((_) => Future<void>.delayed(const Duration(milliseconds: 400), campo.dispose)); // a janela ainda está fechando
+  return ok == true ? t : null;
+}
+
 /// O texto cinza das janelas.
 TextStyle letraConfirma(double e, [double tam = 43]) => rubik(tam * e, cor: const Color(0xFFA9B4C3)).copyWith(height: 1.27);
 
@@ -48,7 +84,7 @@ Future<T?> _abrir<T>(BuildContext context, WidgetBuilder janela, {bool preso = f
 
 /// A janela, em pontos da arte aprovada (923 de largura). Cresce com o texto; se não couber na tela, só o texto rola.
 class JanelaConfirma extends StatelessWidget {
-  const JanelaConfirma({super.key, required this.titulo, required this.sinal, required this.corpo, required this.sim, this.nao, this.preso = false});
+  const JanelaConfirma({super.key, required this.titulo, required this.sinal, required this.corpo, required this.sim, this.nao, this.preso = false, this.perigo = true});
   final String titulo, sim;
   final SinalConfirma sinal;
   final Widget Function(double e) corpo;
@@ -57,16 +93,21 @@ class JanelaConfirma extends StatelessWidget {
   final String? nao;
   final bool preso;
 
+  /// A pergunta é sobre algo sério: medalhão e botão vermelhos.
+  final bool perigo;
+
   @override
   Widget build(BuildContext context) {
-    final tela = MediaQuery.sizeOf(context), sobra = MediaQuery.paddingOf(context), util = tela.height - sobra.vertical - 16;
-    final e = math.min(math.min(tela.width, 560) / 923, util / 900), pergunta = nao != null;
+    final tela = MediaQuery.sizeOf(context), sobra = MediaQuery.paddingOf(context), teclado = MediaQuery.viewInsetsOf(context).bottom, util = tela.height - sobra.top - math.max(sobra.bottom, teclado) - 16;
+    final e = math.min(math.min(tela.width, 560) / 923, util / 900), pergunta = nao != null, serio = pergunta && perigo;
     final linhas = _quebra(titulo.toUpperCase());
     const medalha = 294.0, sobe = 140.0;
-    Widget botao(String t, bool valor) => SizedBox(height: 126 * e, child: BotaoJanela(t, key: Key(valor ? 'cf_sim' : 'cf_nao'), e: e, perigo: valor && pergunta, aoTocar: () => Navigator.of(context).pop(valor)));
+    Widget botao(String t, bool valor) => SizedBox(height: 126 * e, child: BotaoJanela(t, key: Key(valor ? 'cf_sim' : 'cf_nao'), e: e, perigo: valor && serio, aoTocar: () => Navigator.of(context).pop(valor)));
     return PopScope(
       canPop: !preso,
-      child: SafeArea(
+      child: AnimatedPadding(
+        duration: const Duration(milliseconds: 160),
+        padding: EdgeInsets.only(top: sobra.top, bottom: math.max(sobra.bottom, teclado)),
         child: Center(
           child: Material(
             type: MaterialType.transparency,
@@ -112,9 +153,9 @@ class JanelaConfirma extends StatelessWidget {
                       child: Container(
                         width: medalha * e,
                         height: medalha * e,
-                        decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: pergunta ? const Color(0x99C4252B) : const Color(0x663D8BE0), blurRadius: 46 * e, spreadRadius: 6 * e)]),
+                        decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: serio ? const Color(0x99C4252B) : const Color(0x663D8BE0), blurRadius: 46 * e, spreadRadius: 6 * e)]),
                         child: Stack(alignment: Alignment.center, children: [
-                          Positioned.fill(child: Image.asset('assets/confirmar/${pergunta ? 'vermelho' : 'azul'}.webp', filterQuality: FilterQuality.medium)),
+                          Positioned.fill(child: Image.asset('assets/confirmar/${serio ? 'vermelho' : 'azul'}.webp', filterQuality: FilterQuality.medium)),
                           if (sinal == SinalConfirma.porta)
                             Transform.translate(offset: Offset(14 * e, 6 * e), child: Image.asset('assets/confirmar/porta.webp', width: 171.5 * e, filterQuality: FilterQuality.medium))
                           else
@@ -188,6 +229,12 @@ class _Sinal extends CustomPainter {
           buraco.addOval(Rect.fromCircle(center: Offset(-28, y + 6), radius: 7));
           buraco.addRRect(RRect.fromRectAndRadius(Rect.fromLTRB(-12, y, 34, y + 12), const Radius.circular(5)));
         }
+      case SinalConfirma.lapis:
+        // um lápis inclinado, com a ponta e a borracha separadas do corpo
+        Offset g(double x, double y) => Offset((x - y) * .7071, (x + y) * .7071);
+        cheio.addPolygon([g(-46, -17), g(40, -17), g(40, 17), g(-46, 17)], true);
+        cheio.addPolygon([g(-46, -17), g(-46, 17), g(-84, 0)], true);
+        cheio.addPolygon([g(48, -17), g(68, -17), g(68, 17), g(48, 17)], true);
       case SinalConfirma.nuvem:
         cheio.addOval(Rect.fromCircle(center: const Offset(-34, 8), radius: 30));
         cheio.addOval(Rect.fromCircle(center: const Offset(2, -16), radius: 42));

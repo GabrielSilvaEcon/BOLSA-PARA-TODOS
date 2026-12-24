@@ -31,34 +31,6 @@ int? paraCentavos(String t) {
   return (v * 100).round();
 }
 
-Future<int?> pedirValor(BuildContext context, {required String titulo, String? dica, int? sugestao, String confirmar = 'Confirmar'}) {
-  final c = TextEditingController(text: sugestao == null ? '' : (sugestao / 100).toStringAsFixed(2).replaceAll('.', ','));
-  return showDialog<int>(
-    context: context,
-    builder: (ctx) => ClaTema(
-      child: AlertDialog(
-        backgroundColor: ClaCores.painel,
-        title: Text(titulo),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          if (dica != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(dica, style: const TextStyle(color: ClaCores.texto2))),
-          TextField(controller: c, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(prefixText: 'T\$ ', labelText: 'Valor')),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
-          FilledButton(
-            onPressed: () {
-              final v = paraCentavos(c.text);
-              if (v == null) return;
-              Navigator.pop(ctx, v);
-            },
-            child: Text(confirmar),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
 /// 1. Página inicial dos clãs.
 class ClaInicio extends StatefulWidget {
   const ClaInicio({super.key, required this.api, ClaApi? cla}) : _cla = cla;

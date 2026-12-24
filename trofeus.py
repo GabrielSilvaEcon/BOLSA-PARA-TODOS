@@ -3,8 +3,8 @@
 Cada jogo tem os seus troféus (`t`, sem teto). Só partida ONLINE vale troféu (contra o sistema é treino). Vitória dá ~+30, derrota tira ~-20,
 ajustados pela força do adversário (ganhar de quem tem mais troféus vale mais; perder para ele custa menos). Empate não muda.
 Cada liga começa num número de troféus (DIVISOES); ao entrar numa liga, a pessoa não cai mais abaixo do início dela (piso).
-Temporada = mês do calendário (horário de Brasília). Na virada, quem passou do Ouro volta metade do que tinha acima dele (como no Clash)
-e quem jogou online na temporada recebe uma vez o prêmio da MAIOR liga alcançada nela.
+Temporada = mês do calendário (horário de Brasília). Na virada, TODOS voltam para a primeira liga, com zero troféus, e quem jogou online na
+temporada ganha um cofre, melhor conforme a MAIOR liga alcançada nela (ele abre na tela Fim da temporada). Nunca dá TickerCoins (TC é moeda paga).
 Documento por conta: {"v": 2, "temp": "2026-11", "trade": {"t", "max", "n"}, "ticker": {...}, "ids": [...], "premios": {temp: {...}}}
 Documentos antigos (v1, `t` = degrau 0..59) são convertidos na leitura para os troféus equivalentes.
 """
@@ -15,22 +15,20 @@ VITORIA, DERROTA = 30, 20       # troféus de uma vitória / derrota contra algu
 AJUSTE_POR = 40                # a cada 40 troféus de diferença para o adversário, 1 troféu a mais (ou a menos)
 FAIXA_VITORIA = (20, 40)
 FAIXA_DERROTA = (10, 30)
-RESET_ACIMA = 1000             # na virada da temporada, quem passou disto volta metade do que tinha acima
 DEGRAUS_LIGA = 10              # só para converter documentos antigos (degraus por liga)
 IDS_MAX = 300
 ULTIMOS_MAX = 10               # últimos resultados online guardados por jogo (para a tela da liga)
 
-# (id, nome, troféus onde a liga começa, cor, prêmio em TC no fim da temporada)
+# (id, nome, troféus onde a liga começa, cor, cofre do fim da temporada: valores provisórios até o balanceamento da economia)
 DIVISOES = (
-    ("bronze", "Sardinha", 0, "#E0803A", 10),
-    ("prata", "Atum", 400, "#C0C7D4", 25),
-    ("ouro", "Peixe-Espada", 1000, "#F2B84B", 50),
-    ("platina", "Tubarão", 1800, "#9FC3E6", 80),
-    ("diamante", "Orca", 2800, "#35D6E8", 120),
-    ("lenda", "Baleia", 4000, "#FFC93C", 200),
+    ("bronze", "Sardinha", 0, "#E0803A", "comum"),
+    ("prata", "Atum", 400, "#C0C7D4", "raro"),
+    ("ouro", "Peixe-Espada", 1000, "#F2B84B", "raro"),
+    ("platina", "Tubarão", 1800, "#9FC3E6", "epico"),
+    ("diamante", "Orca", 2800, "#35D6E8", "epico"),
+    ("lenda", "Baleia", 4000, "#FFC93C", "lendario"),
 )
 LARGURA_LENDA = 1200           # só para converter degraus antigos da última liga e desenhar a barra (a última não tem teto)
-PISO_RESET = 0
 
 
 def _nivel(t: int) -> int:
@@ -91,7 +89,7 @@ def vazio(temp: str) -> dict:
 
 def sanear(doc: dict | None, temp: str) -> tuple[dict, dict | None]:
     """Documento válido para a temporada `temp`. Se ele era de uma temporada anterior, aplica a virada e devolve também o
-    resumo dela ({temp, jogos: {jogo: {max, divisao}}, premio}) para o servidor pagar uma vez. Sem virada: (doc, None)."""
+    resumo dela ({temp, jogos: {jogo: {t, max, divisao, id}}, premio: raridade do cofre}); quem não jogou online não ganha nada e recebe None. Sem virada: (doc, None)."""
     d = dict(doc or {})
     if not d.get("temp"):
         return vazio(temp), None
@@ -117,18 +115,22 @@ def sanear(doc: dict | None, temp: str) -> tuple[dict, dict | None]:
     if out["temp"] == temp:
         return out, None
     fim = {"temp": out["temp"], "jogos": {}}
-    melhor = 0
+    melhor = -1
     for j in JOGOS:
         dv = divisao(out[j]["max"])
-        fim["jogos"][j] = {"max": out[j]["max"], "divisao": dv["nome"], "id": dv["id"]}
-        melhor = max(melhor, dv["premio"]) if out[j]["n"] > 0 else melhor            # prêmio só para quem jogou online na temporada
-        t = out[j]["t"]
-        t = RESET_ACIMA + (t - RESET_ACIMA) // 2 if t > RESET_ACIMA else t           # volta metade do que tinha acima do Ouro
-        out[j] = {"t": t, "max": t, "n": 0, **({"rec": out[j]["rec"]} if out[j].get("rec") else {})}   # os últimos resultados ficam
-    fim["premio"] = melhor
+        fim["jogos"][j] = {"t": out[j]["t"], "max": out[j]["max"], "divisao": dv["nome"], "id": dv["id"]}
+        melhor = max(melhor, dv["nivel"]) if out[j]["n"] > 0 else melhor            # prêmio só para quem jogou online na temporada
+        out[j] = {"t": 0, "max": 0, "n": 0}                                          # todos recomeçam na primeira liga
+    fim["premio"] = DIVISOES[melhor][4] if melhor >= 0 else ""
     out["premios"][fim["temp"]] = fim
     out["temp"] = temp
-    return out, (fim if melhor > 0 else None)
+    return out, (fim if melhor >= 0 else None)
+
+
+def fim_pendente(doc: dict) -> dict | None:
+    """A temporada que acabou e cujo cofre ainda não foi aberto (a mais nova)."""
+    cofres = {d[4] for d in DIVISOES}                                                # as antigas pagavam moedas (número): já foram entregues
+    return next((v for _, v in sorted(doc["premios"].items(), reverse=True) if isinstance(v, dict) and not v.get("visto") and v.get("premio") in cofres), None)
 
 
 def registrar(doc: dict, jogo: str, pid: str, meus_deles: float, placar: float) -> tuple[dict, int | None]:

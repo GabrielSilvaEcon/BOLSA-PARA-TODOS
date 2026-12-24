@@ -117,6 +117,7 @@ flutter:
     - assets/ranking/
     - assets/amigos/
     - assets/confirmar/
+    - assets/temporada/
     - assets/cancelada/
     - assets/cla/
     - assets/notif/

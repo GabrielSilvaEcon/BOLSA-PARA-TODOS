@@ -59,12 +59,14 @@ def _visao(s: dict, doc: dict) -> dict:
 
 
 def liga(email: str) -> int:
-    """A liga (0 Bronze .. 5 Lenda) que abre os fragmentos: a maior entre os jogos online, pelos troféus atuais (com piso, quase nunca desce)."""
+    """A liga (0 Bronze .. 5 Lenda) que abre os fragmentos: a maior que a pessoa já alcançou. Vale o recorde: a virada da temporada
+    zera os troféus, mas não fecha o que já abriu."""
+    import caminho_liga as CL
     import trofeus as TF
     try:
         bruto = banco.sis_estado_ler(email, "trofeus") or {}
         d = TF.sanear(bruto, str(bruto.get("temp") or ""))[0]
-        return max(TF.divisao(d[j]["t"])["nivel"] for j in TF.JOGOS)
+        return max(TF.divisao(CL.recorde(d, j))["nivel"] for j in TF.JOGOS)
     except Exception:
         return 0
 

@@ -1229,24 +1229,38 @@ def _rk_linha(pos: int, email: str, perfis: dict, eu_email: str, valor, extra: d
 @app.get("/trofeus")
 def trofeus_meus(q: Quem = Depends(quem)) -> dict:
     """Troféus e divisão da conta logada nos dois jogos, a temporada (mês) e a tabela de divisões com os prêmios.
-    Se uma temporada acabou desde a última visita, vem também o resumo dela (uma vez só) para a tela de fim de temporada."""
+    Se uma temporada acabou, vem também o resumo dela, até a pessoa abrir o cofre na tela de fim de temporada."""
     import calendar
     import trofeus as TF
     doc = _trof_meu(q)
     doc.pop("aviso_fim", None)
     import caminho_liga as CL
     caminho = CL.tela(_caminho_doc(q), CL.recorde(doc))
-    fim = next((v for k, v in sorted(doc["premios"].items(), reverse=True) if isinstance(v, dict) and not v.get("visto") and v.get("premio")), None)
-    if fim:                                                # a tela de fim de temporada aparece uma vez só
-        fim = dict(fim)
-        doc["premios"][fim["temp"]] = {**fim, "visto": True}
-        banco.sis_estado_gravar(q.email, CHAVE_TROFEUS, doc)
     agora = _agora_brt()
     ult_dia = calendar.monthrange(agora.year, agora.month)[1]
     return {"temporada": {"id": doc["temp"], "rotulo": f"{MESES[agora.month - 1].capitalize()} de {agora.year}", "dias_restantes": ult_dia - agora.day + 1,
                           "restante_s": int((agora.replace(day=ult_dia, hour=23, minute=59, second=59, microsecond=0) - agora).total_seconds()) + 1},
             "jogos": {j: {"t": doc[j]["t"], "max": doc[j]["max"], "divisao": TF.divisao(doc[j]["t"]), "ultimos": doc[j].get("rec") or []} for j in TF.JOGOS},
-            "divisoes": TF.tabela(), "fim_temporada": fim, "reset": TF.PISO_RESET, "caminho": caminho}
+            "divisoes": TF.tabela(), "fim_temporada": TF.fim_pendente(doc), "caminho": caminho}
+
+
+class TemporadaIn(BaseModel):
+    temp: str
+
+
+@app.post("/trofeus/temporada")
+def trofeus_temporada(corpo: TemporadaIn, q: Quem = Depends(quem)) -> dict:
+    """Abre o cofre da temporada que acabou (uma vez só). Nunca dá TC."""
+    import trofeus as TF
+    doc = _trof_meu(q)
+    fim = TF.fim_pendente(doc)
+    if not fim or fim["temp"] != corpo.temp:
+        raise HTTPException(400, "Você já abriu este prêmio.")
+    rar = fim["premio"]
+    out = _ct_bau(q, f"temporada:{fim['temp']}", {"raridade": rar, "valor": 0, "ts": TC.ts_do_bau(rar), "novo": True})
+    doc["premios"][fim["temp"]] = {**fim, "visto": True}
+    banco.sis_estado_gravar(q.email, CHAVE_TROFEUS, doc)
+    return {"tipo": "cofre", **out}
 
 
 CHAVE_CAMINHO = "caminho_liga"
@@ -1456,16 +1470,10 @@ def _trof_doc(email: str) -> dict:
 
 
 def _trof_meu(q: "Quem") -> dict:
-    """Troféus da conta logada, aplicando a virada de temporada (e pagando uma vez o prêmio da temporada que acabou)."""
+    """Troféus da conta logada, aplicando a virada de temporada (o prêmio dela fica guardado até a pessoa abrir)."""
     import trofeus as TF
     bruto = banco.sis_estado_ler(q.email, CHAVE_TROFEUS)
     doc, fim = TF.sanear(bruto, _temporada())
-    if fim:
-        try:
-            TC.creditar(q.conta.get("id"), int(fim["premio"]), "bonus:temporada", f"Fim da temporada {fim['temp']}",
-                        f"trof:{q.conta.get('id')}:{fim['temp']}", fim["temp"])
-        except Exception as e:
-            banco.registrar_erro("api.trofeus_premio", e)
     if fim or not bruto or (bruto or {}).get("temp") != doc["temp"]:
         banco.sis_estado_gravar(q.email, CHAVE_TROFEUS, doc)
     return doc
@@ -4402,7 +4410,7 @@ def home(q: Quem = Depends(quem)) -> dict:
         import trofeus as TF
         doc = _trof_meu(q)
         jogo = max(TF.JOGOS, key=lambda j: doc[j]["t"])
-        comp = {"jogo": jogo, "t": doc[jogo]["t"], "divisao": TF.divisao(doc[jogo]["t"]), "desafio_max": doc.get("dsd_max"),
+        comp = {"jogo": jogo, "t": doc[jogo]["t"], "divisao": TF.divisao(doc[jogo]["t"]), "desafio_max": doc.get("dsd_max"), "fim_temporada": TF.fim_pendente(doc),
                 "jogos": {j: {"t": doc[j]["t"], "max": doc[j]["max"], "divisao": TF.divisao(doc[j]["t"])} for j in TF.JOGOS}}
         try:                                               # prêmios esperando no caminho da liga (bolinha na faixa da liga)
             import caminho_liga as CL
