@@ -8,8 +8,8 @@ import 'alvos.dart';
 
 /// A fala do Mentor: o rosto no aro dourado e o balão azul de fio dourado, como na tela aprovada do cofre de boas-vindas (1189 de largura).
 class FalaMentor extends StatelessWidget {
-  const FalaMentor({super.key, required this.u, required this.texto, this.titulo, this.botao, this.aoBotao, this.progresso, this.aoSair});
-  final double u;
+  const FalaMentor({super.key, required this.u, required this.texto, this.titulo, this.botao, this.aoBotao, this.progresso, this.aoSair, this.letra = 47});
+  final double u, letra;
   final String texto;
   final String? titulo, botao;
   final VoidCallback? aoBotao, aoSair;
@@ -43,7 +43,7 @@ class FalaMentor extends StatelessWidget {
                     ]),
                     SizedBox(height: 8 * u),
                   ],
-                  Text(texto, key: const Key('mentor_texto'), style: barlow(47 * u).copyWith(height: 1.22)),
+                  Text(texto, key: const Key('mentor_texto'), style: barlow(letra * u).copyWith(height: 1.22)),
                   if (progresso != null || botao != null) SizedBox(height: 26 * u),
                   if (progresso != null || botao != null)
                     Row(children: [

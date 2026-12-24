@@ -35,6 +35,8 @@ jobs:
           rm -f test/widget_test.dart                # só o exemplo gerado pelo flutter create; os testes do app ficam
           M=android/app/src/main/AndroidManifest.xml
           grep -q 'android.permission.INTERNET' $M || sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' $M
+          # "Salvar imagem" na galeria: só o Android 10 ou mais antigo pede esta permissão
+          grep -q 'WRITE_EXTERNAL_STORAGE' $M || sed -i 's#<application#<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>\n    <application android:requestLegacyExternalStorage="true"#' $M
           sed -i 's#android:label="[^"]*"#android:label="TickerHunters"#' $M
           # volta do login com o Google: o Android abre o app por este endereço (esquema + host de app/lib/config.dart: linkGoogleApp)
           grep -q 'login-callback' $M || sed -i 's#</activity>#<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="io.supabase.tickerhunters" android:host="login-callback"/></intent-filter>\n        </activity>#' $M

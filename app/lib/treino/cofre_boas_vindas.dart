@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../cena_arte.dart';
 import '../efeitos_home.dart' show Efeitos;
+import '../mesa_pecas.dart' show perspectiva;
 import '../pecas_ouro.dart' show barlow;
 import '../resultado_paineis.dart' show PainelResultado;
 import '../som.dart';
@@ -211,19 +212,6 @@ class _Cofre extends StatelessWidget {
   const _Cofre({required this.porta, required this.u});
   final double porta, u;
 
-  /// Leva um retângulo [w] x [h] para os quatro cantos dados (em cima à esquerda, à direita, embaixo à direita, à esquerda).
-  static Matrix4 quatroCantos(double w, double h, List<Offset> q) {
-    final [a, b, c, d] = q;
-    final x1 = b.dx - c.dx, x2 = d.dx - c.dx, x3 = a.dx - b.dx + c.dx - d.dx, y1 = b.dy - c.dy, y2 = d.dy - c.dy, y3 = a.dy - b.dy + c.dy - d.dy;
-    final den = x1 * y2 - x2 * y1, g = (x3 * y2 - x2 * y3) / den, k = (x1 * y3 - x3 * y1) / den;
-    return Matrix4(
-      (b.dx - a.dx + g * b.dx) / w, (b.dy - a.dy + g * b.dy) / w, 0, g / w, //
-      (d.dx - a.dx + k * d.dx) / h, (d.dy - a.dy + k * d.dy) / h, 0, k / h, //
-      0, 0, 1, 0, //
-      a.dx, a.dy, 0, 1,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final e = 770 / 997 * u, t = Curves.easeInOutCubic.transform(porta), ang = t * 148 * pi / 180, v = sin(ang);
@@ -237,7 +225,7 @@ class _Cofre extends StatelessWidget {
       if (chega < 1) ...[
         Positioned.fill(child: arte('cofre_corpo')),
         if ((cantos[0].dx - cantos[1].dx).abs() > 1)
-          Positioned(left: 0, top: 0, width: 500, height: 690, child: Transform(transform: quatroCantos(500, 690, cantos), child: arte('cofre_porta'))),
+          Positioned(left: 0, top: 0, width: 500, height: 690, child: Transform(transform: perspectiva(500, 690, cantos), child: arte('cofre_porta'))),
       ],
       if (chega > 0) Positioned.fill(child: Opacity(opacity: chega, child: arte('cofre_aberto'))),
     ]);

@@ -18,6 +18,7 @@ dependencies:
   shared_preferences: ^2.3.2   # lembra se o som está ligado
   flutter_svg: ^2.0.10   # personagem (peças SVG do estilo Adventurer)
   google_mobile_ads: ^9.3.0   # vídeo premiado que dá TC (AdMob; só Android)
+  gal: ^3.0.2   # salvar a imagem do resultado na galeria
 
 dev_dependencies:
   flutter_test:
@@ -125,6 +126,7 @@ flutter:
     - assets/mentor/
     - assets/treino/
     - assets/comeco/
+    - assets/mesa_incompleta/
     - assets/ordem/
     - assets/x1/
     - assets/config/
