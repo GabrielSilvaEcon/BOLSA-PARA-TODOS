@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'api.dart';
-import 'cabecalho.dart';
 import 'personagem/personagem.dart';
 
 /// A abertura ainda cobre a tela (nenhum aviso aparece por cima dela).
@@ -120,7 +119,6 @@ class _AberturaTelaState extends State<AberturaTela> with TickerProviderStateMix
         PecasPersonagem.carregar().then<void>((_) {}).catchError((_) {}),
         for (final p in _pedidos)
           api.adiantar(p).then<void>((r) {
-            if (p == '/eu') euInicial = r;
             if (p == '/perfil/personagem') criarPersonagem = r['obrigatorio'] == true;
           }).catchError((_) {}).then((_) {
             lento.cancel();

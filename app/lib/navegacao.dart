@@ -7,8 +7,7 @@ import 'mensagens.dart';
 import 'aprender_mundos.dart';
 import 'api.dart';
 import 'barra.dart';
-import 'cabecalho.dart';
-import 'grafico_tela.dart' show rotaGrafico, rotaTelaCheia;
+import 'grafico_tela.dart' show rotaGrafico;
 import 'mesa_trade.dart' show MesaTradeTela;
 import 'home.dart';
 import 'loja.dart';
@@ -16,7 +15,6 @@ import 'perfil_meu.dart' show rotaPerfil;
 import 'procurar.dart' show procurarAdversario;
 import 'ranking.dart';
 import 'carteira.dart';
-import 'conta.dart' show ContaTela;
 import 'som.dart';
 import 'versao.dart';
 
@@ -40,15 +38,15 @@ final perfilPedido = ValueNotifier<int>(0);
 /// Abre a aba [i] (0 Início, 2 Aprender, 3 Ranking, 4 Loja, 5 Minha Mesa, 6 Carteira). A 1 não existe mais.
 void abrirAba(int i) => abaPedida.value = i;
 
-/// Partida aberta: o cabeçalho e a barra de baixo somem para o gráfico usar a tela inteira (a mesa tem o próprio botão de voltar).
-/// Conta as partidas abertas (trocar "Jogar de novo" abre uma e fecha a outra), para não piscar o cabeçalho no meio.
+/// Partida aberta: a barra de baixo some para o gráfico usar a tela inteira (a mesa tem o próprio botão de voltar).
+/// Conta as partidas abertas (trocar "Jogar de novo" abre uma e fecha a outra), para não piscar a barra no meio.
 final modoJogo = ValueNotifier<int>(0);
 
-/// Uma tela mudou moedas ou nível (baú aberto, compra na Loja): o cabeçalho relê `/eu`.
+/// Uma tela mudou moedas ou nível (baú aberto, compra na Loja): a tela inicial relê os números.
 final saldoMudou = ValueNotifier<int>(0);
 
-/// Estrutura do app, igual à do app antigo: cabeçalho fixo no topo, a tela no meio e a barra de navegação fixa embaixo.
-/// Cada aba tem a sua própria pilha de telas, então o cabeçalho e a barra continuam visíveis dentro da Carteira, da compra etc.
+/// Estrutura do app: a tela, que traz o topo dela, e a barra de navegação fixa embaixo.
+/// Cada aba tem a sua própria pilha de telas, então a barra continua visível dentro do Passe, da compra etc.
 class Principal extends StatefulWidget {
   const Principal({super.key, required this.api});
   final Api api;
@@ -61,20 +59,9 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
   int _aba = 0;
   final _chaves = List.generate(_itens.length, (_) => GlobalKey<NavigatorState>());
 
-  /// Quantas telas estão empilhadas na aba Início: na tela inicial (só 1), o cabeçalho some e a arte vai de ponta a ponta.
+  /// Quantas telas estão empilhadas na aba Início: na tela inicial (só 1), a arte passa por trás do menu.
   late final _pilhaInicio = _Pilha(_redesenhar);
-  late final _pilhaCarteira = _Pilha(_redesenhar);
-  late final _pilhaRanking = _Pilha(_redesenhar);
-  late final _pilhaAprender = _Pilha(_redesenhar);
-  late final _pilhaMesa = _Pilha(_redesenhar);
-  late final _pilhaLoja = _Pilha(_redesenhar);
   bool get _homeInicial => _aba == 0 && _pilhaInicio.n <= 1;
-
-  /// Telas com cabeçalho próprio: a primeira de cada aba e, em qualquer aba, as telas Gráfico, Treino Gráfico e Meu Perfil.
-  bool get _semCabecalho {
-    final p = switch (_aba) { 0 => _pilhaInicio, 2 => _pilhaAprender, 3 => _pilhaRanking, 4 => _pilhaLoja, 5 => _pilhaMesa, 6 => _pilhaCarteira, _ => null };
-    return p != null && (p.n <= 1 || p.frente == rotaTelaCheia);
-  }
 
   @override
   void initState() {
@@ -185,7 +172,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     if (i == 3) return RankingTela(api: widget.api);
     if (i == 4) return LojaTela(api: widget.api);
     if (i == 5) return MesaTradeTela(api: widget.api);
-    if (i == 6) return ColoredBox(color: const Color(0xFF0A1430), child: SafeArea(bottom: false, child: CarteiraTela(api: widget.api, cabecalho: true)));
+    if (i == 6) return ColoredBox(color: const Color(0xFF0A1430), child: SafeArea(bottom: false, child: CarteiraTela(api: widget.api)));
     return EmBreveTela(titulo: _itens[i].$1, icone: _itens[i].$2);
   }
 
@@ -216,24 +203,6 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
 
   Future<void> _abrirAlertas() async {
     await abrirMensagens(context, widget.api);
-    if (mounted) lerMensagensDoTopo(widget.api);
-  }
-
-  /// Toque no cabeçalho das telas de dentro: abre na aba em que o jogador está.
-  void _tocarTopo(String id) {
-    void abrir(Widget t) => _chaves[_aba].currentState?.push(MaterialPageRoute<void>(builder: (_) => t));
-    switch (id) {
-      case 'perfil':
-        _abrirPerfil();
-      case 'carteira':
-        abrir(CarteiraTela(api: widget.api));
-      case 'loja':
-        abrirAba(4);
-      case 'mensagens':
-        _abrirAlertas();
-      case 'config':
-        abrir(ContaTela(api: widget.api));
-    }
   }
 
   @override
@@ -248,16 +217,12 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
         extendBody: _homeInicial, // na tela da arena, o céu continua por trás do menu de baixo
         body: Column(
           children: [
-            if (modoJogo.value == 0 && !_semCabecalho) Cabecalho(api: widget.api, aoTocar: _tocarTopo),
             if (modoJogo.value == 0) const AvisoVersao(),
             Expanded(
               // o teclado já encolhe esta tela: as telas de dentro não descontam o teclado de novo (senão sobra metade da tela vazia)
               child: MediaQuery.removeViewInsets(
                 context: context,
                 removeBottom: true,
-                child: MediaQuery.removePadding(
-                context: context,
-                removeTop: modoJogo.value == 0 && !_semCabecalho,
                 child: LayoutBuilder(builder: (ctx, c) => GestureDetector(
                   // arrasto horizontal: só reconhece se o dedo andar mais na horizontal que na vertical (a rolagem continua);
                   // listas, gráficos e campos com gesto horizontal próprio vencem, porque estão por cima
@@ -283,7 +248,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
                         enabled: i == _aba,
                         child: Navigator(
                           key: _chaves[i],
-                          observers: [if (i == 0) _pilhaInicio, if (i == 6) _pilhaCarteira, if (i == 3) _pilhaRanking, if (i == 2) _pilhaAprender, if (i == 5) _pilhaMesa, if (i == 4) _pilhaLoja],
+                          observers: [if (i == 0) _pilhaInicio],
                           // a tela raiz da aba não desenha fundo próprio: o fundo da tela inteira aparece contínuo até atrás do menu
                           onGenerateRoute: (_) => PageRouteBuilder(pageBuilder: (c1, a1, a2) => _raiz(i)),
                         ),
@@ -292,7 +257,6 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
                 ),
                   ),
                 )),
-              ),
               ),
             ),
           ],
@@ -313,21 +277,17 @@ class _Pilha extends NavigatorObserver {
   _Pilha(this.mudou);
   final VoidCallback mudou;
   int n = 0;
-  String? frente; // nome da tela que está por cima
-  void _troca(int d, Route? topo) {
+  void _troca(int d) {
     n += d;
-    if (topo is! PopupRoute) frente = topo?.settings.name;
     WidgetsBinding.instance.addPostFrameCallback((_) => mudou());
   }
 
   @override
-  void didPush(Route route, Route? previousRoute) => _troca(1, route);
+  void didPush(Route route, Route? previousRoute) => _troca(1);
   @override
-  void didPop(Route route, Route? previousRoute) => _troca(-1, previousRoute);
+  void didPop(Route route, Route? previousRoute) => _troca(-1);
   @override
-  void didRemove(Route route, Route? previousRoute) => _troca(-1, previousRoute);
-  @override
-  void didReplace({Route? newRoute, Route? oldRoute}) => _troca(0, newRoute);
+  void didRemove(Route route, Route? previousRoute) => _troca(-1);
 }
 
 /// Aba que ainda não foi feita no app novo: avisa que está a caminho.

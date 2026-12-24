@@ -7,13 +7,12 @@ import 'package:flutter/rendering.dart';
 import 'animacoes.dart' show Conta, Entrada;
 import 'api.dart';
 import 'compartilhar.dart';
-import 'grafico_tela.dart' show rotaTelaCheia;
 import 'pecas_ouro.dart';
 import 'sem_conexao.dart';
 
 /// Abre o Relatório do Trader por cima de tudo.
 Future<void> abrirRelatorioTrader(BuildContext context, Api api) =>
-    Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(settings: const RouteSettings(name: rotaTelaCheia), builder: (_) => RelatorioTraderTela(api: api)));
+    Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => RelatorioTraderTela(api: api)));
 
 /// Relatório do Trader (GET /trade/relatorio): resultado, desempenho e a avaliação do Mentor em Hoje, Semana e Temporada.
 /// O que o servidor não calculou aparece como um traço, nunca como zero.

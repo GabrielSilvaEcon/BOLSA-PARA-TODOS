@@ -22,7 +22,7 @@ void main() {
     t.view.physicalSize = const Size(900, 2400);
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
-    await t.pumpWidget(MaterialApp(home: Scaffold(body: CarteiraTela(api: _Api(), cabecalho: true))));
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: CarteiraTela(api: _Api()))));
     await t.pump(const Duration(milliseconds: 300));
     await t.pump(const Duration(seconds: 2)); // os valores contam até o saldo
     expect(find.byKey(const Key('cart_titulo')), findsOneWidget);

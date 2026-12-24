@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'animacoes.dart';
 import 'api.dart';
 import 'aprender.dart' show AreaTela;
-import 'grafico_tela.dart' show rotaTelaCheia;
 import 'navegacao.dart' show saldoMudou;
 import 'sem_conexao.dart';
 import 'treino/alvos.dart';
@@ -85,7 +84,6 @@ class _AprenderTelaState extends State<AprenderTela> {
 
   Future<void> _entrar(Map a, {bool comecar = false}) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(
-        settings: const RouteSettings(name: rotaTelaCheia),
         builder: (_) => AreaTela(api: widget.api, area: '${a['id']}', titulo: '${a['titulo']}', comecar: comecar, resumo: _d?['resumo'] as Map?)));
     _carregar();
   }

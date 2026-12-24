@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../confirmacao.dart';
-import '../cabecalho.dart' show euInicial;
 import '../main.dart' show FundoApp;
 import '../mesa_trade.dart' show MesaTradeTela;
 import '../navegacao.dart' show saldoMudou;
@@ -97,10 +96,7 @@ class _PortaoComecoState extends State<PortaoComeco> {
 
   void _ir(Map<String, dynamic> d) {
     final fim = d['etapa'] == 'fim';
-    if (fim) {
-      euInicial = null; // o perfil lido na abertura ainda era o da conta sem avatar
-      saldoMudou.value++;
-    }
+    if (fim) saldoMudou.value++;
     setState(() {
       _d = d;
       _convida = fim;

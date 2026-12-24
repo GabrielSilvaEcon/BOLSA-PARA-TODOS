@@ -9,7 +9,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'animacoes.dart';
 import 'api.dart';
-import 'carteira.dart';
 import 'conta.dart' show ContaTela;
 import 'efeitos_home.dart';
 import 'fim_temporada.dart' show mostrarFimTemporada;
@@ -46,13 +45,13 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
   void dispose() {
     Efeitos.reduzidos.removeListener(_efeitosMudaram);
     saldoMudou.removeListener(_saldoMudou);
-    mensagensDoTopo.removeListener(_efeitosMudaram);
     _pulso.dispose();
     super.dispose();
   }
 
   Map<String, dynamic>? _eu, _home;
   Map? _conq; // /batalha/conquistas: a missão do dia
+  int _nMensagens = 0;
   Map _cart = const {}; // /carteira: patrimônio em T\$
   bool _caiu = false;
   String? _motivo;
@@ -64,7 +63,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     _carregar();
     Efeitos.reduzidos.addListener(_efeitosMudaram);
     saldoMudou.addListener(_saldoMudou);
-    mensagensDoTopo.addListener(_efeitosMudaram);
   }
 
   /// Saldo mudou em outra tela (fim de partida, loja, lição): relê o patrimônio sem a tela de carregando.
@@ -81,8 +79,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
   void _receber(Map<String, dynamic> r) {
     if (!mounted) return;
     setState(() => _home = r);
-    final cla = (r['cla'] as Map?)?['nome'];
-    claDoTopo.value = cla == null ? null : '$cla';
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) mostrarFimTemporada(context, widget.api, (r['competicao'] as Map?)?['fim_temporada']);
     });
@@ -103,7 +99,9 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
       _carregando = true;
     });
     try {
-      lerMensagensDoTopo(widget.api);
+      widget.api.get('/mensagens/contagem').then((r) {
+        if (mounted) setState(() => _nMensagens = (r['n'] as num?)?.toInt() ?? 0);
+      }).catchError((_) {});
       widget.api.get('/trade/saldo').then((r) {
         if (r['saldo'] != null) patrimonioConhecido = r['saldo'];
         if (mounted) setState(() => _cart = {'patrimonio': r['saldo']});
@@ -156,7 +154,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
       saldo: patr is num ? patr : null,
       missao: _missao,
       missoesFeitas: ((_conq?['missoes'] as List?) ?? const []).isNotEmpty && _missao == null,
-      mensagens: mensagensDoTopo.value,
+      mensagens: _nMensagens,
       pulso: _pulso,
       aoTocar: _tocar,
     );
@@ -173,7 +171,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
       case 'perfil':
         await _perfil();
       case 'carteira':
-        await _abrir(CarteiraTela(api: widget.api));
+        abrirAba(6);
       case 'loja':
         abrirAba(4);
       case 'amigos':

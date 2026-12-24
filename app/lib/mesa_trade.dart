@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'animacoes.dart' show Pressionavel;
 import 'api.dart';
 import 'grafico_carta.dart';
-import 'grafico_tela.dart' show rotaTelaCheia;
 import 'resultado_paineis.dart' show BotaoResultado, CorResultado;
 import 'pecas_ouro.dart' show barlow;
 import 'evoluiu.dart';
@@ -104,7 +103,6 @@ class _Quadro extends StatelessWidget {
 }
 
 Route<void> _rota(Widget tela) => PageRouteBuilder<void>(
-      settings: const RouteSettings(name: rotaTelaCheia),
       transitionDuration: const Duration(milliseconds: 260),
       pageBuilder: (_, __, ___) => tela,
       transitionsBuilder: (_, a, __, f) => FadeTransition(opacity: a, child: SlideTransition(position: Tween(begin: const Offset(0.08, 0), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)), child: f)),

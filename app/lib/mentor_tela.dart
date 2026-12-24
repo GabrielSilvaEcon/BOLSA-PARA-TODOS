@@ -4,7 +4,6 @@ import 'anuncio.dart';
 import 'animacoes.dart' show Conta, Entrada;
 import 'api.dart';
 import 'aprender.dart' show AreaTela;
-import 'grafico_tela.dart' show rotaTelaCheia;
 import 'navegacao.dart' show saldoMudou;
 import 'pecas_ouro.dart';
 import 'treino_grafico.dart' show rotaTreino;
@@ -13,7 +12,7 @@ const _nomesNotas = {'tendencia': 'Tendência', 'momento': 'Entrada', 'risco': '
 
 /// Abre a tela do Mentor por cima do resultado da partida. [gratis]: consultas grátis que sobraram hoje (nulo = não mostra).
 Future<void> abrirMentor(BuildContext context, Map dados, {Api? api, int? gratis}) => Navigator.of(context, rootNavigator: true)
-    .push(MaterialPageRoute<void>(settings: const RouteSettings(name: rotaTelaCheia), builder: (_) => MentorTela(dados: dados, api: api, gratis: gratis)));
+    .push(MaterialPageRoute<void>(builder: (_) => MentorTela(dados: dados, api: api, gratis: gratis)));
 
 /// Consulta o Mentor sobre a partida [pid]: as primeiras do dia são grátis; depois a pessoa escolhe pagar TC ou assistir a um vídeo.
 /// Devolve a análise e quantas grátis sobraram, ou null se a pessoa desistiu ou não tem saldo. Erro do servidor ou do vídeo sobe para quem chamou.
@@ -97,7 +96,7 @@ class MentorTela extends StatelessWidget {
   final Api? api;
 
   void _aula(BuildContext context) => Navigator.of(context, rootNavigator: true)
-      .push(MaterialPageRoute<void>(settings: const RouteSettings(name: rotaTelaCheia), builder: (_) => AreaTela(api: api!, area: 'trading', titulo: 'Trading')));
+      .push(MaterialPageRoute<void>(builder: (_) => AreaTela(api: api!, area: 'trading', titulo: 'Trading')));
 
   void _treinar(BuildContext context) => Navigator.of(context, rootNavigator: true).push(rotaTreino(api!));
 

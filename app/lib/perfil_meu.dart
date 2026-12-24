@@ -8,7 +8,6 @@ import 'cla/cla_inicio.dart' show ClaInicio;
 import 'cla/cla_tema.dart' show cargosNome;
 import 'conquistas_batalha.dart' show ConquistasBatalhaTela;
 import 'escudo.dart';
-import 'grafico_tela.dart' show rotaTelaCheia;
 import 'home.dart' show claLiberado, nivelCla;
 import 'liga_tela.dart' show abrirLiga;
 import 'navegacao.dart' show saldoMudou;
@@ -23,7 +22,7 @@ import 'sem_conexao.dart';
 
 /// O Meu Perfil ocupa a tela toda (sem o cabeçalho geral): tem o próprio topo.
 Route<void> rotaPerfil(Api api) =>
-    MaterialPageRoute(settings: const RouteSettings(name: rotaTelaCheia), builder: (_) => PerfilTela(api: api));
+    MaterialPageRoute(builder: (_) => PerfilTela(api: api));
 
 /// Meu Perfil, montado nas medidas da arte aprovada (largura 924). Dados de `GET /perfil`; nada de XP, troféus ou conquistas é editável aqui.
 class PerfilTela extends StatefulWidget {
