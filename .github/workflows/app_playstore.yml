@@ -42,6 +42,7 @@ jobs:
           # AdMob (vídeo premiado): sem este código no manifesto o app fecha ao abrir. Enquanto não há conta, é o código de exemplo do Google
           grep -q 'gms.ads.APPLICATION_ID' $M || sed -i "s#</application>#    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$(tr -d '[:space:]' < admob_app_id.txt)\"/>\n    </application>#" $M
           grep -q 'android:value="ca-app-pub-' $M
+          cp proguard-rules.pro android/app/        # o que o compilador não pode tirar do app
           flutter pub get
           dart run flutter_launcher_icons
           dart run flutter_native_splash:create
