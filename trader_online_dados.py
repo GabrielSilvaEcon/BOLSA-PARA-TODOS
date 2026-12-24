@@ -651,7 +651,7 @@ def ler(pid: str, email: str, agora: float | None = None, dados: dict | None = N
 EMOTES = ("six_seven", "aura", "cozinhar", "tudo_bem", "olhando", "topo", "kkkkk", "confia", "calabreso", "gg",
           "cai_sobe", "sobe_cai", "correcao", "longo_prazo", "violinado", "mais_um", "preco_medio", "agora_vai", "avisei",
           "faca", "gato", "cheiro_stop", "no_bolso", "arrasta", "estourar", "de_lado", "dia_pago", "valeu_sardinha",
-          "sardinha", "baleia", "mao_alface", "mao_diamante", "stopou", "morri", "esperando", "pra_lua", "f",   # a folha que falta chegar
+          "sardinha", "baleia", "mao_alface", "mao_diamante", "stopou", "morri", "esperando", "pra_lua", "f",
           "f_sorte", "f_trade", "f_stop", "f_quase", "f_bomjogo", "f_uau")   # frases rápidas (balão de texto)
 EMOTE_INTERVALO_S = 3.0          # anti-spam: um emote a cada 3 s por jogador
 EMOTE_VIDA_S = 8.0               # depois disso o emote não é mais entregue

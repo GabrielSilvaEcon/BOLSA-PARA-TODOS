@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart';
@@ -26,6 +28,15 @@ Widget _tela(GlobalKey<EmotesPartidaState> k, Api api, ValueNotifier<Widget?> lu
     );
 
 void main() {
+  test('todo emote do app tem a figurinha e é aceito pelo servidor', () {
+    final servidor = File('../trader_online_dados.py').readAsStringSync(), lista = servidor.substring(servidor.indexOf('EMOTES = ('), servidor.indexOf('EMOTE_INTERVALO_S'));
+    for (final e in [...emotesPartida.keys, ...frasesPartida.keys]) {
+      expect(lista, contains('"$e"'));
+      if (emotesPartida.containsKey(e)) expect(File('assets/emotes/$e.webp').existsSync(), isTrue, reason: e);
+    }
+    expect(emotesPartida.length, 37);
+  });
+
   testWidgets('emote do adversário aparece; os antigos (de antes de entrar) não; o meu é enviado', (t) async {
     final api = F();
     final k = GlobalKey<EmotesPartidaState>(), lugar = ValueNotifier<Widget?>(null);
