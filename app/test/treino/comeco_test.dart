@@ -156,7 +156,9 @@ void main() {
     await _monta(t, s);
     // partida 1: só Subir ou Cair
     expect(find.byType(PartidaTreinoTela), findsOneWidget);
-    await _fala(t, 'Sua primeira partida!');
+    await _ate(t, 'primeira partida', () => find.byKey(const Key('primeira_partida')).evaluate().isNotEmpty);
+    expect(find.text('Olhe o gráfico. Para onde você acha que o preço vai?'), findsOneWidget);
+    await _passa(t, 20);
     expect(find.byKey(const Key('ferr_suporte')), findsNothing);
     expect(find.byKey(const Key('confirmar_estrategia')), findsNothing);
     expect(find.byKey(const Key('treino_sair')), findsNothing);
@@ -181,6 +183,11 @@ void main() {
     // o cofre, um só, com tudo
     await _foto(t, '07_cofre');
     await t.tap(find.byKey(const Key('bv_abrir')));
+    await _passa(t, 3); // guarda no servidor
+    for (var k = 0; k < 7; k++) {
+      await t.pump(const Duration(milliseconds: 170));
+      await _foto(t, '07_porta_$k');
+    }
     await _ate(t, 'cofre aberto', () => find.byKey(const Key('bv_continuar')).evaluate().isNotEmpty);
     await _passa(t, 12);
     for (final x in ['T\$ 10.000', '3 SETUPS', 'KIT DE AVATAR']) {

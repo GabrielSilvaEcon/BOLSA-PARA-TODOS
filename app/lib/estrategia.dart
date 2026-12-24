@@ -8,6 +8,7 @@ import 'visual_batalha.dart';
 import 'grafico/modelo.dart';
 import 'pecas_ouro.dart';
 import 'treino/alvos.dart';
+import 'treino/primeira_escolha.dart';
 
 /// Fase da estratégia do Trade Battle, feita no próprio app: o gráfico real (sem nome nem data), as ferramentas de desenho
 /// e a leitura Subir · Cair. Os desenhos vão junto com a estratégia e, no fim, o servidor confere cada um
@@ -136,7 +137,12 @@ class _EstrategiaViewState extends State<EstrategiaView> {
       _enviada = true;
       widget.aoResponder(r);
     } catch (e) {
-      if (mounted && !auto) setState(() => _erro = e.toString());
+      if (mounted && !auto) {
+        setState(() {
+          _erro = e.toString();
+          if (_simples) _leitura = null; // pode escolher de novo
+        });
+      }
     } finally {
       if (mounted) setState(() => _enviando = false);
     }
@@ -148,6 +154,17 @@ class _EstrategiaViewState extends State<EstrategiaView> {
   @override
   Widget build(BuildContext context) {
     final a = widget.args;
+    if (_simples) {
+      return PrimeiraEscolha(
+        velas: _velas,
+        escolha: _leitura,
+        erro: _erro,
+        aoEscolher: (l) {
+          setState(() => _leitura = l);
+          unawaited(_confirmar());
+        },
+      );
+    }
     return ColoredBox(
       color: const Color(0xFF0C1929),
       child: MediaQuery.withNoTextScaling(
@@ -165,7 +182,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
                   SizedBox(width: 30 * u),
                   SizedBox(
                     width: 1340 * u,
-                    child: SingleChildScrollView(child: Column(children: [_topo(a, u, 0, 1340 * u, deitado: true), SizedBox(height: 30 * u), if (!_simples) ...[_paleta(u), _dica(u)], _baixo(u)])),
+                    child: SingleChildScrollView(child: Column(children: [_topo(a, u, 0, 1340 * u, deitado: true), SizedBox(height: 30 * u), _paleta(u), _dica(u), _baixo(u)])),
                   ),
                 ]),
               );
@@ -175,7 +192,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
               Expanded(
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(56 * u, 62 * u, 56 * u, 0),
-                  child: ConstrainedBox(constraints: BoxConstraints(maxWidth: 1700 * u), child: _painelGrafico(a, u, ferramentas: !_simples)),
+                  child: ConstrainedBox(constraints: BoxConstraints(maxWidth: 1700 * u), child: _painelGrafico(a, u, ferramentas: true)),
                 ),
               ),
               SizedBox(width: 1449 * u, child: _baixo(u)),
@@ -301,7 +318,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
     'indicadores': (Color(0xFF2D5C88), Color(0xFF173857), Color(0xFF142C48), Color(0xFF74A6DC)),
   };
 
-  Widget _alvoGrafico(bool usa, Widget w) => usa || _simples ? Alvo(id: 'est_grafico', child: w) : w;
+  Widget _alvoGrafico(bool usa, Widget w) => usa ? Alvo(id: 'est_grafico', child: w) : w;
 
   Widget _paleta(double u) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         for (final f in Ferramenta.paleta) ...[
@@ -411,7 +428,6 @@ class _EstrategiaViewState extends State<EstrategiaView> {
           aceso: on,
           aoTocar: () {
             setState(() => _leitura = id);
-            if (_simples) unawaited(_confirmar());
           },
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Image.asset('assets/estrategia/$arte.webp', width: 78 * u, filterQuality: FilterQuality.medium),
@@ -443,12 +459,12 @@ class _EstrategiaViewState extends State<EstrategiaView> {
           child: Padding(
             padding: EdgeInsets.only(left: 70 * u, right: 70 * u, bottom: 20 * u),
             child: _erro.isEmpty
-                ? FittedBox(fit: BoxFit.scaleDown, child: Text(_simples ? 'Treino: dinheiro de mentira, sem risco.' : 'Acertou a direção? +5% de bônus no lucro.', style: barlow(42.1 * u, cor: const Color(0xFFD9B45F))))
+                ? FittedBox(fit: BoxFit.scaleDown, child: Text('Acertou a direção? +5% de bônus no lucro.', style: barlow(42.1 * u, cor: const Color(0xFFD9B45F))))
                 : Text(_erro, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: barlow(40 * u, cor: const Color(0xFFFF9A94))),
           ),
         ),
       ),
-      if (!_simples) Alvo(
+      Alvo(
         id: 'esc_confirmar',
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 70 * u),

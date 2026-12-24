@@ -89,6 +89,7 @@ class _PartidaTreinoTelaState extends State<PartidaTreinoTela> {
       toca: p.espera != null && c.alvos.isNotEmpty,
       solta: c.alvos.isEmpty,
       claro: p.claro,
+      naTela: p.naTela,
       botao: c.leitura ? 'ENTENDI' : null,
       aoBotao: c.leitura ? c.proximo : null,
       progresso: (c.i + 1, c.passos.length),
