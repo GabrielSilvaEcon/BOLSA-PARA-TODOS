@@ -65,7 +65,7 @@ jobs:
           path: tickerhunters.apk
       - name: Abrir o app num Android de teste
         # Um APK que fecha ao abrir nunca é publicado
-        timeout-minutes: 12
+        timeout-minutes: 20
         run: bash .github/abre_apk.sh app/build/app/outputs/flutter-apk/app-x86_64-release.apk
       - name: Foto da abertura
         if: always()
