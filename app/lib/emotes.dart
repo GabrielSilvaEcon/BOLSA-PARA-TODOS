@@ -42,6 +42,15 @@ const emotesPartida = <String, (String, Mexe)>{
   'de_lado': ('Tá de lado', Mexe.balanca),
   'dia_pago': ('Dia pago', Mexe.gira),
   'valeu_sardinha': ('Valeu, sardinha', Mexe.pulsa),
+  'sardinha': ('Sardinha', Mexe.treme),
+  'baleia': ('A baleia chegou', Mexe.pula),
+  'mao_alface': ('Mão de alface', Mexe.treme),
+  'mao_diamante': ('Mão de diamante', Mexe.pulsa),
+  'stopou': ('Stopou', Mexe.cai),
+  'morri': ('Morri', Mexe.gira),
+  'esperando': ('Esperando o lucro', Mexe.balanca),
+  'pra_lua': ('Pra lua', Mexe.sobe),
+  'f': ('F', Mexe.cai),
 };
 
 String _arteEmote(String e) => 'assets/emotes/$e.webp';
