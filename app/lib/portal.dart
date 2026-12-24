@@ -11,6 +11,7 @@ import 'mesa_trade.dart' show TrocaPlano;
 import 'busca_cena.dart';
 import 'efeitos_home.dart' show Efeitos;
 import 'pecas_ouro.dart' show barlow;
+import 'preparando.dart' show cenarioPreparando;
 import 'resultado_paineis.dart' show BotaoResultado, CorResultado;
 
 /// A liga do jogador (a Home atualiza ao carregar). Define o emblema da busca de adversário.
@@ -164,6 +165,7 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
   Future<void> _achouPartida(String id) async {
     if (_achou) return;
     _achou = true;
+    unawaited(precacheImage(cenarioPreparando, context, onError: (_, __) {})); // a arena da próxima tela já fica pronta
     _saiu = true;
     _salaId = id;
     _consulta?.cancel();
