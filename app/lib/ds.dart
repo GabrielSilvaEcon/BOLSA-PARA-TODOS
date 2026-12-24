@@ -22,7 +22,6 @@ class Ds {
   static const double contorno = 1.5, contornoForte = 2;
 
   // ---- alturas padrão
-  static const double alturaRecurso = 32; // pílulas de XP, T$ e TC
   static const double alturaBotao = 56; // botão principal
   static const double alturaBotaoSec = 44; // botão secundário
   static const double botaoIcone = 44; // botão de ícone com arte (Perfil, Notícias, Mais)
@@ -59,45 +58,6 @@ class Ds {
   /// caixa padrão das pílulas e barras do topo
   static BoxDecoration caixa({double raio = raioP}) =>
       BoxDecoration(color: fundoPilula, borderRadius: BorderRadius.circular(raio), border: Border.all(color: bordaAzul, width: contorno));
-}
-
-/// Pílula de recurso (XP, T$, TC): mesma altura, mesmo raio e mesma borda em todo o app.
-class DsPilula extends StatelessWidget {
-  const DsPilula({super.key, required this.child, this.aoTocar, this.padding = const EdgeInsets.symmetric(horizontal: Ds.e8)});
-  final Widget child;
-  final VoidCallback? aoTocar;
-  final EdgeInsets padding;
-
-  @override
-  Widget build(BuildContext context) {
-    final caixa = Container(height: Ds.alturaRecurso, padding: padding, decoration: Ds.caixa(), child: child);
-    return aoTocar == null ? caixa : GestureDetector(onTap: aoTocar, child: caixa);
-  }
-}
-
-/// Barra de progresso padrão (XP, metas, missões).
-class DsBarra extends StatelessWidget {
-  const DsBarra({super.key, required this.valor, this.altura = 24, this.cores = const [Color(0xFF7FD3FF), Ds.azul], this.child});
-  final double valor, altura;
-  final List<Color> cores;
-  final Widget? child;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        height: altura,
-        decoration: Ds.caixa(),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(Ds.raioP - 1),
-          child: Stack(fit: StackFit.expand, children: [
-            FractionallySizedBox(
-              alignment: Alignment.centerLeft,
-              widthFactor: valor.clamp(0.0, 1.0),
-              child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cores))),
-            ),
-            if (child != null) child!,
-          ]),
-        ),
-      );
 }
 
 /// Botão com arte (ícone quadrado ou atalho redondo): mesmo tamanho para a mesma função, efeito de apertar e selo de aviso.

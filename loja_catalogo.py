@@ -186,6 +186,30 @@ TODOS = ITENS + ITENS_SAZONAIS + ITENS_AVATAR
 POR_ID = {i["id"]: i for i in TODOS}
 
 
+# ------------------------------------------------------------------ combos
+# Vários itens que combinam, por cerca de 30% a menos. Preços provisórios até o balanceamento da economia.
+COMBOS = [
+    {"id": "combo_primeiro", "nome": "Primeiro Trade", "preco": 195, "itens": ["av_chapeu_bone", "av_oculos_oc_3d", "velas_retro"]},
+    {"id": "combo_gelo", "nome": "Urso no Gelo", "preco": 430, "itens": ["av_cenario_urso", "av_chapeu_urso", "velas_gelo"]},
+    {"id": "combo_neon", "nome": "Trader Neon", "preco": 460, "itens": ["av_cenario_neon", "av_chapeu_headset", "fbat_cidade", "velas_neon"]},
+    {"id": "combo_touro", "nome": "Touro em Fúria", "preco": 590, "itens": ["av_cenario_touro", "av_chapeu_touro", "fbat_vulcao"]},
+    {"id": "combo_lua", "nome": "Rumo à Lua", "preco": 640, "itens": ["av_cenario_lua", "av_chapeu_astronauta", "fbat_espaco"]},
+    {"id": "combo_magnata", "nome": "Magnata", "preco": 670, "itens": ["av_chapeu_cartola", "av_oculos_oc_monoculo", "fbat_wallstreet", "velas_ouro"]},
+]
+
+
+def combo(cid: str) -> dict | None:
+    return next((c for c in COMBOS if c["id"] == cid), None)
+
+
+def preco_combo(c: dict, tem: set) -> dict:
+    """O que falta do combo e quanto custa só isso, com o mesmo desconto: {"faltam": [ids], "de": soma normal, "preco"}."""
+    soma = lambda ids: sum(POR_ID[i]["preco"] for i in ids)
+    faltam = [i for i in c["itens"] if i not in tem]
+    de = soma(faltam)
+    return {"faltam": faltam, "de": de, "preco": c["preco"] if len(faltam) == len(c["itens"]) else round(c["preco"] * de / soma(c["itens"]))}
+
+
 # ------------------------------------------------------------------ regras puras
 def _md(d: date) -> str:
     return f"{d.month:02d}-{d.day:02d}"
@@ -225,4 +249,8 @@ def validar() -> list[str]:
             erros.append(f"{pid}: preço {i['preco']} fora da faixa de {i['raridade']}")
         if ef["kind"] == "tema" and ef.get("paleta") not in PALETAS:
             erros.append(f"{pid}: paleta inexistente")
+    for c in COMBOS:
+        fora = [i for i in c["itens"] if i not in POR_ID]
+        if fora or len(c["itens"]) < 2 or c["preco"] >= sum(POR_ID[i]["preco"] for i in c["itens"] if i in POR_ID):
+            erros.append(f"{c['id']}: combo inválido {fora}")
     return erros

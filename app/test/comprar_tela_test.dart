@@ -16,6 +16,15 @@ const _itens = <String, Map<String, dynamic>>{
   'wall': {'nome': 'Fundo Wall Street', 'kind': 'fundo_batalha', 'preco': 300, 'raridade': _epico, 'previa': {'tipo': 'fundo', 'img': 'fbat_wallstreet'}},
   'neon': {'nome': 'Candles Neon', 'kind': 'velas', 'preco': 120, 'raridade': _raro, 'previa': {'tipo': 'velas', 'alta': '#00E5FF', 'baixa': '#FF3DCB'}},
   'mexico': {'nome': 'México', 'kind': 'avatar', 'preco': 250, 'raridade': _epico, 'previa': {'tipo': 'avatar', 'campo': 'cenario', 'peca': 'mexico'}},
+  'combo': {
+    'nome': 'Magnata', 'kind': 'combo', 'preco': 670, 'raridade': {'rotulo': 'Combo -30%', 'cor': '#D98E1F'},
+    'itens': [
+      {'nome': 'Cartola', 'kind': 'avatar', 'previa': {'tipo': 'avatar', 'campo': 'chapeu', 'peca': 'cartola'}},
+      {'nome': 'Monóculo', 'kind': 'avatar', 'previa': {'tipo': 'avatar', 'campo': 'oculos', 'peca': 'oc_monoculo'}},
+      {'nome': 'Fundo Wall Street', 'kind': 'fundo_batalha', 'previa': {'tipo': 'fundo', 'img': 'fbat_wallstreet'}},
+      {'nome': 'Candles Ouro e Roxo', 'kind': 'velas', 'previa': {'tipo': 'velas', 'alta': '#FFC93C', 'baixa': '#9B5DE5'}},
+    ],
+  },
   'peca': {'nome': 'Cartola', 'kind': 'avatar', 'preco': 5000, 'raridade': _epico, 'previa': {'tipo': 'avatar', 'campo': 'chapeu', 'peca': 'cartola'}},
 };
 

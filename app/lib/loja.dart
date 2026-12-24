@@ -1,26 +1,29 @@
-import 'sem_conexao.dart';
-import 'visual_batalha.dart';
-import 'som.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import 'animacoes.dart';
+import 'animacoes.dart' show Pressionavel, Respira;
 import 'anuncio_cartao.dart';
 import 'api.dart';
-import 'aprender.dart' show FundoCidade;
-import 'cofres.dart' show nomeCofre;
+import 'cena_arte.dart' show LetraRelevo;
+import 'cla/cla_tema.dart' show aviso;
 import 'colecao.dart' show ColecaoTela;
 import 'comprar_tela.dart' show confirmarCompra;
-import 'navegacao.dart';
-import 'personagem/cenario.dart';
-import 'personagem/personagem.dart';
+import 'confirmacao.dart';
+import 'efeitos_home.dart' show Efeitos;
+import 'item_palco.dart';
+import 'loja_extrato.dart';
+import 'navegacao.dart' show saldoMudou;
+import 'passe_tela.dart' show PasseTela;
+import 'pecas_ouro.dart' show barlow;
+import 'perfil_figuras.dart' show milhar;
+import 'resultado_paineis.dart' show BotaoResultado, CorResultado;
+import 'sem_conexao.dart';
+import 'som.dart';
+import 'visual_batalha.dart';
 
-/// Loja Ticker, como a do app antigo (tickercoins_app.pagina_economia): título, saldo de Ticker Coins e três abas.
-///   · Recompensas: cofre diário e cofres de progresso, abertos na tela inicial.
-///   · Loja: vitrine com a prévia de cada item e o botão certo (Trocar, Usar, Tirar, Ativo ou Faltam N) + Minhas compras.
-///   · Extrato: total recebido e usado, benefícios ativos e histórico.
-/// Dados do servidor (`GET /loja`); quem sorteia, cobra e credita é sempre o servidor.
+/// A Loja: o item escolhido no palco, a estante com os outros, a faixa do Passe e o balcão de TickerCoins.
+/// Dados do servidor (`GET /loja`); quem cobra e entrega é sempre o servidor. Medidas em pontos da tela aprovada (1189 de largura).
 class LojaTela extends StatefulWidget {
   const LojaTela({super.key, required this.api});
   final Api api;
@@ -29,694 +32,613 @@ class LojaTela extends StatefulWidget {
   State<LojaTela> createState() => _LojaTelaState();
 }
 
-const _verde = Color(0xFF2EE59D);
-const _ouro = Color(0xFFFFD66B);
-const _lila = Color(0xFFC8D6EE);
-const _abas = [('Recompensas', Icons.star_rounded), ('Loja', Icons.storefront_rounded), ('Extrato', Icons.receipt_long_rounded)];
+const _categorias = [('combo', 'Combos', 'i_combos'), ('fundo_batalha', 'Fundos', 'i_fundos'), ('velas', 'Gráficos', 'i_graficos'), ('avatar', 'Avatar', 'i_avatar'), ('cenario', 'Cenários', 'i_cenarios')];
 
-Color _cor(Object? hex, [Color padrao = const Color(0xFF6CA3FF)]) {
-  final s = '${hex ?? ''}'.replaceFirst('#', '');
-  if (s.length != 6) return padrao;
-  final v = int.tryParse(s, radix: 16);
-  return v == null ? padrao : Color(0xFF000000 | v);
-}
+/// A ordem das peças do avatar na estante.
+const _pecasAvatar = ['chapeu', 'oculos', 'cabelo', 'barba', 'detalhe', 'brinco', 'piercing', 'cor_cabelo'];
 
-String _milhar(num v) {
-  final s = v.abs().toInt().toString();
-  final b = StringBuffer(v < 0 ? '-' : '');
-  for (var i = 0; i < s.length; i++) {
-    if (i > 0 && (s.length - i) % 3 == 0) b.write('.');
-    b.write(s[i]);
-  }
-  return b.toString();
-}
-
-
-class _LojaTelaState extends State<LojaTela> {
+class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin {
+  static const _fim = 2418.0; // onde a arte acaba: dali para baixo é o menu do jogo
   Map<String, dynamic>? _d;
-  bool _caiu = false;
+  bool _caiu = false, _ocupado = false, _naFrente = true, _velha = false;
   String? _motivo;
-  int _aba = 0;
-  bool _ocupado = false;
-  String _abaLoja = 'fundo_batalha';
+  String _cat = 'combo';
+  int _sel = 0, _sentido = 1, _chama = 0;
+  final _estante = ScrollController();
 
-  /// Aviso da última ação (compra feita, erro), no topo da aba — nada de pop-up.
-  (bool, String)? _aviso;
+  /// A posição de cada item na estante, guardada na primeira leitura: comprar não muda nada de lugar.
+  final _pos = <String, int>{};
+  late final _vivo = AnimationController(vsync: this, duration: const Duration(seconds: 60));
 
   @override
   void initState() {
     super.initState();
+    saldoMudou.addListener(_outroSaldo);
     _carregar();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (Efeitos.ligados(context) && !_vivo.isAnimating) _vivo.repeat();
+    _naFrente = TickerMode.valuesOf(context).enabled;
+    if (_naFrente && _velha) _outroSaldo();
+  }
+
+  /// O saldo mudou (aqui ou em outra tela): relê já, ou quando a Loja voltar para a frente.
+  void _outroSaldo() {
+    if (_ocupado) return; // a própria compra relê no fim
+    _velha = !_naFrente;
+    if (_naFrente) _carregar();
+  }
+
+  @override
+  void dispose() {
+    saldoMudou.removeListener(_outroSaldo);
+    _vivo.dispose();
+    _estante.dispose();
+    super.dispose();
+  }
+
+  // ---------------------------------------------------------------- dados
   Future<void> _carregar() async {
     try {
       final r = await widget.api.get('/loja');
       carregarVisualBatalha(widget.api);
-      if (mounted) {
-        setState(() {
-          _d = r;
-          _caiu = false;
-        });
-      }
+      if (!mounted) return;
+      final marcado = _escolhido?['id'];
+      setState(() {
+        _d = r;
+        _caiu = false;
+        for (final c in _categorias) {
+          for (final it in _novos(r, c.$1)) {
+            _pos.putIfAbsent('${it['id']}', () => _pos.length);
+          }
+        }
+        if (_itens(_cat).isEmpty) _cat = _categorias.map((c) => c.$1).firstWhere((c) => _itens(c).isNotEmpty, orElse: () => 'fundo_batalha');
+        final i = _itens(_cat).indexWhere((it) => it['id'] == marcado);
+        _sel = i >= 0 ? i : _sel.clamp(0, max(0, _itens(_cat).length - 1));
+      });
     } catch (e) {
       if (mounted) setState(() => (_caiu = true, _motivo = motivoDoServidor(e)));
     }
   }
 
-  Future<void> _acao(Future<Map<String, dynamic>> Function() chamada, void Function(Map<String, dynamic>) depois) async {
-    if (_ocupado) return;
+  static String _catDe(Map it) => (it['previa'] as Map?)?['campo'] == 'cenario' ? 'cenario' : '${it['kind']}';
+  static bool _tem(Map it) => (it['status'] as Map?)?['tem'] == true;
+
+  static List<Map<String, dynamic>> _novos(Map d, String cat) {
+    final l = [for (final it in ((d[cat == 'combo' ? 'combos' : 'itens'] as List?) ?? const []).whereType<Map>()) if (_catDe(it) == cat) it.cast<String, dynamic>()];
+    if (cat != 'avatar') return l;
+    int grupo(Map it) => (_tem(it) ? 100 : 0) + _pecasAvatar.indexOf('${(it['previa'] as Map?)?['campo']}') % 50;
+    final ordem = l.indexed.toList()..sort((a, b) => grupo(a.$2) != grupo(b.$2) ? grupo(a.$2) - grupo(b.$2) : a.$1 - b.$1);
+    return [for (final (_, it) in ordem) it];
+  }
+
+  List<Map<String, dynamic>> _itens(String cat) => _d == null ? const [] : (_novos(_d!, cat)..sort((a, b) => (_pos['${a['id']}'] ?? 0) - (_pos['${b['id']}'] ?? 0)));
+
+  Map<String, dynamic>? get _escolhido {
+    final l = _itens(_cat);
+    return l.isEmpty ? null : l[min(_sel, l.length - 1)];
+  }
+
+  int get _saldo => ((_d?['saldo'] as num?) ?? 0).toInt();
+  String _pedido() => '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}';
+
+  // ---------------------------------------------------------------- ações
+  Future<bool> _acao(Future<void> Function() chamada, String pronto) async {
+    if (_ocupado) return false;
     setState(() => _ocupado = true);
+    var deu = false;
     try {
-      final r = await chamada();
-      depois(r);
+      await chamada();
+      deu = true;
       Som.tocar('moeda');
-      await _carregar();
+      if (mounted) aviso(context, pronto);
       saldoMudou.value++;
     } catch (e) {
       Som.tocar('erro');
-      if (mounted) setState(() => _aviso = (false, e.toString()));
-    } finally {
-      if (mounted) setState(() => _ocupado = false);
+      if (mounted) aviso(context, '$e', erro: true);
     }
+    await _carregar(); // também depois de um erro: o servidor pode ter cobrado e a resposta se perdido
+    if (mounted) setState(() => _ocupado = false);
+    return deu;
   }
 
-  void _usar(String? pid, String tipo) => _acao(
-        () => widget.api.post('/loja/equipar', {'pid': pid, 'tipo': tipo}),
-        (_) => _aviso = (true, pid == null ? 'Item guardado.' : 'Pronto! O item já está em uso.'),
+  Future<void> _usar(Map it, {bool tirar = false}) => _acao(() => widget.api.post('/loja/equipar', {'pid': tirar ? null : it['id'], 'tipo': it['kind']}), tirar ? 'Item guardado.' : 'Pronto! Já está em uso.');
+
+  Future<void> _comprar(Map<String, dynamic> it) async {
+    if (_ocupado || !await confirmarCompra(context, it, _saldo, personagem: _d?['personagem'] as Map?) || !mounted) return;
+    final combo = it['kind'] == 'combo', req = _pedido();
+    final deu = await _acao(() => widget.api.post(combo ? '/loja/combo' : '/loja/comprar', {'pid': it['id'], 'req': req}), 'Compra feita: ${it['nome']}!');
+    if (!deu || !combo || !mounted) return;
+    if (!await perguntar(context, titulo: 'USAR AGORA?', texto: 'Quer usar tudo do combo ${it['nome']} agora? Se preferir, está tudo guardado na sua Coleção.', sim: 'USAR TUDO', nao: 'DEPOIS', sinal: SinalConfirma.recado)) return;
+    await _acao(() async {
+      for (final i in itensDoCombo(it)) {
+        await widget.api.post('/loja/equipar', {'pid': i['id'], 'tipo': i['kind']});
+      }
+    }, 'Pronto! O combo já está em uso.');
+  }
+
+  /// Tudo o que vem num combo, com o que a pessoa já tem marcado.
+  Future<void> _verCombo(Map it) => mostrarRecado(
+        context,
+        titulo: nomeDoItem(it),
+        corpo: (e) => Column(mainAxisSize: MainAxisSize.min, children: [
+          for (final i in itensDoCombo(it))
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 8 * e),
+              child: Row(children: [
+                SizedBox.square(dimension: 130 * e, child: ItemPalco(item: i, personagem: _d?['personagem'] as Map?)),
+                SizedBox(width: 24 * e),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${i['nome']}', style: barlow(46 * e, forte: true)),
+                    Text(tipoDoItem(i), style: barlow(37 * e, cor: const Color(0xFFA9B4C6))),
+                  ]),
+                ),
+                if (i['tem'] == true) Icon(Icons.verified_rounded, size: 56 * e, color: const Color(0xFF4CD964), semanticLabel: 'Já é seu'),
+              ]),
+            ),
+        ]),
       );
 
-  Future<void> _trocar(Map<String, dynamic> it) async {
-    final saldo = ((_d?['saldo'] as num?) ?? 0).toInt();
-    if (!await confirmarCompra(context, it, saldo)) return;
-    final req = '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}';
-    await _acao(
-      () => widget.api.post('/loja/comprar', {'pid': it['id'], 'req': req}),
-      (r) => _aviso = (true, r['duplicada'] == true ? 'Esta compra já tinha sido feita (nada foi cobrado de novo).' : 'Compra feita: ${it['nome']}! Já está na sua conta.'),
-    );
+  void _falta(int preco) {
+    Som.tocar('erro');
+    setState(() => _chama++);
+    aviso(context, 'Faltam ${milhar(preco - _saldo)} TC para este item.', erro: true);
   }
 
+  Future<void> _abrir(Widget tela) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => tela));
+    if (mounted) _carregar();
+  }
+
+  void _escolher(int i, {double? u}) {
+    final n = _itens(_cat).length;
+    if (n == 0) return;
+    final novo = (i + n) % n;
+    if (novo == _sel) return;
+    Som.tocar('tique');
+    setState(() {
+      _sentido = i > _sel ? 1 : -1;
+      _sel = novo;
+    });
+    if (u == null || !_estante.hasClients) return;
+    _estante.animateTo(((novo - 2) * _passo * u) // de cartão em cartão, para eles pararem embaixo das lâmpadas
+        .clamp(0.0, _estante.position.maxScrollExtent), duration: const Duration(milliseconds: 280), curve: Curves.easeOutCubic);
+  }
+
+  void _trocarCategoria(String c) {
+    if (c == _cat) return;
+    Som.tocar('toque');
+    setState(() {
+      _cat = c;
+      _sel = 0;
+      _sentido = 1;
+    });
+    if (_estante.hasClients) _estante.jumpTo(0);
+  }
+
+  // ---------------------------------------------------------------- tela
   @override
   Widget build(BuildContext context) {
-    final d = _d;
-    if (d == null && _caiu) return SemConexao(aoTentar: _carregar, motivo: _motivo);
-    // fundo da Loja (arte do Gabriel: touro, candles e moedas), parado atrás da página; um véu escuro no meio deixa os cartões legíveis
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        const ColoredBox(color: Color(0xFF0D0A33)),
-        const FundoCidade(),
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0x330D0A33), Color(0x800D0A33), Color(0x800D0A33), Color(0x260D0A33)],
-              stops: [0, 0.3, 0.75, 1],
-            ),
-          ),
-        ),
-        RefreshIndicator(
-          onRefresh: _carregar,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
-            children: [
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 720),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _titulo(),
-                      const SizedBox(height: 12),
-                      if (d == null) ...[
-                        const Esqueleto(altura: 64, raio: 18),
-                        const SizedBox(height: 12),
-                        const Esqueleto(altura: 44, raio: 18),
-                        const SizedBox(height: 12),
-                        const EsqueletoLista(linhas: 4, altura: 92, raio: 18),
-                      ] else ...[
-                        _saldo(d),
-                        const SizedBox(height: 12),
-                        _seletorAbas(),
-                        const SizedBox(height: 12),
-                        if (_aviso != null) ...[_faixaAviso(_aviso!), const SizedBox(height: 10)],
-                        ...switch (_aba) { 0 => _recompensas(d), 1 => _loja(d), _ => _extrato(d) },
-                        const SizedBox(height: 16),
-                        const Text('Jogo educativo de simulação. T\$ e prêmios são virtuais, sem valor em dinheiro. Nada aqui é recomendação de investimento.',
-                            textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.35)),
-                      ],
-                    ],
-                  ),
+    if (_d == null && _caiu) return SemConexao(aoTentar: _carregar, motivo: _motivo);
+    return ColoredBox(
+      color: const Color(0xFF0B1424),
+      child: MediaQuery.withNoTextScaling(
+        child: LayoutBuilder(builder: (context, bc) {
+          final w = bc.maxWidth, h = bc.maxHeight, pad = MediaQuery.paddingOf(context).top;
+          // cabe inteira quando a sobra dos lados é pequena; em telas largas e baixas, rola
+          final u = min(w / 1189, max(min(h / _fim, (h - pad) / (_fim - 100)), w / 1189 * .62));
+          final topo = max(pad - 100 * u, h - _fim * u).clamp(0.0, double.infinity), alto = _fim * u + topo, x0 = (w - 1189 * u) / 2;
+          final f = max(w / 1189, u + topo / 960); // o salão cobre tudo e o pedestal não sai do lugar
+          Widget larga(double y, double alt, Widget a) => Positioned(left: 0, top: topo + y * u, width: w, height: alt * u, child: a);
+          return RefreshIndicator(
+            onRefresh: _carregar,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
+              child: SizedBox(
+                height: alto,
+                child: ClipRect(
+                  child: Stack(clipBehavior: Clip.none, children: [
+                    Positioned(left: (w - 1189 * f) / 2, top: topo + 960 * (u - f), width: 1189 * f, height: 1488 * f, child: _arte('salao')),
+                    larga(1434, 408, _arte('estante')),
+                    larga(1842, 576, _arte('balcao')),
+                    Positioned(left: x0, top: topo, width: 1189 * u, height: _fim * u, child: Stack(clipBehavior: Clip.none, children: _pecas(u))),
+                  ]),
                 ),
               ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  // ---------------------------------------------------------------- topo
-  Widget _titulo() => Row(
-        children: [
-          const Icon(Icons.shopping_cart_rounded, color: _verde, size: 34),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                RichText(
-                  text: const TextSpan(
-                    style: TextStyle(fontFamily: 'Baloo2', fontSize: 24, fontWeight: FontWeight.w900, color: Colors.white),
-                    children: [TextSpan(text: 'Loja '), TextSpan(text: 'Ticker', style: TextStyle(color: _verde))],
-                  ),
-                ),
-                const Text('Troque seus Ticker Coins por itens incríveis!', style: TextStyle(fontSize: 13, color: _lila)),
-              ],
             ),
-          ),
-          OutlinedButton(
-            style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Color(0x995C9AFF)), shape: const StadiumBorder()),
-            key: const Key('loja_meus_itens'),
-            onPressed: () async {
-              await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ColecaoTela(api: widget.api)));
-              if (mounted) _carregar();
-            },
-            child: const Text('Meus itens'),
-          ),
-        ],
-      );
-
-  Widget _saldo(Map<String, dynamic> d) {
-    final s = d['saldo'];
-    return Container(
-      padding: const EdgeInsets.fromLTRB(10, 10, 16, 10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xCCF2B84B), width: 2),
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1E4786), Color(0xFF0E264A)]),
-        boxShadow: const [BoxShadow(color: Color(0x66F2B84B), blurRadius: 16)],
-      ),
-      child: Row(
-        children: [
-          Image.asset('assets/moedas/tc_monte.webp', height: 78),
-          Container(width: 2, height: 60, margin: const EdgeInsets.symmetric(horizontal: 12), color: const Color(0x55FFD66B)),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Image.asset('assets/moedas/tc.webp', height: 30),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(s is num ? _milhar(s) : '—', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 32, fontWeight: FontWeight.w900, color: _ouro), overflow: TextOverflow.ellipsis),
-                    ),
-                  ],
-                ),
-                const Text('Ticker Coins disponíveis', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: _lila)),
-                const SizedBox(height: 4),
-                GestureDetector(
-                  onTap: () => setState(() => _aba = 0),
-                  child: const Text('Como ganhar?', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: _verde, decoration: TextDecoration.underline, decorationColor: _verde)),
-                ),
-              ],
-            ),
-          ),
-        ],
+          );
+        }),
       ),
     );
   }
 
-  Widget _seletorAbas() => Row(
-        children: [
-          for (var i = 0; i < _abas.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
-            Expanded(
-              child: GestureDetector(
-                onTap: () => setState(() {
-                  _aba = i;
-                  _aviso = null;
-                }),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  height: 48,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(999),
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: _aba == i ? const [Color(0xFF5BF5A0), Color(0xFF18DB7C)] : const [Color(0xD91E4278), Color(0xF20E2446)],
-                    ),
-                    border: _aba == i ? null : Border.all(color: const Color(0xFF1FC99A), width: 2),
-                    boxShadow: [BoxShadow(color: _aba == i ? const Color(0xFF0F8F51) : const Color(0x99080628), offset: const Offset(0, 4))],
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(_abas[i].$2, size: 18, color: _aba == i ? const Color(0xFF06361F) : const Color(0xFF9CBFFF)),
-                      const SizedBox(width: 5),
-                      Flexible(
-                        child: Text(_abas[i].$1,
-                            overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: _aba == i ? const Color(0xFF06361F) : Colors.white)),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
-      );
+  Widget _arte(String a) => Image.asset('assets/loja/$a.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium);
+  Widget _moeda(double t) => Image.asset('assets/moedas/tc.webp', width: t, height: t, filterQuality: FilterQuality.medium);
 
-  Widget _faixaAviso((bool, String) a) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          color: a.$1 ? const Color(0x2618DB7C) : const Color(0x26FF5C7A),
-          border: Border.all(color: a.$1 ? _verde : const Color(0xFFFF5C7A)),
-        ),
-        child: Row(
-          children: [
-            Icon(a.$1 ? Icons.check_circle : Icons.error_outline, color: a.$1 ? _verde : const Color(0xFFFF8FA3)),
-            const SizedBox(width: 8),
-            Expanded(child: Text(a.$2, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white))),
-            GestureDetector(onTap: () => setState(() => _aviso = null), child: const Icon(Icons.close, size: 18, color: _lila)),
-          ],
-        ),
-      );
-
-  // ---------------------------------------------------------------- Recompensas
-  List<Widget> _recompensas(Map<String, dynamic> d) {
-    // os cofres (o antigo baú diário e os baús de progresso) ficam na tela inicial, logo acima do botão BATALHA
-    final n = ((d['baus'] as List?) ?? const []).length + ((d['bau'] as Map?)?['ativo'] == true && (d['bau'] as Map)['aberto'] != true ? 1 : 0);
+  List<Widget> _pecas(double u) {
+    Widget em(double x, double y, double w, double h, Widget f) => Positioned(left: x * u, top: y * u, width: w * u, height: h * u, child: f);
+    final itens = _itens(_cat), it = _escolhido, abas = [for (final c in _categorias) if (c.$1 != 'combo' || _itens('combo').isNotEmpty) c];
+    final vulcao = (it?['previa'] as Map?)?['img'] == 'fbat_vulcao', luz = vulcao ? const Color(0xFFFF9A3C) : const Color(0xFFFFD98A);
     return [
-      if (CartaoAnuncio.cabe(d['anuncio'])) ...[
-        CartaoAnuncio(
-          key: const Key('loja_anuncio'),
-          api: widget.api,
-          dados: d['anuncio'] as Map,
-          aoGanhar: (n) {
-            Som.tocar('moeda');
-            setState(() => _aviso = (true, 'Você ganhou $n TC!'));
-            saldoMudou.value++;
-            _carregar();
+      // o palco
+      em(110, 150, 975, 697, IgnorePointer(child: AnimatedBuilder(animation: _vivo, builder: (_, __) => CustomPaint(painter: FachoPalco(u * .82, _vivo.value * 60, luz, atras: true, facho: false))))),
+      em(
+        236,
+        397,
+        717,
+        663,
+        GestureDetector(
+          key: const Key('loja_palco'),
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragEnd: (d) {
+            final v = d.primaryVelocity ?? 0;
+            if (v.abs() > 120) _escolher(_sel + (v < 0 ? 1 : -1), u: u);
           },
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 320),
+            layoutBuilder: (atual, antigos) => Stack(fit: StackFit.expand, clipBehavior: Clip.none, children: [...antigos, if (atual != null) atual]),
+            transitionBuilder: (f, a) => FadeTransition(
+              opacity: CurvedAnimation(parent: a, curve: const Interval(0, .6)),
+              child: SlideTransition(position: Tween(begin: Offset(.16 * _sentido, 0), end: Offset.zero).chain(CurveTween(curve: Curves.easeOutCubic)).animate(a), child: ScaleTransition(scale: Tween(begin: .86, end: 1.0).chain(CurveTween(curve: Curves.easeOutBack)).animate(a), alignment: const Alignment(0, .7), child: f)),
+            ),
+            child: it == null
+                ? Center(key: const ValueKey('vazio'), child: _d == null ? SizedBox.square(dimension: 90 * u, child: const CircularProgressIndicator(color: Color(0xFFF3CB69))) : Text('Nada à venda agora.', style: barlow(48 * u)))
+                : ItemPalco(key: ValueKey(it['id']), item: it, personagem: _d?['personagem'] as Map?),
+          ),
         ),
-        const SizedBox(height: 14),
+      ),
+      em(110, 280, 975, 697, IgnorePointer(child: AnimatedBuilder(animation: _vivo, builder: (_, __) => CustomPaint(painter: FachoPalco(u * .82, _vivo.value * 60, luz, atras: false))))),
+      // título e saldo
+      em(60, 88, 300, 136, Semantics(header: true, label: 'Loja', child: Align(alignment: Alignment.centerLeft, child: LetraRelevo('LOJA', tam: 128, u: u)))),
+      em(808, 106, 322, 100, _capsula(u)),
+      // categorias, à esquerda; coleção e extrato, à direita
+      for (final (i, c) in abas.indexed) em(28, 300 + 152.0 * i + (5 - abas.length) * 30, 180, 152, _aba(u, c.$2, c.$3, _cat == c.$1, () => _trocarCategoria(c.$1), chave: 'loja_aba_${c.$1}')),
+      em(981, 300, 180, 152, _aba(u, 'Coleção', null, false, () => _abrir(ColecaoTela(api: widget.api)), icone: Icons.inventory_2_rounded, chave: 'loja_meus_itens')),
+      em(981, 452, 180, 152, _aba(u, 'Extrato', null, false, _d == null ? null : () => abrirExtratoTC(context, _d!), icone: Icons.receipt_long_rounded, chave: 'loja_extrato')),
+      // setas, placa e botão
+      if (itens.length > 1) ...[
+        em(20, 1062, 122, 136, _seta(u, 'loja_antes', false, () => _escolher(_sel - 1, u: u))),
+        em(1047, 1062, 122, 136, _seta(u, 'loja_depois', true, () => _escolher(_sel + 1, u: u))),
       ],
-      _secao('Seus cofres', Icons.lock_rounded, const Color(0xFFFFD76A)),
-      const SizedBox(height: 8),
-      _cartao(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(n > 0 ? 'Você tem $n ${n == 1 ? 'cofre' : 'cofres'} para abrir!' : 'Nenhum cofre para abrir agora.',
-              key: const Key('loja_cofres'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),
-          const SizedBox(height: 4),
-          const Text('Os cofres vêm das vitórias e ficam na tela inicial, logo acima do botão BATALHAR.',
-              style: TextStyle(fontSize: 13.5, color: _lila, height: 1.35)),
-          const SizedBox(height: 10),
-          _botaoOuro('Ver meus cofres', () => abrirAba(0)),
+      if (it != null) ...[
+        em(337, 1062, 516, 198, GestureDetector(key: const Key('loja_placa'), onTap: it['kind'] == 'combo' ? () => _verCombo(it) : null, child: Image.asset('assets/comprar/placa.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium))),
+        em(385, 1074, 420, 78, IgnorePointer(child: LetraRelevo(nomeDoItem(it), key: const Key('loja_nome'), tam: 62, u: u))),
+        ..._raridade(u, em, it),
+        em(378, 1200, 433, 44, IgnorePointer(child: FittedBox(fit: BoxFit.scaleDown, child: Text(it['kind'] == 'combo' ? '${itensDoCombo(it).length} itens · toque para ver' : tipoDoItem(it), style: barlow(35 * u, cor: const Color(0xFFA9B4C6)))))),
+        em(350, 1288, 492, 109, _botao(u, it)),
+        if (it['kind'] == 'combo') em(858, 1306, 190, 72, _semDesconto(u, it)),
+      ],
+      ..._prateleira(u, em, itens),
+      em(63, 1875, 1065, 120, _faixaPasse(u)),
+      ..._balcao(u, em),
+    ];
+  }
+
+  Widget _capsula(double u) => Stack(clipBehavior: Clip.none, children: [
+        Positioned(
+          left: 40 * u,
+          right: 0,
+          top: 9 * u,
+          height: 82 * u,
+          child: GestureDetector(
+            key: const Key('loja_saldo'),
+            onTap: _d == null ? null : () => abrirExtratoTC(context, _d!),
+            child: Container(
+              padding: EdgeInsets.only(left: 66 * u, right: 82 * u),
+              decoration: BoxDecoration(color: const Color(0xFF101D36), borderRadius: BorderRadius.circular(41 * u), border: Border.all(color: const Color(0xFFDDAF5E), width: 5 * u), boxShadow: [BoxShadow(color: const Color(0x80000000), offset: Offset(0, 5 * u), blurRadius: 10 * u)]),
+              child: FittedBox(fit: BoxFit.scaleDown, child: Text(_d == null ? '...' : milhar(_saldo), key: const Key('loja_saldo_valor'), style: barlow(54 * u, forte: true))),
+            ),
+          ),
+        ),
+        Positioned(left: -4 * u, top: 0, width: 100 * u, height: 100 * u, child: IgnorePointer(child: _moeda(100 * u))),
+        Positioned(
+          right: 10 * u,
+          top: 18 * u,
+          child: Pressionavel(
+            key: const Key('loja_mais'),
+            aoTocar: () => setState(() => _chama++),
+            child: Container(
+              width: 64 * u,
+              height: 64 * u,
+              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF7D98F), Color(0xFFD39C44)])),
+              child: Icon(Icons.add_rounded, size: 56 * u, color: const Color(0xFF6A4517), semanticLabel: 'Ganhar mais TC'),
+            ),
+          ),
+        ),
+      ]);
+
+  Widget _aba(double u, String nome, String? arte, bool ligada, VoidCallback? aoTocar, {IconData? icone, required String chave}) {
+    final cor = ligada ? const Color(0xFF7A4F16) : const Color(0xFFEBC67A), r = (ligada ? 114 : 106) * u;
+    return Semantics(
+      button: true,
+      selected: ligada,
+      child: Pressionavel(
+        key: Key(chave),
+        aoTocar: aoTocar,
+        child: Stack(alignment: Alignment.topCenter, children: [
+          Positioned(
+            top: (ligada ? 0 : 4) * u,
+            width: r,
+            height: r,
+            child: DecoratedBox(
+              decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: ligada ? const Color(0xB3FFCE6A) : const Color(0x80000000), blurRadius: (ligada ? 26 : 10) * u, offset: Offset(0, ligada ? 0 : 5 * u))]),
+              child: Stack(alignment: Alignment.center, fit: StackFit.expand, children: [
+                _arte(ligada ? 'aba_on' : 'aba'),
+                Center(child: icone != null ? Icon(icone, size: 58 * u, color: cor) : Image.asset('assets/loja/$arte.webp', width: 72 * u, height: 72 * u, color: cor, filterQuality: FilterQuality.medium)),
+              ]),
+            ),
+          ),
+          Positioned(top: 111 * u, left: 0, right: 0, height: 40 * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text(nome, style: barlow(35 * u, forte: true).copyWith(shadows: [Shadow(color: Colors.black, blurRadius: 6 * u), Shadow(color: Colors.black, offset: Offset(0, 2 * u), blurRadius: 3 * u)])))),
         ]),
       ),
-      const SizedBox(height: 14),
-      _secao('Como ganhar mais', Icons.lightbulb_rounded, _verde),
-      const SizedBox(height: 8),
-      _cartao(
-        child: const Text('Cumpra as missões da carteira, vá bem no desafio do dia e suba nos torneios e nas temporadas.', style: TextStyle(fontSize: 14, color: _lila, height: 1.35)),
+    );
+  }
+
+  Widget _seta(double u, String chave, bool direita, VoidCallback aoTocar) => Pressionavel(
+        key: Key(chave),
+        aoTocar: aoTocar,
+        child: Center(
+          child: Semantics(
+            button: true,
+            label: direita ? 'Próximo' : 'Anterior',
+            child: Transform.flip(flipX: direita, child: SizedBox(width: 62 * u, height: 105 * u, child: Respira(ate: 1.08, child: _arte('seta')))),
+          ),
+        ),
+      );
+
+  List<Widget> _raridade(double u, Widget Function(double, double, double, double, Widget) em, Map it) {
+    final r = (it['raridade'] as Map?) ?? const {}, rotulo = '${r['rotulo'] ?? ''}'.toUpperCase();
+    if (rotulo.isEmpty) return const [];
+    final cor = Color.lerp(corDoServidor(r['cor']), Colors.black, .22)!;
+    return [
+      em(415, 1173, 360, 3, IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [cor.withValues(alpha: 0), cor, cor, cor.withValues(alpha: 0)]))))),
+      em(
+        455,
+        1152,
+        280,
+        45,
+        IgnorePointer(
+          child: Center(
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 24 * u),
+            height: 45 * u,
+            decoration: BoxDecoration(color: cor, borderRadius: BorderRadius.circular(23 * u)),
+            child: Center(widthFactor: 1, child: Text(rotulo, style: barlow(31 * u, forte: true).copyWith(height: 1))),
+          ),
+          ),
+        ),
       ),
     ];
   }
 
-  // ---------------------------------------------------------------- Loja
-  List<Widget> _loja(Map<String, dynamic> d) {
-    final itens = ((d['itens'] as List?) ?? const []).cast<Map>().map((m) => m.cast<String, dynamic>()).toList();
-    final saldo = ((d['saldo'] as num?) ?? 0).toInt();
-    final compras = ((d['compras'] as List?) ?? const []).cast<Map>();
-    return [
-      if (itens.isEmpty)
-        _cartao(
-          child: const Column(
-            children: [
-              Text('Nada à venda agora', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.white)),
-              SizedBox(height: 4),
-              Text('Volte em breve: novos itens chegam com frequência.', textAlign: TextAlign.center, style: TextStyle(color: _lila)),
-            ],
-          ),
-        )
-      else
-        ...() {
-          const abas = [('fundo_batalha', 'Fundos', Icons.wallpaper_rounded), ('velas', 'Candles', Icons.candlestick_chart_rounded), ('avatar', 'Avatar', Icons.face_rounded), ('cenario', 'Cenários', Icons.landscape_rounded)];
-          final aba = abas.any((a) => a.$1 == _abaLoja) ? _abaLoja : abas.first.$1;
-          final daAba = itens.where((it) => ((it['previa'] as Map?)?['campo'] == 'cenario' ? 'cenario' : it['kind']) == aba).toList();
-          return <Widget>[
-            Row(children: [
-              for (final (kind, titulo, icone) in abas)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 3),
-                    child: GestureDetector(
-                      key: Key('loja_aba_$kind'),
-                      onTap: () => setState(() => _abaLoja = kind),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        padding: const EdgeInsets.symmetric(vertical: 9),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          color: kind == aba ? const Color(0xFFFFD76A) : const Color(0xFF1A2350),
-                          border: Border.all(color: const Color(0xFFFFD76A).withValues(alpha: kind == aba ? 1 : 0.35)),
-                        ),
-                        child: Column(children: [
-                          Icon(icone, size: 20, color: kind == aba ? const Color(0xFF1A1405) : Colors.white70),
-                          const SizedBox(height: 2),
-                          Text(titulo, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: kind == aba ? const Color(0xFF1A1405) : Colors.white70)),
-                        ]),
-                      ),
-                    ),
-                  ),
-                ),
-            ]),
-            const SizedBox(height: 12),
-            if (daAba.isEmpty)
-              _cartao(child: const Text('Nada desse tipo à venda agora.', style: TextStyle(color: _lila)))
-            else
-              _grade([for (final (i, it) in daAba.indexed) _entrada(i, _itemVitrine(it, saldo))]),
-          ];
-        }(),
-      const SizedBox(height: 16),
-      _secao('Minhas compras', Icons.shopping_bag_rounded, const Color(0xFF9CBFFF)),
-      const SizedBox(height: 8),
-      if (compras.isEmpty)
-        _cartao(child: const Text('Nenhuma compra ainda. Escolha um item na vitrine para personalizar seu perfil.', style: TextStyle(color: _lila)))
-      else
-        for (final c in compras) ...[
-          _linha(titulo: '${c['nome']}', detalhe: '${c['quando']} · ${c['estado']}', valor: '-${c['preco']} TC', cor: const Color(0xFFFF8FA3)),
-          const SizedBox(height: 6),
-        ],
-    ];
+  Widget _botao(double u, Map<String, dynamic> it) {
+    final st = (it['status'] as Map?) ?? const {}, preco = ((it['preco'] as num?) ?? 0).toInt(), uso = it['em_uso'] == true, avatar = it['kind'] == 'avatar';
+    Widget verde(String t, VoidCallback f, [List<Widget> mais = const []]) =>
+        BotaoArte(key: const Key('loja_botao'), arte: 'botao', aoTocar: _ocupado ? null : f, child: Row(mainAxisSize: MainAxisSize.min, children: [Text(t, style: barlow(56 * u, forte: true)), ...mais]));
+    Widget noite(String t, VoidCallback? f, [List<Widget> mais = const []]) => BotaoResultado(
+        key: const Key('loja_botao'), u: u, alt: 109, cor: CorResultado.noite, aoTocar: _ocupado ? null : f, child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [Text(t, style: barlow(52 * u, forte: true)), ...mais])));
+    final valor = [SizedBox(width: 22 * u), _moeda(64 * u), SizedBox(width: 14 * u)];
+    if (_tem(it)) {
+      if (it['equipavel'] != true) return noite('ATIVO', null);
+      return !uso ? verde('USAR', () => _usar(it)) : avatar ? noite('EM USO', null) : noite('TIRAR', () => _usar(it, tirar: true));
+    }
+    if (st['cls'] == 'fora') return noite('FORA DE TEMPORADA', null);
+    if (_saldo < preco) return noite('FALTAM', () => _falta(preco), [...valor, Text(milhar(preco - _saldo), style: barlow(52 * u, forte: true))]);
+    return verde('COMPRAR', () => _comprar(it), [...valor, Text(milhar(preco), style: barlow(56 * u, forte: true))]);
   }
 
-  Widget _itemVitrine(Map<String, dynamic> it, int saldo) {
-    final st = (it['status'] as Map?)?.cast<String, dynamic>() ?? const {};
-    final tem = st['tem'] == true;
-    final preco = ((it['preco'] as num?) ?? 0).toInt();
-    final rar = (it['raridade'] as Map?)?.cast<String, dynamic>() ?? const {};
-    final kind = '${it['kind'] ?? ''}';
-    final Widget botao;
-    if (tem && it['equipavel'] == true) {
-      botao = it['em_uso'] == true && kind == 'avatar' ? _botaoRoxo('Em uso', null) : it['em_uso'] == true ? _botaoRoxo('Tirar', _ocupado ? null : () => _usar(null, kind)) : _botaoVerde('Usar', _ocupado ? null : () => _usar('${it['id']}', kind));
-    } else if (tem) {
-      botao = _botaoRoxo('Ativo', null);
-    } else if (st['cls'] == 'fora') {
-      botao = _botaoRoxo('Fora de temporada', null);
-    } else if (saldo < preco) {
-      botao = _botaoRoxo('Faltam ${preco - saldo}', null);
-    } else {
-      botao = _botaoOuro('Trocar', _ocupado ? null : () => _trocar(it));
-    }
-    return _caixa(
-      borda: _cor(rar['cor'], const Color(0xFF4B82D6)),
-      etiqueta: '${rar['rotulo'] ?? ''}',
-      topo: _Previa((it['previa'] as Map?)?.cast<String, dynamic>() ?? const {}),
-      nome: '${it['nome']}',
-      sub: tem ? '${st['rotulo'] ?? ''}' : '',
-      preco: tem ? null : preco,
-      botao: botao,
+  /// Quanto o combo custaria comprando um por um.
+  Widget _semDesconto(double u, Map it) => FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Text('de ', style: barlow(38 * u, cor: const Color(0xFFC3CCDA))),
+          Text(milhar((it['de'] as num?) ?? 0), key: const Key('loja_de'), style: barlow(46 * u, forte: true, cor: const Color(0xFFC3CCDA)).copyWith(decoration: TextDecoration.lineThrough, decorationColor: const Color(0xFFFF6B6B), decorationThickness: 2.4)),
+        ]),
+      );
+
+  // ---------------------------------------------------------------- estante
+  static const _passo = 269.0;
+
+  List<Widget> _prateleira(double u, Widget Function(double, double, double, double, Widget) em, List<Map<String, dynamic>> itens) => [
+        em(
+          54,
+          1474,
+          1081,
+          340,
+          ListView.builder(
+            key: const Key('loja_estante'),
+            controller: _estante,
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.symmetric(horizontal: 3 * u),
+            itemExtent: _passo * u,
+            itemCount: itens.length,
+            itemBuilder: (_, i) => Padding(padding: EdgeInsets.fromLTRB(16 * u, 13 * u, 16 * u, 9 * u), child: _cartao(u, itens[i], i)),
+          ),
+        ),
+        em(54, 1478, 1081, 240, const IgnorePointer(child: CustomPaint(painter: _Lampadas()))),
+      ];
+
+  Widget _cartao(double u, Map<String, dynamic> it, int i) {
+    final sel = i == _sel;
+    final marca = it['em_uso'] == true || _tem(it);
+    return Semantics(
+      button: true,
+      selected: sel,
+      child: GestureDetector(
+        key: Key('loja_item_${it['id']}'),
+        onTap: () => _escolher(i, u: u),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20 * u),
+            border: Border.all(color: sel ? const Color(0xFFFFDF8E) : const Color(0xFF45678F), width: (sel ? 5 : 4) * u),
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: sel ? const [Color(0xFF3A2560), Color(0xFF4B2E78), Color(0xFF2B1A4E)] : const [Color(0xFF12233E), Color(0xFF1A3150), Color(0xFF16263F)]),
+            boxShadow: [if (sel) BoxShadow(color: const Color(0x99FFCE6A), blurRadius: 22 * u)],
+          ),
+          child: Column(children: [
+            Expanded(child: Padding(padding: EdgeInsets.fromLTRB(6 * u, 14 * u, 6 * u, 0), child: ItemPalco(item: it, personagem: _d?['personagem'] as Map?))),
+            Container(
+              height: 96 * u,
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(horizontal: 10 * u),
+              decoration: BoxDecoration(color: const Color(0x59060C18), borderRadius: BorderRadius.vertical(bottom: Radius.circular(16 * u))),
+              child: Column(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                SizedBox(height: 46 * u, child: Center(child: _curto(it).length > 15 ? Text(_curto(it), textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: barlow(25 * u, forte: true).copyWith(height: .9)) : FittedBox(fit: BoxFit.scaleDown, child: Text(_curto(it), style: barlow(34 * u, forte: true))))),
+                SizedBox(
+                  height: 42 * u,
+                  child: marca
+                      ? Icon(Icons.verified_rounded, size: 42 * u, color: const Color(0xFF4CD964), semanticLabel: it['em_uso'] == true ? 'Em uso' : 'Já é seu')
+                      : FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [_moeda(38 * u), SizedBox(width: 8 * u), Text(milhar((it['preco'] as num?) ?? 0), style: barlow(38 * u, forte: true, cor: const Color(0xFFFFDF9A)))]),
+                        ),
+                ),
+              ]),
+            ),
+          ]),
+        ),
+      ),
     );
   }
 
-  // ---------------------------------------------------------------- Extrato
-  List<Widget> _extrato(Map<String, dynamic> d) {
-    final t = (d['totais'] as Map?)?.cast<String, dynamic>() ?? const {};
-    final benef = ((d['beneficios'] as List?) ?? const []).cast<Map>();
-    final hist = ((d['historico'] as List?) ?? const []).cast<Map>();
-    Widget total(String rotulo, Object? v, Color cor) => Expanded(
-          child: _cartao(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(rotulo, style: const TextStyle(fontSize: 13, color: _lila)),
-                const SizedBox(height: 2),
-                Text('${v is num ? _milhar(v) : '0'} TC', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: cor)),
-              ],
+  /// O nome do cartão, sem o tipo na frente ("Fundo Vulcão" vira "Vulcão").
+  static String _curto(Map it) {
+    final n = '${it['nome']}', c = nomeDoItem(it).length;
+    return n.substring(n.length - min(c, n.length));
+  }
+
+  // ---------------------------------------------------------------- passe e balcão
+  Widget _faixaPasse(double u) {
+    final p = (_d?['passe'] as Map?) ?? const {}, premium = p['premium'] == true, preco = p['preco'];
+    return Pressionavel(
+      key: const Key('loja_passe'),
+      aoTocar: () => _abrir(PasseTela(api: widget.api)),
+      child: Semantics(
+        button: true,
+        label: 'Ticker Pass Premium',
+        child: Stack(children: [
+          Positioned.fill(child: _arte('passe')),
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20 * u),
+              child: AnimatedBuilder(animation: _vivo, builder: (_, __) => CustomPaint(painter: _Reflexo((_vivo.value * 60 / 4.5) % 1))),
             ),
           ),
+          Positioned(
+            left: 858 * u,
+            top: 28 * u,
+            width: 170 * u,
+            height: 60 * u,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: premium || preco is! num
+                  ? Text(premium ? 'ATIVO' : 'VER', style: barlow(48 * u, forte: true))
+                  : Row(mainAxisSize: MainAxisSize.min, children: [_moeda(48 * u), SizedBox(width: 10 * u), Text(milhar(preco), style: barlow(48 * u, forte: true).copyWith(shadows: [Shadow(color: const Color(0x99000000), offset: Offset(0, 2 * u), blurRadius: 4 * u)]))]),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+
+  List<Widget> _balcao(double u, Widget Function(double, double, double, double, Widget) em) {
+    final pacotes = ((_d?['pacotes'] as List?) ?? const []).whereType<Map>().toList();
+    const artes = [('moedas', 366.0, 2050.0, 184.0, 134.0), ('saco', 640.0, 2028.0, 184.0, 170.0), ('cofre', 896.0, 2030.0, 220.0, 170.0)];
+    const botoes = [345.0, 619.0, 893.0];
+    Widget pula(Widget f) => TweenAnimationBuilder<double>(
+          key: ValueKey('chama$_chama'),
+          tween: Tween(begin: _chama == 0 ? 1 : 0, end: 1),
+          duration: const Duration(milliseconds: 700),
+          builder: (_, v, filho) => Transform.translate(offset: Offset(0, -26 * u * sin(v * pi * 2).abs() * (1 - v)), child: filho),
+          child: f,
         );
     return [
-      Row(children: [total('Total recebido', t['recebido'], _verde), const SizedBox(width: 10), total('Total usado', t['usado'], Colors.white)]),
-      if (benef.isNotEmpty) ...[
-        const SizedBox(height: 16),
-        _secao('Benefícios ativos', Icons.verified_rounded, _verde),
-        const SizedBox(height: 8),
-        for (final b in benef) ...[
-          _linha(titulo: '${b['nome']}', detalhe: '${b['validade']}'),
-          const SizedBox(height: 6),
-        ],
-      ],
-      const SizedBox(height: 16),
-      _secao('Histórico', Icons.history_rounded, const Color(0xFF9CBFFF)),
-      const SizedBox(height: 8),
-      if (hist.isEmpty)
-        _cartao(child: const Text('Nenhuma movimentação ainda. Conclua uma lição na Jornada para ganhar suas primeiras moedas.', style: TextStyle(color: _lila)))
-      else
-        for (final h in hist) ...[
-          _linha(
-            titulo: nomeCofre(h['descricao']), // lançamentos antigos ainda dizem "Baú"
-            detalhe: '${h['quando']}${h['pendente'] == true ? ' · ${h['estado']}' : ''} · saldo ${h['saldo_apos']} TC',
-            valor: '${((h['delta'] as num?) ?? 0) > 0 ? '+' : ''}${h['delta']} TC',
-            cor: ((h['delta'] as num?) ?? 0) >= 0 ? _verde : const Color(0xFFFF8FA3),
+      em(
+        52,
+        2024,
+        264,
+        400,
+        TvAnuncio(
+          key: const Key('loja_anuncio'),
+          u: u,
+          api: widget.api,
+          dados: _d?['anuncio'],
+          aoGanhar: (n) {
+            Som.tocar('moeda');
+            aviso(context, 'Você ganhou $n TC!');
+            saldoMudou.value++;
+          },
+        ),
+      ),
+      // os pacotes em dinheiro ainda não estão à venda: só a vitrine, sem compra
+      for (final (i, p) in pacotes.take(3).indexed) ...[
+        em(artes[i].$2, artes[i].$3, artes[i].$4, artes[i].$5, pula(Image.asset('assets/loja/${artes[i].$1}.webp', alignment: Alignment.bottomCenter, filterQuality: FilterQuality.medium))),
+        em(botoes[i], 2196, 226, 60, LetraRelevo(milhar((p['tc'] as num?) ?? 0), tam: 50, u: u, cores: letraBalcao, contorno: const Color(0xFF1C2433), grossura: .2)),
+        em(
+          botoes[i],
+          2267,
+          226,
+          82,
+          ColorFiltered(
+            colorFilter: const ColorFilter.matrix([.30, .45, .1, 0, 8, .24, .52, .1, 0, 14, .22, .45, .22, 0, 28, 0, 0, 0, 1, 0]),
+            child: BotaoArte(key: Key('loja_pacote_$i'), arte: 'botao_p', aoTocar: () => aviso(context, 'Os pacotes de TC chegam em breve.'), child: Text('R\$ ${p['reais']}', style: barlow(48 * u, forte: true))),
           ),
-          const SizedBox(height: 6),
-        ],
+        ),
+        em(botoes[i], 2350, 226, 48, FittedBox(fit: BoxFit.scaleDown, child: Text('em breve', style: barlow(34 * u, cor: const Color(0xFFC9BDB2))))),
+      ],
     ];
   }
-
-  // ---------------------------------------------------------------- peças
-  Widget _secao(String t, IconData ic, Color cor, {String? pill}) => Row(
-        children: [
-          Icon(ic, color: cor, size: 24),
-          const SizedBox(width: 6),
-          Expanded(child: Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Colors.white))),
-          if (pill != null)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), color: const Color(0x2218DB7C), border: Border.all(color: const Color(0x992EE59D))),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                const Icon(Icons.schedule, size: 14, color: _verde),
-                const SizedBox(width: 4),
-                Text(pill, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white)),
-              ]),
-            ),
-        ],
-      );
-
-  /// Cartões da vitrine entram um depois do outro (sobem e aparecem).
-  Widget _entrada(int i, Widget filho) => TweenAnimationBuilder<double>(
-        key: ValueKey('ent-$_aba-$i'),
-        tween: Tween(begin: 0, end: 1),
-        duration: Duration(milliseconds: 350 + 70 * min(i, 8)),
-        curve: Curves.easeOutCubic,
-        builder: (ctx, v, f) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, 24 * (1 - v)), child: f)),
-        child: filho,
-      );
-
-  Widget _grade(List<Widget> filhos) => LayoutBuilder(
-        builder: (ctx, c) {
-          final n = c.maxWidth >= 560 ? 3 : 2;
-          const gap = 10.0;
-          final w = (c.maxWidth - gap * (n - 1)) / n;
-          return Wrap(spacing: gap, runSpacing: gap, children: [for (final f in filhos) SizedBox(width: w, child: f)]);
-        },
-      );
-
-  Widget _caixa({required Widget topo, required String nome, String sub = '', int? preco, required Widget botao, Color borda = const Color(0xFF4B82D6), String etiqueta = ''}) => Container(
-        padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: borda.withValues(alpha: 0.85), width: 2),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1A4078), Color(0xFF0C2346)]),
-          boxShadow: [BoxShadow(color: borda.withValues(alpha: 0.3), blurRadius: 10)],
-        ),
-        child: Column(
-          children: [
-            if (etiqueta.isNotEmpty)
-              Align(
-                alignment: Alignment.topRight,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), color: borda.withValues(alpha: 0.22), border: Border.all(color: borda)),
-                  child: Text(etiqueta, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: borda)),
-                ),
-              ),
-            SizedBox(height: 74, child: Center(child: topo)),
-            const SizedBox(height: 6),
-            Text(nome, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Colors.white, height: 1.15)),
-            if (sub.isNotEmpty) Text(sub, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: _lila)),
-            if (preco != null)
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Image.asset('assets/moedas/tc.webp', height: 18),
-                const SizedBox(width: 4),
-                Text(_milhar(preco), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: _ouro)),
-              ]),
-            const SizedBox(height: 8),
-            botao,
-          ],
-        ),
-      );
-
-  Widget _botaoOuro(String t, VoidCallback? f) => _botao(t, f, const [Color(0xFFF2B84B), Color(0xFFD98E1F)], const Color(0xFF7A4D0B), const Color(0xFF2A1A00));
-  Widget _botaoVerde(String t, VoidCallback? f) => _botao(t, f, const [Color(0xFF5BF5A0), Color(0xFF18DB7C)], const Color(0xFF0F8F51), const Color(0xFF06361F));
-  Widget _botaoRoxo(String t, VoidCallback? f) => _botao(t, f, const [Color(0x22FFFFFF), Color(0x11FFFFFF)], const Color(0x88080628), Colors.white);
-
-  Widget _botao(String t, VoidCallback? f, List<Color> cores, Color sombra, Color texto) => Opacity(
-        opacity: f == null && cores.first != const Color(0x22FFFFFF) ? 0.6 : 1,
-        child: GestureDetector(
-          onTap: f,
-          child: Container(
-            height: 44,
-            width: double.infinity,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: cores),
-              border: Border.all(color: cores.first == const Color(0x22FFFFFF) ? const Color(0x80B3CFFF) : const Color(0xD9FFD66B), width: 1.5),
-              boxShadow: [BoxShadow(color: sombra, offset: const Offset(0, 4))],
-            ),
-            child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: f == null && texto == Colors.white ? _lila : texto)),
-          ),
-        ),
-      );
-
-  Widget _linha({required String titulo, required String detalhe, String? valor, Color cor = Colors.white}) => _cartao(
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(titulo, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: Colors.white)),
-                  Text(detalhe, style: const TextStyle(fontSize: 12, color: _lila)),
-                ],
-              ),
-            ),
-            if (valor != null) Text(valor, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: cor)),
-          ],
-        ),
-      );
-
-  Widget _cartao({required Widget child}) => Entrada(ordem: 0, child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0x665C9AFF), width: 1.5),
-          color: const Color(0xFF143362),
-        ),
-        child: child,
-      ));
 }
 
-/// Miniatura do item (o que o servidor manda em `previa`): emoji, anel de moldura, tema, fundo, efeito ou texto.
-class PreviaItem extends StatelessWidget {
-  const PreviaItem(this.p, {super.key, this.tamanho = 72});
-  final Map<String, dynamic> p;
-  final double? tamanho; // nulo = enche o espaço que tiver
-
-  /// O mesmo desenho da Loja, no tamanho pedido (a animação de prêmio mostra o próprio item, grande).
-  @override
-  Widget build(BuildContext context) => p['tipo'] == 'avatar' && p['campo'] != 'cenario'
-      ? PersonagemFigura(cfg: {...personagemPadrao, '${p['campo']}': '${p['peca']}'}, tamanho: tamanho ?? 72)
-      : SizedBox.square(dimension: tamanho, child: FittedBox(child: _Previa(p)));
-}
-
-class _Previa extends StatelessWidget {
-  const _Previa(this.p);
-  final Map<String, dynamic> p;
+/// A luz das quatro lâmpadas da estante, por cima dos cartões.
+class _Lampadas extends CustomPainter {
+  const _Lampadas();
 
   @override
-  Widget build(BuildContext context) {
-    final cor = _cor(p['cor']);
-    switch (p['tipo']) {
-      case 'avatar':
-        if (p['campo'] == 'cenario') return ClipRRect(borderRadius: BorderRadius.circular(12), child: SizedBox(width: 104, height: 62, child: MiniCenario('${p['peca']}')));
-        return PersonagemFigura(cfg: {...personagemPadrao, '${p['campo']}': '${p['peca']}'}, tamanho: 72);
-      case 'emoji':
-        return Container(
-          width: 62,
-          height: 62,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: cor.withValues(alpha: 0.18), border: Border.all(color: cor, width: 2)),
-          child: Text('${p['valor'] ?? '⭐'}', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 32)),
-        );
-      case 'anel':
-        final cores = ((p['cores'] as List?) ?? const []).map(_cor).toList();
-        return Container(
-          width: 64,
-          height: 64,
-          padding: const EdgeInsets.all(5),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: cores.length < 2 ? cor : null,
-            gradient: cores.length >= 2 ? SweepGradient(colors: [...cores, cores.first]) : null,
-            boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.6), blurRadius: 10)],
-          ),
-          child: ClipOval(child: Image.asset('assets/mascote.webp', fit: BoxFit.cover)),
-        );
-      case 'tema':
-        final pl = (p['paleta'] as Map?) ?? const {};
-        return Container(
-          width: 92,
-          height: 62,
-          padding: const EdgeInsets.all(6),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: _cor(pl['fundo'], const Color(0xFF0A192E)), border: Border.all(color: _cor(pl['borda'], cor), width: 2)),
-          child: Column(
-            children: [
-              Container(height: 14, decoration: BoxDecoration(borderRadius: BorderRadius.circular(5), color: _cor(pl['cartao'], cor))),
-              const SizedBox(height: 5),
-              Row(children: [
-                Expanded(child: Container(height: 16, decoration: BoxDecoration(borderRadius: BorderRadius.circular(5), color: _cor(pl['elevado'], cor)))),
-                const SizedBox(width: 5),
-                Container(width: 24, height: 16, decoration: BoxDecoration(borderRadius: BorderRadius.circular(5), color: _cor(pl['destaque'], cor))),
-              ]),
-            ],
-          ),
-        );
-      case 'velas':
-        Color c(dynamic x) => VisualBatalha.de({'velas': {'alta': x, 'baixa': x}}).alta ?? cor;
-        final a = c(p['alta']), b = c(p['baixa']);
-        return Row(mainAxisSize: MainAxisSize.min, key: const Key('previa_velas'), children: [
-          for (final (k, h) in [(a, 34.0), (b, 22.0), (a, 40.0), (b, 28.0)])
-            Container(width: 10, height: h, margin: const EdgeInsets.symmetric(horizontal: 3), decoration: BoxDecoration(color: k, borderRadius: BorderRadius.circular(2))),
-        ]);
-      case 'fundo':
-        return Container(
-          width: 92,
-          height: 62,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: cor, width: 2),
-            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [_cor(p['de']), _cor(p['para'])]),
-            image: p['img'] is String ? DecorationImage(image: AssetImage('assets/batalha/${p['img']}.webp'), fit: BoxFit.cover) : null,
-          ),
-        );
-      case 'efeito':
-        final cores = ((p['cores'] as List?) ?? const []).map(_cor).toList();
-        final cs = cores.isEmpty ? [cor] : cores;
-        return SizedBox(
-          width: 80,
-          height: 62,
-          child: Stack(
-            children: [
-              for (var i = 0; i < 7; i++)
-                Positioned(
-                  left: (i * 23 % 64).toDouble(),
-                  top: (i * 17 % 46).toDouble(),
-                  child: Icon(i.isEven ? Icons.auto_awesome : Icons.circle, size: i.isEven ? 18 : 10, color: cs[i % cs.length]),
-                ),
-            ],
-          ),
-        );
-      default:
-        return Text('${p['valor'] ?? '★'}', style: TextStyle(fontFamily: 'Baloo2', fontSize: 34, fontWeight: FontWeight.w900, color: cor));
+  void paint(Canvas c, Size z) {
+    final u = z.width / 1081;
+    for (final x in const [136.0, 406.0, 675.0, 946.0]) {
+      final p = Path()
+        ..moveTo((x - 24) * u, 0)
+        ..lineTo((x + 24) * u, 0)
+        ..lineTo((x + 92) * u, z.height)
+        ..lineTo((x - 92) * u, z.height)
+        ..close();
+      c.drawPath(p, Paint()
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 5 * u)
+        ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x66FFE3A6), Color(0x1FFFE3A6), Color(0x00FFE3A6)], stops: [0, .55, 1]).createShader(Offset.zero & z));
     }
   }
+
+  @override
+  bool shouldRepaint(_Lampadas o) => false;
+}
+
+/// O brilho que passa pela faixa do Passe de tempos em tempos.
+class _Reflexo extends CustomPainter {
+  const _Reflexo(this.t);
+  final double t;
+
+  @override
+  void paint(Canvas c, Size z) {
+    if (t > .35) return;
+    final x = z.width * (t / .35 * 1.3 - .15), l = z.height * .5;
+    final p = Path()
+      ..moveTo(x, 0)
+      ..lineTo(x + l, 0)
+      ..lineTo(x + l - z.height * .5, z.height)
+      ..lineTo(x - z.height * .5, z.height)
+      ..close();
+    c.drawPath(p, Paint()
+      ..color = const Color(0x40FFFFFF)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, z.height * .12));
+  }
+
+  @override
+  bool shouldRepaint(_Reflexo o) => o.t != t;
 }

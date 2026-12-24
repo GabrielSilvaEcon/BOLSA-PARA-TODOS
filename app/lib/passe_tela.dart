@@ -7,7 +7,7 @@ import 'api.dart';
 import 'cofres.dart' show coresCofre;
 import 'confete.dart';
 import 'efeitos_home.dart' show Brilhos, Efeitos, PassaLuz, RaiosLuz;
-import 'loja.dart' show PreviaItem;
+import 'previa_item.dart';
 import 'mesa_pecas.dart' show Confere;
 import 'navegacao.dart' show abrirAba, saldoMudou;
 import 'passe_pecas.dart';
@@ -15,6 +15,7 @@ import 'pecas_ouro.dart' show BotaoOuro, barlow, cinzaLetra, janelaOuro, largura
 import 'perfil.dart' show imagemAvatar;
 import 'perfil_pecas.dart' show TextoOuro, rubik;
 import 'personagem/aro_vip.dart';
+import 'personagem/cenario.dart' show MiniCenario;
 import 'revelacao.dart' show Premio, revelarPremios;
 import 'som.dart';
 
@@ -484,7 +485,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
           height: alt * u,
           child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
             if (x['raridade'] == 'lendario') Positioned.fill(left: -50 * u, right: -50 * u, top: -20 * u, bottom: -20 * u, child: _efeito(RaiosLuz(_luz))),
-            Positioned.fill(child: Image.asset(_arte(x), fit: BoxFit.contain, excludeFromSemantics: true)),
+            Positioned.fill(child: x['tipo'] == 'avatar' && x['previa'] is Map ? Padding(padding: EdgeInsets.only(top: 22 * u, bottom: 12 * u), child: _Sombra(x, revelada: x['pego'] == true)) : Image.asset(_arte(x), fit: BoxFit.contain, excludeFromSemantics: true)),
             if (_escrito(x) != null) Positioned(bottom: -4 * u, child: LetraPasse(_escrito(x)!, tam: 46 * u, ouro: x['tipo'] == 'avatar', contorno: const Color(0xFF45240C))),
             Positioned.fill(child: _efeito(Brilhos(_luz, quantos: 6, tam: 20 * u, voltas: 4))),
           ]),
@@ -645,9 +646,30 @@ class _Sombra extends StatelessWidget {
   // quase tudo vira a cor da sombra; sobra um fio do desenho, para os óculos e as cores não sumirem dentro do rosto
   static const _escura = ColorFilter.matrix([.13, 0, 0, 0, 7, 0, .13, 0, 0, 11, 0, 0, .13, 0, 26, 0, 0, 0, 1, 0]);
 
+  // o cenário não tem recorte: aparece a própria paisagem de noite, sem ninguém na frente
+  static const _penumbra = ColorFilter.matrix([.44, 0, 0, 0, 6, 0, .44, 0, 0, 10, 0, 0, .52, 0, 22, 0, 0, 0, 1, 0]);
+
+  Widget _cenario(BoxConstraints c, Color cor) {
+    final larg = math.min(c.maxWidth, c.maxHeight * 1.45), raio = BorderRadius.circular(larg * .07);
+    final fig = MiniCenario('${(p['previa'] as Map)['peca']}', rosto: const SizedBox.shrink());
+    return RepaintBoundary(
+      child: Center(
+        child: Container(
+          key: const Key('passe_cenario'),
+          width: larg,
+          height: larg * .6,
+          foregroundDecoration: BoxDecoration(borderRadius: raio, border: Border.all(color: Color.lerp(cor, Colors.white, .35)!, width: larg * .018)),
+          decoration: BoxDecoration(borderRadius: raio, boxShadow: [BoxShadow(color: cor, blurRadius: larg * .16)]),
+          child: ClipRRect(borderRadius: raio, child: revelada ? fig : ColorFiltered(colorFilter: _penumbra, child: fig)),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (_, c) {
         final lado = c.biggest.shortestSide, cor = coresCofre[p['raridade']] ?? const Color(0xFF7FB6F5);
+        if ((p['previa'] as Map)['campo'] == 'cenario') return _cenario(c, cor);
         final fig = PreviaItem((p['previa'] as Map).cast<String, dynamic>(), tamanho: lado * .92);
         return RepaintBoundary(
           child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [

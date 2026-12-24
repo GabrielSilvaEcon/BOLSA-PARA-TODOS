@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'animacoes.dart' show Pressionavel;
 import 'api.dart';
 import 'comprar_tela.dart' show confirmarCompra;
-import 'loja.dart' show PreviaItem;
+import 'previa_item.dart';
 import 'navegacao.dart' show abrirAba, saldoMudou;
 import 'perfil_pecas.dart';
 import 'personagem/aro_vip.dart';

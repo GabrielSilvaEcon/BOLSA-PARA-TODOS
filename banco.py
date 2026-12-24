@@ -606,6 +606,23 @@ def _inserir(tabela: str, linha: dict) -> None:
         raise ErroBanco(e.__class__.__name__) from e
 
 
+def _inserir_todas(tabela: str, linhas: list[dict]) -> None:
+    """Várias linhas com as mesmas colunas, de uma vez: entram todas ou nenhuma."""
+    cols = list(linhas[0])
+    _conferir(tabela, cols)
+    if backend() == "supabase":
+        _rest("POST", tabela, corpo=linhas, prefer="return=minimal")
+        return
+    try:
+        with _con() as con:
+            con.executemany(f"insert into {tabela} ({', '.join(cols)}) values ({', '.join('?' * len(cols))})",  # seg-ok: tabela/colunas validadas por _conferir; valores por ?
+                            [[x[c] for c in cols] for x in linhas])
+    except sqlite3.IntegrityError as e:
+        if "UNIQUE" in str(e).upper() or "PRIMARY" in str(e).upper():
+            raise Duplicado("registro já existe") from e
+        raise ErroBanco(e.__class__.__name__) from e
+
+
 def _atualizar(tabela: str, filtros: dict, campos: dict) -> None:
     _conferir(tabela, campos.keys())
     if not filtros:

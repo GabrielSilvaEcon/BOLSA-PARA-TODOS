@@ -5,11 +5,9 @@ import 'package:flutter/material.dart';
 
 import 'cena_arte.dart' show LetraRelevo;
 import 'efeitos_home.dart' show Efeitos;
-import 'loja.dart' show PreviaItem;
+import 'item_palco.dart';
 import 'pecas_ouro.dart' show FecharOuro, barlow;
 import 'perfil_figuras.dart' show milhar;
-import 'personagem/cenario.dart' show MiniCenario;
-import 'personagem/personagem.dart';
 import 'resultado_paineis.dart' show BotaoResultado, CorResultado;
 
 /// Pergunta antes de comprar [it] (da Loja ou da Minha Coleção). true = a pessoa confirmou.
@@ -37,29 +35,13 @@ class ComprarTela extends StatefulWidget {
 class _ComprarTelaState extends State<ComprarTela> with TickerProviderStateMixin {
   static const _pasta = 'assets/comprar/';
 
-  /// Os fundos que têm maquete própria para pôr em cima do pedestal.
-  static const _miniaturas = {'fbat_cidade': 'cidade', 'fbat_espaco': 'espaco', 'fbat_wallstreet': 'wallstreet'};
   late final _vivo = AnimationController(vsync: this, duration: const Duration(seconds: 60));
   late final _entra = AnimationController(vsync: this, duration: const Duration(milliseconds: 620));
   bool _comecou = false;
 
   Map<String, dynamic> get _previa => (widget.item['previa'] as Map?)?.cast<String, dynamic>() ?? const {};
   Map get _raridade => (widget.item['raridade'] as Map?) ?? const {};
-  String get _kind => '${widget.item['kind']}';
   bool get _vulcao => _previa['img'] == 'fbat_vulcao';
-
-  /// O nome sem o tipo na frente: a linha de baixo da placa já diz o que é.
-  String get _nome {
-    final n = '${widget.item['nome']}', tipo = switch (_kind) { 'fundo_batalha' => 'Fundo ', 'velas' => 'Candles ', _ => '' };
-    return (tipo.isNotEmpty && n.startsWith(tipo) ? n.substring(tipo.length) : n).toUpperCase();
-  }
-
-  String get _tipo => switch (_kind) {
-        'fundo_batalha' => 'Fundo de batalha',
-        'velas' => 'Cor do gráfico na batalha',
-        'avatar' => _previa['campo'] == 'cenario' ? 'Cenário do perfil' : 'Peça do avatar',
-        _ => '${widget.item['desc'] ?? ''}',
-      };
 
   @override
   void didChangeDependencies() {
@@ -145,7 +127,7 @@ class _ComprarTelaState extends State<ComprarTela> with TickerProviderStateMixin
     return [
       em(98, 233, 1253, 2214, Semantics(label: 'Confirmar compra', header: true, child: _arte('janela'))),
       // o palco: facho de luz, pedestal e o item
-      em(130, 475, 1189, 850, AnimatedBuilder(animation: _vivo, builder: (_, __) => CustomPaint(painter: _Facho(u, _vivo.value * 60, _vulcao ? const Color(0xFFFF9A3C) : const Color(0xFFFFD98A), atras: true)))),
+      em(130, 475, 1189, 850, AnimatedBuilder(animation: _vivo, builder: (_, __) => CustomPaint(painter: FachoPalco(u, _vivo.value * 60, _vulcao ? const Color(0xFFFF9A3C) : const Color(0xFFFFD98A), atras: true)))),
       em(195, 1035, 1059, 498, _arte('pedestal')),
       em(444, 1105, 560, 110, const FittedBox(fit: BoxFit.fill, child: SizedBox.square(dimension: 100, child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(colors: [Color(0xCC04070E), Color(0x9904070E), Color(0x0004070E)], stops: [0, .5, 1])))))),
       Positioned(
@@ -159,13 +141,13 @@ class _ComprarTelaState extends State<ComprarTela> with TickerProviderStateMixin
             final k = ((_entra.value - .25) / .75).clamp(0.0, 1.0);
             return Opacity(opacity: (k * 2).clamp(0.0, 1.0), child: Transform.scale(scale: .7 + .3 * Curves.easeOutBack.transform(k), alignment: const Alignment(0, .7), child: filho));
           },
-          child: Stack(clipBehavior: Clip.none, children: [_item(u, em)]),
+          child: Stack(clipBehavior: Clip.none, children: [em(265, 483, 919, 850, ItemPalco(item: widget.item, personagem: widget.personagem))]),
         ),
       ),
-      em(130, 475, 1189, 850, IgnorePointer(child: AnimatedBuilder(animation: _vivo, builder: (_, __) => CustomPaint(painter: _Facho(u, _vivo.value * 60, _vulcao ? const Color(0xFFFF9A3C) : const Color(0xFFFFD98A), atras: false))))),
+      em(130, 475, 1189, 850, IgnorePointer(child: AnimatedBuilder(animation: _vivo, builder: (_, __) => CustomPaint(painter: FachoPalco(u, _vivo.value * 60, _vulcao ? const Color(0xFFFF9A3C) : const Color(0xFFFFD98A), atras: false))))),
       // a placa
       em(410, 1325, 629, 246, _arte('placa')),
-      em(470, 1345, 509, 92, LetraRelevo(_nome, tam: 74, u: u)),
+      em(470, 1345, 509, 92, LetraRelevo(nomeDoItem(widget.item), tam: 74, u: u)),
       if (rotulo.isNotEmpty) ...[
         em(505, 1463, 439, 4, DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [corR.withValues(alpha: 0), corR, corR, corR.withValues(alpha: 0)])))),
         em(
@@ -183,7 +165,7 @@ class _ComprarTelaState extends State<ComprarTela> with TickerProviderStateMixin
           ),
         ),
       ],
-      em(460, rotulo.isEmpty ? 1450 : 1497, 529, 50, cabe(Text(_tipo, style: barlow(42 * u, cor: const Color(0xFFA9B4C6))))),
+      em(460, rotulo.isEmpty ? 1450 : 1497, 529, 50, cabe(Text(tipoDoItem(widget.item), style: barlow(42 * u, cor: const Color(0xFFA9B4C6))))),
       // as contas
       linha(1679, 'Preço', preco),
       fio(1740),
@@ -216,106 +198,4 @@ class _ComprarTelaState extends State<ComprarTela> with TickerProviderStateMixin
       em(1270, 199, 121, 121, FecharOuro(key: const Key('comprar_fechar'), u: u, tam: 121)),
     ];
   }
-
-  /// O item em cima do pedestal: a miniatura própria, quando existe; senão o avatar com a peça, um quadro com a arte ou a prévia da Loja.
-  Widget _item(double u, Widget Function(double, double, double, double, Widget) em) {
-    final p = _previa;
-    if (_vulcao) return em(290, 483, 869, 850, _arte('vulcao'));
-    if (p['img'] == 'fbat_arena') return em(265, 712, 919, 606, FittedBox(alignment: Alignment.bottomCenter, child: Image.asset('${_pasta}arena.webp', filterQuality: FilterQuality.medium)));
-    if (_miniaturas[p['img']] case final n?) {
-      return em(359, 520, 731, 694, FittedBox(alignment: Alignment.bottomCenter, child: Image.asset('$_pasta$n.webp', filterQuality: FilterQuality.medium)));
-    }
-    final cfg = personagemDe(widget.personagem);
-    if (p['tipo'] == 'avatar' && p['campo'] == 'cenario') return _quadro(u, em, FittedBox(fit: BoxFit.cover, child: SizedBox(width: 208, height: 124, child: MiniCenario('${p['peca']}', cfg: cfg))));
-    if (p['img'] is String) return _quadro(u, em, Image.asset('assets/batalha/${p['img']}.webp', fit: BoxFit.cover, filterQuality: FilterQuality.medium));
-    if (p['tipo'] == 'velas') return _quadro(u, em, CustomPaint(painter: _Candles(corDoServidor(p['alta']), corDoServidor(p['baixa']))));
-    if (p['tipo'] == 'avatar') return em(352, 496, 745, 745, PersonagemFigura(cfg: {...cfg, '${p['campo']}': '${p['peca']}'}, tamanho: 745 * u));
-    return em(464, 670, 520, 490, FittedBox(alignment: Alignment.bottomCenter, child: PreviaItem(p, tamanho: null)));
-  }
-
-  /// Um quadro de moldura dourada, em pé no pedestal.
-  Widget _quadro(double u, Widget Function(double, double, double, double, Widget) em, Widget arte) => em(
-        334,
-        670,
-        781,
-        490,
-        DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(30 * u),
-            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF3D58C), Color(0xFFC79A4B), Color(0xFF8D6B3A)]),
-            boxShadow: [BoxShadow(color: const Color(0xB3000000), offset: Offset(0, 14 * u), blurRadius: 24 * u)],
-          ),
-          child: Padding(padding: EdgeInsets.all(13 * u), child: ClipRRect(borderRadius: BorderRadius.circular(19 * u), child: SizedBox.expand(child: arte))),
-        ),
-      );
-}
-
-/// Um pedaço de gráfico com as cores que estão à venda.
-class _Candles extends CustomPainter {
-  const _Candles(this.alta, this.baixa);
-  final Color alta, baixa;
-
-  @override
-  void paint(Canvas c, Size z) {
-    c.drawRect(Offset.zero & z, Paint()..color = const Color(0xFF0B1526));
-    final grade = Paint()
-      ..color = const Color(0x1F8FB4E8)
-      ..strokeWidth = z.height / 300;
-    for (var i = 1; i < 5; i++) {
-      c.drawLine(Offset(0, z.height * i / 5), Offset(z.width, z.height * i / 5), grade);
-    }
-    // abertura e fechamento de cada um, em partes da altura (0 = embaixo)
-    const v = [(.18, .34), (.34, .27), (.27, .47), (.47, .40), (.40, .62), (.62, .50), (.50, .57), (.57, .80), (.80, .72)];
-    final passo = z.width / (v.length + .6), larg = passo * .56;
-    for (final (i, (a, f)) in v.indexed) {
-      final x = passo * (i + .8), p = Paint()..color = f >= a ? alta : baixa, cima = z.height * (1 - max(a, f)), base = z.height * (1 - min(a, f));
-      c.drawRect(Rect.fromLTRB(x - larg * .07, cima - z.height * .06, x + larg * .07, base + z.height * .05), p);
-      c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(x - larg / 2, cima, x + larg / 2, base), Radius.circular(larg * .08)), p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Candles o) => o.alta != alta || o.baixa != baixa;
-}
-
-/// Cor "#RRGGBB" que vem do servidor.
-Color corDoServidor(Object? hex) => Color(0xFF000000 | (int.tryParse('${hex ?? ''}'.replaceFirst('#', ''), radix: 16) ?? 0x9FB2C8));
-
-/// A luz do palco: [atras] = o facho e o brilho; senão, as brasas que sobem na frente do item.
-class _Facho extends CustomPainter {
-  const _Facho(this.u, this.t, this.cor, {required this.atras});
-  final double u, t;
-  final Color cor;
-  final bool atras;
-
-  @override
-  void paint(Canvas c, Size z) {
-    if (atras) {
-      final facho = Path()
-        ..moveTo(411 * u, 0)
-        ..lineTo(778 * u, 0)
-        ..lineTo(960 * u, 700 * u)
-        ..lineTo(229 * u, 700 * u)
-        ..close();
-      c.save();
-      c.clipRect(Rect.fromLTRB(-100 * u, 0, z.width + 100 * u, z.height));
-      c.drawPath(facho, Paint()
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 7 * u)
-        ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [const Color(0xFFE9D29A).withValues(alpha: .34 + .04 * sin(t * 1.3)), const Color(0x22E9D29A), const Color(0x00E9D29A)], stops: const [0, .6, 1]).createShader(Rect.fromLTWH(0, 0, z.width, 700 * u)));
-      final o = Offset(594 * u, 470 * u);
-      c.drawCircle(o, 480 * u, Paint()..shader = RadialGradient(colors: [cor.withValues(alpha: .3), cor.withValues(alpha: 0)]).createShader(Rect.fromCircle(center: o, radius: 480 * u)));
-      c.restore();
-      return;
-    }
-    final r = Random(7);
-    for (var i = 0; i < 26; i++) {
-      final x = r.nextDouble(), v = .05 + r.nextDouble() * .07, f = (r.nextDouble() + t * v) % 1, tam = (2.5 + r.nextDouble() * 4.5) * u, luz = sin(f * pi);
-      final o = Offset((70 + x * 1050 + 22 * sin(t * .9 + i)) * u, (760 - f * 640) * u);
-      c.drawCircle(o, tam * 2.4, Paint()..color = cor.withValues(alpha: .22 * luz)..maskFilter = MaskFilter.blur(BlurStyle.normal, tam * 1.6));
-      c.drawCircle(o, tam, Paint()..color = Color.lerp(cor, Colors.white, .25)!.withValues(alpha: .9 * luz));
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Facho o) => o.t != t || o.u != u || o.cor != cor;
 }

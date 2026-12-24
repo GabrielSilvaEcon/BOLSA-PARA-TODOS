@@ -154,7 +154,8 @@ void main() {
     expect(find.text('LIGA ATUM'), findsWidgets);
     expect(find.text('420'), findsOneWidget);
     expect(find.text('Faltam 580 para Peixe-Espada'), findsOneWidget);
-    expect(find.text('Nível 10 · Touros'), findsOneWidget);
+    expect(find.text('Nível 10'), findsOneWidget);
+    expect(find.text('Touros'), findsOneWidget);
     expect(find.text('3 setups ativos'), findsOneWidget);
     expect(find.text('10.169'), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('home_cofres')), matching: find.text('3/4')), findsOneWidget); // o diário e os dois de prêmio

@@ -287,6 +287,22 @@ def test_loja_bau_compra_e_usa(cli):
         assert next(it for it in cli.get("/loja").json()["itens"] if it["id"] == eqp["id"])["em_uso"]
 
 
+def test_loja_vende_combo_com_um_pagamento(cli):
+    import tickercoins as TC
+    TC.creditar("id-" + EU, 3000, "teste", "Moedas de teste", "teste:combo")
+    d = cli.get("/loja").json()
+    assert d["passe"]["preco"] > 0 and d["passe"]["premium"] is False and len(d["pacotes"]) == 3
+    c = next(x for x in d["combos"] if x["id"] == "combo_magnata")
+    assert c["preco"] < c["de"] and all({"id", "nome", "kind", "previa", "tem"} <= set(i) for i in c["itens"])
+    assert cli.post("/loja/combo", json={"pid": "combo_nada", "req": "cb-0"}).status_code == 400
+    assert cli.post("/loja/combo", json={"pid": c["id"], "req": "cb-1"}).status_code == 200
+    assert cli.post("/loja/combo", json={"pid": c["id"], "req": "cb-1"}).json()["duplicada"]
+    d2 = cli.get("/loja").json()
+    assert d2["saldo"] == d["saldo"] - c["preco"]
+    assert c["id"] not in {x["id"] for x in d2["combos"]}                          # completo: sai da vitrine
+    assert {i["id"] for i in c["itens"]} <= {x["id"] for x in d2["itens"] if x["status"]["tem"]}
+
+
 def test_colecao_mostra_compra_usa_e_tira(cli):
     import tickercoins as TC
     d = cli.get("/colecao").json()

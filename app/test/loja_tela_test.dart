@@ -1,0 +1,264 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' show ImageByteFormat;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:tickerhunters/comprar_tela.dart';
+import 'package:tickerhunters/item_palco.dart';
+import 'package:tickerhunters/loja.dart';
+import 'package:tickerhunters/loja_extrato.dart';
+import 'package:tickerhunters/personagem/personagem.dart';
+import 'package:tickerhunters/som.dart';
+
+import 'cla_test.dart' show ApiFalsa;
+
+const _epico = {'rotulo': 'Épico', 'cor': '#B06BFF'}, _raro = {'rotulo': 'Raro', 'cor': '#4DA3FF'};
+Map<String, dynamic> _item(String id, String nome, String kind, int preco, Map previa, {bool tem = false, bool uso = false, Map r = _raro}) =>
+    {'id': id, 'nome': nome, 'kind': kind, 'preco': preco, 'raridade': r, 'previa': previa, 'status': {'tem': tem}, 'equipavel': true, 'em_uso': uso};
+
+const _neon = {'tipo': 'velas', 'alta': '#00E5FF', 'baixa': '#FF3DCB'}, _cartola = {'tipo': 'avatar', 'campo': 'chapeu', 'peca': 'cartola'}, _touro = {'tipo': 'avatar', 'campo': 'cenario', 'peca': 'touro'}, _vulcao = {'tipo': 'fundo', 'img': 'fbat_vulcao'};
+
+Map<String, dynamic> _loja({int saldo = 1250, bool combos = true, bool comprou = false}) => {
+      'saldo': saldo,
+      'itens': [
+        _item('fbat_cidade', 'Fundo Cidade à Noite', 'fundo_batalha', 140, const {'tipo': 'fundo', 'img': 'fbat_cidade'}, tem: true, uso: true),
+        _item('fbat_vulcao', 'Fundo Vulcão', 'fundo_batalha', 340, _vulcao, r: _epico, tem: comprou),
+        _item('velas_neon', 'Candles Neon', 'velas', 120, _neon),
+        _item('av_cor_cabelo_azul', 'Azul', 'avatar', 100, const {'tipo': 'avatar', 'campo': 'cor_cabelo', 'peca': 'azul'}),
+        _item('av_chapeu_cartola', 'Cartola', 'avatar', 250, _cartola),
+        _item('av_cenario_touro', 'Touro dourado', 'avatar', 250, _touro),
+      ],
+      if (combos)
+        'combos': [
+          {
+            'id': 'combo_touro',
+            'nome': 'Touro em Fúria',
+            'kind': 'combo',
+            'preco': 590,
+            'de': 840,
+            'raridade': {'rotulo': 'Combo -30%', 'cor': '#D98E1F'},
+            'itens': [
+              {'id': 'av_cenario_touro', 'nome': 'Touro dourado', 'kind': 'avatar', 'previa': _touro, 'tem': false},
+              {'id': 'av_chapeu_cartola', 'nome': 'Cartola', 'kind': 'avatar', 'previa': _cartola, 'tem': false},
+              {'id': 'fbat_vulcao', 'nome': 'Fundo Vulcão', 'kind': 'fundo_batalha', 'previa': _vulcao, 'tem': false},
+            ],
+          },
+        ],
+      'passe': {'premium': false, 'preco': 600},
+      'pacotes': [
+        {'tc': 100, 'reais': '4,90'},
+        {'tc': 550, 'reais': '19,90'},
+        {'tc': 1200, 'reais': '39,90'},
+      ],
+      'totais': {'recebido': 1610, 'usado': 360},
+      'compras': [],
+      'historico': [
+        {'descricao': 'Vídeo assistido', 'delta': 3, 'quando': '24/12 15:10', 'estado': 'Confirmada', 'saldo_apos': 1250},
+      ],
+    };
+
+void main() {
+  setUpAll(PecasPersonagem.carregar);
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    Som.ligado.value = false;
+  });
+
+  Future<void> abre(WidgetTester t, ApiFalsa api, {Size z = const Size(390, 780), double topo = 0}) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = z;
+    t.view.padding = FakeViewPadding(top: topo);
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: LojaTela(api: api))));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+  }
+
+  Future<void> toca(WidgetTester t, String k) async {
+    await t.tap(find.byKey(Key(k)));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 700));
+  }
+
+  String tipoNoPalco(WidgetTester t) => '${t.widget<ItemPalco>(find.descendant(of: find.byKey(const Key('loja_palco')), matching: find.byType(ItemPalco))).item['id']}';
+  Future<void> fim(WidgetTester t) async {
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 5));
+  }
+
+  testWidgets('começa nos combos e troca de categoria e de item', (t) async {
+    await abre(t, ApiFalsa({'GET /loja': (_) => _loja()}));
+    expect(find.text('1.250'), findsOneWidget);
+    expect(tipoNoPalco(t), 'combo_touro');
+    expect(find.text('3 itens · toque para ver'), findsOneWidget);
+    await toca(t, 'loja_placa');
+    expect(find.text('Cenário do perfil'), findsOneWidget);
+    expect(find.text('Chapéu do avatar'), findsOneWidget);
+    await t.tap(find.text('ENTENDI').first);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 700));
+    expect(find.text('840'), findsOneWidget);
+    await toca(t, 'loja_aba_fundo_batalha');
+    expect(tipoNoPalco(t), 'fbat_cidade');
+    expect(find.text('TIRAR'), findsOneWidget);
+    await toca(t, 'loja_depois');
+    expect(tipoNoPalco(t), 'fbat_vulcao');
+    expect(find.text('COMPRAR'), findsOneWidget);
+    await toca(t, 'loja_antes');
+    expect(tipoNoPalco(t), 'fbat_cidade');
+    await toca(t, 'loja_item_fbat_vulcao');
+    expect(tipoNoPalco(t), 'fbat_vulcao');
+    await toca(t, 'loja_aba_avatar');
+    expect(tipoNoPalco(t), 'av_chapeu_cartola'); // chapéus primeiro, cor de cabelo por último
+    await toca(t, 'loja_aba_cenario');
+    expect(tipoNoPalco(t), 'av_cenario_touro');
+    await fim(t);
+  });
+
+  testWidgets('comprar um item: confirma, cobra uma vez e o item fica no palco para usar', (t) async {
+    final api = ApiFalsa({});
+    var comprou = false;
+    api.rotas.addAll({
+      'GET /loja': (_) => _loja(saldo: comprou ? 910 : 1250, comprou: comprou),
+      'POST /loja/comprar': (c) {
+        comprou = true;
+        return {'ok': true};
+      },
+      'POST /loja/equipar': (_) => {'ok': true},
+    });
+    await abre(t, api);
+    await toca(t, 'loja_aba_fundo_batalha');
+    await toca(t, 'loja_item_fbat_vulcao');
+    await toca(t, 'loja_botao');
+    expect(find.byType(ComprarTela), findsOneWidget);
+    await toca(t, 'comprar_nao');
+    expect(comprou, isFalse);
+    await toca(t, 'loja_botao');
+    await toca(t, 'comprar_sim');
+    expect(comprou, isTrue);
+    expect(api.chamadas.where((c) => c == 'POST /loja/comprar').length, 1);
+    expect(find.text('910'), findsOneWidget);
+    expect(tipoNoPalco(t), 'fbat_vulcao');
+    expect(find.text('USAR'), findsOneWidget);
+    await toca(t, 'loja_botao');
+    expect(api.chamadas, contains('POST /loja/equipar'));
+    await fim(t);
+  });
+
+  testWidgets('comprar um combo e usar tudo de uma vez', (t) async {
+    final api = ApiFalsa({});
+    var comprou = false;
+    api.rotas.addAll({
+      'GET /loja': (_) => _loja(combos: !comprou),
+      'POST /loja/combo': (_) {
+        comprou = true;
+        return {'ok': true};
+      },
+      'POST /loja/equipar': (_) => {'ok': true},
+    });
+    await abre(t, api);
+    await toca(t, 'loja_botao');
+    await toca(t, 'comprar_sim');
+    expect(comprou, isTrue);
+    expect(find.text('USAR TUDO'), findsWidgets);
+    await t.tap(find.text('USAR TUDO').first);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 700));
+    expect(api.chamadas.where((c) => c == 'POST /loja/equipar').length, 3);
+    expect(find.byKey(const Key('loja_aba_combo')), findsNothing); // sem combo para completar, a categoria some
+    await fim(t);
+  });
+
+  testWidgets('sem saldo não compra; pacotes em dinheiro só avisam', (t) async {
+    final api = ApiFalsa({'GET /loja': (_) => _loja(saldo: 500)});
+    await abre(t, api);
+    expect(find.text('FALTAM'), findsOneWidget);
+    await toca(t, 'loja_botao');
+    expect(find.byType(ComprarTela), findsNothing);
+    expect(find.text('Faltam 90 TC para este item.'), findsOneWidget);
+    await t.pump(const Duration(seconds: 5));
+    await t.pump(const Duration(seconds: 1)); // o aviso sai de cima do balcão
+    await toca(t, 'loja_pacote_0');
+    expect(find.text('Os pacotes de TC chegam em breve.'), findsWidgets);
+    expect(api.chamadas.where((c) => c.startsWith('POST')), isEmpty);
+    await fim(t);
+  });
+
+  testWidgets('extrato mostra os movimentos', (t) async {
+    await abre(t, ApiFalsa({'GET /loja': (_) => _loja()}));
+    await toca(t, 'loja_extrato');
+    expect(find.byType(LojaExtratoTela), findsOneWidget);
+    expect(find.text('Vídeo assistido'), findsOneWidget);
+    await toca(t, 'extrato_fechar');
+    expect(find.byType(LojaExtratoTela), findsNothing);
+    await fim(t);
+  });
+
+  testWidgets('servidor antigo (sem combos) e qualquer tamanho de tela', (t) async {
+    for (final (z, topo) in const [(Size(320, 520), 0.0), (Size(390, 760), 47.0), (Size(360, 820), 30.0), (Size(800, 1180), 24.0), (Size(845, 330), 0.0)]) {
+      for (final d in [_loja(), _loja(combos: false), <String, dynamic>{'saldo': 0}]) {
+        await abre(t, ApiFalsa({'GET /loja': (_) => d}), z: z, topo: topo);
+        expect(t.takeException(), isNull, reason: '$z');
+        await fim(t);
+      }
+    }
+  });
+
+  // RES_FOTO=pasta LOJA_JSON=arquivo: fotos para comparar com a arte
+  final dir = Platform.environment['RES_FOTO'];
+  if (dir != null) {
+    setUpAll(() async {
+      final l = FontLoader('Barlow');
+      for (final a in (await AssetManifest.loadFromAssetBundle(rootBundle)).listAssets().where((a) => a.toLowerCase().contains('barlow'))) {
+        l.addFont(rootBundle.load(a));
+      }
+      await l.load();
+      final icones = File('/opt/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+      if (icones.existsSync()) await (FontLoader('MaterialIcons')..addFont(icones.readAsBytes().then((b) => b.buffer.asByteData()))).load();
+    });
+    final json = Platform.environment['LOJA_JSON'];
+    final d = json == null ? _loja() : jsonDecode(File(json).readAsStringSync()) as Map<String, dynamic>;
+    for (final (nome, toques, z, topo) in const [
+      ('fundos', ['loja_aba_fundo_batalha', 'loja_item_fbat_vulcao'], Size(390, 793), 0.0),
+      ('combo', <String>[], Size(390, 793), 0.0),
+      ('combo_neon', ['loja_depois', 'loja_depois'], Size(390, 760), 47.0),
+      ('lista', ['loja_depois', 'loja_depois', 'loja_placa'], Size(390, 793), 0.0),
+      ('graficos', ['loja_aba_velas'], Size(390, 793), 0.0),
+      ('avatar', ['loja_aba_avatar', 'loja_antes', 'loja_depois', 'loja_depois', 'loja_depois', 'loja_depois'], Size(390, 793), 0.0),
+      ('cenario', ['loja_aba_cenario', 'loja_depois'], Size(360, 780), 30.0),
+      ('tablet', <String>[], Size(800, 1180), 24.0),
+      ('extrato', ['loja_extrato'], Size(390, 844), 47.0),
+    ]) {
+      testWidgets('foto $nome', (t) async {
+        t.view.physicalSize = z * 2;
+        t.view.devicePixelRatio = 2;
+        t.view.padding = FakeViewPadding(top: topo * 2);
+        addTearDown(t.view.reset);
+        final k = GlobalKey();
+        await t.runAsync(() async {
+          await t.pumpWidget(RepaintBoundary(key: k, child: MaterialApp(debugShowCheckedModeBanner: false, home: Scaffold(body: LojaTela(api: ApiFalsa({'GET /loja': (_) => d}))))));
+          Future<void> roda(int n) async {
+            for (var i = 0; i < n; i++) {
+              await Future<void>.delayed(const Duration(milliseconds: 40));
+              await t.pump(const Duration(milliseconds: 90));
+            }
+          }
+
+          await roda(8);
+          for (final q in toques) {
+            await t.tap(find.byKey(Key(q)));
+            await roda(5);
+          }
+          await roda(8);
+          final img = await (k.currentContext!.findRenderObject() as dynamic).toImage(pixelRatio: 2.0);
+          File('$dir/lj_$nome.png').writeAsBytesSync((await img.toByteData(format: ImageByteFormat.png))!.buffer.asUint8List());
+        });
+        await t.pumpWidget(const SizedBox());
+        await t.pump(const Duration(seconds: 5));
+      });
+    }
+  }
+}
