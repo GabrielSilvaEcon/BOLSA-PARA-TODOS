@@ -813,7 +813,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                           child: BotaoResultado(
                             key: Key(duelo ? 'resultado_jogar' : 'resultado_continuar'),
                             u: u,
-                            verde: true,
+                            cor: CorResultado.verde,
                             aoTocar: duelo ? widget.jogarNovamente : widget.continuar,
                             child: Text(duelo ? 'JOGAR DE NOVO' : 'CONTINUAR', textScaler: TextScaler.noScaling, style: barlow(53 * u, forte: true).copyWith(shadows: [Shadow(color: const Color(0x99003300), offset: Offset(0, 3 * u), blurRadius: 4 * u)])),
                           ),

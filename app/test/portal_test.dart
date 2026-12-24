@@ -5,9 +5,9 @@ import 'package:tickerhunters/portal.dart';
 import 'package:tickerhunters/vs.dart';
 
 class _Api extends Api {
-  _Api({this.achaEm = 1, this.comConfronto = true}) : super(tokenAtual: () => null);
+  _Api({this.achaEm = 1, this.comConfronto = true, this.cai = false}) : super(tokenAtual: () => null);
   final int achaEm;
-  final bool comConfronto;
+  final bool comConfronto, cai;
   int consultas = 0;
   final posts = <String>[];
   @override
@@ -23,6 +23,7 @@ class _Api extends Api {
   @override
   Future<Map<String, dynamic>> post(String c, [Map<String, dynamic>? b]) async {
     posts.add(c);
+    if (cai && c == '/trade/fila') throw ApiErro('Sem internet');
     return {'estado': 'fila'};
   }
 }
@@ -52,24 +53,27 @@ Future<void> _avanca(WidgetTester t, int ms) async {
 }
 
 void main() {
-  testWidgets('busca: porta fechada com "PROCURANDO ADVERSÁRIO"; achou: porta abre, aparecem os dois nomes e o VS, e a partida abre', (t) async {
+  testWidgets('busca: cápsula com "???"; achou: ela se abre, aparecem o nome real e o VS, e a partida abre', (t) async {
     final api = _Api(achaEm: 2);
     await _abre(t, api);
     await t.tap(find.text('BATALHAR'));
     await _avanca(t, 1000);
-    expect(find.text('PROCURANDO ADVERSÁRIO'), findsOneWidget);
+    expect(find.text('PROCURANDO\nADVERSÁRIO'), findsOneWidget);
+    expect(find.text('???'), findsOneWidget);
     expect(find.text('Rafa'), findsNothing, reason: 'nenhum adversário antes da confirmação');
     await _avanca(t, 4000); // 2ª consulta acha a partida
     await _avanca(t, 2600);
-    expect(find.text('ANA_H'), findsOneWidget);
+    expect(find.text('ADVERSÁRIO\nENCONTRADO'), findsOneWidget);
+    expect(find.text('Você'), findsOneWidget);
     expect(find.text('Rafa'), findsOneWidget);
+    expect(find.text('???'), findsNothing);
     expect(find.byType(SimboloVs), findsOneWidget);
     await _avanca(t, 3000);
     expect(find.text('PARTIDA'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('sem os dados do confronto: a porta abre e a partida abre do mesmo jeito (sem jogadores inventados)', (t) async {
+  testWidgets('sem os dados do confronto: a partida abre do mesmo jeito (sem jogadores inventados)', (t) async {
     final api = _Api(comConfronto: false);
     await _abre(t, api);
     await t.tap(find.text('BATALHAR'));
@@ -77,6 +81,20 @@ void main() {
     expect(find.byType(SimboloVs), findsNothing);
     await _avanca(t, 4000);
     expect(find.text('PARTIDA'), findsOneWidget);
+  });
+
+  testWidgets('sem conexão ao entrar na fila: explica o motivo e VOLTAR fecha a busca', (t) async {
+    final api = _Api(cai: true);
+    await _abre(t, api);
+    await t.tap(find.text('BATALHAR'));
+    await _avanca(t, 1000);
+    expect(find.text('BUSCA\nENCERRADA'), findsOneWidget);
+    expect(find.textContaining('Sem internet'), findsOneWidget);
+    expect(find.text('Rafa'), findsNothing);
+    await t.tap(find.text('VOLTAR'));
+    await _avanca(t, 600);
+    expect(find.byType(PortalBatalhaTela), findsNothing);
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('cancelar tira da fila; tocar duas vezes em BATALHAR abre uma busca só', (t) async {

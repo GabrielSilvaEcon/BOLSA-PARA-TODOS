@@ -239,12 +239,24 @@ class _Seta extends CustomPainter {
   bool shouldRepaint(_Seta o) => o.u != u;
 }
 
-/// Botão do resultado: moldura dourada e miolo azul ou verde, que afunda ao toque.
+/// Miolo do [BotaoResultado]: fundo escuro, degradê e filete de dentro.
+enum CorResultado {
+  azul(0xFF14263F, [0xFF3C6590, 0xFF2F5580, 0xFF25466E], 0x6678A6D6),
+  noite(0xFF0D1A2E, [0xFF1D3657, 0xFF172B48, 0xFF12233D], 0x4D5D86B4),
+  verde(0xFF0B4A17, [0xFF46C94B, 0xFF23A02F, 0xFF0F7A20], 0x9966E86A),
+  ouro(0xFF7A5218, [0xFFFBE08E, 0xFFE8B84E, 0xFFC78B2C], 0xB3FFF2C0);
+
+  const CorResultado(this.sulco, this.miolo, this.filete);
+  final int sulco, filete;
+  final List<int> miolo;
+}
+
+/// Botão do resultado e da busca: moldura dourada e miolo da [cor], que afunda ao toque.
 class BotaoResultado extends StatefulWidget {
-  const BotaoResultado({super.key, required this.u, required this.child, required this.aoTocar, this.alt = 124, this.verde = false});
+  const BotaoResultado({super.key, required this.u, required this.child, required this.aoTocar, this.alt = 124, this.cor = CorResultado.azul});
   final double u, alt;
   final Widget child;
-  final bool verde;
+  final CorResultado cor;
   final VoidCallback? aoTocar;
 
   @override
@@ -273,7 +285,7 @@ class _BotaoResultadoState extends State<BotaoResultado> {
             scale: _fundo ? .95 : 1,
             duration: const Duration(milliseconds: 90),
             child: CustomPaint(
-              painter: _PintorBotao(widget.u, widget.verde),
+              painter: _PintorBotao(widget.u, widget.cor),
               child: SizedBox(height: widget.alt * widget.u, child: Center(child: Padding(padding: EdgeInsets.symmetric(horizontal: 26 * widget.u), child: FittedBox(fit: BoxFit.scaleDown, child: widget.child)))),
             ),
           ),
@@ -282,9 +294,9 @@ class _BotaoResultadoState extends State<BotaoResultado> {
 }
 
 class _PintorBotao extends CustomPainter {
-  const _PintorBotao(this.u, this.verde);
+  const _PintorBotao(this.u, this.cor);
   final double u;
-  final bool verde;
+  final CorResultado cor;
 
   @override
   void paint(Canvas c, Size z) {
@@ -293,10 +305,11 @@ class _PintorBotao extends CustomPainter {
     Paint deg(List<Color> l) => Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l).createShader(a);
     c.drawRRect(r(0).shift(Offset(0, 6 * u)), Paint()..color = const Color(0x99030815)..maskFilter = MaskFilter.blur(BlurStyle.normal, 7 * u));
     c.drawRRect(r(0), deg(const [Color(0xFFE3C27A), Color(0xFFB89350), Color(0xFF8D6B3A)]));
-    c.drawRRect(r(6), Paint()..color = verde ? const Color(0xFF0B4A17) : const Color(0xFF14263F));
-    c.drawRRect(r(9), deg(verde ? const [Color(0xFF46C94B), Color(0xFF23A02F), Color(0xFF0F7A20)] : const [Color(0xFF3C6590), Color(0xFF2F5580), Color(0xFF25466E)]));
-    c.drawRRect(r(14), Paint()..style = PaintingStyle.stroke..strokeWidth = 2.5 * u..color = verde ? const Color(0x9966E86A) : const Color(0x6678A6D6));
-    if (verde) {
+    c.drawRRect(r(6), Paint()..color = Color(cor.sulco));
+    c.drawRRect(r(9), deg([for (final x in cor.miolo) Color(x)]));
+    c.drawRRect(r(14), Paint()..style = PaintingStyle.stroke..strokeWidth = 2.5 * u..color = Color(cor.filete));
+    if (cor == CorResultado.ouro) c.drawRRect(r(-2), Paint()..style = PaintingStyle.stroke..strokeWidth = 10 * u..color = const Color(0x99FFC04A)..maskFilter = MaskFilter.blur(BlurStyle.normal, 14 * u));
+    if (cor == CorResultado.verde || cor == CorResultado.ouro) {
       for (final (y, f) in [(9 * u, 1.0), (z.height - 8 * u, .8)]) {
         final l = Rect.fromCenter(center: Offset(z.width / 2, y), width: z.width * .75, height: 5 * u);
         c.drawRect(l, Paint()..shader = LinearGradient(colors: [const Color(0x00E9FFD0), const Color(0xFFE9FFD0).withValues(alpha: f), const Color(0x00E9FFD0)]).createShader(l));
@@ -305,7 +318,7 @@ class _PintorBotao extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_PintorBotao o) => o.u != u || o.verde != verde;
+  bool shouldRepaint(_PintorBotao o) => o.u != u || o.cor != cor;
 }
 
 /// Verde dos números bons do resultado.

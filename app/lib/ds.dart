@@ -61,22 +61,6 @@ class Ds {
       BoxDecoration(color: fundoPilula, borderRadius: BorderRadius.circular(raio), border: Border.all(color: bordaAzul, width: contorno));
 }
 
-/// Onde a arena fica no portal da batalha. Tudo sai da largura e da altura do aparelho: funciona igual em celular pequeno, grande e tablet.
-class DsHome {
-  DsHome._(this.w, this.h);
-  final double w, h;
-
-  static DsHome de(double w, double h) => DsHome._(w, h);
-
-  /// largura útil (o tablet não estica além de 720)
-  double get util => math.min(w - 2 * Ds.margem, 720);
-  double get alturaBaixo => ((util - 2 * Ds.e8) / (1.26 + 1.96 + 1.08) * 0.82).clamp(56.0, 124.0);
-  double get alturaCofres => ((util - 3 * Ds.e8) / 4 * 0.92).clamp(60.0, 92.0);
-
-  /// onde o palco do touro e do urso termina
-  double get topoPalco => h - alturaBaixo - alturaCofres - 2 * Ds.e8 - Ds.e16;
-}
-
 /// Pílula de recurso (XP, T$, TC): mesma altura, mesmo raio e mesma borda em todo o app.
 class DsPilula extends StatelessWidget {
   const DsPilula({super.key, required this.child, this.aoTocar, this.padding = const EdgeInsets.symmetric(horizontal: Ds.e8)});

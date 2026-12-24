@@ -7,6 +7,8 @@ import 'animacoes.dart' show Pressionavel;
 import 'api.dart';
 import 'grafico_carta.dart';
 import 'grafico_tela.dart' show rotaTelaCheia;
+import 'resultado_paineis.dart' show BotaoResultado, CorResultado;
+import 'pecas_ouro.dart' show barlow;
 import 'mesa_pecas.dart';
 import 'monitor_setup.dart';
 import 'navegacao.dart' show abrirAba, saldoMudou;
@@ -1066,8 +1068,9 @@ class _EvoluiuTelaState extends State<EvoluiuTela> with SingleTickerProviderStat
 
 /// PLANO A / B / C na tela de procurar adversário: as cartas só são travadas quando a partida começa.
 class TrocaPlano extends StatefulWidget {
-  const TrocaPlano({super.key, required this.api});
+  const TrocaPlano({super.key, required this.api, required this.u});
   final Api api;
+  final double u; // pontos de tela por ponto da arte
 
   @override
   State<TrocaPlano> createState() => _TrocaPlanoState();
@@ -1096,17 +1099,20 @@ class _TrocaPlanoState extends State<TrocaPlano> {
         listenable: _m,
         builder: (_, __) {
           if (_m.d == null) return const SizedBox.shrink();
-          final u = min(MediaQuery.sizeOf(context).width, 460.0) / 1125;
+          final u = widget.u;
           return SizedBox(
-            width: 973 * u,
+            width: 1061 * u,
             child: Row(children: [
               for (var i = 0; i < 3; i++) ...[
-                if (i > 0) SizedBox(width: 26 * u),
+                if (i > 0) SizedBox(width: 37 * u),
                 Expanded(
-                  child: Pressionavel(
+                  child: BotaoResultado(
                     key: Key('busca_plano_$i'),
+                    u: u,
+                    alt: 108,
+                    cor: i == _m.plano ? CorResultado.ouro : CorResultado.noite,
                     aoTocar: () => _escolher(i),
-                    child: AbaMesa(u: u, texto: nomesPlano[i], ativa: i == _m.plano, altura: 92, raio: 24, tam: 38, apagado: i < _m.planos.length && _m.planos[i].length >= 3 ? const Color(0xFFB9C4DA) : const Color(0xFF64769A)),
+                    child: Text(nomesPlano[i], textScaler: TextScaler.noScaling, style: barlow(46 * u, forte: true, cor: i == _m.plano ? const Color(0xFF55350F) : (i < _m.planos.length && _m.planos[i].length >= 3 ? const Color(0xFFF0F3F8) : const Color(0xFF7F8FA8)))),
                   ),
                 ),
               ],
