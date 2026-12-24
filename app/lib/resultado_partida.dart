@@ -826,7 +826,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                     right: 45 * u,
                     top: topo + 6 > 47 * u ? topo + 6 : 47 * u,
                     width: 110 * u,
-                    child: Tooltip(message: 'Compartilhar o resultado', child: BotaoResultado(u: u, alt: 110, aoTocar: () => abrirCompartilhar(context, r), child: Icon(Icons.share_rounded, color: const Color(0xFFDCE6F2), size: 62 * u))),
+                    child: Tooltip(message: 'Compartilhar o resultado', child: BotaoResultado(u: u, alt: 110, aoTocar: () => abrirCompartilhar(context, r, avatar: _avatarVoce), child: Icon(Icons.share_rounded, color: const Color(0xFFDCE6F2), size: 62 * u))),
                   ),
                 ]);
               }),

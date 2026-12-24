@@ -90,8 +90,8 @@ Positioned(left: x - 150 * r, top: chao - 40 * r, width: 300 * r, height: 52 * r
           width: w,
           height: PalcoResultado.altura * r,
           child: Stack(clipBehavior: Clip.none, children: [
-            Positioned.fill(child: AnimatedBuilder(animation: _t, builder: (_, f) => Opacity(opacity: ((_t.value - .1) / .5).clamp(0.0, 1.0), child: f), child: RepaintBoundary(child: CustomPaint(painter: _Fachos(u, r, luz))))),
-            Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _Festa(_t, u, r, venci)))),
+            Positioned.fill(child: AnimatedBuilder(animation: _t, builder: (_, f) => Opacity(opacity: ((_t.value - .1) / .5).clamp(0.0, 1.0), child: f), child: RepaintBoundary(child: CustomPaint(painter: FachosResultado(u, r, luz))))),
+            Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: FestaResultado(_t, u, r, venci)))),
             Positioned.fill(child: adv),
             Positioned.fill(child: lado(true)),
             if (widget.aoTocarAdv != null) Positioned(left: w * .56, right: 0, top: 520 * r, height: 780 * r, child: widget.aoTocarAdv!(const SizedBox.expand())),
@@ -129,9 +129,12 @@ class _Sombra extends CustomPainter {
 }
 
 /// Os holofotes nos jogadores: o de quem venceu é dourado e mais forte. Desenhado uma vez só.
-class _Fachos extends CustomPainter {
-  const _Fachos(this.u, this.r, this.vencedor);
+class FachosResultado extends CustomPainter {
+  const FachosResultado(this.u, this.r, this.vencedor, {this.sozinho = false});
   final double u, r;
+
+  /// Só o jogador da esquerda em cena (a imagem de compartilhar).
+  final bool sozinho;
   final double? vencedor; // centro de quem venceu, em pontos da tela aprovada; null = empate
 
   void _facho(Canvas c, double x, double topo, double larg, double base, Color cor, double a) {
@@ -154,6 +157,7 @@ class _Fachos extends CustomPainter {
 
   @override
   void paint(Canvas c, Size z) {
+    if (sozinho) return _facho(c, 338 * u, 80 * r, 232 * r, 1185 * r, vencedor == null ? const Color(0xFF9CC4FF) : const Color(0xFFFFD98A), vencedor == null ? .22 : .36);
     if (vencedor == null) {
       for (final x in [318.0, 871.0]) {
         _facho(c, x * u, 70 * r, 215 * r, 1190 * r, const Color(0xFF9CC4FF), .2);
@@ -165,12 +169,12 @@ class _Fachos extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Fachos o) => o.u != u || o.r != r || o.vencedor != vencedor;
+  bool shouldRepaint(FachosResultado o) => o.u != u || o.r != r || o.vencedor != vencedor || o.sozinho != sozinho;
 }
 
 /// Na vitória: raios girando atrás do título, fogos, estrelas e confete dourado. Nos outros: papéis prateados caindo devagar.
-class _Festa extends CustomPainter {
-  _Festa(this.t, this.u, this.r, this.festa) : super(repaint: t);
+class FestaResultado extends CustomPainter {
+  FestaResultado(this.t, this.u, this.r, this.festa) : super(repaint: t);
   final ValueNotifier<double> t;
   final double u, r;
   final bool festa;
@@ -224,5 +228,5 @@ class _Festa extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Festa o) => o.r != r || o.u != u || o.festa != festa;
+  bool shouldRepaint(FestaResultado o) => o.r != r || o.u != u || o.festa != festa;
 }

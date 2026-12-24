@@ -47,6 +47,16 @@ final _tr = {
   'dv': {'id': 'bronze', 'nome': 'Sardinha', 'cor': '#CD7F32', 'nivel': 0, 'pct': 0.4, 'min': 0, 'falta': 240, 'prox': {'nome': 'Atum', 'min': 400}},
 };
 
+/// Toca no botão e espera a imagem ficar pronta (gerar a imagem usa o motor gráfico de verdade: precisa do relógio real).
+Future<void> _fotografa(WidgetTester t, String botao, bool Function() pronta) async {
+  await t.tap(find.byKey(Key(botao)));
+  for (var i = 0; i < 100 && !pronta(); i++) {
+    await t.pump(const Duration(milliseconds: 20));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+  }
+  await t.pump(const Duration(milliseconds: 50));
+}
+
 Future<void> _mostra(WidgetTester t, ResultadoPartida r, Size tela, {bool analise = true, Map<String, dynamic>? fim}) async {
   t.view.physicalSize = tela;
   t.view.devicePixelRatio = 1;
@@ -365,17 +375,58 @@ expect(t.widget<Text>(find.byKey(const Key('placar_voce'))).data, ResultadoParti
       final r = ResultadoPartida.de(_fim(meu: 50, rival: 30, trofeus: {..._tr, 'resultado': 'vitoria'}), _tela());
       await _mostra(t, r, const Size(390, 844));
       await t.tap(find.byTooltip('Compartilhar o resultado'));
+      await t.pump();
       await t.pump(const Duration(milliseconds: 500));
-      expect(find.text('Compartilhar o resultado'), findsOneWidget);
+      expect(find.byType(CompartilharTela), findsOneWidget);
       final card = find.byType(CartaCompartilhar);
       expect(card, findsOneWidget);
-      for (final txt in ['LUCRO', '+T\$ 1.250,00', 'PONTOS', 'TROFÉUS', '+30', 'Liga Sardinha · TickerHunters']) {
+      for (final txt in ['LUCRO', '+T\$ 1.250,00', 'PONTOS', 'TROFÉUS', '+30', 'LIGA SARDINHA', 'VOCÊ CONSEGUE ME VENCER?']) {
         expect(find.descendant(of: card, matching: find.text(txt)), findsOneWidget, reason: txt);
       }
       final todos = t.widgetList<Text>(find.descendant(of: card, matching: find.byType(Text))).map((e) => e.data ?? '').join('|');
       expect(todos.contains('Rival'), isFalse);        // o nome do adversário não vai para a imagem
       expect(todos.contains('@'), isFalse);
-      expect(find.text('Compartilhar'), findsOneWidget);
+      expect(find.text('COMPARTILHAR'), findsOneWidget);
+      await t.tap(find.byKey(const Key('compartilhar_fechar')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.byType(CompartilharTela), findsNothing);
+      await t.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('sem disputa de troféus, a imagem sai só com lucro e pontos; e cabe em tela pequena e no tablet', (t) async {
+      for (final z in const [Size(320, 568), Size(390, 844), Size(800, 1280)]) {
+        t.view.physicalSize = z;
+        t.view.devicePixelRatio = 1;
+        await t.pumpWidget(MaterialApp(key: UniqueKey(), home: CompartilharTela(r: ResultadoPartida.de(_fim(meu: 50, rival: 30, trofeus: null), _tela()))));
+        await t.pump(const Duration(milliseconds: 100));
+        expect(t.takeException(), isNull);
+        expect(find.text('TROFÉUS'), findsNothing);
+        expect(find.text('LUCRO'), findsOneWidget);
+        final b = t.getRect(find.byKey(const Key('compartilhar_salvar')));
+        expect(b.bottom, lessThanOrEqualTo(z.height));
+      }
+      addTearDown(t.view.reset);
+      await t.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('Salvar imagem guarda o PNG na galeria; sem permissão, explica', (t) async {
+      final r = ResultadoPartida.de(_fim(meu: 50, rival: 30, trofeus: _tr), _tela());
+      final original = salvarPng;
+      addTearDown(() => salvarPng = original);
+      for (final (deixa, aviso) in [(true, 'Imagem salva na galeria!'), (false, 'Permita o acesso às fotos para salvar a imagem.')]) {
+        Uint8List? png;
+        salvarPng = (b) async {
+          png = b;
+          return deixa;
+        };
+        await t.pumpWidget(MaterialApp(key: UniqueKey(), home: CompartilharTela(r: r)));
+        await t.pump(const Duration(milliseconds: 100));
+        await _fotografa(t, 'compartilhar_salvar', () => png != null);
+        expect(png!.sublist(0, 4), [0x89, 0x50, 0x4E, 0x47]);
+        expect(find.text(aviso), findsOneWidget);
+      }
+      await t.pumpWidget(const SizedBox());
     });
 
     testWidgets('tocar em Compartilhar gera a imagem (PNG) e entrega ao menu de compartilhar', (t) async {
@@ -390,13 +441,9 @@ expect(t.widget<Text>(find.byKey(const Key('placar_voce'))).data, ResultadoParti
       };
       addTearDown(() => compartilharPng = original);
       await t.tap(find.byTooltip('Compartilhar o resultado'));
+      await t.pump();
       await t.pump(const Duration(milliseconds: 500));
-      final botao = t.widget<FilledButton>(find.ancestor(of: find.text('Compartilhar'), matching: find.byType(FilledButton)));
-      await t.runAsync(() async {
-        botao.onPressed!();                              // gerar a imagem usa o motor gráfico de verdade: precisa do relógio real
-        await Future<void>.delayed(const Duration(milliseconds: 1500));
-      });
-      await t.pump(const Duration(milliseconds: 500));
+      await _fotografa(t, 'compartilhar_enviar', () => png != null);
       expect(png, isNotNull);
       expect(png!.length, greaterThan(2000));
       expect(png!.sublist(0, 4), [0x89, 0x50, 0x4E, 0x47], reason: 'é um PNG de verdade');
