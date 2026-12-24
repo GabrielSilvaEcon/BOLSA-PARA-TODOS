@@ -36,6 +36,9 @@ class ComprarTela extends StatefulWidget {
 
 class _ComprarTelaState extends State<ComprarTela> with TickerProviderStateMixin {
   static const _pasta = 'assets/comprar/';
+
+  /// Os fundos que têm maquete própria para pôr em cima do pedestal.
+  static const _miniaturas = {'fbat_cidade': 'cidade', 'fbat_espaco': 'espaco', 'fbat_wallstreet': 'wallstreet'};
   late final _vivo = AnimationController(vsync: this, duration: const Duration(seconds: 60));
   late final _entra = AnimationController(vsync: this, duration: const Duration(milliseconds: 620));
   bool _comecou = false;
@@ -219,6 +222,9 @@ class _ComprarTelaState extends State<ComprarTela> with TickerProviderStateMixin
     final p = _previa;
     if (_vulcao) return em(290, 483, 869, 850, _arte('vulcao'));
     if (p['img'] == 'fbat_arena') return em(265, 712, 919, 606, FittedBox(alignment: Alignment.bottomCenter, child: Image.asset('${_pasta}arena.webp', filterQuality: FilterQuality.medium)));
+    if (_miniaturas[p['img']] case final n?) {
+      return em(359, 520, 731, 694, FittedBox(alignment: Alignment.bottomCenter, child: Image.asset('$_pasta$n.webp', filterQuality: FilterQuality.medium)));
+    }
     final cfg = personagemDe(widget.personagem);
     if (p['tipo'] == 'avatar' && p['campo'] == 'cenario') return _quadro(u, em, FittedBox(fit: BoxFit.cover, child: SizedBox(width: 208, height: 124, child: MiniCenario('${p['peca']}', cfg: cfg))));
     if (p['img'] is String) return _quadro(u, em, Image.asset('assets/batalha/${p['img']}.webp', fit: BoxFit.cover, filterQuality: FilterQuality.medium));
