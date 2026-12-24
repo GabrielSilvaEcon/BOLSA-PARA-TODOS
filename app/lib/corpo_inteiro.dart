@@ -1,0 +1,153 @@
+import 'dart:convert';
+import 'dart:math';
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/material.dart';
+
+import 'personagem/personagem.dart';
+
+part 'corpo_quadros.dart';
+
+/// Uma folha de quadros do corpo (8 por linha, 12 por segundo). As medidas do rosto, dos pés e do chão são em larguras do quadro.
+class _Folha {
+  const _Folha(this.arte, this.larg, this.alt, this.n, this.pes, this.chao, this.rosto);
+  final String arte;
+  final int larg, alt, n;
+  final double pes, chao;
+  final List<double> rosto;
+}
+
+/// O que o corpo faz. [medida] = largura do quadro em pontos da arte original (o tamanho do corpo é o mesmo nas duas folhas).
+enum Movimento {
+  festa(_festa, 516, {'boca': 'variant30', 'olhos': 'variant19'}),
+  triste(_triste, 668, {'boca': 'variant09', 'olhos': 'variant15', 'sobrancelhas': 'variant10'}),
+  pronto(_festa, 516, {'boca': 'variant23', 'olhos': 'variant12'});
+
+  const Movimento(this._folha, this.medida, this._expressao);
+  final _Folha _folha;
+  final double medida;
+  final Map<String, String> _expressao;
+
+  int _quadro(double s) {
+    final q = max(0, (s * 12).floor()), n = _folha.n;
+    int vaiVolta(int k, int t) => (k %= 2 * t - 2) < t ? k : 2 * t - 2 - k;
+    return switch (this) {
+      festa => q % n,
+      triste => q < n ? q : n - 1 - vaiVolta(q - n, 20), // baixa os braços uma vez e fica respirando
+      pronto => vaiVolta(q, 13),
+    };
+  }
+
+  /// O quadro que representa o movimento parado (animações desligadas no aparelho).
+  int get _parado => switch (this) { festa => 21, triste => _folha.n - 1, pronto => 4 };
+}
+
+/// O personagem de CORPO INTEIRO com o rosto do avatar do jogador. [escala] = pontos de tela por ponto da arte; os pés ficam em [pes].
+class CorpoInteiro extends StatefulWidget {
+  const CorpoInteiro({super.key, required this.movimento, required this.avatar, required this.tempo, required this.escala, this.parado = false});
+  final Movimento movimento;
+
+  /// Imagem do avatar como o servidor manda ("pg:{...}"); sem ela, o rosto padrão.
+  final Object? avatar;
+
+  /// Segundos desde que a cena começou.
+  final ValueListenable<double> tempo;
+  final double escala;
+  final bool parado;
+
+  static Size tamanho(Movimento m, double escala) => Size(m.medida * escala, m.medida * escala * m._folha.alt / m._folha.larg);
+
+  /// Onde ficam os pés (meio dos tênis, chão) dentro do tamanho.
+  static Offset pes(Movimento m, double escala) => Offset(m._folha.pes, m._folha.chao) * (m.medida * escala);
+
+  @override
+  State<CorpoInteiro> createState() => _CorpoInteiroState();
+}
+
+class _CorpoInteiroState extends State<CorpoInteiro> {
+  ImageStream? _st;
+  late final ImageStreamListener _ouve = ImageStreamListener((i, _) {
+    if (mounted) setState(() => _img = i.image);
+  }, onError: (_, __) {});
+  ui.Image? _img;
+  late Widget _rosto = _monta();
+
+  Widget _monta() {
+    Map? cfg;
+    final a = widget.avatar;
+    if (a is String && a.startsWith('pg:')) {
+      try {
+        cfg = jsonDecode(a.substring(3)) as Map;
+      } catch (_) {}
+    }
+    final eu = {...personagemDe(cfg), ...widget.movimento._expressao};
+    return RepaintBoundary(child: LayoutBuilder(builder: (_, c) => PersonagemFigura(cfg: eu, tamanho: c.maxWidth)));
+  }
+
+  void _busca() {
+    _st?.removeListener(_ouve);
+    _st = AssetImage('assets/resultado/${widget.movimento._folha.arte}.webp').resolve(createLocalImageConfiguration(context))..addListener(_ouve);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_st == null) _busca();
+  }
+
+  @override
+  void didUpdateWidget(CorpoInteiro v) {
+    super.didUpdateWidget(v);
+    if (v.movimento != widget.movimento) _busca();
+    if (v.movimento != widget.movimento || v.avatar != widget.avatar) _rosto = _monta();
+  }
+
+  @override
+  void dispose() {
+    _st?.removeListener(_ouve);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = widget.movimento, f = m._folha, z = CorpoInteiro.tamanho(m, widget.escala), w = z.width;
+    return SizedBox(
+      width: z.width,
+      height: z.height,
+      child: ValueListenableBuilder<double>(
+        valueListenable: widget.tempo,
+        child: _rosto,
+        builder: (_, s, rosto) {
+          final q = widget.parado ? m._parado : m._quadro(s), r = f.rosto, lado = r[q * 4 + 2] / .2896 * w;
+          return Stack(clipBehavior: Clip.none, children: [
+            Positioned(
+              left: r[q * 4] * w - .477 * lado,
+              top: r[q * 4 + 1] * w - .508 * lado,
+              width: lado,
+              height: lado,
+              child: Transform.rotate(angle: -r[q * 4 + 3] * pi / 180, alignment: const Alignment(-.046, .016), child: rosto),
+            ),
+            Positioned.fill(child: CustomPaint(painter: _PintorQuadro(_img, f, q))),
+          ]);
+        },
+      ),
+    );
+  }
+}
+
+class _PintorQuadro extends CustomPainter {
+  const _PintorQuadro(this.img, this.f, this.q);
+  final ui.Image? img;
+  final _Folha f;
+  final int q;
+
+  @override
+  void paint(Canvas c, Size z) {
+    if (img == null) return;
+    c.drawImageRect(img!, Rect.fromLTWH((q % 8) * f.larg + .5, (q ~/ 8) * f.alt + .5, f.larg - 1, f.alt - 1), Offset.zero & z, Paint()..filterQuality = FilterQuality.medium);
+  }
+
+  @override
+  bool shouldRepaint(_PintorQuadro o) => o.img != img || o.q != q || o.f != f;
+}

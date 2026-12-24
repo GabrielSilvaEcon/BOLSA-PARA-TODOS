@@ -1,0 +1,312 @@
+import 'package:flutter/material.dart';
+
+import 'pecas_ouro.dart' show barlow;
+import 'som.dart';
+
+const _cinza = Color(0xFFAEB9C8), _verde = Color(0xFF42C881);
+
+/// Painel azul com fio dourado (ou azul) do resultado. Medidas em pontos da tela aprovada (1189 de largura); [u] = pontos de tela por ponto da arte.
+class PainelResultado extends StatelessWidget {
+  const PainelResultado({super.key, required this.u, required this.alt, required this.child, this.azul = false, this.aoTocar});
+  final double u, alt;
+  final Widget child;
+  final bool azul;
+  final VoidCallback? aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = CustomPaint(painter: _PintorPainel(u, azul), child: SizedBox(height: alt * u, width: double.infinity, child: child));
+    return aoTocar == null ? p : Semantics(button: true, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: aoTocar, child: p));
+  }
+}
+
+class _PintorPainel extends CustomPainter {
+  const _PintorPainel(this.u, this.azul);
+  final double u;
+  final bool azul;
+
+  @override
+  void paint(Canvas c, Size z) {
+    final a = Offset.zero & z;
+    RRect r(double d) => RRect.fromRectAndRadius(a.deflate(d * u), Radius.circular((26 - d) * u));
+    Paint deg(List<Color> l) => Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l).createShader(a);
+    c.drawRRect(r(0).shift(Offset(0, 6 * u)), Paint()..color = const Color(0x80030815)..maskFilter = MaskFilter.blur(BlurStyle.normal, 8 * u));
+    c.drawRRect(r(0), deg(azul ? const [Color(0xFF2F4F76), Color(0xFF29466A)] : const [Color(0xFFCDB06E), Color(0xFFB09462), Color(0xFF876F45)]));
+    c.drawRRect(r(azul ? 4 : 5), deg(azul ? const [Color(0xFF192D45), Color(0xFF182C45)] : const [Color(0xFF1F3954), Color(0xFF172F4B), Color(0xFF102542)]));
+  }
+
+  @override
+  bool shouldRepaint(_PintorPainel o) => o.u != u || o.azul != azul;
+}
+
+/// Texto que encolhe em vez de cortar, com o tamanho em pontos da arte.
+Widget _t(double u, String t, double tam, {bool forte = true, Color cor = Colors.white, Alignment al = Alignment.center, Key? key}) =>
+    FittedBox(fit: BoxFit.scaleDown, alignment: al, child: Text(t, key: key, maxLines: 1, textScaler: TextScaler.noScaling, style: barlow(tam * u, forte: forte, cor: cor)));
+
+/// Um prêmio: a figura com o brilho da cor dela, o valor e, se houver, a linha de baixo.
+class CartaoPremio extends StatelessWidget {
+  const CartaoPremio({super.key, required this.u, required this.arte, required this.brilho, required this.valor, this.rotulo});
+  final double u;
+  final String arte, valor;
+  final String? rotulo;
+  final Color brilho;
+
+  @override
+  Widget build(BuildContext context) => PainelResultado(
+        u: u,
+        alt: 262,
+        child: Stack(children: [
+          Positioned(left: 0, right: 0, top: 4 * u, height: 190 * u, child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(radius: .75, colors: [brilho.withValues(alpha: .42), brilho.withValues(alpha: 0)])))),
+          Positioned(left: 24 * u, right: 24 * u, top: (rotulo == null ? 24 : 26) * u, height: (rotulo == null ? 150 : 126) * u, child: Image.asset(arte, fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
+          Positioned(left: 18 * u, right: 18 * u, top: (rotulo == null ? 180 : 155) * u, height: 60 * u, child: _t(u, valor, 49)),
+          if (rotulo != null) Positioned(left: 18 * u, right: 18 * u, top: 207 * u, height: 34 * u, child: _t(u, rotulo!, 29, forte: false, cor: _cinza)),
+        ]),
+      );
+}
+
+/// Quando não há cofre: o motivo do resultado, em uma frase tirada dos dados da partida.
+class CartaoDecidiu extends StatelessWidget {
+  const CartaoDecidiu({super.key, required this.u, required this.texto});
+  final double u;
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => PainelResultado(
+        u: u,
+        alt: 262,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(28 * u, 22 * u, 28 * u, 18 * u),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            _t(u, 'O QUE DECIDIU', 36, cor: const Color(0xFFE2BC66), al: Alignment.centerLeft),
+            SizedBox(height: 8 * u),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (_, c) => FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: SizedBox(width: c.maxWidth, child: Text(texto, textScaler: TextScaler.noScaling, style: barlow(37 * u, cor: Colors.white))),
+                ),
+              ),
+            ),
+          ]),
+        ),
+      );
+}
+
+/// Barra da liga: dourada até onde estava; o pedaço ganho é verde, o perdido é vermelho.
+class BarraLiga extends StatelessWidget {
+  const BarraLiga({super.key, required this.u, required this.antes, required this.agora});
+  final double u, antes, agora;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: Size(double.infinity, 42 * u), painter: _PintorBarra(u, antes, agora));
+}
+
+class _PintorBarra extends CustomPainter {
+  const _PintorBarra(this.u, this.antes, this.agora);
+  final double u, antes, agora;
+
+  @override
+  void paint(Canvas c, Size z) {
+    final a = Offset.zero & z, raio = Radius.circular(z.height / 2);
+    c.drawRRect(RRect.fromRectAndRadius(a, raio), Paint()..color = const Color(0xFFACA076));
+    final d = a.deflate(4 * u);
+    c.drawRRect(RRect.fromRectAndRadius(d, raio), Paint()..color = const Color(0xFF16263F));
+    final m = d.deflate(3 * u), x0 = m.left + m.width * (antes < agora ? antes : agora), x1 = m.left + m.width * (antes < agora ? agora : antes), ganhou = agora >= antes;
+    if (x1 - m.left < 1) return;
+    final cheio = RRect.fromRectAndRadius(Rect.fromLTRB(m.left, m.top, x1, m.bottom), raio), cor = ganhou ? const Color(0xFF46E07A) : const Color(0xFFE8504E);
+    if (x1 > x0) c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTRB(x0, m.top, x1, m.bottom), raio), Paint()..color = cor.withValues(alpha: .7)..maskFilter = MaskFilter.blur(BlurStyle.normal, 12 * u));
+    c.save();
+    c.clipRRect(cheio);
+    Paint deg(List<Color> l) => Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l).createShader(m);
+    c.drawRect(Rect.fromLTRB(m.left, m.top, x0, m.bottom), deg(const [Color(0xFFF6D88C), Color(0xFFDFB35C), Color(0xFFB98A3A)]));
+    c.drawRect(Rect.fromLTRB(x0, m.top, x1, m.bottom), deg(ganhou ? const [Color(0xFF9BF7B0), Color(0xFF4FDC6A), Color(0xFF22A24A)] : const [Color(0xFFFFA39B), Color(0xFFE8504E), Color(0xFFA82D30)]));
+    c.restore();
+  }
+
+  @override
+  bool shouldRepaint(_PintorBarra o) => o.u != u || o.antes != antes || o.agora != agora;
+}
+
+/// Três números lado a lado: (valor, nome, cor).
+class FaixaNumeros extends StatelessWidget {
+  const FaixaNumeros({super.key, required this.u, required this.itens, this.aoTocar});
+  final double u;
+  final List<(String, String, Color)> itens;
+  final VoidCallback? aoTocar;
+
+  @override
+  Widget build(BuildContext context) => PainelResultado(
+        u: u,
+        alt: 138,
+        azul: true,
+        aoTocar: aoTocar,
+        child: Row(children: [
+          for (final (i, (v, n, cor)) in itens.indexed) ...[
+            if (i > 0) Container(width: 3 * u, height: 84 * u, color: const Color(0xFF325170)),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 14 * u),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [SizedBox(height: 60 * u, child: _t(u, v, 54, cor: cor)), SizedBox(height: 44 * u, child: _t(u, n, 36, forte: false, cor: _cinza))]),
+              ),
+            ),
+          ],
+        ]),
+      );
+}
+
+/// O Mentor: rosto, até três notas em anéis e a seta. Sem notas, a [frase] no lugar.
+class PainelMentor extends StatelessWidget {
+  const PainelMentor({super.key, required this.u, required this.notas, required this.frase, required this.fase, this.aoTocar});
+  final double u, fase; // fase: 0 a 1, os anéis enchendo
+  final List<Map> notas;
+  final String frase;
+  final VoidCallback? aoTocar;
+
+  /// "Leitura de tendência" vira "Tendência": o nome inteiro fica na análise do Mentor.
+  static String curto(String n) {
+    final p = n.trim().split(' ').last;
+    return p.isEmpty ? n : p[0].toUpperCase() + p.substring(1);
+  }
+
+  Widget _nota(Map n) {
+    final v = (n['valor'] as num).round(), cor = v >= 70 ? const Color(0xFF35D67C) : (v >= 40 ? const Color(0xFFFFC93C) : const Color(0xFFFF5A6E));
+    return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+      SizedBox.square(
+        dimension: 122 * u,
+        child: Stack(alignment: Alignment.center, children: [
+          SizedBox.square(dimension: 110 * u, child: CircularProgressIndicator(value: (v / 100).clamp(0.0, 1.0) * fase, strokeWidth: 12 * u, strokeCap: StrokeCap.round, color: cor, backgroundColor: const Color(0xFF3A5169))),
+          _t(u, '$v', 49),
+        ]),
+      ),
+      SizedBox(height: 2 * u),
+      SizedBox(height: 46 * u, child: _t(u, curto('${n['nome']}'), 36, forte: false, cor: _cinza)),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) => PainelResultado(
+        u: u,
+        alt: 218,
+        aoTocar: aoTocar,
+        child: Stack(children: [
+          Positioned(
+            left: 43 * u,
+            top: 28 * u,
+            width: 161 * u,
+            height: 161 * u,
+            child: Container(
+              padding: EdgeInsets.all(9 * u),
+              decoration: BoxDecoration(shape: BoxShape.circle, gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF7DC94), Color(0xFFC79543), Color(0xFF8A5E22)]), boxShadow: [BoxShadow(color: const Color(0x66000000), blurRadius: 8 * u, offset: Offset(0, 4 * u))]),
+              child: ClipOval(child: Image.asset('assets/mentor/rosto.webp', fit: BoxFit.cover)),
+            ),
+          ),
+          Positioned(
+            left: 252 * u,
+            right: 114 * u,
+            top: 14 * u,
+            bottom: 14 * u,
+            child: notas.isEmpty
+                ? Align(alignment: Alignment.centerLeft, child: Text(frase, textScaler: TextScaler.noScaling, style: barlow(42 * u, forte: true, cor: const Color(0xFFDCE5F0))))
+                : Row(key: const Key('mentor_notas'), children: [for (final n in notas) Expanded(child: _nota(n))]),
+          ),
+          if (aoTocar != null) Positioned(right: 38 * u, top: 0, bottom: 0, width: 32 * u, child: CustomPaint(painter: _Seta(u))),
+        ]),
+      );
+}
+
+class _Seta extends CustomPainter {
+  const _Seta(this.u);
+  final double u;
+
+  @override
+  void paint(Canvas c, Size z) {
+    final m = z.height / 2;
+    c.drawPath(
+        Path()
+          ..moveTo(6 * u, m - 17 * u)
+          ..lineTo(25 * u, m)
+          ..lineTo(6 * u, m + 17 * u),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 7 * u
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..color = const Color(0xFFDDB45E));
+  }
+
+  @override
+  bool shouldRepaint(_Seta o) => o.u != u;
+}
+
+/// Botão do resultado: moldura dourada e miolo azul ou verde, que afunda ao toque.
+class BotaoResultado extends StatefulWidget {
+  const BotaoResultado({super.key, required this.u, required this.child, required this.aoTocar, this.alt = 124, this.verde = false});
+  final double u, alt;
+  final Widget child;
+  final bool verde;
+  final VoidCallback? aoTocar;
+
+  @override
+  State<BotaoResultado> createState() => _BotaoResultadoState();
+}
+
+class _BotaoResultadoState extends State<BotaoResultado> {
+  bool _fundo = false;
+  void _aperta(bool v) => setState(() => _fundo = v);
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        button: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (_) => _aperta(true),
+          onTapCancel: () => _aperta(false),
+          onTapUp: (_) => _aperta(false),
+          onTap: widget.aoTocar == null
+              ? null
+              : () {
+                  Som.tocar('toque');
+                  widget.aoTocar!();
+                },
+          child: AnimatedScale(
+            scale: _fundo ? .95 : 1,
+            duration: const Duration(milliseconds: 90),
+            child: CustomPaint(
+              painter: _PintorBotao(widget.u, widget.verde),
+              child: SizedBox(height: widget.alt * widget.u, child: Center(child: Padding(padding: EdgeInsets.symmetric(horizontal: 26 * widget.u), child: FittedBox(fit: BoxFit.scaleDown, child: widget.child)))),
+            ),
+          ),
+        ),
+      );
+}
+
+class _PintorBotao extends CustomPainter {
+  const _PintorBotao(this.u, this.verde);
+  final double u;
+  final bool verde;
+
+  @override
+  void paint(Canvas c, Size z) {
+    final a = Offset.zero & z;
+    RRect r(double d) => RRect.fromRectAndRadius(a.deflate(d * u), Radius.circular((26 - d * .8) * u));
+    Paint deg(List<Color> l) => Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l).createShader(a);
+    c.drawRRect(r(0).shift(Offset(0, 6 * u)), Paint()..color = const Color(0x99030815)..maskFilter = MaskFilter.blur(BlurStyle.normal, 7 * u));
+    c.drawRRect(r(0), deg(const [Color(0xFFE3C27A), Color(0xFFB89350), Color(0xFF8D6B3A)]));
+    c.drawRRect(r(6), Paint()..color = verde ? const Color(0xFF0B4A17) : const Color(0xFF14263F));
+    c.drawRRect(r(9), deg(verde ? const [Color(0xFF46C94B), Color(0xFF23A02F), Color(0xFF0F7A20)] : const [Color(0xFF3C6590), Color(0xFF2F5580), Color(0xFF25466E)]));
+    c.drawRRect(r(14), Paint()..style = PaintingStyle.stroke..strokeWidth = 2.5 * u..color = verde ? const Color(0x9966E86A) : const Color(0x6678A6D6));
+    if (verde) {
+      for (final (y, f) in [(9 * u, 1.0), (z.height - 8 * u, .8)]) {
+        final l = Rect.fromCenter(center: Offset(z.width / 2, y), width: z.width * .75, height: 5 * u);
+        c.drawRect(l, Paint()..shader = LinearGradient(colors: [const Color(0x00E9FFD0), const Color(0xFFE9FFD0).withValues(alpha: f), const Color(0x00E9FFD0)]).createShader(l));
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PintorBotao o) => o.u != u || o.verde != verde;
+}
+
+/// Verde dos números bons do resultado.
+const verdeResultado = _verde;
