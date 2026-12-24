@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../confirmacao.dart';
 import '../api.dart';
 import '../mensagens.dart' show quandoBr;
 import '../perfil_pecas.dart' show TextoOuro, rubik;
@@ -235,16 +236,7 @@ class _ClaAvisoState extends State<ClaAviso> {
         ),
       );
 
-  Future<void> _abrir(Map<String, dynamic> a) => showDialog<void>(
-        context: context,
-        builder: (c) => AlertDialog(
-          backgroundColor: const Color(0xFF17324A),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFFB08B4E), width: 1.6)),
-          title: Text(quandoBr(a['em']), style: rubik(16, cor: claOuroLetra)),
-          content: SingleChildScrollView(child: Text('${a['texto']}', style: rubik(16))),
-          actions: [BotaoGuerra('FECHAR', alt: 44, cor: CorBotao.ouro, tam: 15, aoTocar: () => Navigator.pop(c))],
-        ),
-      );
+  Future<void> _abrir(Map<String, dynamic> a) => mostrarRecado(context, titulo: 'Aviso · ${quandoBr(a['em'])}', texto: '${a['texto']}', botao: 'FECHAR');
 
   Widget _megafone(double larg, Color cor) => Image.asset('assets/cla/ic_megafone.webp', width: larg, color: cor, filterQuality: FilterQuality.medium, excludeFromSemantics: true);
 

@@ -263,8 +263,8 @@ void main() {
     await _monta(t, s);
     await t.tap(find.byKey(const Key('bv_abrir')));
     await _passa(t);
-    expect(find.text('Não consegui salvar'), findsOneWidget);
-    await t.tap(find.text('Tentar de novo'));
+    expect(find.text('NÃO CONSEGUI SALVAR'), findsOneWidget);
+    await t.tap(find.text('TENTAR DE NOVO'));
     await _ate(t, 'cofre aberto', () => find.byKey(const Key('bv_continuar')).evaluate().isNotEmpty);
     expect(s.feitos, ['cofre']);
     await _fecha(t);

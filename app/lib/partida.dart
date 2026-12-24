@@ -18,6 +18,8 @@ import 'escudo.dart';
 import 'estrategia.dart';
 import 'navegacao.dart';
 import 'ordem_respostas.dart';
+import 'partida_cancelada.dart';
+import 'sem_conexao.dart';
 import 'relatorio.dart';
 import 'relatorio_completo.dart';
 import 'resultado_partida.dart';
@@ -55,7 +57,8 @@ class _PartidaTelaState extends State<PartidaTela> {
   /// As duas têm os mesmos métodos (desenhar, widget, toques, fechar) e mandam as mesmas jogadas.
   late final _mesa = MesaNativa(aoEvento: _evento, aoPronto: () {});
   String? _pid;
-  String? _erroInicio;
+  String? _erroInicio; // o servidor recusou abrir: o motivo dele
+  bool _cancelada = false, _caiu = false; // cancelada antes de valer; sem conexão para abrir
   Map<String, dynamic>? _ultima;
   Timer? _relogio;
   final _emotes = GlobalKey<EmotesPartidaState>();
@@ -109,12 +112,22 @@ class _PartidaTelaState extends State<PartidaTela> {
       final r = sala == null
           ? await widget.api.post(widget.inicio ?? '/trade/solo', widget.corpoInicio ?? {'corrida': widget.corrida})
           : await widget.api.get('/trade/salas/$sala');
-      if (mounted) setState(() => _pid = sala ?? r['id']?.toString());
+      if (!mounted) return;
+      setState(() {
+        _pid = sala ?? r['id']?.toString();
+        _caiu = false;
+        _erroInicio = null;
+      });
       _aplicar(r);
+      if (_cancelada) return;
       _relogio = Timer.periodic(const Duration(seconds: 1), (_) => _consultar());
       if (sala != null) _desligarAviso = ouvirSala(sala, _consultar); // duelo: a jogada do adversário chega na hora
     } catch (e) {
-      if (mounted) setState(() => _erroInicio = e.toString());
+      if (!mounted) return;
+      setState(() {
+        _erroInicio = motivoDoServidor(e);
+        _caiu = _erroInicio == null;
+      });
     }
   }
 
@@ -151,7 +164,7 @@ class _PartidaTelaState extends State<PartidaTela> {
     if (r == null) return; // não encaixou: descarta; a próxima consulta pede o estado completo
     if (r['estado'] == 'cancelada') {
       _relogio?.cancel();
-      if (mounted) setState(() => _erroInicio = 'A partida foi cancelada.');
+      if (mounted) setState(() => _cancelada = true);
       return;
     }
     final tela = r['tela'];
@@ -399,24 +412,14 @@ class _PartidaTelaState extends State<PartidaTela> {
 
   @override
   Widget build(BuildContext context) {
-    if (_erroInicio != null) {
-      return Scaffold(
-        backgroundColor: Colors.transparent,
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.info_outline, size: 48, color: Color(0xFFFFC93C)),
-                const SizedBox(height: 12),
-                Text(_erroInicio!, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, color: Colors.white)),
-                const SizedBox(height: 16),
-                FilledButton(onPressed: () => Navigator.of(context).maybePop(), child: const Text('Voltar')),
-              ],
-            ),
-          ),
-        ),
+    if (_caiu) return Material(color: const Color(0xFF070B1C), child: SemConexao(aoTentar: _iniciar, sair: 'Voltar ao início', aoSair: () => Navigator.of(context).maybePop()));
+    if (_cancelada || _erroInicio != null) {
+      final online = widget.salaId != null;
+      return PartidaCancelada(
+        motivo: _cancelada ? null : _erroInicio,
+        rotulo: online ? 'PROCURAR OUTRA PARTIDA' : 'TENTAR DE NOVO',
+        aoSeguir: () => online ? _jogarNovamente(false) : _iniciar(),
+        aoVoltar: () => Navigator.of(context).maybePop(),
       );
     }
     return Scaffold(

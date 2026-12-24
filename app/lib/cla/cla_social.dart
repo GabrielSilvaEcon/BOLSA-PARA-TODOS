@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../desafio.dart';
 import '../navegacao.dart' show modoJogo;
+import '../opcoes_jogador.dart' show motivoDaDenuncia;
 import '../partida.dart' show PartidaTela;
 import '../perfil_jogador.dart' show FotoPerfil;
 import '../procurar.dart' show setupsProntos;
@@ -272,7 +273,7 @@ class _ClaChatState extends State<ClaChat> {
     if (escolha == null || !mounted) return;
     try {
       if (escolha == 'denunciar') {
-        final motivo = const {'nome': 'ofensa', 'golpe': 'golpe, spam ou divulgação', 'outro': 'outro motivo'}[await motivoDaDenuncia(context)];
+        final motivo = const {'nome': 'ofensa', 'golpe': 'golpe, spam ou divulgação', 'outro': 'outro motivo'}[await motivoDaDenuncia(context, {...?widget.pessoas[m['de']], 'nome': _nome('${m['de']}'), 'linha': 'mensagem no bate-papo'})];
         if (motivo == null) return;
         await widget.api.denunciar(widget.clanId, m['id'] as String, motivo);
         if (mounted) aviso(context, 'Denúncia enviada à moderação.');

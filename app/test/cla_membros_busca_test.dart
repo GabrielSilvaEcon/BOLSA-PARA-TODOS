@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tickerhunters/confirmacao.dart';
 import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/cla/cla_api.dart';
 import 'package:tickerhunters/cla/cla_criar.dart';
@@ -47,11 +48,11 @@ void main() {
       await t.tap(find.byKey(const Key('mb_cargos')));
       await passo(t);
       for (final nome in ['LÍDER', 'GESTOR', 'OLHEIRO']) {
-        expect(find.descendant(of: find.byType(CargosCla), matching: find.text(nome)), findsOneWidget);
+        expect(find.descendant(of: find.byType(JanelaConfirma), matching: find.text(nome)), findsOneWidget);
       }
       await t.tap(find.text('ENTENDI'));
       await passo(t);
-      expect(find.byType(CargosCla), findsNothing);
+      expect(find.byType(JanelaConfirma), findsNothing);
     });
 
     Map<String, dynamic> pessoa(String h, String nome, {String estado = 'livre', int? nivel = 5}) => {'h': h, 'nome': nome, 'usuario': nome.toLowerCase(), 'nivel': nivel, 'avatar_img': null, 'estado': estado};

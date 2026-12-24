@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../confirmacao.dart';
 import '../cabecalho.dart' show euInicial;
 import '../main.dart' show FundoApp;
 import '../mesa_trade.dart' show MesaTradeTela;
@@ -74,16 +75,7 @@ class _PortaoComecoState extends State<PortaoComeco> {
         return await widget.api.post('/comeco', {'feito': etapa});
       } catch (e) {
         if (!mounted) return null;
-        await showDialog<void>(
-          context: context,
-          barrierDismissible: false,
-          builder: (c) => AlertDialog(
-            backgroundColor: const Color(0xFF14203B),
-            title: const Text('Não consegui salvar'),
-            content: Text(e is ApiErro ? e.mensagem : 'Confira a sua internet. O que você já fez não se perde.'),
-            actions: [FilledButton(onPressed: () => Navigator.of(c).pop(), child: const Text('Tentar de novo'))],
-          ),
-        );
+        await mostrarRecado(context, preso: true, sinal: SinalConfirma.nuvem, titulo: 'Não consegui salvar', texto: e is ApiErro ? e.mensagem : 'Confira a sua internet. O que você já fez não se perde.', botao: 'TENTAR DE NOVO');
       }
     }
     return null;

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'confirmacao.dart';
 import 'cla/cla_arte.dart' show BrasaoClan;
 import 'cla/cla_casa.dart';
 import 'cla/cla_pecas.dart';
@@ -448,14 +449,12 @@ class _PerfilJogadorState extends State<PerfilJogador> {
       case 'denunciar':
         await _denunciar();
       case 'desfazer':
-        if (await _confirma('DESFAZER AMIZADE?', '$nome sai da sua lista de amigos.', 'DESFAZER')) await _mudar('/social/remover', {'h': widget.h}, ok: 'Amizade desfeita.');
+        if (await perguntar(context, sinal: SinalConfirma.amizade, titulo: 'Desfazer amizade?', texto: '$nome sai da sua lista de amigos.', sim: 'DESFAZER')) await _mudar('/social/remover', {'h': widget.h}, ok: 'Amizade desfeita.');
       case 'bloquear':
-        if (!await _confirma('BLOQUEAR ${nome.toUpperCase()}?', 'Vocês deixam de ver um ao outro.', 'BLOQUEAR')) return;
+        if (!await perguntar(context, sinal: SinalConfirma.bloquear, titulo: 'Bloquear $nome?', texto: 'Vocês deixam de ver um ao outro.', sim: 'BLOQUEAR')) return;
         if (await _post('/social/bloquear', {'h': widget.h}) && mounted) _seguir((nav) => aviso(nav.context, 'Jogador bloqueado.'));
     }
   }
-
-  Future<bool> _confirma(String titulo, String texto, String sim) => perguntarCla(context, titulo: titulo, corpo: Text(texto, textAlign: TextAlign.center, style: rubik(16)), sim: sim, cor: CorBotao.vermelho);
 
   Future<void> _denunciar() async {
     OpcaoJogador motivo(String id, SinalOpcao sinal, String t) => (id: id, sinal: sinal, titulo: t, texto: '', perigo: false);

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'confirmacao.dart';
 import 'cla/cla_api.dart' show chaveOp;
 import 'cla/cla_arte.dart' show BrasaoClan;
 import 'cla/cla_aviso.dart';
@@ -12,6 +13,7 @@ import 'cla/cla_tema.dart';
 import 'grafico_tela.dart' show rotaGrafico;
 import 'navegacao.dart';
 import 'notif_icones.dart';
+import 'opcoes_jogador.dart' show motivoDaDenuncia;
 import 'perfil_jogador.dart' show FotoPerfil;
 import 'perfil_pecas.dart' show TextoOuro, rubik;
 import 'social.dart' show SocialTela;
@@ -121,7 +123,7 @@ class _MensagensTelaState extends State<MensagensTela> {
   }
 
   Future<void> _ler(String titulo, String texto) =>
-      perguntarCla(context, titulo: titulo, corpo: Text(texto, style: rubik(16, cor: const Color(0xFFD5DEE6))), sim: 'FECHAR', nao: null, cor: CorBotao.azul);
+      mostrarRecado(context, titulo: titulo, texto: texto, botao: 'FECHAR');
 
   Future<void> _abrirConversa(Map<String, dynamic> c) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ConversaTela(api: widget.api, com: '${c['com_h']}', nome: '${c['nome'] ?? 'Jogador'}', foto: c['avatar_img'])));
@@ -421,7 +423,7 @@ class _ConversaTelaState extends State<ConversaTela> {
   }
 
   Future<void> _denunciar(Map<String, dynamic> m) async {
-    final motivo = await motivoDaDenuncia(context);
+    final motivo = await motivoDaDenuncia(context, {'nome': widget.nome, 'avatar_img': widget.foto, 'linha': 'mensagem na conversa'});
     if (motivo == null || !mounted) return;
     try {
       final r = await widget.api.post('/mensagens/${m['id']}/denunciar', {'motivo': motivo, 'texto': motivo == 'outro' ? 'Mensagem imprópria' : ''});

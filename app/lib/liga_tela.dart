@@ -6,7 +6,7 @@ import 'animacoes.dart' show Flutua, Pressionavel, Respira;
 import 'api.dart';
 import 'cofres.dart' show abrirCofre, arteCofre;
 import 'efeitos_home.dart' show Bolhas, Efeitos, LuzNaArte, RaiosLuz;
-import 'mesa_pecas.dart' show Confere, letraMesa;
+import 'mesa_pecas.dart' show Confere;
 import 'navegacao.dart' show abrirAba, saldoMudou;
 import 'pecas_ouro.dart' show barlow, escalaArte;
 import 'personagem/aro_vip.dart';
@@ -14,12 +14,13 @@ import 'personagem/personagem.dart';
 import 'procurar.dart' show procurarAdversario;
 import 'revelacao.dart' show Premio, revelarPremios;
 import 'som.dart';
+import 'ultimas_partidas.dart';
 
 /// Caminho das ligas: um trilho que sobe da Sardinha até a Baleia. A cada 100 troféus há um prêmio ao lado dele; cada liga é um mundo próprio,
 /// que começa na arena dela, depois de uma onda. Medidas da arte aprovada (1449 x 2576): `u` é o tamanho na tela de 1 ponto dela.
 /// As alturas do mundo são contadas de baixo para cima. As regras e a entrega ficam no servidor.
 const _pasta = 'assets/liga/';
-const _ouro = Color(0xFFEBC264), _branco = Color(0xFFF8FAFD), _rodape = Color(0xFF14243B), _marrom = Color(0xFF54300E);
+const _rodape = Color(0xFF14243B), _marrom = Color(0xFF54300E);
 const _passo = 184.0, _meio = 724.5;
 const _nomesCofre = {'comum': 'Cofre comum', 'raro': 'Cofre raro', 'epico': 'Cofre épico', 'lendario': 'Cofre lendário'};
 
@@ -200,10 +201,12 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
     abrirAba(5);
   }
 
-  void _verPartidas() => showModalBottomSheet<void>(
-        context: context,
-        backgroundColor: Colors.transparent,
-        builder: (_) => _UltimasPartidas(ultimos: ((_jogo['ultimos'] as List?) ?? const []).cast<num>().map((x) => x.toInt()).toList()),
+  void _verPartidas() => abrirUltimasPartidas(
+        context,
+        ultimos: ((_jogo['ultimos'] as List?) ?? const []).cast<num>().map((x) => x.toInt()).toList(),
+        trofeus: _trofeus,
+        liga: 'Liga ${_divisao['nome'] ?? 'Sardinha'}',
+        aoJogar: widget.aoJogar,
       );
 
   @override
@@ -926,43 +929,4 @@ class _LuzTrilho extends CustomPainter {
 
   @override
   bool shouldRepaint(_LuzTrilho o) => o.u != u || o.x0 != x0 || o.pe != pe || o.ate != ate || o.baixo != baixo || o.cima != cima;
-}
-
-/// As últimas partidas online e quanto cada uma mexeu nos troféus (toque na barra de cima).
-class _UltimasPartidas extends StatelessWidget {
-  const _UltimasPartidas({required this.ultimos});
-  final List<int> ultimos;
-
-  @override
-  Widget build(BuildContext context) {
-    final u = MediaQuery.sizeOf(context).width / 1125;
-    final v = ultimos.where((x) => x > 0).length, d = ultimos.where((x) => x < 0).length, saldo = ultimos.fold<int>(0, (a, x) => a + x);
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(60 * u, 48 * u, 60 * u, 60 * u + MediaQuery.paddingOf(context).bottom),
-      decoration: BoxDecoration(
-        color: _rodape,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(40 * u)),
-        border: Border(top: BorderSide(color: const Color(0xFFD0A85B), width: 5 * u)),
-      ),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('ÚLTIMAS PARTIDAS', style: letraMesa(46 * u, _ouro)),
-        SizedBox(height: 30 * u),
-        if (ultimos.isEmpty)
-          Text('Nenhuma ainda. Vença online para subir.', style: letraMesa(38 * u, _branco, FontWeight.w500))
-        else ...[
-          Wrap(spacing: 18 * u, runSpacing: 18 * u, children: [
-            for (final x in ultimos.reversed)
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 24 * u, vertical: 12 * u),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(16 * u), color: x > 0 ? const Color(0xFF1F8F4B) : (x < 0 ? const Color(0xFFB33A42) : const Color(0xFF44536F))),
-                child: Text(x > 0 ? '+$x' : '$x', style: letraMesa(40 * u, Colors.white)),
-              ),
-          ]),
-          SizedBox(height: 30 * u),
-          Text('$v vitória${v == 1 ? '' : 's'} · $d derrota${d == 1 ? '' : 's'} · saldo ${saldo >= 0 ? '+' : ''}$saldo troféus', style: letraMesa(36 * u, const Color(0xFFB8C6DE), FontWeight.w500)),
-        ],
-      ]),
-    );
-  }
 }

@@ -13,7 +13,7 @@ import 'treino/foco.dart' show FalaMentor;
 /// Sem conexão: ocupa o lugar da tela que não carregou, tenta de novo pelo botão e também sozinha (8 s, 15 s e depois a cada 30 s).
 /// A contagem para quando a tela não está à vista. Medidas em pontos da tela aprovada (1189 x 2576).
 class SemConexao extends StatefulWidget {
-  const SemConexao({super.key, required this.aoTentar, this.motivo, this.aoSair});
+  const SemConexao({super.key, required this.aoTentar, this.motivo, this.aoSair, this.sair = 'Sair da conta'});
 
   /// Busca de novo. Se der certo, quem chamou troca esta tela pela de verdade; se não, a contagem recomeça.
   final Future<void> Function() aoTentar;
@@ -23,6 +23,7 @@ class SemConexao extends StatefulWidget {
 
   /// Sair da conta (só na tela inicial).
   final VoidCallback? aoSair;
+  final String sair;
 
   static const esperas = [8, 15, 30];
 
@@ -159,7 +160,7 @@ class _SemConexaoState extends State<SemConexao> with SingleTickerProviderStateM
         ])),
       ),
       if (widget.aoSair != null)
-        em(394, 2424, 400, 90, TextButton(key: const Key('sem_conexao_sair'), onPressed: widget.aoSair, style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap), child: Text('Sair da conta', style: barlow(42 * u, cor: const Color(0xFF9DB4D2))))),
+        em(394, 2424, 400, 90, TextButton(key: const Key('sem_conexao_sair'), onPressed: widget.aoSair, style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap), child: Text(widget.sair, style: barlow(42 * u, cor: const Color(0xFF9DB4D2))))),
     ];
   }
 }

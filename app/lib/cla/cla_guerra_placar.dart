@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../animacoes.dart' show Conta, Entrada;
+import '../confirmacao.dart';
 import '../api.dart';
 import '../perfil_jogador.dart' show FotoPerfil;
 import '../perfil_pecas.dart' show TextoOuro, rubik;
@@ -97,33 +98,26 @@ class PlacarGuerra extends StatelessWidget {
 
   void _regras(BuildContext context) {
     final r = d.regras;
-    showDialog<void>(
-      context: context,
-      builder: (c) => AlertDialog(
-        backgroundColor: const Color(0xFF17324A),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFFB08B4E), width: 1.6)),
-        title: Text('Como funciona', textAlign: TextAlign.center, style: rubik(20, p: FontWeight.w600, cor: claOuroLetra)),
-        content: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            for (final t in [
-              'Todos os clãs disputam juntos, por 48 horas, nos preços reais de cripto.',
-              'Cada jogador recebe a mesma banca de ${tcentavos(r['banca'] as num?)}, só para a guerra. Seu saldo da Carteira não é usado.',
-              'Comprar ganha se o preço subir; vender ganha se cair. Cada abertura e cada fechamento custa ${'${r['custo_pct'] ?? 0}'.replaceAll('.', ',')}%.',
-              'A nota do clã é a média do retorno dos ${r['melhores']} melhores jogadores. Vale a partir de ${r['min_jogadores']} jogador${r['min_jogadores'] == 1 ? '' : 'es'}.',
-              'No fim, as posições abertas fecham sozinhas. O clã de maior nota leva ${tcentavos(r['premio'] as num?)}, dividido entre quem jogou.',
-            ])
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Padding(padding: EdgeInsets.only(top: 6, right: 10), child: Icon(Icons.circle, size: 7, color: claOuroLetra)),
-                  Expanded(child: Text(t, style: rubik(14.5, cor: const Color(0xFFD3DEE6)))),
-                ]),
-              ),
-          ]),
-        ),
-        actionsAlignment: MainAxisAlignment.center,
-        actions: [SizedBox(width: 160, child: BotaoGuerra('ENTENDI', alt: 44, cor: CorBotao.ouro, tam: 16, aoTocar: () => Navigator.pop(c)))],
-      ),
+    mostrarRecado(
+      context,
+      titulo: 'Como funciona',
+      sinal: SinalConfirma.regras,
+      corpo: (e) => Column(mainAxisSize: MainAxisSize.min, children: [
+        for (final t in [
+          'Todos os clãs disputam juntos, por 48 horas, nos preços reais de cripto.',
+          'Cada jogador recebe a mesma banca de ${tcentavos(r['banca'] as num?)}, só para a guerra. Seu saldo da Carteira não é usado.',
+          'Comprar ganha se o preço subir; vender ganha se cair. Cada abertura e cada fechamento custa ${'${r['custo_pct'] ?? 0}'.replaceAll('.', ',')}%.',
+          'A nota do clã é a média do retorno dos ${r['melhores']} melhores jogadores. Vale a partir de ${r['min_jogadores']} jogador${r['min_jogadores'] == 1 ? '' : 'es'}.',
+          'No fim, as posições abertas fecham sozinhas. O clã de maior nota leva ${tcentavos(r['premio'] as num?)}, dividido entre quem jogou.',
+        ])
+          Padding(
+            padding: EdgeInsets.only(bottom: 24 * e),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Padding(padding: EdgeInsets.only(top: 15 * e, right: 22 * e), child: Icon(Icons.circle, size: 16 * e, color: claOuroLetra)),
+              Expanded(child: Text(t, style: letraConfirma(e, 36))),
+            ]),
+          ),
+      ]),
     );
   }
 }
