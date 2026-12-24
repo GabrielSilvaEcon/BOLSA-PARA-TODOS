@@ -36,6 +36,7 @@ def test_eu_com_o_mesmo_token_do_streamlit(cli):
 
 
 def test_partida_solo_inteira_pela_api(cli, monkeypatch):
+    monkeypatch.setattr(API.random, "randrange", lambda *a: 1)              # gráfico fixo: em alguns sorteados o saldo não paga as 10 unidades no preço seguinte
     t = {"agora": 1_000_000.0}
     monkeypatch.setattr(API, "_agora", lambda: t["agora"])
     r = cli.post("/trade/solo", json={"corrida": "rapida"})
