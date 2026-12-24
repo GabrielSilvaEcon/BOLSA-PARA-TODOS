@@ -8,6 +8,7 @@ import 'api.dart';
 import 'grafico_carta.dart';
 import 'grafico_tela.dart' show rotaTelaCheia;
 import 'mesa_pecas.dart';
+import 'monitor_setup.dart';
 import 'navegacao.dart' show abrirAba, saldoMudou;
 import 'som.dart';
 
@@ -479,7 +480,7 @@ class _LinhaTroca extends StatelessWidget {
               height: 143 * u,
               child: Row(children: [
                 SizedBox(width: 24 * u),
-                MiniMonitor(u: u, id: '${s['id']}', pe: false),
+                MonitorSetup(s: s, larg: 160 * u),
                 SizedBox(width: 27 * u),
                 Expanded(
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -575,7 +576,7 @@ class LinhaBiblioteca extends StatelessWidget {
           height: (trancada ? 160 : (pronta ? 175 : 171)) * u,
           child: Row(children: [
             SizedBox(width: 24 * u),
-            MiniMonitor(u: u, id: '${s['id']}', trancada: trancada, ouro: pronta),
+            MonitorSetup(s: s, larg: 184 * u, trancado: trancada, acesa: pronta),
             SizedBox(width: 27 * u),
             Expanded(
               child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -932,7 +933,7 @@ class _PrecoEvoluir extends StatelessWidget {
                 FittedBox(fit: BoxFit.scaleDown, child: Text(s.nomeMesa, textScaler: TextScaler.noScaling, style: letraMesa(52 * u, ouroMesa))),
                 Text('Nível ${s.nivelMesa} para ${s.nivelMesa + 1}   ·   +${s.nivelMesa + 1}% no lucro', textScaler: TextScaler.noScaling, style: letraMesa(38 * u, const Color(0xFF45BE7F), FontWeight.w500)),
                 SizedBox(height: 40 * u),
-                Row(children: [custo('assets/passe/ic_cartas.webp', '${s.custoMesa}', 'setups repetidos'), custo('assets/passe/ic_tc.webp', '$tc', 'Ticker Coins')]),
+                Row(children: [custo('assets/passe/ic_cartas.webp', '${s.custoMesa}', 'setups repetidos'), custo('assets/moedas/tc.webp', '$tc', 'Ticker Coins')]),
                 SizedBox(height: 34 * u),
                 if (saldo != null)
                   Text(falta > 0 ? 'Você tem $saldo TC. Faltam $falta.' : 'Você tem $saldo TC', key: const Key('evoluir_saldo'), textScaler: TextScaler.noScaling, style: letraMesa(38 * u, falta > 0 ? vermelhoMesa : cinzaAzul, FontWeight.w500)),
@@ -1008,17 +1009,13 @@ class _EvoluiuTelaState extends State<EvoluiuTela> with SingleTickerProviderStat
                   child: Transform.scale(
                     scale: 0.8 + 0.2 * entra + 0.03 * clarao,
                     child: Stack(clipBehavior: Clip.none, children: [
-                      Positioned.fill(child: Image.asset('${pastaMesa}monitor_det.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
-                      Positioned(left: 137 * u, top: 80 * u, width: 691 * u, height: 394 * u, child: CustomPaint(painter: GraficoCarta('${widget.carta['id']}', tela: TelaGrafico.detalhe))),
+                      Positioned(left: 122 * u, top: -14 * u, child: MonitorSetup(s: widget.carta, larg: 720 * u, nivel: depois ? nv : max(1, nv - 1), acesa: depois, escrito: true)),
                       Positioned(
-                        left: 121 * u,
-                        top: 64 * u,
-                        width: 723 * u,
-                        height: 428 * u,
-                        child: Stack(fit: StackFit.expand, children: [
-                          Opacity(opacity: depois ? 1 : clarao, child: CustomPaint(painter: MolduraAcesa(u))),
-                          Padding(padding: EdgeInsets.all(12 * u), child: ColoredBox(color: const Color(0xFFFFE9A6).withValues(alpha: 0.85 * clarao))),
-                        ]),
+                        left: (122 + 26 * 720 / 344) * u,
+                        top: (-14 + 51 * 720 / 344) * u,
+                        width: 292 * 720 / 344 * u,
+                        height: 195 * 720 / 344 * u,
+                        child: ColoredBox(color: const Color(0xFFFFE9A6).withValues(alpha: 0.85 * clarao)),
                       ),
                     ]),
                   ),

@@ -64,7 +64,7 @@ Future<String?> _confirmarConsulta(BuildContext context, Map r, bool temVideo) {
       Text('Você já usou suas $gratis consultas grátis de hoje. Amanhã você ganha mais $gratis.', textAlign: TextAlign.center, style: barlow(50 * u)),
       SizedBox(height: 34 * u),
       Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Image.asset('assets/inicio/tc.webp', width: 96 * u, filterQuality: FilterQuality.medium),
+        Image.asset('assets/moedas/tc.webp', width: 96 * u, filterQuality: FilterQuality.medium),
         SizedBox(width: 20 * u),
         Text('$preco TC', key: const Key('mentor_preco'), style: barlow(84 * u, forte: true)),
       ]),

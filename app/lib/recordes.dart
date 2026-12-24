@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
+import 'avisos_batalha.dart';
 import 'som.dart';
 
 /// Recordes pessoais do jogador (ficam guardados no aparelho): maior lucro numa partida, maior sequência de acertos
@@ -118,23 +119,11 @@ class _FaixaRecordeState extends State<FaixaRecorde> with SingleTickerProviderSt
 
   Widget _corpo(double brilho) => Material(
         color: Colors.transparent,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            gradient: const LinearGradient(colors: [Color(0xFFFFD54F), Color(0xFFF2B84B), Color(0xFFE09A1F)]),
-            boxShadow: [BoxShadow(color: const Color(0xFFFFD54F).withValues(alpha: 0.35 + 0.4 * brilho), blurRadius: 14 + 16 * brilho)],
+        child: Center(
+          child: DecoratedBox(
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), boxShadow: [BoxShadow(color: const Color(0xFFFFD54F).withValues(alpha: 0.15 + 0.35 * brilho), blurRadius: 12 + 14 * brilho)]),
+            child: SizedBox(width: 400, child: BarraAviso(TipoAviso.coroa, '${widget.titulo}: ${widget.valor}', titulo: 'NOVO RECORDE!')),
           ),
-          child: Row(children: [
-            const Text('🏆', style: TextStyle(fontFamily: 'Baloo2', fontSize: 30)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                const Text('NOVO RECORDE!', style: TextStyle(color: Color(0xFF3A2500), fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1)),
-                Text('${widget.titulo}: ${widget.valor}', style: const TextStyle(color: Color(0xFF3A2500), fontSize: 13, fontWeight: FontWeight.w700)),
-              ]),
-            ),
-          ]),
         ),
       );
 }

@@ -444,7 +444,7 @@ class _Cartao extends StatelessWidget {
                   : Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Row(children: [
-                        Image.asset('assets/home/ic_moeda.webp', height: 22),
+                        Image.asset('assets/moedas/tc.webp', height: 22),
                         const SizedBox(width: 6),
                         Text('+$tc TC', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF2EE88A))),
                       ]),

@@ -485,55 +485,6 @@ Matrix4 perspectiva(double w, double h, List<Offset> q) {
   );
 }
 
-/// A carta em miniatura, dentro de um monitorzinho com pé (Setups) ou só a tela (Trocar setup).
-class MiniMonitor extends StatelessWidget {
-  const MiniMonitor({super.key, required this.u, required this.id, this.pe = true, this.trancada = false, this.ouro = false});
-  final double u;
-  final String id;
-  final bool pe, trancada, ouro;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-        width: 168 * u,
-        height: (pe ? 126 : 102) * u,
-        child: Stack(children: [
-          if (pe) Positioned.fill(child: CustomPaint(painter: _PeMini(u, trancada ? 0.55 : 1))),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            height: 102 * u,
-            child: CaixaMesa(
-              u: u,
-              raio: 13,
-              larg: 4,
-              borda: ouro ? const [Color(0xFF9C8558), Color(0xFF77653F)] : (trancada ? const [Color(0xFF2E3D58), Color(0xFF2A3850)] : const [Color(0xFF324C78), Color(0xFF2C446E)]),
-              fundo: const [Color(0xFF12283F), Color(0xFF0E1830)],
-              child: trancada
-                  ? Center(child: Image.asset('${pastaMesa}cadeado.webp', width: 44 * u, height: 54 * u, fit: BoxFit.fill, filterQuality: FilterQuality.medium))
-                  : ClipRRect(borderRadius: BorderRadius.circular(12 * u), child: CustomPaint(size: Size(168 * u, 102 * u), painter: GraficoCarta(id, tela: TelaGrafico.mini))),
-            ),
-          ),
-        ]),
-      );
-}
-
-class _PeMini extends CustomPainter {
-  const _PeMini(this.u, this.f);
-  final double u, f;
-
-  @override
-  void paint(Canvas c, Size z) {
-    final m = z.width / 2;
-    final p = Paint()..color = Color.lerp(fundoMesa, const Color(0xFF2C3A56), f)!, q = Paint()..color = Color.lerp(fundoMesa, const Color(0xFF3E4F70), f)!;
-    c.drawPath(Path()..addPolygon([Offset(m - 13 * u, 100 * u), Offset(m + 13 * u, 100 * u), Offset(m + 17 * u, 116 * u), Offset(m - 17 * u, 116 * u)], true), p);
-    c.drawRRect(RRect.fromLTRBR(m - 38 * u, 116 * u, m + 38 * u, 124 * u, Radius.circular(4 * u)), q);
-  }
-
-  @override
-  bool shouldRepaint(_PeMini o) => o.u != u || o.f != f;
-}
-
 /// Selo "NA MESA".
 class SeloNaMesa extends StatelessWidget {
   const SeloNaMesa({super.key, required this.u});

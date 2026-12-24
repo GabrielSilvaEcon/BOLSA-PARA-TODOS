@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import '../avisos_batalha.dart';
 import '../personagem/aro_vip.dart';
 import '../perfil.dart' show imagemAvatar;
 import '../recordes.dart';
@@ -14,6 +15,7 @@ import '../tour.dart' show TourAlvo;
 import '../grafico/modelo.dart';
 import '../som.dart';
 import 'indicadores.dart';
+import 'janela_setup.dart';
 import '../visual_batalha.dart';
 
 /// Mesa do Trade Game feita em Flutter (sem página web). Fala o MESMO protocolo da mesa web:
@@ -116,7 +118,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
   Offset? _dedo0; // onde o dedo encostou (o início do gesto só chega depois de o dedo andar um pouco)
   final valor = TextEditingController();
   String _valorTok = '';
-  String? aviso;
+  (TipoAviso, String)? aviso;
 
   /// "+T\$ 9,66" subindo no meio do gráfico quando uma operação fecha no lucro (o número muda de chave a cada saída).
   (String, int)? lucroFlutua;
@@ -139,10 +141,10 @@ class _MesaNativaViewState extends State<MesaNativaView> {
   String? boa;
   Timer? _boaT;
 
-  /// "EMA Nv.3" saltando na tela quando uma carta ativa (só visual).
-  String? cartaPop;
-  int _cartaPopId = 0;
-  Timer? _cartaPopT;
+  /// SETUP ATIVADO ou COMBO! batendo na tela, com o nome do setup e o bônus dele na plaquinha (só visual).
+  (AvisoGrande, String)? setupPop;
+  int _setupPopId = 0;
+  Timer? _setupPopT;
 
   Map<String, dynamic>? get mesa => (a?['mesa'] as Map?)?.cast<String, dynamic>();
 
@@ -165,7 +167,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     _proxT?.cancel();
     _tique?.cancel();
     _boaT?.cancel();
-    _cartaPopT?.cancel();
+    _setupPopT?.cancel();
     valor.dispose();
     super.dispose();
   }
@@ -216,7 +218,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     final st = (d['setup'] as Map?);
     for (final av in (st?['avisos'] as List? ?? const [])) {
       final id = '${(av as Map)['id']}';
-      if (_avisosVistos.add(id)) _avisa('${av['texto']}');
+      if (_avisosVistos.add(id)) _avisa('${av['texto']}', TipoAviso.raio);
     }
     final ev = evSetup;
     if (ev != null) {
@@ -226,11 +228,14 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         final nome = '${(ev['setup'] as Map?)?['nome'] ?? ''}';
         final nv = (ev['nivel'] as num?)?.toInt();
         if (nome.isNotEmpty && nv != null) {
-          cartaPop = '${ev['voce_e_dono'] == true ? '' : 'Adversário: '}$nome Nv.$nv';
-          _cartaPopId++;
-          _cartaPopT?.cancel();
-          _cartaPopT = Timer(const Duration(milliseconds: 1800), () {
-            if (mounted) setState(() => cartaPop = null);
+          final outros = [for (final c in (ev['combo'] as List? ?? const [])) if (c is Map) '${c['nome'] ?? c['id']}'];
+          setupPop = combo
+              ? (AvisoGrande.combo, [nome, ...outros].join(' + '))
+              : (AvisoGrande.setup, '${ev['voce_e_dono'] == true ? '' : 'Adversário: '}$nome  +${_bonusSetup(ev).round()}%');
+          _setupPopId++;
+          _setupPopT?.cancel();
+          _setupPopT = Timer(const Duration(milliseconds: 2150), () {
+            if (mounted) setState(() => setupPop = null);
           });
         }
         combo ? HapticFeedback.heavyImpact() : HapticFeedback.mediumImpact();
@@ -307,7 +312,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     // ordem de entrada pendente (limite / stop de entrada) que sumiu e virou posição: foi executada
     final pend = m == null ? <String>{} : {for (final o in _pendentes(m)) '${o['id']}'};
     if (m != null && m['posicao'] != null && _pendAntes.difference(pend).isNotEmpty) {
-      _avisa('⚡ Ordem de entrada executada');
+      _avisa('Ordem de entrada executada', TipoAviso.raio);
       Som.tocar('ordem_entrada');
       HapticFeedback.mediumImpact();
     }
@@ -342,7 +347,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
           // depois do som da saída: o aviso da sequência e o arpejo que sobe a cada acerto
           Future.delayed(const Duration(milliseconds: 1300), () {
             if (!mounted) return;
-            _avisa(sq.$1);
+            _avisa(sq.$1, _seguidos >= 5 ? TipoAviso.coroa : TipoAviso.fogo);
             Som.tocar(sq.$2);
             HapticFeedback.mediumImpact();
           });
@@ -350,22 +355,22 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         if (v != 0) setState(() => lucroFlutua = (moeda(v, sinal: true), n));   // lucro sobe em verde, prejuízo sobe em vermelho, com o mesmo efeito
         switch (som) {
           case 'ordem_alvo':
-            _avisa('🎯 Alvo executado: ${moeda(v, sinal: true)}');
+            _avisa('Alvo executado: ${moeda(v, sinal: true)}', TipoAviso.alvo);
             HapticFeedback.lightImpact();
           case 'ordem_stop_lucro':
-            _avisa('🛡️ Stop protegeu o lucro: ${moeda(v, sinal: true)}');
+            _avisa('Stop protegeu o lucro: ${moeda(v, sinal: true)}', TipoAviso.escudo);
             HapticFeedback.lightImpact();
           case 'ordem_stop':
-            _avisa('🛑 Stop executado: ${moeda(v, sinal: true)} · perda controlada');
+            _avisa('Stop executado: ${moeda(v, sinal: true)}\nPerda controlada', TipoAviso.pare);
             HapticFeedback.heavyImpact();
           case 'ordem_limite':
-            _avisa('🚨 Limite de perda atingido: ${moeda(v, sinal: true)}');
+            _avisa('Limite de perda atingido: ${moeda(v, sinal: true)}', TipoAviso.sirene);
             HapticFeedback.heavyImpact();
           case 'op_lucro':
-            _avisa('✅ Saída no lucro: ${moeda(v, sinal: true)}');
+            _avisa('Saída no lucro: ${moeda(v, sinal: true)}', TipoAviso.sobe);
             HapticFeedback.lightImpact();
           default:
-            _avisa('Saída no prejuízo: ${moeda(v, sinal: true)}');
+            _avisa('Saída no prejuízo: ${moeda(v, sinal: true)}', TipoAviso.desce);
             HapticFeedback.selectionClick();
         }
       }
@@ -373,9 +378,9 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     _nSaidas = n;
   }
 
-  void _avisa(String t) {
+  void _avisa(String t, [TipoAviso tipo = TipoAviso.aviso]) {
     _avisoT?.cancel();
-    setState(() => aviso = t);
+    setState(() => aviso = (tipo, semEmoji(t)));
     _avisoT = Timer(const Duration(milliseconds: 2400), () {
       if (mounted) setState(() => aviso = null);
     });
@@ -527,11 +532,14 @@ class _MesaNativaViewState extends State<MesaNativaView> {
           _topo(d, m),
           _placar(d),
           Expanded(child: _alvo('esc_grafico', _grafico(d, m))),
-          ValueListenableBuilder<Widget?>(
-            valueListenable: widget.host.sobreBoleta,
-            child: _boleta(d, m),
-            builder: (_, painel, boleta) => Stack(children: [boleta!, if (painel != null) Positioned.fill(child: painel)]),
-          ),
+          // setup ativado: a janela entra debaixo do gráfico, que encolhe e continua à vista. A do dono toma o lugar da boleta.
+          if (ev != null) TweenAnimationBuilder<double>(key: ValueKey('jan_${ev['sinal']}'), tween: Tween(begin: 0, end: 1), duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic, builder: (_, t, c) => ClipRect(child: Align(alignment: Alignment.topCenter, heightFactor: t, child: c)), child: _janelaSetup(ev)),
+          if (ev == null || ev['voce_e_dono'] != true)
+            ValueListenableBuilder<Widget?>(
+              valueListenable: widget.host.sobreBoleta,
+              child: _boleta(d, m),
+              builder: (_, painel, boleta) => Stack(children: [boleta!, if (painel != null) Positioned.fill(child: painel)]),
+            ),
         ]),
         if (lucroFlutua != null)
           Positioned.fill(
@@ -569,35 +577,14 @@ class _MesaNativaViewState extends State<MesaNativaView> {
             ),
           ),
         if (tutPasso != null) Positioned(left: 10, right: 10, top: 64, child: _balaoTutorial(m)),
-        if (ev != null) Positioned(left: 8, right: 8, bottom: 8, child: _janelaSetup(ev, m)),
-        if (cartaPop != null)
+        if (setupPop != null)
           Positioned(
-            left: 12,
-            right: 12,
-            top: 110,
+            left: 10,
+            right: 10,
+            top: 118,
             child: IgnorePointer(
               child: Center(
-                child: TweenAnimationBuilder<double>(
-                  key: ValueKey('cartaPop$_cartaPopId'),
-                  tween: Tween(begin: 0, end: 1),
-                  duration: const Duration(milliseconds: 1700),
-                  builder: (_, t, c) {
-                    final entra = Curves.elasticOut.transform((t / 0.3).clamp(0.0, 1.0));
-                    final op = t < 0.8 ? 1.0 : 1 - (t - 0.8) / 0.2;
-                    return Opacity(opacity: op.clamp(0.0, 1.0), child: Transform.translate(offset: Offset(0, -18 * t), child: Transform.scale(scale: 0.3 + 0.7 * entra, child: c)));
-                  },
-                  child: Container(
-                    key: const Key('carta_pop'),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: const Color(0xE6120E40),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: _corSetup(ev ?? const {}), width: 2),
-                      boxShadow: [BoxShadow(color: _corSetup(ev ?? const {}).withValues(alpha: 0.7), blurRadius: 16)],
-                    ),
-                    child: Text(cartaPop!, style: const TextStyle(fontFamily: 'Baloo2', fontWeight: FontWeight.w800, fontSize: 20, color: Colors.white, shadows: [Shadow(color: Color(0xAA000000), offset: Offset(0, 2))])),
-                  ),
-                ),
+                child: FaixaQueBate(key: ValueKey('setupPop$_setupPopId'), child: FaixaGrande(setupPop!.$1, key: const Key('setup_pop'), texto: setupPop!.$2)),
               ),
             ),
           ),
@@ -922,10 +909,13 @@ class _MesaNativaViewState extends State<MesaNativaView> {
             bottom: 10,
             child: IgnorePointer(
               child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                  decoration: BoxDecoration(color: const Color(0xEE141A44), borderRadius: BorderRadius.circular(14), border: Border.all(color: _ouro)),
-                  child: Text(aviso!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+                child: TweenAnimationBuilder<double>(
+                  key: ValueKey(aviso),
+                  tween: Tween(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutBack,
+                  builder: (_, t, c) => Opacity(opacity: t.clamp(0.0, 1.0), child: Transform.translate(offset: Offset(-60 * (1 - t), 0), child: c)),
+                  child: BarraAviso(aviso!.$1, aviso!.$2, key: const Key('mesa_aviso')),
                 ),
               ),
             ),
@@ -1060,122 +1050,41 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     );
   }
 
-  Color _corSetup(Map<String, dynamic> ev) {
-    final h = '${((ev['setup'] as Map?)?['cores'] as Map?)?['principal'] ?? '#8FB4F0'}'.replaceAll('#', '');
-    return Color(int.tryParse('FF$h', radix: 16) ?? 0xFF8FB4F0);
-  }
-
-  Widget _janelaSetup(Map<String, dynamic> ev, Map<String, dynamic> m) {
+  Widget _janelaSetup(Map<String, dynamic> ev) {
     final st = (ev['setup'] as Map?) ?? const {};
-    // COMBO: outra carta do deck confirmou o mesmo sentido. Moldura dourada pulsando e alvo 3:1 (vem pronto do servidor).
-    final combo = [for (final c in (ev['combo'] as List? ?? const [])) if (c is Map) '${c['nome'] ?? c['id']}'];
-    final cor = combo.isEmpty ? _corSetup(ev) : _ouro;
     final dono = ev['voce_e_dono'] == true;
     final pode = ev['pode_decidir'] == true && _stpEnviado != '${ev['sinal']}';
     final janela = ((ev['janela_ms'] as num?) ?? 5000).toDouble();
     final passou = DateTime.now().difference(_stpRecebido).inMilliseconds;
     final resta = max(0.0, ((ev['restante_ms'] as num?) ?? 0).toDouble() - passou);
-    final compra = ev['direcao'] == 'alta';
     final stop = (ev['stop'] as num?)?.toDouble(), alvo = (ev['alvo'] as num?)?.toDouble(), entrada = (ev['preco'] as num?)?.toDouble();
     final q = _qSetup();
-    final licao = ((ev['padrao'] as Map?)?['licao'] as Map?)?['ideia'];
-    String? rr;
-    if (stop != null && alvo != null && entrada != null) {
-      final risco = (entrada - stop).abs() * q, ret = (alvo - entrada).abs() * q;
-      rr = 'Risco ${moeda(risco)}  ·  Retorno ${moeda(ret)}';
-    }
-    return Material(
-      color: Colors.transparent,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [Color(0xF7120E40), Color(0xF7060422)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: cor, width: 1.5),
-          boxShadow: [BoxShadow(color: cor.withValues(alpha: 0.6), blurRadius: 22)],
-        ),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (combo.isNotEmpty) ...[
-            Transform.scale(
-              key: const Key('combo'),
-              scale: 1 + 0.08 * sin(passou / 1000 * 2 * pi * 1.5).abs(),
-              child: Text(dono ? '⚡⚡ COMBO! ⚡⚡' : '⚡⚡ COMBO de ${ev['dono']}! ⚡⚡', textAlign: TextAlign.center,
-                  style: const TextStyle(color: _ouro, fontWeight: FontWeight.w900, fontSize: 22, letterSpacing: 1.5, shadows: [Shadow(color: Color(0xFFFF9F43), blurRadius: 14)])),
-            ),
-            Text('${st['nome'] ?? 'Setup'} + ${combo.join(' + ')} no mesmo sentido${dono ? ' · Alvo 3:1' : ''}',
-                textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
-          ] else
-            Text(dono ? '⚡ SETUP ATIVADO' : '⚡ ${ev['dono']} ativou um setup', textAlign: TextAlign.center, style: TextStyle(color: cor, fontWeight: FontWeight.w900, letterSpacing: 1)),
-          const SizedBox(height: 6),
-          Row(children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${st['nome'] ?? 'Setup'}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 17)),
-                if ('${st['resumo'] ?? ''}'.isNotEmpty) Text('${st['resumo']}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
-              ]),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(color: (compra ? _verde : _verm).withValues(alpha: 0.2), borderRadius: BorderRadius.circular(10), border: Border.all(color: compra ? _verde : _verm)),
-              child: Text(compra ? '▲ COMPRA' : '▼ VENDA', style: TextStyle(color: compra ? _verde : _verm, fontWeight: FontWeight.w900)),
-            ),
-          ]),
-          if (licao != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('$licao', style: const TextStyle(color: _lilas, fontSize: 12, height: 1.3))),
-          if (dono && stop != null && alvo != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text('Stop ${preco(stop)}  ·  Alvo ${preco(alvo)}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-            ),
-          if (dono) ...[
-            const SizedBox(height: 6),
-            Row(children: [
-              Text('Quanto entrar? ${stpPct.round()}%', style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, fontSize: 12)),
-              Expanded(
-                child: Slider(
-                  value: stpPct,
-                  max: 100,
-                  divisions: 20,
-                  activeColor: cor,
-                  onChanged: pode ? (v) => setState(() => stpPct = v) : null,
-                ),
-              ),
-            ]),
-            Text('≈ ${_fmtQtd(q)} ${_un(q)}${rr == null ? '' : '  ·  $rr'}', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white60, fontSize: 11.5)),
-          ] else
-            const Padding(padding: EdgeInsets.only(top: 6), child: Text('Aguardando a decisão do jogador. A partida está pausada para todos.', style: TextStyle(color: Colors.white70))),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(value: janela <= 0 ? 0 : (resta / janela).clamp(0.0, 1.0), minHeight: 5, color: cor, backgroundColor: Colors.white10),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text('${(resta / 1000).ceil()} s', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white54, fontSize: 11)),
-          ),
-          if (dono)
-            Row(children: [
-              Expanded(
-                flex: 3,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: _verde, padding: const EdgeInsets.symmetric(vertical: 12)),
-                  onPressed: pode ? () => _decideSetup('aceitar') : null,
-                  child: const FittedBox(child: Text('↗ ENTRAR NA OPERAÇÃO', style: TextStyle(fontWeight: FontWeight.w900))),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 2,
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: _verm), padding: const EdgeInsets.symmetric(vertical: 12)),
-                  onPressed: pode ? () => _decideSetup('recusar') : null,
-                  child: const FittedBox(child: Text('⊘ RECUSAR', style: TextStyle(fontWeight: FontWeight.w900))),
-                ),
-              ),
-            ]),
-        ]),
-      ),
+    String? conta(double? ate) => ate == null || entrada == null ? null : moeda((ate - entrada).abs() * q);
+    return JanelaSetup(
+      key: const Key('janela_setup'),
+      id: '${st['id'] ?? ''}',
+      nome: '${st['nome'] ?? 'Setup'}',
+      resumo: '${st['resumo'] ?? ''}',
+      licao: '${((ev['padrao'] as Map?)?['licao'] as Map?)?['ideia'] ?? ''}',
+      compra: ev['direcao'] == 'alta',
+      bonus: _bonusSetup(ev),
+      combo: [for (final c in (ev['combo'] as List? ?? const [])) if (c is Map) '${c['nome'] ?? c['id']}'],
+      dono: dono,
+      nomeDono: '${ev['dono'] ?? 'Adversário'}',
+      segundos: (resta / 1000).ceil(),
+      fracao: janela <= 0 ? 0 : resta / janela,
+      risco: conta(stop),
+      retorno: conta(alvo),
+      quantidade: '${_fmtQtd(q)} ${_un(q)}',
+      pct: stpPct,
+      aoEscolher: pode ? (v) => setState(() => stpPct = v) : null,
+      aoEntrar: pode ? () => _decideSetup('aceitar') : null,
+      aoRecusar: pode ? () => _decideSetup('recusar') : null,
     );
   }
+
+  /// O bônus do setup no lucro: 1% por nível (a mesma conta do servidor, setups_vivo.BONUS_NIVEL_PCT).
+  static double _bonusSetup(Map ev) => ((ev['nivel'] as num?) ?? 1).toDouble();
 
   /// Ordens de entrada pendentes (limite / stop de entrada); stop e alvo da posição não entram aqui.
   List<Map> _pendentes(Map<String, dynamic> m) => [for (final o in (m['ordens'] as List? ?? const [])) if ((o as Map)['id'] != 'stop' && o['id'] != 'alvo') o];

@@ -252,7 +252,7 @@ class _GraficoTelaState extends State<GraficoTela> {
               padding: EdgeInsets.symmetric(horizontal: m(18)),
               decoration: BoxDecoration(borderRadius: BorderRadius.circular(m(22)), color: const Color(0xFF0F1B36), border: Border.all(color: gBorda, width: 1.3)),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Image.asset('assets/ranking/moeda_ts.webp', width: m(52)),
+                Image.asset('assets/moedas/ts.webp', width: m(52)),
                 SizedBox(width: m(12)),
                 Text(_saldo is num ? 'T\$ ${numBr(_saldo as num, 0)}' : 'T\$ —', style: m.tt(38, Colors.white)),
               ]),

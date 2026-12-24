@@ -2,10 +2,10 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-/// Moedas que saem do meio da tela e voam, uma atrás da outra, até o widget de [alvo] (ex.: o saldo T$ do topo).
+/// Moedas de TC ou notas de T\$ que saem do meio da tela e voam, uma atrás da outra, até o widget de [alvo] (ex.: o saldo T$ do topo).
 /// Só visual: o valor certo já veio do servidor. Não faz nada sem Overlay ou se o alvo ainda não tem tamanho.
 /// [para]: ponto de chegada na tela (em vez do centro do widget de [alvo]); [de]: ponto de partida (padrão: meio da tela).
-void moedasVoando(BuildContext alvo, {int n = 8, Duration duracao = const Duration(milliseconds: 1100), Offset? para, Offset? de, String rotulo = 'T\$'}) {
+void moedasVoando(BuildContext alvo, {int n = 8, Duration duracao = const Duration(milliseconds: 1100), Offset? para, Offset? de, bool tc = false}) {
   final caixa = alvo.findRenderObject();
   final overlay = Overlay.maybeOf(alvo, rootOverlay: true);
   if (para == null && (caixa is! RenderBox || !caixa.hasSize || !caixa.attached)) return;
@@ -14,17 +14,17 @@ void moedasVoando(BuildContext alvo, {int n = 8, Duration duracao = const Durati
   final tela = MediaQuery.maybeSizeOf(alvo) ?? const Size(400, 800);
   final ini = de ?? Offset(tela.width / 2, tela.height * 0.55);
   late OverlayEntry e;
-  e = OverlayEntry(builder: (_) => _Voo(ini: ini, fim: fim, n: n, duracao: duracao, rotulo: rotulo, acabou: () => e.remove()));
+  e = OverlayEntry(builder: (_) => _Voo(ini: ini, fim: fim, n: n, duracao: duracao, tc: tc, acabou: () => e.remove()));
   overlay.insert(e);
 }
 
 class _Voo extends StatefulWidget {
-  const _Voo({required this.ini, required this.fim, required this.n, required this.duracao, required this.acabou, this.rotulo = 'T\$'});
+  const _Voo({required this.ini, required this.fim, required this.n, required this.duracao, required this.acabou, required this.tc});
   final Offset ini, fim;
   final int n;
   final Duration duracao;
   final VoidCallback acabou;
-  final String rotulo;
+  final bool tc;
 
   @override
   State<_Voo> createState() => _VooState();
@@ -63,31 +63,10 @@ class _VooState extends State<_Voo> with SingleTickerProviderStateMixin {
               // curva de Bézier quadrática: espalhada → ponto de controle → alvo
               final p = espalha * ((1 - v) * (1 - v)) + meio * (2 * (1 - v) * v) + widget.fim * (v * v);
               final esc = 1.0 - 0.45 * v;
-              return Positioned(left: p.dx - 13 * esc, top: p.dy - 13 * esc, child: Transform.scale(scale: esc, child: _Moeda(widget.rotulo)));
+              return Positioned(left: p.dx - 13 * esc, top: p.dy - 13 * esc, child: Transform.scale(scale: esc, child: Image.asset('assets/moedas/${widget.tc ? 'tc' : 'ts'}.webp', width: 28, height: 28, fit: BoxFit.contain, filterQuality: FilterQuality.medium)));
             }),
         ]),
       ),
-    );
-  }
-}
-
-class _Moeda extends StatelessWidget {
-  const _Moeda(this.rotulo);
-  final String rotulo;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 26,
-      height: 26,
-      alignment: Alignment.center,
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(center: Alignment(-0.3, -0.4), colors: [Color(0xFFFFF2A8), Color(0xFFFFC93C), Color(0xFFC98A0B)], stops: [0, 0.55, 1]),
-        border: Border.fromBorderSide(BorderSide(color: Color(0xFF7A4B00), width: 1.5)),
-        boxShadow: [BoxShadow(color: Color(0x99FFC83C), blurRadius: 8)],
-      ),
-      child: Text(rotulo, style: const TextStyle(fontFamily: 'Baloo2', fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF6B3E00), height: 1)),
     );
   }
 }

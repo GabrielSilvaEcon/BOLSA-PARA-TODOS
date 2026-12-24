@@ -3,14 +3,13 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'carta_nova.dart' show CartaDorso, proporcaoCartaNova;
-import 'carta_setup.dart' show CartaSetup;
 import 'api.dart' show Api;
 import 'cofres.dart' show coresCofre, nomesCofre;
 import 'colecao.dart' show ColecaoTela, usarItemColecao;
 import 'efeitos_home.dart' show Efeitos;
 import 'loja.dart' show PreviaItem;
 import 'mesa_pecas.dart' show BarraCopiasMesa, BotaoOuroMesa, TituloMesa, brancoMesa, cinzaAzul, letraMesa, ouroMesa;
+import 'monitor_setup.dart';
 import 'som.dart';
 
 /// O que a pessoa ganhou. Cada tipo tem a sua animação: cartas chegam viradas e a da frente vira; T$ é uma pilha que cresce e jorra moedas;
@@ -31,10 +30,11 @@ class Premio {
   int get _tem => ((dados['frag'] as num?) ?? 0).toInt();
   int get _custo => ((dados['custo'] as num?) ?? 0).toInt();
   int get _nivel => ((dados['nivel'] as num?) ?? 1).toInt();
+  Map<String, dynamic> get _setup => {'id': dados['id'], 'nome': nome, ...?(dados['carta'] as Map?)?.cast<String, dynamic>(), 'frag': null, 'custo': null}; // a barra já aparece embaixo
   bool get pronta => tipo == TipoPremio.cartas && !nova && dados['dono'] == true && _custo > 0 && _tem >= _custo;
 
   Color get cor => switch (tipo) {
-        TipoPremio.ts => const Color(0xFFFFC83D),
+        TipoPremio.ts => const Color(0xFF4FD98A),
         TipoPremio.tc => const Color(0xFFC46BFF),
         TipoPremio.cartas => nova ? const Color(0xFFFFC83D) : const Color(0xFF4DA3FF), // as cartas não têm raridade: azul da moldura; dourado quando é nova
         _ => coresCofre[raridade] ?? const Color(0xFF7FB6F5),
@@ -350,18 +350,18 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
 
   // ------------------------------------------------------------------ uma animação por tipo (área de 1125 x 1000, centro em 562 x 560)
 
-  /// As cartas chegam voando, viradas, formam a pilha; a da frente vira com um clarão e as outras abrem em leque atrás.
+  /// Os setups chegam voando, de costas, formam a pilha; o da frente vira com um clarão e os outros abrem em leque atrás.
   Widget _cartas(double u, Premio p) {
-    final n = p.valor.clamp(1, 5), larg = 510 * u, alt = larg * proporcaoCartaNova;
+    final n = p.valor.clamp(1, 5), larg = 800 * u, alt = larg * MonitorSetup.proporcao;
     final vira = _f(0.30, 0.46, Curves.easeInOutCubic), abre = _f(0.48, 0.66, Curves.easeOutBack);
     final treme = vira > 0 || _a.value < 0.24 ? 0.0 : sin(_a.value * 260) * 9 * u;
-    final carta = (p.dados['carta'] as Map?)?.cast<String, dynamic>() ?? {'id': '${p.dados['id'] ?? ''}', 'nome': p.nome};
+    final carta = p._setup;
     return Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
       for (var k = 0; k < n; k++)
         () {
           final frente = k == n - 1, chega = _f(0.01 + k * 0.045, 0.13 + k * 0.045), lado = k - (n - 1) / 2;
           final ang = (1 - chega) * (k.isEven ? 2.4 : -2.4) + (frente ? 0 : lado * 0.05 + (k - (n - 2) / 2) * 0.24 * abre);
-          Widget face = CartaDorso(largura: larg);
+          Widget face = MonitorVerso(larg: larg);
           if (frente && vira > 0) {
             final g = vira * pi;
             face = Transform(
@@ -369,7 +369,7 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
               transform: Matrix4.identity()
                 ..setEntry(3, 2, 0.0011)
                 ..rotateY(g),
-              child: g > pi / 2 ? Transform(alignment: Alignment.center, transform: Matrix4.rotationY(pi), child: CartaSetup(setup: carta, largura: larg)) : CartaDorso(largura: larg),
+              child: g > pi / 2 ? Transform(alignment: Alignment.center, transform: Matrix4.rotationY(pi), child: MonitorSetup(s: carta, larg: larg, nivel: max(1, p._nivel), escrito: true)) : MonitorVerso(larg: larg),
             );
           }
           return Transform.translate(
@@ -378,9 +378,20 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
               angle: ang,
               child: Transform.scale(
                 scale: frente ? 1 + 0.16 * sin(vira * pi) + 0.06 * abre : 0.94,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(34 * u), boxShadow: [BoxShadow(color: (frente ? p.cor : Colors.black).withValues(alpha: frente ? 0.85 * vira : 0.4), blurRadius: (frente ? 90 : 20) * u)]),
-                  child: SizedBox(width: larg, height: alt, child: face),
+                child: SizedBox(
+                  width: larg,
+                  height: alt,
+                  child: Stack(clipBehavior: Clip.none, children: [
+                    // a luz (ou a sombra) sai do corpo do monitor, não do vão em cima dele
+                    Positioned(
+                      left: larg * .03,
+                      right: larg * .03,
+                      top: alt * .12,
+                      bottom: alt * .09,
+                      child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(34 * u), boxShadow: [BoxShadow(color: (frente ? p.cor : Colors.black).withValues(alpha: frente ? 0.85 * vira : 0.4), blurRadius: (frente ? 90 : 20) * u)])),
+                    ),
+                    Positioned.fill(child: face),
+                  ]),
                 ),
               ),
             ),
@@ -403,27 +414,19 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
     ]);
   }
 
-  /// A pilha cresce a cada moeda que cai e, no golpe, jorra moedas para todo lado.
+  /// O monte cresce a cada nota que cai e, no golpe, jorra dinheiro para todo lado.
   Widget _moedas(double u, Premio p) {
     final cresce = [0.06, 0.16, 0.26].fold<double>(0.45, (s, m) => s + 0.12 * _f(m, m + 0.05, Curves.easeOutBack));
     final golpe = _f(0.33, 0.55, Curves.elasticOut), escala = _a.value < 0.33 ? cresce : 0.81 + 0.29 * golpe;
     return Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
       for (final (k, m) in const [0.0, 0.1, 0.2].indexed)
-        if (_a.value > m && _a.value < m + 0.07) Transform.translate(offset: Offset((k - 1) * 60 * u, (-900 + 860 * _f(m, m + 0.07, Curves.easeInQuad)) * u), child: _moeda(150 * u)),
-      Positioned.fill(child: CustomPaint(painter: Fagulhas(t: _f(0.33, 1, Curves.linear), cor: p.cor, n: 44, forma: FormaFagulha.moeda))),
-      Transform.scale(scale: escala, child: Image.asset('assets/liga/moedas.webp', key: const Key('revelacao_ts'), width: 720 * u, height: 510 * u, fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
+        if (_a.value > m && _a.value < m + 0.07) Transform.translate(offset: Offset((k - 1) * 60 * u, (-900 + 860 * _f(m, m + 0.07, Curves.easeInQuad)) * u), child: Transform.rotate(angle: (k - 1) * .3, child: Image.asset('assets/moedas/ts.webp', width: 230 * u, filterQuality: FilterQuality.medium))),
+      Positioned.fill(child: CustomPaint(painter: Fagulhas(t: _f(0.33, 1, Curves.linear), cor: p.cor, n: 44, forma: FormaFagulha.nota))),
+      Transform.scale(scale: escala, child: Image.asset('assets/moedas/ts_monte.webp', key: const Key('revelacao_ts'), width: 720 * u, height: 510 * u, fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
     ]);
   }
 
-  Widget _moeda(double l) => Container(
-        width: l,
-        height: l,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(shape: BoxShape.circle, gradient: const RadialGradient(center: Alignment(-0.3, -0.4), colors: [Color(0xFFFFE27A), Color(0xFFF0A81F)]), border: Border.all(color: const Color(0xFFB8660F), width: l * 0.06)),
-        child: Text('T\$', textScaler: TextScaler.noScaling, style: letraMesa(l * 0.42, const Color(0xFFA85F0C), FontWeight.w900)),
-      );
-
-  /// Lascas roxas vêm girando de fora, se juntam num ponto e o cristal nasce do clarão.
+  /// Lascas roxas vêm girando de fora, se juntam num ponto e as moedas de TC nascem do clarão.
   Widget _cristais(double u, Premio p) {
     final junta = _f(0, 0.31, Curves.easeInCubic), nasce = _f(0.33, 0.6, Curves.elasticOut);
     return Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
@@ -431,11 +434,11 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
         Positioned.fill(child: CustomPaint(painter: _Lascas(junta))),
         Container(width: 260 * u * junta, height: 260 * u * junta, decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Colors.white, p.cor, p.cor.withValues(alpha: 0)]))),
       ],
-      Positioned.fill(child: CustomPaint(painter: Fagulhas(t: _f(0.33, 1, Curves.linear), cor: p.cor, n: 34, forma: FormaFagulha.cristal))),
+      Positioned.fill(child: CustomPaint(painter: Fagulhas(t: _f(0.33, 1, Curves.linear), cor: p.cor, n: 34, forma: FormaFagulha.moeda))),
       if (nasce > 0)
         Transform.translate(
           offset: Offset(0, sin(_giro.value * 2 * pi * 4) * 14 * u),
-          child: Transform.scale(scale: nasce, child: Image.asset('assets/passe/ic_tc.webp', key: const Key('revelacao_tc'), width: 700 * u, height: 590 * u, fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
+          child: Transform.scale(scale: nasce, child: Image.asset('assets/moedas/tc_monte.webp', key: const Key('revelacao_tc'), width: 700 * u, height: 590 * u, fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
         ),
     ]);
   }
@@ -510,9 +513,9 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
   List<Widget> _cenaResumo(double u) {
     String nome(Premio p) => switch (p.tipo) { TipoPremio.ts => '+${milhar(p.valor)} T\$', TipoPremio.tc => '+${milhar(p.valor)} TC', TipoPremio.cartas => p.valor > 1 ? '${p.nome} +${p.valor}' : p.nome, _ => p.nome };
     Widget arte(Premio p) => switch (p.tipo) {
-          TipoPremio.ts => Image.asset('assets/liga/moedas.webp', width: 190 * u, fit: BoxFit.contain),
-          TipoPremio.tc => Image.asset('assets/passe/ic_tc.webp', width: 180 * u, fit: BoxFit.contain),
-          TipoPremio.cartas => CartaSetup(setup: (p.dados['carta'] as Map?)?.cast<String, dynamic>() ?? {'id': '${p.dados['id'] ?? ''}', 'nome': p.nome}, largura: 150 * u),
+          TipoPremio.ts => Image.asset('assets/moedas/ts_monte.webp', width: 190 * u, fit: BoxFit.contain),
+          TipoPremio.tc => Image.asset('assets/moedas/tc_monte.webp', width: 180 * u, fit: BoxFit.contain),
+          TipoPremio.cartas => MonitorSetup(s: p._setup, larg: 210 * u, nivel: max(1, p._nivel)),
           _ => _desenho(p, 190 * u),
         };
     return [
@@ -606,9 +609,9 @@ class OndaLuz extends CustomPainter {
   bool shouldRepaint(OndaLuz o) => o.t != t;
 }
 
-enum FormaFagulha { moeda, estrela, cristal }
+enum FormaFagulha { moeda, nota, estrela }
 
-/// O que voa na hora da revelação: moedas que giram e caem, estrelas ou lascas de cristal.
+/// O que voa na hora da revelação: moedas ou notas que giram e caem, ou estrelas.
 class Fagulhas extends CustomPainter {
   const Fagulhas({required this.t, required this.cor, required this.n, required this.forma});
   final double t;
@@ -626,29 +629,35 @@ class Fagulhas extends CustomPainter {
     final o = z.center(Offset.zero), e = z.width, some = 1.0 - max(0.0, (t - 0.6) / 0.4);
     final f = 1 - pow(1 - t, 2.4).toDouble();
     for (final (a, v, tam, fase) in _ps.take(n)) {
-      if (forma == FormaFagulha.moeda) {
+      if (forma != FormaFagulha.estrela) {
         // chafariz: sobe em leque e cai
         final x = cos(a) * v * e * 0.62 * t * 1.5, y = -(0.55 + v * 0.75) * e * 1.5 * t + 2.3 * e * t * t;
         final p = o + Offset(x, y), l = e * 0.026 * tam, gira = cos(t * 16 + fase * 6).abs() * 0.85 + 0.15;
         final m = Rect.fromCenter(center: p, width: l * 2 * gira, height: l * 2);
+        if (forma == FormaFagulha.nota) {
+          c.save();
+          c.translate(p.dx, p.dy);
+          c.rotate(a + t * 5);
+          final n = Rect.fromCenter(center: Offset.zero, width: l * 3, height: l * 1.8 * gira);
+          c.drawRect(n.inflate(e * 0.003), Paint()..color = const Color(0xFF1E6B45).withValues(alpha: some));
+          c.drawRect(n, Paint()..color = const Color(0xFF8FDCA6).withValues(alpha: some));
+          c.drawOval(n.deflate(l * 0.4 * gira), Paint()..color = const Color(0xFF3E9A66).withValues(alpha: some));
+          c.restore();
+          continue;
+        }
         c.drawOval(m.inflate(e * 0.003), Paint()..color = const Color(0xFF8A5A0C).withValues(alpha: some));
         c.drawOval(m, Paint()..color = const Color(0xFFF2B93B).withValues(alpha: some));
         c.drawOval(m.deflate(l * 0.28 * gira), Paint()..color = const Color(0xFFFFE595).withValues(alpha: some));
         continue;
       }
       final p = o + Offset(cos(a), sin(a)) * (v * e * 0.68 * f) + Offset(0, e * 0.12 * t * t);
-      final l = e * 0.022 * tam * (forma == FormaFagulha.estrela ? 0.5 + 0.5 * sin((t * 5 + fase) * pi).abs() : 1);
-      final q = Path();
-      if (forma == FormaFagulha.estrela) {
-        q
-          ..moveTo(p.dx, p.dy - l * 1.7)
-          ..quadraticBezierTo(p.dx, p.dy, p.dx + l * 1.1, p.dy)
-          ..quadraticBezierTo(p.dx, p.dy, p.dx, p.dy + l * 1.7)
-          ..quadraticBezierTo(p.dx, p.dy, p.dx - l * 1.1, p.dy)
-          ..quadraticBezierTo(p.dx, p.dy, p.dx, p.dy - l * 1.7);
-      } else {
-        _lasca(q, p, l * 1.2, a + t * 5);
-      }
+      final l = e * 0.022 * tam * (0.5 + 0.5 * sin((t * 5 + fase) * pi).abs());
+      final q = Path()
+        ..moveTo(p.dx, p.dy - l * 1.7)
+        ..quadraticBezierTo(p.dx, p.dy, p.dx + l * 1.1, p.dy)
+        ..quadraticBezierTo(p.dx, p.dy, p.dx, p.dy + l * 1.7)
+        ..quadraticBezierTo(p.dx, p.dy, p.dx - l * 1.1, p.dy)
+        ..quadraticBezierTo(p.dx, p.dy, p.dx, p.dy - l * 1.7);
       c.drawPath(q, Paint()..color = Color.lerp(cor, Colors.white, fase * 0.8)!.withValues(alpha: some));
     }
   }

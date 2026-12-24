@@ -427,7 +427,7 @@ class _RankingTelaState extends State<RankingTela> {
                   ),
                 ]),
               ),
-              Image.asset('assets/ranking/$img.webp', width: _p(74), height: _p(76), fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+              Image.asset('assets/moedas/$img.webp', width: _p(74), height: _p(76), fit: BoxFit.contain, filterQuality: FilterQuality.medium),
             ]),
           ),
         );
@@ -474,9 +474,9 @@ class _RankingTelaState extends State<RankingTela> {
         ),
         const Spacer(),
         Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          pilula('rk_ts', 'moeda_ts', _saldo, () => abrirAba(6)),
+          pilula('rk_ts', 'ts', _saldo, () => abrirAba(6)),
           SizedBox(height: _p(20)),
-          pilula('rk_tc', 'gema_tc', _eu?['moedas'], () => abrirAba(4)),
+          pilula('rk_tc', 'tc', _eu?['moedas'], () => abrirAba(4)),
         ]),
       ]),
     );
