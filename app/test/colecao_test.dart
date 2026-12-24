@@ -98,9 +98,10 @@ void main() {
 
     // comprar sempre passa pela confirmação
     await t.tap(find.byKey(const Key('colecao_av_cenario_mexico')));
-    await t.pumpAndSettle();
+    await t.pump(); // a janela tem luzes que não param: nada de pumpAndSettle com ela aberta
+    await t.pump(const Duration(milliseconds: 700));
     expect(api.posts.length, n);
-    await t.tap(find.widgetWithText(FilledButton, 'Confirmar compra'));
+    await t.tap(find.byKey(const Key('comprar_sim')));
     await t.pumpAndSettle();
     expect(api.posts.last.$1, '/loja/comprar');
     expect(api.posts.last.$2['pid'], 'av_cenario_mexico');

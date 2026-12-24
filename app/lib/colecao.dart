@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 
 import 'animacoes.dart' show Pressionavel;
 import 'api.dart';
-import 'loja.dart' show PreviaItem, confirmarCompra;
+import 'comprar_tela.dart' show confirmarCompra;
+import 'loja.dart' show PreviaItem;
 import 'navegacao.dart' show abrirAba, saldoMudou;
 import 'perfil_pecas.dart';
 import 'personagem/aro_vip.dart';
@@ -91,7 +92,7 @@ class _ColecaoTelaState extends State<ColecaoTela> {
       return _fazer(() => usarItemColecao(widget.api, id, tirar: true), '$nome foi guardado.', 'tique');
     }
     if (it['tem'] == true) return _fazer(() => usarItemColecao(widget.api, id), '$nome em uso.', 'ativar');
-    if (_ocupado || !await confirmarCompra(context, it, ((_d?['saldo'] as num?) ?? 0).toInt())) return;
+    if (_ocupado || !await confirmarCompra(context, it, ((_d?['saldo'] as num?) ?? 0).toInt(), personagem: _d?['personagem'] as Map?)) return;
     final req = '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}';
     await _fazer(() async {
       await widget.api.post('/loja/comprar', {'pid': id, 'req': req});
