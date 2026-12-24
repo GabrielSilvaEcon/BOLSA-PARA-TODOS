@@ -12,6 +12,7 @@ import 'cla/cla_troca.dart' show SinalGrande;
 import 'escudo.dart';
 import 'grafico_carta.dart';
 import 'mensagens.dart' show ConversaTela;
+import 'opcoes_jogador.dart';
 import 'perfil_figuras.dart';
 import 'perfil_pecas.dart';
 import 'personagem/cenario.dart';
@@ -435,53 +436,37 @@ class _PerfilJogadorState extends State<PerfilJogador> {
   }
 
   // ---- opções
-  void _folha(List<Widget> Function(BuildContext ctx) itens) => showModalBottomSheet<void>(
-        context: context,
-        backgroundColor: const Color(0xFF17324A),
-        isScrollControlled: true,
-        builder: (ctx) => SafeArea(child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [const SizedBox(height: 12), ...itens(ctx), const SizedBox(height: 8)]))),
-      );
-
-  void _opcoes() {
+  Future<void> _opcoes() async {
     final p = _p!, nome = '${p['nome']}';
-    _folha((ctx) {
-      Widget item(IconData ic, String t, VoidCallback f, {Color? cor}) => ListTile(
-            leading: Icon(ic, color: cor ?? claOuroLetra),
-            title: Text(t, style: rubik(16, cor: cor ?? Colors.white)),
-            onTap: () {
-              Navigator.of(ctx).pop();
-              f();
-            },
-          );
-      return [
-        item(Icons.flag_rounded, 'Denunciar perfil', _denunciar),
-        if (p['rel'] == 'amigos')
-          item(Icons.person_remove_rounded, 'Desfazer amizade', () async {
-            if (await _confirma('DESFAZER AMIZADE?', '$nome sai da sua lista de amigos.', 'DESFAZER')) await _mudar('/social/remover', {'h': widget.h}, ok: 'Amizade desfeita.');
-          }),
-        item(Icons.block_rounded, 'Bloquear', () async {
-          if (!await _confirma('BLOQUEAR ${nome.toUpperCase()}?', 'Vocês deixam de ver um ao outro.', 'BLOQUEAR')) return;
-          if (await _post('/social/bloquear', {'h': widget.h}) && mounted) _seguir((nav) => aviso(nav.context, 'Jogador bloqueado.'));
-        }, cor: const Color(0xFFF2716A)),
-      ];
-    });
+    final id = await abrirOpcoesJogador(context, p, [
+      (id: 'denunciar', sinal: SinalOpcao.bandeira, titulo: 'DENUNCIAR', texto: 'Nome ofensivo, golpe ou trapaça', perigo: false),
+      if (p['rel'] == 'amigos') (id: 'desfazer', sinal: SinalOpcao.sair, titulo: 'DESFAZER AMIZADE', texto: 'Sai da sua lista de amigos', perigo: false),
+      (id: 'bloquear', sinal: SinalOpcao.bloquear, titulo: 'BLOQUEAR', texto: 'Vocês deixam de ver um ao outro', perigo: true),
+    ]);
+    if (!mounted) return;
+    switch (id) {
+      case 'denunciar':
+        await _denunciar();
+      case 'desfazer':
+        if (await _confirma('DESFAZER AMIZADE?', '$nome sai da sua lista de amigos.', 'DESFAZER')) await _mudar('/social/remover', {'h': widget.h}, ok: 'Amizade desfeita.');
+      case 'bloquear':
+        if (!await _confirma('BLOQUEAR ${nome.toUpperCase()}?', 'Vocês deixam de ver um ao outro.', 'BLOQUEAR')) return;
+        if (await _post('/social/bloquear', {'h': widget.h}) && mounted) _seguir((nav) => aviso(nav.context, 'Jogador bloqueado.'));
+    }
   }
 
   Future<bool> _confirma(String titulo, String texto, String sim) => perguntarCla(context, titulo: titulo, corpo: Text(texto, textAlign: TextAlign.center, style: rubik(16)), sim: sim, cor: CorBotao.vermelho);
 
-  void _denunciar() {
-    const motivos = {'nome': 'Nome ou foto ofensivos', 'bio': 'Biografia ofensiva', 'golpe': 'Golpe, spam ou divulgação', 'trapaca': 'Trapaça nos jogos', 'outro': 'Outro motivo'};
-    _folha((ctx) => [
-          Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 6), child: Text('POR QUE DENUNCIAR?', style: rubik(17, p: FontWeight.w600, cor: claOuroLetra))),
-          for (final m in motivos.entries)
-            ListTile(
-              title: Text(m.value, style: rubik(16)),
-              onTap: () {
-                Navigator.of(ctx).pop();
-                _post('/social/denunciar', {'h': widget.h, 'motivo': m.key});
-              },
-            ),
-        ]);
+  Future<void> _denunciar() async {
+    OpcaoJogador motivo(String id, SinalOpcao sinal, String t) => (id: id, sinal: sinal, titulo: t, texto: '', perigo: false);
+    final m = await abrirOpcoesJogador(context, _p!, pergunta: 'POR QUE DENUNCIAR?', [
+      motivo('nome', SinalOpcao.pessoa, 'Nome ou foto ofensivos'),
+      motivo('bio', SinalOpcao.balao, 'Biografia ofensiva'),
+      motivo('golpe', SinalOpcao.risco, 'Golpe, spam ou divulgação'),
+      motivo('trapaca', SinalOpcao.bloquear, 'Trapaça nos jogos'),
+      motivo('outro', SinalOpcao.outro, 'Outro motivo'),
+    ]);
+    if (m != null && mounted) await _post('/social/denunciar', {'h': widget.h, 'motivo': m});
   }
 }
 

@@ -98,23 +98,43 @@ void main() {
   testWidgets('três pontinhos: denunciar, desfazer com confirmação e bloquear, que fecha a janela', (t) async {
     final api = await abrir(t, perfil(), rotas: {for (final r in ['denunciar', 'remover', 'bloquear']) 'POST /social/$r': (_) => {'ok': true}});
     await toca(t, find.byKey(const Key('pj_opcoes')));
-    await toca(t, find.text('Denunciar perfil'));
+    await toca(t, find.text('DENUNCIAR'));
     await toca(t, find.text('Trapaça nos jogos'));
     expect(api.corpos[api.chamadas.indexOf('POST /social/denunciar')], {'h': 'h1', 'motivo': 'trapaca'});
     await toca(t, find.byKey(const Key('pj_opcoes')));
-    await toca(t, find.text('Desfazer amizade'));
+    await toca(t, find.text('DESFAZER AMIZADE'));
     expect(api.quantas('POST /social/remover'), 0);
     await toca(t, find.text('DESFAZER'));
     expect(api.quantas('POST /social/remover'), 1);
     await t.pump(const Duration(seconds: 5));
     await t.pump(const Duration(seconds: 1));
     await toca(t, find.byKey(const Key('pj_opcoes')));
-    await toca(t, find.text('Bloquear'));
+    await toca(t, find.text('BLOQUEAR'));
     await toca(t, find.text('BLOQUEAR'));
     expect(api.quantas('POST /social/bloquear'), 1);
     expect(find.byType(PerfilJogador), findsNothing);
     expect(find.text('Jogador bloqueado.'), findsOneWidget);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('opções e motivos cabem em qualquer tela; Voltar e X não fazem nada', (t) async {
+    addTearDown(t.view.reset);
+    for (final z in const [Size(320, 568), Size(390, 845), Size(800, 1280), Size(845, 390)]) {
+      t.view.physicalSize = z;
+      t.view.devicePixelRatio = 1;
+      final api = await abrir(t, perfil({'rel': null}));
+      await toca(t, find.byKey(const Key('pj_opcoes')));
+      expect(find.text('DESFAZER AMIZADE'), findsNothing, reason: 'só para quem já é amigo');
+      await toca(t, find.byKey(const Key('op_voltar')));
+      expect(find.text('BLOQUEAR'), findsNothing);
+      await toca(t, find.byKey(const Key('pj_opcoes')));
+      await toca(t, find.text('DENUNCIAR'));
+      expect(find.text('Outro motivo'), findsOneWidget);
+      await toca(t, find.byKey(const Key('op_fechar')));
+      expect(find.text('Outro motivo'), findsNothing);
+      expect(api.chamadas.where((c) => c.startsWith('POST')), isEmpty);
+      expect(t.takeException(), isNull, reason: '$z');
+    }
   });
 
   testWidgets('perfil só para amigos, perfil sem nada à mostra e erro', (t) async {

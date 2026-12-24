@@ -12,6 +12,8 @@ const _itens = <String, Map<String, dynamic>>{
   'vulcao': {'nome': 'Fundo Vulcão', 'kind': 'fundo_batalha', 'preco': 340, 'raridade': _epico, 'previa': {'tipo': 'fundo', 'img': 'fbat_vulcao'}},
   'arena': {'nome': 'Fundo Arena Touro vs Urso', 'kind': 'fundo_batalha', 'preco': 600, 'raridade': _lendario, 'previa': {'tipo': 'fundo', 'img': 'fbat_arena'}},
   'cidade': {'nome': 'Fundo Cidade à Noite', 'kind': 'fundo_batalha', 'preco': 140, 'raridade': _raro, 'previa': {'tipo': 'fundo', 'img': 'fbat_cidade'}},
+  'espaco': {'nome': 'Fundo Espaço', 'kind': 'fundo_batalha', 'preco': 160, 'raridade': _raro, 'previa': {'tipo': 'fundo', 'img': 'fbat_espaco'}},
+  'wall': {'nome': 'Fundo Wall Street', 'kind': 'fundo_batalha', 'preco': 300, 'raridade': _epico, 'previa': {'tipo': 'fundo', 'img': 'fbat_wallstreet'}},
   'neon': {'nome': 'Candles Neon', 'kind': 'velas', 'preco': 120, 'raridade': _raro, 'previa': {'tipo': 'velas', 'alta': '#00E5FF', 'baixa': '#FF3DCB'}},
   'mexico': {'nome': 'México', 'kind': 'avatar', 'preco': 250, 'raridade': _epico, 'previa': {'tipo': 'avatar', 'campo': 'cenario', 'peca': 'mexico'}},
   'peca': {'nome': 'Cartola', 'kind': 'avatar', 'preco': 5000, 'raridade': _epico, 'previa': {'tipo': 'avatar', 'campo': 'chapeu', 'peca': 'cartola'}},

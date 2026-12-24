@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -14,6 +15,7 @@ import 'perfil_pecas.dart' show TextoOuro, rubik;
 import 'ranking.dart' show RankingTela;
 import 'partida.dart' show PartidaTela;
 import 'procurar.dart' show setupsProntos;
+import 'procurar_jogador.dart';
 
 /// Desafio PvP direto a um amigo, de qualquer tela (ex.: Revanche no fim da partida): abre a espera "VS" e, se ele aceitar,
 /// a partida.
@@ -34,8 +36,6 @@ Future<void> desafiarAmigo(BuildContext context, Api api, Map amigo, {Object? eu
 /// Abre os Amigos por cima de tudo, na tela inteira.
 Future<void> abrirAmigos(BuildContext context, Api api) => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => SocialTela(api: api)));
 
-const _lilas = Color(0xFFD4E2F7);
-const _verde = Color(0xFF26D07C);
 const _apagado = Color(0xFF94AABB);
 
 /// Amigos: desafios e pedidos em cima, quem jogou hoje e os outros; em cada um, conversar e desafiar. Tocar no amigo abre o perfil dele.
@@ -265,9 +265,47 @@ class _SocialTelaState extends State<SocialTela> {
         BotaoLiso('ACEITAR', key: Key('am_sim_${x['h']}'), u: u, larg: 202, cor: CorLisa.verde, aoTocar: _ocupado ? null : sim),
       ];
 
-  Widget _cartao(double u, Map x, String titulo, String sub, {bool aceso = false, bool hoje = false, required List<Widget> fim}) {
+  Widget _cartao(double u, Map x, String titulo, String sub, {bool aceso = false, bool hoje = false, required List<Widget> fim}) =>
+      CartaoAmigo(u: u, x: x, titulo: titulo, sub: sub, aceso: aceso, hoje: hoje, fim: fim, aoTocar: () => _perfil(x));
+
+  Widget _rodape(double u) => Container(
+        width: double.infinity,
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF194B74), Color(0xFF112A44)])),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          LinhaCla(alt: 13 * u),
+          Container(height: 5 * u, margin: EdgeInsets.only(top: 3 * u), color: const Color(0xFF245C86)),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: EdgeInsets.only(top: 34 * u, bottom: 42 * u),
+              child: BotaoLiso('PROCURAR JOGADOR', key: const Key('am_procurar'), u: u, larg: 641.5, alt: 108, tam: 47, cor: CorLisa.ouro, arte: 'assets/amigos/lupa.webp', altArte: 53, aoTocar: _adicionar),
+            ),
+          ),
+        ]),
+      );
+
+  // ---- procurar jogador: busca por nome ou @usuario
+  Future<void> _adicionar() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ProcurarJogadorTela(api: widget.api)));
+    if (mounted) unawaited(_carregar());
+  }
+}
+
+/// O cartão de uma pessoa (Amigos e Procurar jogador): rosto, nome, uma ou duas linhas embaixo e os botões em [fim]. Tocar nele = [aoTocar].
+class CartaoAmigo extends StatelessWidget {
+  const CartaoAmigo({super.key, required this.u, required this.x, required this.titulo, required this.sub, this.extra, this.alt = 185, this.aceso = false, this.hoje = false, required this.fim, required this.aoTocar});
+  final double u, alt;
+  final Map x;
+  final String titulo, sub;
+  final String? extra;
+  final bool aceso, hoje;
+  final List<Widget> fim;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
     final cartao = Container(
-      height: 185 * u,
+      height: alt * u,
       padding: EdgeInsets.all((aceso ? 5 : 4.5) * u),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(30 * u),
@@ -303,6 +341,7 @@ class _SocialTelaState extends State<SocialTela> {
                 FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(titulo, maxLines: 1, style: rubik(46 * u, p: FontWeight.w600))),
                 SizedBox(height: 3 * u),
                 FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(sub, maxLines: 1, style: rubik(36.5 * u, cor: _apagado))),
+                if (extra != null) ...[SizedBox(height: 4 * u), FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(extra!, maxLines: 1, style: rubik(36.5 * u, cor: const Color(0xFFDDB65F))))],
               ]),
             ),
             SizedBox(width: 20 * u),
@@ -316,35 +355,8 @@ class _SocialTelaState extends State<SocialTela> {
       child: Semantics(
         button: true,
         label: 'Ver perfil',
-        child: GestureDetector(key: Key('am_perfil_${x['h']}'), behavior: HitTestBehavior.opaque, onTap: () => _perfil(x), child: aceso ? CustomPaint(foregroundPainter: BrilhoBorda(u), child: cartao) : cartao),
+        child: GestureDetector(key: Key('am_perfil_${x['h']}'), behavior: HitTestBehavior.opaque, onTap: aoTocar, child: aceso ? CustomPaint(foregroundPainter: BrilhoBorda(u), child: cartao) : cartao),
       ),
-    );
-  }
-
-  Widget _rodape(double u) => Container(
-        width: double.infinity,
-        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF194B74), Color(0xFF112A44)])),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          LinhaCla(alt: 13 * u),
-          Container(height: 5 * u, margin: EdgeInsets.only(top: 3 * u), color: const Color(0xFF245C86)),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: EdgeInsets.only(top: 34 * u, bottom: 42 * u),
-              child: BotaoLiso('PROCURAR JOGADOR', key: const Key('am_procurar'), u: u, larg: 641.5, alt: 108, tam: 47, cor: CorLisa.ouro, arte: 'assets/amigos/lupa.webp', altArte: 53, aoTocar: _adicionar),
-            ),
-          ),
-        ]),
-      );
-
-  // ---- procurar jogador: busca por nome ou @usuario
-  void _adicionar() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: const Color(0xFF17324A),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (ctx) => _Busca(api: widget.api, aoPedir: (u) async => await _post('/social/pedir', {'usuario': u}) != null),
     );
   }
 }
@@ -397,86 +409,5 @@ class BotaoLiso extends StatelessWidget {
             ),
           ),
         ),
-      );
-}
-
-class _Busca extends StatefulWidget {
-  const _Busca({required this.api, required this.aoPedir});
-  final Api api;
-  final Future<bool> Function(String usuario) aoPedir;
-
-  @override
-  State<_Busca> createState() => _BuscaState();
-}
-
-class _BuscaState extends State<_Busca> {
-  List<Map> _itens = const [];
-  bool _buscando = false;
-  String _ultimo = '';
-  final Set<String> _pedidos = {};
-
-  Future<void> _buscar(String t) async {
-    _ultimo = t;
-    if (t.trim().length < 2) {
-      setState(() => _itens = const []);
-      return;
-    }
-    setState(() => _buscando = true);
-    try {
-      final r = await widget.api.get('/social/buscar?texto=${Uri.encodeQueryComponent(t.trim())}');
-      if (mounted && t == _ultimo) setState(() => _itens = ((r['itens'] as List?) ?? const []).cast<Map>());
-    } catch (_) {
-    } finally {
-      if (mounted) setState(() => _buscando = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.fromLTRB(16, 18, 16, 16 + MediaQuery.viewInsetsOf(context).bottom),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('PROCURAR JOGADOR', textAlign: TextAlign.center, style: rubik(18, p: FontWeight.w600, cor: claOuroLetra)),
-          const SizedBox(height: 10),
-          TextField(
-            autofocus: true,
-            onChanged: _buscar,
-            style: const TextStyle(color: Colors.white),
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: const Color(0xFF12273B),
-              prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF9BBFFF)),
-              hintText: 'Nome ou @usuario',
-              hintStyle: const TextStyle(color: Color(0xFF93ADD6)),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-            ),
-          ),
-          const SizedBox(height: 8),
-          if (_buscando) const LinearProgressIndicator(minHeight: 2),
-          ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.45),
-            child: ListView(shrinkWrap: true, children: [
-              for (final x in _itens)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: FotoPerfil(x, api: widget.api, tam: 42),
-                  title: Text('${x['nome']}', style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white)),
-                  subtitle: Text('@${x['usuario']}', style: const TextStyle(color: _lilas)),
-                  trailing: switch (_pedidos.contains('${x['usuario']}') ? 'enviada' : x['estado']) {
-                    'amigos' => const Text('Amigo', style: TextStyle(color: _verde, fontWeight: FontWeight.w900)),
-                    'enviada' => const Text('Pedido enviado', style: TextStyle(color: _lilas)),
-                    _ => FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: const Color(0xFF12A83C)),
-                        onPressed: () async {
-                          if (await widget.aoPedir('${x['usuario']}') && mounted) setState(() => _pedidos.add('${x['usuario']}'));
-                        },
-                        child: Text(x['estado'] == 'recebida' ? 'Aceitar' : 'Adicionar'),
-                      ),
-                  },
-                ),
-              if (!_buscando && _ultimo.trim().length >= 2 && _itens.isEmpty)
-                const Padding(padding: EdgeInsets.all(12), child: Text('Ninguém encontrado com esse nome.', style: TextStyle(color: _lilas))),
-            ]),
-          ),
-        ]),
       );
 }
