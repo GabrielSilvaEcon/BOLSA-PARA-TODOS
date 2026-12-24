@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/colecao.dart';
+import 'package:tickerhunters/personagem/aro_vip.dart';
 import 'package:tickerhunters/personagem/personagem.dart';
 import 'package:tickerhunters/revelacao.dart';
 import 'package:tickerhunters/som.dart';
@@ -24,7 +25,7 @@ class _Api extends Api {
   final posts = <(String, Map<String, dynamic>)>[];
   String uso = 'brasil';
   final tem = {'brasil', 'africa'};
-  bool touca = true;
+  bool touca = true, vip = false;
 
   @override
   Future<Map<String, dynamic>> get(String rota) async {
@@ -39,7 +40,7 @@ class _Api extends Api {
       ],
       'tem': tem.length + 1,
       'total': 4,
-      'personagem': {...personagemPadrao, 'cenario': uso},
+      'personagem': {...personagemPadrao, 'cenario': uso, if (vip) 'vip': '2026-12'},
       'saldo': 300,
     };
   }
@@ -112,6 +113,16 @@ void main() {
     expect(api.posts.last.$1, '/colecao/usar');
     expect(api.posts.last.$2, {'id': 'av_chapeu_touca', 'tirar': true});
     expect(cartao('av_chapeu_touca', 'USAR'), findsOneWidget);
+  });
+
+  testWidgets('Minha Coleção: a borda do Premium só aparece para quem tem', (t) async {
+    await _abre(t, ColecaoTela(api: _Api()));
+    expect(find.byType(ArteVip), findsNothing);
+    await t.pumpWidget(const SizedBox());
+    await t.pumpWidget(MaterialApp(home: ColecaoTela(api: _Api()..vip = true))); // a borda brilha sem parar: não dá para esperar assentar
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.byType(ArteVip), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
   });
 
   testWidgets('Prêmio visual: dá para usar na hora ou ver na coleção', (t) async {

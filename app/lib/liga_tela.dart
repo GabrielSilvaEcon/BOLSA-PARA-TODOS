@@ -9,6 +9,7 @@ import 'efeitos_home.dart' show Bolhas, Efeitos, LuzNaArte, RaiosLuz;
 import 'mesa_pecas.dart' show Confere, letraMesa;
 import 'navegacao.dart' show abrirAba, saldoMudou;
 import 'pecas_ouro.dart' show barlow, escalaArte;
+import 'personagem/aro_vip.dart';
 import 'personagem/personagem.dart';
 import 'procurar.dart' show procurarAdversario;
 import 'revelacao.dart' show Premio, revelarPremios;
@@ -105,6 +106,7 @@ Future<void> abrirLiga(BuildContext context, Api api, Object? personagem) async 
         builder: (ctx) => LigaTela(
             api: api,
             t: t,
+            vip: temVip(personagemDe(personagem)),
             rosto: PersonagemFigura(cfg: personagemDe(personagem), tamanho: 65, busto: true),
             aoJogar: () {
               Navigator.of(ctx).pop();
@@ -116,10 +118,11 @@ Future<void> abrirLiga(BuildContext context, Api api, Object? personagem) async 
 }
 
 class LigaTela extends StatefulWidget {
-  const LigaTela({super.key, required this.api, required this.t, required this.rosto, this.aoJogar});
+  const LigaTela({super.key, required this.api, required this.t, required this.rosto, this.vip = false, this.aoJogar});
   final Api api;
   final Map<String, dynamic> t; // resposta de /trofeus
   final Widget rosto; // o rosto que o jogador escolheu como avatar
+  final bool vip; // tem o Passe Premium: usa a borda dele no lugar do aro
   final VoidCallback? aoJogar;
 
   @override
@@ -559,8 +562,22 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
                 height: 52 * u,
                 child: creme(Text('FALTAM ${milharLiga(faltam)}', key: const Key('liga_faltam'), style: letra)),
               ),
-            Positioned(left: 18 * u, top: 6 * u, width: 184 * u, height: 184 * u, child: CustomPaint(painter: _Medalha(u))),
-            Positioned(left: 42 * u, top: 30 * u, width: 136 * u, height: 136 * u, child: ClipOval(child: ColoredBox(color: const Color(0xFFE2B45A), child: Transform.scale(scale: 1.12, child: FittedBox(fit: BoxFit.cover, child: widget.rosto))))),
+            Positioned(
+              left: 18 * u,
+              top: 6 * u,
+              width: 184 * u,
+              height: 184 * u,
+              child: AroVip(
+                de: widget.vip ? const {'vip': '1'} : null,
+                child: CustomPaint(
+                  painter: _Medalha(u),
+                  child: Padding(
+                    padding: EdgeInsets.all(12 * u),
+                    child: ClipOval(child: ColoredBox(color: const Color(0xFFE2B45A), child: Transform.scale(scale: 1.12, child: FittedBox(fit: BoxFit.cover, child: widget.rosto)))),
+                  ),
+                ),
+              ),
+            ),
             Positioned(left: 30 * u, top: 162 * u, width: 160 * u, height: 50 * u, child: creme(Text('VOCÊ', style: letra))),
           ]),
         ),
@@ -845,7 +862,7 @@ class _Medalha extends _Fixa {
     c.drawCircle(m, r * 1.25, Paint()..shader = const RadialGradient(colors: [Color(0xE6FFD76A), Color(0x00FFD76A)], stops: [.7, 1]).createShader(Rect.fromCircle(center: m, radius: r * 1.25)));
     c.drawCircle(m, r, _deg(a, const [Color(0xFFD9A54C), Color(0xFF8E5E22)]));
     c.drawCircle(m, r - 4 * u, _deg(a, const [Color(0xFFFFE8A6), Color(0xFFE3B152), Color(0xFFC08A3C)]));
-    c.drawCircle(m, r - 17 * u, _deg(a, const [Color(0xFF9C6B2A), Color(0xFFF3D389)]));
+    c.drawCircle(m, r - 10 * u, Paint()..color = const Color(0xFF7A5320));
   }
 }
 

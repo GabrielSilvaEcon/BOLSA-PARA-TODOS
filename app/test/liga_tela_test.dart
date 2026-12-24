@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/liga_tela.dart';
+import 'package:tickerhunters/personagem/aro_vip.dart';
 import 'package:tickerhunters/pecas_ouro.dart' show escalaArte;
 import 'package:tickerhunters/som.dart';
 
@@ -62,6 +63,16 @@ Future<_Api> _mostra(WidgetTester t, Map<String, dynamic> dados, {Map<String, dy
 
 void main() {
   setUp(() => Som.ligado.value = false);
+
+  testWidgets('no caminho, a borda do Premium só aparece para quem tem', (t) async {
+    await _mostra(t, _t(1150));
+    expect(find.byType(ArteVip), findsNothing);
+    await t.pumpWidget(const SizedBox());
+    await t.pumpWidget(MaterialApp(home: LigaTela(api: _Api(null), t: _t(1150), vip: true, rosto: const SizedBox.square(dimension: 65))));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byType(ArteVip), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
 
   testWidgets('mostra a liga, os troféus, onde o jogador está, o que falta e o prêmio para resgatar', (t) async {
     var jogou = false;
