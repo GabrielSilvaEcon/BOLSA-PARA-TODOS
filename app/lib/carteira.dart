@@ -12,6 +12,7 @@ import 'grafico_tela.dart' show rotaTelaCheia;
 import 'navegacao.dart' show abrirAba, perfilPedido;
 import 'perfil.dart' show imagemAvatar;
 import 'ranking.dart';
+import 'sem_conexao.dart';
 
 /// Carteira igual à do app antigo (carteira_game.py + carteira_visual.py), com as mesmas medidas e cores:
 ///   1. cartão "Carteira" com o valor total e a variação desde o último fechamento
@@ -45,7 +46,8 @@ const _vermelho = Color(0xFFFF5B6E);
 class _CarteiraTelaState extends State<CarteiraTela> {
   Map<String, dynamic>? _cart;
   Map<String, dynamic>? _eu; // avatar e nível (o mesmo /eu do cabeçalho geral)
-  String? _erro;
+  bool _caiu = false;
+  String? _motivo;
   bool _carregando = true;
   final _apelido = TextEditingController();
   bool _aceito = false;
@@ -66,17 +68,16 @@ class _CarteiraTelaState extends State<CarteiraTela> {
   Future<void> _carregar() async {
     setState(() {
       _carregando = true;
-      _erro = null;
     });
     widget.api.get('/eu').then((r) {
       if (mounted) setState(() => _eu = r);
     }).catchError((_) {}); // sem o /eu a tela só fica sem avatar e nível
     try {
       final r = await widget.api.get('/carteira');
-      if (mounted) setState(() => _cart = r);
+      if (mounted) setState(() => (_cart = r, _caiu = false));
     } catch (e) {
       if (!mounted) return;
-      setState(() => _erro = 'Não consegui carregar a sua carteira agora.');
+      setState(() => (_caiu = true, _motivo = motivoDoServidor(e)));
     } finally {
       if (mounted) setState(() => _carregando = false);
     }
@@ -138,6 +139,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
   // ------------------------------------------------------------------ tela
   @override
   Widget build(BuildContext context) {
+    if (_caiu && _cart == null) return SemConexao(aoTentar: _carregar, motivo: _motivo);
     final tema = Theme.of(context);
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -154,11 +156,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
                   children: [
                     if (_carregando && _cart == null)
                       const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
-                    else if (_erro != null && _cart == null) ...[
-                      Text(_erro!, textAlign: TextAlign.center, style: TextStyle(color: tema.colorScheme.error)),
-                      const SizedBox(height: 8),
-                      OutlinedButton(onPressed: _carregar, child: const Text('Tentar de novo')),
-                    ] else
+                    else
                       // desenhada numa largura fixa e reduzida para a do celular: letras, margens e cartões ficam na proporção da arte
                       FittedBox(
                         fit: BoxFit.fitWidth,

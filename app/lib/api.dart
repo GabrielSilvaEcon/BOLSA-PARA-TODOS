@@ -7,11 +7,17 @@ import 'package:http/http.dart' as http;
 const String apiBase = 'https://tickerhunters-api.onrender.com';
 
 class ApiErro implements Exception {
-  ApiErro(this.mensagem);
+  ApiErro(this.mensagem, {this.queda = false});
   final String mensagem;
+
+  /// O servidor está fora ou não respondeu (é queda, e não uma recusa com motivo).
+  final bool queda;
   @override
   String toString() => mensagem;
 }
+
+/// O recado do servidor quando ele respondeu e recusou. Nulo = foi a conexão que caiu.
+String? motivoDoServidor(Object e) => e is ApiErro && !e.queda ? e.mensagem : null;
 
 /// Chamadas ao servidor. O token é lido a cada chamada (o Supabase renova o token sozinho).
 class Api {
@@ -34,7 +40,7 @@ class Api {
       if (DateTime.now().isBefore(g.vale)) {
         // a primeira entrega abre uma janela curta: as abas nascem juntas e algumas pedem a mesma coisa
         if (!g.entregue) _adiantadas[chave] = (vale: DateTime.now().add(Duration(seconds: g.corpo == null ? 1 : 3)), entregue: true, corpo: g.corpo);
-        if (g.corpo == null) return Future.error(ApiErro('O servidor não respondeu.')); // já tentou na abertura: a tela mostra logo o "tentar de novo"
+        if (g.corpo == null) return Future.error(ApiErro('O servidor não respondeu.', queda: true)); // já tentou na abertura: a tela mostra logo o "tentar de novo"
         return Future.value(jsonDecode(g.corpo!) as Map<String, dynamic>); // cópia: uma tela não mexe nos dados da outra
       }
       _adiantadas.remove(chave);
@@ -103,7 +109,7 @@ class Api {
     final dados = r.body.isEmpty ? <String, dynamic>{} : jsonDecode(utf8.decode(r.bodyBytes));
     if (r.statusCode >= 400) {
       final msg = dados is Map && dados['detail'] != null ? dados['detail'].toString() : 'Erro ${r.statusCode}';
-      throw ApiErro(msg);
+      throw ApiErro(msg, queda: r.statusCode >= 500);
     }
     return dados as Map<String, dynamic>;
   }

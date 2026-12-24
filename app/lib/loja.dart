@@ -1,3 +1,4 @@
+import 'sem_conexao.dart';
 import 'visual_batalha.dart';
 import 'som.dart';
 import 'dart:math';
@@ -52,7 +53,8 @@ String _milhar(num v) {
 
 class _LojaTelaState extends State<LojaTela> {
   Map<String, dynamic>? _d;
-  String? _erro;
+  bool _caiu = false;
+  String? _motivo;
   int _aba = 0;
   bool _ocupado = false;
   String _abaLoja = 'fundo_batalha';
@@ -73,11 +75,11 @@ class _LojaTelaState extends State<LojaTela> {
       if (mounted) {
         setState(() {
           _d = r;
-          _erro = null;
+          _caiu = false;
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _erro = e.toString());
+      if (mounted) setState(() => (_caiu = true, _motivo = motivoDoServidor(e)));
     }
   }
 
@@ -116,6 +118,7 @@ class _LojaTelaState extends State<LojaTela> {
   @override
   Widget build(BuildContext context) {
     final d = _d;
+    if (d == null && _caiu) return SemConexao(aoTentar: _carregar, motivo: _motivo);
     // fundo da Loja (arte do Gabriel: touro, candles e moedas), parado atrás da página; um véu escuro no meio deixa os cartões legíveis
     return Stack(
       fit: StackFit.expand,
@@ -145,11 +148,7 @@ class _LojaTelaState extends State<LojaTela> {
                     children: [
                       _titulo(),
                       const SizedBox(height: 12),
-                      if (d == null && _erro != null) ...[
-                        _cartao(child: Text(_erro!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white))),
-                        const SizedBox(height: 8),
-                        FilledButton(onPressed: _carregar, child: const Text('Tentar de novo')),
-                      ] else if (d == null) ...[
+                      if (d == null) ...[
                         const Esqueleto(altura: 64, raio: 18),
                         const SizedBox(height: 12),
                         const Esqueleto(altura: 44, raio: 18),

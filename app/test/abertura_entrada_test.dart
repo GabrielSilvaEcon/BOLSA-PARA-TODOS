@@ -151,6 +151,6 @@ void main() {
   comServidor('servidor fora do ar: não prende o jogador na abertura', (c) async => http.Response('fora', 503), (t, _) async {
     await _passar(t, 230); // as novas tentativas somam 14 s
     expect(find.byKey(const ValueKey('camada_abertura')), findsNothing);
-    expect(find.text('Tentar de novo'), findsOneWidget); // sem uma segunda espera
+    expect(find.text('TENTAR DE NOVO'), findsOneWidget); // sem uma segunda espera
   });
 }

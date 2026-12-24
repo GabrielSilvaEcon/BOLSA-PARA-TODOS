@@ -11,6 +11,7 @@ import 'personagem/aro_vip.dart';
 import 'personagem/cenario.dart';
 import 'personagem/editor_pecas.dart' show FundoPalco, TituloEditor;
 import 'personagem/personagem.dart';
+import 'sem_conexao.dart';
 import 'som.dart';
 import 'visual_batalha.dart' show carregarVisualBatalha;
 
@@ -37,7 +38,8 @@ class ColecaoTela extends StatefulWidget {
 
 class _ColecaoTelaState extends State<ColecaoTela> {
   Map<String, dynamic>? _d;
-  String? _erro;
+  bool _caiu = false;
+  String? _motivo;
   late String _aba = widget.aba ?? 'cenario';
   bool _ocupado = false;
 
@@ -54,11 +56,11 @@ class _ColecaoTelaState extends State<ColecaoTela> {
       if (mounted) {
         setState(() {
           _d = r;
-          _erro = null;
+          _caiu = false;
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _erro = '$e'.replaceFirst('Exception: ', ''));
+      if (mounted) setState(() => (_caiu = true, _motivo = motivoDoServidor(e)));
     }
   }
 
@@ -130,18 +132,7 @@ class _ColecaoTelaState extends State<ColecaoTela> {
         ),
       );
 
-  Widget _espera() => Center(
-        child: _erro == null
-            ? const CircularProgressIndicator(color: ouroMedio)
-            : Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(_erro!, textAlign: TextAlign.center, style: rubik(15)),
-                  const SizedBox(height: 12),
-                  FilledButton(onPressed: _carregar, child: const Text('Tentar de novo')),
-                ]),
-              ),
-      );
+  Widget _espera() => _caiu ? SemConexao(aoTentar: _carregar, motivo: _motivo) : const Center(child: CircularProgressIndicator(color: ouroMedio));
 
   Widget _topo(double u) => Column(children: [
         Padding(

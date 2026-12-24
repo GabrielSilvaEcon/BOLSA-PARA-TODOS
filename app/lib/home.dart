@@ -1,6 +1,7 @@
 import 'conquistas_batalha.dart' show abrirConquistasBatalha;
 import 'inicio_cena.dart';
 import 'passe_tela.dart';
+import 'sem_conexao.dart';
 import 'visual_batalha.dart';
 
 import 'package:flutter/material.dart';
@@ -52,7 +53,8 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
   Map? _conq; // /batalha/conquistas: a missão do dia
   int _nMensagens = 0;
   Map _cart = const {}; // /carteira: patrimônio em T\$
-  String? _erro;
+  bool _caiu = false;
+  String? _motivo;
   bool _carregando = true;
 
   @override
@@ -89,7 +91,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
   Future<void> _carregar() async {
     setState(() {
       _carregando = true;
-      _erro = null;
     });
     try {
       widget.api.get('/mensagens/contagem').then((r) {
@@ -106,9 +107,9 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
         if (mounted) setState(() => _conq = r);
       }).catchError((_) {});
       final r = await widget.api.get('/eu');
-      if (mounted) setState(() => _eu = r);
+      if (mounted) setState(() => (_eu = r, _caiu = false));
     } catch (e) {
-      if (mounted) setState(() => _erro = 'Não consegui carregar a sua Home agora.');
+      if (mounted) setState(() => (_caiu = true, _motivo = motivoDoServidor(e)));
     } finally {
       if (mounted) setState(() => _carregando = false);
     }
@@ -130,10 +131,10 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: _carregando && _eu == null
-          ? SafeArea(child: Padding(padding: const EdgeInsets.all(10), child: _esqueleto()))
-          : _erro != null && _eu == null
-              ? SafeArea(child: _erroTela())
+      body: _caiu && _eu == null
+          ? SemConexao(aoTentar: _carregar, motivo: _motivo, aoSair: () => Supabase.instance.client.auth.signOut())
+          : _carregando && _eu == null
+              ? SafeArea(child: Padding(padding: const EdgeInsets.all(10), child: _esqueleto()))
               : RefreshIndicator(onRefresh: _carregar, child: _cena()),
     );
   }
@@ -215,15 +216,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
         SizedBox(height: 8),
         Esqueleto(altura: 40, raio: 18),
       ]);
-
-  Widget _erroTela() => Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(_erro!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white)),
-          const SizedBox(height: 8),
-          OutlinedButton(onPressed: _carregar, child: const Text('Tentar de novo')),
-          TextButton(onPressed: () => Supabase.instance.client.auth.signOut(), child: const Text('Sair')),
-        ]),
-      );
 }
 
 

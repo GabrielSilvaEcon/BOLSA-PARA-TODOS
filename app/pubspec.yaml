@@ -127,6 +127,7 @@ flutter:
     - assets/treino/
     - assets/comeco/
     - assets/preparando/
+    - assets/sem_conexao/
     - assets/mesa_incompleta/
     - assets/ordem/
     - assets/x1/
