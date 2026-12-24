@@ -41,6 +41,7 @@ jobs:
           # AdMob (vídeo premiado): sem este código no manifesto o app fecha ao abrir. Enquanto não há conta, é o código de exemplo do Google
           grep -q 'gms.ads.APPLICATION_ID' $M || sed -i "s#</application>#    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$(tr -d '[:space:]' < admob_app_id.txt)\"/>\n    </application>#" $M
           grep -q 'android:value="ca-app-pub-' $M
+          cp proguard-rules.pro android/app/        # o que o compilador não pode tirar do app
           flutter pub get
           dart run flutter_launcher_icons            # ícone do TickerHunters (app/icone/icone.png)
           dart run flutter_native_splash:create      # cor de fundo ao abrir (sem clarão branco antes da tela de abertura)
@@ -58,6 +59,20 @@ jobs:
           flutter build apk --release --split-per-abi --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY --dart-define=VERSAO_APP=${{ github.run_number }}
           cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk ../tickerhunters.apk
           ls -la ../tickerhunters.apk
+      - name: Abrir o app num Android de teste
+        # Um APK que fecha ao abrir nunca é publicado
+        timeout-minutes: 12
+        run: bash .github/abre_apk.sh app/build/app/outputs/flutter-apk/app-x86_64-release.apk
+      - name: Foto da abertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: abertura
+          path: |
+            abertura.png
+            falhas.txt
+            registro.txt
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: tickerhunters-apk
