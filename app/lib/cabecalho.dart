@@ -224,7 +224,7 @@ class HudRecursos extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 3),
-                    Image.asset('assets/home/ic_moeda.webp', width: 28, height: 28),
+                    Image.asset('assets/moedas/tc.webp', width: 28, height: 28),
                   ]),
               ),
             ),

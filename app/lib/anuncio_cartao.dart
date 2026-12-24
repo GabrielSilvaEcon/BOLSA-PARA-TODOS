@@ -122,7 +122,7 @@ class _CartaoAnuncioState extends State<CartaoAnuncio> {
             child: Padding(
               padding: EdgeInsets.fromLTRB(44 * u, 40 * u, 44 * u, 40 * u),
               child: Row(children: [
-                Flutua(altura: 10 * u, child: Image.asset('assets/inicio/tc.webp', width: 210 * u, filterQuality: FilterQuality.medium)),
+                Flutua(altura: 10 * u, child: Image.asset('assets/moedas/tc.webp', width: 210 * u, filterQuality: FilterQuality.medium)),
                 SizedBox(width: 36 * u),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [

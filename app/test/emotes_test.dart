@@ -33,21 +33,21 @@ void main() {
     k.currentState!.receber([{'seq': 1, 'e': 'gg', 'voce': false}]); // já existia ao entrar
     await t.pump();
     expect(find.bySemanticsLabel('GG'), findsNothing);
-    k.currentState!.receber([{'seq': 1, 'e': 'gg', 'voce': false}, {'seq': 2, 'e': 'kkk', 'voce': false}]);
+    k.currentState!.receber([{'seq': 1, 'e': 'gg', 'voce': false}, {'seq': 2, 'e': 'kkkkk', 'voce': false}]);
     await t.pump(const Duration(milliseconds: 600));
-    expect(find.bySemanticsLabel('KKK'), findsOneWidget);
+    expect(find.bySemanticsLabel('Kkkkk'), findsOneWidget);
     k.currentState!.alternar(); // o botão fica na boleta
     await t.pump();
     await t.pump(const Duration(milliseconds: 300));
     expect(t.getRect(find.byKey(const Key('emotes_painel'))), t.getRect(find.byKey(const Key('boleta')))); // ocupa o mesmo espaço da boleta
-    await t.ensureVisible(find.byKey(const Key('emote_lucro')));
+    await t.scrollUntilVisible(find.byKey(const Key('emote_no_bolso')), 60, scrollable: find.descendant(of: find.byKey(const Key('emotes_painel')), matching: find.byType(Scrollable)).first);
     await t.pump();
-    await t.tap(find.bySemanticsLabel('Lucro!'));
+    await t.tap(find.bySemanticsLabel('Lucro no bolso'));
     await t.pump(const Duration(milliseconds: 600));
-    expect(api.enviados.single, {'c': '/trade/salas/x/emote', 'emote': 'lucro'});
-    expect(find.bySemanticsLabel('Lucro!'), findsNWidgets(1)); // a lista fechou; sobrou o meu balão
+    expect(api.enviados.single, {'c': '/trade/salas/x/emote', 'emote': 'no_bolso'});
+    expect(find.bySemanticsLabel('Lucro no bolso'), findsNWidgets(1)); // a lista fechou; sobrou o meu balão
     await t.pump(const Duration(seconds: 4));
-    expect(find.bySemanticsLabel('KKK'), findsNothing);
+    expect(find.bySemanticsLabel('Kkkkk'), findsNothing);
   });
 
   testWidgets('frase rápida: vai como emote e aparece em balão de texto', (t) async {
@@ -82,11 +82,11 @@ void main() {
     k.currentState!.alternar();
     await t.pump();
     await t.pump(const Duration(milliseconds: 300));
-    await t.tap(find.byKey(const Key('emote_boa')));
-    k.currentState!.receber([{'seq': 1, 'e': 'kkk', 'voce': false}]);
+    await t.tap(find.byKey(const Key('emote_cai_sobe')));
+    k.currentState!.receber([{'seq': 1, 'e': 'kkkkk', 'voce': false}]);
     await t.pump();
     await t.pump(const Duration(milliseconds: 1200));
-    final meu = t.getRect(find.bySemanticsLabel('Boa!')), dele = t.getRect(find.bySemanticsLabel('KKK'));
+    final meu = t.getRect(find.bySemanticsLabel('Tudo que cai sobe')), dele = t.getRect(find.bySemanticsLabel('Kkkkk'));
     expect(meu.right, lessThan(195));
     expect(dele.left, greaterThan(195));
     expect(meu.top, inInclusiveRange(60, 110)); // logo abaixo do avatar, no topo

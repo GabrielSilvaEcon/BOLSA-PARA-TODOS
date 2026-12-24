@@ -27,11 +27,11 @@ def test_emote_invalido_e_spam_sao_recusados(mundo):
     with pytest.raises(OL.ErroSala):
         OL.enviar_emote(pid, a, "palavrao")
     t = OL.time.time()
-    OL.enviar_emote(pid, a, "touro", t)
+    OL.enviar_emote(pid, a, "topo", t)
     with pytest.raises(OL.ErroSala):
-        OL.enviar_emote(pid, a, "urso", t + 1)                      # menos de 3 s depois
-    OL.enviar_emote(pid, b, "urso", t + 1)                          # o outro jogador pode
-    OL.enviar_emote(pid, a, "urso", t + OL.EMOTE_INTERVALO_S + 0.1)
+        OL.enviar_emote(pid, a, "faca", t + 1)                      # menos de 3 s depois
+    OL.enviar_emote(pid, b, "faca", t + 1)                          # o outro jogador pode
+    OL.enviar_emote(pid, a, "faca", t + OL.EMOTE_INTERVALO_S + 0.1)
 
 
 def test_quem_nao_joga_nao_manda_emote(mundo):
@@ -44,7 +44,7 @@ def test_emote_antigo_some_e_nao_mexe_no_jogo(mundo):
     a, b, pid = _partida(mundo)
     t = OL.time.time()
     antes = OL._row(pid)["dados"]["p"]
-    OL.enviar_emote(pid, a, "fogo", t)
+    OL.enviar_emote(pid, a, "aura", t)
     assert OL._row(pid)["dados"]["p"] == antes                       # o estado do jogo não muda
     assert OL.emotes_para(OL._row(pid)["dados"], b, t + OL.EMOTE_VIDA_S + 1) == []
 

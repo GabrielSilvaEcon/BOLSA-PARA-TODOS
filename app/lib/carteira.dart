@@ -393,8 +393,8 @@ class _CarteiraTelaState extends State<CarteiraTela> {
               width: 36,
               height: 36,
               alignment: Alignment.center,
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), color: const Color(0xFF223662), border: Border.all(color: ic == 'moedas' ? const Color(0xFF8A7440) : const Color(0xFF2F6E9E))),
-              child: _ic(ic, 25),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), color: const Color(0xFF223662), border: Border.all(color: ic == 'ts' ? const Color(0xFF3F8A5E) : const Color(0xFF2F6E9E))),
+              child: ic == 'ts' ? Image.asset('assets/moedas/ts_monte.webp', width: 28, height: 28, fit: BoxFit.contain, filterQuality: FilterQuality.medium) : _ic(ic, 25),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -412,7 +412,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('CAIXA E INVESTIDO', style: TextStyle(fontSize: 13, fontFamily: 'Baloo2', fontWeight: FontWeight.w900, height: 1.25, color: _ouroTom)),
         const SizedBox(height: 8),
-        Row(children: [lado('moedas', 'Em caixa', caixa, 'cart_v_caixa'), lado('grafico', 'Investido', inv, 'cart_v_investido')]),
+        Row(children: [lado('ts', 'Em caixa', caixa, 'cart_v_caixa'), lado('grafico', 'Investido', inv, 'cart_v_investido')]),
         const SizedBox(height: 8),
         ClipRRect(
           borderRadius: BorderRadius.circular(99),

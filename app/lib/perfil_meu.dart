@@ -365,7 +365,7 @@ class _PerfilTelaState extends State<PerfilTela> {
       SizedBox(width: 30 * u),
       cartao('assets/perfil/trofeu_azul.webp', rk == null ? '—' : '#$rk', 'Ranking'),
       SizedBox(width: 30 * u),
-      pat == null ? cartao('assets/perfil/livro.webp', '${d['licoes'] ?? 0}', 'Lições') : cartao('assets/ranking/moeda_ts.webp', 'T\$ ${milhar(pat)}', 'Patrimônio'),
+      pat == null ? cartao('assets/perfil/livro.webp', '${d['licoes'] ?? 0}', 'Lições') : cartao('assets/moedas/ts.webp', 'T\$ ${milhar(pat)}', 'Patrimônio'),
     ]);
   }
 

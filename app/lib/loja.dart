@@ -220,7 +220,7 @@ class _LojaTelaState extends State<LojaTela> {
       ),
       child: Row(
         children: [
-          Image.asset('assets/loja/moedas.webp', height: 78),
+          Image.asset('assets/moedas/tc_monte.webp', height: 78),
           Container(width: 2, height: 60, margin: const EdgeInsets.symmetric(horizontal: 12), color: const Color(0x55FFD66B)),
           Expanded(
             child: Column(
@@ -228,7 +228,7 @@ class _LojaTelaState extends State<LojaTela> {
               children: [
                 Row(
                   children: [
-                    Image.asset('assets/loja/tc.webp', height: 30),
+                    Image.asset('assets/moedas/tc.webp', height: 30),
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(s is num ? _milhar(s) : '—', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 32, fontWeight: FontWeight.w900, color: _ouro), overflow: TextOverflow.ellipsis),
@@ -554,7 +554,7 @@ class _LojaTelaState extends State<LojaTela> {
             if (sub.isNotEmpty) Text(sub, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: _lila)),
             if (preco != null)
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Image.asset('assets/loja/tc.webp', height: 18),
+                Image.asset('assets/moedas/tc.webp', height: 18),
                 const SizedBox(width: 4),
                 Text(_milhar(preco), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: _ouro)),
               ]),

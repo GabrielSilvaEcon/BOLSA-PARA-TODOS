@@ -82,35 +82,43 @@ void main() {
   testWidgets('setup: o dono escolhe quanto entrar e ENTRAR manda a decisão com a quantidade', (t) async {
     final base = fixture('mesa_inicio')..remove('tutorial');
     final (_, ev) = await montar(t, comSetup(base));
-    expect(find.text('Martelo'), findsOneWidget);
-    expect(find.textContaining('Stop 49,00'), findsOneWidget);
-    await t.tap(find.textContaining('ENTRAR NA OPERAÇÃO'));
+    await t.pump(const Duration(milliseconds: 500)); // a janela sobe
+    expect(find.text('MARTELO'), findsOneWidget);
+    expect(find.text('RISCO'), findsOneWidget);
+    expect(find.text('RETORNO'), findsOneWidget);
+    double q() => double.parse(t.widgetList<Text>(find.textContaining(RegExp(r'^[\d.,]+ (ações|ação|un\.)$'))).first.data!.split(' ').first.replaceAll('.', '').replaceAll(',', '.'));
+    final metade = q();
+    await t.tap(find.byKey(const Key('setup_pct_100')));
+    await t.pump();
+    expect(q(), greaterThan(metade)); // 100% entra com mais do que 50%
+    await t.tap(find.byKey(const Key('setup_entrar')));
     await t.pump();
     final d = ev.lastWhere((e) => e['evento'] == 'setup');
     expect(d['dados']['acao'], 'aceitar');
     expect((d['dados']['q'] as num) > 0, isTrue);
     // decisão mandada: não manda de novo
-    await t.tap(find.textContaining('ENTRAR NA OPERAÇÃO'), warnIfMissed: false);
+    await t.tap(find.byKey(const Key('setup_entrar')), warnIfMissed: false);
     await t.pump();
     expect(ev.where((e) => e['evento'] == 'setup'), hasLength(1));
   });
 
-  testWidgets('carta que ativa: "Nome Nv.N" salta na tela e some', (t) async {
+  testWidgets('setup que ativa: o aviso com o nome e o bônus bate na tela e some', (t) async {
     final base = fixture('mesa_inicio')..remove('tutorial');
     final args = comSetup(base);
     ((args['setup'] as Map)['evento'] as Map)['nivel'] = 3;
     await montar(t, args);
     await t.pump(const Duration(milliseconds: 300));
-    expect(find.text('Martelo Nv.3'), findsOneWidget);
-    await t.pump(const Duration(seconds: 2));
-    expect(find.byKey(const Key('carta_pop')), findsNothing);
+    expect(find.text('Martelo  +3%'), findsOneWidget);
+    expect(find.text('+3% de bônus'), findsOneWidget);
+    await t.pump(const Duration(seconds: 3));
+    expect(find.byKey(const Key('setup_pop')), findsNothing);
   });
 
   testWidgets('setup do adversário: só mostra, sem botões', (t) async {
     final base = fixture('mesa_inicio')..remove('tutorial');
     await montar(t, comSetup(base, dono: false));
-    expect(find.textContaining('Jogador 2 ativou'), findsOneWidget);
-    expect(find.textContaining('ENTRAR NA OPERAÇÃO'), findsNothing);
+    expect(find.text('JOGADOR 2 ATIVOU'), findsOneWidget);
+    expect(find.byKey(const Key('setup_entrar')), findsNothing);
   });
 
   testWidgets('COMBO: moldura dourada, as cartas que confirmaram e o alvo 3:1', (t) async {
@@ -122,9 +130,9 @@ void main() {
     await montar(t, args);
     await t.pump(const Duration(milliseconds: 300));
     expect(find.byKey(const Key('combo')), findsOneWidget);
-    expect(find.text('⚡⚡ COMBO! ⚡⚡'), findsOneWidget);
+    expect(find.text('COMBO!'), findsOneWidget);
     expect(find.textContaining('Martelo + IFR no mesmo sentido · Alvo 3:1'), findsOneWidget);
-    expect(find.text('⚡ SETUP ATIVADO'), findsNothing);
+    expect(find.text('SETUP ATIVADO'), findsNothing);
   });
 
   testWidgets('COMBO do adversário: mostra o combo sem o alvo', (t) async {
@@ -135,7 +143,7 @@ void main() {
     ];
     await montar(t, args);
     await t.pump(const Duration(milliseconds: 300));
-    expect(find.text('⚡⚡ COMBO de Jogador 2! ⚡⚡'), findsOneWidget);
+    expect(find.text('COMBO de Jogador 2!'), findsOneWidget);
     expect(find.textContaining('Alvo 3:1'), findsNothing);
   });
 

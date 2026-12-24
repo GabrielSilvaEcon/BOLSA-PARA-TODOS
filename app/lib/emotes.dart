@@ -8,16 +8,43 @@ import 'api.dart';
 import 'mesa/mesa_nativa.dart' show avatarNaMesa;
 import 'som.dart';
 
-/// Os emotes do duelo online: GIFs animados do touro (os mesmos nomes do servidor, trader_online_dados.EMOTES).
-/// O texto vai na leitura de tela; a figura já traz a palavra desenhada.
-const emotesPartida = <String, String>{
-  'boa': 'Boa!', 'kkk': 'KKK', 'hmm': 'Hmm...', 'serio': 'Sério?',
-  'gg': 'GG', 'ez': 'EZ', 'bora': 'Bora!', 'calma': 'Calma',
-  'lucro': 'Lucro!', 'to_the_moon': 'To the moon', 'surpresa': 'Surpresa', 'amor': 'Amei',
-  'aff': 'Aff', 'shhh': 'Shhh', 'to_fora': 'Tô fora', 'proxima': 'Próxima',
+/// Como cada figurinha se mexe no balão: a arte é parada e o movimento é feito aqui.
+enum Mexe { pula, treme, balanca, pulsa, cai, sobe, gira, troca }
+
+/// Os emotes do duelo online (os mesmos nomes do servidor, trader_online_dados.EMOTES): o texto da leitura de tela e o movimento.
+/// A figurinha já traz a frase desenhada.
+const emotesPartida = <String, (String, Mexe)>{
+  'six_seven': ('Six seven', Mexe.troca),
+  'cai_sobe': ('Tudo que cai sobe', Mexe.pula),
+  'sobe_cai': ('Tudo que sobe cai', Mexe.balanca),
+  'kkkkk': ('Kkkkk', Mexe.treme),
+  'aura': ('Aura +1000', Mexe.pulsa),
+  'gg': ('GG', Mexe.pulsa),
+  'cozinhar': ('Deixa cozinhar', Mexe.balanca),
+  'tudo_bem': ('Tá tudo bem', Mexe.balanca),
+  'olhando': ('Só olhando', Mexe.balanca),
+  'topo': ('Comprei no topo', Mexe.cai),
+  'confia': ('Confia', Mexe.treme),
+  'calabreso': ('Calma, calabreso', Mexe.balanca),
+  'correcao': ('É só correção', Mexe.treme),
+  'longo_prazo': ('Virou longo prazo', Mexe.balanca),
+  'violinado': ('Fui violinado', Mexe.balanca),
+  'mais_um': ('Só mais um trade', Mexe.treme),
+  'preco_medio': ('Preço médio', Mexe.pula),
+  'agora_vai': ('Agora vai', Mexe.treme),
+  'avisei': ('Eu avisei', Mexe.pulsa),
+  'faca': ('Faca caindo', Mexe.cai),
+  'gato': ('Repique do gato', Mexe.pula),
+  'cheiro_stop': ('Cheiro de stop', Mexe.treme),
+  'no_bolso': ('Lucro no bolso', Mexe.pula),
+  'arrasta': ('Arrasta pra cima', Mexe.sobe),
+  'estourar': ('Vai estourar', Mexe.pulsa),
+  'de_lado': ('Tá de lado', Mexe.balanca),
+  'dia_pago': ('Dia pago', Mexe.gira),
+  'valeu_sardinha': ('Valeu, sardinha', Mexe.pulsa),
 };
 
-String emoteGif(String e) => 'assets/emotes/$e.gif';
+String _arteEmote(String e) => 'assets/emotes/$e.webp';
 
 /// Frases rápidas: vão pelo mesmo caminho dos emotes (o servidor aceita estes nomes) e aparecem num balão de texto.
 const frasesPartida = <String, String>{
@@ -159,7 +186,7 @@ class _PainelEmotesState extends State<PainelEmotes> {
   }
 
   Widget _emotes() => LayoutBuilder(builder: (_, bc) {
-        final col = (bc.maxWidth / 58).floor().clamp(5, 12);
+        final col = (bc.maxWidth / 84).floor().clamp(4, 10); // grande o bastante para ler a frase da figurinha
         return GridView.count(
           key: const Key('emotes_grade'),
           crossAxisCount: col,
@@ -168,11 +195,11 @@ class _PainelEmotesState extends State<PainelEmotes> {
             for (final e in emotesPartida.entries)
               Semantics(
                 button: true,
-                label: e.value,
+                label: e.value.$1,
                 child: Pressionavel(
                   key: Key('emote_${e.key}'),
                   aoTocar: () => widget.aoEscolher(e.key),
-                  child: Padding(padding: const EdgeInsets.all(3), child: Image.asset(emoteGif(e.key), gaplessPlayback: true)),
+                  child: Padding(padding: const EdgeInsets.all(2), child: Image.asset(_arteEmote(e.key), cacheWidth: 240, filterQuality: FilterQuality.medium)),
                 ),
               ),
           ],
@@ -281,9 +308,40 @@ class _BalaoView extends StatelessWidget {
                   constraints: BoxConstraints(minWidth: bico + 24, maxWidth: larg),
                   child: Text(frase, key: const Key('balao_frase'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20, height: 1.15, color: Color(0xFF13203F))),
                 )
-              : Semantics(label: emotesPartida[emote], child: Image.asset(emoteGif(emote), width: 112, height: 112, gaplessPlayback: true)),
+              : Semantics(label: emotesPartida[emote]!.$1, child: _Figurinha(emote)),
         ),
       ),
+    );
+  }
+}
+
+/// A figurinha viva dentro do balão (dura o mesmo que ele).
+class _Figurinha extends StatelessWidget {
+  const _Figurinha(this.emote);
+  final String emote;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget arte(String n) => Image.asset(_arteEmote(n), width: 138, height: 138, filterQuality: FilterQuality.medium, gaplessPlayback: true);
+    final mexe = emotesPartida[emote]!.$2, a = arte(emote), b = mexe == Mexe.troca ? arte('${emote}_2') : null;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 2.8),
+      duration: const Duration(milliseconds: 2800),
+      builder: (_, t, c) {
+        double onda(double hz) => math.sin(t * hz * 2 * math.pi);
+        final (dx, dy, ang, esc) = switch (mexe) {
+          Mexe.pula => (0.0, -11 * onda(.9).abs(), 0.0, 1.0),
+          Mexe.treme => (2.6 * onda(7), 1.4 * onda(9), .02 * onda(6), 1.0),
+          Mexe.balanca => (0.0, 0.0, .075 * onda(.9), 1.0),
+          Mexe.pulsa => (0.0, 0.0, 0.0, 1 + .055 * onda(1.3)),
+          Mexe.cai => (0.0, -46 * (1 - Curves.bounceOut.transform((t / .9).clamp(0.0, 1.0))), .03 * onda(1.1), 1.0),
+          Mexe.sobe => (4 * onda(.6), 8 - 6.5 * t, .04 * onda(.6), 1.0),
+          Mexe.gira => (0.0, 0.0, -.5 * (1 - Curves.elasticOut.transform((t / 1.1).clamp(0.0, 1.0))), 1.0),
+          Mexe.troca => (0.0, 0.0, 0.0, 1.0),
+        };
+        return Transform.translate(offset: Offset(dx, dy), child: Transform.rotate(angle: ang, child: Transform.scale(scale: esc, child: b != null && (t * 1000 ~/ 230).isOdd ? b : c)));
+      },
+      child: a,
     );
   }
 }

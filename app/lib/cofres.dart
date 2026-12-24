@@ -467,7 +467,7 @@ Future<Map<String, dynamic>?> abrirCofre(BuildContext context, Api api, {int? in
   if (tc != null && context.mounted) {
     final tela = MediaQuery.sizeOf(context), u = escalaArte(tela.width);
     final alvo = Offset(tela.width / 2 + (1072 - 724.5) * u, MediaQuery.paddingOf(context).top + 70 * u); // a moeda do topo da tela inicial
-    moedasVoando(context, n: math.min(12, 4 + tc.valor ~/ 5), para: alvo, de: Offset(tela.width / 2, tela.height * 0.42), rotulo: 'TC');
+    moedasVoando(context, n: math.min(12, 4 + tc.valor ~/ 5), para: alvo, de: Offset(tela.width / 2, tela.height * 0.42), tc: true);
   }
   return r;
 }

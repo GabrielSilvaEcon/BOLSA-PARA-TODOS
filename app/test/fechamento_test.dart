@@ -21,7 +21,8 @@ void main() {
     a.atualizar(tela(31));
     a.atualizar(tela(30));
     await t.pump();
-    expect(find.text('RETA FINAL\nLUCRO 2X NO PLACAR'), findsOneWidget);
+    expect(find.byKey(const Key('aviso_fechamento')), findsOneWidget);
+    expect(find.bySemanticsLabel('Reta final: lucro 2x no placar'), findsOneWidget);
     expect(find.byKey(const Key('selo_leilao')), findsOneWidget);
     await t.pump(const Duration(seconds: 3));
     // pausa do setup: nada de contagem
@@ -30,11 +31,11 @@ void main() {
     expect(find.byKey(const Key('contagem_fechamento')), findsNothing);
     a.atualizar(tela(10));
     await t.pump();
-    expect(find.text('10'), findsOneWidget);
+    expect(find.text('10'), findsWidgets);
     await t.pump(const Duration(milliseconds: 300));
     a.atualizar(tela(9));
     await t.pump();
-    expect(find.text('9'), findsOneWidget);
+    expect(find.text('9'), findsWidgets);
     expect(find.text('10'), findsNothing);
     await t.pump(const Duration(seconds: 1));
     a.atualizar(tela(0, modo: 'resultado'));

@@ -443,7 +443,7 @@ class _Cartao extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(13 * u), color: const Color(0x33101F3C), border: Border.all(color: const Color(0xFF2F5788), width: 3 * u)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Image.asset('assets/ranking/gema_tc.webp', width: 37 * u, filterQuality: FilterQuality.medium),
+        Image.asset('assets/moedas/tc.webp', width: 37 * u, filterQuality: FilterQuality.medium),
         SizedBox(width: 11 * u),
         Text('${it['preco']} TC', style: rubik(32 * u, p: FontWeight.w500, cor: const Color(0xFFB184F2))),
       ]),

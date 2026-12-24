@@ -4,76 +4,44 @@ import 'package:flutter/material.dart';
 
 import '../animacoes.dart' show Pressionavel;
 import '../api.dart';
-import '../carta_setup.dart' show IlustracaoSetup;
+import '../desenho_setup.dart' show DesenhoSetup;
 import '../grafico_carta.dart';
+import '../monitor_setup.dart';
 import '../perfil_pecas.dart' show TextoOuro, rubik;
 import '../revelacao.dart' show Premio, TipoPremio, revelarPremios;
 import '../som.dart';
 
-/// Um setup na moldura azul: o gráfico do sinal em cima e o nome na faixa de baixo (290 x 405 na arte aprovada).
+/// Um setup na troca: o monitor dele e, embaixo, a plaquinha com o nome.
 class SetupMoldura extends StatelessWidget {
-  const SetupMoldura({super.key, required this.s, required this.larg, this.acesa = false, this.apagada = false});
+  const SetupMoldura({super.key, required this.s, required this.larg, this.acesa = false});
   final Map<String, dynamic> s;
   final double larg;
-  final bool acesa, apagada;
+  final bool acesa;
 
-  static const proporcao = 405 / 290;
+  static const proporcao = 1.06;
 
   @override
   Widget build(BuildContext context) {
-    final v = larg / 290;
-    return Opacity(
-      opacity: apagada ? .45 : 1,
-      child: Container(
-        width: larg,
-        height: larg * proporcao,
-        padding: EdgeInsets.all(12 * v),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20 * v),
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF9CC4E2), Color(0xFF5F8DB5), Color(0xFF7FA9CB)]),
-          border: Border.all(color: acesa ? const Color(0xFFF1CC67) : const Color(0xFF2B527C), width: (acesa ? 4 : 2) * v),
-          boxShadow: [acesa ? BoxShadow(color: const Color(0xB3F1C75A), blurRadius: 26 * v, spreadRadius: 3 * v) : BoxShadow(color: const Color(0x99060C1A), blurRadius: 12 * v, offset: Offset(0, 7 * v))],
+    final v = larg / 340;
+    return SizedBox(
+      width: larg,
+      height: larg * proporcao,
+      child: Column(children: [
+        MonitorSetup(s: s, larg: larg, acesa: acesa),
+        SizedBox(height: 6 * v),
+        Container(
+          height: 66 * v,
+          width: 316 * v,
+          alignment: Alignment.center,
+          padding: EdgeInsets.symmetric(horizontal: 12 * v),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16 * v),
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1F3D63), Color(0xFF152A47)]),
+            border: Border.all(color: acesa ? const Color(0xFFF1CC67) : const Color(0xFF3B5F8C), width: 2.5 * v),
+          ),
+          child: FittedBox(fit: BoxFit.scaleDown, child: Text('${s['nome'] ?? ''}', maxLines: 1, textScaler: TextScaler.noScaling, style: rubik(40 * v, p: FontWeight.w500))),
         ),
-        child: Container(
-          padding: EdgeInsets.fromLTRB(9 * v, 9 * v, 9 * v, 0),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(10 * v), color: const Color(0xFF14294B)),
-          child: Column(children: [
-            Expanded(
-              child: Container(
-                width: double.infinity,
-                clipBehavior: Clip.hardEdge,
-                decoration: BoxDecoration(
-                  border: Border.all(color: const Color(0xFF6E9CC6), width: 2.5 * v),
-                  gradient: const RadialGradient(radius: .75, colors: [Color(0xFF2B6596), Color(0xFF1A3C68), Color(0xFF162E55)]),
-                ),
-                child: SinalGrande.tem('${s['id']}') ? CustomPaint(size: Size.infinite, painter: SinalGrande('${s['id']}')) : LayoutBuilder(builder: (_, c) {
-                  final w = c.maxWidth * 1.3;
-                  return OverflowBox(
-                    minWidth: w,
-                    maxWidth: w,
-                    minHeight: w * 102 / 168,
-                    maxHeight: w * 102 / 168,
-                    alignment: const Alignment(.75, 0),
-                    child: CustomPaint(painter: GraficoCarta('${s['id']}', tela: TelaGrafico.mini)),
-                  );
-                }),
-              ),
-            ),
-            Container(
-              height: 64 * v,
-              width: double.infinity,
-              alignment: Alignment.center,
-              padding: EdgeInsets.symmetric(horizontal: 8 * v),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(colors: [Color(0xFF1E416E), Color(0xFF2D628F), Color(0xFF1E416E)]),
-                border: Border.symmetric(horizontal: BorderSide(color: const Color(0xFF4F83B4), width: 2.5 * v)),
-              ),
-              child: FittedBox(fit: BoxFit.scaleDown, child: Text('${s['nome'] ?? ''}', maxLines: 1, textScaler: TextScaler.noScaling, style: rubik(37 * v, p: FontWeight.w500, sombra: [Shadow(color: const Color(0xCC081226), blurRadius: 3 * v, offset: Offset(0, 2 * v))]))),
-            ),
-            SizedBox(height: 11 * v),
-          ]),
-        ),
-      ),
+      ]),
     );
   }
 }
@@ -84,12 +52,12 @@ class SinalGrande extends CustomPainter {
   final String id;
   final double margem; // sobra em cima e embaixo
 
-  static bool tem(String id) => IlustracaoSetup.padraoDe(id) != null || const {'martelo', 'estrela_cadente', 'engolfo_alta'}.contains(id);
+  static bool tem(String id) => DesenhoSetup.padraoDe(id) != null || const {'martelo', 'estrela_cadente', 'engolfo_alta'}.contains(id);
 
   @override
   void paint(Canvas c, Size s) {
     final (a, b, _) = GraficoCarta.sinalDe(id);
-    final todos = IlustracaoSetup.velasDe(id)!;
+    final todos = DesenhoSetup.velasDe(id)!;
     final de = max(0, a - 1), v = todos.sublist(de, min(todos.length, b + 2));
     final alto = v.map((e) => e[1]).reduce(max), baixo = v.map((e) => e[2]).reduce(min);
     final passo = s.width * .92 / v.length, corpo = min(passo * .62, s.width * .2), h = s.height * (1 - 2 * margem);
@@ -258,16 +226,16 @@ class _TrocaSetupState extends State<TrocaSetup> {
           excludeSemantics: true,
           child: Pressionavel(
             aoTocar: () => setState(() => _escolhendo = dar),
-            child: Transform.rotate(angle: (dar ? -2.2 : 2.2) * pi / 180, child: s == null ? _Vaga(u: u) : SetupMoldura(s: s, larg: 290 * u, acesa: !dar)),
+            child: Transform.rotate(angle: (dar ? -2.2 : 2.2) * pi / 180, child: s == null ? _Vaga(u: u) : SetupMoldura(s: s, larg: 340 * u, acesa: !dar)),
           ),
         );
     return [
       _em(u, 130, 725, 330, 54, rotulo('VOCÊ DÁ')),
       _em(u, 665, 725, 330, 54, rotulo('VOCÊ QUER')),
-      _em(u, 151, 805, 290, 405, KeyedSubtree(key: const Key('troca_da'), child: carta(da, true))),
-      _em(u, 684, 805, 290, 405, KeyedSubtree(key: const Key('troca_quer'), child: carta(quer, false))),
-      if (da != null) _em(u, 373, 780, 82, 82, _Quantos('x${_tenho(da)}', u: u)),
-      if (quer != null) _em(u, 918, 786, 82, 82, _Quantos(quer['dono'] == true ? 'x${_tenho(quer)}' : 'novo', u: u)),
+      _em(u, 126, 822, 340, 361, KeyedSubtree(key: const Key('troca_da'), child: carta(da, true))),
+      _em(u, 659, 822, 340, 361, KeyedSubtree(key: const Key('troca_quer'), child: carta(quer, false))),
+      if (da != null) _em(u, 398, 812, 82, 82, _Quantos('x${_tenho(da)}', u: u)),
+      if (quer != null) _em(u, 934, 812, 82, 82, _Quantos(quer['dono'] == true ? 'x${_tenho(quer)}' : 'novo', u: u)),
       _em(u, 440, 885, 245, 245, IgnorePointer(child: CustomPaint(painter: _Faiscas()))),
       _em(u, 474, 918, 176, 176, IgnorePointer(child: Image.asset('assets/cla/troca_moeda.webp', filterQuality: FilterQuality.medium))),
       _em(u, 195, 1244, 211, 80, BotaoTroca('MUDAR', key: const Key('troca_mudar_da'), u: u, azul: true, aoTocar: () => setState(() => _escolhendo = true))),
@@ -356,7 +324,6 @@ class CartaoTroca extends StatelessWidget {
   Widget build(BuildContext context) {
     final meu = t['meu'] == true, posso = t['posso'] == true;
     Widget lado(String rot, Object? s) {
-      final id = '${(s as Map?)?['id']}';
       return Container(
         width: 337 * u,
         height: 256 * u,
@@ -369,11 +336,7 @@ class CartaoTroca extends StatelessWidget {
           SizedBox(height: 14 * u),
           Text(rot, style: rubik(31 * u, p: FontWeight.w500, cor: const Color(0xFF7F9FB9))),
           SizedBox(height: 7 * u),
-          SizedBox(
-            width: SinalGrande.tem(id) ? 170 * u : 210 * u,
-            height: 124 * u,
-            child: SinalGrande.tem(id) ? CustomPaint(painter: SinalGrande(id, margem: .03)) : CustomPaint(painter: GraficoCarta(id, tela: TelaGrafico.mini)),
-          ),
+          MonitorSetup(s: (s as Map?)?.cast<String, dynamic>() ?? const {}, larg: 172 * u),
           Expanded(child: Center(child: Padding(padding: EdgeInsets.symmetric(horizontal: 14 * u), child: FittedBox(fit: BoxFit.scaleDown, child: Text('${s?['nome'] ?? ''}', maxLines: 1, style: rubik(35 * u, p: FontWeight.w500)))))),
           SizedBox(height: 6 * u),
         ]),

@@ -2,10 +2,10 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import 'carta_setup.dart' show IlustracaoSetup;
+import 'desenho_setup.dart' show DesenhoSetup;
 
 /// Os gráficos das cartas dentro dos monitores da mesa: velas até o sinal, com o círculo dourado em volta dele.
-/// Martelo e Estrela Cadente (e as miniaturas de mais algumas) seguem as artes aprovadas; as outras usam os desenhos de [IlustracaoSetup].
+/// Martelo e Estrela Cadente (e as miniaturas de mais algumas) seguem as artes aprovadas; as outras usam os desenhos de [DesenhoSetup].
 enum TelaGrafico { monitor, mini, detalhe }
 
 const verdeVela = Color(0xFF3FB574), vermelhoVela = Color(0xFFE25450), roxoCurva = Color(0xFFA06EE8);
@@ -55,7 +55,7 @@ class GraficoCarta extends CustomPainter {
   static const _nivelProprio = <String, (double, String)>{'mark_minervini': (80, 'Pivô'), 'setup_classico': (79, 'Pivô')};
 
   static (int, int, bool) sinalDe(String id) {
-    final p = IlustracaoSetup.padraoDe(id), i = IlustracaoSetup.indicadorDe(id);
+    final p = DesenhoSetup.padraoDe(id), i = DesenhoSetup.indicadorDe(id);
     return _proprios[id] ?? (p != null ? (p.$1, p.$2, p.$5) : (i != null ? (i.$3, i.$3, i.$5) : (5, 6, true)));
   }
 
@@ -173,9 +173,9 @@ class GraficoCarta extends CustomPainter {
       return;
     }
 
-    final base = IlustracaoSetup.velasDe(id) ?? IlustracaoSetup.velasDe('engolfo_alta')!;
+    final base = DesenhoSetup.velasDe(id) ?? DesenhoSetup.velasDe('engolfo_alta')!;
     final (a, b, alta) = sinalDe(id);
-    final ind = IlustracaoSetup.indicadorDe(id);
+    final ind = DesenhoSetup.indicadorDe(id);
     final painel = ind?.$2;
     final nAntes = mini ? 3 : (det ? 14 : 11);
     final serie = [..._antes(base, nAntes), ...mini ? base : base.take(b + 1)];
@@ -210,7 +210,7 @@ class GraficoCarta extends CustomPainter {
 
     // linhas sobre o preço (médias, VWAP, nuvem, canal, níveis)
     final linhas = _linhasProprias[id] ?? ind?.$1 ?? const <(String, List<double>)>[];
-    final nivel = _nivelProprio[id] ?? ind?.$6 ?? IlustracaoSetup.padraoDe(id)?.$4;
+    final nivel = _nivelProprio[id] ?? ind?.$6 ?? DesenhoSetup.padraoDe(id)?.$4;
     if (nivel != null && nivel.$1 > lo && nivel.$1 < hi) {
       _tracejada(c, r.left - 6, det ? 480 : (mini ? r.right + 8 : w - 17), y(nivel.$1), const Color(0xAA7FA8E8), mini ? 1 : 1.8);
       if (det) _texto(c, nivel.$2, Offset(8, y(nivel.$1) - 24), 19, const Color(0xFF9DBCEB));

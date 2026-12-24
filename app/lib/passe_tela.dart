@@ -206,12 +206,12 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
         _ => null,
       };
 
-  String _arte(Map p) => 'assets/passe/${switch (p['tipo']) {
-        'ts' => 'p_ts',
-        'tc' => 'p_tc',
-        'fragmentos' => (p['valor'] as num) > 5 ? 'p_cartas10' : 'p_cartas5',
-        'item' => 'p_${_visuais.containsKey(p['id']) ? p['id'] : 'velas_gelo'}',
-        _ => 'm_${_raridades.containsKey(p['raridade']) ? p['raridade'] : 'raro'}',
+  String _arte(Map p) => 'assets/${switch (p['tipo']) {
+        'ts' => 'moedas/ts_monte',
+        'tc' => 'moedas/tc_monte',
+        'fragmentos' => (p['valor'] as num) > 5 ? 'passe/p_cartas10' : 'passe/p_cartas5',
+        'item' => 'passe/p_${_visuais.containsKey(p['id']) ? p['id'] : 'velas_gelo'}',
+        _ => 'passe/m_${_raridades.containsKey(p['raridade']) ? p['raridade'] : 'raro'}',
       }}.webp';
 
   /// Tempo até o fim da temporada (ela vira no começo de cada mês).
@@ -551,7 +551,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
                             SizedBox(width: 16 * u),
                             LetraPasse('ATIVAR PREMIUM', tam: 58 * u, contorno: const Color(0xFF6A3F0C)),
                             SizedBox(width: 26 * u),
-                            Image.asset('assets/inicio/tc.webp', height: 62 * u),
+                            Image.asset('assets/moedas/tc.webp', height: 62 * u),
                             SizedBox(width: 10 * u),
                             LetraPasse('${d['preco_premium']}', tam: 58 * u, contorno: const Color(0xFF6A3F0C)),
                           ]),
