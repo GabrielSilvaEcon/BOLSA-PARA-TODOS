@@ -11,6 +11,8 @@ pkill -f GradleDaemon || true   # a compilação já acabou: devolve a memória
 (yes 2>/dev/null || true) | sdkmanager --install platform-tools emulator "$IMG" > /dev/null
 python3 -m pip install -q --break-system-packages pillow
 
+adb() { timeout -k 5 "${LIMITE:-40}" adb "$@"; }   # um Android de teste congelado não responde nunca: sem limite, a montagem inteira fica parada
+
 caiu() { echo "O Android de teste caiu: $1"; free -m | sed -n 2p; tail -25 emulador.txt; adb emu kill > /dev/null 2>&1; pkill -f qemu-system; sleep 3; return 2; }
 fechou() { echo "::error::O app fechou ao abrir"; head -60 falhas.txt; return 1; }
 
@@ -18,12 +20,12 @@ tenta() {   # 0 = abriu, 1 = o app falhou, 2 = o aparelho caiu
   echo no | avdmanager create avd -n teste -k "$IMG" --force > /dev/null
   # sem Vulkan: o desenho por software do aparelho de teste cai com ele
   emulator -avd teste -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -memory 3072 -partition-size 4096 > emulador.txt 2>&1 &
-  timeout 120 adb wait-for-device || { caiu "não ligou"; return 2; }
+  LIMITE=120 adb wait-for-device || { caiu "não ligou"; return 2; }
   local i A B
   for i in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
   [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] || { caiu "não terminou de ligar"; return 2; }
-  adb install -r "$APK" || { caiu "não instalou"; return 2; }
-  adb logcat -c; adb shell am start -W -n $PKG/.MainActivity; sleep 5; A=$(adb shell pidof $PKG | tr -d '\r')
+  LIMITE=180 adb install -r "$APK" || { caiu "não instalou"; return 2; }
+  adb logcat -c; LIMITE=90 adb shell am start -W -n $PKG/.MainActivity; sleep 5; A=$(set -o pipefail; adb shell pidof $PKG | tr -d '\r'); [ $? = 124 ] && { caiu "congelou com o app aberto"; return 2; }
   for i in 1 2 3 4 5 6; do
     adb logcat -d -b crash > falhas.txt 2>/dev/null || { caiu "com o app aberto"; return 2; }
     grep -q "Process: $PKG" falhas.txt && { fechou; return 1; }
@@ -31,7 +33,8 @@ tenta() {   # 0 = abriu, 1 = o app falhou, 2 = o aparelho caiu
     sleep 6
   done
   adb get-state > /dev/null 2>&1 || { caiu "com o app aberto"; return 2; }
-  B=$(adb shell pidof $PKG | tr -d '\r'); adb logcat -d | grep -E "flutter|AndroidRuntime" > registro.txt; tail -25 registro.txt
+  B=$(set -o pipefail; adb shell pidof $PKG | tr -d '\r'); [ $? = 124 ] && { caiu "congelou com o app aberto"; return 2; }
+  adb logcat -d | grep -E "flutter|AndroidRuntime" > registro.txt; tail -25 registro.txt
   adb emu kill > /dev/null 2>&1
   [ -n "$A" ] && [ "$A" = "$B" ] || { fechou; return 1; }
   echo "O app abriu e continuou aberto (processo $B)"

@@ -1,16 +1,14 @@
-import 'personagem/aro_vip.dart';
 import 'mesa/mesa_nativa.dart';
 import 'recordes.dart';
 import 'som.dart';
 import 'tempos_vivo.dart';
 import 'tempo_real.dart';
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter/material.dart';
 
 import 'portal.dart';
-import 'perfil.dart' show imagemAvatar;
+import 'preparando.dart';
 import 'package:flutter/services.dart';
 
 import 'api.dart';
@@ -25,7 +23,6 @@ import 'relatorio.dart';
 import 'relatorio_completo.dart';
 import 'resultado_partida.dart';
 import 'estado_partida.dart';
-import 'vs.dart';
 
 /// Partida solo do Trade Battle. A mesa (gráfico, boleta, placar) é a MESMA do app antigo; aqui o app só faz a ponte com o servidor:
 /// cria a partida (`POST /trade/solo`) ou entra na da sala (`/trade/salas/{id}`), consulta o andamento a cada segundo e manda as jogadas
@@ -446,209 +443,11 @@ class _PartidaTelaState extends State<PartidaTela> {
                 aoVoltar: () => Navigator.of(context).maybePop(),
               ),
             ),
-          if (_pid == null) const Positioned.fill(child: _Carregando()),
+          if (_pid == null) const Positioned.fill(child: PreparandoCena()),
           if (widget.camada != null) Positioned.fill(child: widget.camada!),
         ],
       ),
     );
-  }
-}
-
-/// Espera da partida: candles que sobem e descem em onda enquanto o servidor sorteia o gráfico.
-/// Se passar de 6 s, explica que o servidor está acordando (o grátis dorme quando ninguém usa).
-class _Carregando extends StatefulWidget {
-  const _Carregando();
-
-  @override
-  State<_Carregando> createState() => _CarregandoState();
-}
-
-class _CarregandoState extends State<_Carregando> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..repeat();
-  Timer? _t, _dicaT;
-  bool _demorando = false;
-  late int _dica = Random().nextInt(dicasCarregando.length);
-  final _inicio = DateTime.now();
-
-  /// O confronto que o portal acabou de mostrar (você x adversário): o VS continua aqui enquanto o gráfico carrega.
-  final Map<String, dynamic>? _vs = confrontoAtual;
-
-  @override
-  void initState() {
-    super.initState();
-    confrontoAtual = null; // vale só para esta partida
-    _t = Timer(const Duration(seconds: 6), () {
-      if (mounted) setState(() => _demorando = true);
-    });
-    _dicaT = Timer.periodic(const Duration(seconds: 3), (_) {
-      if (mounted) setState(() => _dica = (_dica + 1) % dicasCarregando.length);
-    });
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    _t?.cancel();
-    _dicaT?.cancel();
-    super.dispose();
-  }
-
-  /// Porcentagem do carregamento: anda rápido no começo e vai devagar até 95% (o servidor não diz quanto falta; some quando chega).
-  int _pct() {
-    final s = DateTime.now().difference(_inicio).inMilliseconds / 1000;
-    return (95 * (1 - exp(-s / (_demorando ? 12 : 2.5)))).round().clamp(1, 95);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    const verde = Color(0xFF26D07C);
-    return Stack(fit: StackFit.expand, children: [
-      // fundo: a arena escurecida, azul de um lado e vermelho do outro
-      const ColoredBox(color: Color(0xFF070B22)),
-      Opacity(opacity: 0.45, child: Image.asset('assets/batalha/fbat_arena.webp', fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox())),
-      const DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(colors: [Color(0x660C2A6E), Color(0x00070B22), Color(0x665A0D22)]),
-        ),
-      ),
-      const DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x55070B22), Color(0xCC070B22), Color(0xF2070B22)], stops: [0, 0.5, 1]),
-        ),
-      ),
-      Center(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (_vs != null) ...[_confronto(_vs), const SizedBox(height: 18)],
-              // gráfico ao vivo: candles nascem à direita, o último se forma tremendo e o gráfico anda para a esquerda
-              AnimatedBuilder(
-                animation: _c,
-                builder: (_, __) => CustomPaint(key: const Key('carregando_candles'), size: const Size(230, 96), painter: _CandlesVivos(DateTime.now().difference(_inicio).inMilliseconds / 1000)),
-              ),
-              const SizedBox(height: 16),
-              Text.rich(
-                const TextSpan(children: [
-                  TextSpan(text: 'Preparando o '),
-                  TextSpan(text: 'gráfico', style: TextStyle(color: verde)),
-                  TextSpan(text: '…'),
-                ]),
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white),
-                semanticsLabel: 'Preparando o gráfico…',
-              ),
-              const SizedBox(height: 12),
-              AnimatedBuilder(
-                animation: _c,
-                builder: (_, __) {
-                  final p = _pct();
-                  return SizedBox(
-                    width: 250,
-                    child: Column(children: [
-                      Container(
-                        height: 14,
-                        padding: const EdgeInsets.all(2),
-                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), color: const Color(0xFF0B1433), border: Border.all(color: const Color(0xFF2A4BA8))),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: FractionallySizedBox(
-                            widthFactor: p / 100,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(999),
-                                gradient: const LinearGradient(colors: [Color(0xFF14B86A), Color(0xFF3CF29A)]),
-                                boxShadow: [BoxShadow(color: verde.withValues(alpha: 0.7), blurRadius: 10)],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text('$p%', key: const Key('carregando_pct'), style: const TextStyle(fontFamily: 'Nunito', fontWeight: FontWeight.w900, fontSize: 15, color: Colors.white)),
-                    ]),
-                  );
-                },
-              ),
-              const SizedBox(height: 10),
-              Row(mainAxisSize: MainAxisSize.min, children: [
-                Container(width: 34, height: 1, color: const Color(0xFF2A4BA8)),
-                const SizedBox(width: 10),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 400),
-                  child: Text(
-                    _demorando ? 'O servidor está acordando. Na primeira partida do dia\npode levar até 1 minuto.' : 'Sorteando um gráfico real da B3.',
-                    key: ValueKey(_demorando),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 13.5, height: 1.35, color: Color(0xFFC8D6EE)),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Container(width: 34, height: 1, color: const Color(0xFF2A4BA8)),
-              ]),
-              const SizedBox(height: 22),
-              Container(
-                margin: const EdgeInsets.symmetric(horizontal: 24),
-                padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
-                decoration: ShapeDecoration(
-                  gradient: const LinearGradient(colors: [Color(0xE6102A6A), Color(0xE60A1640)]),
-                  shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Color(0xFF3D6CF0), width: 1.5)),
-                ),
-                child: Row(children: [
-                  const Icon(Icons.lightbulb_rounded, color: Color(0xFFFFD76A), size: 26),
-                  Container(width: 1, height: 34, margin: const EdgeInsets.symmetric(horizontal: 12), color: const Color(0xFF3D6CF0)),
-                  Expanded(
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 350),
-                      child: Text.rich(
-                        TextSpan(children: [
-                          const TextSpan(text: 'Dica: ', style: TextStyle(color: Color(0xFFFFD76A), fontWeight: FontWeight.w900)),
-                          TextSpan(text: dicasCarregando[_dica]),
-                        ]),
-                        key: ValueKey('dica$_dica'),
-                        semanticsLabel: 'Dica: ${dicasCarregando[_dica]}',
-                        style: const TextStyle(fontSize: 13, height: 1.3, color: Color(0xFFE3EEFF), fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ),
-                ]),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ]);
-  }
-
-  /// Você x adversário, com o VS no meio balançando (a mesma cena do portal, sem o corte para uma tela vazia).
-  Widget _confronto(Map<String, dynamic> c) {
-    final voce = (c['voce'] as Map?) ?? const {};
-    final adv = ((c['adversarios'] as List?)?.whereType<Map>().firstOrNull) ?? const {};
-    final larg = min(MediaQuery.sizeOf(context).width * 0.3, 130.0);
-    Widget lado(Map j, bool azul) => SizedBox(
-          width: larg + 10,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Medalhao(largura: larg, azul: azul, foto: imagemAvatar(j['avatar_img']), vip: temVip(j['avatar_img'])),
-            Text('${j['nome'] ?? ''}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white, shadows: [Shadow(color: azul ? const Color(0xFF3FB6FF) : const Color(0xFFFF4D63), blurRadius: 10)])),
-            const SizedBox(height: 3),
-            const Row(mainAxisSize: MainAxisSize.min, children: [
-              DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: Color(0xFF26D07C)), child: SizedBox(width: 7, height: 7)),
-              SizedBox(width: 5),
-              Text('ONLINE', style: TextStyle(fontSize: 10.5, letterSpacing: 0.8, fontWeight: FontWeight.w800, color: Color(0xFF9FB4DA))),
-            ]),
-          ]),
-        );
-    return Row(key: const Key('carregando_vs'), mainAxisSize: MainAxisSize.min, children: [
-      lado(voce, true),
-      AnimatedBuilder(
-        animation: _c,
-        builder: (_, ch) => Transform.scale(scale: 1 + 0.08 * sin(_c.value * 2 * pi), child: ch),
-        child: TweenAnimationBuilder<double>(tween: Tween(begin: 0, end: 1), duration: const Duration(milliseconds: 900), builder: (_, b, __) => SimboloVs(largura: larg * .8, batida: b)),
-      ),
-      lado(adv, false),
-    ]);
   }
 }
 
@@ -658,58 +457,4 @@ String mensagemErroMesa(Object e) {
   if (m.contains('durante o replay')) return 'Mercado fechado: as ordens só valem com o gráfico andando.';
   if (m.contains('pausa técnica')) return 'Partida em pausa: espere o gráfico voltar a andar.';
   return m;
-}
-
-
-/// Candles "ao vivo" do carregamento: um candle novo nasce a cada 0,45 s à direita, o último se forma (o preço oscila
-/// dentro dele) e o gráfico desliza para a esquerda. Tudo sai de uma semente fixa por índice, então não pisca.
-class _CandlesVivos extends CustomPainter {
-  _CandlesVivos(this.t);
-  final double t;
-  static const _passo = 0.45, _n = 9;
-
-  static double _r(int i) => (sin(i * 12.9898) * 43758.5453) % 1.0;
-  static double _preco(int i) {
-    var p = 0.0;
-    for (var k = 0; k <= i % 40; k++) {
-      p += (_r(k + (i ~/ 40) * 40) - 0.5) * 1.6;
-    }
-    return p + sin(i / 4) * 1.5;
-  }
-
-  @override
-  void paint(Canvas c, Size s) {
-    final atual = (t / _passo).floor();
-    final frac = (t / _passo) - atual;
-    final w = s.width / _n;
-    final idx = [for (var k = atual - _n + 1; k <= atual; k++) k];
-    double abre(int i) => _preco(i - 1);
-    double fecha(int i) => _preco(i);
-    final forma = abre(atual) + (fecha(atual) - abre(atual)) * frac + sin(t * 18) * 0.35 * (1 - frac);
-    var lo = double.infinity, hi = -double.infinity;
-    for (final i in idx) {
-      final f = i == atual ? forma : fecha(i);
-      lo = min(lo, min(abre(i), f) - 0.6);
-      hi = max(hi, max(abre(i), f) + 0.6);
-    }
-    final esc = (s.height - 6) / max(hi - lo, 0.5);
-    double y(double v) => s.height - 3 - (v - lo) * esc;
-    for (var j = 0; j < idx.length; j++) {
-      final i = idx[j];
-      final o = abre(i), f = i == atual ? forma : fecha(i);
-      final alta = f >= o;
-      final cor = alta ? const Color(0xFF26D07C) : const Color(0xFFFF4D6D);
-      final x = (j + 0.5) * w;
-      final pavio = 0.25 + _r(i + 7) * 0.5;
-      final paint = Paint()..color = cor;
-      c.drawLine(Offset(x, y(max(o, f) + pavio)), Offset(x, y(min(o, f) - pavio)), paint..strokeWidth = 2);
-      final top = y(max(o, f)), bot = max(y(min(o, f)), top + 3);
-      final r = RRect.fromRectAndRadius(Rect.fromLTRB(x - w * 0.3, top, x + w * 0.3, bot), const Radius.circular(2));
-      c.drawRRect(r, Paint()..color = cor.withValues(alpha: 0.55)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
-      c.drawRRect(r, Paint()..color = cor);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_CandlesVivos old) => old.t != t;
 }
