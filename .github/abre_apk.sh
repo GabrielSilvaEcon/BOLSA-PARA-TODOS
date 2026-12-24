@@ -21,3 +21,14 @@ adb exec-out screencap -p > abertura.png; adb logcat -d -b crash > falhas.txt; a
 adb emu kill > /dev/null 2>&1 || true
 if [ -z "$A" ] || [ "$A" != "$B" ] || grep -q "Process: $PKG" falhas.txt; then echo "::error::O app fechou ao abrir"; cat falhas.txt | head -60; exit 1; fi
 echo "O app abriu e continuou aberto (processo $B)"
+# não basta continuar aberto: a tela precisa ter imagem. A foto pequena vai também no registro, para conferir sem baixar nada
+python3 -m pip install -q --break-system-packages pillow
+python3 - <<'PY'
+import base64, io, sys
+from PIL import Image
+i = Image.open("abertura.png").convert("RGB"); p = i.resize((270, round(270 * i.height / i.width))); n = len(set(p.getdata()))
+b = io.BytesIO(); p.save(b, "WEBP", quality=60); print("FOTO:" + base64.b64encode(b.getvalue()).decode())
+print("cores na tela:", n)
+if n < 1500:
+    print("::error::O app abriu, mas a tela está vazia"); sys.exit(1)
+PY
