@@ -52,7 +52,7 @@ def test_recorde_vale_mesmo_depois_de_cair_ou_virar_a_temporada():
         d, _ = TF.registrar(d, "trade", f"p{i}", d["trade"]["t"], 1)
     assert CL.recorde(d) == 1500
     d2, _ = TF.sanear(d, "2026-12")
-    assert d2["trade"]["max"] == 1250 and CL.recorde(d2) == 1500
+    assert d2["trade"]["max"] == 0 and CL.recorde(d2) == 1500
     assert CL.recorde(None) == 0
 
 

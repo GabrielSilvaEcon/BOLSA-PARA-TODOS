@@ -118,11 +118,6 @@ class _RankingTelaState extends State<RankingTela> {
         _d = rs[0];
         if (rs.length > 1) _t = rs[1];
       });
-      final fim = _t?['fim_temporada'];
-      if (fim is Map) {
-        _t!['fim_temporada'] = null;
-        WidgetsBinding.instance.addPostFrameCallback((_) => _mostrarFimTemporada(fim));
-      }
     } catch (_) {
       if (mounted) setState(() => _falhou = true);
     } finally {
@@ -272,39 +267,6 @@ class _RankingTelaState extends State<RankingTela> {
             _ => 'Vitórias nas suas últimas 5 partidas online',
           },
       };
-
-  void _mostrarFimTemporada(Map fim) {
-    final jogos = (fim['jogos'] as Map?) ?? const {};
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: const Color(0xFF143362),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24), side: const BorderSide(color: _ouro, width: 2)),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('Fim da temporada!', style: TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: _ouro)),
-            const SizedBox(height: 10),
-            for (final e in jogos.entries.where((e) => e.key == 'trade'))
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(children: [
-                  Escudo(id: '${(e.value as Map)['id']}', cor: Colors.amber, tamanho: 40),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text('Trade Battle: ${(e.value as Map)['divisao']} (recorde: ${(e.value as Map)['max']} 🏆)', style: const TextStyle(color: Colors.white))),
-                ]),
-              ),
-            const SizedBox(height: 8),
-            Text('Você ganhou +${fim['premio']} TC pela maior liga alcançada.', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w900, color: Colors.white)),
-            const SizedBox(height: 4),
-            const Text('Quem passou do Ouro volta metade do caminho até ele. Boa temporada!', textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: _lila)),
-            const SizedBox(height: 12),
-            FilledButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Continuar')),
-          ]),
-        ),
-      ),
-    );
-  }
 
   // ---- torneio de fim de semana: estado, inscrição, seus pontos e prêmios
   Widget _torneio() {

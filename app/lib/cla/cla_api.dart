@@ -109,10 +109,6 @@ class ClaApi {
   Future<Map<String, dynamic>> privada(String id, String com, {String? depois, String? antes}) =>
       api.get('/clas/$id/privadas/${Uri.encodeComponent(com)}?limite=30${depois == null ? '' : '&depois=${Uri.encodeQueryComponent(depois)}'}${antes == null ? '' : '&antes=${Uri.encodeQueryComponent(antes)}'}');
   Future<Map<String, dynamic>> enviarPrivada(String id, String para, String texto, String chave) => api.post('/clas/$id/privadas', {'para': para, 'texto': texto, 'chave': chave});
-  Future<Map<String, dynamic>> mural(String id, {String? antes}) => api.get('/clas/$id/mural?limite=20${antes == null ? '' : '&antes=${Uri.encodeQueryComponent(antes)}'}');
-  Future<Map<String, dynamic>> publicar(String id, Map<String, dynamic> corpo) => api.post('/clas/$id/mural', corpo);
-  Future<Map<String, dynamic>> fixar(String id, String pub, bool fixado) => api.post('/clas/$id/mural/$pub/fixar', {'fixado': fixado});
-  Future<Map<String, dynamic>> removerPublicacao(String id, String pub) => api.post('/clas/$id/mural/$pub/remover');
   Future<Map<String, dynamic>> denunciar(String id, String mensagem, String motivo) => api.post('/clas/$id/denunciar', {'mensagem_id': mensagem, 'motivo': motivo});
   Future<Map<String, dynamic>> moderacao(String id) => api.get('/clas/$id/moderacao');
   Future<Map<String, dynamic>> decidirDenuncia(String id, String did, String decisao, {int horas = 0}) => api.post('/clas/$id/moderacao/$did', {'decisao': decisao, 'horas': horas});

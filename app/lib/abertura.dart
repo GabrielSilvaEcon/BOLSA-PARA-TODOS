@@ -9,6 +9,9 @@ import 'api.dart';
 import 'cabecalho.dart';
 import 'personagem/personagem.dart';
 
+/// A abertura ainda cobre a tela (nenhum aviso aparece por cima dela).
+final aberturaNoAr = ValueNotifier<bool>(false);
+
 /// Tela de abertura (arte do Gabriel). A barra mostra o carregamento DE VERDADE, para o jogador já entrar com tudo pronto:
 ///   1. imagens da tela inicial e do menu ficam na memória;
 ///   2. com sessão aberta: acorda o servidor e já busca tudo o que a tela inicial mostra (perfil, saldo, liga, cofres, missão, mensagens);
@@ -55,12 +58,14 @@ class _AberturaTelaState extends State<AberturaTela> with TickerProviderStateMix
     super.didChangeDependencies();
     if (!_comecou) {
       _comecou = true;
+      aberturaNoAr.value = true;
       _carregar();
     }
   }
 
   @override
   void dispose() {
+    if (!_fim) aberturaNoAr.value = false;
     _barra.dispose();
     _vida.dispose();
     super.dispose();
@@ -142,7 +147,10 @@ class _AberturaTelaState extends State<AberturaTela> with TickerProviderStateMix
             opacity: _saindo ? 0 : 1,
             duration: const Duration(milliseconds: 600),
             curve: Curves.easeOut,
-            onEnd: () => setState(() => _fim = true),
+            onEnd: () {
+              setState(() => _fim = true);
+              aberturaNoAr.value = false;
+            },
             child: _tela(),
           ),
         ),

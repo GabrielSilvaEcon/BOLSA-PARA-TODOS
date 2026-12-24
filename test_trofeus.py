@@ -39,14 +39,40 @@ def test_degraus_antigos_viram_trofeus_equivalentes():
     assert TF.sanear(n, "2026-11")[0]["trade"]["t"] == 1400                                             # não converte duas vezes
 
 
-def test_virada_de_temporada_volta_metade_acima_do_ouro_e_paga_quem_jogou():
-    d = {"v": 2, "temp": "2026-10", "trade": {"t": 2000, "max": 2100, "n": 3}, "ticker": {"t": 600, "max": 600, "n": 0}, "ids": [], "premios": {}}
+def test_virada_de_temporada_todos_voltam_ao_inicio_e_quem_jogou_ganha_o_cofre_da_maior_liga():
+    d = {"v": 2, "temp": "2026-10", "trade": {"t": 2000, "max": 2100, "n": 3, "rec": [30, -20]}, "ticker": {"t": 600, "max": 600, "n": 0}, "ids": [], "premios": {}}
     n, fim = TF.sanear(d, "2026-11")
-    assert n["temp"] == "2026-11" and n["trade"]["t"] == 1500 and n["ticker"]["t"] == 600 and n["trade"]["max"] == 1500 and n["trade"]["n"] == 0
-    assert fim["premio"] == 80 and fim["jogos"]["trade"]["divisao"] == "Tubarão"
-    assert TF.sanear(n, "2026-11")[1] is None
+    assert n["temp"] == "2026-11" and n["trade"] == n["ticker"] == {"t": 0, "max": 0, "n": 0}
+    assert fim["premio"] == "epico" and fim["jogos"]["trade"] == {"t": 2000, "max": 2100, "divisao": "Tubarão", "id": "platina"}
+    assert TF.fim_pendente(n) == fim and TF.sanear(n, "2026-11")[1] is None
+    n["premios"]["2026-10"]["visto"] = True
+    assert TF.fim_pendente(n) is None
     parado = {"v": 2, "temp": "2026-10", "trade": {"t": 2000, "max": 2000, "n": 0}, "ticker": {"t": 0, "max": 0, "n": 0}, "ids": [], "premios": {}}
-    assert TF.sanear(parado, "2026-11")[1] is None                                                      # não jogou: sem prêmio
+    n, fim = TF.sanear(parado, "2026-11")
+    assert fim is None and TF.fim_pendente(n) is None and n["trade"]["t"] == 0                           # não jogou: sem prêmio, mas recomeça igual
+    assert TF.fim_pendente({"premios": {"2026-09": {"temp": "2026-09", "premio": 80}}}) is None           # as antigas pagavam moedas
+    ordem = ["comum", "raro", "epico", "lendario"]
+    pos = [ordem.index(x["premio"]) for x in TF.tabela()]
+    assert pos == sorted(pos) and pos[0] == 0 and pos[-1] == 3
+
+
+def test_fim_da_temporada_aparece_ate_abrir_o_cofre_e_nao_fecha_setups(dois):
+    import banco
+    import caminho_liga as CL
+    import setups_dados as SD
+    ana, _ = dois
+    eu = "ana@x.com"
+    banco.sis_estado_gravar(eu, "trofeus", {"v": 2, "temp": "2026-01", "trade": {"t": 1900, "max": 2140, "n": 4}, "ticker": {"t": 0, "max": 0, "n": 0}, "ids": [], "premios": {}})
+    for _ in range(2):                                                                                    # ver a tela não gasta o prêmio
+        t = ana.get("/trofeus").json()
+        assert t["jogos"]["trade"]["t"] == 0 and t["fim_temporada"]["premio"] == "epico" and t["fim_temporada"]["temp"] == "2026-01"
+    assert ana.get("/home").json()["competicao"]["fim_temporada"]["jogos"]["trade"]["max"] == 2140
+    assert SD.liga(eu) == 3 and CL.recorde(banco.sis_estado_ler(eu, "trofeus")) == 2140
+    assert ana.post("/trofeus/temporada", json={"temp": "2025-12"}).status_code == 400
+    r = ana.post("/trofeus/temporada", json={"temp": "2026-01"})
+    assert r.status_code == 200 and r.json()["raridade"] == "epico" and r.json()["ts"] > 0 and "tc" not in r.json()
+    assert ana.post("/trofeus/temporada", json={"temp": "2026-01"}).status_code == 400
+    assert ana.get("/trofeus").json()["fim_temporada"] is None
 
 
 def test_partida_online_da_trofeus_e_ranking(dois):
