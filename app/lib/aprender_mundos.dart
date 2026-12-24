@@ -7,7 +7,7 @@ import 'api.dart';
 import 'aprender.dart' show AreaTela;
 import 'grafico_tela.dart' show rotaTelaCheia;
 import 'navegacao.dart' show saldoMudou;
-import 'tour.dart';
+import 'treino/alvos.dart';
 
 /// Aprender: um mundo por vez num cartão gigante que desliza para os lados (tela montada pelas medidas da arte aprovada, 1125 de largura).
 /// CONTINUAR abre direto a próxima lição; tocar no resto do cartão abre a trilha do mundo. Nada fica trancado.
@@ -44,14 +44,12 @@ class _AprenderTelaState extends State<AprenderTela> {
   void initState() {
     super.initState();
     saldoMudou.addListener(_carregar);
-    Tour.passo.addListener(_tour);
     _carregar();
   }
 
   @override
   void dispose() {
     saldoMudou.removeListener(_carregar);
-    Tour.passo.removeListener(_tour);
     _pag.dispose();
     super.dispose();
   }
@@ -71,21 +69,9 @@ class _AprenderTelaState extends State<AprenderTela> {
         _d = r;
         _erro = null;
       });
-      _tour();
     } catch (e) {
       if (mounted) setState(() => _erro = e.toString());
     }
-  }
-
-  /// O tour aponta para um mundo: traz o cartão dele para o meio.
-  void _tour() {
-    final alvo = switch (Tour.passo.value) { final i? when i < passosTour.length => passosTour[i].alvo ?? '', _ => '' };
-    final areas = _areas;
-    final i = areas.indexWhere((a) => alvo == 'area_${a['id']}');
-    if (i < 0) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _pag.hasClients) _ir(i, areas.length);
-    });
   }
 
   /// Vai ao mundo [i] pelo caminho mais curto.
@@ -160,7 +146,7 @@ class _AprenderTelaState extends State<AprenderTela> {
               scale: 1 - 0.107 * longe,
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: 9.5 * u, vertical: 20 * u),
-                child: TourAlvo(
+                child: Alvo(
                   id: longe < 0.5 ? 'area_${a['id']}' : 'area_vizinha_$p',
                   child: _Mundo(
                     key: ValueKey('mundo_$p'),

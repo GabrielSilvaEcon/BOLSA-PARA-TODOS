@@ -52,6 +52,29 @@ def test_api_passe_premium_e_resgate(cli):
     assert cli.post("/passe/resgatar", json={"nivel": 1, "trilha": "p"}).status_code == 400   # premium travado
 
 
+def test_avatar_do_passe_e_a_peca_que_a_sombra_mostrou(cli):
+    import passe_batalha as P
+    import tickercoins as TC
+    import banco
+    from test_api import EU
+    t = cli.get("/passe").json()
+    d = P.sanear(None, t["temp"]); d.update(pts=P.NIVEIS * P.PONTOS_NIVEL, premium=True)
+    banco.sis_estado_gravar(EU, "passe_batalha", d)
+
+    def sombras():
+        return {(x["nivel"], k): x[k] for x in cli.get("/passe").json()["linhas"] for k in "gp" if x[k]["tipo"] == "avatar"}
+    antes = sombras()
+    assert len(antes) == len(P._AVATAR_G) + len(P._AVATAR_P) and all(v["previa"]["peca"] for v in antes.values())
+    pecas = [(v["previa"]["campo"], v["previa"]["peca"]) for v in antes.values()]
+    assert len(set(pecas)) == len(pecas)                              # nenhuma repetida
+    conta = banco._selecionar("tc_compras", {}, None, limite=1)
+    assert conta == []                                                # olhar não entrega nada
+    for (n, k) in sorted(antes, reverse=True):                        # em qualquer ordem, sai a peça mostrada e as outras não mudam
+        r = cli.post("/passe/resgatar", json={"nivel": n, "trilha": k}).json()
+        assert r["tipo"] == "avatar" and r["previa"] == antes[(n, k)]["previa"]
+        assert {c: v["previa"] for c, v in sombras().items()} == {c: v["previa"] for c, v in antes.items()}
+
+
 def test_premium_sem_ts_e_tc_limitado():
     ps = [P.premio(n, "p") for n in range(1, P.NIVEIS + 1)]
     assert all(p["tipo"] != "ts" for p in ps)

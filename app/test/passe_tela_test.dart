@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart';
+import 'package:tickerhunters/loja.dart' show PreviaItem;
 import 'package:tickerhunters/passe_tela.dart';
 
 Map<String, dynamic> _passe({bool premium = false, bool pego = false, int nivel = 2, bool todosPegos = false}) => {
@@ -99,6 +100,30 @@ void main() {
       expect(t.takeException(), isNull, reason: '$z');
       expect(find.byKey(const Key('passe_premium')), findsOneWidget);
     }
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('avatar aparece na sombra da peça que vai sair e, depois de pego, como ela é', (t) async {
+    t.view.physicalSize = const Size(430, 1700);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final a = _ApiFalsa();
+    final linhas = a.tela['linhas'] as List;
+    for (final (i, pego) in [(1, false), (2, true)]) {
+      linhas[i]['p'] = {'tipo': 'avatar', 'raridade': 'raro', 'pego': pego, 'pode': false, 'previa': {'tipo': 'avatar', 'campo': 'cabelo', 'peca': i == 1 ? 'short03' : 'long05'}};
+    }
+    await t.pumpWidget(MaterialApp(home: PasseTela(api: a)));
+    await passa(t);
+    Finder peca(String id) => find.byWidgetPredicate((w) => w is PreviaItem && w.p['peca'] == id);
+    // já pego fica só apagado, como todo prêmio resgatado; por pegar fica na sombra
+    const apagado = ColorFilter.mode(Color(0x8C0A1626), BlendMode.srcATop);
+    List<ColorFilter> filtros(String id) => [for (final w in t.widgetList<ColorFiltered>(find.ancestor(of: peca(id), matching: find.byType(ColorFiltered)))) w.colorFilter];
+    expect(peca('short03'), findsOneWidget);
+    expect(peca('long05'), findsOneWidget);
+    expect(find.text('AVATAR'), findsWidgets);
+    expect(filtros('short03'), isNot(contains(apagado)));
+    expect(filtros('short03'), hasLength(1));
+    expect(filtros('long05'), [apagado]);
     await t.pumpWidget(const SizedBox());
   });
 }

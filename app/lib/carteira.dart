@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'personagem/aro_vip.dart';
 import 'animacoes.dart' show Conta, Entrada;
 import 'api.dart';
-import 'tour.dart';
 import 'historico_carteira.dart';
 import 'ativo_carteira.dart';
 import 'compra.dart';
@@ -191,7 +190,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
       const SizedBox(height: 14),
       Entrada(ordem: 1, child: _metricas()),
       const SizedBox(height: 12),
-      if (!comecou) ...[TourAlvo(id: 'cart_comprar', child: _comecarCartao(tema)), const SizedBox(height: 12)],
+      if (!comecou) ...[_comecarCartao(tema), const SizedBox(height: 12)],
       Entrada(ordem: 2, child: _caixaInvestido()),
       const SizedBox(height: 14),
       Entrada(ordem: 3, child: _posicoes()),
@@ -477,7 +476,6 @@ class _CarteiraTelaState extends State<CarteiraTela> {
         final ok = await abrirAtivoCarteira(context, widget.api, p);
         if (ok == true) {
           _carregar();
-          Tour.evento('compra'); // tour guiado: primeira compra
         }
       },
       child: Padding(

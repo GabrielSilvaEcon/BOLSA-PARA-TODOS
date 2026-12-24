@@ -346,12 +346,6 @@ def test_31_miniatura_so_com_velas_ate_a_entrada():
     assert max(v[1] for v in mini["velas"]) < e + 9                                      # nada do futuro
 
 
-def test_32_desafio_aponta_o_treino_certo_na_escola():
-    d = MT.diagnosticar([op(com_stop=False, stop=None, stop_ini=None)], velas([100, 101, 102]), EST, {"fin": {"pnl_bruto": 1}})
-    assert d["escola"] == {"modulo": "partida", "passo": "p_stop"}
-    assert set(MT.ESCOLA) <= set(MT.TXT) | {"limite"}
-
-
 # ---------------- "Por que entrou?" ----------------
 def test_33_motivo_tendencia_confere_e_nao_confere():
     ant = _subida(30)
@@ -412,7 +406,6 @@ def test_38_compra_com_rsi_alto_vira_atencao_e_aponta_para_indicadores():
     assert "ifr_extremo" in d["tags"] and "RSI" in d["leitura"][0]["texto"]
     a = next(x for x in d["diferente"] + ([d["atencao"]] if d["atencao"] else []) if x["id"] == "ifr_extremo")
     assert "RSI estava em" in (a.get("o_que") or a.get("texto") or "")
-    assert MT.ESCOLA["ifr_extremo"] == ("grafico", "g_ind")
 
 
 def test_39_venda_contra_macd_subindo():

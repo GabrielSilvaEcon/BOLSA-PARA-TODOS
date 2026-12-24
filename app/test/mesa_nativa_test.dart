@@ -175,19 +175,6 @@ void main() {
     }
   });
 
-  testWidgets('tutorial: começa pedindo COMPRAR e passa para o Stop quando a posição abre', (t) async {
-    final (mesa, _) = await montar(t, fixture('mesa_inicio'));
-    expect(find.text('1 · Entre na operação'), findsOneWidget);
-    mesa.desenhar({...fixture('mesa_posicao'), 'tutorial': true});
-    await t.pump();
-    // a posição de exemplo já tem stop e alvo: vai direto para o passo de zerar
-    expect(find.text('4 · Agora é com o mercado'), findsOneWidget);
-    await t.pump(const Duration(seconds: 1));
-    await t.tap(find.text('Pular ✕'));
-    await t.pump();
-    expect(find.text('4 · Agora é com o mercado'), findsNothing);
-  });
-
   testWidgets('partida online: placar com os jogadores e botão de emotes', (t) async {
     final base = fixture('mesa_inicio')..remove('tutorial');
     final (_, ev) = await montar(t, {

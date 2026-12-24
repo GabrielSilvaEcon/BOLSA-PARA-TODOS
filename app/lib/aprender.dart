@@ -10,7 +10,6 @@ import 'aprender_mapa.dart';
 import 'aprender_pecas.dart';
 import 'grafico_tela.dart' show rotaTelaCheia;
 import 'navegacao.dart';
-import 'tour.dart';
 import 'procurar.dart';
 
 export 'aprender_aula.dart' show AulaTela;
@@ -45,7 +44,6 @@ class _AreaTelaState extends State<AreaTela> {
     widget.api.get('/eu').then((r) {
       if (mounted) setState(() => _avatar = r['avatar_img']);
     }).catchError((_) {});
-    Tour.evento('tela_area_${widget.area}');
     _carregar().then((_) => _comecarProxima());
   }
 
@@ -64,7 +62,7 @@ class _AreaTelaState extends State<AreaTela> {
   }
 
   void _comecarProxima() {
-    if (!widget.comecar || !mounted || _d == null || Tour.passo.value != null) return; // no tour, a pessoa toca na lição
+    if (!widget.comecar || !mounted || _d == null) return;
     if (_revisaoPendente) {
       _abrir(_idRevisao);
       return;
@@ -89,12 +87,10 @@ class _AreaTelaState extends State<AreaTela> {
     await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => LicaoTela(api: widget.api, licao: lid)));
     await _carregar();
     saldoMudou.value++; // XP e moedas novos no cabeçalho
-    // tour guiado: a lição voltou concluída
     var concluiu = false;
     for (final u in ((_d?['mapa'] as List?) ?? const []).cast<Map>()) {
       for (final l in ((u['licoes'] as List?) ?? const []).cast<Map>()) {
         if ('${l['id']}' == lid && l['estado'] == 'concluida') {
-          Tour.evento('licao');
           concluiu = true;
         }
       }

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import 'cena_arte.dart';
 import 'corpo_inteiro.dart';
 
 /// O palco do resultado: os dois jogadores de corpo inteiro nos pódios, o título e o placar. Medidas em pontos da tela aprovada (1189 de largura,
@@ -211,41 +212,15 @@ class _Festa extends CustomPainter {
     }
     // fogos: três lugares, cada um no seu tempo
     for (final (i, (x, y, raio, cor)) in const [(212.0, 282.0, 128.0, Color(0xFFFFD27A)), (1012.0, 338.0, 104.0, Color(0xFFFF7A86)), (882.0, 142.0, 86.0, Color(0xFFE8C27A)), (120.0, 610.0, 80.0, Color(0xFF7FE0A8))].indexed) {
-      final f = ((s + i * .85) / 2.9) % 1.0, ab = Curves.easeOutCubic.transform(min(1, f / .5)), some = (1 - (f - .45) / .5).clamp(0.0, 1.0), q = Offset(x * u, y * r);
-      final luz = Paint()
-        ..blendMode = BlendMode.plus
-        ..shader = RadialGradient(colors: [cor.withValues(alpha: .3 * some), cor.withValues(alpha: 0)]).createShader(Rect.fromCircle(center: q, radius: raio * r * 1.1));
-      c.drawCircle(q, raio * r * 1.1, luz);
-      final risco = Paint()
-        ..strokeCap = StrokeCap.round
-        ..strokeWidth = 4 * r
-        ..shader = RadialGradient(colors: [Colors.white.withValues(alpha: some), cor.withValues(alpha: some), cor.withValues(alpha: some * .9)], stops: const [0, .35, 1]).createShader(Rect.fromCircle(center: q, radius: raio * r * 1.1));
-      for (var k = 0; k < 26; k++) {
-        final g = _g[(k + i * 7) % 40], a = k * 2 * pi / 26 + g.$1 * .2, d = raio * r * (k.isEven ? .85 + .2 * g.$2 : .5 + .25 * g.$2), dir = Offset(cos(a), sin(a));
-        final cai = Offset(0, 40 * r * f * f), de = max(0.0, (f - .25) / .75) * .7;
-        final p0 = q + dir * d * (.12 + de) * ab, p1 = q + dir * d * ab + cai;
-        c.drawLine(p0, p1, risco);
-        c.drawCircle(p1, 3.4 * r, Paint()..color = Color.lerp(cor, Colors.white, .5)!.withValues(alpha: some));
-      }
+      pintaFogo(c, Offset(x * u, y * r), raio * r, cor, ((s + i * .85) / 2.9) % 1.0, i * 7 + 1);
     }
     // estrelas de quatro pontas em volta do título
     for (final (i, (x, y, l)) in const [(468.0, 146.0, 22.0), (707.0, 139.0, 22.0), (431.0, 98.0, 12.0), (372.0, 468.0, 15.0), (795.0, 476.0, 21.0), (517.0, 520.0, 11.0), (863.0, 453.0, 12.0), (661.0, 511.0, 10.0)].indexed) {
-      final b = (.35 + .65 * sin(s * 2.6 + i * 1.7).abs()) * acende, q = Offset(w / 2 + (x - 594.5) * r, y * r), k = l * r * (.7 + .3 * b), p = Path()..moveTo(q.dx, q.dy - k);
-      for (final (dx, dy, mx, my) in const [(1.0, 0.0, 1.0, -1.0), (0.0, 1.0, 1.0, 1.0), (-1.0, 0.0, -1.0, 1.0), (0.0, -1.0, -1.0, -1.0)]) {
-        p.quadraticBezierTo(q.dx + mx * k * .12, q.dy + my * k * .12, q.dx + dx * k, q.dy + dy * k);
-      }
-      c.drawPath(p, Paint()..color = const Color(0xFFFFF3C4).withValues(alpha: b));
+      final b = (.35 + .65 * sin(s * 2.6 + i * 1.7).abs()) * acende, q = Offset(w / 2 + (x - 594.5) * r, y * r), k = l * r * (.7 + .3 * b);
+      pintaEstrela(c, q, k, const Color(0xFFFFF3C4).withValues(alpha: b));
     }
     // confete dourado sem parar, leve
-    for (final (i, g) in _g.take(22).indexed) {
-      final f = (s * (.07 + .06 * g.$3) + g.$2) % 1.0;
-      c.save();
-      c.translate(g.$1 * w + sin(s * 1.3 + i) * 18 * r, f * 1280 * r);
-      c.rotate(s * (1 + g.$3) + i);
-      c.scale(1, cos(s * 3 + i).abs() * .75 + .25);
-      c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: 38 * r, height: 17 * r), Radius.circular(4 * r)), Paint()..color = (i % 3 == 0 ? const Color(0xFFFFE08A) : const Color(0xFFE0A93A)).withValues(alpha: .9 * min(1, sin(f * pi) * 2.5)));
-      c.restore();
-    }
+    pintaPapel(c, w, 1280 * r, r, s, 1);
   }
 
   @override

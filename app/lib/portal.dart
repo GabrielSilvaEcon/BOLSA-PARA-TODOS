@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import 'personagem/aro_vip.dart';
 import 'package:flutter/services.dart';
 
 import 'api.dart';
@@ -255,42 +254,6 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
             return fim == 0 ? const SizedBox.shrink() : IgnorePointer(child: ColoredBox(color: const Color(0xFF02081E).withValues(alpha: fim)));
           },
         ),
-      ]),
-    );
-  }
-}
-
-/// O medalhão do competidor: a foto recortada em círculo atrás da moldura de bronze e ouro da arena, com a bandeira
-/// pendurada embaixo. Azul para quem está à esquerda (você), vermelho para o adversário.
-class Medalhao extends StatelessWidget {
-  const Medalhao({super.key, required this.largura, required this.azul, required this.foto, this.vip = false});
-  final double largura;
-  final bool azul, vip; // vip = tem a borda do Passe Premium
-  final Widget foto;
-
-  // a moldura nova é quadrada; o furo fica em (50%, 51%) e tem ~53% da largura
-  static const _furoY = 0.51, _furo = 0.535;
-
-  @override
-  Widget build(BuildContext context) {
-    final w = largura;
-    final cor = azul ? const Color(0xFF3F8CFF) : const Color(0xFFFF3B4E);
-    final ft = w * (vip ? 0.68 : _furo + 0.02); // a foto passa um pouco por baixo da borda, sem fresta
-    return SizedBox(
-      width: w,
-      height: w,
-      child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
-        Positioned(
-          top: w * _furoY - ft / 2,
-          width: ft,
-          height: ft,
-          child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: !vip ? const Color(0xFF0B1A47) : azul ? const Color(0xFF1B56B8) : const Color(0xFFB3202F), boxShadow: [BoxShadow(color: cor.withValues(alpha: vip ? 0.9 : 0.55), blurRadius: w * 0.12, spreadRadius: vip ? w * 0.06 : 0)])),
-        ),
-        Positioned(top: w * _furoY - ft / 2, width: ft, height: ft, child: ClipOval(child: SizedBox.expand(child: FittedBox(fit: BoxFit.cover, clipBehavior: Clip.hardEdge, child: SizedBox(width: ft, height: ft, child: foto))))),
-        if (vip)
-          Positioned(top: w * _furoY - w * .463, width: w * .926, height: w * .926, child: ArteVip(lado: w * .926))
-        else
-          Positioned(top: 0, width: w, height: w, child: Image.asset('assets/portal/mold_${azul ? 'azul' : 'verm'}.webp', fit: BoxFit.fill)),
       ]),
     );
   }

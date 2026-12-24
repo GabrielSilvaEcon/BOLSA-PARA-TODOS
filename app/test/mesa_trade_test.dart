@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/grafico_carta.dart';
 import 'package:tickerhunters/mesa_pecas.dart';
+import 'package:tickerhunters/cena_arte.dart';
+import 'package:tickerhunters/evoluiu.dart';
 import 'package:tickerhunters/mesa_trade.dart';
 import 'package:tickerhunters/procurar.dart';
 import 'package:tickerhunters/som.dart';
@@ -147,11 +149,13 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 100));
     await t.pump(const Duration(milliseconds: 400));
-    expect(t.widget<Text>(find.byKey(const Key('evoluiu_nivel'))).data, 'NÍVEL 3');
-    await t.pump(const Duration(milliseconds: 900));
-    expect(t.widget<Text>(find.byKey(const Key('evoluiu_nivel'))).data, 'NÍVEL 4');
-    await t.pump(const Duration(milliseconds: 1500));
-    expect(t.widget<Text>(find.byKey(const Key('evoluiu_bonus'))).data, '+4% no lucro');
+    expect(find.byKey(const Key('moldura_nv3')), findsWidgets);
+    await t.pump(const Duration(milliseconds: 1400));                             // a moldura antiga se quebra e a nova aparece
+    expect(find.descendant(of: find.byType(EvoluiuTela), matching: find.byKey(const Key('moldura_nv4'))), findsOneWidget);
+    await t.pump(const Duration(milliseconds: 2400));
+    expect(t.widget<LetraRelevo>(find.byKey(const Key('evoluiu_nivel'))).t, 'NÍVEL 4');
+    expect(t.widget<LetraRelevo>(find.byKey(const Key('evoluiu_bonus'))).t, '+4%');
+    expect(find.byKey(const Key('evoluiu_maximo')), findsNothing);
     await _toca(t, find.byKey(const Key('evoluiu_ok')));
     expect(api.chamadas, ['/setups/evoluir {id: martelo}']);
     expect(find.text('NÍVEL 4'), findsOneWidget);
@@ -173,7 +177,8 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 400));
     expect(api.chamadas, ['/setups/evoluir {id: martelo, tc: 25}']);
-    await t.pump(const Duration(milliseconds: 2600));
+    await t.tapAt(const Offset(20, 20));                                          // tocar adianta a cena
+    await t.pump();
     await _toca(t, find.byKey(const Key('evoluiu_ok')));
   });
 

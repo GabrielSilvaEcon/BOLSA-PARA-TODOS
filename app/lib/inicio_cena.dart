@@ -11,7 +11,7 @@ import 'efeitos_home.dart' show Bolhas, Brilhos, Efeitos;
 import 'pecas_ouro.dart';
 import 'personagem/aro_vip.dart';
 import 'personagem/personagem.dart';
-import 'tour.dart' show TourAlvo;
+import 'treino/alvos.dart';
 
 /// O desenho da tela inicial: a sala de operações com a arena da liga projetada no meio. Medidas da arte aprovada, com 1125 x 2000 (o menu de
 /// baixo começa em 1818): `v` é o tamanho na tela de 1 ponto dela. O topo fica preso em cima, os quadros ficam presos no menu e a sala,
@@ -91,14 +91,14 @@ class CenaInicio extends StatelessWidget {
                 if (fx) sala(300, 560, 525, 470, IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: Bolhas(pulso, quantas: 16))))),
                 sala(200, 256, 725, 74, Center(child: FittedBox(fit: BoxFit.scaleDown, child: _nomeLiga(e)))),
                 sala(100, 880, 925, 330, _toque('liga', 'Progresso da liga', _progresso(e), key: const Key('home_liga_botao'))),
-                sala(238, 372, 649, 580, TourAlvo(id: 'home_liga', child: _arena(context, e))),
+                sala(238, 372, 649, 580, Alvo(id: 'home_liga', child: _arena(context, e))),
                 // dos lados da arena
                 for (final (id, nome, cx, y) in const [('treino', 'Treino', 112.0, 470.0), ('conquistas', 'Conquistas', 112.0, 656.0), ('amigos', 'Amigos', 1013.0, 470.0), ('relatorio', 'Relatório', 1013.0, 656.0)])
                   Positioned(left: x(cx - 104), top: ini + (y - 230) * e - 62 * v, width: 208 * v, height: 168 * v, child: _lado(v, id, nome)),
                 // topo
                 em(44, topo + 40 * v, 590, 156, _jogador(v)),
                 em(645, topo + 50 * v, 226, 66, _dinheiro(v)),
-                em(645, topo + 118 * v, 226, 66, TourAlvo(id: 'cab_moedas', child: _tc(v))),
+                em(645, topo + 118 * v, 226, 66, Alvo(id: 'cab_moedas', child: _tc(v))),
                 em(892, topo + 68 * v, 96, 100, _icone(v, 'mensagens', 'Mensagens', 58, aviso: mensagens > 0)),
                 em(996, topo + 68 * v, 96, 100, _icone(v, 'config', 'Configurações', 58, arte: 'engrenagem')),
                 // quadros
@@ -190,7 +190,7 @@ class CenaInicio extends StatelessWidget {
             if (pedidos) Positioned(right: 46 * v, top: 16 * v, child: KeyedSubtree(key: const Key('home_amigos_aviso'), child: _ponto(v))),
           ]),
         ));
-    return id == 'treino' ? TourAlvo(id: 'home_treino', child: b) : b;
+    return id == 'treino' ? Alvo(id: 'home_treino', child: b) : b;
   }
 
   // ---- a liga

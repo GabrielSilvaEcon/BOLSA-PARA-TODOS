@@ -8,8 +8,7 @@ import 'config.dart';
 import 'login.dart';
 import 'navegacao.dart';
 import 'som.dart';
-import 'personagem/editor_personagem.dart';
-import 'tour.dart';
+import 'treino/comeco.dart';
 import 'recordes.dart';
 
 Future<void> main() async {
@@ -51,7 +50,7 @@ class TickerHuntersApp extends StatelessWidget {
       ),
       home: configurado ? const AberturaTela(depois: PortaDeEntrada()) : const _SemConfiguracao(),
       // tour guiado do primeiro acesso: fica por cima de tudo (inclusive das telas cheias, como a lição)
-      builder: (context, child) => ToqueComSom(child: Stack(children: [child ?? const SizedBox.shrink(), const TourCamada()])),
+      builder: (context, child) => ToqueComSom(child: child ?? const SizedBox.shrink()),
     );
   }
 }
@@ -69,7 +68,7 @@ class PortaDeEntrada extends StatelessWidget {
         if (sessao == null) return const LoginTela();
         final api = Api(tokenAtual: () => Supabase.instance.client.auth.currentSession?.accessToken);
         Recordes.sincronizar(api); // recordes do aparelho + os da conta
-        return PortaoPersonagem(api: api, child: Principal(api: api));
+        return PortaoComeco(api: api, child: Principal(api: api));
       },
     );
   }

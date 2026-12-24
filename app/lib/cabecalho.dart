@@ -9,7 +9,7 @@ import 'personagem/personagem.dart';
 import 'carteira.dart';
 import 'api.dart';
 import 'navegacao.dart';
-import 'tour.dart';
+import 'treino/alvos.dart';
 import 'efeitos_home.dart';
 import 'moedas_voando.dart';
 import 'som.dart';
@@ -209,7 +209,7 @@ class HudRecursos extends StatelessWidget {
           // moedas: valor, moeda e "+"
           Expanded(
             flex: 7,
-            child: TourAlvo(
+            child: Alvo(
               id: 'cab_moedas',
               child: DsPilula(
                   aoTocar: () => abrirAba(4),

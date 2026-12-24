@@ -404,7 +404,7 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
     final aceso = n.pego || n.pode || n.m <= _trofeus, esq = n.i.isOdd;
     Widget em(double x, double dy, double w, double h, Widget f, {Key? key}) => Positioned(key: key, left: x0 + (x - w / 2) * u, top: alto - (y - dy + h / 2) * u, width: w * u, height: h * u, child: f);
     final pr = n.premio, tipo = pr?['tipo'], cx = esq ? 449.0 : 1000.0;
-    final arte = switch (tipo) { 'cofre' => arteCofre('${pr!['raridade']}'), 'ts' => 'assets/moedas/ts.webp', 'fragmentos' => 'assets/passe/ic_cartas.webp', _ => null };
+    final arte = switch (tipo) { 'cofre' => arteCofre('${pr!['raridade']}'), 'ts' => 'assets/moedas/ts.webp', 'fragmentos' => 'assets/passe/p_cartas5.webp', _ => null };
     final texto = switch (tipo) { 'ts' => 'T\$ ${milharLiga(pr!['valor'] as num)}', 'fragmentos' => 'x${pr!['valor']}', _ => null };
     return [
       if (n.pode) em(cx, 0, 440, 400, const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(colors: [Color(0xE6FFE08A), Color(0x66FFC93C), Color(0x00FFC93C)], stops: [.35, .62, 1]))))),

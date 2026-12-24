@@ -7,7 +7,7 @@ import 'mesa_pecas.dart' show letraMesa, pastaMesa;
 /// Um setup: um monitor de trade com o gráfico do sinal na tela. A moldura melhora a cada nível (cinza, luz azul, cantos dourados, toda dourada e, no 5, com o
 /// touro). A arte tem 344 x 286 pontos, com o vão da tela vazado; tudo o que aparece na tela é escrito pelo app.
 class MonitorSetup extends StatelessWidget {
-  const MonitorSetup({super.key, required this.s, required this.larg, this.nivel, this.escrito = false, this.trancado = false, this.acesa = false});
+  const MonitorSetup({super.key, required this.s, required this.larg, this.nivel, this.escrito = false, this.medidores = true, this.trancado = false, this.acesa = false});
   final Map<String, dynamic> s;
   final double larg;
 
@@ -16,6 +16,9 @@ class MonitorSetup extends StatelessWidget {
 
   /// Com nome, lado, luzes do nível e barra na tela (só em tamanho grande). Sem isso, só o gráfico.
   final bool escrito;
+
+  /// Sem eles, a tela escrita mostra só o nome e o lado.
+  final bool medidores;
   final bool trancado, acesa;
 
   static const proporcao = 286 / 344;
@@ -47,7 +50,7 @@ class MonitorSetup extends StatelessWidget {
                 ? Center(child: Image.asset('${pastaMesa}cadeado.webp', width: 84 * k, height: 104 * k, fit: BoxFit.fill, filterQuality: FilterQuality.medium))
                 : Stack(children: [
                     if (escrito) ..._escritos(k, nv),
-                    Positioned(left: (escrito ? 34 : 14) * k, right: (escrito ? 34 : 14) * k, top: (escrito ? 36 : 24) * k, bottom: (escrito ? 30 : 12) * k, child: _grafico(id)),
+                    Positioned(left: (escrito ? 34 : 14) * k, right: (escrito ? 34 : 14) * k, top: (escrito ? 36 : 24) * k, bottom: (!escrito ? 12 : (medidores ? 30 : 8)) * k, child: _grafico(id)),
                   ]),
           ),
         ),
@@ -56,8 +59,8 @@ class MonitorSetup extends StatelessWidget {
     );
   }
 
-  Widget _grafico(String id) => SinalGrande.tem(id) && !escrito
-      ? Center(child: AspectRatio(aspectRatio: 1.25, child: CustomPaint(size: Size.infinite, painter: SinalGrande(id, margem: .04))))
+  Widget _grafico(String id) => SinalGrande.tem(id) && !(escrito && medidores)
+      ? Center(child: AspectRatio(aspectRatio: escrito ? 1.6 : 1.25, child: CustomPaint(size: Size.infinite, painter: SinalGrande(id, margem: .04))))
       : FittedBox(child: SizedBox(width: 168, height: 102, child: CustomPaint(painter: GraficoCarta(id, tela: TelaGrafico.mini))));
 
   List<Widget> _escritos(double k, int? nv) {
@@ -84,7 +87,7 @@ class MonitorSetup extends StatelessWidget {
             child: Text(rotulo, textScaler: TextScaler.noScaling, style: letraMesa(12.5 * k, cor)),
           ),
         ),
-      if (nv != null) ...[
+      if (nv != null && medidores) ...[
         Positioned(left: 14 * k, bottom: 27 * k, child: t('NÍVEL $nv', 13)),
         Positioned(
           left: 14 * k,
@@ -106,7 +109,7 @@ class MonitorSetup extends StatelessWidget {
           ]),
         ),
       ],
-      if (custo > 0)
+      if (custo > 0 && medidores)
         Positioned(
           right: 13 * k,
           bottom: 11 * k,

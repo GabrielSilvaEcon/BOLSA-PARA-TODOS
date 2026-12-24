@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'animacoes.dart' show Pressionavel;
 import 'ds.dart' show dsAlturaBase;
 import 'pecas_ouro.dart' show barlow;
-import 'tour.dart' show TourAlvo;
+import 'treino/alvos.dart';
 
 /// Menu de baixo do app: Loja, Aprender, o botão do meio, Carteira e Ranking (medidas da arte da tela inicial, com 1125 de largura).
 /// Na tela inicial o meio é o BATALHAR, que sobe para fora da barra; nas outras seções é a volta para o Início.
@@ -49,7 +49,7 @@ class _BarraPrincipalState extends State<BarraPrincipal> with SingleTickerProvid
               Positioned(left: 0, right: 0, top: sobe, bottom: 0, child: CustomPaint(painter: _Fundo(v, base, widget.naHome))),
               for (final (i, cx) in const [(4, 111.0), (2, 314.0), (6, 812.0), (3, 1012.0)]) Positioned(left: x(cx) - 100 * v, width: 200 * v, top: sobe, height: base, child: _botao(i, v)),
               if (widget.naHome)
-                Positioned(left: meio - 116 * v, width: 232 * v, top: 0, height: 232 * v, child: TourAlvo(id: 'home_trade', child: TourAlvo(id: 'home_rank', child: _batalhar(v))))
+                Positioned(left: meio - 116 * v, width: 232 * v, top: 0, height: 232 * v, child: Alvo(id: 'home_trade', child: _batalhar(v)))
               else
                 Positioned(left: meio - 100 * v, width: 200 * v, top: 0, height: base, child: _inicio(v)),
             ]),
@@ -59,7 +59,7 @@ class _BarraPrincipalState extends State<BarraPrincipal> with SingleTickerProvid
 
   Widget _botao(int i, double v) {
     final ativo = i == widget.aba;
-    return TourAlvo(
+    return Alvo(
       id: i == 6 ? 'home_carteira' : 'nav_$i',
       child: Semantics(
         button: true,

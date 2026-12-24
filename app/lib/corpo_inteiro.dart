@@ -43,6 +43,34 @@ enum Movimento {
   int get _parado => switch (this) { festa => 21, triste => _folha.n - 1, pronto => 4 };
 }
 
+/// O rosto do avatar com a expressão do momento.
+Widget _rostoCorpo(Object? avatar, Map<String, String> expressao) {
+  Map? cfg;
+  if (avatar is String && avatar.startsWith('pg:')) {
+    try {
+      cfg = jsonDecode(avatar.substring(3)) as Map;
+    } catch (_) {}
+  }
+  final eu = {...personagemDe(cfg), ...expressao};
+  if (avatar == 'sombra') return const RostoSombra(busto: false);
+  return RepaintBoundary(child: LayoutBuilder(builder: (_, c) => PersonagemFigura(cfg: eu, tamanho: c.maxWidth)));
+}
+
+/// O corpo parado com os dois braços erguidos, segurando algo acima da cabeça. Ocupa a caixa toda (560 x 833).
+class CorpoErguido extends StatelessWidget {
+  const CorpoErguido({super.key, required this.avatar});
+  final Object? avatar;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (_, z) {
+        final w = z.maxWidth, lado = .208 * w / .2896;
+        return Stack(clipBehavior: Clip.none, children: [
+          Positioned(left: .4996 * w - .477 * lado, top: .165 * w - .508 * lado, width: lado, height: lado, child: _rostoCorpo(avatar, Movimento.festa._expressao)),
+          const Positioned.fill(child: Image(image: AssetImage('assets/liga/corpo_ergue.webp'), fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+        ]);
+      });
+}
+
 /// O personagem de CORPO INTEIRO com o rosto do avatar do jogador. [escala] = pontos de tela por ponto da arte; os pés ficam em [pes].
 class CorpoInteiro extends StatefulWidget {
   const CorpoInteiro({super.key, required this.movimento, required this.avatar, required this.tempo, required this.escala, this.parado = false});
@@ -73,17 +101,7 @@ class _CorpoInteiroState extends State<CorpoInteiro> {
   ui.Image? _img;
   late Widget _rosto = _monta();
 
-  Widget _monta() {
-    Map? cfg;
-    final a = widget.avatar;
-    if (a is String && a.startsWith('pg:')) {
-      try {
-        cfg = jsonDecode(a.substring(3)) as Map;
-      } catch (_) {}
-    }
-    final eu = {...personagemDe(cfg), ...widget.movimento._expressao};
-    return RepaintBoundary(child: LayoutBuilder(builder: (_, c) => PersonagemFigura(cfg: eu, tamanho: c.maxWidth)));
-  }
+  Widget _monta() => _rostoCorpo(widget.avatar, widget.movimento._expressao);
 
   void _busca() {
     _st?.removeListener(_ouve);

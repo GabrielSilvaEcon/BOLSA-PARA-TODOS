@@ -136,11 +136,11 @@ flutter:
     - assets/golpe/
     - assets/vs/
     - assets/busca/
+    - assets/evoluir/
     - assets/cabecalho/
     - assets/logos/setores/
     - assets/logos/cripto/
     - assets/avatares/
-    - assets/portal/
 
 # Ícone do app no Android (gerado no build do APK pelo robô app_apk): touro dourado x urso azul
 flutter_launcher_icons:
