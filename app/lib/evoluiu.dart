@@ -290,15 +290,7 @@ class _Luz extends CustomPainter {
     c.drawCircle(meio, 760 * u, Paint()
       ..blendMode = BlendMode.plus
       ..shader = RadialGradient(colors: [ouro.withValues(alpha: .42 * forca), ouro.withValues(alpha: .13 * forca), ouro.withValues(alpha: 0)], stops: const [.3, .62, 1]).createShader(halo));
-    for (var i = 0; i < 20; i++) {
-      final a = i * pi / 10 + s * .07, d = (i.isEven ? 860 : 700) * u * (.5 + .5 * forca), e = i.isEven ? .055 : .035;
-      c.drawPath(
-          Path()..addPolygon([meio, meio + Offset(cos(a - e), sin(a - e)) * d, meio + Offset(cos(a + e), sin(a + e)) * d], true),
-          Paint()
-            ..blendMode = BlendMode.plus
-            ..maskFilter = MaskFilter.blur(BlurStyle.normal, 6 * u)
-            ..shader = RadialGradient(colors: [ouro.withValues(alpha: .27 * forca), ouro.withValues(alpha: 0)], stops: const [.45, 1]).createShader(Rect.fromCircle(center: meio, radius: d)));
-    }
+    pintaRaios(c, meio, 860 * u * (.5 + .5 * forca), ouro, .27 * forca, s * .07);
     // da plataforma para o monitor
     final base = Rect.fromCenter(center: o(594, 1376), width: 560 * u, height: 104 * u);
     c.drawPath(

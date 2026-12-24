@@ -98,8 +98,8 @@ void main() {
     expect(find.byKey(const Key('subida_liga')), findsNothing);
     celebrarSubida(c, {'subiu': true, 't': 1412, 'dv': {'id': 'prata', 'nome': 'Liga Atum'}});
     await passa(t, 5400);
-    expect(find.text('VOCÊ SUBIU DE LIGA!'), findsOneWidget);
-    expect(find.byKey(const Key('subida_nome')), findsOneWidget);
+    expect(find.byKey(const Key('subida_titulo')), findsOneWidget);
+    expect(find.text('ATUM'), findsOneWidget);
     expect(find.text('1.412 TROFÉUS'), findsOneWidget);
     await t.tap(find.byKey(const Key('subida_ok')));
     await passa(t, 100);

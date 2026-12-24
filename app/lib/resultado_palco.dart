@@ -220,15 +220,7 @@ class _Festa extends CustomPainter {
       pintaEstrela(c, q, k, const Color(0xFFFFF3C4).withValues(alpha: b));
     }
     // confete dourado sem parar, leve
-    for (final (i, g) in _g.take(22).indexed) {
-      final f = (s * (.07 + .06 * g.$3) + g.$2) % 1.0;
-      c.save();
-      c.translate(g.$1 * w + sin(s * 1.3 + i) * 18 * r, f * 1280 * r);
-      c.rotate(s * (1 + g.$3) + i);
-      c.scale(1, cos(s * 3 + i).abs() * .75 + .25);
-      c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: 38 * r, height: 17 * r), Radius.circular(4 * r)), Paint()..color = (i % 3 == 0 ? const Color(0xFFFFE08A) : const Color(0xFFE0A93A)).withValues(alpha: .9 * min(1, sin(f * pi) * 2.5)));
-      c.restore();
-    }
+    pintaPapel(c, w, 1280 * r, r, s, 1);
   }
 
   @override

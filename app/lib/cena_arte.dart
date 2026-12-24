@@ -139,3 +139,35 @@ void pintaEstrela(Canvas c, Offset q, double r, Color cor) {
   }
   c.drawPath(p, Paint()..color = cor);
 }
+
+/// Raios de luz girando em volta de [meio].
+void pintaRaios(Canvas c, Offset meio, double raio, Color cor, double forca, double giro) {
+  for (var i = 0; i < 20; i++) {
+    final a = i * pi / 10 + giro, d = i.isEven ? raio : raio * .81, e = i.isEven ? .055 : .035;
+    c.drawPath(
+        Path()..addPolygon([meio, meio + Offset(cos(a - e), sin(a - e)) * d, meio + Offset(cos(a + e), sin(a + e)) * d], true),
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, raio * .007)
+          ..shader = RadialGradient(colors: [cor.withValues(alpha: forca), cor.withValues(alpha: 0)], stops: const [.45, 1]).createShader(Rect.fromCircle(center: meio, radius: d)));
+  }
+}
+
+final _papel = List.generate(22, (i) {
+  final x = Random(i * 41 + 5);
+  return (x.nextDouble(), x.nextDouble(), x.nextDouble());
+});
+
+/// Papel dourado caindo sem parar, leve; [u] = tamanho de um ponto, [forca] 0..1 = quanto aparece.
+void pintaPapel(Canvas c, double w, double h, double u, double s, double forca) {
+  for (final (i, g) in _papel.indexed) {
+    final f = (s * (.07 + .06 * g.$3) + g.$2) % 1.0;
+    c.save();
+    c.translate(g.$1 * w + sin(s * 1.3 + i) * 18 * u, f * h);
+    c.rotate(s * (1 + g.$3) + i);
+    c.scale(1, cos(s * 3 + i).abs() * .75 + .25);
+    c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: 38 * u, height: 17 * u), Radius.circular(4 * u)),
+        Paint()..color = (i % 3 == 0 ? const Color(0xFFFFE08A) : const Color(0xFFE0A93A)).withValues(alpha: .9 * forca * min(1, sin(f * pi) * 2.5)));
+    c.restore();
+  }
+}
