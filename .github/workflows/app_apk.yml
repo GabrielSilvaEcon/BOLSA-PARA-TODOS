@@ -59,7 +59,7 @@ jobs:
           flutter build apk --release --split-per-abi --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY --dart-define=VERSAO_APP=${{ github.run_number }}
           cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk ../tickerhunters.apk
           ls -la ../tickerhunters.apk
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: tickerhunters-apk
           path: tickerhunters.apk
@@ -69,7 +69,7 @@ jobs:
         run: bash .github/abre_apk.sh app/build/app/outputs/flutter-apk/app-x86_64-release.apk
       - name: Foto da abertura
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: abertura
           path: |
