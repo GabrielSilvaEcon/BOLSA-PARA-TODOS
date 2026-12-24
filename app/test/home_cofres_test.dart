@@ -6,10 +6,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart';
+import 'package:tickerhunters/barra.dart';
 import 'package:tickerhunters/cofres.dart';
 import 'package:tickerhunters/conta.dart';
 import 'package:tickerhunters/home.dart';
-import 'package:tickerhunters/procurar.dart' show modoBatalha;
 import 'package:tickerhunters/som.dart';
 
 final _foto = Platform.environment['HOME_FOTO'];
@@ -45,12 +45,13 @@ class _Api extends Api {
       case '/home':
         return {
           'cla': {'nome': 'Touros'},
+          'setups': 3,
           'passe': {'nivel': 3, 'no_nivel': 2, 'pontos_nivel': 10, 'prontos': 2},
           'amigos': {'pedidos': 1},
           'competicao': {
             't': 420,
             'premios': 3,
-            'divisao': {'id': 'prata', 'nome': 'Atum', 'cor': '#C0C8D8', 'pct': 0.42, 'falta': 580, 'premio': 25, 'prox': {'nome': 'Peixe-Espada', 'min': 1000}},
+            'divisao': {'id': 'prata', 'nome': 'Atum', 'cor': '#C0C8D8', 'pct': 0.42, 'falta': 580, 'premio': 25, 'prox': {'id': 'ouro', 'nome': 'Peixe-Espada', 'min': 1000}},
           },
         };
     }
@@ -146,31 +147,31 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 1200));
     expect(find.descendant(of: find.byKey(const Key('home_liga_premios')), matching: find.text('3')), findsOneWidget); // prêmios esperando na liga
-    expect(find.descendant(of: find.byKey(const Key('home_mensagens')), matching: find.text('4')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('home_amigos')), matching: find.text('1')), findsOneWidget);
+    expect(find.byKey(const Key('home_mensagens_aviso')), findsOneWidget); // há mensagem nova
+    expect(find.byKey(const Key('home_amigos_aviso')), findsOneWidget); // há pedido de amizade
     expect(find.descendant(of: find.byKey(const Key('home_passe')), matching: find.text('2/10')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('home_passe')), matching: find.text('2')), findsOneWidget); // prêmios prontos no Passe
     expect(find.text('LIGA ATUM'), findsWidgets);
-    expect(find.text('420/1.000'), findsOneWidget);
-    expect(find.text('Touros'), findsOneWidget);
-    expect(find.byKey(const Key('cofre_gratis')), findsOneWidget);
-    for (var i = 0; i < 4; i++) {
-      expect(find.byKey(Key('cofre_$i')), findsOneWidget);
-    }
-    // de cima para baixo: jogador, arena, cofres e, por último, o BATALHAR entre a Minha Mesa e a Liga
+    expect(find.text('420'), findsOneWidget);
+    expect(find.text('Faltam 580 para Peixe-Espada'), findsOneWidget);
+    expect(find.text('Nível 10 · Touros'), findsOneWidget);
+    expect(find.text('3 setups ativos'), findsOneWidget);
+    expect(find.text('10.169'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('home_cofres')), matching: find.text('3/4')), findsOneWidget); // o diário e os dois de prêmio
+    // de cima para baixo: jogador, arena, progresso da liga e quadros; dois botões de cada lado da arena
     Rect r(String k) => t.getRect(find.byKey(Key(k)));
     expect(r('home_arena').top, greaterThan(r('home_avatar').bottom));
-    expect(r('home_arena').bottom, lessThan(r('cofre_0').top));
-    expect(r('cofre_0').bottom, lessThan(r('home_batalhar').top));
-    expect(r('home_deck').left, lessThan(r('home_batalhar').left));
-    expect(r('home_liga_botao').right, greaterThan(r('home_batalhar').right));
+    expect(r('home_trofeus').top, greaterThan(r('home_arena').bottom));
+    expect(r('home_mesa').top, greaterThan(r('home_liga_falta').bottom));
+    for (final k in ['home_passe', 'home_cofres', 'home_missao']) {
+      expect(r(k).left, greaterThan(r('home_mesa').right));
+    }
+    expect(r('home_treino').left, r('home_conquistas').left);
+    expect(r('home_amigos').left, r('home_relatorio').left);
+    expect(r('home_amigos').left, greaterThan(r('home_arena').center.dx));
     await _fotografar(t, 'home');
-    // o botão de três riscos guarda o relatório e as configurações
-    await t.tap(find.byKey(const Key('home_menu')));
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 600));
-    expect(find.byKey(const Key('home_op_relatorio')), findsOneWidget);
-    await t.tap(find.byKey(const Key('home_op_config')));
+    // a engrenagem abre as configurações direto
+    await t.tap(find.byKey(const Key('home_config')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 600));
     await t.pump(const Duration(milliseconds: 600));
@@ -178,19 +179,23 @@ void main() {
     await _limpar(t);
   });
 
-  testWidgets('trocar a duração da batalha muda o texto do BATALHAR', (t) async {
-    await _montar(t, Scaffold(body: HomeTela(api: _Api())));
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 1200));
-    expect(find.text('Rápida · 2 minutos'), findsOneWidget);
-    await t.tap(find.byKey(const Key('home_modo')));
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 600));
-    await t.tap(find.byKey(const Key('home_op_longa')));
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 600));
-    expect(find.text('Longa · 1 dia por barra'), findsOneWidget);
-    modoBatalha.value = 'rapida';
+  testWidgets('menu de baixo: Loja, Aprender, BATALHAR, Carteira e Ranking; fora da tela inicial o meio volta para o Início', (t) async {
+    final toques = <int>[];
+    var batalhas = 0;
+    Widget barra(int aba) => Scaffold(bottomNavigationBar: BarraPrincipal(aba: aba, naHome: aba == 0, aoTocar: toques.add, aoBatalhar: () => batalhas++));
+    await _montar(t, barra(0));
+    double x(String k) => t.getCenter(find.byKey(Key(k))).dx;
+    final ordem = [x('nav_4'), x('nav_2'), x('home_batalhar'), x('nav_6'), x('nav_3')];
+    expect(ordem, [...ordem]..sort());
+    expect(find.text('2 minutos'), findsOneWidget); // a batalha é sempre a rápida: não abre escolha de modo
+    await t.tap(find.byKey(const Key('home_batalhar')));
+    expect(batalhas, 1);
+    expect(toques, isEmpty);
+    await _montar(t, barra(3));
+    expect(find.byKey(const Key('home_batalhar')), findsNothing);
+    await t.tap(find.byKey(const Key('nav_0')));
+    await t.tap(find.byKey(const Key('nav_6')));
+    expect(toques, [0, 6]);
     await _limpar(t);
   });
 
@@ -210,6 +215,9 @@ void main() {
     await _montar(t, Scaffold(body: HomeTela(api: api)));
     await t.pump();
     await t.pump(const Duration(milliseconds: 1200));
+    await t.tap(find.byKey(const Key('home_cofres')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
     await t.tap(find.byKey(const Key('cofre_1')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 300));
@@ -241,6 +249,9 @@ void main() {
     await _montar(t, Scaffold(body: HomeTela(api: api)));
     await t.pump();
     await t.pump(const Duration(milliseconds: 1200));
+    await t.tap(find.byKey(const Key('home_cofres')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
     expect(find.byKey(const Key('cofre_gratis')), findsNothing);
     await t.tap(find.byKey(const Key('cofre_0')));
     await t.pump();

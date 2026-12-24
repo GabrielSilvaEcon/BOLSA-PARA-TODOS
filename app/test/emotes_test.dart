@@ -13,19 +13,34 @@ class F extends Api {
   }
 }
 
+/// Como na partida: os balões por cima e, embaixo, o espaço da boleta (168 de altura) onde a lista abre.
+Widget _tela(GlobalKey<EmotesPartidaState> k, Api api, ValueNotifier<Widget?> lugar) => Scaffold(
+      backgroundColor: Colors.black,
+      body: Stack(children: [
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: SizedBox(key: const Key('boleta'), height: 168, width: double.infinity, child: ValueListenableBuilder<Widget?>(valueListenable: lugar, builder: (_, p, __) => p ?? const SizedBox())),
+        ),
+        Positioned.fill(child: EmotesPartida(key: k, api: api, base: '/trade/salas/x', lugar: lugar)),
+      ]),
+    );
+
 void main() {
   testWidgets('emote do adversário aparece; os antigos (de antes de entrar) não; o meu é enviado', (t) async {
     final api = F();
-    final k = GlobalKey<EmotesPartidaState>();
-    await t.pumpWidget(MaterialApp(home: Scaffold(backgroundColor: Colors.black, body: EmotesPartida(key: k, api: api, base: '/trade/salas/x'))));
+    final k = GlobalKey<EmotesPartidaState>(), lugar = ValueNotifier<Widget?>(null);
+    await t.pumpWidget(MaterialApp(home: _tela(k, api, lugar)));
     k.currentState!.receber([{'seq': 1, 'e': 'gg', 'voce': false}]); // já existia ao entrar
     await t.pump();
     expect(find.bySemanticsLabel('GG'), findsNothing);
     k.currentState!.receber([{'seq': 1, 'e': 'gg', 'voce': false}, {'seq': 2, 'e': 'kkk', 'voce': false}]);
     await t.pump(const Duration(milliseconds: 600));
     expect(find.bySemanticsLabel('KKK'), findsOneWidget);
-    k.currentState!.alternar(); // o botão fica na barra da mesa
+    k.currentState!.alternar(); // o botão fica na boleta
     await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    expect(t.getRect(find.byKey(const Key('emotes_painel'))), t.getRect(find.byKey(const Key('boleta')))); // ocupa o mesmo espaço da boleta
+    await t.ensureVisible(find.byKey(const Key('emote_lucro')));
     await t.pump();
     await t.tap(find.bySemanticsLabel('Lucro!'));
     await t.pump(const Duration(milliseconds: 600));
@@ -37,10 +52,13 @@ void main() {
 
   testWidgets('frase rápida: vai como emote e aparece em balão de texto', (t) async {
     final api = F();
-    final k = GlobalKey<EmotesPartidaState>();
-    await t.pumpWidget(MaterialApp(home: Scaffold(backgroundColor: Colors.black, body: EmotesPartida(key: k, api: api, base: '/trade/salas/x'))));
+    final k = GlobalKey<EmotesPartidaState>(), lugar = ValueNotifier<Widget?>(null);
+    await t.pumpWidget(MaterialApp(home: _tela(k, api, lugar)));
     k.currentState!.receber(const []);
     k.currentState!.alternar();
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.byKey(const Key('emotes_aba_frases')));
     await t.pump();
     expect(find.text('Boa sorte!'), findsOneWidget);
     await t.tap(find.byKey(const Key('frase_f_trade')));
@@ -50,6 +68,35 @@ void main() {
     k.currentState!.receber([{'seq': 1, 'e': 'f_stop', 'voce': false}]);
     await t.pump(const Duration(milliseconds: 600));
     expect(find.text('Stop!'), findsOneWidget);
+    await t.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('o balão sai do avatar de quem mandou: o meu à esquerda, o do adversário à direita; o X devolve a boleta', (t) async {
+    final api = F();
+    final k = GlobalKey<EmotesPartidaState>(), lugar = ValueNotifier<Widget?>(null);
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(home: _tela(k, api, lugar)));
+    k.currentState!.receber(const []);
+    k.currentState!.alternar();
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.byKey(const Key('emote_boa')));
+    k.currentState!.receber([{'seq': 1, 'e': 'kkk', 'voce': false}]);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 1200));
+    final meu = t.getRect(find.bySemanticsLabel('Boa!')), dele = t.getRect(find.bySemanticsLabel('KKK'));
+    expect(meu.right, lessThan(195));
+    expect(dele.left, greaterThan(195));
+    expect(meu.top, inInclusiveRange(60, 110)); // logo abaixo do avatar, no topo
+    expect(meu.top, dele.top);
+    k.currentState!.alternar();
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.byKey(const Key('emotes_fechar')));
+    await t.pump();
+    expect(find.byKey(const Key('emotes_painel')), findsNothing);
     await t.pump(const Duration(seconds: 4));
   });
 }

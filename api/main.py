@@ -897,7 +897,8 @@ def trade_central(q: Quem = Depends(quem)) -> dict:
     """O que a tela inicial do Trade Battle mostra (trader_battle_app._central): as durações (com quantos gráficos reais há),
     a sala em andamento da pessoa e a faixa do ranking do jogo."""
     corridas = []
-    for f, sp in TB.CORRIDAS.items():
+    for f in TB.CORRIDAS_ABERTAS:
+        sp = TB.CORRIDAS[f]
         try:
             reais = len(TD.listar_corrida(f))
         except Exception:
@@ -2136,7 +2137,7 @@ def _exigir_setups(q) -> None:
 
 
 class NovaPartida(BaseModel):
-    corrida: str = "intermediaria"
+    corrida: str = "rapida"
     tutorial: bool = False
 
 
@@ -2163,6 +2164,7 @@ def _cenario_tutorial(corrida: str) -> tuple[dict, int]:
 def trade_solo_nova(d: NovaPartida, q: Quem = Depends(quem)) -> dict:
     if d.corrida not in TB.CORRIDAS:
         raise HTTPException(400, "duração inválida")
+    corrida = TB.corrida_aberta(d.corrida)
     if d.tutorial:                                                     # tutorial: gráfico que sobe, sem dinheiro, sem setups, sem XP nem ranking
         try:
             cen, semente = _cenario_tutorial("rapida")
@@ -2180,10 +2182,10 @@ def trade_solo_nova(d: NovaPartida, q: Quem = Depends(quem)) -> dict:
     _exigir_setups(q)
     semente = random.randrange(100000)
     try:
-        cen = TD.escolher_corrida(d.corrida, semente)                  # só gráficos reais (sem nenhum guardado: erro claro)
+        cen = TD.escolher_corrida(corrida, semente)                  # só gráficos reais (sem nenhum guardado: erro claro)
         apostas = {q.email: TCA.capital_corrida(q.email, q.conta.get("id"))}
         pid = uuid.uuid4().hex[:10]
-        p = TB.nova_partida(cen, cen["tf"], [q.email], _agora(), pid=pid, apostas=apostas, corrida=d.corrida)
+        p = TB.nova_partida(cen, cen["tf"], [q.email], _agora(), pid=pid, apostas=apostas, corrida=corrida)
     except TCA.SemSaldo as e:
         _erro(e, 409)
     except TB.ErroTrader as e:
@@ -2528,7 +2530,7 @@ def _sala(fn, *args):
 
 
 class Busca(BaseModel):
-    corrida: str = "intermediaria"
+    corrida: str = "rapida"
 
 
 @app.post("/trade/fila")
@@ -2536,7 +2538,7 @@ def trade_fila_entrar(b: Busca, q: Quem = Depends(quem)) -> dict:
     """Procurar adversário online (1 contra 1). Quem estiver procurando a mesma duração ao mesmo tempo se encontra e a partida começa na hora."""
     _exigir_setups(q)
     t0 = time.time()
-    r = _sala(OL.buscar, q.email, b.corrida, _agora())
+    r = _sala(OL.buscar, q.email, TB.corrida_aberta(b.corrida), _agora())
     if time.time() - t0 > 3:
         print(f"[lento] POST /trade/fila levou {time.time() - t0:.1f}s -> {r.get('estado')}", flush=True)
     return r
@@ -4407,7 +4409,12 @@ def home(q: Quem = Depends(quem)) -> dict:
         cla = {"nome": c["nome"], "brasao": c.get("brasao")} if c and c["estado"] == "ativo" else None
     except Exception:
         cla = None
-    return {"missoes": miss, "cenario": cen, "passe": passe, "cla": cla, "desafio": dsd, "competicao": comp, "torneio": trn, "amigos": {"pedidos": pedidos}, "saldo_trade": st,
+    try:                                                   # quantos setups estão ativos na Minha Mesa
+        import setups_dados as SD
+        ativos = len(SD.equipados(q.email))
+    except Exception:
+        ativos = None
+    return {"setups": ativos, "missoes": miss, "cenario": cen, "passe": passe, "cla": cla, "desafio": dsd, "competicao": comp, "torneio": trn, "amigos": {"pedidos": pedidos}, "saldo_trade": st,
             "saldo_carteira": sc}
 
 
@@ -4849,7 +4856,7 @@ def social_desafiar(d: SocialDesafio, q: Quem = Depends(quem)) -> dict:
     if rel != AM.AMIGOS:
         raise HTTPException(400, "Você só pode desafiar amigos.")
     if d.jogo == "trade":
-        corrida = d.corrida if TB.spec_corrida(d.corrida or "") else "rapida"      # o mesmo X1 do BATALHAR, ou "vivo"
+        corrida = TB.corrida_aberta(d.corrida) if TB.spec_corrida(d.corrida or "") else "rapida"      # o mesmo X1 do BATALHAR, ou "vivo"
         s = _sala(OL.criar_sala, q.email, TB.spec_corrida(corrida)["tf"], _agora(), TB.FORMATO_PADRAO, corrida)
     elif d.jogo == "ticker":
         import battle_online_dados as BOD

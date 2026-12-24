@@ -1,8 +1,6 @@
 import 'conquistas_batalha.dart' show abrirConquistasBatalha;
 import 'inicio_cena.dart';
 import 'passe_tela.dart';
-import 'pecas_ouro.dart';
-import 'perfil_pecas.dart' show rubik;
 import 'visual_batalha.dart';
 
 import 'package:flutter/material.dart';
@@ -13,14 +11,13 @@ import 'api.dart';
 import 'carteira.dart';
 import 'conta.dart' show ContaTela;
 import 'efeitos_home.dart';
-import 'cla/cla_inicio.dart' show ClaInicio;
+import 'cofres.dart' show abrirMeusCofres;
 import 'mensagens.dart';
 import 'cabecalho.dart';
 import 'navegacao.dart';
 import 'perfil_meu.dart' show rotaPerfil;
 import 'social.dart';
 import 'portal.dart';
-import 'procurar.dart';
 import 'liga_tela.dart';
 import 'relatorio_trader.dart';
 import 'escola/escola.dart';
@@ -150,15 +147,12 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
       home: _home ?? const {},
       saldo: patr is num ? patr : null,
       missao: _missao,
+      missoesFeitas: ((_conq?['missoes'] as List?) ?? const []).isNotEmpty && _missao == null,
       mensagens: _nMensagens,
-      claAberto: claLiberado(_nivelAtual),
-      modo: _modos[modoBatalha.value] ?? _modos['rapida']!,
       pulso: _pulso,
       aoTocar: _tocar,
     );
   }
-
-  static const _modos = {'rapida': 'Rápida · 2 minutos', 'intermediaria': 'Média · 1 hora por barra', 'longa': 'Longa · 1 dia por barra'};
 
   /// A missão do dia que aparece no cartão: a que já pode ser resgatada ou, sem nenhuma pronta, a primeira ainda aberta.
   Map? get _missao {
@@ -180,14 +174,17 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
       case 'mensagens':
         await abrirMensagens(context, widget.api);
         if (mounted) _carregar();
-      case 'menu':
-        await _menu();
+      case 'config':
+        await _abrir(ContaTela(api: widget.api));
+      case 'relatorio':
+        await abrirRelatorioTrader(context, widget.api);
+      case 'cofres':
+        await abrirMeusCofres(context, widget.api);
+        if (mounted) _carregar();
       case 'passe':
         await _abrir(PasseTela(api: widget.api));
       case 'treino':
         await abrirEscola(context, widget.api);
-      case 'cla':
-        _tocarCla();
       case 'conquistas' || 'missao':
         await abrirConquistasBatalha(context, widget.api);
         if (mounted) _carregar();
@@ -196,88 +193,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
         if (mounted) _carregar(); // prêmios resgatados: a bolinha da liga e o patrimônio mudam
       case 'mesa':
         abrirAba(5);
-      case 'batalhar':
-        await procurarAdversario(context, widget.api);
-      case 'modo':
-        await _escolherModo();
     }
-  }
-
-  /// Janela de escolha: uma linha por opção. Devolve o id da que foi tocada.
-  Future<String?> _escolher(String titulo, List<(String, IconData, String, String)> opcoes, {String? atual}) => janelaOuro<String>(context, (c, u) => [
-        Text(titulo, style: rubik(68 * u, p: FontWeight.w700, cor: ouroLetra)),
-        SizedBox(height: 40 * u),
-        for (final (id, icone, nome, texto) in opcoes)
-          Padding(
-            padding: EdgeInsets.only(bottom: 26 * u),
-            child: Semantics(
-              button: true,
-              selected: id == atual,
-              child: GestureDetector(
-                key: Key('home_op_$id'),
-                behavior: HitTestBehavior.opaque,
-                onTap: () => Navigator.of(c).pop(id),
-                child: PainelOuro(
-                  u: u,
-                  raio: 34,
-                  luz: id == atual,
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 40 * u, vertical: 30 * u),
-                    child: Row(children: [
-                      Icon(icone, size: 92 * u, color: ouroLetra),
-                      SizedBox(width: 34 * u),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(nome, style: rubik(54 * u, p: FontWeight.w600)),
-                          SizedBox(height: 6 * u),
-                          Text(texto, style: rubik(40 * u, cor: cinzaLetra)),
-                        ]),
-                      ),
-                      if (id == atual) Icon(Icons.check_circle_rounded, size: 64 * u, color: ouroLetra),
-                    ]),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        SizedBox(height: 10 * u),
-        BotaoOuro('FECHAR', u: u, larg: 520, alt: 124, tam: 50, azul: true, aoTocar: () => Navigator.of(c).pop()),
-      ]);
-
-  /// Duração da batalha (vale para o próximo BATALHAR).
-  Future<void> _escolherModo() async {
-    final m = await _escolher('MODO DA BATALHA', const [
-      ('rapida', Icons.bolt_rounded, 'Rápida', 'Barras de 15 minutos, cerca de 2 minutos'),
-      ('intermediaria', Icons.timelapse_rounded, 'Média', 'Barras de 1 hora'),
-      ('longa', Icons.calendar_month_rounded, 'Longa', 'Barras de 1 dia'),
-    ], atual: modoBatalha.value);
-    if (m != null && mounted) setState(() => modoBatalha.value = m);
-  }
-
-  /// Botão de três riscos: o que não tem lugar próprio na tela.
-  Future<void> _menu() async {
-    final m = await _escolher('MENU', const [
-      ('relatorio', Icons.insights_rounded, 'Relatório do Trader', 'Seus lucros, acertos e melhores trades'),
-      ('config', Icons.settings_rounded, 'Configurações', 'Conta, sons, avisos e privacidade'),
-    ]);
-    if (!mounted) return;
-    if (m == 'relatorio') await abrirRelatorioTrader(context, widget.api);
-    if (m == 'config') await _abrir(ContaTela(api: widget.api));
-  }
-
-  /// Nível da conta (do `/eu`); sem leitura ainda, null (não bloqueia nada enquanto carrega).
-  int? get _nivelAtual => ((_eu?['nivel'] as Map?)?['nivel'] as num?)?.toInt();
-
-  void _tocarCla() {
-    final n = _nivelAtual;
-    if (claLiberado(n)) {
-      _abrir(ClaInicio(api: widget.api));
-      return;
-    }
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      key: const Key('cla_bloqueado'),
-      content: Text('🔒 O Clã abre no nível $nivelCla. Faltam ${nivelCla - (n ?? 0)}: jogue batalhas e faça lições para subir!'),
-    ));
   }
 
   Map get _div => ((_home?['competicao'] as Map?)?['divisao'] as Map?) ?? const {};

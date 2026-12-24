@@ -95,6 +95,7 @@ flutter:
     - assets/fundo_app.webp
     - assets/cenario_brasil.webp
     - assets/inicio/
+    - assets/moedas/
     - assets/arena/
     - assets/home/
     - assets/home2/

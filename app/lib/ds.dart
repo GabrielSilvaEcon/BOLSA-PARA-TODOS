@@ -392,9 +392,9 @@ Future<T?> abrirMenu<T>(BuildContext ancora, List<DsItemMenu<T>> itens, {double 
   );
 }
 
-/// Altura total do menu de baixo (com a barra do sistema): 200 dos 1449 de largura da arte. A tela inicial passa por trás dele e usa isto para
+/// Altura total do menu de baixo (com a barra do sistema): 182 dos 1125 de largura da arte. A tela inicial passa por trás dele e usa isto para
 /// deixar os botões acima do menu; o portal da batalha usa o mesmo.
-double dsAlturaBase(double w) => (w.clamp(0.0, 560.0) * 200 / 1449).clamp(48.0, 78.0);
+double dsAlturaBase(double w) => w.clamp(300.0, 560.0) * 182 / 1125;
 double dsAlturaMenu(BuildContext context, double w) {
   final sistema = MediaQueryData.fromView(View.of(context)).padding.bottom;
   return dsAlturaBase(w) + sistema;

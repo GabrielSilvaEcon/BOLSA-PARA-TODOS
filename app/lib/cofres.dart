@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 
 import 'api.dart';
-import 'pecas_ouro.dart' show barlow, escalaArte;
+import 'pecas_ouro.dart' show BotaoOuro, barlow, cinzaLetra, escalaArte, janelaOuro, ouroLetra;
 import 'efeitos_home.dart' show Efeitos;
 import 'moedas_voando.dart';
 import 'navegacao.dart' show saldoMudou;
@@ -218,12 +218,66 @@ List<_Espaco> espacosCofres(Map? d, {DateTime? agora}) {
   return out;
 }
 
-/// A fileira de cofres da tela inicial. Relê sozinha quando o saldo muda (fim de partida, lição, loja).
+/// Lê os cofres (e relê quando o saldo muda) e conta quantos estão prontos para abrir: o quadro COFRES da tela inicial.
+class ContaCofres extends StatefulWidget {
+  const ContaCofres({super.key, required this.api, required this.builder});
+  final Api api;
+  final Widget Function(BuildContext, int prontos) builder;
+
+  @override
+  State<ContaCofres> createState() => _ContaCofresState();
+}
+
+class _ContaCofresState extends State<ContaCofres> {
+  Map<String, dynamic>? _d;
+
+  @override
+  void initState() {
+    super.initState();
+    _ler();
+    saldoMudou.addListener(_ler);
+  }
+
+  @override
+  void dispose() {
+    saldoMudou.removeListener(_ler);
+    super.dispose();
+  }
+
+  Future<void> _ler() async {
+    try {
+      final r = await widget.api.get('/loja');
+      if (mounted) setState(() => _d = r);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, espacosCofres(_d).where((e) => e.pronto).length);
+}
+
+/// A janela dos cofres guardados (aberta pelo quadro COFRES da tela inicial).
+Future<void> abrirMeusCofres(BuildContext context, Api api) async {
+  final aviso = ValueNotifier('Toque em um cofre para abrir. Vença batalhas para ganhar mais.');
+  await janelaOuro<void>(context, (c, u) => [
+      Text('MEUS COFRES', style: barlow(72 * u, forte: true, cor: ouroLetra)),
+      SizedBox(height: 10 * u),
+      ValueListenableBuilder(valueListenable: aviso, builder: (_, t, __) => Text(t, textAlign: TextAlign.center, style: barlow(42 * u, cor: cinzaLetra))),
+      SizedBox(height: 40 * u),
+      SizedBox(width: 1062 * u, height: 342 * u, child: FilaCofres(api: api, u: u, aoAvisar: (t) => aviso.value = t)),
+      SizedBox(height: 44 * u),
+      BotaoOuro('FECHAR', u: u, larg: 520, alt: 124, tam: 50, azul: true, aoTocar: () => Navigator.of(c).pop()),
+    ]);
+}
+
+/// A fileira de cofres, dentro da janela MEUS COFRES. Relê sozinha quando o saldo muda (fim de partida, lição, loja).
 class FilaCofres extends StatefulWidget {
-  const FilaCofres({super.key, required this.api, required this.u});
+  const FilaCofres({super.key, required this.api, required this.u, required this.aoAvisar});
+
+  /// Por que o cofre tocado não abre (vazio ou ainda renovando).
+  final void Function(String) aoAvisar;
   final Api api;
 
-  /// Tamanho na tela de 1 ponto da arte da tela inicial (a bandeja mede 1062 x 342).
+  /// Tamanho na tela de 1 ponto da arte de 1449 (a bandeja mede 1062 x 342).
   final double u;
 
   @override
@@ -270,8 +324,7 @@ class _FilaCofresState extends State<FilaCofres> with SingleTickerProviderStateM
     if (_abrindo) return;
     if (!e.pronto) {
       Som.tocar('toque');
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(e.raridade == null ? 'Vença batalhas para ganhar cofres (até 4 guardados).' : 'O cofre diário renova em ${e.texto}.')));
+      widget.aoAvisar(e.raridade == null ? 'Vença batalhas para ganhar cofres (até 4 guardados).' : 'O cofre diário renova em ${e.texto}.');
       return;
     }
     _abrindo = true;
