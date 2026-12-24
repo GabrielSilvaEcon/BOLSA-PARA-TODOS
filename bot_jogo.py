@@ -9,7 +9,45 @@ from __future__ import annotations
 import random
 
 import bots as BOTS
+import setups_vivo as SV
 import trader_battle as TB
+
+# Os 3 setups que o bot leva para a partida: um de cada grupo, entre os que mais ativam (medido nos cenários de demonstração)
+SETUPS = (("engolfo_alta", "engolfo_baixa", "martelo", "estrela_cadente", "nuvem_negra", "penetracao", "enforcado"),
+          ("ind_mm_cruzamento", "ind_macd", "ind_obv", "ind_tendencia", "ind_ifr", "ind_adx", "ind_ichimoku"),
+          ("larry_williams", "turtle_trading"))
+NIVEL_SETUP = {"normal": (1, 2), "dificil": (2, 3), "mestre": (3, 5)}      # nível dos setups do bot (o bônus é o mesmo de uma pessoa: 1% por nível)
+PENSA_S = (3.0, 9.0)                                                       # quanto o bot "pensa" depois da animação, como uma pessoa
+ACEITA = 0.8                                                               # das ativações, quantas viram operação
+
+
+def setups_do_bot(nivel_id: str, semente: int) -> dict:
+    """{setup: nível} do bot nesta partida (sempre os mesmos para a mesma semente)."""
+    rnd = random.Random(int(semente) * 31 + 5)
+    return {rnd.choice(g): rnd.randint(*NIVEL_SETUP[nivel_id]) for g in SETUPS}
+
+
+def decidir_setup(p: dict, cen: dict, agora: float) -> bool:
+    """Se o setup em curso é de um bot, ele entra ou recusa depois de pensar alguns segundos, pela mesma porta das pessoas (setups_vivo.decidir)."""
+    ev = (p.get("setups") or {}).get("evento")
+    if not ev:
+        return False
+    sinal = next((x for x in p["setups"]["sinais"] if x["id"] == ev["sinal"]), None)
+    jog = (sinal or {}).get("jogador")
+    b = (p.get("bots") or {}).get(jog)
+    if not b:
+        return False
+    rnd = random.Random(f"{p['id']}|{ev['sinal']}")
+    if agora < ev["prazo"] - SV.JANELA_S + rnd.uniform(*PENSA_S):
+        return False
+    q = None
+    if rnd.random() < ACEITA:
+        q = _tamanho(p, jog, float(sinal["preco"]), BOTS.NIVEL[b["nivel"]])
+    try:
+        SV.decidir(p, cen, jog, q is not None, q, agora)
+    except TB.ErroTrader:
+        SV.decidir(p, cen, jog, False, None, agora)                        # a ordem não coube: recusa em vez de segurar a partida
+    return True
 
 
 def _atr_passos(passos: list[dict], e: int, n: int = 20) -> float:
@@ -62,6 +100,8 @@ def _tamanho(p: dict, jog: str, preco: float, nivel: dict) -> int:
 
 def agir(p: dict, cen: dict, agora: float) -> bool:
     """Executa o que o plano de cada bot manda neste instante (chamar a cada consulta). Idempotente: cada ordem tem `aid` próprio. True se algo mudou."""
+    if decidir_setup(p, cen, agora):
+        return True
     if (p.get("cfg") or {}).get("vivo"):                                  # ao vivo não há futuro para planejar: o bot decide com o que já apareceu
         import bot_vivo
         return bot_vivo.agir(p, cen, agora)
@@ -79,6 +119,9 @@ def agir(p: dict, cen: dict, agora: float) -> bool:
                     continue
                 if n >= t["fecha"]:
                     t["estado"], mudou = "pulada", True               # a consulta chegou tarde demais: essa operação já passou
+                    continue
+                if _posicao(p, cen, jog, n):
+                    t["estado"], mudou = "pulada", True               # já está na operação que um setup abriu: não mexe nela
                     continue
                 preco = cen["candles"][ini + n - 1]["c"]
                 sinal = 1 if t["dir"] == "alta" else -1

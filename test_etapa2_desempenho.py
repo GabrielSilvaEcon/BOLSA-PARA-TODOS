@@ -202,7 +202,7 @@ def test_com_novidades_so_a_cauda_dos_candles_e_o_resultado_e_igual_ao_estado_co
     aplicar_cliente(est, ana.get(f"/trade/salas/{pid}").json())
     viu_delta = viu_minima = False
     bytes_inc = bytes_cheio = 0
-    for _ in range(60):
+    for _ in range(130):                                             # o bot também ativa setups: as pausas alongam a partida
         t["agora"] += 1.0
         inc = ana.get(f"/trade/salas/{pid}", params=consulta(est))
         cheio = ana.get(f"/trade/salas/{pid}")                           # o mesmo instante, sem otimização (a verdade)
