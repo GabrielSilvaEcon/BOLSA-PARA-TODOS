@@ -12,7 +12,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: app-repro-${{ github.ref }}   # nome trocado em 14/12: a fila antiga travou com um pedido fantasma
+  group: app-apk2-${{ github.ref }}   # nome trocado em 14/12: a fila antiga travou com um pedido fantasma
   cancel-in-progress: true
 jobs:
   apk:
@@ -24,10 +24,51 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - run: curl -sL -o velho.apk https://github.com/GabrielSilvaEcon/BOLSA-PARA-TODOS/releases/download/apk-teste/tickerhunters.apk
-      - timeout-minutes: 12
-        run: bash .github/abre_apk.sh velho.apk
-      - if: always()
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Projeto Android e dependências
+        working-directory: app
+        run: |
+          flutter create --project-name tickerhunters --org com.tickerhunters --platforms android . --no-overwrite || true
+          rm -f test/widget_test.dart                # só o exemplo gerado pelo flutter create; os testes do app ficam
+          M=android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.INTERNET' $M || sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' $M
+          sed -i 's#android:label="[^"]*"#android:label="TickerHunters"#' $M
+          # volta do login com o Google: o Android abre o app por este endereço (esquema + host de app/lib/config.dart: linkGoogleApp)
+          grep -q 'login-callback' $M || sed -i 's#</activity>#<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="io.supabase.tickerhunters" android:host="login-callback"/></intent-filter>\n        </activity>#' $M
+          # AdMob (vídeo premiado): sem este código no manifesto o app fecha ao abrir. Enquanto não há conta, é o código de exemplo do Google
+          grep -q 'gms.ads.APPLICATION_ID' $M || sed -i "s#</application>#    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$(tr -d '[:space:]' < admob_app_id.txt)\"/>\n    </application>#" $M
+          grep -q 'android:value="ca-app-pub-' $M
+          cp proguard-rules.pro android/app/        # o que o compilador não pode tirar do app
+          flutter pub get
+          dart run flutter_launcher_icons            # ícone do TickerHunters (app/icone/icone.png)
+          dart run flutter_native_splash:create      # cor de fundo ao abrir (sem clarão branco antes da tela de abertura)
+          flutter analyze --no-fatal-infos
+          flutter test
+      - name: Chave fixa do APK de teste
+        # Sempre a MESMA chave (app/assinatura/teste.keystore, chave de teste no padrão "debug" do Android, sem valor secreto):
+        # assim o celular aceita instalar a versão nova por cima da antiga. A versão da Play Store terá outra chave, guardada em segredo.
+        run: mkdir -p ~/.android && cp app/assinatura/teste.keystore ~/.android/debug.keystore
+      - name: Compilar APK
+        working-directory: app
+        env:
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          flutter build apk --release --split-per-abi --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY --dart-define=VERSAO_APP=${{ github.run_number }}
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk ../tickerhunters.apk
+          ls -la ../tickerhunters.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tickerhunters-apk
+          path: tickerhunters.apk
+      - name: Abrir o app num Android de teste
+        # Um APK que fecha ao abrir nunca é publicado
+        timeout-minutes: 12
+        run: bash .github/abre_apk.sh app/build/app/outputs/flutter-apk/app-x86_64-release.apk
+      - name: Foto da abertura
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: abertura
@@ -35,5 +76,13 @@ jobs:
             abertura.png
             falhas.txt
             registro.txt
-            emulador.txt
           if-no-files-found: ignore
+      - name: Publicar o link de teste
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk-teste --yes --cleanup-tag || true
+          echo '{"versao": ${{ github.run_number }}}' > versao.json        # o app compara com o número dele e avisa "Nova versão disponível"
+          gh release create apk-teste tickerhunters.apk versao.json --prerelease --title "App de teste (Android)" \
+            --notes "APK de teste do TickerHunters, gerado automaticamente a partir do branch main ($(git rev-parse --short HEAD)). Só para teste: não é a versão da Play Store."
