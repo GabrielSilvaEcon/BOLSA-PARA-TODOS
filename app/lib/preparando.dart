@@ -11,6 +11,8 @@ import 'personagem/aro_vip.dart' show ArteVip, temVip;
 import 'portal.dart' show confrontoAtual, dicasCarregando;
 import 'vs.dart' show SimboloVs;
 
+const cenarioPreparando = AssetImage('assets/preparando/cenario.webp');
+
 /// Preparando a partida: na arena, os holofotes montam o gráfico no telão enquanto o servidor sorteia o ativo. Medidas em pontos da tela
 /// aprovada (1189 x 2576). Se passar de 6 s, explica que o servidor está acordando (o grátis dorme quando ninguém usa).
 class PreparandoCena extends StatefulWidget {
@@ -54,7 +56,7 @@ class _PreparandoCenaState extends State<PreparandoCena> with SingleTickerProvid
     final demora = t > 6, pct = _pct(t), entra = Curves.easeOutCubic.transform((s / .45).clamp(0.0, 1.0)), dica = (_primeira + t ~/ 4) % dicasCarregando.length;
     return CenaArte(
       foco: 1600,
-      fundo: const Image(image: AssetImage('assets/batalha/fbat_arena.webp'), fit: BoxFit.cover, gaplessPlayback: true),
+      fundo: const Image(image: cenarioPreparando, fit: BoxFit.fill, gaplessPlayback: true),
       filhos: (u) => [
         Positioned.fill(child: CustomPaint(painter: _Luzes(s, u))),
         if (_topo != null)
@@ -248,7 +250,7 @@ class _Telao extends CustomPainter {
   void paint(Canvas c, Size z) {
     final r = Offset.zero & z, fora = _forma(0), dentro = _forma(24);
     const lados = LinearGradient(colors: [Color(0xFF3FC3FF), Color(0xFF4F8CFF), Color(0xFFFF5A6E), Color(0xFFFF4450)], stops: [0, .42, .58, 1]);
-    c.drawPath(dentro, Paint()..color = const Color(0xA60A1230));
+    c.drawPath(dentro, Paint()..color = const Color(0x6B0A1230));
     c.drawPath(dentro, Paint()..shader = const LinearGradient(colors: [Color(0x4D2A9BFF), Color(0x14203060), Color(0x14402040), Color(0x4DFF3344)], stops: [0, .4, .6, 1]).createShader(r));
     c.save();
     c.clipPath(dentro);
