@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
+import 'janela_ouro.dart';
 import 'pecas_ouro.dart' show FecharOuro;
 import 'perfil.dart' show imagemAvatar;
 import 'perfil_pecas.dart' show TextoOuro, rubik;
@@ -25,7 +26,12 @@ Future<String?> abrirOpcoesJogador(BuildContext context, Map jogador, List<Opcao
       pageBuilder: (_, a, __) => BackdropFilter(filter: ImageFilter.blur(sigmaX: 1.8, sigmaY: 1.8), child: _Opcoes(jogador, opcoes, pergunta)),
     );
 
-const _ouro = [Color(0xFFE6CB7F), Color(0xFFA57F42)], _vermelho = [Color(0xFFF7685F), Color(0xFFC93238)];
+/// Por que a mensagem está sendo denunciada: 'golpe', 'nome' (ofensa) ou 'outro'; nulo = desistiu.
+Future<String?> motivoDaDenuncia(BuildContext context, Map autor) => abrirOpcoesJogador(context, autor, pergunta: 'POR QUE DENUNCIAR?', const [
+      (id: 'nome', sinal: SinalOpcao.balao, titulo: 'Ofensa', texto: '', perigo: false),
+      (id: 'golpe', sinal: SinalOpcao.risco, titulo: 'Golpe, spam ou divulgação', texto: '', perigo: false),
+      (id: 'outro', sinal: SinalOpcao.outro, titulo: 'Outro motivo', texto: '', perigo: false),
+    ]);
 
 class _Opcoes extends StatelessWidget {
   const _Opcoes(this.jogador, this.opcoes, this.pergunta);
@@ -40,13 +46,6 @@ class _Opcoes extends StatelessWidget {
     final alt = motivos ? 118.0 : 176.0, vao = motivos ? 20.0 : 30.0, comeco = motivos ? 456.0 : 418.0, corpo = comeco + (alt + vao) * opcoes.length - vao + 206;
     const rosto = 287.0, sobe = 140.0;
     final e = math.min(math.min(tela.width, 560) / 923, (tela.height - sobra.vertical - 24) / (corpo + sobe));
-    Widget canto(bool direita, bool baixo) => Positioned(
-          left: direita ? null : 9 * e,
-          right: direita ? 9 * e : null,
-          top: baixo ? null : 8 * e,
-          bottom: baixo ? 8 * e : null,
-          child: Transform.flip(flipX: direita, flipY: !baixo, child: Image.asset('assets/amigos/canto_janela.webp', width: 61 * e, filterQuality: FilterQuality.medium)),
-        );
     return SafeArea(
       child: Center(
         child: Material(
@@ -61,21 +60,7 @@ class _Opcoes extends StatelessWidget {
                   top: sobe * e,
                   width: 823 * e,
                   height: corpo * e,
-                  child: Container(
-                    padding: EdgeInsets.all(5 * e),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(30 * e),
-                      gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: _ouro),
-                      boxShadow: [BoxShadow(color: const Color(0xB3040A16), blurRadius: 40 * e, spreadRadius: 6 * e)],
-                    ),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(25 * e), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF183251), Color(0xFF14243F), Color(0xFF0C172F)])),
-                      child: Stack(children: [
-                        Positioned.fill(child: CustomPaint(painter: _FioDentro(e))),
-                        for (final d in const [false, true]) for (final b in const [false, true]) canto(d, b),
-                      ]),
-                    ),
-                  ),
+                  child: MolduraJanela(e: e),
                 ),
                 Positioned(
                   left: 110 * e,
@@ -84,14 +69,14 @@ class _Opcoes extends StatelessWidget {
                   child: Column(children: [
                     SizedBox(height: 70 * e, child: FittedBox(fit: BoxFit.scaleDown, child: Text('${jogador['nome']}', maxLines: 1, style: rubik(60 * e, p: FontWeight.w700, sombra: [Shadow(color: const Color(0xB3C79A4B), blurRadius: 3 * e, offset: Offset(0, 1.5 * e)), Shadow(color: const Color(0x99040A16), blurRadius: 6 * e, offset: Offset(0, 4 * e))])))),
                     SizedBox(height: 8 * e),
-                    SizedBox(height: 44 * e, child: FittedBox(fit: BoxFit.scaleDown, child: Text('@${jogador['usuario']}', maxLines: 1, style: rubik(37 * e, cor: const Color(0xFF5B9FE0))))),
+                    SizedBox(height: 44 * e, child: FittedBox(fit: BoxFit.scaleDown, child: Text('${jogador['linha'] ?? '@${jogador['usuario']}'}', maxLines: 1, style: rubik(37 * e, cor: const Color(0xFF5B9FE0))))),
                     SizedBox(height: 49 * e),
                     Container(height: 3 * e, decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0x00D9B868), Color(0xFFD9B868), Color(0x00D9B868)]))),
                     if (motivos) SizedBox(height: 98 * e, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: TextoOuro(pergunta!, tam: 40 * e)))),
                   ]),
                 ),
                 for (final (i, o) in opcoes.indexed) Positioned(left: 102 * e, top: (sobe + comeco + i * (alt + vao)) * e, width: 719 * e, height: alt * e, child: _Botao(o, e, alt)),
-                Positioned(left: 340 * e, bottom: 55 * e, width: 243 * e, height: 95 * e, child: _Voltar(e)),
+                Positioned(left: 340 * e, bottom: 55 * e, width: 243 * e, height: 95 * e, child: BotaoJanela('Voltar', key: const Key('op_voltar'), e: e, tam: 37.5, aoTocar: () => Navigator.of(context).pop())),
                 Positioned(left: (461.5 - rosto / 2) * e, top: 0, width: rosto * e, height: rosto * e, child: _Rosto(jogador['avatar_img'], e)),
                 Positioned(left: 816 * e, top: (sobe - 36) * e, child: FecharOuro(key: const Key('op_fechar'), u: e, tam: 88)),
               ]),
@@ -129,13 +114,6 @@ class _Rosto extends StatelessWidget {
       );
 }
 
-/// Placa de borda dupla (dourada ou vermelha), a mesma dos botões e do Voltar.
-BoxDecoration _fora(List<Color> borda, double r, double e, {bool brilha = false}) => BoxDecoration(
-      borderRadius: BorderRadius.circular(r * e),
-      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: borda),
-      boxShadow: [if (brilha) BoxShadow(color: const Color(0x73F0484A), blurRadius: 20 * e) else BoxShadow(color: const Color(0x66040A16), blurRadius: 10 * e, offset: Offset(0, 5 * e))],
-    );
-
 class _Botao extends StatelessWidget {
   const _Botao(this.o, this.e, this.alt);
   final OpcaoJogador o;
@@ -143,7 +121,7 @@ class _Botao extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final borda = o.perigo ? _vermelho : _ouro, roda = alt > 150 ? 109.0 : 84.0;
+    final borda = o.perigo ? vermelhoJanela : ouroJanela, roda = alt > 150 ? 109.0 : 84.0;
     return Semantics(
       button: true,
       label: o.titulo,
@@ -153,7 +131,7 @@ class _Botao extends StatelessWidget {
         onTap: () => Navigator.of(context).pop(o.id),
         child: Container(
           padding: EdgeInsets.all(4.5 * e),
-          decoration: _fora(borda, 26, e, brilha: o.perigo),
+          decoration: bordaJanela(borda, 26, e, brilha: o.perigo),
           child: Container(
             padding: EdgeInsets.all(6.5 * e),
             decoration: BoxDecoration(
@@ -195,55 +173,6 @@ class _Botao extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Voltar extends StatelessWidget {
-  const _Voltar(this.e);
-  final double e;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        child: GestureDetector(
-          key: const Key('op_voltar'),
-          behavior: HitTestBehavior.opaque,
-          onTap: () => Navigator.of(context).pop(),
-          child: Container(
-            padding: EdgeInsets.all(4 * e),
-            decoration: _fora(_ouro, 22, e),
-            child: Container(
-              padding: EdgeInsets.all(4.5 * e),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(18 * e), color: const Color(0xFF13294A)),
-              child: Container(
-                alignment: Alignment.center,
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(14 * e), border: Border.all(color: const Color(0xFF31598A), width: 2.5 * e), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1B4269), Color(0xFF12274A)])),
-                child: FittedBox(fit: BoxFit.scaleDown, child: Text('Voltar', style: rubik(37.5 * e, p: FontWeight.w600))),
-              ),
-            ),
-          ),
-        ),
-      );
-}
-
-/// O fio fino por dentro da moldura, que para antes dos cantos trabalhados.
-class _FioDentro extends CustomPainter {
-  const _FioDentro(this.e);
-  final double e;
-
-  @override
-  void paint(Canvas c, Size z) {
-    final p = Paint()
-      ..color = const Color(0x8CB29256)
-      ..strokeWidth = 2.5 * e;
-    final m = 11.5 * e, x = 70 * e;
-    c.drawLine(Offset(x, m), Offset(z.width - x, m), p);
-    c.drawLine(Offset(x, z.height - m), Offset(z.width - x, z.height - m), p);
-    c.drawLine(Offset(m, x + 6 * e), Offset(m, z.height - x - 6 * e), p);
-    c.drawLine(Offset(z.width - m, x + 6 * e), Offset(z.width - m, z.height - x - 6 * e), p);
-  }
-
-  @override
-  bool shouldRepaint(_FioDentro o) => o.e != e;
 }
 
 class _Sinal extends CustomPainter {

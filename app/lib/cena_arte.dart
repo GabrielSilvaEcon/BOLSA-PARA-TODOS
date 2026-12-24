@@ -45,16 +45,22 @@ const letraOuro = [Color(0xFFFFE9A8), Color(0xFFE9BC5C), Color(0xFFB9822F)], let
 
 /// Letras em relevo: degradê por dentro (recomeça a cada linha) e contorno escuro por fora.
 class LetraRelevo extends StatelessWidget {
-  const LetraRelevo(this.t, {super.key, required this.tam, required this.u, this.cores = letraOuro, this.altura = 1.1, this.brilho, this.contorno = const Color(0xFF2A1B10)});
+  const LetraRelevo(this.t, {super.key, required this.tam, required this.u, this.cores = letraOuro, this.altura = 1.1, this.brilho, this.contorno = const Color(0xFF2A1B10), this.grossura = .10, this.letra});
   final String t;
   final double tam, u, altura;
   final List<Color> cores;
   final Color? brilho;
   final Color contorno;
 
+  /// A espessura do contorno, em partes do tamanho da letra.
+  final double grossura;
+
+  /// A letra, quando não é a Barlow.
+  final TextStyle? letra;
+
   @override
   Widget build(BuildContext context) {
-    final e = barlow(tam * u, forte: true).copyWith(height: altura), linhas = '\n'.allMatches(t).length + 1;
+    final e = (letra ?? barlow(tam * u, forte: true)).copyWith(height: altura), linhas = '\n'.allMatches(t).length + 1;
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Stack(children: [
@@ -68,7 +74,7 @@ class LetraRelevo extends StatelessWidget {
                 foreground: Paint()
                   ..style = PaintingStyle.stroke
                   ..strokeJoin = StrokeJoin.round
-                  ..strokeWidth = tam * .10 * u
+                  ..strokeWidth = tam * grossura * u
                   ..color = contorno,
                 shadows: [if (brilho != null) Shadow(color: brilho!, blurRadius: tam * .3 * u), Shadow(color: const Color(0xCC000000), offset: Offset(0, tam * .05 * u), blurRadius: tam * .08 * u)],
               ),

@@ -158,7 +158,7 @@ class _ClaInicioState extends State<ClaInicio> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFB08B4E), width: 1.5)),
       padding: EdgeInsets.zero,
       onSelected: (v) => switch (v) {
-        'cargos' => showDialog<void>(context: context, builder: (_) => const CargosCla()),
+        'cargos' => mostrarCargos(context),
         'recrutar' => _abrir(ClaRecrutar(api: _c, cla: cla)),
         'moderacao' => _abrir(ClaModeracao(api: _c, clanId: id)),
         'editar' => _abrir(ClaEditar(api: _c, clanId: id)),

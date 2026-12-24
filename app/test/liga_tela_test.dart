@@ -168,12 +168,13 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 500));
     expect(find.text('+32'), findsOneWidget);
-    expect(find.text('2 vitórias · 1 derrota · saldo +42 troféus'), findsOneWidget);
+    expect(find.byKey(const Key('up_trofeus')), findsOneWidget);
+    expect([for (final x in ['Vitórias', 'Derrota', '+42', '+30', '-20', 'Última']) find.text(x).evaluate().length], everyElement(1));
     await _mostra(t, _t(0, ultimos: const []));
     await t.tap(find.byKey(const Key('liga_nome')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 500));
-    expect(find.textContaining('Nenhuma ainda'), findsOneWidget);
+    expect(find.textContaining('primeira partida online'), findsOneWidget);
   });
 
   testWidgets('servidor antigo (sem o caminho): abre sem quebrar', (t) async {

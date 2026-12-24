@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../perfil_jogador.dart' show FotoPerfil;
+import '../confirmacao.dart';
 import '../perfil_pecas.dart' show TextoOuro, rubik;
 import 'cla_api.dart';
 import 'cla_arte.dart';
@@ -102,12 +103,12 @@ class _ClaMembrosState extends State<ClaMembros> {
   Future<void> _acao(String v, Map<String, dynamic> m) async {
     final email = m['email'] as String, nome = m['nome'] as String;
     if (v == 'expulsar') {
-      final ok = await perguntarCla(context, titulo: 'Expulsar $nome?', sim: 'EXPULSAR', cor: CorBotao.vermelho, corpo: Text('$nome sai do clã na hora e só volta com um convite ou se você aceitar um novo pedido.', textAlign: TextAlign.center, style: rubik(15, cor: const Color(0xFFD3DEE6))));
+      final ok = await perguntar(context, sinal: SinalConfirma.expulsar, titulo: 'Expulsar $nome?', sim: 'EXPULSAR', texto: '$nome sai do clã na hora e só volta com um convite ou se você aceitar um novo pedido.');
       if (ok && mounted) await _fazer(() => widget.api.expulsar(_id, email), '$nome foi expulso do clã.');
       return;
     }
     if (v == 'lideranca') {
-      final ok = await perguntarCla(context, titulo: 'Passar a liderança?', sim: 'PASSAR', cor: CorBotao.vermelho, corpo: Text('$nome vira líder do clã e você deixa de ser. Só $nome poderá devolver.', textAlign: TextAlign.center, style: rubik(15, cor: const Color(0xFFD3DEE6))));
+      final ok = await perguntar(context, sinal: SinalConfirma.coroa, titulo: 'Passar a liderança?', sim: 'PASSAR', texto: '$nome vira líder do clã e você deixa de ser. Só $nome poderá devolver.');
       if (ok && mounted) await _fazer(() => widget.api.lideranca(_id, email), '$nome agora é líder do clã.');
       return;
     }
@@ -120,7 +121,7 @@ class _ClaMembrosState extends State<ClaMembros> {
       aviso(context, 'Antes de sair, passe a liderança para outro membro: toque nos três pontinhos ao lado do nome.', erro: true);
       return;
     }
-    final ok = await perguntarCla(context, titulo: 'Sair do clã?', sim: 'SAIR', nao: 'FICAR', cor: CorBotao.vermelho, corpo: Text(lider ? 'Só você está no clã: ao sair, ele será encerrado.' : 'Você pode entrar em outro clã depois.', textAlign: TextAlign.center, style: rubik(15, cor: const Color(0xFFD3DEE6))));
+    final ok = await perguntar(context, sinal: SinalConfirma.porta, titulo: 'Sair do clã?', sim: 'SAIR', nao: 'FICAR', texto: lider ? 'Só você está no clã: ao sair, ele será encerrado.' : 'Você pode entrar em outro clã quando quiser.');
     if (!ok || !mounted) return;
     setState(() => _saindo = true);
     await _fazer(() => widget.api.sair(_id), 'Você saiu do clã.');
@@ -166,7 +167,7 @@ class _ClaMembrosState extends State<ClaMembros> {
           Expanded(
             child: podeConvidar(_cargo)
                 ? BotaoGuerra('CONVIDAR', key: const Key('mb_convidar'), alt: 112 * u, tam: 42 * u, cor: CorBotao.azul, arte: 'ic_convite', aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ClaRecrutar(api: widget.api, cla: widget.cla))))
-                : BotaoGuerra('CARGOS', key: const Key('mb_cargos'), alt: 112 * u, tam: 42 * u, cor: CorBotao.azul, icone: Icons.military_tech_rounded, aoTocar: () => showDialog<void>(context: context, builder: (_) => const CargosCla())),
+                : BotaoGuerra('CARGOS', key: const Key('mb_cargos'), alt: 112 * u, tam: 42 * u, cor: CorBotao.azul, icone: Icons.military_tech_rounded, aoTocar: () => mostrarCargos(context)),
           ),
           SizedBox(width: 38 * u),
           Expanded(child: BotaoGuerra('SAIR DO CLÃ', key: const Key('mb_sair'), alt: 112 * u, tam: 42 * u, cor: CorBotao.vermelho, arte: 'ic_sair', ocupado: _saindo, aoTocar: _saindo ? null : _sair)),
@@ -302,25 +303,18 @@ class _ClaMembrosState extends State<ClaMembros> {
 }
 
 /// Os cargos do clã e o que cada um pode fazer.
-class CargosCla extends StatelessWidget {
-  const CargosCla({super.key});
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-        backgroundColor: const Color(0xFF17324A),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFFB08B4E), width: 1.6)),
-        title: Text('Cargos do clã', textAlign: TextAlign.center, style: rubik(20, p: FontWeight.w600, cor: claOuroLetra)),
-        content: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            for (final c in cargosNome.keys) ...[
-              _Cargo(c, u: .44),
-              Padding(padding: const EdgeInsets.only(top: 6, bottom: 16), child: Text(cargosFaz[c]!, style: rubik(14.5, cor: const Color(0xFFD3DEE6)))),
-            ],
-            Text('Só o líder dá os cargos. Se ele ficar 30 dias sem abrir o clã, assume o membro ativo de maior cargo.', style: rubik(13, cor: claApagado)),
-          ]),
-        ),
-        actions: [BotaoGuerra('ENTENDI', alt: 44, cor: CorBotao.ouro, tam: 15, aoTocar: () => Navigator.pop(context))],
-      );
-}
+Future<void> mostrarCargos(BuildContext context) => mostrarRecado(
+      context,
+      titulo: 'Cargos do clã',
+      sinal: SinalConfirma.coroa,
+      corpo: (e) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        for (final c in cargosNome.keys) ...[
+          _Cargo(c, u: e * 1.05),
+          Padding(padding: EdgeInsets.only(top: 12 * e, bottom: 32 * e), child: Text(cargosFaz[c]!, style: letraConfirma(e, 36))),
+        ],
+        Text('Só o líder dá os cargos. Se ele ficar 30 dias sem abrir o clã, assume o membro ativo de maior cargo.', style: letraConfirma(e, 32).copyWith(color: claApagado)),
+      ]),
+    );
 
 /// A etiqueta do cargo: dourada com coroa, azul ou verde-água; "Membro" é só texto.
 class _Cargo extends StatelessWidget {

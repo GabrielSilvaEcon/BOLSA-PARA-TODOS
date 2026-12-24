@@ -223,25 +223,6 @@ class RecadoCla extends StatelessWidget {
       );
 }
 
-/// Pergunta em janela, no estilo do clã. Devolve true quando a pessoa confirma. Sem [nao] é só um recado para ler.
-Future<bool> perguntarCla(BuildContext context, {required String titulo, required Widget corpo, required String sim, String? nao = 'CANCELAR', CorBotao cor = CorBotao.verde}) async =>
-    await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        backgroundColor: const Color(0xFF17324A),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFFB08B4E), width: 1.6)),
-        title: Text(titulo, textAlign: TextAlign.center, style: rubik(20, p: FontWeight.w600, cor: claOuroLetra)),
-        content: SingleChildScrollView(child: corpo),
-        actions: [
-          Row(children: [
-            if (nao != null) ...[Expanded(child: BotaoGuerra(nao, alt: 44, cor: CorBotao.azul, tam: 15, aoTocar: () => Navigator.pop(c, false))), const SizedBox(width: 12)],
-            Expanded(child: BotaoGuerra(sim, alt: 44, cor: cor, tam: 15, aoTocar: () => Navigator.pop(c, true))),
-          ]),
-        ],
-      ),
-    ) ??
-    false;
-
 /// Quantos faltam ver: a bolinha vermelha.
 class SeloCla extends StatelessWidget {
   const SeloCla(this.n, {super.key, required this.u, this.tam = 54});
@@ -411,20 +392,6 @@ class BarraEscreverCla extends StatelessWidget {
     ]);
   }
 }
-
-/// Por que a mensagem está sendo denunciada: 'golpe', 'nome' (ofensa) ou 'outro'; nulo = desistiu.
-Future<String?> motivoDaDenuncia(BuildContext context) => showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: const Color(0xFF17324A),
-      builder: (c) => SafeArea(
-        child: SingleChildScrollView(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Padding(padding: const EdgeInsets.fromLTRB(16, 18, 16, 6), child: Text('POR QUE DENUNCIAR?', style: rubik(17, p: FontWeight.w600, cor: claOuroLetra))),
-            for (final (k, t) in const [('nome', 'Ofensa'), ('golpe', 'Golpe, spam ou divulgação'), ('outro', 'Outro motivo')]) ListTile(key: Key('motivo_$k'), title: Text(t, style: rubik(16)), onTap: () => Navigator.pop(c, k)),
-          ]),
-        ),
-      ),
-    );
 
 /// A luz que corre na borda dourada: mais clara no meio de cada lado.
 class BrilhoBorda extends CustomPainter {
