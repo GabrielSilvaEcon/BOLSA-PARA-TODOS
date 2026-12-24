@@ -79,3 +79,13 @@ def test_api_cofre_vitoria_abre_e_libera_espaco(cli):
     r = cli.post("/loja/bau/0").json()
     assert r["raridade"] == "raro"
     assert cli.get("/loja").json()["baus"] == []
+
+
+def test_50_niveis_com_o_melhor_no_fim():
+    assert P.NIVEIS == 50
+    for t in "gp":
+        assert P.premio(P.NIVEIS, t) == {"tipo": "avatar", "raridade": "lendario"}
+        assert sum(P.premio(n, t) == {"tipo": "avatar", "raridade": "lendario"} for n in range(1, P.NIVEIS + 1)) == 1
+    assert sum(P.premio(n, "p").get("valor", 0) for n in range(1, 51) if P.premio(n, "p")["tipo"] == "tc") == 150
+    itens = [P.premio(n, "p")["id"] for n in range(1, 51) if P.premio(n, "p")["tipo"] == "item"]
+    assert len(itens) == len(set(itens)) == 8

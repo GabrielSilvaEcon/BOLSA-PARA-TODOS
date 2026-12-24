@@ -8,14 +8,17 @@ Documento por conta: {"temp": "2026-12", "pts": 0, "premium": False, "resg": ["g
 """
 from __future__ import annotations
 
-NIVEIS = 20
+NIVEIS = 50
 PONTOS_NIVEL = 30
 PONTOS = {"vitoria": 10, "empate": 6, "derrota": 4}
 PRECO_PREMIUM_TC = 600
 IDS_MAX = 300
 
-# itens cosméticos da trilha premium, na ordem dos níveis pares (2, 4, ...); níveis 18 e 20: item de avatar épico/lendário
-_ITENS_PREMIUM = ["velas_retro", "fbat_cidade", "velas_gelo", "fbat_espaco", "velas_neon", "fbat_wallstreet", "velas_ouro", "fbat_vulcao"]
+# níveis especiais; nos outros a grátis alterna setups e T$, e a premium dá setups
+_AVATAR_G = {10: "raro", 20: "raro", 30: "epico", 40: "epico", 50: "lendario"}
+_AVATAR_P = {25: "epico", 40: "epico", 45: "epico", 50: "lendario"}
+_TC_P = {10: 50, 20: 50, 30: 50}
+_ITENS_P = {4: "velas_retro", 8: "fbat_cidade", 12: "velas_gelo", 16: "fbat_espaco", 24: "velas_neon", 28: "fbat_wallstreet", 32: "velas_ouro", 36: "fbat_vulcao"}
 
 
 def vazio(temp: str) -> dict:
@@ -40,15 +43,15 @@ def premio(n: int, trilha: str) -> dict:
     Premium = mais rápido e mais estilo (fragmentos, visuais, avatares, parte do TC de volta), nunca T$.
     {"tipo": "ts", "valor"} · {"tipo": "fragmentos", "valor"} · {"tipo": "tc", "valor"} · {"tipo": "item", "id"} · {"tipo": "avatar", "raridade"}."""
     if trilha == "g":
-        if n % 5 == 0:
-            return {"tipo": "avatar", "raridade": {5: "raro", 10: "raro", 15: "epico", 20: "lendario"}[n]}
+        if n in _AVATAR_G:
+            return {"tipo": "avatar", "raridade": _AVATAR_G[n]}
         return {"tipo": "fragmentos", "valor": 5} if n % 2 else {"tipo": "ts", "valor": 200}
-    if n in (5, 10, 15):
-        return {"tipo": "tc", "valor": 50}
-    if n >= 18 and n % 2 == 0:
-        return {"tipo": "avatar", "raridade": "epico" if n == 18 else "lendario"}
-    if n % 2 == 0:
-        return {"tipo": "item", "id": _ITENS_PREMIUM[[2, 4, 6, 8, 12, 14, 16].index(n)]}
+    if n in _AVATAR_P:
+        return {"tipo": "avatar", "raridade": _AVATAR_P[n]}
+    if n in _TC_P:
+        return {"tipo": "tc", "valor": _TC_P[n]}
+    if n in _ITENS_P:
+        return {"tipo": "item", "id": _ITENS_P[n]}
     return {"tipo": "fragmentos", "valor": 10}
 
 

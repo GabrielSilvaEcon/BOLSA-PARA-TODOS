@@ -8,7 +8,7 @@ import 'navegacao.dart' show abrirAba, saldoMudou;
 import 'revelacao.dart' show Premio, revelarPremios;
 import 'som.dart';
 
-/// Passe de temporada: barra de nível e 20 níveis com prêmio grátis e premium. Os pontos vêm das partidas online.
+/// Passe de temporada: barra de nível e 50 níveis com prêmio grátis e premium. Os pontos vêm das partidas online.
 class PasseTela extends StatefulWidget {
   const PasseTela({super.key, required this.api});
   final Api api;
