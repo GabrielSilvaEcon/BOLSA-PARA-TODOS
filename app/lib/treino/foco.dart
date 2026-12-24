@@ -103,7 +103,7 @@ class _Balao extends CustomPainter {
 
 /// O que o Mentor pede agora.
 class Pedido {
-  const Pedido(this.texto, {this.titulo, this.alvos = const [], this.toca = false, this.solta = false, this.claro = false, this.botao, this.aoBotao, this.progresso, this.grande = false});
+  const Pedido(this.texto, {this.titulo, this.alvos = const [], this.toca = false, this.solta = false, this.claro = false, this.naTela = false, this.botao, this.aoBotao, this.progresso, this.grande = false});
   final String texto;
   final String? titulo, botao;
   final List<String> alvos;
@@ -116,6 +116,9 @@ class Pedido {
 
   /// Acende o elemento sem escurecer o resto.
   final bool claro;
+
+  /// A tela já traz o Mentor e a fala: aqui só entra o Sair, quando pode sair.
+  final bool naTela;
 
   /// A pessoa está com dificuldade: a seta cresce.
   final bool grande;
@@ -159,6 +162,15 @@ class _FocoMentorState extends State<FocoMentor> with SingleTickerProviderStateM
           builder: (context, _) {
             final p = widget.pedido();
             if (p == null) return const SizedBox.shrink();
+            if (p.naTela) {
+              if (widget.aoSair == null) return const SizedBox.shrink();
+              return SafeArea(
+                child: Align(
+                  alignment: Alignment.topRight,
+                  child: TextButton(key: const Key('treino_sair'), onPressed: widget.aoSair, child: Text('Sair', style: barlow(17, cor: const Color(0xFFB9CBE2)))),
+                ),
+              );
+            }
             final b = _buraco(p);
             if (p.alvos.isNotEmpty && b == null) return const SizedBox.shrink(); // o elemento ainda não apareceu: nada trava
             return Material(type: MaterialType.transparency, child: LayoutBuilder(builder: (_, z) => _monta(p, b, z.biggest)));

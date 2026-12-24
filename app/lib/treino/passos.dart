@@ -5,7 +5,7 @@ library;
 enum Treino { primeira, estrategia }
 
 class Passo {
-  const Passo(this.id, this.titulo, this.texto, {this.queda, this.alvos = const [], this.espera, this.velas = 0, this.anda = false, this.claro = false, this.dica});
+  const Passo(this.id, this.titulo, this.texto, {this.queda, this.alvos = const [], this.espera, this.velas = 0, this.anda = false, this.claro = false, this.naTela = false, this.dica});
 
   /// Identificador estável (testes).
   final String id;
@@ -29,12 +29,15 @@ class Passo {
   /// Não escurece a tela: a pessoa precisa ver o gráfico para decidir.
   final bool claro;
 
+  /// A própria tela já traz o Mentor e a fala (a da primeira escolha).
+  final bool naTela;
+
   /// Ajuda extra, depois de 2 tentativas erradas ou de demora.
   final String? dica;
 }
 
 const passosPrimeira = <Passo>[
-  Passo('a_lado', 'Sua primeira partida!', 'Olhe o gráfico. Para onde você acha que o preço vai? Toque em SUBIR ou CAIR.', alvos: ['esc_direcao'], espera: 'estrategia', claro: true),
+  Passo('a_lado', 'Sua primeira partida!', 'Olhe o gráfico. Para onde você acha que o preço vai?', alvos: ['esc_direcao'], espera: 'estrategia', naTela: true),
   Passo('a_entra', 'Hora de entrar', 'Você acha que sobe, então compre agora para vender mais caro depois. Toque em COMPRAR.',
       queda: ('Hora de entrar', 'Você acha que cai, então venda agora para recomprar mais barato depois. Toque em VENDER.', ['esc_vender']),
       alvos: ['esc_comprar'],

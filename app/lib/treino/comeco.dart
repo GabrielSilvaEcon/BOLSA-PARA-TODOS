@@ -14,6 +14,7 @@ import 'cofre_boas_vindas.dart';
 import 'foco.dart';
 import 'partida_treino.dart';
 import 'passos.dart';
+import 'primeira_escolha.dart';
 
 /// Começo de jogo da conta nova: a pessoa joga antes de tudo. Partida 1 (Subir ou Cair) → cofre de boas-vindas → avatar com as peças do cofre →
 /// setups na mesa → partida 2 (estratégia e setup) → tela inicial com o BATALHAR aceso. O servidor guarda a etapa: fechou o app, volta de onde parou.
@@ -38,6 +39,15 @@ class _PortaoComecoState extends State<PortaoComeco> {
   void initState() {
     super.initState();
     _carregar();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_d != null || _semServidor) return;
+    for (final a in PrimeiraEscolha.artes) {
+      precacheImage(AssetImage(a), context); // prontas antes da primeira tela
+    }
   }
 
   Future<void> _carregar() async {
