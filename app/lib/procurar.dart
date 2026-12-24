@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'mesa_incompleta.dart';
 import 'navegacao.dart' show abrirAba;
 import 'partida.dart';
 import 'portal.dart';
@@ -23,41 +24,24 @@ Future<void> procurarAdversario(BuildContext context, Api api) async {
         ));
 }
 
-/// Antes da Batalha: com a mesa incompleta (menos de 3 cartas), oferece montar na hora ou abrir a Minha Mesa.
+/// Antes da Batalha: com a mesa incompleta (menos de 3 setups), oferece montar na hora ou abrir a Minha Mesa.
 /// Devolve true quando pode seguir para a partida. Sem rede, deixa seguir (o servidor confere de novo).
 Future<bool> setupsProntos(BuildContext context, Api api) async {
-  int faltam(Map d) => ((d['limite'] as num?) ?? 3).toInt() - ((d['equipados'] as List?) ?? const []).length;
-  Map<String, dynamic> d;
+  final Map<String, dynamic> d;
   try {
     d = await api.get('/setups');
   } catch (_) {
     return true;
   }
-  final n = faltam(d);
-  if (n <= 0 || !context.mounted) return true;
-  final escolha = await showDialog<String>(
-    context: context,
-    barrierColor: const Color(0xE6030A1C),
-    builder: (ctx) => AlertDialog(
-      backgroundColor: const Color(0xFF14203B),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: const BorderSide(color: Color(0xFFD9A751), width: 2)),
-      title: const Text('Sua mesa está incompleta', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
-      content: Text('Falta${n == 1 ? '' : 'm'} $n setup${n == 1 ? '' : 's'} para batalhar. Quer que o jogo monte com os seus melhores?', style: const TextStyle(color: Color(0xFFCFE3FF), height: 1.35)),
-      actions: [
-        TextButton(onPressed: () => Navigator.of(ctx).pop('mesa'), child: const Text('Abrir Minha Mesa')),
-        FilledButton(onPressed: () => Navigator.of(ctx).pop('montar'), child: const Text('Montar para mim')),
-      ],
-    ),
-  );
+  if (MesaIncompletaTela.faltam(d) <= 0 || !context.mounted) return true;
+  final escolha = await Navigator.of(context, rootNavigator: true).push(PageRouteBuilder<String>(
+    transitionDuration: const Duration(milliseconds: 260),
+    pageBuilder: (_, __, ___) => MesaIncompletaTela(api: api, dados: d),
+    transitionsBuilder: (_, a, __, f) => FadeTransition(opacity: a, child: f),
+  ));
   if (escolha == 'mesa' && context.mounted) {
     Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst); // o que estiver por cima (Amigos) sai da frente da aba
     abrirAba(5);
   }
-  if (escolha != 'montar') return false;
-  try {
-    return faltam(await api.post('/setups/montar', {})) <= 0;
-  } catch (_) {
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Não foi possível montar agora. Tente de novo.')));
-    return false;
-  }
+  return escolha == 'pronta';
 }

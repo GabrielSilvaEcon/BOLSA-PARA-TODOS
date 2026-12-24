@@ -3,7 +3,9 @@ import 'dart:ui' show ImageByteFormat;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/compartilhar.dart';
+import 'package:tickerhunters/mesa_incompleta.dart';
 import 'package:tickerhunters/personagem/personagem.dart';
 import 'package:tickerhunters/resultado_partida.dart';
 
@@ -55,6 +57,9 @@ void main() {
   // RES_FOTO=pasta: a tela Compartilhar nos três resultados
   if (dir != null) {
     setUpAll(() async {
+      // sem tocador de som no teste
+      final vazio = const StandardMethodCodec().encodeSuccessEnvelope(null);
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.allMessagesHandler = (canal, resposta, msg) => canal.startsWith('xyz.luan/') ? Future.value(vazio) : resposta?.call(msg);
       await PecasPersonagem.carregar();
       for (final (f, arqs) in [('Barlow', ['Barlow-Medium', 'Barlow-Bold']), ('MaterialIcons', ['MaterialIcons-Regular'])]) {
         final l = FontLoader(f);
@@ -90,5 +95,30 @@ void main() {
         await t.pumpWidget(const SizedBox());
       });
     }
+    for (final (nome, tem, z, monta) in const [('1', ['ind_mm_cruzamento', 'martelo'], Size(390, 845), false), ('3', <String>[], Size(390, 845), false), ('pronta', ['ind_mm_cruzamento'], Size(390, 845), true), ('320', ['ind_mm_cruzamento'], Size(320, 568), false), ('800', ['ind_mm_cruzamento', 'martelo'], Size(800, 1280), false)]) {
+      testWidgets('foto da mesa incompleta $nome', (t) async {
+        t.view.physicalSize = z * 2;
+        t.view.devicePixelRatio = 2;
+        addTearDown(t.view.reset);
+        final k = GlobalKey();
+        await t.runAsync(() async {
+          await t.pumpWidget(RepaintBoundary(key: k, child: MaterialApp(debugShowCheckedModeBanner: false, home: MesaIncompletaTela(api: _ApiMesa(), dados: {'equipados': tem, 'limite': 3}))));
+          for (var i = 0; i < 16; i++) {
+            if (monta && i == 4) await t.tap(find.byKey(const Key('mesa_montar')));
+            await Future<void>.delayed(const Duration(milliseconds: 60));
+            await t.pump(const Duration(milliseconds: 60));
+          }
+          final img = await (k.currentContext!.findRenderObject() as dynamic).toImage(pixelRatio: 2.0);
+          File('$dir/mesa_$nome.png').writeAsBytesSync((await img.toByteData(format: ImageByteFormat.png))!.buffer.asUint8List());
+        });
+        await t.pump(const Duration(seconds: 2));
+        await t.pumpWidget(const SizedBox());
+      });
+    }
   }
+}
+
+class _ApiMesa extends Api {
+  @override
+  Future<Map<String, dynamic>> post(String caminho, [Map<String, dynamic>? corpo]) async => {'limite': 3, 'equipados': ['ind_mm_cruzamento', 'martelo', 'setup_classico']};
 }

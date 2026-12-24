@@ -13,7 +13,7 @@ import 'package:share_plus/share_plus.dart';
 import 'corpo_inteiro.dart';
 import 'efeitos_home.dart' show Efeitos;
 import 'escudo.dart';
-import 'pecas_ouro.dart' show DiscoOuro, barlow;
+import 'pecas_ouro.dart' show FecharOuro, barlow;
 import 'resultado_paineis.dart' show BotaoResultado, CorResultado, verdeResultado;
 import 'resultado_palco.dart' show FachosResultado, FestaResultado;
 import 'resultado_partida.dart';
@@ -313,44 +313,13 @@ class _CompartilharTelaState extends State<CompartilharTela> with SingleTickerPr
                 final u = min(c.maxWidth / 1449, c.maxHeight / 2500);
                 return Padding(
                   padding: EdgeInsets.only(top: 28 * u, right: 68 * u),
-                  child: Semantics(
-                    button: true,
-                    label: 'Fechar',
-                    child: GestureDetector(
-                      key: const Key('compartilhar_fechar'),
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => Navigator.of(context).maybePop(),
-                      child: DiscoOuro(u: u, tam: 131, child: CustomPaint(painter: _Xis(u))),
-                    ),
-                  ),
+                  child: FecharOuro(key: const Key('compartilhar_fechar'), u: u, tam: 131),
                 );
               }),
             ),
           ),
         ]),
       );
-}
-
-/// O X grosso de fechar.
-class _Xis extends CustomPainter {
-  const _Xis(this.u);
-  final double u;
-
-  @override
-  void paint(Canvas c, Size z) {
-    final o = z.center(Offset.zero), d = 20 * u;
-    for (final (cor, dy) in [(const Color(0x80050B16), 4 * u), (const Color(0xFFF8E9C2), 0.0)]) {
-      final p = Paint()
-        ..color = cor
-        ..strokeWidth = 14 * u
-        ..strokeCap = StrokeCap.round;
-      c.drawLine(o + Offset(-d, -d + dy), o + Offset(d, d + dy), p);
-      c.drawLine(o + Offset(d, -d + dy), o + Offset(-d, d + dy), p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Xis o) => o.u != u;
 }
 
 extension on Icon {

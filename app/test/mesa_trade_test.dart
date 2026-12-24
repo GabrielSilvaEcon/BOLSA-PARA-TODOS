@@ -261,9 +261,33 @@ void main() {
     await _abre(t, Builder(builder: (c) => TextButton(onPressed: () async => pode = await setupsProntos(c, api), child: const Text('ir'))));
     await _toca(t, find.text('ir'));
     expect(find.textContaining('Faltam 3 setups'), findsOneWidget);
-    await _toca(t, find.text('Montar para mim'));
+    api.cair = true;
+    await _toca(t, find.text('MONTAR PARA MIM'));
+    expect(find.textContaining('Não foi possível montar agora'), findsOneWidget);
+    expect(pode, isNull);                                          // continua no aviso, para tentar de novo
+    api.cair = false;
+    await _toca(t, find.text('MONTAR PARA MIM'));
+    expect(find.text('Boa batalha!'), findsOneWidget);
+    await t.pump(const Duration(seconds: 2));
+    await _passa(t);
     expect(pode, isTrue);
     expect(api.decks[2].length, 3);
+  });
+
+  testWidgets('mesa incompleta: fechar não entra na partida, e cabe em tela pequena e no tablet', (t) async {
+    for (final z in const [Size(320, 568), Size(390, 844), Size(800, 1280)]) {
+      final api = _Api()..ativo = 2;
+      api.decks[2] = ['martelo', 'ind_ifr'];
+      bool? pode;
+      await _abre(t, Builder(key: UniqueKey(), builder: (c) => TextButton(onPressed: () async => pode = await setupsProntos(c, api), child: const Text('ir'))), tela: z);
+      await _toca(t, find.text('ir'));
+      expect(t.takeException(), isNull);
+      expect(find.text('Falta 1 setup para batalhar'), findsOneWidget);
+      expect(find.byKey(const Key('mesa_falta_2')), findsOneWidget);
+      expect(find.byKey(const Key('mesa_falta_1')), findsNothing);
+      await _toca(t, find.byKey(const Key('mesa_fechar')));
+      expect(pode, isFalse);
+    }
   });
 
   for (final tela in const [Size(320, 480), Size(360, 560), Size(430, 860), Size(820, 1050)]) {
