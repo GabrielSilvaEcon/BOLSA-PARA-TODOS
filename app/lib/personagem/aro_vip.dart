@@ -68,3 +68,24 @@ class _ArteVipState extends State<ArteVip> with SingleTickerProviderStateMixin {
         ]),
       );
 }
+
+/// Tira de uma arte pronta os [pedacos] onde já vem desenhado o aro comum: quem tem o Premium mostra só a borda dele.
+class SemAroComum extends StatelessWidget {
+  const SemAroComum({super.key, required this.pedacos, required this.child});
+  final List<Path> pedacos;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => pedacos.isEmpty ? child : ClipPath(clipper: _Fora(pedacos), child: child);
+}
+
+class _Fora extends CustomClipper<Path> {
+  _Fora(this.pedacos);
+  final List<Path> pedacos;
+
+  @override
+  Path getClip(Size s) => pedacos.fold(Path()..addRect(Offset.zero & s), (p, x) => Path.combine(PathOperation.difference, p, x));
+
+  @override
+  bool shouldReclip(_Fora o) => true;
+}

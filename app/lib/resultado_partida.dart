@@ -589,12 +589,31 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
           return SizedBox(
             width: w,
             height: h,
-            child: Stack(children: [
+            child: Stack(clipBehavior: Clip.none, children: [
               av(0.137, _avatarVoce),
               av(0.872, _avatarAdv),
-              Positioned.fill(child: Image.asset('assets/resultado/placar_faixa.webp', fit: BoxFit.fill)),
+              Positioned.fill(
+                child: SemAroComum(
+                  pedacos: [
+                    for (final (cx, img) in [(0.137, _avatarVoce), (0.872, _avatarAdv)])
+                      if (temVip(img)) ...[
+                        // o aro, até a fita do nome, e a coroa que vem no lado de quem joga
+                        Path.combine(PathOperation.intersect, Path()..addOval(Rect.fromCircle(center: Offset(w * cx, h * 0.5), radius: w * 0.118)), Path()..addRect(Rect.fromLTRB(0, 0, w, h * 0.757))),
+                        if (cx < .5) Path()..addRect(Rect.fromLTRB(0, 0, w * 0.168, h * 0.3)),
+                      ],
+                  ],
+                  child: Image.asset('assets/resultado/placar_faixa.webp', fit: BoxFit.fill),
+                ),
+              ),
               for (final (cx, img) in [(0.137, _avatarVoce), (0.872, _avatarAdv)])
-                if (temVip(img)) Positioned(left: w * cx - d * .87, top: h * 0.47 - d * .87, width: d * 1.74, height: d * 1.74, child: IgnorePointer(child: ArteVip(lado: d * 1.74))),
+                if (temVip(img))
+                  Positioned(
+                    left: w * cx - d * .97,
+                    top: h * 0.47 - d * .97,
+                    width: d * 1.94,
+                    height: h * 0.287 + d * .97,
+                    child: IgnorePointer(child: ClipRect(child: OverflowBox(alignment: Alignment.topCenter, maxWidth: d * 1.94, maxHeight: d * 1.94, child: ArteVip(lado: d * 1.94)))),
+                  ),
               nome(0.137, 'Você'),
               if (widget.api != null) Positioned(left: w * 0.872 - d / 2, top: h * 0.47 - d / 2, width: d, height: d, child: TocarPerfil(api: widget.api!, h: (r.trofeus?['revanche'] as Map?)?['h'], child: const SizedBox.expand())), // por cima da faixa
               nome(0.864, _nomeAdv),

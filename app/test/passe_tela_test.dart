@@ -53,6 +53,8 @@ void main() {
     await passa(t);
     await t.tap(find.byKey(const Key('passe_premium')));
     await passa(t);
+    await t.ensureVisible(find.byKey(const Key('passe_confirmar')));            // deitado, a janela rola até o botão
+    await passa(t);
     await t.tap(find.byKey(const Key('passe_confirmar')));
     await passa(t);
     expect(find.text('PREMIUM ATIVADO!'), findsOneWidget);
