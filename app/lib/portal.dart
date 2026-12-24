@@ -12,6 +12,7 @@ import 'ds.dart';
 import 'som.dart';
 import 'mesa/mesa_nativa.dart' show confrontoPartida;
 import 'mesa_trade.dart' show TrocaPlano;
+import 'vs.dart';
 import 'perfil.dart' show imagemAvatar;
 
 /// A liga do jogador (a Home atualiza ao carregar). Define qual arena aparece na Home e no portal da batalha.
@@ -337,7 +338,7 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
     final alvoY = h * 0.47;
     final tam = w * 0.46;
     final nomes = _f(0.62, 0.80, Curves.easeOut);
-    final vs = _f(0.64, 0.82, Curves.elasticOut);
+    final vs = _f(0.60, 0.88, Curves.linear);
     Widget lado(Map j, bool esquerda) {
       // você (azul) entra pelo canto de baixo à direita e fica embaixo; o adversário (vermelho) entra pelo canto de cima à esquerda
       final alvo = esquerda ? Offset(w * 0.60, h * 0.70) : Offset(w * 0.40, h * 0.24);
@@ -371,24 +372,9 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
       lado(adv, false),
       if (vs > 0)
         Positioned(
-          left: w / 2 - 50,
-          top: alvoY - 50,
-          width: 100,
-          height: 100,
-          child: IgnorePointer(
-            child: Transform.scale(
-              scale: 0.3 + 0.7 * vs,
-              child: Opacity(
-                opacity: vs.clamp(0.0, 1.0),
-                child: ShaderMask(
-                  shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFF0B0), Color(0xFFF2B84B), Color(0xFFB5720A)]).createShader(r),
-                  child: const FittedBox(
-                    child: Text('VS', style: TextStyle(fontSize: 64, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, color: Colors.white, shadows: [Shadow(color: Color(0xFF3FB6FF), blurRadius: 18, offset: Offset(-4, 0)), Shadow(color: Color(0xFFFF4D63), blurRadius: 18, offset: Offset(4, 0))])),
-                  ),
-                ),
-              ),
-            ),
-          ),
+          left: w * .24,
+          top: alvoY - w * .52 * SimboloVs.proporcao / 2,
+          child: IgnorePointer(child: SimboloVs(largura: w * .52, batida: vs)),
         ),
     ];
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/portal.dart';
+import 'package:tickerhunters/vs.dart';
 
 class _Api extends Api {
   _Api({this.achaEm = 1, this.comConfronto = true}) : super(tokenAtual: () => null);
@@ -62,7 +63,7 @@ void main() {
     await _avanca(t, 2600);
     expect(find.text('ANA_H'), findsOneWidget);
     expect(find.text('Rafa'), findsOneWidget);
-    expect(find.text('VS'), findsOneWidget);
+    expect(find.byType(SimboloVs), findsOneWidget);
     await _avanca(t, 3000);
     expect(find.text('PARTIDA'), findsOneWidget);
     expect(t.takeException(), isNull);
@@ -73,7 +74,7 @@ void main() {
     await _abre(t, api);
     await t.tap(find.text('BATALHAR'));
     await _avanca(t, 4000);
-    expect(find.text('VS'), findsNothing);
+    expect(find.byType(SimboloVs), findsNothing);
     await _avanca(t, 4000);
     expect(find.text('PARTIDA'), findsOneWidget);
   });

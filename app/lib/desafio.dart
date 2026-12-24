@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 
 import 'cla/cla_troca.dart' show BotaoTroca;
 import 'pecas_ouro.dart';
-import 'perfil_pecas.dart' show TextoOuro, rubik;
+import 'perfil_pecas.dart' show rubik;
+import 'vs.dart';
 
 /// Nome dos dois modos do X1, como o servidor os chama.
 const modosX1 = {'rapida': 'Partida Rápida', 'vivo': 'Ao Vivo'};
@@ -89,9 +90,9 @@ class CartaoDesafio extends StatelessWidget {
             ),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               foto(156 * u),
-              SizedBox(width: 44 * u),
-              TextoOuro('VS', tam: 92 * u),
-              SizedBox(width: 44 * u),
+              SizedBox(width: 24 * u),
+              SimboloVs(largura: 236 * u),
+              SizedBox(width: 24 * u),
               Container(
                 width: 156 * u,
                 height: 156 * u,
