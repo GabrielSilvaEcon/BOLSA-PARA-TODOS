@@ -152,13 +152,10 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
       missao: _missao,
       mensagens: _nMensagens,
       claAberto: claLiberado(_nivelAtual),
-      modo: _modos[modoBatalha.value] ?? _modos['rapida']!,
       pulso: _pulso,
       aoTocar: _tocar,
     );
   }
-
-  static const _modos = {'rapida': 'Rápida · 2 minutos', 'intermediaria': 'Média · 1 hora por barra', 'longa': 'Longa · 1 dia por barra'};
 
   /// A missão do dia que aparece no cartão: a que já pode ser resgatada ou, sem nenhuma pronta, a primeira ainda aberta.
   Map? get _missao {
@@ -198,13 +195,11 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
         abrirAba(5);
       case 'batalhar':
         await procurarAdversario(context, widget.api);
-      case 'modo':
-        await _escolherModo();
     }
   }
 
   /// Janela de escolha: uma linha por opção. Devolve o id da que foi tocada.
-  Future<String?> _escolher(String titulo, List<(String, IconData, String, String)> opcoes, {String? atual}) => janelaOuro<String>(context, (c, u) => [
+  Future<String?> _escolher(String titulo, List<(String, IconData, String, String)> opcoes) => janelaOuro<String>(context, (c, u) => [
         Text(titulo, style: rubik(68 * u, p: FontWeight.w700, cor: ouroLetra)),
         SizedBox(height: 40 * u),
         for (final (id, icone, nome, texto) in opcoes)
@@ -212,7 +207,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
             padding: EdgeInsets.only(bottom: 26 * u),
             child: Semantics(
               button: true,
-              selected: id == atual,
               child: GestureDetector(
                 key: Key('home_op_$id'),
                 behavior: HitTestBehavior.opaque,
@@ -220,7 +214,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
                 child: PainelOuro(
                   u: u,
                   raio: 34,
-                  luz: id == atual,
                   child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: 40 * u, vertical: 30 * u),
                     child: Row(children: [
@@ -233,7 +226,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
                           Text(texto, style: rubik(40 * u, cor: cinzaLetra)),
                         ]),
                       ),
-                      if (id == atual) Icon(Icons.check_circle_rounded, size: 64 * u, color: ouroLetra),
                     ]),
                   ),
                 ),
@@ -243,16 +235,6 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
         SizedBox(height: 10 * u),
         BotaoOuro('FECHAR', u: u, larg: 520, alt: 124, tam: 50, azul: true, aoTocar: () => Navigator.of(c).pop()),
       ]);
-
-  /// Duração da batalha (vale para o próximo BATALHAR).
-  Future<void> _escolherModo() async {
-    final m = await _escolher('MODO DA BATALHA', const [
-      ('rapida', Icons.bolt_rounded, 'Rápida', 'Barras de 15 minutos, cerca de 2 minutos'),
-      ('intermediaria', Icons.timelapse_rounded, 'Média', 'Barras de 1 hora'),
-      ('longa', Icons.calendar_month_rounded, 'Longa', 'Barras de 1 dia'),
-    ], atual: modoBatalha.value);
-    if (m != null && mounted) setState(() => modoBatalha.value = m);
-  }
 
   /// Botão de três riscos: o que não tem lugar próprio na tela.
   Future<void> _menu() async {

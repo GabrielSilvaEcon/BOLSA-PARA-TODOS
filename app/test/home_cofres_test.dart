@@ -9,7 +9,6 @@ import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/cofres.dart';
 import 'package:tickerhunters/conta.dart';
 import 'package:tickerhunters/home.dart';
-import 'package:tickerhunters/procurar.dart' show modoBatalha;
 import 'package:tickerhunters/som.dart';
 
 final _foto = Platform.environment['HOME_FOTO'];
@@ -178,19 +177,12 @@ void main() {
     await _limpar(t);
   });
 
-  testWidgets('trocar a duração da batalha muda o texto do BATALHAR', (t) async {
+  testWidgets('a batalha é sempre a rápida: o botão mostra a duração e não abre escolha de modo', (t) async {
     await _montar(t, Scaffold(body: HomeTela(api: _Api())));
     await t.pump();
     await t.pump(const Duration(milliseconds: 1200));
     expect(find.text('Rápida · 2 minutos'), findsOneWidget);
-    await t.tap(find.byKey(const Key('home_modo')));
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 600));
-    await t.tap(find.byKey(const Key('home_op_longa')));
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 600));
-    expect(find.text('Longa · 1 dia por barra'), findsOneWidget);
-    modoBatalha.value = 'rapida';
+    expect(find.byKey(const Key('home_modo')), findsNothing);
     await _limpar(t);
   });
 

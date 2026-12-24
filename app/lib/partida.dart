@@ -30,7 +30,7 @@ import 'estado_partida.dart';
 /// cria a partida (`POST /trade/solo`) ou entra na da sala (`/trade/salas/{id}`), consulta o andamento a cada segundo e manda as jogadas
 /// (`/estrategia` e `/acao`). No fim, abre o relatório da partida (o mesmo do app antigo).
 class PartidaTela extends StatefulWidget {
-  const PartidaTela({super.key, required this.api, this.corrida = 'intermediaria', this.salaId, this.inicio, this.corpoInicio, this.aoFimTreino, this.camada});
+  const PartidaTela({super.key, required this.api, this.corrida = 'rapida', this.salaId, this.inicio, this.corpoInicio, this.aoFimTreino, this.camada});
   final Api api;
   final String corrida;
 

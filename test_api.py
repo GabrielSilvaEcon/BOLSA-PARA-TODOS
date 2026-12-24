@@ -167,7 +167,7 @@ def test_tela_inicial_do_trade_battle(cli):
     r = cli.get("/trade/central")
     assert r.status_code == 200, r.text
     d = r.json()
-    assert [c["id"] for c in d["corridas"]] == list(TB.CORRIDAS)
+    assert [c["id"] for c in d["corridas"]] == ["rapida"]                      # 1 hora e 1 dia ficam guardadas para eventos
     assert all(c["minutos"] > 0 and c["grafico"] for c in d["corridas"])
 
 

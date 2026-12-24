@@ -49,6 +49,8 @@ TIMEFRAMES = {"15m": {"nome": "15 minutos", "n_analise": 120, "na_aceitos": (120
 CORRIDAS = {"rapida": {"tf": "15m", "sub": "5m", "k": 3, "n_analise": 300, "n_replay": 36},         # 36 × 15 min ≈ 1 pregão · 3 passos por candle · 90 s de replay
             "intermediaria": {"tf": "1h", "sub": "5m", "k": 12, "n_analise": 300, "n_replay": 56},  # 56 × 1 h ≈ 8 pregões · 12 passos por candle
             "longa": {"tf": "1d", "sub": "1h", "k": 7, "n_analise": 300, "n_replay": 80}}           # 80 dias ≈ 4 meses · ~7 passos (horas do pregão)
+# Só a rápida (15 minutos) está aberta aos jogadores. As de 1 hora e 1 dia continuam prontas no motor, guardadas para eventos e torneios futuros.
+CORRIDAS_ABERTAS = ("rapida",)
 ROTULO_CORRIDA = {"rapida": "Rápida", "intermediaria": "Intermediária", "longa": "Longa"}
 # MODO AO VIVO (cripto, Binance): UM só formato por enquanto. Gráfico de 30 s, 60 candles = 30 min. Cada candle se forma junto com o mercado: o replay é feito de
 # 1800 passos de 1 s reais (30 por candle), um por segundo. Fica FORA de CORRIDAS de propósito (não entra nas listas de duração, nas salas de treino nem no preparo de
@@ -61,6 +63,13 @@ T_ESTRATEGIA_VIVO_S = 30.0
 
 def spec_corrida(nome):
     return CORRIDAS.get(nome) or CORRIDAS_VIVO.get(nome)
+
+
+def corrida_aberta(nome):
+    """Duração que o jogador pode pedir numa batalha comum: a guardada para eventos (1 hora ou 1 dia), pedida por um app antigo, vira a rápida."""
+    return "rapida" if nome in CORRIDAS and nome not in CORRIDAS_ABERTAS else nome
+
+
 SEG_POR_CANDLE = 2.5
 # RETA FINAL: o resultado dos últimos 30 s do replay vale 2x NO PLACAR DA BATALHA (troféus/vencedor). O dinheiro (Carteira) e o ranking
 # continuam com o lucro real da operação, sem esse 2x. Preços, stop e alvo não mudam.

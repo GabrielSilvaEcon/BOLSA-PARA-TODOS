@@ -111,8 +111,20 @@ def test_api_busca_esquecida_nao_vira_voltar_para_sua_sala_na_central_e_pode_ser
     ana, _ = dois
     monkeypatch.setattr(TD, "escolher_corrida", lambda f, s, banco=None, permitir_demo=False: TD.demo_corrida(f, s))
     monkeypatch.setattr(API, "_agora", lambda: 6_100_000.0)
-    assert ana.post("/trade/fila", json={"corrida": "longa"}).json()["estado"] == "fila"
+    assert ana.post("/trade/fila", json={"corrida": "rapida"}).json()["estado"] == "fila"
     assert ana.get("/trade/central").json()["ativa"] is None                       # o app foi fechado e voltou: a busca esquecida é cancelada
     assert ana.get("/trade/fila").json()["estado"] == "fora"
-    assert ana.post("/trade/fila", json={"corrida": "longa"}).json()["estado"] == "fila"
+    assert ana.post("/trade/fila", json={"corrida": "rapida"}).json()["estado"] == "fila"
     assert ana.post("/trade/fila/sair").json() == {"ok": True} and ana.get("/trade/fila").json()["estado"] == "fora"
+
+
+def test_api_1_hora_e_1_dia_pedidos_por_app_antigo_viram_a_rapida(dois, monkeypatch):
+    import api.main as API
+    ana, bia = dois
+    monkeypatch.setattr(TD, "escolher_corrida", lambda f, s, banco=None, permitir_demo=False: TD.demo_corrida(f, s))
+    monkeypatch.setattr(API, "_agora", lambda: 6_200_000.0)
+    r1 = ana.post("/trade/fila", json={"corrida": "longa"}).json()
+    r2 = bia.post("/trade/fila", json={"corrida": "intermediaria"}).json()
+    assert r2["estado"] == "partida" and r2["id"] == r1["id"]                      # os dois caem na mesma fila, a de 15 minutos
+    p = OL._row(r1["id"])["dados"]["p"]
+    assert p["tf"] == "15m"

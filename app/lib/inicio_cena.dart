@@ -34,7 +34,6 @@ class CenaInicio extends StatelessWidget {
     required this.missao,
     required this.mensagens,
     required this.claAberto,
-    required this.modo,
     required this.pulso,
     required this.aoTocar,
   });
@@ -49,11 +48,9 @@ class CenaInicio extends StatelessWidget {
   final int mensagens;
   final bool claAberto;
 
-  /// Nome do modo da batalha, como aparece no botão.
-  final String modo;
   final Animation<double> pulso;
 
-  /// perfil, carteira, loja, amigos, mensagens, menu, passe, treino, cla, conquistas, liga, mesa, batalhar ou modo.
+  /// perfil, carteira, loja, amigos, mensagens, menu, passe, treino, cla, conquistas, liga, mesa, ou batalhar.
   final void Function(String) aoTocar;
 
   Map get _comp => (home['competicao'] as Map?) ?? const {};
@@ -391,20 +388,9 @@ class CenaInicio extends StatelessWidget {
             top: 122 * u,
             width: 382 * u,
             height: 92 * u,
-            child: GestureDetector(
-              key: const Key('home_modo'),
-              behavior: HitTestBehavior.opaque,
-              onTap: () => aoTocar('modo'),
-              child: Align(
-                alignment: const Alignment(0, -.2),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Text(modo, style: barlow(41.7 * u, cor: _marrom)),
-                    Icon(Icons.keyboard_arrow_down_rounded, size: 46 * u, color: _marrom),
-                  ]),
-                ),
-              ),
+            child: Align(
+              alignment: const Alignment(0, -.2),
+              child: FittedBox(fit: BoxFit.scaleDown, child: Text('Rápida · 2 minutos', style: barlow(41.7 * u, cor: _marrom))),
             ),
           ),
         ]));
