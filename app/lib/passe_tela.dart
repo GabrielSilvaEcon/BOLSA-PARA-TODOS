@@ -5,6 +5,10 @@ import 'api.dart';
 import 'confete.dart';
 import 'efeitos_home.dart' show Brilhos, Efeitos, PassaLuz, RaiosLuz;
 import 'navegacao.dart' show abrirAba, saldoMudou;
+import 'pecas_ouro.dart' show BotaoOuro, cinzaLetra, janelaOuro;
+import 'perfil.dart' show imagemAvatar;
+import 'perfil_pecas.dart' show TextoOuro, rubik;
+import 'personagem/aro_vip.dart';
 import 'revelacao.dart' show Premio, revelarPremios;
 import 'som.dart';
 
@@ -88,17 +92,21 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
 
   Future<void> _premium() async {
     final preco = _d?['preco_premium'];
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Ticker Pass Premium'),
-        content: Text('Libera a trilha premium desta temporada por $preco TC.\nAvança mais rápido: mais setups, visuais, avatares e 150 TC de volta. Não dá vantagem na batalha.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Agora não')),
-          FilledButton(key: const Key('passe_confirmar'), onPressed: () => Navigator.pop(c, true), child: Text('Ativar · $preco TC')),
-        ],
-      ),
-    );
+    final ok = await janelaOuro<bool>(
+        context,
+        (c, u) => [
+              TextoOuro('PASSE PREMIUM', tam: 96 * u),
+              SizedBox(height: 130 * u),
+              _rostoVip(400 * u), // como o rosto do jogador fica com a borda exclusiva
+              SizedBox(height: 146 * u),
+              Text('Borda exclusiva no seu avatar em todo o jogo, até o fim da temporada', textAlign: TextAlign.center, style: rubik(52 * u, p: FontWeight.w600, cor: const Color(0xFFF1D88C))),
+              SizedBox(height: 34 * u),
+              Text('Libera os prêmios premium da temporada: mais setups, visuais, avatares e 150 TC de volta. Não dá vantagem na batalha.', textAlign: TextAlign.center, style: rubik(44 * u, cor: cinzaLetra)),
+              SizedBox(height: 56 * u),
+              BotaoOuro('ATIVAR POR $preco TC', key: const Key('passe_confirmar'), u: u, larg: 1000, alt: 156, tam: 64, aoTocar: () => Navigator.pop(c, true)),
+              SizedBox(height: 26 * u),
+              BotaoOuro('AGORA NÃO', key: const Key('passe_agora_nao'), u: u, larg: 1000, alt: 138, tam: 54, azul: true, aoTocar: () => Navigator.pop(c, false)),
+            ]);
     if (ok != true) return;
     try {
       final r = await widget.api.post('/passe/premium');
@@ -112,7 +120,12 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
     }
   }
 
-  /// A comemoração de quem ativou: coroa, raios e confete, com o que acabou de abrir.
+  Widget _rostoVip(double tam) => SizedBox.square(
+        dimension: tam,
+        child: AroVip(de: const {'vip': '1'}, rosto: .9, furo: .97, child: ClipOval(child: ColoredBox(color: const Color(0xFF7CC8F5), child: imagemAvatar(_d?['avatar_img'])))),
+      );
+
+  /// A comemoração de quem ativou: o rosto já com a borda exclusiva, raios e confete, com o que acabou de abrir.
   Future<void> _festa() {
     final prontos = [for (final l in (_d!['linhas'] as List).cast<Map>()) if ((l['p'] as Map)['pode'] == true) l].length;
     return showGeneralDialog<void>(
@@ -130,8 +143,8 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
               dimension: 300,
               child: Stack(alignment: Alignment.center, children: [
                 Positioned.fill(child: _efeito(RaiosLuz(_luz))),
-                Salta(child: Flutua(altura: 8, child: Image.asset('assets/passe/premium.webp', width: 170))),
-                SizedBox.square(dimension: 190, child: _efeito(Brilhos(_luz, quantos: 12, tam: 16))),
+                Salta(child: Flutua(altura: 8, child: _rostoVip(150))),
+                SizedBox.square(dimension: 270, child: _efeito(Brilhos(_luz, quantos: 12, tam: 16))),
               ]),
             ),
             Salta(atraso: 250, child: _contorno('PREMIUM ATIVADO!', 34, cor: _ouro)),

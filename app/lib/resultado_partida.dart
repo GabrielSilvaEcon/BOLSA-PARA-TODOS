@@ -1,4 +1,5 @@
 import 'dart:math' show min;
+import 'personagem/aro_vip.dart';
 import 'som.dart';
 import 'package:flutter/material.dart';
 
@@ -592,6 +593,8 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
               av(0.137, _avatarVoce),
               av(0.872, _avatarAdv),
               Positioned.fill(child: Image.asset('assets/resultado/placar_faixa.webp', fit: BoxFit.fill)),
+              for (final (cx, img) in [(0.137, _avatarVoce), (0.872, _avatarAdv)])
+                if (temVip(img)) Positioned(left: w * cx - d * .87, top: h * 0.47 - d * .87, width: d * 1.74, height: d * 1.74, child: IgnorePointer(child: ArteVip(lado: d * 1.74))),
               nome(0.137, 'Você'),
               if (widget.api != null) Positioned(left: w * 0.872 - d / 2, top: h * 0.47 - d / 2, width: d, height: d, child: TocarPerfil(api: widget.api!, h: (r.trofeus?['revanche'] as Map?)?['h'], child: const SizedBox.expand())), // por cima da faixa
               nome(0.864, _nomeAdv),

@@ -1656,10 +1656,27 @@ def _passe_somar(q: "Quem", pid: str, resultado: str) -> dict | None:
         return None
 
 
+def _vip_marcar(q: "Quem", doc: dict) -> str:
+    """O rosto do jogador para a tela do Pass (já com a borda, se tiver). Quem tem o Passe Premium da temporada ganha a borda exclusiva no avatar (marca "vip" no personagem). Se falhar, o passe continua valendo
+    e a próxima abertura da tela do Pass tenta de novo."""
+    try:
+        import perfis as PF
+        pf = PF.sanear(banco.perfil_jogador_ler(q.ator))
+        if doc["premium"] and pf.get("personagem") and pf["personagem"].get("vip") != doc["temp"]:
+            pf["personagem"]["vip"] = doc["temp"]
+            banco.perfil_jogador_gravar(q.ator, pf)
+        return _avatar_img(None, pf.get("personagem"))
+    except Exception as e:
+        banco.registrar_erro("api.passe_vip", e)
+        return ""
+
+
 @app.get("/passe")
 def passe_tela(q: Quem = Depends(quem)) -> dict:
     import passe_batalha as PS
-    return {**PS.tela(_passe_doc(q)), "saldo_tc": TC.saldo(q.conta.get("id"))}
+    doc = _passe_doc(q)
+    rosto = _vip_marcar(q, doc)
+    return {**PS.tela(doc), "avatar_img": rosto, "saldo_tc": TC.saldo(q.conta.get("id"))}
 
 
 class PasseResgateIn(BaseModel):
@@ -1730,7 +1747,7 @@ def passe_premium(q: Quem = Depends(quem)) -> dict:
         raise HTTPException(400, str(e))
     doc["premium"] = True
     banco.sis_estado_gravar(q.email, CHAVE_PASSE, doc)
-    return {"ok": True, "passe": PS.tela(doc)}
+    return {"ok": True, "passe": {**PS.tela(doc), "avatar_img": _vip_marcar(q, doc)}}
 
 
 def _trof_ultimo(q: "Quem", pid: str) -> dict | None:
@@ -3698,6 +3715,9 @@ def perfil_personagem_salvar(b: PersonagemCfg, q: Quem = Depends(quem)) -> dict:
         raise HTTPException(400, str(e))
     try:
         atual = PF.sanear(banco.perfil_jogador_ler(q.ator))
+        ps = _passe_doc(q)                                   # a borda do Premium vem do passe, nunca do que o editor mandou
+        if ps["premium"]:
+            cfg["vip"] = ps["temp"]
         atual["personagem"] = cfg
         atual["atualizado"] = PG.agora_iso()
         banco.perfil_jogador_gravar(q.ator, atual)

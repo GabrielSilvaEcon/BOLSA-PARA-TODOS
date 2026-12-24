@@ -11,6 +11,7 @@ import 'ds.dart' show dsAlturaMenu;
 import 'efeitos_home.dart' show Bolhas, Brilhos, Efeitos, LuzNaArte;
 import 'pecas_ouro.dart';
 import 'personagem/editor_pecas.dart' show FundoPalco;
+import 'personagem/aro_vip.dart';
 import 'personagem/cenario.dart';
 import 'personagem/personagem.dart';
 import 'tour.dart' show TourAlvo;
@@ -160,13 +161,20 @@ class CenaInicio extends StatelessWidget {
     final p = (eu['perfil'] as Map?) ?? const {}, cfg = personagemDe(p['personagem']), cenario = cfg['cenario'] ?? '';
     final cla = home['cla'] as Map?, nome = '${p['nome'] ?? p['usuario'] ?? ''}'.trim();
     // sem fundo escolhido, o círculo fica azul-claro: o dourado se misturaria com o aro
-    final rosto = {...cfg, if (cfg['fundo'] == 'auto') 'fundo': 'ceu'}, naEsquerda = _cenarioEsquerda.contains(cenario);
+    final rosto = {...cfg, if (cfg['fundo'] == 'auto') 'fundo': 'ceu'}, naEsquerda = _cenarioEsquerda.contains(cenario), vip = temVip(cfg), esq = vip ? 352 : 330;
     const sombra = [Shadow(color: Color(0xE60B1828), blurRadius: 6), Shadow(color: Color(0xE60B1828), blurRadius: 3)];
-    Widget linha(double topo, double alt, Widget f) => Positioned(left: 330 * u, right: 40 * u, top: topo * u, height: alt * u, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: f));
-    return _toque(
-        'perfil',
-        'Meu Perfil',
-        CustomPaint(
+    Widget linha(double topo, double alt, Widget f) => Positioned(left: esq * u, right: 40 * u, top: topo * u, height: alt * u, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: f));
+    final medalhao = Positioned(
+                left: 32 * u,
+                top: 42 * u,
+                width: 270 * u,
+                height: 270 * u,
+                child: AroVip(de: cfg, rosto: .84, furo: .87, child: CustomPaint(
+                  painter: _Medalhao(u),
+                  child: Padding(padding: EdgeInsets.all(19 * u), child: ClipOval(child: Transform.scale(scale: 1.16, child: PersonagemFigura(cfg: rosto, tamanho: 232 * u, busto: true)))),
+                )),
+              );
+    final cartao = CustomPaint(
           painter: _CartaoJogador(u, false),
           foregroundPainter: _CartaoJogador(u, true),
           child: ClipRRect(
@@ -186,16 +194,7 @@ class CenaInicio extends StatelessWidget {
                       : CenarioPerfil(cenario, alinhamento: naEsquerda ? Alignment.centerLeft : Alignment.centerRight, desenho: (calmo) => FundoPalco(u, calmo: calmo)),
                 ),
               ),
-              Positioned(
-                left: 32 * u,
-                top: 42 * u,
-                width: 270 * u,
-                height: 270 * u,
-                child: CustomPaint(
-                  painter: _Medalhao(u),
-                  child: Padding(padding: EdgeInsets.all(19 * u), child: ClipOval(child: Transform.scale(scale: 1.16, child: PersonagemFigura(cfg: rosto, tamanho: 232 * u, busto: true)))),
-                ),
-              ),
+              if (!vip) medalhao,
               linha(66, 78, Text(nome.isEmpty ? 'Jogador' : nome, maxLines: 1, style: barlow(66 * u, forte: true).copyWith(shadows: sombra))),
               linha(
                   151,
@@ -205,7 +204,7 @@ class CenaInicio extends StatelessWidget {
                     Text(cla == null ? 'Sem clã' : '${cla['nome']}', maxLines: 1, style: barlow(39 * u, cor: const Color(0xFFC3CFDC)).copyWith(shadows: sombra)),
                   ])),
               Positioned(
-                left: 330 * u,
+                left: esq * u,
                 top: 218 * u,
                 height: 72 * u,
                 child: DecoratedBox(
@@ -222,7 +221,11 @@ class CenaInicio extends StatelessWidget {
               ),
             ]),
           ),
-        ),
+        );
+    return _toque(
+        'perfil',
+        'Meu Perfil',
+        !vip ? cartao : Stack(clipBehavior: Clip.none, children: [Positioned.fill(child: cartao), medalhao]),
         key: const Key('home_avatar'));
   }
 

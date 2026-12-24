@@ -3,6 +3,7 @@ import 'dart:ui' show ClipOp;
 
 import 'package:flutter/material.dart';
 
+import 'personagem/aro_vip.dart';
 import 'animacoes.dart' show Salta;
 import 'api.dart';
 import 'efeitos_home.dart' show Efeitos;
@@ -142,21 +143,29 @@ class _DesafioEsperaTelaState extends State<DesafioEsperaTela> with TickerProvid
       );
 
   /// O rosto dentro do aro da arte; a plaquinha do nome cobre a parte de baixo do círculo.
-  Widget _rosto(double u, double cx, double cy, double r, double plaquinha, Object? img, Key key) => Positioned(
-        key: key,
-        left: (cx - r) * u,
-        top: (cy - r) * u,
-        width: 2 * r * u,
-        height: (plaquinha - cy + r) * u,
-        child: ClipRect(
-          child: OverflowBox(
-            alignment: Alignment.topCenter,
-            maxWidth: 2 * r * u,
-            maxHeight: 2 * r * u,
-            child: Salta(atraso: key == const Key('x1_rival') ? 450 : 100, child: ClipOval(child: SizedBox.square(dimension: 2 * r * u, child: imagemAvatar(img)))),
+  Widget _rosto(double u, double cx, double cy, double r, double plaquinha, Object? img, Key key) {
+    final a = temVip(img) ? r * 1.6 : r; // a borda do Passe Premium cobre o aro da arte
+    return Positioned(
+      key: key,
+      left: (cx - a) * u,
+      top: (cy - a) * u,
+      width: 2 * a * u,
+      height: (plaquinha - cy + a) * u,
+      child: ClipRect(
+        child: OverflowBox(
+          alignment: Alignment.topCenter,
+          maxWidth: 2 * a * u,
+          maxHeight: 2 * a * u,
+          child: Center(
+            child: Salta(
+              atraso: key == const Key('x1_rival') ? 450 : 100,
+              child: AroVip(de: img, rosto: .86, furo: .97, child: ClipOval(child: SizedBox.square(dimension: 2 * r * u, child: imagemAvatar(img)))),
+            ),
           ),
         ),
-      );
+      ),
+    );
+  }
 
   Widget _modo(double u) => Positioned(
         left: 480 * u,

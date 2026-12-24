@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'aro_vip.dart';
 import '../perfil_pecas.dart';
 import 'editor_pecas.dart';
 import 'personagem.dart';
@@ -50,13 +51,13 @@ class MiniCenario extends StatelessWidget {
             child: Stack(alignment: Alignment.center, children: [
               Positioned.fill(child: CenarioPerfil(id, desenho: (calmo) => FundoPalco(v, calmo: calmo))),
               rosto ??
-                  Container(
+                  AroVip(de: cfg, child: Container(
                     width: 400 * v,
                     height: 400 * v,
                     padding: EdgeInsets.all(20 * v),
                     decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [ouroClaro, ouroEscuro])),
                     child: ClipOval(child: ColoredBox(color: const Color(0xFF13306E), child: PersonagemFigura(cfg: cfg, tamanho: 360 * v, busto: true))),
-                  ),
+                  )),
             ]),
           ),
         );

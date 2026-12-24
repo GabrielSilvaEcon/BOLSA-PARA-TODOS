@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../personagem/aro_vip.dart';
 import '../perfil.dart' show imagemAvatar;
 import '../perfil_pecas.dart' show ouroClaro, ouroEscuro, rubik;
 import '../revelacao.dart' show milhar;
@@ -111,12 +112,14 @@ class FotoMembro extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox.square(
         dimension: tam,
-        child: Stack(children: [
-          Container(
+        child: Stack(clipBehavior: Clip.none, children: [
+          AroVip(
+            de: img,
+            child: Container(
             padding: EdgeInsets.all(tam * .05),
             decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFD3AF6C), Color(0xFF9C773D)])),
             child: ClipOval(child: ColoredBox(color: const Color(0xFFBFD5CF), child: SizedBox.expand(child: imagemAvatar(img)))),
-          ),
+          )),
           if (online != null)
             Positioned(
               right: 0,

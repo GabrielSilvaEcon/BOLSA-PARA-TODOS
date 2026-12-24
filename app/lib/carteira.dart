@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'personagem/aro_vip.dart';
 import 'animacoes.dart' show Conta, Entrada;
 import 'api.dart';
 import 'tour.dart';
@@ -209,12 +210,14 @@ class _CarteiraTelaState extends State<CarteiraTela> {
         width: tam,
         height: tam,
         child: Stack(clipBehavior: Clip.none, children: [
-          Container(
+          AroVip(
+              de: _eu?['avatar_img'],
+              child: Container(
             width: tam,
             height: tam,
             decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF2C6FA8), border: Border.all(color: _ouroTom, width: 2.5), boxShadow: const [BoxShadow(color: Color(0x55FFC93C), blurRadius: 8)]),
             child: ClipOval(child: imagemAvatar(_eu?['avatar_img'])),
-          ),
+          )),
           if (selo != null)
             Positioned(
               right: -6,

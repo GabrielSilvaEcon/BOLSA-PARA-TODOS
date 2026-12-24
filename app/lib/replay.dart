@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import 'personagem/aro_vip.dart';
 import 'grafico/modelo.dart' show Vela;
 import 'pecas_ouro.dart';
 import 'perfil.dart' show imagemAvatar;
@@ -377,7 +378,7 @@ class _Rosto extends StatelessWidget {
   final (Color, Color, Color) cor;
   final double u, tam, fio;
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => AroVip(de: tam > 150 ? img : null, furo: .86, child: Container(
         width: tam * u,
         height: tam * u,
         padding: EdgeInsets.all(fio * (tam < 100 && fio == 14 ? .45 : 1) * u),
@@ -386,7 +387,7 @@ class _Rosto extends StatelessWidget {
           decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Color.lerp(cor.$3, Colors.black, .35)!, width: (tam < 100 ? 2 : 5) * u), gradient: RadialGradient(colors: [Color.lerp(cor.$3, Colors.white, .12)!, cor.$3])),
           child: ClipOval(child: SizedBox.expand(child: imagemAvatar(img))),
         ),
-      );
+      ));
 }
 
 /// Onde cada barra e cada preço caem no quadro do gráfico.

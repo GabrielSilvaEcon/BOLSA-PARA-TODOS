@@ -89,3 +89,20 @@ def test_50_niveis_com_o_melhor_no_fim():
     assert sum(P.premio(n, "p").get("valor", 0) for n in range(1, 51) if P.premio(n, "p")["tipo"] == "tc") == 150
     itens = [P.premio(n, "p")["id"] for n in range(1, 51) if P.premio(n, "p")["tipo"] == "item"]
     assert len(itens) == len(set(itens)) == 8
+
+
+def test_premium_da_a_borda_e_so_o_servidor_marca(cli):
+    import banco
+    import perfis as PF
+    import personagem as PG
+    from test_api import EU
+    vip = lambda: (PF.sanear(banco.sis_estado_ler(EU, "perfil_jogador")).get("personagem") or {}).get("vip")
+    t = PG.temporada()
+    assert t == cli.get("/passe").json()["temp"]
+    r = cli.post("/perfil/personagem", json={"personagem": {**PG.PADRAO, "vip": t}})
+    assert r.status_code == 200 and "vip" not in r.json()["personagem"] and vip() is None      # ninguém se dá a borda pelo editor
+    banco.sis_estado_gravar(EU, "passe_batalha", {**P.vazio(t), "premium": True})
+    assert '"vip"' in cli.get("/passe").json()["avatar_img"]
+    assert vip() == t and '"vip"' in cli.get("/eu").json()["avatar_img"]
+    assert cli.post("/perfil/personagem", json={"personagem": {**PG.PADRAO, "pele": "pele5"}}).json()["personagem"]["vip"] == t   # editar não tira
+    assert "vip" not in PG.normalizar({**PG.PADRAO, "vip": "2020-01"})                         # temporada passada: a borda some

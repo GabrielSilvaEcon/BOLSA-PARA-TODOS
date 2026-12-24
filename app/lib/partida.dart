@@ -1,3 +1,4 @@
+import 'personagem/aro_vip.dart';
 import 'mesa/mesa_nativa.dart';
 import 'recordes.dart';
 import 'som.dart';
@@ -625,7 +626,7 @@ class _CarregandoState extends State<_Carregando> with SingleTickerProviderState
     Widget lado(Map j, bool azul) => SizedBox(
           width: larg + 10,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Medalhao(largura: larg, azul: azul, foto: imagemAvatar(j['avatar_img'])),
+            Medalhao(largura: larg, azul: azul, foto: imagemAvatar(j['avatar_img']), vip: temVip(j['avatar_img'])),
             Text('${j['nome'] ?? ''}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
