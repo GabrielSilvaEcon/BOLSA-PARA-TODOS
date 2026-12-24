@@ -15,6 +15,7 @@ import '../tour.dart' show TourAlvo;
 import '../grafico/modelo.dart';
 import '../som.dart';
 import 'indicadores.dart';
+import 'golpe_especial.dart';
 import 'janela_setup.dart';
 import '../visual_batalha.dart';
 
@@ -144,6 +145,11 @@ class _MesaNativaViewState extends State<MesaNativaView> {
   /// SETUP ATIVADO ou COMBO! batendo na tela, com o nome do setup e o bônus dele na plaquinha (só visual).
   (AvisoGrande, String)? setupPop;
   int _setupPopId = 0;
+
+  /// O golpe especial do adversário: a ativação dele (só com a partida pausada) e, por um instante, o que ele decidiu.
+  Map<String, dynamic>? golpe;
+  bool? _golpeFim;
+  Timer? _golpeT;
   Timer? _setupPopT;
 
   Map<String, dynamic>? get mesa => (a?['mesa'] as Map?)?.cast<String, dynamic>();
@@ -168,6 +174,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     _tique?.cancel();
     _boaT?.cancel();
     _setupPopT?.cancel();
+    _golpeT?.cancel();
     valor.dispose();
     super.dispose();
   }
@@ -221,13 +228,24 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       if (_avisosVistos.add(id)) _avisa('${av['texto']}', TipoAviso.raio);
     }
     final ev = evSetup;
+    if (ev != null && ev['voce_e_dono'] != true && d['pausada'] == true) {
+      _golpeT?.cancel();
+      golpe = ev;
+      _golpeFim = null;
+    } else if (golpe != null && _golpeFim == null) {
+      final m = (st?['marcas'] as List? ?? const []).whereType<Map>().where((x) => '${x['id']}' == '${golpe!['sinal']}').firstOrNull;
+      _golpeFim = m?['estado'] == 'aceito';
+      _golpeT = Timer(duracaoFimGolpe, () {
+        if (mounted) setState(() => golpe = null);
+      });
+    }
     if (ev != null) {
       if (_tique == null) {
         final combo = ev['combo'] is List && (ev['combo'] as List).isNotEmpty;
-        Som.tocar(combo ? 'recorde' : 'ativar'); // setup acabou de ativar (COMBO tem som de festa)
+        if (golpe == null) Som.tocar(combo ? 'recorde' : 'ativar'); // setup acabou de ativar (COMBO tem som de festa); o golpe do adversário tem o som dele
         final nome = '${(ev['setup'] as Map?)?['nome'] ?? ''}';
         final nv = (ev['nivel'] as num?)?.toInt();
-        if (nome.isNotEmpty && nv != null) {
+        if (nome.isNotEmpty && nv != null && golpe == null) {
           final outros = [for (final c in (ev['combo'] as List? ?? const [])) if (c is Map) '${c['nome'] ?? c['id']}'];
           setupPop = combo
               ? (AvisoGrande.combo, [nome, ...outros].join(' + '))
@@ -533,7 +551,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
           _placar(d),
           Expanded(child: _alvo('esc_grafico', _grafico(d, m))),
           // setup ativado: a janela entra debaixo do gráfico, que encolhe e continua à vista. A do dono toma o lugar da boleta.
-          if (ev != null) TweenAnimationBuilder<double>(key: ValueKey('jan_${ev['sinal']}'), tween: Tween(begin: 0, end: 1), duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic, builder: (_, t, c) => ClipRect(child: Align(alignment: Alignment.topCenter, heightFactor: t, child: c)), child: _janelaSetup(ev)),
+          if (ev != null && golpe == null) TweenAnimationBuilder<double>(key: ValueKey('jan_${ev['sinal']}'), tween: Tween(begin: 0, end: 1), duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic, builder: (_, t, c) => ClipRect(child: Align(alignment: Alignment.topCenter, heightFactor: t, child: c)), child: _janelaSetup(ev)),
           if (ev == null || ev['voce_e_dono'] != true)
             ValueListenableBuilder<Widget?>(
               valueListenable: widget.host.sobreBoleta,
@@ -604,7 +622,26 @@ class _MesaNativaViewState extends State<MesaNativaView> {
               ),
             ),
           ),
+        if (golpe != null) Positioned.fill(child: _golpe(golpe!)),
       ]),
+    );
+  }
+
+  Widget _golpe(Map<String, dynamic> ev) {
+    final adv = ((confrontoPartida?['adversarios'] as List?) ?? const []).whereType<Map>().firstOrNull;
+    final outros = [for (final c in (ev['combo'] as List? ?? const [])) if (c is Map) '${c['nome'] ?? c['id']}'];
+    return GolpeEspecial(
+      key: ValueKey('golpe_${ev['sinal']}'),
+      nome: ['${(ev['setup'] as Map?)?['nome'] ?? 'Setup'}', ...outros].join(' + '),
+      combo: outros.isNotEmpty,
+      compra: ev['direcao'] == 'alta',
+      nivel: ((ev['nivel'] as num?) ?? 1).toInt(),
+      bonus: _bonusSetup(ev),
+      avatar: adv?['avatar_img'],
+      jogador: '${adv?['nome'] ?? ev['dono'] ?? 'Adversário'}',
+      decorridoMs: ((ev['decorrido_ms'] as num?) ?? 0).toInt(),
+      restanteMs: ((ev['restante_ms'] as num?) ?? 0).toInt(),
+      fim: _golpeFim,
     );
   }
 

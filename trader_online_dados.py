@@ -49,6 +49,21 @@ def marcas_do_bot(cen: dict, rnd: random.Random) -> dict:
     return {"niveis": [{"preco": round(lo + rnd.uniform(-folga, folga), 2), "papel": "suporte"}, {"preco": round(hi + rnd.uniform(-folga, folga), 2), "papel": "resistencia"}]}
 
 
+def _setups_da_partida(jogadores: list[dict], semente: int) -> tuple[dict, dict]:
+    """(setups equipados, nível de cada um) por jogador. O bot também leva 3 setups e ativa como uma pessoa."""
+    equip, niveis = {}, {}
+    for j in jogadores:
+        e = j["email"]
+        if BOTS.eh_bot(e):
+            niveis[e] = BJ.setups_do_bot(j["nivel"], int(j.get("semente") or semente))
+            equip[e] = list(niveis[e])
+        else:
+            equip[e] = SD.equipados(e)
+            if equip[e]:
+                niveis[e] = SD.niveis_equipados(e)
+    return equip, niveis
+
+
 def _iso(t: float) -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(t)) + f".{int((t % 1) * 1000):03d}Z"
 
@@ -518,8 +533,8 @@ def iniciar(pid: str, email: str, agora: float | None = None) -> dict:
                     apostas[j["email"]] = {**next(iter(apostas.values())), "conta": ""}
             n["p"] = TB.nova_partida(cen, cen["tf"], jogs, agora, pid=pid, multi=True, apostas=apostas, corrida=corrida, t_analise_s=TB.T_ESTRATEGIA_VIVO_S, t_ancora=M)
             n["p"]["vivo_n"] = int(cen["_vivo_n"])
-            equip = {j["email"]: ([] if BOTS.eh_bot(j["email"]) else SD.equipados(j["email"])) for j in d["sala"]["jogadores"]}
-            n["p"]["setups"] = SV.iniciar(jogs, equip, {e: SD.niveis_equipados(e) for e, ids in equip.items() if ids})   # os setups também valem ao vivo (sem pausa: o mercado não para)
+            equip, niveis = _setups_da_partida(d["sala"]["jogadores"], semente)
+            n["p"]["setups"] = SV.iniciar(jogs, equip, niveis)   # os setups também valem ao vivo (sem pausa: o mercado não para)
             ref = cen["candles"][cen["n_analise"] - 1]["c"]
             for j in d["sala"]["jogadores"]:
                 if not BOTS.eh_bot(j["email"]):
@@ -538,8 +553,8 @@ def iniciar(pid: str, email: str, agora: float | None = None) -> dict:
                 if BOTS.eh_bot(j["email"]):
                     apostas[j["email"]] = {**next(iter(apostas.values())), "conta": ""}
             n["p"] = TB.nova_partida(cen, cen["tf"], jogs, agora, pid=pid, multi=True, apostas=apostas, corrida=corrida)
-            equip = {j["email"]: ([] if BOTS.eh_bot(j["email"]) else SD.equipados(j["email"])) for j in d["sala"]["jogadores"]}
-            n["p"]["setups"] = SV.iniciar(jogs, equip, {e: SD.niveis_equipados(e) for e, ids in equip.items() if ids})   # o setup de cada um fica congelado: trocar na central não muda esta partida
+            equip, niveis = _setups_da_partida(d["sala"]["jogadores"], semente)
+            n["p"]["setups"] = SV.iniciar(jogs, equip, niveis)   # o setup de cada um fica congelado: trocar na central não muda esta partida
             ref = cen["candles"][cen["n_analise"] - 1]["c"]
             ini_r = TB.inicio_rodada(cen, 1, TB._nrp(n["p"]))
             for j in d["sala"]["jogadores"]:

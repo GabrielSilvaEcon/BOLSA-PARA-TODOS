@@ -155,3 +155,16 @@ if __name__ == "__main__" and "sino" in __import__("sys").argv:
 # tique do fechamento (contagem 10…1 nos últimos segundos da partida): clique seco de relógio
 if __name__ == "__main__" and "tique" in __import__("sys").argv:
     salvar("tique", mix(tom(1800, 0.05, .35, queda=9), tom(3600, 0.03, .12, queda=12), ruido(0.02, .10, 14, corte=6000)))
+
+# golpe especial do setup: a energia carregando (2,3 s subindo) e o golpe (estouro grave com ruído)
+if __name__ == "__main__" and "golpe" in __import__("sys").argv:
+    n = int(SR * 2.25); t = np.arange(n) / SR; k = t / t[-1]
+    fase = 2 * np.pi * np.cumsum(70 + 420 * k ** 2.2) / SR
+    chia = np.random.default_rng(3).normal(0, 1, n); chia = np.convolve(chia, np.ones(6) / 6, "same")
+    carga = (np.sin(fase) * .3 + np.sin(fase * 1.5) * .14 + chia * .16 * k) * (.12 + .88 * k ** 1.6) * (1 + .35 * np.sin(2 * np.pi * np.cumsum(5 + 22 * k) / SR))
+    carga[-int(SR * .03):] *= np.linspace(1, 0, int(SR * .03))
+    salvar("golpe_carga", np.tanh(carga * 1.3) * .7)
+    n = int(SR * 1.25); t = np.arange(n) / SR
+    grave = np.sin(2 * np.pi * np.cumsum(38 + 120 * np.exp(-t * 9)) / SR) * np.exp(-t * 3.4)
+    ru = np.random.default_rng(5).normal(0, 1, n); lp = np.convolve(ru, np.ones(24) / 24, "same") * 2.6
+    salvar("golpe_solta", np.tanh((grave * .95 + lp * .5 * np.exp(-t * 4.2) + ru * .22 * np.exp(-t * 16)) * 1.5) * .85)

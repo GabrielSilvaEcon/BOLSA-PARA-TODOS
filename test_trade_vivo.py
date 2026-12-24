@@ -5,6 +5,7 @@ import math
 import pytest
 
 import api.main as API
+import bot_jogo as BJ
 import cripto_vivo as CV
 import trader_battle as TB
 import trader_vivo as TV
@@ -303,6 +304,7 @@ def test_partida_ao_vivo_que_acabou_no_mercado_libera_mesmo_sem_ninguem_consulta
 def test_setup_aceito_no_duelo_ao_vivo_entra_nas_estatisticas_ao_fim(cli, mercado, monkeypatch):  # noqa: F811
     import setups_dados as SD
     import setups as SU
+    monkeypatch.setattr(BJ, "SETUPS", ())                                # o detector falso é de todos: aqui só a Ana leva setup
     monkeypatch.setattr(SD, "equipados", lambda email: ["setup_classico"] if email == "ana@x.com" else [])
     chamadas = {"n": 0}
 
@@ -357,6 +359,7 @@ def _jogar_ate_o_fim(cli, mercado, base_url, ate_s, passo_s, monkeypatch, aceita
 def _equipa_e_detecta(monkeypatch, quando=3):
     import setups_dados as SD
     import setups as SU
+    monkeypatch.setattr(BJ, "SETUPS", ())                                # o detector falso é de todos: aqui só a Ana leva setup
     monkeypatch.setattr(SD, "equipados", lambda email: ["setup_classico"] if email == "ana@x.com" else [])
     n = {"c": 0}
 

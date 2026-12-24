@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tickerhunters/mesa/golpe_especial.dart';
+import 'package:tickerhunters/mesa/janela_setup.dart';
 import 'package:tickerhunters/mesa/mesa_nativa.dart';
 
 /// Estados REAIS do servidor (tirados de uma partida de treino nos testes da API): começo sem posição e com posição + stop + alvo.
@@ -328,6 +330,45 @@ void main() {
     await t.pump(const Duration(seconds: 3));
   });
 
+  testWidgets('golpe especial: o adversário vê a cena enquanto o dono decide, e o desfecho some sozinho', (t) async {
+    final base = {...fixture('mesa_posicao')..remove('tutorial'), 'pausada': true};
+    Map<String, dynamic> ev(Map<String, dynamic> m, {int dec = 3000}) {
+      final e = comSetup(m, dono: false);
+      for (final x in {'nivel': 4, 'decorrido_ms': dec, 'restante_ms': 23000 - dec}.entries) {
+        ((e['setup'] as Map)['evento'] as Map)[x.key] = x.value;
+      }
+      return e;
+    }
+
+    final (mesa, _) = await montar(t, base);
+    for (final (estado, texto) in [('aceito', 'ENTROU NA COMPRA!'), ('recusado', 'DEIXOU PASSAR')]) {
+      mesa.desenhar(ev(base));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.byType(GolpeEspecial), findsOneWidget);
+      expect(find.byType(JanelaSetup), findsNothing);
+      expect(find.byKey(const Key('setup_pop')), findsNothing); // a faixa SETUP ATIVADO fica só para quem ativou
+      expect(find.descendant(of: find.byKey(const Key('golpe_bonus')), matching: find.text('+4%')), findsWidgets);
+      expect(find.text('MARTELO'), findsWidgets);
+      expect(find.text('20'), findsOneWidget); // o relógio é o do servidor
+      final fim = {...base, 'pausada': false, 'setup': {'evento': null, 'avisos': [], 'marcas': [{'id': 's1', 'candle': 1, 'preco': 50.0, 'direcao': 'alta', 'setup': 'martelo', 'estado': estado, 'meu': false}]}};
+      mesa.desenhar(fim);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text(texto), findsOneWidget);
+      await t.pump(const Duration(seconds: 1));
+      await t.pump();
+      expect(find.byType(GolpeEspecial), findsNothing);
+    }
+    // partida ao vivo não pausa: nada cobre o gráfico, fica a janela pequena
+    mesa.desenhar({...ev(base), 'pausada': false});
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.byType(GolpeEspecial), findsNothing);
+    expect(find.byType(JanelaSetup), findsOneWidget);
+    mesa.desenhar(base);
+    await t.pump(const Duration(seconds: 3));
+  });
 }
 
 /// Evento de setup no formato que o servidor manda (setups_vivo.visao) para o dono do sinal.

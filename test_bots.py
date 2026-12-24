@@ -106,6 +106,42 @@ def test_agir_e_idempotente():
     assert json.dumps(p["acoes"], sort_keys=True) == antes
 
 
+def test_o_bot_leva_tres_setups_do_catalogo_no_nivel_da_dificuldade():
+    for nivel, (a, b) in BJ.NIVEL_SETUP.items():
+        for s in range(40):
+            d = BJ.setups_do_bot(nivel, s)
+            assert len(d) == 3 and all(SV.SU.info(x) for x in d) and all(a <= n <= b for n in d.values()) and d == BJ.setups_do_bot(nivel, s)
+
+
+def test_o_setup_do_bot_ativa_o_adversario_ve_e_o_bot_decide_sozinho():
+    vistos, ends = 0, set()
+    for semente in range(8):
+        p, cen, bot = _partida_com_bot("mestre", semente)
+        p["id"] = f"sala{semente}"
+        for t in p["bots"][bot]["plano"]:
+            t["estado"] = "pulada"                                                             # só os setups operam neste teste
+        d = BJ.setups_do_bot("mestre", semente)
+        p["setups"] = SV.iniciar([A, bot], {A: [], bot: list(d)}, {bot: d})
+        t, abriu = T0, None
+        while t < T0 + 400 and p["fase"] == "replay" or t == T0:
+            t += 0.5
+            tick(p, cen, t)
+            BJ.agir(p, cen, t)
+            v = SV.visao(p, A, t)["evento"]
+            if v and abriu is None:
+                abriu = t
+                vistos += 1
+                assert not v["voce_e_dono"] and v["stop"] is None and v["alvo"] is None and 3 <= v["nivel"] <= 5 and TB.pausada(p)
+            if abriu is not None and not v:
+                assert SV.ANIM_S + BJ.PENSA_S[0] <= t - abriu <= SV.ANIM_S + SV.DESTAQUE_S + BJ.PENSA_S[1] + 1 and not TB.pausada(p)
+                abriu = None
+        ends |= {x["estado"] for x in p["setups"]["sinais"]}
+        for x in p["setups"]["sinais"]:
+            if x["estado"] == "aceito":
+                assert any(a["aid"] == x["aid"] and a["jogador"] == bot for a in p["acoes"])
+    assert vistos >= 4 and "aceito" in ends and "expirado" not in ends
+
+
 def test_nivel_do_bot_sobe_com_os_troféus_do_jogador():
     assert [BOTS.nivel_para(t)["id"] for t in (0, 399, 400, 1799, 1800, 5000)] == ["normal", "normal", "dificil", "dificil", "mestre", "mestre"]
     b0, b1 = BOTS.novo("abc", 1, 0), BOTS.novo("abc", 1, 1500)
