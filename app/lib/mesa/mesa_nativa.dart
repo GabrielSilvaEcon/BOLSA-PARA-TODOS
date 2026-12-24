@@ -10,7 +10,7 @@ import '../avisos_batalha.dart';
 import '../personagem/aro_vip.dart';
 import '../perfil.dart' show imagemAvatar;
 import '../recordes.dart';
-import '../tour.dart' show TourAlvo;
+import '../treino/alvos.dart';
 
 import '../grafico/modelo.dart';
 import '../som.dart';
@@ -136,11 +136,6 @@ class _MesaNativaViewState extends State<MesaNativaView> {
   final Set<String> _avisosVistos = {};
   Timer? _tique;
 
-  // tutorial da partida (só com tutorial: true)
-  bool tutOff = false, tutTeve = false, tutFim = false;
-  String? tutPasso;
-  String? boa;
-  Timer? _boaT;
 
   /// SETUP ATIVADO ou COMBO! batendo na tela, com o nome do setup e o bônus dele na plaquinha (só visual).
   (AvisoGrande, String)? setupPop;
@@ -172,7 +167,6 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     _avisoT?.cancel();
     _proxT?.cancel();
     _tique?.cancel();
-    _boaT?.cancel();
     _setupPopT?.cancel();
     _golpeT?.cancel();
     valor.dispose();
@@ -194,13 +188,13 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       seq = max(seq, (d['seq0'] as num?)?.toInt() ?? 0);
       seguir = true;
     }
-    // valor inicial da ordem: 10% do capital (tutorial: 50%), nunca menos que o preço de 1 ação
+    // valor inicial da ordem: 10% do capital (treino: 50%), nunca menos que o preço de 1 ação
     final m = (d['mesa'] as Map?)?.cast<String, dynamic>();
     if (m != null && _valorTok != tok) {
       _valorTok = tok;
       final cap = (m['capital'] as num?)?.toDouble() ?? 10000;
       final um = _custoPasso(m);
-      _poeValor(min(cap, max((cap * (d['tutorial'] == true ? 0.5 : 0.10)).roundToDouble(), um.ceilToDouble())));
+      _poeValor(min(cap, max((cap * (d['treino'] == true ? 0.5 : 0.10)).roundToDouble(), um.ceilToDouble())));
     }
     // resposta de erro para a minha última jogada
     if (_pendSeq != 0 && (d['erro_seq'] as num?)?.toInt() == _pendSeq && '${d['erro'] ?? ''}'.isNotEmpty) { // erro da MINHA última ação (o prox do candle também sobe o seq)
@@ -211,7 +205,6 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     _avisaSaida(m);
     a = d;
     _recebeSetup(d);
-    _passoTutorial(d, m);
     // pede o próximo candle na hora certa (sem esperar o relógio de 1 s)
     _proxT?.cancel();
     final pm = (d['prox_ms'] as num?)?.toInt();
@@ -291,39 +284,6 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     _stpEnviado = '${ev['sinal']}';
     _envia('setup', d);
     setState(() {});
-  }
-
-  void _passoTutorial(Map<String, dynamic> d, Map<String, dynamic>? m) {
-    if (d['tutorial'] != true || tutOff) {
-      tutPasso = null;
-      return;
-    }
-    final pos = m?['posicao'] as Map?;
-    final ops = (m?['operacoes'] as List?) ?? const [];
-    String p;
-    if (pos != null) {
-      tutTeve = true;
-      p = pos['stop'] == null ? 'stop' : (pos['alvo'] == null ? 'alvo' : 'zerar');
-    } else if (tutTeve && ops.isNotEmpty) {
-      p = 'fim';
-    } else {
-      p = 'comprar';
-    }
-    if (tutPasso != null && tutPasso != p) {
-      Som.tocar(p == 'fim' ? 'vitoria' : 'moeda');
-      _comemora(p == 'fim' ? 'Lucro!' : const ['Boa!', 'Mandou bem!', 'Isso aí!', 'Perfeito!'][Random().nextInt(4)]);
-      if (p == 'fim') HapticFeedback.heavyImpact();
-    }
-    tutPasso = p;
-  }
-
-  void _comemora(String t) {
-    _boaT?.cancel();
-    boa = t;
-    HapticFeedback.lightImpact();
-    _boaT = Timer(const Duration(milliseconds: 900), () {
-      if (mounted) setState(() => boa = null);
-    });
   }
 
   void _avisaSaida(Map<String, dynamic>? m) {
@@ -551,7 +511,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
           _placar(d),
           Expanded(child: _alvo('esc_grafico', _grafico(d, m))),
           // setup ativado: a janela entra debaixo do gráfico, que encolhe e continua à vista. A do dono toma o lugar da boleta.
-          if (ev != null && golpe == null) TweenAnimationBuilder<double>(key: ValueKey('jan_${ev['sinal']}'), tween: Tween(begin: 0, end: 1), duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic, builder: (_, t, c) => ClipRect(child: Align(alignment: Alignment.topCenter, heightFactor: t, child: c)), child: _janelaSetup(ev)),
+          if (ev != null && golpe == null) TweenAnimationBuilder<double>(key: ValueKey('jan_${ev['sinal']}'), tween: Tween(begin: 0, end: 1), duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic, builder: (_, t, c) => ClipRect(child: Align(alignment: Alignment.topCenter, heightFactor: t, child: c)), child: _alvo('esc_setup', _janelaSetup(ev))),
           if (ev == null || ev['voce_e_dono'] != true)
             ValueListenableBuilder<Widget?>(
               valueListenable: widget.host.sobreBoleta,
@@ -594,7 +554,6 @@ class _MesaNativaViewState extends State<MesaNativaView> {
               ),
             ),
           ),
-        if (tutPasso != null) Positioned(left: 10, right: 10, top: 64, child: _balaoTutorial(m)),
         if (setupPop != null)
           Positioned(
             left: 10,
@@ -603,22 +562,6 @@ class _MesaNativaViewState extends State<MesaNativaView> {
             child: IgnorePointer(
               child: Center(
                 child: FaixaQueBate(key: ValueKey('setupPop$_setupPopId'), child: FaixaGrande(setupPop!.$1, key: const Key('setup_pop'), texto: setupPop!.$2)),
-              ),
-            ),
-          ),
-        if (boa != null)
-          Positioned.fill(
-            child: IgnorePointer(
-              child: Center(
-                child: TweenAnimationBuilder<double>(
-                  key: ValueKey(boa),
-                  tween: Tween(begin: 0.4, end: 1),
-                  duration: const Duration(milliseconds: 380),
-                  curve: Curves.elasticOut,
-                  builder: (_, k, c) => Transform.scale(scale: k, child: c),
-                  child: Text(boa!,
-                      style: const TextStyle(color: Color(0xFFFFD76A), fontSize: 44, fontWeight: FontWeight.w900, shadows: [Shadow(color: Color(0xE6FFC83C), blurRadius: 18), Shadow(color: Color(0xFF7A4B00), offset: Offset(0, 3))])),
-                ),
               ),
             ),
           ),
@@ -1003,89 +946,8 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     );
   }
 
-  /// Marca um elemento que a Escola do Caçador pode acender (sem id: o próprio elemento).
-  Widget _alvo(String id, Widget w) => id.isEmpty ? w : TourAlvo(id: id, child: w);
-
-  /// Botão da vez no tutorial: borda dourada pulsando.
-  Widget _brilho(String passo, Widget w) {
-    if (tutPasso != passo) return w;
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 900),
-      builder: (_, k, c) => DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0xFFFFD76A), width: 3),
-          boxShadow: [BoxShadow(color: const Color(0xFFFFD76A).withValues(alpha: 0.5 + 0.4 * k), blurRadius: 18 + 10 * k)],
-        ),
-        child: c,
-      ),
-      child: w,
-    );
-  }
-
-  /// [_brilho] para botões que já vêm dentro de um Expanded.
-  Widget _brilhoExp(String passo, Widget w) {
-    if (tutPasso != passo || w is! Expanded) return w;
-    return Expanded(flex: w.flex, child: _brilho(passo, w.child));
-  }
-
-  Widget _balaoTutorial(Map<String, dynamic> m) {
-    final (tit, txt) = switch (tutPasso) {
-      'comprar' => ('1 · Entre na operação', 'Sua estratégia aqui é Subir (nas batalhas você escolhe; acertar a direção vale +5% de bônus). Quem acha que vai subir compra. Toque em COMPRAR.'),
-      'stop' => ('2 · Proteja-se com o Stop', ferramenta == 'stop' ? 'Agora toque no gráfico um pouco ABAIXO do preço. Se o preço cair até ali, você sai com uma perda pequena.' : 'O Stop limita a sua perda. Arraste a linha da sua ENTRADA para BAIXO do preço.'),
-      'alvo' => ('3 · Marque o Alvo', ferramenta == 'alvo' ? 'Toque no gráfico ACIMA do preço: é onde você quer realizar o lucro.' : 'O Alvo é onde você embolsa o lucro sozinho. Arraste a linha da sua ENTRADA para CIMA do preço.'),
-      'zerar' => ('4 · Agora é com o mercado', 'Stop e alvo prontos: a operação se cuida sozinha. Para ajustar, arraste as linhas. Para sair antes, toque em ZERAR.'),
-      _ => () {
-          final ops = (m['operacoes'] as List?) ?? const [];
-          final v = ops.fold<double>(0, (s, o) => s + ((o as Map)['val'] as num? ?? 0).toDouble());
-          return (
-            v >= 0 ? '🎉 Você lucrou ${moeda(v)}!' : 'Operação encerrada',
-            '${v >= 0 ? 'Esse lucro vai para o seu saldo do Trade. ' : ''}Você já sabe o essencial: estratégia, comprar, stop, alvo e zerar. Agora é batalhar contra outros jogadores!'
-          );
-        }(),
-    };
-    return Material(
-      color: Colors.transparent,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 10, 10, 12),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [Color(0xFF1B2C6E), Color(0xFF0C1640)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFFFD76A), width: 2),
-          boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 24, offset: Offset(0, 8))],
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-          Row(children: [
-            Expanded(child: Text(tit, style: const TextStyle(color: Color(0xFFFFD76A), fontWeight: FontWeight.w900, fontSize: 15))),
-            TextButton(
-              onPressed: () => setState(() {
-                tutOff = true;
-                tutPasso = null;
-              }),
-              child: const Text('Pular ✕', style: TextStyle(color: Color(0xFF9FB4E8))),
-            ),
-          ]),
-          Text(txt, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, height: 1.35)),
-          if (tutPasso == 'fim')
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF12B85C), padding: const EdgeInsets.symmetric(vertical: 12)),
-                onPressed: () {
-                  setState(() {
-                    tutOff = true;
-                    tutPasso = null;
-                  });
-                  _envia('voltar');
-                },
-                child: const Text('Concluir', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-              ),
-            ),
-        ]),
-      ),
-    );
-  }
+  /// Marca um elemento que o Mentor pode acender (sem id: o próprio elemento).
+  Widget _alvo(String id, Widget w) => id.isEmpty ? w : Alvo(id: id, child: w);
 
   Widget _janelaSetup(Map<String, dynamic> ev) {
     final st = (ev['setup'] as Map?) ?? const {};
@@ -1245,7 +1107,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         Row(children: [
           // só o botão que dá para usar aparece (se os dois estão parados, os dois ficam, apagados)
           if (podeComprar || !podeVender)
-            _brilhoExp('comprar', grande('COMPRAR', _verde, podeComprar, () => _ordem('alta'), alvo: 'esc_comprar')),
+            grande('COMPRAR', _verde, podeComprar, () => _ordem('alta'), alvo: 'esc_comprar'),
           if (podeVender || !podeComprar) grande('VENDER', _verm, podeVender, () => _ordem('baixa'), alvo: 'esc_vender'),
           // com posição aberta: sair de tudo num toque, sem precisar acertar a quantidade
           if (p != null && at)

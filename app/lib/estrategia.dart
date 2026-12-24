@@ -7,7 +7,7 @@ import 'grafico/grafico.dart';
 import 'visual_batalha.dart';
 import 'grafico/modelo.dart';
 import 'pecas_ouro.dart';
-import 'tour.dart' show TourAlvo;
+import 'treino/alvos.dart';
 
 /// Fase da estratégia do Trade Battle, feita no próprio app: o gráfico real (sem nome nem data), as ferramentas de desenho
 /// e a leitura Subir · Cair. Os desenhos vão junto com a estratégia e, no fim, o servidor confere cada um
@@ -34,6 +34,10 @@ class _EstrategiaViewState extends State<EstrategiaView> {
   Ferramenta? _ferramenta;
   final Set<String> _ind = {}; // o gráfico abre limpo; o jogador liga o que quiser em Indicadores
   String? _leitura; // alta · aguardar · baixa
+
+  /// Primeira partida de treino: só Subir ou Cair, e o toque já confirma. No treino não há relógio.
+  bool get _simples => widget.args['simples'] == true;
+  bool get _treino => widget.args['treino'] == true;
   bool _enviando = false, _enviada = false;
   String _erro = '';
   String _aviso = '';
@@ -157,11 +161,11 @@ class _EstrategiaViewState extends State<EstrategiaView> {
               return Padding(
                 padding: EdgeInsets.fromLTRB(m.left + 30 * u, 0, m.right + 30 * u, m.bottom),
                 child: Row(children: [
-                  Expanded(child: Padding(padding: EdgeInsets.symmetric(vertical: 30 * u), child: _painelGrafico(a, u, ferramentas: false))),
+                  Expanded(child: Padding(padding: EdgeInsets.symmetric(vertical: 30 * u), child: Alvo(id: 'est_grafico', child: _painelGrafico(a, u, ferramentas: false)))),
                   SizedBox(width: 30 * u),
                   SizedBox(
                     width: 1340 * u,
-                    child: SingleChildScrollView(child: Column(children: [_topo(a, u, 0, 1340 * u, deitado: true), SizedBox(height: 30 * u), _paleta(u), _dica(u), _baixo(u)])),
+                    child: SingleChildScrollView(child: Column(children: [_topo(a, u, 0, 1340 * u, deitado: true), SizedBox(height: 30 * u), if (!_simples) ...[_paleta(u), _dica(u)], _baixo(u)])),
                   ),
                 ]),
               );
@@ -171,7 +175,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
               Expanded(
                 child: Padding(
                   padding: EdgeInsets.fromLTRB(56 * u, 62 * u, 56 * u, 0),
-                  child: ConstrainedBox(constraints: BoxConstraints(maxWidth: 1700 * u), child: _painelGrafico(a, u)),
+                  child: ConstrainedBox(constraints: BoxConstraints(maxWidth: 1700 * u), child: _painelGrafico(a, u, ferramentas: !_simples)),
                 ),
               ),
               SizedBox(width: 1449 * u, child: _baixo(u)),
@@ -208,10 +212,10 @@ class _EstrategiaViewState extends State<EstrategiaView> {
             ),
           ),
         ),
-        Positioned(left: 68 * u, top: acima + 74 * u, child: VoltarOuro(u: u, tam: 136, aoTocar: widget.aoVoltar)),
+        if (!_treino) Positioned(left: 68 * u, top: acima + 74 * u, child: VoltarOuro(u: u, tam: 136, aoTocar: widget.aoVoltar)),
         Positioned(
-          left: 230 * u,
-          right: 330 * u,
+          left: (_treino ? 130 : 230) * u,
+          right: (_treino ? 230 : 330) * u,
           top: acima + 50 * u,
           child: Transform.translate(
             offset: Offset(50 * u, 0),
@@ -221,7 +225,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
             ]),
           ),
         ),
-        Positioned(
+        if (!_treino) Positioned(
           right: 68 * u,
           top: acima + 15 * u,
           child: Pulso2(
@@ -249,7 +253,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
       cores: const [Color(0xFF133E58), Color(0xFF152E47), Color(0xFF11233B)],
       child: Column(children: [
         Expanded(
-          child: Container(
+          child: _alvoGrafico(ferramentas, Container(
             clipBehavior: Clip.antiAlias,
             // o fundo que o jogador escolheu na Loja (o mesmo da batalha)
             decoration: BoxDecoration(
@@ -271,11 +275,14 @@ class _EstrategiaViewState extends State<EstrategiaView> {
                     tfNome: '${a['tf_nome'] ?? ''}',
                     pedirTexto: _pedirTexto,
                     aoAviso: _avisar,
-                    aoMudar: ({bool usouFerramenta = false}) => setState(() {
-                      if (usouFerramenta && _ferramenta != Ferramenta.apagar) _ferramenta = null; // desenhou: volta a poder arrastar o gráfico
-                    }),
+                    aoMudar: ({bool usouFerramenta = false}) {
+                      setState(() {
+                        if (usouFerramenta && _ferramenta != Ferramenta.apagar) _ferramenta = null; // desenhou: volta a poder arrastar o gráfico
+                      });
+                      if (usouFerramenta) Alvos.avisar('desenhou');
+                    },
                   ),
-          ),
+          )),
         ),
         if (ferramentas) ...[
           Container(height: 3 * u, margin: EdgeInsets.fromLTRB(46 * u, 22 * u, 42 * u, 44 * u), color: const Color(0xFF27435F)),
@@ -294,9 +301,17 @@ class _EstrategiaViewState extends State<EstrategiaView> {
     'indicadores': (Color(0xFF2D5C88), Color(0xFF173857), Color(0xFF142C48), Color(0xFF74A6DC)),
   };
 
+  Widget _alvoGrafico(bool usa, Widget w) => usa || _simples ? Alvo(id: 'est_grafico', child: w) : w;
+
   Widget _paleta(double u) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         for (final f in Ferramenta.paleta) ...[
-          _ferramentaBotao(f.name, f.rotulo, _ferramenta == f, u, _enviada ? null : () => setState(() => _ferramenta = _ferramenta == f ? null : f)),
+          Alvo(
+            id: 'est_${f.name}',
+            child: _ferramentaBotao(f.name, f.rotulo, _ferramenta == f, u, _enviada ? null : () {
+              setState(() => _ferramenta = _ferramenta == f ? null : f);
+              if (_ferramenta != null) Alvos.avisar('ferramenta');
+            }),
+          ),
           SizedBox(width: 30 * u),
         ],
         _ferramentaBotao('indicadores', 'Indicadores', _ind.isNotEmpty, u, _indicadores),
@@ -394,7 +409,10 @@ class _EstrategiaViewState extends State<EstrategiaView> {
           u: u,
           cor: on ? aceso : apagado,
           aceso: on,
-          aoTocar: () => setState(() => _leitura = id),
+          aoTocar: () {
+            setState(() => _leitura = id);
+            if (_simples) unawaited(_confirmar());
+          },
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Image.asset('assets/estrategia/$arte.webp', width: 78 * u, filterQuality: FilterQuality.medium),
             SizedBox(width: 14 * u),
@@ -408,7 +426,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
       SizedBox(height: 52 * u),
       SizedBox(height: 84 * u, child: Center(child: Text('Para onde o preço vai?', style: barlow(59.8 * u, forte: true)))),
       SizedBox(height: 26 * u),
-      TourAlvo(
+      Alvo(
         id: 'esc_direcao',
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 96 * u),
@@ -425,12 +443,12 @@ class _EstrategiaViewState extends State<EstrategiaView> {
           child: Padding(
             padding: EdgeInsets.only(left: 70 * u, right: 70 * u, bottom: 20 * u),
             child: _erro.isEmpty
-                ? FittedBox(fit: BoxFit.scaleDown, child: Text('Acertou a direção? +5% de bônus no lucro.', style: barlow(42.1 * u, cor: const Color(0xFFD9B45F))))
+                ? FittedBox(fit: BoxFit.scaleDown, child: Text(_simples ? 'Treino: dinheiro de mentira, sem risco.' : 'Acertou a direção? +5% de bônus no lucro.', style: barlow(42.1 * u, cor: const Color(0xFFD9B45F))))
                 : Text(_erro, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: barlow(40 * u, cor: const Color(0xFFFF9A94))),
           ),
         ),
       ),
-      TourAlvo(
+      if (!_simples) Alvo(
         id: 'esc_confirmar',
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 70 * u),

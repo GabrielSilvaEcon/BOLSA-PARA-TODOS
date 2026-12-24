@@ -28,13 +28,19 @@ const List<_Aba> _abasTela = [
 ];
 const _titulos = {'cor_cabelo': 'COR DO CABELO', 'pele': 'TOM DE PELE', 'detalhe': 'DETALHES DO ROSTO', 'chapeu': 'CABEÇA', 'brinco': 'BRINCOS', 'piercing': 'PIERCING'};
 
+/// O que dá para mexer no primeiro avatar.
+const _noKit = {'cabelo', 'cor_cabelo', 'pele', 'olhos', 'boca', 'oculos', 'sobrancelhas'};
+
 class EditorPersonagem extends StatefulWidget {
-  const EditorPersonagem({super.key, required this.api, this.obrigatorio = false, this.aoConcluir, this.xp = 1});
+  const EditorPersonagem({super.key, required this.api, this.obrigatorio = false, this.aoConcluir, this.xp = 1, this.kit});
   final Api api;
 
   /// Primeiro acesso: não dá para sair sem confirmar.
   final bool obrigatorio;
   final VoidCallback? aoConcluir;
+
+  /// Começo de jogo: só as peças que vieram no cofre de boas-vindas ({campo: [ids]}); pele, olhos, boca e sobrancelhas são livres.
+  final Map<String, dynamic>? kit;
 
   /// Quanto do nível já foi feito (0 a 1): o arco azul do medalhão, igual ao do perfil.
   final double xp;
@@ -74,6 +80,14 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
         _itens = {
           for (final a in ((r['catalogo'] as Map?)?['abas'] as List?) ?? const []) '${a['id']}': ((a['itens'] as List?) ?? const []).cast<Map<String, dynamic>>(),
         };
+        final kit = widget.kit;
+        if (kit != null) {
+          _itens = {
+            for (final MapEntry(:key, :value) in _itens.entries)
+              if (_noKit.contains(key)) key: kit[key] is List ? [for (final it in value) if ((kit[key] as List).contains(it['id'])) it] : value,
+          };
+          _cfg = {..._cfg, 'cabelo': '${(kit['cabelo'] as List?)?.firstOrNull ?? _cfg['cabelo']}'};
+        }
         if (r['personagem'] != null) _cfg = personagemDe(r['personagem']);
         _carregando = false;
         _erro = null;

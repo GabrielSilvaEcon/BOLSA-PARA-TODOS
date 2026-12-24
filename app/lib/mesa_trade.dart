@@ -14,6 +14,7 @@ import 'mesa_pecas.dart';
 import 'monitor_setup.dart';
 import 'navegacao.dart' show abrirAba, saldoMudou;
 import 'som.dart';
+import 'treino/alvos.dart';
 
 /// Os dados da mesa (GET /setups): as cartas, os 3 planos e o que está em cada monitor. As 4 telas usam o mesmo objeto.
 class MesaDados extends ChangeNotifier {
@@ -123,8 +124,11 @@ const nomesPlano = ['PLANO A', 'PLANO B', 'PLANO C'];
 
 /// MINHA MESA: os 3 monitores são as 3 cartas que vão para a partida.
 class MesaTradeTela extends StatefulWidget {
-  const MesaTradeTela({super.key, required this.api});
+  const MesaTradeTela({super.key, required this.api, this.aoMudar});
   final Api api;
+
+  /// Avisa a cada mesa nova que o servidor manda (o começo de jogo acompanha por aqui).
+  final void Function(Map<String, dynamic>)? aoMudar;
 
   @override
   State<MesaTradeTela> createState() => _MesaTradeTelaState();
@@ -133,6 +137,14 @@ class MesaTradeTela extends StatefulWidget {
 class _MesaTradeTelaState extends State<MesaTradeTela> {
   late final _m = MesaDados(widget.api);
   bool _visivel = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _m.addListener(() {
+      if (_m.d != null) widget.aoMudar?.call(_m.d!);
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -214,6 +226,7 @@ class _MesaTradeTelaState extends State<MesaTradeTela> {
       height: (1779 - y0) * u,
       child: Stack(clipBehavior: Clip.none, children: [
         em(0, 366, 1125, 890, _cena(MediaQuery.sizeOf(context).width > 1125 * u + 1)),
+        em(110, 415, 905, 600, const Alvo(id: 'mesa_monitores', child: SizedBox.expand())),
         Positioned(left: 78 * u, top: (126 - y0 - 0.199 * 70) * u, child: TituloMesa('MINHA MESA', u: u)),
         em(
             655,
@@ -255,9 +268,9 @@ class _MesaTradeTelaState extends State<MesaTradeTela> {
             )),
         torto(1, 417, 258, const [Offset(125, 732), Offset(542, 742), Offset(542, 979), Offset(125, 1000)]),
         torto(2, 417, 258, const [Offset(582, 741), Offset(1000, 733), Offset(1000, 1001), Offset(582, 979)]),
-        em(327, 429, 471, 266, monitor(0, 471, 266)),
+        em(327, 429, 471, 266, Alvo(id: 'mesa_monitor_0', child: monitor(0, 471, 266))),
         em(76, 1253, 973, 311, _leitura(u, alta, queda, usadas.length)),
-        em(250, 1633, 625, 140, BotaoOuroMesa('MONTAR PARA MIM', key: const Key('mesa_montar'), u: u, aoTocar: _montar, ocupado: _m.ocupado)),
+        em(250, 1633, 625, 140, Alvo(id: 'mesa_montar', child: BotaoOuroMesa('MONTAR PARA MIM', key: const Key('mesa_montar'), u: u, aoTocar: _montar, ocupado: _m.ocupado))),
       ]),
     );
   }
@@ -437,7 +450,7 @@ class _TrocarCartaTelaState extends State<TrocarCartaTela> {
                   ),
                 ),
                 SizedBox(height: 44 * u),
-                BotaoOuroMesa('COLOCAR NA MESA', key: const Key('troca_colocar'), u: u, aoTocar: _colocar, ocupado: widget.m.ocupado),
+                Alvo(id: 'troca_colocar', child: BotaoOuroMesa('COLOCAR NA MESA', key: const Key('troca_colocar'), u: u, aoTocar: _colocar, ocupado: widget.m.ocupado)),
                 SizedBox(height: 30 * u),
               ],
             ]);

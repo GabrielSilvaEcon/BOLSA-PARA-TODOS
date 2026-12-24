@@ -12,6 +12,7 @@ Widget imagemAvatar(Object? img, {BoxFit fit = BoxFit.cover}) {
   final mascote = Image.asset('assets/home/mascote_principal.webp', fit: fit);
   final t = img is String && img.isNotEmpty ? img : null;
   if (t == null) return mascote;
+  if (t == 'sombra') return const RostoSombra();
   if (t.startsWith('pg:')) {
     // personagem criado (jogador ou bot): o servidor manda a configuração e o app desenha
     try {

@@ -444,7 +444,7 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
   }
 
   Widget _desenho(Premio p, double lado) => p.previa == null
-      ? Image.asset(p.tipo == TipoPremio.avatar ? 'assets/passe/avatar.webp' : 'assets/passe/ic_fundo.webp', width: lado, height: lado, fit: BoxFit.contain, filterQuality: FilterQuality.medium)
+      ? Image.asset(p.tipo == TipoPremio.avatar ? 'assets/passe/av_raro.webp' : 'assets/passe/ic_fundo.webp', width: lado, height: lado, fit: BoxFit.contain, filterQuality: FilterQuality.medium)
       : PreviaItem(p.previa!, tamanho: lado);
 
   /// O holofote acende sobre uma sombra; uma linha de luz sobe e, por onde passa, o visual aparece.

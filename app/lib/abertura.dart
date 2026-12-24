@@ -35,7 +35,7 @@ const _imagens = [
 ];
 
 /// Tudo o que a tela inicial pede ao servidor ao abrir (home.dart, cofres.dart e o portão do personagem).
-const _pedidos = ['/perfil/personagem', '/eu', '/home', '/trade/saldo', '/loja', '/batalha/conquistas', '/mensagens/contagem'];
+const _pedidos = ['/comeco', '/perfil/personagem', '/eu', '/home', '/trade/saldo', '/loja', '/batalha/conquistas', '/mensagens/contagem'];
 
 /// Servidor fora do ar: depois disto entra assim mesmo (a tela inicial tem o próprio "tentar de novo").
 const _limite = Duration(seconds: 90);

@@ -14,7 +14,6 @@ import 'package:flutter/services.dart';
 import 'api.dart';
 import 'emotes.dart';
 import 'fechamento.dart';
-import 'tour.dart';
 import 'escudo.dart';
 import 'estrategia.dart';
 import 'navegacao.dart';
@@ -179,7 +178,6 @@ class _PartidaTelaState extends State<PartidaTela> {
         widget.aoFimTreino!(_fimDados!);
         return;
       }
-      Tour.evento('partida'); // tour guiado: partida terminada
       saldoMudou.value++; // T\$ do resultado já no topo e na Home, sem precisar atualizar a tela
       if (mounted) setState(() {});
       final tr = _fimDados?['trofeus'];

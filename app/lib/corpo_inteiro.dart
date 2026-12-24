@@ -52,6 +52,7 @@ Widget _rostoCorpo(Object? avatar, Map<String, String> expressao) {
     } catch (_) {}
   }
   final eu = {...personagemDe(cfg), ...expressao};
+  if (avatar == 'sombra') return const RostoSombra(busto: false);
   return RepaintBoundary(child: LayoutBuilder(builder: (_, c) => PersonagemFigura(cfg: eu, tamanho: c.maxWidth)));
 }
 

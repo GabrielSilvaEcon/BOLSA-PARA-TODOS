@@ -13,6 +13,7 @@ PONTOS_NIVEL = 30
 PONTOS = {"vitoria": 10, "empate": 6, "derrota": 4}
 PRECO_PREMIUM_TC = 600
 IDS_MAX = 300
+TS_SEM_ITEM = 500                                  # quem já tem o visual do prêmio recebe T$ no lugar
 
 # níveis especiais; nos outros a grátis alterna setups e T$, e a premium dá setups
 _AVATAR_G = {10: "raro", 20: "raro", 30: "epico", 40: "epico", 50: "lendario"}

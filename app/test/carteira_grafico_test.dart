@@ -10,7 +10,7 @@ import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/ativo_carteira.dart';
 import 'package:tickerhunters/carteira.dart';
 import 'package:tickerhunters/compra.dart';
-import 'package:tickerhunters/escola/escola.dart';
+import 'package:tickerhunters/treino/treino_tela.dart';
 import 'package:tickerhunters/grafico_tela.dart';
 import 'package:tickerhunters/navegacao.dart';
 import 'package:tickerhunters/som.dart';
@@ -35,7 +35,6 @@ class _Api extends Api {
   @override
   Future<Map<String, dynamic>> get(String c) async {
     pedidos.add(c);
-    if (c == '/tour') return {'ativo': false};
     if (c == '/treino/grafico') return {'graficos': [exercicio()]};
     if (c.startsWith('/mercado/busca')) {
       final t = Uri.parse(c).queryParameters['texto']!.toLowerCase();
@@ -187,7 +186,7 @@ void main() {
     await _passar(t);
     await t.tap(find.text('Treino'));
     await _passar(t);
-    expect(find.byType(EscolaTela), findsOneWidget);
+    expect(find.byType(TreinoTela), findsOneWidget);
     await _foto(t, 'treino');
     await t.ensureVisible(find.text('Treino Gráfico'));
     await t.pump();

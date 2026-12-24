@@ -429,28 +429,52 @@ _RAR_AVATAR = {"comum": ("raro", "epico", "lendario"), "raro": ("raro", "epico",
                "epico": ("epico", "lendario", "raro"), "lendario": ("lendario", "epico", "raro")}
 
 
-def item_avatar_do_bau(conta_id: str, ref: str, raridade: str, agora: datetime | None = None) -> dict | None:
+def _req_avatar(conta_id: str, ref: str) -> str:
+    return "bau_" + hashlib.sha256(f"{conta_id}:{ref}".encode()).hexdigest()[:24]
+
+
+def _escolher_avatar(novos: list[dict], req: str, raridade: str) -> dict | None:
+    """O item deste cofre entre os que a pessoa ainda não tem. Cada par (cofre, item) tem um número fixo e vale o maior: ganhar outros itens
+    no caminho não troca o que já estava escolhido."""
+    for r in _RAR_AVATAR.get(raridade, _RAR_AVATAR["comum"]):
+        grupo = [p for p in novos if p.get("raridade") == r]
+        if grupo:
+            return max(grupo, key=lambda p: hashlib.sha256(f"{req}:{p['id']}".encode()).hexdigest())
+    return max(novos, key=lambda p: hashlib.sha256(f"{req}:{p['id']}".encode()).hexdigest()) if novos else None
+
+
+def _avatar_novos(tem: set[str]) -> list[dict]:
+    return [p for p in LC.ITENS_AVATAR if p["id"] not in tem and (produto(p["id"]) or {}).get("ativo", True)]
+
+
+def itens_avatar_previstos(conta_id: str, pedidos: list[tuple[str, str, bool]], agora: datetime | None = None) -> dict[str, dict | None]:
+    """O item de avatar de cada prêmio de uma lista [(ref, raridade, já entregue)], sem repetir entre eles: {ref: item}. Entregue = o que saiu;
+    por entregar = o que vai sair. None = não há item novo (vira T$)."""
+    lidas = beneficios_ativos(conta_id, agora) if conta_id else []
+    saiu, novos, out = {c["id"]: c["produto_id"] for c in lidas}, _avatar_novos({c["produto_id"] for c in lidas}), {}
+    for ref, raridade, entregue in pedidos:
+        req = _req_avatar(conta_id, ref)
+        if entregue or f"c_{req}" in saiu:
+            out[ref] = produto(saiu.get(f"c_{req}") or "")
+            continue
+        out[ref] = it = _escolher_avatar(novos, req, raridade)
+        if it:
+            novos.remove(it)
+    return out
+
+
+def item_avatar_do_bau(conta_id: str, ref: str, raridade: str, agora: datetime | None = None, item: dict | None = None) -> dict | None:
     """1 item de avatar que a pessoa ainda não tem, da raridade do cofre (ou a mais próxima), sorteado de forma fixa por cofre.
-    Uma vez por cofre (`ref`). Sem itens novos para dar: None."""
+    Uma vez por cofre (`ref`). `item`: o que já foi mostrado (itens_avatar_previstos). Sem itens novos para dar: None."""
     if not conta_id:
         return None
-    req = "bau_" + hashlib.sha256(f"{conta_id}:{ref}".encode()).hexdigest()[:24]
+    req = _req_avatar(conta_id, ref)
     ja = banco._selecionar("tc_compras", {"id": f"c_{req}"}, None, limite=1)
     if ja:
         p = produto(ja[0]["produto_id"]) or {}
         return {"id": p.get("id"), "nome": p.get("nome"), "raridade": p.get("raridade"), "efeito": p.get("efeito"), "previa": None}
-    tem = {c["produto_id"] for c in beneficios_ativos(conta_id, agora)}
-    novos = [p for p in LC.ITENS_AVATAR if p["id"] not in tem and (produto(p["id"]) or {}).get("ativo", True)]
-    if not novos:
-        return None
-    for r in _RAR_AVATAR.get(raridade, _RAR_AVATAR["comum"]):
-        grupo = sorted((p for p in novos if p.get("raridade") == r), key=lambda p: p["id"])
-        if grupo:
-            break
-    else:
-        grupo = sorted(novos, key=lambda p: p["id"])
-    escolhido = grupo[int(hashlib.sha256(req.encode()).hexdigest(), 16) % len(grupo)]
-    if not conceder_item(conta_id, escolhido["id"], req, "bau", agora):
+    escolhido = item or _escolher_avatar(_avatar_novos({c["produto_id"] for c in beneficios_ativos(conta_id, agora)}), req, raridade)
+    if not escolhido or not conceder_item(conta_id, escolhido["id"], req, "bau", agora):
         return None
     return {"id": escolhido["id"], "nome": escolhido["nome"], "raridade": escolhido.get("raridade"), "efeito": escolhido.get("efeito")}
 

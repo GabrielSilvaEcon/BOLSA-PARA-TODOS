@@ -754,46 +754,46 @@ class MsgDispensar(BaseModel):
     id: str
 
 
-class EscolaProgresso(BaseModel):
-    modulo: str | None = None          # grafico · partida
-    passo: str | None = None           # id do passo em que o jogador está
-    concluido: list[str] | None = None # módulos terminados
-    pulou: bool | None = None
-    erros: int | None = None           # tentativas erradas (o tutorial adapta as explicações)
+class ComecoFeito(BaseModel):
+    feito: str
 
 
-_ESCOLA_MODULOS = ("grafico", "partida")
+def _comeco_doc(q: Quem) -> tuple[dict, dict | None]:
+    """(etapa da conta nova, personagem salvo). Quem já tem avatar ou já jogou não passa pelo começo."""
+    import comeco as CO
+    import perfis as PF
+    import personagem as PG
+    doc = banco.sis_estado_ler(q.email, "comeco")
+    pg = PG.normalizar(PF.sanear(banco.perfil_jogador_ler(q.ator)).get("personagem"))
+    veterano = pg is not None or (not doc and any(str(k).startswith("trader:") for k in TCA._estado_trade(q.email)["feitos"]))
+    return CO.sanear(doc, veterano), pg
 
 
-@app.get("/escola")
-def escola_ler(q: Quem = Depends(quem)) -> dict:
-    """Progresso da Escola do Caçador (tutorial para iniciantes) e se o jogador já jogou partidas de verdade."""
-    st = banco.sis_estado_ler(q.email, "escola") or {}
+@app.get("/comeco")
+def comeco_ler(q: Quem = Depends(quem)) -> dict:
+    """Em que etapa do começo de jogo a conta está (partida 1, cofre, avatar, mesa, partida 2 ou fim) e o que vem no cofre."""
+    import comeco as CO
+    return CO.tela(_comeco_doc(q)[0])
+
+
+@app.post("/comeco")
+def comeco_feito(b: ComecoFeito, q: Quem = Depends(quem)) -> dict:
+    """Conclui a etapa atual. O avatar e a mesa são conferidos aqui; a partida de treino roda no aparelho e não vale nada além de seguir em frente."""
+    import comeco as CO
+    import setups as SU
+    import setups_dados as SD
+    doc, pg = _comeco_doc(q)
+    if doc["etapa"] == b.feito == "avatar" and pg is None:
+        raise HTTPException(409, "Crie o seu avatar para continuar.")
+    if doc["etapa"] == b.feito == "mesa" and len(SD.ler(q.email)["equipados"]) < SU.MAX_EQUIPADOS:
+        raise HTTPException(409, "Coloque os 3 setups na sua mesa para continuar.")
     try:
-        feitos = TCA._estado_trade(q.email)["feitos"]
-        ja_jogou = any(str(k).startswith("trader:") for k in feitos)
-    except Exception:
-        ja_jogou = False
-    return {"modulo": st.get("modulo"), "passo": st.get("passo"), "concluido": [m for m in (st.get("concluido") or []) if m in _ESCOLA_MODULOS],
-            "pulou": bool(st.get("pulou")), "erros": int(st.get("erros") or 0), "ja_jogou": ja_jogou}
-
-
-@app.post("/escola")
-def escola_gravar(b: EscolaProgresso, q: Quem = Depends(quem)) -> dict:
-    """Guarda onde o jogador parou. Só progresso: não dá prêmio, não mexe em saldo, ranking nem estatísticas."""
-    st = banco.sis_estado_ler(q.email, "escola") or {}
-    if b.modulo in _ESCOLA_MODULOS:
-        st["modulo"] = b.modulo
-    if b.passo is not None:
-        st["passo"] = b.passo[:40]
-    if b.concluido is not None:
-        st["concluido"] = sorted({*(st.get("concluido") or []), *(m for m in b.concluido if m in _ESCOLA_MODULOS)})
-    if b.pulou is not None:
-        st["pulou"] = b.pulou
-    if b.erros is not None:
-        st["erros"] = max(0, min(int(b.erros), 10_000))
-    banco.sis_estado_gravar(q.email, "escola", st)
-    return escola_ler(q)
+        novo = CO.concluir(doc, b.feito, _agora_brt().isoformat(timespec="seconds"))
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+    if novo != doc:
+        banco.sis_estado_gravar(q.email, "comeco", novo)
+    return CO.tela(novo)
 
 
 RECORDES_CHAVES = ("lucro_partida", "seq_mesa", "seq_aprender", "patrimonio")
@@ -1672,12 +1672,44 @@ def _vip_marcar(q: "Quem", doc: dict) -> str:
         return ""
 
 
+def _passe_ref(doc: dict, trilha: str, n: int) -> str:
+    return f"passe:{doc['temp']}:{trilha}{n}"
+
+
+def _passe_avatares(cid: str, doc: dict) -> dict:
+    """A peça de avatar de cada prêmio "avatar" do passe: {ref: item}. É a que a tela mostra na sombra e a que sai no resgate."""
+    import passe_batalha as PS
+    return TC.itens_avatar_previstos(cid, [(_passe_ref(doc, t, n), pr["raridade"], f"{t}{n}" in doc["resg"])
+                                           for n in range(1, PS.NIVEIS + 1) for t in ("g", "p") if (pr := PS.premio(n, t))["tipo"] == "avatar"])
+
+
+def _passe_desenho(q: "Quem", doc: dict) -> dict:
+    """A tela do passe, com o desenho da peça em cada prêmio de avatar (o app mostra só a sombra até o resgate)."""
+    import passe_batalha as PS
+    out = PS.tela(doc)
+    try:
+        itens = _passe_avatares(q.conta.get("id"), doc)
+        for lin in out["linhas"]:
+            for t in ("g", "p"):
+                if lin[t]["tipo"] != "avatar":
+                    continue
+                it = itens.get(_passe_ref(doc, t, lin["nivel"]))
+                if it:
+                    pv = _previa_item(it)
+                    lin[t].update({"raridade": pv["raridade"], "previa": pv["previa"]})
+                elif not lin[t]["pego"]:                    # já tem todas as peças: o prêmio é T$ (o mesmo do resgate)
+                    lin[t].pop("raridade")
+                    lin[t].update({"tipo": "ts", "valor": PS.TS_SEM_ITEM})
+    except Exception as e:
+        banco.registrar_erro("api.passe_avatares", e)       # sem o desenho o app mostra uma sombra qualquer
+    return out
+
+
 @app.get("/passe")
 def passe_tela(q: Quem = Depends(quem)) -> dict:
-    import passe_batalha as PS
     doc = _passe_doc(q)
     rosto = _vip_marcar(q, doc)
-    return {**PS.tela(doc), "avatar_img": rosto, "saldo_tc": TC.saldo(q.conta.get("id"))}
+    return {**_passe_desenho(q, doc), "avatar_img": rosto, "saldo_tc": TC.saldo(q.conta.get("id"))}
 
 
 class PasseResgateIn(BaseModel):
@@ -1696,7 +1728,7 @@ def passe_resgatar(corpo: PasseResgateIn, q: Quem = Depends(quem)) -> dict:
         raise HTTPException(400, msg)
     pr = PS.premio(corpo.nivel, corpo.trilha)
     cid = q.conta.get("id")
-    ref = f"passe:{doc['temp']}:{corpo.trilha}{corpo.nivel}"
+    ref = _passe_ref(doc, corpo.trilha, corpo.nivel)
     out = {"tipo": pr["tipo"]}
     if pr["tipo"] == "item":
         p = TC.produto(pr["id"])
@@ -1704,14 +1736,14 @@ def passe_resgatar(corpo: PasseResgateIn, q: Quem = Depends(quem)) -> dict:
         if dado and p:
             out.update(_previa_item(p))
         else:                                               # já tinha o item: troca por T$
-            pr = {"tipo": "ts", "valor": 500}
+            pr = {"tipo": "ts", "valor": PS.TS_SEM_ITEM}
             out["tipo"] = "ts"
     elif pr["tipo"] == "avatar":
-        it = TC.item_avatar_do_bau(cid, ref, pr["raridade"])
+        it = TC.item_avatar_do_bau(cid, ref, pr["raridade"], item=_passe_avatares(cid, doc).get(ref))
         if it:
             out.update(_previa_item(it))
         else:
-            pr = {"tipo": "ts", "valor": 500}
+            pr = {"tipo": "ts", "valor": PS.TS_SEM_ITEM}
             out["tipo"] = "ts"
     elif pr["tipo"] == "fragmentos":
         import setups_dados as SD
@@ -1729,7 +1761,7 @@ def passe_resgatar(corpo: PasseResgateIn, q: Quem = Depends(quem)) -> dict:
         out["valor"] = pr["valor"]
     doc["resg"].append(f"{corpo.trilha}{corpo.nivel}")
     banco.sis_estado_gravar(q.email, CHAVE_PASSE, doc)
-    return {**out, "passe": PS.tela(doc)}
+    return {**out, "passe": _passe_desenho(q, doc)}
 
 
 @app.post("/passe/premium")
@@ -1738,7 +1770,7 @@ def passe_premium(q: Quem = Depends(quem)) -> dict:
     import passe_batalha as PS
     doc = _passe_doc(q)
     if doc["premium"]:
-        return {"ok": True, "passe": PS.tela(doc)}
+        return {"ok": True, "passe": _passe_desenho(q, doc)}
     cid = q.conta.get("id")
     try:
         TC.debitar(cid, PS.PRECO_PREMIUM_TC, "loja", f"Passe Premium {doc['temp']}", f"passe:{cid}:{doc['temp']}", doc["temp"])
@@ -1748,7 +1780,7 @@ def passe_premium(q: Quem = Depends(quem)) -> dict:
         raise HTTPException(400, str(e))
     doc["premium"] = True
     banco.sis_estado_gravar(q.email, CHAVE_PASSE, doc)
-    return {"ok": True, "passe": {**PS.tela(doc), "avatar_img": _vip_marcar(q, doc)}}
+    return {"ok": True, "passe": {**_passe_desenho(q, doc), "avatar_img": _vip_marcar(q, doc)}}
 
 
 def _trof_ultimo(q: "Quem", pid: str) -> dict | None:
@@ -5293,67 +5325,6 @@ def carteira_conquistas(q: Quem = Depends(quem)) -> dict:
         banco.registrar_erro("api.carteira_conquistas", e)
         cs = []
     return {"itens": cs, "ok": sum(1 for c in cs if c.get("desbloqueada_em")), "total": len(cs)}
-
-
-# ------------------------------------------------------------------ Tour guiado do primeiro acesso (tour.py)
-CHAVE_TOUR = "tour"
-
-
-class TourPasso(BaseModel):
-    passo: int | None = None
-    marco: str | None = None
-    pular: bool = False
-    reiniciar: bool = False
-
-
-def _tour_marco_ok(q: "Quem", marco: str) -> bool:
-    """Confere no servidor os marcos que dá para conferir: aprender (uma lição feita) e comprar (uma compra na carteira)."""
-    try:
-        if marco == "aprender":
-            prog = ED.normalizar((banco.ler_dados(q.ator, q.email) or {}).get("edu_progresso"))
-            return bool(JO._jor(prog)["licoes"])
-        if marco == "comprar":
-            est = banco.comp_carteira_ler(q.ator) or {}
-            return any(isinstance(x, dict) and x.get("tipo") == "compra" for x in (est.get("ext") or [])) or bool(est.get("pos"))
-    except Exception as e:
-        banco.registrar_erro("api.tour_marco", e)
-        return False
-    return True
-
-
-@app.get("/tour")
-def tour_estado(q: Quem = Depends(quem)) -> dict:
-    """Onde o jogador parou no tour, os marcos cumpridos e os prêmios de cada marco."""
-    import tour as TO
-    doc = TO.sanear(banco.sis_estado_ler(q.email, CHAVE_TOUR))
-    return {**doc, "ativo": TO.ativo(doc), "premios": TO.PREMIOS}
-
-
-@app.post("/tour")
-def tour_passo(d: TourPasso, q: Quem = Depends(quem)) -> dict:
-    """Guarda o passo do tour; cumpre um marco (pagando o prêmio uma vez); pula ou recomeça o tour."""
-    import tour as TO
-    doc = banco.sis_estado_ler(q.email, CHAVE_TOUR)
-    ganho = 0
-    if d.reiniciar:
-        doc = TO.reiniciar(doc)
-    elif d.pular:
-        doc = TO.pular(doc)
-    else:
-        if d.marco is not None and d.marco not in TO.PREMIOS:
-            raise HTTPException(400, "Marco inválido.")
-        if d.marco is not None and not _tour_marco_ok(q, d.marco):
-            raise HTTPException(409, "Esse passo ainda não foi feito.")
-        doc, ganho = TO.avancar(doc, d.passo, d.marco)
-        if ganho:
-            try:
-                TC.creditar(q.conta.get("id"), ganho, "bonus:tour", f"Tour do primeiro acesso: {d.marco}", f"tour:{q.conta.get('id')}:{d.marco}", d.marco)
-            except Exception as e:
-                banco.registrar_erro("api.tour_premio", e)
-                ganho = 0
-    doc = TO.sanear(doc)
-    banco.sis_estado_gravar(q.email, CHAVE_TOUR, doc)
-    return {**doc, "ativo": TO.ativo(doc), "tc": ganho}
 
 
 # ------------------------------------------------------------------ Clãs (criação, entrada, cargos, convites, expulsão)

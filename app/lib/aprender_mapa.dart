@@ -6,7 +6,7 @@ import 'personagem/aro_vip.dart';
 import 'animacoes.dart';
 import 'aprender_mundos.dart' show TopoAprender, textoAprender;
 import 'perfil.dart' show imagemAvatar;
-import 'tour.dart';
+import 'treino/alvos.dart';
 
 /// Mapa das lições de um mundo (montado pelas medidas da arte aprovada, 1125 de largura): cada trilha é um mapa com a estrada até o cofre.
 /// As setas da placa (ou deslizar) trocam de trilha; trilha com mais de 7 lições vira dois mapas. Nada fica trancado.
@@ -206,7 +206,7 @@ class _MapaLicoesState extends State<MapaLicoes> {
         ]),
       ),
     );
-    return Positioned(left: c.dx - lw / 2, top: c.dy - lh / 2, width: lw, height: lh, child: prox ? TourAlvo(id: 'aprender_proxima', child: peca) : peca);
+    return Positioned(left: c.dx - lw / 2, top: c.dy - lh / 2, width: lw, height: lh, child: prox ? Alvo(id: 'aprender_proxima', child: peca) : peca);
   }
 
   Widget _nome(Map l, (double, double, double, double) lugar, double u, double w, Offset Function(double, double) no) {

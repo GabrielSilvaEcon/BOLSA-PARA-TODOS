@@ -11,7 +11,6 @@ import 'cabecalho.dart';
 import 'grafico_tela.dart' show rotaGrafico, rotaTelaCheia;
 import 'mesa_trade.dart' show MesaTradeTela;
 import 'home.dart';
-import 'tour.dart';
 import 'loja.dart';
 import 'perfil_meu.dart' show rotaPerfil;
 import 'procurar.dart' show procurarAdversario;
@@ -83,7 +82,6 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     modoJogo.addListener(_redesenhar);
     perfilPedido.addListener(_abrirPerfil);
     conferirVersaoSempre(); // aviso de APK novo (só no app instalado)
-    Tour.iniciar(widget.api); // tour guiado do primeiro acesso (só se ainda não foi feito nem pulado)
     WidgetsBinding.instance.addObserver(this);
     _relogioLinhas = Timer.periodic(const Duration(minutes: 5), (_) => _conferirLinhas());
     _conferirLinhas();
@@ -136,7 +134,6 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
   /// Troca de seção (botão, swipe ou pedido de dentro de uma tela): toca o som da seção só quando muda de verdade.
   void _irPara(int i, {double sentido = 0}) {
     if (i == _aba) return;
-    Tour.evento('aba_$i');
     somDaSecao(i);
     setState(() {
       _aba = i;
@@ -193,7 +190,6 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
 
 
   void _tocar(int i) {
-    Tour.evento('aba_$i');
     if (i == _aba) {
       _chaves[i].currentState?.popUntil((r) => r.isFirst); // tocar na aba aberta volta para o começo dela
       return;

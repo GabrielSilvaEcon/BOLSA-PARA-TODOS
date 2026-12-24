@@ -446,11 +446,6 @@ LICAO = {"risco": "Stop é o cinto de segurança do trade: você define antes on
          "saida": "Plano é: onde entro, onde saio se errar (stop) e onde saio se acertar (alvo). Seguir o plano vale mais que adivinhar.",
          "plano": "Escolha uma ideia (subir ou cair), espere o sinal e só então entre. Trocar de ideia no meio costuma sair caro.",
          "ok": "Você seguiu o seu plano. Repetir esse processo é o que faz alguém ganhar com o tempo."}
-# desafio → onde treinar na Escola do Caçador (módulo e passo de onde começar)
-ESCOLA = {"ifr_extremo": ("grafico", "g_ind"), "fora_banda": ("grafico", "g_ind"), "macd_contra": ("grafico", "g_ind"), "contra_tendencia": ("grafico", "g_media"), "esticado": ("grafico", "g_media"), "colado_barreira": ("grafico", "g_sr"),
-          "sem_volume": ("grafico", "g_ind"), "precipitada": ("grafico", "g_romp"),
-          "sem_stop": ("partida", "p_stop"), "stop_afastado": ("partida", "p_stop"), "risco_alto": ("partida", "p_valor"), "rr_baixo": ("partida", "p_alvo"),
-          "limite": ("partida", "p_valor"), "motivo_nao_confere": ("grafico", "g_media"), "intuicao": ("grafico", "g_media"), "contra_plano": ("partida", "p_dir"), "saida_antecipada": ("partida", "p_alvo"), "oportunidade": ("partida", "p_alvo")}
 _GRUPO = {"ifr_extremo": "plano", "fora_banda": "plano", "macd_contra": "plano", "saida_antecipada": "saida", "oportunidade": "saida", "stop_afastado": "risco", "sem_stop": "risco", "rr_baixo": "risco", "limite": "risco",
           "precipitada": "plano", "contra_plano": "plano", "contra_tendencia": "plano", "colado_barreira": "plano", "sem_volume": "plano", "esticado": "plano", "risco_alto": "risco", "motivo_nao_confere": "plano", "intuicao": "plano"}
 _PRIORIDADE = ["stop_afastado", "limite", "risco_alto", "sem_stop", "contra_plano", "precipitada", "contra_tendencia", "colado_barreira", "sem_volume", "esticado", "ifr_extremo", "fora_banda", "macd_contra", "motivo_nao_confere", "intuicao", "saida_antecipada", "rr_baixo", "oportunidade"]
@@ -538,7 +533,7 @@ def diagnosticar(trades: list[dict], rep: list[dict], est: dict | None, res: dic
             "licao": LICAO[grupo or "ok"], "desafio": TXT[principal["id"]]["desafio"] if principal else "Na próxima partida, repita o processo: entrada com stop e alvo, sem afastar o stop.",
             "tags": sorted({a["id"] for a in negs} | ({"boa_execucao"} if boa else set())),
             "leitura": leitura, "fora": _fora(rep, ant, trades), "tipo": est.get("tipo"),
-            "escola": ({"modulo": ESCOLA[principal["id"]][0], "passo": ESCOLA[principal["id"]][1]} if principal and principal["id"] in ESCOLA else None), "notas": notas(trades, ach, leitura, bool(res.get("limite_atingido")))}
+            "notas": notas(trades, ach, leitura, bool(res.get("limite_atingido")))}
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------

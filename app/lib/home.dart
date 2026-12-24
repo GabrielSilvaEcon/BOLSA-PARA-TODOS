@@ -20,7 +20,7 @@ import 'social.dart';
 import 'portal.dart';
 import 'liga_tela.dart';
 import 'relatorio_trader.dart';
-import 'escola/escola.dart';
+import 'treino/treino_tela.dart';
 
 /// Tela inicial (a "capa" do jogo): carrega `GET /eu`, `GET /home` e a missão do dia e leva cada toque para a tela certa. O desenho é a [CenaInicio].
 /// Nível em que o Clã abre (o jogador novo conhece primeiro o treino, a batalha e as lições).
@@ -185,7 +185,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
       case 'passe':
         await _abrir(PasseTela(api: widget.api));
       case 'treino':
-        await abrirEscola(context, widget.api);
+        await abrirTreino(context, widget.api, _eu?['avatar_img']);
       case 'conquistas' || 'missao':
         await abrirConquistasBatalha(context, widget.api);
         if (mounted) _carregar();

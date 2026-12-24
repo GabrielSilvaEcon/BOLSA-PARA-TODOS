@@ -1,18 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api.dart';
 import 'navegacao.dart' show abrirAba;
 import 'partida.dart';
 import 'portal.dart';
-import 'escola/escola.dart';
 
 /// BATALHAR / Procurar adversário do Trade Battle (partida rápida, X1 online): a interface some e fica só a arena; a porta
 /// abre quando o servidor confirma o adversário. Usado pela Home, pelo Social, pelo Aprender e pelo Ranking.
 /// Toda batalha é a rápida, de barras de 15 minutos (1 hora e 1 dia ficam no servidor, para eventos e torneios).
 
 Future<void> procurarAdversario(BuildContext context, Api api) async {
-  if (await oferecerTutorial(context, api) || !context.mounted) return;
   if (!await setupsProntos(context, api) || !context.mounted) return;
   return abrirPortal(context,
     api: api,
@@ -63,29 +60,4 @@ Future<bool> setupsProntos(BuildContext context, Api api) async {
     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Não foi possível montar agora. Tente de novo.')));
     return false;
   }
-}
-
-/// Na 1ª Batalha: convida para a Escola do Caçador (quem ainda não fez). Só pergunta uma vez.
-/// Devolve true quando abriu o tutorial (aí a busca por adversário não começa).
-Future<bool> oferecerTutorial(BuildContext context, Api api) async {
-  final prefs = await SharedPreferences.getInstance();
-  if (prefs.getBool('tutorial_trade') == true || (prefs.getStringList('escola_concluido') ?? const []).contains('partida') || !context.mounted) return false;
-  await prefs.setBool('tutorial_trade', true);
-  final fazer = await showDialog<bool>(
-    context: context,
-    barrierColor: const Color(0xE6030A1C),
-    builder: (ctx) => AlertDialog(
-      backgroundColor: const Color(0xFF14284F),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xFFFFC233), width: 1.5)),
-      title: const Text('Sua primeira batalha!', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
-      content: const Text('Antes, que tal a Escola do Caçador? Em poucos minutos você aprende a ler o gráfico e faz uma partida de treino guiada, com dinheiro de mentira.', style: TextStyle(color: Color(0xFFCFE3FF), height: 1.35)),
-      actions: [
-        TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Pular')),
-        FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Fazer o treino')),
-      ],
-    ),
-  );
-  if (fazer != true || !context.mounted) return false;
-  await abrirEscola(context, api);
-  return true;
 }

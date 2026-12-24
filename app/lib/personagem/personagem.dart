@@ -124,3 +124,24 @@ class PersonagemFigura extends StatelessWidget {
     );
   }
 }
+
+/// O jogador que ainda não criou o avatar: a sombra de um rosto com um "?".
+class RostoSombra extends StatelessWidget {
+  const RostoSombra({super.key, this.busto = true});
+  final bool busto;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (_, c) {
+        final l = c.biggest.shortestSide.isFinite ? c.biggest.shortestSide : 48.0;
+        return Center(
+          child: SizedBox.square(
+            dimension: l,
+            child: Stack(alignment: Alignment.center, children: [
+              // preto por cima do desenho: sobra só o contorno do rosto
+              ColorFiltered(colorFilter: const ColorFilter.mode(Color(0xFF0B1426), BlendMode.srcATop), child: PersonagemFigura(cfg: personagemPadrao, tamanho: l, busto: busto)),
+              Align(alignment: const Alignment(0, .18), child: Text('?', textScaler: TextScaler.noScaling, style: TextStyle(fontFamily: 'Barlow', fontWeight: FontWeight.w800, fontSize: l * .5, height: 1, color: const Color(0xFFF2D08A)))),
+            ]),
+          ),
+        );
+      });
+}

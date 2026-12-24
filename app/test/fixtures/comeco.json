@@ -1,0 +1,2010 @@
+{
+"comeco": {
+"etapa": "partida1",
+"ativo": true,
+"ts": 10000,
+"kit": {
+"cabelo": [
+"short08",
+"short07",
+"long01",
+"long10"
+],
+"oculos": [
+"nenhum",
+"variant02",
+"variant04"
+]
+},
+"setups": [
+{
+"id": "martelo",
+"nome": "Martelo",
+"resumo": "Padrão de candle: possível reversão de alta quando o preço rejeita um suporte."
+},
+{
+"id": "setup_classico",
+"nome": "Setup Clássico",
+"resumo": "Estratégia tradicional de análise técnica focada na confirmação de tendência."
+},
+{
+"id": "ind_mm_cruzamento",
+"nome": "Cruzamento de Médias",
+"resumo": "Indicador: tendência começando. Quando a média de 9 cruza a de 21, a direção recente do preço mudou: é o começo de uma tendência."
+}
+]
+},
+"personagem": {
+"catalogo": {
+"versao": 2,
+"abas": [
+{
+"id": "pele",
+"nome": "Pele",
+"tipo": "cor",
+"itens": [
+{
+"id": "pele1",
+"nome": "Clara",
+"cor": "#F6D7C3",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "pele2",
+"nome": "Clara rosada",
+"cor": "#F2D3B1",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "pele3",
+"nome": "Média",
+"cor": "#ECAD80",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "pele4",
+"nome": "Morena clara",
+"cor": "#D49A6A",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "pele5",
+"nome": "Morena",
+"cor": "#B87445",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "pele6",
+"nome": "Marrom",
+"cor": "#9E5622",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "pele7",
+"nome": "Marrom escura",
+"cor": "#763900",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "pele8",
+"nome": "Retinta",
+"cor": "#4A2A18",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+}
+]
+},
+{
+"id": "fundo",
+"nome": "Fundo",
+"tipo": "cor",
+"itens": [
+{
+"id": "auto",
+"nome": "Automático",
+"cor": "#D9AA50",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "ouro",
+"nome": "Ouro",
+"cor": "#DDAE50",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "ceu",
+"nome": "Azul-claro",
+"cor": "#7CC8F5",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "gelo",
+"nome": "Gelo",
+"cor": "#DCE6F0",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "alta",
+"nome": "Verde alta",
+"cor": "#4CC47E",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "baixa",
+"nome": "Vermelho baixa",
+"cor": "#EB6A60",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "laranja",
+"nome": "Laranja",
+"cor": "#FFA04D",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "sol",
+"nome": "Amarelo",
+"cor": "#FFD95A",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "menta",
+"nome": "Menta",
+"cor": "#8FE8D0",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+}
+]
+},
+{
+"id": "cabelo",
+"nome": "Cabelo",
+"tipo": "peca",
+"itens": [
+{
+"id": "short07",
+"nome": "Ondulado",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "short08",
+"nome": "Bagunçado",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "long01",
+"nome": "Chanel",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "long10",
+"nome": "Coque alto",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "careca",
+"nome": "Careca",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "short01",
+"nome": "Curto liso",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+}
+]
+},
+{
+"id": "cor_cabelo",
+"nome": "Cor do cabelo",
+"tipo": "cor",
+"itens": [
+{
+"id": "preto",
+"nome": "Preto",
+"cor": "#0E0E0E",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "castanho_esc",
+"nome": "Castanho escuro",
+"cor": "#562306",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "castanho",
+"nome": "Castanho",
+"cor": "#6A4E35",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "castanho_cl",
+"nome": "Castanho claro",
+"cor": "#796A45",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "ruivo",
+"nome": "Ruivo",
+"cor": "#CB6820",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "ruivo_esc",
+"nome": "Ruivo escuro",
+"cor": "#AC6511",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "vermelho",
+"nome": "Vermelho",
+"cor": "#AB2A18",
+"preco_tc": 100,
+"disponivel": true,
+"liberado": false
+},
+{
+"id": "loiro_esc",
+"nome": "Loiro escuro",
+"cor": "#B9A05F",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "loiro",
+"nome": "Loiro",
+"cor": "#E5D7A3",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "grisalho",
+"nome": "Grisalho",
+"cor": "#AFAFAF",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "verde",
+"nome": "Verde",
+"cor": "#3EAC2C",
+"preco_tc": 100,
+"disponivel": true,
+"liberado": false
+},
+{
+"id": "azul",
+"nome": "Azul",
+"cor": "#85C2C6",
+"preco_tc": 100,
+"disponivel": true,
+"liberado": false
+},
+{
+"id": "rosa",
+"nome": "Rosa",
+"cor": "#DBA3BE",
+"preco_tc": 100,
+"disponivel": true,
+"liberado": false
+},
+{
+"id": "roxo",
+"nome": "Roxo",
+"cor": "#592454",
+"preco_tc": 100,
+"disponivel": true,
+"liberado": false
+},
+{
+"id": "platinado",
+"nome": "Platinado",
+"cor": "#F2EFE6",
+"preco_tc": 100,
+"disponivel": true,
+"liberado": false
+},
+{
+"id": "azul_eletrico",
+"nome": "Azul elétrico",
+"cor": "#1F6FE5",
+"preco_tc": 100,
+"disponivel": true,
+"liberado": false
+},
+{
+"id": "rosa_choque",
+"nome": "Rosa-choque",
+"cor": "#E8387A",
+"preco_tc": 100,
+"disponivel": true,
+"liberado": false
+},
+{
+"id": "laranja_neon",
+"nome": "Laranja neon",
+"cor": "#FF7A1A",
+"preco_tc": 100,
+"disponivel": true,
+"liberado": false
+},
+{
+"id": "turquesa",
+"nome": "Turquesa",
+"cor": "#18C7B5",
+"preco_tc": 100,
+"disponivel": true,
+"liberado": false
+}
+]
+},
+{
+"id": "olhos",
+"nome": "Olhos",
+"tipo": "peca",
+"itens": [
+{
+"id": "variant01",
+"nome": "Cílios abertos",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant02",
+"nome": "Olhar de lado",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant03",
+"nome": "Curiosos",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant04",
+"nome": "Sonolentos",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant05",
+"nome": "Cílios baixos",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant06",
+"nome": "Cílios longos",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant07",
+"nome": "Amendoados",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant09",
+"nome": "Arregalados",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant10",
+"nome": "Desconfiados",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+}
+]
+},
+{
+"id": "sobrancelhas",
+"nome": "Sobrancelhas",
+"tipo": "peca",
+"itens": [
+{
+"id": "variant01",
+"nome": "Grossa brava",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant02",
+"nome": "Brava",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant03",
+"nome": "Reta",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant04",
+"nome": "Monocelha",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant05",
+"nome": "Pontinhos",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant06",
+"nome": "Fininha",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant07",
+"nome": "Preocupada",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant08",
+"nome": "Levantada",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant09",
+"nome": "Arqueada",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+}
+]
+},
+{
+"id": "boca",
+"nome": "Boca",
+"tipo": "peca",
+"itens": [
+{
+"id": "variant01",
+"nome": "Sorriso aberto",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant02",
+"nome": "Sorriso leve",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant03",
+"nome": "Espanto",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant04",
+"nome": "Torta",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant05",
+"nome": "Sorriso e batom",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant06",
+"nome": "Batom",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant08",
+"nome": "Biquinho",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant09",
+"nome": "Séria",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant12",
+"nome": "Língua de lado",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+}
+]
+},
+{
+"id": "detalhe",
+"nome": "Detalhes",
+"tipo": "peca",
+"itens": [
+{
+"id": "nenhum",
+"nome": "Nenhum",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "mustache",
+"nome": "Bigode",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "blush",
+"nome": "Bochecha rosada",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "birthmark",
+"nome": "Pinta",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "freckles",
+"nome": "Sardas",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "det_curativo",
+"nome": "Curativo",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "det_coracao",
+"nome": "Coração",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "det_suor",
+"nome": "Suando frio",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "det_olheiras",
+"nome": "Olheiras",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+}
+]
+},
+{
+"id": "oculos",
+"nome": "Óculos",
+"tipo": "peca",
+"itens": [
+{
+"id": "nenhum",
+"nome": "Sem óculos",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant02",
+"nome": "Armação grossa",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant04",
+"nome": "Redondos",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant01",
+"nome": "Escuros",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant03",
+"nome": "De leitura",
+"preco_tc": 80,
+"disponivel": true,
+"liberado": false
+}
+]
+},
+{
+"id": "barba",
+"nome": "Barba",
+"tipo": "peca",
+"itens": [
+{
+"id": "nenhum",
+"nome": "Sem barba",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "barba_rala",
+"nome": "Por fazer",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "barba_cavanhaque",
+"nome": "Cavanhaque",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "barba_fino",
+"nome": "Bigode fino",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "barba_costeleta",
+"nome": "Costeleta",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "barba_cheia",
+"nome": "Barba cheia",
+"preco_tc": 120,
+"disponivel": true,
+"liberado": false
+},
+{
+"id": "barba_imperial",
+"nome": "Bigode imperial",
+"preco_tc": 120,
+"disponivel": true,
+"liberado": false
+},
+{
+"id": "barba_viking",
+"nome": "Barba viking",
+"preco_tc": 250,
+"disponivel": true,
+"liberado": false
+}
+]
+},
+{
+"id": "brinco",
+"nome": "Brincos",
+"tipo": "peca",
+"itens": [
+{
+"id": "nenhum",
+"nome": "Sem brinco",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant01",
+"nome": "Argola",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant02",
+"nome": "Pérola",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant03",
+"nome": "Três pontos",
+"preco_tc": 80,
+"disponivel": true,
+"liberado": false
+},
+{
+"id": "variant04",
+"nome": "Duplo",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "variant05",
+"nome": "Cartilagem",
+"preco_tc": 80,
+"disponivel": true,
+"liberado": false
+},
+{
+"id": "variant06",
+"nome": "Ponto",
+"preco_tc": 80,
+"disponivel": true,
+"liberado": false
+},
+{
+"id": "br_argolao",
+"nome": "Argolão",
+"preco_tc": 80,
+"disponivel": true,
+"liberado": false
+},
+{
+"id": "br_raio",
+"nome": "Raio",
+"preco_tc": 80,
+"disponivel": true,
+"liberado": false
+}
+]
+},
+{
+"id": "chapeu",
+"nome": "Cabeça",
+"tipo": "peca",
+"itens": [
+{
+"id": "nenhum",
+"nome": "Nada",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "bandana",
+"nome": "Bandana",
+"preco_tc": 150,
+"disponivel": true,
+"liberado": false
+},
+{
+"id": "bone",
+"nome": "Boné TH",
+"preco_tc": 150,
+"disponivel": true,
+"liberado": false
+},
+{
+"id": "touca",
+"nome": "Touca",
+"preco_tc": 150,
+"disponivel": true,
+"liberado": false
+},
+{
+"id": "headset",
+"nome": "Headset gamer",
+"preco_tc": 250,
+"disponivel": true,
+"liberado": false
+},
+{
+"id": "coroa",
+"nome": "Coroa de campeão",
+"preco_tc": 500,
+"disponivel": true,
+"liberado": false
+},
+{
+"id": "viseira",
+"nome": "Viseira",
+"preco_tc": 150,
+"disponivel": true,
+"liberado": false
+},
+{
+"id": "cowboy",
+"nome": "Chapéu de cowboy",
+"preco_tc": 150,
+"disponivel": true,
+"liberado": false
+},
+{
+"id": "capelo",
+"nome": "Formatura",
+"preco_tc": 150,
+"disponivel": true,
+"liberado": false
+}
+]
+},
+{
+"id": "piercing",
+"nome": "Piercing",
+"tipo": "peca",
+"itens": [
+{
+"id": "nenhum",
+"nome": "Sem piercing",
+"preco_tc": 0,
+"disponivel": true,
+"liberado": true
+},
+{
+"id": "piercing",
+"nome": "Completo",
+"preco_tc": 100,
+"disponivel": true,
+"liberado": false
+},
+{
+"id": "pi_sobrancelha",
+"nome": "Sobrancelha",
+"preco_tc": 80,
+"disponivel": true,
+"liberado": false
+},
+{
+"id": "pi_labio",
+"nome": "Lábio",
+"preco_tc": 80,
+"disponivel": true,
+"liberado": false
+},
+{
+"id": "pi_nariz",
+"nome": "Nariz",
+"preco_tc": 80,
+"disponivel": true,
+"liberado": false
+}
+]
+},
+{
+"id": "cenario",
+"nome": "Cenário",
+"tipo": "peca",
+"itens": [
+{
+"id": "brasil",
+"nome": "Brasil",
+"preco_tc": 250,
+"disponivel": true,
+"colecao": "Culturas do mundo",
+"liberado": false
+},
+{
+"id": "portugal",
+"nome": "Portugal",
+"preco_tc": 250,
+"disponivel": true,
+"colecao": "Culturas do mundo",
+"liberado": false
+},
+{
+"id": "africa",
+"nome": "África",
+"preco_tc": 250,
+"disponivel": true,
+"colecao": "Culturas do mundo",
+"liberado": false
+},
+{
+"id": "inglaterra",
+"nome": "Inglaterra",
+"preco_tc": 250,
+"disponivel": true,
+"colecao": "Culturas do mundo",
+"liberado": false
+},
+{
+"id": "eua",
+"nome": "Estados Unidos",
+"preco_tc": 250,
+"disponivel": true,
+"colecao": "Culturas do mundo",
+"liberado": false
+},
+{
+"id": "mexico",
+"nome": "México",
+"preco_tc": 250,
+"disponivel": true,
+"colecao": "Culturas do mundo",
+"liberado": false
+},
+{
+"id": "italia",
+"nome": "Itália",
+"preco_tc": 250,
+"disponivel": true,
+"colecao": "Culturas do mundo",
+"liberado": false
+},
+{
+"id": "india",
+"nome": "Índia",
+"preco_tc": 250,
+"disponivel": true,
+"colecao": "Culturas do mundo",
+"liberado": false
+},
+{
+"id": "setup",
+"nome": "Setup gamer",
+"preco_tc": 250,
+"disponivel": true,
+"colecao": "Lifestyle",
+"liberado": false
+}
+]
+}
+],
+"padrao": {
+"v": 2,
+"pele": "pele3",
+"cabelo": "short04",
+"cor_cabelo": "castanho_esc",
+"olhos": "variant12",
+"sobrancelhas": "variant03",
+"boca": "variant23",
+"detalhe": "nenhum",
+"oculos": "nenhum",
+"brinco": "nenhum",
+"chapeu": "nenhum",
+"piercing": "nenhum",
+"barba": "nenhum",
+"fundo": "auto",
+"cenario": "alta"
+},
+"angulos": [
+"frente"
+]
+},
+"personagem": null,
+"obrigatorio": true
+},
+"setups": {
+"itens": [
+{
+"id": "ind_mm_cruzamento",
+"nome": "Cruzamento de Médias",
+"resumo": "Indicador: tendência começando. Quando a média de 9 cruza a de 21, a direção recente do preço mudou: é o começo de uma tendência.",
+"caracteristicas": [
+"Indicador · Tendência começando",
+"Sinal: A média rápida (9) cruza a lenta (21).",
+"Quando a média de 9 cruza a de 21, a direção recente do preço mudou: é o começo de uma tendência.",
+"Stop: 1,5 ATR além do candle do sinal; alvo: 2 vezes o risco"
+],
+"indicadores": [
+"Médias exponenciais de 9 e 21"
+],
+"regra": {
+"compra": "A média rápida (9) cruza a lenta (21).",
+"venda": "A média rápida (9) cruza a lenta (21)."
+},
+"fonte_regra": "A ativação acontece no candle em que o sinal do indicador aparece, em qualquer ponto do gráfico.",
+"saida": "Na perda do stop ou no alvo de 2 para 1.",
+"tipo": "indicador",
+"direcao": "ambos",
+"regiao": "Qualquer região",
+"subtitulo": "Tendência começando",
+"stop_texto": "1,5 ATR além do candle do sinal",
+"alvo_texto": "2:1 em relação ao risco",
+"cores": {
+"principal": "#3D8BFF",
+"brilho": "#FFD76A"
+},
+"carta": {
+"gatilho": "A média rápida (9) cruza a lenta (21).",
+"stop": "1,5 ATR além do candle",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Quando a média de 9 cruza a de 21, a direção recente do preço mudou: é o começo de uma tendência.",
+"autor": "Indicador técnico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"assets": {
+"carta": null,
+"ativacao": null,
+"moldura": null,
+"icone": null,
+"efeitos": []
+},
+"provisorio": true,
+"desde": null,
+"origem": "liberado",
+"equipado": false,
+"estatisticas": {
+"ativacoes": 0,
+"entradas": 0,
+"recusadas": 0,
+"expiradas": 0,
+"com_resultado": 0,
+"vitorias": 0,
+"taxa": null,
+"retorno_medio": null,
+"lucro_total": null,
+"melhor_entrada": null
+},
+"frag": 0,
+"nivel": 1,
+"custo": 10,
+"tc": 10,
+"nivel_max": 5
+},
+{
+"id": "martelo",
+"nome": "Martelo",
+"resumo": "Padrão de candle: possível reversão de alta quando o preço rejeita um suporte.",
+"caracteristicas": [
+"Padrão de candle · possível reversão de alta",
+"Gatilho: martelo identificado em qualquer ponto do gráfico",
+"Sombra inferior de pelo menos 2x o corpo, corpo pequeno e sombra superior curta",
+"Fechamento na metade superior do candle",
+"Stop abaixo da mínima do padrão e alvo de 2 para 1",
+"Funciona melhor em suportes com histórico de reações de preço"
+],
+"indicadores": [
+"Corpo e sombras do candle",
+"Qualquer região do gráfico"
+],
+"regra": {
+"compra": "Candle fechado com sombra inferior >= 2x o corpo, corpo pequeno, sombra superior curta e fechamento na metade de cima. Stop abaixo da mínima; alvo de 2 vezes o risco.",
+"venda": "Este setup só compra."
+},
+"fonte_regra": "A ativação acontece assim que o padrão de candle FECHA no gráfico, em qualquer ponto: não precisa de suporte, resistência ou zona desenhados por você.",
+"saida": "Na perda do stop ou no alvo de 2 para 1.",
+"tipo": "candle",
+"direcao": "compra",
+"regiao": "Qualquer região",
+"subtitulo": "Possível reversão de alta",
+"stop_texto": "Abaixo da mínima do padrão",
+"alvo_texto": "2:1 em relação ao risco",
+"cores": {
+"principal": "#2EE59D",
+"brilho": "#FFD76A"
+},
+"carta": {
+"gatilho": "Martelo (sombra inferior longa) formado em qualquer ponto do gráfico.",
+"stop": "Abaixo da mínima do padrão",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Funciona melhor em suportes com confirmação de volume ou tendência.",
+"autor": "Padrão de candle clássico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"assets": {
+"carta": null,
+"ativacao": null,
+"moldura": null,
+"icone": null,
+"efeitos": []
+},
+"provisorio": true,
+"desde": null,
+"origem": "liberado",
+"equipado": false,
+"estatisticas": {
+"ativacoes": 0,
+"entradas": 0,
+"recusadas": 0,
+"expiradas": 0,
+"com_resultado": 0,
+"vitorias": 0,
+"taxa": null,
+"retorno_medio": null,
+"lucro_total": null,
+"melhor_entrada": null
+},
+"frag": 0,
+"nivel": 1,
+"custo": 10,
+"tc": 10,
+"nivel_max": 5
+},
+{
+"id": "setup_classico",
+"nome": "Setup Clássico",
+"resumo": "Estratégia tradicional de análise técnica focada na confirmação de tendência.",
+"caracteristicas": [
+"Price Action / Tendência",
+"Gatilho: compra no rompimento do pivô de alta com aumento de volume",
+"Alvo de 2 para 1, com stop no fundo do pivô",
+"Timeframe: diário / 60 minutos",
+"Só vale o primeiro rompimento daquele pivô"
+],
+"indicadores": [
+"Pivô de alta (topo local confirmado)",
+"Volume acima da média dos últimos 20 candles",
+"Média de 21 períodos (filtro de tendência)"
+],
+"regra": {
+"compra": "O candle fecha acima do último pivô de alta, pela primeira vez, com volume acima da média e acima da média de 21. Stop no fundo do pivô e alvo de 2 vezes o risco.",
+"venda": "Este setup só compra."
+},
+"fonte_regra": "Este setup não tem um criador: a regra de ativação é a descrita na carta.",
+"saida": "Na perda do stop ou no alvo.",
+"tipo": "estrategia",
+"direcao": "compra",
+"regiao": "Qualquer região",
+"subtitulo": "Rompimento de pivô com volume",
+"stop_texto": "No fundo do pivô",
+"alvo_texto": "2:1 em relação ao risco",
+"cores": {
+"principal": "#2EE59D",
+"brilho": "#FFD76A"
+},
+"carta": {
+"gatilho": "Rompimento do pivô de alta com volume acima da média dos últimos 20 candles.",
+"stop": "No fundo do pivô",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Usa a média de 21 períodos como filtro de tendência.",
+"autor": "Price action clássico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"assets": {
+"carta": "assets/setups/setup_classico/carta.jpg",
+"ativacao": null,
+"moldura": null,
+"icone": null,
+"efeitos": []
+},
+"provisorio": true,
+"desde": null,
+"origem": "liberado",
+"equipado": false,
+"estatisticas": {
+"ativacoes": 0,
+"entradas": 0,
+"recusadas": 0,
+"expiradas": 0,
+"com_resultado": 0,
+"vitorias": 0,
+"taxa": null,
+"retorno_medio": null,
+"lucro_total": null,
+"melhor_entrada": null
+},
+"frag": 0,
+"nivel": 1,
+"custo": 10,
+"tc": 10,
+"nivel_max": 5
+}
+],
+"bloqueados": [
+{
+"id": "enforcado",
+"nome": "Enforcado",
+"tipo": "candle",
+"direcao": "venda",
+"resumo": "Padrão de candle: possível reversão de baixa.",
+"carta": {
+"gatilho": "Sombra inferior longa depois de uma alta, em qualquer ponto do gráfico.",
+"stop": "Acima da máxima do padrão",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Funciona melhor em resistências, logo depois de uma alta longa.",
+"autor": "Padrão de candle clássico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"cores": {
+"principal": "#FF7A92",
+"brilho": "#FFD76A"
+},
+"arte": null,
+"frag": 0,
+"custo": 1,
+"liga": 0,
+"liga_nome": "Sardinha",
+"aberto": true
+},
+{
+"id": "estrela_cadente",
+"nome": "Estrela Cadente",
+"tipo": "candle",
+"direcao": "venda",
+"resumo": "Padrão de candle: possível reversão de baixa quando o preço rejeita uma resistência.",
+"carta": {
+"gatilho": "Estrela cadente (sombra superior longa) formada em qualquer ponto do gráfico.",
+"stop": "Acima da máxima do padrão",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Funciona melhor em resistências com confirmação de volume ou tendência.",
+"autor": "Padrão de candle clássico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"cores": {
+"principal": "#38B6FF",
+"brilho": "#BFE6FF"
+},
+"arte": null,
+"frag": 0,
+"custo": 1,
+"liga": 0,
+"liga_nome": "Sardinha",
+"aberto": true
+},
+{
+"id": "ind_ifr",
+"nome": "IFR",
+"tipo": "indicador",
+"direcao": "ambos",
+"resumo": "Indicador: preço esticado voltando. O IFR mede se o preço subiu ou caiu demais em pouco tempo. Quando ele volta da zona extrema, o exagero começa a se corrigir.",
+"carta": {
+"gatilho": "O IFR sai de abaixo de 30 ou de acima de 70.",
+"stop": "1,5 ATR além do candle",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "O IFR mede se o preço subiu ou caiu demais em pouco tempo. Quando ele volta da zona extrema, o exagero começa a se corrigir.",
+"autor": "Indicador técnico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"cores": {
+"principal": "#B57BFF",
+"brilho": "#FFD76A"
+},
+"arte": null,
+"frag": 0,
+"custo": 1,
+"liga": 0,
+"liga_nome": "Sardinha",
+"aberto": true
+}
+],
+"equipados": [],
+"limite": 3,
+"conquistados": 3,
+"total": 29,
+"todos_liberados": false,
+"liga": 0,
+"decks": [
+[],
+[],
+[]
+],
+"deck_ativo": 0,
+"saldo_tc": 0
+},
+"equipar": {
+"itens": [
+{
+"id": "ind_mm_cruzamento",
+"nome": "Cruzamento de Médias",
+"resumo": "Indicador: tendência começando. Quando a média de 9 cruza a de 21, a direção recente do preço mudou: é o começo de uma tendência.",
+"caracteristicas": [
+"Indicador · Tendência começando",
+"Sinal: A média rápida (9) cruza a lenta (21).",
+"Quando a média de 9 cruza a de 21, a direção recente do preço mudou: é o começo de uma tendência.",
+"Stop: 1,5 ATR além do candle do sinal; alvo: 2 vezes o risco"
+],
+"indicadores": [
+"Médias exponenciais de 9 e 21"
+],
+"regra": {
+"compra": "A média rápida (9) cruza a lenta (21).",
+"venda": "A média rápida (9) cruza a lenta (21)."
+},
+"fonte_regra": "A ativação acontece no candle em que o sinal do indicador aparece, em qualquer ponto do gráfico.",
+"saida": "Na perda do stop ou no alvo de 2 para 1.",
+"tipo": "indicador",
+"direcao": "ambos",
+"regiao": "Qualquer região",
+"subtitulo": "Tendência começando",
+"stop_texto": "1,5 ATR além do candle do sinal",
+"alvo_texto": "2:1 em relação ao risco",
+"cores": {
+"principal": "#3D8BFF",
+"brilho": "#FFD76A"
+},
+"carta": {
+"gatilho": "A média rápida (9) cruza a lenta (21).",
+"stop": "1,5 ATR além do candle",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Quando a média de 9 cruza a de 21, a direção recente do preço mudou: é o começo de uma tendência.",
+"autor": "Indicador técnico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"assets": {
+"carta": null,
+"ativacao": null,
+"moldura": null,
+"icone": null,
+"efeitos": []
+},
+"provisorio": true,
+"desde": null,
+"origem": "liberado",
+"equipado": false,
+"estatisticas": {
+"ativacoes": 0,
+"entradas": 0,
+"recusadas": 0,
+"expiradas": 0,
+"com_resultado": 0,
+"vitorias": 0,
+"taxa": null,
+"retorno_medio": null,
+"lucro_total": null,
+"melhor_entrada": null
+},
+"frag": 0,
+"nivel": 1,
+"custo": 10,
+"tc": 10,
+"nivel_max": 5
+},
+{
+"id": "martelo",
+"nome": "Martelo",
+"resumo": "Padrão de candle: possível reversão de alta quando o preço rejeita um suporte.",
+"caracteristicas": [
+"Padrão de candle · possível reversão de alta",
+"Gatilho: martelo identificado em qualquer ponto do gráfico",
+"Sombra inferior de pelo menos 2x o corpo, corpo pequeno e sombra superior curta",
+"Fechamento na metade superior do candle",
+"Stop abaixo da mínima do padrão e alvo de 2 para 1",
+"Funciona melhor em suportes com histórico de reações de preço"
+],
+"indicadores": [
+"Corpo e sombras do candle",
+"Qualquer região do gráfico"
+],
+"regra": {
+"compra": "Candle fechado com sombra inferior >= 2x o corpo, corpo pequeno, sombra superior curta e fechamento na metade de cima. Stop abaixo da mínima; alvo de 2 vezes o risco.",
+"venda": "Este setup só compra."
+},
+"fonte_regra": "A ativação acontece assim que o padrão de candle FECHA no gráfico, em qualquer ponto: não precisa de suporte, resistência ou zona desenhados por você.",
+"saida": "Na perda do stop ou no alvo de 2 para 1.",
+"tipo": "candle",
+"direcao": "compra",
+"regiao": "Qualquer região",
+"subtitulo": "Possível reversão de alta",
+"stop_texto": "Abaixo da mínima do padrão",
+"alvo_texto": "2:1 em relação ao risco",
+"cores": {
+"principal": "#2EE59D",
+"brilho": "#FFD76A"
+},
+"carta": {
+"gatilho": "Martelo (sombra inferior longa) formado em qualquer ponto do gráfico.",
+"stop": "Abaixo da mínima do padrão",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Funciona melhor em suportes com confirmação de volume ou tendência.",
+"autor": "Padrão de candle clássico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"assets": {
+"carta": null,
+"ativacao": null,
+"moldura": null,
+"icone": null,
+"efeitos": []
+},
+"provisorio": true,
+"desde": null,
+"origem": "liberado",
+"equipado": true,
+"estatisticas": {
+"ativacoes": 0,
+"entradas": 0,
+"recusadas": 0,
+"expiradas": 0,
+"com_resultado": 0,
+"vitorias": 0,
+"taxa": null,
+"retorno_medio": null,
+"lucro_total": null,
+"melhor_entrada": null
+},
+"frag": 0,
+"nivel": 1,
+"custo": 10,
+"tc": 10,
+"nivel_max": 5
+},
+{
+"id": "setup_classico",
+"nome": "Setup Clássico",
+"resumo": "Estratégia tradicional de análise técnica focada na confirmação de tendência.",
+"caracteristicas": [
+"Price Action / Tendência",
+"Gatilho: compra no rompimento do pivô de alta com aumento de volume",
+"Alvo de 2 para 1, com stop no fundo do pivô",
+"Timeframe: diário / 60 minutos",
+"Só vale o primeiro rompimento daquele pivô"
+],
+"indicadores": [
+"Pivô de alta (topo local confirmado)",
+"Volume acima da média dos últimos 20 candles",
+"Média de 21 períodos (filtro de tendência)"
+],
+"regra": {
+"compra": "O candle fecha acima do último pivô de alta, pela primeira vez, com volume acima da média e acima da média de 21. Stop no fundo do pivô e alvo de 2 vezes o risco.",
+"venda": "Este setup só compra."
+},
+"fonte_regra": "Este setup não tem um criador: a regra de ativação é a descrita na carta.",
+"saida": "Na perda do stop ou no alvo.",
+"tipo": "estrategia",
+"direcao": "compra",
+"regiao": "Qualquer região",
+"subtitulo": "Rompimento de pivô com volume",
+"stop_texto": "No fundo do pivô",
+"alvo_texto": "2:1 em relação ao risco",
+"cores": {
+"principal": "#2EE59D",
+"brilho": "#FFD76A"
+},
+"carta": {
+"gatilho": "Rompimento do pivô de alta com volume acima da média dos últimos 20 candles.",
+"stop": "No fundo do pivô",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Usa a média de 21 períodos como filtro de tendência.",
+"autor": "Price action clássico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"assets": {
+"carta": "assets/setups/setup_classico/carta.jpg",
+"ativacao": null,
+"moldura": null,
+"icone": null,
+"efeitos": []
+},
+"provisorio": true,
+"desde": null,
+"origem": "liberado",
+"equipado": false,
+"estatisticas": {
+"ativacoes": 0,
+"entradas": 0,
+"recusadas": 0,
+"expiradas": 0,
+"com_resultado": 0,
+"vitorias": 0,
+"taxa": null,
+"retorno_medio": null,
+"lucro_total": null,
+"melhor_entrada": null
+},
+"frag": 0,
+"nivel": 1,
+"custo": 10,
+"tc": 10,
+"nivel_max": 5
+}
+],
+"bloqueados": [
+{
+"id": "enforcado",
+"nome": "Enforcado",
+"tipo": "candle",
+"direcao": "venda",
+"resumo": "Padrão de candle: possível reversão de baixa.",
+"carta": {
+"gatilho": "Sombra inferior longa depois de uma alta, em qualquer ponto do gráfico.",
+"stop": "Acima da máxima do padrão",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Funciona melhor em resistências, logo depois de uma alta longa.",
+"autor": "Padrão de candle clássico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"cores": {
+"principal": "#FF7A92",
+"brilho": "#FFD76A"
+},
+"arte": null,
+"frag": 0,
+"custo": 1,
+"liga": 0,
+"liga_nome": "Sardinha",
+"aberto": true
+},
+{
+"id": "estrela_cadente",
+"nome": "Estrela Cadente",
+"tipo": "candle",
+"direcao": "venda",
+"resumo": "Padrão de candle: possível reversão de baixa quando o preço rejeita uma resistência.",
+"carta": {
+"gatilho": "Estrela cadente (sombra superior longa) formada em qualquer ponto do gráfico.",
+"stop": "Acima da máxima do padrão",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Funciona melhor em resistências com confirmação de volume ou tendência.",
+"autor": "Padrão de candle clássico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"cores": {
+"principal": "#38B6FF",
+"brilho": "#BFE6FF"
+},
+"arte": null,
+"frag": 0,
+"custo": 1,
+"liga": 0,
+"liga_nome": "Sardinha",
+"aberto": true
+},
+{
+"id": "ind_ifr",
+"nome": "IFR",
+"tipo": "indicador",
+"direcao": "ambos",
+"resumo": "Indicador: preço esticado voltando. O IFR mede se o preço subiu ou caiu demais em pouco tempo. Quando ele volta da zona extrema, o exagero começa a se corrigir.",
+"carta": {
+"gatilho": "O IFR sai de abaixo de 30 ou de acima de 70.",
+"stop": "1,5 ATR além do candle",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "O IFR mede se o preço subiu ou caiu demais em pouco tempo. Quando ele volta da zona extrema, o exagero começa a se corrigir.",
+"autor": "Indicador técnico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"cores": {
+"principal": "#B57BFF",
+"brilho": "#FFD76A"
+},
+"arte": null,
+"frag": 0,
+"custo": 1,
+"liga": 0,
+"liga_nome": "Sardinha",
+"aberto": true
+}
+],
+"equipados": [
+"martelo"
+],
+"limite": 3,
+"conquistados": 3,
+"total": 29,
+"todos_liberados": false,
+"liga": 0,
+"decks": [
+[
+"martelo"
+],
+[],
+[]
+],
+"deck_ativo": 0
+},
+"montar": {
+"itens": [
+{
+"id": "ind_mm_cruzamento",
+"nome": "Cruzamento de Médias",
+"resumo": "Indicador: tendência começando. Quando a média de 9 cruza a de 21, a direção recente do preço mudou: é o começo de uma tendência.",
+"caracteristicas": [
+"Indicador · Tendência começando",
+"Sinal: A média rápida (9) cruza a lenta (21).",
+"Quando a média de 9 cruza a de 21, a direção recente do preço mudou: é o começo de uma tendência.",
+"Stop: 1,5 ATR além do candle do sinal; alvo: 2 vezes o risco"
+],
+"indicadores": [
+"Médias exponenciais de 9 e 21"
+],
+"regra": {
+"compra": "A média rápida (9) cruza a lenta (21).",
+"venda": "A média rápida (9) cruza a lenta (21)."
+},
+"fonte_regra": "A ativação acontece no candle em que o sinal do indicador aparece, em qualquer ponto do gráfico.",
+"saida": "Na perda do stop ou no alvo de 2 para 1.",
+"tipo": "indicador",
+"direcao": "ambos",
+"regiao": "Qualquer região",
+"subtitulo": "Tendência começando",
+"stop_texto": "1,5 ATR além do candle do sinal",
+"alvo_texto": "2:1 em relação ao risco",
+"cores": {
+"principal": "#3D8BFF",
+"brilho": "#FFD76A"
+},
+"carta": {
+"gatilho": "A média rápida (9) cruza a lenta (21).",
+"stop": "1,5 ATR além do candle",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Quando a média de 9 cruza a de 21, a direção recente do preço mudou: é o começo de uma tendência.",
+"autor": "Indicador técnico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"assets": {
+"carta": null,
+"ativacao": null,
+"moldura": null,
+"icone": null,
+"efeitos": []
+},
+"provisorio": true,
+"desde": null,
+"origem": "liberado",
+"equipado": true,
+"estatisticas": {
+"ativacoes": 0,
+"entradas": 0,
+"recusadas": 0,
+"expiradas": 0,
+"com_resultado": 0,
+"vitorias": 0,
+"taxa": null,
+"retorno_medio": null,
+"lucro_total": null,
+"melhor_entrada": null
+},
+"frag": 0,
+"nivel": 1,
+"custo": 10,
+"tc": 10,
+"nivel_max": 5
+},
+{
+"id": "martelo",
+"nome": "Martelo",
+"resumo": "Padrão de candle: possível reversão de alta quando o preço rejeita um suporte.",
+"caracteristicas": [
+"Padrão de candle · possível reversão de alta",
+"Gatilho: martelo identificado em qualquer ponto do gráfico",
+"Sombra inferior de pelo menos 2x o corpo, corpo pequeno e sombra superior curta",
+"Fechamento na metade superior do candle",
+"Stop abaixo da mínima do padrão e alvo de 2 para 1",
+"Funciona melhor em suportes com histórico de reações de preço"
+],
+"indicadores": [
+"Corpo e sombras do candle",
+"Qualquer região do gráfico"
+],
+"regra": {
+"compra": "Candle fechado com sombra inferior >= 2x o corpo, corpo pequeno, sombra superior curta e fechamento na metade de cima. Stop abaixo da mínima; alvo de 2 vezes o risco.",
+"venda": "Este setup só compra."
+},
+"fonte_regra": "A ativação acontece assim que o padrão de candle FECHA no gráfico, em qualquer ponto: não precisa de suporte, resistência ou zona desenhados por você.",
+"saida": "Na perda do stop ou no alvo de 2 para 1.",
+"tipo": "candle",
+"direcao": "compra",
+"regiao": "Qualquer região",
+"subtitulo": "Possível reversão de alta",
+"stop_texto": "Abaixo da mínima do padrão",
+"alvo_texto": "2:1 em relação ao risco",
+"cores": {
+"principal": "#2EE59D",
+"brilho": "#FFD76A"
+},
+"carta": {
+"gatilho": "Martelo (sombra inferior longa) formado em qualquer ponto do gráfico.",
+"stop": "Abaixo da mínima do padrão",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Funciona melhor em suportes com confirmação de volume ou tendência.",
+"autor": "Padrão de candle clássico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"assets": {
+"carta": null,
+"ativacao": null,
+"moldura": null,
+"icone": null,
+"efeitos": []
+},
+"provisorio": true,
+"desde": null,
+"origem": "liberado",
+"equipado": true,
+"estatisticas": {
+"ativacoes": 0,
+"entradas": 0,
+"recusadas": 0,
+"expiradas": 0,
+"com_resultado": 0,
+"vitorias": 0,
+"taxa": null,
+"retorno_medio": null,
+"lucro_total": null,
+"melhor_entrada": null
+},
+"frag": 0,
+"nivel": 1,
+"custo": 10,
+"tc": 10,
+"nivel_max": 5
+},
+{
+"id": "setup_classico",
+"nome": "Setup Clássico",
+"resumo": "Estratégia tradicional de análise técnica focada na confirmação de tendência.",
+"caracteristicas": [
+"Price Action / Tendência",
+"Gatilho: compra no rompimento do pivô de alta com aumento de volume",
+"Alvo de 2 para 1, com stop no fundo do pivô",
+"Timeframe: diário / 60 minutos",
+"Só vale o primeiro rompimento daquele pivô"
+],
+"indicadores": [
+"Pivô de alta (topo local confirmado)",
+"Volume acima da média dos últimos 20 candles",
+"Média de 21 períodos (filtro de tendência)"
+],
+"regra": {
+"compra": "O candle fecha acima do último pivô de alta, pela primeira vez, com volume acima da média e acima da média de 21. Stop no fundo do pivô e alvo de 2 vezes o risco.",
+"venda": "Este setup só compra."
+},
+"fonte_regra": "Este setup não tem um criador: a regra de ativação é a descrita na carta.",
+"saida": "Na perda do stop ou no alvo.",
+"tipo": "estrategia",
+"direcao": "compra",
+"regiao": "Qualquer região",
+"subtitulo": "Rompimento de pivô com volume",
+"stop_texto": "No fundo do pivô",
+"alvo_texto": "2:1 em relação ao risco",
+"cores": {
+"principal": "#2EE59D",
+"brilho": "#FFD76A"
+},
+"carta": {
+"gatilho": "Rompimento do pivô de alta com volume acima da média dos últimos 20 candles.",
+"stop": "No fundo do pivô",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Usa a média de 21 períodos como filtro de tendência.",
+"autor": "Price action clássico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"assets": {
+"carta": "assets/setups/setup_classico/carta.jpg",
+"ativacao": null,
+"moldura": null,
+"icone": null,
+"efeitos": []
+},
+"provisorio": true,
+"desde": null,
+"origem": "liberado",
+"equipado": true,
+"estatisticas": {
+"ativacoes": 0,
+"entradas": 0,
+"recusadas": 0,
+"expiradas": 0,
+"com_resultado": 0,
+"vitorias": 0,
+"taxa": null,
+"retorno_medio": null,
+"lucro_total": null,
+"melhor_entrada": null
+},
+"frag": 0,
+"nivel": 1,
+"custo": 10,
+"tc": 10,
+"nivel_max": 5
+}
+],
+"bloqueados": [
+{
+"id": "enforcado",
+"nome": "Enforcado",
+"tipo": "candle",
+"direcao": "venda",
+"resumo": "Padrão de candle: possível reversão de baixa.",
+"carta": {
+"gatilho": "Sombra inferior longa depois de uma alta, em qualquer ponto do gráfico.",
+"stop": "Acima da máxima do padrão",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Funciona melhor em resistências, logo depois de uma alta longa.",
+"autor": "Padrão de candle clássico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"cores": {
+"principal": "#FF7A92",
+"brilho": "#FFD76A"
+},
+"arte": null,
+"frag": 0,
+"custo": 1,
+"liga": 0,
+"liga_nome": "Sardinha",
+"aberto": true
+},
+{
+"id": "estrela_cadente",
+"nome": "Estrela Cadente",
+"tipo": "candle",
+"direcao": "venda",
+"resumo": "Padrão de candle: possível reversão de baixa quando o preço rejeita uma resistência.",
+"carta": {
+"gatilho": "Estrela cadente (sombra superior longa) formada em qualquer ponto do gráfico.",
+"stop": "Acima da máxima do padrão",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Funciona melhor em resistências com confirmação de volume ou tendência.",
+"autor": "Padrão de candle clássico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"cores": {
+"principal": "#38B6FF",
+"brilho": "#BFE6FF"
+},
+"arte": null,
+"frag": 0,
+"custo": 1,
+"liga": 0,
+"liga_nome": "Sardinha",
+"aberto": true
+},
+{
+"id": "ind_ifr",
+"nome": "IFR",
+"tipo": "indicador",
+"direcao": "ambos",
+"resumo": "Indicador: preço esticado voltando. O IFR mede se o preço subiu ou caiu demais em pouco tempo. Quando ele volta da zona extrema, o exagero começa a se corrigir.",
+"carta": {
+"gatilho": "O IFR sai de abaixo de 30 ou de acima de 70.",
+"stop": "1,5 ATR além do candle",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "O IFR mede se o preço subiu ou caiu demais em pouco tempo. Quando ele volta da zona extrema, o exagero começa a se corrigir.",
+"autor": "Indicador técnico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"cores": {
+"principal": "#B57BFF",
+"brilho": "#FFD76A"
+},
+"arte": null,
+"frag": 0,
+"custo": 1,
+"liga": 0,
+"liga_nome": "Sardinha",
+"aberto": true
+}
+],
+"equipados": [
+"ind_mm_cruzamento",
+"martelo",
+"setup_classico"
+],
+"limite": 3,
+"conquistados": 3,
+"total": 29,
+"todos_liberados": false,
+"liga": 0,
+"decks": [
+[
+"ind_mm_cruzamento",
+"martelo",
+"setup_classico"
+],
+[],
+[]
+],
+"deck_ativo": 0
+}
+}
