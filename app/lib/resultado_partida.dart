@@ -584,7 +584,10 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
   Widget _blocoPlacar() {
     return LayoutBuilder(builder: (ctx, cs) {
           final w = cs.maxWidth, h = w * 295 / 900, d = w * 0.152;
-          Widget av(double cx, Object? img) => Positioned(left: w * cx - d / 2, top: h * 0.47 - d / 2, width: d, height: d, child: ClipOval(child: imagemAvatar(img)));
+          Widget av(double cx, Object? img) {
+            final t = temVip(img) ? w * 0.21 : d; // a borda do Premium é mais fina que o aro da arte: sobra mais lugar para o rosto
+            return Positioned(left: w * cx - t / 2, top: h * 0.47 - t / 2, width: t, height: t, child: ClipOval(child: imagemAvatar(img)));
+          }
           Widget nome(double cx, String t) => Positioned(left: w * (cx - 0.1), width: w * 0.2, top: h * 0.86 - 11, height: 22, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text(t, maxLines: 1, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14, shadows: [Shadow(color: Colors.black87, blurRadius: 3)])))));
           return SizedBox(
             width: w,
@@ -608,11 +611,11 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
               for (final (cx, img) in [(0.137, _avatarVoce), (0.872, _avatarAdv)])
                 if (temVip(img))
                   Positioned(
-                    left: w * cx - d * .97,
-                    top: h * 0.47 - d * .97,
-                    width: d * 1.94,
-                    height: h * 0.287 + d * .97,
-                    child: IgnorePointer(child: ClipRect(child: OverflowBox(alignment: Alignment.topCenter, maxWidth: d * 1.94, maxHeight: d * 1.94, child: ArteVip(lado: d * 1.94)))),
+                    left: w * cx - w * .145,
+                    top: h * 0.47 - w * .145,
+                    width: w * .29,
+                    height: h * 0.287 + w * .145,
+                    child: IgnorePointer(child: ClipRect(child: OverflowBox(alignment: Alignment.topCenter, maxWidth: w * .29, maxHeight: w * .29, child: ArteVip(lado: w * .29)))),
                   ),
               nome(0.137, 'Você'),
               if (widget.api != null) Positioned(left: w * 0.872 - d / 2, top: h * 0.47 - d / 2, width: d, height: d, child: TocarPerfil(api: widget.api!, h: (r.trofeus?['revanche'] as Map?)?['h'], child: const SizedBox.expand())), // por cima da faixa

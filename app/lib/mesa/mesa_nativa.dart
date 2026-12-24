@@ -631,7 +631,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
             height: h * 0.69,
             child: KeyedSubtree(key: key, child: conteudo),
           );
-      Widget slot(Object? img) => SizedBox(width: w * 0.16, child: Center(child: SizedBox(width: w * 0.118, height: w * 0.118, child: AroVip(de: img, rosto: .74, furo: .97, child: ClipOval(child: imagemAvatar(img))))));
+      Widget slot(Object? img) => SizedBox(width: w * 0.16, child: Center(child: SizedBox(width: w * 0.118, height: w * 0.118, child: AroVip(de: img, rosto: 1.08, furo: .97, child: ClipOval(child: imagemAvatar(img))))));
       Widget textos(String nome, String txt, Color cor, bool azul) {
         final neg = txt.startsWith('−') || txt.startsWith('-');
         final pos = txt.startsWith('+');

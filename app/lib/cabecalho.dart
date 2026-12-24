@@ -130,7 +130,6 @@ class HudRecursos extends StatelessWidget {
         child: Stack(clipBehavior: Clip.none, children: [
           AroVip(
               de: personagem,
-              rosto: .74,
               child: Container(
             width: 58,
             height: 58,

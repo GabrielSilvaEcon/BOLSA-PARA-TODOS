@@ -96,9 +96,9 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
         context,
         (c, u) => [
               TextoOuro('PASSE PREMIUM', tam: 96 * u),
-              SizedBox(height: 130 * u),
-              _rostoVip(400 * u), // como o rosto do jogador fica com a borda exclusiva
-              SizedBox(height: 146 * u),
+              SizedBox(height: 100 * u),
+              _rostoVip(470 * u), // como o rosto do jogador fica com a borda exclusiva
+              SizedBox(height: 112 * u),
               Text('Borda exclusiva no seu avatar em todo o jogo, até o fim da temporada', textAlign: TextAlign.center, style: rubik(52 * u, p: FontWeight.w600, cor: const Color(0xFFF1D88C))),
               SizedBox(height: 34 * u),
               Text('Libera os prêmios premium da temporada: mais setups, visuais, avatares e 150 TC de volta. Não dá vantagem na batalha.', textAlign: TextAlign.center, style: rubik(44 * u, cor: cinzaLetra)),
@@ -122,7 +122,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
 
   Widget _rostoVip(double tam) => SizedBox.square(
         dimension: tam,
-        child: AroVip(de: const {'vip': '1'}, rosto: .9, furo: .97, child: ClipOval(child: ColoredBox(color: const Color(0xFF7CC8F5), child: imagemAvatar(_d?['avatar_img'])))),
+        child: AroVip(de: const {'vip': '1'}, furo: .97, child: ClipOval(child: ColoredBox(color: const Color(0xFF7CC8F5), child: imagemAvatar(_d?['avatar_img'])))),
       );
 
   /// A comemoração de quem ativou: o rosto já com a borda exclusiva, raios e confete, com o que acabou de abrir.
@@ -143,7 +143,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
               dimension: 300,
               child: Stack(alignment: Alignment.center, children: [
                 Positioned.fill(child: _efeito(RaiosLuz(_luz))),
-                Salta(child: Flutua(altura: 8, child: _rostoVip(150))),
+                Salta(child: Flutua(altura: 8, child: _rostoVip(180))),
                 SizedBox.square(dimension: 270, child: _efeito(Brilhos(_luz, quantos: 12, tam: 16))),
               ]),
             ),

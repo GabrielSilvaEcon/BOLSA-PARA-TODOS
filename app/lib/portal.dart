@@ -461,7 +461,7 @@ class Medalhao extends StatelessWidget {
   Widget build(BuildContext context) {
     final w = largura;
     final cor = azul ? const Color(0xFF3F8CFF) : const Color(0xFFFF3B4E);
-    final ft = w * (_furo + 0.02); // a foto passa um pouco por baixo da borda, sem fresta
+    final ft = w * (vip ? 0.68 : _furo + 0.02); // a foto passa um pouco por baixo da borda, sem fresta
     return SizedBox(
       width: w,
       height: w,
@@ -470,11 +470,11 @@ class Medalhao extends StatelessWidget {
           top: w * _furoY - ft / 2,
           width: ft,
           height: ft,
-          child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: !vip ? const Color(0xFF0B1A47) : azul ? const Color(0xFF1B56B8) : const Color(0xFFB3202F), boxShadow: [BoxShadow(color: cor.withValues(alpha: vip ? 0.9 : 0.55), blurRadius: w * 0.12, spreadRadius: vip ? w * 0.2 : 0)])),
+          child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: !vip ? const Color(0xFF0B1A47) : azul ? const Color(0xFF1B56B8) : const Color(0xFFB3202F), boxShadow: [BoxShadow(color: cor.withValues(alpha: vip ? 0.9 : 0.55), blurRadius: w * 0.12, spreadRadius: vip ? w * 0.06 : 0)])),
         ),
         Positioned(top: w * _furoY - ft / 2, width: ft, height: ft, child: ClipOval(child: SizedBox.expand(child: FittedBox(fit: BoxFit.cover, clipBehavior: Clip.hardEdge, child: SizedBox(width: ft, height: ft, child: foto))))),
         if (vip)
-          Positioned(top: w * _furoY - w * .535, width: w * 1.07, height: w * 1.07, child: ArteVip(lado: w * 1.07))
+          Positioned(top: w * _furoY - w * .463, width: w * .926, height: w * .926, child: ArteVip(lado: w * .926))
         else
           Positioned(top: 0, width: w, height: w, child: Image.asset('assets/portal/mold_${azul ? 'azul' : 'verm'}.webp', fit: BoxFit.fill)),
       ]),

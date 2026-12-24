@@ -54,9 +54,9 @@ class MiniCenario extends StatelessWidget {
                   AroVip(de: cfg, child: Container(
                     width: 400 * v,
                     height: 400 * v,
-                    padding: EdgeInsets.all(20 * v),
+                    padding: EdgeInsets.all(14 * v),
                     decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [ouroClaro, ouroEscuro])),
-                    child: ClipOval(child: ColoredBox(color: const Color(0xFF13306E), child: PersonagemFigura(cfg: cfg, tamanho: 360 * v, busto: true))),
+                    child: ClipOval(child: ColoredBox(color: const Color(0xFF13306E), child: PersonagemFigura(cfg: cfg, tamanho: 372 * v, busto: true))),
                   )),
             ]),
           ),

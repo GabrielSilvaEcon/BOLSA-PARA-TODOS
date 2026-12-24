@@ -152,7 +152,7 @@ class _DesafioEsperaTelaState extends State<DesafioEsperaTela> with TickerProvid
       child: Center(
         child: Salta(
           atraso: key == const Key('x1_rival') ? 450 : 100,
-          child: AroVip(de: img, rosto: .86, furo: .97, child: ClipOval(child: SizedBox.square(dimension: 2 * r * u, child: imagemAvatar(img)))),
+          child: AroVip(de: img, rosto: 1.06, furo: .97, child: ClipOval(child: SizedBox.square(dimension: 2 * r * u, child: imagemAvatar(img)))),
         ),
       ),
     );

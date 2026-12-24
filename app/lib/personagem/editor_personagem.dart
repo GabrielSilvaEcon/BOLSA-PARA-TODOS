@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../animacoes.dart' show Pressionavel;
 import '../api.dart';
+import '../perfil_figuras.dart' show RostoMedalhao;
 import '../perfil_pecas.dart';
 
 import 'cenario.dart';
@@ -234,31 +235,17 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
               top: (526 - 257 - 197) * v,
               width: 514 * v,
               height: 514 * v,
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: widget.xp.clamp(0.0, 1.0)),
-                duration: const Duration(milliseconds: 1100),
-                curve: Curves.easeOutCubic,
-                builder: (_, x, rosto) => CustomPaint(painter: Medalhao(257 / 240 * v, x, arco: const [Color(0xFF7ADDFF), Color(0xFF43B2FB), Color(0xFF2A7BEF)]), child: CustomPaint(painter: DiscoRosto(v, fundoDe(_cfg)), child: rosto)),
-                child: Center(
-                  child: ClipOval(
-                    child: SizedBox.square(
-                      dimension: 396 * v,
-                      child: Stack(clipBehavior: Clip.none, children: [
-                        Positioned(
-                          left: (345 - 365) * v,
-                          top: (326 - 328) * v,
-                          child: TweenAnimationBuilder<double>(
-                            key: ValueKey(_sorteios),
-                            tween: Tween(begin: _sorteios == 0 ? 1 : .55, end: 1),
-                            duration: const Duration(milliseconds: 550),
-                            curve: Curves.elasticOut,
-                            builder: (_, e, f) => Transform.scale(scale: e, child: f),
-                            child: PersonagemFigura(cfg: _cfg, tamanho: 434 * v),
-                          ),
-                        ),
-                      ]),
-                    ),
-                  ),
+              child: RostoMedalhao(
+                personagem: _cfg,
+                pct: widget.xp.clamp(0.0, 1.0),
+                u: v * 257 / 240,
+                rosto: TweenAnimationBuilder<double>(
+                  key: ValueKey(_sorteios),
+                  tween: Tween(begin: _sorteios == 0 ? 1 : .55, end: 1),
+                  duration: const Duration(milliseconds: 550),
+                  curve: Curves.elasticOut,
+                  builder: (_, e, f) => Transform.scale(scale: e, child: f),
+                  child: OverflowBox(maxWidth: 500 * v, maxHeight: 500 * v, child: PersonagemFigura(cfg: _cfg, tamanho: 500 * v)),
                 ),
               ),
             ),

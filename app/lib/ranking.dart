@@ -449,12 +449,10 @@ class _RankingTelaState extends State<RankingTela> {
             child: Stack(clipBehavior: Clip.none, children: [
               AroVip(
                   de: _eu?['avatar_img'],
-                  rosto: .78,
-                  furo: .86,
                   child: Container(
                 width: _p(200),
                 height: _p(200),
-                padding: EdgeInsets.all(_p(16)),
+                padding: EdgeInsets.all(_p(9)),
                 decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFE08A), Color(0xFFC98A1E)])),
                 child: ClipOval(child: ColoredBox(color: const Color(0xFF3F86B8), child: imagemAvatar(_eu?['avatar_img']))),
               )),
@@ -933,7 +931,7 @@ class _RankingTelaState extends State<RankingTela> {
           : _imgIcone('icone_trofeu', t);
 
   Widget _avatar(Object? img, double tam, Color cor, double aro) {
-    return AroVip(de: img, furo: .98, child: Container(
+    return AroVip(de: img, furo: .97, child: Container(
       width: tam,
       height: tam,
       decoration: BoxDecoration(

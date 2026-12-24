@@ -373,18 +373,18 @@ class _ReplayTelaState extends State<ReplayTela> with SingleTickerProviderStateM
 
 /// O rosto no anel da cor do jogador.
 class _Rosto extends StatelessWidget {
-  const _Rosto(this.img, this.cor, {required this.u, required this.tam, this.fio = 14});
+  const _Rosto(this.img, this.cor, {required this.u, required this.tam, this.fio = 9});
   final Object? img;
   final (Color, Color, Color) cor;
   final double u, tam, fio;
   @override
-  Widget build(BuildContext context) => AroVip(de: tam > 150 ? img : null, furo: .86, child: Container(
+  Widget build(BuildContext context) => AroVip(de: tam > 150 ? img : null, child: Container(
         width: tam * u,
         height: tam * u,
-        padding: EdgeInsets.all(fio * (tam < 100 && fio == 14 ? .45 : 1) * u),
+        padding: EdgeInsets.all(fio * (tam < 100 && fio == 9 ? .7 : 1) * u),
         decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [cor.$1, cor.$2]), boxShadow: [BoxShadow(color: const Color(0x80050B16), blurRadius: 12 * u, offset: Offset(0, 5 * u))]),
         child: Container(
-          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Color.lerp(cor.$3, Colors.black, .35)!, width: (tam < 100 ? 2 : 5) * u), gradient: RadialGradient(colors: [Color.lerp(cor.$3, Colors.white, .12)!, cor.$3])),
+          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Color.lerp(cor.$3, Colors.black, .35)!, width: 2 * u), gradient: RadialGradient(colors: [Color.lerp(cor.$3, Colors.white, .12)!, cor.$3])),
           child: ClipOval(child: SizedBox.expand(child: imagemAvatar(img))),
         ),
       ));

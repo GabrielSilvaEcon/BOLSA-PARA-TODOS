@@ -304,16 +304,9 @@ class _Moeda extends StatelessWidget {
     return Container(
       width: 172 * u,
       height: 172 * u,
-      padding: EdgeInsets.all(10 * u),
+      padding: EdgeInsets.all(7 * u),
       decoration: disco(const [Color(0xFFF7DC85), Color(0xFFB98436)]).copyWith(boxShadow: [BoxShadow(color: const Color(0x80050B16), blurRadius: 10 * u, offset: Offset(0, 5 * u))]),
-      child: Container(
-        padding: EdgeInsets.all(3.5 * u),
-        decoration: disco(const [Color(0xFF9A6C28), Color(0xFFE9C66C)]),
-        child: Container(
-          decoration: disco(const [Color(0xFFE9C468), Color(0xFFC99B45)]),
-          child: ClipOval(child: PersonagemFigura(cfg: cfg, tamanho: 145 * u, busto: true)),
-        ),
-      ),
+      child: ClipOval(child: ColoredBox(color: const Color(0xFFDDAE50), child: PersonagemFigura(cfg: cfg, tamanho: 158 * u, busto: true))),
     );
   }
 }

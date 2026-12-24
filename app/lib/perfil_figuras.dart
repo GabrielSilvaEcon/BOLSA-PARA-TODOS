@@ -1,10 +1,7 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import 'personagem/aro_vip.dart';
 import 'perfil_pecas.dart';
-import 'personagem/editor_pecas.dart' show DiscoRosto;
 import 'personagem/personagem.dart';
 
 /// O que o Meu Perfil e o perfil de outro jogador têm em comum: o rosto no medalhão, a barra de vitórias e as medalhas.
@@ -19,77 +16,34 @@ String milhar(num v) {
   return b.toString();
 }
 
-/// O rosto dentro do medalhão dourado, com o arco do XP enchendo até [pct]. `u` é a medida em que o medalhão tem raio 240.
+/// O rosto no medalhão, com o aro enchendo de azul até [pct] do XP, ou com a borda do Passe Premium no lugar do aro.
+/// `u` é a medida em que o medalhão tem raio 240. [rosto] troca o desenho do rosto (438 x 438 em `u`).
 class RostoMedalhao extends StatelessWidget {
-  const RostoMedalhao({super.key, required this.personagem, required this.pct, required this.u});
+  const RostoMedalhao({super.key, required this.personagem, required this.pct, required this.u, this.rosto});
   final Object? personagem;
   final double pct, u;
+  final Widget? rosto;
 
   @override
   Widget build(BuildContext context) {
     final cfg = personagemDe(personagem), fundo = fundoDe(cfg);
-    if (temVip(cfg)) return _RostoVip(cfg: cfg, pct: pct, u: u);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: pct),
-      duration: const Duration(milliseconds: 1200),
-      curve: Curves.easeOutCubic,
-      builder: (_, v, rosto) => CustomPaint(painter: Medalhao(u, v), child: fundo == null ? rosto : CustomPaint(painter: DiscoRosto(u * 171 / 194, fundo), child: rosto)),
-      child: Center(
-        child: ClipOval(child: SizedBox.square(dimension: 344 * u, child: OverflowBox(maxWidth: 366 * u, maxHeight: 366 * u, child: PersonagemFigura(cfg: cfg, tamanho: 366 * u)))),
+    return AroVip(
+      de: cfg,
+      furo: .92,
+      child: SizedBox.square(
+        dimension: 480 * u,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: temVip(cfg) ? 0 : pct),
+          duration: const Duration(milliseconds: 1200),
+          curve: Curves.easeOutCubic,
+          builder: (_, v, rosto) => CustomPaint(painter: Medalhao(u, v, fundo: fundo), child: rosto),
+          child: Center(
+            child: ClipOval(child: SizedBox.square(dimension: 438 * u, child: rosto ?? OverflowBox(maxWidth: 452 * u, maxHeight: 452 * u, child: PersonagemFigura(cfg: cfg, tamanho: 452 * u)))),
+          ),
+        ),
       ),
     );
   }
-}
-
-/// O medalhão de quem tem o Passe Premium: a borda exclusiva no lugar do aro dourado, com o arco do XP por dentro dela.
-class _RostoVip extends StatelessWidget {
-  const _RostoVip({required this.cfg, required this.pct, required this.u});
-  final Map<String, String> cfg;
-  final double pct, u;
-
-  @override
-  Widget build(BuildContext context) => Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-        SizedBox.square(
-          dimension: 304 * u,
-          child: TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: pct),
-            duration: const Duration(milliseconds: 1200),
-            curve: Curves.easeOutCubic,
-            builder: (_, v, rosto) => CustomPaint(painter: _FundoVip(u, v, fundoDe(cfg) ?? const [Color(0xFFF2D57E), Color(0xFFDDB45C), Color(0xFFB98A3C)]), child: rosto),
-            child: Center(
-              child: ClipOval(child: SizedBox.square(dimension: 266 * u, child: OverflowBox(maxWidth: 292 * u, maxHeight: 292 * u, child: PersonagemFigura(cfg: cfg, tamanho: 292 * u)))),
-            ),
-          ),
-        ),
-        Positioned.fill(child: OverflowBox(maxWidth: 582 * u, maxHeight: 582 * u, child: IgnorePointer(child: ArteVip(lado: 582 * u)))),
-      ]);
-}
-
-class _FundoVip extends CustomPainter {
-  _FundoVip(this.u, this.pct, this.fundo);
-  final double u, pct;
-  final List<Color> fundo;
-
-  @override
-  void paint(Canvas c, Size s) {
-    final o = s.center(Offset.zero), arco = Rect.fromCircle(center: o, radius: 142 * u);
-    c.drawCircle(o, 152 * u, Paint()..color = const Color(0xFF122745));
-    c.drawCircle(o, 133 * u, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: fundo).createShader(arco));
-    if (pct <= 0) return;
-    c.drawArc(
-        arco,
-        -math.pi / 2,
-        pct.clamp(.004, 1.0) * 2 * math.pi,
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 13 * u
-          ..strokeCap = StrokeCap.round
-          ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF8CEBFF), Color(0xFF63BFF7), Color(0xFF3C80E6)]).createShader(arco));
-  }
-
-  @override
-  bool shouldRepaint(_FundoVip o) => o.pct != pct || o.u != u;
 }
 
 /// Vitórias em verde e derrotas em vermelho, na proporção.
