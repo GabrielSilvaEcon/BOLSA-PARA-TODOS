@@ -7,7 +7,7 @@ import 'api.dart' show Api;
 import 'cofres.dart' show coresCofre, nomesCofre;
 import 'colecao.dart' show ColecaoTela, usarItemColecao;
 import 'efeitos_home.dart' show Efeitos;
-import 'loja.dart' show PreviaItem;
+import 'previa_item.dart';
 import 'mesa_pecas.dart' show BarraCopiasMesa, BotaoOuroMesa, TituloMesa, brancoMesa, cinzaAzul, letraMesa, ouroMesa;
 import 'monitor_setup.dart';
 import 'som.dart';

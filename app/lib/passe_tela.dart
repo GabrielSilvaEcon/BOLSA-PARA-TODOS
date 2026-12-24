@@ -7,7 +7,7 @@ import 'api.dart';
 import 'cofres.dart' show coresCofre;
 import 'confete.dart';
 import 'efeitos_home.dart' show Brilhos, Efeitos, PassaLuz, RaiosLuz;
-import 'loja.dart' show PreviaItem;
+import 'previa_item.dart';
 import 'mesa_pecas.dart' show Confere;
 import 'navegacao.dart' show abrirAba, saldoMudou;
 import 'passe_pecas.dart';

@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tickerhunters/anuncio_cartao.dart';
 import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/mentor_tela.dart';
-import 'package:tickerhunters/pecas_ouro.dart' show BotaoOuro;
+import 'package:tickerhunters/resultado_paineis.dart' show BotaoResultado;
 
 import 'cla_test.dart' show ApiFalsa, montar;
 
@@ -22,7 +22,9 @@ void main() {
       await montar(
           t,
           Scaffold(
-              body: CartaoAnuncio(
+              body: TvAnuncio(
+                  u: .33,
+                  cabe: true,
                   api: api,
                   dados: d,
                   aoGanhar: ganhos.add,
@@ -38,8 +40,8 @@ void main() {
       var n = 0;
       final api = ApiFalsa({'GET /loja/anuncio': (_) => _anuncio(vistos: ++n >= 3 ? 1 : 0, espera: 600)});
       final ganhos = await abre(t, _anuncio(), api, () async => true);
-      expect(find.text('GANHE 3 TC'), findsOneWidget);
-      expect(find.text('0/5 hoje'), findsOneWidget);
+      expect(find.text('+3'), findsOneWidget);
+      expect(find.text('0 de 5 hoje'), findsOneWidget);
       await t.tap(find.byKey(const Key('anuncio_assistir')));
       await t.pump(const Duration(milliseconds: 5));
       expect(ganhos, isEmpty);
@@ -47,8 +49,8 @@ void main() {
         await t.pump(const Duration(milliseconds: 11));
       }
       expect(ganhos, [3]);
-      expect(find.text('1/5 hoje'), findsOneWidget);
-      expect(t.widget<BotaoOuro>(find.byKey(const Key('anuncio_assistir'))).aoTocar, isNull); // espera entre um vídeo e outro
+      expect(find.text('1 de 5 hoje'), findsOneWidget);
+      expect(t.widget<BotaoResultado>(find.byKey(const Key('anuncio_assistir'))).aoTocar, isNull); // espera entre um vídeo e outro
       await t.pumpWidget(const SizedBox());
     });
 
@@ -69,14 +71,14 @@ void main() {
 
     testWidgets('limite do dia: volte amanhã, sem estourar em tela estreita', (t) async {
       await abre(t, _anuncio(vistos: 5), ApiFalsa({}), () async => true);
-      expect(find.text('VOLTE AMANHÃ'), findsOneWidget);
+      expect(find.text('AMANHÃ'), findsOneWidget);
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());
     });
 
-    test('sem o servidor ligado, o cartão não aparece', () {
-      expect(CartaoAnuncio.cabe({'disponivel': false}), isFalse);
-      expect(CartaoAnuncio.cabe(null), isFalse); // servidor antigo
+    test('sem o servidor ligado, a TV não abre vídeo', () {
+      expect(TvAnuncio.cabe({'disponivel': false}), isFalse);
+      expect(TvAnuncio.cabe(null), isFalse); // servidor antigo
     });
   });
 

@@ -636,6 +636,9 @@ def creditar_anuncio(provedor: str, payload: dict, agora: datetime | None = None
 CATEGORIAS = {"ferramentas": "Ferramentas e análises", "educacao": "Educação", "personalizacao": "Personalização", "experiencias": "Experiências e desafios"}
 
 # efeito.kind: "distintivo" (mostrado ao lado do nome), "moldura" (aro do avatar), "bonus_limite" (+N no limite DIÁRIO de um recurso até a meia-noite)
+# Pacotes de TC em dinheiro: só a vitrine. A venda não existe ainda (o app mostra "em breve"); valores provisórios.
+PACOTES = [{"tc": 100, "reais": "4,90"}, {"tc": 550, "reais": "19,90"}, {"tc": 1200, "reais": "39,90"}]
+
 CATALOGO = [
     {"id": "dist_cacador", "categoria": "personalizacao", "nome": "Distintivo Caçador", "descricao": "Um alvo ao lado do seu nome.",
      "icone": "alvo", "cor": "#8B6CFF", "preco": 30, "validade_h": None, "efeito": {"kind": "distintivo", "emoji": "🎯"}},
@@ -784,6 +787,43 @@ def comprar(conta_id: str, pid: str, req_id: str, plano: str = "gratuito", agora
     return {"ok": True, "compra": _compra(linha), "duplicada": bool(deb.get("duplicado"))}
 
 
+def comprar_combo(conta_id: str, combo_id: str, req_id: str, agora: datetime | None = None) -> dict:
+    """Compra de uma vez o que falta de um combo: um só débito e todos os itens (ou nenhum). Repetir o mesmo pedido não cobra de novo."""
+    agora = _agora(agora)
+    c = LC.combo(combo_id)
+    if not conta_id or not req_id or not c:
+        return {"ok": False, "erro": "Combo indisponível."}
+    chave = f"combo:{conta_id}:{req_id}"[:120]
+    if banco._selecionar("tc_compras", {"livro_chave": chave}, None, limite=1):
+        return {"ok": True, "duplicada": True}
+    p = LC.preco_combo(c, {b["produto_id"] for b in beneficios_ativos(conta_id, agora)})
+    if not p["faltam"]:
+        return {"ok": False, "erro": "Você já tem tudo deste combo."}
+    try:
+        deb = debitar(conta_id, p["preco"], "loja", f"Compra: Combo {c['nome']}", chave, combo_id, {"itens": p["faltam"]}, agora=agora)
+    except ErroTC as e:
+        return {"ok": False, "erro": str(e)}
+    if deb.get("estado") == "estornada" or deb.get("ref") != combo_id:        # pedido antigo que já foi desfeito: não entrega de graça
+        return {"ok": False, "erro": "Este pedido foi cancelado. Tente de novo."}
+    itens = (deb.get("dados") or {}).get("itens") or p["faltam"]              # numa repetição, vale o que foi pago
+    # o id sai do pedido e do item: dois pedidos iguais ao mesmo tempo não entregam duas vezes
+    linhas = [{"id": "cb_" + hashlib.sha256(f"{chave}:{i}".encode()).hexdigest()[:32], "conta_id": conta_id, "produto_id": i, "preco": round(-int(deb["delta"]) * produto(i)["preco"] / sum(produto(x)["preco"] for x in itens)),
+               "estado": "confirmada", "criado_em": _iso(agora), "expira_em": None, "usos_restantes": None, "livro_chave": chave,
+               "dados": banco._js({"nome": produto(i)["nome"], "combo": combo_id})} for i in itens]
+    try:
+        banco._inserir_todas("tc_compras", linhas)
+    except banco.Duplicado:
+        return {"ok": True, "duplicada": True}
+    except Exception as e:                                    # falha na entrega: as moedas voltam (estorno idempotente)
+        banco.registrar_erro("tickercoins.combo", e)
+        try:
+            estornar(conta_id, chave, "falha na entrega do combo", agora)
+        except Exception as e2:
+            banco.registrar_erro("tickercoins.estorno", e2)
+        return {"ok": False, "erro": "Não foi possível entregar o combo. Suas moedas foram devolvidas."}
+    return {"ok": True, "itens": itens, "duplicada": bool(deb.get("duplicado"))}
+
+
 def estornar_compra(ator, compra_id: str, motivo: str) -> dict:
     """Administrador: devolve as moedas e encerra o benefício. Auditado."""
     exigir(ator, "admin.tickercoins")
@@ -793,7 +833,7 @@ def estornar_compra(ator, compra_id: str, motivo: str) -> dict:
     c = _compra(r[0])
     banco.auditar(ator.id, "tc.estorno", c["conta_id"], {"compra": compra_id, "motivo": str(motivo)[:120]}, obrigatorio=True)
     linha = estornar(c["conta_id"], c["livro_chave"], motivo or "estorno administrativo")
-    banco._atualizar("tc_compras", {"id": compra_id}, {"estado": "estornada"})
+    banco._atualizar("tc_compras", {"livro_chave": c["livro_chave"]} if c["livro_chave"] else {"id": compra_id}, {"estado": "estornada"})   # num combo, volta tudo: foi um pagamento só
     return linha
 
 

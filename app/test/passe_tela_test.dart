@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart';
-import 'package:tickerhunters/loja.dart' show PreviaItem;
+import 'package:tickerhunters/previa_item.dart';
 import 'package:tickerhunters/passe_tela.dart';
 
 Map<String, dynamic> _passe({bool premium = false, bool pego = false, int nivel = 2, bool todosPegos = false}) => {

@@ -1010,7 +1010,8 @@ def loja(q: Quem = Depends(quem)) -> dict:
     hoje = datetime.now(timezone(timedelta(hours=-3))).date()
     # leituras independentes entre si saem juntas; o que depende de outra (status dos baús) vem depois
     par = paralelo({"hist": lambda: TC.historico(cid, 60), "compras": lambda: TC.compras(cid), "eq": lambda: TC.equipado(q.email), "plano": lambda: _plano_de(q),
-                    "pers": lambda: _pg_salvo(q), "bau": lambda: TC.bau_diario(cid), "elegiveis": lambda: _baus_elegiveis(q), "totais": lambda: TC.totais(cid), "anuncio": lambda: _anuncio(q)})
+                    "pers": lambda: _pg_salvo(q), "bau": lambda: TC.bau_diario(cid), "elegiveis": lambda: _baus_elegiveis(q), "totais": lambda: TC.totais(cid), "anuncio": lambda: _anuncio(q),
+                    "passe": lambda: _passe_doc(q)})
     try:
         hist_bruto = par["hist"].get()                            # a 1ª linha (a mais nova) já traz o saldo atual: uma consulta em vez de duas
         s = int(hist_bruto[0]["saldo_apos"]) if hist_bruto else 0
@@ -1046,7 +1047,34 @@ def loja(q: Quem = Depends(quem)) -> dict:
     benef = [{"nome": (TC.produto(x["produto_id"]) or {}).get("nome", x["produto_id"]),
               "validade": "Permanente" if not x.get("expira_em") else f"até {_fmt_quando(x['expira_em'])}"} for x in ativos]
     return {"saldo": s, "bau": bau, "baus": pend, "itens": itens, "compras": compras, "totais": par["totais"].get(), "historico": hist, "beneficios": benef,
-            "anuncio": par["anuncio"].get()}
+            "anuncio": par["anuncio"].get(), "combos": _combos(possui), "personagem": pers or None, "pacotes": TC.PACOTES,
+            "passe": _passe_resumo(par["passe"])}
+
+
+def _combos(possui: set) -> list[dict]:
+    """Os combos que a pessoa ainda não completou, já com o preço só do que falta."""
+    import loja_catalogo as LC
+    import loja_vitrine as VT
+    out = []
+    for c in LC.COMBOS:
+        p = LC.preco_combo(c, possui)
+        if not p["faltam"]:
+            continue
+        itens = [TC.produto(i) for i in c["itens"]]
+        out.append({"id": c["id"], "nome": c["nome"], "kind": "combo", "preco": p["preco"], "de": p["de"],
+                    "raridade": {"rotulo": f"Combo -{round(100 * (1 - p['preco'] / p['de']))}%", "cor": "#D98E1F"},
+                    "itens": [{"id": i["id"], "nome": i["nome"], "kind": i["efeito"]["kind"], "previa": VT.previa(i), "tem": i["id"] in possui} for i in itens]})
+    return out
+
+
+def _passe_resumo(leitura) -> dict | None:
+    """Preço do Passe Premium e se a pessoa já tem (o passe nunca derruba a Loja)."""
+    import passe_batalha as PS
+    try:
+        return {"premium": bool(leitura.get()["premium"]), "preco": PS.PRECO_PREMIUM_TC}
+    except Exception as e:
+        banco.registrar_erro("api.loja_passe", e)
+        return None
 
 
 def _anuncio(q: Quem) -> dict:
@@ -1123,6 +1151,15 @@ def loja_comprar(c: Compra, q: Quem = Depends(quem)) -> dict:
             _alterar_progresso(q, lambda p: (JO.registrar_escudo(p), None))
         except Exception as e:
             banco.registrar_erro("api.escudo", e)
+    if not r.get("ok"):
+        raise HTTPException(400, r.get("erro") or "Não foi possível concluir a compra.")
+    return r
+
+
+@app.post("/loja/combo")
+def loja_combo(c: Compra, q: Quem = Depends(quem)) -> dict:
+    """Compra o que falta de um combo, com um pagamento só."""
+    r = TC.comprar_combo(q.conta.get("id"), c.pid, c.req[:64])
     if not r.get("ok"):
         raise HTTPException(400, r.get("erro") or "Não foi possível concluir a compra.")
     return r

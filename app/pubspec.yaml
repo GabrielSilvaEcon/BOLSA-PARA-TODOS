@@ -132,6 +132,7 @@ flutter:
     - assets/preparando/
     - assets/sem_conexao/
     - assets/comprar/
+    - assets/loja/
     - assets/mesa_incompleta/
     - assets/ordem/
     - assets/x1/
