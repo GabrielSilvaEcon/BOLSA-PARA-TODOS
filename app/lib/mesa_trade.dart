@@ -9,6 +9,7 @@ import 'grafico_carta.dart';
 import 'grafico_tela.dart' show rotaTelaCheia;
 import 'resultado_paineis.dart' show BotaoResultado, CorResultado;
 import 'pecas_ouro.dart' show barlow;
+import 'evoluiu.dart';
 import 'mesa_pecas.dart';
 import 'monitor_setup.dart';
 import 'navegacao.dart' show abrirAba, saldoMudou;
@@ -898,7 +899,7 @@ Future<void> evoluirCarta(BuildContext context, MesaDados m, Map<String, dynamic
   await showGeneralDialog<void>(
     context: context,
     barrierColor: const Color(0xFC070B18),
-    transitionDuration: const Duration(milliseconds: 200),
+    transitionDuration: const Duration(milliseconds: 250),
     pageBuilder: (_, __, ___) => EvoluiuTela(carta: nova),
   );
 }
@@ -945,121 +946,6 @@ class _PrecoEvoluir extends StatelessWidget {
               ]),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A evolução: o monitor pisca em ouro, a luz nova acende e o número do nível sobe.
-class EvoluiuTela extends StatefulWidget {
-  const EvoluiuTela({super.key, required this.carta});
-  final Map<String, dynamic> carta;
-
-  @override
-  State<EvoluiuTela> createState() => _EvoluiuTelaState();
-}
-
-class _EvoluiuTelaState extends State<EvoluiuTela> with SingleTickerProviderStateMixin {
-  static const _troca = 0.4;
-  late final _a = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400));
-  bool _soou = false;
-
-  @override
-  void initState() {
-    super.initState();
-    Som.tocar('ativar');
-    _a.addListener(() {
-      if (!_soou && _a.value >= _troca) {
-        _soou = true;
-        Som.tocar('sino');
-      }
-    });
-    _a.forward();
-  }
-
-  @override
-  void dispose() {
-    _a.dispose();
-    super.dispose();
-  }
-
-  double _f(double a, double b, [Curve c = Curves.easeOut]) => c.transform(((_a.value - a) / (b - a)).clamp(0.0, 1.0));
-
-  @override
-  Widget build(BuildContext context) {
-    final z = MediaQuery.sizeOf(context), u = min(min(z.width, 520.0) / 1125, z.height / 1500);
-    final nv = widget.carta.nivelMesa;
-    return Material(
-      type: MaterialType.transparency,
-      child: Center(
-        child: AnimatedBuilder(
-          animation: _a,
-          builder: (_, __) {
-            final entra = _f(0, 0.22, Curves.easeOutBack), clarao = _a.value < _troca ? _f(0.24, _troca) : 1 - _f(_troca, _troca + 0.22), depois = _a.value >= _troca;
-            final pulo = 1 + 0.35 * sin(pi * _f(_troca, _troca + 0.2)), fim = _f(0.62, 0.8);
-            return SizedBox(
-              width: 1125 * u,
-              height: 1400 * u,
-              child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
-                Positioned(top: 40 * u, child: Opacity(opacity: fim, child: TituloMesa('SETUP EVOLUÍDO', u: u, tam: 84))),
-                Positioned(
-                  left: 80 * u,
-                  top: 150 * u,
-                  width: 965 * u,
-                  height: 600 * u,
-                  child: Transform.scale(
-                    scale: 0.8 + 0.2 * entra + 0.03 * clarao,
-                    child: Stack(clipBehavior: Clip.none, children: [
-                      Positioned(left: 122 * u, top: -14 * u, child: MonitorSetup(s: widget.carta, larg: 720 * u, nivel: depois ? nv : max(1, nv - 1), acesa: depois, escrito: true)),
-                      Positioned(
-                        left: (122 + 26 * 720 / 344) * u,
-                        top: (-14 + 51 * 720 / 344) * u,
-                        width: 292 * 720 / 344 * u,
-                        height: 195 * 720 / 344 * u,
-                        child: ColoredBox(color: const Color(0xFFFFE9A6).withValues(alpha: 0.85 * clarao)),
-                      ),
-                    ]),
-                  ),
-                ),
-                // faíscas saindo do monitor
-                for (var i = 0; i < 16; i++)
-                  if (depois)
-                    Positioned(
-                      left: (562 + cos(i * pi / 8) * (300 + 260 * _f(_troca, 0.8)) - 8) * u,
-                      top: (430 + sin(i * pi / 8) * (170 + 220 * _f(_troca, 0.8)) - 8) * u,
-                      child: Opacity(opacity: 1 - _f(0.55, 0.85), child: Container(width: (i.isEven ? 16 : 10) * u, height: (i.isEven ? 16 : 10) * u, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFFFE39A), boxShadow: [BoxShadow(color: Color(0xFFE5A93C), blurRadius: 8)]))),
-                    ),
-                Positioned(top: 800 * u, child: FittedBox(child: Text(widget.carta.nomeMesa, textScaler: TextScaler.noScaling, style: letraMesa(52 * u, brancoMesa)))),
-                Positioned(top: 890 * u, child: LuzesNivel(u: u * 1.4, nivel: nv, total: widget.carta.nivelMaxMesa, nova: _f(_troca, _troca + 0.12))),
-                Positioned(
-                  top: 985 * u,
-                  child: Transform.scale(
-                    scale: pulo,
-                    child: Text('NÍVEL ${depois ? nv : max(1, nv - 1)}', key: const Key('evoluiu_nivel'), textScaler: TextScaler.noScaling,
-                        style: letraMesa(96 * u, brancoMesa).copyWith(shadows: [if (depois) const Shadow(color: Color(0xFFE5A93C), blurRadius: 18)])),
-                  ),
-                ),
-                Positioned(
-                  top: 1115 * u,
-                  child: Opacity(
-                    opacity: fim,
-                    child: Column(children: [
-                      Text('+$nv% no lucro', key: const Key('evoluiu_bonus'), textScaler: TextScaler.noScaling, style: letraMesa(50 * u, const Color(0xFF45BE7F), FontWeight.w500)),
-                      Text('nas operações que ele avisar', textScaler: TextScaler.noScaling, style: letraMesa(34 * u, cinzaAzul, FontWeight.w400)),
-                    ]),
-                  ),
-                ),
-                Positioned(
-                  top: 1240 * u,
-                  child: Opacity(
-                    opacity: _f(0.75, 0.9),
-                    child: BotaoOuroMesa('CONTINUAR', key: const Key('evoluiu_ok'), u: u, aoTocar: () => Navigator.of(context).pop()),
-                  ),
-                ),
-              ]),
-            );
-          },
         ),
       ),
     );

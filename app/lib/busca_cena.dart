@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import 'cena_arte.dart';
 import 'conquistas_batalha.dart' show VitrineMedalhas;
 import 'corpo_inteiro.dart';
 import 'escudo.dart';
@@ -83,10 +84,10 @@ class CenaBusca extends StatelessWidget {
                           if (adv != null && entrada.value > .44)
                             Positioned(left: (594 - 300) * u, top: (1530 - 300 * SimboloVs.proporcao) * u, child: IgnorePointer(child: SimboloVs(largura: 600 * u, batida: fase(.44, .66)))),
                           Positioned(left: 424 * u, top: 96 * u, width: 340 * u, height: 334 * u, child: Center(child: Escudo(id: liga, cor: const Color(0xFFFFD166), nivel: 0, tamanho: 330 * u))),
-                          Positioned(left: 250 * u, right: 250 * u, top: 344 * u, child: _texto('LIGA', 44, u, _ouro)),
-                          Positioned(left: 250 * u, right: 250 * u, top: 392 * u, child: _texto(_nomes[liga] ?? 'SARDINHA', 54, u, _ouro)),
-                          Positioned(left: 60 * u, right: 60 * u, top: 505 * u, child: Transform.scale(scale: achou ? 1 + .12 * sin(fase(0, .12) * pi) : 1, child: _texto(titulo, 113, u, _prata, altura: .99))),
-                          if (tempo.isNotEmpty) Positioned(left: 300 * u, right: 300 * u, top: 738 * u, child: Opacity(opacity: some, child: _texto(tempo, 99, u, _ouro))),
+                          Positioned(left: 250 * u, right: 250 * u, top: 344 * u, child: LetraRelevo('LIGA', tam: 44, u: u)),
+                          Positioned(left: 250 * u, right: 250 * u, top: 392 * u, child: LetraRelevo(_nomes[liga] ?? 'SARDINHA', tam: 54, u: u)),
+                          Positioned(left: 60 * u, right: 60 * u, top: 505 * u, child: Transform.scale(scale: achou ? 1 + .12 * sin(fase(0, .12) * pi) : 1, child: LetraRelevo(titulo, tam: 113, u: u, cores: letraPrata, altura: .99))),
+                          if (tempo.isNotEmpty) Positioned(left: 300 * u, right: 300 * u, top: 738 * u, child: Opacity(opacity: some, child: LetraRelevo(tempo, tam: 99, u: u))),
                         ]),
                       ),
                     ]),
@@ -98,37 +99,6 @@ class CenaBusca extends StatelessWidget {
           ]),
         );
       });
-
-  static const _ouro = [Color(0xFFFFE9A8), Color(0xFFE9BC5C), Color(0xFFB9822F)], _prata = [Color(0xFFFFFFFF), Color(0xFFEDF0F5), Color(0xFFA9B2C2)];
-
-  /// Letras em relevo: degradê por dentro e contorno escuro por fora.
-  Widget _texto(String t, double tam, double u, List<Color> cores, {double altura = 1.1}) {
-    final e = barlow(tam * u, forte: true).copyWith(height: altura);
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Stack(children: [
-        ExcludeSemantics(
-          child: RichText(
-            textAlign: TextAlign.center,
-            text: TextSpan(text: t, style: e.copyWith(color: null, foreground: Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeJoin = StrokeJoin.round
-              ..strokeWidth = tam * .10 * u
-              ..color = const Color(0xFF2A1B10), shadows: [Shadow(color: const Color(0xCC000000), offset: Offset(0, tam * .05 * u), blurRadius: tam * .08 * u)])),
-          ),
-        ),
-        ShaderMask(
-          blendMode: BlendMode.srcIn,
-          shaderCallback: (r) {
-            // o degradê recomeça a cada linha
-            final n = '\n'.allMatches(t).length + 1;
-            return LinearGradient(begin: Alignment.topCenter, end: Alignment(0, -1 + 2 / n), tileMode: TileMode.repeated, colors: cores, stops: const [.2, .5, .85]).createShader(r);
-          },
-          child: Text(t, textAlign: TextAlign.center, textScaler: TextScaler.noScaling, style: e.copyWith(color: Colors.white)),
-        ),
-      ]),
-    );
-  }
 
   Widget _vsApagado(double u) => FittedBox(
         child: ExcludeSemantics(
@@ -215,7 +185,7 @@ class CenaBusca extends StatelessWidget {
           left: 780 * u,
           width: 250 * u,
           top: (1190 + 8 * sin(t * 2.2)) * u,
-          child: Opacity(opacity: (1 - entrada.value / .1).clamp(0.0, 1.0) * (parada ? .5 : 1), child: _texto('?', 205, u, _ouro)),
+          child: Opacity(opacity: (1 - entrada.value / .1).clamp(0.0, 1.0) * (parada ? .5 : 1), child: LetraRelevo('?', tam: 205, u: u)),
         ),
       if (abre > 0 && abre < 1) Positioned.fill(child: CustomPaint(painter: _Cacos(abre, u))),
       Positioned(
