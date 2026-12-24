@@ -221,7 +221,7 @@ class _PartidaTelaState extends State<PartidaTela> {
       return;
     }
     if (ev == 'emotes') {
-      _emotes.currentState?.alternar(); // o botão fica no meio da barra da mesa; a lista abre aqui
+      _emotes.currentState?.alternar(); // o botão fica no meio da barra da mesa; a lista abre no lugar da boleta
       return;
     }
     if (ev == 'voltar' || ev == 'ranking') {
@@ -429,7 +429,7 @@ class _PartidaTelaState extends State<PartidaTela> {
         children: [
           Positioned.fill(child: SafeArea(child: _mesa.widget())),
           if (widget.salaId != null && _pid != null && !_fim)
-            Positioned.fill(child: SafeArea(child: EmotesPartida(key: _emotes, api: widget.api, base: _base))),
+            Positioned.fill(child: SafeArea(child: EmotesPartida(key: _emotes, api: widget.api, base: _base, lugar: _mesa.sobreBoleta))),
           if (widget.aoFimTreino == null) Positioned.fill(child: SafeArea(child: AvisoFechamento(key: _fechamento))),
           if (_estrategia && _ultima != null && _pid != null)
             Positioned.fill(

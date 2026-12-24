@@ -30,6 +30,9 @@ class MesaNativa {
 
   void desenhar(Map<String, dynamic> args) => dados.value = Map<String, dynamic>.from(args);
   Widget widget() => MesaNativaView(host: this);
+
+  /// O que abre NO LUGAR da boleta, do mesmo tamanho dela (a lista de emotes). Nulo: a boleta aparece.
+  final sobreBoleta = ValueNotifier<Widget?>(null);
   void toques(bool ligados) {}
   void fechar() {}
 }
@@ -76,6 +79,9 @@ String somDaSaida(String motivo, double v) {
   return v > 0 ? 'op_lucro' : 'op_prejuizo'; // você encerrou ou fim da rodada
 }
 
+
+/// Onde fica o avatar de cada um no topo da mesa de largura [w]: o centro do rosto e o ponto mais baixo do aro (de onde sai o balão do emote).
+({double x, double base}) avatarNaMesa(double w, {required bool meu}) => (x: w * (meu ? .08 : .92), base: w * .238 * .69);
 
 /// O confronto da partida online (nome e foto dos dois), guardado pelo portal: o topo da mesa mostra os avatares.
 Map<String, dynamic>? confrontoPartida;
@@ -521,7 +527,11 @@ class _MesaNativaViewState extends State<MesaNativaView> {
           _topo(d, m),
           _placar(d),
           Expanded(child: _alvo('esc_grafico', _grafico(d, m))),
-          _boleta(d, m),
+          ValueListenableBuilder<Widget?>(
+            valueListenable: widget.host.sobreBoleta,
+            child: _boleta(d, m),
+            builder: (_, painel, boleta) => Stack(children: [boleta!, if (painel != null) Positioned.fill(child: painel)]),
+          ),
         ]),
         if (lucroFlutua != null)
           Positioned.fill(
