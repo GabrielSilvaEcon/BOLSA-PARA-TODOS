@@ -33,7 +33,7 @@ class _Previa extends StatelessWidget {
     final cor = _cor(p['cor']);
     switch (p['tipo']) {
       case 'avatar':
-        if (p['campo'] == 'cenario') return ClipRRect(borderRadius: BorderRadius.circular(12), child: SizedBox(width: 104, height: 62, child: MiniCenario('${p['peca']}')));
+        if (p['campo'] == 'cenario') return ClipRRect(borderRadius: BorderRadius.circular(12), child: SizedBox(width: 104, height: 62, child: MiniCenario('${p['peca']}', rosto: const SizedBox.shrink())));
         return PersonagemFigura(cfg: {...personagemPadrao, '${p['campo']}': '${p['peca']}'}, tamanho: 72);
       case 'emoji':
         return Container(

@@ -4,17 +4,15 @@ import 'package:flutter/material.dart';
 
 import 'animacoes.dart' show Conta, Pressionavel, Salta;
 import 'api.dart';
-import 'cabecalho.dart' show SaldoAnimado, inteiroHud;
+import 'cabecalho.dart' show PontoAviso, TopoJogador, alturaInicio, alturaTopo, inteiroHud, medidaTopo;
 import 'cofres.dart' show ContaCofres;
 import 'ds.dart' show dsAlturaMenu;
 import 'efeitos_home.dart' show Bolhas, Brilhos, Efeitos;
 import 'pecas_ouro.dart';
-import 'personagem/aro_vip.dart';
-import 'personagem/personagem.dart';
 import 'treino/alvos.dart';
 
-/// O desenho da tela inicial: a sala de operações com a arena da liga projetada no meio. Medidas da arte aprovada, com 1125 x 2000 (o menu de
-/// baixo começa em 1818): `v` é o tamanho na tela de 1 ponto dela. O topo fica preso em cima, os quadros ficam presos no menu e a sala,
+/// O desenho da tela inicial: a sala de operações com a arena da liga projetada no meio. Medidas da arte aprovada, com 1125 de largura (o menu de
+/// baixo começa em [alturaInicio]): `v` é o tamanho na tela de 1 ponto dela. O topo fica preso em cima, os quadros ficam presos no menu e a sala,
 /// com a arena, os emblemas e o progresso, cresce para ocupar o que sobra.
 const _pasta = 'assets/inicio/';
 const _ouroTexto = Color(0xFFE2C07A), _claro = Color(0xFFF1F4F7), _cinza = Color(0xFFB4BECA);
@@ -53,16 +51,12 @@ class CenaInicio extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (_, cs) {
-        final w = cs.maxWidth, menu = dsAlturaMenu(context, w), cheio = escalaArte(w) * 1449 / 1125;
-        // a barra do sistema entra na folga que a arte já tem em cima do rosto
-        double topoCom(double v) => max(0.0, MediaQuery.paddingOf(context).top - 34 * v);
-        final util = cs.maxHeight - menu;
-        // tela baixa: tudo diminui junto até 80%; daí em diante a tela rola
-        final v = ((util - topoCom(cheio)) / 1818).clamp(cheio * .8, cheio), topo = topoCom(v);
-        final alt = max(util, topo + 1818 * v), extra = alt - topo - 1818 * v;
+        final w = cs.maxWidth, menu = dsAlturaMenu(context, w);
+        final (v, topo) = medidaTopo(context, w, cs.maxHeight);
+        final alt = max(cs.maxHeight - menu, topo + alturaInicio * v), extra = alt - topo - alturaInicio * v;
         // o que sobra em tela alta: a sala cresce até 14% e o resto vira respiro
         final s = 1 + min(extra * .55 / (970 * v), .14), e = v * s, folga = extra - 970 * v * (s - 1);
-        final ini = topo + 230 * v + folga * .30, quadros = alt - 525 * v - folga * .30, m = w / 2;
+        final ini = topo + 262 * v + folga * .30, quadros = alt - 525 * v - folga * .30, m = w / 2;
         double x(double de) => m + (de - 562.5) * v; // posição na largura, sem crescer
         Widget em(double a, double b, double larg, double al, Widget f) => Positioned(left: x(a), top: b, width: larg * v, height: al * v, child: f);
         Widget sala(double a, double b, double larg, double al, Widget f) => Positioned(left: m + (a - 562.5) * e, top: ini + (b - 230) * e, width: larg * e, height: al * e, child: f);
@@ -96,11 +90,7 @@ class CenaInicio extends StatelessWidget {
                 for (final (id, nome, cx, y) in const [('treino', 'Treino', 112.0, 470.0), ('conquistas', 'Conquistas', 112.0, 656.0), ('amigos', 'Amigos', 1013.0, 470.0), ('relatorio', 'Relatório', 1013.0, 656.0)])
                   Positioned(left: x(cx - 104), top: ini + (y - 230) * e - 62 * v, width: 208 * v, height: 168 * v, child: _lado(v, id, nome)),
                 // topo
-                em(44, topo + 40 * v, 590, 156, _jogador(v)),
-                em(645, topo + 50 * v, 226, 66, _dinheiro(v)),
-                em(645, topo + 118 * v, 226, 66, Alvo(id: 'cab_moedas', child: _tc(v))),
-                em(892, topo + 68 * v, 96, 100, _icone(v, 'mensagens', 'Mensagens', 58, aviso: mensagens > 0)),
-                em(996, topo + 68 * v, 96, 100, _icone(v, 'config', 'Configurações', 58, arte: 'engrenagem')),
+                em(0, topo + 40 * v, 1125, alturaTopo, TopoJogador(v: v, eu: eu, cla: (home['cla'] as Map?)?['nome'], saldo: saldo, mensagens: mensagens, aoTocar: aoTocar)),
                 // quadros
                 em(54, quadros, 495, 376, _mesa(v)),
                 em(576, quadros, 495, 117, _passe(context, v)),
@@ -114,68 +104,6 @@ class CenaInicio extends StatelessWidget {
 
   Widget _toque(String id, String nome, Widget filho, {Key? key}) => Semantics(button: true, label: nome, child: Pressionavel(key: key ?? Key('home_$id'), aoTocar: () => aoTocar(id), child: filho));
 
-  Widget _ponto(double v) => Salta(child: Container(width: 21 * v, height: 21 * v, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFF2484E))));
-
-  // ---- topo
-  Widget _jogador(double v) {
-    final p = (eu['perfil'] as Map?) ?? const {}, cfg = personagemDe(p['personagem']), n = eu['nivel'] as Map?;
-    // sem fundo escolhido, o círculo fica azul-claro: o dourado se misturaria com o aro
-    final rosto = {...cfg, if (cfg['fundo'] == 'auto') 'fundo': 'ceu'};
-    final cla = home['cla'] as Map?, nome = '${p['nome'] ?? p['usuario'] ?? ''}'.trim();
-    return _toque(
-        'perfil',
-        'Meu Perfil',
-        Row(children: [
-          SizedBox(width: 9 * v),
-          SizedBox(
-            width: 130 * v,
-            height: 130 * v,
-            child: AroVip(
-              de: cfg,
-              child: CustomPaint(
-                painter: _Aro(v),
-                child: Padding(padding: EdgeInsets.all(6 * v), child: ClipOval(child: Transform.scale(scale: 1.16, child: PersonagemFigura(cfg: rosto, tamanho: 118 * v, busto: true)))),
-              ),
-            ),
-          ),
-          SizedBox(width: 23 * v),
-          Expanded(
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              FittedBox(fit: BoxFit.scaleDown, child: Text(nome.isEmpty ? 'Jogador' : nome, maxLines: 1, style: barlow(41 * v, forte: true, cor: _claro))),
-              FittedBox(fit: BoxFit.scaleDown, child: Text(['Nível ${n?['nivel'] ?? '—'}', if (cla != null) '${cla['nome']}'].join(' · '), key: const Key('home_nivel'), maxLines: 1, style: barlow(29 * v, cor: _cinza))),
-            ]),
-          ),
-        ]),
-        key: const Key('home_avatar'));
-  }
-
-  Widget _saldo(double v, String arte, double larg, double esq, Widget numero, {bool mais = false}) => Stack(children: [
-        Positioned(
-          left: 34 * v,
-          right: 5 * v,
-          top: 7 * v,
-          bottom: 7 * v,
-          child: DecoratedBox(decoration: BoxDecoration(color: const Color(0xD9142E40), borderRadius: BorderRadius.circular(26 * v), border: Border.all(color: const Color(0xFF26495A), width: 2 * v))),
-        ),
-        Positioned(left: esq * v, width: larg * v, top: 2 * v, bottom: 2 * v, child: Image.asset('assets/moedas/$arte.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
-        Positioned(left: 90 * v, right: (mais ? 58 : 20) * v, top: 8 * v, bottom: 8 * v, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: numero))),
-        if (mais) Positioned(right: 13 * v, top: 13 * v, width: 40 * v, height: 40 * v, child: CustomPaint(painter: _Mais(v))),
-      ]);
-
-  Widget _dinheiro(double v) => _toque('carteira', 'Saldo', _saldo(v, 'ts', 82, 4, SaldoAnimado(valor: saldo, estilo: _numero(36 * v))), key: const Key('home_ts'));
-
-  Widget _tc(double v) => _toque('loja', 'TickerCoins',
-      _saldo(v, 'tc', 62, 22, eu['moedas'] is num ? Conta(eu['moedas'] as num, doZero: false, builder: (n) => Text(inteiroHud(n.round()), style: _numero(36 * v))) : Text('—', style: _numero(36 * v)), mais: true),
-      key: const Key('home_tc'));
-
-  Widget _icone(double v, String id, String nome, double alt, {String? arte, bool aviso = false}) => _toque(
-      id,
-      nome,
-      Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-        Image.asset('$_pasta${arte ?? id}.webp', height: alt * v, filterQuality: FilterQuality.medium),
-        if (aviso) Positioned(right: 10 * v, top: 11 * v, child: KeyedSubtree(key: Key('home_${id}_aviso'), child: _ponto(v))),
-      ]));
-
   // ---- laterais: só o ícone fino e o nome em negrito
   Widget _lado(double v, String id, String nome) {
     final pedidos = id == 'amigos' && (((home['amigos'] as Map?)?['pedidos'] as num?) ?? 0) > 0;
@@ -187,7 +115,7 @@ class CenaInicio extends StatelessWidget {
           child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
             Positioned(top: 28 * v, width: 86 * v, height: 72 * v, child: Image.asset('$_pasta$id.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
             Positioned(top: 110 * v, child: Text(nome, maxLines: 1, style: barlow(32 * v, forte: true, cor: const Color(0xFFF7DFA8)).copyWith(shadows: [Shadow(color: const Color(0xE6060E1A), blurRadius: 6 * v)]))),
-            if (pedidos) Positioned(right: 46 * v, top: 16 * v, child: KeyedSubtree(key: const Key('home_amigos_aviso'), child: _ponto(v))),
+            if (pedidos) Positioned(right: 46 * v, top: 16 * v, child: KeyedSubtree(key: const Key('home_amigos_aviso'), child: PontoAviso(v))),
           ]),
         ));
     return id == 'treino' ? Alvo(id: 'home_treino', child: b) : b;
@@ -349,8 +277,6 @@ class CenaInicio extends StatelessWidget {
   Widget _respira(BuildContext context, bool sim, Widget f) =>
       !sim || !Efeitos.ligados(context) ? f : AnimatedBuilder(animation: pulso, child: f, builder: (_, f) => Transform.scale(scale: 1.012 + .012 * sin(pulso.value * 10 * pi), child: f));
 }
-
-TextStyle _numero(double t) => barlow(t, forte: true, cor: const Color(0xFFF4D592));
 
 Paint _deg(Rect a, List<Color> l, [List<double>? p]) => Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l, stops: p).createShader(a);
 const _ouroBorda = [Color(0xFFEFD08A), Color(0xFFB88D4A)];
@@ -522,36 +448,4 @@ class _Penumbra extends CustomPainter {
 
   @override
   bool shouldRepaint(_Penumbra o) => o.v != v;
-}
-
-class _Mais extends CustomPainter {
-  const _Mais(this.v);
-  final double v;
-  @override
-  void paint(Canvas c, Size s) {
-    final a = Offset.zero & s, m = a.center;
-    c.drawCircle(m, s.width / 2, _deg(a, const [Color(0xFFF0D08A), Color(0xFFC49A54)]));
-    final p = Paint()..color = const Color(0xFF16283A);
-    for (final (l, h) in [(20.0, 4.6), (4.6, 20.0)]) {
-      c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: m, width: l * v, height: h * v), Radius.circular(2 * v)), p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Mais o) => o.v != v;
-}
-
-/// O aro fino de ouro do rosto.
-class _Aro extends CustomPainter {
-  const _Aro(this.v);
-  final double v;
-  @override
-  void paint(Canvas c, Size s) {
-    final a = Offset.zero & s;
-    c.drawCircle(a.center, s.width / 2, _deg(a, const [Color(0xFFF2D693), Color(0xFFBE9450)]));
-    c.drawCircle(a.center, s.width / 2 - 4.5 * v, Paint()..color = const Color(0xFF0B1626));
-  }
-
-  @override
-  bool shouldRepaint(_Aro o) => o.v != v;
 }

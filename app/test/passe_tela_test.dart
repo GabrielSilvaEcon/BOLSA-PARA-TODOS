@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart';
+import 'package:tickerhunters/personagem/personagem.dart';
 import 'package:tickerhunters/previa_item.dart';
 import 'package:tickerhunters/passe_tela.dart';
 
@@ -124,6 +125,25 @@ void main() {
     expect(filtros('short03'), isNot(contains(apagado)));
     expect(filtros('short03'), hasLength(1));
     expect(filtros('long05'), [apagado]);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('cenário aparece como paisagem escura, sem rosto na frente, no andar e no quadro do último nível', (t) async {
+    t.view.physicalSize = const Size(430, 1700);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final a = _ApiFalsa();
+    final linhas = a.tela['linhas'] as List;
+    for (final i in [1, linhas.length - 1]) {
+      linhas[i]['p'] = {'tipo': 'avatar', 'raridade': 'lendario', 'pego': false, 'pode': false, 'previa': {'tipo': 'avatar', 'campo': 'cenario', 'peca': 'calmo'}};
+    }
+    await t.pumpWidget(MaterialApp(home: PasseTela(api: a)));
+    await passa(t);
+    final c = find.byKey(const Key('passe_cenario'));
+    expect(c, findsAtLeastNWidgets(2));
+    expect(find.descendant(of: c, matching: find.byType(PersonagemFigura)), findsNothing);
+    expect(find.descendant(of: find.byKey(const Key('passe_premios_finais')), matching: c), findsOneWidget);
+    expect(find.text('CENÁRIO'), findsAtLeastNWidgets(2));
     await t.pumpWidget(const SizedBox());
   });
 }

@@ -459,7 +459,11 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
           if (sobe < 1)
             Opacity(
               opacity: holofote,
-              child: ColorFiltered(colorFilter: const ColorFilter.mode(Color(0xFF070B1A), BlendMode.srcIn), child: des),
+              child: ColorFiltered(
+                // o cenário não tem recorte: fica a paisagem de noite, em vez de um retângulo preto
+                colorFilter: p.previa?['campo'] == 'cenario' ? const ColorFilter.matrix([.22, 0, 0, 0, 5, 0, .22, 0, 0, 8, 0, 0, .28, 0, 20, 0, 0, 0, 1, 0]) : const ColorFilter.mode(Color(0xFF070B1A), BlendMode.srcIn),
+                child: des,
+              ),
             ),
           if (sobe > 0) Transform.scale(scale: 1 + 0.08 * sin(pi * _f(0.6, 0.74)), child: ClipRect(clipper: _DeBaixo(sobe), child: des)),
           if (sobe > 0 && sobe < 1)

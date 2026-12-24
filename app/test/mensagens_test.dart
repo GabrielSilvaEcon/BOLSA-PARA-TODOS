@@ -199,13 +199,25 @@ void main() {
   });
 
   group('cabeçalho', () {
-    testWidgets('mostra o nível e as moedas no visual novo (sem envelope nem engrenagem)', (t) async {
-      final api = ApiFalsa({'GET /eu': (_) => {'alertas': 2, 'nivel': {'nivel': 3, 'pct': .5}, 'moedas': 1234}, 'GET /carteira': (_) => {'patrimonio': 85296}});
-      await montar(t, Scaffold(body: Cabecalho(api: api)));
+    testWidgets('é o mesmo topo da tela inicial: nome, nível, clã, moedas, mensagens e engrenagem', (t) async {
+      final api = ApiFalsa({'GET /eu': (_) => {'perfil': {'usuario': 'Hunter'}, 'nivel': {'nivel': 3, 'pct': .5}, 'moedas': 1234}, 'GET /trade/saldo': (_) => {'saldo': 85296}});
+      claDoTopo.value = 'Touros';
+      mensagensDoTopo.value = 2;
+      addTearDown(() => (claDoTopo.value = null, mensagensDoTopo.value = 0));
+      final toques = <String>[];
+      await montar(t, Scaffold(body: Column(children: [Cabecalho(api: api, aoTocar: toques.add)])));
       await t.pump(const Duration(milliseconds: 100));
-      expect(find.text('3'), findsOneWidget);
-      expect(find.text('1.234'), findsOneWidget);
-      expect(find.byIcon(Icons.mail_rounded), findsNothing);
+      expect(find.byType(TopoJogador), findsOneWidget);
+      for (final s in ['Hunter', 'Nível 3', 'Touros', '1.234', '85.296']) {
+        expect(find.text(s), findsOneWidget, reason: s);
+      }
+      expect(find.byKey(const Key('home_mensagens_aviso')), findsOneWidget);
+      for (final k in ['home_avatar', 'home_ts', 'home_tc', 'home_mensagens', 'home_config']) {
+        await t.tap(find.byKey(Key(k)));
+        await t.pump(const Duration(milliseconds: 300));
+      }
+      expect(toques, ['perfil', 'carteira', 'loja', 'mensagens', 'config']);
+      await t.pumpWidget(const SizedBox());
     });
   });
 

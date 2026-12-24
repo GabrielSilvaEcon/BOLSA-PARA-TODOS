@@ -5,7 +5,7 @@ import 'package:tickerhunters/escudo.dart';
 
 void main() {
   testWidgets('saldo do topo sobe: moedas voam até ele e depois o número conta', (t) async {
-    Widget app(num v) => MaterialApp(home: Scaffold(body: Align(alignment: Alignment.topCenter, child: SaldoAnimado(valor: v))));
+    Widget app(num v) => MaterialApp(home: Scaffold(body: Align(alignment: Alignment.topCenter, child: SaldoAnimado(valor: v, estilo: const TextStyle(fontSize: 17)))));
     await t.pumpWidget(app(1000));
     await t.pump();
     expect(find.byKey(const Key('moedas_voando')), findsNothing);

@@ -16,6 +16,7 @@ import 'perfil_meu.dart' show rotaPerfil;
 import 'procurar.dart' show procurarAdversario;
 import 'ranking.dart';
 import 'carteira.dart';
+import 'conta.dart' show ContaTela;
 import 'som.dart';
 import 'versao.dart';
 
@@ -215,6 +216,24 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
 
   Future<void> _abrirAlertas() async {
     await abrirMensagens(context, widget.api);
+    if (mounted) lerMensagensDoTopo(widget.api);
+  }
+
+  /// Toque no cabeçalho das telas de dentro: abre na aba em que o jogador está.
+  void _tocarTopo(String id) {
+    void abrir(Widget t) => _chaves[_aba].currentState?.push(MaterialPageRoute<void>(builder: (_) => t));
+    switch (id) {
+      case 'perfil':
+        _abrirPerfil();
+      case 'carteira':
+        abrir(CarteiraTela(api: widget.api));
+      case 'loja':
+        abrirAba(4);
+      case 'mensagens':
+        _abrirAlertas();
+      case 'config':
+        abrir(ContaTela(api: widget.api));
+    }
   }
 
   @override
@@ -229,7 +248,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
         extendBody: _homeInicial, // na tela da arena, o céu continua por trás do menu de baixo
         body: Column(
           children: [
-            if (modoJogo.value == 0 && !_semCabecalho) SafeArea(bottom: false, child: Cabecalho(api: widget.api, abrirAlertas: _abrirAlertas, abrirPerfil: _abrirPerfil)),
+            if (modoJogo.value == 0 && !_semCabecalho) Cabecalho(api: widget.api, aoTocar: _tocarTopo),
             if (modoJogo.value == 0) const AvisoVersao(),
             Expanded(
               // o teclado já encolhe esta tela: as telas de dentro não descontam o teclado de novo (senão sobra metade da tela vazia)
