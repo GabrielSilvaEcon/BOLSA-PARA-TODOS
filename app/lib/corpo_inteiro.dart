@@ -108,6 +108,49 @@ class CorpoDanca extends StatelessWidget {
       });
 }
 
+/// O personagem sentado no Trono de Ouro (só ele: o trono é [arteTrono], desenhado por baixo no mesmo quadro). [n]: 0 = postura de rei, 1 = pernas
+/// cruzadas. Ocupa um quadro quadrado de 1024 pontos da arte; [coroa] vai de 0 (não chegou) a 1 (na cabeça).
+class CorpoTrono extends StatelessWidget {
+  const CorpoTrono(this.n, {super.key, required this.avatar, this.coroa = 1, this.balanco = 0});
+  final int n;
+  final Object? avatar;
+  final double coroa, balanco;
+
+  static const raio = 88.0;
+  static const rostos = [Offset(511.5, 328), Offset(482.5, 328)];
+  static const arteTrono = Rect.fromLTRB(221, 42, 803, 953);
+  static const _corpos = [Rect.fromLTRB(225, 379, 799, 988), Rect.fromLTRB(286, 372, 795, 992)];
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (_, z) {
+        final k = z.maxWidth / 1024, r = rostos[n], b = _corpos[n], lado = raio * k / .2896;
+        const larg = raio * 1.95, alt = larg * 386 / 690;
+        return Stack(clipBehavior: Clip.none, children: [
+          Positioned(
+            left: r.dx * k - .477 * lado,
+            top: r.dy * k - .508 * lado,
+            width: lado,
+            height: lado,
+            child: Transform.rotate(
+                angle: balanco, alignment: const Alignment(-.046, .5), child: _rostoCorpo(avatar, n == 0 ? Movimento.festa._expressao : const {'boca': 'variant02', 'olhos': 'variant04'})),
+          ),
+          Positioned.fromRect(
+              rect: Rect.fromLTRB(b.left * k, b.top * k, b.right * k, b.bottom * k), child: Image.asset('assets/resultado/trono_corpo${n + 1}.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+          if (coroa > 0)
+            Positioned(
+              left: (r.dx - larg / 2) * k,
+              top: (r.dy - raio * .6 - alt - 330 * (1 - coroa)) * k,
+              width: larg * k,
+              height: alt * k,
+              child: Opacity(
+                opacity: (coroa * 4).clamp(0.0, 1.0),
+                child: Transform.rotate(angle: balanco, alignment: const Alignment(0, 3), child: Image.asset('assets/resultado/coroa.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+              ),
+            ),
+        ]);
+      });
+}
+
 /// O personagem de CORPO INTEIRO com o rosto do avatar do jogador. [escala] = pontos de tela por ponto da arte; os pés ficam em [pes].
 class CorpoInteiro extends StatefulWidget {
   const CorpoInteiro({super.key, required this.movimento, required this.avatar, required this.tempo, required this.escala, this.parado = false});

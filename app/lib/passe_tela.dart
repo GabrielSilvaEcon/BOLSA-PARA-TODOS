@@ -1,10 +1,12 @@
+import 'dart:convert' show jsonDecode;
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import 'animacoes.dart' show Conta, Flutua, Respira, Salta;
+import 'animacoes.dart' show Conta, Flutua, Pressionavel, Respira, Salta;
 import 'api.dart';
 import 'cofres.dart' show coresCofre;
+import 'comemoracao.dart' show ComemoracaoCapa, verComemoracao;
 import 'confete.dart';
 import 'efeitos_home.dart' show Brilhos, Efeitos, PassaLuz, RaiosLuz;
 import 'previa_item.dart';
@@ -110,8 +112,30 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
         (c, u) => [
               TextoOuro('PASSE PREMIUM', tam: 96 * u),
               SizedBox(height: 100 * u),
-              _rostoVip(470 * u), // como o rosto do jogador fica com a borda exclusiva
-              SizedBox(height: 112 * u),
+              // o que só quem ativa tem: a borda no rosto e o Trono de Ouro (toque para ver inteiro)
+              Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                _rostoVip(400 * u),
+                SizedBox(width: 90 * u),
+                Semantics(
+                  button: true,
+                  label: 'Ver o Trono de Ouro',
+                  child: Pressionavel(
+                    key: const Key('passe_ver_trono'),
+                    aoTocar: () => verComemoracao(c, tipo: 'trono', nome: 'Trono de Ouro', personagem: _personagem),
+                    child: SizedBox(
+                      width: 470 * u,
+                      height: 520 * u,
+                      child: Stack(clipBehavior: Clip.none, children: [
+                        Positioned.fill(child: ComemoracaoCapa('trono', cfg: _personagem)),
+                        Positioned(right: 0, bottom: 0, child: Container(width: 118 * u, height: 118 * u, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFF1C04E)), child: Icon(Icons.play_arrow_rounded, size: 90 * u, color: const Color(0xFF3A2205)))),
+                      ]),
+                    ),
+                  ),
+                ),
+              ]),
+              SizedBox(height: 60 * u),
+              Text('Comemoração Trono de Ouro: na hora e sua para sempre', textAlign: TextAlign.center, style: rubik(52 * u, p: FontWeight.w600, cor: const Color(0xFFF1D88C))),
+              SizedBox(height: 22 * u),
               Text('Borda exclusiva no seu avatar em todo o jogo, até o fim da temporada', textAlign: TextAlign.center, style: rubik(52 * u, p: FontWeight.w600, cor: const Color(0xFFF1D88C))),
               SizedBox(height: 34 * u),
               Text('Libera os prêmios premium da temporada: mais setups, visuais, avatares e 150 TC. Não dá vantagem na batalha.', textAlign: TextAlign.center, style: rubik(44 * u, cor: cinzaLetra)),
@@ -141,6 +165,17 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
       }
     } catch (e) {
       if (mounted) _aviso('$e');
+    }
+  }
+
+  /// As peças do avatar da pessoa, para ela se ver no trono.
+  Map? get _personagem {
+    final img = '${_d?['avatar_img'] ?? ''}';
+    if (!img.startsWith('pg:')) return null;
+    try {
+      return jsonDecode(img.substring(3)) as Map;
+    } catch (_) {
+      return null;
     }
   }
 
@@ -175,7 +210,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
             const SizedBox(height: 8),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 30),
-              child: Text(prontos == 0 ? 'Jogue e ganhe os prêmios dos dois lados.' : prontos == 1 ? '1 prêmio premium já está esperando você.' : '$prontos prêmios premium já estão esperando você.',
+              child: Text('O Trono de Ouro já está em Minha Coleção, na aba Batalha.\n${prontos == 0 ? 'Jogue e ganhe os prêmios dos dois lados.' : prontos == 1 ? '1 prêmio premium já está esperando você.' : '$prontos prêmios premium já estão esperando você.'}',
                   textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
             ),
             const SizedBox(height: 22),

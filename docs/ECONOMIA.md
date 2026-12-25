@@ -22,6 +22,7 @@ Os números moram no código (entre parênteses); aqui fica o porquê. Os testes
 ## Comemorações (`loja_catalogo.py`, tipo `comemoracao`)
 - Só visual: o que o personagem de quem venceu faz no pódio do resultado. Os dois jogadores veem. Não muda placar nem prêmio.
 - Punhos no Alto: grátis para todos. Rumo ao Topo: 350 TC. Dança do Trader: 400 TC. Chuva de Dinheiro: 450 TC. Estátua de Ouro: 600 TC.
+- Trono de Ouro: não se vende; vem na hora ao ativar o Pass Premium (`ITEM_PREMIUM` em `passe_batalha.py`) e fica para sempre.
 
 ## Caminho da liga (`caminho_liga.py`)
 - Vale o recorde de troféus da temporada. Na virada todos voltam para a Sardinha e os prêmios voltam junto; o que não foi resgatado se perde.

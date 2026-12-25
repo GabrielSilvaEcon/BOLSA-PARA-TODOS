@@ -85,5 +85,28 @@ def test_comemoracoes_compra_usa_e_volta_para_a_gratis(cli):
 def test_jogador_da_casa_comemora_sempre_igual():
     import api.main as API
     todos = {n: API._animacoes_de(n, {n: {"nome": n}})["comemoracao"] for n in (f"Bot {k}" for k in range(300))}
-    assert set(todos.values()) == {"punhos"} | {i["efeito"]["comemoracao"] for i in LC.ITENS if i["efeito"]["kind"] == "comemoracao"}
+    assert set(todos.values()) == {"punhos"} | {i["efeito"]["comemoracao"] for i in LC.ITENS if i["efeito"]["kind"] == "comemoracao" and not i.get("so_em")}   # o que é só do Pass Premium, eles não usam
     assert all(API._animacoes_de(n, {n: {"nome": n}})["comemoracao"] == c for n, c in todos.items())
+
+
+def test_trono_de_ouro_so_com_o_pass_premium(cli):
+    """Quem ativa o Premium ganha o Trono na hora, uma vez, e fica com ele nas outras temporadas. Não se compra com TC e não aparece à venda."""
+    import api.main as API
+    import banco
+    import passe_batalha as PS
+    cid = _cid()
+    TC.creditar(cid, 5000, "teste", "teste", "trono:ini")
+    assert "com_trono" not in {i["id"] for i in cli.get("/loja").json()["itens"]}
+    assert not TC.pode_comprar(cid, "com_trono")[0] and TC.saldo(cid) == cli.get("/loja").json()["saldo"]
+    x = _comemoracoes(cli)["com_trono"]
+    assert not x["tem"] and x["so_em"]["texto"] == "Pass Premium"
+    assert cli.post("/colecao/usar", json={"id": "com_trono"}).status_code == 400
+    q = API.Quem(conta=banco.sis_conta_por_email(EU), email=EU, token="t")
+    API._passe_liberar(q); API._passe_liberar(q)
+    assert [c["produto_id"] for c in TC.compras(cid)].count("com_trono") == 1
+    assert cli.post("/colecao/usar", json={"id": "com_trono"}).status_code == 200
+    assert API._lado_confronto(EU, {})["comemoracao"] == "trono"
+    banco.sis_estado_gravar(EU, API.CHAVE_PASSE, PS.vazio("2020-01"))                            # virou a temporada: o Premium acaba, o Trono fica
+    assert not cli.get("/passe").json()["premium"] and _comemoracoes(cli)["com_trono"]["em_uso"]
+    API._passe_liberar(q)
+    assert [c["produto_id"] for c in TC.compras(cid)].count("com_trono") == 1

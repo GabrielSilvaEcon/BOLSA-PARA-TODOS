@@ -1813,10 +1813,13 @@ def passe_resgatar(corpo: PasseResgateIn, q: Quem = Depends(quem)) -> dict:
 
 def _passe_liberar(q: "Quem") -> dict:
     """Libera a trilha premium desta temporada (uma vez). Só a compra em dinheiro confirmada pela Google Play pode chamar isto; TC não compra o Passe."""
+    import passe_batalha as PS
     doc = _passe_doc(q)
     if not doc["premium"]:
         doc["premium"] = True
         banco.sis_estado_gravar(q.email, CHAVE_PASSE, doc)
+    cid = q.conta.get("id")                                 # fora do "if": se a entrega falhou, a próxima confirmação entrega; quem já tem não ganha outro
+    TC.conceder_item(cid, PS.ITEM_PREMIUM, "premium_" + hashlib.sha256(f"{cid}:{PS.ITEM_PREMIUM}".encode()).hexdigest()[:24], "passe")
     return {**_passe_desenho(q, doc), "avatar_img": _vip_marcar(q, doc)}
 
 
