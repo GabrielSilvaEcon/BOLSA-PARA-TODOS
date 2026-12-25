@@ -1348,6 +1348,11 @@ def trofeus_resgatar(corpo: CaminhoIn, q: Quem = Depends(quem)) -> dict:
     if ts:
         TCA.premio_ts(q.email, ref, ts, f"Prêmio da liga: {m} troféus", q.conta.get("id"))
         out.update({"tipo": "ts", "valor": ts})
+    if m == CL.MARCO_BALEIA:                                # a Liga Baleia dá também o setup especial dela (quem já tem não ganha de novo)
+        cid = q.conta.get("id")
+        ja_tem = any(c["produto_id"] == CL.SETUP_BALEIA for c in TC.beneficios_ativos(cid))
+        if not ja_tem and TC.conceder_item(cid, CL.SETUP_BALEIA, "liga_" + hashlib.sha256(f"{cid}:{CL.SETUP_BALEIA}".encode()).hexdigest()[:24], "liga"):
+            out["golpe"] = _previa_item(TC.produto(CL.SETUP_BALEIA))
     doc["resg"].append(m)
     banco.sis_estado_gravar(q.email, CHAVE_CAMINHO, doc)
     return {**out, "caminho": CL.tela(doc, rec)}

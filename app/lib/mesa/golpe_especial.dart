@@ -78,7 +78,7 @@ class _GolpeEspecialState extends State<GolpeEspecial> with SingleTickerProvider
   }
 
   /// O som próprio de cada golpe, junto com a carga; o do sino vem na batida.
-  static const _somDe = {'touro': 'golpe_touro', 'urso': 'golpe_urso', 'foguete': 'golpe_foguete'};
+  static const _somDe = {'touro': 'golpe_touro', 'urso': 'golpe_urso', 'foguete': 'golpe_foguete', 'baleia': 'golpe_baleia'};
 
   void _acerta() {
     Som.tocar('golpe_solta');
@@ -371,6 +371,37 @@ class _GolpeEspecialState extends State<GolpeEspecial> with SingleTickerProvider
             if ((contra > 0 && passa < 1 && c.fim == null) || c.fim == true) _peca('foguete3', Offset(w * .5, h * (.5 - .12 * (1 - contra) + .1 * passa)), larg3, op: vaza, giro: treme * .01, meio: true, filho: _foguetes[3]),
           ],
           c.fim == null ? _ate(t, .05, .2) * (1 - embarca) : 0,
+        );
+      case 'baleia':
+        // o ouro líquido enche o chão; ela sobe, salta por cima do personagem, mergulha contra a tela e a onda cobre tudo
+        final mar = Offset(w * .44, c.piso + h * .05), sobe = _ate(t, .3, .95, Curves.easeOutCubic), salta = _ate(t, 1.05, 1.75, Curves.easeOutCubic), cai = _ate(t, 1.72, _solta, Curves.easeInCubic);
+        final arco = Offset(w * (.5 - .1 * salta), h * (.72 - .36 * salta)), nada = vivo ? Offset(sin(t * 1.3) * w * .02, sin(t * 2.1) * h * .008) : Offset.zero;
+        final lo = w * 2.05, sobeOnda = c.fim == true ? _ate(c.tf, 0, .26, Curves.easeOutCubic) : _ate(t, _solta - .22, _solta + .12, Curves.easeOutCubic), escorre = c.fim == true ? _ate(c.tf, .45, .95, Curves.easeIn) : _ate(bt, .42, 1.05, Curves.easeInOut);
+        final poca = _ate(t, .05, .32, Curves.easeOutCubic) * some;
+        return (
+          (
+            const [],
+            [
+              if (espera) _peca('baleia2', Offset(w * .43, h * .59) + nada + Offset(0, h * .55 * (1 - some) - h * .006 * c.bate), w * .88, op: volta, giro: nada.dx / w * 2 - .9 * (1 - some), esc: 1 + .03 * c.bate, meio: true),
+              if (t < 1.12 && c.fim == null)
+                Positioned(
+                  left: mar.dx - w * .47,
+                  top: mar.dy - altoGolpe('baleia1', w * .94),
+                  width: w * .94,
+                  height: altoGolpe('baleia1', w * .94),
+                  child: Opacity(opacity: _ate(t, .28, .4) * (1 - _ate(t, 1.0, 1.12)), child: ClipRect(child: FractionalTranslation(translation: Offset(0, 1 - sobe), child: imagemGolpe('baleia1')))),
+                ),
+            ]
+          ),
+          [
+            if (salta > 0 && cai <= 0 && c.fim == null) _peca('baleia2', arco, w * (.8 + .3 * salta), op: _ate(t, 1.05, 1.15), giro: .55 * (1 - salta) - .12 * salta, meio: true),
+            Positioned.fill(child: CustomPaint(painter: MarGolpe(poca * (c.fim == true ? 1 - _ate(c.tf, .5, .9) : 1), vivo ? t : 0, .825 + .05 * _ate(t, 1.1, 1.7) + .01 * c.bate))),
+            if (cai > 0 && t < _solta + .12 && c.fim == null) _peca('baleia3', Offset(w * .5, h * (.36 + .2 * cai)), w * (1.0 + 1.5 * cai), op: 1 - _ate(t, _solta, _solta + .12), giro: -.12 * (1 - cai), meio: true),
+            if (sobeOnda > 0 && escorre < 1) _peca('baleia4', Offset(w * (.62 - .2 * sobeOnda), h * (1.05 + .95 * (1 - sobeOnda) + 1.1 * escorre)), lo, op: some),
+            if (bt >= 0 && (t >= _solta || c.fim == true) && vivo) Positioned.fill(child: CustomPaint(painter: RespingoGolpe(c.fim == true ? c.tf : t - _solta))),
+            if (trinca != null) trinca,
+          ],
+          1,
         );
       default: // sino
         final cai = _ate(t, 0, .34, Curves.easeIn), pulo = vivo ? sin(_ate(t, .34, .6) * pi) * h * .012 : 0.0, sup = Offset(w * .42, c.piso + h * .025 - (1 - cai) * h * .9 - pulo), ls = w * .92, as = altoGolpe('sino2', ls);

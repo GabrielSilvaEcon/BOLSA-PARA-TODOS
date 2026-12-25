@@ -192,6 +192,15 @@ if __name__ == "__main__" and "golpes" in __import__("sys").argv:
     y = ar * (.05 + .3 * np.clip((T - .8) / 1.1, 0, 1) ** 1.6) + np.sin(2 * np.pi * np.cumsum(42 + 60 * T / 2.3) / SR) * .22 * np.clip((T - .6) / 1.2, 0, 1)
     y[-int(SR * .05):] *= np.linspace(1, 0, int(SR * .05)); y[: int(SR * .1)] *= np.linspace(0, 1, int(SR * .1))
     salvar("golpe_foguete", np.tanh(y * 1.3) * .8)
+    y = np.zeros(N)                                    # baleia: a água sobe, ela canta em dois tons e o mergulho puxa o ar até a batida
+    mar = grosso(rng.normal(0, 1, N), 34)
+    y += mar * (.05 + .16 * np.exp(-((T - .5) / .22) ** 2) + .12 * np.exp(-((T - 1.35) / .2) ** 2) + .3 * np.clip((T - 1.7) / .6, 0, 1) ** 2)
+    for ini, d, f0, f1, vol in ((.35, 1.0, 92, 178, .34), (1.15, .85, 196, 128, .3)):
+        n = int(SR * d); k = np.linspace(0, 1, n); fr = f0 + (f1 - f0) * np.sin(np.pi / 2 * k) + 3 * np.sin(2 * np.pi * 5.5 * k * d)
+        fs = 2 * np.pi * np.cumsum(fr) / SR
+        em(y, (np.sin(fs) + .45 * np.sin(2 * fs) + .22 * np.sin(3 * fs)) * np.sin(np.pi * k) ** .8 * vol, ini)
+    y[-int(SR * .04):] *= np.linspace(1, 0, int(SR * .04)); y[: int(SR * .08)] *= np.linspace(0, 1, int(SR * .08))
+    salvar("golpe_baleia", np.tanh(y * 1.25) * .8)
 
 # a batida da Dança do Trader: 12 tempos a 120 BPM (6 s). Nos tempos 0 a 9 ele dança; no 10 a música bate e ele cruza os braços
 if __name__ == "__main__" and "danca" in __import__("sys").argv:

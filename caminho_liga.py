@@ -25,6 +25,7 @@ _LIGAS = (
 )
 # o cenário da arena de cada liga (id em personagem.CENARIOS) e a raridade dele: Atum, Peixe-Espada, Tubarão, Orca e Baleia
 _ARENAS = (("liga_atum", "raro"), ("liga_espada", "raro"), ("liga_tubarao", "epico"), ("liga_orca", "epico"), ("liga_baleia", "lendario"))
+SETUP_BALEIA, MARCO_BALEIA = "golpe_baleia", TF.DIVISOES[-1][2]       # quem entra na última liga ganha também o setup especial dela, uma vez na vida
 
 
 def _premio(p) -> dict:
@@ -37,7 +38,7 @@ def _montar() -> list[dict]:
     out = []
     for i, (premios, d) in enumerate(zip(_LIGAS, TF.DIVISOES)):
         if i:
-            out.append({"m": d[2], "liga": i, "portal": True, "premio": {"tipo": "avatar", "raridade": _ARENAS[i - 1][1], "cenario": _ARENAS[i - 1][0]}})
+            out.append({"m": d[2], "liga": i, "portal": True, "premio": {"tipo": "avatar", "raridade": _ARENAS[i - 1][1], "cenario": _ARENAS[i - 1][0], **({"setup": SETUP_BALEIA} if d[2] == MARCO_BALEIA else {})}})
         passo = PASSO_LENDA if i == len(TF.DIVISOES) - 1 else PASSO
         for k, p in enumerate(premios):
             out.append({"m": d[2] + passo * (k + 1), "liga": i, "portal": False, "premio": _premio(p)})

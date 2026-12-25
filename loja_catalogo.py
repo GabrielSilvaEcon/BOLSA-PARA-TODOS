@@ -121,6 +121,7 @@ ITENS = [
     _item("golpe_urso", "golpe", "Patada do Urso", "Um urso de gelo sai dos cristais e acerta a tela do adversário.", "lendario", 450, "#7FD4FF", {"golpe": "urso"}),
     {**_item("golpe_foguete", "golpe", "Foguete para a Lua", "Você decola no foguete e acerta a lua.", "lendario", 450, "#FF9A3C", {"golpe": "foguete"}), "so_em": {"texto": "Combo Rumo à Lua", "como": "vem no combo Rumo à Lua, na Loja"}},
     {**_item("golpe_sino", "golpe", "Sino da Bolsa", "O sino do pregão toca e a onda de som atravessa a tela.", "lendario", 750, "#FFD45E", {"golpe": "sino"}), "so_em": {"texto": "Cofre Lendário", "como": "sai do Cofre Lendário"}},
+    {**_item("golpe_baleia", "golpe", "Salto da Baleia", "Uma baleia gigante salta do ouro líquido e a onda cobre a tela do adversário.", "lendario", 900, "#4F8FE0", {"golpe": "baleia"}), "so_liga": "Baleia"},
     # --- comemorações: o personagem de quem venceu, no pódio, nos dois celulares (quem não tem nenhuma usa os Punhos no Alto, de graça)
     _item("com_grafico", "comemoracao", "Rumo ao Topo", "O gráfico sobe em degraus e leva você para o alto.", "epico", 350, "#2BC873", {"comemoracao": "grafico"}),
     _item("com_danca", "comemoracao", "Dança do Trader", "Você dança na batida, com os candles pulando atrás.", "epico", 400, "#B66BFF", {"comemoracao": "danca"}),
