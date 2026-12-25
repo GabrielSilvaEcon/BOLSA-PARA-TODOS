@@ -17,7 +17,7 @@ const _itens = <String, Map<String, dynamic>>{
   'neon': {'nome': 'Candles Neon', 'kind': 'velas', 'preco': 120, 'raridade': _raro, 'previa': {'tipo': 'velas', 'alta': '#00E5FF', 'baixa': '#FF3DCB'}},
   'mexico': {'nome': 'México', 'kind': 'avatar', 'preco': 250, 'raridade': _epico, 'previa': {'tipo': 'avatar', 'campo': 'cenario', 'peca': 'mexico'}},
   'combo': {
-    'nome': 'Magnata', 'kind': 'combo', 'preco': 670, 'raridade': {'rotulo': 'Combo -30%', 'cor': '#D98E1F'},
+    'nome': 'Magnata', 'kind': 'combo', 'preco': 565, 'raridade': {'rotulo': 'Combo -30%', 'cor': '#D98E1F'},
     'itens': [
       {'nome': 'Cartola', 'kind': 'avatar', 'previa': {'tipo': 'avatar', 'campo': 'chapeu', 'peca': 'cartola'}},
       {'nome': 'Monóculo', 'kind': 'avatar', 'previa': {'tipo': 'avatar', 'campo': 'oculos', 'peca': 'oc_monoculo'}},

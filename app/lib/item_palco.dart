@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import 'corpo_inteiro.dart' show CorpoDanca, posesDanca;
 import 'previa_item.dart';
 import 'personagem/cenario.dart' show MiniCenario;
 import 'personagem/personagem.dart';
@@ -35,13 +37,22 @@ String tipoDoItem(Map it) => switch (it['kind']) {
       _ => '${it['desc'] ?? ''}',
     };
 
+/// O tipo em uma palavra, para o cartão de cada item do combo.
+String _curtoDoItem(Map it) => switch (it['kind']) {
+      'fundo_batalha' => 'Fundo',
+      'velas' => 'Gráfico',
+      'golpe' => 'Setup',
+      'comemoracao' => 'Comemoração',
+      _ => switch ((it['previa'] as Map?)?['campo']) { 'cenario' => 'Cenário', 'chapeu' => '${it['nome'] ?? 'Chapéu'}'.split(' ').first, 'oculos' => 'Óculos', 'cabelo' || 'cor_cabelo' => 'Cabelo', 'barba' => 'Barba', 'brinco' => 'Brinco', 'piercing' => 'Piercing', _ => 'Peça' },
+    };
+
 /// A animação deste item (setup especial ou comemoração, ou a que vem no combo), para ver em tela cheia. null = não tem.
 Map? animacaoDoItem(Map it) => [it, ...itensDoCombo(it)].where((i) => i['kind'] == 'golpe' || i['kind'] == 'comemoracao').firstOrNull;
 
 List<Map> itensDoCombo(Map it) => ((it['itens'] as List?) ?? const []).whereType<Map>().toList();
 
 /// Um item da Loja em cima do pedestal: a maquete própria, quando existe; senão o avatar do jogador com a peça ou um quadro com a arte.
-/// Um combo mostra tudo junto: o avatar vestido, o cenário atrás e as maquetes ao lado. Medidas em pontos (919 x 850), com o chão em 730.
+/// Um combo mostra o avatar já vestido num quadro e, embaixo, cada item que vem nele, com o nome. Medidas em pontos (919 x 850), com o chão em 730.
 class ItemPalco extends StatelessWidget {
   const ItemPalco({super.key, required this.item, this.personagem, this.animado = false});
   final Map item;
@@ -89,20 +100,84 @@ class ItemPalco extends StatelessWidget {
   List<Widget> _combo(double u) {
     final previas = [for (final i in itensDoCombo(item)) _previa(i)];
     Map? acha(bool Function(Map) f) => previas.where(f).firstOrNull;
-    final cenario = acha((p) => p['campo'] == 'cenario'), fundo = acha((p) => p['img'] is String), velas = acha((p) => p['tipo'] == 'velas'), golpe = acha((p) => p['tipo'] == 'golpe');
     final cfg = {...personagemDe(personagem)};
     for (final p in previas) {
       if (p['tipo'] == 'avatar' && p['campo'] != 'cenario') cfg['${p['campo']}'] = '${p['peca']}';
     }
-    final atras = cenario ?? fundo ?? velas, arte = atras == null ? null : _quadroDe(atras, cfg, rosto: const SizedBox.shrink());
-    final maquete = _miniaturas[fundo?['img']];
+    final atras = acha((p) => p['campo'] == 'cenario') ?? acha((p) => p['img'] is String) ?? acha((p) => p['tipo'] == 'velas'), arte = atras == null ? null : _quadroDe(atras, cfg, rosto: const SizedBox.shrink());
+    // na prateleira, só o cenário e o avatar já vestido
+    if (!animado) return [if (arte != null) _em(u, 40, 110, 839, 560, _quadro(u, arte)), _em(u, 149, 215, 620, 620, PersonagemFigura(cfg: cfg, tamanho: 620 * u))];
+    const k = .82, pose = 3;
+    final p = posesDanca[pose], itens = itensDoCombo(item).take(4).toList(), vao = 44.0, larg = min(270.0, (899 - vao * (itens.length - 1)) / max(1, itens.length)), x0 = (919 - larg * itens.length - vao * (itens.length - 1)) / 2;
     return [
-      if (arte != null) _em(u, 60, 60, 799, 500, _quadro(u, arte)),
-      if (golpe != null) _em(u, 430, 110, 560, 640, GolpeCapa('${golpe['golpe']}', cfg: cfg)),
-      _em(u, golpe == null ? 139 : 60, golpe == null ? 205 : 325, golpe == null ? 640 : 520, golpe == null ? 640 : 520, PersonagemFigura(cfg: cfg, tamanho: (golpe == null ? 640 : 520) * u)),
-      if (maquete != null && (cenario != null || velas != null)) _em(u, -10, 440, 350, 350, _maquete(maquete)),
-      if (velas != null && !identical(atras, velas)) _em(u, 590, 560, 330, 215, _quadro(u, _quadroDe(velas, cfg)!)),
+      // como você fica
+      _em(
+        u,
+        40,
+        -85,
+        839,
+        540,
+        _quadro(
+          u,
+          Stack(clipBehavior: Clip.none, children: [
+            if (arte != null) Positioned.fill(child: arte),
+            Positioned(left: (406 - p.rosto.dx * k) * u, top: (232 - p.rosto.dy * k) * u, width: p.larg * k * u, height: p.alt * k * u, child: CorpoDanca(pose, avatar: 'pg:${jsonEncode(cfg)}')),
+          ]),
+        ),
+      ),
+      // o que vem no combo
+      for (final (i, it) in itens.indexed) ...[
+        _em(u, x0 + (larg + vao) * i, 490, larg, 300, _peca(u, it, cfg)),
+        if (i > 0)
+          _em(
+            u,
+            x0 + (larg + vao) * i - vao / 2 - 31,
+            576,
+            62,
+            62,
+            DecoratedBox(
+              decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFFF3CB69), boxShadow: [BoxShadow(color: const Color(0x99000000), blurRadius: 10 * u)]),
+              child: Icon(Icons.add_rounded, size: 52 * u, color: const Color(0xFF2A1C05)),
+            ),
+          ),
+      ],
     ];
+  }
+
+  /// Um item do combo num cartão, com o nome do que é.
+  Widget _peca(double u, Map it, Map<String, String> cfg) {
+    final p = _previa(it), avatar = p['tipo'] == 'avatar';
+    final Widget arte = switch (p['tipo']) {
+      'golpe' => Padding(padding: EdgeInsets.all(8 * u), child: GolpeCapa('${p['golpe']}', cfg: cfg)),
+      'comemoracao' => Padding(padding: EdgeInsets.all(8 * u), child: ComemoracaoCapa('${p['comemoracao']}', cfg: cfg, viva: false)),
+      _ when avatar && PecaSozinha.tem(p['campo'], p['peca']) => Padding(padding: EdgeInsets.all(14 * u), child: PecaSozinha('${p['campo']}', '${p['peca']}')),
+      _ => _quadroDe(p, cfg, rosto: const SizedBox.shrink()) ?? Padding(padding: EdgeInsets.all(10 * u), child: LayoutBuilder(builder: (_, z) => Center(child: PersonagemFigura(cfg: cfg, tamanho: z.biggest.shortestSide)))),
+    };
+    return DecoratedBox(
+      decoration: BoxDecoration(color: const Color(0xFFDDAF5E), borderRadius: BorderRadius.circular(26 * u), boxShadow: [BoxShadow(color: const Color(0xB3000000), offset: Offset(0, 10 * u), blurRadius: 18 * u)]),
+      child: Padding(
+        padding: EdgeInsets.all(6 * u),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20 * u),
+          child: ColoredBox(
+            color: const Color(0xFF1B3358),
+            child: Stack(children: [
+              Column(children: [
+                Expanded(child: SizedBox(width: double.infinity, child: arte)),
+                Container(
+                  height: 74 * u,
+                  width: double.infinity,
+                  color: const Color(0xFF0C1830),
+                  padding: EdgeInsets.symmetric(horizontal: 8 * u),
+                  child: FittedBox(fit: BoxFit.scaleDown, child: Text(_curtoDoItem(it), textScaler: TextScaler.noScaling, style: TextStyle(fontFamily: 'Barlow', fontWeight: FontWeight.w800, fontSize: 50 * u, height: 1.1, color: Colors.white))),
+                ),
+              ]),
+              if (it['tem'] == true) Positioned(right: 6 * u, top: 6 * u, child: Icon(Icons.verified_rounded, size: 62 * u, color: const Color(0xFF4CD964), semanticLabel: 'Já é seu')),
+            ]),
+          ),
+        ),
+      ),
+    );
   }
 
   /// Um quadro de moldura dourada, em pé no pedestal.

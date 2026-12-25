@@ -95,7 +95,8 @@ void main() {
     await abre(t, ApiFalsa({'GET /loja': (_) => _loja()}));
     expect(find.text('1.250'), findsOneWidget);
     expect(tipoNoPalco(t), 'combo_touro');
-    expect(find.text('3 itens · toque para ver'), findsOneWidget);
+    expect(find.text('COMBO · 3 ITENS'), findsOneWidget);
+    expect(find.text('leve tudo com 30% de desconto'), findsOneWidget);
     await toca(t, 'loja_placa');
     expect(find.text('Cenário do perfil'), findsOneWidget);
     expect(find.text('Chapéu do avatar'), findsOneWidget);
@@ -177,7 +178,8 @@ void main() {
   testWidgets('sem saldo não compra; pacotes em dinheiro só avisam', (t) async {
     final api = ApiFalsa({'GET /loja': (_) => _loja(saldo: 500)});
     await abre(t, api);
-    expect(find.text('FALTAM'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('loja_botao')), matching: find.text('590')), findsOneWidget); // o preço continua à vista
+    expect(find.text('faltam 90 TC'), findsOneWidget);
     await toca(t, 'loja_botao');
     expect(find.byType(ComprarTela), findsNothing);
     expect(find.text('Faltam 90 TC para este item.'), findsOneWidget);
