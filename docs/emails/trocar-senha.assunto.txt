@@ -1,0 +1,1 @@
+{{ $i := printf "%v" .Data.idioma }}{{ if eq $i "en" }}Change your TickerHunters password{{ else if eq $i "es" }}Cambia tu contraseña de TickerHunters{{ else if eq $i "pt-PT" }}Altere a sua palavra-passe do TickerHunters{{ else }}Troque sua senha do TickerHunters{{ end }}

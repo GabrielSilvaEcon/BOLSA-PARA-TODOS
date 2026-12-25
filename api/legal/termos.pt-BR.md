@@ -16,6 +16,7 @@
 | Progresso do jogo (saldo virtual, XP, TickerCoins, partidas, setups, lições) | Fazer o jogo funcionar |
 | Amizades, convites, clã e mensagens que você envia no bate-papo do clã, no mural e nas conversas | Fazer a parte social funcionar |
 | Denúncias, com o trecho da mensagem denunciada | Moderar o bate-papo e proteger os jogadores |
+| Idioma do jogo | Mostrar o jogo e enviar os e-mails no seu idioma |
 | Notificações do jogo | Avisar você do que aconteceu |
 | Registros de segurança (ex.: entrada, troca de senha, exclusão) | Proteger sua conta |
 | Endereço IP | Bloquear excesso de tentativas e abusos. Os provedores de login e de servidor também podem registrá-lo por segurança |

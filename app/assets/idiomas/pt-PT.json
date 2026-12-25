@@ -85,7 +85,6 @@
 "Empreender, autônomos, família, aposentadoria e golpes.": "Empreender, trabalho independente, família, reforma e burlas.",
 "Entendo que meu apelido e meu retorno em % aparecem no ranking. Valores em reais nunca aparecem. É uma simulação educacional, sem dinheiro real.": "Entendo que o meu nome e o meu retorno em % aparecem no ranking. Valores em reais nunca aparecem. É uma simulação educacional, sem dinheiro real.",
 "Entrou com e-mail e senha": "Entrou com e-mail e palavra-passe",
-"Enviamos um e-mail para confirmar sua conta. Abra o link e depois entre.": "Enviamos um e-mail para confirmar a sua conta. Abra o link e depois entre.",
 "Escolha o stop primeiro e depois a quantidade: o tamanho certo é aquele em que, se o stop for atingido, você perde pouco do saldo.": "Escolha o stop primeiro e depois a quantidade: o tamanho certo é aquele em que, se o stop for atingido, perde pouco do saldo.",
 "Escolha seu nome de usuário": "Escolha o seu nome de utilizador",
 "Escolha seus setups": "Escolha os seus setups",
@@ -239,7 +238,6 @@
 "Salvar perfil": "Guardar perfil",
 "Se acertar: +{}% de bônus. Se errar: −{}%. Se o preço nem chegar lá, não conta (teto de 30% no total).": "Se acertar: +{}% de bónus. Se errar: −{}%. Se o preço nem chegar lá, não conta (teto de 30% no total).",
 "Se existir uma conta com esse e-mail, enviamos um link para criar uma nova senha. Confira também o spam.": "Se existir uma conta com esse e-mail, enviamos um link para criar uma nova palavra-passe. Confira também o spam.",
-"Se o e-mail estiver cadastrado, você recebe o link para trocar a senha.": "Se o e-mail estiver registado, recebe o link para trocar a palavra-passe.",
 "Sem conexão": "Sem ligação",
 "Sem conexão com o servidor. Verifique a internet e tente de novo.": "Sem ligação ao servidor. Verifique a internet e tente de novo.",
 "Sem conexão.": "Sem ligação.",
@@ -528,5 +526,13 @@
 "Informe seu nome (mínimo 2 letras).": "Indique o seu nome (mínimo 2 letras).",
 "Caixa (parado)": "Dinheiro (parado)",
 "ETF mundo todo": "ETF do mundo inteiro",
-"Ao entrar, você aceita os Termos e a Privacidade.": "Ao entrar, aceita os Termos e a Privacidade."
+"Ao entrar, você aceita os Termos e a Privacidade.": "Ao entrar, aceita os Termos e a Privacidade.",
+"ESCOLHA UMA SENHA NOVA": "ESCOLHA UMA PALAVRA-PASSE NOVA",
+"SALVAR SENHA": "GUARDAR PALAVRA-PASSE",
+"Essa já é a sua senha. Escolha outra.": "Essa já é a sua palavra-passe. Escolha outra.",
+"Não consegui trocar a senha agora. Tente de novo em instantes.": "Não consegui alterar a palavra-passe agora. Tente de novo dentro de momentos.",
+"Enviamos um e-mail para confirmar sua conta. Abra o link neste aparelho.": "Enviamos um e-mail para confirmar a sua conta. Abra o link neste dispositivo.",
+"Se o e-mail estiver cadastrado, você recebe o link para trocar a senha. Abra neste aparelho.": "Se o e-mail estiver registado, recebe o link para alterar a palavra-passe. Abra-o neste dispositivo.",
+"Muitos pedidos seguidos. Espere um pouco e tente de novo.": "Demasiados pedidos seguidos. Aguarde um pouco e tente de novo.",
+"Este link não vale mais. Tente entrar; se não conseguir, peça outro e abra neste aparelho.": "Este link já não é válido. Tente entrar; se não conseguir, peça outro e abra-o neste dispositivo."
 }

@@ -1,0 +1,1 @@
+{{ $i := printf "%v" .Data.idioma }}{{ if eq $i "en" }}Confirm your TickerHunters account{{ else if eq $i "es" }}Confirma tu cuenta de TickerHunters{{ else if eq $i "pt-PT" }}Confirme a sua conta no TickerHunters{{ else }}Confirme sua conta no TickerHunters{{ end }}

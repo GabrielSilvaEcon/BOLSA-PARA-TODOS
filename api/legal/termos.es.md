@@ -16,6 +16,7 @@
 | Progreso del juego (saldo virtual, XP, TickerCoins, partidas, setups, lecciones) | Hacer que el juego funcione |
 | Amistades, invitaciones, clan y mensajes que envías en el chat del clan, en el muro y en las conversaciones | Hacer que la parte social funcione |
 | Denuncias, con el fragmento del mensaje denunciado | Moderar el chat y proteger a los jugadores |
+| Idioma del juego | Mostrar el juego y enviar los correos en tu idioma |
 | Notificaciones del juego | Avisarte de lo que pasó |
 | Registros de seguridad (p. ej.: inicio de sesión, cambio de contraseña, eliminación) | Proteger tu cuenta |
 | Dirección IP | Bloquear intentos excesivos y abusos. Los proveedores de inicio de sesión y de servidor también pueden registrarla por seguridad |

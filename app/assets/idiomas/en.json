@@ -846,7 +846,6 @@
 "Entrou com volume confirmando.": "Entered with volume confirming.",
 "Entrou no clã": "Joined the clan",
 "Entrou perto de um apoio, com stop protegido atrás dele.": "Entered near a support, with the stop protected behind it.",
-"Enviamos um e-mail para confirmar sua conta. Abra o link e depois entre.": "We sent an email to confirm your account. Open the link and then sign in.",
 "Enviar": "Send",
 "Erro {}": "Error {}",
 "Erros revisados": "Mistakes reviewed",
@@ -2118,7 +2117,6 @@
 "Se acertar: +{}% de bônus. Se errar: −{}%. Se o preço nem chegar lá, não conta (teto de 30% no total).": "If right: +{}% bonus. If wrong: −{}%. If the price never gets there, it doesn't count (30% cap in total).",
 "Se ele chegar na linha do ALVO, o lucro entra sozinho.": "If it reaches the TARGET line, the profit comes in by itself.",
 "Se existir uma conta com esse e-mail, enviamos um link para criar uma nova senha. Confira também o spam.": "If there's an account with this email, we sent a link to create a new password. Check your spam too.",
-"Se o e-mail estiver cadastrado, você recebe o link para trocar a senha.": "If the email is registered, you'll get a link to change your password.",
 "Se o mercado mudou, anote para si o motivo antes de operar ao contrário. Sem motivo claro, siga o plano ou fique de fora.": "If the market changed, note the reason to yourself before trading the other way. Without a clear reason, follow the plan or stay out.",
 "Seguros e Serviços Financeiros": "Insurance and Financial Services",
 "Sem alvo": "No target",
@@ -3269,5 +3267,13 @@
 "Linha de Tendência": "Trendline",
 "Termos e Privacidade": "Terms and Privacy",
 "Ao entrar, você aceita os Termos e a Privacidade.": "By signing in, you accept the Terms and Privacy Policy.",
-"Não consegui abrir o navegador.": "Couldn't open the browser."
+"Não consegui abrir o navegador.": "Couldn't open the browser.",
+"ESCOLHA UMA SENHA NOVA": "CHOOSE A NEW PASSWORD",
+"SALVAR SENHA": "SAVE PASSWORD",
+"Essa já é a sua senha. Escolha outra.": "That is already your password. Choose another one.",
+"Não consegui trocar a senha agora. Tente de novo em instantes.": "Couldn't change the password right now. Try again in a moment.",
+"Enviamos um e-mail para confirmar sua conta. Abra o link neste aparelho.": "We sent you an email to confirm your account. Open the link on this device.",
+"Se o e-mail estiver cadastrado, você recebe o link para trocar a senha. Abra neste aparelho.": "If the email is registered, you will receive a link to change your password. Open it on this device.",
+"Muitos pedidos seguidos. Espere um pouco e tente de novo.": "Too many requests in a row. Wait a bit and try again.",
+"Este link não vale mais. Tente entrar; se não conseguir, peça outro e abra neste aparelho.": "This link is no longer valid. Try signing in; if you can't, request another one and open it on this device."
 }

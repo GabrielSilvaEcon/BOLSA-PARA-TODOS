@@ -4,6 +4,7 @@
 - [ ] Servidor do Render atualizado (o "Excluir conta" e a página /excluir-conta dependem disso)
 - [ ] Chave de envio criada e os 3 segredos no GitHub (PLAY_KEYSTORE_B64, PLAY_KEY_SENHA, PLAY_KEY_ALIAS)
 - [ ] Política de privacidade e termos revisados por um advogado (textos em `api/legal/`, nos 4 idiomas)
+- [ ] E-mails do login colados no Supabase e serviço de envio (SMTP) configurado (`docs/emails/LEIA-ME.md`)
 - [ ] Migração 009 rodada no Supabase (`docs/migracoes/conta_009_subir.sql`): sem ela, o histórico do clã de quem exclui a conta não sai
 - [ ] Chave antiga da brapi revogada
 - [ ] Conta de desenvolvedor Google Play (taxa única de US$ 25)

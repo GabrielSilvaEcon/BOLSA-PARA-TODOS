@@ -1,0 +1,20 @@
+{
+"comum": {
+"pt-BR": {"copie": "Se o botão não abrir, copie este endereço no navegador do mesmo aparelho:", "rodape": "TickerHunters é um jogo educativo de simulação. O dinheiro do jogo é virtual, sem valor real."},
+"pt-PT": {"copie": "Se o botão não abrir, copie este endereço para o navegador do mesmo dispositivo:", "rodape": "O TickerHunters é um jogo educativo de simulação. O dinheiro do jogo é virtual, sem valor real."},
+"en": {"copie": "If the button doesn't open, copy this address into the browser on the same device:", "rodape": "TickerHunters is an educational simulation game. The money in the game is virtual and has no real value."},
+"es": {"copie": "Si el botón no abre, copia esta dirección en el navegador del mismo dispositivo:", "rodape": "TickerHunters es un juego educativo de simulación. El dinero del juego es virtual, sin valor real."}
+},
+"confirmar-conta": {
+"pt-BR": {"assunto": "Confirme sua conta no TickerHunters", "titulo": "Confirme sua conta", "texto": "Falta só um passo para começar a jogar. Toque no botão no mesmo aparelho em que você criou a conta.", "botao": "Confirmar conta", "aviso": "Não criou uma conta? Ignore este e-mail."},
+"pt-PT": {"assunto": "Confirme a sua conta no TickerHunters", "titulo": "Confirme a sua conta", "texto": "Falta só um passo para começar a jogar. Toque no botão no mesmo dispositivo em que criou a conta.", "botao": "Confirmar conta", "aviso": "Não criou uma conta? Ignore este e-mail."},
+"en": {"assunto": "Confirm your TickerHunters account", "titulo": "Confirm your account", "texto": "You're one step away from playing. Tap the button on the same device where you created the account.", "botao": "Confirm account", "aviso": "Didn't create an account? Ignore this email."},
+"es": {"assunto": "Confirma tu cuenta de TickerHunters", "titulo": "Confirma tu cuenta", "texto": "Falta un solo paso para empezar a jugar. Toca el botón en el mismo dispositivo en el que creaste la cuenta.", "botao": "Confirmar cuenta", "aviso": "¿No creaste una cuenta? Ignora este correo."}
+},
+"trocar-senha": {
+"pt-BR": {"assunto": "Troque sua senha do TickerHunters", "titulo": "Escolha uma senha nova", "texto": "Recebemos um pedido para trocar a senha da sua conta. Toque no botão no mesmo aparelho em que você fez o pedido.", "botao": "Trocar senha", "aviso": "Não pediu para trocar a senha? Ignore este e-mail: sua senha continua a mesma. O link só funciona uma vez."},
+"pt-PT": {"assunto": "Altere a sua palavra-passe do TickerHunters", "titulo": "Escolha uma palavra-passe nova", "texto": "Recebemos um pedido para alterar a palavra-passe da sua conta. Toque no botão no mesmo dispositivo em que fez o pedido.", "botao": "Alterar palavra-passe", "aviso": "Não pediu para alterar a palavra-passe? Ignore este e-mail: a sua palavra-passe continua a mesma. O link só funciona uma vez."},
+"en": {"assunto": "Change your TickerHunters password", "titulo": "Choose a new password", "texto": "We received a request to change your account's password. Tap the button on the same device where you made the request.", "botao": "Change password", "aviso": "Didn't ask to change your password? Ignore this email: your password stays the same. The link works only once."},
+"es": {"assunto": "Cambia tu contraseña de TickerHunters", "titulo": "Elige una contraseña nueva", "texto": "Recibimos una solicitud para cambiar la contraseña de tu cuenta. Toca el botón en el mismo dispositivo en el que hiciste la solicitud.", "botao": "Cambiar contraseña", "aviso": "¿No pediste cambiar la contraseña? Ignora este correo: tu contraseña sigue siendo la misma. El enlace solo funciona una vez."}
+}
+}

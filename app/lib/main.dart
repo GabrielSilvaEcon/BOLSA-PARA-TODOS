@@ -8,8 +8,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'abertura.dart';
 import 'api.dart';
 import 'config.dart';
+import 'links_email.dart';
 import 'login.dart';
 import 'navegacao.dart';
+import 'senha_nova.dart';
 import 'som.dart';
 import 'treino/comeco.dart';
 import 'recordes.dart';
@@ -24,6 +26,7 @@ Future<void> main() async {
   }
   Som.iniciar();
   await iniciarIdioma();
+  if (configurado) vigiarLinksDoEmail();
   runApp(TickerHuntersApp(configurado: configurado));
 }
 
@@ -78,7 +81,11 @@ class PortaDeEntrada extends StatelessWidget {
         if (sessao == null) return const LoginTela();
         final api = Api(tokenAtual: () => Supabase.instance.client.auth.currentSession?.accessToken);
         Recordes.sincronizar(api); // recordes do aparelho + os da conta
-        return PortaoComeco(api: api, child: Principal(api: api));
+        return ValueListenableBuilder<bool>(
+          valueListenable: escolhendoSenha,
+          builder: (_, senha, jogo) => senha ? SenhaNovaTela(alterar: (n) => Supabase.instance.client.auth.updateUser(UserAttributes(password: n))) : jogo!,
+          child: PortaoComeco(api: api, child: Principal(api: api)),
+        );
       },
     );
   }
