@@ -117,7 +117,7 @@ class _SocialTelaState extends State<SocialTela> {
         body: Column(children: [
           MediaQuery.withNoTextScaling(child: _topo(u)),
           Padding(padding: EdgeInsets.only(top: 56 * u), child: MediaQuery.withNoTextScaling(child: _abas(u))),
-          Expanded(child: _aba == 1 ? RankingTela(api: widget.api, amigos: true) : MediaQuery.withNoTextScaling(child: RefreshIndicator(onRefresh: _carregar, child: _amigos(u)))),
+          Expanded(child: _aba == 1 ? RankingTela(api: widget.api, amigos: true, aoDesafiar: _desafiar, aoPerfil: _perfil, aoConvidar: _adicionar) : MediaQuery.withNoTextScaling(child: RefreshIndicator(onRefresh: _carregar, child: _amigos(u)))),
           if (_aba == 0) MediaQuery.withNoTextScaling(child: _rodape(u)),
         ]),
       ),
@@ -293,8 +293,9 @@ class _SocialTelaState extends State<SocialTela> {
 
 /// O cartão de uma pessoa (Amigos e Procurar jogador): rosto, nome, uma ou duas linhas embaixo e os botões em [fim]. Tocar nele = [aoTocar].
 class CartaoAmigo extends StatelessWidget {
-  const CartaoAmigo({super.key, required this.u, required this.x, required this.titulo, required this.sub, this.extra, this.alt = 185, this.aceso = false, this.hoje = false, required this.fim, required this.aoTocar});
-  final double u, alt;
+  const CartaoAmigo({super.key, required this.u, required this.x, required this.titulo, required this.sub, this.extra, this.alt = 185, this.foto = 134, this.folga = 24.8, this.antes, this.iconeSub, this.aceso = false, this.hoje = false, required this.fim, required this.aoTocar});
+  final double u, alt, foto, folga; // folga = o espaço até o próximo cartão
+  final Widget? antes, iconeSub; // à esquerda do rosto (a colocação) e antes da segunda linha (o emblema da liga)
   final Map x;
   final String titulo, sub;
   final String? extra;
@@ -323,10 +324,11 @@ class CartaoAmigo extends StatelessWidget {
             gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF154C5B), Color(0xFF18324E)]),
           ),
           child: Row(children: [
+            if (antes != null) ...[antes!, SizedBox(width: 8 * u)],
             SizedBox.square(
-              dimension: 134 * u,
+              dimension: foto * u,
               child: Stack(clipBehavior: Clip.none, children: [
-                FotoMembro(x['avatar_img'], tam: 134 * u),
+                FotoMembro(x['avatar_img'], tam: foto * u),
                 if (hoje)
                   Positioned(
                     left: 100 * u,
@@ -335,12 +337,15 @@ class CartaoAmigo extends StatelessWidget {
                   ),
               ]),
             ),
-            SizedBox(width: 27 * u),
+            SizedBox(width: (foto < 120 ? 20 : 27) * u),
             Expanded(
               child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(titulo, maxLines: 1, style: rubik(46 * u, p: FontWeight.w600))),
                 SizedBox(height: 3 * u),
-                FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(sub, maxLines: 1, style: rubik(36.5 * u, cor: _apagado))),
+                if (iconeSub != null)
+                  FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Row(mainAxisSize: MainAxisSize.min, children: [iconeSub!, SizedBox(width: 10 * u), Text(sub, maxLines: 1, style: rubik(34 * u, cor: _apagado))]))
+                else if (sub.isNotEmpty)
+                  FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(sub, maxLines: 1, style: rubik(36.5 * u, cor: _apagado))),
                 if (extra != null) ...[SizedBox(height: 4 * u), FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(extra!, maxLines: 1, style: rubik(36.5 * u, cor: const Color(0xFFDDB65F))))],
               ]),
             ),
@@ -351,7 +356,7 @@ class CartaoAmigo extends StatelessWidget {
       ),
     );
     return Padding(
-      padding: EdgeInsets.only(bottom: 24.8 * u),
+      padding: EdgeInsets.only(bottom: folga * u),
       child: Semantics(
         button: true,
         label: 'Ver perfil',

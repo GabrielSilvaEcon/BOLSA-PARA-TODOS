@@ -248,11 +248,20 @@ def test_sala_com_dois_jogadores_do_comeco_ao_fim(cli, monkeypatch):
     assert rel.status_code == 200 and "Raio-X" in rel.json()["html"] and "stats" in rel.json()["dados"]
 
 
+def test_extrato_diz_qual_item_foi_comprado():
+    f = API._item_do_extrato
+    x = f({"origem": "loja", "ref": "velas_neon"})
+    assert x["kind"] == "velas" and x["previa"]["tipo"] == "velas"
+    assert f({"origem": "anuncio:admob", "ref": "velas_neon"}) is None  # vídeo não é compra
+    assert f({"origem": "loja", "ref": "combo_primeiro"}) is None and f({"origem": "loja", "ref": None}) is None
+
+
 def test_loja_mostra_saldo_itens_e_extrato(cli):
     r = cli.get("/loja")
     assert r.status_code == 200, r.text
     d = r.json()
     assert {"saldo", "baus", "cofres_hoje", "itens", "compras", "totais", "historico", "beneficios"} <= set(d)
+    assert all("item" in h for h in d["historico"])
     for it in d["itens"]:
         assert {"id", "nome", "preco", "raridade", "status", "previa"} <= set(it)
     sem_saldo = next((it for it in d["itens"] if it["preco"] > d["saldo"] and not it["status"]["tem"]), None)

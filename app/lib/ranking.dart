@@ -8,20 +8,25 @@ import 'perfil.dart' show imagemAvatar;
 
 import 'animacoes.dart';
 import 'api.dart';
+import 'cla/cla_casa.dart' show escalaCla;
+import 'cla/cla_pecas.dart' show RecadoCla;
 import 'escudo.dart';
 import 'perfil_jogador.dart' show TocarPerfil;
 import 'procurar.dart';
+import 'ranking_amigos.dart';
 
 /// Central de rankings (aba Ranking): abas grandes TRADE, CARTEIRA e TICKER BATTLE.
 /// No Trade: critérios Troféus, Lucro, Retorno, Melhor Trade, Pior Trade e Top 5, o card "Seu desempenho no Trade" e a classificação.
 /// Ticker por troféus da temporada; Carteira pelo retorno da temporada. Sempre geral: o ranking dos amigos fica na tela Amigos.
 /// Troféus e números do Trade só mudam em partidas online.
 class RankingTela extends StatefulWidget {
-  const RankingTela({super.key, required this.api, this.amigos = false});
+  const RankingTela({super.key, required this.api, this.amigos = false, this.aoDesafiar, this.aoPerfil, this.aoConvidar});
   final Api api;
 
   /// Só você e seus amigos: é a aba Ranking da tela Amigos (sem o topo e o título, que são da aba Ranking do menu).
   final bool amigos;
+  final void Function(Map)? aoDesafiar, aoPerfil; // na tela Amigos
+  final VoidCallback? aoConvidar;
   bool get _doMenu => !amigos;
 
   @override
@@ -148,13 +153,14 @@ class _RankingTelaState extends State<RankingTela> {
     final linhas = ((_d?['linhas'] as List?) ?? const []).cast<Map<String, dynamic>>();
     final total = (_d?['total'] as num?)?.toInt() ?? 0;
     final eu = _d?['eu'] as Map<String, dynamic>?;
+    if (widget.amigos) return MediaQuery.withNoTextScaling(child: _entreAmigos(linhas, eu));
     _u = math.min(MediaQuery.sizeOf(context).width, 520) / 1125;
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: Stack(
         fit: StackFit.expand,
         children: [
-          if (!widget.amigos) const DecoratedBox(
+          const DecoratedBox(
             decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0D1B3E), Color(0xFF0A1230), Color(0xFF080E26)])),
           ),
           Column(children: [
@@ -165,10 +171,10 @@ class _RankingTelaState extends State<RankingTela> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 520),
                     child: ListView(
-                      padding: EdgeInsets.fromLTRB(_p(52), widget._doMenu ? MediaQuery.paddingOf(context).top + _p(30) : 0, _p(52), _p(40)),
+                      padding: EdgeInsets.fromLTRB(_p(52), MediaQuery.paddingOf(context).top + _p(30), _p(52), _p(40)),
                       children: [
-                        if (widget._doMenu) _titulo(),
-                        SizedBox(height: _p(widget._doMenu ? 34 : 20)),
+                        _titulo(),
+                        SizedBox(height: _p(34)),
                         Entrada(ordem: 0, child: _seletor()),
                         SizedBox(height: _p(12)),
                         if (_jogo == 'semana')
@@ -188,9 +194,7 @@ class _RankingTelaState extends State<RankingTela> {
                         else if (_falhou && _d == null)
                           _vazio('O ranking não carregou agora. Tente de novo em instantes.')
                         else if (total == 0) ...[
-                          _vazio(widget.amigos
-                              ? 'Nem você nem seus amigos apareceram neste ranking ainda.'
-                              : _jogo == 'semana'
+                          _vazio(_jogo == 'semana'
                                   ? 'Adicione amigos para disputar a semana com eles.'
                                   : _jogo == 'estudo'
                                       ? 'Ninguém concluiu uma lição nova nesta semana ainda. Vá ao Aprender e seja o primeiro!'
@@ -212,6 +216,80 @@ class _RankingTelaState extends State<RankingTela> {
         ],
       ),
     );
+  }
+
+  // ---- a aba Ranking da tela Amigos: pódio, quanto falta para passar o da frente, os outros e a sua posição
+  Widget _entreAmigos(List<Map<String, dynamic>> linhas, Map<String, dynamic>? eu) {
+    final u = escalaCla(MediaQuery.sizeOf(context).width);
+    _u = u * 1189 / 1125;
+    final resto = linhas.length > 3 ? linhas.sublist(3) : const <Map<String, dynamic>>[], esperando = _carregando && _d == null, caiu = _falhou && _d == null;
+    return Column(children: [
+      Expanded(
+        child: RefreshIndicator(
+          onRefresh: _carregar,
+          child: ListView(
+            padding: EdgeInsets.only(bottom: 10 * u),
+            children: [
+              SizedBox(height: 22 * u),
+              Center(child: SizedBox(width: 1077 * u, child: _seletor())),
+              if (_jogo == 'trade') ...[SizedBox(height: 26 * u), Center(child: SizedBox(width: 1077 * u, child: _metricasTrade()))],
+              if (caiu)
+                RecadoCla(u: u, texto: 'O ranking não carregou agora.', aoTentar: _carregar)
+              else if (esperando)
+                RecadoCla(u: u)
+              else ...[
+                Center(child: PodioAmigos(u: u, linhas: linhas.take(3).toList(), valor: _valorAmigo, aoTocar: _abrirAmigo, aoConvidar: widget.aoConvidar)),
+                FaixaFalta(u: u, texto: _fraseFalta(linhas, eu), seta: ((eu?['pos'] as num?) ?? 0) > 1),
+                SizedBox(height: 28 * u),
+                for (final x in resto)
+                  Center(
+                    child: SizedBox(
+                      width: 1077 * u,
+                      child: CartaoRanking(u: u, x: x, valor: _valorAmigo(x), aoTocar: () => _abrirAmigo(x), aoDesafiar: x['h'] == null || widget.aoDesafiar == null ? null : () => widget.aoDesafiar!(x)),
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      if (eu != null) RodapePosicao(u: u, eu: eu, valor: _valorAmigo(eu), hoje: _hojeAmigo(eu)),
+    ]);
+  }
+
+  void _abrirAmigo(Map x) {
+    if (x['eu'] != true && x['h'] != null) widget.aoPerfil?.call(x);
+  }
+
+  ValorRanking _valorAmigo(Map x) {
+    final v = x['valor'], neg = v is num && v < 0;
+    if (_jogo == 'estudo') return (texto: v is num ? _milhar(v) : '—', icone: (t) => _imgIcone('icone_livro', t), cor: null);
+    if (_jogo == 'trade' && _metrica == 'trofeus') return (texto: _valor(v), icone: (t) => _imgIcone('icone_trofeu', t), cor: null);
+    final cor = v is! num ? null : (neg ? _verm : _verde);
+    return (texto: _valor(v), icone: (t) => v is! num ? const SizedBox.shrink() : Icon(neg ? Icons.trending_down_rounded : Icons.trending_up_rounded, size: t, color: cor), cor: cor);
+  }
+
+  ({String texto, bool sobe})? _hojeAmigo(Map x) {
+    final h = x['hoje'];
+    if (h is! num || h == 0) return null;
+    final pct = _jogo == 'carteira' || (_jogo == 'trade' && _metrica == 'retorno');
+    return (texto: '${h > 0 ? '+' : '-'}${pct ? '${h.abs().toStringAsFixed(1).replaceAll('.', ',')}%' : _milhar(h.abs())} HOJE', sobe: h > 0);
+  }
+
+  String _fraseFalta(List<Map<String, dynamic>> linhas, Map<String, dynamic>? eu) {
+    final i = linhas.indexWhere((x) => x['eu'] == true);
+    if (linhas.length < 2 && i >= 0) return 'CHAME AMIGOS PARA DISPUTAR COM VOCÊ';
+    if (i < 0) {
+      return switch (_jogo) { 'estudo' => 'FAÇA UMA LIÇÃO PARA ENTRAR NA DISPUTA', 'carteira' => 'INVISTA NA CARTEIRA PARA ENTRAR NA DISPUTA', _ => 'JOGUE ONLINE PARA ENTRAR NA DISPUTA' };
+    }
+    if (i == 0) return 'VOCÊ ESTÁ NA FRENTE DOS SEUS AMIGOS!';
+    final outro = linhas[i - 1], nome = '${outro['nome']}'.toUpperCase(), a = outro['valor'], b = linhas[i]['valor'];
+    if (a is! num || b is! num) return '$nome ESTÁ LOGO À SUA FRENTE';
+    if (_jogo == 'estudo' || (_jogo == 'trade' && _metrica == 'trofeus')) {
+      final f = math.max(1, (a - b).round()), t = _jogo == 'estudo' ? 'PONTO' : 'TROFÉU';
+      return f == 1 ? 'FALTA 1 $t PARA PASSAR $nome' : 'FALTAM ${_milhar(f)} ${t}S PARA PASSAR $nome';
+    }
+    return '$nome ESTÁ LOGO À FRENTE: ${_valor(a)}';
   }
 
   String _explicacao() => switch (_jogo) {

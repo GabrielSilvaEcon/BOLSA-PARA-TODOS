@@ -169,6 +169,21 @@ class PecaDaLiga extends StatelessWidget {
       );
 }
 
+/// Só o chapéu, os óculos ou o brinco, sem o rosto (Extrato da Loja). O enquadramento de cada um é medido por tools/medir_pecas.mjs.
+class PecaSozinha extends StatelessWidget {
+  const PecaSozinha(this.campo, this.id, {super.key});
+  final String campo, id;
+
+  static bool tem(Object? campo, Object? id) => const {'chapeu', 'oculos', 'brinco'}.contains(campo) && (PecasPersonagem.prontas?['so_peca']?.containsKey(id) ?? false);
+
+  @override
+  Widget build(BuildContext context) {
+    final p = PecasPersonagem.prontas!, q = p['so_peca']![id]!.split(' '), doPacote = p['glasses']?[id];
+    final s = doPacote == null ? p['loja']![id]! : '<g transform="translate(-161 -83)">$doPacote</g>';
+    return SvgPicture.string('<svg xmlns="http://www.w3.org/2000/svg" viewBox="${q[0]} ${q[1]} ${q[2]} ${q[2]}" fill="none">$s</svg>'.replaceAll('{{pele}}', '#${coresPele['pele3']}').replaceAll('{{cabelo}}', '#${coresCabelo['castanho_esc']}'));
+  }
+}
+
 /// O jogador que ainda não criou o avatar: a sombra de um rosto com um "?".
 class RostoSombra extends StatelessWidget {
   const RostoSombra({super.key, this.busto = true});

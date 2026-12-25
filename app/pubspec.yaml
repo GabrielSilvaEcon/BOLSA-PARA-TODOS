@@ -151,7 +151,7 @@ flutter:
     - assets/logos/cripto/
     - assets/avatares/
 
-# Ícone do app no Android (gerado no build do APK pelo robô app_apk): touro dourado x urso azul
+# Ícone do app no Android (gerado no build do APK pelo robô app_apk): touro de ouro contra urso vermelho
 flutter_launcher_icons:
   android: true
   ios: false
