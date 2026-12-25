@@ -72,6 +72,50 @@ void main() {
     }
   });
 
+  group('lições', () {
+    Map<String, String> lic(String c) => (jsonDecode(File('assets/idiomas/licoes/$c.json').readAsStringSync()) as Map).cast<String, String>();
+    void usar(Idioma i) {
+      idiomaAtual.value = i;
+      definirTraducoes(_dic(i.codigo), licoes: lic(i.codigo));
+    }
+
+    String l(String s) => tr('$marcaLicao$s');
+
+    test('a mesma palavra muda de sentido dentro da lição', () {
+      usar(Idioma.en);
+      expect([tr('Fundo'), l('Fundo')], ['Backdrop', 'Trough']);
+      expect([tr('B3'), l('B3')], ['B3', 'NYSE']);
+      usar(Idioma.ptPT);
+      expect(l('B3'), 'Euronext Lisbon');
+    });
+
+    test('nome no meio de um texto do app e respostas em pedaços', () {
+      usar(Idioma.en);
+      expect(tr('0 de 8 lições · mapa 1 de 2'), '0 of 8 lessons · map 1 of 2');
+      expect(tr('Próxima: ${marcaLicao}O gráfico de preços'), 'Next: The price chart');
+      expect(tr('Trading · ${marcaLicao}Gestão e psicologia'), 'Trading · Risk management and psychology');
+      expect(tr('${marcaLicao}O candle, disponível'), 'The candle, available');
+      expect(tr('1. ${marcaLicao}Escrever o plano\n2. Testar no Trade Battle com dinheiro virtual'), '1. Write the plan\n2. Test it in Trade Battle with virtual money');
+      expect(tr('${marcaLicao}Medo = Sair cedo demais\nRevanche = Operar correndo depois de perder'), 'Fear = Getting out too early\nRevenge = Rushing into trades after a loss');
+      expect(l('Capital de R\$ 10.000 e risco de 1% = R\$ 100 por operação. Entrada a R\$ 20 e stop a R\$ 19 = R\$ 1 de risco por ação. Posição: 100 ÷ 1 = **100 ações**.'), startsWith('Capital of \$10,000 and 1% risk'));
+      expect(l('Texto novo sem tradução'), 'Texto novo sem tradução');
+    });
+
+    test('a marca vai nos textos, nunca nos códigos, e não volta para o servidor', () {
+      final r = {'id': 'x', 'tipo': 'pares', 'esquerda': ['Medo'], 'graficos': [{'legenda': 'a', 'tipo': 'linha'}]};
+      expect(marcarLicao(r), same(r)); // português do Brasil: intacto
+      usar(Idioma.es);
+      expect(marcarLicao(r), {'id': 'x', 'tipo': 'pares', 'esquerda': ['${marcaLicao}Medo'], 'graficos': [{'legenda': '${marcaLicao}a', 'tipo': 'linha'}]});
+      expect(limparLicao({'id': 'x', 'resposta': {'${marcaLicao}Medo': '${marcaLicao}Sair'}}), {'id': 'x', 'resposta': {'Medo': 'Sair'}});
+    });
+
+    test('só aparecem as áreas já traduzidas', () {
+      expect(areaNoIdioma('certificacoes'), isTrue);
+      usar(Idioma.en);
+      expect([areaNoIdioma('trading'), areaNoIdioma('certificacoes')], [true, false]);
+    });
+  });
+
   test('imagens com letra: cada versão tem original e o mesmo tamanho', () {
     for (final c in ['en', 'es', 'pt-PT']) {
       final raiz = Directory('assets/idiomas/$c');

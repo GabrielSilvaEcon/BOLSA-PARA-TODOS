@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import 'idioma/idioma.dart' show anotarNomes;
+import 'idioma/idioma.dart' show anotarNomes, limparLicao, marcarLicao;
 
 /// Servidor do jogo (api/main.py, já no ar no Render). Mesmo motor do app atual.
 const String apiBase = 'https://tickerhunters-api.onrender.com';
@@ -77,11 +77,15 @@ class Api {
     if (limpar) _adiantadas.clear();
   }
 
-  Future<Map<String, dynamic>> _buscar(String caminho) => _com_tentativas(() => http.get(Uri.parse('$apiBase$caminho'), headers: _cabecalhos));
+  Future<Map<String, dynamic>> _buscar(String caminho) => _estudo(caminho, _com_tentativas(() => http.get(Uri.parse('$apiBase$caminho'), headers: _cabecalhos)));
 
-  Future<Map<String, dynamic>> post(String caminho, [Map<String, dynamic>? corpo]) => _com_tentativas(
-        () => http.post(Uri.parse('$apiBase$caminho'), headers: _cabecalhos, body: jsonEncode(corpo ?? {})),
+  Future<Map<String, dynamic>> post(String caminho, [Map<String, dynamic>? corpo]) => _estudo(
+        caminho,
+        _com_tentativas(() => http.post(Uri.parse('$apiBase$caminho'), headers: _cabecalhos, body: jsonEncode(caminho.startsWith('/aprender') ? limparLicao(corpo ?? {}) : corpo ?? {}))),
       );
+
+  /// O que vem do Aprender é traduzido pelo dicionário das lições.
+  static Future<Map<String, dynamic>> _estudo(String caminho, Future<Map<String, dynamic>> r) async => caminho.startsWith('/aprender') ? marcarLicao(await r) as Map<String, dynamic> : await r;
 
   Future<Map<String, dynamic>> put(String caminho, [Map<String, dynamic>? corpo]) => _com_tentativas(
         () => http.put(Uri.parse('$apiBase$caminho'), headers: _cabecalhos, body: jsonEncode(corpo ?? {})),

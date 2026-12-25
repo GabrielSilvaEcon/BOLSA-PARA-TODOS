@@ -138,6 +138,7 @@ flutter:
     - assets/x1/
     - assets/config/
     - assets/idiomas/
+    - assets/idiomas/licoes/
     - assets/idiomas/en/amigos/
     - assets/idiomas/en/avisos/
     - assets/idiomas/en/comeco/
