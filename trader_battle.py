@@ -1076,11 +1076,13 @@ def retorno_pct(res: dict | None) -> float | None:
 
 
 # ---- XP (única recompensa do jogo; nenhuma TickerCoin: o dinheiro é só o lucro/prejuízo das operações na Wallet Game)
-# XP = colocação (cresce com o tamanho da sala) + bônus da pontuação (só a parte positiva). Nunca é negativo.
+# XP = colocação (cresce com o tamanho da sala) + bônus pelo retorno em % da partida (só a parte positiva). Nunca é negativo.
 XP_POSICAO = {2: (20, 10), 3: (30, 18, 10), 4: (40, 25, 15, 8)}     # nº de jogadores que jogaram → XP do 1º, 2º, 3º, 4º
 XP_SOLO = 10                                                           # partida individual (ou sala em que só você jogou): sem colocação
-XP_POR_PONTOS = 10                                                     # +1 XP a cada 10 pontos positivos da partida (100 pontos = +10 XP)
-XP_PARTIDAS_DIA = 3                                                    # só as 3 primeiras partidas do dia valem XP
+XP_RETORNO = ((5, 20), (3, 15), (1, 10), (0, 5))                       # retorno acima de X % → bônus (em %, para não premiar quem só aposta alto)
+XP_PARTIDAS_DIA = 3                                                    # app antigo: só as 3 primeiras partidas do dia valem XP
+XP_CANSACO = ((3, 1.0), (6, 0.5))                                      # jogo: partidas 1 a 3 do dia valem tudo, 4 a 6 a metade; daí em diante, um quarto
+XP_CANSACO_FIM = 0.25
 
 
 def jogou(p: dict, jog: str) -> bool:
@@ -1090,19 +1092,30 @@ def jogou(p: dict, jog: str) -> bool:
 
 def xp_da_partida(p: dict, jog: str) -> dict:
     """XP que a partida TERMINADA vale para `jog`: colocação entre quem de fato jogou (protege contra sala com 'fantasma'; mais jogadores,
-    mais XP) + bônus pela pontuação positiva. Pontuação negativa não tira XP. Empate em pontos divide a melhor colocação.
+    mais XP) + bônus pelo retorno positivo da partida. Prejuízo não tira XP. Empate em pontos divide a melhor colocação.
     O limite diário e o crédito ficam com quem grava o progresso (a tela)."""
-    nada = {"xp": 0, "pos": None, "n": 0, "xp_pos": 0, "xp_pts": 0}
+    nada = {"xp": 0, "pos": None, "n": 0, "xp_pos": 0, "xp_pts": 0, "venceu": False}
     if p["fase"] != "fim" or jog not in p["jogadores"] or not jogou(p, jog):
         return nada
-    pts = {x["jog"]: x["pontos"] for x in placar_final(p)}
-    bonus = max(0, int(pts[jog] // XP_POR_PONTOS))
+    pl = placar_final(p)
+    pts = {x["jog"]: x["pontos"] for x in pl}
+    ret = next(x["ret_pct"] for x in pl if x["jog"] == jog) or 0.0
+    bonus = next((xp for acima, xp in XP_RETORNO if ret > acima), 0)
     ativos = [j for j in p["jogadores"] if jogou(p, j)]
     if len(ativos) < 2:
-        return {"xp": XP_SOLO + bonus, "pos": None, "n": 1, "xp_pos": XP_SOLO, "xp_pts": bonus}
+        return {"xp": XP_SOLO + bonus, "pos": None, "n": 1, "xp_pos": XP_SOLO, "xp_pts": bonus, "venceu": False}
     pos = 1 + sum(1 for j in ativos if pts[j] > pts[jog])
     base = XP_POSICAO[len(ativos)][pos - 1]
-    return {"xp": base + bonus, "pos": pos, "n": len(ativos), "xp_pos": base, "xp_pts": bonus}
+    return {"xp": base + bonus, "pos": pos, "n": len(ativos), "xp_pos": base, "xp_pts": bonus,
+            "venceu": pos == 1 and sum(1 for j in ativos if pts[j] == pts[jog]) == 1}
+
+
+def xp_do_dia(xp: int, venceu: bool, partidas_hoje: int, ja_venceu_hoje: bool) -> dict:
+    """O XP que a partida paga de verdade: jogar demais no mesmo dia rende menos e a primeira vitória do dia vale o dobro.
+    `partidas_hoje` = quantas já pagaram antes desta. {"xp", "fator", "dobro"}"""
+    fator = next((f for ate, f in XP_CANSACO if partidas_hoje < ate), XP_CANSACO_FIM)
+    dobro = bool(venceu and not ja_venceu_hoje)
+    return {"xp": max(1, round(xp * fator)) * (2 if dobro else 1) if xp > 0 else 0, "fator": fator, "dobro": dobro}
 
 
 def _rot(p: dict, j: str, n: int) -> str:

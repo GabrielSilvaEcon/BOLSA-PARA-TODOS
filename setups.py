@@ -640,7 +640,7 @@ LIBERAR_TODOS = False
 INICIAIS = ("martelo", "setup_classico", "ind_mm_cruzamento")                               # todo mundo começa com 1 padrão de candle, 1 estratégia e 1 indicador
 # Os cofres dão as próprias CARTAS de setup (não fragmentos): a 1ª carta libera o setup; as repetidas sobem o nível.
 # (O campo continua se chamando "frag" no banco: agora conta cartas.)
-# Cartas repetidas e Ticker Coins para subir do nível 1→2, 2→3, 3→4 e 4→5, iguais para todas (as cartas não têm raridade). Valores provisórios: o balanceamento da economia fica para o fim do app.
+# Cartas repetidas e Ticker Coins para subir do nível 1→2, 2→3, 3→4 e 4→5, iguais para todas (as cartas não têm raridade).
 CARTAS_NIVEL = (10, 20, 40, 80)
 TC_NIVEL = (10, 25, 50, 100)
 FRAG_BAU = 5                                                           # cartas por cofre

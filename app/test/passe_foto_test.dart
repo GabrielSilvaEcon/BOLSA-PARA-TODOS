@@ -11,7 +11,7 @@ class _A extends Api {
   _A() : super(tokenAtual: () => null);
   @override
   Future<Map<String, dynamic>> get(String c) async => {
-        'temp': '2026-12', 'nivel': 9, 'pontos_nivel': 30, 'no_nivel': 18, 'premium': false, 'preco_premium': 600,
+        'temp': '2026-12', 'nivel': 9, 'pontos_nivel': 30, 'no_nivel': 18, 'premium': false, 'preco_reais': '19,90',
         'pontos': {'vitoria': 10, 'empate': 6, 'derrota': 4},
         'linhas': [
           for (var n = 5; n <= 20; n++)

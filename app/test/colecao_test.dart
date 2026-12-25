@@ -7,7 +7,7 @@ import 'package:tickerhunters/personagem/personagem.dart';
 import 'package:tickerhunters/revelacao.dart';
 import 'package:tickerhunters/som.dart';
 
-Map<String, dynamic> _item(String peca, String nome, {bool tem = false, bool uso = false, bool novo = false, String campo = 'cenario'}) => {
+Map<String, dynamic> _item(String peca, String nome, {bool tem = false, bool uso = false, bool novo = false, String campo = 'cenario'}) => <String, dynamic>{
       'id': 'av_${campo}_$peca',
       'nome': nome,
       'kind': 'avatar',
@@ -26,11 +26,12 @@ class _Api extends Api {
   String uso = 'brasil';
   final tem = {'brasil', 'africa'};
   bool touca = true, vip = false;
+  String? soLiga;
 
   @override
   Future<Map<String, dynamic>> get(String rota) async {
     if (rota != '/colecao') return {};
-    final cen = [for (final (i, n) in const [('brasil', 'Brasil'), ('africa', 'África'), ('mexico', 'México')]) _item(i, n, tem: tem.contains(i), uso: uso == i, novo: i == 'africa' && uso != i)];
+    final cen = [for (final (i, n) in const [('brasil', 'Brasil'), ('africa', 'África'), ('mexico', 'México')]) _item(i, n, tem: tem.contains(i), uso: uso == i, novo: i == 'africa' && uso != i)..['so_liga'] = i == soLiga ? 'Tubarão' : null];
     return {
       'abas': [
         {'id': 'avatar', 'nome': 'Avatar', 'grupos': [{'nome': 'Cabeça', 'tem': 1, 'total': 1, 'itens': [_item('touca', 'Touca', tem: true, uso: touca, campo: 'chapeu')]}]},
@@ -149,5 +150,23 @@ void main() {
     await revela('revelacao_colecao');
     expect(find.byType(ColecaoTela), findsOneWidget);
     expect(find.text('CULTURAS DO MUNDO'), findsOneWidget);
+  });
+
+  testWidgets('cenário de liga trancado: diz como ganhar e não abre compra', (t) async {
+    final api = _Api()..tem.remove('africa');
+    api.soLiga = 'mexico';
+    t.view.physicalSize = const Size(1080, 2311);
+    t.view.devicePixelRatio = 2.7;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(home: ColecaoTela(api: api, aba: 'cenario')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    expect(find.text('Liga Tubarão'), findsOneWidget);
+    await t.tap(find.text('México'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.textContaining('chegue à Liga Tubarão'), findsOneWidget);
+    expect(api.posts, isEmpty);
+    await t.pumpWidget(const SizedBox());
   });
 }

@@ -35,7 +35,7 @@ def rotas_do_servidor():
 
 def test_toda_rota_chamada_pelo_app_existe_no_servidor():
     app_rotas = rotas_do_app()
-    assert len(app_rotas) >= 30                                         # a extração achou as chamadas (senão o teste não prova nada)
+    assert len(app_rotas) >= 25                                         # a extração achou as chamadas (senão o teste não prova nada)
     srv = rotas_do_servidor()
     faltando = [(m, c) for m, c in app_rotas if not any(mm == m and rx.match(c.replace("{x}", "abc")) for mm, rx, _ in srv)]
     assert faltando == [], f"o app chama rotas que o servidor não tem: {faltando}"

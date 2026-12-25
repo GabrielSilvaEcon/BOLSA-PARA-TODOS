@@ -50,6 +50,14 @@ def test_api_passe_premium_e_resgate(cli):
     assert r["tipo"] == "ts" and r["valor"] == 200
     assert cli.post("/passe/resgatar", json={"nivel": 2, "trilha": "g"}).status_code == 400   # não pega duas vezes
     assert cli.post("/passe/resgatar", json={"nivel": 1, "trilha": "p"}).status_code == 400   # premium travado
+    import api.main as API
+    TC.creditar(banco.sis_conta_por_email(EU)["id"], 5000, "teste", "teste", "passe:t")
+    assert cli.post("/passe/premium").status_code == 404                                       # TC não compra o Passe: só dinheiro, pela Google Play
+    assert t["preco_reais"] == cli.get("/loja").json()["passe"]["reais"] == P.PRECO_PREMIUM and "preco_premium" not in t
+    q = API.Quem(conta=banco.sis_conta_por_email(EU), email=EU, token="t")
+    assert API._passe_liberar(q)["premium"] and API._passe_liberar(q)["premium"] and cli.get("/passe").json()["premium"]
+    assert cli.post("/passe/resgatar", json={"nivel": 1, "trilha": "p"}).status_code == 200
+    assert TC.saldo(banco.sis_conta_por_email(EU)["id"]) == 5000                               # nada de TC foi cobrado
 
 
 def test_avatar_do_passe_e_a_peca_que_a_sombra_mostrou(cli):
@@ -78,18 +86,18 @@ def test_avatar_do_passe_e_a_peca_que_a_sombra_mostrou(cli):
 def test_premium_sem_ts_e_tc_limitado():
     ps = [P.premio(n, "p") for n in range(1, P.NIVEIS + 1)]
     assert all(p["tipo"] != "ts" for p in ps)
-    assert sum(p["valor"] for p in ps if p["tipo"] == "tc") < P.PRECO_PREMIUM_TC
+    assert sum(p["valor"] for p in ps if p["tipo"] == "tc") == 150
 
 
 def test_cofre_vitoria_ate_4_espacos():
     import baus as B
     d = {}
     for i in range(6):
-        B.cofre_vitoria(d, f"p{i}", "comum")
+        B.cofre_vitoria(d, f"p{i}", "comum", "d1")
     assert len(d["slots"]) == B.MAX_COFRES
-    assert not B.cofre_vitoria(d, "p0", "comum")
+    assert not B.cofre_vitoria(d, "p0", "comum", "d2")
     d["slots"].pop(0)
-    assert B.cofre_vitoria(d, "p9", "raro") and not B.cofre_vitoria(d, "p9", "raro")
+    assert B.cofre_vitoria(d, "p9", "raro", "d2") and not B.cofre_vitoria(d, "p9", "raro", "d2")
     assert B.elegiveis_vitoria(d)[-1]["origem"] == "vitoria"
 
 
@@ -98,7 +106,7 @@ def test_api_cofre_vitoria_abre_e_libera_espaco(cli):
     from test_api import EU
     banco.sis_estado_gravar(EU, "cofres_vitoria", {"slots": [{"ref": "x:1", "raridade": "raro"}], "ids": ["x:1"]})
     lo = cli.get("/loja").json()
-    assert lo["bau"]["ativo"] is False and len(lo["baus"]) == 1
+    assert "bau" not in lo and len(lo["baus"]) == 1 and lo["cofres_hoje"] == 4
     r = cli.post("/loja/bau/0").json()
     assert r["raridade"] == "raro"
     assert cli.get("/loja").json()["baus"] == []

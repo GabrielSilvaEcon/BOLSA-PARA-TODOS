@@ -1,5 +1,5 @@
 """Conquistas das batalhas: medalhas em 3 níveis (bronze, prata, ouro), missões do dia e a vitrine do perfil.
-Módulo puro (sem rede nem banco): o servidor guarda o documento e entrega os prêmios. Os valores são provisórios (balanceamento no fim)."""
+Módulo puro (sem rede nem banco): o servidor guarda o documento e entrega os prêmios."""
 from __future__ import annotations
 
 NIVEIS = ("bronze", "prata", "ouro")

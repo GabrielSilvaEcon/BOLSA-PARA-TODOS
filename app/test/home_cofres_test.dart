@@ -15,8 +15,7 @@ import 'package:tickerhunters/som.dart';
 final _foto = Platform.environment['HOME_FOTO'];
 
 class _Api extends Api {
-  _Api({this.diarioAberto = false, this.nome}) : super(tokenAtual: () => null);
-  final bool diarioAberto;
+  _Api({this.nome}) : super(tokenAtual: () => null);
   final String? nome;
   final posts = <String>[];
 
@@ -36,7 +35,7 @@ class _Api extends Api {
       case '/loja':
         return {
           'saldo': 105,
-          'bau': {'ativo': true, 'aberto': diarioAberto},
+          'cofres_hoje': 2,
           'baus': [
             {'indice': 0, 'rotulo': 'Baú da Temporada 9', 'raridade': 'raro'},
             {'indice': 1, 'rotulo': 'Baú do passe', 'raridade': 'epico'},
@@ -125,21 +124,19 @@ void main() {
     if (_foto != null) await _fontes();
   });
 
-  test('espaços: diário pronto, cofres do servidor e vazios até 4', () {
+  test('espaços: cofres do servidor e vazios até 4; o aviso conta os que faltam hoje', () {
     final e = espacosCofres({
-      'bau': {'ativo': true, 'aberto': false},
       'baus': [
         {'indice': 3, 'rotulo': 'Baú X', 'raridade': 'epico'},
       ],
     });
     expect(e.length, 4);
-    expect(e[0].diario && e[0].pronto, isTrue);
-    expect(e[1].indice, 3);
-    expect(e[1].nome, 'Cofre X');
-    expect(e[2].raridade, isNull);
-    final aberto = espacosCofres({'bau': {'ativo': true, 'aberto': true}}, agora: DateTime.utc(2026, 1, 1, 20, 30)); // 17:30 em Brasília
-    expect(aberto[0].pronto, isFalse);
-    expect(aberto[0].texto, '6h 30m');
+    expect((e[0].indice, e[0].nome, e[0].pronto), (3, 'Cofre X', true));
+    expect(e[1].raridade, isNull);
+    expect(avisoCofreVazio({'cofres_hoje': 3}), contains('ganhar 3 cofres hoje'));
+    expect(avisoCofreVazio({'cofres_hoje': 1}), contains('Falta 1 cofre'));
+    expect(avisoCofreVazio({'cofres_hoje': 0}), contains('Amanhã tem mais'));
+    expect(avisoCofreVazio(null), 'Vença batalhas para ganhar cofres.');
   });
 
   testWidgets('tela inicial: temporada, atalhos, cofres e botões', (t) async {
@@ -158,7 +155,7 @@ void main() {
     expect(find.text('Touros'), findsOneWidget);
     expect(find.text('3 setups ativos'), findsOneWidget);
     expect(find.text('10.169'), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('home_cofres')), matching: find.text('3/4')), findsOneWidget); // o diário e os dois de prêmio
+    expect(find.descendant(of: find.byKey(const Key('home_cofres')), matching: find.text('2/4')), findsOneWidget); // o diário e os dois de prêmio
     // de cima para baixo: jogador, arena, progresso da liga e quadros; dois botões de cada lado da arena
     Rect r(String k) => t.getRect(find.byKey(Key(k)));
     expect(r('home_arena').top, greaterThan(r('home_avatar').bottom));
@@ -219,7 +216,7 @@ void main() {
     await t.tap(find.byKey(const Key('home_cofres')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 600));
-    await t.tap(find.byKey(const Key('cofre_1')));
+    await t.tap(find.byKey(const Key('cofre_0')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 300));
     expect(api.posts, ['/loja/bau/0']);
@@ -245,19 +242,18 @@ void main() {
     await _limpar(t);
   });
 
-  testWidgets('cofre diário já aberto mostra a contagem e não abre', (t) async {
-    final api = _Api(diarioAberto: true);
+  testWidgets('espaço vazio explica quantos cofres ainda dá para ganhar hoje e não abre nada', (t) async {
+    final api = _Api();
     await _montar(t, Scaffold(body: HomeTela(api: api)));
     await t.pump();
     await t.pump(const Duration(milliseconds: 1200));
     await t.tap(find.byKey(const Key('home_cofres')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 600));
-    expect(find.byKey(const Key('cofre_gratis')), findsNothing);
-    await t.tap(find.byKey(const Key('cofre_0')));
+    await t.tap(find.byKey(const Key('cofre_2')));
     await t.pump();
     expect(api.posts, isEmpty);
-    expect(find.textContaining('renova em'), findsOneWidget);
+    expect(find.textContaining('ganhar 2 cofres hoje'), findsOneWidget);
     await _limpar(t);
   });
 }

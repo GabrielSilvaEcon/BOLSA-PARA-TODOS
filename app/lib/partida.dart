@@ -36,7 +36,7 @@ class PartidaTela extends StatefulWidget {
   /// Partida X1 (já criada e iniciada). Sem ela, é a partida solo.
   final String? salaId;
 
-  /// Rota que cria a partida solo no lugar de /trade/solo (ex.: '/desafio/jogar', o gráfico do Desafio do dia).
+  /// Rota que cria a partida solo no lugar de /trade/solo (ex.: a partida do treino).
   final String? inicio;
 
   /// Corpo do pedido que cria a partida (ex.: {'moeda': 'BTC'} no modo Ao vivo). Sem ele vai {'corrida': ...}.
@@ -328,7 +328,7 @@ class _PartidaTelaState extends State<PartidaTela> {
     _resultadoAberto = false;
   }
 
-  /// Outra partida solo igual a esta: no modo Ao vivo repete a mesma moeda; no Desafio do dia e no treino comum, o mesmo de sempre.
+  /// Outra partida solo igual a esta: no modo Ao vivo repete a mesma moeda; no treino comum, o mesmo de sempre.
   PartidaTela _novaSolo() => widget.inicio == '/trade/vivo'
       ? PartidaTela(api: widget.api, inicio: widget.inicio, corpoInicio: widget.corpoInicio)
       : PartidaTela(api: widget.api, corrida: widget.corrida);

@@ -3,6 +3,7 @@
 "etapa": "partida1",
 "ativo": true,
 "ts": 10000,
+"tc": 100,
 "kit": {
 "cabelo": [
 "short08",

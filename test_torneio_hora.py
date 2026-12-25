@@ -65,3 +65,10 @@ def test_sem_saldo(mem, monkeypatch):
     with pytest.raises(HTTPException) as ex:
         API.torneio_hora_entrar(Q())
     assert ex.value.status_code == 409
+
+
+@pytest.fixture(autouse=True)
+def _torneios_ligados(monkeypatch):
+    """Os torneios só voltam depois do lançamento: aqui eles ficam ligados para o código não apodrecer."""
+    import api.main as API
+    monkeypatch.setattr(API, "TORNEIOS", True)

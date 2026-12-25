@@ -19,7 +19,7 @@ DEGRAUS_LIGA = 10              # só para converter documentos antigos (degraus 
 IDS_MAX = 300
 ULTIMOS_MAX = 10               # últimos resultados online guardados por jogo (para a tela da liga)
 
-# (id, nome, troféus onde a liga começa, cor, cofre do fim da temporada: valores provisórios até o balanceamento da economia)
+# (id, nome, troféus onde a liga começa, cor, cofre do fim da temporada)
 DIVISOES = (
     ("bronze", "Sardinha", 0, "#E0803A", "comum"),
     ("prata", "Atum", 400, "#C0C7D4", "raro"),
@@ -99,8 +99,6 @@ def sanear(doc: dict | None, temp: str) -> tuple[dict, dict | None]:
         if isinstance(d.get(k), dict):
             out[k] = dict(d[k])
     out["h2h"] = {str(h): dict(v) for h, v in (d.get("h2h") or {}).items() if isinstance(v, dict)}
-    if isinstance(d.get("dsd_max"), (int, float)):            # melhor nota no Desafio do dia (de todos os tempos)
-        out["dsd_max"] = float(d["dsd_max"])
     for j in JOGOS:
         g = d.get(j) or {}
         t, mx = max(0, int(g.get("t") or 0)), max(0, int(g.get("max") or 0))

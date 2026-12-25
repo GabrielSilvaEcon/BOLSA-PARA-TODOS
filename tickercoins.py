@@ -82,13 +82,14 @@ CFG_PADRAO = {
         "desafio": {"rotulo": "Concluir um desafio educativo", "valor": 8, "ativo": True},
     },
     "limite_diario_ganhos": 40,                 # teto de TC por dia vindos de atividades (anúncios têm limite próprio)
-    "anuncios": {"ativo": True, "valor": 3, "limite_dia": 5, "intervalo_min": 10},   # só funciona com o bloco do AdMob (anuncio_admob.BLOCO)
-    "mentor": {"gratis_dia": 5, "preco": 3},    # análises grátis por dia; depois, preço em TC de cada uma (provisório: o balanceamento vem no fim)
+    "inicio": 100,                              # TC que a conta nova ganha, uma vez, no cofre de boas-vindas
+    "anuncios": {"ativo": True, "valor": 2, "limite_dia": 5, "intervalo_min": 10},   # só funciona com o bloco do AdMob (anuncio_admob.BLOCO)
+    "mentor": {"gratis_dia": 5, "preco": 3},    # análises grátis por dia; depois, preço em TC de cada uma
     "bau_diario": {"ativo": True, "premios": {"comum": {"valor": 3, "peso": 65}, "raro": {"valor": 6, "peso": 25},
                                               "epico": {"valor": 12, "peso": 9}, "lendario": {"valor": 25, "peso": 1}}},
     "bau_marco": {"ativo": True, "premios": {"comum": 4, "raro": 8, "epico": 15, "lendario": 40}},
     "bau_vitoria": {"ativo": True, "premios": {"comum": 4, "raro": 8, "epico": 15, "lendario": 40}},
-    # Cofres pagam T$ (na Carteira) em vez de TC, mais 1 item de avatar novo. Valores provisórios para teste (o balanceamento vem no fim).
+    # T$ dos cofres do app antigo. No jogo, o que sai de cada cofre está em baus.PREMIOS.
     "bau_ts": {"ativo": True, "diario": {"comum": 300, "raro": 600, "epico": 1200, "lendario": 2500}, "multiplo_progresso": 10},
     "bau_semanal": {"ativo": True, "premios": {"comum": {"valor": 8, "peso": 55}, "raro": {"valor": 15, "peso": 30},
                                                "epico": {"valor": 30, "peso": 13}, "lendario": {"valor": 60, "peso": 2}}},
@@ -150,6 +151,8 @@ def _validar_config(cfg: dict) -> None:
     m = cfg["mentor"]
     if not (0 <= int(m["gratis_dia"]) <= 100 and 1 <= int(m["preco"]) <= 1000):
         raise ErroTC("Valores do Mentor inválidos.")
+    if not (isinstance(cfg["inicio"], int) and 0 <= cfg["inicio"] <= 1000):
+        raise ErroTC("TC inicial inválido.")
     b = cfg["bau_diario"]
     for r, o in b["premios"].items():
         if r not in ("comum", "raro", "epico", "lendario") or not (isinstance(o.get("valor"), int) and 0 <= o["valor"] <= 1000
@@ -479,6 +482,11 @@ def item_avatar_do_bau(conta_id: str, ref: str, raridade: str, agora: datetime |
     return {"id": escolhido["id"], "nome": escolhido["nome"], "raridade": escolhido.get("raridade"), "efeito": escolhido.get("efeito")}
 
 
+def boas_vindas(conta_id: str) -> dict:
+    """O TC da conta nova, uma vez na vida (a chave impede repetir)."""
+    return creditar(conta_id, int(config()["inicio"]), "bonus:inicio", "Cofre de boas-vindas", f"inicio:{conta_id}")
+
+
 def abrir_bau_diario(conta_id: str, agora: datetime | None = None) -> dict:
     """Abre o baú do dia (uma vez só por dia e conta; chave idempotente). Não conta no teto diário de atividades."""
     b = config().get("bau_diario") or {}
@@ -636,8 +644,8 @@ def creditar_anuncio(provedor: str, payload: dict, agora: datetime | None = None
 CATEGORIAS = {"ferramentas": "Ferramentas e análises", "educacao": "Educação", "personalizacao": "Personalização", "experiencias": "Experiências e desafios"}
 
 # efeito.kind: "distintivo" (mostrado ao lado do nome), "moldura" (aro do avatar), "bonus_limite" (+N no limite DIÁRIO de um recurso até a meia-noite)
-# Pacotes de TC em dinheiro: só a vitrine. A venda não existe ainda (o app mostra "em breve"); valores provisórios.
-PACOTES = [{"tc": 100, "reais": "4,90"}, {"tc": 550, "reais": "19,90"}, {"tc": 1200, "reais": "39,90"}]
+# Pacotes de TC em dinheiro: só a vitrine. A venda não existe ainda (o app mostra "em breve").
+PACOTES = [{"tc": 120, "reais": "4,90"}, {"tc": 600, "reais": "19,90"}, {"tc": 1300, "reais": "39,90"}]
 
 CATALOGO = [
     {"id": "dist_cacador", "categoria": "personalizacao", "nome": "Distintivo Caçador", "descricao": "Um alvo ao lado do seu nome.",
@@ -740,6 +748,8 @@ def pode_comprar(conta_id: str, pid: str, plano: str = "gratuito", agora: dateti
     p = produto(pid)
     if not p or not p["ativo"]:
         return False, "Produto indisponível."
+    if p.get("so_liga"):
+        return False, f"Este item não se compra: chegue à Liga {p['so_liga']} para ganhar."
     todos = ativos_ja_lidos if ativos_ja_lidos is not None else beneficios_ativos(conta_id, agora)
     if not LC.na_janela(p, _agora(agora).date()) and not any(c["produto_id"] == pid for c in todos):
         return False, f"Item de temporada: só pode ser comprado em {LC.texto_janela(p)}."

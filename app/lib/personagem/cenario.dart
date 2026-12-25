@@ -106,7 +106,7 @@ Future<void> escolherCenario(BuildContext context,
                         key: ValueKey('opcao_cenario_${it['id']}'),
                         u: u,
                         nome: '${it['nome']}',
-                        preco: livre(it) ? null : '${it['preco_tc']} TC',
+                        preco: livre(it) ? null : it['so_liga'] != null ? 'Liga ${it['so_liga']}' : '${it['preco_tc']} TC',
                         escolhido: atual() == it['id'],
                         aoTocar: () {
                           if (livre(it)) {

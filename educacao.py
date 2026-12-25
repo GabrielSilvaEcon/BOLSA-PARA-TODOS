@@ -51,7 +51,8 @@ def normalizar(p) -> dict:
     base["atividade"] = [a for a in (p.get("atividade") or []) if isinstance(a, dict)][-LIMITE_ATIVIDADE:]
     tx = p.get("trader_xp")                          # Trader Battle: partidas que já deram XP (idempotência e limite diário)
     if isinstance(tx, dict):
-        base["trader_xp"] = {str(k): {"d": str(v.get("d", ""))[:10], "xp": jornada._int(v.get("xp"), 0, 1000, 0)} for k, v in list(tx.items())[-60:] if isinstance(v, dict)}
+        base["trader_xp"] = {str(k): {"d": str(v.get("d", ""))[:10], "xp": jornada._int(v.get("xp"), 0, 1000, 0)} | {c: True for c in ("v", "dobro") if v.get(c) is True}
+                               for k, v in list(tx.items())[-60:] if isinstance(v, dict)}
     return base
 
 

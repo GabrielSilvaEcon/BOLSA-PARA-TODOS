@@ -177,7 +177,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
   void _cenario() => escolherCenario(context,
       itens: _itens['cenario']!, cfg: _cfg, atual: () => _cfg['cenario']!, livre: _livre, aoEscolher: (id) => _escolher('cenario', id), aoBloqueado: _bloqueado);
 
-  void _bloqueado(Map<String, dynamic> it) => _avisar('${it['nome']}: compre na Loja por ${it['preco_tc']} TickerCoins.');
+  void _bloqueado(Map<String, dynamic> it) => _avisar('${it['nome']}: ${it['so_liga'] != null ? 'chegue à Liga ${it['so_liga']} para ganhar' : 'compre na Loja por ${it['preco_tc']} TickerCoins'}.');
 
   /// O aviso fica acima do Salvar, para não cobrir o botão.
   void _avisar(String t) => ScaffoldMessenger.of(context)

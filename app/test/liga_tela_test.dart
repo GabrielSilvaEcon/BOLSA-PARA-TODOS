@@ -18,7 +18,7 @@ Map<String, dynamic> _caminho(int recorde, Set<int> pegos) => {
             'liga': _liga(m),
             'portal': _divs.any((d) => d.$3 == m),
             'premio': _divs.any((d) => d.$3 == m)
-                ? {'tipo': 'avatar', 'raridade': 'raro'}
+                ? {'tipo': 'avatar', 'raridade': 'raro', 'cenario': const {400: 'liga_atum', 1000: 'liga_espada', 1800: 'liga_tubarao', 2800: 'liga_orca', 4000: 'liga_baleia'}[m]}
                 : m % 300 == 0
                     ? {'tipo': 'cofre', 'raridade': 'comum'}
                     : m % 300 == 200
@@ -97,10 +97,13 @@ void main() {
     expect(find.byKey(const Key('liga_mundo_1')), findsOneWidget);
     expect(r('liga_arena_1').width, greaterThan(r('liga_resgatar_300').width * 3));
     expect(r('liga_voce').top, greaterThan(r('liga_marco_400').bottom));
+    expect(r('liga_visual_400').overlaps(r('liga_faltam')), isFalse);
+    expect(r('liga_visual_400').right, lessThan(390));
     expect(r('liga_voce').bottom, lessThan(r('liga_marco_300').top));
-    // acabou de entrar: o visual vira botão e o rosto fica entre a arena e o primeiro prêmio
+    // acabou de entrar: o prêmio ganha o botão e o rosto fica entre a arena e o primeiro prêmio
     await _mostra(t, _t(420, pegos: {100, 200, 300}));
-    expect(find.byKey(const Key('liga_visual_400')), findsNothing);
+    expect(find.byKey(const Key('liga_visual_400')), findsOneWidget); // o cenário continua à mostra ao lado do botão
+    expect(r('liga_visual_400').overlaps(r('liga_resgatar_400')), isFalse);
     expect(find.byKey(const Key('liga_resgatar_400')), findsOneWidget);
     expect(r('liga_marco_500').bottom, lessThan(r('liga_voce').top));
     // dentro da liga, entre dois prêmios

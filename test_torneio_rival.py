@@ -1,6 +1,7 @@
 """Torneio de fim de semana, ranking semanal entre amigos (coroa), confronto direto (rival) e revanche."""
 from datetime import date, datetime, timedelta, timezone
 
+import pytest
 import trofeus as TF
 from test_social_api import dois  # noqa: F401  (duas contas)
 
@@ -66,3 +67,10 @@ def test_torneio_semana_rival_e_revanche(dois, monkeypatch):
     assert not t["aberto"] and t["premio_anterior"]["pos"] == 1 and t["premio_anterior"]["tc"] == 100
     assert ana.post("/torneio/inscrever").status_code == 400
     assert ana.get("/social").json()["eu"]["coroa"]                    # 1º da semana passada entre os amigos
+
+
+@pytest.fixture(autouse=True)
+def _torneios_ligados(monkeypatch):
+    """Os torneios só voltam depois do lançamento: aqui eles ficam ligados para o código não apodrecer."""
+    import api.main as API
+    monkeypatch.setattr(API, "TORNEIOS", True)

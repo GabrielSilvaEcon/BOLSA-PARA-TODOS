@@ -7,7 +7,7 @@ Como a loja é modular
 - A vitrine (loja_vitrine.py) e a tela (tickercoins_app.py) leem tudo daqui: nada de lista de categorias escrita à mão nas telas.
 - Compra, débito, extrato, estorno e idempotência continuam todos em tickercoins.py. Cosmético só DEBITA Ticker Coins: nunca concede XP, TC ou T$.
 
-Raridade e preço: cada raridade tem uma FAIXA de preço (calibrada pelo teto de 40 TC/dia que o app paga por atividades).
+Raridade e preço: cada raridade tem uma FAIXA de preço em TC.
 Sazonal: `janela=("MM-DD","MM-DD")` só permite COMPRAR dentro das datas (pode atravessar o ano). Quem comprou fica com o item para sempre.
 """
 from __future__ import annotations
@@ -17,7 +17,7 @@ from datetime import date
 # ------------------------------------------------------------------ raridade
 RARIDADES = {
     "comum": {"rotulo": "Comum", "cor": "#9FB2C8", "ordem": 1, "faixa": (30, 80)},
-    "raro": {"rotulo": "Raro", "cor": "#4DA3FF", "ordem": 2, "faixa": (90, 200)},
+    "raro": {"rotulo": "Raro", "cor": "#4DA3FF", "ordem": 2, "faixa": (80, 200)},
     "epico": {"rotulo": "Épico", "cor": "#B06BFF", "ordem": 3, "faixa": (220, 400)},
     "lendario": {"rotulo": "Lendário", "cor": "#FFB938", "ordem": 4, "faixa": (450, 900)},
 }
@@ -174,20 +174,23 @@ def _itens_avatar() -> list[dict]:
                 rar = "lendario" if p["preco_tc"] >= 450 else "epico" if p["preco_tc"] >= 220 else "raro"
                 out.append(_item(f"av_{campo}_{p['id']}", "avatar", p["nome"], f"Item para o seu avatar ({nome_cat}).", rar, p["preco_tc"],
                                  RARIDADES[rar]["cor"], {"campo": campo, "peca": p["id"]}))
+                out[-1]["so_liga"] = p.get("so_liga")
     return out
 
 
 ITENS_AVATAR = _itens_avatar()
+ITENS_LIGA = [i for i in ITENS_AVATAR if i["so_liga"]]       # só se ganham no caminho da liga: não se vendem nem saem de cofre ou do Passe
+ITENS_AVATAR = [i for i in ITENS_AVATAR if not i["so_liga"]]
 # Tema visual e moldura saíram do jogo (decisão do dono): continuam no código para quem já tem, mas não são vendidos.
 RETIRADOS = {"tema", "moldura"}
 ITENS = [i for i in ITENS if i["efeito"]["kind"] not in RETIRADOS]
 ITENS_SAZONAIS = [i for i in ITENS_SAZONAIS if i["efeito"]["kind"] not in RETIRADOS]
-TODOS = ITENS + ITENS_SAZONAIS + ITENS_AVATAR
+TODOS = ITENS + ITENS_SAZONAIS + ITENS_AVATAR + ITENS_LIGA
 POR_ID = {i["id"]: i for i in TODOS}
 
 
 # ------------------------------------------------------------------ combos
-# Vários itens que combinam, por cerca de 30% a menos. Preços provisórios até o balanceamento da economia.
+# Vários itens que combinam, por cerca de 30% a menos. 
 COMBOS = [
     {"id": "combo_primeiro", "nome": "Primeiro Trade", "preco": 195, "itens": ["av_chapeu_bone", "av_oculos_oc_3d", "velas_retro"]},
     {"id": "combo_gelo", "nome": "Urso no Gelo", "preco": 430, "itens": ["av_cenario_urso", "av_chapeu_urso", "velas_gelo"]},
