@@ -47,7 +47,7 @@ def test_alternativas_nao_se_repetem():
 
 
 def test_nada_do_brasil_sobrou():
-    br = re.compile(r"R\$|\bB3\b|\bCVM\b|Selic|Copom|Receita Federal|Banco Central|\bBrasil\b")
+    br = re.compile(r"R\$|\bB3\b|\bCVM\b|Selic|Copom|Receita Federal|Banco Central(?! Europeu)|\bBrasil\b")
     for d in DIC.values():
         for pt, t in d.items():
             assert not br.search(t), pt

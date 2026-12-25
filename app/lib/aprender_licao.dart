@@ -268,7 +268,7 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
     }
     if (t == 'vf') {
       return _espacadas(u, baixa, [
-        for (final (s, v) in const [('Verdadeiro', true), ('Falso', false)]) OpcaoLicao(u: u, texto: s, marca: s[0], baixa: baixa, brilhos: acertou && _vf == v, estado: estado(s, _vf == v), aoTocar: travado ? null : () => setState(() => _vf = v)),
+        for (final (s, v) in const [('Verdadeiro', true), ('Falso', false)]) OpcaoLicao(u: u, texto: s, marca: tr(s)[0], baixa: baixa, brilhos: acertou && _vf == v, estado: estado(s, _vf == v), aoTocar: travado ? null : () => setState(() => _vf = v)),
       ]);
     }
     if (t == 'ordenar') return _ordenar(u, ex, travado, certa);

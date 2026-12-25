@@ -60,6 +60,7 @@ void main() {
     expect(tr('CLARA'), 'CLARA');
     expect(tr('FALTAM 330 TROFÉUS PARA PASSAR CARTOLA'), '330 TROPHIES TO PASS CARTOLA');
     expect(tr('Boné'), 'Cap');
+    expect([tr('Hoje'), tr('acertos'), tr('≈ 3 ações'), tr('3 dias\nseguidos'), tr('1 jogador · precisa de 3 para valer')], ['Today', 'wins', '≈ 3 shares', '3 days\nin a row', '1 player · needs 3 to count']);
   });
 
   test('dicionários: os mesmos textos nos dois idiomas e nenhuma tradução vazia', () {
@@ -98,6 +99,7 @@ void main() {
       expect(tr('1. ${marcaLicao}Escrever o plano\n2. Testar no Trade Battle com dinheiro virtual'), '1. Write the plan\n2. Test it in Trade Battle with virtual money');
       expect(tr('${marcaLicao}Medo = Sair cedo demais\nRevanche = Operar correndo depois de perder'), 'Fear = Getting out too early\nRevenge = Rushing into trades after a loss');
       expect(l('Capital de R\$ 10.000 e risco de 1% = R\$ 100 por operação. Entrada a R\$ 20 e stop a R\$ 19 = R\$ 1 de risco por ação. Posição: 100 ÷ 1 = **100 ações**.'), startsWith('Capital of \$10,000 and 1% risk'));
+      expect(l('1. Liste o que vai **entrar**.\n2. Liste as despesas **fixas**.'), '1. List what will **come in**.\n2. List the **fixed** expenses.');
       expect(l('Texto novo sem tradução'), 'Texto novo sem tradução');
     });
 
@@ -112,7 +114,7 @@ void main() {
     test('só aparecem as áreas já traduzidas', () {
       expect(areaNoIdioma('certificacoes'), isTrue);
       usar(Idioma.en);
-      expect([areaNoIdioma('trading'), areaNoIdioma('certificacoes')], [true, false]);
+      expect([areaNoIdioma('trading'), areaNoIdioma('cripto'), areaNoIdioma('financas'), areaNoIdioma('certificacoes')], [true, true, true, false]);
     });
   });
 

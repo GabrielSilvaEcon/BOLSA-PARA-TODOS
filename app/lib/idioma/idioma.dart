@@ -186,7 +186,7 @@ void anotarNomes(Object? j) {
 
 // ---------------------------------------------------------------- lições
 /// As áreas do Aprender que já têm as lições nos outros idiomas (com exemplos de cada país). Em português do Brasil aparecem todas.
-const areasTraduzidas = {'trading'};
+const areasTraduzidas = {'trading', 'cripto', 'financas'};
 bool areaNoIdioma(Object? id) => idiomaAtual.value == Idioma.ptBR || areasTraduzidas.contains(id);
 
 /// As lições têm dicionário próprio (assets/idiomas/licoes): ali "Fundo" é o ponto baixo do gráfico, e não o cenário da loja, e a B3 vira a
@@ -220,12 +220,16 @@ final _item = RegExp(r'^(\d+\. |•  )');
 String? _licao(String s) {
   final r = _licoes[s];
   if (r != null) return r;
+  if (s.contains('\n')) {
+    final linhas = s.split('\n'), feitas = [for (final l in linhas) _licao(l)];
+    return feitas.any((x) => x != null) ? [for (final (i, l) in linhas.indexed) feitas[i] ?? tr(l)].join('\n') : null;
+  }
   final n = _item.firstMatch(s)?[0];
   if (n != null) {
     final x = _licao(s.substring(n.length));
     return x == null ? null : '$n$x';
   }
-  for (final e in const ['\n', ' → ', '; ', ' = ', ' · ', ', ']) {
+  for (final e in const [' → ', '; ', ' = ', ' · ', ', ']) {
     if (!s.contains(e)) continue;
     final partes = s.split(e), feitas = [for (final p in partes) _licao(p)];
     if (feitas.any((x) => x != null)) return [for (final (i, p) in partes.indexed) feitas[i] ?? tr(p)].join(e);
