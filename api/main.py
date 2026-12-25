@@ -2637,7 +2637,7 @@ def _avatares_iniciais() -> list:
 
 # o que cada jogador da casa usa (um em dez para cada posição); o primeiro de cada lista é o grátis
 _ANIMACOES = {"golpe": ("energia",) * 4 + ("touro",) * 2 + ("urso",) * 2 + ("foguete", "sino"),
-              "comemoracao": ("punhos",) * 4 + ("grafico",) * 2 + ("dinheiro",) * 2 + ("estatua",) * 2}
+              "comemoracao": ("punhos",) * 4 + ("grafico",) * 2 + ("dinheiro",) * 2 + ("estatua", "danca")}
 
 
 def _animacoes_de(email: str, bots: dict) -> dict:

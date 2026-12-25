@@ -67,7 +67,7 @@ def test_comemoracoes_compra_usa_e_volta_para_a_gratis(cli):
     cid = _cid()
     TC.creditar(cid, 5000, "teste", "teste", "com:ini")
     antes = TC.saldo(cid)
-    assert {i["id"]: i["preco"] for i in cli.get("/loja").json()["itens"] if i["kind"] == "comemoracao"} == {"com_grafico": 350, "com_dinheiro": 450, "com_estatua": 600}
+    assert {i["id"]: i["preco"] for i in cli.get("/loja").json()["itens"] if i["kind"] == "comemoracao"} == {"com_grafico": 350, "com_danca": 400, "com_dinheiro": 450, "com_estatua": 600}
     assert _comemoracoes(cli)["com_punhos"]["em_uso"] and API._lado_confronto(EU, {})["comemoracao"] == "punhos"
     assert cli.post("/colecao/usar", json={"id": "com_estatua"}).status_code == 400            # ainda não é da pessoa
     assert cli.post("/loja/comprar", json={"pid": "com_estatua", "req": "com-1"}).status_code == 200

@@ -123,6 +123,7 @@ ITENS = [
     {**_item("golpe_sino", "golpe", "Sino da Bolsa", "O sino do pregão toca e a onda de som atravessa a tela.", "lendario", 750, "#FFD45E", {"golpe": "sino"}), "so_em": {"texto": "Cofre Lendário", "como": "sai do Cofre Lendário"}},
     # --- comemorações: o personagem de quem venceu, no pódio, nos dois celulares (quem não tem nenhuma usa os Punhos no Alto, de graça)
     _item("com_grafico", "comemoracao", "Rumo ao Topo", "O gráfico sobe em degraus e leva você para o alto.", "epico", 350, "#2BC873", {"comemoracao": "grafico"}),
+    _item("com_danca", "comemoracao", "Dança do Trader", "Você dança na batida, com os candles pulando atrás.", "epico", 400, "#B66BFF", {"comemoracao": "danca"}),
     _item("com_dinheiro", "comemoracao", "Chuva de Dinheiro", "Você pula de braços abertos enquanto chovem notas de T$.", "lendario", 450, "#4FC07A", {"comemoracao": "dinheiro"}),
     _item("com_estatua", "comemoracao", "Estátua de Ouro", "Você vira uma estátua de ouro, dos pés à cabeça.", "lendario", 600, "#FFC23E", {"comemoracao": "estatua"}),
     # --- fundos do cartão de perfil
