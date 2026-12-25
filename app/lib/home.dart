@@ -1,4 +1,5 @@
-import 'conquistas_batalha.dart' show abrirConquistasBatalha;
+import 'dart:convert';
+import 'conquistas_batalha.dart' show abrirMissoes;
 import 'inicio_cena.dart';
 import 'passe_tela.dart';
 import 'sem_conexao.dart';
@@ -15,6 +16,7 @@ import 'fim_temporada.dart' show mostrarFimTemporada;
 import 'cofres.dart' show abrirMeusCofres;
 import 'mensagens.dart';
 import 'cabecalho.dart';
+import 'personagem/cenario.dart' show avatarSalvo;
 import 'navegacao.dart';
 import 'perfil_meu.dart' show rotaPerfil;
 import 'social.dart';
@@ -45,6 +47,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
   void dispose() {
     Efeitos.reduzidos.removeListener(_efeitosMudaram);
     saldoMudou.removeListener(_saldoMudou);
+    avatarSalvo.removeListener(_trocouAvatar);
     _pulso.dispose();
     super.dispose();
   }
@@ -63,7 +66,15 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     _carregar();
     Efeitos.reduzidos.addListener(_efeitosMudaram);
     saldoMudou.addListener(_saldoMudou);
+    avatarSalvo.addListener(_trocouAvatar);
   }
+
+  /// O avatar que acabou de ser salvo entra no topo na hora, sem o antigo aparecer enquanto o servidor responde.
+  void _trocouAvatar() {
+    if (mounted && _eu != null) setState(() => _eu = _comAvatar(_eu!));
+  }
+
+  static Map<String, dynamic> _comAvatar(Map<String, dynamic> eu) => {...eu, 'avatar_img': 'pg:${jsonEncode(avatarSalvo.value)}', 'perfil': {...?(eu['perfil'] as Map?), 'personagem': avatarSalvo.value}};
 
   /// Saldo mudou em outra tela (fim de partida, loja, lição): relê o patrimônio sem a tela de carregando.
   void _saldoMudou() {
@@ -110,8 +121,9 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
       widget.api.get('/batalha/conquistas').then((r) {
         if (mounted) setState(() => _conq = r);
       }).catchError((_) {});
-      final r = await widget.api.get('/eu');
-      if (mounted) setState(() => (_eu = r, _caiu = false));
+      final salvo = avatarSalvo.value, r = await widget.api.get('/eu');
+      // um avatar salvo depois deste pedido vale mais do que a resposta dele
+      if (mounted) setState(() => (_eu = identical(salvo, avatarSalvo.value) ? r : _comAvatar(r), _caiu = false));
     } catch (e) {
       if (mounted) setState(() => (_caiu = true, _motivo = motivoDoServidor(e)));
     } finally {
@@ -191,8 +203,8 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
         await _abrir(PasseTela(api: widget.api));
       case 'treino':
         await abrirTreino(context, widget.api, _eu?['avatar_img']);
-      case 'conquistas' || 'missao':
-        await abrirConquistasBatalha(context, widget.api);
+      case 'missao':
+        await abrirMissoes(context, widget.api);
         if (mounted) _carregar();
       case 'liga':
         await abrirLiga(context, widget.api, (_eu?['perfil'] as Map?)?['personagem']);

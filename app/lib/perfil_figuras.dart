@@ -73,9 +73,9 @@ class BarraVitorias extends StatelessWidget {
   }
 }
 
-/// Conquistas do Aprender + níveis das medalhas de batalha: quantas já foram e quantas existem.
-(int, int) contarConquistas(Map aprender, List<Map> medalhas) {
-  var ok = (aprender['ok'] as num?)?.toInt() ?? 0, total = (aprender['total'] as num?)?.toInt() ?? 0;
+/// Níveis das medalhas de batalha: quantos já foram e quantos existem.
+(int, int) contarConquistas(List<Map> medalhas) {
+  var ok = 0, total = 0;
   for (final m in medalhas) {
     ok += (m['feitos'] as num?)?.toInt() ?? 0;
     total += (m['total'] as num?)?.toInt() ?? 0;

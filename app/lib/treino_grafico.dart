@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart' hide Text;
@@ -6,6 +7,9 @@ import 'idioma/pecas.dart';
 
 import 'aprender.dart' show LicaoTela;
 import 'api.dart';
+import 'ativo_mercado.dart' show AtivoMercado, DiscoAtivo;
+import 'aviso.dart';
+import 'idioma/idioma.dart' show tr;
 import 'grafico/modelo.dart' show Vela;
 import 'grafico_analise.dart';
 
@@ -18,7 +22,7 @@ typedef ItemCorrecao = ({IconData icone, String texto, Nota nota});
 
 const rotulosDesfecho = {'cima': 'Rompe para cima', 'lado': 'Fica entre as linhas', 'baixo': 'Rompe para baixo'};
 
-/// Um exercício vindo do servidor: velas reais antigas, sem nome nem data, e a correção (teto, piso, toques e o que veio depois).
+/// Um exercício vindo do servidor: velas reais antigas (sem data; a data só aparece na correção, quando a pessoa escolheu o ativo) e a correção (teto, piso, toques e o que veio depois).
 class Exercicio {
   Exercicio(Map m)
       : velas = [for (final v in (m['velas'] as List).cast<Map>()) Vela.de(v)],
@@ -31,6 +35,7 @@ class Exercicio {
         desfecho = '${m['desfecho']}',
         rompeu = (m['rompeu_em'] as num?)?.toInt(),
         volumeAlto = m['volume_alto'] == true,
+        quando = m['quando'] as String?,
         porque = '${m['porque'] ?? ''}';
   final List<Vela> velas;
   final int corte;
@@ -38,6 +43,9 @@ class Exercicio {
   final List<int> toquesRes, toquesSup;
   final String desfecho, porque;
   final int? rompeu;
+
+  /// Dia em que o trecho começa (AAAA-MM-DD). Nulo no ativo misterioso.
+  final String? quando;
   final bool volumeAlto;
 
   /// Quão perto a linha do jogador ficou do teto (ou piso) mais tocado.
@@ -89,7 +97,8 @@ class Exercicio {
   }
 }
 
-/// Treino Gráfico: o jogador marca suporte e resistência num trecho antigo e sem nome, escolhe o que vem depois e o app corrige. Sem prêmio.
+/// Treino Gráfico: o jogador marca suporte e resistência num trecho antigo de gráfico real, escolhe o que vem depois e o app corrige.
+/// O ativo é misterioso ou o que ele escolher. Não tem fim: sempre vem outro gráfico. Sem prêmio.
 class TreinoGraficoTela extends StatefulWidget {
   const TreinoGraficoTela({super.key, required this.api});
   final Api api;
@@ -105,7 +114,9 @@ class _TreinoGraficoTelaState extends State<TreinoGraficoTela> {
   QuadroLinhas _q = QuadroLinhas(umaPorTipo: true);
   TipoLinha? _ferramenta = TipoLinha.resistencia;
   String? _escolha;
-  bool _corrigido = false, _fim = false;
+  bool _corrigido = false, _buscando = false;
+  AtivoMercado? _ativo; // nulo = misterioso
+  final _vistos = <String>{}; // trechos que já apareceram
   int _linhasBoas = 0, _escolhasBoas = 0;
   final _rolagem = ScrollController();
 
@@ -127,17 +138,40 @@ class _TreinoGraficoTelaState extends State<TreinoGraficoTela> {
       _erro = null;
       _ex = null;
       _n = _linhasBoas = _escolhasBoas = 0;
-      _fim = false;
       _limpar();
     });
+    final a = _ativo;
     try {
-      final r = await widget.api.get('/treino/grafico');
-      final l = [for (final m in (r['graficos'] as List).cast<Map>()) Exercicio(m)];
-      if (l.isEmpty) throw 'Não consegui os gráficos do treino agora.';
-      if (mounted) setState(() => _ex = l);
+      final l = await _pedir();
+      if (mounted && a == _ativo) setState(() => _ex = l);
     } catch (e) {
-      if (mounted) setState(() => _erro = e.toString());
+      if (mounted && a == _ativo) setState(() => _erro = e.toString());
     }
+  }
+
+  /// Mais gráficos, deixando de fora os que já apareceram (até acabarem os inéditos).
+  Future<List<Exercicio>> _pedir() async {
+    final a = _ativo, r = await widget.api.get('/treino/grafico${a == null ? '' : '?ativo=${Uri.encodeQueryComponent(a.caminho.replaceFirst('/mercado/', ''))}'}');
+    final todos = [for (final m in (r['graficos'] as List).cast<Map>()) Exercicio(m)];
+    if (todos.isEmpty) throw 'Não consegui os gráficos do treino agora.';
+    String chave(Exercicio e) => [for (final v in e.velas.take(12)) v.c].join('|');
+    final novos = [for (final e in todos) if (_vistos.add(chave(e))) e];
+    return novos.isEmpty ? todos : novos;
+  }
+
+  Future<void> _trocar() async {
+    final r = await showModalBottomSheet<Object>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: gFundo,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24)), side: BorderSide(color: gOuro, width: 1.5)),
+      builder: (_) => _EscolhaAtivo(api: widget.api),
+    );
+    if (r == null || !mounted) return;
+    _ativo = r is AtivoMercado ? r : null;
+    _vistos.clear();
+    _buscar();
   }
 
   void _limpar() {
@@ -161,14 +195,24 @@ class _TreinoGraficoTelaState extends State<TreinoGraficoTela> {
     if (_rolagem.hasClients) _rolagem.jumpTo(0);
   }
 
-  void _proximo() {
-    setState(() {
-      if (_n + 1 >= _ex!.length) {
-        _fim = true;
-      } else {
-        _n++;
-        _limpar();
+  Future<void> _proximo() async {
+    if (_buscando) return;
+    if (_n + 1 >= _ex!.length) {
+      setState(() => _buscando = true);
+      try {
+        final a = _ativo, mais = await _pedir();
+        if (!mounted || a != _ativo) return;
+        _ex!.addAll(mais);
+      } catch (_) {
+        if (mounted) avisar(context, 'Não consegui o próximo gráfico agora. Tente de novo.', tom: TomAviso.erro, embaixo: 130);
+        return;
+      } finally {
+        if (mounted) setState(() => _buscando = false);
       }
+    }
+    setState(() {
+      _n++;
+      _limpar();
     });
     if (_rolagem.hasClients) _rolagem.jumpTo(0);
   }
@@ -185,7 +229,7 @@ class _TreinoGraficoTelaState extends State<TreinoGraficoTela> {
           direita: Container(
             padding: EdgeInsets.symmetric(horizontal: m(24), vertical: m(14)),
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: const Color(0xFF1C3158), border: Border.all(color: const Color(0xFF3A5C94), width: 1.3)),
-            child: Text(_fim ? 'Resumo' : 'Gráfico ${_n + 1} de ${ex?.length ?? 5}', style: m.tf(33, const Color(0xFFB9D0F2)).copyWith(fontWeight: FontWeight.w700)),
+            child: Text('Gráfico ${_n + 1}', key: const Key('treino_numero'), style: m.tf(33, const Color(0xFFB9D0F2)).copyWith(fontWeight: FontWeight.w700)),
           ),
         ),
         Expanded(
@@ -198,6 +242,7 @@ class _TreinoGraficoTelaState extends State<TreinoGraficoTela> {
                           child: Column(mainAxisSize: MainAxisSize.min, children: [
                             Text(_erro!, textAlign: TextAlign.center, style: m.tf(36, Colors.white)),
                             TextButton(onPressed: _buscar, child: const Text('Tentar de novo', style: TextStyle(color: gOuro))),
+                            TextButton(onPressed: _trocar, child: const Text('Escolher outro ativo', style: TextStyle(color: gOuro))),
                           ]),
                         ),
                 )
@@ -207,7 +252,7 @@ class _TreinoGraficoTelaState extends State<TreinoGraficoTela> {
                     builder: (_, __) => ListView(
                       controller: _rolagem,
                       padding: EdgeInsets.fromLTRB(max(m(48), (c.maxWidth - 520) / 2 + m(48)), m(40), max(m(48), (c.maxWidth - 520) / 2 + m(48)), m(30)),
-                      children: _fim ? _resumo(m) : [_etapas(m), SizedBox(height: m(44)), ...(_corrigido ? _correcao(m, ex[_n], c.maxHeight / m.u) : _marcar(m, ex[_n], c.maxHeight / m.u))],
+                      children: [_etapas(m), SizedBox(height: m(44)), ...(_corrigido ? _correcao(m, ex[_n], c.maxHeight / m.u) : _marcar(m, ex[_n], c.maxHeight / m.u))],
                     ),
                   ),
                 ),
@@ -269,14 +314,16 @@ class _TreinoGraficoTelaState extends State<TreinoGraficoTela> {
         ouro: true,
         padding: EdgeInsets.symmetric(horizontal: m(44), vertical: m(30)),
         child: Row(children: [
-          Icon(Icons.search_rounded, color: gOuro, size: m(100)),
+          _ativo == null ? Icon(Icons.search_rounded, color: gOuro, size: m(100)) : DiscoAtivo(logo: _ativo!.logo, codigo: _ativo!.codigo, tam: m(110)),
           SizedBox(width: m(28)),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Ativo misterioso', style: m.tt(48, Colors.white)),
+              Text(_ativo?.codigo ?? 'Ativo misterioso', key: const Key('treino_ativo'), style: m.tt(48, Colors.white)),
               Text('Marque o suporte e a resistência deste gráfico.', style: m.tf(35, gTexto)),
             ]),
           ),
+          SizedBox(width: m(20)),
+          SizedBox(width: m(270), child: BotaoGrandeG(key: const Key('treino_trocar'), rotulo: 'ESCOLHER', azul: true, alto: 96, letra: 36, aoTocar: _trocar)),
         ]),
       ),
       SizedBox(height: m(38)),
@@ -408,7 +455,7 @@ class _TreinoGraficoTelaState extends State<TreinoGraficoTela> {
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: m(16), vertical: m(8)),
                 decoration: BoxDecoration(borderRadius: BorderRadius.circular(m(12)), color: const Color(0xEE1B2C4E), border: Border.all(color: const Color(0xFF3A5C94))),
-                child: Text('O que aconteceu', style: m.tf(28, const Color(0xFFB9CBEA))),
+                child: Text(e.quando == null || _ativo == null ? 'O que aconteceu' : '${_ativo!.codigo} · ${e.quando!.substring(5, 7)}/${e.quando!.substring(0, 4)}', key: const Key('treino_quando'), style: m.tf(28, const Color(0xFFB9CBEA))),
               ),
             ),
           ]),
@@ -452,6 +499,8 @@ class _TreinoGraficoTelaState extends State<TreinoGraficoTela> {
           ),
         ]),
       ),
+      SizedBox(height: m(38)),
+      _andamento(m),
       SizedBox(height: m(42)),
       Row(children: [
         Expanded(
@@ -466,40 +515,142 @@ class _TreinoGraficoTelaState extends State<TreinoGraficoTela> {
           ),
         ),
         SizedBox(width: m(36)),
-        Expanded(child: BotaoGrandeG(key: const Key('treino_proximo'), rotulo: _n + 1 < _ex!.length ? 'PRÓXIMO GRÁFICO' : 'VER RESUMO', alto: 108, letra: 40, aoTocar: _proximo)),
+        Expanded(child: BotaoGrandeG(key: const Key('treino_proximo'), rotulo: _buscando ? 'BUSCANDO...' : 'PRÓXIMO GRÁFICO', alto: 108, letra: 40, aoTocar: _buscando ? null : _proximo)),
       ]),
       SizedBox(height: m(32)),
       Text('O passado não garante o futuro. Conteúdo educativo.', textAlign: TextAlign.center, style: m.tf(29, gTexto)),
     ];
   }
 
-  List<Widget> _resumo(Medida m) {
-    final n = _ex!.length;
-    Widget linha(IconData ic, String t, String v) => Padding(
-          padding: EdgeInsets.symmetric(vertical: m(18)),
-          child: Row(children: [
-            Icon(ic, color: gOuro, size: m(60)),
-            SizedBox(width: m(24)),
-            Expanded(child: Text(t, style: m.tf(38, Colors.white))),
-            Text(v, style: m.tt(52, gOuro)),
+  /// Como a pessoa está indo desde que abriu o treino (ele não tem fim).
+  Widget _andamento(Medida m) {
+    Widget um(String t, int bons, int de) => Expanded(
+          child: Column(children: [
+            Text('$bons de $de', style: m.tt(52, gOuro)),
+            Text(t, textAlign: TextAlign.center, style: m.tf(31, gTexto)),
           ]),
         );
-    return [
-      PainelG(
-        key: const Key('treino_resumo'),
-        ouro: true,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('TREINO CONCLUÍDO', style: m.tt(54, Colors.white)),
-          SizedBox(height: m(20)),
-          linha(Icons.straighten_rounded, 'Linhas bem marcadas', '$_linhasBoas de ${n * 2}'),
-          linha(Icons.track_changes_rounded, 'Escolhas certas', '$_escolhasBoas de $n'),
-          SizedBox(height: m(14)),
-          Text('Marcar bem as linhas é o que se treina. O que vem depois nem sempre dá para acertar.', style: m.tf(33, gTexto)),
+    return PainelG(key: const Key('treino_andamento'), child: Row(children: [um('Linhas bem marcadas', _linhasBoas, (_n + 1) * 2), um('Escolhas certas', _escolhasBoas, _n + 1)]));
+  }
+}
+
+/// Escolha do ativo do treino: o misterioso, os mais procurados ou qualquer um pela busca. Devolve o ativo, `false` (misterioso) ou nulo (fechou).
+class _EscolhaAtivo extends StatefulWidget {
+  const _EscolhaAtivo({required this.api});
+  final Api api;
+  @override
+  State<_EscolhaAtivo> createState() => _EscolhaAtivoState();
+}
+
+class _EscolhaAtivoState extends State<_EscolhaAtivo> {
+  static const _procurados = ['PETR4', 'VALE3', 'ITUB4', 'BBAS3', 'WEGE3', 'BOVA11', 'HGLG11', 'BTC', 'ETH', 'SOL'];
+  final _texto = TextEditingController();
+  Timer? _espera;
+  List<AtivoMercado>? _achados;
+  bool _ocupado = false;
+
+  @override
+  void dispose() {
+    _espera?.cancel();
+    _texto.dispose();
+    super.dispose();
+  }
+
+  void _digitou(String t) {
+    _espera?.cancel();
+    if (t.trim().length < 2) return setState(() => _achados = null);
+    _espera = Timer(const Duration(milliseconds: 350), () async {
+      List<AtivoMercado> r;
+      try {
+        r = await AtivoMercado.buscar(widget.api, t);
+      } catch (_) {
+        r = const [];
+      }
+      if (mounted && _texto.text == t) setState(() => _achados = r);
+    });
+  }
+
+  Future<void> _codigo(String c) async {
+    if (_ocupado) return;
+    setState(() => _ocupado = true);
+    AtivoMercado? a;
+    try {
+      a = await AtivoMercado.doCodigo(widget.api, c);
+    } catch (_) {}
+    if (!mounted) return;
+    if (a != null) return Navigator.pop(context, a);
+    setState(() => _ocupado = false);
+    avisar(context, 'Não consegui abrir esse ativo agora. Tente de novo.', tom: TomAviso.erro);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final m = Medida(context), a = _achados;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(m(48), m(40), m(48), m(40) + max(MediaQuery.viewInsetsOf(context).bottom, MediaQuery.paddingOf(context).bottom)),
+      child: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('ESCOLHA O ATIVO', textAlign: TextAlign.center, style: m.tt(54, gOuro)),
+          SizedBox(height: m(30)),
+          TextField(
+            key: const Key('treino_busca'),
+            controller: _texto,
+            onChanged: _digitou,
+            cursorColor: gOuro,
+            style: m.tf(42, Colors.white),
+            decoration: InputDecoration(
+              hintText: tr('Nome ou código'),
+              hintStyle: m.tf(42, const Color(0xFF7F97C4)),
+              prefixIcon: Icon(Icons.search_rounded, color: gOuro, size: m(62)),
+              filled: true,
+              fillColor: const Color(0xFF0D1526),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(m(30)), borderSide: const BorderSide(color: gBorda)),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(m(30)), borderSide: const BorderSide(color: gOuro, width: 1.5)),
+            ),
+          ),
+          SizedBox(height: m(34)),
+          if (a == null) ...[
+            Wrap(spacing: m(24), runSpacing: m(24), alignment: WrapAlignment.center, children: [
+              for (final c in _procurados)
+                GestureDetector(
+                  key: Key('treino_ativo_$c'),
+                  onTap: () => _codigo(c),
+                  child: Container(
+                    width: m(236),
+                    height: m(100),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(m(28)), color: const Color(0xFF1C3158), border: Border.all(color: const Color(0xFF3A5C94), width: 1.3)),
+                    child: Text(c, style: m.tt(42, Colors.white)),
+                  ),
+                ),
+            ]),
+            SizedBox(height: m(40)),
+            BotaoGrandeG(key: const Key('treino_misterioso'), rotulo: 'ATIVO MISTERIOSO', icone: Icons.search_rounded, azul: true, alto: 112, letra: 44, aoTocar: () => Navigator.pop(context, false)),
+          ] else if (a.isEmpty)
+            Padding(padding: EdgeInsets.symmetric(vertical: m(60)), child: Text('Não achei esse ativo no jogo.', textAlign: TextAlign.center, style: m.tf(38, gTexto)))
+          else
+            for (final x in a.take(7))
+              InkWell(
+                key: Key('treino_achado_${x.codigo}'),
+                onTap: () => Navigator.pop(context, x),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: m(16)),
+                  child: Row(children: [
+                    DiscoAtivo(logo: x.logo, codigo: x.codigo, tam: m(96)),
+                    SizedBox(width: m(28)),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(x.codigo, style: m.tt(42, Colors.white)),
+                        Text(x.nome, maxLines: 1, overflow: TextOverflow.ellipsis, style: m.tf(33, gTexto)),
+                      ]),
+                    ),
+                    Text(x.rotuloTipo, style: m.tf(33, gTexto)),
+                  ]),
+                ),
+              ),
         ]),
       ),
-      SizedBox(height: m(44)),
-      BotaoGrandeG(rotulo: 'TREINAR DE NOVO', alto: 112, letra: 46, aoTocar: _buscar),
-    ];
+    );
   }
 }
 

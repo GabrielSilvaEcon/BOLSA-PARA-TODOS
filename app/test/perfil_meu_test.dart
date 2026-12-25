@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -10,8 +11,8 @@ import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/cla/cla_inicio.dart';
 import 'package:tickerhunters/conquistas_batalha.dart';
 import 'package:tickerhunters/liga_tela.dart';
-import 'package:tickerhunters/perfil.dart';
 import 'package:tickerhunters/perfil_meu.dart';
+import 'package:tickerhunters/personagem/cenario.dart';
 import 'package:tickerhunters/personagem/editor_personagem.dart';
 import 'package:tickerhunters/personagem/personagem.dart';
 
@@ -106,10 +107,13 @@ void main() {
   testWidgets('mostra os dados reais do jogador, de cima a baixo', (t) async {
     await _montar(t, _perfil());
     for (final x in const [
-      '@gabriel', 'INVESTIDOR EM FORMAÇÃO', '1.640 / 1.800 XP', '12', 'LIGA PEIXE-ESPADA', '1.150 troféus', '7 dias', '#24', 'T\$ 125.400', '62%', '31 vitórias', '19 derrotas', 'Últimas 5', '+T\$ 8.420', //
-      '+1,8%', '+12,4%', '-6,1%', 'BTC', 'T\$ 1.240', '6 seguidas', '14 seguidas', '10 de 24', 'No jogo desde 12/08/2026', 'MEU CLÃ', 'TOUROS DA BOLSA', 'Nível 4 · 12 de 20 membros', 'GESTOR',
+      '@gabriel', 'INVESTIDOR EM FORMAÇÃO', '1.640 / 1.800 XP', '12', 'LIGA PEIXE-ESPADA', '1.150 troféus', '62%', '31 vitórias', '19 derrotas', 'Últimas 5', '+T\$ 8.420', //
+      '+1,8%', '+12,4%', '-6,1%', 'BTC', '9 de 15', 'No jogo desde 12/08/2026', 'MEU CLÃ', 'TOUROS DA BOLSA', 'Nível 4 · 12 de 20 membros', 'GESTOR',
     ]) {
       expect(find.text(x), findsOneWidget, reason: x);
+    }
+    for (final x in ['Sequência', 'Ranking', 'Lições', 'Patrimônio', 'MEUS RECORDES']) {
+      expect(find.text(x), findsNothing, reason: x); // os recordes ficam no Relatório do Trader
     }
     await _foto(t, 'perfil', 924 / 393);
   });
@@ -123,7 +127,6 @@ void main() {
     expect(find.textContaining('O Clã abre no nível 5'), findsOneWidget);
     expect(find.byKey(const Key('perfil_liga')), findsNothing);
     expect(find.text('Jogue sua primeira batalha para ver seus números.'), findsOneWidget);
-    expect(find.text('Lições'), findsOneWidget); // sem carteira, as lições no lugar do patrimônio
     await _foto(t, 'perfil_novo', 924 / 393);
     await _montar(t, _perfil()..['nome'] = 'Um Nome Muito Comprido Mesmo Para Caber'..['patrimonio'] = 123456789, largo: 320);
     await _foto(t, 'perfil_320', 2);
@@ -140,14 +143,13 @@ void main() {
     expect(find.text('OLHEIRO'), findsOneWidget);
   });
 
-  testWidgets('os botões abrem a liga, as conquistas (com as do Aprender), a edição e, pela foto, o editor de avatar', (t) async {
+  testWidgets('os botões abrem a liga, as conquistas e, pela foto, o editor de avatar', (t) async {
     await _montar(t, _perfil());
     Future<void> abre(String k, Type tela) async {
       await t.tap(find.byKey(Key(k)));
       await _passar(t);
       expect(find.byType(tela), findsOneWidget);
       expect(t.takeException(), isNull);
-      if (tela == ConquistasBatalhaTela) expect(find.text('🎓 Primeira lição'), findsOneWidget);
       t.state<NavigatorState>(find.byType(Navigator).first).pop();
       await _passar(t);
     }
@@ -155,10 +157,86 @@ void main() {
     await abre('perfil_liga', LigaTela);
     await abre('perfil_cla', ClaInicio);
     await abre('perfil_conquistas', ConquistasBatalhaTela);
-    await abre('perfil_editar', EditarPerfilTela);
+    expect(find.byKey(const Key('perfil_editar')), findsNothing); // nome, usuário e bio ficam nas Configurações
     await abre('perfil_avatar', EditorPersonagem);
     for (final x in ['CONTA', 'Meu plano', 'Privacidade', 'Minha conta', 'Sair da conta', 'Editar avatar']) {
       expect(find.text(x), findsNothing, reason: 'coisas da conta ficam na engrenagem da tela inicial: $x');
     }
   });
+
+  testWidgets('o lápis do banner troca o cenário na hora, salva uma vez e avisa o que ainda é pago', (t) async {
+    final antes = avatarSalvo.value;
+    addTearDown(() => avatarSalvo.value = antes);
+    final api = _ApiCenario(_perfil());
+    t.view.physicalSize = const Size(786, 1700);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(home: PerfilTela(api: api)));
+    await _passar(t);
+    String cenario() => t.widget<CenarioPerfil>(find.byKey(const Key('perfil_banner'))).id;
+    await t.tap(find.byKey(const Key('perfil_cenario')));
+    await _passar(t, 6);
+    await t.tap(find.byKey(const ValueKey('opcao_cenario_calmo')));
+    await _passar(t, 6);
+    expect(cenario(), 'calmo');
+    await t.tap(find.byKey(const ValueKey('opcao_cenario_touro')));
+    await _passar(t, 8);
+    expect(find.text('Touro dourado'), findsWidgets);
+    expect(find.text('Compre na Loja por 250 TickerCoins.'), findsOneWidget);
+    expect(cenario(), 'calmo');
+    expect(api.salvos.map((c) => (c['personagem'] as Map)['cenario']), ['calmo']);
+    expect(avatarSalvo.value!['cenario'], 'calmo');
+  });
+
+  testWidgets('avatar novo aparece na hora, mesmo com a resposta antiga do servidor chegando depois', (t) async {
+    final antes = avatarSalvo.value;
+    addTearDown(() => avatarSalvo.value = antes);
+    final api = _ApiCenario(_perfil());
+    await t.pumpWidget(MaterialApp(home: PerfilTela(api: api)));
+    await _passar(t);
+    String pele() => t.widget<PersonagemFigura>(find.byType(PersonagemFigura).first).cfg['pele']!;
+    expect(pele(), 'pele3');
+    api.espera = Completer<void>();
+    final puxa = t.state<RefreshIndicatorState>(find.byType(RefreshIndicator)).show(); // pedido feito antes de salvar
+    await _passar(t, 6);
+    await salvarPersonagem(api, {...personagemPadrao, 'pele': 'pele5'});
+    await t.pump();
+    expect(pele(), 'pele5');
+    api.espera!.complete(); // a resposta velha chega agora
+    await _passar(t, 12);
+    await puxa;
+    expect(pele(), 'pele5');
+  });
+}
+
+class _ApiCenario extends _Api {
+  _ApiCenario(Map<String, dynamic> d) : super(d, _comCla);
+  final salvos = <Map<String, dynamic>>[];
+  Completer<void>? espera;
+  @override
+  Future<Map<String, dynamic>> get(String c) async {
+    if (c == '/perfil') await espera?.future;
+    if (c != '/perfil/personagem') return {...await super.get(c)};
+    return {
+      'personagem': d['personagem'],
+      'catalogo': {
+        'abas': [
+          {
+            'id': 'cenario',
+            'itens': [
+              {'id': 'alta', 'nome': 'Mercado em alta', 'preco_tc': 0, 'liberado': true},
+              {'id': 'calmo', 'nome': 'Mercado calmo', 'preco_tc': 0, 'liberado': true},
+              {'id': 'touro', 'nome': 'Touro dourado', 'preco_tc': 250, 'liberado': false},
+            ],
+          },
+        ],
+      },
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> post(String c, [Map<String, dynamic>? corpo]) async {
+    salvos.add(corpo!);
+    return {'personagem': corpo['personagem']};
+  }
 }

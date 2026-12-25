@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Text;
 
+import 'aviso.dart';
 import 'idioma/pecas.dart';
 
 import 'personagem/aro_vip.dart';
@@ -87,7 +88,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
       await widget.api.post('/carteira/comecar', {'apelido': _apelido.text.trim(), 'aceito': _aceito});
       await _carregar();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      if (mounted) avisar(context, e.toString(), tom: TomAviso.erro);
     } finally {
       if (mounted) setState(() => _enviando = false);
     }

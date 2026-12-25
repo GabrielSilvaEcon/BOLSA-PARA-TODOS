@@ -1,3 +1,6 @@
+import 'dart:math' show max;
+
+import 'aviso.dart';
 import 'som.dart';
 import 'package:flutter/material.dart' hide Text;
 
@@ -396,6 +399,10 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
               const SizedBox(width: 8),
               Expanded(child: _mini('Preço final', r.precoFinal == null ? '—' : 'T\$ ${r.precoFinal!.toStringAsFixed(2).replaceAll('.', ',')}', Colors.white)),
             ]),
+            if (r.operacoes.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              _mini('Melhor operação', ResultadoPartida.moeda([for (final o in r.operacoes) o['val'] as double].reduce(max)), r.vitorias > 0 ? _verde : _vermelho),
+            ],
           ]),
         ),
         const SizedBox(height: 8),
@@ -575,7 +582,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
 
   void _replay() {
     final advs = ((confrontoPartida?['adversarios'] as List?) ?? const []).whereType<Map>().toList(), rev = r.trofeus?['revanche'];
-    abrirReplay(context, widget.tela!, titulo: r.ticker == '—' ? '' : r.ticker, eu: _avatarVoce, pessoas: advs.isEmpty && rev is Map ? [rev] : advs);
+    abrirReplay(context, widget.tela!, titulo: r.ticker == '—' ? '' : r.ticker, estado: r.estado, eu: _avatarVoce, pessoas: advs.isEmpty && rev is Map ? [rev] : advs);
   }
 
   String get _nomeAdv {
@@ -600,6 +607,14 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
           .copyWith(shadows: [Shadow(color: const Color(0xB3000000), blurRadius: 5 * _r, offset: Offset(0, 4 * _r))]),
     );
   }
+
+  void _abrirResultado() => _detalhe(context, 'Resultado', [
+    if (r.cartas.isNotEmpty) ...[_bonusCartas(), const SizedBox(height: 12)],
+    if (r.placar.length > 1) ...[_adversarios(), const SizedBox(height: 12)],
+    _divisao(),
+    const SizedBox(height: 12),
+    for (final m in [...r.motivos, if ((r.xp ?? 0) > 0) '+${r.xp} XP${r.xpDobro ? ' (primeira vitória do dia: em dobro)' : ''}']) Padding(padding: const EdgeInsets.only(top: 4), child: Text('• $m', style: const TextStyle(fontSize: 13.5, height: 1.3, color: Colors.white))),
+  ]);
 
   Widget _blocoLiga() {
     final u = _u, t = r.trofeus;
@@ -628,18 +643,12 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
       key: const Key('resultado_liga'),
       u: u,
       alt: 233,
-      aoTocar: () => _detalhe(context, 'Resultado', [
-        if (r.cartas.isNotEmpty) ...[_bonusCartas(), const SizedBox(height: 12)],
-        if (r.placar.length > 1) ...[_adversarios(), const SizedBox(height: 12)],
-        _divisao(),
-        const SizedBox(height: 12),
-        for (final m in [...r.motivos, if ((r.xp ?? 0) > 0) '+${r.xp} XP${r.xpDobro ? ' (primeira vitória do dia: em dobro)' : ''}']) Padding(padding: const EdgeInsets.only(top: 4), child: Text('• $m', style: const TextStyle(fontSize: 13.5, height: 1.3, color: Colors.white))),
-      ]),
+      aoTocar: _abrirResultado,
       child: Stack(children: [
         Positioned(left: 32 * u, top: 20 * u, width: 194 * u, height: 194 * u, child: Escudo.de(dv, tamanho: 194 * u)),
-        Positioned(left: 255 * u, right: 215 * u, top: 24 * u, height: 70 * u, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('${dv['nome'] ?? t['divisao'] ?? ''}'.toUpperCase(), textScaler: TextScaler.noScaling, style: barlow(56 * u, forte: true, cor: const Color(0xFFE0B962))))),
+        Positioned(left: 255 * u, right: 305 * u, top: 24 * u, height: 70 * u, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('${dv['nome'] ?? t['divisao'] ?? ''}'.toUpperCase(), textScaler: TextScaler.noScaling, style: barlow(56 * u, forte: true, cor: const Color(0xFFE0B962))))),
         Positioned(
-          right: 38 * u,
+          right: 122 * u,
           top: 24 * u,
           height: 70 * u,
           child: Row(children: [
@@ -648,45 +657,33 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
             Image.asset('assets/ranking/icone_trofeu.webp', height: 58 * u, width: 58 * u, fit: BoxFit.contain),
           ]),
         ),
-        Positioned(left: 254 * u, right: 38 * u, top: 105 * u, height: 42 * u, child: BarraLiga(u: u, antes: antes, agora: (antes + (pct - antes) * f).clamp(0.0, 1.0))),
-        Positioned(left: 255 * u, right: 38 * u, top: 151 * u, height: 50 * u, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(nota, textScaler: TextScaler.noScaling, style: barlow(39 * u, cor: cor)))),
+        Positioned(left: 254 * u, right: 122 * u, top: 105 * u, height: 42 * u, child: BarraLiga(u: u, antes: antes, agora: (antes + (pct - antes) * f).clamp(0.0, 1.0))),
+        Positioned(left: 255 * u, right: 122 * u, top: 151 * u, height: 50 * u, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(nota, textScaler: TextScaler.noScaling, style: barlow(39 * u, cor: cor)))),
+        Positioned(right: 32 * u, top: 0, bottom: 0, child: Center(child: DiscoAbrir(u: u, tam: 66))),
       ]),
     );
   }
 
-  /// A fileira dos prêmios: cofre, pontos do Passe e bônus dos setups. Sem cofre (derrota, empate ou espaços cheios), o lugar dele conta o que decidiu.
-  Widget? _blocoPremios() {
-    final t = r.trofeus, cofre = t?['cofre'] is String ? '${t!['cofre']}' : null, pts = ((t?['passe'] as Map?)?['pts'] as num?)?.toInt(), motivo = r.motivos.firstOrNull;
+  /// A última fileira: cofre, pontos do Pass, bônus dos setups e as operações. Sem cofre (derrota, empate ou espaços cheios), o lugar dele conta o que decidiu.
+  Widget _blocoPremios(BuildContext context) {
+    final u = _u, t = r.trofeus, cofre = t?['cofre'] is String ? '${t!['cofre']}' : null, pts = ((t?['passe'] as Map?)?['pts'] as num?)?.toInt(), motivo = r.motivos.firstOrNull;
     final bonus = r.cartas.fold<double>(0, (a, b) => a + (((b['extra'] as num?) ?? 0).toDouble()));
     final l = [
       if (cofre != null)
-        (1, CartaoPremio(key: const Key('resultado_cofre'), u: _u, arte: arteCofre(cofre), brilho: const Color(0xFF2F8DFF), valor: '+1 COFRE'))
+        (2, CartaoPremio(key: const Key('resultado_cofre'), u: u, arte: arteCofre(cofre), brilho: const Color(0xFF2F8DFF), valor: '+1', rotulo: 'COFRE'))
       else if (motivo != null)
-        (2, CartaoDecidiu(key: const Key('resultado_decidiu'), u: _u, texto: motivo)),
-      if (pts != null) (1, CartaoPremio(key: const Key('premio_passe'), u: _u, arte: 'assets/resultado/bilhete.webp', brilho: const Color(0xFFE0A02E), valor: '+$pts PASSE')),
-      if (r.cartas.isNotEmpty) (1, CartaoPremio(key: const Key('premio_cartas'), u: _u, arte: 'assets/resultado/monitor.webp', brilho: const Color(0xFF1FAE6E), valor: '+${ResultadoPartida.moeda(bonus, sinal: false)}', rotulo: 'SETUPS')),
+        (3, CartaoDecidiu(key: const Key('resultado_decidiu'), u: u, texto: motivo, aoTocar: t == null ? null : _abrirResultado)),
+      if (pts != null) (2, CartaoPremio(key: const Key('premio_passe'), u: u, arte: 'assets/resultado/bilhete.webp', brilho: const Color(0xFFE0A02E), valor: '+$pts PTS', rotulo: 'PASS')),
+      if (r.cartas.isNotEmpty)
+        (2, CartaoPremio(key: const Key('premio_cartas'), u: u, arte: 'assets/resultado/monitor.webp', brilho: const Color(0xFF1FAE6E), valor: '+${ResultadoPartida.moeda(bonus, sinal: false)}', rotulo: 'SETUPS', aoTocar: () => _detalhe(context, 'Setups', [_bonusCartas()]))),
+      (2, CartaoOperacoes(key: const Key('resultado_operacoes'), u: u, total: r.operacoes.length, acertos: r.vitorias, aoTocar: () => _detalhe(context, 'Operações', [_operacoes(context)]))),
     ];
-    if (l.isEmpty) return null;
     return Row(children: [
       for (final (i, (flex, w)) in l.indexed) ...[
-        if (i > 0) SizedBox(width: 32 * _u),
-        Expanded(flex: flex, child: Transform.scale(scale: .6 + .4 * Curves.easeOutBack.transform(((_c.value - .45 - i * .12) / .3).clamp(0.0, 1.0)), child: w)),
+        if (i > 0) SizedBox(width: 24 * u),
+        Expanded(flex: flex, child: Transform.scale(scale: .6 + .4 * Curves.easeOutBack.transform(((_c.value - .45 - i * .1) / .3).clamp(0.0, 1.0)), child: w)),
       ],
     ]);
-  }
-
-  Widget _blocoOperacoes(BuildContext context) {
-    final vals = [for (final o in r.operacoes) o['val'] as double], melhor = vals.isEmpty ? null : vals.reduce((a, b) => a > b ? a : b), n = r.operacoes.length;
-    return FaixaNumeros(
-      key: const Key('resultado_operacoes'),
-      u: _u,
-      aoTocar: () => _detalhe(context, 'Operações', [_operacoes(context)]),
-      itens: [
-        ('$n', n == 1 ? 'operação' : 'operações', Colors.white),
-        ('${r.vitorias}', r.vitorias == 1 ? 'acerto' : 'acertos', r.vitorias > 0 ? verdeResultado : Colors.white),
-        (melhor == null ? '—' : ResultadoPartida.moeda(melhor), 'melhor trade', melhor == null || melhor == 0 ? Colors.white : (melhor > 0 ? verdeResultado : const Color(0xFFFF6B70))),
-      ],
-    );
   }
 
   /// Linhas do Raio-X (como o resultado virou pontos), vindas do servidor em `fim.final.raiox`: [[rodada, [[título, texto], ...]], ...].
@@ -747,7 +744,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
       _consultado = r.dados;
       await abrirMentor(context, r.dados, api: widget.api, gratis: r.gratis);
     } catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      if (context.mounted) avisar(context, '$e', tom: TomAviso.erro);
     } finally {
       _consultando = false;
     }
@@ -776,10 +773,10 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
               constraints: const BoxConstraints(maxWidth: 520),
               child: LayoutBuilder(builder: (context, bc) {
                 final u = _u = bc.maxWidth / 1189, topo = MediaQuery.paddingOf(context).top, base = MediaQuery.paddingOf(context).bottom * .6;
-                final premios = _blocoPremios() != null, paineis = ((premios ? 991 : 698) + (r.retaFinal ? 27 : 0)) * u, botoes = 190 * u + base;
+                final paineis = (1007 + (r.retaFinal ? 27 : 0)) * u, botoes = 190 * u + base;
                 // o palco encolhe em tela baixa (até 2/3); se nem assim couber, a tela rola. Em tela alta, a sobra vira respiro entre os painéis
                 final livre = bc.maxHeight - botoes - paineis, r0 = _r = (livre / PalcoResultado.altura).clamp(u * .66, u * 1.06);
-                final folga = ((livre - PalcoResultado.altura * r0) / 5).clamp(0.0, 26 * u), desce = (topo - 118 * r0).clamp(0.0, 60.0);
+                final folga = ((livre - PalcoResultado.altura * r0) / 4).clamp(0.0, 26 * u), desce = (topo - 118 * r0).clamp(0.0, 60.0);
                 final adv = widget.api == null ? null : (Widget f) => TocarPerfil(api: widget.api!, h: h, child: f);
                 return Stack(children: [
                   Column(children: [
@@ -804,12 +801,19 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                                   animation: _c,
                                   builder: (context, _) => Column(children: [
                                     SizedBox(height: folga),
+                                    PainelMentor(
+                                      key: const Key('resultado_motivos'),
+                                      u: u,
+                                      notas: notas,
+                                      fase: _fase(.5, 1),
+                                      frase: abrirMentor == null ? 'Faça uma operação para o Mentor avaliar' : 'Veja o que decidiu a sua partida',
+                                      gratis: mentor?['bloqueado'] == true && _consultado == null ? (mentor?['gratis'] as num?)?.toInt() : null,
+                                      aoTocar: abrirMentor,
+                                    ),
+                                    SizedBox(height: 32 * u + folga),
                                     _blocoLiga(),
                                     SizedBox(height: 32 * u + folga),
-                                    if (premios) ...[_blocoPremios()!, SizedBox(height: 32 * u + folga)],
-                                    _blocoOperacoes(context),
-                                    SizedBox(height: 32 * u + folga),
-                                    PainelMentor(key: const Key('resultado_motivos'), u: u, notas: notas, fase: _fase(.5, 1), frase: abrirMentor == null ? 'Faça uma operação para o Mentor avaliar' : 'Toque para ver a análise', aoTocar: abrirMentor),
+                                    _blocoPremios(context),
                                   ]),
                                 ),
                               ),

@@ -92,7 +92,7 @@ def montar_acao(tk: str, serie: list[dict], info: dict | None = None) -> dict:
             "serie": serie, "fonte": "Yahoo Finance", "aviso": AVISO}
 
 
-def velas_do_chart(res: dict | None, intradia: bool = False) -> list[dict]:
+def velas_do_chart(res: dict | None, intradia: bool = False, juntar: bool = True) -> list[dict]:
     """Velas do gráfico do Yahoo (puro, sem rede): [{t, o, h, l, c, v}]. `t` é 'AAAA-MM-DD' ou, no intradiário,
     'AAAA-MM-DDTHH:MM' no horário de Brasília. Velas sem preço ficam de fora; no máximo MAX_VELAS (as mais recentes
     sempre ficam, juntando velas vizinhas quando há muitas)."""
@@ -119,7 +119,7 @@ def velas_do_chart(res: dict | None, intradia: bool = False) -> list[dict]:
         for x in out:
             dia[x["t"]] = x
         out = list(dia.values())
-    return juntar_velas(out)
+    return juntar_velas(out) if juntar else out
 
 
 def juntar_velas(out: list[dict]) -> list[dict]:

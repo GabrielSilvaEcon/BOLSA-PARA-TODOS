@@ -121,6 +121,4 @@ class ClaApi {
       api.post('/clas/$id/guerra-viva/abrir', {'chave': chave, 'moeda': moeda, 'lado': lado, 'valor': centavos});
   Future<Map<String, dynamic>> fecharPosicao(String id, String posicaoId) => api.post('/clas/$id/guerra-viva/fechar', {'posicao_id': posicaoId});
   Future<Map<String, dynamic>> graficoViva(String id, String moeda, {String intervalo = '15m'}) => api.get('/clas/$id/guerra-viva/grafico/$moeda?intervalo=$intervalo');
-
-  Future<Map<String, dynamic>> rankingTemporada({String? temporada}) => _lerComCache('/clas/ranking/temporada${temporada == null ? '' : '?temporada=$temporada'}');
 }

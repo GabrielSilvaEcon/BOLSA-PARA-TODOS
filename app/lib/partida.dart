@@ -1,3 +1,4 @@
+import 'aviso.dart';
 import 'mesa/mesa_nativa.dart';
 import 'recordes.dart';
 import 'som.dart';
@@ -364,7 +365,7 @@ class _PartidaTelaState extends State<PartidaTela> {
     try {
       dados = ((await widget.api.get('$_base/relatorio'))['dados'] as Map?)?.cast<String, dynamic>();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      if (mounted) avisar(context, e.toString(), tom: TomAviso.erro);
       return;
     }
     if (!mounted || dados == null) return;

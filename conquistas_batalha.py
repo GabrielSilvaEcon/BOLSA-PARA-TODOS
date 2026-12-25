@@ -10,8 +10,8 @@ MEDALHAS = (
     {"id": "vitorias", "emblema": "🏆", "nome": "Vencedor", "desc": "Vença {meta} batalhas", "cont": "vitorias", "metas": (10, 50, 200)},
     {"id": "partidas", "emblema": "⚔️", "nome": "Veterano", "desc": "Jogue {meta} batalhas", "cont": "partidas", "metas": (25, 100, 500)},
     {"id": "sequencia", "emblema": "🔥", "nome": "Imparável", "desc": "Vença {meta} batalhas seguidas", "cont": "melhor_seq", "metas": (3, 5, 10)},
-    {"id": "liga", "emblema": "🛡️", "nome": "Escalador", "desc": "Chegue à liga {meta}", "cont": "liga_max", "metas": (1, 2, 3),
-     "nomes_meta": ("Prata", "Ouro", "Platina")},
+    {"id": "liga", "emblema": "🛡️", "nome": "Escalador", "desc": "Chegue à Liga {meta}", "cont": "liga_max", "metas": (1, 2, 3),
+     "nomes_meta": ("Atum", "Peixe-Espada", "Tubarão")},
     {"id": "dias", "emblema": "📅", "nome": "Assíduo", "desc": "Jogue batalhas em {meta} dias diferentes", "cont": "dias", "metas": (3, 15, 60)},
 )
 _POR_ID = {m["id"]: m for m in MEDALHAS}

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart' hide Semantics, Text;
 
+import 'aviso.dart';
 import 'idioma/pecas.dart';
 
 import 'api.dart';
@@ -74,7 +75,7 @@ class _MesaIncompletaTelaState extends State<MesaIncompletaTela> with TickerProv
     super.dispose();
   }
 
-  void _avisa(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+  void _avisa(String t) => avisar(context, t);
 
   Future<void> _montar() async {
     if (_montando) return;

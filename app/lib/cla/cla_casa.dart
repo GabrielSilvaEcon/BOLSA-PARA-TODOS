@@ -193,16 +193,13 @@ class TopoCla extends StatelessWidget {
 
 /// O salão com o brasão, o nome, a barra de nível e a linha de pontos; embaixo dele encostam as abas.
 class SalaoCla extends StatelessWidget {
-  const SalaoCla({super.key, required this.u, required this.cla, required this.abas, this.baixo = false, this.faixa = false});
+  const SalaoCla({super.key, required this.u, required this.cla, required this.abas, this.baixo = false});
   final double u;
   final Map<String, dynamic> cla;
   final Widget abas;
 
   /// Com o teclado aberto (ou em tela baixa) fica só a faixa das abas: o espaço é das mensagens.
   final bool baixo;
-
-  /// Em GUERRA e MEMBROS o salão vira uma faixa baixa, sem o brasão: o espaço é do gráfico e da lista.
-  final bool faixa;
 
   @override
   Widget build(BuildContext context) {
@@ -211,53 +208,56 @@ class SalaoCla extends StatelessWidget {
     Text t(String s, double tam, Color cor, [FontWeight p = FontWeight.w400]) => Text(s, maxLines: 1, style: rubik(tam * u, p: p, cor: cor, sombra: [Shadow(color: const Color(0xB3060E1A), blurRadius: 5 * u, offset: Offset(0, 2 * u))]));
     return MediaQuery.withNoTextScaling(
       child: SizedBox(
-        height: (baixo ? 142 : (faixa ? 290 : 588)) * u,
+        height: (baixo ? 142 : 306) * u,
         width: double.infinity,
         child: Stack(children: [
-          Positioned.fill(bottom: 18 * u, child: Image.asset('assets/cla/${faixa ? 'guerra' : 'casa'}_salao.webp', fit: BoxFit.cover, alignment: baixo ? Alignment.bottomCenter : Alignment.center, filterQuality: FilterQuality.medium)),
+          Positioned.fill(bottom: 18 * u, child: Image.asset('assets/cla/guerra_salao.webp', fit: BoxFit.cover, alignment: baixo ? Alignment.bottomCenter : Alignment.center, filterQuality: FilterQuality.medium)),
+          if (!baixo) Positioned.fill(bottom: 18 * u, child: const ColoredBox(color: Color(0x73081424))), // o texto precisa ler bem em cima das tochas
           Center(
             child: SizedBox(
               width: 1189 * u,
               child: Stack(children: [
-                if (!baixo && !faixa) ...[
-                  Positioned(left: 88 * u, top: 68 * u, width: 242 * u, height: 318 * u, child: FittedBox(child: BrasaoClan(brasao: cla['brasao'] as String?, tamanho: 240 * u))),
+                if (!baixo) ...[
+                  Positioned(left: 60 * u, top: 14 * u, width: 118 * u, height: 146 * u, child: FittedBox(child: BrasaoClan(brasao: cla['brasao'] as String?, tamanho: 240 * u))),
                   Positioned(
-                    left: 384 * u,
-                    top: 102 * u,
-                    width: 720 * u,
-                    height: 78 * u,
+                    left: 204 * u,
+                    right: 60 * u,
+                    top: 20 * u,
+                    height: 68 * u,
                     child: Row(children: [
                       Flexible(
+                        flex: 100,
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Stack(children: [
-                            ExcludeSemantics(child: Text('${cla['nome']}'.toUpperCase(), maxLines: 1, style: _lilita(63 * u, Colors.white, traco: _contorno(8 * u, const Color(0xFF10213A)), sombra: [Shadow(color: const Color(0xB3040A14), blurRadius: 6 * u, offset: Offset(0, 4 * u))]))),
-                            Text('${cla['nome']}'.toUpperCase(), maxLines: 1, style: _lilita(63 * u, Colors.white)),
+                            ExcludeSemantics(child: Text('${cla['nome']}'.toUpperCase(), maxLines: 1, style: _lilita(56 * u, Colors.white, traco: _contorno(8 * u, const Color(0xFF10213A)), sombra: [Shadow(color: const Color(0xB3040A14), blurRadius: 6 * u, offset: Offset(0, 4 * u))]))),
+                            Text('${cla['nome']}'.toUpperCase(), maxLines: 1, style: _lilita(56 * u, Colors.white)),
                           ]),
                         ),
                       ),
                       SizedBox(width: 22 * u),
-                      EtiquetaOuro('${cla['sigla']}', u: u, alt: 52, tam: 33.5, borda: 26),
+                      EtiquetaOuro('${cla['sigla']}', u: u, alt: 48, tam: 31, borda: 24),
+                      const Spacer(),
+                      SizedBox(width: 22 * u),
+                      Container(width: 22 * u, height: 22 * u, decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF45D95F), boxShadow: [BoxShadow(color: const Color(0x9945D95F), blurRadius: 12 * u, spreadRadius: 2 * u)])),
+                      SizedBox(width: 13 * u),
+                      KeyedSubtree(key: const Key('cla_online'), child: t('$online online', 37, const Color(0xFFD5DFE8))),
                     ]),
                   ),
-                  Positioned(left: 386 * u, top: 194 * u, width: 716 * u, child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                    t('NÍVEL ${cla['nivel']}', 39.5, claOuroLetra, FontWeight.w500),
-                    t(fim == null ? milhar(pontos) : '${milhar(pontos)} / ${milhar(fim)}', 39, claOuroLetra, FontWeight.w500),
-                  ])),
-                  Positioned(left: 385 * u, top: 251 * u, width: 718 * u, height: 38 * u, child: _Barra(u: u, frac: fim == null || fim <= 0 ? 1 : (pontos / fim).clamp(0.0, 1.0))),
                   Positioned(
-                    left: 386 * u,
-                    top: 308 * u,
-                    height: 50 * u,
+                    left: 206 * u,
+                    right: 60 * u,
+                    top: 98 * u,
+                    height: 52 * u,
                     child: Row(children: [
-                      Image.asset('assets/ranking/icone_trofeu.webp', width: 41 * u, height: 41 * u, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
-                      SizedBox(width: 14 * u),
-                      KeyedSubtree(key: const Key('cla_pontos'), child: t('${milhar(pontos)} ponto${pontos == 1 ? '' : 's'}', 36.5, const Color(0xFFF2F5F8))),
-                      SizedBox(width: 38 * u),
-                      Container(width: 24 * u, height: 24 * u, decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF45D95F), boxShadow: [BoxShadow(color: const Color(0x9945D95F), blurRadius: 12 * u, spreadRadius: 2 * u)])),
-                      SizedBox(width: 15 * u),
-                      KeyedSubtree(key: const Key('cla_online'), child: t('$online online', 35.5, const Color(0xFF9DAEBB))),
+                      t('NÍVEL ${cla['nivel']}', 38, claOuroLetra, FontWeight.w500),
+                      SizedBox(width: 24 * u),
+                      Expanded(child: SizedBox(height: 34 * u, child: _Barra(u: u, frac: fim == null || fim <= 0 ? 1 : (pontos / fim).clamp(0.0, 1.0)))),
+                      SizedBox(width: 24 * u),
+                      Image.asset('assets/ranking/icone_trofeu.webp', width: 40 * u, height: 40 * u, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+                      SizedBox(width: 10 * u),
+                      KeyedSubtree(key: const Key('cla_pontos'), child: t(fim == null ? milhar(pontos) : '${milhar(pontos)} / ${milhar(fim)}', 38, claOuroLetra, FontWeight.w500)),
                     ]),
                   ),
                 ],

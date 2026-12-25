@@ -1,4 +1,5 @@
 """Treino Gráfico: trechos ANTIGOS de gráficos reais, sem nome nem data, para o jogador marcar suporte e resistência e escolher o que veio depois.
+O ativo pode ser sorteado (misterioso) ou escolhido por ele; escolhido, o treino não tem fim.
 
 Aqui ficam só as contas (puras, sem rede): achar trechos em que o preço andou entre um teto e um piso, medir os níveis e os toques e dizer o que
 aconteceu nas velas seguintes. A correção das linhas do jogador é feita no app com estes números. Não vale prêmio: é treino."""
@@ -106,14 +107,15 @@ def montar(v: list[dict]) -> dict | None:
             "porque": _porque(lado, len(r[1]), len(s[1]), vol, voltou)}
 
 
-def exercicios(v: list[dict]) -> list[dict]:
-    """Todos os trechos bons de um histórico, sem sobrepor um ao outro."""
+def exercicios(v: list[dict], passo: int | None = None) -> list[dict]:
+    """Todos os trechos bons de um histórico, sem sobrepor um ao outro. Com `passo` (o jogador escolheu o ativo) entram também os trechos que
+    começam `passo` velas depois, cada um com o dia em que começa (`quando`)."""
     out, i, n = [], 0, VISIVEIS + FUTURAS
     while i + n <= len(v):
         e = montar(v[i:i + n])
         if e:
-            out.append(e)
-            i += n
+            out.append({**e, "quando": str(v[i]["t"])[:10]} if passo else e)
+            i += passo or n
         else:
             i += 1
     return out

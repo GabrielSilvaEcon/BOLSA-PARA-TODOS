@@ -46,12 +46,12 @@ class _Api extends Api {
 }
 
 void main() {
-  Future<_Api> abre(WidgetTester t, {Size tam = const Size(360, 780), List vitrine = const []}) async {
+  Future<_Api> abre(WidgetTester t, {Size tam = const Size(360, 780), List vitrine = const [], bool missoes = false}) async {
     t.view.physicalSize = tam;
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final api = _Api(vitrine);
-    await t.pumpWidget(MaterialApp(home: ConquistasBatalhaTela(api: api)));
+    await t.pumpWidget(MaterialApp(home: ConquistasBatalhaTela(api: api, missoes: missoes)));
     await t.pump();
     await t.pump(const Duration(seconds: 1));
     return api;
@@ -67,23 +67,29 @@ void main() {
   }
 
   testWidgets('missões e medalhas: pegar a missão, o prêmio do nível e ver quanto falta', (t) async {
-    final api = await abre(t);
+    final api = await abre(t, missoes: true);
     expect(find.text('Jogue 3 batalhas'), findsOneWidget);
-    expect(find.text('+20 pts'), findsOneWidget);                                // a que ainda falta mostra o que vai render
+    expect(find.text('+20 pts do Passe'), findsOneWidget);
+    expect(find.text('1 de 2'), findsOneWidget);
+    expect(find.text('Imparável'), findsNothing);                                 // as medalhas ficam na outra aba
     expect(find.byKey(const Key('missao_pegar_vencer2')), findsNothing);
     await t.tap(find.byKey(const Key('missao_pegar_jogar3')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 100));
     expect(api.pedidos, contains('/batalha/missoes/resgatar'));
     expect(find.byKey(const Key('missao_ok_jogar3')), findsOneWidget);
+    await t.pump(const Duration(seconds: 5));                                    // o aviso da missão sai da frente
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.byKey(const Key('mc_aba_1')));
+    await t.pump();
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Jogue 3 batalhas'), findsNothing);
     await t.drag(find.byType(ListView), const Offset(0, -300));
     await t.pump();
     expect(find.text('1 de 6'), findsOneWidget);
     expect(find.text('Vença 50 batalhas'), findsOneWidget);                      // o próximo nível
     expect(find.textContaining('12 / 50', findRichText: true), findsOneWidget);
     expect(find.textContaining('2 / 3', findRichText: true), findsOneWidget);
-    await t.pump(const Duration(seconds: 5));                                    // o aviso da missão sai da frente
-    await t.pump(const Duration(seconds: 1));
     await t.tap(find.byKey(const Key('medalha_pegar_vitorias_bronze')));
     await t.pump();
     expect(api.pedidos, contains('/batalha/conquistas/resgatar'));
@@ -140,5 +146,11 @@ void main() {
     expect(find.byType(MedalhaEstrela), findsNWidgets(2));
     expect(find.bySemanticsLabel('Imparável, Ouro'), findsOneWidget);
     expect(t.takeException(), isNull);
+  });
+
+  test('as missões voltam à meia-noite de Brasília', () {
+    expect(faltaParaVirarODia(DateTime.utc(2026, 12, 25, 23, 30)), '3h 30min'); // 20:30 em Brasília
+    expect(faltaParaVirarODia(DateTime.utc(2026, 12, 26, 2, 45)), '15min');
+    expect(faltaParaVirarODia(DateTime.utc(2026, 12, 26, 3)), '24h 0min');
   });
 }

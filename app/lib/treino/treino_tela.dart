@@ -45,7 +45,7 @@ class TreinoTela extends StatelessWidget {
                                   margin: EdgeInsets.fromLTRB(78 * u, 84 * u, 78 * u, 92 * u),
                                   decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0x00B08A4A), Color(0xFFB08A4A), Color(0x00B08A4A)]))),
                               Column(children: [
-                                _etapa(u, 0, asset: 'lupa', titulo: 'Primeira partida', texto: 'Subir ou Cair, comprar,\nvender e encerrar', aoTocar: () => _partida(context, Treino.primeira)),
+                                _etapa(u, 0, asset: 'lupa', titulo: 'Primeira partida', texto: 'Comprar ou vender, stop,\nalvo e zerar', aoTocar: () => _partida(context, Treino.primeira)),
                                 _etapa(u, 1, asset: 'setas', titulo: 'Estratégia e setup', texto: 'Suporte, setup e stop\nnuma partida guiada', aoTocar: () => _partida(context, Treino.estrategia)),
                                 _etapa(u, 2, asset: 'alvo', titulo: 'Treino Gráfico', texto: 'Marque linhas em gráficos\nreais e veja a correção', aoTocar: () => Navigator.of(context).push(rotaTreino(api))),
                               ]),

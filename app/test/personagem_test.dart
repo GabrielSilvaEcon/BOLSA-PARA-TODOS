@@ -156,7 +156,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const ValueKey('opcao_cenario_touro')));
     await t.pumpAndSettle();
-    expect(find.text('Touro dourado: compre na Loja por 250 TickerCoins.'), findsOneWidget);
+    expect(find.text('Compre na Loja por 250 TickerCoins.'), findsOneWidget);
     expect(find.byKey(const Key('cenario_fechar')), findsNothing);
     await t.tap(find.byKey(const Key('editor_salvar')));
     await t.pump(const Duration(milliseconds: 300));

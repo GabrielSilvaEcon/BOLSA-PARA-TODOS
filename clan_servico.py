@@ -533,16 +533,3 @@ def reparar_orfaos(agora: datetime | None = None) -> dict:
                           key=lambda m: (CARGOS.index(m["cargo"]), m["entrada_em"]))[0]["email"]
             _trocar_lider(c["id"], None, novo, "líder ausente após falha: assumiu o membro mais graduado e antigo", agora)
     return feito
-
-
-# ------------------------------------------------------------------ ranking
-DIVISOES = ((2, "Bronze"), (4, "Prata"), (5, "Ouro"), (6, "Platina"), (99, "Diamante"))
-
-
-def ranking_temporada(limite: int = 50) -> dict:
-    """Ranking dos clãs ativos pelos pontos de guerra (progressão permanente: a Guerra ao vivo soma pontos a cada vitória/participação)."""
-    rows = banco._selecionar("clan_clans", {"estado": "ativo"}, ["id", "nome", "sigla", "nivel", "pontos_guerra", "brasao"], ordem="pontos_guerra", desc=True, limite=max(1, min(int(limite), 100)))
-    rows.sort(key=lambda r: (-int(r["pontos_guerra"]), r["id"]))
-    itens = [{"posicao": i, "clan_id": r["id"], "nome": r["nome"], "sigla": r["sigla"], "nivel": r["nivel"], "brasao": r["brasao"], "pontos": int(r["pontos_guerra"]),
-              "divisao": next(n for lim, n in DIVISOES if int(r["nivel"]) <= lim), "guerras": 0, "vitorias": 0, "empates": 0, "derrotas": 0} for i, r in enumerate(rows, 1)]
-    return {"temporada": "geral", "itens": itens}

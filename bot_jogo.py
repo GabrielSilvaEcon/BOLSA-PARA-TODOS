@@ -17,7 +17,7 @@ SETUPS = (("engolfo_alta", "engolfo_baixa", "martelo", "estrela_cadente", "nuvem
           ("ind_mm_cruzamento", "ind_macd", "ind_obv", "ind_tendencia", "ind_ifr", "ind_adx", "ind_ichimoku"),
           ("larry_williams", "turtle_trading"))
 NIVEL_SETUP = {"normal": (1, 2), "dificil": (2, 3), "mestre": (3, 5)}      # nível dos setups do bot (o bônus é o mesmo de uma pessoa: 1% por nível)
-PENSA_S = (3.0, 9.0)                                                       # quanto o bot "pensa" depois da animação, como uma pessoa
+PENSA_S = (4.0, 6.0)                                                       # quanto o bot "pensa": só o tempo de a animação do setup dele aparecer inteira
 ACEITA = 0.8                                                               # das ativações, quantas viram operação
 
 
@@ -38,7 +38,7 @@ def decidir_setup(p: dict, cen: dict, agora: float) -> bool:
     if not b:
         return False
     rnd = random.Random(f"{p['id']}|{ev['sinal']}")
-    if agora < ev["prazo"] - SV.JANELA_S + rnd.uniform(*PENSA_S):
+    if agora < ev["t_ini"] + rnd.uniform(*PENSA_S):
         return False
     q = None
     if rnd.random() < ACEITA:

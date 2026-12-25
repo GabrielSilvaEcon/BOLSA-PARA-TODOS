@@ -57,3 +57,34 @@ def test_rota(cli, monkeypatch):
     API._MERC_CACHE.clear()
     monkeypatch.setattr(CV, "_buscar_binance", lambda *a, **k: [])
     assert cli.get("/treino/grafico").status_code == 424
+
+
+def test_rota_do_ativo_escolhido(cli, monkeypatch):
+    import api.main as API
+    import cripto_vivo as CV
+    import dados as DA
+    trecho = onda([104, 107, 113] + [116] * 11) + onda([105] * 14)
+    linhas = [[86400000 * k, x["o"], x["h"], x["l"], x["c"], x["v"], 0] for k, x in enumerate(trecho * 6)]
+    API._MERC_CACHE.clear()
+    monkeypatch.setattr(CV, "_buscar_binance", lambda *a, **k: linhas)
+    g = cli.get("/treino/grafico?ativo=cripto/bitcoin").json()["graficos"]
+    assert len(g) == 5 and all(len(x["velas"]) == 48 and x["quando"] for x in g)
+    # ações: 10 anos, sem juntar velas, e nada dos últimos 90 dias
+    import time
+    ini, pedidos = int(time.time()) - 700 * 86400, []
+
+    def chart(tk, periodo, intervalo, eventos=""):
+        pedidos.append((tk, periodo, intervalo))
+        v = trecho * 8
+        q = {n: [x[k] for x in v[:700]] for n, k in (("open", "o"), ("high", "h"), ("low", "l"), ("close", "c"), ("volume", "v"))}
+        return {"timestamp": [ini + 86400 * i for i in range(len(v[:700]))], "indicators": {"quote": [q]}}, None
+    monkeypatch.setattr(DA, "_chart_yahoo", chart)
+    g = cli.get("/treino/grafico?ativo=acao/PETR4").json()["graficos"]
+    assert len(g) == 5 and pedidos == [("PETR4", "10y", "1d")]
+    assert max(x["quando"] for x in g) < time.strftime("%Y-%m-%d", time.gmtime(time.time() - 90 * 86400))
+    cli.get("/treino/grafico?ativo=acao/PETR4")
+    assert len(pedidos) == 1                                              # guardado por um dia
+    assert cli.get("/treino/grafico?ativo=acao/NAOEXISTE").status_code == 404 and cli.get("/treino/grafico?ativo=x").status_code == 404
+    monkeypatch.setattr(DA, "_chart_yahoo", lambda *a, **k: (None, "erro"))
+    assert cli.get("/treino/grafico?ativo=acao/VALE3").status_code == 424
+    API._MERC_CACHE.clear()

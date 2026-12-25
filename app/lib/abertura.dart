@@ -32,7 +32,7 @@ class AberturaTela extends StatefulWidget {
 
 const _imagens = [
   'assets/arena/bronze.webp', 'assets/moedas/tc.webp', 'assets/moedas/ts.webp',
-  'assets/inicio/amigos.webp', 'assets/inicio/aprender.webp', 'assets/inicio/carteira.webp', 'assets/inicio/cofre.webp', 'assets/inicio/conquistas.webp', 'assets/inicio/coroa.webp', 'assets/inicio/engrenagem.webp', 'assets/inicio/grafico.webp', 'assets/inicio/loja.webp', 'assets/inicio/mensagens.webp', 'assets/inicio/mesa.webp', 'assets/inicio/nav_inicio.webp', 'assets/inicio/ranking.webp', 'assets/inicio/relatorio.webp', 'assets/inicio/sala.webp', 'assets/inicio/treino.webp', 'assets/inicio/trofeu_ouro.webp',
+  'assets/inicio/amigos.webp', 'assets/inicio/aprender.webp', 'assets/inicio/carteira.webp', 'assets/inicio/cofre.webp', 'assets/inicio/coroa.webp', 'assets/inicio/engrenagem.webp', 'assets/inicio/grafico.webp', 'assets/inicio/loja.webp', 'assets/inicio/mensagens.webp', 'assets/inicio/mesa.webp', 'assets/inicio/nav_inicio.webp', 'assets/inicio/ranking.webp', 'assets/inicio/relatorio.webp', 'assets/inicio/sala.webp', 'assets/inicio/treino.webp', 'assets/inicio/trofeu_ouro.webp',
   'assets/cofre/comum.webp', 'assets/cofre/raro.webp', 'assets/cofre/epico.webp', 'assets/cofre/lendario.webp',
   'assets/liga/escudo_bronze.webp',
   'assets/fundo_app.webp', 'assets/mascote.webp', 'assets/entrar/cena.webp',

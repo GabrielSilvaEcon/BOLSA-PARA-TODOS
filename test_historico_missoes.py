@@ -47,3 +47,39 @@ def test_carteira_historico_e_conquistas(cli):
     assert h.status_code == 200 and {"itens", "resumo"} <= set(h.json())
     c = cli.get("/carteira/conquistas")
     assert c.status_code == 200 and "total" in c.json()
+
+
+def test_batalhas_so_duelos_com_placar_e_setups():
+    d, _ = HJ.anotar_trade({}, "solo", "2026-12-20 10:00", 1, 3)
+    d, _ = HJ.anotar_trade(d, "p1", "2026-12-20 11:00", 2, 8, 1, extras={"ts": 1766230000, "ativo": "PETR4", "res": "vitoria", "trofeus": 30,
+                           "eu": {"placar": 24.1, "setups": [["martelo", 2]]}, "adv": {"placar": -15.6, "setups": [], "nome": "aline_bull"}})
+    d, _ = HJ.anotar_trade(d, "p2", "2026-12-20 12:00", 2, -4, 2)
+    r = HJ.batalhas(d, {})
+    assert [x["id"] for x in r["itens"]] == ["p2", "p1"]                            # a mais nova primeiro, e o treino fica fora
+    assert r["resumo"] == {"vitoria": 1, "empate": 0, "derrota": 1}
+    assert r["itens"][1]["ativo"] == "PETR4" and r["itens"][1]["adv"]["nome"] == "aline_bull" and r["itens"][1]["trofeus"] == 30
+    assert HJ.batalhas(None, None) == {"itens": [], "resumo": {"vitoria": 0, "empate": 0, "derrota": 0}}
+
+
+def test_rota_batalhas_nao_mostra_email(cli, monkeypatch):
+    import json
+
+    import api.main as M
+    d, _ = HJ.anotar_trade({}, "p1", "2026-12-20 11:00", 2, 8, 1, extras={"ts": 1766230000, "ativo": "PETR4", "res": "vitoria", "trofeus": 30,
+                           "eu": {"placar": 24.1, "setups": [["martelo", 2]]}, "adv": {"placar": -15.6, "setups": [["engolfo_alta", 1]], "nome": "aline_bull", "avatar_img": ""}})
+    ler = M.banco.sis_estado_ler
+    monkeypatch.setattr(M.banco, "sis_estado_ler", lambda e, c, *a, **k: json.loads(json.dumps(d)) if c == HJ.CHAVE_TRADE else ler(e, c, *a, **k))
+    r = cli.get("/trade/batalhas")
+    assert r.status_code == 200 and "@" not in r.text
+    it = r.json()["itens"][0]
+    assert it["eu"]["setups"][0]["id"] == "martelo" and it["eu"]["setups"][0]["nivel"] == 2 and it["eu"]["setups"][0]["nome"] == "Martelo"
+    assert cli.get("/trade/batalhas/nao-existe").status_code in (400, 404)
+
+
+def test_pagina_do_convite(cli):
+    for lg, imagem in (("pt-BR", "pt-BR.jpg"), ("en", "en.jpg"), ("es", "es.jpg"), ("pt-PT", "pt-PT.jpg")):
+        r = cli.get(f"/jogar?idioma={lg}")
+        assert r.status_code == 200 and r.headers["content-language"] == lg and imagem in r.text and "og:image" in r.text
+        f = cli.get(f"/jogar/{imagem}")
+        assert f.status_code == 200 and f.headers["content-type"] == "image/jpeg" and len(f.content) > 10_000
+    assert cli.get("/jogar/../main.py").status_code == 404 and cli.get("/jogar/main.py").status_code == 404

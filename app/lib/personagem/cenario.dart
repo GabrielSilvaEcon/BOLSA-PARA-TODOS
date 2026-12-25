@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../api.dart';
+import '../aviso.dart';
 import 'aro_vip.dart';
 import '../perfil_pecas.dart';
 import 'editor_pecas.dart';
@@ -62,6 +64,19 @@ class MiniCenario extends StatelessWidget {
           ),
         );
       });
+}
+
+/// Uma peça ou um cenário que a pessoa ainda não tem: diz como ganhar ou quanto custa.
+void avisarTrancado(BuildContext context, Map it, {double embaixo = 14}) => avisar(context, it['so_liga'] != null ? comoGanhaLiga(it['so_liga']) : 'Compre na Loja por ${it['preco_tc']} TickerCoins.',
+    tom: TomAviso.trancado, titulo: '${it['nome']}', embaixo: embaixo);
+
+/// O avatar salvo por último neste aparelho: as telas trocam na hora, sem mostrar o antigo enquanto o servidor responde.
+final avatarSalvo = ValueNotifier<Map<String, dynamic>?>(null);
+
+/// Salva o avatar no servidor e avisa as telas.
+Future<void> salvarPersonagem(Api api, Map<String, String> cfg) async {
+  final r = await api.post('/perfil/personagem', {'personagem': cfg});
+  avatarSalvo.value = {...(r['personagem'] as Map?)?.cast<String, dynamic>() ?? cfg};
 }
 
 /// A folha do lápis: escolhe o cenário do perfil. A escolha já aparece no palco, atrás da folha, e só vale depois de salvar.

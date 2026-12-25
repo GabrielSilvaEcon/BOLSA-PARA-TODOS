@@ -42,6 +42,9 @@ class MercadoTreino {
   /// O setup avisou e espera a decisão (a partida fica parada).
   bool setupAberto = false;
 
+  /// A linha que o Mentor pediu agora ('stop' ou 'alvo'): a mesa mostra a mãozinha e só deixa puxar essa.
+  String? linhaPedida;
+
   /// Avisos para quem conduz o treino (abriu posição, o setup avisou, saiu no alvo...).
   void Function(String evento)? aoEvento;
 
@@ -119,9 +122,13 @@ class MercadoTreino {
   /// Revela a próxima vela e confere stop e alvo nela.
   void revelarUma() {
     if (fase != 'replay') return;
+    final v = velas[nHistorico + revelados], p = posicao;
+    if (treino == Treino.primeira && p != null && _toca(p, v)) {
+      _acumulado = 0; // na primeira partida quem encerra é a pessoa: o preço para antes de encostar no stop ou no alvo que ela marcou
+      rodando = false;
+      return aoEvento?.call('segurou');
+    }
     revelados++;
-    final v = velas[nHistorico + revelados - 1];
-    final p = posicao;
     if (p != null) {
       final compra = p['direcao'] == 'alta';
       final st = (p['stop'] as num?)?.toDouble(), al = (p['alvo'] as num?)?.toDouble();
@@ -141,6 +148,11 @@ class MercadoTreino {
       aoEvento?.call('setup');
     }
     if (revelados >= nPartida) posicao == null ? _fim() : _fechar(precoAtual, 'fim');
+  }
+
+  static bool _toca(Map p, Map v) {
+    final st = p['stop'] as num?, al = p['alvo'] as num?, h = v['h'] as num, l = v['l'] as num;
+    return p['direcao'] == 'alta' ? (st != null && l <= st) || (al != null && h >= al) : (st != null && h >= st) || (al != null && l <= al);
   }
 
   void _fim() {
@@ -280,6 +292,7 @@ class MercadoTreino {
       'motor': 2,
       'pausada': setupAberto, // fora disso o relógio do treino só para enquanto o Mentor explica; os botões continuam valendo
       'setup': treino == Treino.primeira ? null : _setup(),
+      'linha_pedida': linhaPedida,
       'treino': true, // também faz a mesa não perguntar "Por que entrou?" e já sugerir metade do saldo na ordem
       'simples': treino == Treino.primeira, // na estratégia, só Subir ou Cair
       'mesa': {

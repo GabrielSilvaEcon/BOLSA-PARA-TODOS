@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart' hide Semantics, Text;
 
+import 'aviso.dart';
 import 'idioma/pecas.dart';
 
 import 'api.dart';
@@ -136,7 +137,7 @@ class _CompraTelaState extends State<CompraTela> {
       final r = await widget.api.post('/carteira/ordem', {'ativo': tk, 'qtd': qtd, 'lado': _lado});
       saldoMudou.value++; // patrimônio da Carteira novo na Home e no topo
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(r['msg']?.toString() ?? 'Ordem executada.')));
+      avisar(context, r['msg']?.toString() ?? 'Ordem executada.', tom: TomAviso.bom);
       Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) setState(() => _aviso = e.toString().replaceFirst('Exception: ', ''));

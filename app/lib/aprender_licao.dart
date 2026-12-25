@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart' hide Text;
 
+import 'aviso.dart';
 import 'idioma/pecas.dart';
 import 'package:flutter/services.dart';
 
@@ -123,7 +124,7 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
         _proximo = res;
       });
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      if (mounted) avisar(context, e.toString(), tom: TomAviso.erro);
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }

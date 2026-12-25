@@ -463,10 +463,14 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     setState(() => _poeValor(poder));
   }
 
+  /// No treino, a linha que o Mentor pediu agora: 'stop' ou 'alvo'.
+  String? get _pedida => a?['linha_pedida'] as String?;
+
   /// Qual linha o dedo está criando/movendo. Saindo da entrada: do lado do lucro é alvo, do lado da perda é stop
   /// (comparado ao preço atual, a mesma regra que a mesa confere). Parado em cima da entrada: nenhuma ainda.
   String? _kArrasto(Map<String, dynamic>? m) {
     if (_arrasto != 'entrada') return _arrasto;
+    if (_pedida != null) return _pedida;
     final p = m?['posicao'] as Map?, pr = _arrastoPreco;
     if (p == null || pr == null) return null;
     final ent = (p['preco_entrada'] as num).toDouble();
@@ -772,7 +776,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
               if (s.pointerCount == 1 && pos != null && a?['modo'] == 'replay') {
                 // dedo em cima da linha do stop ou do alvo? (folga de 22 px) -> arrasta a linha em vez do gráfico
                 double? melhor;
-                for (final k in const ['stop', 'alvo']) {
+                for (final k in [if (_pedida == null) ...const ['stop', 'alvo']]) {
                   final v = (pos[k] as num?)?.toDouble();
                   if (v == null) continue;
                   final dist = (pintor.yDe(v, tam) - (_dedo0 ?? s.localFocalPoint).dy).abs();
@@ -784,7 +788,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
                 }
                 // dedo na linha da ENTRADA: puxar para o lado do lucro cria o alvo, para o lado da perda cria o stop
                 final ent = (pos['preco_entrada'] as num?)?.toDouble();
-                if (_arrasto == null && ent != null && (pintor.yDe(ent, tam) - (_dedo0 ?? s.localFocalPoint).dy).abs() <= 22) {
+                if (_arrasto == null && ent != null && (pintor.yDe(ent, tam) - (_dedo0 ?? s.localFocalPoint).dy).abs() <= (_pedida == null ? 22 : 44)) {
                   _arrasto = 'entrada';
                   _arrastoPreco = ent;
                 }
@@ -863,6 +867,20 @@ class _MesaNativaViewState extends State<MesaNativaView> {
                   direita: _Pintor.eixo,
                   nome: (ferramenta ?? kArr) == 'stop' ? 'STOP' : 'ALVO',
                 ),
+              ),
+            ),
+          ),
+        if (_pedida != null && _arrasto == null && posA != null)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: MaozinhaLinha(
+                key: Key('mesa_maozinha_$_pedida'),
+                de: pintor.yDe((posA['preco_entrada'] as num).toDouble(), tam),
+                // o alvo precisa passar do preço de agora; o stop fica do outro lado da entrada
+                ate: _pedida == 'alvo' ? pintor.yDe(_precoAtual(m), tam) + (posA['direcao'] == 'alta' ? -48 : 48) : pintor.yDe((posA['preco_entrada'] as num).toDouble(), tam) + (posA['direcao'] == 'alta' ? 64 : -64),
+                direita: _Pintor.eixo,
+                cor: _pedida == 'stop' ? _verm : _verde,
+                nome: _pedida == 'stop' ? 'STOP' : 'ALVO',
               ),
             ),
           ),
@@ -1814,6 +1832,61 @@ class _Pintor extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _Pintor o) => true;
+}
+
+/// No treino: a mãozinha segura a linha de entrada e a puxa até onde fica o stop ou o alvo, em repetição.
+class MaozinhaLinha extends StatefulWidget {
+  const MaozinhaLinha({super.key, required this.de, required this.ate, required this.direita, required this.cor, required this.nome});
+  final double de, ate, direita;
+  final Color cor;
+  final String nome;
+
+  @override
+  State<MaozinhaLinha> createState() => _MaozinhaLinhaState();
+}
+
+class _MaozinhaLinhaState extends State<MaozinhaLinha> with SingleTickerProviderStateMixin {
+  late final _a = AnimationController(vsync: this, duration: const Duration(milliseconds: 1900))..repeat();
+
+  @override
+  void dispose() {
+    _a.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (_, z) => AnimatedBuilder(
+          animation: _a,
+          builder: (_, __) {
+            final w = widget, anda = Curves.easeInOut.transform(((_a.value - .2) / .5).clamp(0.0, 1.0)), some = 1 - ((_a.value - .88) / .12).clamp(0.0, 1.0);
+            final y = w.de + (w.ate.clamp(16.0, max(16.0, z.maxHeight - 40)) - w.de) * anda, x = (z.maxWidth - w.direita) * .5;
+            return Opacity(
+              opacity: some,
+              child: Stack(clipBehavior: Clip.none, children: [
+                if (anda > 0) Positioned(left: 0, right: w.direita, top: y - 1.5, height: 3, child: ColoredBox(color: w.cor)),
+                if (anda > 0)
+                  Positioned(
+                    left: x - 84,
+                    top: y - 13,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(color: w.cor, borderRadius: BorderRadius.circular(13)),
+                      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4), child: Text(w.nome, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13))),
+                    ),
+                  ),
+                Positioned(
+                  left: x - 18,
+                  top: y - 8,
+                  child: Transform.scale(
+                    scale: _a.value < .2 ? 1.18 - .9 * _a.value : 1,
+                    child: const Icon(Icons.touch_app_rounded, size: 54, color: Colors.white, shadows: [Shadow(color: Color(0xE6000000), blurRadius: 10, offset: Offset(0, 3))]),
+                  ),
+                ),
+              ]),
+            );
+          },
+        ),
+      );
 }
 
 /// Faixas de ajuda ao marcar stop/alvo: o lado onde a linha pode ficar (verde, "STOP aqui") e o outro (vermelho, bloqueado).

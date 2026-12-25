@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
 
+import '../aviso.dart';
 import '../idioma/pecas.dart';
 
 /// Identidade visual dos Clãs: azul neon com detalhes dourados (referências 6450–6455). O mascote (urso) aparece com moderação (só em estados vazios e na vitória).
@@ -251,7 +252,5 @@ class ClaEstado extends StatelessWidget {
 }
 
 void aviso(BuildContext context, String texto, {bool erro = false}) {
-  ScaffoldMessenger.maybeOf(context)
-    ?..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(texto), backgroundColor: erro ? const Color(0xFF5A1F2A) : ClaCores.painel2, behavior: SnackBarBehavior.floating));
+  avisar(context, texto, tom: erro ? TomAviso.erro : TomAviso.bom);
 }

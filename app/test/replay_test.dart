@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/replay.dart';
 import 'package:tickerhunters/som.dart';
 
-Map<String, dynamic> _tela() {
+Map<String, dynamic> tela() {
   final velas = <Map<String, dynamic>>[];
   var p = 30.0;
   for (var i = 0; i < 40; i++) {
@@ -40,7 +40,7 @@ void main() {
   });
 
   test('eventos: os seus e os do adversário em ordem, com o retorno calculado quando o servidor ainda não mandou', () {
-    final ev = eventosDoReplay(_tela());
+    final ev = eventosDoReplay(tela());
     expect(ev.map((e) => e.indice), [12, 15, 22, 30]);
     expect(ev[0].texto, 'Bia vendeu a 30,00');
     expect(ev[2].pct, closeTo(-2.0, 1e-9));                                    // vendeu a 30 e saiu a 30,60: −2%
@@ -60,14 +60,14 @@ void main() {
 
   testWidgets('replay anda, mostra cada entrada e saída na hora, pausa, muda a velocidade e volta pela barra', (t) async {
     final sem = t.ensureSemantics();
-    await abre(t, _tela(), pessoas: const [{'nome': 'Marina', 'avatar_img': null}]);
+    await abre(t, tela(), pessoas: const [{'nome': 'Marina', 'avatar_img': null}]);
     expect(find.text('Marina'), findsOneWidget);                                // o nome do confronto vale mais que o da mesa
     expect(find.text('+0,00%'), findsNWidgets(2));
     expect(marca('eu', 'entrou'), findsNothing);
-    await t.pump(const Duration(seconds: 2));                                   // ~ vela 17: Bia vendeu e você comprou
+    await t.pump(const Duration(seconds: 6));                                   // ~ vela 17: Bia vendeu e você comprou
     expect(marca('eu', 'entrou'), findsOneWidget);
     expect(marca('Bia', 'saiu'), findsNothing);
-    await t.pump(const Duration(seconds: 2));                                   // ~ vela 25: Bia saiu com −2%
+    await t.pump(const Duration(seconds: 6));                                   // ~ vela 25: Bia saiu com −2%
     expect(no('replay_adv_Bia', '-2,00%'), findsOneWidget);
     expect(marca('Bia', 'saiu'), findsOneWidget);
     await t.tap(find.byKey(const Key('replay_play')));                           // pausa
@@ -78,9 +78,9 @@ void main() {
     expect(find.text('2x'), findsOneWidget);
     await t.tap(find.byKey(const Key('replay_play')));
     await t.pump();
-    await t.pump(const Duration(seconds: 2));
+    await t.pump(const Duration(seconds: 7));
     expect(no('replay_eu', '+3,65%'), findsOneWidget);
-    await t.pump(const Duration(seconds: 2));
+    await t.pump(const Duration(seconds: 7));
     await t.pump();
     expect(find.bySemanticsLabel('Ver de novo'), findsOneWidget);                // acabou
     await t.drag(find.byKey(const Key('replay_barra')), const Offset(-400, 0));  // volta para o começo
@@ -92,9 +92,9 @@ void main() {
   });
 
   testWidgets('sala com 4 jogadores, sem adversário, sem gráfico e telas de todo tamanho', (t) async {
-    final quatro = {..._tela(), 'adversarios': [...(_tela()['adversarios'] as List), {'rotulo': 'Jogador 3', 'ops': []}, {'rotulo': 'Jogador 4', 'ops': []}]};
+    final quatro = {...tela(), 'adversarios': [...(tela()['adversarios'] as List), {'rotulo': 'Jogador 3', 'ops': []}, {'rotulo': 'Jogador 4', 'ops': []}]};
     for (final tam in const [Size(390, 844), Size(320, 568), Size(844, 390), Size(900, 1200)]) {
-      for (final tela in [quatro, {..._tela(), 'adversarios': []}, <String, dynamic>{'candles': []}]) {
+      for (final tela in [quatro, {...tela(), 'adversarios': []}, <String, dynamic>{'candles': []}]) {
         await t.pumpWidget(const SizedBox());
         await abre(t, tela, tam: tam);
         await t.pump(const Duration(seconds: 3));

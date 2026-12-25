@@ -20,8 +20,9 @@ def _num(v):
 
 
 def anotar_trade(doc: dict | None, pid: str, em: str, n_jog: int, pontos, pos=None, formato: str = "", lucro=None, retorno=None,
-                 qualidade=None) -> tuple[dict, bool]:
-    """Acrescenta UMA partida terminada do Trade Battle ao histórico pessoal. Repetir o mesmo `pid` não duplica. Devolve (doc, mudou)."""
+                 qualidade=None, extras: dict | None = None) -> tuple[dict, bool]:
+    """Acrescenta UMA partida terminada do Trade Battle ao histórico pessoal. Repetir o mesmo `pid` não duplica. Devolve (doc, mudou).
+    `extras`: o que o Histórico de batalhas mostra (ativo, adversário, placar dos dois, setups e troféus)."""
     d = {"itens": [h for h in ((doc or {}).get("itens") or []) if isinstance(h, dict)][:MAX]}
     pid = str(pid or "")[:40]
     if not pid or any(h.get("id") == pid for h in d["itens"]):
@@ -32,6 +33,7 @@ def anotar_trade(doc: dict | None, pid: str, em: str, n_jog: int, pontos, pos=No
     for k, v in (("lucro", lucro), ("ret", retorno), ("qual", qualidade)):
         if _num(v) is not None:
             h[k] = round(_num(v), 3)
+    h.update({k: v for k, v in (extras or {}).items() if k not in h and v is not None})
     d["itens"] = ([h] + d["itens"])[:MAX]
     return d, True
 
@@ -76,3 +78,11 @@ def montar(trade_pessoal: dict | None, placar: dict | None, ticker_hist: list | 
     pts = [h["pontos"] for h in trade if isinstance(h.get("pontos"), (int, float))]
     rt["melhor"] = max(pts) if pts else None
     return {"trade": trade[:MAX], "ticker": ticker[:MAX], "resumo": {"trade": rt, "ticker": resumo(ticker)}}
+
+
+def batalhas(trade_pessoal: dict | None, placar: dict | None) -> dict:
+    """Resposta de GET /trade/batalhas: os duelos contra um adversário, do mais novo para o mais antigo, e quantos foram ganhos."""
+    itens = [h for h in montar(trade_pessoal, placar, None)["trade"] if h.get("modo") == "online"]
+    out = [{"id": h["id"], "em": h.get("em"), "ts": h.get("ts"), "resultado": h.get("res") or h.get("resultado"), "ativo": h.get("ativo") or "", "trofeus": h.get("trofeus"),
+            "eu": h.get("eu"), "adv": h.get("adv")} for h in itens]
+    return {"itens": out, "resumo": {r: sum(1 for x in out if x["resultado"] == r) for r in ("vitoria", "empate", "derrota")}}

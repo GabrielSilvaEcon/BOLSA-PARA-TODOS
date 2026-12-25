@@ -26,6 +26,7 @@ import seguranca as seg
 
 CHAVE_CFG = "clan_guerra_viva"
 CH_ESTADO = "guerra_viva"
+CH_LUCRO = "gv_lucro"                      # lucro acumulado de cada clã nas guerras (config_sistema)
 BRT = timezone(timedelta(hours=-3))
 CONFIG_PADRAO = {
     "ativa": True,
@@ -292,7 +293,7 @@ def _tabela(gid: str, precos: dict[str, float], cfg: dict) -> list[dict]:
             continue
         rets = [retorno_pct(j["conta"], precos, cfg) for j in js]
         linhas.append({"clan_id": cl, "nome": clas[cl]["nome"], "sigla": clas[cl]["sigla"], "brasao": clas[cl]["brasao"], "jogadores": len(js),
-                       "pontuacao": pontuacao(rets, cfg), "qualificado": len(js) >= int(cfg["min_jogadores"])})
+                       "pontuacao": pontuacao(rets, cfg), "lucro": sum(patrimonio(j["conta"], precos) - int(cfg["banca"]) for j in js), "qualificado": len(js) >= int(cfg["min_jogadores"])})
     linhas.sort(key=lambda x: (not x["qualificado"], -x["pontuacao"], -x["jogadores"], x["clan_id"]))
     for i, x in enumerate(linhas, 1):
         x["posicao"] = i
@@ -344,7 +345,49 @@ def apurar(gid: str | None = None, agora: datetime | None = None) -> dict | None
                     S.creditar_pontos_guerra(x["clan_id"], int(x.get("pontos") or 0))
             r["pontos_ok"] = True
             banco.cfg_gravar("gv:" + gid, r)
+        if not r.get("lucro_ok"):
+            _somar_lucro(r)
+            r["lucro_ok"] = True
+            banco.cfg_gravar("gv:" + gid, r)
     return r
+
+
+def _somar_lucro(r: dict) -> None:
+    """Soma o lucro da guerra (centavos, todos os jogadores que operaram pelo clã) ao acumulado de cada clã, uma vez só por guerra."""
+    d = banco.cfg_ler(CH_LUCRO)
+    feitas = d.get("guerras") or []
+    if r["guerra"] in feitas:
+        return
+    clas = d.get("clas") or {}
+    for x in r["clas"]:
+        c = clas.setdefault(x["clan_id"], {"lucro": 0, "guerras": 0, "vitorias": 0})
+        c["lucro"] += int(x.get("lucro") or 0)
+        c["guerras"] += 1
+        c["vitorias"] += x["clan_id"] == r["vencedor"]
+    banco.cfg_gravar(CH_LUCRO, {"clas": clas, "guerras": [*feitas, r["guerra"]]})
+
+
+def ranking_lucro(email: str, limite: int = 100) -> dict:
+    """Ranking dos clãs pelo lucro somado em todas as guerras terminadas. Só entra quem já lutou; "eu" é o clã da pessoa (None se não tem)."""
+    try:
+        j = janela()
+        if j["estado"] == "encerrada" and not (resultado(j["id"]) or {}).get("lucro_ok"):
+            apurar()                                                          # a guerra que acabou agora já entra
+    except Exception as e:
+        banco.registrar_erro("clan_guerra_viva.ranking_lucro", e)
+    soma = banco.cfg_ler(CH_LUCRO).get("clas") or {}
+    campos = ["id", "nome", "sigla", "brasao", "lema", "nivel", "membros", "pontos_guerra", "publico"]
+    clas = {c["id"]: c for c in banco._selecionar_todos("clan_clans", {"estado": "ativo"}, campos)}
+    meu = (S.meu_cla(email) or {}).get("clan_id")
+    vazio, maximo = {"lucro": 0, "guerras": 0, "vitorias": 0}, int(S.config()["max_membros"])
+
+    def linha(pos, cid):
+        s = soma.get(cid) or vazio
+        return {**clas[cid], "max_membros": maximo, "pos": pos, "valor": round(s["lucro"] / 100, 2), "guerras": s["guerras"], "vitorias": s["vitorias"], "eu": cid == meu}
+    ordem = sorted((c for c in soma if c in clas), key=lambda c: (-soma[c]["lucro"], -soma[c]["vitorias"], c))
+    linhas = [linha(i, c) for i, c in enumerate(ordem, 1)]
+    eu = next((x for x in linhas if x["eu"]), None) or (linha(None, meu) if meu in clas else None)
+    return {"jogo": "clas", "nome": "Clãs", "total": len(linhas), "linhas": linhas[:limite], "eu": eu}
 
 
 def _pagar(r: dict, agora: datetime, cfg: dict) -> None:

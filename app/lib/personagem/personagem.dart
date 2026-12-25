@@ -155,7 +155,7 @@ class PersonagemFigura extends StatelessWidget {
 }
 
 /// Como se ganha o visual de uma liga. Todo mundo começa na Sardinha: a peça dela vem no primeiro prêmio do caminho.
-String comoGanhaLiga(Object? liga) => liga == 'Sardinha' ? 'junte 100 troféus' : 'chegue à Liga $liga';
+String comoGanhaLiga(Object? liga) => liga == 'Sardinha' ? 'Junte 100 troféus e resgate no caminho das ligas.' : 'Chegue à Liga $liga e resgate no caminho das ligas.';
 
 /// Só a peça de cabeça de uma liga, sem o rosto (caminho das ligas).
 class PecaDaLiga extends StatelessWidget {

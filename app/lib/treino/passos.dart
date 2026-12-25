@@ -1,7 +1,7 @@
 /// As duas partidas de treino e o que o Mentor fala em cada momento. Frases curtas: a pessoa joga, o Mentor só aponta.
 library;
 
-/// primeira = escolhe só Subir ou Cair, entra e encerra. estrategia = traça o suporte e entra pelo setup.
+/// primeira = escolhe só Subir ou Cair, entra, põe o stop e o alvo e zera (nada disso dá para pular). estrategia = traça o suporte e entra pelo setup.
 enum Treino { primeira, estrategia }
 
 class Passo {
@@ -17,7 +17,7 @@ class Passo {
   /// Elementos acesos (ids de `Alvo`). Vazio: só a fala do Mentor, com a tela toda à vista.
   final List<String> alvos;
 
-  /// O que conclui o passo ('estrategia', 'abriu', 'saiu', 'setup', 'ferramenta', 'desenhou'). Sem isto e sem [velas]: botão Entendi.
+  /// O que conclui o passo ('estrategia', 'abriu', 'stop', 'alvo', 'saiu', 'setup', 'ferramenta', 'desenhou'). Sem isto e sem [velas]: botão Entendi.
   final String? espera;
 
   /// Deixa o relógio andar este número de velas e segue sozinho.
@@ -44,7 +44,18 @@ const passosPrimeira = <Passo>[
       espera: 'abriu'),
   Passo('a_anda', 'Olha lá!', 'O preço está subindo, do jeito que você apostou.', queda: ('Olha lá!', 'O preço está caindo, do jeito que você apostou.', []), velas: 4),
   Passo('a_lucro', 'Este é o seu lucro', 'Ele muda junto com o preço. Só fica seu de verdade quando você encerra.', alvos: ['esc_saldo']),
-  Passo('a_sai', 'Você decide a hora', 'O preço continua andando. Quando achar que está bom, toque em ZERAR e guarde o lucro.', alvos: ['esc_zerar'], espera: 'saiu', anda: true, claro: true),
+  Passo('a_stop', 'Proteja a sua operação', 'Segure a linha de entrada e arraste para baixo. Esse é o STOP: se o preço chegar ali, a operação fecha sozinha e a perda fica pequena.',
+      queda: ('Proteja a sua operação', 'Segure a linha de entrada e arraste para cima. Esse é o STOP: se o preço chegar ali, a operação fecha sozinha e a perda fica pequena.', ['esc_grafico']),
+      alvos: ['esc_grafico'],
+      espera: 'stop',
+      dica: 'Ponha o dedo bem em cima da linha, onde a mãozinha aparece.'),
+  Passo('a_alvo', 'Agora marque o ALVO', 'Segure a linha de entrada de novo e arraste para cima, até passar do preço. Se ele chegar no ALVO, o lucro entra sozinho.',
+      queda: ('Agora marque o ALVO', 'Segure a linha de entrada de novo e arraste para baixo, até passar do preço. Se ele chegar no ALVO, o lucro entra sozinho.', ['esc_grafico']),
+      alvos: ['esc_grafico'],
+      espera: 'alvo',
+      dica: 'Ponha o dedo bem em cima da linha, onde a mãozinha aparece.'),
+  Passo('a_corre', 'Tudo pronto!', 'O STOP protege e o ALVO espera o lucro. Veja o preço andar.', velas: 3),
+  Passo('a_sai', 'Você decide a hora', 'Não precisa esperar o ALVO. Toque em ZERAR para encerrar agora e guardar o lucro.', alvos: ['esc_zerar'], espera: 'saiu', claro: true),
 ];
 
 const passosEstrategia = <Passo>[

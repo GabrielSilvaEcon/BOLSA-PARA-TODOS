@@ -22,9 +22,9 @@ List<Map> serie(int n) {
   ];
 }
 
-/// Zigue-zague entre 100 e 110 e depois sobe.
-Map exercicio() {
-  final c = [for (var i = 0; i < 34; i++) const [101.0, 103.0, 105.0, 107.0, 109.0, 107.0, 105.0, 103.0][i % 8], for (var i = 0; i < 14; i++) 108.0 + i];
+/// Zigue-zague entre 100 e 110 e depois sobe. [sobe] muda um pouco a primeira vela, para cada trecho ser um.
+Map exercicio({double sobe = 0}) {
+  final c = [for (var i = 0; i < 34; i++) const [101.0, 103.0, 105.0, 107.0, 109.0, 107.0, 105.0, 103.0][i % 8] + (i == 0 ? sobe : 0), for (var i = 0; i < 14; i++) 108.0 + i];
   return {
     'velas': [for (var i = 0; i < 48; i++) {'o': i == 0 ? 101.0 : c[i - 1], 'c': c[i], 'h': max(i == 0 ? 101.0 : c[i - 1], c[i]) + 1, 'l': min(i == 0 ? 101.0 : c[i - 1], c[i]) - 1, 'v': 10}],
     'corte': 34, 'tol': 1.0, 'resistencia': {'nivel': 110.0, 'toques': [4, 12, 20, 28]}, 'suporte': {'nivel': 100.0, 'toques': [8, 16, 24]},
@@ -36,6 +36,8 @@ class _Api extends Api {
   _Api(this.pedidos) : super(tokenAtual: () => null);
   final List<String> pedidos;
   final List<Object?> enviados = [];
+  int lote = 0;
+  bool cair = false;
   @override
   Future<Map<String, dynamic>> post(String c, [Map<String, dynamic>? corpo]) async {
     pedidos.add(c);
@@ -47,7 +49,13 @@ class _Api extends Api {
   Future<Map<String, dynamic>> get(String c) async {
     pedidos.add(c);
     if (c == '/carteira') return {'patrimonio': 84847.0};
-    if (c == '/treino/grafico') return {'graficos': [exercicio(), exercicio()]};
+    if (c.startsWith('/treino/grafico')) {
+      if (cair) throw ApiErro('sem gráficos');
+      return {'graficos': [for (var i = 0; i < 2; i++) {...exercicio(sobe: (lote++).toDouble() / 100), if (c.contains('ativo=')) 'quando': '2021-03-15'}]};
+    }
+    if (c.startsWith('/mercado/busca')) {
+      return {'itens': [if (c.contains(RegExp('petr', caseSensitive: false))) {'ticker': 'PETR4', 'nome': 'Petrobras', 'tipo': 'acao'}, if (c.contains('BTC')) {'ticker': 'BTC', 'nome': 'Bitcoin', 'tipo': 'cripto', 'id': 'bitcoin'}]};
+    }
     if (c.contains('historico')) return {'serie': serie(60)};
     return {'nome': 'Petrobras', 'setor': 'Petróleo e Gás', 'preco': 40.63, 'var_dia': -2.26, 'serie': serie(250), 'fonte': 'Yahoo Finance', 'lido_em': '2026-12-22T14:01'};
   }
@@ -135,11 +143,14 @@ void main() {
     expect(find.textContaining('Yahoo Finance · 22/12/26 às 14:01 · Pode haver atraso'), findsOneWidget);
   });
 
-  testWidgets('Treino: só confere com tudo marcado, corrige e fecha com o resumo', (t) async {
-    await abrir(t, TreinoGraficoTela(api: _Api([])));
-    expect(find.text('Gráfico 1 de 2'), findsOneWidget);
+  testWidgets('Treino: só confere com tudo marcado, corrige e sempre vem outro gráfico', (t) async {
+    final api = _Api([]);
+    await abrir(t, TreinoGraficoTela(api: api));
+    expect(find.text('Gráfico 1'), findsOneWidget);
+    expect(find.text('Ativo misterioso'), findsOneWidget);
     expect(t.widget<GraficoAnalise>(find.byType(GraficoAnalise)).velas.length, 34); // o futuro não vai para o gráfico
     Future<void> toque(String k) async {
+      if (find.byKey(Key(k)).evaluate().isEmpty) await t.scrollUntilVisible(find.byKey(Key(k)), 200, scrollable: find.byType(Scrollable).first);
       await t.ensureVisible(find.byKey(Key(k)));
       await t.tap(find.byKey(Key(k)));
       await t.pump(const Duration(milliseconds: 300));
@@ -166,16 +177,63 @@ void main() {
     expect(find.text('Volume: subiu no rompimento'), findsOneWidget);
     expect(t.widget<GraficoAnalise>(find.byType(GraficoAnalise)).velas.length, 48);
     await toque('treino_proximo');
-    expect(find.text('Gráfico 2 de 2'), findsOneWidget);
+    expect(find.text('Gráfico 2'), findsOneWidget);
     expect(quadro(t).linhas, isEmpty);
     await marcar(TipoLinha.resistencia, 105);
     await marcar(TipoLinha.suporte, 100);
     await toque('treino_lado');
     await toque('treino_conferir');
     expect(find.text('O que veio: Rompe para cima'), findsOneWidget);
-    await toque('treino_proximo');
+    await t.scrollUntilVisible(find.byKey(const Key('treino_andamento')), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('3 de 4'), findsOneWidget);
     expect(find.text('1 de 2'), findsOneWidget);
+    api.cair = true;
+    await toque('treino_proximo');
+    expect(find.text('Gráfico 2'), findsOneWidget, reason: 'sem internet fica onde está');
+    expect(find.text('Não consegui o próximo gráfico agora. Tente de novo.'), findsOneWidget);
+    await t.pump(const Duration(seconds: 6));
+    await t.pump(const Duration(seconds: 1));
+    api.cair = false;
+    await toque('treino_proximo');
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('Gráfico 3'), findsOneWidget);
+    expect(quadro(t).linhas, isEmpty);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Treino: a pessoa escolhe o ativo real pelo atalho ou pela busca, e volta ao misterioso', (t) async {
+    final p = <String>[];
+    await abrir(t, TreinoGraficoTela(api: _Api(p)));
+    Future<void> toque(String k) async {
+      await t.ensureVisible(find.byKey(Key(k)));
+      await t.tap(find.byKey(Key(k)));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 600));
+      await t.pump(const Duration(milliseconds: 300));
+    }
+
+    String ativo() => t.widget<Text>(find.byKey(const Key('treino_ativo'))).data!;
+    await toque('treino_trocar');
+    await toque('treino_ativo_BTC');
+    expect(ativo(), 'BTC');
+    expect(p.last, '/treino/grafico?ativo=cripto%2Fbitcoin');
+    await toque('treino_trocar');
+    await t.enterText(find.byKey(const Key('treino_busca')), 'petr');
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump();
+    await toque('treino_achado_PETR4');
+    expect(ativo(), 'PETR4');
+    expect(p.last, '/treino/grafico?ativo=acao%2FPETR4');
+    await toque('treino_trocar');
+    await t.enterText(find.byKey(const Key('treino_busca')), 'zzz');
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pump();
+    expect(find.text('Não achei esse ativo no jogo.'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('treino_busca')), '');
+    await t.pump(const Duration(milliseconds: 400));
+    await toque('treino_misterioso');
+    expect(ativo(), 'Ativo misterioso');
+    expect(p.last, '/treino/grafico');
     expect(t.takeException(), isNull);
   });
 

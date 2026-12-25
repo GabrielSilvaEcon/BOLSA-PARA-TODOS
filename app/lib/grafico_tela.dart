@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart' hide Semantics, Text;
 
+import 'aviso.dart';
 import 'idioma/pecas.dart';
 import 'confirmacao.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -128,17 +129,15 @@ class _GraficoTelaState extends State<GraficoTela> {
       final sp = await SharedPreferences.getInstance();
       if (sp.getBool('aviso_linha_explicado') ?? false) return;
       await sp.setBool('aviso_linha_explicado', true);
-      if (mounted) _dizer('🔔 Quando o preço chegar na sua linha, o aviso aparece no sino do app.');
+      if (mounted) _dizer('Quando o preço chegar na sua linha, o aviso aparece no sino do app.');
     } catch (_) {} // sem internet ou servidor antigo: as linhas continuam no aparelho e vão no próximo desenho
   }
 
-  void _dizer(String t) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(t)));
+  void _dizer(String t) => avisar(context, t);
 
   Future<void> _trocarAviso() async {
     setState(() => _avisar = !_avisar);
-    _dizer(_avisar ? '🔔 Aviso ligado para ${widget.codigo}: suporte e resistência.' : 'Aviso desligado para ${widget.codigo}.');
+    _dizer(_avisar ? 'Aviso ligado para ${widget.codigo}: suporte e resistência.' : 'Aviso desligado para ${widget.codigo}.');
     _mandarLinhas();
     try {
       await (await SharedPreferences.getInstance()).setBool('aviso_${widget.codigo}', _avisar);

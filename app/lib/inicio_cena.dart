@@ -44,7 +44,7 @@ class CenaInicio extends StatelessWidget {
   final int mensagens;
   final Animation<double> pulso;
 
-  /// perfil, carteira, loja, amigos, mensagens, config, relatorio, passe, treino, conquistas, missao, liga, mesa ou cofres.
+  /// perfil, carteira, loja, amigos, mensagens, config, relatorio, passe, treino, missao, liga, mesa ou cofres.
   final void Function(String) aoTocar;
 
   Map get _comp => (home['competicao'] as Map?) ?? const {};
@@ -85,11 +85,10 @@ class CenaInicio extends StatelessWidget {
                   ),
                 ),
                 if (fx) sala(300, 560, 525, 470, IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: Bolhas(pulso, quantas: 16))))),
-                sala(200, 256, 725, 74, Center(child: FittedBox(fit: BoxFit.scaleDown, child: _nomeLiga(e)))),
                 sala(100, 880, 925, 330, _toque('liga', 'Progresso da liga', _progresso(e), key: const Key('home_liga_botao'))),
-                sala(238, 372, 649, 580, Alvo(id: 'home_liga', child: _arena(context, e))),
-                // dos lados da arena
-                for (final (id, nome, cx, y) in const [('treino', 'Treino', 112.0, 470.0), ('conquistas', 'Conquistas', 112.0, 656.0), ('amigos', 'Amigos', 1013.0, 470.0), ('relatorio', 'Relatório', 1013.0, 656.0)])
+                sala(190, 300, 840, 660, Alvo(id: 'home_liga', child: _arena(context, e))),
+                // à esquerda da arena
+                for (final (id, nome, cx, y) in const [('treino', 'Treino', 112.0, 400.0), ('amigos', 'Amigos', 112.0, 586.0), ('relatorio', 'Relatório', 112.0, 772.0)])
                   Positioned(left: x(cx - 104), top: ini + (y - 230) * e - 62 * v, width: 208 * v, height: 168 * v, child: _lado(v, id, nome)),
                 // topo
                 em(0, topo + 40 * v, 1125, alturaTopo, TopoJogador(v: v, eu: eu, cla: (home['cla'] as Map?)?['nome'], saldo: saldo, mensagens: mensagens, aoTocar: aoTocar)),
@@ -124,9 +123,6 @@ class CenaInicio extends StatelessWidget {
   }
 
   // ---- a liga
-  Widget _nomeLiga(double v) => Text('LIGA ${'${_div['nome'] ?? ''}'.toUpperCase()}',
-      key: const Key('home_liga_nome'), style: barlow(57 * v, cor: const Color(0xFFD6B36D)).copyWith(letterSpacing: .5 * v, shadows: [Shadow(color: const Color(0xCC060E1A), blurRadius: 10 * v, offset: Offset(0, 3 * v))]));
-
   Widget _arena(BuildContext context, double v) {
     Widget img(String id) => Image.asset('assets/arena/$id.webp', key: id == 'bronze' ? null : const Key('home_palco'), fit: BoxFit.contain, alignment: Alignment.bottomCenter, filterQuality: FilterQuality.medium, errorBuilder: id == 'bronze' ? null : (_, __, ___) => Image.asset('assets/arena/bronze.webp', fit: BoxFit.contain, alignment: Alignment.bottomCenter));
     final arte = img('${_div['id'] ?? 'bronze'}');

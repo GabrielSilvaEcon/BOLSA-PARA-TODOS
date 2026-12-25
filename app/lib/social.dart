@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Semantics, Text;
 
+import 'aviso.dart';
 import 'idioma/pecas.dart';
 
 import 'api.dart';
@@ -31,7 +32,7 @@ Future<void> desafiarAmigo(BuildContext context, Api api, Map amigo, {Object? eu
   if (r != null && r['estado'] == 'aceito' && r['id'] != null) {
     await nav.push(MaterialPageRoute(builder: (_) => PartidaTela(api: api, salaId: '${r['id']}')));
   } else if (r != null && r['msg'] != null) {
-    msg?.showSnackBar(SnackBar(content: Text('${r['msg']}')));
+    avisarEm(msg, '${r['msg']}');
   }
 }
 

@@ -19,15 +19,15 @@ import 'mesa/golpe_especial.dart' show verGolpe;
 import 'loja_extrato.dart';
 import 'navegacao.dart' show saldoMudou;
 import 'passe_tela.dart' show PasseTela;
-import 'pecas_ouro.dart' show barlow;
+import 'pecas_ouro.dart' show FecharOuro, PainelOuro, barlow;
 import 'perfil_figuras.dart' show milhar;
 import 'resultado_paineis.dart' show BotaoResultado, CorResultado;
 import 'sem_conexao.dart';
 import 'som.dart';
 import 'visual_batalha.dart';
 
-/// A Loja: o item escolhido no palco, a estante com os outros, a faixa do Passe e o balcão de TickerCoins.
-/// Dados do servidor (`GET /loja`); quem cobra e entrega é sempre o servidor. Medidas em pontos da tela aprovada (1189 de largura).
+/// A Loja: uma lista de seções (Passe, combos, TickerCoins e os itens por tipo), cada uma com poucos cartões. Tocar num item abre o palco com ele
+/// grande, o preço e os outros do mesmo tipo. Dados do servidor (`GET /loja`); quem cobra e entrega é sempre o servidor. Medidas em pontos (1189 de largura).
 class LojaTela extends StatefulWidget {
   const LojaTela({super.key, required this.api});
   final Api api;
@@ -36,19 +36,24 @@ class LojaTela extends StatefulWidget {
   State<LojaTela> createState() => _LojaTelaState();
 }
 
-const List<(String, String, String?)> _categorias = [('combo', 'Combos', 'i_combos'), ('fundo_batalha', 'Fundos', 'i_fundos'), ('golpe', 'Setups', null), ('comemoracao', 'Vitória', null), ('velas', 'Gráficos', 'i_graficos'), ('avatar', 'Avatar', 'i_avatar'), ('cenario', 'Cenários', 'i_cenarios')];
+/// As seções dos itens, na ordem da tela.
+const List<(String, String)> _secoes = [('golpe', 'SETUPS ANIMADOS'), ('comemoracao', 'COMEMORAÇÕES'), ('fundo_batalha', 'FUNDOS DE BATALHA'), ('velas', 'CORES DO GRÁFICO'), ('avatar', 'AVATAR'), ('cenario', 'CENÁRIOS DO PERFIL')];
 
 /// A ordem das peças do avatar na estante.
 const _pecasAvatar = ['chapeu', 'oculos', 'cabelo', 'barba', 'detalhe', 'brinco', 'piercing', 'cor_cabelo'];
 
 class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin {
-  static const _fim = 2418.0; // onde a arte acaba: dali para baixo é o menu do jogo
   Map<String, dynamic>? _d;
   bool _caiu = false, _ocupado = false, _naFrente = true, _velha = false;
   String? _motivo;
   String _cat = 'combo';
-  int _sel = 0, _sentido = 1, _chama = 0;
-  final _estante = ScrollController();
+  int _sel = 0, _sentido = 1, _chama = 0, _combo = 0;
+  final _estante = ScrollController(), _lista = ScrollController();
+
+  /// O palco aberto por cima da lista: refaz junto com ela, e os avisos aparecem nele.
+  final _mudou = ValueNotifier(0);
+  BuildContext? _palco;
+  BuildContext get _ctx => _palco?.mounted == true ? _palco! : context;
 
   /// A posição de cada item na estante, guardada na primeira leitura: comprar não muda nada de lugar.
   final _pos = <String, int>{};
@@ -59,6 +64,12 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
     super.initState();
     saldoMudou.addListener(_outroSaldo);
     _carregar();
+  }
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _mudou.value++;
   }
 
   @override
@@ -81,6 +92,8 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
     saldoMudou.removeListener(_outroSaldo);
     _vivo.dispose();
     _estante.dispose();
+    _lista.dispose();
+    _mudou.dispose();
     super.dispose();
   }
 
@@ -94,12 +107,11 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
       setState(() {
         _d = r;
         _caiu = false;
-        for (final c in _categorias) {
-          for (final it in _novos(r, c.$1)) {
+        for (final c in ['combo', for (final s in _secoes) s.$1]) {
+          for (final it in _novos(r, c)) {
             _pos.putIfAbsent('${it['id']}', () => _pos.length);
           }
         }
-        if (_itens(_cat).isEmpty) _cat = _categorias.map((c) => c.$1).firstWhere((c) => _itens(c).isNotEmpty, orElse: () => 'fundo_batalha');
         final i = _itens(_cat).indexWhere((it) => it['id'] == marcado);
         _sel = i >= 0 ? i : _sel.clamp(0, max(0, _itens(_cat).length - 1));
       });
@@ -113,8 +125,8 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
 
   static List<Map<String, dynamic>> _novos(Map d, String cat) {
     final l = [for (final it in ((d[cat == 'combo' ? 'combos' : 'itens'] as List?) ?? const []).whereType<Map>()) if (_catDe(it) == cat) it.cast<String, dynamic>()];
-    if (cat != 'avatar') return l;
-    int grupo(Map it) => (_tem(it) ? 100 : 0) + _pecasAvatar.indexOf('${(it['previa'] as Map?)?['campo']}') % 50;
+    // o que a pessoa ainda não tem vem primeiro; no avatar, por tipo de peça
+    int grupo(Map it) => (_tem(it) ? 100 : 0) + (cat == 'avatar' ? _pecasAvatar.indexOf('${(it['previa'] as Map?)?['campo']}') % 50 : 0);
     final ordem = l.indexed.toList()..sort((a, b) => grupo(a.$2) != grupo(b.$2) ? grupo(a.$2) - grupo(b.$2) : a.$1 - b.$1);
     return [for (final (_, it) in ordem) it];
   }
@@ -138,11 +150,11 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
       await chamada();
       deu = true;
       Som.tocar('moeda');
-      if (mounted) aviso(context, pronto);
+      if (mounted) aviso(_ctx, pronto);
       saldoMudou.value++;
     } catch (e) {
       Som.tocar('erro');
-      if (mounted) aviso(context, '$e', erro: true);
+      if (mounted) aviso(_ctx, '$e', erro: true);
     }
     await _carregar(); // também depois de um erro: o servidor pode ter cobrado e a resposta se perdido
     if (mounted) setState(() => _ocupado = false);
@@ -151,17 +163,19 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
 
   Future<void> _verAnimacao(Map it) {
     Som.tocar('toque');
-    if (it['kind'] == 'comemoracao') return verComemoracao(context, tipo: '${(it['previa'] as Map?)?['comemoracao']}', nome: '${it['nome']}', personagem: _d?['personagem'] as Map?);
-    return verGolpe(context, golpe: '${(it['previa'] as Map?)?['golpe']}', nome: '${it['nome']}', personagem: _d?['personagem'] as Map?);
+    if (it['kind'] == 'comemoracao') return verComemoracao(_ctx, tipo: '${(it['previa'] as Map?)?['comemoracao']}', nome: '${it['nome']}', personagem: _d?['personagem'] as Map?);
+    return verGolpe(_ctx, golpe: '${(it['previa'] as Map?)?['golpe']}', nome: '${it['nome']}', personagem: _d?['personagem'] as Map?);
   }
 
   Future<void> _usar(Map it, {bool tirar = false}) => _acao(() => widget.api.post('/loja/equipar', {'pid': tirar ? null : it['id'], 'tipo': it['kind']}), tirar ? 'Item guardado.' : 'Pronto! Já está em uso.');
 
   Future<void> _comprar(Map<String, dynamic> it) async {
-    if (_ocupado || !await confirmarCompra(context, it, _saldo, personagem: _d?['personagem'] as Map?) || !mounted) return;
+    if (_ocupado || !await confirmarCompra(_ctx, it, _saldo, personagem: _d?['personagem'] as Map?) || !mounted) return;
     final combo = it['kind'] == 'combo', req = _pedido();
     final deu = await _acao(() => widget.api.post(combo ? '/loja/combo' : '/loja/comprar', {'pid': it['id'], 'req': req}), 'Compra feita: ${it['nome']}!');
     if (!deu || !combo || !mounted) return;
+    if (_palco?.mounted == true) Navigator.of(_palco!).pop(); // o combo comprado sai da vitrine
+    _palco = null;
     if (!await perguntar(context, titulo: 'USAR AGORA?', texto: 'Quer usar tudo do combo ${it['nome']} agora? Se preferir, está tudo guardado na sua Coleção.', sim: 'USAR TUDO', nao: 'DEPOIS', sinal: SinalConfirma.recado)) return;
     await _acao(() async {
       for (final i in itensDoCombo(it)) {
@@ -172,7 +186,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
 
   /// Tudo o que vem num combo, com o que a pessoa já tem marcado.
   Future<void> _verCombo(Map it) => mostrarRecado(
-        context,
+        _ctx,
         titulo: nomeDoItem(it),
         corpo: (e) => Column(mainAxisSize: MainAxisSize.min, children: [
           for (final i in itensDoCombo(it))
@@ -196,7 +210,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
   void _falta(int preco) {
     Som.tocar('erro');
     setState(() => _chama++);
-    aviso(context, 'Faltam ${milhar(preco - _saldo)} TC para este item.', erro: true);
+    aviso(_ctx, 'Faltam ${milhar(preco - _saldo)} TC para este item.', erro: true);
   }
 
   Future<void> _abrir(Widget tela) async {
@@ -219,15 +233,31 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
         .clamp(0.0, _estante.position.maxScrollExtent), duration: const Duration(milliseconds: 280), curve: Curves.easeOutCubic);
   }
 
-  void _trocarCategoria(String c) {
-    if (c == _cat) return;
+  /// Abre o palco com o item; os outros do mesmo tipo ficam na estante de baixo.
+  Future<void> _abrirItem(String cat, int i) async {
     Som.tocar('toque');
     setState(() {
-      _cat = c;
-      _sel = 0;
+      _cat = cat;
+      _sel = i;
       _sentido = 1;
     });
-    if (_estante.hasClients) _estante.jumpTo(0);
+    await Navigator.of(context, rootNavigator: true).push(PageRouteBuilder<void>(
+      opaque: false,
+      barrierDismissible: true,
+      barrierColor: const Color(0xCC060B16),
+      transitionDuration: const Duration(milliseconds: 260),
+      transitionsBuilder: (_, a, __, f) => SlideTransition(position: Tween(begin: const Offset(0, 1), end: Offset.zero).chain(CurveTween(curve: Curves.easeOutCubic)).animate(a), child: f),
+      pageBuilder: (_, __, ___) => ScaffoldMessenger(
+        child: Builder(builder: (rota) => Scaffold(
+          backgroundColor: Colors.transparent,
+          body: Builder(builder: (c) {
+            _palco = c;
+            return ListenableBuilder(listenable: _mudou, builder: (_, __) => _popup(c));
+          }),
+        )),
+      ),
+    ));
+    _palco = null;
   }
 
   // ---------------------------------------------------------------- tela
@@ -238,42 +268,230 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
       color: const Color(0xFF0B1424),
       child: MediaQuery.withNoTextScaling(
         child: LayoutBuilder(builder: (context, bc) {
-          final w = bc.maxWidth, h = bc.maxHeight, pad = MediaQuery.paddingOf(context).top;
-          // cabe inteira quando a sobra dos lados é pequena; em telas largas e baixas, rola
-          final u = min(w / 1189, max(min(h / _fim, (h - pad) / (_fim - 100)), w / 1189 * .62));
-          final topo = max(pad - 100 * u, h - _fim * u).clamp(0.0, double.infinity), alto = _fim * u + topo, x0 = (w - 1189 * u) / 2;
-          final f = max(w / 1189, u + topo / 960); // o salão cobre tudo e o pedestal não sai do lugar
-          Widget larga(double y, double alt, Widget a) => Positioned(left: 0, top: topo + y * u, width: w, height: alt * u, child: a);
-          return RefreshIndicator(
-            onRefresh: _carregar,
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
-              child: SizedBox(
-                height: alto,
-                child: ClipRect(
-                  child: Stack(clipBehavior: Clip.none, children: [
-                    Positioned(left: (w - 1189 * f) / 2, top: topo + 960 * (u - f), width: 1189 * f, height: 1488 * f, child: _arte('salao')),
-                    larga(1434, 408, _arte('estante')),
-                    larga(1842, 576, _arte('balcao')),
-                    Positioned(left: x0, top: topo, width: 1189 * u, height: _fim * u, child: Stack(clipBehavior: Clip.none, children: _pecas(u))),
-                  ]),
+          final u = min(bc.maxWidth, 620.0) / 1189;
+          return Column(children: [
+            _topo(u),
+            Expanded(
+              child: Stack(children: [
+                const Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _Losangos()))),
+                Positioned.fill(
+                  child: _d == null
+                      ? Center(child: SizedBox.square(dimension: 90 * u, child: const CircularProgressIndicator(color: Color(0xFFF3CB69))))
+                      : RefreshIndicator(
+                          onRefresh: _carregar,
+                          child: ListView(
+                            key: const Key('loja_lista'),
+                            controller: _lista,
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: EdgeInsets.fromLTRB((bc.maxWidth - _largura * u) / 2, 34 * u, (bc.maxWidth - _largura * u) / 2, 60 * u),
+                            children: [
+                              SizedBox(height: 124 * u, child: Center(child: SizedBox(width: 1065 * u, height: 120 * u, child: _faixaPasse(u)))),
+                              SizedBox(height: _vao * u),
+                              if (_itens('combo').isNotEmpty) ..._combos(u),
+                              ..._moedas(u),
+                              for (final (cat, nome) in _secoes)
+                                if (_itens(cat).isNotEmpty) ..._secao(u, cat, nome),
+                            ],
+                          ),
+                        ),
                 ),
-              ),
+              ]),
             ),
-          );
+          ]);
         }),
       ),
     );
   }
 
+  static const _largura = 1097.0, _vao = 58.0;
   Widget _arte(String a) => Image.asset('assets/loja/$a.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium);
   Widget _moeda(double t) => Image.asset('assets/moedas/tc.webp', width: t, height: t, filterQuality: FilterQuality.medium);
 
-  List<Widget> _pecas(double u) {
-    Widget em(double x, double y, double w, double h, Widget f) => Positioned(left: x * u, top: y * u, width: w * u, height: h * u, child: f);
-    final itens = _itens(_cat), it = _escolhido, abas = [for (final c in _categorias) if (c.$1 != 'combo' || _itens('combo').isNotEmpty) c];
+  Widget _topo(double u) => Container(
+        width: double.infinity,
+        padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF12263F), Color(0xFF1C3D5C)]),
+          border: Border(bottom: BorderSide(color: const Color(0xFFDDAF5E), width: 5 * u)),
+        ),
+        child: Center(
+          child: SizedBox(
+            width: _largura * u,
+            height: 156 * u,
+            child: Row(children: [
+              SizedBox(width: 270 * u, height: 120 * u, child: Semantics(header: true, label: 'Loja', child: Align(alignment: Alignment.centerLeft, child: LetraRelevo('LOJA', tam: 108, u: u)))),
+              const Spacer(),
+              Pressionavel(
+                key: const Key('loja_meus_itens'),
+                aoTocar: () => _abrir(ColecaoTela(api: widget.api)),
+                child: Semantics(
+                  button: true,
+                  child: Container(
+                    height: 82 * u,
+                    padding: EdgeInsets.symmetric(horizontal: 26 * u),
+                    decoration: BoxDecoration(color: const Color(0xFF101D36), borderRadius: BorderRadius.circular(41 * u), border: Border.all(color: const Color(0xFF45678F), width: 4 * u)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.inventory_2_rounded, size: 46 * u, color: const Color(0xFFEBC67A)), SizedBox(width: 12 * u), Text('Coleção', style: barlow(42 * u, forte: true))]),
+                  ),
+                ),
+              ),
+              SizedBox(width: 26 * u),
+              SizedBox(width: 322 * u, height: 100 * u, child: _capsula(u)),
+            ]),
+          ),
+        ),
+      );
+
+  List<Widget> _titulo(double u, String t) => [
+        SizedBox(height: 110 * u, child: CustomPaint(painter: const _Fita(), child: Center(child: Padding(padding: EdgeInsets.symmetric(horizontal: 110 * u), child: Semantics(header: true, child: FittedBox(fit: BoxFit.scaleDown, child: Text(t, style: barlow(62 * u, forte: true)))))))),
+        SizedBox(height: 26 * u),
+      ];
+
+  /// Os combos, um por vez: arraste para ver o próximo.
+  List<Widget> _combos(double u) {
+    final l = _itens('combo');
+    return [
+      ..._titulo(u, 'COMBOS'),
+      SizedBox(
+        height: 930 * u,
+        child: PageView.builder(
+          key: const Key('loja_combos'),
+          itemCount: l.length,
+          onPageChanged: (i) => setState(() => _combo = i),
+          itemBuilder: (_, i) => _cartaoCombo(u, l[i], i),
+        ),
+      ),
+      SizedBox(
+        height: 60 * u,
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          if (l.length > 1)
+            for (var i = 0; i < l.length; i++)
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                margin: EdgeInsets.symmetric(horizontal: 8 * u),
+                width: (i == _combo ? 46 : 18) * u,
+                height: 18 * u,
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(9 * u), color: i == _combo ? const Color(0xFFF3CB69) : const Color(0xFF3E5C82)),
+              ),
+        ]),
+      ),
+      SizedBox(height: _vao * u),
+    ];
+  }
+
+  Widget _cartaoCombo(double u, Map<String, dynamic> it, int i) {
+    final de = ((it['de'] as num?) ?? 0).toInt(), preco = ((it['preco'] as num?) ?? 0).toInt(), falta = _saldo < preco;
+    return GestureDetector(
+      key: Key('loja_item_${it['id']}'),
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _abrirItem('combo', i),
+      child: Semantics(
+        button: true,
+        child: Container(
+          margin: EdgeInsets.symmetric(horizontal: 4 * u),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(40 * u), color: const Color(0xFF0E1930), border: Border.all(color: const Color(0xFFF0C566), width: 7 * u)),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(33 * u),
+            child: Column(children: [
+              Expanded(
+                child: Stack(children: [
+                  const Positioned.fill(child: CustomPaint(painter: _Raios(Color(0xFF7B3FD0), Color(0xFF3A1B78)))),
+                  Positioned(left: 0, right: 0, top: 88 * u, bottom: 34 * u, child: IgnorePointer(child: ItemPalco(item: it, personagem: _d?['personagem'] as Map?, animado: true))),
+                  if (de > preco)
+                    Positioned(
+                      right: 0,
+                      top: 0,
+                      child: Container(
+                        padding: EdgeInsets.symmetric(horizontal: 30 * u, vertical: 8 * u),
+                        decoration: BoxDecoration(color: const Color(0xFFD8343F), borderRadius: BorderRadius.only(bottomLeft: Radius.circular(30 * u))),
+                        child: Text('-${((1 - preco / de) * 100).round()}%', style: barlow(62 * u, forte: true).copyWith(height: 1.1)),
+                      ),
+                    ),
+                ]),
+              ),
+              Container(
+                height: 150 * u,
+                color: const Color(0xFF0E1930),
+                padding: EdgeInsets.symmetric(horizontal: 34 * u),
+                child: Row(children: [
+                  Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(nomeDoItem(it), style: barlow(64 * u, forte: true)))),
+                  SizedBox(width: 24 * u),
+                  if (de > preco) Text(milhar(de), style: barlow(46 * u, forte: true, cor: const Color(0xFF9FB0C6)).copyWith(decoration: TextDecoration.lineThrough, decorationColor: const Color(0xFFFF6B6B), decorationThickness: 2.4)),
+                  SizedBox(width: 20 * u),
+                  _moeda(64 * u),
+                  SizedBox(width: 12 * u),
+                  Text(milhar(preco), style: barlow(72 * u, forte: true, cor: falta ? const Color(0xFFFFB3A6) : const Color(0xFFFFDF9A))),
+                ]),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Uma seção de itens: três cartões e o botão que abre todos.
+  List<Widget> _secao(double u, String cat, String nome) {
+    final l = _itens(cat);
+    return [
+      ..._titulo(u, nome),
+      SizedBox(
+        height: 400 * u,
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          for (final (i, it) in l.take(3).indexed) ...[
+            if (i > 0) SizedBox(width: 25 * u),
+            SizedBox(width: 349 * u, child: _cartao(u, it, false, () => _abrirItem(cat, i))),
+          ],
+        ]),
+      ),
+      if (l.length > 3) ...[
+        SizedBox(height: 24 * u),
+        Center(
+          child: Pressionavel(
+            key: Key('loja_todos_$cat'),
+            aoTocar: () => _abrirItem(cat, 0),
+            child: Semantics(
+              button: true,
+              child: Container(
+                height: 92 * u,
+                padding: EdgeInsets.symmetric(horizontal: 48 * u),
+                decoration: BoxDecoration(color: const Color(0xFF16304F), borderRadius: BorderRadius.circular(46 * u), border: Border.all(color: const Color(0xFFDDAF5E), width: 4 * u)),
+                child: Center(widthFactor: 1, child: Text('VER TODOS (${l.length})', style: barlow(44 * u, forte: true, cor: const Color(0xFFFFDF9A)))),
+              ),
+            ),
+          ),
+        ),
+      ],
+      SizedBox(height: _vao * u),
+    ];
+  }
+
+  // ---------------------------------------------------------------- palco (o item aberto)
+  Widget _popup(BuildContext c) => LayoutBuilder(builder: (_, z) {
+        const alto = 1692.0;
+        final u = min(min(z.maxWidth, 620.0) / 1189, (z.maxHeight - MediaQuery.paddingOf(c).top) / alto);
+        return Stack(children: [
+          Positioned.fill(child: GestureDetector(key: const Key('loja_fora'), behavior: HitTestBehavior.opaque, onTap: () => Navigator.of(c).pop())),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: SizedBox(
+              width: 1189 * u,
+              height: alto * u,
+              child: ClipRRect(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(56 * u)),
+                child: MediaQuery.withNoTextScaling(child: Stack(clipBehavior: Clip.none, children: _pecas(c, u))),
+              ),
+            ),
+          ),
+        ]);
+      });
+
+  List<Widget> _pecas(BuildContext c, double u) {
+    Widget em(double x, double y, double w, double h, Widget f) => Positioned(left: x * u, top: (y - 150) * u, width: w * u, height: h * u, child: f);
+    final itens = _itens(_cat), it = _escolhido;
     final vulcao = (it?['previa'] as Map?)?['img'] == 'fbat_vulcao', luz = vulcao ? const Color(0xFFFF9A3C) : const Color(0xFFFFD98A);
     return [
+      em(0, 0, 1189, 1488, _arte('salao')),
+      em(0, 1434, 1189, 408, _arte('estante')),
       // o palco
       em(110, 150, 975, 697, IgnorePointer(child: AnimatedBuilder(animation: _vivo, builder: (_, __) => CustomPaint(painter: FachoPalco(u * .82, _vivo.value * 60, luz, atras: true, facho: false))))),
       em(
@@ -302,14 +520,9 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
         ),
       ),
       em(110, 280, 975, 697, IgnorePointer(child: AnimatedBuilder(animation: _vivo, builder: (_, __) => CustomPaint(painter: FachoPalco(u * .82, _vivo.value * 60, luz, atras: false))))),
-      // título e saldo
-      em(60, 88, 300, 136, Semantics(header: true, label: 'Loja', child: Align(alignment: Alignment.centerLeft, child: LetraRelevo('LOJA', tam: 128, u: u)))),
-      em(808, 106, 322, 100, _capsula(u)),
-      // categorias, à esquerda; coleção e extrato, à direita
-      for (final (i, c) in abas.indexed) em(28, 222 + 120.0 * i + (7 - abas.length) * 30, 180, 120, FittedBox(child: SizedBox(width: 200 * u, height: 161 * u, child: _aba(u, c.$2, c.$3, letra: 45, _cat == c.$1, () => _trocarCategoria(c.$1), icone: switch (c.$1) { 'golpe' => Icons.bolt_rounded, 'comemoracao' => Icons.emoji_events_rounded, _ => null }, chave: 'loja_aba_${c.$1}')))),
-      em(981, 300, 180, 152, _aba(u, 'Coleção', null, false, () => _abrir(ColecaoTela(api: widget.api)), icone: Icons.inventory_2_rounded, chave: 'loja_meus_itens')),
-      em(981, 452, 180, 152, _aba(u, 'Extrato', null, false, _d == null ? null : () => abrirExtratoTC(context, _d!), icone: Icons.receipt_long_rounded, chave: 'loja_extrato')),
-      if (it != null && animacaoDoItem(it) != null) em(981, 604, 180, 152, Respira(ate: 1.06, child: _aba(u, animacaoDoItem(it)!['kind'] == 'golpe' ? 'Ver setup' : 'Ver festa', null, true, () => _verAnimacao(animacaoDoItem(it)!), icone: Icons.play_arrow_rounded, chave: 'loja_ver_animacao'))),
+      em(46, 176, 322, 100, _capsula(u, mais: false)),
+      Positioned(right: 36 * u, top: 24 * u, child: FecharOuro(key: const Key('loja_fechar'), u: u, tam: 110, aoTocar: () => Navigator.of(c).pop())),
+      if (it != null && animacaoDoItem(it) != null) em(981, 604, 180, 152, Respira(ate: 1.06, child: _verPlay(u, animacaoDoItem(it)!))),
       // setas, placa e botão
       if (itens.length > 1) ...[
         em(20, 1062, 122, 136, _seta(u, 'loja_antes', false, () => _escolher(_sel - 1, u: u))),
@@ -324,34 +537,32 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
         if (it['kind'] == 'combo') em(858, 1306, 190, 72, _semDesconto(u, it)),
       ],
       ..._prateleira(u, em, itens),
-      em(63, 1875, 1065, 120, _faixaPasse(u)),
-      ..._balcao(u, em),
     ];
   }
 
-  Widget _capsula(double u) => Stack(clipBehavior: Clip.none, children: [
+  Widget _capsula(double u, {bool mais = true}) => Stack(clipBehavior: Clip.none, children: [
         Positioned(
           left: 40 * u,
           right: 0,
           top: 9 * u,
           height: 82 * u,
           child: GestureDetector(
-            key: const Key('loja_saldo'),
-            onTap: _d == null ? null : () => abrirExtratoTC(context, _d!),
+            key: Key(mais ? 'loja_saldo' : 'loja_saldo_palco'),
+            onTap: _d == null || !mais ? null : () => abrirExtratoTC(context, _d!),
             child: Container(
-              padding: EdgeInsets.only(left: 66 * u, right: 82 * u),
+              padding: EdgeInsets.only(left: 66 * u, right: (mais ? 82 : 34) * u),
               decoration: BoxDecoration(color: const Color(0xFF101D36), borderRadius: BorderRadius.circular(41 * u), border: Border.all(color: const Color(0xFFDDAF5E), width: 5 * u), boxShadow: [BoxShadow(color: const Color(0x80000000), offset: Offset(0, 5 * u), blurRadius: 10 * u)]),
-              child: FittedBox(fit: BoxFit.scaleDown, child: Text(_d == null ? '...' : milhar(_saldo), key: const Key('loja_saldo_valor'), style: barlow(54 * u, forte: true))),
+              child: FittedBox(fit: BoxFit.scaleDown, child: Text(_d == null ? '...' : milhar(_saldo), key: Key(mais ? 'loja_saldo_valor' : 'loja_saldo_palco_valor'), style: barlow(54 * u, forte: true))),
             ),
           ),
         ),
         Positioned(left: -4 * u, top: 0, width: 100 * u, height: 100 * u, child: IgnorePointer(child: _moeda(100 * u))),
-        Positioned(
+        if (mais) Positioned(
           right: 10 * u,
           top: 18 * u,
           child: Pressionavel(
             key: const Key('loja_mais'),
-            aoTocar: () => setState(() => _chama++),
+            aoTocar: _irParaMoedas,
             child: Container(
               width: 64 * u,
               height: 64 * u,
@@ -362,32 +573,29 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
         ),
       ]);
 
-  Widget _aba(double u, String nome, String? arte, bool ligada, VoidCallback? aoTocar, {IconData? icone, double letra = 35, required String chave}) {
-    final cor = ligada ? const Color(0xFF7A4F16) : const Color(0xFFEBC67A), r = (ligada ? 114 : 106) * u;
-    return Semantics(
-      button: true,
-      selected: ligada,
-      child: Pressionavel(
-        key: Key(chave),
-        aoTocar: aoTocar,
-        child: Stack(alignment: Alignment.topCenter, children: [
-          Positioned(
-            top: (ligada ? 0 : 4) * u,
-            width: r,
-            height: r,
-            child: DecoratedBox(
-              decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: ligada ? const Color(0xB3FFCE6A) : const Color(0x80000000), blurRadius: (ligada ? 26 : 10) * u, offset: Offset(0, ligada ? 0 : 5 * u))]),
-              child: Stack(alignment: Alignment.center, fit: StackFit.expand, children: [
-                _arte(ligada ? 'aba_on' : 'aba'),
-                Center(child: icone != null ? Icon(icone, size: 58 * u, color: cor) : Image.asset('assets/loja/$arte.webp', width: 72 * u, height: 72 * u, color: cor, filterQuality: FilterQuality.medium)),
-              ]),
-            ),
-          ),
-          Positioned(top: 111 * u, left: 0, right: 0, height: (letra + 5) * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text(nome, style: barlow(letra * u, forte: true).copyWith(shadows: [Shadow(color: Colors.black, blurRadius: 6 * u), Shadow(color: Colors.black, offset: Offset(0, 2 * u), blurRadius: 3 * u)])))),
-        ]),
-      ),
-    );
+  /// O "+" do saldo: desce até as TickerCoins.
+  void _irParaMoedas() {
+    setState(() => _chama++);
+    final u = min(MediaQuery.sizeOf(context).width, 620.0) / 1189;
+    if (_lista.hasClients) _lista.animateTo(min(_lista.position.maxScrollExtent, (124 + _vao + (_itens('combo').isEmpty ? 0 : 1126 + _vao)) * u), duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic);
   }
+
+  Widget _verPlay(double u, Map anim) => Pressionavel(
+        key: const Key('loja_ver_animacao'),
+        aoTocar: () => _verAnimacao(anim),
+        child: Semantics(
+          button: true,
+          child: Column(children: [
+            Container(
+              width: 104 * u,
+              height: 104 * u,
+              decoration: BoxDecoration(shape: BoxShape.circle, gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF7D98F), Color(0xFFD39C44)]), boxShadow: [BoxShadow(color: const Color(0xB3FFCE6A), blurRadius: 24 * u)]),
+              child: Icon(Icons.play_arrow_rounded, size: 78 * u, color: const Color(0xFF7A4F16)),
+            ),
+            SizedBox(height: 44 * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text(anim['kind'] == 'golpe' ? 'Ver setup' : 'Ver festa', style: barlow(38 * u, forte: true).copyWith(shadows: [Shadow(color: Colors.black, blurRadius: 6 * u)])))),
+          ]),
+        ),
+      );
 
   Widget _seta(double u, String chave, bool direita, VoidCallback aoTocar) => Pressionavel(
         key: Key(chave),
@@ -493,21 +701,20 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
             padding: EdgeInsets.symmetric(horizontal: 3 * u),
             itemExtent: _passo * u,
             itemCount: itens.length,
-            itemBuilder: (_, i) => Padding(padding: EdgeInsets.fromLTRB(16 * u, 13 * u, 16 * u, 9 * u), child: _cartao(u, itens[i], i)),
+            itemBuilder: (_, i) => Padding(padding: EdgeInsets.fromLTRB(16 * u, 13 * u, 16 * u, 9 * u), child: _cartao(u, itens[i], i == _sel, () => _escolher(i, u: u), key: 'palco')),
           ),
         ),
         em(54, 1478, 1081, 240, const IgnorePointer(child: CustomPaint(painter: _Lampadas()))),
       ];
 
-  Widget _cartao(double u, Map<String, dynamic> it, int i) {
-    final sel = i == _sel;
+  Widget _cartao(double u, Map<String, dynamic> it, bool sel, VoidCallback aoTocar, {String key = 'loja'}) {
     final marca = it['em_uso'] == true || _tem(it);
     return Semantics(
       button: true,
       selected: sel,
       child: GestureDetector(
-        key: Key('loja_item_${it['id']}'),
-        onTap: () => _escolher(i, u: u),
+        key: Key('${key}_item_${it['id']}'),
+        onTap: aoTocar,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           decoration: BoxDecoration(
@@ -582,10 +789,12 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
     );
   }
 
-  List<Widget> _balcao(double u, Widget Function(double, double, double, double, Widget) em) {
+  /// O vídeo grátis e os pacotes.
+  List<Widget> _moedas(double u) {
     final pacotes = ((_d?['pacotes'] as List?) ?? const []).whereType<Map>().toList();
-    const artes = [('moedas', 366.0, 2050.0, 184.0, 134.0), ('saco', 640.0, 2028.0, 184.0, 170.0), ('cofre', 896.0, 2030.0, 220.0, 170.0)];
-    const botoes = [345.0, 619.0, 893.0];
+    const artes = [('moedas', 320.0, 40.0, 184.0, 134.0), ('saco', 594.0, 18.0, 184.0, 170.0), ('cofre', 850.0, 20.0, 220.0, 170.0)];
+    const botoes = [299.0, 573.0, 847.0];
+    Widget em(double x, double y, double w, double h, Widget f) => Positioned(left: x * u, top: (y + 14) * u, width: w * u, height: h * u, child: f);
     Widget pula(Widget f) => TweenAnimationBuilder<double>(
           key: ValueKey('chama$_chama'),
           tween: Tween(begin: _chama == 0 ? 1 : 0, end: 1),
@@ -594,9 +803,15 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
           child: f,
         );
     return [
+      ..._titulo(u, 'TICKERCOINS'),
+      PainelOuro(
+        u: u,
+        alt: 430 * u,
+        cores: const [Color(0xFF4A2A86), Color(0xFF241549)],
+        child: Stack(children: [
       em(
-        52,
-        2024,
+        6,
+        14,
         264,
         400,
         TvAnuncio(
@@ -606,7 +821,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
           dados: _d?['anuncio'],
           aoGanhar: (n) {
             Som.tocar('moeda');
-            aviso(context, 'Você ganhou $n TC!');
+            aviso(_ctx, 'Você ganhou $n TC!');
             saldoMudou.value++;
           },
         ),
@@ -614,19 +829,30 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
       // os pacotes em dinheiro ainda não estão à venda: só a vitrine, sem compra
       for (final (i, p) in pacotes.take(3).indexed) ...[
         em(artes[i].$2, artes[i].$3, artes[i].$4, artes[i].$5, pula(Image.asset('assets/loja/${artes[i].$1}.webp', alignment: Alignment.bottomCenter, filterQuality: FilterQuality.medium))),
-        em(botoes[i], 2196, 226, 60, LetraRelevo(milhar((p['tc'] as num?) ?? 0), tam: 50, u: u, cores: letraBalcao, contorno: const Color(0xFF1C2433), grossura: .2)),
+        em(botoes[i], 186, 226, 60, LetraRelevo(milhar((p['tc'] as num?) ?? 0), tam: 50, u: u, cores: letraBalcao, contorno: const Color(0xFF1C2433), grossura: .2)),
         em(
           botoes[i],
-          2267,
+          257,
           226,
           82,
           ColorFiltered(
             colorFilter: const ColorFilter.matrix([.30, .45, .1, 0, 8, .24, .52, .1, 0, 14, .22, .45, .22, 0, 28, 0, 0, 0, 1, 0]),
-            child: BotaoArte(key: Key('loja_pacote_$i'), arte: 'botao_p', aoTocar: () => aviso(context, 'Os pacotes de TC chegam em breve.'), child: Text('R\$ ${p['reais']}', style: barlow(48 * u, forte: true))),
+            child: BotaoArte(key: Key('loja_pacote_$i'), arte: 'botao_p', aoTocar: () => aviso(_ctx, 'Os pacotes de TC chegam em breve.'), child: Text('R\$ ${p['reais']}', style: barlow(48 * u, forte: true))),
           ),
         ),
-        em(botoes[i], 2350, 226, 48, FittedBox(fit: BoxFit.scaleDown, child: Text('em breve', style: barlow(34 * u, cor: const Color(0xFFC9BDB2))))),
+        em(botoes[i], 340, 226, 48, FittedBox(fit: BoxFit.scaleDown, child: Text('em breve', style: barlow(34 * u, cor: const Color(0xFFC9BDB2))))),
       ],
+        ]),
+      ),
+      SizedBox(height: 16 * u),
+      Center(
+        child: Pressionavel(
+          key: const Key('loja_extrato'),
+          aoTocar: _d == null ? null : () => abrirExtratoTC(context, _d!),
+          child: Semantics(button: true, child: Padding(padding: EdgeInsets.symmetric(horizontal: 40 * u, vertical: 14 * u), child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.receipt_long_rounded, size: 46 * u, color: const Color(0xFFEBC67A)), SizedBox(width: 12 * u), Text('Ver extrato', style: barlow(44 * u, forte: true, cor: const Color(0xFFEBC67A)))]))),
+        ),
+      ),
+      SizedBox(height: _vao * u),
     ];
   }
 }
@@ -677,4 +903,75 @@ class _Reflexo extends CustomPainter {
 
   @override
   bool shouldRepaint(_Reflexo o) => o.t != t;
+}
+
+/// A fita do título de cada seção, com as pontas recortadas.
+class _Fita extends CustomPainter {
+  const _Fita();
+
+  @override
+  void paint(Canvas c, Size z) {
+    final h = z.height, d = h * .34, m = h * .05;
+    final p = Path()
+      ..moveTo(m * 2, m)
+      ..lineTo(z.width - m * 2, m)
+      ..lineTo(z.width - m * 2 - d, h / 2)
+      ..lineTo(z.width - m * 2, h - m)
+      ..lineTo(m * 2, h - m)
+      ..lineTo(m * 2 + d, h / 2)
+      ..close();
+    c.drawPath(p.shift(Offset(0, h * .07)), Paint()..color = const Color(0x80050B16)..maskFilter = MaskFilter.blur(BlurStyle.normal, h * .08));
+    c.drawPath(p, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2E6CB8), Color(0xFF1B4684)]).createShader(Offset.zero & z));
+    c.drawPath(p, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = h * .055
+      ..strokeJoin = StrokeJoin.round
+      ..color = const Color(0xFFF0C566));
+  }
+
+  @override
+  bool shouldRepaint(_Fita o) => false;
+}
+
+/// O fundo da lista: azul da noite com losangos bem discretos.
+class _Losangos extends CustomPainter {
+  const _Losangos();
+
+  @override
+  void paint(Canvas c, Size z) {
+    c.drawRect(Offset.zero & z, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF17355A), Color(0xFF0D1C34)]).createShader(Offset.zero & z));
+    c.clipRect(Offset.zero & z);
+    const l = 62.0, a = 84.0;
+    final cheio = Paint()..color = const Color(0x0DFFFFFF);
+    for (var j = 0; j * a / 2 < z.height + a; j += 2) {
+      for (var x = 0.0; x < z.width + l; x += l) {
+        final y = j * a / 2;
+        c.drawPath(Path()..moveTo(x, y - a / 2)..lineTo(x + l / 2, y)..lineTo(x, y + a / 2)..lineTo(x - l / 2, y)..close(), cheio);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Losangos o) => false;
+}
+
+/// Os raios de luz atrás do combo.
+class _Raios extends CustomPainter {
+  const _Raios(this.claro, this.escuro);
+  final Color claro, escuro;
+
+  @override
+  void paint(Canvas c, Size z) {
+    final m = Offset(z.width / 2, z.height * .42), r = z.longestSide;
+    c.drawRect(Offset.zero & z, Paint()..shader = RadialGradient(center: const Alignment(0, -.16), radius: .8, colors: [claro, escuro]).createShader(Offset.zero & z));
+    c.clipRect(Offset.zero & z);
+    final p = Paint()..color = const Color(0x12FFFFFF);
+    for (var i = 0; i < 14; i++) {
+      final a = i * 2 * pi / 14, b = a + pi / 14;
+      c.drawPath(Path()..moveTo(m.dx, m.dy)..lineTo(m.dx + cos(a) * r, m.dy + sin(a) * r)..lineTo(m.dx + cos(b) * r, m.dy + sin(b) * r)..close(), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Raios o) => false;
 }

@@ -594,10 +594,9 @@ void main() {
       });
       await montar(t, ClaInicio(api: api), tela: const Size(390, 900));
       await t.pump(const Duration(milliseconds: 200));
-      expect(find.descendant(of: find.byKey(const Key('cla_pontos')), matching: find.text('130 pontos')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('cla_pontos')), matching: find.text('130 / 300')), findsOneWidget);
       expect(find.descendant(of: find.byKey(const Key('cla_online')), matching: find.text('2 online')), findsOneWidget);
       expect(find.text('NÍVEL 2'), findsOneWidget);
-      expect(find.text('130 / 300'), findsOneWidget);
       await t.pump(const Duration(seconds: 1));
     });
 
@@ -606,7 +605,7 @@ void main() {
       await montar(t, MediaQuery(data: const MediaQueryData(textScaler: TextScaler.linear(1.3)), child: ClaInicio(api: api)), tela: const Size(320, 568));
       await t.pump(const Duration(milliseconds: 100));
       expect(t.takeException(), isNull);
-      expect(find.byWidgetPredicate((w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/cla/casa_salao.webp'), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == 'assets/cla/guerra_salao.webp'), findsOneWidget);
     });
 
   });
@@ -755,7 +754,7 @@ void main() {
     testWidgets('o bate-papo ocupa a maior parte da tela; com o teclado aberto o topo encolhe e o campo continua à vista', (t) async {
       await montar(t, ClaInicio(api: servidor()), tela: const Size(390, 844));
       await t.pump(const Duration(milliseconds: 200));
-      expect(t.getSize(find.byType(ClaChat)).height, greaterThan(844 * .6));
+      expect(t.getSize(find.byType(ClaChat)).height, greaterThan(844 * .66));
       t.view.viewInsets = const FakeViewPadding(bottom: 330);
       addTearDown(t.view.resetViewInsets);
       await t.pump(const Duration(milliseconds: 200));
@@ -873,7 +872,7 @@ void main() {
       await montar(t, ClaInicio(api: servidor()), tela: const Size(390, 900));
       await t.pump(const Duration(milliseconds: 200));
       expect(t.takeException(), isNull);
-      for (final a in ['casa_salao', 'aba_papo', 'aba_guerra', 'aba_membros', 'brasao_lobo']) {
+      for (final a in ['guerra_salao', 'aba_papo', 'aba_guerra', 'aba_membros', 'brasao_lobo']) {
         expect(arte(a), isTrue, reason: a);
       }
     });

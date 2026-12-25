@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart' hide Text;
 
+import 'aviso.dart';
 import 'idioma/pecas.dart';
 import 'package:flutter/services.dart';
 
@@ -98,22 +99,20 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
       saldoMudou.value++; // o número do sino sobe
       if (modoJogo.value > 0) return; // entrou numa partida enquanto conferia: fica só no sino
       final g = novos.first['grafico'];
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        duration: const Duration(seconds: 6),
-        content: Text(novos.length == 1 ? '🔔 ${novos.first['titulo']}' : '🔔 O preço chegou em ${novos.length} linhas suas'),
-        action: SnackBarAction(
-          label: 'VER',
-          onPressed: () {
-            if (!mounted) return;
-            if (novos.length > 1 || g is! Map) {
-              _abrirAlertas();
-              return;
-            }
-            _irPara(6);
-            _chaves[6].currentState?.push(rotaGrafico(widget.api, caminho: '${g['caminho']}', codigo: '${g['codigo']}', moeda: '${g['moeda']}'));
-          },
-        ),
-      ));
+      avisar(
+        context,
+        novos.length == 1 ? '${novos.first['titulo']}' : 'O preço chegou em ${novos.length} linhas suas',
+        duracao: const Duration(seconds: 6),
+        acao: ('VER', () {
+          if (!mounted) return;
+          if (novos.length > 1 || g is! Map) {
+            _abrirAlertas();
+            return;
+          }
+          _irPara(6);
+          _chaves[6].currentState?.push(rotaGrafico(widget.api, caminho: '${g['caminho']}', codigo: '${g['codigo']}', moeda: '${g['moeda']}'));
+        }),
+      );
     } catch (_) {} // sem internet ou servidor antigo: confere na próxima
   }
 

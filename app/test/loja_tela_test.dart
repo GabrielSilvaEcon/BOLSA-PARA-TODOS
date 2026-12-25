@@ -85,15 +85,28 @@ void main() {
     await t.pump(const Duration(milliseconds: 700));
   }
 
+  /// Rola a loja até a peça e toca nela.
+  Future<void> abreItem(WidgetTester t, String k) async {
+    if (find.byKey(Key(k)).evaluate().isEmpty) await t.scrollUntilVisible(find.byKey(Key(k)), 200, scrollable: find.descendant(of: find.byKey(const Key('loja_lista')), matching: find.byType(Scrollable)).first);
+    await t.ensureVisible(find.byKey(Key(k)));
+    await t.pump(const Duration(milliseconds: 300));
+    await toca(t, k);
+  }
+
   String tipoNoPalco(WidgetTester t) => '${t.widget<ItemPalco>(find.descendant(of: find.byKey(const Key('loja_palco')), matching: find.byType(ItemPalco))).item['id']}';
   Future<void> fim(WidgetTester t) async {
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 5));
   }
 
-  testWidgets('começa nos combos e troca de categoria e de item', (t) async {
+  testWidgets('a loja é uma lista de seções; tocar abre a peça no palco, e as setas passam pelas outras', (t) async {
     await abre(t, ApiFalsa({'GET /loja': (_) => _loja()}));
     expect(find.text('1.250'), findsOneWidget);
+    expect(find.text('COMBOS'), findsOneWidget);
+    expect(find.text('-30%'), findsOneWidget);
+    expect(find.text('840'), findsOneWidget);
+    expect(find.byKey(const Key('loja_palco')), findsNothing);
+    await toca(t, 'loja_combos');
     expect(tipoNoPalco(t), 'combo_touro');
     expect(find.text('COMBO · 3 ITENS'), findsOneWidget);
     expect(find.text('leve tudo com 30% de desconto'), findsOneWidget);
@@ -103,8 +116,9 @@ void main() {
     await t.tap(find.text('ENTENDI').first);
     await t.pump();
     await t.pump(const Duration(milliseconds: 700));
-    expect(find.text('840'), findsOneWidget);
-    await toca(t, 'loja_aba_fundo_batalha');
+    await toca(t, 'loja_fechar');
+    expect(find.byKey(const Key('loja_palco')), findsNothing);
+    await abreItem(t, 'loja_item_fbat_cidade');
     expect(tipoNoPalco(t), 'fbat_cidade');
     expect(find.text('TIRAR'), findsOneWidget);
     await toca(t, 'loja_depois');
@@ -112,12 +126,27 @@ void main() {
     expect(find.text('COMPRAR'), findsOneWidget);
     await toca(t, 'loja_antes');
     expect(tipoNoPalco(t), 'fbat_cidade');
-    await toca(t, 'loja_item_fbat_vulcao');
+    await toca(t, 'palco_item_fbat_vulcao');
     expect(tipoNoPalco(t), 'fbat_vulcao');
-    await toca(t, 'loja_aba_avatar');
-    expect(tipoNoPalco(t), 'av_chapeu_cartola'); // chapéus primeiro, cor de cabelo por último
-    await toca(t, 'loja_aba_cenario');
+    await toca(t, 'loja_fechar');
+    await abreItem(t, 'loja_item_av_chapeu_cartola');
+    expect(tipoNoPalco(t), 'av_chapeu_cartola');
+    await toca(t, 'loja_fechar');
+    await abreItem(t, 'loja_item_av_cenario_touro');
     expect(tipoNoPalco(t), 'av_cenario_touro');
+    await fim(t);
+  });
+
+  testWidgets('cada seção mostra 3 peças; VER TODOS abre a estante com o resto', (t) async {
+    final d = _loja();
+    d['itens'] = [...d['itens'] as List, for (var i = 0; i < 3; i++) _item('velas_x$i', 'Cor $i', 'velas', 300 + i, _neon)];
+    await abre(t, ApiFalsa({'GET /loja': (_) => d}));
+    await t.scrollUntilVisible(find.byKey(const Key('loja_todos_velas')), 200, scrollable: find.descendant(of: find.byKey(const Key('loja_lista')), matching: find.byType(Scrollable)).first);
+    expect(find.text('VER TODOS (4)'), findsOneWidget);
+    expect(find.byKey(const Key('loja_item_velas_x2')), findsNothing);
+    expect(find.byKey(const Key('loja_todos_fundo_batalha')), findsNothing); // só 2: já estão todos à vista
+    await abreItem(t, 'loja_todos_velas');
+    expect(find.byKey(const Key('palco_item_velas_x2')), findsOneWidget);
     await fim(t);
   });
 
@@ -133,8 +162,7 @@ void main() {
       'POST /loja/equipar': (_) => {'ok': true},
     });
     await abre(t, api);
-    await toca(t, 'loja_aba_fundo_batalha');
-    await toca(t, 'loja_item_fbat_vulcao');
+    await abreItem(t, 'loja_item_fbat_vulcao');
     await toca(t, 'loja_botao');
     expect(find.byType(ComprarTela), findsOneWidget);
     await toca(t, 'comprar_nao');
@@ -143,7 +171,7 @@ void main() {
     await toca(t, 'comprar_sim');
     expect(comprou, isTrue);
     expect(api.chamadas.where((c) => c == 'POST /loja/comprar').length, 1);
-    expect(find.text('910'), findsOneWidget);
+    expect(find.text('910'), findsWidgets); // no palco e no topo da loja
     expect(tipoNoPalco(t), 'fbat_vulcao');
     expect(find.text('USAR'), findsOneWidget);
     await toca(t, 'loja_botao');
@@ -163,6 +191,7 @@ void main() {
       'POST /loja/equipar': (_) => {'ok': true},
     });
     await abre(t, api);
+    await toca(t, 'loja_combos');
     await toca(t, 'loja_botao');
     await toca(t, 'comprar_sim');
     expect(comprou, isTrue);
@@ -171,21 +200,23 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 700));
     expect(api.chamadas.where((c) => c == 'POST /loja/equipar').length, 3);
-    expect(find.byKey(const Key('loja_aba_combo')), findsNothing); // sem combo para completar, a categoria some
+    expect(find.text('COMBOS'), findsNothing); // sem combo para completar, a seção some
     await fim(t);
   });
 
   testWidgets('sem saldo não compra; pacotes em dinheiro só avisam', (t) async {
     final api = ApiFalsa({'GET /loja': (_) => _loja(saldo: 500)});
     await abre(t, api);
+    await toca(t, 'loja_combos');
     expect(find.descendant(of: find.byKey(const Key('loja_botao')), matching: find.text('590')), findsOneWidget); // o preço continua à vista
     expect(find.text('faltam 90 TC'), findsOneWidget);
     await toca(t, 'loja_botao');
     expect(find.byType(ComprarTela), findsNothing);
     expect(find.text('Faltam 90 TC para este item.'), findsOneWidget);
     await t.pump(const Duration(seconds: 5));
-    await t.pump(const Duration(seconds: 1)); // o aviso sai de cima do balcão
-    await toca(t, 'loja_pacote_0');
+    await t.pump(const Duration(seconds: 1)); // o aviso sai da frente
+    await toca(t, 'loja_fechar');
+    await abreItem(t, 'loja_pacote_0');
     expect(find.text('Os pacotes de TC chegam em breve.'), findsWidgets);
     expect(api.chamadas.where((c) => c.startsWith('POST')), isEmpty);
     await fim(t);
@@ -195,8 +226,7 @@ void main() {
     final d = _loja();
     (d['itens'] as List).add(_item('golpe_touro', 'Investida do Touro', 'golpe', 450, const {'tipo': 'golpe', 'golpe': 'touro'}, r: _epico));
     await abre(t, ApiFalsa({'GET /loja': (_) => d}));
-    expect(find.byKey(const Key('loja_ver_animacao')), findsNothing); // o combo aberto não tem golpe
-    await toca(t, 'loja_aba_golpe');
+    await abreItem(t, 'loja_item_golpe_touro');
     expect(tipoNoPalco(t), 'golpe_touro');
     expect(find.text('Animação ao ativar um setup'), findsOneWidget);
     await toca(t, 'loja_ver_animacao');
@@ -216,10 +246,10 @@ void main() {
     final d = _loja();
     (d['itens'] as List).add(_item('com_estatua', 'Estátua de Ouro', 'comemoracao', 600, const {'tipo': 'comemoracao', 'comemoracao': 'estatua'}, r: _epico));
     await abre(t, ApiFalsa({'GET /loja': (_) => d}));
-    await toca(t, 'loja_aba_comemoracao');
+    await abreItem(t, 'loja_item_com_estatua');
     expect(tipoNoPalco(t), 'com_estatua');
     expect(find.text('Comemoração ao vencer'), findsOneWidget);
-    expect([for (final c in t.widgetList<ComemoracaoCapa>(find.byType(ComemoracaoCapa))) c.viva]..sort((a, b) => a ? -1 : 1), [true, false]);
+    expect([for (final c in t.widgetList<ComemoracaoCapa>(find.byType(ComemoracaoCapa))) c.viva].where((v) => v), [true]); // só a do pedestal se mexe
     await toca(t, 'loja_ver_animacao');
     expect(t.widget<PreviaComemoracao>(find.byType(PreviaComemoracao)).tipo, 'estatua');
     expect(t.takeException(), isNull);
@@ -230,7 +260,7 @@ void main() {
 
   testWidgets('extrato mostra os movimentos', (t) async {
     await abre(t, ApiFalsa({'GET /loja': (_) => _loja()}));
-    await toca(t, 'loja_extrato');
+    await abreItem(t, 'loja_extrato');
     expect(find.byType(LojaExtratoTela), findsOneWidget);
     expect(find.text('Vídeo assistido'), findsOneWidget);
     await toca(t, 'extrato_fechar');
@@ -306,13 +336,8 @@ void main() {
     final json = Platform.environment['LOJA_JSON'];
     final d = json == null ? _loja() : jsonDecode(File(json).readAsStringSync()) as Map<String, dynamic>;
     for (final (nome, toques, z, topo) in const [
-      ('fundos', ['loja_aba_fundo_batalha', 'loja_item_fbat_vulcao'], Size(390, 793), 0.0),
-      ('combo', <String>[], Size(390, 793), 0.0),
-      ('combo_neon', ['loja_depois', 'loja_depois'], Size(390, 760), 47.0),
-      ('lista', ['loja_depois', 'loja_depois', 'loja_placa'], Size(390, 793), 0.0),
-      ('graficos', ['loja_aba_velas'], Size(390, 793), 0.0),
-      ('avatar', ['loja_aba_avatar', 'loja_antes', 'loja_depois', 'loja_depois', 'loja_depois', 'loja_depois'], Size(390, 793), 0.0),
-      ('cenario', ['loja_aba_cenario', 'loja_depois'], Size(360, 780), 30.0),
+      ('loja', <String>[], Size(390, 793), 47.0),
+      ('combo', ['loja_combos'], Size(390, 793), 0.0),
       ('tablet', <String>[], Size(800, 1180), 24.0),
       ('extrato', ['loja_extrato'], Size(390, 844), 47.0),
     ]) {
