@@ -15,6 +15,7 @@ import '../treino/alvos.dart';
 import '../grafico/modelo.dart';
 import '../som.dart';
 import 'indicadores.dart';
+import 'golpe_arte.dart' show golpeDe;
 import 'golpe_especial.dart';
 import 'janela_setup.dart';
 import '../visual_batalha.dart';
@@ -581,6 +582,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       nivel: ((ev['nivel'] as num?) ?? 1).toInt(),
       bonus: _bonusSetup(ev),
       avatar: adv?['avatar_img'],
+      golpe: golpeDe(adv?['golpe']),
       jogador: '${adv?['nome'] ?? ev['dono'] ?? 'Adversário'}',
       decorridoMs: ((ev['decorrido_ms'] as num?) ?? 0).toInt(),
       restanteMs: ((ev['restante_ms'] as num?) ?? 0).toInt(),

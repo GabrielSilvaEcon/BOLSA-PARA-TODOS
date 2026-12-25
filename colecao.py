@@ -1,4 +1,4 @@
-"""Minha Coleção: tudo o que é visual e pode ser da pessoa (avatar, cenários do perfil, cor dos candles e fundo da batalha), em abas e grupos,
+"""Minha Coleção: tudo o que é visual e pode ser da pessoa (avatar, cenários do perfil, cor dos candles, fundo da batalha e golpes), em abas e grupos,
 com o que ela já tem, o que está usando e o que falta. Módulo puro: sem banco, não cobra e não entrega nada.
 As cartas de setup ficam fora: mudam a batalha e moram em Minha Mesa."""
 from __future__ import annotations
@@ -9,10 +9,11 @@ import loja_catalogo as LC
 import loja_vitrine as VT
 import personagem as PG
 
-ABAS = (("avatar", "Avatar"), ("cenario", "Cenários"), ("velas", "Gráfico"), ("fundo_batalha", "Batalha"))
-GRUPOS_KIND = {"velas": "Cores dos candles", "fundo_batalha": "Fundos da batalha"}
+ABAS = (("avatar", "Avatar"), ("cenario", "Cenários"), ("velas", "Gráfico"), ("fundo_batalha", "Batalha"), ("golpe", "Golpes"))
+GRUPOS_KIND = {"velas": "Cores dos candles", "fundo_batalha": "Fundos da batalha", "golpe": "Golpes especiais"}
 DIAS_NOVO = 3                                     # por quantos dias o item que chegou mostra "NOVO"
-KINDS = ("avatar", "velas", "fundo_batalha")
+KINDS = ("avatar", "velas", "fundo_batalha", "golpe")
+GOLPE_PADRAO = "golpe_energia"                    # o golpe grátis: vale enquanto nenhum outro está em uso
 
 
 def partes(item_id: str) -> tuple[str, str] | None:
@@ -27,7 +28,7 @@ def partes(item_id: str) -> tuple[str, str] | None:
 def da_para_tirar(item_id: str, kind: str) -> bool:
     """O que tem um "sem nada" para voltar. Cabelo, cor e cenário só se trocam por outro."""
     if kind != "avatar":
-        return True
+        return item_id != GOLPE_PADRAO
     p = partes(item_id)
     return bool(p) and "nenhum" in PG._ids(p[0])
 
@@ -48,13 +49,14 @@ def montar(produtos: list[dict], vigentes: list[dict], equipado: dict, cfg: dict
         x = {"id": pid, "nome": nome, "kind": kind, "previa": previa, "tem": tem, "em_uso": em_uso, "tira": em_uso and da_para_tirar(pid, kind),
              "novo": bool(tem and not em_uso and quando and agora - quando < timedelta(days=DIAS_NOVO))}
         if p is not None:
-            x.update({"preco": int(p["preco"]), "so_liga": p.get("so_liga"), "desc": p.get("desc") or "", "raridade": VT.raridade(p)})
+            x.update({"preco": int(p["preco"]), "so_liga": p.get("so_liga"), "so_em": p.get("so_em"), "desc": p.get("desc") or "", "raridade": VT.raridade(p)})
         grupos[aba].setdefault(grupo, []).append(x)
 
     for peca in PG.CATALOGO["cenario"]["pecas"]:                            # os cenários grátis não são itens da Loja: entram aqui
         if not peca["preco_tc"]:
             por("cenario", peca["colecao"], f"av_cenario_{peca['id']}", peca["nome"], {"tipo": "avatar", "campo": "cenario", "peca": peca["id"]}, "avatar",
                 cfg["cenario"] == peca["id"])
+    por("golpe", GRUPOS_KIND["golpe"], GOLPE_PADRAO, "Energia", {"tipo": "golpe", "golpe": "energia", "cor": "#FFC23E"}, "golpe", not (equipado or {}).get("golpe"))
     for p in produtos:
         ef = p.get("efeito") or {}
         kind = ef.get("kind")

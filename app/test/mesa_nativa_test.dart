@@ -3,7 +3,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:tickerhunters/mesa/golpe_arte.dart';
 import 'package:tickerhunters/mesa/golpe_especial.dart';
+import 'package:tickerhunters/personagem/personagem.dart';
 import 'package:tickerhunters/mesa/janela_setup.dart';
 import 'package:tickerhunters/mesa/mesa_nativa.dart';
 
@@ -315,6 +317,32 @@ void main() {
     expect(find.text('Por que entrou?'), findsNothing);
     expect(ev.where((e) => e['evento'] == 'motivo'), isEmpty);
     await t.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('golpes: cada um passa por todas as fases, entra e desiste, sem quebrar', (t) async {
+    await t.runAsync(PecasPersonagem.carregar);
+    for (final z in const [Size(320, 560), Size(411, 914), Size(800, 1000)]) {
+      t.view.physicalSize = z;
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      for (final g in [...golpesConhecidos, golpeDe('novo')]) {
+        for (final fim in [true, false]) {
+          Widget w(bool? f) => MaterialApp(home: GolpeEspecial(key: ValueKey('$g$fim'), golpe: g, nome: 'Rompimento', compra: true, nivel: 5, bonus: 12, avatar: null, jogador: 'Ana', decorridoMs: 0, restanteMs: 20000, fim: f));
+          await t.pumpWidget(w(null));
+          for (var i = 0; i < 20; i++) {
+            await t.pump(const Duration(milliseconds: 230));
+          }
+          final n = t.getRect(find.byKey(const Key('golpe_bonus')));
+          expect(n.left >= -z.width * .06 && n.right <= z.width * 1.06, isTrue, reason: '$g $z $n'); // o número inteiro na tela
+          await t.pumpWidget(w(fim));
+          for (var i = 0; i < 5; i++) {
+            await t.pump(const Duration(milliseconds: 180));
+          }
+          expect(t.takeException(), isNull);
+        }
+      }
+    }
+    await t.pumpWidget(const SizedBox());
   });
 
   testWidgets('golpe especial: o adversário vê a cena enquanto o dono decide, e o desfecho some sozinho', (t) async {

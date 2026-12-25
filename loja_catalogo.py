@@ -37,6 +37,7 @@ FAMILIAS = {
     "escudo": {"rotulo": "Proteção de ofensiva", "sub": "beneficios", "equipavel": False},
     "velas": {"rotulo": "Cor dos candles", "sub": "batalha", "equipavel": True},           # só visual: o gráfico da batalha
     "fundo_batalha": {"rotulo": "Fundo da batalha", "sub": "batalha", "equipavel": True},
+    "golpe": {"rotulo": "Golpe especial", "sub": "batalha", "equipavel": True},             # só visual: o que o adversário vê quando a pessoa ativa um setup
     "avatar": {"rotulo": "Item de avatar", "sub": "avatar", "equipavel": False},     # usado no editor do personagem (personagem.py)
 }
 # (id, rótulo, grupo principal, texto de "em preparação" quando não há item real)
@@ -114,6 +115,11 @@ ITENS = [
     _item("fbat_wallstreet", "fundo_batalha", "Fundo Wall Street", "Salão da bolsa em mármore e ouro.", "epico", 300, "#F2B84B", {"de": "#2A1E05", "para": "#050402", "img": "fbat_wallstreet"}),
     _item("fbat_vulcao", "fundo_batalha", "Fundo Vulcão", "Lava e brasas para batalhas quentes.", "epico", 340, "#FF5A36", {"de": "#3D0A05", "para": "#0D0202", "img": "fbat_vulcao"}),
     _item("fbat_arena", "fundo_batalha", "Fundo Arena Touro vs Urso", "O touro dourado e o urso azul frente a frente.", "lendario", 600, "#FFC83C", {"de": "#1A1405", "para": "#02030A", "img": "fbat_arena"}),
+    # --- golpes: a animação que o adversário vê quando a pessoa ativa um setup (quem não tem nenhum usa a Energia, de graça)
+    _item("golpe_touro", "golpe", "Investida do Touro", "Um touro de ouro nasce do gráfico e avança contra a tela do adversário.", "lendario", 450, "#FFC23E", {"golpe": "touro"}),
+    _item("golpe_urso", "golpe", "Patada do Urso", "Um urso de gelo sai dos cristais e acerta a tela do adversário.", "lendario", 450, "#7FD4FF", {"golpe": "urso"}),
+    {**_item("golpe_foguete", "golpe", "Foguete para a Lua", "Você decola no foguete e acerta a lua.", "lendario", 450, "#FF9A3C", {"golpe": "foguete"}), "so_em": {"texto": "Combo Rumo à Lua", "como": "vem no combo Rumo à Lua, na Loja"}},
+    {**_item("golpe_sino", "golpe", "Sino da Bolsa", "O sino do pregão toca e a onda de som atravessa a tela.", "lendario", 750, "#FFD45E", {"golpe": "sino"}), "so_em": {"texto": "Cofre Lendário", "como": "sai do Cofre Lendário"}},
     # --- fundos do cartão de perfil
     _item("fundo_noite", "fundo", "Fundo Noite Azul", "Degradê azul-noite no seu cartão de perfil.", "comum", 50, "#2F7DE1",
           {"de": "#17306B", "para": "#0B1233"}),
@@ -196,7 +202,7 @@ COMBOS = [
     {"id": "combo_gelo", "nome": "Urso no Gelo", "preco": 430, "itens": ["av_cenario_urso", "av_chapeu_urso", "velas_gelo"]},
     {"id": "combo_neon", "nome": "Trader Neon", "preco": 460, "itens": ["av_cenario_neon", "av_chapeu_headset", "fbat_cidade", "velas_neon"]},
     {"id": "combo_touro", "nome": "Touro em Fúria", "preco": 590, "itens": ["av_cenario_touro", "av_chapeu_touro", "fbat_vulcao"]},
-    {"id": "combo_lua", "nome": "Rumo à Lua", "preco": 640, "itens": ["av_cenario_lua", "av_chapeu_astronauta", "fbat_espaco"]},
+    {"id": "combo_lua", "nome": "Rumo à Lua", "preco": 950, "itens": ["golpe_foguete", "av_cenario_lua", "av_chapeu_astronauta", "fbat_espaco"]},
     {"id": "combo_magnata", "nome": "Magnata", "preco": 670, "itens": ["av_chapeu_cartola", "av_oculos_oc_monoculo", "fbat_wallstreet", "velas_ouro"]},
 ]
 

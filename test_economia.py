@@ -27,7 +27,7 @@ def test_cada_cofre_tem_um_premio_e_o_sorteio_e_fixo():
             p = B.sortear(f"c{k}", rar)
             assert p == B.sortear(f"c{k}", rar) and (p["tipo"], p.get("valor", p.get("raridade"))) in [x[:2] for x in lista]
     n = [sum(B.sortear(f"x{k}", r)["tipo"] == "avatar" for k in range(4000)) / 40 for r in B.PREMIOS]
-    assert all(abs(a - b) < 3 for a, b in zip(n, (3, 12, 30, 60)))
+    assert all(abs(a - b) < 3 for a, b in zip(n, (3, 12, 30, 50)))
 
 
 def test_quatro_cofres_de_vitoria_por_dia():

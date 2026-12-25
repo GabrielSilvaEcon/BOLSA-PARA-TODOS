@@ -70,6 +70,8 @@ def previa(produto: dict) -> dict:
         return {"tipo": "velas", "valor": "", "cor": cor, "alta": ef.get("alta"), "baixa": ef.get("baixa")}
     if k == "fundo_batalha":
         return {"tipo": "fundo", "valor": "", "cor": cor, "de": ef.get("de"), "para": ef.get("para"), "img": ef.get("img")}
+    if k == "golpe":
+        return {"tipo": "golpe", "valor": "", "cor": cor, "golpe": ef.get("golpe")}
     if k in ("efeito_nivel", "efeito_conquista", "efeito_bau"):
         return {"tipo": "efeito", "valor": "", "cor": cor, "cores": list(ef.get("cores") or [cor]), "formas": ef.get("formas", "bolha")}
     if k == "avatar":

@@ -13,6 +13,8 @@ import 'personagem/cenario.dart';
 import 'personagem/editor_pecas.dart' show FundoPalco, TituloEditor;
 import 'personagem/personagem.dart';
 import 'sem_conexao.dart';
+import 'mesa/golpe_arte.dart' show GolpeCapa;
+import 'mesa/golpe_especial.dart' show verGolpe;
 import 'som.dart';
 import 'visual_batalha.dart' show carregarVisualBatalha;
 
@@ -30,7 +32,7 @@ class ColecaoTela extends StatefulWidget {
   const ColecaoTela({super.key, required this.api, this.aba});
   final Api api;
 
-  /// A aba que abre primeiro: avatar, cenario, velas ou fundo_batalha.
+  /// A aba que abre primeiro: avatar, cenario, velas, fundo_batalha ou golpe.
   final String? aba;
 
   @override
@@ -92,6 +94,7 @@ class _ColecaoTelaState extends State<ColecaoTela> {
       return _fazer(() => usarItemColecao(widget.api, id, tirar: true), '$nome foi guardado.', 'tique');
     }
     if (it['tem'] == true) return _fazer(() => usarItemColecao(widget.api, id), '$nome em uso.', 'ativar');
+    if (it['so_em'] is Map) return _aviso('$nome não se vende sozinho: ${(it['so_em'] as Map)['como']}.');
     if (it['so_liga'] != null) return _aviso('$nome não se compra: chegue à Liga ${it['so_liga']} para ganhar.');
     if (_ocupado || !await confirmarCompra(context, it, ((_d?['saldo'] as num?) ?? 0).toInt(), personagem: _d?['personagem'] as Map?)) return;
     final req = '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}';
@@ -251,11 +254,13 @@ class _ColecaoTelaState extends State<ColecaoTela> {
                               gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2C7490), Color(0xFF1F5877)]),
                               boxShadow: [BoxShadow(color: const Color(0x80E7C46C), blurRadius: 16 * u)],
                             )
-                          : BoxDecoration(border: Border(right: BorderSide(color: i < 3 && abas[i + 1]['id'] != atual ? const Color(0xFF2C5C80) : Colors.transparent, width: 3 * u))),
+                          : BoxDecoration(border: Border(right: BorderSide(color: i < abas.length - 1 && abas[i + 1]['id'] != atual ? const Color(0xFF2C5C80) : Colors.transparent, width: 3 * u))),
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                         SizedBox(
                           height: 47 * u,
-                          child: _icones[a['id']] == null
+                          child: a['id'] == 'golpe'
+                              ? Icon(Icons.bolt_rounded, size: 54 * u, color: const Color(0xFFF3CB69))
+                              : _icones[a['id']] == null
                               ? CustomPaint(size: Size(53 * u, 46 * u), painter: _Barrinhas())
                               : Image.asset('assets/perfil/col_${_icones[a['id']]}.webp', height: 46 * u, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
                         ),
@@ -343,6 +348,7 @@ class _Cartao extends StatelessWidget {
       if (const {'cabelo', 'cor_cabelo', 'brinco'}.contains(p['campo'])) c['chapeu'] = 'nenhum'; // o chapéu taparia a peça
       return Center(child: PersonagemFigura(cfg: c, tamanho: 156 * u));
     }
+    if (p['tipo'] == 'golpe') return Padding(padding: EdgeInsets.all(5 * u), child: GolpeCapa('${p['golpe']}', cfg: cfg));
     if (p['img'] is String) return Image.asset('assets/batalha/${p['img']}.webp', fit: BoxFit.cover, filterQuality: FilterQuality.medium);
     return Center(child: PreviaItem(p, tamanho: 140 * u));
   }
@@ -351,7 +357,7 @@ class _Cartao extends StatelessWidget {
   Widget build(BuildContext context) {
     final uso = it['em_uso'] == true, tem = it['tem'] == true;
     final previa = (it['previa'] as Map?) ?? const {};
-    final miudo = previa['tipo'] == 'velas' || (previa['tipo'] == 'avatar' && previa['campo'] != 'cenario'); // no meio, o cadeado taparia o rosto e as cores
+    final miudo = previa['tipo'] == 'velas' || previa['tipo'] == 'golpe' || (previa['tipo'] == 'avatar' && previa['campo'] != 'cenario'); // no meio, o cadeado taparia o rosto e as cores
     final arte = ClipRRect(
       borderRadius: BorderRadius.circular(13 * u),
       child: SizedBox(
@@ -371,7 +377,7 @@ class _Cartao extends StatelessWidget {
     );
     return Semantics(
       button: true,
-      label: '${it['nome']}, ${uso ? 'em uso' : tem ? 'usar' : it['so_liga'] != null ? 'ganhe na Liga ${it['so_liga']}' : '${it['preco']} TC'}',
+      label: '${it['nome']}, ${uso ? 'em uso' : tem ? 'usar' : it['so_em'] is Map ? '${(it['so_em'] as Map)['como']}' : it['so_liga'] != null ? 'ganhe na Liga ${it['so_liga']}' : '${it['preco']} TC'}',
       excludeSemantics: true,
       child: Pressionavel(
         aoTocar: aoTocar,
@@ -395,6 +401,19 @@ class _Cartao extends StatelessWidget {
             child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text('${it['nome']}', maxLines: 1, style: rubik(36 * u, p: FontWeight.w500, sombra: [Shadow(color: const Color(0x80050B16), blurRadius: 3 * u, offset: Offset(0, 2 * u))])))),
           ),
           Positioned(left: (uso ? 4 : 23) * u, right: (uso ? 4 : 23) * u, top: 237.5 * u, height: 60 * u, child: _faixa(uso, tem)),
+          if (previa['tipo'] == 'golpe')
+            Positioned(
+              left: 8 * u,
+              top: 8 * u,
+              child: IconButton(
+                key: Key('ver_${it['id']}'),
+                tooltip: 'Ver ${it['nome']}',
+                padding: EdgeInsets.all(6 * u),
+                constraints: const BoxConstraints(),
+                onPressed: () => verGolpe(context, golpe: '${previa['golpe']}', nome: '${it['nome']}', personagem: cfg),
+                icon: Icon(Icons.play_circle_fill_rounded, size: 70 * u, color: const Color(0xFFFFDF8E), shadows: const [Shadow(color: Colors.black, blurRadius: 8)]),
+              ),
+            ),
           if (uso) Positioned(right: 20 * u, top: 21 * u, child: Image.asset('assets/perfil/col_selo.webp', width: 64 * u, filterQuality: FilterQuality.medium)),
           if (it['novo'] == true)
             Positioned(
@@ -438,9 +457,11 @@ class _Cartao extends StatelessWidget {
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Image.asset(it['so_liga'] != null ? 'assets/inicio/trofeu.webp' : 'assets/moedas/tc.webp', width: 37 * u, filterQuality: FilterQuality.medium),
-          SizedBox(width: 11 * u),
-          if (it['so_liga'] != null) // só se ganha entrando na liga
+          if (it['so_em'] is! Map) Image.asset(it['so_liga'] != null ? 'assets/inicio/trofeu.webp' : 'assets/moedas/tc.webp', width: 37 * u, filterQuality: FilterQuality.medium),
+          if (it['so_em'] is! Map) SizedBox(width: 11 * u),
+          if (it['so_em'] case final Map onde)
+            Text('${onde['texto']}', style: rubik(29 * u, p: FontWeight.w500, cor: const Color(0xFFF0CB74)))
+          else if (it['so_liga'] != null) // só se ganha entrando na liga
             Text('Liga ${it['so_liga']}', style: rubik(30 * u, p: FontWeight.w500, cor: const Color(0xFFF0CB74)))
           else
             Text('${it['preco']} TC', style: rubik(32 * u, p: FontWeight.w500, cor: const Color(0xFFB184F2))),

@@ -5,15 +5,19 @@ Os números moram no código (entre parênteses); aqui fica o porquê. Os testes
 ## Cofres (`baus.py`)
 - Cada cofre traz **um** prêmio só (`PREMIOS`):
 
-| Cofre | Cópias de setup | T$ | Peça de avatar |
-|---|---|---|---|
-| Comum | 5 (72%) | 300 (25%) | rara (3%) |
-| Raro | 10 (62%) | 600 (26%) | rara (12%) |
-| Épico | 15 (50%) | 1.200 (20%) | épica (30%) |
-| Lendário | 30 (40%) | não vem | lendária (60%) |
+| Cofre | Cópias de setup | T$ | Peça de avatar | Golpe |
+|---|---|---|---|---|
+| Comum | 5 (72%) | 300 (25%) | rara (3%) | não vem |
+| Raro | 10 (62%) | 600 (26%) | rara (12%) | não vem |
+| Épico | 15 (50%) | 1.200 (20%) | épica (30%) | não vem |
+| Lendário | 30 (38%) | não vem | lendária (50%) | Sino da Bolsa (12%) |
 
 - Só as 4 primeiras vitórias do dia dão cofre (`VITORIAS_DIA`) e cabem 4 guardados. Sem peça nova ou setup para dar, vira T$ (`TS_NO_LUGAR`).
 - Cofre nunca dá TC nem se vende.
+
+## Golpes (`loja_catalogo.py`, tipo `golpe`)
+- Só visual: é a animação que o adversário vê enquanto quem ativou o setup decide. Não muda bônus, tempo nem resultado.
+- Energia: grátis para todos. Touro e Urso: 450 TC cada. Foguete: só no combo Rumo à Lua (950 TC). Sino: só no Cofre Lendário; quem já tem ganha uma peça lendária.
 
 ## Caminho da liga (`caminho_liga.py`)
 - Vale o recorde de troféus da temporada. Na virada todos voltam para a Sardinha e os prêmios voltam junto; o que não foi resgatado se perde.
