@@ -35,7 +35,9 @@ def test_lacunas_e_negrito_iguais():
 def test_alternativas_nao_se_repetem():
     """Duas alternativas diferentes em português não podem virar a mesma frase na tradução."""
     for area in AREAS:
-        us = {u["id"] for u in AA.unidades_da_area(area)}
+        certs = [c["id"] for c in AA.CERTIFICACOES] if area == "certificacoes" else [None]
+        us = {u["id"] for c in certs for u in AA.unidades_da_area(area, c)}
+        assert us, area
         for l in J.LICOES:
             if l["unidade"] not in us:
                 continue
