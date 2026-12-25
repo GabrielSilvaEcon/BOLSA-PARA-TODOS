@@ -98,7 +98,7 @@ def test_api_todos_os_premios_ate_o_fim(cli):
     for p in CL.PASSOS:
         r = cli.post("/trofeus/resgatar", json={"marco": p["m"]})
         assert r.status_code == 200, (p, r.text)
-        assert r.json().get("nome") or r.json().get("valor") or r.json().get("ts") or r.json().get("fragmentos") or r.json().get("avatar"), p
+        assert r.json().get("nome") or r.json().get("valor") or r.json().get("ts") or r.json().get("fragmentos") or r.json().get("avatar") or r.json().get("golpe"), p
     assert r.json()["caminho"]["prontos"] == 0 and TC.saldo("id-" + EU) == tc
 
 

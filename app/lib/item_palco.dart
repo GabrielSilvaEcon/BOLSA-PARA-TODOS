@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'previa_item.dart';
 import 'personagem/cenario.dart' show MiniCenario;
 import 'personagem/personagem.dart';
+import 'comemoracao.dart' show ComemoracaoCapa;
 import 'mesa/golpe_arte.dart' show GolpeCapa;
 
 /// O nome sem o tipo na frente: a linha de baixo da placa já diz o que é.
@@ -18,6 +19,7 @@ String tipoDoItem(Map it) => switch (it['kind']) {
       'fundo_batalha' => 'Fundo de batalha',
       'velas' => 'Cor do gráfico na batalha',
       'golpe' => 'Animação ao ativar um setup',
+      'comemoracao' => 'Comemoração ao vencer',
       'avatar' => switch ((it['previa'] as Map?)?['campo']) {
           'cenario' => 'Cenário do perfil',
           'chapeu' => 'Chapéu do avatar',
@@ -33,16 +35,19 @@ String tipoDoItem(Map it) => switch (it['kind']) {
       _ => '${it['desc'] ?? ''}',
     };
 
-/// O golpe deste item (ou o que vem no combo), para ver em ação. null = não tem.
-Map? golpeDoItem(Map it) => it['kind'] == 'golpe' ? it : itensDoCombo(it).where((i) => i['kind'] == 'golpe').firstOrNull;
+/// A animação deste item (setup especial ou comemoração, ou a que vem no combo), para ver em tela cheia. null = não tem.
+Map? animacaoDoItem(Map it) => [it, ...itensDoCombo(it)].where((i) => i['kind'] == 'golpe' || i['kind'] == 'comemoracao').firstOrNull;
 
 List<Map> itensDoCombo(Map it) => ((it['itens'] as List?) ?? const []).whereType<Map>().toList();
 
 /// Um item da Loja em cima do pedestal: a maquete própria, quando existe; senão o avatar do jogador com a peça ou um quadro com a arte.
 /// Um combo mostra tudo junto: o avatar vestido, o cenário atrás e as maquetes ao lado. Medidas em pontos (919 x 850), com o chão em 730.
 class ItemPalco extends StatelessWidget {
-  const ItemPalco({super.key, required this.item, this.personagem});
+  const ItemPalco({super.key, required this.item, this.personagem, this.animado = false});
   final Map item;
+
+  /// A comemoração se mexe (no pedestal). Nas miniaturas, fica parada.
+  final bool animado;
 
   /// O avatar do jogador, para ele se ver com a peça.
   final Map? personagem;
@@ -66,6 +71,7 @@ class ItemPalco extends StatelessWidget {
     if (_miniaturas[p['img']] case final n?) {
       return switch (n) { 'vulcao' => _em(u, 25, 0, 869, 850, _maquete(n)), 'arena' => _em(u, 0, 229, 919, 606, _maquete(n)), _ => _em(u, 94, 37, 731, 694, _maquete(n)) };
     }
+    if (p['tipo'] == 'comemoracao') return _em(u, 60, -120, 800, 900, ComemoracaoCapa('${p['comemoracao']}', cfg: cfg, viva: animado));
     if (p['tipo'] == 'golpe') return _em(u, 60, 10, 800, 720, GolpeCapa('${p['golpe']}', cfg: cfg));
     if (_quadroDe(p, cfg) case final arte?) return _em(u, 69, 187, 781, 490, _quadro(u, arte));
     if (p['tipo'] == 'avatar') return _em(u, 59, 85, 800, 800, PersonagemFigura(cfg: {...cfg, '${p['campo']}': '${p['peca']}'}, tamanho: 800 * u));

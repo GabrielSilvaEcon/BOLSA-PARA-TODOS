@@ -192,3 +192,31 @@ if __name__ == "__main__" and "golpes" in __import__("sys").argv:
     y = ar * (.05 + .3 * np.clip((T - .8) / 1.1, 0, 1) ** 1.6) + np.sin(2 * np.pi * np.cumsum(42 + 60 * T / 2.3) / SR) * .22 * np.clip((T - .6) / 1.2, 0, 1)
     y[-int(SR * .05):] *= np.linspace(1, 0, int(SR * .05)); y[: int(SR * .1)] *= np.linspace(0, 1, int(SR * .1))
     salvar("golpe_foguete", np.tanh(y * 1.3) * .8)
+
+# a batida da Dança do Trader: 12 tempos a 120 BPM (6 s). Nos tempos 0 a 9 ele dança; no 10 a música bate e ele cruza os braços
+if __name__ == "__main__" and "danca" in __import__("sys").argv:
+    tempo = .5; y = np.zeros(int(SR * 6)); rng = np.random.default_rng(12)
+    def poe(onda, ini, vol=1.0):
+        i = int(ini * SR); j = min(y.size, i + onda.size)
+        if i < j: y[i:j] += onda[: j - i] * vol
+    def hz(m): return 440 * 2 ** ((m - 69) / 12)
+    def synth(m, d, queda, brilho=5):
+        t = np.arange(int(SR * d)) / SR
+        return sum(np.sin(2 * np.pi * hz(m) * k * t) / k for k in range(1, brilho + 1)) * np.exp(-t * queda) * np.minimum(1, t / .004) * np.clip((d - t) / .02, 0, 1)
+    def bumbo():
+        t = np.arange(int(SR * .28)) / SR
+        return np.sin(2 * np.pi * np.cumsum(48 + 130 * np.exp(-t * 32)) / SR) * np.exp(-t * 11)
+    def palma():
+        t = np.arange(int(SR * .2)) / SR; r = rng.normal(0, 1, t.size); r = np.diff(r, prepend=0)
+        return r * (np.exp(-t * 26) + .8 * np.exp(-np.abs(t - .012) * 300) + .8 * np.exp(-np.abs(t - .024) * 300)) * .5
+    baixo = [45, 45, 57, 45, 48, 48, 60, 48, 43, 43, 55, 43, 40, 40, 52, 40, 45, 45, 57, 57]
+    riff = [(0, 69), (.75, 72), (1.5, 76), (2, 72), (2.75, 76), (3.5, 79), (4, 74), (4.75, 79), (5.5, 83), (6, 71), (6.75, 76), (7.5, 80), (8, 81), (8.5, 84), (9, 88), (9.5, 91)]
+    for b in range(10):
+        poe(bumbo(), b * tempo, .62)
+        if b % 2: poe(palma(), b * tempo, .3)
+        poe(np.diff(rng.normal(0, 1, int(SR * .05)), prepend=0) * np.exp(-np.arange(int(SR * .05)) / SR * 90), (b + .5) * tempo, .11)
+    for k, m in enumerate(baixo): poe(synth(m, .23, 5), k * tempo / 2, .2)
+    for b, m in riff: poe(synth(m, .3, 9, 4), b * tempo, .12)
+    poe(bumbo(), 5, .8); poe(palma(), 5, .35)
+    for m in (57, 64, 69, 73, 76, 81): poe(synth(m, .95, 3.2), 5, .09)      # o acorde final, em Lá maior
+    salvar("danca", np.tanh(y * 1.25) * .85)

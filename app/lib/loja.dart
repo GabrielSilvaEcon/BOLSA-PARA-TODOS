@@ -12,6 +12,7 @@ import 'comprar_tela.dart' show confirmarCompra;
 import 'confirmacao.dart';
 import 'efeitos_home.dart' show Efeitos;
 import 'item_palco.dart';
+import 'comemoracao.dart' show verComemoracao;
 import 'mesa/golpe_especial.dart' show verGolpe;
 import 'loja_extrato.dart';
 import 'navegacao.dart' show saldoMudou;
@@ -33,7 +34,7 @@ class LojaTela extends StatefulWidget {
   State<LojaTela> createState() => _LojaTelaState();
 }
 
-const List<(String, String, String?)> _categorias = [('combo', 'Combos', 'i_combos'), ('fundo_batalha', 'Fundos', 'i_fundos'), ('golpe', 'Setups', null), ('velas', 'Gráficos', 'i_graficos'), ('avatar', 'Avatar', 'i_avatar'), ('cenario', 'Cenários', 'i_cenarios')];
+const List<(String, String, String?)> _categorias = [('combo', 'Combos', 'i_combos'), ('fundo_batalha', 'Fundos', 'i_fundos'), ('golpe', 'Setups', null), ('comemoracao', 'Vitória', null), ('velas', 'Gráficos', 'i_graficos'), ('avatar', 'Avatar', 'i_avatar'), ('cenario', 'Cenários', 'i_cenarios')];
 
 /// A ordem das peças do avatar na estante.
 const _pecasAvatar = ['chapeu', 'oculos', 'cabelo', 'barba', 'detalhe', 'brinco', 'piercing', 'cor_cabelo'];
@@ -146,8 +147,9 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
     return deu;
   }
 
-  Future<void> _verGolpe(Map it) {
+  Future<void> _verAnimacao(Map it) {
     Som.tocar('toque');
+    if (it['kind'] == 'comemoracao') return verComemoracao(context, tipo: '${(it['previa'] as Map?)?['comemoracao']}', nome: '${it['nome']}', personagem: _d?['personagem'] as Map?);
     return verGolpe(context, golpe: '${(it['previa'] as Map?)?['golpe']}', nome: '${it['nome']}', personagem: _d?['personagem'] as Map?);
   }
 
@@ -293,7 +295,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
             ),
             child: it == null
                 ? Center(key: const ValueKey('vazio'), child: _d == null ? SizedBox.square(dimension: 90 * u, child: const CircularProgressIndicator(color: Color(0xFFF3CB69))) : Text('Nada à venda agora.', style: barlow(48 * u)))
-                : ItemPalco(key: ValueKey(it['id']), item: it, personagem: _d?['personagem'] as Map?),
+                : ItemPalco(animado: true, key: ValueKey(it['id']), item: it, personagem: _d?['personagem'] as Map?),
           ),
         ),
       ),
@@ -302,10 +304,10 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
       em(60, 88, 300, 136, Semantics(header: true, label: 'Loja', child: Align(alignment: Alignment.centerLeft, child: LetraRelevo('LOJA', tam: 128, u: u)))),
       em(808, 106, 322, 100, _capsula(u)),
       // categorias, à esquerda; coleção e extrato, à direita
-      for (final (i, c) in abas.indexed) em(28, 240 + 138.0 * i + (6 - abas.length) * 30, 180, 138, FittedBox(child: SizedBox(width: 180 * u, height: 152 * u, child: _aba(u, c.$2, c.$3, _cat == c.$1, () => _trocarCategoria(c.$1), icone: c.$3 == null ? Icons.bolt_rounded : null, chave: 'loja_aba_${c.$1}')))),
+      for (final (i, c) in abas.indexed) em(28, 222 + 120.0 * i + (7 - abas.length) * 30, 180, 120, FittedBox(child: SizedBox(width: 200 * u, height: 161 * u, child: _aba(u, c.$2, c.$3, letra: 45, _cat == c.$1, () => _trocarCategoria(c.$1), icone: switch (c.$1) { 'golpe' => Icons.bolt_rounded, 'comemoracao' => Icons.emoji_events_rounded, _ => null }, chave: 'loja_aba_${c.$1}')))),
       em(981, 300, 180, 152, _aba(u, 'Coleção', null, false, () => _abrir(ColecaoTela(api: widget.api)), icone: Icons.inventory_2_rounded, chave: 'loja_meus_itens')),
       em(981, 452, 180, 152, _aba(u, 'Extrato', null, false, _d == null ? null : () => abrirExtratoTC(context, _d!), icone: Icons.receipt_long_rounded, chave: 'loja_extrato')),
-      if (it != null && golpeDoItem(it) != null) em(981, 604, 180, 152, Respira(ate: 1.06, child: _aba(u, 'Ver setup', null, true, () => _verGolpe(golpeDoItem(it)!), icone: Icons.play_arrow_rounded, chave: 'loja_ver_golpe'))),
+      if (it != null && animacaoDoItem(it) != null) em(981, 604, 180, 152, Respira(ate: 1.06, child: _aba(u, animacaoDoItem(it)!['kind'] == 'golpe' ? 'Ver setup' : 'Ver festa', null, true, () => _verAnimacao(animacaoDoItem(it)!), icone: Icons.play_arrow_rounded, chave: 'loja_ver_animacao'))),
       // setas, placa e botão
       if (itens.length > 1) ...[
         em(20, 1062, 122, 136, _seta(u, 'loja_antes', false, () => _escolher(_sel - 1, u: u))),
@@ -358,7 +360,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
         ),
       ]);
 
-  Widget _aba(double u, String nome, String? arte, bool ligada, VoidCallback? aoTocar, {IconData? icone, required String chave}) {
+  Widget _aba(double u, String nome, String? arte, bool ligada, VoidCallback? aoTocar, {IconData? icone, double letra = 35, required String chave}) {
     final cor = ligada ? const Color(0xFF7A4F16) : const Color(0xFFEBC67A), r = (ligada ? 114 : 106) * u;
     return Semantics(
       button: true,
@@ -379,7 +381,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
               ]),
             ),
           ),
-          Positioned(top: 111 * u, left: 0, right: 0, height: 40 * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text(nome, style: barlow(35 * u, forte: true).copyWith(shadows: [Shadow(color: Colors.black, blurRadius: 6 * u), Shadow(color: Colors.black, offset: Offset(0, 2 * u), blurRadius: 3 * u)])))),
+          Positioned(top: 111 * u, left: 0, right: 0, height: (letra + 5) * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text(nome, style: barlow(letra * u, forte: true).copyWith(shadows: [Shadow(color: Colors.black, blurRadius: 6 * u), Shadow(color: Colors.black, offset: Offset(0, 2 * u), blurRadius: 3 * u)])))),
         ]),
       ),
     );

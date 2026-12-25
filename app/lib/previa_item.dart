@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'comemoracao.dart' show ComemoracaoCapa;
 import 'mesa/golpe_arte.dart' show GolpeCapa;
 import 'personagem/cenario.dart';
 import 'personagem/personagem.dart';
@@ -77,6 +78,8 @@ class _Previa extends StatelessWidget {
             ],
           ),
         );
+      case 'comemoracao':
+        return SizedBox(width: 92, height: 80, child: ComemoracaoCapa('${p['comemoracao']}'));
       case 'golpe':
         return SizedBox(width: 92, height: 74, child: GolpeCapa('${p['golpe']}'));
       case 'velas':

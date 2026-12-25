@@ -10,6 +10,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:gal/gal.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'comemoracao.dart';
 import 'corpo_inteiro.dart';
 import 'efeitos_home.dart' show Efeitos;
 import 'escudo.dart';
@@ -47,7 +48,8 @@ const _noite = 0xFF0B1A33;
 /// A imagem que vai para as redes (3:4): a arena, o personagem do jogador, a liga, o lucro, os pontos e os troféus.
 /// Nada que identifique a conta: sem e-mail e sem o nome de ninguém. Medidas em pontos da tela aprovada (1191 x 1588).
 class CartaCompartilhar extends StatelessWidget {
-  const CartaCompartilhar({super.key, required this.r, required this.u, required this.tempo, this.avatar});
+  const CartaCompartilhar({super.key, required this.r, required this.u, required this.tempo, this.avatar, this.comemoracao = 'punhos'});
+  final String comemoracao;
   final ResultadoPartida r;
   final double u;
   final Object? avatar;
@@ -86,7 +88,10 @@ class CartaCompartilhar extends StatelessWidget {
           em(x - 338, 91, largura, 1390, CustomPaint(painter: FachosResultado(u, u, empate ? null : 338, sozinho: true))),
           em(0, 46, largura, 1390, RepaintBoundary(child: CustomPaint(painter: FestaResultado(tempo, u, u, venci)))),
           em(x - 262, 1186, 524, 233, Image.asset('assets/resultado/podio_${venci ? 'ouro' : 'prata'}.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
-          Positioned(left: x * u - pes.dx, top: 1244 * u - pes.dy, width: z.width, height: z.height, child: CorpoInteiro(movimento: m, avatar: avatar, tempo: _pose, escala: corpo, parado: !venci)),
+          if (venci && comemoracao != 'punhos')
+            Positioned(left: x * u - Comemoracao.pes(corpo).dx, top: 1244 * u - Comemoracao.pes(corpo).dy, width: Comemoracao.tamanho(corpo).width, height: Comemoracao.tamanho(corpo).height, child: Comemoracao(tipo: comemoracao, avatar: avatar, tempo: _pose, escala: corpo, parado: true))
+          else
+            Positioned(left: x * u - pes.dx, top: 1244 * u - pes.dy, width: z.width, height: z.height, child: CorpoInteiro(movimento: m, avatar: avatar, tempo: _pose, escala: corpo, parado: !venci)),
           em(282, 189, 627, 374, Image.asset('assets/resultado/t_${r.estado}.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
           em(453, 36, 285, 154, Image.asset('assets/resultado/logo_ouro.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium, semanticLabel: 'TickerHunters')),
           if (dv.isNotEmpty) ...[
@@ -185,15 +190,16 @@ class _Moldura extends CustomPainter {
 }
 
 /// Abre a tela com a prévia da imagem e os botões de compartilhar e de salvar na galeria.
-Future<void> abrirCompartilhar(BuildContext context, ResultadoPartida r, {Object? avatar}) => Navigator.of(context, rootNavigator: true).push(PageRouteBuilder<void>(
+Future<void> abrirCompartilhar(BuildContext context, ResultadoPartida r, {Object? avatar, String comemoracao = 'punhos'}) => Navigator.of(context, rootNavigator: true).push(PageRouteBuilder<void>(
       transitionDuration: const Duration(milliseconds: 260),
-      pageBuilder: (_, __, ___) => CompartilharTela(r: r, avatar: avatar),
+      pageBuilder: (_, __, ___) => CompartilharTela(r: r, avatar: avatar, comemoracao: comemoracao),
       transitionsBuilder: (_, a, __, f) => FadeTransition(opacity: a, child: f),
     ));
 
 /// A tela Compartilhar. Medidas em pontos da tela aprovada (1449 x 2576).
 class CompartilharTela extends StatefulWidget {
-  const CompartilharTela({super.key, required this.r, this.avatar});
+  const CompartilharTela({super.key, required this.r, this.avatar, this.comemoracao = 'punhos'});
+  final String comemoracao;
   final ResultadoPartida r;
   final Object? avatar;
 
@@ -272,7 +278,7 @@ class _CompartilharTelaState extends State<CompartilharTela> with SingleTickerPr
                     em(255, 210, 938, 114, Image.asset('assets/resultado/t_compartilhar.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium, semanticLabel: 'Compartilhar o resultado')),
                     em(129, 396, CartaCompartilhar.largura, CartaCompartilhar.altura, DecoratedBox(
                         decoration: BoxDecoration(borderRadius: BorderRadius.circular(46 * u), boxShadow: [BoxShadow(color: const Color(0x99030815), blurRadius: 34 * u, offset: Offset(0, 12 * u))]),
-                        child: RepaintBoundary(key: _foto, child: CartaCompartilhar(r: widget.r, u: u, avatar: widget.avatar, tempo: _t)))),
+                        child: RepaintBoundary(key: _foto, child: CartaCompartilhar(r: widget.r, u: u, avatar: widget.avatar, comemoracao: widget.comemoracao, tempo: _t)))),
                     em(129, 2040, 1191, 80, FittedBox(fit: BoxFit.scaleDown, child: rot(widget.r.estado == 'vitoria' ? 'Mostre sua vitória para os amigos' : 'Mostre a partida para os amigos', 60))),
                     em(
                       349,

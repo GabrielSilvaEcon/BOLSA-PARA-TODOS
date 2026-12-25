@@ -39,6 +39,13 @@ class Som {
     } catch (_) {}
   }
 
+  /// Corta um som comprido quando a pessoa sai da cena.
+  static Future<void> parar(String canal) async {
+    try {
+      await _players[canal]?.stop();
+    } catch (_) {}
+  }
+
   /// Deixa sons já carregados (a primeira vez que um som toca no Android pode sair mudo enquanto ele carrega).
   static Future<void> preparar(List<String> nomes) async {
     for (final nome in nomes) {

@@ -14,6 +14,7 @@ import 'api.dart' show Api;
 import 'mentor_tela.dart';
 import 'perfil_jogador.dart' show TocarPerfil;
 import 'subida_liga.dart' show celebrarSubida;
+import 'comemoracao.dart' show comemoracaoDe;
 import 'mesa/mesa_nativa.dart' show confrontoPartida;
 import 'pecas_ouro.dart' show barlow;
 import 'relatorio.dart' show AnaliseDesenhos;
@@ -562,6 +563,14 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
   /// Avatares do duelo: o confronto da partida (global da mesa) e, na falta dele, a revanche que o servidor mandou.
   Object? get _avatarVoce => (confrontoPartida?['voce'] as Map?)?['avatar_img'];
   Object? get _avatarAdv => ((confrontoPartida?['adversarios'] as List?)?.whereType<Map>().firstOrNull)?['avatar_img'] ?? (r.trofeus?['revanche'] as Map?)?['avatar_img'];
+
+  /// A comemoração de quem venceu esta partida.
+  String get _comemoracao {
+    final c = confrontoPartida, adv = (c?['adversarios'] as List?)?.whereType<Map>().firstOrNull;
+    final Object? eu = c?['voce'], quem = r.estado == 'vitoria' ? eu : adv;
+    return comemoracaoDe(quem is Map ? quem['comemoracao'] : null);
+  }
+
   void _replay() {
     final advs = ((confrontoPartida?['adversarios'] as List?) ?? const []).whereType<Map>().toList(), rev = r.trofeus?['revanche'];
     abrirReplay(context, widget.tela!, titulo: r.ticker == '—' ? '' : r.ticker, eu: _avatarVoce, pessoas: advs.isEmpty && rev is Map ? [rev] : advs);
@@ -782,7 +791,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                           Padding(
                             padding: EdgeInsets.only(top: desce, bottom: 14 * u),
                             child: Column(children: [
-                              PalcoResultado(estado: r.estado, avatarVoce: _avatarVoce, avatarAdv: _avatarAdv, nomeAdv: _nomeAdv, placar: _lucro, r: r0, animar: _animar, aoTocarAdv: adv),
+                              PalcoResultado(estado: r.estado, avatarVoce: _avatarVoce, avatarAdv: _avatarAdv, nomeAdv: _nomeAdv, placar: _lucro, r: r0, animar: _animar, aoTocarAdv: adv, comemoracao: _comemoracao),
                               SizedBox(
                                 height: (r.retaFinal ? 54 : 27) * u,
                                 child: r.retaFinal ? Align(alignment: const Alignment(0, -.6), child: Text('inclui Reta Final 2x', key: const Key('placar_reta_final'), textScaler: TextScaler.noScaling, style: barlow(33 * u, forte: true, cor: const Color(0xFFFFE08A)))) : null,
@@ -830,7 +839,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                     right: 45 * u,
                     top: topo + 6 > 47 * u ? topo + 6 : 47 * u,
                     width: 110 * u,
-                    child: Tooltip(message: 'Compartilhar o resultado', child: BotaoResultado(u: u, alt: 110, aoTocar: () => abrirCompartilhar(context, r, avatar: _avatarVoce), child: Icon(Icons.share_rounded, color: const Color(0xFFDCE6F2), size: 62 * u))),
+                    child: Tooltip(message: 'Compartilhar o resultado', child: BotaoResultado(u: u, alt: 110, aoTocar: () => abrirCompartilhar(context, r, avatar: _avatarVoce, comemoracao: _comemoracao), child: Icon(Icons.share_rounded, color: const Color(0xFFDCE6F2), size: 62 * u))),
                   ),
                 ]);
               }),

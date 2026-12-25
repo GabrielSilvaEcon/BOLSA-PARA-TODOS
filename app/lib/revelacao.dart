@@ -99,7 +99,7 @@ Future<void> revelarPremios(BuildContext context, List<Premio> premios, {VoidCal
 }
 
 /// Em que aba da coleção mora o item desta prévia.
-String abaDaColecao(Map<String, dynamic>? previa) => switch (previa?['tipo']) { 'velas' => 'velas', 'fundo' => 'fundo_batalha', 'golpe' => 'golpe', _ => previa?['campo'] == 'cenario' ? 'cenario' : 'avatar' };
+String abaDaColecao(Map<String, dynamic>? previa) => switch (previa?['tipo']) { 'velas' => 'velas', 'fundo' => 'fundo_batalha', 'golpe' => 'golpe', 'comemoracao' => 'fundo_batalha', _ => previa?['campo'] == 'cenario' ? 'cenario' : 'avatar' };
 
 class RevelacaoTela extends StatefulWidget {
   const RevelacaoTela({super.key, required this.premios, this.temMesa = false, this.visual});
@@ -248,7 +248,7 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
       TipoPremio.tc => 'TICKER COINS',
       TipoPremio.cartas => p.nova ? 'SETUP NOVO!' : (p.pronta ? 'PRONTO PARA EVOLUIR!' : 'SETUPS'),
       TipoPremio.avatar => 'VISUAL DE AVATAR',
-      TipoPremio.item => p.previa?['tipo'] == 'golpe' ? 'SETUP ESPECIAL' : 'VISUAL DE BATALHA',
+      TipoPremio.item => switch (p.previa?['tipo']) { 'golpe' => 'SETUP ESPECIAL', 'comemoracao' => 'COMEMORAÇÃO', _ => 'VISUAL DE BATALHA' },
     };
     final fim = _f(golpe + 0.08, golpe + 0.22, Curves.easeOutBack);
     return [

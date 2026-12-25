@@ -4,8 +4,10 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:tickerhunters/comemoracao.dart';
 import 'package:tickerhunters/compartilhar.dart';
 import 'package:tickerhunters/confete.dart';
+import 'package:tickerhunters/mesa/mesa_nativa.dart' show confrontoPartida;
 import 'package:tickerhunters/resultado_partida.dart';
 
 import 'cla_test.dart' show ApiFalsa;
@@ -174,6 +176,35 @@ expect(t.widget<Text>(find.byKey(const Key('placar_voce'))).data, ResultadoParti
         await t.pumpWidget(const SizedBox());
       });
     }
+  }
+
+  for (final c in [...comemoracoesConhecidas, 'uma_do_futuro']) {
+    testWidgets('comemoração $c: quem venceu comemora nos dois celulares, em qualquer tela', (t) async {
+      addTearDown(() => confrontoPartida = null);
+      addTearDown(t.view.reset);
+      t.view.devicePixelRatio = 1;
+      for (final z in const [Size(320, 568), Size(411, 914), Size(800, 1280)]) {
+        for (final venci in [true, false]) {
+          t.view.physicalSize = z;
+          confrontoPartida = {
+            'voce': {'nome': 'Eu', 'comemoracao': venci ? c : 'dinheiro'},
+            'adversarios': [{'nome': 'Ana', 'comemoracao': venci ? 'estatua' : c}],
+          };
+          final r = ResultadoPartida.de(_fim(meu: venci ? 90 : 10, rival: 50), _tela());
+          await t.pumpWidget(MaterialApp(key: UniqueKey(), home: ResultadoPartidaTela(r: r, continuar: () {})));
+          for (var i = 0; i < 24; i++) {
+            await t.pump(const Duration(milliseconds: 420));
+          }
+          expect(t.takeException(), isNull);
+          final w = t.widget<Comemoracao>(find.byType(Comemoracao)); // uma só: a de quem venceu
+          expect(w.tipo, c == 'uma_do_futuro' ? 'punhos' : c);
+          expect(w.comSom, venci);
+          final x = t.getCenter(find.byType(Comemoracao)).dx;
+          expect(venci ? x < z.width / 2 : x > z.width / 2, isTrue);
+          await t.pumpWidget(const SizedBox());
+        }
+      }
+    });
   }
 
   testWidgets('vitória com cofre mostra o cofre ganho no resultado', (t) async {

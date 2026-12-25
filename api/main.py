@@ -993,7 +993,7 @@ def _fmt_quando(iso) -> str:
     return d.astimezone(TC.timezone(TC.timedelta(hours=-3))).strftime("%d/%m %H:%M") if d else ""
 
 
-KINDS_LOJA = ("avatar", "velas", "fundo_batalha", "golpe")  # a Loja vende itens de avatar, cor dos candles, fundo da batalha e golpes (tema e moldura saíram)
+KINDS_LOJA = ("avatar", "velas", "fundo_batalha", "golpe", "comemoracao")  # avatar, cor dos candles, fundo da batalha, setups especiais e comemorações (tema e moldura saíram)
 
 
 @app.get("/loja/visual-batalha")
@@ -1206,8 +1206,8 @@ def colecao_usar(c: UsarItem, q: Quem = Depends(quem)) -> dict:
     """Usa (ou tira) um item visual da coleção. Peça de avatar e cenário vão para o personagem do perfil; o resto é equipado como na Loja."""
     import colecao as CO
     import personagem as PG
-    if c.id == CO.GOLPE_PADRAO and not c.tirar:                              # voltar ao golpe grátis é tirar o que está em uso
-        return loja_equipar(Equipar(pid=None, tipo="golpe"), q)
+    if c.id in CO.GRATIS and not c.tirar:                                    # voltar ao grátis é tirar o que está em uso
+        return loja_equipar(Equipar(pid=None, tipo=CO.GRATIS[c.id]), q)
     kind = "avatar" if CO.partes(c.id) else ((TC.produto(c.id) or {}).get("efeito") or {}).get("kind")
     if kind not in CO.KINDS or (c.tirar and not CO.da_para_tirar(c.id, kind)):
         raise HTTPException(400, "Escolha um item da sua coleção.")
@@ -2635,17 +2635,22 @@ def _avatares_iniciais() -> list:
     return [a["id"] for a in AV.CATALOGO if (a.get("desbloqueio") or {}).get("tipo") == "inicial"] or [PF.AVATAR_PADRAO]
 
 
-def _golpe_de(email: str, bots: dict) -> str:
-    """O golpe (só visual) que o adversário vê quando esta pessoa ativa um setup. O jogador da casa tem sempre o mesmo, sorteado pelo nome."""
+# o que cada jogador da casa usa (um em dez para cada posição); o primeiro de cada lista é o grátis
+_ANIMACOES = {"golpe": ("energia",) * 4 + ("touro",) * 2 + ("urso",) * 2 + ("foguete", "sino"),
+              "comemoracao": ("punhos",) * 4 + ("grafico",) * 2 + ("dinheiro",) * 2 + ("estatua", "danca")}
+
+
+def _animacoes_de(email: str, bots: dict) -> dict:
+    """As animações (só visuais) da pessoa: a do setup ("golpe") e a de quando ela vence ("comemoracao"). O jogador da casa tem sempre as mesmas,
+    sorteadas pelo nome."""
     if email in bots:
-        n = int(hashlib.sha256(f"golpe|{bots[email].get('nome')}".encode()).hexdigest()[:8], 16) % 10
-        return (("energia",) * 4 + ("touro",) * 2 + ("urso",) * 2 + ("foguete", "sino"))[n]
+        return {k: v[int(hashlib.sha256(f"{k}|{bots[email].get('nome')}".encode()).hexdigest()[:8], 16) % 10] for k, v in _ANIMACOES.items()}
     try:
-        ef = (TC._POR_ID.get(TC.equipado(email).get("golpe") or "") or {}).get("efeito") or {}
-        return str(ef.get("golpe") or "energia")
+        em_uso = TC.equipado(email)
+        return {k: str(((TC._POR_ID.get(em_uso.get(k) or "") or {}).get("efeito") or {}).get(k) or v[0]) for k, v in _ANIMACOES.items()}
     except Exception as e:
-        banco.registrar_erro("api.golpe", e)
-        return "energia"
+        banco.registrar_erro("api.animacoes", e)
+        return {k: v[0] for k, v in _ANIMACOES.items()}
 
 
 def _lado_confronto(email: str, bots: dict) -> dict:
@@ -2669,7 +2674,7 @@ def _lado_confronto(email: str, bots: dict) -> dict:
         t = int(_trof_doc(email)["trade"]["t"])
     dv = TF.divisao(t)
     return {"nome": nome, "avatar_img": av, "trofeus": t, "divisao": {k: dv[k] for k in ("id", "nome", "cor", "nivel")},
-            "vitrine": [] if email in bots else _cb_vitrine_de(email), "golpe": _golpe_de(email, bots)}
+            "vitrine": [] if email in bots else _cb_vitrine_de(email), **_animacoes_de(email, bots)}
 
 
 @app.get("/trade/salas/{pid}/confronto")

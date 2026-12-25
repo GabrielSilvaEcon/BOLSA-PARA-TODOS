@@ -217,5 +217,6 @@ void main() {
     final p = Premio.da({'valor': 0, 'golpe': {'item_id': 'golpe_sino', 'nome': 'Sino da Bolsa', 'raridade': 'lendario', 'previa': {'tipo': 'golpe', 'golpe': 'sino'}}});
     expect([for (final x in p) (x.tipo, x.itemId)], [(TipoPremio.item, 'golpe_sino')]);
     expect(abaDaColecao(p.single.previa), 'golpe');
+    expect(abaDaColecao(const {'tipo': 'comemoracao'}), 'fundo_batalha');
   });
 }

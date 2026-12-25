@@ -71,6 +71,43 @@ class CorpoErguido extends StatelessWidget {
       });
 }
 
+/// Uma pose da Dança do Trader: tamanho da arte, centro e raio do rosto, inclinação da cabeça e o meio dos pés no chão.
+class PoseDanca {
+  const PoseDanca(this.larg, this.alt, this.rosto, this.giro, this.pes);
+  final double larg, alt, giro;
+  final Offset rosto, pes;
+  static const raio = 138.2;
+}
+
+const posesDanca = [
+  PoseDanca(645, 664, Offset(330, -56.5), -.09, Offset(387, 652)), // aponta para baixo, à esquerda
+  PoseDanca(547, 922, Offset(195.5, 150), .05, Offset(235.5, 910)), // aponta para o alto
+  PoseDanca(645, 663, Offset(314.5, -57), .09, Offset(257, 651)), // aponta para baixo, à direita
+  PoseDanca(344, 685, Offset(184, -93.5), 0, Offset(184.5, 673)), // braços cruzados
+];
+
+/// O personagem na pose [n] da dança, com o rosto do avatar. Ocupa a caixa da arte da pose (a cabeça pode passar por cima).
+class CorpoDanca extends StatelessWidget {
+  const CorpoDanca(this.n, {super.key, required this.avatar});
+  final int n;
+  final Object? avatar;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (_, z) {
+        final p = posesDanca[n], k = z.maxWidth / p.larg, lado = PoseDanca.raio * k / .2896;
+        return Stack(clipBehavior: Clip.none, children: [
+          Positioned(
+            left: p.rosto.dx * k - .477 * lado,
+            top: p.rosto.dy * k - .508 * lado,
+            width: lado,
+            height: lado,
+            child: Transform.rotate(angle: p.giro, alignment: const Alignment(-.046, .016), child: _rostoCorpo(avatar, n == 3 ? const {'boca': 'variant22', 'olhos': 'variant22'} : Movimento.festa._expressao)),
+          ),
+          Positioned.fill(child: Image(image: AssetImage('assets/resultado/danca${n + 1}.webp'), fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+        ]);
+      });
+}
+
 /// O personagem de CORPO INTEIRO com o rosto do avatar do jogador. [escala] = pontos de tela por ponto da arte; os pés ficam em [pes].
 class CorpoInteiro extends StatefulWidget {
   const CorpoInteiro({super.key, required this.movimento, required this.avatar, required this.tempo, required this.escala, this.parado = false});

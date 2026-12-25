@@ -4,14 +4,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
 import 'cena_arte.dart';
+import 'comemoracao.dart';
 import 'corpo_inteiro.dart';
 
 /// O palco do resultado: os dois jogadores de corpo inteiro nos pódios, o título e o placar. Medidas em pontos da tela aprovada (1189 de largura,
 /// 1390 de altura até o fim do placar). [r] = a escala das peças; a largura usa sempre a tela toda.
 class PalcoResultado extends StatefulWidget {
-  const PalcoResultado({super.key, required this.estado, required this.avatarVoce, required this.avatarAdv, required this.nomeAdv, required this.placar, required this.r, required this.animar, this.aoTocarAdv});
+  const PalcoResultado({super.key, required this.estado, required this.avatarVoce, required this.avatarAdv, required this.nomeAdv, required this.placar, required this.r, required this.animar, this.aoTocarAdv, this.comemoracao = 'punhos'});
   final String estado, nomeAdv; // estado: vitoria | derrota | empate
   final Object? avatarVoce, avatarAdv;
+
+  /// A comemoração de quem venceu (dele ou do adversário): os dois jogadores veem a mesma.
+  final String comemoracao;
 
   /// Lucro de cada um já em texto, com a cor: (você, adversário).
   final Widget Function(bool voce) placar;
@@ -64,8 +68,17 @@ class _PalcoResultadoState extends State<PalcoResultado> with SingleTickerProvid
             },
             child: Stack(clipBehavior: Clip.none, children: [
               Positioned(left: x - lp / 2, top: tp, width: lp, height: hp, child: Image.asset('assets/resultado/podio_${ganhou ? 'ouro' : 'prata'}.webp', fit: BoxFit.fill)),
-Positioned(left: x - 150 * r, top: chao - 40 * r, width: 300 * r, height: 52 * r, child: CustomPaint(painter: _Sombra(r))),
-              Positioned(left: x - pes.dx, top: chao - pes.dy, width: z.width, height: z.height, child: CorpoInteiro(key: Key('corpo_${voce ? 'voce' : 'adv'}_${m.name}'), movimento: m, avatar: voce ? widget.avatarVoce : widget.avatarAdv, tempo: _t, escala: corpo, parado: !widget.animar)),
+              Positioned(left: x - 150 * r, top: chao - 40 * r, width: 300 * r, height: 52 * r, child: CustomPaint(painter: _Sombra(r))),
+              if (ganhou)
+                Positioned(
+                  left: x - Comemoracao.pes(corpo).dx,
+                  top: chao - Comemoracao.pes(corpo).dy,
+                  width: Comemoracao.tamanho(corpo).width,
+                  height: Comemoracao.tamanho(corpo).height,
+                  child: Comemoracao(tipo: comemoracaoDe(widget.comemoracao), avatar: voce ? widget.avatarVoce : widget.avatarAdv, tempo: _t, escala: corpo, parado: !widget.animar, comSom: voce, chaveCorpo: Key('corpo_${voce ? 'voce' : 'adv'}_festa')),
+                )
+              else
+                Positioned(left: x - pes.dx, top: chao - pes.dy, width: z.width, height: z.height, child: CorpoInteiro(key: Key('corpo_${voce ? 'voce' : 'adv'}_${m.name}'), movimento: m, avatar: voce ? widget.avatarVoce : widget.avatarAdv, tempo: _t, escala: corpo, parado: !widget.animar)),
               Positioned(
                 left: x - lf / 2,
                 top: 1184 * r,

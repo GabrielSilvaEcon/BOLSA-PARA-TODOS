@@ -13,6 +13,7 @@ import 'personagem/cenario.dart';
 import 'personagem/editor_pecas.dart' show FundoPalco, TituloEditor;
 import 'personagem/personagem.dart';
 import 'sem_conexao.dart';
+import 'comemoracao.dart' show ComemoracaoCapa, verComemoracao;
 import 'mesa/golpe_arte.dart' show GolpeCapa;
 import 'mesa/golpe_especial.dart' show verGolpe;
 import 'som.dart';
@@ -348,6 +349,7 @@ class _Cartao extends StatelessWidget {
       if (const {'cabelo', 'cor_cabelo', 'brinco'}.contains(p['campo'])) c['chapeu'] = 'nenhum'; // o chapéu taparia a peça
       return Center(child: PersonagemFigura(cfg: c, tamanho: 156 * u));
     }
+    if (p['tipo'] == 'comemoracao') return Padding(padding: EdgeInsets.all(5 * u), child: ComemoracaoCapa('${p['comemoracao']}', cfg: cfg));
     if (p['tipo'] == 'golpe') return Padding(padding: EdgeInsets.all(5 * u), child: GolpeCapa('${p['golpe']}', cfg: cfg));
     if (p['img'] is String) return Image.asset('assets/batalha/${p['img']}.webp', fit: BoxFit.cover, filterQuality: FilterQuality.medium);
     return Center(child: PreviaItem(p, tamanho: 140 * u));
@@ -357,7 +359,7 @@ class _Cartao extends StatelessWidget {
   Widget build(BuildContext context) {
     final uso = it['em_uso'] == true, tem = it['tem'] == true;
     final previa = (it['previa'] as Map?) ?? const {};
-    final miudo = previa['tipo'] == 'velas' || previa['tipo'] == 'golpe' || (previa['tipo'] == 'avatar' && previa['campo'] != 'cenario'); // no meio, o cadeado taparia o rosto e as cores
+    final miudo = previa['tipo'] == 'velas' || previa['tipo'] == 'golpe' || previa['tipo'] == 'comemoracao' || (previa['tipo'] == 'avatar' && previa['campo'] != 'cenario'); // no meio, o cadeado taparia o rosto e as cores
     final arte = ClipRRect(
       borderRadius: BorderRadius.circular(13 * u),
       child: SizedBox(
@@ -401,7 +403,7 @@ class _Cartao extends StatelessWidget {
             child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text('${it['nome']}', maxLines: 1, style: rubik(36 * u, p: FontWeight.w500, sombra: [Shadow(color: const Color(0x80050B16), blurRadius: 3 * u, offset: Offset(0, 2 * u))])))),
           ),
           Positioned(left: (uso ? 4 : 23) * u, right: (uso ? 4 : 23) * u, top: 237.5 * u, height: 60 * u, child: _faixa(uso, tem)),
-          if (previa['tipo'] == 'golpe')
+          if (previa['tipo'] == 'golpe' || previa['tipo'] == 'comemoracao')
             Positioned(
               left: 8 * u,
               top: 8 * u,
@@ -410,7 +412,9 @@ class _Cartao extends StatelessWidget {
                 tooltip: 'Ver ${it['nome']}',
                 padding: EdgeInsets.all(6 * u),
                 constraints: const BoxConstraints(),
-                onPressed: () => verGolpe(context, golpe: '${previa['golpe']}', nome: '${it['nome']}', personagem: cfg),
+                onPressed: () => previa['tipo'] == 'golpe'
+                    ? verGolpe(context, golpe: '${previa['golpe']}', nome: '${it['nome']}', personagem: cfg)
+                    : verComemoracao(context, tipo: '${previa['comemoracao']}', nome: '${it['nome']}', personagem: cfg),
                 icon: Icon(Icons.play_circle_fill_rounded, size: 70 * u, color: const Color(0xFFFFDF8E), shadows: const [Shadow(color: Colors.black, blurRadius: 8)]),
               ),
             ),
