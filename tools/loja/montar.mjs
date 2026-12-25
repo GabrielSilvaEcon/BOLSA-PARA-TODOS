@@ -1,6 +1,6 @@
 // Monta a página da Google Play nos 4 idiomas: põe a legenda e a moldura do celular nas fotos, faz a imagem de destaque e o textos.md.
 //   1. cd app && flutter test --enable-impeller test/capturas_play_test.dart --dart-define=CAPTURAS=/pasta
-//   2. node tools/loja/montar.mjs /pasta      → docs/play/<idioma>/1-batalha.jpg … 8-guerra.jpg, destaque.jpg e docs/play/textos.md
+//   2. node tools/loja/montar.mjs /pasta      → docs/play/<idioma>/1-batalha.jpg … 8-aprender.jpg, destaque.jpg e docs/play/textos.md
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';

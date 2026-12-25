@@ -19,8 +19,8 @@ import 'package:tickerhunters/home.dart';
 import 'package:tickerhunters/idioma/arte_idioma.dart';
 import 'package:tickerhunters/idioma/idioma.dart';
 import 'package:tickerhunters/mesa/mesa_nativa.dart';
-import 'package:tickerhunters/mesa_trade.dart';
 import 'package:tickerhunters/personagem/personagem.dart';
+import 'package:tickerhunters/ranking.dart';
 import 'package:tickerhunters/resultado_partida.dart';
 import 'package:tickerhunters/som.dart';
 
@@ -116,6 +116,21 @@ Map<String, dynamic> _guerra() => {
         'membros': [for (final (e, n, r, o) in [('ana@x', 'ana', 4.2, 3), ('bia@x', 'Bia', 3.8, 5), ('caio@x', 'Leo', 2.5, 2)]) {'email': e, 'nome': n, 'retorno_pct': r, 'ops': o}],
       },
     };
+
+/// O ranking de troféus, com o jogador entre os dez primeiros.
+Map<String, dynamic> _ranking() {
+  const nomes = ['Nina', 'Theo', 'Alex', 'Hunter', 'Maya', 'Leo', 'Sofi', 'Max', 'Kira', 'Noah', 'Luna', 'Ravi', 'Eva'], valores = [4620, 4385, 4210, 4150, 3990, 3720, 3410, 3180, 2960, 2790, 2540, 2310, 2080];
+  const rostos = [('long12', 'pele3', 'ouro'), ('short09', 'pele6', 'menta'), ('long05', 'pele6', 'ouro'), ('', '', ''), ('long20', 'pele2', 'rosa'), ('short04', 'pele4', 'laranja'), ('long08', 'pele5', 'roxo'), ('short19', 'pele1', 'gelo'), ('long02', 'pele4', 'ceu'), ('short05', 'pele7', 'sol'), ('long15', 'pele3', 'menta'), ('short02', 'pele5', 'laranja'), ('long24', 'pele2', 'roxo')];
+  final linhas = [
+    for (final (i, n) in nomes.indexed)
+      {
+        'pos': i + 1, 'nome': n, 'usuario': n, 'h': 'h$i', 'valor': valores[i], 'eu': n == 'Hunter', 'ativo': '', 'hoje': n == 'Hunter' ? 90 : 0,
+        'avatar_img': n == 'Hunter' ? _eu : _rosto({'cabelo': rostos[i].$1, 'pele': rostos[i].$2, 'fundo': rostos[i].$3}),
+        'divisao': valores[i] >= 4000 ? {'id': 'lenda', 'nome': 'Baleia'} : valores[i] >= 2800 ? {'id': 'diamante', 'nome': 'Orca'} : {'id': 'platina', 'nome': 'Tubarão'},
+      },
+  ];
+  return {'nome': 'Trade Battle', 'total': nomes.length, 'zera_em_dias': 12, 'hora': '10:00', 'linhas': linhas, 'eu': linhas[3]};
+}
 
 void main() {
   setUpAll(() async {
@@ -235,7 +250,10 @@ void main() {
       final velas = {'candles': fixture('mesa_inicio')['candles'], 'revelados': 20, ...tela};
       return foto(t, 'vitoria', () => ResultadoPartidaTela(r: ResultadoPartida.de(_fim, velas), continuar: () {}, fim: _fim, tela: velas, jogarNovamente: () {}, voltarAoMenu: () {}));
     });
-    captura('setups', (t) => foto(t, 'setups', () => Scaffold(body: MesaTradeTela(api: ApiFalsa({'GET /setups': (_) => _loja['setups']})))));
+    captura('ranking', (t) => foto(t, 'ranking', () => Scaffold(body: Stack(children: [
+          Positioned.fill(child: RankingTela(api: ApiFalsa({'GET /ranking/trade/tela': (_) => _ranking(), 'GET /trofeus': (_) => <String, dynamic>{}}))),
+          Align(alignment: Alignment.bottomCenter, child: BarraPrincipal(aba: 3, naHome: false, aoTocar: (_) {}, aoBatalhar: () {})),
+        ]))));
     captura('aprender', (t) => foto(t, 'aprender', () => AreaTela(api: ApiFalsa({'GET /aprender/area/trading': (_) => marcarLicao(_loja['area'])}), area: 'trading', titulo: 'Trading')));
     captura('guerra', (t) => foto(
         t,

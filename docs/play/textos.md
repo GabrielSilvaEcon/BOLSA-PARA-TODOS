@@ -16,7 +16,7 @@ TickerHunters: Duelo de Trade
 Duelos de trade em gráficos reais, com dinheiro virtual. Leia, opere e vença!
 ```
 
-**Descrição completa (1701/4000)**
+**Descrição completa (1775/4000)**
 
 ```
 Dois traders. O mesmo gráfico. Quem opera melhor, vence.
@@ -34,7 +34,8 @@ No TickerHunters você disputa partidas rápidas de trade em gráficos reais de 
 • Equipe os seus na Minha Mesa. Eles podem ativar durante a partida, e a decisão é sua: entrar ou recusar.
 • Junte repetidos para evoluir cada um.
 
-🏆 LIGAS E TEMPORADAS
+🏆 RANKING, LIGAS E TEMPORADAS
+• Dispute o topo do ranking por troféus, retorno e melhor trade.
 • Suba da Liga Sardinha até a Liga Baleia, com uma arena diferente em cada uma.
 • Ganhe troféus, cofres e itens para o seu avatar.
 
@@ -76,7 +77,7 @@ TickerHunters: Duelo de Trade
 Duelos de trade em gráficos reais, com dinheiro virtual. Leia, opere e vença!
 ```
 
-**Descrição completa (1690/4000)**
+**Descrição completa (1764/4000)**
 
 ```
 Dois traders. O mesmo gráfico. Quem opera melhor, vence.
@@ -94,7 +95,8 @@ No TickerHunters disputa partidas rápidas de trade em gráficos reais de açõe
 • Equipe os seus na Minha Mesa. Podem ativar durante a partida, e a decisão é sua: entrar ou recusar.
 • Junte repetidos para evoluir cada um.
 
-🏆 LIGAS E TEMPORADAS
+🏆 RANKING, LIGAS E TEMPORADAS
+• Dispute o topo do ranking por troféus, retorno e melhor trade.
 • Suba da Liga Sardinha até à Liga Baleia, com uma arena diferente em cada uma.
 • Ganhe troféus, cofres e itens para o seu avatar.
 
@@ -136,7 +138,7 @@ TickerHunters: Trading Duels
 Trading duels on real charts with virtual money. Read, trade and win!
 ```
 
-**Descrição completa (1658/4000)**
+**Descrição completa (1742/4000)**
 
 ```
 Two traders. One chart. The better trader wins.
@@ -154,7 +156,8 @@ In TickerHunters you play quick trading matches on real stock and crypto charts,
 • Equip yours on My Desk. They can trigger during the match, and the call is yours: enter or decline.
 • Collect duplicates to level each one up.
 
-🏆 LEAGUES AND SEASONS
+🏆 RANKING, LEAGUES AND SEASONS
+• Fight for the top of the leaderboard by trophies, return and best trade.
 • Climb from the Sardine League to the Whale League, each with its own arena.
 • Win trophies, vaults and items for your avatar.
 
@@ -196,7 +199,7 @@ TickerHunters: Duelos de Bolsa
 Duelos de trading en gráficos reales, con dinero virtual. ¡Lee, opera y gana!
 ```
 
-**Descrição completa (1779/4000)**
+**Descrição completa (1856/4000)**
 
 ```
 Dos traders. El mismo gráfico. Gana quien opera mejor.
@@ -214,7 +217,8 @@ En TickerHunters juegas partidas rápidas de trading en gráficos reales de acci
 • Equipa los tuyos en Mi Mesa. Pueden activarse durante la partida y la decisión es tuya: entrar o rechazar.
 • Junta repetidos para mejorar cada uno.
 
-🏆 LIGAS Y TEMPORADAS
+🏆 RANKING, LIGAS Y TEMPORADAS
+• Pelea por la cima del ranking por trofeos, retorno y mejor trade.
 • Sube de la Liga Sardina a la Liga Ballena, con una arena distinta en cada una.
 • Gana trofeos, cofres y artículos para tu avatar.
 

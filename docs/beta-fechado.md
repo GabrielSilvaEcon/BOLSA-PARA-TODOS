@@ -31,7 +31,7 @@
 **Política de privacidade:** https://tickerhunters-api.onrender.com/privacidade
 **Link de exclusão de conta:** https://tickerhunters-api.onrender.com/excluir-conta
 
-**Imagens:** `docs/play/icone-512.png` (ícone, igual em todos os idiomas) e, em `docs/play/<idioma>/`, a imagem de destaque (`destaque.jpg`, 1024×500) e as 8 capturas (`1-batalha.jpg` a `8-guerra.jpg`, 1080×1920). Para refazer: as instruções estão no começo de `tools/loja/montar.mjs`.
+**Imagens:** `docs/play/icone-512.png` (ícone, igual em todos os idiomas) e, em `docs/play/<idioma>/`, a imagem de destaque (`destaque.jpg`, 1024×500) e as 8 capturas (`1-batalha.jpg` a `8-aprender.jpg`, 1080×1920). Para refazer: as instruções estão no começo de `tools/loja/montar.mjs`.
 
 > **Pagamentos:** o app ainda não vende nada por dinheiro real (Passe Premium e pacotes de TC). Para vender na Play, será preciso ligar o faturamento da Google Play. Até lá, responda "não" em Compras no app.
 
