@@ -65,3 +65,17 @@ def test_nome_de_cada_area_traduzido():
         for c in ("en", "es"):
             assert DIC[c].get(a["descricao"]), (c, area)
             assert area == "trading" or DIC[c].get(a["titulo"]), (c, area)
+
+
+def test_catalogo_de_setups_traduzido():
+    """O nome, o resumo e as explicações de cada setup saem do servidor em português; o app traduz pelo dicionário."""
+    import setups
+    textos = {t for s in setups.catalogo() for t in (s["nome"], s["resumo"], *(s["carta"][k] for k in ("gatilho", "stop", "alvo")))}
+    assert len(textos) > 60
+    iguais = {"ADX", "Gap", "MACD", "OBV", "VWAP", "Fibonacci", "Larry Williams", "Mark Minervini", "Turtle Trading", "Volume Profile"}  # nomes próprios
+    for idioma in ("en", "es"):
+        with open(f"app/assets/idiomas/{idioma}.json", encoding="utf-8") as f:
+            jogo = json.load(f)
+        with open(f"app/assets/idiomas/licoes/{idioma}.json", encoding="utf-8") as f:
+            aulas = json.load(f)
+        assert sorted(textos - iguais - set(jogo) - set(aulas)) == [], idioma

@@ -9,8 +9,13 @@
 
 > Contas pessoais novas no Play Console precisam de um **teste fechado com pelo menos 12 testadores por 14 dias seguidos** antes de liberar a produção. Confira a regra atual no Play Console.
 
+**Também falta (vinha do antigo KIT_LOJA.md):**
+- [ ] Responder o questionário de classificação etária (jogo de simulação financeira pode cair em faixas diferentes conforme as respostas)
+- [ ] Medir no celular: abertura, memória e fluidez
+- [ ] Adversários do jogo: a descrição da loja avisa que, sem outro jogador disponível, a partida é contra um adversário controlado pelo jogo
+
 ## 2. Passo a passo no Play Console
-1. Criar app → nome **TickerHunters**, idioma Português (Brasil), tipo **Jogo**, **Gratuito**.
+1. Criar app → nome **TickerHunters: Duelo de Trade**, idioma Português (Brasil), tipo **Jogo**, **Gratuito**.
 2. Ativar **Play App Signing** (o Google guarda a chave final; a sua é só de envio).
 3. No GitHub: Actions → **app_playstore** → Run workflow. Baixar o artefato `tickerhunters.aab`.
 4. Testes → **Teste fechado** → criar faixa → enviar o `.aab`.
@@ -18,51 +23,17 @@
 6. Preencher a ficha da loja (textos abaixo), o formulário de **Segurança dos dados** e a **Classificação de conteúdo**.
 7. Enviar para revisão. Depois de aprovado, mandar o link de participação aos testadores.
 
-## 3. Textos da ficha da loja (prontos para colar)
-**Nome do app (até 30):**
-> TickerHunters: Trade e Bolsa
-
-**Descrição curta (até 80):**
-> Aprenda a operar na bolsa jogando: batalhas de trade com dinheiro virtual.
-
-**Descrição completa (até 4.000):**
-> Já pensou em aprender a operar na bolsa sem arriscar um centavo? No TickerHunters você treina com gráficos de verdade, enfrenta outros jogadores e evolui a cada partida.
->
-> ⚔️ BATALHAS DE TRADE
-> • Partidas contra outros jogadores com gráficos reais de ações e criptomoedas.
-> • Compre, venda, use stop, alvo, stop móvel e ordens limitadas, como numa mesa de verdade.
-> • Placar ao vivo, emotes e ranking a cada partida.
->
-> 📈 FERRAMENTAS DE TRADER
-> • Indicadores: médias móveis, RSI, Bandas de Bollinger, MACD e ATR.
-> • Suportes e resistências marcados no gráfico.
-> • Setups colecionáveis que aparecem durante a partida: aceite ou recuse a jogada.
->
-> 💼 CARTEIRA DE INVESTIMENTOS
-> • Monte uma carteira virtual com ativos reais e receba dividendos.
-> • Ficou sem saldo no Trade? Resgate da sua Carteira ou mande os dividendos para o Trade.
->
-> 🎓 APRENDA DE VERDADE
-> • Tutorial guiado na primeira partida.
-> • Mentor que comenta suas operações.
-> • Trilhas de estudo sobre gráficos, investimentos e criptomoedas.
->
-> 🏆 JOGUE COM AMIGOS
-> • Ligas, ranking semanal e clãs.
->
-> Importante: todo dinheiro do jogo (T$) é virtual, não tem valor real e não pode ser sacado. O TickerHunters é um jogo educativo de simulação; nada no app é recomendação de investimento.
+## 3. Página da loja (pronta para colar)
+**Textos nos 4 idiomas:** `docs/play/textos.md` (nome, descrição curta, descrição completa e novidades). No Play Console, comece pelo Português (Brasil) e depois use "Adicionar tradução" para Português (Portugal), Inglês e Espanhol (América Latina).
 
 **Categoria:** Jogos → Simulação. **Tags:** simulação, educativo, finanças.
 **E-mail de contato:** TickerHunters@gmail.com
 **Política de privacidade:** https://tickerhunters-api.onrender.com/privacidade
 **Link de exclusão de conta:** https://tickerhunters-api.onrender.com/excluir-conta
 
-**Notas da versão (beta):**
-> Primeira versão de teste! Mesa de trade nova, mais leve; resgate da Carteira e dividendos para o Trade; cartão de patrimônio na tela inicial. Conte pra gente o que achou e o que deu errado.
+**Imagens:** `docs/play/icone-512.png` (ícone, igual em todos os idiomas) e, em `docs/play/<idioma>/`, a imagem de destaque (`destaque.jpg`, 1024×500) e as 8 capturas (`1-batalha.jpg` a `8-aprender.jpg`, 1080×1920). Para refazer: as instruções estão no começo de `tools/loja/montar.mjs`.
 
-**Imagens (prontas em `docs/play/`):** `icone-512.png` (ícone), `destaque-1024x500.png` (imagem de destaque) e as capturas 1080×1920 `1-mesa.png`, `2-setup.png` e `3-tutorial.png`. Para refazer as capturas: `cd app && flutter test test/capturas_play_test.dart --dart-define=CAPTURAS=true`.
-
-> **Pagamentos:** a versão da Play (`app_playstore.yml`, com `VERSAO_PLAY=true`) não vende nada: os Planos aparecem como "Assinatura em breve". A compra pelo Mercado Pago continua só no APK de teste e na web. Para vender na Play, será preciso usar o faturamento da Google Play.
+> **Pagamentos:** o app ainda não vende nada por dinheiro real (Passe Premium e pacotes de TC). Para vender na Play, será preciso ligar o faturamento da Google Play. Até lá, responda "não" em Compras no app.
 
 ## 4. Formulário "Segurança dos dados" (base: o que o código coleta hoje)
 | Pergunta | Resposta |
@@ -73,7 +44,6 @@
 | **Informações pessoais → E-mail** | Coletado · obrigatório · funcionalidade do app e gerenciamento da conta |
 | **Informações pessoais → Nome** (apelido) | Coletado · obrigatório · funcionalidade do app |
 | **Atividade no app → Interações / histórico** (partidas, progresso) | Coletado · funcionalidade do app |
-| **Informações financeiras → Histórico de compras** | Coletado se comprar TickerCoins · o pagamento é processado pelo Mercado Pago |
 | **Identificadores do dispositivo** (publicidade) | Coletado e compartilhado com o Google AdMob, só quando a pessoa escolhe assistir a um vídeo premiado · opcional · publicidade |
 | Usa SDK de publicidade ou analytics? | Sim: Google AdMob (vídeo premiado). Analytics: nenhum |
 | O app contém anúncios? (Conteúdo do app → Anúncios) | Sim |
@@ -83,10 +53,9 @@
 ## 5. Classificação de conteúdo
 - Sem violência, sem conteúdo sexual, sem linguagem imprópria.
 - **Não há apostas com dinheiro real**: as moedas virtuais não podem ser sacadas.
-- **Compras no app:** sim (TickerCoins).
+- **Compras no app:** não, até ligar o faturamento da Google Play.
 
 ## 6. O que observar no beta
 - Telas lentas (servidor do Render "dormindo" no plano grátis)
 - Tutorial: COMPRAR, stop, alvo e zerar funcionando no celular e no tablet (inclusive com mouse)
 - Excluir conta do começo ao fim
-- Compra de TickerCoins (Mercado Pago, inclusive Pix)

@@ -1,0 +1,336 @@
+{
+"area": {
+"resumo": {
+"xp": 320,
+"xp_hoje": 20,
+"meta_dia": 20,
+"meta_atingida": true,
+"ofensiva": 5,
+"erros": 0,
+"licoes_feitas": 3,
+"som": true
+},
+"area": {
+"id": "trading",
+"titulo": "Trading",
+"icone": "🕯️",
+"cor": "#FF5A7A",
+"arte": "velas",
+"descricao": "Bolsa, candles, tendência, price action e gestão de risco."
+},
+"cert": null,
+"erros": 0,
+"nivelamento": true,
+"simulado": null,
+"recomendada": null,
+"mapa": [
+{
+"id": "ub_trade",
+"titulo": "Comece por aqui: lendo gráficos",
+"icone": "🕯️",
+"cor": "#FF5A7A",
+"descricao": "Candle, tendência, suporte e resistência, com gráficos desenhados para você.",
+"svg": "velas",
+"licoes": [
+{
+"id": "lb_grafico_precos",
+"titulo": "O gráfico de preços",
+"icone": "📈",
+"svg": "estrela",
+"estado": "concluida",
+"aula": "ab_t_grafico",
+"melhor": 1.0,
+"exercicios": 5,
+"nivel": "iniciante"
+},
+{
+"id": "lb_candle",
+"titulo": "O candle",
+"icone": "🕯️",
+"svg": "estrela",
+"estado": "concluida",
+"aula": "ab_t_candle",
+"melhor": 1.0,
+"exercicios": 5,
+"nivel": "iniciante"
+},
+{
+"id": "lb_corpo_sombras",
+"titulo": "Corpo e sombras",
+"icone": "🔍",
+"svg": "estrela",
+"estado": "concluida",
+"aula": "ab_t_corpo",
+"melhor": 1.0,
+"exercicios": 5,
+"nivel": "iniciante"
+},
+{
+"id": "lb_tendencia",
+"titulo": "Tendência de alta e de baixa",
+"icone": "📊",
+"svg": "estrela",
+"estado": "proxima",
+"aula": "ab_t_tendencia",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "iniciante"
+},
+{
+"id": "lb_lateralizacao",
+"titulo": "Lateralização",
+"icone": "↔️",
+"svg": "estrela",
+"estado": "livre",
+"aula": "ab_t_lateral",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "iniciante"
+},
+{
+"id": "lb_suporte",
+"titulo": "Suporte",
+"icone": "🟩",
+"svg": "estrela",
+"estado": "livre",
+"aula": "ab_t_suporte",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "iniciante"
+},
+{
+"id": "lb_resistencia",
+"titulo": "Resistência",
+"icone": "🟥",
+"svg": "estrela",
+"estado": "livre",
+"aula": "ab_t_resistencia",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "iniciante"
+},
+{
+"id": "lb_rompimento",
+"titulo": "Rompimento",
+"icone": "💥",
+"svg": "estrela",
+"estado": "livre",
+"aula": "ab_t_rompimento",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "iniciante"
+}
+],
+"feitas": 3,
+"total": 8,
+"completa": false
+},
+{
+"id": "ut_bolsa",
+"titulo": "A bolsa por dentro",
+"icone": "🏛️",
+"cor": "#4DA3FF",
+"descricao": "Como a bolsa funciona, tipos de ordem, book de ofertas e candles.",
+"svg": "predio",
+"licoes": [
+{
+"id": "lt_bolsa",
+"titulo": "Como a bolsa funciona",
+"icone": "🏛️",
+"svg": "estrela",
+"estado": "livre",
+"aula": "at_bolsa",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "iniciante"
+},
+{
+"id": "lt_ordens",
+"titulo": "Ordens e book",
+"icone": "📋",
+"svg": "estrela",
+"estado": "livre",
+"aula": "at_ordens",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "iniciante"
+},
+{
+"id": "lt_candles",
+"titulo": "Candlesticks",
+"icone": "🕯️",
+"svg": "estrela",
+"estado": "livre",
+"aula": "at_candles",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "iniciante"
+}
+],
+"feitas": 0,
+"total": 3,
+"completa": false
+},
+{
+"id": "ut_grafico",
+"titulo": "Leitura do gráfico",
+"icone": "📉",
+"cor": "#2DD4A0",
+"descricao": "Tendência, suporte e resistência, volume, price action e indicadores.",
+"svg": "grafico",
+"licoes": [
+{
+"id": "lt_tendencia",
+"titulo": "Tendências",
+"icone": "↗️",
+"svg": "estrela",
+"estado": "livre",
+"aula": "at_tendencia",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "iniciante"
+},
+{
+"id": "lt_suporte",
+"titulo": "Suporte e resistência",
+"icone": "🧱",
+"svg": "estrela",
+"estado": "livre",
+"aula": "at_suporte",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "iniciante"
+},
+{
+"id": "lt_volume",
+"titulo": "Volume",
+"icone": "📶",
+"svg": "estrela",
+"estado": "livre",
+"aula": "at_volume",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "intermediario"
+},
+{
+"id": "lt_price_action",
+"titulo": "Price action",
+"icone": "👁️",
+"svg": "estrela",
+"estado": "livre",
+"aula": "at_price_action",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "intermediario"
+},
+{
+"id": "l_tec",
+"titulo": "Análise técnica",
+"icone": "📉",
+"svg": "grafico",
+"estado": "livre",
+"aula": "tec_1",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "intermediario"
+}
+],
+"feitas": 0,
+"total": 5,
+"completa": false
+},
+{
+"id": "ut_wyckoff",
+"titulo": "Método Wyckoff",
+"icone": "🔁",
+"cor": "#B07CFF",
+"descricao": "As fases do mercado e os sinais de acumulação e distribuição.",
+"svg": "alvo",
+"licoes": [
+{
+"id": "lt_wyckoff_fases",
+"titulo": "As fases de Wyckoff",
+"icone": "🔁",
+"svg": "estrela",
+"estado": "livre",
+"aula": "at_wyckoff_fases",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "avancado"
+},
+{
+"id": "lt_wyckoff_acumulacao",
+"titulo": "Acumulação e distribuição",
+"icone": "🧲",
+"svg": "estrela",
+"estado": "livre",
+"aula": "at_wyckoff_acumulacao",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "avancado"
+}
+],
+"feitas": 0,
+"total": 2,
+"completa": false
+},
+{
+"id": "ut_gestao",
+"titulo": "Gestão e psicologia",
+"icone": "🧠",
+"cor": "#FF5A7A",
+"descricao": "Stop e alvo, risco-retorno, tamanho da posição, emoções e plano.",
+"svg": "escudo",
+"licoes": [
+{
+"id": "lt_stop",
+"titulo": "Stop loss e take profit",
+"icone": "🛑",
+"svg": "estrela",
+"estado": "livre",
+"aula": "at_stop",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "iniciante"
+},
+{
+"id": "lt_risco_retorno",
+"titulo": "Risco-retorno e posição",
+"icone": "⚖️",
+"svg": "estrela",
+"estado": "livre",
+"aula": "at_risco_retorno",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "intermediario"
+},
+{
+"id": "lt_psicologia",
+"titulo": "Psicologia do trader",
+"icone": "🧘",
+"svg": "estrela",
+"estado": "livre",
+"aula": "at_psicologia",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "iniciante"
+},
+{
+"id": "lt_plano",
+"titulo": "Plano operacional",
+"icone": "📘",
+"svg": "estrela",
+"estado": "livre",
+"aula": "at_plano",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "intermediario"
+}
+],
+"feitas": 0,
+"total": 4,
+"completa": false
+}
+]
+}
+}

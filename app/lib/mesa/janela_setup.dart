@@ -2,10 +2,18 @@ import 'dart:math';
 
 import 'package:flutter/material.dart' hide Semantics, Text;
 
+import '../idioma/idioma.dart' show tr;
 import '../idioma/pecas.dart';
 
 import '../animacoes.dart' show Pressionavel;
 import '../grafico_carta.dart' show GraficoCarta, TelaGrafico;
+
+/// O resumo do setup numa linha só: "Padrão de candle: possível reversão de alta quando o preço..." vira "Possível reversão de alta".
+/// O texto inteiro encolhia até ficar ilegível.
+String resumoCurto(String s) {
+  final t = tr(s).replaceFirst(RegExp(r'^[^:.]{1,24}: '), '').split(RegExp(r'[.:] |, | (quando|when|cuando) ')).first.replaceFirst(RegExp(r'\.$'), '').trim();
+  return t.isEmpty ? '' : t[0].toUpperCase() + t.substring(1);
+}
 
 /// A janela que abre no lugar da boleta quando um setup ativa, nas medidas da arte aprovada (largura 1125, y contado do topo do painel).
 /// O dono vê risco, retorno e escolhe quanto entrar; o adversário vê só qual setup foi e que o outro está decidindo.
@@ -95,7 +103,13 @@ class JanelaSetup extends StatelessWidget {
                 child: ClipRRect(borderRadius: BorderRadius.circular(5 * u), child: CustomPaint(size: Size(289 * u, 175.5 * u), painter: GraficoCarta(id, tela: TelaGrafico.mini))),
               ),
               em(450, 190, 1050, 252, t(nome.toUpperCase(), 48, Colors.white, FontWeight.w900)),
-              em(450, 250, 1050, 298, t(resumo, 36, const Color(0xFF9DB0BD), FontWeight.w600)),
+              Positioned(
+                left: 450 * u,
+                top: 250 * u,
+                width: 600 * u,
+                height: 48 * u,
+                child: Align(alignment: Alignment.centerLeft, child: Text(resumoCurto(resumo), maxLines: 1, overflow: TextOverflow.ellipsis, textScaler: TextScaler.noScaling, style: _l(36 * u, const Color(0xFF9DB0BD), FontWeight.w600))),
+              ),
               Positioned(
                 left: 450 * u,
                 top: 312 * u,

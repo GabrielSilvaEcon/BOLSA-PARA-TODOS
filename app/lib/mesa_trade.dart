@@ -713,9 +713,9 @@ class CartaDetalheTela extends StatelessWidget {
         ),
       );
 
-  /// Os textos das cartas, encurtados: aqui não precisa repetir "do padrão" nem "em qualquer ponto do gráfico".
+  /// Os textos das cartas, encurtados: aqui não precisa repetir "do padrão" nem "em qualquer ponto do gráfico". Nos outros idiomas eles já vêm curtos.
   static String _frase(Object? t) {
-    final s = '${t ?? ''}'
+    final s = tr('${t ?? ''}')
         .replaceFirst(RegExp(r'\.$'), '')
         .replaceFirst(RegExp(r',? (formad[oa] )?em qualquer ponto do gráfico'), '')
         .replaceFirst(' do padrão', '')
