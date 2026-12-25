@@ -1117,7 +1117,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
           if (p != null && at)
             Expanded(
               flex: 2,
-              child: imgBtn('btn_cinza', const FittedBox(fit: BoxFit.scaleDown, child: Text('🏁 ZERAR', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16))), true, () => _acao({'tipo': 'encerrar'}), key: const Key('mesa_zerar'), alvo: 'esc_zerar'),
+              child: imgBtn('btn_cinza', const Padding(padding: EdgeInsets.symmetric(horizontal: 10), child: FittedBox(fit: BoxFit.scaleDown, child: Text('🏁 ZERAR', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)))), true, () => _acao({'tipo': 'encerrar'}), key: const Key('mesa_zerar'), alvo: 'esc_zerar'),
             ),
         ]),
       ]),

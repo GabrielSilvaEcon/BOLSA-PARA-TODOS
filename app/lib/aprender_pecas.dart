@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart' hide Semantics, Text, TextPainter;
+import 'package:flutter/material.dart' as m show TextPainter;
 
 import 'idioma/pecas.dart';
 
@@ -562,7 +563,7 @@ class TextoCurvo extends StatelessWidget {
   final double raio, largura;
 
   @override
-  Widget build(BuildContext context) => Semantics(label: texto, child: CustomPaint(size: Size(largura, (estilo.fontSize ?? 20) * 1.4), painter: _PintorCurvo(texto, estilo, raio)));
+  Widget build(BuildContext context) => Semantics(label: texto, child: CustomPaint(size: Size(largura, (estilo.fontSize ?? 20) * 1.4), painter: _PintorCurvo(tr(texto), estilo, raio)));
 }
 
 class _PintorCurvo extends CustomPainter {
@@ -573,7 +574,8 @@ class _PintorCurvo extends CustomPainter {
 
   @override
   void paint(Canvas c, Size z) {
-    TextPainter tp(String s, double k) => TextPainter(text: TextSpan(text: s, style: e.copyWith(fontSize: e.fontSize! * k)), textDirection: TextDirection.ltr)..layout();
+    // o texto já chega traduzido: as letras e os pedaços não passam pelo tradutor
+    m.TextPainter tp(String s, double k) => m.TextPainter(text: TextSpan(text: s, style: e.copyWith(fontSize: e.fontSize! * k)), textDirection: TextDirection.ltr)..layout();
     final cheio = tp(t, 1).width;
     final k = min(1.0, z.width / cheio);
     final total = cheio * k;

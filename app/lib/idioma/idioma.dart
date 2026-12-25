@@ -60,7 +60,8 @@ Future<void> _usar(Idioma i) async {
   AssetBundle artes = rootBundle;
   if (i != Idioma.ptBR) {
     try {
-      definirTraducoes((jsonDecode(await rootBundle.loadString('assets/idiomas/${i.codigo}.json')) as Map).cast<String, String>());
+      final jogo = await rootBundle.loadString('assets/idiomas/${i.codigo}.json'), aulas = await rootBundle.loadString('assets/idiomas/licoes/${i.codigo}.json');
+      definirTraducoes((jsonDecode(jogo) as Map).cast<String, String>(), licoes: (jsonDecode(aulas) as Map).cast<String, String>());
       artes = await ArteIdioma.de(i.codigo);
     } catch (_) {
       i = Idioma.ptBR; // sem o arquivo, melhor tudo em português do que misturado
@@ -79,8 +80,9 @@ final _prontas = <String, String>{}; // o que já foi traduzido: as telas pedem 
 Set<String>? semTraducao;
 
 @visibleForTesting
-void definirTraducoes(Map<String, String> m) {
+void definirTraducoes(Map<String, String> m, {Map<String, String> licoes = const {}}) {
   _prontas.clear();
+  _licoes = {for (final e in licoes.entries) e.key.toUpperCase(): e.value.toUpperCase(), ...licoes};
   _exatas = {for (final e in m.entries) if (!e.key.contains('{}')) e.key: e.value};
   _caixaAlta = {for (final e in _exatas.entries) e.key.toUpperCase(): e.value.toUpperCase()};
   final moldes = [for (final e in m.entries) if (e.key.contains('{}')) _Molde(e.key, e.value)]..sort((a, b) => b.fixo.compareTo(a.fixo)); // o mais específico primeiro
@@ -130,7 +132,7 @@ class _Molde {
 }
 
 /// A parte que muda pode ser ela mesma um texto do jogo (o nome de uma liga ou de um item).
-String _pedaco(String s) => _proprios.contains(s) ? s : !_letra.hasMatch(s) ? _numeros(s) : (_exatas[s] ?? _caixaAlta[s] ?? _porMolde(s) ?? _minuscula(s) ?? _numeros(s));
+String _pedaco(String s) => s.contains(marcaLicao) ? _marcado(s) : _proprios.contains(s) ? s : !_letra.hasMatch(s) ? _numeros(s) : (_exatas[s] ?? _caixaAlta[s] ?? _porMolde(s) ?? _minuscula(s) ?? _numeros(s));
 
 String? _porMolde(String s) {
   final vistas = <String>{};
@@ -182,6 +184,68 @@ void anotarNomes(Object? j) {
   j.values.forEach(anotarNomes);
 }
 
+// ---------------------------------------------------------------- lições
+/// As áreas do Aprender que já têm as lições nos outros idiomas (com exemplos de cada país). Em português do Brasil aparecem todas.
+const areasTraduzidas = {'trading', 'cripto', 'financas'};
+bool areaNoIdioma(Object? id) => idiomaAtual.value == Idioma.ptBR || areasTraduzidas.contains(id);
+
+/// As lições têm dicionário próprio (assets/idiomas/licoes): ali "Fundo" é o ponto baixo do gráfico, e não o cenário da loja, e a B3 vira a
+/// bolsa do país. Para [tr] saber onde procurar, o que chega de /aprender leva na frente este caractere, que não aparece na tela.
+@visibleForTesting
+const marcaLicao = '\u2063';
+const _camposLicao = {'titulo', 'descricao', 'pergunta', 'instrucao', 'opcoes', 'itens', 'esquerda', 'direita', 'explicacao', 'certa', 'certas', 'texto', 'legenda', 'rotulo', 'proxima'};
+Map<String, String> _licoes = const {};
+
+/// Marca os textos de uma resposta de /aprender. Em português do Brasil não mexe em nada.
+Object? marcarLicao(Object? j, [bool dentro = false]) => idiomaAtual.value == Idioma.ptBR
+    ? j
+    : switch (j) {
+        Map m => <String, dynamic>{for (final e in m.entries) '${e.key}': marcarLicao(e.value, _camposLicao.contains(e.key))},
+        List l => [for (final x in l) marcarLicao(x, dentro)],
+        String s when dentro && s.isNotEmpty => '$marcaLicao$s',
+        _ => j,
+      };
+
+/// Tira a marca do que volta para o servidor (a ordem e os pares montados pelo jogador).
+Object? limparLicao(Object? j) => switch (j) {
+      Map m => <String, dynamic>{for (final e in m.entries) '${e.key}'.replaceAll(marcaLicao, ''): limparLicao(e.value)},
+      List l => [for (final x in l) limparLicao(x)],
+      String s => s.replaceAll(marcaLicao, ''),
+      _ => j,
+    };
+
+final _item = RegExp(r'^(\d+\. |•  )');
+
+/// Um texto das lições, inteiro ou em pedaços ("a = b; c = d", "1. a\n2. b"). Nulo quando nenhum pedaço está no dicionário delas.
+String? _licao(String s) {
+  final r = _licoes[s];
+  if (r != null) return r;
+  if (s.contains('\n')) {
+    final linhas = s.split('\n'), feitas = [for (final l in linhas) _licao(l)];
+    return feitas.any((x) => x != null) ? [for (final (i, l) in linhas.indexed) feitas[i] ?? tr(l)].join('\n') : null;
+  }
+  final n = _item.firstMatch(s)?[0];
+  if (n != null) {
+    final x = _licao(s.substring(n.length));
+    return x == null ? null : '$n$x';
+  }
+  for (final e in const [' → ', '; ', ' = ', ' · ', ', ']) {
+    if (!s.contains(e)) continue;
+    final partes = s.split(e), feitas = [for (final p in partes) _licao(p)];
+    if (feitas.any((x) => x != null)) return [for (final (i, p) in partes.indexed) feitas[i] ?? tr(p)].join(e);
+  }
+  return null;
+}
+
+/// Um pedaço de uma aula, já sem a marca.
+String traduzirBloco(String s) => idiomaAtual.value == Idioma.ptBR || s.isEmpty ? s : _marcado('$marcaLicao$s');
+
+String _marcado(String s) {
+  final i = s.indexOf(marcaLicao), antes = s.substring(0, i), t = s.substring(i + 1).replaceAll(marcaLicao, '');
+  if (antes.isEmpty || _item.stringMatch(antes) == antes) return '$antes${_licao(t) ?? _licao('$antes$t') ?? tr(t)}';
+  return _porMolde(s) ?? _licao('$antes$t') ?? '${tr(antes)}${_licao(t) ?? tr(t)}';
+}
+
 /// O texto no idioma em uso. Em português do Brasil, devolve o mesmo texto.
 String tr(String s) {
   if (idiomaAtual.value == Idioma.ptBR || s.isEmpty) return s;
@@ -192,6 +256,7 @@ String tr(String s) {
 }
 
 String _traduzir(String s) {
+  if (s.contains(marcaLicao)) return _marcado(s);
   if (_proprios.contains(s.trim())) return s;
   if (!_letra.hasMatch(s)) return _numeros(s);
   final nu = s.trim(), r = _exatas[nu] ?? _caixaAlta[nu] ?? _porMolde(nu) ?? _maiusculo(nu) ?? _minuscula(nu);

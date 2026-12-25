@@ -2,6 +2,7 @@ import 'dart:math' show max, min;
 
 import 'package:flutter/material.dart' hide Semantics, Text;
 
+import 'idioma/idioma.dart' show areaNoIdioma;
 import 'idioma/pecas.dart';
 
 import 'animacoes.dart';
@@ -58,7 +59,7 @@ class _AprenderTelaState extends State<AprenderTela> {
   }
 
   List<Map> get _areas {
-    final l = ((_d?['areas'] as List?) ?? const []).whereType<Map>().toList();
+    final l = ((_d?['areas'] as List?) ?? const []).whereType<Map>().where((a) => areaNoIdioma(a['id'])).toList();
     final ordem = mundosAprender.keys.toList();
     int pos(Map a) => ordem.contains(a['id']) ? ordem.indexOf('${a['id']}') : 99;
     return l..sort((a, b) => pos(a).compareTo(pos(b)));
@@ -111,7 +112,7 @@ class _AprenderTelaState extends State<AprenderTela> {
                       SizedBox(height: 28 * u * f),
                       Expanded(child: _carrossel(areas, u)),
                       SizedBox(height: 28 * u * f),
-                      _seletor(areas, u),
+                      if (n > 1) _seletor(areas, u),
                       SizedBox(height: 54 * u * f),
                     ]);
                   }),
@@ -126,8 +127,9 @@ class _AprenderTelaState extends State<AprenderTela> {
   Widget _carrossel(List<Map> areas, double u) => PageView.builder(
         controller: _pag,
         clipBehavior: Clip.none,
+        physics: areas.length < 2 ? const NeverScrollableScrollPhysics() : null,
         onPageChanged: (p) => setState(() => _p = p),
-        itemBuilder: (_, p) => AnimatedBuilder(
+        itemBuilder: (_, p) => areas.length < 2 && p != _p ? const SizedBox() : AnimatedBuilder(
           animation: _pag,
           builder: (_, __) {
             final pos = _pag.position.hasContentDimensions ? _pag.page ?? _p.toDouble() : _p.toDouble();

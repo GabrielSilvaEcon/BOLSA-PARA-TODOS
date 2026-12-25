@@ -7,6 +7,7 @@ import 'idioma/pecas.dart';
 import 'api.dart';
 import 'aprender_pecas.dart';
 import 'grafico_didatico.dart';
+import 'idioma/idioma.dart' show limparLicao, traduzirBloco;
 
 /// Um pedaço da aula: com título vira cartão; sem título, parágrafo solto.
 class BlocoAula {
@@ -29,6 +30,7 @@ class BlocoAula {
 /// Separa o texto da aula ("**Título:** texto", "- item", parágrafos) nos cartões da tela.
 List<BlocoAula> blocosDaAula(String texto) {
   final out = <BlocoAula>[];
+  texto = '${limparLicao(texto)}'; // os títulos em português escolhem as cores; cada pedaço é traduzido na hora de mostrar
   var novo = true; // linha em branco: o próximo texto começa outro bloco
   for (final linha in texto.split('\n')) {
     final l = linha.trim();
@@ -83,14 +85,15 @@ class _AulaTelaState extends State<AulaTela> {
     });
   }
 
-  Widget _rico(String t, double tam, [Color cor = const Color(0xFFE8EEF9)]) => Text.rich(
-        TextSpan(children: [for (final (i, p) in t.split('**').indexed) TextSpan(text: p, style: i.isOdd ? const TextStyle(fontWeight: FontWeight.w700, color: Colors.white) : null)]),
+  // traduz o parágrafo inteiro e só depois separa o que vai em negrito
+  Widget _rico(String t, double tam, [Color cor = const Color(0xFFE8EEF9)]) => TextoLivre.rich(
+        TextSpan(children: [for (final (i, p) in traduzirBloco(t).split('**').indexed) TextSpan(text: p, style: i.isOdd ? const TextStyle(fontWeight: FontWeight.w700, color: Colors.white) : null)]),
         style: textoAprender(tam, cor, FontWeight.w400).copyWith(height: 1.2),
       );
 
   Widget _bloco(double u, BlocoAula b) {
     if (b.titulo == null) return Padding(padding: EdgeInsets.symmetric(horizontal: 8 * u), child: _rico(b.texto, 45 * u, const Color(0xFFD5E0F4)));
-    final titulo = Text(b.titulo!, style: textoAprender(50 * u, b.cor));
+    final titulo = TextoLivre(traduzirBloco(b.titulo!), style: textoAprender(50 * u, b.cor));
     if (b.pratica) {
       return CartaoOuro(
         u: u,
