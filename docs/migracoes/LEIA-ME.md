@@ -9,3 +9,7 @@ Aditiva: cria tabelas `clan_*`, índices, gatilhos de imutabilidade dos livros e
 5. A validação também confere: nenhuma política pública, nenhum privilégio para `anon`/`authenticated`, e os 4 livros imutáveis (UPDATE, DELETE e TRUNCATE barrados).
 
 Regenerar após mudar o esquema: `python3 clan_schema.py` (um teste falha se os arquivos estiverem desatualizados).
+
+## Migração 009 · Excluir conta
+
+Cole `conta_009_subir.sql` no SQL Editor (pode repetir). Não apaga nem muda nenhum dado: só permite que as linhas de quem exclui a conta saiam do histórico do clã e do registro de líderes (editar continua proibido). O resultado deve ser **2**.

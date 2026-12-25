@@ -56,6 +56,18 @@ def test_livros_imutaveis_inclusive_truncate(pg):
     assert pg("select capital_apos from clan_reserve_ledger").stdout.strip() == "100"
 
 
+def test_009_deixa_o_historico_sair_com_a_conta_mas_nunca_ser_editado(pg):
+    for t in ("clan_history", "clan_leader_log"):                    # como está hoje em produção (006 antiga): nem apagar pode
+        pg(f"drop trigger tr_{t}_imutavel on {t}; create trigger tr_{t}_imutavel before update or delete on {t} for each row execute function fn_{t}_imutavel();", check=True)
+    pg("insert into clan_history (id,clan_id,email,tipo,criado_em) values ('h1','c','e','entrou','t')", check=True)
+    assert "imutavel" in pg("delete from clan_history").stderr
+    for _ in range(2):
+        assert pg(arq=MIG / "conta_009_subir.sql", check=True).stdout.strip().splitlines()[-1] == "2"
+    assert "imutavel" in pg("update clan_history set email='x'").stderr and "imutavel" in pg("truncate clan_history").stderr
+    pg("delete from clan_history where email='e'", check=True)
+    assert pg("select count(*) from clan_history").stdout.strip() == "0"
+
+
 def test_corrida_de_lancamentos_so_um_vence_por_seq_e_por_chave(pg):
     pg("insert into clan_reserve_ledger (id,conta_id,clan_id,email,seq,tipo,capital_apos,disponivel_apos,chave,criado_em) values ('base','cc','k','e',1,'deposito',100,0,'base','t')", check=True)
     res = []

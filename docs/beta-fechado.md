@@ -3,7 +3,8 @@
 ## 1. Antes de começar (pendências)
 - [ ] Servidor do Render atualizado (o "Excluir conta" e a página /excluir-conta dependem disso)
 - [ ] Chave de envio criada e os 3 segredos no GitHub (PLAY_KEYSTORE_B64, PLAY_KEY_SENHA, PLAY_KEY_ALIAS)
-- [ ] Política de privacidade com os campos [PREENCHER] completos e publicada num link (ex.: página no GitHub Pages)
+- [ ] Política de privacidade e termos revisados por um advogado (textos em `api/legal/`, nos 4 idiomas)
+- [ ] Migração 009 rodada no Supabase (`docs/migracoes/conta_009_subir.sql`): sem ela, o histórico do clã de quem exclui a conta não sai
 - [ ] Chave antiga da brapi revogada
 - [ ] Conta de desenvolvedor Google Play (taxa única de US$ 25)
 
@@ -29,6 +30,7 @@
 **Categoria:** Jogos → Simulação. **Tags:** simulação, educativo, finanças.
 **E-mail de contato:** TickerHunters@gmail.com
 **Política de privacidade:** https://tickerhunters-api.onrender.com/privacidade
+(por idioma, para as fichas traduzidas: acrescente `?idioma=pt-PT`, `?idioma=en` ou `?idioma=es`; vale também para a exclusão de conta)
 **Link de exclusão de conta:** https://tickerhunters-api.onrender.com/excluir-conta
 
 **Imagens:** `docs/play/icone-512.png` (ícone, igual em todos os idiomas) e, em `docs/play/<idioma>/`, a imagem de destaque (`destaque.jpg`, 1024×500) e as 8 capturas (`1-batalha.jpg` a `8-aprender.jpg`, 1080×1920). Para refazer: as instruções estão no começo de `tools/loja/montar.mjs`.

@@ -18,6 +18,7 @@ void main() {
       expect(find.byKey(const Key('entrar_google')), findsOneWidget);
       expect(find.text('Entrar com o Google'), findsOneWidget);
       expect(find.text('Jogo educativo. Sem recomendação de compra ou venda.'), findsOneWidget);
+      expect(find.byKey(const Key('entrar_termos')), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
 
       await toca(t, find.byKey(const Key('entrar_email')));

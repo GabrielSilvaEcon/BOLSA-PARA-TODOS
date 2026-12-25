@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/conta.dart';
+import 'package:tickerhunters/idioma/idioma.dart';
 import 'package:tickerhunters/pecas_ouro.dart';
+import 'package:tickerhunters/termos.dart';
 
 class _ApiFalsa extends Api {
   _ApiFalsa() : super(tokenAtual: () => null);
@@ -163,5 +165,15 @@ void main() {
     expect(api.posts.single, contains('/conta/excluir'));
     expect(api.corpos.single!['confirmacao'], 'EXCLUIR');
     expect(saiu, 1);
+  });
+
+  testWidgets('Termos e Privacidade abre a página no idioma do jogo', (t) async {
+    await abre(t);
+    await t.scrollUntilVisible(find.byKey(const Key('conta_termos')), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Termos e Privacidade'), findsOneWidget);
+    addTearDown(() => idiomaAtual.value = Idioma.ptBR);
+    expect('$enderecoTermos', endsWith('/privacidade?idioma=pt-BR'));
+    idiomaAtual.value = Idioma.en;
+    expect('$enderecoTermos', endsWith('/privacidade?idioma=en'));
   });
 }

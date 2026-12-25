@@ -3266,5 +3266,8 @@
 "{} ao vivo (preço ÷{})": "{} live (price ÷{})",
 "{}: {} SETUPS": "{}: {} SETUPS",
 "{}: {} SETUP": "{}: {} SETUP",
-"Linha de Tendência": "Trendline"
+"Linha de Tendência": "Trendline",
+"Termos e Privacidade": "Terms and Privacy",
+"Ao entrar, você aceita os Termos e a Privacidade.": "By signing in, you accept the Terms and Privacy Policy.",
+"Não consegui abrir o navegador.": "Couldn't open the browser."
 }

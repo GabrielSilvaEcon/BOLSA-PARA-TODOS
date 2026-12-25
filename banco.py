@@ -1224,8 +1224,9 @@ def sis_apagar_conta(conta_id: str, email: str) -> None:
         except Exception:      # tabelas do Passo 23 ainda não criadas no Supabase: não impede a exclusão da conta
             pass
     comp_ligas_do_dono_apagar(email)
-    social_da_conta_apagar(email)
     usuarios_da_conta_liberar(email)
+    import exclusao_conta
+    exclusao_conta.apagar_rastros(conta_id, email)      # clã, conversas, amizades, moedas e recados
     _apagar("perfis", {"email": email})
     _apagar("sessoes", {"conta_id": conta_id})
     _apagar("tokens", {"conta_id": conta_id})
@@ -1999,20 +2000,6 @@ def perfil_alvo(ator: Ator | None, usuario_k: str) -> dict | None:
 def sis_ativos_desde(desde_iso: str, limite: int = 5000) -> dict[str, str]:
     """{e-mail: último login} das contas que entraram desde `desde_iso` (uma consulta; usado só para o indicador de atividade de amigos)."""
     return {r["email"]: r["ultimo_login"] for r in _selecionar("contas", {"ultimo_login": ("gte", desde_iso)}, ["email", "ultimo_login"], limite=limite)}
-
-
-def social_da_conta_apagar(email: str) -> int:
-    """Exclusão de conta: apaga amizades, pedidos, bloqueios e convites em que ela aparece (só o sistema chama)."""
-    try:
-        h, n = _h_conta(email), 0
-        for r in _selecionar("config_sistema", {"id": ("contem", h)}, ["id"], limite=5000):
-            if r["id"].split("|")[0] in ("amz", "blq", "cvj"):
-                cfg_apagar(r["id"])
-                n += 1
-        return n
-    except Exception as e:
-        registrar_erro("banco.social_da_conta_apagar", e)
-        return 0
 
 
 # ------------------------------------------------------------------ Central de Jogos: placar de cada conta (Trade Battle e Ticker Battle)

@@ -1,0 +1,105 @@
+# Política de Privacidad y Términos de Uso de TickerHunters
+
+**Última actualización:** 25 de diciembre de 2026
+
+## Política de Privacidad
+
+**Responsable del tratamiento de los datos:** Gabriel Silva (persona física, Brasil)
+**Contacto para asuntos de privacidad:** TickerHunters@gmail.com
+
+### 1. Qué datos recopilamos
+
+| Dato | Para qué |
+| Correo electrónico y contraseña (la contraseña se guarda solo como código cifrado, nunca en texto) | Crear la cuenta e iniciar sesión |
+| Nombre y correo de tu cuenta de Google, si inicias sesión con Google | Crear la cuenta e iniciar sesión |
+| Nombre de jugador, avatar y perfil | Mostrarte en el ranking, en las ligas y en los clanes |
+| Progreso del juego (saldo virtual, XP, TickerCoins, partidas, setups, lecciones) | Hacer que el juego funcione |
+| Amistades, invitaciones, clan y mensajes que envías en el chat del clan, en el muro y en las conversaciones | Hacer que la parte social funcione |
+| Denuncias, con el fragmento del mensaje denunciado | Moderar el chat y proteger a los jugadores |
+| Notificaciones del juego | Avisarte de lo que pasó |
+| Registros de seguridad (p. ej.: inicio de sesión, cambio de contraseña, eliminación) | Proteger tu cuenta |
+| Dirección IP | Bloquear intentos excesivos y abusos. Los proveedores de inicio de sesión y de servidor también pueden registrarla por seguridad |
+
+**Videos con recompensa (opcional):** si eliges ver un video para ganar TickerCoins, el anuncio lo muestra **Google AdMob**. En ese momento Google recibe datos del dispositivo (como el identificador de publicidad, la dirección IP y el modelo) y un código interno de tu cuenta, usado solo para acreditar la recompensa. No enviamos tu nombre ni tu correo. Pedimos anuncios **no personalizados**. Quien no ve los videos no usa esta parte de la app.
+
+### 2. Qué ven los demás jugadores
+
+- Nombre de jugador, avatar, liga, trofeos y posición en el ranking.
+- Tu perfil, según la opción "Quién ve mi perfil" en Ajustes.
+- Los mensajes del chat y del muro, para los miembros del clan; las conversaciones, solo para quien las recibe. Si un mensaje es denunciado, quien modera ve el fragmento denunciado.
+
+No escribas datos personales en el chat.
+
+### 3. Con quién los compartimos
+
+Solo con quienes necesitamos para que la app funcione:
+
+- **Supabase** (inicio de sesión y base de datos);
+- **Render** (servidor);
+- **Google** (solo si inicias sesión con Google o ves un video con recompensa).
+
+Estos servicios pueden guardar y tratar los datos fuera de tu país, incluso fuera de Brasil y de la Unión Europea. No vendemos tus datos.
+
+### 4. Por qué podemos usar los datos (base legal)
+
+- ejecución del contrato (hacer que el juego funcione);
+- interés legítimo (seguridad, moderación y prevención del fraude);
+- consentimiento, donde la ley lo exige (anuncios);
+- cumplimiento de una obligación legal.
+
+### 5. Cuánto tiempo los guardamos
+
+- **Cuenta, progreso y mensajes:** mientras exista la cuenta.
+- **Notificaciones:** hasta unos 6 meses.
+- **Registros de seguridad:** hasta unos 13 meses. Después de eliminar la cuenta, quedan solo con un código interno, sin nombre ni correo.
+- **Al eliminar la cuenta**, borramos sus datos, incluidos los mensajes. Además de los registros de seguridad, puede quedar un código, sin nombre ni correo, que impide volver a usar el mismo cupón o prueba gratis.
+- Las copias de seguridad de los proveedores pueden tardar un tiempo más en ser reemplazadas.
+
+### 6. Tus derechos
+
+Puedes ver, corregir y copiar tus datos, y **eliminar tu cuenta** en cualquier momento:
+
+- **Copiar mis datos:** Pantalla de inicio → engranaje (Ajustes) → Copiar mis datos. Para lo que no aparezca en esa copia, escríbenos.
+- **Eliminar la cuenta en la app:** Pantalla de inicio → engranaje (Ajustes) → Eliminar mi cuenta.
+- **Eliminar la cuenta sin la app:** [página de eliminación de cuenta](/excluir-conta).
+
+Según la ley de tu país, también puedes oponerte a un uso, pedir su limitación, retirar el consentimiento y presentar una reclamación ante la autoridad de protección de datos. En España es la AEPD.
+
+Dudas y solicitudes: TickerHunters@gmail.com.
+
+### 7. Menores de edad
+
+La app es para mayores de 13 años. De 13 a 17 años, solo con autorización de los padres o tutores. Si la ley de tu país exige una edad mayor, se aplica la edad mayor.
+
+## Términos de Uso
+
+### 1. Qué es TickerHunters
+
+Un **juego educativo de simulación**. Todo el dinero dentro del juego (T$, saldo del portafolio, ganancias y premios) es **virtual, sin valor real y no se puede retirar**.
+
+### 2. No es una recomendación de inversión
+
+Nada en la app (setups, Mentor, lecciones, gráficos, rankings) es una recomendación de compra o venta. Los resultados en el juego no garantizan resultados en el mercado real. Las inversiones reales tienen riesgos y puedes perder dinero.
+
+### 3. TickerCoins y compras
+
+- Las TickerCoins se ganan en el juego, por ejemplo con videos con recompensa (con límite por día), y se usan solo dentro del juego.
+- No se pueden convertir en dinero ni transferir.
+- **Hoy el juego no vende nada por dinero real.** Cuando haya compras, las procesará la tienda de aplicaciones, que es quien recibe los datos de la tarjeta, y el precio aparecerá antes de confirmar.
+- **Reembolso:** en esas compras podrás desistir en el plazo que marque la ley de tu país, además de las reglas de reembolso de la tienda. Pídelo por correo a TickerHunters@gmail.com.
+
+### 4. Reglas de conducta
+
+Está prohibido hacer trampa, usar bots, explotar fallos, ofender a otros jugadores o usar nombres ofensivos. Podemos eliminar mensajes y suspender las cuentas que incumplan esto.
+
+### 5. Cambios
+
+Podemos cambiar el juego y estos términos. Avisaremos en la app cuando haya un cambio importante.
+
+### 6. Ley y jurisdicción
+
+Se aplican las leyes de Brasil y los tribunales de la ciudad de São Paulo/SP. Esto no quita al consumidor el derecho a reclamar en el lugar donde vive ni la protección que le garantiza la ley de su país.
+
+### 7. Idiomas
+
+Este texto existe en portugués (Brasil y Portugal), inglés y español. Si hay diferencias entre ellos, prevalece el portugués de Brasil, salvo que la ley de tu país disponga otra cosa.
