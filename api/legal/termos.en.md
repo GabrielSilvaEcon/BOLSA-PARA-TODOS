@@ -1,0 +1,105 @@
+# TickerHunters Privacy Policy and Terms of Use
+
+**Last updated:** December 25, 2026
+
+## Privacy Policy
+
+**Data controller:** Gabriel Silva (an individual, Brazil)
+**Privacy contact:** TickerHunters@gmail.com
+
+### 1. What data we collect
+
+| Data | What for |
+| Email and password (the password is stored only in hashed form, never as text) | Create your account and sign in |
+| Name and email of your Google account, if you sign in with Google | Create your account and sign in |
+| Player name, avatar and profile | Show you in the ranking, leagues and clans |
+| Game progress (virtual balance, XP, TickerCoins, matches, setups, lessons) | Make the game work |
+| Friendships, invites, clan, and the messages you send in clan chat, on the board and in conversations | Make the social features work |
+| Reports, with an excerpt of the reported message | Moderate the chat and protect players |
+| Game notifications | Tell you what happened |
+| Security records (e.g., sign-in, password change, deletion) | Protect your account |
+| IP address | Block excessive attempts and abuse. The sign-in and server providers may also log it for security |
+
+**Rewarded videos (optional):** if you choose to watch a video to earn TickerCoins, the ad is shown by **Google AdMob**. At that moment Google receives device data (such as the advertising identifier, IP address and model) and an internal code for your account, used only to credit the reward. We do not send your name or email. We request **non-personalized** ads. If you don't watch the videos, you don't use this part of the app.
+
+### 2. What other players see
+
+- Player name, avatar, league, trophies and ranking position.
+- Your profile, according to the "Who sees my profile" option in Settings.
+- Clan chat and board messages, visible to clan members; conversations, visible only to the person who receives them. If a message is reported, whoever moderates sees the reported excerpt.
+
+Do not write personal data in the chat.
+
+### 3. Who we share it with
+
+Only with those we need to make the app work:
+
+- **Supabase** (sign-in and database);
+- **Render** (server);
+- **Google** (only if you sign in with Google or watch a rewarded video).
+
+These services may store and process data outside your country, including outside Brazil and the European Union. We do not sell your data.
+
+### 4. Why we can use the data (legal basis)
+
+- performance of the contract (making the game work);
+- legitimate interests (security, moderation and fraud prevention);
+- consent, where the law requires it (ads);
+- compliance with a legal obligation.
+
+### 5. How long we keep it
+
+- **Account, progress and messages:** as long as the account exists.
+- **Notifications:** up to about 6 months.
+- **Security records:** up to about 13 months. After the account is deleted, they keep only an internal code, with no name or email.
+- **When you delete your account**, we erase its data, including messages. Besides the security records, a code with no name or email may remain, to prevent the same coupon or free trial from being used again.
+- The providers' backup copies may take some additional time to be replaced.
+
+### 6. Your rights
+
+You can view, correct and copy your data, and **delete your account** at any time:
+
+- **Copy my data:** Home screen → gear (Settings) → Copy my data. For anything not included in that copy, write to us.
+- **Delete the account in the app:** Home screen → gear (Settings) → Delete my account.
+- **Delete the account without the app:** [account deletion page](/excluir-conta).
+
+Depending on the law of your country, you may also object to a use, ask for it to be restricted, withdraw consent and complain to the data protection authority.
+
+Questions and requests: TickerHunters@gmail.com.
+
+### 7. Minors
+
+The app is for people aged 13 and over. From 13 to 17, only with permission from a parent or guardian. If the law of your country requires a higher age, the higher age applies.
+
+## Terms of Use
+
+### 1. What TickerHunters is
+
+An **educational simulation game**. All money in the game (T$, portfolio balance, profits and prizes) is **virtual, has no real value and cannot be withdrawn**.
+
+### 2. Not investment advice
+
+Nothing in the app (setups, Mentor, lessons, charts, rankings) is a recommendation to buy or sell. Results in the game do not guarantee results in the real market. Real investments carry risk and you can lose money.
+
+### 3. TickerCoins and purchases
+
+- TickerCoins are earned in the game, for example through rewarded videos (with a daily limit), and used only inside the game.
+- They cannot be converted into money or transferred.
+- **Today the game sells nothing for real money.** When purchases become available, they will be processed by the app store, which is the one that receives your card details, and the price will be shown before you confirm.
+- **Refunds:** for those purchases, you will be able to withdraw within the period set by the law of your country, in addition to the store's refund rules. Ask by email at TickerHunters@gmail.com.
+
+### 4. Rules of conduct
+
+Cheating, using bots, exploiting bugs, insulting other players and using offensive names are forbidden. We may remove messages and suspend accounts that break these rules.
+
+### 5. Changes
+
+We may change the game and these terms. We will let you know in the app when there is an important change.
+
+### 6. Law and jurisdiction
+
+The laws of Brazil and the courts of the city of São Paulo/SP apply. This does not take away a consumer's right to bring a claim where they live, nor the protection guaranteed by the law of their country.
+
+### 7. Languages
+
+This text is available in Portuguese (Brazil and Portugal), English and Spanish. If they differ, the Brazilian Portuguese version prevails, unless the law of your country says otherwise.

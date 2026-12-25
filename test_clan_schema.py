@@ -135,6 +135,7 @@ def test_arquivos_de_migracao_estao_em_dia_e_cobrem_tudo():
     assert (d / "clas_006_subir.sql").read_text() == S.sql_subida()
     assert (d / "clas_006_validar.sql").read_text() == S.sql_validacao()
     assert (d / "clas_006_reverter.sql").read_text() == S.sql_reversao()
+    assert (d / "conta_009_subir.sql").read_text() == S.sql_009()
     sub, rev = S.sql_subida(), S.sql_reversao()
     assert all(f"create table if not exists {t} " in sub and f"drop table if exists {t} cascade" in rev for t in S.TABELAS_CLA)
     assert "drop table if exists contas" not in rev and "tc_livro" not in rev        # nada anterior é tocado

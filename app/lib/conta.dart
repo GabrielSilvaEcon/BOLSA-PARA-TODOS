@@ -9,6 +9,7 @@ import 'admin_banco.dart';
 import 'api.dart';
 import 'cla/cla_pecas.dart' show RecadoCla;
 import 'pecas_ouro.dart';
+import 'termos.dart';
 import 'perfil_pecas.dart' show rubik;
 import 'som.dart';
 
@@ -506,6 +507,9 @@ class _ContaTelaState extends State<ContaTela> {
           _linha('amigos', 'Pedidos de amizade', u, chave: const Key('conta_pedidos'), valor: '${_op('pedidos')[_priv!['pedidos']] ?? ''}', aoTocar: _quemPede),
         ],
         _linha('copia', 'Copiar meus dados', u, chave: const Key('conta_copiar'), aoTocar: _ocupado ? null : _copiarDados),
+        _linha('', 'Termos e Privacidade', u, icone: Icons.description_outlined, chave: const Key('conta_termos'), aoTocar: () async {
+          if (!await abrirTermos() && mounted) _aviso('Não consegui abrir o navegador.', erro: true);
+        }),
       ]),
       if (_admin)
         _cartao('ADMINISTRAÇÃO', u, [

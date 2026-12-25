@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'config.dart';
 import 'pecas_ouro.dart';
 import 'perfil_pecas.dart' show rubik;
+import 'termos.dart';
 
 /// Entrar, criar conta e recuperar a senha, pelo Supabase Auth (e-mail e senha).
 class LoginTela extends StatefulWidget {
@@ -216,9 +217,23 @@ class _LoginTelaState extends State<LoginTela> {
           ),
         ),
       ),
-      meio(2518, 60, Text('Jogo educativo. Sem recomendação de compra ou venda.', style: _inter(33 * u, cor: const Color(0xFF7C8591)))),
+      meio(2478, 50, Text('Jogo educativo. Sem recomendação de compra ou venda.', style: _inter(33 * u, cor: const Color(0xFF7C8591)))),
+      meio(2534, 78, _termos(35 * u, const Color(0xFF9AA3B0))),
     ]);
   }
+
+  /// Quem entra pela primeira vez cria a conta: o aviso fica em todo caminho de entrada, e o toque abre os textos.
+  Widget _termos(double tam, Color cor) => Semantics(
+        button: true,
+        child: GestureDetector(
+          key: const Key('entrar_termos'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () async {
+            if (!await abrirTermos() && mounted) setState(() => _aviso = 'Não consegui abrir o navegador.');
+          },
+          child: Center(child: Text('Ao entrar, você aceita os Termos e a Privacidade.', style: _inter(tam, cor: cor).copyWith(decoration: TextDecoration.underline, decorationColor: cor))),
+        ),
+      );
 
   /// O quadro de e-mail e senha (e do nome, para quem está criando a conta).
   Widget _quadro(BuildContext context, BoxConstraints z, double u) {

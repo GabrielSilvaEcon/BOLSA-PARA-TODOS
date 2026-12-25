@@ -1,0 +1,105 @@
+# Política de Privacidade e Termos de Uso do TickerHunters
+
+**Última atualização:** 25 de dezembro de 2026
+
+## Política de Privacidade
+
+**Controlador (responsável pelos dados):** Gabriel Silva (pessoa física, Brasil)
+**Contato para assuntos de privacidade:** TickerHunters@gmail.com
+
+### 1. Que dados coletamos
+
+| Dado | Para quê |
+| E-mail e senha (a senha é guardada só como código cifrado, nunca em texto) | Criar a conta e entrar |
+| Nome e e-mail da sua conta Google, se você entrar com o Google | Criar a conta e entrar |
+| Nome de jogador, avatar e perfil | Mostrar você no ranking, nas ligas e nos clãs |
+| Progresso do jogo (saldo virtual, XP, TickerCoins, partidas, setups, lições) | Fazer o jogo funcionar |
+| Amizades, convites, clã e mensagens que você envia no bate-papo do clã, no mural e nas conversas | Fazer a parte social funcionar |
+| Denúncias, com o trecho da mensagem denunciada | Moderar o bate-papo e proteger os jogadores |
+| Notificações do jogo | Avisar você do que aconteceu |
+| Registros de segurança (ex.: entrada, troca de senha, exclusão) | Proteger sua conta |
+| Endereço IP | Bloquear excesso de tentativas e abusos. Os provedores de login e de servidor também podem registrá-lo por segurança |
+
+**Vídeos premiados (opcional):** se você escolher assistir a um vídeo para ganhar TickerCoins, o anúncio é exibido pelo **Google AdMob**. Nesse momento o Google recebe dados do aparelho (como identificador de publicidade, endereço IP e modelo) e um código interno da sua conta, usado só para creditar a recompensa. Não enviamos seu nome nem seu e-mail. Pedimos anúncios **não personalizados**. Quem não assiste aos vídeos não usa essa parte do app.
+
+### 2. O que os outros jogadores veem
+
+- Nome de jogador, avatar, liga, troféus e posição no ranking.
+- Seu perfil, conforme a opção "Quem vê meu perfil" em Configurações.
+- As mensagens do bate-papo e do mural, para os membros do clã; as conversas, só para quem as recebe. Se uma mensagem for denunciada, quem modera vê o trecho denunciado.
+
+Não escreva dados pessoais no bate-papo.
+
+### 3. Com quem compartilhamos
+
+Só com quem precisamos para o app funcionar:
+
+- **Supabase** (login e banco de dados);
+- **Render** (servidor);
+- **Google** (só se você entrar com o Google ou assistir a um vídeo premiado).
+
+Esses serviços podem guardar e tratar os dados fora do seu país, inclusive fora do Brasil e da União Europeia. Não vendemos seus dados.
+
+### 4. Por que podemos usar os dados (base legal)
+
+- execução do contrato (fazer o jogo funcionar);
+- legítimo interesse (segurança, moderação e prevenção de fraude);
+- consentimento, onde a lei exige (anúncios);
+- cumprimento de obrigação legal.
+
+### 5. Por quanto tempo guardamos
+
+- **Conta, progresso e mensagens:** enquanto a conta existir.
+- **Notificações:** até cerca de 6 meses.
+- **Registros de segurança:** até cerca de 13 meses. Depois que a conta é excluída, eles ficam só com um código interno, sem nome nem e-mail.
+- **Ao excluir a conta**, apagamos os dados dela, inclusive as mensagens. Além dos registros de segurança, pode ficar um código, sem nome nem e-mail, que impede usar de novo o mesmo cupom ou teste grátis.
+- Cópias de segurança dos provedores podem levar um tempo a mais para serem substituídas.
+
+### 6. Seus direitos
+
+Você pode ver, corrigir e copiar seus dados, e **excluir sua conta** a qualquer momento:
+
+- **Copiar meus dados:** Tela inicial → engrenagem (Configurações) → Copiar meus dados. Para o que não aparecer nessa cópia, escreva para nós.
+- **Excluir a conta no app:** Tela inicial → engrenagem (Configurações) → Excluir minha conta.
+- **Excluir a conta sem o app:** [página de exclusão de conta](/excluir-conta).
+
+Conforme a lei do seu país, você também pode se opor a um uso, pedir a limitação dele, retirar o consentimento e reclamar à autoridade de proteção de dados. No Brasil é a ANPD.
+
+Dúvidas e pedidos: TickerHunters@gmail.com.
+
+### 7. Menores de idade
+
+O app é para maiores de 13 anos. De 13 a 17 anos, só com autorização dos pais ou responsáveis. Se a lei do seu país exigir uma idade maior, vale a idade maior.
+
+## Termos de Uso
+
+### 1. O que é o TickerHunters
+
+Um **jogo educativo de simulação**. Todo dinheiro dentro do jogo (T$, saldo da carteira, lucros e prêmios) é **virtual, sem valor real e não pode ser sacado**.
+
+### 2. Não é recomendação de investimento
+
+Nada no app (setups, Mentor, lições, gráficos, rankings) é recomendação de compra ou venda. Resultados no jogo não garantem resultados no mercado real. Investimentos reais têm riscos e você pode perder dinheiro.
+
+### 3. TickerCoins e compras
+
+- TickerCoins são ganhas no jogo, por exemplo com vídeos premiados (com limite por dia), e usadas só dentro do jogo.
+- Não podem ser convertidas em dinheiro nem transferidas.
+- **Hoje o jogo não vende nada por dinheiro real.** Quando houver compras, elas serão processadas pela loja de aplicativos, que é quem recebe os dados do cartão, e o preço aparecerá antes da confirmação.
+- **Reembolso:** nessas compras, você poderá desistir no prazo da lei do seu país (no Brasil, 7 dias), além das regras de reembolso da loja. Peça pelo e-mail TickerHunters@gmail.com.
+
+### 4. Regras de conduta
+
+É proibido trapacear, usar robôs, explorar falhas, ofender outros jogadores ou usar nomes ofensivos. Podemos remover mensagens e suspender contas que descumprirem isso.
+
+### 5. Mudanças
+
+Podemos mudar o jogo e estes termos. Avisaremos no app quando houver mudança importante.
+
+### 6. Lei e foro
+
+Valem as leis do Brasil e o foro da cidade de São Paulo/SP. Isso não tira do consumidor o direito de reclamar no lugar onde mora nem a proteção que a lei do país dele garante.
+
+### 7. Idiomas
+
+Este texto existe em português (Brasil e Portugal), inglês e espanhol. Se houver diferença entre eles, vale o português do Brasil, salvo quando a lei do seu país disser outra coisa.

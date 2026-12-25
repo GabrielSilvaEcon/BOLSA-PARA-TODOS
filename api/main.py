@@ -3630,31 +3630,23 @@ def conta_excluir(d: ContaExcluir, q: Quem = Depends(quem)) -> dict:
     return {"ok": True, "msg": r.msg}
 
 
-@app.get("/privacidade")
-def pagina_privacidade():
-    """Política de Privacidade e Termos de Uso (página pública; o link vai na ficha da Google Play). Fonte: docs/politica-e-termos.md."""
+def _pagina_legal(nome: str, idioma: str | None, navegador: str | None):
+    import paginas_legais as PL
     from fastapi.responses import HTMLResponse
-    return HTMLResponse(open(os.path.join(os.path.dirname(__file__), "privacidade.html"), encoding="utf-8").read())
+    lg = PL.escolher_idioma(idioma, navegador)
+    return HTMLResponse(PL.pagina(nome, lg), headers={"Content-Language": lg, "Vary": "Accept-Language"})
+
+
+@app.get("/privacidade")
+def pagina_privacidade(idioma: str | None = None, accept_language: str | None = Header(None)):
+    """Política de Privacidade e Termos de Uso (página pública; o link vai na ficha da Google Play). Textos em api/legal."""
+    return _pagina_legal("termos", idioma, accept_language)
 
 
 @app.get("/excluir-conta")
-def pagina_excluir_conta():
+def pagina_excluir_conta(idioma: str | None = None, accept_language: str | None = Header(None)):
     """Página pública com o passo a passo para excluir a conta (o link vai na ficha da Google Play)."""
-    from fastapi.responses import HTMLResponse
-    return HTMLResponse(_PAGINA_EXCLUIR)
-
-
-_PAGINA_EXCLUIR = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Excluir conta · TickerHunters</title><style>body{font-family:system-ui,sans-serif;background:#0b1a44;color:#e8eefc;max-width:640px;margin:0 auto;padding:24px;line-height:1.5}
-h1{color:#f2b84b}a{color:#4fc3ff}li{margin:6px 0}.c{background:#132a63;border-radius:12px;padding:14px 18px;margin:16px 0}</style></head><body>
-<h1>Excluir sua conta do TickerHunters</h1>
-<div class="c"><b>Pelo aplicativo:</b><ol><li>Abra o TickerHunters e entre na sua conta.</li><li>Na tela inicial, toque na engrenagem (<b>Configurações</b>).</li>
-<li>No fim da tela, toque em <b>Excluir minha conta</b> e confirme.</li></ol></div>
-<div class="c"><b>Sem o aplicativo:</b> entre pela versão web em <a href="https://gabrielsilvaecon.github.io/BOLSA-PARA-TODOS/">gabrielsilvaecon.github.io/BOLSA-PARA-TODOS</a>
-e siga os mesmos passos.</div>
-<div class="c"><b>O que é apagado:</b> sua conta e login, perfil, saldo e histórico do jogo, carteira virtual, amizades, mensagens, notificações e sessões.
-A exclusão é imediata e não pode ser desfeita.<br><b>O que pode ficar:</b> registros de segurança sem dados pessoais (só um código interno), pelo tempo necessário
-para prevenir fraudes.</div></body></html>"""
+    return _pagina_legal("excluir", idioma, accept_language)
 
 
 @app.get("/conta/atividades")

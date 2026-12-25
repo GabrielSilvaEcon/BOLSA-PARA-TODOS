@@ -227,20 +227,23 @@ INDICES_CLA.append("create index if not exists ix_clan_roster_email on clan_batt
 
 IMUTAVEIS = ["clan_reserve_ledger", "clan_battle_rewards", "clan_history", "clan_leader_log", "clan_succession_ballots", "clan_battle_scores", "clan_achievements"]
 
+# nestes ninguém edita, mas a linha sai quando a pessoa exclui a conta (exclusao_conta.py); migração 009 em produção
+APAGA_COM_A_CONTA = ("clan_history", "clan_leader_log")
+
 
 def triggers(dialeto: str) -> list[str]:
     """Gatilhos que barram UPDATE/DELETE nos livros (compensa-se com novo lançamento, nunca editando)."""
     out = []
     for t in IMUTAVEIS:
         if dialeto == "sqlite":
-            for op in ("update", "delete"):
+            for op in ("update",) if t in APAGA_COM_A_CONTA else ("update", "delete"):
                 out.append(f"create trigger if not exists tr_{t}_{op} before {op} on {t} "
                            f"begin select raise(abort, 'livro imutavel: {t}'); end")
         else:
             out.append(f"create or replace function fn_{t}_imutavel() returns trigger language plpgsql as $f$ "
                        f"begin raise exception 'livro imutavel: {t}'; end $f$")
             out.append(f"drop trigger if exists tr_{t}_imutavel on {t}")
-            out.append(f"create trigger tr_{t}_imutavel before update or delete on {t} "
+            out.append(f"create trigger tr_{t}_imutavel before update{'' if t in APAGA_COM_A_CONTA else ' or delete'} on {t} "
                        f"for each row execute function fn_{t}_imutavel()")
             out.append(f"drop trigger if exists tr_{t}_trunc on {t}")
             out.append(f"create trigger tr_{t}_trunc before truncate on {t} "
@@ -271,6 +274,18 @@ def sql_subida() -> str:
          f"({SCHEMA_CLA}, to_char(now() at time zone 'utc', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"'), '{DESCRICAO}') on conflict (versao) do nothing;",
          "commit;"]
     return "\n".join(p) + "\n"
+
+
+def sql_009() -> str:
+    """Migração 009: o histórico do clã continua sem edição, mas as linhas de quem exclui a conta podem sair."""
+    p = ["-- Migração 009 · Excluir conta · pode rodar mais de uma vez. Não apaga nem muda nenhum dado: só deixa sair do histórico do clã quem excluir a conta.", "begin;"]
+    for t in APAGA_COM_A_CONTA:
+        p += [f"drop trigger if exists tr_{t}_imutavel on {t};",
+              f"create trigger tr_{t}_imutavel before update on {t} for each row execute function fn_{t}_imutavel();"]
+    return "\n".join(p + ["commit;",
+                          "-- conferência: a linha deve sair 2",
+                          "select count(*) as certo_se_2 from pg_trigger where tgname in ("
+                          + ", ".join(f"'tr_{t}_imutavel'" for t in APAGA_COM_A_CONTA) + ") and (tgtype & 8) = 0;"]) + "\n"
 
 
 def sql_validacao() -> str:
@@ -306,3 +321,4 @@ if __name__ == "__main__":
     (d / "clas_006_subir.sql").write_text(sql_subida())
     (d / "clas_006_validar.sql").write_text(sql_validacao())
     (d / "clas_006_reverter.sql").write_text(sql_reversao())
+    (d / "conta_009_subir.sql").write_text(sql_009())
