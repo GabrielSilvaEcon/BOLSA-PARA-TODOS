@@ -256,7 +256,7 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
         for (final (i, o) in ((ex['opcoes'] as List?) ?? const []).indexed)
           OpcaoLicao(
             u: u,
-            texto: '$o',
+            texto: varias ? tr('$o').replaceFirst(RegExp(r'^[A-E]\) '), '') : '$o', // a letra já aparece ao lado
             marca: String.fromCharCode(65 + i),
             baixa: baixa,
             brilhos: acertou && (varias ? _multi.contains(i) : _escolha == i),
@@ -670,7 +670,7 @@ class _FimLicaoState extends State<FimLicao> with SingleTickerProviderStateMixin
     final v = pct * _fase(0.3, 0.85, Curves.easeOutCubic);
     return Stack(children: [
       ..._fundo(w, s, 'fundo_simulado'),
-      Positioned(left: 0, right: 0, top: max(94 * s, MediaQuery.paddingOf(context).top + 10 * u), child: Text('SIMULADO ${f['cert'] ?? ''}'.trim().toUpperCase(), textAlign: TextAlign.center, style: textoAprender(56 * u, azulClaro))),
+      Positioned(left: 0, right: 0, top: max(94 * s, MediaQuery.paddingOf(context).top + 10 * u), child: Text(tr('SIMULADO ${f['cert'] ?? ''}'.trim().toUpperCase()).toUpperCase(), textAlign: TextAlign.center, style: textoAprender(56 * u, azulClaro))),
       _medalha(w, s, ok ? 'medalha_simulado' : 'medalha_prata', 535, 226),
       ok
           ? _faixa(w, s, 'faixa_verde', 'ACIMA DA NOTA DE CORTE!', Colors.white, 883, 679, 228, 57, 620)

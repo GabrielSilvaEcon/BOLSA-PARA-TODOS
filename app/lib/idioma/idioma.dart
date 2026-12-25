@@ -186,14 +186,14 @@ void anotarNomes(Object? j) {
 
 // ---------------------------------------------------------------- lições
 /// As áreas do Aprender que já têm as lições nos outros idiomas (com exemplos de cada país). Em português do Brasil aparecem todas.
-const areasTraduzidas = {'trading', 'cripto', 'financas'};
+const areasTraduzidas = {'trading', 'cripto', 'financas', 'economizar', 'cartoes', 'investimentos', 'especializacoes', 'certificacoes'};
 bool areaNoIdioma(Object? id) => idiomaAtual.value == Idioma.ptBR || areasTraduzidas.contains(id);
 
 /// As lições têm dicionário próprio (assets/idiomas/licoes): ali "Fundo" é o ponto baixo do gráfico, e não o cenário da loja, e a B3 vira a
 /// bolsa do país. Para [tr] saber onde procurar, o que chega de /aprender leva na frente este caractere, que não aparece na tela.
 @visibleForTesting
 const marcaLicao = '\u2063';
-const _camposLicao = {'titulo', 'descricao', 'pergunta', 'instrucao', 'opcoes', 'itens', 'esquerda', 'direita', 'explicacao', 'certa', 'certas', 'texto', 'legenda', 'rotulo', 'proxima'};
+const _camposLicao = {'titulo', 'descricao', 'pergunta', 'instrucao', 'opcoes', 'itens', 'esquerda', 'direita', 'explicacao', 'certa', 'certas', 'texto', 'legenda', 'rotulo', 'proxima', 'cert'};
 Map<String, String> _licoes = const {};
 
 /// Marca os textos de uma resposta de /aprender. Em português do Brasil não mexe em nada.

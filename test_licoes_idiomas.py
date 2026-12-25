@@ -35,7 +35,9 @@ def test_lacunas_e_negrito_iguais():
 def test_alternativas_nao_se_repetem():
     """Duas alternativas diferentes em português não podem virar a mesma frase na tradução."""
     for area in AREAS:
-        us = {u["id"] for u in AA.unidades_da_area(area)}
+        certs = [c["id"] for c in AA.CERTIFICACOES] if area == "certificacoes" else [None]
+        us = {u["id"] for c in certs for u in AA.unidades_da_area(area, c)}
+        assert us, area
         for l in J.LICOES:
             if l["unidade"] not in us:
                 continue
@@ -54,3 +56,12 @@ def test_nada_do_brasil_sobrou():
     for area in AREAS:
         for t in L.textos(area):
             assert not br.search(t) or t in DIC["pt-PT"], t
+
+
+def test_nome_de_cada_area_traduzido():
+    """O título da área aparece no topo da trilha e na leitura de tela."""
+    for area in AREAS:
+        a = AA.AREA_POR_ID[area]
+        for c in ("en", "es"):
+            assert DIC[c].get(a["descricao"]), (c, area)
+            assert area == "trading" or DIC[c].get(a["titulo"]), (c, area)

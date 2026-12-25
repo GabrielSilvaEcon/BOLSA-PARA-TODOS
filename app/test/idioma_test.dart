@@ -111,10 +111,21 @@ void main() {
       expect(limparLicao({'id': 'x', 'resposta': {'${marcaLicao}Medo': '${marcaLicao}Sair'}}), {'id': 'x', 'resposta': {'Medo': 'Sair'}});
     });
 
+    test('o simulado leva o nome do exame de cada país', () {
+      for (final (id, nome) in [(Idioma.en, 'MOCK EXAM SERIES 7'), (Idioma.es, 'SIMULACRO AMIB FIGURA 2'), (Idioma.ptPT, 'SIMULAÇÃO CONSULTORIA')]) {
+        usar(id);
+        final f = marcarLicao({'fim': {'simulado': true, 'cert': 'C-Pro R'}}) as Map;
+        expect(tr('SIMULADO ${f['fim']['cert']}'.toUpperCase()).toUpperCase(), nome);
+      }
+    });
+
     test('só aparecem as áreas já traduzidas', () {
       expect(areaNoIdioma('certificacoes'), isTrue);
       usar(Idioma.en);
-      expect([areaNoIdioma('trading'), areaNoIdioma('cripto'), areaNoIdioma('financas'), areaNoIdioma('certificacoes')], [true, true, true, false]);
+      for (final a in ['trading', 'cripto', 'financas', 'economizar', 'cartoes', 'investimentos', 'especializacoes', 'certificacoes']) {
+        expect(areaNoIdioma(a), isTrue, reason: a);
+      }
+      expect(areaNoIdioma('outra'), isFalse);
     });
   });
 
