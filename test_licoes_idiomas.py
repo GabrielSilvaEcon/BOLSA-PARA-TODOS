@@ -54,3 +54,12 @@ def test_nada_do_brasil_sobrou():
     for area in AREAS:
         for t in L.textos(area):
             assert not br.search(t) or t in DIC["pt-PT"], t
+
+
+def test_nome_de_cada_area_traduzido():
+    """O título da área aparece no topo da trilha e na leitura de tela."""
+    for area in AREAS:
+        a = AA.AREA_POR_ID[area]
+        for c in ("en", "es"):
+            assert DIC[c].get(a["descricao"]), (c, area)
+            assert area == "trading" or DIC[c].get(a["titulo"]), (c, area)

@@ -114,7 +114,10 @@ void main() {
     test('só aparecem as áreas já traduzidas', () {
       expect(areaNoIdioma('certificacoes'), isTrue);
       usar(Idioma.en);
-      expect([areaNoIdioma('trading'), areaNoIdioma('cripto'), areaNoIdioma('financas'), areaNoIdioma('certificacoes')], [true, true, true, false]);
+      for (final a in ['trading', 'cripto', 'financas', 'economizar', 'cartoes', 'investimentos', 'especializacoes']) {
+        expect(areaNoIdioma(a), isTrue, reason: a);
+      }
+      expect(areaNoIdioma('certificacoes'), isFalse);
     });
   });
 
