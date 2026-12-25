@@ -193,7 +193,7 @@ bool areaNoIdioma(Object? id) => idiomaAtual.value == Idioma.ptBR || areasTraduz
 /// bolsa do país. Para [tr] saber onde procurar, o que chega de /aprender leva na frente este caractere, que não aparece na tela.
 @visibleForTesting
 const marcaLicao = '\u2063';
-const _camposLicao = {'titulo', 'descricao', 'pergunta', 'instrucao', 'opcoes', 'itens', 'esquerda', 'direita', 'explicacao', 'certa', 'certas', 'texto', 'legenda', 'rotulo', 'proxima'};
+const _camposLicao = {'titulo', 'descricao', 'pergunta', 'instrucao', 'opcoes', 'itens', 'esquerda', 'direita', 'explicacao', 'certa', 'certas', 'texto', 'legenda', 'rotulo', 'proxima', 'cert'};
 Map<String, String> _licoes = const {};
 
 /// Marca os textos de uma resposta de /aprender. Em português do Brasil não mexe em nada.

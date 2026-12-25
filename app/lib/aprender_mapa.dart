@@ -228,7 +228,7 @@ class _MapaLicoesState extends State<MapaLicoes> {
               color: feita ? const Color(0xE62B2A2C) : prox ? const Color(0xE6173A33) : const Color(0xE616233F),
               border: Border.all(color: feita ? const Color(0xFF6B5F45) : prox ? const Color(0xFF2E7D55) : const Color(0xFF2F4D80), width: 3 * u),
             ),
-            child: Text('${l['titulo']}', maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, textWidthBasis: TextWidthBasis.longestLine, style: textoAprender(28 * u, Colors.white, FontWeight.w600)),
+            child: Text('${l['titulo']}', maxLines: 3, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, textWidthBasis: TextWidthBasis.longestLine, style: textoAprender(28 * u, Colors.white, FontWeight.w600)),
           ),
         ),
       ),
