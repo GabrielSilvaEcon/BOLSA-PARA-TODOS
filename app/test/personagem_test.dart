@@ -115,6 +115,29 @@ void main() {
     expect(svg.indexOf(p['loja']!['barba_fino']!.split('{{').first), inInclusiveRange(1, svg.indexOf(p['loja']!['oc_pixel']!)));
   });
 
+  testWidgets('peça de liga: a arte vai atrás e na frente da cabeça, o cabelo não vaza e o círculo mostra a peça inteira', (t) async {
+    final p = PecasPersonagem.prontas!;
+    const ids = {'liga_sardinha', 'liga_atum', 'liga_espada', 'liga_tubarao', 'liga_orca', 'liga_baleia'};
+    expect(p['liga_lugar']!.keys.toSet(), ids);
+    expect(p['liga_busto']!.keys.toSet(), ids);
+    for (final id in ids) {
+      final cfg = personagemDe({'chapeu': id, 'cabelo': 'long05', 'brinco': 'variant01'});
+      expect(svgPersonagem(cfg, p).contains('clip-path'), id != 'liga_baleia');
+      for (final busto in [true, false]) {
+        await t.pumpWidget(MaterialApp(home: Center(child: PersonagemFigura(cfg: cfg, tamanho: 100, busto: busto, cabe: !busto))));
+        final artes = [for (final i in t.widgetList<Image>(find.byType(Image))) (i.image as AssetImage).assetName];
+        expect(artes, [if (p['liga_fundo']!.containsKey(id)) 'assets/personagem/${id}_fundo.webp', 'assets/personagem/$id.webp']);
+        for (final a in artes) {
+          expect(File(a).existsSync(), isTrue);
+        }
+        final caixa = t.getRect(find.byType(PersonagemFigura)), arte = t.getRect(find.byType(Image).last);
+        expect(arte.top, greaterThanOrEqualTo(caixa.top - .5), reason: id);
+        expect(t.takeException(), isNull);
+      }
+    }
+    expect(svgPersonagem(personagemDe({'chapeu': 'cartola'}), p), isNot(contains('clip-path')));
+  });
+
   testWidgets('lápis: troca o cenário do perfil, avisa o que é pago e desfaz', (t) async {
     final cat = catalogo();
     (cat['abas'] as List).add({'id': 'cenario', 'nome': 'Cenário', 'tipo': 'peca', 'itens': [

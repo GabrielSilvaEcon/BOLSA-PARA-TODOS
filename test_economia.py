@@ -74,19 +74,21 @@ def test_premios_da_liga_voltam_na_temporada_e_o_cenario_e_uma_vez_na_vida(cli):
     r = cli.post("/trofeus/resgatar", json={"marco": 400}).json()
     assert r["tipo"] == "ts" and r["valor"] == 800
     assert cli.post("/trofeus/resgatar", json={"marco": 100}).status_code == 200
-    assert banco.sis_estado_ler(EU, "caminho_liga")["arenas"] == [400]
+    assert banco.sis_estado_ler(EU, "caminho_liga")["arenas"] == [100, 400]
 
 
 def test_cenario_de_arena_nao_se_compra_nem_sai_de_cofre(cli):
     cli.get("/eu")
-    ids = {i["id"] for i in LC.ITENS_LIGA}
+    todos = {i["id"] for i in LC.ITENS_LIGA}
+    ids = {i for i in todos if i.startswith("av_cenario_")}
+    assert todos - ids == {f"av_chapeu_{c}" for c in CL.CABECAS.values()}
     assert ids == {f"av_cenario_{c}" for c, _ in CL._ARENAS} == {f"av_cenario_{c}" for c in PG.SO_LIGA} and not ids & {i["id"] for i in LC.ITENS_AVATAR}
     assert [PG.SO_LIGA[c] for c, _ in CL._ARENAS] == [d[1] for d in TF.DIVISOES[1:]]
     TC.creditar(_cid(), 2000, "teste", "teste", "eco:1")
     r = cli.post("/loja/comprar", json={"pid": "av_cenario_liga_baleia", "req": "eco-1"})
     assert r.status_code == 400 and "Liga Baleia" in r.text and TC.saldo(_cid()) == 2000
     loja = {i["id"] for i in cli.get("/loja").json()["itens"]}
-    assert loja and not loja & ids
+    assert loja and not loja & todos
     col = {x["id"]: x for a in cli.get("/colecao").json()["abas"] for g in a["grupos"] for x in g["itens"]}
     assert col["av_cenario_liga_orca"]["so_liga"] == "Orca" and not col["av_cenario_liga_orca"]["tem"]
 

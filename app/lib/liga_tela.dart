@@ -408,7 +408,7 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
     final aceso = n.pego || n.pode || n.m <= _trofeus, esq = n.i.isOdd;
     Widget em(double x, double dy, double w, double h, Widget f, {Key? key}) => Positioned(key: key, left: x0 + (x - w / 2) * u, top: alto - (y - dy + h / 2) * u, width: w * u, height: h * u, child: f);
     final pr = n.premio, tipo = pr?['tipo'], cx = esq ? 449.0 : 1000.0;
-    final arte = switch (tipo) { 'cofre' => arteCofre('${pr!['raridade']}'), 'ts' => 'assets/moedas/ts.webp', 'fragmentos' => 'assets/passe/p_cartas5.webp', _ => null };
+    final arte = switch (tipo) { 'cofre' => arteCofre('${pr!['raridade']}'), 'ts' => 'assets/moedas/ts.webp', 'fragmentos' => 'assets/passe/p_cartas5.webp', _ => null }, peca = pr?['cabeca'] as String?; // o primeiro prêmio da vida traz também a peça da Sardinha
     final texto = switch (tipo) { 'ts' => 'T\$ ${milharLiga(pr!['valor'] as num)}', 'fragmentos' => 'x${pr!['valor']}', _ => null };
     return [
       if (n.pode) em(cx, 0, 440, 400, const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(colors: [Color(0xE6FFE08A), Color(0x66FFC93C), Color(0x00FFC93C)], stops: [.35, .62, 1]))))),
@@ -422,7 +422,9 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
           texto == null ? 172 : (n.pode ? 118 : 136),
           n.pego
               ? ColorFiltered(colorFilter: const ColorFilter.mode(Color(0x8A2A3448), BlendMode.srcATop), child: Image.asset(arte, fit: BoxFit.contain, filterQuality: FilterQuality.medium))
-              : Image.asset(arte, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+              : peca != null
+                  ? PecaDaLiga(peca)
+                  : Image.asset(arte, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
         ),
       if (texto != null)
         em(cx, n.pode ? 42 : 76, 224, n.pode ? 46 : 50, FittedBox(fit: BoxFit.scaleDown, child: Text(texto, style: barlow(41 * u, forte: true, cor: n.pode ? _marrom : (n.pego ? const Color(0xFFA9B2BF) : Colors.white))))),
@@ -441,7 +443,7 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
         child: FittedBox(fit: BoxFit.scaleDown, child: Row(children: [Image.asset('assets/moedas/ts.webp', height: 54 * u), SizedBox(width: 10 * u), Text('T\$ ${milharLiga((p['valor'] as num?) ?? 0)}', style: barlow(42 * u, forte: true))])),
       );
     }
-    final setup = p['setup'] != null; // só a Liga Baleia
+    final setup = p['setup'] != null, cabeca = p['cabeca'] as String?; // o setup, só na Liga Baleia
     return Padding(
       padding: EdgeInsets.fromLTRB(40 * u, 14 * u, 14 * u, 10 * u),
       child: Column(children: [
@@ -450,12 +452,14 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
             borderRadius: BorderRadius.circular(10 * u),
             child: Stack(fit: StackFit.expand, children: [
               Image.asset('assets/perfil/cenario_${p['cenario']}.webp', fit: BoxFit.cover, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
-              if (setup) Padding(padding: EdgeInsets.all(4 * u), child: const GolpeCapa('baleia')),
+              if (cabeca != null) const ColoredBox(color: Color(0x73041028)), // a peça salta do cenário
+              if (cabeca != null) Align(alignment: setup ? const Alignment(1, .4) : Alignment.center, child: FractionallySizedBox(widthFactor: setup ? .5 : .8, heightFactor: .94, child: PecaDaLiga(cabeca))),
+              if (setup) const Align(alignment: Alignment(-1, .6), child: FractionallySizedBox(widthFactor: .54, heightFactor: .8, child: GolpeCapa('baleia'))),
             ]),
           ),
         ),
         SizedBox(height: 6 * u),
-        SizedBox(height: 72 * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text(setup ? 'SETUP ESPECIAL\nE CENÁRIO EXCLUSIVO' : 'CENÁRIO EXCLUSIVO\nPARA SEU PERFIL', textAlign: TextAlign.center, style: barlow(31 * u, forte: true, cor: const Color(0xFFF0CB74)).copyWith(height: 1.12)))),
+        SizedBox(height: 72 * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text(setup ? 'SETUP, COROA E\nCENÁRIO EXCLUSIVOS' : cabeca != null ? 'PEÇA E CENÁRIO\nEXCLUSIVOS' : 'CENÁRIO EXCLUSIVO\nPARA SEU PERFIL', textAlign: TextAlign.center, style: barlow(31 * u, forte: true, cor: const Color(0xFFF0CB74)).copyWith(height: 1.12)))),
       ]),
     );
   }

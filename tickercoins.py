@@ -749,7 +749,8 @@ def pode_comprar(conta_id: str, pid: str, plano: str = "gratuito", agora: dateti
     if not p or not p["ativo"]:
         return False, "Produto indisponível."
     if p.get("so_liga"):
-        return False, f"Este item não se compra: chegue à Liga {p['so_liga']} para ganhar."
+        import personagem as PG
+        return False, f"Este item não se compra: {PG.como_ganha_liga(p['so_liga'])} para ganhar."
     if p.get("so_em"):
         return False, f"Este item não se vende sozinho: {p['so_em']['como']}."
     todos = ativos_ja_lidos if ativos_ja_lidos is not None else beneficios_ativos(conta_id, agora)

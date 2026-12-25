@@ -77,7 +77,8 @@ String svgPersonagem(Map<String, String> c, Map<String, Map<String, String>> p) 
   String peca(String grupo, String? id) => (id == null || id == 'nenhum' || id == 'careca') ? '' : (p[grupo]?[id] ?? '');
   String g(String s) => s.isEmpty ? '' : '<g transform="translate(-161 -83)">$s</g>';
   String pecaOuLoja(String grupo, String? id) => (p[grupo]?.containsKey(id) ?? false) ? g(peca(grupo, id)) : peca('loja', id); // do pacote (deslocada) ou desenhada para o jogo
-  final brinco = _cabeloSemBrinco.contains(c['cabelo']) ? '' : pecaOuLoja('earrings', c['brinco']);
+  final liga = c['chapeu'], corte = p['liga_corte']?[liga]; // peça de liga: a arte vai por cima (PersonagemFigura); aqui só some o cabelo que sairia por fora dela
+  final brinco = _cabeloSemBrinco.contains(c['cabelo']) || (p['liga_sem_brinco']?.containsKey(liga) ?? false) ? '' : pecaOuLoja('earrings', c['brinco']);
   final corpo = [
     peca('base', 'default'),
     peca('loja', c['barba']),
@@ -91,24 +92,50 @@ String svgPersonagem(Map<String, String> c, Map<String, Map<String, String>> p) 
     peca('loja', c['chapeu']),
     brinco,
   ].join();
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 762 762" fill="none">$corpo</svg>'
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 762 762" fill="none">${corte == null ? corpo : '<defs><clipPath id="corte"><path d="$corte"/></clipPath></defs><g clip-path="url(#corte)">$corpo</g>'}</svg>'
       .replaceAll('{{pele}}', '#${coresPele[c['pele']] ?? coresPele['pele3']}')
       .replaceAll('{{cabelo}}', '#${coresCabelo[c['cor_cabelo']] ?? coresCabelo['castanho_esc']}');
 }
 
 /// O personagem montado. Use em qualquer lugar (perfil, ranking, clã...): `PersonagemFigura(cfg: ..., tamanho: 48)`.
 class PersonagemFigura extends StatelessWidget {
-  const PersonagemFigura({super.key, required this.cfg, this.tamanho = 120, this.busto = false});
+  const PersonagemFigura({super.key, required this.cfg, this.tamanho = 120, this.busto = false, this.cabe = false});
   final Map<String, String> cfg;
   final double tamanho;
 
   /// true = enquadrado para ícones redondos (listas, ranking): aproxima um pouco o rosto e pinta o fundo escolhido pelo jogador.
   final bool busto;
 
+  /// true = a peça da cabeça tem de caber inteira no quadrado (cartões da coleção e da Loja). Só muda as peças das ligas, que passam do topo.
+  final bool cabe;
+
   @override
   Widget build(BuildContext context) {
     final pronto = PecasPersonagem.prontas;
-    Widget desenho(Map<String, Map<String, String>> p) => SvgPicture.string(svgPersonagem(cfg, p), width: tamanho, height: tamanho);
+    final enquadra = busto || cabe;
+    // as peças das ligas são arte, não SVG: o fundo dela atrás da cabeça, o rosto no meio e a frente por cima, nas medidas do adventurer.json
+    Widget desenho(Map<String, Map<String, String>> p) {
+      final id = cfg['chapeu'], lugar = p['liga_lugar']?[id];
+      if (lugar == null) return Transform.scale(scale: busto ? 1.15 : 1, child: SvgPicture.string(svgPersonagem(cfg, p), width: tamanho, height: tamanho));
+      List<double> medidas(String s) => [for (final v in s.split(' ')) double.parse(v)];
+      final l = medidas(lugar), q = enquadra ? medidas(p['liga_busto']![id]!) : const [0.0, 0.0, 762.0], k = tamanho / q[2];
+      Widget arte(String n) => Positioned(
+            left: (l[0] - q[0]) * k,
+            top: (l[1] - q[1]) * k,
+            width: l[2] * k,
+            height: l[3] * k,
+            child: Image.asset('assets/personagem/$n.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium, gaplessPlayback: true, excludeFromSemantics: true),
+          );
+      return SizedBox.square(
+        dimension: tamanho,
+        child: Stack(clipBehavior: Clip.none, children: [
+          if (p['liga_fundo']?.containsKey(id) ?? false) arte('${id}_fundo'),
+          Positioned(left: -q[0] * k, top: -q[1] * k, width: 762 * k, height: 762 * k, child: SvgPicture.string(svgPersonagem(cfg, p), width: 762 * k, height: 762 * k)),
+          arte(id!),
+        ]),
+      );
+    }
+
     final filho = pronto != null
         ? desenho(pronto)
         : FutureBuilder(
@@ -120,9 +147,26 @@ class PersonagemFigura extends StatelessWidget {
       width: tamanho,
       height: tamanho,
       decoration: fundo == null ? null : BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: fundo)),
-      child: busto ? ClipRect(child: Transform.scale(scale: 1.15, child: filho)) : filho,
+      child: busto ? ClipRect(child: filho) : filho,
     );
   }
+}
+
+/// Como se ganha o visual de uma liga. Todo mundo começa na Sardinha: a peça dela vem no primeiro prêmio do caminho.
+String comoGanhaLiga(Object? liga) => liga == 'Sardinha' ? 'junte 100 troféus' : 'chegue à Liga $liga';
+
+/// Só a peça de cabeça de uma liga, sem o rosto (caminho das ligas).
+class PecaDaLiga extends StatelessWidget {
+  const PecaDaLiga(this.id, {super.key});
+  final String id;
+  static const _comFundo = {'liga_espada', 'liga_tubarao', 'liga_orca', 'liga_baleia'};
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+        child: Stack(children: [
+          for (final n in [if (_comFundo.contains(id)) '${id}_fundo', id]) Image.asset('assets/personagem/$n.webp', filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+        ]),
+      );
 }
 
 /// O jogador que ainda não criou o avatar: a sombra de um rosto com um "?".

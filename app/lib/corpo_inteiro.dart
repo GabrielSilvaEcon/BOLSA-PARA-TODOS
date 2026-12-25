@@ -44,7 +44,7 @@ enum Movimento {
 }
 
 /// O rosto do avatar com a expressão do momento.
-Widget _rostoCorpo(Object? avatar, Map<String, String> expressao) {
+Widget _rostoCorpo(Object? avatar, Map<String, String> expressao, {bool coroado = false}) {
   Map? cfg;
   if (avatar is String && avatar.startsWith('pg:')) {
     try {
@@ -52,6 +52,7 @@ Widget _rostoCorpo(Object? avatar, Map<String, String> expressao) {
     } catch (_) {}
   }
   final eu = {...personagemDe(cfg), ...expressao};
+  if (coroado && eu['chapeu']!.startsWith('liga_')) eu['chapeu'] = 'nenhum'; // a coroa do trono não cabe por cima da peça da liga
   if (avatar == 'sombra') return const RostoSombra(busto: false);
   return RepaintBoundary(child: LayoutBuilder(builder: (_, c) => PersonagemFigura(cfg: eu, tamanho: c.maxWidth)));
 }
@@ -132,7 +133,7 @@ class CorpoTrono extends StatelessWidget {
             width: lado,
             height: lado,
             child: Transform.rotate(
-                angle: balanco, alignment: const Alignment(-.046, .5), child: _rostoCorpo(avatar, n == 0 ? Movimento.festa._expressao : const {'boca': 'variant02', 'olhos': 'variant04'})),
+                angle: balanco, alignment: const Alignment(-.046, .5), child: _rostoCorpo(avatar, n == 0 ? Movimento.festa._expressao : const {'boca': 'variant02', 'olhos': 'variant04'}, coroado: true)),
           ),
           Positioned.fromRect(
               rect: Rect.fromLTRB(b.left * k, b.top * k, b.right * k, b.bottom * k), child: Image.asset('assets/resultado/trono_corpo${n + 1}.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),

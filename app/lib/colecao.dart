@@ -96,7 +96,7 @@ class _ColecaoTelaState extends State<ColecaoTela> {
     }
     if (it['tem'] == true) return _fazer(() => usarItemColecao(widget.api, id), '$nome em uso.', 'ativar');
     if (it['so_em'] is Map) return _aviso('$nome não se vende sozinho: ${(it['so_em'] as Map)['como']}.');
-    if (it['so_liga'] != null) return _aviso('$nome não se compra: chegue à Liga ${it['so_liga']} para ganhar.');
+    if (it['so_liga'] != null) return _aviso('$nome não se compra: ${comoGanhaLiga(it['so_liga'])} para ganhar.');
     if (_ocupado || !await confirmarCompra(context, it, ((_d?['saldo'] as num?) ?? 0).toInt(), personagem: _d?['personagem'] as Map?)) return;
     final req = '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}';
     await _fazer(() async {
@@ -347,7 +347,7 @@ class _Cartao extends StatelessWidget {
     if (p['tipo'] == 'avatar') {
       final c = {...cfg, '${p['campo']}': '${p['peca']}'};
       if (const {'cabelo', 'cor_cabelo', 'brinco'}.contains(p['campo'])) c['chapeu'] = 'nenhum'; // o chapéu taparia a peça
-      return Center(child: PersonagemFigura(cfg: c, tamanho: 156 * u));
+      return Center(child: PersonagemFigura(cfg: c, tamanho: 156 * u, cabe: true));
     }
     if (p['tipo'] == 'comemoracao') return Padding(padding: EdgeInsets.all(5 * u), child: ComemoracaoCapa('${p['comemoracao']}', cfg: cfg));
     if (p['tipo'] == 'golpe') return Padding(padding: EdgeInsets.all(5 * u), child: GolpeCapa('${p['golpe']}', cfg: cfg));

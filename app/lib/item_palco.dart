@@ -74,7 +74,7 @@ class ItemPalco extends StatelessWidget {
     if (p['tipo'] == 'comemoracao') return _em(u, 60, -120, 800, 900, ComemoracaoCapa('${p['comemoracao']}', cfg: cfg, viva: animado));
     if (p['tipo'] == 'golpe') return _em(u, 60, 10, 800, 720, GolpeCapa('${p['golpe']}', cfg: cfg));
     if (_quadroDe(p, cfg) case final arte?) return _em(u, 69, 187, 781, 490, _quadro(u, arte));
-    if (p['tipo'] == 'avatar') return _em(u, 59, 85, 800, 800, PersonagemFigura(cfg: {...cfg, '${p['campo']}': '${p['peca']}'}, tamanho: 800 * u));
+    if (p['tipo'] == 'avatar') return _em(u, 59, 85, 800, 800, PersonagemFigura(cfg: {...cfg, '${p['campo']}': '${p['peca']}'}, tamanho: 800 * u, cabe: true));
     return _em(u, 199, 187, 520, 490, FittedBox(alignment: Alignment.bottomCenter, child: PreviaItem(p.cast<String, dynamic>(), tamanho: null)));
   }
 

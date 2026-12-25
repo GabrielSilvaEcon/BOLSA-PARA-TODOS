@@ -487,9 +487,10 @@ class CartaoOpcao extends StatelessWidget {
               if (escolhido) Positioned(right: 16 * u, top: 16 * u, child: _Certo(38 * u)),
               if (preco != null)
                 Positioned(
+                  left: 8 * u,
                   right: 8 * u,
                   top: 8 * u,
-                  child: _Preco(preco!, u: u),
+                  child: Align(alignment: Alignment.topRight, child: FittedBox(fit: BoxFit.scaleDown, child: _Preco(preco!, u: u))),
                 ),
             ]),
           ),

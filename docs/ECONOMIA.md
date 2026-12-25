@@ -27,6 +27,7 @@ Os números moram no código (entre parênteses); aqui fica o porquê. Os testes
 ## Caminho da liga (`caminho_liga.py`)
 - Vale o recorde de troféus da temporada. Na virada todos voltam para a Sardinha e os prêmios voltam junto; o que não foi resgatado se perde.
 - Entrar numa liga nova dá o **cenário da arena** dela para o perfil: não se vende, não sai de cofre nem do Passe (`personagem.SO_LIGA`). É uma vez na vida; nas outras temporadas o mesmo ponto dá T$.
+- Junto vem a **peça de cabeça** da liga (`personagem.CABECAS_LIGA`), também uma vez na vida e sem venda: Boné da Sardinha (100 troféus, com os T$ do ponto), Quepe do Atum, Elmo do Peixe-Espada, Capuz do Tubarão, Capuz da Orca e Coroa da Baleia.
 
 ## XP das partidas (`trader_battle.py`)
 - Colocação (1º = 20, 2º = 10; sozinho = 10) + bônus pelo retorno em %: até 1% = +5, 1 a 3% = +10, 3 a 5% = +15, acima de 5% = +20. Prejuízo não tira XP.

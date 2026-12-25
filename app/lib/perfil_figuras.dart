@@ -38,7 +38,7 @@ class RostoMedalhao extends StatelessWidget {
           curve: Curves.easeOutCubic,
           builder: (_, v, rosto) => CustomPaint(painter: Medalhao(u, v, fundo: fundo), child: rosto),
           child: Center(
-            child: ClipOval(child: SizedBox.square(dimension: 438 * u, child: rosto ?? OverflowBox(maxWidth: 452 * u, maxHeight: 452 * u, child: PersonagemFigura(cfg: cfg, tamanho: 452 * u)))),
+            child: ClipOval(child: SizedBox.square(dimension: 438 * u, child: rosto ?? OverflowBox(maxWidth: 452 * u, maxHeight: 452 * u, child: PersonagemFigura(cfg: cfg, tamanho: 452 * u, cabe: true)))),
           ),
         ),
       ),
