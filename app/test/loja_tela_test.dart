@@ -236,6 +236,49 @@ void main() {
     await fim(t);
   });
 
+  test('extrato: o dia de cada movimento', () {
+    final agora = DateTime.utc(2027, 1, 1, 9);
+    expect([for (final q in ['01/01 08:12', '31/12 21:10', '22/12 19:42', '', null, '9/99 x']) diaDoExtrato(q, agora)], ['HOJE', 'ONTEM', '22 DE DEZEMBRO', 'ANTES', 'ANTES', 'ANTES']);
+  });
+
+  testWidgets('extrato: separa por dia, filtra ganhos e compras e mostra a figura do item', (t) async {
+    Map h(String d, String q, int v, [Map? item]) => {'descricao': d, 'quando': q, 'delta': v, 'saldo_apos': 1250, 'estado': 'Confirmada', 'item': item};
+    final dados = {
+      'saldo': 1250,
+      'totais': {'recebido': 1610, 'usado': 360},
+      'historico': [
+        h('Vídeo premiado', '25/12 08:12', 3),
+        h('Compra: Cartola', '24/12 21:10', -150, {'kind': 'avatar', 'previa': _cartola}),
+        h('Compra: Fundo Vulcão', '24/12 20:00', -340, {'kind': 'fundo_batalha', 'previa': _vulcao}),
+        h('Baú de troféus: T\$ 500', '24/12 19:00', 0),
+      ],
+    };
+    for (final z in const [Size(390, 844), Size(320, 520), Size(800, 1180), Size(845, 330)]) {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = z;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(MaterialApp(key: UniqueKey(), home: LojaExtratoTela(dados: dados, agora: DateTime.utc(2026, 12, 25, 9))));
+      await t.pump();
+      expect(t.takeException(), isNull, reason: '$z');
+      expect(find.text('HOJE'), findsOneWidget);
+    }
+    t.view.physicalSize = const Size(390, 844);
+    await t.pump();
+    expect(find.text('ONTEM'), findsOneWidget);
+    expect(find.text('Vídeo assistido'), findsOneWidget);
+    expect(find.text('Cartola'), findsOneWidget); // sem o "Compra:"
+    expect(find.textContaining('T\$'), findsNothing); // o que não mexeu no TC não é do extrato
+    expect(find.byType(PecaSozinha), findsOneWidget);
+    await toca(t, 'extrato_filtro_1');
+    expect(find.text('Cartola'), findsNothing);
+    expect(find.text('Vídeo assistido'), findsOneWidget);
+    await toca(t, 'extrato_filtro_2');
+    expect(find.text('Cartola'), findsOneWidget);
+    expect(find.text('Vídeo assistido'), findsNothing);
+    await t.pumpWidget(const MaterialApp(key: Key('v'), home: LojaExtratoTela(dados: {'saldo': 0})));
+    expect(find.byKey(const Key('extrato_vazio')), findsOneWidget);
+  });
+
   testWidgets('servidor antigo (sem combos) e qualquer tamanho de tela', (t) async {
     for (final (z, topo) in const [(Size(320, 520), 0.0), (Size(390, 760), 47.0), (Size(360, 820), 30.0), (Size(800, 1180), 24.0), (Size(845, 330), 0.0)]) {
       for (final d in [_loja(), _loja(combos: false), <String, dynamic>{'saldo': 0}]) {

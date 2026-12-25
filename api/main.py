@@ -1052,13 +1052,20 @@ def loja(q: Quem = Depends(quem)) -> dict:
     compras = [{"nome": (TC.produto(x["produto_id"]) or {}).get("nome", x["produto_id"]), "preco": int(x["preco"]),
                 "quando": _fmt_quando(x["criado_em"]), "estado": TC.ROTULO_ESTADO.get(x["estado"], x["estado"])} for x in todas[:20]]
     hist = [{"descricao": x["descricao"] or x["origem"], "delta": int(x["delta"]), "pendente": x["estado"] == "pendente",
-             "quando": _fmt_quando(x["criado_em"]), "estado": TC.ROTULO_ESTADO.get(x["estado"], x["estado"]), "saldo_apos": int(x["saldo_apos"])}
-            for x in hist_bruto]
+             "quando": _fmt_quando(x["criado_em"]), "estado": TC.ROTULO_ESTADO.get(x["estado"], x["estado"]), "saldo_apos": int(x["saldo_apos"]),
+             "item": _item_do_extrato(x)} for x in hist_bruto]
     benef = [{"nome": (TC.produto(x["produto_id"]) or {}).get("nome", x["produto_id"]),
               "validade": "Permanente" if not x.get("expira_em") else f"até {_fmt_quando(x['expira_em'])}"} for x in ativos]
     return {"saldo": s, "baus": pend, "cofres_hoje": _cofres_hoje(q), "itens": itens, "compras": compras, "totais": par["totais"].get(), "historico": hist, "beneficios": benef,
             "anuncio": par["anuncio"].get(), "combos": _combos(possui), "personagem": pers or None, "pacotes": TC.PACOTES,
             "passe": _passe_resumo(par["passe"])}
+
+
+def _item_do_extrato(x: dict) -> dict | None:
+    """O item comprado neste lançamento, para o Extrato mostrar a figura dele. None: não foi compra de um item (vídeo, cofre, combo...)."""
+    import loja_vitrine as VT
+    p = TC.produto(str(x.get("ref") or "")) if x.get("origem") == "loja" else None
+    return {"id": p["id"], "nome": p["nome"], "kind": (p.get("efeito") or {}).get("kind"), "previa": VT.previa(p)} if p else None
 
 
 def _combos(possui: set) -> list[dict]:

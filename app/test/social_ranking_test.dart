@@ -111,4 +111,74 @@ void main() {
       expect(find.byKey(const Key('rk_titulo')), findsNothing); // sem o topo da aba do menu
       expect(t.takeException(), isNull);
     });
+
+  Map<String, dynamic> linha(int pos, String nome, num? v, {bool eu = false}) =>
+      {'pos': pos, 'nome': nome, 'usuario': nome.toLowerCase(), 'valor': v, 'eu': eu, 'h': eu ? null : 'h$pos', 'divisao': {'id': 'prata', 'nome': 'Atum'}, 'hoje': eu ? 42 : 0};
+
+  Future<ApiFalsa> abreRanking(WidgetTester t, List<Map<String, dynamic>> linhas, {Size tela = const Size(393, 873), Map<String, dynamic>? eu}) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = tela;
+    addTearDown(t.view.reset);
+    final d = {'nome': 'Trade Battle', 'total': linhas.length, 'linhas': linhas, 'eu': eu ?? linhas.where((x) => x['eu'] == true).firstOrNull};
+    final api = ApiFalsa({
+      'GET /social': (_) => {'amigos': [], 'convites': [], 'recebidos': [], 'enviados': []},
+      for (final j in ['trade', 'estudo', 'carteira'])
+        for (final p in ['geral', 'semana', 'mes', 'temporada'])
+          for (final m in ['trofeus', 'retorno', 'melhor', 'pior']) 'GET /ranking/$j/tela?filtro=amigos&periodo=$p&metrica=$m': (_) => d,
+      'GET /trofeus': (_) => <String, dynamic>{},
+    });
+    await t.pumpWidget(MaterialApp(key: UniqueKey(), home: SocialTela(api: api)));
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.byKey(const Key('social_aba_1')));
+    for (var i = 0; i < 4; i++) {
+      await t.pump(const Duration(milliseconds: 300));
+    }
+    return api;
+  }
+
+  Future<String> faixa(WidgetTester t) async {
+    final f = find.byKey(const Key('ra_falta'));
+    for (var i = 0; i < 12 && f.evaluate().isEmpty; i++) { // celular deitado: a faixa está mais embaixo
+      await t.drag(find.byType(ListView).last, const Offset(0, -60));
+      await t.pump();
+    }
+    return t.widget<Text>(f).data!;
+  }
+
+  testWidgets('Ranking dos amigos: pódio, quanto falta, desafiar e a sua posição', (t) async {
+    await abreRanking(t, [linha(1, 'Marina', 1240), linha(2, 'Leo', 910, eu: true), linha(3, 'Bruno', 780), linha(4, 'Clara', 655)]);
+    expect(await faixa(t), 'FALTAM 330 TROFÉUS PARA PASSAR MARINA');
+    for (final i in [1, 2, 3]) {
+      expect(find.byKey(Key('ra_podio_$i')), findsOneWidget);
+    }
+    expect(find.text('VOCÊ'), findsOneWidget);
+    expect(find.text('4º'), findsOneWidget);
+    expect(find.byKey(const Key('ra_desafiar_h4')), findsOneWidget);
+    expect(find.text('SUA POSIÇÃO: 2º'), findsOneWidget);
+    expect(find.text('+42 HOJE'), findsOneWidget);
+    // Retorno: não se fala em troféus
+    await t.tap(find.byKey(const Key('rk_metrica_retorno')));
+    await t.pump(const Duration(milliseconds: 600));
+    expect(await faixa(t), startsWith('MARINA ESTÁ LOGO À FRENTE: +'));
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Ranking dos amigos: sozinho, na frente, empatado, fora da lista e telas de todo tamanho', (t) async {
+    final leo = linha(1, 'Leo', 910, eu: true);
+    for (final z in const [Size(320, 568), Size(393, 873), Size(844, 390), Size(800, 1180)]) {
+      await abreRanking(t, [leo], tela: z);
+      expect(await faixa(t), 'CHAME AMIGOS PARA DISPUTAR COM VOCÊ');
+      expect(find.text('Vaga livre', skipOffstage: false), findsNWidgets(2));
+      await abreRanking(t, [leo, linha(2, 'Bia', 100)], tela: z);
+      expect(await faixa(t), 'VOCÊ ESTÁ NA FRENTE DOS SEUS AMIGOS!');
+      await abreRanking(t, [linha(1, 'Bia', 910), linha(1, 'Leo', 910, eu: true)], tela: z);
+      expect(await faixa(t), 'FALTA 1 TROFÉU PARA PASSAR BIA');
+      await abreRanking(t, [linha(1, 'Bia', 910)], tela: z, eu: {'pos': null, 'nome': 'Leo', 'valor': null, 'eu': true});
+      expect(await faixa(t), 'JOGUE ONLINE PARA ENTRAR NA DISPUTA');
+      expect(find.text('SUA POSIÇÃO: —'), findsOneWidget);
+      await abreRanking(t, const [], tela: z);
+      expect(await faixa(t), 'JOGUE ONLINE PARA ENTRAR NA DISPUTA');
+      expect(t.takeException(), isNull, reason: '$z');
+    }
+  });
 }
