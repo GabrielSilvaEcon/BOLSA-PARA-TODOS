@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../personagem/personagem.dart';
 
 /// Os golpes que existem. "energia" é o grátis; os outros são itens (loja_catalogo.py, tipo "golpe"). Nome que o app não conhece vira energia.
-const golpesConhecidos = {'energia', 'touro', 'urso', 'foguete', 'sino'};
+const golpesConhecidos = {'energia', 'touro', 'urso', 'foguete', 'sino', 'baleia'};
 String golpeDe(Object? x) => golpesConhecidos.contains(x) ? '$x' : 'energia';
 
 /// Uma pose do golpe em pixels da arte (assets/golpe): onde fica a bola do rosto, os pés e a energia nas mãos.
@@ -36,7 +36,8 @@ const _tam = {
   'touro1': Size(867, 822), 'touro2': Size(888, 797), 'touro3': Size(922, 724), 'touro4': Size(855, 900), //
   'urso1': Size(833, 832), 'urso2': Size(906, 882), 'urso3': Size(913, 819), 'urso4': Size(926, 867), //
   'foguete1': Size(735, 885), 'foguete2': Size(700, 846), 'foguete3': Size(898, 840), 'foguete4': Size(750, 761), 'blocos': Size(367, 491), //
-  'sino1': Size(745, 887), 'sino2': Size(920, 892), 'sino3': Size(745, 875), 'sino4': Size(953, 948),
+  'sino1': Size(745, 887), 'sino2': Size(920, 892), 'sino3': Size(745, 875), 'sino4': Size(953, 948), //
+  'baleia1': Size(895, 879), 'baleia2': Size(914, 800), 'baleia3': Size(780, 867), 'baleia4': Size(922, 796),
 };
 double altoGolpe(String n, double larg) => larg * _tam[n]!.height / _tam[n]!.width;
 
@@ -112,6 +113,7 @@ class GolpeCapa extends StatelessWidget {
           'touro' => [em(30, 40, 940, 'touro2')],
           'urso' => [em(50, 14, 900, 'urso2')],
           'foguete' => [em(390, 10, 600, 'foguete4'), em(40, 0, 740, 'foguete2', FogueteGolpe(2, eu))],
+          'baleia' => [em(20, 60, 960, 'baleia2')],
           'sino' => [em(70, 0, 860, 'sino4'), em(200, 175, 600, 'sino1')],
           _ => [
               const Positioned(left: 40, top: 200, width: 560, height: 560, child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0xFFFFF3C4), Color(0xCCFFC23E), Color(0x00FF9A2E)], stops: [0, .3, 1])))),
@@ -177,6 +179,53 @@ class RachaduraGolpe extends CustomPainter {
 
   @override
   bool shouldRepaint(RachaduraGolpe o) => o.k != k;
+}
+
+/// O ouro líquido no chão da baleia: enche até [k] e ondula. [nivel] é a altura da superfície, em fração da tela.
+class MarGolpe extends CustomPainter {
+  const MarGolpe(this.k, this.t, this.nivel);
+  final double k, t, nivel;
+
+  @override
+  void paint(Canvas c, Size z) {
+    if (k <= 0) return;
+    for (final (i, cor, borda) in const [(0, Color(0xFFB36A12), Color(0xFF6B3A06)), (1, Color(0xFFE09A22), Color(0xFF7A4508)), (2, Color(0xFFFFC94A), Color(0xFF8A520C))]) {
+      final y0 = z.height * (1.02 - (1.02 - nivel) * k + .022 * i), a = z.height * (.008 + .002 * i);
+      double y(double x) => y0 + a * sin(x / z.width * (7 + 2 * i) + t * (2.1 + .7 * i) + i * 1.9) + a * .5 * sin(x / z.width * 15 - t * 1.7 + i);
+      final topo = [for (var s = 0; s <= 40; s++) Offset(z.width * s / 40, y(z.width * s / 40))];
+      c.drawPath(Path()..addPolygon([...topo, Offset(z.width, z.height), Offset(0, z.height)], true), Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(cor, Colors.white, .25)!, cor, borda]).createShader(Rect.fromLTRB(0, y0 - a, z.width, z.height)));
+      c.drawPath(Path()..addPolygon(topo, false), Paint()..style = PaintingStyle.stroke..strokeWidth = z.width * .007..color = borda);
+      c.drawPath(Path()..addPolygon([for (final p in topo) p + Offset(0, z.width * .011)], false), Paint()..style = PaintingStyle.stroke..strokeWidth = z.width * .005..color = const Color(0xFFFFF0B8).withValues(alpha: .75));
+    }
+  }
+
+  @override
+  bool shouldRepaint(MarGolpe o) => o.t != t || o.k != k || o.nivel != nivel;
+}
+
+/// Gotas e moedas de ouro que voam quando a onda quebra: [t] em segundos desde a batida.
+class RespingoGolpe extends CustomPainter {
+  const RespingoGolpe(this.t);
+  final double t;
+
+  @override
+  void paint(Canvas c, Size z) {
+    if (t <= 0 || t > 1.9) return;
+    final r = Random(21), borda = Paint()..style = PaintingStyle.stroke..strokeWidth = z.width * .005..color = const Color(0xFF7A4508);
+    for (var i = 0; i < 34; i++) {
+      final x0 = z.width * r.nextDouble(), vx = (r.nextDouble() - .5) * z.width * .7, vy = -z.height * (.75 + .85 * r.nextDouble()), n = r.nextDouble() * .18, u = t - n, moeda = i % 3 != 0, raio = z.width * (moeda ? .024 + .014 * r.nextDouble() : .008 + .01 * r.nextDouble()), fase = r.nextDouble() * 6;
+      if (u <= 0) continue;
+      final p = Offset(x0 + vx * u, z.height * .95 + vy * u + z.height * 1.05 * u * u);
+      if (p.dy > z.height * 1.05) continue;
+      final o = Rect.fromCenter(center: p, width: raio * 2 * (moeda ? max(.18, cos(u * 9 + fase).abs()) : 1), height: raio * 2 * (moeda ? 1 : 1.35));
+      c.drawOval(o, Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFF3B8), Color(0xFFFFC634), Color(0xFFC97B12)]).createShader(o));
+      c.drawOval(o, borda);
+      if (moeda) c.drawOval(o.deflate(min(o.width, o.height) * .2), Paint()..style = PaintingStyle.stroke..strokeWidth = z.width * .003..color = const Color(0xFFB8760F));
+    }
+  }
+
+  @override
+  bool shouldRepaint(RespingoGolpe o) => o.t != t;
 }
 
 /// O céu do foguete: escurece o cenário e acende as estrelas, que correm para baixo enquanto ele sobe.

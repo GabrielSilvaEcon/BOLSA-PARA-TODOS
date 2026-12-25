@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/liga_tela.dart';
+import 'package:tickerhunters/mesa/golpe_arte.dart' show GolpeCapa;
 import 'package:tickerhunters/personagem/aro_vip.dart';
 import 'package:tickerhunters/pecas_ouro.dart' show escalaArte;
+import 'package:tickerhunters/revelacao.dart' show Premio;
 import 'package:tickerhunters/som.dart';
 
 const _divs = [('bronze', 'Sardinha', 0), ('prata', 'Atum', 400), ('ouro', 'Peixe-Espada', 1000), ('platina', 'Tubarão', 1800), ('diamante', 'Orca', 2800), ('lenda', 'Baleia', 4000)];
@@ -18,7 +20,7 @@ Map<String, dynamic> _caminho(int recorde, Set<int> pegos) => {
             'liga': _liga(m),
             'portal': _divs.any((d) => d.$3 == m),
             'premio': _divs.any((d) => d.$3 == m)
-                ? {'tipo': 'avatar', 'raridade': 'raro', 'cenario': const {400: 'liga_atum', 1000: 'liga_espada', 1800: 'liga_tubarao', 2800: 'liga_orca', 4000: 'liga_baleia'}[m]}
+                ? {'tipo': 'avatar', 'raridade': 'raro', 'cenario': const {400: 'liga_atum', 1000: 'liga_espada', 1800: 'liga_tubarao', 2800: 'liga_orca', 4000: 'liga_baleia'}[m], if (m == 4000) 'setup': 'golpe_baleia'}
                 : m % 300 == 0
                     ? {'tipo': 'cofre', 'raridade': 'comum'}
                     : m % 300 == 200
@@ -185,5 +187,22 @@ void main() {
     expect(t.widget<Text>(find.byKey(const Key('liga_nome'))).data, 'LIGA SARDINHA');
     expect(find.byKey(const Key('liga_arena_0')), findsOneWidget);
     expect(find.text('RESGATAR'), findsNothing);
+  });
+
+  testWidgets('a Liga Baleia mostra o setup especial junto com o cenário; as outras, só o cenário', (t) async {
+    await _mostra(t, _t(3950));
+    expect(find.descendant(of: find.byKey(const Key('liga_visual_4000')), matching: find.byType(GolpeCapa)), findsOneWidget);
+    expect(find.textContaining('SETUP ESPECIAL'), findsOneWidget);
+    await _mostra(t, _t(2750));
+    expect(find.descendant(of: find.byKey(const Key('liga_visual_2800')), matching: find.byType(GolpeCapa)), findsNothing);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  test('entrar na Liga Baleia revela o cenário e depois o setup, que é o que dá para usar na hora', () {
+    final p = Premio.da({
+      'tipo': 'avatar', 'item_id': 'av_cenario_liga_baleia', 'nome': 'Arena da Baleia', 'raridade': 'lendario', 'previa': {'tipo': 'avatar', 'campo': 'cenario'},
+      'golpe': {'item_id': 'golpe_baleia', 'nome': 'Salto da Baleia', 'raridade': 'lendario', 'previa': {'tipo': 'golpe', 'golpe': 'baleia'}},
+    });
+    expect([for (final x in p) x.itemId], ['av_cenario_liga_baleia', 'golpe_baleia']);
   });
 }

@@ -41,7 +41,7 @@ def test_usar_trocar_e_voltar_para_a_energia(cli):
 def test_jogador_da_casa_usa_sempre_o_mesmo_golpe():
     import api.main as API
     todos = {n: API._animacoes_de(n, {n: {"nome": n}})["golpe"] for n in (f"Bot {k}" for k in range(300))}
-    assert set(todos.values()) == {"energia"} | {i["efeito"]["golpe"] for i in LC.ITENS if i["efeito"]["kind"] == "golpe"}
+    assert set(todos.values()) == {"energia"} | {i["efeito"]["golpe"] for i in LC.ITENS if i["efeito"]["kind"] == "golpe" and not i.get("so_liga")}   # o da Liga Baleia é só de quem chega lá
     assert all(API._animacoes_de(n, {n: {"nome": n}})["golpe"] == g for n, g in todos.items())
 
 
@@ -110,3 +110,35 @@ def test_trono_de_ouro_so_com_o_pass_premium(cli):
     assert not cli.get("/passe").json()["premium"] and _comemoracoes(cli)["com_trono"]["em_uso"]
     API._passe_liberar(q)
     assert [c["produto_id"] for c in TC.compras(cid)].count("com_trono") == 1
+
+
+def test_salto_da_baleia_so_ao_entrar_na_ultima_liga(cli):
+    """Vem uma vez na vida, junto com o cenário da Liga Baleia. Não se compra, não sai de cofre e continua da pessoa na outra temporada."""
+    import api.main as API
+    import banco
+    import caminho_liga as CL
+    import trofeus as TF
+    cid = _cid()
+    TC.creditar(cid, 5000, "teste", "teste", "baleia:ini")
+    assert "golpe_baleia" not in {i["id"] for i in cli.get("/loja").json()["itens"]} and not TC.pode_comprar(cid, "golpe_baleia")[0]
+    assert "golpe_baleia" not in str(B.PREMIOS)
+    x = _golpes(cli)["golpe_baleia"]
+    assert not x["tem"] and x["so_liga"] == "Baleia"
+    assert cli.post("/colecao/usar", json={"id": "golpe_baleia"}).status_code == 400
+
+    def trofeus(n):
+        d = TF.vazio(API._temporada())
+        d["trade"] = {"t": n, "max": n, "n": 40}
+        banco.sis_estado_gravar(EU, API.CHAVE_TROFEUS, d)
+    trofeus(3999)
+    assert cli.post("/trofeus/resgatar", json={"marco": 4000}).status_code == 400
+    trofeus(4000)
+    assert [p["m"] for p in cli.get("/trofeus").json()["caminho"]["passos"] if p["premio"].get("setup")] == [4000] == [CL.MARCO_BALEIA]
+    r = cli.post("/trofeus/resgatar", json={"marco": 4000}).json()
+    assert r["tipo"] == "avatar" and r["golpe"]["item_id"] == "golpe_baleia" and r["golpe"]["previa"]["golpe"] == "baleia"
+    assert cli.post("/colecao/usar", json={"id": "golpe_baleia"}).status_code == 200 and API._animacoes_de(EU, {})["golpe"] == "baleia"
+    doc = banco.sis_estado_ler(EU, API.CHAVE_CAMINHO)                                             # outra temporada: o mesmo ponto dá só T$
+    banco.sis_estado_gravar(EU, API.CHAVE_CAMINHO, {**doc, "temp": "2020-01"})
+    r = cli.post("/trofeus/resgatar", json={"marco": 4000}).json()
+    assert r["tipo"] == "ts" and "golpe" not in r and _golpes(cli)["golpe_baleia"]["em_uso"]
+    assert [c["produto_id"] for c in TC.compras(cid)].count("golpe_baleia") == 1

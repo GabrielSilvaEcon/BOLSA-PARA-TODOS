@@ -17,7 +17,7 @@ Os números moram no código (entre parênteses); aqui fica o porquê. Os testes
 
 ## Setups especiais (`loja_catalogo.py`, tipo interno `golpe`)
 - Só visual: é a animação que o adversário vê enquanto quem ativou o setup decide. Não muda bônus, tempo nem resultado.
-- Energia: grátis para todos. Touro e Urso: 450 TC cada. Foguete: só no combo Rumo à Lua (950 TC). Sino: só no Cofre Lendário; quem já tem ganha uma peça lendária.
+- Energia: grátis para todos. Touro e Urso: 450 TC cada. Foguete: só no combo Rumo à Lua (950 TC). Sino: só no Cofre Lendário; quem já tem ganha uma peça lendária. Baleia: não se vende; vem ao entrar na Liga Baleia, junto com o cenário, e fica para sempre.
 
 ## Comemorações (`loja_catalogo.py`, tipo `comemoracao`)
 - Só visual: o que o personagem de quem venceu faz no pódio do resultado. Os dois jogadores veem. Não muda placar nem prêmio.

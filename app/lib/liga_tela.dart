@@ -12,6 +12,7 @@ import 'pecas_ouro.dart' show barlow, escalaArte;
 import 'personagem/aro_vip.dart';
 import 'personagem/personagem.dart';
 import 'procurar.dart' show procurarAdversario;
+import 'mesa/golpe_arte.dart' show GolpeCapa;
 import 'revelacao.dart' show Premio, revelarPremios;
 import 'som.dart';
 import 'ultimas_partidas.dart';
@@ -440,17 +441,21 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
         child: FittedBox(fit: BoxFit.scaleDown, child: Row(children: [Image.asset('assets/moedas/ts.webp', height: 54 * u), SizedBox(width: 10 * u), Text('T\$ ${milharLiga((p['valor'] as num?) ?? 0)}', style: barlow(42 * u, forte: true))])),
       );
     }
+    final setup = p['setup'] != null; // só a Liga Baleia
     return Padding(
       padding: EdgeInsets.fromLTRB(40 * u, 14 * u, 14 * u, 10 * u),
       child: Column(children: [
         Expanded(
           child: ClipRRect(
             borderRadius: BorderRadius.circular(10 * u),
-            child: Image.asset('assets/perfil/cenario_${p['cenario']}.webp', width: double.infinity, fit: BoxFit.cover, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+            child: Stack(fit: StackFit.expand, children: [
+              Image.asset('assets/perfil/cenario_${p['cenario']}.webp', fit: BoxFit.cover, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+              if (setup) Padding(padding: EdgeInsets.all(4 * u), child: const GolpeCapa('baleia')),
+            ]),
           ),
         ),
         SizedBox(height: 6 * u),
-        SizedBox(height: 72 * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text('CENÁRIO EXCLUSIVO\nPARA SEU PERFIL', textAlign: TextAlign.center, style: barlow(31 * u, forte: true, cor: const Color(0xFFF0CB74)).copyWith(height: 1.12)))),
+        SizedBox(height: 72 * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text(setup ? 'SETUP ESPECIAL\nE CENÁRIO EXCLUSIVO' : 'CENÁRIO EXCLUSIVO\nPARA SEU PERFIL', textAlign: TextAlign.center, style: barlow(31 * u, forte: true, cor: const Color(0xFFF0CB74)).copyWith(height: 1.12)))),
       ]),
     );
   }
