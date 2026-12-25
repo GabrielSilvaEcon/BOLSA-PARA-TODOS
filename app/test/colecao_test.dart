@@ -41,10 +41,10 @@ class _Api extends Api {
         if (golpes)
           {
             'id': 'golpe',
-            'nome': 'Golpes',
+            'nome': 'Setups',
             'grupos': [
               {
-                'nome': 'Golpes especiais', 'tem': 1, 'total': 2,
+                'nome': 'Setups especiais', 'tem': 1, 'total': 2,
                 'itens': [
                   {'id': 'golpe_energia', 'nome': 'Energia', 'kind': 'golpe', 'previa': {'tipo': 'golpe', 'golpe': 'energia'}, 'tem': true, 'em_uso': false},
                   {'id': 'golpe_sino', 'nome': 'Sino da Bolsa', 'kind': 'golpe', 'previa': {'tipo': 'golpe', 'golpe': 'sino'}, 'tem': false, 'em_uso': false, 'preco': 750, 'so_em': {'texto': 'Cofre Lendário', 'como': 'sai do Cofre Lendário'}},
@@ -201,7 +201,7 @@ void main() {
     await t.tap(find.byKey(const Key('ver_golpe_energia')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 400));
-    expect(find.text('PRÉVIA DO GOLPE'), findsOneWidget);
+    expect(find.text('PRÉVIA DO SETUP'), findsOneWidget);
     await t.tap(find.byKey(const Key('previa_fechar')));
     await t.pump();
     await t.pump(const Duration(milliseconds: 400));

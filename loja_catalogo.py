@@ -37,7 +37,7 @@ FAMILIAS = {
     "escudo": {"rotulo": "Proteção de ofensiva", "sub": "beneficios", "equipavel": False},
     "velas": {"rotulo": "Cor dos candles", "sub": "batalha", "equipavel": True},           # só visual: o gráfico da batalha
     "fundo_batalha": {"rotulo": "Fundo da batalha", "sub": "batalha", "equipavel": True},
-    "golpe": {"rotulo": "Golpe especial", "sub": "batalha", "equipavel": True},             # só visual: o que o adversário vê quando a pessoa ativa um setup
+    "golpe": {"rotulo": "Setup especial", "sub": "batalha", "equipavel": True},             # só visual: o que o adversário vê quando a pessoa ativa um setup
     "avatar": {"rotulo": "Item de avatar", "sub": "avatar", "equipavel": False},     # usado no editor do personagem (personagem.py)
 }
 # (id, rótulo, grupo principal, texto de "em preparação" quando não há item real)

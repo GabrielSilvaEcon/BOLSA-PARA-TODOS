@@ -17,7 +17,7 @@ String nomeDoItem(Map it) {
 String tipoDoItem(Map it) => switch (it['kind']) {
       'fundo_batalha' => 'Fundo de batalha',
       'velas' => 'Cor do gráfico na batalha',
-      'golpe' => 'Golpe ao ativar um setup',
+      'golpe' => 'Animação ao ativar um setup',
       'avatar' => switch ((it['previa'] as Map?)?['campo']) {
           'cenario' => 'Cenário do perfil',
           'chapeu' => 'Chapéu do avatar',

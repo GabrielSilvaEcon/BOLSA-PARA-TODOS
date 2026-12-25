@@ -411,7 +411,7 @@ class _GolpeEspecialState extends State<GolpeEspecial> with SingleTickerProvider
       child: Transform.translate(
         offset: Offset(-w * .5 * (1 - v), 0),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(widget.previa ? 'PRÉVIA DO GOLPE' : widget.combo ? 'COMBO DE ${widget.jogador}' : 'GOLPE DE ${widget.jogador}', maxLines: 1, overflow: TextOverflow.ellipsis, textScaler: TextScaler.noScaling, style: const TextStyle(fontFamily: 'Rubik', fontWeight: FontWeight.w700, fontSize: 14, letterSpacing: .6, color: Color(0xFFDCE7FF), shadows: [Shadow(color: Colors.black, blurRadius: 6)])),
+          Text(widget.previa ? 'PRÉVIA DO SETUP' : widget.combo ? 'COMBO DE ${widget.jogador}' : 'SETUP DE ${widget.jogador}', maxLines: 1, overflow: TextOverflow.ellipsis, textScaler: TextScaler.noScaling, style: const TextStyle(fontFamily: 'Rubik', fontWeight: FontWeight.w700, fontSize: 14, letterSpacing: .6, color: Color(0xFFDCE7FF), shadows: [Shadow(color: Colors.black, blurRadius: 6)])),
           const SizedBox(height: 2),
           SizedBox(height: min(46, h * .052), child: FittedBox(child: LetraDeOuro(widget.nome.toUpperCase(), tam: 38))),
           const SizedBox(height: 4),

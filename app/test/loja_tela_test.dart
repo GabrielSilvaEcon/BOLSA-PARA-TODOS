@@ -195,7 +195,7 @@ void main() {
     expect(find.byKey(const Key('loja_ver_golpe')), findsNothing); // o combo aberto não tem golpe
     await toca(t, 'loja_aba_golpe');
     expect(tipoNoPalco(t), 'golpe_touro');
-    expect(find.text('Golpe ao ativar um setup'), findsOneWidget);
+    expect(find.text('Animação ao ativar um setup'), findsOneWidget);
     await toca(t, 'loja_ver_golpe');
     expect(t.widget<GolpeEspecial>(find.byType(GolpeEspecial)).golpe, 'touro');
     expect(find.text('É isto que o adversário vê'), findsOneWidget);

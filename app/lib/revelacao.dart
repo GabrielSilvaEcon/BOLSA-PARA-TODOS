@@ -248,7 +248,7 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
       TipoPremio.tc => 'TICKER COINS',
       TipoPremio.cartas => p.nova ? 'SETUP NOVO!' : (p.pronta ? 'PRONTO PARA EVOLUIR!' : 'SETUPS'),
       TipoPremio.avatar => 'VISUAL DE AVATAR',
-      TipoPremio.item => p.previa?['tipo'] == 'golpe' ? 'GOLPE ESPECIAL' : 'VISUAL DE BATALHA',
+      TipoPremio.item => p.previa?['tipo'] == 'golpe' ? 'SETUP ESPECIAL' : 'VISUAL DE BATALHA',
     };
     final fim = _f(golpe + 0.08, golpe + 0.22, Curves.easeOutBack);
     return [

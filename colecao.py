@@ -9,8 +9,8 @@ import loja_catalogo as LC
 import loja_vitrine as VT
 import personagem as PG
 
-ABAS = (("avatar", "Avatar"), ("cenario", "Cenários"), ("velas", "Gráfico"), ("fundo_batalha", "Batalha"), ("golpe", "Golpes"))
-GRUPOS_KIND = {"velas": "Cores dos candles", "fundo_batalha": "Fundos da batalha", "golpe": "Golpes especiais"}
+ABAS = (("avatar", "Avatar"), ("cenario", "Cenários"), ("velas", "Gráfico"), ("fundo_batalha", "Batalha"), ("golpe", "Setups"))
+GRUPOS_KIND = {"velas": "Cores dos candles", "fundo_batalha": "Fundos da batalha", "golpe": "Setups especiais"}
 DIAS_NOVO = 3                                     # por quantos dias o item que chegou mostra "NOVO"
 KINDS = ("avatar", "velas", "fundo_batalha", "golpe")
 GOLPE_PADRAO = "golpe_energia"                    # o golpe grátis: vale enquanto nenhum outro está em uso
