@@ -21,8 +21,11 @@ import 'som.dart';
 
 /// Passe de temporada: barra de nível e 50 níveis com prêmio grátis e premium. Os pontos vêm das partidas online.
 class PasseTela extends StatefulWidget {
-  const PasseTela({super.key, required this.api});
+  const PasseTela({super.key, required this.api, this.comprar});
   final Api api;
+
+  /// A compra em dinheiro: devolve o passe já liberado (null = a pessoa desistiu). Sem ela, a tela só mostra o preço e avisa que a venda abre em breve.
+  final Future<Map<String, dynamic>?> Function()? comprar;
 
   @override
   State<PasseTela> createState() => _PasseTelaState();
@@ -101,7 +104,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
   }
 
   Future<void> _premium() async {
-    final preco = _d?['preco_premium'];
+    final preco = 'R\$ ${_d?['preco_reais'] ?? ''}', comprar = widget.comprar;
     final ok = await janelaOuro<bool>(
         context,
         (c, u) => [
@@ -111,17 +114,23 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
               SizedBox(height: 112 * u),
               Text('Borda exclusiva no seu avatar em todo o jogo, até o fim da temporada', textAlign: TextAlign.center, style: rubik(52 * u, p: FontWeight.w600, cor: const Color(0xFFF1D88C))),
               SizedBox(height: 34 * u),
-              Text('Libera os prêmios premium da temporada: mais setups, visuais, avatares e 150 TC de volta. Não dá vantagem na batalha.', textAlign: TextAlign.center, style: rubik(44 * u, cor: cinzaLetra)),
+              Text('Libera os prêmios premium da temporada: mais setups, visuais, avatares e 150 TC. Não dá vantagem na batalha.', textAlign: TextAlign.center, style: rubik(44 * u, cor: cinzaLetra)),
               SizedBox(height: 56 * u),
-              BotaoOuro('ATIVAR POR $preco TC', key: const Key('passe_confirmar'), u: u, larg: 1000, alt: 156, tam: 64, aoTocar: () => Navigator.pop(c, true)),
+              if (comprar != null)
+                BotaoOuro('ATIVAR POR $preco', key: const Key('passe_confirmar'), u: u, larg: 1000, alt: 156, tam: 64, aoTocar: () => Navigator.pop(c, true))
+              else ...[
+                TextoOuro('$preco por temporada', tam: 68 * u),
+                SizedBox(height: 14 * u),
+                Text('A venda abre em breve.', key: const Key('passe_em_breve'), textAlign: TextAlign.center, style: rubik(48 * u, p: FontWeight.w600)),
+              ],
               SizedBox(height: 26 * u),
-              BotaoOuro('AGORA NÃO', key: const Key('passe_agora_nao'), u: u, larg: 1000, alt: 138, tam: 54, azul: true, aoTocar: () => Navigator.pop(c, false)),
+              BotaoOuro(comprar == null ? 'ENTENDI' : 'AGORA NÃO', key: const Key('passe_agora_nao'), u: u, larg: 1000, alt: 138, tam: 54, azul: true, aoTocar: () => Navigator.pop(c, false)),
             ]);
-    if (ok != true) return;
+    if (ok != true || comprar == null) return;
     try {
-      final r = await widget.api.post('/passe/premium');
-      if (mounted) {
-        setState(() => _d = {...?_d, ...?(r['passe'] as Map<String, dynamic>?)});
+      final novo = await comprar();
+      if (novo != null && mounted) {
+        setState(() => _d = {...?_d, ...novo});
         Som.tocar('recorde');
         await _festa();
         // mostra o primeiro prêmio que acabou de abrir
@@ -548,7 +557,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
                         larg: 722,
                         alt: 110,
                         ouro: true,
-                        rotulo: 'Ativar Premium por ${d['preco_premium']} TC',
+                        rotulo: 'Ativar Premium por ${d['preco_reais']} reais',
                         aoTocar: _premium,
                         child: ExcludeSemantics(
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -556,9 +565,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
                             SizedBox(width: 16 * u),
                             LetraPasse('ATIVAR PREMIUM', tam: 58 * u, contorno: const Color(0xFF6A3F0C)),
                             SizedBox(width: 26 * u),
-                            Image.asset('assets/moedas/tc.webp', height: 62 * u),
-                            SizedBox(width: 10 * u),
-                            LetraPasse('${d['preco_premium']}', tam: 58 * u, contorno: const Color(0xFF6A3F0C)),
+                            LetraPasse('R\$ ${d['preco_reais'] ?? ''}', tam: 58 * u, contorno: const Color(0xFF6A3F0C)),
                           ]),
                         ),
                       ),

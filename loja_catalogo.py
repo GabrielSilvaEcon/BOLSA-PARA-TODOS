@@ -7,7 +7,7 @@ Como a loja é modular
 - A vitrine (loja_vitrine.py) e a tela (tickercoins_app.py) leem tudo daqui: nada de lista de categorias escrita à mão nas telas.
 - Compra, débito, extrato, estorno e idempotência continuam todos em tickercoins.py. Cosmético só DEBITA Ticker Coins: nunca concede XP, TC ou T$.
 
-Raridade e preço: cada raridade tem uma FAIXA de preço (600 TC = um Passe Premium).
+Raridade e preço: cada raridade tem uma FAIXA de preço em TC.
 Sazonal: `janela=("MM-DD","MM-DD")` só permite COMPRAR dentro das datas (pode atravessar o ano). Quem comprou fica com o item para sempre.
 """
 from __future__ import annotations

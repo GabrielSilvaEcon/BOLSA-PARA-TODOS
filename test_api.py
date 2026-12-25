@@ -289,7 +289,7 @@ def test_loja_vende_combo_com_um_pagamento(cli):
     import tickercoins as TC
     TC.creditar("id-" + EU, 3000, "teste", "Moedas de teste", "teste:combo")
     d = cli.get("/loja").json()
-    assert d["passe"]["preco"] > 0 and d["passe"]["premium"] is False and len(d["pacotes"]) == 3
+    assert d["passe"]["reais"] and "preco" not in d["passe"] and d["passe"]["premium"] is False and len(d["pacotes"]) == 3
     c = next(x for x in d["combos"] if x["id"] == "combo_magnata")
     assert c["preco"] < c["de"] and all({"id", "nome", "kind", "previa", "tem"} <= set(i) for i in c["itens"])
     assert cli.post("/loja/combo", json={"pid": "combo_nada", "req": "cb-0"}).status_code == 400

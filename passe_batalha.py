@@ -2,7 +2,7 @@
 
 Uma temporada = um mês (a mesma dos troféus). Cada partida online dá pontos (vitória 10, empate 6, derrota 4);
 a cada PONTOS_NIVEL pontos sobe um nível, até NIVEIS. Cada nível tem um prêmio na trilha grátis e outro na premium.
-A trilha premium é liberada uma vez por temporada (hoje com TC; depois pela Google Play).
+A trilha premium é liberada uma vez por temporada (só com dinheiro, pela Google Play; nunca com TC).
 Documento por conta: {"temp": "2026-12", "pts": 0, "premium": False, "resg": ["g1", "p1", ...], "ids": [partidas já contadas]}
 """
 from __future__ import annotations
@@ -10,7 +10,7 @@ from __future__ import annotations
 NIVEIS = 50
 PONTOS_NIVEL = 30
 PONTOS = {"vitoria": 10, "empate": 6, "derrota": 4}
-PRECO_PREMIUM_TC = 600
+PRECO_PREMIUM = "19,90"                            # em reais, por temporada; a compra ainda não está ligada (falta a cobrança da Google Play)
 IDS_MAX = 300
 TS_SEM_ITEM = 500                                  # quem já tem o visual do prêmio recebe T$ no lugar
 
@@ -40,7 +40,7 @@ def nivel(pts: int) -> int:
 
 def premio(n: int, trilha: str) -> dict:
     """Prêmio do nível `n` (1..NIVEIS) na trilha 'g' (grátis) ou 'p' (premium).
-    Premium = mais rápido e mais estilo (fragmentos, visuais, avatares, parte do TC de volta), nunca T$.
+    Premium = mais rápido e mais estilo (fragmentos, visuais, avatares, um pouco de TC), nunca T$.
     {"tipo": "ts", "valor"} · {"tipo": "fragmentos", "valor"} · {"tipo": "tc", "valor"} · {"tipo": "item", "id"} · {"tipo": "avatar", "raridade"}."""
     if trilha == "g":
         if n in _AVATAR_G:
@@ -90,4 +90,4 @@ def tela(doc: dict) -> dict:
         linhas.append(lin)
     return {"temp": doc["temp"], "pts": doc["pts"], "nivel": nv, "niveis": NIVEIS, "pontos_nivel": PONTOS_NIVEL,
             "no_nivel": doc["pts"] - nv * PONTOS_NIVEL if nv < NIVEIS else PONTOS_NIVEL,
-            "premium": doc["premium"], "preco_premium": PRECO_PREMIUM_TC, "pontos": dict(PONTOS), "linhas": linhas}
+            "premium": doc["premium"], "preco_reais": PRECO_PREMIUM, "pontos": dict(PONTOS), "linhas": linhas}

@@ -645,7 +645,7 @@ CATEGORIAS = {"ferramentas": "Ferramentas e análises", "educacao": "Educação"
 
 # efeito.kind: "distintivo" (mostrado ao lado do nome), "moldura" (aro do avatar), "bonus_limite" (+N no limite DIÁRIO de um recurso até a meia-noite)
 # Pacotes de TC em dinheiro: só a vitrine. A venda não existe ainda (o app mostra "em breve").
-PACOTES = [{"tc": 120, "reais": "4,90"}, {"tc": 600, "reais": "19,90"}, {"tc": 1300, "reais": "39,90"}]      # 600 = um Passe Premium
+PACOTES = [{"tc": 120, "reais": "4,90"}, {"tc": 600, "reais": "19,90"}, {"tc": 1300, "reais": "39,90"}]
 
 CATALOGO = [
     {"id": "dist_cacador", "categoria": "personalizacao", "nome": "Distintivo Caçador", "descricao": "Um alvo ao lado do seu nome.",

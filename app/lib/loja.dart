@@ -514,7 +514,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
 
   // ---------------------------------------------------------------- passe e balcão
   Widget _faixaPasse(double u) {
-    final p = (_d?['passe'] as Map?) ?? const {}, premium = p['premium'] == true, preco = p['preco'];
+    final p = (_d?['passe'] as Map?) ?? const {}, premium = p['premium'] == true, reais = p['reais'];
     return Pressionavel(
       key: const Key('loja_passe'),
       aoTocar: () => _abrir(PasseTela(api: widget.api)),
@@ -530,15 +530,15 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
             ),
           ),
           Positioned(
-            left: 858 * u,
+            left: 870 * u,
             top: 28 * u,
-            width: 170 * u,
+            width: 146 * u,
             height: 60 * u,
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: premium || preco is! num
+              child: premium || reais == null
                   ? Text(premium ? 'ATIVO' : 'VER', style: barlow(48 * u, forte: true))
-                  : Row(mainAxisSize: MainAxisSize.min, children: [_moeda(48 * u), SizedBox(width: 10 * u), Text(milhar(preco), style: barlow(48 * u, forte: true).copyWith(shadows: [Shadow(color: const Color(0x99000000), offset: Offset(0, 2 * u), blurRadius: 4 * u)]))]),
+                  : Text('R\$ $reais', style: barlow(48 * u, forte: true).copyWith(shadows: [Shadow(color: const Color(0x99000000), offset: Offset(0, 2 * u), blurRadius: 4 * u)])),
             ),
           ),
         ]),

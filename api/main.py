@@ -1081,7 +1081,7 @@ def _passe_resumo(leitura) -> dict | None:
     """Preço do Passe Premium e se a pessoa já tem (o passe nunca derruba a Loja)."""
     import passe_batalha as PS
     try:
-        return {"premium": bool(leitura.get()["premium"]), "preco": PS.PRECO_PREMIUM_TC}
+        return {"premium": bool(leitura.get()["premium"]), "reais": PS.PRECO_PREMIUM}
     except Exception as e:
         banco.registrar_erro("api.loja_passe", e)
         return None
@@ -1809,23 +1809,13 @@ def passe_resgatar(corpo: PasseResgateIn, q: Quem = Depends(quem)) -> dict:
     return {**out, "passe": _passe_desenho(q, doc)}
 
 
-@app.post("/passe/premium")
-def passe_premium(q: Quem = Depends(quem)) -> dict:
-    """Libera a trilha premium desta temporada, pagando com TC (uma vez por temporada; pedir de novo não cobra de novo)."""
-    import passe_batalha as PS
+def _passe_liberar(q: "Quem") -> dict:
+    """Libera a trilha premium desta temporada (uma vez). Só a compra em dinheiro confirmada pela Google Play pode chamar isto; TC não compra o Passe."""
     doc = _passe_doc(q)
-    if doc["premium"]:
-        return {"ok": True, "passe": _passe_desenho(q, doc)}
-    cid = q.conta.get("id")
-    try:
-        TC.debitar(cid, PS.PRECO_PREMIUM_TC, "loja", f"Passe Premium {doc['temp']}", f"passe:{cid}:{doc['temp']}", doc["temp"])
-    except TC.SaldoInsuficiente:
-        raise HTTPException(400, "TC insuficiente para o Passe Premium.")
-    except TC.ErroTC as e:
-        raise HTTPException(400, str(e))
-    doc["premium"] = True
-    banco.sis_estado_gravar(q.email, CHAVE_PASSE, doc)
-    return {"ok": True, "passe": {**_passe_desenho(q, doc), "avatar_img": _vip_marcar(q, doc)}}
+    if not doc["premium"]:
+        doc["premium"] = True
+        banco.sis_estado_gravar(q.email, CHAVE_PASSE, doc)
+    return {**_passe_desenho(q, doc), "avatar_img": _vip_marcar(q, doc)}
 
 
 def _trof_ultimo(q: "Quem", pid: str) -> dict | None:

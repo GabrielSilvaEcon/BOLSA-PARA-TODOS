@@ -50,6 +50,14 @@ def test_api_passe_premium_e_resgate(cli):
     assert r["tipo"] == "ts" and r["valor"] == 200
     assert cli.post("/passe/resgatar", json={"nivel": 2, "trilha": "g"}).status_code == 400   # não pega duas vezes
     assert cli.post("/passe/resgatar", json={"nivel": 1, "trilha": "p"}).status_code == 400   # premium travado
+    import api.main as API
+    TC.creditar(banco.sis_conta_por_email(EU)["id"], 5000, "teste", "teste", "passe:t")
+    assert cli.post("/passe/premium").status_code == 404                                       # TC não compra o Passe: só dinheiro, pela Google Play
+    assert t["preco_reais"] == cli.get("/loja").json()["passe"]["reais"] == P.PRECO_PREMIUM and "preco_premium" not in t
+    q = API.Quem(conta=banco.sis_conta_por_email(EU), email=EU, token="t")
+    assert API._passe_liberar(q)["premium"] and API._passe_liberar(q)["premium"] and cli.get("/passe").json()["premium"]
+    assert cli.post("/passe/resgatar", json={"nivel": 1, "trilha": "p"}).status_code == 200
+    assert TC.saldo(banco.sis_conta_por_email(EU)["id"]) == 5000                               # nada de TC foi cobrado
 
 
 def test_avatar_do_passe_e_a_peca_que_a_sombra_mostrou(cli):
@@ -78,7 +86,7 @@ def test_avatar_do_passe_e_a_peca_que_a_sombra_mostrou(cli):
 def test_premium_sem_ts_e_tc_limitado():
     ps = [P.premio(n, "p") for n in range(1, P.NIVEIS + 1)]
     assert all(p["tipo"] != "ts" for p in ps)
-    assert sum(p["valor"] for p in ps if p["tipo"] == "tc") < P.PRECO_PREMIUM_TC
+    assert sum(p["valor"] for p in ps if p["tipo"] == "tc") == 150
 
 
 def test_cofre_vitoria_ate_4_espacos():

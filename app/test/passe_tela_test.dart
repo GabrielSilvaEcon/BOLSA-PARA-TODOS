@@ -6,7 +6,7 @@ import 'package:tickerhunters/previa_item.dart';
 import 'package:tickerhunters/passe_tela.dart';
 
 Map<String, dynamic> _passe({bool premium = false, bool pego = false, int nivel = 2, bool todosPegos = false}) => {
-      'temp': '2026-12', 'pts': nivel * 30 + 10, 'nivel': nivel, 'niveis': 20, 'pontos_nivel': 30, 'no_nivel': 10, 'premium': premium, 'preco_premium': 600,
+      'temp': '2026-12', 'pts': nivel * 30 + 10, 'nivel': nivel, 'niveis': 20, 'pontos_nivel': 30, 'no_nivel': 10, 'premium': premium, 'preco_reais': '19,90',
       'pontos': {'vitoria': 10, 'empate': 6, 'derrota': 4},
       'linhas': [
         for (var n = 1; n <= 20; n++)
@@ -27,7 +27,6 @@ class _ApiFalsa extends Api {
   @override
   Future<Map<String, dynamic>> post(String caminho, [Map<String, dynamic>? corpo]) async {
     pedidos.add(caminho);
-    if (caminho == '/passe/premium') return {'ok': true, 'passe': _passe(premium: true)};
     return {'tipo': 'ts', 'valor': 200, 'passe': _passe(pego: true)};
   }
 }
@@ -45,7 +44,7 @@ void main() {
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
     final api = _ApiFalsa();
-    await t.pumpWidget(MaterialApp(home: PasseTela(api: api)));
+    await t.pumpWidget(MaterialApp(home: PasseTela(api: api, comprar: () async => _passe(premium: true))));
     await passa(t);
     expect(find.descendant(of: find.byKey(const Key('passe_nivel')), matching: find.text('2')), findsWidgets);
     await t.tap(find.byKey(const Key('passe_g_1')));
@@ -68,6 +67,25 @@ void main() {
     await t.tap(find.byKey(const Key('passe_festa_ok')));
     await passa(t);
     expect(find.text('PASSE PREMIUM ATIVO'), findsWidgets);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('o Pass é vendido em reais, não em TC; enquanto a venda não abre, só avisa', (t) async {
+    t.view.physicalSize = const Size(780, 1688);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    final api = _ApiFalsa();
+    await t.pumpWidget(MaterialApp(home: PasseTela(api: api)));
+    await passa(t);
+    expect(find.text('R\$ 19,90'), findsWidgets);
+    await t.tap(find.byKey(const Key('passe_premium')));
+    await passa(t);
+    expect(find.byKey(const Key('passe_em_breve')), findsOneWidget);
+    expect(find.byKey(const Key('passe_confirmar')), findsNothing);
+    await t.tap(find.byKey(const Key('passe_agora_nao')));
+    await passa(t);
+    expect(find.byKey(const Key('passe_em_breve')), findsNothing);
+    expect(api.pedidos, isEmpty);
     await t.pumpWidget(const SizedBox());
   });
 
