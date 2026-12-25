@@ -317,7 +317,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
         em(337, 1062, 516, 198, GestureDetector(key: const Key('loja_placa'), onTap: it['kind'] == 'combo' ? () => _verCombo(it) : null, child: Image.asset('assets/comprar/placa.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium))),
         em(385, 1074, 420, 78, IgnorePointer(child: LetraRelevo(nomeDoItem(it), key: const Key('loja_nome'), tam: 62, u: u))),
         ..._raridade(u, em, it),
-        em(378, 1200, 433, 44, IgnorePointer(child: FittedBox(fit: BoxFit.scaleDown, child: Text(it['kind'] == 'combo' ? '${itensDoCombo(it).length} itens · toque para ver' : tipoDoItem(it), style: barlow(35 * u, cor: const Color(0xFFA9B4C6)))))),
+        em(378, 1200, 433, 44, IgnorePointer(child: FittedBox(fit: BoxFit.scaleDown, child: Text(it['kind'] == 'combo' ? _resumoDoCombo(it) : tipoDoItem(it), style: barlow(35 * u, cor: const Color(0xFFA9B4C6)))))),
         em(350, 1288, 492, 109, _botao(u, it)),
         if (it['kind'] == 'combo') em(858, 1306, 190, 72, _semDesconto(u, it)),
       ],
@@ -400,7 +400,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
       );
 
   List<Widget> _raridade(double u, Widget Function(double, double, double, double, Widget) em, Map it) {
-    final r = (it['raridade'] as Map?) ?? const {}, rotulo = '${r['rotulo'] ?? ''}'.toUpperCase();
+    final r = (it['raridade'] as Map?) ?? const {}, rotulo = it['kind'] == 'combo' ? 'COMBO · ${itensDoCombo(it).length} ITENS' : '${r['rotulo'] ?? ''}'.toUpperCase();
     if (rotulo.isEmpty) return const [];
     final cor = Color.lerp(corDoServidor(r['cor']), Colors.black, .22)!;
     return [
@@ -436,8 +436,33 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
       return !uso ? verde('USAR', () => _usar(it)) : avatar ? noite('EM USO', null) : noite('TIRAR', () => _usar(it, tirar: true));
     }
     if (st['cls'] == 'fora') return noite('FORA DE TEMPORADA', null);
-    if (_saldo < preco) return noite('FALTAM', () => _falta(preco), [...valor, Text(milhar(preco - _saldo), style: barlow(52 * u, forte: true))]);
+    // sem saldo, o preço continua à vista, com quanto falta embaixo
+    if (_saldo < preco) {
+      return BotaoResultado(
+        key: const Key('loja_botao'),
+        u: u,
+        alt: 109,
+        cor: CorResultado.noite,
+        aoTocar: _ocupado ? null : () => _falta(preco),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Row(mainAxisSize: MainAxisSize.min, children: [_moeda(54 * u), SizedBox(width: 12 * u), Text(milhar(preco), style: barlow(54 * u, forte: true).copyWith(height: 1))]),
+            Text('faltam ${milhar(preco - _saldo)} TC', style: barlow(30 * u, cor: const Color(0xFFFFB3A6)).copyWith(height: 1.1)),
+          ]),
+        ),
+      );
+    }
     return verde('COMPRAR', () => _comprar(it), [...valor, Text(milhar(preco), style: barlow(56 * u, forte: true))]);
+  }
+
+  /// Quanto se economiza; ou, para quem já tem parte do combo, que só paga o resto.
+  String _resumoDoCombo(Map it) {
+    final itens = itensDoCombo(it), tenho = itens.where((i) => i['tem'] == true).length, resto = itens.length - tenho;
+    if (resto == 0) return 'você já tem tudo';
+    if (tenho > 0) return 'você já tem $tenho: paga só ${resto == 1 ? 'o que falta' : 'os outros $resto'}';
+    final de = (it['de'] as num?) ?? 0, preco = (it['preco'] as num?) ?? 0;
+    return de > preco ? 'leve tudo com ${((1 - preco / de) * 100).round()}% de desconto' : 'leve tudo junto';
   }
 
   /// Quanto o combo custaria comprando um por um.

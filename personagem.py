@@ -128,7 +128,7 @@ CATALOGO: dict[str, dict] = {
                                             _p("touca", "Touca", preco=150), _p("headset", "Headset gamer", preco=250), _p("coroa", "Coroa de campeão", preco=500),
                                             _p("viseira", "Viseira", preco=150), _p("cowboy", "Chapéu de cowboy", preco=150), _p("capelo", "Formatura", preco=150), _p("noel", "Gorro de Natal", preco=150),
                                             _p("touro", "Chifres de touro", preco=250), _p("urso", "Gorro de urso", preco=250), _p("cartola", "Cartola", preco=250), _p("louros", "Louros de ouro", preco=250),
-                                            _p("viking", "Capacete viking", preco=250), _p("mago", "Chapéu de mago", preco=250), _p("aureola", "Auréola", preco=250), _p("astronauta", "Rumo à Lua", preco=500)]
+                                            _p("viking", "Capacete viking", preco=250), _p("mago", "Chapéu de mago", preco=250), _p("aureola", "Auréola", preco=250), _p("astronauta", "Capacete de astronauta", preco=500)]
                + [{**_p(i, n, preco=t), "so_liga": l} for i, n, t, l in CABECAS_LIGA]},
     # Cenário atrás do avatar no perfil. "alta" e "calmo" o app desenha; os outros são arte em app/assets/perfil/cenario_<id>.webp.
     "cenario": {"nome": "Cenário do perfil", "pecas": [{**_p(i, n, preco=t), "colecao": c, "so_liga": SO_LIGA.get(i)} for c, xs in CENARIOS.items() for i, n, t in xs]},

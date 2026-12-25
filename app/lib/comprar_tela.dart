@@ -141,7 +141,7 @@ class _ComprarTelaState extends State<ComprarTela> with TickerProviderStateMixin
             final k = ((_entra.value - .25) / .75).clamp(0.0, 1.0);
             return Opacity(opacity: (k * 2).clamp(0.0, 1.0), child: Transform.scale(scale: .7 + .3 * Curves.easeOutBack.transform(k), alignment: const Alignment(0, .7), child: filho));
           },
-          child: Stack(clipBehavior: Clip.none, children: [em(265, 483, 919, 850, ItemPalco(animado: true, item: widget.item, personagem: widget.personagem))]),
+          child: Stack(clipBehavior: Clip.none, children: [widget.item['kind'] == 'combo' ? em(308, 560, 833, 770, ItemPalco(animado: true, item: widget.item, personagem: widget.personagem)) : em(265, 483, 919, 850, ItemPalco(animado: true, item: widget.item, personagem: widget.personagem))]),
         ),
       ),
       em(130, 475, 1189, 850, IgnorePointer(child: AnimatedBuilder(animation: _vivo, builder: (_, __) => CustomPaint(painter: FachoPalco(u, _vivo.value * 60, _vulcao ? const Color(0xFFFF9A3C) : const Color(0xFFFFD98A), atras: false))))),

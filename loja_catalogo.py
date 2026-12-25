@@ -204,14 +204,14 @@ POR_ID = {i["id"]: i for i in TODOS}
 
 
 # ------------------------------------------------------------------ combos
-# Vários itens que combinam, por cerca de 30% a menos. 
+# Sempre 3 itens que combinam, por cerca de 30% a menos.
 COMBOS = [
     {"id": "combo_primeiro", "nome": "Primeiro Trade", "preco": 195, "itens": ["av_chapeu_bone", "av_oculos_oc_3d", "velas_retro"]},
     {"id": "combo_gelo", "nome": "Urso no Gelo", "preco": 430, "itens": ["av_cenario_urso", "av_chapeu_urso", "velas_gelo"]},
-    {"id": "combo_neon", "nome": "Trader Neon", "preco": 460, "itens": ["av_cenario_neon", "av_chapeu_headset", "fbat_cidade", "velas_neon"]},
+    {"id": "combo_neon", "nome": "Trader Neon", "preco": 365, "itens": ["av_cenario_neon", "av_chapeu_headset", "velas_neon"]},
     {"id": "combo_touro", "nome": "Touro em Fúria", "preco": 590, "itens": ["av_cenario_touro", "av_chapeu_touro", "fbat_vulcao"]},
-    {"id": "combo_lua", "nome": "Rumo à Lua", "preco": 950, "itens": ["golpe_foguete", "av_cenario_lua", "av_chapeu_astronauta", "fbat_espaco"]},
-    {"id": "combo_magnata", "nome": "Magnata", "preco": 670, "itens": ["av_chapeu_cartola", "av_oculos_oc_monoculo", "fbat_wallstreet", "velas_ouro"]},
+    {"id": "combo_lua", "nome": "Rumo à Lua", "preco": 840, "itens": ["golpe_foguete", "av_cenario_lua", "av_chapeu_astronauta"]},
+    {"id": "combo_magnata", "nome": "Magnata", "preco": 565, "itens": ["av_chapeu_cartola", "fbat_wallstreet", "velas_ouro"]},
 ]
 
 
