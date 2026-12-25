@@ -107,7 +107,8 @@ void main() {
     expect(find.byKey(const Key('passe_g_1')), findsNothing);
     await t.tap(find.byKey(const Key('passe_g_10')));
     await t.pump(const Duration(milliseconds: 400));
-    expect(find.text('T\$ 200: chegue ao nível 10 do passe.'), findsOneWidget);
+    expect(find.descendant(of: find.byType(SnackBar), matching: find.text('T\$ 200')), findsOneWidget);
+    expect(find.text('Chegue ao nível 10 do passe para ganhar.'), findsOneWidget);
     expect(api.pedidos, isEmpty);
     await t.tap(find.byKey(const Key('passe_premios_finais')));
     await passa(t);

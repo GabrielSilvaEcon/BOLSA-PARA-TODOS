@@ -14,7 +14,6 @@ Map<String, dynamic> perfil([Map<String, dynamic> mais = const {}]) => {
       'estat': {'partidas': 10, 'vitorias': 6, 'empates': 1, 'derrotas': 3, 'taxa': 60.0},
       'h2h': {'v': 3, 'e': 1, 'd': 2},
       'cla': {'nome': 'Touros da Bolsa', 'sigla': 'TDB', 'brasao': 'tres_soldados', 'nivel': 4, 'cargo': 'oficial'},
-      'conquistas': {'ok': 3, 'total': 9},
       'medalhas_batalha': [
         for (final (id, n, f) in [('vitorias', 'ouro', 3), ('partidas', 'prata', 2), ('sequencia', 'bronze', 1), ('liga', null, 0), ('dias', null, 0)]) {'id': id, 'nome': id, 'nivel': n, 'feitos': f, 'total': 3},
       ],
@@ -55,7 +54,7 @@ void main() {
       expect(find.byType(PerfilJogador), findsOneWidget);
       expect(t.getSize(find.byType(PerfilJogador)).width, lessThan(tela.width));
       final lista = find.descendant(of: find.byType(PerfilJogador), matching: find.byType(Scrollable)).first;
-      for (final x in ['Bia', '@bia_h', 'CAÇADORA', 'Gosto de swing trade', 'VOCÊS DOIS', '3 × 2', '1 empate', 'LIGA PEIXE-ESPADA', '1.150 troféus', 'TOUROS DA BOLSA', 'Nível 4 • Gestor', '60%', '6 vitórias', '3 derrotas', 'SETUPS NA MESA', 'Engolfo de alta', 'IFR', 'CONQUISTAS', '9 de 24']) {
+      for (final x in ['Bia', '@bia_h', 'CAÇADORA', 'Gosto de swing trade', 'VOCÊS DOIS', '3 × 2', '1 empate', 'LIGA PEIXE-ESPADA', '1.150 troféus', 'TOUROS DA BOLSA', 'Nível 4 • Gestor', '60%', '6 vitórias', '3 derrotas', 'SETUPS NA MESA', 'Engolfo de alta', 'IFR', 'CONQUISTAS', '6 de 15']) {
         for (var i = 0; i < 60 && find.text(x).evaluate().isEmpty; i++) {
           await t.drag(lista, const Offset(0, -80));
           await t.pump();

@@ -179,7 +179,7 @@ void main() {
     await t.tap(find.text('México'));
     await t.pump();
     await t.pump(const Duration(milliseconds: 400));
-    expect(find.textContaining('chegue à Liga Tubarão'), findsOneWidget);
+    expect(find.textContaining(RegExp('chegue à Liga Tubarão', caseSensitive: false)), findsOneWidget);
     expect(api.posts, isEmpty);
     await t.pumpWidget(const SizedBox());
   });

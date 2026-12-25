@@ -32,7 +32,7 @@ void main() => testWidgets('ao abrir o app, o aviso da linha aparece e VER abre 
       await t.pumpWidget(MaterialApp(home: Principal(api: api)));
       await t.pump(const Duration(milliseconds: 500));
       await t.pump(const Duration(milliseconds: 500));
-      expect(find.text('🔔 PETR4 chegou na sua resistência'), findsOneWidget);
+      expect(find.text('PETR4 chegou na sua resistência'), findsOneWidget);
       await t.tap(find.text('VER'));
       for (var i = 0; i < 4; i++) {
         await t.pump(const Duration(milliseconds: 400));
