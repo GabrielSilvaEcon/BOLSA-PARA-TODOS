@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'mesa/golpe_arte.dart' show GolpeCapa;
 import 'personagem/cenario.dart';
 import 'personagem/personagem.dart';
 import 'visual_batalha.dart';
@@ -76,6 +77,8 @@ class _Previa extends StatelessWidget {
             ],
           ),
         );
+      case 'golpe':
+        return SizedBox(width: 92, height: 74, child: GolpeCapa('${p['golpe']}'));
       case 'velas':
         Color c(dynamic x) => VisualBatalha.de({'velas': {'alta': x, 'baixa': x}}).alta ?? cor;
         final a = c(p['alta']), b = c(p['baixa']);

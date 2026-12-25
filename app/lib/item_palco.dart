@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'previa_item.dart';
 import 'personagem/cenario.dart' show MiniCenario;
 import 'personagem/personagem.dart';
+import 'mesa/golpe_arte.dart' show GolpeCapa;
 
 /// O nome sem o tipo na frente: a linha de baixo da placa já diz o que é.
 String nomeDoItem(Map it) {
@@ -16,6 +17,7 @@ String nomeDoItem(Map it) {
 String tipoDoItem(Map it) => switch (it['kind']) {
       'fundo_batalha' => 'Fundo de batalha',
       'velas' => 'Cor do gráfico na batalha',
+      'golpe' => 'Animação ao ativar um setup',
       'avatar' => switch ((it['previa'] as Map?)?['campo']) {
           'cenario' => 'Cenário do perfil',
           'chapeu' => 'Chapéu do avatar',
@@ -30,6 +32,9 @@ String tipoDoItem(Map it) => switch (it['kind']) {
       'combo' => switch (itensDoCombo(it).where((i) => i['tem'] != true).length) { 1 => '1 item', final n => '$n itens por um preço só' },
       _ => '${it['desc'] ?? ''}',
     };
+
+/// O golpe deste item (ou o que vem no combo), para ver em ação. null = não tem.
+Map? golpeDoItem(Map it) => it['kind'] == 'golpe' ? it : itensDoCombo(it).where((i) => i['kind'] == 'golpe').firstOrNull;
 
 List<Map> itensDoCombo(Map it) => ((it['itens'] as List?) ?? const []).whereType<Map>().toList();
 
@@ -61,6 +66,7 @@ class ItemPalco extends StatelessWidget {
     if (_miniaturas[p['img']] case final n?) {
       return switch (n) { 'vulcao' => _em(u, 25, 0, 869, 850, _maquete(n)), 'arena' => _em(u, 0, 229, 919, 606, _maquete(n)), _ => _em(u, 94, 37, 731, 694, _maquete(n)) };
     }
+    if (p['tipo'] == 'golpe') return _em(u, 60, 10, 800, 720, GolpeCapa('${p['golpe']}', cfg: cfg));
     if (_quadroDe(p, cfg) case final arte?) return _em(u, 69, 187, 781, 490, _quadro(u, arte));
     if (p['tipo'] == 'avatar') return _em(u, 59, 85, 800, 800, PersonagemFigura(cfg: {...cfg, '${p['campo']}': '${p['peca']}'}, tamanho: 800 * u));
     return _em(u, 199, 187, 520, 490, FittedBox(alignment: Alignment.bottomCenter, child: PreviaItem(p.cast<String, dynamic>(), tamanho: null)));
@@ -77,7 +83,7 @@ class ItemPalco extends StatelessWidget {
   List<Widget> _combo(double u) {
     final previas = [for (final i in itensDoCombo(item)) _previa(i)];
     Map? acha(bool Function(Map) f) => previas.where(f).firstOrNull;
-    final cenario = acha((p) => p['campo'] == 'cenario'), fundo = acha((p) => p['img'] is String), velas = acha((p) => p['tipo'] == 'velas');
+    final cenario = acha((p) => p['campo'] == 'cenario'), fundo = acha((p) => p['img'] is String), velas = acha((p) => p['tipo'] == 'velas'), golpe = acha((p) => p['tipo'] == 'golpe');
     final cfg = {...personagemDe(personagem)};
     for (final p in previas) {
       if (p['tipo'] == 'avatar' && p['campo'] != 'cenario') cfg['${p['campo']}'] = '${p['peca']}';
@@ -86,7 +92,8 @@ class ItemPalco extends StatelessWidget {
     final maquete = _miniaturas[fundo?['img']];
     return [
       if (arte != null) _em(u, 60, 60, 799, 500, _quadro(u, arte)),
-      _em(u, 139, 205, 640, 640, PersonagemFigura(cfg: cfg, tamanho: 640 * u)),
+      if (golpe != null) _em(u, 430, 110, 560, 640, GolpeCapa('${golpe['golpe']}', cfg: cfg)),
+      _em(u, golpe == null ? 139 : 60, golpe == null ? 205 : 325, golpe == null ? 640 : 520, golpe == null ? 640 : 520, PersonagemFigura(cfg: cfg, tamanho: (golpe == null ? 640 : 520) * u)),
       if (maquete != null && (cenario != null || velas != null)) _em(u, -10, 440, 350, 350, _maquete(maquete)),
       if (velas != null && !identical(atras, velas)) _em(u, 590, 560, 330, 215, _quadro(u, _quadroDe(velas, cfg)!)),
     ];

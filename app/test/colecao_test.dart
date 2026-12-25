@@ -25,7 +25,7 @@ class _Api extends Api {
   final posts = <(String, Map<String, dynamic>)>[];
   String uso = 'brasil';
   final tem = {'brasil', 'africa'};
-  bool touca = true, vip = false;
+  bool touca = true, vip = false, golpes = false;
   String? soLiga;
 
   @override
@@ -38,6 +38,20 @@ class _Api extends Api {
         {'id': 'cenario', 'nome': 'Cenários', 'grupos': [{'nome': 'Culturas do mundo', 'tem': tem.length, 'total': 3, 'itens': cen}]},
         {'id': 'velas', 'nome': 'Gráfico', 'grupos': []},
         {'id': 'fundo_batalha', 'nome': 'Batalha', 'grupos': []},
+        if (golpes)
+          {
+            'id': 'golpe',
+            'nome': 'Setups',
+            'grupos': [
+              {
+                'nome': 'Setups especiais', 'tem': 1, 'total': 2,
+                'itens': [
+                  {'id': 'golpe_energia', 'nome': 'Energia', 'kind': 'golpe', 'previa': {'tipo': 'golpe', 'golpe': 'energia'}, 'tem': true, 'em_uso': false},
+                  {'id': 'golpe_sino', 'nome': 'Sino da Bolsa', 'kind': 'golpe', 'previa': {'tipo': 'golpe', 'golpe': 'sino'}, 'tem': false, 'em_uso': false, 'preco': 750, 'so_em': {'texto': 'Cofre Lendário', 'como': 'sai do Cofre Lendário'}},
+                ],
+              },
+            ],
+          },
       ],
       'tem': tem.length + 1,
       'total': 4,
@@ -168,5 +182,40 @@ void main() {
     expect(find.textContaining('chegue à Liga Tubarão'), findsOneWidget);
     expect(api.posts, isEmpty);
     await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('golpes: a aba mostra, toca a prévia e diz de onde vem o que não se vende', (t) async {
+    final api = _Api()..golpes = true;
+    t.view.physicalSize = const Size(1080, 2311);
+    t.view.devicePixelRatio = 2.7;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(home: ColecaoTela(api: api, aba: 'golpe')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 600));
+    expect(find.text('Cofre Lendário'), findsOneWidget);
+    await t.tap(find.text('Sino da Bolsa'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.textContaining('sai do Cofre Lendário'), findsOneWidget);
+    expect(api.posts, isEmpty);
+    await t.tap(find.byKey(const Key('ver_golpe_energia')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('PRÉVIA DO SETUP'), findsOneWidget);
+    await t.tap(find.byKey(const Key('previa_fechar')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    await t.tap(find.text('Energia')); // o grátis volta a valer
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect((api.posts.last.$1, api.posts.last.$2['id']), ('/colecao/usar', 'golpe_energia'));
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 5));
+  });
+
+  test('cofre com golpe: revela o golpe e leva para a aba dele', () {
+    final p = Premio.da({'valor': 0, 'golpe': {'item_id': 'golpe_sino', 'nome': 'Sino da Bolsa', 'raridade': 'lendario', 'previa': {'tipo': 'golpe', 'golpe': 'sino'}}});
+    expect([for (final x in p) (x.tipo, x.itemId)], [(TipoPremio.item, 'golpe_sino')]);
+    expect(abaDaColecao(p.single.previa), 'golpe');
   });
 }

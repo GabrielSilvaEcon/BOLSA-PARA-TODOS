@@ -10,6 +10,7 @@ import 'package:tickerhunters/comprar_tela.dart';
 import 'package:tickerhunters/item_palco.dart';
 import 'package:tickerhunters/loja.dart';
 import 'package:tickerhunters/loja_extrato.dart';
+import 'package:tickerhunters/mesa/golpe_especial.dart';
 import 'package:tickerhunters/personagem/personagem.dart';
 import 'package:tickerhunters/som.dart';
 
@@ -184,6 +185,27 @@ void main() {
     await toca(t, 'loja_pacote_0');
     expect(find.text('Os pacotes de TC chegam em breve.'), findsWidgets);
     expect(api.chamadas.where((c) => c.startsWith('POST')), isEmpty);
+    await fim(t);
+  });
+
+  testWidgets('golpe: mostra no palco e toca em tela cheia com o avatar da pessoa', (t) async {
+    final d = _loja();
+    (d['itens'] as List).add(_item('golpe_touro', 'Investida do Touro', 'golpe', 450, const {'tipo': 'golpe', 'golpe': 'touro'}, r: _epico));
+    await abre(t, ApiFalsa({'GET /loja': (_) => d}));
+    expect(find.byKey(const Key('loja_ver_golpe')), findsNothing); // o combo aberto não tem golpe
+    await toca(t, 'loja_aba_golpe');
+    expect(tipoNoPalco(t), 'golpe_touro');
+    expect(find.text('Animação ao ativar um setup'), findsOneWidget);
+    await toca(t, 'loja_ver_golpe');
+    expect(t.widget<GolpeEspecial>(find.byType(GolpeEspecial)).golpe, 'touro');
+    expect(find.text('É isto que o adversário vê'), findsOneWidget);
+    for (var i = 0; i < 9; i++) {
+      await t.pump(const Duration(seconds: 1));
+    }
+    expect(find.byType(GolpeEspecial), findsNothing); // fecha sozinho
+    await toca(t, 'loja_ver_golpe');
+    await toca(t, 'previa_fechar');
+    expect(find.byType(GolpeEspecial), findsNothing);
     await fim(t);
   });
 

@@ -12,6 +12,7 @@ import 'comprar_tela.dart' show confirmarCompra;
 import 'confirmacao.dart';
 import 'efeitos_home.dart' show Efeitos;
 import 'item_palco.dart';
+import 'mesa/golpe_especial.dart' show verGolpe;
 import 'loja_extrato.dart';
 import 'navegacao.dart' show saldoMudou;
 import 'passe_tela.dart' show PasseTela;
@@ -32,7 +33,7 @@ class LojaTela extends StatefulWidget {
   State<LojaTela> createState() => _LojaTelaState();
 }
 
-const _categorias = [('combo', 'Combos', 'i_combos'), ('fundo_batalha', 'Fundos', 'i_fundos'), ('velas', 'Gráficos', 'i_graficos'), ('avatar', 'Avatar', 'i_avatar'), ('cenario', 'Cenários', 'i_cenarios')];
+const List<(String, String, String?)> _categorias = [('combo', 'Combos', 'i_combos'), ('fundo_batalha', 'Fundos', 'i_fundos'), ('golpe', 'Setups', null), ('velas', 'Gráficos', 'i_graficos'), ('avatar', 'Avatar', 'i_avatar'), ('cenario', 'Cenários', 'i_cenarios')];
 
 /// A ordem das peças do avatar na estante.
 const _pecasAvatar = ['chapeu', 'oculos', 'cabelo', 'barba', 'detalhe', 'brinco', 'piercing', 'cor_cabelo'];
@@ -143,6 +144,11 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
     await _carregar(); // também depois de um erro: o servidor pode ter cobrado e a resposta se perdido
     if (mounted) setState(() => _ocupado = false);
     return deu;
+  }
+
+  Future<void> _verGolpe(Map it) {
+    Som.tocar('toque');
+    return verGolpe(context, golpe: '${(it['previa'] as Map?)?['golpe']}', nome: '${it['nome']}', personagem: _d?['personagem'] as Map?);
   }
 
   Future<void> _usar(Map it, {bool tirar = false}) => _acao(() => widget.api.post('/loja/equipar', {'pid': tirar ? null : it['id'], 'tipo': it['kind']}), tirar ? 'Item guardado.' : 'Pronto! Já está em uso.');
@@ -296,9 +302,10 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
       em(60, 88, 300, 136, Semantics(header: true, label: 'Loja', child: Align(alignment: Alignment.centerLeft, child: LetraRelevo('LOJA', tam: 128, u: u)))),
       em(808, 106, 322, 100, _capsula(u)),
       // categorias, à esquerda; coleção e extrato, à direita
-      for (final (i, c) in abas.indexed) em(28, 300 + 152.0 * i + (5 - abas.length) * 30, 180, 152, _aba(u, c.$2, c.$3, _cat == c.$1, () => _trocarCategoria(c.$1), chave: 'loja_aba_${c.$1}')),
+      for (final (i, c) in abas.indexed) em(28, 240 + 138.0 * i + (6 - abas.length) * 30, 180, 138, FittedBox(child: SizedBox(width: 180 * u, height: 152 * u, child: _aba(u, c.$2, c.$3, _cat == c.$1, () => _trocarCategoria(c.$1), icone: c.$3 == null ? Icons.bolt_rounded : null, chave: 'loja_aba_${c.$1}')))),
       em(981, 300, 180, 152, _aba(u, 'Coleção', null, false, () => _abrir(ColecaoTela(api: widget.api)), icone: Icons.inventory_2_rounded, chave: 'loja_meus_itens')),
       em(981, 452, 180, 152, _aba(u, 'Extrato', null, false, _d == null ? null : () => abrirExtratoTC(context, _d!), icone: Icons.receipt_long_rounded, chave: 'loja_extrato')),
+      if (it != null && golpeDoItem(it) != null) em(981, 604, 180, 152, Respira(ate: 1.06, child: _aba(u, 'Ver setup', null, true, () => _verGolpe(golpeDoItem(it)!), icone: Icons.play_arrow_rounded, chave: 'loja_ver_golpe'))),
       // setas, placa e botão
       if (itens.length > 1) ...[
         em(20, 1062, 122, 136, _seta(u, 'loja_antes', false, () => _escolher(_sel - 1, u: u))),

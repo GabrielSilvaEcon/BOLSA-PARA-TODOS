@@ -168,3 +168,27 @@ if __name__ == "__main__" and "golpe" in __import__("sys").argv:
     grave = np.sin(2 * np.pi * np.cumsum(38 + 120 * np.exp(-t * 9)) / SR) * np.exp(-t * 3.4)
     ru = np.random.default_rng(5).normal(0, 1, n); lp = np.convolve(ru, np.ones(24) / 24, "same") * 2.6
     salvar("golpe_solta", np.tanh((grave * .95 + lp * .5 * np.exp(-t * 4.2) + ru * .22 * np.exp(-t * 16)) * 1.5) * .85)
+
+# o som próprio de cada golpe, durante a carga (a batida sai em 2,3 s): o galope do touro, o gelo do urso e o motor do foguete
+if __name__ == "__main__" and "golpes" in __import__("sys").argv:
+    N = int(SR * 2.3); T = np.arange(N) / SR; rng = np.random.default_rng(9)
+    def grosso(x, k): return np.convolve(x, np.ones(k) / k, "same") * k ** .5
+    def em(base, onda, ini):
+        i = int(ini * SR); j = min(base.size, i + onda.size)
+        if i < j: base[i:j] += onda[: j - i]
+    y = np.zeros(N)                                    # touro: bufa duas vezes, raspa e galopa cada vez mais forte
+    for ini in (1.05, 1.42):
+        n = int(SR * .26); k = np.linspace(0, 1, n); em(y, grosso(rng.normal(0, 1, n), 5) * np.sin(np.pi * k) ** 1.5 * .16, ini)
+    for i, ini in enumerate(np.cumsum([1.62, .12, .13, .12, .12, .11])):
+        n = int(SR * .2); k = np.arange(n) / SR; em(y, np.sin(2 * np.pi * np.cumsum(55 + 90 * np.exp(-k * 40)) / SR) * np.exp(-k * 20) * (.45 + .1 * i), ini)
+    salvar("golpe_touro", np.tanh(y * 1.2) * .8)
+    y = np.zeros(N)                                    # urso: cristais estalando enquanto ele sai do gelo
+    for i in range(46):
+        ini = .28 + 1.9 * rng.random() ** 1.3; n = int(SR * (.05 + .12 * rng.random())); k = np.arange(n) / SR; fr = 1700 + 3600 * rng.random()
+        em(y, (np.sin(2 * np.pi * fr * k) * .5 + np.sin(2 * np.pi * fr * 1.51 * k) * .25 + rng.normal(0, .5, n) * np.exp(-k * 160)) * np.exp(-k * 38) * (.1 + .22 * rng.random()), ini)
+    y += grosso(rng.normal(0, 1, N), 40) * .05 * np.clip((T - .3) / .4, 0, 1) * np.clip((1.1 - T) / .3, 0, 1)
+    salvar("golpe_urso", np.tanh(y * 1.3) * .75)
+    ar = grosso(rng.normal(0, 1, N), 28)               # foguete: o motor sobe até a decolagem
+    y = ar * (.05 + .3 * np.clip((T - .8) / 1.1, 0, 1) ** 1.6) + np.sin(2 * np.pi * np.cumsum(42 + 60 * T / 2.3) / SR) * .22 * np.clip((T - .6) / 1.2, 0, 1)
+    y[-int(SR * .05):] *= np.linspace(1, 0, int(SR * .05)); y[: int(SR * .1)] *= np.linspace(0, 1, int(SR * .1))
+    salvar("golpe_foguete", np.tanh(y * 1.3) * .8)

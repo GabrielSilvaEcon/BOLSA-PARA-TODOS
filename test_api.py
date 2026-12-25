@@ -262,7 +262,7 @@ def test_loja_mostra_saldo_itens_e_extrato(cli):
 
 def test_loja_so_tem_tema_moldura_e_avatar(cli):
     d = cli.get("/loja").json()
-    assert d["itens"] and {it["kind"] for it in d["itens"]} <= {"avatar", "velas", "fundo_batalha"}
+    assert d["itens"] and {it["kind"] for it in d["itens"]} <= {"avatar", "velas", "fundo_batalha", "golpe"}
     import tickercoins as TC
     outro = next(p for p in TC.produtos() if p["efeito"]["kind"] not in ("tema", "moldura"))
     assert cli.post("/loja/comprar", json={"pid": outro["id"], "req": "z"}).status_code == 400
@@ -304,7 +304,7 @@ def test_loja_vende_combo_com_um_pagamento(cli):
 def test_colecao_mostra_compra_usa_e_tira(cli):
     import tickercoins as TC
     d = cli.get("/colecao").json()
-    assert [a["id"] for a in d["abas"]] == ["avatar", "cenario", "velas", "fundo_batalha"]
+    assert [a["id"] for a in d["abas"]] == ["avatar", "cenario", "velas", "fundo_batalha", "golpe"]
     todos = lambda d: {x["id"]: x for a in d["abas"] for g in a["grupos"] for x in g["itens"]}
     assert d["total"] == len(todos(d)) and d["tem"] == sum(x["tem"] for x in todos(d).values())
     alta, brasil = todos(d)["av_cenario_alta"], todos(d)["av_cenario_brasil"]

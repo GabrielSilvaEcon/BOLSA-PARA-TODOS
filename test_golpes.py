@@ -1,0 +1,58 @@
+"""Golpes: itens só visuais (o que o adversário vê quando a pessoa ativa um setup), de onde vem cada um e o que chega à partida."""
+import baus as B
+import loja_catalogo as LC
+import tickercoins as TC
+from test_api import EU, cli  # noqa: F401
+from test_economia import _cid
+
+
+def _golpes(cli):
+    return {i["id"]: i for a in cli.get("/colecao").json()["abas"] if a["id"] == "golpe" for g in a["grupos"] for i in g["itens"]}
+
+
+def test_so_touro_e_urso_se_vendem_sozinhos(cli):
+    cid = _cid()
+    TC.creditar(cid, 5000, "teste", "teste", "golpes:ini")
+    na_loja = {i["id"] for i in cli.get("/loja").json()["itens"] if i["kind"] == "golpe"}
+    assert na_loja == {"golpe_touro", "golpe_urso"}
+    for pid in ("golpe_foguete", "golpe_sino"):
+        r = cli.post("/loja/comprar", json={"pid": pid, "req": pid})
+        assert r.status_code == 400 and "não se vende sozinho" in r.json()["detail"]
+    assert TC.saldo(cid) == 5000
+    assert cli.post("/loja/combo", json={"pid": "combo_lua", "req": "c"}).status_code == 200
+    g = _golpes(cli)
+    assert g["golpe_foguete"]["tem"] and not g["golpe_sino"]["tem"] and g["golpe_sino"]["so_em"]["texto"] == "Cofre Lendário"
+
+
+def test_usar_trocar_e_voltar_para_a_energia(cli):
+    import api.main as API
+    cid = _cid()
+    assert _golpes(cli)["golpe_energia"]["em_uso"] and API._golpe_de(EU, {}) == "energia"
+    assert cli.post("/colecao/usar", json={"id": "golpe_touro"}).status_code == 400            # ainda não é da pessoa
+    TC.conceder_item(cid, "golpe_touro", "g1")
+    assert cli.post("/colecao/usar", json={"id": "golpe_touro"}).status_code == 200
+    assert API._golpe_de(EU, {}) == "touro" and API._lado_confronto(EU, {})["golpe"] == "touro"
+    g = _golpes(cli)
+    assert g["golpe_touro"]["em_uso"] and not g["golpe_energia"]["em_uso"] and g["golpe_energia"]["tem"]
+    assert cli.post("/colecao/usar", json={"id": "golpe_energia"}).status_code == 200
+    assert API._golpe_de(EU, {}) == "energia" and _golpes(cli)["golpe_energia"]["em_uso"]
+
+
+def test_jogador_da_casa_usa_sempre_o_mesmo_golpe():
+    import api.main as API
+    todos = {n: API._golpe_de(n, {n: {"nome": n}}) for n in (f"Bot {k}" for k in range(300))}
+    assert set(todos.values()) == {"energia"} | {i["efeito"]["golpe"] for i in LC.ITENS if i["efeito"]["kind"] == "golpe"}
+    assert all(API._golpe_de(n, {n: {"nome": n}}) == g for n, g in todos.items())
+
+
+def test_sino_sai_do_cofre_lendario_uma_vez(cli, monkeypatch):
+    import api.main as API
+    from types import SimpleNamespace
+    cid = _cid()
+    assert [p for r in B.PREMIOS for p in B.PREMIOS[r] if p[0] == "golpe"] == [("golpe", "golpe_sino", 12)] and B.PREMIOS["lendario"][-1][0] == "golpe"
+    monkeypatch.setattr(B, "sortear", lambda *a: {"tipo": "golpe", "valor": "golpe_sino"})
+    q = SimpleNamespace(conta={"id": cid}, email=EU)
+    r = API._ct_bau(q, "l1", {"novo": True, "raridade": "lendario"})
+    assert r["golpe"]["item_id"] == "golpe_sino" and r["golpe"]["previa"]["golpe"] == "sino" and "ts" not in r and "avatar" not in r
+    r = API._ct_bau(q, "l2", {"novo": True, "raridade": "lendario"})                            # já tem: vira peça de avatar lendária
+    assert "golpe" not in r and r["avatar"]["raridade"] == "lendario"

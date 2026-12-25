@@ -750,6 +750,8 @@ def pode_comprar(conta_id: str, pid: str, plano: str = "gratuito", agora: dateti
         return False, "Produto indisponível."
     if p.get("so_liga"):
         return False, f"Este item não se compra: chegue à Liga {p['so_liga']} para ganhar."
+    if p.get("so_em"):
+        return False, f"Este item não se vende sozinho: {p['so_em']['como']}."
     todos = ativos_ja_lidos if ativos_ja_lidos is not None else beneficios_ativos(conta_id, agora)
     if not LC.na_janela(p, _agora(agora).date()) and not any(c["produto_id"] == pid for c in todos):
         return False, f"Item de temporada: só pode ser comprado em {LC.texto_janela(p)}."

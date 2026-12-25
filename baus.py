@@ -15,12 +15,12 @@ RARIDADE_MARCO = {1: "comum", 2: "comum", 3: "comum", 4: "raro", 5: "raro", 6: "
 
 
 # Cada cofre traz UM prêmio só: (tipo, valor ou raridade da peça, chance em %). As chances de cada cofre somam 100.
-# "fragmentos" = cópias de um setup · "ts" = T$ na Carteira · "avatar" = uma peça de avatar que a pessoa ainda não tem.
+# "golpe" = um golpe que só sai do cofre (quem já tem ganha uma peça de avatar lendária). "fragmentos" = cópias de um setup · "ts" = T$ na Carteira · "avatar" = uma peça de avatar que a pessoa ainda não tem.
 PREMIOS = {
     "comum": (("fragmentos", 5, 72), ("ts", 300, 25), ("avatar", "raro", 3)),
     "raro": (("fragmentos", 10, 62), ("ts", 600, 26), ("avatar", "raro", 12)),
     "epico": (("fragmentos", 15, 50), ("ts", 1200, 20), ("avatar", "epico", 30)),
-    "lendario": (("fragmentos", 30, 40), ("avatar", "lendario", 60)),
+    "lendario": (("fragmentos", 30, 38), ("avatar", "lendario", 50), ("golpe", "golpe_sino", 12)),
 }
 TS_NO_LUGAR = {"fragmentos": 60, "avatar": {"raro": 800, "epico": 1500, "lendario": 3000}}     # sem setup ou peça nova para dar: vira T$ (por cópia / por peça)
 
