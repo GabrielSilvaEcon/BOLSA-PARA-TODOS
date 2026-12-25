@@ -5,7 +5,9 @@ import 'tempos_vivo.dart';
 import 'tempo_real.dart';
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import 'idioma/pecas.dart';
 
 import 'portal.dart';
 import 'preparando.dart';
@@ -397,7 +399,7 @@ class _PartidaTelaState extends State<PartidaTela> {
                 color: const Color(0xFF2F6FD6),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Color(0xFF9CBFFF), width: 2)),
                 child: IconButton(
-                  tooltip: 'Fechar',
+                  tooltip: tr('Fechar'),
                   icon: const Icon(Icons.close, color: Colors.white),
                   onPressed: () => Navigator.of(ctx).pop(),
                 ),

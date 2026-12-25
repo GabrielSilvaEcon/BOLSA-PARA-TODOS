@@ -2,7 +2,9 @@
 // no medalhão, em tempo real, sorteio, categorias, cores e um cartão por opção. Salva só a configuração.
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import '../idioma/pecas.dart';
 
 import '../animacoes.dart' show Pressionavel;
 import '../api.dart';

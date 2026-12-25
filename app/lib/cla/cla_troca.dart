@@ -1,6 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text;
+
+import '../idioma/pecas.dart';
 
 import '../animacoes.dart' show Pressionavel;
 import '../api.dart';
@@ -272,7 +274,7 @@ class _TrocaSetupState extends State<TrocaSetup> {
         Stack(alignment: Alignment.center, children: [
           Align(
             alignment: Alignment.centerLeft,
-            child: IconButton(key: const Key('troca_voltar'), padding: EdgeInsets.zero, tooltip: 'Voltar', onPressed: () => setState(() => _escolhendo = null), icon: Icon(Icons.chevron_left_rounded, size: 76 * u, color: const Color(0xFFE4C069))),
+            child: IconButton(key: const Key('troca_voltar'), padding: EdgeInsets.zero, tooltip: tr('Voltar'), onPressed: () => setState(() => _escolhendo = null), icon: Icon(Icons.chevron_left_rounded, size: 76 * u, color: const Color(0xFFE4C069))),
           ),
           TextoOuro(dar ? 'O QUE VOCÊ DÁ?' : 'O QUE VOCÊ QUER?', tam: 42 * u),
         ]),

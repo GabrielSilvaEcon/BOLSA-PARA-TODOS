@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import 'idioma/pecas.dart';
 
 import 'personagem/aro_vip.dart';
 import 'animacoes.dart' show Conta, Entrada;
@@ -619,7 +621,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
           TextField(
             controller: _apelido,
             maxLength: 20,
-            decoration: const InputDecoration(labelText: 'Apelido público (ex.: investidor_sp)'),
+            decoration: InputDecoration(labelText: tr('Apelido público (ex.: investidor_sp)')),
           ),
           CheckboxListTile(
             contentPadding: EdgeInsets.zero,

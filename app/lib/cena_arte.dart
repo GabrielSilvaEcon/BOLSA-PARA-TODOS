@@ -1,6 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import 'idioma/pecas.dart';
 
 import 'pecas_ouro.dart' show barlow;
 
@@ -60,7 +62,7 @@ class LetraRelevo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final e = (letra ?? barlow(tam * u, forte: true)).copyWith(height: altura), linhas = '\n'.allMatches(t).length + 1;
+    final t = tr(this.t), e = (letra ?? barlow(tam * u, forte: true)).copyWith(height: altura), linhas = '\n'.allMatches(t).length + 1;
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: Stack(children: [
@@ -84,7 +86,7 @@ class LetraRelevo extends StatelessWidget {
         ShaderMask(
           blendMode: BlendMode.srcIn,
           shaderCallback: (r) => LinearGradient(begin: Alignment.topCenter, end: Alignment(0, -1 + 2 / linhas), tileMode: TileMode.repeated, colors: cores, stops: const [.2, .5, .85]).createShader(r),
-          child: Text(t, textAlign: TextAlign.center, textScaler: TextScaler.noScaling, style: e.copyWith(color: Colors.white)),
+          child: TextoLivre(t, textAlign: TextAlign.center, textScaler: TextScaler.noScaling, style: e.copyWith(color: Colors.white)),
         ),
       ]),
     );

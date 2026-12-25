@@ -1,7 +1,9 @@
 
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import 'idioma/pecas.dart';
 
 import 'personagem/aro_vip.dart';
 import 'perfil.dart' show imagemAvatar;

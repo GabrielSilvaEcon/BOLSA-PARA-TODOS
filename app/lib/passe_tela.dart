@@ -1,7 +1,9 @@
 import 'dart:convert' show jsonDecode;
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text;
+
+import 'idioma/pecas.dart';
 
 import 'animacoes.dart' show Conta, Flutua, Pressionavel, Respira, Salta;
 import 'api.dart';

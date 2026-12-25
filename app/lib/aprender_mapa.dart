@@ -1,6 +1,8 @@
 import 'dart:math' show max, min;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text;
+
+import 'idioma/pecas.dart';
 
 import 'personagem/aro_vip.dart';
 import 'animacoes.dart';
@@ -279,7 +281,7 @@ class _MapaLicoesState extends State<MapaLicoes> {
     Widget seta(IconData ic, int d, String fala) => SizedBox(
           width: 112 * u,
           height: double.infinity,
-          child: n < 2 ? null : IconButton(key: Key(d > 0 ? 'mapa_depois' : 'mapa_antes'), tooltip: fala, padding: EdgeInsets.zero, onPressed: () => _ir(d), icon: Icon(ic, size: 74 * u, color: _ouro)),
+          child: n < 2 ? null : IconButton(key: Key(d > 0 ? 'mapa_depois' : 'mapa_antes'), tooltip: tr(fala), padding: EdgeInsets.zero, onPressed: () => _ir(d), icon: Icon(ic, size: 74 * u, color: _ouro)),
         );
     return DecoratedBox(
       decoration: const BoxDecoration(image: DecorationImage(image: AssetImage('assets/aprender/mundos/placa.webp'), fit: BoxFit.fill)),

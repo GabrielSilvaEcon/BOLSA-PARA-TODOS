@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import 'idioma/pecas.dart';
 
 /// Relatório completo da partida, feito no próprio app (antes era uma página web): abas Resumo, Operações e Raio-X.
 /// Recebe os `dados` de GET .../relatorio (trader_relatorio.dados no servidor).

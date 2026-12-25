@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import '../idioma/pecas.dart';
 
 /// Identidade visual dos Clãs: azul neon com detalhes dourados (referências 6450–6455). O mascote (urso) aparece com moderação (só em estados vazios e na vitória).
 class ClaCores {

@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import 'idioma/pecas.dart';
 
 /// Barra dos setups juntados (anima de `de` até `frag`).
 class BarraFragmentos extends StatelessWidget {

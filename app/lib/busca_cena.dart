@@ -1,7 +1,9 @@
 import 'dart:math';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import 'idioma/pecas.dart';
 
 import 'cena_arte.dart';
 import 'conquistas_batalha.dart' show VitrineMedalhas;

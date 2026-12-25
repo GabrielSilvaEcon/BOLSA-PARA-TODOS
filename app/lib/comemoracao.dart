@@ -3,7 +3,9 @@ import 'dart:math';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import 'idioma/pecas.dart';
 import 'package:flutter/scheduler.dart';
 
 import 'cena_arte.dart';
@@ -757,7 +759,7 @@ class _PreviaComemoracaoState extends State<PreviaComemoracao> with SingleTicker
               ]),
             ),
             Positioned(left: 60 * r, right: 60 * r, bottom: MediaQuery.paddingOf(context).bottom + 70 * r, child: Text('Os dois jogadores veem quando você vence', textAlign: TextAlign.center, textScaler: TextScaler.noScaling, style: barlow(48 * r, forte: true, cor: Colors.white).copyWith(shadows: const [Shadow(color: Colors.black, blurRadius: 8)]))),
-            Positioned(right: 6, top: pad + 2, child: IconButton(key: const Key('previa_fechar'), tooltip: 'Fechar', onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.close_rounded, size: 30, color: Colors.white))),
+            Positioned(right: 6, top: pad + 2, child: IconButton(key: const Key('previa_fechar'), tooltip: tr('Fechar'), onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.close_rounded, size: 30, color: Colors.white))),
           ]);
         }),
       );

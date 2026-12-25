@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text;
+
+import 'idioma/pecas.dart';
 
 import 'corpo_inteiro.dart' show CorpoDanca, posesDanca;
 import 'previa_item.dart';

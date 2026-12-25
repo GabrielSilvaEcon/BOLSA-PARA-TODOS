@@ -1,6 +1,8 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text;
+
+import 'idioma/pecas.dart';
 
 import 'api.dart';
 import 'personagem/editor_personagem.dart';
@@ -233,8 +235,8 @@ class _EditarPerfilTelaState extends State<EditarPerfilTela> {
           maxLength: max,
           maxLines: linhas,
           decoration: InputDecoration(
-            labelText: rot,
-            helperText: ajuda,
+            labelText: tr(rot),
+            helperText: ajuda == null ? null : tr(ajuda),
             filled: true,
             fillColor: const Color(0xFF143362),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),

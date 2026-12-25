@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import 'idioma/pecas.dart';
 import 'package:flutter/services.dart';
 
 import 'admin_pergunta.dart';

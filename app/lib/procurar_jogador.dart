@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text;
+
+import 'idioma/pecas.dart';
 
 import 'api.dart';
 import 'cla/cla_casa.dart';
@@ -232,7 +234,7 @@ class _ProcurarJogadorTelaState extends State<ProcurarJogadorTela> with SingleTi
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
-                    hintText: 'Nome ou @usuário',
+                    hintText: tr('Nome ou @usuário'),
                     hintStyle: rubik(56 * u, cor: const Color(0xFF5B7490)),
                   ),
                 ),

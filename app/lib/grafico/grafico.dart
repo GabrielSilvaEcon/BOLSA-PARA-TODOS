@@ -1,6 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide TextPainter;
+
+import '../idioma/pecas.dart';
 import 'package:flutter/services.dart';
 
 import 'modelo.dart';

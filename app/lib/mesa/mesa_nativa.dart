@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text, TextPainter;
+
+import '../idioma/pecas.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -667,7 +669,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
             top: h * 0.67,
             width: 26,
             height: 26,
-            child: IconButton(tooltip: 'Voltar', padding: EdgeInsets.zero, iconSize: 18, onPressed: () => _envia('voltar'), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white70)),
+            child: IconButton(tooltip: tr('Voltar'), padding: EdgeInsets.zero, iconSize: 18, onPressed: () => _envia('voltar'), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white70)),
           ),
         ]),
       );
@@ -933,7 +935,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       'atr': 'ATR (tamanho do stop)',
     };
     return PopupMenuButton<String>(
-      tooltip: 'Indicadores',
+      tooltip: tr('Indicadores'),
       color: const Color(0xFF141A44),
       onSelected: (k) => setState(() => ind.contains(k) ? ind.remove(k) : ind.add(k)),
       itemBuilder: (_) => [

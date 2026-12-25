@@ -1,6 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text, TextPainter;
+
+import 'idioma/pecas.dart';
 
 import 'animacoes.dart';
 import 'aprender_mundos.dart' show textoAprender;

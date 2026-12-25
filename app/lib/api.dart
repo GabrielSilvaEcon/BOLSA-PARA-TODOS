@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'idioma/idioma.dart' show anotarNomes;
 
 /// Servidor do jogo (api/main.py, já no ar no Render). Mesmo motor do app atual.
 const String apiBase = 'https://tickerhunters-api.onrender.com';
@@ -107,6 +108,7 @@ class Api {
 
   Map<String, dynamic> _ler(http.Response r) {
     final dados = r.body.isEmpty ? <String, dynamic>{} : jsonDecode(utf8.decode(r.bodyBytes));
+    anotarNomes(dados);
     if (r.statusCode >= 400) {
       final msg = dados is Map && dados['detail'] != null ? dados['detail'].toString() : 'Erro ${r.statusCode}';
       throw ApiErro(msg, queda: r.statusCode >= 500);

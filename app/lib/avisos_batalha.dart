@@ -1,6 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text;
+
+import 'idioma/pecas.dart';
 
 /// Os avisos da batalha, com a arte aprovada (assets/avisos): os quatro grandes, que tomam a largura da tela, e as barrinhas com símbolo.
 enum AvisoGrande {

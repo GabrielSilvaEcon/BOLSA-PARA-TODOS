@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import 'idioma/pecas.dart';
 
 import 'cla/cla_troca.dart' show SinalGrande;
 import 'grafico_carta.dart';

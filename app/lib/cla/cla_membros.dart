@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text;
+
+import '../idioma/pecas.dart';
 
 import '../perfil_jogador.dart' show FotoPerfil;
 import '../confirmacao.dart';
@@ -254,7 +256,7 @@ class _ClaMembrosState extends State<ClaMembros> {
           if (menu)
             PopupMenuButton<String>(
               key: ValueKey('mb_menu_${m['email']}'),
-              tooltip: 'Opções de ${m['nome']}',
+              tooltip: tr('Opções de ${m['nome']}'),
               color: const Color(0xFF1B3A5A),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFB08B4E), width: 1.5)),
               padding: EdgeInsets.zero,

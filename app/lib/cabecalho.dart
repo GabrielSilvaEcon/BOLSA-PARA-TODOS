@@ -1,6 +1,8 @@
 import 'dart:math' show max, pi, sin;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text;
+
+import 'idioma/pecas.dart';
 import 'package:flutter/services.dart';
 
 import 'animacoes.dart' show Conta, Pressionavel, Salta;

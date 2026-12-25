@@ -1,6 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text;
+
+import 'idioma/pecas.dart';
 
 import 'animacoes.dart' show Pressionavel, Respira;
 import 'anuncio_cartao.dart';
@@ -416,7 +418,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
             padding: EdgeInsets.symmetric(horizontal: 24 * u),
             height: 45 * u,
             decoration: BoxDecoration(color: cor, borderRadius: BorderRadius.circular(23 * u)),
-            child: Center(widthFactor: 1, child: Text(rotulo, style: barlow(31 * u, forte: true).copyWith(height: 1))),
+            child: Center(widthFactor: 1, child: FittedBox(fit: BoxFit.scaleDown, child: Text(rotulo, maxLines: 1, style: barlow(31 * u, forte: true).copyWith(height: 1)))),
           ),
           ),
         ),

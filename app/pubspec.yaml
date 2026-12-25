@@ -137,6 +137,41 @@ flutter:
     - assets/ordem/
     - assets/x1/
     - assets/config/
+    - assets/idiomas/
+    - assets/idiomas/en/amigos/
+    - assets/idiomas/en/avisos/
+    - assets/idiomas/en/comeco/
+    - assets/idiomas/en/config/
+    - assets/idiomas/en/conquistas/
+    - assets/idiomas/en/emotes/
+    - assets/idiomas/en/estrategia/
+    - assets/idiomas/en/evoluir/
+    - assets/idiomas/en/liga/
+    - assets/idiomas/en/mesa_incompleta/
+    - assets/idiomas/en/passe/
+    - assets/idiomas/en/perfil/
+    - assets/idiomas/en/relatorio/
+    - assets/idiomas/en/resultado/
+    - assets/idiomas/en/sem_conexao/
+    - assets/idiomas/en/treino/
+    - assets/idiomas/es/amigos/
+    - assets/idiomas/es/avisos/
+    - assets/idiomas/es/comeco/
+    - assets/idiomas/es/config/
+    - assets/idiomas/es/conquistas/
+    - assets/idiomas/es/emotes/
+    - assets/idiomas/es/estrategia/
+    - assets/idiomas/es/evoluir/
+    - assets/idiomas/es/liga/
+    - assets/idiomas/es/passe/
+    - assets/idiomas/es/relatorio/
+    - assets/idiomas/es/resultado/
+    - assets/idiomas/es/sem_conexao/
+    - assets/idiomas/es/treino/
+    - assets/idiomas/pt-PT/config/
+    - assets/idiomas/pt-PT/emotes/
+    - assets/idiomas/pt-PT/resultado/
+    - assets/idiomas/pt-PT/sem_conexao/
     - assets/estrategia/
     - assets/entrar/
     - assets/molduras/

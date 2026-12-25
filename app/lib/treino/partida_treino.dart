@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import '../idioma/pecas.dart';
 
 import '../efeitos_home.dart' show Efeitos;
 import '../mesa/mesa_nativa.dart' show confrontoPartida;
