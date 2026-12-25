@@ -1,10 +1,12 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart' hide Semantics, Text;
 
-import 'idioma/pecas.dart';
+import 'idioma/idioma.dart';
+import 'idioma/pecas.dart' hide tr;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'config.dart';
+import 'links_email.dart';
 import 'pecas_ouro.dart';
 import 'perfil_pecas.dart' show rubik;
 import 'termos.dart';
@@ -27,7 +29,23 @@ class _LoginTelaState extends State<LoginTela> {
   String? _aviso;
 
   @override
+  void initState() {
+    super.initState();
+    linkVencido.addListener(_avisarLink);
+    _avisarLink();
+  }
+
+  /// O link do e-mail não valeu: diz o que houve e como pedir outro.
+  void _avisarLink() {
+    if (!linkVencido.value) return;
+    linkVencido.value = false;
+    _aviso = 'Este link não vale mais. Tente entrar; se não conseguir, peça outro e abra neste aparelho.';
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    linkVencido.removeListener(_avisarLink);
     _email.dispose();
     _senha.dispose();
     _nome.dispose();
@@ -48,8 +66,8 @@ class _LoginTelaState extends State<LoginTela> {
     try {
       final auth = Supabase.instance.client.auth;
       if (_criando) {
-        await auth.signUp(email: email, password: senha, data: {'full_name': _nome.text.trim()}, emailRedirectTo: linkDeTeste);
-        setState(() => _aviso = 'Enviamos um e-mail para confirmar sua conta. Abra o link e depois entre.');
+        await auth.signUp(email: email, password: senha, data: {'full_name': _nome.text.trim(), 'idioma': idiomaAtual.value.codigo}, emailRedirectTo: linkDoEmail);
+        setState(() => _aviso = 'Enviamos um e-mail para confirmar sua conta. Abra o link neste aparelho.');
       } else {
         await auth.signInWithPassword(email: email, password: senha);
         // a tela principal troca sozinha quando o login acontece (ver main.dart)
@@ -92,8 +110,8 @@ class _LoginTelaState extends State<LoginTela> {
       return;
     }
     try {
-      await Supabase.instance.client.auth.resetPasswordForEmail(email, redirectTo: linkDeTeste);
-      setState(() => _aviso = 'Se o e-mail estiver cadastrado, você recebe o link para trocar a senha.');
+      await Supabase.instance.client.auth.resetPasswordForEmail(email, redirectTo: linkDoEmail);
+      setState(() => _aviso = 'Se o e-mail estiver cadastrado, você recebe o link para trocar a senha. Abra neste aparelho.');
     } catch (_) {
       setState(() => _aviso = 'Não consegui enviar agora. Tente de novo em instantes.');
     }
@@ -104,6 +122,7 @@ class _LoginTelaState extends State<LoginTela> {
     if (m.contains('invalid login')) return 'E-mail ou senha incorretos. Se você costuma entrar com o Google, volte e toque em "Entrar com o Google".';
     if (m.contains('not confirmed')) return 'Confirme seu e-mail antes de entrar. Abra o link que enviamos.';
     if (m.contains('already registered') || m.contains('already been registered')) return 'Este e-mail já tem conta. Toque em "Já tenho conta".';
+    if (m.contains('rate limit') || m.contains('security purposes')) return 'Muitos pedidos seguidos. Espere um pouco e tente de novo.';
     return msg;
   }
 

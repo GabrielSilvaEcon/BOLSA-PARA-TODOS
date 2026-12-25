@@ -16,6 +16,7 @@
 | Game progress (virtual balance, XP, TickerCoins, matches, setups, lessons) | Make the game work |
 | Friendships, invites, clan, and the messages you send in clan chat, on the board and in conversations | Make the social features work |
 | Reports, with an excerpt of the reported message | Moderate the chat and protect players |
+| Game language | Show the game and send emails in your language |
 | Game notifications | Tell you what happened |
 | Security records (e.g., sign-in, password change, deletion) | Protect your account |
 | IP address | Block excessive attempts and abuse. The sign-in and server providers may also log it for security |

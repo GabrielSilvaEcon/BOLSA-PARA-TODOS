@@ -846,7 +846,6 @@
 "Entrou com volume confirmando.": "Entró con el volumen confirmando.",
 "Entrou no clã": "Entró al clan",
 "Entrou perto de um apoio, com stop protegido atrás dele.": "Entró cerca de un apoyo, con el stop protegido detrás.",
-"Enviamos um e-mail para confirmar sua conta. Abra o link e depois entre.": "Te enviamos un correo para confirmar tu cuenta. Abre el enlace y luego entra.",
 "Enviar": "Enviar",
 "Erro {}": "Error {}",
 "Erros revisados": "Errores repasados",
@@ -2118,7 +2117,6 @@
 "Se acertar: +{}% de bônus. Se errar: −{}%. Se o preço nem chegar lá, não conta (teto de 30% no total).": "Si aciertas: +{}% de bono. Si fallas: −{}%. Si el precio no llega, no cuenta (tope de 30% en total).",
 "Se ele chegar na linha do ALVO, o lucro entra sozinho.": "Si llega a la línea del OBJETIVO, la ganancia entra sola.",
 "Se existir uma conta com esse e-mail, enviamos um link para criar uma nova senha. Confira também o spam.": "Si existe una cuenta con ese correo, enviamos un enlace para crear una nueva contraseña. Revisa también el spam.",
-"Se o e-mail estiver cadastrado, você recebe o link para trocar a senha.": "Si el correo está registrado, recibirás el enlace para cambiar la contraseña.",
 "Se o mercado mudou, anote para si o motivo antes de operar ao contrário. Sem motivo claro, siga o plano ou fique de fora.": "Si el mercado cambió, anota el motivo antes de operar al contrario. Sin motivo claro, sigue el plan o quédate afuera.",
 "Seguros e Serviços Financeiros": "Seguros y Servicios Financieros",
 "Sem alvo": "Sin objetivo",
@@ -3269,5 +3267,13 @@
 "Linha de Tendência": "Línea de Tendencia",
 "Termos e Privacidade": "Términos y Privacidad",
 "Ao entrar, você aceita os Termos e a Privacidade.": "Al entrar, aceptas los Términos y la Privacidad.",
-"Não consegui abrir o navegador.": "No pude abrir el navegador."
+"Não consegui abrir o navegador.": "No pude abrir el navegador.",
+"ESCOLHA UMA SENHA NOVA": "ELIGE UNA CONTRASEÑA NUEVA",
+"SALVAR SENHA": "GUARDAR CONTRASEÑA",
+"Essa já é a sua senha. Escolha outra.": "Esa ya es tu contraseña. Elige otra.",
+"Não consegui trocar a senha agora. Tente de novo em instantes.": "No pude cambiar la contraseña ahora. Inténtalo de nuevo en un momento.",
+"Enviamos um e-mail para confirmar sua conta. Abra o link neste aparelho.": "Te enviamos un correo para confirmar tu cuenta. Abre el enlace en este dispositivo.",
+"Se o e-mail estiver cadastrado, você recebe o link para trocar a senha. Abra neste aparelho.": "Si el correo está registrado, recibirás un enlace para cambiar la contraseña. Ábrelo en este dispositivo.",
+"Muitos pedidos seguidos. Espere um pouco e tente de novo.": "Demasiadas solicitudes seguidas. Espera un poco e inténtalo de nuevo.",
+"Este link não vale mais. Tente entrar; se não conseguir, peça outro e abra neste aparelho.": "Este enlace ya no es válido. Intenta entrar; si no puedes, pide otro y ábrelo en este dispositivo."
 }

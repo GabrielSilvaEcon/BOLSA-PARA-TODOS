@@ -1,0 +1,22 @@
+{{ $titulo := "" }}{{ $texto := "" }}{{ $botao := "" }}{{ $copie := "" }}{{ $aviso := "" }}{{ $rodape := "" }}
+{{ $i := printf "%v" .Data.idioma }}{{ if eq $i "en" }}
+{{ $titulo = "Confirm your account" }}{{ $texto = "You're one step away from playing. Tap the button on the same device where you created the account." }}{{ $botao = "Confirm account" }}{{ $copie = "If the button doesn't open, copy this address into the browser on the same device:" }}{{ $aviso = "Didn't create an account? Ignore this email." }}{{ $rodape = "TickerHunters is an educational simulation game. The money in the game is virtual and has no real value." }}
+{{ else if eq $i "es" }}
+{{ $titulo = "Confirma tu cuenta" }}{{ $texto = "Falta un solo paso para empezar a jugar. Toca el botón en el mismo dispositivo en el que creaste la cuenta." }}{{ $botao = "Confirmar cuenta" }}{{ $copie = "Si el botón no abre, copia esta dirección en el navegador del mismo dispositivo:" }}{{ $aviso = "¿No creaste una cuenta? Ignora este correo." }}{{ $rodape = "TickerHunters es un juego educativo de simulación. El dinero del juego es virtual, sin valor real." }}
+{{ else if eq $i "pt-PT" }}
+{{ $titulo = "Confirme a sua conta" }}{{ $texto = "Falta só um passo para começar a jogar. Toque no botão no mesmo dispositivo em que criou a conta." }}{{ $botao = "Confirmar conta" }}{{ $copie = "Se o botão não abrir, copie este endereço para o navegador do mesmo dispositivo:" }}{{ $aviso = "Não criou uma conta? Ignore este e-mail." }}{{ $rodape = "O TickerHunters é um jogo educativo de simulação. O dinheiro do jogo é virtual, sem valor real." }}
+{{ else }}
+{{ $titulo = "Confirme sua conta" }}{{ $texto = "Falta só um passo para começar a jogar. Toque no botão no mesmo aparelho em que você criou a conta." }}{{ $botao = "Confirmar conta" }}{{ $copie = "Se o botão não abrir, copie este endereço no navegador do mesmo aparelho:" }}{{ $aviso = "Não criou uma conta? Ignore este e-mail." }}{{ $rodape = "TickerHunters é um jogo educativo de simulação. O dinheiro do jogo é virtual, sem valor real." }}
+{{ end }}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#0c1728" style="background:#0c1728"><tr><td align="center" style="padding:28px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;font-family:Arial,Helvetica,sans-serif;">
+<tr><td align="center" style="padding-bottom:20px;font-size:28px;font-weight:bold;letter-spacing:1px"><span style="color:#f2b84b">TICKER</span> <span style="color:#4fc3ff">HUNTERS</span></td></tr>
+<tr><td align="center" bgcolor="#132a47" style="background:#132a47;border:2px solid #b6954f;border-radius:14px;padding:28px 22px">
+<h1 style="margin:0 0 14px;font-size:22px;color:#f2b84b">{{ $titulo }}</h1>
+<p style="margin:0 0 24px;font-size:16px;line-height:1.5;color:#ffffff">{{ $texto }}</p>
+<a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#f2b84b;color:#0c1728;font-size:17px;font-weight:bold;text-decoration:none;padding:15px 30px;border-radius:10px">{{ $botao }}</a>
+<p style="margin:26px 0 6px;font-size:13px;line-height:1.5;color:#b9c6d6">{{ $copie }}</p>
+<p style="margin:0;font-size:12px;line-height:1.4;word-break:break-all"><a href="{{ .ConfirmationURL }}" style="color:#4fc3ff">{{ .ConfirmationURL }}</a></p>
+</td></tr>
+<tr><td align="center" style="padding:20px 10px 0;font-size:13px;line-height:1.5;color:#b9c6d6">{{ $aviso }}<br><br>{{ $rodape }}</td></tr>
+</table></td></tr></table>
