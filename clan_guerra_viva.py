@@ -424,6 +424,6 @@ def _membros(clan_id: str, gid: str, precos: dict, cfg: dict) -> list[dict]:
     for r in rows:
         c = _ler(r["email"], gid)
         if c and c["clan"] == clan_id and int(c["ops"]) >= 1:
-            out.append({"email": r["email"], "nome": nomes.get(r["email"], r["email"].split("@")[0]), "retorno_pct": retorno_pct(c, precos, cfg), "ops": int(c["ops"])})
+            out.append({"email": r["email"], "nome": nomes.get(r["email"]) or "Jogador", "retorno_pct": retorno_pct(c, precos, cfg), "ops": int(c["ops"])})
     out.sort(key=lambda x: -x["retorno_pct"])
     return out

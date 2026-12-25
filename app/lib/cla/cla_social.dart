@@ -297,7 +297,7 @@ class _ClaChatState extends State<ClaChat> {
     super.dispose();
   }
 
-  String _nome(String e) => widget.nomes[e] ?? e.split('@').first;
+  String _nome(String e) => widget.nomes[e] ?? 'Ex-membro';
 
   @override
   Widget build(BuildContext context) {

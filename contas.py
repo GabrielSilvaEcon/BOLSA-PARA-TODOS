@@ -291,7 +291,7 @@ def login_google(email: str, nome: str) -> Res:
         return Res(False, pronto_msg)
     conta = banco.sis_conta_por_email(e)
     if not conta:
-        nova = _nova_conta(e, " ".join(str(nome or "").split())[:80] or e.split("@")[0], "google", "ativa", 1 if ok else 0)
+        nova = _nova_conta(e, " ".join(str(nome or "").split())[:80] or "Jogador", "google", "ativa", 1 if ok else 0)
         try:
             banco.sis_criar_conta(nova)
             banco.auditar(nova["id"], "conta.criada", nova["id"], {"via": "google"})

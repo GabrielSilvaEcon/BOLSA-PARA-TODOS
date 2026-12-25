@@ -55,7 +55,7 @@ def test_fluxo_completo_pela_api(db):
     assert b.post(f"/clas/{cid}/cargo", json={"email": "u01@x", "cargo": "oficial"}).status_code == 400
     assert a.post(f"/clas/{cid}/cargo", json={"email": "u01@x", "cargo": "oficial"}).status_code == 200
     d = a.get(f"/clas/{cid}").json()
-    assert {m["email"] for m in d["membros_lista"]} == {"u00@x", "u01@x"} and "capital" not in str(d)
+    assert {m["email"] for m in d["membros_lista"]} == {"u00@x", banco._h_conta("u01@x")} and "capital" not in str(d)
     assert a.get(f"/clas/{cid}/historico").status_code == 200 and b.post(f"/clas/{cid}/sair").status_code == 200
     assert como("u05@x").get(f"/clas/{cid}/historico").status_code == 400                                              # estranho não vê
 
@@ -144,8 +144,8 @@ def test_pedidos_trazem_nome_e_rosto_sem_o_email(db):
     como("u02@x").post(f"/clas/{cid}/solicitar", json={"mensagem": ""})                                     # conta sem perfil
     r = a.get(f"/clas/{cid}/solicitacoes")
     i = {x["nome"]: x for x in r.json()["itens"]}
-    assert "@x" not in r.text and i["Marina"]["usuario"] == "marina" and i["Marina"]["mensagem"] == "Opero todo dia" and i["u02"]["usuario"] is None
+    assert "@x" not in r.text and i["Marina"]["usuario"] == "marina" and i["Marina"]["mensagem"] == "Opero todo dia" and i["Jogador"]["usuario"] is None
     assert all(x["id"] and x["avatar_img"] for x in i.values())
     assert a.post(f"/clas/{cid}/solicitacoes/{i['Marina']['id']}", json={"aceitar": True}).status_code == 200
-    assert [x["nome"] for x in a.get(f"/clas/{cid}/solicitacoes").json()["itens"]] == ["u02"]
+    assert [x["nome"] for x in a.get(f"/clas/{cid}/solicitacoes").json()["itens"]] == ["Jogador"]
     assert como("u01@x").post(f"/clas/{cid}/entrar", json={"chave": "entrada-009"}).status_code == 200
