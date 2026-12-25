@@ -1,0 +1,915 @@
+{
+"setups": {
+"itens": [
+{
+"id": "ind_mm_cruzamento",
+"nome": "Cruzamento de Médias",
+"resumo": "Indicador: tendência começando. Quando a média de 9 cruza a de 21, a direção recente do preço mudou: é o começo de uma tendência.",
+"tipo": "indicador",
+"direcao": "ambos",
+"cores": {
+"principal": "#3D8BFF",
+"brilho": "#FFD76A"
+},
+"carta": {
+"gatilho": "A média rápida (9) cruza a lenta (21).",
+"stop": "1,5 ATR além do candle",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Quando a média de 9 cruza a de 21, a direção recente do preço mudou: é o começo de uma tendência.",
+"autor": "Indicador técnico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"equipado": false,
+"estatisticas": {
+"ativacoes": 13,
+"entradas": 0,
+"recusadas": 0,
+"expiradas": 0,
+"com_resultado": 11,
+"vitorias": 6,
+"taxa": 55,
+"retorno_medio": 0.6,
+"lucro_total": null,
+"melhor_entrada": null
+},
+"frag": 5,
+"nivel": 3,
+"custo": 40,
+"tc": 50,
+"nivel_max": 5
+},
+{
+"id": "enforcado",
+"nome": "Enforcado",
+"resumo": "Padrão de candle: possível reversão de baixa.",
+"tipo": "candle",
+"direcao": "venda",
+"cores": {
+"principal": "#FF7A92",
+"brilho": "#FFD76A"
+},
+"carta": {
+"gatilho": "Sombra inferior longa depois de uma alta, em qualquer ponto do gráfico.",
+"stop": "Acima da máxima do padrão",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Funciona melhor em resistências, logo depois de uma alta longa.",
+"autor": "Padrão de candle clássico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"equipado": false,
+"estatisticas": {
+"ativacoes": 0,
+"entradas": 0,
+"recusadas": 0,
+"expiradas": 0,
+"com_resultado": 0,
+"vitorias": 0,
+"taxa": null,
+"retorno_medio": null,
+"lucro_total": null,
+"melhor_entrada": null
+},
+"frag": 5,
+"nivel": 1,
+"custo": 10,
+"tc": 10,
+"nivel_max": 5
+},
+{
+"id": "estrela_cadente",
+"nome": "Estrela Cadente",
+"resumo": "Padrão de candle: possível reversão de baixa quando o preço rejeita uma resistência.",
+"tipo": "candle",
+"direcao": "venda",
+"cores": {
+"principal": "#38B6FF",
+"brilho": "#BFE6FF"
+},
+"carta": {
+"gatilho": "Estrela cadente (sombra superior longa) formada em qualquer ponto do gráfico.",
+"stop": "Acima da máxima do padrão",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Funciona melhor em resistências com confirmação de volume ou tendência.",
+"autor": "Padrão de candle clássico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"equipado": false,
+"estatisticas": {
+"ativacoes": 8,
+"entradas": 0,
+"recusadas": 0,
+"expiradas": 0,
+"com_resultado": 6,
+"vitorias": 3,
+"taxa": 50,
+"retorno_medio": 0.6,
+"lucro_total": null,
+"melhor_entrada": null
+},
+"frag": 5,
+"nivel": 2,
+"custo": 20,
+"tc": 25,
+"nivel_max": 5
+},
+{
+"id": "ind_ifr",
+"nome": "IFR",
+"resumo": "Indicador: preço esticado voltando. O IFR mede se o preço subiu ou caiu demais em pouco tempo. Quando ele volta da zona extrema, o exagero começa a se corrigir.",
+"tipo": "indicador",
+"direcao": "ambos",
+"cores": {
+"principal": "#B57BFF",
+"brilho": "#FFD76A"
+},
+"carta": {
+"gatilho": "O IFR sai de abaixo de 30 ou de acima de 70.",
+"stop": "1,5 ATR além do candle",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "O IFR mede se o preço subiu ou caiu demais em pouco tempo. Quando ele volta da zona extrema, o exagero começa a se corrigir.",
+"autor": "Indicador técnico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"equipado": true,
+"estatisticas": {
+"ativacoes": 23,
+"entradas": 0,
+"recusadas": 0,
+"expiradas": 0,
+"com_resultado": 21,
+"vitorias": 13,
+"taxa": 62,
+"retorno_medio": 0.6,
+"lucro_total": null,
+"melhor_entrada": null
+},
+"frag": 5,
+"nivel": 4,
+"custo": 80,
+"tc": 100,
+"nivel_max": 5
+},
+{
+"id": "martelo",
+"nome": "Martelo",
+"resumo": "Padrão de candle: possível reversão de alta quando o preço rejeita um suporte.",
+"tipo": "candle",
+"direcao": "compra",
+"cores": {
+"principal": "#2EE59D",
+"brilho": "#FFD76A"
+},
+"carta": {
+"gatilho": "Martelo (sombra inferior longa) formado em qualquer ponto do gráfico.",
+"stop": "Abaixo da mínima do padrão",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Funciona melhor em suportes com confirmação de volume ou tendência.",
+"autor": "Padrão de candle clássico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"equipado": true,
+"estatisticas": {
+"ativacoes": 15,
+"entradas": 0,
+"recusadas": 0,
+"expiradas": 0,
+"com_resultado": 13,
+"vitorias": 8,
+"taxa": 62,
+"retorno_medio": 0.6,
+"lucro_total": null,
+"melhor_entrada": null
+},
+"frag": 5,
+"nivel": 3,
+"custo": 40,
+"tc": 50,
+"nivel_max": 5
+},
+{
+"id": "setup_classico",
+"nome": "Setup Clássico",
+"resumo": "Estratégia tradicional de análise técnica focada na confirmação de tendência.",
+"tipo": "estrategia",
+"direcao": "compra",
+"cores": {
+"principal": "#2EE59D",
+"brilho": "#FFD76A"
+},
+"carta": {
+"gatilho": "Rompimento do pivô de alta com volume acima da média dos últimos 20 candles.",
+"stop": "No fundo do pivô",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Usa a média de 21 períodos como filtro de tendência.",
+"autor": "Price action clássico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"equipado": false,
+"estatisticas": {
+"ativacoes": 0,
+"entradas": 0,
+"recusadas": 0,
+"expiradas": 0,
+"com_resultado": 0,
+"vitorias": 0,
+"taxa": null,
+"retorno_medio": null,
+"lucro_total": null,
+"melhor_entrada": null
+},
+"frag": 0,
+"nivel": 1,
+"custo": 10,
+"tc": 10,
+"nivel_max": 5
+},
+{
+"id": "engolfo_alta",
+"nome": "Engolfo de Alta",
+"resumo": "Padrão de candle: possível reversão de alta quando um candle de alta engole o anterior em um suporte.",
+"tipo": "candle",
+"direcao": "compra",
+"cores": {
+"principal": "#FF4D6D",
+"brilho": "#FFC2CC"
+},
+"carta": {
+"gatilho": "Candle de alta que engole o de baixa, formado em qualquer ponto do gráfico.",
+"stop": "Abaixo da menor mínima dos dois candles",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Funciona melhor em suportes com confirmação de volume ou tendência.",
+"autor": "Padrão de candle clássico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"equipado": false,
+"estatisticas": {
+"ativacoes": 11,
+"entradas": 0,
+"recusadas": 0,
+"expiradas": 0,
+"com_resultado": 9,
+"vitorias": 5,
+"taxa": 56,
+"retorno_medio": 0.6,
+"lucro_total": null,
+"melhor_entrada": null
+},
+"frag": 5,
+"nivel": 2,
+"custo": 20,
+"tc": 25,
+"nivel_max": 5
+},
+{
+"id": "larry_williams",
+"nome": "Larry Williams",
+"resumo": "Compra na superação da máxima do candle que fez a média exponencial de 9 virar para cima, para capturar reversões rápidas de curto prazo.",
+"tipo": "estrategia",
+"direcao": "ambos",
+"cores": {
+"principal": "#2EE59D",
+"brilho": "#FFD76A"
+},
+"carta": {
+"gatilho": "A MME9 vira: entra ao romper a máxima (ou mínima) do candle da virada.",
+"stop": "No extremo oposto do candle de virada",
+"alvo": "Sem alvo fixo: sai quando a média vira contra",
+"alvo_curto": "Sem alvo",
+"melhor": "Se o candle seguinte não acionar, o gatilho acompanha o novo candle enquanto a média seguir.",
+"autor": "Método de Larry Williams (setup 9.1)",
+"regiao": "Qualquer",
+"saida": "Média vira"
+},
+"equipado": true,
+"estatisticas": {
+"ativacoes": 0,
+"entradas": 0,
+"recusadas": 0,
+"expiradas": 0,
+"com_resultado": 0,
+"vitorias": 0,
+"taxa": null,
+"retorno_medio": null,
+"lucro_total": null,
+"melhor_entrada": null
+},
+"frag": 5,
+"nivel": 2,
+"custo": 20,
+"tc": 25,
+"nivel_max": 5
+},
+{
+"id": "harami_alta",
+"nome": "Harami de Alta",
+"resumo": "Padrão de candle: possível reversão de alta.",
+"tipo": "candle",
+"direcao": "compra",
+"cores": {
+"principal": "#7DFFAE",
+"brilho": "#FFD76A"
+},
+"carta": {
+"gatilho": "Alta pequena nascida dentro do corpo da baixa grande anterior, após queda.",
+"stop": "Abaixo da mínima do padrão",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Funciona melhor em suportes; confirme com o candle seguinte.",
+"autor": "Padrão de candle clássico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"equipado": false,
+"estatisticas": {
+"ativacoes": 0,
+"entradas": 0,
+"recusadas": 0,
+"expiradas": 0,
+"com_resultado": 0,
+"vitorias": 0,
+"taxa": null,
+"retorno_medio": null,
+"lucro_total": null,
+"melhor_entrada": null
+},
+"frag": 5,
+"nivel": 1,
+"custo": 10,
+"tc": 10,
+"nivel_max": 5
+},
+{
+"id": "turtle_trading",
+"nome": "Turtle Trading",
+"resumo": "Criado por Richard Dennis, busca capturar grandes tendências de mercado.",
+"tipo": "estrategia",
+"direcao": "ambos",
+"cores": {
+"principal": "#2EE59D",
+"brilho": "#FFD76A"
+},
+"carta": {
+"gatilho": "Rompimento do canal de 20 ou 55 candles, para comprar ou vender.",
+"stop": "2N: 2 vezes o ATR de 20 candles",
+"alvo": "Sem alvo fixo: sai na mínima (máxima) de 10 candles",
+"alvo_curto": "Sem alvo",
+"melhor": "O sistema de 20 candles pula o sinal se o rompimento anterior teria dado lucro.",
+"autor": "Método dos Turtles (Richard Dennis)",
+"regiao": "Qualquer",
+"saida": "Canal de 10"
+},
+"equipado": false,
+"estatisticas": {
+"ativacoes": 0,
+"entradas": 0,
+"recusadas": 0,
+"expiradas": 0,
+"com_resultado": 0,
+"vitorias": 0,
+"taxa": null,
+"retorno_medio": null,
+"lucro_total": null,
+"melhor_entrada": null
+},
+"frag": 5,
+"nivel": 1,
+"custo": 10,
+"tc": 10,
+"nivel_max": 5
+}
+],
+"bloqueados": [
+{
+"id": "martelo_invertido",
+"nome": "Martelo Invertido",
+"tipo": "candle",
+"direcao": "compra",
+"resumo": "Padrão de candle: possível reversão de alta.",
+"carta": {
+"gatilho": "Sombra superior longa depois de uma queda, em qualquer ponto do gráfico.",
+"stop": "Abaixo da mínima do padrão",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Funciona melhor em suportes, logo depois de uma queda longa.",
+"autor": "Padrão de candle clássico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"cores": {
+"principal": "#4FC3FF",
+"brilho": "#FFD76A"
+},
+"arte": null,
+"frag": 0,
+"custo": 1,
+"liga": 0,
+"liga_nome": "Sardinha",
+"aberto": true
+},
+{
+"id": "engolfo_baixa",
+"nome": "Engolfo de Baixa",
+"tipo": "candle",
+"direcao": "venda",
+"resumo": "Padrão de candle: possível reversão de baixa.",
+"carta": {
+"gatilho": "Candle de baixa que engole o corpo inteiro do candle de alta anterior.",
+"stop": "Acima da máxima do padrão",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Funciona melhor em resistências e depois de altas longas.",
+"autor": "Padrão de candle clássico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"cores": {
+"principal": "#FF5C7A",
+"brilho": "#FFD76A"
+},
+"arte": null,
+"frag": 0,
+"custo": 1,
+"liga": 1,
+"liga_nome": "Atum",
+"aberto": true
+},
+{
+"id": "penetracao",
+"nome": "Linha de Penetração",
+"tipo": "candle",
+"direcao": "compra",
+"resumo": "Padrão de candle: possível reversão de alta.",
+"carta": {
+"gatilho": "Alta que abre abaixo da baixa forte anterior e fecha acima da metade dela.",
+"stop": "Abaixo da mínima do padrão",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Funciona melhor em suportes, depois de uma sequência de quedas.",
+"autor": "Padrão de candle clássico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"cores": {
+"principal": "#2EE59D",
+"brilho": "#FFD76A"
+},
+"arte": null,
+"frag": 0,
+"custo": 1,
+"liga": 1,
+"liga_nome": "Atum",
+"aberto": true
+},
+{
+"id": "ind_tendencia",
+"nome": "Linha de Tendência",
+"tipo": "indicador",
+"direcao": "ambos",
+"resumo": "Indicador: rompimento da lta ou ltb. Fundos cada vez mais altos formam a LTA. Quando o preço fecha abaixo dela, a sequência quebrou e a alta pode acabar.",
+"carta": {
+"gatilho": "O preço fecha do outro lado da linha que liga 2 fundos (ou 2 topos).",
+"stop": "1,5 ATR além do candle",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Fundos cada vez mais altos formam a LTA. Quando o preço fecha abaixo dela, a sequência quebrou e a alta pode acabar.",
+"autor": "Indicador técnico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"cores": {
+"principal": "#2EE59D",
+"brilho": "#FFD76A"
+},
+"arte": null,
+"frag": 0,
+"custo": 1,
+"liga": 1,
+"liga_nome": "Atum",
+"aberto": true
+},
+{
+"id": "nuvem_negra",
+"nome": "Nuvem Negra",
+"tipo": "candle",
+"direcao": "venda",
+"resumo": "Padrão de candle: possível reversão de baixa.",
+"carta": {
+"gatilho": "Baixa que abre acima da alta forte anterior e fecha abaixo da metade dela.",
+"stop": "Acima da máxima do padrão",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "Funciona melhor em resistências, depois de uma sequência de altas.",
+"autor": "Padrão de candle clássico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"cores": {
+"principal": "#B45CFF",
+"brilho": "#FFD76A"
+},
+"arte": null,
+"frag": 0,
+"custo": 1,
+"liga": 1,
+"liga_nome": "Atum",
+"aberto": true
+},
+{
+"id": "ind_vwap",
+"nome": "VWAP",
+"tipo": "indicador",
+"direcao": "ambos",
+"resumo": "Indicador: repique no preço médio. A VWAP é o preço médio que todo mundo pagou. Em tendência, os grandes defendem esse preço: o repique nela é uma boa entrada.",
+"carta": {
+"gatilho": "Em tendência, o preço volta até a VWAP e repica.",
+"stop": "1,5 ATR além do candle",
+"alvo": "2 vezes o risco (2:1)",
+"alvo_curto": "Alvo 2:1",
+"melhor": "A VWAP é o preço médio que todo mundo pagou. Em tendência, os grandes defendem esse preço: o repique nela é uma boa entrada.",
+"autor": "Indicador técnico",
+"regiao": "Qualquer",
+"saida": "Stop ou alvo"
+},
+"cores": {
+"principal": "#FFC93C",
+"brilho": "#FFD76A"
+},
+"arte": null,
+"frag": 0,
+"custo": 1,
+"liga": 1,
+"liga_nome": "Atum",
+"aberto": true
+}
+],
+"equipados": [
+"martelo",
+"ind_ifr",
+"larry_williams"
+],
+"limite": 3,
+"conquistados": 10,
+"total": 29,
+"todos_liberados": false,
+"liga": 2,
+"decks": [
+[
+"martelo",
+"ind_ifr",
+"larry_williams"
+],
+[],
+[]
+],
+"deck_ativo": 0,
+"saldo_tc": 240
+},
+"area": {
+"resumo": {
+"xp": 320,
+"xp_hoje": 20,
+"meta_dia": 20,
+"meta_atingida": true,
+"ofensiva": 5,
+"erros": 0,
+"licoes_feitas": 3,
+"som": true
+},
+"area": {
+"id": "trading",
+"titulo": "Trading",
+"icone": "🕯️",
+"cor": "#FF5A7A",
+"arte": "velas",
+"descricao": "Bolsa, candles, tendência, price action e gestão de risco."
+},
+"cert": null,
+"erros": 0,
+"nivelamento": true,
+"simulado": null,
+"recomendada": null,
+"mapa": [
+{
+"id": "ub_trade",
+"titulo": "Comece por aqui: lendo gráficos",
+"icone": "🕯️",
+"cor": "#FF5A7A",
+"descricao": "Candle, tendência, suporte e resistência, com gráficos desenhados para você.",
+"svg": "velas",
+"licoes": [
+{
+"id": "lb_grafico_precos",
+"titulo": "O gráfico de preços",
+"icone": "📈",
+"svg": "estrela",
+"estado": "concluida",
+"aula": "ab_t_grafico",
+"melhor": 1.0,
+"exercicios": 5,
+"nivel": "iniciante"
+},
+{
+"id": "lb_candle",
+"titulo": "O candle",
+"icone": "🕯️",
+"svg": "estrela",
+"estado": "concluida",
+"aula": "ab_t_candle",
+"melhor": 1.0,
+"exercicios": 5,
+"nivel": "iniciante"
+},
+{
+"id": "lb_corpo_sombras",
+"titulo": "Corpo e sombras",
+"icone": "🔍",
+"svg": "estrela",
+"estado": "concluida",
+"aula": "ab_t_corpo",
+"melhor": 1.0,
+"exercicios": 5,
+"nivel": "iniciante"
+},
+{
+"id": "lb_tendencia",
+"titulo": "Tendência de alta e de baixa",
+"icone": "📊",
+"svg": "estrela",
+"estado": "proxima",
+"aula": "ab_t_tendencia",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "iniciante"
+},
+{
+"id": "lb_lateralizacao",
+"titulo": "Lateralização",
+"icone": "↔️",
+"svg": "estrela",
+"estado": "livre",
+"aula": "ab_t_lateral",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "iniciante"
+},
+{
+"id": "lb_suporte",
+"titulo": "Suporte",
+"icone": "🟩",
+"svg": "estrela",
+"estado": "livre",
+"aula": "ab_t_suporte",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "iniciante"
+},
+{
+"id": "lb_resistencia",
+"titulo": "Resistência",
+"icone": "🟥",
+"svg": "estrela",
+"estado": "livre",
+"aula": "ab_t_resistencia",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "iniciante"
+},
+{
+"id": "lb_rompimento",
+"titulo": "Rompimento",
+"icone": "💥",
+"svg": "estrela",
+"estado": "livre",
+"aula": "ab_t_rompimento",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "iniciante"
+}
+],
+"feitas": 3,
+"total": 8,
+"completa": false
+},
+{
+"id": "ut_bolsa",
+"titulo": "A bolsa por dentro",
+"icone": "🏛️",
+"cor": "#4DA3FF",
+"descricao": "Como a bolsa funciona, tipos de ordem, book de ofertas e candles.",
+"svg": "predio",
+"licoes": [
+{
+"id": "lt_bolsa",
+"titulo": "Como a bolsa funciona",
+"icone": "🏛️",
+"svg": "estrela",
+"estado": "livre",
+"aula": "at_bolsa",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "iniciante"
+},
+{
+"id": "lt_ordens",
+"titulo": "Ordens e book",
+"icone": "📋",
+"svg": "estrela",
+"estado": "livre",
+"aula": "at_ordens",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "iniciante"
+},
+{
+"id": "lt_candles",
+"titulo": "Candlesticks",
+"icone": "🕯️",
+"svg": "estrela",
+"estado": "livre",
+"aula": "at_candles",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "iniciante"
+}
+],
+"feitas": 0,
+"total": 3,
+"completa": false
+},
+{
+"id": "ut_grafico",
+"titulo": "Leitura do gráfico",
+"icone": "📉",
+"cor": "#2DD4A0",
+"descricao": "Tendência, suporte e resistência, volume, price action e indicadores.",
+"svg": "grafico",
+"licoes": [
+{
+"id": "lt_tendencia",
+"titulo": "Tendências",
+"icone": "↗️",
+"svg": "estrela",
+"estado": "livre",
+"aula": "at_tendencia",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "iniciante"
+},
+{
+"id": "lt_suporte",
+"titulo": "Suporte e resistência",
+"icone": "🧱",
+"svg": "estrela",
+"estado": "livre",
+"aula": "at_suporte",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "iniciante"
+},
+{
+"id": "lt_volume",
+"titulo": "Volume",
+"icone": "📶",
+"svg": "estrela",
+"estado": "livre",
+"aula": "at_volume",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "intermediario"
+},
+{
+"id": "lt_price_action",
+"titulo": "Price action",
+"icone": "👁️",
+"svg": "estrela",
+"estado": "livre",
+"aula": "at_price_action",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "intermediario"
+},
+{
+"id": "l_tec",
+"titulo": "Análise técnica",
+"icone": "📉",
+"svg": "grafico",
+"estado": "livre",
+"aula": "tec_1",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "intermediario"
+}
+],
+"feitas": 0,
+"total": 5,
+"completa": false
+},
+{
+"id": "ut_wyckoff",
+"titulo": "Método Wyckoff",
+"icone": "🔁",
+"cor": "#B07CFF",
+"descricao": "As fases do mercado e os sinais de acumulação e distribuição.",
+"svg": "alvo",
+"licoes": [
+{
+"id": "lt_wyckoff_fases",
+"titulo": "As fases de Wyckoff",
+"icone": "🔁",
+"svg": "estrela",
+"estado": "livre",
+"aula": "at_wyckoff_fases",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "avancado"
+},
+{
+"id": "lt_wyckoff_acumulacao",
+"titulo": "Acumulação e distribuição",
+"icone": "🧲",
+"svg": "estrela",
+"estado": "livre",
+"aula": "at_wyckoff_acumulacao",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "avancado"
+}
+],
+"feitas": 0,
+"total": 2,
+"completa": false
+},
+{
+"id": "ut_gestao",
+"titulo": "Gestão e psicologia",
+"icone": "🧠",
+"cor": "#FF5A7A",
+"descricao": "Stop e alvo, risco-retorno, tamanho da posição, emoções e plano.",
+"svg": "escudo",
+"licoes": [
+{
+"id": "lt_stop",
+"titulo": "Stop loss e take profit",
+"icone": "🛑",
+"svg": "estrela",
+"estado": "livre",
+"aula": "at_stop",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "iniciante"
+},
+{
+"id": "lt_risco_retorno",
+"titulo": "Risco-retorno e posição",
+"icone": "⚖️",
+"svg": "estrela",
+"estado": "livre",
+"aula": "at_risco_retorno",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "intermediario"
+},
+{
+"id": "lt_psicologia",
+"titulo": "Psicologia do trader",
+"icone": "🧘",
+"svg": "estrela",
+"estado": "livre",
+"aula": "at_psicologia",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "iniciante"
+},
+{
+"id": "lt_plano",
+"titulo": "Plano operacional",
+"icone": "📘",
+"svg": "estrela",
+"estado": "livre",
+"aula": "at_plano",
+"melhor": 0.0,
+"exercicios": 5,
+"nivel": "intermediario"
+}
+],
+"feitas": 0,
+"total": 4,
+"completa": false
+}
+]
+}
+}
