@@ -293,7 +293,7 @@ class _ClaMembrosState extends State<ClaMembros> {
         SizedBox(width: 32 * u),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${h['nome'] ?? '${h['email']}'.split('@').first}', maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(39 * u, p: FontWeight.w500)),
+            Text('${h['nome'] ?? 'Jogador'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(39 * u, p: FontWeight.w500)),
             Text(texto, style: rubik(33.5 * u, cor: const Color(0xFFB9C8D3))),
           ]),
         ),

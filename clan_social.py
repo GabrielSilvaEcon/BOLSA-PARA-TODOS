@@ -338,7 +338,7 @@ def denuncias(clan_id: str, autor: str) -> list[dict]:
         nomes = {r["email"]: r["nome"] for r in banco._selecionar("contas", {"email": ("in", alvos)}, ["email", "nome"], limite=100)}
         for d in itens:
             c = d["cargo"] = cargos.get(d["alvo_email"])                          # None = já saiu do clã
-            d["nome"] = nomes.get(d["alvo_email"]) or d["alvo_email"].split("@")[0]
+            d["nome"] = nomes.get(d["alvo_email"]) or "Jogador"
             d["pode_punir"] = bool(c) and _alcanca(a["cargo"], c)
     return itens
 

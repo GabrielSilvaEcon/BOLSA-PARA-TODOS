@@ -33,6 +33,7 @@ import jogos as J
 import jornada as JO
 import nivel as NV
 import passe as PA
+from sem_email import membro_do_codigo, rota_do_cla
 import tickercoins as TC
 import anuncio_admob as AD                                 # registra o provedor de anúncios
 import trader_battle as TB
@@ -135,6 +136,14 @@ def _conta_do_token(tok: str) -> dict | None:
         _CACHE_AUTH.clear()
     _CACHE_AUTH[tok] = (time.time(), conta)
     return conta
+
+
+def _membro_cod(clan_id: str, codigo: str) -> str:
+    """O app conhece os outros membros só pelo código da conta (sem_email.py)."""
+    e = membro_do_codigo(clan_id, codigo)
+    if not e:
+        raise HTTPException(400, "Esse jogador não está no clã.")
+    return e
 
 
 def quem(authorization: str = Header(default="")) -> Quem:
@@ -853,6 +862,7 @@ def mensagens_denunciar(mid: str, d: MsgDenuncia, q: Quem = Depends(quem)) -> di
 
 
 @app.post("/clas/{clan_id}/aviso")
+@rota_do_cla
 def clas_aviso(clan_id: str, b: AvisoCla, q: Quem = Depends(quem)) -> dict:
     """Aviso para o clã todo: só o líder. Chega na caixa de Mensagens de cada membro."""
     import mensagens as M
@@ -2893,6 +2903,7 @@ class AceitarTroca(BaseModel):
 
 
 @app.get("/clas/{clan_id}/trocas")
+@rota_do_cla
 def clas_trocas(clan_id: str, q: Quem = Depends(quem)) -> dict:
     """Propostas de troca de setups abertas no clã (aparecem no meio do bate-papo)."""
     import setups_dados as SD
@@ -2900,27 +2911,31 @@ def clas_trocas(clan_id: str, q: Quem = Depends(quem)) -> dict:
 
 
 @app.get("/clas/{clan_id}/trocas/opcoes")
+@rota_do_cla
 def clas_trocas_opcoes(clan_id: str, q: Quem = Depends(quem)) -> dict:
     import setups_dados as SD
     return _troca(SD.opcoes_troca, clan_id, q.email)
 
 
 @app.post("/clas/{clan_id}/trocas")
+@rota_do_cla
 def clas_trocas_propor(clan_id: str, b: ProporTroca, q: Quem = Depends(quem)) -> dict:
     import setups_dados as SD
     return _troca(SD.propor_troca, clan_id, q.email, b.da, b.quer)
 
 
 @app.post("/clas/{clan_id}/trocas/cancelar")
+@rota_do_cla
 def clas_trocas_cancelar(clan_id: str, q: Quem = Depends(quem)) -> dict:
     import setups_dados as SD
     return _troca(SD.cancelar_troca, clan_id, q.email)
 
 
 @app.post("/clas/{clan_id}/trocas/aceitar")
+@rota_do_cla
 def clas_trocas_aceitar(clan_id: str, b: AceitarTroca, q: Quem = Depends(quem)) -> dict:
     import setups_dados as SD
-    return _troca(SD.aceitar_troca, clan_id, q.email, b.de, b.troca)
+    return _troca(SD.aceitar_troca, clan_id, q.email, _membro_cod(clan_id, b.de), b.troca)
 
 
 # ------------------------------------------------------------------ Desafio X1 no bate-papo do clã (clan_desafios.py)
@@ -2942,26 +2957,30 @@ class AceitarDesafio(BaseModel):
 
 
 @app.get("/clas/{clan_id}/desafios")
+@rota_do_cla
 def clas_desafios(clan_id: str, q: Quem = Depends(quem)) -> dict:
     """Desafios X1 abertos no clã (aparecem no meio do bate-papo)."""
     return _desafio_cla("listar", clan_id, q.email)
 
 
 @app.post("/clas/{clan_id}/desafios")
+@rota_do_cla
 def clas_desafios_propor(clan_id: str, b: ProporDesafio, q: Quem = Depends(quem)) -> dict:
     _exigir_setups(q)
     return _desafio_cla("propor", clan_id, q.email, b.corrida)
 
 
 @app.post("/clas/{clan_id}/desafios/cancelar")
+@rota_do_cla
 def clas_desafios_cancelar(clan_id: str, q: Quem = Depends(quem)) -> dict:
     return _desafio_cla("cancelar", clan_id, q.email)
 
 
 @app.post("/clas/{clan_id}/desafios/aceitar")
+@rota_do_cla
 def clas_desafios_aceitar(clan_id: str, b: AceitarDesafio, q: Quem = Depends(quem)) -> dict:
     _exigir_setups(q)
-    return _desafio_cla("aceitar", clan_id, q.email, b.de, b.desafio, _agora())
+    return _desafio_cla("aceitar", clan_id, q.email, _membro_cod(clan_id, b.de), b.desafio, _agora())
 
 
 # ------------------------------------------------------------------ Ticker Battle: duelo contra o sistema (mesmas regras de battle.py)
@@ -5324,6 +5343,7 @@ def _cla_op(fn, *a, **k):
 
 
 @app.get("/clas")
+@rota_do_cla
 def clas_listar(busca: str = "", pagina: int = 0, por_pagina: int = 20, ordem: str = "nivel", q: Quem = Depends(quem)) -> dict:
     """Busca e ranking de clãs (paginado). Mostra só dados públicos."""
     import clan_servico as CS
@@ -5341,6 +5361,7 @@ def _cla_avatares(d: dict) -> dict:
 
 
 @app.get("/clas/meu")
+@rota_do_cla
 def clas_meu(q: Quem = Depends(quem)) -> dict:
     """Meu clã (se houver) e meus convites pendentes."""
     import clan_servico as CS
@@ -5349,6 +5370,7 @@ def clas_meu(q: Quem = Depends(quem)) -> dict:
 
 
 @app.post("/clas")
+@rota_do_cla
 def clas_criar(b: ClaCriar, q: Quem = Depends(quem)) -> dict:
     import clan_servico as CS
     if not (8 <= len(b.chave) <= 80):
@@ -5359,6 +5381,7 @@ def clas_criar(b: ClaCriar, q: Quem = Depends(quem)) -> dict:
 
 
 @app.get("/clas/{clan_id}")
+@rota_do_cla
 def clas_detalhe(clan_id: str, q: Quem = Depends(quem)) -> dict:
     import clan_servico as CS
     d = _cla_op(CS.detalhe, clan_id, q.email)
@@ -5371,6 +5394,7 @@ def clas_detalhe(clan_id: str, q: Quem = Depends(quem)) -> dict:
 
 
 @app.post("/clas/{clan_id}/entrar")
+@rota_do_cla
 def clas_entrar(clan_id: str, b: ClaEntrar, q: Quem = Depends(quem)) -> dict:
     import clan_servico as CS
     if not (8 <= len(b.chave) <= 80):
@@ -5379,6 +5403,7 @@ def clas_entrar(clan_id: str, b: ClaEntrar, q: Quem = Depends(quem)) -> dict:
 
 
 @app.post("/clas/{clan_id}/sair")
+@rota_do_cla
 def clas_sair(clan_id: str, q: Quem = Depends(quem)) -> dict:
     import clan_servico as CS
     return _cla_op(CS.sair, clan_id, q.email)
@@ -5400,6 +5425,7 @@ def _cla_jogador(email: str, doc: dict) -> dict | None:
 
 
 @app.get("/clas/{clan_id}/recrutar")
+@rota_do_cla
 def clas_recrutar(clan_id: str, texto: str = "", q: Quem = Depends(quem)) -> dict:
     """Quem dá para convidar. Sem texto: os amigos sem clã. Com texto: jogadores pelo nome ou @usuario (sem bloqueados nem perfis invisíveis)."""
     import amigos as AM
@@ -5434,6 +5460,7 @@ def clas_recrutar(clan_id: str, texto: str = "", q: Quem = Depends(quem)) -> dic
 
 
 @app.post("/clas/{clan_id}/convidar")
+@rota_do_cla
 def clas_convidar(clan_id: str, b: ClaConvidar, q: Quem = Depends(quem)) -> dict:
     import clan_servico as CS
     _cla_op(CS.situacao_convites, clan_id, q.email, [])
@@ -5444,18 +5471,21 @@ def clas_convidar(clan_id: str, b: ClaConvidar, q: Quem = Depends(quem)) -> dict
 
 
 @app.post("/clas/{clan_id}/convite/recusar")
+@rota_do_cla
 def clas_convite_recusar(clan_id: str, q: Quem = Depends(quem)) -> dict:
     import clan_servico as CS
     return CS.recusar_convite(clan_id, q.email)
 
 
 @app.post("/clas/{clan_id}/solicitar")
+@rota_do_cla
 def clas_solicitar(clan_id: str, b: ClaSolicitar, q: Quem = Depends(quem)) -> dict:
     import clan_servico as CS
     return _cla_op(CS.solicitar, clan_id, q.email, b.mensagem)
 
 
 @app.get("/clas/{clan_id}/solicitacoes")
+@rota_do_cla
 def clas_solicitacoes(clan_id: str, q: Quem = Depends(quem)) -> dict:
     import clan_servico as CS
     itens = _cla_op(CS.solicitacoes, clan_id, q.email)
@@ -5464,30 +5494,34 @@ def clas_solicitacoes(clan_id: str, q: Quem = Depends(quem)) -> dict:
     for i in itens:
         email = i.pop("email")
         x = _cla_jogador(email, (perfis.get(banco._h_conta(email)) or (None, {}))[1])
-        nome = email.split("@")[0]                                          # conta sem perfil: o mesmo nome que a lista de membros mostraria
+        nome = "Jogador"                                                    # conta sem perfil
         out.append({**i, **(x or {"h": banco._h_conta(email), "usuario": None, "nome": nome, "nivel": None, "avatar_img": _avatar_bot(nome)})})
     return {"itens": out}
 
 
 @app.post("/clas/{clan_id}/solicitacoes/{sid}")
+@rota_do_cla
 def clas_decidir(clan_id: str, sid: str, b: ClaDecidir, q: Quem = Depends(quem)) -> dict:
     import clan_servico as CS
     return _cla_op(CS.decidir_solicitacao, clan_id, q.email, sid, b.aceitar)
 
 
 @app.post("/clas/{clan_id}/cargo")
+@rota_do_cla
 def clas_cargo(clan_id: str, b: ClaCargo, q: Quem = Depends(quem)) -> dict:
     import clan_servico as CS
-    return _cla_op(CS.definir_cargo, clan_id, q.email, b.email, b.cargo)
+    return _cla_op(CS.definir_cargo, clan_id, q.email, _membro_cod(clan_id, b.email), b.cargo)
 
 
 @app.post("/clas/{clan_id}/lideranca")
+@rota_do_cla
 def clas_lideranca(clan_id: str, b: ClaEmail, q: Quem = Depends(quem)) -> dict:
     import clan_servico as CS
-    return _cla_op(CS.transferir_lideranca, clan_id, q.email, b.email)
+    return _cla_op(CS.transferir_lideranca, clan_id, q.email, _membro_cod(clan_id, b.email))
 
 
 @app.post("/clas/{clan_id}/editar")
+@rota_do_cla
 def clas_editar(clan_id: str, b: ClaEditar, q: Quem = Depends(quem)) -> dict:
     import clan_servico as CS
     campos = {k: v for k, v in b.model_dump().items() if v is not None and k != "aprovacao_manual"}
@@ -5497,16 +5531,18 @@ def clas_editar(clan_id: str, b: ClaEditar, q: Quem = Depends(quem)) -> dict:
 
 
 @app.get("/clas/{clan_id}/historico")
+@rota_do_cla
 def clas_historico(clan_id: str, antes: str | None = None, limite: int = 50, q: Quem = Depends(quem)) -> dict:
     import clan_servico as CS
     return {"itens": _cla_op(CS.historico, clan_id, q.email, limite, antes)}
 
 
 @app.post("/clas/{clan_id}/expulsar")
+@rota_do_cla
 def clas_expulsar(clan_id: str, b: ClaEmail, q: Quem = Depends(quem)) -> dict:
     """Só o líder, na hora. O expulso só volta com convite ou pedido aceito."""
     import clan_servico as CS
-    return _cla_op(CS.expulsar, clan_id, q.email, b.email)
+    return _cla_op(CS.expulsar, clan_id, q.email, _membro_cod(clan_id, b.email))
 
 
 # ------------------------------------------------------------------ Clãs · social (chat com polling, mural, privadas, moderação, sucessão)
@@ -5558,6 +5594,7 @@ def _soc(fn, *a, **k):
 
 
 @app.get("/clas/{clan_id}/chat")
+@rota_do_cla
 def clas_chat(clan_id: str, depois: str | None = None, antes: str | None = None, limite: int = 30, q: Quem = Depends(quem)) -> dict:
     """Chat coletivo. O app consulta a cada `proximo_ms` (5 s) com `depois=<cursor>` SÓ com a tela aberta e em primeiro plano; `antes` pagina para trás."""
     import clan_social as K
@@ -5565,18 +5602,21 @@ def clas_chat(clan_id: str, depois: str | None = None, antes: str | None = None,
 
 
 @app.post("/clas/{clan_id}/chat")
+@rota_do_cla
 def clas_chat_enviar(clan_id: str, b: SocMsg, q: Quem = Depends(quem)) -> dict:
     import clan_social as K
     return _soc(K.enviar_chat, clan_id, q.email, b.texto, b.chave)
 
 
 @app.get("/clas/{clan_id}/nao-lidas")
+@rota_do_cla
 def clas_nao_lidas(clan_id: str, q: Quem = Depends(quem)) -> dict:
     import clan_social as K
     return _soc(K.nao_lidas, clan_id, q.email)
 
 
 @app.post("/clas/{clan_id}/chat/lido")
+@rota_do_cla
 def clas_chat_lido(clan_id: str, ate: str, q: Quem = Depends(quem)) -> dict:
     import clan_social as K
     _soc(K._membro, clan_id, q.email)
@@ -5585,49 +5625,57 @@ def clas_chat_lido(clan_id: str, ate: str, q: Quem = Depends(quem)) -> dict:
 
 
 @app.get("/clas/{clan_id}/privadas/{com}")
+@rota_do_cla
 def clas_privada(clan_id: str, com: str, antes: str | None = None, depois: str | None = None, limite: int = 30, q: Quem = Depends(quem)) -> dict:
     """Conversa privada: só o próprio par lê (a conversa é montada com o e-mail de quem pede)."""
     import clan_social as K
-    return _soc(K.ler_privada, clan_id, q.email, com, antes, depois, limite)
+    return _soc(K.ler_privada, clan_id, q.email, _membro_cod(clan_id, com), antes, depois, limite)
 
 
 @app.post("/clas/{clan_id}/privadas")
+@rota_do_cla
 def clas_privada_enviar(clan_id: str, b: SocPriv, q: Quem = Depends(quem)) -> dict:
     import clan_social as K
-    return _soc(K.enviar_privada, clan_id, q.email, b.para, b.texto, b.chave)
+    return _soc(K.enviar_privada, clan_id, q.email, _membro_cod(clan_id, b.para), b.texto, b.chave)
 
 
 @app.get("/clas/{clan_id}/mural")
+@rota_do_cla
 def clas_mural(clan_id: str, antes: str | None = None, limite: int = 20, q: Quem = Depends(quem)) -> dict:
     import clan_social as K
     return _soc(K.mural, clan_id, q.email, antes, limite)
 
 
 @app.post("/clas/{clan_id}/mural")
+@rota_do_cla
 def clas_mural_publicar(clan_id: str, b: SocPub, q: Quem = Depends(quem)) -> dict:
     import clan_social as K
     return _soc(K.publicar, clan_id, q.email, b.texto, b.titulo, b.tipo, b.fixar, b.chave)
 
 
 @app.post("/clas/{clan_id}/mural/{pub_id}/fixar")
+@rota_do_cla
 def clas_mural_fixar(clan_id: str, pub_id: str, b: SocFixar, q: Quem = Depends(quem)) -> dict:
     import clan_social as K
     return _soc(K.fixar, clan_id, q.email, pub_id, b.fixado)
 
 
 @app.post("/clas/{clan_id}/mural/{pub_id}/remover")
+@rota_do_cla
 def clas_mural_remover(clan_id: str, pub_id: str, q: Quem = Depends(quem)) -> dict:
     import clan_social as K
     return _soc(K.remover_publicacao, clan_id, q.email, pub_id)
 
 
 @app.post("/clas/{clan_id}/denunciar")
+@rota_do_cla
 def clas_denunciar(clan_id: str, b: SocDenuncia, q: Quem = Depends(quem)) -> dict:
     import clan_social as K
     return _soc(K.denunciar, clan_id, q.email, b.mensagem_id, b.motivo)
 
 
 @app.get("/clas/{clan_id}/moderacao")
+@rota_do_cla
 def clas_moderacao(clan_id: str, q: Quem = Depends(quem)) -> dict:
     """Fila de denúncias abertas (só trecho denunciado, sem dizer quem denunciou). Líder e gestores."""
     import clan_social as K
@@ -5640,18 +5688,21 @@ def clas_moderacao(clan_id: str, q: Quem = Depends(quem)) -> dict:
 
 
 @app.post("/clas/{clan_id}/moderacao/{did}")
+@rota_do_cla
 def clas_moderacao_decidir(clan_id: str, did: str, b: SocDecisao, q: Quem = Depends(quem)) -> dict:
     import clan_social as K
     return _soc(K.resolver_denuncia, clan_id, q.email, did, b.decisao, b.horas)
 
 
 @app.post("/clas/{clan_id}/silenciar")
+@rota_do_cla
 def clas_silenciar(clan_id: str, b: SocSilenciar, q: Quem = Depends(quem)) -> dict:
     import clan_social as K
-    return _soc(K.silenciar, clan_id, q.email, b.email, b.horas, b.motivo)
+    return _soc(K.silenciar, clan_id, q.email, _membro_cod(clan_id, b.email), b.horas, b.motivo)
 
 
 @app.post("/clas/{clan_id}/chat/{mid}/remover")
+@rota_do_cla
 def clas_chat_remover(clan_id: str, mid: str, q: Quem = Depends(quem)) -> dict:
     import clan_social as K
     return _soc(K.remover_mensagem, clan_id, q.email, mid)
@@ -5787,6 +5838,7 @@ def _guerra_op(fn, *a, **k):
 
 
 @app.get("/clas/ranking/temporada")
+@rota_do_cla
 def clas_ranking_temporada(temporada: str | None = None, q: Quem = Depends(quem)) -> dict:
     import clan_servico as CS
     return CS.ranking_temporada()
@@ -5805,12 +5857,14 @@ class GuerraVivaFechar(BaseModel):
 
 
 @app.get("/clas/{clan_id}/guerra-viva")
+@rota_do_cla
 def clas_guerra_viva(clan_id: str, q: Quem = Depends(quem)) -> dict:
     import clan_guerra_viva as GV
     return _guerra_op(GV.estado, clan_id, q.email)
 
 
 @app.post("/clas/{clan_id}/guerra-viva/abrir")
+@rota_do_cla
 def clas_guerra_viva_abrir(clan_id: str, b: GuerraVivaOrdem, q: Quem = Depends(quem)) -> dict:
     import clan_guerra_viva as GV
     if not (8 <= len(b.chave) <= 80):
@@ -5819,12 +5873,14 @@ def clas_guerra_viva_abrir(clan_id: str, b: GuerraVivaOrdem, q: Quem = Depends(q
 
 
 @app.post("/clas/{clan_id}/guerra-viva/fechar")
+@rota_do_cla
 def clas_guerra_viva_fechar(clan_id: str, b: GuerraVivaFechar, q: Quem = Depends(quem)) -> dict:
     import clan_guerra_viva as GV
     return _guerra_op(GV.fechar, clan_id, q.email, b.posicao_id)
 
 
 @app.get("/clas/{clan_id}/guerra-viva/grafico/{moeda}")
+@rota_do_cla
 def clas_guerra_viva_grafico(clan_id: str, moeda: str, intervalo: str = "15m", q: Quem = Depends(quem)) -> dict:
     import clan_guerra_viva as GV
     import clan_servico as CS

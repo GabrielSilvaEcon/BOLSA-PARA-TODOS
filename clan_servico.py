@@ -474,7 +474,7 @@ def detalhe(clan_id: str, email: str, agora: datetime | None = None) -> dict:
         limite = _iso(agora - timedelta(seconds=cfg["online_segundos"]))
         rows = banco._selecionar("clan_members", {"clan_id": clan_id, "ativo": 1}, ["email", "cargo", "entrada_em", "ultimo_acesso"], ordem="entrada_em", limite=50)
         nomes = {r["email"]: r["nome"] for r in banco._selecionar("contas", {"email": ("in", [x["email"] for x in rows])}, ["email", "nome"], limite=50)} if rows else {}
-        out["membros_lista"] = [{"email": r["email"], "nome": nomes.get(r["email"], r["email"].split("@")[0]), "cargo": r["cargo"], "desde": r["entrada_em"],
+        out["membros_lista"] = [{"email": r["email"], "nome": nomes.get(r["email"]) or "Jogador", "cargo": r["cargo"], "desde": r["entrada_em"],
                                  "online": bool(r["ultimo_acesso"] and r["ultimo_acesso"] >= limite)} for r in rows]
     return out
 
@@ -495,7 +495,7 @@ def historico(clan_id: str, email: str, limite: int = 50, antes: str | None = No
     itens = banco._selecionar("clan_history", f, ["tipo", "email", "detalhe", "criado_em"], ordem="criado_em", desc=True, limite=max(1, min(int(limite), 100)))
     nomes = {r["email"]: r["nome"] for r in banco._selecionar("contas", {"email": ("in", sorted({x["email"] for x in itens}))}, ["email", "nome"], limite=100)} if itens else {}
     for x in itens:                                                          # o nome de quem já saiu do clã também aparece
-        x["nome"], x["detalhe"] = nomes.get(x["email"]) or x["email"].split("@")[0], banco._de_js(x["detalhe"]) if x.get("detalhe") else {}
+        x["nome"], x["detalhe"] = nomes.get(x["email"]) or "Jogador", banco._de_js(x["detalhe"]) if x.get("detalhe") else {}
     return itens
 
 

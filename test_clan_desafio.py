@@ -31,7 +31,7 @@ def test_desafio_aparece_para_o_cla_e_quem_aceita_joga(cla):
     assert meu["meu"] and meu["corrida"] == "rapida" and 170 < meu["resta"] <= 180 and meu["desde"].endswith("Z")
     assert a.post(url, json={"corrida": "rapida"}).status_code == 400                       # um por vez
     visto = b.get(url).json()
-    assert not visto["desafios"][0]["meu"] and visto["desafios"][0]["de"] == "u00@x" and visto["comecou"] is None
+    assert not visto["desafios"][0]["meu"] and visto["desafios"][0]["de"] == banco._h_conta("u00@x") and visto["comecou"] is None
     pedido = {"de": "u00@x", "desafio": meu["id"]}
     assert a.post(url + "/aceitar", json=pedido).status_code == 400                         # o próprio
     r = b.post(url + "/aceitar", json=pedido)

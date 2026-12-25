@@ -137,7 +137,7 @@ class _ClaModeracaoState extends State<ClaModeracao> {
         ]),
       );
 
-  String _nome(Map<String, dynamic> d) => '${d['nome'] ?? '${d['alvo_email']}'.split('@').first}';
+  String _nome(Map<String, dynamic> d) => '${d['nome'] ?? 'Jogador'}';
 
   Widget _denunciaAberta(double u, Map<String, dynamic> d) {
     final motivos = ((d['motivos'] as List?) ?? [d['motivo']]).map((m) => '${m ?? ''}'.trim()).where((m) => m.isNotEmpty && m != 'Denúncia pelo app').join(', ');
