@@ -12,6 +12,7 @@ PONTOS_NIVEL = 30
 PONTOS = {"vitoria": 10, "empate": 6, "derrota": 4}
 PRECO_PREMIUM = "19,90"                            # em reais, por temporada; a compra ainda não está ligada (falta a cobrança da Google Play)
 IDS_MAX = 300
+ITEM_PREMIUM = "com_trono"                         # quem ativa o Premium ganha na hora e fica com ele para sempre
 TS_SEM_ITEM = 500                                  # quem já tem o visual do prêmio recebe T$ no lugar
 
 # níveis especiais; nos outros a grátis alterna setups e T$, e a premium dá setups

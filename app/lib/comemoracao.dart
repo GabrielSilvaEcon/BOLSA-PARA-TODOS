@@ -14,7 +14,7 @@ import 'resultado_palco.dart';
 import 'som.dart';
 
 /// As comemorações de vitória (só visual): o que o personagem de quem venceu faz no pódio. Os dois jogadores veem.
-const comemoracoesConhecidas = ['punhos', 'dinheiro', 'grafico', 'estatua', 'danca'];
+const comemoracoesConhecidas = ['punhos', 'dinheiro', 'grafico', 'estatua', 'danca', 'trono'];
 
 /// O tipo que veio do servidor; o que este app não conhece vira a comemoração grátis.
 String comemoracaoDe(Object? v) => comemoracoesConhecidas.contains(v) ? '$v' : 'punhos';
@@ -25,6 +25,7 @@ List<(double, String)> sonsComemoracao(String tipo) => switch (tipo) {
       'grafico' => const [(1.0, 'seq_2'), (1.6, 'seq_3'), (2.2, 'seq_5')],
       'estatua' => const [(_gela, 'sino')],
       'danca' => const [(_Danca.comeca, 'danca')],
+      'trono' => const [(_Trono.bate, 'golpe_solta'), (_Trono.coroa, 'recorde')],
       _ => const [],
     };
 
@@ -63,7 +64,7 @@ class _ComemoracaoState extends State<Comemoracao> {
   int _sons = 0;
 
   /// O segundo da cena que está na tela.
-  double get _s => widget.parado ? (switch (widget.tipo) { 'estatua' => 5.2, 'danca' => _Danca.comeca + 5.3 * _Danca.tempo, _ => 60 }) : widget.tempo.value;
+  double get _s => widget.parado ? (switch (widget.tipo) { 'estatua' => 5.2, 'danca' => _Danca.comeca + 5.3 * _Danca.tempo, 'trono' => 4.3, _ => 60 }) : widget.tempo.value;
 
   void _anda() {
     final s = _s;
@@ -195,6 +196,58 @@ class _ComemoracaoState extends State<Comemoracao> {
                 ),
               ),
         ]),
+      'trono' => Stack(key: widget.chaveCorpo, clipBehavior: Clip.none, children: [
+          Positioned.fill(child: ListenableBuilder(listenable: widget.tempo, builder: (_, __) => CustomPaint(painter: _LuzTrono(_s, e, false)))),
+          Positioned(
+            left: chao.dx - 512 * _Trono.k * e,
+            top: chao.dy - 966 * _Trono.k * e,
+            width: 1024 * _Trono.k * e,
+            height: 1024 * _Trono.k * e,
+            child: cena(const Image(image: AssetImage('assets/resultado/trono.webp'), fit: BoxFit.fill, filterQuality: FilterQuality.medium), (s, trono) {
+              const a = CorpoTrono.arteTrono;
+              final t = _Trono.k * e, cai = _Trono.queda(s), pose = _Trono.pose(s);
+              final (sx, sy) = _Trono.amassa(s);
+              if (cai <= 0) return const [];
+              return [
+                Positioned.fill(
+                  child: Opacity(
+                    opacity: (cai * 3).clamp(0.0, 1.0),
+                    child: Transform(
+                      alignment: const Alignment(0, .86),
+                      transform: Matrix4.translationValues(0, -1000 * e * (1 - cai * cai), 0)..scaleByDouble(sx, sy, 1, 1),
+                      child: Stack(clipBehavior: Clip.none, children: [
+                        Positioned.fromRect(rect: Rect.fromLTRB(a.left * t, a.top * t, a.right * t, a.bottom * t), child: _reflexo(s, trono)),
+                        for (var i = 0; i < 2; i++)
+                          if (!widget.parado || pose == i)
+                            Positioned.fill(child: Offstage(offstage: pose != i, child: CorpoTrono(i, avatar: widget.avatar, coroa: _Trono.coroou(s), balanco: widget.parado ? 0 : _Trono.balanco(s)))),
+                      ]),
+                    ),
+                  ),
+                ),
+              ];
+            }),
+          ),
+          // antes de sentar: dança, o trono cai atrás e ele pula para o assento
+          if (!widget.parado)
+            Positioned.fromRect(
+              rect: caixa,
+              child: cena(_danca(), (s, corpo) => [
+                    Positioned.fill(child: Offstage(offstage: s >= _Trono.pula, child: Transform.scale(scale: .84, alignment: Alignment(0, 2 * pes.dy / z.height - 1), child: corpo))),
+                  ]),
+            ),
+          if (!widget.parado)
+            Positioned(
+              left: chao.dx - 262 * e,
+              top: chao.dy - 777 * e,
+              width: 524 * e,
+              height: 524 * 833 / 560 * e,
+              child: cena(CorpoErguido(avatar: widget.avatar), (s, corpo) {
+                final f = ((s - _Trono.pula) / (_Trono.senta - _Trono.pula)).clamp(0.0, 1.0);
+                return [Positioned.fill(child: Offstage(offstage: s < _Trono.pula || s >= _Trono.senta, child: Transform.translate(offset: Offset(0, -(250 * sin(f * pi) + 70 * f) * e), child: corpo)))];
+              }),
+            ),
+          Positioned.fill(child: ListenableBuilder(listenable: widget.tempo, builder: (_, __) => CustomPaint(painter: _LuzTrono(_s, e, true)))),
+        ]),
       _ => Stack(clipBehavior: Clip.none, children: [Positioned.fromRect(rect: caixa, child: _danca())]),
     };
     return SizedBox.fromSize(size: Comemoracao.tamanho(e), child: filho);
@@ -218,6 +271,16 @@ class _ComemoracaoState extends State<Comemoracao> {
     .60, 1.18, .22, 0, 16, //
     0, 0, 0, 1, 0,
   ]);
+
+  /// Um brilho que atravessa o trono de tempos em tempos.
+  Widget _reflexo(double s, Widget trono) {
+    final f = ((s - _Trono.bate) % 2.8) / 1.1;
+    return ShaderMask(
+      blendMode: BlendMode.srcATop,
+      shaderCallback: (r) => LinearGradient(begin: Alignment(-3 + 5 * f, -1), end: Alignment(-2 + 5 * f, -.4), colors: const [Color(0x00FFFFFF), Color(0x73FFF6CC), Color(0x00FFFFFF)]).createShader(r),
+      child: trono,
+    );
+  }
 
   /// O corpo em ouro, com um reflexo que passa de tempos em tempos.
   Widget _dourado(double s, Widget corpo) {
@@ -482,6 +545,126 @@ class _Escada extends CustomPainter {
 
   @override
   bool shouldRepaint(_Escada o) => o.s != s || o.e != e;
+}
+
+/// O Trono de Ouro (só do Pass Premium): o trono cai no pódio, ele pula e senta, a coroa desce e ele cruza as pernas.
+abstract final class _Trono {
+  static const k = 1.2, bate = 1.3, pula = 1.75, senta = 2.3, coroa = 3.6, cruza = 5.0;
+
+  /// 0 = ainda no alto, 1 = no chão.
+  static double queda(double s) => ((s - .85) / (bate - .85)).clamp(0.0, 1.0);
+
+  /// -1 = ninguém sentado, 0 = postura de rei, 1 = pernas cruzadas.
+  static int pose(double s) => s < senta ? -1 : (s < cruza || (s - cruza) % 8 >= 5 ? 0 : 1);
+
+  /// 0 = a coroa não apareceu, 1 = na cabeça (com um pulinho ao encostar).
+  static double coroou(double s) {
+    if (s < 2.8) return 0;
+    if (s < coroa) return .02 + .98 * Curves.easeInOut.transform((s - 2.8) / (coroa - 2.8));
+    final f = ((s - coroa) / .3).clamp(0.0, 1.0);
+    return 1 - .05 * sin(f * pi);
+  }
+
+  static double balanco(double s) => s < coroa + .3 ? 0 : .035 * sin((s - coroa) * 1.7);
+
+  /// O trono amassa quando bate no chão e quando ele senta.
+  static (double, double) amassa(double s) {
+    double m(double t, double q) => s < t ? 0 : q * exp(-(s - t) * 9) * cos((s - t) * 22);
+    final a = m(bate, .10) + m(senta, .05) + m(coroa, .015);
+    return (1 + a * .5, 1 - a);
+  }
+}
+
+/// A luz do trono: raios roxos e dourados e a onda da queda atrás; os brilhos e o clarão da coroa na frente.
+class _LuzTrono extends CustomPainter {
+  const _LuzTrono(this.s, this.e, this.frente);
+  final double s, e;
+  final bool frente;
+
+  static const _ouro = Color(0xFFFFC23E), _roxo = Color(0xFF9B4DFF);
+
+  @override
+  void paint(Canvas c, Size z) {
+    final x = z.width / 2, base = 1150 * e, meio = Offset(x, base - 640 * e), cabeca = Offset(x, base - (966 - 328) * _Trono.k * e), topo = cabeca - Offset(0, 95 * e);
+    if (!frente) {
+      final acende = ((s - _Trono.bate) / .6).clamp(0.0, 1.0);
+      if (acende > 0) {
+        final forte = s > _Trono.coroa ? 1 + .8 * exp(-(s - _Trono.coroa) * 2) : 1.0;
+        c.drawCircle(meio, 640 * e, Paint()
+          ..blendMode = BlendMode.plus
+          ..shader = RadialGradient(colors: [_roxo.withValues(alpha: min(1, .42 * acende * forte)), _roxo.withValues(alpha: .16 * acende), _roxo.withValues(alpha: 0)], stops: const [0, .5, 1]).createShader(Rect.fromCircle(center: meio, radius: 640 * e)));
+        for (var i = 0; i < 14; i++) {
+          final a = i * pi / 7 + s * .16, r = 660 * e, w = i.isEven ? .11 : .07, cor = i.isEven ? _ouro : _roxo;
+          c.drawPath(
+              Path()
+                ..moveTo(meio.dx, meio.dy)
+                ..lineTo(meio.dx + cos(a - w) * r, meio.dy + sin(a - w) * r)
+                ..lineTo(meio.dx + cos(a + w) * r, meio.dy + sin(a + w) * r)
+                ..close(),
+              Paint()
+                ..blendMode = BlendMode.plus
+                ..shader = RadialGradient(colors: [cor.withValues(alpha: min(1, .34 * acende * forte)), cor.withValues(alpha: 0)], stops: const [.2, 1]).createShader(Rect.fromCircle(center: meio, radius: r)));
+        }
+      }
+      // a sombra que cresce no chão avisa que vem algo do alto
+      final q = _Trono.queda(s);
+      if (q < 1 && s > .5) {
+        final f = ((s - .5) / (_Trono.bate - .5)).clamp(0.0, 1.0);
+        c.drawOval(Rect.fromCenter(center: Offset(x, base - 8 * e), width: 640 * f * e, height: 90 * f * e), Paint()..color = Colors.black.withValues(alpha: .35 * f));
+      }
+      return;
+    }
+    // a batida no chão: onda e poeira dourada
+    final b = (s - _Trono.bate) / .7;
+    if (b > 0 && b < 1) {
+      final o = Curves.easeOutCubic.transform(b);
+      c.drawOval(Rect.fromCenter(center: Offset(x, base), width: (420 + 760 * o) * e, height: (70 + 130 * o) * e), Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 26 * (1 - b) * e
+        ..color = const Color(0xFFFFF0B8).withValues(alpha: 1 - b));
+      for (var i = 0; i < 18; i++) {
+        final g = Random(i * 17 + 3), lado = i.isEven ? -1 : 1, p = Offset(x + lado * (240 + 330 * g.nextDouble() * o) * e, base - (20 + 190 * g.nextDouble() * sin(b * pi)) * e);
+        c.drawCircle(p, (16 + 30 * g.nextDouble()) * (.5 + .5 * o) * e, Paint()..color = const Color(0xFFFFE3A0).withValues(alpha: .5 * (1 - b)));
+      }
+    }
+    // o facho que traz a coroa
+    final luz = s < 2.6 ? 0.0 : (s < _Trono.coroa ? ((s - 2.6) / .4).clamp(0.0, 1.0) : (1 - (s - _Trono.coroa) / .5).clamp(0.0, 1.0));
+    if (luz > 0) {
+      final r = Rect.fromLTRB(x - 170 * e, topo.dy - 560 * e, x + 170 * e, topo.dy + 90 * e);
+      c.drawPath(
+          Path()
+            ..moveTo(x - 60 * e, r.top)
+            ..lineTo(x + 60 * e, r.top)
+            ..lineTo(r.right, r.bottom)
+            ..lineTo(r.left, r.bottom)
+            ..close(),
+          Paint()
+            ..blendMode = BlendMode.plus
+            ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [const Color(0x00FFE9A0), const Color(0xFFFFE9A0).withValues(alpha: .42 * luz), const Color(0x00FFE9A0)], stops: const [0, .7, 1]).createShader(r));
+    }
+    // o clarão e as estrelas quando ela encosta
+    final k = (s - _Trono.coroa) / 1.0;
+    if (k > 0 && k < 1) {
+      final o = Curves.easeOutCubic.transform(k);
+      c.drawCircle(topo, 330 * e, Paint()
+        ..blendMode = BlendMode.plus
+        ..shader = RadialGradient(colors: [const Color(0xFFFFF6CF).withValues(alpha: .8 * (1 - k)), const Color(0x00FFC23E)]).createShader(Rect.fromCircle(center: topo, radius: 330 * e)));
+      for (var i = 0; i < 16; i++) {
+        final g = Random(i * 29 + 5), a = i * pi / 8 + g.nextDouble() * .3, d = (170 + 260 * g.nextDouble()) * o * e;
+        pintaEstrela(c, topo + Offset(cos(a) * d, sin(a) * d), (22 + 26 * g.nextDouble()) * (1 - k) * e, Color.lerp(i % 3 == 0 ? _roxo : _ouro, Colors.white, .55)!.withValues(alpha: 1 - k));
+      }
+    }
+    // o ouro faísca
+    if (s > _Trono.senta) {
+      for (final (i, (dx, dy, t)) in const [(-270.0, 860.0, 36.0), (262.0, 905.0, 44.0), (-300.0, 420.0, 40.0), (305.0, 400.0, 36.0), (-95.0, 1085.0, 34.0), (92.0, 1090.0, 40.0), (0.0, 205.0, 34.0), (-285.0, 110.0, 30.0)].indexed) {
+        final b = max(0.0, sin(s * 2.3 + i * 2.1));
+        pintaEstrela(c, Offset(x + dx * e, base - dy * e), t * e * (.4 + .6 * b), const Color(0xFFFFFBE2).withValues(alpha: b));
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LuzTrono o) => o.s != s || o.e != e;
 }
 
 /// A comemoração se mexendo sozinha, cabendo na caixa (o pedestal da Loja). [viva] = false: um quadro parado, para as miniaturas.

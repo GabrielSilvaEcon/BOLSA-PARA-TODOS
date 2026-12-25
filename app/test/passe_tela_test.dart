@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/personagem/personagem.dart';
 import 'package:tickerhunters/previa_item.dart';
+import 'package:tickerhunters/comemoracao.dart';
 import 'package:tickerhunters/passe_tela.dart';
 
 Map<String, dynamic> _passe({bool premium = false, bool pego = false, int nivel = 2, bool todosPegos = false}) => {
@@ -63,7 +64,7 @@ void main() {
     await t.tap(find.byKey(const Key('passe_confirmar')));
     await passa(t);
     expect(find.text('PREMIUM ATIVADO!'), findsWidgets);
-    expect(find.text('2 prêmios premium já estão esperando você.'), findsOneWidget);
+    expect(find.textContaining('2 prêmios premium já estão esperando você.'), findsOneWidget);
     await t.tap(find.byKey(const Key('passe_festa_ok')));
     await passa(t);
     expect(find.text('PASSE PREMIUM ATIVO'), findsWidgets);
@@ -82,6 +83,12 @@ void main() {
     await passa(t);
     expect(find.byKey(const Key('passe_em_breve')), findsOneWidget);
     expect(find.byKey(const Key('passe_confirmar')), findsNothing);
+    await t.tap(find.byKey(const Key('passe_ver_trono'))); // o Trono de Ouro, que só vem com o Premium, abre em tela cheia
+    await passa(t);
+    expect(t.widget<PreviaComemoracao>(find.byType(PreviaComemoracao)).tipo, 'trono');
+    await t.tap(find.byKey(const Key('previa_fechar')));
+    await passa(t);
+    expect(find.byType(PreviaComemoracao), findsNothing);
     await t.tap(find.byKey(const Key('passe_agora_nao')));
     await passa(t);
     expect(find.byKey(const Key('passe_em_breve')), findsNothing);
