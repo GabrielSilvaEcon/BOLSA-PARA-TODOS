@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import 'corpo_inteiro.dart' show CorpoDanca, posesDanca;
 import 'previa_item.dart';
 import 'personagem/cenario.dart' show MiniCenario;
 import 'personagem/personagem.dart';
@@ -41,7 +43,7 @@ Map? animacaoDoItem(Map it) => [it, ...itensDoCombo(it)].where((i) => i['kind'] 
 List<Map> itensDoCombo(Map it) => ((it['itens'] as List?) ?? const []).whereType<Map>().toList();
 
 /// Um item da Loja em cima do pedestal: a maquete própria, quando existe; senão o avatar do jogador com a peça ou um quadro com a arte.
-/// Um combo mostra tudo junto: o avatar vestido, o cenário atrás e as maquetes ao lado. Medidas em pontos (919 x 850), com o chão em 730.
+/// Um combo mostra o avatar vestido na frente do cenário, com o resto aos pés dele. Medidas em pontos (919 x 850), com o chão em 730.
 class ItemPalco extends StatelessWidget {
   const ItemPalco({super.key, required this.item, this.personagem, this.animado = false});
   final Map item;
@@ -64,7 +66,8 @@ class ItemPalco extends StatelessWidget {
       });
 
   Widget _em(double u, double x, double y, double w, double h, Widget f) => Positioned(left: x * u, top: y * u, width: w * u, height: h * u, child: f);
-  Widget _maquete(String n) => FittedBox(alignment: Alignment.bottomCenter, child: Image.asset('assets/comprar/$n.webp', filterQuality: FilterQuality.medium));
+  Widget _maquete(String n) => _solta('assets/comprar/$n.webp');
+  Widget _solta(String arte) => FittedBox(alignment: Alignment.bottomCenter, child: Image.asset(arte, filterQuality: FilterQuality.medium));
 
   Widget _um(double u) {
     final p = _previa(item), cfg = personagemDe(personagem);
@@ -95,13 +98,19 @@ class ItemPalco extends StatelessWidget {
       if (p['tipo'] == 'avatar' && p['campo'] != 'cenario') cfg['${p['campo']}'] = '${p['peca']}';
     }
     final atras = cenario ?? fundo ?? velas, arte = atras == null ? null : _quadroDe(atras, cfg, rosto: const SizedBox.shrink());
-    final maquete = _miniaturas[fundo?['img']];
+    // na prateleira, só o essencial: o cenário e o avatar já vestido
+    if (!animado) return [if (arte != null) _em(u, 40, 110, 839, 560, _quadro(u, arte)), _em(u, 149, 215, 620, 620, PersonagemFigura(cfg: cfg, tamanho: 620 * u))];
+    // no pedestal: o avatar de corpo inteiro no meio, sem nada na frente do rosto, e o resto do combo aos pés dele, um de cada lado
+    const k = .74, pose = 3;
+    final p = posesDanca[pose], maquete = _miniaturas[fundo?['img']], lados = <Widget>[
+      if (maquete != null && !identical(atras, fundo)) _maquete(maquete),
+      if (golpe != null) _solta('assets/golpe/${golpe['golpe']}1.webp'),
+      if (velas != null && !identical(atras, velas)) Align(alignment: Alignment.bottomCenter, child: AspectRatio(aspectRatio: 1.5, child: _quadro(u, _quadroDe(velas, cfg)!))),
+    ];
     return [
-      if (arte != null) _em(u, 60, 60, 799, 500, _quadro(u, arte)),
-      if (golpe != null) _em(u, 430, 110, 560, 640, GolpeCapa('${golpe['golpe']}', cfg: cfg)),
-      _em(u, golpe == null ? 139 : 60, golpe == null ? 205 : 325, golpe == null ? 640 : 520, golpe == null ? 640 : 520, PersonagemFigura(cfg: cfg, tamanho: (golpe == null ? 640 : 520) * u)),
-      if (maquete != null && (cenario != null || velas != null)) _em(u, -10, 440, 350, 350, _maquete(maquete)),
-      if (velas != null && !identical(atras, velas)) _em(u, 590, 560, 330, 215, _quadro(u, _quadroDe(velas, cfg)!)),
+      if (arte != null) _em(u, 40, -70, 839, 560, _quadro(u, arte)),
+      for (final (i, x) in lados.take(2).indexed) _em(u, i == 0 && lados.length > 1 ? 5 : 604, 440, 310, 310, x),
+      Positioned(left: (459 - p.pes.dx * k) * u, top: (752 - p.pes.dy * k) * u, width: p.larg * k * u, height: p.alt * k * u, child: CorpoDanca(pose, avatar: 'pg:${jsonEncode(cfg)}')),
     ];
   }
 
