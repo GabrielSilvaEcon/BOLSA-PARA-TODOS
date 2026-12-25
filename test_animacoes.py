@@ -1,4 +1,4 @@
-"""Golpes: itens só visuais (o que o adversário vê quando a pessoa ativa um setup), de onde vem cada um e o que chega à partida."""
+"""Setups especiais e comemorações: itens só visuais, de onde vem cada um e o que chega à partida."""
 import baus as B
 import loja_catalogo as LC
 import tickercoins as TC
@@ -27,22 +27,22 @@ def test_so_touro_e_urso_se_vendem_sozinhos(cli):
 def test_usar_trocar_e_voltar_para_a_energia(cli):
     import api.main as API
     cid = _cid()
-    assert _golpes(cli)["golpe_energia"]["em_uso"] and API._golpe_de(EU, {}) == "energia"
+    assert _golpes(cli)["golpe_energia"]["em_uso"] and API._animacoes_de(EU, {})["golpe"] == "energia"
     assert cli.post("/colecao/usar", json={"id": "golpe_touro"}).status_code == 400            # ainda não é da pessoa
     TC.conceder_item(cid, "golpe_touro", "g1")
     assert cli.post("/colecao/usar", json={"id": "golpe_touro"}).status_code == 200
-    assert API._golpe_de(EU, {}) == "touro" and API._lado_confronto(EU, {})["golpe"] == "touro"
+    assert API._animacoes_de(EU, {})["golpe"] == "touro" and API._lado_confronto(EU, {})["golpe"] == "touro"
     g = _golpes(cli)
     assert g["golpe_touro"]["em_uso"] and not g["golpe_energia"]["em_uso"] and g["golpe_energia"]["tem"]
     assert cli.post("/colecao/usar", json={"id": "golpe_energia"}).status_code == 200
-    assert API._golpe_de(EU, {}) == "energia" and _golpes(cli)["golpe_energia"]["em_uso"]
+    assert API._animacoes_de(EU, {})["golpe"] == "energia" and _golpes(cli)["golpe_energia"]["em_uso"]
 
 
 def test_jogador_da_casa_usa_sempre_o_mesmo_golpe():
     import api.main as API
-    todos = {n: API._golpe_de(n, {n: {"nome": n}}) for n in (f"Bot {k}" for k in range(300))}
+    todos = {n: API._animacoes_de(n, {n: {"nome": n}})["golpe"] for n in (f"Bot {k}" for k in range(300))}
     assert set(todos.values()) == {"energia"} | {i["efeito"]["golpe"] for i in LC.ITENS if i["efeito"]["kind"] == "golpe"}
-    assert all(API._golpe_de(n, {n: {"nome": n}}) == g for n, g in todos.items())
+    assert all(API._animacoes_de(n, {n: {"nome": n}})["golpe"] == g for n, g in todos.items())
 
 
 def test_sino_sai_do_cofre_lendario_uma_vez(cli, monkeypatch):
@@ -56,3 +56,34 @@ def test_sino_sai_do_cofre_lendario_uma_vez(cli, monkeypatch):
     assert r["golpe"]["item_id"] == "golpe_sino" and r["golpe"]["previa"]["golpe"] == "sino" and "ts" not in r and "avatar" not in r
     r = API._ct_bau(q, "l2", {"novo": True, "raridade": "lendario"})                            # já tem: vira peça de avatar lendária
     assert "golpe" not in r and r["avatar"]["raridade"] == "lendario"
+
+
+def _comemoracoes(cli):
+    return {i["id"]: i for a in cli.get("/colecao").json()["abas"] if a["id"] == "fundo_batalha" for g in a["grupos"] if g["nome"] == "Comemorações" for i in g["itens"]}
+
+
+def test_comemoracoes_compra_usa_e_volta_para_a_gratis(cli):
+    import api.main as API
+    cid = _cid()
+    TC.creditar(cid, 5000, "teste", "teste", "com:ini")
+    antes = TC.saldo(cid)
+    assert {i["id"]: i["preco"] for i in cli.get("/loja").json()["itens"] if i["kind"] == "comemoracao"} == {"com_grafico": 350, "com_dinheiro": 450, "com_estatua": 600}
+    assert _comemoracoes(cli)["com_punhos"]["em_uso"] and API._lado_confronto(EU, {})["comemoracao"] == "punhos"
+    assert cli.post("/colecao/usar", json={"id": "com_estatua"}).status_code == 400            # ainda não é da pessoa
+    assert cli.post("/loja/comprar", json={"pid": "com_estatua", "req": "com-1"}).status_code == 200
+    assert TC.saldo(cid) == antes - 600
+    TC.conceder_item(cid, "golpe_urso", "g2")
+    for pid in ("com_estatua", "golpe_urso"):                                                   # cada tipo tem o seu lugar
+        assert cli.post("/colecao/usar", json={"id": pid}).status_code == 200
+    lado = API._lado_confronto(EU, {})
+    assert (lado["comemoracao"], lado["golpe"]) == ("estatua", "urso")
+    assert cli.post("/colecao/usar", json={"id": "com_punhos"}).status_code == 200
+    lado = API._lado_confronto(EU, {})
+    assert (lado["comemoracao"], lado["golpe"]) == ("punhos", "urso") and _comemoracoes(cli)["com_punhos"]["em_uso"]
+
+
+def test_jogador_da_casa_comemora_sempre_igual():
+    import api.main as API
+    todos = {n: API._animacoes_de(n, {n: {"nome": n}})["comemoracao"] for n in (f"Bot {k}" for k in range(300))}
+    assert set(todos.values()) == {"punhos"} | {i["efeito"]["comemoracao"] for i in LC.ITENS if i["efeito"]["kind"] == "comemoracao"}
+    assert all(API._animacoes_de(n, {n: {"nome": n}})["comemoracao"] == c for n, c in todos.items())

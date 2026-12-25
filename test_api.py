@@ -262,7 +262,7 @@ def test_loja_mostra_saldo_itens_e_extrato(cli):
 
 def test_loja_so_tem_tema_moldura_e_avatar(cli):
     d = cli.get("/loja").json()
-    assert d["itens"] and {it["kind"] for it in d["itens"]} <= {"avatar", "velas", "fundo_batalha", "golpe"}
+    assert d["itens"] and {it["kind"] for it in d["itens"]} <= {"avatar", "velas", "fundo_batalha", "golpe", "comemoracao"}
     import tickercoins as TC
     outro = next(p for p in TC.produtos() if p["efeito"]["kind"] not in ("tema", "moldura"))
     assert cli.post("/loja/comprar", json={"pid": outro["id"], "req": "z"}).status_code == 400

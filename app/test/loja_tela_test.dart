@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:tickerhunters/comemoracao.dart';
 import 'package:tickerhunters/comprar_tela.dart';
 import 'package:tickerhunters/item_palco.dart';
 import 'package:tickerhunters/loja.dart';
@@ -192,20 +193,36 @@ void main() {
     final d = _loja();
     (d['itens'] as List).add(_item('golpe_touro', 'Investida do Touro', 'golpe', 450, const {'tipo': 'golpe', 'golpe': 'touro'}, r: _epico));
     await abre(t, ApiFalsa({'GET /loja': (_) => d}));
-    expect(find.byKey(const Key('loja_ver_golpe')), findsNothing); // o combo aberto não tem golpe
+    expect(find.byKey(const Key('loja_ver_animacao')), findsNothing); // o combo aberto não tem golpe
     await toca(t, 'loja_aba_golpe');
     expect(tipoNoPalco(t), 'golpe_touro');
     expect(find.text('Animação ao ativar um setup'), findsOneWidget);
-    await toca(t, 'loja_ver_golpe');
+    await toca(t, 'loja_ver_animacao');
     expect(t.widget<GolpeEspecial>(find.byType(GolpeEspecial)).golpe, 'touro');
     expect(find.text('É isto que o adversário vê'), findsOneWidget);
     for (var i = 0; i < 9; i++) {
       await t.pump(const Duration(seconds: 1));
     }
     expect(find.byType(GolpeEspecial), findsNothing); // fecha sozinho
-    await toca(t, 'loja_ver_golpe');
+    await toca(t, 'loja_ver_animacao');
     await toca(t, 'previa_fechar');
     expect(find.byType(GolpeEspecial), findsNothing);
+    await fim(t);
+  });
+
+  testWidgets('comemoração: se mexe no pedestal, fica parada na estante e abre em tela cheia', (t) async {
+    final d = _loja();
+    (d['itens'] as List).add(_item('com_estatua', 'Estátua de Ouro', 'comemoracao', 600, const {'tipo': 'comemoracao', 'comemoracao': 'estatua'}, r: _epico));
+    await abre(t, ApiFalsa({'GET /loja': (_) => d}));
+    await toca(t, 'loja_aba_comemoracao');
+    expect(tipoNoPalco(t), 'com_estatua');
+    expect(find.text('Comemoração ao vencer'), findsOneWidget);
+    expect([for (final c in t.widgetList<ComemoracaoCapa>(find.byType(ComemoracaoCapa))) c.viva]..sort((a, b) => a ? -1 : 1), [true, false]);
+    await toca(t, 'loja_ver_animacao');
+    expect(t.widget<PreviaComemoracao>(find.byType(PreviaComemoracao)).tipo, 'estatua');
+    expect(t.takeException(), isNull);
+    await toca(t, 'previa_fechar');
+    expect(find.byType(PreviaComemoracao), findsNothing);
     await fim(t);
   });
 

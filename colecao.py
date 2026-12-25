@@ -1,4 +1,4 @@
-"""Minha Coleção: tudo o que é visual e pode ser da pessoa (avatar, cenários do perfil, cor dos candles, fundo da batalha e golpes), em abas e grupos,
+"""Minha Coleção: tudo o que é visual e pode ser da pessoa (avatar, cenários do perfil, cor dos candles, fundo da batalha, setups especiais e comemorações), em abas e grupos,
 com o que ela já tem, o que está usando e o que falta. Módulo puro: sem banco, não cobra e não entrega nada.
 As cartas de setup ficam fora: mudam a batalha e moram em Minha Mesa."""
 from __future__ import annotations
@@ -10,10 +10,11 @@ import loja_vitrine as VT
 import personagem as PG
 
 ABAS = (("avatar", "Avatar"), ("cenario", "Cenários"), ("velas", "Gráfico"), ("fundo_batalha", "Batalha"), ("golpe", "Setups"))
-GRUPOS_KIND = {"velas": "Cores dos candles", "fundo_batalha": "Fundos da batalha", "golpe": "Setups especiais"}
+GRUPOS_KIND = {"velas": "Cores dos candles", "fundo_batalha": "Fundos da batalha", "golpe": "Setups especiais", "comemoracao": "Comemorações"}
+ABA_KIND = {"comemoracao": "fundo_batalha"}        # as comemorações moram na aba Batalha; os outros tipos têm aba própria
 DIAS_NOVO = 3                                     # por quantos dias o item que chegou mostra "NOVO"
-KINDS = ("avatar", "velas", "fundo_batalha", "golpe")
-GOLPE_PADRAO = "golpe_energia"                    # o golpe grátis: vale enquanto nenhum outro está em uso
+KINDS = ("avatar", "velas", "fundo_batalha", "golpe", "comemoracao")
+GRATIS = {"golpe_energia": "golpe", "com_punhos": "comemoracao"}    # o item grátis de cada tipo: vale enquanto nenhum outro está em uso
 
 
 def partes(item_id: str) -> tuple[str, str] | None:
@@ -28,7 +29,7 @@ def partes(item_id: str) -> tuple[str, str] | None:
 def da_para_tirar(item_id: str, kind: str) -> bool:
     """O que tem um "sem nada" para voltar. Cabelo, cor e cenário só se trocam por outro."""
     if kind != "avatar":
-        return item_id != GOLPE_PADRAO
+        return item_id not in GRATIS
     p = partes(item_id)
     return bool(p) and "nenhum" in PG._ids(p[0])
 
@@ -56,14 +57,16 @@ def montar(produtos: list[dict], vigentes: list[dict], equipado: dict, cfg: dict
         if not peca["preco_tc"]:
             por("cenario", peca["colecao"], f"av_cenario_{peca['id']}", peca["nome"], {"tipo": "avatar", "campo": "cenario", "peca": peca["id"]}, "avatar",
                 cfg["cenario"] == peca["id"])
-    por("golpe", GRUPOS_KIND["golpe"], GOLPE_PADRAO, "Energia", {"tipo": "golpe", "golpe": "energia", "cor": "#FFC23E"}, "golpe", not (equipado or {}).get("golpe"))
+    por("golpe", GRUPOS_KIND["golpe"], "golpe_energia", "Energia", {"tipo": "golpe", "golpe": "energia", "cor": "#FFC23E"}, "golpe", not (equipado or {}).get("golpe"))
+    por("fundo_batalha", GRUPOS_KIND["comemoracao"], "com_punhos", "Punhos no Alto", {"tipo": "comemoracao", "comemoracao": "punhos", "cor": "#FFC23E"}, "comemoracao",
+        not (equipado or {}).get("comemoracao"))
     for p in produtos:
         ef = p.get("efeito") or {}
         kind = ef.get("kind")
         if kind not in KINDS:
             continue
         if kind != "avatar":
-            por(kind, GRUPOS_KIND[kind], p["id"], p["nome"], VT.previa(p), kind, (equipado or {}).get(kind) == p["id"], p)
+            por(ABA_KIND.get(kind, kind), GRUPOS_KIND[kind], p["id"], p["nome"], VT.previa(p), kind, (equipado or {}).get(kind) == p["id"], p)
             continue
         campo = ef["campo"]
         if campo == "cenario":

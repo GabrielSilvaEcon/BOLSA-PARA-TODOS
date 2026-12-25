@@ -19,6 +19,10 @@ Os números moram no código (entre parênteses); aqui fica o porquê. Os testes
 - Só visual: é a animação que o adversário vê enquanto quem ativou o setup decide. Não muda bônus, tempo nem resultado.
 - Energia: grátis para todos. Touro e Urso: 450 TC cada. Foguete: só no combo Rumo à Lua (950 TC). Sino: só no Cofre Lendário; quem já tem ganha uma peça lendária.
 
+## Comemorações (`loja_catalogo.py`, tipo `comemoracao`)
+- Só visual: o que o personagem de quem venceu faz no pódio do resultado. Os dois jogadores veem. Não muda placar nem prêmio.
+- Punhos no Alto: grátis para todos. Rumo ao Topo: 350 TC. Chuva de Dinheiro: 450 TC. Estátua de Ouro: 600 TC.
+
 ## Caminho da liga (`caminho_liga.py`)
 - Vale o recorde de troféus da temporada. Na virada todos voltam para a Sardinha e os prêmios voltam junto; o que não foi resgatado se perde.
 - Entrar numa liga nova dá o **cenário da arena** dela para o perfil: não se vende, não sai de cofre nem do Passe (`personagem.SO_LIGA`). É uma vez na vida; nas outras temporadas o mesmo ponto dá T$.
