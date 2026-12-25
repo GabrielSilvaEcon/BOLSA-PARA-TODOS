@@ -1,7 +1,9 @@
 import 'dart:math';
 import 'dart:ui' show ClipOp;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import 'idioma/pecas.dart';
 
 import 'personagem/aro_vip.dart';
 import 'animacoes.dart' show Salta;

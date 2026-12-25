@@ -1,7 +1,9 @@
 import 'dart:math';
 import 'dart:ui' show ImageFilter;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text, TextPainter;
+
+import 'idioma/pecas.dart';
 
 import 'animacoes.dart' show Pressionavel;
 import 'efeitos_home.dart' show Efeitos;

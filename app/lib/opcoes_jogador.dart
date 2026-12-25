@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text;
+
+import 'idioma/pecas.dart';
 
 import 'janela_ouro.dart';
 import 'pecas_ouro.dart' show FecharOuro;

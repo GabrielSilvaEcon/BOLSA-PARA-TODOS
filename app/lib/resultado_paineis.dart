@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text;
+
+import 'idioma/pecas.dart';
 
 import 'pecas_ouro.dart' show barlow;
 import 'som.dart';

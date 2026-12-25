@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text;
+
+import '../idioma/pecas.dart';
 import 'package:flutter/services.dart';
 
 import '../perfil_pecas.dart' show TextoOuro, rubik;

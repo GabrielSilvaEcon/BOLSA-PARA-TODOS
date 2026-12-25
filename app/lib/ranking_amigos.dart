@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text;
+
+import 'idioma/pecas.dart';
 
 import 'cla/cla_casa.dart' show FotoMembro, LinhaCla;
 import 'escudo.dart' show Escudo;

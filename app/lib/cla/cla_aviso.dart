@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text;
+
+import '../idioma/pecas.dart';
 import 'package:flutter/services.dart';
 
 import '../confirmacao.dart';
@@ -170,7 +172,7 @@ class _ClaAvisoState extends State<ClaAviso> {
                       inputFormatters: [LengthLimitingTextInputFormatter(_limite)],
                       style: rubik(42 * u).copyWith(height: 50.7 / 42),
                       cursorColor: claOuroLetra,
-                      decoration: InputDecoration(isCollapsed: true, filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, hintText: 'Escreva o aviso', hintStyle: rubik(42 * u, cor: _apagado).copyWith(height: 50.7 / 42)),
+                      decoration: InputDecoration(isCollapsed: true, filled: false, border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, hintText: tr('Escreva o aviso'), hintStyle: rubik(42 * u, cor: _apagado).copyWith(height: 50.7 / 42)),
                     ),
                   ),
                   SizedBox(height: 28 * u),
@@ -228,7 +230,7 @@ class _ClaAvisoState extends State<ClaAviso> {
             child: Row(children: [
               _megafone(59 * u, const Color(0xFF7F92A2)),
               SizedBox(width: 24 * u),
-              Expanded(child: Text(_emLinha('${a['texto']}'), maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(37.6 * u))),
+              Expanded(child: TextoLivre(_emLinha('${a['texto']}'), maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(37.6 * u))),
               SizedBox(width: 20 * u),
               Text(quandoBr(a['em']), style: rubik(34 * u, cor: _apagado)),
             ]),

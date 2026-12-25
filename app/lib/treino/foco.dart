@@ -1,6 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import '../idioma/pecas.dart';
 
 import '../pecas_ouro.dart' show barlow;
 import '../resultado_paineis.dart' show BotaoResultado, CorResultado;

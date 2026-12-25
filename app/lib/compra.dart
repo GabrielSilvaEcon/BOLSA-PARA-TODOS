@@ -1,6 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text;
+
+import 'idioma/pecas.dart';
 
 import 'api.dart';
 import 'ativo_mercado.dart';
@@ -270,7 +272,7 @@ class _CompraTelaState extends State<CompraTela> {
                   textInputAction: TextInputAction.search,
                   cursorColor: ouroLetra,
                   style: barlow(58 * u, forte: true),
-                  decoration: InputDecoration(isDense: true, contentPadding: EdgeInsets.zero, border: InputBorder.none, hintText: 'Nome ou código', hintStyle: barlow(54 * u, cor: const Color(0xFF6C7F99))),
+                  decoration: InputDecoration(isDense: true, contentPadding: EdgeInsets.zero, border: InputBorder.none, hintText: tr('Nome ou código'), hintStyle: barlow(54 * u, cor: const Color(0xFF6C7F99))),
                 ),
               ),
             ]),

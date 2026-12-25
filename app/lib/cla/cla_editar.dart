@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import '../idioma/pecas.dart';
 
 import '../perfil_pecas.dart' show rubik;
 import 'cla_api.dart';

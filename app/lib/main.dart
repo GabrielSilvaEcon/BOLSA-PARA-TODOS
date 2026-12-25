@@ -1,4 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import 'idioma/idioma.dart';
+import 'idioma/pecas.dart' hide tr;
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -20,6 +23,7 @@ Future<void> main() async {
     await Supabase.initialize(url: supabaseUrl, anonKey: supabaseKey);
   }
   Som.iniciar();
+  await iniciarIdioma();
   runApp(TickerHuntersApp(configurado: configurado));
 }
 
@@ -31,7 +35,12 @@ class TickerHuntersApp extends StatelessWidget {
   Widget build(BuildContext context) {
     const azul = Color(0xFF3B7BFF);
     const fundo = Color(0xFF0A1638);
-    return MaterialApp(
+    return ValueListenableBuilder(
+      valueListenable: idiomaAtual,
+      builder: (_, idioma, __) => DefaultAssetBundle(
+      bundle: pacoteArtes, // os letreiros desenhados no idioma em uso
+      child: MaterialApp(
+      key: ValueKey(idioma), // trocou o idioma: tudo é montado de novo
       title: 'TickerHunters',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -51,7 +60,8 @@ class TickerHuntersApp extends StatelessWidget {
       home: configurado ? const AberturaTela(depois: PortaDeEntrada()) : const _SemConfiguracao(),
       // tour guiado do primeiro acesso: fica por cima de tudo (inclusive das telas cheias, como a lição)
       builder: (context, child) => ToqueComSom(child: child ?? const SizedBox.shrink()),
-    );
+    ),
+    ));
   }
 }
 

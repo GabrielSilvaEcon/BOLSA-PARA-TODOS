@@ -1,6 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import '../idioma/pecas.dart';
 
 import '../desafio.dart';
 import '../navegacao.dart' show modoJogo;
@@ -356,7 +358,7 @@ class _ClaChatState extends State<ClaChat> {
 
   Widget _mais(double u) => PopupMenuButton<int>(
       key: const Key('chat_mais'),
-      tooltip: 'Mais opções',
+      tooltip: tr('Mais opções'),
       color: const Color(0xFF1B3A5A),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFB08B4E), width: 1.5)),
       position: PopupMenuPosition.over,
@@ -367,13 +369,13 @@ class _ClaChatState extends State<ClaChat> {
         PopupMenuItem(
           key: const Key('chat_trocar_setup'),
           value: 0,
-          child: Row(children: [Image.asset('assets/cla/troca_moeda.webp', width: 30), const SizedBox(width: 10), const Text('Trocar setup', style: TextStyle(fontFamily: 'Rubik', color: Colors.white, fontWeight: FontWeight.w500, fontSize: 15))]),
+          child: Row(children: [Image.asset('assets/cla/troca_moeda.webp', width: 30), const SizedBox(width: 10), Flexible(child: const Text('Trocar setup', style: TextStyle(fontFamily: 'Rubik', color: Colors.white, fontWeight: FontWeight.w500, fontSize: 15)))]),
         ),
         PopupMenuItem(
           key: const Key('chat_desafiar'),
           value: 1,
           enabled: !_desafios.any((d) => d['meu'] == true), // um desafio aberto por vez
-          child: Row(children: [Image.asset('assets/conquistas/ic_espadas.webp', width: 30), const SizedBox(width: 10), const Text('Desafiar X1', style: TextStyle(fontFamily: 'Rubik', color: Colors.white, fontWeight: FontWeight.w500, fontSize: 15))]),
+          child: Row(children: [Image.asset('assets/conquistas/ic_espadas.webp', width: 30), const SizedBox(width: 10), Flexible(child: const Text('Desafiar X1', style: TextStyle(fontFamily: 'Rubik', color: Colors.white, fontWeight: FontWeight.w500, fontSize: 15)))]),
         ),
       ],
       child: RedondoCla(u: u, icone: Icons.add_rounded, tam: 72),

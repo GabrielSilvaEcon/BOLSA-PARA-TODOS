@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text;
+
+import 'idioma/pecas.dart';
 
 /// Peças do Meu Perfil, desenhadas nas medidas da arte aprovada (largura 924): `u` = largura da tela / 924.
 const ouroClaro = Color(0xFFF6DF92), ouroMedio = Color(0xFFE2BE66), ouroEscuro = Color(0xFFB4863A);

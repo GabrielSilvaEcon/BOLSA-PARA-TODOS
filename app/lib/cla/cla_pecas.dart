@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text;
+
+import '../idioma/pecas.dart';
 
 import '../perfil_pecas.dart' show rubik;
 import 'cla_casa.dart';
@@ -320,7 +322,7 @@ class BalaoCla extends StatelessWidget {
             gradient: LinearGradient(colors: meu ? const [Color(0xFF3C7B97), Color(0xFF3F819D)] : const [Color(0xFF214659), Color(0xFF254F5F)]),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(texto, style: rubik(42 * u, cor: apagado ? claApagado : const Color(0xFFF4F7F9), italico: apagado)),
+            TextoLivre(apagado ? tr(texto) : texto, style: rubik(42 * u, cor: apagado ? claApagado : const Color(0xFFF4F7F9), italico: apagado)),
             if (rodape != null) Padding(padding: EdgeInsets.only(top: 6 * u), child: Text(rodape!, style: rubik(29 * u, cor: meu ? const Color(0xFFCFE2EA) : claApagado))),
           ]),
         ),
@@ -369,7 +371,7 @@ class BarraEscreverCla extends StatelessWidget {
                       cursorColor: ClaCores.ouro,
                       style: rubik(43 * u, cor: const Color(0xFFF2F5F8)),
                       decoration: InputDecoration(
-                        hintText: 'Escreva uma mensagem',
+                        hintText: tr('Escreva uma mensagem'),
                         hintStyle: rubik(42.5 * u, cor: const Color(0xFF7990A3)),
                         counterText: '',
                         isDense: true,

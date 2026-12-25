@@ -1,6 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text;
+
+import '../idioma/pecas.dart';
 
 import '../api.dart';
 import '../perfil_pecas.dart' show TextoOuro, rubik;
@@ -187,7 +189,7 @@ class _ClaBuscaState extends State<ClaBusca> {
         isDense: true,
         filled: true,
         fillColor: const Color(0xFF172A3B),
-        hintText: 'Nome do clã',
+        hintText: tr('Nome do clã'),
         hintStyle: rubik(35.5 * u, cor: const Color(0xFF6F8393)),
         contentPadding: EdgeInsets.fromLTRB(0, 21 * u, 40 * u, 21 * u),
         prefixIconConstraints: BoxConstraints(minWidth: 84 * u),
@@ -420,7 +422,7 @@ class _FichaClaState extends State<FichaCla> {
                 if (entrada == 'convite') ...[SizedBox(height: 22 * u), BotaoGuerra('RECUSAR CONVITE', key: const Key('fc_recusar'), alt: 100 * u, tam: 37 * u, cor: CorBotao.azul, aoTocar: _ocupado ? null : () => _fazer(() => widget.api.recusarConvite(id), 'recusou'))],
               ]),
             ),
-            Positioned(right: 4 * u, top: 4 * u, child: IconButton(tooltip: 'Fechar', onPressed: () => Navigator.pop(context, !widget.membro && entrada == 'pendente' && widget.clan['entrada'] != 'pendente' ? 'pedido' : null), icon: const Icon(Icons.close_rounded, color: claOuroLetra))),
+            Positioned(right: 4 * u, top: 4 * u, child: IconButton(tooltip: tr('Fechar'), onPressed: () => Navigator.pop(context, !widget.membro && entrada == 'pendente' && widget.clan['entrada'] != 'pendente' ? 'pedido' : null), icon: const Icon(Icons.close_rounded, color: claOuroLetra))),
           ]),
         ),
       ),

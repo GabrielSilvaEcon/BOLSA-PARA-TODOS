@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text, TextPainter;
+
+import 'idioma/pecas.dart';
 
 import 'pecas_ouro.dart' show barlow;
 

@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text;
+
+import 'idioma/pecas.dart';
 
 import 'perfil_pecas.dart' show rubik;
 
@@ -325,7 +327,7 @@ class CampoOuro extends StatelessWidget {
         cursorColor: ouroLetra,
         style: rubik(56 * u),
         decoration: InputDecoration(
-          labelText: rotulo,
+          labelText: tr(rotulo),
           labelStyle: rubik(50 * u, cor: cinzaLetra),
           floatingLabelStyle: rubik(50 * u, cor: ouroLetra),
           counterText: '',

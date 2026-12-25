@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics;
+
+import 'idioma/pecas.dart';
 
 import 'personagem/aro_vip.dart';
 import 'perfil_pecas.dart';

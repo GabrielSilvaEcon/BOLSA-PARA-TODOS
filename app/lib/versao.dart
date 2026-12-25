@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import 'idioma/pecas.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
@@ -114,7 +116,7 @@ class _AvisoVersaoState extends State<AvisoVersao> with SingleTickerProviderStat
                           child: const Text('Atualizar'),
                         ),
                         IconButton(
-                          tooltip: 'Agora não',
+                          tooltip: tr('Agora não'),
                           visualDensity: VisualDensity.compact,
                           onPressed: () => setState(() => _dispensada = nova),
                           icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 20),

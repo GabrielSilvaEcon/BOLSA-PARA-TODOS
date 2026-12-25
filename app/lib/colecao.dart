@@ -1,6 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text;
+
+import 'idioma/pecas.dart';
 
 import 'animacoes.dart' show Pressionavel;
 import 'api.dart';
@@ -409,7 +411,7 @@ class _Cartao extends StatelessWidget {
               top: 8 * u,
               child: IconButton(
                 key: Key('ver_${it['id']}'),
-                tooltip: 'Ver ${it['nome']}',
+                tooltip: tr('Ver ${it['nome']}'),
                 padding: EdgeInsets.all(6 * u),
                 constraints: const BoxConstraints(),
                 onPressed: () => previa['tipo'] == 'golpe'

@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import 'idioma/pecas.dart';
 
 import 'comemoracao.dart' show ComemoracaoCapa;
 import 'mesa/golpe_arte.dart' show GolpeCapa;

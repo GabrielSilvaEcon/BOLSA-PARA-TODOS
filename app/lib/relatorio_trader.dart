@@ -1,8 +1,10 @@
 import 'dart:math';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
+import 'package:flutter/material.dart' hide Semantics, Text, TextPainter;
+
+import 'idioma/pecas.dart';
+import 'package:flutter/rendering.dart' hide TextPainter;
 
 import 'animacoes.dart' show Conta, Entrada;
 import 'api.dart';

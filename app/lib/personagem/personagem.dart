@@ -3,7 +3,9 @@
 // ficam em assets/personagem/adventurer.json (gerado por tools/exportar_adventurer.mjs), com marcadores {{pele}} e {{cabelo}}.
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import '../idioma/pecas.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_svg/flutter_svg.dart';
 

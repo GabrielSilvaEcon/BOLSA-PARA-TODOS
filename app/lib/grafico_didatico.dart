@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text, TextPainter;
+
+import 'idioma/pecas.dart';
 
 /// Gráfico didático do Aprender: candles (ou uma linha) de EXEMPLO, com linhas horizontais (suporte, resistência) e pontos rotulados.
 /// Os dados vêm do servidor no campo `grafico` da pergunta ou da aula; nunca são preço real.

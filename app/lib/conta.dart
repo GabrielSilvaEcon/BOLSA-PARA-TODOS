@@ -1,4 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text;
+
+import 'idioma/idioma.dart';
+import 'idioma/pecas.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -286,13 +289,7 @@ class _ContaTelaState extends State<ContaTela> {
                 padding: EdgeInsets.symmetric(vertical: 24 * u),
                 child: Row(children: [
                   Expanded(child: Text('${e.value}', style: rubik(52 * u, p: _priv![k] == e.key ? FontWeight.w500 : FontWeight.w400))),
-                  Container(
-                    width: 58 * u,
-                    height: 58 * u,
-                    padding: EdgeInsets.all(11 * u),
-                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: _priv![k] == e.key ? ouroLetra : const Color(0xFF46658A), width: 5 * u)),
-                    child: _priv![k] == e.key ? const DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: ouroLetra)) : null,
-                  ),
+                  _bolinha(u, _priv![k] == e.key),
                 ]),
               ),
             ),
@@ -311,6 +308,38 @@ class _ContaTelaState extends State<ContaTela> {
 
   Future<void> _quemPede() => _janela('PEDIDOS DE AMIZADE', (c, u) => [_texto('Quem pode me pedir amizade', u, al: TextAlign.center), SizedBox(height: 16 * u), ..._escolhas('pedidos', u)]);
 
+  /// O idioma do jogo: vale na hora, e o app volta para o começo já traduzido.
+  Future<void> _idioma() => _janela('IDIOMA', (c, u) => [
+        for (final i in Idioma.values)
+          Semantics(
+            selected: idiomaAtual.value == i,
+            button: true,
+            child: GestureDetector(
+              key: Key('idioma_${i.codigo}'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                Navigator.pop(c);
+                if (i != idiomaAtual.value) trocarIdioma(i);
+              },
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 24 * u),
+                child: Row(children: [
+                  Expanded(child: TextoLivre(i.nome, style: rubik(52 * u, p: idiomaAtual.value == i ? FontWeight.w500 : FontWeight.w400))),
+                  _bolinha(u, idiomaAtual.value == i),
+                ]),
+              ),
+            ),
+          ),
+      ]);
+
+  Widget _bolinha(double u, bool marcada) => Container(
+        width: 58 * u,
+        height: 58 * u,
+        padding: EdgeInsets.all(11 * u),
+        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: marcada ? ouroLetra : const Color(0xFF46658A), width: 5 * u)),
+        child: marcada ? const DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: ouroLetra)) : null,
+      );
+
   Future<void> _copiarDados() => _roda(() async {
         final r = await widget.api.get('/conta/dados');
         await Clipboard.setData(ClipboardData(text: '${r['json']}'));
@@ -328,7 +357,7 @@ class _ContaTelaState extends State<ContaTela> {
   Future<void> _excluir() async {
     final conf = TextEditingController(), senha = TextEditingController();
     final comSenha = _c?['com_senha'] == true;
-    bool pode() => conf.text.trim().toUpperCase() == 'EXCLUIR';
+    bool pode() => {'EXCLUIR', tr('EXCLUIR')}.contains(conf.text.trim().toUpperCase()); // a palavra no idioma em uso
     final ok = await _janela<bool>('EXCLUIR MINHA CONTA', (c, u) => [
           _texto('Isso apaga sua conta, seu saldo, histórico, carteira, amigos e mensagens. Não dá para desfazer.', u, al: TextAlign.center),
           if (comSenha) CampoOuro('Sua senha', u: u, controle: senha, senha: true),
@@ -338,7 +367,7 @@ class _ContaTelaState extends State<ContaTela> {
         ]);
     if (ok != true || !mounted) return;
     await _roda(() async {
-      final r = await widget.api.post('/conta/excluir', {'senha': senha.text, 'confirmacao': conf.text.trim().toUpperCase()});
+      final r = await widget.api.post('/conta/excluir', {'senha': senha.text, 'confirmacao': 'EXCLUIR'});
       if (!mounted) return;
       _aviso('${r['msg'] ?? 'Conta excluída.'}');
       await widget.seguranca.sairTudo();
@@ -470,6 +499,7 @@ class _ContaTelaState extends State<ContaTela> {
         _linha('relogio', 'Atividades da conta', u, chave: const Key('conta_atividades'), aoTocar: _verAtividades),
       ]),
       _cartao('SOM', u, [chave('som', 'Efeitos sonoros', Som.ligado, Som.definir), chave('musica', 'Música de fundo', Musica.ligada, Musica.definir)]),
+      _cartao('IDIOMA', u, [_linha('', 'Idioma do jogo', u, icone: Icons.language_rounded, chave: const Key('conta_idioma'), valor: idiomaAtual.value.nome, aoTocar: _idioma)]),
       _cartao('PRIVACIDADE', u, [
         if (_priv != null) ...[
           _linha('olho', 'Quem vê meu perfil', u, chave: const Key('conta_visivel'), valor: '${_op('visivel')[_priv!['visivel']] ?? ''}', aoTocar: _quemVe),

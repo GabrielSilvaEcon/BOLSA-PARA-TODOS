@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text;
+
+import '../idioma/pecas.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
@@ -551,7 +553,7 @@ class _PreviaGolpeState extends State<_PreviaGolpe> {
         child: SafeArea(
           child: Stack(children: [
             Positioned.fill(child: GolpeEspecial(golpe: widget.golpe, previa: true, nome: widget.nome, compra: true, nivel: 3, bonus: 12, avatar: widget.avatar, jogador: 'Você', decorridoMs: 0, restanteMs: 7000, fim: _fim)),
-            Positioned(right: 6, top: 6, child: IconButton(key: const Key('previa_fechar'), tooltip: 'Fechar', onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.close_rounded, size: 30, color: Colors.white))),
+            Positioned(right: 6, top: 6, child: IconButton(key: const Key('previa_fechar'), tooltip: tr('Fechar'), onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.close_rounded, size: 30, color: Colors.white))),
           ]),
         ),
       );

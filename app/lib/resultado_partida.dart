@@ -1,5 +1,7 @@
 import 'som.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import 'idioma/pecas.dart';
 
 import 'cofres.dart' show arteCofre;
 

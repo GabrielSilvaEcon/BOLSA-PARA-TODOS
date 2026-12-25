@@ -1,6 +1,8 @@
 import 'dart:math' show max, min;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text;
+
+import 'idioma/pecas.dart';
 
 import 'animacoes.dart';
 import 'api.dart';
@@ -252,7 +254,7 @@ class TopoAprender extends StatelessWidget {
                 SizedBox(
                   width: 84 * u,
                   height: double.infinity,
-                  child: IconButton(tooltip: 'Voltar', padding: EdgeInsets.zero, onPressed: voltar, icon: Icon(Icons.arrow_back_ios_new_rounded, size: 54 * u, color: _ouro)),
+                  child: IconButton(tooltip: tr('Voltar'), padding: EdgeInsets.zero, onPressed: voltar, icon: Icon(Icons.arrow_back_ios_new_rounded, size: 54 * u, color: _ouro)),
                 ),
               Expanded(
                 child: FittedBox(

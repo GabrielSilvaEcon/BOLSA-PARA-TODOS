@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import 'idioma/pecas.dart';
 import 'package:flutter/services.dart';
 
 import 'animacoes.dart';
@@ -191,7 +193,7 @@ class _RelatorioTelaState extends State<RelatorioTela> {
             Positioned(
               right: -12,
               top: -10,
-              child: IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.close_rounded, color: Colors.white), tooltip: 'Fechar'),
+              child: IconButton(onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.close_rounded, color: Colors.white), tooltip: tr('Fechar')),
             ),
           ]),
         ),
@@ -430,7 +432,7 @@ class _AnaliseDesenhosState extends State<AnaliseDesenhos> with SingleTickerProv
             Positioned(
               right: 4,
               top: 0,
-              child: IconButton(onPressed: () => Navigator.of(ctx).pop(), icon: const Icon(Icons.close_rounded, color: Colors.white), tooltip: 'Fechar'),
+              child: IconButton(onPressed: () => Navigator.of(ctx).pop(), icon: const Icon(Icons.close_rounded, color: Colors.white), tooltip: tr('Fechar')),
             ),
           ]),
         ),
@@ -462,7 +464,7 @@ class _AnaliseDesenhosState extends State<AnaliseDesenhos> with SingleTickerProv
                           child: Text(_adv == null ? 'O gráfico real da partida' : (adv ? 'Gráfico de $_nomeAdv' : 'Meu gráfico'),
                               maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white))),
                       IconButton(
-                        tooltip: 'Tela cheia',
+                        tooltip: tr('Tela cheia'),
                         visualDensity: VisualDensity.compact,
                         onPressed: () => _telaCheia(rev),
                         icon: const Icon(Icons.fullscreen_rounded, color: Colors.white),

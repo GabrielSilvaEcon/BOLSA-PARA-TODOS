@@ -1,6 +1,8 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics;
+
+import 'idioma/pecas.dart';
 
 /// O símbolo VS. [batida] vai de 0 a 1: o V vem da esquerda, o S da direita, os dois batem no meio e o raio cai entre eles, com clarão
 /// e estilhaços. Em 1 está montado e parado. A altura é [proporcao] da [largura].

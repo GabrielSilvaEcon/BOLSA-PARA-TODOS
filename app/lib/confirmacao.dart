@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text;
+
+import 'idioma/pecas.dart';
 
 import 'cena_arte.dart' show LetraRelevo;
 import 'janela_ouro.dart';
@@ -51,7 +53,7 @@ Future<String?> pedirTexto(BuildContext context, {required String titulo, requir
               cursorColor: ouroJanela[0],
               style: rubik(42 * e, cor: Colors.white),
               decoration: InputDecoration(
-                hintText: dica,
+                hintText: tr(dica),
                 hintStyle: rubik(40 * e, cor: const Color(0xFF6F8099)),
                 counterStyle: rubik(30 * e, cor: const Color(0xFF8593A8)),
                 filled: true,

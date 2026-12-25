@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Semantics, Text, TextPainter;
+
+import '../idioma/pecas.dart';
 
 import '../perfil_pecas.dart' show TextoOuro, rubik;
 import 'cla_api.dart';

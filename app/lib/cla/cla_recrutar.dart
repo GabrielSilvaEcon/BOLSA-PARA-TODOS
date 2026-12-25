@@ -1,6 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+
+import '../idioma/pecas.dart';
 
 import '../perfil_jogador.dart' show FotoPerfil;
 import '../perfil_pecas.dart' show TextoOuro, rubik;
@@ -224,7 +226,7 @@ class _ClaRecrutarState extends State<ClaRecrutar> {
               isDense: true,
               filled: true,
               fillColor: const Color(0xFF13212F),
-              hintText: 'Nome ou @usuário',
+              hintText: tr('Nome ou @usuário'),
               hintStyle: rubik(46 * u, cor: const Color(0xFF6F8494)),
               contentPadding: EdgeInsets.fromLTRB(0, 40 * u, 40 * u, 40 * u),
               prefixIconConstraints: BoxConstraints(minWidth: 118 * u),
