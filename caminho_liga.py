@@ -2,7 +2,7 @@
 
 A cada PASSO troféus há um prêmio, resgatado no toque. Vale o recorde de troféus DA TEMPORADA: cair não tira o que já foi alcançado. Na virada do
 mês todos voltam para a primeira liga e os prêmios voltam junto; o que não foi resgatado se perde. O começo de cada liga (400, 1.000, ...) é o
-portal: na primeira vez da vida dá o CENÁRIO DA ARENA daquela liga (não se vende na Loja); nas outras temporadas dá T$. Os prêmios melhoram a
+portal: na primeira vez da vida dá o CENÁRIO DA ARENA e a PEÇA DE CABEÇA daquela liga (não se vendem na Loja; a da Sardinha vem no ponto 100); nas outras temporadas dá T$. Os prêmios melhoram a
 cada liga. Nunca dá TickerCoins (TC é moeda paga).
 Documento por conta: {"temp": "2026-12", "resg": [100, 200, ...], "arenas": [400, ...]}. O recorde sai do documento de troféus.
 """
@@ -26,6 +26,8 @@ _LIGAS = (
 # o cenário da arena de cada liga (id em personagem.CENARIOS) e a raridade dele: Atum, Peixe-Espada, Tubarão, Orca e Baleia
 _ARENAS = (("liga_atum", "raro"), ("liga_espada", "raro"), ("liga_tubarao", "epico"), ("liga_orca", "epico"), ("liga_baleia", "lendario"))
 SETUP_BALEIA, MARCO_BALEIA = "golpe_baleia", TF.DIVISOES[-1][2]       # quem entra na última liga ganha também o setup especial dela, uma vez na vida
+# a peça de cabeça de cada liga (personagem.CABECAS_LIGA), uma vez na vida: a da Sardinha no primeiro ponto do caminho, as outras na entrada da liga
+CABECAS = {PASSO: "liga_sardinha", **{d[2]: a[0] for d, a in zip(TF.DIVISOES[1:], _ARENAS)}}
 
 
 def _premio(p) -> dict:
@@ -38,10 +40,10 @@ def _montar() -> list[dict]:
     out = []
     for i, (premios, d) in enumerate(zip(_LIGAS, TF.DIVISOES)):
         if i:
-            out.append({"m": d[2], "liga": i, "portal": True, "premio": {"tipo": "avatar", "raridade": _ARENAS[i - 1][1], "cenario": _ARENAS[i - 1][0], **({"setup": SETUP_BALEIA} if d[2] == MARCO_BALEIA else {})}})
+            out.append({"m": d[2], "liga": i, "portal": True, "premio": {"tipo": "avatar", "raridade": _ARENAS[i - 1][1], "cenario": _ARENAS[i - 1][0], "cabeca": CABECAS[d[2]], **({"setup": SETUP_BALEIA} if d[2] == MARCO_BALEIA else {})}})
         passo = PASSO_LENDA if i == len(TF.DIVISOES) - 1 else PASSO
         for k, p in enumerate(premios):
-            out.append({"m": d[2] + passo * (k + 1), "liga": i, "portal": False, "premio": _premio(p)})
+            out.append({"m": d[2] + passo * (k + 1), "liga": i, "portal": False, "premio": {**_premio(p), **({"cabeca": CABECAS[PASSO]} if i == k == 0 else {})}})
     return out
 
 
@@ -50,13 +52,13 @@ _POR_M = {p["m"]: p for p in PASSOS}
 
 
 def sanear(doc: dict | None, temp: str) -> dict:
-    """Documento da temporada `temp`: na virada os prêmios voltam; os cenários de arena já ganhos ficam anotados para sempre."""
+    """Documento da temporada `temp`: na virada os prêmios voltam; os visuais das ligas já ganhos ("arenas") ficam anotados para sempre."""
     d = doc or {}
     lista = lambda k: sorted({int(x) for x in (d.get(k) or []) if isinstance(x, (int, float)) and int(x) in _POR_M})
     resg = lista("resg")
     if d.get("temp") == temp:
         return {"temp": temp, "resg": resg, "arenas": lista("arenas")}
-    return {"temp": temp, "resg": [], "arenas": sorted(set(lista("arenas")) | {m for m in resg if _POR_M[m]["portal"]})}
+    return {"temp": temp, "resg": [], "arenas": sorted(set(lista("arenas")) | {m for m in resg if m in CABECAS})}
 
 
 def recorde(trof: dict | None, jogo: str = "trade") -> int:
@@ -88,7 +90,14 @@ def premio(doc: dict, m: int) -> dict:
     p = dict(_POR_M[m]["premio"])
     if p["tipo"] == "avatar" and m in doc["arenas"]:
         return {"tipo": "ts", "valor": TS_NO_LUGAR["avatar"][p["raridade"]]}
+    if m in doc["arenas"]:
+        p.pop("cabeca", None)
     return p
+
+
+def visuais(m: int) -> dict:
+    """O que o ponto `m` dá além do prêmio dele, uma vez na vida: {onde vai na resposta: id do item}."""
+    return {**({"avatar": f"av_chapeu_{CABECAS[m]}"} if m in CABECAS else {}), **({"golpe": SETUP_BALEIA} if m == MARCO_BALEIA else {})}
 
 
 def prontos(doc: dict, rec: int) -> int:

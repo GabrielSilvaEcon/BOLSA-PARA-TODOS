@@ -85,6 +85,17 @@ def _var(n, fora, nomes):
 
 # Cenários que só se ganham ao entrar numa liga (caminho_liga.py), nunca na Loja: {id: nome da liga}. O preço deles só define a raridade.
 SO_LIGA = {"liga_atum": "Atum", "liga_espada": "Peixe-Espada", "liga_tubarao": "Tubarão", "liga_orca": "Orca", "liga_baleia": "Baleia"}
+# Peças de cabeça que só se ganham na liga de mesmo nome (caminho_liga.py): (id, nome, preço que define a raridade, liga). São arte em
+# app/assets/personagem/<id>.webp (e <id>_fundo.webp, atrás da cabeça); as medidas ficam nos grupos "liga_*" do adventurer.json.
+CABECAS_LIGA = [("liga_sardinha", "Boné da Sardinha", 150, "Sardinha"), ("liga_atum", "Quepe do Atum", 200, "Atum"), ("liga_espada", "Elmo do Peixe-Espada", 200, "Peixe-Espada"),
+                ("liga_tubarao", "Capuz do Tubarão", 350, "Tubarão"), ("liga_orca", "Capuz da Orca", 400, "Orca"), ("liga_baleia", "Coroa da Baleia", 900, "Baleia")]
+
+
+def como_ganha_liga(liga: str) -> str:
+    """Todo mundo começa na Sardinha: a peça dela vem no primeiro prêmio do caminho (100 troféus)."""
+    return "junte 100 troféus" if liga == "Sardinha" else f"chegue à Liga {liga}"
+
+
 # Cenários do perfil por coleção: (id, nome, preço em TC). As coleções aparecem nesta ordem em Minha Coleção.
 CENARIOS = {
     "Culturas do mundo": [("brasil", "Brasil", 250), ("portugal", "Portugal", 250), ("africa", "África", 250), ("inglaterra", "Inglaterra", 250),
@@ -117,7 +128,8 @@ CATALOGO: dict[str, dict] = {
                                             _p("touca", "Touca", preco=150), _p("headset", "Headset gamer", preco=250), _p("coroa", "Coroa de campeão", preco=500),
                                             _p("viseira", "Viseira", preco=150), _p("cowboy", "Chapéu de cowboy", preco=150), _p("capelo", "Formatura", preco=150), _p("noel", "Gorro de Natal", preco=150),
                                             _p("touro", "Chifres de touro", preco=250), _p("urso", "Gorro de urso", preco=250), _p("cartola", "Cartola", preco=250), _p("louros", "Louros de ouro", preco=250),
-                                            _p("viking", "Capacete viking", preco=250), _p("mago", "Chapéu de mago", preco=250), _p("aureola", "Auréola", preco=250), _p("astronauta", "Rumo à Lua", preco=500)]},
+                                            _p("viking", "Capacete viking", preco=250), _p("mago", "Chapéu de mago", preco=250), _p("aureola", "Auréola", preco=250), _p("astronauta", "Rumo à Lua", preco=500)]
+               + [{**_p(i, n, preco=t), "so_liga": l} for i, n, t, l in CABECAS_LIGA]},
     # Cenário atrás do avatar no perfil. "alta" e "calmo" o app desenha; os outros são arte em app/assets/perfil/cenario_<id>.webp.
     "cenario": {"nome": "Cenário do perfil", "pecas": [{**_p(i, n, preco=t), "colecao": c, "so_liga": SO_LIGA.get(i)} for c, xs in CENARIOS.items() for i, n, t in xs]},
     "piercing": {"nome": "Piercing", "pecas": [_p("nenhum", "Sem piercing"), _p("piercing", "Completo", preco=100), _p("pi_sobrancelha", "Sobrancelha", preco=80),
@@ -188,7 +200,7 @@ def validar(cfg, compradas: set[str] | None = None) -> dict:
         if not p:
             raise ErroPersonagem("Escolha uma das opções disponíveis.")
         if p["preco_tc"] and f"{k}:{v}" not in compradas:
-            raise ErroPersonagem(f"{p['nome']} ainda não é seu: " + (f"chegue à Liga {p['so_liga']}." if p.get("so_liga") else "compre na Loja."))
+            raise ErroPersonagem(f"{p['nome']} ainda não é seu: " + (f"{como_ganha_liga(p['so_liga'])}." if p.get("so_liga") else "compre na Loja."))
         out[k] = v
     return out
 
@@ -260,6 +272,16 @@ def fundo_de(cfg) -> str | None:
     return next((h for i, _, h in FUNDOS if i == f), None)
 
 
+def _arte_liga(nome: str, lugar: str) -> str:
+    """A imagem de uma peça de liga dentro do SVG, no lugar dela."""
+    import base64
+    import os
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "app", "assets", "personagem", nome + ".webp"), "rb") as f:
+        dados = base64.b64encode(f.read()).decode()
+    x, y, w, h = lugar.split()
+    return f'<image href="data:image/webp;base64,{dados}" x="{x}" y="{y}" width="{w}" height="{h}" preserveAspectRatio="none"/>'
+
+
 def svg(cfg) -> str:
     """SVG do personagem (busto aproximado, para bolinhas de avatar). Sem configuração válida, o personagem padrão."""
     c = {**PADRAO, **(normalizar(cfg) or {})}
@@ -272,15 +294,22 @@ def svg(cfg) -> str:
         return f'<g transform="translate(-161 -83)">{s}</g>' if s else ""
     def loja_ou(grupo, id_):                                   # peça do pacote original (deslocada) ou desenhada para o jogo
         return g(peca(grupo, id_)) or peca("loja", id_)
-    brinco = "" if c.get("cabelo") in _CABELO_SEM_BRINCO else loja_ou("earrings", c.get("brinco"))
+    liga = c.get("chapeu")                                      # peça de liga: arte atrás e na frente da cabeça, e o cabelo não sai por fora dela
+    brinco = "" if c.get("cabelo") in _CABELO_SEM_BRINCO or liga in p.get("liga_sem_brinco", {}) else loja_ou("earrings", c.get("brinco"))
     cor_fundo = fundo_de(c)
-    fundo = f'<rect x="50" y="50" width="662" height="662" fill="{cor_fundo}"/>' if cor_fundo else ""
-    corpo = "".join([fundo, peca("base", "default"), peca("loja", c.get("barba")), g(peca("eyes", c.get("olhos"))), g(peca("eyebrows", c.get("sobrancelhas"))),
+    x, y, lado = p["liga_busto"][liga].split() if liga in p.get("liga_busto", {}) else ("50", "50", "662")
+    fundo = f'<rect x="{x}" y="{y}" width="{lado}" height="{lado}" fill="{cor_fundo}"/>' if cor_fundo else ""
+    corpo = "".join([peca("base", "default"), peca("loja", c.get("barba")), g(peca("eyes", c.get("olhos"))), g(peca("eyebrows", c.get("sobrancelhas"))),
                      g(peca("mouth", c.get("boca"))), loja_ou("features", c.get("detalhe")), loja_ou("glasses", c.get("oculos")),
                      peca("loja", c.get("piercing")), g(peca("hair", c.get("cabelo"))), peca("loja", c.get("chapeu")), brinco])
+    if liga in p.get("liga_lugar", {}):
+        if p["liga_corte"].get(liga):
+            corpo = f'<defs><clipPath id="corte"><path d="{p["liga_corte"][liga]}"/></clipPath></defs><g clip-path="url(#corte)">{corpo}</g>'
+        corpo = (_arte_liga(liga + "_fundo", p["liga_lugar"][liga]) if liga in p["liga_fundo"] else "") + corpo + _arte_liga(liga, p["liga_lugar"][liga])
+    corpo = fundo + corpo
     pele = dict((i, h) for i, _, h in PELES).get(c.get("pele"), "#ECAD80")
     cab = dict((i, h) for i, _, h in CORES_CABELO).get(c.get("cor_cabelo"), "#562306")
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="50 50 662 662" fill="none">{corpo}</svg>'
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x} {y} {lado} {lado}" fill="none">{corpo}</svg>'
             .replace("{{pele}}", pele).replace("{{cabelo}}", cab))
 
 

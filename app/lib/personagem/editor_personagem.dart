@@ -177,7 +177,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
   void _cenario() => escolherCenario(context,
       itens: _itens['cenario']!, cfg: _cfg, atual: () => _cfg['cenario']!, livre: _livre, aoEscolher: (id) => _escolher('cenario', id), aoBloqueado: _bloqueado);
 
-  void _bloqueado(Map<String, dynamic> it) => _avisar('${it['nome']}: ${it['so_liga'] != null ? 'chegue à Liga ${it['so_liga']} para ganhar' : 'compre na Loja por ${it['preco_tc']} TickerCoins'}.');
+  void _bloqueado(Map<String, dynamic> it) => _avisar('${it['nome']}: ${it['so_liga'] != null ? '${comoGanhaLiga(it['so_liga'])} para ganhar' : 'compre na Loja por ${it['preco_tc']} TickerCoins'}.');
 
   /// O aviso fica acima do Salvar, para não cobrir o botão.
   void _avisar(String t) => ScaffoldMessenger.of(context)
@@ -259,7 +259,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
                   duration: const Duration(milliseconds: 550),
                   curve: Curves.elasticOut,
                   builder: (_, e, f) => Transform.scale(scale: e, child: f),
-                  child: OverflowBox(maxWidth: 500 * v, maxHeight: 500 * v, child: PersonagemFigura(cfg: _cfg, tamanho: 500 * v)),
+                  child: OverflowBox(maxWidth: 500 * v, maxHeight: 500 * v, child: PersonagemFigura(cfg: _cfg, tamanho: 500 * v, cabe: true)),
                 ),
               ),
             ),
@@ -370,13 +370,14 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
   Widget _cartao(String campo, Map<String, dynamic> it, double u) {
     final id = '${it['id']}';
     // cabelo comprido ocupa mais altura: um pouco menor, para não cobrir o nome
-    final chapeu = campo == 'chapeu', t = (chapeu ? 192 : campo == 'cabelo' && id.startsWith('long') ? 202 : 223) * u;
-    final cfg = {..._cfg, campo: id}, fundo = fundoDe(cfg) ?? (campo == 'fundo' ? const [Color(0xFFF0CF74), Color(0xFFDDAE50), Color(0xFFB9802F)] : null);
+    final chapeu = campo == 'chapeu', liga = it['so_liga'] != null && chapeu, t = (liga ? 164 : chapeu ? 192 : campo == 'cabelo' && id.startsWith('long') ? 202 : 223) * u;
+    // a peça de liga tapa cabelo, brinco e quase tudo: nos outros cartões o rosto aparece sem ela
+    final cfg = {..._cfg, if (_cfg['chapeu']!.startsWith('liga_')) 'chapeu': 'nenhum', campo: id}, fundo = fundoDe(cfg) ?? (campo == 'fundo' ? const [Color(0xFFF0CF74), Color(0xFFDDAE50), Color(0xFFB9802F)] : null);
     return CartaoOpcao(
       key: ValueKey('opcao_${campo}_$id'),
       u: u,
       nome: '${it['nome']}',
-      preco: _livre(it) ? null : '${it['preco_tc']} TC',
+      preco: _livre(it) ? null : it['so_liga'] != null ? 'Liga ${it['so_liga']}' : '${it['preco_tc']} TC',
       escolhido: _cfg[campo] == id,
       desce: chapeu ? 27 * u : 0, // a etiqueta de preço não pode cobrir a coroa
       aoTocar: () => _livre(it) ? _escolher(campo, id) : _bloqueado(it),
@@ -387,7 +388,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
             top: (chapeu ? -12 : 14) * u,
             child: Container(width: 166 * u, height: 166 * u, decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: fundo))),
           ),
-        PersonagemFigura(cfg: cfg, tamanho: t),
+        PersonagemFigura(cfg: cfg, tamanho: t, cabe: true),
       ]),
     );
   }

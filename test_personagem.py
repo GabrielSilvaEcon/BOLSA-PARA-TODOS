@@ -57,7 +57,7 @@ def test_itens_da_loja_bloqueados_ate_comprar():
         PG.validar({**PG.PADRAO, "chapeu": "coroa"})
     assert PG.validar({**PG.PADRAO, "chapeu": "bandana", "piercing": "piercing"}, {"chapeu:bandana", "piercing:piercing"})["chapeu"] == "bandana"
     cab = next(a for a in PG.catalogo_tela()["abas"] if a["id"] == "chapeu")
-    assert [i["liberado"] for i in cab["itens"]] == [True] + [False] * 17
+    assert [i["liberado"] for i in cab["itens"]] == [True] + [False] * (17 + len(PG.CABECAS_LIGA))
 
 
 def test_itens_avatar_viram_produtos_da_loja():
@@ -99,6 +99,8 @@ def test_toda_peca_tem_desenho_e_as_novas_batem_com_o_gerador():
             if campo == "cenario":
                 assert x["id"] in ("alta", "calmo") or os.path.exists(f"app/assets/perfil/cenario_{x['id']}.webp"), x["id"]
                 continue
+            if x["id"] in d["liga_lugar"]:                                        # peça de liga: é arte (test_peca_de_liga_no_svg)
+                continue
             if x["id"] not in ("nenhum", "careca"):
                 assert x["id"] in d.get(grupos.get(campo, ""), {}) or x["id"] in d["loja"], (campo, x["id"])
     assert all(d["loja"][k] == v for k, v in A.PECAS.items())                      # mudou o desenho: rode tools/pecas_avatar.py
@@ -118,3 +120,16 @@ def test_fundo_do_circulo():
     assert PG.normalizar({"pele": "pele2"})["fundo"] == "auto" and PG.normalizar({"pele": "pele2"})["barba"] == "nenhum"   # avatar antigo
     assert 'fill="#1C3A66"' in PG.svg({**PG.PADRAO, "fundo": "noite"}) and "<rect x=\"50\"" not in PG.svg(PG.PADRAO)
     assert 'barba' in PG.CAMPOS and PG._pecas()["loja"]["barba_fino"].split("{{")[0] in PG.svg({**PG.PADRAO, "barba": "barba_fino"})
+
+
+def test_peca_de_liga_no_svg():
+    """As peças das ligas são arte: entram atrás e na frente da cabeça, e todas têm arquivo e medidas."""
+    import pathlib
+    p, pasta = PG._pecas(), pathlib.Path(__file__).parent / "app" / "assets" / "personagem"
+    ids = [c[0] for c in PG.CABECAS_LIGA]
+    assert set(p["liga_lugar"]) == set(p["liga_busto"]) == set(ids)
+    for i in ids:
+        assert (pasta / f"{i}.webp").exists() and (pasta / f"{i}_fundo.webp").exists() == (i in p["liga_fundo"])
+        s = PG.svg({**PG.PADRAO, "chapeu": i})
+        assert s.count("<image ") == 1 + (i in p["liga_fundo"]) and ("clip-path" in s) == (i in p["liga_corte"])
+    assert "<image " not in PG.svg({**PG.PADRAO, "chapeu": "cartola"}) and 'viewBox="50 50 662 662"' in PG.svg(PG.PADRAO)

@@ -1311,6 +1311,19 @@ def _caminho_doc(q: "Quem") -> dict:
     return CL.sanear(banco.sis_estado_ler(q.email, CHAVE_CAMINHO), _temporada())
 
 
+def _visuais_da_liga(q: "Quem", m: int) -> dict:
+    """Entrega a peça de cabeça da liga do ponto `m` (e o setup especial, na Liga Baleia). Quem já tem não ganha de novo."""
+    import caminho_liga as CL
+    cid, out = q.conta.get("id"), {}
+    if not (novos := CL.visuais(m)):
+        return out
+    tem = {c["produto_id"] for c in TC.beneficios_ativos(cid)}
+    for onde, item in novos.items():
+        if item not in tem and TC.conceder_item(cid, item, "liga_" + hashlib.sha256(f"{cid}:{item}".encode()).hexdigest()[:24], "liga"):
+            out[onde] = _previa_item(TC.produto(item))
+    return out
+
+
 class CaminhoIn(BaseModel):
     marco: int
 
@@ -1348,11 +1361,7 @@ def trofeus_resgatar(corpo: CaminhoIn, q: Quem = Depends(quem)) -> dict:
     if ts:
         TCA.premio_ts(q.email, ref, ts, f"Prêmio da liga: {m} troféus", q.conta.get("id"))
         out.update({"tipo": "ts", "valor": ts})
-    if m == CL.MARCO_BALEIA:                                # a Liga Baleia dá também o setup especial dela (quem já tem não ganha de novo)
-        cid = q.conta.get("id")
-        ja_tem = any(c["produto_id"] == CL.SETUP_BALEIA for c in TC.beneficios_ativos(cid))
-        if not ja_tem and TC.conceder_item(cid, CL.SETUP_BALEIA, "liga_" + hashlib.sha256(f"{cid}:{CL.SETUP_BALEIA}".encode()).hexdigest()[:24], "liga"):
-            out["golpe"] = _previa_item(TC.produto(CL.SETUP_BALEIA))
+    out.update(_visuais_da_liga(q, m))
     doc["resg"].append(m)
     banco.sis_estado_gravar(q.email, CHAVE_CAMINHO, doc)
     return {**out, "caminho": CL.tela(doc, rec)}

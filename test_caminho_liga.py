@@ -102,6 +102,36 @@ def test_api_todos_os_premios_ate_o_fim(cli):
     assert r.json()["caminho"]["prontos"] == 0 and TC.saldo("id-" + EU) == tc
 
 
+def test_cada_liga_da_a_peca_de_cabeca_dela_uma_vez(cli):
+    """A da Sardinha vem no primeiro ponto; as outras, na entrada da liga, junto com o cenário. Não se vendem e só quem ganhou usa."""
+    import personagem as PG
+    import tickercoins as TC
+    cid = "id-" + EU
+    assert [CL.CABECAS[m] for m in sorted(CL.CABECAS)] == [c[0] for c in PG.CABECAS_LIGA] and [c[3] for c in PG.CABECAS_LIGA] == [d[1] for d in TF.DIVISOES]
+    TC.creditar(cid, 5000, "teste", "teste", "cab:1")
+    r = cli.post("/loja/comprar", json={"pid": "av_chapeu_liga_orca", "req": "cab-1"})
+    assert r.status_code == 400 and "Liga Orca" in r.text and TC.saldo(cid) >= 5000
+    assert "junte 100 troféus" in cli.post("/loja/comprar", json={"pid": "av_chapeu_liga_sardinha", "req": "cab-2"}).text
+    assert cli.post("/colecao/usar", json={"id": "av_chapeu_liga_sardinha"}).status_code == 400
+    _trofeus(4000)
+    for m, peca in CL.CABECAS.items():
+        r = cli.post("/trofeus/resgatar", json={"marco": m}).json()
+        assert r["avatar"]["item_id"] == f"av_chapeu_{peca}" and r["avatar"]["previa"]["peca"] == peca
+        assert r["tipo"] == ("ts" if m == 100 else "avatar")
+        assert cli.post("/colecao/usar", json={"id": f"av_chapeu_{peca}"}).json()["personagem"]["chapeu"] == peca
+    passos = {p["m"]: p["premio"] for p in cli.get("/trofeus").json()["caminho"]["passos"]}
+    assert passos[200].get("cabeca") is None
+    import banco
+    from api.main import CHAVE_CAMINHO
+    banco.sis_estado_gravar(EU, CHAVE_CAMINHO, {**banco.sis_estado_ler(EU, CHAVE_CAMINHO), "temp": "2020-01"})       # outra temporada: só o T$
+    passos = {p["m"]: p["premio"] for p in cli.get("/trofeus").json()["caminho"]["passos"]}
+    assert not any("cabeca" in p for p in passos.values())
+    for m in CL.CABECAS:
+        r = cli.post("/trofeus/resgatar", json={"marco": m}).json()
+        assert r["tipo"] == "ts" and "avatar" not in r
+    assert sum(c["produto_id"].startswith("av_chapeu_liga_") for c in TC.compras(cid)) == 6
+
+
 def test_home_avisa_quantos_premios_esperam(cli):
     _trofeus(250)
     assert next(r for r in [cli.get(c) for c in ("/home", "/inicio")] if r.status_code == 200).json()["competicao"]["premios"] == 2

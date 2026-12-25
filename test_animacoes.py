@@ -140,5 +140,5 @@ def test_salto_da_baleia_so_ao_entrar_na_ultima_liga(cli):
     doc = banco.sis_estado_ler(EU, API.CHAVE_CAMINHO)                                             # outra temporada: o mesmo ponto dá só T$
     banco.sis_estado_gravar(EU, API.CHAVE_CAMINHO, {**doc, "temp": "2020-01"})
     r = cli.post("/trofeus/resgatar", json={"marco": 4000}).json()
-    assert r["tipo"] == "ts" and "golpe" not in r and _golpes(cli)["golpe_baleia"]["em_uso"]
+    assert r["tipo"] == "ts" and "golpe" not in r and "avatar" not in r and _golpes(cli)["golpe_baleia"]["em_uso"]
     assert [c["produto_id"] for c in TC.compras(cid)].count("golpe_baleia") == 1
