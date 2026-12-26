@@ -9,7 +9,7 @@ Future<void> convidarAvisos(BuildContext context) async {
   final sim = await janelaOuro<bool>(context, (c, u) => [
         Icon(Icons.notifications_active_rounded, size: 190 * u, color: ouroLetra),
         SizedBox(height: 24 * u),
-        Text('QUER SER AVISADO?', textAlign: TextAlign.center, style: barlow(76 * u, forte: true, cor: ouroLetra)),
+        Text('QUER RECEBER AVISOS?', textAlign: TextAlign.center, style: barlow(76 * u, forte: true, cor: ouroLetra)),
         SizedBox(height: 26 * u),
         Text('Cofre para abrir, guerra do clã começando e temporada acabando. No máximo um aviso por dia.', textAlign: TextAlign.center, style: barlow(50 * u, cor: Colors.white)),
         SizedBox(height: 56 * u),
