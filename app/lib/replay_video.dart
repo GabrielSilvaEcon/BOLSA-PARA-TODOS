@@ -16,6 +16,7 @@ import 'idioma/pecas.dart';
 import 'pecas_ouro.dart';
 import 'perfil_pecas.dart' show rubik;
 import 'replay.dart';
+import 'visual_batalha.dart';
 
 /// Quem monta o arquivo do vídeo. Os testes trocam por um falso.
 class GravadorVideo {
@@ -134,7 +135,8 @@ class _VideoReplayTelaState extends State<VideoReplayTela> with SingleTickerProv
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // as artes do final prontas antes: nenhum quadro sai sem elas
+    // as artes do final e o fundo de batalha prontos antes: nenhum quadro sai sem eles
+    if (visualBatalha.value.imagem case final String f) precacheImage(AssetImage(f, bundle: DefaultAssetBundle.of(context)), context);
     for (final a in ['logo_ouro', if (widget.estado.isNotEmpty) 't_${widget.estado}']) {
       precacheImage(AssetImage('assets/resultado/$a.webp', bundle: DefaultAssetBundle.of(context)), context);
     }
