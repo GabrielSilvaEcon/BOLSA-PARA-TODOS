@@ -23,3 +23,15 @@ def _torneio_hora_liberado(request, monkeypatch):
         monkeypatch.setattr(API, "_trh_inscrito", lambda q, hora: True)
     except Exception:
         pass
+
+
+@pytest.fixture(autouse=True)
+def _carteira_ligada(request, monkeypatch):
+    """O código da Carteira continua guardado e testado; no jogo ela está desligada (test_mercado_jogo.py confere)."""
+    if "test_mercado_jogo" in request.node.nodeid:
+        return
+    try:
+        import api.main as API
+        monkeypatch.setattr(API, "CARTEIRA_LIGADA", True)
+    except Exception:
+        pass

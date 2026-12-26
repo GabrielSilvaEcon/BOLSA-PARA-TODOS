@@ -115,7 +115,7 @@ class ClaApi {
   Future<Map<String, dynamic>> silenciar(String id, String email, int horas, String motivo) => api.post('/clas/$id/silenciar', {'email': email, 'horas': horas, 'motivo': motivo});
   Future<Map<String, dynamic>> removerMensagem(String id, String mid) => api.post('/clas/$id/chat/$mid/remover');
 
-  // ---- Guerra ao vivo (48 h, todos contra todos, cripto real): preço, ordem e placar são do servidor
+  // ---- Guerra ao vivo (48 h, todos contra todos, moeda do jogo): preço, ordem e placar são do servidor
   Future<Map<String, dynamic>> guerraViva(String id) => api.get('/clas/$id/guerra-viva');
   Future<Map<String, dynamic>> abrirOrdem(String id, String moeda, String lado, int centavos, String chave) =>
       api.post('/clas/$id/guerra-viva/abrir', {'chave': chave, 'moeda': moeda, 'lado': lado, 'valor': centavos});

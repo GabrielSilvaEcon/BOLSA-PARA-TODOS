@@ -140,11 +140,17 @@ PERIODOS_CRIPTO = {"1d": ("15m", 96, True), "1s": ("1h", 168, True), "1m": ("1d"
                    "1a": ("1d", 365, False), "5a": ("1w", 260, False)}
 
 
+def _buscar_binance(simbolo: str, tf: str, n: int) -> list:
+    import requests
+    r = requests.get("https://data-api.binance.vision/api/v3/klines", params={"symbol": simbolo, "interval": tf, "limit": n}, timeout=6)
+    r.raise_for_status()
+    return r.json()
+
+
 def historico_cripto(simbolo: str, periodo: str = "1a", buscar=None, juntar: bool = True) -> list[dict]:
     """Velas reais da moeda em dólar (Binance, dados públicos): [{t, o, h, l, c, v}], no horário de Brasília quando é intradiário."""
-    import cripto_vivo as CV
     intv, n, intra = PERIODOS_CRIPTO.get(periodo, PERIODOS_CRIPTO["1a"])
-    v = velas_binance((buscar or CV._buscar_binance)(simbolo + "USDT", intv, n), intra)
+    v = velas_binance((buscar or _buscar_binance)(simbolo + "USDT", intv, n), intra)
     return juntar_velas(v) if juntar else v
 
 

@@ -11,7 +11,7 @@ import 'package:tickerhunters/ranking.dart';
 
 /// Ranking: seletor (Trade, Aprender, Carteira), métricas do Trade (Troféus, Retorno, Melhor e Pior trade) e o cartão "Sua posição".
 void main() {
-  testWidgets('seletor, métricas do Trade, sua posição e Carteira só com a temporada', (t) async {
+  testWidgets('seletor, métricas do Trade, sua posição e nada da Carteira', (t) async {
     final pedidos = <String>[];
     final linha = {'pos': 1, 'nome': 'bia_t', 'usuario': 'bia_t', 'valor': 1500.5, 'eu': false, 'divisao': {'nome': 'Sardinha'}, 'ativo': ''};
     final cli = MockClient((r) async {
@@ -48,10 +48,9 @@ void main() {
       await t.tap(find.byKey(const Key('rk_seletor')));
       await t.pumpAndSettle();
       expect(find.text('Aprender'), findsOneWidget);
-      await t.tap(find.text('Carteira'));
+      expect(find.text('Carteira'), findsNothing);
+      await t.tap(find.text('Aprender'));
       await t.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
-      expect(find.text('+12,0% hoje'), findsWidgets);                                // retorno do dia na Carteira (mesmo mock: hoje=12)
-      expect(find.byKey(const Key('rk_temporada')), findsOneWidget);                 // etiqueta da temporada só na Carteira
       expect(find.text('Amigos'), findsNothing);                                      // e sem filtro de amigos
       expect(find.byKey(const Key('rk_metrica_melhor')), findsNothing);
       expect(t.takeException(), isNull);

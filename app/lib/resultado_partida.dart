@@ -122,7 +122,7 @@ class ResultadoPartida {
       vendas: ops.where((o) => o['direcao'] == 'baixa').length,
       ticker: '${rev['ticker'] ?? '—'}',
       nome: '${rev['nome'] ?? ''}',
-      periodo: [if ('${rev['de'] ?? ''}'.isNotEmpty) '${rev['de']} a ${rev['ate']}', if ('${rev['tf_nome'] ?? ''}'.isNotEmpty) '${rev['tf_nome']}'].join(' · '),
+      periodo: [if ('${rev['de'] ?? ''}'.isNotEmpty) '${rev['de']} a ${rev['ate']}', if ('${rev['tf_nome'] ?? ''}'.isNotEmpty) '${rev['tf_nome']}', if (rev['demo'] == true) tr('gráfico simulado')].join(' · '),
       variacao: variacao,
       precoFinal: preco,
       velas: velas.sublist(ini > 0 ? ini : 0),
@@ -205,7 +205,7 @@ class ResultadoPartida {
 }
 
 /// Tela de resultado de um duelo em três páginas que se deslizam: Resultado (VITÓRIA / EMPATE / DERROTA, lucro, pontos, troféus, placar, divisão),
-/// Operações (ativo, rosca, gráfico e sequência) e Análise (o gráfico real com os desenhos ✔/✖). O botão Continuar fica sempre à vista.
+/// Operações (ativo, rosca, gráfico e sequência) e Análise (o gráfico com os desenhos ✔/✖). O botão Continuar fica sempre à vista.
 class ResultadoPartidaTela extends StatefulWidget {
   const ResultadoPartidaTela({super.key, required this.r, required this.continuar, this.fim, this.tela, this.jogarNovamente, this.voltarAoMenu, this.api});
   final ResultadoPartida r;

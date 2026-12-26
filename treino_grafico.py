@@ -1,15 +1,14 @@
-"""Treino Gráfico: trechos ANTIGOS de gráficos reais, sem nome nem data, para o jogador marcar suporte e resistência e escolher o que veio depois.
-O ativo pode ser sorteado (misterioso) ou escolhido por ele; escolhido, o treino não tem fim.
+"""Treino Gráfico: gráficos criados pelo jogo (empresas fictícias) para o jogador marcar suporte e resistência e escolher o que veio depois. Não tem fim.
 
-Aqui ficam só as contas (puras, sem rede): achar trechos em que o preço andou entre um teto e um piso, medir os níveis e os toques e dizer o que
-aconteceu nas velas seguintes. A correção das linhas do jogador é feita no app com estes números. Não vale prêmio: é treino."""
+Aqui ficam as contas: achar trechos em que o preço andou entre um teto e um piso, medir os níveis e os toques e dizer o que aconteceu nas velas seguintes.
+A correção das linhas do jogador é feita no app com estes números. Não vale prêmio: é treino."""
 from __future__ import annotations
 
 import random
 
+import mercado_jogo as MJ
+
 VISIVEIS, FUTURAS = 34, 14
-ANTIGO_DIAS = 90          # só entra trecho que terminou há pelo menos isto
-MOEDAS = ("BTC", "ETH", "SOL", "BNB", "XRP", "DOGE", "ADA", "LINK", "AVAX", "DOT", "LTC", "UNI")
 TOL_ATR = 0.45            # distância (em vela média) para um topo ou fundo contar como toque
 JANELA = 2                # topo/fundo: o extremo entre as 2 velas de cada lado
 ESPACO = 4                # velas entre um toque e outro
@@ -107,17 +106,13 @@ def montar(v: list[dict]) -> dict | None:
             "porque": _porque(lado, len(r[1]), len(s[1]), vol, voltou)}
 
 
-def exercicios(v: list[dict], passo: int | None = None) -> list[dict]:
-    """Todos os trechos bons de um histórico, sem sobrepor um ao outro. Com `passo` (o jogador escolheu o ativo) entram também os trechos que
-    começam `passo` velas depois, cada um com o dia em que começa (`quando`)."""
+def exercicios(v: list[dict]) -> list[dict]:
+    """Todos os trechos bons de um histórico, sem sobrepor um ao outro."""
     out, i, n = [], 0, VISIVEIS + FUTURAS
     while i + n <= len(v):
         e = montar(v[i:i + n])
-        if e:
-            out.append({**e, "quando": str(v[i]["t"])[:10]} if passo else e)
-            i += passo or n
-        else:
-            i += 1
+        out += [e] if e else []
+        i += n if e else 1
     return out
 
 
@@ -133,3 +128,13 @@ def sortear(todos: list[dict], n: int = 5, rng=random) -> list[dict]:
                 out.append(grupos[g].pop())
     rng.shuffle(out)
     return out
+
+
+def novos(n: int = 5) -> list[dict]:
+    """`n` exercícios inéditos, cada um com o nome da empresa inventada (o app mostra só na correção)."""
+    todos: list[dict] = []
+    while len(todos) < n * 3:
+        s = MJ.nova_semente()
+        cod = MJ.empresa_da(s)
+        todos += [{**e, "empresa": MJ.EMPRESAS[cod][0]} for e in exercicios(MJ.diario(s, cod, 260))]
+    return sortear(todos, n)

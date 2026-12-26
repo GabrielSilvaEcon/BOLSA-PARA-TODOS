@@ -305,7 +305,7 @@ class _RelatorioTraderTelaState extends State<RelatorioTraderTela> {
   }
 
   Widget _rodape(Map d, double u) {
-    final tr = d['trofeus'] as num?, ca = d['carteira'] as num?, ap = d['aprender'] as num?;
+    final tr = d['trofeus'] as num?, ap = d['aprender'] as num?;
     Widget item(String ic, double w, double x, String v, String n) => Stack(children: [
           Positioned(left: (x - w / 2) * u, top: 44 * u, width: w * u, height: 120 * u, child: Image.asset('assets/relatorio/$ic.webp', filterQuality: FilterQuality.medium)),
           textoArte(u, v, 60, cy: 76, l: x + 82, larg: 215, forte: true, key: Key('rel_pe_$ic')),
@@ -324,12 +324,11 @@ class _RelatorioTraderTelaState extends State<RelatorioTraderTela> {
             height: 214 * u,
             child: Stack(children: [
               for (final w in [
-                item('trofeu', 120, 196, tr == null ? '—' : (tr == 0 ? '0' : '${_sinal(tr)}${tr.abs()}'), 'Troféus'),
-                item('carteira', 120, 622, ca == null ? '—' : _pct(ca), 'Carteira'),
-                item('livro', 110, 1067, ap == null ? '—' : _br(ap, 0), 'Aprender'),
+                item('trofeu', 120, 340, tr == null ? '—' : (tr == 0 ? '0' : '${_sinal(tr)}${tr.abs()}'), 'Troféus'),
+                item('livro', 110, 924, ap == null ? '—' : _br(ap, 0), 'Aprender'),
               ])
                 Positioned.fill(child: w),
-              for (final x in const [500.0, 946.0]) fioArte(u, l: x, t: 42, larg: 4, alt: 118),
+              fioArte(u, l: 723, t: 42, larg: 4, alt: 118),
             ]),
           ),
         ),

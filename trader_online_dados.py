@@ -27,6 +27,7 @@ import setups_dados as SD
 import setups_vivo as SV
 import trader_battle as TB
 import trader_carteira as TCA
+import mercado_jogo as MJ
 import trader_dados as TD
 
 MIN_JOG, MAX_JOG = 2, 4
@@ -243,8 +244,6 @@ def criar_sala(email: str, tf: str, agora: float | None = None, formato: str = T
         raise ErroSala("Timeframe inválido.")
     elif formato not in TB.FORMATOS:
         raise ErroSala("Formato de partida inválido.")
-    elif formato not in TD.formatos_disponiveis(tf):
-        raise ErroSala("Ainda não há cenários reais deste timeframe para esse formato. Escolha um formato menor ou outro timeframe.")
     limpar(agora)
     pid = partida_ativa(email, agora)
     if pid:
@@ -514,16 +513,16 @@ def iniciar(pid: str, email: str, agora: float | None = None) -> dict:
             raise ErroSala("São necessários pelo menos 2 jogadores para começar.")
         tf = d["sala"]["tf"]
         formato = d["sala"].get("formato")                              # sala criada antes da mesa não tem formato: começa com as regras antigas
-        semente = int(agora) % 100000
+        semente = MJ.nova_semente()                                    # secreta e longa: ninguém reconstrói o gráfico de fora
         corrida = d["sala"].get("corrida")
-        if corrida in TB.CORRIDAS_VIVO:                                 # AO VIVO: mercado de agora, sem setups, bot sem ver o futuro
+        if corrida in TB.CORRIDAS_VIVO:                                 # AO VIVO: o mercado do jogo agora; bot sem ver o futuro
             import bot_vivo as BV
             import trader_vivo as TV
             moeda = random.Random(semente).choice(TV.MOEDAS)               # a moeda da partida é sorteada: as duas pessoas jogam a mesma
             M = TV.ancora(agora)
             try:
                 cen = TV.cenario(moeda, M, agora)
-            except TV.CV.SemDados as e:
+            except MJ.SemDados as e:
                 raise TB.ErroTrader(f"Sem dados do mercado agora ({e}). Tente de novo em instantes.")
             n = copy.deepcopy(d)
             n["cen"] = TV.referencia(cen, moeda, M)
@@ -583,14 +582,14 @@ def iniciar(pid: str, email: str, agora: float | None = None) -> dict:
 
 
 # ------------------------------------------------------------------ partida
-def _publico(p: dict, email: str, agora: float | None = None) -> dict:
+def _publico(p: dict, email: str, agora: float | None = None, nomes: dict | None = None) -> dict:
     """Só o que a camada de tela precisa do estado; nada de estratégias, desenhos ou pontos dos outros."""
     return {"id": p["id"], "tf": p["tf"], "fase": p["fase"], "t_fase": p["t_fase"], "rodada": p["rodada"], "multi": True,
             "pontos": {email: p["pontos"].get(email, 0.0)},
             "apostas": {email: (p.get("apostas") or {}).get(email)},   # só o capital de quem pergunta: sem isso o lote caía no capital simbólico de T$ 10.000
             "stakes": {k: v for k, v in (p.get("stakes") or {}).items() if k.endswith(f":{email}")},
             "cfg": p.get("cfg"), "pausas": p.get("pausas"),          # só tempo/configuração (nada privado): o gráfico precisa do ritmo e da pausa
-            "setup": SV.visao(p, email, time.time() if agora is None else agora)}   # só o evento e as marcas dos sinais ATIVADOS, do ponto de vista de quem pergunta
+            "setup": SV.visao(p, email, time.time() if agora is None else agora, nomes)}   # só o evento e as marcas dos sinais ATIVADOS, do ponto de vista de quem pergunta
 
 
 def _sincronizar(pid: str, agora: float, row: dict | None = None) -> dict:
@@ -644,7 +643,7 @@ def ler(pid: str, email: str, agora: float | None = None, dados: dict | None = N
     cen = _cenario(d, agora)
     v = TB.visao(d["p"], cen, agora, email)
     adv = TB.leitura_adversario(d["p"], email) if d["p"].get("fase") == "fim" else None   # só no fim: os desenhos do adversário para a Análise
-    return {"estado": "jogo", "v": v, "p": _publico(d["p"], email, agora), "emotes": emotes_para(d, email, agora), "adversario": adv}
+    return {"estado": "jogo", "v": v, "p": _publico(d["p"], email, agora, {j["email"]: j["nick"] for j in d["sala"]["jogadores"]}), "emotes": emotes_para(d, email, agora), "adversario": adv}
 
 
 # ---- emotes durante a partida (só visuais: não mexem em nada do jogo)

@@ -21,20 +21,20 @@ void main() {
   const vazio = {'total': 0, 'partidas': 0, 'pct': null, 'anterior': null, 'barras': [], 'operacoes': 0, 'acerto': null, 'fator': null, 'ganho_medio': null, 'perda_media': null, 'melhor': null, 'forte': null, 'melhorar': null, 'trofeus': null, 'carteira': null, 'aprender': 0};
   const cheio = {
     'total': 1240.5, 'partidas': 14, 'pct': 12.4, 'anterior': 890.2, 'barras': [['SEG', 320], ['TER', -150], ['QUA', null]], 'operacoes': 31, 'acerto': 61, 'fator': 2.3, 'ganho_medio': 115.5, 'perda_media': 79.5, 'melhor': 310,
-    'forte': {'id': 'tendencia', 'nome': 'Tendência', 'valor': 85}, 'melhorar': {'id': 'risco', 'nome': 'Risco', 'valor': 48}, 'trofeus': -12, 'carteira': 8.4, 'aprender': 340,
+    'forte': {'id': 'tendencia', 'nome': 'Tendência', 'valor': 85}, 'melhorar': {'id': 'risco', 'nome': 'Risco', 'valor': 48}, 'trofeus': -12, 'aprender': 340,
   };
 
   testWidgets('Relatório do Trader: abre na semana, troca de período e nunca mostra zero no que não foi calculado', (t) async {
     final api = ApiFalsa({'GET /trade/relatorio': (_) => <String, dynamic>{'hoje': vazio, 'semana': cheio, 'temporada': {...cheio, 'total': -500.0, 'anterior': 100.0}}});
     for (final z in _telas) {
       await _abre(t, RelatorioTraderTela(api: api), z);
-      for (final x in ['+T\$ 1.240,50', '+12,4%', '14 partidas', 'T\$ 350,30', ' a mais que na semana passada', '61%', '2,30', '-T\$ 79,50', 'Ponto forte: Tendência', '-12', '+8,4%']) {
+      for (final x in ['+T\$ 1.240,50', '+12,4%', '14 partidas', 'T\$ 350,30', ' a mais que na semana passada', '61%', '2,30', '-T\$ 79,50', 'Ponto forte: Tendência', '-12']) {
         expect(find.text(x), findsOneWidget, reason: '$x em $z');
       }
       await t.tap(find.byKey(const Key('rel_aba_0')));
       await t.pump();
       expect(find.textContaining('Nenhuma partida hoje ainda'), findsOneWidget);
-      expect(find.text('—'), findsNWidgets(7)); // acerto, fator, ganho, perda, melhor, troféus e carteira
+      expect(find.text('—'), findsNWidgets(6)); // acerto, fator, ganho, perda, melhor e troféus
       expect(find.byKey(const Key('rel_comparacao')), findsNothing);
       await t.tap(find.byKey(const Key('rel_aba_2')));
       await t.pump();

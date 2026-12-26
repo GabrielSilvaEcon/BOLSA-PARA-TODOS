@@ -1,86 +1,51 @@
-"""Trade Battle AO VIVO (cripto, candles de 30 s, 60 candles = 30 min): cenário e partida inteira pela API com uma Binance falsa e relógio controlado. Sem rede."""
-import json
-import math
-
+"""Trade Battle AO VIVO (mercado do jogo, candles de 30 s, 60 candles = 30 min): cenário e partida inteira pela API com relógio controlado. Sem rede."""
 import pytest
 
 import api.main as API
 import bot_jogo as BJ
-import cripto_vivo as CV
+import mercado_jogo as MJ
 import trader_battle as TB
 import trader_vivo as TV
 from test_api import cli  # noqa: F401  (mesma conta de teste)
 
-T0 = 1_700_000_130          # algum instante: 10 s depois de um minuto fechado... (1_700_000_100 é fronteira de minuto)
-M0 = 1_700_000_130          # âncora esperada para T0 (fronteira de 30 s: coincide com T0)
-
-
-def pseg(s: int) -> float:
-    """Preço do fechamento do segundo `s` (epoch): passeio determinístico, suave e sempre positivo."""
-    return 30_000 + 400 * math.sin(s / 3700.0) + 90 * math.sin(s / 310.0) + (s % 7) * 0.3
-
-
-def kl_1m(agora: float, n: int, atraso: float = 0.0, fim_ms=None):
-    ate = int((agora - atraso) // 60)
-    if fim_ms is not None:
-        ate = min(ate, int(fim_ms // 60000))
-    linhas = []
-    for m in range(ate - n + 1, ate + 1):
-        ini = m * 60
-        xs = [pseg(s) for s in range(ini, ini + 60)]
-        o, c = pseg(ini - 1), xs[-1]
-        linhas.append([ini * 1000, f"{o:.2f}", f"{max(xs + [o]):.2f}", f"{min(xs + [o]):.2f}", f"{c:.2f}", "5", (ini + 60) * 1000 - 1, "0", 1, "0", "0", "0"])
-    return linhas
-
-
-def kl_1s(agora: float, fim_ms, n: int, atraso: float = 0.0):
-    ate = int(agora - atraso) if fim_ms is None else int(fim_ms // 1000)
-    ate = min(ate, int(agora - atraso))
-    return [[s * 1000, f"{pseg(s - 1):.2f}", f"{max(pseg(s - 1), pseg(s)):.2f}", f"{min(pseg(s - 1), pseg(s)):.2f}", f"{pseg(s):.2f}", "1", s * 1000 + 999, "0", 1, "0", "0", "0"]
-            for s in range(ate - n + 1, ate + 1)]
+T0 = 1_790_000_130          # algum instante numa fronteira de 30 s
+M0 = 1_790_000_130          # âncora esperada para T0
+A, B = "NVRM", "TRVU"
 
 
 @pytest.fixture
 def mercado(monkeypatch):
-    rel = {"t": float(T0), "atraso": 0.0}
+    rel = {"t": float(T0)}
     monkeypatch.setattr(API, "_agora", lambda: rel["t"])
-    monkeypatch.setattr(CV, "_buscar_binance", lambda sim, tf, n, fim_ms=None: kl_1m(rel["t"], n, rel["atraso"], fim_ms))
-    monkeypatch.setattr(CV, "_buscar_binance_seg", lambda sim, fim_ms, n: kl_1s(rel["t"], fim_ms, n, rel["atraso"]))
-    CV._cache.clear()
-    CV._seg.clear()
+    monkeypatch.setattr(MJ, "_segredo", lambda: "segredo-de-teste")
     yield rel
-    CV._cache.clear()
-    CV._seg.clear()
 
 
 def ver(c, pid):
-    CV._cache.clear()                                      # o relógio é falso: não reaproveita o gráfico guardado de outro instante
     return c.get(f"/trade/solo/{pid}").json()
 
 
 def test_ancora_e_cenario_sem_futuro(mercado):
     assert TV.ancora(T0) == M0
-    cen = TV.cenario("BTC", M0, float(T0))
+    cen = TV.cenario(A, M0, float(T0))
     assert len(cen["candles"]) == 120 + 1800 and len(cen["grupo"]) == 1800 and len(cen["velas_t"]) == 60 and cen["tf"] == "30s"
-    assert cen["_vivo_n"] == 0                               # M0 = T0: nenhum segundo da partida fechou ainda (o corrente se forma)
+    assert cen["_vivo_n"] == 0 and cen["demo"] is True       # M0 = T0: nenhum segundo da partida fechou ainda (o corrente se forma)
     e = cen["escala"]
-    assert e == pytest.approx(1e-3) and cen["ticker"] == "BTC ÷1.000" and TB.validar_cenario(cen)[0]
+    assert e == pytest.approx(1e-3) and cen["ticker"] == f"{A} ÷1.000" and TB.validar_cenario(cen)[0]
     ult = cen["candles"][119]                                                                 # último candle do histórico = os 30 s antes de M0, juntos
-    assert ult["t"] == "2023-11-14T22:15:00" and ult["c"] == pytest.approx(pseg(M0 - 1) * e, abs=1e-3) and ult["o"] == pytest.approx(pseg(M0 - 31) * e, abs=1e-3)
-    mercado["t"] = float(T0 + 40)                                                             # 40 s depois: os segundos M0..M0+39 já fecharam
-    CV._cache.clear()
-    cen2 = TV.cenario("BTC", M0, float(T0 + 40))
+    assert ult["c"] == pytest.approx(MJ.preco(A, M0) * e, abs=1e-3) and ult["o"] == pytest.approx(MJ.preco(A, M0 - 30) * e, abs=1e-3)
+    cen2 = TV.cenario(A, M0, float(T0 + 40))                                                  # 40 s depois: os segundos M0..M0+39 já fecharam
     assert cen2["_vivo_n"] == 40
-    assert cen2["candles"][120]["c"] == pytest.approx(pseg(M0) * e, abs=1e-3)               # o passo é o mercado de verdade
+    assert cen2["candles"][120]["c"] == pytest.approx(MJ.preco(A, M0 + 1) * e, abs=1e-3)    # o passo é o mercado do jogo
     assert {c["c"] for c in cen2["candles"][120 + 40:]} == {cen2["candles"][120 + 39]["c"]}  # o resto é só preenchimento plano
 
 
 def test_partida_ao_vivo_inteira(cli, mercado):  # noqa: F811
-    r = cli.post("/trade/vivo", json={"moeda": "BTC"})
+    r = cli.post("/trade/vivo", json={"moeda": A})
     assert r.status_code == 200, r.text
     j = r.json()
     pid, tela = j["id"], j["tela"]
-    assert j["fase"] == "analise" and tela["corrida"] is True and "BTC" in str(tela["ticker"])
+    assert j["fase"] == "analise" and tela["corrida"] is True and A in str(tela["ticker"])
     n0 = len(tela["candles"])
     assert 120 <= n0 <= 121 and 0 < tela["seg"] <= 30                       # 120 candles de histórico (+ o que já está se formando) e 30 s de estratégia
     c0 = tela["candles"][-1]["c"]
@@ -103,26 +68,17 @@ def test_partida_ao_vivo_inteira(cli, mercado):  # noqa: F811
 
 
 def test_sem_confirmar_a_partida_comeca_sozinha_apos_30_s(cli, mercado):  # noqa: F811
-    pid = cli.post("/trade/vivo", json={"moeda": "ETH"}).json()["id"]
+    pid = cli.post("/trade/vivo", json={"moeda": B}).json()["id"]
     mercado["t"] = T0 + 29.0
     assert ver(cli, pid)["fase"] == "analise"
     mercado["t"] = T0 + 31.0
     assert ver(cli, pid)["fase"] == "replay"
 
 
-def test_nao_encerra_nem_mostra_passo_que_o_mercado_ainda_nao_fechou(cli, mercado):  # noqa: F811
-    pid = cli.post("/trade/vivo", json={"moeda": "SOL"}).json()["id"]
-    cli.post(f"/trade/solo/{pid}/estrategia", json={"direcao": "baixa"})
-    mercado["atraso"] = 90.0                               # a Binance está 90 s atrasada
-    mercado["t"] = M0 + 1800 + 30.0                        # o relógio diz que acabou...
-    assert ver(cli, pid)["fase"] == "replay"               # ...mas os últimos passos não existem ainda: continua
-    mercado["atraso"] = 0.0
-    mercado["t"] = M0 + 1800 + 40.0
-    assert ver(cli, pid)["fase"] == "fim"
-
-
-def test_moeda_invalida(cli, mercado):  # noqa: F811
-    assert cli.post("/trade/vivo", json={"moeda": "PETR4"}).status_code == 400
+def test_moeda_de_mercado_vira_uma_do_jogo(cli, mercado):  # noqa: F811
+    """App antigo ainda pede "BTC": a partida acontece, com uma moeda fictícia."""
+    r = cli.post("/trade/vivo", json={"moeda": "BTC"}).json()
+    assert str(r["tela"]["ticker"]).split(" ")[0] in MJ.MOEDAS
 
 
 # ------------------------------------------------------------------ duelo (BATALHAR) com bot
@@ -138,15 +94,12 @@ def test_batalhar_ao_vivo_acha_bot_e_a_partida_corre_ate_o_fim(cli, mercado):  #
     t = v["tela"]
     assert v["fase"] == "analise" and t["corrida"] is True and "÷" in str(t["ticker"]) + "÷" and len(t["candles"]) >= 120
     assert cli.post(f"/trade/salas/{sid}/estrategia", json={"direcao": "alta"}).status_code == 200     # o bot já confirmou: com a minha, começa na hora
-    CV._cache.clear()
     assert cli.get(f"/trade/salas/{sid}").json()["fase"] == "replay"
     # a partida corre 30 min: o bot opera sozinho, sem ver o futuro
     for dt in range(15, 1800, 15):                              # como no jogo: o app consulta o tempo todo e o bot decide a cada 15 s
         mercado["t"] = M0 + 8 + dt
-        CV._cache.clear()
         cli.get(f"/trade/salas/{sid}")
     mercado["t"] = M0 + 1800 + 20.0
-    CV._cache.clear()
     fim = cli.get(f"/trade/salas/{sid}").json()
     assert fim["fase"] == "fim" and fim.get("fim"), fim["fase"]
     placar = fim["fim"]["final"]["placar"]
@@ -176,7 +129,7 @@ def test_setup_ao_vivo_abre_a_janela_sem_pausar_o_mercado_e_a_decisao_manda_a_or
         chamadas["n"] += 1
         return {"direcao": "alta", "motivo": "teste"} if chamadas["n"] == 2 else None
     monkeypatch.setattr(SU, "detectar", detectar)
-    pid = cli.post("/trade/vivo", json={"moeda": "BTC"}).json()["id"]
+    pid = cli.post("/trade/vivo", json={"moeda": A}).json()["id"]
     cli.post(f"/trade/solo/{pid}/estrategia", json={"direcao": "alta"})
     achou = None
     for dt in range(1, 700, 2):                                          # 2 min por candle: o 2º candle fecha por volta de M0 + 240 s
@@ -213,7 +166,6 @@ def test_desafio_de_amigo_nos_dois_modos(dois, mercado):
     # Ao vivo: os dois entram, a partida começa no mercado de agora (duas pessoas, sem bot)
     d = ana.post("/social/desafiar", json={"h": h_bia, "jogo": "trade", "corrida": "vivo"}).json()
     assert bia.post("/social/convite/entrar", json={"h": h_ana}).json()["id"] == d["id"]
-    CV._cache.clear()
     v = ana.get(f"/trade/salas/{d['id']}").json()
     assert v["estado"] == "jogo"
     assert v["tela"]["vivo"] is True and v["tela"]["corrida"] is True and len(v["tela"]["candles"]) >= 120
@@ -240,35 +192,9 @@ def test_modo_replay_continua_igual_ao_de_antes(cli, mercado, monkeypatch):  # n
     assert "vivo" not in OL.TB.CORRIDAS and "rapida" in OL.TB.CORRIDAS
 
 
-def test_historico_curto_busca_paginas_mais_antigas(mercado, monkeypatch):
-    """Se a Binance entrega pouco histórico na 1ª consulta, o cenário busca páginas mais antigas em vez de falhar."""
-    entregues = []
-
-    def curta(sim, tf, n, fim_ms=None):
-        entregues.append(fim_ms)
-        return kl_1m(mercado["t"], 150 if fim_ms is None else n, 0.0, fim_ms)          # a 1ª página vem com só 150 candles
-    monkeypatch.setattr(CV, "_buscar_binance", curta)
-    CV._cache.clear()
-    h = CV.historico("BTC", "1m", "2023-11-14T22:30", 400, agora=lambda: mercado["t"])
-    assert len(h) >= 400 and entregues[0] is None and any(x is not None for x in entregues)
-    assert [c["t"] for c in h] == sorted({c["t"] for c in h})                          # sem repetidos e em ordem
-
-
-def test_historico_impossivel_diz_quantos_achou(mercado, monkeypatch):
-    monkeypatch.setattr(CV, "_buscar_binance", lambda sim, tf, n, fim_ms=None: kl_1m(mercado["t"], 60, 0.0, fim_ms) if fim_ms is None else [])
-    CV._cache.clear()
-    with pytest.raises(CV.SemDados) as e:
-        CV.historico("BTC", "1m", "2023-11-14T22:30", 400, agora=lambda: mercado["t"])
-    assert "de 400 candles de 1m" in str(e.value)
-
-
-def test_saude_vivo_mostra_o_que_o_servidor_recebe(mercado):
+def test_saude_vivo_so_diz_se_responde(mercado):
     from fastapi.testclient import TestClient
-    r = TestClient(API.app).get("/saude/vivo", params={"moeda": "BTC"})        # sem login: só contagens de mercado público
-    assert r.status_code == 200, r.text
-    j = r.json()
-    assert j["1m"]["n"] >= 400 and j["1m"]["fechados"] >= 400 and j["1s"]["n"] > 60 and j["cenario"]["ok"] is True
-    assert TestClient(API.app).get("/saude/vivo", params={"moeda": "PETR4"}).status_code == 400
+    assert TestClient(API.app).get("/saude/vivo").json() == {"ok": True}
 
 
 # ------------------------------------------------------------------ não ficar preso numa partida
@@ -319,7 +245,6 @@ def test_setup_aceito_no_duelo_ao_vivo_entra_nas_estatisticas_ao_fim(cli, mercad
     decidiu = False
     for dt in range(10, 1800, 5):                                   # o app consulta o tempo todo
         mercado["t"] = T0 + dt
-        CV._cache.clear()
         v = cli.get(f"/trade/salas/{sid}").json()
         ev = (v.get("tela", {}).get("setup") or {}).get("evento")
         if ev and not decidiu:
@@ -328,7 +253,6 @@ def test_setup_aceito_no_duelo_ao_vivo_entra_nas_estatisticas_ao_fim(cli, mercad
             decidiu = True
     assert decidiu, "o setup nunca ativou no duelo"
     mercado["t"] = M0 + 1800 + 30.0
-    CV._cache.clear()
     fim = cli.get(f"/trade/salas/{sid}").json()
     assert fim["fase"] == "fim"
     est = [x for x in cli.get("/setups").json()["itens"] if x["id"] == "setup_classico"][0]["estatisticas"]
@@ -342,7 +266,6 @@ def _jogar_ate_o_fim(cli, mercado, base_url, ate_s, passo_s, monkeypatch, aceita
     t = 10.0
     while t <= ate_s:
         mercado["t"] = T0 + t
-        CV._cache.clear()
         ultimo = cli.get(base_url).json()
         tela = ultimo.get("tela") or {}
         ev = (tela.get("setup") or {}).get("evento") if isinstance(tela, dict) else None
@@ -375,12 +298,11 @@ def _est(cli):
 
 def test_estatistica_conta_na_partida_solo_ao_vivo(cli, mercado, monkeypatch):  # noqa: F811
     _equipa_e_detecta(monkeypatch)
-    pid = cli.post("/trade/vivo", json={"moeda": "BTC"}).json()["id"]
+    pid = cli.post("/trade/vivo", json={"moeda": A}).json()["id"]
     cli.post(f"/trade/solo/{pid}/estrategia", json={"direcao": "alta"})
     decidiu, _ = _jogar_ate_o_fim(cli, mercado, f"/trade/solo/{pid}", 1700, 5, monkeypatch, f"/trade/solo/{pid}/setup")
     assert decidiu
     mercado["t"] = M0 + 1800 + 30.0
-    CV._cache.clear()
     assert cli.get(f"/trade/solo/{pid}").json()["fase"] == "fim"
     e = _est(cli)
     assert (e["ativacoes"], e["entradas"], e["com_resultado"]) == (1, 1, 1) and e["lucro_total"] is not None, e
@@ -414,20 +336,18 @@ def test_contexto_em_outros_tempos_so_para_quem_joga_e_so_ao_vivo(cli, mercado):
     mercado["t"] = T0 + 8.0
     sid = cli.get("/trade/fila").json()["id"]
     for tf in ("1m", "5m", "15m", "1h"):
-        CV._cache.clear()
         r = cli.get(f"/trade/salas/{sid}/contexto", params={"tf": tf})
         assert r.status_code == 200, (tf, r.text)
         j = r.json()
         assert j["tf"] == tf and len(j["candles"]) >= 30 and j["moeda"] in TV.MOEDAS
         c = j["candles"][-1]
         assert 0 < c["l"] <= c["o"] <= c["h"] and "fechado" in c
-        assert 5 < c["c"] < 1000                              # na MESMA escala de preço da partida (BTC ÷1.000 ~ 30), não o preço de verdade
+        assert 1 < c["c"] < 1000                              # na MESMA escala de preço da partida, não o preço cheio da moeda
     assert cli.get(f"/trade/salas/{sid}/contexto", params={"tf": "2h"}).status_code == 400
     # solo ao vivo também
-    pid = cli.post("/trade/vivo", json={"moeda": "ETH"}).json()["id"]
-    CV._cache.clear()
+    pid = cli.post("/trade/vivo", json={"moeda": B}).json()["id"]
     s = cli.get(f"/trade/solo/{pid}/contexto", params={"tf": "5m"})
-    assert s.status_code == 200 and s.json()["moeda"] == "ETH"
+    assert s.status_code == 200 and s.json()["moeda"] == B
     # replay comum não tem contexto
     rp = cli.post("/trade/solo", json={"corrida": "rapida"}).json()["id"]
     assert cli.get(f"/trade/solo/{rp}/contexto", params={"tf": "5m"}).status_code == 400

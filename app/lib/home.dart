@@ -198,7 +198,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
       case 'perfil':
         await _perfil();
       case 'carteira':
-        abrirAba(6);
+        await abrirRelatorioTrader(context, widget.api); // o T\$: de onde veio o lucro e o prejuízo
       case 'loja':
         abrirAba(4);
       case 'amigos':

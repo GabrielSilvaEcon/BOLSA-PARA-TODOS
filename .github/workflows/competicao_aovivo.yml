@@ -2,8 +2,7 @@ name: competicao-ao-vivo
 # Ranking AO VIVO: de hora em hora, todos os dias (inclusive fim de semana e noite), com o preco do momento de cada ativo
 # (cripto negocia 24h). So para acompanhar: o oficial, os selos e os premios continuam sendo do fechamento (~18h30).
 on:
-  schedule:
-    - cron: "7 * * * *"
+  # Carteira desligada: sem horário marcado (só roda à mão).
   workflow_dispatch:
 concurrency:
   group: competicao

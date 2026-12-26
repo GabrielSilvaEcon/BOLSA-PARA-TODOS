@@ -164,7 +164,8 @@ class TopoCla extends StatelessWidget {
               height: (sob == null ? 172 : 162) * u,
               width: 1189 * u,
               child: Padding(padding: EdgeInsets.only(top: sob == null ? 13 * u : 0), child: Stack(alignment: Alignment.center, children: [
-                Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.only(left: 56 * u), child: RedondoCla(key: const Key('cla_voltar'), u: u, icone: Icons.chevron_left_rounded, tam: 98, rotulo: 'Voltar', aoTocar: () => Navigator.of(context).maybePop()))),
+                if (Navigator.of(context).canPop()) // na aba do menu não há para onde voltar
+                  Align(alignment: Alignment.centerLeft, child: Padding(padding: EdgeInsets.only(left: 56 * u), child: RedondoCla(key: const Key('cla_voltar'), u: u, icone: Icons.chevron_left_rounded, tam: 98, rotulo: 'Voltar', aoTocar: () => Navigator.of(context).maybePop()))),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: 190 * u),
                   child: FittedBox(

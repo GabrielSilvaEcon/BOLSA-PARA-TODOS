@@ -1166,6 +1166,9 @@ def revelacao(p: dict, cenario: dict) -> dict:
     def rotulo(t):                                         # eixo do gráfico do resultado: a data real de cada candle (só existe no fim)
         t = str(t)
         return f"{t[8:10]}/{t[5:7]}" if diario or len(t) < 16 else f"{t[8:10]}/{t[5:7]} {t[11:16]}"
+    if cenario.get("demo"):                                # gráfico criado pelo jogo: não existe data de verdade para mostrar
+        return {"ticker": cenario["ticker"], "nome": cenario.get("nome") or cenario["ticker"], "de": "", "ate": "",
+                "tf_nome": TIMEFRAMES[cenario["tf"]]["nome"], "demo": True, "datas": []}
     datas = [rotulo(c.get("t", "")) for c in cenario["candles"][:ini]] + [rotulo(r.get("t", "")) for r in rep]
     return {"ticker": cenario["ticker"], "nome": cenario.get("nome") or cenario["ticker"], "de": br(rep[0]["t"]) if rep else "", "ate": br(rep[-1]["t"]) if rep else "",
             "tf_nome": TIMEFRAMES[cenario["tf"]]["nome"], "demo": bool(cenario.get("demo")), "datas": datas}

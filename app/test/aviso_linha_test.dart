@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tickerhunters/api.dart';
-import 'package:tickerhunters/grafico_tela.dart';
 import 'package:tickerhunters/navegacao.dart';
 
 class _Api extends Api {
@@ -23,7 +22,7 @@ class _Api extends Api {
   }
 }
 
-void main() => testWidgets('ao abrir o app, o aviso da linha aparece e VER abre o gráfico; em partida não confere', (t) async {
+void main() => testWidgets('Carteira desligada: o app não confere linhas de ativos de mercado', (t) async {
       SharedPreferences.setMockInitialValues({'tour_visto': true});
       t.view.physicalSize = const Size(393 * 3, 873 * 3);
       t.view.devicePixelRatio = 3;
@@ -31,19 +30,9 @@ void main() => testWidgets('ao abrir o app, o aviso da linha aparece e VER abre 
       final api = _Api();
       await t.pumpWidget(MaterialApp(home: Principal(api: api)));
       await t.pump(const Duration(milliseconds: 500));
-      await t.pump(const Duration(milliseconds: 500));
-      expect(find.text('PETR4 chegou na sua resistência'), findsOneWidget);
-      await t.tap(find.text('VER'));
-      for (var i = 0; i < 4; i++) {
-        await t.pump(const Duration(milliseconds: 400));
-      }
-      expect(find.byType(GraficoTela), findsOneWidget);
-      expect(find.text('PETR4'), findsWidgets);
-      expect(api.conferidas, 1);
-      modoJogo.value = 1;
       await t.pump(const Duration(minutes: 5, seconds: 1));
-      expect(api.conferidas, 1);
-      modoJogo.value = 0;
+      expect(api.conferidas, 0);
+      expect(find.text('PETR4 chegou na sua resistência'), findsNothing);
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(seconds: 10));
     });

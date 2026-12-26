@@ -2,9 +2,7 @@ name: competicao-meio-dia
 # Execução do meio-dia da competição: ordens enviadas antes das 12h entram ao preço atual de cada ativo.
 # UTC 15h10 = 12h10 em Brasília, com segunda tentativa 30 minutos depois. A trava no banco impede executar duas vezes o mesmo dia.
 on:
-  schedule:
-    - cron: "10 15 * * 1-5"
-    - cron: "40 15 * * 1-5"
+  # Carteira desligada: sem horário marcado (só roda à mão).
   workflow_dispatch:
 concurrency:
   group: competicao

@@ -38,6 +38,7 @@ import tickercoins as TC
 import anuncio_admob as AD                                 # registra o provedor de anúncios
 import trader_battle as TB
 import trader_carteira as TCA
+import mercado_jogo as MJ
 import trader_dados as TD
 import trader_grafico as TG
 import trader_online_dados as OL
@@ -81,6 +82,24 @@ async def _limitar(request, call_next):
     if request.method != "OPTIONS" and request.url.path in LIMITES and excedeu_limite(request.url.path, _ip(request)):
         from fastapi.responses import JSONResponse
         return JSONResponse({"detail": "Muitas tentativas. Espere um minuto e tente de novo."}, status_code=429, headers={"Retry-After": "60"})
+    return await call_next(request)
+
+
+# A Carteira (ações e moedas de mercado) está desligada: nada do jogo mostra nem consulta preço de verdade. O T$ do jogador continua igual
+# (prêmios, patrimônio e saldo de trade não passam por estas rotas).
+CARTEIRA_LIGADA = False
+_ROTAS_CARTEIRA = ("/carteira", "/mercado", "/noticias", "/cenario", "/home/cotacoes")
+
+
+def rota_da_carteira(caminho: str) -> bool:
+    return any(caminho == r or caminho.startswith(r + "/") for r in _ROTAS_CARTEIRA)
+
+
+@app.middleware("http")
+async def _carteira_desligada(request, call_next):
+    if not CARTEIRA_LIGADA and request.method != "OPTIONS" and rota_da_carteira(request.url.path):
+        from fastapi.responses import JSONResponse
+        return JSONResponse({"detail": "A Carteira está desligada por enquanto."}, status_code=403)
     return await call_next(request)
 
 
@@ -173,33 +192,13 @@ def saude_banco() -> dict:
 
 
 @app.get("/saude/vivo")
-def saude_vivo(moeda: str = "BTC") -> dict:
-    """Diagnóstico do modo Ao vivo, sem login (só contagens de candles de mercado público): o que o servidor está recebendo da Binance agora."""
-    import cripto_vivo as CV
-    import trader_vivo as TV
-    moeda = moeda.upper()
-    if moeda not in CV.SIMBOLOS:
-        raise HTTPException(400, "moeda inválida")
-    agora = _agora()
-    out: dict = {"moeda": moeda, "agora": int(agora)}
-    for tf in ("1m", "5m"):
-        try:
-            v = CV.candles(moeda, tf, CV.N_MAX)["candles"]
-            out[tf] = {"n": len(v), "fechados": sum(1 for c in v if c["fechado"]), "primeiro": v[0]["t"] if v else None, "ultimo": v[-1]["t"] if v else None}
-        except Exception as e:
-            out[tf] = {"erro": f"{type(e).__name__}: {e}"[:200]}
+def saude_vivo() -> dict:
+    """Diagnóstico do mercado do jogo, sem login: só diz se ele responde (nada de preço nem do segredo)."""
     try:
-        seg = CV.segundos(moeda, int(agora) - 90, int(agora))
-        out["1s"] = {"n": len(seg), "esperado": 90}
-    except Exception as e:
-        out["1s"] = {"erro": f"{type(e).__name__}: {e}"[:200]}
-    try:
-        M = TV.ancora(agora)
-        c = TV.cenario(moeda, M, agora)
-        out["cenario"] = {"ok": True, "passos_reais": c["_vivo_n"], "ticker": c["ticker"]}
-    except Exception as e:
-        out["cenario"] = {"ok": False, "erro": f"{type(e).__name__}: {e}"[:300]}
-    return out
+        moeda = next(iter(MJ.MOEDAS))
+        return {"ok": len(MJ.segundos(moeda, int(_agora()) - 90, int(_agora()))) == 90}
+    except MJ.SemDados as e:
+        return {"ok": False, "erro": str(e)}
 
 
 class Entrar(BaseModel):
@@ -227,6 +226,8 @@ def _ranking_da_casa(a, email: str) -> dict:
     """Posição da pessoa no ranking geral, com as mesmas regras da Home do Streamlit (ranking oficial ou parcial do dia).
     Só lê o banco; nunca derruba a Home (em caso de erro devolve posição vazia)."""
     vazio = {"pos": None, "total": None, "rotulo": None, "participa": False}
+    if not CARTEIRA_LIGADA:
+        return vazio
     try:
         import competicao as C
         import home_dados as HD
@@ -906,17 +907,13 @@ def jogos_central(q: Quem = Depends(quem)) -> dict:
 # ------------------------------------------------------------------ tela inicial do Trade Battle
 @app.get("/trade/central")
 def trade_central(q: Quem = Depends(quem)) -> dict:
-    """O que a tela inicial do Trade Battle mostra (trader_battle_app._central): as durações (com quantos gráficos reais há),
+    """O que a tela inicial do Trade Battle mostra (trader_battle_app._central): as durações,
     a sala em andamento da pessoa e a faixa do ranking do jogo."""
     corridas = []
     for f in TB.CORRIDAS_ABERTAS:
         sp = TB.CORRIDAS[f]
-        try:
-            reais = len(TD.listar_corrida(f))
-        except Exception:
-            reais = 0
         corridas.append({"id": f, "rotulo": TB.ROTULO_CORRIDA[f], "grafico": TB.TIMEFRAMES[sp["tf"]]["nome"],
-                         "minutos": round((TB.T_ANALISE_S + sp["n_replay"] * TB.SEG_POR_CANDLE) / 60), "reais": reais})
+                         "minutos": round((TB.T_ANALISE_S + sp["n_replay"] * TB.SEG_POR_CANDLE) / 60), "reais": 1})      # "reais" > 0 abre a duração nos apps antigos
     try:
         ativa = OL.partida_ativa(q.email, _agora())
         if ativa and (((OL._row(ativa) or {}).get("dados") or {}).get("sala") or {}).get("publica") and not ((OL._row(ativa) or {}).get("dados") or {}).get("p"):
@@ -2295,10 +2292,10 @@ class NovaPartida(BaseModel):
 
 
 def _cenario_tutorial(corrida: str) -> tuple[dict, int]:
-    """Gráfico do tutorial: um real que SOBE com clareza depois da análise (quem compra, aprende lucrando)."""
+    """Gráfico do tutorial: um que SOBE com clareza depois da análise (quem compra, aprende lucrando)."""
     melhor = None
     for _ in range(40):
-        sem = random.randrange(100000)
+        sem = MJ.nova_semente()
         cen = TD.escolher_corrida(corrida, sem)
         cs, n = cen["candles"], cen["n_analise"]
         if len(cs) <= n + 5:
@@ -2333,9 +2330,9 @@ def trade_solo_nova(d: NovaPartida, q: Quem = Depends(quem)) -> dict:
         reg = {"p": p, "cen": TD.referencia_corrida(cen, semente), "estado": {}}
         return _estado_solo(q, pid, reg, p, cen)
     _exigir_setups(q)
-    semente = random.randrange(100000)
+    semente = MJ.nova_semente()
     try:
-        cen = TD.escolher_corrida(corrida, semente)                  # só gráficos reais (sem nenhum guardado: erro claro)
+        cen = TD.escolher_corrida(corrida, semente)
         apostas = {q.email: TCA.capital_corrida(q.email, q.conta.get("id"))}
         pid = uuid.uuid4().hex[:10]
         p = TB.nova_partida(cen, cen["tf"], [q.email], _agora(), pid=pid, apostas=apostas, corrida=corrida)
@@ -2354,18 +2351,17 @@ def trade_solo_nova(d: NovaPartida, q: Quem = Depends(quem)) -> dict:
 
 
 class NovaVivo(BaseModel):
-    moeda: str = "BTC"
+    moeda: str = ""
 
 
 @app.post("/trade/vivo")
 def trade_vivo_nova(d: NovaVivo, q: Quem = Depends(quem)) -> dict:
-    """Trade Battle AO VIVO (cripto): gráfico de 30 s, 60 candles = 30 min, cada candle se formando junto com o mercado (passos de 1 s). A estratégia tem 30 s
+    """Trade Battle AO VIVO (mercado do jogo, moedas fictícias): gráfico de 30 s, 60 candles = 30 min, cada candle se formando junto com o mercado (passos de 1 s). A estratégia tem 30 s
     com o gráfico rolando. Depois de criada, usa as mesmas rotas da partida solo (/trade/solo/{pid}...)."""
-    import cripto_vivo as CV
     import trader_vivo as TV
     moeda = d.moeda.upper()
-    if moeda not in TV.MOEDAS:
-        raise HTTPException(400, "moeda inválida")
+    if moeda not in TV.MOEDAS:                             # sem escolha (ou app antigo, com moeda de mercado): sorteia
+        moeda = random.choice(TV.MOEDAS)
     _exigir_setups(q)
     hora = _trh_hora()
     if not _trh_inscrito(q, hora):
@@ -2374,7 +2370,7 @@ def trade_vivo_nova(d: NovaVivo, q: Quem = Depends(quem)) -> dict:
     M = TV.ancora(agora)
     try:
         cen = TV.cenario(moeda, M, agora)
-    except CV.SemDados as e:
+    except MJ.SemDados as e:
         raise HTTPException(503, f"Sem dados do mercado agora ({e}). Tente de novo em instantes.")
     try:
         apostas = {q.email: TCA.capital_corrida(q.email, q.conta.get("id"))}
@@ -2611,15 +2607,14 @@ TEMPOS_VIVO = ("1m", "5m", "15m", "1h")
 def _contexto_vivo(ref: dict | None, tf: str, n: int = 200) -> dict:
     """Gráfico de CONTEXTO da partida ao vivo, só para olhar: a mesma moeda e a mesma escala de preço, em outro tempo gráfico (1m, 5m, 15m ou 1h), com o candle
     em formação. Só mercado já acontecido (nada do futuro) e não toca na partida: desenhos, ordens, setups e pontuação seguem nos candles de 30 s."""
-    import cripto_vivo as CV
     v = (ref or {}).get("vivo")
-    if not v:
+    if not v or v["moeda"] not in MJ.MOEDAS:
         raise HTTPException(400, "O gráfico de contexto só existe no modo Ao vivo.")
     if tf not in TEMPOS_VIVO:
         raise HTTPException(400, "Tempo gráfico inválido (1m, 5m, 15m ou 1h).")
     try:
-        r = CV.candles(v["moeda"], tf, max(30, min(300, int(n))))
-    except CV.SemDados as e:
+        r = MJ.candles(v["moeda"], tf, max(30, min(300, int(n))))
+    except MJ.SemDados as e:
         raise HTTPException(503, f"{e}. Tente de novo em instantes.")
     e = float(v.get("escala") or 1.0)
     velas = [{"t": c["t"][11:16], "o": round(c["o"] * e, 4), "h": round(c["h"] * e, 4), "l": round(c["l"] * e, 4), "c": round(c["c"] * e, 4), "v": c["v"],
@@ -4186,105 +4181,6 @@ def _merc_empresa(e: dict) -> dict:
     return {"ticker": e["ticker"], "nome": e["nome"], "setor": e.get("setor"), "logo": _logo_ativo(e["ticker"])}
 
 
-@app.get("/vivo/candles")
-def vivo_candles(moeda: str = "BTC", tf: str = "5m", n: int = 300, q: Quem = Depends(quem)) -> dict:
-    """Gráfico ao vivo de cripto (Binance, dados públicos): o mesmo para todos os jogadores, com cache curto no servidor."""
-    import cripto_vivo as CV
-    try:
-        return CV.candles(moeda, tf, n)
-    except ValueError as e:
-        raise HTTPException(400, str(e))
-    except CV.SemDados as e:
-        raise HTTPException(503, f"{e}. Tente de novo em instantes.")
-
-
-class EstrategiaVivo(Estrategia):
-    n_candles: int = 0                  # quantos candles fechados o jogador estava vendo (o último é o preço de referência)
-
-
-CHAVE_VIVO = "vivo_previsoes"
-
-
-def _vivo_doc(q: "Quem") -> dict:
-    d = banco.sis_estado_ler(q.email, CHAVE_VIVO)
-    return d if isinstance(d, dict) and isinstance(d.get("itens"), list) else {"v": 1, "itens": []}
-
-
-def _vivo_publico(it: dict) -> dict:
-    return {k: it.get(k) for k in ("id", "moeda", "tf", "direcao", "estado", "criada", "horizonte", "faltam", "resultado", "marcas", "ref", "n")}
-
-
-def _vivo_velas(moeda: str, tf: str) -> list:
-    import cripto_vivo as CV
-    try:
-        return CV.candles(moeda, tf, CV.N_MAX)["candles"]
-    except ValueError as e:
-        raise HTTPException(400, str(e))
-    except CV.SemDados as e:
-        raise HTTPException(503, f"{e}. Tente de novo em instantes.")
-
-
-@app.get("/vivo/moedas")
-def vivo_moedas(q: Quem = Depends(quem)) -> dict:
-    import cripto_vivo as CV
-    import vivo_partida as VP
-    return {"moedas": [{"id": m, "nome": CV.NOMES[m]} for m in CV.SIMBOLOS], "duracoes": [{"id": t, "candles": VP.HORIZONTE[t], "segundos": CV.INTERVALOS[t] * VP.HORIZONTE[t]} for t in CV.INTERVALOS if t in VP.HORIZONTE]}
-
-
-@app.get("/vivo/{moeda}/{tf}/tela")
-def vivo_tela(moeda: str, tf: str, q: Quem = Depends(quem)) -> dict:
-    """O gráfico de agora (só candles fechados, sem o que está se formando) no formato da tela de estratégia do app."""
-    import cripto_vivo as CV
-    import vivo_partida as VP
-    if moeda.upper() not in CV.SIMBOLOS or tf not in CV.INTERVALOS or tf not in VP.HORIZONTE:
-        raise HTTPException(400, "moeda ou duração inválida")
-    fe = VP.fechados(_vivo_velas(moeda.upper(), tf))[-300:]
-    return {"tela": {"candles": [{k: c[k] for k in ("t", "o", "h", "l", "c", "v")} for c in fe], "ticker": moeda.upper(), "tf_nome": f"{tf} · AO VIVO",
-                     "seg": 3600, "confirmados": {}, "vivo": True, "horizonte": VP.HORIZONTE[tf]}}
-
-
-@app.post("/vivo/{moeda}/{tf}/estrategia")
-def vivo_estrategia(moeda: str, tf: str, e: EstrategiaVivo, q: Quem = Depends(quem)) -> dict:
-    import uuid
-    import vivo_partida as VP
-    moeda = moeda.upper()
-    velas = _vivo_velas(moeda, tf)
-    d = _vivo_doc(q)
-    abertas = [x for x in d["itens"] if x.get("estado") == "aberta"]
-    if any(x["moeda"] == moeda and x["tf"] == tf for x in abertas):
-        raise HTTPException(409, "Você já tem uma leitura aberta para esta moeda e duração. Espere a conferência.")
-    if len(abertas) >= VP.MAX_PENDENTES:
-        raise HTTPException(409, f"Você já tem {VP.MAX_PENDENTES} leituras abertas. Espere alguma ser conferida.")
-    try:
-        prev = VP.criar(moeda, tf, e.direcao, e.marcas, int(e.n_candles), velas, _agora(), uuid.uuid4().hex[:12])
-    except VP.ErroVivo as err:
-        raise HTTPException(400, str(err))
-    d["itens"] = ([prev] + d["itens"])[:VP.MAX_GUARDADAS]
-    banco.sis_estado_gravar(q.email, CHAVE_VIVO, d)
-    return {"ok": True, "previsao": _vivo_publico(prev)}
-
-
-@app.get("/vivo/previsoes")
-def vivo_previsoes(q: Quem = Depends(quem)) -> dict:
-    """Minhas leituras ao vivo: as abertas são conferidas aqui, quando os candles do horizonte já fecharam."""
-    import vivo_partida as VP
-    d = _vivo_doc(q)
-    mudou, cache = False, {}
-    for i, it in enumerate(d["itens"]):
-        if it.get("estado") != "aberta":
-            continue
-        try:
-            velas = cache.setdefault((it["moeda"], it["tf"]), _vivo_velas(it["moeda"], it["tf"]))
-        except HTTPException:
-            continue                                         # Binance fora do ar: tenta na próxima consulta
-        novo = VP.conferir(it, velas, _agora())
-        if novo != it:
-            d["itens"][i], mudou = novo, True
-    if mudou:
-        banco.sis_estado_gravar(q.email, CHAVE_VIVO, d)
-    return {"itens": [_vivo_publico(x) for x in d["itens"]]}
-
-
 @app.get("/noticias")
 def noticias_ver(tema: str | None = None, q: Quem = Depends(quem)) -> dict:
     """Notícias do mercado (Google Notícias, últimos 7 dias), agrupadas por acontecimento e ordenadas por relevância. `tema` filtra (juros, cripto…)."""
@@ -4486,63 +4382,11 @@ def mercado_linhas_conferir(q: Quem = Depends(quem)) -> dict:
     return {"novos": novos}
 
 
-def _treino_do_ativo(ativo: str) -> list[dict]:
-    """Os trechos de treino de um ativo escolhido: 10 anos de ações, FIIs e ETFs (Yahoo) ou várias épocas da moeda (Binance)."""
-    import cripto_vivo as CV
-    import dados as DA
-    import mercado_api as MA
-    import treino_grafico as TG
-    tipo, _, cod = ativo.partition("/")
-    velho = time.time() - TG.ANTIGO_DIAS * 86400
-    if tipo == "cripto":
-        g, sim = _merc_cripto(cod)
-
-        def ler() -> list[dict]:
-            fim, out = int(velho * 1000), []
-            for tf, n in (("1d", 1000), ("4h", 1000), ("4h", 1000), ("4h", 1000)):       # o último ano e meio também em velas de 4 horas
-                brutas = CV._buscar_binance(sim + "USDT", tf, n, fim)
-                out += TG.exercicios(MA.velas_binance(brutas, tf != "1d"), TG.VISIVEIS // 2)
-                if tf != "1d" and brutas:
-                    fim = int(brutas[0][0]) - 1
-            return out
-    elif tipo in ("acao", "fundo"):
-        g = _merc_tk(cod) if tipo == "acao" else _merc_fundo(cod)
-
-        def ler() -> list[dict]:
-            corte = time.strftime("%Y-%m-%d", time.gmtime(velho))
-            velas = MA.velas_do_chart(DA._chart_yahoo(g, "10y", "1d")[0], juntar=False)
-            return TG.exercicios([x for x in velas if x["t"] < corte], TG.VISIVEIS // 2)
-    else:
-        raise HTTPException(404, "Esse ativo ainda não está no Mercado do app.")
-    todos = _merc_cache(f"treino:{tipo}:{g}", 86400, ler) or []
-    if not todos:
-        raise HTTPException(424, "Não consegui os gráficos desse ativo agora. Escolha outro ou tente de novo em instantes.")
-    return todos
-
-
 @app.get("/treino/grafico")
-def treino_grafico_novo(ativo: str = "", q: Quem = Depends(quem)) -> dict:
-    """Cinco trechos antigos de gráficos reais, já com a correção (não vale prêmio, então o app corrige na hora). Sem `ativo`, de moedas
-    sorteadas, sem nome nem data; com ele ("acao/PETR4", "fundo/HGLG11", "cripto/bitcoin"), só daquele ativo."""
-    import random
-    import cripto_vivo as CV
-    import mercado_api as MA
+def treino_grafico_novo(q: Quem = Depends(quem)) -> dict:
+    """Cinco gráficos novos, criados pelo jogo (empresas fictícias), já com a correção (não vale prêmio, então o app corrige na hora)."""
     import treino_grafico as TG
-
-    def ler(m: str) -> list[dict]:
-        fim = int((time.time() - TG.ANTIGO_DIAS * 86400) * 1000)
-        brutas = CV._buscar_binance(m + "USDT", "1d", 1000, fim)
-        return TG.exercicios(MA.velas_binance(brutas))
-    if ativo:
-        return {"graficos": TG.sortear(_treino_do_ativo(ativo), 5)}
-    todos: list[dict] = []
-    for m in random.sample(TG.MOEDAS, len(TG.MOEDAS)):         # algumas moedas por vez: cada uma fica guardada por um dia
-        todos += _merc_cache("treino:" + m, 86400, lambda m=m: ler(m)) or []
-        if len(todos) >= 20:
-            break
-    if len(todos) < 5:
-        raise HTTPException(424, "Não consegui os gráficos do treino agora. Tente de novo em instantes.")
-    return {"graficos": TG.sortear(todos, 5)}
+    return {"graficos": TG.novos(5)}
 
 
 # ------------------------------------------------------------------ Cenário econômico (botão da tela inicial) e dados da Home
@@ -4767,7 +4611,7 @@ def missoes(q: Quem = Depends(quem)) -> dict:
         banco.registrar_erro("api.missoes_estudo", e)
     try:
         import wallet_game as W
-        res = W.avaliar(q.email, q.conta.get("id"), registrar_visita=False)
+        res = W.avaliar(q.email, q.conta.get("id"), registrar_visita=False) if CARTEIRA_LIGADA else {}
         for m in res.get("missoes") or []:
             out["carteira"].append({"id": m.get("id"), "periodo": m.get("periodo"), "nome": m.get("nome"), "descricao": m.get("descricao"),
                                     "objetivo": m.get("objetivo"), "progresso": m.get("progresso") or 0, "meta": m.get("meta") or 1,

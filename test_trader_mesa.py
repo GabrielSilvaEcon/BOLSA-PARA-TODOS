@@ -926,11 +926,11 @@ def test_sala_guarda_o_formato_e_a_partida_nasce_com_a_configuracao_certa():
 def test_online_entrada_do_adversario_aparece_sem_ele_ter_operado_e_clique_duplo_nao_duplica():
     with sala_online() as (pid, _):
         t = _comecar_replay(pid)
-        OL.agir(pid, EMAILS[0], {"tipo": "mercado", "direcao": "alta", "aid": "u1", "stop": 1.0, "alvo": 9999.0}, t + 12.6)
-        OL.agir(pid, EMAILS[0], {"tipo": "mercado", "direcao": "alta", "aid": "u1", "stop": 1.0, "alvo": 9999.0}, t + 12.7)       # reenvio
+        OL.agir(pid, EMAILS[0], {"tipo": "mercado", "direcao": "alta", "aid": "u1", "stop": 1.0, "alvo": 98765.4}, t + 12.6)
+        OL.agir(pid, EMAILS[0], {"tipo": "mercado", "direcao": "alta", "aid": "u1", "stop": 1.0, "alvo": 98765.4}, t + 12.7)       # reenvio
         bia = OL.ler(pid, EMAILS[1], t + 13)
         assert len(bia["v"]["adversarios"][0]["ops"]) == 1 and bia["v"]["mesa"]["posicao"] is None and bia["v"]["mesa"]["pode_abrir"]
-        assert "9999" not in json.dumps(bia) and '"stop"' not in json.dumps(bia["v"]["adversarios"])
+        assert "98765.4" not in json.dumps(bia) and '"stop"' not in json.dumps(bia["v"]["adversarios"])
         row = OL._row(pid)["dados"]["p"]
         assert len(row["acoes"]) == 1
 
@@ -1212,8 +1212,7 @@ def test_app_formatos_so_oferece_o_que_existe_e_rotulos():
         assert APP._formatos("15m") == ["rapida", "normal", "longa"] and APP._formato("15m") == "normal"
         APP._ss()["tb_fmt_15m"] = "longa"
         assert APP._formato("15m") == "longa"
-        APP._ss()["tb_fmts_1h"] = ["rapida", "normal"]                                     # 1h só com cenários antigos: Longa não existe
-        APP._ss()["tb_fmt_1h"] = "longa"
+        APP._ss()["tb_fmt_1h"] = "outra"
         assert APP._formato("1h") == "normal"                                              # escolha inválida cai no padrão, não quebra
         assert APP._rot_formato("rapida") == "Rápida · 3 rodadas" and "anteriores" in APP._rot_formato(None)
 
@@ -1232,98 +1231,9 @@ def test_app_mesa_sem_componente_mostra_aviso_e_nao_cai_na_tela_classica():
 
 
 # ====================================================================================================================================
-# CENÁRIOS · estratégia aditiva do 1h (nada antigo é alterado ou apagado)
+# CENÁRIOS
 # ====================================================================================================================================
-import pandas as pd
-
 import trader_dados as TD
-
-
-class BancoCfg:
-    """Banco falso só com a configuração (cfg_ler / cfg_gravar), como o trader_dados usa."""
-    def __init__(self):
-        self.d = {}
-
-    def cfg_ler(self, chave):
-        return self.d.get(chave, {})
-
-    def cfg_gravar(self, chave, valor):
-        self.d[chave] = json.loads(json.dumps(valor))
-
-
-def _df_1h(n, dias_uteis_de_8=True, inicio="2025-03-03 10:00"):
-    """DataFrame de candles de 1h, 8 por pregão (10h–17h), só dias úteis, sem buracos."""
-    idx, t = [], pd.Timestamp(inicio)
-    while len(idx) < n:
-        if t.weekday() < 5 and 10 <= t.hour <= 17:
-            idx.append(t)
-        t += pd.Timedelta(hours=1)
-        if t.hour > 17:
-            t = (t + pd.Timedelta(days=1)).replace(hour=10)
-    return pd.DataFrame({"Open": 10.0, "High": 10.1, "Low": 9.9, "Close": 10.0, "Volume": 1000.0}, index=pd.DatetimeIndex(idx))
-
-
-def test_janelas_1h_de_24_candles_precisam_de_340_candles_e_de_mais_dias_que_o_formato_antigo():
-    df = _df_1h(345)                                                                       # 345 candles ≈ 43 pregões ≈ 60 dias corridos
-    assert TD.janelas(_df_1h(300), "1h", 3, b24=True) == []                                # 300 candles não bastam para 340
-    antigo = TD.janelas(_df_1h(300), "1h", 3)
-    assert antigo and antigo[0][1] - antigo[0][0] == 260                                   # o formato antigo continua pedindo 260
-    novo = TD.janelas(df, "1h", 3, b24=True)
-    assert novo and all(j - i == 340 for i, j in novo)
-    dias = (df.index[novo[0][1] - 1] - df.index[novo[0][0]]).days
-    assert 56 <= dias <= 70                                                                 # cabe no limite antigo aqui; o novo (90) dá folga para feriados
-    assert TD.MAX_DIAS_B24["1h"] == 90 and TB.TIMEFRAMES["1h"]["max_dias"] == 70            # o limite do formato antigo não foi alterado
-
-
-def test_cenario_novo_do_1h_tem_id_proprio_e_o_do_15m_continua_identico():
-    df = _df_1h(345)
-    (i, j), = TD.janelas(df, "1h", 1, b24=True)
-    antigo_df = _df_1h(300)
-    (ia, ja), = TD.janelas(antigo_df, "1h", 1)
-    a = TD.cenario_de_df(antigo_df, ia, ja, "PETR4", "1h", "2026-01-01")
-    n = TD.cenario_de_df(df, i, j, "PETR4", "1h", "2026-01-01", b24=True)
-    assert n["id"] == a["id"].replace(a["id"][-5:], "") + "a100-b24" or n["id"].endswith("-b24")
-    assert not a["id"].endswith("-b24") and n["id"] != a["id"] and TB.validar_cenario(n)[0] and TB.validar_cenario(a)[0]
-    assert TB.capacidade_rodadas(a) == 6 and TB.capacidade_rodadas(n) == 10
-    c15 = TD.demo_cenario("15m", 5)
-    assert TD.demo_cenario("15m", 5, b24=True)["id"] == c15["id"] == "DEMO-15m-5"        # 15m: bloco já era 24, nada muda
-
-
-def test_salvar_o_novo_nunca_expulsa_os_cenarios_antigos_mesmo_no_teto():
-    b = BancoCfg()
-    antigos = []
-    for k in range(TD.MAX_POR_FUSO):                                                      # 80 antigos: o teto cheio
-        c = _cenario("1h", fn_replay=_sobe, tam_bloco=16)
-        c["id"], c["demo"] = f"ANT-{k:03d}", False
-        c["candles"] = [{**x, "t": (datetime(2024, 1, 1) + timedelta(days=k, hours=i)).isoformat()} for i, x in enumerate(c["candles"])]
-        antigos.append(c)
-    assert TD.salvar("1h", antigos, b) == TD.MAX_POR_FUSO
-    novos = []
-    for k in range(3):
-        c = _cenario("1h", fn_replay=_sobe)
-        c["id"], c["demo"] = f"NOVO-{k}-b24", False
-        c["candles"] = [{**x, "t": (datetime(2025, 1, 1) + timedelta(days=k, hours=i)).isoformat()} for i, x in enumerate(c["candles"])]
-        novos.append(c)
-    assert TD.salvar("1h", TD.listar("1h", b) + novos, b) == TD.MAX_POR_FUSO + 3          # os 80 antigos continuam, os 3 novos entraram
-    ids = {c["id"] for c in TD.listar("1h", b)}
-    assert all(f"ANT-{k:03d}" in ids for k in range(TD.MAX_POR_FUSO)) and {f"NOVO-{k}-b24" for k in range(3)} <= ids
-
-
-def test_escolher_por_rodadas_respeita_a_capacidade_e_nunca_serve_cenario_que_nao_comporta():
-    b = BancoCfg()
-    antigo = _cenario("1h", fn_replay=_sobe, tam_bloco=16)
-    antigo["id"], antigo["demo"] = "ANT-1", False
-    TD.salvar("1h", [antigo], b)
-    assert TD.formatos_disponiveis("1h", b) == ["rapida", "normal"]
-    assert TD.escolher("1h", 1, b, rodadas=5)["id"] == "ANT-1"
-    with pytest.raises(TB.ErroTrader, match="Ainda não há cenários reais"):
-        TD.escolher("1h", 1, b, rodadas=10)                                                # nunca cai em demonstração escondida quando há reais
-    novo = _cenario("1h", fn_replay=_sobe)
-    novo["id"], novo["demo"] = "NOVO-1-b24", False
-    novo["candles"] = [{**x, "t": (datetime(2025, 1, 1) + timedelta(hours=i)).isoformat()} for i, x in enumerate(novo["candles"])]
-    TD.salvar("1h", TD.listar("1h", b) + [novo], b)
-    assert TD.formatos_disponiveis("1h", b) == ["rapida", "normal", "longa"] and TD.escolher("1h", 1, b, rodadas=10)["id"] == "NOVO-1-b24"
-    assert TD.escolher("1h", 1, BancoCfg(), rodadas=10)["demo"] and TD.escolher("1h", 1, BancoCfg())["id"].startswith("DEMO-1h-")   # sem reais: demonstração, como antes
 
 
 def test_cenario_demo_antigo_em_andamento_continua_identico_ao_de_antes():

@@ -17,7 +17,9 @@ import 'loja.dart';
 import 'perfil_meu.dart' show rotaPerfil;
 import 'procurar.dart' show procurarAdversario;
 import 'ranking.dart';
+import 'recursos.dart';
 import 'carteira.dart';
+import 'cla/cla_inicio.dart' show ClaInicio;
 import 'som.dart';
 import 'versao.dart';
 
@@ -29,7 +31,7 @@ const _itens = <(String, IconData)>[
   ('Ranking', Icons.emoji_events_outlined),
   ('Loja', Icons.shopping_cart_outlined),
   ('Minha Mesa', Icons.style_outlined),
-  ('Carteira', Icons.account_balance_wallet_outlined),
+  carteiraLigada ? ('Carteira', Icons.account_balance_wallet_outlined) : ('Clã', Icons.shield_outlined),
 ];
 
 /// Pedido de troca de aba vindo de dentro de uma tela (ex.: "Jogar agora" da Home abre a aba Jogos).
@@ -38,7 +40,7 @@ final abaPedida = ValueNotifier<int?>(null);
 /// Uma tela com cabeçalho próprio (Carteira) pede para abrir o Meu Perfil: some 1.
 final perfilPedido = ValueNotifier<int>(0);
 
-/// Abre a aba [i] (0 Início, 2 Aprender, 3 Ranking, 4 Loja, 5 Minha Mesa, 6 Carteira). A 1 não existe mais.
+/// Abre a aba [i] (0 Início, 2 Aprender, 3 Ranking, 4 Loja, 5 Minha Mesa, 6 Clã). A 1 não existe mais.
 void abrirAba(int i) => abaPedida.value = i;
 
 /// Partida aberta: a barra de baixo some para o gráfico usar a tela inteira (a mesa tem o próprio botão de voltar).
@@ -74,8 +76,10 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     perfilPedido.addListener(_abrirPerfil);
     conferirVersaoSempre(); // aviso de APK novo (só no app instalado)
     WidgetsBinding.instance.addObserver(this);
-    _relogioLinhas = Timer.periodic(const Duration(minutes: 5), (_) => _conferirLinhas());
-    _conferirLinhas();
+    if (carteiraLigada) {
+      _relogioLinhas = Timer.periodic(const Duration(minutes: 5), (_) => _conferirLinhas());
+      _conferirLinhas();
+    }
     Musica.iniciar(); // trilha ambiente: começa ao entrar no jogo
   }
 
@@ -85,7 +89,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _conferirLinhas();
+    if (carteiraLigada && state == AppLifecycleState.resumed) _conferirLinhas();
   }
 
   Future<void> _conferirLinhas() async {
@@ -173,6 +177,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     if (i == 3) return RankingTela(api: widget.api);
     if (i == 4) return LojaTela(api: widget.api);
     if (i == 5) return MesaTradeTela(api: widget.api);
+    if (i == 6 && !carteiraLigada) return _AbaCla(api: widget.api);
     if (i == 6) return ColoredBox(color: const Color(0xFF102869), child: SafeArea(bottom: false, child: CarteiraTela(api: widget.api)));
     return EmBreveTela(titulo: _itens[i].$1, icone: _itens[i].$2);
   }
@@ -271,6 +276,15 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
   static const _ordem = [4, 2, 0, 6, 3];
 
   Widget _barra() => BarraPrincipal(aba: _aba, naHome: _homeInicial, aoTocar: _tocar, aoBatalhar: () => procurarAdversario(_chaves[0].currentContext ?? context, widget.api));
+}
+
+/// O clã só existe enquanto a aba dele está aberta: escondido, o bate-papo não fica consultando o servidor.
+class _AbaCla extends StatelessWidget {
+  const _AbaCla({required this.api});
+  final Api api;
+
+  @override
+  Widget build(BuildContext context) => TickerMode.of(context) ? ClaInicio(api: api) : const ColoredBox(color: Color(0xFF0B1E49));
 }
 
 /// Conta as telas da pilha de uma aba (avisa quando muda).

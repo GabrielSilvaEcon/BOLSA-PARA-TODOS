@@ -2,9 +2,7 @@ name: competicao
 # Fechamento diário da competição de carteiras virtuais. Roda depois do pregão da B3, em dias úteis (UTC: 21h30 = 18h30 em Brasília),
 # com uma segunda tentativa de reserva. A trava no banco impede executar duas vezes o mesmo dia. O GitHub pode atrasar alguns minutos.
 on:
-  schedule:
-    - cron: "30 21 * * 1-5"
-    - cron: "30 23 * * 1-5"
+  # Carteira desligada: sem horário marcado (só roda à mão).
   workflow_dispatch:
 concurrency:
   group: competicao

@@ -400,13 +400,13 @@ def bonus_cartas(p: dict, jog: str, operacoes: list | None) -> list[dict]:
 
 
 # ------------------------------------------------------------------ o que cada jogador pode ver
-def visao(p: dict, email: str, agora: float) -> dict | None:
+def visao(p: dict, email: str, agora: float, nomes: dict | None = None) -> dict | None:
     """Evento em curso e marcas dos sinais ATIVADOS, do ponto de vista de `email`. Nunca expõe o setup equipado de ninguém antes de ele ativar,
-    nem o stop e o alvo para quem não é o dono."""
+    nem o stop e o alvo para quem não é o dono. `nomes` = {email: nome na partida}, para dizer de quem é o setup."""
     s = p.get("setups")
     if not s:
         return None
-    rot = {j: (None if j == email else f"Jogador {i}") for i, j in enumerate(p["jogadores"], 1)}
+    rot = {j: (None if j == email else (nomes or {}).get(j) or f"Jogador {i}") for i, j in enumerate(p["jogadores"], 1)}
     marcas = [{"id": x["id"], "candle": x["candle"], "preco": x["preco"], "direcao": x["direcao"], "setup": x["setup"], "estado": x["estado"],
                "meu": x["jogador"] == email, "combo": bool(x.get("combo")),
                **({"stop": x["stop"], "alvo": x["alvo"], "protegido": x.get("protegido")} if x["jogador"] == email else {})} for x in s["sinais"] if x["estado"] != "ignorado"]

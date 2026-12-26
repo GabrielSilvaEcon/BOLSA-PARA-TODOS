@@ -271,7 +271,7 @@ class _PartidaTelaState extends State<PartidaTela> {
     }
   }
 
-  /// Resultado da partida no app (ativo revelado, pontos, gráfico real com os desenhos ✔/✖). O relatório completo fica a um toque.
+  /// Resultado da partida no app (ativo revelado, pontos, gráfico com os desenhos ✔/✖). O relatório completo fica a um toque.
   /// Maior lucro numa partida: a faixa "Novo recorde!" aparece por cima da tela de resultado.
   void _verRecordeLucro(Map<String, dynamic> f) {
     final pnl = ((((f['resultado'] as Map?)?['fin'] as Map?)?['pnl']) as num?)?.toDouble() ?? 0;

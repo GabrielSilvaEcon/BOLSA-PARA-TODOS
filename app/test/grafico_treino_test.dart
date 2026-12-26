@@ -51,7 +51,7 @@ class _Api extends Api {
     if (c == '/carteira') return {'patrimonio': 84847.0};
     if (c.startsWith('/treino/grafico')) {
       if (cair) throw ApiErro('sem gráficos');
-      return {'graficos': [for (var i = 0; i < 2; i++) {...exercicio(sobe: (lote++).toDouble() / 100), if (c.contains('ativo=')) 'quando': '2021-03-15'}]};
+      return {'graficos': [for (var i = 0; i < 2; i++) {...exercicio(sobe: (lote++).toDouble() / 100), 'empresa': 'Pampolim Alimentos'}]};
     }
     if (c.startsWith('/mercado/busca')) {
       return {'itens': [if (c.contains(RegExp('petr', caseSensitive: false))) {'ticker': 'PETR4', 'nome': 'Petrobras', 'tipo': 'acao'}, if (c.contains('BTC')) {'ticker': 'BTC', 'nome': 'Bitcoin', 'tipo': 'cripto', 'id': 'bitcoin'}]};
@@ -147,7 +147,7 @@ void main() {
     final api = _Api([]);
     await abrir(t, TreinoGraficoTela(api: api));
     expect(find.text('Gráfico 1'), findsOneWidget);
-    expect(find.text('Ativo misterioso'), findsOneWidget);
+    expect(find.text('Pampolim Alimentos'), findsOneWidget);
     expect(t.widget<GraficoAnalise>(find.byType(GraficoAnalise)).velas.length, 34); // o futuro não vai para o gráfico
     Future<void> toque(String k) async {
       if (find.byKey(Key(k)).evaluate().isEmpty) await t.scrollUntilVisible(find.byKey(Key(k)), 200, scrollable: find.byType(Scrollable).first);
@@ -201,41 +201,6 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('Treino: a pessoa escolhe o ativo real pelo atalho ou pela busca, e volta ao misterioso', (t) async {
-    final p = <String>[];
-    await abrir(t, TreinoGraficoTela(api: _Api(p)));
-    Future<void> toque(String k) async {
-      await t.ensureVisible(find.byKey(Key(k)));
-      await t.tap(find.byKey(Key(k)));
-      await t.pump();
-      await t.pump(const Duration(milliseconds: 600));
-      await t.pump(const Duration(milliseconds: 300));
-    }
-
-    String ativo() => t.widget<Text>(find.byKey(const Key('treino_ativo'))).data!;
-    await toque('treino_trocar');
-    await toque('treino_ativo_BTC');
-    expect(ativo(), 'BTC');
-    expect(p.last, '/treino/grafico?ativo=cripto%2Fbitcoin');
-    await toque('treino_trocar');
-    await t.enterText(find.byKey(const Key('treino_busca')), 'petr');
-    await t.pump(const Duration(milliseconds: 400));
-    await t.pump();
-    await toque('treino_achado_PETR4');
-    expect(ativo(), 'PETR4');
-    expect(p.last, '/treino/grafico?ativo=acao%2FPETR4');
-    await toque('treino_trocar');
-    await t.enterText(find.byKey(const Key('treino_busca')), 'zzz');
-    await t.pump(const Duration(milliseconds: 400));
-    await t.pump();
-    expect(find.text('Não achei esse ativo no jogo.'), findsOneWidget);
-    await t.enterText(find.byKey(const Key('treino_busca')), '');
-    await t.pump(const Duration(milliseconds: 400));
-    await toque('treino_misterioso');
-    expect(ativo(), 'Ativo misterioso');
-    expect(p.last, '/treino/grafico');
-    expect(t.takeException(), isNull);
-  });
 
   testWidgets('telas estreitas e baixas não estouram', (t) async {
     await abrir(t, GraficoTela(api: _Api([]), caminho: '/mercado/cripto/bitcoin', codigo: 'BTC', moeda: 'US\$'), tela: const Size(320, 568));

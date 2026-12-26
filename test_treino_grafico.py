@@ -39,52 +39,12 @@ def test_sorteio_varia_o_desfecho():
         assert {e["desfecho"] for e in TG.sortear(todos, 5, random.Random(s))} == {"lado", "cima", "baixo"}
 
 
-def test_rota(cli, monkeypatch):
-    import api.main as API
-    import cripto_vivo as CV
-    API._MERC_CACHE.clear()
-    v = onda([104, 107, 113] + [116] * 11) + onda([105] * 14)
-    fins = []
-
-    def falso(s, i, n, fim=None):
-        fins.append(fim)
-        return [[86400000 * k, x["o"], x["h"], x["l"], x["c"], x["v"], 0] for k, x in enumerate(v)]
-    monkeypatch.setattr(CV, "_buscar_binance", falso)
-    g = cli.get("/treino/grafico").json()["graficos"]
-    assert len(g) == 5 and all(len(x["velas"]) == 48 and x["corte"] == 34 for x in g)
-    import time
-    assert max(fins) <= (time.time() - 89 * 86400) * 1000                 # só trecho antigo
-    API._MERC_CACHE.clear()
-    monkeypatch.setattr(CV, "_buscar_binance", lambda *a, **k: [])
-    assert cli.get("/treino/grafico").status_code == 424
-
-
-def test_rota_do_ativo_escolhido(cli, monkeypatch):
-    import api.main as API
-    import cripto_vivo as CV
-    import dados as DA
-    trecho = onda([104, 107, 113] + [116] * 11) + onda([105] * 14)
-    linhas = [[86400000 * k, x["o"], x["h"], x["l"], x["c"], x["v"], 0] for k, x in enumerate(trecho * 6)]
-    API._MERC_CACHE.clear()
-    monkeypatch.setattr(CV, "_buscar_binance", lambda *a, **k: linhas)
-    g = cli.get("/treino/grafico?ativo=cripto/bitcoin").json()["graficos"]
-    assert len(g) == 5 and all(len(x["velas"]) == 48 and x["quando"] for x in g)
-    # ações: 10 anos, sem juntar velas, e nada dos últimos 90 dias
-    import time
-    ini, pedidos = int(time.time()) - 700 * 86400, []
-
-    def chart(tk, periodo, intervalo, eventos=""):
-        pedidos.append((tk, periodo, intervalo))
-        v = trecho * 8
-        q = {n: [x[k] for x in v[:700]] for n, k in (("open", "o"), ("high", "h"), ("low", "l"), ("close", "c"), ("volume", "v"))}
-        return {"timestamp": [ini + 86400 * i for i in range(len(v[:700]))], "indicators": {"quote": [q]}}, None
-    monkeypatch.setattr(DA, "_chart_yahoo", chart)
-    g = cli.get("/treino/grafico?ativo=acao/PETR4").json()["graficos"]
-    assert len(g) == 5 and pedidos == [("PETR4", "10y", "1d")]
-    assert max(x["quando"] for x in g) < time.strftime("%Y-%m-%d", time.gmtime(time.time() - 90 * 86400))
-    cli.get("/treino/grafico?ativo=acao/PETR4")
-    assert len(pedidos) == 1                                              # guardado por um dia
-    assert cli.get("/treino/grafico?ativo=acao/NAOEXISTE").status_code == 404 and cli.get("/treino/grafico?ativo=x").status_code == 404
-    monkeypatch.setattr(DA, "_chart_yahoo", lambda *a, **k: (None, "erro"))
-    assert cli.get("/treino/grafico?ativo=acao/VALE3").status_code == 424
-    API._MERC_CACHE.clear()
+def test_rota(cli):  # noqa: F811
+    import mercado_jogo as MJ
+    a, b = (cli.get("/treino/grafico").json()["graficos"] for _ in range(2))
+    nomes = {v[0] for v in MJ.EMPRESAS.values()}
+    for g in (a, b):
+        assert len(g) == 5 and all(len(x["velas"]) == 48 and x["corte"] == 34 and x["empresa"] in nomes for x in g)
+        assert all("t" not in v for x in g for v in x["velas"]) and "semente" not in str(g)
+    assert not {str(x["velas"]) for x in a} & {str(x["velas"]) for x in b}      # sempre gráficos novos
+    assert len(cli.get("/treino/grafico?ativo=acao/PETR4").json()["graficos"]) == 5      # app antigo com ativo escolhido: treina com os do jogo

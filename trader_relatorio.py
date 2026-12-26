@@ -72,7 +72,7 @@ def html_resumo(res: dict, revelado: dict | None, xp_txt: str = "") -> str:
     if revelado:
         sim = " · simulado" if revelado.get("demo") else ""
         rv = (f"<div class='rr-rv'>{_SPARK}{_ic('touro').replace('rr-i', 'rr-tr')}<small>O ativo era</small><b>{_E(revelado['ticker'])}</b>"
-              f"<span>📅 {_E(revelado['tf_nome'])} · {_E(revelado['de'])} a {_E(revelado['ate'])}{sim}</span></div>")
+              f"<span>📅 {_E(revelado['tf_nome'])}" + (f" · {_E(revelado['de'])} a {_E(revelado['ate'])}" if revelado.get("de") else "") + f"{sim}</span></div>")
     ptxt = "—" if pts is None else ("+" if pts > 0 else "−" if pts < 0 else "") + _br(pts, 1)
     qcor = "" if ql is None else ("up" if ql >= 60 else "down" if ql < 40 else "mid")
     grandes = (f"<div class='rr-g'>"

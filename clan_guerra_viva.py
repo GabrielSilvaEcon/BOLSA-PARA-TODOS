@@ -1,10 +1,10 @@
-"""Guerra de Clãs AO VIVO · 48 horas, todos os clãs contra todos, gráficos reais de cripto.
+"""Guerra de Clãs AO VIVO · 48 horas, todos os clãs contra todos, no mercado do jogo (moedas fictícias, `mercado_jogo.py`).
 
 REGRAS (todas no servidor; o app só mostra e pede)
 · A guerra começa sempre no mesmo dia/hora (padrão: sábado 00:00 de Brasília) e dura 48 horas. Não há adversário fixo: todos os clãs disputam o mesmo placar.
 · Banca IGUAL para todo mundo: T$ 10.000 de uso exclusivo da guerra (dinheiro de jogo da guerra; NUNCA sai nem entra na Carteira). Quem não joga não perde nada.
-· UM ativo por guerra, igual para todos: o servidor sorteia entre as `moedas` quando a guerra começa (antes disso ninguém sabe qual é) e guarda em `config_sistema` (`gva:<id>`).
-· Preço = cotação real da Binance lida PELO SERVIDOR na hora da ordem. O app nunca manda preço. Comprar (alta) ou vender a descoberto (queda), sem alavancagem.
+· UM ativo por guerra, igual para todos: o servidor sorteia entre as moedas do jogo quando a guerra começa (antes disso ninguém sabe qual é) e guarda em `config_sistema` (`gva:<id>`).
+· Preço = o do mercado simulado do jogo, lido PELO SERVIDOR na hora da ordem. O app nunca manda preço. Comprar (alta) ou vender a descoberto (queda), sem alavancagem.
 · Placar do clã = média do retorno % dos N melhores jogadores que operaram (padrão 10). Clã só entra na disputa com o mínimo de jogadores (padrão 1).
 · Ao fim, posições abertas fecham sozinhas no preço do último minuto da guerra. Vence o clã de maior pontuação; empate: mais jogadores, depois menor id.
 · Prêmio FIXO em T$ para o clã vencedor, dividido igualmente entre os jogadores dele que operaram. Crédito idempotente (chave única por guerra e jogador).
@@ -13,7 +13,6 @@ REGRAS (todas no servidor; o app só mostra e pede)
 """
 from __future__ import annotations
 
-import json
 import secrets
 import time
 import uuid
@@ -22,6 +21,7 @@ from datetime import datetime, timedelta, timezone
 import banco
 import clan_base as B
 import clan_servico as S
+import mercado_jogo as MJ
 import seguranca as seg
 
 CHAVE_CFG = "clan_guerra_viva"
@@ -35,7 +35,6 @@ CONFIG_PADRAO = {
     "duracao_horas": 48,
     "banca": 1_000_000,                # centavos: T$ 10.000 (igual para todos)
     "premio": 500_000,                 # centavos: prêmio fixo do clã vencedor (valor provisório; balancear no fim do app)
-    "moedas": ["BTC", "ETH", "SOL", "BNB", "XRP", "DOGE"],   # as que entram no sorteio de cada guerra
     "max_abertas": 6,                  # posições abertas ao mesmo tempo
     "min_ordem": 10_000,               # centavos: T$ 100 por ordem
     "custo_pct": 0.1,                  # % cobrado na abertura e no fechamento (evita ganhar com micro-oscilações)
@@ -43,11 +42,8 @@ CONFIG_PADRAO = {
     "min_jogadores": 1,
     "pontos_vencedor": 30,
     "pontos_participante": 10,
-    "cache_preco_s": 3,
 }
-NOMES = {"BTC": "Bitcoin", "ETH": "Ethereum", "SOL": "Solana", "BNB": "BNB", "XRP": "XRP", "DOGE": "Dogecoin", "ADA": "Cardano", "AVAX": "Avalanche",
-         "LINK": "Chainlink", "DOT": "Polkadot", "LTC": "Litecoin", "TRX": "TRON"}
-HOSTS = ("https://data-api.binance.vision", "https://api.binance.com")
+NOMES = MJ.NOMES
 _memo: dict = {}
 
 
@@ -83,67 +79,33 @@ def janela(agora: datetime | None = None, cfg: dict | None = None) -> dict:
             "proxima": prox.astimezone(timezone.utc), "estado": "ao_vivo" if brt < fim else "encerrada"}
 
 
-# ------------------------------------------------------------------ preços (SÓ do servidor)
-def _get(url: str, params: dict | None = None):
-    import cotacoes_jogo as CJ
-    return CJ.get_json(url, params, timeout=8)
-
-
+# ------------------------------------------------------------------ preços (SÓ do servidor, do mercado do jogo)
 def precos_agora(moedas: list[str], cfg: dict | None = None) -> dict[str, float]:
-    """{'BTC': preço em US$ (USDT), ...} lido na Binance (cache curto). Falha = ErroCla: NUNCA se opera com preço velho ou inventado."""
-    cfg = cfg or config()
-    chave = ("p", tuple(sorted(moedas)))
-    e = _memo.get(chave)
-    if e and time.time() - e[0] < float(cfg["cache_preco_s"]):
-        return e[1]
-    simbolos = json.dumps([m + "USDT" for m in moedas], separators=(",", ":"))
-    ultimo = None
-    for h in HOSTS:
-        try:
-            rows = _get(f"{h}/api/v3/ticker/price", {"symbols": simbolos})
-            out = {r["symbol"][:-4]: float(r["price"]) for r in rows if r["symbol"].endswith("USDT") and float(r["price"]) > 0}
-            if all(m in out for m in moedas):
-                _memo[chave] = (time.time(), out)
-                return out
-        except Exception as ex:
-            ultimo = ex
-    raise B.ErroCla("Preços indisponíveis agora. Tente de novo em instantes.") from ultimo
+    """{moeda: preço de agora}. Falha = ErroCla: NUNCA se opera com preço velho ou inventado na hora."""
+    try:
+        agora = time.time()
+        return {m: MJ.preco(m, agora) for m in moedas}
+    except (MJ.SemDados, ValueError) as e:
+        raise B.ErroCla("Preços indisponíveis agora. Tente de novo em instantes.") from e
 
 
 def preco_no_fim(moeda: str, fim: datetime) -> float:
-    """Fechamento do último minuto da guerra (histórico fixo: o mesmo valor para todos, em qualquer momento da apuração)."""
-    ms = int(fim.timestamp() * 1000) - 1
-    for h in HOSTS:
-        try:
-            k = _get(f"{h}/api/v3/klines", {"symbol": moeda + "USDT", "interval": "1m", "endTime": ms, "limit": 1})
-            if k:
-                return float(k[0][4])
-        except Exception:
-            continue
-    raise B.ErroCla("Preço de fechamento indisponível. A apuração será refeita em instantes.")
+    """Preço no fim da guerra (o mesmo valor para todos, em qualquer momento da apuração)."""
+    try:
+        return MJ.preco(moeda, fim.timestamp())
+    except (MJ.SemDados, ValueError) as e:
+        raise B.ErroCla("Preço de fechamento indisponível. A apuração será refeita em instantes.") from e
 
 
 def grafico(moeda: str, intervalo: str = "15m", n: int = 96) -> list[dict]:
-    """Últimas velas da moeda para o gráfico do app (cache curto). Só leitura pública."""
-    cfg = config()
-    if moeda not in cfg["moedas"]:
+    """Últimas velas da moeda para o gráfico do app. Só leitura."""
+    if moeda not in MJ.MOEDAS:
         raise B.ErroCla("Moeda fora da guerra.")
-    if intervalo not in ("1m", "5m", "15m", "1h"):
-        intervalo = "15m"
-    chave = ("g", moeda, intervalo)
-    e = _memo.get(chave)
-    if e and time.time() - e[0] < 10:
-        return e[1]
-    ultimo = None
-    for h in HOSTS:
-        try:
-            k = _get(f"{h}/api/v3/klines", {"symbol": moeda + "USDT", "interval": intervalo, "limit": max(10, min(int(n), 200))})
-            out = [{"t": int(r[0]), "a": float(r[1]), "max": float(r[2]), "min": float(r[3]), "f": float(r[4])} for r in k]
-            _memo[chave] = (time.time(), out)
-            return out
-        except Exception as ex:
-            ultimo = ex
-    raise B.ErroCla("Gráfico indisponível agora.") from ultimo
+    try:
+        v = MJ.velas(moeda, MJ.INTERVALOS.get(intervalo, 900), max(10, min(int(n), 200)), time.time())
+    except MJ.SemDados as e:
+        raise B.ErroCla("Gráfico indisponível agora.") from e
+    return [{"t": x["s"] * 1000, "a": x["o"], "max": x["h"], "min": x["l"], "f": x["c"]} for x in v]
 
 
 # ------------------------------------------------------------------ ativo da guerra
@@ -152,15 +114,15 @@ def _sortear(moedas: list[str]) -> str:
 
 
 def ativo_da(gid: str, cfg: dict) -> str:
-    """O ativo desta guerra. Sorteado uma vez só (na primeira consulta depois do início) e guardado: não muda se a lista de moedas mudar no meio."""
+    """O ativo desta guerra. Sorteado uma vez só (na primeira consulta depois do início) e guardado."""
     if ("a", gid) in _memo:
         return _memo[("a", gid)]
     m = (banco.cfg_ler("gva:" + gid) or {}).get("moeda")
-    if not m:
+    if m not in MJ.MOEDAS:                                                    # ainda sem sorteio (ou moeda da época do mercado de verdade)
         with B._wg().trava(f"__gva__:{gid}", espera=10.0):
             m = (banco.cfg_ler("gva:" + gid) or {}).get("moeda")
-            if not m:
-                m = _sortear(list(cfg["moedas"]))
+            if m not in MJ.MOEDAS:
+                m = _sortear(list(MJ.MOEDAS))
                 banco.cfg_gravar("gva:" + gid, {"moeda": m})
     _memo[("a", gid)] = m
     return m
