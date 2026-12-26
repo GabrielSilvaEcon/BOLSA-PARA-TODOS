@@ -30,6 +30,23 @@ def test_cada_cofre_tem_um_premio_e_o_sorteio_e_fixo():
     assert all(abs(a - b) < 3 for a, b in zip(n, (3, 12, 30, 50)))
 
 
+def test_as_chances_mostradas_sao_as_do_sorteio(cli):
+    """A tela CHANCES DOS COFRES lê a mesma tabela do sorteio: abrindo muitos cofres, cada prêmio e cada raridade sai na chance anunciada."""
+    import api.main as API
+    ch = cli.get("/loja").json()["chances"]
+    pesos = API._pesos_cofre()
+    assert set(ch["premios"]) == set(ch["vitoria"]) == set(B.PREMIOS) and sum(ch["vitoria"].values()) == 100
+    n = 20000
+    saiu = [TC._sortear_bau("c", f"vit:{k}", pesos) for k in range(n)]
+    for r, pct in ch["vitoria"].items():
+        assert abs(100 * saiu.count(r) / n - pct) < 1.5, r
+    for r, linhas in ch["premios"].items():
+        assert sum(x["pct"] for x in linhas) == 100
+        abertos = [B.sortear(f"k{k}", r)["tipo"] for k in range(n)]
+        for x in linhas:
+            assert abs(100 * abertos.count(x["tipo"]) / n - x["pct"]) < 1.5, (r, x)
+
+
 def test_quatro_cofres_de_vitoria_por_dia():
     doc = {}
     for k in range(4):
