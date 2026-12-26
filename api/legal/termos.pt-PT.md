@@ -1,6 +1,6 @@
 # Política de Privacidade e Termos de Utilização do TickerHunters
 
-**Última atualização:** 25 de dezembro de 2026
+**Última atualização:** 26 de dezembro de 2026
 
 ## Política de Privacidade
 
@@ -17,7 +17,8 @@
 | Amizades, convites, clã e mensagens que envia no chat do clã, no mural e nas conversas | Fazer a parte social funcionar |
 | Denúncias, com o excerto da mensagem denunciada | Moderar o chat e proteger os jogadores |
 | Idioma do jogo | Mostrar o jogo e enviar os e-mails no seu idioma |
-| Notificações do jogo | Avisá-lo do que aconteceu |
+| Notificações do jogo | Avisá-lo do que aconteceu. No telemóvel, só aparecem se o permitir, e os lembretes são programados no próprio dispositivo |
+| Resposta sobre a idade: guardamos apenas se tem 18 anos e o dia da resposta ou, se ainda não os tem, o mês em que poderá jogar. A data de nascimento não é guardada | Permitir o jogo apenas a maiores de idade |
 | Registos de segurança (ex.: início de sessão, alteração da palavra-passe, eliminação) | Proteger a sua conta |
 | Endereço IP | Bloquear tentativas em excesso e abusos. Os fornecedores de início de sessão e de servidor também o podem registar por segurança |
 
@@ -70,37 +71,48 @@ Dúvidas e pedidos: TickerHunters@gmail.com.
 
 ### 7. Menores de idade
 
-A app destina-se a maiores de 13 anos. Dos 13 aos 17 anos, só com autorização dos pais ou responsáveis. Se a lei do seu país exigir uma idade superior, aplica-se a idade superior.
+A app destina-se apenas a maiores de **18 anos**. Perguntamos a data de nascimento uma vez, antes de jogar, e quem ainda não fez 18 anos não consegue jogar. Se a lei do seu país exigir uma idade superior, aplica-se a idade superior.
 
 ## Termos de Utilização
 
 ### 1. O que é o TickerHunters
 
-Um **jogo educativo de simulação**. Todo o dinheiro dentro do jogo (T$, saldo da carteira, lucros e prémios) é **virtual, sem valor real e não pode ser levantado**.
+Um **jogo educativo de simulação**. Todo o dinheiro dentro do jogo (T$, saldo, lucros e prémios) é **virtual, sem valor real e não pode ser levantado**. O jogo destina-se apenas a maiores de 18 anos.
 
-### 2. Não é recomendação de investimento
+Quando não há outro jogador disponível, pode enfrentar um **adversário controlado pelo jogo**.
+
+### 2. Gráficos, empresas e moedas simulados
+
+- Os gráficos das partidas, do treino e da guerra de clãs são **criados pelo próprio jogo**. Não são cotações reais, nem atuais nem antigas.
+- As empresas e moedas que aparecem neles são **fictícias**. Qualquer semelhança com nomes ou preços reais é coincidência.
+- As lições podem referir empresas, moedas e índices reais, apenas como exemplo para ensinar.
+- O TickerHunters não é uma bolsa, corretora, banco nem consultora, não executa operações reais e não tem ligação a nenhuma dessas instituições.
+
+### 3. Não é recomendação de investimento
 
 Nada na app (setups, Mentor, lições, gráficos, rankings) é uma recomendação de compra ou venda. Os resultados no jogo não garantem resultados no mercado real. Os investimentos reais têm riscos e pode perder dinheiro.
 
-### 3. TickerCoins e compras
+### 4. TickerCoins e compras
 
 - As TickerCoins são ganhas no jogo, por exemplo com vídeos com recompensa (com limite por dia), e usadas apenas dentro do jogo.
 - Não podem ser convertidas em dinheiro nem transferidas.
 - **Hoje o jogo não vende nada por dinheiro real.** Quando houver compras, serão processadas pela loja de aplicações, que é quem recebe os dados do cartão, e o preço aparecerá antes da confirmação.
+- **Ticker Pass Premium:** quando estiver à venda, o preço e todos os prémios aparecerão antes da compra. É válido apenas para a temporada em que foi comprado, cada prémio é desbloqueado quando chega ao respetivo nível e nada é sorteado. O que resgatar continua a ser seu depois da temporada; a moldura do Premium é válida até ao fim dela. Se já tiver um dos itens, recebe T$ em vez dele.
+- **Cofres:** ganham-se a jogar, não são vendidos, e o prémio de cada um é sorteado.
 - **Reembolso:** nessas compras, poderá desistir no prazo previsto na lei do seu país, além das regras de reembolso da loja. Peça pelo e-mail TickerHunters@gmail.com.
 
-### 4. Regras de conduta
+### 5. Regras de conduta
 
 É proibido fazer batota, usar bots, explorar falhas, ofender outros jogadores ou usar nomes ofensivos. Podemos remover mensagens e suspender contas que não cumpram estas regras.
 
-### 5. Alterações
+### 6. Alterações
 
-Podemos alterar o jogo e estes termos. Avisaremos na app quando houver uma alteração importante.
+As ligas recomeçam em cada temporada. Podemos alterar o jogo e estes termos. Avisaremos na app quando houver uma alteração importante.
 
-### 6. Lei e foro
+### 7. Lei e foro
 
 Aplicam-se as leis do Brasil e o foro da cidade de São Paulo/SP. Isto não retira ao consumidor o direito de reclamar no local onde vive nem a proteção que a lei do seu país lhe garante.
 
-### 7. Idiomas
+### 8. Idiomas
 
 Este texto existe em português (Brasil e Portugal), inglês e espanhol. Se houver diferenças entre eles, prevalece o português do Brasil, salvo quando a lei do seu país determinar outra coisa.

@@ -1,6 +1,6 @@
 # TickerHunters Privacy Policy and Terms of Use
 
-**Last updated:** December 25, 2026
+**Last updated:** December 26, 2026
 
 ## Privacy Policy
 
@@ -17,7 +17,8 @@
 | Friendships, invites, clan, and the messages you send in clan chat, on the board and in conversations | Make the social features work |
 | Reports, with an excerpt of the reported message | Moderate the chat and protect players |
 | Game language | Show the game and send emails in your language |
-| Game notifications | Tell you what happened |
+| Game notifications | Tell you what happened. On your phone they only appear if you allow them, and reminders are scheduled on the device itself |
+| Your answer about age: we keep only whether you are 18 and the day you answered or, if you are not yet, the month when you will be able to play. Your date of birth is not stored | Allow only adults to play |
 | Security records (e.g., sign-in, password change, deletion) | Protect your account |
 | IP address | Block excessive attempts and abuse. The sign-in and server providers may also log it for security |
 
@@ -70,37 +71,48 @@ Questions and requests: TickerHunters@gmail.com.
 
 ### 7. Minors
 
-The app is for people aged 13 and over. From 13 to 17, only with permission from a parent or guardian. If the law of your country requires a higher age, the higher age applies.
+The app is only for people aged **18 and over**. We ask for your date of birth once, before you play, and anyone under 18 cannot play. If the law of your country requires a higher age, the higher age applies.
 
 ## Terms of Use
 
 ### 1. What TickerHunters is
 
-An **educational simulation game**. All money in the game (T$, portfolio balance, profits and prizes) is **virtual, has no real value and cannot be withdrawn**.
+An **educational simulation game**. All money in the game (T$, balance, profits and prizes) is **virtual, has no real value and cannot be withdrawn**. The game is only for people aged 18 and over.
 
-### 2. Not investment advice
+When no other player is available, you may face an **opponent controlled by the game**.
+
+### 2. Simulated charts, companies and coins
+
+- The charts in matches, training and clan wars are **created by the game itself**. They are not real market prices, current or past.
+- The companies and coins shown in them are **fictional**. Any resemblance to real names or prices is a coincidence.
+- Lessons may mention real companies, coins and indexes, only as teaching examples.
+- TickerHunters is not an exchange, a broker, a bank or an advisory firm, does not carry out real trades and is not affiliated with any such institution.
+
+### 3. Not investment advice
 
 Nothing in the app (setups, Mentor, lessons, charts, rankings) is a recommendation to buy or sell. Results in the game do not guarantee results in the real market. Real investments carry risk and you can lose money.
 
-### 3. TickerCoins and purchases
+### 4. TickerCoins and purchases
 
 - TickerCoins are earned in the game, for example through rewarded videos (with a daily limit), and used only inside the game.
 - They cannot be converted into money or transferred.
 - **Today the game sells nothing for real money.** When purchases become available, they will be processed by the app store, which is the one that receives your card details, and the price will be shown before you confirm.
+- **Ticker Pass Premium:** when it goes on sale, the price and all the prizes will be shown before you buy. It is valid only for the season in which it was bought, each prize unlocks when you reach its level, and nothing is random. Whatever you claim stays yours after the season; the Premium frame lasts until the season ends. If you already own one of the items, you get T$ instead.
+- **Vaults:** they are earned by playing, they are not sold, and the prize in each one is random.
 - **Refunds:** for those purchases, you will be able to withdraw within the period set by the law of your country, in addition to the store's refund rules. Ask by email at TickerHunters@gmail.com.
 
-### 4. Rules of conduct
+### 5. Rules of conduct
 
 Cheating, using bots, exploiting bugs, insulting other players and using offensive names are forbidden. We may remove messages and suspend accounts that break these rules.
 
-### 5. Changes
+### 6. Changes
 
-We may change the game and these terms. We will let you know in the app when there is an important change.
+Leagues start over each season. We may change the game and these terms. We will let you know in the app when there is an important change.
 
-### 6. Law and jurisdiction
+### 7. Law and jurisdiction
 
 The laws of Brazil and the courts of the city of São Paulo/SP apply. This does not take away a consumer's right to bring a claim where they live, nor the protection guaranteed by the law of their country.
 
-### 7. Languages
+### 8. Languages
 
 This text is available in Portuguese (Brazil and Portugal), English and Spanish. If they differ, the Brazilian Portuguese version prevails, unless the law of your country says otherwise.
