@@ -76,7 +76,7 @@ class _BarraPrincipalState extends State<BarraPrincipal> with SingleTickerProvid
             painter: ativo ? _Aceso(v) : null,
             child: Stack(alignment: Alignment.topCenter, children: [
               Positioned(top: 44 * v, height: 68 * v, width: 90 * v, child: Image.asset('assets/inicio/${_artes[i]}.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
-              Positioned(top: 116 * v, child: Text(_nomes[i]!, maxLines: 1, style: barlow(31 * v, forte: true, cor: ativo ? const Color(0xFFFFF0C8) : const Color(0xFFEDCC88)))),
+              Positioned(top: 116 * v, child: Text(_nomes[i]!, maxLines: 1, style: barlow(31 * v, forte: true, cor: ativo ? const Color(0xFFFFF0C8) : const Color(0xFFFFDB8A)))),
             ]),
           ),
         ),
@@ -119,8 +119,8 @@ class _BarraPrincipalState extends State<BarraPrincipal> with SingleTickerProvid
             painter: _BotaoVerde(v, _c),
             child: Stack(alignment: Alignment.topCenter, children: [
               Positioned(top: 48 * v, height: 62 * v, child: Image.asset('assets/inicio/grafico.webp', filterQuality: FilterQuality.medium)),
-              Positioned(top: 112 * v, child: Text('BATALHAR', style: barlow(32.5 * v, forte: true, cor: const Color(0xFFD9FBD2)).copyWith(shadows: [Shadow(color: const Color(0xB3083A1C), blurRadius: 5 * v, offset: Offset(0, 2 * v))]))),
-              Positioned(top: 149 * v, child: Text('2 minutos', style: barlow(24.5 * v, cor: const Color(0xFFB9E8B6)))),
+              Positioned(top: 112 * v, child: Text('BATALHAR', style: barlow(32.5 * v, forte: true, cor: Colors.white).copyWith(shadows: [Shadow(color: const Color(0xB3083A1C), blurRadius: 5 * v, offset: Offset(0, 2 * v))]))),
+              Positioned(top: 149 * v, child: Text('2 minutos', style: barlow(24.5 * v, cor: const Color(0xFFE2FFE4)))),
             ]),
           ),
         ),
@@ -156,8 +156,8 @@ class _Fundo extends CustomPainter {
       ..lineTo(m - lado, s.height)
       ..close();
     final de = curva ? 3.0 : -20.0;
-    c.drawPath(cheio(fio(de, 112)), Paint()..color = const Color(0xFF152D60));
-    c.drawPath(cheio(fio(de + 16, 124)), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF24467D), Color(0xFF1C3A70)]).createShader(Offset.zero & s));
+    c.drawPath(cheio(fio(de, 112)), Paint()..color = curva ? const Color(0xFF123086) : const Color(0xFF152D60));
+    c.drawPath(cheio(fio(de + 16, 124)), Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: curva ? const [Color(0xFF2A6BE4), Color(0xFF1A47B0)] : const [Color(0xFF24467D), Color(0xFF1C3A70)]).createShader(Offset.zero & s));
     final t = Paint()..style = PaintingStyle.stroke;
     c.drawPath(fio(de + 16, 124), t
       ..strokeWidth = 2.6 * v
@@ -213,9 +213,9 @@ class _BotaoVerde extends CustomPainter {
     c.drawCircle(m, 104 * v, Paint()
       ..color = const Color(0xFF39F07A).withValues(alpha: .22 + .26 * k)
       ..maskFilter = MaskFilter.blur(BlurStyle.normal, (16 + 12 * k) * v));
-    c.drawCircle(m, 107 * v, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFECC46E), Color(0xFFCC9039)]).createShader(em(107)));
+    c.drawCircle(m, 107 * v, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE07A), Color(0xFFFFAE1F)]).createShader(em(107)));
     c.drawCircle(m, 101.5 * v, Paint()..color = const Color(0xFF0C2A1E));
-    c.drawCircle(m, 96 * v, Paint()..shader = const RadialGradient(center: Alignment(0, .15), colors: [Color(0xFF1F7F43), Color(0xFF1E8A48), Color(0xFF2BB25C)], stops: [0, .62, 1]).createShader(em(96)));
+    c.drawCircle(m, 96 * v, Paint()..shader = const RadialGradient(center: Alignment(0, .15), colors: [Color(0xFF17A64C), Color(0xFF15B352), Color(0xFF3FE07C)], stops: [0, .62, 1]).createShader(em(96)));
     c.drawCircle(m, 94 * v, Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 5 * v
