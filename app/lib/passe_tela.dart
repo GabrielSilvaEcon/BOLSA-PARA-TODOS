@@ -631,7 +631,7 @@ Positioned.fill(child: Padding(padding: EdgeInsets.only(top: _legenda(x) == null
                 ? SizedBox(
                     height: 108 * u,
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Image.asset('assets/passe/coroa.webp', height: 62 * u, excludeFromSemantics: true),
+                      Image.asset('assets/passe/touro.webp', height: 88 * u, excludeFromSemantics: true),
                       SizedBox(width: 18 * u),
                       LetraPasse('PASSE PREMIUM ATIVO', tam: 54 * u, ouro: true, contorno: const Color(0xFF55300F), grossura: .1),
                     ]),
@@ -649,7 +649,7 @@ Positioned.fill(child: Padding(padding: EdgeInsets.only(top: _legenda(x) == null
                         aoTocar: _premium,
                         child: ExcludeSemantics(
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Image.asset('assets/passe/coroa.webp', height: 58 * u),
+                            Image.asset('assets/passe/touro.webp', height: 88 * u),
                             SizedBox(width: 16 * u),
                             LetraPasse('ATIVAR PREMIUM', tam: 58 * u, contorno: const Color(0xFF73440C)),
                             SizedBox(width: 26 * u),

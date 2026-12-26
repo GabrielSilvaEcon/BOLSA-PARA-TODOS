@@ -198,7 +198,7 @@ class CenaInicio extends StatelessWidget {
       v: v,
       ouro: true,
       child: Stack(children: [
-        Positioned(left: 27 * v, top: 27 * v, width: 58 * v, height: 54 * v, child: Image.asset('${_pasta}coroa.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
+        Positioned(left: 14 * v, top: 13 * v, width: 86 * v, height: 80 * v, child: Image.asset('assets/passe/touro.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
         Positioned(left: 107 * v, top: 10 * v, child: _titulo(v, 'TICKER PASS')),
         Positioned(left: 107 * v, top: 62 * v, width: 390 * v, height: 25 * v, child: Conta(no != null && de > 0 ? (no / de).clamp(0.0, 1.0) : 0, builder: (x) => CustomPaint(painter: _Barra(v, x)))),
         if (no != null && de > 0) Positioned(right: 26 * v, top: 56 * v, child: Text('${no.toInt()}/${de.toInt()}', style: barlow(30 * v, cor: _claro))),
