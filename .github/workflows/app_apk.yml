@@ -45,6 +45,9 @@ jobs:
           grep -q 'android:value="ca-app-pub-' $M
           cp proguard-rules.pro android/app/        # o que o compilador não pode tirar do app
           flutter pub get
+          # o codificador do vídeo do replay vem preso ao Android 33, e as bibliotecas do Flutter pedem 34 ou mais: compila com o mesmo do app
+          V=$(python3 -c "import json,urllib.parse as u; print(next(u.unquote(u.urlparse(p['rootUri']).path) for p in json.load(open('.dart_tool/package_config.json'))['packages'] if p['name']=='flutter_quick_video_encoder'))")/android/build.gradle
+          sed -i 's/compileSdkVersion 33/compileSdkVersion 36/' "$V" && grep -q 'compileSdkVersion 36' "$V"
           dart run flutter_launcher_icons            # ícone do TickerHunters (app/icone/icone.png)
           dart run flutter_native_splash:create      # cor de fundo ao abrir (sem clarão branco antes da tela de abertura)
           flutter analyze --no-fatal-infos
