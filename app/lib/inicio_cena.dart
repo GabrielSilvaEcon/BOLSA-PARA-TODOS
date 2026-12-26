@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart' hide Semantics, Text;
 
+import 'idioma/idioma.dart';
 import 'idioma/pecas.dart';
 
 import 'animacoes.dart' show Conta, Pressionavel, Salta;
@@ -56,12 +57,12 @@ class CenaInicio extends StatelessWidget {
         final w = cs.maxWidth, menu = dsAlturaMenu(context, w);
         final (v, topo) = medidaTopo(context, w, cs.maxHeight);
         final alt = max(cs.maxHeight - menu, topo + alturaInicio * v), extra = alt - topo - alturaInicio * v;
-        // o que sobra em tela alta: a sala cresce até 14% e o resto vira respiro
-        final s = 1 + min(extra * .55 / (970 * v), .14), e = v * s, folga = extra - 970 * v * (s - 1);
-        final ini = topo + 262 * v + folga * .30, quadros = alt - 525 * v - folga * .30, m = w / 2;
+        // o que sobra em tela alta: a sala cresce até 12% e o resto vira respiro
+        final s = 1 + min(extra * .55 / (850 * v), .12), e = v * s, folga = extra - 850 * v * (s - 1);
+        final ini = topo + 245 * v + folga * .25, botoes = alt - 581 * v - folga * .30, m = w / 2;
         double x(double de) => m + (de - 562.5) * v; // posição na largura, sem crescer
         Widget em(double a, double b, double larg, double al, Widget f) => Positioned(left: x(a), top: b, width: larg * v, height: al * v, child: f);
-        Widget sala(double a, double b, double larg, double al, Widget f) => Positioned(left: m + (a - 562.5) * e, top: ini + (b - 230) * e, width: larg * e, height: al * e, child: f);
+        Widget sala(double a, double b, double larg, double al, Widget f) => Positioned(left: m + (a - 562.5) * e, top: ini + (b - 245) * e, width: larg * e, height: al * e, child: f);
         final k = max(e, w / 1125); // a sala cobre a largura toda, também no tablet
         final fx = Efeitos.ligados(context);
         return MediaQuery.withNoTextScaling(
@@ -75,7 +76,7 @@ class CenaInicio extends StatelessWidget {
                 // a sala, com o projetor exatamente embaixo da arena
                 Positioned(
                   left: m - 562.5 * k,
-                  top: ini + (1019 - 230) * e - 985 * k,
+                  top: ini + (1043 - 245) * e - 985 * k,
                   width: 1125 * k,
                   height: 1330 * k,
                   child: ShaderMask(
@@ -85,20 +86,19 @@ class CenaInicio extends StatelessWidget {
                   ),
                 ),
                 // a luz que sai de trás da arena
-                sala(60, 60, 1100, 1040, IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _Clarao(pulso, girando: fx))))),
-                if (fx) sala(300, 560, 525, 470, IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: Bolhas(pulso, quantas: 16))))),
-                sala(100, 880, 925, 330, _toque('liga', 'Progresso da liga', _progresso(e), key: const Key('home_liga_botao'))),
-                sala(190, 300, 840, 660, Alvo(id: 'home_liga', child: _arena(context, e))),
-                // à esquerda da arena
-                for (final (id, nome, cx, y) in const [('treino', 'Treino', 112.0, 400.0), ('amigos', 'Amigos', 112.0, 586.0), ('relatorio', 'Relatório', 112.0, 772.0)])
-                  Positioned(left: x(cx - 104), top: ini + (y - 230) * e - 62 * v, width: 208 * v, height: 168 * v, child: _lado(v, id, nome)),
+                sala(62, 150, 1000, 940, IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: _Clarao(pulso, girando: fx))))),
+                if (fx) sala(300, 600, 525, 430, IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: Bolhas(pulso, quantas: 16))))),
+                // os emblemas não crescem com a sala, para caberem na largura; o número de troféus fica sempre logo abaixo do projetor
+                em(0, ini + 850 * e - 215 * v, 1125, 345, _toque('liga', 'Progresso da liga', _progresso(v), key: const Key('home_liga_botao'))),
+                sala(212, 410, 700, 575, Alvo(id: 'home_liga', child: _arena(context, e))),
                 // topo
                 em(0, topo + 40 * v, 1125, alturaTopo, TopoJogador(v: v, eu: eu, cla: (home['cla'] as Map?)?['nome'], saldo: saldo, mensagens: mensagens, aoTocar: aoTocar)),
-                // quadros
-                em(54, quadros, 495, 376, _mesa(v)),
-                em(576, quadros, 495, 117, _passe(context, v)),
-                em(576, quadros + 144 * v, 234, 232, _cofres(context, v)),
-                em(837, quadros + 144 * v, 234, 232, _missao(context, v)),
+                em(263, ini + 10 * v, 599, 108, _passe(context, v)),
+                // botões e quadros
+                for (final (i, (id, nome)) in const [('treino', 'Treino'), ('amigos', 'Amigos'), ('relatorio', 'Relatório')].indexed) em(55 + 347.5 * i, botoes, 320, 156, _botao(v, id, nome)),
+                em(55, botoes + 191 * v, 492, 282, _mesa(v)),
+                em(575, botoes + 191 * v, 234, 282, _cofres(context, v)),
+                em(836, botoes + 191 * v, 234, 282, _missao(context, v)),
               ]),
             ),
           ),
@@ -107,18 +107,19 @@ class CenaInicio extends StatelessWidget {
 
   Widget _toque(String id, String nome, Widget filho, {Key? key}) => Semantics(button: true, label: nome, child: Pressionavel(key: key ?? Key('home_$id'), aoTocar: () => aoTocar(id), child: filho));
 
-  // ---- laterais: só o ícone fino e o nome em negrito
-  Widget _lado(double v, String id, String nome) {
+  // ---- Treino, Amigos e Relatório
+  Widget _botao(double v, String id, String nome) {
     final pedidos = id == 'amigos' && (((home['amigos'] as Map?)?['pedidos'] as num?) ?? 0) > 0;
     final b = _toque(
         id,
         nome,
-        CustomPaint(
-          painter: _Penumbra(v),
-          child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
-            Positioned(top: 28 * v, width: 86 * v, height: 72 * v, child: Image.asset('$_pasta$id.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
-            Positioned(top: 110 * v, child: Text(nome, maxLines: 1, style: barlow(32 * v, forte: true, cor: Colors.white).copyWith(shadows: [Shadow(color: const Color(0xFF0B2A78), blurRadius: 6 * v)]))),
-            if (pedidos) Positioned(right: 46 * v, top: 16 * v, child: KeyedSubtree(key: const Key('home_amigos_aviso'), child: PontoAviso(v))),
+        _Quadro(
+          v: v,
+          redondo: true,
+          child: Stack(alignment: Alignment.topCenter, children: [
+            Positioned(top: 25 * v, width: 88 * v, height: 66 * v, child: Image.asset('$_pasta$id.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
+            Positioned(left: 14 * v, right: 14 * v, top: 100 * v, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text(tr(nome).toUpperCase(), maxLines: 1, style: barlow(34 * v, forte: true, cor: _ouroTexto))))),
+            if (pedidos) Positioned(right: 18 * v, top: 16 * v, child: KeyedSubtree(key: const Key('home_amigos_aviso'), child: PontoAviso(v))),
           ]),
         ));
     return id == 'treino' ? Alvo(id: 'home_treino', child: b) : b;
@@ -135,23 +136,23 @@ class CenaInicio extends StatelessWidget {
         key: const Key('home_arena'));
   }
 
-  /// O arco do emblema de agora até o da próxima liga, com os troféus no meio (recorte de 925 x 330 que começa em 100, 880 da arte).
+  /// O arco do emblema de agora até o da próxima liga, com os troféus no meio (faixa de 1125 x 345 que começa em 880 da arte).
   Widget _progresso(double v) {
     final prox = _div['prox'] as Map?, falta = (_div['falta'] as num?)?.toInt(), premios = (_comp['premios'] as num?)?.toInt() ?? 0;
     Widget emblema(double cx, String id, bool apagado) {
       final i = Image.asset('assets/liga/escudo_$id.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium);
-      return Positioned(left: (cx - 86) * v, top: 8 * v, width: 172 * v, height: 166 * v, child: apagado ? ColorFiltered(colorFilter: const ColorFilter.matrix([.17, .24, .06, 0, 18, .17, .25, .07, 0, 28, .17, .26, .08, 0, 36, 0, 0, 0, 1, 0]), child: i) : i);
+      return Positioned(left: (cx - 95) * v, top: 14 * v, width: 190 * v, height: 186 * v, child: apagado ? ColorFiltered(colorFilter: const ColorFilter.matrix([.17, .24, .06, 0, 18, .17, .25, .07, 0, 28, .17, .26, .08, 0, 36, 0, 0, 0, 1, 0]), child: i) : i);
     }
 
     return Stack(clipBehavior: Clip.none, children: [
       Positioned.fill(child: Conta(prox == null ? 1 : ((_div['pct'] as num?) ?? 0), tempo: const Duration(milliseconds: 1300), builder: (p) => CustomPaint(painter: _Arco(v, p)))),
-      emblema(81, '${_div['id'] ?? 'bronze'}', false),
-      if (prox != null) emblema(843, '${prox['id'] ?? 'prata'}', true),
+      emblema(124, '${_div['id'] ?? 'bronze'}', false),
+      if (prox != null) emblema(1000, '${prox['id'] ?? 'prata'}', true),
       Positioned(
-        left: 362 * v,
-        width: 208 * v,
-        top: 200 * v,
-        height: 74 * v,
+        left: 442 * v,
+        width: 241 * v,
+        top: 211 * v,
+        height: 78 * v,
         child: Center(
           child: FittedBox(
             fit: BoxFit.scaleDown,
@@ -166,10 +167,10 @@ class CenaInicio extends StatelessWidget {
       Positioned(
         left: 0,
         right: 0,
-        top: 268 * v,
+        top: 283 * v,
         child: Center(child: Text(_div.isEmpty ? '' : (prox == null ? 'Você está na maior liga' : 'Faltam ${inteiroHud(falta ?? max(0, ((prox['min'] as num?) ?? 0).toInt() - _trofeus))} para ${prox['nome']}'), key: const Key('home_liga_falta'), style: barlow(31 * v, cor: _cinza))),
       ),
-      if (premios > 0) Positioned(left: 128 * v, top: 4 * v, child: SeloAviso(premios, u: v * .8, key: const Key('home_liga_premios'))),
+      if (premios > 0) Positioned(left: 180 * v, top: 10 * v, child: SeloAviso(premios, u: v * .92, key: const Key('home_liga_premios'))),
     ]);
   }
 
@@ -184,9 +185,9 @@ class CenaInicio extends StatelessWidget {
         _Quadro(
           v: v,
           child: Stack(children: [
-            Positioned(left: 0, right: 0, bottom: 0, top: 100 * v, child: Image.asset('${_pasta}mesa.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
-            Positioned(left: 26 * v, top: 17 * v, child: _titulo(v, 'MINHA MESA')),
-            Positioned(left: 26 * v, top: 61 * v, child: Text(n == null ? 'Seus setups' : (n == 0 ? 'Escolha seus setups' : (n == 1 ? '1 setup ativo' : '$n setups ativos')), style: barlow(29 * v, cor: _cinza))),
+            Positioned(left: 0, right: 0, bottom: 0, top: 98 * v, child: Image.asset('${_pasta}mesa.webp', fit: BoxFit.cover, alignment: Alignment.topCenter, filterQuality: FilterQuality.medium)),
+            Positioned(left: 26 * v, top: 21 * v, child: _titulo(v, 'MINHA MESA')),
+            Positioned(left: 26 * v, top: 65 * v, child: Text(n == null ? 'Seus setups' : (n == 0 ? 'Escolha seus setups' : (n == 1 ? '1 setup ativo' : '$n setups ativos')), style: barlow(29 * v, cor: _cinza))),
           ]),
         ));
   }
@@ -197,10 +198,10 @@ class CenaInicio extends StatelessWidget {
       v: v,
       ouro: true,
       child: Stack(children: [
-        Positioned(left: 25 * v, top: 31 * v, width: 58 * v, height: 54 * v, child: Image.asset('${_pasta}coroa.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
-        Positioned(left: 101 * v, top: 15 * v, child: _titulo(v, 'TICKER PASS')),
-        Positioned(left: 101 * v, top: 67 * v, width: 298 * v, height: 24 * v, child: Conta(no != null && de > 0 ? (no / de).clamp(0.0, 1.0) : 0, builder: (x) => CustomPaint(painter: _Barra(v, x)))),
-        if (no != null && de > 0) Positioned(right: 26 * v, top: 60 * v, child: Text('${no.toInt()}/${de.toInt()}', style: barlow(30 * v, cor: _claro))),
+        Positioned(left: 27 * v, top: 27 * v, width: 58 * v, height: 54 * v, child: Image.asset('${_pasta}coroa.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
+        Positioned(left: 107 * v, top: 10 * v, child: _titulo(v, 'TICKER PASS')),
+        Positioned(left: 107 * v, top: 62 * v, width: 390 * v, height: 25 * v, child: Conta(no != null && de > 0 ? (no / de).clamp(0.0, 1.0) : 0, builder: (x) => CustomPaint(painter: _Barra(v, x)))),
+        if (no != null && de > 0) Positioned(right: 26 * v, top: 56 * v, child: Text('${no.toInt()}/${de.toInt()}', style: barlow(30 * v, cor: _claro))),
       ]),
     );
     return _toque(
@@ -239,8 +240,8 @@ class CenaInicio extends StatelessWidget {
                 aceso: prontos > 0,
                 child: Stack(children: [
                   Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: const Alignment(0, .25), radius: .62, colors: [const Color(0xFFFFD257).withValues(alpha: .75), const Color(0x00FFD257)])))),
-                  Positioned(left: 8 * v, right: 8 * v, top: 60 * v, bottom: 8 * v, child: Image.asset('assets/cofre/raro.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
-                  Positioned(left: 26 * v, top: 17 * v, child: _titulo(v, 'COFRES')),
+                  Positioned(left: 8 * v, right: 8 * v, top: 78 * v, bottom: 22 * v, child: Image.asset('assets/cofre/raro.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
+                  Positioned(left: 26 * v, top: 21 * v, child: _titulo(v, 'COFRES')),
                   Positioned(right: 25 * v, bottom: 15 * v, child: _conta(v, '$prontos/4', const Key('home_cofres_n'))),
                 ]),
               ),
@@ -259,12 +260,12 @@ class CenaInicio extends StatelessWidget {
             v: v,
             aceso: pronta,
             child: Stack(children: [
-              Positioned(left: 26 * v, top: 17 * v, child: _titulo(v, 'MISSÃO')),
-              Positioned(left: 61 * v, top: 74 * v, width: 112 * v, height: 112 * v, child: missoesFeitas ? Icon(Icons.check_circle_outline_rounded, size: 100 * v, color: _ouroTexto) : CustomPaint(painter: _Mira(v))),
+              Positioned(left: 26 * v, top: 21 * v, child: _titulo(v, 'MISSÃO')),
+              Positioned(left: 59 * v, top: 91 * v, width: 116 * v, height: 116 * v, child: missoesFeitas ? Icon(Icons.check_circle_outline_rounded, size: 100 * v, color: _ouroTexto) : CustomPaint(painter: _Mira(v))),
               if (pronta)
-                Positioned(left: 0, right: 0, bottom: 11 * v, child: Center(child: Text('RESGATAR', style: barlow(29 * v, forte: true, cor: const Color(0xFF9CFFC2)))))
+                Positioned(left: 0, right: 0, bottom: 20 * v, child: Center(child: Text('RESGATAR', style: barlow(29 * v, forte: true, cor: const Color(0xFF9CFFC2)))))
               else if (missoesFeitas)
-                Positioned(left: 0, right: 0, bottom: 11 * v, child: Center(child: Text('Tudo feito', style: barlow(28 * v, cor: _cinza))))
+                Positioned(left: 0, right: 0, bottom: 20 * v, child: Center(child: Text('Tudo feito', style: barlow(28 * v, cor: _cinza))))
               else if (m != null)
                 Positioned(right: 25 * v, bottom: 15 * v, child: _conta(v, '$prog/$meta', const Key('home_missao_n'))),
             ]),
@@ -298,21 +299,22 @@ class SeloAviso extends StatelessWidget {
       ));
 }
 
-/// Quadro de vidro escuro com duas quinas cortadas na diagonal (em cima à esquerda e embaixo à direita).
+/// Quadro azul com duas quinas cortadas na diagonal (em cima à esquerda e embaixo à direita) ou, nos botões, com os cantos redondos.
 class _Quadro extends StatelessWidget {
-  const _Quadro({required this.v, required this.child, this.ouro = false, this.aceso = false});
+  const _Quadro({required this.v, required this.child, this.ouro = false, this.aceso = false, this.redondo = false});
   final double v;
   final Widget child;
-  final bool ouro, aceso;
+  final bool ouro, aceso, redondo;
   @override
   Widget build(BuildContext context) => CustomPaint(
-        painter: _Vidro(v, ouro, aceso),
-        foregroundPainter: _Vidro(v, ouro, aceso, borda: true),
-        child: ClipPath(clipper: _Corte(v), child: SizedBox.expand(child: child)),
+        painter: _Vidro(v, ouro, aceso, redondo),
+        foregroundPainter: _Vidro(v, ouro, aceso, redondo, borda: true),
+        child: ClipPath(clipper: _Corte(v, redondo), child: SizedBox.expand(child: child)),
       );
 }
 
-Path _forma(Rect a, double v, [double d = 0]) {
+Path _forma(Rect a, double v, bool redondo, [double d = 0]) {
+  if (redondo) return Path()..addRRect(RRect.fromRectAndRadius(a.deflate(d * v), Radius.circular((20 - d) * v)));
   final r = a.deflate(d * v), c = (26 - d * .6) * v, q = Radius.circular((15 - d) * v);
   return Path()
     ..moveTo(r.left + c, r.top)
@@ -327,30 +329,31 @@ Path _forma(Rect a, double v, [double d = 0]) {
 }
 
 class _Corte extends CustomClipper<Path> {
-  const _Corte(this.v);
+  const _Corte(this.v, this.redondo);
   final double v;
+  final bool redondo;
   @override
-  Path getClip(Size s) => _forma(Offset.zero & s, v, 1);
+  Path getClip(Size s) => _forma(Offset.zero & s, v, redondo, 1);
   @override
-  bool shouldReclip(_Corte o) => o.v != v;
+  bool shouldReclip(_Corte o) => o.v != v || o.redondo != redondo;
 }
 
 class _Vidro extends CustomPainter {
-  const _Vidro(this.v, this.ouro, this.aceso, {this.borda = false});
+  const _Vidro(this.v, this.ouro, this.aceso, this.redondo, {this.borda = false});
   final double v;
-  final bool ouro, aceso, borda;
+  final bool ouro, aceso, redondo, borda;
   @override
   void paint(Canvas c, Size s) {
     final a = Offset.zero & s;
     if (!borda) {
-      if (aceso) c.drawPath(_forma(a, v), Paint()..color = const Color(0xB33DF08B)..maskFilter = MaskFilter.blur(BlurStyle.normal, 16 * v));
-      c.drawPath(_forma(a, v), _deg(a, ouro ? const [Color(0xFF9A4DF0), Color(0xFF5B22BE)] : const [Color(0xFF2F86FA), Color(0xFF1F5FDC), Color(0xFF1A4CBE)]));
+      if (aceso) c.drawPath(_forma(a, v, redondo), Paint()..color = const Color(0xB33DF08B)..maskFilter = MaskFilter.blur(BlurStyle.normal, 16 * v));
+      c.drawPath(_forma(a, v, redondo), _deg(a, ouro ? const [Color(0xFF9A4DF0), Color(0xFF5B22BE)] : const [Color(0xFF2F86FA), Color(0xFF1F5FDC), Color(0xFF1A4CBE)]));
       return;
     }
     final p = _deg(a, ouro ? const [Color(0xFFFFE07A), Color(0xFFFFB41F)] : (aceso ? const [Color(0xFF8DFFB8), Color(0xFF33E07F)] : const [Color(0xFF8FD0FF), Color(0xFF4A9BFF)]))
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.4 * v;
-    c.drawPath(_forma(a, v, 1.7), p);
+    c.drawPath(_forma(a, v, redondo, 1.7), p);
     if (!ouro) return;
     // o risco de luz no meio das bordas de cima e de baixo
     for (final y in [1.7 * v, s.height - 1.7 * v]) {
@@ -369,13 +372,13 @@ class _Arco extends CustomPainter {
   final double v, pct;
   @override
   void paint(Canvas c, Size s) {
-    Offset o(double x, double y) => Offset((x - 100) * v, (y - 880) * v);
+    Offset o(double x, double y) => Offset(x * v, (y - 880) * v);
     final esq = Path()
-      ..moveTo(o(214, 1006).dx, o(214, 1006).dy)
-      ..cubicTo(o(268, 1066).dx, o(268, 1066).dy, o(350, 1104).dx, o(350, 1104).dy, o(451, 1117).dx, o(451, 1117).dy);
+      ..moveTo(o(192, 1026).dx, o(192, 1026).dy)
+      ..cubicTo(o(255, 1082).dx, o(255, 1082).dy, o(345, 1117).dx, o(345, 1117).dy, o(432, 1130).dx, o(432, 1130).dy);
     final dir = Path()
-      ..moveTo(o(683, 1115).dx, o(683, 1115).dy)
-      ..cubicTo(o(776, 1100).dx, o(776, 1100).dy, o(856, 1064).dx, o(856, 1064).dy, o(911, 1006).dx, o(911, 1006).dy);
+      ..moveTo(o(694, 1130).dx, o(694, 1130).dy)
+      ..cubicTo(o(782, 1117).dx, o(782, 1117).dy, o(870, 1082).dx, o(870, 1082).dy, o(933, 1026).dx, o(933, 1026).dy);
     final me = esq.computeMetrics().first, md = dir.computeMetrics().first, cheio = (me.length + md.length) * pct.clamp(0.0, 1.0);
     final t = Paint()..style = PaintingStyle.stroke;
     for (final (m, q) in [(me, min(cheio, me.length)), (md, max(0.0, cheio - me.length))]) {
@@ -435,20 +438,6 @@ class _Mira extends CustomPainter {
 
   @override
   bool shouldRepaint(_Mira o) => o.v != v;
-}
-
-/// Sombra suave atrás do ícone e do nome, para não se perderem nas luzes da cidade.
-class _Penumbra extends CustomPainter {
-  const _Penumbra(this.v);
-  final double v;
-  @override
-  void paint(Canvas c, Size s) {
-    final r = Rect.fromCenter(center: Offset(s.width / 2, s.height * .56), width: s.width * 1.12, height: s.height * 1.2);
-    c.drawOval(r, Paint()..shader = const RadialGradient(colors: [Color(0x99103A9E), Color(0x66103A9E), Color(0x00103A9E)], stops: [0, .5, 1]).createShader(r));
-  }
-
-  @override
-  bool shouldRepaint(_Penumbra o) => o.v != v;
 }
 
 /// O clarão azul atrás da arena, com raios de luz girando bem devagar.

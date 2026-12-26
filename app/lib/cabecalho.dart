@@ -9,7 +9,7 @@ import 'animacoes.dart' show Conta, Pressionavel, Salta;
 import 'ds.dart' show dsAlturaMenu;
 import 'efeitos_home.dart';
 import 'moedas_voando.dart';
-import 'pecas_ouro.dart' show barlow, escalaArte, ouroLetra;
+import 'pecas_ouro.dart' show barlow, escalaArte;
 import 'personagem/aro_vip.dart';
 import 'personagem/personagem.dart';
 import 'som.dart';
@@ -38,7 +38,7 @@ String inteiroHud(num v) {
 }
 
 /// Altura da arte da tela inicial, do topo até o menu, e a do cabeçalho, em pontos da arte (1125 de largura).
-const alturaInicio = 1850.0, alturaTopo = 200.0;
+const alturaInicio = 1818.0, alturaTopo = 200.0;
 
 /// O tamanho na tela de 1 ponto da arte da tela inicial e onde ela começa. A barra do sistema entra na folga que a arte tem em cima do rosto.
 /// Em tela baixa tudo diminui junto até 80%; daí em diante a tela inicial rola.
