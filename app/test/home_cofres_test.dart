@@ -156,18 +156,19 @@ void main() {
     expect(find.text('3 setups ativos'), findsOneWidget);
     expect(find.text('10.169'), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('home_cofres')), matching: find.text('2/4')), findsOneWidget); // o diário e os dois de prêmio
-    // de cima para baixo: jogador, arena, progresso da liga e quadros; os três botões à esquerda da arena
+    // de cima para baixo: jogador, Pass, arena, progresso da liga, os três botões e os três quadros
     Rect r(String k) => t.getRect(find.byKey(Key(k)));
-    expect(r('home_arena').top, greaterThan(r('home_avatar').bottom));
+    expect(r('home_passe').top, greaterThan(r('home_avatar').bottom));
+    expect(r('home_arena').top, greaterThan(r('home_passe').bottom));
     expect(r('home_trofeus').top, greaterThan(r('home_arena').bottom));
-    expect(r('home_mesa').top, greaterThan(r('home_liga_falta').bottom));
-    for (final k in ['home_passe', 'home_cofres', 'home_missao']) {
-      expect(r(k).left, greaterThan(r('home_mesa').right));
-    }
+    expect(r('home_treino').top, greaterThan(r('home_liga_falta').bottom));
+    expect(r('home_mesa').top, greaterThan(r('home_treino').bottom));
     expect(find.byKey(const Key('home_conquistas')), findsNothing); // fica na mesma tela da Missão, em outra aba
-    for (final k in ['home_amigos', 'home_relatorio']) {
-      expect(r(k).left, r('home_treino').left);
-      expect(r(k).right, lessThan(r('home_arena').center.dx));
+    for (final linha in [['home_treino', 'home_amigos', 'home_relatorio'], ['home_mesa', 'home_cofres', 'home_missao']]) {
+      for (var i = 1; i < 3; i++) {
+        expect(r(linha[i]).top, closeTo(r(linha[0]).top, 3)); // o quadro com prêmio respira um pouco
+        expect(r(linha[i]).left, greaterThan(r(linha[i - 1]).right));
+      }
     }
     await _fotografar(t, 'home');
     // a engrenagem abre as configurações direto

@@ -184,7 +184,7 @@ void main() {
     await _foto(t, 'carteira');
     abrirAba(0);
     await _passar(t);
-    await t.tap(find.text('Treino'));
+    await t.tap(find.text('TREINO'));
     await _passar(t);
     expect(find.byType(TreinoTela), findsOneWidget);
     await _foto(t, 'treino');
