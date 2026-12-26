@@ -17,7 +17,7 @@ FRASES = {
     "avisei": (260, "w:I TOLD YOU", "w:TE LO DIJE", "w:EU AVISEI"),
     "baleia": (262, "k:WHALE ALERT", "k:LLEGÓ LA BALLENA", None),
     "cai_sobe": (264, "w:IT WILL |o:BOUNCE", "w:LO QUE BAJA |o:SUBE", None),
-    "calabreso": (260, "w:EASY THERE, BRO", "w:TRANQUILO, COMPA", "w:CALMA LÁ, PÁ"),
+    "calma": (260, "w:EASY, TRADER", "w:TRANQUILO, TRADER", None),
     "cheiro_stop": (262, "o:SMELLS LIKE STOP", "o:HUELE A STOP", None),
     "confia": (250, "o:TRUST ME, BRO", "o:CONFÍA", None),
     "correcao": (246, "w:JUST A |r:CORRECTION", "w:SOLO ES |r:CORRECCIÓN", None),

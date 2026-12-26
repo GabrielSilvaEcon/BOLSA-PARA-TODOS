@@ -27,7 +27,7 @@ const emotesPartida = <String, (String, Mexe)>{
   'olhando': ('Só olhando', Mexe.balanca),
   'topo': ('Comprei no topo', Mexe.cai),
   'confia': ('Confia', Mexe.treme),
-  'calabreso': ('Calma, calabreso', Mexe.balanca),
+  'calma': ('Calma, trader', Mexe.balanca),
   'correcao': ('É só correção', Mexe.treme),
   'longo_prazo': ('Virou longo prazo', Mexe.balanca),
   'violinado': ('Fui violinado', Mexe.balanca),
