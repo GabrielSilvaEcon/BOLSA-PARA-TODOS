@@ -26,13 +26,15 @@ class _Servidor extends Api {
   String mesa = 'setups';
   Map? personagem;
   int cairRede = 0;
+  Map<String, dynamic> idade = const {'idade': 'ok'};
+  Map<String, dynamic>? nascimento;
   final feitos = <String>[];
 
   Map<String, dynamic> _c(String k) => (jsonDecode(jsonEncode(d[k])) as Map).cast<String, dynamic>();
 
   @override
   Future<Map<String, dynamic>> get(String caminho) async => switch (caminho) {
-        '/comeco' => {..._c('comeco'), 'etapa': etapa},
+        '/comeco' => {..._c('comeco'), 'etapa': etapa, ...idade},
         '/perfil/personagem' => {..._c('personagem'), 'personagem': personagem},
         '/setups' => _c(mesa),
         _ => const {},
@@ -41,6 +43,9 @@ class _Servidor extends Api {
   @override
   Future<Map<String, dynamic>> post(String caminho, [Map<String, dynamic>? corpo]) async {
     switch (caminho) {
+      case '/idade':
+        nascimento = corpo;
+        return idade = (corpo!['ano'] as int) < 2000 ? {'idade': 'ok'} : {'idade': 'menor', 'volta': '2030-06-01'};
       case '/comeco':
         if (cairRede > 0) {
           cairRede--;
@@ -150,6 +155,52 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     Som.ligado.value = false;
+  });
+
+  Future<void> nasceu(WidgetTester t, String d, String m, String a) async {
+    for (final (k, v) in [('dia', d), ('mes', m), ('ano', a)]) {
+      await t.enterText(find.descendant(of: find.byKey(Key('idade_$k')), matching: find.byType(TextField)), v);
+      await t.pump();
+    }
+    await t.tap(find.byKey(const Key('idade_ok')));
+    await _passa(t, 3);
+  }
+
+  testWidgets('idade: pergunta antes do jogo, confere a data, confirma e segue para a primeira partida', (t) async {
+    final s = _Servidor()..idade = const {'idade': 'falta'};
+    await _monta(t, s);
+    expect(find.byType(PartidaTreinoTela), findsNothing);
+    await _foto(t, 'idade_1');
+    await nasceu(t, '31', '02', '1990');
+    expect(find.text('Confira a data de nascimento.'), findsOneWidget);
+    expect(s.nascimento, isNull);
+    await nasceu(t, '05', '03', '1990');
+    expect(find.textContaining('anos? Depois não dá para mudar.'), findsOneWidget);
+    await _foto(t, 'idade_2');
+    await t.tap(find.text('CORRIGIR'));
+    await _passa(t, 3);
+    expect(s.nascimento, isNull);
+    await t.tap(find.byKey(const Key('idade_ok')));
+    await _passa(t, 3);
+    await t.tap(find.text('SIM'));
+    await _passa(t, 4);
+    expect(s.nascimento, {'dia': 5, 'mes': 3, 'ano': 1990});
+    expect(find.byType(PartidaTreinoTela), findsOneWidget);
+    await _fecha(t);
+  });
+
+  testWidgets('idade: menor de 18 não entra no jogo, nem quem já jogava', (t) async {
+    final s = _Servidor('fim')..idade = const {'idade': 'falta'};
+    await _monta(t, s);
+    await nasceu(t, '10', '05', '2012');
+    await t.tap(find.text('SIM'));
+    await _passa(t, 4);
+    expect(find.text('O TickerHunters é só para maiores de 18 anos.'), findsOneWidget);
+    expect(find.text('Sua conta poderá ser usada a partir de 06/2030.'), findsOneWidget);
+    expect(find.text('JOGO'), findsNothing);
+    expect(find.byKey(const Key('idade_sair')), findsOneWidget);
+    await _foto(t, 'idade_3');
+    await _fecha(t);
   });
 
   testWidgets('conta nova: joga, abre o cofre, cria o avatar, arruma a mesa, joga com setup e chega ao BATALHAR', (t) async {

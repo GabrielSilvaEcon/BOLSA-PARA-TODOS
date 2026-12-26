@@ -783,7 +783,32 @@ def _comeco_doc(q: Quem) -> tuple[dict, dict | None]:
 def comeco_ler(q: Quem = Depends(quem)) -> dict:
     """Em que etapa do começo de jogo a conta está (partida 1, cofre, avatar, mesa, partida 2 ou fim) e o que vem no cofre."""
     import comeco as CO
-    return CO.tela(_comeco_doc(q)[0]) | {"tc": int(TC.config()["inicio"])}
+    return CO.tela(_comeco_doc(q)[0]) | {"tc": int(TC.config()["inicio"])} | _idade(q)
+
+
+def _idade(q: Quem) -> dict:
+    import idade as ID
+    return ID.situacao(banco.sis_estado_ler(q.email, "idade"), _agora_brt().date())
+
+
+class Nascimento(BaseModel):
+    dia: int
+    mes: int
+    ano: int
+
+
+@app.post("/idade")
+def idade_responder(b: Nascimento, q: Quem = Depends(quem)) -> dict:
+    """A pergunta de idade (uma vez por conta). A data não é guardada, só o resultado."""
+    import idade as ID
+    doc, hoje = banco.sis_estado_ler(q.email, "idade"), _agora_brt().date()
+    try:
+        novo = ID.responder(doc, b.dia, b.mes, b.ano, hoje)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    if novo != doc:
+        banco.sis_estado_gravar(q.email, "idade", novo)
+    return ID.situacao(novo, hoje)
 
 
 @app.post("/comeco")
@@ -792,6 +817,8 @@ def comeco_feito(b: ComecoFeito, q: Quem = Depends(quem)) -> dict:
     import comeco as CO
     import setups as SU
     import setups_dados as SD
+    if _idade(q)["idade"] == "menor":
+        raise HTTPException(403, "O TickerHunters é só para maiores de 18 anos.")
     doc, pg = _comeco_doc(q)
     if doc["etapa"] == b.feito == "avatar" and pg is None:
         raise HTTPException(409, "Crie o seu avatar para continuar.")
@@ -805,7 +832,7 @@ def comeco_feito(b: ComecoFeito, q: Quem = Depends(quem)) -> dict:
         TC.boas_vindas(q.conta.get("id"))
     if novo != doc:
         banco.sis_estado_gravar(q.email, "comeco", novo)
-    return CO.tela(novo) | {"tc": int(TC.config()["inicio"])}
+    return CO.tela(novo) | {"tc": int(TC.config()["inicio"])} | _idade(q)
 
 
 RECORDES_CHAVES = ("lucro_partida", "seq_mesa", "seq_aprender", "patrimonio")

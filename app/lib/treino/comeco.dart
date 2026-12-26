@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../api.dart';
 import '../confirmacao.dart';
+import '../idade_tela.dart';
 import '../main.dart' show FundoApp;
 import '../mesa_trade.dart' show MesaTradeTela;
 import '../navegacao.dart' show saldoMudou;
@@ -17,7 +18,7 @@ import 'passos.dart';
 import 'primeira_escolha.dart';
 
 /// Começo de jogo da conta nova: a pessoa joga antes de tudo. Partida 1 (Subir ou Cair) → cofre de boas-vindas → avatar com as peças do cofre →
-/// setups na mesa → partida 2 (estratégia e setup) → tela inicial com o BATALHAR aceso. O servidor guarda a etapa: fechou o app, volta de onde parou.
+/// setups na mesa → partida 2 (estratégia e setup) → tela inicial com o BATALHAR aceso. Antes de tudo, a pergunta de idade (uma vez por conta). O servidor guarda a etapa: fechou o app, volta de onde parou.
 class PortaoComeco extends StatefulWidget {
   const PortaoComeco({super.key, required this.api, required this.child, this.segPorVela = 1.4});
   final Api api;
@@ -113,6 +114,10 @@ class _PortaoComecoState extends State<PortaoComeco> {
   Widget build(BuildContext context) {
     if (_semServidor) return PortaoPersonagem(api: widget.api, child: widget.child);
     if (_d == null) return const Scaffold(backgroundColor: Color(0xFF0C276C), body: Center(child: CircularProgressIndicator()));
+    final idade = _d!['idade'];
+    if (idade == 'falta' || idade == 'menor') {
+      return IdadeTela(api: widget.api, volta: idade == 'menor' ? '${_d!['volta']}' : null, aoResponder: (r) => setState(() => _d = {..._d!, ...r}));
+    }
     final tela = switch (_etapa) {
       'partida1' => PartidaTreinoTela(treino: Treino.primeira, avatar: 'sombra', botao: 'ABRIR MEU COFRE', segPorVela: widget.segPorVela, aoVencer: () => _guardar('partida1'), aoContinuar: _seguir),
       'cofre' => CofreBoasVindasTela(dados: _d!, aoAbrir: () => _guardar('cofre'), aoContinuar: _seguir),

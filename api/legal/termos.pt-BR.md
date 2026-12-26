@@ -18,6 +18,7 @@
 | Denúncias, com o trecho da mensagem denunciada | Moderar o bate-papo e proteger os jogadores |
 | Idioma do jogo | Mostrar o jogo e enviar os e-mails no seu idioma |
 | Notificações do jogo | Avisar você do que aconteceu. No celular, só aparecem se você permitir, e os lembretes são programados no próprio aparelho |
+| Resposta sobre a idade: guardamos só se você tem 18 anos e o dia da resposta ou, se ainda não tem, o mês em que poderá jogar. A data de nascimento não é guardada | Permitir o jogo só para maiores de idade |
 | Registros de segurança (ex.: entrada, troca de senha, exclusão) | Proteger sua conta |
 | Endereço IP | Bloquear excesso de tentativas e abusos. Os provedores de login e de servidor também podem registrá-lo por segurança |
 
@@ -70,13 +71,13 @@ Dúvidas e pedidos: TickerHunters@gmail.com.
 
 ### 7. Menores de idade
 
-O app é para maiores de 13 anos. De 13 a 17 anos, só com autorização dos pais ou responsáveis. Se a lei do seu país exigir uma idade maior, vale a idade maior.
+O app é só para maiores de **18 anos**. Perguntamos a data de nascimento uma vez, antes de jogar, e quem ainda não fez 18 não consegue jogar. Se a lei do seu país exigir uma idade maior, vale a idade maior.
 
 ## Termos de Uso
 
 ### 1. O que é o TickerHunters
 
-Um **jogo educativo de simulação**. Todo dinheiro dentro do jogo (T$, saldo, lucros e prêmios) é **virtual, sem valor real e não pode ser sacado**.
+Um **jogo educativo de simulação**. Todo dinheiro dentro do jogo (T$, saldo, lucros e prêmios) é **virtual, sem valor real e não pode ser sacado**. O jogo é só para maiores de 18 anos.
 
 Quando não há outro jogador disponível, você pode enfrentar um **adversário controlado pelo jogo**.
 

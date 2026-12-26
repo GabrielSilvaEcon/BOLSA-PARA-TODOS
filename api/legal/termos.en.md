@@ -18,6 +18,7 @@
 | Reports, with an excerpt of the reported message | Moderate the chat and protect players |
 | Game language | Show the game and send emails in your language |
 | Game notifications | Tell you what happened. On your phone they only appear if you allow them, and reminders are scheduled on the device itself |
+| Your answer about age: we keep only whether you are 18 and the day you answered or, if you are not yet, the month when you will be able to play. Your date of birth is not stored | Allow only adults to play |
 | Security records (e.g., sign-in, password change, deletion) | Protect your account |
 | IP address | Block excessive attempts and abuse. The sign-in and server providers may also log it for security |
 
@@ -70,13 +71,13 @@ Questions and requests: TickerHunters@gmail.com.
 
 ### 7. Minors
 
-The app is for people aged 13 and over. From 13 to 17, only with permission from a parent or guardian. If the law of your country requires a higher age, the higher age applies.
+The app is only for people aged **18 and over**. We ask for your date of birth once, before you play, and anyone under 18 cannot play. If the law of your country requires a higher age, the higher age applies.
 
 ## Terms of Use
 
 ### 1. What TickerHunters is
 
-An **educational simulation game**. All money in the game (T$, balance, profits and prizes) is **virtual, has no real value and cannot be withdrawn**.
+An **educational simulation game**. All money in the game (T$, balance, profits and prizes) is **virtual, has no real value and cannot be withdrawn**. The game is only for people aged 18 and over.
 
 When no other player is available, you may face an **opponent controlled by the game**.
 

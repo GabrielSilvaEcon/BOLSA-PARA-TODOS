@@ -12,6 +12,7 @@
 > Contas pessoais novas no Play Console precisam de um **teste fechado com pelo menos 12 testadores por 14 dias seguidos** antes de liberar a produção. Confira a regra atual no Play Console.
 
 **Também falta (vinha do antigo KIT_LOJA.md):**
+- [ ] Público-alvo na Play Console: marcar só **18 anos ou mais** (igual aos Termos e à pergunta de idade do app)
 - [ ] Responder o questionário de classificação etária (jogo de simulação financeira pode cair em faixas diferentes conforme as respostas)
 - [ ] Medir no celular: abertura, memória e fluidez
 - [ ] Adversários do jogo: a descrição da loja avisa que, sem outro jogador disponível, a partida é contra um adversário controlado pelo jogo
