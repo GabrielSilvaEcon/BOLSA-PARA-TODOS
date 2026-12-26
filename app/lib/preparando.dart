@@ -82,7 +82,7 @@ class _PreparandoCenaState extends State<PreparandoCena> with SingleTickerProvid
             child: FittedBox(
               key: ValueKey(demora),
               fit: BoxFit.scaleDown,
-              child: Text(demora ? 'O servidor está acordando. Na primeira partida\ndo dia pode levar até 1 minuto.' : 'Sorteando um gráfico real da B3',
+              child: Text(demora ? 'O servidor está acordando. Na primeira partida\ndo dia pode levar até 1 minuto.' : 'Criando um gráfico simulado',
                   textAlign: TextAlign.center, textScaler: TextScaler.noScaling, style: barlow((demora ? 40 : 56) * u, cor: const Color(0xFFF2CA7F)).copyWith(height: 1.1, shadows: [Shadow(color: const Color(0xCC000000), blurRadius: 8 * u, offset: Offset(0, 3 * u))])),
             ),
           ),

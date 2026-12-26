@@ -47,7 +47,7 @@ class TreinoTela extends StatelessWidget {
                               Column(children: [
                                 _etapa(u, 0, asset: 'lupa', titulo: 'Primeira partida', texto: 'Comprar ou vender, stop,\nalvo e zerar', aoTocar: () => _partida(context, Treino.primeira)),
                                 _etapa(u, 1, asset: 'setas', titulo: 'Estratégia e setup', texto: 'Suporte, setup e stop\nnuma partida guiada', aoTocar: () => _partida(context, Treino.estrategia)),
-                                _etapa(u, 2, asset: 'alvo', titulo: 'Treino Gráfico', texto: 'Marque linhas em gráficos\nreais e veja a correção', aoTocar: () => Navigator.of(context).push(rotaTreino(api))),
+                                _etapa(u, 2, asset: 'alvo', titulo: 'Treino Gráfico', texto: 'Marque linhas em gráficos\nsimulados e veja a correção', aoTocar: () => Navigator.of(context).push(rotaTreino(api))),
                               ]),
                               SizedBox(height: 166 * u),
                             ]),
@@ -88,7 +88,7 @@ class TreinoTela extends StatelessWidget {
             Positioned(left: 112 * u, top: 0, width: 432 * u, height: 440 * u, child: Image.asset('assets/treino/monitor.webp', filterQuality: FilterQuality.medium)),
             textoArte(u, 'Quer treinar?', 80.5, cy: 88, l: 581, r: 60, forte: true),
             textoArte(u, 'Sem risco!', 80.5, cy: 177, l: 581, r: 60, forte: true),
-            Positioned(left: 581 * u, right: 100 * u, top: 242 * u, child: Text('Refaça as partidas guiadas ou pratique em gráficos reais, quantas vezes quiser.', style: barlow(49 * u, cor: cinzaLetra))),
+            Positioned(left: 581 * u, right: 100 * u, top: 242 * u, child: Text('Refaça as partidas guiadas ou pratique em gráficos simulados, quantas vezes quiser.', style: barlow(49 * u, cor: cinzaLetra))),
           ]),
         );
 

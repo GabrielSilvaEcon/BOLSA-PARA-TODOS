@@ -34,7 +34,7 @@ Map<String, dynamic> _tela({List<Map>? ops}) => {
 
 Map<String, dynamic> _fim({required double meu, required double rival, double pnl = 1250, Map? trofeus}) => {
       'resultado': <String, dynamic>{'pontos': meu, 'fin': {'pnl': pnl, 'pct_aposta': 12.5}},
-      'revelado': {'ticker': 'PETR4', 'nome': 'Petrobras PN', 'de': '05/01/2026', 'ate': '06/01/2026', 'tf_nome': '15 minutos'},
+      'revelado': {'ticker': 'PMPLN', 'nome': 'Pampolim Alimentos', 'de': '', 'ate': '', 'tf_nome': '15 minutos', 'demo': true},
       'placar': [
         {'rotulo': 'Você', 'voce': true, 'pos': 1, 'pontos': meu, 'ret_pct': 12.5},
         {'rotulo': 'Rival', 'voce': false, 'pos': 2, 'pontos': rival, 'ret_pct': 3.0},
@@ -162,10 +162,10 @@ expect(t.widget<Text>(find.byKey(const Key('placar_voce'))).data, ResultadoParti
         await _ve(t, ['PLACAR DO DUELO', 'SUA LIGA', 'Faltam 240 🏆 para Atum', '🏆 160  (+30)']);
         await _volta(t);
         await _abre(t, find.byKey(const Key('resultado_operacoes')));
-        await _ve(t, ['OPERAÇÕES REALIZADAS', 'PETR4', 'Variação no jogo', 'SEQUÊNCIA DAS OPERAÇÕES', 'Placar = lucro das operações + bônus (linhas confirmadas e direção certa). Vence o maior placar.']);
+        await _ve(t, ['OPERAÇÕES REALIZADAS', 'PMPLN', 'Variação no jogo', 'SEQUÊNCIA DAS OPERAÇÕES', 'Placar = lucro das operações + bônus (linhas confirmadas e direção certa). Vence o maior placar.']);
         await t.scrollUntilVisible(find.byKey(const Key('resultado_grafico')), -150, scrollable: find.byType(Scrollable).last);
         await _abre(t, find.byKey(const Key('resultado_grafico')));   // a análise dos desenhos fica dentro das operações
-        await _ve(t, ['O gráfico real da partida']);
+        await _ve(t, ['O gráfico da partida']);
         await _volta(t);
         await _volta(t);
         await _mentor(t);
@@ -329,7 +329,7 @@ expect(t.widget<Text>(find.byKey(const Key('placar_voce'))).data, ResultadoParti
 
   test('o nome do ativo igual ao código não se repete na tela', () {
     final f = _fim(meu: 5, rival: 1);
-    (f['revelado'] as Map)['nome'] = 'PETR4';
+    (f['revelado'] as Map)['nome'] = 'PMPLN';
     final r = ResultadoPartida.de(f, _tela());
     expect(r.nome.toUpperCase(), r.ticker.toUpperCase());          // o modelo guarda; a tela esconde a segunda linha
   });

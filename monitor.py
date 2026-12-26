@@ -305,7 +305,8 @@ class _SemAquecer(Exception):
 
 
 def executar(agora: datetime | None = None, coletor=None, entregar=canais.entregar, dormir=time.sleep, url_app: str = "",
-             aquecer: bool | None = None) -> dict:
+             aquecer: bool | None = None, precos: bool = True) -> dict:
+    """`precos=False` (Carteira desligada): faz só o que não depende de cotação (avisos de estudo e limpeza do banco)."""
     agora = agora or seg.agora()
     aquecer = (coletor is None) if aquecer is None else aquecer      # aquecimento só com o coletor real (nos testes, só se pedido)
     coletor = coletor or coletor_padrao
@@ -322,7 +323,7 @@ def executar(agora: datetime | None = None, coletor=None, entregar=canais.entreg
            "suprimidas": 0, "agrupadas": 0, "adiadas": 0, "erros": [], "fontes_com_erro": []}
     cache: dict = {}
     falhas_seguidas = 0
-    macro = _foto_macro(agora, res)
+    macro = _foto_macro(agora, res) if precos else None
 
     def obter(ativo, classe, fund):
         nonlocal falhas_seguidas
@@ -363,6 +364,8 @@ def executar(agora: datetime | None = None, coletor=None, entregar=canais.entreg
                         res["lembretes_estudo"] = res.get("lembretes_estudo", 0) + 1
                 except Exception as e:
                     res["erros"].append("estudo:" + e.__class__.__name__)
+                if not precos:
+                    continue
                 estado = banco.sis_estado_ler(c["email"], "mon")
                 ult = seg.de_iso(estado.get("ultima_execucao"))
                 try:                                            # Etapa 5: o plano define o intervalo mínimo entre verificações
@@ -424,8 +427,9 @@ def executar(agora: datetime | None = None, coletor=None, entregar=canais.entreg
             import prioridade
             if not aquecer:
                 raise _SemAquecer()
-            res["aquecidos"] = prioridade.aquecer(coletor, dormir, ja_lidos=[k[0] for k in cache],
-                                                  orcamento=max(0, MAX_ATIVOS_EXECUCAO - len(cache)))
+            if precos:
+                res["aquecidos"] = prioridade.aquecer(coletor, dormir, ja_lidos=[k[0] for k in cache],
+                                                      orcamento=max(0, MAX_ATIVOS_EXECUCAO - len(cache)))
             banco.cfg_limpar_cache(seg.somar(-3 * 86400, agora))
             res["avisos_cota"] = avisar_cotas(agora)
         except _SemAquecer:
@@ -521,7 +525,7 @@ def main() -> int:
         __import__("protecao").iniciar()
     except Exception as e:
         print("aviso: proteção de rede não iniciada:", e.__class__.__name__)
-    r = executar(url_app=__import__("email_envio").url_base())
+    r = executar(url_app=__import__("email_envio").url_base(), precos="--sem-precos" not in sys.argv)
     try:
         __import__("consumo").gravar_agora()
     except Exception:

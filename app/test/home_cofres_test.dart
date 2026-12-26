@@ -180,7 +180,7 @@ void main() {
     await _limpar(t);
   });
 
-  testWidgets('menu de baixo: Loja, Aprender, BATALHAR, Carteira e Ranking; fora da tela inicial o meio volta para o Início', (t) async {
+  testWidgets('menu de baixo: Loja, Aprender, BATALHAR, Clã e Ranking; fora da tela inicial o meio volta para o Início', (t) async {
     final toques = <int>[];
     var batalhas = 0;
     Widget barra(int aba) => Scaffold(bottomNavigationBar: BarraPrincipal(aba: aba, naHome: aba == 0, aoTocar: toques.add, aoBatalhar: () => batalhas++));

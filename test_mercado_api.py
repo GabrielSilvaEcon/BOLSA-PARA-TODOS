@@ -24,14 +24,13 @@ def _klines(n):
 
 
 def test_cripto_montar_e_rota(cli, monkeypatch):
-    import cripto_vivo as CV
     import api.main as API
     dias = MA.historico_cripto("BTC", "1a", buscar=lambda s, i, n: _klines(n), juntar=False)
     r = MA.montar_cripto("bitcoin", dias)
     assert r["logo"] == "cripto/btc.webp" and len(dias) == 365 and len(r["serie"]) <= MA.MAX_VELAS
     assert r["var_dia"] == pytest.approx(100 / 463)                       # variação de UM dia, mesmo com as velas juntadas no gráfico
     API._MERC_CACHE.clear()
-    monkeypatch.setattr(CV, "_buscar_binance", lambda s, i, n, fim=None: _klines(n))
+    monkeypatch.setattr(MA, "_buscar_binance", lambda s, i, n: _klines(n))
     a = cli.get("/mercado/cripto/bitcoin").json()
     assert a["nome"] == "Bitcoin" and a["preco"] == 464.0 and "indicadores" not in a
     assert cli.get("/mercado/cripto/bitcoin/historico", params={"periodo": "1m"}).json()["variacao"] == pytest.approx(29)

@@ -78,7 +78,7 @@ Map<String, dynamic> _comMartelo() {
 
 final _fim = {
   'resultado': {'pontos': 42.8, 'fin': {'pnl': 42.8, 'pct_aposta': 8.56, 'bonus_cartas': []}},
-  'revelado': {'ticker': 'PETR4', 'nome': 'Petrobras', 'de': '05/01', 'ate': '06/01', 'tf_nome': '15 min'},
+  'revelado': {'ticker': 'PMPLN', 'nome': 'Pampolim Alimentos', 'de': '', 'ate': '', 'tf_nome': '15 min', 'demo': true},
   'placar': [{'rotulo': 'Você', 'voce': true, 'pos': 1, 'pontos': 42.8}, {'rotulo': 'Alex', 'voce': false, 'pos': 2, 'pontos': 18.5}],
   'xp': {'xp': 40},
   'trofeus': {

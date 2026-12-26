@@ -34,7 +34,7 @@ AULAS = [
                    "e comparar com o preço da ação.\n\n"
                    "**Ela olha três camadas:** a **economia** (juros, inflação), o **setor** (energia, bancos, varejo) e a **própria empresa** (lucro, dívida, caixa).\n\n"
                    "**Diferença para a análise gráfica:** o gráfico mostra o que o preço está fazendo e combina com prazos curtos, como nas batalhas do jogo. Os fundamentos "
-                   "mostram como vai o negócio e combinam com prazos longos, como na Carteira.\n\n"
+                   "mostram como vai o negócio e combinam com prazos longos, de quem investe por anos.\n\n"
                    "**Na prática:** nenhuma das duas adivinha o futuro. Elas ajudam a decidir com motivo, e não por palpite.",
          intermediario="O valor estimado depende de suposições sobre crescimento, juros e lucro futuro, então duas pessoas podem chegar a valores diferentes para a "
                        "mesma empresa. A matéria-prima são as demonstrações financeiras: o **balanço patrimonial**, a **DRE** (resultado) e a **demonstração do fluxo de caixa**. "

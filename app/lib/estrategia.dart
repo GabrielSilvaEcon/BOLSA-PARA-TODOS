@@ -13,7 +13,7 @@ import 'pecas_ouro.dart';
 import 'treino/alvos.dart';
 import 'treino/primeira_escolha.dart';
 
-/// Fase da estratégia do Trade Battle, feita no próprio app: o gráfico real (sem nome nem data), as ferramentas de desenho
+/// Fase da estratégia do Trade Battle, feita no próprio app: o gráfico (sem o nome da empresa), as ferramentas de desenho
 /// e a leitura Subir · Cair. Os desenhos vão junto com a estratégia e, no fim, o servidor confere cada um
 /// contra o que o preço fez: as confirmadas viram bônus (até 30%) sobre o lucro. Desenhar é opcional.
 class EstrategiaView extends StatefulWidget {
@@ -219,7 +219,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
             offset: Offset(50 * u, 0),
             child: Column(children: [
               Semantics(label: 'Estratégia', header: true, child: Image.asset('assets/estrategia/titulo.webp', width: 670 * u, filterQuality: FilterQuality.medium)),
-              FittedBox(fit: BoxFit.scaleDown, child: Text('${a['ticker'] ?? 'Ativo oculto'} · ${a['tf_nome'] ?? ''}', maxLines: 1, style: barlow(55.4 * u, cor: const Color(0xFFABBCD0)))),
+              Padding(padding: EdgeInsets.symmetric(horizontal: _treino ? 0 : 70 * u), child: FittedBox(fit: BoxFit.scaleDown, child: Text('${a['ticker'] ?? 'Ativo oculto'} · ${a['tf_nome'] ?? ''} · simulado', maxLines: 1, style: barlow(55.4 * u, cor: const Color(0xFFABBCD0))))),
             ]),
           ),
         ),

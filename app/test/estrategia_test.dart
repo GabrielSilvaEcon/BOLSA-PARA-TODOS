@@ -49,7 +49,7 @@ void main() {
   for (final tela in const [Size(390, 844), Size(360, 640), Size(844, 390), Size(820, 1180), Size(1180, 820)]) {
     testWidgets('estratégia sem estourar em ${tela.width.toInt()}x${tela.height.toInt()}, escolhendo, avisando e esperando', (t) async {
       await abre(t, tela: tela);
-      expect(find.text('Ativo oculto · 5 minutos'), findsOneWidget);
+      expect(find.text('Ativo oculto · 5 minutos · simulado'), findsOneWidget);
       expect(find.text('Para onde o preço vai?'), findsOneWidget);
       expect(t.getSize(find.byType(GraficoNativo)).height, greaterThan(150));
       await toca(t, 'ferr_resistencia');

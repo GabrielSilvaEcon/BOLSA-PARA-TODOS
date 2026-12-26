@@ -130,7 +130,7 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
             child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                EtiquetaOuro('ATIVO SORTEADO', u: u, alt: 42, tam: 25, borda: 18),
+                EtiquetaOuro('ATIVO SIMULADO', u: u, alt: 42, tam: 25, borda: 18),
                 SizedBox(height: 7 * u),
                 Text(_d.nomeAtivo, key: const Key('gv_ativo_nome'), style: rubik(48 * u, p: FontWeight.w500, cor: claroGuerra)),
               ]),
@@ -143,7 +143,7 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerRight,
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(preco == null ? 'Preço indisponível' : 'US\$ ${precoGuerra(preco)}', key: const Key('gv_preco'), style: rubik(44 * u, p: FontWeight.w500, cor: claroGuerra)),
+              Text(preco == null ? 'Preço indisponível' : 'T\$ ${precoGuerra(preco)}', key: const Key('gv_preco'), style: rubik(44 * u, p: FontWeight.w500, cor: claroGuerra)),
               if (jogando) ...[
                 SizedBox(height: 6 * u),
                 Text.rich(TextSpan(style: rubik(34 * u, cor: apagadoGuerra), children: [const TextSpan(text: 'Você  '), TextSpan(text: pctGuerra(ret), style: rubik(38 * u, p: FontWeight.w500, cor: corGuerra(ret)))]), key: const Key('gv_retorno')),

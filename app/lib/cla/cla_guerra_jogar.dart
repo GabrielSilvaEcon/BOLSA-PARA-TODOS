@@ -244,7 +244,7 @@ class _ClaGuerraJogarState extends State<ClaGuerraJogar> {
               Expanded(
                 flex: 41,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  cabe(SizedBox(width: 274 * u, child: EtiquetaOuro('ATIVO SORTEADO', u: u, alt: 51, tam: 30, borda: 18)), Alignment.centerLeft),
+                  cabe(SizedBox(width: 274 * u, child: EtiquetaOuro('ATIVO SIMULADO', u: u, alt: 51, tam: 30, borda: 18)), Alignment.centerLeft),
                   SizedBox(height: 9 * u),
                   Expanded(child: cabe(Text(_d.nomeAtivo, key: const Key('gv_ativo_nome'), style: rubik(59 * u, p: FontWeight.w500, cor: claroGuerra)), Alignment.centerLeft)),
                 ]),
@@ -253,7 +253,7 @@ class _ClaGuerraJogarState extends State<ClaGuerraJogar> {
               Expanded(
                 flex: 59,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  Expanded(child: cabe(Text(preco == null ? 'Preço indisponível' : 'US\$ ${precoGuerra(preco)}', key: const Key('gv_preco'), style: rubik(60 * u, p: FontWeight.w500, cor: claroGuerra)), Alignment.centerRight)),
+                  Expanded(child: cabe(Text(preco == null ? 'Preço indisponível' : 'T\$ ${precoGuerra(preco)}', key: const Key('gv_preco'), style: rubik(60 * u, p: FontWeight.w500, cor: claroGuerra)), Alignment.centerRight)),
                   if (varia != null) Semantics(label: 'Variação no gráfico', child: Text(pctGuerra(varia), key: const Key('gv_variacao'), style: rubik(44 * u, p: FontWeight.w500, cor: corGuerra(varia)))),
                 ]),
               ),

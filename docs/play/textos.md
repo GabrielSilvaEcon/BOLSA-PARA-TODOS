@@ -10,18 +10,18 @@ Gerado por `node tools/loja/montar.mjs` a partir de `tools/loja/textos.json`. Pa
 TickerHunters: Duelo de Trade
 ```
 
-**Descrição curta (77/80)**
+**Descrição curta (78/80)**
 
 ```
-Duelos de trade em gráficos reais, com dinheiro virtual. Leia, opere e vença!
+Duelos de trade em gráficos simulados e dinheiro virtual. Leia, opere e vença!
 ```
 
-**Descrição completa (1775/4000)**
+**Descrição completa (1691/4000)**
 
 ```
 Dois traders. O mesmo gráfico. Quem opera melhor, vence.
 
-No TickerHunters você disputa partidas rápidas de trade em gráficos reais de ações e criptomoedas, sempre com dinheiro virtual. Leia o mercado, monte sua estratégia, compre, venda e proteja a sua posição antes que o tempo acabe.
+No TickerHunters você disputa partidas rápidas de trade em gráficos simulados, de empresas fictícias criadas pelo jogo, sempre com dinheiro virtual. Leia o mercado, monte sua estratégia, compre, venda e proteja a sua posição antes que o tempo acabe.
 
 ⚔️ DUELOS DE TRADE
 • O ativo fica escondido até o fim: vale a sua leitura do gráfico.
@@ -41,15 +41,12 @@ No TickerHunters você disputa partidas rápidas de trade em gráficos reais de 
 
 🛡️ CLÃS
 • Crie o seu clã ou entre em um, converse e troque setups.
-• Participe da guerra de clãs, com preços reais de cripto e dinheiro virtual.
+• Participe da guerra de clãs: 48 horas na mesma moeda fictícia, com dinheiro virtual.
 
 📚 APRENDA JOGANDO
 • Lições curtas de trading, investimentos, criptomoedas e finanças do dia a dia.
 • Um Mentor que comenta as suas operações.
 • Treino para praticar no seu ritmo.
-
-💼 CARTEIRA VIRTUAL
-• Monte uma carteira com ativos reais e acompanhe o resultado, sem usar dinheiro de verdade.
 
 BOM SABER
 • Todo o dinheiro do jogo é virtual: não tem valor real, não pode ser sacado nem trocado por prêmios.
@@ -71,18 +68,18 @@ Primeira versão de teste. Jogue algumas partidas e conte para a gente o que ach
 TickerHunters: Duelo de Trade
 ```
 
-**Descrição curta (77/80)**
+**Descrição curta (78/80)**
 
 ```
-Duelos de trade em gráficos reais, com dinheiro virtual. Leia, opere e vença!
+Duelos de trade em gráficos simulados e dinheiro virtual. Leia, opere e vença!
 ```
 
-**Descrição completa (1764/4000)**
+**Descrição completa (1683/4000)**
 
 ```
 Dois traders. O mesmo gráfico. Quem opera melhor, vence.
 
-No TickerHunters disputa partidas rápidas de trade em gráficos reais de ações e criptomoedas, sempre com dinheiro virtual. Leia o mercado, monte a sua estratégia, compre, venda e proteja a sua posição antes que o tempo acabe.
+No TickerHunters disputa partidas rápidas de trade em gráficos simulados, de empresas fictícias criadas pelo jogo, sempre com dinheiro virtual. Leia o mercado, monte a sua estratégia, compre, venda e proteja a sua posição antes que o tempo acabe.
 
 ⚔️ DUELOS DE TRADE
 • O ativo fica escondido até ao fim: conta a sua leitura do gráfico.
@@ -102,15 +99,12 @@ No TickerHunters disputa partidas rápidas de trade em gráficos reais de açõe
 
 🛡️ CLÃS
 • Crie o seu clã ou entre num, converse e troque setups.
-• Participe na guerra de clãs, com preços reais de cripto e dinheiro virtual.
+• Participe na guerra de clãs: 48 horas na mesma moeda fictícia, com dinheiro virtual.
 
 📚 APRENDA ENQUANTO JOGA
 • Lições curtas de trading, investimentos, criptomoedas e finanças do dia a dia.
 • Um Mentor que comenta as suas operações.
 • Treino para praticar ao seu ritmo.
-
-💼 CARTEIRA VIRTUAL
-• Monte uma carteira com ativos reais e acompanhe o resultado, sem usar dinheiro a sério.
 
 BOM SABER
 • Todo o dinheiro do jogo é virtual: não tem valor real, não pode ser levantado nem trocado por prémios.
@@ -132,18 +126,18 @@ Primeira versão de teste. Jogue algumas partidas e diga-nos o que achou e o que
 TickerHunters: Trading Duels
 ```
 
-**Descrição curta (69/80)**
+**Descrição curta (74/80)**
 
 ```
-Trading duels on real charts with virtual money. Read, trade and win!
+Trading duels on simulated charts with virtual money. Read, trade and win!
 ```
 
-**Descrição completa (1742/4000)**
+**Descrição completa (1682/4000)**
 
 ```
 Two traders. One chart. The better trader wins.
 
-In TickerHunters you play quick trading matches on real stock and crypto charts, always with virtual money. Read the market, build your strategy, buy, sell and protect your position before time runs out.
+In TickerHunters you play quick trading matches on simulated charts of fictional companies created by the game, always with virtual money. Read the market, build your strategy, buy, sell and protect your position before time runs out.
 
 ⚔️ TRADING DUELS
 • The asset stays hidden until the end: what counts is how you read the chart.
@@ -163,15 +157,12 @@ In TickerHunters you play quick trading matches on real stock and crypto charts,
 
 🛡️ CLANS
 • Create or join a clan, chat and swap setups.
-• Join the clan war, on real crypto prices with virtual money.
+• Join the clan war: 48 hours on the same fictional coin, with virtual money.
 
 📚 LEARN AS YOU PLAY
 • Short lessons on trading, investing, crypto and everyday money.
 • A Mentor who comments on your trades.
 • Training mode to practice at your own pace.
-
-💼 VIRTUAL PORTFOLIO
-• Build a portfolio of real assets and follow the results without using real money.
 
 GOOD TO KNOW
 • All in-game money is virtual: it has no real value and can't be cashed out or exchanged for prizes.
@@ -196,15 +187,15 @@ TickerHunters: Duelos de Bolsa
 **Descrição curta (77/80)**
 
 ```
-Duelos de trading en gráficos reales, con dinero virtual. ¡Lee, opera y gana!
+Duelos de trading en gráficos simulados y dinero virtual. ¡Lee, opera y gana!
 ```
 
-**Descrição completa (1856/4000)**
+**Descrição completa (1774/4000)**
 
 ```
 Dos traders. El mismo gráfico. Gana quien opera mejor.
 
-En TickerHunters juegas partidas rápidas de trading en gráficos reales de acciones y criptomonedas, siempre con dinero virtual. Lee el mercado, arma tu estrategia, compra, vende y protege tu posición antes de que se acabe el tiempo.
+En TickerHunters juegas partidas rápidas de trading en gráficos simulados, de empresas ficticias creadas por el juego, siempre con dinero virtual. Lee el mercado, arma tu estrategia, compra, vende y protege tu posición antes de que se acabe el tiempo.
 
 ⚔️ DUELOS DE TRADING
 • El activo queda oculto hasta el final: lo que cuenta es tu lectura del gráfico.
@@ -224,15 +215,12 @@ En TickerHunters juegas partidas rápidas de trading en gráficos reales de acci
 
 🛡️ CLANES
 • Crea tu clan o únete a uno, chatea e intercambia setups.
-• Participa en la guerra de clanes, con precios reales de cripto y dinero virtual.
+• Participa en la guerra de clanes: 48 horas en la misma moneda ficticia, con dinero virtual.
 
 📚 APRENDE JUGANDO
 • Lecciones cortas de trading, inversiones, criptomonedas y finanzas del día a día.
 • Un Mentor que comenta tus operaciones.
 • Entrenamiento para practicar a tu ritmo.
-
-💼 PORTAFOLIO VIRTUAL
-• Arma un portafolio con activos reales y sigue el resultado, sin usar dinero de verdad.
 
 BUENO SABER
 • Todo el dinero del juego es virtual: no tiene valor real, no se puede retirar ni cambiar por premios.

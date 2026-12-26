@@ -15,6 +15,7 @@ import arte_trader as ART
 import mascote_novo as MN
 import trader_battle as TB
 import trader_carteira as TCA
+import mercado_jogo as MJ
 import trader_dados as TD
 import trader_grafico as TG
 import trader_online_dados as TOD
@@ -277,14 +278,7 @@ def _avancar(p: dict, agora: float) -> None:
 
 
 def _formatos(tf: str) -> list[str]:
-    """Formatos que existem para este timeframe (cenário que comporte as rodadas). Guardado na sessão para não consultar o banco a cada tela."""
-    k = f"tb_fmts_{tf}"
-    if k not in _ss():
-        try:
-            _ss()[k] = TD.formatos_disponiveis(tf)
-        except Exception:
-            _ss()[k] = [TB.FORMATO_PADRAO]
-    return _ss()[k]
+    return list(TB.FORMATOS)
 
 
 def _formato(tf: str) -> str:
@@ -305,8 +299,7 @@ def _iniciar() -> None:
         if not jog:                                              # o app só abre com conta; sem ela não há partida
             _ss()["tb_erro"] = "Entre na sua conta para jogar."
             return
-        # só gráficos reais; o simulado fica para o administrador testar (sempre com o selo SIMULADO)
-        cen = TD.escolher_corrida(fmt, int(_agora()) % 100000, permitir_demo=_admin())
+        cen = TD.escolher_corrida(fmt, MJ.nova_semente())
         try:                                                     # capital da partida: 5% do saldo disponível (caixa livre) da Carteira
             apostas = {jog: TCA.capital_corrida(jog, (_conta() or {}).get("id"))}
         except TCA.SemSaldo as e:
@@ -895,28 +888,6 @@ def _pagina_online(pid: str) -> None:
 
 
 # ------------------------------------------------------------------ TELA 1 · Central
-def _n_reais(tf: str) -> int:
-    k = f"tb_nreais_{tf}"
-    if k not in _ss():
-        try:
-            _ss()[k] = len(TD.listar(tf))
-        except Exception:
-            _ss()[k] = 0
-    return _ss()[k]
-
-
-def _preparar_reais(tf: str, b24: bool = False) -> None:
-    import analise_tecnica_app as ATA
-    from datetime import datetime
-    try:
-        rel = TD.preparar(tf, lambda cod, per, iv: ATA._baixar(cod, per, "60m" if iv == "1h" else iv), datetime.now().isoformat(timespec="minutes"), b24=b24)
-        _ss()["tb_prep"] = rel
-        _ss().pop(f"tb_nreais_{tf}", None)
-        _ss().pop(f"tb_fmts_{tf}", None)
-    except Exception as e:
-        _ss()["tb_prep"] = {"erro": f"{e.__class__.__name__}"}
-
-
 _ICONE_FMT = {"rapida": ":material/bolt:", "normal": ":material/timer:", "longa": ":material/emoji_events:"}
 _ICONE_CORRIDA = {"rapida": ":material/bolt:", "intermediaria": ":material/timer:", "longa": ":material/emoji_events:"}
 
@@ -928,26 +899,6 @@ def _min_corrida(f: str) -> int:
 
 def _escolher_corrida(f: str) -> None:
     _ss()["tb_corrida"] = f
-
-
-def _n_reais_corrida(f: str) -> int:
-    k = f"tb_nreais_c_{f}"
-    if k not in _ss():
-        try:
-            _ss()[k] = len(TD.listar_corrida(f))
-        except Exception:
-            _ss()[k] = 0
-    return _ss()[k]
-
-
-def _preparar_corrida(f: str) -> None:
-    import analise_tecnica_app as ATA
-    from datetime import datetime
-    try:
-        _ss()["tb_prep"] = TD.preparar_corrida(f, lambda cod, per, iv: ATA._baixar(cod, per, iv), datetime.now().isoformat(timespec="minutes"))
-        _ss().pop(f"tb_nreais_c_{f}", None)
-    except Exception as e:
-        _ss()["tb_prep"] = {"erro": f"{e.__class__.__name__}"}
 
 
 def _min_formato(f: str) -> int:
@@ -975,10 +926,6 @@ def _central() -> None:
                       type="primary" if f == atual else "secondary", on_click=_escolher_corrida, args=(f,))
     st.markdown("<style>" + "".join(f"{_P} .st-key-tb_fmtb_{f} button p::after{{content:'Gráfico de {TB.TIMEFRAMES[TB.CORRIDAS[f]['tf']]['nome']}\\A~{_min_corrida(f)} min'}}"
                                     for f in TB.CORRIDAS) + "</style>", unsafe_allow_html=True)
-    if _n_reais_corrida(atual) < 1:
-        extra = " Como administrador, você pode testar com um gráfico simulado (marcado como SIMULADO)." if _admin() else " Tente outra duração ou volte mais tarde."
-        st.markdown(f"<div class='tb-demo2'><div><b><span>i</span>Gráficos em preparação</b><p>Os gráficos reais desta duração ainda estão sendo preparados.{extra}</p></div>"
-                    f"<img src='{MN.uri('apontando')}' alt=''></div>", unsafe_allow_html=True)
     em = _email_online()
     try:
         ativa = TOD.partida_ativa(em) if em else None
@@ -1002,48 +949,26 @@ def _central() -> None:
         pass
     st.markdown("<div class='tb-sobre'><div class='h'>⭐ Sobre o Trade Battle</div><div class='g'>"
                 "<div><i>👥</i><b>2-4</b><small>jogadores</small></div>"
-                "<div><i>📊</i><b>15m · 1h · 1D</b><small>gráficos reais</small></div>"
+                "<div><i>📊</i><b>15m · 1h · 1D</b><small>gráficos simulados</small></div>"
                 "<div><i>💰</i><b>5%</b><small>do saldo disponível</small></div>"
                 "<div><i>🏆</i><b>XP</b><small>por colocação</small></div></div></div>", unsafe_allow_html=True)
     if _ss().get("tb_erro"):
         st.markdown(f"<div class='tb-er'>{_e(_ss().pop('tb_erro'))}</div>", unsafe_allow_html=True)
     with st.expander("Como funciona", icon=":material/help:"):
-        st.markdown("<div class='tb-aviso'>Você recebe o gráfico de uma ação real da B3, parado num ponto do passado, sem o nome do ativo nem a data "
-                    "(eles aparecem só no fim, para ninguém pesquisar o que aconteceu depois). Escolha a duração: <b>Rápida</b> usa candles de 15 minutos, "
-                    "<b>Intermediária</b> de 1 hora e <b>Longa</b> de 1 dia. Cada candle se forma na sua frente com os candles menores reais daquele dia "
+        st.markdown("<div class='tb-aviso'>Você recebe um gráfico simulado pelo jogo, de uma empresa fictícia (o nome dela aparece só no fim). "
+                    " Escolha a duração: <b>Rápida</b> usa candles de 15 minutos, "
+                    "<b>Intermediária</b> de 1 hora e <b>Longa</b> de 1 dia. Cada candle se forma na sua frente com os candles menores daquele dia "
                     "(5 minutos, ou 1 hora no gráfico diário): dá para entrar no meio do candle, no preço que estava valendo. Você tem 120 s para analisar e montar a sua estratégia na boleta (comprar ou vender, tipo de ordem, stop, alvo e quantidade, com o risco/retorno calculado): "
                     "ao confirmar, a ordem entra sozinha no 1º preço. Sozinho, a partida começa assim que você confirma; em sala, quando todos confirmarem. "
                     "depois o gráfico anda numa partida corrida, sem rodadas, e você opera ao vivo como num home broker: compra e vende a quantidade "
                     "de ações que quiser, aumenta ou reduz a posição, usa ordem a mercado, limite ou stop de entrada, e coloca stop e alvo. "
                     "<b>Capital:</b> a partida usa 5% do saldo disponível (caixa livre) da sua Carteira. O valor aplicado ao mesmo tempo nunca passa disso: "
                     "chegou ao teto, encerre ou reduza a posição para entrar de novo. A perda máxima é esse capital. "
-                    "<b>Execução honesta:</b> a ordem a mercado executa no próximo preço real (a abertura do candle menor seguinte); stop e alvo são conferidos na ordem em que os preços "
+                    "<b>Execução honesta:</b> a ordem a mercado executa no próximo preço (a abertura do candle menor seguinte); stop e alvo são conferidos na ordem em que os preços "
                     "aconteceram e executam no preço ou, se o preço saltar além dele, no preço do salto; "
                     "cada execução paga a taxa da B3 (cerca de 0,03%). No fim, o resultado (lucro ou prejuízo) volta para a sua Carteira. "
                     f"Você ganha XP pela colocação e pela pontuação positiva (até {TB.XP_PARTIDAS_DIA} partidas por dia). Jogo educativo: nenhuma ordem real, nada de recomendação de investimento. "
                     "No modo individual a partida fica só neste navegador; em sala com amigos (2 a 4 jogadores) ela fica guardada no servidor.</div>", unsafe_allow_html=True)
-    try:
-        import usuarios
-        admin = usuarios.pode("sistema.dados")
-    except Exception:
-        admin = False
-    if admin:
-        with st.expander("Preparar cenários reais (administração)", icon=":material/database:"):
-            st.caption("Baixa o histórico gratuito UMA vez, valida candle a candle e guarda no banco. As partidas só leem o que já está guardado.")
-            for f in TB.CORRIDAS:
-                st.button(f"Preparar {TB.ROTULO_CORRIDA[f]} (gráfico de {TB.TIMEFRAMES[TB.CORRIDAS[f]['tf']]['nome']}) · {_n_reais_corrida(f)} guardados",
-                          key=f"tb_prep_c_{f}", on_click=_preparar_corrida, args=(f,), width="stretch")
-            st.caption("Os candles de 5 minutos só existem para os últimos 60 dias (limite gratuito). O workflow diário (trader_cenarios_job.py) prepara sozinho "
-                       "depois do pregão e guarda tudo no banco: a biblioteca cresce todo dia.")
-            rel = _ss().get("tb_prep")
-            if rel:
-                if rel.get("erro"):
-                    st.markdown(f"<div class='tb-er'>Falhou ({_e(str(rel['erro']))}).</div>", unsafe_allow_html=True)
-                else:
-                    falhas = rel.get("falhas") or {}
-                    st.markdown(f"<div class='tb-ok'>{rel.get('novos', 0)} cenário(s) novo(s) · {rel.get('total', 0)} guardado(s) · {len(falhas)} ativo(s) com falha</div>", unsafe_allow_html=True)
-                    for cod, why in list(falhas.items())[:6]:
-                        st.markdown(f"<div class='tb-cap'>{_e(cod)}: {_e(str(why))}</div>", unsafe_allow_html=True)
 
 
 # ------------------------------------------------------------------ TELA 2 · Análise

@@ -20,8 +20,9 @@ import 'escudo.dart';
 import 'perfil_jogador.dart' show TocarPerfil;
 import 'procurar.dart';
 import 'ranking_amigos.dart';
+import 'recursos.dart';
 
-/// Central de rankings (aba Ranking), um por vez: Trade (troféus, retorno, melhor e pior trade), Aprender, Carteira e Clãs (lucro nas guerras).
+/// Central de rankings (aba Ranking), um por vez: Trade (troféus, retorno, melhor e pior trade), Aprender e Clãs (lucro nas guerras).
 /// Sempre geral: o ranking dos amigos fica na tela Amigos. Troféus e números do Trade só mudam em partidas online.
 class RankingTela extends StatefulWidget {
   const RankingTela({super.key, required this.api, this.amigos = false, this.aoDesafiar, this.aoPerfil, this.aoConvidar});
@@ -321,7 +322,7 @@ class _RankingTelaState extends State<RankingTela> {
   static const _jogosMenu = [
     ('trade', 'Trade', Icons.bar_chart_rounded),
     ('estudo', 'Aprender', Icons.menu_book_rounded),
-    ('carteira', 'Carteira', Icons.account_balance_wallet_rounded),
+    if (carteiraLigada) ('carteira', 'Carteira', Icons.account_balance_wallet_rounded),
     ('clas', 'Clãs', Icons.shield_rounded), // não entra na aba Ranking da tela Amigos
   ];
   static const _metricasMenu = [

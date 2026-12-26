@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/ativo_carteira.dart';
-import 'package:tickerhunters/carteira.dart';
+import 'package:tickerhunters/cla/cla_inicio.dart' show ClaInicio;
 import 'package:tickerhunters/compra.dart';
 import 'package:tickerhunters/treino/treino_tela.dart';
 import 'package:tickerhunters/grafico_tela.dart';
@@ -173,15 +173,17 @@ void main() {
     await _passar(t, 30);
   });
 
-  testWidgets('menu: Carteira direto, sem a aba Análise; e o Treino Gráfico abre pelo botão Treino', (t) async {
+  testWidgets('menu: Clã no lugar da Carteira, que está desligada; e o Treino Gráfico abre pelo botão Treino', (t) async {
     final api = _Api();
     await _montar(t, Principal(api: api));
     expect(find.text('Mercado'), findsNothing);
-    await t.tap(find.text('Carteira').last);
+    expect(find.text('Carteira'), findsNothing);
+    expect(find.byType(ClaInicio), findsNothing); // escondido, o clã não consulta o servidor
+    await t.tap(find.byKey(const Key('nav_6')));
     await _passar(t);
-    expect(find.byType(CarteiraTela), findsOneWidget);
-    expect(find.text('Análise'), findsNothing);
-    await _foto(t, 'carteira');
+    expect(find.byType(ClaInicio), findsOneWidget);
+    expect(find.byKey(const Key('cla_voltar')), findsNothing);
+    expect(api.pedidos.where((p) => p.startsWith('/carteira') || p.startsWith('/mercado')), isEmpty);
     abrirAba(0);
     await _passar(t);
     await t.tap(find.text('TREINO'));

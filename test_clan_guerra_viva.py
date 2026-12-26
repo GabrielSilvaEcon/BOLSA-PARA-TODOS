@@ -6,6 +6,7 @@ import pytest
 import banco
 import clan_base as R
 import clan_guerra_viva as GV
+import mercado_jogo as MJ
 import clan_servico as S
 from test_clan_servico import DIA, T0, U, db, entrar, fundar  # noqa: F401
 
@@ -14,14 +15,14 @@ DOM = SAB + timedelta(hours=24)
 FIM = SAB + timedelta(hours=48)
 APOS = FIM + timedelta(hours=2)
 SORTEAR = GV._sortear
-PRECO = {"BTC": 100_000.0, "ETH": 4_000.0, "SOL": 200.0, "BNB": 600.0, "XRP": 2.0, "DOGE": 0.2}
+PRECO = {"NVRM": 100_000.0, "TRVU": 4_000.0, "KZUL": 200.0, "ZMBC": 600.0, "LMBV": 2.0, "PXLU": 0.2}
 
 
 @pytest.fixture(autouse=True)
 def precos(monkeypatch):
     px = dict(PRECO)
     monkeypatch.setattr(GV, "precos_agora", lambda moedas, cfg=None: {m: px[m] for m in moedas})
-    monkeypatch.setattr(GV, "_sortear", lambda moedas: "BTC")
+    monkeypatch.setattr(GV, "_sortear", lambda moedas: "NVRM")
     monkeypatch.setattr(GV, "preco_no_fim", lambda m, fim: px[m])
     GV._memo.clear()
     yield px
@@ -53,12 +54,12 @@ def test_guerra_comeca_no_sabado_e_dura_48_horas():
 # ------------------------------------------------------------------ ordens
 def test_compra_lucra_com_a_alta_e_venda_lucra_com_a_queda(db, precos):
     a, _ = dois_clas()
-    GV.abrir(a, "u00@x", "BTC", "compra", 100_000, "k-compra-1", SAB)
-    GV.abrir(a, "u01@x", "BTC", "venda", 100_000, "k-venda-0001", SAB)
-    precos["BTC"] = 90_000.0                                               # -10%: quem vendeu ganha e quem comprou perde
+    GV.abrir(a, "u00@x", "NVRM", "compra", 100_000, "k-compra-1", SAB)
+    GV.abrir(a, "u01@x", "NVRM", "venda", 100_000, "k-venda-0001", SAB)
+    precos["NVRM"] = 90_000.0                                               # -10%: quem vendeu ganha e quem comprou perde
     assert [GV.estado(a, e, DOM)["eu"]["posicoes"][0]["pnl"] for e in ("u00@x", "u01@x")] == [-10_000, 10_000]
-    GV.abrir(a, "u00@x", "BTC", "compra", 100_000, "k-compra-2", SAB)
-    precos["BTC"] = 99_000.0                                               # +10% desde a segunda compra
+    GV.abrir(a, "u00@x", "NVRM", "compra", 100_000, "k-compra-2", SAB)
+    precos["NVRM"] = 99_000.0                                               # +10% desde a segunda compra
     e = GV.estado(a, "u00@x", DOM)
     assert [p["pnl"] for p in e["eu"]["posicoes"]] == [-1_000, 10_000]
     custo = 2 * 100                                                        # 0,1% de cada abertura
@@ -71,8 +72,8 @@ def test_compra_lucra_com_a_alta_e_venda_lucra_com_a_queda(db, precos):
 
 def test_prejuizo_nunca_passa_do_valor_da_posicao(db, precos):
     a, _ = dois_clas()
-    GV.abrir(a, "u00@x", "BTC", "venda", 200_000, "k-short-0001", SAB)
-    precos["BTC"] = 450_000.0                                                  # sobe 350%: venda a descoberto perderia mais que a posição
+    GV.abrir(a, "u00@x", "NVRM", "venda", 200_000, "k-short-0001", SAB)
+    precos["NVRM"] = 450_000.0                                                  # sobe 350%: venda a descoberto perderia mais que a posição
     e = GV.estado(a, "u00@x", DOM)
     assert e["eu"]["posicoes"][0]["pnl"] == -200_000
 
@@ -80,31 +81,31 @@ def test_prejuizo_nunca_passa_do_valor_da_posicao(db, precos):
 def test_banca_e_limites_sao_do_servidor(db):
     a, _ = dois_clas()
     with pytest.raises(R.ErroCla, match="mínima"):
-        GV.abrir(a, "u00@x", "BTC", "compra", 5_000, "k-minimo-001", SAB)
+        GV.abrir(a, "u00@x", "NVRM", "compra", 5_000, "k-minimo-001", SAB)
     with pytest.raises(R.ErroCla, match="insuficiente"):
-        GV.abrir(a, "u00@x", "BTC", "compra", 1_000_001, "k-grande-001", SAB)
-    with pytest.raises(R.ErroCla, match="só se opera Bitcoin"):
-        GV.abrir(a, "u00@x", "ETH", "compra", 10_000, "k-moeda-001", SAB)
+        GV.abrir(a, "u00@x", "NVRM", "compra", 1_000_001, "k-grande-001", SAB)
+    with pytest.raises(R.ErroCla, match="só se opera Nuvorim"):
+        GV.abrir(a, "u00@x", "TRVU", "compra", 10_000, "k-moeda-001", SAB)
     with pytest.raises(R.ErroCla, match="comprar ou vender"):
-        GV.abrir(a, "u00@x", "BTC", "alavancado", 10_000, "k-lado-0001", SAB)
+        GV.abrir(a, "u00@x", "NVRM", "alavancado", 10_000, "k-lado-0001", SAB)
     for i in range(6):
-        GV.abrir(a, "u00@x", "BTC", "compra", 10_000, f"k-abre-00{i}", SAB)
+        GV.abrir(a, "u00@x", "NVRM", "compra", 10_000, f"k-abre-00{i}", SAB)
     with pytest.raises(R.ErroCla, match="ao mesmo tempo"):
-        GV.abrir(a, "u00@x", "BTC", "compra", 10_000, "k-abre-007", SAB)
+        GV.abrir(a, "u00@x", "NVRM", "compra", 10_000, "k-abre-007", SAB)
 
 
 def test_nao_ha_limite_de_operacoes(db):
     a, _ = dois_clas()
     for i in range(40):
-        p = GV.abrir(a, "u00@x", "BTC", "compra", 10_000, f"k-op-{i:05d}", SAB)["posicao"]
+        p = GV.abrir(a, "u00@x", "NVRM", "compra", 10_000, f"k-op-{i:05d}", SAB)["posicao"]
         GV.fechar(a, "u00@x", p["id"], SAB)
     assert GV.estado(a, "u00@x", SAB)["eu"]["ops"] == 40
 
 
 def test_repetir_a_mesma_chave_nao_abre_duas_vezes_e_fechar_duas_vezes_e_seguro(db):
     a, _ = dois_clas()
-    r1 = GV.abrir(a, "u00@x", "BTC", "compra", 50_000, "k-dup-00001", SAB)
-    assert GV.abrir(a, "u00@x", "BTC", "compra", 50_000, "k-dup-00001", SAB).get("repetido")
+    r1 = GV.abrir(a, "u00@x", "NVRM", "compra", 50_000, "k-dup-00001", SAB)
+    assert GV.abrir(a, "u00@x", "NVRM", "compra", 50_000, "k-dup-00001", SAB).get("repetido")
     e = GV.estado(a, "u00@x", SAB)
     assert len(e["eu"]["posicoes"]) == 1 and e["eu"]["ops"] == 1
     GV.fechar(a, "u00@x", r1["posicao"]["id"], SAB)
@@ -114,68 +115,67 @@ def test_repetir_a_mesma_chave_nao_abre_duas_vezes_e_fechar_duas_vezes_e_seguro(
 def test_so_vale_durante_a_guerra_e_so_para_membro(db):
     a, _ = dois_clas()
     with pytest.raises(R.ErroCla, match="em andamento"):
-        GV.abrir(a, "u00@x", "BTC", "compra", 10_000, "k-fora-0001", FIM + timedelta(minutes=1))
+        GV.abrir(a, "u00@x", "NVRM", "compra", 10_000, "k-fora-0001", FIM + timedelta(minutes=1))
     with pytest.raises(R.ErroCla, match="em andamento"):
-        GV.abrir(a, "u00@x", "BTC", "compra", 10_000, "k-fora-0002", SAB - timedelta(hours=1))
+        GV.abrir(a, "u00@x", "NVRM", "compra", 10_000, "k-fora-0002", SAB - timedelta(hours=1))
     with pytest.raises(R.ErroCla, match="não é membro"):
-        GV.abrir(a, "u05@x", "BTC", "compra", 10_000, "k-intruso-01", SAB)
+        GV.abrir(a, "u05@x", "NVRM", "compra", 10_000, "k-intruso-01", SAB)
 
 
 def test_nao_mexe_na_carteira_do_jogador(db, precos):
     a, _ = dois_clas()
     antes = caixa("u01@x")
-    p = GV.abrir(a, "u01@x", "BTC", "compra", 500_000, "k-carteira-1", SAB)["posicao"]
-    precos["BTC"] = 120_000.0
+    p = GV.abrir(a, "u01@x", "NVRM", "compra", 500_000, "k-carteira-1", SAB)["posicao"]
+    precos["NVRM"] = 120_000.0
     GV.fechar(a, "u01@x", p["id"], DOM)
     assert caixa("u01@x") == antes                                         # a banca da guerra é separada da Carteira
 
 
 def test_quem_troca_de_cla_no_meio_nao_joga_por_outro(db):
     a, b = dois_clas()
-    GV.abrir(a, "u01@x", "BTC", "compra", 10_000, "k-troca-0001", SAB)
+    GV.abrir(a, "u01@x", "NVRM", "compra", 10_000, "k-troca-0001", SAB)
     S.sair(a, "u01@x", DOM)
     entrar(b, "u01@x", quando=DOM)
     with pytest.raises(R.ErroCla, match="outro clã"):
-        GV.abrir(b, "u01@x", "BTC", "compra", 10_000, "k-troca-0002", DOM)
+        GV.abrir(b, "u01@x", "NVRM", "compra", 10_000, "k-troca-0002", DOM)
 
 
 # ------------------------------------------------------------------ ativo sorteado
 def test_cada_guerra_sorteia_um_ativo_so_igual_para_todos_e_ele_nao_muda(db, monkeypatch):
     a, b = dois_clas()
-    fila, sorteios = ["SOL", "XRP", "DOGE"], []
+    fila, sorteios = ["KZUL", "LMBV", "PXLU"], []
     monkeypatch.setattr(GV, "_sortear", lambda moedas: (sorteios.append(list(moedas)), fila[len(sorteios) - 1])[1])
-    assert GV.estado(a, "u00@x", SAB)["regras"]["moedas"] == [{"simbolo": "SOL", "nome": "Solana"}]
-    GV._memo.clear()                                                       # servidor reiniciado, e a lista mudou no meio da guerra
-    banco.cfg_gravar("clan_guerra_viva", {"moedas": ["BTC"]})
-    assert GV.estado(b, "u10@x", DOM)["regras"]["moedas"][0]["simbolo"] == "SOL"
-    assert list(GV.estado(a, "u00@x", DOM)["precos"]) == ["SOL"]
-    with pytest.raises(R.ErroCla, match="só se opera Solana"):
-        GV.abrir(a, "u00@x", "BTC", "compra", 10_000, "k-outro-0001", DOM)
-    assert GV.apurar(None, APOS)["ativo"] == "SOL" and len(sorteios) == 1
-    assert GV.estado(a, "u00@x", SAB + timedelta(days=7))["regras"]["moedas"][0]["simbolo"] == "XRP"      # guerra nova, sorteio novo
-    assert sorteios == [["BTC", "ETH", "SOL", "BNB", "XRP", "DOGE"], ["BTC"]]
+    assert GV.estado(a, "u00@x", SAB)["regras"]["moedas"] == [{"simbolo": "KZUL", "nome": "Kazuleta"}]
+    GV._memo.clear()                                                       # servidor reiniciado no meio da guerra
+    assert GV.estado(b, "u10@x", DOM)["regras"]["moedas"][0]["simbolo"] == "KZUL"
+    assert list(GV.estado(a, "u00@x", DOM)["precos"]) == ["KZUL"]
+    with pytest.raises(R.ErroCla, match="só se opera Kazuleta"):
+        GV.abrir(a, "u00@x", "NVRM", "compra", 10_000, "k-outro-0001", DOM)
+    assert GV.apurar(None, APOS)["ativo"] == "KZUL" and len(sorteios) == 1
+    assert GV.estado(a, "u00@x", SAB + timedelta(days=7))["regras"]["moedas"][0]["simbolo"] == "LMBV"      # guerra nova, sorteio novo
+    assert sorteios == [list(MJ.MOEDAS)] * 2
 
 
 def test_o_sorteio_de_verdade_cobre_todas_as_moedas():
-    todas = GV.CONFIG_PADRAO["moedas"]
+    todas = list(MJ.MOEDAS)
     assert {SORTEAR(todas) for _ in range(500)} == set(todas)
 
 
 # ------------------------------------------------------------------ placar e prêmio
 def jogar(cid, emails, ganho_pct, precos):
-    """Cada jogador compra BTC com 100% da banca (menos custo); o retorno final vem do preço de fechamento."""
+    """Cada jogador compra NVRM com 100% da banca (menos custo); o retorno final vem do preço de fechamento."""
     for i, e in enumerate(emails):
-        GV.abrir(cid, e, "BTC", "compra", 900_000, f"k-{cid[:4]}-{i}-0001", SAB)
+        GV.abrir(cid, e, "NVRM", "compra", 900_000, f"k-{cid[:4]}-{i}-0001", SAB)
 
 
 def test_vence_o_cla_de_maior_media_e_o_premio_fixo_e_dividido_e_pago_uma_vez(db, precos):
     a, b = dois_clas()
     ea, eb = ["u00@x", "u01@x", "u02@x"], ["u10@x", "u11@x", "u12@x"]
     for i, e in enumerate(ea):
-        GV.abrir(a, e, "BTC", "compra", 900_000, f"k-a-{i}-00001", SAB)       # alta: lucram
+        GV.abrir(a, e, "NVRM", "compra", 900_000, f"k-a-{i}-00001", SAB)       # alta: lucram
     for i, e in enumerate(eb):
-        GV.abrir(b, e, "BTC", "venda", 900_000, f"k-b-{i}-00001", SAB)        # venda: perdem com a alta
-    precos["BTC"] = 105_000.0
+        GV.abrir(b, e, "NVRM", "venda", 900_000, f"k-b-{i}-00001", SAB)        # venda: perdem com a alta
+    precos["NVRM"] = 105_000.0
     antes = {e: caixa(e) for e in ea + eb}
     r = GV.apurar(None, APOS)
     assert r["vencedor"] == a and [x["clan_id"] for x in r["clas"]] == [a, b] and r["clas"][0]["pontuacao"] > 0 > r["clas"][1]["pontuacao"]
@@ -193,16 +193,16 @@ def test_vence_o_cla_de_maior_media_e_o_premio_fixo_e_dividido_e_pago_uma_vez(db
 def test_posicao_aberta_fecha_sozinha_no_preco_do_fim(db, precos):
     a, _ = dois_clas()
     for i, e in enumerate(["u00@x", "u01@x", "u02@x"]):
-        GV.abrir(a, e, "BTC", "compra", 500_000, f"k-aberta-{i}-01", SAB)
-    precos["BTC"] = 110_000.0                                                # +10% no preço final
+        GV.abrir(a, e, "NVRM", "compra", 500_000, f"k-aberta-{i}-01", SAB)
+    precos["NVRM"] = 110_000.0                                                # +10% no preço final
     r = GV.apurar(None, APOS)
     assert r["clas"][0]["pontuacao"] == pytest.approx(4.95, abs=0.01)      # 500k * 10% = 50k sobre 1M, menos o custo de 0,1% da abertura
 
 
 def test_cla_com_um_so_jogador_ja_vale_e_pode_vencer(db, precos):
     a, b = dois_clas()
-    GV.abrir(a, "u01@x", "BTC", "compra", 900_000, "k-so-um-0001", SAB)
-    precos["BTC"] = 150_000.0
+    GV.abrir(a, "u01@x", "NVRM", "compra", 900_000, "k-so-um-0001", SAB)
+    precos["NVRM"] = 150_000.0
     r = GV.apurar(None, APOS)
     assert r["vencedor"] == a and r["clas"][0]["qualificado"] is True and r["clas"][0]["jogadores"] == 1
     assert caixa("u01@x") == caixa("u02@x") + 500_000                   # único jogador leva o prêmio inteiro
@@ -211,8 +211,8 @@ def test_cla_com_um_so_jogador_ja_vale_e_pode_vencer(db, precos):
 def test_cla_abaixo_do_minimo_configurado_nao_vence(db, precos):
     banco.cfg_gravar("clan_guerra_viva", {"min_jogadores": 3})
     a, b = dois_clas()
-    GV.abrir(a, "u01@x", "BTC", "compra", 900_000, "k-so-um-0001", SAB)
-    precos["BTC"] = 150_000.0
+    GV.abrir(a, "u01@x", "NVRM", "compra", 900_000, "k-so-um-0001", SAB)
+    precos["NVRM"] = 150_000.0
     r = GV.apurar(None, APOS)
     assert r["vencedor"] is None and caixa("u01@x") == caixa("u02@x") and S.cla(a)["pontos_guerra"] == 0
 
@@ -226,10 +226,10 @@ def test_ranking_dos_clas_soma_o_lucro_de_todas_as_guerras_uma_vez_por_guerra(db
     a, b = dois_clas()
     monkeypatch.setattr(GV, "janela", lambda agora=None, cfg=None, _j=GV.janela: _j(agora or DOM, cfg))
     assert GV.ranking_lucro("u00@x")["linhas"] == [] and GV.ranking_lucro("u00@x")["eu"]["pos"] is None      # ninguém terminou uma guerra
-    GV.abrir(a, "u00@x", "BTC", "compra", 500_000, "k-lucro-0001", SAB)
-    GV.abrir(a, "u01@x", "BTC", "compra", 100_000, "k-lucro-0002", SAB)
-    GV.abrir(b, "u10@x", "BTC", "venda", 500_000, "k-lucro-0003", SAB)
-    precos["BTC"] = 110_000.0                                                # +10%
+    GV.abrir(a, "u00@x", "NVRM", "compra", 500_000, "k-lucro-0001", SAB)
+    GV.abrir(a, "u01@x", "NVRM", "compra", 100_000, "k-lucro-0002", SAB)
+    GV.abrir(b, "u10@x", "NVRM", "venda", 500_000, "k-lucro-0003", SAB)
+    precos["NVRM"] = 110_000.0                                                # +10%
     GV.apurar(None, APOS)
     GV.apurar(None, APOS + timedelta(hours=3))                               # de novo: não soma outra vez
     r = GV.ranking_lucro("u10@x")
@@ -238,10 +238,10 @@ def test_ranking_dos_clas_soma_o_lucro_de_todas_as_guerras_uma_vez_por_guerra(db
     assert r["eu"]["id"] == b and r["eu"]["pos"] == 2 and r["total"] == 2
     # guerra seguinte: o B lucra mais do que perdeu e passa na frente
     s = timedelta(days=7)
-    precos["BTC"] = 100_000.0
-    GV.abrir(b, "u10@x", "BTC", "venda", 900_000, "k-lucro-0004", SAB + s)
-    GV.abrir(b, "u11@x", "BTC", "venda", 900_000, "k-lucro-0005", SAB + s)
-    precos["BTC"] = 90_000.0
+    precos["NVRM"] = 100_000.0
+    GV.abrir(b, "u10@x", "NVRM", "venda", 900_000, "k-lucro-0004", SAB + s)
+    GV.abrir(b, "u11@x", "NVRM", "venda", 900_000, "k-lucro-0005", SAB + s)
+    precos["NVRM"] = 90_000.0
     GV.apurar(None, APOS + s)
     r = GV.ranking_lucro("ninguem@x")
     assert [(x["id"], x["valor"], x["guerras"], x["vitorias"]) for x in r["linhas"]] == [(b, 1277.0, 2, 1), (a, 594.0, 1, 1)]
@@ -255,12 +255,12 @@ def test_apurar_antes_do_fim_nao_faz_nada(db):
 
 def test_tela_traz_o_que_o_app_le(db):
     a, _ = dois_clas()
-    GV.abrir(a, "u00@x", "BTC", "compra", 50_000, "k-tela-00001", SAB)
+    GV.abrir(a, "u00@x", "NVRM", "compra", 50_000, "k-tela-00001", SAB)
     e = GV.estado(a, "u00@x", DOM)
     assert {"guerra", "regras", "precos", "eu", "ranking", "meu_cla", "resultado", "ativa"} <= set(e)
     assert {"banca", "premio", "moedas", "min_ordem"} <= set(e["regras"])
     assert {"caixa", "patrimonio", "retorno_pct", "posicoes", "ops"} <= set(e["eu"])
-    assert e["guerra"]["estado"] == "ao_vivo" and e["eu"]["posicoes"][0]["moeda"] == "BTC"
+    assert e["guerra"]["estado"] == "ao_vivo" and e["eu"]["posicoes"][0]["moeda"] == "NVRM"
     assert {"brasao", "nome", "jogadores", "pontuacao", "qualificado", "posicao"} <= set(e["ranking"][0])
     assert e["meu_cla"]["membros"][0]["email"] == "u00@x" and {"nome", "ops", "retorno_pct"} <= set(e["meu_cla"]["membros"][0])   # o app acha o rosto pelo e-mail
     ap = GV.estado(a, "u00@x", APOS)
@@ -269,12 +269,12 @@ def test_tela_traz_o_que_o_app_le(db):
 
 def test_depois_do_fim_a_tela_traz_o_retorno_final_o_premio_recebido_e_os_pontos(db, precos):
     a, b = dois_clas()
-    GV.abrir(a, "u00@x", "BTC", "compra", 500_000, "k-fim-00001", SAB)
-    GV.abrir(a, "u01@x", "BTC", "compra", 100_000, "k-fim-00002", SAB)
-    GV.abrir(b, "u10@x", "BTC", "venda", 500_000, "k-fim-00003", SAB)
-    precos["BTC"] = 110_000.0                                                # +10% no fechamento
+    GV.abrir(a, "u00@x", "NVRM", "compra", 500_000, "k-fim-00001", SAB)
+    GV.abrir(a, "u01@x", "NVRM", "compra", 100_000, "k-fim-00002", SAB)
+    GV.abrir(b, "u10@x", "NVRM", "venda", 500_000, "k-fim-00003", SAB)
+    precos["NVRM"] = 110_000.0                                                # +10% no fechamento
     GV.apurar(None, APOS)
-    precos["BTC"] = 50_000.0                                                 # o preço de depois não muda mais nada
+    precos["NVRM"] = 50_000.0                                                 # o preço de depois não muda mais nada
     e = GV.estado(a, "u00@x", APOS + timedelta(hours=9))
     assert e["precos"] is None and e["eu"]["retorno_pct"] == pytest.approx(4.95, abs=0.01) and e["eu"]["premio"] == 250_000
     assert [(m["email"], m["retorno_pct"]) for m in e["meu_cla"]["membros"]] == [("u00@x", 4.95), ("u01@x", 0.99)]
@@ -302,11 +302,11 @@ def test_rotas_da_api(db, monkeypatch):
     try:
         c = como("u00@x")
         assert c.get(f"/clas/{a}/guerra-viva").json()["guerra"]["estado"] == "ao_vivo"
-        r = c.post(f"/clas/{a}/guerra-viva/abrir", json={"chave": "api-ordem-001", "moeda": "btc", "lado": "compra", "valor": 50_000}).json()
-        assert r["ok"] and r["posicao"]["moeda"] == "BTC"
-        assert c.post(f"/clas/{a}/guerra-viva/abrir", json={"chave": "x", "moeda": "BTC", "lado": "compra", "valor": 50_000}).status_code == 400
-        assert c.post(f"/clas/{b}/guerra-viva/abrir", json={"chave": "api-ordem-002", "moeda": "BTC", "lado": "compra", "valor": 50_000}).status_code == 400   # clã alheio
-        assert c.get(f"/clas/{a}/guerra-viva/grafico/BTC").json()["velas"][0]["f"] == 1.5
+        r = c.post(f"/clas/{a}/guerra-viva/abrir", json={"chave": "api-ordem-001", "moeda": "nvrm", "lado": "compra", "valor": 50_000}).json()
+        assert r["ok"] and r["posicao"]["moeda"] == "NVRM"
+        assert c.post(f"/clas/{a}/guerra-viva/abrir", json={"chave": "x", "moeda": "NVRM", "lado": "compra", "valor": 50_000}).status_code == 400
+        assert c.post(f"/clas/{b}/guerra-viva/abrir", json={"chave": "api-ordem-002", "moeda": "NVRM", "lado": "compra", "valor": 50_000}).status_code == 400   # clã alheio
+        assert c.get(f"/clas/{a}/guerra-viva/grafico/NVRM").json()["velas"][0]["f"] == 1.5
         assert c.post(f"/clas/{a}/guerra-viva/fechar", json={"posicao_id": r["posicao"]["id"]}).json()["ok"]
     finally:
         API.app.dependency_overrides.clear()

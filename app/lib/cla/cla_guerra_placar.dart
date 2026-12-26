@@ -106,8 +106,8 @@ class PlacarGuerra extends StatelessWidget {
       sinal: SinalConfirma.regras,
       corpo: (e) => Column(mainAxisSize: MainAxisSize.min, children: [
         for (final t in [
-          'Todos os clãs disputam juntos, por 48 horas, nos preços reais de cripto.',
-          'Cada jogador recebe a mesma banca de ${tcentavos(r['banca'] as num?)}, só para a guerra. Seu saldo da Carteira não é usado.',
+          'Todos os clãs disputam juntos, por 48 horas, com uma moeda do mercado do jogo. O preço é simulado, igual para todos.',
+          'Cada jogador recebe a mesma banca de ${tcentavos(r['banca'] as num?)}, só para a guerra. Seu T\$ não é usado.',
           'Comprar ganha se o preço subir; vender ganha se cair. Cada abertura e cada fechamento custa ${'${r['custo_pct'] ?? 0}'.replaceAll('.', ',')}%.',
           'A nota do clã é a média do retorno dos ${r['melhores']} melhores jogadores. Vale a partir de ${r['min_jogadores']} jogador${r['min_jogadores'] == 1 ? '' : 'es'}.',
           'No fim, as posições abertas fecham sozinhas. O clã de maior nota leva ${tcentavos(r['premio'] as num?)}, dividido entre quem jogou.',
@@ -174,24 +174,46 @@ class _ClaGuerraPlacarState extends State<ClaGuerraPlacar> {
       );
 }
 
-/// A moeda redonda do ativo sorteado; [brilho] acende o contorno.
+/// A cor do miolo de cada moeda do jogo.
+const _coresMoeda = {
+  'NVRM': (Color(0xFFFFB02E), Color(0xFFD9640C)),
+  'TRVU': (Color(0xFF9B7BFF), Color(0xFF4A2BC2)),
+  'LMBV': (Color(0xFF38E0A6), Color(0xFF067A63)),
+  'KZUL': (Color(0xFF4FB8FF), Color(0xFF1356C4)),
+  'PXLU': (Color(0xFFFF6FA8), Color(0xFFB0176A)),
+  'ZMBC': (Color(0xFFC1E645), Color(0xFF4E8A10)),
+};
+
+/// A moeda redonda do ativo sorteado, desenhada pelo jogo (moedas fictícias); [brilho] acende o contorno.
 class MoedaGuerra extends StatelessWidget {
   const MoedaGuerra(this.simbolo, {super.key, required this.tam, this.brilho = true});
   final String simbolo;
   final double tam;
   final bool brilho;
-  @override
-  Widget build(BuildContext context) => Container(
-        width: tam,
-        height: tam,
-        decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [if (brilho) BoxShadow(color: const Color(0x99F5B033), blurRadius: tam * .2)]),
-        child: simbolo.isEmpty ? null : Image.asset('assets/cla/moeda_${simbolo.toLowerCase()}.webp', filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => _semArte()),
-      );
 
-  /// Moeda ligada depois pelo servidor: o logo comum no anel dourado e, sem ele, a primeira letra.
-  Widget _semArte() => Container(
-        padding: EdgeInsets.all(tam * .2),
-        decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF1E4281), border: Border.all(color: const Color(0xFFF5BD3F), width: tam * .05)),
-        child: Image.asset('assets/logos/cripto/${simbolo.toLowerCase()}.webp', errorBuilder: (_, __, ___) => FittedBox(child: Text(simbolo.substring(0, 1), style: rubik(tam * .39, p: FontWeight.w600)))),
-      );
+  @override
+  Widget build(BuildContext context) {
+    final (clara, escura) = _coresMoeda[simbolo] ?? const (Color(0xFF4B7BD6), Color(0xFF1E4281));
+    return Container(
+      width: tam,
+      height: tam,
+      decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [if (brilho) BoxShadow(color: const Color(0x99F5B033), blurRadius: tam * .2)]),
+      child: simbolo.isEmpty
+          ? null
+          : DecoratedBox(
+              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFF0A8), Color(0xFFF5B52E), Color(0xFFA9640E), Color(0xFFFFD766)], stops: [0, .38, .78, 1])),
+              child: Padding(
+                padding: EdgeInsets.all(tam * .085),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xAA5A3204), width: tam * .018), gradient: RadialGradient(center: const Alignment(-.35, -.45), radius: 1.05, colors: [clara, escura])),
+                  child: Center(
+                    child: Text(simbolo.substring(0, 1),
+                        textScaler: TextScaler.noScaling,
+                        style: TextStyle(fontFamily: 'Lilita', fontSize: tam * .5, height: 1, color: Colors.white, shadows: [Shadow(color: const Color(0x99000000), offset: Offset(0, tam * .03), blurRadius: tam * .03)])),
+                  ),
+                ),
+              ),
+            ),
+    );
+  }
 }

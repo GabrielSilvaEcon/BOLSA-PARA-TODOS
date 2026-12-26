@@ -8,6 +8,7 @@ import 'animacoes.dart' show Pressionavel;
 import 'ds.dart' show dsAlturaBase;
 import 'pecas_ouro.dart' show barlow;
 import 'treino/alvos.dart';
+import 'recursos.dart';
 
 /// Menu de baixo do app: Loja, Aprender, o botão do meio, Carteira e Ranking (medidas da arte da tela inicial, com 1125 de largura).
 /// Na tela inicial o meio é o BATALHAR, que sobe para fora da barra; nas outras seções é a volta para o Início.
@@ -27,8 +28,8 @@ class BarraPrincipal extends StatefulWidget {
   State<BarraPrincipal> createState() => _BarraPrincipalState();
 }
 
-const _nomes = {4: 'Loja', 2: 'Aprender', 6: 'Carteira', 3: 'Ranking'};
-const _artes = {4: 'loja', 2: 'aprender', 6: 'carteira', 3: 'ranking'};
+const _nomes = {4: 'Loja', 2: 'Aprender', 6: carteiraLigada ? 'Carteira' : 'Clã', 3: 'Ranking'};
+const _artes = {4: 'loja', 2: 'aprender', 6: carteiraLigada ? 'carteira' : 'cla', 3: 'ranking'};
 
 class _BarraPrincipalState extends State<BarraPrincipal> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..repeat();
@@ -62,7 +63,7 @@ class _BarraPrincipalState extends State<BarraPrincipal> with SingleTickerProvid
   Widget _botao(int i, double v) {
     final ativo = i == widget.aba;
     return Alvo(
-      id: i == 6 ? 'home_carteira' : 'nav_$i',
+      id: 'nav_$i',
       child: Semantics(
         button: true,
         selected: ativo,

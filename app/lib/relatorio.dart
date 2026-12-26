@@ -228,7 +228,7 @@ class _RelatorioTelaState extends State<RelatorioTela> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('O ativo era', style: TextStyle(fontSize: 12, color: Color(0xFFC8D6EE))),
               Text('${rev['ticker'] ?? '—'}', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 26, fontWeight: FontWeight.w900, color: Color(0xFFFFCD49))),
-              Text('${rev['nome'] ?? ''} · ${rev['de'] ?? ''} a ${rev['ate'] ?? ''} · ${rev['tf_nome'] ?? ''}',
+              Text([rev['nome'], if ('${rev['de'] ?? ''}'.isNotEmpty) '${rev['de']} a ${rev['ate']}', rev['tf_nome'], if (rev['demo'] == true) tr('gráfico simulado')].where((x) => '${x ?? ''}'.isNotEmpty).join(' · '),
                   style: const TextStyle(fontSize: 12, color: Color(0xFFC8D6EE))),
             ]),
           ),
@@ -461,7 +461,7 @@ class _AnaliseDesenhosState extends State<AnaliseDesenhos> with SingleTickerProv
                       const Icon(Icons.candlestick_chart_rounded, color: Color(0xFF9BBFFF), size: 20),
                       const SizedBox(width: 6),
                       Expanded(
-                          child: Text(_adv == null ? 'O gráfico real da partida' : (adv ? 'Gráfico de $_nomeAdv' : 'Meu gráfico'),
+                          child: Text(_adv == null ? 'O gráfico da partida' : (adv ? 'Gráfico de $_nomeAdv' : 'Meu gráfico'),
                               maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white))),
                       IconButton(
                         tooltip: tr('Tela cheia'),
