@@ -14,10 +14,11 @@ Os números moram no código (entre parênteses); aqui fica o porquê. Os testes
 
 - Só as 4 primeiras vitórias do dia dão cofre (`VITORIAS_DIA`) e cabem 4 guardados. Sem peça nova ou setup para dar, vira T$ (`TS_NO_LUGAR`).
 - Cofre nunca dá TC nem se vende.
+- O jogador vê as chances em MEUS COFRES > VER CHANCES. O servidor manda (`GET /loja`, `chances`) a própria tabela do sorteio: mudou `PREMIOS`, mudou a tela.
 
 ## Setups especiais (`loja_catalogo.py`, tipo interno `golpe`)
 - Só visual: é a animação que o adversário vê enquanto quem ativou o setup decide. Não muda bônus, tempo nem resultado.
-- Energia: grátis para todos. Touro e Urso: 450 TC cada. Foguete: só no combo Rumo à Lua (950 TC). Sino: só no Cofre Lendário; quem já tem ganha uma peça lendária. Baleia: não se vende; vem ao entrar na Liga Baleia, junto com o cenário, e fica para sempre.
+- Energia: grátis para todos. Touro e Urso: 450 TC cada. Foguete: só no combo Rumo à Lua (600 TC). Sino: só no Cofre Lendário; quem já tem ganha uma peça lendária. Baleia: não se vende; vem ao entrar na Liga Baleia, junto com o cenário, e fica para sempre.
 
 ## Comemorações (`loja_catalogo.py`, tipo `comemoracao`)
 - Só visual: o que o personagem de quem venceu faz no pódio do resultado. Os dois jogadores veem. Não muda placar nem prêmio.
@@ -50,12 +51,8 @@ Os números moram no código (entre parênteses); aqui fica o porquê. Os testes
 ## Ideias ainda não aplicadas
 - XP extra por sequência de vitórias e por bom processo (operar com stop, seguir o sinal de um setup).
 
-## Avatares mais atrativos (para depois)
+## Itens que valem dinheiro real (para depois)
 
-- Hoje o avatar principal é o rosto simples (adventurer) e os itens são peças do rosto: pouco atrativo.
-- Já existem 58 bichos em `app/assets/avatares` (touro_executivo, panda_analista, pinguim_bitcoin, lobo_eletrico...).
-- Passo 1 (sem arte nova): bichos viram o avatar principal (home, perfil, confronto, ranking).
-- Passo 2: versões raras de cada bicho (moldura/brilho por raridade); comuns em cofres e no Pass, lendários na loja.
 - Itens que valem dinheiro real (só visual, o adversário vê): avatar animado, entrada de batalha no confronto,
   efeito de vitória, moldura de perfil, emotes exclusivos, pacotes do mês por tempo limitado.
 - Depende do usuário: artes novas (prompts prontos, um por item) e autorização da cobrança do Google Play.

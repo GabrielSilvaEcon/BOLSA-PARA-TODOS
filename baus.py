@@ -35,6 +35,15 @@ def sortear(semente: str, raridade: str) -> dict:
     return {"tipo": tipo, "raridade" if tipo == "avatar" else "valor": v}
 
 
+def chances(pesos: dict) -> dict:
+    """O que o app mostra em CHANCES DOS COFRES, tirado das mesmas tabelas do sorteio. `pesos` = raridade -> {"peso"} do cofre de vitória.
+    {"vitoria": {raridade: %}, "premios": {raridade: [{"tipo", "valor" ou "raridade", "pct"}]}}"""
+    p = {r: int(o.get("peso", 0)) for r, o in (pesos or {}).items() if int(o.get("peso", 0)) > 0}
+    soma = sum(p.values())
+    return {"vitoria": {r: round(100 * v / soma, 1) for r, v in p.items()},
+            "premios": {r: [{"tipo": t, "raridade" if t == "avatar" else "valor": v, "pct": c} for t, v, c in linhas] for r, linhas in PREMIOS.items()}}
+
+
 def baus_do_passe(estado: dict) -> list[dict]:
     """Um baú por marco já alcançado na temporada (`passe.estado`). `ref` = temporada + número do marco: único por temporada."""
     out = []

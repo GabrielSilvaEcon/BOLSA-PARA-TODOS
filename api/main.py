@@ -1007,12 +1007,16 @@ def _cofres_hoje(q: "Quem") -> int | None:
         return None
 
 
+def _pesos_cofre() -> dict:
+    """O peso de cada raridade no cofre de vitória: o sorteio e a tela CHANCES DOS COFRES leem daqui."""
+    return (TC.config().get("bau_diario") or {}).get("premios") or {"comum": {"peso": 1}}
+
+
 def _cofre_vitoria(q: "Quem", ref: str) -> str | None:
     """Venceu: guarda 1 cofre (raridade sorteada fixa por partida), se houver espaço e ainda não ganhou os do dia. Se falhar, a partida continua valendo."""
     try:
         import baus as B
-        cfg = TC.config().get("bau_diario") or {}
-        rar = TC._sortear_bau(q.conta.get("id") or q.email, "vit:" + ref, cfg.get("premios") or {"comum": {"peso": 1}})
+        rar = TC._sortear_bau(q.conta.get("id") or q.email, "vit:" + ref, _pesos_cofre())
         doc = banco.sis_estado_ler(q.email, CHAVE_COFRES) or {}
         if B.cofre_vitoria(doc, ref, rar, _agora_brt().date().isoformat()):
             banco.sis_estado_gravar(q.email, CHAVE_COFRES, doc)
@@ -1049,6 +1053,7 @@ def loja_visual_batalha(q: Quem = Depends(quem)) -> dict:
 def loja(q: Quem = Depends(quem)) -> dict:
     """Loja Ticker, como a do app antigo (tickercoins_app.pagina_economia): saldo; cofres guardados;
     Loja (itens à venda e os que você tem, com a prévia e o estado de cada um); Extrato (totais, benefícios e histórico)."""
+    import baus as B
     import loja_vitrine as VT
     from datetime import datetime, timedelta, timezone
     cid = q.conta.get("id")
@@ -1090,7 +1095,7 @@ def loja(q: Quem = Depends(quem)) -> dict:
              "item": _item_do_extrato(x)} for x in hist_bruto]
     benef = [{"nome": (TC.produto(x["produto_id"]) or {}).get("nome", x["produto_id"]),
               "validade": "Permanente" if not x.get("expira_em") else f"até {_fmt_quando(x['expira_em'])}"} for x in ativos]
-    return {"saldo": s, "baus": pend, "cofres_hoje": _cofres_hoje(q), "itens": itens, "compras": compras, "totais": par["totais"].get(), "historico": hist, "beneficios": benef,
+    return {"saldo": s, "baus": pend, "cofres_hoje": _cofres_hoje(q), "chances": B.chances(_pesos_cofre()), "itens": itens, "compras": compras, "totais": par["totais"].get(), "historico": hist, "beneficios": benef,
             "anuncio": par["anuncio"].get(), "combos": _combos(possui), "personagem": pers or None, "pacotes": TC.PACOTES,
             "passe": _passe_resumo(par["passe"])}
 
