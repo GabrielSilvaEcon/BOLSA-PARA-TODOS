@@ -47,7 +47,7 @@ class _IdadeTelaState extends State<IdadeTela> {
     final anos = _anos();
     setState(() => _aviso = anos == null ? 'Confira a data de nascimento.' : null);
     if (anos == null) return;
-    if (!await perguntar(context, titulo: 'CONFIRME SUA IDADE', texto: 'Você tem $anos anos? Depois não dá para mudar.', sim: 'SIM', nao: 'CORRIGIR', sinal: SinalConfirma.recado) || !mounted) return;
+    if (!await perguntar(context, titulo: 'CONFIRME SUA IDADE', texto: 'Você tem $anos anos? Depois não dá para mudar.', sim: 'SIM', nao: 'CORRIGIR', sinal: SinalConfirma.recado, perigo: false) || !mounted) return;
     setState(() => _ocupado = true);
     try {
       final r = await widget.api.post('/idade', {'dia': int.parse(_dia.text), 'mes': int.parse(_mes.text), 'ano': int.parse(_ano.text)});
