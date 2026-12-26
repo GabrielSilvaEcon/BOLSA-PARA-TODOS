@@ -1127,8 +1127,8 @@ def loja(q: Quem = Depends(quem)) -> dict:
     cid = q.conta.get("id")
     hoje = datetime.now(timezone(timedelta(hours=-3))).date()
     # leituras independentes entre si saem juntas; o que depende de outra (status dos baús) vem depois
-    par = paralelo({"hist": lambda: TC.historico(cid, 60), "compras": lambda: TC.compras(cid), "eq": lambda: TC.equipado(q.email), "plano": lambda: _plano_de(q),
-                    "pers": lambda: _pg_salvo(q), "elegiveis": lambda: _baus_elegiveis(q), "totais": lambda: TC.totais(cid), "anuncio": lambda: _anuncio(q),
+    par = paralelo({"hist": lambda: TC.historico(cid, TC.EXTRATO_LOJA), "compras": lambda: TC.compras(cid), "eq": lambda: TC.equipado(q.email), "plano": lambda: _plano_de(q),
+                    "pers": lambda: _pg_salvo(q), "elegiveis": lambda: _baus_elegiveis(q), "totais": lambda: TC.totais(cid),
                     "passe": lambda: _passe_doc(q)})
     try:
         hist_bruto = par["hist"].get()                            # a 1ª linha (a mais nova) já traz o saldo atual: uma consulta em vez de duas
@@ -1164,7 +1164,7 @@ def loja(q: Quem = Depends(quem)) -> dict:
     benef = [{"nome": (TC.produto(x["produto_id"]) or {}).get("nome", x["produto_id"]),
               "validade": "Permanente" if not x.get("expira_em") else f"até {_fmt_quando(x['expira_em'])}"} for x in ativos]
     return {"saldo": s, "baus": pend, "cofres_hoje": _cofres_hoje(q), "chances": B.chances(_pesos_cofre()), "itens": itens, "compras": compras, "totais": par["totais"].get(), "historico": hist, "beneficios": benef,
-            "anuncio": par["anuncio"].get(), "combos": _combos(possui), "personagem": pers or None, "pacotes": TC.PACOTES,
+            "anuncio": _anuncio(q, hist_bruto), "combos": _combos(possui), "personagem": pers or None, "pacotes": TC.PACOTES,
             "passe": _passe_resumo(par["passe"])}
 
 
@@ -1201,10 +1201,10 @@ def _passe_resumo(leitura) -> dict | None:
         return None
 
 
-def _anuncio(q: Quem) -> dict:
+def _anuncio(q: Quem, recentes: list[dict] | None = None) -> dict:
     """Vídeo premiado: quanto dá, quantos já viu hoje e o que o app precisa para abrir (bloco do AdMob e a conta que vai receber)."""
     try:
-        return {**TC.anuncio_conta(q.conta.get("id")), "bloco": AD.BLOCO, "conta": q.conta.get("id")}
+        return {**TC.anuncio_conta(q.conta.get("id"), recentes=recentes), "bloco": AD.BLOCO, "conta": q.conta.get("id")}
     except Exception as e:                                 # os anúncios nunca derrubam a Loja
         banco.registrar_erro("api.anuncio", e)
         return {"disponivel": False}
