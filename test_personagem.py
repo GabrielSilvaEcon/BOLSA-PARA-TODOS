@@ -57,7 +57,7 @@ def test_itens_da_loja_bloqueados_ate_comprar():
         PG.validar({**PG.PADRAO, "chapeu": "coroa"})
     assert PG.validar({**PG.PADRAO, "chapeu": "bandana", "piercing": "piercing"}, {"chapeu:bandana", "piercing:piercing"})["chapeu"] == "bandana"
     cab = next(a for a in PG.catalogo_tela()["abas"] if a["id"] == "chapeu")
-    assert [i["liberado"] for i in cab["itens"]] == [True] + [False] * (17 + len(PG.CABECAS_LIGA))
+    assert [i["liberado"] for i in cab["itens"]] == [True] + [False] * (16 + len(PG.CABECAS_LIGA))
 
 
 def test_itens_avatar_viram_produtos_da_loja():

@@ -95,9 +95,6 @@ PECAS["aureola"] = ('<ellipse cx="366" cy="98" rx="140" ry="34" fill="none" stro
                     + linha("M262 82 Q300 68 350 65", "#fff7d0", 6))
 PECAS["capelo"] = (p("M196 214 L196 296 Q366 226 538 296 L538 214Z", "#3a4060") + p("M366 92 L664 190 L366 282 L68 190Z", "#4a5178") + linha("M366 188 L616 214 L616 292", "#ffc93c", 8)
                    + p("M602 288 L630 288 L638 356 L594 356Z", "#ffc93c", 6) + oval(366, 187, 15, 9, "#ffc93c", 5))
-PECAS["astronauta"] = ('<circle cx="384" cy="382" r="292" fill="#a9dcff" fill-opacity=".1" stroke="#000" stroke-width="44"/><circle cx="384" cy="382" r="292" fill="none" stroke="#f2f5fb" stroke-width="28"/>'
-                       + linha("M150 300 Q186 196 278 146", "#ffffff", 20, 'opacity=".85"') + linha("M134 366 L135 356", "#ffffff", 20, 'opacity=".85"')
-                       + '<rect x="646" y="330" width="56" height="112" rx="22" fill="#d62334" stroke="#000" stroke-width="8"/>')
 
 # ---- óculos
 _le = "M156 384 Q226 362 288 386 Q292 474 226 484 Q160 474 156 384Z"

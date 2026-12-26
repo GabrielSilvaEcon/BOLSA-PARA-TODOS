@@ -210,7 +210,7 @@ COMBOS = [
     {"id": "combo_gelo", "nome": "Urso no Gelo", "preco": 430, "itens": ["av_cenario_urso", "av_chapeu_urso", "velas_gelo"]},
     {"id": "combo_neon", "nome": "Trader Neon", "preco": 365, "itens": ["av_cenario_neon", "av_chapeu_headset", "velas_neon"]},
     {"id": "combo_touro", "nome": "Touro em Fúria", "preco": 590, "itens": ["av_cenario_touro", "av_chapeu_touro", "fbat_vulcao"]},
-    {"id": "combo_lua", "nome": "Rumo à Lua", "preco": 840, "itens": ["golpe_foguete", "av_cenario_lua", "av_chapeu_astronauta"]},
+    {"id": "combo_lua", "nome": "Rumo à Lua", "preco": 600, "itens": ["golpe_foguete", "av_cenario_lua", "fbat_espaco"]},
     {"id": "combo_magnata", "nome": "Magnata", "preco": 565, "itens": ["av_chapeu_cartola", "fbat_wallstreet", "velas_ouro"]},
 ]
 
