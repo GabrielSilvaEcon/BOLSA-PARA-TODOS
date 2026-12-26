@@ -1,6 +1,6 @@
 # Política de Privacidad y Términos de Uso de TickerHunters
 
-**Última actualización:** 25 de diciembre de 2026
+**Última actualización:** 26 de diciembre de 2026
 
 ## Política de Privacidad
 
@@ -17,7 +17,7 @@
 | Amistades, invitaciones, clan y mensajes que envías en el chat del clan, en el muro y en las conversaciones | Hacer que la parte social funcione |
 | Denuncias, con el fragmento del mensaje denunciado | Moderar el chat y proteger a los jugadores |
 | Idioma del juego | Mostrar el juego y enviar los correos en tu idioma |
-| Notificaciones del juego | Avisarte de lo que pasó |
+| Notificaciones del juego | Avisarte de lo que pasó. En el celular solo aparecen si lo permites, y los recordatorios se programan en el propio dispositivo |
 | Registros de seguridad (p. ej.: inicio de sesión, cambio de contraseña, eliminación) | Proteger tu cuenta |
 | Dirección IP | Bloquear intentos excesivos y abusos. Los proveedores de inicio de sesión y de servidor también pueden registrarla por seguridad |
 
@@ -76,31 +76,42 @@ La app es para mayores de 13 años. De 13 a 17 años, solo con autorización de 
 
 ### 1. Qué es TickerHunters
 
-Un **juego educativo de simulación**. Todo el dinero dentro del juego (T$, saldo del portafolio, ganancias y premios) es **virtual, sin valor real y no se puede retirar**.
+Un **juego educativo de simulación**. Todo el dinero dentro del juego (T$, saldo, ganancias y premios) es **virtual, sin valor real y no se puede retirar**.
 
-### 2. No es una recomendación de inversión
+Cuando no hay otro jugador disponible, puedes enfrentarte a un **rival controlado por el juego**.
+
+### 2. Gráficos, empresas y monedas simulados
+
+- Los gráficos de las partidas, del entrenamiento y de la guerra de clanes son **creados por el propio juego**. No son cotizaciones reales, ni actuales ni antiguas.
+- Las empresas y monedas que aparecen en ellos son **ficticias**. Cualquier parecido con nombres o precios reales es coincidencia.
+- Las lecciones pueden mencionar empresas, monedas e índices reales, solo como ejemplo para enseñar.
+- TickerHunters no es una bolsa, un bróker, un banco ni una consultora, no ejecuta operaciones reales y no tiene relación con ninguna de esas instituciones.
+
+### 3. No es una recomendación de inversión
 
 Nada en la app (setups, Mentor, lecciones, gráficos, rankings) es una recomendación de compra o venta. Los resultados en el juego no garantizan resultados en el mercado real. Las inversiones reales tienen riesgos y puedes perder dinero.
 
-### 3. TickerCoins y compras
+### 4. TickerCoins y compras
 
 - Las TickerCoins se ganan en el juego, por ejemplo con videos con recompensa (con límite por día), y se usan solo dentro del juego.
 - No se pueden convertir en dinero ni transferir.
 - **Hoy el juego no vende nada por dinero real.** Cuando haya compras, las procesará la tienda de aplicaciones, que es quien recibe los datos de la tarjeta, y el precio aparecerá antes de confirmar.
+- **Ticker Pass Premium:** cuando esté a la venta, el precio y todos los premios aparecerán antes de la compra. Vale solo para la temporada en que se compró, cada premio se libera cuando llegas a su nivel y nada es al azar. Lo que reclames sigue siendo tuyo después de la temporada; el marco del Premium vale hasta que termine. Si ya tienes uno de los artículos, recibes T$ en su lugar.
+- **Cofres:** se ganan jugando, no se venden, y el premio de cada uno es al azar.
 - **Reembolso:** en esas compras podrás desistir en el plazo que marque la ley de tu país, además de las reglas de reembolso de la tienda. Pídelo por correo a TickerHunters@gmail.com.
 
-### 4. Reglas de conducta
+### 5. Reglas de conducta
 
 Está prohibido hacer trampa, usar bots, explotar fallos, ofender a otros jugadores o usar nombres ofensivos. Podemos eliminar mensajes y suspender las cuentas que incumplan esto.
 
-### 5. Cambios
+### 6. Cambios
 
-Podemos cambiar el juego y estos términos. Avisaremos en la app cuando haya un cambio importante.
+Las ligas vuelven a empezar cada temporada. Podemos cambiar el juego y estos términos. Avisaremos en la app cuando haya un cambio importante.
 
-### 6. Ley y jurisdicción
+### 7. Ley y jurisdicción
 
 Se aplican las leyes de Brasil y los tribunales de la ciudad de São Paulo/SP. Esto no quita al consumidor el derecho a reclamar en el lugar donde vive ni la protección que le garantiza la ley de su país.
 
-### 7. Idiomas
+### 8. Idiomas
 
 Este texto existe en portugués (Brasil y Portugal), inglés y español. Si hay diferencias entre ellos, prevalece el portugués de Brasil, salvo que la ley de tu país disponga otra cosa.

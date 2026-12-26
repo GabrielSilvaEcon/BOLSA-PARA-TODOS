@@ -1,6 +1,6 @@
 # Política de Privacidade e Termos de Uso do TickerHunters
 
-**Última atualização:** 25 de dezembro de 2026
+**Última atualização:** 26 de dezembro de 2026
 
 ## Política de Privacidade
 
@@ -17,7 +17,7 @@
 | Amizades, convites, clã e mensagens que você envia no bate-papo do clã, no mural e nas conversas | Fazer a parte social funcionar |
 | Denúncias, com o trecho da mensagem denunciada | Moderar o bate-papo e proteger os jogadores |
 | Idioma do jogo | Mostrar o jogo e enviar os e-mails no seu idioma |
-| Notificações do jogo | Avisar você do que aconteceu |
+| Notificações do jogo | Avisar você do que aconteceu. No celular, só aparecem se você permitir, e os lembretes são programados no próprio aparelho |
 | Registros de segurança (ex.: entrada, troca de senha, exclusão) | Proteger sua conta |
 | Endereço IP | Bloquear excesso de tentativas e abusos. Os provedores de login e de servidor também podem registrá-lo por segurança |
 
@@ -76,31 +76,42 @@ O app é para maiores de 13 anos. De 13 a 17 anos, só com autorização dos pai
 
 ### 1. O que é o TickerHunters
 
-Um **jogo educativo de simulação**. Todo dinheiro dentro do jogo (T$, saldo da carteira, lucros e prêmios) é **virtual, sem valor real e não pode ser sacado**.
+Um **jogo educativo de simulação**. Todo dinheiro dentro do jogo (T$, saldo, lucros e prêmios) é **virtual, sem valor real e não pode ser sacado**.
 
-### 2. Não é recomendação de investimento
+Quando não há outro jogador disponível, você pode enfrentar um **adversário controlado pelo jogo**.
+
+### 2. Gráficos, empresas e moedas simulados
+
+- Os gráficos das partidas, do treino e da guerra de clãs são **criados pelo próprio jogo**. Não são cotações reais, nem atuais nem antigas.
+- As empresas e moedas que aparecem neles são **fictícias**. Qualquer semelhança com nomes ou preços reais é coincidência.
+- As lições podem citar empresas, moedas e índices reais, só como exemplo para ensinar.
+- O TickerHunters não é bolsa, corretora, banco nem consultoria, não executa operações reais e não tem ligação com nenhuma dessas instituições.
+
+### 3. Não é recomendação de investimento
 
 Nada no app (setups, Mentor, lições, gráficos, rankings) é recomendação de compra ou venda. Resultados no jogo não garantem resultados no mercado real. Investimentos reais têm riscos e você pode perder dinheiro.
 
-### 3. TickerCoins e compras
+### 4. TickerCoins e compras
 
 - TickerCoins são ganhas no jogo, por exemplo com vídeos premiados (com limite por dia), e usadas só dentro do jogo.
 - Não podem ser convertidas em dinheiro nem transferidas.
 - **Hoje o jogo não vende nada por dinheiro real.** Quando houver compras, elas serão processadas pela loja de aplicativos, que é quem recebe os dados do cartão, e o preço aparecerá antes da confirmação.
+- **Ticker Pass Premium:** quando estiver à venda, o preço e todos os prêmios aparecerão antes da compra. Ele vale só para a temporada em que foi comprado, cada prêmio é liberado quando você chega ao nível dele e nada é sorteado. O que você resgatar continua seu depois da temporada; a borda do Premium vale até o fim dela. Se você já tiver um dos itens, recebe T$ no lugar.
+- **Cofres:** são ganhos jogando, não são vendidos, e o prêmio de cada um é sorteado.
 - **Reembolso:** nessas compras, você poderá desistir no prazo da lei do seu país (no Brasil, 7 dias), além das regras de reembolso da loja. Peça pelo e-mail TickerHunters@gmail.com.
 
-### 4. Regras de conduta
+### 5. Regras de conduta
 
 É proibido trapacear, usar robôs, explorar falhas, ofender outros jogadores ou usar nomes ofensivos. Podemos remover mensagens e suspender contas que descumprirem isso.
 
-### 5. Mudanças
+### 6. Mudanças
 
-Podemos mudar o jogo e estes termos. Avisaremos no app quando houver mudança importante.
+As ligas recomeçam a cada temporada. Podemos mudar o jogo e estes termos. Avisaremos no app quando houver mudança importante.
 
-### 6. Lei e foro
+### 7. Lei e foro
 
 Valem as leis do Brasil e o foro da cidade de São Paulo/SP. Isso não tira do consumidor o direito de reclamar no lugar onde mora nem a proteção que a lei do país dele garante.
 
-### 7. Idiomas
+### 8. Idiomas
 
 Este texto existe em português (Brasil e Portugal), inglês e espanhol. Se houver diferença entre eles, vale o português do Brasil, salvo quando a lei do seu país disser outra coisa.
