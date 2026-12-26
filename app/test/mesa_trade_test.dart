@@ -23,6 +23,7 @@ class _Api extends Api {
   _Api() : super(tokenAtual: () => null);
   final chamadas = <String>[];
   bool cair = false;
+  int? ts; // preço em T$ (nulo = servidor antigo, que não cobra)
   final cartas = [
     _c('martelo', 'Martelo', 'compra', nv: 3, frag: 12, custo: 12, taxa: 62),
     _c('engolfo_alta', 'Engolfo de Alta', 'compra', nv: 2, frag: 5, custo: 8, taxa: 55),
@@ -35,10 +36,11 @@ class _Api extends Api {
 
   Map<String, dynamic> _tudo() => jsonDecode(jsonEncode({
         'limite': 3,
+        if (ts != null) 'saldo_ts': 4000,
         'total': 7,
-        'itens': [for (final c in cartas) {...c, 'equipado': decks[ativo].contains(c['id'])}],
+        'itens': [for (final c in cartas) {...c, if (ts != null) 'ts': ts, 'equipado': decks[ativo].contains(c['id'])}],
         'bloqueados': [
-          {'id': 'ind_macd', 'nome': 'MACD', 'direcao': 'ambos', 'frag': 0, 'custo': 1, 'liga_nome': 'Orca', 'aberto': false},
+          {'id': 'ind_macd', 'nome': 'MACD', 'direcao': 'ambos', 'frag': 0, 'custo': 1, 'liga_nome': 'Tubarão', 'trofeus': 2400, 'aberto': false},
           {'id': 'tres_corvos', 'nome': 'Três Corvos', 'direcao': 'venda', 'frag': 0, 'custo': 1, 'liga_nome': 'Sardinha', 'aberto': true},
         ],
         'equipados': decks[ativo], 'decks': decks, 'deck_ativo': ativo,
@@ -105,6 +107,36 @@ void main() {
     expect(find.byKey(const Key('evoluir_martelo')), findsOneWidget);
     expect(find.byKey(const Key('evoluir_engolfo_alta')), findsNothing);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('evoluir custa T\$ de prêmios: mostra o preço, e só cobra depois de confirmar', (t) async {
+    final api = _Api()..ts = 3000;
+    await _abre(t, MesaTradeTela(api: api));
+    await _toca(t, find.byKey(const Key('evoluir_martelo')));
+    expect(find.byKey(const Key('evoluir_preco')), findsOneWidget);
+    expect(find.text('3.000'), findsOneWidget);
+    expect(find.text('Você tem T\$ 4.000 de prêmios'), findsOneWidget);
+    await _toca(t, find.text('AGORA NÃO'));
+    expect(api.chamadas, isEmpty);
+    await _toca(t, find.byKey(const Key('evoluir_martelo')));
+    await t.tap(find.byKey(const Key('evoluir_ok')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(api.chamadas, ['/setups/evoluir {id: martelo, ts: 3000}']);
+    await t.tapAt(const Offset(20, 20));                                          // tocar adianta a cena
+    await t.pump();
+    await _toca(t, find.byKey(const Key('evoluiu_ok')));
+  });
+
+  testWidgets('sem T\$ suficiente: diz quanto falta e onde ganhar, sem chamar o servidor', (t) async {
+    final api = _Api()..ts = 20000;
+    await _abre(t, MesaTradeTela(api: api));
+    await _toca(t, find.byKey(const Key('evoluir_martelo')));
+    expect(find.text('Você tem T\$ 4.000 de prêmios. Faltam 16.000.'), findsOneWidget);
+    expect(find.text('Ganhe T\$ nos cofres, na liga e no Passe.'), findsOneWidget);
+    await _toca(t, find.byKey(const Key('evoluir_ok')));
+    expect(find.byKey(const Key('evoluir_preco')), findsNothing);
+    expect(api.chamadas, isEmpty);
   });
 
   testWidgets('trocar de plano e montar para mim', (t) async {
@@ -174,7 +206,7 @@ void main() {
   testWidgets('biblioteca: prontas na frente, filtro e cartas para descobrir', (t) async {
     await _abre(t, MesaTradeTela(api: _Api()), tela: const Size(390, 1400));
     await _toca(t, find.byKey(const Key('mesa_biblioteca')));
-    for (final n in ['PRONTO PARA EVOLUIR', 'MEUS SETUPS', 'PARA DESCOBRIR', 'LIBERA NA LIGA ORCA', 'SAI NOS COFRES E NAS VITÓRIAS', 'MÁX']) {
+    for (final n in ['PRONTO PARA EVOLUIR', 'MEUS SETUPS', 'PARA DESCOBRIR', 'LIBERA COM 2.400 TROFÉUS', 'SAI NOS COFRES E NAS VITÓRIAS', 'MÁX']) {
       expect(find.text(n), findsOneWidget, reason: n);
     }
     expect(find.text('NA MESA'), findsNWidgets(2));                               // o Martelo mostra EVOLUIR no lugar

@@ -100,6 +100,28 @@ def premio_ts(email: str, ref: str, valor: float, descricao: str, conta: str | N
     return True
 
 
+def saldo_premios(email: str) -> float:
+    """O T$ ganho em prêmios que ainda pode ser gasto (o caixa da Carteira; não é o saldo do Trade)."""
+    return round(float(WG.sincronizar(email).get("caixa", 0.0)), 2)
+
+
+def gastar_ts(email: str, ref: str, valor: float, descricao: str, conta: str | None = None, agora: datetime | None = None) -> float:
+    """Gasta T$ dos prêmios, uma vez só por `ref`. Devolve quanto FALTA (0 = pago agora ou já pago antes). Sai do caixa como retirada: não conta
+    como prejuízo. O saldo do Trade não muda."""
+    conta = conta or conta_id(email) or email
+    agora = agora or datetime.now(timezone.utc)
+    chave = f"gasto:{conta}:{ref}"
+    with WG.trava(email):
+        if WG._por_chave(chave):
+            return 0.0
+        falta = round(float(valor) - saldo_premios(email), 2)
+        if falta > 0:
+            return falta
+        WG._inserir_credito(email, conta, chave, "ponte", -float(valor), WG.hoje_brt(agora).isoformat(), descricao, {"ref": ref}, agora)
+        WG.sincronizar(email)
+    return 0.0
+
+
 def anotar_relatorio(email: str, res: dict, agora: datetime | None = None) -> None:
     """Soma a partida no Relatório do Trader (relatorio_trader.py). Só estatística: falhar aqui nunca atrapalha o resultado."""
     import relatorio_trader as RT

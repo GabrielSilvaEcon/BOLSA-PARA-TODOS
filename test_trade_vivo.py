@@ -122,7 +122,7 @@ def test_duas_pessoas_comecam_juntas_ao_confirmar(cli, mercado, monkeypatch):  #
 def test_setup_ao_vivo_abre_a_janela_sem_pausar_o_mercado_e_a_decisao_manda_a_ordem(cli, mercado, monkeypatch):  # noqa: F811
     import setups_dados as SD
     import setups as SU
-    monkeypatch.setattr(SD, "equipados", lambda email: ["setup_classico"])
+    monkeypatch.setattr(SD, "equipados", lambda email: ["martelo"])
     chamadas = {"n": 0}
 
     def detectar(sid, candles, *a):
@@ -231,7 +231,7 @@ def test_setup_aceito_no_duelo_ao_vivo_entra_nas_estatisticas_ao_fim(cli, mercad
     import setups_dados as SD
     import setups as SU
     monkeypatch.setattr(BJ, "SETUPS", ())                                # o detector falso é de todos: aqui só a Ana leva setup
-    monkeypatch.setattr(SD, "equipados", lambda email: ["setup_classico"] if email == "ana@x.com" else [])
+    monkeypatch.setattr(SD, "equipados", lambda email: ["martelo"] if email == "ana@x.com" else [])
     chamadas = {"n": 0}
 
     def detectar(sid, candles, *a):
@@ -255,7 +255,7 @@ def test_setup_aceito_no_duelo_ao_vivo_entra_nas_estatisticas_ao_fim(cli, mercad
     mercado["t"] = M0 + 1800 + 30.0
     fim = cli.get(f"/trade/salas/{sid}").json()
     assert fim["fase"] == "fim"
-    est = [x for x in cli.get("/setups").json()["itens"] if x["id"] == "setup_classico"][0]["estatisticas"]
+    est = [x for x in cli.get("/setups").json()["itens"] if x["id"] == "martelo"][0]["estatisticas"]
     assert est["ativacoes"] == 1 and est["entradas"] == 1, est                    # o jogo contou a ativação e a entrada
     assert est["com_resultado"] == 1 and est["lucro_total"] is not None and est["melhor_entrada"] is not None, est      # ligou a entrada à operação (candles de 30 s: passo ≠ candle)
 
@@ -283,7 +283,7 @@ def _equipa_e_detecta(monkeypatch, quando=3):
     import setups_dados as SD
     import setups as SU
     monkeypatch.setattr(BJ, "SETUPS", ())                                # o detector falso é de todos: aqui só a Ana leva setup
-    monkeypatch.setattr(SD, "equipados", lambda email: ["setup_classico"] if email == "ana@x.com" else [])
+    monkeypatch.setattr(SD, "equipados", lambda email: ["martelo"] if email == "ana@x.com" else [])
     n = {"c": 0}
 
     def detectar(sid, candles, *a):
@@ -293,7 +293,7 @@ def _equipa_e_detecta(monkeypatch, quando=3):
 
 
 def _est(cli):
-    return [x for x in cli.get("/setups").json()["itens"] if x["id"] == "setup_classico"][0]["estatisticas"]
+    return [x for x in cli.get("/setups").json()["itens"] if x["id"] == "martelo"][0]["estatisticas"]
 
 
 def test_estatistica_conta_na_partida_solo_ao_vivo(cli, mercado, monkeypatch):  # noqa: F811

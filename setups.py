@@ -71,9 +71,9 @@ TURTLE_OLHAR = 400                                                              
 # --- Larry Williams (setup "9.1": a média exponencial de 9 vira e a máxima/mínima do candle vira o gatilho; stop no outro extremo)
 LW_MEDIA, LW_VALIDADE, LW_MIN_CANDLES = 9, 1, 40                      # o gatilho vale só para o candle seguinte e é reposicionado enquanto a média seguir na mesma direção
 # --- Mark Minervini (Trend Template + VCP): tendência de alta, contrações sucessivas menores com o volume secando e rompimento do pivô com volume
-MM_TOPO, MM_ACIMA_FUNDO, MM_JANELA = 0.75, 1.30, 250                  # a no máximo 25% do topo e pelo menos 30% acima do fundo de 52 semanas
-MM_K, MM_BASE_MAX, MM_CONTRACOES, MM_PROF_ULT = 3, 65, 2, 0.12        # swings de 3 candles; base de até 65 candles; ao menos 2 contrações; a última com no máximo 12% de profundidade
-MM_VOLUME, MM_STOP_MAX, MM_ALVO_R = 1.4, 0.08, 3.0                    # rompimento com volume 40% acima da média de 50; stop no fundo da última contração, no máximo 8%; alvo 3:1
+MM_FAIXA, MM_JANELA = 0.25, 250                                        # no quarto de cima da faixa entre o fundo e o topo dos últimos 250 candles
+MM_K, MM_BASE_MAX, MM_CONTRACOES, MM_PROF_ULT = 2, 65, 2, 0.12        # swings de 2 candles; base de até 65 candles; ao menos 2 contrações; a última com no máximo 12% de profundidade
+MM_VOLUME, MM_STOP_MAX, MM_ALVO_R = 1.4, 0.08, 3.0                    # rompimento com volume 40% acima do da contração; stop no fundo da última contração, no máximo 8%; alvo 3:1
 
 
 def _classico(v: list[dict]) -> dict | None:
@@ -222,9 +222,9 @@ def _swings(v: list[dict], ini: int, fim: int) -> list[tuple[int, str, float]]:
 
 
 def _minervini(v: list[dict]) -> dict | None:
-    """Mark Minervini (só compra). Trend Template: fechamento > médias de 50, 150 e 200, com 50 > 150 > 200 e a de 200 subindo; a no máximo 25% do topo e pelo menos
-    30% acima do fundo de 52 semanas. (A força relativa contra o mercado não entra: o jogo não tem o índice.) VCP: contrações sucessivas, cada uma mais rasa que a
-    anterior, a última curta, com o volume secando; compra no rompimento do pivô (o topo onde começou a última contração) com volume 40% acima da média de 50.
+    """Mark Minervini (só compra). Trend Template: fechamento > médias de 50, 150 e 200, com 50 > 150 > 200 e a de 200 subindo, e o preço no quarto de cima
+    da faixa dos últimos 250 candles. (O original pede 30% acima do fundo de 52 semanas: isso é para o gráfico diário; nos candles de 15 minutos do jogo nunca acontecia. A força relativa contra o mercado não entra: o jogo não tem o índice.) VCP: as duas últimas contrações, a última mais rasa que a
+    anterior e curta, com o volume secando; compra no rompimento do pivô (o topo onde começou a última contração) com volume 40% acima do da contração.
     Stop no fundo da última contração (no máximo 8% abaixo); alvo de 3 vezes o risco."""
     n = len(v)
     if n < 221:
@@ -234,11 +234,12 @@ def _minervini(v: list[dict]) -> dict | None:
     if None in (m50, m150, m200, m200_antes) or not (c[-1] > m50 > m150 > m200 and m200 > m200_antes):
         return None
     janela = v[-MM_JANELA:]
-    if c[-1] < MM_TOPO * max(x["h"] for x in janela) or c[-1] < MM_ACIMA_FUNDO * min(x["l"] for x in janela):
+    topo, chao = max(x["h"] for x in janela), min(x["l"] for x in janela)
+    if c[-1] < topo - MM_FAIXA * (topo - chao):
         return None
     sw = _swings(v, n - 1 - MM_BASE_MAX, n - 1)
     pares = [(sw[i], sw[i + 1]) for i in range(len(sw) - 1) if sw[i][1] == "H" and sw[i + 1][1] == "L"]
-    pares = pares[-4:]
+    pares = pares[-MM_CONTRACOES:]
     if len(pares) < MM_CONTRACOES:
         return None
     prof = [(a[2] - b[2]) / a[2] for a, b in pares]
@@ -248,7 +249,7 @@ def _minervini(v: list[dict]) -> dict | None:
     pivo = max(h[topo_i:n - 1])
     media_vol = _sma(vol[:-1], 50)
     seca = _sma(vol[topo_i:n - 1], len(vol[topo_i:n - 1]))
-    if not media_vol or seca is None or seca >= media_vol or vol[-1] < MM_VOLUME * media_vol:
+    if not media_vol or seca is None or seca >= media_vol or vol[-1] < MM_VOLUME * seca:
         return None                                                     # o volume tem que ter secado na contração e explodir no rompimento
     if c[-1] <= pivo or max(c[topo_i:n - 1]) > pivo:
         return None
@@ -611,11 +612,11 @@ def _ler_um(pasta: str) -> dict:
 
 @functools.lru_cache(maxsize=1)
 def catalogo() -> tuple[dict, ...]:
-    """Todos os setups do jogo, na ordem da liga que os abre e do nome. Lê as pastas uma vez; `recarregar()` lê de novo."""
+    """Todos os setups do jogo, na ordem dos troféus que os abrem e do nome. Lê as pastas uma vez; `recarregar()` lê de novo."""
     if not os.path.isdir(PASTA):
         return ()
     itens = [_ler_um(os.path.join(PASTA, n)) for n in sorted(os.listdir(PASTA)) if os.path.isfile(os.path.join(PASTA, n, "setup.json"))]
-    return tuple(sorted(itens, key=lambda s: (int(s.get("liga", LIGA_SETUP.get(s["id"], 0))), s["nome"])))
+    return tuple(sorted(itens, key=lambda s: (int(s.get("trofeus", TROFEUS_SETUP.get(s["id"], 0))), s["nome"])))
 
 
 def recarregar() -> None:
@@ -628,7 +629,7 @@ def info(setup_id: str) -> dict | None:
 
 # ------------------------------------------------------------------ coleção de uma pessoa
 def colecao_vazia() -> dict:
-    return {"v": 1, "itens": {}, "equipados": [], "ids": [], "log": [], "est": {}, "est_pids": [], "frag": {}, "nv": {}, "mig2": 1,
+    return {"v": 1, "itens": {}, "equipados": [], "ids": [], "log": [], "est": {}, "est_pids": [], "frag": {}, "nv": {}, "mig2": 1, "mig3": 1,
             "decks": [[] for _ in range(DECKS_MAX)], "deck_ativo": 0,
             "troca": None}
 
@@ -636,25 +637,34 @@ def colecao_vazia() -> dict:
 IDS_MAX, LOG_MAX = 500, 100
 DECKS_MAX = 3          # decks salvos (como no Clash): o ativo é sempre o de `equipados`; trocar de deck só muda quais cartas vão para a partida
 
-# Setups se liberam juntando FRAGMENTOS (baús e partidas online). Cada liga abre os fragmentos de setups novos. True = tudo liberado (desliga o sistema).
+# Setups se liberam juntando FRAGMENTOS (baús e partidas online). Os troféus abrem os fragmentos de setups novos. True = tudo liberado (desliga o sistema).
 LIBERAR_TODOS = False
-INICIAIS = ("martelo", "setup_classico", "ind_mm_cruzamento")                               # todo mundo começa com 1 padrão de candle, 1 estratégia e 1 indicador
+INICIAIS = ("martelo", "estrela_cadente", "tres_soldados")                                  # todo mundo começa com 3 padrões simples, que avisam alta e queda
+INICIAIS_ANTIGOS = ("setup_classico", "ind_mm_cruzamento")                                   # quem começou antes com estes fica com eles
 # Os cofres dão as próprias CARTAS de setup (não fragmentos): a 1ª carta libera o setup; as repetidas sobem o nível.
 # (O campo continua se chamando "frag" no banco: agora conta cartas.)
-# Cartas repetidas para subir do nível 1→2, 2→3, 3→4 e 4→5, iguais para todas (as cartas não têm raridade). Evoluir NUNCA custa moeda: o nível muda o
-# resultado da partida, e nada que se compre pode mudar o resultado.
-CARTAS_NIVEL = (10, 20, 40, 80)
+# Cartas repetidas e T$ para subir do nível 1→2, 2→3, 3→4 e 4→5, iguais para todas (as cartas não têm raridade). O T$ só se ganha jogando. Evoluir NUNCA
+# custa TC: o nível muda o resultado da partida, e nada que se compre pode mudar o resultado. As contas do ritmo estão em docs/ECONOMIA.md.
+CARTAS_NIVEL = (20, 60, 140, 280)
+TS_NIVEL = (1000, 3000, 8000, 20000)
 FRAG_BAU = 5                                                           # cartas por cofre
 FRAG_VITORIA, FRAG_EMPATE = 0, 0                                       # a partida não dá cartas: a vitória dá o cofre
 CHANCE_MAIS_PERTO = 0.5                                                # proteção contra azar: metade das vezes vai para o que está mais perto de liberar
-# liga (0 Bronze .. 5 Lenda) a partir da qual os fragmentos de cada setup começam a cair. Setup novo pode trazer "liga" no setup.json.
-LIGA_SETUP = {"martelo": 0, "setup_classico": 0, "estrela_cadente": 0, "martelo_invertido": 0, "enforcado": 0,
-              "engolfo_alta": 1, "engolfo_baixa": 1, "penetracao": 1, "nuvem_negra": 1, "larry_williams": 1,
-              "harami_alta": 2, "estrela_manha": 2, "estrela_noite": 2, "mark_minervini": 2,
-              "turtle_trading": 3, "tres_soldados": 4, "tres_corvos": 4,
-              # indicadores
-              "ind_mm_cruzamento": 0, "ind_ifr": 0, "ind_tendencia": 1, "ind_vwap": 1, "ind_volume": 2, "ind_adx": 2,
-              "ind_macd": 3, "ind_obv": 3, "ind_ichimoku": 4, "ind_fibonacci": 4, "ind_poc": 5, "ind_gap": 5}
+# Troféus (o recorde da vida) para cada setup novo começar a sair nos cofres: um de cada vez, dos padrões de candle mais simples aos indicadores e
+# estratégias que pedem mais estudo. Setup novo pode trazer "trofeus" no setup.json. Os iniciais ficam em 0.
+TROFEUS_SETUP = {"martelo": 0, "estrela_cadente": 0, "tres_soldados": 0,
+                 # Sardinha
+                 "engolfo_alta": 100, "engolfo_baixa": 200, "tres_corvos": 300,
+                 # Atum
+                 "martelo_invertido": 400, "enforcado": 500, "ind_mm_cruzamento": 650, "setup_classico": 800, "harami_alta": 900,
+                 # Peixe-Espada
+                 "penetracao": 1000, "nuvem_negra": 1150, "estrela_manha": 1300, "estrela_noite": 1450, "ind_ifr": 1600, "ind_tendencia": 1700,
+                 # Tubarão
+                 "ind_vwap": 1800, "ind_volume": 2000, "larry_williams": 2200, "ind_macd": 2400, "ind_adx": 2600,
+                 # Orca
+                 "ind_obv": 2800, "ind_fibonacci": 3100, "ind_gap": 3400, "turtle_trading": 3700,
+                 # Baleia
+                 "ind_ichimoku": 4000, "ind_poc": 4500, "mark_minervini": 5000}
 
 
 def tem(doc: dict, setup_id: str) -> bool:
@@ -662,9 +672,15 @@ def tem(doc: dict, setup_id: str) -> bool:
     return bool(info(setup_id)) and (LIBERAR_TODOS or setup_id in INICIAIS or setup_id in doc["itens"])
 
 
-def liga_de(setup_id: str) -> int:
+def trofeus_de(setup_id: str) -> int:
+    """Com quantos troféus (recorde) este setup começa a sair nos cofres."""
     i = info(setup_id) or {}
-    return int(i.get("liga", LIGA_SETUP.get(setup_id, 0)))
+    return int(i.get("trofeus", TROFEUS_SETUP.get(setup_id, 0)))
+
+
+def marco(trof: int) -> int:
+    """A última marca de setup já alcançada: só muda quando um setup novo abre."""
+    return max((m for s in catalogo() if (m := trofeus_de(s["id"])) <= trof), default=0)
 
 
 def custo(setup_id: str) -> int:
@@ -682,6 +698,11 @@ def nivel(doc: dict, setup_id: str) -> int:
 def custo_nivel(setup_id: str, nv: int) -> int | None:
     """Cartas para subir do nível `nv` para o próximo (None no máximo)."""
     return None if nv >= NIVEL_MAX else CARTAS_NIVEL[nv - 1]
+
+
+def ts_nivel(nv: int) -> int | None:
+    """T$ para subir do nível `nv` para o próximo (None no máximo)."""
+    return None if nv >= NIVEL_MAX else TS_NIVEL[nv - 1]
 
 
 def pronta(doc: dict, sid: str) -> bool:
@@ -717,10 +738,10 @@ def _completa(doc: dict, sid: str) -> bool:
     return int(doc["frag"].get(sid, 0)) >= sum(custo_nivel(sid, n) or 0 for n in range(nivel(doc, sid), NIVEL_MAX))
 
 
-def _escolher(doc: dict, seed: str, liga: int, usos: dict[str, int] | None = None) -> str | None:
-    """Qual setup recebe as cópias: um que a liga da pessoa já abre e que ainda não está completo. None = nada a dar.
+def _escolher(doc: dict, seed: str, trof: int, usos: dict[str, int] | None = None) -> str | None:
+    """Qual setup recebe as cópias: um que os troféus da pessoa já abrem e que ainda não está completo. None = nada a dar.
     `usos` {setup: vezes que já saiu na lista}: escolhe entre os que menos saíram, para os prêmios à mostra variarem."""
-    abertos = [s["id"] for s in catalogo() if liga_de(s["id"]) <= liga and s["id"] not in INICIAIS]
+    abertos = [s["id"] for s in catalogo() if trofeus_de(s["id"]) <= trof and s["id"] not in INICIAIS]
     bloq = sorted(x for x in abertos if x not in doc["itens"])
     pool = bloq or sorted(set(abertos) | {x for x in INICIAIS if info(x)})
     pool = [x for x in pool if not _completa(doc, x)] if not bloq else pool
@@ -737,7 +758,7 @@ def _escolher(doc: dict, seed: str, liga: int, usos: dict[str, int] | None = Non
     return rng.choice(pool)
 
 
-def planejar_copias(doc: dict, pedidos: list[tuple[str, int]], liga: int, conta: str, fixos: dict[str, str]) -> dict[str, str | None]:
+def planejar_copias(doc: dict, pedidos: list[tuple[str, int]], trof: int, conta: str, fixos: dict[str, str]) -> dict[str, str | None]:
     """O setup de cada prêmio de uma lista [(ref, cópias)], decidido antes de entregar: {ref: id}. O que já estava em `fixos` fica, a não ser que
     o setup já esteja completo (aí entra outro). None = não há setup para dar. Não muda `doc`."""
     d, out = json.loads(json.dumps(doc)), {}
@@ -745,22 +766,22 @@ def planejar_copias(doc: dict, pedidos: list[tuple[str, int]], liga: int, conta:
     for ref, n in pedidos:
         sid = fixos.get(ref)
         if not sid or not info(sid) or _completa(d, sid):
-            sid = _escolher(d, f"{conta}|{ref}", liga, usos)
+            sid = _escolher(d, f"{conta}|{ref}", trof, usos)
             usos[sid] += 1
         out[ref] = sid
         if sid:
-            dar_fragmentos(d, "", n, liga, "", "", sid)
+            dar_fragmentos(d, "", n, trof, "", "", sid)
     return out
 
 
-def dar_fragmentos(doc: dict, seed: str, n: int, liga: int, origem: str, agora_iso: str, sid: str | None = None) -> dict | None:
-    """Entrega `n` fragmentos a UM setup que a liga da pessoa já abre. Prioriza os ainda bloqueados (metade das vezes o mais perto de liberar);
+def dar_fragmentos(doc: dict, seed: str, n: int, trof: int, origem: str, agora_iso: str, sid: str | None = None) -> dict | None:
+    """Entrega `n` fragmentos a UM setup que os troféus da pessoa já abrem. Prioriza os ainda bloqueados (metade das vezes o mais perto de liberar);
     sem bloqueados, vão para os já liberados (cópias para evoluir). Completa o custo → libera. Determinístico pela semente.
     `sid`: o setup já escolhido e mostrado antes (Ticker Pass); aí não há escolha."""
     if n <= 0:
         return None
     if sid is None:
-        sid = _escolher(doc, seed, liga)
+        sid = _escolher(doc, seed, trof)
     if not sid or not info(sid):
         return None
     doc["frag"][sid] = int(doc["frag"].get(sid, 0)) + int(n)
@@ -798,6 +819,10 @@ def normalizar(doc) -> dict:
             for x in usados:
                 if info(x) and x not in d["itens"] and x not in INICIAIS:
                     d["itens"][x] = {"desde": None, "origem": "ja_usava"}
+        if not doc.get("mig3"):        # os iniciais mudaram: quem começou com os antigos não perde nenhum
+            for x in INICIAIS_ANTIGOS:
+                if info(x):
+                    d["itens"].setdefault(x, {"desde": None, "origem": "ja_usava"})
         d["equipados"] = _deck_valido(d, bruto)
         try:
             d["deck_ativo"] = max(0, min(DECKS_MAX - 1, int(doc.get("deck_ativo") or 0)))
@@ -850,9 +875,9 @@ def _horas_desde(iso_a: str | None, iso_b: str) -> float:
         return 1e9
 
 
-def pode_receber(doc: dict, sid: str, liga: int) -> bool:
-    """Carta que a pessoa já tem, ou nova de uma liga que ela já alcançou (a troca não pula a liga, como nos cofres)."""
-    return bool(info(sid)) and (tem(doc, sid) or liga_de(sid) <= liga)
+def pode_receber(doc: dict, sid: str, trof: int) -> bool:
+    """Carta que a pessoa já tem, ou nova que os troféus dela já abrem (a troca não pula a fila, como nos cofres)."""
+    return bool(info(sid)) and (tem(doc, sid) or trofeus_de(sid) <= trof)
 
 
 def _receber(doc: dict, sid: str, agora_iso: str) -> bool:
@@ -864,13 +889,13 @@ def _receber(doc: dict, sid: str, agora_iso: str) -> bool:
     return True
 
 
-def opcoes_troca(doc: dict, liga: int) -> dict:
+def opcoes_troca(doc: dict, trof: int) -> dict:
     """O que dá para oferecer (repetidas) e o que dá para querer (o que ainda sobe de nível ou é novo)."""
     ids = [s["id"] for s in catalogo()]
-    return {"dar": [x for x in ids if int(doc["frag"].get(x, 0)) > 0], "querer": [x for x in ids if pode_receber(doc, x, liga) and nivel(doc, x) < NIVEL_MAX]}
+    return {"dar": [x for x in ids if int(doc["frag"].get(x, 0)) > 0], "querer": [x for x in ids if pode_receber(doc, x, trof) and nivel(doc, x) < NIVEL_MAX]}
 
 
-def propor_troca(doc: dict, da: str, quer: str, clan_id: str, tid: str, liga: int, agora_iso: str) -> dict:
+def propor_troca(doc: dict, da: str, quer: str, clan_id: str, tid: str, trof: int, agora_iso: str) -> dict:
     """Abre a proposta. A carta oferecida sai das repetidas e fica guardada nela até alguém aceitar, a pessoa cancelar ou o prazo acabar."""
     if doc.get("troca"):
         raise ErroSetup("Você já tem uma proposta aberta. Cancele a atual para fazer outra.")
@@ -880,8 +905,8 @@ def propor_troca(doc: dict, da: str, quer: str, clan_id: str, tid: str, liga: in
         raise ErroSetup("Escolha dois setups diferentes.")
     if int(doc["frag"].get(da, 0)) < 1:
         raise ErroSetup("Você não tem este setup repetido para trocar.")
-    if not pode_receber(doc, quer, liga):
-        raise ErroSetup("Este setup abre em uma liga mais alta.")
+    if not pode_receber(doc, quer, trof):
+        raise ErroSetup("Este setup abre com mais troféus.")
     if nivel(doc, quer) >= NIVEL_MAX:
         raise ErroSetup("Seu setup já está no nível máximo.")
     doc["frag"][da] = int(doc["frag"][da]) - 1
@@ -906,15 +931,15 @@ def vencer_troca(doc: dict, agora_iso: str) -> bool:
     return bool(t) and _horas_desde(t["desde"], agora_iso) >= TROCA_HORAS and cancelar_troca(doc)
 
 
-def aceitar_troca(dono: dict, eu: dict, tid: str, clan_id: str, liga_eu: int, agora_iso: str) -> dict:
+def aceitar_troca(dono: dict, eu: dict, tid: str, clan_id: str, trof_eu: int, agora_iso: str) -> dict:
     """Fecha a troca: `eu` dá a carta pedida e leva a oferecida. Altera os dois documentos."""
     t = dono.get("troca")
     if not t or t["id"] != tid or t["cla"] != clan_id:
         raise ErroSetup("Esta proposta não existe mais.")
     if int(eu["frag"].get(t["quer"], 0)) < 1:
         raise ErroSetup("Você não tem este setup repetido para trocar.")
-    if not pode_receber(eu, t["da"], liga_eu):
-        raise ErroSetup("O setup oferecido abre em uma liga mais alta que a sua.")
+    if not pode_receber(eu, t["da"], trof_eu):
+        raise ErroSetup("O setup oferecido abre com mais troféus do que você tem.")
     dono["troca"] = None
     eu["frag"][t["quer"]] = int(eu["frag"][t["quer"]]) - 1
     r = {"dei": t["quer"], "recebi": t["da"], "liberou": _receber(eu, t["da"], agora_iso), "liberou_dono": _receber(dono, t["quer"], agora_iso)}

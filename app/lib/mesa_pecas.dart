@@ -380,6 +380,7 @@ extension CartaMesa on Map<String, dynamic> {
   int get nivelMaxMesa => this['nivel_max'] == null ? 5 : numMesa(this['nivel_max']);
   int get copias => numMesa(this['frag']);
   int get custoMesa => numMesa(this['custo']);
+  int get tsMesa => numMesa(this['ts']); // T$ para subir de nível
   bool get noMaximo => nivelMesa >= nivelMaxMesa;
   bool get pronta => !noMaximo && custoMesa > 0 && copias >= custoMesa;
   double get fracCopias => noMaximo ? 1 : (custoMesa <= 0 ? 0 : (copias / custoMesa).clamp(0.0, 1.0));
@@ -416,7 +417,7 @@ class TelaMonitor extends StatelessWidget {
     }
     final pronta = s.pronta && aoEvoluir != null, pe = alt - 266; // o rodapé acompanha a altura da tela
     final baixo = larg < 440, k = baixo ? 0.88 : 1.0; // nos monitores de baixo (de lado), as letras são menores
-    final larguraBarra = baixo ? 195.0 : 202.0;
+    final larguraBarra = (baixo ? 195.0 : 202.0) - max(0, s.textoCopias.length - 5) * (baixo ? 36 : 26); // números maiores (292/280): a barra cede o lugar, para não entrar embaixo do botão
     return SizedBox(
       width: larg * u,
       height: alt * u,

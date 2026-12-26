@@ -129,7 +129,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 3200));
     await t.pump(const Duration(milliseconds: 100));
     expect(find.text('+200 T\$'), findsWidgets);
-    expect(find.text('T\$ NA CARTEIRA'), findsOneWidget);
+    expect(find.text('T\$ PARA EVOLUIR'), findsOneWidget);
     await t.tap(find.text('COLETAR'));
     await t.pump();
     await t.pump(const Duration(milliseconds: 500));

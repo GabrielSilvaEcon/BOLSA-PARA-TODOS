@@ -109,8 +109,9 @@ Nada no app (setups, Mentor, lições, gráficos, rankings) é recomendação de
 - TickerCoins são ganhas no jogo, por exemplo com vídeos premiados (com limite por dia), e usadas só dentro do jogo.
 - Não podem ser convertidas em dinheiro nem transferidas.
 - Servem só para mudar a aparência (avatar, cenários, bordas e comemorações). Nada que se compra, com dinheiro ou com TickerCoins, melhora o seu resultado nas partidas.
+- O T$, usado para evoluir setups, só se ganha jogando: não é vendido nem faz parte do que se paga.
 - **Hoje o jogo não vende nada por dinheiro real.** Quando houver compras, elas serão processadas pela loja de aplicativos, que é quem recebe os dados do cartão, e o preço aparecerá antes da confirmação.
-- **Ticker Pass Premium:** quando estiver à venda, o preço e todos os prêmios aparecerão antes da compra. Ele vale só para a temporada em que foi comprado, cada prêmio é liberado quando você chega ao nível dele e nada é sorteado. Os prêmios do Premium são TickerCoins e itens de aparência. O que você resgatar continua seu depois da temporada; a borda do Premium vale até o fim dela. Se você já tiver um dos itens, recebe T$ no lugar.
+- **Ticker Pass Premium:** quando estiver à venda, o preço e todos os prêmios aparecerão antes da compra. Ele vale só para a temporada em que foi comprado, cada prêmio é liberado quando você chega ao nível dele e nada é sorteado. Os prêmios do Premium são TickerCoins e itens de aparência. O que você resgatar continua seu depois da temporada; a borda do Premium vale até o fim dela. Se você já tiver um dos itens, recebe TickerCoins no lugar.
 - **Cofres:** são ganhos jogando, não são vendidos, e o prêmio de cada um é sorteado.
 - **Reembolso:** nessas compras, você poderá desistir no prazo da lei do seu país (no Brasil, 7 dias), além das regras de reembolso da loja. Peça pelo e-mail TickerHunters@gmail.com.
 

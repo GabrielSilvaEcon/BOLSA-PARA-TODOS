@@ -9,6 +9,7 @@ import setups as SU
 import setups_vivo as SV
 import trader_battle as TB
 import trader_dados as TD
+import wallet_game as WG
 from test_api import cli  # noqa: F401  (fixture: um jogador com conta e sessão)
 from test_social_api import dois  # noqa: F401  (fixture: dois jogadores com conta e sessão)
 
@@ -221,10 +222,13 @@ def test_minervini_trend_template_vcp_e_rompimento_do_pivo_com_volume():
     assert s["stop"] == pytest.approx(max(fundo, v[-1]["c"] * 0.92), abs=0.05) and s["stop"] < v[-1]["c"]       # stop no fundo da última contração (máx. 8%)
     assert s["alvo"] == pytest.approx(v[-1]["c"] + 3 * (v[-1]["c"] - s["stop"]), abs=1e-3)                        # alvo 3:1
     assert SU.detectar("mark_minervini", _serie_minervini(final_close=0.985)) is None                              # não rompeu o pivô
-    assert SU.detectar("mark_minervini", _serie_minervini(final_vol=1100.0)) is None                               # volume sem os 40% a mais
+    assert SU.detectar("mark_minervini", _serie_minervini(final_vol=800.0)) is None                                # volume sem os 40% acima do da contração
     assert SU.detectar("mark_minervini", _serie_minervini(vol_seca=1500.0)) is None                                # o volume não secou na contração
-    assert SU.detectar("mark_minervini", _serie_minervini(profundidades=(0.06, 0.12, 0.03))) is None              # as contrações não vão diminuindo
+    assert SU.detectar("mark_minervini", _serie_minervini(profundidades=(0.15, 0.03, 0.06))) is None              # a última contração não diminuiu
     assert SU.detectar("mark_minervini", _serie_minervini(profundidades=(0.20, 0.15, 0.14))) is None              # a última contração não é curta
+    import mercado_jogo as MJ
+    jogos = [MJ.partida(k) for k in range(1000, 1040)]
+    assert any(SU.detectar("mark_minervini", c["candles"][:k]) for c in jogos for k in range(c["n_analise"] + 1, len(c["candles"]) + 1))      # nos gráficos do jogo ele ativa mesmo
     queda = velas([100 * 0.998 ** i for i in range(260)])
     assert SU.detectar("mark_minervini", queda) is None                                                             # sem tendência de alta
     assert SU.detectar("mark_minervini", velas([100.0] * 100)) is None                                              # histórico curto demais
@@ -308,22 +312,40 @@ def test_api_trocar_deck(cli):
     assert c.post("/setups/deck", json={"n": 5}).status_code == 400
 
 
-def test_api_evoluir_trocar_no_lugar_e_montar(cli):
+_CARTEIRA = (WG._inserir_credito, WG.sincronizar)
+
+
+@pytest.fixture
+def carteira(cli):  # noqa: F811
+    """O `cli` troca o livro de T$ por um de mentira; aqui volta o de verdade (no banco isolado do teste)."""
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(WG, "_inserir_credito", _CARTEIRA[0])
+        mp.setattr(WG, "sincronizar", _CARTEIRA[1])
+        yield cli
+
+
+def test_api_evoluir_trocar_no_lugar_e_montar(carteira):
+    cli = carteira
     from test_api import EU
     import setups_dados as SD
     import tickercoins as TC
     cid = "id-" + EU
-    assert cli.post("/setups/evoluir", json={"id": "martelo"}).status_code == 400                 # sem cartas repetidas
+    import trader_carteira as TCA
+    evo = lambda **k: cli.post("/setups/evoluir", json={"id": "martelo", **k})
+    assert evo(ts=1000).status_code == 400                                                         # sem cartas repetidas
     doc = SD.ler_para_gravar(EU)
-    doc["frag"]["martelo"] = 11
+    doc["frag"]["martelo"] = 21
     SD.gravar(EU, doc)
     TC.creditar(cid, 500, "teste", "Moedas de teste", "teste:evoluir")
     antes = TC.saldo(cid)
-    r = cli.post("/setups/evoluir", json={"id": "martelo"}).json()
+    t0, trade = cli.get("/setups").json()["saldo_ts"], TCA.saldo_trade(EU)
+    assert "T$ 1.000" in evo().json()["detail"] and evo(ts=1).status_code == 400                   # sem o preço certo na tela, não cobra
+    r = evo(ts=1000).json()
+    assert r["saldo_ts"] == t0 - 1000 and TCA.saldo_trade(EU) == trade                             # sai dos prêmios; o saldo das batalhas não muda
     m = next(i for i in r["itens"] if i["id"] == "martelo")
     assert r["evoluiu"] == {"id": "martelo", "nivel": 2} and m["nivel"] == 2 and m["frag"] == 1
-    assert "tc" not in m and "saldo_tc" not in r and TC.saldo(cid) == antes                       # evoluir muda a partida: moeda não entra
-    assert cli.post("/setups/evoluir", json={"id": "martelo"}).status_code == 400                 # nem com 500 TC dá para pular as cartas
+    assert "tc" not in m and "saldo_tc" not in r and TC.saldo(cid) == antes                       # evoluir muda a partida: TC não entra
+    assert evo(ts=3000).status_code == 400 and cli.get("/setups").json()["saldo_ts"] == t0 - 1000  # nem com 500 TC dá para pular as cartas
     r = cli.post("/setups/montar").json()
     assert set(r["equipados"]) == set(SU.INICIAIS) and r["equipados"][0] == "martelo"            # a de maior nível em cima
     _conquistar(EU, "ind_ifr")
@@ -674,45 +696,62 @@ def test_x1_sem_resposta_o_servidor_recusa_na_consulta_de_qualquer_jogador(monke
 def test_api_meus_setups_comeca_com_os_iniciais_e_mostra_os_bloqueados_com_fragmentos(cli):
     from test_api import EU
     r = cli.get("/setups").json()
-    assert [i["id"] for i in r["itens"]] == sorted(SU.INICIAIS, key=lambda x: [s["id"] for s in SU.catalogo()].index(x)) and r["conquistados"] == len(SU.INICIAIS) and r["liga"] == 0
+    assert [i["id"] for i in r["itens"]] == sorted(SU.INICIAIS, key=lambda x: [s["id"] for s in SU.catalogo()].index(x)) and r["conquistados"] == len(SU.INICIAIS) and r["recorde"] == 0
     assert len(r["bloqueados"]) == len(SU.catalogo()) - len(SU.INICIAIS) and all(b["frag"] == 0 and b["custo"] == SU.custo(b["id"]) for b in r["bloqueados"])
-    est = next(b for b in r["bloqueados"] if b["id"] == "estrela_cadente")
+    est = next(b for b in r["bloqueados"] if b["id"] == "engolfo_alta")
     turtle = next(b for b in r["bloqueados"] if b["id"] == "turtle_trading")
-    assert est["aberto"] and est["custo"] == 1 and not turtle["aberto"] and turtle["liga_nome"] == "Tubarão" and turtle["custo"] == 1
-    assert r["bloqueados"][0]["aberto"] and r["bloqueados"][0]["liga"] == 0                           # o que já dá para juntar vem primeiro
+    assert not est["aberto"] and est["trofeus"] == 100 and not turtle["aberto"] and turtle["liga_nome"] == "Orca" and turtle["custo"] == 1
+    assert r["bloqueados"][0] is est and [b["trofeus"] for b in r["bloqueados"]] == sorted({b["trofeus"] for b in r["bloqueados"]})   # um de cada vez
     assert cli.post("/setups/equipar", json={"id": "turtle_trading"}).status_code == 400            # ainda bloqueado
     assert cli.post("/setups/equipar", json={"id": "inventado"}).status_code == 400
-    assert cli.post("/setups/equipar", json={"id": "setup_classico"}).json()["equipados"] == ["setup_classico"]
-    assert cli.post("/setups/equipar", json={"id": "martelo"}).json()["equipados"] == ["setup_classico", "martelo"]
+    assert cli.post("/setups/equipar", json={"id": "estrela_cadente"}).json()["equipados"] == ["estrela_cadente"]
+    assert cli.post("/setups/equipar", json={"id": "martelo"}).json()["equipados"] == ["estrela_cadente", "martelo"]
     _conquistar(EU, "turtle_trading")
-    assert cli.post("/setups/equipar", json={"id": "turtle_trading"}).json()["equipados"] == ["setup_classico", "martelo", "turtle_trading"]   # qualquer tipo
+    assert cli.post("/setups/equipar", json={"id": "turtle_trading"}).json()["equipados"] == ["estrela_cadente", "martelo", "turtle_trading"]   # qualquer tipo
     assert cli.get("/setups").json()["conquistados"] == len(SU.INICIAIS) + 1
 
 
-@pytest.fixture
-def so_estrela_no_bronze(monkeypatch):
-    """Deixa só a Estrela Cadente aberta no Bronze (os outros padrões comuns vão para a Lenda), para os testes saberem onde o fragmento cai."""
-    for x in ("martelo_invertido", "enforcado", "ind_ifr"):
-        monkeypatch.setitem(SU.LIGA_SETUP, x, 5)
+def test_cada_setup_tem_a_propria_marca_e_comeca_pelos_simples():
+    marcas = [SU.trofeus_de(s["id"]) for s in SU.catalogo() if s["id"] not in SU.INICIAIS]
+    assert all(s["id"] in SU.TROFEUS_SETUP for s in SU.catalogo()) and len(set(marcas)) == len(marcas) and min(marcas) > 0
+    assert all(b - a >= 100 for a, b in zip(sorted(marcas), sorted(marcas)[1:]))                        # nunca dois de uma vez
+    assert all(SU._tipo(s["id"]) == "candle" for s in SU.catalogo() if SU.trofeus_de(s["id"]) < 650)    # primeiro os padrões de candle
+    assert any(SU.avisa(x)[0] for x in SU.INICIAIS) and any(SU.avisa(x)[1] for x in SU.INICIAIS)
+    assert SU.marco(0) == 0 and SU.marco(99) == 0 and SU.marco(199) == 100 and SU.marco(99999) == max(marcas)
 
 
-def test_fragmentos_vao_para_o_que_a_liga_abre_e_completar_libera(so_estrela_no_bronze):
+def test_so_sai_no_cofre_o_que_os_trofeus_ja_abriram():
     d = SU.colecao_vazia()
-    r = SU.dar_fragmentos(d, "s1", 4, 0, "bau_raro", AG)
-    assert r["id"] == "estrela_cadente" and r["liberou"] and d["frag"]["estrela_cadente"] == 3       # a 1ª carta libera; as outras 3 vão para o nível
-    assert SU.tem(d, "estrela_cadente") and not SU.tem(d, "engolfo_alta")
-    r = SU.dar_fragmentos(d, "s3", 2, 0, "partida", AG)
-    assert r["id"] in ("estrela_cadente",) + SU.INICIAIS and not r["liberou"]                         # nada bloqueado aberto: vai para o nível
-    ids = {SU.dar_fragmentos(d, f"p{k}", 1, 1, "partida", AG)["id"] for k in range(30)}
-    assert len(ids) >= 3
+    assert {SU.dar_fragmentos(d, f"a{k}", 1, 99, "bau", AG)["id"] for k in range(40)} == set(SU.INICIAIS)       # sem troféus: só repetidos dos 3 do começo
+    r = SU.dar_fragmentos(d, "s1", 4, 100, "bau_raro", AG)
+    assert r["id"] == "engolfo_alta" and r["liberou"] and d["frag"]["engolfo_alta"] == 3               # abriu: vem já no próximo cofre; as outras 3 vão para o nível
+    assert SU.tem(d, "engolfo_alta") and not SU.tem(d, "engolfo_baixa")
+    for k in range(40):
+        assert not SU.dar_fragmentos(d, f"b{k}", 1, 199, "bau", AG)["liberou"]
+    assert SU.dar_fragmentos(d, "c", 1, 200, "bau", AG)["id"] == "engolfo_baixa"
     assert SU.dar_fragmentos(SU.colecao_vazia(), "x", 3, 0, "p", AG) == SU.dar_fragmentos(SU.colecao_vazia(), "x", 3, 0, "p", AG)   # determinístico
     assert SU.dar_fragmentos(d, "z", 0, 0, "p", AG) is None
+
+
+def test_quem_comecou_com_os_iniciais_antigos_nao_perde_nenhum():
+    antigo = {**SU.colecao_vazia(), "equipados": ["martelo", "setup_classico", "ind_mm_cruzamento"], "nv": {"setup_classico": 3}}
+    del antigo["mig3"]
+    d = SU.normalizar(antigo)
+    assert d["equipados"] == antigo["equipados"] and SU.nivel(d, "setup_classico") == 3 and SU.normalizar(d) == d
+    assert not SU.tem(SU.normalizar(None), "setup_classico")                                            # conta nova: começa só com os simples
+
+
+@pytest.fixture
+def com_100_trofeus(monkeypatch):
+    """O recorde de 100 troféus abre só o Engolfo de Alta: os testes sabem o que sai no cofre."""
+    import setups_dados as SD
+    monkeypatch.setattr(SD, "trofeus", lambda e: 100)
 
 
 def test_quem_ja_usava_um_setup_quando_tudo_era_liberado_fica_com_ele():
     antigo = {"v": 1, "itens": {}, "equipados": ["turtle_trading", "engolfo_alta"], "est": {"larry_williams": {"ativacoes": 3}, "mark_minervini": {"ativacoes": 0}}}
     d = SU.normalizar(antigo)
-    assert set(d["itens"]) == {"turtle_trading", "engolfo_alta", "larry_williams"} and d["equipados"] == ["turtle_trading", "engolfo_alta"] and d["mig2"] == 1
+    assert set(d["itens"]) == {"turtle_trading", "engolfo_alta", "larry_williams", *SU.INICIAIS_ANTIGOS} and d["equipados"] == ["turtle_trading", "engolfo_alta"] and d["mig2"] == 1
     assert d["itens"]["turtle_trading"]["origem"] == "ja_usava" and not SU.tem(d, "mark_minervini")
     novo = SU.normalizar({**SU.colecao_vazia(), "equipados": ["turtle_trading"]})                       # já migrado: equipado sem ter não vale
     assert novo["equipados"] == [] and "turtle_trading" not in novo["itens"]
@@ -728,22 +767,22 @@ def _cofre(cli, monkeypatch, ref="t:1"):
     return cli.post("/loja/bau/0").json()
 
 
-def test_api_cofre_da_fragmentos_uma_vez_so(cli, monkeypatch, so_estrela_no_bronze):
+def test_api_cofre_da_fragmentos_uma_vez_so(cli, monkeypatch, com_100_trofeus):
     cli.get("/eu")
     f = _cofre(cli, monkeypatch)["fragmentos"]
-    assert f["id"] == "estrela_cadente" and f["n"] == SU.FRAG_BAU and f["nome"] and f["liberou"]
+    assert f["id"] == "engolfo_alta" and f["n"] == SU.FRAG_BAU and f["nome"] and f["liberou"]
     assert "fragmentos" not in _cofre(cli, monkeypatch)                                               # o mesmo cofre não entrega duas vezes
 
 
-def test_api_carta_nova_libera_com_aviso_no_sino(cli, monkeypatch, so_estrela_no_bronze):
+def test_api_carta_nova_libera_com_aviso_no_sino(cli, monkeypatch, com_100_trofeus):
     import setups_dados as SD
     from test_api import EU
     assert SD.fragmentos_partida(EU, "p1", 1) is None                                                  # a partida não dá cartas (a vitória dá o cofre)
     r = SD.recompensa_bau(EU, "c1", "comum")
     assert r["fragmentos"]["liberou"]
-    assert "estrela_cadente" in [i["id"] for i in cli.get("/setups").json()["itens"]]
+    assert "engolfo_alta" in [i["id"] for i in cli.get("/setups").json()["itens"]]
     avisos = [x for x in cli.get("/alertas").json()["itens"] if "LIBERADO" in x["titulo"]]
-    assert len(avisos) == 1 and "Estrela" in avisos[0]["titulo"]
+    assert len(avisos) == 1 and "Engolfo" in avisos[0]["titulo"]
 
 
 def test_api_liga_maior_abre_fragmentos_de_setups_novos(cli):
@@ -751,10 +790,10 @@ def test_api_liga_maior_abre_fragmentos_de_setups_novos(cli):
     import setups_dados as SD
     from test_api import EU
     banco.sis_estado_gravar(EU, "trofeus", {"v": 2, "temp": "2026-12", "trade": {"t": 1900, "max": 1900, "n": 1}, "ticker": {"t": 0, "max": 0, "n": 0}, "ids": [], "premios": {}})
-    assert SD.liga(EU) == 3
+    assert SD.trofeus(EU) == 1900
     r = cli.get("/setups").json()
-    assert r["liga"] == 3 and all(b["aberto"] == (b["liga"] <= 3) for b in r["bloqueados"])             # Platina: até o Turtle já cai
-    assert next(b for b in r["bloqueados"] if b["id"] == "turtle_trading")["aberto"]
+    assert r["recorde"] == 1900 and all(b["aberto"] == (b["trofeus"] <= 1900) for b in r["bloqueados"])
+    assert next(b for b in r["bloqueados"] if b["id"] == "ind_vwap")["aberto"] and not next(b for b in r["bloqueados"] if b["id"] == "turtle_trading")["aberto"]
 
 
 def test_api_se_o_premio_falhar_o_cofre_da_ts(cli, monkeypatch):
@@ -1129,10 +1168,10 @@ def test_copias_juntam_e_so_o_jogador_evolui():
     for s in SU.catalogo():
         if s["id"] not in SU.INICIAIS:
             doc["itens"][s["id"]] = {"desde": None, "origem": "teste"}
-    assert SU.nivel(doc, "martelo") == 1 and SU.custo_nivel("martelo", 1) == 10 and SU.custo_nivel("martelo", 5) is None
+    assert SU.nivel(doc, "martelo") == 1 and SU.custo_nivel("martelo", 1) == 20 and SU.custo_nivel("martelo", 5) is None
     pronta = False
-    for i in range(2000):
-        r = SU.dar_fragmentos(doc, f"s{i}", 5, 5, "bau", AG)
+    for i in range(4000):
+        r = SU.dar_fragmentos(doc, f"s{i}", 5, 5000, "bau", AG)
         if r is None:                                                    # todas já têm cópias até o nível máximo
             break
         assert r["dono"] and not r["liberou"] and not r["subiu_nivel"]
@@ -1141,7 +1180,7 @@ def test_copias_juntam_e_so_o_jogador_evolui():
         raise AssertionError("os cofres deveriam parar de dar cópias que não servem para nada")
     assert pronta and not doc["nv"]                                      # nenhum nível subiu sozinho
     antes = doc["frag"]["martelo"]
-    for nv, c in ((2, 10), (3, 20), (4, 40), (5, 80)):
+    for nv, c in ((2, 20), (3, 60), (4, 140), (5, 280)):
         assert SU.pronta(doc, "martelo") and SU.evoluir(doc, "martelo", AG) == {"id": "martelo", "nivel": nv}
         antes -= c
         assert doc["frag"]["martelo"] == antes
@@ -1151,9 +1190,33 @@ def test_copias_juntam_e_so_o_jogador_evolui():
     assert d2["nv"] == doc["nv"] == {"martelo": 5}
 
 
+def test_evoluir_sem_ts_nao_gasta_nada_e_nao_cobra_duas_vezes(carteira, monkeypatch):
+    cli = carteira
+    from test_api import EU
+    import setups_dados as SD
+    import trader_carteira as TCA
+    doc = SD.ler_para_gravar(EU)
+    doc["frag"]["martelo"] = 500
+    SD.gravar(EU, doc)
+    assert TCA.gastar_ts(EU, "teste:esvaziar", TCA.saldo_premios(EU) - 1500, "Teste", "id-" + EU) == 0
+    grava = SD.gravar
+    monkeypatch.setattr(SD, "gravar", lambda *a: (_ for _ in ()).throw(RuntimeError("banco caiu")))
+    with pytest.raises(RuntimeError):
+        SD.evoluir(EU, "martelo", 1000, "id-" + EU)                      # cobrou, mas não gravou o nível
+    monkeypatch.setattr(SD, "gravar", grava)
+    assert TCA.saldo_premios(EU) == 500 and SU.nivel(SD.ler(EU), "martelo") == 1
+    assert SD.evoluir(EU, "martelo", 1000, "id-" + EU)["nivel"] == 2 and TCA.saldo_premios(EU) == 500      # a nova tentativa não cobra de novo
+    r = cli.post("/setups/evoluir", json={"id": "martelo", "ts": 3000})
+    assert r.status_code == 400 and "Faltam T$ 2.500" in r.json()["detail"]
+    d = SD.ler(EU)
+    assert SU.nivel(d, "martelo") == 2 and d["frag"]["martelo"] == 480 and TCA.saldo_premios(EU) == 500
+
+
 def test_custo_de_evolucao_sobe_com_o_nivel_e_e_igual_para_todas():
     for s in SU.catalogo():
         v = [SU.custo_nivel(s["id"], n) for n in range(1, SU.NIVEL_MAX)]
+        t = [SU.ts_nivel(n) for n in range(1, SU.NIVEL_MAX)]
+        assert t == sorted(set(t)) and t[0] > 0 and SU.ts_nivel(SU.NIVEL_MAX) is None
         assert v == sorted(set(v)) and v[0] > 0 and SU.custo_nivel(s["id"], SU.NIVEL_MAX) is None and v == [SU.custo_nivel("martelo", n) for n in range(1, SU.NIVEL_MAX)]
 
 
@@ -1169,6 +1232,7 @@ def test_evoluir_exige_a_carta_e_as_copias():
 
 def test_troca_a_carta_do_monitor_escolhido():
     d = SU.colecao_vazia()
+    d["itens"] = {x: {"desde": None, "origem": "teste"} for x in SU.INICIAIS_ANTIGOS}
     for x in ("martelo", "setup_classico", "ind_mm_cruzamento"):
         SU.equipar(d, x, AG)
     d["itens"]["ind_ifr"] = {"desde": None, "origem": "teste"}
@@ -1203,19 +1267,20 @@ def test_nivel_maximo_para_de_receber():
         if x not in SU.INICIAIS:
             doc["itens"][x] = {"desde": None, "origem": "teste"}
         doc["nv"][x] = SU.NIVEL_MAX
-    assert SU.dar_fragmentos(doc, "x", 5, 5, "bau", "2026-01-01T00:00:00") is None
+    assert SU.dar_fragmentos(doc, "x", 5, 5000, "bau", "2026-01-01T00:00:00") is None
 
 
 # ---- cartas de indicador
 def test_indicadores_no_catalogo_com_tipo_e_liga():
     ind = [s for s in SU.catalogo() if s["tipo"] == "indicador"]
     assert len(ind) == 12 and all(SU.detectar(s["id"], []) is None for s in ind)
-    assert all(s["id"] in SU.LIGA_SETUP for s in ind)
-    assert "ind_mm_cruzamento" in SU.INICIAIS
+    assert all(s["id"] in SU.TROFEUS_SETUP for s in ind)
+    assert not any(s["id"] in SU.INICIAIS for s in ind)
 
 
 def test_equipa_3_cartas_de_qualquer_tipo():
     d = SU.colecao_vazia()
+    d["itens"] = {x: {"desde": None, "origem": "teste"} for x in SU.INICIAIS_ANTIGOS}
     for x in ("martelo", "setup_classico", "ind_mm_cruzamento"):
         SU.equipar(d, x, AG)
     assert sorted(d["equipados"]) == sorted(["martelo", "setup_classico", "ind_mm_cruzamento"]) and SU.MAX_EQUIPADOS == 3
@@ -1291,7 +1356,7 @@ def test_gap_que_falhou():
     assert SU.detectar("ind_gap", sem_gap) is None
     d = IC.desenho("ind_gap", falhou)
     assert [n["nome"] for n in d["niveis"]] == ["Fim do gap", "Abertura"] and d["niveis"][0]["preco"] == round(ph, 4)
-    assert SU._tipo("ind_gap") == "indicador" and SU.LIGA_SETUP["ind_gap"] == 5
+    assert SU._tipo("ind_gap") == "indicador" and SU.TROFEUS_SETUP["ind_gap"] == 3400
 
 
 # ====================================================================================== COMBO

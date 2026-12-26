@@ -1,5 +1,6 @@
 import passe_batalha as P
 from test_api import cli  # noqa: F401
+from test_setups import carteira  # noqa: F401
 
 
 def test_pontos_contam_uma_vez_e_sobem_nivel():
@@ -87,6 +88,25 @@ def test_premium_sem_ts_e_tc_limitado():
     ps = [P.premio(n, "p") for n in range(1, P.NIVEIS + 1)]
     assert all(p["tipo"] != "ts" for p in ps)
     assert sum(p["valor"] for p in ps if p["tipo"] == "tc") == 380
+
+
+def test_visual_repetido_vira_tc_e_nunca_ts(carteira, monkeypatch):
+    """T$ evolui setup: quem já tem o visual (que se compra) recebe TC no lugar, nunca T$, nas duas trilhas."""
+    import banco
+    import tickercoins as TC
+    import trader_carteira as TCA
+    from test_api import EU
+    cli = carteira
+    d = P.sanear(None, cli.get("/passe").json()["temp"]); d.update(pts=P.NIVEIS * P.PONTOS_NIVEL, premium=True)
+    banco.sis_estado_gravar(EU, "passe_batalha", d)
+    monkeypatch.setattr(TC, "conceder_item", lambda *a, **k: None)
+    monkeypatch.setattr(TC, "item_avatar_do_bau", lambda *a, **k: None)
+    ts = TCA.saldo_premios(EU)
+    for n in range(1, P.NIVEIS + 1):
+        assert cli.post("/passe/resgatar", json={"nivel": n, "trilha": "p"}).json()["tipo"] == "tc"
+    assert TCA.saldo_premios(EU) == ts
+    r = cli.post("/passe/resgatar", json={"nivel": 10, "trilha": "g"}).json()
+    assert P.premio(10, "g")["tipo"] in ("item", "avatar") and r["tipo"] == "tc" and TCA.saldo_premios(EU) == ts
 
 
 def test_o_que_se_compra_so_muda_a_aparencia():
@@ -185,21 +205,20 @@ def test_sai_exatamente_o_que_foi_mostrado(cli):
     assert limpo(_mostrado(cli)) == limpo(antes)                       # e o que já saiu continua escrito igual
 
 
-def test_subir_de_liga_muda_so_antes_de_pagar(cli, monkeypatch):
+def test_setup_novo_aberto_entra_na_trilha_gratis(cli, monkeypatch):
     import setups_dados as SD
     import banco
     from test_api import EU
     ids = lambda: {c: p["setup"]["id"] for c, p in _mostrado(cli).items() if p["tipo"] == "fragmentos"}
-    monkeypatch.setattr(SD, "liga", lambda e: 0)
+    monkeypatch.setattr(SD, "trofeus", lambda e: 100)
     a = ids()
-    assert all(SD.SU.liga_de(x) == 0 for x in a.values()) and ids() == a
-    monkeypatch.setattr(SD, "liga", lambda e: 5)
+    assert all(SD.SU.trofeus_de(x) <= 100 for x in a.values()) and ids() == a
+    monkeypatch.setattr(SD, "trofeus", lambda e: 5000)
     b = ids()
     assert b != a
     d = P.sanear(None, cli.get("/passe").json()["temp"]); d["premium"] = True
     banco.sis_estado_gravar(EU, "passe_batalha", d)
-    monkeypatch.setattr(SD, "liga", lambda e: 1)
-    assert ids() == b                                                  # pagou: fica como estava
+    assert ids() == b                                                  # pagar o Premium não muda os setups da trilha grátis
 
 
 def test_setup_completo_e_avatar_ganho_dao_lugar_a_outro_a_vista(cli):
@@ -209,7 +228,7 @@ def test_setup_completo_e_avatar_ganho_dao_lugar_a_outro_a_vista(cli):
     from test_api import EU
     m = _mostrado(cli)
     c = next(c for c in m if m[c]["tipo"] == "fragmentos"); sid = m[c]["setup"]["id"]
-    doc = SD.ler_para_gravar(EU); doc["itens"][sid] = {"desde": None, "origem": "x"}; doc["frag"][sid] = 150; SD.gravar(EU, doc)
+    doc = SD.ler_para_gravar(EU); doc["itens"][sid] = {"desde": None, "origem": "x"}; doc["frag"][sid] = sum(SD.SU.CARTAS_NIVEL); SD.gravar(EU, doc)
     av = next(x for x in m if m[x]["tipo"] == "avatar")
     plano = banco.sis_estado_ler(EU, "passe_plano"); ref = f"passe:{plano['temp']}:{av[1]}{av[0]}"
     TC.conceder_item(banco.sis_conta_por_email(EU)["id"], plano["avatares"][ref], "outro_caminho", "teste")
@@ -219,9 +238,11 @@ def test_setup_completo_e_avatar_ganho_dao_lugar_a_outro_a_vista(cli):
     assert {k: v["nome"] for k, v in n.items() if v["tipo"] == "avatar" and k != av} == {k: v["nome"] for k, v in m.items() if v["tipo"] == "avatar" and k != av}
 
 
-def test_os_setups_a_mostra_variam(cli):
+def test_os_setups_a_mostra_variam(cli, monkeypatch):
+    import setups_dados as SD
+    monkeypatch.setattr(SD, "trofeus", lambda e: 500)                              # abre 5 além dos 3 do começo
     m = _mostrado(cli)
     ids = [p["setup"]["id"] for _c, p in sorted(m.items()) if p["tipo"] == "fragmentos"]
     vezes = {x: ids.count(x) for x in ids}
-    assert len(vezes) == 7 and max(vezes.values()) - min(vezes.values()) <= 1       # conta nova: os 7 da primeira liga, por igual
-    assert len(set(ids[:7])) == 7
+    assert len(vezes) == 8 and max(vezes.values()) - min(vezes.values()) <= 1       # os 8 abertos, por igual
+    assert len(set(ids[:8])) == 8

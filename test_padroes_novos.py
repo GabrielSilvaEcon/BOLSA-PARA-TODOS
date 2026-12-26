@@ -69,5 +69,5 @@ def test_todos_os_padroes_tem_carta_liga_e_licao():
     ids = {s["id"] for s in SU.catalogo()}
     for pid, sp in SU.PADROES.items():
         assert pid in ids and sp["licao"]["ideia"] and len(sp["licao"]["rotulos"]) >= 1 and sp["direcao"] in ("alta", "baixa")
-        assert SU.info(pid)["tipo"] == "candle" and SU.liga_de(pid) in range(6)
+        assert SU.info(pid)["tipo"] == "candle" and pid in SU.TROFEUS_SETUP
     assert len([x for x in SU.catalogo() if x['tipo'] != 'indicador']) == 17
