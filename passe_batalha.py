@@ -14,7 +14,7 @@ PRECO_PREMIUM = "19,90"                            # em reais, por temporada; a 
 IDS_MAX = 300
 ITEM_PREMIUM = "com_trono"                         # quem ativa o Premium ganha na hora e fica com ele para sempre
 TS_SEM_SETUP = 200                                 # quem já completou todos os setups recebe T$ no lugar
-TS_SEM_ITEM = 500                                  # quem já tem o visual do prêmio recebe T$ no lugar
+TS_SEM_ITEM = 500                                  # trilha grátis: quem já tem o visual do prêmio recebe T$ no lugar
 
 # níveis especiais; nos outros a grátis alterna setups e T$, e a premium alterna TC e peças de avatar.
 # A premium é paga: só dá aparência e TC (que só compra aparência). Nunca setups, que mudam o resultado da partida.
@@ -57,6 +57,11 @@ def premio(n: int, trilha: str) -> dict:
     if n in _ITENS_P:
         return {"tipo": "item", "id": _ITENS_P[n]}
     return {"tipo": "tc", "valor": TC_NIVEL_P} if n % 2 else {"tipo": "avatar", "raridade": "raro"}
+
+
+def no_lugar(trilha: str) -> dict:
+    """O que entra no lugar de um visual que a pessoa já tem. No Premium é TC, nunca T$: T$ evolui setup, e o que se paga não pode mudar a partida."""
+    return {"tipo": "tc", "valor": TC_NIVEL_P} if trilha == "p" else {"tipo": "ts", "valor": TS_SEM_ITEM}
 
 
 def somar(doc: dict, pid: str, resultado: str) -> int:

@@ -41,3 +41,13 @@ def test_fechamento_aplica_debito_que_entrou_depois_do_instantaneo(db):
     assert banco.sis_estado_ler("u00@x", "comp_cart")["caixa"] == antes - 1000.0           # o que foi gravado já inclui o débito
     sem = J.guardar_estado("u01@x", dict(WG.sincronizar("u01@x")), {"drip": False, "pend": []})
     assert sem["caixa"] == WG.sincronizar("u01@x")["caixa"]
+
+
+def test_credito_antigo_nao_entra_de_novo_quando_a_lista_enche():
+    cred = [{"chave": f"k{i:04}", "valor": 10.0, "dia": "2026-12-01", "descricao": "Prêmio", "criado_em": f"2026-12-01T00:00:00.{i:06}+00:00", "tipo": "premio"} for i in range(C.CRED_MAX + 50)]
+    est, n = C.aplicar_creditos(C.novo_estado("2026-12-01"), cred)
+    assert n == len(cred) and len(est["cred"]) == C.CRED_MAX
+    de_novo, n = C.aplicar_creditos(est, cred)
+    assert n == 0 and de_novo["caixa"] == est["caixa"]                   # antes, os 50 mais antigos entravam outra vez
+    novo, n = C.aplicar_creditos(est, cred + [{**cred[0], "chave": "novo", "criado_em": "2026-12-02T00:00:00+00:00"}])
+    assert n == 1 and novo["caixa"] == est["caixa"] + 10

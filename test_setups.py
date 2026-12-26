@@ -9,6 +9,7 @@ import setups as SU
 import setups_vivo as SV
 import trader_battle as TB
 import trader_dados as TD
+import wallet_game as WG
 from test_api import cli  # noqa: F401  (fixture: um jogador com conta e sessão)
 from test_social_api import dois  # noqa: F401  (fixture: dois jogadores com conta e sessão)
 
@@ -308,22 +309,40 @@ def test_api_trocar_deck(cli):
     assert c.post("/setups/deck", json={"n": 5}).status_code == 400
 
 
-def test_api_evoluir_trocar_no_lugar_e_montar(cli):
+_CARTEIRA = (WG._inserir_credito, WG.sincronizar)
+
+
+@pytest.fixture
+def carteira(cli):  # noqa: F811
+    """O `cli` troca o livro de T$ por um de mentira; aqui volta o de verdade (no banco isolado do teste)."""
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(WG, "_inserir_credito", _CARTEIRA[0])
+        mp.setattr(WG, "sincronizar", _CARTEIRA[1])
+        yield cli
+
+
+def test_api_evoluir_trocar_no_lugar_e_montar(carteira):
+    cli = carteira
     from test_api import EU
     import setups_dados as SD
     import tickercoins as TC
     cid = "id-" + EU
-    assert cli.post("/setups/evoluir", json={"id": "martelo"}).status_code == 400                 # sem cartas repetidas
+    import trader_carteira as TCA
+    evo = lambda **k: cli.post("/setups/evoluir", json={"id": "martelo", **k})
+    assert evo(ts=1000).status_code == 400                                                         # sem cartas repetidas
     doc = SD.ler_para_gravar(EU)
-    doc["frag"]["martelo"] = 11
+    doc["frag"]["martelo"] = 21
     SD.gravar(EU, doc)
     TC.creditar(cid, 500, "teste", "Moedas de teste", "teste:evoluir")
     antes = TC.saldo(cid)
-    r = cli.post("/setups/evoluir", json={"id": "martelo"}).json()
+    t0, trade = cli.get("/setups").json()["saldo_ts"], TCA.saldo_trade(EU)
+    assert "T$ 1.000" in evo().json()["detail"] and evo(ts=1).status_code == 400                   # sem o preço certo na tela, não cobra
+    r = evo(ts=1000).json()
+    assert r["saldo_ts"] == t0 - 1000 and TCA.saldo_trade(EU) == trade                             # sai dos prêmios; o saldo das batalhas não muda
     m = next(i for i in r["itens"] if i["id"] == "martelo")
     assert r["evoluiu"] == {"id": "martelo", "nivel": 2} and m["nivel"] == 2 and m["frag"] == 1
-    assert "tc" not in m and "saldo_tc" not in r and TC.saldo(cid) == antes                       # evoluir muda a partida: moeda não entra
-    assert cli.post("/setups/evoluir", json={"id": "martelo"}).status_code == 400                 # nem com 500 TC dá para pular as cartas
+    assert "tc" not in m and "saldo_tc" not in r and TC.saldo(cid) == antes                       # evoluir muda a partida: TC não entra
+    assert evo(ts=3000).status_code == 400 and cli.get("/setups").json()["saldo_ts"] == t0 - 1000  # nem com 500 TC dá para pular as cartas
     r = cli.post("/setups/montar").json()
     assert set(r["equipados"]) == set(SU.INICIAIS) and r["equipados"][0] == "martelo"            # a de maior nível em cima
     _conquistar(EU, "ind_ifr")
@@ -1129,9 +1148,9 @@ def test_copias_juntam_e_so_o_jogador_evolui():
     for s in SU.catalogo():
         if s["id"] not in SU.INICIAIS:
             doc["itens"][s["id"]] = {"desde": None, "origem": "teste"}
-    assert SU.nivel(doc, "martelo") == 1 and SU.custo_nivel("martelo", 1) == 10 and SU.custo_nivel("martelo", 5) is None
+    assert SU.nivel(doc, "martelo") == 1 and SU.custo_nivel("martelo", 1) == 20 and SU.custo_nivel("martelo", 5) is None
     pronta = False
-    for i in range(2000):
+    for i in range(4000):
         r = SU.dar_fragmentos(doc, f"s{i}", 5, 5, "bau", AG)
         if r is None:                                                    # todas já têm cópias até o nível máximo
             break
@@ -1141,7 +1160,7 @@ def test_copias_juntam_e_so_o_jogador_evolui():
         raise AssertionError("os cofres deveriam parar de dar cópias que não servem para nada")
     assert pronta and not doc["nv"]                                      # nenhum nível subiu sozinho
     antes = doc["frag"]["martelo"]
-    for nv, c in ((2, 10), (3, 20), (4, 40), (5, 80)):
+    for nv, c in ((2, 20), (3, 60), (4, 140), (5, 280)):
         assert SU.pronta(doc, "martelo") and SU.evoluir(doc, "martelo", AG) == {"id": "martelo", "nivel": nv}
         antes -= c
         assert doc["frag"]["martelo"] == antes
@@ -1151,9 +1170,33 @@ def test_copias_juntam_e_so_o_jogador_evolui():
     assert d2["nv"] == doc["nv"] == {"martelo": 5}
 
 
+def test_evoluir_sem_ts_nao_gasta_nada_e_nao_cobra_duas_vezes(carteira, monkeypatch):
+    cli = carteira
+    from test_api import EU
+    import setups_dados as SD
+    import trader_carteira as TCA
+    doc = SD.ler_para_gravar(EU)
+    doc["frag"]["martelo"] = 500
+    SD.gravar(EU, doc)
+    assert TCA.gastar_ts(EU, "teste:esvaziar", TCA.saldo_premios(EU) - 1500, "Teste", "id-" + EU) == 0
+    grava = SD.gravar
+    monkeypatch.setattr(SD, "gravar", lambda *a: (_ for _ in ()).throw(RuntimeError("banco caiu")))
+    with pytest.raises(RuntimeError):
+        SD.evoluir(EU, "martelo", 1000, "id-" + EU)                      # cobrou, mas não gravou o nível
+    monkeypatch.setattr(SD, "gravar", grava)
+    assert TCA.saldo_premios(EU) == 500 and SU.nivel(SD.ler(EU), "martelo") == 1
+    assert SD.evoluir(EU, "martelo", 1000, "id-" + EU)["nivel"] == 2 and TCA.saldo_premios(EU) == 500      # a nova tentativa não cobra de novo
+    r = cli.post("/setups/evoluir", json={"id": "martelo", "ts": 3000})
+    assert r.status_code == 400 and "Faltam T$ 2.500" in r.json()["detail"]
+    d = SD.ler(EU)
+    assert SU.nivel(d, "martelo") == 2 and d["frag"]["martelo"] == 480 and TCA.saldo_premios(EU) == 500
+
+
 def test_custo_de_evolucao_sobe_com_o_nivel_e_e_igual_para_todas():
     for s in SU.catalogo():
         v = [SU.custo_nivel(s["id"], n) for n in range(1, SU.NIVEL_MAX)]
+        t = [SU.ts_nivel(n) for n in range(1, SU.NIVEL_MAX)]
+        assert t == sorted(set(t)) and t[0] > 0 and SU.ts_nivel(SU.NIVEL_MAX) is None
         assert v == sorted(set(v)) and v[0] > 0 and SU.custo_nivel(s["id"], SU.NIVEL_MAX) is None and v == [SU.custo_nivel("martelo", n) for n in range(1, SU.NIVEL_MAX)]
 
 

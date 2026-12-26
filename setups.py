@@ -641,9 +641,10 @@ LIBERAR_TODOS = False
 INICIAIS = ("martelo", "setup_classico", "ind_mm_cruzamento")                               # todo mundo começa com 1 padrão de candle, 1 estratégia e 1 indicador
 # Os cofres dão as próprias CARTAS de setup (não fragmentos): a 1ª carta libera o setup; as repetidas sobem o nível.
 # (O campo continua se chamando "frag" no banco: agora conta cartas.)
-# Cartas repetidas para subir do nível 1→2, 2→3, 3→4 e 4→5, iguais para todas (as cartas não têm raridade). Evoluir NUNCA custa moeda: o nível muda o
-# resultado da partida, e nada que se compre pode mudar o resultado.
-CARTAS_NIVEL = (10, 20, 40, 80)
+# Cartas repetidas e T$ para subir do nível 1→2, 2→3, 3→4 e 4→5, iguais para todas (as cartas não têm raridade). O T$ só se ganha jogando. Evoluir NUNCA
+# custa TC: o nível muda o resultado da partida, e nada que se compre pode mudar o resultado. As contas do ritmo estão em docs/ECONOMIA.md.
+CARTAS_NIVEL = (20, 60, 140, 280)
+TS_NIVEL = (1000, 3000, 8000, 20000)
 FRAG_BAU = 5                                                           # cartas por cofre
 FRAG_VITORIA, FRAG_EMPATE = 0, 0                                       # a partida não dá cartas: a vitória dá o cofre
 CHANCE_MAIS_PERTO = 0.5                                                # proteção contra azar: metade das vezes vai para o que está mais perto de liberar
@@ -682,6 +683,11 @@ def nivel(doc: dict, setup_id: str) -> int:
 def custo_nivel(setup_id: str, nv: int) -> int | None:
     """Cartas para subir do nível `nv` para o próximo (None no máximo)."""
     return None if nv >= NIVEL_MAX else CARTAS_NIVEL[nv - 1]
+
+
+def ts_nivel(nv: int) -> int | None:
+    """T$ para subir do nível `nv` para o próximo (None no máximo)."""
+    return None if nv >= NIVEL_MAX else TS_NIVEL[nv - 1]
 
 
 def pronta(doc: dict, sid: str) -> bool:

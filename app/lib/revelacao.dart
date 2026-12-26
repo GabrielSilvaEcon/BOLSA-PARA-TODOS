@@ -247,7 +247,7 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
     final p = _p, meio = alt * 0.40;
     final golpe = _golpe;
     final titulo = switch (p.tipo) {
-      TipoPremio.ts => 'T\$ NA CARTEIRA',
+      TipoPremio.ts => 'T\$ PARA EVOLUIR',
       TipoPremio.tc => 'TICKER COINS',
       TipoPremio.cartas => p.nova ? 'SETUP NOVO!' : (p.pronta ? 'PRONTO PARA EVOLUIR!' : 'SETUPS'),
       TipoPremio.avatar => 'VISUAL DE AVATAR',

@@ -137,15 +137,19 @@ def _liq(x: dict) -> float:
     return float(x["p"]) - float(x.get("a") or 0.0)
 
 
+CRED_MAX = 800                   # chaves de créditos já aplicados que a carteira guarda
+
+
 def aplicar_creditos(estado: dict, creditos: list[dict]) -> tuple[dict, int]:
     """Aplica ao caixa os créditos do livro (wg_creditos) que ainda não estão na carteira. Idempotente: cada `chave` entra uma única vez,
     mesmo que a carteira seja regravada por dois lugares ao mesmo tempo. Devolve (novo estado, quantos entraram agora)."""
     e = copy.deepcopy(estado)
     ja = list(e.get("cred") or [])
     vistos = set(ja)
+    corte = str(e.get("cred_ate") or "")                     # tudo até esta hora já entrou, mesmo que a chave tenha saído da lista (que guarda as últimas CRED_MAX)
     n = 0
     for c in sorted(creditos or [], key=lambda x: (x.get("criado_em") or "", x["chave"])):
-        if c["chave"] in vistos:
+        if c["chave"] in vistos or (corte and str(c.get("criado_em") or "") <= corte):
             continue
         v = round(float(c["valor"]), 2)
         if c.get("tipo") in ("trader", "taxa", "guerra"):
@@ -189,7 +193,10 @@ def aplicar_creditos(estado: dict, creditos: list[dict]) -> tuple[dict, int]:
         vistos.add(c["chave"])
         e.setdefault("ext", []).append({"d": str(c.get("dia") or (c.get("criado_em") or "")[:10]), "tipo": "bonus", "m": str(c.get("descricao") or "Bônus")[:60], "v": v})
         n += 1
-    e["cred"] = ja[-800:]
+    if len(ja) > CRED_MAX:
+        hora = {c["chave"]: str(c.get("criado_em") or "") for c in creditos or []}
+        e["cred_ate"] = max([corte] + [hora.get(k, "") for k in ja[:-CRED_MAX]])
+    e["cred"] = ja[-CRED_MAX:]
     e["ext"] = (e.get("ext") or [])[-MAX_EXTRATO:]
     return e, n
 

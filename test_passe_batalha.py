@@ -1,5 +1,6 @@
 import passe_batalha as P
 from test_api import cli  # noqa: F401
+from test_setups import carteira  # noqa: F401
 
 
 def test_pontos_contam_uma_vez_e_sobem_nivel():
@@ -87,6 +88,25 @@ def test_premium_sem_ts_e_tc_limitado():
     ps = [P.premio(n, "p") for n in range(1, P.NIVEIS + 1)]
     assert all(p["tipo"] != "ts" for p in ps)
     assert sum(p["valor"] for p in ps if p["tipo"] == "tc") == 380
+
+
+def test_premium_repetido_vira_tc_e_nunca_ts(carteira, monkeypatch):
+    """T$ evolui setup: quem paga o Premium e já tem o visual recebe TC no lugar, nunca T$."""
+    import banco
+    import tickercoins as TC
+    import trader_carteira as TCA
+    from test_api import EU
+    cli = carteira
+    d = P.sanear(None, cli.get("/passe").json()["temp"]); d.update(pts=P.NIVEIS * P.PONTOS_NIVEL, premium=True)
+    banco.sis_estado_gravar(EU, "passe_batalha", d)
+    monkeypatch.setattr(TC, "conceder_item", lambda *a, **k: None)
+    monkeypatch.setattr(TC, "item_avatar_do_bau", lambda *a, **k: None)
+    ts = TCA.saldo_premios(EU)
+    for n in range(1, P.NIVEIS + 1):
+        assert cli.post("/passe/resgatar", json={"nivel": n, "trilha": "p"}).json()["tipo"] == "tc"
+    assert TCA.saldo_premios(EU) == ts
+    r = cli.post("/passe/resgatar", json={"nivel": 10, "trilha": "g"}).json()
+    assert r["tipo"] == "ts" and TCA.saldo_premios(EU) == ts + P.TS_SEM_ITEM
 
 
 def test_o_que_se_compra_so_muda_a_aparencia():
@@ -209,7 +229,7 @@ def test_setup_completo_e_avatar_ganho_dao_lugar_a_outro_a_vista(cli):
     from test_api import EU
     m = _mostrado(cli)
     c = next(c for c in m if m[c]["tipo"] == "fragmentos"); sid = m[c]["setup"]["id"]
-    doc = SD.ler_para_gravar(EU); doc["itens"][sid] = {"desde": None, "origem": "x"}; doc["frag"][sid] = 150; SD.gravar(EU, doc)
+    doc = SD.ler_para_gravar(EU); doc["itens"][sid] = {"desde": None, "origem": "x"}; doc["frag"][sid] = sum(SD.SU.CARTAS_NIVEL); SD.gravar(EU, doc)
     av = next(x for x in m if m[x]["tipo"] == "avatar")
     plano = banco.sis_estado_ler(EU, "passe_plano"); ref = f"passe:{plano['temp']}:{av[1]}{av[0]}"
     TC.conceder_item(banco.sis_conta_por_email(EU)["id"], plano["avatares"][ref], "outro_caminho", "teste")

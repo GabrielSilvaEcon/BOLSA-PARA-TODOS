@@ -12,6 +12,7 @@ import 'grafico_carta.dart';
 import 'resultado_paineis.dart' show BotaoResultado, CorResultado;
 import 'pecas_ouro.dart' show barlow;
 import 'evoluiu.dart';
+import 'liga_tela.dart' show milharLiga;
 import 'mesa_pecas.dart';
 import 'monitor_setup.dart';
 import 'sem_conexao.dart';
@@ -41,11 +42,17 @@ class MesaDados extends ChangeNotifier {
     return [for (var i = 0; i < 3; i++) i < ids.length ? carta(ids[i]) : null];
   }
 
+  /// T$ ganho em prêmios, que paga a evolução (não é o saldo das batalhas). O servidor manda ao abrir a mesa e depois de evoluir.
+  int? saldoTs;
+
+  void _saldo() => saldoTs = (d?['saldo_ts'] as num?)?.toInt() ?? saldoTs;
+
   int get prontas => cartas.where((c) => c.pronta).length;
 
   Future<void> carregar() async {
     try {
       d = await api.get('/setups');
+      _saldo();
       caiu = false;
     } catch (e) {
       caiu = true;
@@ -63,6 +70,7 @@ class MesaDados extends ChangeNotifier {
     var ok = false;
     try {
       d = await api.post(rota, corpo);
+      _saldo();
       ok = true;
     } catch (e) {
       avisarEm(aviso, e is ApiErro ? e.mensagem : 'Não foi possível salvar agora. Tente de novo.', tom: TomAviso.erro);
@@ -806,7 +814,7 @@ class PainelEvolucao extends StatelessWidget {
             top: 283 * u,
             child: Stack(alignment: Alignment.center, children: [
               BarraCopiasMesa(u: u, frac: s.fracCopias, larg: 897, altura: 60, cheia: s.pronta || max),
-              Text(max ? 'SETUP COMPLETO' : '${s.textoCopias} SETUPS', textScaler: TextScaler.noScaling, style: letraMesa(34 * u, s.pronta || max ? const Color(0xFF65400C) : brancoMesa, s.pronta || max ? FontWeight.w700 : FontWeight.w500)),
+              Text(max ? 'SETUP COMPLETO' : (s.tsMesa > 0 ? '${s.textoCopias} SETUPS + T\$ ${milharLiga(s.tsMesa)}' : '${s.textoCopias} SETUPS'), textScaler: TextScaler.noScaling, style: letraMesa(34 * u, s.pronta || max ? const Color(0xFF65400C) : brancoMesa, s.pronta || max ? FontWeight.w700 : FontWeight.w500)),
             ]),
           ),
         ]),
@@ -881,9 +889,15 @@ class _QualMonitor extends StatelessWidget {
   }
 }
 
-/// Toque em EVOLUIR: o servidor gasta os setups repetidos, sobe o nível e a festa aparece. Só se evolui jogando: não custa Ticker Coins.
+/// Toque em EVOLUIR: mostra o preço (setups repetidos + T$ de prêmios) e, confirmado, o servidor cobra, sobe o nível e a festa aparece.
+/// Só se evolui jogando: nunca custa Ticker Coins.
 Future<void> evoluirCarta(BuildContext context, MesaDados m, Map<String, dynamic> s) async {
-  if (!await m.enviar(context, '/setups/evoluir', {'id': s['id']}) || !context.mounted) return;
+  final ts = s.tsMesa;
+  if (ts > 0) {
+    final ok = await showDialog<bool>(context: context, barrierColor: const Color(0xCC050914), builder: (_) => _PrecoEvoluir(s: s, saldo: m.saldoTs));
+    if (ok != true || !context.mounted) return;
+  }
+  if (!await m.enviar(context, '/setups/evoluir', {'id': s['id'], if (ts > 0) 'ts': ts}) || !context.mounted) return;
   final nova = m.carta('${s['id']}') ?? s;
   await showGeneralDialog<void>(
     context: context,
@@ -891,6 +905,58 @@ Future<void> evoluirCarta(BuildContext context, MesaDados m, Map<String, dynamic
     transitionDuration: const Duration(milliseconds: 250),
     pageBuilder: (_, __, ___) => EvoluiuTela(carta: nova),
   );
+}
+
+/// Quanto custa evoluir. Devolve true (evoluir) ou null/false (desistiu, ou ainda falta T$).
+class _PrecoEvoluir extends StatelessWidget {
+  const _PrecoEvoluir({required this.s, required this.saldo});
+  final Map<String, dynamic> s;
+  final int? saldo;
+
+  @override
+  Widget build(BuildContext context) {
+    final u = min(MediaQuery.sizeOf(context).width, 460.0) / 1125, ts = s.tsMesa, falta = saldo == null ? 0 : max(0, ts - saldo!);
+    Widget custo(String arte, String valor, String nome) => Expanded(
+          child: Column(children: [
+            Image.asset(arte, width: 170 * u, height: 150 * u, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+            SizedBox(height: 10 * u),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(valor, textScaler: TextScaler.noScaling, style: letraMesa(64 * u, brancoMesa))),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(nome, textScaler: TextScaler.noScaling, style: letraMesa(34 * u, cinzaAzul, FontWeight.w400))),
+          ]),
+        );
+    Widget linha(String t, double tam, Color cor, {Key? key}) =>
+        FittedBox(fit: BoxFit.scaleDown, child: Text(t, key: key, textScaler: TextScaler.noScaling, style: letraMesa(tam * u, cor, FontWeight.w500)));
+    return Center(
+      child: Material(
+        type: MaterialType.transparency,
+        child: SizedBox(
+          key: const Key('evoluir_preco'),
+          width: 973 * u,
+          child: CaixaMesa(
+            u: u,
+            ouro: true,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(44 * u, 48 * u, 44 * u, 24 * u),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                FittedBox(fit: BoxFit.scaleDown, child: Text(s.nomeMesa, textScaler: TextScaler.noScaling, style: letraMesa(52 * u, ouroMesa))),
+                linha('Nível ${s.nivelMesa} para ${s.nivelMesa + 1}   ·   +${s.nivelMesa + 1}% no lucro', 38, const Color(0xFF45BE7F)),
+                SizedBox(height: 40 * u),
+                Row(children: [custo('assets/passe/ic_cartas.webp', '${s.custoMesa}', 'setups repetidos'), SizedBox(width: 24 * u), custo('assets/moedas/ts.webp', milharLiga(ts), 'T\$ de prêmios')]),
+                SizedBox(height: 34 * u),
+                if (saldo != null)
+                  linha(falta > 0 ? 'Você tem T\$ ${milharLiga(saldo!)} de prêmios. Faltam ${milharLiga(falta)}.' : 'Você tem T\$ ${milharLiga(saldo!)} de prêmios', 38, falta > 0 ? vermelhoMesa : brancoMesa, key: const Key('evoluir_saldo')),
+                SizedBox(height: 8 * u),
+                linha(falta > 0 ? 'Ganhe T\$ nos cofres, na liga e no Passe.' : 'O saldo das batalhas não muda.', 32, cinzaAzul),
+                SizedBox(height: 34 * u),
+                BotaoOuroMesa(falta > 0 ? 'ENTENDI' : 'EVOLUIR', key: const Key('evoluir_ok'), u: u, seta: falta == 0, aoTocar: () => Navigator.of(context).pop(falta == 0)),
+                if (falta == 0) TextButton(onPressed: () => Navigator.of(context).pop(), child: Text('AGORA NÃO', textScaler: TextScaler.noScaling, style: letraMesa(36 * u, cinzaAzul))) else SizedBox(height: 24 * u),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// PLANO A / B / C na tela de procurar adversário: as cartas só são travadas quando a partida começa.

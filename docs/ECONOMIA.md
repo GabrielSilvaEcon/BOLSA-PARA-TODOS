@@ -16,6 +16,21 @@ Os números moram no código (entre parênteses); aqui fica o porquê. Os testes
 - Cofre nunca dá TC nem se vende.
 - O jogador vê as chances em MEUS COFRES > VER CHANCES. O servidor manda (`GET /loja`, `chances`) a própria tabela do sorteio: mudou `PREMIOS`, mudou a tela.
 
+## Evolução dos setups (`setups.py`)
+- Custa setups repetidos (`CARTAS_NIVEL`) e T$ (`TS_NIVEL`), iguais para todos os setups:
+
+| Nível | Setups | T$ |
+|---|---|---|
+| 1 → 2 | 20 | 1.000 |
+| 2 → 3 | 60 | 3.000 |
+| 3 → 4 | 140 | 8.000 |
+| 4 → 5 | 280 | 20.000 |
+
+- O T$ sai do caixa da Carteira, onde entram os prêmios (`trader_carteira.gastar_ts`). O saldo do Trade não muda: só com lucro e prejuízo das batalhas.
+- T$ só se ganha jogando. No Pass Premium, quem já tem o visual recebe TC no lugar, nunca T$ (um teste trava isso).
+- Ritmo simulado com as tabelas de prêmios de verdade (29 setups). Quem joga muito (4 vitórias por dia, todo dia) ganha perto de 220 setups e 9.400 T$ por semana e leva cerca de um ano e meio para deixar
+  todos no máximo; antes (10/20/40/80, sem T$) levava uns seis meses. Quem joga três dias por semana ganha perto de 40 setups e 1.300 T$ e chega ao nível 3 em média depois de um ano.
+
 ## Setups especiais (`loja_catalogo.py`, tipo interno `golpe`)
 - Só visual: é a animação que o adversário vê enquanto quem ativou o setup decide. Não muda bônus, tempo nem resultado.
 - Energia: grátis para todos. Touro e Urso: 450 TC cada. Foguete: só no combo Rumo à Lua (600 TC). Sino: só no Cofre Lendário; quem já tem ganha uma peça lendária. Baleia: não se vende; vem ao entrar na Liga Baleia, junto com o cenário, e fica para sempre.
@@ -36,7 +51,7 @@ Os números moram no código (entre parênteses); aqui fica o porquê. Os testes
 
 ## TickerCoins (`tickercoins.CFG_PADRAO`)
 - TC é moeda paga. De graça só: 100 no cofre de boas-vindas (uma vez) e 2 por vídeo, até 5 por dia.
-- TC só compra **aparência**. Evoluir setup custa só setups repetidos, porque o nível muda o resultado da partida. 100 TC pagam um item barato da Loja (a partir de 50).
+- TC só compra **aparência**. Evoluir setup nunca custa TC, porque o nível muda o resultado da partida. 100 TC pagam um item barato da Loja (a partir de 50).
 - Vídeo todo dia dá 300 TC por mês: um ou dois itens da Loja (a média é 180).
 - Mentor: 5 análises grátis por dia, depois uma por vídeo premiado. Não se paga com TC.
 - Pacotes (ainda só vitrine): 120 TC por R$ 4,90, 600 por R$ 19,90, 1.300 por R$ 39,90.

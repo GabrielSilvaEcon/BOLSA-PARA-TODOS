@@ -1887,9 +1887,9 @@ def _passe_desenho(q: "Quem", doc: dict) -> dict:
                 if it and it.get("id"):
                     pv = _previa_item(it)
                     p.update({"nome": pv["nome"], "raridade": pv["raridade"], "previa": pv["previa"]})
-                elif not p["pego"]:                             # já tem todas as peças: o prêmio é T$ (o mesmo do resgate)
+                elif not p["pego"]:                             # já tem todas as peças: o prêmio é outro (o mesmo do resgate)
                     p.pop("raridade")
-                    p.update({"tipo": "ts", "valor": PS.TS_SEM_ITEM})
+                    p.update(PS.no_lugar(t))
             elif p["tipo"] == "fragmentos":
                 s = SU.info(setups.get(ref) or "")
                 if s:
@@ -1931,16 +1931,16 @@ def passe_resgatar(corpo: PasseResgateIn, q: Quem = Depends(quem)) -> dict:
         dado = TC.conceder_item(cid, pr["id"], "passe_" + hashlib.sha256(f"{cid}:{ref}".encode()).hexdigest()[:24], "passe")
         if dado and p:
             out.update(_previa_item(p))
-        else:                                               # já tinha o item: troca por T$
-            pr = {"tipo": "ts", "valor": PS.TS_SEM_ITEM}
-            out["tipo"] = "ts"
+        else:                                               # já tinha o item
+            pr = PS.no_lugar(corpo.trilha)
+            out["tipo"] = pr["tipo"]
     elif pr["tipo"] == "avatar":
         it = TC.item_avatar_do_bau(cid, ref, pr["raridade"], item=_passe_plano(q, doc)[1].get(ref))
         if it:
             out.update(_previa_item(it))
         else:
-            pr = {"tipo": "ts", "valor": PS.TS_SEM_ITEM}
-            out["tipo"] = "ts"
+            pr = PS.no_lugar(corpo.trilha)
+            out["tipo"] = pr["tipo"]
     elif pr["tipo"] == "fragmentos":
         import setups_dados as SD
         sid = _passe_plano(q, doc)[0].get(ref)
@@ -1950,7 +1950,7 @@ def passe_resgatar(corpo: PasseResgateIn, q: Quem = Depends(quem)) -> dict:
         else:                                               # nada a liberar: troca por T$
             pr = {"tipo": "ts", "valor": PS.TS_SEM_SETUP}
             out["tipo"] = "ts"
-    elif pr["tipo"] == "tc":
+    if pr["tipo"] == "tc":
         TC.creditar(cid, int(pr["valor"]), "passe", "Ticker Pass", f"passe:{cid}:{doc['temp']}:{corpo.trilha}{corpo.nivel}", ref=ref)
         out["valor"] = pr["valor"]
     if pr["tipo"] == "ts":
@@ -2948,16 +2948,22 @@ def sala_desistir(pid: str, q: Quem = Depends(quem)) -> dict:
 def setups_listar(q: Quem = Depends(quem)) -> dict:
     """As cartas de setup que a pessoa tem, os equipados (até 3) e quantos faltam. O que ela não desbloqueou não aparece."""
     import setups_dados as SD
-    return SD.listar(q.email)
+    return _com_saldo_ts(q, SD.listar(q.email))
+
+
+def _com_saldo_ts(q: Quem, d: dict) -> dict:
+    """Junta quanto T$ de prêmios a pessoa tem para evoluir (sem conseguir ler, a tela abre sem o número)."""
+    import trader_carteira as TCA
+    try:
+        return {**d, "saldo_ts": int(TCA.saldo_premios(q.email))}
+    except Exception as e:
+        banco.registrar_erro("api.saldo_ts", e)
+        return d
 
 
 class EquiparSetup(BaseModel):
     id: str
     lugar: int | None = None                                 # 0, 1 ou 2: o monitor da mesa em que a carta entra
-
-
-class IdSetup(BaseModel):
-    id: str
 
 
 @app.post("/setups/equipar")
@@ -2979,16 +2985,22 @@ def setups_desequipar(b: EquiparSetup, q: Quem = Depends(quem)) -> dict:
     return SD.listar(q.email)
 
 
+class EvoluirSetup(BaseModel):
+    id: str
+    ts: int | None = None                                    # o preço em T$ que a tela mostrou
+
+
 @app.post("/setups/evoluir")
-def setups_evoluir(b: IdSetup, q: Quem = Depends(quem)) -> dict:
-    """Botão EVOLUIR: sobe a carta um nível, gastando as cartas repetidas. Não custa moeda."""
+def setups_evoluir(b: EvoluirSetup, q: Quem = Depends(quem)) -> dict:
+    """Botão EVOLUIR: sobe a carta um nível, gastando as cartas repetidas e o T$ ganho em prêmios. Nunca custa TC."""
     import setups as SU
     import setups_dados as SD
+    import wallet_game as WG
     try:
-        r = SD.evoluir(q.email, b.id)
-    except SU.ErroSetup as e:
+        r = SD.evoluir(q.email, b.id, b.ts, q.conta.get("id"))
+    except (SU.ErroSetup, WG.TravaOcupada) as e:
         raise HTTPException(400, str(e))
-    return {**SD.listar(q.email), "evoluiu": r}
+    return {**_com_saldo_ts(q, SD.listar(q.email)), "evoluiu": r}
 
 
 @app.post("/setups/montar")

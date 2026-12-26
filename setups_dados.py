@@ -71,6 +71,10 @@ def liga(email: str) -> int:
         return 0
 
 
+def _mil(n: float) -> str:
+    return f"{int(-(-n // 1)):,}".replace(",", ".")
+
+
 def _bloqueado(s: dict, doc: dict, lg: int) -> dict:
     import trofeus as TF
     lsu = SU.liga_de(s["id"])
@@ -84,7 +88,7 @@ def listar(email: str) -> dict:
     doc = ler(email)
     lg = liga(email)
     itens = [{**_visao(s, doc), "frag": int(doc["frag"].get(s["id"], 0)), "nivel": SU.nivel(doc, s["id"]),
-              "custo": SU.custo_nivel(s["id"], SU.nivel(doc, s["id"])) or 0, "nivel_max": SU.NIVEL_MAX}
+              "custo": SU.custo_nivel(s["id"], SU.nivel(doc, s["id"])) or 0, "ts": SU.ts_nivel(SU.nivel(doc, s["id"])) or 0, "nivel_max": SU.NIVEL_MAX}
              for s in SU.catalogo() if SU.tem(doc, s["id"])]
     bloq = [_bloqueado(s, doc, lg) for s in SU.catalogo() if not SU.tem(doc, s["id"])]
     bloq.sort(key=lambda x: (not x["aberto"], x["liga"], -x["frag"] / x["custo"]))
@@ -138,10 +142,20 @@ def equipar(email: str, setup_id: str, lugar: int | None = None) -> dict:
     return r
 
 
-def evoluir(email: str, setup_id: str) -> dict:
-    """Sobe a carta um nível, gastando só as cartas repetidas (nunca moeda)."""
+def evoluir(email: str, setup_id: str, ts: int | None, conta: str | None = None) -> dict:
+    """Sobe a carta um nível, gastando as cartas repetidas e o T$ dos prêmios (nunca TC). `ts` = o preço que a pessoa viu: se não for o de agora, não cobra."""
+    import trader_carteira as TCA
     with _TRAVA_COPIAS:                                       # dois toques juntos não gastam as mesmas cartas, nem brigam com uma troca
         doc = ler_para_gravar(email)
+        SU.pode_evoluir(doc, setup_id)
+        nv = SU.nivel(doc, setup_id)
+        preco = SU.ts_nivel(nv)
+        if ts != preco:
+            raise SU.ErroSetup(f"Evoluir este setup custa T$ {_mil(preco)}. Atualize o app ou abra a tela de novo para confirmar.")
+        # a chave é única por setup e nível: se a gravação da coleção falhar depois da cobrança, a nova tentativa não cobra outra vez
+        falta = TCA.gastar_ts(email, f"evoluir:{setup_id}:{nv + 1}", preco, f"Evoluiu {(SU.info(setup_id) or {}).get('nome', setup_id)} para o nível {nv + 1}", conta)
+        if falta:
+            raise SU.ErroSetup(f"Faltam T$ {_mil(falta)} para evoluir. Ganhe T$ nos cofres, na liga e no Passe.")
         r = SU.evoluir(doc, setup_id, CD._agora_iso())
         gravar(email, doc)
     return r
