@@ -549,7 +549,7 @@ class _Escada extends CustomPainter {
   bool shouldRepaint(_Escada o) => o.s != s || o.e != e;
 }
 
-/// O Trono de Ouro (só do Pass Premium): o trono cai no pódio, ele pula e senta, a coroa desce e ele cruza as pernas.
+/// O Trono de Ouro (só do Pass Premium): o trono cai no pódio, ele pula e senta, os louros de ouro descem na cabeça e ele cruza as pernas.
 abstract final class _Trono {
   static const k = 1.2, bate = 1.3, pula = 1.75, senta = 2.3, coroa = 3.6, cruza = 5.0;
 
@@ -559,7 +559,7 @@ abstract final class _Trono {
   /// -1 = ninguém sentado, 0 = postura de rei, 1 = pernas cruzadas.
   static int pose(double s) => s < senta ? -1 : (s < cruza || (s - cruza) % 8 >= 5 ? 0 : 1);
 
-  /// 0 = a coroa não apareceu, 1 = na cabeça (com um pulinho ao encostar).
+  /// 0 = os louros não apareceram, 1 = na cabeça (com um pulinho ao encostar).
   static double coroou(double s) {
     if (s < 2.8) return 0;
     if (s < coroa) return .02 + .98 * Curves.easeInOut.transform((s - 2.8) / (coroa - 2.8));
@@ -577,7 +577,7 @@ abstract final class _Trono {
   }
 }
 
-/// A luz do trono: raios roxos e dourados e a onda da queda atrás; os brilhos e o clarão da coroa na frente.
+/// A luz do trono: raios roxos e dourados e a onda da queda atrás; os brilhos e o clarão dos louros na frente.
 class _LuzTrono extends CustomPainter {
   const _LuzTrono(this.s, this.e, this.frente);
   final double s, e;
@@ -629,7 +629,7 @@ class _LuzTrono extends CustomPainter {
         c.drawCircle(p, (16 + 30 * g.nextDouble()) * (.5 + .5 * o) * e, Paint()..color = const Color(0xFFFFDE91).withValues(alpha: .5 * (1 - b)));
       }
     }
-    // o facho que traz a coroa
+    // o facho que traz os louros
     final luz = s < 2.6 ? 0.0 : (s < _Trono.coroa ? ((s - 2.6) / .4).clamp(0.0, 1.0) : (1 - (s - _Trono.coroa) / .5).clamp(0.0, 1.0));
     if (luz > 0) {
       final r = Rect.fromLTRB(x - 170 * e, topo.dy - 560 * e, x + 170 * e, topo.dy + 90 * e);

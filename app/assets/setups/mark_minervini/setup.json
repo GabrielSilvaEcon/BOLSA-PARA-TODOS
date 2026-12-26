@@ -1,7 +1,7 @@
 {
   "id": "mark_minervini",
-  "nome": "Mark Minervini",
-  "resumo": "Criado pelo campeão Mark Minervini, busca ações líderes saindo de bases sólidas.",
+  "nome": "Base Sólida",
+  "resumo": "Busca ativos líderes saindo de bases sólidas.",
   "caracteristicas": [
     "Trend Template: preço acima das médias de 50, 150 e 200, com 50 > 150 > 200 e a de 200 subindo",
     "A no máximo 25% do topo e pelo menos 30% acima do fundo de 52 semanas",
@@ -23,7 +23,7 @@
     "brilho": "#FFD76A"
   },
   "assets": {
-    "carta": "carta.jpg",
+    "carta": null,
     "ativacao": null,
     "moldura": null,
     "icone": null,
@@ -43,7 +43,7 @@
     "alvo": "3 vezes o risco (3:1)",
     "alvo_curto": "Alvo 3:1",
     "melhor": "Exige tendência de alta bem definida: preço acima das médias de 50, 150 e 200.",
-    "autor": "Método de Mark Minervini (VCP)",
+    "autor": "Contração de volatilidade",
     "regiao": "Qualquer",
     "saida": "Stop ou alvo"
   }

@@ -29,7 +29,7 @@ void main() {
         'revelado': {'ticker': 'PETR4', 'nome': 'Petrobras', 'de': '05/01', 'ate': '06/01', 'tf_nome': '15 min'},
         'placar': [
           {'rotulo': 'Você', 'voce': true, 'pos': 1, 'pontos': v ? 50.0 : 30.0},
-          {'rotulo': 'Lucas_B3', 'voce': false, 'pos': 2, 'pontos': v ? 30.0 : 50.0},
+          {'rotulo': 'Lucas_M', 'voce': false, 'pos': 2, 'pontos': v ? 30.0 : 50.0},
         ],
         'xp': {'xp': 40},
         'trofeus': {'delta': v ? 30 : -18, 't': 1150, 'divisao': 'Peixe-Espada', 'resultado': estado, if (v) 'cofre': 'raro', 'passe': {'pts': 10},

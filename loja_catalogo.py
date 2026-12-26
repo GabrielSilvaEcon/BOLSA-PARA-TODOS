@@ -127,7 +127,7 @@ ITENS = [
     _item("com_danca", "comemoracao", "Dança do Trader", "Você dança na batida, com os candles pulando atrás.", "epico", 400, "#B66BFF", {"comemoracao": "danca"}),
     _item("com_dinheiro", "comemoracao", "Chuva de Dinheiro", "Você pula de braços abertos enquanto chovem notas de T$.", "lendario", 450, "#4FC07A", {"comemoracao": "dinheiro"}),
     _item("com_estatua", "comemoracao", "Estátua de Ouro", "Você vira uma estátua de ouro, dos pés à cabeça.", "lendario", 600, "#FFC23E", {"comemoracao": "estatua"}),
-    {**_item("com_trono", "comemoracao", "Trono de Ouro", "Um trono de ouro cai no pódio, você senta e a coroa desce na sua cabeça.", "lendario", 900, "#9B4DFF", {"comemoracao": "trono"}), "so_em": {"texto": "Pass Premium", "como": "vem com o Pass Premium"}},
+    {**_item("com_trono", "comemoracao", "Trono de Ouro", "Um trono de ouro cai no pódio, você senta e a coroa de louros desce na sua cabeça.", "lendario", 900, "#9B4DFF", {"comemoracao": "trono"}), "so_em": {"texto": "Pass Premium", "como": "vem com o Pass Premium"}},
     # --- fundos do cartão de perfil
     _item("fundo_noite", "fundo", "Fundo Noite Azul", "Degradê azul-noite no seu cartão de perfil.", "comum", 50, "#2F7DE1",
           {"de": "#17306B", "para": "#0B1233"}),

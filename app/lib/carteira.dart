@@ -464,7 +464,6 @@ class _CarteiraTelaState extends State<CarteiraTela> {
     final nome = rot.contains(' · ') ? rot.split(' · ').first : (classe == 'rf' ? 'Renda fixa' : '');
     final res = p['pct'] is num ? (p['pct'] as num) * 100 : null;
     final cor = _corPct(res);
-    final logo = p['logo'];
     return GestureDetector(
       key: Key('cart_ativo_${p['id']}'),
       behavior: HitTestBehavior.opaque,
@@ -482,7 +481,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
             height: 32,
             alignment: Alignment.center,
             decoration: BoxDecoration(color: const Color(0xFF0F2B70), shape: BoxShape.circle, border: Border.all(color: cor.withValues(alpha: 0.7))),
-            child: logo is String ? Image.asset('assets/logos/$logo', width: 22, height: 22, fit: BoxFit.contain, errorBuilder: (_, __, ___) => _iconeClasse(classe)) : _iconeClasse(classe),
+            child: _iconeClasse(classe),
           ),
           const SizedBox(width: 8),
           Expanded(

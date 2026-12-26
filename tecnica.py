@@ -145,7 +145,7 @@ def indicadores(df: pd.DataFrame, mm_curta: int = 21, mm_longa: int = 50, ifr_n:
 
 
 # ------------------------------------------------------------------ setups operacionais
-SETUP_NOMES = ["Inside Bar", "Setup 9.1 (Larry Williams)", "Cruzamento MME 9/21",
+SETUP_NOMES = ["Inside Bar", "Setup 9.1", "Cruzamento MME 9/21",
                "Rompimento com volume", "Fair Value Gap", "Pin Bar"]
 
 
@@ -313,7 +313,7 @@ def setups(df: pd.DataFrame, escolhidos: list[str], janela: int = 20, pavio_pct:
     (setups armados ou sinais acionados nele), na ordem em que foram pedidos."""
     funcoes = {
         "Inside Bar": setup_inside_bar,
-        "Setup 9.1 (Larry Williams)": setup_91,
+        "Setup 9.1": setup_91,
         "Cruzamento MME 9/21": setup_cruzamento_mme,
         "Rompimento com volume": lambda d: setup_rompimento_volume(d, janela),
         "Fair Value Gap": lambda d: setup_fvg(d, fvg_min_pct),

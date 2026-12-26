@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'personagem/personagem.dart';
 
-/// Imagem de avatar vinda do servidor: arquivo do app ("avatares/x.webp") ou data URI. Sem imagem, o mascote.
+/// Imagem de avatar vinda do servidor: o personagem criado ("pg:{...}") ou data URI. Sem imagem, o mascote.
 Widget imagemAvatar(Object? img, {BoxFit fit = BoxFit.cover}) {
   final mascote = Image.asset('assets/home/mascote_principal.webp', fit: fit);
   final t = img is String && img.isNotEmpty ? img : null;
@@ -25,5 +25,5 @@ Widget imagemAvatar(Object? img, {BoxFit fit = BoxFit.cover}) {
   if (t.startsWith('data:')) {
     return Image.memory(base64Decode(t.substring(t.indexOf(',') + 1)), fit: fit, errorBuilder: (_, __, ___) => mascote);
   }
-  return Image.asset('assets/$t', fit: fit, errorBuilder: (_, __, ___) => mascote);
+  return mascote;
 }

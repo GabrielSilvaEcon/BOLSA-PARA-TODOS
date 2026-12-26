@@ -38,7 +38,7 @@ def montar_fundo(tk: str, serie: list[dict]) -> dict:
             "serie": serie, "fonte": "Yahoo Finance", "aviso": AVISO}
 
 
-# Criptomoedas com gráfico: (id na CoinGecko, nome, símbolo). Logos em app/assets/logos/cripto/.
+# Criptomoedas com gráfico: (id na CoinGecko, nome, símbolo).
 CRIPTOS = (
     ("bitcoin", "Bitcoin", "BTC"), ("ethereum", "Ethereum", "ETH"), ("solana", "Solana", "SOL"), ("ripple", "XRP", "XRP"),
     ("binancecoin", "BNB", "BNB"), ("cardano", "Cardano", "ADA"), ("dogecoin", "Dogecoin", "DOGE"), ("chainlink", "Chainlink", "LINK"),
