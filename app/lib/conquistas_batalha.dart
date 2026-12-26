@@ -2,21 +2,30 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Semantics, Text;
 
+import 'aviso.dart';
 import 'idioma/pecas.dart';
 
 import 'animacoes.dart' show Entrada, Respira, Salta;
 import 'api.dart';
 import 'cla/cla_pecas.dart' show RecadoCla;
 import 'navegacao.dart' show saldoMudou;
+import 'passe_tela.dart' show PasseTela;
 import 'pecas_ouro.dart';
-import 'perfil_pecas.dart' show rubik;
+import 'perfil_pecas.dart' show TextoOuro, rubik;
 import 'revelacao.dart' show Premio, revelarPremios;
 import 'som.dart';
 
-/// Conquistas das batalhas: a vitrine (até 3 medalhas que todos veem), as missões do dia (pontos extras do Ticker Pass) e as
-/// medalhas em bronze, prata e ouro com prêmio. Quem conta e paga é o servidor.
-Future<void> abrirConquistasBatalha(BuildContext context, Api api) =>
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => ConquistasBatalhaTela(api: api)));
+/// Uma tela com duas abas. MISSÕES: as três tarefas do dia, que rendem pontos do Ticker Pass e voltam à meia-noite de Brasília.
+/// CONQUISTAS: a vitrine (até 3 medalhas que todos veem) e as medalhas em bronze, prata e ouro com prêmio.
+/// Quem conta e paga é o servidor.
+Future<void> abrirMissoes(BuildContext context, Api api) =>
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => ConquistasBatalhaTela(api: api, missoes: true)));
+
+/// Quanto falta para as missões voltarem (meia-noite de Brasília).
+String faltaParaVirarODia([DateTime? agora]) {
+  final a = (agora ?? DateTime.now()).toUtc().subtract(const Duration(hours: 3)), m = 1440 - a.hour * 60 - a.minute;
+  return m >= 60 ? '${m ~/ 60}h ${m % 60}min' : '${m}min';
+}
 
 /// Medalha -> desenho da estrela (um arquivo por metal).
 const _desenho = {'vitorias': 'trofeu', 'partidas': 'espadas', 'sequencia': 'chama', 'liga': 'escudo', 'dias': 'calendario'};
@@ -49,11 +58,11 @@ class MedalhaEstrela extends StatelessWidget {
 }
 
 class ConquistasBatalhaTela extends StatefulWidget {
-  const ConquistasBatalhaTela({super.key, required this.api, this.aprender});
+  const ConquistasBatalhaTela({super.key, required this.api, this.missoes = false});
   final Api api;
 
-  /// Medalhas do Aprender ({ok, total, medalhas}), que o Meu Perfil manda para mostrar tudo no mesmo lugar.
-  final Map? aprender;
+  /// Abre na aba MISSÕES (sem isso, na de CONQUISTAS).
+  final bool missoes;
 
   @override
   State<ConquistasBatalhaTela> createState() => _ConquistasBatalhaTelaState();
@@ -63,6 +72,7 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
   Map<String, dynamic>? _d;
   String? _erro;
   bool _ocupado = false;
+  late bool _missoes = widget.missoes;
 
   @override
   void initState() {
@@ -79,7 +89,7 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
     }
   }
 
-  void _aviso(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+  void _aviso(String t, {TomAviso tom = TomAviso.recado}) => avisar(context, t, tom: tom);
 
   Future<void> _pedir(String rota, Map<String, dynamic> corpo, String Function(Map) texto) async {
     if (_ocupado) return;
@@ -92,10 +102,10 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
         final ganhos = Premio.da(r);
         if (ganhos.isEmpty) Som.tocar('moeda');
         await revelarPremios(context, ganhos, api: widget.api);
-        if (mounted) _aviso(texto(r));
+        if (mounted) _aviso(texto(r), tom: TomAviso.bom);
       }
     } catch (e) {
-      if (mounted) _aviso('$e');
+      if (mounted) _aviso('$e', tom: TomAviso.erro);
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }
@@ -120,7 +130,7 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
       final r = await widget.api.post('/batalha/vitrine', {'ids': novo});
       if (mounted) setState(() => _d = {...?_d, 'vitrine': r['vitrine']});
     } catch (e) {
-      if (mounted) _aviso('$e');
+      if (mounted) _aviso('$e', tom: TomAviso.erro);
     }
   }
 
@@ -198,13 +208,23 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
                 painter: _LuzFundo(),
                 child: Column(children: [
                   _topo(u),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(78 * u, 40 * u, 78 * u, 0),
+                    child: Center(
+                      child: SizedBox(
+                        width: 1293 * u,
+                        child: AbasOuro(u: u, nomes: const ['MISSÕES', 'CONQUISTAS'], atual: _missoes ? 0 : 1, alt: 124, tam: 54, chave: 'mc_aba', aoTocar: (i) => setState(() => _missoes = i == 0)),
+                      ),
+                    ),
+                  ),
                   Expanded(
                     child: d == null
                         ? SingleChildScrollView(child: RecadoCla(u: u * 1.2, texto: _erro, aoTentar: _erro == null ? null : _ler))
                         : RefreshIndicator(
                             onRefresh: _ler,
                             child: ListView(
-                              padding: EdgeInsets.symmetric(horizontal: math.max(0, (z.maxWidth - 1449 * u) / 2)) + EdgeInsets.fromLTRB(78 * u, 74 * u, 78 * u, 80 * u + MediaQuery.paddingOf(context).bottom),
+                              key: ValueKey(_missoes),
+                              padding: EdgeInsets.symmetric(horizontal: math.max(0, (z.maxWidth - 1449 * u) / 2)) + EdgeInsets.fromLTRB(78 * u, 44 * u, 78 * u, 80 * u + MediaQuery.paddingOf(context).bottom),
                               children: _corpo(d, u),
                             ),
                           ),
@@ -229,7 +249,10 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
                   width: 1449 * u,
                   child: Stack(children: [
                     Positioned(left: 78 * u, top: 56 * u, child: VoltarOuro(u: u, tam: 154)),
-                    Positioned(left: 395 * u, top: 80 * u, child: Semantics(label: 'Conquistas', header: true, child: Image.asset('assets/conquistas/titulo.webp', width: 660 * u, filterQuality: FilterQuality.medium))),
+                    if (_missoes)
+                      Positioned(left: 250 * u, right: 250 * u, top: 62 * u, height: 142 * u, child: Center(child: Semantics(header: true, child: TextoOuro('MISSÕES', tam: 112 * u))))
+                    else
+                      Positioned(left: 395 * u, top: 80 * u, child: Semantics(label: 'Conquistas', header: true, child: Image.asset('assets/conquistas/titulo.webp', width: 660 * u, filterQuality: FilterQuality.medium))),
                   ]),
                 ),
               ),
@@ -241,7 +264,7 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
   Widget _titulo(String t, double u) => Text(t, style: rubik(57 * u, p: FontWeight.w600, cor: ouroLetra, sombra: [Shadow(color: const Color(0x99050B16), blurRadius: 5 * u, offset: Offset(0, 3 * u))]));
 
   List<Widget> _corpo(Map<String, dynamic> d, double u) {
-    final missoes = ((d['missoes'] as List?) ?? const []).whereType<Map>().toList(), med = _medalhas, a = widget.aprender;
+    final missoes = ((d['missoes'] as List?) ?? const []).whereType<Map>().toList(), med = _medalhas;
     final feitos = med.fold(0, (s, m) => s + _alcancado(m)), total = med.fold(0, (s, m) => s + _niveis(m).length);
     Widget cabeca(String t, [String? conta]) => SizedBox(
           height: 150 * u,
@@ -250,27 +273,11 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [_titulo(t, u), const Spacer(), if (conta != null) Text(conta, style: rubik(50 * u, cor: cinzaLetra))]),
           ),
         );
+    if (_missoes) return _corpoMissoes(missoes, u);
     return [
       _vitrine(med, u),
-      if (missoes.isNotEmpty) ...[
-        cabeca('MISSÕES DO DIA'),
-        PainelOuro(
-          u: u,
-          fio: true,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(50 * u, 7 * u, 50 * u, 5 * u),
-            child: Column(children: [
-              for (final (i, m) in missoes.indexed) ...[
-                if (i > 0) Container(height: 3 * u, color: const Color(0xFF274564)),
-                _missao(m, u),
-              ],
-            ]),
-          ),
-        ),
-      ],
       cabeca('MEDALHAS', '$feitos de $total'),
       for (final (i, m) in med.indexed) ...[if (i > 0) SizedBox(height: 31 * u), Entrada(ordem: i < 4 ? i : 0, child: _medalha(m, u))],
-      if (a != null) ...[cabeca('DO APRENDER', '${a['ok'] ?? 0} de ${a['total'] ?? 0}'), _doAprender(a, u)],
     ];
   }
 
@@ -334,30 +341,65 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
         maxLines: 1,
       );
 
+  /// O resumo do dia, um cartão por missão e o caminho para o Ticker Pass, que é para onde vão os pontos.
+  List<Widget> _corpoMissoes(List<Map> missoes, double u) {
+    final feitas = missoes.where((m) => (m['progresso'] as num) >= (m['meta'] as num)).length;
+    return [
+      PainelOuro(
+        u: u,
+        borda: 8,
+        raio: 46,
+        luz: true,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(57 * u, 44 * u, 57 * u, 54 * u),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [_titulo('MISSÕES DO DIA', u), const Spacer(), Text('$feitas de ${missoes.length}', key: const Key('missoes_feitas'), style: rubik(57 * u, p: FontWeight.w600))]),
+            SizedBox(height: 26 * u),
+            BarraConquista(u: u, larg: 1179, pct: missoes.isEmpty ? 0 : feitas / missoes.length),
+            SizedBox(height: 28 * u),
+            Row(children: [
+              Icon(Icons.schedule_rounded, size: 52 * u, color: const Color(0xFF96A9BB)),
+              SizedBox(width: 16 * u),
+              Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text('Novas missões em ${faltaParaVirarODia()}', style: rubik(46 * u, cor: const Color(0xFF96A9BB))))),
+            ]),
+          ]),
+        ),
+      ),
+      for (final (i, m) in missoes.indexed) Padding(padding: EdgeInsets.only(top: (i == 0 ? 60 : 36) * u), child: Entrada(ordem: i, child: _missao(m, u))),
+      SizedBox(height: 70 * u),
+      Text('As missões rendem pontos do Ticker Pass, que liberam prêmios.', textAlign: TextAlign.center, style: rubik(46 * u, cor: const Color(0xFF96A9BB))),
+      SizedBox(height: 36 * u),
+      Center(
+        child: BotaoOuro('VER TICKER PASS', key: const Key('missoes_passe'), u: u, larg: 720, alt: 124, tam: 48, azul: true, aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PasseTela(api: widget.api)))),
+      ),
+    ];
+  }
+
   Widget _missao(Map m, double u) {
-    final p = (m['progresso'] as num).toInt(), meta = (m['meta'] as num).toInt();
+    final p = math.min((m['progresso'] as num).toInt(), (m['meta'] as num).toInt()), meta = (m['meta'] as num).toInt();
     final pego = m['pego'] == true, pronto = p >= meta && !pego;
-    return SizedBox(
+    return PainelOuro(
       key: Key('missao_${m['id']}'),
-      height: 164 * u,
+      u: u,
+      alt: 262 * u,
+      fio: true,
+      luz: pronto,
       child: Stack(children: [
-        Positioned(left: 0, top: 30 * u, width: 94 * u, height: 104 * u, child: Center(child: Image.asset('assets/conquistas/ic_${_iconeMissao[m['id']] ?? 'escudo'}.webp', width: 106 * u, height: 104 * u, filterQuality: FilterQuality.medium))),
-        Positioned(left: 126 * u, top: 30 * u, width: 820 * u, child: Text('${m['nome']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(48.5 * u, p: FontWeight.w500))),
-        Positioned(left: 126 * u, top: 97 * u, child: BarraConquista(u: u, larg: 654, pct: meta == 0 ? 0 : p / meta)),
-        Positioned(left: 805 * u, top: 91 * u, child: _conta(p, meta, u)),
+        Positioned(left: 44 * u, top: 46 * u, width: 170 * u, height: 170 * u, child: Image.asset('assets/conquistas/ic_${_iconeMissao[m['id']] ?? 'escudo'}.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
+        Positioned(left: 256 * u, top: 44 * u, width: 700 * u, child: Text('${m['nome']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(56 * u, p: FontWeight.w500))),
+        Positioned(left: 256 * u, top: 122 * u, child: Text('+${m['pts']} pts do Passe', style: rubik(46 * u, p: FontWeight.w500, cor: ouroLetra))),
+        Positioned(left: 256 * u, top: 193 * u, child: BarraConquista(u: u, larg: 560, pct: meta == 0 ? 0 : p / meta)),
+        Positioned(left: 842 * u, top: 187 * u, child: _conta(p, meta, u)),
         Positioned(
-          right: 0,
+          right: 48 * u,
           top: 0,
           bottom: 0,
           child: Center(
             child: pronto
-                ? Respira(child: BotaoOuro('PEGAR', key: Key('missao_pegar_${m['id']}'), u: u, larg: 224, alt: 92, tam: 45, aoTocar: _ocupado ? null : () => _pegarMissao(m)))
+                ? Respira(child: BotaoOuro('PEGAR', key: Key('missao_pegar_${m['id']}'), u: u, larg: 250, alt: 108, tam: 50, aoTocar: _ocupado ? null : () => _pegarMissao(m)))
                 : pego
-                    ? Icon(Icons.check_circle_rounded, key: Key('missao_ok_${m['id']}'), size: 84 * u, color: const Color(0xFF52C9A4), semanticLabel: 'Recebida')
-                    : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                        Text('+${m['pts']} pts', style: rubik(48.5 * u, p: FontWeight.w500, cor: ouroLetra)),
-                        Text('do Passe', style: rubik(41.5 * u, cor: const Color(0xFF4FC0A5))),
-                      ]),
+                    ? Icon(Icons.check_circle_rounded, key: Key('missao_ok_${m['id']}'), size: 110 * u, color: const Color(0xFF52C9A4), semanticLabel: 'Recebida')
+                    : null,
           ),
         ),
       ]),
@@ -401,27 +443,6 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
               Positioned(right: 48 * u, top: 117 * u, child: Respira(child: BotaoOuro('PEGAR', key: Key('medalha_pegar_${m['id']}_${pegar['nivel']}'), u: u, larg: 224, alt: 90, tam: 45, aoTocar: _ocupado ? null : () => _pegarNivel(m, pegar)))),
           ]),
         ),
-      ),
-    );
-  }
-
-  Widget _doAprender(Map a, double u) {
-    final med = ((a['medalhas'] as List?) ?? const []).whereType<Map>().toList();
-    return PainelOuro(
-      u: u,
-      fio: true,
-      child: Padding(
-        padding: EdgeInsets.all(48 * u),
-        child: med.isEmpty
-            ? Text('Conclua lições no Aprender para ganhar as primeiras.', style: rubik(43 * u, cor: const Color(0xFF96A9BB)))
-            : Wrap(spacing: 24 * u, runSpacing: 24 * u, children: [
-                for (final m in med)
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 30 * u, vertical: 16 * u),
-                    decoration: BoxDecoration(color: const Color(0xFF0F2036), borderRadius: BorderRadius.circular(44 * u), border: Border.all(color: const Color(0xFF9C7D45), width: 3 * u)),
-                    child: Text('${m['emblema'] ?? '🏅'} ${m['nome']}', style: rubik(43 * u, p: FontWeight.w500)),
-                  ),
-              ]),
       ),
     );
   }

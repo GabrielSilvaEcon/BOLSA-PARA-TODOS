@@ -125,7 +125,7 @@ class VitoriaTreinoTela extends StatefulWidget {
   final VoidCallback aoContinuar;
 
   static const licoes = {
-    Treino.primeira: ['Comprar quando acha que vai subir', 'Vender quando acha que vai cair', 'Encerrar para guardar o lucro'],
+    Treino.primeira: ['Comprar para subir, vender para cair', 'Marcar o stop e o alvo', 'Zerar para guardar o lucro'],
     Treino.estrategia: ['Marcar o suporte antes de decidir', 'Esperar o setup avisar a hora', 'Usar o stop para perder pouco'],
   };
 

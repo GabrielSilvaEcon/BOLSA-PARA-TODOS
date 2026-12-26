@@ -37,6 +37,29 @@ class DiscoOuro extends StatelessWidget {
   Widget build(BuildContext context) => CustomPaint(painter: _PintorVoltar(u, seta: false), child: SizedBox.square(dimension: tam * u, child: child));
 }
 
+/// Os três pontos ligados de compartilhar, em dourado (dentro do [DiscoOuro]).
+class PintorCompartilhar extends CustomPainter {
+  const PintorCompartilhar(this.u);
+  final double u;
+  @override
+  void paint(Canvas c, Size s) {
+    final o = s.center(Offset.zero), p = Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFEFD28C), Color(0xFFC9983F)]).createShader(Offset.zero & s);
+    final a = o + Offset(-28, 1) * u, b = o + Offset(24, -27) * u, d = o + Offset(24, 28) * u;
+    final l = Paint()
+      ..shader = p.shader
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 7 * u;
+    c.drawLine(a, b, l);
+    c.drawLine(a, d, l);
+    for (final z in [a, b, d]) {
+      c.drawCircle(z, 12.5 * u, p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(PintorCompartilhar o) => o.u != u;
+}
+
 /// O disco com o X de fechar a janela.
 class FecharOuro extends StatelessWidget {
   const FecharOuro({super.key, required this.u, required this.tam, this.aoTocar});

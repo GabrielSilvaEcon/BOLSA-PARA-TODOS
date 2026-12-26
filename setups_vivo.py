@@ -31,7 +31,7 @@ import trader_battle as TB
 
 ANIM_S = 4.0         # a animação da mira (detecção, aquisição, travamento, ativação)
 DESTAQUE_S = 5.0     # só nos padrões de candle: depois da mira, o gráfico apaga e destaca os candles do padrão para o jogador memorizar (4 a 6 s)
-JANELA_S = 19.0      # a janela de decisão que se abre depois da animação (a partida fica pausada para os dois nesse tempo)
+JANELA_S = 15.0      # tempo TOTAL para decidir, com a animação dentro dele (a partida fica pausada para os dois nesse tempo)
 FRESCOR_S = 3.0      # um candle (ou um passo) só gera sinal se acabou de acontecer: segundos de partida, sem contar pausas
 RECARGA = 8          # candles entre duas ativações do mesmo jogador
 TETO = 2             # ativações por jogador, por partida
@@ -116,7 +116,7 @@ def _disparar(p: dict, cen: dict, s: dict, sinal: dict, agora: float) -> bool:
     s["n"][jog] = s["n"].get(jog, 0) + 1
     s["ultimo"][jog] = sinal["candle"]
     s["armado"].pop(jog, None)
-    s["evento"] = {"sinal": sinal["id"], "t_ini": float(agora), "prazo": float(agora) + ANIM_S + _destaque(sinal) + JANELA_S}
+    s["evento"] = {"sinal": sinal["id"], "t_ini": float(agora), "prazo": float(agora) + JANELA_S}
     p["versao"] += 1
     return True
 

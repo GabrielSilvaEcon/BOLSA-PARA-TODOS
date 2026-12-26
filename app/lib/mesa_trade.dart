@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart' hide Semantics, Text;
 
+import 'aviso.dart';
 import 'idioma/pecas.dart';
 
 import 'animacoes.dart' show Pressionavel;
@@ -72,7 +73,7 @@ class MesaDados extends ChangeNotifier {
       _saldo();
       ok = true;
     } catch (e) {
-      aviso?.showSnackBar(SnackBar(content: Text(e is ApiErro ? e.mensagem : 'Não foi possível salvar agora. Tente de novo.')));
+      avisarEm(aviso, e is ApiErro ? e.mensagem : 'Não foi possível salvar agora. Tente de novo.', tom: TomAviso.erro);
     }
     ocupado = false;
     if (!_fim) notifyListeners();
@@ -176,7 +177,7 @@ class _MesaTradeTelaState extends State<MesaTradeTela> {
     final antes = '${_m.d?['equipados']}';
     if (await _m.enviar(context, '/setups/montar', {}) && mounted) {
       Som.tocar('ativar');
-      if ('${_m.d?['equipados']}' == antes) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sua mesa já está com os melhores setups.')));
+      if ('${_m.d?['equipados']}' == antes) avisar(context, 'Sua mesa já está com os melhores setups.', tom: TomAviso.bom);
     }
   }
 
@@ -981,7 +982,7 @@ class _TrocaPlanoState extends State<TrocaPlano> {
   void _escolher(int i) {
     if (i == _m.plano) return;
     if (i >= _m.planos.length || _m.planos[i].length < 3) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('O ${nomesPlano[i]} ainda não tem 3 setups. Monte em Minha Mesa.')));
+      avisar(context, 'O ${nomesPlano[i]} ainda não tem 3 setups. Monte em Minha Mesa.', tom: TomAviso.trancado);
       return;
     }
     _m.enviar(context, '/setups/deck', {'n': i});

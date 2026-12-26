@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart' hide Semantics, Text;
 
+import 'aviso.dart';
 import 'idioma/pecas.dart';
 
 import 'animacoes.dart' show Pressionavel;
@@ -70,9 +71,7 @@ class _ColecaoTelaState extends State<ColecaoTela> {
     }
   }
 
-  void _aviso(String t) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(t), behavior: SnackBarBehavior.floating));
+  void _aviso(String t, {TomAviso tom = TomAviso.bom, String? titulo}) => avisar(context, t, tom: tom, titulo: titulo);
 
   Future<void> _fazer(Future<void> Function() acao, String feito, String som) async {
     if (_ocupado) return;
@@ -84,7 +83,7 @@ class _ColecaoTelaState extends State<ColecaoTela> {
       if (mounted) _aviso(feito);
     } catch (e) {
       Som.tocar('erro');
-      if (mounted) _aviso('$e'.replaceFirst('Exception: ', ''));
+      if (mounted) _aviso('$e'.replaceFirst('Exception: ', ''), tom: TomAviso.erro);
     } finally {
       _ocupado = false;
     }
@@ -93,12 +92,12 @@ class _ColecaoTelaState extends State<ColecaoTela> {
   Future<void> _tocar(Map<String, dynamic> it) async {
     final id = '${it['id']}', nome = '${it['nome']}';
     if (it['em_uso'] == true) {
-      if (it['tira'] != true) return _aviso('Para trocar, use outro item desta coleção.');
+      if (it['tira'] != true) return _aviso('Para trocar, use outro item desta coleção.', tom: TomAviso.recado);
       return _fazer(() => usarItemColecao(widget.api, id, tirar: true), '$nome foi guardado.', 'tique');
     }
     if (it['tem'] == true) return _fazer(() => usarItemColecao(widget.api, id), '$nome em uso.', 'ativar');
-    if (it['so_em'] is Map) return _aviso('$nome não se vende sozinho: ${(it['so_em'] as Map)['como']}.');
-    if (it['so_liga'] != null) return _aviso('$nome não se compra: ${comoGanhaLiga(it['so_liga'])} para ganhar.');
+    if (it['so_em'] is Map) return _aviso('Não se vende sozinho: ${(it['so_em'] as Map)['como']}.', tom: TomAviso.trancado, titulo: nome);
+    if (it['so_liga'] != null) return _aviso(comoGanhaLiga(it['so_liga']), tom: TomAviso.trancado, titulo: nome);
     if (_ocupado || !await confirmarCompra(context, it, ((_d?['saldo'] as num?) ?? 0).toInt(), personagem: _d?['personagem'] as Map?)) return;
     final req = '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}';
     await _fazer(() async {

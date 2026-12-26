@@ -2,6 +2,7 @@ import 'dart:math' show max, min;
 
 import 'package:flutter/material.dart' hide Semantics, Text;
 
+import 'aviso.dart';
 import 'idioma/pecas.dart';
 
 import 'personagem/aro_vip.dart';
@@ -265,11 +266,7 @@ class _MapaLicoesState extends State<MapaLicoes> {
 
   void _cofre(Map t) {
     final faltam = ((t['total'] as num?)?.toInt() ?? 0) - ((t['feitas'] as num?)?.toInt() ?? 0);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-          duration: const Duration(seconds: 2),
-          content: Text(faltam <= 0 ? 'Trilha completa! 🏅 Você concluiu todas as lições.' : 'Conclua mais $faltam ${faltam == 1 ? 'lição' : 'lições'} para completar a trilha.')));
+    avisar(context, faltam <= 0 ? 'Trilha completa! 🏅 Você concluiu todas as lições.' : 'Conclua mais $faltam ${faltam == 1 ? 'lição' : 'lições'} para completar a trilha.', tom: faltam <= 0 ? TomAviso.bom : TomAviso.trancado);
   }
 
   // ---------------------------------------------------------------- placa

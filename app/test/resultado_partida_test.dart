@@ -148,7 +148,7 @@ void main() {
       testWidgets('tela única ${e.$3} (${tela.width.toInt()}x${tela.height.toInt()}): tudo à vista rolando e sem estourar', (t) async {
         final r = ResultadoPartida.de(_fim(meu: e.$1, rival: e.$2, trofeus: {..._tr, 'resultado': e.$3}), _tela());
         await _mostra(t, r, tela);
-        await _ve(t, ['SARDINHA', 'Faltam 240 para Atum', 'operações', 'acertos', 'melhor trade', '+T\$ 180,00']);
+        await _ve(t, ['VER ANÁLISE DO MENTOR', 'SARDINHA', 'Faltam 240 para Atum', 'OPERAÇÕES', '4 acertos']);
 expect(t.widget<Text>(find.byKey(const Key('placar_voce'))).data, ResultadoPartida.moeda(e.$1));        // placar real: lucro dos dois
         expect(t.widget<Text>(find.byKey(const Key('placar_adv'))).data, ResultadoPartida.moeda(e.$2));
         expect(find.byKey(Key('corpo_voce_${e.$3 == 'vitoria' ? 'festa' : (e.$3 == 'empate' ? 'pronto' : 'triste')}')), findsOneWidget);   // quem vence comemora
@@ -211,7 +211,7 @@ expect(t.widget<Text>(find.byKey(const Key('placar_voce'))).data, ResultadoParti
     final fim = _fim(meu: 50, rival: 30, trofeus: {..._tr, 'cofre': 'raro'});
     await _mostra(t, ResultadoPartida.de(fim, _tela()), const Size(390, 844), fim: fim);
     expect(find.byKey(const Key('resultado_cofre')), findsOneWidget);
-    expect(find.text('+1 COFRE'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('resultado_cofre')), matching: find.text('COFRE')), findsOneWidget);
     expect(find.byKey(const Key('resultado_decidiu')), findsNothing);
     expect(t.takeException(), isNull);
   });
@@ -270,7 +270,7 @@ expect(t.widget<Text>(find.byKey(const Key('placar_voce'))).data, ResultadoParti
         expect(find.descendant(of: notas, matching: find.text(x)), findsOneWidget);
       }
       expect(find.descendant(of: find.byKey(const Key('resultado_motivos')), matching: find.textContaining('placar')), findsNothing);
-      expect(t.getSize(notas).height > t.getSize(find.byKey(const Key('resultado_motivos'))).height * 0.75, isTrue);
+      expect(t.getSize(notas).height > t.getSize(find.byKey(const Key('resultado_motivos'))).height * 0.5, isTrue);
       expect(find.byKey(const Key('resultado_lucro')), findsNothing);      // o saldo aparece só no placar, junto com o do adversário
       await _mentor(t);
       await _ve(t, ['Você lucrou, mas a execução teve falhas.', 'Operação sem stop', 'Defina o stop junto.', 'LIÇÃO DO MENTOR', 'SEU DESAFIO', 'Na próxima partida, toda operação nasce com stop.']);

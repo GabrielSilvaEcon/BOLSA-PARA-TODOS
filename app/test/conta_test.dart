@@ -23,6 +23,7 @@ class _ApiFalsa extends Api {
     }
     if (caminho == '/perfil') {
       return {
+        'nome': 'Ana', 'usuario': 'ana', 'bio': '',
         'privacidade': {'visivel': 'todos', 'pedidos': 'todos', 'mostrar_bio': true, 'mostrar_nivel': true, 'mostrar_conquistas': true, 'mostrar_jogos': true, 'mostrar_historico': false},
         'opcoes': {
           'visivel': {'todos': 'Todo mundo', 'amigos': 'Só amigos'},
@@ -93,6 +94,23 @@ void main() {
     expect(api.posts.single, contains('/conta/nome'));
     expect(api.posts.single, contains('Ana Paula'));
     expect(find.text('Nome atualizado.'), findsOneWidget);
+  });
+
+  testWidgets('editar perfil manda só o que mudou; sem mudança, só fecha', (t) async {
+    final api = await abre(t);
+    await toca(t, 'conta_perfil');
+    await toca(t, 'conta_salvar_perfil');
+    expect(api.posts, isEmpty);
+    expect(find.byKey(const Key('conta_salvar_perfil')), findsNothing);
+    await toca(t, 'conta_perfil');
+    await t.enterText(find.widgetWithText(TextField, 'Bio'), ' Aprendendo a operar ');
+    api.recusa = true;
+    await toca(t, 'conta_salvar_perfil');
+    expect(find.text('Não consegui salvar agora.'), findsOneWidget, reason: 'a janela continua aberta com o motivo');
+    api.recusa = false;
+    await toca(t, 'conta_salvar_perfil');
+    expect(api.corpos.last, {'bio': 'Aprendendo a operar'});
+    expect(find.text('Perfil atualizado!'), findsOneWidget);
   });
 
   testWidgets('senha curta ou diferente não chega ao Supabase; a boa fecha a janela', (t) async {

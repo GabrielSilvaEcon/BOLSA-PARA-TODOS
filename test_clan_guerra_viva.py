@@ -222,6 +222,32 @@ def test_pontuacao_usa_so_os_melhores():
     assert GV.pontuacao([10.0, 4.0, -50.0, 1.0], cfg) == 7.0 and GV.pontuacao([], cfg) == 0.0
 
 
+def test_ranking_dos_clas_soma_o_lucro_de_todas_as_guerras_uma_vez_por_guerra(db, precos, monkeypatch):
+    a, b = dois_clas()
+    monkeypatch.setattr(GV, "janela", lambda agora=None, cfg=None, _j=GV.janela: _j(agora or DOM, cfg))
+    assert GV.ranking_lucro("u00@x")["linhas"] == [] and GV.ranking_lucro("u00@x")["eu"]["pos"] is None      # ninguém terminou uma guerra
+    GV.abrir(a, "u00@x", "BTC", "compra", 500_000, "k-lucro-0001", SAB)
+    GV.abrir(a, "u01@x", "BTC", "compra", 100_000, "k-lucro-0002", SAB)
+    GV.abrir(b, "u10@x", "BTC", "venda", 500_000, "k-lucro-0003", SAB)
+    precos["BTC"] = 110_000.0                                                # +10%
+    GV.apurar(None, APOS)
+    GV.apurar(None, APOS + timedelta(hours=3))                               # de novo: não soma outra vez
+    r = GV.ranking_lucro("u10@x")
+    # 10% de 5.000 e de 1.000, menos 0,1% de custo de cada abertura
+    assert [(x["id"], x["pos"], x["valor"], x["guerras"], x["vitorias"]) for x in r["linhas"]] == [(a, 1, 594.0, 1, 1), (b, 2, -505.0, 1, 0)]
+    assert r["eu"]["id"] == b and r["eu"]["pos"] == 2 and r["total"] == 2
+    # guerra seguinte: o B lucra mais do que perdeu e passa na frente
+    s = timedelta(days=7)
+    precos["BTC"] = 100_000.0
+    GV.abrir(b, "u10@x", "BTC", "venda", 900_000, "k-lucro-0004", SAB + s)
+    GV.abrir(b, "u11@x", "BTC", "venda", 900_000, "k-lucro-0005", SAB + s)
+    precos["BTC"] = 90_000.0
+    GV.apurar(None, APOS + s)
+    r = GV.ranking_lucro("ninguem@x")
+    assert [(x["id"], x["valor"], x["guerras"], x["vitorias"]) for x in r["linhas"]] == [(b, 1277.0, 2, 1), (a, 594.0, 1, 1)]
+    assert r["eu"] is None and not any("@" in str(v) for x in r["linhas"] for v in x.values())
+
+
 def test_apurar_antes_do_fim_nao_faz_nada(db):
     dois_clas()
     assert GV.apurar(None, DOM) is None

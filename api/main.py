@@ -1393,6 +1393,9 @@ def ranking_tela(jogo: str, filtro: str = "geral", periodo: str = "geral", metri
     ok = (lambda email: email == q.email or banco._h_conta(email) in amigos) if amigos is not None else (lambda email: True)
     if jogo == "carteira":
         return _ranking_carteira(q, periodo, perfis, ok)
+    if jogo == "clas":
+        import clan_guerra_viva as GV
+        return GV.ranking_lucro(q.email)
     if jogo == "semana":
         return _ranking_semana(q, perfis)
     if jogo == "estudo":
@@ -1897,6 +1900,28 @@ def _registrar_estatistica_sala(q: Quem, pid: str, res: dict | None) -> None:
         _registrar_estatistica_setups(q, pid, completo, res)
 
 
+def _extras_batalha(q: Quem, pid: str, p: dict, fz: dict, ativo: str) -> dict:
+    """O que o Histórico de batalhas mostra de um duelo: o ativo, o placar, os setups dos dois, quem era o adversário e os troféus.
+    Só depois do fim: durante a partida ninguém vê o que o outro levou."""
+    out: dict = {"ts": int(time.time()), "ativo": "" if "oculto" in str(ativo).lower() else str(ativo)[:20]}
+    try:
+        if "setups" not in p:                              # partida de sala: o `p` público não traz os setups
+            p = ((OL._row(pid) or {}).get("dados") or {}).get("p") or p
+        st = p.get("setups") or {}
+
+        def lado(e: str, pontos) -> dict:
+            return {"placar": round(float(pontos or 0), 2), "setups": [[c, int(((st.get("nivel") or {}).get(e) or {}).get(c) or 1)] for c in (st.get("equip") or {}).get(e) or []]}
+        dele = next(j for j in p["jogadores"] if j != q.email)
+        pt = {bool(x["voce"]): x["pontos"] for x in fz["placar"]}
+        quem_e = _lado_confronto(dele, p.get("bots") or {})
+        ult = _trof_ultimo(q, pid) or {}
+        out.update(eu=lado(q.email, pt.get(True)), adv={**lado(dele, pt.get(False)), "nome": quem_e["nome"], "avatar_img": quem_e["avatar_img"]},
+                   trofeus=ult.get("delta"), res=ult.get("resultado") or ("empate" if pt.get(True) == pt.get(False) else None))
+    except Exception as e:
+        banco.registrar_erro("api.historico_batalha", e)
+    return out
+
+
 def _registrar_ranking(q: Quem, pid: str, p: dict, fz: dict, res: dict | None, ativo: str = "") -> None:
     """Partida terminada no placar dos jogos (a regra de só contar partida online fica em jogos.registrar_trade).
     Partida contra BOT conta como qualquer outra: o bot vale, nos troféus, os do jogador mais o bônus do nível dele (p["bots"])."""
@@ -1925,14 +1950,16 @@ def _registrar_ranking(q: Quem, pid: str, p: dict, fz: dict, res: dict | None, a
     _registrar_estatistica_setups(q, pid, p, res)
     try:                                                   # histórico pessoal (solo e online), só para o jogador ver suas partidas
         import historico_jogos as HJ
-        meu = next(x for x in fz["placar"] if x["voce"])
-        n = len(fz["placar"])
-        fin = (res or {}).get("fin") or {}
-        doc, mudou = HJ.anotar_trade(banco.sis_estado_ler(q.email, HJ.CHAVE_TRADE), pid, time.strftime("%Y-%m-%d %H:%M"), n, meu["pontos"],
-                                     meu["pos"] if n > 1 else None, TB.cfg_de(p).get("formato") or "", fin.get("pnl"), fin.get("pct_aposta"),
-                                     (res or {}).get("qualidade_nota"))
-        if mudou:
-            banco.sis_estado_gravar(q.email, HJ.CHAVE_TRADE, doc)
+        velho = banco.sis_estado_ler(q.email, HJ.CHAVE_TRADE) or {}
+        if not any(isinstance(h, dict) and h.get("id") == str(pid)[:40] for h in velho.get("itens") or []):
+            meu = next(x for x in fz["placar"] if x["voce"])
+            n = len(fz["placar"])
+            fin = (res or {}).get("fin") or {}
+            doc, mudou = HJ.anotar_trade(velho, pid, time.strftime("%Y-%m-%d %H:%M"), n, meu["pontos"], meu["pos"] if n > 1 else None,
+                                         TB.cfg_de(p).get("formato") or "", fin.get("pnl"), fin.get("pct_aposta"), (res or {}).get("qualidade_nota"),
+                                         _extras_batalha(q, pid, p, fz, ativo) if n == 2 else None)
+            if mudou:
+                banco.sis_estado_gravar(q.email, HJ.CHAVE_TRADE, doc)
     except Exception as e:
         banco.registrar_erro("api.historico_trade", e)
 
@@ -3668,6 +3695,27 @@ def pagina_excluir_conta(idioma: str | None = None, accept_language: str | None 
     return _pagina_legal("excluir", idioma, accept_language)
 
 
+@app.get("/jogar")
+def pagina_jogar(idioma: str | None = None, accept_language: str | None = Header(None)):
+    """O link que vai em tudo o que se compartilha: apresenta o jogo e leva para a loja."""
+    import pagina_convite as PC
+    import paginas_legais as PL
+    from fastapi.responses import HTMLResponse
+    lg = PL.escolher_idioma(idioma, accept_language)
+    return HTMLResponse(PC.pagina(lg), headers={"Content-Language": lg, "Vary": "Accept-Language"})
+
+
+@app.get("/jogar/{arquivo}")
+def pagina_jogar_imagem(arquivo: str):
+    """A imagem que aparece junto do link no WhatsApp e nas redes."""
+    import pagina_convite as PC
+    import paginas_legais as PL
+    from fastapi.responses import FileResponse
+    if arquivo not in {f"{i}.jpg" for i in PL.IDIOMAS}:
+        raise HTTPException(404, "Não encontrado.")
+    return FileResponse(PC.IMAGENS / arquivo, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
+
+
 @app.get("/conta/atividades")
 def conta_atividades(q: Quem = Depends(quem)) -> dict:
     """Atividades relevantes da própria conta (entradas, mudanças de senha, preferências e downloads de dados)."""
@@ -4414,9 +4462,44 @@ def mercado_linhas_conferir(q: Quem = Depends(quem)) -> dict:
     return {"novos": novos}
 
 
+def _treino_do_ativo(ativo: str) -> list[dict]:
+    """Os trechos de treino de um ativo escolhido: 10 anos de ações, FIIs e ETFs (Yahoo) ou várias épocas da moeda (Binance)."""
+    import cripto_vivo as CV
+    import dados as DA
+    import mercado_api as MA
+    import treino_grafico as TG
+    tipo, _, cod = ativo.partition("/")
+    velho = time.time() - TG.ANTIGO_DIAS * 86400
+    if tipo == "cripto":
+        g, sim = _merc_cripto(cod)
+
+        def ler() -> list[dict]:
+            fim, out = int(velho * 1000), []
+            for tf, n in (("1d", 1000), ("4h", 1000), ("4h", 1000), ("4h", 1000)):       # o último ano e meio também em velas de 4 horas
+                brutas = CV._buscar_binance(sim + "USDT", tf, n, fim)
+                out += TG.exercicios(MA.velas_binance(brutas, tf != "1d"), TG.VISIVEIS // 2)
+                if tf != "1d" and brutas:
+                    fim = int(brutas[0][0]) - 1
+            return out
+    elif tipo in ("acao", "fundo"):
+        g = _merc_tk(cod) if tipo == "acao" else _merc_fundo(cod)
+
+        def ler() -> list[dict]:
+            corte = time.strftime("%Y-%m-%d", time.gmtime(velho))
+            velas = MA.velas_do_chart(DA._chart_yahoo(g, "10y", "1d")[0], juntar=False)
+            return TG.exercicios([x for x in velas if x["t"] < corte], TG.VISIVEIS // 2)
+    else:
+        raise HTTPException(404, "Esse ativo ainda não está no Mercado do app.")
+    todos = _merc_cache(f"treino:{tipo}:{g}", 86400, ler) or []
+    if not todos:
+        raise HTTPException(424, "Não consegui os gráficos desse ativo agora. Escolha outro ou tente de novo em instantes.")
+    return todos
+
+
 @app.get("/treino/grafico")
-def treino_grafico_novo(q: Quem = Depends(quem)) -> dict:
-    """Cinco trechos antigos de gráficos reais, sem nome nem data, já com a correção (não vale prêmio, então o app corrige na hora)."""
+def treino_grafico_novo(ativo: str = "", q: Quem = Depends(quem)) -> dict:
+    """Cinco trechos antigos de gráficos reais, já com a correção (não vale prêmio, então o app corrige na hora). Sem `ativo`, de moedas
+    sorteadas, sem nome nem data; com ele ("acao/PETR4", "fundo/HGLG11", "cripto/bitcoin"), só daquele ativo."""
     import random
     import cripto_vivo as CV
     import mercado_api as MA
@@ -4426,6 +4509,8 @@ def treino_grafico_novo(q: Quem = Depends(quem)) -> dict:
         fim = int((time.time() - TG.ANTIGO_DIAS * 86400) * 1000)
         brutas = CV._buscar_binance(m + "USDT", "1d", 1000, fim)
         return TG.exercicios(MA.velas_binance(brutas))
+    if ativo:
+        return {"graficos": TG.sortear(_treino_do_ativo(ativo), 5)}
     todos: list[dict] = []
     for m in random.sample(TG.MOEDAS, len(TG.MOEDAS)):         # algumas moedas por vez: cada uma fica guardada por um dia
         todos += _merc_cache("treino:" + m, 86400, lambda m=m: ler(m)) or []
@@ -4579,6 +4664,33 @@ def home_cotacoes(q: Quem = Depends(quem)) -> dict:
 
 
 # ------------------------------------------------------------------ Histórico de partidas e Missões
+@app.get("/trade/batalhas")
+def trade_batalhas(q: Quem = Depends(quem)) -> dict:
+    """Histórico de batalhas (dentro do Relatório do Trader): os últimos duelos, com o placar e os setups dos dois lados."""
+    import historico_jogos as HJ
+    import setups as SU
+    try:
+        placar = J.sanear(banco.jogos_placar_ler(q.ator))
+    except Exception:
+        placar = {}
+    d = HJ.batalhas(banco.sis_estado_ler(q.email, HJ.CHAVE_TRADE), placar)
+    for h in d["itens"]:
+        for lado in (h["eu"], h["adv"]):
+            if lado:
+                lado["setups"] = [{"id": c, "nivel": n, "nome": (SU.info(c) or {}).get("nome") or "Setup"} for c, n in lado.get("setups") or []]
+    return {**d, "avatar_img": _lado_confronto(q.email, {})["avatar_img"]}
+
+
+@app.get("/trade/batalhas/{pid}")
+def trade_batalha_replay(pid: str, q: Quem = Depends(quem)) -> dict:
+    """O gráfico e as operações de um duelo que já acabou, para assistir ao replay. Só leitura: não paga nem registra nada."""
+    b = _sala(OL.ler, pid, q.email, _agora())
+    v, p = b.get("v") or {}, b.get("p") or {}
+    if b.get("estado") != "jogo" or p.get("fase") != "fim":
+        raise HTTPException(404, "O replay desta batalha não está mais disponível.")
+    return {"tela": TG.args_mesa(v, p, {}, _agora())}
+
+
 @app.get("/jogos/historico")
 def jogos_historico(q: Quem = Depends(quem)) -> dict:
     """Todas as partidas do jogador nos dois jogos (solo e online), da mais nova para a mais antiga (historico_jogos.py)."""
@@ -5835,13 +5947,6 @@ def _guerra_op(fn, *a, **k):
         return fn(*a, **k)
     except CB.ErroCla as e:
         raise HTTPException(400, str(e))
-
-
-@app.get("/clas/ranking/temporada")
-@rota_do_cla
-def clas_ranking_temporada(temporada: str | None = None, q: Quem = Depends(quem)) -> dict:
-    import clan_servico as CS
-    return CS.ranking_temporada()
 
 
 # ------------------------------------------------------------------ Guerra de Clãs AO VIVO (48 h, todos contra todos, cripto real; preço e placar só do servidor)

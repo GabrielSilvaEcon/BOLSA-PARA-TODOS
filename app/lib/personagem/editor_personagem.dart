@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart' hide Text;
 
+import '../aviso.dart';
 import '../idioma/pecas.dart';
 
 import '../animacoes.dart' show Pressionavel;
@@ -34,7 +35,7 @@ const _titulos = {'cor_cabelo': 'COR DO CABELO', 'pele': 'TOM DE PELE', 'detalhe
 const _noKit = {'cabelo', 'cor_cabelo', 'pele', 'olhos', 'boca', 'oculos', 'sobrancelhas'};
 
 class EditorPersonagem extends StatefulWidget {
-  const EditorPersonagem({super.key, required this.api, this.obrigatorio = false, this.aoConcluir, this.xp = 1, this.kit});
+  const EditorPersonagem({super.key, required this.api, this.obrigatorio = false, this.aoConcluir, this.xp = 1, this.kit, this.inicial});
   final Api api;
 
   /// Primeiro acesso: não dá para sair sem confirmar.
@@ -44,6 +45,9 @@ class EditorPersonagem extends StatefulWidget {
   /// Começo de jogo: só as peças que vieram no cofre de boas-vindas ({campo: [ids]}); pele, olhos, boca e sobrancelhas são livres.
   final Map<String, dynamic>? kit;
 
+  /// O avatar que a tela anterior já mostra: o editor abre com ele, sem esperar o servidor.
+  final Object? inicial;
+
   /// Quanto do nível já foi feito (0 a 1): o arco azul do medalhão, igual ao do perfil.
   final double xp;
 
@@ -52,7 +56,7 @@ class EditorPersonagem extends StatefulWidget {
 }
 
 class _EditorPersonagemState extends State<EditorPersonagem> {
-  Map<String, String> _cfg = {...personagemPadrao};
+  late Map<String, String> _cfg = personagemDe(widget.inicial);
   final List<Map<String, String>> _historico = [];
   Map<String, List<Map<String, dynamic>>> _itens = const {};
   String _aba = 'cabelo';
@@ -119,12 +123,12 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
   Future<void> _confirmar() async {
     setState(() => _salvando = true);
     try {
-      await widget.api.post('/perfil/personagem', {'personagem': _cfg});
+      await salvarPersonagem(widget.api, _cfg);
       if (!mounted) return;
       if (widget.aoConcluir != null) {
-        _avisar('Avatar salvo!');
+        _avisar('Avatar salvo!', tom: TomAviso.bom);
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Avatar salvo!')));
+        avisar(context, 'Avatar salvo!', tom: TomAviso.bom);
       }
       if (widget.aoConcluir != null) {
         widget.aoConcluir!();
@@ -179,12 +183,11 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
   void _cenario() => escolherCenario(context,
       itens: _itens['cenario']!, cfg: _cfg, atual: () => _cfg['cenario']!, livre: _livre, aoEscolher: (id) => _escolher('cenario', id), aoBloqueado: _bloqueado);
 
-  void _bloqueado(Map<String, dynamic> it) => _avisar('${it['nome']}: ${it['so_liga'] != null ? '${comoGanhaLiga(it['so_liga'])} para ganhar' : 'compre na Loja por ${it['preco_tc']} TickerCoins'}.');
+  void _bloqueado(Map<String, dynamic> it) => avisarTrancado(context, it, embaixo: _altoRodape);
 
   /// O aviso fica acima do Salvar, para não cobrir o botão.
-  void _avisar(String t) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(t), behavior: SnackBarBehavior.floating, margin: EdgeInsets.fromLTRB(16, 0, 16, 200 * _u + MediaQuery.paddingOf(context).bottom)));
+  void _avisar(String t, {TomAviso tom = TomAviso.erro}) => avisar(context, t, tom: tom, embaixo: _altoRodape);
+  double get _altoRodape => 200 * _u + MediaQuery.paddingOf(context).bottom;
 
   double _u = 1;
 

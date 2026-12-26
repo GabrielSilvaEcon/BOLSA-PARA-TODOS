@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Semantics, Text;
 
+import 'aviso.dart';
 import 'idioma/pecas.dart';
 
 import 'animacoes.dart' show Conta, Flutua, Pressionavel, Respira, Salta;
@@ -82,7 +83,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
     }
   }
 
-  void _aviso(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+  void _aviso(String t, {TomAviso tom = TomAviso.erro, String? titulo}) => avisar(context, t, tom: tom, titulo: titulo);
 
   Future<void> _resgatar(int n, String t) async {
     if (_ocupado) return;
@@ -450,7 +451,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
                 ? null
                 : prem && !premium
                     ? _premium
-                    : () => _aviso('${_nome(p)}: chegue ao nível $n do passe.'),
+                    : () => _aviso('Chegue ao nível $n do passe para ganhar.', tom: TomAviso.trancado, titulo: _nome(p)),
         child: SizedBox(
           width: 340 * u,
           height: 404 * u,

@@ -407,7 +407,7 @@ class _PerfilJogadorState extends State<PerfilJogador> {
   }
 
   List<Widget> _conquistas(Map p, List<Map> med, double f, Widget Function(Widget, {double topo}) lado) {
-    final (ok, total) = contarConquistas((p['conquistas'] as Map?) ?? const {}, med);
+    final (ok, total) = contarConquistas(med);
     return [
       lado(_titulo('CONQUISTAS', f, fim: '$ok de $total'), topo: 25),
       lado(Row(children: [for (final m in med) Expanded(child: Center(child: MedalhaBatalha(m, alt: 104 * f)))]), topo: 12),

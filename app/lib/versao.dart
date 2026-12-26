@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart' hide Text;
 
+import 'aviso.dart';
 import 'idioma/pecas.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
@@ -63,7 +64,7 @@ class _AvisoVersaoState extends State<AvisoVersao> with SingleTickerProviderStat
   Future<void> _atualizar() async {
     final ok = await launchUrl(Uri.parse(urlApk), mode: LaunchMode.externalApplication);
     if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Não consegui abrir o navegador. Baixe pelo link de sempre.')));
+      avisar(context, 'Não consegui abrir o navegador. Baixe pelo link de sempre.', tom: TomAviso.erro);
     }
   }
 

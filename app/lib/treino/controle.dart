@@ -39,6 +39,7 @@ class ControleTreino extends ChangeNotifier {
     _demorou = false;
     _demora?.cancel();
     mercado.rodando = passo.velas > 0 || passo.anda;
+    mercado.linhaPedida = passo.espera == 'stop' || passo.espera == 'alvo' ? passo.espera : null;
     if (passo.espera != null && !passo.anda) {
       _demora = Timer(limiteDemora, () {
         _demorou = true;
@@ -54,7 +55,7 @@ class ControleTreino extends ChangeNotifier {
       terminou = true;
       _demora?.cancel();
       notifyListeners();
-    } else if (passo.espera == e || (e == 'vela' && passo.velas > 0 && ++_velasNoPasso >= passo.velas)) {
+    } else if (passo.espera == e || (e == 'segurou' && passo.velas > 0) || (e == 'vela' && passo.velas > 0 && ++_velasNoPasso >= passo.velas)) {
       proximo();
     }
   }

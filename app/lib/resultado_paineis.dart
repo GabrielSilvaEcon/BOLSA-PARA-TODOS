@@ -45,41 +45,87 @@ class _PintorPainel extends CustomPainter {
 Widget _t(double u, String t, double tam, {bool forte = true, Color cor = Colors.white, Alignment al = Alignment.center, Key? key}) =>
     FittedBox(fit: BoxFit.scaleDown, alignment: al, child: Text(t, key: key, maxLines: 1, textScaler: TextScaler.noScaling, style: barlow(tam * u, forte: forte, cor: cor)));
 
+/// O disco dourado com a seta: em todo painel que abre alguma coisa ao toque.
+class DiscoAbrir extends StatelessWidget {
+  const DiscoAbrir({super.key, required this.u, this.tam = 58});
+  final double u, tam;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: tam * u,
+        height: tam * u,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFBE08E), Color(0xFFE8B84E), Color(0xFFC78B2C)]),
+          border: Border.all(color: const Color(0xFF7A5218), width: 3 * u),
+          boxShadow: [BoxShadow(color: const Color(0x80FFC04A), blurRadius: 12 * u)],
+        ),
+        child: Icon(Icons.chevron_right_rounded, size: tam * .8 * u, color: const Color(0xFF3A2506)),
+      );
+}
+
 /// Um prêmio: a figura com o brilho da cor dela, o valor e, se houver, a linha de baixo.
 class CartaoPremio extends StatelessWidget {
-  const CartaoPremio({super.key, required this.u, required this.arte, required this.brilho, required this.valor, this.rotulo});
+  const CartaoPremio({super.key, required this.u, required this.arte, required this.brilho, required this.valor, required this.rotulo, this.aoTocar});
   final double u;
-  final String arte, valor;
-  final String? rotulo;
+  final String arte, valor, rotulo;
   final Color brilho;
+  final VoidCallback? aoTocar;
 
   @override
   Widget build(BuildContext context) => PainelResultado(
         u: u,
         alt: 262,
+        aoTocar: aoTocar,
         child: Stack(children: [
           Positioned(left: 0, right: 0, top: 4 * u, height: 190 * u, child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(radius: .75, colors: [brilho.withValues(alpha: .42), brilho.withValues(alpha: 0)])))),
-          Positioned(left: 24 * u, right: 24 * u, top: (rotulo == null ? 24 : 26) * u, height: (rotulo == null ? 150 : 126) * u, child: Image.asset(arte, fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
-          Positioned(left: 18 * u, right: 18 * u, top: (rotulo == null ? 180 : 155) * u, height: 60 * u, child: _t(u, valor, 49)),
-          if (rotulo != null) Positioned(left: 18 * u, right: 18 * u, top: 207 * u, height: 34 * u, child: _t(u, rotulo!, 29, forte: false, cor: _cinza)),
+          Positioned(left: 24 * u, right: 24 * u, top: 22 * u, height: 128 * u, child: Image.asset(arte, fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
+          Positioned(left: 14 * u, right: 14 * u, top: 152 * u, height: 58 * u, child: _t(u, valor, 49)),
+          Positioned(left: 14 * u, right: 14 * u, top: 207 * u, height: 40 * u, child: _t(u, rotulo, 33, cor: _cinza)),
+          if (aoTocar != null) Positioned(right: 12 * u, top: 12 * u, child: DiscoAbrir(u: u, tam: 50)),
+        ]),
+      );
+}
+
+/// As operações da partida: quantas foram e quantas acertaram. O toque abre a lista.
+class CartaoOperacoes extends StatelessWidget {
+  const CartaoOperacoes({super.key, required this.u, required this.total, required this.acertos, required this.aoTocar});
+  final double u;
+  final int total, acertos;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) => PainelResultado(
+        u: u,
+        alt: 262,
+        aoTocar: aoTocar,
+        child: Stack(children: [
+          Positioned(left: 14 * u, right: 14 * u, top: 34 * u, height: 104 * u, child: _t(u, '$total', 96)),
+          Positioned(left: 14 * u, right: 14 * u, top: 138 * u, height: 40 * u, child: _t(u, total == 1 ? 'OPERAÇÃO' : 'OPERAÇÕES', 33, cor: _cinza)),
+          Positioned(left: 40 * u, right: 40 * u, top: 187 * u, child: Container(height: 3 * u, color: const Color(0xFF325170))),
+          Positioned(left: 14 * u, right: 14 * u, top: 200 * u, height: 44 * u, child: _t(u, acertos == 1 ? '1 acerto' : '$acertos acertos', 38, cor: acertos > 0 ? _verde : _cinza)),
+          Positioned(right: 12 * u, top: 12 * u, child: DiscoAbrir(u: u, tam: 50)),
         ]),
       );
 }
 
 /// Quando não há cofre: o motivo do resultado, em uma frase tirada dos dados da partida.
 class CartaoDecidiu extends StatelessWidget {
-  const CartaoDecidiu({super.key, required this.u, required this.texto});
+  const CartaoDecidiu({super.key, required this.u, required this.texto, this.aoTocar});
   final double u;
   final String texto;
+  final VoidCallback? aoTocar;
 
   @override
   Widget build(BuildContext context) => PainelResultado(
         u: u,
         alt: 262,
-        child: Padding(
+        aoTocar: aoTocar,
+        child: Stack(children: [
+          Positioned.fill(child: Padding(
           padding: EdgeInsets.fromLTRB(28 * u, 22 * u, 28 * u, 18 * u),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            _t(u, 'O QUE DECIDIU', 36, cor: const Color(0xFFE2BC66), al: Alignment.centerLeft),
+            Padding(padding: EdgeInsets.only(right: 46 * u), child: _t(u, 'O QUE DECIDIU', 36, cor: const Color(0xFFE2BC66), al: Alignment.centerLeft)),
             SizedBox(height: 8 * u),
             Expanded(
               child: LayoutBuilder(
@@ -91,7 +137,9 @@ class CartaoDecidiu extends StatelessWidget {
               ),
             ),
           ]),
-        ),
+          )),
+          if (aoTocar != null) Positioned(right: 12 * u, top: 12 * u, child: DiscoAbrir(u: u, tam: 50)),
+        ]),
       );
 }
 
@@ -130,39 +178,15 @@ class _PintorBarra extends CustomPainter {
   bool shouldRepaint(_PintorBarra o) => o.u != u || o.antes != antes || o.agora != agora;
 }
 
-/// Três números lado a lado: (valor, nome, cor).
-class FaixaNumeros extends StatelessWidget {
-  const FaixaNumeros({super.key, required this.u, required this.itens, this.aoTocar});
-  final double u;
-  final List<(String, String, Color)> itens;
-  final VoidCallback? aoTocar;
-
-  @override
-  Widget build(BuildContext context) => PainelResultado(
-        u: u,
-        alt: 138,
-        azul: true,
-        aoTocar: aoTocar,
-        child: Row(children: [
-          for (final (i, (v, n, cor)) in itens.indexed) ...[
-            if (i > 0) Container(width: 3 * u, height: 84 * u, color: const Color(0xFF325170)),
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 14 * u),
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [SizedBox(height: 60 * u, child: _t(u, v, 54, cor: cor)), SizedBox(height: 44 * u, child: _t(u, n, 36, forte: false, cor: _cinza))]),
-              ),
-            ),
-          ],
-        ]),
-      );
-}
-
-/// O Mentor: rosto, até três notas em anéis e a seta. Sem notas, a [frase] no lugar.
+/// O Mentor, o primeiro painel do resultado: rosto, até três notas em anéis e o botão que abre a análise. Sem notas, a [frase] no lugar.
 class PainelMentor extends StatelessWidget {
-  const PainelMentor({super.key, required this.u, required this.notas, required this.frase, required this.fase, this.aoTocar});
+  const PainelMentor({super.key, required this.u, required this.notas, required this.frase, required this.fase, this.gratis, this.aoTocar});
   final double u, fase; // fase: 0 a 1, os anéis enchendo
   final List<Map> notas;
   final String frase;
+
+  /// Consultas grátis que ainda restam hoje (nulo: a análise já está aberta).
+  final int? gratis;
   final VoidCallback? aoTocar;
 
   /// "Leitura de tendência" vira "Tendência": o nome inteiro fica na análise do Mentor.
@@ -175,70 +199,71 @@ class PainelMentor extends StatelessWidget {
     final v = (n['valor'] as num).round(), cor = v >= 70 ? const Color(0xFF35D67C) : (v >= 40 ? const Color(0xFFFFC93C) : const Color(0xFFFF5A6E));
     return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
       SizedBox.square(
-        dimension: 122 * u,
+        dimension: 150 * u,
         child: Stack(alignment: Alignment.center, children: [
-          SizedBox.square(dimension: 110 * u, child: CircularProgressIndicator(value: (v / 100).clamp(0.0, 1.0) * fase, strokeWidth: 12 * u, strokeCap: StrokeCap.round, color: cor, backgroundColor: const Color(0xFF3A5169))),
-          _t(u, '$v', 49),
+          SizedBox.square(dimension: 136 * u, child: CircularProgressIndicator(value: (v / 100).clamp(0.0, 1.0) * fase, strokeWidth: 14 * u, strokeCap: StrokeCap.round, color: cor, backgroundColor: const Color(0xFF3A5169))),
+          _t(u, '$v', 62),
         ]),
       ),
-      SizedBox(height: 2 * u),
-      SizedBox(height: 46 * u, child: _t(u, curto('${n['nome']}'), 36, forte: false, cor: _cinza)),
+      SizedBox(height: 50 * u, child: _t(u, curto('${n['nome']}'), 40, forte: false, cor: const Color(0xFFDCE5F0))),
     ]);
   }
 
   @override
   Widget build(BuildContext context) => PainelResultado(
         u: u,
-        alt: 218,
+        alt: 404,
         aoTocar: aoTocar,
         child: Stack(children: [
+          Positioned(left: 0, top: 0, width: 420 * u, height: 404 * u, child: const DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(-.3, -.2), radius: .6, colors: [Color(0x55E8B84E), Color(0x00E8B84E)])))),
           Positioned(
-            left: 43 * u,
+            left: 46 * u,
             top: 28 * u,
-            width: 161 * u,
-            height: 161 * u,
+            width: 216 * u,
+            height: 216 * u,
             child: Container(
-              padding: EdgeInsets.all(9 * u),
+              padding: EdgeInsets.all(10 * u),
               decoration: BoxDecoration(shape: BoxShape.circle, gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF7DC94), Color(0xFFC79543), Color(0xFF8A5E22)]), boxShadow: [BoxShadow(color: const Color(0x66000000), blurRadius: 8 * u, offset: Offset(0, 4 * u))]),
               child: ClipOval(child: Image.asset('assets/mentor/rosto.webp', fit: BoxFit.cover)),
             ),
           ),
           Positioned(
-            left: 252 * u,
-            right: 114 * u,
-            top: 14 * u,
-            bottom: 14 * u,
+            left: 300 * u,
+            right: 30 * u,
+            top: 26 * u,
+            height: 222 * u,
             child: notas.isEmpty
-                ? Align(alignment: Alignment.centerLeft, child: Text(frase, textScaler: TextScaler.noScaling, style: barlow(42 * u, forte: true, cor: const Color(0xFFDCE5F0))))
+                ? Align(alignment: Alignment.centerLeft, child: Text(frase, textScaler: TextScaler.noScaling, style: barlow(48 * u, forte: true, cor: const Color(0xFFDCE5F0))))
                 : Row(key: const Key('mentor_notas'), children: [for (final n in notas) Expanded(child: _nota(n))]),
           ),
-          if (aoTocar != null) Positioned(right: 38 * u, top: 0, bottom: 0, width: 32 * u, child: CustomPaint(painter: _Seta(u))),
+          Positioned(
+            left: 34 * u,
+            right: 34 * u,
+            top: 268 * u,
+            height: 108 * u,
+            child: aoTocar == null
+                ? const SizedBox()
+                : BotaoResultado(
+                    key: const Key('mentor_abrir'),
+                    u: u,
+                    alt: 108,
+                    cor: CorResultado.ouro,
+                    aoTocar: aoTocar,
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text('VER ANÁLISE DO MENTOR', textScaler: TextScaler.noScaling, style: barlow(48 * u, forte: true, cor: const Color(0xFF3A2506))),
+                      if ((gratis ?? 0) > 0) ...[
+                        SizedBox(width: 22 * u),
+                        Container(
+                          padding: EdgeInsets.symmetric(horizontal: 18 * u, vertical: 4 * u),
+                          decoration: BoxDecoration(color: const Color(0xFF14803A), borderRadius: BorderRadius.circular(30 * u)),
+                          child: Text('GRÁTIS', textScaler: TextScaler.noScaling, style: barlow(36 * u, forte: true)),
+                        ),
+                      ],
+                    ]),
+                  ),
+          ),
         ]),
       );
-}
-
-class _Seta extends CustomPainter {
-  const _Seta(this.u);
-  final double u;
-
-  @override
-  void paint(Canvas c, Size z) {
-    final m = z.height / 2;
-    c.drawPath(
-        Path()
-          ..moveTo(6 * u, m - 17 * u)
-          ..lineTo(25 * u, m)
-          ..lineTo(6 * u, m + 17 * u),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 7 * u
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round
-          ..color = const Color(0xFFDDB45E));
-  }
-
-  @override
-  bool shouldRepaint(_Seta o) => o.u != u;
 }
 
 /// Miolo do [BotaoResultado]: fundo escuro, degradê e filete de dentro.

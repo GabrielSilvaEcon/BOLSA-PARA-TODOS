@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart' hide Text;
 
+import 'aviso.dart';
 import 'idioma/pecas.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -13,6 +14,7 @@ import 'package:gal/gal.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'comemoracao.dart';
+import 'convite.dart';
 import 'corpo_inteiro.dart';
 import 'efeitos_home.dart' show Efeitos;
 import 'escudo.dart';
@@ -30,6 +32,9 @@ Future<void> _compartilharDeVerdade(Uint8List png, String texto) async {
   await Share.shareXFiles([XFile(f.path, mimeType: 'image/png')], text: texto);
 }
 
+/// Entrega o vídeo ao menu de compartilhar do Android. Os testes trocam esta função por uma falsa.
+Future<void> Function(String caminho, String texto) compartilharVideo = (caminho, texto) => Share.shareXFiles([XFile(caminho, mimeType: 'video/mp4')], text: texto);
+
 /// Guarda a imagem na galeria do aparelho; devolve false se a pessoa não deu permissão. Os testes trocam esta função por uma falsa.
 Future<bool> Function(Uint8List png) salvarPng = _salvarDeVerdade;
 
@@ -38,12 +43,6 @@ Future<bool> _salvarDeVerdade(Uint8List png) async {
   await Gal.putImageBytes(png, name: 'tickerhunters_${DateTime.now().millisecondsSinceEpoch}');
   return true;
 }
-
-String _textoDe(ResultadoPartida r) => switch (r.estado) {
-      'vitoria' => 'Venci um duelo de trading no TickerHunters! 🏆 Bora tentar me vencer?',
-      'empate' => 'Empatei um duelo de trading no TickerHunters. Bora a revanche?',
-      _ => 'Perdi um duelo no TickerHunters, mas aprendi. Bora a revanche?',
-    };
 
 const _noite = 0xFF0B1A33;
 
@@ -244,19 +243,22 @@ class _CompartilharTelaState extends State<CompartilharTela> with SingleTickerPr
       img.dispose();
       await destino(bytes);
     } catch (_) {
-      _avisa(falha);
+      _avisa(falha, TomAviso.erro);
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }
   }
 
-  void _avisa(String t) {
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+  void _avisa(String t, [TomAviso tom = TomAviso.bom]) {
+    if (mounted) avisar(context, t, tom: tom);
   }
 
-  void _compartilha() => _manda((png) => compartilharPng(png, _textoDe(widget.r)), 'Não consegui compartilhar agora. Tente de novo.');
+  void _compartilha() => _manda((png) async {
+        final texto = textoDoResultado(widget.r);
+        if (mounted) await enviarComTexto(context, texto, () => compartilharPng(png, texto));
+      }, 'Não consegui compartilhar agora. Tente de novo.');
 
-  void _salva() => _manda((png) async => _avisa(await salvarPng(png) ? 'Imagem salva na galeria!' : 'Permita o acesso às fotos para salvar a imagem.'), 'Não consegui salvar agora. Tente de novo.');
+  void _salva() => _manda((png) async => await salvarPng(png) ? _avisa('Imagem salva na galeria!') : _avisa('Permita o acesso às fotos para salvar a imagem.', TomAviso.erro), 'Não consegui salvar agora. Tente de novo.');
 
   @override
   Widget build(BuildContext context) => Scaffold(

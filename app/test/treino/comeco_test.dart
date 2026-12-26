@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tickerhunters/api.dart';
+import 'package:tickerhunters/mesa/mesa_nativa.dart' show MaozinhaLinha;
 import 'package:tickerhunters/personagem/editor_personagem.dart';
 import 'package:tickerhunters/personagem/personagem.dart';
 import 'package:tickerhunters/som.dart';
@@ -172,9 +173,30 @@ void main() {
     await _fala(t, 'Este é o seu lucro');
     await _foto(t, '04_lucro');
     await _entendi(t);
+    // stop e alvo, puxando a linha de entrada com o dedo (apostou na queda: o stop em cima e o alvo embaixo)
+    Future<void> puxa(String k) async {
+      final g = Alvos.retangulo('esc_grafico')!, mao = t.widget<MaozinhaLinha>(find.byKey(Key('mesa_maozinha_$k')));
+      await t.dragFrom(g.topLeft + Offset(g.width * .4, mao.de + 12), Offset(0, mao.ate - mao.de));
+      await _passa(t, 2);
+    }
+
+    await _fala(t, 'Proteja a sua operação');
+    await _ate(t, 'mãozinha do stop', () => find.byKey(const Key('mesa_maozinha_stop')).evaluate().isNotEmpty);
+    await t.pump(const Duration(milliseconds: 900));
+    await _foto(t, '05_stop');
+    await _passa(t, 30);
+    expect(_titulo(t), 'Proteja a sua operação', reason: 'sem o stop não segue');
+    await puxa('stop');
+    await _fala(t, 'Agora marque o ALVO');
+    await _ate(t, 'mãozinha do alvo', () => find.byKey(const Key('mesa_maozinha_alvo')).evaluate().isNotEmpty);
+    await t.pump(const Duration(milliseconds: 900));
+    await _foto(t, '05_alvo');
+    await puxa('alvo');
     await _fala(t, 'Você decide a hora');
     await _foto(t, '05_zerar');
-    if (Alvos.retangulo('esc_zerar') != null) await _toca(t, 'esc_zerar');
+    await _passa(t, 60);
+    expect(find.byKey(const Key('vitoria_continuar')), findsNothing, reason: 'só acaba quando a pessoa zera');
+    await _toca(t, 'esc_zerar');
     await _ate(t, 'vitória', () => find.byKey(const Key('vitoria_continuar')).evaluate().isNotEmpty);
     expect(s.feitos, ['partida1']);
     await _foto(t, '06_vitoria');

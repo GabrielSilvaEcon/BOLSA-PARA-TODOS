@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Semantics, Text;
 
+import 'aviso.dart';
 import 'idioma/pecas.dart';
 
 import 'animacoes.dart' show Flutua, Pressionavel, Respira;
@@ -117,7 +118,7 @@ Future<void> abrirLiga(BuildContext context, Api api, Object? personagem) async 
               procurarAdversario(context, api);
             })));
   } catch (_) {
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Não foi possível abrir as divisões. Tente de novo.')));
+    if (context.mounted) avisar(context, 'Não foi possível abrir as divisões. Tente de novo.', tom: TomAviso.erro);
   }
 }
 
@@ -189,7 +190,7 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
       }
     } catch (e) {
       Som.tocar('erro');
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e'.replaceFirst('Exception: ', ''))));
+      if (mounted) avisar(context, '$e'.replaceFirst('Exception: ', ''), tom: TomAviso.erro);
     }
     if (!mounted) return;
     final novo = r?['caminho'];

@@ -90,7 +90,21 @@ void main() {
     expect(c.passo.id, 'a_lucro');
     expect(c.leitura, isTrue);
     c.proximo();
-    expect(m.rodando, isTrue);
+    // stop, alvo e zerar: sem fazer, não anda
+    expect((c.passo.id, m.linhaPedida, c.leitura), ('a_stop', 'stop', false));
+    expect(c.texto, contains('para cima')); // apostou na queda: o stop fica em cima
+    m.andar(30);
+    m.acao({'tipo': 'definir_stop', 'preco': 20.9});
+    expect((c.passo.id, m.linhaPedida), ('a_alvo', 'alvo'));
+    m.andar(30);
+    expect(m.revelados, 4);
+    m.acao({'tipo': 'definir_alvo', 'preco': 19.2});
+    expect((c.passo.id, m.linhaPedida), ('a_corre', null));
+    m.andar(30);
+    expect(m.revelados, 7);
+    expect(c.passo.id, 'a_sai');
+    m.andar(600);
+    expect((m.revelados, m.fase), (7, 'replay'), reason: 'espera a pessoa zerar');
     m.acao({'tipo': 'encerrar'});
     expect(c.terminou, isTrue);
     c.dispose();
@@ -117,4 +131,24 @@ void main() {
     expect(r2['tela']['mesa']['posicao']['q'], 10);
     expect(() => api.post('/treino/treino/acao', {'dados': {'tipo': 'zzz'}}), throwsA(isA<Exception>()));
   });
+
+  for (final (lado, stop, alvo) in const [('alta', 20.0, 20.76), ('baixa', 21.0, 20.24), ('alta', 20.7, 25.0)]) {
+    test('partida 1: stop ou alvo colado no preço não encerra sozinho, a pessoa zera ($lado, $stop, $alvo)', () {
+      final m = MercadoTreino(Treino.primeira, segPorVela: 1), c = ControleTreino(m, limiteDemora: const Duration(hours: 1));
+      m.confirmarEstrategia(lado);
+      m.acao({'tipo': 'mercado', 'direcao': lado, 'q': 100});
+      m.andar(30);
+      c.proximo();
+      m.acao({'tipo': 'definir_stop', 'preco': stop});
+      m.acao({'tipo': 'definir_alvo', 'preco': alvo});
+      m.rodando = true;
+      m.andar(600);
+      expect(c.passo.id, 'a_sai');
+      expect(m.posicao, isNotNull);
+      m.acao({'tipo': 'encerrar'});
+      expect(m.operacoes.single['motivo'], 'manual');
+      expect(m.total, greaterThan(0));
+      c.dispose();
+    });
+  }
 }

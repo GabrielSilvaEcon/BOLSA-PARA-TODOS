@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide Semantics, Text;
 
+import 'aviso.dart';
 import 'idioma/idioma.dart';
 import 'idioma/pecas.dart';
 import 'package:flutter/services.dart';
@@ -64,6 +65,8 @@ class _ContaTelaState extends State<ContaTela> {
   List<Map> _atividades = const [];
   Map<String, dynamic>? _priv; // privacidade do perfil (nula = não deu para ler)
   Map _opcoes = const {};
+  Map? _perfil; // o que os outros veem: nome de exibição, usuário e bio (nulo = não deu para ler)
+  final _exibicao = TextEditingController(), _usuario = TextEditingController(), _bio = TextEditingController();
   String? _erro;
   bool _admin = false;
   bool _ocupado = false;
@@ -84,6 +87,9 @@ class _ContaTelaState extends State<ContaTela> {
 
   @override
   void dispose() {
+    for (final c in [_exibicao, _usuario, _bio]) {
+      c.dispose();
+    }
     _nome.dispose();
     _nova.dispose();
     _conf.dispose();
@@ -116,6 +122,7 @@ class _ContaTelaState extends State<ContaTela> {
         _c = r;
         _admin = admin;
         _atividades = ativ;
+        _perfil = perfil;
         if (perfil?['privacidade'] is Map) (_priv = Map<String, dynamic>.from(perfil!['privacidade'] as Map), _opcoes = (perfil['opcoes'] as Map?) ?? const {});
         _erro = null;
         if (_nome.text.isEmpty) _nome.text = '${r['nome'] ?? ''}';
@@ -128,7 +135,7 @@ class _ContaTelaState extends State<ContaTela> {
   void _aviso(String t, {bool erro = false}) {
     if (!mounted) return;
     if (_janelas > 0) return _muda(() => _recado = (t, erro));
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t), backgroundColor: erro ? const Color(0xFF9E2F35) : null));
+    avisar(context, t, tom: erro ? TomAviso.erro : TomAviso.bom);
   }
 
   /// Faz o pedido e devolve true quando deu certo.
@@ -198,6 +205,29 @@ class _ContaTelaState extends State<ContaTela> {
         await _carregar();
         _aviso('${r['msg'] ?? 'Nome atualizado.'}');
       });
+
+  /// Nome de exibição, @usuário e bio.
+  Future<void> _editarPerfil() async {
+    final p = _perfil!;
+    String v(String k) => '${p[k] ?? ''}';
+    _exibicao.text = v('nome');
+    _usuario.text = v('usuario');
+    _bio.text = v('bio');
+    final ok = await _janela<bool>('EDITAR PERFIL', (c, u) => [
+          CampoOuro('Nome de exibição', u: u, controle: _exibicao, max: 30),
+          CampoOuro('Nome de usuário (@)', u: u, controle: _usuario, max: 20),
+          SizedBox(height: 14 * u),
+          _texto('Único no app. Dá para trocar uma vez a cada 7 dias.', u),
+          CampoOuro('Bio', u: u, controle: _bio, max: 160),
+          _botao('SALVAR PERFIL', u, () async {
+            final novo = {for (final (k, x) in [('nome', _exibicao), ('usuario', _usuario), ('bio', _bio)]) if (x.text.trim() != v(k)) k: x.text.trim()};
+            if ((novo.isEmpty || await _roda(() async => await widget.api.post('/perfil', novo))) && c.mounted) Navigator.pop(c, novo.isNotEmpty);
+          }, chave: const Key('conta_salvar_perfil')),
+        ]);
+    if (ok != true) return;
+    _aviso('Perfil atualizado!');
+    await _carregar();
+  }
 
   Future<void> _senha() async {
     if (!widget.seguranca.entraComSenha()) {
@@ -484,6 +514,8 @@ class _ContaTelaState extends State<ContaTela> {
     Widget chave(String arte, String t, ValueNotifier<bool> v, Future<void> Function(bool) f) =>
         _linha(arte, t, u, direita: ValueListenableBuilder<bool>(valueListenable: v, builder: (_, on, __) => ChaveOuro(u: u, rotulo: t, ligada: on, aoMudar: f)));
     return [
+      if (_perfil?['nome'] != null || _perfil?['usuario'] != null)
+        _cartao('PERFIL', u, [_linha('', 'Editar perfil', u, icone: Icons.edit_rounded, chave: const Key('conta_perfil'), aoTocar: _ocupado ? null : _editarPerfil)]),
       _cartao('CONTA', u, [
         _linha('email', '${c['email']}', u,
             chave: const Key('conta_dados'),

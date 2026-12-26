@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart' hide Text;
 
+import 'aviso.dart';
 import 'idioma/pecas.dart';
 
 import 'animacoes.dart';
@@ -98,7 +99,7 @@ class _AreaTelaState extends State<AreaTela> {
     }
     // terminou a lição com erros: a revisão vem na hora e é obrigatória (só avança acertando)
     if (concluiu && _revisaoPendente && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(duration: Duration(seconds: 2), content: Text('Você errou algumas perguntas: revise e acerte para avançar.')));
+      avisar(context, 'Você errou algumas perguntas: revise e acerte para avançar.', tom: TomAviso.erro);
       await _abrir(_idRevisao);
     }
   }
@@ -238,7 +239,7 @@ class _AreaTelaState extends State<AreaTela> {
   void _opcoes(Map l) {
     final feita = l['estado'] == 'concluida';
     if (!feita && _revisaoPendente) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(duration: Duration(seconds: 2), content: Text('Antes de avançar, revise e acerte o que você errou.')));
+      avisar(context, 'Antes de avançar, revise e acerte o que você errou.', tom: TomAviso.erro);
       _abrir(_idRevisao);
       return;
     }

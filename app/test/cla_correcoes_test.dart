@@ -142,7 +142,6 @@ void main() {
         'GET /clas/c1/guerras/atual': (_) => {'guerra': null},
         'GET /clas/c1/guerras/historico': (_) => {'itens': []},
         'GET /clas/c1/conquistas': (_) => {'itens': []},
-        'GET /clas/ranking/temporada': (_) => {'temporada': '2026-03', 'itens': []},
         'GET /clas/c1/solicitacoes': (_) => {'itens': []},
         'GET /clas/c1/recrutar': (_) => {'itens': []},
         'GET /clas/c1/moderacao': (_) => {'itens': []},

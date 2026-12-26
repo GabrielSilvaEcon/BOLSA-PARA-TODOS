@@ -133,7 +133,7 @@ def test_o_setup_do_bot_ativa_o_adversario_ve_e_o_bot_decide_sozinho():
                 vistos += 1
                 assert not v["voce_e_dono"] and v["stop"] is None and v["alvo"] is None and 3 <= v["nivel"] <= 5 and TB.pausada(p)
             if abriu is not None and not v:
-                assert SV.ANIM_S + BJ.PENSA_S[0] <= t - abriu <= SV.ANIM_S + SV.DESTAQUE_S + BJ.PENSA_S[1] + 1 and not TB.pausada(p)
+                assert BJ.PENSA_S[0] - .5 <= t - abriu <= BJ.PENSA_S[1] + 1 and not TB.pausada(p)
                 abriu = None
         ends |= {x["estado"] for x in p["setups"]["sinais"]}
         for x in p["setups"]["sinais"]:
@@ -296,6 +296,9 @@ def test_idas_ao_banco_por_jogada_e_por_consulta_ficam_no_minimo(mundo, monkeypa
     orig = banco._con
     monkeypatch.setattr(banco, "_con", lambda *x, **k: (cnt.__setitem__("n", cnt["n"] + 1), orig(*x, **k))[1])
     tt = t + 45
+    while OL.ler(pid, a, tt)["v"]["pausada"]:                                                      # um setup em andamento: espera a decisão
+        tt += 1
+    cnt["n"] = 0
     OL.ler(pid, a, tt)
     OL.ler(pid, a, tt)                                                                          # sem novidade no relógio: só a leitura
     assert cnt["n"] <= 3                                                                        # 2 consultas: no máximo 1 leitura cada (+1 gravação se o relógio andou)

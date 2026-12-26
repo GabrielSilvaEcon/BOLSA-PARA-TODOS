@@ -19,6 +19,7 @@ dependencies:
   flutter_svg: ^2.0.10   # personagem (peças SVG do estilo Adventurer)
   google_mobile_ads: ^9.3.0   # vídeo premiado que dá TC (AdMob; só Android)
   gal: ^3.0.2   # salvar a imagem do resultado na galeria
+  flutter_quick_video_encoder: 1.7.2   # vídeo do replay para compartilhar (codificador do próprio Android, sem custo)
 
 dev_dependencies:
   flutter_test:

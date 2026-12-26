@@ -152,7 +152,7 @@ class _ClaInicioState extends State<ClaInicio> {
   Map<String, Map> _pessoas(Map cla) => {for (final m in ((cla['membros_lista'] as List?) ?? const []).whereType<Map>()) '${m['email']}': m};
   Map<String, String> _porEmail(Map cla, String campo) => {for (final m in ((cla['membros_lista'] as List?) ?? const []).whereType<Map>()) '${m['email']}': '${m[campo] ?? ''}'};
 
-  /// MEU CLÃ: o salão com o brasão em cima, as três abas e, quase na tela toda, o bate-papo (ou a guerra, ou os membros).
+  /// MEU CLÃ: a faixa baixa com o brasão e o nível em cima, as três abas e, quase na tela toda, o bate-papo (ou a guerra, ou os membros).
   Widget _casa(Map<String, dynamic> cla) {
     final id = cla['id'] as String, cargo = cla['meu_cargo'] as String?, eu = _d?['eu'] as String? ?? '';
     final tela = MediaQuery.sizeOf(context), u = escalaCla(tela.width);
@@ -166,7 +166,6 @@ class _ClaInicioState extends State<ClaInicio> {
             u: u,
             cla: cla,
             baixo: baixo,
-            faixa: _aba != 0,
             abas: AbasCla(u: u, atual: _aba, membros: ((cla['membros'] as num?) ?? 0).toInt(), aoVivo: _aoVivo, aoTocar: _irPara),
           ),
           Expanded(

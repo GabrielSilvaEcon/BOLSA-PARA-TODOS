@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
 
+import 'aviso.dart';
 import 'idioma/pecas.dart';
 import 'package:flutter/services.dart';
 
@@ -289,7 +290,7 @@ class _Pergunta extends StatelessWidget {
           InkWell(
             onTap: () async {
               await Clipboard.setData(ClipboardData(text: '${f['url']}'));
-              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Link da fonte copiado.')));
+              if (context.mounted) avisar(context, 'Link da fonte copiado.', tom: TomAviso.bom);
             },
             child: Padding(
               padding: const EdgeInsets.only(top: 4),

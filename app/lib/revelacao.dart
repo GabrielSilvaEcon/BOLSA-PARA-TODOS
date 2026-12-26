@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart' hide Text;
 
+import 'aviso.dart';
 import 'idioma/pecas.dart';
 import 'package:flutter/services.dart';
 
@@ -94,7 +95,7 @@ Future<void> revelarPremios(BuildContext context, List<Premio> premios, {VoidCal
     } catch (e) {
       aviso = '$e'.replaceFirst('Exception: ', '');
     }
-    if (context.mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(aviso)));
+    if (context.mounted) avisar(context, aviso);
   } else if (saida == 'colecao') {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ColecaoTela(api: api!, aba: abaDaColecao(visual.previa))));
   }

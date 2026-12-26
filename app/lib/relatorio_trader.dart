@@ -3,13 +3,17 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart' hide Semantics, Text, TextPainter;
 
+import 'aviso.dart';
 import 'idioma/pecas.dart';
 import 'package:flutter/rendering.dart' hide TextPainter;
 
 import 'animacoes.dart' show Conta, Entrada;
 import 'api.dart';
+import 'batalhas.dart';
 import 'compartilhar.dart';
+import 'convite.dart';
 import 'pecas_ouro.dart';
+import 'recordes.dart';
 import 'sem_conexao.dart';
 
 /// Abre o Relatório do Trader por cima de tudo.
@@ -33,11 +37,15 @@ class _RelatorioTraderTelaState extends State<RelatorioTraderTela> {
   bool _caiu = false;
   String? _motivo;
   int _aba = 1;
+  Map<String, double> _rec = const {};
 
   @override
   void initState() {
     super.initState();
     _carregar();
+    Recordes.todos().then((r) {
+      if (mounted) setState(() => _rec = r);
+    });
   }
 
   Future<void> _carregar() async {
@@ -53,9 +61,10 @@ class _RelatorioTraderTelaState extends State<RelatorioTraderTela> {
     try {
       final img = await (_foto.currentContext!.findRenderObject()! as RenderRepaintBoundary).toImage(pixelRatio: 2.5);
       final bytes = (await img.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
-      await compartilharPng(bytes, 'Meu Relatório do Trader no TickerHunters. 📈 Bora treinar trading jogando?');
+      final texto = textoDoRelatorio(_aba, _d![_periodos[_aba]] as Map);
+      if (mounted) await enviarComTexto(context, texto, () => compartilharPng(bytes, texto));
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Não consegui compartilhar agora: $e')));
+      if (mounted) avisar(context, 'Não consegui compartilhar agora. Tente de novo.', tom: TomAviso.erro);
     }
   }
 
@@ -90,13 +99,19 @@ class _RelatorioTraderTelaState extends State<RelatorioTraderTela> {
                 child: Semantics(
                   button: true,
                   label: 'Compartilhar relatório',
-                  child: GestureDetector(key: const Key('rel_compartilhar'), behavior: HitTestBehavior.opaque, onTap: d == null ? null : _compartilhar, child: DiscoOuro(u: u, tam: 136, child: CustomPaint(painter: _PintorCompartilhar(u)))),
+                  child: GestureDetector(key: const Key('rel_compartilhar'), behavior: HitTestBehavior.opaque, onTap: d == null ? null : _compartilhar, child: DiscoOuro(u: u, tam: 136, child: CustomPaint(painter: PintorCompartilhar(u)))),
                 ),
               ),
               Positioned(left: 66 * u, right: 66 * u, top: 254 * u, child: AbasOuro(u: u, nomes: const ['HOJE', 'SEMANA', 'TEMPORADA'], atual: _aba, chave: 'rel_aba', aoTocar: (i) => setState(() => _aba = i))),
             ]),
             Expanded(child: d is Map ? _corpo(d, u) : _espera()),
-            if (d is Map) _rodape(d, u),
+            if (d is Map) ...[
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: 24 * u),
+                child: BotaoOuro('HISTÓRICO DE BATALHAS', key: const Key('rel_batalhas'), u: u, larg: 1336, alt: 140, tam: 58, aoTocar: () => abrirBatalhas(context, widget.api)),
+              ),
+              _rodape(d, u),
+            ],
           ]),
         ),
       ),
@@ -119,6 +134,7 @@ class _RelatorioTraderTelaState extends State<RelatorioTraderTela> {
                   Entrada(ordem: 1, child: _desempenho(d, u)),
                   SizedBox(height: 50 * u),
                   Entrada(ordem: 2, child: _mentor(d, u)),
+                  if (_linhasRecorde.isNotEmpty) ...[SizedBox(height: 50 * u), Entrada(ordem: 3, child: _recordes(u))],
                   SizedBox(height: 20 * u),
                 ]),
               ),
@@ -263,6 +279,31 @@ class _RelatorioTraderTelaState extends State<RelatorioTraderTela> {
     );
   }
 
+  /// Os recordes de sempre (não mudam com o período escolhido em cima).
+  List<(String, String, String)> get _linhasRecorde => [
+        if (_rec[Recordes.lucroPartida] case final v?) ('saco', 'Maior lucro numa partida', 'T\$ ${_br(v, 0)}'),
+        if (_rec[Recordes.seqMesa] case final v?) ('chama', 'Maior sequência na mesa', '${v.round()} seguidas'),
+        if (_rec[Recordes.seqAprender] case final v?) ('livro', 'Maior sequência no Aprender', '${v.round()} seguidas'),
+      ];
+
+  Widget _recordes(double u) {
+    final linhas = _linhasRecorde;
+    return PainelOuro(
+      key: const Key('rel_recordes'),
+      u: u,
+      alt: (150 + 116 * linhas.length) * u,
+      child: Stack(children: [
+        textoArte(u, 'MEUS RECORDES', 57, cy: 78, al: Alignment.center, forte: true, cor: ouroLetra),
+        for (final (i, (arte, nome, v)) in linhas.indexed) ...[
+          if (i > 0) fioArte(u, l: 60, r: 62, t: 134 + 116.0 * i),
+          Positioned(left: 56 * u, top: (154 + 116 * i) * u, width: 78 * u, height: 78 * u, child: Image.asset('assets/perfil/$arte.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
+          textoArte(u, nome, 48.5, cy: 193 + 116.0 * i, l: 160, larg: 780),
+          textoArte(u, v, 50, cy: 193 + 116.0 * i, l: 940, r: 62, al: Alignment.centerRight, forte: true, cor: ouroLetra),
+        ],
+      ]),
+    );
+  }
+
   Widget _rodape(Map d, double u) {
     final tr = d['trofeus'] as num?, ca = d['carteira'] as num?, ap = d['aprender'] as num?;
     Widget item(String ic, double w, double x, String v, String n) => Stack(children: [
@@ -352,26 +393,4 @@ class BarrasResultado extends CustomPainter {
 
   @override
   bool shouldRepaint(BarrasResultado o) => o.barras != barras || o.u != u || o.t != t;
-}
-
-class _PintorCompartilhar extends CustomPainter {
-  _PintorCompartilhar(this.u);
-  final double u;
-  @override
-  void paint(Canvas c, Size s) {
-    final o = s.center(Offset.zero), p = Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFEFD28C), Color(0xFFC9983F)]).createShader(Offset.zero & s);
-    final a = o + Offset(-28, 1) * u, b = o + Offset(24, -27) * u, d = o + Offset(24, 28) * u;
-    final l = Paint()
-      ..shader = p.shader
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 7 * u;
-    c.drawLine(a, b, l);
-    c.drawLine(a, d, l);
-    for (final z in [a, b, d]) {
-      c.drawCircle(z, 12.5 * u, p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_PintorCompartilhar o) => o.u != u;
 }

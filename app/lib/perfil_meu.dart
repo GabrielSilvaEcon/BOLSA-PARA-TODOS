@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide Semantics, Text;
 
+import 'aviso.dart';
 import 'idioma/pecas.dart';
 
 import 'animacoes.dart' show Pressionavel;
@@ -12,14 +13,12 @@ import 'conquistas_batalha.dart' show ConquistasBatalhaTela;
 import 'escudo.dart';
 import 'home.dart' show claLiberado, nivelCla;
 import 'liga_tela.dart' show abrirLiga;
-import 'navegacao.dart' show saldoMudou;
-import 'perfil.dart' show EditarPerfilTela;
+import 'conta.dart' show ContaTela;
 import 'perfil_pecas.dart';
 import 'personagem/cenario.dart';
 import 'perfil_figuras.dart';
 import 'personagem/editor_personagem.dart';
 import 'personagem/personagem.dart';
-import 'recordes.dart';
 import 'sem_conexao.dart';
 
 /// O Meu Perfil ocupa a tela toda (sem o cabeçalho geral): tem o próprio topo.
@@ -37,16 +36,22 @@ class PerfilTela extends StatefulWidget {
 
 class _PerfilTelaState extends State<PerfilTela> {
   Map<String, dynamic>? _d;
-  bool _caiu = false;
+  bool _caiu = false, _abrindo = false;
   String? _motivo;
   Map? _cla; // o clã do jogador (de `/clas/meu`)
   bool _claLido = false; // a leitura deu certo: sem `_cla`, é porque não tem clã
-  late final Future<Map<String, double>> _recordesF = Recordes.todos();
 
   @override
   void initState() {
     super.initState();
+    avatarSalvo.addListener(_trocouAvatar);
     _carregar();
+  }
+
+  @override
+  void dispose() {
+    avatarSalvo.removeListener(_trocouAvatar);
+    super.dispose();
   }
 
   Future<void> _lerCla() async {
@@ -59,20 +64,47 @@ class _PerfilTelaState extends State<PerfilTela> {
   Future<void> _carregar() async {
     _lerCla();
     try {
-      final r = await widget.api.get('/perfil');
+      final salvo = avatarSalvo.value, r = await widget.api.get('/perfil');
+      // um avatar salvo depois deste pedido vale mais do que a resposta dele
+      if (!identical(salvo, avatarSalvo.value)) r['personagem'] = avatarSalvo.value;
       if (mounted) setState(() => (_d = r, _caiu = false));
     } catch (e) {
       if (mounted) setState(() => (_caiu = true, _motivo = motivoDoServidor(e)));
     }
   }
 
-  Future<void> _editar() async {
-    final d = _d;
-    if (d == null) return;
-    final mudou = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => EditarPerfilTela(api: widget.api, perfil: d)));
-    if (mudou == true) {
-      _carregar();
-      saldoMudou.value++; // o cabeçalho relê o avatar
+  /// O avatar que acabou de ser salvo aparece na hora, sem o antigo no meio.
+  void _trocouAvatar() {
+    if (mounted && _d != null && avatarSalvo.value != null) setState(() => _d = {..._d!, 'personagem': avatarSalvo.value});
+  }
+
+  /// O lápis do banner: escolhe o cenário de trás do avatar. Aparece na hora e é salvo ao fechar a folha.
+  Future<void> _cenario() async {
+    if (_abrindo || _d == null) return;
+    _abrindo = true;
+    try {
+      final r = await widget.api.get('/perfil/personagem');
+      final abas = (((r['catalogo'] as Map?)?['abas'] as List?) ?? const []).whereType<Map>();
+      final itens = ((abas.where((a) => a['id'] == 'cenario').firstOrNull?['itens'] as List?) ?? const []).cast<Map<String, dynamic>>();
+      if (!mounted) return;
+      if (itens.isEmpty) return avisar(context, 'Os cenários não estão disponíveis agora. Tente de novo.', tom: TomAviso.erro);
+      final antes = _d!['personagem'], cfg = personagemDe(r['personagem'] ?? antes);
+      var id = cfg['cenario']!;
+      await escolherCenario(context, itens: itens, cfg: cfg, atual: () => id, livre: (it) => it['liberado'] != false && it['disponivel'] != false, aoBloqueado: (it) => avisarTrancado(context, it), aoEscolher: (novo) {
+        id = novo;
+        if (mounted) setState(() => _d = {..._d!, 'personagem': {...cfg, 'cenario': novo}});
+      });
+      if (id == cfg['cenario']) return;
+      try {
+        await salvarPersonagem(widget.api, {...cfg, 'cenario': id});
+      } catch (_) {
+        if (mounted) setState(() => _d = {..._d!, 'personagem': antes});
+        rethrow;
+      }
+    } catch (e) {
+      if (mounted) avisar(context, '$e', tom: TomAviso.erro);
+    } finally {
+      _abrindo = false;
     }
   }
 
@@ -124,7 +156,7 @@ class _PerfilTelaState extends State<PerfilTela> {
         child: Row(children: [
           BotaoRedondo(key: const Key('perfil_voltar'), u: u, icone: Icons.chevron_left_rounded, rotulo: 'Voltar', aoTocar: () => Navigator.of(context).maybePop()),
           Expanded(child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: TextoContorno('MEU PERFIL', tam: 63 * u)))),
-          BotaoRedondo(key: const Key('perfil_editar'), u: u, icone: Icons.edit_rounded, rotulo: 'Editar perfil', aoTocar: _editar),
+          SizedBox(width: 98 * u), // o título fica no meio
         ]),
       );
 
@@ -138,16 +170,10 @@ class _PerfilTelaState extends State<PerfilTela> {
       SizedBox(height: 27 * u),
       lado(_faixaColecao(d, u)),
       SizedBox(height: 40 * u),
-      lado(_numeros(d, u)),
-      SizedBox(height: 40 * u),
       lado(_desempenho(d, u)),
       SizedBox(height: 28 * u),
       lado(_noTrade((d['desempenho'] as Map?) ?? const {}, u)),
       SizedBox(height: 27 * u),
-      FutureBuilder<Map<String, double>>(
-        future: _recordesF,
-        builder: (_, s) => (s.data ?? const {}).keys.any((k) => k != Recordes.patrimonio) ? Padding(padding: EdgeInsets.fromLTRB(50 * u, 0, 50 * u, 27 * u), child: _recordes(s.data!, u)) : const SizedBox.shrink(),
-      ),
       lado(_conquistas(d, u)),
       SizedBox(height: 27 * u),
       lado(_sobre(d, u)),
@@ -171,7 +197,7 @@ class _PerfilTelaState extends State<PerfilTela> {
     return SizedBox(
       height: (948 - y0) * u,
       child: Stack(clipBehavior: Clip.none, children: [
-        Positioned.fill(child: CenarioPerfil(personagemDe(p)['cenario']!, alinhamento: Alignment.topCenter, esmaecer: true, desenho: (calmo) => FundoMedalhao(u, y0, calmo: calmo))),
+        Positioned.fill(child: CenarioPerfil(personagemDe(p)['cenario']!, key: const Key('perfil_banner'), alinhamento: Alignment.topCenter, esmaecer: true, desenho: (calmo) => FundoMedalhao(u, y0, calmo: calmo))),
         Positioned(
           left: (461 - raio) * u,
           top: (463 - raio - y0) * u,
@@ -179,10 +205,12 @@ class _PerfilTelaState extends State<PerfilTela> {
           height: 2 * raio * u,
           child: GestureDetector(
             key: const Key('perfil_avatar'),
-            onTap: () => _abrir(EditorPersonagem(api: widget.api, xp: pct)),
+            onTap: () => _abrir(EditorPersonagem(api: widget.api, xp: pct, inicial: p)),
             child: Semantics(button: true, label: 'Editar avatar', child: RostoMedalhao(personagem: p, pct: pct, u: u * k)),
           ),
         ),
+        // o lápis do banner: troca o cenário de trás do avatar
+        Positioned(right: 50 * u, top: (272 - y0) * u, child: BotaoRedondo(key: const Key('perfil_cenario'), u: u * 84 / 98, icone: Icons.edit_rounded, rotulo: 'Trocar o cenário do perfil', aoTocar: _cenario)),
         // o pincel avisa que a foto se edita ao toque (o toque passa para o medalhão)
         Positioned(
           left: (461 + 122 - 31) * u,
@@ -202,7 +230,7 @@ class _PerfilTelaState extends State<PerfilTela> {
             782,
             54,
             usuario.isEmpty
-                ? GestureDetector(onTap: _editar, child: Text('Escolha seu nome de usuário', style: rubik(34 * u, cor: const Color(0xFF4DB2F5))))
+                ? GestureDetector(key: const Key('perfil_usuario'), onTap: () => _abrir(ContaTela(api: widget.api)), child: Text('Escolha seu nome de usuário', style: rubik(34 * u, cor: const Color(0xFF4DB2F5))))
                 : Text('@$usuario', style: rubik(42 * u, cor: const Color(0xFF4DB2F5)))),
         if ('${d['titulo'] ?? ''}'.isNotEmpty) linha(849, 55, FaixaTitulo('${d['titulo']}'.toUpperCase(), u: u)),
         linha(906, 40, Text(nv['maximo'] == true ? '${milhar((d['xp'] as num?) ?? 0)} XP · nível máximo' : '${milhar((d['xp'] as num?) ?? 0)} / ${milhar((nv['xp_proximo'] as num?) ?? 0)} XP', style: rubik(30 * u, cor: perfilCinza))),
@@ -283,7 +311,7 @@ class _PerfilTelaState extends State<PerfilTela> {
       key: const Key('perfil_cla'),
       aoTocar: livre
           ? () => _abrir(ClaInicio(api: widget.api))
-          : () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('🔒 O Clã abre no nível $nivelCla. Jogue batalhas e faça lições para subir!'))),
+          : () => avisar(context, 'O Clã abre no nível $nivelCla. Jogue batalhas e faça lições para subir!', tom: TomAviso.trancado),
       child: MolduraOuro(
         u: u,
         padding: EdgeInsets.fromLTRB(32 * u, 0, 17 * u, 0),
@@ -338,30 +366,6 @@ class _PerfilTelaState extends State<PerfilTela> {
           ),
         ),
       );
-
-  Widget _numeros(Map d, double u) {
-    final of = (d['ofensiva'] as num?)?.toInt() ?? 0, rk = ((d['ranking'] as Map?) ?? const {})['pos'], pat = d['patrimonio'] as num?;
-    Widget cartao(String arte, String v, String t) => Expanded(
-          child: PainelPerfil(
-            u: u,
-            padding: EdgeInsets.fromLTRB(12 * u, 25 * u, 12 * u, 25 * u),
-            child: Column(children: [
-              Image.asset(arte, height: 90 * u, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
-              SizedBox(height: 16 * u),
-              SizedBox(height: 44 * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text(v, maxLines: 1, style: rubik(38 * u, p: FontWeight.w600)))),
-              SizedBox(height: 1 * u),
-              FittedBox(fit: BoxFit.scaleDown, child: Text(t, maxLines: 1, style: rubik(29 * u, cor: const Color(0xFFD0AE68)))),
-            ]),
-          ),
-        );
-    return Row(children: [
-      cartao('assets/perfil/chama.webp', '$of ${of == 1 ? 'dia' : 'dias'}', 'Sequência'),
-      SizedBox(width: 30 * u),
-      cartao('assets/perfil/trofeu_azul.webp', rk == null ? '—' : '#$rk', 'Ranking'),
-      SizedBox(width: 30 * u),
-      pat == null ? cartao('assets/perfil/livro.webp', '${d['licoes'] ?? 0}', 'Lições') : cartao('assets/moedas/ts.webp', 'T\$ ${milhar(pat)}', 'Patrimônio'),
-    ]);
-  }
 
   Widget _titulo(String t, double u) => Text(t, style: rubik(33 * u, p: FontWeight.w500, cor: perfilTitulo));
   Widget _traco(double u) => Container(height: 2 * u, color: const Color(0xFF2B4664));
@@ -456,41 +460,11 @@ class _PerfilTelaState extends State<PerfilTela> {
     );
   }
 
-  Widget _recordes(Map<String, double> r, double u) {
-    final linhas = [
-      if (r[Recordes.lucroPartida] != null) ('saco', 'Maior lucro numa partida', 'T\$ ${milhar(r[Recordes.lucroPartida]!)}'),
-      if (r[Recordes.seqMesa] != null) ('chama', 'Maior sequência na mesa', '${r[Recordes.seqMesa]!.round()} seguidas'),
-      if (r[Recordes.seqAprender] != null) ('livro', 'Maior sequência no Aprender', '${r[Recordes.seqAprender]!.round()} seguidas'),
-    ];
-    return PainelPerfil(
-      u: u,
-      padding: EdgeInsets.fromLTRB(34 * u, 22 * u, 34 * u, 4 * u),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        _titulo('MEUS RECORDES', u),
-        SizedBox(height: 2 * u),
-        for (final (i, (arte, t, v)) in linhas.indexed) ...[
-          if (i > 0) _traco(u),
-          SizedBox(
-            height: 71 * u,
-            child: Row(children: [
-              SizedBox(width: 45 * u, child: Image.asset('assets/perfil/$arte.webp', height: 45 * u, fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
-              SizedBox(width: 17 * u),
-              Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(t, style: rubik(31 * u)))),
-              SizedBox(width: 12 * u),
-              Text(v, style: rubik(31 * u, p: FontWeight.w500, cor: const Color(0xFFE6C16C))),
-            ]),
-          ),
-        ],
-      ]),
-    );
-  }
-
   Widget _conquistas(Map d, double u) {
-    final c = (d['conquistas'] as Map?) ?? const {};
     final med = ((d['medalhas_batalha'] as List?) ?? const []).whereType<Map>().toList();
-    final (ok, total) = contarConquistas(c, med);
+    final (ok, total) = contarConquistas(med);
 
-    void ver() => _abrir(ConquistasBatalhaTela(api: widget.api, aprender: c));
+    void ver() => _abrir(ConquistasBatalhaTela(api: widget.api));
     return MolduraOuro(
       u: u,
       padding: EdgeInsets.fromLTRB(36 * u, 28 * u, 36 * u, 31 * u),
@@ -531,7 +505,7 @@ class _PerfilTelaState extends State<PerfilTela> {
   Widget _sobre(Map d, double u) {
     final bio = '${d['bio'] ?? ''}'.trim(), desde = '${d['desde'] ?? ''}';
     return GestureDetector(
-      onTap: bio.isEmpty ? _editar : null,
+      onTap: bio.isEmpty ? () => _abrir(ContaTela(api: widget.api)) : null,
       child: PainelPerfil(
         u: u,
         padding: EdgeInsets.fromLTRB(34 * u, 24 * u, 34 * u, 24 * u),

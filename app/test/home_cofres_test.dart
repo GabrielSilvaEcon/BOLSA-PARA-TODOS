@@ -148,7 +148,7 @@ void main() {
     expect(find.byKey(const Key('home_amigos_aviso')), findsOneWidget); // há pedido de amizade
     expect(find.descendant(of: find.byKey(const Key('home_passe')), matching: find.text('2/10')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('home_passe')), matching: find.text('2')), findsOneWidget); // prêmios prontos no Passe
-    expect(find.text('LIGA ATUM'), findsWidgets);
+    expect(find.text('LIGA ATUM'), findsNothing); // a arena já diz a liga
     expect(find.text('420'), findsOneWidget);
     expect(find.text('Faltam 580 para Peixe-Espada'), findsOneWidget);
     expect(find.text('Nível 10'), findsOneWidget);
@@ -156,7 +156,7 @@ void main() {
     expect(find.text('3 setups ativos'), findsOneWidget);
     expect(find.text('10.169'), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('home_cofres')), matching: find.text('2/4')), findsOneWidget); // o diário e os dois de prêmio
-    // de cima para baixo: jogador, arena, progresso da liga e quadros; dois botões de cada lado da arena
+    // de cima para baixo: jogador, arena, progresso da liga e quadros; os três botões à esquerda da arena
     Rect r(String k) => t.getRect(find.byKey(Key(k)));
     expect(r('home_arena').top, greaterThan(r('home_avatar').bottom));
     expect(r('home_trofeus').top, greaterThan(r('home_arena').bottom));
@@ -164,9 +164,11 @@ void main() {
     for (final k in ['home_passe', 'home_cofres', 'home_missao']) {
       expect(r(k).left, greaterThan(r('home_mesa').right));
     }
-    expect(r('home_treino').left, r('home_conquistas').left);
-    expect(r('home_amigos').left, r('home_relatorio').left);
-    expect(r('home_amigos').left, greaterThan(r('home_arena').center.dx));
+    expect(find.byKey(const Key('home_conquistas')), findsNothing); // fica na mesma tela da Missão, em outra aba
+    for (final k in ['home_amigos', 'home_relatorio']) {
+      expect(r(k).left, r('home_treino').left);
+      expect(r(k).right, lessThan(r('home_arena').center.dx));
+    }
     await _fotografar(t, 'home');
     // a engrenagem abre as configurações direto
     await t.tap(find.byKey(const Key('home_config')));
