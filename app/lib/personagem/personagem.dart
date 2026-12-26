@@ -1,5 +1,5 @@
 // Personagem do jogador (avatar montado em camadas). O servidor guarda só a CONFIGURAÇÃO (ids das peças e cores: personagem.py);
-// aqui o app monta a imagem. Estilo "Adventurer" de Lisa Wischofsky (licença CC BY 4.0, crédito na tela Sobre): as peças em SVG
+// aqui o app monta a imagem. Estilo "Adventurer" de Lisa Wischofsky (licença CC BY 4.0, crédito no fim do editor de avatar): as peças em SVG
 // ficam em assets/personagem/adventurer.json (gerado por tools/exportar_adventurer.mjs), com marcadores {{pele}} e {{cabelo}}.
 import 'dart:convert';
 
@@ -9,7 +9,9 @@ import '../idioma/pecas.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_svg/flutter_svg.dart';
 
-const creditoPersonagem = 'Personagens: estilo "Adventurer" de Lisa Wischofsky (CC BY 4.0), via DiceBear.';
+/// A licença pede o nome de quem criou, o endereço dela e o aviso de que mudamos as peças.
+const creditoPersonagem = 'Personagens: estilo "Adventurer" de Lisa Wischofsky, via DiceBear, com alterações nossas. Licença CC BY 4.0: toque para ler.';
+final licencaPersonagem = Uri.parse('https://creativecommons.org/licenses/by/4.0/');
 
 /// Cores do catálogo (as mesmas do servidor), para desenhar sem depender da rede.
 const coresPele = {'pele1': 'f6d7c3', 'pele2': 'f2d3b1', 'pele3': 'ecad80', 'pele4': 'd49a6a', 'pele5': 'b87445', 'pele6': '9e5622', 'pele7': '763900', 'pele8': '4a2a18'};

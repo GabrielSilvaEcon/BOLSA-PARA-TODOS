@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Semantics, Text;
 
 import 'aviso.dart';
+import 'idioma/idioma.dart' show tr;
 import 'idioma/pecas.dart';
 
 import 'animacoes.dart' show Conta, Flutua, Pressionavel, Respira, Salta;
@@ -14,6 +15,7 @@ import 'confete.dart';
 import 'efeitos_home.dart' show Brilhos, Efeitos, PassaLuz, RaiosLuz;
 import 'previa_item.dart';
 import 'mesa_pecas.dart' show Confere;
+import 'monitor_setup.dart';
 import 'navegacao.dart' show abrirAba, saldoMudou;
 import 'passe_pecas.dart';
 import 'pecas_ouro.dart' show BotaoOuro, barlow, cinzaLetra, janelaOuro, larguraMaxArte;
@@ -109,7 +111,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
   }
 
   Future<void> _premium() async {
-    final preco = 'R\$ ${_d?['preco_reais'] ?? ''}', comprar = widget.comprar;
+    final preco = 'R\$ ${_d?['preco_reais'] ?? ''}', comprar = widget.comprar, linhas = (_d!['linhas'] as List).cast<Map>();
     final ok = await janelaOuro<bool>(
         context,
         (c, u) => [
@@ -141,7 +143,9 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
               SizedBox(height: 22 * u),
               Text('Borda exclusiva no seu avatar em todo o jogo, até o fim da temporada', textAlign: TextAlign.center, style: rubik(52 * u, p: FontWeight.w600, cor: const Color(0xFFF4D471))),
               SizedBox(height: 34 * u),
-              Text('Libera os prêmios premium da temporada: mais setups, visuais, avatares e 150 TC. Não dá vantagem na batalha.', textAlign: TextAlign.center, style: rubik(44 * u, cor: cinzaLetra)),
+              Text('Abre a pista premium. Você ganha exatamente os prêmios que estão à mostra, cada um ao chegar no nível dele. Nada é sorteado.', textAlign: TextAlign.center, style: rubik(44 * u, cor: cinzaLetra)),
+              SizedBox(height: 34 * u),
+              BotaoOuro('VER OS ${linhas.length} PRÊMIOS', key: const Key('passe_ver_premios'), u: u, larg: 1000, alt: 132, tam: 52, azul: true, aoTocar: () => _todos(linhas)),
               SizedBox(height: 56 * u),
               if (comprar != null)
                 BotaoOuro('ATIVAR POR $preco', key: const Key('passe_confirmar'), u: u, larg: 1000, alt: 156, tam: 64, aoTocar: () => Navigator.pop(c, true))
@@ -170,6 +174,36 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
       if (mounted) _aviso('$e');
     }
   }
+
+  /// Todos os prêmios da pista premium, um por um, antes da compra.
+  Future<void> _todos(List<Map> linhas) => Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (c) => Scaffold(
+          backgroundColor: const Color(0xFF152E69),
+          appBar: AppBar(backgroundColor: const Color(0xFF183370), foregroundColor: Colors.white, title: Text('Prêmios premium', style: barlow(22, forte: true))),
+          body: GridView.builder(
+            key: const Key('passe_todos'),
+            padding: EdgeInsets.fromLTRB(12, 12, 12, 12 + MediaQuery.paddingOf(c).bottom),
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 150, mainAxisExtent: 172, crossAxisSpacing: 8, mainAxisSpacing: 8),
+            itemCount: linhas.length,
+            itemBuilder: (_, k) {
+              final p = linhas[k]['p'] as Map;
+              return DecoratedBox(
+                decoration: BoxDecoration(color: const Color(0xFF1F3F86), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFCB8B38), width: 1.4)),
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Column(children: [
+                    FittedBox(fit: BoxFit.scaleDown, child: Text('NÍVEL ${linhas[k]['nivel']}', style: barlow(14, forte: true, cor: const Color(0xFFF4D471)))),
+                    const SizedBox(height: 6),
+                    Expanded(child: ExcludeSemantics(child: _figura(p))),
+                    const SizedBox(height: 6),
+                    SizedBox(height: 48, child: Center(child: Text(_nome(p), maxLines: 3, textAlign: TextAlign.center, textScaler: TextScaler.noScaling, style: rubik(13, p: FontWeight.w600)))),
+                  ]),
+                ),
+              );
+            },
+          ),
+        ),
+      ));
 
   /// As peças do avatar da pessoa, para ela se ver no trono.
   Map? get _personagem {
@@ -236,15 +270,14 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
     'velas_retro': 'Gráfico Retrô', 'velas_gelo': 'Gráfico Gelo', 'velas_neon': 'Gráfico Neon', 'velas_ouro': 'Gráfico Ouro e Roxo',
     'fbat_cidade': 'Fundo Cidade à Noite', 'fbat_espaco': 'Fundo Espaço', 'fbat_wallstreet': 'Fundo Wall Street', 'fbat_vulcao': 'Fundo Vulcão',
   };
-  static const _raridades = {'raro': 'raro', 'epico': 'épico', 'lendario': 'lendário'};
 
   /// O nome do prêmio por extenso (leitor de tela e aviso de quem toca antes da hora).
   String _nome(Map p) => switch (p['tipo']) {
         'ts' => 'T\$ ${p['valor']}',
         'tc' => '${p['valor']} TC',
-        'fragmentos' => '${p['valor']} setups',
+        'fragmentos' => p['setup'] is Map ? '${p['valor']}x ${tr('${p['nome']}')}' : '${p['valor']} setups',
         'item' => _visuais[p['id']] ?? 'Visual',
-        'avatar' => 'Avatar ${_raridades['${p['raridade']}'] ?? p['raridade']}',
+        'avatar' => '${p['nome'] ?? 'Avatar'}',
         _ => 'Prêmio',
       };
 
@@ -252,19 +285,30 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
   String? _escrito(Map p) => switch (p['tipo']) {
         'ts' || 'tc' => '${p['valor']}',
         'fragmentos' => 'x${p['valor']}',
-        'avatar' => (p['previa'] as Map?)?['campo'] == 'cenario' ? 'CENÁRIO' : 'AVATAR',
+        _ => null,
+      };
+
+  /// O que é o prêmio, escrito embaixo dele: ninguém joga nem paga sem saber o que vem.
+  String? _legenda(Map p) => switch (p['tipo']) {
+        'fragmentos' || 'avatar' => p['nome'] as String?,
+        'item' => _visuais[p['id']],
         _ => null,
       };
 
   String _arte(Map p) => 'assets/${switch (p['tipo']) {
         'ts' => 'moedas/ts_monte',
         'tc' => 'moedas/tc_monte',
-        // ninguém sabe qual setup vem: os monitores aparecem de costas
-        'fragmentos' => (p['valor'] as num) > 5 ? 'passe/p_cartas10' : 'passe/p_cartas5',
+        'fragmentos' => 'passe/ic_cartas',
         'item' => 'passe/p_${_visuais.containsKey(p['id']) ? p['id'] : 'velas_gelo'}',
-        // peça de avatar surpresa: a mesma sombra da animação de revelação, na luz da raridade
-        _ => 'passe/av_${_raridades.containsKey(p['raridade']) ? p['raridade'] : 'raro'}',
+        _ => 'passe/av_raro',
       }}.webp';
+
+  /// O desenho do próprio prêmio: a peça de avatar, o setup ou o visual que vai sair.
+  Widget _figura(Map p) {
+    if (p['tipo'] == 'avatar' && p['previa'] is Map) return _Peca(p);
+    if (p['setup'] case final Map s) return LayoutBuilder(builder: (_, c) => Center(child: MonitorSetup(s: s.cast<String, dynamic>(), larg: math.min(c.maxWidth, c.maxHeight / MonitorSetup.proporcao), nivel: 1)));
+    return Image.asset(_arte(p), fit: BoxFit.contain, excludeFromSemantics: true);
+  }
 
   /// Tempo até o fim da temporada (ela vira no começo de cada mês).
   String _faltam(DateTime mes) {
@@ -437,8 +481,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
   // ---- os andares: um por nível
 
   Widget _premio(double u, int n, String t, Map p, {required bool premium, required int atual}) {
-    final pego = p['pego'] == true, pode = p['pode'] == true, prem = t == 'p', surpresa = p['tipo'] == 'avatar', escrito = _escrito(p);
-    final fig = surpresa && p['previa'] is Map ? _Sombra(p, revelada: pego) : Image.asset(_arte(p), fit: BoxFit.contain, excludeFromSemantics: true);
+    final pego = p['pego'] == true, pode = p['pode'] == true, prem = t == 'p', escrito = _escrito(p), legenda = _legenda(p), fig = _figura(p);
     return Semantics(
       button: pode,
       label: '${_nome(p)}, nível $n, ${prem ? 'premium' : 'grátis'}${pego ? ', resgatado' : pode ? ', resgatar' : ''}',
@@ -459,9 +502,9 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
             if (pode || n == atual && !pego) Positioned(top: 0, width: 420 * u, height: 360 * u, child: const _Clarao()),
             if (pode) Positioned(top: 10 * u, width: 400 * u, height: 340 * u, child: _efeito(RaiosLuz(_luz, forca: .9))),
             Positioned(
-              top: (pode ? 40 : surpresa ? 56 : 74) * u,
-              width: (surpresa ? 262 : 282) * u,
-              height: (pode ? 226 : surpresa ? 262 : 240) * u,
+              top: (legenda == null ? (pode ? 40 : 74) : pode ? 18 : 44) * u,
+              width: 282 * u,
+              height: (legenda == null ? (pode ? 226 : 240) : pode ? 196 : 226) * u,
               child: pego
                   ? ColorFiltered(colorFilter: const ColorFilter.mode(Color(0x8C0A1626), BlendMode.srcATop), child: fig)
                   : pode
@@ -470,8 +513,15 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
             ),
             if (escrito != null && !pego)
               Positioned(
-                top: (pode ? 205 : surpresa ? 272 : 232) * u,
-                child: ExcludeSemantics(child: LetraPasse(escrito, tam: (surpresa ? 50 : 80) * u, ouro: surpresa, contorno: Color(p['tipo'] == 'ts' ? 0xFF143A1E : surpresa ? 0xFF55300F : 0xFF1B140E))),
+                top: (legenda == null ? (pode ? 205 : 232) : pode ? 158 : 204) * u,
+                child: ExcludeSemantics(child: LetraPasse(escrito, tam: (legenda == null ? 80 : 64) * u, contorno: Color(p['tipo'] == 'ts' ? 0xFF143A1E : 0xFF1B140E))),
+              ),
+            if (legenda != null)
+              Positioned(
+                top: (pode ? 232 : 282) * u,
+                width: 330 * u,
+                height: 50 * u,
+                child: ExcludeSemantics(child: FittedBox(fit: BoxFit.scaleDown, child: LetraPasse(legenda, tam: 40 * u, contorno: const Color(0xFF1B140E)))),
               ),
             if (pego)
               Positioned(
@@ -532,8 +582,8 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
           height: alt * u,
           child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
             if (x['raridade'] == 'lendario') Positioned.fill(left: -50 * u, right: -50 * u, top: -20 * u, bottom: -20 * u, child: _efeito(RaiosLuz(_luz))),
-            Positioned.fill(child: x['tipo'] == 'avatar' && x['previa'] is Map ? Padding(padding: EdgeInsets.only(top: 22 * u, bottom: 12 * u), child: _Sombra(x, revelada: x['pego'] == true)) : Image.asset(_arte(x), fit: BoxFit.contain, excludeFromSemantics: true)),
-            if (_escrito(x) != null) Positioned(bottom: -4 * u, child: LetraPasse(_escrito(x)!, tam: 46 * u, ouro: x['tipo'] == 'avatar', contorno: const Color(0xFF45240C))),
+Positioned.fill(child: Padding(padding: EdgeInsets.only(top: _legenda(x) == null ? 0 : 14 * u, bottom: _legenda(x) == null ? 0 : 30 * u), child: _figura(x))),
+            if ((_escrito(x) ?? _legenda(x)) case final String t) Positioned(bottom: -4 * u, left: 0, right: 0, height: 52 * u, child: FittedBox(fit: BoxFit.scaleDown, child: LetraPasse(t, tam: 42 * u, ouro: x['tipo'] == 'avatar', contorno: const Color(0xFF45240C)))),
             Positioned.fill(child: _efeito(Brilhos(_luz, quantos: 6, tam: 20 * u, voltas: 4))),
           ]),
         );
@@ -681,45 +731,37 @@ class _Clarao extends StatelessWidget {
       );
 }
 
-/// A peça de avatar que vai sair neste nível, só na sombra (como no começo da animação de revelação) e com a luz da raridade atrás.
-/// Depois do resgate, aparece como ela é.
-class _Sombra extends StatelessWidget {
-  const _Sombra(this.p, {required this.revelada});
+/// A peça de avatar que sai neste nível, com a luz da raridade atrás.
+class _Peca extends StatelessWidget {
+  const _Peca(this.p);
   final Map p;
-  final bool revelada;
-
-  // quase tudo vira a cor da sombra; sobra um fio do desenho, para os óculos e as cores não sumirem dentro do rosto
-  static const _escura = ColorFilter.matrix([.13, 0, 0, 0, 7, 0, .13, 0, 0, 11, 0, 0, .13, 0, 26, 0, 0, 0, 1, 0]);
-
-  // o cenário não tem recorte: aparece a própria paisagem de noite, sem ninguém na frente
-  static const _penumbra = ColorFilter.matrix([.44, 0, 0, 0, 6, 0, .44, 0, 0, 10, 0, 0, .52, 0, 22, 0, 0, 0, 1, 0]);
-
-  Widget _cenario(BoxConstraints c, Color cor) {
-    final larg = math.min(c.maxWidth, c.maxHeight * 1.45), raio = BorderRadius.circular(larg * .07);
-    final fig = MiniCenario('${(p['previa'] as Map)['peca']}', rosto: const SizedBox.shrink());
-    return RepaintBoundary(
-      child: Center(
-        child: Container(
-          key: const Key('passe_cenario'),
-          width: larg,
-          height: larg * .6,
-          foregroundDecoration: BoxDecoration(borderRadius: raio, border: Border.all(color: Color.lerp(cor, Colors.white, .35)!, width: larg * .018)),
-          decoration: BoxDecoration(borderRadius: raio, boxShadow: [BoxShadow(color: cor, blurRadius: larg * .16)]),
-          child: ClipRRect(borderRadius: raio, child: revelada ? fig : ColorFiltered(colorFilter: _penumbra, child: fig)),
-        ),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (_, c) {
-        final lado = c.biggest.shortestSide, cor = coresCofre[p['raridade']] ?? const Color(0xFF7FB6F5);
-        if ((p['previa'] as Map)['campo'] == 'cenario') return _cenario(c, cor);
-        final fig = PreviaItem((p['previa'] as Map).cast<String, dynamic>(), tamanho: lado * .92);
+        final previa = (p['previa'] as Map).cast<String, dynamic>(), cor = coresCofre[p['raridade']] ?? const Color(0xFF7FB6F5);
+        if (previa['campo'] == 'cenario') {
+          final larg = math.min(c.maxWidth, c.maxHeight * 1.45), raio = BorderRadius.circular(larg * .07);
+          return RepaintBoundary(
+            child: Center(
+              child: Container(
+                key: const Key('passe_cenario'),
+                width: larg,
+                height: larg * .6,
+                foregroundDecoration: BoxDecoration(borderRadius: raio, border: Border.all(color: Color.lerp(cor, Colors.white, .35)!, width: larg * .018)),
+                decoration: BoxDecoration(borderRadius: raio, boxShadow: [BoxShadow(color: cor, blurRadius: larg * .16)]),
+                child: ClipRRect(borderRadius: raio, child: MiniCenario('${previa['peca']}', rosto: const SizedBox.shrink())),
+              ),
+            ),
+          );
+        }
+        final lado = c.biggest.shortestSide;
         return RepaintBoundary(
           child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-            SizedBox.square(dimension: lado * 1.12, child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [cor, cor.withValues(alpha: .75), cor.withValues(alpha: 0)], stops: const [0, .62, 1])))),
-            revelada ? fig : ColorFiltered(colorFilter: _escura, child: fig),
+            SizedBox.square(
+              dimension: lado * 1.12,
+              child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [cor, cor.withValues(alpha: .75), cor.withValues(alpha: 0)], stops: const [.3, .58, 1]))),
+            ),
+            PreviaItem(previa, tamanho: lado * .92),
           ]),
         );
       });

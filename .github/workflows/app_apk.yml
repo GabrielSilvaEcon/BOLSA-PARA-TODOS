@@ -43,6 +43,11 @@ jobs:
           # AdMob (vídeo premiado): sem este código no manifesto o app fecha ao abrir. Enquanto não há conta, é o código de exemplo do Google
           grep -q 'gms.ads.APPLICATION_ID' $M || sed -i "s#</application>#    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$(tr -d '[:space:]' < admob_app_id.txt)\"/>\n    </application>#" $M
           grep -q 'android:value="ca-app-pub-' $M
+          # avisos no celular (app/nativo): permissões, quem recebe a hora marcada, o código e o ícone da barra
+          grep -q 'POST_NOTIFICATIONS' $M || sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <application#' $M
+          grep -q 'AvisoReceptor' $M || sed -i 's#</application>#    <receiver android:name=".AvisoReceptor" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/><action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/></intent-filter></receiver>\n    </application>#' $M
+          grep -q 'AvisoReceptor' $M && grep -q 'POST_NOTIFICATIONS' $M
+          K=$(dirname "$(find android/app/src/main -name MainActivity.kt)"); cp nativo/*.kt "$K"/ && mkdir -p android/app/src/main/res/drawable && cp nativo/ic_aviso.xml android/app/src/main/res/drawable/
           cp proguard-rules.pro android/app/        # o que o compilador não pode tirar do app
           flutter pub get
           # o codificador do vídeo do replay vem preso ao Android 33, e as bibliotecas do Flutter pedem 34 ou mais: compila com o mesmo do app

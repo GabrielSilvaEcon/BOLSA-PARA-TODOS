@@ -7,9 +7,12 @@ import 'idioma/idioma.dart';
 Uri get enderecoTermos => Uri.parse('$apiBase/privacidade?idioma=${idiomaAtual.value.codigo}');
 
 /// Abre os Termos no navegador. Devolve false se o aparelho não conseguiu abrir.
-Future<bool> abrirTermos() async {
+Future<bool> abrirTermos() => abrirSite(enderecoTermos);
+
+/// Abre um endereço no navegador. Devolve false se o aparelho não conseguiu.
+Future<bool> abrirSite(Uri endereco) async {
   try {
-    return await launchUrl(enderecoTermos, mode: LaunchMode.externalApplication);
+    return await launchUrl(endereco, mode: LaunchMode.externalApplication);
   } catch (_) {
     return false;
   }

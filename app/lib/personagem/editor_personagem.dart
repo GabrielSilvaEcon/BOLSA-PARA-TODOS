@@ -2,7 +2,7 @@
 // no medalhão, em tempo real, sorteio, categorias, cores e um cartão por opção. Salva só a configuração.
 import 'dart:math';
 
-import 'package:flutter/material.dart' hide Text;
+import 'package:flutter/material.dart' hide Semantics, Text;
 
 import '../aviso.dart';
 import '../idioma/pecas.dart';
@@ -11,6 +11,7 @@ import '../animacoes.dart' show Pressionavel;
 import '../api.dart';
 import '../perfil_figuras.dart' show RostoMedalhao;
 import '../perfil_pecas.dart';
+import '../termos.dart' show abrirSite;
 
 import 'cenario.dart';
 import 'editor_pecas.dart';
@@ -361,7 +362,17 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: EdgeInsets.fromLTRB(31 * u, 34 * u, 31 * u, 34 * u),
-                    child: Text(creditoPersonagem, textAlign: TextAlign.center, style: rubik(21 * u, cor: const Color(0x80FFFFFF))),
+                    child: Semantics(
+                      button: true,
+                      child: GestureDetector(
+                        key: const Key('credito_personagem'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () async {
+                          if (!await abrirSite(licencaPersonagem) && context.mounted) avisar(context, 'Não consegui abrir o navegador.', tom: TomAviso.erro);
+                        },
+                        child: Text(creditoPersonagem, textAlign: TextAlign.center, style: rubik(27 * u, cor: const Color(0xB3FFFFFF))),
+                      ),
+                    ),
                   ),
                 ),
               ],
