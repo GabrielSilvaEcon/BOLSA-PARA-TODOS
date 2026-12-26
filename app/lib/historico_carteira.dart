@@ -52,7 +52,7 @@ class _HistoricoCarteiraTelaState extends State<HistoricoCarteiraTela> {
     return Scaffold(
       backgroundColor: fundoNoite,
       body: DecoratedBox(
-        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF091524), Color(0xFF0D1F39), Color(0xFF091626)])),
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF112B5E), Color(0xFF133171), Color(0xFF102B60)])),
         child: Column(children: [
           TopoMoldura(u: u, titulo: 'Histórico', asset: 'assets/ordem/historico.webp', larg: 542, topo: 92, alt: 122),
           Expanded(
@@ -110,11 +110,11 @@ class _HistoricoCarteiraTelaState extends State<HistoricoCarteiraTela> {
     String? mes;
     for (final x in itens) {
       final m = _mes(x), primeiro = mes == null;
-      if (!primeiro) filhos.add(Container(height: 4 * u, margin: EdgeInsets.symmetric(horizontal: 60 * u), color: const Color(0xFF284B72)));
+      if (!primeiro) filhos.add(Container(height: 4 * u, margin: EdgeInsets.symmetric(horizontal: 60 * u), color: const Color(0xFF2B5198)));
       if (m != mes) {
         filhos.add(SizedBox(height: (primeiro ? 128 : 126) * u, child: Stack(children: [textoArte(u, m, 54, cy: primeiro ? 71 : 78, l: 60, r: 60, forte: true, cor: ouroLetra)])));
         if (primeiro) {
-          filhos.add(Container(height: 4 * u, margin: EdgeInsets.symmetric(horizontal: 60 * u), decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF8F6E38), Color(0xFFB08A4A), Color(0xFF8F6E38)]))));
+          filhos.add(Container(height: 4 * u, margin: EdgeInsets.symmetric(horizontal: 60 * u), decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFFB48331), Color(0xFFCC953A), Color(0xFFB48331)]))));
         }
         mes = m;
       }
@@ -142,7 +142,7 @@ class _HistoricoCarteiraTelaState extends State<HistoricoCarteiraTela> {
           top: 35 * u,
           width: 148 * u,
           height: 148 * u,
-          child: arte != null ? Image.asset('assets/ordem/$arte.webp', filterQuality: FilterQuality.medium) : DiscoOuro(u: u, tam: 148, child: Icon(Icons.call_split_rounded, size: 80 * u, color: const Color(0xFFD9B565))),
+          child: arte != null ? Image.asset('assets/ordem/$arte.webp', filterQuality: FilterQuality.medium) : DiscoOuro(u: u, tam: 148, child: Icon(Icons.call_split_rounded, size: 80 * u, color: const Color(0xFFE6B549))),
         ),
         textoArte(u, [_nomes[tipo] ?? 'Movimento', if (rot.isNotEmpty) rot].join(' · '), 59, cy: 78, l: 236, r: valor ? 370 : 60, forte: true),
         textoArte(u, detalhe, 48, cy: 147, l: 236, r: temRes ? 330 : (valor ? 340 : 60), cor: cinzaLetra),

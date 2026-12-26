@@ -44,7 +44,7 @@ Future<bool> _salvarDeVerdade(Uint8List png) async {
   return true;
 }
 
-const _noite = 0xFF0B1A33;
+const _noite = 0xFF112D6C;
 
 /// A imagem que vai para as redes (3:4): a arena, o personagem do jogador, a liga, o lucro, os pontos e os troféus.
 /// Nada que identifique a conta: sem e-mail e sem o nome de ninguém. Medidas em pontos da tela aprovada (1191 x 1588).
@@ -74,7 +74,7 @@ class CartaCompartilhar extends StatelessWidget {
     final numeros = [
       ('LUCRO', r.pnl == null ? '—' : ResultadoPartida.moeda(r.pnl!), (r.pnl ?? 0) < 0 ? const Color(0xFFFF6B63) : verdeResultado),
       ('PONTOS', r.pontos == null ? '—' : ResultadoPartida.num1(r.pontos!, sinal: false), const Color(0xFF4FB8F0)),
-      if (delta != null) ('TROFÉUS', '${delta > 0 ? '+' : (delta < 0 ? '−' : '')}${delta.abs()}', const Color(0xFFF0BC4E)),
+      if (delta != null) ('TROFÉUS', '${delta > 0 ? '+' : (delta < 0 ? '−' : '')}${delta.abs()}', const Color(0xFFF5B836)),
     ];
     final lp = numeros.length == 3 ? 325.0 : 501.0;
     return SizedBox(
@@ -85,7 +85,7 @@ class CartaCompartilhar extends StatelessWidget {
         child: Stack(fit: StackFit.expand, children: [
           const ColoredBox(color: Color(_noite)),
           Positioned(left: 0, right: 0, top: 140 * u, child: ShaderMask(blendMode: BlendMode.dstIn, shaderCallback: (q) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0xFF000000)], stops: [0, .12]).createShader(q), child: Image.asset('assets/resultado/palco.webp', fit: BoxFit.fitWidth, filterQuality: FilterQuality.medium))),
-          const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000B1A33), Color(0x000B1A33), Color(0xE60B1A33)], stops: [0, .72, .94]))),
+          const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000B1A33), Color(0x000B1A33), Color(0xE6112D6C)], stops: [0, .72, .94]))),
           em(x - 338, 91, largura, 1390, CustomPaint(painter: FachosResultado(u, u, empate ? null : 338, sozinho: true))),
           em(0, 46, largura, 1390, RepaintBoundary(child: CustomPaint(painter: FestaResultado(tempo, u, u, venci)))),
           em(x - 262, 1186, 524, 233, Image.asset('assets/resultado/podio_${venci ? 'ouro' : 'prata'}.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
@@ -97,7 +97,7 @@ class CartaCompartilhar extends StatelessWidget {
           em(453, 36, 285, 154, Image.asset('assets/resultado/logo_ouro.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium, semanticLabel: 'TickerHunters')),
           if (dv.isNotEmpty) ...[
             em(696, 688, 366, 366, Escudo.de(dv, tamanho: 366 * u)),
-            em(654, 1075, 450, 70, linha('LIGA ${liga.toUpperCase()}', 55, const Color(0xFFF0C565))),
+            em(654, 1075, 450, 70, linha('LIGA ${liga.toUpperCase()}', 55, const Color(0xFFF5BF46))),
           ],
           for (final (i, (nome, valor, cor)) in numeros.indexed)
             em(
@@ -106,11 +106,11 @@ class CartaCompartilhar extends StatelessWidget {
               lp,
               160,
               DecoratedBox(
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(30 * u), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFE2C077), Color(0xFFB48A45)])),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(30 * u), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFECBC56), Color(0xFFCE9536)])),
                 child: Container(
                   margin: EdgeInsets.all(6 * u),
                   padding: EdgeInsets.fromLTRB(14 * u, 12 * u, 14 * u, 10 * u),
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(25 * u), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF16305A), Color(0xFF0F2243)])),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(25 * u), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF193C8A), Color(0xFF14337A)])),
                   child: Column(children: [
                     SizedBox(height: 50 * u, child: linha(nome, 41, Colors.white)),
                     Expanded(
@@ -124,7 +124,7 @@ class CartaCompartilhar extends StatelessWidget {
               ),
             ),
           CustomPaint(painter: _Moldura(u)),
-          em(300, 1518, 591, 60, Center(child: linha(venci ? 'VOCÊ CONSEGUE ME VENCER?' : 'BORA PRA REVANCHE?', 44, const Color(0xFF14284A)))),
+          em(300, 1518, 591, 60, Center(child: linha(venci ? 'VOCÊ CONSEGUE ME VENCER?' : 'BORA PRA REVANCHE?', 44, const Color(0xFF19387F)))),
         ]),
       ),
     );
@@ -155,9 +155,9 @@ class _Moldura extends CustomPainter {
         ..close();
     }
 
-    final ouro = Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFE6C47A), Color(0xFFC79A4C), Color(0xFFE9CB86), Color(0xFFB98A40), Color(0xFFD9B265)], stops: [0, .28, .5, .75, 1]).createShader(a);
+    final ouro = Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFEEBF58), Color(0xFFDB9F39), Color(0xFFEEC76B), Color(0xFFD29331), Color(0xFFE6B149)], stops: [0, .28, .5, .75, 1]).createShader(a);
     Path entre(Path fora, Path dentro) => Path.combine(PathOperation.difference, fora, dentro);
-    c.drawPath(entre(vao(19, 53), vao(33, 57)), Paint()..color = const Color(0xFF0C1B38));
+    c.drawPath(entre(vao(19, 53), vao(33, 57)), Paint()..color = const Color(0xFF122E70));
     c.drawPath(entre(Path()..addRect(a), vao(19, 53)), ouro);
     c.drawPath(vao(36, 57), Paint()
       ..style = PaintingStyle.stroke
@@ -166,11 +166,11 @@ class _Moldura extends CustomPainter {
     c.drawPath(vao(19, 53), Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2 * u
-      ..color = const Color(0xFF8A642C));
+      ..color = const Color(0xFFAF7828));
     for (final o in [Offset(36 * u, 36 * u), Offset(z.width - 36 * u, 36 * u), Offset(36 * u, z.height - 36 * u), Offset(z.width - 36 * u, z.height - 36 * u)]) {
       final b = Rect.fromCircle(center: o, radius: 13 * u);
-      c.drawCircle(o, 15 * u, Paint()..color = const Color(0xFF8A642C));
-      c.drawCircle(o, 13 * u, Paint()..shader = const RadialGradient(center: Alignment(-.4, -.4), colors: [Color(0xFFFFEDB8), Color(0xFFD6AE5F), Color(0xFFA97C38)]).createShader(b));
+      c.drawCircle(o, 15 * u, Paint()..color = const Color(0xFFAF7828));
+      c.drawCircle(o, 13 * u, Paint()..shader = const RadialGradient(center: Alignment(-.4, -.4), colors: [Color(0xFFFFEDB8), Color(0xFFE4AF45), Color(0xFFC78A2D)]).createShader(b));
     }
     // a placa da pergunta
     Path placa(double d) => Path()
@@ -182,8 +182,8 @@ class _Moldura extends CustomPainter {
       ..lineTo((267 - d) * u, 1524 * u)
       ..quadraticBezierTo((273 - d) * u, (1511 - d) * u, (284 - d * .4) * u, (1511 - d) * u)
       ..close();
-    c.drawPath(placa(5), Paint()..color = const Color(0xFF7D5A28));
-    c.drawPath(placa(0), Paint()..shader = const LinearGradient(colors: [Color(0xFFC0924A), Color(0xFFEFD493), Color(0xFFF3DC9F), Color(0xFFEFD493), Color(0xFFC0924A)], stops: [0, .3, .5, .7, 1]).createShader(Rect.fromLTRB(236 * u, 1511 * u, 955 * u, z.height)));
+    c.drawPath(placa(5), Paint()..color = const Color(0xFF9C6C27));
+    c.drawPath(placa(0), Paint()..shader = const LinearGradient(colors: [Color(0xFFD69838), Color(0xFFF1D182), Color(0xFFF4DB99), Color(0xFFF1D182), Color(0xFFD69838)], stops: [0, .3, .5, .7, 1]).createShader(Rect.fromLTRB(236 * u, 1511 * u, 955 * u, z.height)));
   }
 
   @override
@@ -262,11 +262,11 @@ class _CompartilharTelaState extends State<CompartilharTela> with SingleTickerPr
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFF0C1A35),
+        backgroundColor: const Color(0xFF122D6E),
         body: Stack(fit: StackFit.expand, children: [
           // a mesma arena, desfocada e escura
           RepaintBoundary(child: ClipRect(child: FractionalTranslation(translation: const Offset(0, .11), child: ImageFiltered(imageFilter: ui.ImageFilter.blur(sigmaX: 3.5, sigmaY: 3.5, tileMode: TileMode.clamp), child: Transform.scale(scale: 1.12, child: Image.asset('assets/resultado/palco.webp', fit: BoxFit.cover)))))),
-          const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0C1A35), Color(0xD90C1A35), Color(0x590C1A35), Color(0x590C1A35), Color(0xF20C1A35)], stops: [.12, .22, .36, .58, .78]))),
+          const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF122D6E), Color(0xD90C1A35), Color(0x590C1A35), Color(0x590C1A35), Color(0xF2122D6E)], stops: [.12, .22, .36, .58, .78]))),
           SafeArea(
             child: LayoutBuilder(builder: (_, c) {
               // nas telas compridas, as folgas de cima e de baixo crescem juntas

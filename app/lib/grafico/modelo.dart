@@ -20,7 +20,7 @@ class Vela {
 enum Ferramenta {
   suporte('Suporte', Icons.vertical_align_bottom_rounded, Color(0xFF26D07C), 'Toque no preço onde você acha que a queda vai parar.'),
   resistencia('Resistência', Icons.vertical_align_top_rounded, Color(0xFFFF4D6D), 'Toque no preço onde você acha que a alta vai travar.'),
-  rompimento('Rompimento', Icons.open_in_full_rounded, Color(0xFFF2B84B), 'Toque no preço que você acha que vai ser rompido.'),
+  rompimento('Rompimento', Icons.open_in_full_rounded, Color(0xFFF7B334), 'Toque no preço que você acha que vai ser rompido.'),
   alvo('Alvo', Icons.flag_rounded, Color(0xFF38B6FF), 'Toque no preço que você acha que vai ser alcançado.'),
   tendencia('Tendência', Icons.show_chart_rounded, Color(0xFF9BBFFF), 'Toque em dois pontos para traçar a linha de tendência.'),
   zonaAlta('Zona ↑', Icons.crop_square_rounded, Color(0xFF26D07C), 'Toque em dois cantos: o preço entra na área e reage para CIMA.'),

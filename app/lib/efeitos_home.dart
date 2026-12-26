@@ -108,7 +108,7 @@ class RaiosLuz extends CustomPainter {
     c.translate(s.width / 2, s.height / 2);
     c.rotate(t.value * 2 * math.pi);
     final p = Paint()
-      ..shader = RadialGradient(colors: [const Color(0xFFFFF0B0).withValues(alpha: .7 * forca), const Color(0xFFFFD55A).withValues(alpha: .35 * forca), const Color(0x00FFD55A)], stops: const [.3, .65, 1]).createShader(Rect.fromCircle(center: Offset.zero, radius: r));
+      ..shader = RadialGradient(colors: [const Color(0xFFFFF0B0).withValues(alpha: .7 * forca), const Color(0xFFFFCE3D).withValues(alpha: .35 * forca), const Color(0x00FFCE3D)], stops: const [.3, .65, 1]).createShader(Rect.fromCircle(center: Offset.zero, radius: r));
     for (var i = 0; i < 12; i++) {
       final g = i * math.pi / 6, l = i.isEven ? .11 : .06, a = i.isEven ? r : r * .82;
       c.drawPath(Path()..addPolygon([Offset.zero, Offset(math.cos(g - l) * a, math.sin(g - l) * a), Offset(math.cos(g + l) * a, math.sin(g + l) * a)], true), p);

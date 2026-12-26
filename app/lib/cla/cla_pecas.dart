@@ -23,13 +23,13 @@ class PainelGuerra extends StatelessWidget {
       padding: EdgeInsets.all(l),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28 * u),
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: borda ?? (ouro ? const [Color(0xFFC9A766), Color(0xFF8F713F)] : const [Color(0xFF34596C), Color(0xFF2B4960)])),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: borda ?? (ouro ? const [Color(0xFFDCAA4C), Color(0xFFB48537)] : const [Color(0xFF406395), Color(0xFF38588E)])),
         boxShadow: [BoxShadow(color: const Color(0x66050B16), blurRadius: 14 * u, offset: Offset(0, 6 * u))],
       ),
       child: Container(
         padding: padding,
         clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(28 * u - l), gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cores ?? (ouro ? const [Color(0xFF1B4358), Color(0xFF14253C)] : const [Color(0xFF173B4E), Color(0xFF162B40)]))),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(28 * u - l), gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cores ?? (ouro ? const [Color(0xFF204C89), Color(0xFF1F3B74)] : const [Color(0xFF1D4782), Color(0xFF214077)]))),
         child: child,
       ),
     );
@@ -37,12 +37,12 @@ class PainelGuerra extends StatelessWidget {
 }
 
 enum CorBotao {
-  ouro([Color(0xFFF7D983), Color(0xFFCB9445)], Color(0xFFF9E3A4), Color(0xFF4F390C)),
-  azul([Color(0xFF274F6B), Color(0xFF17314A)], Color(0xFF2F5F83), Color(0xFFF4F7F9)),
-  ceu([Color(0xFF34729B), Color(0xFF25517A)], Color(0xFF4C8AB4), Color(0xFFF4F7F9)),
-  mar([Color(0xFF245A89), Color(0xFF1B3E5E)], Color(0xFF2F70A6), Color(0xFFF4F7F9)),
-  vivo([Color(0xFF2E7DB2), Color(0xFF1F4C7C)], Color(0xFF46A0C8), Color(0xFFF4F7F9)),
-  cinza([Color(0xFF444E57), Color(0xFF343E47)], Color(0xFF55606A), Color(0xFF959CA4)),
+  ouro([Color(0xFFFAD15D), Color(0xFFDD9734)], Color(0xFFF9E29E), Color(0xFF4F390C)),
+  azul([Color(0xFF2D5594), Color(0xFF1F417F)], Color(0xFF2F5A9F), Color(0xFFF4F7F9)),
+  ceu([Color(0xFF2F64A3), Color(0xFF244F9B)], Color(0xFF4A84B4), Color(0xFFF4F7F9)),
+  mar([Color(0xFF1F50A0), Color(0xFF1E478D)], Color(0xFF2963A7), Color(0xFFF4F7F9)),
+  vivo([Color(0xFF2B74B2), Color(0xFF1D499C)], Color(0xFF46A0C8), Color(0xFFF4F7F9)),
+  cinza([Color(0xFF4C5662), Color(0xFF434F5E)], Color(0xFF596570), Color(0xFFAEB5BD)),
   verde([Color(0xFF3FB062), Color(0xFF237A3C)], Color(0xFF63D184), Color(0xFFF4F7F9)),
   vermelho([Color(0xFFE04A43), Color(0xFFA82624)], Color(0xFFF2716A), Color(0xFFF4F7F9));
 
@@ -78,8 +78,8 @@ class BotaoGuerra extends StatelessWidget {
               padding: EdgeInsets.all(alt * .055),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(alt * .24),
-                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cor == CorBotao.cinza ? const [Color(0xFF6F7981), Color(0xFF545B63)] : const [Color(0xFFE5C681), Color(0xFF94713A)]),
-                boxShadow: [if (aceso) BoxShadow(color: const Color(0x80EDBB5A), blurRadius: alt * .22) else BoxShadow(color: const Color(0x80060C1A), blurRadius: alt * .1, offset: Offset(0, alt * .05))],
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cor == CorBotao.cinza ? const [Color(0xFF8E99A1), Color(0xFF555C64)] : const [Color(0xFFECC264), Color(0xFFB98432)]),
+                boxShadow: [if (aceso) BoxShadow(color: const Color(0x80F3B63F), blurRadius: alt * .22) else BoxShadow(color: const Color(0x80060C1A), blurRadius: alt * .1, offset: Offset(0, alt * .05))],
               ),
               child: Container(
                 padding: EdgeInsets.all(alt * .028),
@@ -95,7 +95,7 @@ class BotaoGuerra extends StatelessWidget {
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
                             if (seta != null) ...[CustomPaint(size: Size(tam * .95, tam * .7), painter: SetaCla(seta!, cor.letra)), SizedBox(width: tam * .55)],
                             if (arte != null) ...[Image.asset('assets/cla/$arte.webp', height: altArte ?? tam * 1.36, filterQuality: FilterQuality.medium), SizedBox(width: tam * (altArte == null ? .42 : .5))],
-                            if (icone != null) ...[Icon(icone, size: tam * 1.25, color: const Color(0xFFE9C674)), SizedBox(width: tam * .4)],
+                            if (icone != null) ...[Icon(icone, size: tam * 1.25, color: const Color(0xFFF1C151)), SizedBox(width: tam * .4)],
                             Text(t, maxLines: 1, style: rubik(tam, p: FontWeight.w600, cor: cor.letra, sombra: cor == CorBotao.ouro ? null : [Shadow(color: const Color(0x80071226), blurRadius: tam * .1, offset: Offset(0, tam * .06))])),
                           ]),
                         ),
@@ -135,7 +135,7 @@ class Aceso extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) => DecoratedBox(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(28 * u), boxShadow: [if (aceso) BoxShadow(color: const Color(0x73EDBB5A), blurRadius: 24 * u, spreadRadius: 2 * u)]),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(28 * u), boxShadow: [if (aceso) BoxShadow(color: const Color(0x73F3B63F), blurRadius: 24 * u, spreadRadius: 2 * u)]),
         child: child,
       );
 }
@@ -148,7 +148,7 @@ class RodapeCla extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) => DecoratedBox(
-        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1B3248), Color(0xFF182A40)])),
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF27467D), Color(0xFF254177)])),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           LinhaCla(alt: 10 * u),
           SafeArea(top: false, child: SizedBox(width: 1189 * u, child: Padding(padding: padding * u, child: child))),
@@ -158,7 +158,7 @@ class RodapeCla extends StatelessWidget {
 
 /// Lista com cabeçalho parado em cima e a barrinha de rolagem ao lado. Quando não cabe (celular deitado), o cabeçalho rola junto.
 class ListaCla extends StatefulWidget {
-  const ListaCla({super.key, required this.u, required this.cabeca, required this.altCabeca, required this.quantos, required this.item, required this.aoPuxar, this.corBarra = const Color(0xFF80724F), this.margem = 48, this.vao = 26});
+  const ListaCla({super.key, required this.u, required this.cabeca, required this.altCabeca, required this.quantos, required this.item, required this.aoPuxar, this.corBarra = const Color(0xFF8C7B4F), this.margem = 48, this.vao = 26});
   final double u, altCabeca, margem, vao;
   final Widget cabeca;
   final int quantos;
@@ -253,10 +253,10 @@ class AbasMoldura extends StatelessWidget {
         width: 1099 * u,
         height: 125 * u,
         padding: EdgeInsets.all(3.5 * u),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(33 * u), color: const Color(0xFF26455F)),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(33 * u), color: const Color(0xFF30538D)),
         child: Container(
           padding: EdgeInsets.symmetric(horizontal: 12.5 * u, vertical: 13.5 * u),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(29 * u), color: const Color(0xFF10263A)),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(29 * u), color: const Color(0xFF173872)),
           child: Stack(clipBehavior: Clip.none, children: [
             Row(children: [
               for (final (i, (id, t, n)) in abas.indexed) ...[
@@ -288,9 +288,9 @@ class AbasMoldura extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: 12 * u),
           decoration: BoxDecoration(
             borderRadius: cantos,
-            border: Border.all(color: sim ? const Color(0xFFF7E09A) : const Color(0xFF2E5981), width: 3.5 * u),
-            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: sim ? const [Color(0xFFF5D37D), Color(0xFFCE953F)] : const [Color(0xFF204867), Color(0xFF16324D)]),
-            boxShadow: [if (sim) BoxShadow(color: const Color(0x80EDBB5A), blurRadius: 18 * u)],
+            border: Border.all(color: sim ? const Color(0xFFF8DD8A) : const Color(0xFF2E579E), width: 3.5 * u),
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: sim ? const [Color(0xFFF8CB57), Color(0xFFDF992E)] : const [Color(0xFF234D92), Color(0xFF1C4081)]),
+            boxShadow: [if (sim) BoxShadow(color: const Color(0x80F3B63F), blurRadius: 18 * u)],
           ),
           child: FittedBox(
             fit: BoxFit.scaleDown,
@@ -319,7 +319,7 @@ class BalaoCla extends StatelessWidget {
           constraints: BoxConstraints(maxWidth: 880 * u),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(28 * u),
-            gradient: LinearGradient(colors: meu ? const [Color(0xFF3C7B97), Color(0xFF3F819D)] : const [Color(0xFF214659), Color(0xFF254F5F)]),
+            gradient: LinearGradient(colors: meu ? const [Color(0xFF396CA2), Color(0xFF3B71A3)] : const [Color(0xFF2A5289), Color(0xFF2E588D)]),
           ),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
             TextoLivre(apagado ? tr(texto) : texto, style: rubik(42 * u, cor: apagado ? claApagado : const Color(0xFFF4F7F9), italico: apagado)),
@@ -342,14 +342,14 @@ class BarraEscreverCla extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final borda = OutlineInputBorder(borderRadius: BorderRadius.circular(55 * u), borderSide: BorderSide(color: const Color(0xFF2F5270), width: 5 * u));
+    final borda = OutlineInputBorder(borderRadius: BorderRadius.circular(55 * u), borderSide: BorderSide(color: const Color(0xFF375A97), width: 5 * u));
     return Column(mainAxisSize: MainAxisSize.min, children: [
       if (erro != null) Container(width: double.infinity, color: const Color(0xFF3A1620), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6), child: Text(erro!, style: const TextStyle(color: ClaCores.vermelho, fontSize: 12.5))),
       LinhaCla(alt: 11 * u),
       Container(
         width: double.infinity,
-        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1D4460), Color(0xFF192D47)])),
-        foregroundDecoration: BoxDecoration(border: Border(top: BorderSide(color: const Color(0xFF365873), width: 3 * u))),
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF214B8E), Color(0xFF24417D)])),
+        foregroundDecoration: BoxDecoration(border: Border(top: BorderSide(color: const Color(0xFF3F6198), width: 3 * u))),
         child: SafeArea(
           top: false,
           child: Center(
@@ -372,14 +372,14 @@ class BarraEscreverCla extends StatelessWidget {
                       style: rubik(43 * u, cor: const Color(0xFFF2F5F8)),
                       decoration: InputDecoration(
                         hintText: tr('Escreva uma mensagem'),
-                        hintStyle: rubik(42.5 * u, cor: const Color(0xFF7990A3)),
+                        hintStyle: rubik(42.5 * u, cor: const Color(0xFF92A9BC)),
                         counterText: '',
                         isDense: true,
                         filled: true,
-                        fillColor: const Color(0xFF12273B),
+                        fillColor: const Color(0xFF1B3B73),
                         contentPadding: EdgeInsets.symmetric(horizontal: 31 * u, vertical: 30 * u),
                         enabledBorder: borda,
-                        focusedBorder: borda.copyWith(borderSide: BorderSide(color: const Color(0xFFB08B4E), width: 5 * u)),
+                        focusedBorder: borda.copyWith(borderSide: BorderSide(color: const Color(0xFFCC963D), width: 5 * u)),
                       ),
                     ),
                   ),
@@ -401,7 +401,7 @@ class BrilhoBorda extends CustomPainter {
   final double u;
   @override
   void paint(Canvas c, Size s) {
-    const luz = Color(0xFFFBE39C), nada = Color(0x00FBE39C);
+    const luz = Color(0xFFFBDF8B), nada = Color(0x00FBDF8B);
     final r = RRect.fromRectAndRadius((Offset.zero & s).deflate(2.6 * u), Radius.circular(25.5 * u));
     void faixa(Rect area, Gradient g) {
       c.save();

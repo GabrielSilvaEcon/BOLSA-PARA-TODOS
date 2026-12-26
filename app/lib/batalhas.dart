@@ -86,7 +86,7 @@ class _BatalhasTelaState extends State<BatalhasTela> {
             final u = escalaArte(z.maxWidth), itens = ((_d?['itens'] as List?) ?? const []).whereType<Map>().toList(), r = (_d?['resumo'] as Map?) ?? const {};
             return Column(children: [
               Container(
-                decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF12263F), Color(0xFF1C415C)])),
+                decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF193876), Color(0xFF214A8B)])),
                 padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
                 child: Center(
                   child: SizedBox(
@@ -209,7 +209,7 @@ class _BatalhasTelaState extends State<BatalhasTela> {
       Container(
         width: 156 * u,
         height: 156 * u,
-        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: cor, width: 8 * u), color: Color.lerp(cor, const Color(0xFF0B1A33), .62)),
+        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: cor, width: 8 * u), color: Color.lerp(cor, const Color(0xFF112D6C), .62)),
         child: ClipOval(child: imagemAvatar(avatar)),
       ),
       SizedBox(height: 14 * u),

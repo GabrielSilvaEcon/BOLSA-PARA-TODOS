@@ -31,7 +31,7 @@ String faltaParaVirarODia([DateTime? agora]) {
 const _desenho = {'vitorias': 'trofeu', 'partidas': 'espadas', 'sequencia': 'chama', 'liga': 'escudo', 'dias': 'calendario'};
 const _iconeMissao = {'jogar3': 'espadas', 'vencer2': 'escudo', 'seq2': 'fogo'};
 const _nomeNivel = {'bronze': 'Bronze', 'prata': 'Prata', 'ouro': 'Ouro'};
-const _luzNivel = {'bronze': Color(0xFFD9713C), 'prata': Color(0xFF9FC4E8), 'ouro': Color(0xFFF2B53C)};
+const _luzNivel = {'bronze': Color(0xFFD9713C), 'prata': Color(0xFF9FC4E8), 'ouro': Color(0xFFF7B22A)};
 
 String rotuloPremio(Map p) => switch (p['tipo']) {
       'ts' => 'T\$ ${p['valor']}',
@@ -203,7 +203,7 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
           child: LayoutBuilder(builder: (context, z) {
             final u = escalaArte(z.maxWidth), d = _d;
             return DecoratedBox(
-              decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .16, .5, 1], colors: [Color(0xFF0C1829), Color(0xFF0D1A2C), Color(0xFF112439), Color(0xFF0C1829)])),
+              decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .16, .5, 1], colors: [Color(0xFF162F62), Color(0xFF173065), Color(0xFF1A3871), Color(0xFF162F62)])),
               child: CustomPaint(
                 painter: _LuzFundo(),
                 child: Column(children: [
@@ -237,7 +237,7 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
       );
 
   Widget _topo(double u) => DecoratedBox(
-        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0C1D2F), Color(0xFF162C47)])),
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF133168), Color(0xFF1E3E7D)])),
         child: SafeArea(
           bottom: false,
           child: SizedBox(
@@ -292,7 +292,7 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
       child: Stack(clipBehavior: Clip.none, children: [
         Positioned.fill(child: CustomPaint(painter: _PintorPrateleira(u))),
         Positioned(left: 57 * u, top: 47 * u, child: _titulo('SUA VITRINE', u)),
-        Positioned(left: 57 * u, top: 116 * u, child: Text('As 3 medalhas que todos veem antes da batalha', style: rubik(47.5 * u, cor: const Color(0xFF96A9BB)))),
+        Positioned(left: 57 * u, top: 116 * u, child: Text('As 3 medalhas que todos veem antes da batalha', style: rubik(47.5 * u, cor: const Color(0xFFA8BACB)))),
         for (var i = 0; i < 3; i++)
           if (i < itens.length)
             Positioned(left: (279 + 367.5 * i - 146) * u, top: 210 * u, child: Salta(atraso: 200 + 180 * i, child: _naPrateleira(itens[i], u)))
@@ -358,16 +358,16 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
             BarraConquista(u: u, larg: 1179, pct: missoes.isEmpty ? 0 : feitas / missoes.length),
             SizedBox(height: 28 * u),
             Row(children: [
-              Icon(Icons.schedule_rounded, size: 52 * u, color: const Color(0xFF96A9BB)),
+              Icon(Icons.schedule_rounded, size: 52 * u, color: const Color(0xFFA8BACB)),
               SizedBox(width: 16 * u),
-              Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text('Novas missões em ${faltaParaVirarODia()}', style: rubik(46 * u, cor: const Color(0xFF96A9BB))))),
+              Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text('Novas missões em ${faltaParaVirarODia()}', style: rubik(46 * u, cor: const Color(0xFFA8BACB))))),
             ]),
           ]),
         ),
       ),
       for (final (i, m) in missoes.indexed) Padding(padding: EdgeInsets.only(top: (i == 0 ? 60 : 36) * u), child: Entrada(ordem: i, child: _missao(m, u))),
       SizedBox(height: 70 * u),
-      Text('As missões rendem pontos do Ticker Pass, que liberam prêmios.', textAlign: TextAlign.center, style: rubik(46 * u, cor: const Color(0xFF96A9BB))),
+      Text('As missões rendem pontos do Ticker Pass, que liberam prêmios.', textAlign: TextAlign.center, style: rubik(46 * u, cor: const Color(0xFFA8BACB))),
       SizedBox(height: 36 * u),
       Center(
         child: BotaoOuro('VER TICKER PASS', key: const Key('missoes_passe'), u: u, larg: 720, alt: 124, tam: 48, azul: true, aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => PasseTela(api: widget.api)))),
@@ -428,7 +428,7 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
                 opacity: apagada ? .62 : 1,
                 child: Stack(children: [
                   Positioned(left: 258 * u, top: 36 * u, child: Text('${m['nome']}', style: rubik(52 * u, p: FontWeight.w500))),
-                  Positioned(left: 258 * u, top: 98 * u, width: 740 * u, child: Text('${alvo['desc']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(42 * u, cor: const Color(0xFF96A9BB)))),
+                  Positioned(left: 258 * u, top: 98 * u, width: 740 * u, child: Text('${alvo['desc']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(42 * u, cor: const Color(0xFFA8BACB)))),
                   Positioned(left: 258 * u, top: 163 * u, child: BarraConquista(u: u, larg: 500, pct: meta == 0 ? 0 : v / meta)),
                   Positioned(left: 784 * u, top: 157 * u, child: _conta(v, meta, u, apagado: apagada)),
                   Positioned(
@@ -469,7 +469,7 @@ class _Bola extends StatelessWidget {
           : Container(
               width: 52 * u,
               height: 52 * u,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: Color.lerp(const Color(0xFF13233A), cor, cinza ? .1 : .3), border: Border.all(color: Color.lerp(const Color(0xFF2A3B4E), cor, cinza ? .15 : .5)!, width: 5 * u)),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: Color.lerp(const Color(0xFF1E3972), cor, cinza ? .1 : .3), border: Border.all(color: Color.lerp(const Color(0xFF405782), cor, cinza ? .15 : .5)!, width: 5 * u)),
             ),
     );
   }
@@ -495,19 +495,19 @@ class _PintorBarra extends CustomPainter {
   void paint(Canvas c, Size s) {
     final a = Offset.zero & s;
     RRect r(double d, [double? larg]) => RRect.fromRectAndRadius(Rect.fromLTRB(d * u, d * u, larg ?? s.width - d * u, s.height - d * u), Radius.circular(s.height / 2));
-    c.drawRRect(r(0), Paint()..color = const Color(0xFF112237));
+    c.drawRRect(r(0), Paint()..color = const Color(0xFF1B376F));
     final fio = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.6 * u;
-    c.drawRRect(r(1.8), fio..color = const Color(0xFF2C4A6B));
+    c.drawRRect(r(1.8), fio..color = const Color(0xFF345594));
     if (v <= 0) return;
     final fim = math.max(s.height, 7 * u + (s.width - 14 * u) * v);
     c.save();
     c.clipRect(Rect.fromLTRB(0, 0, v >= 1 ? s.width : fim - 4 * u, s.height));
-    c.drawRRect(r(1.8), fio..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFC6B374), Color(0xFF9A8A5C)]).createShader(a));
+    c.drawRRect(r(1.8), fio..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFD2B863), Color(0xFFAC9656)]).createShader(a));
     c.restore();
     final cheio = r(7, fim), area = cheio.outerRect;
-    c.drawRRect(cheio, Paint()..shader = const LinearGradient(colors: [Color(0xFF1F7DAE), Color(0xFF239DA3), Color(0xFF3AC29F), Color(0xFF58E39C)], stops: [0, .42, .74, 1]).createShader(area));
+    c.drawRRect(cheio, Paint()..shader = const LinearGradient(colors: [Color(0xFF1C70AE), Color(0xFF2089A5), Color(0xFF3AC29F), Color(0xFF58E39C)], stops: [0, .42, .74, 1]).createShader(area));
     c.save();
     c.clipRRect(cheio);
     c.drawRect(Rect.fromLTRB(area.left, area.top, area.right, area.top + area.height * .45), Paint()..color = const Color(0x38FFFFFF));
@@ -521,7 +521,7 @@ class _PintorBarra extends CustomPainter {
 /// Claridade azul no meio da tela, como na arte.
 class _LuzFundo extends CustomPainter {
   @override
-  void paint(Canvas c, Size s) => c.drawRect(Offset.zero & s, Paint()..shader = const RadialGradient(center: Alignment(0, -.12), radius: .8, colors: [Color(0x5C1F4A6C), Color(0x001F4A6C)]).createShader(Offset.zero & s));
+  void paint(Canvas c, Size s) => c.drawRect(Offset.zero & s, Paint()..shader = const RadialGradient(center: Alignment(0, -.12), radius: .8, colors: [Color(0x5C204C95), Color(0x00204C95)]).createShader(Offset.zero & s));
   @override
   bool shouldRepaint(_LuzFundo o) => false;
 }
@@ -536,7 +536,7 @@ class _PintorTopo extends CustomPainter {
     final fio = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 4 * u
-      ..color = const Color(0xFF8B7A54);
+      ..color = const Color(0xFF9C8552);
     for (final l in const [-1.0, 1.0]) {
       c.drawPath(
           Path()
@@ -546,7 +546,7 @@ class _PintorTopo extends CustomPainter {
           fio);
     }
     final a = Rect.fromLTWH(0, y, s.width, 15 * u);
-    c.drawRect(a, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFB08E50), Color(0xFF8D6A3A), Color(0xFF6C5230)]).createShader(a));
+    c.drawRect(a, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFCC9A3F), Color(0xFFAF7B34), Color(0xFF7B5B32)]).createShader(a));
     brilho(c, a.center, 340 * u, 15 * u, u);
   }
 
@@ -565,21 +565,21 @@ class _PintorPrateleira extends CustomPainter {
     final tampo = poli([p(205, 886), p(1245, 886), p(1315, 951), p(135, 951)]), frente = Rect.fromPoints(p(135, 951), p(1315, 974));
     c.drawRect(Rect.fromPoints(p(200, 974), p(1250, 1024)), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x59060F1E), Color(0x00060F1E)]).createShader(Rect.fromPoints(p(200, 974), p(1250, 1024))));
     final at = tampo.getBounds();
-    c.drawPath(tampo, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xE62F5A72), Color(0xE63E7488)]).createShader(at));
+    c.drawPath(tampo, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xE6365E98), Color(0xE6416CA0)]).createShader(at));
     c.drawPath(tampo, Paint()..shader = const RadialGradient(center: Alignment(-.1, 1), radius: 1.1, colors: [Color(0x4DBFF2F5), Color(0x00BFF2F5)]).createShader(at));
     c.drawPath(tampo, Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3 * u
-      ..color = const Color(0xFF5A93A8));
+      ..color = const Color(0xFF71A9BF));
     for (final l in const [1.0, -1.0]) {
       double x(double d) => l > 0 ? 135 + d : 1315 - d;
       c.drawPath(poli([p(x(26), 951), p(x(68), 928), p(x(68), 951)]), Paint()..color = const Color(0x4DB5E4EE));
     }
-    c.drawRect(frente, Paint()..shader = const LinearGradient(colors: [Color(0xFF3E7185), Color(0xFF356272), Color(0xFF6FB0BD), Color(0xFF356272), Color(0xFF3E7185)], stops: [0, .2, .48, .78, 1]).createShader(frente));
+    c.drawRect(frente, Paint()..shader = const LinearGradient(colors: [Color(0xFF426B9F), Color(0xFF3E6698), Color(0xFF83C0CC), Color(0xFF3E6698), Color(0xFF426B9F)], stops: [0, .2, .48, .78, 1]).createShader(frente));
     c.drawRect(frente, Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.6 * u
-      ..color = const Color(0xFF6FA5B8));
+      ..color = const Color(0xFF84B7C9));
     final luz = Rect.fromCenter(center: p(690, 952), width: 900 * u, height: 7 * u);
     c.drawRect(luz, Paint()
       ..maskFilter = MaskFilter.blur(BlurStyle.normal, 2 * u)
@@ -598,7 +598,7 @@ class _PintorVaga extends CustomPainter {
   void paint(Canvas c, Size s) {
     final o = s.center(Offset.zero), r = s.width / 2 - 3 * u;
     c.drawCircle(o, r, Paint()..color = const Color(0x4D0C1B30));
-    final ouro = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFDFC07A), Color(0xFFAE8A48)]).createShader(Offset.zero & s);
+    final ouro = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFE9BE5C), Color(0xFFCA9739)]).createShader(Offset.zero & s);
     final t = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 5.6 * u
@@ -614,8 +614,8 @@ class _PintorVaga extends CustomPainter {
       }
     }
 
-    mais(Paint()..color = const Color(0x80D99A35)..maskFilter = MaskFilter.blur(BlurStyle.normal, 14 * u));
-    mais(Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF3DA91), Color(0xFFC9983F)]).createShader(Rect.fromCenter(center: o, width: 94 * u, height: 94 * u)));
+    mais(Paint()..color = const Color(0x80E69D26)..maskFilter = MaskFilter.blur(BlurStyle.normal, 14 * u));
+    mais(Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF5D67A), Color(0xFFDC9E2F)]).createShader(Rect.fromCenter(center: o, width: 94 * u, height: 94 * u)));
   }
 
   @override

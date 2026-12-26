@@ -69,11 +69,11 @@ class _Opcoes extends StatelessWidget {
                   right: 110 * e,
                   top: (sobe + 184) * e,
                   child: Column(children: [
-                    SizedBox(height: 70 * e, child: FittedBox(fit: BoxFit.scaleDown, child: Text('${jogador['nome']}', maxLines: 1, style: rubik(60 * e, p: FontWeight.w700, sombra: [Shadow(color: const Color(0xB3C79A4B), blurRadius: 3 * e, offset: Offset(0, 1.5 * e)), Shadow(color: const Color(0x99040A16), blurRadius: 6 * e, offset: Offset(0, 4 * e))])))),
+                    SizedBox(height: 70 * e, child: FittedBox(fit: BoxFit.scaleDown, child: Text('${jogador['nome']}', maxLines: 1, style: rubik(60 * e, p: FontWeight.w700, sombra: [Shadow(color: const Color(0xB3DBA038), blurRadius: 3 * e, offset: Offset(0, 1.5 * e)), Shadow(color: const Color(0x99040A16), blurRadius: 6 * e, offset: Offset(0, 4 * e))])))),
                     SizedBox(height: 8 * e),
                     SizedBox(height: 44 * e, child: FittedBox(fit: BoxFit.scaleDown, child: Text('${jogador['linha'] ?? '@${jogador['usuario']}'}', maxLines: 1, style: rubik(37 * e, cor: const Color(0xFF5B9FE0))))),
                     SizedBox(height: 49 * e),
-                    Container(height: 3 * e, decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0x00D9B868), Color(0xFFD9B868), Color(0x00D9B868)]))),
+                    Container(height: 3 * e, decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0x00E6B94B), Color(0xFFE6B94B), Color(0x00E6B94B)]))),
                     if (motivos) SizedBox(height: 98 * e, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: TextoOuro(pergunta!, tam: 40 * e)))),
                   ]),
                 ),
@@ -100,15 +100,15 @@ class _Rosto extends StatelessWidget {
         padding: EdgeInsets.all(10 * e),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF6D77F), Color(0xFFCB9640)]),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF9CF58), Color(0xFFDD9B2F)]),
           boxShadow: [BoxShadow(color: const Color(0x99040A16), blurRadius: 18 * e, offset: Offset(0, 6 * e))],
         ),
         child: Container(
           padding: EdgeInsets.all(2.5 * e),
-          decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF9A6C2A)),
+          decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFBD7E23)),
           child: ClipOval(
             child: DecoratedBox(
-              decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF0CF74), Color(0xFFDDAE50), Color(0xFFB9802F)])),
+              decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF5C951), Color(0xFFE9AE39), Color(0xFFD18A25)])),
               child: imagemAvatar(img),
             ),
           ),
@@ -138,11 +138,11 @@ class _Botao extends StatelessWidget {
             padding: EdgeInsets.all(6.5 * e),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(21.5 * e),
-              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: o.perigo ? const [Color(0xFF57222B), Color(0xFF41161F)] : const [Color(0xFF183757), Color(0xFF13203F)]),
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: o.perigo ? const [Color(0xFF57222B), Color(0xFF41161F)] : const [Color(0xFF1C4288), Color(0xFF1B3576)]),
             ),
             child: Container(
               padding: EdgeInsets.only(left: (alt > 150 ? 24 : 18) * e, right: 18 * e),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(16 * e), border: Border.all(color: o.perigo ? const Color(0xB3A83A3F) : const Color(0x66698099), width: 2.5 * e)),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(16 * e), border: Border.all(color: o.perigo ? const Color(0xB3A83A3F) : const Color(0x66839AB5), width: 2.5 * e)),
               child: Row(children: [
                 Container(
                   width: roda * e,
@@ -150,7 +150,7 @@ class _Botao extends StatelessWidget {
                   padding: EdgeInsets.all(4 * e),
                   decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: borda)),
                   child: DecoratedBox(
-                    decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: o.perigo ? const [Color(0xFF52202A), Color(0xFF45171F)] : const [Color(0xFF17375B), Color(0xFF122448)])),
+                    decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: o.perigo ? const [Color(0xFF52202A), Color(0xFF45171F)] : const [Color(0xFF1A418B), Color(0xFF17357D)])),
                     child: CustomPaint(painter: _Sinal(o.sinal, borda)),
                   ),
                 ),
@@ -164,7 +164,7 @@ class _Botao extends StatelessWidget {
                     ),
                     if (o.texto.isNotEmpty) ...[
                       SizedBox(height: 7 * e),
-                      FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(o.texto, maxLines: 1, style: rubik(28.4 * e, cor: const Color(0xFFA9B4C3)))),
+                      FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(o.texto, maxLines: 1, style: rubik(28.4 * e, cor: const Color(0xFFB7C1CF)))),
                     ],
                   ]),
                 ),

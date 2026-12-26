@@ -40,7 +40,7 @@ class RankingTela extends StatefulWidget {
 /// Outras telas pedem um ranking específico (ex.: "Ver classificação" da Carteira abre a aba Ranking já na Carteira).
 final rankingPedido = ValueNotifier<String?>(null);
 
-const _ouro = Color(0xFFF2B84B);
+const _ouro = Color(0xFFF7B334);
 
 class _RankingTelaState extends State<RankingTela> {
   String _jogo = 'trade';
@@ -168,7 +168,7 @@ class _RankingTelaState extends State<RankingTela> {
         fit: StackFit.expand,
         children: [
           const DecoratedBox(
-            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0D1B3E), Color(0xFF0A1230), Color(0xFF080E26)])),
+            decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF122D75), Color(0xFF102669), Color(0xFF0F2260)])),
           ),
           Column(children: [
             Expanded(
@@ -338,11 +338,11 @@ class _RankingTelaState extends State<RankingTela> {
           padding: EdgeInsets.only(top: _p(14)),
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Stack(children: [
-              Text('RANKING', style: _tt(91.4, const Color(0xFF7A4A08), sombra: false).copyWith(height: 1.05, shadows: [Shadow(color: const Color(0xFF8A560E), offset: Offset(0, _p(6))), const Shadow(color: Color(0x66F2B84B), blurRadius: 14)])),
+              Text('RANKING', style: _tt(91.4, const Color(0xFF955A08), sombra: false).copyWith(height: 1.05, shadows: [Shadow(color: const Color(0xFFAC690D), offset: Offset(0, _p(6))), const Shadow(color: Color(0x66F7B334), blurRadius: 14)])),
               ExcludeSemantics(
                 child: ShaderMask(
                   blendMode: BlendMode.srcIn,
-                  shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0.15, 0.5, 0.52, 0.9], colors: [Color(0xFFFFE9A6), Color(0xFFF7CF62), Color(0xFFEDB53F), Color(0xFFF6C95A)]).createShader(r),
+                  shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0.15, 0.5, 0.52, 0.9], colors: [Color(0xFFFFE79E), Color(0xFFFAC943), Color(0xFFF3B32C), Color(0xFFF9C33E)]).createShader(r),
                   child: Text('RANKING', key: const Key('rk_titulo'), style: _tt(91.4, Colors.white, sombra: false).copyWith(height: 1.05)),
                 ),
               ),
@@ -357,7 +357,7 @@ class _RankingTelaState extends State<RankingTela> {
         'trade' => Image.asset('assets/home3/nav_mercado.webp', height: t, fit: BoxFit.contain),
         'estudo' => _imgIcone('icone_livro', t),
         'clas' => Icon(Icons.shield_rounded, size: t, color: const Color(0xFF6CC8FF)),
-        _ => Icon(Icons.account_balance_wallet_rounded, size: t, color: const Color(0xFFE9BE62)),
+        _ => Icon(Icons.account_balance_wallet_rounded, size: t, color: const Color(0xFFF1BA45)),
       };
 
   Widget _seletor() {
@@ -366,7 +366,7 @@ class _RankingTelaState extends State<RankingTela> {
       child: PopupMenuButton<String>(
         key: const Key('rk_seletor'),
         onSelected: (j) => _trocar(jogo: j),
-        color: const Color(0xFF1B3564),
+        color: const Color(0xFF1D4090),
         offset: Offset(0, _p(114)),
         padding: EdgeInsets.zero,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(_p(26)), side: const BorderSide(color: _ouro, width: 1.5)),
@@ -388,15 +388,15 @@ class _RankingTelaState extends State<RankingTela> {
           padding: EdgeInsets.all(_p(7)),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(99),
-            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE08A), Color(0xFFC98A1E), Color(0xFFF2C458)]),
-            boxShadow: const [BoxShadow(color: Color(0x55F2B84B), blurRadius: 8)],
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFD663), Color(0xFFDC9316), Color(0xFFF7BF3D)]),
+            boxShadow: const [BoxShadow(color: Color(0x55F7B334), blurRadius: 8)],
           ),
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: _p(42)),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(99),
-              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2C5290), Color(0xFF17305F)]),
-              border: Border.all(color: const Color(0xFF4A78BC)),
+              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF274EA1), Color(0xFF193C8D)]),
+              border: Border.all(color: const Color(0xFF4976BC)),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               _iconeJogo(atual.$1, _p(60)),
@@ -411,7 +411,7 @@ class _RankingTelaState extends State<RankingTela> {
     );
   }
 
-  static const _corAba = Color(0xFF8FAFDB), _corAbaOn = Color(0xFF6B4508);
+  static const _corAba = Color(0xFF8FAFDB), _corAbaOn = Color(0xFF7D5008);
 
   Widget _metricasTrade() => Container(
         height: _p(98),
@@ -433,8 +433,8 @@ class _RankingTelaState extends State<RankingTela> {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(99),
                     gradient: _metrica == m.$1 ? _douradoGrad : null,
-                    color: _metrica == m.$1 ? null : const Color(0xFF182F5C),
-                    border: Border.all(color: _metrica == m.$1 ? const Color(0xFFFFE9A6) : const Color(0xFF2C4A82)),
+                    color: _metrica == m.$1 ? null : const Color(0xFF1B3C8B),
+                    border: Border.all(color: _metrica == m.$1 ? const Color(0xFFFFE79E) : const Color(0xFF2B4E9F)),
                   ),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
@@ -458,7 +458,7 @@ class _RankingTelaState extends State<RankingTela> {
   Widget _linhaExplicacao() {
     final agora = DateTime.now();
     final faltam = DateTime(agora.year, agora.month + 1, 1).difference(DateTime(agora.year, agora.month, agora.day)).inDays;
-    const cor = Color(0xFFEBCB86);
+    const cor = Color(0xFFF0C569);
     return Padding(
       padding: EdgeInsets.only(top: _p(16), bottom: _p(8)),
       child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -496,7 +496,7 @@ class _RankingTelaState extends State<RankingTela> {
     final ativo = '${eu['ativo'] ?? ''}', bonus = _bonusTxt(eu);
     Widget etiqueta(String t, bool verde) => Container(
           padding: EdgeInsets.symmetric(horizontal: _p(10), vertical: _p(5)),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(_p(8)), color: verde ? const Color(0x553DDC84) : const Color(0xFF2B4677)),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(_p(8)), color: verde ? const Color(0x553DDC84) : const Color(0xFF2E4E9A)),
           child: Text(t, style: _tf(20, verde ? const Color(0xFF7BE8AC) : Colors.white)),
         );
     return Padding(
@@ -517,7 +517,7 @@ class _RankingTelaState extends State<RankingTela> {
                   bottom: 0,
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: _p(14), vertical: _p(1)),
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: const Color(0xFF7A5A22), border: Border.all(color: _ouro, width: 1.2)),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: const Color(0xFF986D22), border: Border.all(color: _ouro, width: 1.2)),
                     child: Text(eu['pos'] == null ? '—' : '#${eu['pos']}', style: _tt(26, Colors.white)),
                   ),
                 ),
@@ -526,7 +526,7 @@ class _RankingTelaState extends State<RankingTela> {
             SizedBox(width: _p(26)),
             Expanded(
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(cla ? 'SEU CLÃ' : 'SUA POSIÇÃO', style: _tt(34.3, const Color(0xFFE9BE62))),
+                Text(cla ? 'SEU CLÃ' : 'SUA POSIÇÃO', style: _tt(34.3, const Color(0xFFF1BA45))),
                 FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('${eu['nome'] ?? ''}', style: _tt(51.6, Colors.white))),
                 if (sub.isNotEmpty) FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(sub, style: _tf(25, const Color(0xFF8FAFDB)))),
               ]),
@@ -563,7 +563,7 @@ class _RankingTelaState extends State<RankingTela> {
                     height: _p(14),
                     margin: EdgeInsets.only(top: _p(8)),
                     alignment: Alignment.centerLeft,
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: const Color(0xFF0A1636)),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: const Color(0xFF0F296F)),
                     child: FractionallySizedBox(widthFactor: (v / (v + falta)).clamp(0.0, 1.0).toDouble(), heightFactor: 1, child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: const Color(0xFF45A5FF)))),
                   ),
               ]),
@@ -609,13 +609,13 @@ class _RankingTelaState extends State<RankingTela> {
 
   BoxDecoration get _capsula => BoxDecoration(
         borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: const Color(0xFF2C4A82), width: 1.2),
-        color: const Color(0xFF0D1B3E),
+        border: Border.all(color: const Color(0xFF2B4E9F), width: 1.2),
+        color: const Color(0xFF122D75),
       );
 
-  static const _douradoGrad = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFDE86), Color(0xFFE3A93A)]);
+  static const _douradoGrad = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFD35D), Color(0xFFEDAA29)]);
 
-  static const _bordaPainel = Color(0xFF2B4C86);
+  static const _bordaPainel = Color(0xFF294DA0);
 
   Widget _classificacao(List<Map<String, dynamic>> linhas, int total) {
     final vistas = _todos ? linhas : linhas.take(10).toList();
@@ -623,7 +623,7 @@ class _RankingTelaState extends State<RankingTela> {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(_p(26)),
         border: Border.all(color: _bordaPainel, width: 1.6),
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF14284F), Color(0xFF101F42)]),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF183883), Color(0xFF153179)]),
       ),
       child: Column(children: [
         Container(
@@ -631,7 +631,7 @@ class _RankingTelaState extends State<RankingTela> {
           padding: EdgeInsets.symmetric(horizontal: _p(35)),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.vertical(top: Radius.circular(_p(24))),
-            color: const Color(0xFF1C3664),
+            color: const Color(0xFF1E4190),
           ),
           child: Row(children: [
             Flexible(flex: 0, child: Text(linhas.length > 10 && !_todos ? 'TOP 10' : 'CLASSIFICAÇÃO', style: _tt(43, const Color(0xFF8FB4EA)))),
@@ -657,7 +657,7 @@ class _RankingTelaState extends State<RankingTela> {
               child: Container(
                 height: _p(88),
                 padding: EdgeInsets.symmetric(horizontal: _p(44)),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: const Color(0xFF182F5C), border: Border.all(color: _ouro, width: 1.6)),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: const Color(0xFF1B3C8B), border: Border.all(color: _ouro, width: 1.6)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Text(_todos ? 'VER SÓ O TOP 10' : 'VER TODOS ($n)', style: _tt(41, _ouro, sombra: false)),
                   SizedBox(width: _p(10)),
@@ -688,8 +688,8 @@ class _RankingTelaState extends State<RankingTela> {
           ? BoxDecoration(
               borderRadius: BorderRadius.circular(_p(22)),
               border: Border.all(color: _ouro, width: 1.8),
-              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2F609C), Color(0xFF264F86)]),
-              boxShadow: const [BoxShadow(color: Color(0x66F2B84B), blurRadius: 8)])
+              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2957A3), Color(0xFF224CA0)]),
+              boxShadow: const [BoxShadow(color: Color(0x66F7B334), blurRadius: 8)])
           : const BoxDecoration(border: Border(top: BorderSide(color: _bordaPainel, width: 1.3))),
       child: Row(children: [
         SizedBox(
@@ -705,7 +705,7 @@ class _RankingTelaState extends State<RankingTela> {
         SizedBox(width: _p(26)),
         Expanded(
           child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${x['coroa'] == true ? '👑 ' : ''}${x['nome'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: _tt(48, eu ? const Color(0xFFFFE3A0) : Colors.white)),
+            Text('${x['coroa'] == true ? '👑 ' : ''}${x['nome'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: _tt(48, eu ? const Color(0xFFFFDE91) : Colors.white)),
             if (sub.isNotEmpty)
               Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: _tf(32, v is num && v < 0 ? const Color(0xFF8FAFDB) : const Color(0xFF7FC9A6))),
           ]),
@@ -747,7 +747,7 @@ class _RankingTelaState extends State<RankingTela> {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: const Color(0xFF4B82D6), width: 2),
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1B1470), Color(0xFF081E40)]),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF142697), Color(0xFF0D2E77)]),
           boxShadow: const [BoxShadow(color: Color(0x664B82D6), blurRadius: 12)],
         ),
         child: Text(texto, style: const TextStyle(fontSize: 12.8, height: 1.35, color: Color(0xFFD4E2F7))),
@@ -787,7 +787,7 @@ class _RankingTelaState extends State<RankingTela> {
       height: tam,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: const Color(0xFF152845),
+        color: const Color(0xFF1D3B7B),
         boxShadow: temVip(img) ? null : [BoxShadow(color: cor, spreadRadius: aro), if (aro > 2) BoxShadow(color: cor, blurRadius: 14)],
       ),
       child: ClipOval(
@@ -824,7 +824,7 @@ class _Estrelas extends CustomPainter {
   void paint(Canvas c, Size t) {
     // brilho dourado atrás do título
     final centro = Offset(t.width / 2, t.height * 0.4);
-    c.drawRect(Rect.fromCenter(center: centro, width: t.width, height: t.width * 0.6), Paint()..shader = const RadialGradient(colors: [Color(0x40B8862E), Color(0x00B8862E)]).createShader(Rect.fromCenter(center: centro, width: t.width * 0.95, height: t.width * 0.6)));
+    c.drawRect(Rect.fromCenter(center: centro, width: t.width, height: t.width * 0.6), Paint()..shader = const RadialGradient(colors: [Color(0x40D19224), Color(0x00D19224)]).createShader(Rect.fromCenter(center: centro, width: t.width * 0.95, height: t.width * 0.6)));
     for (final (x, y, r) in const [(0.24, 1.6, 0.017), (0.2, 1.0, 0.007), (0.265, 1.95, 0.004), (0.755, 1.65, 0.017), (0.805, 1.05, 0.011), (0.84, 0.7, 0.005), (0.725, 2.0, 0.005), (0.65, -0.05, 0.005), (0.42, -0.2, 0.004)]) {
       final o = Offset(t.width * x, t.height * y), a = t.width * r, b = a * 0.18;
       final p = Path()..moveTo(o.dx, o.dy - a);
@@ -832,7 +832,7 @@ class _Estrelas extends CustomPainter {
         final ang = -math.pi / 2 + k * math.pi / 4, d = k.isEven ? a : b * 1.4;
         p.lineTo(o.dx + d * math.cos(ang), o.dy + d * math.sin(ang));
       }
-      c.drawPath(p..close(), Paint()..color = const Color(0xFFFFDC84));
+      c.drawPath(p..close(), Paint()..color = const Color(0xFFFFD05B));
     }
   }
 
@@ -867,7 +867,7 @@ class _Moldura extends CustomPainter {
   void paint(Canvas c, Size t) {
     final r = Offset.zero & t, k = 24 * u;
     final fora = _chanfro(r, k);
-    final ouro = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE08A), Color(0xFFD9982A), Color(0xFFF6C95A)]).createShader(r);
+    final ouro = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFD663), Color(0xFFE69C1E), Color(0xFFF9C33E)]).createShader(r);
     Paint traco(double w) => Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = w
@@ -893,8 +893,8 @@ class _Moldura extends CustomPainter {
             ..lineTo(x0, r.bottom - 40 * u),
           traco(2.6 * u));
     }
-    c.drawPath(fora, Paint()..color = const Color(0x99F2B84B)..style = PaintingStyle.stroke..strokeWidth = 9 * u..maskFilter = MaskFilter.blur(BlurStyle.normal, 9 * u));
-    c.drawPath(fora, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF284E86), Color(0xFF1A3462)]).createShader(r));
+    c.drawPath(fora, Paint()..color = const Color(0x99F7B334)..style = PaintingStyle.stroke..strokeWidth = 9 * u..maskFilter = MaskFilter.blur(BlurStyle.normal, 9 * u));
+    c.drawPath(fora, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF254CA0), Color(0xFF1C3F8F)]).createShader(r));
     // faixa mais escura do lado do valor
     c.save();
     c.clipPath(fora);
@@ -907,7 +907,7 @@ class _Moldura extends CustomPainter {
           ..close(),
         Paint()..color = const Color(0x660D1B3E));
     c.restore();
-    c.drawPath(_chanfro(r.deflate(9 * u), k * 0.9), Paint()..style = PaintingStyle.stroke..strokeWidth = 2 * u..color = const Color(0xFF4A74B4));
+    c.drawPath(_chanfro(r.deflate(9 * u), k * 0.9), Paint()..style = PaintingStyle.stroke..strokeWidth = 2 * u..color = const Color(0xFF4870B4));
     c.drawPath(fora, traco(6 * u));
   }
 

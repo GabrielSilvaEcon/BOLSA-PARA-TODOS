@@ -359,8 +359,8 @@ class _ClaChatState extends State<ClaChat> {
   Widget _mais(double u) => PopupMenuButton<int>(
       key: const Key('chat_mais'),
       tooltip: tr('Mais opções'),
-      color: const Color(0xFF1B3A5A),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFB08B4E), width: 1.5)),
+      color: const Color(0xFF20458A),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFCC963D), width: 1.5)),
       position: PopupMenuPosition.over,
       offset: const Offset(0, -64),
       padding: EdgeInsets.zero,

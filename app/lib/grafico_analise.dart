@@ -13,8 +13,8 @@ import 'grafico_velas.dart' show numBr;
 /// Peças das telas Gráfico e Treino Gráfico: o quadro em que o JOGADOR desenha suporte, resistência e tendência, os indicadores e os botões da arte.
 /// O app não diz se o preço vai subir ou cair: só mostra o dado e as linhas de quem desenhou.
 
-const gVerde = Color(0xFF27A86F), gVermelho = Color(0xFFE5484D), gOuro = Color(0xFFE9BE62), gTexto = Color(0xFF9DB2D6), gBorda = Color(0xFF253C68);
-const gFundo = Color(0xFF0C1124), gPainel = Color(0xFF141F3A), gBotao = Color(0xFF1A2947);
+const gVerde = Color(0xFF27A86F), gVermelho = Color(0xFFE5484D), gOuro = Color(0xFFF1BA45), gTexto = Color(0xFF9DB2D6), gBorda = Color(0xFF29447D);
+const gFundo = Color(0xFF131E41), gPainel = Color(0xFF1B2C56), gBotao = Color(0xFF213562);
 
 /// Medidas em pixels da arte (1125 de largura) convertidas para a largura do celular.
 class Medida {
@@ -326,11 +326,11 @@ class _Pintor extends CustomPainter {
   @override
   void paint(Canvas c, Size z) {
     final v = g.velas, tr = g.treino, w = e.larg;
-    final grade = Paint()..color = const Color(0xFF243A66)..strokeWidth = 1;
+    final grade = Paint()..color = const Color(0xFF28427C)..strokeWidth = 1;
     if (tr != null && tr.revelado) {
       final x0 = e.passo * tr.corte;
-      c.drawRect(Rect.fromLTRB(x0, 0, w, z.height), Paint()..color = const Color(0x553A5C94));
-      c.drawLine(Offset(x0, 0), Offset(x0, z.height), Paint()..color = const Color(0xFF3A5C94)..strokeWidth = 1.4);
+      c.drawRect(Rect.fromLTRB(x0, 0, w, z.height), Paint()..color = const Color(0x55395B9B));
+      c.drawLine(Offset(x0, 0), Offset(x0, z.height), Paint()..color = const Color(0xFF395B9B)..strokeWidth = 1.4);
     }
     final ult = v.last.c, yu = e.y(ult);
     for (var k = 0; k <= 4; k++) {
@@ -371,7 +371,7 @@ class _Pintor extends CustomPainter {
       }
     }
     if (g.medias) {
-      _curva(c, media(v, 21), const Color(0xFFD9A860), 1.3);
+      _curva(c, media(v, 21), const Color(0xFFE6A545), 1.3);
       _curva(c, media(v, 9), const Color(0xFF4E9BE6), 1.6);
     }
     c.restore();
@@ -380,7 +380,7 @@ class _Pintor extends CustomPainter {
       final vm = v.map((x) => x.v).reduce(max), base = e.hPreco + 4 + e.hVol;
       for (final (i, x) in v.indexed) {
         final forte = tr?.rompeu == i;
-        c.drawRect(Rect.fromLTRB(e.x(i) - max(.5, e.passo * .33), base - x.v / vm * (e.hVol - 2), e.x(i) + max(.5, e.passo * .33), base), Paint()..color = forte ? gVerde : const Color(0xFF3A5078));
+        c.drawRect(Rect.fromLTRB(e.x(i) - max(.5, e.passo * .33), base - x.v / vm * (e.hVol - 2), e.x(i) + max(.5, e.passo * .33), base), Paint()..color = forte ? gVerde : const Color(0xFF3F5789));
       }
       c.drawLine(Offset(0, base), Offset(w, base), grade);
     }
@@ -447,9 +447,9 @@ class _Pintor extends CustomPainter {
       if (k != null && k < v.length) {
         final cima = v[k].c > tr.nivelRes;
         final o = Offset(e.x(k), e.y(cima ? tr.nivelRes : tr.nivelSup));
-        c.drawCircle(o, 52 * u, Paint()..shader = const RadialGradient(colors: [Color(0xEEFFE9A6), Color(0x66F2B84B), Color(0x00F2B84B)]).createShader(Rect.fromCircle(center: o, radius: 52 * u)));
+        c.drawCircle(o, 52 * u, Paint()..shader = const RadialGradient(colors: [Color(0xEEFFE79E), Color(0x66F7B334), Color(0x00F7B334)]).createShader(Rect.fromCircle(center: o, radius: 52 * u)));
         for (final (dx, dy) in const [(1.0, 0.0), (0.0, 1.0), (0.6, 0.6), (0.6, -0.6)]) {
-          c.drawLine(o - Offset(dx, dy) * 48 * u, o + Offset(dx, dy) * 48 * u, Paint()..color = const Color(0xCCFFE9A6)..strokeWidth = 1.2);
+          c.drawLine(o - Offset(dx, dy) * 48 * u, o + Offset(dx, dy) * 48 * u, Paint()..color = const Color(0xCCFFE79E)..strokeWidth = 1.2);
         }
         _etiqueta(c, 'Rompimento', gOuro, o + Offset(40 * u, (cima ? 66 : -66) * u));
       }
@@ -483,7 +483,7 @@ class TopoAnalise extends StatelessWidget {
       height: alto + m(146),
       padding: EdgeInsets.only(top: alto, left: m(54), right: m(54)),
       decoration: const BoxDecoration(
-        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF101B36), Color(0xFF162750)]),
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF152752), Color(0xFF19306A)]),
         border: Border(bottom: BorderSide(color: gBorda, width: 1.4)),
       ),
       child: Row(children: [
@@ -495,7 +495,7 @@ class TopoAnalise extends StatelessWidget {
             child: Container(
               width: m(90),
               height: m(88),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(m(20)), color: const Color(0xFF1C2D50), border: Border.all(color: const Color(0xFF3A5484), width: 1.3)),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(m(20)), color: const Color(0xFF22386A), border: Border.all(color: const Color(0xFF3C5892), width: 1.3)),
               child: Icon(Icons.arrow_back_ios_new_rounded, color: const Color(0xFFB9CBEA), size: m(44)),
             ),
           ),
@@ -510,7 +510,7 @@ class TopoAnalise extends StatelessWidget {
               SizedBox(width: m(18)),
               ShaderMask(
                 blendMode: BlendMode.srcIn,
-                shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF7DC8E), Color(0xFFD5A648)]).createShader(r),
+                shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF9D670), Color(0xFFE4A934)]).createShader(r),
                 child: Text(titulo, style: m.tt(62, Colors.white)),
               ),
             ]),
@@ -536,7 +536,7 @@ class PainelG extends StatelessWidget {
     final m = Medida(context);
     return Container(
       padding: padding ?? EdgeInsets.all(m(34)),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(m(38)), color: cor ?? gPainel, border: Border.all(color: ouro ? const Color(0xFFC79A45) : gBorda, width: ouro ? 2 : 1.4)),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(m(38)), color: cor ?? gPainel, border: Border.all(color: ouro ? const Color(0xFFDBA134) : gBorda, width: ouro ? 2 : 1.4)),
       child: child,
     );
   }
@@ -574,7 +574,7 @@ class BotaoFerramenta extends StatelessWidget {
               borderRadius: BorderRadius.circular(m(24)),
               color: ligado ? const Color(0xFF4A4030) : gBotao,
               border: Border.all(color: ligado ? gOuro : gBorda, width: ligado ? 2 : 1.3),
-              boxShadow: ligado ? const [BoxShadow(color: Color(0x55E9BE62), blurRadius: 8)] : null,
+              boxShadow: ligado ? const [BoxShadow(color: Color(0x55F1BA45), blurRadius: 8)] : null,
             ),
             child: Column(children: [
               Expanded(
@@ -609,7 +609,7 @@ class BotaoGrandeG extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = Medida(context);
-    final cores = azul ? const [Color(0xFF2A9CC4), Color(0xFF17658F)] : const [Color(0xFFEFCB68), Color(0xFFC3922F)];
+    final cores = azul ? const [Color(0xFF2A9BC4), Color(0xFF165D98)] : const [Color(0xFFF5C748), Color(0xFFD89C23)];
     return Pressionavel(
       aoTocar: aoTocar ?? () {},
       child: Opacity(
@@ -620,8 +620,8 @@ class BotaoGrandeG extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(m(26)),
             gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cores),
-            border: Border.all(color: azul ? const Color(0xFF45BCE0) : const Color(0xFFF8E09A), width: 1.6),
-            boxShadow: [BoxShadow(color: azul ? const Color(0xFF0D3F5E) : const Color(0xFF7A5715), offset: Offset(0, m(8)))],
+            border: Border.all(color: azul ? const Color(0xFF45BCE0) : const Color(0xFFF9DC89), width: 1.6),
+            boxShadow: [BoxShadow(color: azul ? const Color(0xFF0F4375) : const Color(0xFF986A15), offset: Offset(0, m(8)))],
           ),
           child: Center(
             child: FittedBox(

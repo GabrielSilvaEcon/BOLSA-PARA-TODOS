@@ -12,7 +12,7 @@ import 'perfil_figuras.dart' show milhar;
 import 'personagem/personagem.dart' show PecaSozinha;
 import 'som.dart';
 
-const _verde = Color(0xFF52C873), _vermelho = Color(0xFFF07470), _cinza = Color(0xFF97A1B4), _ouro = Color(0xFFC9A565);
+const _verde = Color(0xFF52C873), _vermelho = Color(0xFFF07470), _cinza = Color(0xFFABB5C7), _ouro = Color(0xFFDCA84B);
 const _meses = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
 
 /// Abre o extrato de TickerCoins com o que a Loja já leu do servidor (`GET /loja`).
@@ -58,7 +58,7 @@ class _LojaExtratoTelaState extends State<LojaExtratoTela> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFF10172B),
+        backgroundColor: const Color(0xFF1F3164),
         body: MediaQuery.withNoTextScaling(
           child: LayoutBuilder(builder: (context, z) {
             final m = MediaQuery.paddingOf(context), w = z.maxWidth, h = z.maxHeight;
@@ -69,7 +69,7 @@ class _LojaExtratoTelaState extends State<LojaExtratoTela> {
               Positioned(left: (w - 1189 * f) / 2, top: 0, width: 1189 * f, height: 1488 * f + topo, child: Image.asset('assets/loja/salao.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
               const Positioned.fill(
                 child: DecoratedBox(
-                  decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .4, .62, .8], colors: [Color(0x400B1226), Color(0x660B1226), Color(0xA60E152A), Color(0xFF10172B)])),
+                  decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .4, .62, .8], colors: [Color(0x400B1226), Color(0x660B1226), Color(0xA60E152A), Color(0xFF1F3164)])),
                 ),
               ),
               Positioned(left: 0, right: 0, bottom: 0, height: altoBalcao + m.bottom, child: const ColoredBox(color: Color(0xFF452A20))),
@@ -79,7 +79,7 @@ class _LojaExtratoTelaState extends State<LojaExtratoTela> {
                 right: x0 + 110 * u,
                 bottom: m.bottom + 22 * u,
                 height: 80 * u,
-                child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text('TC é uma moeda do jogo, sem valor em dinheiro.', style: barlow(46 * u, cor: const Color(0xFFBF9F78))))),
+                child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text('TC é uma moeda do jogo, sem valor em dinheiro.', style: barlow(46 * u, cor: const Color(0xFFC39F74))))),
               ),
               Positioned(left: x0 + 68 * u, width: 1315 * u, top: topo + 1055 * u, bottom: m.bottom + 241 * u, child: _recibo(u)),
               Positioned(left: x0, width: 1449 * u, top: topo, height: 1055 * u, child: Stack(children: _cabeca(u))),
@@ -97,10 +97,10 @@ class _LojaExtratoTelaState extends State<LojaExtratoTela> {
       em(1250, 62, 134, 134, FecharOuro(key: const Key('extrato_fechar'), u: u, tam: 134)),
       em(58, 303, 1334, 565, Image.asset('assets/loja/extrato_placa.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
       em(140, 378, 200, 200, _moeda(200 * u)),
-      em(377, 376, 600, 62, Align(alignment: Alignment.centerLeft, child: Text('SEU SALDO', style: barlow(55 * u, forte: true, cor: const Color(0xFFD9B46E))))),
+      em(377, 376, 600, 62, Align(alignment: Alignment.centerLeft, child: Text('SEU SALDO', style: barlow(55 * u, forte: true, cor: const Color(0xFFE6B24F))))),
       em(377, 436, 900, 152, Align(alignment: Alignment.centerLeft, child: LetraRelevo(key: const Key('extrato_saldo'), milhar(n(widget.dados['saldo'])), tam: 152, u: u, altura: 1))),
       em(165, 642, 510, 140, _total(u, 'RECEBIDO', n(t['recebido']), Icons.arrow_downward_rounded, _verde, _verde)),
-      em(772, 642, 510, 140, _total(u, 'USADO', n(t['usado']), Icons.arrow_upward_rounded, const Color(0xFFA9B3C5), Colors.white)),
+      em(772, 642, 510, 140, _total(u, 'USADO', n(t['usado']), Icons.arrow_upward_rounded, const Color(0xFFB6C0D0), Colors.white)),
       for (final (i, x, nome) in const [(0, 66.0, 'TUDO'), (1, 514.0, 'GANHOS'), (2, 961.0, 'COMPRAS')])
         em(
           x,
@@ -121,7 +121,7 @@ class _LojaExtratoTelaState extends State<LojaExtratoTela> {
               },
               child: Stack(fit: StackFit.expand, children: [
                 Image.asset('assets/loja/extrato_aba${_filtro == i ? '_on' : ''}.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium),
-                Center(child: Text(nome, style: barlow(55 * u, forte: true, cor: _filtro == i ? const Color(0xFFFCEFC9) : const Color(0xFFD3AE68)).copyWith(shadows: [Shadow(color: const Color(0x66000000), blurRadius: 4 * u, offset: Offset(0, 3 * u))]))),
+                Center(child: Text(nome, style: barlow(55 * u, forte: true, cor: _filtro == i ? const Color(0xFFFCEFC9) : const Color(0xFFE2AE4C)).copyWith(shadows: [Shadow(color: const Color(0x66000000), blurRadius: 4 * u, offset: Offset(0, 3 * u))]))),
               ]),
             ),
           ),
@@ -168,11 +168,11 @@ class _LojaExtratoTelaState extends State<LojaExtratoTela> {
           child: Row(children: [
             Text(d, style: barlow(50 * u, forte: true, cor: _ouro)),
             SizedBox(width: 34 * u),
-            Expanded(child: Container(height: max(1, 4 * u), color: const Color(0xFF7F6A45))),
+            Expanded(child: Container(height: max(1, 4 * u), color: const Color(0xFF9C7C43))),
           ]),
         ));
       } else {
-        itens.add(Container(height: max(1, 4 * u), margin: EdgeInsets.symmetric(vertical: 22 * u), color: const Color(0xFF2E3D5C)));
+        itens.add(Container(height: max(1, 4 * u), margin: EdgeInsets.symmetric(vertical: 22 * u), color: const Color(0xFF3F558B)));
       }
       dia = d;
       itens.add(_linha(u, h));
@@ -238,13 +238,13 @@ class _LojaExtratoTelaState extends State<LojaExtratoTela> {
       padding: EdgeInsets.all(5 * u),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22 * u),
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFD9B878), Color(0xFF9A7540)]),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFE4B65D), Color(0xFFBC8536)]),
         boxShadow: [BoxShadow(color: const Color(0x66050B16), blurRadius: 8 * u, offset: Offset(0, 4 * u))],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(18 * u),
         child: ColoredBox(
-          color: const Color(0xFF1B2A47),
+          color: const Color(0xFF28417D),
           child: pv is Map && PecaSozinha.tem(pv['campo'], pv['peca'])
               ? Padding(padding: EdgeInsets.all(13 * u), child: PecaSozinha('${pv['campo']}', '${pv['peca']}'))
               : item is Map
@@ -282,19 +282,19 @@ class _Recibo extends CustomPainter {
     if (z.width <= 0 || z.height <= 160 * u) return;
     final fora = _forma(z, 46, 4), q = Offset.zero & z;
     c.drawShadow(fora, const Color(0xFF000000), 9 * u, true);
-    c.drawPath(fora, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1D2D4C), Color(0xFF19233F), Color(0xFF14192F)]).createShader(q));
+    c.drawPath(fora, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF294380), Color(0xFF283D76), Color(0xFF263668)]).createShader(q));
     c.drawPath(
         _forma(z, 46, 25),
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 4 * u
-          ..color = const Color(0xFF33486B));
+          ..color = const Color(0xFF3F5994));
     c.drawPath(
         fora,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 9 * u
-          ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFE0BC75), Color(0xFFA98148), Color(0xFFBE9455)]).createShader(q));
+          ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFEAB855), Color(0xFFC68C3A), Color(0xFFD59A41)]).createShader(q));
   }
 
   @override

@@ -205,7 +205,7 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
   Widget build(BuildContext context) {
     final procurando = !_achou && _erro == null;
     return Scaffold(
-      backgroundColor: const Color(0xFF0B1224),
+      backgroundColor: const Color(0xFF162A5E),
       body: Stack(fit: StackFit.expand, children: [
         CenaBusca(
           liga: ligaArena.value,
@@ -243,7 +243,7 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
                     alt: 130,
                     cor: CorResultado.noite,
                     aoTocar: _achou ? null : () => Navigator.of(context).maybePop(),
-                    child: Text(_erro != null ? 'VOLTAR' : 'CANCELAR', textScaler: TextScaler.noScaling, style: barlow(56 * u, forte: true, cor: const Color(0xFFE9C068))),
+                    child: Text(_erro != null ? 'VOLTAR' : 'CANCELAR', textScaler: TextScaler.noScaling, style: barlow(56 * u, forte: true, cor: const Color(0xFFF1BB49))),
                   ),
                 ),
               ]),
@@ -255,7 +255,7 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
           animation: _entrada,
           builder: (_, __) {
             final fim = Curves.easeIn.transform(((_entrada.value - .9) / .1).clamp(0.0, 1.0));
-            return fim == 0 ? const SizedBox.shrink() : IgnorePointer(child: ColoredBox(color: const Color(0xFF02081E).withValues(alpha: fim)));
+            return fim == 0 ? const SizedBox.shrink() : IgnorePointer(child: ColoredBox(color: const Color(0xFF061A57).withValues(alpha: fim)));
           },
         ),
       ]),

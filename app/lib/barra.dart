@@ -76,7 +76,7 @@ class _BarraPrincipalState extends State<BarraPrincipal> with SingleTickerProvid
             painter: ativo ? _Aceso(v) : null,
             child: Stack(alignment: Alignment.topCenter, children: [
               Positioned(top: 44 * v, height: 68 * v, width: 90 * v, child: Image.asset('assets/inicio/${_artes[i]}.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
-              Positioned(top: 116 * v, child: Text(_nomes[i]!, maxLines: 1, style: barlow(31 * v, forte: true, cor: ativo ? const Color(0xFFFFF0C8) : const Color(0xFFEBCF94)))),
+              Positioned(top: 116 * v, child: Text(_nomes[i]!, maxLines: 1, style: barlow(31 * v, forte: true, cor: ativo ? const Color(0xFFFFF0C8) : const Color(0xFFEDCC88)))),
             ]),
           ),
         ),
@@ -127,7 +127,7 @@ class _BarraPrincipalState extends State<BarraPrincipal> with SingleTickerProvid
       );
 }
 
-const _ouro = Color(0xFFC09A5C), _petroleo = Color(0xFF2F6470);
+const _ouro = Color(0xFFD69F46), _petroleo = Color(0xFF366497);
 
 /// A barra: um fio dourado em cima, outro azul-petróleo logo abaixo, e os dois descem em volta do BATALHAR.
 class _Fundo extends CustomPainter {
@@ -156,8 +156,8 @@ class _Fundo extends CustomPainter {
       ..lineTo(m - lado, s.height)
       ..close();
     final de = curva ? 3.0 : -20.0;
-    c.drawPath(cheio(fio(de, 112)), Paint()..color = const Color(0xFF0B1626));
-    c.drawPath(cheio(fio(de + 16, 124)), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF193347), Color(0xFF122538)]).createShader(Offset.zero & s));
+    c.drawPath(cheio(fio(de, 112)), Paint()..color = const Color(0xFF152D60));
+    c.drawPath(cheio(fio(de + 16, 124)), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF24467D), Color(0xFF1C3A70)]).createShader(Offset.zero & s));
     final t = Paint()..style = PaintingStyle.stroke;
     c.drawPath(fio(de + 16, 124), t
       ..strokeWidth = 2.6 * v
@@ -178,8 +178,8 @@ class _Aceso extends CustomPainter {
   @override
   void paint(Canvas c, Size s) {
     final m = Offset(s.width / 2, 92 * v);
-    c.drawCircle(m, 92 * v, Paint()..shader = const RadialGradient(colors: [Color(0x52E9BD63), Color(0x00E9BD63)]).createShader(Rect.fromCircle(center: m, radius: 92 * v)));
-    c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(s.width / 2, s.height - 12 * v), width: 84 * v, height: 6 * v), Radius.circular(3 * v)), Paint()..color = const Color(0xFFF2CD7C));
+    c.drawCircle(m, 92 * v, Paint()..shader = const RadialGradient(colors: [Color(0x52F1B846), Color(0x00F1B846)]).createShader(Rect.fromCircle(center: m, radius: 92 * v)));
+    c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(s.width / 2, s.height - 12 * v), width: 84 * v, height: 6 * v), Radius.circular(3 * v)), Paint()..color = const Color(0xFFF6C456));
   }
 
   @override
@@ -192,9 +192,9 @@ class _Moeda extends CustomPainter {
   @override
   void paint(Canvas c, Size s) {
     final a = Offset.zero & s, m = a.center, r = s.width / 2;
-    c.drawCircle(m, r, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF0D58D), Color(0xFFA97F3E)]).createShader(a));
-    c.drawCircle(m, r - 5 * v, Paint()..color = const Color(0xFF0B1626));
-    c.drawCircle(m, r - 9 * v, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF28506B), Color(0xFF16303F)]).createShader(a));
+    c.drawCircle(m, r, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF3D074), Color(0xFFC78C32)]).createShader(a));
+    c.drawCircle(m, r - 5 * v, Paint()..color = const Color(0xFF152D60));
+    c.drawCircle(m, r - 9 * v, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2E5694), Color(0xFF224476)]).createShader(a));
   }
 
   @override
@@ -213,7 +213,7 @@ class _BotaoVerde extends CustomPainter {
     c.drawCircle(m, 104 * v, Paint()
       ..color = const Color(0xFF39F07A).withValues(alpha: .22 + .26 * k)
       ..maskFilter = MaskFilter.blur(BlurStyle.normal, (16 + 12 * k) * v));
-    c.drawCircle(m, 107 * v, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFE6C886), Color(0xFFB08648)]).createShader(em(107)));
+    c.drawCircle(m, 107 * v, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFECC46E), Color(0xFFCC9039)]).createShader(em(107)));
     c.drawCircle(m, 101.5 * v, Paint()..color = const Color(0xFF0C2A1E));
     c.drawCircle(m, 96 * v, Paint()..shader = const RadialGradient(center: Alignment(0, .15), colors: [Color(0xFF1F7F43), Color(0xFF1E8A48), Color(0xFF2BB25C)], stops: [0, .62, 1]).createShader(em(96)));
     c.drawCircle(m, 94 * v, Paint()

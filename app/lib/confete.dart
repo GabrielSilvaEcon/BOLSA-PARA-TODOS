@@ -9,7 +9,7 @@ class ConfeteLeve extends StatefulWidget {
   final int quantidade;
   final Duration duracao;
 
-  static const cores = [Color(0xFF26D07C), Color(0xFFF2B84B), Color(0xFFFF6AD5), Color(0xFF4FC3FF), Color(0xFFFFE08A)];
+  static const cores = [Color(0xFF26D07C), Color(0xFFF7B334), Color(0xFFFF6AD5), Color(0xFF4FC3FF), Color(0xFFFFD663)];
 
   @override
   State<ConfeteLeve> createState() => _ConfeteLeveState();

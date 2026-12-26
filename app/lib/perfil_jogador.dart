@@ -80,8 +80,8 @@ class _Janela extends StatelessWidget {
           padding: const EdgeInsets.all(2.4),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
-            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF1D88C), Color(0xFFA57F42)]),
-            boxShadow: const [BoxShadow(color: Color(0x73EDBB5A), blurRadius: 18)],
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF4D471), Color(0xFFC58E35)]),
+            boxShadow: const [BoxShadow(color: Color(0x73F3B63F), blurRadius: 18)],
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(21.6),
@@ -89,7 +89,7 @@ class _Janela extends StatelessWidget {
               context: context,
               removeTop: true,
               removeBottom: true,
-              child: ClaTema(child: ScaffoldMessenger(child: Scaffold(backgroundColor: const Color(0xFF0F1F35), body: child))),
+              child: ClaTema(child: ScaffoldMessenger(child: Scaffold(backgroundColor: const Color(0xFF17336E), body: child))),
             ),
           ),
         ),
@@ -110,7 +110,7 @@ class PerfilJogador extends StatefulWidget {
 }
 
 class _PerfilJogadorState extends State<PerfilJogador> {
-  static const _coluna = 725.0, _cinza = Color(0xFF8E9BAA);
+  static const _coluna = 725.0, _cinza = Color(0xFFA5B2C1);
   Map<String, dynamic>? _p;
   String? _erro;
   bool _ocupado = false;
@@ -166,7 +166,7 @@ class _PerfilJogadorState extends State<PerfilJogador> {
         child: LayoutBuilder(builder: (_, c) {
           final u = c.maxWidth / 1125, f = u * 1005 / _coluna, p = _p;
           return DecoratedBox(
-            decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .5, 1], colors: [Color(0xFF10233C), Color(0xFF10223A), Color(0xFF0A1527)])),
+            decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .5, 1], colors: [Color(0xFF173574), Color(0xFF173572), Color(0xFF122A61)])),
             child: Column(children: [
               _topo(u),
               Expanded(
@@ -191,8 +191,8 @@ class _PerfilJogadorState extends State<PerfilJogador> {
     return SizedBox(
       height: 177 * u,
       child: Stack(children: [
-        const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0E1D30), Color(0xFF122F48)])))),
-        Positioned(left: 60 * u, right: 60 * u, top: 159.5 * u, height: 2.6 * u, child: const ColoredBox(color: Color(0xFFC6A65C))),
+        const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF173369), Color(0xFF173D7D)])))),
+        Positioned(left: 60 * u, right: 60 * u, top: 159.5 * u, height: 2.6 * u, child: const ColoredBox(color: Color(0xFFDAAD45))),
         Positioned(left: 0, top: 83.2 * u, child: arte('canto', 66.8)),
         Positioned(right: 0, top: 83.2 * u, child: Transform.flip(flipX: true, child: arte('canto', 66.8))),
         Positioned(left: 0, right: 0, bottom: 0, child: LinhaCla(alt: 8.5 * u)),
@@ -224,7 +224,7 @@ class _PerfilJogadorState extends State<PerfilJogador> {
         ))
       else ...[
         if (p['dono'] != true && (h2h != null || p['rel'] == 'amigos')) lado(_nosDois(p, h2h ?? const {}, f)),
-        if (liga != null) lado(_faixa(f, Escudo.de(liga, tamanho: 84 * f), 'LIGA ${'${liga['nome']}'.toUpperCase()}', '${milhar((liga['trofeus'] as num?) ?? 0)} troféus', cor: const Color(0xFFCBA85F))),
+        if (liga != null) lado(_faixa(f, Escudo.de(liga, tamanho: 84 * f), 'LIGA ${'${liga['nome']}'.toUpperCase()}', '${milhar((liga['trofeus'] as num?) ?? 0)} troféus', cor: const Color(0xFFDDAC46))),
         if (cla != null)
           lado(_faixa(f, BrasaoClan(brasao: cla['brasao'] as String?, tamanho: 58 * f), '${cla['nome']}'.toUpperCase(), 'Nível ${cla['nivel'] ?? 1} • ${cargosNome['${cla['cargo']}'] ?? 'Membro'}'), topo: liga == null ? 27 : 20),
         if (es != null) lado(_desempenho(es, f)),
@@ -270,7 +270,7 @@ class _PerfilJogadorState extends State<PerfilJogador> {
               child: Container(
                 width: 41 * u,
                 height: 41 * u,
-                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFFD5AE5C), width: 4.5 * u), gradient: const RadialGradient(center: Alignment(-.2, -.3), colors: [Color(0xFF49E06C), Color(0xFF22B045)])),
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFFE4B043), width: 4.5 * u), gradient: const RadialGradient(center: Alignment(-.2, -.3), colors: [Color(0xFF49E06C), Color(0xFF22B045)])),
               ),
             ),
           ),
@@ -309,11 +309,11 @@ class _PerfilJogadorState extends State<PerfilJogador> {
         padding: EdgeInsets.all(4.5 * f),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(25 * f),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFD9B868), Color(0xFFA57F42)]),
-          boxShadow: [BoxShadow(color: const Color(0x66EDBB5A), blurRadius: 20 * f)],
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFE6B94B), Color(0xFFC58E35)]),
+          boxShadow: [BoxShadow(color: const Color(0x66F3B63F), blurRadius: 20 * f)],
         ),
         child: DecoratedBox(
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(21 * f), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF183956), Color(0xFF13233E)])),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(21 * f), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1C4487), Color(0xFF1C3775)])),
           child: Stack(children: [
             Positioned(left: 36 * f, top: 56 * f, child: pessoa(p['eu_img'], 'Você')),
             Positioned(right: 36 * f, top: 56 * f, child: pessoa(p['avatar_img'], '${p['nome']}')),
@@ -392,12 +392,12 @@ class _PerfilJogadorState extends State<PerfilJogador> {
       padding: EdgeInsets.all(3 * f),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18 * f),
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFD2B062), Color(0xFF93733C)]),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFE2B348), Color(0xFFB88734)]),
         boxShadow: [BoxShadow(color: const Color(0x66050B16), blurRadius: 9 * f, offset: Offset(0, 4 * f))],
       ),
       child: Container(
         padding: EdgeInsets.fromLTRB(8 * f, 9 * f, 8 * f, 0),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(15.5 * f), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF183753), Color(0xFF13223A)])),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(15.5 * f), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1D4385), Color(0xFF1E3872)])),
         child: Column(children: [
           SizedBox(width: (bloco ? 84 : 116) * f, height: 64 * f, child: CustomPaint(painter: bloco ? SinalGrande(id, margem: .02) : GraficoCarta(id, tela: TelaGrafico.mini))),
           Expanded(child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text('${s['nome']}', maxLines: 1, style: rubik(25.5 * f))))),
@@ -419,7 +419,7 @@ class _PerfilJogadorState extends State<PerfilJogador> {
     final h = widget.h;
     Widget um(String t, String chave, CorLisa cor, VoidCallback aoTocar) => BotaoLiso(t, key: Key(chave), u: f, larg: 520, alt: 78, tam: 34, cor: cor, aoTocar: _ocupado ? null : aoTocar);
     return DecoratedBox(
-      decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF153149), Color(0xFF0E1F31)])),
+      decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1B407E), Color(0xFF17346A)])),
       child: Column(children: [
         LinhaCla(alt: 8 * f),
         Padding(
@@ -481,8 +481,8 @@ class _Raios extends CustomPainter {
   void paint(Canvas c, Size s) {
     c.clipRect(Offset.zero & s);
     final area = Rect.fromCircle(center: o, radius: 330 * u);
-    c.drawCircle(o, 330 * u, Paint()..shader = const RadialGradient(colors: [Color(0x80E8C468), Color(0x59E8C468), Color(0x14E8C468), Color(0x00E8C468)], stops: [0, .5, .72, 1]).createShader(area));
-    final luz = Paint()..shader = const RadialGradient(colors: [Color(0x66F0CE78), Color(0x4DF0CE78), Color(0x00F0CE78)], stops: [0, .5, 1]).createShader(area);
+    c.drawCircle(o, 330 * u, Paint()..shader = const RadialGradient(colors: [Color(0x80F0C149), Color(0x59F0C149), Color(0x14F0C149), Color(0x00F0C149)], stops: [0, .5, .72, 1]).createShader(area));
+    final luz = Paint()..shader = const RadialGradient(colors: [Color(0x66F5C753), Color(0x4DF5C753), Color(0x00F5C753)], stops: [0, .5, 1]).createShader(area);
     for (var i = 0; i < 14; i++) {
       final a = -math.pi / 2 + i * math.pi / 7, l = i.isEven ? .085 : .05;
       c.drawPath(Path()..moveTo(o.dx, o.dy)..lineTo(o.dx + math.cos(a - l) * 330 * u, o.dy + math.sin(a - l) * 330 * u)..lineTo(o.dx + math.cos(a + l) * 330 * u, o.dy + math.sin(a + l) * 330 * u)..close(), luz);

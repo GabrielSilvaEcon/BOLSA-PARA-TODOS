@@ -147,7 +147,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
       );
     }
     return ColoredBox(
-      color: const Color(0xFF0C1929),
+      color: const Color(0xFF163062),
       child: MediaQuery.withNoTextScaling(
         child: DefaultTextStyle(
           style: barlow(16),
@@ -195,9 +195,9 @@ class _EstrategiaViewState extends State<EstrategiaView> {
       child: Stack(children: [
         Positioned.fill(
           bottom: 14 * u,
-          child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF11253E), Color(0xFF153551), Color(0xFF1A3E5C)]))),
+          child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF183775), Color(0xFF194084), Color(0xFF1E468B)]))),
         ),
-        Positioned(left: 0, right: 0, bottom: 21 * u, height: 4 * u, child: const ColoredBox(color: Color(0xFF3A5F84))),
+        Positioned(left: 0, right: 0, bottom: 21 * u, height: 4 * u, child: const ColoredBox(color: Color(0xFF3D609F))),
         Positioned(
           left: 0,
           right: 0,
@@ -205,8 +205,8 @@ class _EstrategiaViewState extends State<EstrategiaView> {
           height: 15 * u,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFF9A7236), Color(0xFFC79A4E), Color(0xFFFFF5C2), Color(0xFFC79A4E), Color(0xFF9A7236)], stops: [0, .3, .5, .7, 1]),
-              boxShadow: [BoxShadow(color: const Color(0x80E0A63C), blurRadius: 18 * u)],
+              gradient: const LinearGradient(colors: [Color(0xFFBD842D), Color(0xFFDB9F3A), Color(0xFFFFF5C2), Color(0xFFDB9F3A), Color(0xFFBD842D)], stops: [0, .3, .5, .7, 1]),
+              boxShadow: [BoxShadow(color: const Color(0x80EBA72B), blurRadius: 18 * u)],
             ),
           ),
         ),
@@ -219,7 +219,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
             offset: Offset(50 * u, 0),
             child: Column(children: [
               Semantics(label: 'Estratégia', header: true, child: Image.asset('assets/estrategia/titulo.webp', width: 670 * u, filterQuality: FilterQuality.medium)),
-              FittedBox(fit: BoxFit.scaleDown, child: Text('${a['ticker'] ?? 'Ativo oculto'} · ${a['tf_nome'] ?? ''}', maxLines: 1, style: barlow(55.4 * u, cor: const Color(0xFF9DB0C6)))),
+              FittedBox(fit: BoxFit.scaleDown, child: Text('${a['ticker'] ?? 'Ativo oculto'} · ${a['tf_nome'] ?? ''}', maxLines: 1, style: barlow(55.4 * u, cor: const Color(0xFFABBCD0)))),
             ]),
           ),
         ),
@@ -248,7 +248,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
     return PainelOuro(
       u: u,
       borda: 6,
-      cores: const [Color(0xFF133E58), Color(0xFF152E47), Color(0xFF11233B)],
+      cores: const [Color(0xFF164489), Color(0xFF1C3E7D), Color(0xFF193673)],
       child: Column(children: [
         Expanded(
           child: _alvoGrafico(ferramentas, Container(
@@ -283,7 +283,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
           )),
         ),
         if (ferramentas) ...[
-          Container(height: 3 * u, margin: EdgeInsets.fromLTRB(46 * u, 22 * u, 42 * u, 44 * u), color: const Color(0xFF27435F)),
+          Container(height: 3 * u, margin: EdgeInsets.fromLTRB(46 * u, 22 * u, 42 * u, 44 * u), color: const Color(0xFF32528D)),
           _paleta(u),
           _dica(u),
         ],
@@ -294,9 +294,9 @@ class _EstrategiaViewState extends State<EstrategiaView> {
   static const _corFerramenta = {
     'suporte': (Color(0xFF54D68C), Color(0xFF26644E), Color(0xFF19483E), Color(0xFF7FE3A6)),
     'resistencia': (Color(0xFFAF3740), Color(0xFF692C34), Color(0xFF501D22), Color(0xFFF08A88)),
-    'rompimento': (Color(0xFFAE8942), Color(0xFF70592F), Color(0xFF5A4621), Color(0xFFF2D28A)),
-    'apagar': (Color(0xFF5A6B7B), Color(0xFF354350), Color(0xFF27303B), Color(0xFFAEB9C6)),
-    'indicadores': (Color(0xFF2D5C88), Color(0xFF173857), Color(0xFF142C48), Color(0xFF74A6DC)),
+    'rompimento': (Color(0xFFCA9734), Color(0xFF866830), Color(0xFF5F4922), Color(0xFFF5CB6C)),
+    'apagar': (Color(0xFF788A9E), Color(0xFF4B5C76), Color(0xFF404D64), Color(0xFFBBC5D0)),
+    'indicadores': (Color(0xFF2B56A0), Color(0xFF1B4288), Color(0xFF1A3C7D), Color(0xFF74A6DC)),
   };
 
   Widget _alvoGrafico(bool usa, Widget w) => usa ? Alvo(id: 'est_grafico', child: w) : w;
@@ -385,7 +385,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Image.asset('assets/estrategia/lampada.webp', width: 66 * u, filterQuality: FilterQuality.medium),
             SizedBox(width: 8 * u),
-            Flexible(child: Text(t, maxLines: 3, overflow: TextOverflow.ellipsis, style: barlow((t.length > 62 ? 34 : 41.9) * u, cor: _aviso.isNotEmpty ? const Color(0xFFFFD980) : const Color(0xFFA5B2C4)))),
+            Flexible(child: Text(t, maxLines: 3, overflow: TextOverflow.ellipsis, style: barlow((t.length > 62 ? 34 : 41.9) * u, cor: _aviso.isNotEmpty ? const Color(0xFFFFCD57) : const Color(0xFFB3BFCF)))),
           ]),
         ),
       ),
@@ -440,7 +440,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
           child: Padding(
             padding: EdgeInsets.only(left: 70 * u, right: 70 * u, bottom: 20 * u),
             child: _erro.isEmpty
-                ? FittedBox(fit: BoxFit.scaleDown, child: Text('Acertou a direção? +5% de bônus no lucro.', style: barlow(42.1 * u, cor: const Color(0xFFD9B45F))))
+                ? FittedBox(fit: BoxFit.scaleDown, child: Text('Acertou a direção? +5% de bônus no lucro.', style: barlow(42.1 * u, cor: const Color(0xFFE6B545))))
                 : Text(_erro, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: barlow(40 * u, cor: const Color(0xFFFF9A94))),
           ),
         ),
@@ -454,7 +454,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
             u: u,
             cor: CorMoldura.ouro,
             aoTocar: _leitura == null || _enviando ? null : () => _confirmar(),
-            child: Text(_enviando ? 'ENVIANDO...' : (_leitura == null ? 'ESCOLHA SUBIR OU CAIR' : 'CONFIRMAR ESTRATÉGIA'), style: barlow(65.4 * u, forte: true, cor: const Color(0xFF55350F))),
+            child: Text(_enviando ? 'ENVIANDO...' : (_leitura == null ? 'ESCOLHA SUBIR OU CAIR' : 'CONFIRMAR ESTRATÉGIA'), style: barlow(65.4 * u, forte: true, cor: const Color(0xFF56360F))),
           ),
         ),
       ),
@@ -476,7 +476,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
             SizedBox(height: 14 * u),
             Text('Estratégia enviada!', style: barlow(66 * u, forte: true)),
             SizedBox(height: 6 * u),
-            FittedBox(fit: BoxFit.scaleDown, child: Text(t, style: barlow(46 * u, cor: const Color(0xFFA5B2C4)))),
+            FittedBox(fit: BoxFit.scaleDown, child: Text(t, style: barlow(46 * u, cor: const Color(0xFFB3BFCF)))),
           ]),
         ),
       ),
@@ -498,7 +498,7 @@ class _Anel extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeWidth = l * u;
     c.drawCircle(o, 122 * u, p(cor.withValues(alpha: .55), 14)..maskFilter = MaskFilter.blur(BlurStyle.normal, 14 * u));
-    c.drawCircle(o, 122 * u, Paint()..color = Color.lerp(const Color(0xFF14344C), cor, .16)!);
+    c.drawCircle(o, 122 * u, Paint()..color = Color.lerp(const Color(0xFF194080), cor, .16)!);
     c.drawCircle(o, 122.5 * u, p(cor.withValues(alpha: .72), 7));
     c.drawCircle(o, 103 * u, p(cor.withValues(alpha: .28), 14));
     c.drawArc(Rect.fromCircle(center: o, radius: 103 * u), -1.5708, 6.28318 * f, false, p(cor, 15));

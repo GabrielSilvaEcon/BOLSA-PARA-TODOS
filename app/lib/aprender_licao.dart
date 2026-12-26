@@ -152,9 +152,9 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
     final r = _retorno;
     final z = MediaQuery.sizeOf(context), borda = MediaQuery.paddingOf(context);
     final u = min(z.width / 1125, z.height / 2000);
-    if (_fim != null) return Scaffold(backgroundColor: const Color(0xFF0B1126), body: FimLicao(fim: _fim!, titulo: '${_s?['titulo'] ?? ''}', aoFechar: () => Navigator.of(context).maybePop()));
+    if (_fim != null) return Scaffold(backgroundColor: const Color(0xFF152860), body: FimLicao(fim: _fim!, titulo: '${_s?['titulo'] ?? ''}', aoFechar: () => Navigator.of(context).maybePop()));
     return Scaffold(
-      backgroundColor: const Color(0xFF0B1126),
+      backgroundColor: const Color(0xFF152860),
       body: Stack(fit: StackFit.expand, children: [
         FundoLicao(tinta: r == null ? null : (r['ok'] == true ? const Color(0xFF12C46A) : const Color(0xFFC4122E))),
         if (_erro != null)
@@ -412,7 +412,7 @@ class _LicaoTelaState extends State<LicaoTela> with TickerProviderStateMixin {
                           duration: const Duration(milliseconds: 650),
                           curve: Curves.elasticOut,
                           builder: (_, v, f) => Transform.scale(scale: v, child: f),
-                          child: Text(sq.$1, textAlign: TextAlign.center, style: textoAprender(44 * u, const Color(0xFFFFC65A))),
+                          child: Text(sq.$1, textAlign: TextAlign.center, style: textoAprender(44 * u, const Color(0xFFFFBC3D))),
                         ),
                       if (!ok) ...[
                         SizedBox(height: 6 * u),
@@ -482,7 +482,7 @@ class _PintorClarao extends CustomPainter {
     final m = z.center(Offset.zero);
     c.drawCircle(m, 84 * u, Paint()..color = const Color(0x8832D583)..maskFilter = MaskFilter.blur(BlurStyle.normal, 26 * u));
     for (final (x, y, r, v) in const [(-112.0, -48.0, 17.0, true), (-124.0, 46.0, 7.0, true), (-98.0, 24.0, 8.0, false), (104.0, -62.0, 8.0, true), (124.0, 34.0, 16.0, true), (90.0, 62.0, 7.0, false)]) {
-      PintorEstrelas.estrela(c, m + Offset(x * u, y * u), r * u * 1.2, v ? const Color(0xFF8DF5B4) : const Color(0xFFFFE08A));
+      PintorEstrelas.estrela(c, m + Offset(x * u, y * u), r * u * 1.2, v ? const Color(0xFF8DF5B4) : const Color(0xFFFFD663));
     }
   }
 
@@ -587,8 +587,8 @@ class _FimLicaoState extends State<FimLicao> with SingleTickerProviderStateMixin
     final titulo = revisao ? 'Erros revisados' : widget.titulo;
     final avisos = [
       if (f['meta_nova'] == true) (Image.asset('${pecas}ic_meta.webp'), 'Meta do dia batida!'),
-      if (subiu) (Icon(Icons.keyboard_double_arrow_up_rounded, color: const Color(0xFFF2C868)), 'Você subiu para o nível ${f['nivel_depois']}!'),
-      for (final c in ((f['conquistas_novas'] as List?) ?? const [])) (Icon(Icons.emoji_events_rounded, color: const Color(0xFFF2C868)), 'Conquista: $c'),
+      if (subiu) (Icon(Icons.keyboard_double_arrow_up_rounded, color: const Color(0xFFF7C148)), 'Você subiu para o nível ${f['nivel_depois']}!'),
+      for (final c in ((f['conquistas_novas'] as List?) ?? const [])) (Icon(Icons.emoji_events_rounded, color: const Color(0xFFF7C148)), 'Conquista: $c'),
     ];
     final fator = switch (avisos.length) { <= 1 => 1.0, 2 => 0.8, _ => 0.62 }; // vários avisos: faixas menores, para caberem
     Widget quadro(String ic, double larg, String t, double tam) => CartaoOuro(
@@ -718,7 +718,7 @@ class _FimLicaoState extends State<FimLicao> with SingleTickerProviderStateMixin
           SizedBox(height: 14 * u),
           BotaoLicao(u: u, texto: 'CONTINUAR', altura: 134, aoTocar: widget.aoFechar),
           SizedBox(height: 38 * u),
-          Text('Conteúdo de estudo, sem vínculo com a ANBIMA.', textAlign: TextAlign.center, style: textoAprender(36 * u, const Color(0xFF7F8FB4), FontWeight.w400)),
+          Text('Conteúdo de estudo, sem vínculo com a ANBIMA.', textAlign: TextAlign.center, style: textoAprender(36 * u, const Color(0xFF94A3C7), FontWeight.w400)),
           SizedBox(height: max(48 * u, MediaQuery.paddingOf(context).bottom + 14 * u)),
         ]),
       ),
@@ -739,11 +739,11 @@ class _PintorAnel extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = l;
     c.drawCircle(m, z.width / 2, Paint()..color = const Color(0xCC10152B));
-    c.drawCircle(m, r, t(g)..color = const Color(0xFF14213C));
-    c.drawCircle(m, r - g / 2, t(5 * u)..color = const Color(0xFF2B4468));
-    c.drawCircle(m, r + g / 2, t(5 * u)..color = const Color(0xFF2B4468));
+    c.drawCircle(m, r, t(g)..color = const Color(0xFF1F3774));
+    c.drawCircle(m, r - g / 2, t(5 * u)..color = const Color(0xFF345293));
+    c.drawCircle(m, r + g / 2, t(5 * u)..color = const Color(0xFF345293));
     if (v <= 0) return;
-    final (a, b, luz) = ok ? (const Color(0xFF55D08B), const Color(0xFF1F8259), const Color(0x6632D583)) : (const Color(0xFFF2CF7C), const Color(0xFFB98234), const Color(0x66E8B95C));
+    final (a, b, luz) = ok ? (const Color(0xFF55D08B), const Color(0xFF1F8259), const Color(0x6632D583)) : (const Color(0xFFF6C756), const Color(0xFFD18B29), const Color(0x66F0B541));
     c.drawArc(q, -pi / 2, 2 * pi * v, false, t(g)..color = luz..maskFilter = MaskFilter.blur(BlurStyle.normal, 16 * u));
     c.drawArc(q, -pi / 2, 2 * pi * v, false, t(g)..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [a, b]).createShader(Offset.zero & z));
     c.drawArc(q.deflate(g / 2 - 4 * u), -pi / 2, 2 * pi * v, false, t(5 * u)..color = Colors.white.withValues(alpha: 0.35));

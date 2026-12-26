@@ -10,7 +10,7 @@ import 'cla_casa.dart';
 import 'cla_pecas.dart';
 import 'cla_tema.dart';
 
-const _apagado = Color(0xFF8193A2);
+const _apagado = Color(0xFF9AACBB);
 
 /// Criação e edição do clã, na mesma tela. O servidor valida tudo (nome, sigla, limites, permissão); o app só envia.
 /// Na criação vai sempre a mesma `chave` de operação. Na edição ([atual]) o nome e a sigla ficam como estão.
@@ -197,8 +197,8 @@ class _ClaCriarState extends State<ClaCriar> {
             child: PainelGuerra(
               u: u,
               ouro: sel,
-              borda: sel ? const [Color(0xFFEFCB77), Color(0xFFB98F47)] : null,
-              cores: sel ? const [Color(0xFF16405A), Color(0xFF3B4B4C)] : null,
+              borda: sel ? const [Color(0xFFF5C453), Color(0xFFD29837)] : null,
+              cores: sel ? const [Color(0xFF19468A), Color(0xFF415255)] : null,
               child: Stack(alignment: Alignment.center, children: [
                 BrasaoClan(brasao: b, tamanho: 154 * u),
                 if (sel)
@@ -229,8 +229,8 @@ class _ClaCriarState extends State<ClaCriar> {
               u: u,
               alt: 128 * u,
               ouro: sel,
-              borda: sel ? const [Color(0xFFEFCB77), Color(0xFFB98F47)] : null,
-              cores: sel ? const [Color(0xFF6F5A34), Color(0xFF4F4430)] : null,
+              borda: sel ? const [Color(0xFFF5C453), Color(0xFFD29837)] : null,
+              cores: sel ? const [Color(0xFF856836), Color(0xFF4F4430)] : null,
               padding: EdgeInsets.only(left: 34 * u, right: 16 * u),
               child: Row(children: [
                 SizedBox(width: 54 * u, child: Image.asset('assets/cla/$icone.webp', height: 67 * u, filterQuality: FilterQuality.medium)),
@@ -241,7 +241,7 @@ class _ClaCriarState extends State<ClaCriar> {
                     alignment: Alignment.centerLeft,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                       Text(t, style: rubik(37 * u, p: FontWeight.w600)),
-                      Text(sub, style: rubik(32 * u, cor: sel ? const Color(0xFFE3C588) : const Color(0xFF8FA3B4))),
+                      Text(sub, style: rubik(32 * u, cor: sel ? const Color(0xFFE8C274) : const Color(0xFFA3B6C7))),
                     ]),
                   ),
                 ),
@@ -319,13 +319,13 @@ class _CampoState extends State<_Campo> {
       onTap: _foco.requestFocus,
       child: ListenableBuilder(
         listenable: _foco,
-        builder: (_, filho) => PainelGuerra(u: u, borda: _foco.hasFocus ? const [Color(0xFFC9A766), Color(0xFF8F713F)] : null, child: filho!),
+        builder: (_, filho) => PainelGuerra(u: u, borda: _foco.hasFocus ? const [Color(0xFFDCAA4C), Color(0xFFB48537)] : null, child: filho!),
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: (w.alt - 7) * u),
           child: Padding(
             padding: EdgeInsets.fromLTRB(27 * u, 14 * u, 26 * u, 12 * u),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              ExcludeSemantics(child: Text(w.titulo, style: rubik(32 * u, cor: const Color(0xFFD9B566)))),
+              ExcludeSemantics(child: Text(w.titulo, style: rubik(32 * u, cor: const Color(0xFFE6B54A)))),
               SizedBox(height: 2 * u),
               if (w.linhas == 1)
                 Row(children: [Expanded(child: campo), if (w.contar) ...[SizedBox(width: 20 * u), conta]])
@@ -358,7 +358,7 @@ class _Previa extends StatelessWidget {
             FundoSalao('criar_salao', u: u, alt: 477),
             Positioned(top: 47 * u, child: BrasaoClan(brasao: brasao, tamanho: 211 * u)),
             Positioned(top: 331 * u, child: NomeSiglaCla(nome, sigla, u: u, chave: const Key('cr_previa_nome'))),
-            Positioned(top: 411 * u, child: SizedBox(width: 1090 * u, child: Text(lema, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(36 * u, cor: const Color(0xFFDDBB74))))),
+            Positioned(top: 411 * u, child: SizedBox(width: 1090 * u, child: Text(lema, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(36 * u, cor: const Color(0xFFE8B955))))),
           ]),
         ),
         LinhaCla(alt: 10 * u),

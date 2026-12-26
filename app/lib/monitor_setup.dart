@@ -42,7 +42,7 @@ class MonitorSetup extends StatelessWidget {
             right: 12 * k,
             top: 40 * k,
             bottom: 28 * k,
-            child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(16 * k), boxShadow: [BoxShadow(color: const Color(0xFFF1C75A).withValues(alpha: acesa ? .75 : .4), blurRadius: 24 * k, spreadRadius: 5 * k)])),
+            child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(16 * k), boxShadow: [BoxShadow(color: const Color(0xFFF6C33E).withValues(alpha: acesa ? .75 : .4), blurRadius: 24 * k, spreadRadius: 5 * k)])),
           ),
         Positioned.fromRect(
           rect: Rect.fromLTRB((tela.left - 2) * k, (tela.top - 2) * k, (tela.right + 2) * k, (tela.bottom + 2) * k),
@@ -102,10 +102,10 @@ class MonitorSetup extends StatelessWidget {
                 margin: EdgeInsets.only(right: 5 * k),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: i < nv ? null : const Color(0xFF122036),
-                  gradient: i < nv ? const RadialGradient(colors: [Color(0xFFFFF0B8), Color(0xFFF0C25A)]) : null,
-                  border: Border.all(color: i < nv ? const Color(0xFFC08A2E) : const Color(0xFF34507A), width: 1.2 * k),
-                  boxShadow: [if (i < nv) BoxShadow(color: const Color(0x99F1C75A), blurRadius: 5 * k)],
+                  color: i < nv ? null : const Color(0xFF1D376F),
+                  gradient: i < nv ? const RadialGradient(colors: [Color(0xFFFFF0B8), Color(0xFFF5BD3F)]) : null,
+                  border: Border.all(color: i < nv ? const Color(0xFFD69423) : const Color(0xFF39589B), width: 1.2 * k),
+                  boxShadow: [if (i < nv) BoxShadow(color: const Color(0x99F6C33E), blurRadius: 5 * k)],
                 ),
               ),
           ]),
@@ -118,7 +118,7 @@ class MonitorSetup extends StatelessWidget {
           width: 96 * k,
           height: 16 * k,
           child: DecoratedBox(
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(4 * k), color: const Color(0xFF0C1930), border: Border.all(color: const Color(0xFF2C5C96), width: 1.3 * k)),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(4 * k), color: const Color(0xFF132D69), border: Border.all(color: const Color(0xFF2653A2), width: 1.3 * k)),
             child: Stack(alignment: Alignment.center, children: [
               Positioned.fill(
                 child: Padding(
@@ -126,7 +126,7 @@ class MonitorSetup extends StatelessWidget {
                   child: FractionallySizedBox(
                     alignment: Alignment.centerLeft,
                     widthFactor: (tem / custo).clamp(0.0, 1.0),
-                    child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(2.5 * k), gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: tem >= custo ? const [Color(0xFFF8DC8A), Color(0xFFD99B34)] : const [Color(0xFF4FB4F5), Color(0xFF1F7FD0)]))),
+                    child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(2.5 * k), gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: tem >= custo ? const [Color(0xFFFAD567), Color(0xFFE69E26)] : const [Color(0xFF4FB4F5), Color(0xFF1F7FD0)]))),
                   ),
                 ),
               ),
@@ -155,10 +155,10 @@ class _Tela extends CustomPainter {
   @override
   void paint(Canvas c, Size z) {
     final r = Offset.zero & z, k = z.width / 296;
-    c.drawRect(r, Paint()..shader = const RadialGradient(radius: .9, colors: [Color(0xFF15283F), Color(0xFF0B1424)]).createShader(r));
+    c.drawRect(r, Paint()..shader = const RadialGradient(radius: .9, colors: [Color(0xFF203D76), Color(0xFF162C5E)]).createShader(r));
     if (trancado) return;
     final g = Paint()
-      ..color = const Color(0x2E3E8F9E)
+      ..color = const Color(0x2E3A7BA3)
       ..strokeWidth = .9 * k;
     for (var x = 25 * k; x < z.width; x += 24.6 * k) {
       c.drawLine(Offset(x, 0), Offset(x, z.height), g);
@@ -172,7 +172,7 @@ class _Tela extends CustomPainter {
     c.drawRect(r.deflate(5 * k), Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2 * k
-      ..color = const Color(0x332F6A86));
+      ..color = const Color(0x332E5FA0));
   }
 
   @override

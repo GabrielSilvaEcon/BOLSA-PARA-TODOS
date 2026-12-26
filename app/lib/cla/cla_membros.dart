@@ -236,8 +236,8 @@ class _ClaMembrosState extends State<ClaMembros> {
       key: ValueKey('mb_${m['email']}'),
       u: u,
       ouro: lider,
-      cores: lider ? const [Color(0xFF4D4335), Color(0xFF484532)] : (souEu ? const [Color(0xFF235262), Color(0xFF2B5263)] : const [Color(0xFF17384B), Color(0xFF132D44)]),
-      borda: souEu && !lider ? const [Color(0xFF437B88), Color(0xFF3B6F7E)] : null,
+      cores: lider ? const [Color(0xFF4D4335), Color(0xFF484532)] : (souEu ? const [Color(0xFF2A578F), Color(0xFF365D90)] : const [Color(0xFF1E4680), Color(0xFF1A3D7A)]),
+      borda: souEu && !lider ? const [Color(0xFF4772A0), Color(0xFF416B9D)] : null,
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: 156 * u),
         child: Row(children: [
@@ -257,8 +257,8 @@ class _ClaMembrosState extends State<ClaMembros> {
             PopupMenuButton<String>(
               key: ValueKey('mb_menu_${m['email']}'),
               tooltip: tr('Opções de ${m['nome']}'),
-              color: const Color(0xFF1B3A5A),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFB08B4E), width: 1.5)),
+              color: const Color(0xFF20458A),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFCC963D), width: 1.5)),
               padding: EdgeInsets.zero,
               onSelected: (v) => _acao(v, m),
               itemBuilder: (_) => [
@@ -289,7 +289,7 @@ class _ClaMembrosState extends State<ClaMembros> {
       u: u,
       padding: EdgeInsets.symmetric(horizontal: 33 * u, vertical: 20 * u),
       child: Row(children: [
-        Container(width: 92 * u, height: 92 * u, decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF122A40), border: Border.all(color: const Color(0xFFB08B4E), width: 4 * u)), child: Icon(icone, size: 52 * u, color: claOuroLetra)),
+        Container(width: 92 * u, height: 92 * u, decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF193B77), border: Border.all(color: const Color(0xFFCC963D), width: 4 * u)), child: Icon(icone, size: 52 * u, color: claOuroLetra)),
         SizedBox(width: 32 * u),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -327,9 +327,9 @@ class _Cargo extends StatelessWidget {
   Widget build(BuildContext context) {
     final nome = cargosNome[cargo] ?? cargo;
     final (fundo, letra) = switch (cargo) {
-      'lider' => (const [Color(0xFFF0C669), Color(0xFFE0B052)], const Color(0xFF4A3410)),
-      'oficial' => (const [Color(0xFF72B4E8), Color(0xFF61A4D8)], const Color(0xFF12304F)),
-      'veterano' => (const [Color(0xFF4FC6BC), Color(0xFF3FB1A9)], const Color(0xFF0E3A3D)),
+      'lider' => (const [Color(0xFFF5C049), Color(0xFFEBAF3A)], const Color(0xFF4A3410)),
+      'oficial' => (const [Color(0xFF72B4E8), Color(0xFF61A4D8)], const Color(0xFF163C83)),
+      'veterano' => (const [Color(0xFF4FC6BC), Color(0xFF3EB1AD)], const Color(0xFF134766)),
       _ => (null, claApagado),
     };
     if (fundo == null) return Text(nome, style: rubik(34.5 * u, cor: letra));

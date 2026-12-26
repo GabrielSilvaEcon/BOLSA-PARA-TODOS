@@ -299,7 +299,7 @@ class _ComemoracaoState extends State<Comemoracao> {
         shaderCallback: (r) => const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFFFE089), Color(0xFFFFD062), Color(0xFFFFE9A6), Color(0xFFF4B73C), Color(0xFFFFDB7A), Color(0xFFD9922A)],
+          colors: [Color(0xFFFFD661), Color(0xFFFFC743), Color(0xFFFFE79E), Color(0xFFF8B329), Color(0xFFFFD053), Color(0xFFE6951E)],
           stops: [.1, .34, .46, .6, .72, .95],
         ).createShader(r),
         child: ColorFiltered(colorFilter: _tomOuro, child: corpo),
@@ -332,7 +332,7 @@ class _BrilhoEstatua extends CustomPainter {
       final y = chao - 896 * e * ouro, q = Rect.fromCenter(center: Offset(x, y), width: 560 * e, height: 110 * e);
       c.drawOval(q, Paint()
         ..blendMode = BlendMode.plus
-        ..shader = const RadialGradient(colors: [Color(0xCCFFF1B0), Color(0x55FFC23E), Color(0x00FFC23E)], stops: [0, .4, 1]).createShader(Rect.fromCircle(center: q.center, radius: 280 * e)));
+        ..shader = const RadialGradient(colors: [Color(0xCCFFF1B0), Color(0x55FFBC2A), Color(0x00FFBC2A)], stops: [0, .4, 1]).createShader(Rect.fromCircle(center: q.center, radius: 280 * e)));
     }
     if (ouro >= 1) {
       for (final (i, (dx, dy, t)) in const [(-205.0, 760.0, 44.0), (190.0, 850.0, 56.0), (-120.0, 330.0, 34.0), (150.0, 420.0, 40.0), (30.0, 640.0, 38.0), (-60.0, 930.0, 40.0), (215.0, 610.0, 30.0)].indexed) {
@@ -343,7 +343,7 @@ class _BrilhoEstatua extends CustomPainter {
     if (solta > 0) {
       c.drawCircle(Offset(x, chao - 480 * e), 620 * e, Paint()
         ..blendMode = BlendMode.plus
-        ..shader = RadialGradient(colors: [const Color(0xFFFFF6CF).withValues(alpha: solta), const Color(0xFFFFC23E).withValues(alpha: .5 * solta), const Color(0x00FFC23E)], stops: const [0, .45, 1]).createShader(Rect.fromCircle(center: Offset(x, chao - 480 * e), radius: 620 * e)));
+        ..shader = RadialGradient(colors: [const Color(0xFFFFF6CF).withValues(alpha: solta), const Color(0xFFFFBC2A).withValues(alpha: .5 * solta), const Color(0x00FFBC2A)], stops: const [0, .45, 1]).createShader(Rect.fromCircle(center: Offset(x, chao - 480 * e), radius: 620 * e)));
     }
   }
 
@@ -444,7 +444,7 @@ class _PistaDanca extends CustomPainter {
   @override
   void paint(Canvas c, Size z) {
     final x = z.width / 2, base = 1150 * e, b = _Danca.batida(s), n = b.floor(), f = b - n, bate = b < 0 ? 0.0 : exp(-f * 3.5), entra = (s / .6).clamp(0.0, 1.0);
-    const luzes = [Color(0xFF3FA9FF), Color(0xFFFFC23E), Color(0xFF2BE08A), Color(0xFFB66BFF)];
+    const luzes = [Color(0xFF3FA9FF), Color(0xFFFFBC2A), Color(0xFF2BE08A), Color(0xFFB66BFF)];
     final luz = n >= 0 && n % 12 >= 10 ? luzes[1] : luzes[max(0, n) % 4], meio = Offset(x, base - 420 * e);
     c.drawCircle(meio, 620 * e, Paint()
       ..blendMode = BlendMode.plus
@@ -528,7 +528,7 @@ class _Escada extends CustomPainter {
         ..lineTo(-26, 50)
         ..close();
       final seta = ponta.transform((Matrix4.translationValues(fim.position.dx, fim.position.dy, 0)..rotateZ(a)..scaleByDouble(e, e, 1, 1)).storage);
-      for (final (l, cor) in const [(34.0, Color(0xFF4A2A00)), (20.0, Color(0xFFFFC93C))]) {
+      for (final (l, cor) in const [(34.0, Color(0xFF4A2A00)), (20.0, Color(0xFFFFC429))]) {
         c.drawPath(parte, traco(l, cor));
         c.drawPath(seta, traco(l == 34 ? 14 : 1, cor));
         c.drawPath(seta, Paint()..color = cor);
@@ -583,7 +583,7 @@ class _LuzTrono extends CustomPainter {
   final double s, e;
   final bool frente;
 
-  static const _ouro = Color(0xFFFFC23E), _roxo = Color(0xFF9B4DFF);
+  static const _ouro = Color(0xFFFFBC2A), _roxo = Color(0xFF9B4DFF);
 
   @override
   void paint(Canvas c, Size z) {
@@ -626,7 +626,7 @@ class _LuzTrono extends CustomPainter {
         ..color = const Color(0xFFFFF0B8).withValues(alpha: 1 - b));
       for (var i = 0; i < 18; i++) {
         final g = Random(i * 17 + 3), lado = i.isEven ? -1 : 1, p = Offset(x + lado * (240 + 330 * g.nextDouble() * o) * e, base - (20 + 190 * g.nextDouble() * sin(b * pi)) * e);
-        c.drawCircle(p, (16 + 30 * g.nextDouble()) * (.5 + .5 * o) * e, Paint()..color = const Color(0xFFFFE3A0).withValues(alpha: .5 * (1 - b)));
+        c.drawCircle(p, (16 + 30 * g.nextDouble()) * (.5 + .5 * o) * e, Paint()..color = const Color(0xFFFFDE91).withValues(alpha: .5 * (1 - b)));
       }
     }
     // o facho que traz a coroa
@@ -642,7 +642,7 @@ class _LuzTrono extends CustomPainter {
             ..close(),
           Paint()
             ..blendMode = BlendMode.plus
-            ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [const Color(0x00FFE9A0), const Color(0xFFFFE9A0).withValues(alpha: .42 * luz), const Color(0x00FFE9A0)], stops: const [0, .7, 1]).createShader(r));
+            ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [const Color(0x00FFE591), const Color(0xFFFFE591).withValues(alpha: .42 * luz), const Color(0x00FFE591)], stops: const [0, .7, 1]).createShader(r));
     }
     // o clarão e as estrelas quando ela encosta
     final k = (s - _Trono.coroa) / 1.0;
@@ -650,7 +650,7 @@ class _LuzTrono extends CustomPainter {
       final o = Curves.easeOutCubic.transform(k);
       c.drawCircle(topo, 330 * e, Paint()
         ..blendMode = BlendMode.plus
-        ..shader = RadialGradient(colors: [const Color(0xFFFFF6CF).withValues(alpha: .8 * (1 - k)), const Color(0x00FFC23E)]).createShader(Rect.fromCircle(center: topo, radius: 330 * e)));
+        ..shader = RadialGradient(colors: [const Color(0xFFFFF6CF).withValues(alpha: .8 * (1 - k)), const Color(0x00FFBC2A)]).createShader(Rect.fromCircle(center: topo, radius: 330 * e)));
       for (var i = 0; i < 16; i++) {
         final g = Random(i * 29 + 5), a = i * pi / 8 + g.nextDouble() * .3, d = (170 + 260 * g.nextDouble()) * o * e;
         pintaEstrela(c, topo + Offset(cos(a) * d, sin(a) * d), (22 + 26 * g.nextDouble()) * (1 - k) * e, Color.lerp(i % 3 == 0 ? _roxo : _ouro, Colors.white, .55)!.withValues(alpha: 1 - k));
@@ -709,7 +709,7 @@ class _ComemoracaoCapaState extends State<ComemoracaoCapa> with SingleTickerProv
 /// A comemoração em tela cheia, no palco da vitória, com o avatar da pessoa.
 Future<void> verComemoracao(BuildContext context, {required String tipo, required String nome, Map? personagem}) => showGeneralDialog<void>(
       context: context,
-      barrierColor: const Color(0xFF0A1638),
+      barrierColor: const Color(0xFF0F2970),
       transitionDuration: const Duration(milliseconds: 180),
       transitionBuilder: (_, a, __, f) => FadeTransition(opacity: a, child: f),
       pageBuilder: (_, __, ___) => PreviaComemoracao(tipo: comemoracaoDe(tipo), nome: nome, avatar: 'pg:${jsonEncode(personagemDe(personagem))}'),
@@ -741,7 +741,7 @@ class _PreviaComemoracaoState extends State<PreviaComemoracao> with SingleTicker
 
   @override
   Widget build(BuildContext context) => Material(
-        color: const Color(0xFF0A1638),
+        color: const Color(0xFF0F2970),
         child: LayoutBuilder(builder: (_, z) {
           final w = z.maxWidth, h = z.maxHeight, r = min(w / 1189, h / 1900), e = 1.12 * r, chao = h * .5 + 600 * r, pes = Comemoracao.pes(e), t = Comemoracao.tamanho(e), pad = MediaQuery.paddingOf(context).top;
           return Stack(clipBehavior: Clip.hardEdge, children: [

@@ -110,12 +110,12 @@ class _FimTemporadaTelaState extends State<FimTemporadaTela> with TickerProvider
     final rar = '${widget.fim['premio']}', cor = coresCofre[rar] ?? const Color(0xFFB8C4D6);
     final mes = int.tryParse('${widget.fim['temp']}'.split('-').last) ?? 0;
     final sombra = [const Shadow(color: Color(0xCC04101C), blurRadius: 6, offset: Offset(0, 2))];
-    const areia = Color(0xFFF0CF88), cinza = Color(0xFF9AA8BD);
+    const areia = Color(0xFFF4C869), cinza = Color(0xFFABB8CC);
     Animation<double> parte(double a, double b, [Curve c = Curves.easeOutBack]) => CurvedAnimation(parent: _entra, curve: Interval(a, b, curve: c));
     Widget surge(double a, double b, Widget f) => ScaleTransition(scale: parte(a, b), child: FadeTransition(opacity: parte(a, b, Curves.easeOut), child: f));
     Widget cabe(Widget f, [Alignment al = Alignment.center]) => FittedBox(fit: BoxFit.scaleDown, alignment: al, child: f);
     return Material(
-      color: const Color(0xFF0F2138),
+      color: const Color(0xFF163470),
       child: MediaQuery.withNoTextScaling(
         child: CenaArte(
           foco: 1200,
@@ -147,7 +147,7 @@ class _FimTemporadaTelaState extends State<FimTemporadaTela> with TickerProvider
                   child: FadeTransition(
                     opacity: parte(.45, .7, Curves.easeOut),
                     child: Stack(fit: StackFit.expand, children: [
-                      const DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(colors: [Color(0xE6FFF3C2), Color(0x70FFDF8C), Color(0x00FFD67A)], stops: [0, .45, .9]))),
+                      const DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(colors: [Color(0xE6FFF3C2), Color(0x70FFD466), Color(0x00FFCA53)], stops: [0, .45, .9]))),
                       RepaintBoundary(child: CustomPaint(painter: RaiosLuz(_vivo, forca: .95))),
                     ]),
                   ),
@@ -357,7 +357,7 @@ class _Ondas extends CustomPainter {
               ..quadraticBezierTo(o.dx + fora, o.dy, o.dx + x, o.dy + alto * u)
               ..quadraticBezierTo(o.dx + dentro, o.dy, o.dx + x, o.dy - alto * u)
               ..close(),
-            Paint()..color = const Color(0xFFF7DE9A).withValues(alpha: forca.clamp(0, 1).toDouble()));
+            Paint()..color = const Color(0xFFF8DA8A).withValues(alpha: forca.clamp(0, 1).toDouble()));
       }
     }
   }
@@ -377,18 +377,18 @@ class _PainelPremio extends CustomPainter {
     final a = Offset.zero & z;
     RRect r(double d) => RRect.fromRectAndRadius(a.deflate(d * u), Radius.circular((30 - d) * u));
     c.drawRRect(r(0), Paint()
-      ..color = const Color(0x80F0C860)
+      ..color = const Color(0x80F5C443)
       ..maskFilter = MaskFilter.blur(BlurStyle.normal, 11 * u));
-    c.drawRRect(r(2), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1D2A54), Color(0xFF1A2348), Color(0xFF1B2A50)]).createShader(a));
+    c.drawRRect(r(2), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF263E86), Color(0xFF253A7D), Color(0xFF243E83)]).createShader(a));
     c.drawRRect(r(13), Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3 * u
-      ..color = const Color(0xFF33466F));
+      ..color = const Color(0xFF3D5696));
     final g = vivo.value * 2 * pi * 4;
     c.drawRRect(r(2.5), Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 5.5 * u
-      ..shader = SweepGradient(transform: GradientRotation(g), colors: const [Color(0xFFC9A158), Color(0xFFFFF2B8), Color(0xFFC9A158), Color(0xFFB98F48), Color(0xFFFFF2B8), Color(0xFFC9A158)], stops: const [0, .12, .24, .5, .62, 1]).createShader(a));
+      ..shader = SweepGradient(transform: GradientRotation(g), colors: const [Color(0xFFDCA541), Color(0xFFFFF2B8), Color(0xFFDCA541), Color(0xFFD29837), Color(0xFFFFF2B8), Color(0xFFDCA541)], stops: const [0, .12, .24, .5, .62, 1]).createShader(a));
   }
 
   @override
@@ -403,7 +403,7 @@ class _Seta extends CustomPainter {
     final h = z.height, w = z.width, m = h / 2;
     c.drawPath(
         Path()..addPolygon([Offset(0, m - h * .2), Offset(w * .6, m - h * .2), Offset(w * .6, 0), Offset(w, m), Offset(w * .6, h), Offset(w * .6, m + h * .2), Offset(0, m + h * .2)], true),
-        Paint()..shader = const LinearGradient(colors: [Color(0x00F0C45C), Color(0xFFE9BC58), Color(0xFFFFE092)], stops: [0, .55, 1]).createShader(Offset.zero & z));
+        Paint()..shader = const LinearGradient(colors: [Color(0x00F5BF40), Color(0xFFF1B93E), Color(0xFFFFD771)], stops: [0, .55, 1]).createShader(Offset.zero & z));
   }
 
   @override

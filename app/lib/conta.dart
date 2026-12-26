@@ -14,7 +14,7 @@ import 'termos.dart';
 import 'perfil_pecas.dart' show rubik;
 import 'som.dart';
 
-const _vermelho = Color(0xFFEF6664), _clara = Color(0xFF9FB2C6), _azulValor = Color(0xFF7099CF);
+const _vermelho = Color(0xFFEF6664), _clara = Color(0xFFADBED0), _azulValor = Color(0xFF81A5D4);
 
 /// Ações de segurança que dependem do Supabase (login do app). Em teste entram versões falsas.
 class SegurancaConta {
@@ -329,7 +329,7 @@ class _ContaTelaState extends State<ContaTela> {
 
   Future<void> _quemVe() => _janela('QUEM VÊ MEU PERFIL', (c, u) => [
         ..._escolhas('visivel', u),
-        Container(height: 3 * u, margin: EdgeInsets.symmetric(vertical: 18 * u), color: const Color(0xFF274668)),
+        Container(height: 3 * u, margin: EdgeInsets.symmetric(vertical: 18 * u), color: const Color(0xFF2E5193)),
         for (final (k, t) in const [('mostrar_bio', 'Mostrar minha bio'), ('mostrar_nivel', 'Mostrar nível e XP'), ('mostrar_conquistas', 'Mostrar conquistas'), ('mostrar_jogos', 'Mostrar desempenho nos jogos')])
           Row(children: [
             Expanded(child: Text(t, style: rubik(50 * u))),
@@ -367,7 +367,7 @@ class _ContaTelaState extends State<ContaTela> {
         width: 58 * u,
         height: 58 * u,
         padding: EdgeInsets.all(11 * u),
-        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: marcada ? ouroLetra : const Color(0xFF46658A), width: 5 * u)),
+        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: marcada ? ouroLetra : const Color(0xFF5D7BA9), width: 5 * u)),
         child: marcada ? const DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: ouroLetra)) : null,
       );
 
@@ -419,13 +419,13 @@ class _ContaTelaState extends State<ContaTela> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFF0B1828),
+        backgroundColor: const Color(0xFF142E62),
         resizeToAvoidBottomInset: false,
         body: MediaQuery.withNoTextScaling(
           child: LayoutBuilder(builder: (context, z) {
             final u = escalaArte(z.maxWidth), topo = MediaQuery.paddingOf(context).top, lado = (z.maxWidth - 1449 * u) / 2;
             return DecoratedBox(
-              decoration: const BoxDecoration(gradient: RadialGradient(center: Alignment(0, .05), radius: 1.1, colors: [Color(0xFF12294A), Color(0xFF0F2034), Color(0xFF0A1727)])),
+              decoration: const BoxDecoration(gradient: RadialGradient(center: Alignment(0, .05), radius: 1.1, colors: [Color(0xFF17387F), Color(0xFF18356D), Color(0xFF122C61)])),
               child: Stack(children: [
                 Positioned(
                   left: 0,
@@ -448,8 +448,8 @@ class _ContaTelaState extends State<ContaTela> {
       );
 
   Widget _topo(double u, double topo, double larg) => Stack(children: [
-        Container(height: topo + 322 * u, decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [.05, 1], colors: [Color(0xFF0E1D30), Color(0xFF17324F)]))),
-        if (larg > 1449 * u) Positioned(left: 0, right: 0, top: topo + 317 * u, child: Container(height: 12 * u, color: const Color(0xFF99743F))),
+        Container(height: topo + 322 * u, decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [.05, 1], colors: [Color(0xFF173369), Color(0xFF1D4083)]))),
+        if (larg > 1449 * u) Positioned(left: 0, right: 0, top: topo + 317 * u, child: Container(height: 12 * u, color: const Color(0xFFBC8435))),
         Padding(
           padding: EdgeInsets.only(top: topo),
           child: Center(
@@ -472,12 +472,12 @@ class _ContaTelaState extends State<ContaTela> {
         child: PainelOuro(
           u: u,
           borda: 5.5,
-          cores: const [Color(0xFF193755), Color(0xFF101F36)],
+          cores: const [Color(0xFF1E4387), Color(0xFF19346F)],
           child: Padding(
             padding: EdgeInsets.fromLTRB(53 * u, 0, 53 * u, 14 * u),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               SizedBox(height: 114 * u, child: Padding(padding: EdgeInsets.only(top: 50 * u), child: Text(titulo, style: rubik(50.7 * u, p: FontWeight.w500, cor: ouroLetra)))),
-              for (final (i, l) in linhas.indexed) ...[if (i > 0) Container(height: 3 * u, color: const Color(0xFF243F66)), l],
+              for (final (i, l) in linhas.indexed) ...[if (i > 0) Container(height: 3 * u, color: const Color(0xFF2A4B91)), l],
             ]),
           ),
         ),
@@ -524,8 +524,8 @@ class _ContaTelaState extends State<ContaTela> {
               height: 75 * u,
               padding: EdgeInsets.symmetric(horizontal: 25 * u),
               alignment: Alignment.center,
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(16 * u), color: ok ? const Color(0xFF1D4B49) : const Color(0xFF4A3A20), border: Border.all(color: ok ? const Color(0xFF389271) : const Color(0xFFB08A3E), width: 3.6 * u)),
-              child: Text(ok ? 'Confirmado' : 'Não confirmado', style: rubik(40 * u, cor: ok ? const Color(0xFF62CB8C) : const Color(0xFFF0C868))),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(16 * u), color: ok ? const Color(0xFF22565D) : const Color(0xFF4A3A20), border: Border.all(color: ok ? const Color(0xFF389271) : const Color(0xFFCC9831), width: 3.6 * u)),
+              child: Text(ok ? 'Confirmado' : 'Não confirmado', style: rubik(40 * u, cor: ok ? const Color(0xFF62CB8C) : const Color(0xFFF5C248))),
             )),
         _linha('senha', 'Alterar senha', u, chave: const Key('conta_senha'), aoTocar: _senha),
         _linha('aparelho', 'Desconectar outros aparelhos', u, chave: const Key('conta_outros'), aoTocar: _sairOutros),
@@ -557,7 +557,7 @@ class _ContaTelaState extends State<ContaTela> {
           child: Container(
             height: 141 * u,
             alignment: Alignment.center,
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(36 * u), border: Border.all(color: const Color(0xFF7A3B4B), width: 6 * u), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF212A3A), Color(0xFF1B2839)])),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(36 * u), border: Border.all(color: const Color(0xFF7A3B4B), width: 6 * u), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3C4C72), Color(0xFF304571)])),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Image.asset('assets/config/ic_sair.webp', width: 76 * u, filterQuality: FilterQuality.medium),
               SizedBox(width: 21 * u),

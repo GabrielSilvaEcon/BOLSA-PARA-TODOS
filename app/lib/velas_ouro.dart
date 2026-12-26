@@ -44,12 +44,12 @@ class PintorVelasOuro extends CustomPainter {
   final List<MarcaVelas> marcas;
   final bool rotulos;
   static const verde = Color(0xFF3BB273), vermelho = Color(0xFFEE4C49);
-  static const _azul = Color(0xFF56A0E8), _ouro = Color(0xFFE3BB62);
+  static const _azul = Color(0xFF56A0E8), _ouro = Color(0xFFEDB946);
 
   @override
   void paint(Canvas c, Size s) {
     final g = Paint()
-      ..color = const Color(0xFF24486A)
+      ..color = const Color(0xFF284F94)
       ..strokeWidth = 3 * u;
     for (var i = eixo ? 1 : 0; i <= linhas; i++) {
       final y = s.height * i / linhas;
@@ -61,7 +61,7 @@ class PintorVelasOuro extends CustomPainter {
     }
     if (eixo) {
       final e = Paint()
-        ..color = const Color(0xFF2C5A8C)
+        ..color = const Color(0xFF2853A1)
         ..strokeWidth = 4 * u;
       c.drawLine(Offset.zero, Offset(0, s.height), e);
       c.drawLine(Offset(0, s.height), Offset(s.width, s.height), e);
@@ -87,7 +87,7 @@ class PintorVelasOuro extends CustomPainter {
     void bola(Offset o, Color cor) {
       c.drawCircle(o, 24 * u, Paint()..color = cor.withValues(alpha: .55)..maskFilter = MaskFilter.blur(BlurStyle.normal, 12 * u));
       c.drawCircle(o, 19 * u, Paint()..color = Color.lerp(cor, Colors.white, .25)!);
-      c.drawCircle(o, 14.5 * u, Paint()..color = Color.lerp(cor, const Color(0xFF16304E), .28)!);
+      c.drawCircle(o, 14.5 * u, Paint()..color = Color.lerp(cor, const Color(0xFF1B3E82), .28)!);
     }
 
     void escreve(String t, Offset o, Color cor, bool acima) {

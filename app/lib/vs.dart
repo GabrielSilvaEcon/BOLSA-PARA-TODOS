@@ -64,7 +64,7 @@ class _Estouro extends CustomPainter {
       final raio = (260 + 640 * sai) * u;
       c.drawCircle(o, raio, Paint()
         ..blendMode = BlendMode.plus
-        ..shader = RadialGradient(colors: [Colors.white.withValues(alpha: some), const Color(0xFFFFE08A).withValues(alpha: .7 * some), const Color(0x00FFB43C)], stops: const [0, .3, 1]).createShader(Rect.fromCircle(center: o, radius: raio)));
+        ..shader = RadialGradient(colors: [Colors.white.withValues(alpha: some), const Color(0xFFFFD663).withValues(alpha: .7 * some), const Color(0x00FFAD29)], stops: const [0, .3, 1]).createShader(Rect.fromCircle(center: o, radius: raio)));
       c.drawCircle(o, (180 + 760 * sai) * u, Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 26 * u * some
@@ -72,7 +72,7 @@ class _Estouro extends CustomPainter {
       final f = Paint()
         ..strokeCap = StrokeCap.round
         ..strokeWidth = 9 * u
-        ..color = const Color(0xFFFFE7A0).withValues(alpha: some);
+        ..color = const Color(0xFFFFE391).withValues(alpha: some);
       for (var i = 0; i < 22; i++) {
         final a = i * 2 * pi / 22 + (i % 3) * .11, d = Offset(cos(a), sin(a)), l = (430 + (i * 53 % 370)) * u;
         c.drawLine(o + d * l * sai * .75, o + d * l * (sai * .75 + .22), f);
@@ -89,14 +89,14 @@ class _Estouro extends CustomPainter {
         ..lineTo(0, t * u)
         ..lineTo(-t * .34 * u, t * .1 * u)
         ..close();
-      c.drawPath(k, Paint()..color = const Color(0xFFE9B94F));
+      c.drawPath(k, Paint()..color = const Color(0xFFF1B737));
       c.drawPath(
           Path()
             ..moveTo(0, -t * u)
             ..lineTo(t * .34 * u, -t * .1 * u)
             ..lineTo(0, t * u)
             ..close(),
-          Paint()..color = const Color(0xFFFFE08C));
+          Paint()..color = const Color(0xFFFFD666));
       c.drawPath(k, Paint()
         ..style = PaintingStyle.stroke
         ..strokeJoin = StrokeJoin.round

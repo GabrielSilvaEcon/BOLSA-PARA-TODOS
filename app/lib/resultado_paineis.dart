@@ -5,7 +5,7 @@ import 'idioma/pecas.dart';
 import 'pecas_ouro.dart' show barlow;
 import 'som.dart';
 
-const _cinza = Color(0xFFAEB9C8), _verde = Color(0xFF42C881);
+const _cinza = Color(0xFFBAC4D1), _verde = Color(0xFF42C881);
 
 /// Painel azul com fio dourado (ou azul) do resultado. Medidas em pontos da tela aprovada (1189 de largura); [u] = pontos de tela por ponto da arte.
 class PainelResultado extends StatelessWidget {
@@ -33,8 +33,8 @@ class _PintorPainel extends CustomPainter {
     RRect r(double d) => RRect.fromRectAndRadius(a.deflate(d * u), Radius.circular((26 - d) * u));
     Paint deg(List<Color> l) => Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l).createShader(a);
     c.drawRRect(r(0).shift(Offset(0, 6 * u)), Paint()..color = const Color(0x80030815)..maskFilter = MaskFilter.blur(BlurStyle.normal, 8 * u));
-    c.drawRRect(r(0), deg(azul ? const [Color(0xFF2F4F76), Color(0xFF29466A)] : const [Color(0xFFCDB06E), Color(0xFFB09462), Color(0xFF876F45)]));
-    c.drawRRect(r(azul ? 4 : 5), deg(azul ? const [Color(0xFF192D45), Color(0xFF182C45)] : const [Color(0xFF1F3954), Color(0xFF172F4B), Color(0xFF102542)]));
+    c.drawRRect(r(0), deg(azul ? const [Color(0xFF34569A), Color(0xFF305194)] : const [Color(0xFFDDB354), Color(0xFFC69C52), Color(0xFFAB843F)]));
+    c.drawRRect(r(azul ? 4 : 5), deg(azul ? const [Color(0xFF25427B), Color(0xFF23407B)] : const [Color(0xFF294A86), Color(0xFF1E3F80), Color(0xFF153679)]));
   }
 
   @override
@@ -56,9 +56,9 @@ class DiscoAbrir extends StatelessWidget {
         height: tam * u,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFBE08E), Color(0xFFE8B84E), Color(0xFFC78B2C)]),
-          border: Border.all(color: const Color(0xFF7A5218), width: 3 * u),
-          boxShadow: [BoxShadow(color: const Color(0x80FFC04A), blurRadius: 12 * u)],
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFCD86D), Color(0xFFF0B637), Color(0xFFDB9321)]),
+          border: Border.all(color: const Color(0xFF976318), width: 3 * u),
+          boxShadow: [BoxShadow(color: const Color(0x80FFB832), blurRadius: 12 * u)],
         ),
         child: Icon(Icons.chevron_right_rounded, size: tam * .8 * u, color: const Color(0xFF3A2506)),
       );
@@ -102,7 +102,7 @@ class CartaoOperacoes extends StatelessWidget {
         child: Stack(children: [
           Positioned(left: 14 * u, right: 14 * u, top: 34 * u, height: 104 * u, child: _t(u, '$total', 96)),
           Positioned(left: 14 * u, right: 14 * u, top: 138 * u, height: 40 * u, child: _t(u, total == 1 ? 'OPERAÇÃO' : 'OPERAÇÕES', 33, cor: _cinza)),
-          Positioned(left: 40 * u, right: 40 * u, top: 187 * u, child: Container(height: 3 * u, color: const Color(0xFF325170))),
+          Positioned(left: 40 * u, right: 40 * u, top: 187 * u, child: Container(height: 3 * u, color: const Color(0xFF3B5C97))),
           Positioned(left: 14 * u, right: 14 * u, top: 200 * u, height: 44 * u, child: _t(u, acertos == 1 ? '1 acerto' : '$acertos acertos', 38, cor: acertos > 0 ? _verde : _cinza)),
           Positioned(right: 12 * u, top: 12 * u, child: DiscoAbrir(u: u, tam: 50)),
         ]),
@@ -125,7 +125,7 @@ class CartaoDecidiu extends StatelessWidget {
           Positioned.fill(child: Padding(
           padding: EdgeInsets.fromLTRB(28 * u, 22 * u, 28 * u, 18 * u),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Padding(padding: EdgeInsets.only(right: 46 * u), child: _t(u, 'O QUE DECIDIU', 36, cor: const Color(0xFFE2BC66), al: Alignment.centerLeft)),
+            Padding(padding: EdgeInsets.only(right: 46 * u), child: _t(u, 'O QUE DECIDIU', 36, cor: const Color(0xFFECBA48), al: Alignment.centerLeft)),
             SizedBox(height: 8 * u),
             Expanded(
               child: LayoutBuilder(
@@ -161,7 +161,7 @@ class _PintorBarra extends CustomPainter {
     final a = Offset.zero & z, raio = Radius.circular(z.height / 2);
     c.drawRRect(RRect.fromRectAndRadius(a, raio), Paint()..color = const Color(0xFFACA076));
     final d = a.deflate(4 * u);
-    c.drawRRect(RRect.fromRectAndRadius(d, raio), Paint()..color = const Color(0xFF16263F));
+    c.drawRRect(RRect.fromRectAndRadius(d, raio), Paint()..color = const Color(0xFF223C76));
     final m = d.deflate(3 * u), x0 = m.left + m.width * (antes < agora ? antes : agora), x1 = m.left + m.width * (antes < agora ? agora : antes), ganhou = agora >= antes;
     if (x1 - m.left < 1) return;
     final cheio = RRect.fromRectAndRadius(Rect.fromLTRB(m.left, m.top, x1, m.bottom), raio), cor = ganhou ? const Color(0xFF46E07A) : const Color(0xFFE8504E);
@@ -169,7 +169,7 @@ class _PintorBarra extends CustomPainter {
     c.save();
     c.clipRRect(cheio);
     Paint deg(List<Color> l) => Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l).createShader(m);
-    c.drawRect(Rect.fromLTRB(m.left, m.top, x0, m.bottom), deg(const [Color(0xFFF6D88C), Color(0xFFDFB35C), Color(0xFFB98A3A)]));
+    c.drawRect(Rect.fromLTRB(m.left, m.top, x0, m.bottom), deg(const [Color(0xFFF8D16D), Color(0xFFEAB242), Color(0xFFD2942D)]));
     c.drawRect(Rect.fromLTRB(x0, m.top, x1, m.bottom), deg(ganhou ? const [Color(0xFF9BF7B0), Color(0xFF4FDC6A), Color(0xFF22A24A)] : const [Color(0xFFFFA39B), Color(0xFFE8504E), Color(0xFFA82D30)]));
     c.restore();
   }
@@ -196,12 +196,12 @@ class PainelMentor extends StatelessWidget {
   }
 
   Widget _nota(Map n) {
-    final v = (n['valor'] as num).round(), cor = v >= 70 ? const Color(0xFF35D67C) : (v >= 40 ? const Color(0xFFFFC93C) : const Color(0xFFFF5A6E));
+    final v = (n['valor'] as num).round(), cor = v >= 70 ? const Color(0xFF35D67C) : (v >= 40 ? const Color(0xFFFFC429) : const Color(0xFFFF5A6E));
     return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
       SizedBox.square(
         dimension: 150 * u,
         child: Stack(alignment: Alignment.center, children: [
-          SizedBox.square(dimension: 136 * u, child: CircularProgressIndicator(value: (v / 100).clamp(0.0, 1.0) * fase, strokeWidth: 14 * u, strokeCap: StrokeCap.round, color: cor, backgroundColor: const Color(0xFF3A5169))),
+          SizedBox.square(dimension: 136 * u, child: CircularProgressIndicator(value: (v / 100).clamp(0.0, 1.0) * fase, strokeWidth: 14 * u, strokeCap: StrokeCap.round, color: cor, backgroundColor: const Color(0xFF4B6493))),
           _t(u, '$v', 62),
         ]),
       ),
@@ -215,7 +215,7 @@ class PainelMentor extends StatelessWidget {
         alt: 404,
         aoTocar: aoTocar,
         child: Stack(children: [
-          Positioned(left: 0, top: 0, width: 420 * u, height: 404 * u, child: const DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(-.3, -.2), radius: .6, colors: [Color(0x55E8B84E), Color(0x00E8B84E)])))),
+          Positioned(left: 0, top: 0, width: 420 * u, height: 404 * u, child: const DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(-.3, -.2), radius: .6, colors: [Color(0x55F0B637), Color(0x00F0B637)])))),
           Positioned(
             left: 46 * u,
             top: 28 * u,
@@ -223,7 +223,7 @@ class PainelMentor extends StatelessWidget {
             height: 216 * u,
             child: Container(
               padding: EdgeInsets.all(10 * u),
-              decoration: BoxDecoration(shape: BoxShape.circle, gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF7DC94), Color(0xFFC79543), Color(0xFF8A5E22)]), boxShadow: [BoxShadow(color: const Color(0x66000000), blurRadius: 8 * u, offset: Offset(0, 4 * u))]),
+              decoration: BoxDecoration(shape: BoxShape.circle, gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF8D77D), Color(0xFFDB9B32), Color(0xFFAB701F)]), boxShadow: [BoxShadow(color: const Color(0x66000000), blurRadius: 8 * u, offset: Offset(0, 4 * u))]),
               child: ClipOval(child: Image.asset('assets/mentor/rosto.webp', fit: BoxFit.cover)),
             ),
           ),
@@ -268,10 +268,10 @@ class PainelMentor extends StatelessWidget {
 
 /// Miolo do [BotaoResultado]: fundo escuro, degradê e filete de dentro.
 enum CorResultado {
-  azul(0xFF14263F, [0xFF3C6590, 0xFF2F5580, 0xFF25466E], 0x6678A6D6),
-  noite(0xFF0D1A2E, [0xFF1D3657, 0xFF172B48, 0xFF12233D], 0x4D5D86B4),
+  azul(0xFF1D3A76, [0xFF3B60A1, 0xFF30569E, 0xFF284D96], 0x6678A6D6),
+  noite(0xFF163067, [0xFF244588, 0xFF203E7D, 0xFF1A3775], 0x4D749BC7),
   verde(0xFF0B4A17, [0xFF46C94B, 0xFF23A02F, 0xFF0F7A20], 0x9966E86A),
-  ouro(0xFF7A5218, [0xFFFBE08E, 0xFFE8B84E, 0xFFC78B2C], 0xB3FFF2C0);
+  ouro(0xFF976318, [0xFFFCD86D, 0xFFF0B637, 0xFFDB9321], 0xB3FFF2C0);
 
   const CorResultado(this.sulco, this.miolo, this.filete);
   final int sulco, filete;
@@ -331,11 +331,11 @@ class _PintorBotao extends CustomPainter {
     RRect r(double d) => RRect.fromRectAndRadius(a.deflate(d * u), Radius.circular((26 - d * .8) * u));
     Paint deg(List<Color> l) => Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l).createShader(a);
     c.drawRRect(r(0).shift(Offset(0, 6 * u)), Paint()..color = const Color(0x99030815)..maskFilter = MaskFilter.blur(BlurStyle.normal, 7 * u));
-    c.drawRRect(r(0), deg(const [Color(0xFFE3C27A), Color(0xFFB89350), Color(0xFF8D6B3A)]));
+    c.drawRRect(r(0), deg(const [Color(0xFFECBE5A), Color(0xFFD19D3E), Color(0xFFB27E34)]));
     c.drawRRect(r(6), Paint()..color = Color(cor.sulco));
     c.drawRRect(r(9), deg([for (final x in cor.miolo) Color(x)]));
     c.drawRRect(r(14), Paint()..style = PaintingStyle.stroke..strokeWidth = 2.5 * u..color = Color(cor.filete));
-    if (cor == CorResultado.ouro) c.drawRRect(r(-2), Paint()..style = PaintingStyle.stroke..strokeWidth = 10 * u..color = const Color(0x99FFC04A)..maskFilter = MaskFilter.blur(BlurStyle.normal, 14 * u));
+    if (cor == CorResultado.ouro) c.drawRRect(r(-2), Paint()..style = PaintingStyle.stroke..strokeWidth = 10 * u..color = const Color(0x99FFB832)..maskFilter = MaskFilter.blur(BlurStyle.normal, 14 * u));
     if (cor == CorResultado.verde || cor == CorResultado.ouro) {
       for (final (y, f) in [(9 * u, 1.0), (z.height - 8 * u, .8)]) {
         final l = Rect.fromCenter(center: Offset(z.width / 2, y), width: z.width * .75, height: 5 * u);

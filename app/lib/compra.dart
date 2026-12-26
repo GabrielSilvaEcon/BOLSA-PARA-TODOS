@@ -157,7 +157,7 @@ class _CompraTelaState extends State<CompraTela> {
     return Scaffold(
       backgroundColor: fundoNoite,
       body: DecoratedBox(
-        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF091524), Color(0xFF0D1F39), Color(0xFF091626)])),
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF112B5E), Color(0xFF133171), Color(0xFF102B60)])),
         child: Column(children: [
           TopoMoldura(u: u, titulo: compra ? 'Comprar' : 'Vender', asset: 'assets/ordem/${compra ? 'comprar' : 'vender'}.webp', larg: compra ? 508 : 432),
           Expanded(
@@ -229,7 +229,7 @@ class _CompraTelaState extends State<CompraTela> {
                 behavior: HitTestBehavior.opaque,
                 onTap: () => _merc!.abrirGrafico(context, widget.api),
                 child: DecoratedBox(
-                  decoration: BoxDecoration(color: const Color(0xFF122743), borderRadius: BorderRadius.circular(20 * u), border: Border.all(color: const Color(0xFF284B72), width: 4 * u)),
+                  decoration: BoxDecoration(color: const Color(0xFF18387A), borderRadius: BorderRadius.circular(20 * u), border: Border.all(color: const Color(0xFF2B5198), width: 4 * u)),
                   child: _velas.length < 2
                       ? Center(child: Text('Ver gráfico completo', style: barlow(44 * u, cor: cinzaLetra)))
                       : ClipRRect(borderRadius: BorderRadius.circular(20 * u), child: CustomPaint(size: Size.infinite, painter: PintorVelasOuro(_velas, u, colunas: 12, folga: .1))),
@@ -258,10 +258,10 @@ class _CompraTelaState extends State<CompraTela> {
           top: 133 * u,
           height: 129 * u,
           child: Container(
-            decoration: BoxDecoration(color: const Color(0xFF12223B), borderRadius: BorderRadius.circular(28 * u), border: Border.all(color: const Color(0xFF284B72), width: 5 * u)),
+            decoration: BoxDecoration(color: const Color(0xFF1B3773), borderRadius: BorderRadius.circular(28 * u), border: Border.all(color: const Color(0xFF2B5198), width: 5 * u)),
             padding: EdgeInsets.only(left: 28 * u, right: 12 * u),
             child: Row(children: [
-              GestureDetector(key: const Key('compra_lupa'), behavior: HitTestBehavior.opaque, onTap: _ocupado ? null : _verPreco, child: Icon(Icons.search_rounded, size: 80 * u, color: const Color(0xFFC9A259))),
+              GestureDetector(key: const Key('compra_lupa'), behavior: HitTestBehavior.opaque, onTap: _ocupado ? null : _verPreco, child: Icon(Icons.search_rounded, size: 80 * u, color: const Color(0xFFDCA642))),
               SizedBox(width: 16 * u),
               Expanded(
                 child: TextField(
@@ -273,7 +273,7 @@ class _CompraTelaState extends State<CompraTela> {
                   textInputAction: TextInputAction.search,
                   cursorColor: ouroLetra,
                   style: barlow(58 * u, forte: true),
-                  decoration: InputDecoration(isDense: true, contentPadding: EdgeInsets.zero, border: InputBorder.none, hintText: tr('Nome ou código'), hintStyle: barlow(54 * u, cor: const Color(0xFF6C7F99))),
+                  decoration: InputDecoration(isDense: true, contentPadding: EdgeInsets.zero, border: InputBorder.none, hintText: tr('Nome ou código'), hintStyle: barlow(54 * u, cor: const Color(0xFF8699B5))),
                 ),
               ),
             ]),
@@ -298,7 +298,7 @@ class _CompraTelaState extends State<CompraTela> {
             SizedBox(width: 16 * u),
             Expanded(child: Text(a.nome, maxLines: 1, overflow: TextOverflow.ellipsis, style: barlow(44 * u, cor: cinzaLetra))),
             Text(a.rotuloTipo, style: barlow(40 * u, cor: ouroLetra)),
-            Icon(Icons.chevron_right_rounded, size: 62 * u, color: const Color(0xFFD9B565)),
+            Icon(Icons.chevron_right_rounded, size: 62 * u, color: const Color(0xFFE6B549)),
             SizedBox(width: 44 * u),
           ]),
         ),
@@ -320,9 +320,9 @@ class _CompraTelaState extends State<CompraTela> {
         alt: 318 * u,
         child: Stack(children: [
           textoArte(u, 'RESUMO', 55, cy: 72, l: 60, r: 60, forte: true, cor: ouroLetra),
-          Positioned(left: 60 * u, right: 60 * u, top: 132 * u, height: 4 * u, child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF8F6E38), Color(0xFFB08A4A), Color(0xFF8F6E38)])))),
+          Positioned(left: 60 * u, right: 60 * u, top: 132 * u, height: 4 * u, child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFFB48331), Color(0xFFCC953A), Color(0xFFB48331)])))),
           textoArte(u, 'Total', 58, cy: 220, l: 60, larg: 260),
-          textoArte(u, _preco == null ? '—' : reais(_px * (CampoQuantidade.ler(_qtd) ?? 0), moeda: 'T\$'), 86, cy: 220, l: 330, r: 60, al: Alignment.centerRight, forte: true, cor: const Color(0xFFEBCB75), sombra: [Shadow(color: const Color(0x66D9A33C), blurRadius: 24 * u)], key: const Key('ordem_total')),
+          textoArte(u, _preco == null ? '—' : reais(_px * (CampoQuantidade.ler(_qtd) ?? 0), moeda: 'T\$'), 86, cy: 220, l: 330, r: 60, al: Alignment.centerRight, forte: true, cor: const Color(0xFFF2C752), sombra: [Shadow(color: const Color(0x66E6A62B), blurRadius: 24 * u)], key: const Key('ordem_total')),
         ]),
       );
 }

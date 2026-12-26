@@ -46,7 +46,7 @@ const coresCofre = {
   'comum': Color(0xFFB8C4D6),
   'raro': Color(0xFF4DA3FF),
   'epico': Color(0xFFB05CFF),
-  'lendario': Color(0xFFFFC83D),
+  'lendario': Color(0xFFFFC229),
 };
 const nomesCofre = {'comum': 'Comum', 'raro': 'Raro', 'epico': 'Épico', 'lendario': 'Lendário'};
 
@@ -72,7 +72,7 @@ class PinturaCofre extends CustomPainter {
     c.drawRRect(
         corpo,
         Paint()
-          ..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF7D889E), Color(0xFF424B5E), Color(0xFF262C3A)])
+          ..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF97A2B8), Color(0xFF525E78), Color(0xFF3F4A65)])
               .createShader(corpo.outerRect));
     c.drawRRect(corpo, Paint()
       ..style = PaintingStyle.stroke
@@ -87,18 +87,18 @@ class PinturaCofre extends CustomPainter {
     final r = w * 0.33;
     // miolo (aparece quando a porta abre): luz da raridade e pilhas de moedas
     if (abertura > 0) {
-      c.drawCircle(centro, r, Paint()..color = const Color(0xFF0B0F1A));
+      c.drawCircle(centro, r, Paint()..color = const Color(0xFF1E2C53));
       c.drawCircle(
           centro,
           r,
           Paint()
             ..shader = RadialGradient(colors: [Color.lerp(Colors.white, cor, 0.3)!.withValues(alpha: 0.95 * abertura), cor.withValues(alpha: 0.5 * abertura), Colors.transparent])
                 .createShader(Rect.fromCircle(center: centro, radius: r)));
-      final moeda = Paint()..color = const Color(0xFFFFC83D);
+      final moeda = Paint()..color = const Color(0xFFFFC229);
       final borda = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = w * 0.01
-        ..color = const Color(0xFF9A6400);
+        ..color = const Color(0xFFBD7B00);
       for (final (dx, n) in [(-0.4, 3), (0.0, 4), (0.4, 2)]) {
         for (var i = 0; i < n; i++) {
           final o = Rect.fromCenter(center: centro + Offset(r * dx, r * 0.55 - i * r * 0.16), width: r * 0.42, height: r * 0.16);
@@ -118,14 +118,14 @@ class PinturaCofre extends CustomPainter {
       c.translate(-dob, 0);
       final porta = Rect.fromCircle(center: centro, radius: r);
       c.drawCircle(centro, r, Paint()
-        ..shader = const RadialGradient(center: Alignment(-0.35, -0.4), colors: [Color(0xFFE4E9F1), Color(0xFF98A3B7), Color(0xFF545E73)], stops: [0, 0.55, 1])
+        ..shader = const RadialGradient(center: Alignment(-0.35, -0.4), colors: [Color(0xFFE4E9F1), Color(0xFFABB6C8), Color(0xFF737F99)], stops: [0, 0.55, 1])
             .createShader(porta));
       c.drawCircle(centro, r, Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = w * 0.03
         ..color = Color.lerp(cor, Colors.white, 0.2)!);
       // trancas em volta
-      final tr = Paint()..color = const Color(0xFF3A4254);
+      final tr = Paint()..color = const Color(0xFF4D5873);
       for (var i = 0; i < 8; i++) {
         final a = i * math.pi / 4;
         c.drawCircle(centro + Offset(math.cos(a), math.sin(a)) * (r * 0.82), w * 0.022, tr);
@@ -134,7 +134,7 @@ class PinturaCofre extends CustomPainter {
       final braco = Paint()
         ..strokeWidth = w * 0.035
         ..strokeCap = StrokeCap.round
-        ..color = const Color(0xFF2B3140);
+        ..color = const Color(0xFF424C66);
       final ponta = Paint()..color = Color.lerp(cor, Colors.white, 0.35)!;
       for (var i = 0; i < 3; i++) {
         final a = alavanca + i * 2 * math.pi / 3 - math.pi / 2;
@@ -144,7 +144,7 @@ class PinturaCofre extends CustomPainter {
       }
       // disco da senha com os risquinhos
       final rd = r * 0.4;
-      c.drawCircle(centro, rd, Paint()..color = const Color(0xFF1D2331));
+      c.drawCircle(centro, rd, Paint()..color = const Color(0xFF394668));
       c.drawCircle(centro, rd, Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = w * 0.012
@@ -163,11 +163,11 @@ class PinturaCofre extends CustomPainter {
     // cadeado (cofre que ainda não pode abrir)
     if (trancado) {
       final cad = Rect.fromCenter(center: Offset(w * 0.5, h * 0.56), width: w * 0.3, height: h * 0.24);
-      c.drawRRect(RRect.fromRectAndRadius(cad, Radius.circular(w * 0.04)), Paint()..color = const Color(0xEE1B1F2C));
+      c.drawRRect(RRect.fromRectAndRadius(cad, Radius.circular(w * 0.04)), Paint()..color = const Color(0xEE374260));
       c.drawArc(Rect.fromCenter(center: Offset(w * 0.5, cad.top), width: w * 0.2, height: h * 0.22), math.pi, math.pi, false, Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = w * 0.04
-        ..color = const Color(0xEE1B1F2C));
+        ..color = const Color(0xEE374260));
       c.drawCircle(cad.center, w * 0.03, Paint()..color = cor);
     }
     // clarão
@@ -347,7 +347,7 @@ class _FilaCofresState extends State<FilaCofres> with SingleTickerProviderStateM
   }
 
   Widget _slot(_Espaco e, int i) {
-    final u = widget.u, vazio = e.raridade == null, cor = e.pronto ? const Color(0xFFF2D08A) : const Color(0xFFB4C4D4);
+    final u = widget.u, vazio = e.raridade == null, cor = e.pronto ? const Color(0xFFF5C86C) : const Color(0xFFB4C4D4);
     return Semantics(
       button: true,
       label: vazio ? 'Espaço de cofre vazio' : e.nome,
@@ -364,7 +364,7 @@ class _FilaCofresState extends State<FilaCofres> with SingleTickerProviderStateM
                   return Container(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(24 * u),
-                      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: e.pronto ? const [Color(0xFFD5A855), Color(0xFFB5812F)] : const [Color(0xFF8A9BAD), Color(0xFF5D6E80)]),
+                      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: e.pronto ? const [Color(0xFFE4A93E), Color(0xFFCF8D25)] : const [Color(0xFFA0B1C2), Color(0xFF7A8DA1)]),
                       border: Border.all(color: cor, width: 6 * u),
                       boxShadow: e.pronto ? [BoxShadow(color: cor.withValues(alpha: .28 + .34 * p), blurRadius: (22 + 22 * p) * u)] : null,
                     ),
@@ -380,7 +380,7 @@ class _FilaCofresState extends State<FilaCofres> with SingleTickerProviderStateM
                           child: Center(
                             child: FittedBox(
                               fit: BoxFit.scaleDown,
-                              child: Text(e.texto, style: barlow((e.pronto ? 42.4 : 46) * u, forte: true, cor: e.pronto ? const Color(0xFFFFF1C9) : Colors.white).copyWith(shadows: [Shadow(color: e.pronto ? const Color(0xCC5A3A0C) : const Color(0xB31A2838), offset: Offset(0, 3 * u), blurRadius: 5 * u)])),
+                              child: Text(e.texto, style: barlow((e.pronto ? 42.4 : 46) * u, forte: true, cor: e.pronto ? const Color(0xFFFFF1C9) : Colors.white).copyWith(shadows: [Shadow(color: e.pronto ? const Color(0xCC5F3D0C) : const Color(0xB31A2838), offset: Offset(0, 3 * u), blurRadius: 5 * u)])),
                             ),
                           ),
                         ),
@@ -405,8 +405,8 @@ class _Bandeja extends CustomPainter {
     c.drawRRect(r(0).shift(Offset(0, 8 * u)), Paint()
       ..color = const Color(0x99050B16)
       ..maskFilter = MaskFilter.blur(BlurStyle.normal, 14 * u));
-    c.drawRRect(r(0), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFD9B670), Color(0xFF9E7B40)]).createShader(a));
-    c.drawRRect(r(5), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1B3049), Color(0xFF1A2B45)]).createShader(a));
+    c.drawRRect(r(0), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFE6B551), Color(0xFFC08C35)]).createShader(a));
+    c.drawRRect(r(5), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF27447E), Color(0xFF27417B)]).createShader(a));
   }
 
   @override
@@ -424,7 +424,7 @@ class _Tracejado extends CustomPainter {
     final p = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 4 * u
-      ..color = const Color(0xFF5C7698);
+      ..color = const Color(0xFF758FB4);
     for (final m in (Path()..addRRect(r)).computeMetrics()) {
       final n = (m.length / (30 * u)).round(), passo = m.length / n;
       for (var i = 0; i < n; i++) {
@@ -444,7 +444,7 @@ Future<Map<String, dynamic>?> abrirCofre(BuildContext context, Api api, {int ind
   final r = await showGeneralDialog<Map<String, dynamic>>(
     context: context,
     barrierDismissible: false,
-    barrierColor: const Color(0xEE050A1C),
+    barrierColor: const Color(0xEE0C1E55),
     transitionDuration: const Duration(milliseconds: 220),
     transitionBuilder: (_, a, __, f) => FadeTransition(opacity: a, child: f),
     pageBuilder: (_, __, ___) => AberturaCofre(pedido: pedido!, raridade: raridade, nome: nome),
@@ -637,7 +637,7 @@ class _AberturaCofreState extends State<AberturaCofre> with TickerProviderStateM
                 child: FilledButton(
                   key: const Key('cofre_fechar'),
                   style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFFFC233),
+                      backgroundColor: const Color(0xFFFFBD23),
                       foregroundColor: const Color(0xFF4A2A00),
                       padding: const EdgeInsets.symmetric(horizontal: 46, vertical: 14),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
@@ -669,11 +669,11 @@ class _AberturaCofreState extends State<AberturaCofre> with TickerProviderStateM
       alignment: Alignment.center,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(10),
-        color: const Color(0xFF0E1630),
-        border: Border.all(color: travou ? const Color(0xFFFFC83D) : const Color(0xFF3A4C86), width: 2),
-        boxShadow: travou ? const [BoxShadow(color: Color(0x88FFC83D), blurRadius: 10)] : null,
+        color: const Color(0xFF172C69),
+        border: Border.all(color: travou ? const Color(0xFFFFC229) : const Color(0xFF3C56A0), width: 2),
+        boxShadow: travou ? const [BoxShadow(color: Color(0x88FFC229), blurRadius: 10)] : null,
       ),
-      child: Text('$n', style: TextStyle(fontFamily: 'Baloo2', fontSize: 28, fontWeight: FontWeight.w900, color: travou ? const Color(0xFFFFD34D) : Colors.white54)),
+      child: Text('$n', style: TextStyle(fontFamily: 'Baloo2', fontSize: 28, fontWeight: FontWeight.w900, color: travou ? const Color(0xFFFFCD34) : Colors.white54)),
     );
   }
 }
@@ -717,11 +717,11 @@ class _Explosao extends CustomPainter {
   @override
   void paint(Canvas c, Size s) {
     if (t <= 0 || t >= 1) return;
-    final ouro = Paint()..color = const Color(0xFFFFC83D);
+    final ouro = Paint()..color = const Color(0xFFFFC229);
     final borda = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5
-      ..color = const Color(0xFF8A5A00);
+      ..color = const Color(0xFFAF7200);
     final brilho = Paint()..color = Color.lerp(cor, Colors.white, 0.5)!.withValues(alpha: 1 - t);
     for (final (a, v, moeda, tam) in _ps) {
       final p = centro + Offset(math.cos(a) * v * t, math.sin(a) * v * t + 260 * t * t);

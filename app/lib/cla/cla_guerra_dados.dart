@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'cla_api.dart';
 
-const verdeGuerra = Color(0xFF45B86B), vermelhoGuerra = Color(0xFFE24B47), apagadoGuerra = Color(0xFF8FA6B8), claroGuerra = Color(0xFFF4F7F9);
+const verdeGuerra = Color(0xFF45B86B), vermelhoGuerra = Color(0xFFFF6B6E), apagadoGuerra = Color(0xFFA2B8C9), claroGuerra = Color(0xFFF4F7F9);
 
 /// "+1,20%" com vírgula e sinal.
 String pctGuerra(num? v) {

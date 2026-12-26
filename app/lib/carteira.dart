@@ -198,7 +198,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
     ];
   }
 
-  static const _ouroTom = Color(0xFFEFC25A);
+  static const _ouroTom = Color(0xFFF5BE3F);
 
   static Image _ic(String nome, double tam) => Image.asset('assets/carteira/ic_$nome.webp', width: tam, height: tam, fit: BoxFit.contain, filterQuality: FilterQuality.medium);
 
@@ -211,7 +211,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
               child: Container(
             width: tam,
             height: tam,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF2C6FA8), border: Border.all(color: _ouroTom, width: 2.5), boxShadow: const [BoxShadow(color: Color(0x55FFC93C), blurRadius: 8)]),
+            decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF2763A8), border: Border.all(color: _ouroTom, width: 2.5), boxShadow: const [BoxShadow(color: Color(0x55FFC429), blurRadius: 8)]),
             child: ClipOval(child: imagemAvatar(_eu?['avatar_img'])),
           )),
           if (selo != null)
@@ -222,8 +222,8 @@ class _CarteiraTelaState extends State<CarteiraTela> {
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(7),
-                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE08A), Color(0xFFD9982A)]),
-                  border: Border.all(color: const Color(0xFF7A4E0C)),
+                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFD663), Color(0xFFE69C1E)]),
+                  border: Border.all(color: const Color(0xFF98600C)),
                 ),
                 child: Text(selo, style: TextStyle(fontSize: fonte, fontFamily: 'Baloo2', fontWeight: FontWeight.w900, color: const Color(0xFF3A2405), height: 1.15)),
               ),
@@ -242,7 +242,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
       child: Row(children: [
         ShaderMask(
           blendMode: BlendMode.srcIn,
-          shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE08A), Color(0xFFE9A92F)]).createShader(r),
+          shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFD663), Color(0xFFF1A921)]).createShader(r),
           child: const Text('CARTEIRA', key: Key('cart_titulo'), style: TextStyle(fontFamily: 'Baloo2', fontSize: 27, fontWeight: FontWeight.w900, height: 1.05)),
         ),
         const SizedBox(width: 6),
@@ -262,7 +262,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
             alignment: Alignment.centerLeft,
             height: 9,
             padding: const EdgeInsets.all(1.5),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: const Color(0xFF081230), border: Border.all(color: const Color(0xFF3A5490))),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: const Color(0xFF0E2569), border: Border.all(color: const Color(0xFF3856A1))),
             child: FractionallySizedBox(
               alignment: Alignment.centerLeft,
               widthFactor: pct,
@@ -277,7 +277,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
         Container(
             key: const Key('cart_saldo'),
             padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: const Color(0xFF14244C), border: Border.all(color: const Color(0xFF3A5490), width: 1.3)),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: const Color(0xFF193580), border: Border.all(color: const Color(0xFF3856A1), width: 1.3)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Text.rich(TextSpan(children: [
                 const TextSpan(text: 'T\$ ', style: TextStyle(color: Color(0xFF9BE15D))),
@@ -327,7 +327,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), border: Border.all(color: const Color(0xFF3A5AA8))),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(999), border: Border.all(color: const Color(0xFF3556A8))),
               child: const Text('30 dias', style: TextStyle(fontSize: 11, color: _lila)),
             ),
             const SizedBox(height: 6),
@@ -388,7 +388,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
               width: 36,
               height: 36,
               alignment: Alignment.center,
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), color: const Color(0xFF223662), border: Border.all(color: ic == 'ts' ? const Color(0xFF3F8A5E) : const Color(0xFF2F6E9E))),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), color: const Color(0xFF28458F), border: Border.all(color: ic == 'ts' ? const Color(0xFF3F8A5E) : const Color(0xFF2960A4))),
               child: ic == 'ts' ? Image.asset('assets/moedas/ts_monte.webp', width: 28, height: 28, fit: BoxFit.contain, filterQuality: FilterQuality.medium) : _ic(ic, 25),
             ),
             const SizedBox(width: 8),
@@ -481,7 +481,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
             width: 32,
             height: 32,
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: const Color(0xFF0A1838), shape: BoxShape.circle, border: Border.all(color: cor.withValues(alpha: 0.7))),
+            decoration: BoxDecoration(color: const Color(0xFF0F2B70), shape: BoxShape.circle, border: Border.all(color: cor.withValues(alpha: 0.7))),
             child: logo is String ? Image.asset('assets/logos/$logo', width: 22, height: 22, fit: BoxFit.contain, errorBuilder: (_, __, ___) => _iconeClasse(classe)) : _iconeClasse(classe),
           ),
           const SizedBox(width: 8),
@@ -523,7 +523,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
     return Container(
       key: const Key('cart_sua_posicao'),
       padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), color: const Color(0xFF14244C), border: Border.all(color: _ouroTom, width: 1.6), boxShadow: const [BoxShadow(color: Color(0x44FFC93C), blurRadius: 8)]),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), color: const Color(0xFF193580), border: Border.all(color: _ouroTom, width: 1.6), boxShadow: const [BoxShadow(color: Color(0x44FFC429), blurRadius: 8)]),
       child: Row(children: [
         _avatar(42, pos is num ? '#$pos' : null, fonte: 10),
         const SizedBox(width: 12),
@@ -544,7 +544,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
           },
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), gradient: const LinearGradient(colors: [Color(0xFF7B4FD6), Color(0xFF4B2A9A)]), border: Border.all(color: _ouroTom)),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), gradient: const LinearGradient(colors: [Color(0xFF7B4FD6), Color(0xFF3426A0)]), border: Border.all(color: _ouroTom)),
             child: const Text('Ver ranking', style: TextStyle(fontSize: 12, fontFamily: 'Baloo2', fontWeight: FontWeight.w900, height: 1.25, color: _branco)),
           ),
         ),
@@ -580,15 +580,15 @@ class _CarteiraTelaState extends State<CarteiraTela> {
       const SizedBox(width: 10),
       b('cart_btn_vender', 'Vender', 'vender', const [Color(0xFFFF7585), Color(0xFFE84A60)], () => compra('V')),
       const SizedBox(width: 10),
-      b('cart_btn_extrato', 'Extrato', 'extrato', const [Color(0xFF35A9DC), Color(0xFF1C7DB5)], () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => HistoricoCarteiraTela(api: widget.api)))),
+      b('cart_btn_extrato', 'Extrato', 'extrato', const [Color(0xFF35A9DC), Color(0xFF1B75B5)], () => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => HistoricoCarteiraTela(api: widget.api)))),
     ]);
   }
 
   /// Painel da tela: azul fechado com borda fina, sem brilho.
   static final _painel = BoxDecoration(
     borderRadius: BorderRadius.circular(12),
-    gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF01C2B52), Color(0xF0162445)]),
-    border: Border.all(color: const Color(0xFF2F4778), width: 1.2),
+    gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF0253F85), Color(0xF01F397B)]),
+    border: Border.all(color: const Color(0xFF33519B), width: 1.2),
   );
 
   Widget _iconeClasse(String classe) {
@@ -599,8 +599,8 @@ class _CarteiraTelaState extends State<CarteiraTela> {
   // ---- 7. Ranking e Missões (cartões do app antigo)
   BoxDecoration get _cvCard => BoxDecoration(
         borderRadius: BorderRadius.circular(22),
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment(0.6, 1), colors: [Color(0xFF10204A), Color(0xFF0A1433)]),
-        border: Border.all(color: const Color(0xFF2B4A8C)),
+        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment(0.6, 1), colors: [Color(0xFF14317F), Color(0xFF10286C)]),
+        border: Border.all(color: const Color(0xFF274AA1)),
         boxShadow: const [BoxShadow(color: Color(0x73020617), blurRadius: 22, offset: Offset(0, 8))],
       );
 
@@ -691,8 +691,8 @@ class _Linha extends CustomPainter {
     final mn = v.reduce(math.min), mx = v.reduce(math.max);
     final fa = (mx - mn).abs() < 1e-9 ? 1.0 : mx - mn;
     Offset pt(int i) => Offset(s.width * i / (v.length - 1), s.height - 6 - (s.height - 12) * (v[i] - mn) / fa);
-    final eixo = Paint()..color = const Color(0xFF3F5C94)..strokeWidth = 1;
-    final grade = Paint()..color = const Color(0x553F5C94)..strokeWidth = 1;
+    final eixo = Paint()..color = const Color(0xFF3D5CA1)..strokeWidth = 1;
+    final grade = Paint()..color = const Color(0x553D5CA1)..strokeWidth = 1;
     for (var i = 1; i <= 10; i++) {
       c.drawLine(Offset(s.width * i / 10, 0), Offset(s.width * i / 10, s.height), grade);
     }

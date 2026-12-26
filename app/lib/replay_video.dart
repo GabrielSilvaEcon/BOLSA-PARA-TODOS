@@ -63,10 +63,10 @@ class QuadroVideo extends StatelessWidget {
       height: 2576 * u,
       child: MediaQuery.withNoTextScaling(
         child: DecoratedBox(
-          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1C415C), Color(0xFF12263F), Color(0xFF0B1A33)])),
+          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF214A8B), Color(0xFF193876), Color(0xFF112D6C)])),
           child: Stack(children: [
             Positioned(left: 0, right: 0, top: 60 * u, child: Center(child: logo(400))),
-            Positioned(left: 0, right: 0, top: 296 * u, child: Center(child: frase(titulo.isEmpty ? 'REPLAY DO DUELO' : 'REPLAY · $titulo', 74, cor: const Color(0xFFF0C565)))),
+            Positioned(left: 0, right: 0, top: 296 * u, child: Center(child: frase(titulo.isEmpty ? 'REPLAY DO DUELO' : 'REPLAY · $titulo', 74, cor: const Color(0xFFF5BF46)))),
             Positioned(left: 57 * u, top: 420 * u, width: 1336 * u, child: CenaReplay(d, pos, u: u, altGrafico: 1520 * u, anonimo: true)),
             Positioned(left: 0, right: 0, top: 2392 * u, child: Center(child: frase('Você teria comprado ou vendido?', 72))),
             if (fim > 0)
@@ -74,7 +74,7 @@ class QuadroVideo extends StatelessWidget {
                 child: Opacity(
                   opacity: fim,
                   child: DecoratedBox(
-                    decoration: const BoxDecoration(gradient: RadialGradient(center: Alignment(0, -.25), radius: 1.1, colors: [Color(0xF51E4A6E), Color(0xFA0B1A33)])),
+                    decoration: const BoxDecoration(gradient: RadialGradient(center: Alignment(0, -.25), radius: 1.1, colors: [Color(0xF51E4B96), Color(0xFA112D6C)])),
                     child: Transform.scale(
                       scale: .7 + .3 * salto,
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -88,7 +88,7 @@ class QuadroVideo extends StatelessWidget {
                         DecoratedBox(
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(40 * u),
-                            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF7E09A), Color(0xFFD9A441)]),
+                            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF8DD8A), Color(0xFFE6A62F)]),
                             boxShadow: [BoxShadow(color: const Color(0x99040A14), blurRadius: 24 * u, offset: Offset(0, 12 * u))],
                           ),
                           child: Padding(padding: EdgeInsets.symmetric(horizontal: 70 * u, vertical: 34 * u), child: frase('JOGUE GRÁTIS', 100, cor: const Color(0xFF3A2506), larg: 760)),
@@ -226,7 +226,7 @@ class _VideoReplayTelaState extends State<VideoReplayTela> with SingleTickerProv
                   Expanded(
                     child: FittedBox(
                       child: Container(
-                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFD9A441), width: 2)),
+                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE6A62F), width: 2)),
                         padding: const EdgeInsets.all(2),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(11),
@@ -255,7 +255,7 @@ class _VideoReplayTelaState extends State<VideoReplayTela> with SingleTickerProv
                               SizedBox(height: 30 * u),
                               SizedBox(
                                 width: 1000 * u,
-                                child: ClipRRect(borderRadius: BorderRadius.circular(20 * u), child: LinearProgressIndicator(value: _feito, minHeight: 32 * u, color: const Color(0xFFE5B44C), backgroundColor: const Color(0xFF182F46))),
+                                child: ClipRRect(borderRadius: BorderRadius.circular(20 * u), child: LinearProgressIndicator(value: _feito, minHeight: 32 * u, color: const Color(0xFFEEB336), backgroundColor: const Color(0xFF22427C))),
                               ),
                               SizedBox(height: 20 * u),
                               Text('Não feche esta tela.', style: rubik(44 * u, cor: cinzaLetra)),

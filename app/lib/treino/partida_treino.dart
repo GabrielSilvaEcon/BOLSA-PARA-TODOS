@@ -142,7 +142,7 @@ class _VitoriaTreinoTelaState extends State<VitoriaTreinoTela> {
 
   @override
   Widget build(BuildContext context) {
-    const fundo = Color(0xFF0B1934);
+    const fundo = Color(0xFF112C6D);
     return Scaffold(
       backgroundColor: fundo,
       body: Center(
@@ -154,7 +154,7 @@ class _VitoriaTreinoTelaState extends State<VitoriaTreinoTela> {
               final r = ((z.maxHeight - pe) / PalcoResultado.altura).clamp(u * .55, u * 1.12), desce = (m.top - 118 * r).clamp(0.0, 60.0);
               Widget valor(bool voce) => Text(ResultadoPartida.moeda(voce ? widget.total : widget.rival, sinal: true),
                   key: Key(voce ? 'treino_total' : 'treino_rival'),
-                  style: barlow((voce ? 84 : 74) * r, forte: true, cor: voce ? const Color(0xFF45D37C) : const Color(0xFFA9B4C4)).copyWith(shadows: [Shadow(color: const Color(0xB3000000), blurRadius: 5 * r, offset: Offset(0, 4 * r))]));
+                  style: barlow((voce ? 84 : 74) * r, forte: true, cor: voce ? const Color(0xFF45D37C) : const Color(0xFFB7C1CF)).copyWith(shadows: [Shadow(color: const Color(0xB3000000), blurRadius: 5 * r, offset: Offset(0, 4 * r))]));
               return Stack(children: [
                 Positioned(left: 0, right: 0, top: desce + 1153 * (r - u), child: const Image(image: AssetImage('assets/resultado/palco.webp'), fit: BoxFit.fitWidth, alignment: Alignment.topCenter)),
                 Positioned(left: 0, right: 0, top: desce + 1180 * r, height: 330 * r, child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000B1934), fundo])))),
@@ -175,7 +175,7 @@ class _VitoriaTreinoTelaState extends State<VitoriaTreinoTela> {
                       child: Padding(
                         padding: EdgeInsets.fromLTRB(50 * u, 30 * u, 50 * u, 30 * u),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                          Text('VOCÊ JÁ SABE', style: barlow(50 * u, forte: true, cor: const Color(0xFFE2BC66))),
+                          Text('VOCÊ JÁ SABE', style: barlow(50 * u, forte: true, cor: const Color(0xFFECBA48))),
                           for (final l in VitoriaTreinoTela.licoes[widget.treino]!)
                             Row(children: [
                               Icon(Icons.check_circle_rounded, size: 62 * u, color: const Color(0xFF45D37C)),

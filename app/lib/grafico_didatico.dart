@@ -14,8 +14,8 @@ class GraficoDidatico extends StatelessWidget {
   final double altura;
   final double u; // tamanho de 1 ponto da arte (1125 de largura)
 
-  static const _fundo = Color(0xFF14223B);
-  static const _borda = Color(0xFF273F6E);
+  static const _fundo = Color(0xFF1B2F57);
+  static const _borda = Color(0xFF2A4682);
 
   @override
   Widget build(BuildContext context) {
@@ -31,8 +31,8 @@ class GraficoDidatico extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), color: const Color(0x33FFD66B)),
-            child: const Text('EXEMPLO DIDÁTICO · NÃO É PREÇO REAL', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, letterSpacing: 0.4, color: Color(0xFFFFD66B))),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), color: const Color(0x33FFCD49)),
+            child: const Text('EXEMPLO DIDÁTICO · NÃO É PREÇO REAL', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, letterSpacing: 0.4, color: Color(0xFFFFCD49))),
           ),
         ),
         SizedBox(height: altura, width: double.infinity, child: CustomPaint(painter: _PintorGrafico(spec, DefaultTextStyle.of(context).style))),
@@ -53,7 +53,7 @@ class _PintorGrafico extends CustomPainter {
 
   static const _verde = Color(0xFF2BA873);
   static const _vermelho = Color(0xFFE2484A);
-  static const _amarelo = Color(0xFFFFD66B);
+  static const _amarelo = Color(0xFFFFCD49);
   static const _azul = Color(0xFF5BE0FF);
 
   double _n(Object? v) => (v as num).toDouble();
@@ -159,7 +159,7 @@ class _PintorGrafico extends CustomPainter {
       if (r == null) continue;
       final tp = TextPainter(text: TextSpan(text: '$r', style: base.copyWith(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.white)), textDirection: TextDirection.ltr)..layout();
       final cx = Rect.fromLTWH(ml - 4, y(_n(ln['y'])) - tp.height / 2 - 3, tp.width + 12, tp.height + 6);
-      canvas.drawRRect(RRect.fromRectAndRadius(cx, const Radius.circular(4)), Paint()..color = '${ln['cor']}' == 'suporte' || '${ln['cor']}' == 'resistencia' ? _cor(ln['cor']) : const Color(0xFF9A7326));
+      canvas.drawRRect(RRect.fromRectAndRadius(cx, const Radius.circular(4)), Paint()..color = '${ln['cor']}' == 'suporte' || '${ln['cor']}' == 'resistencia' ? _cor(ln['cor']) : const Color(0xFFBD8820));
       tp.paint(canvas, cx.topLeft + const Offset(6, 3));
     }
 
@@ -167,7 +167,7 @@ class _PintorGrafico extends CustomPainter {
     for (final p in pontos) {
       final c = Offset(x(_n(p['i'])), y(_n(p['y'])));
       canvas.drawCircle(c, 5, Paint()..color = Colors.white);
-      canvas.drawCircle(c, 5, Paint()..color = const Color(0xFF14223B)..style = PaintingStyle.stroke..strokeWidth = 1.6);
+      canvas.drawCircle(c, 5, Paint()..color = const Color(0xFF1B2F57)..style = PaintingStyle.stroke..strokeWidth = 1.6);
       final r = '${p['rotulo']}';
       final folga = velas ? corpoW / 2 + 9 : 9.0; // nos candles, o rótulo lateral sai do corpo
       switch ('${p['lado']}') {
@@ -196,7 +196,7 @@ class _PintorGrafico extends CustomPainter {
     };
     if (fundo) {
       // etiqueta com fundo escuro: continua legível quando passa por cima de um candle
-      canvas.drawRRect(RRect.fromRectAndRadius((pos & tp.size).inflate(2.5), const Radius.circular(5)), Paint()..color = const Color(0xE60B1A47));
+      canvas.drawRRect(RRect.fromRectAndRadius((pos & tp.size).inflate(2.5), const Radius.circular(5)), Paint()..color = const Color(0xE60E2362));
     }
     tp.paint(canvas, pos);
   }

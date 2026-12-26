@@ -254,10 +254,10 @@ class _MesaTradeTelaState extends State<MesaTradeTela> {
             Center(
               child: FittedBox(
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Container(width: 15 * u, height: 15 * u, decoration: BoxDecoration(shape: BoxShape.circle, color: usadas.length == 3 ? const Color(0xFF3CCB7F) : const Color(0xFFE5A23D))),
+                  Container(width: 15 * u, height: 15 * u, decoration: BoxDecoration(shape: BoxShape.circle, color: usadas.length == 3 ? const Color(0xFF3CCB7F) : const Color(0xFFEEA02B))),
                   SizedBox(width: 11 * u),
                   Text(usadas.length == 3 ? '${nomesPlano[plano]} VAI PARA A PARTIDA' : 'FALTA${usadas.length == 2 ? '' : 'M'} ${3 - usadas.length} SETUP${usadas.length == 2 ? '' : 'S'} NO ${nomesPlano[plano]}',
-                      textScaler: TextScaler.noScaling, style: letraMesa(28 * u, const Color(0xFF93A2BF), FontWeight.w400)),
+                      textScaler: TextScaler.noScaling, style: letraMesa(28 * u, const Color(0xFFA4B2CD), FontWeight.w400)),
                 ]),
               ),
             )),
@@ -311,7 +311,7 @@ class _MesaTradeTelaState extends State<MesaTradeTela> {
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(children: [
-              if (ok) Confere(tam: 38 * u, cor: const Color(0xFF35B871)) else Icon(Icons.warning_amber_rounded, size: 46 * u, color: const Color(0xFFE5A23D)),
+              if (ok) Confere(tam: 38 * u, cor: const Color(0xFF35B871)) else Icon(Icons.warning_amber_rounded, size: 46 * u, color: const Color(0xFFEEA02B)),
               SizedBox(width: 17 * u),
               Text(frase, textScaler: TextScaler.noScaling, style: letraMesa(38.5 * u, brancoMesa)),
             ]),
@@ -330,8 +330,8 @@ class _BarraLeitura extends CustomPainter {
   @override
   void paint(Canvas c, Size z) {
     final r = RRect.fromRectAndRadius(Offset.zero & z, Radius.circular(z.height / 2));
-    c.drawRRect(r, Paint()..color = const Color(0xFF111931));
-    c.drawRRect(r.deflate(1.8 * u), Paint()..style = PaintingStyle.stroke..strokeWidth = 3.6 * u..color = const Color(0xFF2B4270));
+    c.drawRRect(r, Paint()..color = const Color(0xFF1E326A));
+    c.drawRRect(r.deflate(1.8 * u), Paint()..style = PaintingStyle.stroke..strokeWidth = 3.6 * u..color = const Color(0xFF314E97));
     if (v <= 0) return;
     final f = Rect.fromLTWH(7 * u, 7 * u, (z.width - 14 * u) * v, z.height - 14 * u);
     c.drawRRect(RRect.fromRectAndRadius(f, Radius.circular(f.height / 2)), Paint()..color = cores.last);
@@ -500,9 +500,9 @@ class _LinhaTroca extends StatelessWidget {
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Row(children: [
-                        Text('NÍVEL ${s.nivelMesa}', textScaler: TextScaler.noScaling, style: letraMesa(32.5 * u, const Color(0xFF93A0B8), FontWeight.w400)),
+                        Text('NÍVEL ${s.nivelMesa}', textScaler: TextScaler.noScaling, style: letraMesa(32.5 * u, const Color(0xFFA6B2C9), FontWeight.w400)),
                         SizedBox(width: 35 * u),
-                        Text(s.textoAcerto, textScaler: TextScaler.noScaling, style: letraMesa(32.5 * u, const Color(0xFF93A0B8), FontWeight.w400)),
+                        Text(s.textoAcerto, textScaler: TextScaler.noScaling, style: letraMesa(32.5 * u, const Color(0xFFA6B2C9), FontWeight.w400)),
                       ]),
                     ),
                   ]),
@@ -556,7 +556,7 @@ class _BibliotecaTelaState extends State<BibliotecaTela> {
                 child: ListView(padding: EdgeInsets.only(bottom: 40 * u), children: [
                   if (prontas.isNotEmpty) ...[secao('PRONTO${prontas.length == 1 ? '' : 'S'} PARA EVOLUIR', ouroMesa, 26), for (final s in prontas) linha(s, vao: 22)],
                   if (outras.isNotEmpty) ...[secao('MEUS SETUPS', const Color(0xFFC5CDDC), 26), for (final s in outras) linha(s)],
-                  if (descobrir.isNotEmpty) ...[secao('PARA DESCOBRIR', const Color(0xFF7C8AA6), 28), for (final s in descobrir) linha(s)],
+                  if (descobrir.isNotEmpty) ...[secao('PARA DESCOBRIR', const Color(0xFF94A2BE), 28), for (final s in descobrir) linha(s)],
                 ]),
               ),
             ]);
@@ -574,15 +574,15 @@ class LinhaBiblioteca extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final trancada = s['nivel'] == null, pronta = !trancada && s.pronta;
-    final cinza = const Color(0xFF93A0B8);
+    final cinza = const Color(0xFFA6B2C9);
     Text t(String x, double tam, Color cor, [FontWeight p = FontWeight.w400]) => Text(x, textScaler: TextScaler.noScaling, style: letraMesa(tam * u, cor, p));
     return Pressionavel(
       aoTocar: () => Navigator.of(context).push(_rota(CartaDetalheTela(m: m, id: '${s['id']}'))),
       child: CaixaMesa(
         u: u,
         acesa: pronta,
-        borda: trancada ? const [Color(0xFF2B3A57), Color(0xFF283651)] : azulBorda,
-        fundo: trancada ? const [Color(0xFF1A2536), Color(0xFF1A2434)] : const [Color(0xFF15223F), Color(0xFF13203B)],
+        borda: trancada ? const [Color(0xFF3C5388), Color(0xFF3B5084)] : azulBorda,
+        fundo: trancada ? const [Color(0xFF2F436F), Color(0xFF31446D)] : const [Color(0xFF203876), Color(0xFF1D3673)],
         child: SizedBox(
           height: (trancada ? 160 : (pronta ? 175 : 171)) * u,
           child: Row(children: [
@@ -591,16 +591,16 @@ class LinhaBiblioteca extends StatelessWidget {
             SizedBox(width: 27 * u),
             Expanded(
               child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                FittedBox(fit: BoxFit.scaleDown, child: t(s.nomeMesa, 41, trancada ? const Color(0xFF8791A5) : brancoMesa, FontWeight.w700)),
+                FittedBox(fit: BoxFit.scaleDown, child: t(s.nomeMesa, 41, trancada ? const Color(0xFF9FA9BD) : brancoMesa, FontWeight.w700)),
                 if (trancada)
-                  FittedBox(fit: BoxFit.scaleDown, child: t(comoLibera(s), 32.5, const Color(0xFF7F8A9F)))
+                  FittedBox(fit: BoxFit.scaleDown, child: t(comoLibera(s), 32.5, const Color(0xFF99A4B9)))
                 else ...[
                   t('NÍVEL ${s.nivelMesa}', 32.5, cinza),
                   SizedBox(height: 7 * u),
                   FittedBox(fit: BoxFit.scaleDown, child: Row(children: [
                     BarraCopiasMesa(u: u, frac: s.fracCopias, larg: 328, altura: 16, cheia: pronta || s.noMaximo),
                     SizedBox(width: 16 * u),
-                    t(s.textoCopias, 27, pronta || s.noMaximo ? const Color(0xFFF0C873) : cinza, pronta ? FontWeight.w700 : FontWeight.w400),
+                    t(s.textoCopias, 27, pronta || s.noMaximo ? const Color(0xFFF5C050) : cinza, pronta ? FontWeight.w700 : FontWeight.w400),
                   ])),
                 ],
               ]),
@@ -682,7 +682,7 @@ class CartaDetalheTela extends StatelessWidget {
                                 child: SizedBox(
                                   height: 154 * u,
                                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                    Text(t, textScaler: TextScaler.noScaling, style: letraMesa(36 * u, const Color(0xFFD9B36A), FontWeight.w400)),
+                                    Text(t, textScaler: TextScaler.noScaling, style: letraMesa(36 * u, const Color(0xFFE6B24C), FontWeight.w400)),
                                     SizedBox(height: 2 * u),
                                     Padding(padding: EdgeInsets.symmetric(horizontal: 18 * u), child: FittedBox(fit: BoxFit.scaleDown, child: Text(v, textScaler: TextScaler.noScaling, style: letraMesa(56 * u, brancoMesa)))),
                                   ]),
@@ -736,7 +736,7 @@ class CartaDetalheTela extends StatelessWidget {
     ];
     return CaixaMesa(
       u: u,
-      fundo: const [Color(0xFF13203F), Color(0xFF101C37)],
+      fundo: const [Color(0xFF1B3576), Color(0xFF19316F)],
       child: Padding(
         padding: EdgeInsets.fromLTRB(38 * u, 28 * u, 34 * u, 24 * u),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -799,12 +799,12 @@ class PainelEvolucao extends StatelessWidget {
           TextoMesa('EVOLUÇÃO', u: u, x: 38, cap: 40, tam: 38, cor: ouroMesa),
           Positioned(left: 326 * u, top: 43 * u, child: LuzesNivel(u: u, nivel: nv, total: s.nivelMaxMesa)),
           if (max) ...[
-            TextoMesa('NÍVEL MÁXIMO', u: u, x: 40, cap: 144, tam: 57, larg: 893, alinha: Alignment.center, brilho: const Color(0xFFE5A93C)),
+            TextoMesa('NÍVEL MÁXIMO', u: u, x: 40, cap: 144, tam: 57, larg: 893, alinha: Alignment.center, brilho: const Color(0xFFEEA92A)),
             TextoMesa('+$nv% no lucro', u: u, x: 40, cap: 216, tam: 39.5, peso: FontWeight.w400, cor: const Color(0xFF45BE7F), larg: 893, alinha: Alignment.center),
           ] else ...[
             TextoMesa('NÍVEL $nv', u: u, x: 116, cap: 144, tam: 57, larg: 300, alinha: Alignment.center),
             Positioned(left: 440 * u, top: 132 * u, child: Image.asset('${pastaMesa}seta.webp', width: 96 * u, height: 66 * u, fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
-            TextoMesa('NÍVEL ${nv + 1}', u: u, x: 555, cap: 144, tam: 57, larg: 300, alinha: Alignment.center, brilho: const Color(0xFFE5A93C)),
+            TextoMesa('NÍVEL ${nv + 1}', u: u, x: 555, cap: 144, tam: 57, larg: 300, alinha: Alignment.center, brilho: const Color(0xFFEEA92A)),
             TextoMesa('+$nv% no lucro', u: u, x: 116, cap: 216, tam: 39.5, peso: FontWeight.w400, cor: cinzaAzul, larg: 300, alinha: Alignment.center),
             Positioned(left: 470 * u, top: 213 * u, child: SetaFina(tam: 34 * u, cor: cinzaAzul, esp: 0.11)),
             TextoMesa('+${nv + 1}% no lucro', u: u, x: 554, cap: 216, tam: 39.5, peso: FontWeight.w400, cor: const Color(0xFF45BE7F), larg: 300, alinha: Alignment.center),
@@ -814,7 +814,7 @@ class PainelEvolucao extends StatelessWidget {
             top: 283 * u,
             child: Stack(alignment: Alignment.center, children: [
               BarraCopiasMesa(u: u, frac: s.fracCopias, larg: 897, altura: 60, cheia: s.pronta || max),
-              Text(max ? 'SETUP COMPLETO' : '${s.textoCopias} SETUPS', textScaler: TextScaler.noScaling, style: letraMesa(34 * u, s.pronta || max ? const Color(0xFF5E3C0C) : brancoMesa, s.pronta || max ? FontWeight.w700 : FontWeight.w500)),
+              Text(max ? 'SETUP COMPLETO' : '${s.textoCopias} SETUPS', textScaler: TextScaler.noScaling, style: letraMesa(34 * u, s.pronta || max ? const Color(0xFF65400C) : brancoMesa, s.pronta || max ? FontWeight.w700 : FontWeight.w500)),
             ]),
           ),
         ]),
@@ -842,13 +842,13 @@ class _PintorLuzes extends CustomPainter {
   void paint(Canvas c, Size z) {
     for (var i = 0; i < total; i++) {
       final o = Offset((24 + i * 68.2) * u, 24 * u), luz = i < nivel - 1 ? 1.0 : (i == nivel - 1 ? nova : 0.0);
-      c.drawCircle(o, 22 * u, Paint()..color = const Color(0xFF1B2745));
-      c.drawCircle(o, 22.5 * u, Paint()..style = PaintingStyle.stroke..strokeWidth = 4 * u..color = const Color(0xFF34486F));
+      c.drawCircle(o, 22 * u, Paint()..color = const Color(0xFF293F7B));
+      c.drawCircle(o, 22.5 * u, Paint()..style = PaintingStyle.stroke..strokeWidth = 4 * u..color = const Color(0xFF3E5896));
       if (luz <= 0) continue;
-      c.drawCircle(o, 25 * u, Paint()..color = const Color(0xFFE5A63A).withValues(alpha: 0.55 * luz)..maskFilter = MaskFilter.blur(BlurStyle.normal, 9 * u));
-      c.drawCircle(o, 22 * u, Paint()..color = const Color(0xFF9A6A24).withValues(alpha: luz));
-      c.drawCircle(o, 22.5 * u, Paint()..style = PaintingStyle.stroke..strokeWidth = 4 * u..color = const Color(0xFFE9BE64).withValues(alpha: luz));
-      c.drawCircle(o, 16.5 * u, Paint()..shader = RadialGradient(colors: [const Color(0xFFFFFBE0), const Color(0xFFFBD978), const Color(0xFFE6AC45)].map((x) => x.withValues(alpha: luz)).toList(), stops: const [0, 0.6, 1]).createShader(Rect.fromCircle(center: o, radius: 16.5 * u)));
+      c.drawCircle(o, 25 * u, Paint()..color = const Color(0xFFEEA529).withValues(alpha: 0.55 * luz)..maskFilter = MaskFilter.blur(BlurStyle.normal, 9 * u));
+      c.drawCircle(o, 22 * u, Paint()..color = const Color(0xFFBD7C1E).withValues(alpha: luz));
+      c.drawCircle(o, 22.5 * u, Paint()..style = PaintingStyle.stroke..strokeWidth = 4 * u..color = const Color(0xFFF1BA46).withValues(alpha: luz));
+      c.drawCircle(o, 16.5 * u, Paint()..shader = RadialGradient(colors: [const Color(0xFFFFFBE0), const Color(0xFFFCD052), const Color(0xFFEFAA31)].map((x) => x.withValues(alpha: luz)).toList(), stops: const [0, 0.6, 1]).createShader(Rect.fromCircle(center: o, radius: 16.5 * u)));
     }
   }
 
@@ -906,7 +906,7 @@ Future<void> evoluirCarta(BuildContext context, MesaDados m, Map<String, dynamic
   final nova = m.carta('${s['id']}') ?? s;
   await showGeneralDialog<void>(
     context: context,
-    barrierColor: const Color(0xFC070B18),
+    barrierColor: const Color(0xFC122251),
     transitionDuration: const Duration(milliseconds: 250),
     pageBuilder: (_, __, ___) => EvoluiuTela(carta: nova),
   );
@@ -1006,7 +1006,7 @@ class _TrocaPlanoState extends State<TrocaPlano> {
                     alt: 108,
                     cor: i == _m.plano ? CorResultado.ouro : CorResultado.noite,
                     aoTocar: () => _escolher(i),
-                    child: Text(nomesPlano[i], textScaler: TextScaler.noScaling, style: barlow(46 * u, forte: true, cor: i == _m.plano ? const Color(0xFF55350F) : (i < _m.planos.length && _m.planos[i].length >= 3 ? const Color(0xFFF0F3F8) : const Color(0xFF7F8FA8)))),
+                    child: Text(nomesPlano[i], textScaler: TextScaler.noScaling, style: barlow(46 * u, forte: true, cor: i == _m.plano ? const Color(0xFF56360F) : (i < _m.planos.length && _m.planos[i].length >= 3 ? const Color(0xFFF0F3F8) : const Color(0xFF97A7BF)))),
                   ),
                 ),
               ],

@@ -43,7 +43,7 @@ class CenaArte extends StatelessWidget {
       });
 }
 
-const letraOuro = [Color(0xFFFFE9A8), Color(0xFFE9BC5C), Color(0xFFB9822F)], letraPrata = [Color(0xFFFFFFFF), Color(0xFFEDF0F5), Color(0xFFA9B2C2)];
+const letraOuro = [Color(0xFFFFE8A2), Color(0xFFF1B941), Color(0xFFD28C24)], letraPrata = [Color(0xFFFFFFFF), Color(0xFFEDF0F5), Color(0xFFB7C0CE)];
 
 /// Letras em relevo: degradê por dentro (recomeça a cada linha) e contorno escuro por fora.
 class LetraRelevo extends StatelessWidget {
@@ -175,7 +175,7 @@ void pintaPapel(Canvas c, double w, double h, double u, double s, double forca) 
     c.rotate(s * (1 + g.$3) + i);
     c.scale(1, cos(s * 3 + i).abs() * .75 + .25);
     c.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset.zero, width: 38 * u, height: 17 * u), Radius.circular(4 * u)),
-        Paint()..color = (i % 3 == 0 ? const Color(0xFFFFE08A) : const Color(0xFFE0A93A)).withValues(alpha: .9 * forca * min(1, sin(f * pi) * 2.5)));
+        Paint()..color = (i % 3 == 0 ? const Color(0xFFFFD663) : const Color(0xFFEBAB29)).withValues(alpha: .9 * forca * min(1, sin(f * pi) * 2.5)));
     c.restore();
   }
 }

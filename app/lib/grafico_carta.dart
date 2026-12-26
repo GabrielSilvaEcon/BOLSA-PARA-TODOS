@@ -110,9 +110,9 @@ class GraficoCarta extends CustomPainter {
   }
 
   void _faixa(Canvas c, Rect r, {bool meio = true}) {
-    c.drawRect(r, Paint()..color = const Color(0x40633C8E));
+    c.drawRect(r, Paint()..color = const Color(0x40623C8F));
     final e = tela == TelaGrafico.mini ? 1.1 : 1.6;
-    final cor = tela == TelaGrafico.mini ? const Color(0x9999AACC) : const Color(0x88AAB6D4);
+    final cor = tela == TelaGrafico.mini ? const Color(0x99A6B5D3) : const Color(0x88AAB6D4);
     for (final y in [r.top, if (meio) r.center.dy, r.bottom]) {
       _tracejada(c, r.left, r.right, y, cor, e, traco: tela == TelaGrafico.mini ? 5 : 8, vao: tela == TelaGrafico.mini ? 3.5 : 5);
     }
@@ -136,9 +136,9 @@ class GraficoCarta extends CustomPainter {
   }
 
   void _circulo(Canvas c, Offset o, double r, double e) {
-    c.drawCircle(o, r, Paint()..style = PaintingStyle.stroke..strokeWidth = e * 2.2..color = const Color(0x66F2C25A)..maskFilter = MaskFilter.blur(BlurStyle.normal, e * 1.6));
+    c.drawCircle(o, r, Paint()..style = PaintingStyle.stroke..strokeWidth = e * 2.2..color = const Color(0x66F7BC3E)..maskFilter = MaskFilter.blur(BlurStyle.normal, e * 1.6));
     c.drawCircle(o, r, Paint()..style = PaintingStyle.stroke..strokeWidth = e
-      ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF9DB8A), Color(0xFFDFA94B)]).createShader(Rect.fromCircle(center: o, radius: r)));
+      ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFBD367), Color(0xFFEAA836)]).createShader(Rect.fromCircle(center: o, radius: r)));
   }
 
   /// A subida ou a queda que veio antes do padrão: preços inventados, mas sempre os mesmos, terminando onde o desenho da carta começa.
@@ -231,7 +231,7 @@ class GraficoCarta extends CustomPainter {
       c.drawPath(Path()..addPolygon([...prontas[0], ...prontas[1].reversed], true), Paint()..color = const Color(0x33A06EE8));
     }
     for (final (k, p) in prontas.indexed) {
-      c.drawPath(_curva(p), Paint()..style = PaintingStyle.stroke..strokeWidth = mini ? 1.5 : 2.6..color = k == 0 ? const Color(0xFF5CC0F0) : const Color(0xFFE9B957));
+      c.drawPath(_curva(p), Paint()..style = PaintingStyle.stroke..strokeWidth = mini ? 1.5 : 2.6..color = k == 0 ? const Color(0xFF5CC0F0) : const Color(0xFFF1B63D));
     }
     c.restore();
 
@@ -254,7 +254,7 @@ class GraficoCarta extends CustomPainter {
       double y2(double v) => q.bottom - (v - l2) / (h2 - l2) * q.height;
       if (painel.$4) {
         for (final (i, v) in vals.indexed) {
-          c.drawRect(Rect.fromLTRB(x(i) - larguraCorpo / 2, q.bottom - v / h2 * q.height, x(i) + larguraCorpo / 2, q.bottom), Paint()..color = i == nAntes + b ? const Color(0xFFF2C25A) : const Color(0x995C8AC4));
+          c.drawRect(Rect.fromLTRB(x(i) - larguraCorpo / 2, q.bottom - v / h2 * q.height, x(i) + larguraCorpo / 2, q.bottom), Paint()..color = i == nAntes + b ? const Color(0xFFF7BC3E) : const Color(0x995C8AC4));
         }
       } else {
         _faixa(c, q, meio: painel.$3.isEmpty);

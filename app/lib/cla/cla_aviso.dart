@@ -13,7 +13,7 @@ import 'cla_casa.dart';
 import 'cla_pecas.dart';
 import 'cla_tema.dart';
 
-const _apagado = Color(0xFF8193A2), _limite = 1000; // o mesmo TEXTO_MAX de mensagens.py
+const _apagado = Color(0xFF9AACBB), _limite = 1000; // o mesmo TEXTO_MAX de mensagens.py
 
 /// Aviso para o clã: o líder escreve e chega nas Mensagens de cada membro. Quem confere tudo é o servidor.
 class ClaAviso extends StatefulWidget {
@@ -121,7 +121,7 @@ class _ClaAvisoState extends State<ClaAviso> {
             Positioned(top: 50 * u, child: BrasaoClan(brasao: widget.cla['brasao'] as String?, tamanho: 300 * u)),
             Positioned(top: 249 * u, child: Transform.translate(offset: Offset(14.4 * u, 0), child: Image.asset('assets/cla/aviso_megafone.webp', width: 261 * u, filterQuality: FilterQuality.medium))),
             Positioned(top: 510 * u, child: NomeSiglaCla('${widget.cla['nome'] ?? ''}', '${widget.cla['sigla'] ?? ''}', u: u)),
-            Positioned(top: 591 * u, child: Text(n > 1 ? 'Chega para todos os $n membros' : 'Só você está no clã por enquanto', style: rubik(36 * u, cor: const Color(0xFFDDBB74)))),
+            Positioned(top: 591 * u, child: Text(n > 1 ? 'Chega para todos os $n membros' : 'Só você está no clã por enquanto', style: rubik(36 * u, cor: const Color(0xFFE8B955)))),
           ]),
         ),
         LinhaCla(alt: 10 * u),
@@ -153,8 +153,8 @@ class _ClaAvisoState extends State<ClaAviso> {
           child: PainelGuerra(
             u: u,
             ouro: true,
-            borda: const [Color(0xFFEFCB77), Color(0xFFB98F47)],
-            cores: const [Color(0xFF152C46), Color(0xFF162B43)],
+            borda: const [Color(0xFFF5C453), Color(0xFFD29837)],
+            cores: const [Color(0xFF1C3D7C), Color(0xFF203E7A)],
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: 267 * u),
               child: Padding(
@@ -196,8 +196,8 @@ class _ClaAvisoState extends State<ClaAviso> {
           width: 95 * u,
           height: 95 * u,
           alignment: Alignment.center,
-          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFFDDB368), width: 4.5 * u)),
-          child: _megafone(58 * u, const Color(0xFFE9C272)),
+          decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFFE9B04B), width: 4.5 * u)),
+          child: _megafone(58 * u, const Color(0xFFF1BC50)),
         ),
         SizedBox(width: 27 * u),
         Expanded(
@@ -207,10 +207,10 @@ class _ClaAvisoState extends State<ClaAviso> {
               SizedBox(width: 18 * u),
               Text('agora', style: rubik(34 * u, cor: _apagado)),
               SizedBox(width: 20 * u),
-              Container(width: 26 * u, height: 26 * u, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFE6B95F))),
+              Container(width: 26 * u, height: 26 * u, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFEFB643))),
             ]),
             SizedBox(height: 7 * u),
-            Text(t.isEmpty ? 'O seu texto aparece aqui' : t, key: const Key('av_previa'), maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(36.5 * u, cor: const Color(0xFF93A3B0))),
+            Text(t.isEmpty ? 'O seu texto aparece aqui' : t, key: const Key('av_previa'), maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(36.5 * u, cor: const Color(0xFFA8B8C4))),
           ]),
         ),
       ]),
@@ -228,7 +228,7 @@ class _ClaAvisoState extends State<ClaAviso> {
             alt: 111 * u,
             padding: EdgeInsets.symmetric(horizontal: 33 * u),
             child: Row(children: [
-              _megafone(59 * u, const Color(0xFF7F92A2)),
+              _megafone(59 * u, const Color(0xFF98ABBB)),
               SizedBox(width: 24 * u),
               Expanded(child: TextoLivre(_emLinha('${a['texto']}'), maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(37.6 * u))),
               SizedBox(width: 20 * u),

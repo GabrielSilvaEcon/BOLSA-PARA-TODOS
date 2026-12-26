@@ -67,7 +67,7 @@ class _ComprarTelaState extends State<ComprarTela> with TickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) => Material(
-        color: const Color(0xFF0A1020),
+        color: const Color(0xFF162859),
         child: MediaQuery.withNoTextScaling(
           child: LayoutBuilder(builder: (context, bc) {
             // a janela vai do X (197) à moldura de baixo (2447); a loja do fundo é mais alta que a arte, para os celulares compridos
@@ -117,19 +117,19 @@ class _ComprarTelaState extends State<ComprarTela> with TickerProviderStateMixin
           1000,
           96,
           Row(children: [
-            Expanded(child: cabe(Text(nome, style: barlow(56 * u, cor: cor ?? const Color(0xFFA9B4C6), forte: cor != null)), Alignment.centerLeft)),
+            Expanded(child: cabe(Text(nome, style: barlow(56 * u, cor: cor ?? const Color(0xFFB6C0D0), forte: cor != null)), Alignment.centerLeft)),
             moeda(70),
             SizedBox(width: 18 * u),
             Text(milhar(valor), key: chave == null ? null : Key(chave), style: barlow(60 * u, forte: true, cor: cor ?? Colors.white).copyWith(shadows: cor == null ? null : [Shadow(color: cor.withValues(alpha: .6), blurRadius: 16 * u)])),
           ]),
         );
-    Widget fio(double y) => em(224, y, 1000, 4, const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF7A673F), Color(0xFF8C7647), Color(0xFF7A673F)]))));
-    final fim = falta ? const Color(0xFFFF7A7A) : const Color(0xFFF3CB69);
+    Widget fio(double y) => em(224, y, 1000, 4, const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF977B3E), Color(0xFFB18D3F), Color(0xFF977B3E)]))));
+    final fim = falta ? const Color(0xFFFF7A7A) : const Color(0xFFF7C549);
 
     return [
       em(98, 233, 1253, 2214, Semantics(label: 'Confirmar compra', header: true, child: _arte('janela'))),
       // o palco: facho de luz, pedestal e o item
-      em(130, 475, 1189, 850, AnimatedBuilder(animation: _vivo, builder: (_, __) => CustomPaint(painter: FachoPalco(u, _vivo.value * 60, _vulcao ? const Color(0xFFFF9A3C) : const Color(0xFFFFD98A), atras: true)))),
+      em(130, 475, 1189, 850, AnimatedBuilder(animation: _vivo, builder: (_, __) => CustomPaint(painter: FachoPalco(u, _vivo.value * 60, _vulcao ? const Color(0xFFFF9A3C) : const Color(0xFFFFCC63), atras: true)))),
       em(195, 1035, 1059, 498, _arte('pedestal')),
       em(444, 1105, 560, 110, const FittedBox(fit: BoxFit.fill, child: SizedBox.square(dimension: 100, child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(colors: [Color(0xCC04070E), Color(0x9904070E), Color(0x0004070E)], stops: [0, .5, 1])))))),
       Positioned(
@@ -146,7 +146,7 @@ class _ComprarTelaState extends State<ComprarTela> with TickerProviderStateMixin
           child: Stack(clipBehavior: Clip.none, children: [widget.item['kind'] == 'combo' ? em(308, 560, 833, 770, ItemPalco(animado: true, item: widget.item, personagem: widget.personagem)) : em(265, 483, 919, 850, ItemPalco(animado: true, item: widget.item, personagem: widget.personagem))]),
         ),
       ),
-      em(130, 475, 1189, 850, IgnorePointer(child: AnimatedBuilder(animation: _vivo, builder: (_, __) => CustomPaint(painter: FachoPalco(u, _vivo.value * 60, _vulcao ? const Color(0xFFFF9A3C) : const Color(0xFFFFD98A), atras: false))))),
+      em(130, 475, 1189, 850, IgnorePointer(child: AnimatedBuilder(animation: _vivo, builder: (_, __) => CustomPaint(painter: FachoPalco(u, _vivo.value * 60, _vulcao ? const Color(0xFFFF9A3C) : const Color(0xFFFFCC63), atras: false))))),
       // a placa
       em(410, 1325, 629, 246, _arte('placa')),
       em(470, 1345, 509, 92, LetraRelevo(nomeDoItem(widget.item), tam: 74, u: u)),
@@ -167,7 +167,7 @@ class _ComprarTelaState extends State<ComprarTela> with TickerProviderStateMixin
           ),
         ),
       ],
-      em(460, rotulo.isEmpty ? 1450 : 1497, 529, 50, cabe(Text(tipoDoItem(widget.item), style: barlow(42 * u, cor: const Color(0xFFA9B4C6))))),
+      em(460, rotulo.isEmpty ? 1450 : 1497, 529, 50, cabe(Text(tipoDoItem(widget.item), style: barlow(42 * u, cor: const Color(0xFFB6C0D0))))),
       // as contas
       linha(1679, 'Preço', preco),
       fio(1740),

@@ -121,7 +121,7 @@ class _FaixaRecordeState extends State<FaixaRecorde> with SingleTickerProviderSt
         color: Colors.transparent,
         child: Center(
           child: DecoratedBox(
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), boxShadow: [BoxShadow(color: const Color(0xFFFFD54F).withValues(alpha: 0.15 + 0.35 * brilho), blurRadius: 12 + 14 * brilho)]),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), boxShadow: [BoxShadow(color: const Color(0xFFFFCF36).withValues(alpha: 0.15 + 0.35 * brilho), blurRadius: 12 + 14 * brilho)]),
             child: SizedBox(width: 400, child: BarraAviso(TipoAviso.coroa, '${widget.titulo}: ${widget.valor}', titulo: 'NOVO RECORDE!')),
           ),
         ),

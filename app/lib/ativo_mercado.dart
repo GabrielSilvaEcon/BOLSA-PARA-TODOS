@@ -58,7 +58,7 @@ class DiscoAtivo extends StatelessWidget {
       padding: EdgeInsets.all(tam * .035),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFE6C578), Color(0xFFA07A3E)]),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFEEC156), Color(0xFFC18A33)]),
         boxShadow: [BoxShadow(color: const Color(0x80050B16), blurRadius: tam * .08, offset: Offset(0, tam * .04))],
       ),
       child: Container(
@@ -66,8 +66,8 @@ class DiscoAtivo extends StatelessWidget {
         padding: EdgeInsets.all(tam * .15),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(color: const Color(0xFF3B6DA0), width: tam * .015),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF225A97), Color(0xFF15305A)]),
+          border: Border.all(color: const Color(0xFF3663A4), width: tam * .015),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1D4FA2), Color(0xFF173B8A)]),
         ),
         child: logo is String && '$logo'.isNotEmpty ? Image.asset('assets/logos/$logo', fit: BoxFit.contain, errorBuilder: (_, __, ___) => FittedBox(child: ini)) : FittedBox(child: ini),
       ),

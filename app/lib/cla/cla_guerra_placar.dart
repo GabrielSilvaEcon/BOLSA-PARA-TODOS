@@ -38,7 +38,7 @@ class PlacarGuerra extends StatelessWidget {
           padding: EdgeInsets.symmetric(vertical: 8 * u),
           child: Column(children: [
             for (final (i, x) in meus.indexed) ...[
-              if (i > 0) Container(height: 2 * u, margin: EdgeInsets.symmetric(horizontal: 34 * u), color: const Color(0xFF2D4D66)),
+              if (i > 0) Container(height: 2 * u, margin: EdgeInsets.symmetric(horizontal: 34 * u), color: const Color(0xFF385A91)),
               _linhaJogador(x, u),
             ],
           ]),
@@ -57,7 +57,7 @@ class PlacarGuerra extends StatelessWidget {
       ouro: meu,
       alt: 132 * u,
       padding: EdgeInsets.only(left: 22 * u, right: 34 * u),
-      cores: meu ? const [Color(0xFF2A5670), Color(0xFF1D3B58)] : null,
+      cores: meu ? const [Color(0xFF2F5997), Color(0xFF244889)] : null,
       child: Row(children: [
         SizedBox(
           width: 82 * u,
@@ -87,7 +87,7 @@ class PlacarGuerra extends StatelessWidget {
     return Container(
       height: 112 * u,
       padding: EdgeInsets.symmetric(horizontal: 34 * u),
-      color: souEu ? const Color(0x33E3BF78) : null,
+      color: souEu ? const Color(0x33ECBA57) : null,
       child: Row(children: [
         FotoPerfil(pessoas[x['email']], api: api, tam: 84 * u),
         SizedBox(width: 24 * u),
@@ -184,14 +184,14 @@ class MoedaGuerra extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         width: tam,
         height: tam,
-        decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [if (brilho) BoxShadow(color: const Color(0x99F0B54A), blurRadius: tam * .2)]),
+        decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [if (brilho) BoxShadow(color: const Color(0x99F5B033), blurRadius: tam * .2)]),
         child: simbolo.isEmpty ? null : Image.asset('assets/cla/moeda_${simbolo.toLowerCase()}.webp', filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => _semArte()),
       );
 
   /// Moeda ligada depois pelo servidor: o logo comum no anel dourado e, sem ele, a primeira letra.
   Widget _semArte() => Container(
         padding: EdgeInsets.all(tam * .2),
-        decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF17334D), border: Border.all(color: const Color(0xFFEFC25B), width: tam * .05)),
+        decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF1E4281), border: Border.all(color: const Color(0xFFF5BD3F), width: tam * .05)),
         child: Image.asset('assets/logos/cripto/${simbolo.toLowerCase()}.webp', errorBuilder: (_, __, ___) => FittedBox(child: Text(simbolo.substring(0, 1), style: rubik(tam * .39, p: FontWeight.w600)))),
       );
 }

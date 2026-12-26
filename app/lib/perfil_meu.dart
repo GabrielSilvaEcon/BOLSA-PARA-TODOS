@@ -122,10 +122,10 @@ class _PerfilTelaState extends State<PerfilTela> {
   Widget build(BuildContext context) {
     final d = _d;
     return Scaffold(
-      backgroundColor: const Color(0xFF0C1929),
+      backgroundColor: const Color(0xFF163062),
       body: DecoratedBox(
         decoration: const BoxDecoration(
-            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .3, .56, .8, 1], colors: [Color(0xFF0C1929), Color(0xFF11263D), Color(0xFF16324F), Color(0xFF102037), Color(0xFF0C1828)])),
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .3, .56, .8, 1], colors: [Color(0xFF163062), Color(0xFF183875), Color(0xFF1B4083), Color(0xFF19346F), Color(0xFF162F62)])),
         child: SafeArea(
           bottom: false,
           child: MediaQuery.withNoTextScaling(
@@ -219,8 +219,8 @@ class _PerfilTelaState extends State<PerfilTela> {
             child: Container(
               width: 62 * u,
               height: 62 * u,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF17355A), border: Border.all(color: ouroMedio, width: 4 * u)),
-              child: Icon(Icons.brush_rounded, size: 34 * u, color: const Color(0xFFF1D88C)),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF1A408A), border: Border.all(color: ouroMedio, width: 4 * u)),
+              child: Icon(Icons.brush_rounded, size: 34 * u, color: const Color(0xFFF4D471)),
             ),
           ),
         ),
@@ -338,9 +338,9 @@ class _PerfilTelaState extends State<PerfilTela> {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(8 * u),
-                    border: Border.all(color: const Color(0xFFF1D88C), width: 1.5 * u),
-                    gradient: const LinearGradient(colors: [Color(0xFFC79A4B), Color(0xFFEFD283), Color(0xFFC79A4B)])),
-                child: Text(cargo.toUpperCase(), style: rubik(25 * u, p: FontWeight.w500, cor: const Color(0xFF55380F))),
+                    border: Border.all(color: const Color(0xFFF4D471), width: 1.5 * u),
+                    gradient: const LinearGradient(colors: [Color(0xFFDBA038), Color(0xFFF4CC61), Color(0xFFDBA038)])),
+                child: Text(cargo.toUpperCase(), style: rubik(25 * u, p: FontWeight.w500, cor: const Color(0xFF57390F))),
               ),
             ],
             Icon(livre ? Icons.chevron_right_rounded : Icons.lock_rounded, size: (livre ? 78 : 44) * u, color: ouroMedio),
@@ -354,7 +354,7 @@ class _PerfilTelaState extends State<PerfilTela> {
   Widget _barra(double v, double u) => Container(
         width: double.infinity,
         height: 16 * u,
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(8 * u), color: const Color(0xFF0F1E33), border: Border.all(color: const Color(0xFF8C6E38), width: 1.6 * u)),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(8 * u), color: const Color(0xFF18336C), border: Border.all(color: const Color(0xFFB18432), width: 1.6 * u)),
         child: TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: v.clamp(0.0, 1.0)),
           duration: const Duration(milliseconds: 1200),
@@ -362,13 +362,13 @@ class _PerfilTelaState extends State<PerfilTela> {
           builder: (_, x, __) => FractionallySizedBox(
             alignment: Alignment.centerLeft,
             widthFactor: x,
-            child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(8 * u), gradient: const LinearGradient(colors: [Color(0xFFC79848), Color(0xFFF6E08F), Color(0xFFD8AE57)]))),
+            child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(8 * u), gradient: const LinearGradient(colors: [Color(0xFFDB9E36), Color(0xFFF8DC73), Color(0xFFE6AF3F)]))),
           ),
         ),
       );
 
   Widget _titulo(String t, double u) => Text(t, style: rubik(33 * u, p: FontWeight.w500, cor: perfilTitulo));
-  Widget _traco(double u) => Container(height: 2 * u, color: const Color(0xFF2B4664));
+  Widget _traco(double u) => Container(height: 2 * u, color: const Color(0xFF365590));
 
   Widget _desempenho(Map d, double u) {
     final e = (d['estat'] as Map?) ?? const {};
@@ -430,9 +430,9 @@ class _PerfilTelaState extends State<PerfilTela> {
           child: Container(
             height: h * u,
             padding: EdgeInsets.symmetric(horizontal: 10 * u),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18 * u), color: const Color(0xFF172840), border: Border.all(color: const Color(0xFF2E4B69), width: 2.5 * u)),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(18 * u), color: const Color(0xFF233E77), border: Border.all(color: const Color(0xFF385893), width: 2.5 * u)),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(nome, maxLines: 1, style: rubik(29 * u, cor: const Color(0xFFCDAE6E))),
+              Text(nome, maxLines: 1, style: rubik(29 * u, cor: const Color(0xFFDDB054))),
               FittedBox(fit: BoxFit.scaleDown, child: Text(v == null ? '—' : f(v), maxLines: 1, style: rubik(42 * u, p: FontWeight.w600, cor: v == null ? Colors.white : cor(v)))),
               if (sub != null) FittedBox(fit: BoxFit.scaleDown, child: Text(sub, maxLines: 1, style: rubik(28 * u, cor: perfilCinza))),
             ]),
@@ -472,7 +472,7 @@ class _PerfilTelaState extends State<PerfilTela> {
         Row(children: [
           TextoOuro('CONQUISTAS', tam: 33 * u, peso: FontWeight.w500),
           const Spacer(),
-          Text('$ok de $total', style: rubik(31 * u, cor: const Color(0xFFCDB077))),
+          Text('$ok de $total', style: rubik(31 * u, cor: const Color(0xFFD8B164))),
         ]),
         if (med.isNotEmpty) ...[
           SizedBox(height: 15 * u),
@@ -492,8 +492,8 @@ class _PerfilTelaState extends State<PerfilTela> {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14 * u),
               border: Border.all(color: const Color(0xFFFBE9AE), width: 2.5 * u),
-              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .5, .52, 1], colors: [Color(0xFFF7DF93), Color(0xFFE3BE66), Color(0xFFD9B05A), Color(0xFFBC8D3F)]),
-              boxShadow: [BoxShadow(color: const Color(0xFF7D5A22), offset: Offset(0, 4 * u))],
+              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .5, .52, 1], colors: [Color(0xFFF9DA7B), Color(0xFFEDBC48), Color(0xFFE6B141), Color(0xFFD39630)]),
+              boxShadow: [BoxShadow(color: const Color(0xFF9D6D21), offset: Offset(0, 4 * u))],
             ),
             child: Text('VER TODAS', style: rubik(35 * u, p: FontWeight.w600, cor: const Color(0xFF4A310D))),
           ),
@@ -517,7 +517,7 @@ class _PerfilTelaState extends State<PerfilTela> {
             Text(bio.isEmpty ? 'Toque para contar um pouco sobre você.' : bio, style: rubik(31 * u, cor: bio.isEmpty ? perfilCinza : Colors.white)),
             if (desde.length >= 10) ...[
               SizedBox(height: 12 * u),
-              Text('No jogo desde ${desde.substring(8, 10)}/${desde.substring(5, 7)}/${desde.substring(0, 4)}', style: rubik(28 * u, italico: true, cor: const Color(0xFFCDB077))),
+              Text('No jogo desde ${desde.substring(8, 10)}/${desde.substring(5, 7)}/${desde.substring(0, 4)}', style: rubik(28 * u, italico: true, cor: const Color(0xFFD8B164))),
             ],
           ]),
         ),

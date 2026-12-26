@@ -198,7 +198,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('${i['nome']}', style: barlow(46 * e, forte: true)),
-                    Text(tipoDoItem(i), style: barlow(37 * e, cor: const Color(0xFFA9B4C6))),
+                    Text(tipoDoItem(i), style: barlow(37 * e, cor: const Color(0xFFB6C0D0))),
                   ]),
                 ),
                 if (i['tem'] == true) Icon(Icons.verified_rounded, size: 56 * e, color: const Color(0xFF4CD964), semanticLabel: 'Já é seu'),
@@ -265,7 +265,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
   Widget build(BuildContext context) {
     if (_d == null && _caiu) return SemConexao(aoTentar: _carregar, motivo: _motivo);
     return ColoredBox(
-      color: const Color(0xFF0B1424),
+      color: const Color(0xFF162C5E),
       child: MediaQuery.withNoTextScaling(
         child: LayoutBuilder(builder: (context, bc) {
           final u = min(bc.maxWidth, 620.0) / 1189;
@@ -276,7 +276,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
                 const Positioned.fill(child: RepaintBoundary(child: CustomPaint(painter: _Losangos()))),
                 Positioned.fill(
                   child: _d == null
-                      ? Center(child: SizedBox.square(dimension: 90 * u, child: const CircularProgressIndicator(color: Color(0xFFF3CB69))))
+                      ? Center(child: SizedBox.square(dimension: 90 * u, child: const CircularProgressIndicator(color: Color(0xFFF7C549))))
                       : RefreshIndicator(
                           onRefresh: _carregar,
                           child: ListView(
@@ -311,8 +311,8 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
         width: double.infinity,
         padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF12263F), Color(0xFF1C3D5C)]),
-          border: Border(bottom: BorderSide(color: const Color(0xFFDDAF5E), width: 5 * u)),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF193876), Color(0xFF21478B)]),
+          border: Border(bottom: BorderSide(color: const Color(0xFFE9AD43), width: 5 * u)),
         ),
         child: Center(
           child: SizedBox(
@@ -329,8 +329,8 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
                   child: Container(
                     height: 82 * u,
                     padding: EdgeInsets.symmetric(horizontal: 26 * u),
-                    decoration: BoxDecoration(color: const Color(0xFF101D36), borderRadius: BorderRadius.circular(41 * u), border: Border.all(color: const Color(0xFF45678F), width: 4 * u)),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.inventory_2_rounded, size: 46 * u, color: const Color(0xFFEBC67A)), SizedBox(width: 12 * u), Text('Coleção', style: barlow(42 * u, forte: true))]),
+                    decoration: BoxDecoration(color: const Color(0xFF19326F), borderRadius: BorderRadius.circular(41 * u), border: Border.all(color: const Color(0xFF4666A1), width: 4 * u)),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.inventory_2_rounded, size: 46 * u, color: const Color(0xFFF2BF56)), SizedBox(width: 12 * u), Text('Coleção', style: barlow(42 * u, forte: true))]),
                   ),
                 ),
               ),
@@ -370,7 +370,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
                 margin: EdgeInsets.symmetric(horizontal: 8 * u),
                 width: (i == _combo ? 46 : 18) * u,
                 height: 18 * u,
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(9 * u), color: i == _combo ? const Color(0xFFF3CB69) : const Color(0xFF3E5C82)),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(9 * u), color: i == _combo ? const Color(0xFFF7C549) : const Color(0xFF43629F)),
               ),
         ]),
       ),
@@ -388,13 +388,13 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
         button: true,
         child: Container(
           margin: EdgeInsets.symmetric(horizontal: 4 * u),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(40 * u), color: const Color(0xFF0E1930), border: Border.all(color: const Color(0xFFF0C566), width: 7 * u)),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(40 * u), color: const Color(0xFF172F69), border: Border.all(color: const Color(0xFFF5BF47), width: 7 * u)),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(33 * u),
             child: Column(children: [
               Expanded(
                 child: Stack(children: [
-                  const Positioned.fill(child: CustomPaint(painter: _Raios(Color(0xFF7B3FD0), Color(0xFF3A1B78)))),
+                  const Positioned.fill(child: CustomPaint(painter: _Raios(Color(0xFF7B3FD0), Color(0xFF281B8C)))),
                   Positioned(left: 0, right: 0, top: 88 * u, bottom: 34 * u, child: IgnorePointer(child: ItemPalco(item: it, personagem: _d?['personagem'] as Map?, animado: true))),
                   if (de > preco)
                     Positioned(
@@ -410,16 +410,16 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
               ),
               Container(
                 height: 150 * u,
-                color: const Color(0xFF0E1930),
+                color: const Color(0xFF172F69),
                 padding: EdgeInsets.symmetric(horizontal: 34 * u),
                 child: Row(children: [
                   Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(nomeDoItem(it), style: barlow(64 * u, forte: true)))),
                   SizedBox(width: 24 * u),
-                  if (de > preco) Text(milhar(de), style: barlow(46 * u, forte: true, cor: const Color(0xFF9FB0C6)).copyWith(decoration: TextDecoration.lineThrough, decorationColor: const Color(0xFFFF6B6B), decorationThickness: 2.4)),
+                  if (de > preco) Text(milhar(de), style: barlow(46 * u, forte: true, cor: const Color(0xFFADBCD0)).copyWith(decoration: TextDecoration.lineThrough, decorationColor: const Color(0xFFFF6B6B), decorationThickness: 2.4)),
                   SizedBox(width: 20 * u),
                   _moeda(64 * u),
                   SizedBox(width: 12 * u),
-                  Text(milhar(preco), style: barlow(72 * u, forte: true, cor: falta ? const Color(0xFFFFB3A6) : const Color(0xFFFFDF9A))),
+                  Text(milhar(preco), style: barlow(72 * u, forte: true, cor: falta ? const Color(0xFFFFB3A6) : const Color(0xFFFFD883))),
                 ]),
               ),
             ]),
@@ -454,8 +454,8 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
               child: Container(
                 height: 92 * u,
                 padding: EdgeInsets.symmetric(horizontal: 48 * u),
-                decoration: BoxDecoration(color: const Color(0xFF16304F), borderRadius: BorderRadius.circular(46 * u), border: Border.all(color: const Color(0xFFDDAF5E), width: 4 * u)),
-                child: Center(widthFactor: 1, child: Text('VER TODOS (${l.length})', style: barlow(44 * u, forte: true, cor: const Color(0xFFFFDF9A)))),
+                decoration: BoxDecoration(color: const Color(0xFF1B3E83), borderRadius: BorderRadius.circular(46 * u), border: Border.all(color: const Color(0xFFE9AD43), width: 4 * u)),
+                child: Center(widthFactor: 1, child: Text('VER TODOS (${l.length})', style: barlow(44 * u, forte: true, cor: const Color(0xFFFFD883)))),
               ),
             ),
           ),
@@ -488,7 +488,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
   List<Widget> _pecas(BuildContext c, double u) {
     Widget em(double x, double y, double w, double h, Widget f) => Positioned(left: x * u, top: (y - 150) * u, width: w * u, height: h * u, child: f);
     final itens = _itens(_cat), it = _escolhido;
-    final vulcao = (it?['previa'] as Map?)?['img'] == 'fbat_vulcao', luz = vulcao ? const Color(0xFFFF9A3C) : const Color(0xFFFFD98A);
+    final vulcao = (it?['previa'] as Map?)?['img'] == 'fbat_vulcao', luz = vulcao ? const Color(0xFFFF9A3C) : const Color(0xFFFFCC63);
     return [
       em(0, 0, 1189, 1488, _arte('salao')),
       em(0, 1434, 1189, 408, _arte('estante')),
@@ -514,7 +514,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
               child: SlideTransition(position: Tween(begin: Offset(.16 * _sentido, 0), end: Offset.zero).chain(CurveTween(curve: Curves.easeOutCubic)).animate(a), child: ScaleTransition(scale: Tween(begin: .86, end: 1.0).chain(CurveTween(curve: Curves.easeOutBack)).animate(a), alignment: const Alignment(0, .7), child: f)),
             ),
             child: it == null
-                ? Center(key: const ValueKey('vazio'), child: _d == null ? SizedBox.square(dimension: 90 * u, child: const CircularProgressIndicator(color: Color(0xFFF3CB69))) : Text('Nada à venda agora.', style: barlow(48 * u)))
+                ? Center(key: const ValueKey('vazio'), child: _d == null ? SizedBox.square(dimension: 90 * u, child: const CircularProgressIndicator(color: Color(0xFFF7C549))) : Text('Nada à venda agora.', style: barlow(48 * u)))
                 : ItemPalco(animado: true, key: ValueKey(it['id']), item: it, personagem: _d?['personagem'] as Map?),
           ),
         ),
@@ -532,7 +532,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
         em(337, 1062, 516, 198, GestureDetector(key: const Key('loja_placa'), onTap: it['kind'] == 'combo' ? () => _verCombo(it) : null, child: Image.asset('assets/comprar/placa.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium))),
         em(385, 1074, 420, 78, IgnorePointer(child: LetraRelevo(nomeDoItem(it), key: const Key('loja_nome'), tam: 62, u: u))),
         ..._raridade(u, em, it),
-        em(378, 1200, 433, 44, IgnorePointer(child: FittedBox(fit: BoxFit.scaleDown, child: Text(it['kind'] == 'combo' ? _resumoDoCombo(it) : tipoDoItem(it), style: barlow(35 * u, cor: const Color(0xFFA9B4C6)))))),
+        em(378, 1200, 433, 44, IgnorePointer(child: FittedBox(fit: BoxFit.scaleDown, child: Text(it['kind'] == 'combo' ? _resumoDoCombo(it) : tipoDoItem(it), style: barlow(35 * u, cor: const Color(0xFFB6C0D0)))))),
         em(350, 1288, 492, 109, _botao(u, it)),
         if (it['kind'] == 'combo') em(858, 1306, 190, 72, _semDesconto(u, it)),
       ],
@@ -551,7 +551,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
             onTap: _d == null || !mais ? null : () => abrirExtratoTC(context, _d!),
             child: Container(
               padding: EdgeInsets.only(left: 66 * u, right: (mais ? 82 : 34) * u),
-              decoration: BoxDecoration(color: const Color(0xFF101D36), borderRadius: BorderRadius.circular(41 * u), border: Border.all(color: const Color(0xFFDDAF5E), width: 5 * u), boxShadow: [BoxShadow(color: const Color(0x80000000), offset: Offset(0, 5 * u), blurRadius: 10 * u)]),
+              decoration: BoxDecoration(color: const Color(0xFF19326F), borderRadius: BorderRadius.circular(41 * u), border: Border.all(color: const Color(0xFFE9AD43), width: 5 * u), boxShadow: [BoxShadow(color: const Color(0x80000000), offset: Offset(0, 5 * u), blurRadius: 10 * u)]),
               child: FittedBox(fit: BoxFit.scaleDown, child: Text(_d == null ? '...' : milhar(_saldo), key: Key(mais ? 'loja_saldo_valor' : 'loja_saldo_palco_valor'), style: barlow(54 * u, forte: true))),
             ),
           ),
@@ -566,8 +566,8 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
             child: Container(
               width: 64 * u,
               height: 64 * u,
-              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF7D98F), Color(0xFFD39C44)])),
-              child: Icon(Icons.add_rounded, size: 56 * u, color: const Color(0xFF6A4517), semanticLabel: 'Ganhar mais TC'),
+              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF9D272), Color(0xFFE29E32)])),
+              child: Icon(Icons.add_rounded, size: 56 * u, color: const Color(0xFF754C18), semanticLabel: 'Ganhar mais TC'),
             ),
           ),
         ),
@@ -589,8 +589,8 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
             Container(
               width: 104 * u,
               height: 104 * u,
-              decoration: BoxDecoration(shape: BoxShape.circle, gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF7D98F), Color(0xFFD39C44)]), boxShadow: [BoxShadow(color: const Color(0xB3FFCE6A), blurRadius: 24 * u)]),
-              child: Icon(Icons.play_arrow_rounded, size: 78 * u, color: const Color(0xFF7A4F16)),
+              decoration: BoxDecoration(shape: BoxShape.circle, gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF9D272), Color(0xFFE29E32)]), boxShadow: [BoxShadow(color: const Color(0xB3FFC348), blurRadius: 24 * u)]),
+              child: Icon(Icons.play_arrow_rounded, size: 78 * u, color: const Color(0xFF935D16)),
             ),
             SizedBox(height: 44 * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text(anim['kind'] == 'golpe' ? 'Ver setup' : 'Ver festa', style: barlow(38 * u, forte: true).copyWith(shadows: [Shadow(color: Colors.black, blurRadius: 6 * u)])))),
           ]),
@@ -719,9 +719,9 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
           duration: const Duration(milliseconds: 180),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20 * u),
-            border: Border.all(color: sel ? const Color(0xFFFFDF8E) : const Color(0xFF45678F), width: (sel ? 5 : 4) * u),
-            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: sel ? const [Color(0xFF3A2560), Color(0xFF4B2E78), Color(0xFF2B1A4E)] : const [Color(0xFF12233E), Color(0xFF1A3150), Color(0xFF16263F)]),
-            boxShadow: [if (sel) BoxShadow(color: const Color(0x99FFCE6A), blurRadius: 22 * u)],
+            border: Border.all(color: sel ? const Color(0xFFFFD569) : const Color(0xFF4666A1), width: (sel ? 5 : 4) * u),
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: sel ? const [Color(0xFF372A76), Color(0xFF453083), Color(0xFF28206D)] : const [Color(0xFF1A3675), Color(0xFF224283), Color(0xFF223C76)]),
+            boxShadow: [if (sel) BoxShadow(color: const Color(0x99FFC348), blurRadius: 22 * u)],
           ),
           child: Column(children: [
             Expanded(child: Padding(padding: EdgeInsets.fromLTRB(6 * u, 14 * u, 6 * u, 0), child: ItemPalco(item: it, personagem: _d?['personagem'] as Map?))),
@@ -738,7 +738,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
                       ? Icon(Icons.verified_rounded, size: 42 * u, color: const Color(0xFF4CD964), semanticLabel: it['em_uso'] == true ? 'Em uso' : 'Já é seu')
                       : FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [_moeda(38 * u), SizedBox(width: 8 * u), Text(milhar((it['preco'] as num?) ?? 0), style: barlow(38 * u, forte: true, cor: const Color(0xFFFFDF9A)))]),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [_moeda(38 * u), SizedBox(width: 8 * u), Text(milhar((it['preco'] as num?) ?? 0), style: barlow(38 * u, forte: true, cor: const Color(0xFFFFD883)))]),
                         ),
                 ),
               ]),
@@ -807,7 +807,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
       PainelOuro(
         u: u,
         alt: 430 * u,
-        cores: const [Color(0xFF4A2A86), Color(0xFF241549)],
+        cores: const [Color(0xFF3A2993), Color(0xFF1D1A70)],
         child: Stack(children: [
       em(
         6,
@@ -829,7 +829,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
       // os pacotes em dinheiro ainda não estão à venda: só a vitrine, sem compra
       for (final (i, p) in pacotes.take(3).indexed) ...[
         em(artes[i].$2, artes[i].$3, artes[i].$4, artes[i].$5, pula(Image.asset('assets/loja/${artes[i].$1}.webp', alignment: Alignment.bottomCenter, filterQuality: FilterQuality.medium))),
-        em(botoes[i], 186, 226, 60, LetraRelevo(milhar((p['tc'] as num?) ?? 0), tam: 50, u: u, cores: letraBalcao, contorno: const Color(0xFF1C2433), grossura: .2)),
+        em(botoes[i], 186, 226, 60, LetraRelevo(milhar((p['tc'] as num?) ?? 0), tam: 50, u: u, cores: letraBalcao, contorno: const Color(0xFF36466C), grossura: .2)),
         em(
           botoes[i],
           257,
@@ -849,7 +849,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
         child: Pressionavel(
           key: const Key('loja_extrato'),
           aoTocar: _d == null ? null : () => abrirExtratoTC(context, _d!),
-          child: Semantics(button: true, child: Padding(padding: EdgeInsets.symmetric(horizontal: 40 * u, vertical: 14 * u), child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.receipt_long_rounded, size: 46 * u, color: const Color(0xFFEBC67A)), SizedBox(width: 12 * u), Text('Ver extrato', style: barlow(44 * u, forte: true, cor: const Color(0xFFEBC67A)))]))),
+          child: Semantics(button: true, child: Padding(padding: EdgeInsets.symmetric(horizontal: 40 * u, vertical: 14 * u), child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.receipt_long_rounded, size: 46 * u, color: const Color(0xFFF2BF56)), SizedBox(width: 12 * u), Text('Ver extrato', style: barlow(44 * u, forte: true, cor: const Color(0xFFF2BF56)))]))),
         ),
       ),
       SizedBox(height: _vao * u),
@@ -873,7 +873,7 @@ class _Lampadas extends CustomPainter {
         ..close();
       c.drawPath(p, Paint()
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, 5 * u)
-        ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x66FFE3A6), Color(0x1FFFE3A6), Color(0x00FFE3A6)], stops: [0, .55, 1]).createShader(Offset.zero & z));
+        ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x66FFE09E), Color(0x1FFFE09E), Color(0x00FFE09E)], stops: [0, .55, 1]).createShader(Offset.zero & z));
     }
   }
 
@@ -921,12 +921,12 @@ class _Fita extends CustomPainter {
       ..lineTo(m * 2 + d, h / 2)
       ..close();
     c.drawPath(p.shift(Offset(0, h * .07)), Paint()..color = const Color(0x80050B16)..maskFilter = MaskFilter.blur(BlurStyle.normal, h * .08));
-    c.drawPath(p, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2E6CB8), Color(0xFF1B4684)]).createShader(Offset.zero & z));
+    c.drawPath(p, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2C68B8), Color(0xFF18449F)]).createShader(Offset.zero & z));
     c.drawPath(p, Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = h * .055
       ..strokeJoin = StrokeJoin.round
-      ..color = const Color(0xFFF0C566));
+      ..color = const Color(0xFFF5BF47));
   }
 
   @override
@@ -939,7 +939,7 @@ class _Losangos extends CustomPainter {
 
   @override
   void paint(Canvas c, Size z) {
-    c.drawRect(Offset.zero & z, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF17355A), Color(0xFF0D1C34)]).createShader(Offset.zero & z));
+    c.drawRect(Offset.zero & z, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1A408A), Color(0xFF14306D)]).createShader(Offset.zero & z));
     c.clipRect(Offset.zero & z);
     const l = 62.0, a = 84.0;
     final cheio = Paint()..color = const Color(0x0DFFFFFF);

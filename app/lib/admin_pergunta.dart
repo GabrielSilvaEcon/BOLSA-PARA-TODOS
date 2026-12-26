@@ -4,11 +4,11 @@ import 'idioma/pecas.dart';
 
 import 'api.dart';
 
-const _cartao = Color(0xFF14295E);
+const _cartao = Color(0xFF16368D);
 const _lilas = Color(0xFFD4E2F7);
 const _verde = Color(0xFF26D07C);
 const _vermelho = Color(0xFFFF5A7A);
-const _ouro = Color(0xFFF2B84B);
+const _ouro = Color(0xFFF7B334);
 
 /// Ajuste de UMA pergunta do Aprender (só administradores): texto, explicação, fontes e data de conferência.
 /// Alternativas e resposta certa aparecem só para leitura: nunca mudam por aqui. Salvar vale na hora para quem estuda.

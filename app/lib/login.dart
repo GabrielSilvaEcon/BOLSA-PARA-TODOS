@@ -132,7 +132,7 @@ class _LoginTelaState extends State<LoginTela> {
     setState(() => (_aberto = false, _aviso = null));
   }
 
-  static const _fundo = Color(0xFF0C1728);
+  static const _fundo = Color(0xFF162E62);
   TextStyle _inter(double t, {bool forte = false, Color cor = Colors.white}) => TextStyle(fontFamily: 'Inter', fontSize: t, height: 1.2, letterSpacing: 0, fontWeight: forte ? FontWeight.w700 : FontWeight.w400, color: cor);
 
   @override
@@ -192,15 +192,15 @@ class _LoginTelaState extends State<LoginTela> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(29 * u),
                 color: claro ? const Color(0xFFFDFDFE) : null,
-                gradient: claro ? null : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF17324B), Color(0xFF1D3049)]),
-                border: claro ? null : Border.all(color: const Color(0xFFB6954F), width: 5.5 * u),
+                gradient: claro ? null : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1E4280), Color(0xFF2B467E)]),
+                border: claro ? null : Border.all(color: const Color(0xFFD0A13D), width: 5.5 * u),
                 boxShadow: [BoxShadow(color: const Color(0x66050B14), blurRadius: 16 * u, offset: Offset(0, 7 * u))],
               ),
               padding: EdgeInsets.symmetric(horizontal: 30 * u),
               child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Image.asset('assets/entrar/$arte.webp', width: larg * u, filterQuality: FilterQuality.medium),
                 SizedBox(width: (claro ? 22 : 24) * u),
-                Text(t, style: _inter(52.4 * u, forte: true, cor: claro ? const Color(0xFF0D1626) : Colors.white)),
+                Text(t, style: _inter(52.4 * u, forte: true, cor: claro ? const Color(0xFF1A2F60) : Colors.white)),
               ])),
             ),
           ),
@@ -213,7 +213,7 @@ class _LoginTelaState extends State<LoginTela> {
           bottom: (2576 - 1870) * u,
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 40 * u, vertical: 30 * u),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(28 * u), color: const Color(0xF0101F36), border: Border.all(color: const Color(0xFFB6954F), width: 4 * u)),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(28 * u), color: const Color(0xF019346F), border: Border.all(color: const Color(0xFFD0A13D), width: 4 * u)),
             child: Text(_aviso!, textAlign: TextAlign.center, style: _inter(44 * u)),
           ),
         ),
@@ -231,13 +231,13 @@ class _LoginTelaState extends State<LoginTela> {
             onTap: _ocupado ? null : () => _abrir(criar: true),
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: 60 * u, vertical: 26 * u),
-              child: Text.rich(TextSpan(text: 'Não tem conta? ', style: _inter(42.6 * u, cor: const Color(0xFF8A93A0)), children: [TextSpan(text: 'Criar conta', style: _inter(42.3 * u, forte: true, cor: const Color(0xFFD9B45B)))])),
+              child: Text.rich(TextSpan(text: 'Não tem conta? ', style: _inter(42.6 * u, cor: const Color(0xFFA4ADBA)), children: [TextSpan(text: 'Criar conta', style: _inter(42.3 * u, forte: true, cor: const Color(0xFFE6B642)))])),
             ),
           ),
         ),
       ),
-      meio(2478, 50, Text('Jogo educativo. Sem recomendação de compra ou venda.', style: _inter(33 * u, cor: const Color(0xFF7C8591)))),
-      meio(2534, 78, _termos(35 * u, const Color(0xFF9AA3B0))),
+      meio(2478, 50, Text('Jogo educativo. Sem recomendação de compra ou venda.', style: _inter(33 * u, cor: const Color(0xFF99A2AF)))),
+      meio(2534, 78, _termos(35 * u, const Color(0xFFAFB8C4))),
     ]);
   }
 

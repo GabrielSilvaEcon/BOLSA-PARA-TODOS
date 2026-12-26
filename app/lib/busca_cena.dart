@@ -43,7 +43,7 @@ class CenaBusca extends StatelessWidget {
         final f = max(w / 1189, u + sobra / 1700);
         double fase(double a, double b, [Curve cv = Curves.linear]) => cv.transform(((entrada.value - a) / (b - a)).clamp(0.0, 1.0));
         return ColoredBox(
-          color: const Color(0xFF0B1224),
+          color: const Color(0xFF162A5E),
           child: Stack(clipBehavior: Clip.hardEdge, children: [
             AnimatedBuilder(
               animation: Listenable.merge([relogio, entrada]),
@@ -85,7 +85,7 @@ class CenaBusca extends StatelessWidget {
                               Positioned(left: x * u, width: 461 * u, top: 1905 * u, child: Opacity(opacity: fase(.34, .46), child: Center(child: VitrineMedalhas(key: Key('vitrine_confronto_$k'), itens: j!['vitrine'] as List, tamanho: 16)))),
                           if (adv != null && entrada.value > .44)
                             Positioned(left: (594 - 300) * u, top: (1530 - 300 * SimboloVs.proporcao) * u, child: IgnorePointer(child: SimboloVs(largura: 600 * u, batida: fase(.44, .66)))),
-                          Positioned(left: 424 * u, top: 96 * u, width: 340 * u, height: 334 * u, child: Center(child: Escudo(id: liga, cor: const Color(0xFFFFD166), nivel: 0, tamanho: 330 * u))),
+                          Positioned(left: 424 * u, top: 96 * u, width: 340 * u, height: 334 * u, child: Center(child: Escudo(id: liga, cor: const Color(0xFFFFC745), nivel: 0, tamanho: 330 * u))),
                           Positioned(left: 250 * u, right: 250 * u, top: 344 * u, child: LetraRelevo('LIGA', tam: 44, u: u)),
                           Positioned(left: 250 * u, right: 250 * u, top: 392 * u, child: LetraRelevo(_nomes[liga] ?? 'SARDINHA', tam: 54, u: u)),
                           Positioned(left: 60 * u, right: 60 * u, top: 505 * u, child: Transform.scale(scale: achou ? 1 + .12 * sin(fase(0, .12) * pi) : 1, child: LetraRelevo(titulo, tam: 113, u: u, cores: letraPrata, altura: .99))),
@@ -108,7 +108,7 @@ class CenaBusca extends StatelessWidget {
             text: TextSpan(text: 'VS', style: barlow(150 * u, forte: true).copyWith(color: null, foreground: Paint()
               ..style = PaintingStyle.stroke
               ..strokeWidth = 6 * u
-              ..color = const Color(0xFFD9B25A))),
+              ..color = const Color(0xFFE6B441))),
           ),
         ),
       );
@@ -241,10 +241,10 @@ class _Fundo extends CustomPainter {
 
     Offset o(double x, double y) => Offset(x * u, y * u);
     risca(raio(g, o(594, 890), o(594, 1660), 78 * u, 6), const Color(0xFF9A5BFF), 6);
-    risca(raio(g, o(600, 960), o(588, 1580), 58 * u, 6), const Color(0xFFFFC85A), 9);
+    risca(raio(g, o(600, 960), o(588, 1580), 58 * u, 6), const Color(0xFFFFBE3D), 9);
     for (var i = 0; i < 5; i++) {
       final y = 1050 + g.nextDouble() * 430, l = i.isEven ? 1 : -1;
-      risca(raio(g, o(594, y), o(594 + l * (50 + g.nextDouble() * 60), y + (g.nextDouble() - .4) * 190), 26 * u, 4), i < 2 ? const Color(0xFFFFC85A) : const Color(0xFF9A5BFF), 3.4);
+      risca(raio(g, o(594, y), o(594 + l * (50 + g.nextDouble() * 60), y + (g.nextDouble() - .4) * 190), 26 * u, 4), i < 2 ? const Color(0xFFFFBE3D) : const Color(0xFF9A5BFF), 3.4);
     }
   }
 
@@ -405,7 +405,7 @@ class _RaiosLampada extends CustomPainter {
       c.drawLine(o + d * 37 * u, o + d * 48 * u, Paint()
         ..strokeCap = StrokeCap.round
         ..strokeWidth = 5 * u
-        ..color = const Color(0xFFFFD36B));
+        ..color = const Color(0xFFFFC949));
     }
   }
 
@@ -428,7 +428,7 @@ class FaixaDica extends StatelessWidget {
           padding: EdgeInsets.fromLTRB(44 * u, 14 * u, 40 * u, 14 * u),
           child: Row(children: [
             if (!erro) CustomPaint(painter: _RaiosLampada(u)),
-            Icon(erro ? Icons.wifi_off_rounded : Icons.lightbulb_rounded, size: 74 * u, color: erro ? const Color(0xFFFF8F8F) : const Color(0xFFFFD36B), shadows: [Shadow(color: erro ? const Color(0x99FF5050) : const Color(0xCCFFB52E), blurRadius: 26 * u)]),
+            Icon(erro ? Icons.wifi_off_rounded : Icons.lightbulb_rounded, size: 74 * u, color: erro ? const Color(0xFFFF8F8F) : const Color(0xFFFFC949), shadows: [Shadow(color: erro ? const Color(0x99FF5050) : const Color(0xCCFFB01F), blurRadius: 26 * u)]),
             SizedBox(width: 34 * u),
             Expanded(
               child: LayoutBuilder(

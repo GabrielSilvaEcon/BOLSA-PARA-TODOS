@@ -128,8 +128,8 @@ class _ClaInicioState extends State<ClaInicio> {
     PopupMenuItem<String> item(String v, IconData ic, String t) => PopupMenuItem(value: v, child: ListTile(leading: Icon(ic, color: ClaCores.ouro), title: Text(t)));
     return PopupMenuButton<String>(
       tooltip: tr('Gestão do clã'),
-      color: const Color(0xFF1B3A5A),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFB08B4E), width: 1.5)),
+      color: const Color(0xFF20458A),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: const BorderSide(color: Color(0xFFCC963D), width: 1.5)),
       padding: EdgeInsets.zero,
       onSelected: (v) => switch (v) {
         'cargos' => mostrarCargos(context),

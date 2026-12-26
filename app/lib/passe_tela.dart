@@ -130,16 +130,16 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
                       height: 520 * u,
                       child: Stack(clipBehavior: Clip.none, children: [
                         Positioned.fill(child: ComemoracaoCapa('trono', cfg: _personagem)),
-                        Positioned(right: 0, bottom: 0, child: Container(width: 118 * u, height: 118 * u, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFF1C04E)), child: Icon(Icons.play_arrow_rounded, size: 90 * u, color: const Color(0xFF3A2205)))),
+                        Positioned(right: 0, bottom: 0, child: Container(width: 118 * u, height: 118 * u, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFF6BC36)), child: Icon(Icons.play_arrow_rounded, size: 90 * u, color: const Color(0xFF3A2205)))),
                       ]),
                     ),
                   ),
                 ),
               ]),
               SizedBox(height: 60 * u),
-              Text('Comemoração Trono de Ouro: na hora e sua para sempre', textAlign: TextAlign.center, style: rubik(52 * u, p: FontWeight.w600, cor: const Color(0xFFF1D88C))),
+              Text('Comemoração Trono de Ouro: na hora e sua para sempre', textAlign: TextAlign.center, style: rubik(52 * u, p: FontWeight.w600, cor: const Color(0xFFF4D471))),
               SizedBox(height: 22 * u),
-              Text('Borda exclusiva no seu avatar em todo o jogo, até o fim da temporada', textAlign: TextAlign.center, style: rubik(52 * u, p: FontWeight.w600, cor: const Color(0xFFF1D88C))),
+              Text('Borda exclusiva no seu avatar em todo o jogo, até o fim da temporada', textAlign: TextAlign.center, style: rubik(52 * u, p: FontWeight.w600, cor: const Color(0xFFF4D471))),
               SizedBox(height: 34 * u),
               Text('Libera os prêmios premium da temporada: mais setups, visuais, avatares e 150 TC. Não dá vantagem na batalha.', textAlign: TextAlign.center, style: rubik(44 * u, cor: cinzaLetra)),
               SizedBox(height: 56 * u),
@@ -194,7 +194,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
       context: context,
       barrierDismissible: true,
       barrierLabel: 'Fechar',
-      barrierColor: const Color(0xE6070B1E),
+      barrierColor: const Color(0xE60F2057),
       transitionDuration: const Duration(milliseconds: 250),
       pageBuilder: (c, _, __) => Material(
         type: MaterialType.transparency,
@@ -224,7 +224,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
               alt: 150,
               ouro: true,
               aoTocar: () => Navigator.of(c).pop(),
-              child: const LetraPasse('VER PRÊMIOS', tam: 24, contorno: Color(0xFF6A3F0C)),
+              child: const LetraPasse('VER PRÊMIOS', tam: 24, contorno: Color(0xFF73440C)),
             ),
           ]),
         ]),
@@ -292,7 +292,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
                 padding: EdgeInsets.symmetric(horizontal: 200 * u, vertical: 8 * u),
                 child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                   Text(n, style: rubik(54 * u, p: FontWeight.w600)),
-                  Text('+${d['pontos']?[k]}', style: rubik(54 * u, p: FontWeight.w600, cor: const Color(0xFFF1D88C))),
+                  Text('+${d['pontos']?[k]}', style: rubik(54 * u, p: FontWeight.w600, cor: const Color(0xFFF4D471))),
                 ]),
               ),
             SizedBox(height: 26 * u),
@@ -407,7 +407,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
             left: 55 * u,
             top: 132 * u,
             child: premium
-                ? BotaoPasse(u: u, larg: 236, alt: 86, ouro: true, child: LetraPasse('ATIVO', tam: 46 * u, contorno: const Color(0xFF6A3F0C)))
+                ? BotaoPasse(u: u, larg: 236, alt: 86, ouro: true, child: LetraPasse('ATIVO', tam: 46 * u, contorno: const Color(0xFF73440C)))
                 : Respira(ate: 1.04, child: BotaoPasse(key: const Key('passe_ativar_faixa'), u: u, larg: 236, alt: 86, aoTocar: _premium, child: LetraPasse('ATIVAR', tam: 46 * u, contorno: const Color(0xFF1C5A28)))),
           ),
         ]),
@@ -427,9 +427,9 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
     return SizedBox(
       height: 141 * u,
       child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        lado('PISTA GRÁTIS', const [0xFF101F34, 0xFF1B2D45, 0xFF20304A], const Color(0xFF2F4666), (t) => Text(t, style: barlow(48 * u, forte: true, cor: const Color(0xFF9DB2C6)).copyWith(shadows: [Shadow(color: const Color(0xFF0C1626), offset: Offset(0, 4 * u))])), const Alignment(.03, .3)),
+        lado('PISTA GRÁTIS', const [0xFF1A356D, 0xFF29447B, 0xFF30487F], const Color(0xFF3B5791), (t) => Text(t, style: barlow(48 * u, forte: true, cor: const Color(0xFFABBED0)).copyWith(shadows: [Shadow(color: const Color(0xFF182E60), offset: Offset(0, 4 * u))])), const Alignment(.03, .3)),
         SizedBox(width: 54 * u, child: CustomPaint(painter: TrilhoPasse(u, _luz, de: 0, ate: 0, anda: false))),
-        lado('PISTA PREMIUM', const [0xFF5B351E, 0xFF774A23, 0xFF8A5A29], const Color(0xFFB88543), (t) => LetraPasse(t, tam: 48 * u, ouro: true, contorno: const Color(0xFF55300F), grossura: .08), const Alignment(0, .3)),
+        lado('PISTA PREMIUM', const [0xFF5B351E, 0xFF774A23, 0xFF8D5C29], const Color(0xFFCB8B38), (t) => LetraPasse(t, tam: 48 * u, ouro: true, contorno: const Color(0xFF55300F), grossura: .08), const Alignment(0, .3)),
       ]),
     );
   }
@@ -499,7 +499,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
         Positioned(left: 0, top: 0, width: 568 * u, height: 404 * u, child: Image.asset('assets/passe/andar_${const ['a', 'b', 'c', 'b'][n % 4]}.webp', fit: BoxFit.fill, excludeFromSemantics: true)),
         Positioned(right: 0, top: 0, width: 567 * u, height: 404 * u, child: Image.asset('assets/passe/andar_premium.webp', fit: BoxFit.fill, excludeFromSemantics: true)),
         // a luz do dourado acende em cascata, de cima para baixo
-        Positioned(right: 0, top: 0, width: 567 * u, height: 404 * u, child: _efeito(PassaLuz(_luz, raio: 0, atraso: n % 6 * .06, cor: const Color(0xFFFFE9A8)))),
+        Positioned(right: 0, top: 0, width: 567 * u, height: 404 * u, child: _efeito(PassaLuz(_luz, raio: 0, atraso: n % 6 * .06, cor: const Color(0xFFFFE8A2)))),
         Positioned(left: 568 * u, top: 0, width: 54 * u, height: 404 * u, child: RepaintBoundary(child: CustomPaint(painter: TrilhoPasse(u, _luz, de: n <= atual ? 0 : 1, ate: n < atual ? 0 : 1, anda: Efeitos.ligados(context))))),
         Positioned(left: 116 * u, top: 0, child: _premio(u, n, 'g', l['g'] as Map, premium: premium, atual: atual)),
         Positioned(left: 735 * u, top: 0, child: _premio(u, n, 'p', p, premium: premium, atual: atual)),
@@ -601,9 +601,9 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
                             Image.asset('assets/passe/coroa.webp', height: 58 * u),
                             SizedBox(width: 16 * u),
-                            LetraPasse('ATIVAR PREMIUM', tam: 58 * u, contorno: const Color(0xFF6A3F0C)),
+                            LetraPasse('ATIVAR PREMIUM', tam: 58 * u, contorno: const Color(0xFF73440C)),
                             SizedBox(width: 26 * u),
-                            LetraPasse('R\$ ${d['preco_reais'] ?? ''}', tam: 58 * u, contorno: const Color(0xFF6A3F0C)),
+                            LetraPasse('R\$ ${d['preco_reais'] ?? ''}', tam: 58 * u, contorno: const Color(0xFF73440C)),
                           ]),
                         ),
                       ),
@@ -620,14 +620,14 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
     final d = _d;
     if (d == null) {
       return Scaffold(
-        backgroundColor: const Color(0xFF101F38),
-        appBar: AppBar(backgroundColor: const Color(0xFF101F38)),
+        backgroundColor: const Color(0xFF183370),
+        appBar: AppBar(backgroundColor: const Color(0xFF183370)),
         body: Center(child: _erro == null ? const CircularProgressIndicator() : Text('Não deu para abrir o passe.\n$_erro', textAlign: TextAlign.center)),
       );
     }
     final atual = (d['nivel'] as num).toInt(), linhas = (d['linhas'] as List).cast<Map>(), premium = d['premium'] == true, mes = _mes('${d['temp']}');
     return Scaffold(
-      backgroundColor: const Color(0xFF0D1930),
+      backgroundColor: const Color(0xFF152E69),
       body: MediaQuery.withNoTextScaling(
         child: LayoutBuilder(builder: (c, z) {
           final larg = math.min(z.maxWidth, larguraMaxArte), u = larg / 1189, borda = MediaQuery.paddingOf(context), folga = borda.top / u;
@@ -677,7 +677,7 @@ class _Clarao extends StatelessWidget {
   const _Clarao();
   @override
   Widget build(BuildContext context) => const DecoratedBox(
-        decoration: BoxDecoration(gradient: RadialGradient(colors: [Color(0xB3FFD76A), Color(0x59FFC24A), Color(0x00FFC24A)], stops: [.2, .55, 1])),
+        decoration: BoxDecoration(gradient: RadialGradient(colors: [Color(0xB3FFCE48), Color(0x59FFBA32), Color(0x00FFBA32)], stops: [.2, .55, 1])),
       );
 }
 

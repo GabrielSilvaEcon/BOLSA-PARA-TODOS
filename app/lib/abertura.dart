@@ -163,7 +163,7 @@ class _AberturaTelaState extends State<AberturaTela> with TickerProviderStateMix
   Widget _tela() {
     return Scaffold(
       key: const ValueKey('abertura'),
-      backgroundColor: const Color(0xFF0C1124),
+      backgroundColor: const Color(0xFF192A5E),
       body: LayoutBuilder(builder: (ctx, c) {
         // cobre a tela; em tela larga (tablet, celular curto) corta no máximo 6% em cima e embaixo, e as laterais somem no fundo desfocado
         final u = min(max(c.maxWidth / _aw, c.maxHeight / _ah), c.maxHeight * 1.12 / _ah);
@@ -249,7 +249,7 @@ class _AberturaTelaState extends State<AberturaTela> with TickerProviderStateMix
                     child: Center(
                       child: AnimatedBuilder(
                         animation: _barra,
-                        builder: (ctx, _) => _Letra('${(_barra.value * 100).round()}%', key: const Key('abertura_pct'), tam: 68 * u, cor: const Color(0xFFEDB54E)),
+                        builder: (ctx, _) => _Letra('${(_barra.value * 100).round()}%', key: const Key('abertura_pct'), tam: 68 * u, cor: const Color(0xFFF3B136)),
                       ),
                     ),
                   ),
@@ -283,7 +283,7 @@ class _Letra extends StatelessWidget {
                   ..style = PaintingStyle.stroke
                   ..strokeJoin = StrokeJoin.round
                   ..strokeWidth = tam * 0.19
-                  ..color = const Color(0xFF191933))),
+                  ..color = const Color(0xFF2F396C))),
       ),
       Text(texto, maxLines: 1, textScaler: TextScaler.noScaling, style: base.copyWith(color: cor)),
     ]);
@@ -305,12 +305,12 @@ class _BarraPainter extends CustomPainter {
 
     Paint vertical(Rect r, List<Color> c, [List<double>? p]) => Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: c, stops: p).createShader(r);
 
-    canvas.drawRRect(capsula(0), Paint()..color = const Color(0xFF0E1830));
+    canvas.drawRRect(capsula(0), Paint()..color = const Color(0xFF172E69));
     final ouro = capsula(5);
-    canvas.drawRRect(ouro, vertical(ouro.outerRect, const [Color(0xFFF3DC86), Color(0xFFE2B158), Color(0xFFE6BA57), Color(0xFFAD7A24)], const [0, 0.12, 0.86, 1]));
-    canvas.drawRRect(capsula(16), Paint()..color = const Color(0xFF171A2C));
+    canvas.drawRRect(ouro, vertical(ouro.outerRect, const [Color(0xFFF7D864), Color(0xFFECAF3F), Color(0xFFEFB83D), Color(0xFFCA891D)], const [0, 0.12, 0.86, 1]));
+    canvas.drawRRect(capsula(16), Paint()..color = const Color(0xFF303C65));
     final fundo = capsula(18);
-    canvas.drawRRect(fundo, vertical(fundo.outerRect, const [Color(0xFF14203A), Color(0xFF243458)]));
+    canvas.drawRRect(fundo, vertical(fundo.outerRect, const [Color(0xFF203772), Color(0xFF304989)]));
 
     final d = capsula(20).outerRect;
     final w = max(d.height * 0.7, d.width * valor.clamp(0.0, 1.0));

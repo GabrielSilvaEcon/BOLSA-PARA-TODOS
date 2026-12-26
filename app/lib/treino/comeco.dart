@@ -112,7 +112,7 @@ class _PortaoComecoState extends State<PortaoComeco> {
   @override
   Widget build(BuildContext context) {
     if (_semServidor) return PortaoPersonagem(api: widget.api, child: widget.child);
-    if (_d == null) return const Scaffold(backgroundColor: Color(0xFF071433), body: Center(child: CircularProgressIndicator()));
+    if (_d == null) return const Scaffold(backgroundColor: Color(0xFF0C276C), body: Center(child: CircularProgressIndicator()));
     final tela = switch (_etapa) {
       'partida1' => PartidaTreinoTela(treino: Treino.primeira, avatar: 'sombra', botao: 'ABRIR MEU COFRE', segPorVela: widget.segPorVela, aoVencer: () => _guardar('partida1'), aoContinuar: _seguir),
       'cofre' => CofreBoasVindasTela(dados: _d!, aoAbrir: () => _guardar('cofre'), aoContinuar: _seguir),

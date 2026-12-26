@@ -49,7 +49,7 @@ class _PreparandoCenaState extends State<PreparandoCena> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) => Material(
-        color: const Color(0xFF070B1C),
+        color: const Color(0xFF102055),
         child: ValueListenableBuilder<double>(valueListenable: _t, builder: (_, t, __) => _cena(t, Efeitos.ligados(context) ? t : 3)),
       );
 
@@ -83,7 +83,7 @@ class _PreparandoCenaState extends State<PreparandoCena> with SingleTickerProvid
               key: ValueKey(demora),
               fit: BoxFit.scaleDown,
               child: Text(demora ? 'O servidor está acordando. Na primeira partida\ndo dia pode levar até 1 minuto.' : 'Sorteando um gráfico real da B3',
-                  textAlign: TextAlign.center, textScaler: TextScaler.noScaling, style: barlow((demora ? 40 : 56) * u, cor: const Color(0xFFF0CF92)).copyWith(height: 1.1, shadows: [Shadow(color: const Color(0xCC000000), blurRadius: 8 * u, offset: Offset(0, 3 * u))])),
+                  textAlign: TextAlign.center, textScaler: TextScaler.noScaling, style: barlow((demora ? 40 : 56) * u, cor: const Color(0xFFF2CA7F)).copyWith(height: 1.1, shadows: [Shadow(color: const Color(0xCC000000), blurRadius: 8 * u, offset: Offset(0, 3 * u))])),
             ),
           ),
         ),
@@ -92,13 +92,13 @@ class _PreparandoCenaState extends State<PreparandoCena> with SingleTickerProvid
           left: (_ponta(pct / 100).clamp(200.0, 980.0) - 100) * u,
           width: 200 * u,
           top: 2040 * u,
-          child: Center(child: Text('${pct.round()}%', key: const Key('carregando_pct'), textScaler: TextScaler.noScaling, style: barlow(58 * u, forte: true, cor: const Color(0xFFF0C66E)).copyWith(height: 1.1, shadows: [Shadow(color: const Color(0xCC000000), blurRadius: 6 * u)]))),
+          child: Center(child: Text('${pct.round()}%', key: const Key('carregando_pct'), textScaler: TextScaler.noScaling, style: barlow(58 * u, forte: true, cor: const Color(0xFFF5BF4C)).copyWith(height: 1.1, shadows: [Shadow(color: const Color(0xCC000000), blurRadius: 6 * u)]))),
         ),
         Positioned(left: 292 * u, top: 2168 * u, width: 604 * u, height: 8 * u, child: CustomPaint(painter: _Trilho(pct < _mesa ? 0 : 1, u))),
         for (final (i, (x, nome, icone)) in const [(292.0, 'Adversário', Icons.check_rounded), (594.0, 'Gráfico', Icons.analytics_outlined), (896.0, 'Mesa', Icons.desktop_windows_rounded)].indexed)
           () {
             final feito = i == 0 || (i == 1 && pct >= _mesa), agora = !feito && (i == 1 || pct >= _mesa);
-            final cor = feito ? const Color(0xFF4FCB66) : (agora ? const Color(0xFFFFD36B) : const Color(0xFF63708F));
+            final cor = feito ? const Color(0xFF4FCB66) : (agora ? const Color(0xFFFFC949) : const Color(0xFF7D8BAD));
             return Positioned(
               left: (x - 150) * u,
               top: 2114 * u,
@@ -109,9 +109,9 @@ class _PreparandoCenaState extends State<PreparandoCena> with SingleTickerProvid
                   height: 112 * u,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: const Color(0xFF1A2340),
+                    color: const Color(0xFF293D77),
                     border: Border.all(color: cor, width: 6 * u),
-                    boxShadow: [if (agora) BoxShadow(color: const Color(0xFFFFB52E).withValues(alpha: .45 + .25 * sin(s * 4)), blurRadius: 30 * u, spreadRadius: 2 * u)],
+                    boxShadow: [if (agora) BoxShadow(color: const Color(0xFFFFB01F).withValues(alpha: .45 + .25 * sin(s * 4)), blurRadius: 30 * u, spreadRadius: 2 * u)],
                   ),
                   child: Icon(feito ? Icons.check_rounded : icone, size: (feito ? 86 : 64) * u, color: cor),
                 ),
@@ -151,8 +151,8 @@ class _Confronto extends StatelessWidget {
           height: 100,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              border: const Border.symmetric(horizontal: BorderSide(color: Color(0xFFE0B25E), width: 5)),
-              gradient: LinearGradient(begin: azul ? Alignment.centerLeft : Alignment.centerRight, end: azul ? Alignment.centerRight : Alignment.centerLeft, colors: azul ? const [Color(0xFF1C4A9C), Color(0xFF1D5DBB), Color(0xFF17407F)] : const [Color(0xFF8E1C28), Color(0xFFB3252F), Color(0xFF7D1723)]),
+              border: const Border.symmetric(horizontal: BorderSide(color: Color(0xFFEBAF43), width: 5)),
+              gradient: LinearGradient(begin: azul ? Alignment.centerLeft : Alignment.centerRight, end: azul ? Alignment.centerRight : Alignment.centerLeft, colors: azul ? const [Color(0xFF1845A3), Color(0xFF1C5BBB), Color(0xFF16409D)] : const [Color(0xFF8E1C28), Color(0xFFB3252F), Color(0xFF7D1723)]),
             ),
             child: Padding(
               padding: EdgeInsets.fromLTRB(azul ? 66 : 112, 4, azul ? 112 : 66, 8),
@@ -167,14 +167,14 @@ class _Confronto extends StatelessWidget {
           height: 188,
           child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
             DecoratedBox(
-              decoration: BoxDecoration(shape: BoxShape.circle, color: azul ? const Color(0xFF1B56B8) : const Color(0xFFB3202F), boxShadow: [BoxShadow(color: azul ? const Color(0xAA2F8BFF) : const Color(0xAAFF3344), blurRadius: 30, spreadRadius: 4)]),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: azul ? const Color(0xFF1A54B8) : const Color(0xFFB3202F), boxShadow: [BoxShadow(color: azul ? const Color(0xAA2F8BFF) : const Color(0xAAFF3344), blurRadius: 30, spreadRadius: 4)]),
               child: const SizedBox.expand(),
             ),
             ClipOval(child: SizedBox.square(dimension: 168, child: FittedBox(fit: BoxFit.cover, clipBehavior: Clip.hardEdge, child: SizedBox.square(dimension: 168, child: imagemAvatar(j['avatar_img']))))),
             if (temVip(j['avatar_img']))
               const OverflowBox(maxWidth: 230, maxHeight: 230, child: ArteVip(lado: 230))
             else
-              const DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, border: Border.fromBorderSide(BorderSide(color: Color(0xFFE3B667), width: 11))), child: SizedBox.expand()),
+              const DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, border: Border.fromBorderSide(BorderSide(color: Color(0xFFEDB149), width: 11))), child: SizedBox.expand()),
           ]),
         ),
       ],
@@ -253,7 +253,7 @@ class _Telao extends CustomPainter {
     final r = Offset.zero & z, fora = _forma(0), dentro = _forma(24);
     const lados = LinearGradient(colors: [Color(0xFF3FC3FF), Color(0xFF4F8CFF), Color(0xFFFF5A6E), Color(0xFFFF4450)], stops: [0, .42, .58, 1]);
     c.drawPath(dentro, Paint()..color = const Color(0x6B0A1230));
-    c.drawPath(dentro, Paint()..shader = const LinearGradient(colors: [Color(0x4D2A9BFF), Color(0x14203060), Color(0x14402040), Color(0x4DFF3344)], stops: [0, .4, .6, 1]).createShader(r));
+    c.drawPath(dentro, Paint()..shader = const LinearGradient(colors: [Color(0x4D2A9BFF), Color(0x1426418E), Color(0x14402040), Color(0x4DFF3344)], stops: [0, .4, .6, 1]).createShader(r));
     c.save();
     c.clipPath(dentro);
     for (var y = 30.0; y < 660; y += 9) {
@@ -314,7 +314,7 @@ class _Telao extends CustomPainter {
     c.drawPath(_forma(28), traco(16, sh: lados.createShader(r), cor: Colors.black.withValues(alpha: .55 * pulsa), borra: 10));
     c.drawPath(_forma(28), traco(4.5, sh: lados.createShader(r)));
     c.drawPath(_forma(12), traco(28, cor: const Color(0xFF3A2412)));
-    c.drawPath(_forma(12), traco(21, sh: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF4D08A), Color(0xFFC08B43), Color(0xFFE8BC6E), Color(0xFFA9742F)]).createShader(r)));
+    c.drawPath(_forma(12), traco(21, sh: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFF7C76A), Color(0xFFD49035), Color(0xFFF0B54D), Color(0xFFC17E28)]).createShader(r)));
     c.drawPath(_forma(6), traco(3, cor: const Color(0x99FFF0C4)));
     for (final (a, b) in const [((290.0, 10.0), (640.0, 10.0)), ((290.0, 669.0), (640.0, 669.0)), ((6.0, 246.0), (6.0, 432.0)), ((923.0, 246.0), (923.0, 432.0))]) {
       final p = Offset(a.$1 * u, a.$2 * u), q = Offset(b.$1 * u, b.$2 * u);
@@ -341,12 +341,12 @@ class _Barra extends CustomPainter {
     }
 
     final r = Offset.zero & z;
-    const ouro = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF8DA94), Color(0xFFCF9A4C), Color(0xFF9C6A2B)]);
+    const ouro = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF9D47C), Color(0xFFE09C38), Color(0xFFB47627)]);
     c.drawPath(flecha(-4 * u), Paint()..color = const Color(0xFF2A190B));
     c.drawPath(flecha(0), Paint()..shader = ouro.createShader(r));
     final dentro = flecha(13 * u);
     c.drawPath(flecha(10 * u), Paint()..color = const Color(0xFF2A190B));
-    c.drawPath(dentro, Paint()..color = const Color(0xFF1E2030));
+    c.drawPath(dentro, Paint()..color = const Color(0xFF3A4262));
     final x = (_ponta(p) - 88) * u, y = z.height / 2;
     c.save();
     c.clipPath(dentro);
@@ -367,7 +367,7 @@ class _Barra extends CustomPainter {
         ..strokeWidth = w * u
         ..color = cor;
       c.drawPath(aba, t(4, const Color(0xFF3A2412)));
-      c.drawPath(Path()..addPolygon([Offset(48 * u, -36 * u), Offset(22 * u, 0), Offset(48 * u, 36 * u)], false), t(5, const Color(0xFF6B4519)));
+      c.drawPath(Path()..addPolygon([Offset(48 * u, -36 * u), Offset(22 * u, 0), Offset(48 * u, 36 * u)], false), t(5, const Color(0xFF73491A)));
       c.restore();
     }
     final q = Offset(x, y), raio = (58 + 7 * sin(s * 7)) * u;
@@ -391,7 +391,7 @@ class _Trilho extends CustomPainter {
   void paint(Canvas c, Size z) {
     for (final i in [0, 1]) {
       final a = z.width / 2 * i + 56 * u, b = z.width / 2 * (i + 1) - 56 * u;
-      c.drawRect(Rect.fromLTRB(a, 1 * u, b, 6 * u), Paint()..color = i <= feitas ? const Color(0xFF4FCB66) : const Color(0xFF4A5878));
+      c.drawRect(Rect.fromLTRB(a, 1 * u, b, 6 * u), Paint()..color = i <= feitas ? const Color(0xFF4FCB66) : const Color(0xFF6777A0));
     }
   }
 

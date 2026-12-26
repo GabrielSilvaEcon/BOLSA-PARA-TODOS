@@ -39,7 +39,7 @@ Future<void> desafiarAmigo(BuildContext context, Api api, Map amigo, {Object? eu
 /// Abre os Amigos por cima de tudo, na tela inteira.
 Future<void> abrirAmigos(BuildContext context, Api api) => Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => SocialTela(api: api)));
 
-const _apagado = Color(0xFF94AABB);
+const _apagado = Color(0xFFA6BBCB);
 
 /// Amigos: desafios e pedidos em cima, quem jogou hoje e os outros; em cada um, conversar e desafiar. Tocar no amigo abre o perfil dele.
 /// A aba Ranking mostra só você e seus amigos. As regras (pedido, aceite, bloqueio e denúncia) passam todas pelo servidor.
@@ -139,9 +139,9 @@ class _SocialTelaState extends State<SocialTela> {
     return Container(
       height: folga + 257 * u,
       width: double.infinity,
-      decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF122B46), Color(0xFF15466E)])),
+      decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF173A7C), Color(0xFF154596)])),
       child: Stack(alignment: Alignment.topCenter, children: [
-        Positioned(left: 0, right: 0, bottom: 16.5 * u, height: 4 * u, child: const ColoredBox(color: Color(0xFF2A608C))),
+        Positioned(left: 0, right: 0, bottom: 16.5 * u, height: 4 * u, child: const ColoredBox(color: Color(0xFF2655A1))),
         Positioned(left: 0, bottom: 11.5 * u, child: arte('canto', 104.2)),
         Positioned(right: 0, bottom: 11.5 * u, child: Transform.flip(flipX: true, child: arte('canto', 104.2))),
         Positioned(left: 0, right: 0, bottom: 0, child: LinhaCla(alt: 16 * u)),
@@ -172,23 +172,23 @@ class _SocialTelaState extends State<SocialTela> {
             onTap: () => setState(() => _aba = i),
             child: Container(
               padding: EdgeInsets.all(3 * u),
-              decoration: BoxDecoration(borderRadius: BorderRadius.horizontal(left: i == 0 ? r : Radius.zero, right: i == 1 ? r : Radius.zero), color: sim ? const Color(0xFF8C6226) : const Color(0xFF14304A), boxShadow: sim ? [BoxShadow(color: const Color(0x99FFD978), blurRadius: 26 * u, spreadRadius: -14 * u, offset: Offset(0, 22 * u))] : null),
+              decoration: BoxDecoration(borderRadius: BorderRadius.horizontal(left: i == 0 ? r : Radius.zero, right: i == 1 ? r : Radius.zero), color: sim ? const Color(0xFFB07622) : const Color(0xFF193E7F), boxShadow: sim ? [BoxShadow(color: const Color(0x99FFCE52), blurRadius: 26 * u, spreadRadius: -14 * u, offset: Offset(0, 22 * u))] : null),
               child: Container(
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(17 * u),
-                  border: Border.all(color: sim ? const Color(0xFFF6DC8C) : const Color(0xFF4E95BF), width: 3.5 * u),
-                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: sim ? const [Color(0xFFE6C466), Color(0xFFBC8A39)] : const [Color(0xFF35779F), Color(0xFF1D4166)]),
+                  border: Border.all(color: sim ? const Color(0xFFF8D66D) : const Color(0xFF4D93BF), width: 3.5 * u),
+                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: sim ? const [Color(0xFFEFC248), Color(0xFFD3932C)] : const [Color(0xFF3068A4), Color(0xFF1F4791)]),
                 ),
                 child: Container(
                   margin: EdgeInsets.all(6 * u),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(11 * u),
-                    border: Border.all(color: sim ? const Color(0x99A8762B) : const Color(0x803E86B0), width: 2.5 * u),
-                    gradient: sim ? const RadialGradient(center: Alignment(0, 1.1), radius: 2.2, colors: [Color(0xCCFFE9A0), Color(0x00FFE9A0)]) : null,
+                    border: Border.all(color: sim ? const Color(0x99C68523) : const Color(0x803B7DB0), width: 2.5 * u),
+                    gradient: sim ? const RadialGradient(center: Alignment(0, 1.1), radius: 2.2, colors: [Color(0xCCFFE591), Color(0x00FFE591)]) : null,
                   ),
-                  child: Text(t, style: rubik(49 * u, p: FontWeight.w600, cor: sim ? const Color(0xFF744A12) : const Color(0xFFABD8F6), sombra: [sim ? Shadow(color: const Color(0xFFFFEFB0), blurRadius: 10 * u) : Shadow(color: const Color(0xFF0C2A47), blurRadius: 5 * u, offset: Offset(0, 2 * u))])),
+                  child: Text(t, style: rubik(49 * u, p: FontWeight.w600, cor: sim ? const Color(0xFF8A5712) : const Color(0xFFABD8F6), sombra: [sim ? Shadow(color: const Color(0xFFFFEFB0), blurRadius: 10 * u) : Shadow(color: const Color(0xFF10377D), blurRadius: 5 * u, offset: Offset(0, 2 * u))])),
                 ),
               ),
             ),
@@ -203,8 +203,8 @@ class _SocialTelaState extends State<SocialTela> {
       padding: EdgeInsets.all(7.5 * u),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(27 * u),
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFEBD28A), Color(0xFF916B39)]),
-        boxShadow: [BoxShadow(color: const Color(0x59EDBB5A), blurRadius: 26 * u)],
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFEFCF72), Color(0xFFB07A33)]),
+        boxShadow: [BoxShadow(color: const Color(0x59F3B63F), blurRadius: 26 * u)],
       ),
       child: Row(children: [aba(0, 'AMIGOS'), SizedBox(width: 7 * u), aba(1, 'RANKING')]),
     );
@@ -245,7 +245,7 @@ class _SocialTelaState extends State<SocialTela> {
         child: Row(children: [
           TextoOuro(t, tam: 41 * u),
           SizedBox(width: 25 * u),
-          Text('$n', style: rubik(41 * u, cor: const Color(0xFF6B8192))),
+          Text('$n', style: rubik(41 * u, cor: const Color(0xFF869DAF))),
         ]),
       );
 
@@ -273,10 +273,10 @@ class _SocialTelaState extends State<SocialTela> {
 
   Widget _rodape(double u) => Container(
         width: double.infinity,
-        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF194B74), Color(0xFF112A44)])),
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF184899), Color(0xFF16397A)])),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           LinhaCla(alt: 13 * u),
-          Container(height: 5 * u, margin: EdgeInsets.only(top: 3 * u), color: const Color(0xFF245C86)),
+          Container(height: 5 * u, margin: EdgeInsets.only(top: 3 * u), color: const Color(0xFF2051A0)),
           SafeArea(
             top: false,
             child: Padding(
@@ -313,18 +313,18 @@ class CartaoAmigo extends StatelessWidget {
       padding: EdgeInsets.all((aceso ? 5 : 4.5) * u),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(30 * u),
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: aceso ? const [Color(0xFFD9B868), Color(0xFFA57F42)] : const [Color(0xFF3E879E), Color(0xFF2B587B)]),
-        boxShadow: [BoxShadow(color: aceso ? const Color(0x66EDBB5A) : const Color(0x66050B16), blurRadius: (aceso ? 24 : 14) * u, offset: Offset(0, (aceso ? 0 : 6) * u))],
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: aceso ? const [Color(0xFFE6B94B), Color(0xFFC58E35)] : const [Color(0xFF3A75A4), Color(0xFF2C579C)]),
+        boxShadow: [BoxShadow(color: aceso ? const Color(0x66F3B63F) : const Color(0x66050B16), blurRadius: (aceso ? 24 : 14) * u, offset: Offset(0, (aceso ? 0 : 6) * u))],
       ),
       child: Container(
         padding: EdgeInsets.all(5 * u),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(25.5 * u), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF134656), Color(0xFF17324E)])),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(25.5 * u), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF164A87), Color(0xFF1D4182)])),
         child: Container(
           padding: EdgeInsets.only(left: 21 * u, right: 21 * u),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(21 * u),
-            border: Border.all(color: const Color(0x8C2A6E82), width: 3 * u),
-            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF154C5B), Color(0xFF18324E)]),
+            border: Border.all(color: const Color(0x8C295F9F), width: 3 * u),
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF174D8B), Color(0xFF1F4182)]),
           ),
           child: Row(children: [
             if (antes != null) ...[antes!, SizedBox(width: 8 * u)],
@@ -336,7 +336,7 @@ class CartaoAmigo extends StatelessWidget {
                   Positioned(
                     left: 100 * u,
                     top: 4 * u,
-                    child: Container(width: 34 * u, height: 34 * u, decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF3FD43F), border: Border.all(color: const Color(0xFF154252), width: 3 * u))),
+                    child: Container(width: 34 * u, height: 34 * u, decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF3FD43F), border: Border.all(color: const Color(0xFF194985), width: 3 * u))),
                   ),
               ]),
             ),
@@ -349,7 +349,7 @@ class CartaoAmigo extends StatelessWidget {
                   FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Row(mainAxisSize: MainAxisSize.min, children: [iconeSub!, SizedBox(width: 10 * u), Text(sub, maxLines: 1, style: rubik(34 * u, cor: _apagado))]))
                 else if (sub.isNotEmpty)
                   FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(sub, maxLines: 1, style: rubik(36.5 * u, cor: _apagado))),
-                if (extra != null) ...[SizedBox(height: 4 * u), FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(extra!, maxLines: 1, style: rubik(36.5 * u, cor: const Color(0xFFDDB65F))))],
+                if (extra != null) ...[SizedBox(height: 4 * u), FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(extra!, maxLines: 1, style: rubik(36.5 * u, cor: const Color(0xFFE9B644))))],
               ]),
             ),
             SizedBox(width: 20 * u),
@@ -370,9 +370,9 @@ class CartaoAmigo extends StatelessWidget {
 }
 
 enum CorLisa {
-  ouro([Color(0xFFF0D67B), Color(0xFFD59C42)], Color(0xFFF2DB92), Color(0xFF8A5C24), Color(0xFF5A3A0E)),
-  azul([Color(0xFF4690B6), Color(0xFF2B5A83)], Color(0xFF63B0D2), Color(0xFF1A3E5C), Color(0xFFF4F7F9)),
-  marinho([Color(0xFF1F4768), Color(0xFF1C2E4B)], Color(0xFF356E96), Color(0xFF10243A), Color(0xFFF4F7F9)),
+  ouro([Color(0xFFF5D256), Color(0xFFE49E30)], Color(0xFFF4D87D), Color(0xFFA06723), Color(0xFF5E3D0E)),
+  azul([Color(0xFF448AB6), Color(0xFF2A559F)], Color(0xFF63B0D2), Color(0xFF1E468B), Color(0xFFF4F7F9)),
+  marinho([Color(0xFF214C93), Color(0xFF284380)], Color(0xFF3161A2), Color(0xFF173772), Color(0xFFF4F7F9)),
   verde([Color(0xFF52B957), Color(0xFF3B9246)], Color(0xFF74D377), Color(0xFF1E5A2C), Color(0xFFF7FAF7)),
   vermelho([Color(0xFFD8524A), Color(0xFFB63432)], Color(0xFFEE7A70), Color(0xFF6E1D1E), Color(0xFFFBF5F4));
 

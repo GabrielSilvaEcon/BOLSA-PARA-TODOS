@@ -386,7 +386,7 @@ class _PartidaTelaState extends State<PartidaTela> {
                 gradient: const RadialGradient(
                   center: Alignment.topCenter,
                   radius: 1.2,
-                  colors: [Color(0xFF2A579E), Color(0xFF122E58), Color(0xFF0D0A33)],
+                  colors: [Color(0xFF244FA4), Color(0xFF153A89), Color(0xFF101C6C)],
                   stops: [0, 0.45, 1],
                 ),
                 boxShadow: const [BoxShadow(color: Color(0x8C5C9AFF), blurRadius: 30)],
@@ -415,7 +415,7 @@ class _PartidaTelaState extends State<PartidaTela> {
 
   @override
   Widget build(BuildContext context) {
-    if (_caiu) return Material(color: const Color(0xFF070B1C), child: SemConexao(aoTentar: _iniciar, sair: 'Voltar ao início', aoSair: () => Navigator.of(context).maybePop()));
+    if (_caiu) return Material(color: const Color(0xFF102055), child: SemConexao(aoTentar: _iniciar, sair: 'Voltar ao início', aoSair: () => Navigator.of(context).maybePop()));
     if (_cancelada || _erroInicio != null) {
       final online = widget.salaId != null;
       return PartidaCancelada(

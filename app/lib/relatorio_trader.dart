@@ -88,7 +88,7 @@ class _RelatorioTraderTelaState extends State<RelatorioTraderTela> {
       body: RepaintBoundary(
         key: _foto,
         child: DecoratedBox(
-          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF091524), Color(0xFF0B1A2B), Color(0xFF091626)])),
+          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF112B5E), Color(0xFF132F64), Color(0xFF102B60)])),
           child: Column(children: [
             TopoOuro(u: u, alt: 402, filhos: [
               Positioned(left: 65 * u, top: 67 * u, child: VoltarOuro(u: u, tam: 136)),
@@ -250,7 +250,7 @@ class _RelatorioTraderTelaState extends State<RelatorioTraderTela> {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(17 * u),
               child: ColoredBox(
-                color: const Color(0xFF2A4663),
+                color: const Color(0xFF355590),
                 child: TweenAnimationBuilder<double>(
                   key: ValueKey('$_aba${x['id']}'),
                   tween: Tween(begin: 0, end: (v / 100).clamp(0.0, 1.0)),
@@ -313,11 +313,11 @@ class _RelatorioTraderTelaState extends State<RelatorioTraderTela> {
         ]);
     return Column(mainAxisSize: MainAxisSize.min, children: [
       LinhaLuz(u: u, alt: 13),
-      Container(height: 4 * u, color: const Color(0xFF335672)),
+      Container(height: 4 * u, color: const Color(0xFF3B5E98)),
       Container(
         width: double.infinity,
         padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
-        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1A3B59), Color(0xFF13243D)])),
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1E4589), Color(0xFF1C3875)])),
         child: Center(
           child: SizedBox(
             width: 1449 * u,
@@ -353,11 +353,11 @@ class BarrasResultado extends CustomPainter {
     final alto = max(0.0, vs.reduce(max)), baixo = max(0.0, -vs.reduce(min));
     // área das barras: sobra lugar para o valor em cima da maior e embaixo da menor
     final topo = 82 * u, base = s.height - 66 * u - (baixo > 0 ? 48 * u : 0), k = (base - topo) / max(alto + baixo, 1e-9);
-    final zero = base - baixo * k, fio = Paint()..color = const Color(0xFF244561);
+    final zero = base - baixo * k, fio = Paint()..color = const Color(0xFF2C508E);
     for (final y in [0.0, 98 * u, 197 * u]) {
       if ((y - zero).abs() > 30 * u) c.drawRect(Rect.fromLTWH(0, y, s.width, 3.5 * u), fio);
     }
-    c.drawRect(Rect.fromLTWH(0, zero, s.width, 4.5 * u), Paint()..color = const Color(0xFF2C5078));
+    c.drawRect(Rect.fromLTWH(0, zero, s.width, 4.5 * u), Paint()..color = const Color(0xFF2F549B));
     final passo = s.width / max(barras.length, 5), x0 = (s.width - passo * barras.length) / 2, larg = min(104 * u, passo * .62);
     final melhor = alto > 0 ? vs.indexOf(alto) : -1;
     void escreve(String t, double x, double cy, TextStyle e) {
@@ -373,7 +373,7 @@ class BarrasResultado extends CustomPainter {
 
     for (final (i, b) in barras.indexed) {
       final x = x0 + passo * (i + .5), v = vs[i];
-      escreve(b.rotulo, x, s.height - 24 * u, barlow(41 * u, cor: b.valor == null ? const Color(0xFF6F839A) : cinzaLetra));
+      escreve(b.rotulo, x, s.height - 24 * u, barlow(41 * u, cor: b.valor == null ? const Color(0xFF899DB6) : cinzaLetra));
       if (b.valor == null) continue;
       final h = max(v.abs() * k * ((this.t * 1.6 - .6 * i / barras.length).clamp(0.0, 1.0)), 4 * u), sobe = v >= 0;
       final a = Rect.fromLTWH(x - larg / 2, sobe ? zero - h : zero + 4 * u, larg, h), raio = Radius.circular(min(12 * u, h / 2));

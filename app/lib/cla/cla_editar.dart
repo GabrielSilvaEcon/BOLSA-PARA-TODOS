@@ -49,7 +49,7 @@ class _ClaEditarState extends State<ClaEditar> {
           Expanded(
             child: c == null
                 ? ClaEstado(carregando: _erro == null, erro: _erro, aoTentar: _carregar)
-                : Center(child: Text('Só o líder pode editar o clã.', style: rubik(16, cor: const Color(0xFF8193A2)))),
+                : Center(child: Text('Só o líder pode editar o clã.', style: rubik(16, cor: const Color(0xFF9AACBB)))),
           ),
         ]),
       ),

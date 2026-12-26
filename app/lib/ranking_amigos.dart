@@ -59,8 +59,8 @@ class PodioAmigos extends StatelessWidget {
             onTap: x == null ? aoConvidar : () => aoTocar(x),
             child: ClipOval(
               child: ColoredBox(
-                color: x == null ? const Color(0xFF12263C) : const Color(0xFFBFD5CF),
-                child: x == null ? Icon(Icons.person_add_alt_1_rounded, size: 84 * k, color: const Color(0xFF5E7C99)) : imagemAvatar(x['avatar_img']),
+                color: x == null ? const Color(0xFF1B3974) : const Color(0xFFBFD5CF),
+                child: x == null ? Icon(Icons.person_add_alt_1_rounded, size: 84 * k, color: const Color(0xFF7795B5)) : imagemAvatar(x['avatar_img']),
               ),
             ),
           ),
@@ -78,7 +78,7 @@ class PodioAmigos extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(x == null ? 'Vaga livre' : '${x['coroa'] == true ? '👑 ' : ''}${x['nome']}', maxLines: 1, style: rubik(52 * k, p: FontWeight.w600, cor: x == null ? const Color(0xFF8AA3B8) : Colors.white)),
+                  Text(x == null ? 'Vaga livre' : '${x['coroa'] == true ? '👑 ' : ''}${x['nome']}', maxLines: 1, style: rubik(52 * k, p: FontWeight.w600, cor: x == null ? const Color(0xFF9EB5C9) : Colors.white)),
                   if (x?['eu'] == true) ...[SizedBox(width: 15 * k), EtiquetaVoce(k: k)],
                 ]),
               ),
@@ -109,8 +109,8 @@ class EtiquetaVoce extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         padding: EdgeInsets.symmetric(horizontal: 15 * k, vertical: 5 * k),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(40 * k), border: Border.all(color: const Color(0xFFDDB65F), width: 3 * k)),
-        child: Text('VOCÊ', style: rubik(31 * k, p: FontWeight.w500, cor: const Color(0xFFE9C674))),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(40 * k), border: Border.all(color: const Color(0xFFE9B644), width: 3 * k)),
+        child: Text('VOCÊ', style: rubik(31 * k, p: FontWeight.w500, cor: const Color(0xFFF1C151))),
       );
 }
 
@@ -131,7 +131,7 @@ class FaixaFalta extends StatelessWidget {
             padding: EdgeInsets.all(6 * u),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24 * u),
-              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF6DD8F), Color(0xFFA87632)]),
+              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF8D873), Color(0xFFC38229)]),
               boxShadow: [BoxShadow(color: const Color(0x99050B16), blurRadius: 14 * u, offset: Offset(0, 6 * u))],
             ),
             child: Container(
@@ -139,8 +139,8 @@ class FaixaFalta extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: 40 * u),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(18 * u),
-                border: Border.all(color: const Color(0x99A8762B), width: 3 * u),
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF0CE74), Color(0xFFD5A046)]),
+                border: Border.all(color: const Color(0x99C68523), width: 3 * u),
+                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF5C851), Color(0xFFE4A233)]),
               ),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
@@ -234,7 +234,7 @@ class RodapePosicao extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF1D17A), Color(0xFFDCAB54)]),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF6CB55), Color(0xFFE8AA3C)]),
         boxShadow: [BoxShadow(color: const Color(0x99050B16), blurRadius: 18 * u, offset: Offset(0, -6 * u))],
       ),
       child: Column(mainAxisSize: MainAxisSize.min, children: [

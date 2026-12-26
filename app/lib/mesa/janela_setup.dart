@@ -53,7 +53,7 @@ class JanelaSetup extends StatelessWidget {
   static const larguraMax = 500.0;
   static double altura(double w, {required bool dono}) => (dono ? 1066 : 566) * min(w, larguraMax) / 1125;
 
-  static const _verde = Color(0xFF4FCB85), _verm = Color(0xFFE9545A), _ouro = Color(0xFFF2B84B);
+  static const _verde = Color(0xFF4FCB85), _verm = Color(0xFFE9545A), _ouro = Color(0xFFF7B334);
 
   static TextStyle _l(double t, Color c, [FontWeight p = FontWeight.w700]) => TextStyle(fontFamily: 'Nunito', fontSize: t, fontWeight: p, color: c, height: 1.2);
 
@@ -108,7 +108,7 @@ class JanelaSetup extends StatelessWidget {
                 top: 250 * u,
                 width: 600 * u,
                 height: 48 * u,
-                child: Align(alignment: Alignment.centerLeft, child: Text(resumoCurto(resumo), maxLines: 1, overflow: TextOverflow.ellipsis, textScaler: TextScaler.noScaling, style: _l(36 * u, const Color(0xFF9DB0BD), FontWeight.w600))),
+                child: Align(alignment: Alignment.centerLeft, child: Text(resumoCurto(resumo), maxLines: 1, overflow: TextOverflow.ellipsis, textScaler: TextScaler.noScaling, style: _l(36 * u, const Color(0xFFAEC0CC), FontWeight.w600))),
               ),
               Positioned(
                 left: 450 * u,
@@ -125,7 +125,7 @@ class JanelaSetup extends StatelessWidget {
                 top: 378 * u,
                 width: 600 * u,
                 height: 84 * u,
-                child: Align(alignment: Alignment.centerLeft, child: Text(licao, maxLines: 2, overflow: TextOverflow.ellipsis, textScaler: TextScaler.noScaling, style: _l(33 * u, const Color(0xFFA9B9C4), FontWeight.w600))),
+                child: Align(alignment: Alignment.centerLeft, child: Text(licao, maxLines: 2, overflow: TextOverflow.ellipsis, textScaler: TextScaler.noScaling, style: _l(33 * u, const Color(0xFFB7C5CF), FontWeight.w600))),
               ),
               if (dono) ...[
                 valor(91, 546, 'RISCO', risco ?? '—', _verm),
@@ -139,15 +139,15 @@ class JanelaSetup extends StatelessWidget {
                       u: u,
                       fala: 'Entrar com ${p.round()}% do saldo',
                       marcado: pct == p,
-                      cores: pct == p ? const [Color(0xFFFFD97A), Color(0xFFD08E2D)] : const [Color(0xFF29405A), Color(0xFF1D2D45)],
-                      borda: pct == p ? const Color(0xFFFFE9A8) : const Color(0xFF48647F),
-                      brilho: pct == p ? const Color(0xFFF2A93B) : null,
+                      cores: pct == p ? const [Color(0xFFFFCE53), Color(0xFFE09321)] : const [Color(0xFF314B72), Color(0xFF263B60)],
+                      borda: pct == p ? const Color(0xFFFFE8A2) : const Color(0xFF6380A2),
+                      brilho: pct == p ? const Color(0xFFF7A529) : null,
                       aoTocar: aoEscolher == null ? null : () => aoEscolher!(p),
-                      child: t('${p.round()}%', 43, pct == p ? const Color(0xFF6B4410) : Colors.white, FontWeight.w800),
+                      child: t('${p.round()}%', 43, pct == p ? const Color(0xFF7A4D11) : Colors.white, FontWeight.w800),
                     ),
                     cabe: false,
                   ),
-                em(91, 820, 1034, 872, t(quantidade, 34, const Color(0xFF7F92A2), FontWeight.w600), al: Alignment.center),
+                em(91, 820, 1034, 872, t(quantidade, 34, const Color(0xFF98ABBB), FontWeight.w600), al: Alignment.center),
                 em(
                   91, 900, 686, 1006,
                   _Botao(key: const Key('setup_entrar'), u: u, fala: 'Entrar na operação', cores: const [Color(0xFF3FCB74), Color(0xFF1E8F4C)], borda: const Color(0xFF5BE394), brilho: const Color(0xFF2FBF68), aoTocar: aoEntrar, child: t('ENTRAR', 52, Colors.white, FontWeight.w900)),
@@ -170,7 +170,7 @@ class JanelaSetup extends StatelessWidget {
         SizedBox(width: 22 * u),
         ShaderMask(
           blendMode: BlendMode.srcIn,
-          shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [.2, .85], colors: [Color(0xFFFFE08A), Color(0xFFE0A23A)]).createShader(r),
+          shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [.2, .85], colors: [Color(0xFFFFD663), Color(0xFFEBA329)]).createShader(r),
           child: Text(s, maxLines: 1, textScaler: TextScaler.noScaling, style: _l(56 * u, Colors.white, FontWeight.w900)),
         ),
         SizedBox(width: 22 * u),
@@ -181,7 +181,7 @@ class JanelaSetup extends StatelessWidget {
         alignment: Alignment.center,
         padding: EdgeInsets.symmetric(horizontal: 18 * u),
         decoration: BoxDecoration(
-          color: Color.alphaBlend(c.withValues(alpha: 0.2), const Color(0xFF14263A)),
+          color: Color.alphaBlend(c.withValues(alpha: 0.2), const Color(0xFF1B3356)),
           borderRadius: BorderRadius.circular(13 * u),
           border: Border.all(color: c.withValues(alpha: 0.85), width: max(1, 3.5 * u)),
         ),
@@ -279,8 +279,8 @@ class _Painel extends CustomPainter {
       ..lineTo(0, k)
       ..close();
     c.drawPath(f, Paint()..color = cor.withValues(alpha: 0.45)..maskFilter = MaskFilter.blur(BlurStyle.normal, 20 * u));
-    final alto = Color.alphaBlend(cor.withValues(alpha: 0.2), const Color(0xFF14283A));
-    c.drawPath(f, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: const [0, .45, 1], colors: [alto, const Color(0xFF15263A), const Color(0xFF111C31)]).createShader(Offset.zero & z));
+    final alto = Color.alphaBlend(cor.withValues(alpha: 0.2), const Color(0xFF1B3556));
+    c.drawPath(f, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: const [0, .45, 1], colors: [alto, const Color(0xFF1C3356), const Color(0xFF18294E)]).createShader(Offset.zero & z));
     c.save();
     c.clipPath(f);
     c.drawCircle(Offset(210 * u, 290 * u), 260 * u, Paint()..shader = RadialGradient(colors: [cor.withValues(alpha: 0.22), cor.withValues(alpha: 0)]).createShader(Rect.fromCircle(center: Offset(210 * u, 290 * u), radius: 260 * u)));
@@ -358,17 +358,17 @@ class _Monitor extends CustomPainter {
     final borda = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 4 * u
-      ..color = const Color(0xFF0B1422);
+      ..color = const Color(0xFF12223F);
     Path tr(List<double> p) => Path()..addPolygon([for (var i = 0; i < p.length; i += 2) Offset(p[i] * u, p[i + 1] * u)], true);
     for (final p in [tr([219, 396, 275, 396, 279, 430, 215, 430]), tr([188, 428, 306, 428, 316, 444, 316, 452, 178, 452, 178, 444])]) {
-      c.drawPath(p, d(const Color(0xFF4A5C70), const Color(0xFF2C3A4C), p.getBounds()));
+      c.drawPath(p, d(const Color(0xFF687D96), const Color(0xFF394A66), p.getBounds()));
       c.drawPath(p, borda);
     }
     final cx = r(90, 191, 404, 402), rr = RRect.fromRectAndRadius(cx, Radius.circular(15 * u));
     c.drawRRect(rr, Paint()..color = cor.withValues(alpha: 0.35)..maskFilter = MaskFilter.blur(BlurStyle.normal, 18 * u));
-    c.drawRRect(rr, d(const Color(0xFF51647A), const Color(0xFF334357), cx));
+    c.drawRRect(rr, d(const Color(0xFF6E829D), const Color(0xFF3F526F), cx));
     c.drawRRect(rr, borda);
-    c.drawRRect(RRect.fromRectAndRadius(r(100, 211, 395, 392), Radius.circular(7 * u)), Paint()..color = const Color(0xFF0B1626));
+    c.drawRRect(RRect.fromRectAndRadius(r(100, 211, 395, 392), Radius.circular(7 * u)), Paint()..color = const Color(0xFF112343));
   }
 
   @override

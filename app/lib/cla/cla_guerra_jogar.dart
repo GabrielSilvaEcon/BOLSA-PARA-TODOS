@@ -107,7 +107,7 @@ class _ClaGuerraJogarState extends State<ClaGuerraJogar> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFF0F1B2C),
+        backgroundColor: const Color(0xFF1C3465),
         body: MediaQuery.withNoTextScaling(
           child: LayoutBuilder(
             builder: (context, z) => ListenableBuilder(listenable: _d, builder: (context, _) => _tela(context, z)),
@@ -198,7 +198,7 @@ class _ClaGuerraJogarState extends State<ClaGuerraJogar> {
           fit: BoxFit.scaleDown,
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: lado, children: [Text(t, style: rubik(34 * u, cor: apagadoGuerra)), SizedBox(height: 11 * u), v]),
         );
-    final risco = Container(width: 3 * u, height: 105 * u, color: const Color(0xFF2D5670));
+    final risco = Container(width: 3 * u, height: 105 * u, color: const Color(0xFF345B97));
     return PainelGuerra(
       u: u,
       ouro: true,
@@ -291,7 +291,7 @@ class _ClaGuerraJogarState extends State<ClaGuerraJogar> {
         child: Container(
           height: 87 * u,
           alignment: Alignment.center,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20 * u), color: const Color(0xFF143449), border: Border.all(color: const Color(0xFF2A546C), width: 3.5 * u)),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20 * u), color: const Color(0xFF1A417E), border: Border.all(color: const Color(0xFF315995), width: 3.5 * u)),
           child: Text(t, style: rubik(38 * u, cor: const Color(0xFFB4C6D2))),
         ),
       ),
@@ -334,7 +334,7 @@ class _ClaGuerraJogarState extends State<ClaGuerraJogar> {
               width: larg * u,
               height: 78 * u,
               alignment: Alignment.center,
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(16 * u), border: Border.all(color: const Color(0xFF35596F), width: 3 * u), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF264C63), Color(0xFF1B3A50)])),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(16 * u), border: Border.all(color: const Color(0xFF406396), width: 3 * u), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2E5590), Color(0xFF244983)])),
               child: Text('$p%', style: rubik(34.5 * u, cor: claroGuerra)),
             ),
           ),
@@ -344,7 +344,7 @@ class _ClaGuerraJogarState extends State<ClaGuerraJogar> {
       padding: const EdgeInsets.fromLTRB(46, 32, 46, 46),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Row(children: [
-                  SizedBox(width: 271 * u, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('Livre ${tcentavos(caixa)}', key: const Key('gv_livre'), style: rubik(35.5 * u, cor: const Color(0xFF9FB9CC))))),
+                  SizedBox(width: 271 * u, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('Livre ${tcentavos(caixa)}', key: const Key('gv_livre'), style: rubik(35.5 * u, cor: const Color(0xFFABC2D3))))),
                   SizedBox(width: 35 * u),
                   Expanded(
                     child: SizedBox(
@@ -361,14 +361,14 @@ class _ClaGuerraJogarState extends State<ClaGuerraJogar> {
                         decoration: InputDecoration(
                           isDense: true,
                           filled: true,
-                          fillColor: const Color(0xFF122131),
+                          fillColor: const Color(0xFF203A6A),
                           hintText: '0,00',
-                          hintStyle: rubik(37.5 * u, cor: const Color(0xFF5F7588)),
+                          hintStyle: rubik(37.5 * u, cor: const Color(0xFF7A91A7)),
                           prefixIcon: Padding(padding: EdgeInsets.only(left: 24 * u, right: 8 * u), child: Text('T\$', style: rubik(37.5 * u, cor: claroGuerra))),
                           prefixIconConstraints: const BoxConstraints(),
                           contentPadding: EdgeInsets.only(right: 14 * u),
-                          enabledBorder: borda(const Color(0xFF2B4A61)),
-                          focusedBorder: borda(const Color(0xFFB08B4E)),
+                          enabledBorder: borda(const Color(0xFF37598E)),
+                          focusedBorder: borda(const Color(0xFFCC963D)),
                         ),
                       ),
                     ),
@@ -415,10 +415,10 @@ class PintorBarras extends CustomPainter {
   void paint(Canvas c, Size s) {
     final dir = s.width - 145 * u, base = s.height - 1.5 * u; // à direita de [dir] ficam os preços
     final grade = Paint()
-      ..color = const Color(0x5C3F6A82)
+      ..color = const Color(0x5C456A9F)
       ..strokeWidth = 2.4 * u;
     final eixo = Paint()
-      ..color = const Color(0xFF41637A)
+      ..color = const Color(0xFF5B7CA3)
       ..strokeWidth = 3 * u;
     for (var x = 122 * u; x < dir - 4 * u; x += 119.7 * u) {
       c.drawLine(Offset(x, 0), Offset(x, base), grade);
@@ -450,7 +450,7 @@ class PintorBarras extends CustomPainter {
       final yy = y(i * passo);
       c.drawLine(Offset(0, yy), Offset(dir, yy), grade);
       if (yy < 16 * u || yy > base - 12 * u || (atual != null && (yy - y(atual!)).abs() < 36 * u)) continue; // sem encostar na etiqueta do preço atual
-      final tp = _texto(_numero(i * passo, casas), 32, const Color(0xFF8AA3B4), max: 124 * u);
+      final tp = _texto(_numero(i * passo, casas), 32, const Color(0xFF9FB6C7), max: 124 * u);
       tp.paint(c, Offset(dir + 21 * u, yy - tp.height / 2));
     }
     // poucas barras não ficam gordas: a largura é a de um gráfico com pelo menos 24
@@ -472,7 +472,7 @@ class PintorBarras extends CustomPainter {
     }
     if (atual != null) {
       final yy = y(atual!), ouro = Paint()
-        ..color = const Color(0xFFEFC25B)
+        ..color = const Color(0xFFF5BD3F)
         ..strokeWidth = 3 * u;
       for (var x = 0.0; x < dir; x += 11.5 * u) {
         c.drawLine(Offset(x, yy), Offset(math.min(x + 6.5 * u, dir), yy), ouro);
@@ -499,7 +499,7 @@ class PintorBarras extends CustomPainter {
           ..lineTo(x0 + 6 * u, yy + 23 * u)
           ..close()
           ..addRRect(RRect.fromLTRBR(x0, yy - 23 * u, x1, yy + 23 * u, Radius.circular(9 * u))),
-        Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF0CE86), Color(0xFFD9A853)]).createShader(Rect.fromLTRB(dir, yy - 23 * u, x1, yy + 23 * u)),
+        Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF4C666), Color(0xFFE6A83C)]).createShader(Rect.fromLTRB(dir, yy - 23 * u, x1, yy + 23 * u)),
       );
       tp.paint(c, Offset((x0 + x1 - tp.width) / 2, yy - tp.height / 2));
     }

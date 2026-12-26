@@ -39,8 +39,8 @@ class PlacaAviso extends StatelessWidget {
     final (cor, escura, icone) = switch (tom) {
       TomAviso.bom => (const Color(0xFF45C878), const Color(0xFF17633A), Icons.check_rounded),
       TomAviso.erro => (const Color(0xFFF0666B), const Color(0xFF7C2430), Icons.priority_high_rounded),
-      TomAviso.trancado => (const Color(0xFFF0C566), const Color(0xFF7A541B), Icons.lock_rounded),
-      TomAviso.recado => (const Color(0xFFF0C566), const Color(0xFF7A541B), Icons.notifications_rounded),
+      TomAviso.trancado => (const Color(0xFFF5BF47), const Color(0xFF98661B), Icons.lock_rounded),
+      TomAviso.recado => (const Color(0xFFF5BF47), const Color(0xFF98661B), Icons.notifications_rounded),
     };
     TextStyle letra(double t, FontWeight p, Color c) => TextStyle(fontFamily: 'Rubik', fontSize: t, height: 1.25, letterSpacing: 0, fontWeight: p, color: c);
     return MediaQuery.withClampedTextScaling(
@@ -52,7 +52,7 @@ class PlacaAviso extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(12, 11, 16, 11),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
-            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF20466E), Color(0xFF12233F)]),
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF214A96), Color(0xFF193676)]),
             border: Border.all(color: cor, width: 2),
             boxShadow: const [BoxShadow(color: Color(0xB3000814), blurRadius: 16, offset: Offset(0, 6))],
           ),
@@ -74,7 +74,7 @@ class PlacaAviso extends StatelessWidget {
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: toca,
-                child: Semantics(button: true, child: Padding(padding: const EdgeInsets.fromLTRB(16, 10, 0, 10), child: Text(nome, style: letra(16, FontWeight.w700, const Color(0xFFF0C566))))),
+                child: Semantics(button: true, child: Padding(padding: const EdgeInsets.fromLTRB(16, 10, 0, 10), child: Text(nome, style: letra(16, FontWeight.w700, const Color(0xFFF5BF47))))),
               ),
           ]),
         ),

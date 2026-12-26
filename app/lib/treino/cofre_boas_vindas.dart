@@ -89,7 +89,7 @@ class _CofreBoasVindasTelaState extends State<CofreBoasVindasTela> with TickerPr
 
   @override
   Widget build(BuildContext context) => Material(
-        color: const Color(0xFF0A1730),
+        color: const Color(0xFF102A69),
         child: MediaQuery.withNoTextScaling(
           child: AnimatedBuilder(animation: Listenable.merge([_sai, _vivo, _porta]), builder: (_, __) => CenaArte(fundo: Image.asset('assets/comeco/sala.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium), filhos: _pecas, foco: 1450)),
         ),
@@ -148,7 +148,7 @@ class _CofreBoasVindasTelaState extends State<CofreBoasVindasTela> with TickerPr
                     alt: 295,
                     child: Stack(children: [
                       Positioned(left: 30 * u, right: 30 * u, top: 24 * u, height: 138 * u, child: Center(child: arte)),
-                      Positioned(left: 18 * u, right: 18 * u, top: 168 * u, height: 56 * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text(valor, style: barlow(46 * u, forte: true, cor: const Color(0xFFEFCB6E))))),
+                      Positioned(left: 18 * u, right: 18 * u, top: 168 * u, height: 56 * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text(valor, style: barlow(46 * u, forte: true, cor: const Color(0xFFF5C64D))))),
                       Positioned(left: 18 * u, right: 18 * u, top: 222 * u, height: 48 * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text(frase, style: barlow(40 * u)))),
                     ]),
                   ),
@@ -251,7 +251,7 @@ class _Luz extends CustomPainter {
     // os raios sobem de dentro do cofre e somem antes do teto; o chão fica limpo
     final r = Rect.fromLTWH(0, 560 * u, z.width, 880 * u);
     c.saveLayer(r, Paint());
-    pintaRaios(c, _miolo * u, 820 * u, const Color(0xFFFFDC85), .34 * f, s * .07);
+    pintaRaios(c, _miolo * u, 820 * u, const Color(0xFFFFD05C), .34 * f, s * .07);
     c.drawRect(r, Paint()
       ..blendMode = BlendMode.dstIn
       ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x00000000), Color(0xFF000000), Color(0xFF000000), Color(0x00000000)], stops: [0, .3, .5, .86]).createShader(r));
@@ -259,7 +259,7 @@ class _Luz extends CustomPainter {
     // a luz dourada atrás de cada prêmio
     for (final (x, y, t) in const [(238.0, 877.0, 205.0), (594.0, 800.0, 240.0), (956.0, 863.0, 225.0)]) {
       final o = Offset(x, y) * u;
-      c.drawCircle(o, t * u, Paint()..shader = RadialGradient(colors: [const Color(0xFFFFD873).withValues(alpha: .5 * f), const Color(0xFFFFC64D).withValues(alpha: .22 * f), const Color(0x00FFB43C)], stops: const [0, .6, 1]).createShader(Rect.fromCircle(center: o, radius: t * u)));
+      c.drawCircle(o, t * u, Paint()..shader = RadialGradient(colors: [const Color(0xFFFFCE4E).withValues(alpha: .5 * f), const Color(0xFFFFBE34).withValues(alpha: .22 * f), const Color(0x00FFAD29)], stops: const [0, .6, 1]).createShader(Rect.fromCircle(center: o, radius: t * u)));
     }
     for (var i = 0; i < 18; i++) {
       final g = Random(i * 17 + 3), b = sin(s * (1.6 + g.nextDouble()) + i * 1.7);
@@ -285,20 +285,20 @@ class _Clarao extends CustomPainter {
     final vao = Path()..addPolygon([for (final (x, y) in const [(507.0, 1100.0), (717.0, 1113.0), (717.0, 1405.0), (507.0, 1423.0)]) Offset(x, y) * u], true);
     c.save();
     c.clipPath(vao);
-    c.drawPath(vao, Paint()..shader = RadialGradient(colors: [const Color(0xFFFFFBE6).withValues(alpha: f), const Color(0xFFFFE28A).withValues(alpha: .75 * f), const Color(0xFFF7BE55).withValues(alpha: .4 * f), const Color(0x00E09A2E)], stops: const [0, .24, .6, 1]).createShader(Rect.fromCircle(center: o, radius: 200 * u)));
+    c.drawPath(vao, Paint()..shader = RadialGradient(colors: [const Color(0xFFFFFBE6).withValues(alpha: f), const Color(0xFFFFD863).withValues(alpha: .75 * f), const Color(0xFFFAB63A).withValues(alpha: .4 * f), const Color(0x00EB9B21)], stops: const [0, .24, .6, 1]).createShader(Rect.fromCircle(center: o, radius: 200 * u)));
     pintaRaios(c, o, 230 * u, const Color(0xFFFFF0B8), .4 * f, -s * .16);
     c.restore();
     final r = (250 + 14 * sin(s * pi)) * u;
     c.drawCircle(o, r, Paint()
       ..blendMode = BlendMode.plus
-      ..shader = RadialGradient(colors: [const Color(0xFFFFE9A8).withValues(alpha: .3 * f), const Color(0x00FFB43C)]).createShader(Rect.fromCircle(center: o, radius: r)));
+      ..shader = RadialGradient(colors: [const Color(0xFFFFE8A2).withValues(alpha: .3 * f), const Color(0x00FFAD29)]).createShader(Rect.fromCircle(center: o, radius: r)));
     pintaEstrela(c, o, (78 + 12 * sin(s * 4)) * u, const Color(0xFFFFFFFF).withValues(alpha: .6 * f));
     final b = ((porta - .25) / .6).clamp(0.0, 1.0);
     if (b > 0 && b < 1) {
       final k = sin(b * pi), t = (300 + 900 * b) * u;
       c.drawCircle(o, t, Paint()
         ..blendMode = BlendMode.plus
-        ..shader = RadialGradient(colors: [const Color(0xFFFFF6D0).withValues(alpha: .8 * k), const Color(0x00FFB43C)]).createShader(Rect.fromCircle(center: o, radius: t)));
+        ..shader = RadialGradient(colors: [const Color(0xFFFFF6D0).withValues(alpha: .8 * k), const Color(0x00FFAD29)]).createShader(Rect.fromCircle(center: o, radius: t)));
     }
   }
 

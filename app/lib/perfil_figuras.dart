@@ -62,7 +62,7 @@ class BarraVitorias extends StatelessWidget {
       child: SizedBox(
         height: 20 * u,
         child: v + x == 0
-            ? const ColoredBox(color: Color(0xFF2B4664), child: SizedBox.expand())
+            ? const ColoredBox(color: Color(0xFF365590), child: SizedBox.expand())
             : Row(children: [
                 if (v > 0) parte(v, perfilVerde),
                 if (v > 0 && x > 0) SizedBox(width: 5 * u),
@@ -103,7 +103,7 @@ class MedalhaBatalha extends StatelessWidget {
     return Semantics(
       label: '${m['nome']}: ${n ?? 'ainda não conquistada'}',
       child: Stack(alignment: Alignment.topCenter, children: [
-        if (n == 'ouro') Container(width: 116 * u, height: 116 * u, decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: const Color(0x66F2B84B), blurRadius: 20 * u)])),
+        if (n == 'ouro') Container(width: 116 * u, height: 116 * u, decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: const Color(0x66F7B334), blurRadius: 20 * u)])),
         n == null || colorida ? img : ColorFiltered(colorFilter: ColorFilter.matrix([r, 0, 0, 0, 0, 0, g, 0, 0, 0, 0, 0, b, 0, 0, 0, 0, 0, 1, 0]), child: img),
       ]),
     );

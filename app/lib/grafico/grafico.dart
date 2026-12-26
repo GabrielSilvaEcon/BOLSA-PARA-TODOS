@@ -469,7 +469,7 @@ class _GraficoNativoState extends State<GraficoNativo> with TickerProviderStateM
   }
 }
 
-TextStyle _estiloEixo(double u) => TextStyle(fontFamily: 'Barlow', fontSize: 40.3 * u, height: 1.2, letterSpacing: 0, fontWeight: FontWeight.w500, color: const Color(0xFF8496AC));
+TextStyle _estiloEixo(double u) => TextStyle(fontFamily: 'Barlow', fontSize: 40.3 * u, height: 1.2, letterSpacing: 0, fontWeight: FontWeight.w500, color: const Color(0xFF9BACC2));
 
 class _Pintor extends CustomPainter {
   _Pintor(this.g);
@@ -497,14 +497,14 @@ class _Pintor extends CustomPainter {
     // grade e eixo de preços
     final passo = _passo((hi - lo) / 5);
     final grade = Paint()
-      ..color = u == null ? const Color(0x10FFFFFF) : const Color(0xFF27496A)
+      ..color = u == null ? const Color(0x10FFFFFF) : const Color(0xFF2B4F7F)
       ..strokeWidth = u == null ? 1 : max(1, 3 * u);
     if (u != null) {
       for (var x = pw; x > 20 * u; x -= 146 * u) {
         canvas.drawLine(Offset(x, 0), Offset(x, h), grade);
       }
       canvas.drawLine(Offset(0, h), Offset(pw, h), Paint()
-        ..color = const Color(0xFF355E85)
+        ..color = const Color(0xFF365E92)
         ..strokeWidth = 4 * u);
     }
     for (var p = (lo / passo).ceil() * passo; p < hi; p += passo) {
@@ -528,7 +528,7 @@ class _Pintor extends CustomPainter {
         final yc = g._y(w.velas[g._n - 1].c);          // o preço de agora continua para a frente: de onde o futuro parte
         for (var x = max(0.0, x0); x < pw; x += 10) {
           canvas.drawLine(Offset(x, yc), Offset(min(x + 5, pw), yc), Paint()
-            ..color = const Color(0x66FFD66B)
+            ..color = const Color(0x66FFCD49)
             ..strokeWidth = 1);
         }
       }
@@ -573,8 +573,8 @@ class _Pintor extends CustomPainter {
     // onde a partida começou (relatório)
     if (dv != null && dv >= i0 && dv <= i1 + 1) {
       final xd = g._x(dv) - g._cw / 2;
-      _tracejadaV(canvas, xd, h, const Color(0x99FFD66B));
-      _texto(canvas, 'início da partida', Offset(xd + 4, 12), 9.5, const Color(0xFFFFD66B), peso: FontWeight.w800);
+      _tracejadaV(canvas, xd, h, const Color(0x99FFCD49));
+      _texto(canvas, 'início da partida', Offset(xd + 4, 12), 9.5, const Color(0xFFFFCD49), peso: FontWeight.w800);
     }
 
     // médias móveis
@@ -601,7 +601,7 @@ class _Pintor extends CustomPainter {
         ..strokeWidth = 1.6);
     }
 
-    if (w.indicadores.contains('mm20')) serie(g._mm20, const Color(0xFFF2B84B));
+    if (w.indicadores.contains('mm20')) serie(g._mm20, const Color(0xFFF7B334));
     if (w.indicadores.contains('mm50')) serie(g._mm50, const Color(0xFF4DA3FF));
     if (w.indicadores.contains('mm200')) serie(g._mm200, const Color(0xFFE6E6F0));
 
@@ -609,7 +609,7 @@ class _Pintor extends CustomPainter {
     final ult = w.velas.last;
     final yu = g._y(ult.c);
     _tracejada(canvas, yu, pw, Color(u == null ? 0x66FFFFFF : 0x40FFFFFF), [2, 3]);
-    if (u == null) _etiqueta(canvas, precoTxt(ult.c), pw, yu, size.width, const Color(0xFFE9F1FF), const Color(0xFF0C192E));
+    if (u == null) _etiqueta(canvas, precoTxt(ult.c), pw, yu, size.width, const Color(0xFFE9F1FF), const Color(0xFF11254B));
 
     // desenhos
     final usados = <double>[];
@@ -637,12 +637,12 @@ class _Pintor extends CustomPainter {
           _etiquetaArte(canvas, u, d.ferramenta, y, pw, cor, etiquetas, acende);
           continue;
         }
-        _etiqueta(canvas, precoTxt(d.p1!), pw, y, size.width, cor, const Color(0xFF06101F));
+        _etiqueta(canvas, precoTxt(d.p1!), pw, y, size.width, cor, const Color(0xFF0A1C3C));
         _rotulo(canvas, d.ferramenta.rotulo.toUpperCase(), y, cor, usados);
         if (!w.somenteLeitura) {
           // alça para arrastar
           canvas.drawCircle(Offset(pw - 14, y), 6 + 2 * acende, Paint()..color = cor);
-          _texto(canvas, '↕', Offset(pw - 14, y), 9, const Color(0xFF06101F), centro: true, peso: FontWeight.w900);
+          _texto(canvas, '↕', Offset(pw - 14, y), 9, const Color(0xFF0A1C3C), centro: true, peso: FontWeight.w900);
         }
       } else if (d.ferramenta == Ferramenta.tendencia) {
         final a = Offset(g._x(d.i1!), g._y(d.p1!)), b = Offset(g._x(d.i2!), g._y(d.p2!));
@@ -668,7 +668,7 @@ class _Pintor extends CustomPainter {
         canvas.drawCircle(o, 4 + 3 * acende, Paint()..color = cor);
         final tp = _tp(d.texto ?? '', 11, Colors.white, FontWeight.w700);
         final bx = Rect.fromLTWH(min(o.dx - tp.width / 2 - 6, pw - tp.width - 12), o.dy - 26, tp.width + 12, 18);
-        canvas.drawRRect(RRect.fromRectAndRadius(bx, const Radius.circular(7)), Paint()..color = const Color(0xEE2C5596));
+        canvas.drawRRect(RRect.fromRectAndRadius(bx, const Radius.circular(7)), Paint()..color = const Color(0xEE29529C));
         tp.paint(canvas, Offset(bx.left + 6, bx.top + 2));
       } else {
         final alta = d.ferramenta == Ferramenta.zonaAlta;
@@ -741,13 +741,13 @@ class _Pintor extends CustomPainter {
       final v = w.velas[i];
       final dt = w.datas;
       final rot = dt != null && i < dt.length ? dt[i] : (diario ? 'Pregão ${v.d ?? i + 1}' : '${v.d != null ? 'D${v.d} ' : ''}${v.t}');
-      _texto(canvas, rot, Offset(x, size.height - 7), 9, const Color(0xFF96ACCE), centro: true);
+      _texto(canvas, rot, Offset(x, size.height - 7), 9, const Color(0xFFA3B6D4), centro: true);
     }
     canvas.restore();
   }
 
-  static const _corLinha = {Ferramenta.suporte: Color(0xFF3FB67D), Ferramenta.resistencia: Color(0xFFE24C4C), Ferramenta.rompimento: Color(0xFFC9A355)};
-  static const _fundoEtiqueta = {Ferramenta.suporte: Color(0xFF2B7855), Ferramenta.resistencia: Color(0xFF8C3536), Ferramenta.rompimento: Color(0xFF85702F)};
+  static const _corLinha = {Ferramenta.suporte: Color(0xFF3FB67D), Ferramenta.resistencia: Color(0xFFE24C4C), Ferramenta.rompimento: Color(0xFFDCA93F)};
+  static const _fundoEtiqueta = {Ferramenta.suporte: Color(0xFF2B7855), Ferramenta.resistencia: Color(0xFF8C3536), Ferramenta.rompimento: Color(0xFFA88A2C)};
 
   /// O nome da linha na ponta direita; se já houver uma etiqueta ali, esta vai para o lado.
   void _etiquetaArte(Canvas c, double u, Ferramenta f, double y, double pw, Color cor, List<Rect> outras, double acende) {
@@ -816,7 +816,7 @@ class _Pintor extends CustomPainter {
       yy += 17;
     }
     usados.add(yy);
-    final tp = _tp(t, 9.5, const Color(0xFF06101F), FontWeight.w900);
+    final tp = _tp(t, 9.5, const Color(0xFF0A1C3C), FontWeight.w900);
     final r = Rect.fromLTWH(4, yy - 8, tp.width + 10, 16);
     c.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(5)), Paint()..color = cor);
     tp.paint(c, Offset(9, yy - tp.height / 2));
