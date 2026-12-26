@@ -71,6 +71,19 @@ def test_itens_avatar_viram_produtos_da_loja():
     assert "av_cabelo_short04" not in ids and "av_cor_cabelo_preto" not in ids          # o simples continua grátis
 
 
+def test_conta_nova_so_tem_o_avatar_e_o_banner_basicos():
+    """Decisão do dono: o resto dos visuais é da Loja, dos cofres, das ligas e do Passe. Todo tom de pele é sempre grátis."""
+    import comeco
+    import loja_catalogo as LC
+    livres = {k: [i for i, p in PG._ids(k).items() if not p["preco_tc"]] for k in PG.CAMPOS}
+    assert len(livres["pele"]) == len(PG.PELES) and livres["cenario"] == ["alta"]
+    assert {k: len(v) for k, v in livres.items() if k != "pele"} == {"cabelo": 8, "cor_cabelo": 5, "olhos": 4, "sobrancelhas": 3, "boca": 4, "detalhe": 1, "oculos": 2,
+                                                                     "brinco": 1, "chapeu": 1, "piercing": 1, "barba": 2, "fundo": 1, "cenario": 1}
+    assert PG.validar(PG.PADRAO) and all(set(v) <= set(livres[k]) for k, v in comeco.KIT.items())
+    a_venda = {i["id"] for i in LC.TODOS}
+    assert all(f"av_{k}_{i}" in a_venda for k in PG.CAMPOS for i, p in PG._ids(k).items() if p["preco_tc"])      # toda peça bloqueada existe na Loja (ou na liga)
+
+
 def test_quem_ja_usava_peca_que_virou_paga_continua_com_ela():
     antes = {**PG.PADRAO, "cabelo": "long17", "cor_cabelo": "verde"}
     with pytest.raises(PG.ErroPersonagem, match="Loja"):
@@ -80,10 +93,10 @@ def test_quem_ja_usava_peca_que_virou_paga_continua_com_ela():
         PG.validar({**antes, "cabelo": "long16"}, PG.liberadas(set(), antes))
 
 
-def test_bot_tem_personagem_fixo_e_so_com_pecas_gratis():
+def test_bot_tem_personagem_fixo_e_so_com_pecas_simples():
     a, b = PG.de_bot("Lucas"), PG.de_bot("Lucas")
     assert a == b and PG.normalizar(a) == a
-    assert PG.validar(a) == a                                   # sem nada comprado: só peças grátis
+    assert all(PG._ids(k)[a[k]]["preco_tc"] <= PG.PRECO_BOT for k in PG.CAMPOS)
     assert len({str(PG.de_bot(f"Bot{i}")) for i in range(20)}) > 15
 
 
@@ -114,7 +127,7 @@ def test_app_tem_as_mesmas_cores_do_servidor():
 
 
 def test_fundo_do_circulo():
-    assert all(not PG._ids("fundo")[i]["preco_tc"] for i in PG._ids("fundo"))      # todos grátis
+    assert [i for i, p in PG._ids("fundo").items() if not p["preco_tc"]] == ["auto"]
     assert PG.fundo_de(PG.PADRAO) is None and PG.fundo_de({**PG.PADRAO, "pele": "pele8"}) == "#7CC8F5"      # pele escura não some no fundo escuro
     assert PG.fundo_de({**PG.PADRAO, "pele": "pele8", "fundo": "noite"}) == "#1C3A66"                       # a escolha da pessoa vale
     assert PG.normalizar({"pele": "pele2"})["fundo"] == "auto" and PG.normalizar({"pele": "pele2"})["barba"] == "nenhum"   # avatar antigo

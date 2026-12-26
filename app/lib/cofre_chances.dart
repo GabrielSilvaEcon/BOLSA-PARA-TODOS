@@ -101,7 +101,7 @@ class _Corpo extends StatelessWidget {
       'fragmentos' => ('passe/ic_cartas', '$n cópias de um setup'),
       'ts' => ('moedas/ts', 'T\$ ${milhar(n)}'),
       'golpe' => ('golpe/sino1', 'Setup especial Sino da Bolsa'),
-      _ => ('passe/av_raro', switch (p['raridade']) { 'lendario' => 'Peça de avatar lendária', 'epico' => 'Peça de avatar épica', _ => 'Peça de avatar rara' }),
+      _ => ('passe/av_raro', switch (p['raridade']) { 'lendario' => 'Peça de avatar lendária', 'epico' => 'Peça de avatar épica', 'comum' => 'Peça de avatar simples', _ => 'Peça de avatar rara' }),
     };
     return Padding(
       padding: EdgeInsets.symmetric(vertical: 20 * u),

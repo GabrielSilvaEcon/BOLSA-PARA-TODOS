@@ -24,7 +24,7 @@ class PreviaItem extends StatelessWidget {
   /// O mesmo desenho da Loja, no tamanho pedido (a animação de prêmio mostra o próprio item, grande).
   @override
   Widget build(BuildContext context) => p['tipo'] == 'avatar' && p['campo'] != 'cenario'
-      ? PersonagemFigura(cfg: {...personagemPadrao, '${p['campo']}': '${p['peca']}'}, tamanho: tamanho ?? 72, cabe: true)
+      ? PersonagemFigura(cfg: {...personagemPadrao, '${p['campo']}': '${p['peca']}'}, tamanho: tamanho ?? 72, cabe: true, disco: p['campo'] == 'fundo')
       : SizedBox.square(dimension: tamanho, child: FittedBox(child: _Previa(p)));
 }
 
@@ -38,7 +38,7 @@ class _Previa extends StatelessWidget {
     switch (p['tipo']) {
       case 'avatar':
         if (p['campo'] == 'cenario') return ClipRRect(borderRadius: BorderRadius.circular(12), child: SizedBox(width: 104, height: 62, child: MiniCenario('${p['peca']}', rosto: const SizedBox.shrink())));
-        return PersonagemFigura(cfg: {...personagemPadrao, '${p['campo']}': '${p['peca']}'}, tamanho: 72, cabe: true);
+        return PersonagemFigura(cfg: {...personagemPadrao, '${p['campo']}': '${p['peca']}'}, tamanho: 72, cabe: true, disco: p['campo'] == 'fundo');
       case 'emoji':
         return Container(
           width: 62,

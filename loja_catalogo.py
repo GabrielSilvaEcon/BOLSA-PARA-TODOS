@@ -181,11 +181,11 @@ def _itens_avatar() -> list[dict]:
     """Peças pagas do personagem (personagem.py) viram itens da Loja: id "av_<campo>_<peça>". Comprar libera a peça no editor."""
     import personagem as PG
     out = []
-    fontes = [(campo, cat["nome"], cat["pecas"]) for campo, cat in PG.CATALOGO.items()] + [("cor_cabelo", "Cor do cabelo", list(PG._ids("cor_cabelo").values()))]
+    fontes = [(campo, cat["nome"], cat["pecas"]) for campo, cat in PG.CATALOGO.items()] + [(c, n, list(PG._ids(c).values())) for c, n in (("cor_cabelo", "Cor do cabelo"), ("fundo", "Fundo do avatar"))]
     for campo, nome_cat, pecas in fontes:
         for p in pecas:
             if p["preco_tc"]:
-                rar = "lendario" if p["preco_tc"] >= 450 else "epico" if p["preco_tc"] >= 220 else "raro"
+                rar = "lendario" if p["preco_tc"] >= 450 else "epico" if p["preco_tc"] >= 220 else "raro" if p["preco_tc"] >= 80 else "comum"
                 out.append(_item(f"av_{campo}_{p['id']}", "avatar", p["nome"], f"Item para o seu avatar ({nome_cat}).", rar, p["preco_tc"],
                                  RARIDADES[rar]["cor"], {"campo": campo, "peca": p["id"]}))
                 out[-1]["so_liga"] = p.get("so_liga")

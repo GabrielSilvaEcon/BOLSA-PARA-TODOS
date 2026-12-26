@@ -15,9 +15,9 @@ IDS_MAX = 300
 ITEM_PREMIUM = "com_trono"                         # quem ativa o Premium ganha na hora e fica com ele para sempre
 TS_SEM_SETUP = 200                                 # quem já completou todos os setups recebe T$ no lugar
 
-# níveis especiais; nos outros a grátis alterna setups e T$, e a premium alterna TC e peças de avatar.
+# A grátis é bem menor que a premium (decisão do dono): prêmio só nos níveis pares, setups e T$ se alternando, e nenhum visual.
+# A premium tem prêmio em todos os níveis: estes são os especiais; nos outros alterna TC e peças de avatar.
 # A premium é paga: só dá aparência e TC (que só compra aparência). Nunca setups, que mudam o resultado da partida.
-_AVATAR_G = {10: "raro", 20: "raro", 30: "epico", 40: "epico", 50: "lendario"}
 _AVATAR_P = {25: "epico", 40: "epico", 45: "epico", 50: "lendario"}
 _TC_P = {10: 50, 20: 50, 30: 50}
 TC_NIVEL_P = 10
@@ -44,11 +44,11 @@ def nivel(pts: int) -> int:
 def premio(n: int, trilha: str) -> dict:
     """Prêmio do nível `n` (1..NIVEIS) na trilha 'g' (grátis) ou 'p' (premium).
     Premium = só estilo (visuais, avatares e TC), nunca T$ nem setups.
-    {"tipo": "ts", "valor"} · {"tipo": "fragmentos", "valor"} · {"tipo": "tc", "valor"} · {"tipo": "item", "id"} · {"tipo": "avatar", "raridade"}."""
+    {"tipo": "ts", "valor"} · {"tipo": "fragmentos", "valor"} · {"tipo": "tc", "valor"} · {"tipo": "item", "id"} · {"tipo": "avatar", "raridade"} · {"tipo": "nada"} (nível sem prêmio na grátis)."""
     if trilha == "g":
-        if n in _AVATAR_G:
-            return {"tipo": "avatar", "raridade": _AVATAR_G[n]}
-        return {"tipo": "fragmentos", "valor": 5} if n % 2 else {"tipo": "ts", "valor": 200}
+        if n % 2:
+            return {"tipo": "nada"}
+        return {"tipo": "ts", "valor": 200} if n % 4 else {"tipo": "fragmentos", "valor": 5}
     if n in _AVATAR_P:
         return {"tipo": "avatar", "raridade": _AVATAR_P[n]}
     if n in _TC_P:
@@ -77,6 +77,8 @@ def somar(doc: dict, pid: str, resultado: str) -> int:
 def pode_resgatar(doc: dict, n: int, trilha: str) -> tuple[bool, str]:
     if trilha not in ("g", "p") or not (1 <= n <= NIVEIS):
         return False, "Prêmio inválido."
+    if premio(n, trilha)["tipo"] == "nada":
+        return False, "Este nível só tem prêmio no Passe Premium."
     if f"{trilha}{n}" in doc["resg"]:
         return False, "Você já pegou este prêmio."
     if nivel(doc["pts"]) < n:

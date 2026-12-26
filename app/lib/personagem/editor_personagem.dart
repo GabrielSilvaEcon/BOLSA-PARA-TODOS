@@ -43,7 +43,7 @@ class EditorPersonagem extends StatefulWidget {
   final bool obrigatorio;
   final VoidCallback? aoConcluir;
 
-  /// Começo de jogo: só as peças que vieram no cofre de boas-vindas ({campo: [ids]}); pele, olhos, boca e sobrancelhas são livres.
+  /// Começo de jogo: só as peças que vieram no cofre de boas-vindas ({campo: [ids]}); do resto, só o que é grátis (nada à venda no primeiro avatar).
   final Map<String, dynamic>? kit;
 
   /// O avatar que a tela anterior já mostra: o editor abre com ele, sem esperar o servidor.
@@ -91,7 +91,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
         if (kit != null) {
           _itens = {
             for (final MapEntry(:key, :value) in _itens.entries)
-              if (_noKit.contains(key)) key: kit[key] is List ? [for (final it in value) if ((kit[key] as List).contains(it['id'])) it] : value,
+              if (_noKit.contains(key)) key: kit[key] is List ? [for (final it in value) if ((kit[key] as List).contains(it['id'])) it] : [for (final it in value) if (_livre(it)) it],
           };
           _cfg = {..._cfg, 'cabelo': '${(kit['cabelo'] as List?)?.firstOrNull ?? _cfg['cabelo']}'};
         }

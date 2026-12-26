@@ -103,7 +103,7 @@ String svgPersonagem(Map<String, String> c, Map<String, Map<String, String>> p) 
 
 /// O personagem montado. Use em qualquer lugar (perfil, ranking, clã...): `PersonagemFigura(cfg: ..., tamanho: 48)`.
 class PersonagemFigura extends StatelessWidget {
-  const PersonagemFigura({super.key, required this.cfg, this.tamanho = 120, this.busto = false, this.cabe = false});
+  const PersonagemFigura({super.key, required this.cfg, this.tamanho = 120, this.busto = false, this.cabe = false, this.disco = false});
   final Map<String, String> cfg;
   final double tamanho;
 
@@ -113,8 +113,20 @@ class PersonagemFigura extends StatelessWidget {
   /// true = a peça da cabeça tem de caber inteira no quadrado (cartões da coleção e da Loja). Só muda as peças das ligas, que passam do topo.
   final bool cabe;
 
+  /// true = mostra o fundo do avatar num círculo atrás do rosto (quando o item é o próprio fundo).
+  final bool disco;
+
   @override
   Widget build(BuildContext context) {
+    if (disco) {
+      return SizedBox.square(
+        dimension: tamanho,
+        child: Stack(alignment: Alignment.center, children: [
+          FractionallySizedBox(widthFactor: .92, heightFactor: .92, child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: fundoDe(cfg) ?? const [Color(0xFFF5C951), Color(0xFFD18A25)])))),
+          PersonagemFigura(cfg: cfg, tamanho: tamanho * .8, cabe: true),
+        ]),
+      );
+    }
     final pronto = PecasPersonagem.prontas;
     final enquadra = busto || cabe;
     // as peças das ligas são arte, não SVG: o fundo dela atrás da cabeça, o rosto no meio e a frente por cima, nas medidas do adventurer.json
