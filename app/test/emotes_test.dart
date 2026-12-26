@@ -34,7 +34,7 @@ void main() {
       expect(lista, contains('"$e"'));
       if (emotesPartida.containsKey(e)) expect(File('assets/emotes/$e.webp').existsSync(), isTrue, reason: e);
     }
-    expect(emotesPartida.length, 37);
+    expect(emotesPartida.length, 36);
   });
 
   testWidgets('emote do adversário aparece; os antigos (de antes de entrar) não; o meu é enviado', (t) async {

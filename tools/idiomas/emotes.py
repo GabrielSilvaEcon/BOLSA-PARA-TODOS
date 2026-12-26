@@ -42,7 +42,6 @@ FRASES = {
     "sobe_cai": (260, "w:IT WILL |o:DROP", "w:LO QUE SUBE |o:BAJA", None),
     "stopou": (254, "k:STOPPED OUT", "k:STOPEADO", None),
     "topo": (262, "w:BOUGHT THE TOP", "w:COMPRÉ EN EL TECHO", None),
-    "tudo_bem": (256, "w:THIS IS FINE", "w:TODO BIEN", "w:ESTÁ TUDO BEM"),
     "valeu_sardinha": (258, "w:THANKS, SARDINE", "w:GRACIAS, SARDINA", "w:OBRIGADO, SARDINHA"),
     "violinado": (258, "w:STOP HUNTED", "w:ME BARRIERON", "w:LEVEI STOP"),
 }

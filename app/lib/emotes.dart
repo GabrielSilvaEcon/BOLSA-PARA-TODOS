@@ -23,7 +23,6 @@ const emotesPartida = <String, (String, Mexe)>{
   'aura': ('Aura +1000', Mexe.pulsa),
   'gg': ('GG', Mexe.pulsa),
   'cozinhar': ('Deixa cozinhar', Mexe.balanca),
-  'tudo_bem': ('Tá tudo bem', Mexe.balanca),
   'olhando': ('Só olhando', Mexe.balanca),
   'topo': ('Comprei no topo', Mexe.cai),
   'confia': ('Confia', Mexe.treme),

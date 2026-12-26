@@ -647,7 +647,7 @@ def ler(pid: str, email: str, agora: float | None = None, dados: dict | None = N
 
 
 # ---- emotes durante a partida (só visuais: não mexem em nada do jogo)
-EMOTES = ("six_seven", "aura", "cozinhar", "tudo_bem", "olhando", "topo", "kkkkk", "confia", "calma", "gg",
+EMOTES = ("six_seven", "aura", "cozinhar", "olhando", "topo", "kkkkk", "confia", "calma", "gg",
           "cai_sobe", "sobe_cai", "correcao", "longo_prazo", "violinado", "mais_um", "preco_medio", "agora_vai", "avisei",
           "faca", "gato", "cheiro_stop", "no_bolso", "arrasta", "estourar", "de_lado", "dia_pago", "valeu_sardinha",
           "sardinha", "baleia", "mao_alface", "mao_diamante", "stopou", "morri", "esperando", "pra_lua", "f",
