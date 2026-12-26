@@ -4546,6 +4546,24 @@ def trade_saldo(q: Quem = Depends(quem)) -> dict:
     return {"saldo": TCA.saldo_trade(q.email)}
 
 
+def _agenda(tem_cla: bool, agora=None) -> dict:
+    """As datas que viram aviso no celular (app/lib/avisos_celular.dart): fim da temporada e, para quem tem clã, a guerra. Só datas, sem consulta."""
+    from datetime import datetime, timedelta, timezone
+    a = (agora or datetime.now(timezone.utc)).astimezone(timezone(timedelta(hours=-3)))
+    fim = (a.replace(day=1, hour=0, minute=0, second=0, microsecond=0) + timedelta(days=32)).replace(day=1)
+    out = {"temporada_fim": int(fim.timestamp() * 1000), "guerras": []}
+    if tem_cla:
+        try:
+            import clan_guerra_viva as GV
+            cfg = GV.config()
+            j = GV.janela(a, cfg)
+            dura, prox = j["fim"] - j["inicio"], j["proxima"]
+            out["guerras"] = [[int(i.timestamp() * 1000), int((i + dura).timestamp() * 1000)] for i in (j["inicio"], prox, prox + timedelta(days=7)) if i + dura > a and cfg["ativa"]]
+        except Exception as e:
+            banco.registrar_erro("api.agenda", e)
+    return out
+
+
 @app.get("/home")
 def home(q: Quem = Depends(quem)) -> dict:
     """O que a tela inicial mostra além do /eu: Pregão Orbit (4 indicadores do Mercado hoje), missões do dia e o último veredito
@@ -4612,7 +4630,7 @@ def home(q: Quem = Depends(quem)) -> dict:
         ativos = len(SD.equipados(q.email))
     except Exception:
         ativos = None
-    return {"setups": ativos, "missoes": miss, "cenario": cen, "passe": passe, "cla": cla, "competicao": comp, "torneio": trn, "amigos": {"pedidos": pedidos}, "saldo_trade": st,
+    return {"agenda": _agenda(bool(cla)), "setups": ativos, "missoes": miss, "cenario": cen, "passe": passe, "cla": cla, "competicao": comp, "torneio": trn, "amigos": {"pedidos": pedidos}, "saldo_trade": st,
             "saldo_carteira": sc}
 
 

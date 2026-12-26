@@ -10,7 +10,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'animacoes.dart';
 import 'api.dart';
+import 'avisos_celular.dart';
+import 'cla/cla_inicio.dart' show ClaInicio;
 import 'conta.dart' show ContaTela;
+import 'convite_avisos.dart';
 import 'efeitos_home.dart';
 import 'fim_temporada.dart' show mostrarFimTemporada;
 import 'cofres.dart' show abrirMeusCofres;
@@ -48,6 +51,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     Efeitos.reduzidos.removeListener(_efeitosMudaram);
     saldoMudou.removeListener(_saldoMudou);
     avatarSalvo.removeListener(_trocouAvatar);
+    AvisosCelular.tocou.removeListener(_doAviso);
     _pulso.dispose();
     super.dispose();
   }
@@ -67,6 +71,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     Efeitos.reduzidos.addListener(_efeitosMudaram);
     saldoMudou.addListener(_saldoMudou);
     avatarSalvo.addListener(_trocouAvatar);
+    AvisosCelular.tocou.addListener(_doAviso);
   }
 
   /// O avatar que acabou de ser salvo entra no topo na hora, sem o antigo aparecer enquanto o servidor responde.
@@ -93,6 +98,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) mostrarFimTemporada(context, widget.api, (r['competicao'] as Map?)?['fim_temporada']);
     });
+    AvisosCelular.atualizar(home: r).then((_) => _doAviso(convidar: true));
   }
 
   void _efeitosMudaram() {
@@ -129,6 +135,15 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     } finally {
       if (mounted) setState(() => _carregando = false);
     }
+  }
+
+  /// Leva para a tela do aviso que o jogador tocou. Com outra tela aberta (uma partida, por exemplo) não tira ninguém do lugar.
+  Future<void> _doAviso({bool convidar = false}) async {
+    final a = await AvisosCelular.aberto();
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    if (a != null) return _tocar(a);
+    if (!convidar || !await AvisosCelular.convidar() || !mounted) return;
+    await convidarAvisos(context);
   }
 
   /// Abre uma tela e, na volta, relê a Home (missões, troféus e o desafio podem ter mudado).
@@ -209,6 +224,8 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
       case 'liga':
         await abrirLiga(context, widget.api, (_eu?['perfil'] as Map?)?['personagem']);
         if (mounted) _carregar(); // prêmios resgatados: a bolinha da liga e o patrimônio mudam
+      case 'guerra':
+        await _abrir(ClaInicio(api: widget.api, aba: 1));
       case 'mesa':
         abrirAba(5);
     }

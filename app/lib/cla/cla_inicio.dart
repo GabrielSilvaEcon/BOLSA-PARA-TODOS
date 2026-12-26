@@ -35,8 +35,9 @@ int? paraCentavos(String t) {
 
 /// 1. Página inicial dos clãs.
 class ClaInicio extends StatefulWidget {
-  const ClaInicio({super.key, required this.api, ClaApi? cla}) : _cla = cla;
+  const ClaInicio({super.key, required this.api, ClaApi? cla, this.aba = 0}) : _cla = cla;
   final Api api;
+  final int aba; // a que abre primeiro
   final ClaApi? _cla;
   @override
   State<ClaInicio> createState() => _ClaInicioState();
@@ -45,7 +46,7 @@ class ClaInicio extends StatefulWidget {
 class _ClaInicioState extends State<ClaInicio> {
   late final ClaApi _c = widget._cla ?? ClaApi(widget.api);
   Map<String, dynamic>? _d;
-  int _aba = 0; // 0 bate-papo, 1 guerra, 2 membros
+  late int _aba = widget.aba; // 0 bate-papo, 1 guerra, 2 membros
   bool _aoVivo = false;
   bool _carregando = true;
   String? _erro;

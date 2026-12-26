@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'abertura.dart';
 import 'api.dart';
+import 'avisos_celular.dart';
 import 'config.dart';
 import 'links_email.dart';
 import 'login.dart';
@@ -26,7 +27,13 @@ Future<void> main() async {
   }
   Som.iniciar();
   await iniciarIdioma();
-  if (configurado) vigiarLinksDoEmail();
+  if (configurado) {
+    vigiarLinksDoEmail();
+    // saiu da conta: este celular para de avisar
+    Supabase.instance.client.auth.onAuthStateChange.listen((e) {
+      if (e.event == AuthChangeEvent.signedOut) AvisosCelular.esquecer();
+    }, onError: (_) {});
+  }
   runApp(TickerHuntersApp(configurado: configurado));
 }
 

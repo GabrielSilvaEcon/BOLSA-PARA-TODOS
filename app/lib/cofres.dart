@@ -7,6 +7,7 @@ import 'idioma/pecas.dart';
 import 'package:flutter/services.dart' show AssetManifest, rootBundle;
 
 import 'api.dart';
+import 'avisos_celular.dart';
 import 'pecas_ouro.dart' show BotaoOuro, barlow, cinzaLetra, escalaArte, janelaOuro, ouroLetra;
 import 'efeitos_home.dart' show Efeitos;
 import 'moedas_voando.dart';
@@ -246,6 +247,7 @@ class _ContaCofresState extends State<ContaCofres> {
     try {
       final r = await widget.api.get('/loja');
       if (mounted) setState(() => _d = r);
+      AvisosCelular.atualizar(cofres: espacosCofres(r).where((e) => e.pronto).length);
     } catch (_) {}
   }
 

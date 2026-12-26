@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'admin_banco.dart';
 import 'api.dart';
+import 'avisos_celular.dart';
 import 'cla/cla_pecas.dart' show RecadoCla;
 import 'pecas_ouro.dart';
 import 'termos.dart';
@@ -83,10 +84,15 @@ class _ContaTelaState extends State<ContaTela> {
   void initState() {
     super.initState();
     _carregar();
+    AvisosCelular.preparar();
   }
+
+  /// Voltou dos ajustes do celular: a permissão pode ter mudado.
+  final _volta = AppLifecycleListener(onResume: AvisosCelular.conferir);
 
   @override
   void dispose() {
+    _volta.dispose();
     for (final c in [_exibicao, _usuario, _bio]) {
       c.dispose();
     }
@@ -511,8 +517,8 @@ class _ContaTelaState extends State<ContaTela> {
 
   List<Widget> _corpo(Map c, double u) {
     final ok = c['email_verificado'] == true;
-    Widget chave(String arte, String t, ValueNotifier<bool> v, Future<void> Function(bool) f) =>
-        _linha(arte, t, u, direita: ValueListenableBuilder<bool>(valueListenable: v, builder: (_, on, __) => ChaveOuro(u: u, rotulo: t, ligada: on, aoMudar: f)));
+    Widget chave(String arte, String t, ValueNotifier<bool> v, Future<void> Function(bool) f, {IconData? icone}) =>
+        _linha(arte, t, u, icone: icone, direita: ValueListenableBuilder<bool>(valueListenable: v, builder: (_, on, __) => ChaveOuro(u: u, rotulo: t, ligada: on, aoMudar: f)));
     return [
       if (_perfil?['nome'] != null || _perfil?['usuario'] != null)
         _cartao('PERFIL', u, [_linha('', 'Editar perfil', u, icone: Icons.edit_rounded, chave: const Key('conta_perfil'), aoTocar: _ocupado ? null : _editarPerfil)]),
@@ -532,6 +538,17 @@ class _ContaTelaState extends State<ContaTela> {
         _linha('relogio', 'Atividades da conta', u, chave: const Key('conta_atividades'), aoTocar: _verAtividades),
       ]),
       _cartao('SOM', u, [chave('som', 'Efeitos sonoros', Som.ligado, Som.definir), chave('musica', 'Música de fundo', Musica.ligada, Musica.definir)]),
+      ValueListenableBuilder<String?>(
+        valueListenable: AvisosCelular.situacao,
+        builder: (_, s, __) => switch (s) {
+          null => const SizedBox.shrink(), // só no celular
+          'sim' => _cartao('AVISOS NO CELULAR', u, [
+              for (final (t, i) in const [(TipoAviso.premios, Icons.card_giftcard_rounded), (TipoAviso.guerra, Icons.shield_outlined), (TipoAviso.temporada, Icons.event_outlined)])
+                chave('', t.nome, AvisosCelular.ligado[t]!, (v) => AvisosCelular.definir(t, v), icone: i),
+            ]),
+          _ => _cartao('AVISOS NO CELULAR', u, [_linha('', 'Ligar os avisos', u, icone: Icons.notifications_none_rounded, chave: const Key('conta_avisos'), aoTocar: AvisosCelular.pedir)]),
+        },
+      ),
       _cartao('IDIOMA', u, [_linha('', 'Idioma do jogo', u, icone: Icons.language_rounded, chave: const Key('conta_idioma'), valor: idiomaAtual.value.nome, aoTocar: _idioma)]),
       _cartao('PRIVACIDADE', u, [
         if (_priv != null) ...[
