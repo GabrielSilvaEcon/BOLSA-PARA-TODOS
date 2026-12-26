@@ -5,15 +5,15 @@ import '../idioma/pecas.dart';
 
 /// Identidade visual dos Clãs: azul neon com detalhes dourados (referências 6450–6455). O mascote (urso) aparece com moderação (só em estados vazios e na vitória).
 class ClaCores {
-  static const fundo = Color(0xFF071433);
-  static const painel = Color(0xFF0D1E4A);
-  static const painel2 = Color(0xFF12285E);
+  static const fundo = Color(0xFF0C276C);
+  static const painel = Color(0xFF112F7F);
+  static const painel2 = Color(0xFF14358D);
   static const borda = Color(0xFF2E7CF0);
   static const neon = Color(0xFF3FA2FF);
   static const roxo = Color(0xFF7C4DFF);
   static const roxoSuave = Color(0xFFB39DFF);
-  static const ouro = Color(0xFFD9B04A);
-  static const ouroClaro = Color(0xFFF1D98B);
+  static const ouro = Color(0xFFE6B435);
+  static const ouroClaro = Color(0xFFF4D56F);
   static const texto = Color(0xFFEDE9FF);
   static const texto2 = Color(0xFFA9C4EE);
   static const verde = Color(0xFF3DDC97);

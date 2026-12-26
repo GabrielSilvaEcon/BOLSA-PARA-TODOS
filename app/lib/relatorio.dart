@@ -37,7 +37,7 @@ class _RelatorioTelaState extends State<RelatorioTela> {
   /// O número grande diz QUANTO; o veredito diz O QUÊ. Sem ele o jogador junta pontos, lucro e nota sozinho para saber como foi.
   static (String, String, Color) _veredito(double pts, double? pnl, double? nota) {
     if (pts > 0 && (pnl ?? 0) > 0 && (nota ?? 0) >= 70) {
-      return ('PARTIDA CHEIA!', 'Lucro na operação e leitura confirmada.', const Color(0xFFFFC93C));
+      return ('PARTIDA CHEIA!', 'Lucro na operação e leitura confirmada.', const Color(0xFFFFC429));
     }
     if (pts > 0) return ('VOCÊ PONTUOU!', 'Boa partida. Dá para subir ainda mais.', const Color(0xFF26D07C));
     if (pts == 0) return ('EMPATE TÉCNICO', 'Ficou no zero a zero. A próxima desempata.', const Color(0xFFB9C4FF));
@@ -58,7 +58,7 @@ class _RelatorioTelaState extends State<RelatorioTela> {
     final melhor = outros.reduce((a, b) => pt(a) >= pt(b) ? a : b);
     final rival = pt(melhor), nome = '${melhor['rotulo'] ?? 'o adversário'}';
     if ((meu - rival).abs() < 0.05) return ('EMPATE', 'Vocês fizeram ${f(meu)} pontos cada. A próxima desempata.', const Color(0xFFB9C4FF));
-    if (meu > rival) return ('VOCÊ VENCEU!', 'Você fez ${f(meu)} pts contra ${f(rival)} de $nome.', const Color(0xFFFFC93C));
+    if (meu > rival) return ('VOCÊ VENCEU!', 'Você fez ${f(meu)} pts contra ${f(rival)} de $nome.', const Color(0xFFFFC429));
     return ('$nome VENCEU'.toUpperCase(), 'Você fez ${f(meu)} pts contra ${f(rival)}. Faltaram ${f(rival - meu)} pts: a próxima é sua.', const Color(0xFFFF8FA3));
   }
 
@@ -217,17 +217,17 @@ class _RelatorioTelaState extends State<RelatorioTela> {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFF2B84B), width: 2),
-          gradient: const LinearGradient(colors: [Color(0xFF1E4786), Color(0xFF0E264A)]),
-          boxShadow: const [BoxShadow(color: Color(0x66F2B84B), blurRadius: 16)],
+          border: Border.all(color: const Color(0xFFF7B334), width: 2),
+          gradient: const LinearGradient(colors: [Color(0xFF1A45A0), Color(0xFF12357F)]),
+          boxShadow: const [BoxShadow(color: Color(0x66F7B334), blurRadius: 16)],
         ),
         child: Row(children: [
-          const Icon(Icons.lock_open_rounded, color: Color(0xFFFFD66B), size: 30),
+          const Icon(Icons.lock_open_rounded, color: Color(0xFFFFCD49), size: 30),
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('O ativo era', style: TextStyle(fontSize: 12, color: Color(0xFFC8D6EE))),
-              Text('${rev['ticker'] ?? '—'}', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 26, fontWeight: FontWeight.w900, color: Color(0xFFFFD66B))),
+              Text('${rev['ticker'] ?? '—'}', style: const TextStyle(fontFamily: 'Baloo2', fontSize: 26, fontWeight: FontWeight.w900, color: Color(0xFFFFCD49))),
               Text('${rev['nome'] ?? ''} · ${rev['de'] ?? ''} a ${rev['ate'] ?? ''} · ${rev['tf_nome'] ?? ''}',
                   style: const TextStyle(fontSize: 12, color: Color(0xFFC8D6EE))),
             ]),
@@ -244,7 +244,7 @@ class _RelatorioTelaState extends State<RelatorioTela> {
     Widget chip(IconData ic, String t, String v, Color c, {String? nota}) => Expanded(
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), color: const Color(0xFF143362), border: Border.all(color: c.withValues(alpha: 0.6))),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), color: const Color(0xFF163C8F), border: Border.all(color: c.withValues(alpha: 0.6))),
             child: Column(children: [
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(ic, size: 16, color: c),
@@ -259,7 +259,7 @@ class _RelatorioTelaState extends State<RelatorioTela> {
         );
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), color: const Color(0xCC0B2C5E), border: Border.all(color: cor.withValues(alpha: 0.7), width: 2)),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), color: const Color(0xCC0E368D), border: Border.all(color: cor.withValues(alpha: 0.7), width: 2)),
       child: Column(children: [
         _vereditoFaixa(pts, pnl, nota),
         const SizedBox(height: 8),
@@ -287,7 +287,7 @@ class _RelatorioTelaState extends State<RelatorioTela> {
           const SizedBox(width: 6),
           chip(Icons.track_changes_rounded, 'Desenhos', nota == null ? '—' : '${nota.toStringAsFixed(0)}/100', const Color(0xFF9BBFFF)),
           const SizedBox(width: 6),
-          chip(Icons.star_rounded, 'XP', xp == null ? '—' : '+$xp', const Color(0xFFFFD66B), nota: xp == 0 ? 'limite do dia' : null),
+          chip(Icons.star_rounded, 'XP', xp == null ? '—' : '+$xp', const Color(0xFFFFCD49), nota: xp == 0 ? 'limite do dia' : null),
         ]),
       ]),
     );
@@ -540,14 +540,14 @@ class _AnaliseDesenhosState extends State<AnaliseDesenhos> with SingleTickerProv
     if (_itens.isEmpty) {
       return Container(
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: const Color(0xCC143362), border: Border.all(color: const Color(0x665C9AFF))),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), color: const Color(0xCC163C8F), border: Border.all(color: const Color(0x665C9AFF))),
         child: Text(_verAdv ? '$_nomeAdv não fez desenhos nesta partida.' : 'Na próxima partida, desenhe sua leitura na estratégia (suporte, resistência, zona…): cada desenho que se confirmar soma na nota.',
             style: const TextStyle(color: Color(0xFFC8D6EE), height: 1.35)),
       );
     }
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Row(children: [
-        const Icon(Icons.lightbulb_rounded, color: Color(0xFFFFD66B), size: 26),
+        const Icon(Icons.lightbulb_rounded, color: Color(0xFFFFCD49), size: 26),
         const SizedBox(width: 6),
         Expanded(
           child: Text('${_verAdv ? 'Desenhos de $_nomeAdv' : 'Seus desenhos'} · ${_lt['acertos'] ?? 0} de ${_lt['avaliados'] ?? 0} se confirmaram',
@@ -563,7 +563,7 @@ class _AnaliseDesenhosState extends State<AnaliseDesenhos> with SingleTickerProv
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
-              color: const Color(0xCC143362),
+              color: const Color(0xCC163C8F),
               border: Border.all(color: _cor(x['ok']).withValues(alpha: 0.7)),
             ),
             child: Row(children: [

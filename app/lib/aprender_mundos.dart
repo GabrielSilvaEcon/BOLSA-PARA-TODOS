@@ -22,18 +22,18 @@ class AprenderTela extends StatefulWidget {
   State<AprenderTela> createState() => _AprenderTelaState();
 }
 
-const _ouro = Color(0xFFE9BE62), _azulTexto = Color(0xFF8FA9DC), _fundo = Color(0xFF0C1226);
+const _ouro = Color(0xFFF1BA45), _azulTexto = Color(0xFF8FA9DC), _fundo = Color(0xFF182A60);
 
 /// Ordem da arte: o jogo é de trade, então Trading abre a tela. Frase curta e cor de cada mundo.
 const mundosAprender = {
   'trading': ('TRADING', 'Candles, tendência e gestão de risco', _ouro),
   'investimentos': ('INVESTIMENTOS', 'Renda fixa, ações, FIIs e fundos', Color(0xFF4D8FE8)),
   'cripto': ('CRIPTOMOEDAS', 'Bitcoin, carteiras e segurança', _ouro),
-  'financas': ('EDUCAÇÃO FINANCEIRA', 'Orçamento, dívidas e reserva', Color(0xFF2BB5A6)),
+  'financas': ('EDUCAÇÃO FINANCEIRA', 'Orçamento, dívidas e reserva', Color(0xFF2BB5A8)),
   'economizar': ('ECONOMIZAR', 'Pequenas economias no dia a dia', Color(0xFF35B45F)),
   'cartoes': ('CARTÕES E MILHAS', 'Pontos, milhas e cashback', Color(0xFFE8843C)),
   'certificacoes': ('CERTIFICAÇÕES', 'CPA, C-Pro R e C-Pro I', Color(0xFF8A5CD6)),
-  'especializacoes': ('ESPECIALIZAÇÕES', 'Empreender, aposentadoria e golpes', Color(0xFF35B4C6)),
+  'especializacoes': ('ESPECIALIZAÇÕES', 'Empreender, aposentadoria e golpes', Color(0xFF35B3C6)),
 };
 
 class _AprenderTelaState extends State<AprenderTela> {
@@ -190,9 +190,9 @@ class _AprenderTelaState extends State<AprenderTela> {
         padding: EdgeInsets.all(1 * u),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: const Color(0xFF172236),
-          border: Border.all(color: sel ? _ouro : const Color(0xFF2B3C61), width: (sel ? 5.5 : 4) * u),
-          boxShadow: sel ? [BoxShadow(color: const Color(0x99E9BE62), blurRadius: 22 * u)] : null,
+          color: const Color(0xFF293E6F),
+          border: Border.all(color: sel ? _ouro : const Color(0xFF37508E), width: (sel ? 5.5 : 4) * u),
+          boxShadow: sel ? [BoxShadow(color: const Color(0x99F1BA45), blurRadius: 22 * u)] : null,
         ),
         child: Image.asset('assets/aprender/mundos/ic_${a['id']}.webp', errorBuilder: (_, __, ___) => Center(child: Text('${a['icone'] ?? '📘'}', style: TextStyle(fontSize: 40 * u)))),
       ),
@@ -235,15 +235,15 @@ class TopoAprender extends StatelessWidget {
           child: Container(
             height: 76 * u,
             padding: EdgeInsets.only(left: 24 * u, right: 26 * u),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: const Color(0xFF17233F), border: Border.all(color: const Color(0xFF2B4069), width: 3.5 * u)),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: const Color(0xFF243B76), border: Border.all(color: const Color(0xFF345093), width: 3.5 * u)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Image.asset('assets/aprender/mundos/$ic.webp', height: 47 * u),
               SizedBox(width: 11 * u),
-              Text(t, style: textoAprender(37 * u, const Color(0xFFF0CE8A), FontWeight.w600)),
+              Text(t, style: textoAprender(37 * u, const Color(0xFFF4C76D), FontWeight.w600)),
             ]),
           ),
         );
-    const ouro = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF6D98C), Color(0xFFD9A94E)]);
+    const ouro = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF8D26D), Color(0xFFE6AA38)]);
     return Column(children: [
       Container(
         padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
@@ -280,7 +280,7 @@ class TopoAprender extends StatelessWidget {
           ),
         ),
       ),
-      Container(height: 6 * u, decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFFA87D33), Color(0xFFF0CE7E), Color(0xFFA87D33)]))),
+      Container(height: 6 * u, decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFFC68D29), Color(0xFFF5C759), Color(0xFFC68D29)]))),
     ]);
   }
 }
@@ -315,7 +315,7 @@ class _Mundo extends StatelessWidget {
     final rotulo = breve ? 'EM BREVE' : erros > 0 ? 'REVISAR' : completo ? 'VER TRILHA' : feitas == 0 ? 'COMEÇAR' : 'CONTINUAR';
     final escolhe = completo && erros == 0 || breve || id == 'certificacoes'; // aqui o botão abre a trilha, não uma lição
     final azul = cor == _ouro ? _ouro : cor;
-    final borda = Color.lerp(_ouro, Color.lerp(cor, const Color(0xFF1B2A4A), 0.72), longe)!;
+    final borda = Color.lerp(_ouro, Color.lerp(cor, const Color(0xFF26407F), 0.72), longe)!;
     Widget uma(Widget w) => FittedBox(fit: BoxFit.scaleDown, child: w);
 
     return GestureDetector(
@@ -323,7 +323,7 @@ class _Mundo extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(54 * u),
-          boxShadow: [BoxShadow(color: const Color(0xFFE9BE62).withValues(alpha: 0.55 * (1 - longe)), blurRadius: 34 * u)],
+          boxShadow: [BoxShadow(color: const Color(0xFFF1BA45).withValues(alpha: 0.55 * (1 - longe)), blurRadius: 34 * u)],
         ),
         child: Container(
           clipBehavior: Clip.antiAlias,
@@ -348,7 +348,7 @@ class _Mundo extends StatelessWidget {
                 right: 0,
                 bottom: 0,
                 height: 660 * z,
-                child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, 0.34, 0.5], colors: [Color(0x000C1226), Color(0xE60C1226), _fundo]))),
+                child: const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, 0.34, 0.5], colors: [Color(0x000C1226), Color(0xE6182A60), _fundo]))),
               ),
               Positioned(
                 left: 62 * z,
@@ -356,7 +356,7 @@ class _Mundo extends StatelessWidget {
                 bottom: 62 * z,
                 child: Column(children: [
                   uma(Text(nome, style: _t(84 * z, Colors.white).copyWith(shadows: const [Shadow(color: Color(0xCC000814), blurRadius: 6, offset: Offset(0, 1))]))),
-                                    uma(Text(frase, style: _t(36.5 * z, cor == _ouro ? const Color(0xFFDDB468) : Color.lerp(cor, Colors.white, 0.4)!, FontWeight.w400))),
+                                    uma(Text(frase, style: _t(36.5 * z, cor == _ouro ? const Color(0xFFE9B14B) : Color.lerp(cor, Colors.white, 0.4)!, FontWeight.w400))),
                   SizedBox(height: 24 * z),
                   Row(children: [
                     Expanded(
@@ -399,11 +399,11 @@ class _Mundo extends StatelessWidget {
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
                             stops: const [0, 0.5, 0.92, 0.93, 1],
-                            colors: [Color.lerp(azul, Colors.white, 0.32)!, azul, Color.lerp(azul, const Color(0xFFB07A20), cor == _ouro ? 0.4 : 0.1)!, Color.lerp(azul, Colors.black, 0.36)!, Color.lerp(azul, Colors.black, 0.4)!]),
+                            colors: [Color.lerp(azul, Colors.white, 0.32)!, azul, Color.lerp(azul, const Color(0xFFCC8919), cor == _ouro ? 0.4 : 0.1)!, Color.lerp(azul, Colors.black, 0.36)!, Color.lerp(azul, Colors.black, 0.4)!]),
                         border: Border.all(color: Color.lerp(azul, Colors.white, 0.3)!, width: 4 * z),
                         boxShadow: [BoxShadow(color: azul.withValues(alpha: 0.5 * (1 - longe)), blurRadius: 30 * z)],
                       ),
-                      child: uma(Text(rotulo, style: _t(50 * z, cor == _ouro ? const Color(0xFF5E3C10) : Colors.white))),
+                      child: uma(Text(rotulo, style: _t(50 * z, cor == _ouro ? const Color(0xFF643F10) : Colors.white))),
                     ),
                   ),
                 ]),
@@ -437,9 +437,9 @@ class _Moldura extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = larg
-          ..shader = const LinearGradient(colors: [Color(0xFFC08F3E), Color(0xFFFFEBA9), Color(0xFFC08F3E)]).createShader(Offset.zero & z));
-    c.drawRRect(r.inflate(larg * 0.32), Paint()..style = PaintingStyle.stroke..strokeWidth = larg * 0.3..color = const Color(0x88FFE3A0));
-    c.drawRRect(r.deflate(larg * 0.42), Paint()..style = PaintingStyle.stroke..strokeWidth = larg * 0.22..color = const Color(0x99634517));
+          ..shader = const LinearGradient(colors: [Color(0xFFD6972F), Color(0xFFFFEAA4), Color(0xFFD6972F)]).createShader(Offset.zero & z));
+    c.drawRRect(r.inflate(larg * 0.32), Paint()..style = PaintingStyle.stroke..strokeWidth = larg * 0.3..color = const Color(0x88FFDE91));
+    c.drawRRect(r.deflate(larg * 0.42), Paint()..style = PaintingStyle.stroke..strokeWidth = larg * 0.22..color = const Color(0x996E4C18));
   }
 
   @override

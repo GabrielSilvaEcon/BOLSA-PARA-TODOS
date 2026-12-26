@@ -115,7 +115,7 @@ class _ProcurarJogadorTelaState extends State<ProcurarJogadorTela> with SingleTi
     final u = escalaCla(MediaQuery.sizeOf(context).width), alto = MediaQuery.sizeOf(context).height, itens = _itens;
     return ClaTema(
       child: Scaffold(
-        backgroundColor: const Color(0xFF0D1D2B),
+        backgroundColor: const Color(0xFF173464),
         body: MediaQuery.withNoTextScaling(
           child: Stack(children: [
             // a rede fica presa à tela, não ao espaço que sobra em cima do teclado
@@ -134,7 +134,7 @@ class _ProcurarJogadorTelaState extends State<ProcurarJogadorTela> with SingleTi
                         SizedBox(height: 114 * u, child: Align(alignment: Alignment.topCenter, child: Image.asset('${_pasta}enfeite.webp', width: 597 * u, height: 63 * u, filterQuality: FilterQuality.medium))),
                         _campo(u),
                         SizedBox(height: 28 * u),
-                        Text('Busque pelo nome ou @usuário', textAlign: TextAlign.center, style: rubik(42.5 * u, cor: const Color(0xFF8195A6))),
+                        Text('Busque pelo nome ou @usuário', textAlign: TextAlign.center, style: rubik(42.5 * u, cor: const Color(0xFF99ADBE))),
                         SizedBox(height: 103 * u),
                         if (_falhou) ...[
                           FalaMentor(u: u * .9, texto: 'Não consegui buscar agora. Vamos tentar de novo?', letra: 56),
@@ -147,7 +147,7 @@ class _ProcurarJogadorTelaState extends State<ProcurarJogadorTela> with SingleTi
                         else ...[
                           Padding(
                             padding: EdgeInsets.only(bottom: 30 * u),
-                            child: Row(children: [TextoOuro('JOGADORES ENCONTRADOS', tam: 41 * u), SizedBox(width: 25 * u), Text('${itens.length}', style: rubik(41 * u, cor: const Color(0xFF6B8192)))]),
+                            child: Row(children: [TextoOuro('JOGADORES ENCONTRADOS', tam: 41 * u), SizedBox(width: 25 * u), Text('${itens.length}', style: rubik(41 * u, cor: const Color(0xFF869DAF)))]),
                           ),
                           for (final x in itens) _cartao(u, x),
                         ],
@@ -169,9 +169,9 @@ class _ProcurarJogadorTelaState extends State<ProcurarJogadorTela> with SingleTi
     return Container(
       height: folga + 257 * u,
       width: double.infinity,
-      decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF122B46), Color(0xFF15466E)])),
+      decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF173A7C), Color(0xFF154596)])),
       child: Stack(alignment: Alignment.topCenter, children: [
-        Positioned(left: 0, right: 0, bottom: 16.5 * u, height: 4 * u, child: const ColoredBox(color: Color(0xFF2A608C))),
+        Positioned(left: 0, right: 0, bottom: 16.5 * u, height: 4 * u, child: const ColoredBox(color: Color(0xFF2655A1))),
         Positioned(left: 0, bottom: 11.5 * u, child: arte('canto', 104.2)),
         Positioned(right: 0, bottom: 11.5 * u, child: Transform.flip(flipX: true, child: arte('canto', 104.2))),
         Positioned(left: 0, right: 0, bottom: 0, child: LinhaCla(alt: 16 * u)),
@@ -197,18 +197,18 @@ class _ProcurarJogadorTelaState extends State<ProcurarJogadorTela> with SingleTi
         padding: EdgeInsets.all(9 * u),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(36 * u),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFE9C878), Color(0xFFA67F42)]),
-          boxShadow: [BoxShadow(color: const Color(0x40EDBB5A), blurRadius: 22 * u), BoxShadow(color: const Color(0x99050B16), blurRadius: 14 * u, offset: Offset(0, 8 * u))],
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF1C355), Color(0xFFC58D35)]),
+          boxShadow: [BoxShadow(color: const Color(0x40F3B63F), blurRadius: 22 * u), BoxShadow(color: const Color(0x99050B16), blurRadius: 14 * u, offset: Offset(0, 8 * u))],
         ),
         child: Container(
           padding: EdgeInsets.all(8 * u),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(27 * u), color: const Color(0xFF0A182B)),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(27 * u), color: const Color(0xFF112C64)),
           child: Container(
             padding: EdgeInsets.only(left: 36 * u, right: 34 * u),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20 * u),
-              border: Border.all(color: const Color(0xFF25496F), width: 3 * u),
-              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF11233A), Color(0xFF12283F)]),
+              border: Border.all(color: const Color(0xFF284F96), width: 3 * u),
+              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF193772), Color(0xFF193A76)]),
             ),
             child: Row(children: [
               Image.asset('${_pasta}lupa_ouro.webp', width: 79 * u, filterQuality: FilterQuality.medium),
@@ -224,7 +224,7 @@ class _ProcurarJogadorTelaState extends State<ProcurarJogadorTela> with SingleTi
                   textInputAction: TextInputAction.search,
                   onChanged: _mudou,
                   onSubmitted: (_) => _buscar(),
-                  cursorColor: const Color(0xFFE2B85A),
+                  cursorColor: const Color(0xFFECB740),
                   cursorWidth: math.max(2, 6 * u),
                   style: rubik(72 * u),
                   decoration: InputDecoration(
@@ -235,13 +235,13 @@ class _ProcurarJogadorTelaState extends State<ProcurarJogadorTela> with SingleTi
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
                     hintText: tr('Nome ou @usuário'),
-                    hintStyle: rubik(56 * u, cor: const Color(0xFF5B7490)),
+                    hintStyle: rubik(56 * u, cor: const Color(0xFF758EAE)),
                   ),
                 ),
               ),
               SizedBox(width: 16 * u),
               if (_buscando)
-                Padding(padding: EdgeInsets.all(8 * u), child: SizedBox.square(dimension: 54 * u, child: CircularProgressIndicator(strokeWidth: 7 * u, color: const Color(0xFFE2B85A))))
+                Padding(padding: EdgeInsets.all(8 * u), child: SizedBox.square(dimension: 54 * u, child: CircularProgressIndicator(strokeWidth: 7 * u, color: const Color(0xFFECB740))))
               else if (_texto.text.isNotEmpty)
                 Semantics(
                   button: true,
@@ -266,7 +266,7 @@ class _ProcurarJogadorTelaState extends State<ProcurarJogadorTela> with SingleTi
       fim: [
         switch (estado) {
           'amigos' => _Etiqueta('AMIGO', u: u, larg: 228, cor: const Color(0xFF45B35A), visto: true),
-          'enviada' => _Etiqueta('PEDIDO ENVIADO', u: u, larg: 413, cor: const Color(0xFF6F90B5), visto: false),
+          'enviada' => _Etiqueta('PEDIDO ENVIADO', u: u, larg: 413, cor: const Color(0xFF85A4C7), visto: false),
           _ => BotaoLiso(aceitar ? 'ACEITAR' : 'ADICIONAR', arte: aceitar ? null : '${_pasta}mais_branco.webp', altArte: 34, key: Key('pj_pedir_${x['h']}'), u: u, larg: aceitar ? 230 : 322, alt: 90, tam: 37.5, cor: CorLisa.verde, aoTocar: _pedindo != null ? null : () => _pedir(x)),
         },
       ],
@@ -287,7 +287,7 @@ class _Etiqueta extends StatelessWidget {
         width: larg * u,
         height: 84 * u,
         padding: EdgeInsets.symmetric(horizontal: 22 * u),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(18 * u), border: Border.all(color: visto ? cor : const Color(0xFF3B5E84), width: 4 * u), color: const Color(0x330A1830)),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(18 * u), border: Border.all(color: visto ? cor : const Color(0xFF3E609F), width: 4 * u), color: const Color(0x330A1830)),
         child: FittedBox(
           fit: BoxFit.scaleDown,
           child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -332,9 +332,9 @@ class _Limpar extends CustomPainter {
   @override
   void paint(Canvas c, Size z) {
     final o = z.center(Offset.zero), r = z.width / 2, d = r * .36;
-    c.drawCircle(o, r, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF62B0DC), Color(0xFF3A7FB4)]).createShader(Offset.zero & z));
+    c.drawCircle(o, r, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF62B0DC), Color(0xFF3778B4)]).createShader(Offset.zero & z));
     final p = Paint()
-      ..color = const Color(0xFF0E2036)
+      ..color = const Color(0xFF15336F)
       ..strokeWidth = r * .17
       ..strokeCap = StrokeCap.round;
     c.drawLine(o + Offset(-d, -d), o + Offset(d, d), p);
@@ -363,7 +363,7 @@ class _Rede extends CustomPainter {
     void grupo(List<(double, double, double, double)> linhas, List<(double, double, double, bool)> pontos, double dx, double dy, int semente) {
       Offset p(double x, double y) => Offset(dx + x * k, dy + y * k);
       final fio = Paint()
-        ..color = const Color(0x244A8CC0)
+        ..color = const Color(0x24498AC0)
         ..strokeWidth = 1.8 * k;
       for (final (i, (a, b, x, y)) in linhas.indexed) {
         final o = p(a, b), d = p(x, y);
@@ -373,7 +373,7 @@ class _Rede extends CustomPainter {
       }
       for (final (i, (x, y, r, aro)) in pontos.indexed) {
         final o = p(x, y), luz = .5 + .5 * math.sin(t * (2 + i % 3) + i * 1.7);
-        c.drawCircle(o, r * 2.2 * k, Paint()..color = const Color(0xFF3E86C0).withValues(alpha: .03 + .05 * luz)..maskFilter = MaskFilter.blur(BlurStyle.normal, r * k));
+        c.drawCircle(o, r * 2.2 * k, Paint()..color = const Color(0xFF3D84C0).withValues(alpha: .03 + .05 * luz)..maskFilter = MaskFilter.blur(BlurStyle.normal, r * k));
         c.drawCircle(o, r * k, Paint()..color = const Color(0xFF4A93C8).withValues(alpha: .17 + .13 * luz));
         if (aro) {
           c.drawCircle(o, r * 1.95 * k, Paint()

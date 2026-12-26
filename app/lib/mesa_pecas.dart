@@ -10,10 +10,10 @@ import 'grafico_carta.dart';
 
 /// Peças da Mesa de Trade, medidas nas artes aprovadas (1125 x 2000). Em todas, [u] é o tamanho na tela de 1 ponto da arte.
 const pastaMesa = 'assets/mesa_trade/';
-const fundoMesa = Color(0xFF0C1124), marinho = Color(0xFF141B33), ouroMesa = Color(0xFFE4B85C), cinzaAzul = Color(0xFF8494B4), brancoMesa = Color(0xFFF6F8FC);
-const verdeMesa = Color(0xFF37AE72), vermelhoMesa = Color(0xFFE2534F), azulBorda = [Color(0xFF304B78), Color(0xFF2A426C)];
-const bordaMesaOuro = [Color(0xFFE0B562), Color(0xFFB98D42)], ouroVivo = [Color(0xFFF7DC8C), Color(0xFFE2AD4C), Color(0xFFD09A3E)];
-const _painelFundo = [Color(0xFF172240), Color(0xFF14203B)];
+const fundoMesa = Color(0xFF192A5E), marinho = Color(0xFF24366C), ouroMesa = Color(0xFFEDB641), cinzaAzul = Color(0xFF99A8C7), brancoMesa = Color(0xFFF6F8FC);
+const verdeMesa = Color(0xFF37AE72), vermelhoMesa = Color(0xFFFF6B6E), azulBorda = [Color(0xFF35549B), Color(0xFF314F95)];
+const bordaMesaOuro = [Color(0xFFEBB346), Color(0xFFD29733)], ouroVivo = [Color(0xFFF9D56C), Color(0xFFECAC36), Color(0xFFE09E2D)];
+const _painelFundo = [Color(0xFF233A77), Color(0xFF1F3773)];
 
 /// Texto numa posição exata da arte: [cap] é o topo das letras maiúsculas.
 class TextoMesa extends StatelessWidget {
@@ -49,7 +49,7 @@ class TituloMesa extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ShaderMask(
         blendMode: BlendMode.srcIn,
-        shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0.2, 0.8], colors: [Color(0xFFF2D183), Color(0xFFCF9C48)]).createShader(r),
+        shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0.2, 0.8], colors: [Color(0xFFF6C95F), Color(0xFFE09F35)]).createShader(r),
         child: Text(t, maxLines: 1, softWrap: false, textScaler: TextScaler.noScaling, style: letraMesa(tam * u, Colors.white)),
       );
 }
@@ -87,7 +87,7 @@ class _SetaVoltar extends CustomPainter {
   @override
   void paint(Canvas c, Size z) {
     final p = Paint()..style = PaintingStyle.stroke..strokeWidth = z.width * 0.16..strokeCap = StrokeCap.round..strokeJoin = StrokeJoin.round
-      ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF2D183), Color(0xFFD8A850)]).createShader(Offset.zero & z);
+      ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF6C95F), Color(0xFFE6A93A)]).createShader(Offset.zero & z);
     final m = z.height / 2, e = z.width * 0.08;
     c.drawPath(Path()..moveTo(z.width - e, m)..lineTo(e, m)..moveTo(e + m - e, e)..lineTo(e, m)..lineTo(e + m - e, z.height - e), p);
   }
@@ -165,12 +165,12 @@ class CaixaMesa extends StatelessWidget {
         painter: PintorCaixa(
           raio: raio * u,
           larg: (acesa ? 6 : larg) * u,
-          borda: acesa ? const [Color(0xFFE3B254), Color(0xFFC39240)] : (ouro ? bordaMesaOuro : borda),
-          fundo: acesa ? const [Color(0xFF1F2F4F), Color(0xFF1B2A46)] : (ouro ? const [Color(0xFF1C2C50), Color(0xFF182643)] : fundo),
-          brilho: acesa ? const Color(0xAAE0A63E) : const Color(0x55050914),
+          borda: acesa ? const [Color(0xFFEDB03C), Color(0xFFD89930)] : (ouro ? bordaMesaOuro : borda),
+          fundo: acesa ? const [Color(0xFF2B4583), Color(0xFF28417C)] : (ouro ? const [Color(0xFF254083), Color(0xFF243D7A)] : fundo),
+          brilho: acesa ? const Color(0xAAEBA72C) : const Color(0x55050914),
           brilhoTam: (acesa ? 13 : 7) * u,
-          fio: acesa ? const Color(0xFFFFE9A6) : null,
-          linha: linha ? const Color(0xFF33517F) : null,
+          fio: acesa ? const Color(0xFFFFE79E) : null,
+          linha: linha ? const Color(0xFF36569D) : null,
           recuo: 11 * u,
           linhaLarg: 2.5 * u,
         ),
@@ -193,7 +193,7 @@ class EtiquetaLado extends StatelessWidget {
         ? (const [Color(0xFF2DA765), Color(0xFF259457)], const Color(0xFF4CC383))
         : direcao == 'venda'
             ? (const [Color(0xFFDD4441), Color(0xFFCE3C3A)], const Color(0xFFEF6F69))
-            : (const [Color(0xFF2B7FD0), Color(0xFF2370BE)], const Color(0xFF55A5EC));
+            : (const [Color(0xFF2B7FD0), Color(0xFF226EBE)], const Color(0xFF55A5EC));
     return CustomPaint(
       painter: PintorCaixa(raio: altura * 0.22 * u, larg: 3 * u, borda: [borda, borda], fundo: fundo, brilho: fundo.first.withValues(alpha: 0.6), brilhoTam: 8 * u),
       child: SizedBox(
@@ -217,7 +217,7 @@ class BotaoEvoluir extends StatelessWidget {
   Widget build(BuildContext context) => Pressionavel(
         aoTocar: aoTocar,
         child: CustomPaint(
-          painter: PintorCaixa(raio: 10 * u, larg: 3 * u, borda: const [Color(0xFFFBE7A8), Color(0xFFD9A044)], fundo: const [Color(0xFFF3CF78), Color(0xFFDDA74A)], brilho: const Color(0x88E0A63E), brilhoTam: 7 * u),
+          painter: PintorCaixa(raio: 10 * u, larg: 3 * u, borda: const [Color(0xFFFBE6A5), Color(0xFFE6A131)], fundo: const [Color(0xFFF7C753), Color(0xFFE9A735)], brilho: const Color(0x88EBA72C), brilhoTam: 7 * u),
           child: SizedBox(
             height: altura * u,
             width: larg == null ? null : larg! * u,
@@ -225,7 +225,7 @@ class BotaoEvoluir extends StatelessWidget {
               padding: EdgeInsets.symmetric(horizontal: 14 * u),
               child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
                 if (seta) Padding(padding: EdgeInsets.only(right: 8 * u), child: SetaFina(tam: 19 * u, cor: const Color(0xFF4A2F08), cima: true, esp: 0.2)),
-                Text('EVOLUIR', textScaler: TextScaler.noScaling, style: letraMesa(tam * u, const Color(0xFF6A4510))),
+                Text('EVOLUIR', textScaler: TextScaler.noScaling, style: letraMesa(tam * u, const Color(0xFF7B4F11))),
               ])),
             ),
           ),
@@ -256,18 +256,18 @@ class _PintorBarraCopias extends CustomPainter {
   @override
   void paint(Canvas c, Size z) {
     final r = RRect.fromRectAndRadius(Offset.zero & z, Radius.circular(z.height / 2));
-    c.drawRRect(r, Paint()..color = const Color(0xFF111A31));
-    c.drawRRect(r.deflate(1.2 * u), Paint()..style = PaintingStyle.stroke..strokeWidth = 2.4 * u..color = const Color(0xFF304B78));
+    c.drawRRect(r, Paint()..color = const Color(0xFF1E336A));
+    c.drawRRect(r.deflate(1.2 * u), Paint()..style = PaintingStyle.stroke..strokeWidth = 2.4 * u..color = const Color(0xFF35549B));
     if (v <= 0) return;
     final grande = z.height > 50 * u; // a barra das cartas no painel EVOLUÇÃO: anel em volta e o ouro por dentro
     if (grande && cheia) {
-      c.drawRRect(r, Paint()..color = const Color(0xFF7A5A26));
-      c.drawRRect(r.deflate(1.5 * u), Paint()..style = PaintingStyle.stroke..strokeWidth = 3 * u..color = const Color(0xFFD0A354));
+      c.drawRRect(r, Paint()..color = const Color(0xFF986C26));
+      c.drawRRect(r.deflate(1.5 * u), Paint()..style = PaintingStyle.stroke..strokeWidth = 3 * u..color = const Color(0xFFE0A53E));
     }
     final m = grande ? 6 * u : 0.0;
     final f = Rect.fromLTWH(m, m, max((z.width - 2 * m) * v, z.height - 2 * m), z.height - 2 * m);
-    final cores = cheia ? const [Color(0xFFF6D67F), Color(0xFFDDA345)] : const [Color(0xFF6DBBF1), Color(0xFF3479C8)];
-    c.drawRRect(RRect.fromRectAndRadius(f, Radius.circular(z.height / 2)), Paint()..color = (cheia ? const Color(0x77E0A63E) : const Color(0x553F93E0))..maskFilter = MaskFilter.blur(BlurStyle.outer, 4 * u));
+    final cores = cheia ? const [Color(0xFFF9CE58), Color(0xFFE9A331)] : const [Color(0xFF6DBBF1), Color(0xFF3479C8)];
+    c.drawRRect(RRect.fromRectAndRadius(f, Radius.circular(z.height / 2)), Paint()..color = (cheia ? const Color(0x77EBA72C) : const Color(0x553F93E0))..maskFilter = MaskFilter.blur(BlurStyle.outer, 4 * u));
     c.drawRRect(RRect.fromRectAndRadius(f, Radius.circular(z.height / 2)), Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cores).createShader(f));
   }
 
@@ -334,7 +334,7 @@ class FiltrosLado extends StatelessWidget {
               child: Semantics(
                 button: true,
                 selected: id == atual,
-                child: Pressionavel(key: Key('filtro_$id'), aoTocar: () => aoTocar(id), child: AbaMesa(u: u, texto: t, ativa: id == atual, altura: 80, raio: 40, tam: 38, apagado: const Color(0xFFA3AEC4))),
+                child: Pressionavel(key: Key('filtro_$id'), aoTocar: () => aoTocar(id), child: AbaMesa(u: u, texto: t, ativa: id == atual, altura: 80, raio: 40, tam: 38, apagado: const Color(0xFFB1BBCF))),
               ),
             ),
           ],
@@ -344,7 +344,7 @@ class FiltrosLado extends StatelessWidget {
 
 /// Aba ou pílula: dourada quando ativa.
 class AbaMesa extends StatelessWidget {
-  const AbaMesa({super.key, required this.u, required this.texto, required this.ativa, required this.altura, required this.raio, required this.tam, this.apagado = const Color(0xFF64769A)});
+  const AbaMesa({super.key, required this.u, required this.texto, required this.ativa, required this.altura, required this.raio, required this.tam, this.apagado = const Color(0xFF7D90B6)});
   final double u, altura, raio, tam;
   final String texto;
   final bool ativa;
@@ -355,9 +355,9 @@ class AbaMesa extends StatelessWidget {
         painter: PintorCaixa(
           raio: raio * u,
           larg: (ativa ? 4 : 5) * u,
-          borda: ativa ? const [Color(0xFFF9E09A), Color(0xFFC9923A)] : azulBorda,
-          fundo: ativa ? ouroVivo : const [Color(0xFF141E38), Color(0xFF121B34)],
-          brilho: ativa ? const Color(0x99DFA43C) : null,
+          borda: ativa ? const [Color(0xFFFADC89), Color(0xFFDC982B)] : azulBorda,
+          fundo: ativa ? ouroVivo : const [Color(0xFF213670), Color(0xFF1F336D)],
+          brilho: ativa ? const Color(0x99EAA52B) : null,
           brilhoTam: 14 * u,
           fio: ativa ? const Color(0xFFFFF0BC) : null,
           linha: ativa ? const Color(0x55FFF0BC) : null,
@@ -426,9 +426,9 @@ class TelaMonitor extends StatelessWidget {
         Positioned.fill(child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: aoAbrir, child: CustomPaint(painter: GraficoCarta('${s['id']}', larg: larg)))),
         TextoMesa(s.nomeMesa, u: u, x: 17, cap: 20, tam: 32.5 * k, larg: larg - (aoTrocar == null ? 100 : 100)),
         TextoMesa('NÍVEL ${s.nivelMesa}', u: u, x: 17, cap: 180 + pe + (baixo ? 2 : 0), tam: 25.5 * k),
-        TextoMesa(s.textoAcerto, u: u, x: 17, cap: 206.5 + pe + (baixo ? 1 : 0), tam: 25 * k, peso: FontWeight.w400, cor: const Color(0xFF93A0B8)),
+        TextoMesa(s.textoAcerto, u: u, x: 17, cap: 206.5 + pe + (baixo ? 1 : 0), tam: 25 * k, peso: FontWeight.w400, cor: const Color(0xFFA6B2C9)),
         Positioned(left: 17 * u, top: (235.5 + pe) * u, child: BarraCopiasMesa(u: u, frac: s.fracCopias, larg: larguraBarra, cheia: s.pronta || s.noMaximo)),
-        TextoMesa(s.textoCopias, u: u, x: 17 + larguraBarra + 11, cap: 233 + pe + (baixo ? 1.5 : 0), tam: 25 * k, peso: s.pronta || s.noMaximo ? FontWeight.w500 : FontWeight.w400, cor: s.pronta || s.noMaximo ? const Color(0xFFF0C873) : const Color(0xFF93A0B8)),
+        TextoMesa(s.textoCopias, u: u, x: 17 + larguraBarra + 11, cap: 233 + pe + (baixo ? 1.5 : 0), tam: 25 * k, peso: s.pronta || s.noMaximo ? FontWeight.w500 : FontWeight.w400, cor: s.pronta || s.noMaximo ? const Color(0xFFF5C050) : const Color(0xFFA6B2C9)),
         Positioned(right: 15 * u, top: (pronta ? 156 : (baixo ? 205 : 208) + pe) * u, child: IgnorePointer(child: EtiquetaLado(s['direcao'] ?? 'compra', u: u, altura: 42 * (baixo ? 0.93 : 1), tam: 27.5 * k))),
         if (pronta) Positioned(right: 15 * u, top: 208 * u, child: BotaoEvoluir(key: Key('evoluir_${s['id']}'), u: u, seta: true, altura: 44, tam: 26, larg: 145, aoTocar: aoEvoluir)),
         if (aoTrocar != null)
@@ -457,13 +457,13 @@ class MolduraAcesa extends CustomPainter {
   @override
   void paint(Canvas c, Size z) {
     final r = RRect.fromRectAndRadius((Offset.zero & z).deflate(6 * u), Radius.circular(9 * u));
-    for (final (e, cor, b) in [(16.0, const Color(0xAAEBAE3C), 15.0), (12.0, const Color(0x66FFC95A), 26.0)]) {
+    for (final (e, cor, b) in [(16.0, const Color(0xAAF2AC2A), 15.0), (12.0, const Color(0x66FFC03D), 26.0)]) {
       c.drawRRect(r, Paint()..style = PaintingStyle.stroke..strokeWidth = e * u..color = cor..maskFilter = MaskFilter.blur(BlurStyle.normal, b * u));
     }
     c.drawRRect(r, Paint()..style = PaintingStyle.stroke..strokeWidth = 12 * u
-      ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFBDD84), Color(0xFFDDA13C), Color(0xFFF0C05C)]).createShader(Offset.zero & z));
+      ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFCD45C), Color(0xFFE9A22B), Color(0xFFF5BA40)]).createShader(Offset.zero & z));
     c.drawRRect(r, Paint()..style = PaintingStyle.stroke..strokeWidth = 3 * u..color = const Color(0xFFFFEDB0));
-    c.drawRRect(r.deflate(6 * u), Paint()..style = PaintingStyle.stroke..strokeWidth = 2 * u..color = const Color(0xFF7A5218));
+    c.drawRRect(r.deflate(6 * u), Paint()..style = PaintingStyle.stroke..strokeWidth = 2 * u..color = const Color(0xFF976318));
     final f = Rect.fromCenter(center: Offset(z.width / 2, 5 * u), width: z.width * 0.5, height: 8 * u);
     c.drawRect(f, Paint()..shader = const LinearGradient(colors: [Color(0x00FFFBE6), Color(0xFFFFFBE6), Color(0x00FFFBE6)]).createShader(f));
   }
@@ -494,7 +494,7 @@ class SeloNaMesa extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-        painter: PintorCaixa(raio: 10 * u, larg: 2.5 * u, borda: const [Color(0xFF226083), Color(0xFF1F5878)], fundo: const [Color(0xFF162F4B), Color(0xFF142A44)]),
+        painter: PintorCaixa(raio: 10 * u, larg: 2.5 * u, borda: const [Color(0xFF1E539F), Color(0xFF1D509B)], fundo: const [Color(0xFF1C3F80), Color(0xFF1B3C7A)]),
         child: SizedBox(
           height: 49 * u,
           width: 182 * u,

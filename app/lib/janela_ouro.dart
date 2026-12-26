@@ -5,7 +5,7 @@ import 'idioma/pecas.dart';
 import 'perfil_pecas.dart' show rubik;
 
 /// As peças das janelas azuis de moldura dourada (Opções do jogador e Confirmação). Tudo em pontos de 923 de largura: `e` = o tamanho de um ponto.
-const ouroJanela = [Color(0xFFE6CB7F), Color(0xFFA57F42)], vermelhoJanela = [Color(0xFFF7685F), Color(0xFFC93238)];
+const ouroJanela = [Color(0xFFEDC860), Color(0xFFC58E35)], vermelhoJanela = [Color(0xFFF7685F), Color(0xFFC93238)];
 
 /// A moldura dourada com o fio por dentro e os cantos trabalhados.
 class MolduraJanela extends StatelessWidget {
@@ -22,7 +22,7 @@ class MolduraJanela extends StatelessWidget {
           boxShadow: [BoxShadow(color: const Color(0xB3040A16), blurRadius: 40 * e, spreadRadius: 6 * e)],
         ),
         child: DecoratedBox(
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(25 * e), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF183251), Color(0xFF14243F), Color(0xFF0C172F)])),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(25 * e), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1E4084), Color(0xFF1D3976), Color(0xFF132C68)])),
           child: Stack(children: [
             Positioned.fill(child: CustomPaint(painter: _FioDentro(e))),
             for (final direita in const [false, true])
@@ -48,7 +48,7 @@ class _FioDentro extends CustomPainter {
   @override
   void paint(Canvas c, Size z) {
     final p = Paint()
-      ..color = const Color(0x8CB29256)
+      ..color = const Color(0x8CCD9D43)
       ..strokeWidth = 2.5 * e;
     final m = 11.5 * e, x = 70 * e;
     c.drawLine(Offset(x, m), Offset(z.width - x, m), p);
@@ -87,14 +87,14 @@ class BotaoJanela extends StatelessWidget {
             decoration: bordaJanela(perigo ? const [Color(0xFFFF6E6B), Color(0xFFCB262C)] : ouroJanela, 25, e, brilha: perigo),
             child: Container(
               padding: EdgeInsets.all(5 * e),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(20.5 * e), color: perigo ? const Color(0xFF6B1218) : const Color(0xFF13294A)),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(20.5 * e), color: perigo ? const Color(0xFF6B1218) : const Color(0xFF18397F)),
               child: Container(
                 alignment: Alignment.center,
                 padding: EdgeInsets.symmetric(horizontal: 10 * e),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(15.5 * e),
-                  border: Border.all(color: perigo ? const Color(0xFFE23A3C) : const Color(0xFF31598A), width: 2.5 * e),
-                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: perigo ? const [Color(0xFFD03131), Color(0xFF84161A)] : const [Color(0xFF1C4670), Color(0xFF132A4C)]),
+                  border: Border.all(color: perigo ? const Color(0xFFE23A3C) : const Color(0xFF2F56A0), width: 2.5 * e),
+                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: perigo ? const [Color(0xFFD03131), Color(0xFF84161A)] : const [Color(0xFF1C4797), Color(0xFF173980)]),
                 ),
                 child: FittedBox(fit: BoxFit.scaleDown, child: Text(t, maxLines: 1, style: rubik(tam * e, p: FontWeight.w600, sombra: [Shadow(color: const Color(0x80040A16), blurRadius: 4 * e, offset: Offset(0, 3 * e))]))),
               ),

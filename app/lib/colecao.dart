@@ -113,9 +113,9 @@ class _ColecaoTelaState extends State<ColecaoTela> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFF0B1930),
+        backgroundColor: const Color(0xFF122D69),
         body: DecoratedBox(
-          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .14, .5, 1], colors: [Color(0xFF0A1526), Color(0xFF0C1E3A), Color(0xFF102D50), Color(0xFF0B1A33)])),
+          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .14, .5, 1], colors: [Color(0xFF132B60), Color(0xFF113072), Color(0xFF133983), Color(0xFF112D6C)])),
           child: CustomPaint(
             painter: _Grade(),
             child: SafeArea(
@@ -153,7 +153,7 @@ class _ColecaoTelaState extends State<ColecaoTela> {
         Container(
           height: 3 * u,
           margin: EdgeInsets.symmetric(horizontal: 50 * u),
-          decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0x00D9B665), Color(0xFFC9A353), Color(0xFFF6DF92), Color(0xFFC9A353), Color(0x00D9B665)])),
+          decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0x00E6B749), Color(0xFFDCA93E), Color(0xFFF8DB79), Color(0xFFDCA93E), Color(0x00E6B749)])),
         ),
       ]);
 
@@ -192,18 +192,18 @@ class _ColecaoTelaState extends State<ColecaoTela> {
       padding: EdgeInsets.all(4.5 * u),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(30 * u),
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFE9C66E), Color(0xFFB98B40)]),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF1C24D), Color(0xFFD29531)]),
         boxShadow: [BoxShadow(color: const Color(0x73050B16), blurRadius: 14 * u, offset: Offset(0, 6 * u))],
       ),
       child: Container(
         padding: EdgeInsets.all(5 * u),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(26 * u), color: const Color(0xFF14304C)),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(26 * u), color: const Color(0xFF193E80)),
         child: Container(
           padding: EdgeInsets.only(left: 30 * u, right: 27 * u),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(21 * u),
-            border: Border.all(color: const Color(0xFF2F6F8F), width: 2.5 * u),
-            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1C5268), Color(0xFF183F5B), Color(0xFF152C4A)]),
+            border: Border.all(color: const Color(0xFF2B60A1), width: 2.5 * u),
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1D5093), Color(0xFF1B468B), Color(0xFF1B3C7F)]),
           ),
           child: Row(children: [
             _Moeda(cfg: cfg, u: u),
@@ -230,8 +230,8 @@ class _ColecaoTelaState extends State<ColecaoTela> {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20 * u),
-                border: Border.all(color: const Color(0xFF2C5C80), width: 3.5 * u),
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF17395A), Color(0xFF14304F)]),
+                border: Border.all(color: const Color(0xFF2C579E), width: 3.5 * u),
+                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1A428A), Color(0xFF183D83)]),
               ),
             ),
           ),
@@ -252,16 +252,16 @@ class _ColecaoTelaState extends State<ColecaoTela> {
                       decoration: a['id'] == atual
                           ? BoxDecoration(
                               borderRadius: BorderRadius.circular(18 * u),
-                              border: Border.all(color: const Color(0xFFE7C46C), width: 4 * u),
-                              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2C7490), Color(0xFF1F5877)]),
-                              boxShadow: [BoxShadow(color: const Color(0x80E7C46C), blurRadius: 16 * u)],
+                              border: Border.all(color: const Color(0xFFEFC14C), width: 4 * u),
+                              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2761A1), Color(0xFF1E519A)]),
+                              boxShadow: [BoxShadow(color: const Color(0x80EFC14C), blurRadius: 16 * u)],
                             )
-                          : BoxDecoration(border: Border(right: BorderSide(color: i < abas.length - 1 && abas[i + 1]['id'] != atual ? const Color(0xFF2C5C80) : Colors.transparent, width: 3 * u))),
+                          : BoxDecoration(border: Border(right: BorderSide(color: i < abas.length - 1 && abas[i + 1]['id'] != atual ? const Color(0xFF2C579E) : Colors.transparent, width: 3 * u))),
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                         SizedBox(
                           height: 47 * u,
                           child: a['id'] == 'golpe'
-                              ? Icon(Icons.bolt_rounded, size: 54 * u, color: const Color(0xFFF3CB69))
+                              ? Icon(Icons.bolt_rounded, size: 54 * u, color: const Color(0xFFF7C549))
                               : _icones[a['id']] == null
                               ? CustomPaint(size: Size(53 * u, 46 * u), painter: _Barrinhas())
                               : Image.asset('assets/perfil/col_${_icones[a['id']]}.webp', height: 46 * u, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
@@ -269,7 +269,7 @@ class _ColecaoTelaState extends State<ColecaoTela> {
                         SizedBox(height: 4 * u),
                         FittedBox(
                           fit: BoxFit.scaleDown,
-                          child: Text('${a['nome']}'.toUpperCase(), maxLines: 1, style: rubik(29 * u, p: FontWeight.w500, cor: a['id'] == atual ? Colors.white : const Color(0xFFA3B4C8))),
+                          child: Text('${a['nome']}'.toUpperCase(), maxLines: 1, style: rubik(29 * u, p: FontWeight.w500, cor: a['id'] == atual ? Colors.white : const Color(0xFFB0BFD1))),
                         ),
                       ]),
                     ),
@@ -308,8 +308,8 @@ class _Moeda extends StatelessWidget {
         width: 172 * u,
         height: 172 * u,
         padding: EdgeInsets.all(7 * u),
-        decoration: disco(const [Color(0xFFF7DC85), Color(0xFFB98436)]).copyWith(boxShadow: [BoxShadow(color: const Color(0x80050B16), blurRadius: 10 * u, offset: Offset(0, 5 * u))]),
-        child: ClipOval(child: ColoredBox(color: const Color(0xFFDDAE50), child: PersonagemFigura(cfg: cfg, tamanho: 158 * u, busto: true))),
+        decoration: disco(const [Color(0xFFFAD560), Color(0xFFD18E2A)]).copyWith(boxShadow: [BoxShadow(color: const Color(0x80050B16), blurRadius: 10 * u, offset: Offset(0, 5 * u))]),
+        child: ClipOval(child: ColoredBox(color: const Color(0xFFE9AE39), child: PersonagemFigura(cfg: cfg, tamanho: 158 * u, busto: true))),
       ),
     );
   }
@@ -321,13 +321,13 @@ class _Barra extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
         height: 21 * u,
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(11 * u), color: const Color(0x66091A33), border: Border.all(color: const Color(0xFFA98A4C), width: 2 * u)),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(11 * u), color: const Color(0x66091A33), border: Border.all(color: const Color(0xFFC7993D), width: 2 * u)),
         child: LayoutBuilder(
           builder: (_, c) => Align(
             alignment: Alignment.centerLeft,
             child: Container(
               width: pct <= 0 ? 0 : max(c.maxWidth * pct.clamp(0.0, 1.0), 17 * u),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(9 * u), gradient: const LinearGradient(colors: [Color(0xFFB98A3E), Color(0xFFE2BC62), Color(0xFFFBE59A)])),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(9 * u), gradient: const LinearGradient(colors: [Color(0xFFD29430), Color(0xFFECBB46), Color(0xFFFCE187)])),
             ),
           ),
         ),
@@ -367,9 +367,9 @@ class _Cartao extends StatelessWidget {
         width: 368 * u,
         height: 159 * u,
         child: Stack(fit: StackFit.expand, children: [
-          const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3B86A8), Color(0xFF1F4B73)]))),
+          const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3677A8), Color(0xFF1E4B98)]))),
           _arte(),
-          if (!tem) ColoredBox(color: Color(miudo ? 0x4014304F : 0x7A14304F)),
+          if (!tem) ColoredBox(color: Color(miudo ? 0x40183D83 : 0x7A183D83)),
           if (!tem)
             Align(
               alignment: miudo ? const Alignment(.94, .86) : Alignment.center,
@@ -389,8 +389,8 @@ class _Cartao extends StatelessWidget {
             child: DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(24 * u),
-                border: Border.all(color: uso ? const Color(0xFFD9B45E) : tem ? const Color(0xFF2B6480) : const Color(0xFF29507A), width: 4 * u),
-                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: tem ? const [Color(0xFF1B4C64), Color(0xFF193A56)] : const [Color(0xFF1A3F5E), Color(0xFF162B4B)]),
+                border: Border.all(color: uso ? const Color(0xFFE6B544) : tem ? const Color(0xFF2B5B9E) : const Color(0xFF2A519B), width: 4 * u),
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: tem ? const [Color(0xFF1D4D90), Color(0xFF1E4587)] : const [Color(0xFF1D478D), Color(0xFF1C3C80)]),
                 boxShadow: [BoxShadow(color: const Color(0x66050B16), blurRadius: 10 * u, offset: Offset(0, 5 * u))],
               ),
             ),
@@ -416,7 +416,7 @@ class _Cartao extends StatelessWidget {
                 onPressed: () => previa['tipo'] == 'golpe'
                     ? verGolpe(context, golpe: '${previa['golpe']}', nome: '${it['nome']}', personagem: cfg)
                     : verComemoracao(context, tipo: '${previa['comemoracao']}', nome: '${it['nome']}', personagem: cfg),
-                icon: Icon(Icons.play_circle_fill_rounded, size: 70 * u, color: const Color(0xFFFFDF8E), shadows: const [Shadow(color: Colors.black, blurRadius: 8)]),
+                icon: Icon(Icons.play_circle_fill_rounded, size: 70 * u, color: const Color(0xFFFFD569), shadows: const [Shadow(color: Colors.black, blurRadius: 8)]),
               ),
             ),
           if (uso) Positioned(right: 20 * u, top: 21 * u, child: Image.asset('assets/perfil/col_selo.webp', width: 64 * u, filterQuality: FilterQuality.medium)),
@@ -440,8 +440,8 @@ class _Cartao extends StatelessWidget {
     if (uso) {
       return Container(
         alignment: Alignment.center,
-        decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFFDDB75F), Color(0xFFBC8D3F), Color(0xFFF2D680), Color(0xFFE9C972), Color(0xFFBC8D3F), Color(0xFFDDB75F)], stops: [0, .16, .45, .62, .87, 1])),
-        child: Text('EM USO', style: rubik(32 * u, p: FontWeight.w600, cor: const Color(0xFF5E4215))),
+        decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFFE9B744), Color(0xFFD39630), Color(0xFFF6D05B), Color(0xFFF1C650), Color(0xFFD39630), Color(0xFFE9B744)], stops: [0, .16, .45, .62, .87, 1])),
+        child: Text('EM USO', style: rubik(32 * u, p: FontWeight.w600, cor: const Color(0xFF654716))),
       );
     }
     if (tem) {
@@ -458,16 +458,16 @@ class _Cartao extends StatelessWidget {
     }
     return Container(
       alignment: Alignment.center,
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(13 * u), color: const Color(0x33101F3C), border: Border.all(color: const Color(0xFF2F5788), width: 3 * u)),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(13 * u), color: const Color(0x33101F3C), border: Border.all(color: const Color(0xFF2D54A0), width: 3 * u)),
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (it['so_em'] is! Map) Image.asset(it['so_liga'] != null ? 'assets/inicio/trofeu.webp' : 'assets/moedas/tc.webp', width: 37 * u, filterQuality: FilterQuality.medium),
           if (it['so_em'] is! Map) SizedBox(width: 11 * u),
           if (it['so_em'] case final Map onde)
-            Text('${onde['texto']}', style: rubik(29 * u, p: FontWeight.w500, cor: const Color(0xFFF0CB74)))
+            Text('${onde['texto']}', style: rubik(29 * u, p: FontWeight.w500, cor: const Color(0xFFF5C451)))
           else if (it['so_liga'] != null) // só se ganha entrando na liga
-            Text('Liga ${it['so_liga']}', style: rubik(30 * u, p: FontWeight.w500, cor: const Color(0xFFF0CB74)))
+            Text('Liga ${it['so_liga']}', style: rubik(30 * u, p: FontWeight.w500, cor: const Color(0xFFF5C451)))
           else
             Text('${it['preco']} TC', style: rubik(32 * u, p: FontWeight.w500, cor: const Color(0xFFB184F2))),
         ]),
@@ -493,7 +493,7 @@ class _Fita extends CustomPainter {
       ..quadraticBezierTo(23 * u, 49 * u, 19 * u, 32 * u)
       ..quadraticBezierTo(14 * u, 6 * u, 0, 0)
       ..close();
-    c.drawShadow(p, const Color(0xFF050B16), 3 * u, true);
+    c.drawShadow(p, const Color(0xFF0D214F), 3 * u, true);
     c.drawPath(p, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFEE5A50), Color(0xFFC93A36)]).createShader(Offset.zero & s));
   }
 

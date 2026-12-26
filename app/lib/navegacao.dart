@@ -173,7 +173,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     if (i == 3) return RankingTela(api: widget.api);
     if (i == 4) return LojaTela(api: widget.api);
     if (i == 5) return MesaTradeTela(api: widget.api);
-    if (i == 6) return ColoredBox(color: const Color(0xFF0A1430), child: SafeArea(bottom: false, child: CarteiraTela(api: widget.api)));
+    if (i == 6) return ColoredBox(color: const Color(0xFF102869), child: SafeArea(bottom: false, child: CarteiraTela(api: widget.api)));
     return EmBreveTela(titulo: _itens[i].$1, icone: _itens[i].$2);
   }
 

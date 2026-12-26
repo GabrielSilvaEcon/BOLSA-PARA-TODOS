@@ -172,14 +172,14 @@ class FachosResultado extends CustomPainter {
 
   @override
   void paint(Canvas c, Size z) {
-    if (sozinho) return _facho(c, 338 * u, 80 * r, 232 * r, 1185 * r, vencedor == null ? const Color(0xFF9CC4FF) : const Color(0xFFFFD98A), vencedor == null ? .22 : .36);
+    if (sozinho) return _facho(c, 338 * u, 80 * r, 232 * r, 1185 * r, vencedor == null ? const Color(0xFF9CC4FF) : const Color(0xFFFFCC63), vencedor == null ? .22 : .36);
     if (vencedor == null) {
       for (final x in [318.0, 871.0]) {
         _facho(c, x * u, 70 * r, 215 * r, 1190 * r, const Color(0xFF9CC4FF), .2);
       }
       return;
     }
-    _facho(c, vencedor! * u, 80 * r, 232 * r, 1185 * r, const Color(0xFFFFD98A), .36);
+    _facho(c, vencedor! * u, 80 * r, 232 * r, 1185 * r, const Color(0xFFFFCC63), .36);
     _facho(c, (vencedor! < 594 ? 866.0 : 322.0) * u, 60 * r, 185 * r, 1200 * r, const Color(0xFF8FB4E8), .15);
   }
 
@@ -227,10 +227,10 @@ class FestaResultado extends CustomPainter {
       c.drawPath(p, Paint()
         ..blendMode = BlendMode.plus
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, 5 * r)
-        ..shader = RadialGradient(colors: [const Color(0xFFFFD36B).withValues(alpha: .2 * acende), const Color(0x00FFD36B)], stops: const [.3, 1]).createShader(Rect.fromCircle(center: o, radius: d)));
+        ..shader = RadialGradient(colors: [const Color(0xFFFFC949).withValues(alpha: .2 * acende), const Color(0x00FFC949)], stops: const [.3, 1]).createShader(Rect.fromCircle(center: o, radius: d)));
     }
     // fogos: três lugares, cada um no seu tempo
-    for (final (i, (x, y, raio, cor)) in const [(212.0, 282.0, 128.0, Color(0xFFFFD27A)), (1012.0, 338.0, 104.0, Color(0xFFFF7A86)), (882.0, 142.0, 86.0, Color(0xFFE8C27A)), (120.0, 610.0, 80.0, Color(0xFF7FE0A8))].indexed) {
+    for (final (i, (x, y, raio, cor)) in const [(212.0, 282.0, 128.0, Color(0xFFFFC553)), (1012.0, 338.0, 104.0, Color(0xFFFF7A86)), (882.0, 142.0, 86.0, Color(0xFFF0BB58)), (120.0, 610.0, 80.0, Color(0xFF7FE0A8))].indexed) {
       pintaFogo(c, Offset(x * u, y * r), raio * r, cor, ((s + i * .85) / 2.9) % 1.0, i * 7 + 1);
     }
     // estrelas de quatro pontas em volta do título

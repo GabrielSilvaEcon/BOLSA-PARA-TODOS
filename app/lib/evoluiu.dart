@@ -70,7 +70,7 @@ class _EvoluiuTelaState extends State<EvoluiuTela> with TickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) => Material(
-        color: const Color(0xFF0B1424),
+        color: const Color(0xFF162C5E),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () {
@@ -140,11 +140,11 @@ class _EvoluiuTelaState extends State<EvoluiuTela> with TickerProviderStateMixin
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  texto('NÍVEL $antes', 84, const Color(0xFF8E99A9)),
+                  texto('NÍVEL $antes', 84, const Color(0xFFA5B0C0)),
                   SizedBox(width: 34 * u),
-                  SetaCheia(larg: 92 * u, cores: const [Color(0xFFFFE08A), Color(0xFFE0A33A)]),
+                  SetaCheia(larg: 92 * u, cores: const [Color(0xFFFFD663), Color(0xFFEBA429)]),
                   SizedBox(width: 34 * u),
-                  Transform.scale(scale: 1.7 - .7 * nivel, child: LetraRelevo('NÍVEL $nv', key: const Key('evoluiu_nivel'), tam: 110, u: u, brilho: const Color(0x99FFB52E))),
+                  Transform.scale(scale: 1.7 - .7 * nivel, child: LetraRelevo('NÍVEL $nv', key: const Key('evoluiu_nivel'), tam: 110, u: u, brilho: const Color(0x99FFB01F))),
                 ]),
               ),
             ),
@@ -159,14 +159,14 @@ class _EvoluiuTelaState extends State<EvoluiuTela> with TickerProviderStateMixin
               child: CustomPaint(
                 painter: _Painel(u),
                 child: Stack(children: [
-                  Positioned(left: 250 * u, right: 250 * u, top: 0, height: 84 * u, child: Center(child: FittedBox(child: texto('BÔNUS NO LUCRO', 53, const Color(0xFFF3CB7C))))),
+                  Positioned(left: 250 * u, right: 250 * u, top: 0, height: 84 * u, child: Center(child: FittedBox(child: texto('BÔNUS NO LUCRO', 53, const Color(0xFFF7C156))))),
                   Positioned(
                     left: 40 * u,
                     right: 40 * u,
                     top: 92 * u,
                     height: 124 * u,
                     child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      texto('+$antes%', 78, const Color(0xFF8E99A9)),
+                      texto('+$antes%', 78, const Color(0xFFA5B0C0)),
                       SizedBox(width: 34 * u),
                       SetaCheia(larg: 96 * u, cores: const [Color(0xFF7DF08C), Color(0xFF35B54A)]),
                       SizedBox(width: 34 * u),
@@ -179,7 +179,7 @@ class _EvoluiuTelaState extends State<EvoluiuTela> with TickerProviderStateMixin
                       ),
                     ])),
                   ),
-                  Positioned(left: 40 * u, right: 40 * u, top: 210 * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text('nas operações que ele avisar', textScaler: TextScaler.noScaling, style: barlow(42 * u, cor: const Color(0xFFA9B6C8))))),
+                  Positioned(left: 40 * u, right: 40 * u, top: 210 * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text('nas operações que ele avisar', textScaler: TextScaler.noScaling, style: barlow(42 * u, cor: const Color(0xFFB5C1D1))))),
                 ]),
               ),
             ),
@@ -194,14 +194,14 @@ class _EvoluiuTelaState extends State<EvoluiuTela> with TickerProviderStateMixin
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: maximo
-                    ? LetraRelevo('NÍVEL MÁXIMO!', key: const Key('evoluiu_maximo'), tam: 78, u: u, brilho: const Color(0x99FFB52E))
+                    ? LetraRelevo('NÍVEL MÁXIMO!', key: const Key('evoluiu_maximo'), tam: 78, u: u, brilho: const Color(0x99FFB01F))
                     : Row(mainAxisSize: MainAxisSize.min, children: [
                         ColorFiltered(colorFilter: const ColorFilter.mode(Color(0x99060C18), BlendMode.srcATop), child: MonitorSetup(s: {'id': monitor['id']}, larg: 158 * u, nivel: nv + 1)),
                         CustomPaint(
                           painter: _Fita(u),
                           child: Padding(
                             padding: EdgeInsets.fromLTRB(28 * u, 10 * u, 48 * u, 12 * u),
-                            child: Text.rich(TextSpan(children: [const TextSpan(text: 'PRÓXIMO: ', style: TextStyle(color: Color(0xFF9FB0C8))), TextSpan(text: 'NÍVEL ${nv + 1}')]), textScaler: TextScaler.noScaling, style: barlow(48 * u, forte: true)),
+                            child: Text.rich(TextSpan(children: [const TextSpan(text: 'PRÓXIMO: ', style: TextStyle(color: Color(0xFFACBCD1))), TextSpan(text: 'NÍVEL ${nv + 1}')]), textScaler: TextScaler.noScaling, style: barlow(48 * u, forte: true)),
                           ),
                         ),
                       ]),
@@ -226,7 +226,7 @@ class _EvoluiuTelaState extends State<EvoluiuTela> with TickerProviderStateMixin
   }
 
   /// A moldura antiga em brasa, antes de quebrar.
-  Widget _brasa(int nivel, double carga) => Opacity(opacity: .8 * carga, child: Image.asset(MonitorSetup.moldura(nivel), fit: BoxFit.fill, color: const Color(0xFFFFE9A6), colorBlendMode: BlendMode.srcATop));
+  Widget _brasa(int nivel, double carga) => Opacity(opacity: .8 * carga, child: Image.asset(MonitorSetup.moldura(nivel), fit: BoxFit.fill, color: const Color(0xFFFFE79E), colorBlendMode: BlendMode.srcATop));
 
   /// A moldura antiga em pedaços: os quatro cantos ficam boiando dos lados e os meios voam para fora da tela.
   List<Widget> _pedacos(int nivel, double u, double ml, double mt, double larg, double s) {
@@ -287,7 +287,7 @@ class _Luz extends CustomPainter {
   void paint(Canvas c, Size z) {
     if (forca <= 0) return;
     Offset o(double x, double y) => Offset(x * u, y * u);
-    const ouro = Color(0xFFFFCB5E);
+    const ouro = Color(0xFFFFC140);
     final meio = o(594, 985), halo = Rect.fromCircle(center: meio, radius: 760 * u);
     c.drawCircle(meio, 760 * u, Paint()
       ..blendMode = BlendMode.plus
@@ -303,7 +303,7 @@ class _Luz extends CustomPainter {
           ..color = ouro.withValues(alpha: .10 * forca));
     c.drawOval(base, Paint()
       ..blendMode = BlendMode.plus
-      ..shader = RadialGradient(colors: [const Color(0xFFFFD98A).withValues(alpha: .34 * forca), ouro.withValues(alpha: 0)]).createShader(base));
+      ..shader = RadialGradient(colors: [const Color(0xFFFFCC63).withValues(alpha: .34 * forca), ouro.withValues(alpha: 0)]).createShader(base));
     final g = Random(5);
     if (abre <= 0) {
       // a carga: riscos de luz correndo para dentro do monitor
@@ -312,12 +312,12 @@ class _Luz extends CustomPainter {
         c.drawLine(meio + dir * d, meio + dir * (d + 70 * u * f), Paint()
           ..strokeCap = StrokeCap.round
           ..strokeWidth = 5 * u
-          ..color = const Color(0xFFFFE7A8).withValues(alpha: forca * sin(f * pi)));
+          ..color = const Color(0xFFFFE5A2).withValues(alpha: forca * sin(f * pi)));
       }
       return;
     }
     for (final (i, (x, y, r)) in const [(262.0, 212.0, 128.0), (922.0, 268.0, 158.0), (156.0, 470.0, 96.0)].indexed) {
-      pintaFogo(c, o(x, y), r * u, const Color(0xFFE9BE6C), ((s + i * .9) / 3.1) % 1.0, i * 7 + 3);
+      pintaFogo(c, o(x, y), r * u, const Color(0xFFF1B84C), ((s + i * .9) / 3.1) % 1.0, i * 7 + 3);
     }
     // lascas de metal da moldura antiga: saltam e ficam boiando
     for (var i = 0; i < 16; i++) {
@@ -326,11 +326,11 @@ class _Luz extends CustomPainter {
       c.translate(q.dx, q.dy);
       c.rotate(g.nextDouble() * 6 + abre * 5 * l + s * .15 * l);
       final p = Path()..addPolygon([Offset(-t * u, -t * .5 * u), Offset(t * .5 * u, -t * .8 * u), Offset(t * u, t * .4 * u), Offset(-t * .3 * u, t * .7 * u)], true);
-      c.drawPath(p, Paint()..color = Color.lerp(const Color(0xFF56657C), const Color(0xFF9FB0C6), g.nextDouble())!);
+      c.drawPath(p, Paint()..color = Color.lerp(const Color(0xFF7484A0), const Color(0xFFADBCD0), g.nextDouble())!);
       c.drawPath(p, Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3 * u
-        ..color = const Color(0xFF1B2433));
+        ..color = const Color(0xFF34456C));
       c.restore();
     }
     for (var i = 0; i < 46; i++) {
@@ -356,20 +356,20 @@ class _LuzNivel extends CustomPainter {
   @override
   void paint(Canvas c, Size z) {
     final o = z.center(Offset.zero), r = z.width / 2, liga = acesa || nova > 0;
-    if (nova > 0) pintaEstrela(c, o, r * 2.7 * (1 + .6 * sin(nova * pi)) * (.92 + .08 * sin(s * 4)) * min(1.0, nova * 3), const Color(0xFFFFE9A6));
+    if (nova > 0) pintaEstrela(c, o, r * 2.7 * (1 + .6 * sin(nova * pi)) * (.92 + .08 * sin(s * 4)) * min(1.0, nova * 3), const Color(0xFFFFE79E));
     if (liga) {
       c.drawCircle(o, r * 1.25, Paint()
-        ..color = const Color(0x88F1B94A)
+        ..color = const Color(0x88F6B533)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * .4));
     }
-    c.drawCircle(o, r, Paint()..color = liga ? const Color(0xFF8A5B1C) : const Color(0xFF3A4960));
-    c.drawCircle(o, r * .86, Paint()..color = liga ? const Color(0xFFE2AC4C) : const Color(0xFF111B2B));
-    c.drawCircle(o, r * .72, Paint()..shader = RadialGradient(colors: liga ? const [Color(0xFFFFF8D8), Color(0xFFFFD66E), Color(0xFFEDAE3E)] : const [Color(0xFF1D2A3E), Color(0xFF162133), Color(0xFF111B2B)]).createShader(Rect.fromCircle(center: o, radius: r * .72)));
+    c.drawCircle(o, r, Paint()..color = liga ? const Color(0xFFAA6C1A) : const Color(0xFF4F628B));
+    c.drawCircle(o, r * .86, Paint()..color = liga ? const Color(0xFFECAB36) : const Color(0xFF223664));
+    c.drawCircle(o, r * .72, Paint()..shader = RadialGradient(colors: liga ? const [Color(0xFFFFF8D8), Color(0xFFFFCC4B), Color(0xFFF3AB2B)] : const [Color(0xFF314675), Color(0xFF283D6C), Color(0xFF223664)]).createShader(Rect.fromCircle(center: o, radius: r * .72)));
     if (nova <= 0) return;
     final p = (1 + .9 * sin(nova * pi)) * (.92 + .08 * sin(s * 4)) * min(1.0, nova * 3);
     c.drawCircle(o, r * 1.9 * p, Paint()
       ..blendMode = BlendMode.plus
-      ..shader = RadialGradient(colors: [const Color(0xFFFFE9A6).withValues(alpha: .7), const Color(0x00FFC84E)]).createShader(Rect.fromCircle(center: o, radius: r * 1.9 * p)));
+      ..shader = RadialGradient(colors: [const Color(0xFFFFE79E).withValues(alpha: .7), const Color(0x00FFC035)]).createShader(Rect.fromCircle(center: o, radius: r * 1.9 * p)));
   }
 
   @override
@@ -384,14 +384,14 @@ class _Painel extends CustomPainter {
   @override
   void paint(Canvas c, Size z) {
     final r = Rect.fromLTRB(5 * u, 42 * u, z.width - 5 * u, z.height - 5 * u);
-    Paint ouro(Rect a) => Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF2CE84), Color(0xFFB98338)]).createShader(a);
+    Paint ouro(Rect a) => Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF6C561), Color(0xFFD08B2C)]).createShader(a);
     Path chanfro(Rect a, double k) => Path()..addPolygon([Offset(a.left + k, a.top), Offset(a.right - k, a.top), Offset(a.right, a.top + k), Offset(a.right, a.bottom - k), Offset(a.right - k, a.bottom), Offset(a.left + k, a.bottom), Offset(a.left, a.bottom - k), Offset(a.left, a.top + k)], true);
     final forma = chanfro(r, 16 * u);
-    c.drawPath(forma, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF01B2C4B), Color(0xF0131F38)]).createShader(r));
+    c.drawPath(forma, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF0264180), Color(0xF01F3670)]).createShader(r));
     c.drawPath(chanfro(r.deflate(13 * u), 12 * u), Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2 * u
-      ..color = const Color(0x665D86B4));
+      ..color = const Color(0x66749BC7));
     c.drawPath(forma, ouro(r)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 6 * u);
@@ -401,16 +401,16 @@ class _Painel extends CustomPainter {
       c.translate(x == 0 ? r.left : r.right, y == 0 ? r.top : r.bottom);
       c.scale(x == 0 ? 1 : -1, y == 0 ? 1 : -1);
       final p = Path()..addPolygon([for (final (a, b) in const [(-6, 14), (14, -6), (66, -6), (54, 9), (22, 9), (9, 22), (9, 54), (-6, 66)]) Offset(a * u, b * u)], true);
-      c.drawPath(p, Paint()..color = const Color(0xFFE3B667));
+      c.drawPath(p, Paint()..color = const Color(0xFFEDB149));
       c.drawPath(p, Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.5 * u
-        ..color = const Color(0xFF5D3F16));
-      c.drawCircle(Offset(30 * u, 30 * u), 5 * u, Paint()..color = const Color(0xFF49658C));
+        ..color = const Color(0xFF634317));
+      c.drawCircle(Offset(30 * u, 30 * u), 5 * u, Paint()..color = const Color(0xFF607DAB));
       c.restore();
     }
     final t = Rect.fromLTRB(214 * u, 0, z.width - 214 * u, 84 * u), placa = Path()..addPolygon([Offset(t.left + 30 * u, t.top), Offset(t.right - 30 * u, t.top), t.centerRight, Offset(t.right - 30 * u, t.bottom), Offset(t.left + 30 * u, t.bottom), t.centerLeft], true);
-    c.drawPath(placa, Paint()..color = const Color(0xFF16243F));
+    c.drawPath(placa, Paint()..color = const Color(0xFF223B76));
     c.drawPath(placa, ouro(t)
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round
@@ -421,7 +421,7 @@ class _Painel extends CustomPainter {
         c.drawPath(Path()..addPolygon([Offset(x - d, t.center.dy - 22 * u), Offset(x, t.center.dy), Offset(x - d, t.center.dy + 22 * u)], false), Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 7 * u
-          ..color = Color(i == 1 ? 0xFFE3B667 : 0xFFA9782F));
+          ..color = Color(i == 1 ? 0xFFEDB149 : 0xFFC78626));
       }
     }
   }
@@ -438,11 +438,11 @@ class _Fita extends CustomPainter {
   @override
   void paint(Canvas c, Size z) {
     final p = Path()..addPolygon([Offset(-6 * u, 0), Offset(z.width, 0), Offset(z.width - 20 * u, z.height), Offset(-6 * u, z.height)], true);
-    c.drawPath(p, Paint()..color = const Color(0xF01C3557));
+    c.drawPath(p, Paint()..color = const Color(0xF0234488));
     c.drawPath(p, Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3 * u
-      ..color = const Color(0xFF3F6FA8));
+      ..color = const Color(0xFF3A67A8));
   }
 
   @override

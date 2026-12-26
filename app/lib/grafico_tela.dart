@@ -221,7 +221,7 @@ class _GraficoTelaState extends State<GraficoTela> {
             Text(t, style: letraConfirma(e, 40).copyWith(color: Colors.white, fontWeight: FontWeight.w600)),
             Padding(padding: EdgeInsets.only(top: 4 * e, bottom: 26 * e), child: Text(x, style: letraConfirma(e, 36))),
           ],
-          Text('Nenhum deles garante o que vem depois.', style: letraConfirma(e, 34).copyWith(color: const Color(0xFFE9C56E))),
+          Text('Nenhum deles garante o que vem depois.', style: letraConfirma(e, 34).copyWith(color: const Color(0xFFF1C14D))),
         ]),
       );
 
@@ -238,7 +238,7 @@ class _GraficoTelaState extends State<GraficoTela> {
             Container(
               height: m(72),
               padding: EdgeInsets.symmetric(horizontal: m(18)),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(m(22)), color: const Color(0xFF0F1B36), border: Border.all(color: gBorda, width: 1.3)),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(m(22)), color: const Color(0xFF142652), border: Border.all(color: gBorda, width: 1.3)),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Image.asset('assets/moedas/ts.webp', width: m(52)),
                 SizedBox(width: m(12)),
@@ -304,10 +304,10 @@ class _GraficoTelaState extends State<GraficoTela> {
       height: m(424),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(m(40)), color: gPainel),
-      foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(m(40)), border: Border.all(color: const Color(0xFFD9AE55), width: 2.4)),
+      foregroundDecoration: BoxDecoration(borderRadius: BorderRadius.circular(m(40)), border: Border.all(color: const Color(0xFFE6AF3D), width: 2.4)),
       child: Stack(fit: StackFit.expand, children: [
         Image.asset(arte, fit: BoxFit.cover, alignment: const Alignment(0, -0.2)),
-        const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(stops: [0.05, 0.3, 0.62], colors: [Color(0xFF0B1226), Color(0xCC0B1226), Color(0x000B1226)]))),
+        const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(stops: [0.05, 0.3, 0.62], colors: [Color(0xFF111E43), Color(0xCC0B1226), Color(0x000B1226)]))),
         Padding(
           padding: EdgeInsets.fromLTRB(m(38), m(34), m(38), m(30)),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -318,7 +318,7 @@ class _GraficoTelaState extends State<GraficoTela> {
               height: m(134),
               padding: EdgeInsets.all(m(8)),
               decoration: BoxDecoration(
-                  shape: BoxShape.circle, color: const Color(0xFF101A33), border: Border.all(color: gOuro, width: 2.2), boxShadow: const [BoxShadow(color: Color(0x55E9BE62), blurRadius: 8)]),
+                  shape: BoxShape.circle, color: const Color(0xFF16264F), border: Border.all(color: gOuro, width: 2.2), boxShadow: const [BoxShadow(color: Color(0x55F1BA45), blurRadius: 8)]),
               child: ClipOval(child: Hero(tag: 'logo-${widget.codigo}', child: DiscoAtivo(logo: d?['logo'] ?? widget.logo, codigo: widget.codigo, tam: m(114)))),
             ),
                 const Spacer(),
@@ -328,7 +328,7 @@ class _GraficoTelaState extends State<GraficoTela> {
                   Container(
                     margin: EdgeInsets.only(top: m(12)),
                     padding: EdgeInsets.symmetric(horizontal: m(20), vertical: m(7)),
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: const Color(0xDD1C2D50), border: Border.all(color: const Color(0xFF3A5484))),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: const Color(0xDD22386A), border: Border.all(color: const Color(0xFF3C5892))),
                     child: Text(setor, maxLines: 1, overflow: TextOverflow.ellipsis, style: m.tf(29, const Color(0xFFB9CBEA))),
                   ),
               ]),
@@ -369,12 +369,12 @@ class _GraficoTelaState extends State<GraficoTela> {
           duration: const Duration(milliseconds: 180),
           height: m(66),
           padding: EdgeInsets.fromLTRB(m(14), 0, m(24), 0),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: on ? const Color(0xFF173A5E) : const Color(0xFF16233F), border: Border.all(color: on ? const Color(0xFF3D94D6) : gBorda, width: on ? 1.8 : 1.3)),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: on ? const Color(0xFF194075) : const Color(0xFF1D2F5B), border: Border.all(color: on ? const Color(0xFF3D94D6) : gBorda, width: on ? 1.8 : 1.3)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Container(
               width: m(40),
               height: m(40),
-              decoration: BoxDecoration(shape: BoxShape.circle, color: on ? const Color(0xFF4AA3E0) : const Color(0xFF33466F)),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: on ? const Color(0xFF4AA3E0) : const Color(0xFF384F83)),
               child: on ? Icon(Icons.check_rounded, size: m(32), color: Colors.white) : null,
             ),
             SizedBox(width: m(12)),
@@ -401,7 +401,7 @@ class _GraficoTelaState extends State<GraficoTela> {
                       child: Container(
                         alignment: Alignment.center,
                         decoration: _p == id
-                            ? BoxDecoration(borderRadius: BorderRadius.circular(m(14)), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF0CE70), Color(0xFFCB9C3C)]))
+                            ? BoxDecoration(borderRadius: BorderRadius.circular(m(14)), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF5C94E), Color(0xFFDDA32C)]))
                             : null,
                         child: Text(rot, style: m.tf(35, _p == id ? const Color(0xFF2A1D05) : gTexto).copyWith(fontWeight: FontWeight.w700)),
                       ),
@@ -469,7 +469,7 @@ class _GraficoTelaState extends State<GraficoTela> {
         if (ok)
           Row(children: [
             Text(dataVela(v.first.t), style: m.tf(29, gTexto)),
-            Expanded(child: Text(_cadaVela, textAlign: TextAlign.center, style: m.tf(26, const Color(0xFF6F86B0)))),
+            Expanded(child: Text(_cadaVela, textAlign: TextAlign.center, style: m.tf(26, const Color(0xFF869CC4)))),
             Padding(padding: const EdgeInsets.only(right: 46), child: Text(dataVela(v.last.t), style: m.tf(29, gTexto))),
           ]),
         SizedBox(height: m(26)),

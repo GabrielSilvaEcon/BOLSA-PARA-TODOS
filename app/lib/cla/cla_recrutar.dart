@@ -12,7 +12,7 @@ import 'cla_casa.dart';
 import 'cla_pecas.dart';
 import 'cla_tema.dart';
 
-const _apagado = Color(0xFF8CA2B5);
+const _apagado = Color(0xFFA0B5C7);
 
 /// Recrutar: convidar amigos sem clã (ou qualquer jogador, pela busca) e responder aos pedidos. O olheiro só convida.
 class ClaRecrutar extends StatefulWidget {
@@ -212,7 +212,7 @@ class _ClaRecrutarState extends State<ClaRecrutar> {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.symmetric(vertical: folga * u),
-      decoration: BoxDecoration(color: const Color(0xFF172A42), border: Border.symmetric(horizontal: BorderSide(color: const Color(0xFF22405C), width: 4 * u))),
+      decoration: BoxDecoration(color: const Color(0xFF223F79), border: Border.symmetric(horizontal: BorderSide(color: const Color(0xFF2B4E8B), width: 4 * u))),
       child: Center(
         heightFactor: 1,
         child: SizedBox(
@@ -225,13 +225,13 @@ class _ClaRecrutarState extends State<ClaRecrutar> {
             decoration: InputDecoration(
               isDense: true,
               filled: true,
-              fillColor: const Color(0xFF13212F),
+              fillColor: const Color(0xFF243C68),
               hintText: tr('Nome ou @usuário'),
-              hintStyle: rubik(46 * u, cor: const Color(0xFF6F8494)),
+              hintStyle: rubik(46 * u, cor: const Color(0xFF8A9FB1)),
               contentPadding: EdgeInsets.fromLTRB(0, 40 * u, 40 * u, 40 * u),
               prefixIconConstraints: BoxConstraints(minWidth: 118 * u),
-              prefixIcon: Icon(Icons.search_rounded, size: 68 * u, color: const Color(0xFFCDA658)),
-              enabledBorder: borda(const Color(0xFF22405C)),
+              prefixIcon: Icon(Icons.search_rounded, size: 68 * u, color: const Color(0xFFDFAA41)),
+              enabledBorder: borda(const Color(0xFF2B4E8B)),
               focusedBorder: borda(claOuroLetra),
             ),
             onChanged: (_) {

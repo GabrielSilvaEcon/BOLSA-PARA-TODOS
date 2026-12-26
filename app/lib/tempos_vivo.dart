@@ -14,7 +14,7 @@ Future<void> abrirTemposVivo(BuildContext context, Api api, String base) => show
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: const Color(0xFF081A3C),
+      backgroundColor: const Color(0xFF0D2B74),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
       builder: (ctx) => TemposVivo(api: api, base: base),
     );
@@ -103,7 +103,7 @@ class _TemposVivoState extends State<TemposVivo> {
                 label: Text(t, style: TextStyle(fontWeight: FontWeight.w900, color: _tf == t ? Colors.white : const Color(0xFFB9D0F5))),
                 selected: _tf == t,
                 selectedColor: const Color(0xFF1F6FEB),
-                backgroundColor: const Color(0x990A2250),
+                backgroundColor: const Color(0x990E3183),
                 onSelected: (_) => _trocar(t),
               ),
             ),
@@ -115,7 +115,7 @@ class _TemposVivoState extends State<TemposVivo> {
               : ClipRRect(
                   borderRadius: BorderRadius.circular(14),
                   child: ColoredBox(
-                    color: const Color(0xFF021026),
+                    color: const Color(0xFF052160),
                     child: GraficoNativo(
                       key: ValueKey(_tf),
                       velas: _velas,

@@ -30,13 +30,13 @@ class Ds {
   static const double icone = 24; // ícone dentro de pílula / botão
 
   // ---- cores da identidade
-  static const azulNoite = Color(0xFF07112E);
+  static const azulNoite = Color(0xFF0D2467);
   static const fundoPilula = Color(0xCC071233);
   static const bordaAzul = Color(0x663F8CFF);
   static const ciano = Color(0xFF2EE6FF);
   static const azul = Color(0xFF2F8BFF);
   static const roxo = Color(0xFF7A5CFF);
-  static const dourado = Color(0xFFFFD76A);
+  static const dourado = Color(0xFFFFCE48);
   static const verde = Color(0xFF43F0A6);
   static const vermelho = Color(0xFFFF4D63);
 
@@ -117,7 +117,7 @@ class DsCard extends StatelessWidget {
     final c = Container(
       padding: padding,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF16245E), Color(0xFF0B1440)]),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF18348D), Color(0xFF102777)]),
         borderRadius: BorderRadius.circular(Ds.raioCard),
         border: Border.all(color: cor, width: Ds.contorno),
         boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 8, offset: Offset(0, 4))],
@@ -137,7 +137,7 @@ class DsPainel extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(Ds.e24),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1A2A6C), Color(0xFF0A1238)]),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1A3795), Color(0xFF0F2670)]),
           borderRadius: BorderRadius.circular(Ds.raioPainel),
           border: Border.all(color: const Color(0x995FA8FF), width: Ds.contornoForte),
         ),
@@ -156,8 +156,8 @@ class DsBotao extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cores = principal ? const [Color(0xFFFFE27A), Color(0xFFFFB627)] : const [Color(0xFF3E7BFF), Color(0xFF1F4FC8)];
-    final base = principal ? const Color(0xFFB46A00) : const Color(0xFF12307E);
+    final cores = principal ? const [Color(0xFFFFD953), Color(0xFFFFB21B)] : const [Color(0xFF3E7BFF), Color(0xFF1F4FC8)];
+    final base = principal ? const Color(0xFFCE7900) : const Color(0xFF12389D);
     final ativo = aoTocar != null;
     final corpo = Opacity(
       opacity: ativo ? 1 : 0.5,
@@ -236,7 +236,7 @@ class _Moldura extends StatelessWidget {
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(Ds.raioPainel - 2),
-            child: Material(color: const Color(0xFF0B1440), child: child),
+            child: Material(color: const Color(0xFF102777), child: child),
           ),
         ),
         if (fechavel)
@@ -302,7 +302,7 @@ Future<T?> abrirMenu<T>(BuildContext ancora, List<DsItemMenu<T>> itens, {double 
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: Ds.e8),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1A2A6C), Color(0xFF0A1238)]),
+              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1A3795), Color(0xFF0F2670)]),
               borderRadius: BorderRadius.circular(Ds.raioCard),
               border: Border.all(color: const Color(0xCC5FA8FF), width: Ds.contornoForte),
               boxShadow: const [BoxShadow(color: Color(0x882F8BFF), blurRadius: 18), BoxShadow(color: Color(0xAA000000), blurRadius: 10, offset: Offset(0, 4))],

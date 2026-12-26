@@ -46,7 +46,7 @@ Future<String?> escolherModoX1(BuildContext context) => janelaOuro<String>(conte
         SizedBox(height: 8 * u),
         Text('Escolha como vai ser a batalha', style: rubik(44 * u, cor: cinzaLetra)),
         SizedBox(height: 40 * u),
-        modo('rapida', Icons.bolt_rounded, const Color(0xFFFFD36B), 'Gráfico gravado, cerca de 2 minutos'),
+        modo('rapida', Icons.bolt_rounded, const Color(0xFFFFC949), 'Gráfico gravado, cerca de 2 minutos'),
         SizedBox(height: 28 * u),
         modo('vivo', Icons.sensors_rounded, const Color(0xFFFF6A66), 'Cripto de agora, 30 minutos'),
         SizedBox(height: 40 * u),
@@ -75,20 +75,20 @@ class CartaoDesafio extends StatelessWidget {
       padding: EdgeInsets.all(28 * u),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(30 * u),
-        border: Border.all(color: const Color(0xFFA88B57), width: 5 * u),
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF173248), Color(0xFF192D49)]),
+        border: Border.all(color: const Color(0xFFC69846), width: 5 * u),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF20437D), Color(0xFF23407E)]),
         boxShadow: [BoxShadow(color: const Color(0x80060E1A), blurRadius: 12 * u, offset: Offset(0, 6 * u))],
       ),
       child: MediaQuery.withNoTextScaling(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(meu ? 'Seu desafio X1' : '$nome quer um X1', maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(39.5 * u, p: FontWeight.w500, cor: const Color(0xFFDDBC6B))),
+          Text(meu ? 'Seu desafio X1' : '$nome quer um X1', maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(39.5 * u, p: FontWeight.w500, cor: const Color(0xFFE9BC4D))),
           SizedBox(height: 18 * u),
           Container(
             height: 236 * u,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(26 * u),
-              border: Border.all(color: const Color(0xFF2D6285), width: 4 * u),
-              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF234661), Color(0xFF1F3D5A)]),
+              border: Border.all(color: const Color(0xFF2C5A9F), width: 4 * u),
+              gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2A508E), Color(0xFF274A8A)]),
             ),
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               foto(156 * u),
@@ -99,14 +99,14 @@ class CartaoDesafio extends StatelessWidget {
                 width: 156 * u,
                 height: 156 * u,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF152B47), border: Border.all(color: const Color(0xFF5B8DB5), width: 5 * u)),
+                decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF1C3C7D), border: Border.all(color: const Color(0xFF72A1C7), width: 5 * u)),
                 child: Text('?', style: rubik(96 * u, p: FontWeight.w600, cor: const Color(0xFF8DB9DC))),
               ),
             ]),
           ),
           SizedBox(height: 18 * u),
           FittedBox(fit: BoxFit.scaleDown, child: Row(children: [
-            Icon(vivo ? Icons.sensors_rounded : Icons.bolt_rounded, size: 44 * u, color: vivo ? const Color(0xFFFF6A66) : const Color(0xFFFFD36B)),
+            Icon(vivo ? Icons.sensors_rounded : Icons.bolt_rounded, size: 44 * u, color: vivo ? const Color(0xFFFF6A66) : const Color(0xFFFFC949)),
             SizedBox(width: 10 * u),
             Text('${modosX1[d['corrida']] ?? ''} · ', style: rubik(35 * u, p: FontWeight.w500)),
             _Resta(ate: d['ate'] as DateTime?, u: u),
@@ -116,7 +116,7 @@ class CartaoDesafio extends StatelessWidget {
           if (meu)
             Padding(
               padding: EdgeInsets.only(top: 16 * u),
-              child: Text('Fique com o jogo aberto: a batalha começa quando alguém aceitar.', textAlign: TextAlign.center, style: rubik(33 * u, cor: const Color(0xFF9DB4C8))),
+              child: Text('Fique com o jogo aberto: a batalha começa quando alguém aceitar.', textAlign: TextAlign.center, style: rubik(33 * u, cor: const Color(0xFFABBFD1))),
             ),
         ]),
       ),
@@ -151,6 +151,6 @@ class _RestaState extends State<_Resta> {
   @override
   Widget build(BuildContext context) {
     final s = (widget.ate?.difference(DateTime.now()).inSeconds ?? 0).clamp(0, 5999);
-    return Text('${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}', style: rubik(35 * widget.u, cor: const Color(0xFF9DB4C8)));
+    return Text('${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}', style: rubik(35 * widget.u, cor: const Color(0xFFABBFD1)));
   }
 }

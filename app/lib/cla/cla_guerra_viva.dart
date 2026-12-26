@@ -184,8 +184,8 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
     final clas = _d.lista(_d.resultado?['clas']).where((c) => c['qualificado'] != false).take(3).toList();
     // centro, topo e largura do escudo; altura do número; topo do nome
     const lugares = [(594.5, 194.0, 199.0, 392.0, 501.0, 270.0), (297.5, 246.0, 180.0, 427.0, 522.0, 276.0), (893.0, 256.0, 180.0, 434.0, 522.0, 276.0)];
-    const tintas = [[Color(0xFFFFE7AE), Color(0xFFE2B45C)], [Color(0xFFD3DCE6), Color(0xFF93A3B5)], [Color(0xFFE0A47C), Color(0xFFB27650)]];
-    const tracos = [Color(0xFF54300E), Color(0xFF26364B), Color(0xFF4A2716)];
+    const tintas = [[Color(0xFFFFE7AD), Color(0xFFECB241)], [Color(0xFFD3DCE6), Color(0xFFA7B6C7)], [Color(0xFFE0A47C), Color(0xFFB27650)]];
+    const tracos = [Color(0xFF54300E), Color(0xFF3A5180), Color(0xFF4A2716)];
     Widget numero(int i) {
       final t = '${i + 1}º', e = rubik(68 * u, p: FontWeight.w700);
       return Stack(children: [
@@ -211,7 +211,7 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             MoedaGuerra(_d.moeda, tam: 46 * u, brilho: false),
             SizedBox(width: 14 * u),
-            Text('Ativo sorteado: ${_d.nomeAtivo}', style: rubik(34.5 * u, cor: const Color(0xFF8FB0C4))),
+            Text('Ativo sorteado: ${_d.nomeAtivo}', style: rubik(34.5 * u, cor: const Color(0xFF9FBDCF))),
           ]),
         ),
       ),
@@ -224,7 +224,7 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
             height: larg * 1.25 * u,
             // o terceiro lugar entra primeiro; o campeão, por último
             child: Salta(atraso: 300 + 420 * (clas.length - 1 - i), child: DecoratedBox(
-              decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [if (i == 0) BoxShadow(color: const Color(0x66F0B54A), blurRadius: 70 * u)]),
+              decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [if (i == 0) BoxShadow(color: const Color(0x66F5B033), blurRadius: 70 * u)]),
               child: FittedBox(child: BrasaoClan(brasao: c['brasao'] as String?, tamanho: larg * u)),
             )),
           ),
@@ -255,13 +255,13 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
       u: u,
       ouro: true,
       alt: 133 * u,
-      cores: const [Color(0xFF184C5C), Color(0xFF163249)],
+      cores: const [Color(0xFF1B4E8B), Color(0xFF1D417E)],
       padding: EdgeInsets.only(left: 28 * u, right: 30 * u),
       child: Row(children: [
         Container(
           width: 82 * u,
           height: 82 * u,
-          decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: const Color(0x55F0B54A), blurRadius: 30 * u)]),
+          decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: const Color(0x55F5B033), blurRadius: 30 * u)]),
           child: Image.asset('assets/ranking/icone_trofeu.webp', filterQuality: FilterQuality.medium),
         ),
         SizedBox(width: 20 * u),
@@ -275,11 +275,11 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
   Widget _meuResultado(double u, List<Map> meus) {
     final ops = (_d.eu['ops'] as num?)?.toInt() ?? 0, i = meus.indexWhere((x) => x['email'] == widget.eu), ret = i < 0 ? null : meus[i]['retorno_pct'] as num?;
     Widget dado(String t, Widget v) => Expanded(child: FittedBox(fit: BoxFit.scaleDown, child: Column(mainAxisSize: MainAxisSize.min, children: [Text(t, style: rubik(31.5 * u, cor: apagadoGuerra)), SizedBox(height: 5 * u), v])));
-    final risco = Container(width: 3 * u, height: 88 * u, color: const Color(0xFF2D5670));
+    final risco = Container(width: 3 * u, height: 88 * u, color: const Color(0xFF345B97));
     return PainelGuerra(
       u: u,
       alt: 144 * u,
-      cores: const [Color(0xFF152F47), Color(0xFF162C43)],
+      cores: const [Color(0xFF1C3F7D), Color(0xFF203F7A)],
       child: Row(children: [
         dado('SEU RETORNO', Text(ret == null ? '—' : pctGuerra(ret), key: const Key('gv_retorno'), style: rubik(50 * u, p: FontWeight.w500, cor: corGuerra(ret)))),
         risco,
@@ -297,10 +297,10 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
       u: u,
       ouro: souEu,
       alt: 100 * u,
-      cores: souEu ? const [Color(0xFF235673), Color(0xFF1C4260)] : const [Color(0xFF153249), Color(0xFF162C43)],
+      cores: souEu ? const [Color(0xFF245398), Color(0xFF1F498E)] : const [Color(0xFF1B417E), Color(0xFF203F7A)],
       padding: EdgeInsets.only(left: 24 * u, right: 30 * u),
       child: Row(children: [
-        SizedBox(width: 40 * u, child: Center(child: Text('${i + 1}', style: rubik(40 * u, p: FontWeight.w500, cor: const [Color(0xFFE3B95E), Color(0xFFA5B4C2), Color(0xFFB9825C)][i])))),
+        SizedBox(width: 40 * u, child: Center(child: Text('${i + 1}', style: rubik(40 * u, p: FontWeight.w500, cor: const [Color(0xFFEDB743), Color(0xFFB4C2CE), Color(0xFFB9825C)][i])))),
         SizedBox(width: 20 * u),
         FotoPerfil(widget.pessoas[x['email']], api: widget.api.api, tam: 76 * u),
         SizedBox(width: 18 * u),
@@ -315,7 +315,7 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
         u: u,
         padding: const EdgeInsets.fromLTRB(46, 22, 46, 46),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('PRÓXIMA GUERRA EM', style: rubik(33 * u, cor: const Color(0xFF9FB4C4))),
+          Text('PRÓXIMA GUERRA EM', style: rubik(33 * u, cor: const Color(0xFFAEC1CF))),
           SizedBox(height: 6 * u),
           TextoOuro(_d.contagem(dias: true), key: const Key('gv_proxima'), tam: 57 * u),
           SizedBox(height: 19 * u),

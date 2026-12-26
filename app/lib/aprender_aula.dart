@@ -109,7 +109,7 @@ class _AulaTelaState extends State<AulaTela> {
       );
     }
     return Container(
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(28 * u), color: const Color(0xFF15223D), border: Border.all(color: const Color(0xFF273F6E), width: 5 * u)),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(28 * u), color: const Color(0xFF203975), border: Border.all(color: const Color(0xFF2B4B96), width: 5 * u)),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(26 * u),
         child: DecoratedBox(
@@ -130,7 +130,7 @@ class _AulaTelaState extends State<AulaTela> {
     final u = min(z.width / 1125, 0.6);
     final titulo = '${d?['titulo'] ?? ''}';
     return Scaffold(
-      backgroundColor: const Color(0xFF0C1124),
+      backgroundColor: const Color(0xFF192A5E),
       body: Column(children: [
         TopoLeitura(
           u: u,
@@ -140,7 +140,7 @@ class _AulaTelaState extends State<AulaTela> {
               : Container(
                   height: 74 * u,
                   padding: EdgeInsets.symmetric(horizontal: 24 * u),
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(40 * u), color: const Color(0xFF13203A), border: Border.all(color: const Color(0xFF2B4270), width: 4 * u)),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(40 * u), color: const Color(0xFF1E3672), border: Border.all(color: const Color(0xFF314E97), width: 4 * u)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(Icons.schedule_rounded, color: ouroTexto, size: 46 * u),
                     SizedBox(width: 12 * u),
@@ -182,7 +182,7 @@ class _Ceu extends CustomPainter {
   @override
   void paint(Canvas c, Size z) {
     for (final (x, y, r) in const [(0.255, 50.0, 11.0), (0.918, 97.0, 23.0), (0.068, 170.0, 16.0), (0.938, 284.0, 13.0), (0.066, 522.0, 12.0), (0.955, 900.0, 11.0), (0.05, 1180.0, 14.0)]) {
-      PintorEstrelas.estrela(c, Offset(x * z.width, y * u), r * u, const Color(0xFF33496F));
+      PintorEstrelas.estrela(c, Offset(x * z.width, y * u), r * u, const Color(0xFF3D5896));
     }
   }
 

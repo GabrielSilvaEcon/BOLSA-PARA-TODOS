@@ -10,7 +10,7 @@ import 'cla_casa.dart';
 import 'cla_pecas.dart';
 import 'cla_tema.dart';
 
-const _apagado = Color(0xFF8CA2B5);
+const _apagado = Color(0xFFA0B5C7);
 
 /// Moderação (líder e gestores): as mensagens denunciadas, uma aberta por vez, e o que fazer com cada uma. Quem denunciou nunca aparece.
 class ClaModeracao extends StatefulWidget {
@@ -154,7 +154,7 @@ class _ClaModeracaoState extends State<ClaModeracao> {
           u: u,
           ouro: true,
           padding: EdgeInsets.fromLTRB(33.5 * u, 34.5 * u, 36 * u, 36 * u),
-          cores: const [Color(0xFF173F51), Color(0xFF182B45)],
+          cores: const [Color(0xFF1C4984), Color(0xFF23407B)],
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               FotoPerfil(d, api: widget.api.api, tam: 123 * u),
@@ -180,7 +180,7 @@ class _ClaModeracaoState extends State<ClaModeracao> {
               SizedBox(width: 9 * u),
               Image.asset('assets/cla/ic_bandeira.webp', height: 37 * u, filterQuality: FilterQuality.medium),
               SizedBox(width: 18 * u),
-              Expanded(child: Text('Motivo: ${motivos.isEmpty ? 'não informado' : motivos}${n > 1 ? ' · $n denúncias' : ''}', style: rubik(35.6 * u, cor: const Color(0xFFB3C1CC)))),
+              Expanded(child: Text('Motivo: ${motivos.isEmpty ? 'não informado' : motivos}${n > 1 ? ' · $n denúncias' : ''}', style: rubik(35.6 * u, cor: const Color(0xFFBDC9D3)))),
             ]),
             SizedBox(height: 39 * u),
             Row(children: [botao('ARQUIVAR', 'arquivar', 'ic_arquivar', CorBotao.mar), SizedBox(width: 27 * u), botao('ADVERTIR', 'advertir', 'ic_advertir_escuro', CorBotao.ouro)]),
@@ -221,7 +221,7 @@ class _ClaModeracaoState extends State<ClaModeracao> {
                 ]),
               ),
               SizedBox(width: 33 * u),
-              CustomPaint(size: Size(33 * u, 20 * u), painter: SetaCla(false, const Color(0xFFDBB56C))),
+              CustomPaint(size: Size(33 * u, 20 * u), painter: SetaCla(false, const Color(0xFFE8B34E))),
             ]),
           ),
         ),
@@ -230,8 +230,8 @@ class _ClaModeracaoState extends State<ClaModeracao> {
   Widget _ajuda(double u) => PainelGuerra(
         u: u,
         padding: EdgeInsets.fromLTRB(40 * u, 21 * u, 30 * u, 21 * u),
-        cores: const [Color(0xFF142A3E), Color(0xFF152941)],
-        borda: const [Color(0xFF26425C), Color(0xFF26425C)],
+        cores: const [Color(0xFF1E3E75), Color(0xFF1F3D78)],
+        borda: const [Color(0xFF31528B), Color(0xFF31528B)],
         child: Column(children: [
           for (final (arte, t, r) in const [
             ('ic_arquivar', 'Arquivar:', 'fecha a denúncia sem punir'),
@@ -260,12 +260,12 @@ class _BalaoBico extends CustomPainter {
     final corpo = Path()..addRRect(RRect.fromLTRBR(1.7 * u, 21.5 * u, s.width - 1.7 * u, s.height - 1.7 * u, Radius.circular(35 * u)));
     final bico = Path()..addPolygon([Offset(58 * u, 23 * u), Offset(79 * u, 1.5 * u), Offset(100 * u, 23 * u)], true);
     final p = Path.combine(PathOperation.union, corpo, bico);
-    c.drawPath(p, Paint()..shader = const LinearGradient(colors: [Color(0xFF26496A), Color(0xFF20435F)]).createShader(Offset.zero & s));
+    c.drawPath(p, Paint()..shader = const LinearGradient(colors: [Color(0xFF2B5194), Color(0xFF264D8D)]).createShader(Offset.zero & s));
     c.drawPath(p, Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.4 * u
       ..strokeJoin = StrokeJoin.round
-      ..color = const Color(0xFF305B7A));
+      ..color = const Color(0xFF345C9B));
   }
 
   @override

@@ -111,7 +111,7 @@ class MentorTela extends StatelessWidget {
     return Scaffold(
       backgroundColor: fundoNoite,
       body: DecoratedBox(
-        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF091524), Color(0xFF0B1A2B), Color(0xFF091626)])),
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF112B5E), Color(0xFF132F64), Color(0xFF102B60)])),
         child: Column(children: [
           TopoOuro(u: u, alt: 322, filhos: [
             Positioned(left: 68 * u, top: 86 * u, child: VoltarOuro(u: u, tam: 136)),
@@ -239,7 +239,7 @@ class MentorTela extends StatelessWidget {
       );
 
   Widget _moldura(double u, bool alerta, bool luz, Widget filho) =>
-      alerta ? SizedBox(width: double.infinity, child: filho) : PainelOuro(u: u, luz: luz, cores: luz ? const [Color(0xFF1C2F40), Color(0xFF16263A)] : null, child: filho);
+      alerta ? SizedBox(width: double.infinity, child: filho) : PainelOuro(u: u, luz: luz, cores: luz ? const [Color(0xFF2D4877), Color(0xFF243E72)] : null, child: filho);
 }
 
 /// Nota de 0 a 100 num anel: verde a partir de 70, amarelo a partir de 40, vermelho abaixo. Sem nota, um traço.
@@ -257,7 +257,7 @@ class _Anel extends StatelessWidget {
         child: Conta(
           (v ?? 0) / 100,
           tempo: _tempo,
-          builder: (k) => CircularProgressIndicator(value: k, strokeWidth: 23 * u, strokeAlign: 0, strokeCap: StrokeCap.round, color: v == 0 ? Colors.transparent : cor, backgroundColor: const Color(0xFF2B455F)),
+          builder: (k) => CircularProgressIndicator(value: k, strokeWidth: 23 * u, strokeAlign: 0, strokeCap: StrokeCap.round, color: v == 0 ? Colors.transparent : cor, backgroundColor: const Color(0xFF38568D)),
         ),
       ),
       Center(child: Conta(v ?? 0, tempo: _tempo, builder: (k) => Text(v == null ? '—' : '${k.round()}', textScaler: TextScaler.noScaling, style: barlow(88 * u, forte: true, cor: cor)))),
@@ -286,8 +286,8 @@ class _Balao extends CustomPainter {
     final a = Offset.zero & s;
     Paint deg(List<Color> l) => Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l).createShader(a);
     c.drawPath(forma(0).shift(Offset(0, 8 * u)), Paint()..color = const Color(0x80050B16)..maskFilter = MaskFilter.blur(BlurStyle.normal, 11 * u));
-    c.drawPath(forma(0), deg(const [Color(0xFFD6B570), Color(0xFFA17F45)]));
-    c.drawPath(forma(6), deg(const [Color(0xFF26598A), Color(0xFF1F4C78)]));
+    c.drawPath(forma(0), deg(const [Color(0xFFE4B553), Color(0xFFC28F39)]));
+    c.drawPath(forma(6), deg(const [Color(0xFF2150A0), Color(0xFF1D4A9B)]));
   }
 
   @override

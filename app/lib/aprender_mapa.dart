@@ -47,7 +47,7 @@ class MapaLicoes extends StatefulWidget {
 /// Um mapa: a trilha e as lições que cabem nele.
 typedef _Folha = ({Map trilha, int parte, int partes, List<Map> licoes});
 
-const _ouro = Color(0xFFE5B95C), _marinho = Color(0xFF16233F);
+const _ouro = Color(0xFFEEB741), _marinho = Color(0xFF223A76);
 
 /// Lugares dos botões na estrada, de baixo para cima: centro, largura do botão e largura máxima do nome (medidas da arte).
 const _lugares = [
@@ -106,7 +106,7 @@ class _MapaLicoesState extends State<MapaLicoes> {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: const Color(0xFF0B1024),
+        color: const Color(0xFF16275E),
         child: LayoutBuilder(builder: (_, tela) {
           final u0 = tela.maxWidth / 1125;
           final u = min(u0, tela.maxHeight / 1700); // tablet e celular baixo: as peças acompanham a altura
@@ -226,8 +226,8 @@ class _MapaLicoesState extends State<MapaLicoes> {
             padding: EdgeInsets.symmetric(horizontal: 14 * u, vertical: 6 * u),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(10 * u),
-              color: feita ? const Color(0xE62B2A2C) : prox ? const Color(0xE6173A33) : const Color(0xE616233F),
-              border: Border.all(color: feita ? const Color(0xFF6B5F45) : prox ? const Color(0xFF2E7D55) : const Color(0xFF2F4D80), width: 3 * u),
+              color: feita ? const Color(0xE62B2A2C) : prox ? const Color(0xE6173A33) : const Color(0xE6223A76),
+              border: Border.all(color: feita ? const Color(0xFF6E6246) : prox ? const Color(0xFF2E7D55) : const Color(0xFF30529E), width: 3 * u),
             ),
             child: Text('${l['titulo']}', maxLines: 3, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, textWidthBasis: TextWidthBasis.longestLine, style: textoAprender(28 * u, Colors.white, FontWeight.w600)),
           ),
@@ -256,7 +256,7 @@ class _MapaLicoesState extends State<MapaLicoes> {
               height: d,
               padding: EdgeInsets.all(6 * u),
               decoration: BoxDecoration(shape: BoxShape.circle, color: _ouro, boxShadow: [BoxShadow(color: const Color(0x99000814), blurRadius: 12 * u, offset: Offset(0, 4 * u))]),
-              child: ClipOval(child: ColoredBox(color: const Color(0xFF1B2F57), child: imagemAvatar(widget.avatar))),
+              child: ClipOval(child: ColoredBox(color: const Color(0xFF213F88), child: imagemAvatar(widget.avatar))),
             )),
           ]),
         ),
@@ -296,7 +296,7 @@ class _MapaLicoesState extends State<MapaLicoes> {
                   child: Text(titulo.toUpperCase(), maxLines: 2, overflow: TextOverflow.ellipsis, style: textoAprender((titulo.length > 16 ? 35 : 44) * u, Colors.white)),
                 ),
                 Text('${indicada ? '⭐ ' : ''}$feitas de $total ${total == 1 ? 'lição' : 'lições'}${f.partes > 1 ? ' · mapa ${f.parte + 1} de ${f.partes}' : ''}',
-                    style: textoAprender(31 * u, const Color(0xFFDDB468), FontWeight.w400)),
+                    style: textoAprender(31 * u, const Color(0xFFE9B14B), FontWeight.w400)),
               ]),
             ]),
           ),
@@ -330,7 +330,7 @@ class _MapaLicoesState extends State<MapaLicoes> {
       padding: EdgeInsets.only(left: 36 * u, right: 36 * u),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(30 * u),
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1A2A50), Color(0xFF14213F)]),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF223D83), Color(0xFF1D3676)]),
         border: Border.all(color: _ouro, width: 4 * u),
         boxShadow: [BoxShadow(color: const Color(0x80000814), blurRadius: 20 * u, offset: Offset(0, 6 * u))],
       ),
@@ -354,9 +354,9 @@ class _MapaLicoesState extends State<MapaLicoes> {
               padding: EdgeInsets.only(bottom: 8 * u),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20 * u),
-                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, 0.89, 0.9, 1], colors: [Color(0xFFF0C665), Color(0xFFE3B04F), Color(0xFFB07F2C), Color(0xFFB07F2C)]),
+                gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, 0.89, 0.9, 1], colors: [Color(0xFFF5C046), Color(0xFFEDAF38), Color(0xFFCC8D23), Color(0xFFCC8D23)]),
               ),
-              child: Text(botao, style: textoAprender(38 * u, const Color(0xFF1C2946))),
+              child: Text(botao, style: textoAprender(38 * u, const Color(0xFF2A417C))),
             ),
           ),
         ],

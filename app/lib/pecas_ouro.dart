@@ -8,7 +8,7 @@ import 'perfil_pecas.dart' show rubik;
 const larguraMaxArte = 560.0;
 double escalaArte(double largura) => (largura < larguraMaxArte ? largura : larguraMaxArte) / 1449;
 
-const ouroLetra = Color(0xFFD9B565), cinzaLetra = Color(0xFF8FA3B5), fundoNoite = Color(0xFF0D1929);
+const ouroLetra = Color(0xFFE6B549), cinzaLetra = Color(0xFFA3B6C7), fundoNoite = Color(0xFF193162);
 
 /// Botão redondo de voltar: aro dourado e fio azul por dentro.
 class VoltarOuro extends StatelessWidget {
@@ -43,7 +43,7 @@ class PintorCompartilhar extends CustomPainter {
   final double u;
   @override
   void paint(Canvas c, Size s) {
-    final o = s.center(Offset.zero), p = Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFEFD28C), Color(0xFFC9983F)]).createShader(Offset.zero & s);
+    final o = s.center(Offset.zero), p = Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF2CD72), Color(0xFFDC9E2F)]).createShader(Offset.zero & s);
     final a = o + Offset(-28, 1) * u, b = o + Offset(24, -27) * u, d = o + Offset(24, 28) * u;
     final l = Paint()
       ..shader = p.shader
@@ -104,13 +104,13 @@ class _PintorVoltar extends CustomPainter {
     final o = s.center(Offset.zero), r = s.width / 2;
     Shader deg(List<Color> l) => LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l).createShader(Offset.zero & s);
     c.drawCircle(o.translate(0, 6 * u), r, Paint()..color = const Color(0x99040A14)..maskFilter = MaskFilter.blur(BlurStyle.normal, 8 * u));
-    c.drawCircle(o, r, Paint()..shader = deg(const [Color(0xFFE8C987), Color(0xFF94682F)]));
-    c.drawCircle(o, r - 6.5 * u, Paint()..shader = deg(const [Color(0xFF123150), Color(0xFF0F2747)]));
-    c.drawCircle(o, r - 14 * u, Paint()..shader = deg(const [Color(0xFF1B4870), Color(0xFF123054)]));
+    c.drawCircle(o, r, Paint()..shader = deg(const [Color(0xFFEDC46E), Color(0xFFB1762A)]));
+    c.drawCircle(o, r - 6.5 * u, Paint()..shader = deg(const [Color(0xFF163D83), Color(0xFF13367D)]));
+    c.drawCircle(o, r - 14 * u, Paint()..shader = deg(const [Color(0xFF1B4897), Color(0xFF153B86)]));
     c.drawCircle(o, r - 14 * u, Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.6 * u
-      ..color = const Color(0xFF2B6296));
+      ..color = const Color(0xFF2556A2));
     if (!seta) return;
     final k = r / (77 * u);
     c.drawPath(
@@ -123,7 +123,7 @@ class _PintorVoltar extends CustomPainter {
           ..strokeWidth = 10.5 * u * k
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round
-          ..shader = deg(const [Color(0xFFEFD28C), Color(0xFFC9983F)]));
+          ..shader = deg(const [Color(0xFFF2CD72), Color(0xFFDC9E2F)]));
   }
 
   @override
@@ -140,7 +140,7 @@ class PainelOuro extends StatelessWidget {
   final Widget child;
   @override
   Widget build(BuildContext context) => CustomPaint(
-        painter: _PintorPainel(u, borda, raio, fio, luz, apagado, cores ?? (apagado ? const [Color(0xFF14243A), Color(0xFF101D30)] : const [Color(0xFF183754), Color(0xFF122139)])),
+        painter: _PintorPainel(u, borda, raio, fio, luz, apagado, cores ?? (apagado ? const [Color(0xFF203B72), Color(0xFF1C3569)] : const [Color(0xFF1D4386), Color(0xFF1C3771)])),
         child: SizedBox(height: alt, width: double.infinity, child: child),
       );
 }
@@ -158,18 +158,18 @@ class _PintorPainel extends CustomPainter {
       c.drawRRect(r(2), Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 18 * u
-        ..color = const Color(0x8CD99A35)
+        ..color = const Color(0x8CE69D26)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, 15 * u));
     } else {
       c.drawRRect(r(0).shift(Offset(0, 8 * u)), Paint()..color = const Color(0x80050B16)..maskFilter = MaskFilter.blur(BlurStyle.normal, 11 * u));
     }
-    c.drawRRect(r(0), Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: apagado ? const [Color(0xFF3F5D7A), Color(0xFF2A4258)] : const [Color(0xFFD6B570), Color(0xFF90713C)]).createShader(area));
+    c.drawRRect(r(0), Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: apagado ? const [Color(0xFF5977A3), Color(0xFF3A5789)] : const [Color(0xFFE4B553), Color(0xFFB58634)]).createShader(area));
     c.drawRRect(r(borda), Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cores).createShader(area));
     if (fio) {
       c.drawRRect(r(borda + 7), Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3 * u
-        ..color = apagado ? const Color(0xFF20344D) : const Color(0xFF284B6C));
+        ..color = apagado ? const Color(0xFF2E4A81) : const Color(0xFF2E5395));
     }
     if (luz) {
       for (final (al, be) in const [(Alignment.topCenter, Axis.horizontal), (Alignment.bottomCenter, Axis.horizontal), (Alignment.centerLeft, Axis.vertical), (Alignment.centerRight, Axis.vertical)]) {
@@ -195,8 +195,8 @@ void brilho(Canvas c, Offset o, double meiaLarg, double meiaAlt, double u) {
           ..shader = LinearGradient(begin: deitada ? Alignment.centerLeft : Alignment.topCenter, end: deitada ? Alignment.centerRight : Alignment.bottomCenter, colors: [cor.withValues(alpha: 0), cor, cor.withValues(alpha: 0)]).createShader(a));
   }
 
-  faixa(g * 3, const Color(0x59F3B54A), 11 * u);
-  faixa(g, const Color(0xFFFFF0A8), 0);
+  faixa(g * 3, const Color(0x59F7AF33), 11 * u);
+  faixa(g, const Color(0xFFFFEFA2), 0);
   faixa(g * .5, const Color(0xFFFFFBD8), 0);
 }
 
@@ -217,7 +217,7 @@ class _PintorLinha extends CustomPainter {
   final bool soLuz;
   @override
   void paint(Canvas c, Size s) {
-    if (!soLuz) c.drawRect(Offset.zero & s, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFD0B06E), Color(0xFFAF8848), Color(0xFF7D5A2C)]).createShader(Offset.zero & s));
+    if (!soLuz) c.drawRect(Offset.zero & s, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFE0B153), Color(0xFFCB9439), Color(0xFF97682B)]).createShader(Offset.zero & s));
     brilho(c, s.center(Offset.zero), 330 * u, s.height, u);
   }
 
@@ -253,7 +253,7 @@ class BotaoOuro extends StatelessWidget {
                     padding: EdgeInsets.symmetric(horizontal: 20 * u),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text(t, maxLines: 1, style: TextStyle(fontFamily: 'Rubik', fontSize: tam * u, height: 1.15, letterSpacing: 0, fontWeight: FontWeight.w600, color: azul ? Colors.white : const Color(0xFF6B4312))),
+                      child: Text(t, maxLines: 1, style: TextStyle(fontFamily: 'Rubik', fontSize: tam * u, height: 1.15, letterSpacing: 0, fontWeight: FontWeight.w600, color: azul ? Colors.white : const Color(0xFF764913))),
                     ),
                   ),
                 ),
@@ -275,14 +275,14 @@ class _PintorBotao extends CustomPainter {
     Paint deg(List<Color> l) => Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l).createShader(a);
     c.drawRRect(r(0).shift(Offset(0, 5 * u)), Paint()..color = const Color(0xAA040A14)..maskFilter = MaskFilter.blur(BlurStyle.normal, 6 * u));
     if (azul) {
-      c.drawRRect(r(0), deg(const [Color(0xFFE6CE8C), Color(0xFF9A7A43)]));
-      c.drawRRect(r(7.5), Paint()..color = const Color(0xFF12304F));
-      c.drawRRect(r(11), deg(const [Color(0xFF3C80AC), Color(0xFF205180)]));
-      c.drawRRect(r(15), deg(const [Color(0xFF276399), Color(0xFF17426A)]));
+      c.drawRRect(r(0), deg(const [Color(0xFFEACC7B), Color(0xFFBD8C38)]));
+      c.drawRRect(r(7.5), Paint()..color = const Color(0xFF163C83));
+      c.drawRRect(r(11), deg(const [Color(0xFF3875AC), Color(0xFF1D4B9E)]));
+      c.drawRRect(r(15), deg(const [Color(0xFF2156A2), Color(0xFF174494)]));
     } else {
-      c.drawRRect(r(0), deg(const [Color(0xFFF3DC95), Color(0xFF8E5F1A)]));
-      c.drawRRect(r(3), deg(const [Color(0xFFFBE7A4), Color(0xFFCFA555)]));
-      c.drawRRect(r(9), deg(const [Color(0xFFEBC568), Color(0xFFE5BE62), Color(0xFFB3832E)]));
+      c.drawRRect(r(0), deg(const [Color(0xFFF5D983), Color(0xFFB37417)]));
+      c.drawRRect(r(3), deg(const [Color(0xFFFBE69D), Color(0xFFE0A83E)]));
+      c.drawRRect(r(9), deg(const [Color(0xFFF2C149), Color(0xFFEEBC45), Color(0xFFCE9024)]));
     }
   }
 
@@ -355,10 +355,10 @@ class CampoOuro extends StatelessWidget {
           floatingLabelStyle: rubik(50 * u, cor: ouroLetra),
           counterText: '',
           filled: true,
-          fillColor: const Color(0xFF0E1D32),
+          fillColor: const Color(0xFF16326B),
           contentPadding: EdgeInsets.symmetric(horizontal: 40 * u, vertical: 44 * u),
-          enabledBorder: b(const Color(0xFF34567A), 3.5),
-          focusedBorder: b(const Color(0xFFD6B570), 5),
+          enabledBorder: b(const Color(0xFF395C9B), 3.5),
+          focusedBorder: b(const Color(0xFFE4B553), 5),
         ),
       ),
     );
@@ -389,16 +389,16 @@ class ChaveOuro extends StatelessWidget {
               alignment: ligada ? Alignment.centerRight : Alignment.centerLeft,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(40 * u),
-                border: Border.all(color: ligada ? const Color(0xFFF0D893) : const Color(0xFF365271), width: 4.5 * u),
-                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: ligada ? const [Color(0xFFAC8447), Color(0xFFE9C878)] : const [Color(0xFF1B3047), Color(0xFF1E344C)]),
-                boxShadow: [if (ligada) BoxShadow(color: const Color(0x80E0A63C), blurRadius: 20 * u)],
+                border: Border.all(color: ligada ? const Color(0xFFF2D581) : const Color(0xFF405E97), width: 4.5 * u),
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: ligada ? const [Color(0xFFC99038), Color(0xFFF1C355)] : const [Color(0xFF28457D), Color(0xFF2B4980)]),
+                boxShadow: [if (ligada) BoxShadow(color: const Color(0x80EBA72B), blurRadius: 20 * u)],
               ),
               child: Container(
                 width: 58 * u,
                 height: 58 * u,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: ligada ? const [Color(0xFFC79A4E), Color(0xFFFBE7A4), Color(0xFFD2A555)] : const [Color(0xFF4A6B90), Color(0xFF3D5C7E)]),
+                  gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: ligada ? const [Color(0xFFDB9F3A), Color(0xFFFBE69D), Color(0xFFE2A73E)] : const [Color(0xFF6282AE), Color(0xFF44639D)]),
                   boxShadow: [BoxShadow(color: const Color(0x66040A14), blurRadius: 5 * u, offset: Offset(0, 3 * u))],
                 ),
               ),
@@ -413,7 +413,7 @@ TextStyle barlow(double t, {bool forte = false, Color cor = Colors.white}) =>
 
 /// Cores do [BotaoMoldura]: borda, sulco escuro, filete, miolo (cada um de cima para baixo) e o brilho no meio das bordas.
 enum CorMoldura {
-  ouro([0xFFF0D88A, 0xFFAF7B28], [0xFFA37E30, 0xFF7F541D], [0xFFF0CF7E, 0xFFC49547], [0xFFEBC66B, 0xFFD9B058, 0xFFBB832E], 0xFFFFF9CC),
+  ouro([0xFFF4D46D, 0xFFCB8920], [0xFFC39127, 0xFF97611D], [0xFFF5C859, 0xFFD99B35], [0xFFF2C24B, 0xFFE6B140, 0xFFD38D23], 0xFFFFF9CC),
   verde([0xFF4ECD86, 0xFF2A8653], [0xFF1C703F, 0xFF195C39], [0xFF58D086, 0xFF389161], [0xFF3FB56C, 0xFF35995D, 0xFF2B7F4E], 0xFFA6FFA0),
   verdeApagado([0xFF2F7F58, 0xFF205A40], [0xFF14412C, 0xFF113625], [0xFF2F7F58, 0xFF24664A], [0xFF22624A, 0xFF1D543F, 0xFF194736], 0xFF4FAE7C),
   vermelho([0xFFFF6E66, 0xFFB8332F], [0xFF8E2426, 0xFF741B1E], [0xFFFF7A70, 0xFFC4403C], [0xFFE84C48, 0xFFCB3B39, 0xFFA92C2D], 0xFFFFC0A8),
@@ -488,7 +488,7 @@ class _PintorMoldura extends CustomPainter {
 }
 
 /// Verde, vermelho e amarelo dos números nas telas de desempenho.
-const verdeNum = Color(0xFF4CC37F), vermelhoNum = Color(0xFFE5504C), amareloNum = Color(0xFFF3BF3F);
+const verdeNum = Color(0xFF4CC37F), vermelhoNum = Color(0xFFFF6B6E), amareloNum = Color(0xFFF7BC2C);
 
 /// Texto de uma linha nas medidas da arte: `cy` é o meio das letras maiúsculas; encolhe se não couber entre `l` e `r` (margens).
 Widget textoArte(double u, String t, double tam, {required double cy, double l = 0, double r = 0, double? larg, Alignment al = Alignment.centerLeft, bool forte = false, Color cor = Colors.white, List<Shadow>? sombra, Key? key}) => Positioned(
@@ -507,7 +507,7 @@ Widget fioArte(double u, {required double l, required double t, double? r, doubl
       right: r == null ? null : r * u,
       width: larg == null ? null : larg * u,
       height: (alt ?? 4) * u,
-      child: const ColoredBox(color: Color(0xFF284B6C)),
+      child: const ColoredBox(color: Color(0xFF2E5395)),
     );
 
 /// Abas em linha (HOJE · SEMANA · TEMPORADA): a escolhida é dourada. `folga` = espaço entre a escolhida e a moldura.
@@ -522,7 +522,7 @@ class AbasOuro extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
         height: alt * u,
         child: DecoratedBox(
-          decoration: BoxDecoration(color: const Color(0xFF13233D), borderRadius: BorderRadius.circular(28 * u), border: Border.all(color: const Color(0xFF244669), width: 5 * u)),
+          decoration: BoxDecoration(color: const Color(0xFF1C3875), borderRadius: BorderRadius.circular(28 * u), border: Border.all(color: const Color(0xFF294E93), width: 5 * u)),
           child: Row(children: [
             for (final (i, n) in nomes.indexed)
               Expanded(
@@ -539,7 +539,7 @@ class AbasOuro extends StatelessWidget {
                       child: Center(
                         child: Padding(
                           padding: EdgeInsets.symmetric(horizontal: 20 * u),
-                          child: FittedBox(fit: BoxFit.scaleDown, child: Text(n, maxLines: 1, style: barlow(tam * u, forte: true, cor: i == atual ? const Color(0xFF5A3A12) : const Color(0xFF7C8DA3)))),
+                          child: FittedBox(fit: BoxFit.scaleDown, child: Text(n, maxLines: 1, style: barlow(tam * u, forte: true, cor: i == atual ? const Color(0xFF5D3C12) : const Color(0xFF95A6BC)))),
                         ),
                       ),
                     ),
@@ -555,7 +555,7 @@ class _FioAba extends CustomPainter {
   _FioAba(this.u);
   final double u;
   @override
-  void paint(Canvas c, Size s) => c.drawRect(Rect.fromLTWH(-2 * u, s.height * .2, 4 * u, s.height * .6), Paint()..color = const Color(0xFF284B6C));
+  void paint(Canvas c, Size s) => c.drawRect(Rect.fromLTWH(-2 * u, s.height * .2, 4 * u, s.height * .6), Paint()..color = const Color(0xFF2E5395));
   @override
   bool shouldRepaint(_FioAba o) => o.u != u;
 }
@@ -569,9 +569,9 @@ class _PintorAba extends CustomPainter {
     RRect r(double d) => RRect.fromRectAndRadius(a.deflate(d * u), Radius.circular((24 - d) * u));
     Paint deg(List<Color> l) => Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l).createShader(a);
     c.drawRRect(r(0).shift(Offset(0, 5 * u)), Paint()..color = const Color(0x99040A14)..maskFilter = MaskFilter.blur(BlurStyle.normal, 6 * u));
-    c.drawRRect(r(0), deg(const [Color(0xFFF1D68B), Color(0xFF9A6B2A)]));
-    c.drawRRect(r(5), deg(const [Color(0xFFF6DE92), Color(0xFFD0A24D)]));
-    c.drawRRect(r(9), deg(const [Color(0xFFE9C56B), Color(0xFFD9B159), Color(0xFFC4943F)]));
+    c.drawRRect(r(0), deg(const [Color(0xFFF4D16F), Color(0xFFBB7B24)]));
+    c.drawRRect(r(5), deg(const [Color(0xFFF8D979), Color(0xFFE0A539)]));
+    c.drawRRect(r(9), deg(const [Color(0xFFF1C14B), Color(0xFFE6B240), Color(0xFFD99C2F)]));
   }
 
   @override
@@ -590,11 +590,11 @@ class TopoOuro extends StatelessWidget {
         Container(
           width: double.infinity,
           padding: EdgeInsets.only(top: MediaQuery.paddingOf(context).top),
-          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF11253E), Color(0xFF1A405E)])),
+          decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF183775), Color(0xFF1D478D)])),
           child: Center(child: SizedBox(width: 1449 * u, height: (alt - 24) * u, child: Stack(clipBehavior: Clip.none, children: filhos))),
         ),
-        Container(height: 4 * u, color: const Color(0xFF335980)),
-        Container(height: 4 * u, color: const Color(0xFF12283C)),
+        Container(height: 4 * u, color: const Color(0xFF355A9E)),
+        Container(height: 4 * u, color: const Color(0xFF1B3B74)),
         LinhaLuz(u: u, alt: 16),
       ]);
 }
@@ -647,7 +647,7 @@ class TopoMoldura extends StatelessWidget {
 class _PintorTopo extends CustomPainter {
   _PintorTopo(this.u, this.barra);
   final double u, barra;
-  static const _claro = Color(0xFFE0BC6C), _escuro = Color(0xFF9A7338);
+  static const _claro = Color(0xFFEBBA4D), _escuro = Color(0xFFBD852F);
   @override
   void paint(Canvas c, Size s) {
     final m = s.width / 2, y = barra + 317 * u;
@@ -674,7 +674,7 @@ class _PintorTopo extends CustomPainter {
     final fio = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 4 * u
-      ..color = const Color(0xFFB08A4A);
+      ..color = const Color(0xFFCC953A);
     for (final l in const [-1, 1]) {
       c.drawPath(
           Path()
@@ -684,7 +684,7 @@ class _PintorTopo extends CustomPainter {
           fio);
     }
     final a = Rect.fromLTWH(0, 0, s.width, y);
-    c.drawPath(corpo, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0C1B34), Color(0xFF14325A)]).createShader(a));
+    c.drawPath(corpo, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF122E6D), Color(0xFF163C8A)]).createShader(a));
     c.drawPath(faixa, Paint()..shader = const LinearGradient(colors: [_escuro, _claro, _escuro]).createShader(a));
     c.drawPath(
         linha(1.5),
@@ -705,14 +705,14 @@ class _PintorTopo extends CustomPainter {
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = 3.4 * u
-            ..shader = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: const [Color(0xFFB08A4A), Color(0x00B08A4A)]).createShader(Rect.fromPoints(de * u, ate * u)));
+            ..shader = LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: const [Color(0xFFCC953A), Color(0x00CC953A)]).createShader(Rect.fromPoints(de * u, ate * u)));
       Path reta(double x0, double y0, double x1, double y1) => Path()
         ..moveTo(x0 * u, y0 * u)
         ..lineTo(x1 * u, y1 * u);
       final canto = Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 4 * u
-        ..color = const Color(0xFFB08A4A);
+        ..color = const Color(0xFFCC953A);
       c.drawArc(Rect.fromCircle(center: Offset(26, 27) * u, radius: 54 * u), 0, 1.5708, false, canto);
       traco(reta(80, 27, 400, 27), const Offset(80, 0), const Offset(400, 60));
       traco(reta(26, 80, 26, 290), const Offset(0, 80), const Offset(60, 290));
@@ -723,7 +723,7 @@ class _PintorTopo extends CustomPainter {
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = 3.4 * u
-            ..shader = const LinearGradient(colors: [Color(0x00B08A4A), Color(0xFFB08A4A), Color(0x00B08A4A)]).createShader(Rect.fromLTRB(50 * u, 280 * u, 410 * u, 300 * u)));
+            ..shader = const LinearGradient(colors: [Color(0x00CC953A), Color(0xFFCC953A), Color(0x00CC953A)]).createShader(Rect.fromLTRB(50 * u, 280 * u, 410 * u, 300 * u)));
       c.restore();
     }
   }
@@ -742,7 +742,7 @@ class LadoOuro extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
         height: alt * u,
         child: DecoratedBox(
-          decoration: BoxDecoration(color: const Color(0xFF0F1F36), borderRadius: BorderRadius.circular(30 * u), border: Border.all(color: const Color(0xFF284B72), width: 5 * u)),
+          decoration: BoxDecoration(color: const Color(0xFF17336F), borderRadius: BorderRadius.circular(30 * u), border: Border.all(color: const Color(0xFF2B5198), width: 5 * u)),
           child: Row(children: [
             for (final (id, n) in const [('C', 'COMPRAR'), ('V', 'VENDER')])
               Expanded(
@@ -755,7 +755,7 @@ class LadoOuro extends StatelessWidget {
                     onTap: () => aoTocar(id),
                     child: CustomPaint(
                       painter: lado == id ? _PintorLado(u, id == 'C') : null,
-                      child: Center(child: Text(n, maxLines: 1, style: barlow(tam * u, forte: true, cor: lado == id ? Colors.white : const Color(0xFF6C7F99)))),
+                      child: Center(child: Text(n, maxLines: 1, style: barlow(tam * u, forte: true, cor: lado == id ? Colors.white : const Color(0xFF8699B5)))),
                     ),
                   ),
                 ),
@@ -801,11 +801,11 @@ class PassoOuro extends StatelessWidget {
             height: tam * u,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(tam * .2 * u),
-              border: Border.all(color: dourado ? const Color(0xFFC49E5A) : const Color(0xFF2E5480), width: 5 * u),
-              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: dourado ? const [Color(0xFF1B3F6B), Color(0xFF132846)] : const [Color(0xFF16304E), Color(0xFF13253F)]),
+              border: Border.all(color: dourado ? const Color(0xFFD9A344) : const Color(0xFF2F559E), width: 5 * u),
+              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: dourado ? const [Color(0xFF1B4494), Color(0xFF19397C)] : const [Color(0xFF1B3E82), Color(0xFF1B3976)]),
               boxShadow: [BoxShadow(color: const Color(0x66050B16), blurRadius: 14 * u, offset: Offset(0, 6 * u))],
             ),
-            child: Icon(mais ? Icons.add_rounded : Icons.remove_rounded, size: tam * .62 * u, color: dourado ? const Color(0xFFE0BC6C) : const Color(0xFFB4C2D2)),
+            child: Icon(mais ? Icons.add_rounded : Icons.remove_rounded, size: tam * .62 * u, color: dourado ? const Color(0xFFEBBA4D) : const Color(0xFFB4C2D2)),
           ),
         ),
       );

@@ -38,7 +38,7 @@ class LetraPasse extends StatelessWidget {
       ouro
           ? ShaderMask(
               blendMode: BlendMode.srcIn,
-              shaderCallback: (r) => _deg(r, const [0xFFFFF6C0, 0xFFFBD968, 0xFFEBAA38, 0xFFF8D06A], s: const [.12, .45, .74, .95]),
+              shaderCallback: (r) => _deg(r, const [0xFFFFF6C0, 0xFFFCD247, 0xFFF2A827, 0xFFFAC849], s: const [.12, .45, .74, .95]),
               child: miolo,
             )
           : miolo,
@@ -74,9 +74,9 @@ class _PintorMoeda extends CustomPainter {
     final a = Offset.zero & s, o = a.center, r = s.width / 2;
     c.drawCircle(o.translate(0, r * .07), r, Paint()..color = const Color(0x88000000)..maskFilter = MaskFilter.blur(BlurStyle.normal, r * .08));
     c.drawCircle(o, r, Paint()..color = const Color(0xFF5E3710));
-    c.drawCircle(o, r * .955, Paint()..shader = _deg(a, const [0xFFFFF0A0, 0xFFF3C551, 0xFFDE9A33, 0xFFF0BC50]));
-    c.drawCircle(o, r * .8, Paint()..shader = _deg(a, const [0xFF9E5508, 0xFFC98127]));
-    c.drawCircle(o, r * .765, Paint()..shader = _deg(a, const [0xFFE8A93A, 0xFFEDB944, 0xFFF3C85C]));
+    c.drawCircle(o, r * .955, Paint()..shader = _deg(a, const [0xFFFFEE91, 0xFFF7C138, 0xFFEA9B24, 0xFFF5B838]));
+    c.drawCircle(o, r * .8, Paint()..shader = _deg(a, const [0xFFA45808, 0xFFD68521]));
+    c.drawCircle(o, r * .765, Paint()..shader = _deg(a, const [0xFFF0A829, 0xFFF3B72F, 0xFFF7C340]));
     // reflexo no canto de cima
     c.drawArc(Rect.fromCircle(center: o, radius: r * .875), math.pi * 1.08, math.pi * .36, false, Paint()
       ..style = PaintingStyle.stroke
@@ -99,7 +99,7 @@ abstract class _Fixa extends CustomPainter {
 
 void _barraOuro(Canvas c, Rect a, double u) {
   c.drawRect(a.inflate(2 * u), Paint()..color = const Color(0xFF3A2410));
-  c.drawRect(a, Paint()..shader = _deg(a, const [0xFFF5D483, 0xFFC59C4A, 0xFFCE9E54, 0xFF8F642C], s: const [.05, .3, .75, 1]));
+  c.drawRect(a, Paint()..shader = _deg(a, const [0xFFF8CB5E, 0xFFD9A338, 0xFFDFA03E, 0xFFAD7328], s: const [.05, .3, .75, 1]));
 }
 
 /// O painel azul do nível, entre duas barras de ouro, com rebites nos cantos (1189 x 224).
@@ -108,19 +108,19 @@ class PainelNivel extends _Fixa {
   @override
   void paint(Canvas c, Size s) {
     final p = Rect.fromLTRB(0, 22 * u, s.width, 205 * u);
-    c.drawRect(p, Paint()..shader = _deg(p, const [0xFF375172, 0xFF264061, 0xFF1D3050, 0xFF213655], s: const [0, .1, .75, 1]));
+    c.drawRect(p, Paint()..shader = _deg(p, const [0xFF415E98, 0xFF2F4F8E, 0xFF274483, 0xFF2C4987], s: const [0, .1, .75, 1]));
     final fio = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3 * u
-      ..color = const Color(0xFF3F5D80);
+      ..color = const Color(0xFF46649E);
     for (final (x, y) in [(0.0, 22.0), (s.width / u, 22.0), (0.0, 205.0), (s.width / u, 205.0)]) {
       c.save();
       c.clipRect(p);
       c.drawCircle(Offset(x * u, y * u), 56 * u, fio);
       c.restore();
       final r = Offset((x == 0 ? 26 : x - 27) * u, (y < 100 ? 45 : 183) * u);
-      c.drawCircle(r.translate(0, 2 * u), 11 * u, Paint()..color = const Color(0xFF14233A));
-      c.drawCircle(r, 9 * u, Paint()..shader = _deg(Rect.fromCircle(center: r, radius: 9 * u), const [0xFFF7D489, 0xFFA87840]));
+      c.drawCircle(r.translate(0, 2 * u), 11 * u, Paint()..color = const Color(0xFF203A72));
+      c.drawCircle(r, 9 * u, Paint()..shader = _deg(Rect.fromCircle(center: r, radius: 9 * u), const [0xFFF9CA66, 0xFFB67D3B]));
     }
     _barraOuro(c, Rect.fromLTWH(0, 4 * u, s.width, 16 * u), u);
     _barraOuro(c, Rect.fromLTWH(0, 206 * u, s.width, 16 * u), u);
@@ -136,15 +136,15 @@ class TuboPontos extends CustomPainter {
     final a = Offset.zero & s;
     RRect r(double d) => RRect.fromRectAndRadius(a.deflate(d * u), Radius.circular(s.height / 2));
     c.drawRRect(r(-3), Paint()..color = const Color(0xFF4A3214));
-    c.drawRRect(r(0), Paint()..shader = _deg(a, const [0xFFFFE08A, 0xFFB98A3E, 0xFFD79F52]));
-    c.drawRRect(r(7), Paint()..color = const Color(0xFF6B4A20));
-    c.drawRRect(r(9), Paint()..shader = _deg(a, const [0xFF132333, 0xFF1A2A43, 0xFF1E2E48]));
+    c.drawRRect(r(0), Paint()..shader = _deg(a, const [0xFFFFD663, 0xFFD29430, 0xFFE49E3D]));
+    c.drawRRect(r(7), Paint()..color = const Color(0xFF785221));
+    c.drawRRect(r(9), Paint()..shader = _deg(a, const [0xFF213C6C, 0xFF28417A, 0xFF2D467D]));
     if (pct <= 0) return;
     c.save();
     c.clipRRect(r(10));
     final cheio = Rect.fromLTRB(0, 10 * u, s.width * pct, s.height - 10 * u);
     c.drawRRect(RRect.fromRectAndCorners(cheio, topRight: Radius.circular(14 * u), bottomRight: Radius.circular(14 * u)),
-        Paint()..shader = _deg(cheio, const [0xFFFDEC84, 0xFFF9D662, 0xFFF2B332, 0xFFE48F22, 0xFFF2BD49], s: const [0, .25, .5, .8, 1]));
+        Paint()..shader = _deg(cheio, const [0xFFFEE75B, 0xFFFBD043, 0xFFF7B123, 0xFFEB901B, 0xFFF7B933], s: const [0, .25, .5, .8, 1]));
     c.restore();
   }
 
@@ -161,12 +161,12 @@ class TrilhoPasse extends CustomPainter {
   /// Quanto de roxo no começo e no fim deste andar (0 = azul, 1 = roxo).
   final double de, ate;
   final bool anda;
-  static const _azul = Color(0xFF2F78B4), _roxo = Color(0xFF8A4F9C), _luzAzul = Color(0xFF7FD4FF), _luzRoxa = Color(0xFFEFA8FF);
+  static const _azul = Color(0xFF2C71B4), _roxo = Color(0xFFA568B7), _luzAzul = Color(0xFF7FD4FF), _luzRoxa = Color(0xFFEFA8FF);
 
   @override
   void paint(Canvas c, Size s) {
     final a = Offset.zero & s;
-    c.drawRect(a, Paint()..shader = _deg(a, const [0xFF3A2410, 0xFFCDA858, 0xFFE0BC78, 0xFF7E5A2C, 0xFF20304A, 0xFF20304A, 0xFF7E5A2C, 0xFFE0BC78, 0xFFCDA050, 0xFF3A2410], s: const [0, .06, .16, .23, .26, .74, .77, .86, .94, 1], deitado: true));
+    c.drawRect(a, Paint()..shader = _deg(a, const [0xFF3A2410, 0xFFDFAD41, 0xFFEAB859, 0xFF96672B, 0xFF30487F, 0xFF30487F, 0xFF96672B, 0xFFEAB859, 0xFFDFA43B, 0xFF3A2410], s: const [0, .06, .16, .23, .26, .74, .77, .86, .94, 1], deitado: true));
     final m = Rect.fromLTRB(s.width * .29, 0, s.width * .71, s.height), x = m.center.dx;
     c.drawRect(m, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(_azul, _roxo, de)!, Color.lerp(_azul, _roxo, ate)!]).createShader(m));
     c.drawRect(m, Paint()..shader = _deg(m, const [0x66000A1E, 0x00000000, 0x66000A1E], deitado: true));
@@ -218,9 +218,9 @@ class _PintorBotao extends CustomPainter {
     final a = Offset.zero & s;
     RRect r(double d, [double baixo = 0]) => RRect.fromRectAndRadius(Rect.fromLTRB(d * u, d * u, s.width - d * u, s.height - (d + baixo) * u), Radius.circular((20 - d * .6) * u));
     c.drawRRect(r(0).shift(Offset(0, 5 * u)), Paint()..color = const Color(0x77000000)..maskFilter = MaskFilter.blur(BlurStyle.normal, 6 * u));
-    c.drawRRect(r(0), Paint()..color = Color(ouro ? 0xFF6A3F0C : 0xFF17502A));
-    c.drawRRect(r(3), Paint()..shader = _deg(a, ouro ? const [0xFFFFE48E, 0xFFEDB53F, 0xFFB06C1C] : const [0xFF9FF18F, 0xFF4FAE46, 0xFF1E6E30]));
-    c.drawRRect(r(8, 5), Paint()..shader = _deg(a, ouro ? const [0xFFF6D368, 0xFFF0C047, 0xFFDB9A2C] : const [0xFF74CB60, 0xFF4FAE46, 0xFF2E8E35]));
+    c.drawRRect(r(0), Paint()..color = Color(ouro ? 0xFF73440C : 0xFF17502A));
+    c.drawRRect(r(3), Paint()..shader = _deg(a, ouro ? const [0xFFFFDB69, 0xFFF3B32C, 0xFFBD7219] : const [0xFF9FF18F, 0xFF4FAE46, 0xFF1E6E30]));
+    c.drawRRect(r(8, 5), Paint()..shader = _deg(a, ouro ? const [0xFFF9CD48, 0xFFF5BE31, 0xFFE89D20] : const [0xFF74CB60, 0xFF4FAE46, 0xFF2E8E35]));
     final luz = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 6 * u
@@ -243,8 +243,8 @@ class VoltarPasse extends _Fixa {
     RRect r(double d) => RRect.fromRectAndRadius(a.deflate(d * u), Radius.circular((20 - d * .8) * u));
     c.drawRRect(r(0).shift(Offset(0, 5 * u)), Paint()..color = const Color(0x88000000)..maskFilter = MaskFilter.blur(BlurStyle.normal, 6 * u));
     c.drawRRect(r(0), Paint()..color = const Color(0xFF3C261B));
-    c.drawRRect(r(2.5), Paint()..shader = _deg(a, const [0xFFF6DB86, 0xFFC99B4C, 0xFFA97637]));
-    c.drawRRect(r(9), Paint()..shader = _deg(a, const [0xFF40566E, 0xFF25364F, 0xFF1C2A42]));
+    c.drawRRect(r(2.5), Paint()..shader = _deg(a, const [0xFFF9D462, 0xFFDCA039, 0xFFBC7E31]));
+    c.drawRRect(r(9), Paint()..shader = _deg(a, const [0xFF506895, 0xFF364F83, 0xFF2C4479]));
     final o = a.center;
     final p = Path()
       ..moveTo(o.dx + 11 * u, o.dy - 20 * u)
@@ -255,7 +255,7 @@ class VoltarPasse extends _Fixa {
       ..strokeWidth = l * u
       ..strokeJoin = StrokeJoin.miter;
     c.drawPath(p, t(17)..color = const Color(0xFF31250F));
-    c.drawPath(p, t(11)..shader = _deg(a, const [0xFFFFE79A, 0xFFE6B95C, 0xFFCFA153], s: const [.2, .5, .8]));
+    c.drawPath(p, t(11)..shader = _deg(a, const [0xFFFFE183, 0xFFEFB641, 0xFFE0A33D], s: const [.2, .5, .8]));
   }
 }
 
@@ -265,9 +265,9 @@ class RelogioPasse extends _Fixa {
   @override
   void paint(Canvas c, Size s) {
     final a = Offset.zero & s, o = a.center, r = s.width / 2;
-    final ouro = Paint()..shader = _deg(a, const [0xFFFFDF92, 0xFFD39A3F]);
+    final ouro = Paint()..shader = _deg(a, const [0xFFFFD571, 0xFFE29D2E]);
     c.drawCircle(o, r, ouro);
-    c.drawCircle(o, r - 6 * u, Paint()..color = const Color(0xFF1B2A45));
+    c.drawCircle(o, r - 6 * u, Paint()..color = const Color(0xFF29417B));
     final p = Path()
       ..moveTo(o.dx, o.dy - r * .55)
       ..lineTo(o.dx, o.dy)
@@ -277,7 +277,7 @@ class RelogioPasse extends _Fixa {
       ..strokeWidth = 5.5 * u
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
-      ..color = const Color(0xFFF2C467));
+      ..color = const Color(0xFFF7BD47));
   }
 }
 
@@ -290,8 +290,8 @@ class CaixaFinal extends _Fixa {
     RRect r(double d) => RRect.fromRectAndRadius(a.deflate(d * u), Radius.circular((30 - d) * u));
     c.drawRRect(r(0).shift(Offset(0, 8 * u)), Paint()..color = const Color(0xAA000000)..maskFilter = MaskFilter.blur(BlurStyle.normal, 12 * u));
     c.drawRRect(r(0), Paint()..color = const Color(0xFF3A2410));
-    c.drawRRect(r(2), Paint()..shader = _deg(a, const [0xFFF3DB8A, 0xFFD9AE5C, 0xFFE6C069]));
-    c.drawRRect(r(8), Paint()..shader = _deg(a, const [0xFF3D2068, 0xFF6B3392, 0xFF7E3F96, 0xFF6B3392, 0xFF4F2857], deitado: true));
+    c.drawRRect(r(2), Paint()..shader = _deg(a, const [0xFFF6D66B, 0xFFE6AE42, 0xFFEFBD4A]));
+    c.drawRRect(r(8), Paint()..shader = _deg(a, const [0xFF392174, 0xFF6B3392, 0xFF7E3F96, 0xFF6B3392, 0xFF4F2857], deitado: true));
   }
 }
 
@@ -301,7 +301,7 @@ class RodapePasse extends _Fixa {
   @override
   void paint(Canvas c, Size s) {
     final a = Offset.zero & s;
-    c.drawRect(a, Paint()..shader = _deg(a, const [0xFF335475, 0xFF2A4463, 0xFF1C2C46], s: const [.1, .2, 1]));
+    c.drawRect(a, Paint()..shader = _deg(a, const [0xFF3A5C99, 0xFF355390, 0xFF2A437C], s: const [.1, .2, 1]));
     _barraOuro(c, Rect.fromLTWH(0, 3 * u, s.width, 15 * u), u);
   }
 }

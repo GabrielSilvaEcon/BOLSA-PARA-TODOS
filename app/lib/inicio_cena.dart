@@ -17,7 +17,7 @@ import 'treino/alvos.dart';
 /// baixo começa em [alturaInicio]): `v` é o tamanho na tela de 1 ponto dela. O topo fica preso em cima, os quadros ficam presos no menu e a sala,
 /// com a arena, os emblemas e o progresso, cresce para ocupar o que sobra.
 const _pasta = 'assets/inicio/';
-const _ouroTexto = Color(0xFFE2C07A), _claro = Color(0xFFF1F4F7), _cinza = Color(0xFFB4BECA);
+const _ouroTexto = Color(0xFFEBBC5A), _claro = Color(0xFFF1F4F7), _cinza = Color(0xFFBFC7D2);
 
 class CenaInicio extends StatelessWidget {
   const CenaInicio({
@@ -71,7 +71,7 @@ class CenaInicio extends StatelessWidget {
               width: w,
               height: alt + menu,
               child: Stack(clipBehavior: Clip.hardEdge, children: [
-                const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0C1929), Color(0xFF0B1421)], stops: [.3, .6])))),
+                const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF163062), Color(0xFF182D5A)], stops: [.3, .6])))),
                 // a sala, com o projetor exatamente embaixo da arena
                 Positioned(
                   left: m - 562.5 * k,
@@ -115,7 +115,7 @@ class CenaInicio extends StatelessWidget {
           painter: _Penumbra(v),
           child: Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
             Positioned(top: 28 * v, width: 86 * v, height: 72 * v, child: Image.asset('$_pasta$id.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
-            Positioned(top: 110 * v, child: Text(nome, maxLines: 1, style: barlow(32 * v, forte: true, cor: const Color(0xFFF7DFA8)).copyWith(shadows: [Shadow(color: const Color(0xE6060E1A), blurRadius: 6 * v)]))),
+            Positioned(top: 110 * v, child: Text(nome, maxLines: 1, style: barlow(32 * v, forte: true, cor: const Color(0xFFF7DFA7)).copyWith(shadows: [Shadow(color: const Color(0xE60E2453), blurRadius: 6 * v)]))),
             if (pedidos) Positioned(right: 46 * v, top: 16 * v, child: KeyedSubtree(key: const Key('home_amigos_aviso'), child: PontoAviso(v))),
           ]),
         ));
@@ -154,7 +154,7 @@ class CenaInicio extends StatelessWidget {
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(inteiroHud(_trofeus), key: const Key('home_trofeus'), style: barlow(60 * v, forte: true, cor: const Color(0xFFF3CC7C)).copyWith(shadows: [Shadow(color: const Color(0xCC060E1A), blurRadius: 8 * v)])),
+              Text(inteiroHud(_trofeus), key: const Key('home_trofeus'), style: barlow(60 * v, forte: true, cor: const Color(0xFFF7C256)).copyWith(shadows: [Shadow(color: const Color(0xCC060E1A), blurRadius: 8 * v)])),
               SizedBox(width: 9 * v),
               Image.asset('${_pasta}trofeu_ouro.webp', height: 52 * v, filterQuality: FilterQuality.medium),
             ]),
@@ -212,7 +212,7 @@ class CenaInicio extends StatelessWidget {
               builder: (_, f) {
                 final k = .5 + .5 * sin(pulso.value * 8 * pi);
                 return DecoratedBox(
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(24 * v), boxShadow: [BoxShadow(color: const Color(0xFFFFC765).withValues(alpha: .16 + (prontos > 0 ? .34 : .16) * k), blurRadius: (16 + 16 * k) * v)]),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(24 * v), boxShadow: [BoxShadow(color: const Color(0xFFFFBB45).withValues(alpha: .16 + (prontos > 0 ? .34 : .16) * k), blurRadius: (16 + 16 * k) * v)]),
                   child: f,
                 );
               },
@@ -269,7 +269,7 @@ class CenaInicio extends StatelessWidget {
         ));
   }
 
-  Widget _conta(double v, String t, Key k) => Text(t, key: k, style: barlow(31 * v, cor: _claro).copyWith(shadows: [Shadow(color: const Color(0xFF0B1626), blurRadius: 5 * v), Shadow(color: const Color(0xFF0B1626), blurRadius: 3 * v)]));
+  Widget _conta(double v, String t, Key k) => Text(t, key: k, style: barlow(31 * v, cor: _claro).copyWith(shadows: [Shadow(color: const Color(0xFF152D60), blurRadius: 5 * v), Shadow(color: const Color(0xFF152D60), blurRadius: 3 * v)]));
 
   /// Prêmio esperando: o quadro respira até o jogador tocar.
   Widget _respira(BuildContext context, bool sim, Widget f) =>
@@ -277,7 +277,7 @@ class CenaInicio extends StatelessWidget {
 }
 
 Paint _deg(Rect a, List<Color> l, [List<double>? p]) => Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l, stops: p).createShader(a);
-const _ouroBorda = [Color(0xFFEFD08A), Color(0xFFB88D4A)];
+const _ouroBorda = [Color(0xFFF3CA6E), Color(0xFFD19639)];
 
 /// Bolinha vermelha com o número do que está esperando.
 class SeloAviso extends StatelessWidget {
@@ -341,10 +341,10 @@ class _Vidro extends CustomPainter {
     final a = Offset.zero & s;
     if (!borda) {
       if (aceso) c.drawPath(_forma(a, v), Paint()..color = const Color(0x8049E58A)..maskFilter = MaskFilter.blur(BlurStyle.normal, 16 * v));
-      c.drawPath(_forma(a, v), _deg(a, ouro ? const [Color(0xF5745F39), Color(0xF5574729)] : const [Color(0xF01B3A4C), Color(0xF0142B3B), Color(0xF0142A39)]));
+      c.drawPath(_forma(a, v), _deg(a, ouro ? const [Color(0xF58E703A), Color(0xF55A492A)] : const [Color(0xF0254A80), Color(0xF01F4073), Color(0xF0204071)]));
       return;
     }
-    final p = _deg(a, ouro ? const [Color(0xFFE8C67C), Color(0xFFC49A52)] : (aceso ? const [Color(0xFF7CF0A8), Color(0xFF3FAE73)] : const [Color(0xFF3C7C89), Color(0xFF2C6270)]))
+    final p = _deg(a, ouro ? const [Color(0xFFEFC05A), Color(0xFFD9A03E)] : (aceso ? const [Color(0xFF7CF0A8), Color(0xFF3FAE73)] : const [Color(0xFF3D6FA0), Color(0xFF326197)]))
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.4 * v;
     c.drawPath(_forma(a, v, 1.7), p);
@@ -378,11 +378,11 @@ class _Arco extends CustomPainter {
     for (final (m, q) in [(me, min(cheio, me.length)), (md, max(0.0, cheio - me.length))]) {
       final todo = m.extractPath(0, m.length), ate = m.extractPath(0, q);
       final ouro = q > m.length * .5;
-      c.drawPath(todo, t..strokeWidth = 39 * v..color = ouro ? const Color(0xFFB58F50) : const Color(0xFF356A76)..shader = null..maskFilter = null);
-      c.drawPath(todo, t..strokeWidth = 33 * v..color = const Color(0xFF0E2233));
+      c.drawPath(todo, t..strokeWidth = 39 * v..color = ouro ? const Color(0xFFCF983E) : const Color(0xFF3D6999)..shader = null..maskFilter = null);
+      c.drawPath(todo, t..strokeWidth = 33 * v..color = const Color(0xFF16366C));
       if (q <= 0) continue;
-      c.drawPath(ate, t..strokeWidth = 27 * v..color = const Color(0x80F0B850)..maskFilter = MaskFilter.blur(BlurStyle.normal, 9 * v));
-      c.drawPath(ate, t..strokeWidth = 23 * v..color = Colors.white..maskFilter = null..shader = const LinearGradient(colors: [Color(0xFFE0A94E), Color(0xFFFFE29A)]).createShader(m.extractPath(0, m.length).getBounds()));
+      c.drawPath(ate, t..strokeWidth = 27 * v..color = const Color(0x80F5B338)..maskFilter = MaskFilter.blur(BlurStyle.normal, 9 * v));
+      c.drawPath(ate, t..strokeWidth = 23 * v..color = Colors.white..maskFilter = null..shader = const LinearGradient(colors: [Color(0xFFEBA738), Color(0xFFFFDB83)]).createShader(m.extractPath(0, m.length).getBounds()));
       t.shader = null;
     }
   }
@@ -398,11 +398,11 @@ class _Barra extends CustomPainter {
   void paint(Canvas c, Size s) {
     final a = Offset.zero & s;
     RRect r(double d) => RRect.fromRectAndRadius(a.deflate(d * v), Radius.circular(s.height));
-    c.drawRRect(r(0), Paint()..color = const Color(0xFFA5854C));
+    c.drawRRect(r(0), Paint()..color = const Color(0xFFC5943E));
     c.drawRRect(r(2.5), Paint()..color = const Color(0xFF3D3222));
     if (pct <= 0) return;
     final f = a.deflate(3.5 * v), b = Rect.fromLTWH(f.left, f.top, f.height + (f.width - f.height) * pct, f.height);
-    c.drawRRect(RRect.fromRectAndRadius(b, Radius.circular(f.height)), Paint()..shader = const LinearGradient(colors: [Color(0xFFF0BE62), Color(0xFFFFE9AE)]).createShader(b));
+    c.drawRRect(RRect.fromRectAndRadius(b, Radius.circular(f.height)), Paint()..shader = const LinearGradient(colors: [Color(0xFFF5B744), Color(0xFFFFE9AD)]).createShader(b));
   }
 
   @override
@@ -441,7 +441,7 @@ class _Penumbra extends CustomPainter {
   @override
   void paint(Canvas c, Size s) {
     final r = Rect.fromCenter(center: Offset(s.width / 2, s.height * .56), width: s.width * 1.12, height: s.height * 1.2);
-    c.drawOval(r, Paint()..shader = const RadialGradient(colors: [Color(0xC7081322), Color(0x8C081322), Color(0x00081322)], stops: [0, .5, 1]).createShader(r));
+    c.drawOval(r, Paint()..shader = const RadialGradient(colors: [Color(0x99102B66), Color(0x66102B66), Color(0x00102B66)], stops: [0, .5, 1]).createShader(r));
   }
 
   @override

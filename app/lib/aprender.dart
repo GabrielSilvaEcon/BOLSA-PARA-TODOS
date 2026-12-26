@@ -144,11 +144,11 @@ class _AreaTelaState extends State<AreaTela> {
     final u = min(z.width / 1125, 0.6);
     final provas = widget.area == 'certificacoes' && widget.cert == null;
     return Scaffold(
-      backgroundColor: const Color(0xFF14102A),
+      backgroundColor: const Color(0xFF202763),
       body: Stack(fit: StackFit.expand, children: [
         provas ? Image.asset('${pecas}fundo_cert.webp', fit: BoxFit.cover) : FundoArea(area: widget.area),
         Column(children: [
-          TopoLeitura(u: u, titulo: widget.titulo.toUpperCase(), fundo: provas ? const Color(0xFF180D2D) : const Color(0xFF0C1124)),
+          TopoLeitura(u: u, titulo: widget.titulo.toUpperCase(), fundo: provas ? const Color(0xFF1B134B) : const Color(0xFF192A5E)),
           Expanded(
             child: RefreshIndicator(
               onRefresh: _carregar,
@@ -160,7 +160,7 @@ class _AreaTelaState extends State<AreaTela> {
                   SizedBox(height: 77 * u),
                   for (final (i, c) in certs.indexed) Entrada(ordem: 1 + i, child: _cardCert(u, i, c)),
                   SizedBox(height: 26 * u),
-                  Text('Conteúdo de estudo, sem vínculo com a ANBIMA.', textAlign: TextAlign.center, style: textoAprender(36 * u, const Color(0xFF7F8FB4), FontWeight.w400)),
+                  Text('Conteúdo de estudo, sem vínculo com a ANBIMA.', textAlign: TextAlign.center, style: textoAprender(36 * u, const Color(0xFF94A3C7), FontWeight.w400)),
                 ],
                 if (d != null && certs.isEmpty) _emBreve(),
               ]),
@@ -210,14 +210,14 @@ class _AreaTelaState extends State<AreaTela> {
   Widget _barraCert(double u, double v) => Container(
         height: 38 * u,
         padding: EdgeInsets.all(5 * u),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(20 * u), color: const Color(0xFF0E1831), border: Border.all(color: const Color(0xFF2B4270), width: 4 * u)),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(20 * u), color: const Color(0xFF172E6A), border: Border.all(color: const Color(0xFF314E97), width: 4 * u)),
         child: Align(
           alignment: Alignment.centerLeft,
           child: v <= 0
               ? null
               : FractionallySizedBox(
                   widthFactor: v.clamp(0.06, 1.0),
-                  child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(12 * u), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF0CD79), Color(0xFFCB9A48)]))),
+                  child: Container(decoration: BoxDecoration(borderRadius: BorderRadius.circular(12 * u), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF5C654), Color(0xFFDD9E35)]))),
                 ),
         ),
       );
@@ -225,11 +225,11 @@ class _AreaTelaState extends State<AreaTela> {
   Widget _emBreve() => Container(
         margin: const EdgeInsets.only(top: 10),
         padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), color: const Color(0xE60B2C5E), border: Border.all(color: const Color(0xFF4F88E6), width: 1.6)),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(20), color: const Color(0xE60E368D), border: Border.all(color: const Color(0xFF4F88E6), width: 1.6)),
         child: Column(children: [
           Image.asset('assets/home/urso_joinha.webp', height: 110),
           const SizedBox(height: 8),
-          const Text('Trilhas a caminho!', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Color(0xFFF2B84B))),
+          const Text('Trilhas a caminho!', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Color(0xFFF7B334))),
           const SizedBox(height: 4),
           const Text('Estamos preparando as lições desta área. Enquanto isso, que tal começar por Educação financeira?',
               textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, color: Colors.white)),
@@ -281,7 +281,7 @@ class FundoArea extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Stack(fit: StackFit.expand, children: [
-        const ColoredBox(color: Color(0xFF0B1024)),
+        const ColoredBox(color: Color(0xFF16275E)),
         Image.asset('assets/aprender/mundos/$area.webp', fit: BoxFit.cover, alignment: Alignment.topCenter, errorBuilder: (_, __, ___) => const SizedBox()),
         const ColoredBox(color: Color(0x990B1024)),
       ]);
@@ -315,7 +315,7 @@ class _Enfeite extends CustomPainter {
     c.drawPath(
       seta,
       Paint()
-        ..shader = const LinearGradient(colors: [Color(0x00FF9A3C), Color(0x88FFB84D)]).createShader(Rect.fromLTWH(w * 0.6, 0, w * 0.4, h))
+        ..shader = const LinearGradient(colors: [Color(0x00FF9A3C), Color(0x88FFAE34)]).createShader(Rect.fromLTWH(w * 0.6, 0, w * 0.4, h))
         ..style = PaintingStyle.stroke
         ..strokeWidth = 7
         ..strokeCap = StrokeCap.round
@@ -326,7 +326,7 @@ class _Enfeite extends CustomPainter {
       ..lineTo(w * 0.95 + 8, h * 0.18 + 12)
       ..lineTo(w * 0.95 - 16, h * 0.18 + 2)
       ..close();
-    c.drawPath(ponta, Paint()..color = const Color(0x88FFB84D));
+    c.drawPath(ponta, Paint()..color = const Color(0x88FFAE34));
   }
 
   @override
@@ -351,7 +351,7 @@ class JanelaLicao extends StatelessWidget {
               width: 285 * u,
               height: 152 * u,
               padding: EdgeInsets.symmetric(horizontal: 14 * u),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(28 * u), color: const Color(0xFF121A30), border: Border.all(color: const Color(0xFF26396A), width: 4 * u)),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(28 * u), color: const Color(0xFF213469), border: Border.all(color: const Color(0xFF2B4894), width: 4 * u)),
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Image.asset('$pecas$ic.webp', height: 60 * u),
                 SizedBox(height: 8 * u),

@@ -26,7 +26,7 @@ class TreinoTela extends StatelessWidget {
     return Scaffold(
       backgroundColor: fundoNoite,
       body: DecoratedBox(
-        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF091524), Color(0xFF0E2140), Color(0xFF091626)], stops: [.1, .42, .8])),
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF112B5E), Color(0xFF133277), Color(0xFF102B60)], stops: [.1, .42, .8])),
         child: Column(children: [
           TopoMoldura(u: u, titulo: 'Treino', asset: 'assets/treino/titulo_treino.webp', larg: 378),
           Expanded(
@@ -43,7 +43,7 @@ class TreinoTela extends StatelessWidget {
                               Container(
                                   height: 4 * u,
                                   margin: EdgeInsets.fromLTRB(78 * u, 84 * u, 78 * u, 92 * u),
-                                  decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0x00B08A4A), Color(0xFFB08A4A), Color(0x00B08A4A)]))),
+                                  decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0x00CC953A), Color(0xFFCC953A), Color(0x00CC953A)]))),
                               Column(children: [
                                 _etapa(u, 0, asset: 'lupa', titulo: 'Primeira partida', texto: 'Comprar ou vender, stop,\nalvo e zerar', aoTocar: () => _partida(context, Treino.primeira)),
                                 _etapa(u, 1, asset: 'setas', titulo: 'Estratégia e setup', texto: 'Suporte, setup e stop\nnuma partida guiada', aoTocar: () => _partida(context, Treino.estrategia)),
@@ -57,10 +57,10 @@ class TreinoTela extends StatelessWidget {
                     ),
                   ),
           ),
-          Container(height: 6 * u, decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF9A7338), Color(0xFFCBA35A), Color(0xFF9A7338)]))),
+          Container(height: 6 * u, decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFFBD852F), Color(0xFFDDA743), Color(0xFFBD852F)]))),
           Container(
             width: double.infinity,
-            color: const Color(0xFF13233D),
+            color: const Color(0xFF1C3875),
             padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
             child: Center(
               heightFactor: 1,
@@ -103,12 +103,12 @@ class TreinoTela extends StatelessWidget {
           top: 143 * u,
           width: 700 * u,
           height: 116 * u,
-          child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.topLeft, child: Text(texto, style: barlow(47 * u, cor: const Color(0xFFA3B2C4)))),
+          child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.topLeft, child: Text(texto, style: barlow(47 * u, cor: const Color(0xFFB1BFCF)))),
         ),
-        Positioned(right: 38 * u, top: 111 * u, child: Icon(Icons.chevron_right_rounded, size: 92 * u, color: const Color(0xFFD9B565))),
+        Positioned(right: 38 * u, top: 111 * u, child: Icon(Icons.chevron_right_rounded, size: 92 * u, color: const Color(0xFFE6B549))),
       ]),
     );
-    const escuro = Color(0xFF9A7338);
+    const escuro = Color(0xFFBD852F);
     return Semantics(
       button: true,
       child: GestureDetector(
@@ -130,10 +130,10 @@ class TreinoTela extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFFC49E5A), width: 6 * u),
-                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF17304F), Color(0xFF12223C)]),
+                  border: Border.all(color: const Color(0xFFD9A344), width: 6 * u),
+                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1D3F83), Color(0xFF1B3674)]),
                 ),
-                child: Text('${i + 1}', textScaler: TextScaler.noScaling, style: barlow(67 * u, forte: true, cor: const Color(0xFFE0BC6C))),
+                child: Text('${i + 1}', textScaler: TextScaler.noScaling, style: barlow(67 * u, forte: true, cor: const Color(0xFFEBBA4D))),
               ),
             ),
           ]),

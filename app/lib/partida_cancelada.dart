@@ -60,7 +60,7 @@ class _PartidaCanceladaState extends State<PartidaCancelada> with SingleTickerPr
           ),
         );
     return Material(
-      color: const Color(0xFF070B1C),
+      color: const Color(0xFF102055),
       child: MediaQuery.withNoTextScaling(
         child: CenaArte(
           foco: 1300,
@@ -87,7 +87,7 @@ class _PartidaCanceladaState extends State<PartidaCancelada> with SingleTickerPr
                 fit: BoxFit.scaleDown,
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: 969 * u),
-                  child: Text(widget.motivo ?? 'A partida não chegou a começar', key: const Key('pc_motivo'), textAlign: TextAlign.center, style: barlow(54.5 * u, cor: const Color(0xFFE6C98B)).copyWith(height: 1.12, shadows: sombra)),
+                  child: Text(widget.motivo ?? 'A partida não chegou a começar', key: const Key('pc_motivo'), textAlign: TextAlign.center, style: barlow(54.5 * u, cor: const Color(0xFFEAC678)).copyWith(height: 1.12, shadows: sombra)),
                 ),
               ),
             ),
@@ -102,7 +102,7 @@ class _PartidaCanceladaState extends State<PartidaCancelada> with SingleTickerPr
                   padding: EdgeInsets.fromLTRB(66 * u, 12 * u, 40 * u, 12 * u),
                   child: Row(children: [
                     DecoratedBox(
-                      decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: const Color(0x66E8B84E), blurRadius: 36 * u, spreadRadius: -8 * u)]),
+                      decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: const Color(0x66F0B637), blurRadius: 36 * u, spreadRadius: -8 * u)]),
                       child: Image.asset('assets/liga/taca.webp', width: 114 * u, filterQuality: FilterQuality.medium),
                     ),
                     SizedBox(width: 42 * u),

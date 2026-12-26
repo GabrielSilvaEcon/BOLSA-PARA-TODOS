@@ -195,7 +195,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
   Widget build(BuildContext context) => PopScope(
         canPop: !widget.obrigatorio,
         child: Scaffold(
-          backgroundColor: const Color(0xFF0F1F2F),
+          backgroundColor: const Color(0xFF1A3668),
           body: MediaQuery.withNoTextScaling(
             child: Center(
               child: ConstrainedBox(
@@ -208,7 +208,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
                     // em tela baixa o palco encolhe, para sobrarem duas fileiras de opções
                     final palco = (c.maxHeight - 1325 * u).clamp(430 * u, 675 * u);
                     return ColoredBox(
-                      color: const Color(0xFF0B1726),
+                      color: const Color(0xFF152E60),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         _topo(u),
                         LinhaOuro(u: u),
@@ -231,7 +231,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
   Widget _topo(double u) => Container(
         height: 192 * u,
         padding: EdgeInsets.fromLTRB(42 * u, 10 * u, 42 * u, 0),
-        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF0F1F2F), Color(0xFF122237)])),
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1A3668), Color(0xFF1D386F)])),
         child: Row(children: [
           if (widget.obrigatorio)
             SizedBox(width: 106 * u)
@@ -280,7 +280,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
 
   Widget _categorias(double u) => Container(
         height: 112 * u,
-        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF132436), Color(0xFF12233A)])),
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF203B6F), Color(0xFF1C3872)])),
         child: ListView(
           scrollDirection: Axis.horizontal,
           padding: EdgeInsets.symmetric(horizontal: 43 * u, vertical: 23 * u),
@@ -377,7 +377,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
     // cabelo comprido ocupa mais altura: um pouco menor, para não cobrir o nome
     final chapeu = campo == 'chapeu', liga = it['so_liga'] != null && chapeu, t = (liga ? 164 : chapeu ? 192 : campo == 'cabelo' && id.startsWith('long') ? 202 : 223) * u;
     // a peça de liga tapa cabelo, brinco e quase tudo: nos outros cartões o rosto aparece sem ela
-    final cfg = {..._cfg, if (_cfg['chapeu']!.startsWith('liga_')) 'chapeu': 'nenhum', campo: id}, fundo = fundoDe(cfg) ?? (campo == 'fundo' ? const [Color(0xFFF0CF74), Color(0xFFDDAE50), Color(0xFFB9802F)] : null);
+    final cfg = {..._cfg, if (_cfg['chapeu']!.startsWith('liga_')) 'chapeu': 'nenhum', campo: id}, fundo = fundoDe(cfg) ?? (campo == 'fundo' ? const [Color(0xFFF5C951), Color(0xFFE9AE39), Color(0xFFD18A25)] : null);
     return CartaoOpcao(
       key: ValueKey('opcao_${campo}_$id'),
       u: u,
@@ -401,8 +401,8 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
   Widget _rodape(double u) => Container(
         padding: EdgeInsets.fromLTRB(38 * u, 29 * u, 38 * u, max(28 * u, MediaQuery.paddingOf(context).bottom + 10 * u)),
         decoration: BoxDecoration(
-          color: const Color(0xFF122237),
-          border: Border(top: BorderSide(color: const Color(0xFF2F4E73), width: 4 * u)),
+          color: const Color(0xFF1D386F),
+          border: Border(top: BorderSide(color: const Color(0xFF355798), width: 4 * u)),
         ),
         child: Pressionavel(
           key: const Key('editor_salvar'),
@@ -441,7 +441,7 @@ class _PortaoPersonagemState extends State<PortaoPersonagem> {
 
   @override
   Widget build(BuildContext context) {
-    if (_obrigatorio == null) return const Scaffold(backgroundColor: Color(0xFF071433), body: Center(child: CircularProgressIndicator()));
+    if (_obrigatorio == null) return const Scaffold(backgroundColor: Color(0xFF0C276C), body: Center(child: CircularProgressIndicator()));
     if (_obrigatorio!) return EditorPersonagem(api: widget.api, obrigatorio: true, aoConcluir: () => setState(() => _obrigatorio = false));
     return widget.child;
   }

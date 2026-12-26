@@ -25,7 +25,7 @@ Future<void> abrirUltimasPartidas(BuildContext context, {required List<int> ulti
   if (jogar == true) aoJogar?.call();
 }
 
-const _verde = Color(0xFF4DBB6A), _vermelho = Color(0xFFE0484B), _ouro = Color(0xFFE9BE5A), _cinza = Color(0xFF9AA6B6);
+const _verde = Color(0xFF4DBB6A), _vermelho = Color(0xFFFF6B6E), _ouro = Color(0xFFF1BB3F), _cinza = Color(0xFFADB9C8);
 
 /// A janela, em pontos da arte aprovada (923 de largura; ela vai do y 228 ao 1818).
 class UltimasPartidas extends StatefulWidget {
@@ -101,7 +101,7 @@ class _UltimasPartidasState extends State<UltimasPartidas> with TickerProviderSt
               child: Stack(clipBehavior: Clip.none, children: [
                 em(50, 253, 823, 1565 - tira, CustomPaint(painter: _Moldura(e))),
                 em(157, 312, 611, 74, Semantics(header: true, label: 'Últimas partidas', child: Image.asset('assets/liga/t_ultimas.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium))),
-                em(101, 423, 720, 4, const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF9B7A44), Color(0xFFE6C878), Color(0xFF9B7A44)])))),
+                em(101, 423, 720, 4, const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFFBE8B39), Color(0xFFEEC556), Color(0xFFBE8B39)])))),
                 em(
                   120,
                   468,
@@ -120,7 +120,7 @@ class _UltimasPartidasState extends State<UltimasPartidas> with TickerProviderSt
                   721,
                   528,
                   CustomPaint(
-                    painter: _Caixa(e, 18, fundo: const [Color(0xFF1A2B47), Color(0xFF13223A)]),
+                    painter: _Caixa(e, 18, fundo: const [Color(0xFF26417D), Color(0xFF1E3872)]),
                     child: n == 0
                         ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                             Opacity(opacity: .5, child: taca(150)),
@@ -145,7 +145,7 @@ class _UltimasPartidasState extends State<UltimasPartidas> with TickerProviderSt
                   quadro(101, 224, '$v', _verde, v == 1 ? 'Vitória' : 'Vitórias'),
                   quadro(349, 225, '$d', _vermelho, d == 1 ? 'Derrota' : 'Derrotas'),
                   quadro(597, 225, '${saldo > 0 ? '+' : ''}$saldo', saldo < 0 ? _vermelho : _ouro, 'Saldo', comTaca: true),
-                  em(101, 1388, 128, 38, cabe(Text('Última', style: barlow(31 * e, forte: true, cor: const Color(0xFFF0CD6E))))),
+                  em(101, 1388, 128, 38, cabe(Text('Última', style: barlow(31 * e, forte: true, cor: const Color(0xFFF5C84C))))),
                   for (final (i, x) in widget.ultimos.reversed.take(10).indexed)
                     em(
                       101 + 148.3 * (i % 5),
@@ -188,13 +188,13 @@ class _Ficha extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (borda, fundo) = x > 0 ? (_verde, const Color(0xFF307F4D)) : (x < 0 ? (_vermelho, const Color(0xFFA53434)) : (const Color(0xFF7C8CA6), const Color(0xFF44536F)));
+    final (borda, fundo) = x > 0 ? (_verde, const Color(0xFF307F4D)) : (x < 0 ? (_vermelho, const Color(0xFFA53434)) : (const Color(0xFF94A4BE), const Color(0xFF556793)));
     return Container(
       padding: EdgeInsets.all((ultima ? 4.5 : 0) * e),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(17 * e),
-        gradient: ultima ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE08A), Color(0xFFD9A440)]) : null,
-        boxShadow: [if (ultima) BoxShadow(color: const Color(0x99F0C250), blurRadius: 14 * e) else BoxShadow(color: const Color(0x66040A16), blurRadius: 8 * e, offset: Offset(0, 5 * e))],
+        gradient: ultima ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFD663), Color(0xFFE6A72E)]) : null,
+        boxShadow: [if (ultima) BoxShadow(color: const Color(0x99F5BF38), blurRadius: 14 * e) else BoxShadow(color: const Color(0x66040A16), blurRadius: 8 * e, offset: Offset(0, 5 * e))],
       ),
       child: Container(
         alignment: Alignment.center,
@@ -207,7 +207,7 @@ class _Ficha extends StatelessWidget {
 
 /// Quadro azul-escuro de borda dourada.
 class _Caixa extends CustomPainter {
-  const _Caixa(this.e, this.raio, {this.fundo = const [Color(0xFF14233E), Color(0xFF14243C)]});
+  const _Caixa(this.e, this.raio, {this.fundo = const [Color(0xFF1E3875), Color(0xFF1F3A74)]});
   final double e, raio;
   final List<Color> fundo;
 
@@ -221,7 +221,7 @@ class _Caixa extends CustomPainter {
     c.drawRRect(r, Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 4 * e
-      ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFCBA765), Color(0xFF8C7143)]).createShader(a));
+      ..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFDDAA4B), Color(0xFFB1863C)]).createShader(a));
   }
 
   @override
@@ -240,8 +240,8 @@ class _Moldura extends CustomPainter {
       ..color = const Color(0xB3040A16)
       ..maskFilter = MaskFilter.blur(BlurStyle.normal, 18 * e));
     final fora = RRect.fromRectAndRadius(a.deflate(4 * e), Radius.circular(21 * e));
-    c.drawRRect(fora, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF214261), Color(0xFF1C3452), Color(0xFF182C45), Color(0xFF111C33)], stops: [0, .15, .5, 1]).createShader(a));
-    final ouro = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFDDBB74), Color(0xFFB48C48), Color(0xFFA37D43)]).createShader(a);
+    c.drawRRect(fora, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF274C8E), Color(0xFF254585), Color(0xFF23407B), Color(0xFF1D346C)], stops: [0, .15, .5, 1]).createShader(a));
+    final ouro = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFE8B955), Color(0xFFCE9738), Color(0xFFC38C37)]).createShader(a);
     // o fio azul para nos arcos
     c.save();
     c.clipRRect(fora);
@@ -255,7 +255,7 @@ class _Moldura extends CustomPainter {
     c.drawRRect(RRect.fromRectAndRadius(a.deflate(19.5 * e), Radius.circular(14 * e)), Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 4 * e
-      ..color = const Color(0xFF314B6D));
+      ..color = const Color(0xFF3B5995));
     c.restore();
     for (final o in cantos) {
       c.drawCircle(o, raio, Paint()
@@ -305,7 +305,7 @@ class _Grafico extends CustomPainter {
     c.scale(e);
     final n = ultimos.length, col = n < 4 ? 5 : n, p = [for (var i = 0; i <= n; i++) ponto(ultimos, trofeus, i)];
     final grade = Paint()
-      ..color = const Color(0x595A7BA6)
+      ..color = const Color(0x597192BE)
       ..strokeWidth = 1.8;
     for (var i = 1; i <= col; i++) {
       final x = _x0 + (_x1 - _x0) * i / col;
@@ -316,7 +316,7 @@ class _Grafico extends CustomPainter {
       c.drawLine(Offset(_x0, y), Offset(_x1, y), grade);
     }
     final eixo = Paint()
-      ..color = const Color(0xFF3C5777)
+      ..color = const Color(0xFF5672A2)
       ..strokeWidth = 4;
     c.drawLine(const Offset(_x0, _y0), const Offset(_x0, _y1), eixo);
     c.drawLine(const Offset(_x0 - 2, _y1), const Offset(_x1, _y1), eixo);
@@ -334,34 +334,34 @@ class _Grafico extends CustomPainter {
     c.save();
     c.clipRect(Rect.fromLTRB(0, 0, ate, 528));
     c.drawPath(Path.from(linha)..lineTo(_x1, _y1)..lineTo(_x0, _y1)..close(),
-        Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x80D9AE50), Color(0x4DB8934A), Color(0x05B8934A)]).createShader(const Rect.fromLTRB(_x0, _alto, _x1, _y1)));
+        Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x80E6B03A), Color(0x4DD19E39), Color(0x05D19E39)]).createShader(const Rect.fromLTRB(_x0, _alto, _x1, _y1)));
     c.drawPath(linha, Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 12
-      ..color = const Color(0x40F0C250)
+      ..color = const Color(0x40F5BF38)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
     c.drawPath(linha, Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 5.5
       ..strokeCap = StrokeCap.round
-      ..color = const Color(0xFFEDC560));
+      ..color = const Color(0xFFF3C143));
     c.restore();
     for (var i = 0; i <= n; i++) {
       final ultimo = i == n, nasce = ((ate - p[i].dx) / 40 + (i == 0 || (ultimo && anda == 1) ? 1 : 0)).clamp(0.0, 1.0);
       if (nasce == 0) continue;
-      final cor = ultimo ? const Color(0xFFF5CB55) : (i == 0 ? const Color(0xFF8593A8) : (ultimos[i - 1] > 0 ? const Color(0xFF45B565) : (ultimos[i - 1] < 0 ? const Color(0xFFE0474A) : const Color(0xFF8593A8))));
+      final cor = ultimo ? const Color(0xFFF9C73B) : (i == 0 ? const Color(0xFF9DABBF) : (ultimos[i - 1] > 0 ? const Color(0xFF45B565) : (ultimos[i - 1] < 0 ? const Color(0xFFE0474A) : const Color(0xFF9DABBF))));
       final r = (ultimo ? 17.0 : 13.0) * nasce;
       if (ultimo || i > 0) {
         c.drawCircle(p[i], r * (ultimo ? 1.7 + .4 * luz : 1.4), Paint()
           ..color = cor.withValues(alpha: ultimo ? .35 + .3 * luz : .3)
           ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * .6));
       }
-      c.drawCircle(p[i], r, Paint()..color = Color.lerp(cor, const Color(0xFF0E1B2E), ultimo ? 0 : .55)!);
+      c.drawCircle(p[i], r, Paint()..color = Color.lerp(cor, const Color(0xFF183267), ultimo ? 0 : .55)!);
       c.drawCircle(p[i], r * (ultimo ? .92 : .74), Paint()..color = cor);
-      if (ultimo) c.drawCircle(p[i] - Offset(0, r * .15), r * .6, Paint()..color = const Color(0xFFFFE59A));
+      if (ultimo) c.drawCircle(p[i] - Offset(0, r * .15), r * .6, Paint()..color = const Color(0xFFFFDF83));
     }
     // quantos troféus havia antes da primeira: ao lado do ponto, do lado em que a linha não passa
-    final sobe = p[1].dy < p[0].dy, t = TextPainter(text: TextSpan(text: milhar(valores(ultimos, trofeus).first), style: barlow(33, cor: const Color(0xFF8593A8))), textDirection: TextDirection.ltr)..layout();
+    final sobe = p[1].dy < p[0].dy, t = TextPainter(text: TextSpan(text: milhar(valores(ultimos, trofeus).first), style: barlow(33, cor: const Color(0xFF9DABBF))), textDirection: TextDirection.ltr)..layout();
     t.paint(c, Offset(p[0].dx + 27, p[0].dy - t.height / 2 + (sobe ? 0 : -24)));
     t.dispose();
     c.restore();

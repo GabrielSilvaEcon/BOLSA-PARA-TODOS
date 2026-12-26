@@ -43,14 +43,14 @@ class MesaNativa {
   void fechar() {}
 }
 
-const _fundo = Color(0xFF070B22);
+const _fundo = Color(0xFF0B153F);
 const _verde = Color(0xFF26D07C);
 const _verm = Color(0xFFFF4D6D);
 // cores do gráfico: as da Loja (cor dos candles) quando equipadas, senão as padrão
 Color get _vAlta => visualBatalha.value.alta ?? _verde;
 Color get _vBaixa => visualBatalha.value.baixa ?? _verm;
 const _azul = Color(0xFF4B8BFF);
-const _ouro = Color(0xFFF2B84B);
+const _ouro = Color(0xFFF7B334);
 const _lilas = Color(0xFFC4B5FF);
 
 String moeda(double v, {bool sinal = false}) {
@@ -646,7 +646,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
                 for (final (cx, img) in [(0.081, cVoce['avatar_img']), (0.919, adv == null ? null : cAdv?['avatar_img'])])
                   if (temVip(img)) Path()..addOval(Rect.fromCircle(center: Offset(w * cx, h * 0.343), radius: w * 0.077)),
               ],
-              child: Image.asset('assets/batalha/faixa_placar.webp', fit: BoxFit.fill, errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF0E1438))),
+              child: Image.asset('assets/batalha/faixa_placar.webp', fit: BoxFit.fill, errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF121E54))),
             ),
           ),
           lado(const Key('mesa_topo_voce'), true, _alvo('esc_saldo', Row(children: [
@@ -701,7 +701,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     final seg = (d['seg'] as num?)?.toInt() ?? 0;
     final rep = d['modo'] == 'replay';
     final fim = rep && seg <= 30;
-    final cor = fim ? _verm : const Color(0xFFFFC83C);
+    final cor = fim ? _verm : const Color(0xFFFFC329);
     final rot = d['modo'] == 'analise' ? 'ANÁLISE' : (fim ? 'FINAL' : 'AO VIVO');
     return FittedBox(
       key: const Key('mesa_relogio'),
@@ -709,7 +709,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         Text(rot, style: TextStyle(color: cor, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 0.3, height: 1.1)),
         Text('${(seg ~/ 60).toString().padLeft(2, '0')}:${(seg % 60).toString().padLeft(2, '0')}',
             style: TextStyle(
-                color: fim ? Colors.white : const Color(0xFFFFE9A8),
+                color: fim ? Colors.white : const Color(0xFFFFE8A2),
                 fontWeight: FontWeight.w900,
                 fontSize: 22,
                 height: 1.0,
@@ -730,7 +730,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       key: const Key('mesa_adversarios'),
       height: 38,
       padding: const EdgeInsets.symmetric(horizontal: 8),
-      color: const Color(0xFF0B1030),
+      color: const Color(0xFF0F1A4D),
       child: ListView(scrollDirection: Axis.horizontal, children: [
         for (final j in outros)
           Container(
@@ -954,7 +954,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     };
     return PopupMenuButton<String>(
       tooltip: tr('Indicadores'),
-      color: const Color(0xFF141A44),
+      color: const Color(0xFF19255F),
       onSelected: (k) => setState(() => ind.contains(k) ? ind.remove(k) : ind.add(k)),
       itemBuilder: (_) => [
         for (final e in nomes.entries)
@@ -1055,9 +1055,9 @@ class _MesaNativaViewState extends State<MesaNativaView> {
             margin: const EdgeInsets.symmetric(horizontal: 3),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: const Color(0xFF111A3C),
+              color: const Color(0xFF162558),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: sel ? const Color(0xFF4BA3FF) : const Color(0xFF26335E), width: sel ? 2 : 1),
+              border: Border.all(color: sel ? const Color(0xFF4BA3FF) : const Color(0xFF2C3E75), width: sel ? 2 : 1),
               boxShadow: sel ? const [BoxShadow(color: Color(0x884BA3FF), blurRadius: 8)] : null,
             ),
             child: Text('$pct%', style: TextStyle(color: sel ? Colors.white : Colors.white70, fontWeight: FontWeight.w800, fontSize: 14)),
@@ -1068,9 +1068,9 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
       decoration: const BoxDecoration(
-        color: Color(0xFF16223F),
+        color: Color(0xFF1D2E5B),
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-        border: Border(top: BorderSide(color: Color(0xFF2B3C6B), width: 1.5)),
+        border: Border(top: BorderSide(color: Color(0xFF2F4580), width: 1.5)),
       ),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         _alvo('esc_valor', Row(children: [
@@ -1078,7 +1078,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
             child: Container(
               height: 46,
               padding: const EdgeInsets.only(left: 12, right: 4),
-              decoration: BoxDecoration(color: const Color(0xFF0B132B), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFF2B3C6B), width: 1.5)),
+              decoration: BoxDecoration(color: const Color(0xFF101E48), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFF2F4580), width: 1.5)),
               child: Row(children: [
                 const Text('T\$ ', style: TextStyle(color: Colors.white54, fontWeight: FontWeight.w900, fontSize: 20)),
                 Expanded(
@@ -1097,7 +1097,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
                   onTap: _maximo,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                    decoration: BoxDecoration(color: const Color(0xFF2A3A66), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFF3E5390))),
+                    decoration: BoxDecoration(color: const Color(0xFF2F447C), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFF3E5598))),
                     child: const Text('Máx', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w900, fontSize: 13)),
                   ),
                 )),
@@ -1395,7 +1395,7 @@ class _Pintor extends CustomPainter {
     final pn = d['painel'] as Map?;
     if (pn != null) {
       final r = Rect.fromLTWH(0, _mTop + _mH * 0.70, pw, _mH * 0.30);
-      c.drawRect(r, Paint()..color = const Color(0xE6120C2C));
+      c.drawRect(r, Paint()..color = const Color(0xE6141148));
       c.drawLine(r.topLeft, r.topRight, Paint()..color = const Color(0x55B388FF));
       final pl = [for (final l in (pn['linhas'] as List? ?? const [])) if (l is Map) l];
       final barras = [for (final b in (pn['barras'] as List? ?? const [])) if (b is List && b.length >= 2 && b[0] is num && b[1] is num) b];
@@ -1447,7 +1447,7 @@ class _Pintor extends CustomPainter {
       }
       if (ci >= i0 && ci <= i1) {
         c.drawLine(Offset(_x(ci), r.top), Offset(_x(ci), r.bottom), Paint()
-          ..color = const Color(0x66FFD76A)
+          ..color = const Color(0x66FFCE48)
           ..strokeWidth = 1);
       }
       c.restore();
@@ -1462,7 +1462,7 @@ class _Pintor extends CustomPainter {
     final titulo = '${d['titulo'] ?? ''}';
     if (titulo.isNotEmpty) {
       final tp = TextPainter(
-          text: TextSpan(text: '📈 $titulo', style: TextStyle(color: const Color(0xFF1A1036), fontSize: 11, fontWeight: FontWeight.w900, fontFamily: fonte, fontFamilyFallback: fonteReserva)),
+          text: TextSpan(text: '📈 $titulo', style: TextStyle(color: const Color(0xFF1C154D), fontSize: 11, fontWeight: FontWeight.w900, fontFamily: fonte, fontFamilyFallback: fonteReserva)),
           textDirection: TextDirection.ltr)
         ..layout();
       final x0 = pw - tp.width - 20; // canto de cima à direita: à esquerda fica o botão de indicadores
@@ -1583,9 +1583,9 @@ class _Pintor extends CustomPainter {
         hi = max(hi, velas[i].h);
       }
       final r = Rect.fromLTRB(_x(a0) - cw * 0.6, _y(hi) - 6, _x(a1) + cw * 0.6, _y(lo) + 6);
-      c.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(6)), Paint()..color = const Color(0x33FFD76A));
+      c.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(6)), Paint()..color = const Color(0x33FFCE48));
       c.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(6)), Paint()
-        ..color = const Color(0xE6FFD76A)
+        ..color = const Color(0xE6FFCE48)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.6);
     }
@@ -1669,7 +1669,7 @@ class _Pintor extends CustomPainter {
     // preço atual
     final px = (mesa['preco_atual'] as num?)?.toDouble() ?? velas.last.c;
     _tracejada(c, _y(px), pw, Paint()..color = Colors.white38);
-    _etiqueta(c, tp, pw, _y(px), preco(px), const Color(0xFF3A3F6E), fixa: true);
+    _etiqueta(c, tp, pw, _y(px), preco(px), const Color(0xFF414B82), fixa: true);
 
     // ordem de entrada pendente: linha azul tracejada
     for (final o in (mesa['ordens'] as List? ?? const [])) {
@@ -1723,7 +1723,7 @@ class _Pintor extends CustomPainter {
     final gap = max(1, (70 / cw).round());
     for (var i = (i0 ~/ gap) * gap; i <= i1; i += gap) {
       if (i < i0) continue;
-      tp.text = TextSpan(text: velas[i].t, style: TextStyle(color: const Color(0xFF9E96CE), fontSize: 9, fontFamily: fonte, fontFamilyFallback: fonteReserva));
+      tp.text = TextSpan(text: velas[i].t, style: TextStyle(color: const Color(0xFFAAA3D4), fontSize: 9, fontFamily: fonte, fontFamilyFallback: fonteReserva));
       tp.layout();
       tp.paint(c, Offset(_x(i) - tp.width / 2, s.height - 12));
     }
@@ -1783,10 +1783,10 @@ class _Pintor extends CustomPainter {
           final y0 = y(0), yh = y(h);
           c.drawRect(Rect.fromLTWH(_x(i) - bw / 2, min(y0, yh), bw, max(1, (yh - y0).abs())), Paint()..color = (h >= 0 ? _verde : _verm).withValues(alpha: 0.55));
         }
-        linha(calc.md.linha, y, const Color(0xFFFFB86B));
+        linha(calc.md.linha, y, const Color(0xFFFFB463));
         linha(calc.md.sinal, y, const Color(0xFF4DD0E1), w: 1.1);
       }
-      texto('MACD', Offset(4, r.top + 8), const Color(0xFFFFB86B));
+      texto('MACD', Offset(4, r.top + 8), const Color(0xFFFFB463));
     } else if (k == 'atr') {
       final f = faixa([calc.at]);
       if (f != null) {

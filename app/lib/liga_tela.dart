@@ -24,7 +24,7 @@ import 'ultimas_partidas.dart';
 /// que começa na arena dela, depois de uma onda. Medidas da arte aprovada (1449 x 2576): `u` é o tamanho na tela de 1 ponto dela.
 /// As alturas do mundo são contadas de baixo para cima. As regras e a entrega ficam no servidor.
 const _pasta = 'assets/liga/';
-const _rodape = Color(0xFF14243B), _marrom = Color(0xFF54300E);
+const _rodape = Color(0xFF1F3A73), _marrom = Color(0xFF54300E);
 const _passo = 184.0, _meio = 724.5;
 const _nomesCofre = {'comum': 'Cofre comum', 'raro': 'Cofre raro', 'epico': 'Cofre épico', 'lendario': 'Cofre lendário'};
 
@@ -43,11 +43,11 @@ class _Liga {
 
 const _ligas = [
   _Liga('bronze', 'SARDINHA', 592, .917, 34, [Color(0xFFE5A67C), Color(0xFFB8693F), Color(0xFF7E4123)], Color(0xFFFFE7D2)),
-  _Liga('prata', 'ATUM', 740, .917, 40, [Color(0xFFC9D3DE), Color(0xFF8796A8), Color(0xFF4E5C70)], Color(0xFFF3F7FC)),
-  _Liga('ouro', 'PEIXE-ESPADA', 790, .892, 100, [Color(0xFFF6D88B), Color(0xFFC98F3C), Color(0xFF87571D)], Color(0xFFFFF3CF)),
-  _Liga('platina', 'TUBARÃO', 740, 1.05, 44, [Color(0xFF9FB2C4), Color(0xFF5B7086), Color(0xFF2C3D50)], Color(0xFFEFF6FC)),
-  _Liga('diamante', 'ORCA', 740, 1.05, 96, [Color(0xFFE2F8FC), Color(0xFF8CCBD9), Color(0xFF3F8798)], Color(0xFFFFFFFF)),
-  _Liga('lenda', 'BALEIA', 790, 1.041, 44, [Color(0xFFFFE39A), Color(0xFFCB9438), Color(0xFF6B4512)], Color(0xFFFFF1C4)),
+  _Liga('prata', 'ATUM', 740, .917, 40, [Color(0xFFC9D3DE), Color(0xFF9FADBF), Color(0xFF6D7E99)], Color(0xFFF3F7FC)),
+  _Liga('ouro', 'PEIXE-ESPADA', 790, .892, 100, [Color(0xFFF8D16B), Color(0xFFDB942D), Color(0xFF9C621C)], Color(0xFFFFF3CF)),
+  _Liga('platina', 'TUBARÃO', 740, 1.05, 44, [Color(0xFFAEBFCF), Color(0xFF768CA6), Color(0xFF425983)], Color(0xFFEFF6FC)),
+  _Liga('diamante', 'ORCA', 740, 1.05, 96, [Color(0xFFE2F8FC), Color(0xFF8CCBD9), Color(0xFF3C75A2)], Color(0xFFFFFFFF)),
+  _Liga('lenda', 'BALEIA', 790, 1.041, 44, [Color(0xFFFFDD83), Color(0xFFDD9A29), Color(0xFF7B4E13)], Color(0xFFFFF1C4)),
 ];
 
 String milharLiga(num n) => '${n.round()}'.replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]}.');
@@ -265,7 +265,7 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
             ),
             if (Efeitos.ligados(context)) Positioned(left: 0, right: 0, top: 0, height: altura, child: IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: Bolhas(_mar, quantas: 18))))),
             Positioned(left: 0, right: 0, top: 0, height: 250 * u + desce, child: _topo(u, x0, desce)),
-            Positioned(left: 0, right: 0, bottom: 0, height: altRodape, child: DecoratedBox(decoration: BoxDecoration(color: _rodape, border: Border(top: BorderSide(color: const Color(0xFFCF9E50), width: 7 * u))))),
+            Positioned(left: 0, right: 0, bottom: 0, height: altRodape, child: DecoratedBox(decoration: BoxDecoration(color: _rodape, border: Border(top: BorderSide(color: const Color(0xFFE0A03B), width: 7 * u))))),
             Positioned(left: x0 + 336 * u, bottom: margem.bottom + 38 * u, width: 777 * u, height: 173 * u, child: _botaoJogar(u)),
           ]);
         }),
@@ -323,7 +323,7 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
           width: w * u,
           height: 78 * u,
           child: DecoratedBox(
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(39 * u), color: const Color(0xFF13253D), border: Border.all(color: const Color(0xFFD9AC5C), width: 5 * u), boxShadow: [BoxShadow(color: const Color(0x77000000), blurRadius: 8 * u, offset: Offset(0, 5 * u))]),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(39 * u), color: const Color(0xFF1C3975), border: Border.all(color: const Color(0xFFE6AB42), width: 5 * u), boxShadow: [BoxShadow(color: const Color(0x77000000), blurRadius: 8 * u, offset: Offset(0, 5 * u))]),
             child: Padding(padding: EdgeInsets.symmetric(horizontal: 18 * u, vertical: 6 * u), child: FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: f))),
           ),
         );
@@ -345,7 +345,7 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: ShaderMask(
-                  shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE9AE), Color(0xFFD9A24C)], stops: [.25, .8]).createShader(r),
+                  shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE9AD), Color(0xFFE6A237)], stops: [.25, .8]).createShader(r),
                   child: Text(nome, key: const Key('liga_nome'), style: barlow(94 * u, forte: true)),
                 ),
               ),
@@ -356,7 +356,7 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
       capsula(476, 214, [
         Image.asset('assets/inicio/trofeu.webp', height: 48 * u, filterQuality: FilterQuality.medium),
         SizedBox(width: 12 * u),
-        Text(milharLiga(_trofeus), key: const Key('liga_trofeus'), style: barlow(48 * u, forte: true, cor: const Color(0xFFF0CB74))),
+        Text(milharLiga(_trofeus), key: const Key('liga_trofeus'), style: barlow(48 * u, forte: true, cor: const Color(0xFFF5C451))),
       ]),
       capsula(723, 250, [
         CustomPaint(size: Size.square(50 * u), painter: const _Relogio()),
@@ -414,7 +414,7 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
     final arte = switch (tipo) { 'cofre' => arteCofre('${pr!['raridade']}'), 'ts' => 'assets/moedas/ts.webp', 'fragmentos' => 'assets/passe/p_cartas5.webp', _ => null }, peca = pr?['cabeca'] as String?; // o primeiro prêmio da vida traz também a peça da Sardinha
     final texto = switch (tipo) { 'ts' => 'T\$ ${milharLiga(pr!['valor'] as num)}', 'fragmentos' => 'x${pr!['valor']}', _ => null };
     return [
-      if (n.pode) em(cx, 0, 440, 400, const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(colors: [Color(0xE6FFE08A), Color(0x66FFC93C), Color(0x00FFC93C)], stops: [.35, .62, 1]))))),
+      if (n.pode) em(cx, 0, 440, 400, const IgnorePointer(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(colors: [Color(0xE6FFD663), Color(0x66FFC429), Color(0x00FFC429)], stops: [.35, .62, 1]))))),
       if (n.pode) em(cx, 0, 520, 520, IgnorePointer(child: RepaintBoundary(child: CustomPaint(painter: RaiosLuz(_mar))))),
       em(cx + (esq ? 14 : -14), 0, 284, 226, CustomPaint(painter: _CartaoPremio(u, esq, n.pode))),
       if (arte != null)
@@ -424,13 +424,13 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
           180,
           texto == null ? 172 : (n.pode ? 118 : 136),
           n.pego
-              ? ColorFiltered(colorFilter: const ColorFilter.mode(Color(0x8A2A3448), BlendMode.srcATop), child: Image.asset(arte, fit: BoxFit.contain, filterQuality: FilterQuality.medium))
+              ? ColorFiltered(colorFilter: const ColorFilter.mode(Color(0x8A43547C), BlendMode.srcATop), child: Image.asset(arte, fit: BoxFit.contain, filterQuality: FilterQuality.medium))
               : peca != null
                   ? PecaDaLiga(peca)
                   : Image.asset(arte, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
         ),
       if (texto != null)
-        em(cx, n.pode ? 42 : 76, 224, n.pode ? 46 : 50, FittedBox(fit: BoxFit.scaleDown, child: Text(texto, style: barlow(41 * u, forte: true, cor: n.pode ? _marrom : (n.pego ? const Color(0xFFA9B2BF) : Colors.white))))),
+        em(cx, n.pode ? 42 : 76, 224, n.pode ? 46 : 50, FittedBox(fit: BoxFit.scaleDown, child: Text(texto, style: barlow(41 * u, forte: true, cor: n.pode ? _marrom : (n.pego ? const Color(0xFFB8C1CD) : Colors.white))))),
       if (n.pego) em(cx, -14, 96, 84, Center(key: Key('liga_pego_${n.m}'), child: _ConfereVerde(tam: 84 * u))),
       if (!aceso) em(cx + 112, -98, 46, 60, Image.asset('${_pasta}cadeado.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
       if (n.pode) em(cx, 109, 206, 70, _resgate(n, u)),
@@ -462,7 +462,7 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
           ),
         ),
         SizedBox(height: 6 * u),
-        SizedBox(height: 72 * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text(setup ? 'SETUP, COROA E\nCENÁRIO EXCLUSIVOS' : cabeca != null ? 'PEÇA E CENÁRIO\nEXCLUSIVOS' : 'CENÁRIO EXCLUSIVO\nPARA SEU PERFIL', textAlign: TextAlign.center, style: barlow(31 * u, forte: true, cor: const Color(0xFFF0CB74)).copyWith(height: 1.12)))),
+        SizedBox(height: 72 * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text(setup ? 'SETUP, COROA E\nCENÁRIO EXCLUSIVOS' : cabeca != null ? 'PEÇA E CENÁRIO\nEXCLUSIVOS' : 'CENÁRIO EXCLUSIVO\nPARA SEU PERFIL', textAlign: TextAlign.center, style: barlow(31 * u, forte: true, cor: const Color(0xFFF5C451)).copyWith(height: 1.12)))),
       ]),
     );
   }
@@ -470,8 +470,8 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
   Widget _placa(_No n, double u, bool aceso) => DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(32 * u),
-          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: aceso ? const [Color(0xFF8A5531), Color(0xFF6B3D20)] : const [Color(0xFF33445C), Color(0xFF25344A)]),
-          border: Border.all(color: aceso ? const Color(0xFFD9A066) : const Color(0xFF9AAABD), width: 5 * u),
+          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: aceso ? const [Color(0xFF8A5531), Color(0xFF6B3D20)] : const [Color(0xFF475D8B), Color(0xFF394F7F)]),
+          border: Border.all(color: aceso ? const Color(0xFFDA9F64) : const Color(0xFFABBACC), width: 5 * u),
           boxShadow: [BoxShadow(color: const Color(0x88000000), blurRadius: 8 * u, offset: Offset(0, 5 * u))],
         ),
         child: Padding(
@@ -522,7 +522,7 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Image.asset('assets/inicio/trofeu.webp', height: 52 * u, filterQuality: FilterQuality.medium),
                   SizedBox(width: 12 * u),
-                  Text(milharLiga(n.m), key: Key('liga_marco_${n.m}'), style: barlow(52 * u, forte: true, cor: const Color(0xFFF0CB74))),
+                  Text(milharLiga(n.m), key: Key('liga_marco_${n.m}'), style: barlow(52 * u, forte: true, cor: const Color(0xFFF5C451))),
                   SizedBox(width: 14 * u),
                   if (entrou)
                     SizedBox(key: n.pego ? Key('liga_pego_${n.m}') : null, child: _ConfereVerde(tam: 46 * u))
@@ -549,8 +549,8 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
     Widget creme(Widget f, {double raio = 12}) => DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(raio * u),
-            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFEDC0), Color(0xFFEBC67C)]),
-            border: Border.all(color: const Color(0xFFB9853F), width: 4 * u),
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFEDC0), Color(0xFFF2BF59)]),
+            border: Border.all(color: const Color(0xFFCE8C33), width: 4 * u),
             boxShadow: [BoxShadow(color: const Color(0x77000000), blurRadius: 8 * u, offset: Offset(0, 5 * u))],
           ),
           child: Padding(padding: EdgeInsets.symmetric(horizontal: 14 * u, vertical: 3 * u), child: FittedBox(fit: BoxFit.scaleDown, child: f)),
@@ -602,7 +602,7 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
                   painter: _Medalha(u),
                   child: Padding(
                     padding: EdgeInsets.all(12 * u),
-                    child: ClipOval(child: ColoredBox(color: const Color(0xFFE2B45A), child: Transform.scale(scale: 1.12, child: FittedBox(fit: BoxFit.cover, child: widget.rosto)))),
+                    child: ClipOval(child: ColoredBox(color: const Color(0xFFECB240), child: Transform.scale(scale: 1.12, child: FittedBox(fit: BoxFit.cover, child: widget.rosto)))),
                   ),
                 ),
               ),
@@ -639,16 +639,16 @@ class _Topo extends _Fixa {
     // metal de ponta a ponta
     final faixa = Rect.fromLTWH(0, 0, s.width, 38 * u + d);
     c.drawRect(faixa.shift(Offset(0, 6 * u)), _som(u, 8));
-    c.drawRect(faixa, _deg(faixa, const [Color(0xFF6E7F93), Color(0xFF9FAEBE), Color(0xFF5D6C80)]));
-    c.drawRect(Rect.fromLTWH(0, 32 * u + d, s.width, 6 * u), Paint()..color = const Color(0xFF3C4A5D));
+    c.drawRect(faixa, _deg(faixa, const [Color(0xFF899BB0), Color(0xFFB0BDCC), Color(0xFF7A8AA1)]));
+    c.drawRect(Rect.fromLTWH(0, 32 * u + d, s.width, 6 * u), Paint()..color = const Color(0xFF516283));
     void canto(double x) {
       final o = Offset(x, d), r = 98 * u, a = Rect.fromCircle(center: o, radius: r);
       c.drawCircle(o.translate(0, 5 * u), r, _som(u, 9));
-      c.drawCircle(o, r, Paint()..color = const Color(0xFF3C4A5D));
-      c.drawCircle(o, r - 5 * u, _deg(a, const [Color(0xFF8494A7), Color(0xFFA9B6C5)]));
+      c.drawCircle(o, r, Paint()..color = const Color(0xFF516283));
+      c.drawCircle(o, r - 5 * u, _deg(a, const [Color(0xFF9CACBF), Color(0xFFB6C2D0)]));
       final q = o.translate(x == 0 ? 38 * u : -38 * u, 39 * u);
-      c.drawCircle(q, 15 * u, Paint()..color = const Color(0xFF3F4D61));
-      c.drawCircle(q, 12 * u, _deg(Rect.fromCircle(center: q, radius: 12 * u), const [Color(0xFFDCE5EE), Color(0xFF76879B)]));
+      c.drawCircle(q, 15 * u, Paint()..color = const Color(0xFF526485));
+      c.drawCircle(q, 12 * u, _deg(Rect.fromCircle(center: q, radius: 12 * u), const [Color(0xFFDCE5EE), Color(0xFF90A2B6)]));
     }
 
     canto(s.width);
@@ -663,8 +663,8 @@ class _Topo extends _Fixa {
       ..close();
     c.drawPath(aba(0).shift(Offset(0, 6 * u)), _som(u, 9));
     final ra = Rect.fromLTWH(0, d, fim, 196 * u);
-    c.drawPath(aba(0), _deg(ra, const [Color(0xFFF0CC7C), Color(0xFFB07F3A)]));
-    c.drawPath(aba(9), _deg(ra, const [Color(0xFF1D3A5C), Color(0xFF12253D)]));
+    c.drawPath(aba(0), _deg(ra, const [Color(0xFFF5C457), Color(0xFFCA8A2E)]));
+    c.drawPath(aba(9), _deg(ra, const [Color(0xFF22468B), Color(0xFF1A3875)]));
     canto(0);
     // placa do nome
     Path placa(double f) {
@@ -683,12 +683,12 @@ class _Topo extends _Fixa {
 
     final r = Rect.fromLTWH(0, 0, s.width, 207 * u + d);
     c.drawPath(placa(0).shift(Offset(0, 8 * u)), _som(u, 11));
-    c.drawPath(placa(0), _deg(r, const [Color(0xFFB98440), Color(0xFFF3D084), Color(0xFFB9833B)]));
-    c.drawPath(placa(9), Paint()..color = const Color(0xFF8E6129));
-    c.drawPath(placa(13), _deg(r, const [Color(0xFFE2B463), Color(0xFFF6D88F), Color(0xFFC79247)]));
-    c.drawPath(placa(24), Paint()..color = const Color(0xFF0D1B2E));
-    c.drawPath(placa(29), Paint()..color = const Color(0xFF2B5B8C));
-    c.drawPath(placa(33), _deg(r, const [Color(0xFF14283F), Color(0xFF1C3B5E)]));
+    c.drawPath(placa(0), _deg(r, const [Color(0xFFCB8A35), Color(0xFFF7C760), Color(0xFFCE8A30)]));
+    c.drawPath(placa(9), Paint()..color = const Color(0xFFA76E27));
+    c.drawPath(placa(13), _deg(r, const [Color(0xFFECB046), Color(0xFFF8D173), Color(0xFFDA9636)]));
+    c.drawPath(placa(24), Paint()..color = const Color(0xFF163067));
+    c.drawPath(placa(29), Paint()..color = const Color(0xFF2753A1));
+    c.drawPath(placa(33), _deg(r, const [Color(0xFF1D3C76), Color(0xFF20458D)]));
   }
 
   @override
@@ -705,8 +705,8 @@ class _SetaVoltar extends _Fixa {
       ..strokeWidth = l * u
       ..strokeCap = StrokeCap.square
       ..strokeJoin = StrokeJoin.miter;
-    c.drawPath(p.shift(Offset(0, 4 * u)), t(19)..color = const Color(0xFF8A5B22));
-    c.drawPath(p, t(18)..shader = _deg(Offset.zero & s, const [Color(0xFFFFE39B), Color(0xFFD9A24C)]).shader);
+    c.drawPath(p.shift(Offset(0, 4 * u)), t(19)..color = const Color(0xFF9F6621));
+    c.drawPath(p, t(18)..shader = _deg(Offset.zero & s, const [Color(0xFFFFDD85), Color(0xFFE6A237)]).shader);
   }
 }
 
@@ -740,13 +740,13 @@ class _Trilho extends CustomPainter {
       c.drawRect(a.inflate(5 * u), Paint()..color = const Color(0x40000000));
       c.drawRect(a, _deg(a, metal, deitado: true));
       final f = r(de, ate, 56);
-      c.drawRect(f, Paint()..color = const Color(0xFF1A2436));
+      c.drawRect(f, Paint()..color = const Color(0xFF2F426F));
       final m = r(de, ate, 47);
       c.drawRect(m, _deg(m, miolo, deitado: true));
     }
 
-    coluna(aceso, math.max(topo, aceso), const [Color(0xFF8C9CB0), Color(0xFF55657A), Color(0xFF9DADBF)], const [Color(0xFF13243B), Color(0xFF1F3B5C), Color(0xFF13243B)]);
-    coluna(pe, aceso, const [Color(0xFFE0A768), Color(0xFF9B6231), Color(0xFFE0A768)], const [Color(0xFFF2B33A), Color(0xFFFFF3B8), Color(0xFFF2B33A)]);
+    coluna(aceso, math.max(topo, aceso), const [Color(0xFFA2B1C4), Color(0xFF73859E), Color(0xFFADBCCD)], const [Color(0xFF1D3973), Color(0xFF26488B), Color(0xFF1D3973)]);
+    coluna(pe, aceso, const [Color(0xFFE3A560), Color(0xFF9B6231), Color(0xFFE3A560)], const [Color(0xFFF7B028), Color(0xFFFFF3B8), Color(0xFFF7B028)]);
     // raios de luz dentro da parte acesa
     final raio = Paint()
       ..style = PaintingStyle.stroke
@@ -775,10 +775,10 @@ class _CartaoPremio extends _Fixa {
     }
 
     c.drawPath(p(0).shift(Offset(0, 8 * u)), _som(u, 9));
-    c.drawPath(p(-2.5), Paint()..color = pode ? const Color(0xFF7D4E1C) : const Color(0xFF26324A));
-    c.drawPath(p(0), _deg(a, pode ? const [Color(0xFFFFE9A8), Color(0xFFC5863A)] : const [Color(0xFFA9B6C6), Color(0xFF74839A)]));
-    c.drawPath(p(7), Paint()..color = pode ? const Color(0xFFA8702B) : const Color(0xFF2E3A50));
-    c.drawPath(p(10), _deg(a, pode ? const [Color(0xFFF7C65C), Color(0xFFE09B3B)] : const [Color(0xFF55637B), Color(0xFF434F66)]));
+    c.drawPath(p(-2.5), Paint()..color = pode ? const Color(0xFF83511C) : const Color(0xFF3B4F7F));
+    c.drawPath(p(0), _deg(a, pode ? const [Color(0xFFFFE8A2), Color(0xFFD08932)] : const [Color(0xFFB6C2D0), Color(0xFF8E9EB6)]));
+    c.drawPath(p(7), Paint()..color = pode ? const Color(0xFFBB7826) : const Color(0xFF465882));
+    c.drawPath(p(10), _deg(a, pode ? const [Color(0xFFFABF3F), Color(0xFFEA9A2B)] : const [Color(0xFF73829F), Color(0xFF556487)]));
     if (pode) c.drawPath(p(10), Paint()..shader = const RadialGradient(colors: [Color(0xB3FFF6CF), Color(0x00FFF6CF)]).createShader(Rect.fromCircle(center: corpo.center, radius: 125 * u)));
   }
 
@@ -816,7 +816,7 @@ class _CaixaMarco extends _Fixa {
     Path p(double d) => Path()..addPolygon([Offset(d * u, d * u - 8 * u), Offset(s.width - d * u, d * u - 8 * u), Offset(s.width - (18 + d * .8) * u, s.height - d * u), Offset((18 + d * .8) * u, s.height - d * u)], true);
     c.drawPath(p(0).shift(Offset(0, 7 * u)), _som(u, 9));
     c.drawPath(p(0), _deg(a, [metal[1], metal[0]]));
-    c.drawPath(p(6), _deg(a, const [Color(0xFF16263D), Color(0xFF22374F)]));
+    c.drawPath(p(6), _deg(a, const [Color(0xFF233D75), Color(0xFF314D83)]));
   }
 }
 
@@ -864,8 +864,8 @@ class _Balao extends _Fixa {
         Path()..addRRect(RRect.fromRectAndRadius(Rect.fromLTRB(26 * u, 0, s.width, s.height).deflate(d * u), Radius.circular((18 - d * .6) * u))),
         Path()..addPolygon([Offset((28 + d) * u, (12 + d) * u), Offset(d * 1.6 * u, (14 + d * .6) * u), Offset((28 + d) * u, (44 - d * .3) * u)], true));
     c.drawPath(p(0).shift(Offset(0, 6 * u)), _som(u, 8));
-    c.drawPath(p(0), Paint()..color = const Color(0xFF9FB0C4));
-    c.drawPath(p(5), _deg(a, const [Color(0xFF2C405A), Color(0xFF1D2E45)]));
+    c.drawPath(p(0), Paint()..color = const Color(0xFFAEBDCF));
+    c.drawPath(p(5), _deg(a, const [Color(0xFF3C568A), Color(0xFF2D467B)]));
   }
 }
 
@@ -877,8 +877,8 @@ class _Seta extends _Fixa {
     final a = Offset.zero & s;
     Path p(double d) => Path()..addPolygon([Offset(0, d * u), Offset(s.width - 26 * u - d * .5 * u, d * u), Offset(s.width - d * 1.3 * u, s.height / 2), Offset(s.width - 26 * u - d * .5 * u, s.height - d * u), Offset(0, s.height - d * u)], true);
     c.drawPath(p(0).shift(Offset(0, 6 * u)), _som(u, 8));
-    c.drawPath(p(0), Paint()..color = const Color(0xFFB9853F));
-    c.drawPath(p(5), _deg(a, const [Color(0xFFFFEDC0), Color(0xFFE8BE70)]));
+    c.drawPath(p(0), Paint()..color = const Color(0xFFCE8C33));
+    c.drawPath(p(5), _deg(a, const [Color(0xFFFFEDC0), Color(0xFFF0B84F)]));
   }
 }
 
@@ -888,10 +888,10 @@ class _Medalha extends _Fixa {
   @override
   void paint(Canvas c, Size s) {
     final a = Offset.zero & s, m = a.center, r = s.width / 2;
-    c.drawCircle(m, r * 1.25, Paint()..shader = const RadialGradient(colors: [Color(0xE6FFD76A), Color(0x00FFD76A)], stops: [.7, 1]).createShader(Rect.fromCircle(center: m, radius: r * 1.25)));
-    c.drawCircle(m, r, _deg(a, const [Color(0xFFD9A54C), Color(0xFF8E5E22)]));
-    c.drawCircle(m, r - 4 * u, _deg(a, const [Color(0xFFFFE8A6), Color(0xFFE3B152), Color(0xFFC08A3C)]));
-    c.drawCircle(m, r - 10 * u, Paint()..color = const Color(0xFF7A5320));
+    c.drawCircle(m, r * 1.25, Paint()..shader = const RadialGradient(colors: [Color(0xE6FFCE48), Color(0x00FFCE48)], stops: [.7, 1]).createShader(Rect.fromCircle(center: m, radius: r * 1.25)));
+    c.drawCircle(m, r, _deg(a, const [Color(0xFFE6A637), Color(0xFFA76B20)]));
+    c.drawCircle(m, r - 4 * u, _deg(a, const [Color(0xFFFFE69E), Color(0xFFEDAF3A), Color(0xFFD6912E)]));
+    c.drawCircle(m, r - 10 * u, Paint()..color = const Color(0xFF926120));
   }
 }
 
@@ -901,9 +901,9 @@ class _Relogio extends CustomPainter {
   void paint(Canvas canvas, Size s) {
     canvas.scale(s.width / 46);
     const c = Offset(23, 23);
-    canvas.drawCircle(c, 23, Paint()..color = const Color(0xFFDDA54A));
+    canvas.drawCircle(c, 23, Paint()..color = const Color(0xFFE9A435));
     canvas.drawCircle(c, 17.5, Paint()..color = const Color(0xFFF4F0E6));
-    final p = Paint()..color = const Color(0xFF22324C)..strokeWidth = 3.2..strokeCap = StrokeCap.round;
+    final p = Paint()..color = const Color(0xFF324B80)..strokeWidth = 3.2..strokeCap = StrokeCap.round;
     for (var k = 0; k < 12; k++) {
       final d = Offset(math.cos(k * math.pi / 6), math.sin(k * math.pi / 6));
       canvas.drawLine(c + d * 14, c + d * 15.5, p..strokeWidth = 1.6);

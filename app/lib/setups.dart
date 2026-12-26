@@ -4,7 +4,7 @@ import 'idioma/pecas.dart';
 
 /// Barra dos setups juntados (anima de `de` até `frag`).
 class BarraFragmentos extends StatelessWidget {
-  const BarraFragmentos({super.key, required this.frag, required this.custo, this.de, this.cor = const Color(0xFFFFC93C), this.altura = 14});
+  const BarraFragmentos({super.key, required this.frag, required this.custo, this.de, this.cor = const Color(0xFFFFC429), this.altura = 14});
   final int frag, custo;
   final int? de;
   final Color cor;
@@ -22,7 +22,7 @@ class BarraFragmentos extends StatelessWidget {
         ClipRRect(
           borderRadius: BorderRadius.circular(altura),
           child: Stack(children: [
-            Container(height: altura, color: const Color(0xFF1B2B55)),
+            Container(height: altura, color: const Color(0xFF223D87)),
             FractionallySizedBox(
               widthFactor: v,
               child: Container(height: altura, decoration: BoxDecoration(gradient: LinearGradient(colors: [cor.withValues(alpha: .75), cor]))),

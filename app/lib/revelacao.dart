@@ -39,7 +39,7 @@ class Premio {
   Color get cor => switch (tipo) {
         TipoPremio.ts => const Color(0xFF4FD98A),
         TipoPremio.tc => const Color(0xFFC46BFF),
-        TipoPremio.cartas => nova ? const Color(0xFFFFC83D) : const Color(0xFF4DA3FF), // as cartas não têm raridade: azul da moldura; dourado quando é nova
+        TipoPremio.cartas => nova ? const Color(0xFFFFC229) : const Color(0xFF4DA3FF), // as cartas não têm raridade: azul da moldura; dourado quando é nova
         _ => coresCofre[raridade] ?? const Color(0xFF7FB6F5),
       };
 
@@ -79,7 +79,7 @@ Future<void> revelarPremios(BuildContext context, List<Premio> premios, {VoidCal
   final visual = api == null ? null : premios.where((p) => p.itemId != null).lastOrNull;
   final saida = await showGeneralDialog<String>(
     context: context,
-    barrierColor: const Color(0xF5050A1C),
+    barrierColor: const Color(0xF50C1E55),
     transitionDuration: const Duration(milliseconds: 220),
     transitionBuilder: (_, a, __, f) => FadeTransition(opacity: a, child: f),
     pageBuilder: (_, __, ___) => RevelacaoTela(premios: premios, temMesa: abrirMesa != null, visual: visual),
@@ -307,7 +307,7 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
           child: Column(children: [
             Row(children: [
               for (var k = 0; k < n; k++)
-                Container(width: 22 * u, height: 22 * u, margin: EdgeInsets.symmetric(horizontal: 9 * u), decoration: BoxDecoration(shape: BoxShape.circle, color: k <= _i ? ouroMesa : const Color(0xFF2A3A5E))),
+                Container(width: 22 * u, height: 22 * u, margin: EdgeInsets.symmetric(horizontal: 9 * u), decoration: BoxDecoration(shape: BoxShape.circle, color: k <= _i ? ouroMesa : const Color(0xFF374F8D))),
             ]),
             SizedBox(height: 26 * u),
             Opacity(opacity: acabou ? 1 : 0, child: Text('TOQUE PARA CONTINUAR', textScaler: TextScaler.noScaling, style: letraMesa(38 * u, brancoMesa, FontWeight.w500))),
@@ -321,7 +321,7 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
     return Column(children: [
       ...switch (p.tipo) {
         TipoPremio.ts => [
-            _linha('+${milhar(conta)} T\$', u, 150, const Color(0xFFFFD97A), key: const Key('revelacao_valor')),
+            _linha('+${milhar(conta)} T\$', u, 150, const Color(0xFFFFCE53), key: const Key('revelacao_valor')),
             _linha('somados ao seu patrimônio', u, 42, brancoMesa, peso: FontWeight.w400),
           ],
         TipoPremio.tc => [
@@ -336,10 +336,10 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
             else if (p._custo > 0) ...[
               Stack(alignment: Alignment.center, children: [
                 BarraCopiasMesa(u: u, frac: (_a.value > 0.64 ? p._tem : max(0, p._tem - p.valor)) / p._custo, larg: 700, altura: 60, cheia: p.pronta && _a.value > 0.85),
-                Text('${p._tem}/${p._custo} SETUPS', key: const Key('revelacao_cartas'), textScaler: TextScaler.noScaling, style: letraMesa(34 * u, p.pronta && _a.value > 0.85 ? const Color(0xFF5E3C0C) : brancoMesa)),
+                Text('${p._tem}/${p._custo} SETUPS', key: const Key('revelacao_cartas'), textScaler: TextScaler.noScaling, style: letraMesa(34 * u, p.pronta && _a.value > 0.85 ? const Color(0xFF65400C) : brancoMesa)),
               ]),
               SizedBox(height: 14 * u),
-              _linha(p.pronta ? 'Evolua em Minha Mesa para o nível ${p._nivel + 1}' : 'Faltam ${p._custo - p._tem} para o nível ${p._nivel + 1}', u, 40, p.pronta ? const Color(0xFFFFD97A) : cinzaAzul, peso: FontWeight.w400),
+              _linha(p.pronta ? 'Evolua em Minha Mesa para o nível ${p._nivel + 1}' : 'Faltam ${p._custo - p._tem} para o nível ${p._nivel + 1}', u, 40, p.pronta ? const Color(0xFFFFCE53) : cinzaAzul, peso: FontWeight.w400),
             ] else if (p.dados['dono'] == true)
               _linha('Nível máximo', u, 40, cinzaAzul, peso: FontWeight.w400),
           ],
@@ -410,7 +410,7 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
             scale: _f(0.62, 0.74, Curves.elasticOut),
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 26 * u, vertical: 6 * u),
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(30 * u), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF8DC8A), Color(0xFFDDA345)]), boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 8)]),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(30 * u), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFAD567), Color(0xFFE9A331)]), boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 8)]),
               child: Text('+${p.valor}', key: const Key('revelacao_n'), textScaler: TextScaler.noScaling, style: letraMesa(84 * u, const Color(0xFF4A2F08))),
             ),
           ),
@@ -465,7 +465,7 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
               opacity: holofote,
               child: ColorFiltered(
                 // o cenário não tem recorte: fica a paisagem de noite, em vez de um retângulo preto
-                colorFilter: p.previa?['campo'] == 'cenario' ? const ColorFilter.matrix([.22, 0, 0, 0, 5, 0, .22, 0, 0, 8, 0, 0, .28, 0, 20, 0, 0, 0, 1, 0]) : const ColorFilter.mode(Color(0xFF070B1A), BlendMode.srcIn),
+                colorFilter: p.previa?['campo'] == 'cenario' ? const ColorFilter.matrix([.22, 0, 0, 0, 5, 0, .22, 0, 0, 8, 0, 0, .28, 0, 20, 0, 0, 0, 1, 0]) : const ColorFilter.mode(Color(0xFF112153), BlendMode.srcIn),
                 child: des,
               ),
             ),
@@ -495,7 +495,7 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(36 * u * abre.clamp(0.0, 1.0)),
-          color: Color.lerp(Colors.white, const Color(0xFF0B1430), abre.clamp(0.0, 1.0)),
+          color: Color.lerp(Colors.white, const Color(0xFF122869), abre.clamp(0.0, 1.0)),
           border: Border.all(color: p.cor, width: 7 * u * abre.clamp(0.0, 1.0)),
           boxShadow: [BoxShadow(color: p.cor.withValues(alpha: 0.8), blurRadius: 80 * u)],
         ),
@@ -541,7 +541,7 @@ class _RevelacaoTelaState extends State<RevelacaoTela> with TickerProviderStateM
               padding: EdgeInsets.symmetric(horizontal: 34 * u),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(34 * u),
-                gradient: LinearGradient(colors: [Color.lerp(const Color(0xFF14203B), p.cor, 0.28)!, const Color(0xFF14203B)]),
+                gradient: LinearGradient(colors: [Color.lerp(const Color(0xFF1F3773), p.cor, 0.28)!, const Color(0xFF1F3773)]),
                 border: Border.all(color: p.cor, width: 4 * u),
               ),
               child: Row(children: [
@@ -653,9 +653,9 @@ class Fagulhas extends CustomPainter {
           c.restore();
           continue;
         }
-        c.drawOval(m.inflate(e * 0.003), Paint()..color = const Color(0xFF8A5A0C).withValues(alpha: some));
-        c.drawOval(m, Paint()..color = const Color(0xFFF2B93B).withValues(alpha: some));
-        c.drawOval(m.deflate(l * 0.28 * gira), Paint()..color = const Color(0xFFFFE595).withValues(alpha: some));
+        c.drawOval(m.inflate(e * 0.003), Paint()..color = const Color(0xFFAF700B).withValues(alpha: some));
+        c.drawOval(m, Paint()..color = const Color(0xFFF7B629).withValues(alpha: some));
+        c.drawOval(m.deflate(l * 0.28 * gira), Paint()..color = const Color(0xFFFFDE78).withValues(alpha: some));
         continue;
       }
       final p = o + Offset(cos(a), sin(a)) * (v * e * 0.68 * f) + Offset(0, e * 0.12 * t * t);
@@ -729,7 +729,7 @@ class _Chuvisco extends CustomPainter {
   @override
   void paint(Canvas c, Size z) {
     final r = Random(quadro);
-    c.drawRect(Offset.zero & z, Paint()..color = const Color(0x9922304F));
+    c.drawRect(Offset.zero & z, Paint()..color = const Color(0x99314883));
     for (var i = 0; i < 90; i++) {
       c.drawRect(Rect.fromLTWH(r.nextDouble() * z.width, r.nextDouble() * z.height, z.width * 0.05 * r.nextDouble(), z.height * 0.008), Paint()..color = Colors.white.withValues(alpha: 0.25 + 0.5 * r.nextDouble()));
     }

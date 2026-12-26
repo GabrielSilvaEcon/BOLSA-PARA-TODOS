@@ -37,7 +37,7 @@ class TickerHuntersApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const azul = Color(0xFF3B7BFF);
-    const fundo = Color(0xFF0A1638);
+    const fundo = Color(0xFF0F2970);
     return ValueListenableBuilder(
       valueListenable: idiomaAtual,
       builder: (_, idioma, __) => DefaultAssetBundle(
@@ -121,7 +121,7 @@ class FundoApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
         decoration: const BoxDecoration(
-          color: Color(0xFF0A1638),
+          color: Color(0xFF0F2970),
           image: DecorationImage(image: AssetImage('assets/fundo_app.webp'), fit: BoxFit.cover),
         ),
         child: child,

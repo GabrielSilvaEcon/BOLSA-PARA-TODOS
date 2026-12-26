@@ -34,7 +34,7 @@ class FalaMentor extends StatelessWidget {
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                   if (titulo != null) ...[
                     Row(children: [
-                      Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(titulo!, key: const Key('mentor_titulo'), style: barlow(54 * u, forte: true, cor: const Color(0xFFF2D08A))))),
+                      Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(titulo!, key: const Key('mentor_titulo'), style: barlow(54 * u, forte: true, cor: const Color(0xFFF5C86C))))),
                       if (aoSair != null)
                         GestureDetector(
                           key: const Key('treino_sair'),
@@ -55,7 +55,7 @@ class FalaMentor extends StatelessWidget {
                             width: (k + 1 == progresso!.$1 ? 40 : 20) * u,
                             height: 20 * u,
                             margin: EdgeInsets.only(right: 12 * u),
-                            decoration: BoxDecoration(borderRadius: BorderRadius.circular(10 * u), color: k < progresso!.$1 ? const Color(0xFFE8B95A) : const Color(0xFF35547A)),
+                            decoration: BoxDecoration(borderRadius: BorderRadius.circular(10 * u), color: k < progresso!.$1 ? const Color(0xFFF0B63F) : const Color(0xFF3B5B9B)),
                           ),
                       const Spacer(),
                       if (botao != null)
@@ -90,13 +90,13 @@ class _Balao extends CustomPainter {
         ..close(),
     );
     c.drawPath(p.shift(Offset(0, 8 * u)), Paint()..color = const Color(0x99020713)..maskFilter = MaskFilter.blur(BlurStyle.normal, 14 * u));
-    c.drawPath(p, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1D3757), Color(0xFF142A47)]).createShader(Offset.zero & z));
+    c.drawPath(p, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF244688), Color(0xFF1A3B7D)]).createShader(Offset.zero & z));
     c.drawPath(
         p,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 5 * u
-          ..color = const Color(0xFFC9A55C));
+          ..color = const Color(0xFFDCAA44));
   }
 
   @override
@@ -250,14 +250,14 @@ class _Escuro extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 7
-          ..color = const Color(0xFFF2B84B).withValues(alpha: .25 + .35 * t)
+          ..color = const Color(0xFFF7B334).withValues(alpha: .25 + .35 * t)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
     c.drawRRect(
         r,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 3
-          ..color = Color.lerp(const Color(0xFFE0A840), const Color(0xFFFFE9A8), t)!);
+          ..color = Color.lerp(const Color(0xFFEBA92E), const Color(0xFFFFE8A2), t)!);
   }
 
   @override
@@ -281,14 +281,14 @@ class _Seta extends CustomPainter {
       ..lineTo(w * .34, h * .46)
       ..close();
     c.drawPath(p.shift(const Offset(0, 3)), Paint()..color = const Color(0x99000000)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4));
-    c.drawPath(p, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFEFA8), Color(0xFFF2B53C), Color(0xFFD08A1E)]).createShader(Offset.zero & z));
+    c.drawPath(p, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFEEA2), Color(0xFFF7B22A), Color(0xFFE09116)]).createShader(Offset.zero & z));
     c.drawPath(
         p,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeJoin = StrokeJoin.round
           ..strokeWidth = w * .05
-          ..color = const Color(0xFF5B3206));
+          ..color = const Color(0xFF5C3306));
   }
 
   @override

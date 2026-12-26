@@ -38,8 +38,8 @@ class SetupMoldura extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: 12 * v),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16 * v),
-            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1F3D63), Color(0xFF152A47)]),
-            border: Border.all(color: acesa ? const Color(0xFFF1CC67) : const Color(0xFF3B5F8C), width: 2.5 * v),
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF234790), Color(0xFF1C3B7D)]),
+            border: Border.all(color: acesa ? const Color(0xFFF6C747) : const Color(0xFF3B5EA1), width: 2.5 * v),
           ),
           child: FittedBox(fit: BoxFit.scaleDown, child: Text('${s['nome'] ?? ''}', maxLines: 1, textScaler: TextScaler.noScaling, style: rubik(40 * v, p: FontWeight.w500))),
         ),
@@ -201,7 +201,7 @@ class _TrocaSetupState extends State<TrocaSetup> {
 
   List<Widget> _conteudo(double u) {
     if (_d == null) {
-      return [_em(u, 120, 760, 887, 700, Center(child: _erro == null ? const CircularProgressIndicator(color: Color(0xFFE4C069)) : _recado(u, _erro!, 'TENTAR DE NOVO', _carregar)))];
+      return [_em(u, 120, 760, 887, 700, Center(child: _erro == null ? const CircularProgressIndicator(color: Color(0xFFEDBE4A)) : _recado(u, _erro!, 'TENTAR DE NOVO', _carregar)))];
     }
     if (_d!['aberta'] != null) {
       return [_em(u, 120, 760, 887, 700, Center(child: _recado(u, 'Você já tem uma proposta esperando no bate-papo. Se cancelar, seu setup volta na hora.', 'CANCELAR PROPOSTA', () => _enviar('$_url/cancelar'), chave: 'troca_cancelar')))];
@@ -253,9 +253,9 @@ class _TrocaSetupState extends State<TrocaSetup> {
           child: _erro != null
               ? Text(_erro!, key: const Key('troca_erro'), textAlign: TextAlign.center, maxLines: 2, style: rubik(28 * u, cor: const Color(0xFFFF9A93)))
               : Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.schedule_rounded, size: 40 * u, color: const Color(0xFFD9BE85)),
+                  Icon(Icons.schedule_rounded, size: 40 * u, color: const Color(0xFFDEBD77)),
                   SizedBox(width: 10 * u),
-                  Text('Vale por ${_d!['horas'] ?? 24} horas', style: rubik(34 * u, cor: const Color(0xFFD9BE85))),
+                  Text('Vale por ${_d!['horas'] ?? 24} horas', style: rubik(34 * u, cor: const Color(0xFFDEBD77))),
                 ]),
         ),
       ),
@@ -274,7 +274,7 @@ class _TrocaSetupState extends State<TrocaSetup> {
         Stack(alignment: Alignment.center, children: [
           Align(
             alignment: Alignment.centerLeft,
-            child: IconButton(key: const Key('troca_voltar'), padding: EdgeInsets.zero, tooltip: tr('Voltar'), onPressed: () => setState(() => _escolhendo = null), icon: Icon(Icons.chevron_left_rounded, size: 76 * u, color: const Color(0xFFE4C069))),
+            child: IconButton(key: const Key('troca_voltar'), padding: EdgeInsets.zero, tooltip: tr('Voltar'), onPressed: () => setState(() => _escolhendo = null), icon: Icon(Icons.chevron_left_rounded, size: 76 * u, color: const Color(0xFFEDBE4A))),
           ),
           TextoOuro(dar ? 'O QUE VOCÊ DÁ?' : 'O QUE VOCÊ QUER?', tam: 42 * u),
         ]),
@@ -331,12 +331,12 @@ class CartaoTroca extends StatelessWidget {
         height: 256 * u,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(26 * u),
-          border: Border.all(color: const Color(0xFF2D6285), width: 4 * u),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF234661), Color(0xFF1F3D5A)]),
+          border: Border.all(color: const Color(0xFF2C5A9F), width: 4 * u),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2A508E), Color(0xFF274A8A)]),
         ),
         child: Column(children: [
           SizedBox(height: 14 * u),
-          Text(rot, style: rubik(31 * u, p: FontWeight.w500, cor: const Color(0xFF7F9FB9))),
+          Text(rot, style: rubik(31 * u, p: FontWeight.w500, cor: const Color(0xFF93B1CA))),
           SizedBox(height: 7 * u),
           MonitorSetup(s: (s as Map?)?.cast<String, dynamic>() ?? const {}, larg: 172 * u),
           Expanded(child: Center(child: Padding(padding: EdgeInsets.symmetric(horizontal: 14 * u), child: FittedBox(fit: BoxFit.scaleDown, child: Text('${s?['nome'] ?? ''}', maxLines: 1, style: rubik(35 * u, p: FontWeight.w500)))))),
@@ -351,13 +351,13 @@ class CartaoTroca extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(28 * u, 24 * u, 28 * u, 24 * u),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(30 * u),
-        border: Border.all(color: const Color(0xFFA88B57), width: 5 * u),
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF173248), Color(0xFF192D49)]),
+        border: Border.all(color: const Color(0xFFC69846), width: 5 * u),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF20437D), Color(0xFF23407E)]),
         boxShadow: [BoxShadow(color: const Color(0x80060E1A), blurRadius: 12 * u, offset: Offset(0, 6 * u))],
       ),
       child: MediaQuery.withNoTextScaling(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(meu ? 'Sua proposta' : '$nome quer trocar', maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(39.5 * u, p: FontWeight.w500, cor: const Color(0xFFDDBC6B))),
+          Text(meu ? 'Sua proposta' : '$nome quer trocar', maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(39.5 * u, p: FontWeight.w500, cor: const Color(0xFFE9BC4D))),
           SizedBox(height: 18 * u),
           Stack(alignment: Alignment.center, children: [
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [lado(meu ? 'VOCÊ DÁ' : 'OFERECE', t['da']), lado(meu ? 'VOCÊ QUER' : 'QUER', t['quer'])]),
@@ -365,7 +365,7 @@ class CartaoTroca extends StatelessWidget {
           ]),
           SizedBox(height: 25 * u),
           SizedBox(width: 256 * u, height: 85 * u, child: BotaoTroca(meu ? 'CANCELAR' : 'TROCAR', key: Key('trocar_${t['id']}'), u: u, azul: meu, ocupado: ocupado, aoTocar: ocupado || (!meu && !posso) ? null : aoTocar)),
-          if (!meu && !posso && t['motivo'] != null) Padding(padding: EdgeInsets.only(top: 16 * u), child: Text('${t['motivo']}', textAlign: TextAlign.center, style: rubik(33 * u, cor: const Color(0xFF9DB4C8)))),
+          if (!meu && !posso && t['motivo'] != null) Padding(padding: EdgeInsets.only(top: 16 * u), child: Text('${t['motivo']}', textAlign: TextAlign.center, style: rubik(33 * u, cor: const Color(0xFFABBFD1)))),
         ]),
       ),
     );
@@ -403,7 +403,7 @@ class BotaoTroca extends StatelessWidget {
                 padding: EdgeInsets.all(h * .055),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(h * .23),
-                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF2D683), Color(0xFFAE8443)]),
+                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF6D05F), Color(0xFFCA9035)]),
                   boxShadow: [BoxShadow(color: const Color(0x80060C1A), blurRadius: h * .1, offset: Offset(0, h * .06))],
                 ),
                 child: Container(
@@ -411,8 +411,8 @@ class BotaoTroca extends StatelessWidget {
                   padding: EdgeInsets.symmetric(horizontal: h * .16),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(h * .18),
-                    border: Border.all(color: azul ? const Color(0xFF3F6E9C) : const Color(0xFF7ED98C), width: h * .025),
-                    gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: azul ? const [Color(0xFF28527F), Color(0xFF16305A)] : const [Color(0xFF46AE57), Color(0xFF2C8740), Color(0xFF1F6A33)]),
+                    border: Border.all(color: azul ? const Color(0xFF3B65A3) : const Color(0xFF7ED98C), width: h * .025),
+                    gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: azul ? const [Color(0xFF27509D), Color(0xFF193C8A)] : const [Color(0xFF46AE57), Color(0xFF2C8740), Color(0xFF1F6A33)]),
                   ),
                   child: ocupado
                       ? SizedBox.square(dimension: h * .4, child: const CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
@@ -438,9 +438,9 @@ class _Fechar extends StatelessWidget {
           onTap: aoTocar,
           child: Container(
             padding: EdgeInsets.all(4.5 * u),
-            decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF6DF92), Color(0xFFB4863A)])),
+            decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF8DB79), Color(0xFFCE922D)])),
             child: DecoratedBox(
-              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFF13233F), width: 3 * u), gradient: const RadialGradient(colors: [Color(0xFF24507E), Color(0xFF15305A)])),
+              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFF1B3776), width: 3 * u), gradient: const RadialGradient(colors: [Color(0xFF224D9D), Color(0xFF173B8A)])),
               child: CustomPaint(painter: _Xis()),
             ),
           ),
@@ -453,7 +453,7 @@ class _Xis extends CustomPainter {
   void paint(Canvas c, Size s) {
     final m = s.center(Offset.zero), r = s.width * .19;
     final p = Paint()
-      ..color = const Color(0xFFEFD27F)
+      ..color = const Color(0xFFF4CD5B)
       ..strokeWidth = s.width * .1
       ..strokeCap = StrokeCap.round;
     c.drawLine(m.translate(-r, -r), m.translate(r, r), p);
@@ -477,11 +477,11 @@ class _TituloFita extends StatelessWidget {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 8 * u
           ..strokeJoin = StrokeJoin.round
-          ..color = const Color(0xFF8A5F22))),
+          ..color = const Color(0xFFAD731F))),
       ),
       ShaderMask(
         blendMode: BlendMode.srcIn,
-        shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [.2, .8], colors: [Color(0xFFFBE9A6), Color(0xFFDDB45A)]).createShader(r),
+        shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [.2, .8], colors: [Color(0xFFFBE8A1), Color(0xFFE9B440)]).createShader(r),
         child: Text(t, maxLines: 1, style: e(null)),
       ),
     ]);
@@ -501,7 +501,7 @@ class _Quantos extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(color: const Color(0xFF6CA0D3), width: 4 * u),
-            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2F5F96), Color(0xFF1B3B69)]),
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2A56A2), Color(0xFF1C4293)]),
             boxShadow: [BoxShadow(color: const Color(0x80060C1A), blurRadius: 6 * u, offset: Offset(0, 3 * u))],
           ),
           child: FittedBox(fit: BoxFit.scaleDown, child: Text(t, maxLines: 1, style: rubik(36 * u, p: FontWeight.w600))),
@@ -514,7 +514,7 @@ class _Vaga extends StatelessWidget {
   const _Vaga({required this.u});
   final double u;
   @override
-  Widget build(BuildContext context) => CustomPaint(painter: _Tracejado(u), child: Center(child: Icon(Icons.add_rounded, size: 130 * u, color: const Color(0xFFF1D27E))));
+  Widget build(BuildContext context) => CustomPaint(painter: _Tracejado(u), child: Center(child: Icon(Icons.add_rounded, size: 130 * u, color: const Color(0xFFF6CB59))));
 }
 
 class _Tracejado extends CustomPainter {
@@ -523,17 +523,17 @@ class _Tracejado extends CustomPainter {
   @override
   void paint(Canvas c, Size s) {
     final r = RRect.fromRectAndRadius((Offset.zero & s).deflate(3 * u), Radius.circular(20 * u));
-    c.drawRRect(r, Paint()..color = const Color(0x402C7FA0));
+    c.drawRRect(r, Paint()..color = const Color(0x40266BA4));
     c.drawRRect(r, Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 10 * u
-      ..color = const Color(0x40F1C75A)
+      ..color = const Color(0x40F6C33E)
       ..maskFilter = MaskFilter.blur(BlurStyle.normal, 8 * u));
     final p = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 5 * u
       ..strokeCap = StrokeCap.round
-      ..color = const Color(0xFFF1CC67);
+      ..color = const Color(0xFFF6C747);
     for (final m in (Path()..addRRect(r)).computeMetrics()) {
       for (var d = 0.0; d < m.length; d += 34 * u) {
         c.drawPath(m.extractPath(d, d + 20 * u), p);
@@ -556,27 +556,27 @@ class _Painel extends CustomPainter {
     c.drawRRect(RRect.fromRectAndRadius(z.translate(0, 8 * u), r), Paint()
       ..color = const Color(0x99040916)
       ..maskFilter = MaskFilter.blur(BlurStyle.normal, 16 * u));
-    c.drawRRect(RRect.fromRectAndRadius(z, r), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFE6C573), Color(0xFFD0A858), Color(0xFFB08D4D)]).createShader(z));
+    c.drawRRect(RRect.fromRectAndRadius(z, r), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFEFC251), Color(0xFFE0AB41), Color(0xFFCC993D)]).createShader(z));
     final d = z.deflate(6 * u);
     c.save();
     c.clipRRect(RRect.fromRectAndRadius(d, Radius.circular(34 * u)));
-    c.drawRect(d, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1A3552), Color(0xFF162B46), Color(0xFF141C36)]).createShader(d));
+    c.drawRect(d, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF214485), Color(0xFF1E3D7C), Color(0xFF22356F)]).createShader(d));
     if (dividido) {
       final a = Offset((641 - 72) * u, 0), b = Offset((447 - 72) * u, s.height);
       c.drawPath(Path()..addPolygon([a, Offset(s.width, 0), Offset(s.width, s.height), b], true),
-          Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1C5C65), Color(0xFF174B58), Color(0xFF14394A)]).createShader(d));
+          Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1E598D), Color(0xFF1A4E89), Color(0xFF19457F)]).createShader(d));
       Offset em(double t, double dx) => Offset.lerp(a, b, t)!.translate(dx * u, 0);
       final risco = Path()..addPolygon([em(.02, -1), em(.30, -5), em(.55, -5), em(.80, 0), em(.55, 5), em(.30, 5)], true);
       c.drawPath(risco, Paint()
-        ..color = const Color(0xCCF1C75A)
+        ..color = const Color(0xCCF6C33E)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, 16 * u));
-      c.drawPath(risco, Paint()..color = const Color(0xFFEFCB6C));
+      c.drawPath(risco, Paint()..color = const Color(0xFFF5C64B));
     }
     c.restore();
     c.drawRRect(RRect.fromRectAndRadius(z.deflate(12 * u), Radius.circular(29 * u)), Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.5 * u
-      ..color = const Color(0xFF356A9A));
+      ..color = const Color(0xFF305FA3));
   }
 
   @override
@@ -587,7 +587,7 @@ class _Painel extends CustomPainter {
 class _Faiscas extends CustomPainter {
   @override
   void paint(Canvas c, Size s) {
-    final k = s.width / 245, p = Paint()..color = const Color(0xFFF6DE97);
+    final k = s.width / 245, p = Paint()..color = const Color(0xFFF7DA84);
     for (final (x, y, r) in const [(63.0, 31.0, 15.0), (201.0, 52.0, 10.0), (46.0, 194.0, 10.0), (171.0, 222.0, 12.0)]) {
       final o = Offset(x * k, y * k), q = r * k, i = q * .2;
       c.drawPath(Path()..addPolygon([o.translate(0, -q), o.translate(i, -i), o.translate(q, 0), o.translate(i, i), o.translate(0, q), o.translate(-i, i), o.translate(-q, 0), o.translate(-i, -i)], true), p);

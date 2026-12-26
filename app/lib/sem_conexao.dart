@@ -78,7 +78,7 @@ class _SemConexaoState extends State<SemConexao> with SingleTickerProviderStateM
 
   @override
   Widget build(BuildContext context) => Material(
-        color: const Color(0xFF0A1428),
+        color: const Color(0xFF122962),
         child: MediaQuery.withNoTextScaling(
           child: LayoutBuilder(builder: (context, bc) {
             // nos espaços baixos (dentro das abas) a sobra de cima e de baixo da arte sai da tela, e a cena segue do tamanho dos textos

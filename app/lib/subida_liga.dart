@@ -16,7 +16,7 @@ import 'revelacao.dart' show milhar;
 import 'som.dart';
 
 const _ids = ['bronze', 'prata', 'ouro', 'platina', 'diamante', 'lenda'];
-const _luz = {'bronze': Color(0xFFFFB25E), 'prata': Color(0xFFBFDFFF), 'ouro': Color(0xFFFFD56B), 'platina': Color(0xFFFF9A86), 'diamante': Color(0xFF8FE3FF), 'lenda': Color(0xFFFFD56B)};
+const _luz = {'bronze': Color(0xFFFFAE56), 'prata': Color(0xFFBFDFFF), 'ouro': Color(0xFFFFCB49), 'platina': Color(0xFFFF9A86), 'diamante': Color(0xFF8FE3FF), 'lenda': Color(0xFFFFCB49)};
 
 /// Festa de subir de liga: só aparece quando a partida mudou o jogador de liga ([t] é o `trofeus` do fim da partida).
 Future<void> celebrarSubida(BuildContext context, Map t) async {
@@ -106,7 +106,7 @@ class _SubidaLigaTelaState extends State<SubidaLigaTela> with TickerProviderStat
 
   @override
   Widget build(BuildContext context) => Material(
-        color: const Color(0xFF071222),
+        color: const Color(0xFF0E275C),
         child: GestureDetector(
           key: const Key('subida_liga'),
           behavior: HitTestBehavior.opaque,
@@ -199,7 +199,7 @@ class _SubidaLigaTelaState extends State<SubidaLigaTela> with TickerProviderStat
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Image.asset('assets/ranking/icone_trofeu.webp', width: 64 * u, height: 64 * u),
                   SizedBox(width: 14 * u),
-                  Text('${milhar((widget.trofeus * _f(.72, .90)).round())} TROFÉUS', key: const Key('subida_trofeus'), textScaler: TextScaler.noScaling, style: barlow(58 * u, forte: true, cor: const Color(0xFFF8CF74)).copyWith(shadows: [Shadow(color: const Color(0xCC000000), blurRadius: 8 * u, offset: Offset(0, 3 * u))])),
+                  Text('${milhar((widget.trofeus * _f(.72, .90)).round())} TROFÉUS', key: const Key('subida_trofeus'), textScaler: TextScaler.noScaling, style: barlow(58 * u, forte: true, cor: const Color(0xFFFAC550)).copyWith(shadows: [Shadow(color: const Color(0xCC000000), blurRadius: 8 * u, offset: Offset(0, 3 * u))])),
                 ]),
               ),
             ),
@@ -216,8 +216,8 @@ class _SubidaLigaTelaState extends State<SubidaLigaTela> with TickerProviderStat
                 child: CustomPaint(
                   painter: _Fita(u),
                   child: Stack(children: [
-                    Positioned(left: 288 * u, top: 24 * u, width: 150 * u, height: 142 * u, child: ColorFiltered(colorFilter: const ColorFilter.mode(Color(0x99485468), BlendMode.srcATop), child: _escudoAntes)),
-                    Positioned(left: 470 * u, top: 58 * u, child: SetaCheia(larg: 122 * u, cores: const [Color(0xFFFFE48C), Color(0xFFE8AE3C)])),
+                    Positioned(left: 288 * u, top: 24 * u, width: 150 * u, height: 142 * u, child: ColorFiltered(colorFilter: const ColorFilter.mode(Color(0x99576582), BlendMode.srcATop), child: _escudoAntes)),
+                    Positioned(left: 470 * u, top: 58 * u, child: SetaCheia(larg: 122 * u, cores: const [Color(0xFFFFDB66), Color(0xFFF0AD2A)])),
                     Positioned(left: 602 * u, top: 0, width: 210 * u, height: 190 * u, child: CustomPaint(painter: _Halo(cor))),
                     Positioned(left: 624 * u, top: 14 * u, width: 166 * u, height: 162 * u, child: Transform.scale(scale: 1 + .03 * sin(s * 3), child: Image.asset('assets/liga/escudo_${widget.liga}.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium))),
                   ]),
@@ -242,8 +242,8 @@ class _SubidaLigaTelaState extends State<SubidaLigaTela> with TickerProviderStat
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(20 * u),
-                      border: Border.all(color: const Color(0xFFC79C55), width: 4 * u),
-                      gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF0214473), Color(0xF0142746)]),
+                      border: Border.all(color: const Color(0xFFDBA03F), width: 4 * u),
+                      gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xF0214898), Color(0xF01B397C)]),
                       boxShadow: [BoxShadow(color: const Color(0x80000000), blurRadius: 14 * u, offset: Offset(0, 5 * u))],
                     ),
                     child: Column(children: [
@@ -312,7 +312,7 @@ class _Fundo extends CustomPainter {
     final aberto = ((v - _SubidaLigaTelaState._rompe) / .12).clamp(0.0, 1.0);
     if (aberto > 0) {
       pintaRaios(c, o(597, 784), 900 * u, cor, .30 * aberto, s * .07);
-      for (final (i, (x, y, r, k)) in const [(211.0, 284.0, 130.0, Color(0xFFFFE08A)), (882.0, 145.0, 96.0, Color(0xFFFFE08A)), (1016.0, 338.0, 100.0, Color(0xFFFF8E8E))].indexed) {
+      for (final (i, (x, y, r, k)) in const [(211.0, 284.0, 130.0, Color(0xFFFFD663)), (882.0, 145.0, 96.0, Color(0xFFFFD663)), (1016.0, 338.0, 100.0, Color(0xFFFF8E8E))].indexed) {
         pintaFogo(c, o(x, y), r * u, k, ((s + i * .95) / 3) % 1.0, i * 5 + 2);
       }
     }
@@ -385,13 +385,13 @@ class _Frente extends CustomPainter {
     final raio = (90 + 260 * (1 - abre) + 8 * sin(s * 5)) * u;
     c.drawCircle(q, raio, Paint()
       ..blendMode = BlendMode.plus
-      ..shader = const RadialGradient(colors: [Color(0xFFFFFFFF), Color(0xCCFFE089), Color(0x00FFC23C)], stops: [.08, .35, 1]).createShader(Rect.fromCircle(center: q, radius: raio)));
+      ..shader = const RadialGradient(colors: [Color(0xFFFFFFFF), Color(0xCCFFD661), Color(0x00FFBC29)], stops: [.08, .35, 1]).createShader(Rect.fromCircle(center: q, radius: raio)));
     for (var i = 0; i < 18; i++) {
       final a = i * pi / 9 + g.nextDouble() * .3, l = (70 + 90 * g.nextDouble()) * u * (.85 + .15 * sin(s * 4 + i));
       c.drawLine(q + Offset(cos(a), sin(a)) * 26 * u, q + Offset(cos(a), sin(a)) * l * (1 + 1.6 * (1 - abre)), Paint()
         ..strokeWidth = 5 * u
         ..strokeCap = StrokeCap.round
-        ..color = const Color(0xFFFFE9A6).withValues(alpha: .85));
+        ..color = const Color(0xFFFFE79E).withValues(alpha: .85));
     }
     for (final (i, (x, y, w)) in const [(-90.0, -30.0, 26.0), (-54.0, -76.0, 34.0), (-6.0, -118.0, 28.0), (70.0, 38.0, 24.0), (138.0, 34.0, 30.0), (104.0, 88.0, 28.0), (22.0, 62.0, 18.0), (-118.0, 26.0, 16.0)].indexed) {
       final p = q + Offset(x, y + 5 * sin(s * 1.6 + i)) * u * (abre + .0), r = w * u;
@@ -399,11 +399,11 @@ class _Frente extends CustomPainter {
       c.translate(p.dx, p.dy);
       c.rotate(i * 1.1 + 4 * abre + .1 * sin(s + i));
       final caco = Path()..addPolygon([Offset(-r, -r * .3), Offset(r * .2, -r * .5), Offset(r, r * .1), Offset(-r * .3, r * .5)], true);
-      c.drawPath(caco, Paint()..shader = const LinearGradient(colors: [Color(0xFFFFF6CF), Color(0xFFE9A93A)]).createShader(Rect.fromCircle(center: Offset.zero, radius: r)));
+      c.drawPath(caco, Paint()..shader = const LinearGradient(colors: [Color(0xFFFFF6CF), Color(0xFFF1A829)]).createShader(Rect.fromCircle(center: Offset.zero, radius: r)));
       c.drawPath(caco, Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 3 * u
-        ..color = const Color(0xFF7A4B16));
+        ..color = const Color(0xFF845116));
       c.restore();
     }
     // o emblema chega às mãos: a onda
@@ -437,7 +437,7 @@ class _Fita extends CustomPainter {
 
   @override
   void paint(Canvas c, Size z) {
-    final w = z.width, ouro = Paint()..color = const Color(0xFFD9A84F), aba = Paint()..color = const Color(0xFF1B3D72), escuro = Paint()..color = const Color(0xFF0B1A36);
+    final w = z.width, ouro = Paint()..color = const Color(0xFFE6A939), aba = Paint()..color = const Color(0xFF1A4298), escuro = Paint()..color = const Color(0xFF112D6F);
     for (final l in [false, true]) {
       c.save();
       if (l) {
@@ -452,10 +452,10 @@ class _Fita extends CustomPainter {
       c.restore();
     }
     final r = Rect.fromLTRB(64 * u, 2 * u, w - 64 * u, 186 * u);
-    c.drawRect(r, Paint()..color = const Color(0xFF0B1A36));
+    c.drawRect(r, Paint()..color = const Color(0xFF112D6F));
     c.drawRect(Rect.fromLTRB(r.left, r.top + 3 * u, r.right, r.bottom - 3 * u), ouro);
     final d = Rect.fromLTRB(r.left, r.top + 10 * u, r.right, r.bottom - 10 * u);
-    c.drawRect(d, Paint()..shader = const LinearGradient(colors: [Color(0xFF0D2145), Color(0xFF183B6D), Color(0xFF1C467F), Color(0xFF183B6D), Color(0xFF0D2145)], stops: [0, .08, .5, .92, 1]).createShader(d));
+    c.drawRect(d, Paint()..shader = const LinearGradient(colors: [Color(0xFF11317B), Color(0xFF184095), Color(0xFF19459D), Color(0xFF184095), Color(0xFF11317B)], stops: [0, .08, .5, .92, 1]).createShader(d));
   }
 
   @override

@@ -132,7 +132,7 @@ class BarraAviso extends StatelessWidget {
             ),
           ),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (titulo != null) Text(titulo!, maxLines: 1, textScaler: TextScaler.noScaling, style: const TextStyle(fontFamily: 'Rubik', fontWeight: FontWeight.w700, fontSize: 15, height: 1.15, color: Color(0xFFFFE08A))),
+            if (titulo != null) Text(titulo!, maxLines: 1, textScaler: TextScaler.noScaling, style: const TextStyle(fontFamily: 'Rubik', fontWeight: FontWeight.w700, fontSize: 15, height: 1.15, color: Color(0xFFFFD663))),
             Text(texto, maxLines: titulo == null ? 2 : 1, overflow: TextOverflow.ellipsis, textScaler: TextScaler.noScaling, style: const TextStyle(fontFamily: 'Rubik', fontWeight: FontWeight.w600, fontSize: 14.5, height: 1.15, color: Colors.white)),
           ]),
         ),
@@ -144,7 +144,7 @@ String semEmoji(String t) => t.replaceFirst(RegExp(r'^[^\p{L}\p{N}]+', unicode: 
 
 /// Letra de letreiro: degradê com contorno escuro e brilho em volta (a contagem final e o "+N%").
 class LetraDeOuro extends StatelessWidget {
-  const LetraDeOuro(this.t, {super.key, required this.tam, this.cores = const [Color(0xFFFFF3B8), Color(0xFFFFD25A), Color(0xFFE0951F)], this.contorno = const Color(0xFF3A1E00), this.brilho = const Color(0xFFFFB52E)});
+  const LetraDeOuro(this.t, {super.key, required this.tam, this.cores = const [Color(0xFFFFF3B8), Color(0xFFFFCA3D), Color(0xFFEB9816)], this.contorno = const Color(0xFF3A1E00), this.brilho = const Color(0xFFFFB01F)});
   final String t;
   final double tam;
   final List<Color> cores;

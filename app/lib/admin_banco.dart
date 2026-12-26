@@ -7,11 +7,11 @@ import 'package:flutter/services.dart';
 import 'admin_pergunta.dart';
 import 'api.dart';
 
-const _cartao = Color(0xFF14295E);
+const _cartao = Color(0xFF16368D);
 const _lilas = Color(0xFFD4E2F7);
 const _verde = Color(0xFF26D07C);
 const _vermelho = Color(0xFFFF5A7A);
-const _ouro = Color(0xFFF2B84B);
+const _ouro = Color(0xFFF7B334);
 const _azul = Color(0xFF4F9BFF);
 
 /// Situação de cada pergunta (mesmos nomes do servidor, aprender_banco_admin.py).

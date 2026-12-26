@@ -103,7 +103,7 @@ class _DesafioEsperaTelaState extends State<DesafioEsperaTela> with TickerProvid
           if (!feito) _cancelar();
         },
         child: Scaffold(
-          backgroundColor: const Color(0xFF0B1828),
+          backgroundColor: const Color(0xFF142E62),
           body: LayoutBuilder(builder: (_, cs) {
             // a arte inteira sempre cabe; o que sobra em volta continua a cor dela
             final u = min(cs.maxWidth / 1449, cs.maxHeight / 2576), lados = cs.maxWidth > 1449 * u + 1;
@@ -200,7 +200,7 @@ class _DesafioEsperaTelaState extends State<DesafioEsperaTela> with TickerProvid
                   height: 160 * u,
                   child: Center(
                     child: ShaderMask(
-                      shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF8E08F), Color(0xFFC9923C)], stops: [.25, .8]).createShader(r),
+                      shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFADA71), Color(0xFFDC982D)], stops: [.25, .8]).createShader(r),
                       child: Text('${_resta ~/ 60}:${(_resta % 60).toString().padLeft(2, '0')}',
                           key: const Key('x1_tempo'), textScaler: TextScaler.noScaling, style: barlow(130 * u, forte: true).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
                     ),
@@ -212,7 +212,7 @@ class _DesafioEsperaTelaState extends State<DesafioEsperaTela> with TickerProvid
                   top: 294 * u,
                   height: 56 * u,
                   child: DecoratedBox(
-                    decoration: BoxDecoration(color: const Color(0xFF13253F), borderRadius: BorderRadius.circular(28 * u), border: Border.all(color: const Color(0xFFB08A4A), width: 5 * u)),
+                    decoration: BoxDecoration(color: const Color(0xFF1B3976), borderRadius: BorderRadius.circular(28 * u), border: Border.all(color: const Color(0xFFCC953A), width: 5 * u)),
                     child: Padding(
                       padding: EdgeInsets.all(11 * u),
                       child: TweenAnimationBuilder<double>(
@@ -224,8 +224,8 @@ class _DesafioEsperaTelaState extends State<DesafioEsperaTela> with TickerProvid
                           child: DecoratedBox(
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(20 * u),
-                              gradient: const LinearGradient(colors: [Color(0xFFC8943F), Color(0xFFE9BF5E), Color(0xFFFFF0B0)], stops: [0, .9, 1]),
-                              boxShadow: [BoxShadow(color: const Color(0x80E8B34C), blurRadius: 18 * u)],
+                              gradient: const LinearGradient(colors: [Color(0xFFDB9A2F), Color(0xFFF1BC42), Color(0xFFFFF0B0)], stops: [0, .9, 1]),
+                              boxShadow: [BoxShadow(color: const Color(0x80F0B135), blurRadius: 18 * u)],
                             ),
                           ),
                         ),
@@ -255,7 +255,7 @@ class _Chamando extends CustomPainter {
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = (12 - 8 * f) * u
-            ..color = const Color(0xFFFFD36B).withValues(alpha: .6 * (1 - f) * min(1, f * 8)));
+            ..color = const Color(0xFFFFC949).withValues(alpha: .6 * (1 - f) * min(1, f * 8)));
     }
   }
 
@@ -267,5 +267,5 @@ class _Chamando extends CustomPainter {
 class _Clarao extends StatelessWidget {
   const _Clarao();
   @override
-  Widget build(BuildContext context) => const DecoratedBox(decoration: BoxDecoration(backgroundBlendMode: BlendMode.plus, gradient: RadialGradient(radius: .5, colors: [Color(0x59FFD36B), Color(0x26F0A93A), Color(0x00F0A93A)])));
+  Widget build(BuildContext context) => const DecoratedBox(decoration: BoxDecoration(backgroundBlendMode: BlendMode.plus, gradient: RadialGradient(radius: .5, colors: [Color(0x59FFC949), Color(0x26F5A528), Color(0x00F5A528)])));
 }

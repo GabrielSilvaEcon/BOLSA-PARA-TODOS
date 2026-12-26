@@ -228,7 +228,7 @@ class _TreinoGraficoTelaState extends State<TreinoGraficoTela> {
           icone: Icons.track_changes_rounded,
           direita: Container(
             padding: EdgeInsets.symmetric(horizontal: m(24), vertical: m(14)),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: const Color(0xFF1C3158), border: Border.all(color: const Color(0xFF3A5C94), width: 1.3)),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(99), color: const Color(0xFF224189), border: Border.all(color: const Color(0xFF3759A1), width: 1.3)),
             child: Text('Gráfico ${_n + 1}', key: const Key('treino_numero'), style: m.tf(33, const Color(0xFFB9D0F2)).copyWith(fontWeight: FontWeight.w700)),
           ),
         ),
@@ -273,12 +273,12 @@ class _TreinoGraficoTelaState extends State<TreinoGraficoTela> {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: feita ? gVerde : agora ? null : const Color(0xFF1A2947),
-          gradient: agora ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF7DC8E), Color(0xFFCB9C3C)]) : null,
+          color: feita ? gVerde : agora ? null : const Color(0xFF263F7D),
+          gradient: agora ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF9D670), Color(0xFFDDA32C)]) : null,
           border: feita || agora ? null : Border.all(color: gBorda, width: 1.5),
-          boxShadow: agora ? const [BoxShadow(color: Color(0x88E9BE62), blurRadius: 12)] : null,
+          boxShadow: agora ? const [BoxShadow(color: Color(0x88F1BA45), blurRadius: 12)] : null,
         ),
-        child: feita ? Icon(Icons.check_rounded, color: const Color(0xFF07231A), size: m(52)) : Text('${i + 1}', style: m.tf(40, agora ? const Color(0xFF4A350A) : const Color(0xFF4F6798)).copyWith(fontWeight: FontWeight.w800)),
+        child: feita ? Icon(Icons.check_rounded, color: const Color(0xFF07231A), size: m(52)) : Text('${i + 1}', style: m.tf(40, agora ? const Color(0xFF4A350A) : const Color(0xFF677FB4)).copyWith(fontWeight: FontWeight.w800)),
       );
     }
 
@@ -287,7 +287,7 @@ class _TreinoGraficoTelaState extends State<TreinoGraficoTela> {
         padding: EdgeInsets.symmetric(horizontal: m(126)),
         child: Row(children: [
           for (var i = 0; i < 3; i++) ...[
-            if (i > 0) Expanded(child: Container(height: m(12), color: i <= atual ? gVerde : const Color(0xFF1F3158))),
+            if (i > 0) Expanded(child: Container(height: m(12), color: i <= atual ? gVerde : const Color(0xFF274389))),
             bola(i),
           ],
         ]),
@@ -296,7 +296,7 @@ class _TreinoGraficoTelaState extends State<TreinoGraficoTela> {
       Row(children: [
         for (final (i, n) in nomes.indexed)
           Expanded(
-            child: Text(n, textAlign: TextAlign.center, style: m.tf(35, i < atual ? gVerde : i == atual ? gOuro : const Color(0xFF5C74A3)).copyWith(fontWeight: FontWeight.w700)),
+            child: Text(n, textAlign: TextAlign.center, style: m.tf(35, i < atual ? gVerde : i == atual ? gOuro : const Color(0xFF748CBC)).copyWith(fontWeight: FontWeight.w700)),
           ),
       ]),
     ]);
@@ -351,14 +351,14 @@ class _TreinoGraficoTelaState extends State<TreinoGraficoTela> {
                       flex: e.velas.length - e.corte,
                       child: Container(
                         clipBehavior: Clip.antiAlias,
-                        decoration: BoxDecoration(color: const Color(0xFF0D1526), borderRadius: BorderRadius.horizontal(right: Radius.circular(m(20))), border: Border.all(color: gBorda, width: 1.3)),
+                        decoration: BoxDecoration(color: const Color(0xFF1A2E60), borderRadius: BorderRadius.horizontal(right: Radius.circular(m(20))), border: Border.all(color: gBorda, width: 1.3)),
                         child: CustomPaint(
                           painter: const _Listras(),
                           child: Center(
                             child: FittedBox(
                               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                                Icon(Icons.lock_rounded, color: const Color(0xFF7F97C4), size: m(86)),
-                                Text('?', style: m.tt(120, const Color(0xFF7F97C4))),
+                                Icon(Icons.lock_rounded, color: const Color(0xFF91A6CF), size: m(86)),
+                                Text('?', style: m.tt(120, const Color(0xFF91A6CF))),
                               ]),
                             ),
                           ),
@@ -420,7 +420,7 @@ class _TreinoGraficoTelaState extends State<TreinoGraficoTela> {
     final itens = e.corrigir(_q, _escolha!);
     Widget selo(Nota n) => switch (n) {
           Nota.bom => Icon(Icons.check_rounded, color: gVerde, size: m(50)),
-          Nota.quase => Icon(Icons.warning_rounded, color: const Color(0xFFF2B335), size: m(46)),
+          Nota.quase => Icon(Icons.warning_rounded, color: const Color(0xFFF7B125), size: m(46)),
           Nota.ruim => Icon(Icons.close_rounded, color: gVermelho, size: m(50)),
           Nota.info => Icon(Icons.info_rounded, color: const Color(0xFF6E9BD6), size: m(44)),
         };
@@ -454,7 +454,7 @@ class _TreinoGraficoTelaState extends State<TreinoGraficoTela> {
               top: 0,
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: m(16), vertical: m(8)),
-                decoration: BoxDecoration(borderRadius: BorderRadius.circular(m(12)), color: const Color(0xEE1B2C4E), border: Border.all(color: const Color(0xFF3A5C94))),
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(m(12)), color: const Color(0xEE244082), border: Border.all(color: const Color(0xFF3759A1))),
                 child: Text(e.quando == null || _ativo == null ? 'O que aconteceu' : '${_ativo!.codigo} · ${e.quando!.substring(5, 7)}/${e.quando!.substring(0, 4)}', key: const Key('treino_quando'), style: m.tf(28, const Color(0xFFB9CBEA))),
               ),
             ),
@@ -477,7 +477,7 @@ class _TreinoGraficoTelaState extends State<TreinoGraficoTela> {
               padding: EdgeInsets.symmetric(vertical: m(13)),
               decoration: i == 0 ? null : const BoxDecoration(border: Border(top: BorderSide(color: Color(0x33FFFFFF)))),
               child: Row(children: [
-                Icon(x.icone, color: const Color(0xFFC9A35A), size: m(44)),
+                Icon(x.icone, color: const Color(0xFFDCA843), size: m(44)),
                 SizedBox(width: m(20)),
                 Expanded(child: Text(x.texto, style: m.tf(36, Colors.white))),
                 selo(x.nota),
@@ -488,7 +488,7 @@ class _TreinoGraficoTelaState extends State<TreinoGraficoTela> {
       SizedBox(height: m(38)),
       PainelG(
         child: Row(children: [
-          Icon(Icons.lightbulb_rounded, color: const Color(0xFFF5C44E), size: m(88)),
+          Icon(Icons.lightbulb_rounded, color: const Color(0xFFF9BF36), size: m(88)),
           SizedBox(width: m(30)),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -600,10 +600,10 @@ class _EscolhaAtivoState extends State<_EscolhaAtivo> {
             style: m.tf(42, Colors.white),
             decoration: InputDecoration(
               hintText: tr('Nome ou código'),
-              hintStyle: m.tf(42, const Color(0xFF7F97C4)),
+              hintStyle: m.tf(42, const Color(0xFF91A6CF)),
               prefixIcon: Icon(Icons.search_rounded, color: gOuro, size: m(62)),
               filled: true,
-              fillColor: const Color(0xFF0D1526),
+              fillColor: const Color(0xFF1A2E60),
               enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(m(30)), borderSide: const BorderSide(color: gBorda)),
               focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(m(30)), borderSide: const BorderSide(color: gOuro, width: 1.5)),
             ),
@@ -619,7 +619,7 @@ class _EscolhaAtivoState extends State<_EscolhaAtivo> {
                     width: m(236),
                     height: m(100),
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(m(28)), color: const Color(0xFF1C3158), border: Border.all(color: const Color(0xFF3A5C94), width: 1.3)),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(m(28)), color: const Color(0xFF224189), border: Border.all(color: const Color(0xFF3759A1), width: 1.3)),
                     child: Text(c, style: m.tt(42, Colors.white)),
                   ),
                 ),
@@ -658,7 +658,7 @@ class _Listras extends CustomPainter {
   const _Listras();
   @override
   void paint(Canvas c, Size z) {
-    final p = Paint()..color = const Color(0xFF16213A)..strokeWidth = 9;
+    final p = Paint()..color = const Color(0xFF243A72)..strokeWidth = 9;
     for (var x = -z.height; x < z.width; x += 24) {
       c.drawLine(Offset(x, z.height), Offset(x + z.height, 0), p);
     }

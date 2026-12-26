@@ -110,7 +110,7 @@ class _MesaIncompletaTelaState extends State<MesaIncompletaTela> with TickerProv
     return PopScope(
         canPop: !_montando,
         child: Scaffold(
-          backgroundColor: const Color(0xFF0B1730),
+          backgroundColor: const Color(0xFF122B69),
           body: AnimatedBuilder(
             animation: Listenable.merge([_vivo, _entra, _liga]),
             builder: (_, __) => CenaArte(fundo: fundo, foco: 1330, filhos: _pecas),
@@ -142,7 +142,7 @@ class _MesaIncompletaTelaState extends State<MesaIncompletaTela> with TickerProv
               width: w * u,
               height: h * u,
               padding: EdgeInsets.symmetric(horizontal: 14 * u, vertical: 8 * u),
-              foregroundDecoration: novo && luz < 1 ? BoxDecoration(color: const Color(0xFFFFE9A8).withValues(alpha: .7 * (1 - luz))) : null,
+              foregroundDecoration: novo && luz < 1 ? BoxDecoration(color: const Color(0xFFFFE8A2).withValues(alpha: .7 * (1 - luz))) : null,
               child: FittedBox(child: SizedBox(width: 168, height: 102, child: CustomPaint(painter: GraficoCarta(_setups[i], tela: TelaGrafico.mini)))),
             ),
           ),

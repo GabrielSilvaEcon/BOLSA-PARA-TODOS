@@ -120,7 +120,7 @@ class _TvAnuncioState extends State<TvAnuncio> {
       height: 400 * u,
       child: Stack(clipBehavior: Clip.none, children: [
         em(48, 0, 176, 172, GestureDetector(onTap: pode ? _assistir : null, child: Flutua(altura: pode ? 5 * u : 0, child: Image.asset('assets/loja/tv.webp', filterQuality: FilterQuality.medium)))),
-        em(12, 172, 240, 60, LetraRelevo('GRÁTIS', tam: 48, u: u, cores: letraBalcao, contorno: const Color(0xFF1C2433), grossura: .2)),
+        em(12, 172, 240, 60, LetraRelevo('GRÁTIS', tam: 48, u: u, cores: letraBalcao, contorno: const Color(0xFF36466C), grossura: .2)),
         em(
           19,
           243,

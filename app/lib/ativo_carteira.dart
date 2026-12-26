@@ -123,7 +123,7 @@ class _AtivoCarteiraState extends State<AtivoCarteira> {
                   u: u,
                   borda: 7,
                   raio: 52,
-                  cores: const [Color(0xFF0F1F33), Color(0xFF0E1D33)],
+                  cores: const [Color(0xFF18346C), Color(0xFF16316C)],
                   child: SingleChildScrollView(
                     padding: EdgeInsets.symmetric(horizontal: 70 * u),
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -152,7 +152,7 @@ class _AtivoCarteiraState extends State<AtivoCarteira> {
                       key: const Key('ativo_fechar'),
                       behavior: HitTestBehavior.opaque,
                       onTap: () => Navigator.of(context).pop(),
-                      child: DiscoOuro(u: u, tam: 121, child: Icon(Icons.close_rounded, size: 80 * u, color: const Color(0xFFE6C578))),
+                      child: DiscoOuro(u: u, tam: 121, child: Icon(Icons.close_rounded, size: 80 * u, color: const Color(0xFFEEC156))),
                     ),
                   ),
                 ),
@@ -197,7 +197,7 @@ class _AtivoCarteiraState extends State<AtivoCarteira> {
               key: const Key('ver_grafico'),
               behavior: HitTestBehavior.opaque,
               onTap: () => _merc!.abrirGrafico(context, widget.api),
-              child: Padding(padding: EdgeInsets.all(18 * u), child: Icon(Icons.open_in_full_rounded, size: 70 * u, color: const Color(0xFFE0BC6C))),
+              child: Padding(padding: EdgeInsets.all(18 * u), child: Icon(Icons.open_in_full_rounded, size: 70 * u, color: const Color(0xFFEBBA4D))),
             ),
           ),
         ),
@@ -242,11 +242,11 @@ class _AtivoCarteiraState extends State<AtivoCarteira> {
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(20 * u),
-                        border: Border.all(color: id == _per ? const Color(0xFFF6DE92) : const Color(0xFF274C74), width: 4.5 * u),
-                        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: id == _per ? const [Color(0xFFEBCB75), Color(0xFFC4943F)] : const [Color(0xFF152C49), Color(0xFF14263F)]),
-                        boxShadow: id == _per ? [BoxShadow(color: const Color(0x80D9A33C), blurRadius: 22 * u)] : null,
+                        border: Border.all(color: id == _per ? const Color(0xFFF8D979) : const Color(0xFF295099), width: 4.5 * u),
+                        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: id == _per ? const [Color(0xFFF2C752), Color(0xFFD99C2F)] : const [Color(0xFF1B3C7E), Color(0xFF1D3A76)]),
+                        boxShadow: id == _per ? [BoxShadow(color: const Color(0x80E6A62B), blurRadius: 22 * u)] : null,
                       ),
-                      child: Center(child: Text(rot, textScaler: TextScaler.noScaling, style: barlow(51 * u, forte: true, cor: id == _per ? const Color(0xFF5A3A12) : const Color(0xFF7F93AB)))),
+                      child: Center(child: Text(rot, textScaler: TextScaler.noScaling, style: barlow(51 * u, forte: true, cor: id == _per ? const Color(0xFF5D3C12) : const Color(0xFF96AAC1)))),
                     ),
                   ),
                 ),

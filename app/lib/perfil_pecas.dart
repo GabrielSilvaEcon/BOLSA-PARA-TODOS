@@ -5,8 +5,8 @@ import 'package:flutter/material.dart' hide Semantics, Text;
 import 'idioma/pecas.dart';
 
 /// Peças do Meu Perfil, desenhadas nas medidas da arte aprovada (largura 924): `u` = largura da tela / 924.
-const ouroClaro = Color(0xFFF6DF92), ouroMedio = Color(0xFFE2BE66), ouroEscuro = Color(0xFFB4863A);
-const perfilVerde = Color(0xFF44C06C), perfilVermelho = Color(0xFFE8504F), perfilCinza = Color(0xFF8FA3BA), perfilTitulo = Color(0xFF86A0C0);
+const ouroClaro = Color(0xFFF8DB79), ouroMedio = Color(0xFFECBD48), ouroEscuro = Color(0xFFCE922D);
+const perfilVerde = Color(0xFF44C06C), perfilVermelho = Color(0xFFFF6B6E), perfilCinza = Color(0xFFA2B5CA), perfilTitulo = Color(0xFF98B0CD);
 
 TextStyle rubik(double t, {FontWeight p = FontWeight.w400, Color cor = Colors.white, bool italico = false, List<Shadow>? sombra}) =>
     TextStyle(fontFamily: 'Rubik', fontSize: t * .975, fontWeight: p, color: cor, height: 1.18, letterSpacing: 0, fontStyle: italico ? FontStyle.italic : null, shadows: sombra);
@@ -21,7 +21,7 @@ class TextoOuro extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ShaderMask(
         blendMode: BlendMode.srcIn,
-        shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [ouroClaro, Color(0xFFCFA552)]).createShader(r),
+        shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [ouroClaro, Color(0xFFE0A93C)]).createShader(r),
         child: Text(t, maxLines: linhas, overflow: linhas > 1 ? TextOverflow.ellipsis : null, style: rubik(tam, p: peso)),
       );
 }
@@ -44,7 +44,7 @@ class TextoContorno extends StatelessWidget {
                   ..style = PaintingStyle.stroke
                   ..strokeWidth = tam * .065
                   ..strokeJoin = StrokeJoin.round
-                  ..color = const Color(0xFFB98B45))),
+                  ..color = const Color(0xFFD29335))),
       ),
       ShaderMask(
         blendMode: BlendMode.srcIn,
@@ -79,10 +79,10 @@ class BotaoRedondo extends StatelessWidget {
             decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [ouroClaro, ouroEscuro])),
             child: Container(
               alignment: Alignment.center,
-              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFF0E1D30), width: 2.5 * u), gradient: const RadialGradient(colors: [Color(0xFF1F3F66), Color(0xFF14294A)])),
+              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFF173369), width: 2.5 * u), gradient: const RadialGradient(colors: [Color(0xFF224891), Color(0xFF19397F)])),
               child: ShaderMask(
                 blendMode: BlendMode.srcIn,
-                shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [ouroClaro, Color(0xFFC99A48)]).createShader(r),
+                shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [ouroClaro, Color(0xFFDC9F36)]).createShader(r),
                 child: desenho ?? Icon(icone, size: (icone == Icons.chevron_left_rounded ? 86 : 58) * u, color: Colors.white),
               ),
             ),
@@ -102,8 +102,8 @@ class PainelPerfil extends StatelessWidget {
         padding: padding ?? EdgeInsets.fromLTRB(34 * u, 24 * u, 34 * u, 22 * u),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(28 * u),
-          border: Border.all(color: const Color(0xFF2B4A6B), width: 3 * u),
-          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1C3A54), Color(0xFF16263C)]),
+          border: Border.all(color: const Color(0xFF335594), width: 3 * u),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF244886), Color(0xFF233D74)]),
           boxShadow: [BoxShadow(color: const Color(0x66050B16), blurRadius: 18 * u, offset: Offset(0, 8 * u))],
         ),
         child: child,
@@ -140,20 +140,20 @@ class _PintorMoldura extends CustomPainter {
       ..close();
     final area = Offset.zero & s;
     c.drawPath(p.shift(Offset(0, 6 * u)), Paint()..color = const Color(0x66050B16)..maskFilter = MaskFilter.blur(BlurStyle.normal, 9 * u));
-    c.drawPath(p, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1D3D5A), Color(0xFF162740)]).createShader(area));
+    c.drawPath(p, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF23498A), Color(0xFF213D77)]).createShader(area));
     c.drawRect(
         Rect.fromLTRB(11 * u, 11 * u, s.width - 11 * u, s.height - 11 * u),
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.8 * u
-          ..color = const Color(0xFF9C8250));
+          ..color = const Color(0xFFBE9443));
     c.drawPath(
         p,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 4 * u
           ..strokeJoin = StrokeJoin.round
-          ..shader = const LinearGradient(colors: [Color(0xFFC9A050), Color(0xFFF3DD93), Color(0xFFC9A050)]).createShader(area));
+          ..shader = const LinearGradient(colors: [Color(0xFFDCA63C), Color(0xFFF5DA7E), Color(0xFFDCA63C)]).createShader(area));
   }
 
   @override
@@ -184,7 +184,7 @@ class FundoMedalhao extends CustomPainter {
     final centro = pt(461, 463);
     final grade = Paint()
       ..strokeWidth = 1.2 * u
-      ..color = const Color(0x142F6FA8);
+      ..color = const Color(0x142A63A8);
     for (var y = 350; y < 830; y += 62) {
       c.drawLine(pt(0, y), pt(924, y), grade);
     }
@@ -193,7 +193,7 @@ class FundoMedalhao extends CustomPainter {
     }
     final raio = 320 * u;
     final luz = Paint()
-      ..shader = RadialGradient(colors: calmo ? const [Color(0x4D6FB4F0), Color(0x266FB4F0), Color(0x106FB4F0), Color(0x006FB4F0)] : const [Color(0x5CD9B45A), Color(0x30C79F4B), Color(0x12C79F4B), Color(0x00C79F4B)], stops: const [.5, .7, .86, 1]).createShader(Rect.fromCircle(center: centro, radius: raio));
+      ..shader = RadialGradient(colors: calmo ? const [Color(0x4D6FB4F0), Color(0x266FB4F0), Color(0x106FB4F0), Color(0x006FB4F0)] : const [Color(0x5CE6B641), Color(0x30DBA638), Color(0x12DBA638), Color(0x00DBA638)], stops: const [.5, .7, .86, 1]).createShader(Rect.fromCircle(center: centro, radius: raio));
     for (var i = 0; i < 14; i++) {
       final a = i * math.pi / 7 + (i.isEven ? .02 : -.05), l = i.isEven ? .085 : .05;
       c.drawPath(
@@ -204,9 +204,9 @@ class FundoMedalhao extends CustomPainter {
             ..close(),
           luz);
     }
-    c.drawCircle(centro, 237 * u, Paint()..shader = RadialGradient(colors: calmo ? const [Color(0x806FB4F0), Color(0x306FB4F0), Color(0x0D6FB4F0), Color(0x006FB4F0)] : const [Color(0x99E8C468), Color(0x3CE8C468), Color(0x10E8C468), Color(0x00E8C468)], stops: const [.7, .8, .9, 1]).createShader(Rect.fromCircle(center: centro, radius: 237 * u)));
-    final corpo = Paint()..color = calmo ? const Color(0xB33F78B0) : const Color(0xB38C7A4D), linha = Paint()
-      ..color = calmo ? const Color(0xB35F9BD4) : const Color(0xB3A48D55)
+    c.drawCircle(centro, 237 * u, Paint()..shader = RadialGradient(colors: calmo ? const [Color(0x806FB4F0), Color(0x306FB4F0), Color(0x0D6FB4F0), Color(0x006FB4F0)] : const [Color(0x99F0C149), Color(0x3CF0C149), Color(0x10F0C149), Color(0x00F0C149)], stops: const [.7, .8, .9, 1]).createShader(Rect.fromCircle(center: centro, radius: 237 * u)));
+    final corpo = Paint()..color = calmo ? const Color(0xB33C71B0) : const Color(0xB3AB8F47), linha = Paint()
+      ..color = calmo ? const Color(0xB35F9BD4) : const Color(0xB3C39F46)
       ..strokeWidth = 2.6 * u;
     for (final (x, a, b, d, e) in calmo ? _barrasCalmas : _barras) {
       c.drawLine(pt(x, a), pt(x, e), linha);
@@ -219,7 +219,7 @@ class FundoMedalhao extends CustomPainter {
         final f = -math.pi / 2 + i * math.pi / 2;
         p.quadraticBezierTo(o.dx + math.cos(f - math.pi / 4) * g * .12, o.dy + math.sin(f - math.pi / 4) * g * .12, o.dx + math.cos(f) * g, o.dy + math.sin(f) * g);
       }
-      c.drawPath(p, Paint()..color = calmo ? const Color(0xFFCFE6FF) : const Color(0xFFF8E6A8));
+      c.drawPath(p, Paint()..color = calmo ? const Color(0xFFCFE6FF) : const Color(0xFFF8E6A6));
     }
   }
 
@@ -241,8 +241,8 @@ class Medalhao extends CustomPainter {
     void disco(double r, List<Color> cores) =>
         c.drawCircle(o, r * u, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: cores).createShader(Rect.fromCircle(center: o, radius: r * u)));
     c.drawCircle(o.translate(0, 6 * u), 242 * u, Paint()..color = const Color(0x88050B16)..maskFilter = MaskFilter.blur(BlurStyle.normal, 10 * u));
-    disco(240, const [Color(0xFFFBEBA8), Color(0xFFD5AE5C), Color(0xFFC0904A), Color(0xFFE4C069)]);
-    disco(236, const [Color(0xFFF1D888), Color(0xFFDDB865), Color(0xFFC99B4C), Color(0xFFDDB45C)]);
+    disco(240, const [Color(0xFFFBEAA5), Color(0xFFE4B043), Color(0xFFD69638), Color(0xFFEDBE4A)]);
+    disco(236, const [Color(0xFFF5D369), Color(0xFFE9B748), Color(0xFFDCA039), Color(0xFFE9B442)]);
     if (pct > 0) {
       final volta = Rect.fromCircle(center: o, radius: 230 * u);
       c.drawArc(volta, -math.pi / 2, pct.clamp(.004, 1.0) * 2 * math.pi, false, Paint()
@@ -251,8 +251,8 @@ class Medalhao extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: arco).createShader(volta));
     }
-    disco(222, const [Color(0xFF7A5320), Color(0xFF7A5320)]);
-    disco(219, fundo ?? const [Color(0xFFF0CF74), Color(0xFFDDAE50), Color(0xFFB9802F)]);
+    disco(222, const [Color(0xFF926120), Color(0xFF926120)]);
+    disco(219, fundo ?? const [Color(0xFFF5C951), Color(0xFFE9AE39), Color(0xFFD18A25)]);
   }
 
   @override
@@ -277,7 +277,7 @@ class SeloNivel extends StatelessWidget {
           ]),
         ),
       );
-  List<Shadow> get _s => [Shadow(color: const Color(0xAA5A3C10), blurRadius: 3 * u, offset: Offset(0, 2 * u))];
+  List<Shadow> get _s => [Shadow(color: const Color(0xAA5F3F10), blurRadius: 3 * u, offset: Offset(0, 2 * u))];
 }
 
 class _PintorSelo extends CustomPainter {
@@ -302,19 +302,19 @@ class _PintorSelo extends CustomPainter {
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.6 * u
             ..strokeJoin = StrokeJoin.round
-            ..color = const Color(0xFF9B7130));
+            ..color = const Color(0xFFBE8328));
     }
 
     Path hexa(double r) => poli([for (var i = 0; i < 6; i++) (math.sin(i * math.pi / 3) * r, -math.cos(i * math.pi / 3) * r)]);
-    const claro = [Color(0xFFF8E3A0), Color(0xFFD9B05A), Color(0xFFB98A40)];
+    const claro = [Color(0xFFF8E197), Color(0xFFE6B141), Color(0xFFD29331)];
     for (final l in const [-1.0, 1.0]) {
       peca(poli([(l * 50, -34), (l * 92, -47), (l * 82, -22), (l * 50, -4)]), claro);
       peca(poli([(l * 50, -10), (l * 83, -18), (l * 74, 5), (l * 50, 20)]), claro);
       peca(poli([(l * 50, 14), (l * 73, 9), (l * 65, 27), (l * 46, 38)]), claro);
     }
-    peca(poli(const [(-38, -61), (38, -61), (42, -40), (42, 44), (32, 63), (-32, 63), (-42, 44), (-42, -40)]), const [Color(0xFFE9C878), Color(0xFFB4853C)]);
+    peca(poli(const [(-38, -61), (38, -61), (42, -40), (42, 44), (32, 63), (-32, 63), (-42, 44), (-42, -40)]), const [Color(0xFFF1C355), Color(0xFFCE902F)]);
     peca(hexa(68), claro);
-    peca(hexa(56), const [Color(0xFFC0914A), Color(0xFFD8AE5A), Color(0xFFB4843A)]);
+    peca(hexa(56), const [Color(0xFFD69738), Color(0xFFE6AF41), Color(0xFFCE8F2D)]);
   }
 
   @override
@@ -329,7 +329,7 @@ class FaixaTitulo extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CustomPaint(
         painter: _PintorFaixa(u),
-        child: Container(height: 55 * u, padding: EdgeInsets.symmetric(horizontal: 35 * u), alignment: Alignment.center, child: Text(t, maxLines: 1, style: rubik(29 * u, p: FontWeight.w600, cor: const Color(0xFF55380F)))),
+        child: Container(height: 55 * u, padding: EdgeInsets.symmetric(horizontal: 35 * u), alignment: Alignment.center, child: Text(t, maxLines: 1, style: rubik(29 * u, p: FontWeight.w600, cor: const Color(0xFF57390F)))),
       );
 }
 
@@ -348,13 +348,13 @@ class _PintorFaixa extends CustomPainter {
       ..lineTo(k, s.height / 2)
       ..close();
     c.drawPath(p.shift(Offset(0, 5 * u)), Paint()..color = const Color(0x77050B16)..maskFilter = MaskFilter.blur(BlurStyle.normal, 5 * u));
-    c.drawPath(p, Paint()..shader = const LinearGradient(colors: [Color(0xFFC9994A), Color(0xFFE3BF67), Color(0xFFF9E79B), Color(0xFFE3BF67), Color(0xFFC9994A)]).createShader(Offset.zero & s));
+    c.drawPath(p, Paint()..shader = const LinearGradient(colors: [Color(0xFFDC9E37), Color(0xFFEDBD49), Color(0xFFFAE48B), Color(0xFFEDBD49), Color(0xFFDC9E37)]).createShader(Offset.zero & s));
     c.drawPath(
         p,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.8 * u
-          ..color = const Color(0xFFF7E3A0));
+          ..color = const Color(0xFFF7E198));
   }
 
   @override

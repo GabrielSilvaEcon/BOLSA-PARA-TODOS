@@ -8,7 +8,7 @@ class RelatorioCompleto extends StatelessWidget {
   const RelatorioCompleto({super.key, required this.dados});
   final Map<String, dynamic> dados;
 
-  static const _verde = Color(0xFF3DDC97), _verm = Color(0xFFFF5B6E), _ouro = Color(0xFFFFC93C), _lila = Color(0xFFB7CCFF);
+  static const _verde = Color(0xFF3DDC97), _verm = Color(0xFFFF5B6E), _ouro = Color(0xFFFFC429), _lila = Color(0xFFB7CCFF);
 
   static String _br(num v, [int casas = 2]) {
     final s = v.abs().toStringAsFixed(casas).split('.');
@@ -109,7 +109,7 @@ class RelatorioCompleto extends StatelessWidget {
         Container(
           margin: const EdgeInsets.only(top: 10),
           padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(color: const Color(0x33FFC93C), borderRadius: BorderRadius.circular(12)),
+          decoration: BoxDecoration(color: const Color(0x33FFC429), borderRadius: BorderRadius.circular(12)),
           child: const Text('⚠ Você operou sem stop: na vida real, uma queda forte levaria muito mais do que o planejado.', style: TextStyle(color: _ouro, fontSize: 13)),
         ),
       if (dados['xp'] != null)

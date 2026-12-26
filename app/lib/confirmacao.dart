@@ -54,12 +54,12 @@ Future<String?> pedirTexto(BuildContext context, {required String titulo, requir
               style: rubik(42 * e, cor: Colors.white),
               decoration: InputDecoration(
                 hintText: tr(dica),
-                hintStyle: rubik(40 * e, cor: const Color(0xFF6F8099)),
-                counterStyle: rubik(30 * e, cor: const Color(0xFF8593A8)),
+                hintStyle: rubik(40 * e, cor: const Color(0xFF899BB5)),
+                counterStyle: rubik(30 * e, cor: const Color(0xFF9DABBF)),
                 filled: true,
-                fillColor: const Color(0xFF0C1A30),
+                fillColor: const Color(0xFF132E69),
                 contentPadding: EdgeInsets.symmetric(horizontal: 30 * e, vertical: 30 * e),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22 * e), borderSide: BorderSide(color: const Color(0xFF7D6A3E), width: 3 * e)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22 * e), borderSide: BorderSide(color: const Color(0xFF9D803C), width: 3 * e)),
                 focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(22 * e), borderSide: BorderSide(color: ouroJanela[0], width: 4 * e)),
               ),
             ),
@@ -70,7 +70,7 @@ Future<String?> pedirTexto(BuildContext context, {required String titulo, requir
 }
 
 /// O texto cinza das janelas.
-TextStyle letraConfirma(double e, [double tam = 43]) => rubik(tam * e, cor: const Color(0xFFA9B4C3)).copyWith(height: 1.27);
+TextStyle letraConfirma(double e, [double tam = 43]) => rubik(tam * e, cor: const Color(0xFFB7C1CF)).copyWith(height: 1.27);
 
 Widget Function(double) _texto(String t) => (e) => Text(t, textAlign: TextAlign.center, style: letraConfirma(e, t.length > 140 ? 38 : 43));
 
@@ -132,15 +132,15 @@ class JanelaConfirma extends StatelessWidget {
                                   tam: 80,
                                   u: e,
                                   grossura: .07,
-                                  contorno: const Color(0xFF5E3D14),
-                                  cores: const [Color(0xFFF8DF8C), Color(0xFFE8C05A), Color(0xFFB8842F)],
+                                  contorno: const Color(0xFF634014),
+                                  cores: const [Color(0xFFFAD96B), Color(0xFFF0BE3F), Color(0xFFD18F24)],
                                   letra: rubik(80 * e, p: FontWeight.w700)),
                             ),
                           ),
                         ),
                       ),
                       SizedBox(height: 27 * e),
-                      Container(height: 3 * e, decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0x00D9B868), Color(0xFFD9B868), Color(0x00D9B868)]))),
+                      Container(height: 3 * e, decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0x00E6B94B), Color(0xFFE6B94B), Color(0x00E6B94B)]))),
                       SizedBox(height: 53 * e),
                       Flexible(child: SingleChildScrollView(child: SizedBox(width: double.infinity, child: corpo(e)))),
                       SizedBox(height: 66 * e),
@@ -259,7 +259,7 @@ class _Sinal extends CustomPainter {
       ..strokeJoin = StrokeJoin.round
       ..strokeWidth = 12
       ..color = const Color(0xFF4A2410));
-    c.drawPath(forma, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF7DC84), Color(0xFFE3B853), Color(0xFFB07B2F)], stops: [.1, .5, .95]).createShader(forma.getBounds()));
+    c.drawPath(forma, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFAD55E), Color(0xFFEDB83B), Color(0xFFCB8725)], stops: [.1, .5, .95]).createShader(forma.getBounds()));
     c.save();
     c.clipPath(forma);
     c.drawPath(forma, Paint()

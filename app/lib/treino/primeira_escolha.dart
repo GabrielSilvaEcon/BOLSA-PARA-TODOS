@@ -63,7 +63,7 @@ class _PrimeiraEscolhaState extends State<PrimeiraEscolha> with TickerProviderSt
   @override
   Widget build(BuildContext context) => Material(
         key: const Key('primeira_partida'),
-        color: const Color(0xFF0E1B2B),
+        color: const Color(0xFF1A3364),
         child: MediaQuery.withNoTextScaling(
           child: AnimatedBuilder(
             animation: Listenable.merge([_entra, _vivo]),
@@ -105,7 +105,7 @@ class _PrimeiraEscolhaState extends State<PrimeiraEscolha> with TickerProviderSt
     return [
       Positioned.fill(child: Image.asset(PrimeiraEscolha.artes[0], fit: BoxFit.fill, filterQuality: FilterQuality.medium, semanticLabel: 'Primeira partida')),
       Positioned.fill(child: CustomPaint(painter: _Beira(MediaQuery.sizeOf(context).width > 1195 * u, u))),
-      if (voce != null && voce != 'sombra') rosto(286, voce, const [Color(0xFF3C86BE), Color(0xFF123A63)]),
+      if (voce != null && voce != 'sombra') rosto(286, voce, const [Color(0xFF3B83BE), Color(0xFF144090)]),
       rosto(904, rival, const [Color(0xFFD9453F), Color(0xFF8E1C22)]),
       Positioned.fill(child: CustomPaint(painter: _Vida(s, _f(0, .45, Curves.linear), u))),
       em(64, 828, 1061, 766, CustomPaint(painter: _GraficoAposta(velas, _f(.1, .62, Curves.easeInOut), _f(.6, .8), s, widget.escolha, u))),
@@ -116,7 +116,7 @@ class _PrimeiraEscolhaState extends State<PrimeiraEscolha> with TickerProviderSt
         184,
         Opacity(
           opacity: _f(.66, .8) * (widget.escolha == null ? 1 : .25),
-          child: Transform.scale(scale: (.4 + .6 * _f(.66, .9, Curves.easeOutBack)) * (1 + .05 * sin(s * pi)), child: FittedBox(child: LetraRelevo('?', tam: 190, u: u, brilho: const Color(0xCCFFB52E), contorno: const Color(0xFF8A5716)))),
+          child: Transform.scale(scale: (.4 + .6 * _f(.66, .9, Curves.easeOutBack)) * (1 + .05 * sin(s * pi)), child: FittedBox(child: LetraRelevo('?', tam: 190, u: u, brilho: const Color(0xCCFFB01F), contorno: const Color(0xFFA56615)))),
         ),
       ),
       em(60, 1672, 1066, 276, Opacity(opacity: _f(.4, .55), child: Center(child: FalaMentor(u: u, texto: widget.erro.isEmpty ? passosPrimeira.first.texto : widget.erro)))),
@@ -129,7 +129,7 @@ class _PrimeiraEscolhaState extends State<PrimeiraEscolha> with TickerProviderSt
       ),
       botao('alta', 'Subir', 65, 0),
       botao('baixa', 'Cair', 621, 1),
-      em(200, 2390, 789, 60, FittedBox(fit: BoxFit.scaleDown, child: Text('Treino: sem risco nenhum', style: barlow(45 * u, cor: const Color(0xFFD9B45F))))),
+      em(200, 2390, 789, 60, FittedBox(fit: BoxFit.scaleDown, child: Text('Treino: sem risco nenhum', style: barlow(45 * u, cor: const Color(0xFFE6B545))))),
       em(
         460,
         2474,
@@ -140,7 +140,7 @@ class _PrimeiraEscolhaState extends State<PrimeiraEscolha> with TickerProviderSt
             Container(
               width: 28 * u,
               height: 28 * u,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: i == 0 ? const Color(0xFFFFD76E) : const Color(0xFF45608A), boxShadow: [if (i == 0) BoxShadow(color: const Color(0xAAFFB52E), blurRadius: 18 * u)]),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: i == 0 ? const Color(0xFFFFCD4B) : const Color(0xFF4964A0), boxShadow: [if (i == 0) BoxShadow(color: const Color(0xAAFFB01F), blurRadius: 18 * u)]),
             ),
         ]),
       ),
@@ -192,7 +192,7 @@ class _Beira extends CustomPainter {
     if (!larga) return;
     for (final esq in [true, false]) {
       final r = Rect.fromLTWH(esq ? -1 : z.width - 90 * u, 0, 90 * u + 1, z.height);
-      c.drawRect(r, Paint()..shader = LinearGradient(begin: esq ? Alignment.centerLeft : Alignment.centerRight, end: esq ? Alignment.centerRight : Alignment.centerLeft, colors: const [Color(0xFF0E1B2B), Color(0x000E1B2B)]).createShader(r));
+      c.drawRect(r, Paint()..shader = LinearGradient(begin: esq ? Alignment.centerLeft : Alignment.centerRight, end: esq ? Alignment.centerRight : Alignment.centerLeft, colors: const [Color(0xFF1A3364), Color(0x000E1B2B)]).createShader(r));
     }
   }
 
@@ -210,19 +210,19 @@ class _Vida extends CustomPainter {
     final o = Offset(597 * u, 552 * u);
     // na chegada: escuro que abre e o clarão da batida
     if (entra < 1) {
-      c.drawRect(Rect.fromLTWH(0, 0, z.width, 800 * u), Paint()..color = const Color(0xFF0E1B2B).withValues(alpha: pow(1 - entra, 2).toDouble()));
+      c.drawRect(Rect.fromLTWH(0, 0, z.width, 800 * u), Paint()..color = const Color(0xFF1A3364).withValues(alpha: pow(1 - entra, 2).toDouble()));
       final b = ((entra - .35) / .65).clamp(0.0, 1.0);
       if (b > 0) {
         final r = (140 + 520 * b) * u;
         c.drawCircle(o, r, Paint()
           ..blendMode = BlendMode.plus
-          ..shader = RadialGradient(colors: [const Color(0xFFFFF3C4).withValues(alpha: .9 * (1 - b)), const Color(0x00FFB43C)]).createShader(Rect.fromCircle(center: o, radius: r)));
+          ..shader = RadialGradient(colors: [const Color(0xFFFFF3C4).withValues(alpha: .9 * (1 - b)), const Color(0x00FFAD29)]).createShader(Rect.fromCircle(center: o, radius: r)));
       }
     }
     final pulso = .16 + .12 * sin(s * pi), r = 210 * u;
     c.drawCircle(o, r, Paint()
       ..blendMode = BlendMode.plus
-      ..shader = RadialGradient(colors: [const Color(0xFFFFC04A).withValues(alpha: pulso * entra), const Color(0x00FFB43C)]).createShader(Rect.fromCircle(center: o, radius: r)));
+      ..shader = RadialGradient(colors: [const Color(0xFFFFB832).withValues(alpha: pulso * entra), const Color(0x00FFAD29)]).createShader(Rect.fromCircle(center: o, radius: r)));
     // uma faísca azul e outra vermelha correm até o VS
     final k = (s * .55) % 1;
     for (final (de, ate, cor) in [(418.0, 500.0, const Color(0xFF7CD0FF)), (772.0, 700.0, const Color(0xFFFF8E80))]) {
@@ -272,13 +272,13 @@ class _GraficoAposta extends CustomPainter {
     c.scale(u);
     const area = Rect.fromLTWH(0, 0, 1061, 766);
     c.clipRRect(RRect.fromRectAndRadius(area, const Radius.circular(20)));
-    c.drawRect(area, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF163C59), Color(0xFF112540), Color(0xFF0F1D33)], stops: [0, .6, 1]).createShader(area));
+    c.drawRect(area, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF194489), Color(0xFF173777), Color(0xFF18326C)], stops: [0, .6, 1]).createShader(area));
     if (velas.isEmpty) return c.restore();
     final (alto, baixo) = _limites(velas);
     final faixa = alto - baixo;
     double y(double p) => _y(p, alto, faixa);
     final linha = Paint()
-      ..color = const Color(0x5C4A7CA8)
+      ..color = const Color(0x5C4673A8)
       ..strokeWidth = 2.4;
     for (var x = 98.0; x <= 937; x += 119.8) {
       c.drawLine(Offset(x, 0), Offset(x, 766), linha);
@@ -286,12 +286,12 @@ class _GraficoAposta extends CustomPainter {
     final passo = faixa <= 1.6 ? .2 : faixa / 6;
     for (var p = (baixo / passo).ceil() * passo; p < alto; p += passo) {
       c.drawLine(Offset(0, y(p)), Offset(937, y(p)), linha);
-      final t = TextPainter(text: TextSpan(text: p.toStringAsFixed(2).replaceAll('.', ','), style: barlow(37, cor: const Color(0xFF93A6BF))), textDirection: TextDirection.ltr)..layout();
+      final t = TextPainter(text: TextSpan(text: p.toStringAsFixed(2).replaceAll('.', ','), style: barlow(37, cor: const Color(0xFFA4B6CD))), textDirection: TextDirection.ltr)..layout();
       t.paint(c, Offset(1000 - t.width / 2, y(p) - t.height / 2));
       t.dispose();
     }
     final ultimo = y(velas.last.c), trac = Paint()
-      ..color = const Color(0x8093A6BF)
+      ..color = const Color(0x80A4B6CD)
       ..strokeWidth = 2.4;
     for (var x = 0.0; x < 937; x += 17) {
       c.drawLine(Offset(x, ultimo), Offset(x + 9, ultimo), trac);

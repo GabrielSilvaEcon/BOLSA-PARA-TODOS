@@ -26,7 +26,7 @@ import 'relatorio.dart' show AnaliseDesenhos;
 import 'resultado_paineis.dart';
 import 'resultado_palco.dart';
 
-const _ouro = Color(0xFFFFC93C);
+const _ouro = Color(0xFFFFC429);
 const _azulEmpate = Color(0xFF5CC8FF);
 const _vermelho = Color(0xFFFF4D6D);
 const _verde = Color(0xFF26D07C);
@@ -282,7 +282,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
 
   /// Painel no visual da referência: cantos chanfrados, fundo azul-noite e borda neon com brilho.
   static ShapeDecoration _neon(Color borda, {double canto = 14, double brilho = 0.55}) => ShapeDecoration(
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xEE0D1E4A), Color(0xF2071233)]),
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xEE112F7F), Color(0xF20C256C)]),
         shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(canto), side: BorderSide(color: borda, width: 2)),
         shadows: [BoxShadow(color: borda.withValues(alpha: brilho), blurRadius: 14, spreadRadius: 0.5)],
       );
@@ -305,12 +305,12 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
 
   /// Bônus de nível das cartas: cada operação aberta pelo sinal de uma carta ganhou (ou deixou de perder) nível × 1%.
   Widget _bonusCartas() {
-    const ouro = Color(0xFFFFD76A);
+    const ouro = Color(0xFFFFCE48);
     return Container(
       key: const Key('bonus_cartas'),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0x33FFD76A), Color(0x11FFD76A)]),
+        gradient: const LinearGradient(colors: [Color(0x33FFCE48), Color(0x11FFCE48)]),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: ouro.withValues(alpha: 0.7)),
       ),
@@ -386,7 +386,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
         Container(
           padding: const EdgeInsets.all(12),
           decoration: ShapeDecoration(
-            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x5522C5A0), Color(0x330B3A4A)]),
+            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x5522C5A0), Color(0x330F417F)]),
             shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(10), side: const BorderSide(color: Color(0xFF2EC6B0), width: 1.4)),
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -450,7 +450,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                 child: FilledButton.icon(
                   key: const Key('abrir_replay'),
                   onPressed: _replay,
-                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFFC93C), foregroundColor: const Color(0xFF2A1400), padding: const EdgeInsets.symmetric(vertical: 12)),
+                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFFC429), foregroundColor: const Color(0xFF2A1400), padding: const EdgeInsets.symmetric(vertical: 12)),
                   icon: const Icon(Icons.play_circle_fill_rounded),
                   label: const Text('VER REPLAY DA PARTIDA', style: TextStyle(fontWeight: FontWeight.w900)),
                 ),
@@ -464,7 +464,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                 child: OutlinedButton.icon(
                   key: const Key('resultado_grafico'),
                   onPressed: () => _detalhe(context, 'Análise', [AnaliseDesenhos(fim: widget.fim!, tela: widget.tela!)]),
-                  style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Color(0xFF5C7DB0)), padding: const EdgeInsets.symmetric(vertical: 12)),
+                  style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Color(0xFF7393C4)), padding: const EdgeInsets.symmetric(vertical: 12)),
                   icon: const Icon(Icons.draw_rounded),
                   label: const Text('VER ANÁLISE DOS DESENHOS', style: TextStyle(fontWeight: FontWeight.w900)),
                 ),
@@ -497,7 +497,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
     final pct = ((dv['pct'] as num?) ?? 0).toDouble().clamp(0.0, 1.0);
     final cor = Escudo.corDe(dv['cor']);
     return _caixa(
-      borda: const Color(0xFFF2B84B),
+      borda: const Color(0xFFF7B334),
       child: Row(children: [
         Escudo.de(dv, tamanho: 58),
         const SizedBox(width: 12),
@@ -525,7 +525,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                 final agora = (antes + (pct - antes) * f).clamp(0.0, 1.0);
                 final tro = (total - delta + delta * f).round();
                 return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(value: agora, minHeight: 9, backgroundColor: Colors.white12, color: const Color(0xFFF2B84B))),
+                  ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(value: agora, minHeight: 9, backgroundColor: Colors.white12, color: const Color(0xFFF7B334))),
                   const SizedBox(height: 3),
                   Text('🏆 $tro  (${delta >= 0 ? '+' : ''}$delta)', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
                 ]);
@@ -542,7 +542,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
     Som.tocar('toque');
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (ctx) => Scaffold(
-        backgroundColor: const Color(0xFF0A1638),
+        backgroundColor: const Color(0xFF0F2970),
         body: Stack(children: [
           const Positioned.fill(child: Image(image: AssetImage('assets/resultado/palco.webp'), fit: BoxFit.cover, alignment: Alignment.topCenter)),
           Positioned.fill(child: Container(color: const Color(0x99060B22))),
@@ -603,7 +603,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
       ResultadoPartida.moeda(v),
       key: Key(voce ? 'placar_voce' : 'placar_adv'),
       textScaler: TextScaler.noScaling,
-      style: barlow((venceu ? 84 : (r.estado == 'empate' ? 76 : 74)) * _r, forte: true, cor: r.estado == 'empate' ? Colors.white : (venceu ? (v < 0 ? Colors.white : const Color(0xFF45D37C)) : const Color(0xFFA9B4C4)))
+      style: barlow((venceu ? 84 : (r.estado == 'empate' ? 76 : 74)) * _r, forte: true, cor: r.estado == 'empate' ? Colors.white : (venceu ? (v < 0 ? Colors.white : const Color(0xFF45D37C)) : const Color(0xFFB7C1CF)))
           .copyWith(shadows: [Shadow(color: const Color(0xB3000000), blurRadius: 5 * _r, offset: Offset(0, 4 * _r))]),
     );
   }
@@ -625,7 +625,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
         child: Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.center, children: [
           Icon(Icons.bolt_rounded, color: _ouro, size: 96 * u),
           SizedBox(width: 18 * u),
-          Text('XP', textScaler: TextScaler.noScaling, style: barlow(56 * u, forte: true, cor: const Color(0xFFDBB35B))),
+          Text('XP', textScaler: TextScaler.noScaling, style: barlow(56 * u, forte: true, cor: const Color(0xFFE8B441))),
           SizedBox(width: 26 * u),
           Text(r.xp == null ? '—' : '+${(r.xp! * _fase(0.3, 0.9)).round()}', textScaler: TextScaler.noScaling, style: barlow(72 * u, forte: true, cor: Colors.white)),
         ]),
@@ -638,7 +638,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
     final antes = ((total - delta - ini) / larg).clamp(0.0, 1.0), d = (delta * f).round();
     final (nota, cor) = t['subiu'] == true
         ? ('Você subiu de liga!', _ouro)
-        : (t['caiu'] == true ? ('Você caiu de liga.', const Color(0xFFFF8FA3)) : (prox == null ? 'Você está na maior liga!' : 'Faltam ${dv['falta'] ?? 0} para ${prox['nome']}', const Color(0xFFAEB9C8)));
+        : (t['caiu'] == true ? ('Você caiu de liga.', const Color(0xFFFF8FA3)) : (prox == null ? 'Você está na maior liga!' : 'Faltam ${dv['falta'] ?? 0} para ${prox['nome']}', const Color(0xFFBAC4D1)));
     return PainelResultado(
       key: const Key('resultado_liga'),
       u: u,
@@ -646,7 +646,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
       aoTocar: _abrirResultado,
       child: Stack(children: [
         Positioned(left: 32 * u, top: 20 * u, width: 194 * u, height: 194 * u, child: Escudo.de(dv, tamanho: 194 * u)),
-        Positioned(left: 255 * u, right: 305 * u, top: 24 * u, height: 70 * u, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('${dv['nome'] ?? t['divisao'] ?? ''}'.toUpperCase(), textScaler: TextScaler.noScaling, style: barlow(56 * u, forte: true, cor: const Color(0xFFE0B962))))),
+        Positioned(left: 255 * u, right: 305 * u, top: 24 * u, height: 70 * u, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('${dv['nome'] ?? t['divisao'] ?? ''}'.toUpperCase(), textScaler: TextScaler.noScaling, style: barlow(56 * u, forte: true, cor: const Color(0xFFEBB846))))),
         Positioned(
           right: 122 * u,
           top: 24 * u,
@@ -673,7 +673,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
         (2, CartaoPremio(key: const Key('resultado_cofre'), u: u, arte: arteCofre(cofre), brilho: const Color(0xFF2F8DFF), valor: '+1', rotulo: 'COFRE'))
       else if (motivo != null)
         (3, CartaoDecidiu(key: const Key('resultado_decidiu'), u: u, texto: motivo, aoTocar: t == null ? null : _abrirResultado)),
-      if (pts != null) (2, CartaoPremio(key: const Key('premio_passe'), u: u, arte: 'assets/resultado/bilhete.webp', brilho: const Color(0xFFE0A02E), valor: '+$pts PTS', rotulo: 'PASS')),
+      if (pts != null) (2, CartaoPremio(key: const Key('premio_passe'), u: u, arte: 'assets/resultado/bilhete.webp', brilho: const Color(0xFFEBA221), valor: '+$pts PTS', rotulo: 'PASS')),
       if (r.cartas.isNotEmpty)
         (2, CartaoPremio(key: const Key('premio_cartas'), u: u, arte: 'assets/resultado/monitor.webp', brilho: const Color(0xFF1FAE6E), valor: '+${ResultadoPartida.moeda(bonus, sinal: false)}', rotulo: 'SETUPS', aoTocar: () => _detalhe(context, 'Setups', [_bonusCartas()]))),
       (2, CartaoOperacoes(key: const Key('resultado_operacoes'), u: u, total: r.operacoes.length, acertos: r.vitorias, aoTocar: () => _detalhe(context, 'Operações', [_operacoes(context)]))),
@@ -759,7 +759,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
         : raiox.isNotEmpty
             ? () => _detalhe(context, 'Raio-X', [_raiox(raiox)])
             : null;
-    const fundo = Color(0xFF0B1934);
+    const fundo = Color(0xFF112C6D);
     final duelo = widget.jogarNovamente != null && widget.voltarAoMenu != null, notas = ((mentor?['notas'] as List?) ?? const []).whereType<Map>().where((n) => n['valor'] is num).take(3).toList();
     final h = (r.trofeus?['revanche'] as Map?)?['h'];
     return PopScope(
@@ -793,7 +793,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                               PalcoResultado(estado: r.estado, avatarVoce: _avatarVoce, avatarAdv: _avatarAdv, nomeAdv: _nomeAdv, placar: _lucro, r: r0, animar: _animar, aoTocarAdv: adv, comemoracao: _comemoracao),
                               SizedBox(
                                 height: (r.retaFinal ? 54 : 27) * u,
-                                child: r.retaFinal ? Align(alignment: const Alignment(0, -.6), child: Text('inclui Reta Final 2x', key: const Key('placar_reta_final'), textScaler: TextScaler.noScaling, style: barlow(33 * u, forte: true, cor: const Color(0xFFFFE08A)))) : null,
+                                child: r.retaFinal ? Align(alignment: const Alignment(0, -.6), child: Text('inclui Reta Final 2x', key: const Key('placar_reta_final'), textScaler: TextScaler.noScaling, style: barlow(33 * u, forte: true, cor: const Color(0xFFFFD663)))) : null,
                               ),
                               Padding(
                                 padding: EdgeInsets.symmetric(horizontal: 64 * u),

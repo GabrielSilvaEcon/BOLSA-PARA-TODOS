@@ -20,7 +20,7 @@ import 'perfil_jogador.dart' show FotoPerfil;
 import 'perfil_pecas.dart' show TextoOuro, rubik;
 import 'social.dart' show SocialTela;
 
-const _apagado = Color(0xFF8CA2B5);
+const _apagado = Color(0xFFA0B5C7);
 
 /// Mensagens (o sino): conversas com amigos, avisos do clã e os alertas do sistema numa caixa só. O lápis abre "Nova mensagem".
 /// O servidor decide tudo (quem é amigo, bloqueios, limite de envio); o app só mostra e pede.
@@ -170,7 +170,7 @@ class _MensagensTelaState extends State<MensagensTela> {
         return Container(
           padding: EdgeInsets.symmetric(horizontal: 50 * u),
           alignment: a,
-          decoration: BoxDecoration(color: const Color(0xFF17443F), borderRadius: BorderRadius.circular(28 * u)),
+          decoration: BoxDecoration(color: const Color(0xFF194B49), borderRadius: BorderRadius.circular(28 * u)),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.done_all_rounded, color: const Color(0xFF45C46B), size: 60 * u),
             SizedBox(width: 16 * u),
@@ -317,8 +317,8 @@ class _Cartao extends StatelessWidget {
           u: u,
           alt: 195.5 * u,
           padding: EdgeInsets.only(left: 34.5 * u, right: 38.5 * u),
-          borda: nova ? const [Color(0xFFD9BC78), Color(0xFF8C6D41)] : const [Color(0xFF244560), Color(0xFF26455D)],
-          cores: nova ? const [Color(0xFF163E52), Color(0xFF152A44)] : const [Color(0xFF132B40), Color(0xFF142A3F)],
+          borda: nova ? const [Color(0xFFE4BC5D), Color(0xFFB07F3A)] : const [Color(0xFF2C518E), Color(0xFF31548C)],
+          cores: nova ? const [Color(0xFF1A4785), Color(0xFF1D3C7A)] : const [Color(0xFF1B3D77), Color(0xFF1D3D76)],
           child: Row(children: [
             SizedBox(width: 125.5 * u, child: OverflowBox(maxWidth: 140 * u, maxHeight: 140 * u, child: arte)),
             SizedBox(width: 35 * u),
@@ -326,7 +326,7 @@ class _Cartao extends StatelessWidget {
               child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(titulo, maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(45.1 * u, p: FontWeight.w500)),
                 SizedBox(height: 8 * u),
-                Text(texto.replaceAll('\n', ' '), maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(38.4 * u, cor: const Color(0xFF9FB2C1))),
+                Text(texto.replaceAll('\n', ' '), maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(38.4 * u, cor: const Color(0xFFAFC0CE))),
               ]),
             ),
             SizedBox(width: 24 * u),
@@ -340,7 +340,7 @@ class _Cartao extends StatelessWidget {
                   child: novas > 0
                       ? SeloCla(novas, u: u)
                       : novas < 0
-                          ? Center(widthFactor: 1, child: Container(width: 27 * u, height: 27 * u, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFE3B565))))
+                          ? Center(widthFactor: 1, child: Container(width: 27 * u, height: 27 * u, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFEDB148))))
                           : null,
                 ),
               ]),
@@ -574,7 +574,7 @@ class _NovaMensagemState extends State<NovaMensagem> {
                     if (sub.isNotEmpty) Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(38.4 * u, cor: _apagado)),
                   ]),
                 ),
-                Icon(Icons.chevron_right_rounded, size: 80 * u, color: const Color(0xFFDBB56C)),
+                Icon(Icons.chevron_right_rounded, size: 80 * u, color: const Color(0xFFE8B34E)),
               ]),
             ),
           ),

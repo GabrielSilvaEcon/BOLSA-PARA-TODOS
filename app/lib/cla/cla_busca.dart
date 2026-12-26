@@ -122,7 +122,7 @@ class _ClaBuscaState extends State<ClaBusca> {
                 u: u,
                 margem: 54,
                 vao: 15,
-                corBarra: const Color(0xFF4F6271),
+                corBarra: const Color(0xFF6F8399),
                 altCabeca: 250 + 156.0 * widget.convites.length,
                 cabeca: Column(children: [
                   for (final cv in widget.convites) _convite(u, cv),
@@ -188,13 +188,13 @@ class _ClaBuscaState extends State<ClaBusca> {
       decoration: InputDecoration(
         isDense: true,
         filled: true,
-        fillColor: const Color(0xFF172A3B),
+        fillColor: const Color(0xFF264273),
         hintText: tr('Nome do clã'),
-        hintStyle: rubik(35.5 * u, cor: const Color(0xFF6F8393)),
+        hintStyle: rubik(35.5 * u, cor: const Color(0xFF8A9EB0)),
         contentPadding: EdgeInsets.fromLTRB(0, 21 * u, 40 * u, 21 * u),
         prefixIconConstraints: BoxConstraints(minWidth: 84 * u),
         prefixIcon: Icon(Icons.search_rounded, size: 54 * u, color: claOuroLetra),
-        enabledBorder: borda(const Color(0xFF294258)),
+        enabledBorder: borda(const Color(0xFF385689)),
         focusedBorder: borda(claOuroLetra),
       ),
       onChanged: (_) {
@@ -229,12 +229,12 @@ class _Salao extends StatelessWidget {
                     ..style = PaintingStyle.stroke
                     ..strokeWidth = 9 * u
                     ..strokeJoin = StrokeJoin.round
-                    ..color = const Color(0xFF12233A))),
+                    ..color = const Color(0xFF1C3872))),
                 ),
                 Text(t, style: rubik(62 * u, p: FontWeight.w600)),
               ]),
             ),
-            Positioned(top: 411 * u, child: Text('Opere junto e dispute a guerra do fim de semana', style: rubik(34.7 * u, cor: const Color(0xFFA6B4BF)))),
+            Positioned(top: 411 * u, child: Text('Opere junto e dispute a guerra do fim de semana', style: rubik(34.7 * u, cor: const Color(0xFFB6C3CD)))),
           ]),
         ),
         LinhaCla(alt: 10 * u),
@@ -265,11 +265,11 @@ class CartaoClaLista extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: aoAbrir,
       child: DecoratedBox(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(28 * u), boxShadow: [if (pos == 1) BoxShadow(color: const Color(0x59EDBB5A), blurRadius: 16 * u)]),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(28 * u), boxShadow: [if (pos == 1) BoxShadow(color: const Color(0x59F3B63F), blurRadius: 16 * u)]),
         child: PainelGuerra(
           u: u,
           ouro: pos == 1,
-          cores: pos == 1 ? const [Color(0xFF1C4A5C), Color(0xFF1A3D54)] : const [Color(0xFF18394E), Color(0xFF162D45)],
+          cores: pos == 1 ? const [Color(0xFF21508B), Color(0xFF204886)] : const [Color(0xFF1F4682), Color(0xFF1F3F7B)],
           padding: EdgeInsets.symmetric(vertical: 11 * u),
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: 118 * u),
@@ -316,7 +316,7 @@ class NumerosCla extends StatelessWidget {
   final double tam;
   @override
   Widget build(BuildContext context) {
-    const cinza = Color(0xFFAFBDC8);
+    const cinza = Color(0xFFBBC7D1);
     final ponto = Padding(padding: EdgeInsets.symmetric(horizontal: tam * .5), child: Text('·', style: rubik(tam, cor: cinza)));
     return Row(mainAxisSize: MainAxisSize.min, children: [
       Text('Nível ${clan['nivel'] ?? 1}', style: rubik(tam, cor: cinza)),

@@ -127,7 +127,7 @@ class _Numero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fim = n <= 3, brilho = fim ? const Color(0xFFFF4040) : const Color(0xFFFFB52E);
+    final fim = n <= 3, brilho = fim ? const Color(0xFFFF4040) : const Color(0xFFFFB01F);
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: const Duration(milliseconds: 850),
