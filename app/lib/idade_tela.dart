@@ -8,7 +8,7 @@ import 'pecas_ouro.dart';
 import 'perfil_pecas.dart' show rubik;
 
 /// A pergunta de idade, uma vez por conta, antes de jogar. Não diz qual é o mínimo antes da resposta, para não induzir.
-/// O servidor decide e não guarda a data. Com [volta] ("AAAA-MM-DD"), a conta é de menor de idade e a tela só explica.
+/// O servidor decide e não guarda a data. Com [volta] ("AAAA-MM-DD"), a pessoa ainda não tem a idade mínima e a tela só explica.
 class IdadeTela extends StatefulWidget {
   const IdadeTela({super.key, required this.api, required this.aoResponder, this.volta, this.seguranca = const SegurancaConta()});
   final Api api;
@@ -88,7 +88,7 @@ class _IdadeTelaState extends State<IdadeTela> {
   List<Widget> _menor(double u, String volta) => [
         FittedBox(fit: BoxFit.scaleDown, child: Text('AINDA NÃO DÁ PARA JOGAR', style: rubik(64 * u, p: FontWeight.w600, cor: ouroLetra))),
         SizedBox(height: 26 * u),
-        Text('O TickerHunters é só para maiores de 18 anos.', textAlign: TextAlign.center, style: rubik(50 * u)),
+        Text('O TickerHunters é para quem tem 16 anos ou mais.', textAlign: TextAlign.center, style: rubik(50 * u)),
         SizedBox(height: 18 * u),
         Text('Sua conta poderá ser usada a partir de ${volta.substring(5, 7)}/${volta.substring(0, 4)}.', textAlign: TextAlign.center, style: rubik(46 * u, cor: cinzaLetra)),
         SizedBox(height: 44 * u),

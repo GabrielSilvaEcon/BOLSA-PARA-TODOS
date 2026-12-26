@@ -15,6 +15,8 @@ import 'vs.dart';
 
 const _nomes = {'bronze': 'SARDINHA', 'prata': 'ATUM', 'ouro': 'PEIXE-ESPADA', 'platina': 'TUBARÃO', 'diamante': 'ORCA', 'lenda': 'BALEIA'};
 
+const _niveisBot = {'Normal': 'Nível normal', 'Difícil': 'Nível difícil', 'Mestre': 'Nível mestre'};
+
 /// A cena da busca: você em pé na arena e, do outro lado, a cápsula que está trazendo o adversário. Medidas em pontos da tela aprovada
 /// (1189 x 2576). [entrada] vai de 0 a 1 depois que o servidor confirma o adversário: a cápsula se abre, ele aparece e o VS bate no meio.
 class CenaBusca extends StatelessWidget {
@@ -83,6 +85,11 @@ class CenaBusca extends StatelessWidget {
                           for (final (x, j, k) in [(57.0, voce, 'eu'), (677.0, adv, 'rival')])
                             if ((j?['vitrine'] as List?)?.isNotEmpty ?? false)
                               Positioned(left: x * u, width: 461 * u, top: 1905 * u, child: Opacity(opacity: fase(.34, .46), child: Center(child: VitrineMedalhas(key: Key('vitrine_confronto_$k'), itens: j!['vitrine'] as List, tamanho: 16)))),
+                          if (adv?['bot'] == true)
+                            Positioned(left: 727 * u, width: 361 * u, top: 1900 * u, child: Opacity(opacity: fase(.34, .46), child: Column(key: const Key('busca_bot'), children: [
+                              FittedBox(fit: BoxFit.scaleDown, child: Text('ADVERSÁRIO DO JOGO', textScaler: TextScaler.noScaling, style: barlow(48 * u, forte: true, cor: const Color(0xFFFFD98A)))),
+                              if (_niveisBot[adv!['bot_nivel']] case final n?) FittedBox(fit: BoxFit.scaleDown, child: Text(n, textScaler: TextScaler.noScaling, style: barlow(44 * u))),
+                            ]))),
                           if (adv != null && entrada.value > .44)
                             Positioned(left: (594 - 300) * u, top: (1530 - 300 * SimboloVs.proporcao) * u, child: IgnorePointer(child: SimboloVs(largura: 600 * u, batida: fase(.44, .66)))),
                           Positioned(left: 424 * u, top: 96 * u, width: 340 * u, height: 334 * u, child: Center(child: Escudo(id: liga, cor: const Color(0xFFFFC745), nivel: 0, tamanho: 330 * u))),

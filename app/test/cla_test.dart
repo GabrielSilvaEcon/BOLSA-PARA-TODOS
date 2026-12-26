@@ -49,11 +49,11 @@ Map<String, dynamic> detalheCla({String? cargo = 'lider', int membros = 3}) => {
       if (cargo != null) 'membros_lista': [membro('ana@x', 'lider', online: true), membro('bia@x', 'oficial'), membro('caio@x', 'membro', online: true)],
     };
 
-Future<void> montar(WidgetTester t, Widget w, {Size tela = const Size(390, 844)}) async {
+Future<void> montar(WidgetTester t, Widget w, {Size tela = const Size(390, 844), Key? foto}) async {
   t.view.physicalSize = tela;
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.resetPhysicalSize);
-  await t.pumpWidget(MaterialApp(home: KeyedSubtree(key: UniqueKey(), child: w)));
+  await t.pumpWidget(RepaintBoundary(key: foto, child: MaterialApp(home: KeyedSubtree(key: UniqueKey(), child: w))));
   await t.pump(const Duration(milliseconds: 50));
 }
 

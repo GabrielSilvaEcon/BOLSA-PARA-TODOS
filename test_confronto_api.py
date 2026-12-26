@@ -23,9 +23,9 @@ def test_confronto_mostra_os_dois_lados_so_para_quem_joga(dois):
     assert TestClient(API.app).get(f"/trade/salas/{d['id']}/confronto").status_code == 401
 
 
-def test_bot_aparece_como_jogador_comum_e_sempre_com_o_mesmo_avatar():
-    bots = {"bot1@x": {"nome": "Rafa_Trader", "trofeus": 500, "nivel": "normal"}}
+def test_bot_e_identificado_e_tem_sempre_o_mesmo_avatar():
+    bots = {"bot1@x": {"nome": "BOT Rafa_Trader", "trofeus": 500, "nivel": "normal"}}
     a = API._lado_confronto("bot1@x", bots)
-    assert a["nome"] == "Rafa_Trader" and a["trofeus"] == 500 and a["divisao"]["nome"] == "Atum" and a["avatar_img"]
+    assert a["nome"] == "BOT Rafa_Trader" and a["trofeus"] == 500 and a["divisao"]["nome"] == "Atum" and a["avatar_img"]
     assert a == API._lado_confronto("bot1@x", bots)                                  # estável: o avatar não muda a cada consulta
-    assert "bot" not in str(a).lower() and "nivel" not in a                          # nada que denuncie que é bot
+    assert a["bot"] is True and a["bot_nivel"] == "Normal"                           # a tela diz que é um adversário do jogo e o nível

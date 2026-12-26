@@ -6,7 +6,6 @@ import 'anuncio.dart';
 import 'animacoes.dart' show Conta, Entrada;
 import 'api.dart';
 import 'aprender.dart' show AreaTela;
-import 'navegacao.dart' show saldoMudou;
 import 'pecas_ouro.dart';
 import 'treino_grafico.dart' show rotaTreino;
 
@@ -16,75 +15,54 @@ const _nomesNotas = {'tendencia': 'Tendência', 'momento': 'Entrada', 'risco': '
 Future<void> abrirMentor(BuildContext context, Map dados, {Api? api, int? gratis}) => Navigator.of(context, rootNavigator: true)
     .push(MaterialPageRoute<void>(builder: (_) => MentorTela(dados: dados, api: api, gratis: gratis)));
 
-/// Consulta o Mentor sobre a partida [pid]: as primeiras do dia são grátis; depois a pessoa escolhe pagar TC ou assistir a um vídeo.
-/// Devolve a análise e quantas grátis sobraram, ou null se a pessoa desistiu ou não tem saldo. Erro do servidor ou do vídeo sobe para quem chamou.
+/// Consulta o Mentor sobre a partida [pid]: as primeiras do dia são grátis; depois, um vídeo libera cada uma (não se paga com TC).
+/// Devolve a análise e quantas grátis sobraram, ou null se a pessoa desistiu. Erro do servidor ou do vídeo sobe para quem chamou.
 Future<({Map dados, int gratis})?> consultarMentor(BuildContext context, Api api, String pid,
     {Future<bool> Function({required String bloco, required String conta, String? para})? assistir, Duration pausa = const Duration(seconds: 2)}) async {
-  var r = await api.post('/mentor/$pid', {'pagar': false});
-  if (r['precisa_pagar'] == true) {
+  var r = await api.post('/mentor/$pid', {});
+  if (r['acabou'] == true) {
     if (!context.mounted) return null;
     final an = r['anuncio'], temVideo = an is Map && an['disponivel'] == true && (assistir != null || anunciosNoAparelho);
-    final escolha = await _confirmarConsulta(context, r, temVideo);
-    if (escolha == 'tc') {
-      r = await api.post('/mentor/$pid', {'pagar': true});
-      saldoMudou.value++;
-    } else if (escolha == 'video' && context.mounted) {
-      final nav = Navigator.of(context, rootNavigator: true);
-      final espera = DialogRoute<void>(context: context, barrierDismissible: false, builder: (_) => const PopScope(canPop: false, child: Center(child: CircularProgressIndicator(color: ouroLetra))));
-      nav.push(espera);
-      try {
-        if (!await (assistir ?? assistirAnuncio)(bloco: '${an['bloco']}', conta: '${an['conta']}', para: 'mentor:$pid')) throw ApiErro('Assista até o fim para abrir a análise.');
-        // o Google avisa o servidor, que libera esta partida: consulta até chegar
-        for (var i = 0; i < 8 && r['mentor'] is! Map; i++) {
-          if (i > 0) await Future<void>.delayed(pausa);
-          r = await api.post('/mentor/$pid', {'pagar': false});
-        }
-      } finally {
-        if (espera.isActive) nav.removeRoute(espera);
+    if (!await _acabaramGratis(context, r, temVideo) || !context.mounted) return null;
+    final nav = Navigator.of(context, rootNavigator: true);
+    final espera = DialogRoute<void>(context: context, barrierDismissible: false, builder: (_) => const PopScope(canPop: false, child: Center(child: CircularProgressIndicator(color: ouroLetra))));
+    nav.push(espera);
+    try {
+      if (!await (assistir ?? assistirAnuncio)(bloco: '${an['bloco']}', conta: '${an['conta']}', para: 'mentor:$pid')) throw ApiErro('Assista até o fim para abrir a análise.');
+      // o Google avisa o servidor, que libera esta partida: consulta até chegar
+      for (var i = 0; i < 8 && r['mentor'] is! Map; i++) {
+        if (i > 0) await Future<void>.delayed(pausa);
+        r = await api.post('/mentor/$pid', {});
       }
-      if (r['mentor'] is! Map) throw ApiErro('Vídeo concluído! A análise abre em instantes: toque de novo daqui a pouco.');
-    } else {
-      return null;
+    } finally {
+      if (espera.isActive) nav.removeRoute(espera);
     }
+    if (r['mentor'] is! Map) throw ApiErro('Vídeo concluído! A análise abre em instantes: toque de novo daqui a pouco.');
   }
   final m = r['mentor'];
   return m is Map ? (dados: m, gratis: ((r['gratis'] as num?) ?? 0).toInt()) : null;
 }
 
-/// 'tc', 'video' ou null (desistiu).
-Future<String?> _confirmarConsulta(BuildContext context, Map r, bool temVideo) {
-  final preco = ((r['preco'] as num?) ?? 0).toInt(), saldo = ((r['saldo'] as num?) ?? 0).toInt(), gratis = ((r['gratis_dia'] as num?) ?? 0).toInt();
-  final falta = preco - saldo;
-  return janelaOuro<String>(
-    context,
-    (c, u) => [
-      Image.asset('assets/mentor/rosto.webp', width: 260 * u, filterQuality: FilterQuality.medium),
-      SizedBox(height: 26 * u),
-      Text('CONSULTAR O MENTOR', textAlign: TextAlign.center, style: barlow(74 * u, forte: true, cor: ouroLetra)),
-      SizedBox(height: 18 * u),
-      Text('Você já usou suas $gratis consultas grátis de hoje. Amanhã você ganha mais $gratis.', textAlign: TextAlign.center, style: barlow(50 * u)),
-      SizedBox(height: 34 * u),
-      Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Image.asset('assets/moedas/tc.webp', width: 96 * u, filterQuality: FilterQuality.medium),
-        SizedBox(width: 20 * u),
-        Text('$preco TC', key: const Key('mentor_preco'), style: barlow(84 * u, forte: true)),
-      ]),
-      SizedBox(height: 10 * u),
-      Text(falta > 0 ? 'Seu saldo: $saldo TC · faltam $falta' : 'Seu saldo: $saldo TC', style: barlow(46 * u, cor: falta > 0 ? vermelhoNum : cinzaLetra)),
-      SizedBox(height: 40 * u),
-      if (temVideo) ...[
-        BotaoOuro('ASSISTIR VÍDEO GRÁTIS', key: const Key('mentor_video'), u: u, larg: 1100, alt: 150, tam: 58, aoTocar: () => Navigator.of(c).pop('video')),
-        SizedBox(height: 30 * u),
-      ],
-      if (falta > 0)
-        BotaoOuro(temVideo ? 'AGORA NÃO' : 'ENTENDI', key: const Key('mentor_nao'), u: u, larg: temVideo ? 1100 : 700, alt: 144, tam: 58, azul: temVideo, aoTocar: () => Navigator.of(c).pop())
-      else
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          BotaoOuro('AGORA NÃO', key: const Key('mentor_nao'), u: u, larg: 530, alt: 144, tam: 54, azul: true, aoTocar: () => Navigator.of(c).pop()),
-          BotaoOuro('PAGAR $preco TC', key: const Key('mentor_pagar'), u: u, larg: 530, alt: 144, tam: 54, azul: temVideo, aoTocar: () => Navigator.of(c).pop('tc')),
-        ]),
-    ],
-  );
+/// As consultas grátis do dia acabaram. true: a pessoa quer assistir ao vídeo.
+Future<bool> _acabaramGratis(BuildContext context, Map r, bool temVideo) async {
+  final gratis = ((r['gratis_dia'] as num?) ?? 0).toInt();
+  return await janelaOuro<bool>(
+        context,
+        (c, u) => [
+          Image.asset('assets/mentor/rosto.webp', width: 260 * u, filterQuality: FilterQuality.medium),
+          SizedBox(height: 26 * u),
+          Text('CONSULTAR O MENTOR', textAlign: TextAlign.center, style: barlow(74 * u, forte: true, cor: ouroLetra)),
+          SizedBox(height: 18 * u),
+          Text('Você já usou suas $gratis consultas grátis de hoje. Amanhã você ganha mais $gratis.', textAlign: TextAlign.center, style: barlow(50 * u)),
+          SizedBox(height: 44 * u),
+          if (temVideo) ...[
+            BotaoOuro('ASSISTIR VÍDEO GRÁTIS', key: const Key('mentor_video'), u: u, larg: 1100, alt: 150, tam: 58, aoTocar: () => Navigator.of(c).pop(true)),
+            SizedBox(height: 30 * u),
+          ],
+          BotaoOuro(temVideo ? 'AGORA NÃO' : 'ENTENDI', key: const Key('mentor_nao'), u: u, larg: temVideo ? 1100 : 700, alt: 144, tam: 58, azul: temVideo, aoTocar: () => Navigator.of(c).pop()),
+        ],
+      ) ??
+      false;
 }
 
 /// Mentor: como o jogador se saiu na partida, montado no servidor (mentor.py) só com regras sobre o que ele fez. A tela só desenha: a frase,

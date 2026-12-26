@@ -1,6 +1,7 @@
 """Clãs · social: chat coletivo (polling), mural, mensagens privadas, denúncias/moderação/silenciamento/antispam e sucessão automática da liderança.
 
 PRIVACIDADE E PERMISSÕES (aplicadas no servidor)
+· Conta de 16 e 17 anos só lê e escreve (chat, mural e privadas) se o responsável liberou; ninguém recebe mensagem de quem bloqueou (protecao.py).
 · Só membros ATIVOS do clã leem/escrevem no chat e no mural. Conversa privada: só os dois participantes leem; moderadores NÃO listam conversas privadas — quando uma
   mensagem privada é denunciada, a denúncia guarda só um trecho (a própria mensagem) e é só isso que o moderador vê.
 · Nenhuma função daqui devolve saldo/Reserva de ninguém; oficiais e líder não têm acesso financeiro por este módulo.
@@ -16,6 +17,7 @@ from datetime import datetime, timedelta, timezone
 
 import banco
 import clan_servico as S
+import protecao as PT
 import seguranca as seg
 
 CHAVE_CFG = "clan_social"
@@ -49,6 +51,26 @@ def _membro(clan_id: str, email: str) -> dict:
     if not m:
         raise S.ErroCla("Só membros do clã podem fazer isso.")
     return m
+
+
+def _exigir_conversa(email: str) -> None:
+    if not PT.pode(email, "cla"):
+        raise S.ErroCla(PT.MSG["cla"])
+
+
+_BLOQUEADOS: dict[str, tuple[float, set[str]]] = {}
+
+
+def _bloqueados(email: str) -> set[str]:
+    """Códigos das contas que `email` bloqueou (guardado 30 s: o chat consulta a cada 5 s)."""
+    k, t = f"{banco.ident_bd()}|{email}", time.monotonic()
+    c = _BLOQUEADOS.get(k)
+    if not c or t - c[0] > 30:
+        eu = f"blq|{banco._h_conta(email)}|"
+        if len(_BLOQUEADOS) > 20000:
+            _BLOQUEADOS.clear()
+        c = _BLOQUEADOS[k] = (t, {r["id"][len(eu):] for r in banco._cfg_prefixo(eu)})
+    return c[1]
 
 
 def _limpo(txt: str, maximo: int) -> str:
@@ -129,6 +151,7 @@ def _presenca(clan_id: str, email: str, agora: datetime) -> None:
 def enviar_chat(clan_id: str, email: str, texto: str, chave: str | None = None, agora: datetime | None = None) -> dict:
     agora = _agora(agora)
     _membro(clan_id, email)
+    _exigir_conversa(email)
     _presenca(clan_id, email, agora)
     return _enviar(clan_id, email, texto, None, chave, agora)
 
@@ -141,6 +164,7 @@ def ler_chat(clan_id: str, email: str, depois: str | None = None, antes: str | N
     """`depois` (inclusive): só o que chegou desde o cursor; o app descarta repetidas pelo id. `antes`: página anterior (rolar para cima). Sem nenhum: as mais recentes."""
     agora, cfg = _agora(agora), config()
     _membro(clan_id, email)
+    _exigir_conversa(email)
     _presenca(clan_id, email, agora)
     limite = max(1, min(int(limite), cfg["pagina_max"]))
     k = (clan_id, email)
@@ -160,7 +184,8 @@ def ler_chat(clan_id: str, email: str, depois: str | None = None, antes: str | N
     rows = rows[:limite]
     rows.sort(key=lambda r: (r["criado_em"], r["id"]))
     cursor = rows[-1]["criado_em"] if rows else (depois or _iso(agora))
-    return {"itens": [_pub(r) for r in rows], "cursor": cursor, "tem_mais_antigas": mais, "proximo_ms": cfg["poll_ms"]}
+    fora = _bloqueados(email) if rows else set()
+    return {"itens": [_pub(r) for r in rows if not fora or banco._h_conta(r["de_email"]) not in fora], "cursor": cursor, "tem_mais_antigas": mais, "proximo_ms": cfg["poll_ms"]}
 
 
 # ------------------------------------------------------------------ mensagens privadas
@@ -169,12 +194,25 @@ def enviar_privada(clan_id: str, de: str, para: str, texto: str, chave: str | No
     _membro(clan_id, de)
     if para == de or not S.membro(clan_id, para):
         raise S.ErroCla("O destinatário precisa ser outro membro ativo do clã.")
+    a, b = banco._h_conta(de), banco._h_conta(para)
+    if banco._bloqueio_entre(a, b):
+        raise S.ErroCla(PT.MSG_OUTRO)
+    if PT.protegida(de) or PT.protegida(para):             # 16 e 17 anos: só com amigos, e com as duas liberações do responsável
+        import amigos as AM
+        _exigir_conversa(de)
+        if not PT.pode(de, "conversas"):
+            raise S.ErroCla(PT.MSG["conversas"])
+        if not (PT.pode(para, "conversas") and PT.pode(para, "cla")) or (banco.cfg_ler(f"amz|{a}|{b}") or {}).get("estado") != AM.AMIGOS:
+            raise S.ErroCla(PT.MSG_OUTRO)
     return _enviar(clan_id, de, texto, para, chave, agora)
 
 
 def ler_privada(clan_id: str, email: str, com: str, antes: str | None = None, depois: str | None = None, limite: int = 30) -> dict:
     """Só quem participa da conversa lê (a chave `conversa` é montada com o próprio e-mail de quem pede)."""
     _membro(clan_id, email)
+    _exigir_conversa(email)
+    if not PT.pode(email, "conversas"):
+        raise S.ErroCla(PT.MSG["conversas"])
     conv = "|".join(sorted([email, com]))
     f: dict = {"clan_id": clan_id, "conversa": conv}
     if depois:
@@ -203,6 +241,8 @@ def marcar_lido(clan_id: str, email: str, escopo: str, ate: str | None, agora: d
 def nao_lidas(clan_id: str, email: str) -> dict:
     """Contadores para os selos do app (chat e privadas) com 3 consultas no máximo, sem varrer mensagens antigas."""
     _membro(clan_id, email)
+    if not PT.pode(email, "cla"):
+        return {"chat": 0, "privadas": {}}
     lidos = {r["escopo"]: r["visto_em"] for r in banco._selecionar("clan_reads", {"clan_id": clan_id, "email": email}, ["escopo", "visto_em"], limite=100)}
     chat = banco._selecionar("clan_messages", {"clan_id": clan_id, "canal": "geral", "criado_em": ("gt", lidos.get("chat", "0"))}, ["de_email"], limite=100)
     priv = banco._selecionar("clan_messages", {"clan_id": clan_id, "para_email": email, "canal": "privada"}, ["de_email", "criado_em"], ordem="criado_em", desc=True, limite=100)
@@ -219,6 +259,7 @@ def publicar(clan_id: str, autor: str, texto: str, titulo: str = "", tipo: str =
     m = _membro(clan_id, autor)
     if m["cargo"] not in S.PERMISSOES["moderar"]:
         raise S.ErroCla("Só o líder e os gestores publicam no mural.")
+    _exigir_conversa(autor)
     if tipo not in ("comunicado", "aviso", "publicacao"):
         raise S.ErroCla("Tipo inválido.")
     t = _limpo(texto, cfg["mural_max"])
@@ -269,6 +310,7 @@ def remover_publicacao(clan_id: str, autor: str, pub_id: str, agora: datetime | 
 def mural(clan_id: str, email: str, antes: str | None = None, limite: int = 20) -> dict:
     """Fixadas primeiro (no máximo 3) e depois as mais recentes, paginadas."""
     _membro(clan_id, email)
+    _exigir_conversa(email)
     cols = ["id", "autor", "titulo", "texto", "tipo", "fixado", "criado_em"]
     fixadas = [] if antes else banco._selecionar("clan_announcements", {"clan_id": clan_id, "fixado": 1, "removido": 0}, cols, ordem="criado_em", desc=True, limite=config()["fixados_max"])
     f: dict = {"clan_id": clan_id, "fixado": 0, "removido": 0}

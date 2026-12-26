@@ -14,7 +14,6 @@ import 'pecas_ouro.dart' show barlow;
 import 'evoluiu.dart';
 import 'mesa_pecas.dart';
 import 'monitor_setup.dart';
-import 'navegacao.dart' show abrirAba, saldoMudou;
 import 'sem_conexao.dart';
 import 'som.dart';
 import 'treino/alvos.dart';
@@ -42,17 +41,11 @@ class MesaDados extends ChangeNotifier {
     return [for (var i = 0; i < 3; i++) i < ids.length ? carta(ids[i]) : null];
   }
 
-  /// Saldo de Ticker Coins (o servidor manda ao abrir a mesa e depois de evoluir).
-  int? saldoTc;
-
   int get prontas => cartas.where((c) => c.pronta).length;
-
-  void _saldo() => saldoTc = (d?['saldo_tc'] as num?)?.toInt() ?? saldoTc;
 
   Future<void> carregar() async {
     try {
       d = await api.get('/setups');
-      _saldo();
       caiu = false;
     } catch (e) {
       caiu = true;
@@ -70,7 +63,6 @@ class MesaDados extends ChangeNotifier {
     var ok = false;
     try {
       d = await api.post(rota, corpo);
-      _saldo();
       ok = true;
     } catch (e) {
       avisarEm(aviso, e is ApiErro ? e.mensagem : 'Não foi possível salvar agora. Tente de novo.', tom: TomAviso.erro);
@@ -699,7 +691,7 @@ class CartaDetalheTela extends StatelessWidget {
                     ),
                     if (!trancada) ...[
                       SizedBox(height: 48 * u),
-                      if (s.pronta) BotaoOuroMesa(s.tcMesa > 0 ? 'EVOLUIR · ${s.tcMesa} TC' : 'EVOLUIR', key: const Key('det_evoluir'), u: u, seta: true, ocupado: m.ocupado, aoTocar: () => evoluirCarta(context, m, s)),
+                      if (s.pronta) BotaoOuroMesa('EVOLUIR', key: const Key('det_evoluir'), u: u, seta: true, ocupado: m.ocupado, aoTocar: () => evoluirCarta(context, m, s)),
                       if (s['equipado'] != true)
                         s.pronta
                             ? TextButton(key: const Key('det_colocar'), onPressed: () => _colocar(context), child: Text('COLOCAR NA MESA', textScaler: TextScaler.noScaling, style: letraMesa(38 * u, ouroMesa)))
@@ -889,20 +881,9 @@ class _QualMonitor extends StatelessWidget {
   }
 }
 
-/// Toque em EVOLUIR: mostra o preço (cartas repetidas + Ticker Coins) e, confirmado, o servidor cobra, sobe o nível e a festa aparece.
+/// Toque em EVOLUIR: o servidor gasta os setups repetidos, sobe o nível e a festa aparece. Só se evolui jogando: não custa Ticker Coins.
 Future<void> evoluirCarta(BuildContext context, MesaDados m, Map<String, dynamic> s) async {
-  final tc = s.tcMesa;
-  if (tc > 0) {
-    final ok = await showDialog<bool>(context: context, barrierColor: const Color(0xCC050914), builder: (_) => _PrecoEvoluir(s: s, saldo: m.saldoTc));
-    if (ok == null || !context.mounted) return;
-    if (!ok) {
-      Navigator.of(context).popUntil((r) => r.isFirst);
-      abrirAba(4); // Loja
-      return;
-    }
-  }
-  if (!await m.enviar(context, '/setups/evoluir', {'id': s['id'], if (tc > 0) 'tc': tc}) || !context.mounted) return;
-  saldoMudou.value++;
+  if (!await m.enviar(context, '/setups/evoluir', {'id': s['id']}) || !context.mounted) return;
   final nova = m.carta('${s['id']}') ?? s;
   await showGeneralDialog<void>(
     context: context,
@@ -910,54 +891,6 @@ Future<void> evoluirCarta(BuildContext context, MesaDados m, Map<String, dynamic
     transitionDuration: const Duration(milliseconds: 250),
     pageBuilder: (_, __, ___) => EvoluiuTela(carta: nova),
   );
-}
-
-/// Quanto custa evoluir. Devolve true (evoluir), false (ir à Loja, quando faltam Ticker Coins) ou null (desistiu).
-class _PrecoEvoluir extends StatelessWidget {
-  const _PrecoEvoluir({required this.s, required this.saldo});
-  final Map<String, dynamic> s;
-  final int? saldo;
-
-  @override
-  Widget build(BuildContext context) {
-    final u = min(MediaQuery.sizeOf(context).width, 460.0) / 1125, tc = s.tcMesa, falta = saldo == null ? 0 : max(0, tc - saldo!);
-    Widget custo(String arte, String valor, String nome) => Expanded(
-          child: Column(children: [
-            Image.asset(arte, width: 170 * u, height: 150 * u, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
-            SizedBox(height: 10 * u),
-            Text(valor, textScaler: TextScaler.noScaling, style: letraMesa(64 * u, brancoMesa)),
-            Text(nome, textScaler: TextScaler.noScaling, style: letraMesa(34 * u, cinzaAzul, FontWeight.w400)),
-          ]),
-        );
-    return Center(
-      child: Material(
-        type: MaterialType.transparency,
-        child: SizedBox(
-          key: const Key('evoluir_preco'),
-          width: 973 * u,
-          child: CaixaMesa(
-            u: u,
-            ouro: true,
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(44 * u, 48 * u, 44 * u, 24 * u),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                FittedBox(fit: BoxFit.scaleDown, child: Text(s.nomeMesa, textScaler: TextScaler.noScaling, style: letraMesa(52 * u, ouroMesa))),
-                Text('Nível ${s.nivelMesa} para ${s.nivelMesa + 1}   ·   +${s.nivelMesa + 1}% no lucro', textScaler: TextScaler.noScaling, style: letraMesa(38 * u, const Color(0xFF45BE7F), FontWeight.w500)),
-                SizedBox(height: 40 * u),
-                Row(children: [custo('assets/passe/ic_cartas.webp', '${s.custoMesa}', 'setups repetidos'), custo('assets/moedas/tc.webp', '$tc', 'Ticker Coins')]),
-                SizedBox(height: 34 * u),
-                if (saldo != null)
-                  Text(falta > 0 ? 'Você tem $saldo TC. Faltam $falta.' : 'Você tem $saldo TC', key: const Key('evoluir_saldo'), textScaler: TextScaler.noScaling, style: letraMesa(38 * u, falta > 0 ? vermelhoMesa : cinzaAzul, FontWeight.w500)),
-                SizedBox(height: 34 * u),
-                BotaoOuroMesa(falta > 0 ? 'IR PARA A LOJA' : 'EVOLUIR', key: const Key('evoluir_ok'), u: u, seta: falta == 0, aoTocar: () => Navigator.of(context).pop(falta == 0)),
-                TextButton(onPressed: () => Navigator.of(context).pop(), child: Text('AGORA NÃO', textScaler: TextScaler.noScaling, style: letraMesa(36 * u, cinzaAzul))),
-              ]),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// PLANO A / B / C na tela de procurar adversário: as cartas só são travadas quando a partida começa.

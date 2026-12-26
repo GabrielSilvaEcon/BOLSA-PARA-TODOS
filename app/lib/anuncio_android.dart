@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'api.dart' show ApiErro;
+import 'protecao.dart' show Protecao;
 
 bool get anunciosNoAparelho => Platform.isAndroid;
 
@@ -17,8 +18,9 @@ Future<void> _preparar() async {
   ConsentInformation.instance.requestConsentInfoUpdate(ConsentRequestParameters(), () => ConsentForm.loadAndShowConsentFormIfRequired(fim), fim);
   await c.future;
   if (!await ConsentInformation.instance.canRequestAds()) throw ApiErro('Para ganhar TC com vídeos, aceite os anúncios na tela de privacidade.');
+  // a conta pode ter mudado neste aparelho: o pedido de tratamento de adolescente é refeito a cada vídeo
+  await MobileAds.instance.updateRequestConfiguration(RequestConfiguration(maxAdContentRating: MaxAdContentRating.pg, ageRestrictedTreatment: Protecao.ativa ? AgeRestrictedTreatment.teen : AgeRestrictedTreatment.unspecified));
   if (_pronto) return;
-  await MobileAds.instance.updateRequestConfiguration(RequestConfiguration(maxAdContentRating: MaxAdContentRating.pg));
   await MobileAds.instance.initialize();
   _pronto = true;
 }

@@ -57,7 +57,7 @@ def test_api_passe_premium_e_resgate(cli):
     q = API.Quem(conta=banco.sis_conta_por_email(EU), email=EU, token="t")
     assert API._passe_liberar(q)["premium"] and API._passe_liberar(q)["premium"] and cli.get("/passe").json()["premium"]
     assert cli.post("/passe/resgatar", json={"nivel": 1, "trilha": "p"}).status_code == 200
-    assert TC.saldo(banco.sis_conta_por_email(EU)["id"]) == 5000                               # nada de TC foi cobrado
+    assert TC.saldo(banco.sis_conta_por_email(EU)["id"]) == 5010                               # nada de TC foi cobrado; o nível 1 do Premium dá 10
 
 
 def test_avatar_do_passe_e_a_peca_que_a_tela_mostrou(cli):
@@ -72,7 +72,7 @@ def test_avatar_do_passe_e_a_peca_que_a_tela_mostrou(cli):
     def sombras():
         return {(x["nivel"], k): x[k] for x in cli.get("/passe").json()["linhas"] for k in "gp" if x[k]["tipo"] == "avatar"}
     antes = sombras()
-    assert len(antes) == len(P._AVATAR_G) + len(P._AVATAR_P) and all(v["previa"]["peca"] for v in antes.values())
+    assert len(antes) == len(P._AVATAR_G) + sum(P.premio(n, "p")["tipo"] == "avatar" for n in range(1, P.NIVEIS + 1)) == 21 and all(v["previa"]["peca"] for v in antes.values())
     pecas = [(v["previa"]["campo"], v["previa"]["peca"]) for v in antes.values()]
     assert len(set(pecas)) == len(pecas)                              # nenhuma repetida
     conta = banco._selecionar("tc_compras", {}, None, limite=1)
@@ -86,7 +86,17 @@ def test_avatar_do_passe_e_a_peca_que_a_tela_mostrou(cli):
 def test_premium_sem_ts_e_tc_limitado():
     ps = [P.premio(n, "p") for n in range(1, P.NIVEIS + 1)]
     assert all(p["tipo"] != "ts" for p in ps)
-    assert sum(p["valor"] for p in ps if p["tipo"] == "tc") == 150
+    assert sum(p["valor"] for p in ps if p["tipo"] == "tc") == 380
+
+
+def test_o_que_se_compra_so_muda_a_aparencia():
+    """Trava da regra "sem vantagem paga": o Premium e a Loja só entregam aparência ou TC, e nenhum deles muda a partida."""
+    import loja_catalogo as LC
+    ps = [P.premio(n, "p") for n in range(1, P.NIVEIS + 1)]
+    assert {p["tipo"] for p in ps} == {"tc", "item", "avatar"}
+    assert P.ITEM_PREMIUM.startswith("com_")
+    kinds = {i["efeito"]["kind"] for i in LC.TODOS}
+    assert kinds == {"avatar", "fundo_batalha", "golpe", "comemoracao", "velas", "fundo", "efeito_bau", "efeito_nivel", "efeito_conquista", "selo", "escudo"}   # tipo novo na Loja: confira se ele muda a partida
 
 
 def test_cofre_vitoria_ate_4_espacos():
@@ -117,7 +127,7 @@ def test_50_niveis_com_o_melhor_no_fim():
     for t in "gp":
         assert P.premio(P.NIVEIS, t) == {"tipo": "avatar", "raridade": "lendario"}
         assert sum(P.premio(n, t) == {"tipo": "avatar", "raridade": "lendario"} for n in range(1, P.NIVEIS + 1)) == 1
-    assert sum(P.premio(n, "p").get("valor", 0) for n in range(1, 51) if P.premio(n, "p")["tipo"] == "tc") == 150
+    assert sum(P.premio(n, "p").get("valor", 0) for n in range(1, 51) if P.premio(n, "p")["tipo"] == "tc") == 380
     itens = [P.premio(n, "p")["id"] for n in range(1, 51) if P.premio(n, "p")["tipo"] == "item"]
     assert len(itens) == len(set(itens)) == 8
 

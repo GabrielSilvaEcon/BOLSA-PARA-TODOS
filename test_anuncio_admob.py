@@ -89,10 +89,10 @@ def test_video_do_mentor_abre_a_analise_sem_cobrar_nem_creditar(ligado, monkeypa
     assert ligado.get(f"/trade/solo/{pid}").json()["fim"]["mentor"]["bloqueado"]
     s0 = TC.saldo(CID)
     r = ligado.post(f"/mentor/{pid}", json={}).json()
-    assert r["precisa_pagar"] and r["anuncio"]["disponivel"] and r["anuncio"]["bloco"] == AD.BLOCO
+    assert r["acabou"] and r["anuncio"]["disponivel"] and r["anuncio"]["bloco"] == AD.BLOCO
     falsa = ec.generate_private_key(ec.SECP256R1())
     assert ligado.get(aviso(priv=falsa, extra=f"&custom_data=mentor:{pid}")).status_code == 400
-    assert ligado.post(f"/mentor/{pid}", json={}).json()["precisa_pagar"]
+    assert ligado.post(f"/mentor/{pid}", json={}).json()["acabou"]
     assert ligado.get(aviso(tx="m1", extra=f"&custom_data=mentor:{pid}")).status_code == 200
     assert ligado.post(f"/mentor/{pid}", json={}).json()["mentor"]["diagnostico"]
     assert "bloqueado" not in ligado.get(f"/trade/solo/{pid}").json()["fim"]["mentor"]

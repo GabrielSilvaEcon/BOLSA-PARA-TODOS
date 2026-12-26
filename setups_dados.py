@@ -84,7 +84,7 @@ def listar(email: str) -> dict:
     doc = ler(email)
     lg = liga(email)
     itens = [{**_visao(s, doc), "frag": int(doc["frag"].get(s["id"], 0)), "nivel": SU.nivel(doc, s["id"]),
-              "custo": SU.custo_nivel(s["id"], SU.nivel(doc, s["id"])) or 0, "tc": SU.tc_nivel(s["id"], SU.nivel(doc, s["id"])) or 0, "nivel_max": SU.NIVEL_MAX}
+              "custo": SU.custo_nivel(s["id"], SU.nivel(doc, s["id"])) or 0, "nivel_max": SU.NIVEL_MAX}
              for s in SU.catalogo() if SU.tem(doc, s["id"])]
     bloq = [_bloqueado(s, doc, lg) for s in SU.catalogo() if not SU.tem(doc, s["id"])]
     bloq.sort(key=lambda x: (not x["aberto"], x["liga"], -x["frag"] / x["custo"]))
@@ -138,22 +138,10 @@ def equipar(email: str, setup_id: str, lugar: int | None = None) -> dict:
     return r
 
 
-def evoluir(email: str, setup_id: str, conta_id: str, tc: int | None) -> dict:
-    """Sobe a carta um nível, gastando as cartas repetidas e as Ticker Coins. `tc` é o preço que a pessoa viu e confirmou na tela:
-    se não for o de agora, nada é cobrado. A cobrança é uma por carta e nível: repetir o pedido (ou uma falha ao gravar) não cobra de novo."""
-    import tickercoins as TC
+def evoluir(email: str, setup_id: str) -> dict:
+    """Sobe a carta um nível, gastando só as cartas repetidas (nunca moeda)."""
     with _TRAVA_COPIAS:                                       # dois toques juntos não gastam as mesmas cartas, nem brigam com uma troca
         doc = ler_para_gravar(email)
-        SU.pode_evoluir(doc, setup_id)
-        nv = SU.nivel(doc, setup_id)
-        preco = SU.tc_nivel(setup_id, nv)
-        if tc != preco:
-            raise SU.ErroSetup(f"Evoluir este setup custa {preco} Ticker Coins. Atualize o app ou abra a tela de novo para confirmar.")
-        try:
-            TC.debitar(conta_id, preco, "evoluir_carta", f"Evoluir {(SU.info(setup_id) or {}).get('nome', setup_id)} para o nível {nv + 1}",
-                       f"evoluir:{conta_id}:{setup_id}:{nv + 1}", setup_id)
-        except TC.ErroTC as e:
-            raise SU.ErroSetup(str(e))
         r = SU.evoluir(doc, setup_id, CD._agora_iso())
         gravar(email, doc)
     return r

@@ -16,10 +16,12 @@ ITEM_PREMIUM = "com_trono"                         # quem ativa o Premium ganha 
 TS_SEM_SETUP = 200                                 # quem já completou todos os setups recebe T$ no lugar
 TS_SEM_ITEM = 500                                  # quem já tem o visual do prêmio recebe T$ no lugar
 
-# níveis especiais; nos outros a grátis alterna setups e T$, e a premium dá setups
+# níveis especiais; nos outros a grátis alterna setups e T$, e a premium alterna TC e peças de avatar.
+# A premium é paga: só dá aparência e TC (que só compra aparência). Nunca setups, que mudam o resultado da partida.
 _AVATAR_G = {10: "raro", 20: "raro", 30: "epico", 40: "epico", 50: "lendario"}
 _AVATAR_P = {25: "epico", 40: "epico", 45: "epico", 50: "lendario"}
 _TC_P = {10: 50, 20: 50, 30: 50}
+TC_NIVEL_P = 10
 _ITENS_P = {4: "velas_retro", 8: "fbat_cidade", 12: "velas_gelo", 16: "fbat_espaco", 24: "velas_neon", 28: "fbat_wallstreet", 32: "velas_ouro", 36: "fbat_vulcao"}
 
 
@@ -42,7 +44,7 @@ def nivel(pts: int) -> int:
 
 def premio(n: int, trilha: str) -> dict:
     """Prêmio do nível `n` (1..NIVEIS) na trilha 'g' (grátis) ou 'p' (premium).
-    Premium = mais rápido e mais estilo (fragmentos, visuais, avatares, um pouco de TC), nunca T$.
+    Premium = só estilo (visuais, avatares e TC), nunca T$ nem setups.
     {"tipo": "ts", "valor"} · {"tipo": "fragmentos", "valor"} · {"tipo": "tc", "valor"} · {"tipo": "item", "id"} · {"tipo": "avatar", "raridade"}."""
     if trilha == "g":
         if n in _AVATAR_G:
@@ -54,7 +56,7 @@ def premio(n: int, trilha: str) -> dict:
         return {"tipo": "tc", "valor": _TC_P[n]}
     if n in _ITENS_P:
         return {"tipo": "item", "id": _ITENS_P[n]}
-    return {"tipo": "fragmentos", "valor": 10}
+    return {"tipo": "tc", "valor": TC_NIVEL_P} if n % 2 else {"tipo": "avatar", "raridade": "raro"}
 
 
 def somar(doc: dict, pid: str, resultado: str) -> int:

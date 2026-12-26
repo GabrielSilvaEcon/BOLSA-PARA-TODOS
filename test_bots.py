@@ -38,7 +38,7 @@ def test_sozinho_ate_o_tempo_a_busca_continua_e_depois_entra_um_bot_identificado
     assert TB._chave(1, bot) in p["estrategias"]                                          # o bot já confirmou a estratégia (a partida só espera o jogador)
     assert p["bots"][bot]["plano"] and p["bots"][bot]["nivel"] == "normal"                # tem plano de operações e nível de dificuldade
     assert p["bots"][bot]["trofeus"] == BOTS.trofeus_do_bot(0, BOTS.NIVEL["normal"])
-    assert TB._rotulos(p, a)[bot] == p["bots"][bot]["nome"][:20]                              # na mesa tem nome de jogador comum, não "Jogador 2"
+    assert TB._rotulos(p, a)[bot] == p["bots"][bot]["nome"][:20]                              # na mesa o nome dele começa com BOT
 
 
 def test_chamar_de_novo_nao_cria_outro_bot(mundo):
@@ -197,23 +197,20 @@ def test_api_busca_sem_ninguem_vira_treino_contra_bot_e_a_partida_abre(dois, mon
     v = ana.get(f"/trade/salas/{r['id']}")
     assert v.status_code == 200 and v.json()["tela"]["modo"] == "replay"                                   # o replay começa sem esperar mais ninguém
     rotulos = json.dumps(v.json())
-    assert "Bot 2" not in rotulos and "Jogador 2" not in rotulos                            # o adversário tem nome de jogador comum
+    assert "Jogador 2" not in rotulos and "BOT " in rotulos                                 # o nome diz que é o jogo
 
 
-def test_nome_do_bot_e_de_jogador_comum_e_estrategia_varia():
+def test_nome_do_bot_diz_que_e_bot_e_cabe_na_tela():
     nomes = {BOTS.novo(f"p{i}", i)["nome"] for i in range(30)}
-    assert len(nomes) > 10 and not any("bot" in n.lower() for n in nomes)
+    assert len(nomes) > 10 and all(n.startswith("BOT ") for n in nomes) and all(len(n) <= 20 for n in BOTS.NOMES)
     assert BOTS.rotulo(BOTS.PREFIXO + "x") == "Jogador"
 
 
-def test_ranking_de_troféus_tem_jogadores_da_casa_com_pontuacao_baixa(dois, monkeypatch):
+def test_ranking_so_tem_gente_de_verdade(dois):
     ana, _ = dois
     for jogo in ("trade", "ticker"):
         r = ana.get(f"/ranking/{jogo}/tela").json()
-        assert r["total"] >= 8 and max(l["valor"] for l in r["linhas"]) <= 700 and all(l["nome"] for l in r["linhas"])
-        assert ana.get(f"/ranking/{jogo}/tela", params={"filtro": "amigos"}).json()["total"] <= 2     # só amigos de verdade
-    monkeypatch.setattr(BOTS, "BOTS_ATIVOS", False)
-    assert ana.get("/ranking/trade/tela").json()["total"] <= 2
+        assert r["total"] <= 2 and not any("BOT" in str(l["nome"]) for l in r["linhas"])
 
 
 def test_sem_grafico_a_busca_avisa_e_encerra_em_vez_de_expirar(mundo, monkeypatch):

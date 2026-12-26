@@ -23,7 +23,6 @@ class _Api extends Api {
   _Api() : super(tokenAtual: () => null);
   final chamadas = <String>[];
   bool cair = false;
-  int? tc; // preço em Ticker Coins (nulo = servidor antigo, que não cobra)
   final cartas = [
     _c('martelo', 'Martelo', 'compra', nv: 3, frag: 12, custo: 12, taxa: 62),
     _c('engolfo_alta', 'Engolfo de Alta', 'compra', nv: 2, frag: 5, custo: 8, taxa: 55),
@@ -37,8 +36,7 @@ class _Api extends Api {
   Map<String, dynamic> _tudo() => jsonDecode(jsonEncode({
         'limite': 3,
         'total': 7,
-        'itens': [for (final c in cartas) {...c, if (tc != null) 'tc': tc, 'equipado': decks[ativo].contains(c['id'])}],
-        if (tc != null) 'saldo_tc': 40,
+        'itens': [for (final c in cartas) {...c, 'equipado': decks[ativo].contains(c['id'])}],
         'bloqueados': [
           {'id': 'ind_macd', 'nome': 'MACD', 'direcao': 'ambos', 'frag': 0, 'custo': 1, 'liga_nome': 'Orca', 'aberto': false},
           {'id': 'tres_corvos', 'nome': 'Três Corvos', 'direcao': 'venda', 'frag': 0, 'custo': 1, 'liga_nome': 'Sardinha', 'aberto': true},
@@ -161,34 +159,6 @@ void main() {
     expect(find.text('NÍVEL 4'), findsOneWidget);
     expect(find.byKey(const Key('evoluir_martelo')), findsNothing);
     expect(find.byKey(const Key('mesa_prontas')), findsNothing);
-  });
-
-  testWidgets('evoluir custa Ticker Coins: mostra o preço, e só cobra depois de confirmar', (t) async {
-    final api = _Api()..tc = 25;
-    await _abre(t, MesaTradeTela(api: api));
-    await _toca(t, find.byKey(const Key('evoluir_martelo')));
-    expect(find.byKey(const Key('evoluir_preco')), findsOneWidget);
-    expect(find.text('25'), findsOneWidget);
-    expect(find.text('Você tem 40 TC'), findsOneWidget);
-    await _toca(t, find.text('AGORA NÃO'));
-    expect(api.chamadas, isEmpty);
-    await _toca(t, find.byKey(const Key('evoluir_martelo')));
-    await t.tap(find.byKey(const Key('evoluir_ok')));
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 400));
-    expect(api.chamadas, ['/setups/evoluir {id: martelo, tc: 25}']);
-    await t.tapAt(const Offset(20, 20));                                          // tocar adianta a cena
-    await t.pump();
-    await _toca(t, find.byKey(const Key('evoluiu_ok')));
-  });
-
-  testWidgets('sem Ticker Coins suficientes: diz quanto falta e leva à Loja, sem chamar o servidor', (t) async {
-    final api = _Api()..tc = 90;
-    await _abre(t, MesaTradeTela(api: api));
-    await _toca(t, find.byKey(const Key('evoluir_martelo')));
-    expect(find.text('Você tem 40 TC. Faltam 50.'), findsOneWidget);
-    await _toca(t, find.text('IR PARA A LOJA'));
-    expect(api.chamadas, isEmpty);
   });
 
   testWidgets('se o servidor recusa a evolução, aparece o motivo e nada muda', (t) async {

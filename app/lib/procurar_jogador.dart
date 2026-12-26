@@ -31,6 +31,7 @@ class _ProcurarJogadorTelaState extends State<ProcurarJogadorTela> with SingleTi
   Timer? _espera;
   List<Map>? _itens; // nulo = ainda não buscou
   bool _buscando = false, _falhou = false;
+  String? _motivo; // o servidor disse por quê (conta protegida, buscas demais)
   String? _pedindo;
 
   String get _t => _texto.text.trim();
@@ -72,13 +73,17 @@ class _ProcurarJogadorTelaState extends State<ProcurarJogadorTela> with SingleTi
     if (_curto) return;
     setState(() => (_buscando = true, _falhou = false));
     List<Map>? r;
+    String? motivo;
     try {
       r = (((await widget.api.get('/social/buscar?texto=${Uri.encodeQueryComponent(t)}'))['itens'] as List?) ?? const []).cast<Map>().toList();
-    } catch (_) {}
+    } catch (e) {
+      if (e is ApiErro) motivo = e.mensagem;
+    }
     if (!mounted || t != _t) return; // já digitou outra coisa: a resposta que vale é a próxima
     setState(() {
       _buscando = false;
       _falhou = r == null;
+      _motivo = motivo;
       _itens = r;
     });
   }
@@ -137,7 +142,7 @@ class _ProcurarJogadorTelaState extends State<ProcurarJogadorTela> with SingleTi
                         Text('Busque pelo nome ou @usuário', textAlign: TextAlign.center, style: rubik(42.5 * u, cor: const Color(0xFF99ADBE))),
                         SizedBox(height: 103 * u),
                         if (_falhou) ...[
-                          FalaMentor(u: u * .9, texto: 'Não consegui buscar agora. Vamos tentar de novo?', letra: 56),
+                          FalaMentor(u: u * .9, texto: _motivo ?? 'Não consegui buscar agora. Vamos tentar de novo?', letra: 56),
                           SizedBox(height: 50 * u),
                           Center(child: BotaoLiso('TENTAR DE NOVO', key: const Key('pj_tentar'), u: u, larg: 520, alt: 108, tam: 47, cor: CorLisa.ouro, aoTocar: _buscar)),
                         ] else if (itens == null)

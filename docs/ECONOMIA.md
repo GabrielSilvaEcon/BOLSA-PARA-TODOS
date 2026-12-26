@@ -36,14 +36,14 @@ Os números moram no código (entre parênteses); aqui fica o porquê. Os testes
 
 ## TickerCoins (`tickercoins.CFG_PADRAO`)
 - TC é moeda paga. De graça só: 100 no cofre de boas-vindas (uma vez) e 2 por vídeo, até 5 por dia.
-- 100 TC pagam as primeiras evoluções dos setups (10 e depois 25 cada) ou um item barato da Loja (a partir de 50).
-- Vídeo todo dia dá 300 TC por mês: um ou dois itens da Loja (a média é 180). Quem joga pouco evolui os setups só com vídeo; quem joga muito precisa de mais.
-- Mentor: 5 análises grátis por dia, depois 3 TC ou um vídeo.
+- TC só compra **aparência**. Evoluir setup custa só setups repetidos, porque o nível muda o resultado da partida. 100 TC pagam um item barato da Loja (a partir de 50).
+- Vídeo todo dia dá 300 TC por mês: um ou dois itens da Loja (a média é 180).
+- Mentor: 5 análises grátis por dia, depois uma por vídeo premiado. Não se paga com TC.
 - Pacotes (ainda só vitrine): 120 TC por R$ 4,90, 600 por R$ 19,90, 1.300 por R$ 39,90.
 
 ## Ticker Pass (`passe_batalha.py`)
 - O Premium custa **R$ 19,90 por temporada, só em dinheiro**: TC não compra o Pass. A venda ainda não abriu (falta a cobrança da Google Play); até lá o botão mostra o preço e avisa "em breve".
-- A trilha premium dá 150 TC no total, além de setups, visuais e avatares.
+- A trilha premium dá só aparência: 380 TC no total, 8 visuais e 16 peças de avatar. Nunca setups nem T$ (um teste trava isso).
 
 ## Desligado
 - Torneios (fim de semana e da hora): voltam depois do lançamento (`api.main.TORNEIOS`). O Desafio do Dia foi removido.

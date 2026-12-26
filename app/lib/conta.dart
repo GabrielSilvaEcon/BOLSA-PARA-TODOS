@@ -11,6 +11,8 @@ import 'api.dart';
 import 'avisos_celular.dart';
 import 'cla/cla_pecas.dart' show RecadoCla;
 import 'pecas_ouro.dart';
+import 'protecao.dart' show Protecao;
+import 'responsavel_tela.dart' show abrirResponsavel;
 import 'termos.dart';
 import 'perfil_pecas.dart' show rubik;
 import 'som.dart';
@@ -550,6 +552,12 @@ class _ContaTelaState extends State<ContaTela> {
         },
       ),
       _cartao('IDIOMA', u, [_linha('', 'Idioma do jogo', u, icone: Icons.language_rounded, chave: const Key('conta_idioma'), valor: idiomaAtual.value.nome, aoTocar: _idioma)]),
+      ValueListenableBuilder(
+        valueListenable: Protecao.estado,
+        builder: (_, __, ___) => !Protecao.ativa
+            ? const SizedBox.shrink()
+            : _cartao('RESPONSÁVEL', u, [_linha('', 'Área do Responsável', u, icone: Icons.family_restroom_rounded, chave: const Key('conta_responsavel'), valor: Protecao.supervisao ? 'Ativa' : 'Criar', aoTocar: () => abrirResponsavel(context, widget.api))]),
+      ),
       _cartao('PRIVACIDADE', u, [
         if (_priv != null) ...[
           _linha('olho', 'Quem vê meu perfil', u, chave: const Key('conta_visivel'), valor: '${_op('visivel')[_priv!['visivel']] ?? ''}', aoTocar: _quemVe),

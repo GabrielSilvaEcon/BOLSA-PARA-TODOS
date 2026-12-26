@@ -157,8 +157,8 @@ class _Fundo extends CustomPainter {
       ..lineTo(m - lado, s.height)
       ..close();
     final de = curva ? 3.0 : -20.0;
-    c.drawPath(cheio(fio(de, 112)), Paint()..color = curva ? const Color(0xFF123086) : const Color(0xFF152D60));
-    c.drawPath(cheio(fio(de + 16, 124)), Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: curva ? const [Color(0xFF2A6BE4), Color(0xFF1A47B0)] : const [Color(0xFF24467D), Color(0xFF1C3A70)]).createShader(Offset.zero & s));
+    c.drawPath(cheio(fio(de, 112)), Paint()..color = curva ? const Color(0xFF082356) : const Color(0xFF152D60));
+    c.drawPath(cheio(fio(de + 16, 124)), Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: curva ? const [Color(0xFF103F7C), Color(0xFF0B2A62)] : const [Color(0xFF24467D), Color(0xFF1C3A70)]).createShader(Offset.zero & s));
     final t = Paint()..style = PaintingStyle.stroke;
     c.drawPath(fio(de + 16, 124), t
       ..strokeWidth = 2.6 * v

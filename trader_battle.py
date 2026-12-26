@@ -1119,7 +1119,7 @@ def xp_do_dia(xp: int, venceu: bool, partidas_hoje: int, ja_venceu_hoje: bool) -
 
 
 def _rot(p: dict, j: str, n: int) -> str:
-    """Nome do adversário na mesa: o bot usa o nome de jogador dele; gente de verdade continua 'Jogador N'."""
+    """Nome do adversário na mesa: o bot usa o nome dele, que começa com "BOT"; gente de verdade continua 'Jogador N'."""
     r = BOTS.rotulo(j, p)
     return r if BOTS.eh_bot(j) and r != "Jogador" else f"{r} {n}"
 

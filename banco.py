@@ -1828,7 +1828,10 @@ def amigo_pedir(ator: Ator | None, usuario_k: str) -> str:
     Valida: não a si mesmo, não bloqueado, ainda não amigos, privacidade de quem recebe e limites."""
     import amigos as AM
     import perfis as PF
+    import protecao as PT
     eu = _eu_h(ator)
+    if not PT.pode(ator.email, "amigos"):
+        raise AM.ErroAmigos(PT.MSG["amigos"])
     achado = sis_perfil_por_usuario(usuario_k)
     if not achado:
         raise AM.ErroAmigos("Jogador não encontrado.")
@@ -1836,7 +1839,7 @@ def amigo_pedir(ator: Ator | None, usuario_k: str) -> str:
     alvo = _h_conta(email_alvo)
     rel = social_relacoes(ator)
     acao = AM.conferir_pedido(eu, alvo, (rel.get(alvo) or {}).get("estado"), _bloqueio_entre(eu, alvo),
-                              PF.aceita_pedidos(PF.sanear(doc)["privacidade"]),
+                              PF.aceita_pedidos(PT.privacidade(email_alvo, PF.sanear(doc)["privacidade"])),
                               sum(1 for x in rel.values() if x["estado"] == AM.AMIGOS), sum(1 for x in rel.values() if x["estado"] == AM.ENVIADA))
     if acao == "aceitar":
         amigo_responder(ator, alvo, True)
@@ -1866,6 +1869,9 @@ def amigo_responder(ator: Ator | None, h_outro: str, aceitar: bool) -> bool:
         cfg_apagar(f"amz|{eu}|{outro}")
         cfg_apagar(f"amz|{outro}|{eu}")
         return True
+    import protecao as PT
+    if not PT.pode(ator.email, "amigos"):
+        raise AM.ErroAmigos(PT.MSG["amigos"])
     agora = seg.iso()
     cfg_gravar(f"amz|{eu}|{outro}", {"estado": AM.AMIGOS, "em": agora})
     cfg_gravar(f"amz|{outro}|{eu}", {"estado": AM.AMIGOS, "em": agora})
@@ -1990,7 +1996,8 @@ def perfil_alvo(ator: Ator | None, usuario_k: str) -> dict | None:
     if _bloqueio_entre(eu, alvo):
         return None
     rel = (cfg_ler(f"amz|{eu}|{alvo}") or {}).get("estado")
-    pv = PF.sanear(doc)["privacidade"]
+    import protecao as PT
+    pv = PT.privacidade(email, PF.sanear(doc)["privacidade"])
     completo = PF.pode_ver(pv, rel == AM.AMIGOS)
     if not completo and pv["visivel"] != "amigos":
         return None

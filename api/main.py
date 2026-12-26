@@ -26,6 +26,7 @@ from pydantic import BaseModel
 
 import json
 import banco
+import protecao as PT
 from paralelo import paralelo
 import contas
 import educacao as ED
@@ -165,11 +166,17 @@ def _membro_cod(clan_id: str, codigo: str) -> str:
     return e
 
 
-def quem(authorization: str = Header(default="")) -> Quem:
+MSG_IDADE = "O TickerHunters é para quem tem 16 anos ou mais."
+SEM_IDADE = ("/idade", "/comeco", "/conta", "/auth")      # o que uma conta com menos da idade mínima ainda usa: ver a resposta, copiar os dados, sair e excluir
+
+
+def quem(request: Request, authorization: str = Header(default="")) -> Quem:
     tok = authorization.removeprefix("Bearer ").strip()
     conta = _conta_do_token(tok) if tok else None
     if not conta:
         raise HTTPException(401, "Sessão inválida ou expirada: entre de novo.")
+    if not request.url.path.startswith(SEM_IDADE) and PT.faixa(conta["email"]) == "menor":
+        raise HTTPException(403, MSG_IDADE)
     return Quem(conta={k: v for k, v in conta.items() if k != "senha_hash"}, email=conta["email"], token=tok)
 
 
@@ -808,7 +815,68 @@ def idade_responder(b: Nascimento, q: Quem = Depends(quem)) -> dict:
         raise HTTPException(400, str(e))
     if novo != doc:
         banco.sis_estado_gravar(q.email, "idade", novo)
+        PT.esquecer(q.email)
     return ID.situacao(novo, hoje)
+
+
+# ------------------------------------------------------------------ proteção dos 16 aos 17 anos e Área do Responsável (protecao.py)
+class PinResp(BaseModel):
+    pin: str
+
+
+class SalvarResp(PinResp):
+    lib: dict[str, bool]
+    limite_min: int
+
+
+class TrocarPin(PinResp):
+    novo: str
+
+
+def _resp(fn, *a):
+    try:
+        return fn(*a)
+    except PT.ErroProtecao as e:
+        _erro(e)
+
+
+def _exigir_tempo(q: Quem) -> None:
+    """Limite diário posto pelo responsável: não começa partida nova (a que já está em andamento termina)."""
+    if PT.tempo_acabou(q.email):
+        raise HTTPException(403, PT.MSG_TEMPO)
+
+
+@app.get("/responsavel")
+def responsavel(q: Quem = Depends(quem)) -> dict:
+    """A situação da conta: protegida ou não, se há supervisão ativa e o que está ligado (a própria pessoa sempre pode ver)."""
+    return PT.resumo(q.email)
+
+
+@app.post("/responsavel/criar")
+def responsavel_criar(b: PinResp, q: Quem = Depends(quem)) -> dict:
+    return _resp(PT.criar, q.email, b.pin)
+
+
+@app.post("/responsavel/entrar")
+def responsavel_entrar(b: PinResp, q: Quem = Depends(quem)) -> dict:
+    return _resp(PT.painel, q.email, b.pin)
+
+
+@app.post("/responsavel/salvar")
+def responsavel_salvar(b: SalvarResp, q: Quem = Depends(quem)) -> dict:
+    return _resp(PT.salvar, q.email, b.pin, b.lib, b.limite_min)
+
+
+@app.post("/responsavel/pin")
+def responsavel_pin(b: TrocarPin, q: Quem = Depends(quem)) -> dict:
+    _resp(PT.trocar_pin, q.email, b.pin, b.novo)
+    return {"ok": True}
+
+
+@app.post("/uso")
+def uso_bater(q: Quem = Depends(quem)) -> dict:
+    """O app está aberto (a cada 5 min, só em conta protegida): soma o tempo do dia."""
+    return PT.bater(q.email)
 
 
 @app.post("/comeco")
@@ -818,7 +886,7 @@ def comeco_feito(b: ComecoFeito, q: Quem = Depends(quem)) -> dict:
     import setups as SU
     import setups_dados as SD
     if _idade(q)["idade"] == "menor":
-        raise HTTPException(403, "O TickerHunters é só para maiores de 18 anos.")
+        raise HTTPException(403, MSG_IDADE)
     doc, pg = _comeco_doc(q)
     if doc["etapa"] == b.feito == "avatar" and pg is None:
         raise HTTPException(409, "Crie o seu avatar para continuar.")
@@ -1447,11 +1515,6 @@ def ranking_tela(jogo: str, filtro: str = "geral", periodo: str = "geral", metri
                 linhas.append((d[jogo]["t"], r["email"]))
     except Exception as e:
         _erro(e, 503)
-    import bots as BOTS
-    import personagem as PG
-    if BOTS.BOTS_ATIVOS and filtro != "amigos":              # jogadores da casa, com pontuação baixa, para o ranking não ficar vazio
-        perfis = {**perfis, **{f["chave"]: {"nome": f["nome"], "usuario": f["nome"], "avatar": "", "personagem": PG.de_bot(f["nome"])} for f in BOTS.fantasmas_do_ranking(jogo, temp, _agora_brt().day)}}
-        linhas += [(f["trofeus"], f["chave"]) for f in BOTS.fantasmas_do_ranking(jogo, temp, _agora_brt().day)]
     linhas.sort(key=lambda x: (-x[0], x[1]))
     saida = [_rk_linha(i, e, perfis, q.email, t, {"divisao": TF.divisao(t)}) for i, (t, e) in enumerate(linhas, 1)]
     meu = next((x for x in saida if x["eu"]), None)
@@ -2148,7 +2211,7 @@ _MENTOR_TRAVA = threading.Lock()
 
 
 def _mentor_abrir(email: str, pid: str) -> None:
-    """Libera a análise da partida sem gastar consulta grátis nem TC (a pessoa assistiu a um vídeo)."""
+    """Libera a análise da partida sem gastar consulta grátis (a pessoa assistiu a um vídeo)."""
     if not 0 < len(pid) <= 40:
         return
     with _MENTOR_TRAVA:
@@ -2178,19 +2241,15 @@ def _mentor_trava(q: Quem, pid: str, m: dict) -> dict:
     if pid in u["ab"]:
         return m
     c = TC.config()["mentor"]
-    return {"bloqueado": True, "pid": pid, "notas": m.get("notas"), "gratis": max(0, int(c["gratis_dia"]) - u["n"]), "preco": int(c["preco"])}
-
-
-class ConsultaMentor(BaseModel):
-    pagar: bool = False                     # a pessoa viu o preço e confirmou
+    return {"bloqueado": True, "pid": pid, "notas": m.get("notas"), "gratis": max(0, int(c["gratis_dia"]) - u["n"])}
 
 
 @app.post("/mentor/{pid}")
-def mentor_consultar(pid: str, c: ConsultaMentor, q: Quem = Depends(quem)) -> dict:
-    """Consulta ao Mentor sobre uma partida: as primeiras do dia são grátis, depois cada uma custa TickerCoins (só com `pagar`)
-    ou um vídeo premiado (quem libera é o aviso do Google, em `/anuncio/admob`).
+def mentor_consultar(pid: str, q: Quem = Depends(quem)) -> dict:
+    """Consulta ao Mentor sobre uma partida: as primeiras do dia são grátis, depois cada uma pede um vídeo premiado (quem libera é o aviso do
+    Google, em `/anuncio/admob`). Não se paga com TickerCoins, que só compram aparência.
     A mesma partida abre quantas vezes a pessoa quiser, sem gastar outra."""
-    try:                                                   # lê a análise ANTES de cobrar
+    try:
         _d, p, _c = _ler_solo(q, pid)
         res = (p.get("resultados") or {}).get(TB._chave(1, q.email)) if p.get("fase") == "fim" else None
     except HTTPException:
@@ -2206,13 +2265,7 @@ def mentor_consultar(pid: str, c: ConsultaMentor, q: Quem = Depends(quem)) -> di
             if u["n"] < int(cfg["gratis_dia"]):
                 u["n"] += 1
             else:
-                cid, preco = q.conta.get("id"), int(cfg["preco"])
-                if not c.pagar:
-                    return {"precisa_pagar": True, "preco": preco, "saldo": TC.saldo(cid), "gratis_dia": int(cfg["gratis_dia"]), "anuncio": _anuncio(q)}
-                try:
-                    TC.debitar(cid, preco, "mentor", "Consulta ao Mentor", f"mentor:{cid}:{pid}", pid)
-                except TC.ErroTC as e:
-                    _erro(e, 409)
+                return {"acabou": True, "gratis_dia": int(cfg["gratis_dia"]), "anuncio": _anuncio(q)}
             u["ab"] = (u["ab"] + [pid])[-200:]
             banco.sis_estado_gravar(q.email, CHAVE_MENTOR, u)
     return {"mentor": m, "gratis": max(0, int(cfg["gratis_dia"]) - u["n"])}
@@ -2346,6 +2399,7 @@ def _cenario_tutorial(corrida: str) -> tuple[dict, int]:
 def trade_solo_nova(d: NovaPartida, q: Quem = Depends(quem)) -> dict:
     if d.corrida not in TB.CORRIDAS:
         raise HTTPException(400, "duração inválida")
+    _exigir_tempo(q)
     corrida = TB.corrida_aberta(d.corrida)
     if d.tutorial:                                                     # tutorial: gráfico que sobe, sem dinheiro, sem setups, sem XP nem ranking
         try:
@@ -2390,6 +2444,7 @@ class NovaVivo(BaseModel):
 def trade_vivo_nova(d: NovaVivo, q: Quem = Depends(quem)) -> dict:
     """Trade Battle AO VIVO (mercado do jogo, moedas fictícias): gráfico de 30 s, 60 candles = 30 min, cada candle se formando junto com o mercado (passos de 1 s). A estratégia tem 30 s
     com o gráfico rolando. Depois de criada, usa as mesmas rotas da partida solo (/trade/solo/{pid}...)."""
+    _exigir_tempo(q)
     import trader_vivo as TV
     moeda = d.moeda.upper()
     if moeda not in TV.MOEDAS:                             # sem escolha (ou app antigo, com moeda de mercado): sorteia
@@ -2717,6 +2772,7 @@ class Busca(BaseModel):
 @app.post("/trade/fila")
 def trade_fila_entrar(b: Busca, q: Quem = Depends(quem)) -> dict:
     """Procurar adversário online (1 contra 1). Quem estiver procurando a mesma duração ao mesmo tempo se encontra e a partida começa na hora."""
+    _exigir_tempo(q)
     _exigir_setups(q)
     t0 = time.time()
     r = _sala(OL.buscar, q.email, TB.corrida_aberta(b.corrida), _agora())
@@ -2766,8 +2822,8 @@ def _animacoes_de(email: str, bots: dict) -> dict:
 
 
 def _lado_confronto(email: str, bots: dict) -> dict:
-    """Um lado da tela de confronto: nome, avatar e divisão. O bot aparece como jogador comum (nome de jogador e um avatar inicial sorteado pelo nome,
-    sempre o mesmo para o mesmo bot): a tela não revela quem é bot."""
+    """Um lado da tela de confronto: nome, avatar e divisão. O adversário do jogo (bot) vem marcado em `bot`, com o nível de
+    dificuldade: a tela avisa que ele não é uma pessoa. O avatar é sorteado pelo nome, sempre o mesmo para o mesmo bot."""
     import bots as BOTS
     import perfis as PF
     import trofeus as TF
@@ -2786,7 +2842,8 @@ def _lado_confronto(email: str, bots: dict) -> dict:
         t = int(_trof_doc(email)["trade"]["t"])
     dv = TF.divisao(t)
     return {"nome": nome, "avatar_img": av, "trofeus": t, "divisao": {k: dv[k] for k in ("id", "nome", "cor", "nivel")},
-            "vitrine": [] if email in bots else _cb_vitrine_de(email), **_animacoes_de(email, bots)}
+            "vitrine": [] if email in bots else _cb_vitrine_de(email), **_animacoes_de(email, bots),
+            **({"bot": True, "bot_nivel": (BOTS.NIVEL.get(bots[email].get("nivel")) or {}).get("nome", "")} if email in bots else {})}
 
 
 @app.get("/trade/salas/{pid}/confronto")
@@ -2891,7 +2948,7 @@ def sala_desistir(pid: str, q: Quem = Depends(quem)) -> dict:
 def setups_listar(q: Quem = Depends(quem)) -> dict:
     """As cartas de setup que a pessoa tem, os equipados (até 3) e quantos faltam. O que ela não desbloqueou não aparece."""
     import setups_dados as SD
-    return {**SD.listar(q.email), "saldo_tc": TC.saldo(q.conta.get("id"))}
+    return SD.listar(q.email)
 
 
 class EquiparSetup(BaseModel):
@@ -2922,20 +2979,16 @@ def setups_desequipar(b: EquiparSetup, q: Quem = Depends(quem)) -> dict:
     return SD.listar(q.email)
 
 
-class EvoluirSetup(IdSetup):
-    tc: int | None = None                   # o preço que a pessoa viu e confirmou
-
-
 @app.post("/setups/evoluir")
-def setups_evoluir(b: EvoluirSetup, q: Quem = Depends(quem)) -> dict:
-    """Botão EVOLUIR: sobe a carta um nível, gastando as cartas repetidas e as Ticker Coins que a pessoa confirmou na tela."""
+def setups_evoluir(b: IdSetup, q: Quem = Depends(quem)) -> dict:
+    """Botão EVOLUIR: sobe a carta um nível, gastando as cartas repetidas. Não custa moeda."""
     import setups as SU
     import setups_dados as SD
     try:
-        r = SD.evoluir(q.email, b.id, q.conta.get("id"), b.tc)
+        r = SD.evoluir(q.email, b.id)
     except SU.ErroSetup as e:
         raise HTTPException(400, str(e))
-    return {**SD.listar(q.email), "saldo_tc": TC.saldo(q.conta.get("id")), "evoluiu": r}
+    return {**SD.listar(q.email), "evoluiu": r}
 
 
 @app.post("/setups/montar")
@@ -3738,6 +3791,12 @@ def _pagina_legal(nome: str, idioma: str | None, navegador: str | None):
 def pagina_privacidade(idioma: str | None = None, accept_language: str | None = Header(None)):
     """Política de Privacidade e Termos de Uso (página pública; o link vai na ficha da Google Play). Textos em api/legal."""
     return _pagina_legal("termos", idioma, accept_language)
+
+
+@app.get("/responsaveis")
+def pagina_responsaveis(idioma: str | None = None, accept_language: str | None = Header(None)):
+    """Página pública para mães, pais e responsáveis: riscos, proteções e como usar a Área do Responsável."""
+    return _pagina_legal("responsaveis", idioma, accept_language)
 
 
 @app.get("/excluir-conta")
@@ -4836,9 +4895,12 @@ def social(q: Quem = Depends(quem)) -> dict:
 
 @app.get("/social/buscar")
 def social_buscar(texto: str = "", q: Quem = Depends(quem)) -> dict:
-    """Jogadores pelo nome ou @usuario (sem quem bloqueou ou foi bloqueado, sem perfis invisíveis e sem a própria conta)."""
+    """Jogadores pelo nome ou @usuario (sem quem bloqueou ou foi bloqueado, sem perfis invisíveis, sem contas de 16 e 17 anos que não são minhas
+    amigas e sem a própria conta)."""
     import amigos as AM
     import perfis as PF
+    if not PT.pode(q.email, "amigos"):
+        raise HTTPException(403, PT.MSG["amigos"])
     t = (texto or "").strip()[:30]
     if len(t.lstrip("@")) < 2:
         return {"itens": []}
@@ -4851,10 +4913,11 @@ def social_buscar(texto: str = "", q: Quem = Depends(quem)) -> dict:
         p = PF.sanear(doc)
         if h in esconder or not p["usuario"] or p["privacidade"]["visivel"] == "ninguem":
             continue
-        itens.append({"h": h, "usuario": p["usuario"], "nome": p["nome"] or p["usuario"],
+        itens.append({"h": h, "email": email, "usuario": p["usuario"], "nome": p["nome"] or p["usuario"],
                       "avatar_img": _avatar_img(None, p.get("personagem")),
                       "estado": (rel.get(h) or {}).get("estado")})
-    return {"itens": AM.buscar(itens, t)[:15]}
+    achados = [i for i in AM.buscar(itens, t)[:60] if i["estado"] == AM.AMIGOS or not PT.protegida(i["email"])]
+    return {"itens": [{k: v for k, v in i.items() if k != "email"} for i in achados[:15]]}
 
 
 @app.post("/social/pedir")
@@ -4994,6 +5057,7 @@ DESAFIO_VALIDO_S = 180                   # quem desafia espera no máximo 3 minu
 def social_desafiar(d: SocialDesafio, q: Quem = Depends(quem)) -> dict:
     """Desafio PvP direto: cria a partida online escondida (o mesmo motor da sala privada, sem código na tela) e manda o convite ao
     amigo. Quem desafia espera em GET /social/desafio; quando o amigo aceita, a partida começa sozinha para os dois."""
+    _exigir_tempo(q)
     import amigos as AM
     rel = (_social_erro(banco.social_relacoes, q.ator).get(d.h) or {}).get("estado")
     if rel != AM.AMIGOS:
@@ -5068,6 +5132,7 @@ def social_desafio_cancelar(d: SocialAlvo, q: Quem = Depends(quem)) -> dict:
 @app.post("/social/convite/entrar")
 def social_convite_entrar(d: SocialAlvo, q: Quem = Depends(quem)) -> dict:
     """Aceitar o desafio: entra na partida do amigo e ela começa na hora para os dois (sem sala de espera nem código)."""
+    _exigir_tempo(q)
     cv = next((c for c in _social_erro(banco.convites_recebidos, q.ator) if c["h"] == d.h), None)
     if not cv:
         raise HTTPException(400, "Esse desafio expirou.")
@@ -5475,7 +5540,8 @@ def clas_recrutar(clan_id: str, texto: str = "", q: Quem = Depends(quem)) -> dic
             amigo = (rel.get(h) or {}).get("estado") == AM.AMIGOS
             if h not in fora and p["usuario"] and (amigo or p["privacidade"]["visivel"] != "ninguem"):
                 cand.append({"email": email, "doc": doc, "usuario": p["usuario"], "nome": p["nome"] or p["usuario"]})
-        cand = AM.buscar(cand, t)[:15]
+        amigos_h = {h for h, r in rel.items() if r["estado"] == AM.AMIGOS}
+        cand = [c for c in AM.buscar(cand, t)[:60] if banco._h_conta(c["email"]) in amigos_h or not PT.protegida(c["email"])][:15]
     else:
         cand = [{"email": mapa[h][0], "doc": mapa[h][1]} for h, r in rel.items() if r["estado"] == AM.AMIGOS and h in mapa]
     sit = _cla_op(CS.situacao_convites, clan_id, q.email, [c["email"] for c in cand])
@@ -5497,6 +5563,9 @@ def clas_convidar(clan_id: str, b: ClaConvidar, q: Quem = Depends(quem)) -> dict
     alvo = banco.sis_perfis_por_hash().get(b.h)
     if not alvo or b.h in set(banco.social_bloqueados(q.ator)) | banco.social_bloqueado_por(q.ator):
         raise HTTPException(400, "Jogador não encontrado.")
+    import amigos as AM
+    if PT.protegida(alvo[0]) and (_social_erro(banco.social_relacoes, q.ator).get(b.h) or {}).get("estado") != AM.AMIGOS:
+        raise HTTPException(400, "Jogador não encontrado.")
     return _cla_op(CS.convidar, clan_id, q.email, alvo[0])
 
 
@@ -5511,7 +5580,7 @@ def clas_convite_recusar(clan_id: str, q: Quem = Depends(quem)) -> dict:
 @rota_do_cla
 def clas_solicitar(clan_id: str, b: ClaSolicitar, q: Quem = Depends(quem)) -> dict:
     import clan_servico as CS
-    return _cla_op(CS.solicitar, clan_id, q.email, b.mensagem)
+    return _cla_op(CS.solicitar, clan_id, q.email, b.mensagem if PT.pode(q.email, "cla") else "")
 
 
 @app.get("/clas/{clan_id}/solicitacoes")
@@ -5889,6 +5958,7 @@ def clas_guerra_viva(clan_id: str, q: Quem = Depends(quem)) -> dict:
 @app.post("/clas/{clan_id}/guerra-viva/abrir")
 @rota_do_cla
 def clas_guerra_viva_abrir(clan_id: str, b: GuerraVivaOrdem, q: Quem = Depends(quem)) -> dict:
+    _exigir_tempo(q)
     import clan_guerra_viva as GV
     if not (8 <= len(b.chave) <= 80):
         raise HTTPException(400, "Operação sem identificador.")
