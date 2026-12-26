@@ -4,6 +4,7 @@ import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/personagem/personagem.dart';
 import 'package:tickerhunters/previa_item.dart';
 import 'package:tickerhunters/comemoracao.dart';
+import 'package:tickerhunters/monitor_setup.dart';
 import 'package:tickerhunters/passe_tela.dart';
 
 Map<String, dynamic> _passe({bool premium = false, bool pego = false, int nivel = 2, bool todosPegos = false}) => {
@@ -116,6 +117,32 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('cada prêmio aparece como é, com o nome, antes da compra', (t) async {
+    t.view.physicalSize = const Size(780, 1688);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    final d = _passe();
+    (d['linhas'] as List)[1]['p'] = {'tipo': 'fragmentos', 'valor': 10, 'nome': 'Martelo', 'setup': {'id': 'martelo', 'nome': 'Martelo'}, 'pego': false, 'pode': false};
+    (d['linhas'] as List)[2]['g'] = {'tipo': 'fragmentos', 'valor': 5, 'pego': false, 'pode': false}; // servidor antigo: sem dizer qual
+    await t.pumpWidget(MaterialApp(home: PasseTela(api: _ApiFalsa()..tela = d)));
+    await passa(t);
+    final peca = find.byKey(const Key('passe_p_2'));
+    expect(t.widget<MonitorSetup>(find.descendant(of: peca, matching: find.byType(MonitorSetup))).s['id'], 'martelo');
+    expect(find.descendant(of: peca, matching: find.text('Martelo')), findsWidgets);
+    expect(find.descendant(of: peca, matching: find.text('x10')), findsWidgets);
+    await t.tap(find.byKey(const Key('passe_premium')));
+    await passa(t);
+    await t.ensureVisible(find.byKey(const Key('passe_ver_premios')));
+    await passa(t);
+    await t.tap(find.byKey(const Key('passe_ver_premios')));
+    await passa(t);
+    expect(find.byKey(const Key('passe_todos')), findsOneWidget);
+    expect(find.text('10x Martelo'), findsOneWidget);
+    expect(find.text('Gráfico Retrô'), findsWidgets);
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('cabe em tela baixa e em tela larga', (t) async {
     addTearDown(t.view.reset);
     t.view.devicePixelRatio = 1;
@@ -130,38 +157,36 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('avatar aparece na sombra da peça que vai sair e, depois de pego, como ela é', (t) async {
+  testWidgets('avatar aparece como ele é, com o nome, e apagado só depois de pego', (t) async {
     t.view.physicalSize = const Size(430, 1700);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final a = _ApiFalsa();
     final linhas = a.tela['linhas'] as List;
     for (final (i, pego) in [(1, false), (2, true)]) {
-      linhas[i]['p'] = {'tipo': 'avatar', 'raridade': 'raro', 'pego': pego, 'pode': false, 'previa': {'tipo': 'avatar', 'campo': 'cabelo', 'peca': i == 1 ? 'short03' : 'long05'}};
+      linhas[i]['p'] = {'tipo': 'avatar', 'nome': 'Corte $i', 'raridade': 'raro', 'pego': pego, 'pode': false, 'previa': {'tipo': 'avatar', 'campo': 'cabelo', 'peca': i == 1 ? 'short03' : 'long05'}};
     }
     await t.pumpWidget(MaterialApp(home: PasseTela(api: a)));
     await passa(t);
     Finder peca(String id) => find.byWidgetPredicate((w) => w is PreviaItem && w.p['peca'] == id);
-    // já pego fica só apagado, como todo prêmio resgatado; por pegar fica na sombra
     const apagado = ColorFilter.mode(Color(0x8C0A1626), BlendMode.srcATop);
     List<ColorFilter> filtros(String id) => [for (final w in t.widgetList<ColorFiltered>(find.ancestor(of: peca(id), matching: find.byType(ColorFiltered)))) w.colorFilter];
     expect(peca('short03'), findsOneWidget);
     expect(peca('long05'), findsOneWidget);
-    expect(find.text('AVATAR'), findsWidgets);
-    expect(filtros('short03'), isNot(contains(apagado)));
-    expect(filtros('short03'), hasLength(1));
+    expect(find.text('Corte 1'), findsWidgets);
+    expect(filtros('short03'), isEmpty);
     expect(filtros('long05'), [apagado]);
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('cenário aparece como paisagem escura, sem rosto na frente, no andar e no quadro do último nível', (t) async {
+  testWidgets('cenário aparece como paisagem, sem rosto na frente, no andar e no quadro do último nível', (t) async {
     t.view.physicalSize = const Size(430, 1700);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final a = _ApiFalsa();
     final linhas = a.tela['linhas'] as List;
     for (final i in [1, linhas.length - 1]) {
-      linhas[i]['p'] = {'tipo': 'avatar', 'raridade': 'lendario', 'pego': false, 'pode': false, 'previa': {'tipo': 'avatar', 'campo': 'cenario', 'peca': 'calmo'}};
+      linhas[i]['p'] = {'tipo': 'avatar', 'nome': 'Mar calmo', 'raridade': 'lendario', 'pego': false, 'pode': false, 'previa': {'tipo': 'avatar', 'campo': 'cenario', 'peca': 'calmo'}};
     }
     await t.pumpWidget(MaterialApp(home: PasseTela(api: a)));
     await passa(t);
@@ -169,7 +194,7 @@ void main() {
     expect(c, findsAtLeastNWidgets(2));
     expect(find.descendant(of: c, matching: find.byType(PersonagemFigura)), findsNothing);
     expect(find.descendant(of: find.byKey(const Key('passe_premios_finais')), matching: c), findsOneWidget);
-    expect(find.text('CENÁRIO'), findsAtLeastNWidgets(2));
+    expect(find.text('Mar calmo'), findsAtLeastNWidgets(2));
     await t.pumpWidget(const SizedBox());
   });
 }

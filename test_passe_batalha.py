@@ -60,7 +60,7 @@ def test_api_passe_premium_e_resgate(cli):
     assert TC.saldo(banco.sis_conta_por_email(EU)["id"]) == 5000                               # nada de TC foi cobrado
 
 
-def test_avatar_do_passe_e_a_peca_que_a_sombra_mostrou(cli):
+def test_avatar_do_passe_e_a_peca_que_a_tela_mostrou(cli):
     import passe_batalha as P
     import tickercoins as TC
     import banco
@@ -137,3 +137,81 @@ def test_premium_da_a_borda_e_so_o_servidor_marca(cli):
     assert vip() == t and '"vip"' in cli.get("/eu").json()["avatar_img"]
     assert cli.post("/perfil/personagem", json={"personagem": {**PG.PADRAO, "pele": "pele5"}}).json()["personagem"]["vip"] == t   # editar não tira
     assert "vip" not in PG.normalizar({**PG.PADRAO, "vip": "2020-01"})                         # temporada passada: a borda some
+
+
+def _mostrado(cli):
+    return {(x["nivel"], k): x[k] for x in cli.get("/passe").json()["linhas"] for k in "gp"}
+
+
+def test_todo_premio_diz_o_que_e_antes_da_compra(cli):
+    m = _mostrado(cli)
+    assert len(m) == 2 * P.NIVEIS
+    for p in m.values():
+        if p["tipo"] == "fragmentos":
+            assert p["setup"]["id"] and p["nome"] == p["setup"]["nome"]
+        elif p["tipo"] == "avatar":
+            assert p["nome"] and p["previa"]["peca"]
+        elif p["tipo"] == "item":
+            assert p["nome"]
+        else:
+            assert p["valor"] > 0
+
+
+def test_sai_exatamente_o_que_foi_mostrado(cli):
+    import banco
+    from test_api import EU
+    antes = _mostrado(cli)
+    d = P.sanear(None, cli.get("/passe").json()["temp"]); d.update(pts=P.NIVEIS * P.PONTOS_NIVEL, premium=True)
+    banco.sis_estado_gravar(EU, "passe_batalha", d)                    # ativou e chegou ao fim: nada do que foi mostrado muda
+    limpo = lambda m: {c: {k: v for k, v in p.items() if k not in ("pego", "pode")} for c, p in m.items()}
+    assert limpo(_mostrado(cli)) == limpo(antes)
+    for n, k in sorted((c for c in antes if antes[c]["tipo"] in ("fragmentos", "item")), key=lambda c: (c[0] * 7 % 50, c[1])):
+        r = cli.post("/passe/resgatar", json={"nivel": n, "trilha": k}).json()
+        a = antes[(n, k)]
+        if a["tipo"] == "fragmentos":
+            assert (r["fragmentos"]["id"], r["fragmentos"]["n"]) == (a["setup"]["id"], a["valor"])
+        else:
+            assert r["nome"] == a["nome"]
+    assert limpo(_mostrado(cli)) == limpo(antes)                       # e o que já saiu continua escrito igual
+
+
+def test_subir_de_liga_muda_so_antes_de_pagar(cli, monkeypatch):
+    import setups_dados as SD
+    import banco
+    from test_api import EU
+    ids = lambda: {c: p["setup"]["id"] for c, p in _mostrado(cli).items() if p["tipo"] == "fragmentos"}
+    monkeypatch.setattr(SD, "liga", lambda e: 0)
+    a = ids()
+    assert all(SD.SU.liga_de(x) == 0 for x in a.values()) and ids() == a
+    monkeypatch.setattr(SD, "liga", lambda e: 5)
+    b = ids()
+    assert b != a
+    d = P.sanear(None, cli.get("/passe").json()["temp"]); d["premium"] = True
+    banco.sis_estado_gravar(EU, "passe_batalha", d)
+    monkeypatch.setattr(SD, "liga", lambda e: 1)
+    assert ids() == b                                                  # pagou: fica como estava
+
+
+def test_setup_completo_e_avatar_ganho_dao_lugar_a_outro_a_vista(cli):
+    import setups_dados as SD
+    import tickercoins as TC
+    import banco
+    from test_api import EU
+    m = _mostrado(cli)
+    c = next(c for c in m if m[c]["tipo"] == "fragmentos"); sid = m[c]["setup"]["id"]
+    doc = SD.ler_para_gravar(EU); doc["itens"][sid] = {"desde": None, "origem": "x"}; doc["frag"][sid] = 150; SD.gravar(EU, doc)
+    av = next(x for x in m if m[x]["tipo"] == "avatar")
+    plano = banco.sis_estado_ler(EU, "passe_plano"); ref = f"passe:{plano['temp']}:{av[1]}{av[0]}"
+    TC.conceder_item(banco.sis_conta_por_email(EU)["id"], plano["avatares"][ref], "outro_caminho", "teste")
+    n = _mostrado(cli)
+    assert all(p["setup"]["id"] != sid for p in n.values() if p["tipo"] == "fragmentos")
+    assert n[av]["previa"] != m[av]["previa"] and n[av]["nome"]
+    assert {k: v["nome"] for k, v in n.items() if v["tipo"] == "avatar" and k != av} == {k: v["nome"] for k, v in m.items() if v["tipo"] == "avatar" and k != av}
+
+
+def test_os_setups_a_mostra_variam(cli):
+    m = _mostrado(cli)
+    ids = [p["setup"]["id"] for _c, p in sorted(m.items()) if p["tipo"] == "fragmentos"]
+    vezes = {x: ids.count(x) for x in ids}
+    assert len(vezes) == 7 and max(vezes.values()) - min(vezes.values()) <= 1       # conta nova: os 7 da primeira liga, por igual
+    assert len(set(ids[:7])) == 7

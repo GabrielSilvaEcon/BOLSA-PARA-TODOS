@@ -1715,6 +1715,7 @@ def _cb_vitrine_de(email: str) -> list:
 
 # ------------------------------------------------------------------ passe de temporada (passe.py): mesma temporada dos troféus
 CHAVE_PASSE = "passe_batalha"
+CHAVE_PASSE_PLANO = "passe_plano"                       # o prêmio exato de cada nível, já escolhido (_passe_plano)
 
 
 def _passe_doc(q: "Quem") -> dict:
@@ -1757,32 +1758,54 @@ def _passe_ref(doc: dict, trilha: str, n: int) -> str:
     return f"passe:{doc['temp']}:{trilha}{n}"
 
 
-def _passe_avatares(cid: str, doc: dict) -> dict:
-    """A peça de avatar de cada prêmio "avatar" do passe: {ref: item}. É a que a tela mostra na sombra e a que sai no resgate."""
+def _passe_plano(q: "Quem", doc: dict) -> tuple[dict, dict]:
+    """O prêmio exato de cada nível nas duas pistas, escolhido ANTES de a pessoa jogar ou pagar: ({ref: setup}, {ref: item de avatar}).
+    Fica guardado: o que a tela mostrou é o que sai. Só muda se a pessoa completou aquele setup ou ganhou aquele item por outro caminho, ou, antes de
+    ativar o Premium, se ela abriu setups novos subindo de liga. Guardado à parte do passe, para nunca passar por cima dos pontos de uma partida."""
     import passe_batalha as PS
-    return TC.itens_avatar_previstos(cid, [(_passe_ref(doc, t, n), pr["raridade"], f"{t}{n}" in doc["resg"])
-                                           for n in range(1, PS.NIVEIS + 1) for t in ("g", "p") if (pr := PS.premio(n, t))["tipo"] == "avatar"])
+    import setups_dados as SD
+    cid, guardado = q.conta.get("id"), banco.sis_estado_ler(q.email, CHAVE_PASSE_PLANO) or {}
+    if guardado.get("temp") != doc["temp"]:
+        guardado = {}
+    refs = [(t, n, _passe_ref(doc, t, n), PS.premio(n, t), f"{t}{n}" in doc["resg"]) for n in range(1, PS.NIVEIS + 1) for t in ("g", "p")]
+    liga, fixos = SD.liga(q.email), dict(guardado.get("setups") or {})
+    entregues = {r: fixos.get(r) for _t, _n, r, pr, pego in refs if pego and pr["tipo"] == "fragmentos"}
+    if not doc["premium"] and guardado.get("liga") != liga:
+        fixos = {}
+    st = SD.SU.planejar_copias(SD.ler(q.email), [(r, int(pr["valor"])) for _t, _n, r, pr, pego in refs if pr["tipo"] == "fragmentos" and not pego],
+                               liga, banco._h_conta(q.email), fixos) | entregues
+    av = TC.itens_avatar_previstos(cid, [(r, pr["raridade"], pego) for _t, _n, r, pr, pego in refs if pr["tipo"] == "avatar"], fixos=guardado.get("avatares"))
+    novo = {"temp": doc["temp"], "liga": liga, "setups": st, "avatares": {r: it["id"] for r, it in av.items() if it and it.get("id")}}
+    if novo != guardado:
+        banco.sis_estado_gravar(q.email, CHAVE_PASSE_PLANO, novo)
+    return st, av
 
 
 def _passe_desenho(q: "Quem", doc: dict) -> dict:
-    """A tela do passe, com o desenho da peça em cada prêmio de avatar (o app mostra só a sombra até o resgate)."""
+    """A tela do passe, com o nome e o desenho exatos de cada prêmio."""
     import passe_batalha as PS
+    import setups as SU
     out = PS.tela(doc)
-    try:
-        itens = _passe_avatares(q.conta.get("id"), doc)
-        for lin in out["linhas"]:
-            for t in ("g", "p"):
-                if lin[t]["tipo"] != "avatar":
-                    continue
-                it = itens.get(_passe_ref(doc, t, lin["nivel"]))
-                if it:
+    setups, itens = _passe_plano(q, doc)                      # sem isto não há tela: nunca vender um prêmio sem dizer qual é
+    for lin in out["linhas"]:
+        for t in ("g", "p"):
+            p, ref = lin[t], _passe_ref(doc, t, lin["nivel"])
+            if p["tipo"] == "avatar":
+                it = itens.get(ref)
+                if it and it.get("id"):
                     pv = _previa_item(it)
-                    lin[t].update({"raridade": pv["raridade"], "previa": pv["previa"]})
-                elif not lin[t]["pego"]:                    # já tem todas as peças: o prêmio é T$ (o mesmo do resgate)
-                    lin[t].pop("raridade")
-                    lin[t].update({"tipo": "ts", "valor": PS.TS_SEM_ITEM})
-    except Exception as e:
-        banco.registrar_erro("api.passe_avatares", e)       # sem o desenho o app mostra uma sombra qualquer
+                    p.update({"nome": pv["nome"], "raridade": pv["raridade"], "previa": pv["previa"]})
+                elif not p["pego"]:                             # já tem todas as peças: o prêmio é T$ (o mesmo do resgate)
+                    p.pop("raridade")
+                    p.update({"tipo": "ts", "valor": PS.TS_SEM_ITEM})
+            elif p["tipo"] == "fragmentos":
+                s = SU.info(setups.get(ref) or "")
+                if s:
+                    p.update({"nome": s["nome"], "setup": {"id": s["id"], "nome": s["nome"], "direcao": s.get("direcao")}})
+                elif not p["pego"]:                             # todos os setups completos
+                    p.update({"tipo": "ts", "valor": PS.TS_SEM_SETUP})
+            elif p["tipo"] == "item":
+                p["nome"] = (TC.produto(p["id"]) or {}).get("nome")
     return out
 
 
@@ -1820,7 +1843,7 @@ def passe_resgatar(corpo: PasseResgateIn, q: Quem = Depends(quem)) -> dict:
             pr = {"tipo": "ts", "valor": PS.TS_SEM_ITEM}
             out["tipo"] = "ts"
     elif pr["tipo"] == "avatar":
-        it = TC.item_avatar_do_bau(cid, ref, pr["raridade"], item=_passe_avatares(cid, doc).get(ref))
+        it = TC.item_avatar_do_bau(cid, ref, pr["raridade"], item=_passe_plano(q, doc)[1].get(ref))
         if it:
             out.update(_previa_item(it))
         else:
@@ -1828,11 +1851,12 @@ def passe_resgatar(corpo: PasseResgateIn, q: Quem = Depends(quem)) -> dict:
             out["tipo"] = "ts"
     elif pr["tipo"] == "fragmentos":
         import setups_dados as SD
-        fr = (SD.recompensa_bau(q.email, ref, "passe", int(pr["valor"])) or {}).get("fragmentos")
+        sid = _passe_plano(q, doc)[0].get(ref)
+        fr = (SD.recompensa_bau(q.email, ref, "passe", int(pr["valor"]), sid) or {}).get("fragmentos") if sid else None
         if fr:
             out.update({"valor": pr["valor"], "nome": fr.get("nome"), "fragmentos": fr})
         else:                                               # nada a liberar: troca por T$
-            pr = {"tipo": "ts", "valor": 200}
+            pr = {"tipo": "ts", "valor": PS.TS_SEM_SETUP}
             out["tipo"] = "ts"
     elif pr["tipo"] == "tc":
         TC.creditar(cid, int(pr["valor"]), "passe", "Ticker Pass", f"passe:{cid}:{doc['temp']}:{corpo.trilha}{corpo.nivel}", ref=ref)

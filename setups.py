@@ -16,6 +16,7 @@ e quando, é setups_vivo.py.
 """
 from __future__ import annotations
 
+import collections
 import functools
 import json
 import os
@@ -721,11 +722,9 @@ def _completa(doc: dict, sid: str) -> bool:
     return int(doc["frag"].get(sid, 0)) >= sum(custo_nivel(sid, n) or 0 for n in range(nivel(doc, sid), NIVEL_MAX))
 
 
-def dar_fragmentos(doc: dict, seed: str, n: int, liga: int, origem: str, agora_iso: str) -> dict | None:
-    """Entrega `n` fragmentos a UM setup que a liga da pessoa já abre. Prioriza os ainda bloqueados (metade das vezes o mais perto de liberar);
-    sem bloqueados, vão para os já liberados (cópias para evoluir). Completa o custo → libera. Determinístico pela semente."""
-    if n <= 0:
-        return None
+def _escolher(doc: dict, seed: str, liga: int, usos: dict[str, int] | None = None) -> str | None:
+    """Qual setup recebe as cópias: um que a liga da pessoa já abre e que ainda não está completo. None = nada a dar.
+    `usos` {setup: vezes que já saiu na lista}: escolhe entre os que menos saíram, para os prêmios à mostra variarem."""
     abertos = [s["id"] for s in catalogo() if liga_de(s["id"]) <= liga and s["id"] not in INICIAIS]
     bloq = sorted(x for x in abertos if x not in doc["itens"])
     pool = bloq or sorted(set(abertos) | {x for x in INICIAIS if info(x)})
@@ -733,10 +732,42 @@ def dar_fragmentos(doc: dict, seed: str, n: int, liga: int, origem: str, agora_i
     if not pool:
         return None
     rng = C._rng("frag|" + seed)
+    if usos is not None:
+        pool = [x for x in sorted(set(abertos) | {x for x in INICIAIS if info(x)}) if not _completa(doc, x)]
+        menos = min((usos.get(x, 0) for x in pool), default=0)
+        pool = [x for x in pool if usos.get(x, 0) == menos]
+        return rng.choice([x for x in pool if not tem(doc, x)] or pool) if pool else None      # os que faltam liberar saem primeiro
     if bloq and rng.random() < CHANCE_MAIS_PERTO:
-        sid = rng.choice(bloq)                                          # carta nova (ainda não liberada)
-    else:
-        sid = rng.choice(pool)
+        return rng.choice(bloq)                                          # carta nova (ainda não liberada)
+    return rng.choice(pool)
+
+
+def planejar_copias(doc: dict, pedidos: list[tuple[str, int]], liga: int, conta: str, fixos: dict[str, str]) -> dict[str, str | None]:
+    """O setup de cada prêmio de uma lista [(ref, cópias)], decidido antes de entregar: {ref: id}. O que já estava em `fixos` fica, a não ser que
+    o setup já esteja completo (aí entra outro). None = não há setup para dar. Não muda `doc`."""
+    d, out = json.loads(json.dumps(doc)), {}
+    usos = collections.Counter(s for r, _n in pedidos if (s := fixos.get(r)))
+    for ref, n in pedidos:
+        sid = fixos.get(ref)
+        if not sid or not info(sid) or _completa(d, sid):
+            sid = _escolher(d, f"{conta}|{ref}", liga, usos)
+            usos[sid] += 1
+        out[ref] = sid
+        if sid:
+            dar_fragmentos(d, "", n, liga, "", "", sid)
+    return out
+
+
+def dar_fragmentos(doc: dict, seed: str, n: int, liga: int, origem: str, agora_iso: str, sid: str | None = None) -> dict | None:
+    """Entrega `n` fragmentos a UM setup que a liga da pessoa já abre. Prioriza os ainda bloqueados (metade das vezes o mais perto de liberar);
+    sem bloqueados, vão para os já liberados (cópias para evoluir). Completa o custo → libera. Determinístico pela semente.
+    `sid`: o setup já escolhido e mostrado antes (Ticker Pass); aí não há escolha."""
+    if n <= 0:
+        return None
+    if sid is None:
+        sid = _escolher(doc, seed, liga)
+    if not sid or not info(sid):
+        return None
     doc["frag"][sid] = int(doc["frag"].get(sid, 0)) + int(n)
     liberou = False
     if not tem(doc, sid) and doc["frag"][sid] >= custo(sid):
