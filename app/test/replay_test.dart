@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/replay.dart';
 import 'package:tickerhunters/som.dart';
+import 'package:tickerhunters/visual_batalha.dart';
 
 Map<String, dynamic> tela() {
   final velas = <Map<String, dynamic>>[];
@@ -66,6 +67,8 @@ void main() {
     expect(marca('eu', 'entrou'), findsNothing);
     await t.pump(const Duration(seconds: 6));                                   // ~ vela 17: Bia vendeu e você comprou
     expect(marca('eu', 'entrou'), findsOneWidget);
+    expect(find.descendant(of: marca('eu', 'entrou'), matching: find.text('COMPROU', findRichText: true)), findsOneWidget);   // diz o que foi feito, não só que entrou
+    expect(find.descendant(of: marca('Bia', 'entrou'), matching: find.text('VENDEU', findRichText: true)), findsOneWidget);
     expect(marca('Bia', 'saiu'), findsNothing);
     await t.pump(const Duration(seconds: 6));                                   // ~ vela 25: Bia saiu com −2%
     expect(no('replay_adv_Bia', '-2,00%'), findsOneWidget);
@@ -89,6 +92,17 @@ void main() {
     expect(marca('eu', 'saiu'), findsNothing);
     expect(t.takeException(), isNull);
     sem.dispose();
+  });
+
+  testWidgets('o replay sai com o fundo de batalha que o jogador usa', (t) async {
+    addTearDown(() => visualBatalha.value = const VisualBatalha());
+    await abre(t, tela());
+    expect(find.byKey(const Key('replay_fundo')), findsNothing);                 // sem fundo comprado: o azul da tela
+    visualBatalha.value = VisualBatalha.de({'velas': {'alta': '#D4AF37', 'baixa': '#FFFFFF'}, 'fundo': {'de': '#3D0A05', 'para': '#0D0202', 'img': 'fbat_vulcao'}});
+    await t.pump();
+    final d = t.widget<DecoratedBox>(find.byKey(const Key('replay_fundo'))).decoration as BoxDecoration;
+    expect((d.image!.image as AssetImage).assetName, 'assets/batalha/fbat_vulcao.webp');
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('sala com 4 jogadores, sem adversário, sem gráfico e telas de todo tamanho', (t) async {

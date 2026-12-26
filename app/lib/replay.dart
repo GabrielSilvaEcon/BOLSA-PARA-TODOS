@@ -11,6 +11,7 @@ import 'perfil.dart' show imagemAvatar;
 import 'perfil_pecas.dart' show rubik;
 import 'replay_video.dart';
 import 'som.dart';
+import 'visual_batalha.dart';
 
 /// Uma entrada ou saída no replay (de você ou de um adversário).
 class EventoReplay {
@@ -322,7 +323,22 @@ class CenaReplay extends StatelessWidget {
           child: PainelOuro(
             u: u,
             cores: const [Color(0xFF1D4887), Color(0xFF1D4183), Color(0xFF203A75)],
-            child: SizedBox.expand(child: d.velas.isEmpty ? Center(child: Text('Sem gráfico desta partida.', style: rubik(46 * u, cor: cinzaLetra))) : _grafico(u)),
+            child: ValueListenableBuilder(
+              valueListenable: visualBatalha, // cada um vê o replay com o fundo e as cores de candle que está usando
+              builder: (_, vis, __) {
+                final g = SizedBox.expand(child: d.velas.isEmpty ? Center(child: Text('Sem gráfico desta partida.', style: rubik(46 * u, cor: cinzaLetra))) : _grafico(u, vis));
+                if (vis.fundo == null) return g;
+                return Stack(children: [
+                  Positioned.fill(
+                    child: Padding(
+                      padding: EdgeInsets.all(6 * u),
+                      child: ClipRRect(borderRadius: BorderRadius.circular(34 * u), child: DecoratedBox(key: const Key('replay_fundo'), decoration: vis.fundo!)),
+                    ),
+                  ),
+                  g,
+                ]);
+              },
+            ),
           ),
         ),
       ]);
@@ -374,12 +390,12 @@ class CenaReplay extends StatelessWidget {
 
   // ------------------------------------------------------------------ gráfico
 
-  Widget _grafico(double u) => LayoutBuilder(
+  Widget _grafico(double u, VisualBatalha vis) => LayoutBuilder(
         key: const Key('replay_grafico'),
         builder: (context, z) {
           final e = _Escala(d.velas, d.ini, z.biggest, u);
           return Stack(children: [
-            Positioned.fill(child: CustomPaint(painter: _PintorReplay(e, pos, d.ev))),
+            Positioned.fill(child: CustomPaint(painter: _PintorReplay(e, pos, d.ev, vis))),
             ..._marcas(e, u),
           ]);
         },
@@ -397,7 +413,7 @@ class CenaReplay extends StatelessWidget {
         continue;
       }
       ocupado.add(circulo);
-      final larg = (ev.entrada || ev.pct == null ? 222.0 : 304.0 + (_pct(ev.pct!).length - 6) * 20) * u;
+      final larg = (ev.entrada ? 262.0 : ev.pct == null ? 222.0 : 304.0 + (_pct(ev.pct!).length - 6) * 20) * u;
       Rect caixa(bool direita) => Rect.fromLTWH(direita ? centro.dx : centro.dx - larg, centro.dy - 32 * u, larg, 64 * u);
       final lado = [ev.entrada, !ev.entrada].where((d) => caixa(d).left >= 10 * u && caixa(d).right <= e.direita + 6 * u && !ocupado.where((r) => r != circulo).any((r) => r.overlaps(caixa(d)))).firstOrNull;
       if (lado != null) {
@@ -417,7 +433,7 @@ class CenaReplay extends StatelessWidget {
             ),
             child: FittedBox(
               child: Text.rich(TextSpan(children: [
-                TextSpan(text: ev.entrada ? 'ENTROU' : 'SAIU', style: rubik(38 * u, p: FontWeight.w500)),
+                TextSpan(text: !ev.entrada ? 'SAIU' : ev.alta ? 'COMPROU' : 'VENDEU', style: rubik(38 * u, p: FontWeight.w500)),
                 if (!ev.entrada && ev.pct != null) TextSpan(text: ' ${_pct(ev.pct!)}', style: rubik(38 * u, p: FontWeight.w500, cor: ev.eu || ev.pct! >= 0 ? (ev.pct! >= 0 ? const Color(0xFF55D08C) : const Color(0xFFFF8A84)) : Colors.white)),
               ])),
             ),
@@ -486,7 +502,8 @@ class _Escala {
 }
 
 class _PintorReplay extends CustomPainter {
-  _PintorReplay(this.e, this.pos, this.ev);
+  _PintorReplay(this.e, this.pos, this.ev, this.vis);
+  final VisualBatalha vis;
   final _Escala e;
   final double pos;
   int get k => pos.floor();
@@ -494,7 +511,8 @@ class _PintorReplay extends CustomPainter {
 
   @override
   void paint(Canvas c, Size s) {
-    final u = e.u, grade = Paint()..color = const Color(0xFF30548F)..strokeWidth = 3 * u, eixo = Paint()..color = const Color(0xFF395D9B)..strokeWidth = 4 * u;
+    final u = e.u, arte = vis.fundo != null; // sobre a arte, a grade é um véu claro e o preço fica mais branco
+    final grade = Paint()..color = arte ? const Color(0x1FFFFFFF) : const Color(0xFF30548F)..strokeWidth = 3 * u, eixo = Paint()..color = arte ? const Color(0x40FFFFFF) : const Color(0xFF395D9B)..strokeWidth = 4 * u;
     // preços redondos na lateral
     final faixa = (e.baixo - e.cima) / (e.y(e.lo) - e.y(e.hi)) * (e.hi - e.lo), bruto = faixa / max(2, (e.baixo - e.cima) / (180 * u)), pot = pow(10, (log(bruto) / ln10).floor()).toDouble();
     final d = [1.0, 2.0, 2.5, 4.0, 5.0, 10.0].firstWhere((m) => m * pot >= bruto * .95) * pot;
@@ -504,7 +522,7 @@ class _PintorReplay extends CustomPainter {
       final y = e.y(p);
       if (y > e.baixo - 20 * u || y < e.cima + 10 * u) continue;
       c.drawLine(Offset(e.esquerda, y), Offset(e.direita, y), grade);
-      final t = TextPainter(text: TextSpan(text: p.toStringAsFixed(casas).replaceAll('.', ','), style: rubik(41 * u, cor: const Color(0xFF95ABC4))), textDirection: TextDirection.ltr)..layout();
+      final t = TextPainter(text: TextSpan(text: p.toStringAsFixed(casas).replaceAll('.', ','), style: rubik(41 * u, cor: arte ? const Color(0xFFE3EAF2) : const Color(0xFF95ABC4))), textDirection: TextDirection.ltr)..layout();
       final cabe = min(1.0, (s.width - e.direita - 36 * u) / t.width);
       c.save();
       c.translate(e.direita + 28 * u * (cabe < 1 ? .5 : 1), y - t.height * cabe / 2);
@@ -522,7 +540,7 @@ class _PintorReplay extends CustomPainter {
     void barra(int i, double f) {
       // f: quanto a barra já cresceu (1 = pronta)
       final v = e.velas[i], x = e.x(i), c0 = v.o + (v.c - v.o) * f, h = max(v.o, c0) + (v.h - max(v.o, v.c)) * f, l = min(v.o, c0) - (min(v.o, v.c) - v.l) * f;
-      final p = Paint()..color = (v.alta ? _velaAlta : _velaBaixa).withValues(alpha: i < e.ini ? .42 : 1);
+      final p = Paint()..color = (v.alta ? vis.alta ?? _velaAlta : vis.baixa ?? _velaBaixa).withValues(alpha: i < e.ini ? .42 : 1);
       c.drawRect(Rect.fromLTRB(x - max(1.6 * u, corpo * .085), e.y(h), x + max(1.6 * u, corpo * .085), e.y(l)), p);
       final a = e.y(max(v.o, c0)), b = e.y(min(v.o, c0));
       c.drawRect(Rect.fromLTRB(x - corpo / 2, a, x + corpo / 2, max(b, a + 3 * u)), p);
@@ -553,7 +571,7 @@ class _PintorReplay extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_PintorReplay o) => o.pos != pos || o.e.s != e.s || o.e.velas != e.velas;
+  bool shouldRepaint(_PintorReplay o) => o.pos != pos || o.vis != vis || o.e.s != e.s || o.e.velas != e.velas;
 }
 
 /// A pontinha que liga o rosto ao preço.

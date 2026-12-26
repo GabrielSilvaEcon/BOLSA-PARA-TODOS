@@ -10,6 +10,14 @@ class VisualBatalha {
   /// Arte do fundo (assets/batalha/<img>.webp), quando o fundo tem uma.
   final String? imagem;
 
+  /// O fundo equipado, na batalha e no replay; null = o da tela. A arte fica escurecida para os candles continuarem fáceis de ler.
+  BoxDecoration? get fundo => fundoDe == null || fundoPara == null
+      ? null
+      : BoxDecoration(
+          gradient: LinearGradient(colors: [fundoDe!, fundoPara!], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+          image: imagem == null ? null : DecorationImage(image: AssetImage(imagem!), fit: BoxFit.cover, colorFilter: const ColorFilter.mode(Color(0x8C000000), BlendMode.darken)),
+        );
+
   static Color? _cor(dynamic s) {
     final t = '${s ?? ''}'.replaceAll('#', '');
     final v = int.tryParse(t, radix: 16);
