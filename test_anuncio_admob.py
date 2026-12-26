@@ -37,6 +37,14 @@ def test_credita_o_valor_da_configuracao_uma_vez_por_visualizacao(ligado):
     assert TC.saldo(CID) == s0 + v                                       # nunca o reward_amount que veio na notificação
     a = ligado.get("/loja/anuncio").json()
     assert a["vistos"] == 1 and a["espera_s"] > 0 and a["saldo"] == s0 + v and a["conta"] == CID
+    da_loja = ligado.get("/loja").json()["anuncio"]                      # a Loja aproveita o extrato já lido e chega ao mesmo resultado
+    assert {**da_loja, "espera_s": 0} == {k: v for k, v in {**a, "espera_s": 0}.items() if k != "saldo"} and abs(da_loja["espera_s"] - a["espera_s"]) <= 2
+
+
+def test_extrato_cheio_so_de_hoje_consulta_o_livro(ligado):
+    assert ligado.get(aviso()).status_code == 200
+    cheio = [{"criado_em": datetime.now(timezone.utc).isoformat(), "origem": "loja"}] * TC.EXTRATO_LOJA
+    assert TC.anuncio_conta(CID, recentes=cheio)["vistos"] == 1          # o vídeo pode ter ficado para trás das linhas lidas
 
 
 def test_assinatura_falsa_ou_mexida_nao_credita(ligado):

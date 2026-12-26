@@ -15,7 +15,7 @@ from urllib.parse import unquote
 
 import tickercoins as TC
 
-BLOCO = ""                                  # bloco de anúncio premiado do Android: "ca-app-pub-…/…" (não é segredo; vem do painel do AdMob)
+BLOCO = "ca-app-pub-9792078855903775/2724737119"   # bloco de anúncio premiado do Android (não é segredo; vem do painel do AdMob)
 URL_CHAVES = "https://www.gstatic.com/admob/reward/verifier-keys.json"
 VALE_S = 12 * 3600                          # o Google troca as chaves: não guardar por mais de 24 h
 _CH: dict = {"d": {}, "t": 0.0, "tentou": 0.0}

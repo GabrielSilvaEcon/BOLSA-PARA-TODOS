@@ -282,6 +282,9 @@ def estornar(conta_id: str, chave_original: str, motivo: str, agora: datetime | 
     return linha
 
 
+EXTRATO_LOJA = 60                           # linhas do extrato que a Loja lê
+
+
 def historico(conta_id: str, limite: int = 100) -> list[dict]:
     if not conta_id:
         return []
@@ -606,15 +609,20 @@ def anuncios_status() -> dict:
     return {"disponivel": True, "motivo": ""}
 
 
-def anuncio_conta(conta_id: str, agora: datetime | None = None) -> dict:
-    """O que a Loja mostra: {"disponivel", "valor", "limite", "vistos", "espera_s"} (espera_s = quanto falta para o próximo vídeo)."""
+def anuncio_conta(conta_id: str, agora: datetime | None = None, recentes: list[dict] | None = None) -> dict:
+    """O que a Loja mostra: {"disponivel", "valor", "limite", "vistos", "espera_s"} (espera_s = quanto falta para o próximo vídeo).
+    `recentes` = as últimas EXTRATO_LOJA linhas do extrato, já lidas: se cobrem o dia todo, não precisa consultar o livro de novo."""
     a = config()["anuncios"]
     out = {"disponivel": anuncios_status()["disponivel"], "valor": int(a["valor"]), "limite": int(a["limite_dia"]), "vistos": 0, "espera_s": 0}
     if not out["disponivel"] or not conta_id:
         return out
     agora = _agora(agora)
-    rows = banco._selecionar("tc_livro", {"conta_id": conta_id, "criado_em": ("gte", _iso(inicio_do_dia(agora))), "origem": ("comeca", "anuncio")},
-                             ["criado_em"], limite=500)
+    ini = inicio_do_dia(agora)
+    if recentes is not None and (len(recentes) < EXTRATO_LOJA or _de_iso(recentes[-1]["criado_em"]) < ini):
+        rows = [r for r in recentes if str(r["origem"]).startswith("anuncio") and _de_iso(r["criado_em"]) >= ini]
+    else:
+        rows = banco._selecionar("tc_livro", {"conta_id": conta_id, "criado_em": ("gte", _iso(ini)), "origem": ("comeca", "anuncio")},
+                                 ["criado_em"], limite=500)
     out["vistos"] = len(rows)
     ult = max((_de_iso(r["criado_em"]) for r in rows), default=None)
     if ult:
