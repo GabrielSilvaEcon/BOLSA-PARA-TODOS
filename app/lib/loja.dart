@@ -40,7 +40,7 @@ class LojaTela extends StatefulWidget {
 const List<(String, String)> _secoes = [('golpe', 'SETUPS ANIMADOS'), ('comemoracao', 'COMEMORAÇÕES'), ('fundo_batalha', 'FUNDOS DE BATALHA'), ('velas', 'CORES DO GRÁFICO'), ('avatar', 'AVATAR'), ('cenario', 'CENÁRIOS DO PERFIL')];
 
 /// A ordem das peças do avatar na estante.
-const _pecasAvatar = ['chapeu', 'oculos', 'cabelo', 'barba', 'detalhe', 'brinco', 'piercing', 'cor_cabelo'];
+const _pecasAvatar = ['chapeu', 'oculos', 'cabelo', 'barba', 'detalhe', 'brinco', 'piercing', 'cor_cabelo', 'olhos', 'boca', 'sobrancelhas', 'fundo'];
 
 class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin {
   Map<String, dynamic>? _d;

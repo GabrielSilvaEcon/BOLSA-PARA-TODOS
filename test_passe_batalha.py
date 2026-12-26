@@ -31,7 +31,7 @@ def test_todos_os_premios_existem():
     for n in range(1, P.NIVEIS + 1):
         for t in "gp":
             pr = P.premio(n, t)
-            assert pr["tipo"] in ("ts", "item", "avatar", "fragmentos", "tc")
+            assert pr["tipo"] in (("ts", "fragmentos", "nada") if t == "g" else ("item", "avatar", "tc"))
             if pr["tipo"] == "item":
                 assert pr["id"] in ids
     assert len(P.tela(P.vazio("x"))["linhas"]) == P.NIVEIS
@@ -73,7 +73,7 @@ def test_avatar_do_passe_e_a_peca_que_a_tela_mostrou(cli):
     def sombras():
         return {(x["nivel"], k): x[k] for x in cli.get("/passe").json()["linhas"] for k in "gp" if x[k]["tipo"] == "avatar"}
     antes = sombras()
-    assert len(antes) == len(P._AVATAR_G) + sum(P.premio(n, "p")["tipo"] == "avatar" for n in range(1, P.NIVEIS + 1)) == 21 and all(v["previa"]["peca"] for v in antes.values())
+    assert len(antes) == sum(P.premio(n, "p")["tipo"] == "avatar" for n in range(1, P.NIVEIS + 1)) == 16 and all(v["previa"]["peca"] for v in antes.values())
     pecas = [(v["previa"]["campo"], v["previa"]["peca"]) for v in antes.values()]
     assert len(set(pecas)) == len(pecas)                              # nenhuma repetida
     conta = banco._selecionar("tc_compras", {}, None, limite=1)
@@ -91,7 +91,7 @@ def test_premium_sem_ts_e_tc_limitado():
 
 
 def test_visual_repetido_vira_tc_e_nunca_ts(carteira, monkeypatch):
-    """T$ evolui setup: quem já tem o visual (que se compra) recebe TC no lugar, nunca T$, nas duas trilhas."""
+    """T$ evolui setup: quem já tem o visual (que se compra) recebe TC no lugar, nunca T$."""
     import banco
     import tickercoins as TC
     import trader_carteira as TCA
@@ -105,8 +105,6 @@ def test_visual_repetido_vira_tc_e_nunca_ts(carteira, monkeypatch):
     for n in range(1, P.NIVEIS + 1):
         assert cli.post("/passe/resgatar", json={"nivel": n, "trilha": "p"}).json()["tipo"] == "tc"
     assert TCA.saldo_premios(EU) == ts
-    r = cli.post("/passe/resgatar", json={"nivel": 10, "trilha": "g"}).json()
-    assert P.premio(10, "g")["tipo"] in ("item", "avatar") and r["tipo"] == "tc" and TCA.saldo_premios(EU) == ts
 
 
 def test_o_que_se_compra_so_muda_a_aparencia():
@@ -142,11 +140,20 @@ def test_api_cofre_vitoria_abre_e_libera_espaco(cli):
     assert cli.get("/loja").json()["baus"] == []
 
 
+def test_trilha_gratis_e_bem_menor_que_a_premium(cli):
+    """Decisão do dono: a grátis só tem prêmio nos níveis pares e nenhum visual nem TC; a premium tem prêmio em todos."""
+    g = [P.premio(n, "g") for n in range(1, P.NIVEIS + 1)]
+    assert [p["tipo"] != "nada" for p in g] == [n % 2 == 0 for n in range(1, P.NIVEIS + 1)]
+    assert sum(p.get("valor", 0) for p in g if p["tipo"] == "ts") == 2600 and sum(p.get("valor", 0) for p in g if p["tipo"] == "fragmentos") == 60
+    d = P.vazio("t"); d.update(pts=P.NIVEIS * P.PONTOS_NIVEL, premium=True)
+    assert not P.pode_resgatar(d, 1, "g")[0] and all(P.pode_resgatar(d, n, "p")[0] for n in range(1, P.NIVEIS + 1))
+    assert not P.tela(d)["linhas"][0]["g"]["pode"]
+
+
 def test_50_niveis_com_o_melhor_no_fim():
     assert P.NIVEIS == 50
-    for t in "gp":
-        assert P.premio(P.NIVEIS, t) == {"tipo": "avatar", "raridade": "lendario"}
-        assert sum(P.premio(n, t) == {"tipo": "avatar", "raridade": "lendario"} for n in range(1, P.NIVEIS + 1)) == 1
+    assert P.premio(P.NIVEIS, "p") == {"tipo": "avatar", "raridade": "lendario"}
+    assert sum(P.premio(n, "p") == {"tipo": "avatar", "raridade": "lendario"} for n in range(1, P.NIVEIS + 1)) == 1
     assert sum(P.premio(n, "p").get("valor", 0) for n in range(1, 51) if P.premio(n, "p")["tipo"] == "tc") == 380
     itens = [P.premio(n, "p")["id"] for n in range(1, 51) if P.premio(n, "p")["tipo"] == "item"]
     assert len(itens) == len(set(itens)) == 8
@@ -183,7 +190,7 @@ def test_todo_premio_diz_o_que_e_antes_da_compra(cli):
             assert p["nome"] and p["previa"]["peca"]
         elif p["tipo"] == "item":
             assert p["nome"]
-        else:
+        elif p["tipo"] != "nada":
             assert p["valor"] > 0
 
 

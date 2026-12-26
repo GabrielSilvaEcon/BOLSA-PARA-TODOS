@@ -17,7 +17,7 @@ class _A extends Api {
           for (var n = 5; n <= 20; n++)
             {
               'nivel': n,
-              'g': n.isEven ? {'tipo': 'ts', 'valor': 200, 'pego': n == 5, 'pode': n <= 7 && n != 5} : {'tipo': 'fragmentos', 'valor': 5, 'pego': n == 5, 'pode': n <= 7 && n != 5},
+              'g': n.isOdd ? {'tipo': 'nada', 'pego': false, 'pode': false} : {'tipo': n % 4 == 0 ? 'fragmentos' : 'ts', 'valor': n % 4 == 0 ? 5 : 200, 'pego': n == 6, 'pode': n == 8},
               'p': n == 8 || n == 9 || n == 10 ? {'tipo': 'avatar', 'raridade': const {8: 'raro', 9: 'epico', 10: 'lendario'}[n], 'pego': n == 10, 'previa': {'tipo': 'avatar', 'campo': const {8: 'oculos', 9: 'cabelo', 10: 'chapeu'}[n], 'peca': const {8: 'oc_aviador', 9: 'long05', 10: 'coroa'}[n]}} : n % 3 == 0 ? {'tipo': 'item', 'id': 'velas_neon'} : {'tipo': 'tc', 'valor': 50},
             }
         ],

@@ -3,7 +3,7 @@
 O que se guarda é a CONFIGURAÇÃO (ids das peças e cores), nunca uma imagem: o app monta o personagem em camadas a partir dela,
 de frente. A configuração mora no documento do perfil (perfis.py, campo "personagem"), sem tabela nova.
 
-Catálogo: cada categoria tem peças {id, nome, preco_tc, disponivel}. preco_tc = 0 é grátis (coleção básica). Peças com preço ficam
+Catálogo: cada categoria tem peças {id, nome, preco_tc, disponivel}. preco_tc = 0 é grátis: só o avatar básico com que a conta começa. Peças com preço ficam
 prontas para a Loja (TickerCoins): o servidor só aceita uma peça paga se ela estiver na lista de peças compradas da conta.
 Para adicionar uma peça nova: incluir aqui + o desenho SVG em app/assets/personagem/adventurer.json.
 """
@@ -31,7 +31,7 @@ CORES_CABELO = [("preto", "Preto", "#0E0E0E"), ("castanho_esc", "Castanho escuro
                 ("grisalho", "Grisalho", "#AFAFAF"), ("verde", "Verde", "#3EAC2C"), ("azul", "Azul", "#85C2C6"), ("rosa", "Rosa", "#DBA3BE"),
                 ("roxo", "Roxo", "#592454"), ("platinado", "Platinado", "#F2EFE6"), ("azul_eletrico", "Azul elétrico", "#1F6FE5"),
                 ("rosa_choque", "Rosa-choque", "#E8387A"), ("laranja_neon", "Laranja neon", "#FF7A1A"), ("turquesa", "Turquesa", "#18C7B5")]
-# Fundo do círculo atrás do rosto (todos grátis: serve para o rosto aparecer bem em qualquer tom de pele). "auto" = o fundo de cada tela; nas
+# Fundo do círculo atrás do rosto. "auto" (grátis) = o fundo de cada tela, e já faz o rosto aparecer bem em qualquer tom de pele; as cores são pagas. No "auto", nas
 # peles escuras ele vira azul-claro, para o rosto não sumir.
 FUNDOS = [("auto", "Automático", "#D9AA50"), ("ouro", "Ouro", "#DDAE50"), ("ceu", "Azul-claro", "#7CC8F5"), ("gelo", "Gelo", "#DCE6F0"), ("alta", "Verde alta", "#4CC47E"),
           ("baixa", "Vermelho baixa", "#EB6A60"), ("laranja", "Laranja", "#FFA04D"), ("sol", "Amarelo", "#FFD95A"), ("menta", "Menta", "#8FE8D0"),
@@ -45,16 +45,22 @@ _BOCAS_FORA = {"variant07", "variant10", "variant11", "variant13", "variant14", 
 _CABELOS = ([f"short{i:02d}" for i in range(1, 20)] + [f"long{i:02d}" for i in range(1, 27)])
 
 
-# Raridade das peças (monetização): o simples fica grátis para todos; o mais trabalhado é vendido na Loja (TickerCoins).
-CABELOS_RAROS = {"short03", "short09", "short17", "long05", "long09", "long14", "long15", "long22", "long24", "long26"}           # 120 TC
+# Avatar básico (decisão do dono): a conta nova começa com pouco e o resto é vendido na Loja (TickerCoins) ou vem em cofre, liga e Passe.
+# Todos os tons de pele são sempre grátis, e há cabelo básico liso e crespo: aparência natural de ninguém depende de pagar.
+CABELOS_BASICOS = {"careca", "short01", "short04", "short14", "short17", "long01", "long07", "long10"}
+CORES_BASICAS = {"preto", "castanho_esc", "castanho", "loiro", "ruivo"}
+ROSTO_BASICO = {"olhos": {"variant01", "variant07", "variant12", "variant24"}, "sobrancelhas": {"variant03", "variant09", "variant10"},
+                "boca": {"variant01", "variant02", "variant09", "variant23"}}
+PRECO_SIMPLES = {"cabelo": 70, "cor_cabelo": 50, "olhos": 50, "sobrancelhas": 40, "boca": 50, "fundo": 40}
+CABELOS_RAROS = {"short03", "short09", "long05", "long09", "long14", "long15", "long22", "long24", "long26"}           # 120 TC
 CABELOS_EPICOS = {"short15", "short16", "short18", "long03", "long06", "long08", "long16", "long17", "long19", "long20", "long23"}  # 250 TC
 CORES_PAGAS = {"verde": 100, "azul": 100, "rosa": 100, "roxo": 100, "vermelho": 100, "platinado": 100, "azul_eletrico": 100, "rosa_choque": 100, "laranja_neon": 100, "turquesa": 100}                                         # cores fantasia
-OCULOS_PAGOS = {"variant03": 80, "variant05": 80}
-BRINCOS_PAGOS = {"variant03": 80, "variant05": 80, "variant06": 80}
+OCULOS_PAGOS = {"variant01": 60, "variant04": 60, "variant03": 80, "variant05": 80}
+BRINCOS_PAGOS = {"variant01": 60, "variant02": 60, "variant04": 60, "variant03": 80, "variant05": 80, "variant06": 80}
 
 
 def _preco_cabelo(c):
-    return 250 if c in CABELOS_EPICOS else 120 if c in CABELOS_RAROS else 0
+    return 250 if c in CABELOS_EPICOS else 120 if c in CABELOS_RAROS else 0 if c in CABELOS_BASICOS else PRECO_SIMPLES["cabelo"]
 
 
 # Nome de cada peça, como aparece embaixo dela no editor e na Loja.
@@ -79,8 +85,15 @@ NOMES_OCULOS = {1: "Escuros", 2: "Armação grossa", 3: "De leitura", 4: "Redond
 NOMES_BRINCO = {1: "Argola", 2: "Pérola", 3: "Três pontos", 4: "Duplo", 5: "Cartilagem", 6: "Ponto"}
 
 
-def _var(n, fora, nomes):
-    return [_p(f"variant{i:02d}", nomes[i]) for i in range(1, n + 1) if f"variant{i:02d}" not in fora]
+def _var(campo, n, fora, nomes):
+    return [_p(v, nomes[i], preco=0 if v in ROSTO_BASICO[campo] else PRECO_SIMPLES[campo]) for i in range(1, n + 1) if (v := f"variant{i:02d}") not in fora]
+
+
+def _preco_cor(campo, c):
+    """Pele é sempre grátis; no cabelo, as cores básicas; no fundo, só o automático."""
+    if campo == "cor_cabelo":
+        return 0 if c in CORES_BASICAS else CORES_PAGAS.get(c, PRECO_SIMPLES["cor_cabelo"])
+    return PRECO_SIMPLES["fundo"] if campo == "fundo" and c != "auto" else 0
 
 
 # Cenários que só se ganham ao entrar numa liga (caminho_liga.py), nunca na Loja: {id: nome da liga}. O preço deles só define a raridade.
@@ -101,7 +114,7 @@ CENARIOS = {
     "Culturas do mundo": [("brasil", "Brasil", 250), ("portugal", "Portugal", 250), ("africa", "África", 250), ("inglaterra", "Inglaterra", 250),
                           ("eua", "Estados Unidos", 250), ("mexico", "México", 250), ("italia", "Itália", 250), ("india", "Índia", 250)],
     "Lifestyle": [("setup", "Setup gamer", 250), ("churrasco", "Churrasco na laje", 250), ("academia", "Academia", 250), ("garagem", "Garagem dos sonhos", 250)],
-    "Mercado": [("alta", "Mercado em alta", 0), ("calmo", "Mercado calmo", 0), ("touro", "Touro dourado", 250), ("urso", "Urso no gelo", 250), ("lua", "Rumo à Lua", 250),
+    "Mercado": [("alta", "Mercado em alta", 0), ("calmo", "Mercado calmo", 100), ("touro", "Touro dourado", 250), ("urso", "Urso no gelo", 250), ("lua", "Rumo à Lua", 250),
                 ("centro", "Centro financeiro", 150), ("moedas", "Chuva de moedas", 150), ("neon", "Neon", 150)],
     "Arenas das ligas": [("liga_atum", "Arena do Atum", 200), ("liga_espada", "Arena do Peixe-Espada", 200), ("liga_tubarao", "Arena do Tubarão", 350),
                          ("liga_orca", "Arena da Orca", 400), ("liga_baleia", "Arena da Baleia", 900)],
@@ -111,14 +124,14 @@ COLECOES = tuple(CENARIOS)
 
 CATALOGO: dict[str, dict] = {
     "cabelo": {"nome": "Cabelo", "pecas": [_p("careca", "Careca")] + [_p(c, NOMES_CABELO[c], preco=_preco_cabelo(c)) for c in _CABELOS]},
-    "olhos": {"nome": "Olhos", "pecas": _var(26, _OLHOS_FORA, NOMES_OLHOS)},
-    "sobrancelhas": {"nome": "Sobrancelhas", "pecas": _var(15, (), NOMES_SOBRANCELHAS)},
-    "boca": {"nome": "Boca", "pecas": _var(30, _BOCAS_FORA, NOMES_BOCA)},
-    "detalhe": {"nome": "Detalhes", "pecas": [_p("nenhum", "Nenhum"), _p("mustache", "Bigode"), _p("blush", "Bochecha rosada"),
-                                              _p("birthmark", "Pinta"), _p("freckles", "Sardas"), _p("det_curativo", "Curativo"), _p("det_coracao", "Coração"), _p("det_suor", "Suando frio"),
-                                              _p("det_olheiras", "Olheiras"), _p("det_cicatriz", "Cicatriz", preco=80), _p("det_pintura", "Alta e baixa", preco=80)]},
-    "barba": {"nome": "Barba", "pecas": [_p("nenhum", "Sem barba"), _p("barba_rala", "Por fazer"), _p("barba_cavanhaque", "Cavanhaque"), _p("barba_fino", "Bigode fino"),
-                                          _p("barba_costeleta", "Costeleta"), _p("barba_cheia", "Barba cheia", preco=120), _p("barba_imperial", "Bigode imperial", preco=120),
+    "olhos": {"nome": "Olhos", "pecas": _var("olhos", 26, _OLHOS_FORA, NOMES_OLHOS)},
+    "sobrancelhas": {"nome": "Sobrancelhas", "pecas": _var("sobrancelhas", 15, (), NOMES_SOBRANCELHAS)},
+    "boca": {"nome": "Boca", "pecas": _var("boca", 30, _BOCAS_FORA, NOMES_BOCA)},
+    "detalhe": {"nome": "Detalhes", "pecas": [_p("nenhum", "Nenhum"), _p("mustache", "Bigode", preco=40), _p("blush", "Bochecha rosada", preco=40),
+                                              _p("birthmark", "Pinta", preco=40), _p("freckles", "Sardas", preco=40), _p("det_curativo", "Curativo", preco=40), _p("det_coracao", "Coração", preco=40), _p("det_suor", "Suando frio", preco=40),
+                                              _p("det_olheiras", "Olheiras", preco=40), _p("det_cicatriz", "Cicatriz", preco=80), _p("det_pintura", "Alta e baixa", preco=80)]},
+    "barba": {"nome": "Barba", "pecas": [_p("nenhum", "Sem barba"), _p("barba_rala", "Por fazer"), _p("barba_cavanhaque", "Cavanhaque", preco=60), _p("barba_fino", "Bigode fino", preco=60),
+                                          _p("barba_costeleta", "Costeleta", preco=60), _p("barba_cheia", "Barba cheia", preco=120), _p("barba_imperial", "Bigode imperial", preco=120),
                                           _p("barba_viking", "Barba viking", preco=250)]},
     "oculos": {"nome": "Óculos", "pecas": [_p("nenhum", "Sem óculos")] + [_p(f"variant0{i}", NOMES_OCULOS[i], preco=OCULOS_PAGOS.get(f"variant0{i}", 0)) for i in range(1, 6)]
                + [_p("oc_aviador", "Aviador", preco=80), _p("oc_3d", "Óculos 3D", preco=80), _p("oc_coracao", "Corações", preco=80), _p("oc_estrela", "Estrelas", preco=80),
@@ -154,7 +167,7 @@ class ErroPersonagem(ValueError):
 
 def _ids(campo: str) -> dict:
     if campo in CORES:
-        return {c[0]: {"id": c[0], "nome": c[1], "cor": c[2], "preco_tc": CORES_PAGAS.get(c[0], 0) if campo == "cor_cabelo" else 0, "disponivel": True}
+        return {c[0]: {"id": c[0], "nome": c[1], "cor": c[2], "preco_tc": _preco_cor(campo, c[0]), "disponivel": True}
                 for c in CORES[campo]}
     return {p["id"]: p for p in CATALOGO[campo]["pecas"]}
 
@@ -230,21 +243,24 @@ def agora_iso() -> str:
 # Itens da Loja: uma peça nova entra no CATALOGO com preco_tc > 0 e o desenho SVG no adventurer.json (mesmo enquadramento 762×762).
 
 
+PRECO_BOT = 75                            # os bots usam as peças simples também, para não terem todos a mesma cara
+
+
 def de_bot(nome: str) -> dict:
-    """Personagem do bot, sorteado pelo nome (sempre o mesmo para o mesmo nome), só com peças grátis e disponíveis."""
+    """Personagem do bot, sorteado pelo nome (sempre o mesmo para o mesmo nome), só com peças simples (até PRECO_BOT) e disponíveis."""
     import hashlib
     import random
     rng = random.Random(int(hashlib.sha256(("bot|" + str(nome)).encode()).hexdigest()[:12], 16))
     out = dict(PADRAO)
     for k in ("pele", "cabelo", "cor_cabelo", "olhos", "sobrancelhas", "boca", "detalhe", "oculos"):
-        ops = [i for i, p in _ids(k).items() if not p.get("preco_tc") and p.get("disponivel", True)]
+        ops = [i for i, p in _ids(k).items() if p["preco_tc"] <= PRECO_BOT and p.get("disponivel", True)]
         out[k] = rng.choice(sorted(ops))
     if rng.random() < 0.7:
         out["oculos"] = "nenhum"
     if rng.random() < 0.6:
         out["detalhe"] = "nenhum"
     if rng.random() < 0.3:
-        out["barba"] = rng.choice([i for i, p in _ids("barba").items() if not p["preco_tc"]])
+        out["barba"] = rng.choice([i for i, p in _ids("barba").items() if p["preco_tc"] <= PRECO_BOT])
     return out
 
 

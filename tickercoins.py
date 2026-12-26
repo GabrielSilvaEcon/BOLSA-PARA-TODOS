@@ -431,8 +431,8 @@ def conceder_item(conta_id: str, pid: str, req: str, origem: str = "bau", agora:
     return _compra(linha)
 
 
-_RAR_AVATAR = {"comum": ("raro", "epico", "lendario"), "raro": ("raro", "epico", "lendario"),
-               "epico": ("epico", "lendario", "raro"), "lendario": ("lendario", "epico", "raro")}
+_RAR_AVATAR = {"comum": ("comum", "raro", "epico", "lendario"), "raro": ("raro", "comum", "epico", "lendario"),
+               "epico": ("epico", "raro", "lendario", "comum"), "lendario": ("lendario", "epico", "raro", "comum")}
 
 
 def _req_avatar(conta_id: str, ref: str) -> str:

@@ -348,7 +348,7 @@ class _Cartao extends StatelessWidget {
     if (p['tipo'] == 'avatar') {
       final c = {...cfg, '${p['campo']}': '${p['peca']}'};
       if (const {'cabelo', 'cor_cabelo', 'brinco'}.contains(p['campo'])) c['chapeu'] = 'nenhum'; // o chapéu taparia a peça
-      return Center(child: PersonagemFigura(cfg: c, tamanho: 156 * u, cabe: true));
+      return Center(child: PersonagemFigura(cfg: c, tamanho: 156 * u, cabe: true, disco: p['campo'] == 'fundo'));
     }
     if (p['tipo'] == 'comemoracao') return Padding(padding: EdgeInsets.all(5 * u), child: ComemoracaoCapa('${p['comemoracao']}', cfg: cfg));
     if (p['tipo'] == 'golpe') return Padding(padding: EdgeInsets.all(5 * u), child: GolpeCapa('${p['golpe']}', cfg: cfg));

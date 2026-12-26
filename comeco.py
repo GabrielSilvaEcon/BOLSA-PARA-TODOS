@@ -10,8 +10,8 @@ import setups as SU
 
 ETAPAS = ("partida1", "cofre", "avatar", "mesa", "partida2", "fim")
 TS = 10_000                                        # o T$ com que toda conta começa: o cofre o apresenta, não soma nada a mais
-# peças que vêm no cofre: o bastante para montar um rosto simples (pele, olhos, boca e sobrancelhas são livres)
-KIT = {"cabelo": ("short08", "short07", "long01", "long10"), "oculos": ("nenhum", "variant02", "variant04")}
+# peças que vêm no cofre: o bastante para montar um rosto simples (pele, olhos, boca e sobrancelhas: os grátis de personagem.py)
+KIT = {"cabelo": ("short04", "short17", "long01", "long10"), "oculos": ("nenhum", "variant02")}
 
 
 def sanear(doc: dict | None, veterano: bool) -> dict:

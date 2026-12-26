@@ -147,7 +147,7 @@ def test_home_mostra_o_passe_e_o_cla(cli, monkeypatch):
     monkeypatch.setattr(CS, "meu_cla", lambda e: {"clan_id": "c1", "cargo": "membro"})
     monkeypatch.setattr(CS, "cla", lambda i: {"nome": "Touros", "brasao": "touro", "estado": "ativo", "publico": False})
     p = cli.get("/home").json()
-    assert p["passe"]["nivel"] == 2 and p["passe"]["no_nivel"] == 3 and p["passe"]["prontos"] == 2 and p["cla"] == {"nome": "Touros", "brasao": "touro"}
+    assert p["passe"]["nivel"] == 2 and p["passe"]["no_nivel"] == 3 and p["passe"]["prontos"] == 1 and p["cla"] == {"nome": "Touros", "brasao": "touro"}
 
 
 def test_so_o_resultado_das_partidas_mexe_no_saldo_do_trade():

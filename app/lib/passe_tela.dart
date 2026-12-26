@@ -481,6 +481,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
   // ---- os andares: um por nível
 
   Widget _premio(double u, int n, String t, Map p, {required bool premium, required int atual}) {
+    if (p['tipo'] == 'nada') return SizedBox(width: 340 * u, height: 404 * u); // a pista grátis só tem prêmio de dois em dois níveis
     final pego = p['pego'] == true, pode = p['pode'] == true, prem = t == 'p', escrito = _escrito(p), legenda = _legenda(p), fig = _figura(p);
     return Semantics(
       button: pode,
