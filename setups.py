@@ -71,9 +71,9 @@ TURTLE_OLHAR = 400                                                              
 # --- Larry Williams (setup "9.1": a média exponencial de 9 vira e a máxima/mínima do candle vira o gatilho; stop no outro extremo)
 LW_MEDIA, LW_VALIDADE, LW_MIN_CANDLES = 9, 1, 40                      # o gatilho vale só para o candle seguinte e é reposicionado enquanto a média seguir na mesma direção
 # --- Mark Minervini (Trend Template + VCP): tendência de alta, contrações sucessivas menores com o volume secando e rompimento do pivô com volume
-MM_TOPO, MM_ACIMA_FUNDO, MM_JANELA = 0.75, 1.30, 250                  # a no máximo 25% do topo e pelo menos 30% acima do fundo de 52 semanas
-MM_K, MM_BASE_MAX, MM_CONTRACOES, MM_PROF_ULT = 3, 65, 2, 0.12        # swings de 3 candles; base de até 65 candles; ao menos 2 contrações; a última com no máximo 12% de profundidade
-MM_VOLUME, MM_STOP_MAX, MM_ALVO_R = 1.4, 0.08, 3.0                    # rompimento com volume 40% acima da média de 50; stop no fundo da última contração, no máximo 8%; alvo 3:1
+MM_FAIXA, MM_JANELA = 0.25, 250                                        # no quarto de cima da faixa entre o fundo e o topo dos últimos 250 candles
+MM_K, MM_BASE_MAX, MM_CONTRACOES, MM_PROF_ULT = 2, 65, 2, 0.12        # swings de 2 candles; base de até 65 candles; ao menos 2 contrações; a última com no máximo 12% de profundidade
+MM_VOLUME, MM_STOP_MAX, MM_ALVO_R = 1.4, 0.08, 3.0                    # rompimento com volume 40% acima do da contração; stop no fundo da última contração, no máximo 8%; alvo 3:1
 
 
 def _classico(v: list[dict]) -> dict | None:
@@ -222,9 +222,9 @@ def _swings(v: list[dict], ini: int, fim: int) -> list[tuple[int, str, float]]:
 
 
 def _minervini(v: list[dict]) -> dict | None:
-    """Mark Minervini (só compra). Trend Template: fechamento > médias de 50, 150 e 200, com 50 > 150 > 200 e a de 200 subindo; a no máximo 25% do topo e pelo menos
-    30% acima do fundo de 52 semanas. (A força relativa contra o mercado não entra: o jogo não tem o índice.) VCP: contrações sucessivas, cada uma mais rasa que a
-    anterior, a última curta, com o volume secando; compra no rompimento do pivô (o topo onde começou a última contração) com volume 40% acima da média de 50.
+    """Mark Minervini (só compra). Trend Template: fechamento > médias de 50, 150 e 200, com 50 > 150 > 200 e a de 200 subindo, e o preço no quarto de cima
+    da faixa dos últimos 250 candles. (O original pede 30% acima do fundo de 52 semanas: isso é para o gráfico diário; nos candles de 15 minutos do jogo nunca acontecia. A força relativa contra o mercado não entra: o jogo não tem o índice.) VCP: as duas últimas contrações, a última mais rasa que a
+    anterior e curta, com o volume secando; compra no rompimento do pivô (o topo onde começou a última contração) com volume 40% acima do da contração.
     Stop no fundo da última contração (no máximo 8% abaixo); alvo de 3 vezes o risco."""
     n = len(v)
     if n < 221:
@@ -234,11 +234,12 @@ def _minervini(v: list[dict]) -> dict | None:
     if None in (m50, m150, m200, m200_antes) or not (c[-1] > m50 > m150 > m200 and m200 > m200_antes):
         return None
     janela = v[-MM_JANELA:]
-    if c[-1] < MM_TOPO * max(x["h"] for x in janela) or c[-1] < MM_ACIMA_FUNDO * min(x["l"] for x in janela):
+    topo, chao = max(x["h"] for x in janela), min(x["l"] for x in janela)
+    if c[-1] < topo - MM_FAIXA * (topo - chao):
         return None
     sw = _swings(v, n - 1 - MM_BASE_MAX, n - 1)
     pares = [(sw[i], sw[i + 1]) for i in range(len(sw) - 1) if sw[i][1] == "H" and sw[i + 1][1] == "L"]
-    pares = pares[-4:]
+    pares = pares[-MM_CONTRACOES:]
     if len(pares) < MM_CONTRACOES:
         return None
     prof = [(a[2] - b[2]) / a[2] for a, b in pares]
@@ -248,7 +249,7 @@ def _minervini(v: list[dict]) -> dict | None:
     pivo = max(h[topo_i:n - 1])
     media_vol = _sma(vol[:-1], 50)
     seca = _sma(vol[topo_i:n - 1], len(vol[topo_i:n - 1]))
-    if not media_vol or seca is None or seca >= media_vol or vol[-1] < MM_VOLUME * media_vol:
+    if not media_vol or seca is None or seca >= media_vol or vol[-1] < MM_VOLUME * seca:
         return None                                                     # o volume tem que ter secado na contração e explodir no rompimento
     if c[-1] <= pivo or max(c[topo_i:n - 1]) > pivo:
         return None

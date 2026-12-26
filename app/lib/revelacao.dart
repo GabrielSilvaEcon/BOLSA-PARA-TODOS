@@ -58,7 +58,7 @@ class Premio {
             ? Premio(TipoPremio.cartas, valor: valor, nome: '${r['nome'] ?? 'Setup'}')
             : null;
     final ts = n(r['ts']) > 0 ? n(r['ts']) : (tipo == 'ts' ? valor : 0);
-    final tc = tipo == 'tc' || (tipo == null && ts == 0) ? valor : 0;
+    final tc = tipo == 'tc' || (tipo == null && ts == 0) || n(r['tc']) > 0 ? valor : 0;
     return [
       if (ts > 0) Premio(TipoPremio.ts, valor: ts),
       if (tc > 0) Premio(TipoPremio.tc, valor: tc),

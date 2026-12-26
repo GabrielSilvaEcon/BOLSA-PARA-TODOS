@@ -91,7 +91,7 @@ class _Corpo extends StatelessWidget {
         Text('Quem já tem o Sino da Bolsa recebe uma peça de avatar lendária no lugar dele.', textAlign: TextAlign.center, style: barlow(38 * u, cor: cinzaLetra)),
         SizedBox(height: 12 * u),
       ],
-      Text('Vale para os cofres das vitórias e das ligas. Se você já tiver todas as peças dessa raridade, vem uma de outra. Se não faltar nenhuma peça ou setup, vem T\$ no lugar.', textAlign: TextAlign.center, style: barlow(38 * u, cor: cinzaLetra)),
+      Text('Vale para os cofres das vitórias e das ligas. Se você já tiver todas as peças dessa raridade, vem uma de outra. Se não faltar nenhuma peça, vêm 10 TickerCoins. Se nenhum setup precisar de repetidos, vem T\$.', textAlign: TextAlign.center, style: barlow(38 * u, cor: cinzaLetra)),
     ]);
   }
 

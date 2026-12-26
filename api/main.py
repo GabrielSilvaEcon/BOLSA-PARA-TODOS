@@ -1890,7 +1890,7 @@ def _passe_desenho(q: "Quem", doc: dict) -> dict:
                     p.update({"nome": pv["nome"], "raridade": pv["raridade"], "previa": pv["previa"]})
                 elif not p["pego"]:                             # já tem todas as peças: o prêmio é outro (o mesmo do resgate)
                     p.pop("raridade")
-                    p.update(PS.no_lugar(t))
+                    p.update(PS.no_lugar())
             elif p["tipo"] == "fragmentos":
                 s = SU.info(setups.get(ref) or "")
                 if s:
@@ -1933,14 +1933,14 @@ def passe_resgatar(corpo: PasseResgateIn, q: Quem = Depends(quem)) -> dict:
         if dado and p:
             out.update(_previa_item(p))
         else:                                               # já tinha o item
-            pr = PS.no_lugar(corpo.trilha)
+            pr = PS.no_lugar()
             out["tipo"] = pr["tipo"]
     elif pr["tipo"] == "avatar":
         it = TC.item_avatar_do_bau(cid, ref, pr["raridade"], item=_passe_plano(q, doc)[1].get(ref))
         if it:
             out.update(_previa_item(it))
         else:
-            pr = PS.no_lugar(corpo.trilha)
+            pr = PS.no_lugar()
             out["tipo"] = pr["tipo"]
     elif pr["tipo"] == "fragmentos":
         import setups_dados as SD
@@ -3628,8 +3628,9 @@ def _ct_bau(q: Quem, ref: str, res: dict) -> dict:
             it = TC.item_avatar_do_bau(cid, ref, pr["raridade"])
             if it:
                 out["avatar"] = _previa_item(it)
-            else:                                          # já tem todas as peças
-                ts = B.TS_NO_LUGAR["avatar"][pr["raridade"]]
+            else:                                          # já tem todas as peças: TC, nunca T$ (peça se compra com TC, e T$ evolui setup)
+                TC.creditar(cid, B.TC_SEM_PECA, "bau", "Prêmio de cofre", f"bau_sem_peca:{cid}:{ref}", ref)
+                out["tc"] = out["valor"] = B.TC_SEM_PECA
     except Exception as e:
         banco.registrar_erro("api.cofre_premio", e)
         ts = 300                                           # o cofre nunca abre vazio

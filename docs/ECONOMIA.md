@@ -12,8 +12,8 @@ Os números moram no código (entre parênteses); aqui fica o porquê. Os testes
 | Épico | 15 (50%) | 1.200 (20%) | épica (30%) | não vem |
 | Lendário | 30 (38%) | não vem | lendária (50%) | Sino da Bolsa (12%) |
 
-- Só as 4 primeiras vitórias do dia dão cofre (`VITORIAS_DIA`) e cabem 4 guardados. Sem peça nova ou setup para dar, vira T$ (`TS_NO_LUGAR`).
-- Cofre nunca dá TC nem se vende.
+- Só as 4 primeiras vitórias do dia dão cofre (`VITORIAS_DIA`) e cabem 4 guardados. Sem setup para dar, vira T$ (`TS_NO_LUGAR`). Sem nenhuma peça nova, vira 10 TC (`TC_SEM_PECA`): peça se compra com TC, então T$ no lugar daria vantagem a quem paga.
+- Cofre não se vende, e TC só sai dele nesse caso.
 - O jogador vê as chances em MEUS COFRES > VER CHANCES. O servidor manda (`GET /loja`, `chances`) a própria tabela do sorteio: mudou `PREMIOS`, mudou a tela.
 
 ## Setups novos, um de cada vez (`setups.TROFEUS_SETUP`)
@@ -33,7 +33,7 @@ Os números moram no código (entre parênteses); aqui fica o porquê. Os testes
 | 4 → 5 | 280 | 20.000 |
 
 - O T$ sai do caixa da Carteira, onde entram os prêmios (`trader_carteira.gastar_ts`). O saldo do Trade não muda: só com lucro e prejuízo das batalhas.
-- T$ só se ganha jogando. No Pass Premium, quem já tem o visual recebe TC no lugar, nunca T$ (um teste trava isso).
+- T$ só se ganha jogando. No Passe e nos cofres, quem já tem o visual recebe TC no lugar, nunca T$ (testes travam isso).
 - Ritmo simulado com as tabelas de prêmios de verdade (29 setups). Quem joga muito (4 vitórias por dia, todo dia) ganha perto de 220 setups e 9.400 T$ por semana e leva cerca de um ano e meio para deixar
   todos no máximo; antes (10/20/40/80, sem T$) levava uns seis meses. Quem joga três dias por semana ganha perto de 40 setups e 1.300 T$ e chega ao nível 3 em média depois de um ano.
 
@@ -56,7 +56,7 @@ Os números moram no código (entre parênteses); aqui fica o porquê. Os testes
 - A primeira vitória do dia vale o dobro. Partidas 1 a 3 do dia pagam tudo, 4 a 6 a metade, da 7ª em diante um quarto.
 
 ## TickerCoins (`tickercoins.CFG_PADRAO`)
-- TC é moeda paga. De graça só: 100 no cofre de boas-vindas (uma vez) e 2 por vídeo, até 5 por dia.
+- TC é moeda paga. De graça só: 100 no cofre de boas-vindas (uma vez), 2 por vídeo (até 5 por dia) e 10 no lugar de um visual que a pessoa já tem (cofre e Passe).
 - TC só compra **aparência**. Evoluir setup nunca custa TC, porque o nível muda o resultado da partida. 100 TC pagam um item barato da Loja (a partir de 50).
 - Vídeo todo dia dá 300 TC por mês: um ou dois itens da Loja (a média é 180).
 - Mentor: 5 análises grátis por dia, depois uma por vídeo premiado. Não se paga com TC.

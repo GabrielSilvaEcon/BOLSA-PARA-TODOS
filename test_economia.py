@@ -75,6 +75,21 @@ def test_cofre_da_api_entrega_so_um_premio_uma_vez(cli, monkeypatch):
     assert len(vistos) == 3 and cli.post("/loja/bau").status_code in (404, 405)       # o cofre diário não existe mais
 
 
+def test_cofre_de_quem_ja_tem_todas_as_pecas_da_tc_e_nunca_ts(cli, monkeypatch):
+    """Peça de avatar se compra com TC e T$ evolui setup: T$ no lugar da peça seria vantagem para quem paga."""
+    import api.main as API
+    import banco
+    import trader_carteira as TCA
+    cli.get("/eu")
+    monkeypatch.setattr(B, "sortear", lambda s, r: {"tipo": "avatar", "raridade": "epico"})
+    monkeypatch.setattr(TC, "item_avatar_do_bau", lambda *a, **k: None)
+    monkeypatch.setattr(TCA, "premio_ts", lambda *a, **k: (_ for _ in ()).throw(AssertionError("não pode dar T$")))
+    antes = TC.saldo(_cid())
+    banco.sis_estado_gravar(EU, API.CHAVE_COFRES, {"slots": [{"ref": "trade:x", "raridade": "epico"}], "ids": []})
+    r = cli.post("/loja/bau/0").json()
+    assert r["tc"] == r["valor"] == B.TC_SEM_PECA and not r.get("ts") and TC.saldo(_cid()) == antes + B.TC_SEM_PECA
+
+
 def test_premios_da_liga_voltam_na_temporada_e_o_cenario_e_uma_vez_na_vida(cli):
     import banco
     cli.get("/eu")

@@ -4,9 +4,9 @@
   "resumo": "Busca ativos líderes saindo de bases sólidas.",
   "caracteristicas": [
     "Trend Template: preço acima das médias de 50, 150 e 200, com 50 > 150 > 200 e a de 200 subindo",
-    "A no máximo 25% do topo e pelo menos 30% acima do fundo de 52 semanas",
-    "VCP: contrações sucessivas, cada uma mais rasa, com o volume secando",
-    "Rompimento do pivô com volume 40% acima da média",
+    "Preço no quarto de cima da faixa dos últimos 250 candles",
+    "VCP: a última contração mais rasa que a anterior, com o volume secando",
+    "Rompimento do pivô com volume 40% acima do da contração",
     "Stop no fundo da última contração (máx. 8%) e alvo de 3 para 1"
   ],
   "indicadores": [
@@ -15,7 +15,7 @@
     "Volume médio de 50 candles"
   ],
   "regra": {
-    "compra": "Tendência de alta saudável, pelo menos 2 contrações cada vez mais rasas (a última com até 12%) com o volume secando, e fechamento acima do pivô com volume 40% acima da média. Stop no fundo da contração e alvo de 3 vezes o risco.",
+    "compra": "Tendência de alta saudável, as duas últimas contrações cada vez mais rasas (a última com até 12%) com o volume secando, e fechamento acima do pivô com volume 40% acima do da contração. Stop no fundo da contração e alvo de 3 vezes o risco.",
     "venda": "Este setup só compra."
   },
   "cores": {

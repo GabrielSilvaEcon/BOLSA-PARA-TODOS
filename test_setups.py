@@ -222,10 +222,13 @@ def test_minervini_trend_template_vcp_e_rompimento_do_pivo_com_volume():
     assert s["stop"] == pytest.approx(max(fundo, v[-1]["c"] * 0.92), abs=0.05) and s["stop"] < v[-1]["c"]       # stop no fundo da última contração (máx. 8%)
     assert s["alvo"] == pytest.approx(v[-1]["c"] + 3 * (v[-1]["c"] - s["stop"]), abs=1e-3)                        # alvo 3:1
     assert SU.detectar("mark_minervini", _serie_minervini(final_close=0.985)) is None                              # não rompeu o pivô
-    assert SU.detectar("mark_minervini", _serie_minervini(final_vol=1100.0)) is None                               # volume sem os 40% a mais
+    assert SU.detectar("mark_minervini", _serie_minervini(final_vol=800.0)) is None                                # volume sem os 40% acima do da contração
     assert SU.detectar("mark_minervini", _serie_minervini(vol_seca=1500.0)) is None                                # o volume não secou na contração
-    assert SU.detectar("mark_minervini", _serie_minervini(profundidades=(0.06, 0.12, 0.03))) is None              # as contrações não vão diminuindo
+    assert SU.detectar("mark_minervini", _serie_minervini(profundidades=(0.15, 0.03, 0.06))) is None              # a última contração não diminuiu
     assert SU.detectar("mark_minervini", _serie_minervini(profundidades=(0.20, 0.15, 0.14))) is None              # a última contração não é curta
+    import mercado_jogo as MJ
+    jogos = [MJ.partida(k) for k in range(1000, 1040)]
+    assert any(SU.detectar("mark_minervini", c["candles"][:k]) for c in jogos for k in range(c["n_analise"] + 1, len(c["candles"]) + 1))      # nos gráficos do jogo ele ativa mesmo
     queda = velas([100 * 0.998 ** i for i in range(260)])
     assert SU.detectar("mark_minervini", queda) is None                                                             # sem tendência de alta
     assert SU.detectar("mark_minervini", velas([100.0] * 100)) is None                                              # histórico curto demais

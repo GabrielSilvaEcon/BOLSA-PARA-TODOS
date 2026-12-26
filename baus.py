@@ -23,6 +23,7 @@ PREMIOS = {
     "lendario": (("fragmentos", 30, 38), ("avatar", "lendario", 50), ("golpe", "golpe_sino", 12)),
 }
 TS_NO_LUGAR = {"fragmentos": 60, "avatar": {"raro": 800, "epico": 1500, "lendario": 3000}}     # sem setup ou peça nova para dar: vira T$ (por cópia / por peça)
+TC_SEM_PECA = 10                                    # cofre de quem já tem todas as peças de avatar: TC, nunca T$ ("avatar" acima só vale para os cenários da liga, que não se compram)
 
 
 def sortear(semente: str, raridade: str) -> dict:

@@ -90,8 +90,8 @@ def test_premium_sem_ts_e_tc_limitado():
     assert sum(p["valor"] for p in ps if p["tipo"] == "tc") == 380
 
 
-def test_premium_repetido_vira_tc_e_nunca_ts(carteira, monkeypatch):
-    """T$ evolui setup: quem paga o Premium e já tem o visual recebe TC no lugar, nunca T$."""
+def test_visual_repetido_vira_tc_e_nunca_ts(carteira, monkeypatch):
+    """T$ evolui setup: quem já tem o visual (que se compra) recebe TC no lugar, nunca T$, nas duas trilhas."""
     import banco
     import tickercoins as TC
     import trader_carteira as TCA
@@ -106,7 +106,7 @@ def test_premium_repetido_vira_tc_e_nunca_ts(carteira, monkeypatch):
         assert cli.post("/passe/resgatar", json={"nivel": n, "trilha": "p"}).json()["tipo"] == "tc"
     assert TCA.saldo_premios(EU) == ts
     r = cli.post("/passe/resgatar", json={"nivel": 10, "trilha": "g"}).json()
-    assert r["tipo"] == "ts" and TCA.saldo_premios(EU) == ts + P.TS_SEM_ITEM
+    assert P.premio(10, "g")["tipo"] in ("item", "avatar") and r["tipo"] == "tc" and TCA.saldo_premios(EU) == ts
 
 
 def test_o_que_se_compra_so_muda_a_aparencia():

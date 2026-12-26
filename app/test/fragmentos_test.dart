@@ -25,6 +25,8 @@ void main() {
 
   test('lê o prêmio de cada tipo da resposta do servidor', () {
     List<TipoPremio> tipos(Map r) => Premio.da(r).map((p) => p.tipo).toList();
+    expect(tipos({'valor': 10, 'tc': 10}), [TipoPremio.tc]); // já tem todas as peças de avatar
+    expect(tipos({'tipo': 'cofre', 'valor': 10, 'tc': 10}), [TipoPremio.tc]); // o mesmo, no cofre da liga
     expect(tipos({'tipo': 'ts', 'valor': 300}), [TipoPremio.ts]);
     expect(tipos({'tipo': 'tc', 'valor': 50}), [TipoPremio.tc]);
     expect(tipos({'tipo': 'avatar', 'nome': 'Coroa'}), [TipoPremio.avatar]);
