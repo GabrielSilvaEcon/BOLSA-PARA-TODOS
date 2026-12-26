@@ -35,12 +35,15 @@ def test_catalogo_tem_os_setups_com_todos_os_campos():
 
 
 def test_so_a_arte_que_existe_vale_e_o_setup_se_declara_provisorio_sozinho():
-    larry = SU.info("larry_williams")
-    assert larry["assets"]["carta"] == "assets/setups/larry_williams/carta.jpg"      # a arte enviada, usada como veio
-    assert larry["assets"]["ativacao"] is None and larry["provisorio"]               # falta a arte da animação: ainda provisório
-    for sid in ("turtle_trading", "mark_minervini"):                                  # as artes enviadas, usadas como vieram
-        assert SU.info(sid)["assets"]["carta"] == f"assets/setups/{sid}/carta.jpg" and SU.info(sid)["provisorio"]
-    assert SU.info("setup_classico")["assets"]["carta"] == "assets/setups/setup_classico/carta.jpg" and SU.info("setup_classico")["provisorio"]
+    for s in SU.catalogo():                                                           # nenhum tem arte própria por enquanto: o app desenha o gráfico
+        assert s["assets"]["carta"] is None and s["assets"]["ativacao"] is None and s["provisorio"]
+
+
+def test_nenhum_setup_leva_nome_de_pessoa():
+    """Nome de gente de verdade não vai no jogo sem autorização."""
+    textos = json.dumps(SU.catalogo(), ensure_ascii=False)
+    assert not [n for n in ("Larry", "Williams", "Minervini", "Dennis", "Eckhardt") if n in textos]
+    assert SU.info("larry_williams")["nome"] == "Virada da Média" and SU.info("mark_minervini")["nome"] == "Base Sólida"
 
 
 def test_trocar_arte_provisoria_pela_definitiva_nao_pede_codigo(tmp_path, monkeypatch):

@@ -95,7 +95,6 @@ flutter:
     - assets/abertura_movimento.webp
     - assets/logo_th.webp
     - assets/fundo_app.webp
-    - assets/cenario_brasil.webp
     - assets/inicio/
     - assets/moedas/
     - assets/arena/
@@ -122,7 +121,6 @@ flutter:
     - assets/cancelada/
     - assets/cla/
     - assets/notif/
-    - assets/noticias/
     - assets/resultado/
     - assets/conquistas/
     - assets/replay/
@@ -184,8 +182,6 @@ flutter:
     - assets/vs/
     - assets/busca/
     - assets/evoluir/
-    - assets/logos/setores/
-    - assets/avatares/
 
 # Ícone do app no Android (gerado no build do APK pelo robô app_apk): touro de ouro contra urso vermelho
 flutter_launcher_icons:

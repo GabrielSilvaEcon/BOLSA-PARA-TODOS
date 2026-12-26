@@ -72,7 +72,7 @@ def test_catalogo_de_setups_traduzido():
     import setups
     textos = {t for s in setups.catalogo() for t in (s["nome"], s["resumo"], *(s["carta"][k] for k in ("gatilho", "stop", "alvo")))}
     assert len(textos) > 60
-    iguais = {"ADX", "Gap", "MACD", "OBV", "VWAP", "Fibonacci", "Larry Williams", "Mark Minervini", "Turtle Trading", "Volume Profile"}  # nomes próprios
+    iguais = {"ADX", "Gap", "MACD", "OBV", "VWAP", "Fibonacci", "Turtle Trading", "Volume Profile"}  # nomes próprios
     for idioma in ("en", "es"):
         with open(f"app/assets/idiomas/{idioma}.json", encoding="utf-8") as f:
             jogo = json.load(f)

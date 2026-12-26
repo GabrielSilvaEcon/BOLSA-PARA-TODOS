@@ -23,7 +23,7 @@
     "brilho": "#FFD76A"
   },
   "assets": {
-    "carta": "carta.jpg",
+    "carta": null,
     "ativacao": null,
     "moldura": null,
     "icone": null,

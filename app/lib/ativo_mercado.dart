@@ -43,7 +43,7 @@ class AtivoMercado {
       Navigator.of(context).push(rotaGrafico(api, caminho: caminho, codigo: codigo, nome: nome, logo: logo, moeda: moeda, voltarParaOrdem: true));
 }
 
-/// Logo do ativo no disco azul de aro dourado das telas de ordem; sem logo, as iniciais.
+/// As iniciais do ativo no disco azul de aro dourado das telas de ordem.
 class DiscoAtivo extends StatelessWidget {
   const DiscoAtivo({super.key, required this.logo, required this.codigo, required this.tam});
   final Object? logo;
@@ -69,7 +69,7 @@ class DiscoAtivo extends StatelessWidget {
           border: Border.all(color: const Color(0xFF3663A4), width: tam * .015),
           gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1D4FA2), Color(0xFF173B8A)]),
         ),
-        child: logo is String && '$logo'.isNotEmpty ? Image.asset('assets/logos/$logo', fit: BoxFit.contain, errorBuilder: (_, __, ___) => FittedBox(child: ini)) : FittedBox(child: ini),
+        child: FittedBox(child: ini),
       ),
     );
   }

@@ -1,6 +1,6 @@
 {
   "id": "larry_williams",
-  "nome": "Larry Williams",
+  "nome": "Virada da Média",
   "resumo": "Compra na superação da máxima do candle que fez a média exponencial de 9 virar para cima, para capturar reversões rápidas de curto prazo.",
   "caracteristicas": [
     "Setup 9.1: a média exponencial de 9 vira",
@@ -22,7 +22,7 @@
     "brilho": "#FFD76A"
   },
   "assets": {
-    "carta": "carta.jpg",
+    "carta": null,
     "ativacao": null,
     "moldura": null,
     "icone": null,
@@ -42,7 +42,7 @@
     "alvo": "Sem alvo fixo: sai quando a média vira contra",
     "alvo_curto": "Sem alvo",
     "melhor": "Se o candle seguinte não acionar, o gatilho acompanha o novo candle enquanto a média seguir.",
-    "autor": "Método de Larry Williams (setup 9.1)",
+    "autor": "Método da média de 9 (setup 9.1)",
     "regiao": "Qualquer",
     "saida": "Média vira"
   }

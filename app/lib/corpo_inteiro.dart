@@ -52,7 +52,7 @@ Widget _rostoCorpo(Object? avatar, Map<String, String> expressao, {bool coroado 
     } catch (_) {}
   }
   final eu = {...personagemDe(cfg), ...expressao};
-  if (coroado && eu['chapeu']!.startsWith('liga_')) eu['chapeu'] = 'nenhum'; // a coroa do trono não cabe por cima da peça da liga
+  if (coroado && eu['chapeu']!.startsWith('liga_')) eu['chapeu'] = 'nenhum'; // os louros do trono não cabem por cima da peça da liga
   if (avatar == 'sombra') return const RostoSombra(busto: false);
   return RepaintBoundary(child: LayoutBuilder(builder: (_, c) => PersonagemFigura(cfg: eu, tamanho: c.maxWidth)));
 }
@@ -110,7 +110,7 @@ class CorpoDanca extends StatelessWidget {
 }
 
 /// O personagem sentado no Trono de Ouro (só ele: o trono é [arteTrono], desenhado por baixo no mesmo quadro). [n]: 0 = postura de rei, 1 = pernas
-/// cruzadas. Ocupa um quadro quadrado de 1024 pontos da arte; [coroa] vai de 0 (não chegou) a 1 (na cabeça).
+/// cruzadas. Ocupa um quadro quadrado de 1024 pontos da arte; [coroa] são os louros de ouro, de 0 (não chegaram) a 1 (na cabeça).
 class CorpoTrono extends StatelessWidget {
   const CorpoTrono(this.n, {super.key, required this.avatar, this.coroa = 1, this.balanco = 0});
   final int n;
@@ -125,7 +125,7 @@ class CorpoTrono extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (_, z) {
         final k = z.maxWidth / 1024, r = rostos[n], b = _corpos[n], lado = raio * k / .2896;
-        const larg = raio * 1.95, alt = larg * 386 / 690;
+        const larg = raio * 2.3, alt = larg * 145 / 460;
         return Stack(clipBehavior: Clip.none, children: [
           Positioned(
             left: r.dx * k - .477 * lado,
@@ -140,12 +140,12 @@ class CorpoTrono extends StatelessWidget {
           if (coroa > 0)
             Positioned(
               left: (r.dx - larg / 2) * k,
-              top: (r.dy - raio * .6 - alt - 330 * (1 - coroa)) * k,
+              top: (r.dy - raio * .42 - alt - 330 * (1 - coroa)) * k,
               width: larg * k,
               height: alt * k,
               child: Opacity(
                 opacity: (coroa * 4).clamp(0.0, 1.0),
-                child: Transform.rotate(angle: balanco, alignment: const Alignment(0, 3), child: Image.asset('assets/resultado/coroa.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+                child: Transform.rotate(angle: balanco, alignment: const Alignment(0, 3), child: Image.asset('assets/resultado/louros.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
               ),
             ),
         ]);
