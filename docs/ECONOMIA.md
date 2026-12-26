@@ -16,6 +16,12 @@ Os números moram no código (entre parênteses); aqui fica o porquê. Os testes
 - Cofre nunca dá TC nem se vende.
 - O jogador vê as chances em MEUS COFRES > VER CHANCES. O servidor manda (`GET /loja`, `chances`) a própria tabela do sorteio: mudou `PREMIOS`, mudou a tela.
 
+## Setups novos, um de cada vez (`setups.TROFEUS_SETUP`)
+- Todo mundo começa com 3 padrões simples: Martelo, Estrela Cadente e Três Soldados Brancos (avisam alta e queda).
+- Cada um dos outros 26 tem a própria marca de troféus, de 100 a 5.000, dos padrões de candle aos indicadores e estratégias mais difíceis. Passou da marca, ele vem no próximo prêmio de setup.
+- Vale o recorde da vida: a virada da temporada não fecha o que já abriu. A troca no clã respeita a mesma marca.
+- Conta antiga não perde nada: quem já tinha o Setup Clássico e o Cruzamento de Médias continua com eles.
+
 ## Evolução dos setups (`setups.py`)
 - Custa setups repetidos (`CARTAS_NIVEL`) e T$ (`TS_NIVEL`), iguais para todos os setups:
 

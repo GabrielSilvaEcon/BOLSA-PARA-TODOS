@@ -1852,22 +1852,23 @@ def _passe_ref(doc: dict, trilha: str, n: int) -> str:
 
 def _passe_plano(q: "Quem", doc: dict) -> tuple[dict, dict]:
     """O prêmio exato de cada nível nas duas pistas, escolhido ANTES de a pessoa jogar ou pagar: ({ref: setup}, {ref: item de avatar}).
-    Fica guardado: o que a tela mostrou é o que sai. Só muda se a pessoa completou aquele setup ou ganhou aquele item por outro caminho, ou, antes de
-    ativar o Premium, se ela abriu setups novos subindo de liga. Guardado à parte do passe, para nunca passar por cima dos pontos de uma partida."""
+    Fica guardado: o que a tela mostrou é o que sai. Só muda se a pessoa completou aquele setup ou ganhou aquele item por outro caminho, ou se os
+    troféus dela abriram um setup novo (setups só saem na trilha grátis: o que o Premium mostra não muda). Guardado à parte do passe, para nunca passar por cima dos pontos de uma partida."""
     import passe_batalha as PS
     import setups_dados as SD
     cid, guardado = q.conta.get("id"), banco.sis_estado_ler(q.email, CHAVE_PASSE_PLANO) or {}
     if guardado.get("temp") != doc["temp"]:
         guardado = {}
     refs = [(t, n, _passe_ref(doc, t, n), PS.premio(n, t), f"{t}{n}" in doc["resg"]) for n in range(1, PS.NIVEIS + 1) for t in ("g", "p")]
-    liga, fixos = SD.liga(q.email), dict(guardado.get("setups") or {})
+    trof = SD.trofeus(q.email)
+    marco, fixos = SD.SU.marco(trof), dict(guardado.get("setups") or {})
     entregues = {r: fixos.get(r) for _t, _n, r, pr, pego in refs if pego and pr["tipo"] == "fragmentos"}
-    if not doc["premium"] and guardado.get("liga") != liga:
+    if guardado.get("marco") != marco:
         fixos = {}
     st = SD.SU.planejar_copias(SD.ler(q.email), [(r, int(pr["valor"])) for _t, _n, r, pr, pego in refs if pr["tipo"] == "fragmentos" and not pego],
-                               liga, banco._h_conta(q.email), fixos) | entregues
+                               trof, banco._h_conta(q.email), fixos) | entregues
     av = TC.itens_avatar_previstos(cid, [(r, pr["raridade"], pego) for _t, _n, r, pr, pego in refs if pr["tipo"] == "avatar"], fixos=guardado.get("avatares"))
-    novo = {"temp": doc["temp"], "liga": liga, "setups": st, "avatares": {r: it["id"] for r, it in av.items() if it and it.get("id")}}
+    novo = {"temp": doc["temp"], "marco": marco, "setups": st, "avatares": {r: it["id"] for r, it in av.items() if it and it.get("id")}}
     if novo != guardado:
         banco.sis_estado_gravar(q.email, CHAVE_PASSE_PLANO, novo)
     return st, av

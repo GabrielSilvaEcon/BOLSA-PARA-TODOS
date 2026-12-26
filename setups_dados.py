@@ -58,15 +58,14 @@ def _visao(s: dict, doc: dict) -> dict:
             "estatisticas": SU.estatisticas(doc, s["id"])}
 
 
-def liga(email: str) -> int:
-    """A liga (0 Bronze .. 5 Lenda) que abre os fragmentos: a maior que a pessoa já alcançou. Vale o recorde: a virada da temporada
-    zera os troféus, mas não fecha o que já abriu."""
+def trofeus(email: str) -> int:
+    """Os troféus que abrem setups novos: o recorde da vida. A virada da temporada zera os troféus, mas não fecha o que já abriu."""
     import caminho_liga as CL
     import trofeus as TF
     try:
         bruto = banco.sis_estado_ler(email, "trofeus") or {}
         d = TF.sanear(bruto, str(bruto.get("temp") or ""))[0]
-        return max(TF.divisao(CL.recorde(d, j))["nivel"] for j in TF.JOGOS)
+        return max(CL.recorde(d, j) for j in TF.JOGOS)
     except Exception:
         return 0
 
@@ -75,25 +74,25 @@ def _mil(n: float) -> str:
     return f"{int(-(-n // 1)):,}".replace(",", ".")
 
 
-def _bloqueado(s: dict, doc: dict, lg: int) -> dict:
+def _bloqueado(s: dict, doc: dict, rec: int) -> dict:
     import trofeus as TF
-    lsu = SU.liga_de(s["id"])
+    m = SU.trofeus_de(s["id"])
     return {"id": s["id"], "nome": s["nome"], "tipo": s.get("tipo"), "direcao": s.get("direcao"), "resumo": s.get("resumo"), "carta": s.get("carta"), "cores": s.get("cores"),
-            "arte": s.get("arte"), "frag": int(doc["frag"].get(s["id"], 0)), "custo": SU.custo(s["id"]), "liga": lsu,
-            "liga_nome": TF.DIVISOES[min(lsu, len(TF.DIVISOES) - 1)][1], "aberto": lsu <= lg}
+            "arte": s.get("arte"), "frag": int(doc["frag"].get(s["id"], 0)), "custo": SU.custo(s["id"]), "trofeus": m,
+            "liga_nome": TF.divisao(m)["nome"], "aberto": m <= rec}
 
 
 def listar(email: str) -> dict:
-    """Os setups que ela pode usar (iniciais + liberados) e os bloqueados, com os fragmentos juntados e a liga que abre cada um."""
+    """Os setups que ela pode usar (iniciais + liberados) e os bloqueados, na ordem em que abrem, com os troféus de cada um."""
     doc = ler(email)
-    lg = liga(email)
+    rec = trofeus(email)
     itens = [{**_visao(s, doc), "frag": int(doc["frag"].get(s["id"], 0)), "nivel": SU.nivel(doc, s["id"]),
               "custo": SU.custo_nivel(s["id"], SU.nivel(doc, s["id"])) or 0, "ts": SU.ts_nivel(SU.nivel(doc, s["id"])) or 0, "nivel_max": SU.NIVEL_MAX}
              for s in SU.catalogo() if SU.tem(doc, s["id"])]
-    bloq = [_bloqueado(s, doc, lg) for s in SU.catalogo() if not SU.tem(doc, s["id"])]
-    bloq.sort(key=lambda x: (not x["aberto"], x["liga"], -x["frag"] / x["custo"]))
+    bloq = [_bloqueado(s, doc, rec) for s in SU.catalogo() if not SU.tem(doc, s["id"])]
+    bloq.sort(key=lambda x: x["trofeus"])
     return {"itens": itens, "bloqueados": bloq, "equipados": doc["equipados"], "limite": SU.MAX_EQUIPADOS, "conquistados": len(itens), "total": len(SU.catalogo()),
-            "todos_liberados": SU.LIBERAR_TODOS, "liga": lg, "decks": doc.get("decks") or [doc["equipados"]], "deck_ativo": doc.get("deck_ativo", 0)}
+            "todos_liberados": SU.LIBERAR_TODOS, "recorde": rec, "decks": doc.get("decks") or [doc["equipados"]], "deck_ativo": doc.get("deck_ativo", 0)}
 
 
 def _avisar_liberado(email: str, sid: str) -> None:
@@ -119,7 +118,7 @@ def fragmentos_partida(email: str, pid: str, placar: float) -> dict | None:
     if chave in doc["ids"]:
         return None
     doc["ids"] = (doc["ids"] + [chave])[-SU.IDS_MAX:]
-    r = SU.dar_fragmentos(doc, f"{banco._h_conta(email)}|{pid}", n, liga(email), "partida", CD._agora_iso())
+    r = SU.dar_fragmentos(doc, f"{banco._h_conta(email)}|{pid}", n, trofeus(email), "partida", CD._agora_iso())
     gravar(email, doc)
     if r and r["liberou"]:
         _avisar_liberado(email, r["id"])
@@ -210,7 +209,7 @@ def _utc(iso_br: str) -> str:
 def trocas_cla(clan_id: str, email: str) -> dict:
     """As propostas abertas do clã (uma por membro, no máximo), com os dois setups e se eu posso aceitar."""
     _membro_cla(clan_id, email)
-    meu, lg = ler(email), liga(email)
+    meu, rec = ler(email), trofeus(email)
     emails = [r["email"] for r in banco._selecionar("clan_members", {"clan_id": clan_id, "ativo": 1}, ["email"], limite=50)]
     out = []
     for e in emails:
@@ -218,7 +217,7 @@ def trocas_cla(clan_id: str, email: str) -> dict:
         if not t or t["cla"] != clan_id:
             continue
         motivo = None if e == email else "Você não tem este setup repetido" if int(meu["frag"].get(t["quer"], 0)) < 1 else \
-            None if SU.pode_receber(meu, t["da"], lg) else "O setup oferecido abre em uma liga mais alta"
+            None if SU.pode_receber(meu, t["da"], rec) else "O setup oferecido abre com mais troféus"
         out.append({"id": t["id"], "de": e, "meu": e == email, "desde": _utc(t["desde"]), "da": _carta_troca(t["da"], meu), "quer": _carta_troca(t["quer"], meu),
                     "posso": e != email and motivo is None, "motivo": motivo})
     return {"trocas": sorted(out, key=lambda x: x["desde"]), "horas": SU.TROCA_HORAS}
@@ -228,7 +227,7 @@ def opcoes_troca(clan_id: str, email: str) -> dict:
     """Para o pop-up "Trocar setup": o que eu posso dar, o que posso querer e a minha proposta aberta, se houver."""
     _membro_cla(clan_id, email)
     doc = ler(email)
-    o = SU.opcoes_troca(doc, liga(email))
+    o = SU.opcoes_troca(doc, trofeus(email))
     return {"dar": [_carta_troca(x, doc) for x in o["dar"]], "querer": [_carta_troca(x, doc) for x in o["querer"]], "aberta": doc.get("troca"), "horas": SU.TROCA_HORAS}
 
 
@@ -237,7 +236,7 @@ def propor_troca(clan_id: str, email: str, da: str, quer: str) -> dict:
     _membro_cla(clan_id, email)
     with _TRAVA_COPIAS:
         doc = ler_para_gravar(email)
-        SU.propor_troca(doc, da, quer, clan_id, uuid.uuid4().hex, liga(email), CD._agora_iso())
+        SU.propor_troca(doc, da, quer, clan_id, uuid.uuid4().hex, trofeus(email), CD._agora_iso())
         gravar(email, doc)
     return trocas_cla(clan_id, email)
 
@@ -258,7 +257,7 @@ def aceitar_troca(clan_id: str, email: str, de: str, tid: str) -> dict:
     _membro_cla(clan_id, de)
     with _TRAVA_COPIAS:
         dono, eu = ler_para_gravar(de), ler_para_gravar(email)
-        r = SU.aceitar_troca(dono, eu, tid, clan_id, liga(email), CD._agora_iso())
+        r = SU.aceitar_troca(dono, eu, tid, clan_id, trofeus(email), CD._agora_iso())
         gravar(de, dono)
         gravar(email, eu)
     nome = lambda sid: (SU.info(sid) or {}).get("nome", sid)
@@ -312,7 +311,7 @@ def recompensa_bau(email: str, ref: str, rar_bau: str, n: int | None = None, sid
     if chave in doc["ids"]:
         return {"ja": True, "setup": None, "fragmentos": None}
     doc["ids"] = (doc["ids"] + [chave])[-SU.IDS_MAX:]
-    r = SU.dar_fragmentos(doc, f"{banco._h_conta(email)}|{ref}", n or SU.FRAG_BAU, liga(email), "bau_" + rar_bau, CD._agora_iso(), sid)
+    r = SU.dar_fragmentos(doc, f"{banco._h_conta(email)}|{ref}", n or SU.FRAG_BAU, trofeus(email), "bau_" + rar_bau, CD._agora_iso(), sid)
     gravar(email, doc)
     if r and r["liberou"]:
         _avisar_liberado(email, r["id"])

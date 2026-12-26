@@ -621,7 +621,7 @@ class LinhaBiblioteca extends StatelessWidget {
 
 /// Como conseguir a carta que ainda falta.
 String comoLibera(Map s) {
-  if (s['aberto'] != true) return 'LIBERA NA LIGA ${s['liga_nome']}'.toUpperCase();
+  if (s['aberto'] != true) return 'LIBERA COM ${milharLiga(numMesa(s['trofeus']))} TROFÉUS';
   final custo = numMesa(s['custo']);
   return custo > 1 ? 'SAI NOS COFRES · ${numMesa(s['frag'])}/$custo SETUPS' : 'SAI NOS COFRES E NAS VITÓRIAS';
 }
@@ -671,7 +671,7 @@ class CartaDetalheTela extends StatelessWidget {
                       child: Column(children: [
                         Row(children: [
                           for (final (i, (t, v)) in (trancada
-                                  ? [('SETUPS', '${numMesa(s['frag'])}/${numMesa(s['custo'])}'), ('LIGA', '${s['liga_nome'] ?? '—'}'.toUpperCase()), ('NA MESA', '—')]
+                                  ? [('SETUPS', '${numMesa(s['frag'])}/${numMesa(s['custo'])}'), ('TROFÉUS', milharLiga(numMesa(s['trofeus']))), ('NA MESA', '—')]
                                   : [('ACERTO', s.acerto == null ? '—' : '${s.acerto!.round()}%'), ('AVISOS', '${numMesa(est['ativacoes'])}'), ('NA MESA', onde.isEmpty ? '—' : (onde.length == 1 ? 'PLANO ${onde.first}' : onde.join(', ')))])
                               .indexed) ...[
                             if (i > 0) SizedBox(width: 26 * u),
@@ -770,7 +770,7 @@ class CartaDetalheTela extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('COMO LIBERAR', textScaler: TextScaler.noScaling, style: letraMesa(37.5 * u, ouroMesa)),
                   SizedBox(height: 8 * u),
-                  Text(s['aberto'] == true ? 'Ele já pode sair nos cofres e nas suas vitórias.' : 'Chegue à liga ${s['liga_nome']}. A partir dela, o setup sai nos cofres e nas vitórias.',
+                  Text(s['aberto'] == true ? 'Ele já pode sair nos cofres e nas suas vitórias.' : 'Chegue a ${milharLiga(numMesa(s['trofeus']))} troféus. A partir daí, o setup sai nos cofres. O que já abriu não fecha quando a temporada vira.',
                       textScaler: TextScaler.noScaling, style: letraMesa(38 * u, brancoMesa, FontWeight.w400)),
                 ]),
               ),

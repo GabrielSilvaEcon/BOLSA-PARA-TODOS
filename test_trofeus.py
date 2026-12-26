@@ -67,7 +67,7 @@ def test_fim_da_temporada_aparece_ate_abrir_o_cofre_e_nao_fecha_setups(dois):
         t = ana.get("/trofeus").json()
         assert t["jogos"]["trade"]["t"] == 0 and t["fim_temporada"]["premio"] == "epico" and t["fim_temporada"]["temp"] == "2026-01"
     assert ana.get("/home").json()["competicao"]["fim_temporada"]["jogos"]["trade"]["max"] == 2140
-    assert SD.liga(eu) == 3 and CL.recorde(banco.sis_estado_ler(eu, "trofeus")) == 2140
+    assert SD.trofeus(eu) == 2140 and CL.recorde(banco.sis_estado_ler(eu, "trofeus")) == 2140
     assert ana.post("/trofeus/temporada", json={"temp": "2025-12"}).status_code == 400
     r = ana.post("/trofeus/temporada", json={"temp": "2026-01"})
     assert r.status_code == 200 and r.json()["raridade"] == "epico" and any(r.json().get(k) for k in ("ts", "fragmentos", "avatar")) and "tc" not in r.json()

@@ -693,45 +693,62 @@ def test_x1_sem_resposta_o_servidor_recusa_na_consulta_de_qualquer_jogador(monke
 def test_api_meus_setups_comeca_com_os_iniciais_e_mostra_os_bloqueados_com_fragmentos(cli):
     from test_api import EU
     r = cli.get("/setups").json()
-    assert [i["id"] for i in r["itens"]] == sorted(SU.INICIAIS, key=lambda x: [s["id"] for s in SU.catalogo()].index(x)) and r["conquistados"] == len(SU.INICIAIS) and r["liga"] == 0
+    assert [i["id"] for i in r["itens"]] == sorted(SU.INICIAIS, key=lambda x: [s["id"] for s in SU.catalogo()].index(x)) and r["conquistados"] == len(SU.INICIAIS) and r["recorde"] == 0
     assert len(r["bloqueados"]) == len(SU.catalogo()) - len(SU.INICIAIS) and all(b["frag"] == 0 and b["custo"] == SU.custo(b["id"]) for b in r["bloqueados"])
-    est = next(b for b in r["bloqueados"] if b["id"] == "estrela_cadente")
+    est = next(b for b in r["bloqueados"] if b["id"] == "engolfo_alta")
     turtle = next(b for b in r["bloqueados"] if b["id"] == "turtle_trading")
-    assert est["aberto"] and est["custo"] == 1 and not turtle["aberto"] and turtle["liga_nome"] == "Tubarão" and turtle["custo"] == 1
-    assert r["bloqueados"][0]["aberto"] and r["bloqueados"][0]["liga"] == 0                           # o que já dá para juntar vem primeiro
+    assert not est["aberto"] and est["trofeus"] == 100 and not turtle["aberto"] and turtle["liga_nome"] == "Orca" and turtle["custo"] == 1
+    assert r["bloqueados"][0] is est and [b["trofeus"] for b in r["bloqueados"]] == sorted({b["trofeus"] for b in r["bloqueados"]})   # um de cada vez
     assert cli.post("/setups/equipar", json={"id": "turtle_trading"}).status_code == 400            # ainda bloqueado
     assert cli.post("/setups/equipar", json={"id": "inventado"}).status_code == 400
-    assert cli.post("/setups/equipar", json={"id": "setup_classico"}).json()["equipados"] == ["setup_classico"]
-    assert cli.post("/setups/equipar", json={"id": "martelo"}).json()["equipados"] == ["setup_classico", "martelo"]
+    assert cli.post("/setups/equipar", json={"id": "estrela_cadente"}).json()["equipados"] == ["estrela_cadente"]
+    assert cli.post("/setups/equipar", json={"id": "martelo"}).json()["equipados"] == ["estrela_cadente", "martelo"]
     _conquistar(EU, "turtle_trading")
-    assert cli.post("/setups/equipar", json={"id": "turtle_trading"}).json()["equipados"] == ["setup_classico", "martelo", "turtle_trading"]   # qualquer tipo
+    assert cli.post("/setups/equipar", json={"id": "turtle_trading"}).json()["equipados"] == ["estrela_cadente", "martelo", "turtle_trading"]   # qualquer tipo
     assert cli.get("/setups").json()["conquistados"] == len(SU.INICIAIS) + 1
 
 
-@pytest.fixture
-def so_estrela_no_bronze(monkeypatch):
-    """Deixa só a Estrela Cadente aberta no Bronze (os outros padrões comuns vão para a Lenda), para os testes saberem onde o fragmento cai."""
-    for x in ("martelo_invertido", "enforcado", "ind_ifr"):
-        monkeypatch.setitem(SU.LIGA_SETUP, x, 5)
+def test_cada_setup_tem_a_propria_marca_e_comeca_pelos_simples():
+    marcas = [SU.trofeus_de(s["id"]) for s in SU.catalogo() if s["id"] not in SU.INICIAIS]
+    assert all(s["id"] in SU.TROFEUS_SETUP for s in SU.catalogo()) and len(set(marcas)) == len(marcas) and min(marcas) > 0
+    assert all(b - a >= 100 for a, b in zip(sorted(marcas), sorted(marcas)[1:]))                        # nunca dois de uma vez
+    assert all(SU._tipo(s["id"]) == "candle" for s in SU.catalogo() if SU.trofeus_de(s["id"]) < 650)    # primeiro os padrões de candle
+    assert any(SU.avisa(x)[0] for x in SU.INICIAIS) and any(SU.avisa(x)[1] for x in SU.INICIAIS)
+    assert SU.marco(0) == 0 and SU.marco(99) == 0 and SU.marco(199) == 100 and SU.marco(99999) == max(marcas)
 
 
-def test_fragmentos_vao_para_o_que_a_liga_abre_e_completar_libera(so_estrela_no_bronze):
+def test_so_sai_no_cofre_o_que_os_trofeus_ja_abriram():
     d = SU.colecao_vazia()
-    r = SU.dar_fragmentos(d, "s1", 4, 0, "bau_raro", AG)
-    assert r["id"] == "estrela_cadente" and r["liberou"] and d["frag"]["estrela_cadente"] == 3       # a 1ª carta libera; as outras 3 vão para o nível
-    assert SU.tem(d, "estrela_cadente") and not SU.tem(d, "engolfo_alta")
-    r = SU.dar_fragmentos(d, "s3", 2, 0, "partida", AG)
-    assert r["id"] in ("estrela_cadente",) + SU.INICIAIS and not r["liberou"]                         # nada bloqueado aberto: vai para o nível
-    ids = {SU.dar_fragmentos(d, f"p{k}", 1, 1, "partida", AG)["id"] for k in range(30)}
-    assert len(ids) >= 3
+    assert {SU.dar_fragmentos(d, f"a{k}", 1, 99, "bau", AG)["id"] for k in range(40)} == set(SU.INICIAIS)       # sem troféus: só repetidos dos 3 do começo
+    r = SU.dar_fragmentos(d, "s1", 4, 100, "bau_raro", AG)
+    assert r["id"] == "engolfo_alta" and r["liberou"] and d["frag"]["engolfo_alta"] == 3               # abriu: vem já no próximo cofre; as outras 3 vão para o nível
+    assert SU.tem(d, "engolfo_alta") and not SU.tem(d, "engolfo_baixa")
+    for k in range(40):
+        assert not SU.dar_fragmentos(d, f"b{k}", 1, 199, "bau", AG)["liberou"]
+    assert SU.dar_fragmentos(d, "c", 1, 200, "bau", AG)["id"] == "engolfo_baixa"
     assert SU.dar_fragmentos(SU.colecao_vazia(), "x", 3, 0, "p", AG) == SU.dar_fragmentos(SU.colecao_vazia(), "x", 3, 0, "p", AG)   # determinístico
     assert SU.dar_fragmentos(d, "z", 0, 0, "p", AG) is None
+
+
+def test_quem_comecou_com_os_iniciais_antigos_nao_perde_nenhum():
+    antigo = {**SU.colecao_vazia(), "equipados": ["martelo", "setup_classico", "ind_mm_cruzamento"], "nv": {"setup_classico": 3}}
+    del antigo["mig3"]
+    d = SU.normalizar(antigo)
+    assert d["equipados"] == antigo["equipados"] and SU.nivel(d, "setup_classico") == 3 and SU.normalizar(d) == d
+    assert not SU.tem(SU.normalizar(None), "setup_classico")                                            # conta nova: começa só com os simples
+
+
+@pytest.fixture
+def com_100_trofeus(monkeypatch):
+    """O recorde de 100 troféus abre só o Engolfo de Alta: os testes sabem o que sai no cofre."""
+    import setups_dados as SD
+    monkeypatch.setattr(SD, "trofeus", lambda e: 100)
 
 
 def test_quem_ja_usava_um_setup_quando_tudo_era_liberado_fica_com_ele():
     antigo = {"v": 1, "itens": {}, "equipados": ["turtle_trading", "engolfo_alta"], "est": {"larry_williams": {"ativacoes": 3}, "mark_minervini": {"ativacoes": 0}}}
     d = SU.normalizar(antigo)
-    assert set(d["itens"]) == {"turtle_trading", "engolfo_alta", "larry_williams"} and d["equipados"] == ["turtle_trading", "engolfo_alta"] and d["mig2"] == 1
+    assert set(d["itens"]) == {"turtle_trading", "engolfo_alta", "larry_williams", *SU.INICIAIS_ANTIGOS} and d["equipados"] == ["turtle_trading", "engolfo_alta"] and d["mig2"] == 1
     assert d["itens"]["turtle_trading"]["origem"] == "ja_usava" and not SU.tem(d, "mark_minervini")
     novo = SU.normalizar({**SU.colecao_vazia(), "equipados": ["turtle_trading"]})                       # já migrado: equipado sem ter não vale
     assert novo["equipados"] == [] and "turtle_trading" not in novo["itens"]
@@ -747,22 +764,22 @@ def _cofre(cli, monkeypatch, ref="t:1"):
     return cli.post("/loja/bau/0").json()
 
 
-def test_api_cofre_da_fragmentos_uma_vez_so(cli, monkeypatch, so_estrela_no_bronze):
+def test_api_cofre_da_fragmentos_uma_vez_so(cli, monkeypatch, com_100_trofeus):
     cli.get("/eu")
     f = _cofre(cli, monkeypatch)["fragmentos"]
-    assert f["id"] == "estrela_cadente" and f["n"] == SU.FRAG_BAU and f["nome"] and f["liberou"]
+    assert f["id"] == "engolfo_alta" and f["n"] == SU.FRAG_BAU and f["nome"] and f["liberou"]
     assert "fragmentos" not in _cofre(cli, monkeypatch)                                               # o mesmo cofre não entrega duas vezes
 
 
-def test_api_carta_nova_libera_com_aviso_no_sino(cli, monkeypatch, so_estrela_no_bronze):
+def test_api_carta_nova_libera_com_aviso_no_sino(cli, monkeypatch, com_100_trofeus):
     import setups_dados as SD
     from test_api import EU
     assert SD.fragmentos_partida(EU, "p1", 1) is None                                                  # a partida não dá cartas (a vitória dá o cofre)
     r = SD.recompensa_bau(EU, "c1", "comum")
     assert r["fragmentos"]["liberou"]
-    assert "estrela_cadente" in [i["id"] for i in cli.get("/setups").json()["itens"]]
+    assert "engolfo_alta" in [i["id"] for i in cli.get("/setups").json()["itens"]]
     avisos = [x for x in cli.get("/alertas").json()["itens"] if "LIBERADO" in x["titulo"]]
-    assert len(avisos) == 1 and "Estrela" in avisos[0]["titulo"]
+    assert len(avisos) == 1 and "Engolfo" in avisos[0]["titulo"]
 
 
 def test_api_liga_maior_abre_fragmentos_de_setups_novos(cli):
@@ -770,10 +787,10 @@ def test_api_liga_maior_abre_fragmentos_de_setups_novos(cli):
     import setups_dados as SD
     from test_api import EU
     banco.sis_estado_gravar(EU, "trofeus", {"v": 2, "temp": "2026-12", "trade": {"t": 1900, "max": 1900, "n": 1}, "ticker": {"t": 0, "max": 0, "n": 0}, "ids": [], "premios": {}})
-    assert SD.liga(EU) == 3
+    assert SD.trofeus(EU) == 1900
     r = cli.get("/setups").json()
-    assert r["liga"] == 3 and all(b["aberto"] == (b["liga"] <= 3) for b in r["bloqueados"])             # Platina: até o Turtle já cai
-    assert next(b for b in r["bloqueados"] if b["id"] == "turtle_trading")["aberto"]
+    assert r["recorde"] == 1900 and all(b["aberto"] == (b["trofeus"] <= 1900) for b in r["bloqueados"])
+    assert next(b for b in r["bloqueados"] if b["id"] == "ind_vwap")["aberto"] and not next(b for b in r["bloqueados"] if b["id"] == "turtle_trading")["aberto"]
 
 
 def test_api_se_o_premio_falhar_o_cofre_da_ts(cli, monkeypatch):
@@ -1151,7 +1168,7 @@ def test_copias_juntam_e_so_o_jogador_evolui():
     assert SU.nivel(doc, "martelo") == 1 and SU.custo_nivel("martelo", 1) == 20 and SU.custo_nivel("martelo", 5) is None
     pronta = False
     for i in range(4000):
-        r = SU.dar_fragmentos(doc, f"s{i}", 5, 5, "bau", AG)
+        r = SU.dar_fragmentos(doc, f"s{i}", 5, 5000, "bau", AG)
         if r is None:                                                    # todas já têm cópias até o nível máximo
             break
         assert r["dono"] and not r["liberou"] and not r["subiu_nivel"]
@@ -1212,6 +1229,7 @@ def test_evoluir_exige_a_carta_e_as_copias():
 
 def test_troca_a_carta_do_monitor_escolhido():
     d = SU.colecao_vazia()
+    d["itens"] = {x: {"desde": None, "origem": "teste"} for x in SU.INICIAIS_ANTIGOS}
     for x in ("martelo", "setup_classico", "ind_mm_cruzamento"):
         SU.equipar(d, x, AG)
     d["itens"]["ind_ifr"] = {"desde": None, "origem": "teste"}
@@ -1246,19 +1264,20 @@ def test_nivel_maximo_para_de_receber():
         if x not in SU.INICIAIS:
             doc["itens"][x] = {"desde": None, "origem": "teste"}
         doc["nv"][x] = SU.NIVEL_MAX
-    assert SU.dar_fragmentos(doc, "x", 5, 5, "bau", "2026-01-01T00:00:00") is None
+    assert SU.dar_fragmentos(doc, "x", 5, 5000, "bau", "2026-01-01T00:00:00") is None
 
 
 # ---- cartas de indicador
 def test_indicadores_no_catalogo_com_tipo_e_liga():
     ind = [s for s in SU.catalogo() if s["tipo"] == "indicador"]
     assert len(ind) == 12 and all(SU.detectar(s["id"], []) is None for s in ind)
-    assert all(s["id"] in SU.LIGA_SETUP for s in ind)
-    assert "ind_mm_cruzamento" in SU.INICIAIS
+    assert all(s["id"] in SU.TROFEUS_SETUP for s in ind)
+    assert not any(s["id"] in SU.INICIAIS for s in ind)
 
 
 def test_equipa_3_cartas_de_qualquer_tipo():
     d = SU.colecao_vazia()
+    d["itens"] = {x: {"desde": None, "origem": "teste"} for x in SU.INICIAIS_ANTIGOS}
     for x in ("martelo", "setup_classico", "ind_mm_cruzamento"):
         SU.equipar(d, x, AG)
     assert sorted(d["equipados"]) == sorted(["martelo", "setup_classico", "ind_mm_cruzamento"]) and SU.MAX_EQUIPADOS == 3
@@ -1334,7 +1353,7 @@ def test_gap_que_falhou():
     assert SU.detectar("ind_gap", sem_gap) is None
     d = IC.desenho("ind_gap", falhou)
     assert [n["nome"] for n in d["niveis"]] == ["Fim do gap", "Abertura"] and d["niveis"][0]["preco"] == round(ph, 4)
-    assert SU._tipo("ind_gap") == "indicador" and SU.LIGA_SETUP["ind_gap"] == 5
+    assert SU._tipo("ind_gap") == "indicador" and SU.TROFEUS_SETUP["ind_gap"] == 3400
 
 
 # ====================================================================================== COMBO

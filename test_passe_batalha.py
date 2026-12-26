@@ -205,21 +205,20 @@ def test_sai_exatamente_o_que_foi_mostrado(cli):
     assert limpo(_mostrado(cli)) == limpo(antes)                       # e o que já saiu continua escrito igual
 
 
-def test_subir_de_liga_muda_so_antes_de_pagar(cli, monkeypatch):
+def test_setup_novo_aberto_entra_na_trilha_gratis(cli, monkeypatch):
     import setups_dados as SD
     import banco
     from test_api import EU
     ids = lambda: {c: p["setup"]["id"] for c, p in _mostrado(cli).items() if p["tipo"] == "fragmentos"}
-    monkeypatch.setattr(SD, "liga", lambda e: 0)
+    monkeypatch.setattr(SD, "trofeus", lambda e: 100)
     a = ids()
-    assert all(SD.SU.liga_de(x) == 0 for x in a.values()) and ids() == a
-    monkeypatch.setattr(SD, "liga", lambda e: 5)
+    assert all(SD.SU.trofeus_de(x) <= 100 for x in a.values()) and ids() == a
+    monkeypatch.setattr(SD, "trofeus", lambda e: 5000)
     b = ids()
     assert b != a
     d = P.sanear(None, cli.get("/passe").json()["temp"]); d["premium"] = True
     banco.sis_estado_gravar(EU, "passe_batalha", d)
-    monkeypatch.setattr(SD, "liga", lambda e: 1)
-    assert ids() == b                                                  # pagou: fica como estava
+    assert ids() == b                                                  # pagar o Premium não muda os setups da trilha grátis
 
 
 def test_setup_completo_e_avatar_ganho_dao_lugar_a_outro_a_vista(cli):
@@ -239,9 +238,11 @@ def test_setup_completo_e_avatar_ganho_dao_lugar_a_outro_a_vista(cli):
     assert {k: v["nome"] for k, v in n.items() if v["tipo"] == "avatar" and k != av} == {k: v["nome"] for k, v in m.items() if v["tipo"] == "avatar" and k != av}
 
 
-def test_os_setups_a_mostra_variam(cli):
+def test_os_setups_a_mostra_variam(cli, monkeypatch):
+    import setups_dados as SD
+    monkeypatch.setattr(SD, "trofeus", lambda e: 500)                              # abre 5 além dos 3 do começo
     m = _mostrado(cli)
     ids = [p["setup"]["id"] for _c, p in sorted(m.items()) if p["tipo"] == "fragmentos"]
     vezes = {x: ids.count(x) for x in ids}
-    assert len(vezes) == 7 and max(vezes.values()) - min(vezes.values()) <= 1       # conta nova: os 7 da primeira liga, por igual
-    assert len(set(ids[:7])) == 7
+    assert len(vezes) == 8 and max(vezes.values()) - min(vezes.values()) <= 1       # os 8 abertos, por igual
+    assert len(set(ids[:8])) == 8

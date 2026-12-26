@@ -21,19 +21,19 @@ def test_propor_guarda_a_carta_e_cancelar_devolve():
         SU.propor_troca(a, "enforcado", "martelo", "c1", "t0", 0, AG)
     with pytest.raises(SU.ErroSetup, match="diferentes"):
         SU.propor_troca(a, "martelo", "martelo", "c1", "t0", 0, AG)
-    with pytest.raises(SU.ErroSetup, match="liga mais alta"):
+    with pytest.raises(SU.ErroSetup, match="mais troféus"):
         SU.propor_troca(a, "martelo", "tres_corvos", "c1", "t0", 0, AG)
     assert a["frag"]["martelo"] == 1                                            # proposta recusada não mexe em nada
-    SU.propor_troca(a, "martelo", "enforcado", "c1", "t1", 0, AG)
+    SU.propor_troca(a, "martelo", "enforcado", "c1", "t1", 500, AG)
     assert a["frag"]["martelo"] == 0 and SU.normalizar(a)["troca"]["id"] == "t1"
     with pytest.raises(SU.ErroSetup, match="proposta aberta"):
-        SU.propor_troca(a, "martelo", "enforcado", "c1", "t2", 0, AG)
+        SU.propor_troca(a, "martelo", "enforcado", "c1", "t2", 500, AG)
     assert SU.cancelar_troca(a) and not SU.cancelar_troca(a) and a["frag"]["martelo"] == 1
 
 
 def test_proposta_vence_em_24_horas_e_a_carta_volta_uma_vez():
     a = _doc(martelo=2)
-    SU.propor_troca(a, "martelo", "enforcado", "c1", "t1", 0, AG)
+    SU.propor_troca(a, "martelo", "enforcado", "c1", "t1", 500, AG)
     assert not SU.vencer_troca(a, "2026-12-18T09:59:00") and a["troca"]
     assert SU.vencer_troca(a, "2026-12-18T10:00:00") and a["frag"]["martelo"] == 2
     assert not SU.vencer_troca(a, "2026-12-19T10:00:00") and a["frag"]["martelo"] == 2
@@ -41,7 +41,7 @@ def test_proposta_vence_em_24_horas_e_a_carta_volta_uma_vez():
 
 def test_aceitar_troca_uma_por_uma_e_nada_se_perde():
     a, b = _doc(martelo=1), _doc(enforcado=1)
-    SU.propor_troca(a, "martelo", "enforcado", "c1", "t1", 0, AG)
+    SU.propor_troca(a, "martelo", "enforcado", "c1", "t1", 500, AG)
     with pytest.raises(SU.ErroSetup, match="não existe"):
         SU.aceitar_troca(a, b, "t1", "c2", 0, AG)                               # proposta de outro clã
     with pytest.raises(SU.ErroSetup, match="repetido"):
@@ -56,14 +56,15 @@ def test_aceitar_troca_uma_por_uma_e_nada_se_perde():
 
 def test_quem_aceita_nao_leva_carta_de_liga_mais_alta():
     a, b = _doc(tres_corvos=1), _doc(martelo=1)
-    SU.propor_troca(a, "tres_corvos", "martelo", "c1", "t1", 5, AG)
+    SU.propor_troca(a, "tres_corvos", "martelo", "c1", "t1", 5000, AG)
     if not SU.tem(b, "tres_corvos"):
-        with pytest.raises(SU.ErroSetup, match="liga mais alta"):
+        with pytest.raises(SU.ErroSetup, match="mais troféus"):
             SU.aceitar_troca(a, b, "t1", "c1", 0, AG)
         assert a["troca"] and b["frag"]["martelo"] == 1
 
 
-def test_fluxo_pela_api(db):
+def test_fluxo_pela_api(db, monkeypatch):
+    monkeypatch.setattr(SD, "trofeus", lambda e: 500)                               # já abre o Enforcado
     a, b, fora = como("u00@x"), como("u01@x"), como("u05@x")
     cid = a.post("/clas", json=corpo()).json()["clan_id"]
     assert b.post(f"/clas/{cid}/entrar", json={"chave": "entrada-001", "deposito": 30_000}).status_code == 200

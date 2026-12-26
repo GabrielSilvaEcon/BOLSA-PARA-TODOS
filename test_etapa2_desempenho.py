@@ -168,6 +168,8 @@ def consulta(estado):
 @pytest.fixture
 def partida_bot(dois, monkeypatch):
     ana, bia = dois
+    import bot_jogo as BJ
+    monkeypatch.setattr(BJ, "SETUPS", ())                      # um setup do BOT pausaria a partida em alguns sorteios
     monkeypatch.setattr(TD, "escolher_corrida", lambda f, s, banco=None, permitir_demo=False: TD.demo_corrida(f, s))
     t = {"agora": 6_500_000.0}
     monkeypatch.setattr(API, "_agora", lambda: t["agora"])
