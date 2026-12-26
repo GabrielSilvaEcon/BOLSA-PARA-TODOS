@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart' hide Text;
 
+import '../protecao.dart';
+import '../responsavel_tela.dart' show ConversaDesligada;
 import '../idioma/pecas.dart';
 
 import '../api.dart';
@@ -179,18 +181,22 @@ class _ClaInicioState extends State<ClaInicio> {
                   offstage: _aba != 0,
                   child: TickerMode(
                     enabled: _aba == 0,
-                    child: ClaChat(
-                      key: ValueKey('chat_$id'),
-                      api: _c,
-                      clanId: id,
-                      eu: eu,
-                      nomes: _porEmail(cla, 'nome'),
-                      pessoas: _pessoas(cla),
-                      cargos: _porEmail(cla, 'cargo'),
-                      moderador: cargo == 'lider' || cargo == 'oficial',
-                      ativo: _aba == 0,
-                      embutido: true,
-                      trocas: true,
+                    child: ValueListenableBuilder(
+                      valueListenable: Protecao.estado,
+                      builder: (_, __, chat) => Protecao.pode('cla') ? chat! : ConversaDesligada(api: widget.api),
+                      child: ClaChat(
+                        key: ValueKey('chat_$id'),
+                        api: _c,
+                        clanId: id,
+                        eu: eu,
+                        nomes: _porEmail(cla, 'nome'),
+                        pessoas: _pessoas(cla),
+                        cargos: _porEmail(cla, 'cargo'),
+                        moderador: cargo == 'lider' || cargo == 'oficial',
+                        ativo: _aba == 0,
+                        embutido: true,
+                        trocas: true,
+                      ),
                     ),
                   ),
                 ),

@@ -51,7 +51,7 @@ def _bloco(b: str, idioma: str) -> str:
     return "<p>" + "<br>".join(ls) + "</p>"
 
 
-@functools.lru_cache(maxsize=8)
+@functools.lru_cache(maxsize=16)
 def pagina(nome: str, idioma: str) -> str:
     texto = (PASTA / f"{nome}.{idioma}.md").read_text(encoding="utf-8").strip()
     nav = "".join(f'<a href="?idioma={c}" lang="{c}"{" aria-current=page" if c == idioma else ""}>{n}</a>' for c, n in IDIOMAS.items())

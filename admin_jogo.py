@@ -80,6 +80,16 @@ def _h(email: str) -> str:
     return banco._h_conta(email)
 
 
+def zerar_pin_responsavel(ator, email: str, justificativa: str) -> None:
+    """O responsável esqueceu o PIN e escreveu para o suporte: apaga o PIN e desliga o que estava liberado (volta ao mais protegido)."""
+    import protecao as PT
+    _exigir(ator, "admin.usuarios.suspender")
+    if len(str(justificativa or "").strip()) < 5:
+        raise banco.ErroBanco("escreva o motivo")
+    PT.zerar_pin(email)
+    banco.auditar(ator.id, "responsavel.pin_zerado", (banco.sis_conta_por_email(email) or {}).get("id"), {"motivo": str(justificativa).strip()[:200]})
+
+
 def ajustar_moedas(ator, email: str, valor: int, justificativa: str) -> dict:
     import tickercoins as TC
     conta = banco.sis_conta_por_email(email) or {}

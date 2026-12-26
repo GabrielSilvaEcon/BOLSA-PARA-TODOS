@@ -96,36 +96,25 @@ void main() {
       final api = ApiFalsa({'POST /mentor/p1': (_) => {'mentor': _analise, 'gratis': 4}});
       final r = (await consulta(t, api)).single as ({Map dados, int gratis});
       expect([r.dados['diagnostico'], r.gratis], ['FRASE', 4]);
-      expect(api.corpos, [{'pagar': false}]);
+      expect(api.corpos, [{}]);
     });
 
-    testWidgets('acabaram as grátis: mostra o preço e só cobra se confirmar', (t) async {
-      final api = ApiFalsa({'POST /mentor/p1': (b) => b!['pagar'] == true ? {'mentor': _analise, 'gratis': 0} : {'precisa_pagar': true, 'preco': 3, 'saldo': 10, 'gratis_dia': 5}});
-      var saiu = await consulta(t, api);
-      expect(find.text('3 TC'), findsOneWidget);
-      expect(find.text('Seu saldo: 10 TC'), findsOneWidget);
+    testWidgets('acabaram as grátis e não há vídeo: só explica, nunca cobra TC', (t) async {
+      final api = ApiFalsa({'POST /mentor/p1': (_) => {'acabou': true, 'gratis_dia': 5}});
+      final saiu = await consulta(t, api);
+      expect(find.text('Você já usou suas 5 consultas grátis de hoje. Amanhã você ganha mais 5.'), findsOneWidget);
+      expect(find.byKey(const Key('mentor_video')), findsNothing);
+      expect(find.textContaining('TC'), findsNothing);
       await t.tap(find.byKey(const Key('mentor_nao')));
       await t.pump(const Duration(milliseconds: 400));
       expect(saiu, [null]);
-      expect(api.corpos, [{'pagar': false}]);
-      saiu = await consulta(t, api);
-      await t.tap(find.byKey(const Key('mentor_pagar')));
-      await t.pump(const Duration(milliseconds: 400));
-      expect((saiu.single as ({Map dados, int gratis})).dados['diagnostico'], 'FRASE');
-      expect(api.corpos.last, {'pagar': true});
+      expect(api.corpos, [{}]);
     });
 
-    testWidgets('sem saldo: diz quanto falta e não deixa pagar', (t) async {
-      await consulta(t, ApiFalsa({'POST /mentor/p1': (_) => {'precisa_pagar': true, 'preco': 3, 'saldo': 1, 'gratis_dia': 5}}));
-      expect(find.text('Seu saldo: 1 TC · faltam 2'), findsOneWidget);
-      expect(find.byKey(const Key('mentor_pagar')), findsNothing);
-      expect(find.byKey(const Key('mentor_video')), findsNothing); // sem anúncio ligado, não oferece
-    });
-
-    testWidgets('vídeo no lugar dos TC: só abre quando o servidor libera, sem cobrar', (t) async {
+    testWidgets('vídeo libera mais uma consulta: só abre quando o servidor libera', (t) async {
       var n = 0;
       final api = ApiFalsa({
-        'POST /mentor/p1': (_) => ++n >= 3 ? {'mentor': _analise, 'gratis': 0} : {'precisa_pagar': true, 'preco': 3, 'saldo': 0, 'gratis_dia': 5, 'anuncio': {'disponivel': true, 'bloco': 'b/1', 'conta': 'c1'}},
+        'POST /mentor/p1': (_) => ++n >= 3 ? {'mentor': _analise, 'gratis': 0} : {'acabou': true, 'gratis_dia': 5, 'anuncio': {'disponivel': true, 'bloco': 'b/1', 'conta': 'c1'}},
       });
       final pedidos = <String?>[], saiu = <Object?>[];
       var ate = true;
@@ -158,7 +147,7 @@ void main() {
       await tenta();
       expect((saiu.single as ({Map dados, int gratis})).dados['diagnostico'], 'FRASE');
       expect(pedidos, ['b/1 c1 mentor:p1']);
-      expect(api.corpos.every((b) => b!['pagar'] == false), isTrue);
+      expect(api.corpos.every((b) => b!.isEmpty), isTrue);
       expect(find.byType(CircularProgressIndicator), findsNothing);
       n = 0;
       ate = false;

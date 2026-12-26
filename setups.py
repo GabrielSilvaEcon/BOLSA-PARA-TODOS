@@ -641,9 +641,9 @@ LIBERAR_TODOS = False
 INICIAIS = ("martelo", "setup_classico", "ind_mm_cruzamento")                               # todo mundo começa com 1 padrão de candle, 1 estratégia e 1 indicador
 # Os cofres dão as próprias CARTAS de setup (não fragmentos): a 1ª carta libera o setup; as repetidas sobem o nível.
 # (O campo continua se chamando "frag" no banco: agora conta cartas.)
-# Cartas repetidas e Ticker Coins para subir do nível 1→2, 2→3, 3→4 e 4→5, iguais para todas (as cartas não têm raridade).
+# Cartas repetidas para subir do nível 1→2, 2→3, 3→4 e 4→5, iguais para todas (as cartas não têm raridade). Evoluir NUNCA custa moeda: o nível muda o
+# resultado da partida, e nada que se compre pode mudar o resultado.
 CARTAS_NIVEL = (10, 20, 40, 80)
-TC_NIVEL = (10, 25, 50, 100)
 FRAG_BAU = 5                                                           # cartas por cofre
 FRAG_VITORIA, FRAG_EMPATE = 0, 0                                       # a partida não dá cartas: a vitória dá o cofre
 CHANCE_MAIS_PERTO = 0.5                                                # proteção contra azar: metade das vezes vai para o que está mais perto de liberar
@@ -684,11 +684,6 @@ def custo_nivel(setup_id: str, nv: int) -> int | None:
     return None if nv >= NIVEL_MAX else CARTAS_NIVEL[nv - 1]
 
 
-def tc_nivel(setup_id: str, nv: int) -> int | None:
-    """Ticker Coins para subir do nível `nv` para o próximo (None no máximo)."""
-    return None if nv >= NIVEL_MAX else TC_NIVEL[nv - 1]
-
-
 def pronta(doc: dict, sid: str) -> bool:
     """A carta já tem cartas repetidas para subir de nível? (Quem evolui é o jogador, no botão EVOLUIR.)"""
     c = custo_nivel(sid, nivel(doc, sid))
@@ -709,7 +704,7 @@ def pode_evoluir(doc: dict, sid: str) -> int:
 
 
 def evoluir(doc: dict, sid: str, agora_iso: str) -> dict:
-    """Sobe a carta UM nível, gastando as cartas repetidas. As Ticker Coins (tc_nivel) são cobradas por quem chama (setups_dados.evoluir)."""
+    """Sobe a carta UM nível, gastando as cartas repetidas."""
     c, nv = pode_evoluir(doc, sid), nivel(doc, sid)
     doc["frag"][sid] = int(doc["frag"][sid]) - c
     doc.setdefault("nv", {})[sid] = nv + 1

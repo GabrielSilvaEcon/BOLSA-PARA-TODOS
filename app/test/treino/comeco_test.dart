@@ -189,13 +189,13 @@ void main() {
     await _fecha(t);
   });
 
-  testWidgets('idade: menor de 18 não entra no jogo, nem quem já jogava', (t) async {
+  testWidgets('idade: menor de 16 não entra no jogo, nem quem já jogava', (t) async {
     final s = _Servidor('fim')..idade = const {'idade': 'falta'};
     await _monta(t, s);
     await nasceu(t, '10', '05', '2012');
     await t.tap(find.text('SIM'));
     await _passa(t, 4);
-    expect(find.text('O TickerHunters é só para maiores de 18 anos.'), findsOneWidget);
+    expect(find.text('O TickerHunters é para quem tem 16 anos ou mais.'), findsOneWidget);
     expect(find.text('Sua conta poderá ser usada a partir de 06/2030.'), findsOneWidget);
     expect(find.text('JOGO'), findsNothing);
     expect(find.byKey(const Key('idade_sair')), findsOneWidget);

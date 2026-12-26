@@ -1,4 +1,4 @@
-"""Mentor: 5 consultas grátis por dia; depois, cada uma custa TickerCoins (só com a pessoa confirmando)."""
+"""Mentor: 5 consultas grátis por dia; depois, só com vídeo premiado. TickerCoins nunca pagam: só compram aparência."""
 import json
 
 import pytest
@@ -39,22 +39,16 @@ def test_analise_vem_trancada_e_nao_vaza_em_nenhum_lugar(cli, jogo):  # noqa: F8
     assert "bloqueado" not in cli.get(f"/trade/solo/{pid}").json()["fim"]["mentor"]        # aberta: continua aberta
 
 
-def test_cinco_gratis_depois_cobra_so_com_confirmacao_e_uma_vez(cli, jogo):  # noqa: F811
+def test_cinco_gratis_e_tc_nunca_compra_mais(cli, jogo):  # noqa: F811
     cid = "id-" + EU
     a = [jogo() for _ in range(6)]
     for i, pid in enumerate(a[:5]):
         assert cli.post(f"/mentor/{pid}", json={}).json()["gratis"] == 4 - i
     assert cli.post(f"/mentor/{a[0]}", json={}).json()["gratis"] == 0                      # rever não gasta outra
+    TC.creditar(cid, 500, "teste", "saldo", "teste-saldo")
     s0 = TC.saldo(cid)
-    r = cli.post(f"/mentor/{a[5]}", json={}).json()
-    assert r["precisa_pagar"] and "mentor" not in r and TC.saldo(cid) == s0                # sem confirmar, não cobra
-    if s0:
-        TC.debitar(cid, s0, "teste", "zera", "teste-zera")
-    assert cli.post(f"/mentor/{a[5]}", json={"pagar": True}).status_code == 409             # sem saldo, não abre
-    TC.creditar(cid, 10, "teste", "saldo", "teste-saldo")
-    for _ in range(2):
-        assert cli.post(f"/mentor/{a[5]}", json={"pagar": True}).json()["mentor"]["diagnostico"]
-    assert TC.saldo(cid) == 10 - r["preco"]                                                # duas vezes, uma cobrança
+    r = cli.post(f"/mentor/{a[5]}", json={"pagar": True}).json()                           # app antigo pedindo para pagar: não cobra nem abre
+    assert r["acabou"] is True and r["gratis_dia"] == 5 and "mentor" not in r and "preco" not in r and TC.saldo(cid) == s0
 
 
 def test_no_dia_seguinte_voltam_as_cinco(cli, jogo, monkeypatch):  # noqa: F811

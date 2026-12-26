@@ -1,21 +1,22 @@
 """Jogadores da casa: adversários para quando ninguém mais está procurando partida. Módulo puro (sem banco, sem rede).
 
-Decisão do produto: eles se passam por jogadores comuns (nome de usuário normal, "Jogador N" na mesa); só o servidor sabe quem é quem (e-mail com o
-prefixo `bot:`). Partida com eles conta para ranking e troféus, então têm níveis de dificuldade (Normal, Difícil e Mestre) escolhidos pelos troféus
+O jogador sempre sabe que está contra um deles: o nome começa com "BOT" em todas as telas e a tela do confronto diz "ADVERSÁRIO DO JOGO" com o nível.
+No servidor, o e-mail deles tem o prefixo `bot:`. Partida com eles conta para ranking e troféus, então têm níveis de dificuldade (Normal, Difícil e Mestre) escolhidos pelos troféus
 do jogador, e no cálculo de troféus valem os do jogador mais um bônus do nível. Capital igual ao do jogador. No Trade Battle jogam pelo mesmo sistema
-de ordens (bot_jogo.py); no Ticker Battle jogam cartas e atributos (bot_ticker.py). Nas telas de ranking aparecem alguns com pontuação baixa.
+de ordens (bot_jogo.py); no Ticker Battle jogam cartas e atributos (bot_ticker.py). Eles não aparecem nos rankings.
 """
 from __future__ import annotations
 
 PREFIXO = "bot:"
 BOT_ESPERA_S = 7             # quanto a busca espera por gente de verdade antes de oferecer o bot
 BOTS_ATIVOS = True           # desligue quando houver jogadores suficientes online
-NOMES = ("rafa_trader", "lu.invest", "CarolBull", "pedroh78", "thi_ago", "juliana.fx", "MarcosAlves", "bia_candle", "gustavo_ti", "nanda.bolsa",
+NOMES = tuple("BOT " + n for n in (
+         "rafa_trader", "lu.invest", "CarolBull", "pedroh78", "thi_ago", "juliana.fx", "MarcosAlves", "bia_candle", "gustavo_ti", "nanda.bolsa",
          "dudu_swing", "FeLima", "paulo.r", "camila_trend", "vini_ações", "leo.fiis", "TaisM", "ricardo_opt", "mari.day", "joaoPedro22",
          "Kaique_top", "analu.trade", "betoinvest", "sofia_rm", "diegoSilva", "yasmin.t", "caio_scalp", "fer.nunes", "otavio_h", "lari.dividendos",
          "Gabi_Moura", "henrique.zz", "ale_mendes", "tati.cripto", "RobertoCC", "nathy_fx", "lucasR_", "isa.bolsa", "mateus_day", "bruna.opcoes",
          "thiagoLopes", "jessi_trend", "andre.fiis", "paty.invest", "guilherme_t", "luana.swing", "rodrigoK", "carla.acoes", "felipe_etf", "monica.trade",
-         "samuelB", "dani.candle", "igor_mercado", "helo.invest", "victor.scalp", "aline_bull", "renanS87", "pri.dividendos", "cesar_trader", "manu.gain")
+         "samuelB", "dani.candle", "igor_mercado", "helo.invest", "victor.scalp", "aline_bull", "renanS87", "pri.dividendos", "cesar_trader", "manu.gain"))
 
 # Níveis de dificuldade. `acerto`: chance de o bot escolher o lado certo de cada operação (ele enxerga o que o gráfico fez; o jogador não);
 # `stop_atr`/`alvo_r`: distância do stop (em ATR) e alvo (múltiplo do risco); `capital`: fração do capital usada; `trofeus`: quanto acima dos troféus do jogador
@@ -55,7 +56,7 @@ def novo(pid: str, semente: int, trofeus_jogador=0) -> dict:
 
 
 def rotulo(j: str, p: dict | None = None) -> str:
-    """Como o adversário aparece na mesa. Bot: um nome de jogador comum (o mesmo da tela de confronto); gente de verdade: "Jogador"."""
+    """Como o adversário aparece na mesa. Bot: o nome dele, que começa com "BOT" (o mesmo da tela de confronto); gente de verdade: "Jogador"."""
     if eh_bot(j):
         nome = str((((p or {}).get("bots") or {}).get(j) or {}).get("nome") or "").strip()
         if nome:
@@ -64,28 +65,10 @@ def rotulo(j: str, p: dict | None = None) -> str:
 
 
 def avatar_de(nome: str, ids: list) -> str:
-    """Avatar do bot, sorteado pelo nome (sempre o mesmo para o mesmo nome) entre os avatares disponíveis: o ranking e a partida não ficam com a mesma foto."""
+    """Avatar do bot, sorteado pelo nome (sempre o mesmo para o mesmo nome) entre os avatares disponíveis: as partidas não ficam com a mesma foto."""
     return ids[semente_de("avatar|" + str(nome)) % len(ids)] if ids else ""
 
 
 def semente_de(txt: str) -> int:
     import hashlib
     return int(hashlib.sha256(str(txt).encode()).hexdigest()[:8], 16)
-
-
-def fantasmas_do_ranking(jogo: str, temporada: str, dia: int, n: int = 14, teto: int = 700) -> list[dict]:
-    """Jogadores da casa que aparecem nos rankings de troféus (Trade e Ticker) com pontuação baixa: nunca passam de `teto` (meio da Prata) e
-    sobem devagar ao longo do mês. Determinístico (mesma temporada = mesmos nomes), sem gravar nada."""
-    saida = []
-    for i in range(n):
-        h = semente_de(f"{jogo}|{temporada}|{i}")
-        nome = NOMES[h % len(NOMES)]
-        final = 1 + (h >> 8) % (teto - 1)                      # onde ele termina o mês
-        andamento = 0.35 + 0.65 * min(1.0, max(1, dia) / 28)      # começa o mês com ~35% disso
-        saida.append({"nome": nome, "trofeus": int(final * andamento), "chave": f"{PREFIXO}rk{i}"})
-    vistos, unicos = set(), []
-    for x in saida:                                              # sem nomes repetidos na mesma lista
-        if x["nome"] not in vistos:
-            vistos.add(x["nome"])
-            unicos.append(x)
-    return unicos

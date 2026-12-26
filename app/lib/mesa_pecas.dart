@@ -380,7 +380,6 @@ extension CartaMesa on Map<String, dynamic> {
   int get nivelMaxMesa => this['nivel_max'] == null ? 5 : numMesa(this['nivel_max']);
   int get copias => numMesa(this['frag']);
   int get custoMesa => numMesa(this['custo']);
-  int get tcMesa => numMesa(this['tc']); // Ticker Coins para subir de nível
   bool get noMaximo => nivelMesa >= nivelMaxMesa;
   bool get pronta => !noMaximo && custoMesa > 0 && copias >= custoMesa;
   double get fracCopias => noMaximo ? 1 : (custoMesa <= 0 ? 0 : (copias / custoMesa).clamp(0.0, 1.0));

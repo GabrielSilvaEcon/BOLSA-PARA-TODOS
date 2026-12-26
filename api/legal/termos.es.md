@@ -18,17 +18,19 @@
 | Denuncias, con el fragmento del mensaje denunciado | Moderar el chat y proteger a los jugadores |
 | Idioma del juego | Mostrar el juego y enviar los correos en tu idioma |
 | Notificaciones del juego | Avisarte de lo que pasó. En el celular solo aparecen si lo permites, y los recordatorios se programan en el propio dispositivo |
-| Respuesta sobre la edad: guardamos solo si tienes 18 años y el día de la respuesta o, si aún no los tienes, el mes en que podrás jugar. La fecha de nacimiento no se guarda | Permitir el juego solo a mayores de edad |
+| Respuesta sobre la edad: guardamos solo si tienes 18 años y el día de la respuesta o, si aún no los tienes, el mes en que cumplirás 18. La fecha de nacimiento no se guarda | Comprobar la edad mínima y proteger a quien tiene 16 o 17 años |
+| Solo en cuentas de 16 y 17 años: el tiempo de juego de cada uno de los últimos 14 días, lo que el responsable activó y su PIN (guardado solo como código cifrado) | Hacer funcionar la protección y el Área del Responsable |
 | Registros de seguridad (p. ej.: inicio de sesión, cambio de contraseña, eliminación) | Proteger tu cuenta |
 | Dirección IP | Bloquear intentos excesivos y abusos. Los proveedores de inicio de sesión y de servidor también pueden registrarla por seguridad |
 
-**Videos con recompensa (opcional):** si eliges ver un video para ganar TickerCoins, el anuncio lo muestra **Google AdMob**. En ese momento Google recibe datos del dispositivo (como el identificador de publicidad, la dirección IP y el modelo) y un código interno de tu cuenta, usado solo para acreditar la recompensa. No enviamos tu nombre ni tu correo. Pedimos anuncios **no personalizados**. Quien no ve los videos no usa esta parte de la app.
+**Videos con recompensa (opcional):** si eliges ver un video para ganar TickerCoins, el anuncio lo muestra **Google AdMob**. En ese momento Google recibe datos del dispositivo (como el identificador de publicidad, la dirección IP y el modelo) y un código interno de tu cuenta, usado solo para acreditar la recompensa. No enviamos tu nombre ni tu correo. Pedimos anuncios **no personalizados** y, en cuentas de 16 y 17 años, avisamos a Google de que se trata de un adolescente. Quien no ve los videos no usa esta parte de la app.
 
 ### 2. Qué ven los demás jugadores
 
 - Nombre de jugador, avatar, liga, trofeos y posición en el ranking.
 - Tu perfil, según la opción "Quién ve mi perfil" en Ajustes.
 - Los mensajes del chat y del muro, para los miembros del clan; las conversaciones, solo para quien las recibe. Si un mensaje es denunciado, quien modera ve el fragmento denunciado.
+- En cuentas de 16 y 17 años con supervisión, el responsable ve el tiempo de juego, la lista de amigos, si cada uno indicó tener 18 años o más y el día de la última conversación. No ve el texto de los mensajes.
 
 No escribas datos personales en el chat.
 
@@ -71,15 +73,25 @@ Dudas y solicitudes: TickerHunters@gmail.com.
 
 ### 7. Menores de edad
 
-La app es solo para mayores de **18 años**. Preguntamos la fecha de nacimiento una vez, antes de jugar, y quien aún no tiene 18 no puede jugar. Si la ley de tu país exige una edad mayor, se aplica la edad mayor.
+La app es para quien tiene **16 años o más**. Preguntamos la fecha de nacimiento una vez, antes de jugar, y quien aún no tiene 16 no puede jugar. La edad es la que la persona indica. Si la ley de tu país exige una edad mayor, se aplica la edad mayor.
+
+De los 16 a los 17 años, la cuenta está protegida:
+
+- las solicitudes de amistad, las conversaciones con amigos y el chat del clan empiezan **desactivados**, y solo el responsable puede activarlos;
+- la cuenta no aparece en la búsqueda de jugadores, y el perfil solo se abre para amigos;
+- el responsable puede crear un PIN en el Área del Responsable, limitar el tiempo por día y seguir el uso;
+- los recordatorios en el celular empiezan desactivados;
+- el nombre de jugador, el avatar, la liga y los trofeos siguen apareciendo en las partidas, en el clan y en el ranking.
+
+Guía para madres, padres y responsables: [página de los responsables](/responsaveis).
 
 ## Términos de Uso
 
 ### 1. Qué es TickerHunters
 
-Un **juego educativo de simulación**. Todo el dinero dentro del juego (T$, saldo, ganancias y premios) es **virtual, sin valor real y no se puede retirar**. El juego es solo para mayores de 18 años.
+Un **juego educativo de simulación**. Todo el dinero dentro del juego (T$, saldo, ganancias y premios) es **virtual, sin valor real y no se puede retirar**. El juego es para quien tiene 16 años o más. Quien tiene 16 o 17 necesita la autorización de su responsable.
 
-Cuando no hay otro jugador disponible, puedes enfrentarte a un **rival controlado por el juego**.
+Cuando no hay otro jugador disponible, puedes enfrentarte a un **rival controlado por el juego**. Su nombre siempre empieza por BOT. No predice el mercado: el gráfico lo crea el juego, y el BOT acierta el lado de cada operación entre un 50% y un 60% de las veces, según su nivel.
 
 ### 2. Gráficos, empresas y monedas simulados
 
@@ -96,8 +108,9 @@ Nada en la app (setups, Mentor, lecciones, gráficos, rankings) es una recomenda
 
 - Las TickerCoins se ganan en el juego, por ejemplo con videos con recompensa (con límite por día), y se usan solo dentro del juego.
 - No se pueden convertir en dinero ni transferir.
+- Solo sirven para cambiar la apariencia (avatar, fondos, marcos y celebraciones). Nada de lo que se compra, con dinero o con TickerCoins, mejora tu resultado en las partidas.
 - **Hoy el juego no vende nada por dinero real.** Cuando haya compras, las procesará la tienda de aplicaciones, que es quien recibe los datos de la tarjeta, y el precio aparecerá antes de confirmar.
-- **Ticker Pass Premium:** cuando esté a la venta, el precio y todos los premios aparecerán antes de la compra. Vale solo para la temporada en que se compró, cada premio se libera cuando llegas a su nivel y nada es al azar. Lo que reclames sigue siendo tuyo después de la temporada; el marco del Premium vale hasta que termine. Si ya tienes uno de los artículos, recibes T$ en su lugar.
+- **Ticker Pass Premium:** cuando esté a la venta, el precio y todos los premios aparecerán antes de la compra. Vale solo para la temporada en que se compró, cada premio se libera cuando llegas a su nivel y nada es al azar. Los premios del Premium son TickerCoins y artículos de apariencia. Lo que reclames sigue siendo tuyo después de la temporada; el marco del Premium vale hasta que termine. Si ya tienes uno de los artículos, recibes T$ en su lugar.
 - **Cofres:** se ganan jugando, no se venden, y el premio de cada uno es al azar.
 - **Reembolso:** en esas compras podrás desistir en el plazo que marque la ley de tu país, además de las reglas de reembolso de la tienda. Pídelo por correo a TickerHunters@gmail.com.
 

@@ -13,6 +13,7 @@ import 'links_email.dart';
 import 'login.dart';
 import 'navegacao.dart';
 import 'senha_nova.dart';
+import 'protecao.dart';
 import 'som.dart';
 import 'treino/comeco.dart';
 import 'recordes.dart';
@@ -91,7 +92,7 @@ class PortaDeEntrada extends StatelessWidget {
         return ValueListenableBuilder<bool>(
           valueListenable: escolhendoSenha,
           builder: (_, senha, jogo) => senha ? SenhaNovaTela(alterar: (n) => Supabase.instance.client.auth.updateUser(UserAttributes(password: n))) : jogo!,
-          child: PortaoComeco(api: api, child: Principal(api: api)),
+          child: PortaoComeco(api: api, child: VigiaProtecao(api: api, child: Principal(api: api))),
         );
       },
     );

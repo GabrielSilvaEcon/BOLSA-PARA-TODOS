@@ -111,6 +111,18 @@ class AvisosCelular {
     await _marcar();
   }
 
+  /// Conta de 16 e 17 anos: os avisos começam desligados. Quem já escolheu neste aparelho continua com a escolha.
+  static Future<void> comecarDesligado() async {
+    await preparar();
+    try {
+      final sp = await SharedPreferences.getInstance();
+      for (final t in TipoAviso.values) {
+        if (sp.getBool('aviso_${t.name}') == null) ligado[t]!.value = false;
+      }
+    } catch (_) {}
+    await _marcar();
+  }
+
   static Future<void> definir(TipoAviso t, bool v) async {
     ligado[t]!.value = v;
     try {

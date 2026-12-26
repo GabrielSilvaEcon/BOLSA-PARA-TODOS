@@ -119,7 +119,7 @@ class TopoJogador extends StatelessWidget {
           right: 4 * v,
           top: 7 * v,
           bottom: 7 * v,
-          child: DecoratedBox(decoration: BoxDecoration(color: const Color(0xE60C2468), borderRadius: BorderRadius.circular(33 * v), border: Border.all(color: const Color(0xFF5AA5FF), width: 2 * v))),
+          child: DecoratedBox(decoration: BoxDecoration(color: const Color(0xE6051638), borderRadius: BorderRadius.circular(33 * v), border: Border.all(color: const Color(0xFF1E4684), width: 2 * v))),
         ),
         Positioned(left: esq * v, width: larg * v, top: 2 * v, bottom: 2 * v, child: Image.asset('assets/moedas/$arte.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
         Positioned(left: 106 * v, right: (mais ? 68 : 20) * v, top: 8 * v, bottom: 8 * v, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: numero))),

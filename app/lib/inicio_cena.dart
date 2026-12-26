@@ -18,7 +18,7 @@ import 'treino/alvos.dart';
 /// baixo começa em [alturaInicio]): `v` é o tamanho na tela de 1 ponto dela. O topo fica preso em cima, os quadros ficam presos no menu e a sala,
 /// com a arena, os emblemas e o progresso, cresce para ocupar o que sobra.
 const _pasta = 'assets/inicio/';
-const _ouroTexto = Color(0xFFFFD257), _claro = Color(0xFFFFFFFF), _cinza = Color(0xFFDCEBFF);
+const _ouroTexto = Color(0xFFF6C453), _claro = Color(0xFFFFFFFF), _cinza = Color(0xFFDCEBFF);
 
 class CenaInicio extends StatelessWidget {
   const CenaInicio({
@@ -72,7 +72,7 @@ class CenaInicio extends StatelessWidget {
               width: w,
               height: alt + menu,
               child: Stack(clipBehavior: Clip.hardEdge, children: [
-                const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1746B4), Color(0xFF1A50C8), Color(0xFF3A2BA8)], stops: [0, .55, .95])))),
+                const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF061C4D), Color(0xFF082560), Color(0xFF051A45)], stops: [0, .45, .8])))),
                 // a sala, com o projetor exatamente embaixo da arena
                 Positioned(
                   left: m - 562.5 * k,
@@ -157,7 +157,7 @@ class CenaInicio extends StatelessWidget {
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(inteiroHud(_trofeus), key: const Key('home_trofeus'), style: barlow(60 * v, forte: true, cor: const Color(0xFFFFD23F)).copyWith(shadows: [Shadow(color: const Color(0xCC0A1F5C), blurRadius: 8 * v)])),
+              Text(inteiroHud(_trofeus), key: const Key('home_trofeus'), style: barlow(60 * v, forte: true, cor: const Color(0xFFF9C64E)).copyWith(shadows: [Shadow(color: const Color(0xCC0A1F5C), blurRadius: 8 * v)])),
               SizedBox(width: 9 * v),
               Image.asset('${_pasta}trofeu_ouro.webp', height: 52 * v, filterQuality: FilterQuality.medium),
             ]),
@@ -273,7 +273,7 @@ class CenaInicio extends StatelessWidget {
         ));
   }
 
-  Widget _conta(double v, String t, Key k) => Text(t, key: k, style: barlow(31 * v, cor: _claro).copyWith(shadows: [Shadow(color: const Color(0xFF0B2A78), blurRadius: 5 * v), Shadow(color: const Color(0xFF0B2A78), blurRadius: 3 * v)]));
+  Widget _conta(double v, String t, Key k) => Text(t, key: k, style: barlow(31 * v, cor: _claro).copyWith(shadows: [Shadow(color: const Color(0xFF061C4D), blurRadius: 5 * v), Shadow(color: const Color(0xFF061C4D), blurRadius: 3 * v)]));
 
   /// Prêmio esperando: o quadro respira até o jogador tocar.
   Widget _respira(BuildContext context, bool sim, Widget f) =>
@@ -281,7 +281,7 @@ class CenaInicio extends StatelessWidget {
 }
 
 Paint _deg(Rect a, List<Color> l, [List<double>? p]) => Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l, stops: p).createShader(a);
-const _ouroBorda = [Color(0xFFFFE07A), Color(0xFFFFB41F)];
+const _ouroBorda = [Color(0xFFFFDC7C), Color(0xFFE9A52E)];
 
 /// Bolinha vermelha com o número do que está esperando.
 class SeloAviso extends StatelessWidget {
@@ -346,11 +346,11 @@ class _Vidro extends CustomPainter {
   void paint(Canvas c, Size s) {
     final a = Offset.zero & s;
     if (!borda) {
-      if (aceso) c.drawPath(_forma(a, v, redondo), Paint()..color = const Color(0xB33DF08B)..maskFilter = MaskFilter.blur(BlurStyle.normal, 16 * v));
-      c.drawPath(_forma(a, v, redondo), _deg(a, ouro ? const [Color(0xFF9A4DF0), Color(0xFF5B22BE)] : const [Color(0xFF2F86FA), Color(0xFF1F5FDC), Color(0xFF1A4CBE)]));
+      if (aceso) c.drawPath(_forma(a, v, redondo), Paint()..color = const Color(0x8C2FD489)..maskFilter = MaskFilter.blur(BlurStyle.normal, 16 * v));
+      c.drawPath(_forma(a, v, redondo), _deg(a, ouro ? const [Color(0xFF7A35D0), Color(0xFF451A98)] : const [Color(0xFF0F3E78), Color(0xFF0C3469), Color(0xFF0A295C)]));
       return;
     }
-    final p = _deg(a, ouro ? const [Color(0xFFFFE07A), Color(0xFFFFB41F)] : (aceso ? const [Color(0xFF8DFFB8), Color(0xFF33E07F)] : const [Color(0xFF8FD0FF), Color(0xFF4A9BFF)]))
+    final p = _deg(a, ouro ? const [Color(0xFFFFE07A), Color(0xFFFFB41F)] : (aceso ? const [Color(0xFF55E6A0), Color(0xFF2FBF7A)] : const [Color(0xFF3466AC), Color(0xFF26528F)]))
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.4 * v;
     c.drawPath(_forma(a, v, redondo, 1.7), p);
@@ -384,8 +384,8 @@ class _Arco extends CustomPainter {
     for (final (m, q) in [(me, min(cheio, me.length)), (md, max(0.0, cheio - me.length))]) {
       final todo = m.extractPath(0, m.length), ate = m.extractPath(0, q);
       final ouro = q > m.length * .5;
-      c.drawPath(todo, t..strokeWidth = 39 * v..color = ouro ? const Color(0xFFFFC23A) : const Color(0xFF5FB0FF)..shader = null..maskFilter = null);
-      c.drawPath(todo, t..strokeWidth = 33 * v..color = const Color(0xFF12348F));
+      c.drawPath(todo, t..strokeWidth = 39 * v..color = ouro ? const Color(0xFFFFC23A) : const Color(0xFF123C86)..shader = null..maskFilter = null);
+      c.drawPath(todo, t..strokeWidth = 33 * v..color = const Color(0xFF06235C));
       if (q <= 0) continue;
       c.drawPath(ate, t..strokeWidth = 27 * v..color = const Color(0xB3FFB020)..maskFilter = MaskFilter.blur(BlurStyle.normal, 9 * v));
       c.drawPath(ate, t..strokeWidth = 23 * v..color = Colors.white..maskFilter = null..shader = const LinearGradient(colors: [Color(0xFFFFA81F), Color(0xFFFFE36B)]).createShader(m.extractPath(0, m.length).getBounds()));
@@ -405,7 +405,7 @@ class _Barra extends CustomPainter {
     final a = Offset.zero & s;
     RRect r(double d) => RRect.fromRectAndRadius(a.deflate(d * v), Radius.circular(s.height));
     c.drawRRect(r(0), Paint()..color = const Color(0xFFFFCB4A));
-    c.drawRRect(r(2.5), Paint()..color = const Color(0xFF32106F));
+    c.drawRRect(r(2.5), Paint()..color = const Color(0xFF260B57));
     if (pct <= 0) return;
     final f = a.deflate(3.5 * v), b = Rect.fromLTWH(f.left, f.top, f.height + (f.width - f.height) * pct, f.height);
     c.drawRRect(RRect.fromRectAndRadius(b, Radius.circular(f.height)), Paint()..shader = const LinearGradient(colors: [Color(0xFFFFB51F), Color(0xFFFFEC8A)]).createShader(b));
@@ -448,8 +448,8 @@ class _Clarao extends CustomPainter {
   @override
   void paint(Canvas c, Size s) {
     final o = s.center(Offset.zero), r = s.shortestSide / 2, a = Rect.fromCircle(center: o, radius: r);
-    c.drawCircle(o, r, Paint()..shader = const RadialGradient(colors: [Color(0xCC7FE3FF), Color(0x8046B4FF), Color(0x0046B4FF)], stops: [0, .55, 1]).createShader(a));
-    final p = Paint()..shader = const RadialGradient(colors: [Color(0x66FFF3C4), Color(0x59FFF3C4), Color(0x00FFF3C4)], stops: [0, .62, 1]).createShader(a), g0 = girando ? t.value * pi / 3 : 0.0;
+    c.drawCircle(o, r, Paint()..shader = const RadialGradient(colors: [Color(0x663E9BE8), Color(0x33206FC8), Color(0x00206FC8)], stops: [0, .55, 1]).createShader(a));
+    final p = Paint()..shader = const RadialGradient(colors: [Color(0x2EFFF3C4), Color(0x1FFFF3C4), Color(0x00FFF3C4)], stops: [0, .62, 1]).createShader(a), g0 = girando ? t.value * pi / 3 : 0.0;
     for (var i = 0; i < 12; i++) {
       final g = g0 + i * pi / 6, l = i.isEven ? .12 : .07;
       c.drawPath(Path()..addPolygon([o, o + Offset(cos(g - l), sin(g - l)) * r, o + Offset(cos(g + l), sin(g + l)) * r], true), p);

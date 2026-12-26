@@ -1,0 +1,40 @@
+# Guía para madres, padres y responsables
+
+TickerHunters es un **juego educativo de simulación** para quien tiene 16 años o más. El jugador compra y vende en gráficos creados por el propio juego y compite contra otros jugadores. El dinero del juego es virtual: no se apuesta, no se gana y no se retira dinero real.
+
+**Lo que merece tu atención**
+
+- **Contacto con otras personas:** el juego tiene amigos, conversaciones y clanes. La edad de cada uno es la que él indicó, y nosotros no comprobamos documentos.
+- **Tiempo de juego:** hay misiones, cofres y temporadas que invitan a volver todos los días.
+- **Azar:** el premio de cada cofre es al azar. Los cofres solo se ganan jugando, no se venden, y las probabilidades aparecen en el juego.
+- **Dinero:** hoy el juego no vende nada por dinero real. Hay videos de anuncios opcionales.
+- **Mercado financiero:** el juego enseña ideas de análisis de gráficos. Ganar en el juego no significa ganar en el mercado real, donde se puede perder dinero.
+
+**Lo que ya viene protegido a los 16 y 17 años**
+
+- Las solicitudes de amistad, las conversaciones con amigos y el chat del clan empiezan desactivados.
+- La cuenta no aparece en la búsqueda de jugadores, y el perfil solo se abre para amigos.
+- Los anuncios no son personalizados.
+- Los recordatorios en el celular empiezan desactivados.
+- El nombre de jugador y el avatar siguen apareciendo en las partidas, en el clan y en el ranking. Elijan juntos un nombre que no identifique al jugador.
+
+**Cómo usar el Área del Responsable**
+
+1. En el juego, con la cuenta del jugador, toca el engranaje (**Ajustes**).
+2. Toca **Área del Responsable** y crea un PIN de 4 a 6 números.
+3. Elige qué queda activado y el tiempo de juego por día.
+4. Con el PIN, mira cuando quieras el tiempo de los últimos 7 días, los amigos y el día de la última conversación con cada uno. El texto de los mensajes no aparece.
+
+El jugador ve que la supervisión está activa y recibe un aviso cuando algo cambia.
+
+**Límites que necesitas conocer**
+
+- El PIN no prueba que quien lo creó sea un adulto. Crea el PIN tú mismo, justo al principio, y no se lo digas al jugador.
+- La protección depende de la edad indicada. Si está mal, escríbenos.
+- Ningún control sustituye la conversación en casa.
+
+**Si algo pasa**
+
+En el perfil de cualquier jugador se puede **bloquear** y **denunciar**. También puedes escribir a TickerHunters@gmail.com para denunciar, pedir ayuda con el PIN, o pedir una copia o la eliminación de los datos.
+
+[Política de Privacidad y Términos de Uso](/privacidade)

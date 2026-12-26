@@ -35,3 +35,12 @@ def _carteira_ligada(request, monkeypatch):
         monkeypatch.setattr(API, "CARTEIRA_LIGADA", True)
     except Exception:
         pass
+
+
+@pytest.fixture(autouse=True)
+def _idade_sem_resposta(request, monkeypatch):
+    """As contas dos testes antigos nunca responderam a idade: valem como adultas, exceto em test_idade.py e test_protecao.py."""
+    if "test_idade" in request.node.nodeid or "test_protecao" in request.node.nodeid:
+        return
+    import protecao
+    monkeypatch.setattr(protecao, "SEM_RESPOSTA_PROTEGE", False)

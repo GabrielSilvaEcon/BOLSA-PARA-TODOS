@@ -114,6 +114,12 @@ def _jogador(a) -> None:
                 st.rerun()
             except Exception as e:
                 _erro(e)
+        if st.button("Zerar o PIN do responsável", help="O responsável esqueceu o PIN. Apaga o PIN e desliga tudo o que ele liberou."):
+            try:
+                AJ.zerar_pin_responsavel(a, email, motivo)
+                st.success("PIN apagado. O responsável já pode criar outro.")
+            except Exception as e:
+                _erro(e)
 
 
 def _denuncias(a) -> None:

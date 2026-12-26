@@ -11,7 +11,7 @@ import paginas_legais as PL
 cli = TestClient(API.app)
 
 
-@pytest.mark.parametrize("nome", ["termos", "excluir"])
+@pytest.mark.parametrize("nome", ["termos", "excluir", "responsaveis"])
 def test_os_quatro_idiomas_tem_a_mesma_estrutura(nome):
     def forma(lg):
         t = (PL.PASTA / f"{nome}.{lg}.md").read_text(encoding="utf-8")
@@ -32,7 +32,7 @@ def test_paginas_no_idioma_pedido_ou_no_do_navegador():
     assert r.status_code == 200 and '<html lang="en">' in r.text and "Privacy Policy" in r.text and "/excluir-conta?idioma=en" in r.text
     r = cli.get("/excluir-conta", headers={"Accept-Language": "es-ES,es;q=0.9"})
     assert "Eliminar mi cuenta" in r.text and r.headers["content-language"] == "es"
-    for rota in ("/privacidade", "/excluir-conta"):
+    for rota in ("/privacidade", "/excluir-conta", "/responsaveis"):
         for lg in PL.IDIOMAS:
             t = cli.get(f"{rota}?idioma={lg}").text
             assert "**" not in t and "](" not in t and "mailto:TickerHunters@gmail.com" in t

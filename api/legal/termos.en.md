@@ -18,17 +18,19 @@
 | Reports, with an excerpt of the reported message | Moderate the chat and protect players |
 | Game language | Show the game and send emails in your language |
 | Game notifications | Tell you what happened. On your phone they only appear if you allow them, and reminders are scheduled on the device itself |
-| Your answer about age: we keep only whether you are 18 and the day you answered or, if you are not yet, the month when you will be able to play. Your date of birth is not stored | Allow only adults to play |
+| Your answer about age: we keep only whether you are 18 and the day you answered or, if you are not yet, the month when you will turn 18. Your date of birth is not stored | Check the minimum age and protect players aged 16 and 17 |
+| Only on accounts of players aged 16 and 17: play time for each of the last 14 days, what the guardian turned on and their PIN (stored only as an encrypted code) | Make the protection and the Guardian Area work |
 | Security records (e.g., sign-in, password change, deletion) | Protect your account |
 | IP address | Block excessive attempts and abuse. The sign-in and server providers may also log it for security |
 
-**Rewarded videos (optional):** if you choose to watch a video to earn TickerCoins, the ad is shown by **Google AdMob**. At that moment Google receives device data (such as the advertising identifier, IP address and model) and an internal code for your account, used only to credit the reward. We do not send your name or email. We request **non-personalized** ads. If you don't watch the videos, you don't use this part of the app.
+**Rewarded videos (optional):** if you choose to watch a video to earn TickerCoins, the ad is shown by **Google AdMob**. At that moment Google receives device data (such as the advertising identifier, IP address and model) and an internal code for your account, used only to credit the reward. We do not send your name or email. We request **non-personalized** ads and, on accounts of players aged 16 and 17, we tell Google that the player is a teen. If you don't watch the videos, you don't use this part of the app.
 
 ### 2. What other players see
 
 - Player name, avatar, league, trophies and ranking position.
 - Your profile, according to the "Who sees my profile" option in Settings.
 - Clan chat and board messages, visible to clan members; conversations, visible only to the person who receives them. If a message is reported, whoever moderates sees the reported excerpt.
+- On supervised accounts of players aged 16 and 17, the guardian sees the play time, the friends list, whether each friend stated they are 18 or over and the day of the last conversation. They do not see the text of the messages.
 
 Do not write personal data in the chat.
 
@@ -71,15 +73,25 @@ Questions and requests: TickerHunters@gmail.com.
 
 ### 7. Minors
 
-The app is only for people aged **18 and over**. We ask for your date of birth once, before you play, and anyone under 18 cannot play. If the law of your country requires a higher age, the higher age applies.
+The app is for people aged **16 and over**. We ask for your date of birth once, before you play, and anyone under 16 cannot play. The age is the one the person states. If the law of your country requires a higher age, the higher age applies.
+
+At ages 16 and 17, the account is protected:
+
+- friend requests, conversations with friends and clan chat start **turned off**, and only the guardian can turn them on;
+- the account does not appear in the player search, and the profile only opens for friends;
+- the guardian can create a PIN in the Guardian Area, limit the daily time and follow the use;
+- phone reminders start turned off;
+- player name, avatar, league and trophies still appear in matches, in the clan and in the ranking.
+
+Guide for mothers, fathers and guardians: [guardians page](/responsaveis).
 
 ## Terms of Use
 
 ### 1. What TickerHunters is
 
-An **educational simulation game**. All money in the game (T$, balance, profits and prizes) is **virtual, has no real value and cannot be withdrawn**. The game is only for people aged 18 and over.
+An **educational simulation game**. All money in the game (T$, balance, profits and prizes) is **virtual, has no real value and cannot be withdrawn**. The game is for people aged 16 and over. Players aged 16 and 17 need their guardian's permission.
 
-When no other player is available, you may face an **opponent controlled by the game**.
+When no other player is available, you may face an **opponent controlled by the game**. Its name always starts with BOT. It does not predict the market: the chart is created by the game, and the BOT picks the right side of each trade about 50% to 60% of the time, depending on its level.
 
 ### 2. Simulated charts, companies and coins
 
@@ -96,8 +108,9 @@ Nothing in the app (setups, Mentor, lessons, charts, rankings) is a recommendati
 
 - TickerCoins are earned in the game, for example through rewarded videos (with a daily limit), and used only inside the game.
 - They cannot be converted into money or transferred.
+- They only change how things look (avatar, backgrounds, frames and celebrations). Nothing you buy, with money or with TickerCoins, improves your results in matches.
 - **Today the game sells nothing for real money.** When purchases become available, they will be processed by the app store, which is the one that receives your card details, and the price will be shown before you confirm.
-- **Ticker Pass Premium:** when it goes on sale, the price and all the prizes will be shown before you buy. It is valid only for the season in which it was bought, each prize unlocks when you reach its level, and nothing is random. Whatever you claim stays yours after the season; the Premium frame lasts until the season ends. If you already own one of the items, you get T$ instead.
+- **Ticker Pass Premium:** when it goes on sale, the price and all the prizes will be shown before you buy. It is valid only for the season in which it was bought, each prize unlocks when you reach its level, and nothing is random. The Premium prizes are TickerCoins and items that change how things look. Whatever you claim stays yours after the season; the Premium frame lasts until the season ends. If you already own one of the items, you get T$ instead.
 - **Vaults:** they are earned by playing, they are not sold, and the prize in each one is random.
 - **Refunds:** for those purchases, you will be able to withdraw within the period set by the law of your country, in addition to the store's refund rules. Ask by email at TickerHunters@gmail.com.
 

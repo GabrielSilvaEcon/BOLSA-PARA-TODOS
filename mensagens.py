@@ -13,6 +13,7 @@ import amigos as AM
 import banco
 import clan_servico as S
 import clan_social as K
+import protecao as PT
 import seguranca as seg
 
 TEXTO_MAX = 1000
@@ -45,7 +46,13 @@ def _sao_amigos(a_h: str, b_h: str) -> bool:
     return (banco.cfg_ler(f"amz|{a_h}|{b_h}") or {}).get("estado") == AM.AMIGOS
 
 
+def _exigir_conversas(email: str) -> None:
+    if not PT.pode(email, "conversas"):
+        raise ErroMensagem(PT.MSG["conversas"])
+
+
 def enviar(de_email: str, para_h: str, texto: str, chave: str, agora: datetime | None = None) -> dict:
+    _exigir_conversas(de_email)
     agora, de = _agora(agora), _h(de_email)
     para = str(para_h or "")[:40]
     t = _limpo(texto)
@@ -57,6 +64,9 @@ def enviar(de_email: str, para_h: str, texto: str, chave: str, agora: datetime |
         raise ErroMensagem("Você só pode mandar mensagem para amigos.")
     if banco._bloqueio_entre(de, para):
         raise ErroMensagem("Não é possível mandar mensagem para este jogador.")
+    dono = banco.sis_perfis_por_hash().get(para)
+    if dono and not PT.pode(dono[0], "conversas"):
+        raise ErroMensagem(PT.MSG_OUTRO)
     recentes = banco._selecionar("msg_mensagens", {"de_h": de, "criado_em": ("gte", seg.iso(agora - timedelta(hours=1)))}, ["id"], limite=LIMITE_HORA + 1)
     if len(recentes) >= LIMITE_HORA:
         raise ErroMensagem("Você mandou muitas mensagens na última hora. Tente de novo mais tarde.")
@@ -75,6 +85,7 @@ _COLS = ["id", "de_h", "para_h", "texto", "criado_em", "lida_em", "removida"]
 
 def conversa(eu_email: str, outro_h: str, antes: str | None = None, limite: int = PAGINA) -> dict:
     """Mensagens entre mim e o amigo, da mais antiga para a mais nova (página que termina em `antes`). Marca como lidas as que recebi."""
+    _exigir_conversas(eu_email)
     eu, outro = _h(eu_email), str(outro_h or "")[:40]
     limite = max(1, min(int(limite), 100))
     linhas = []
@@ -111,7 +122,7 @@ def _visto(conta_h: str, fonte: str) -> str:
 
 def _avisos(eu_email: str) -> list[dict]:
     m = S.meu_cla(eu_email)
-    if not m:
+    if not m or not PT.pode(eu_email, "cla"):              # o aviso é texto de outra pessoa: vale a mesma regra do bate-papo
         return []
     cid = m["clan_id"]
     visto = _visto(_h(eu_email), f"aviso:{cid}")
@@ -122,8 +133,15 @@ def _avisos(eu_email: str) -> list[dict]:
             for r in rows]
 
 
+def _avisos_na_caixa(eu_email: str, fora: dict | None = None) -> list[dict]:
+    vistos = (fora or _dispensadas(eu_email))["avisos"]
+    return [a for a in _avisos(eu_email) if str(a["id"]) not in vistos]
+
+
 def caixa(eu_email: str) -> dict:
     """Conversas (uma por amigo, a mais recente primeiro, com não lidas) e avisos do meu clã. Os alertas do sistema a API junta."""
+    if not PT.pode(eu_email, "conversas"):
+        return {"conversas": [], "avisos": _avisos_na_caixa(eu_email)}
     eu = _h(eu_email)
     recebidas = banco._selecionar("msg_mensagens", {"para_h": eu, "removida": 0}, _COLS, ordem="criado_em", desc=True, limite=500)
     enviadas = banco._selecionar("msg_mensagens", {"de_h": eu, "removida": 0}, _COLS, ordem="criado_em", desc=True, limite=500)
@@ -141,8 +159,7 @@ def caixa(eu_email: str) -> dict:
     for c in conversas:
         p = perfis.get(c["com_h"]) or {}
         c["nome"], c["personagem"] = p.get("nome") or p.get("usuario") or "Jogador", p.get("personagem")
-    avisos = [a for a in _avisos(eu_email) if str(a["id"]) not in fora["avisos"]]
-    return {"conversas": conversas, "avisos": avisos}
+    return {"conversas": conversas, "avisos": _avisos_na_caixa(eu_email, fora)}
 
 
 _CHAVE_FORA = "msg_dispensadas"
@@ -192,7 +209,8 @@ def avisos_vistos(eu_email: str, agora: datetime | None = None) -> None:
 def nao_lidas(eu_email: str) -> int:
     """Número para o sino: mensagens recebidas não lidas + avisos do clã ainda não vistos."""
     eu = _h(eu_email)
-    n = sum(1 for r in banco._selecionar("msg_mensagens", {"para_h": eu, "removida": 0}, ["lida_em"], limite=1000) if not r["lida_em"])
+    n = 0 if not PT.pode(eu_email, "conversas") else sum(
+        1 for r in banco._selecionar("msg_mensagens", {"para_h": eu, "removida": 0}, ["lida_em"], limite=1000) if not r["lida_em"])
     fora = _dispensadas(eu_email)["avisos"]
     return n + sum(1 for a in _avisos(eu_email) if a["novo"] and str(a["id"]) not in fora)
 

@@ -142,7 +142,7 @@ class _ConviteBatalha extends StatelessWidget {
   Widget build(BuildContext context) => Listener(
         behavior: HitTestBehavior.translucent,
         onPointerUp: (_) => aoFechar(),
-        child: FocoMentor(pedido: () => const Pedido('Você já tem dinheiro, avatar, setups e uma vitória. Toque em BATALHAR e enfrente um trader de verdade.', titulo: 'Agora é pra valer!', alvos: ['home_trade'], toca: true)),
+        child: FocoMentor(pedido: () => const Pedido('Você já tem dinheiro, avatar, setups e uma vitória. Toque em BATALHAR e enfrente seu primeiro adversário.', titulo: 'Agora é pra valer!', alvos: ['home_trade'], toca: true)),
       );
 }
 

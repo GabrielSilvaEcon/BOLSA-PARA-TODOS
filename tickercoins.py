@@ -84,7 +84,7 @@ CFG_PADRAO = {
     "limite_diario_ganhos": 40,                 # teto de TC por dia vindos de atividades (anúncios têm limite próprio)
     "inicio": 100,                              # TC que a conta nova ganha, uma vez, no cofre de boas-vindas
     "anuncios": {"ativo": True, "valor": 2, "limite_dia": 5, "intervalo_min": 10},   # só funciona com o bloco do AdMob (anuncio_admob.BLOCO)
-    "mentor": {"gratis_dia": 5, "preco": 3},    # análises grátis por dia; depois, preço em TC de cada uma
+    "mentor": {"gratis_dia": 5},                # análises grátis por dia; depois, só com vídeo (nunca com TC)
     "bau_diario": {"ativo": True, "premios": {"comum": {"valor": 3, "peso": 65}, "raro": {"valor": 6, "peso": 25},
                                               "epico": {"valor": 12, "peso": 9}, "lendario": {"valor": 25, "peso": 1}}},
     "bau_marco": {"ativo": True, "premios": {"comum": 4, "raro": 8, "epico": 15, "lendario": 40}},
@@ -149,7 +149,7 @@ def _validar_config(cfg: dict) -> None:
     if not (0 <= int(a["valor"]) <= 1000 and 0 <= int(a["limite_dia"]) <= 100 and 0 <= int(a["intervalo_min"]) <= 1440):
         raise ErroTC("Valores de anúncio inválidos.")
     m = cfg["mentor"]
-    if not (0 <= int(m["gratis_dia"]) <= 100 and 1 <= int(m["preco"]) <= 1000):
+    if not 0 <= int(m["gratis_dia"]) <= 100:
         raise ErroTC("Valores do Mentor inválidos.")
     if not (isinstance(cfg["inicio"], int) and 0 <= cfg["inicio"] <= 1000):
         raise ErroTC("TC inicial inválido.")

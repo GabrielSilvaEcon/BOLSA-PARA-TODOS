@@ -21,6 +21,7 @@ final ligaArena = ValueNotifier<String>('bronze');
 
 /// Dicas da tela de carregamento (trocam a cada 3 s).
 const dicasCarregando = [
+  'Se ninguém aparecer, você enfrenta um BOT, um adversário do próprio jogo.',
   'Defina o stop antes de entrar: ele decide quanto você pode perder.',
   'Não persiga o preço. Se perdeu a entrada, espere o próximo sinal.',
   'Alvo pelo menos 2× maior que o stop deixa a conta a seu favor.',
