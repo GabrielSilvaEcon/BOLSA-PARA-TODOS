@@ -64,7 +64,7 @@ class TopoJogador extends StatelessWidget {
   /// perfil, carteira, loja, mensagens ou config.
   final void Function(String) aoTocar;
 
-  static const _claro = Color(0xFFF1F4F7), _cinza = Color(0xFFB4BECA);
+  static const _claro = Colors.white, _cinza = Color(0xFFDCEBFF);
 
   @override
   Widget build(BuildContext context) {
@@ -105,7 +105,7 @@ class TopoJogador extends StatelessWidget {
           Expanded(
             child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
               linha(nome.isEmpty ? 'Jogador' : nome, barlow(54 * v, forte: true, cor: _claro)),
-              linha('Nível ${n?['nivel'] ?? '—'}', barlow(38 * v, cor: ouroLetra), key: const Key('home_nivel')),
+              linha('Nível ${n?['nivel'] ?? '—'}', barlow(38 * v, cor: const Color(0xFFFFD257)), key: const Key('home_nivel')),
               if (cla != null) linha('$cla', barlow(33 * v, cor: _cinza), key: const Key('home_cla')),
             ]),
           ),
@@ -119,7 +119,7 @@ class TopoJogador extends StatelessWidget {
           right: 4 * v,
           top: 7 * v,
           bottom: 7 * v,
-          child: DecoratedBox(decoration: BoxDecoration(color: const Color(0xD9142E40), borderRadius: BorderRadius.circular(33 * v), border: Border.all(color: const Color(0xFF26495A), width: 2 * v))),
+          child: DecoratedBox(decoration: BoxDecoration(color: const Color(0xE60C2468), borderRadius: BorderRadius.circular(33 * v), border: Border.all(color: const Color(0xFF5AA5FF), width: 2 * v))),
         ),
         Positioned(left: esq * v, width: larg * v, top: 2 * v, bottom: 2 * v, child: Image.asset('assets/moedas/$arte.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium)),
         Positioned(left: 106 * v, right: (mais ? 68 : 20) * v, top: 8 * v, bottom: 8 * v, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: numero))),
