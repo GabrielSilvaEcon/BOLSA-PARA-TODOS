@@ -72,3 +72,14 @@ def test_alivio_no_prejuizo_so_com_direcao_certa_e_linhas_positivas():
     assert TL.bonus_linhas(None, 100.0, direcao_ok=True)["alivio_pct"] == 0.0           # só a direção não alivia
     assert TL.bonus_linhas(_lt(("suporte", 90.0, True)), 100.0)["alivio_pct"] == 0.0    # linhas certas, direção errada
     assert TL.bonus_linhas(_lt(("suporte", 90.0, False)), 100.0, direcao_ok=True)["alivio_pct"] == 0.0
+
+
+def test_rompimento_que_o_preco_nao_alcanca_desconta_e_o_resultado_diz_o_lado():
+    """O aviso da tela promete isso: só suporte e resistência ficam de fora da conta quando o preço nem chega."""
+    parado = [{"h": 100.5, "l": 99.5, "c": 100.0}] * 5
+    marcas = {"niveis": [{"preco": 105.0, "papel": "rompimento"}, {"preco": 108.0, "papel": "resistencia"}]}
+    lt = TL.avaliar_desenhos(marcas, 0, parado, 100.0, 1.0)
+    assert [x["ok"] for x in lt["itens"]] == [False, None]
+    assert [x["bonus_pct"] < 0 for x in TL.bonus_linhas(lt, 100.0)["linhas"]] == [True, False]
+    b = TL.bonus_linhas(_lt(("rompimento", 105.0, True), ("rompimento", 95.0, True)), 100.0)
+    assert [x["acima"] for x in b["linhas"]] == [True, False]

@@ -72,7 +72,7 @@ void main() {
     await toca(t, 'confirmar_estrategia');
     expect(api.posts, isEmpty);
     await toca(t, 'ferr_suporte');
-    expect(find.text('Toque no preço onde você acha que a queda vai parar.'), findsOneWidget);
+    expect(find.text('Toque onde o preço vai cair e VOLTAR A SUBIR.'), findsOneWidget);
     await marca(t, .93);
     await toca(t, 'leitura_baixa');
     await toca(t, 'leitura_alta');
@@ -85,6 +85,21 @@ void main() {
     expect(corpo['n_candles'], 90);
     expect(respostas, hasLength(1));
     await t.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('o rompimento avisa que desconta se o preço não passar da linha; suporte e resistência, não', (t) async {
+    await abre(t);
+    await toca(t, 'ferr_rompimento');
+    expect(find.textContaining('PASSAR DIRETO'), findsOneWidget);
+    await marca(t, .04);
+    expect(find.textContaining('Se não passar até o fim: −'), findsOneWidget);
+    expect(find.textContaining('não conta'), findsNothing);
+    expect(t.takeException(), isNull);
+    await t.pump(const Duration(seconds: 5));
+    await toca(t, 'ferr_suporte');
+    await marca(t, .93);
+    expect(find.textContaining('nem chegar lá, não conta'), findsOneWidget);
+    await t.pump(const Duration(seconds: 5));
   });
 
   testWidgets('se o envio falhar, o motivo aparece e dá para tentar de novo', (t) async {

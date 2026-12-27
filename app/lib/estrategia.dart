@@ -94,7 +94,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
   void _avisar(String t) {
     _avisoT?.cancel();
     setState(() => _aviso = t);
-    _avisoT = Timer(const Duration(milliseconds: 2200), () {
+    _avisoT = Timer(Duration(milliseconds: t.length > 62 ? 4000 : 2200), () {
       if (mounted) setState(() => _aviso = '');
     });
   }
