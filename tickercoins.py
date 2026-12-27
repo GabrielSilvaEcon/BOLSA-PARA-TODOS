@@ -84,7 +84,7 @@ CFG_PADRAO = {
     "limite_diario_ganhos": 40,                 # teto de TC por dia vindos de atividades (anúncios têm limite próprio)
     "inicio": 100,                              # TC que a conta nova ganha, uma vez, no cofre de boas-vindas
     "anuncios": {"ativo": True, "valor": 2, "limite_dia": 5, "intervalo_min": 10},   # só funciona com o bloco do AdMob (anuncio_admob.BLOCO)
-    "mentor": {"gratis_dia": 5},                # análises grátis por dia; depois, só com vídeo (nunca com TC)
+    "mentor": {"gratis_dia": 3},                # análises grátis por dia; depois, só com vídeo (nunca com TC)
     "bau_diario": {"ativo": True, "premios": {"comum": {"valor": 3, "peso": 65}, "raro": {"valor": 6, "peso": 25},
                                               "epico": {"valor": 12, "peso": 9}, "lendario": {"valor": 25, "peso": 1}}},
     "bau_marco": {"ativo": True, "premios": {"comum": 4, "raro": 8, "epico": 15, "lendario": 40}},

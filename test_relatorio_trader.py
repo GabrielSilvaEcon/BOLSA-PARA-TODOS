@@ -25,7 +25,7 @@ def test_semana_soma_compara_e_calcula():
     assert r["acerto"] == 67 and r["fator"] == round(970 / 230, 2)
     assert r["ganho_medio"] == 242.5 and r["perda_media"] == 115.0 and r["melhor"] == 400.0
     assert r["barras"] == [["SEG", 320.0], ["TER", -150.0], ["QUA", None], ["QUI", None], ["SEX", 570.0], ["SÁB", None], ["DOM", None]]
-    assert r["forte"] == {"id": "tendencia", "nome": "Tendência", "valor": 85} and r["melhorar"] == {"id": "risco", "nome": "Risco", "valor": 48}
+    assert r["forte"] == {"id": "tendencia", "nome": "Leitura", "valor": 85} and r["melhorar"] == {"id": "risco", "nome": "Risco", "valor": 48}
 
 
 def test_hoje_mostra_partida_a_partida_e_temporada_em_blocos():

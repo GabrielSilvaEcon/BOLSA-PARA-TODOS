@@ -189,9 +189,9 @@ class PainelMentor extends StatelessWidget {
   final int? gratis;
   final VoidCallback? aoTocar;
 
-  /// "Leitura de tendência" vira "Tendência": o nome inteiro fica na análise do Mentor.
+  /// "Gestão de risco" vira "Risco" e "Leitura de mercado", "Leitura": o nome inteiro fica na análise do Mentor.
   static String curto(String n) {
-    final p = n.trim().split(' ').last;
+    final x = n.trim().split(' '), p = x.first == 'Leitura' ? x.first : x.last;
     return p.isEmpty ? n : p[0].toUpperCase() + p.substring(1);
   }
 

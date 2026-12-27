@@ -1,4 +1,4 @@
-"""Mentor: 5 consultas grátis por dia; depois, só com vídeo premiado. TickerCoins nunca pagam: só compram aparência."""
+"""Mentor: 3 consultas grátis por dia; depois, só com vídeo premiado. TickerCoins nunca pagam: só compram aparência."""
 import json
 
 import pytest
@@ -30,40 +30,40 @@ def test_analise_vem_trancada_e_nao_vaza_em_nenhum_lugar(cli, jogo):  # noqa: F8
     pid = jogo()
     r = cli.get(f"/trade/solo/{pid}")
     m = r.json()["fim"]["mentor"]
-    assert m["bloqueado"] and m["pid"] == pid and m["gratis"] == 5 and m["notas"]
+    assert m["bloqueado"] and m["pid"] == pid and m["gratis"] == 3 and m["notas"]
     a = cli.post(f"/mentor/{pid}", json={}).json()
-    assert a["mentor"]["diagnostico"] and a["gratis"] == 4
+    assert a["mentor"]["diagnostico"] and a["gratis"] == 2
     for segredo in (a["mentor"]["diagnostico"], a["mentor"]["licao"], a["mentor"]["desafio"]):
         assert json.dumps(segredo) not in json.dumps(r.json())
         assert json.dumps(segredo) not in json.dumps(cli.get(f"/trade/solo/{pid}/relatorio").json())
     assert "bloqueado" not in cli.get(f"/trade/solo/{pid}").json()["fim"]["mentor"]        # aberta: continua aberta
 
 
-def test_cinco_gratis_e_tc_nunca_compra_mais(cli, jogo):  # noqa: F811
+def test_tres_gratis_e_tc_nunca_compra_mais(cli, jogo):  # noqa: F811
     cid = "id-" + EU
-    a = [jogo() for _ in range(6)]
-    for i, pid in enumerate(a[:5]):
-        assert cli.post(f"/mentor/{pid}", json={}).json()["gratis"] == 4 - i
+    a = [jogo() for _ in range(4)]
+    for i, pid in enumerate(a[:3]):
+        assert cli.post(f"/mentor/{pid}", json={}).json()["gratis"] == 2 - i
     assert cli.post(f"/mentor/{a[0]}", json={}).json()["gratis"] == 0                      # rever não gasta outra
     TC.creditar(cid, 500, "teste", "saldo", "teste-saldo")
     s0 = TC.saldo(cid)
-    r = cli.post(f"/mentor/{a[5]}", json={"pagar": True}).json()                           # app antigo pedindo para pagar: não cobra nem abre
-    assert r["acabou"] is True and r["gratis_dia"] == 5 and "mentor" not in r and "preco" not in r and TC.saldo(cid) == s0
+    r = cli.post(f"/mentor/{a[3]}", json={"pagar": True}).json()                           # app antigo pedindo para pagar: não cobra nem abre
+    assert r["acabou"] is True and r["gratis_dia"] == 3 and "mentor" not in r and "preco" not in r and TC.saldo(cid) == s0
 
 
-def test_no_dia_seguinte_voltam_as_cinco(cli, jogo, monkeypatch):  # noqa: F811
+def test_no_dia_seguinte_voltam_as_tres(cli, jogo, monkeypatch):  # noqa: F811
     pid = jogo()
     cli.post(f"/mentor/{pid}", json={})
     monkeypatch.setattr(TC, "_dia_bau", lambda agora=None: "2099-01-01")
     outro = jogo()
-    assert cli.get(f"/trade/solo/{outro}").json()["fim"]["mentor"]["gratis"] == 5
+    assert cli.get(f"/trade/solo/{outro}").json()["fim"]["mentor"]["gratis"] == 3
     assert "bloqueado" not in cli.get(f"/trade/solo/{pid}").json()["fim"]["mentor"]
 
 
 def test_partida_sem_operacao_nao_gasta_consulta(cli, jogo):  # noqa: F811
     m = cli.get(f"/trade/solo/{jogo(operar=False)}").json()["fim"]["mentor"]
     assert "bloqueado" not in m and m["diagnostico"]
-    assert cli.get(f"/trade/solo/{jogo()}").json()["fim"]["mentor"]["gratis"] == 5
+    assert cli.get(f"/trade/solo/{jogo()}").json()["fim"]["mentor"]["gratis"] == 3
 
 
 def test_partida_de_outra_pessoa_ou_inexistente_nao_abre(cli):  # noqa: F811
