@@ -59,6 +59,8 @@ Cálculo de rendimento, divisão 90/10, rateio de dividendos, limites de depósi
 * **Reserva**: com a emissão desligada (padrão), a tela avisa que os rendimentos ainda não estão ativos, que resgatar continua permitido e que não haverá pagamento retroativo.
 * **Gráfico de guerra**: durante a partida e depois dela o ativo e o período aparecem como "Ativo oculto / Revelado quando a guerra terminar" até o encerramento oficial da guerra.
 
+Placar da guerra: lucro ou prejuízo somado, em T$, de todos os jogadores do clã que operaram. Vence quem lucra mais ou, se todos perderem, quem perde menos.
+
 Guerra: cada guerra tem um ativo só, sorteado pelo servidor quando ela começa e igual para todos (`ativo_da` em `clan_guerra_viva.py`).
 
 Telas da guerra: `cla_guerra_viva.dart` é a aba (no ar: relógio, prêmio, ativo, placar e ENTRAR NA GUERRA; encerrada: pódio, ganhos, destaques e contagem da próxima),

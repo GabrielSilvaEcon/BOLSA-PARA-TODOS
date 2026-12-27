@@ -12,6 +12,12 @@ String pctGuerra(num? v) {
   return '${n > 0 ? '+' : (n < 0 ? '−' : '')}${n.abs().toStringAsFixed(2).replaceAll('.', ',')}%';
 }
 
+/// "+T\$ 1.250": lucro ou prejuízo em centavos, com sinal e sem os centavos.
+String lucroGuerra(num? centavos) {
+  final n = ((centavos ?? 0) / 100).round();
+  return '${n > 0 ? '+' : (n < 0 ? '−' : '')}T\$ ${'${n.abs()}'.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.')}';
+}
+
 Color corGuerra(num? v) => (v ?? 0) > 0 ? verdeGuerra : ((v ?? 0) < 0 ? vermelhoGuerra : claroGuerra);
 
 /// Preço em dólar no jeito brasileiro: 100.250,00 (moedas baratas levam mais casas).

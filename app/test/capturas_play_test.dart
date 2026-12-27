@@ -108,12 +108,12 @@ Map<String, dynamic> _guerra() => {
       ...aoVivo(),
       'eu': {'caixa': 900000, 'patrimonio': 1042000, 'retorno_pct': 4.2, 'ops': 3, 'jogando': true, 'posicoes': [], 'fechadas': []},
       'ranking': [
-        for (final (i, n, s, p, j, b) in [(1, 'Market Wolves', 'WLF', 3.5, 12, 'lobo'), (2, 'Bull Run', 'BRN', 2.9, 10, 'touro'), (3, 'Night Eagles', 'EAG', 1.4, 9, 'aguia'), (4, 'Dragon Club', 'DRG', -.6, 11, 'dragao')])
-          {'posicao': i, 'clan_id': 'c$i', 'nome': n, 'sigla': s, 'brasao': b, 'pontuacao': p, 'jogadores': j, 'qualificado': true},
+        for (final (i, n, s, p, j, b) in [(1, 'Market Wolves', 'WLF', 420000, 12, 'lobo'), (2, 'Bull Run', 'BRN', 290000, 10, 'touro'), (3, 'Night Eagles', 'EAG', 126000, 9, 'aguia'), (4, 'Dragon Club', 'DRG', -66000, 11, 'dragao')])
+          {'posicao': i, 'clan_id': 'c$i', 'nome': n, 'sigla': s, 'brasao': b, 'lucro': p, 'jogadores': j, 'qualificado': true},
       ],
       'meu_cla': {
         'clan_id': 'c1', 'posicao': 1,
-        'membros': [for (final (e, n, r, o) in [('ana@x', 'ana', 4.2, 3), ('bia@x', 'Bia', 3.8, 5), ('caio@x', 'Leo', 2.5, 2)]) {'email': e, 'nome': n, 'retorno_pct': r, 'ops': o}],
+        'membros': [for (final (e, n, r, o) in [('ana@x', 'ana', 4.2, 3), ('bia@x', 'Bia', 3.8, 5), ('caio@x', 'Leo', 2.5, 2)]) {'email': e, 'nome': n, 'retorno_pct': r, 'lucro': (r * 10000).round(), 'ops': o}],
       },
     };
 

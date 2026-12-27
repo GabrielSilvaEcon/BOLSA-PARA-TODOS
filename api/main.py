@@ -5950,7 +5950,7 @@ def _guerra_op(fn, *a, **k):
         raise HTTPException(400, str(e))
 
 
-# ------------------------------------------------------------------ Guerra de Clãs AO VIVO (48 h, todos contra todos, cripto real; preço e placar só do servidor)
+# ------------------------------------------------------------------ Guerra de Clãs AO VIVO (48 h, todos contra todos, moeda do mercado do jogo; preço e placar só do servidor)
 class GuerraVivaOrdem(BaseModel):
     chave: str
     moeda: str

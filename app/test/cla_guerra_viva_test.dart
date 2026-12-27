@@ -10,7 +10,7 @@ import 'package:tickerhunters/perfil_pecas.dart' show TextoOuro;
 import 'cla_test.dart' show ApiFalsa, montar;
 
 Map<String, dynamic> regras([String moeda = 'NVRM', String nome = 'Nuvorim']) => {
-      'banca': 1000000, 'premio': 500000, 'max_abertas': 6, 'min_ordem': 10000, 'custo_pct': 0.1, 'melhores': 10, 'min_jogadores': 1,
+      'banca': 1000000, 'premio': 500000, 'max_abertas': 6, 'min_ordem': 10000, 'custo_pct': 0.1, 'min_jogadores': 1,
       'moedas': [{'simbolo': moeda, 'nome': nome}],
     };
 
@@ -19,10 +19,10 @@ Map<String, dynamic> aoVivo({List<Map<String, dynamic>> posicoes = const []}) =>
       'regras': regras(), 'ativa': true, 'precos': {'NVRM': 100000.0, 'TRVU': 4000.5},
       'eu': {'caixa': 900000, 'patrimonio': 1012000, 'retorno_pct': 1.2, 'ops': 1, 'jogando': true, 'posicoes': posicoes, 'fechadas': []},
       'ranking': [
-        {'posicao': 1, 'clan_id': 'c1', 'nome': 'Lobos', 'sigla': 'LBM', 'pontuacao': 3.5, 'jogadores': 4, 'qualificado': true},
-        {'posicao': 2, 'clan_id': 'c2', 'nome': 'Ursos', 'sigla': 'URS', 'pontuacao': -1.0, 'jogadores': 1, 'qualificado': false},
+        {'posicao': 1, 'clan_id': 'c1', 'nome': 'Lobos', 'sigla': 'LBM', 'lucro': 300000, 'jogadores': 4, 'qualificado': true},
+        {'posicao': 2, 'clan_id': 'c2', 'nome': 'Ursos', 'sigla': 'URS', 'lucro': -10000, 'jogadores': 1, 'qualificado': false},
       ],
-      'meu_cla': {'clan_id': 'c1', 'posicao': 1, 'membros': [{'email': 'ana@x', 'nome': 'ana', 'retorno_pct': 4.0, 'ops': 3}, {'email': 'bia@x', 'nome': 'bia', 'retorno_pct': -1.0, 'ops': 1}]},
+      'meu_cla': {'clan_id': 'c1', 'posicao': 1, 'membros': [{'email': 'ana@x', 'nome': 'ana', 'retorno_pct': 4.0, 'lucro': 40000, 'ops': 3}, {'email': 'bia@x', 'nome': 'bia', 'retorno_pct': -1.0, 'lucro': -10000, 'ops': 1}]},
       'resultado': null,
     };
 
