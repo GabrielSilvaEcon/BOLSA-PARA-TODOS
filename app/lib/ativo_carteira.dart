@@ -9,6 +9,7 @@ import 'grafico_velas.dart' show periodosGrafico;
 import 'navegacao.dart';
 import 'pecas_ouro.dart';
 import 'velas_ouro.dart';
+import 'toque.dart';
 
 /// Pop-up de um ativo da Carteira: preço, gráfico, quanto você tem, e compra ou venda na hora.
 /// Devolve true se uma ordem foi executada (a Carteira recarrega).
@@ -148,7 +149,7 @@ class _AtivoCarteiraState extends State<AtivoCarteira> {
                   child: Semantics(
                     button: true,
                     label: 'Fechar',
-                    child: GestureDetector(
+                    child: Toque(
                       key: const Key('ativo_fechar'),
                       behavior: HitTestBehavior.opaque,
                       onTap: () => Navigator.of(context).pop(),
@@ -193,7 +194,7 @@ class _AtivoCarteiraState extends State<AtivoCarteira> {
           child: Semantics(
             button: true,
             label: 'Ver gráfico completo',
-            child: GestureDetector(
+            child: Toque(
               key: const Key('ver_grafico'),
               behavior: HitTestBehavior.opaque,
               onTap: () => _merc!.abrirGrafico(context, widget.api),
@@ -210,7 +211,7 @@ class _AtivoCarteiraState extends State<AtivoCarteira> {
               ? Center(
                   child: !lido
                       ? const CircularProgressIndicator(color: ouroLetra)
-                      : GestureDetector(
+                      : Toque(
                           behavior: HitTestBehavior.opaque,
                           onTap: () => _periodo(_per),
                           child: Text(_per == '1d' ? 'Sem negócios hoje ainda.\nToque para tentar de novo.' : 'Gráfico indisponível agora.\nToque para tentar de novo.', textAlign: TextAlign.center, style: barlow(44 * u, cor: cinzaLetra)),
@@ -235,7 +236,7 @@ class _AtivoCarteiraState extends State<AtivoCarteira> {
                 child: Semantics(
                   button: true,
                   selected: id == _per,
-                  child: GestureDetector(
+                  child: Toque(
                     key: Key('per_$id'),
                     behavior: HitTestBehavior.opaque,
                     onTap: () => _periodo(id),

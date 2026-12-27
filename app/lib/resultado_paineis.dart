@@ -4,6 +4,7 @@ import 'idioma/pecas.dart';
 
 import 'pecas_ouro.dart' show barlow;
 import 'som.dart';
+import 'toque.dart';
 
 const _cinza = Color(0xFFBAC4D1), _verde = Color(0xFF42C881);
 
@@ -18,7 +19,7 @@ class PainelResultado extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = CustomPaint(painter: _PintorPainel(u, azul), child: SizedBox(height: alt * u, width: double.infinity, child: child));
-    return aoTocar == null ? p : Semantics(button: true, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: aoTocar, child: p));
+    return aoTocar == null ? p : Semantics(button: true, child: Toque(behavior: HitTestBehavior.opaque, onTap: aoTocar, child: p));
   }
 }
 
@@ -291,31 +292,21 @@ class BotaoResultado extends StatefulWidget {
 }
 
 class _BotaoResultadoState extends State<BotaoResultado> {
-  bool _fundo = false;
-  void _aperta(bool v) => setState(() => _fundo = v);
-
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
-        child: GestureDetector(
+        child: Toque(
           behavior: HitTestBehavior.opaque,
-          onTapDown: (_) => _aperta(true),
-          onTapCancel: () => _aperta(false),
-          onTapUp: (_) => _aperta(false),
           onTap: widget.aoTocar == null
               ? null
               : () {
                   Som.tocar('toque');
-                  widget.aoTocar!();
+                  return widget.aoTocar!(); // devolve a ação: o Toque espera ela terminar
                 },
-          child: AnimatedScale(
-            scale: _fundo ? .95 : 1,
-            duration: const Duration(milliseconds: 90),
-            child: CustomPaint(
+          child: CustomPaint(
               painter: _PintorBotao(widget.u, widget.cor),
               child: SizedBox(height: widget.alt * widget.u, child: Center(child: Padding(padding: EdgeInsets.symmetric(horizontal: 26 * widget.u), child: FittedBox(fit: BoxFit.scaleDown, child: widget.child)))),
             ),
-          ),
         ),
       );
 }

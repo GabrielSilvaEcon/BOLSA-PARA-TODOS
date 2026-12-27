@@ -9,6 +9,7 @@ import 'janela_ouro.dart';
 import 'pecas_ouro.dart' show FecharOuro;
 import 'perfil.dart' show imagemAvatar;
 import 'perfil_pecas.dart' show TextoOuro, rubik;
+import 'toque.dart';
 
 /// O desenho dentro do círculo de cada botão da janela.
 enum SinalOpcao { bandeira, pessoa, sair, bloquear, balao, risco, outro }
@@ -134,7 +135,7 @@ class _Botao extends StatelessWidget {
     return Semantics(
       button: true,
       label: o.titulo,
-      child: GestureDetector(
+      child: Toque(
         key: Key('op_${o.id}'),
         behavior: HitTestBehavior.opaque,
         onTap: () => Navigator.of(context).pop(o.id),

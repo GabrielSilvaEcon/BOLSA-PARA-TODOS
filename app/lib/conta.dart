@@ -21,6 +21,7 @@ import 'situacao_conta.dart';
 import 'termos.dart';
 import 'perfil_pecas.dart' show rubik;
 import 'som.dart';
+import 'toque.dart';
 
 const _vermelho = Color(0xFFEF6664), _clara = Color(0xFFADBED0), _azulValor = Color(0xFF81A5D4);
 
@@ -332,7 +333,7 @@ class _ContaTelaState extends State<ContaTela> {
           Semantics(
             selected: _priv![k] == e.key,
             button: true,
-            child: GestureDetector(
+            child: Toque(
               key: Key('priv_${k}_${e.key}'),
               behavior: HitTestBehavior.opaque,
               onTap: () => _mudarPriv(k, e.key),
@@ -365,7 +366,7 @@ class _ContaTelaState extends State<ContaTela> {
           Semantics(
             selected: idiomaAtual.value == i,
             button: true,
-            child: GestureDetector(
+            child: Toque(
               key: Key('idioma_${i.codigo}'),
               behavior: HitTestBehavior.opaque,
               onTap: () {
@@ -504,7 +505,7 @@ class _ContaTelaState extends State<ContaTela> {
 
   Widget _linha(String arte, String texto, double u, {VoidCallback? aoTocar, String? valor, Widget? direita, Key? chave, IconData? icone}) => Semantics(
         button: aoTocar != null,
-        child: GestureDetector(
+        child: Toque(
           key: chave,
           behavior: HitTestBehavior.opaque,
           onTap: aoTocar,
@@ -595,7 +596,7 @@ class _ContaTelaState extends State<ContaTela> {
         ]),
       Semantics(
         button: true,
-        child: GestureDetector(
+        child: Toque(
           key: const Key('conta_sair'),
           behavior: HitTestBehavior.opaque,
           onTap: _ocupado ? null : _sair,
@@ -611,7 +612,7 @@ class _ContaTelaState extends State<ContaTela> {
           ),
         ),
       ),
-      GestureDetector(
+      Toque(
         key: const Key('conta_excluir'),
         behavior: HitTestBehavior.opaque,
         onTap: _ocupado ? null : _excluir,

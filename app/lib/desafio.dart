@@ -8,6 +8,7 @@ import 'cla/cla_troca.dart' show BotaoTroca;
 import 'pecas_ouro.dart';
 import 'perfil_pecas.dart' show rubik;
 import 'vs.dart';
+import 'toque.dart';
 
 /// Nome dos dois modos do X1, como o servidor os chama.
 const modosX1 = {'rapida': 'Partida Rápida', 'vivo': 'Ao Vivo'};
@@ -16,7 +17,7 @@ const modosX1 = {'rapida': 'Partida Rápida', 'vivo': 'Ao Vivo'};
 Future<String?> escolherModoX1(BuildContext context) => janelaOuro<String>(context, (c, u) {
       Widget modo(String id, IconData icone, Color cor, String texto) => Semantics(
             button: true,
-            child: GestureDetector(
+            child: Toque(
               key: Key('x1_$id'),
               behavior: HitTestBehavior.opaque,
               onTap: () => Navigator.of(c).pop(id),

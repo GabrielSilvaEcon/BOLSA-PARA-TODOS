@@ -7,6 +7,7 @@ import '../pecas_ouro.dart';
 import '../treino_grafico.dart';
 import 'partida_treino.dart';
 import 'passos.dart';
+import '../toque.dart';
 
 /// TREINO: rever as duas partidas guiadas do começo de jogo e o Treino Gráfico. Aqui nada dá prêmio nem mexe no saldo ou no ranking, e dá para sair no meio.
 Future<void> abrirTreino(BuildContext context, Api api, Object? avatar) =>
@@ -111,7 +112,7 @@ class TreinoTela extends StatelessWidget {
     const escuro = Color(0xFFBD852F);
     return Semantics(
       button: true,
-      child: GestureDetector(
+      child: Toque(
         key: Key('etapa_$i'),
         behavior: HitTestBehavior.opaque,
         onTap: aoTocar,

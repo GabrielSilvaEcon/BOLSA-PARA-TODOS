@@ -12,6 +12,7 @@ import 'cla_arte.dart';
 import 'cla_casa.dart';
 import 'cla_pecas.dart';
 import 'cla_tema.dart';
+import '../toque.dart';
 
 const _apagado = Color(0xFF9AACBB), _limite = 1000; // o mesmo TEXTO_MAX de mensagens.py
 
@@ -219,7 +220,7 @@ class _ClaAvisoState extends State<ClaAviso> {
 
   Widget _antigo(double u, Map<String, dynamic> a) => Semantics(
         button: true,
-        child: GestureDetector(
+        child: Toque(
           key: ValueKey('av_${a['id']}'),
           behavior: HitTestBehavior.opaque,
           onTap: () => _abrir(a),

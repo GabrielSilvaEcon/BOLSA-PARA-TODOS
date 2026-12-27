@@ -14,6 +14,7 @@ import '../som.dart';
 import 'alvos.dart';
 import 'foco.dart' show FalaMentor;
 import 'passos.dart' show passosPrimeira;
+import '../toque.dart';
 
 /// PRIMEIRA PARTIDA: a primeira tela de quem acabou de criar a conta. O confronto, o gráfico parado no meio do caminho e dois botões enormes.
 /// Medidas em pontos da tela aprovada (1189 x 2576).
@@ -159,24 +160,19 @@ class _BotaoArte extends StatefulWidget {
 }
 
 class _BotaoArteState extends State<_BotaoArte> {
-  bool _fundo = false;
-
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
         label: widget.rotulo,
-        child: GestureDetector(
+        child: Toque(
           behavior: HitTestBehavior.opaque,
-          onTapDown: (_) => setState(() => _fundo = true),
-          onTapCancel: () => setState(() => _fundo = false),
-          onTapUp: (_) => setState(() => _fundo = false),
           onTap: widget.aoTocar == null
               ? null
               : () {
                   Som.tocar('toque');
-                  widget.aoTocar!();
+                  return widget.aoTocar!(); // devolve a ação: o Toque espera ela terminar
                 },
-          child: AnimatedScale(scale: _fundo ? .94 : 1, duration: const Duration(milliseconds: 90), child: Image.asset('assets/comeco/${widget.arte}.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium, excludeFromSemantics: true)),
+          child: Image.asset('assets/comeco/${widget.arte}.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium, excludeFromSemantics: true),
         ),
       );
 }

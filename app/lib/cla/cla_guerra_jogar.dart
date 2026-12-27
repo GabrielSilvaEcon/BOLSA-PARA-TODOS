@@ -13,6 +13,7 @@ import 'cla_casa.dart';
 import 'cla_guerra_dados.dart';
 import 'cla_guerra_placar.dart';
 import 'cla_tema.dart';
+import '../toque.dart';
 
 /// Operar na guerra, em tela cheia: a MESMA mesa da batalha (gráfico com zoom e indicadores, stop e alvo na linha, ZERAR), com o topo e as cores da
 /// guerra. O app só pede; preço, lucro, stop e alvo são do servidor. Quando a guerra acaba, a tela fecha sozinha.
@@ -264,7 +265,7 @@ class _ClaGuerraJogarState extends State<ClaGuerraJogar> {
           Semantics(
             button: true,
             selected: _d.intervalo == t,
-            child: GestureDetector(
+            child: Toque(
               key: Key('gv_tempo_$t'),
               behavior: HitTestBehavior.opaque,
               onTap: () => _d.trocarIntervalo(t),

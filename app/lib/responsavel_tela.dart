@@ -7,6 +7,7 @@ import 'pecas_ouro.dart';
 import 'perfil_pecas.dart' show rubik;
 import 'protecao.dart';
 import 'termos.dart' show abrirPaginaResponsaveis;
+import 'toque.dart';
 
 Future<void> abrirResponsavel(BuildContext context, Api api) =>
     Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => ResponsavelTela(api: api)));
@@ -224,7 +225,7 @@ class _ResponsavelTelaState extends State<ResponsavelTela> {
     return Semantics(
       button: true,
       selected: on,
-      child: GestureDetector(
+      child: Toque(
         key: Key('resp_lim_$n'),
         behavior: HitTestBehavior.opaque,
         onTap: on || _ocupado ? null : () => _salvar(limite: n),

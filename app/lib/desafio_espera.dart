@@ -70,7 +70,7 @@ class _DesafioEsperaTelaState extends State<DesafioEsperaTela> with TickerProvid
       setState(() => _resta = max(0, _resta - 1));
       if (_resta.isOdd && _resta > 0) continue;
       try {
-        final r = await widget.api.get('/social/desafio?h=${widget.amigo['h']}');
+        final r = await widget.api.consultar('/social/desafio?h=${widget.amigo['h']}');
         if (!_ativo || !mounted) return;
         final e = '${r['estado']}';
         if (e == 'aceito') {

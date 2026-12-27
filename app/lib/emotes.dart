@@ -9,6 +9,7 @@ import 'animacoes.dart' show Pressionavel;
 import 'api.dart';
 import 'mesa/mesa_nativa.dart' show avatarNaMesa;
 import 'som.dart';
+import 'toque.dart';
 
 /// Como cada figurinha se mexe no balão: a arte é parada e o movimento é feito aqui.
 enum Mexe { pula, treme, balanca, pulsa, cai, sobe, gira, troca }
@@ -180,7 +181,7 @@ class _PainelEmotesState extends State<PainelEmotes> {
     return Semantics(
       button: true,
       selected: sel,
-      child: GestureDetector(
+      child: Toque(
         key: Key(frases ? 'emotes_aba_frases' : 'emotes_aba_emotes'),
         behavior: HitTestBehavior.opaque,
         onTap: () => setState(() => _frases = frases),
@@ -260,7 +261,7 @@ class _PainelEmotesState extends State<PainelEmotes> {
               Semantics(
                 button: true,
                 label: 'Voltar para a boleta',
-                child: GestureDetector(
+                child: Toque(
                   key: const Key('emotes_fechar'),
                   behavior: HitTestBehavior.opaque,
                   onTap: widget.aoFechar,

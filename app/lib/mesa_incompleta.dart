@@ -27,6 +27,11 @@ class MesaIncompletaTela extends StatefulWidget {
   final Map<String, dynamic> dados;
 
   static List<String> _na(Map d) => [for (final e in (d['equipados'] as List?) ?? const []) '$e'];
+  /// Mesa vista completa nesta sessão: a Batalha abre na hora, sem perguntar ao servidor antes (ele confere de novo ao entrar na fila).
+  static final _completa = Expando<bool>();
+  static bool completa(Api api) => _completa[api] ?? false;
+  static void anotar(Api api, Map? d) => _completa[api] = d != null && d['equipados'] is List && faltam(d) <= 0;
+
   static int faltam(Map d) => ((d['limite'] as num?) ?? 3).toInt() - _na(d).length;
 
   @override
@@ -83,6 +88,7 @@ class _MesaIncompletaTelaState extends State<MesaIncompletaTela> with TickerProv
     Map<String, dynamic>? d;
     try {
       d = await widget.api.post('/setups/montar', {});
+      MesaIncompletaTela.anotar(widget.api, d);
     } catch (_) {}
     if (!mounted) return;
     if (d == null || MesaIncompletaTela.faltam(d) > 0) {

@@ -10,6 +10,7 @@ import 'ativo_mercado.dart';
 import 'navegacao.dart';
 import 'pecas_ouro.dart';
 import 'velas_ouro.dart';
+import 'toque.dart';
 
 /// Compra e venda na hora, ao preço atual (servidor: `POST /carteira/ordem`). Mesmas regras do jogo.
 class CompraTela extends StatefulWidget {
@@ -224,7 +225,7 @@ class _CompraTelaState extends State<CompraTela> {
             child: Semantics(
               button: true,
               label: 'Ver gráfico completo',
-              child: GestureDetector(
+              child: Toque(
                 key: const Key('ver_grafico'),
                 behavior: HitTestBehavior.opaque,
                 onTap: () => _merc!.abrirGrafico(context, widget.api),
@@ -261,7 +262,7 @@ class _CompraTelaState extends State<CompraTela> {
             decoration: BoxDecoration(color: const Color(0xFF1B3773), borderRadius: BorderRadius.circular(28 * u), border: Border.all(color: const Color(0xFF2B5198), width: 5 * u)),
             padding: EdgeInsets.only(left: 28 * u, right: 12 * u),
             child: Row(children: [
-              GestureDetector(key: const Key('compra_lupa'), behavior: HitTestBehavior.opaque, onTap: _ocupado ? null : _verPreco, child: Icon(Icons.search_rounded, size: 80 * u, color: const Color(0xFFDCA642))),
+              Toque(key: const Key('compra_lupa'), behavior: HitTestBehavior.opaque, onTap: _ocupado ? null : _verPreco, child: Icon(Icons.search_rounded, size: 80 * u, color: const Color(0xFFDCA642))),
               SizedBox(width: 16 * u),
               Expanded(
                 child: TextField(
@@ -284,7 +285,7 @@ class _CompraTelaState extends State<CompraTela> {
     );
   }
 
-  Widget _sugestao(AtivoMercado a, double u) => GestureDetector(
+  Widget _sugestao(AtivoMercado a, double u) => Toque(
         key: Key('sugestao_${a.codigo}'),
         behavior: HitTestBehavior.opaque,
         onTap: () => _escolher(a),

@@ -14,6 +14,7 @@ import 'pecas_ouro.dart';
 import 'perfil_pecas.dart' show TextoOuro, rubik;
 import 'revelacao.dart' show Premio, revelarPremios;
 import 'som.dart';
+import 'toque.dart';
 
 /// Uma tela com duas abas. MISSÕES: as três tarefas do dia, que rendem pontos do Ticker Pass e voltam à meia-noite de Brasília.
 /// CONQUISTAS: a vitrine (até 3 medalhas que todos veem) e as medalhas em bronze, prata e ouro com prêmio.
@@ -146,7 +147,7 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
           SizedBox(height: 40 * u),
           Wrap(alignment: WrapAlignment.center, spacing: 40 * u, runSpacing: 34 * u, children: [
             for (final m in livres)
-              GestureDetector(
+              Toque(
                 key: Key('escolher_${m['id']}'),
                 behavior: HitTestBehavior.opaque,
                 onTap: () => Navigator.pop(c, '${m['id']}'),
@@ -303,7 +304,7 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
               child: Semantics(
                 button: true,
                 label: 'Colocar medalha na vitrine',
-                child: GestureDetector(key: Key('vitrine_mais_$i'), behavior: HitTestBehavior.opaque, onTap: _escolher, child: CustomPaint(size: Size.square(274 * u), painter: _PintorVaga(u))),
+                child: Toque(key: Key('vitrine_mais_$i'), behavior: HitTestBehavior.opaque, onTap: _escolher, child: CustomPaint(size: Size.square(274 * u), painter: _PintorVaga(u))),
               ),
             ),
       ]),
@@ -315,7 +316,7 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
     return Semantics(
       button: true,
       label: '${m['nome']}, ${_nomeNivel[n]}',
-      child: GestureDetector(
+      child: Toque(
         key: Key('na_vitrine_${m['id']}'),
         behavior: HitTestBehavior.opaque,
         onTap: () => _abrirMedalha(m),
@@ -412,7 +413,7 @@ class _ConquistasBatalhaTelaState extends State<ConquistasBatalhaTela> {
     final meta = (alvo['meta'] as num?) ?? 0, v = math.min((m['valor'] as num?) ?? 0, meta);
     return Semantics(
       button: true,
-      child: GestureDetector(
+      child: Toque(
         key: Key('medalha_${m['id']}'),
         behavior: HitTestBehavior.opaque,
         onTap: () => _abrirMedalha(m),

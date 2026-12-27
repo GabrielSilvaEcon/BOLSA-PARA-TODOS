@@ -29,6 +29,7 @@ import 'protecao.dart' show Protecao;
 import 'responsavel_tela.dart' show abrirResponsavel;
 import 'revelacao.dart' show Premio, revelarPremios;
 import 'som.dart';
+import 'toque.dart';
 
 /// Passe de temporada: barra de nível e 50 níveis com prêmio grátis e premium. Os pontos vêm das partidas online.
 class PasseTela extends StatefulWidget {
@@ -382,7 +383,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
             child: Semantics(
               button: true,
               label: 'Voltar',
-              child: GestureDetector(key: const Key('voltar'), behavior: HitTestBehavior.opaque, onTap: () => Navigator.maybePop(context), child: CustomPaint(size: Size(87 * u, 88 * u), painter: VoltarPasse(u))),
+              child: Toque(key: const Key('voltar'), behavior: HitTestBehavior.opaque, onTap: () => Navigator.maybePop(context), child: CustomPaint(size: Size(87 * u, 88 * u), painter: VoltarPasse(u))),
             ),
           ),
           Positioned(
@@ -427,7 +428,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
       height: 224 * u,
       child: CustomPaint(
         painter: PainelNivel(u),
-        child: GestureDetector(
+        child: Toque(
           behavior: HitTestBehavior.opaque,
           onTap: () => _comoSobe(d),
           child: Stack(children: [
@@ -504,7 +505,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
     return Semantics(
       button: pode,
       label: '${_nome(p)}, nível $n, ${prem ? 'premium' : 'grátis'}${pego ? ', resgatado' : pode ? ', resgatar' : ''}',
-      child: GestureDetector(
+      child: Toque(
         key: Key('passe_${t}_$n'),
         behavior: HitTestBehavior.opaque,
         onTap: pode
@@ -609,7 +610,7 @@ Positioned.fill(child: Padding(padding: EdgeInsets.only(top: _legenda(x) == null
     return Semantics(
       button: true,
       label: 'Prêmios do nível ${l['nivel']}: ${_nome(g)} e ${_nome(p)}',
-      child: GestureDetector(
+      child: Toque(
         key: const Key('passe_premios_finais'),
         behavior: HitTestBehavior.opaque,
         onTap: () => _lista?.animateTo(_lista!.position.maxScrollExtent, duration: const Duration(milliseconds: 900), curve: Curves.easeInOutCubic),

@@ -21,6 +21,7 @@ import 'perfil_jogador.dart' show TocarPerfil;
 import 'procurar.dart';
 import 'ranking_amigos.dart';
 import 'recursos.dart';
+import 'toque.dart';
 
 /// Central de rankings (aba Ranking), um por vez: Trade (troféus, retorno, melhor e pior trade), Aprender e Clãs (lucro nas guerras).
 /// Sempre geral: o ranking dos amigos fica na tela Amigos. Troféus e números do Trade só mudam em partidas online.
@@ -423,7 +424,7 @@ class _RankingTelaState extends State<RankingTela> {
             if (i > 0) SizedBox(width: _p(10)),
             Expanded(
               flex: m.$1 == 'melhor' ? 253 : 236,
-              child: GestureDetector(
+              child: Toque(
                 key: Key('rk_metrica_${m.$1}'),
                 behavior: HitTestBehavior.opaque,
                 onTap: () => _trocar(metrica: m.$1),
@@ -647,7 +648,7 @@ class _RankingTelaState extends State<RankingTela> {
 
   Widget _maisOuMenos(int n) => Semantics(
         button: true,
-        child: GestureDetector(
+        child: Toque(
           key: const Key('rk_todos'),
           behavior: HitTestBehavior.opaque,
           onTap: () => setState(() => _todos = !_todos),
@@ -727,7 +728,7 @@ class _RankingTelaState extends State<RankingTela> {
       ]),
     );
     if (!cla) return cartao;
-    return Semantics(button: true, child: GestureDetector(key: Key('rk_cla_${x['id']}'), behavior: HitTestBehavior.opaque, onTap: () => _abrirCla(x), child: cartao));
+    return Semantics(button: true, child: Toque(key: Key('rk_cla_${x['id']}'), behavior: HitTestBehavior.opaque, onTap: () => _abrirCla(x), child: cartao));
   }
 
   String _guerras(Map x) {

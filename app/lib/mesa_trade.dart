@@ -18,6 +18,7 @@ import 'monitor_setup.dart';
 import 'sem_conexao.dart';
 import 'som.dart';
 import 'treino/alvos.dart';
+import 'mesa_incompleta.dart' show MesaIncompletaTela;
 
 /// Os dados da mesa (GET /setups): as cartas, os 3 planos e o que está em cada monitor. As 4 telas usam o mesmo objeto.
 class MesaDados extends ChangeNotifier {
@@ -45,7 +46,10 @@ class MesaDados extends ChangeNotifier {
   /// T$ ganho em prêmios, que paga a evolução (não é o saldo das batalhas). O servidor manda ao abrir a mesa e depois de evoluir.
   int? saldoTs;
 
-  void _saldo() => saldoTs = (d?['saldo_ts'] as num?)?.toInt() ?? saldoTs;
+  void _saldo() {
+    saldoTs = (d?['saldo_ts'] as num?)?.toInt() ?? saldoTs;
+    MesaIncompletaTela.anotar(api, d);
+  }
 
   int get prontas => cartas.where((c) => c.pronta).length;
 

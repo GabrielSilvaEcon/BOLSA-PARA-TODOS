@@ -21,6 +21,7 @@ import 'golpe_arte.dart' show golpeDe;
 import 'golpe_especial.dart';
 import 'janela_setup.dart';
 import '../visual_batalha.dart';
+import '../toque.dart';
 
 /// Mesa do Trade Game feita em Flutter (sem página web). Fala o MESMO protocolo da mesa web:
 /// recebe os dados da partida em [desenhar] e devolve as jogadas em [aoEvento] ({seq, evento, dados}).
@@ -378,6 +379,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     });
   }
 
+  String? _ladoPend; // o botão que mandou a última ordem a mercado: mostra que ela está indo
   bool get _livre => _pendSeq == 0 || DateTime.now().isAfter(_pendAte);
 
   void _envia(String evento, [Map<String, dynamic>? dados]) {
@@ -393,6 +395,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     _envia('acao', {'aid': aid, ...d, if (widget.host.guerra == null) 'ind': [...ind]}); // o Mentor só cobra a leitura de indicador que estava ligado
     _pendSeq = seq;
     _pendAte = DateTime.now().add(const Duration(seconds: 5));
+    _ladoPend = null;
     Som.tocar('toque');
     HapticFeedback.selectionClick();
     setState(() {});
@@ -466,6 +469,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       }
     }
     if (!_acao({'tipo': 'mercado', 'direcao': dir, 'q': q, if (widget.host.guerra != null) 'valor': _valorNum})) return _avisa('Aguarde a ordem anterior');
+    _ladoPend = dir;
   }
 
   void _maximo() {
@@ -1032,11 +1036,11 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     final podeVender = abre && (p == null || p['direcao'] == 'baixa') || red && p?['direcao'] == 'alta';
     final q = _qtd();
     final poder = (mesa?['poder'] as num?)?.toDouble() ?? 0;
-    Widget imgBtn(String arq, Widget filho, bool ok, VoidCallback? f, {Key? key, String alvo = ''}) => _alvo(alvo, Padding(
+    Widget imgBtn(String arq, Widget filho, bool ok, VoidCallback? f, {Key? key, String alvo = '', bool indo = false}) => _alvo(alvo, Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Opacity(
             opacity: ok ? 1 : 0.4,
-            child: GestureDetector(
+            child: Toque(
               key: key,
               behavior: HitTestBehavior.opaque,
               onTap: ok ? f : null,
@@ -1044,19 +1048,19 @@ class _MesaNativaViewState extends State<MesaNativaView> {
                 height: 54,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(image: DecorationImage(image: AssetImage('assets/batalha/$arq.webp'), fit: BoxFit.fill)),
-                child: filho,
+                child: indo ? Stack(alignment: Alignment.center, children: [filho, const Positioned(right: 12, child: _Indo())]) : filho,
               ),
             ),
           ),
         ));
     Widget grande(String t, Color cor, bool ok, VoidCallback f, {String alvo = ''}) => Expanded(
           flex: 3,
-          child: imgBtn(cor == _verde ? 'btn_verde' : 'btn_verm', FittedBox(fit: BoxFit.scaleDown, child: Text(t, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 19, shadows: [Shadow(color: Colors.black54, blurRadius: 3, offset: Offset(0, 2))]))), ok, f, alvo: alvo),
+          child: imgBtn(cor == _verde ? 'btn_verde' : 'btn_verm', FittedBox(fit: BoxFit.scaleDown, child: Text(t, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 19, shadows: [Shadow(color: Colors.black54, blurRadius: 3, offset: Offset(0, 2))]))), ok, f, alvo: alvo, indo: !_livre && _ladoPend == (cor == _verde ? 'alta' : 'baixa')),
         );
     Widget chip(int pct) {
       final sel = poder > 0 && (_valorNum - poder * pct / 100).abs() < 0.01;
       return Expanded(
-        child: GestureDetector(
+        child: Toque(
           key: Key('mesa_pct_$pct'),
           onTap: () {
             if (poder <= 0) return _avisa('Sem capital livre para comprar');
@@ -1109,7 +1113,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
                   child: FittedBox(fit: BoxFit.scaleDown, child: Text('≈ ${_fmtQtd(q)} ${_un(q)}', style: const TextStyle(color: Colors.white54, fontSize: 12))),
                 ),
                 const SizedBox(width: 6),
-                _alvo('esc_max', GestureDetector(
+                _alvo('esc_max', Toque(
                   onTap: _maximo,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
@@ -1125,7 +1129,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
               padding: const EdgeInsets.only(left: 8),
               child: Tooltip(
                 message: 'Emotes e frases',
-                child: GestureDetector(
+                child: Toque(
                   key: const Key('mesa_emotes'),
                   onTap: () => _envia('emotes'),
                   child: Container(width: 46, height: 46, decoration: const BoxDecoration(image: DecorationImage(image: AssetImage('assets/batalha/btn_emote.webp'), fit: BoxFit.contain))),
@@ -1938,4 +1942,19 @@ class _Zonas extends CustomPainter {
 
   @override
   bool shouldRepaint(_Zonas o) => o.y != y || o.certoEmBaixo != certoEmBaixo || o.nome != nome;
+}
+
+/// A ordem está a caminho do servidor. Só aparece se passar de um terço de segundo: resposta rápida não pisca.
+class _Indo extends StatelessWidget {
+  const _Indo();
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        key: const Key('mesa_ordem_indo'),
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 500),
+        curve: const Interval(.6, 1),
+        builder: (_, v, f) => Opacity(opacity: v, child: v == 0 ? null : f),
+        child: const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)),
+      );
 }

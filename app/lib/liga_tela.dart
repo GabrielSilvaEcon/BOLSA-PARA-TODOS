@@ -19,6 +19,7 @@ import 'mesa/golpe_arte.dart' show GolpeCapa;
 import 'revelacao.dart' show Premio, revelarPremios;
 import 'som.dart';
 import 'ultimas_partidas.dart';
+import 'toque.dart';
 
 /// Caminho das ligas: um trilho que sobe da Sardinha até a Baleia. A cada 100 troféus há um prêmio ao lado dele; cada liga é um mundo próprio,
 /// que começa na arena dela, depois de uma onda. Medidas da arte aprovada (1449 x 2576): `u` é o tamanho na tela de 1 ponto dela.
@@ -334,7 +335,7 @@ class _LigaTelaState extends State<LigaTela> with SingleTickerProviderStateMixin
         top: desce,
         width: 850 * u,
         height: 235 * u,
-        child: GestureDetector(
+        child: Toque(
           behavior: HitTestBehavior.opaque,
           onTap: _verPartidas,
           child: Align(

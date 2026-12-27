@@ -12,6 +12,7 @@ import '../monitor_setup.dart';
 import '../perfil_pecas.dart' show TextoOuro, rubik;
 import '../revelacao.dart' show Premio, TipoPremio, revelarPremios;
 import '../som.dart';
+import '../toque.dart';
 
 /// Um setup na troca: o monitor dele e, embaixo, a plaquinha com o nome.
 class SetupMoldura extends StatelessWidget {
@@ -433,7 +434,7 @@ class _Fechar extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         button: true,
         label: 'Fechar',
-        child: GestureDetector(
+        child: Toque(
           key: const Key('troca_fechar'),
           onTap: aoTocar,
           child: Container(

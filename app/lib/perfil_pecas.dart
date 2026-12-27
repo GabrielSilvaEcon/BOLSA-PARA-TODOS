@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Semantics, Text;
 
 import 'idioma/pecas.dart';
+import 'toque.dart';
 
 /// Peças do Meu Perfil, desenhadas nas medidas da arte aprovada (largura 924): `u` = largura da tela / 924.
 const ouroClaro = Color(0xFFF8DB79), ouroMedio = Color(0xFFECBD48), ouroEscuro = Color(0xFFCE922D);
@@ -69,7 +70,7 @@ class BotaoRedondo extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         button: true,
         label: rotulo,
-        child: GestureDetector(
+        child: Toque(
           behavior: HitTestBehavior.opaque,
           onTap: aoTocar,
           child: Container(

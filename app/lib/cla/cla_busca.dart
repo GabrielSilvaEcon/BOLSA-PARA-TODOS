@@ -13,6 +13,7 @@ import 'cla_casa.dart';
 import 'cla_criar.dart';
 import 'cla_pecas.dart';
 import 'cla_tema.dart';
+import '../toque.dart';
 
 /// O que dá para fazer em cada clã. O servidor responde em `entrada`; sem ela (servidor antigo), vale o que está à vista.
 String entradaCla(Map c) {
@@ -260,7 +261,7 @@ class CartaoClaLista extends StatelessWidget {
       'pedir' => ('PEDIR', CorBotao.vivo),
       _ => ('ENTRAR', CorBotao.verde),
     };
-    return GestureDetector(
+    return Toque(
       key: ValueKey('bc_cla_${c['id']}'),
       behavior: HitTestBehavior.opaque,
       onTap: aoAbrir,

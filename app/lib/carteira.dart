@@ -15,6 +15,7 @@ import 'navegacao.dart' show abrirAba, perfilPedido;
 import 'perfil.dart' show imagemAvatar;
 import 'ranking.dart';
 import 'sem_conexao.dart';
+import 'toque.dart';
 
 /// Carteira igual à do app antigo (carteira_game.py + carteira_visual.py), com as mesmas medidas e cores:
 ///   1. cartão "Carteira" com o valor total e a variação desde o último fechamento
@@ -250,7 +251,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
       ]),
     );
     return Row(children: [
-      GestureDetector(key: const Key('cart_avatar'), onTap: () => perfilPedido.value++, child: _avatar(54, nivel?['nivel'] is num ? 'Nv ${nivel!['nivel']}' : null)),
+      Toque(key: const Key('cart_avatar'), onTap: () => perfilPedido.value++, child: _avatar(54, nivel?['nivel'] is num ? 'Nv ${nivel!['nivel']}' : null)),
       const SizedBox(width: 12),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -464,7 +465,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
     final nome = rot.contains(' · ') ? rot.split(' · ').first : (classe == 'rf' ? 'Renda fixa' : '');
     final res = p['pct'] is num ? (p['pct'] as num) * 100 : null;
     final cor = _corPct(res);
-    return GestureDetector(
+    return Toque(
       key: Key('cart_ativo_${p['id']}'),
       behavior: HitTestBehavior.opaque,
       onTap: () async {
@@ -535,7 +536,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
         const SizedBox(width: 8),
         if (tot != null) Text(_pct1(tot), key: const Key('cart_ret_temporada'), style: TextStyle(fontSize: 17, fontFamily: 'Baloo2', fontWeight: FontWeight.w900, height: 1.25, color: cor)),
         const SizedBox(width: 8),
-        GestureDetector(
+        Toque(
           key: const Key('cart_ver_ranking'),
           onTap: () {
             rankingPedido.value = 'carteira'; // a aba Ranking já abre na Carteira
@@ -554,7 +555,7 @@ class _CarteiraTelaState extends State<CarteiraTela> {
   // ---- botões de ação
   Widget _acoes() {
     Widget b(String chave, String rotulo, String ic, List<Color> cores, VoidCallback acao) => Expanded(
-          child: GestureDetector(
+          child: Toque(
             key: Key(chave),
             onTap: acao,
             child: Container(

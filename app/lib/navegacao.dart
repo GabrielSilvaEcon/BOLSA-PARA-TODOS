@@ -122,7 +122,8 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
 
   // ---- deslizar para trocar de seção (segunda forma de navegar; os botões continuam valendo)
   late final AnimationController _entrada = AnimationController(vsync: this, duration: const Duration(milliseconds: 260), value: 1);
-  double _arrasto = 0, _sentido = 0; // deslocamento do dedo e de onde a seção nova entra (-1 esquerda, 1 direita)
+  final _arrasto = ValueNotifier<double>(0); // só a posição da tela muda: nada é redesenhado enquanto o dedo anda
+  double _sentido = 0; // deslocamento do dedo e de onde a seção nova entra (-1 esquerda, 1 direita)
 
   /// Troca de seção (botão, swipe ou pedido de dentro de uma tela): toca o som da seção só quando muda de verdade.
   void _irPara(int i, {double sentido = 0}) {
@@ -131,7 +132,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     setState(() {
       _aba = i;
       _sentido = sentido;
-      _arrasto = 0;
+      _arrasto.value = 0;
     });
     if (sentido != 0) _entrada.forward(from: 0);
   }
@@ -139,8 +140,8 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
   bool get _podeDeslizar => modoJogo.value == 0 && !(_chaves[_aba].currentState?.canPop() ?? false);
 
   void _deslizou(DragEndDetails d, double largura) {
-    final v = d.primaryVelocity ?? 0, dx = _arrasto;
-    setState(() => _arrasto = 0);
+    final v = d.primaryVelocity ?? 0, dx = _arrasto.value;
+    _arrasto.value = 0;
     if (!_podeDeslizar) return;
     final double passo = (v.abs() > 450 ? v : (dx.abs() > largura * 0.22 ? dx : 0.0)).sign; // velocidade ou distância
     if (passo == 0) return;
@@ -157,6 +158,7 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
     modoJogo.removeListener(_redesenhar);
     perfilPedido.removeListener(_abrirPerfil);
     _entrada.dispose();
+    _arrasto.dispose();
     super.dispose();
   }
 
@@ -233,16 +235,16 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
                   // arrasto horizontal: só reconhece se o dedo andar mais na horizontal que na vertical (a rolagem continua);
                   // listas, gráficos e campos com gesto horizontal próprio vencem, porque estão por cima
                   onHorizontalDragUpdate: (d) {
-                    if (_podeDeslizar) setState(() => _arrasto += d.delta.dx);
+                    if (_podeDeslizar) _arrasto.value += d.delta.dx;
                   },
                   onHorizontalDragEnd: (d) => _deslizou(d, c.maxWidth),
-                  onHorizontalDragCancel: () => setState(() => _arrasto = 0),
+                  onHorizontalDragCancel: () => _arrasto.value = 0,
                   child: AnimatedBuilder(
-                    animation: _entrada,
+                    animation: Listenable.merge([_entrada, _arrasto]),
                     builder: (_, filho) {
                       final e = Curves.easeOutCubic.transform(_entrada.value);
                       // o dedo puxa a tela um pouco (com resistência); a seção nova entra deslizando pelo lado certo
-                      final dx = _arrasto * 0.35 + (1 - e) * _sentido * c.maxWidth * 0.3;
+                      final dx = _arrasto.value * 0.35 + (1 - e) * _sentido * c.maxWidth * 0.3;
                       return Transform.translate(offset: Offset(dx, 0), child: Opacity(opacity: (0.4 + 0.6 * e).clamp(0.0, 1.0), child: filho));
                     },
                     child: IndexedStack(

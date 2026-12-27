@@ -28,6 +28,7 @@ import 'resultado_paineis.dart' show BotaoResultado, CorResultado;
 import 'sem_conexao.dart';
 import 'som.dart';
 import 'visual_batalha.dart';
+import 'toque.dart';
 
 /// A Loja: uma lista de seções (Passe, combos, TickerCoins e os itens por tipo), cada uma com poucos cartões. Tocar num item abre o palco com ele
 /// grande, o preço e os outros do mesmo tipo. Dados do servidor (`GET /loja`); quem cobra e entrega é sempre o servidor. Medidas em pontos (1189 de largura).
@@ -415,7 +416,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
 
   Widget _cartaoCombo(double u, Map<String, dynamic> it, int i) {
     final de = ((it['de'] as num?) ?? 0).toInt(), preco = ((it['preco'] as num?) ?? 0).toInt(), falta = _saldo < preco;
-    return GestureDetector(
+    return Toque(
       key: Key('loja_item_${it['id']}'),
       behavior: HitTestBehavior.opaque,
       onTap: () => _abrirItem('combo', i),
@@ -564,7 +565,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
         em(1047, 1062, 122, 136, _seta(u, 'loja_depois', true, () => _escolher(_sel + 1, u: u))),
       ],
       if (it != null) ...[
-        em(337, 1062, 516, 198, GestureDetector(key: const Key('loja_placa'), onTap: it['kind'] == 'combo' ? () => _verCombo(it) : null, child: Image.asset('assets/comprar/placa.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium))),
+        em(337, 1062, 516, 198, Toque(key: const Key('loja_placa'), onTap: it['kind'] == 'combo' ? () => _verCombo(it) : null, child: Image.asset('assets/comprar/placa.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium))),
         em(385, 1074, 420, 78, IgnorePointer(child: LetraRelevo(nomeDoItem(it), key: const Key('loja_nome'), tam: 62, u: u))),
         ..._raridade(u, em, it),
         em(378, 1200, 433, 44, IgnorePointer(child: FittedBox(fit: BoxFit.scaleDown, child: Text(it['kind'] == 'combo' ? _resumoDoCombo(it) : tipoDoItem(it), style: barlow(35 * u, cor: const Color(0xFFB6C0D0)))))),
@@ -581,7 +582,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
           right: 0,
           top: 9 * u,
           height: 82 * u,
-          child: GestureDetector(
+          child: Toque(
             key: Key(mais ? 'loja_saldo' : 'loja_saldo_palco'),
             onTap: _d == null || !mais ? null : () => abrirExtratoTC(context, _d!),
             child: Container(
@@ -747,7 +748,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
     return Semantics(
       button: true,
       selected: sel,
-      child: GestureDetector(
+      child: Toque(
         key: Key('${key}_item_${it['id']}'),
         onTap: aoTocar,
         child: AnimatedContainer(

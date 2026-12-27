@@ -5,6 +5,7 @@ import 'package:flutter/material.dart' hide Semantics, Text, TextPainter;
 import 'idioma/pecas.dart';
 
 import 'pecas_ouro.dart' show barlow;
+import 'toque.dart';
 
 /// Peças do Ticker Pass nas medidas da arte aprovada (largura 1189): `u` = largura / 1189.
 
@@ -198,7 +199,7 @@ class BotaoPasse extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         button: true,
         label: rotulo,
-        child: GestureDetector(
+        child: Toque(
           behavior: HitTestBehavior.opaque,
           onTap: aoTocar,
           child: CustomPaint(

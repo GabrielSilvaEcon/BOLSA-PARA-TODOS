@@ -11,6 +11,7 @@ import 'aprender.dart' show AreaTela;
 import 'navegacao.dart' show saldoMudou;
 import 'sem_conexao.dart';
 import 'treino/alvos.dart';
+import 'toque.dart';
 
 /// Aprender: um mundo por vez num cartão gigante que desliza para os lados (tela montada pelas medidas da arte aprovada, 1125 de largura).
 /// CONTINUAR abre direto a próxima lição; tocar no resto do cartão abre a trilha do mundo. Nada fica trancado.
@@ -168,7 +169,7 @@ class _AprenderTelaState extends State<AprenderTela> {
                 button: true,
                 selected: i == _p % areas.length,
                 label: '${a['titulo']}',
-                child: GestureDetector(
+                child: Toque(
                   key: Key('mundo_ic_${a['id']}'),
                   behavior: HitTestBehavior.opaque,
                   onTap: () => _ir(i, areas.length),
@@ -318,7 +319,7 @@ class _Mundo extends StatelessWidget {
     final borda = Color.lerp(_ouro, Color.lerp(cor, const Color(0xFF26407F), 0.72), longe)!;
     Widget uma(Widget w) => FittedBox(fit: BoxFit.scaleDown, child: w);
 
-    return GestureDetector(
+    return Toque(
       onTap: aoTocar,
       child: DecoratedBox(
         decoration: BoxDecoration(

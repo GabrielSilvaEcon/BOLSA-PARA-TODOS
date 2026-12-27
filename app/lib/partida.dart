@@ -146,7 +146,7 @@ class _PartidaTelaState extends State<PartidaTela> {
     _ocupado = true;
     final id = _ordem.novo();
     try {
-      final r = await widget.api.get(_inc.consulta(_base));
+      final r = await widget.api.consultar(_inc.consulta(_base));
       if (_ordem.aceitar(id)) _aplicar(r); // chegou depois de uma jogada mais nova: o retrato já está velho
     } catch (_) {
       // falha de rede passageira: tenta de novo no próximo segundo
@@ -254,9 +254,9 @@ class _PartidaTelaState extends State<PartidaTela> {
         _seqOk = seq;
       } else if (ev == 'setup') {
         // decisão da janela do setup (entrar/recusar): quem vale é o servidor, com o prazo dele
-        r = await widget.api.post('$_base/setup', {'acao': (v['dados'] as Map?)?['acao'], 'q': (v['dados'] as Map?)?['q']});
+        r = await widget.api.jogar('$_base/setup', {'acao': (v['dados'] as Map?)?['acao'], 'q': (v['dados'] as Map?)?['q']});
       } else {
-        r = await widget.api.post('$_base/acao', {'dados': v['dados'] ?? {}});
+        r = await widget.api.jogar('$_base/acao', {'dados': v['dados'] ?? {}});
       }
       _erro = '';
       _seqTratada = seq;
