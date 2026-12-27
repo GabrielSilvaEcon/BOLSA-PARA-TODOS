@@ -1047,11 +1047,11 @@ def explicar_mesa(r: dict) -> list[tuple[str, str]]:
             elif x.get("duplicada"):
                 linhas.append(("Linha repetida", f"{nome.get(x['papel'], x['papel'])} em {x['preco']:.2f}: já havia outra do mesmo tipo na mesma zona, só a primeira vale."))
             elif x.get("ok") is False and x.get("bonus_pct"):
-                linhas.append(("Linha errada", f"{nome.get(x['papel'], x['papel'])} em {x['preco']:.2f}: {x['bonus_pct']:.1f}% de bônus."))
+                linhas.append(("Não rompeu" if x["papel"] == "rompimento" else "Linha errada", f"{nome.get(x['papel'], x['papel'])} em {x['preco']:.2f}: {x['bonus_pct']:.1f}% de bônus."))
             elif x.get("anulada"):
                 linhas.append(("Linha anulada", f"{nome.get(x['papel'], x['papel'])} em {x['preco']:.2f}: outra linha contrária no mesmo nível, as duas não contam."))
             elif x.get("ok"):
-                linhas.append(("Linha confirmada", f"{nome.get(x['papel'], x['papel'])} em {x['preco']:.2f}: +{x['bonus_pct']:.1f}% de bônus."))
+                linhas.append((("Rompeu para cima" if x["acima"] else "Rompeu para baixo") if x["papel"] == "rompimento" and "acima" in x else "Linha confirmada", f"{nome.get(x['papel'], x['papel'])} em {x['preco']:.2f}: +{x['bonus_pct']:.1f}% de bônus."))
         if bn.get("direcao_ok"):
             linhas.append(("Direção certa", f"Você previu {est.get('direcao')} e o preço foi nessa direção: +{bn.get('direcao_pct', 5):.0f}% de bônus."))
         if "pnl_bruto" in fin:

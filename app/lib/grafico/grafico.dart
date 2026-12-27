@@ -131,8 +131,8 @@ class _GraficoNativoState extends State<GraficoNativo> with TickerProviderStateM
   String? _recusa(Ferramenta f, double pr) {
     if (!f.nivel || f == Ferramenta.alvo || _refPreco <= 0) return null;
     final ref = _refPreco, tol = _tol;
-    if (f == Ferramenta.suporte && pr > ref + tol) return 'O suporte fica abaixo do preço atual. Para apostar que o preço sobe, use o rompimento.';
-    if (f == Ferramenta.resistencia && pr < ref - tol) return 'A resistência fica acima do preço atual. Para apostar que o preço cai, use o rompimento.';
+    if (f == Ferramenta.suporte && pr > ref + tol) return 'O suporte fica abaixo do preço atual. Se você acha que o preço passa daí, use o rompimento.';
+    if (f == Ferramenta.resistencia && pr < ref - tol) return 'A resistência fica acima do preço atual. Se você acha que o preço passa daí, use o rompimento.';
     if (f == Ferramenta.rompimento && (pr - ref).abs() <= tol) return 'O rompimento não pode ficar colado no preço atual. Afaste a linha.';
     for (final d in widget.desenhos) {
       if (!d.ferramenta.nivel || d.ferramenta == Ferramenta.alvo || ((d.p1 ?? 0) - pr).abs() > tol) continue;
@@ -143,12 +143,15 @@ class _GraficoNativoState extends State<GraficoNativo> with TickerProviderStateM
     return null;
   }
 
-  /// Linha confirmada soma, linha errada desconta o mesmo valor; a distância só rende até 2 ATR.
-  void _avisarPeso(double dist) {
+  /// Linha confirmada soma, linha errada desconta o mesmo valor; a distância só rende até 2 ATR. O rompimento desconta também quando o preço nem chega
+  /// lá (só o suporte e a resistência ficam de fora da conta nesse caso), e o aviso precisa dizer isso.
+  void _avisarPeso(Ferramenta f, double dist) {
     if (_refPreco <= 0) return;
     final plena = max(max(2 * _atr, .016 * _refPreco), .02);
     final pct = (min(dist, plena) / _refPreco * 100).toStringAsFixed(1).replaceAll('.', ',');
-    widget.aoAviso?.call('Se acertar: +$pct% de bônus. Se errar: −$pct%. Se o preço nem chegar lá, não conta (teto de 30% no total).');
+    widget.aoAviso?.call(f == Ferramenta.rompimento
+        ? 'Se o preço passar da linha: +$pct% de bônus. Se não passar até o fim: −$pct%.'
+        : 'Se acertar: +$pct% de bônus. Se errar: −$pct%. Se o preço nem chegar lá, não conta.');
   }
 
   late List<double?> _mm20 = media(widget.velas, 20), _mm50 = media(widget.velas, 50), _mm200 = media(widget.velas, 200);
@@ -266,7 +269,7 @@ class _GraficoNativoState extends State<GraficoNativo> with TickerProviderStateM
         return;
       }
       _adicionar(Desenho.nivel(f, pr));
-      _avisarPeso((pr - _refPreco).abs());
+      _avisarPeso(f, (pr - _refPreco).abs());
     } else if (f.doisPontos) {
       final i = _candle(p.dx);
       if (_pendente == null) {
@@ -285,7 +288,7 @@ class _GraficoNativoState extends State<GraficoNativo> with TickerProviderStateM
       _adicionar(Desenho.dois(f, min(ia, i), ia <= i ? pa : pr, max(ia, i), ia <= i ? pr : pa));
       if (f != Ferramenta.tendencia) {
         final (b, t) = (min(pa, pr), max(pa, pr));                 // a distância da zona é a da borda mais próxima (zero se envolve o preço)
-        _avisarPeso(b <= _refPreco && _refPreco <= t ? 0 : min((b - _refPreco).abs(), (t - _refPreco).abs()));
+        _avisarPeso(f, b <= _refPreco && _refPreco <= t ? 0 : min((b - _refPreco).abs(), (t - _refPreco).abs()));
       }
     } else if (f == Ferramenta.nota) {
       final i = _candle(p.dx);
@@ -634,11 +637,14 @@ class _Pintor extends CustomPainter {
             ..strokeWidth = lw);
         }
         if (u != null) {
-          _etiquetaArte(canvas, u, d.ferramenta, y, pw, cor, etiquetas, acende);
+          final r = _etiquetaArte(canvas, u, d.ferramenta, y, pw, cor, etiquetas, acende);
+          if (d.ferramenta == Ferramenta.rompimento) _setaRompe(canvas, Offset(r.left - 44 * u, y), d.p1! >= g._refPreco, 46 * u, 9 * u, cor);
           continue;
         }
         _etiqueta(canvas, precoTxt(d.p1!), pw, y, size.width, cor, const Color(0xFF0A1C3C));
-        _rotulo(canvas, d.ferramenta.rotulo.toUpperCase(), y, cor, usados);
+        final rompe = d.ferramenta == Ferramenta.rompimento;
+        final r = _rotulo(canvas, rompe ? 'ROMPE' : d.ferramenta.rotulo.toUpperCase(), y, cor, usados);
+        if (rompe) _setaRompe(canvas, Offset(r.right + 13, y), d.p1! >= g._refPreco, 13, 2.6, cor);
         if (!w.somenteLeitura) {
           // alça para arrastar
           canvas.drawCircle(Offset(pw - 14, y), 6 + 2 * acende, Paint()..color = cor);
@@ -750,8 +756,8 @@ class _Pintor extends CustomPainter {
   static const _fundoEtiqueta = {Ferramenta.suporte: Color(0xFF2B7855), Ferramenta.resistencia: Color(0xFF8C3536), Ferramenta.rompimento: Color(0xFFA88A2C)};
 
   /// O nome da linha na ponta direita; se já houver uma etiqueta ali, esta vai para o lado.
-  void _etiquetaArte(Canvas c, double u, Ferramenta f, double y, double pw, Color cor, List<Rect> outras, double acende) {
-    final tp = _tp2(f.rotulo, 34.6 * u);
+  Rect _etiquetaArte(Canvas c, double u, Ferramenta f, double y, double pw, Color cor, List<Rect> outras, double acende) {
+    final tp = _tp2(f == Ferramenta.rompimento ? 'Rompe' : f.rotulo, 34.6 * u);
     var r = Rect.fromLTWH(pw - 10 * u - tp.width - 36 * u, y - 28 * u, tp.width + 36 * u, 56 * u);
     for (var k = 0; k < outras.length; k++) {
       for (final o in outras) {
@@ -766,6 +772,26 @@ class _Pintor extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 4 * u);
     tp.paint(c, Offset(r.left + 18 * u, y - tp.height / 2));
+    return r;
+  }
+
+  /// A seta do rompimento atravessa a linha para o lado que o preço precisa passar: acima do preço de partida é para cima, abaixo é para baixo.
+  void _setaRompe(Canvas c, Offset o, bool sobe, double meia, double larg, Color cor) {
+    final s = sobe ? -1.0 : 1.0, ponta = Offset(o.dx, o.dy + s * meia), aba = meia * .5;
+    final p = Path()
+      ..moveTo(o.dx, o.dy - s * meia * .8)
+      ..lineTo(ponta.dx, ponta.dy)
+      ..moveTo(o.dx - aba, ponta.dy - s * aba)
+      ..lineTo(ponta.dx, ponta.dy)
+      ..lineTo(o.dx + aba, ponta.dy - s * aba);
+    for (final (l, k) in [(larg * 1.9, const Color(0xFF14316A)), (larg, cor)]) {
+      c.drawPath(p, Paint()
+        ..color = k
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = l
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round);
+    }
   }
 
   TextPainter _tp2(String t, double s) => TextPainter(text: TextSpan(text: t, style: TextStyle(fontFamily: 'Barlow', fontSize: s, height: 1.2, letterSpacing: 0, fontWeight: FontWeight.w500, color: Colors.white)), textDirection: TextDirection.ltr)..layout();
@@ -810,7 +836,7 @@ class _Pintor extends CustomPainter {
     _texto(c, t, Offset(pw + 4, y), 10, letra, peso: FontWeight.w800);
   }
 
-  void _rotulo(Canvas c, String t, double y, Color cor, List<double> usados) {
+  Rect _rotulo(Canvas c, String t, double y, Color cor, List<double> usados) {
     var yy = y;
     for (var k = 0; k < 10 && usados.any((u) => (u - yy).abs() < 17); k++) {
       yy += 17;
@@ -820,6 +846,7 @@ class _Pintor extends CustomPainter {
     final r = Rect.fromLTWH(4, yy - 8, tp.width + 10, 16);
     c.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(5)), Paint()..color = cor);
     tp.paint(c, Offset(9, yy - tp.height / 2));
+    return r;
   }
 
   TextPainter _tp(String t, double s, Color cor, FontWeight peso) =>

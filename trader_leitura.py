@@ -6,7 +6,8 @@ Cada desenho vira um item com `ok` = True (acertou), False (errou) ou None (o pr
 
   suporte      o preço desceu até a linha (mínima ≤ P + tol) e voltou: fechou acima de P + tol antes de fechar abaixo de P − 2·tol.
   resistência  o espelho: subiu até a linha e voltou para baixo antes de romper.
-  rompimento   o preço fechou além da linha (do lado oposto de onde estava no fim da análise), com folga de tol.
+  rompimento   o preço fechou além da linha (do lado oposto de onde estava no fim da análise), com folga de tol. Aqui não existe None: não chegar até a
+               linha também é não romper (nos gráficos do jogo, a 2 ATR rompe em ~55% das vezes; sem contar os que não chegam seria ~73%).
   alvo         o preço tocou o alvo (máxima ou mínima, conforme o lado).
   tendência    a linha projetada no futuro: nos primeiros candles do replay, o preço ficou do lado certo dela em ≥ 70% dos fechamentos
                (linha de alta = suporte inclinado: fechamento ≥ linha − tol; linha de baixa = o contrário). Nota parcial = fração.
@@ -101,7 +102,7 @@ def _nivel(papel: str, p: float, rep: list[dict], ref: float, tol: float) -> tup
     elif papel == "rompimento":
         acima = p >= ref
         ok = any((c["c"] > p + tol) if acima else (c["c"] < p - tol) for c in rep)
-        txt = f"Rompimento em {_fmt(p)}: " + ("o preço rompeu, como você previu." if ok else "o preço não rompeu.")
+        txt = f"Rompimento em {_fmt(p)}: " + ("o preço passou da linha, como você previu." if ok else "o preço não passou da linha até o fim.")
     else:                                                   # alvo
         acima = p >= ref
         ok = any((c["h"] >= p) if acima else (c["l"] <= p) for c in rep)
@@ -234,7 +235,7 @@ def bonus_linhas(leitura: dict | None, ref: float, cripto: bool = False, direcao
         if i not in estado and x.get("ok") is not None:
             vale = efetiva * (FATOR_CRIPTO if cripto else 1.0) * (1 if x["ok"] else -1)
         soma += vale
-        out.append({"papel": x["papel"], "preco": x["preco"], "ok": x.get("ok"), "anulada": estado.get(i) == "anulada", "invalida": estado.get(i) == "invalida",
+        out.append({"papel": x["papel"], "preco": x["preco"], "acima": p >= ref, "ok": x.get("ok"), "anulada": estado.get(i) == "anulada", "invalida": estado.get(i) == "invalida",
                     "duplicada": estado.get(i) == "duplicada", "dist_pct": round(dist * 100, 2), "bonus_pct": round(vale * 100, 2)})
     linhas = max(-BONUS_TETO, min(BONUS_TETO, soma))
     total = max(-BONUS_TETO, min(BONUS_TETO, linhas + (BONUS_DIRECAO if direcao_ok else 0.0)))
