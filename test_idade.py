@@ -82,3 +82,4 @@ def test_faixa_da_loja_no_servidor(cli):  # noqa: F811
 def test_app_ads(cli):  # noqa: F811
     r = cli.get("/app-ads.txt")
     assert r.status_code == 200 and r.text.startswith("google.com, pub-9792078855903775, DIRECT") and r.headers["content-type"].startswith("text/plain")
+    assert cli.get("/", follow_redirects=False).headers["location"] == "/jogar"

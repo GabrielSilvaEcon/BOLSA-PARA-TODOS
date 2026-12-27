@@ -27,6 +27,15 @@ TickerHunters es un **juego educativo de simulación** para quien tiene 16 años
 
 El jugador ve que la supervisión está activa y recibe un aviso cuando algo cambia.
 
+**Resumen de nuestra evaluación de riesgos**
+
+| Riesgo | Qué hacemos | Qué queda |
+| Contacto con desconocidos | Conversaciones y amistades empiezan desactivadas; filtro, bloqueo y denuncia | Medio: nadie comprueba la edad con un documento |
+| Demasiado tiempo de juego | Límite por día, aviso de pausa cada hora, ningún premio por tiempo de uso | Medio: el juego invita a volver todos los días |
+| Gastos | Compra desactivada hasta que el responsable la active; nada de lo que se vende ayuda a ganar | Bajo |
+| Confundir el juego con el mercado real | Gráficos inventados e identificados como simulados; avisos en las lecciones | Medio: ganar en el juego puede dar demasiada confianza |
+| Datos personales | Guardamos solo lo necesario; la fecha de nacimiento no se guarda | Bajo |
+
 **Límites que necesitas conocer**
 
 - El PIN no prueba que quien lo creó sea un adulto. Crea el PIN tú mismo, justo al principio, y no se lo digas al jugador.

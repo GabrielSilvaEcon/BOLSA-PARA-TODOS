@@ -27,6 +27,15 @@ TickerHunters is an **educational simulation game** for people aged 16 and over.
 
 The player sees that supervision is active and is told when something changes.
 
+**Summary of our risk assessment**
+
+| Risk | What we do | What still remains |
+| Contact with strangers | Conversations and friend requests start turned off; filter, block and report | Medium: nobody checks age with a document |
+| Too much play time | Daily limit, a break reminder every hour, no prize for time spent | Medium: the game invites players back every day |
+| Spending | Purchases off until the guardian turns them on; nothing sold helps to win | Low |
+| Mistaking the game for the real market | Invented charts, labelled as simulated; notices in the lessons | Medium: winning in the game can create too much confidence |
+| Personal data | We keep only what is needed; the date of birth is not stored | Low |
+
 **Limits you need to know**
 
 - The PIN does not prove that whoever created it is an adult. Create the PIN yourself, right at the start, and do not tell it to the player.

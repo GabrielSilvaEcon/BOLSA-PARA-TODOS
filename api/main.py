@@ -3891,6 +3891,13 @@ def _pagina_legal(nome: str, idioma: str | None, navegador: str | None):
     return HTMLResponse(PL.pagina(nome, lg), headers={"Content-Language": lg, "Vary": "Accept-Language"})
 
 
+@app.get("/", include_in_schema=False)
+def raiz():
+    """O endereço puro é o "site do desenvolvedor" na Google Play: mostra a página do jogo."""
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse("/jogar", status_code=302)
+
+
 @app.get("/app-ads.txt")
 def app_ads():
     """Diz ao Google (e a quem compra anúncios) que só esta conta do AdMob pode vender espaço neste app. É um arquivo público, por definição."""
