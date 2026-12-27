@@ -50,7 +50,7 @@ class PlacarGuerra extends StatelessWidget {
   }
 
   Widget _linhaCla(Map c, Object? minimo, double u) {
-    final meu = c['clan_id'] == d.clanId, pos = (c['posicao'] as num?)?.toInt() ?? 0, n = (c['jogadores'] as num?)?.toInt() ?? 0, nota = c['pontuacao'] as num?;
+    final meu = c['clan_id'] == d.clanId, pos = (c['posicao'] as num?)?.toInt() ?? 0, n = (c['jogadores'] as num?)?.toInt() ?? 0, lucro = c['lucro'] as num? ?? 0;
     return PainelGuerra(
       key: ValueKey('gv_rank_${c['clan_id']}'),
       u: u,
@@ -77,13 +77,13 @@ class PlacarGuerra extends StatelessWidget {
           ]),
         ),
         SizedBox(width: 16 * u),
-        nota == null ? Text(pctGuerra(nota), style: rubik(44 * u, p: FontWeight.w600, cor: corGuerra(nota))) : Conta(nota, builder: (v) => Text(pctGuerra(v), style: rubik(44 * u, p: FontWeight.w600, cor: corGuerra(nota)))),
+        Conta(lucro, builder: (v) => Text(lucroGuerra(v), maxLines: 1, style: rubik(40 * u, p: FontWeight.w600, cor: corGuerra(lucro)))),
       ]),
     );
   }
 
   Widget _linhaJogador(Map x, double u) {
-    final souEu = eu.isNotEmpty && x['email'] == eu, ops = (x['ops'] as num?)?.toInt() ?? 0, ret = x['retorno_pct'] as num?;
+    final souEu = eu.isNotEmpty && x['email'] == eu, ops = (x['ops'] as num?)?.toInt() ?? 0, lucro = x['lucro'] as num?;
     return Container(
       height: 112 * u,
       padding: EdgeInsets.symmetric(horizontal: 34 * u),
@@ -93,7 +93,7 @@ class PlacarGuerra extends StatelessWidget {
         SizedBox(width: 24 * u),
         Expanded(child: Text(souEu ? 'Você' : '${x['nome']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(37 * u, p: FontWeight.w500))),
         Text('$ops operaç${ops == 1 ? 'ão' : 'ões'}', style: rubik(30 * u, cor: apagadoGuerra)),
-        SizedBox(width: 178 * u, child: Text(pctGuerra(ret), textAlign: TextAlign.right, style: rubik(38 * u, p: FontWeight.w600, cor: corGuerra(ret)))),
+        SizedBox(width: 230 * u, child: Text(lucroGuerra(lucro), maxLines: 1, textAlign: TextAlign.right, style: rubik(36 * u, p: FontWeight.w600, cor: corGuerra(lucro)))),
       ]),
     );
   }
@@ -109,8 +109,8 @@ class PlacarGuerra extends StatelessWidget {
           'Todos os clãs disputam juntos, por 48 horas, com uma moeda do mercado do jogo. O preço é simulado, igual para todos.',
           'Cada jogador recebe a mesma banca de ${tcentavos(r['banca'] as num?)}, só para a guerra. Seu T\$ não é usado.',
           'Comprar ganha se o preço subir; vender ganha se cair. Cada abertura e cada fechamento custa ${'${r['custo_pct'] ?? 0}'.replaceAll('.', ',')}%.',
-          'A nota do clã é a média do retorno dos ${r['melhores']} melhores jogadores. Vale a partir de ${r['min_jogadores']} jogador${r['min_jogadores'] == 1 ? '' : 'es'}.',
-          'No fim, as posições abertas fecham sozinhas. O clã de maior nota leva ${tcentavos(r['premio'] as num?)}, dividido entre quem jogou.',
+          'O placar soma o lucro e o prejuízo de todos os jogadores do clã que operaram. Vale a partir de ${r['min_jogadores']} jogador${r['min_jogadores'] == 1 ? '' : 'es'}.',
+          'No fim, as posições abertas fecham sozinhas. Vence o clã que lucrar mais ou, se todos perderem, o que perder menos. Ele leva ${tcentavos(r['premio'] as num?)}, dividido entre quem jogou.',
         ])
           Padding(
             padding: EdgeInsets.only(bottom: 24 * e),

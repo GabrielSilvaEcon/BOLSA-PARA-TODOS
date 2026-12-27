@@ -5,8 +5,9 @@ REGRAS (todas no servidor; o app só mostra e pede)
 · Banca IGUAL para todo mundo: T$ 10.000 de uso exclusivo da guerra (dinheiro de jogo da guerra; NUNCA sai nem entra na Carteira). Quem não joga não perde nada.
 · UM ativo por guerra, igual para todos: o servidor sorteia entre as moedas do jogo quando a guerra começa (antes disso ninguém sabe qual é) e guarda em `config_sistema` (`gva:<id>`).
 · Preço = o do mercado simulado do jogo, lido PELO SERVIDOR na hora da ordem. O app nunca manda preço. Comprar (alta) ou vender a descoberto (queda), sem alavancagem.
-· Placar do clã = média do retorno % dos N melhores jogadores que operaram (padrão 10). Clã só entra na disputa com o mínimo de jogadores (padrão 1).
-· Ao fim, posições abertas fecham sozinhas no preço do último minuto da guerra. Vence o clã de maior pontuação; empate: mais jogadores, depois menor id.
+· Placar do clã = lucro ou prejuízo somado, em T$, de todos os jogadores que operaram: vence quem lucra mais ou, se todos perderem, quem perde menos.
+  Clã só entra na disputa com o mínimo de jogadores (padrão 1).
+· Ao fim, posições abertas fecham sozinhas no preço do último minuto da guerra. Empate: mais jogadores, depois menor id.
 · Prêmio FIXO em T$ para o clã vencedor, dividido igualmente entre os jogadores dele que operaram. Crédito idempotente (chave única por guerra e jogador).
   Os demais clãs qualificados ganham pontos de clã (progressão permanente, sem T$).
 · Nenhuma tabela nova: a conta da guerra de cada jogador fica no estado dele (`guerra_viva`) e o resultado em `config_sistema` (`gv:<id>`).
@@ -38,7 +39,6 @@ CONFIG_PADRAO = {
     "max_abertas": 6,                  # posições abertas ao mesmo tempo
     "min_ordem": 10_000,               # centavos: T$ 100 por ordem
     "custo_pct": 0.1,                  # % cobrado na abertura e no fechamento (evita ganhar com micro-oscilações)
-    "melhores": 10,
     "min_jogadores": 1,
     "pontos_vencedor": 30,
     "pontos_participante": 10,
@@ -241,22 +241,15 @@ def _participantes(gid: str) -> dict[str, list[dict]]:
     return out
 
 
-def pontuacao(retornos: list[float], cfg: dict) -> float:
-    """Média do retorno % dos N melhores."""
-    top = sorted(retornos, reverse=True)[:int(cfg["melhores"])]
-    return round(sum(top) / len(top), 2) if top else 0.0
-
-
 def _tabela(gid: str, precos: dict[str, float], cfg: dict) -> list[dict]:
     clas = {c["id"]: c for c in banco._selecionar_todos("clan_clans", {"estado": "ativo"}, ["id", "nome", "sigla", "brasao"])}
     linhas = []
     for cl, js in _participantes(gid).items():
         if cl not in clas:
             continue
-        rets = [retorno_pct(j["conta"], precos, cfg) for j in js]
         linhas.append({"clan_id": cl, "nome": clas[cl]["nome"], "sigla": clas[cl]["sigla"], "brasao": clas[cl]["brasao"], "jogadores": len(js),
-                       "pontuacao": pontuacao(rets, cfg), "lucro": sum(patrimonio(j["conta"], precos) - int(cfg["banca"]) for j in js), "qualificado": len(js) >= int(cfg["min_jogadores"])})
-    linhas.sort(key=lambda x: (not x["qualificado"], -x["pontuacao"], -x["jogadores"], x["clan_id"]))
+                       "lucro": sum(patrimonio(j["conta"], precos) - int(cfg["banca"]) for j in js), "qualificado": len(js) >= int(cfg["min_jogadores"])})
+    linhas.sort(key=lambda x: (not x["qualificado"], -x["lucro"], -x["jogadores"], x["clan_id"]))
     for i, x in enumerate(linhas, 1):
         x["posicao"] = i
     return linhas
@@ -384,7 +377,7 @@ def estado(clan_id: str, email: str, agora: datetime | None = None) -> dict:
             res = resultado(j["id"])                                          # preço de fechamento indisponível: tenta de novo na próxima abertura da tela
     out = {"guerra": {"id": j["id"], "estado": j["estado"], "inicio": _iso(j["inicio"]), "fim": _iso(j["fim"]), "proxima": _iso(j["proxima"]), "agora": _iso(agora)},
            "regras": {"banca": int(cfg["banca"]), "premio": int(cfg["premio"]), "max_abertas": int(cfg["max_abertas"]),
-                      "min_ordem": int(cfg["min_ordem"]), "custo_pct": float(cfg["custo_pct"]), "melhores": int(cfg["melhores"]), "min_jogadores": int(cfg["min_jogadores"]),
+                      "min_ordem": int(cfg["min_ordem"]), "custo_pct": float(cfg["custo_pct"]), "min_jogadores": int(cfg["min_jogadores"]),
                       "moedas": [{"simbolo": ativo, "nome": NOMES.get(ativo, ativo)}]},
            "ativa": bool(cfg["ativa"]), "precos": None, "eu": None, "ranking": [], "meu_cla": None, "resultado": res}
     try:
@@ -416,7 +409,7 @@ def estado(clan_id: str, email: str, agora: datetime | None = None) -> dict:
     out["ranking"] = tab[:20] + ([mine] if mine and mine["posicao"] > 20 else [])
     cl = S.cla(clan_id) or {}
     out["meu_cla"] = {"clan_id": clan_id, "nome": cl.get("nome"), "sigla": cl.get("sigla"), "brasao": cl.get("brasao"), "posicao": mine["posicao"] if mine else None,
-                      "pontuacao": mine["pontuacao"] if mine else 0.0, "jogadores": mine["jogadores"] if mine else 0,
+                      "lucro": mine["lucro"] if mine else 0, "jogadores": mine["jogadores"] if mine else 0,
                       "qualificado": bool(mine and mine["qualificado"]), "pontos": int((mine or {}).get("pontos") or 0),
                       "membros": _membros(clan_id, j["id"], valem, cfg) if valem else []}
     return out
@@ -429,6 +422,6 @@ def _membros(clan_id: str, gid: str, precos: dict, cfg: dict) -> list[dict]:
     for r in rows:
         c = _ler(r["email"], gid)
         if c and c["clan"] == clan_id and int(c["ops"]) >= 1:
-            out.append({"email": r["email"], "nome": nomes.get(r["email"]) or "Jogador", "retorno_pct": retorno_pct(c, precos, cfg), "ops": int(c["ops"])})
+            out.append({"email": r["email"], "nome": nomes.get(r["email"]) or "Jogador", "retorno_pct": retorno_pct(c, precos, cfg), "lucro": patrimonio(c, precos) - int(cfg["banca"]), "ops": int(c["ops"])})
     out.sort(key=lambda x: -x["retorno_pct"])
     return out

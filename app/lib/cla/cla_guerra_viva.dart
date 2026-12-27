@@ -236,7 +236,7 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
             Column(key: ValueKey('gv_podio_${i + 1}'), mainAxisSize: MainAxisSize.min, children: [
               FittedBox(fit: BoxFit.scaleDown, child: Text('${c['nome']}'.toUpperCase(), maxLines: 1, style: rubik(30 * u, p: FontWeight.w500, cor: claroGuerra))),
               SizedBox(height: 1 * u),
-              Text(pctGuerra(c['pontuacao'] as num?), style: rubik(33 * u, p: FontWeight.w500, cor: corGuerra(c['pontuacao'] as num?))),
+              Text(lucroGuerra(c['lucro'] as num?), style: rubik(33 * u, p: FontWeight.w500, cor: corGuerra(c['lucro'] as num?))),
             ]),
           ),
         ],
@@ -291,7 +291,7 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
   }
 
   Widget _destaque(int i, Map x, double u) {
-    final souEu = widget.eu.isNotEmpty && x['email'] == widget.eu, ret = x['retorno_pct'] as num?;
+    final souEu = widget.eu.isNotEmpty && x['email'] == widget.eu, lucro = x['lucro'] as num?;
     return PainelGuerra(
       key: ValueKey('gv_destaque_$i'),
       u: u,
@@ -306,7 +306,7 @@ class _ClaGuerraVivaState extends State<ClaGuerraViva> {
         SizedBox(width: 18 * u),
         Expanded(child: Text(souEu ? 'Você' : '${x['nome']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(38 * u, p: FontWeight.w500, cor: claroGuerra))),
         SizedBox(width: 16 * u),
-        Text(pctGuerra(ret), style: rubik(38 * u, p: FontWeight.w500, cor: corGuerra(ret))),
+        Text(lucroGuerra(lucro), style: rubik(38 * u, p: FontWeight.w500, cor: corGuerra(lucro))),
       ]),
     );
   }

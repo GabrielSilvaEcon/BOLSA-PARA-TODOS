@@ -168,7 +168,7 @@ def jogar(cid, emails, ganho_pct, precos):
         GV.abrir(cid, e, "NVRM", "compra", 900_000, f"k-{cid[:4]}-{i}-0001", SAB)
 
 
-def test_vence_o_cla_de_maior_media_e_o_premio_fixo_e_dividido_e_pago_uma_vez(db, precos):
+def test_vence_o_cla_que_mais_lucra_e_o_premio_fixo_e_dividido_e_pago_uma_vez(db, precos):
     a, b = dois_clas()
     ea, eb = ["u00@x", "u01@x", "u02@x"], ["u10@x", "u11@x", "u12@x"]
     for i, e in enumerate(ea):
@@ -178,7 +178,7 @@ def test_vence_o_cla_de_maior_media_e_o_premio_fixo_e_dividido_e_pago_uma_vez(db
     precos["NVRM"] = 105_000.0
     antes = {e: caixa(e) for e in ea + eb}
     r = GV.apurar(None, APOS)
-    assert r["vencedor"] == a and [x["clan_id"] for x in r["clas"]] == [a, b] and r["clas"][0]["pontuacao"] > 0 > r["clas"][1]["pontuacao"]
+    assert r["vencedor"] == a and [x["clan_id"] for x in r["clas"]] == [a, b] and r["clas"][0]["lucro"] > 0 > r["clas"][1]["lucro"]
     for e in ea:
         assert caixa(e) == antes[e] + 500_000 // 3                         # prêmio fixo dividido igualmente entre quem jogou
     for e in eb:
@@ -196,7 +196,7 @@ def test_posicao_aberta_fecha_sozinha_no_preco_do_fim(db, precos):
         GV.abrir(a, e, "NVRM", "compra", 500_000, f"k-aberta-{i}-01", SAB)
     precos["NVRM"] = 110_000.0                                                # +10% no preço final
     r = GV.apurar(None, APOS)
-    assert r["clas"][0]["pontuacao"] == pytest.approx(4.95, abs=0.01)      # 500k * 10% = 50k sobre 1M, menos o custo de 0,1% da abertura
+    assert r["clas"][0]["lucro"] == 3 * (50_000 - 500)      # cada um: 500k * 10% = 50k, menos o custo de 0,1% da abertura
 
 
 def test_cla_com_um_so_jogador_ja_vale_e_pode_vencer(db, precos):
@@ -217,9 +217,25 @@ def test_cla_abaixo_do_minimo_configurado_nao_vence(db, precos):
     assert r["vencedor"] is None and caixa("u01@x") == caixa("u02@x") and S.cla(a)["pontos_guerra"] == 0
 
 
-def test_pontuacao_usa_so_os_melhores():
-    cfg = {**GV.CONFIG_PADRAO, "melhores": 2}
-    assert GV.pontuacao([10.0, 4.0, -50.0, 1.0], cfg) == 7.0 and GV.pontuacao([], cfg) == 0.0
+def test_vence_quem_lucra_mais_no_total_e_nao_quem_tem_a_maior_media(db, precos):
+    """Decisão do dono: conta o T$ somado do clã. Dois ganhando 4,5% somam mais do que um só ganhando 6%."""
+    a, b = dois_clas()
+    GV.abrir(a, "u00@x", "NVRM", "compra", 900_000, "k-a-0-00001", SAB)
+    GV.abrir(a, "u01@x", "NVRM", "compra", 900_000, "k-a-1-00001", SAB)
+    GV.abrir(b, "u10@x", "NVRM", "compra", 990_000, "k-b-0-00001", SAB)
+    precos["NVRM"] = 105_000.0
+    r = GV.apurar(None, APOS)
+    assert r["vencedor"] == a and [x["lucro"] for x in r["clas"]] == [2 * (45_000 - 900), 49_500 - 990]
+
+
+def test_se_todos_perdem_vence_quem_perdeu_menos(db, precos):
+    a, b = dois_clas()
+    GV.abrir(a, "u00@x", "NVRM", "compra", 900_000, "k-a-0-00001", SAB)
+    GV.abrir(a, "u01@x", "NVRM", "compra", 100_000, "k-a-1-00001", SAB)
+    GV.abrir(b, "u10@x", "NVRM", "compra", 800_000, "k-b-0-00001", SAB)
+    precos["NVRM"] = 95_000.0
+    r = GV.apurar(None, APOS)
+    assert r["vencedor"] == b and 0 > r["clas"][0]["lucro"] > r["clas"][1]["lucro"]
 
 
 def test_ranking_dos_clas_soma_o_lucro_de_todas_as_guerras_uma_vez_por_guerra(db, precos, monkeypatch):
@@ -261,8 +277,8 @@ def test_tela_traz_o_que_o_app_le(db):
     assert {"banca", "premio", "moedas", "min_ordem"} <= set(e["regras"])
     assert {"caixa", "patrimonio", "retorno_pct", "posicoes", "ops"} <= set(e["eu"])
     assert e["guerra"]["estado"] == "ao_vivo" and e["eu"]["posicoes"][0]["moeda"] == "NVRM"
-    assert {"brasao", "nome", "jogadores", "pontuacao", "qualificado", "posicao"} <= set(e["ranking"][0])
-    assert e["meu_cla"]["membros"][0]["email"] == "u00@x" and {"nome", "ops", "retorno_pct"} <= set(e["meu_cla"]["membros"][0])   # o app acha o rosto pelo e-mail
+    assert {"brasao", "nome", "jogadores", "lucro", "qualificado", "posicao"} <= set(e["ranking"][0])
+    assert e["meu_cla"]["membros"][0]["email"] == "u00@x" and {"nome", "ops", "retorno_pct", "lucro"} <= set(e["meu_cla"]["membros"][0])   # o app acha o rosto pelo e-mail
     ap = GV.estado(a, "u00@x", APOS)
     assert ap["guerra"]["estado"] == "encerrada" and ap["resultado"]["guerra"] == "gv20260307"
 
@@ -286,7 +302,7 @@ def test_depois_do_fim_a_tela_traz_o_retorno_final_o_premio_recebido_e_os_pontos
 
 def test_cla_fora_dos_vinte_primeiros_ve_a_propria_colocacao(db, monkeypatch):
     a, _ = dois_clas()
-    linha = {"nome": "X", "sigla": "X", "brasao": "", "jogadores": 1, "qualificado": True, "pontuacao": 1.0}
+    linha = {"nome": "X", "sigla": "X", "brasao": "", "jogadores": 1, "qualificado": True, "lucro": 100}
     monkeypatch.setattr(GV, "tabela_ao_vivo", lambda gid, cfg: [{**linha, "clan_id": f"z{i}", "posicao": i} for i in range(1, 31)] + [{**linha, "clan_id": a, "posicao": 31}])
     e = GV.estado(a, "u00@x", DOM)
     assert [x["posicao"] for x in e["ranking"]] == [*range(1, 21), 31] and e["meu_cla"]["posicao"] == 31
