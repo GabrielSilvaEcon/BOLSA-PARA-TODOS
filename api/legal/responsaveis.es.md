@@ -7,15 +7,15 @@ TickerHunters es un **juego educativo de simulación** para quien tiene 16 años
 - **Contacto con otras personas:** el juego tiene amigos, conversaciones y clanes. La edad de cada uno es la que él indicó, y nosotros no comprobamos documentos.
 - **Tiempo de juego:** hay misiones, cofres y temporadas que invitan a volver todos los días.
 - **Azar:** el premio de cada cofre es al azar. Los cofres solo se ganan jugando, no se venden, y las probabilidades aparecen en el juego.
-- **Dinero:** hoy el juego no vende nada por dinero real. Hay videos de anuncios opcionales.
+- **Dinero:** el juego puede vender TickerCoins y el Pase Premium, que solo cambian la apariencia y nunca ayudan a ganar partidas. En las cuentas de 16 y 17 años la compra empieza desactivada y solo el responsable la activa. También hay videos de anuncios opcionales.
 - **Mercado financiero:** el juego enseña ideas de análisis de gráficos. Ganar en el juego no significa ganar en el mercado real, donde se puede perder dinero.
 
 **Lo que ya viene protegido a los 16 y 17 años**
 
-- Las solicitudes de amistad, las conversaciones con amigos y el chat del clan empiezan desactivados.
+- Las solicitudes de amistad, las conversaciones con amigos, el chat del clan y las compras con dinero empiezan desactivados.
 - La cuenta no aparece en la búsqueda de jugadores, y el perfil solo se abre para amigos.
 - Los anuncios no son personalizados.
-- Los recordatorios en el celular empiezan desactivados.
+- Los avisos en el celular empiezan desactivados.
 - El nombre de jugador y el avatar siguen apareciendo en las partidas, en el clan y en el ranking. Elijan juntos un nombre que no identifique al jugador.
 
 **Cómo usar el Área del Responsable**
@@ -32,6 +32,7 @@ El jugador ve que la supervisión está activa y recibe un aviso cuando algo cam
 - El PIN no prueba que quien lo creó sea un adulto. Crea el PIN tú mismo, justo al principio, y no se lo digas al jugador.
 - La protección depende de la edad indicada. Si está mal, escríbenos.
 - Ningún control sustituye la conversación en casa.
+- Usa también el control de Google Play: en sus ajustes puedes exigir contraseña en cada compra.
 
 **Si algo pasa**
 

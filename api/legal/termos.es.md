@@ -17,7 +17,9 @@
 | Amistades, invitaciones, clan y mensajes que envías en el chat del clan, en el muro y en las conversaciones | Hacer que la parte social funcione |
 | Denuncias, con el fragmento del mensaje denunciado, sanciones y apelaciones | Moderar las conversaciones, proteger a los jugadores y permitir que quien fue sancionado se defienda |
 | Idioma del juego | Mostrar el juego y enviar los correos en tu idioma |
-| Notificaciones del juego | Avisarte de lo que pasó. En el celular solo aparecen si lo permites, y los recordatorios se programan en el propio dispositivo |
+| Notificaciones del juego | Avisarte de lo que pasó. En el celular solo aparecen si lo permites. Los recordatorios se programan en el propio dispositivo |
+| Solo si activas los avisos de amigos y mensajes: la dirección de avisos del dispositivo (un código de Firebase, de Google) y su idioma | Avisarte en el celular cuando llega una solicitud de amistad, un mensaje, un desafío o un recado. El aviso dice quién escribió, nunca el texto del mensaje, y no se envía de 22 h a 8 h (hora de Brasilia) |
+| Solo si compras algo: el producto, el número de pedido en Google Play, la fecha y un código de la compra. No recibimos los datos de la tarjeta | Entregar la compra, deshacer reembolsos y guardar el comprobante |
 | Respuesta sobre la edad: guardamos solo si tienes 18 años y el día de la respuesta o, si aún no los tienes, el mes en que cumplirás 18. La fecha de nacimiento no se guarda | Comprobar la edad mínima y proteger a quien tiene 16 o 17 años |
 | Solo en cuentas de 16 y 17 años: el tiempo de juego de cada uno de los últimos 14 días, lo que el responsable activó y su PIN (guardado solo como código cifrado) | Hacer funcionar la protección y el Área del Responsable |
 | Registros de seguridad (p. ej.: inicio de sesión, cambio de contraseña, eliminación) | Proteger tu cuenta |
@@ -41,7 +43,7 @@ Solo con quienes necesitamos para que la app funcione:
 
 - **Supabase** (inicio de sesión y base de datos);
 - **Render** (servidor);
-- **Google** (solo si inicias sesión con Google o ves un video con recompensa).
+- **Google** (solo si inicias sesión con Google, ves un video con recompensa, activas los avisos de amigos y mensajes o compras algo en Google Play. En la compra enviamos un código que vincula el pago con tu cuenta del juego, sin nombre ni correo).
 
 Estos servicios pueden guardar y tratar los datos fuera de tu país, incluso fuera de Brasil y de la Unión Europea. No vendemos tus datos.
 
@@ -56,15 +58,16 @@ Estos servicios pueden guardar y tratar los datos fuera de tu país, incluso fue
 
 - **Cuenta, progreso, mensajes, sanciones y apelaciones:** mientras exista la cuenta.
 - **Notificaciones:** hasta unos 6 meses.
+- **Dirección de avisos del dispositivo:** hasta que desactives los avisos, cierres sesión o borres la app.
 - **Registros de seguridad:** hasta unos 13 meses. Después de eliminar la cuenta, quedan solo con un código interno, sin nombre ni correo.
-- **Al eliminar la cuenta**, borramos sus datos, incluidos los mensajes. Además de los registros de seguridad, puede quedar un código, sin nombre ni correo, que impide volver a usar el mismo cupón o prueba gratis.
+- **Al eliminar la cuenta**, borramos sus datos, incluidos los mensajes. Además de los registros de seguridad, pueden quedar el comprobante de cada compra, vinculado solo a un código interno, y un código, sin nombre ni correo, que impide volver a usar el mismo cupón o prueba gratis.
 - Las copias de seguridad de los proveedores pueden tardar un tiempo más en ser reemplazadas.
 
 ### 6. Tus derechos
 
 Puedes ver, corregir y copiar tus datos, y **eliminar tu cuenta** en cualquier momento:
 
-- **Copiar mis datos:** Pantalla de inicio → engranaje (Ajustes) → Copiar mis datos. Para lo que no aparezca en esa copia, escríbenos.
+- **Descargar mis datos:** Pantalla de inicio → engranaje (Ajustes) → Descargar mis datos. El archivo trae lo que guardamos sobre ti. Si echas en falta algo, escríbenos.
 - **Eliminar la cuenta en la app:** Pantalla de inicio → engranaje (Ajustes) → Eliminar mi cuenta.
 - **Eliminar la cuenta sin la app:** [página de eliminación de cuenta](/excluir-conta).
 
@@ -78,10 +81,10 @@ La app es para quien tiene **16 años o más**. Preguntamos la fecha de nacimien
 
 De los 16 a los 17 años, la cuenta está protegida:
 
-- las solicitudes de amistad, las conversaciones con amigos y el chat del clan empiezan **desactivados**, y solo el responsable puede activarlos;
+- las solicitudes de amistad, las conversaciones con amigos, el chat del clan y las compras con dinero empiezan **desactivados**, y solo el responsable puede activarlos;
 - la cuenta no aparece en la búsqueda de jugadores, y el perfil solo se abre para amigos;
 - el responsable puede crear un PIN en el Área del Responsable, limitar el tiempo por día y seguir el uso;
-- los recordatorios en el celular empiezan desactivados;
+- los avisos en el celular empiezan desactivados;
 - el nombre de jugador, el avatar, la liga y los trofeos siguen apareciendo en las partidas, en el clan y en el ranking.
 
 Guía para madres, padres y responsables: [página de los responsables](/responsaveis).
@@ -111,16 +114,17 @@ Nada en la app (setups, Mentor, lecciones, gráficos, rankings) es una recomenda
 - No se pueden convertir en dinero ni transferir.
 - Solo sirven para cambiar la apariencia (avatar, fondos, marcos y celebraciones). Nada de lo que se compra, con dinero o con TickerCoins, mejora tu resultado en las partidas.
 - El T$, que se usa para mejorar setups, solo se gana jugando: no se vende ni forma parte de lo que se paga.
-- **Hoy el juego no vende nada por dinero real.** Cuando haya compras, las procesará la tienda de aplicaciones, que es quien recibe los datos de la tarjeta, y el precio aparecerá antes de confirmar.
-- **Ticker Pass Premium:** cuando esté a la venta, el precio y todos los premios aparecerán antes de la compra. Vale solo para la temporada en que se compró, cada premio se libera cuando llegas a su nivel y nada es al azar. Los premios del Premium son TickerCoins y artículos de apariencia. Lo que reclames sigue siendo tuyo después de la temporada; el marco del Premium vale hasta que termine. Si ya tienes uno de los artículos, recibes TickerCoins en su lugar.
+- **Compras con dinero real:** el juego puede vender paquetes de TickerCoins y el Ticker Pass Premium, solo en la app instalada desde Google Play. Quien cobra y recibe los datos de la tarjeta es Google Play, y el precio aparece antes de confirmar. Mientras la venta no esté abierta, la Tienda muestra "pronto".
+- **Compras de quien tiene 16 o 17 años:** empiezan desactivadas. Solo el responsable puede activarlas, en el Área del Responsable.
+- **Ticker Pass Premium:** el precio y todos los premios aparecen antes de la compra. Vale solo para la temporada en que se compró, cada premio se libera cuando llegas a su nivel y nada es al azar. Los premios del Premium son TickerCoins y artículos de apariencia. Lo que reclames sigue siendo tuyo después de la temporada; el marco del Premium vale hasta que termine. Si ya tienes uno de los artículos, recibes TickerCoins en su lugar.
 - **Cofres:** se ganan jugando, no se venden, y el premio de cada uno es al azar.
-- **Reembolso:** en esas compras podrás desistir en el plazo que marque la ley de tu país, además de las reglas de reembolso de la tienda. Pídelo por correo a TickerHunters@gmail.com.
+- **Reembolso:** puedes desistir de la compra en el plazo que marque la ley de tu país, además de las reglas de reembolso de Google Play. Pídelo en Google Play o por correo a TickerHunters@gmail.com. Con el reembolso, el juego retira las TickerCoins que aún no se usaron o el Premium. Las TickerCoins ya usadas no se convierten en deuda.
 
 ### 5. Reglas de conducta
 
 Está prohibido hacer trampa, usar bots, explotar fallos, ofender, acosar o amenazar a otros jugadores, tener conversaciones inapropiadas con menores de edad, difundir estafas o usar nombres ofensivos.
 
-Quien lo incumpla puede ver su mensaje eliminado, recibir una advertencia, quedarse 7 días sin escribir en las conversaciones o tener la cuenta suspendida, según la gravedad. El juego muestra el motivo, y puedes apelar cada decisión una vez, en la propia app. Quien tiene la cuenta suspendida aún puede apelar, copiar sus datos y eliminar la cuenta.
+Quien lo incumpla puede ver su mensaje eliminado, recibir una advertencia, quedarse 7 días sin escribir en las conversaciones o tener la cuenta suspendida, según la gravedad. El juego muestra el motivo, y puedes apelar cada decisión una vez, en la propia app. Quien tiene la cuenta suspendida aún puede apelar, descargar sus datos y eliminar la cuenta.
 
 ### 6. Cambios
 

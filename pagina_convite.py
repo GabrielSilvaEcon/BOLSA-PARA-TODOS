@@ -1,14 +1,15 @@
 """A página do link que vai em tudo o que se compartilha (rota /jogar), nos 4 idiomas do jogo.
 
-As tags og: fazem o WhatsApp e as redes mostrarem a imagem e o título junto do link. Quando o jogo entrar na Google Play, basta LOJA_ABERTA = True:
-os links já espalhados passam a levar para lá."""
+As tags og: fazem o WhatsApp e as redes mostrarem a imagem e o título junto do link. Quando o jogo entrar na Google Play, basta criar
+LOJA_ABERTA=sim no Render: os links já espalhados passam a levar para lá."""
 from __future__ import annotations
 
 import functools
 import html
+import os
 import pathlib
 
-LOJA_ABERTA = False
+LOJA_ABERTA = (os.environ.get("LOJA_ABERTA") or "").strip().lower() == "sim"
 LOJA = "https://play.google.com/store/apps/details?id=com.tickerhunters.tickerhunters"
 ENDERECO = "https://tickerhunters-api.onrender.com/jogar"
 IMAGENS = pathlib.Path(__file__).with_name("api") / "convite"
@@ -16,22 +17,22 @@ IMAGENS = pathlib.Path(__file__).with_name("api") / "convite"
 _TEXTOS = {
     "pt-BR": ("TickerHunters: duelos de trading", "Compre ou venda, leia o gráfico e vença o seu rival em 90 segundos. Grátis e com dinheiro do jogo.",
               "Leia o gráfico. Vença o rival.",
-              ["Duelos de 90 segundos com gráficos do mercado", "Seis ligas, da Sardinha à Baleia", "Clãs, guerras e lições de trading"],
+              ["Duelos de 90 segundos em gráficos simulados", "Seis ligas, da Sardinha à Baleia", "Clãs, guerras e lições de trading"],
               "Baixar na Google Play", "Em breve na Google Play",
               "O TickerHunters é um jogo. O dinheiro é virtual, não vale dinheiro de verdade, e nada aqui é recomendação de investimento.", "Termos e Privacidade"),
     "pt-PT": ("TickerHunters: duelos de trading", "Compra ou vende, lê o gráfico e vence o teu rival em 90 segundos. Grátis e com dinheiro do jogo.",
               "Lê o gráfico. Vence o rival.",
-              ["Duelos de 90 segundos com gráficos do mercado", "Seis ligas, da Sardinha à Baleia", "Clãs, guerras e lições de trading"],
+              ["Duelos de 90 segundos em gráficos simulados", "Seis ligas, da Sardinha à Baleia", "Clãs, guerras e lições de trading"],
               "Descarregar na Google Play", "Em breve na Google Play",
               "O TickerHunters é um jogo. O dinheiro é virtual, não vale dinheiro a sério, e nada aqui é recomendação de investimento.", "Termos e Privacidade"),
     "en": ("TickerHunters: trading duels", "Buy or sell, read the chart and beat your rival in 90 seconds. Free, with in-game money.",
            "Read the chart. Beat your rival.",
-           ["90-second duels on market charts", "Six leagues, from Sardine to Whale", "Clans, wars and trading lessons"],
+           ["90-second duels on simulated charts", "Six leagues, from Sardine to Whale", "Clans, wars and trading lessons"],
            "Get it on Google Play", "Coming soon to Google Play",
            "TickerHunters is a game. The money is virtual, has no real-world value, and nothing here is investment advice.", "Terms and Privacy"),
     "es": ("TickerHunters: duelos de trading", "Compra o vende, lee el gráfico y vence a tu rival en 90 segundos. Gratis y con dinero del juego.",
            "Lee el gráfico. Vence a tu rival.",
-           ["Duelos de 90 segundos con gráficos del mercado", "Seis ligas, de la Sardina a la Ballena", "Clanes, guerras y lecciones de trading"],
+           ["Duelos de 90 segundos en gráficos simulados", "Seis ligas, de la Sardina a la Ballena", "Clanes, guerras y lecciones de trading"],
            "Descargar en Google Play", "Muy pronto en Google Play",
            "TickerHunters es un juego. El dinero es virtual, no vale dinero real, y nada aquí es una recomendación de inversión.", "Términos y Privacidad"),
 }

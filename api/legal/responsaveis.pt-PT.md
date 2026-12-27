@@ -7,15 +7,15 @@ O TickerHunters é um **jogo educativo de simulação** para quem tem 16 anos ou
 - **Contacto com outras pessoas:** o jogo tem amigos, conversas e clãs. A idade de cada um é a que ele indicou, e nós não verificamos documentos.
 - **Tempo de jogo:** há missões, cofres e temporadas que convidam a voltar todos os dias.
 - **Sorteio:** o prémio de cada cofre é sorteado. Os cofres só se ganham a jogar, não são vendidos, e as probabilidades aparecem no jogo.
-- **Dinheiro:** hoje o jogo não vende nada por dinheiro real. Há vídeos de anúncio opcionais.
+- **Dinheiro:** o jogo pode vender TickerCoins e o Passe Premium, que só mudam a aparência e nunca ajudam a ganhar partidas. Nas contas de 16 e 17 anos, a compra começa desligada e só o responsável a ativa. Há também vídeos de anúncio opcionais.
 - **Mercado financeiro:** o jogo ensina ideias de análise de gráficos. Ganhar no jogo não quer dizer ganhar no mercado real, onde se pode perder dinheiro.
 
 **O que já vem protegido aos 16 e 17 anos**
 
-- Pedidos de amizade, conversas com amigos e chat do clã começam desligados.
+- Pedidos de amizade, conversas com amigos, chat do clã e compras com dinheiro começam desligados.
 - A conta não aparece na pesquisa de jogadores, e o perfil só abre para amigos.
 - Os anúncios não são personalizados.
-- Os lembretes no telemóvel começam desligados.
+- Os avisos no telemóvel começam desligados.
 - O nome de jogador e o avatar continuam a aparecer nas partidas, no clã e no ranking. Escolham juntos um nome que não identifique o jogador.
 
 **Como usar a Área do Responsável**
@@ -32,6 +32,7 @@ O jogador vê que a supervisão está ativa e é avisado quando algo muda.
 - O PIN não prova que quem o criou é um adulto. Crie o PIN você mesmo, logo no início, e não o diga ao jogador.
 - A proteção depende da idade indicada. Se estiver errada, escreva-nos.
 - Nenhum controlo substitui a conversa em casa.
+- Use também o controlo da própria Google Play: nas definições dela é possível exigir palavra-passe em todas as compras.
 
 **Se algo acontecer**
 

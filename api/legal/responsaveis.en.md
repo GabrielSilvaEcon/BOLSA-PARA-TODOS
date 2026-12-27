@@ -7,15 +7,15 @@ TickerHunters is an **educational simulation game** for people aged 16 and over.
 - **Contact with other people:** the game has friends, conversations and clans. Each person's age is the one they stated, and we do not check documents.
 - **Play time:** there are missions, vaults and seasons that invite players to come back every day.
 - **Random prizes:** the prize in each vault is random. Vaults are only earned by playing, they are not sold, and the odds are shown in the game.
-- **Money:** today the game sells nothing for real money. There are optional video ads.
+- **Money:** the game may sell TickerCoins and the Premium Pass, which only change how things look and never help win matches. On accounts of players aged 16 and 17, purchases start turned off and only the guardian can turn them on. There are also optional video ads.
 - **Financial market:** the game teaches ideas about chart analysis. Winning in the game does not mean winning in the real market, where people can lose money.
 
 **What is already protected at ages 16 and 17**
 
-- Friend requests, conversations with friends and clan chat start turned off.
+- Friend requests, conversations with friends, clan chat and real-money purchases start turned off.
 - The account does not appear in the player search, and the profile only opens for friends.
 - Ads are not personalized.
-- Phone reminders start turned off.
+- Phone notifications start turned off.
 - The player name and avatar still appear in matches, in the clan and in the ranking. Choose together a name that does not identify the player.
 
 **How to use the Guardian Area**
@@ -32,6 +32,7 @@ The player sees that supervision is active and is told when something changes.
 - The PIN does not prove that whoever created it is an adult. Create the PIN yourself, right at the start, and do not tell it to the player.
 - The protection depends on the age that was stated. If it is wrong, write to us.
 - No control replaces talking at home.
+- Also use Google Play's own control: in its settings you can require a password for every purchase.
 
 **If something happens**
 

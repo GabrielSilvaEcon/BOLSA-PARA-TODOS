@@ -12,10 +12,10 @@ Entre pela [versão web do jogo](https://gabrielsilvaecon.github.io/BOLSA-PARA-T
 
 **O que é apagado**
 
-Sua conta e login, perfil, saldo e histórico do jogo, carteira virtual, TickerCoins, amizades, mensagens, participação no clã, notificações e sessões. Se você for líder de um clã, a liderança passa para outro membro; se estiver sozinho nele, o clã também é apagado. A exclusão é imediata e não pode ser desfeita.
+Sua conta e login, perfil, saldo e histórico do jogo, carteira virtual, TickerCoins, amizades, mensagens, seu nome nas partidas já jogadas, participação no clã, notificações e sessões. Se você for líder de um clã, a liderança passa para outro membro; se estiver sozinho nele, o clã também é apagado. A exclusão é imediata e não pode ser desfeita.
 
 **O que pode ficar**
 
-Registros de segurança com um código interno, sem nome nem e-mail, por até cerca de 13 meses, e um código que impede usar de novo o mesmo cupom ou teste grátis.
+Registros de segurança com um código interno, sem nome nem e-mail, por até cerca de 13 meses, o comprovante de cada compra (produto, data e número do pedido, ligado só a um código interno) e um código que impede usar de novo o mesmo cupom ou teste grátis.
 
 [Política de Privacidade e Termos de Uso](/privacidade)
