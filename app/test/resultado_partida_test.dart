@@ -273,7 +273,7 @@ expect(t.widget<Text>(find.byKey(const Key('placar_voce'))).data, ResultadoParti
       expect(t.getSize(notas).height > t.getSize(find.byKey(const Key('resultado_motivos'))).height * 0.5, isTrue);
       expect(find.byKey(const Key('resultado_lucro')), findsNothing);      // o saldo aparece só no placar, junto com o do adversário
       await _mentor(t);
-      await _ve(t, ['Você lucrou, mas a execução teve falhas.', 'Operação sem stop', 'Defina o stop junto.', 'LIÇÃO DO MENTOR', 'SEU DESAFIO', 'Na próxima partida, toda operação nasce com stop.']);
+      await _ve(t, ['Você lucrou, mas a execução teve falhas.', 'Operação sem stop', 'Defina o stop junto.', 'RECOMENDAÇÃO', 'Na próxima partida, toda operação nasce com stop.', 'LIÇÃO DO MENTOR']);
       expect(find.text('Stop é o cinto de segurança do trade.'), findsOneWidget);
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());

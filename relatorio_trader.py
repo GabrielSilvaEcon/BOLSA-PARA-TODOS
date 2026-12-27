@@ -13,7 +13,7 @@ DIAS_MAX = 70                      # a temporada é o mês: cobre a atual e a pa
 PARTIDAS_DIA = 60                  # resultados guardados um a um no dia
 BARRAS_HOJE = 7                    # barras do gráfico de Hoje: as últimas partidas
 PERIODOS = ("hoje", "semana", "temporada")
-NOTAS = {"tendencia": "Tendência", "momento": "Entrada", "risco": "Risco", "disciplina": "Disciplina"}
+NOTAS = {"tendencia": "Leitura", "momento": "Entrada", "risco": "Risco", "disciplina": "Execução"}
 _SEMANA = ("SEG", "TER", "QUA", "QUI", "SEX", "SÁB", "DOM")
 
 

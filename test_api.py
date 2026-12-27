@@ -759,7 +759,7 @@ def test_por_que_entrou_chega_ao_mentor(cli, monkeypatch):
         cli.get(f"/trade/solo/{pid}")                      # o resultado fecha a partida
         return pid
     m = cli.post(f"/mentor/{jogar(True)}", json={}).json()["mentor"]
-    assert any(l.get("motivo") == "tendencia" for l in m["leitura"]), m["leitura"]
+    assert "Você disse que entrou pela tendência" in __import__("json").dumps(m["ops"], ensure_ascii=False)
 
 
 def test_visual_batalha_padrao_e_equipado(cli):

@@ -1666,12 +1666,15 @@ def registrar_acao(p: dict, cenario: dict, jog: str, dados: dict, agora: float) 
         except TQ.ErroQtd as e:
             raise ErroTrader(str(e))
     ac = {**(val or _validar_acao(dados, sim, sim["preco_atual"], n, nr)), "aid": aid, "jogador": jog, "rodada": r, "n_rev": n, "ordem": int(p.get("seq_acao", 0)) + 1, "t": float(agora)}
+    if isinstance((dados or {}).get("ind"), list):                              # indicadores ligados na tela: só o Mentor usa
+        ac["ind"] = sorted({x for x in dados["ind"] if x in INDICADORES_MESA})
     p["seq_acao"] = ac["ordem"]
     acoes.append(ac)
     p["versao"] += 1
     return ac, True
 
 
+INDICADORES_MESA = ("vol", "mm20", "mme9", "bb", "sr", "rsi", "macd", "atr")
 MOTIVOS = ("tendencia", "rompimento", "suporte", "intuicao")
 
 
@@ -1896,8 +1899,11 @@ def _fechar_rodada_mesa(p: dict, cenario: dict) -> None:
         res["limite_atingido"] = bool(sim["bloq"])
         try:                                                                   # Mentor: diagnóstico da partida calculado UMA vez, junto do resultado
             import mentor as MT
+            cfg = cfg_de(p)
+            fonte = {"passos": rep, "grupo": cenario.get("grupo"), "acoes": acoes_da_rodada(p, r, j), "ref": ref, "cap": capital_de(p, j), "taxa": float(cfg.get("taxa", TQ.TAXA_B3)),
+                     "passo": float(cfg.get("passo", TQ.PASSO_ACAO)), "seg": float(cfg["t_replay_s"]) / max(1, nr)} if qtd_de(p) else None      # o próprio motor da partida
             res["mentor"] = MT.diagnosticar(sim["trades"], cen_r["candles"][cen_r["n_analise"]:], p["estrategias"][k], res, ant=cen_r["candles"][:cen_r["n_analise"]],
-                                            motivos=(p.get("motivos") or {}).get(k))
+                                            motivos=(p.get("motivos") or {}).get(k), fonte=fonte)
         except Exception:
             res["mentor"] = None
         p["resultados"][k] = res

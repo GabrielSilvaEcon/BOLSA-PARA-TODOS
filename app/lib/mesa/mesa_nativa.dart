@@ -390,7 +390,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
   bool _acao(Map<String, dynamic> d) {
     if (a?['modo'] != 'replay' || a?['pausada'] == true || !_livre) return false;
     final aid = '${DateTime.now().microsecondsSinceEpoch.toRadixString(16)}${Random().nextInt(1 << 20).toRadixString(16)}';
-    _envia('acao', {'aid': aid, ...d});
+    _envia('acao', {'aid': aid, ...d, if (widget.host.guerra == null) 'ind': [...ind]}); // o Mentor só cobra a leitura de indicador que estava ligado
     _pendSeq = seq;
     _pendAte = DateTime.now().add(const Duration(seconds: 5));
     Som.tocar('toque');

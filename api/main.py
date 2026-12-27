@@ -2195,7 +2195,7 @@ def _mentor_fim(q: Quem, pid: str, res: dict | None, livre: bool = False) -> dic
     try:
         doc = banco.sis_estado_ler(q.email, "mentor_hist") or {}
         ops = [o.get("pct") for o in (((res or {}).get("fin") or {}).get("ops") or []) if isinstance(o, dict)]
-        h, novo = MT.registrar(doc.get("h"), pid, m.get("tags") or [], m.get("notas"), m.get("tipo"), ops)
+        h, novo = MT.registrar(doc.get("h"), pid, m.get("tags") or [], m.get("notas"), m.get("tipo"), ops, m.get("av"))
         if novo:
             banco.sis_estado_gravar(q.email, "mentor_hist", {"h": h})
     except Exception as e:
