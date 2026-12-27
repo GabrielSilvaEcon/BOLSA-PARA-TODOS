@@ -12,6 +12,7 @@ import 'replay.dart';
 
 import 'package:flutter/services.dart';
 
+import 'cla/cla_replay.dart';
 import 'compartilhar.dart';
 import 'confete.dart';
 import 'escudo.dart';
@@ -207,8 +208,11 @@ class ResultadoPartida {
 /// Tela de resultado de um duelo em três páginas que se deslizam: Resultado (VITÓRIA / EMPATE / DERROTA, lucro, pontos, troféus, placar, divisão),
 /// Operações (ativo, rosca, gráfico e sequência) e Análise (o gráfico com os desenhos ✔/✖). O botão Continuar fica sempre à vista.
 class ResultadoPartidaTela extends StatefulWidget {
-  const ResultadoPartidaTela({super.key, required this.r, required this.continuar, this.fim, this.tela, this.jogarNovamente, this.voltarAoMenu, this.api});
+  const ResultadoPartidaTela({super.key, required this.r, required this.continuar, this.fim, this.tela, this.jogarNovamente, this.voltarAoMenu, this.api, this.salaId});
   final ResultadoPartida r;
+
+  /// O duelo online, para mandar o replay no chat do clã.
+  final String? salaId;
 
   /// Para os botões do Mentor (Aprender e Treino Gráfico). Sem ela, eles não aparecem.
   final Api? api;
@@ -582,7 +586,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
 
   void _replay() {
     final advs = ((confrontoPartida?['adversarios'] as List?) ?? const []).whereType<Map>().toList(), rev = r.trofeus?['revanche'];
-    abrirReplay(context, widget.tela!, titulo: r.ticker == '—' ? '' : r.ticker, estado: r.estado, eu: _avatarVoce, pessoas: advs.isEmpty && rev is Map ? [rev] : advs);
+    abrirReplay(context, widget.tela!, titulo: r.ticker == '—' ? '' : r.ticker, estado: r.estado, eu: _avatarVoce, pessoas: advs.isEmpty && rev is Map ? [rev] : advs, noCla: widget.api == null || widget.salaId == null ? null : mandarReplayNoCla(widget.api!, widget.salaId!));
   }
 
   String get _nomeAdv {

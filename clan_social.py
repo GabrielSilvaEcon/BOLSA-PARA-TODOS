@@ -148,16 +148,66 @@ def _presenca(clan_id: str, email: str, agora: datetime) -> None:
         banco.registrar_erro("clan_social.presenca", e)
 
 
+def _chave_do_app(chave: str | None) -> str | None:
+    """A chave que o app manda nunca se passa por um cartão de replay."""
+    return f"app:{chave}" if chave and chave.startswith(_REPLAY) else chave
+
+
 def enviar_chat(clan_id: str, email: str, texto: str, chave: str | None = None, agora: datetime | None = None) -> dict:
     agora = _agora(agora)
     _membro(clan_id, email)
     _exigir_conversa(email)
     _presenca(clan_id, email, agora)
-    return _enviar(clan_id, email, texto, None, chave, agora)
+    return _enviar(clan_id, email, texto, None, _chave_do_app(chave), agora)
+
+
+# O replay de um duelo é uma mensagem comum do chat (vale denúncia, remoção, silêncio e limite de envio). Os dados do cartão vão na `chave`:
+# "replay|<partida>|<resultado>|<placar de quem mandou>|<placar do rival>|<ativo>". Repetir o mesmo replay dá a mesma chave, então não duplica.
+_REPLAY = "replay|"
+_RESULTADO = {"vitoria": "Vitória", "empate": "Empate", "derrota": "Derrota"}
+
+
+def _t_ds(v: float) -> str:
+    return ("−" if v < 0 else "") + "T$ " + f"{abs(v):,.2f}".replace(",", "x").replace(".", ",").replace("x", ".")
+
+
+def _cartao_replay(chave: str | None) -> dict | None:
+    c = str(chave or "").split("|", 5)
+    if c[0] + "|" != _REPLAY or len(c) != 6:
+        return None
+    return {"pid": c[1], "resultado": c[2], "eu": float(c[3]), "adv": float(c[4]), "ativo": c[5]}
+
+
+def enviar_replay(clan_id: str, email: str, partida: dict, agora: datetime | None = None) -> dict:
+    """`partida`: o duelo como está no histórico de quem manda (historico_jogos.batalhas): os números nunca vêm do app."""
+    agora = _agora(agora)
+    _membro(clan_id, email)
+    _exigir_conversa(email)
+    _presenca(clan_id, email, agora)
+    res, ativo = str(partida.get("resultado") or ""), str(partida.get("ativo") or "").replace("|", " ")[:40]
+    eu, adv = (round(float((partida.get(k) or {}).get("placar") or 0), 2) for k in ("eu", "adv"))
+    texto = f"🎬 Replay{f' em {ativo}' if ativo else ''}: {_RESULTADO.get(res, 'Duelo')}, {_t_ds(eu)} contra {_t_ds(adv)}"      # o que o app antigo mostra
+    r = _enviar(clan_id, email, texto, None, f"{_REPLAY}{partida['id']}|{res}|{eu}|{adv}|{ativo}", agora)
+    if r.get("replay"):
+        raise S.ErroCla("Você já mandou este replay no chat do clã.")
+    return r
+
+
+def replay_do_chat(clan_id: str, email: str, msg_id: str) -> dict:
+    """Qual partida abrir ao tocar no cartão, para quem pode ler o chat: {"pid", "de", "resultado", "ativo"}."""
+    _membro(clan_id, email)
+    _exigir_conversa(email)
+    m = banco._selecionar("clan_messages", {"id": str(msg_id)[:40], "clan_id": clan_id, "canal": "geral", "removida": 0}, ["de_email", "chave"], limite=1)
+    c = _cartao_replay(m[0]["chave"]) if m else None
+    if not c or banco._h_conta(m[0]["de_email"]) in _bloqueados(email):
+        raise S.ErroCla("Este replay não está mais disponível.")
+    return {**c, "de": m[0]["de_email"]}
 
 
 def _pub(m: dict) -> dict:
-    return {"id": m["id"], "de": m["de_email"], "texto": "" if m["removida"] else m["texto"], "removida": bool(m["removida"]), "em": m["criado_em"]}
+    c = None if m["removida"] else _cartao_replay(m.get("chave"))
+    return {"id": m["id"], "de": m["de_email"], "texto": "" if m["removida"] else m["texto"], "removida": bool(m["removida"]), "em": m["criado_em"],
+            **({"replay": {k: c[k] for k in ("resultado", "eu", "adv", "ativo")}} if c else {})}
 
 
 def ler_chat(clan_id: str, email: str, depois: str | None = None, antes: str | None = None, limite: int = 30, agora: datetime | None = None) -> dict:
@@ -179,7 +229,7 @@ def ler_chat(clan_id: str, email: str, depois: str | None = None, antes: str | N
         f["criado_em"] = ("gte", depois)
     elif antes:
         f["criado_em"] = ("lt", antes)
-    rows = banco._selecionar("clan_messages", f, ["id", "de_email", "texto", "criado_em", "removida"], ordem="criado_em", desc=not depois, limite=limite + 1)
+    rows = banco._selecionar("clan_messages", f, ["id", "de_email", "texto", "criado_em", "removida", "chave"], ordem="criado_em", desc=not depois, limite=limite + 1)
     mais = len(rows) > limite and not depois
     rows = rows[:limite]
     rows.sort(key=lambda r: (r["criado_em"], r["id"]))

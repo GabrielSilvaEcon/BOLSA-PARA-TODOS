@@ -16,6 +16,7 @@ import '../perfil_pecas.dart' show rubik;
 import 'cla_casa.dart';
 import 'cla_chat_controle.dart';
 import 'cla_pecas.dart';
+import 'cla_replay.dart';
 import 'cla_tema.dart';
 import 'cla_troca.dart';
 
@@ -258,6 +259,14 @@ class _ClaChatState extends State<ClaChat> {
     }
   }
 
+  Future<void> _assistir(Map<String, dynamic> m) async {
+    final id = '${m['id']}';
+    if (!_ocupadas.add(id)) return;
+    setState(() {});
+    await abrirReplayDoCla(context, widget.api.api, widget.clanId, id);
+    if (mounted) setState(() => _ocupadas.remove(id));
+  }
+
   Future<void> _acoes(Map<String, dynamic> m) async {
     final meu = m['de'] == widget.eu;
     final autor = {...?widget.pessoas[m['de']], 'nome': meu ? 'Você' : _nome('${m['de']}'), 'linha': 'enviada em ${dataBr(m['em'] as String?)}'};
@@ -277,7 +286,7 @@ class _ClaChatState extends State<ClaChat> {
         await widget.api.removerMensagem(widget.clanId, m['id'] as String);
         setState(() {
           final i = _e.itens.indexWhere((x) => x['id'] == m['id']);
-          if (i >= 0) _e.itens[i] = {...m, 'removida': true, 'texto': ''};
+          if (i >= 0) _e.itens[i] = {...m, 'removida': true, 'texto': '', 'replay': null};
         });
       } else if (escolha == 'silenciar') {
         await widget.api.silenciar(widget.clanId, m['de'] as String, 24, 'Silenciado pela moderação');
@@ -342,6 +351,8 @@ class _ClaChatState extends State<ClaChat> {
                         ? CartaoDesafio(d: m, nome: _nome(de), foto: (tam) => FotoPerfil(widget.pessoas[de], api: widget.api.api, tam: tam), u: u, ocupado: _ocupadas.contains(m['id']), aoTocar: () => _responderDesafio(m))
                         : troca
                         ? CartaoTroca(t: m, nome: _nome(de), u: u, ocupado: _ocupadas.contains(m['id']), aoTocar: () => _responderTroca(m))
+                        : m['replay'] is Map
+                        ? CartaoReplay(id: '${m['id']}', nome: de == widget.eu ? 'Você' : _nome(de), r: m['replay'] as Map, u: u, ocupado: _ocupadas.contains(m['id']), aoTocar: () => _assistir(m), aoSegurar: () => _acoes(m))
                         : BalaoCla(m['removida'] == true ? 'Mensagem removida' : '${m['texto'] ?? ''}', meu: de == widget.eu, u: u, apagado: m['removida'] == true, aoSegurar: m['removida'] == true ? null : () => _acoes(m)),
                   );
                 },

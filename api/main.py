@@ -4672,14 +4672,55 @@ def trade_batalhas(q: Quem = Depends(quem)) -> dict:
     return {**d, "avatar_img": _lado_confronto(q.email, {})["avatar_img"]}
 
 
+def _batalha_de(email: str, pid: str) -> dict | None:
+    """Um duelo do histórico de batalhas da pessoa."""
+    import historico_jogos as HJ
+    return next((h for h in HJ.batalhas(banco.sis_estado_ler(email, HJ.CHAVE_TRADE), None)["itens"] if h["id"] == pid), None)
+
+
+@app.post("/trade/batalhas/{pid}/cla")
+def trade_batalha_no_cla(pid: str, q: Quem = Depends(quem)) -> dict:
+    """Manda o replay no chat do clã da pessoa. O placar sai do histórico dela, nunca do app. Não existe envio para amigos."""
+    import clan_servico as CS
+    import clan_social as K
+    b = _batalha_de(q.email, pid)
+    if not b or not b.get("eu") or not b.get("adv"):
+        raise HTTPException(404, "O replay desta batalha não está mais disponível.")
+    m = CS.meu_cla(q.email)
+    if not m:
+        raise HTTPException(400, "Entre em um clã para mandar o replay no chat.")
+    _tela_replay(pid, q.email)                             # só manda o que dá para abrir
+    _soc(K.enviar_replay, m["clan_id"], q.email, b)
+    return {"ok": True}
+
+
+@app.get("/clas/{clan_id}/chat/{mid}/replay")
+@rota_do_cla
+def clas_chat_replay(clan_id: str, mid: str, q: Quem = Depends(quem)) -> dict:
+    """O replay que um membro mandou no chat, visto do lado dele. Só o que a tela do replay desenha: nada de saldo, estratégia ou conta."""
+    import clan_social as K
+    r = _soc(K.replay_do_chat, clan_id, q.email, mid)
+    t, lado = _tela_replay(r["pid"], r["de"]), _lado_confronto(r["de"], {})
+    ops = lambda l: [{k: o.get(k) for k in ("direcao", "indice_entrada", "preco_entrada", "indice_saida", "preco_saida", "pct")} for o in l or []]  # noqa: E731
+    adv = (_batalha_de(r["de"], r["pid"]) or {}).get("adv") or {}
+    return {"meu": r["de"] == q.email, "nome": lado["nome"], "avatar_img": lado["avatar_img"], "ativo": r["ativo"], "resultado": r["resultado"],
+            "adv": {k: adv.get(k) for k in ("nome", "avatar_img") if adv.get(k)},
+            "tela": {"candles": t["candles"], "revelados": t["revelados"], "mesa": {"operacoes": ops((t.get("mesa") or {}).get("operacoes"))},
+                     "adversarios": [{"rotulo": a.get("rotulo"), "ops": ops(a.get("ops"))} for a in t.get("adversarios") or []]}}
+
+
 @app.get("/trade/batalhas/{pid}")
 def trade_batalha_replay(pid: str, q: Quem = Depends(quem)) -> dict:
     """O gráfico e as operações de um duelo que já acabou, para assistir ao replay. Só leitura: não paga nem registra nada."""
-    b = _sala(OL.ler, pid, q.email, _agora())
+    return {"tela": _tela_replay(pid, q.email)}
+
+
+def _tela_replay(pid: str, email: str) -> dict:
+    b = _sala(OL.ler, pid, email, _agora())
     v, p = b.get("v") or {}, b.get("p") or {}
     if b.get("estado") != "jogo" or p.get("fase") != "fim":
         raise HTTPException(404, "O replay desta batalha não está mais disponível.")
-    return {"tela": TG.args_mesa(v, p, {}, _agora())}
+    return TG.args_mesa(v, p, {}, _agora())
 
 
 @app.get("/jogos/historico")

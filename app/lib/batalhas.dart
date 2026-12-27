@@ -3,6 +3,7 @@ import 'package:flutter/material.dart' hide Semantics, Text;
 import 'aviso.dart';
 import 'animacoes.dart' show Entrada;
 import 'api.dart';
+import 'cla/cla_replay.dart';
 import 'idioma/pecas.dart';
 import 'monitor_setup.dart';
 import 'pecas_ouro.dart';
@@ -67,10 +68,10 @@ class _BatalhasTelaState extends State<BatalhasTela> {
     try {
       final tela = (await widget.api.get('/trade/batalhas/${h['id']}'))['tela'] as Map, adv = h['adv'] as Map?, eu = _d?['avatar_img'];
       if (!mounted) return;
-      final pessoas = [if (adv != null) adv], ativo = '${h['ativo'] ?? ''}', estado = '${h['resultado'] ?? ''}';
+      final pessoas = [if (adv != null) adv], ativo = '${h['ativo'] ?? ''}', estado = '${h['resultado'] ?? ''}', noCla = adv == null ? null : mandarReplayNoCla(widget.api, '${h['id']}');
       video
-          ? abrirVideoReplay(context, DadosReplay(tela, eu: eu, pessoas: pessoas), titulo: ativo, estado: estado)
-          : abrirReplay(context, tela, titulo: ativo, estado: estado, eu: eu, pessoas: pessoas);
+          ? abrirVideoReplay(context, DadosReplay(tela, eu: eu, pessoas: pessoas), titulo: ativo, estado: estado, noCla: noCla)
+          : abrirReplay(context, tela, titulo: ativo, estado: estado, eu: eu, pessoas: pessoas, noCla: noCla);
     } catch (e) {
       if (mounted) avisar(context, motivoDoServidor(e) ?? 'Não consegui abrir o replay agora. Tente de novo.', tom: TomAviso.erro);
     } finally {

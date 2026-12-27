@@ -32,7 +32,7 @@ class EventoReplay {
 
 /// Monta os eventos do replay com o que a mesa já tinha no fim da partida: as suas operações (`mesa.operacoes`)
 /// e as entradas e saídas dos adversários (`adversarios[].ops`). Os índices são das velas de `candles`.
-List<EventoReplay> eventosDoReplay(Map tela) {
+List<EventoReplay> eventosDoReplay(Map tela, {String eu = 'Você'}) {
   final ev = <EventoReplay>[];
   void add(Map o, String quem, bool eu) {
     final alta = '${o['direcao']}' != 'baixa';
@@ -44,7 +44,7 @@ List<EventoReplay> eventosDoReplay(Map tela) {
     if (isd != null && ps != null) ev.add(EventoReplay(indice: isd, preco: ps, quem: quem, entrada: false, alta: alta, pct: pct, eu: eu));
   }
   for (final o in ((tela['mesa'] as Map?)?['operacoes'] as List?) ?? const []) {
-    if (o is Map) add(o, 'Você', true);
+    if (o is Map) add(o, eu, true);
   }
   for (final a in (tela['adversarios'] as List?) ?? const []) {
     if (a is! Map) continue;
@@ -57,9 +57,10 @@ List<EventoReplay> eventosDoReplay(Map tela) {
   return ev;
 }
 
+/// [noCla]: manda este duelo, que é meu, no chat do clã. [dono]: o replay é de outra pessoa (o nome dela no lugar de "Você", sem compartilhar).
 /// Quem aparece no replay: o rosto (e o nome, quando se sabe) de cada adversário, na ordem de `tela['adversarios']`.
-Future<void> abrirReplay(BuildContext context, Map tela, {String titulo = '', String estado = '', Object? eu, List<Map> pessoas = const []}) =>
-    Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => ReplayTela(tela: tela, titulo: titulo, estado: estado, eu: eu, pessoas: pessoas)));
+Future<void> abrirReplay(BuildContext context, Map tela, {String titulo = '', String estado = '', Object? eu, List<Map> pessoas = const [], Future<void> Function()? noCla, String? dono}) =>
+    Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => ReplayTela(tela: tela, titulo: titulo, estado: estado, eu: eu, pessoas: pessoas, noCla: noCla, dono: dono)));
 
 /// Cor de cada jogador: aro claro, aro escuro e fundo do rosto.
 const _azul = (Color(0xFF5DB4EC), Color(0xFF2969B4), Color(0xFF1E52A2)), _laranja = (Color(0xFFFCA35D), Color(0xFFC2552C), Color(0xFFC25A28));
@@ -71,8 +72,10 @@ String _pct(double v) => '${v >= 0 ? '+' : ''}${v.toStringAsFixed(2).replaceAll(
 /// Replay da partida: o gráfico anda barra a barra, do começo ao fim, com as suas entradas e saídas e as do adversário
 /// aparecendo na hora em que aconteceram. Dá para pausar, mudar a velocidade e arrastar a barra do tempo.
 class ReplayTela extends StatefulWidget {
-  const ReplayTela({super.key, required this.tela, this.titulo = '', this.estado = '', this.eu, this.pessoas = const []});
+  const ReplayTela({super.key, required this.tela, this.titulo = '', this.estado = '', this.eu, this.pessoas = const [], this.noCla, this.dono});
   final Map tela;
+  final Future<void> Function()? noCla;
+  final String? dono;
 
   /// O ativo da partida e o resultado (vitoria, empate ou derrota; vazio quando não se sabe).
   final String titulo, estado;
@@ -86,7 +89,7 @@ class ReplayTela extends StatefulWidget {
 class _ReplayTelaState extends State<ReplayTela> with SingleTickerProviderStateMixin {
   /// Perto de 30 segundos para uma partida inteira: dá para acompanhar cada barra e cada operação.
   static const _msPorVela = 800;
-  late final DadosReplay _d = DadosReplay(widget.tela, eu: widget.eu, pessoas: widget.pessoas);
+  late final DadosReplay _d = DadosReplay(widget.tela, eu: widget.eu, pessoas: widget.pessoas, dono: widget.dono);
   List<Vela> get _velas => _d.velas;
   List<EventoReplay> get _ev => _d.ev;
   int get _ini => _d.ini;
@@ -146,7 +149,7 @@ class _ReplayTelaState extends State<ReplayTela> with SingleTickerProviderStateM
 
   void _compartilhar() {
     _a.stop();
-    abrirVideoReplay(context, _d, titulo: widget.titulo, estado: widget.estado);
+    abrirVideoReplay(context, _d, titulo: widget.titulo, estado: widget.estado, noCla: widget.noCla);
     setState(() {});
   }
 
@@ -235,7 +238,7 @@ class _ReplayTelaState extends State<ReplayTela> with SingleTickerProviderStateM
                     ),
                   ),
                 ),
-                if (_velas.isNotEmpty)
+                if (_velas.isNotEmpty && widget.dono == null)
                   Positioned(
                     left: 73 * u,
                     top: 199 * u,
@@ -282,13 +285,16 @@ class _ReplayTelaState extends State<ReplayTela> with SingleTickerProviderStateM
 
 /// O que o replay mostra: as velas, as entradas e saídas e quem jogou.
 class DadosReplay {
-  DadosReplay(this.tela, {this.eu, this.pessoas = const []});
+  DadosReplay(this.tela, {this.eu, this.pessoas = const [], this.dono});
   final Map tela;
   final Object? eu;
+
+  /// De quem é o replay, quando não é meu.
+  final String? dono;
   final List<Map> pessoas;
   late final List<Vela> velas = [for (final c in (tela['candles'] as List? ?? const [])) if (c is Map) Vela.de(c)];
   late final int ini = (velas.length - ((tela['revelados'] as num?)?.toInt() ?? velas.length)).clamp(0, max(0, velas.length - 1));
-  late final List<EventoReplay> ev = eventosDoReplay(tela);
+  late final List<EventoReplay> ev = eventosDoReplay(tela, eu: dono ?? 'Você');
   late final List<String> advs = [for (final a in ((tela['adversarios'] as List?) ?? const []).whereType<Map>()) '${a['rotulo'] ?? 'Adversário'}'];
 
   /// Onde o replay está (v de 0 a 1): a parte inteira é a última vela pronta, e o resto é quanto a próxima já cresceu.
@@ -353,7 +359,7 @@ class CenaReplay extends StatelessWidget {
       cores: const [Color(0xFF1C4889), Color(0xFF1F3974)],
       child: Stack(children: [
         Positioned(left: 52 * u, top: 53 * u, child: _Rosto(d.eu, _azul, u: u, tam: 210)),
-        Positioned(key: const Key('replay_eu'), left: 301 * u, top: 81 * u, child: _quem(anonimo ? 'Eu' : 'Você', d.placar(_k, true, null), u, CrossAxisAlignment.start)),
+        Positioned(key: const Key('replay_eu'), left: 301 * u, top: 81 * u, child: _quem(anonimo ? 'Eu' : d.dono ?? 'Você', d.placar(_k, true, null), u, CrossAxisAlignment.start)),
         if (d.advs.isNotEmpty) Positioned(left: (um ? 622 : 560) * u, top: 112 * u, child: Image.asset('assets/replay/xis.webp', width: 90 * u, filterQuality: FilterQuality.medium)),
         if (um) ...[
           Positioned(right: 53 * u, top: 53 * u, child: _Rosto(d.pessoa(0)?['avatar_img'], _laranja, u: u, tam: 210)),
