@@ -578,6 +578,7 @@ class _ContaTelaState extends State<ContaTela> {
         _linha('', 'Termos e Privacidade', u, icone: Icons.description_outlined, chave: const Key('conta_termos'), aoTocar: () async {
           if (!await abrirTermos() && mounted) _aviso('Não consegui abrir o navegador.', erro: true);
         }),
+        _linha('', 'Licenças', u, icone: Icons.copyright_rounded, chave: const Key('conta_licencas'), aoTocar: () => showLicensePage(context: context, applicationName: 'TickerHunters')),
       ]),
       if (_situacao case final s?)
         _cartao('REGRAS DO JOGO', u, [

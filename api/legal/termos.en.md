@@ -21,6 +21,7 @@
 | Only if you turn on friend and message notifications: the device's notification address (a code from Google's Firebase) and its language | Notify your phone when a friend request, message, challenge or notice arrives. The notification says who wrote, never the text of the message, and is not sent from 10 pm to 8 am (Brasília time) |
 | Only if you buy something: the product, the Google Play order number, the date and a purchase code. We do not receive your card details | Deliver the purchase, undo refunds and keep the receipt |
 | Your answer about age: we keep only whether you are 18 and the day you answered or, if you are not yet, the month when you will turn 18. Your date of birth is not stored | Check the minimum age and protect players aged 16 and 17 |
+| Only in the app installed from Google Play, and if you or your local law allows it: the age range that Google Play reports, when it is under 18 | Give more protection to minors. It is not used for ads or any other purpose |
 | Only on accounts of players aged 16 and 17: play time for each of the last 14 days, what the guardian turned on and their PIN (stored only as an encrypted code) | Make the protection and the Guardian Area work |
 | Security records (e.g., sign-in, password change, deletion) | Protect your account |
 | IP address | Block excessive attempts and abuse. The sign-in and server providers may also log it for security |
@@ -77,7 +78,7 @@ Questions and requests: TickerHunters@gmail.com.
 
 ### 7. Minors
 
-The app is for people aged **16 and over**. We ask for your date of birth once, before you play, and anyone under 16 cannot play. The age is the one the person states. If the law of your country requires a higher age, the higher age applies.
+The app is for people aged **16 and over**. We ask for your date of birth once, before you play, and anyone under 16 cannot play. The age is the one the person states; if Google Play reports a younger age range, the younger one applies. If the law of your country requires a higher age, the higher age applies.
 
 At ages 16 and 17, the account is protected:
 

@@ -21,6 +21,7 @@
 | Apenas se ligar os avisos de amigos e mensagens: o endereço de avisos do dispositivo (um código do Firebase, da Google) e o idioma dele | Avisar no telemóvel quando chega um pedido de amizade, uma mensagem, um desafio ou um recado. O aviso diz quem escreveu, nunca o texto da mensagem, e não é enviado das 22h às 8h (hora de Brasília) |
 | Apenas se comprar algo: o produto, o número da encomenda na Google Play, a data e um código da compra. Não recebemos os dados do cartão | Entregar a compra, desfazer reembolsos e guardar o comprovativo |
 | Resposta sobre a idade: guardamos apenas se tem 18 anos e o dia da resposta ou, se ainda não os tem, o mês em que fará 18. A data de nascimento não é guardada | Confirmar a idade mínima e proteger quem tem 16 ou 17 anos |
+| Apenas na app instalada pela Google Play, e se você ou a lei do seu país o permitir: a faixa de idade que a Google Play indica, quando é de menor de 18 anos | Proteger mais quem é menor de idade. Não é usada em anúncios nem para outro fim |
 | Apenas em contas de 16 e 17 anos: o tempo de jogo de cada um dos últimos 14 dias, o que o responsável ativou e o PIN dele (guardado apenas como código cifrado) | Fazer funcionar a proteção e a Área do Responsável |
 | Registos de segurança (ex.: início de sessão, alteração da palavra-passe, eliminação) | Proteger a sua conta |
 | Endereço IP | Bloquear tentativas em excesso e abusos. Os fornecedores de início de sessão e de servidor também o podem registar por segurança |
@@ -77,7 +78,7 @@ Dúvidas e pedidos: TickerHunters@gmail.com.
 
 ### 7. Menores de idade
 
-A app destina-se a quem tem **16 anos ou mais**. Perguntamos a data de nascimento uma vez, antes de jogar, e quem ainda não fez 16 anos não consegue jogar. A idade é a que a pessoa indica. Se a lei do seu país exigir uma idade superior, aplica-se a idade superior.
+A app destina-se a quem tem **16 anos ou mais**. Perguntamos a data de nascimento uma vez, antes de jogar, e quem ainda não fez 16 anos não consegue jogar. A idade é a que a pessoa indica; se a Google Play indicar uma faixa menor, vale a menor. Se a lei do seu país exigir uma idade superior, aplica-se a idade superior.
 
 Dos 16 aos 17 anos, a conta é protegida:
 

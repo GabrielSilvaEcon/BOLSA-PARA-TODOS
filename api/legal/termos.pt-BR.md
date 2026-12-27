@@ -21,6 +21,7 @@
 | Só se você ligar os avisos de amigos e mensagens: o endereço de avisos do aparelho (um código do Firebase, do Google) e o idioma dele | Avisar no celular quando chega um pedido de amizade, uma mensagem, um desafio ou um recado. O aviso diz quem escreveu, nunca o texto da mensagem, e não é enviado das 22h às 8h (horário de Brasília) |
 | Só se você comprar algo: o produto, o número do pedido na Google Play, a data e um código da compra. Não recebemos os dados do cartão | Entregar a compra, desfazer reembolsos e guardar o comprovante |
 | Resposta sobre a idade: guardamos só se você tem 18 anos e o dia da resposta ou, se ainda não tem, o mês em que fará 18. A data de nascimento não é guardada | Conferir a idade mínima e proteger quem tem 16 ou 17 anos |
+| Só no app instalado pela Google Play, e se você ou a lei do seu lugar permitir: a faixa de idade que a Google Play informa, quando é de menor de 18 anos | Proteger mais quem é menor de idade. Não é usada em anúncios nem para outro fim |
 | Só em contas de 16 e 17 anos: o tempo de jogo de cada um dos últimos 14 dias, o que o responsável ligou e o PIN dele (guardado só como código cifrado) | Fazer funcionar a proteção e a Área do Responsável |
 | Registros de segurança (ex.: entrada, troca de senha, exclusão) | Proteger sua conta |
 | Endereço IP | Bloquear excesso de tentativas e abusos. Os provedores de login e de servidor também podem registrá-lo por segurança |
@@ -77,7 +78,7 @@ Dúvidas e pedidos: TickerHunters@gmail.com.
 
 ### 7. Menores de idade
 
-O app é para quem tem **16 anos ou mais**. Perguntamos a data de nascimento uma vez, antes de jogar, e quem ainda não fez 16 não consegue jogar. A idade é a que a pessoa informa. Se a lei do seu país exigir uma idade maior, vale a idade maior.
+O app é para quem tem **16 anos ou mais**. Perguntamos a data de nascimento uma vez, antes de jogar, e quem ainda não fez 16 não consegue jogar. A idade é a que a pessoa informa; se a Google Play informar uma faixa menor, vale a menor. Se a lei do seu país exigir uma idade maior, vale a idade maior.
 
 Dos 16 aos 17 anos, a conta é protegida:
 

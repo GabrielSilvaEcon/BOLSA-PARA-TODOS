@@ -33,6 +33,9 @@ no_fim_do_app 'firebase_messaging_auto_init_enabled' '<meta-data android:name="f
 echo '<?xml version="1.0" encoding="utf-8"?><resources><color name="aviso">#FFB41F</color></resources>' > $R/values/aviso.xml
 # o projeto do Firebase (não é segredo). Sem o arquivo, o jogo monta e funciona só com os avisos de hora marcada
 if [ -f firebase/google-services.json ]; then python3 firebase/recursos.py firebase/google-services.json > $R/values/firebase.xml; echo "Firebase: ligado"; else echo "Firebase: sem google-services.json, avisos do servidor desligados"; fi
+# faixa de idade informada pela Google Play (biblioteca oficial, gratuita)
+G=android/app/build.gradle.kts
+grep -q 'age-signals' $G || printf '\ndependencies {\n    implementation("com.google.android.play:age-signals:0.0.6")\n}\n' >> $G
 cp proguard-rules.pro android/app/        # o que o compilador não pode tirar do app
 flutter pub get
 # o codificador do vídeo do replay vem preso ao Android 33, e as bibliotecas do Flutter pedem 34 ou mais: compila com o mesmo do app

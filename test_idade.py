@@ -57,3 +57,28 @@ def test_menor_de_16_so_sai_copia_ou_exclui(cli):  # noqa: F811
     for r in ("/eu", "/social", "/loja", "/mensagens", "/trade/fila"):
         assert cli.get(r).status_code == 403, r
     assert cli.get("/conta").status_code == cli.get("/conta/dados").status_code == cli.get("/comeco").status_code == 200
+
+
+def test_faixa_da_loja_so_aperta():
+    adulto = {"maior": True, "em": "2026-12-01"}
+    d15, d17 = ID.sinal_da_loja(adulto, 15, HOJE), ID.sinal_da_loja(adulto, 17, HOJE)
+    assert ID.situacao(d15, HOJE) == {"idade": "menor", "loja": True} and ID.situacao(d17, HOJE) == {"idade": "ok", "protegido": True}
+    assert ID.sinal_da_loja(d15, None, HOJE) == adulto                       # a loja passou a dizer 18 ou mais
+    protegido = {"maior": False, "adulto_em": "2027-06-01", "pode": True}
+    assert ID.situacao(ID.sinal_da_loja(protegido, None, HOJE), HOJE) == {"idade": "ok", "protegido": True}      # nunca afrouxa
+    antes = ID.sinal_da_loja(None, 17, HOJE)                                 # chegou antes da resposta: a pergunta continua e o sinal fica
+    assert ID.situacao(antes, HOJE) == {"idade": "falta"}
+    assert ID.situacao(ID.responder(antes, 1, 1, 1990, HOJE), HOJE) == {"idade": "ok", "protegido": True}
+
+
+def test_faixa_da_loja_no_servidor(cli):  # noqa: F811
+    cli.post("/idade", json={"dia": 5, "mes": 3, "ano": 1990})
+    assert cli.post("/idade/loja", json={"ate": 15}).json() == {"idade": "menor", "loja": True}
+    assert cli.get("/eu").status_code == 403 and cli.get("/comeco").json()["idade"] == "menor"
+    assert cli.post("/idade/loja", json={"ate": None}).json() == {"idade": "ok"} and cli.get("/eu").status_code == 200
+    assert cli.post("/idade/loja", json={"ate": -1}).status_code == 422
+
+
+def test_app_ads(cli):  # noqa: F811
+    r = cli.get("/app-ads.txt")
+    assert r.status_code == 200 and r.text.startswith("google.com, pub-9792078855903775, DIRECT") and r.headers["content-type"].startswith("text/plain")

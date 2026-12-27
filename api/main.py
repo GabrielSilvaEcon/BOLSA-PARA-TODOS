@@ -22,7 +22,7 @@ import uuid
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 import json
 import banco
@@ -787,6 +787,22 @@ def idade_responder(b: Nascimento, q: Quem = Depends(quem)) -> dict:
     except ValueError as e:
         raise HTTPException(400, str(e))
     if novo != doc:
+        banco.sis_estado_gravar(q.email, "idade", novo)
+        PT.esquecer(q.email)
+    return ID.situacao(novo, hoje)
+
+
+class SinalLoja(BaseModel):
+    ate: int | None = Field(None, ge=0, le=120)
+
+
+@app.post("/idade/loja")
+def idade_da_loja(b: SinalLoja, q: Quem = Depends(quem)) -> dict:
+    """A faixa de idade que a Google Play informou ao app (Play Age Signals). Só aperta a proteção."""
+    import idade as ID
+    doc, hoje = banco.sis_estado_ler(q.email, "idade"), _agora_brt().date()
+    novo = ID.sinal_da_loja(doc, b.ate, hoje)
+    if (novo.get("loja") or {}).get("ate") != ((doc or {}).get("loja") or {}).get("ate"):
         banco.sis_estado_gravar(q.email, "idade", novo)
         PT.esquecer(q.email)
     return ID.situacao(novo, hoje)
@@ -3873,6 +3889,13 @@ def _pagina_legal(nome: str, idioma: str | None, navegador: str | None):
     from fastapi.responses import HTMLResponse
     lg = PL.escolher_idioma(idioma, navegador)
     return HTMLResponse(PL.pagina(nome, lg), headers={"Content-Language": lg, "Vary": "Accept-Language"})
+
+
+@app.get("/app-ads.txt")
+def app_ads():
+    """Diz ao Google (e a quem compra anúncios) que só esta conta do AdMob pode vender espaço neste app. É um arquivo público, por definição."""
+    from fastapi.responses import PlainTextResponse
+    return PlainTextResponse("google.com, pub-9792078855903775, DIRECT, f08c47fec0942fa0\n")
 
 
 @app.get("/privacidade")

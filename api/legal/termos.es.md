@@ -21,6 +21,7 @@
 | Solo si activas los avisos de amigos y mensajes: la dirección de avisos del dispositivo (un código de Firebase, de Google) y su idioma | Avisarte en el celular cuando llega una solicitud de amistad, un mensaje, un desafío o un recado. El aviso dice quién escribió, nunca el texto del mensaje, y no se envía de 22 h a 8 h (hora de Brasilia) |
 | Solo si compras algo: el producto, el número de pedido en Google Play, la fecha y un código de la compra. No recibimos los datos de la tarjeta | Entregar la compra, deshacer reembolsos y guardar el comprobante |
 | Respuesta sobre la edad: guardamos solo si tienes 18 años y el día de la respuesta o, si aún no los tienes, el mes en que cumplirás 18. La fecha de nacimiento no se guarda | Comprobar la edad mínima y proteger a quien tiene 16 o 17 años |
+| Solo en la app instalada desde Google Play, y si tú o la ley de tu lugar lo permite: el rango de edad que informa Google Play, cuando es menor de 18 años | Proteger más a quien es menor de edad. No se usa en anuncios ni para otro fin |
 | Solo en cuentas de 16 y 17 años: el tiempo de juego de cada uno de los últimos 14 días, lo que el responsable activó y su PIN (guardado solo como código cifrado) | Hacer funcionar la protección y el Área del Responsable |
 | Registros de seguridad (p. ej.: inicio de sesión, cambio de contraseña, eliminación) | Proteger tu cuenta |
 | Dirección IP | Bloquear intentos excesivos y abusos. Los proveedores de inicio de sesión y de servidor también pueden registrarla por seguridad |
@@ -77,7 +78,7 @@ Dudas y solicitudes: TickerHunters@gmail.com.
 
 ### 7. Menores de edad
 
-La app es para quien tiene **16 años o más**. Preguntamos la fecha de nacimiento una vez, antes de jugar, y quien aún no tiene 16 no puede jugar. La edad es la que la persona indica. Si la ley de tu país exige una edad mayor, se aplica la edad mayor.
+La app es para quien tiene **16 años o más**. Preguntamos la fecha de nacimiento una vez, antes de jugar, y quien aún no tiene 16 no puede jugar. La edad es la que la persona indica; si Google Play informa un rango menor, vale el menor. Si la ley de tu país exige una edad mayor, se aplica la edad mayor.
 
 De los 16 a los 17 años, la cuenta está protegida:
 

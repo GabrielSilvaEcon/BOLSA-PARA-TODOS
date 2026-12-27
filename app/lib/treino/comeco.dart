@@ -11,6 +11,8 @@ import '../main.dart' show FundoApp;
 import '../mesa_trade.dart' show MesaTradeTela;
 import '../navegacao.dart' show saldoMudou;
 import '../personagem/editor_personagem.dart';
+import '../protecao.dart' show Protecao;
+import '../sinal_idade.dart';
 import 'alvos.dart';
 import 'cofre_boas_vindas.dart';
 import 'foco.dart';
@@ -57,10 +59,19 @@ class _PortaoComecoState extends State<PortaoComeco> {
       final d = await widget.api.get('/comeco');
       if ('${d['etapa']}' == 'mesa' || '${d['etapa']}' == 'partida2') await _lerAvatar();
       if (mounted) setState(() => _d = d);
+      if (d['idade'] == 'ok') unawaited(_sinalDaLoja());
     } catch (e) {
       if (motivoDoServidor(e) != null && await _estaSuspensa()) return;
       if (mounted) setState(() => _semServidor = true); // sem rede, ou servidor antigo: só o portão do avatar, como sempre
     }
+  }
+
+  /// A loja sabe a faixa de idade: se for menor do que a informada, a proteção entra na hora.
+  Future<void> _sinalDaLoja() async {
+    final r = await mandarSinalDeIdade(widget.api);
+    if (r == null || !mounted) return;
+    if (r['idade'] == 'menor') return setState(() => _d = {..._d!, ...r});
+    if (r['protegido'] == true && !Protecao.ativa) Protecao.estado.value = await widget.api.post('/uso', {}).catchError((_) => <String, dynamic>{});
   }
 
   /// O servidor recusou: se for conta suspensa, mostra o motivo e onde contestar.
@@ -131,7 +142,10 @@ class _PortaoComecoState extends State<PortaoComeco> {
     if (_d == null) return const Scaffold(backgroundColor: Color(0xFF0C276C), body: Center(child: CircularProgressIndicator()));
     final idade = _d!['idade'];
     if (idade == 'falta' || idade == 'menor') {
-      return IdadeTela(api: widget.api, volta: idade == 'menor' ? '${_d!['volta']}' : null, aoResponder: (r) => setState(() => _d = {..._d!, ...r}));
+      return IdadeTela(api: widget.api, volta: idade == 'menor' ? '${_d!['volta'] ?? ''}' : null, aoResponder: (r) {
+        setState(() => _d = {..._d!, ...r});
+        if (r['idade'] == 'ok') unawaited(_sinalDaLoja());
+      });
     }
     final tela = switch (_etapa) {
       'partida1' => PartidaTreinoTela(treino: Treino.primeira, avatar: 'sombra', botao: 'ABRIR MEU COFRE', segPorVela: widget.segPorVela, aoVencer: () => _guardar('partida1'), aoContinuar: _seguir),

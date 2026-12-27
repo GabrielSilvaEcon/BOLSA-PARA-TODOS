@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide Text;
 
 import 'idioma/idioma.dart';
 import 'idioma/pecas.dart' hide tr;
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -9,6 +11,7 @@ import 'abertura.dart';
 import 'api.dart';
 import 'avisos_celular.dart';
 import 'config.dart';
+import 'conta.dart' show ContaTela;
 import 'links_email.dart';
 import 'login.dart';
 import 'navegacao.dart';
@@ -35,6 +38,11 @@ Future<void> main() async {
       if (e.event == AuthChangeEvent.signedOut) AvisosCelular.esquecer();
     }, onError: (_) {});
   }
+  LicenseRegistry.addLicense(() async* {
+    for (final f in const ['Baloo2', 'Barlow', 'Inter', 'LilitaOne', 'Nunito', 'Rubik']) {
+      yield LicenseEntryWithLineBreaks([f], await rootBundle.loadString('assets/fonts/$f-OFL.txt'));
+    }
+  });
   runApp(TickerHuntersApp(configurado: configurado));
 }
 
@@ -76,6 +84,10 @@ class TickerHuntersApp extends StatelessWidget {
   }
 }
 
+/// Depois do lançamento, o endereço do navegador serve só para cuidar da conta (baixar os dados, excluir): o jogo é no app da loja, que recebe a faixa de
+/// idade da Google Play. Ligado em .github/workflows/app_web.yml.
+const soConta = bool.fromEnvironment('SO_CONTA');
+
 /// Mostra o login enquanto não há sessão, e o app (Home e barra de baixo) quando há. Troca sozinha ao entrar ou sair.
 class PortaDeEntrada extends StatelessWidget {
   const PortaDeEntrada({super.key});
@@ -88,6 +100,7 @@ class PortaDeEntrada extends StatelessWidget {
         final sessao = Supabase.instance.client.auth.currentSession;
         if (sessao == null) return const LoginTela();
         final api = Api(tokenAtual: () => Supabase.instance.client.auth.currentSession?.accessToken);
+        if (kIsWeb && soConta) return ContaTela(api: api);
         Recordes.sincronizar(api); // recordes do aparelho + os da conta
         return ValueListenableBuilder<bool>(
           valueListenable: escolhendoSenha,

@@ -92,6 +92,12 @@ flutter:
         - asset: assets/fonts/Nunito-Black.ttf
           weight: 900
   assets:
+    - assets/fonts/Baloo2-OFL.txt
+    - assets/fonts/Barlow-OFL.txt
+    - assets/fonts/Inter-OFL.txt
+    - assets/fonts/LilitaOne-OFL.txt
+    - assets/fonts/Nunito-OFL.txt
+    - assets/fonts/Rubik-OFL.txt
     - assets/mesa_trade/
     - assets/liga/
     - assets/mascote.webp
