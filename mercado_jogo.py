@@ -12,6 +12,7 @@ O preço não tem lado preferido: a chance de subir e de cair é a mesma em todo
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import math
 import random
@@ -267,6 +268,32 @@ def preco(moeda: str, epoch: float) -> float:
     """Preço da moeda no segundo `epoch`."""
     m, e = _moeda(moeda), int(epoch)
     return float(_pontos(_segredo(), m, _hora(e))[(e - EPOCA) % HORA])
+
+
+@functools.lru_cache(maxsize=4096)
+def _extremos(s: str, moeda: str, h: int) -> tuple[float, float]:
+    """Máxima e mínima da hora `h` (só para horas que já passaram)."""
+    v = _de_minutos(s, moeda, h)
+    return max(q[1] for q in v), min(q[2] for q in v)
+
+
+def toque(moeda: str, de: int, ate: int, acima: float | None, abaixo: float | None) -> tuple[int, bool] | None:
+    """O primeiro segundo em (de, ate] em que o preço chegou a `acima` ou desceu a `abaixo`: (segundo, foi para cima). None se não chegou.
+    As horas inteiras são conferidas pela máxima e pela mínima; só a hora do toque é aberta segundo a segundo."""
+    import numpy as np
+    m, s = _moeda(moeda), _segredo()
+    cima, baixo = float("inf") if acima is None else float(acima), float("-inf") if abaixo is None else float(abaixo)
+    t = int(de) + 1
+    while t <= int(ate):
+        h, i = _hora(t), (t - EPOCA) % HORA
+        j = min(HORA - 1, i + int(ate) - t)
+        if i > 0 or j < HORA - 1 or _extremos(s, m, h)[0] >= cima or _extremos(s, m, h)[1] <= baixo:
+            y = _pontos(s, m, h)[i:j + 1]
+            k = np.flatnonzero((y >= cima) | (y <= baixo))
+            if len(k):
+                return t + int(k[0]), bool(y[k[0]] >= cima)
+        t += j - i + 1
+    return None
 
 
 def segundos(moeda: str, ini: int, fim: int, agora=time.time) -> list[dict]:

@@ -73,7 +73,7 @@ def test_guerra_no_mercado_do_jogo(monkeypatch):
     monkeypatch.setattr(GV.time, "time", lambda: T)
     assert GV.precos_agora([m]) == {m: MJ.preco(m, T)}
     g = GV.grafico(m, "15m")
-    assert len(g) == 96 and set(g[0]) == {"t", "a", "max", "min", "f"} and g[-1]["f"] == MJ.preco(m, T)
+    assert len(g) == 96 and set(g[0]) == {"t", "a", "max", "min", "f", "v"} and g[-1]["f"] == MJ.preco(m, T)
     with pytest.raises(GV.B.ErroCla):
         GV.grafico("BTC")
 

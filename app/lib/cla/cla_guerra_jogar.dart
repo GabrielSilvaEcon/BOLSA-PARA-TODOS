@@ -1,22 +1,21 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart' hide Semantics, Text, TextPainter;
+import 'package:flutter/material.dart' hide Semantics, Text;
 
 import '../idioma/pecas.dart';
 
+import '../mesa/mesa_nativa.dart' show MesaNativa;
 import '../perfil_pecas.dart' show TextoOuro, rubik;
 import 'cla_api.dart';
 import 'cla_arte.dart';
 import 'cla_casa.dart';
 import 'cla_guerra_dados.dart';
 import 'cla_guerra_placar.dart';
-import 'cla_inicio.dart' show paraCentavos;
-import 'cla_pecas.dart';
 import 'cla_tema.dart';
 
-/// Operar na guerra, em tela cheia: o relógio, a disputa, o gráfico do ativo sorteado, as posições abertas e COMPRAR / VENDER.
-/// O app só pede a ordem; preço, lucro e limites são do servidor. Quando a guerra acaba, a tela fecha sozinha.
+/// Operar na guerra, em tela cheia: a MESMA mesa da batalha (gráfico com zoom e indicadores, stop e alvo na linha, ZERAR), com o topo e as cores da
+/// guerra. O app só pede; preço, lucro, stop e alvo são do servidor. Quando a guerra acaba, a tela fecha sozinha.
 class ClaGuerraJogar extends StatefulWidget {
   const ClaGuerraJogar({super.key, required this.api, required this.clanId, this.eu = '', this.pessoas = const {}, this.inicial});
   final ClaApi api;
@@ -29,22 +28,21 @@ class ClaGuerraJogar extends StatefulWidget {
 
 class _ClaGuerraJogarState extends State<ClaGuerraJogar> {
   late final _d = DadosGuerra(widget.api, widget.clanId, comGrafico: true)..e = widget.inicial?.e;
-  String? _ocupado; // 'compra', 'venda' ou o id da posição que está fechando
-  final _valor = TextEditingController();
-  String _chave = chaveOp();
-  Timer? _some;
-  (String, bool)? _aviso; // texto e se é erro: aparece logo acima dos botões, sem cobrir COMPRAR e VENDER
-  bool _saindo = false;
+  late final _mesa = MesaNativa(aoEvento: _evento, aoPronto: () {}, guerra: (topo: _topo, faixa: _faixa));
+  int _seq = 0, _erroSeq = 0; // a última jogada respondida e a última que deu erro
+  String _erro = '';
+  bool _saindo = false, _apertado = false;
 
   @override
   void initState() {
     super.initState();
-    _d.addListener(_acabou);
+    _d.addListener(_mudou);
     _d.ligar();
   }
 
-  void _acabou() {
-    if (_saindo || !mounted || _d.e == null || _d.aoVivo) return;
+  void _mudou() {
+    if (_saindo || !mounted || _d.e == null) return;
+    if (_d.aoVivo) return setState(_desenhar);
     _saindo = true;
     final rota = ModalRoute.of(context), nav = Navigator.of(context);
     if (rota == null) return;
@@ -55,456 +53,236 @@ class _ClaGuerraJogarState extends State<ClaGuerraJogar> {
   @override
   void dispose() {
     _d.dispose();
-    _some?.cancel();
-    _valor.dispose();
     super.dispose();
   }
 
-  Future<void> _pedir(String quem, Future<String?> Function() acao) async {
-    if (_ocupado != null) return;
-    setState(() => _ocupado = quem);
+  // ------------------------------------------------------------------ o que a mesa lê
+  Map? get _pos => _d.lista(_d.eu['posicoes']).firstOrNull;
+
+  /// O candle em que [quando] aconteceu (nulo se for antes do gráfico).
+  int? _indice(Object? quando) {
+    final ms = DateTime.tryParse('$quando')?.millisecondsSinceEpoch;
+    final i = ms == null ? -1 : _d.velas.lastIndexWhere((v) => (v['ms'] as int) <= ms);
+    return i < 0 ? null : i;
+  }
+
+  void _desenhar() {
+    final px = _d.preco?.toDouble();
+    if (_d.velas.isEmpty || px == null) return;
+    final custo = ((_d.regras['custo_pct'] as num?) ?? 0) / 100, caixa = ((_d.eu['caixa'] as num?) ?? 0) / 100, banca = ((_d.regras['banca'] as num?) ?? 0) / 100;
+    final p = _pos, ent = (p?['preco'] as num?)?.toDouble() ?? 0, q = ent <= 0 ? 0.0 : (p!['valor'] as num) / 100 / ent, compra = p?['lado'] == 'compra';
+    final fechadas = _d.lista(_d.eu['fechadas']);
+    _mesa.desenhar({
+      'token': '${_d.moeda}|${_d.intervalo}',
+      'partida': '${(_d.e!['guerra'] as Map?)?['id']}',
+      'modo': 'replay',
+      'candles': _d.velas,
+      'sr': _d.sr,
+      'seq0': _seq,
+      'erro_seq': _erroSeq,
+      'erro': _erro,
+      'mesa': <String, dynamic>{
+        'capital': banca,
+        'poder': (caixa / (1 + custo) * 100).floor() / 100,
+        'taxa': custo,
+        'passo': px >= 100 ? 1e-6 : (px >= 1 ? 1e-3 : .1),
+        'casas': px >= 1000 ? 1 : (px >= 100 ? 2 : (px >= 1 ? 3 : 5)),
+        'preco_atual': px,
+        'pode_abrir': caixa >= ((_d.regras['min_ordem'] as num?) ?? 0) / 100,
+        'pode_reduzir': p != null,
+        'n_encerradas': _d.eu['n_fechadas'] ?? fechadas.length,
+        'operacoes': [
+          for (final f in fechadas)
+            {
+              'indice_entrada': _indice(f['ini']),
+              'preco_entrada': f['preco'],
+              'direcao': f['lado'] == 'compra' ? 'alta' : 'baixa',
+              'indice_saida': _indice(f['em']),
+              'preco_saida': f['saida'],
+              'val': ((f['pnl'] as num?) ?? 0) / 100,
+              'motivo': f['motivo'] ?? '',
+            },
+        ],
+        if (p != null)
+          'posicao': <String, dynamic>{'direcao': compra ? 'alta' : 'baixa', 'q': q, 'preco_entrada': ent, 'stop': p['stop'], 'alvo': p['alvo'], 'indice_entrada': _indice(p['em'])},
+      },
+    });
+  }
+
+  // ------------------------------------------------------------------ o que a mesa pede
+  Future<void> _evento(Map<String, dynamic> v) async {
+    final a = v['dados'] as Map?;
+    if (v['evento'] != 'acao' || a == null) return;
+    final seq = v['seq'] as int, tipo = '${a['tipo']}', id = widget.clanId;
     try {
-      final msg = await acao();
-      await _d.carregar(silencioso: true);
-      if (msg != null) _dizer(msg);
+      if (tipo == 'mercado') {
+        await widget.api.abrirOrdem(id, _d.moeda, a['direcao'] == 'alta' ? 'compra' : 'venda', ((a['valor'] as num) * 100).round(), '${a['aid']}');
+      } else if (tipo == 'encerrar') {
+        await widget.api.fecharPosicao(id, 'tudo');
+      } else if (tipo.endsWith('_stop')) {
+        await widget.api.protegerPosicao(id, stop: (a['preco'] as num).toDouble());
+      } else if (tipo.endsWith('_alvo')) {
+        await widget.api.protegerPosicao(id, alvo: (a['preco'] as num).toDouble());
+      }
     } catch (e) {
-      _dizer(e.toString(), erro: true);
-    } finally {
-      if (mounted) setState(() => _ocupado = null);
+      _erro = e.toString();
+      _erroSeq = seq;
     }
-  }
-
-  void _dizer(String t, {bool erro = false}) {
     if (!mounted) return;
-    _some?.cancel();
-    _some = Timer(const Duration(seconds: 4), () {
-      if (mounted) setState(() => _aviso = null);
-    });
-    setState(() => _aviso = (t, erro));
+    await _d.carregar(silencioso: true, ja: true);
+    if (!mounted || _saindo) return;
+    _seq = math.max(_seq, seq);
+    setState(_desenhar);
   }
-
-  void _ordem(String lado) {
-    final v = paraCentavos(_valor.text);
-    if (v == null || v <= 0) {
-      _dizer('Informe quanto da banca usar.', erro: true);
-      return;
-    }
-    FocusScope.of(context).unfocus();
-    _pedir(lado, () async {
-      await widget.api.abrirOrdem(widget.clanId, _d.moeda, lado, v, _chave);
-      _chave = chaveOp();
-      _valor.clear();
-      return lado == 'compra' ? 'Compra aberta.' : 'Venda aberta.';
-    });
-  }
-
-  void _fechar(String id) => _pedir(id, () async {
-        final r = await widget.api.fecharPosicao(widget.clanId, id);
-        return r['pnl'] == null ? null : 'Posição fechada: ${tcentavos(r['pnl'] as num, sinal: true)}';
-      });
 
   void _placar() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ClaGuerraPlacar(api: widget.api, clanId: widget.clanId, eu: widget.eu, pessoas: widget.pessoas, inicial: _d)));
 
+  // ------------------------------------------------------------------ tela
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFF1C3465),
+        backgroundColor: const Color(0xFF14131D),
         body: MediaQuery.withNoTextScaling(
-          child: LayoutBuilder(
-            builder: (context, z) => ListenableBuilder(listenable: _d, builder: (context, _) => _tela(context, z)),
+          child: SafeArea(
+            child: LayoutBuilder(builder: (context, z) {
+              _apertado = z.maxHeight < 420; // teclado aberto ou celular deitado: o topo sai para caber a ordem
+              if (_d.e == null) return ClaEstado(carregando: _d.erro == null, erro: _d.erro, aoTentar: _d.carregar);
+              return _mesa.widget();
+            }),
           ),
         ),
       );
 
-  Widget _tela(BuildContext context, BoxConstraints z) {
-    final u = escalaCla(z.maxWidth), lado = (z.maxWidth - 1189 * u) / 2 + 46 * u;
-    final apertado = z.maxHeight < 420; // teclado aberto ou celular deitado: o topo sai para caber a ordem
-    return Column(children: [
-      if (!apertado)
-        TopoCla(
-          u: u,
-          titulo: 'GUERRA',
-          etiqueta: _d.aoVivo ? const EtiquetaAoVivo() : null,
-          sob: Text(_d.contagem(), key: const Key('gv_contagem'), style: rubik(56 * u, p: FontWeight.w500, cor: claroGuerra)),
-          direita: RedondoCla(key: const Key('gv_trofeu'), u: u, icone: Icons.emoji_events_rounded, tam: 62, rotulo: 'Placar', aoTocar: _placar),
-        )
-      else
-        SizedBox(height: MediaQuery.paddingOf(context).top),
-      if (_d.e == null)
-        Expanded(child: ClaEstado(carregando: _d.erro == null, erro: _d.erro, aoTentar: _d.carregar))
-      else ...[
-        Expanded(
-          child: Stack(children: [
-            LayoutBuilder(
-              builder: (_, c) => RefreshIndicator(
-                onRefresh: _d.carregar,
-                child: ListView(padding: EdgeInsets.fromLTRB(lado, 47 * u, lado, 34 * u), children: _corpo(u, c.maxHeight)),
+  /// O topo da guerra: o seu clã, o tempo que falta e o clã a ser batido, no salão das tochas. Embaixo, o seu resultado.
+  Widget _topo(double w) {
+    if (_apertado) return const SizedBox.shrink();
+    final u = w / 1080, meu = _d.meuCla['clan_id'], clas = _d.lista(_d.e?['ranking']);
+    final eu = clas.where((c) => c['clan_id'] == meu).firstOrNull;
+    final rival = clas.where((c) => c['clan_id'] != meu).firstOrNull; // o primeiro colocado, ou o segundo quando o primeiro é o seu
+    Widget lado(Map c, Object? lugar, num? lucro, bool esq) {
+      final textos = Expanded(
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: esq ? CrossAxisAlignment.start : CrossAxisAlignment.end, children: [
+          FittedBox(fit: BoxFit.scaleDown, child: TextoLivre('${c['sigla'] ?? c['nome'] ?? ''}', maxLines: 1, style: rubik(38 * u, p: FontWeight.w600, cor: claroGuerra))),
+          FittedBox(fit: BoxFit.scaleDown, child: Text(lugar == null ? 'fora do placar' : '$lugarº lugar', key: esq ? const Key('gv_lugar') : null, maxLines: 1, style: rubik(29 * u, cor: const Color(0xFFF0CE86)))),
+          FittedBox(fit: BoxFit.scaleDown, child: Text(lucroGuerra(lucro), key: Key(esq ? 'gv_lucro_meu' : 'gv_lucro_rival'), maxLines: 1, style: rubik(39 * u, p: FontWeight.w600, cor: corGuerra(lucro)))),
+        ]),
+      );
+      final brasao = SizedBox(width: 116 * u, height: 145 * u, child: FittedBox(child: BrasaoClan(brasao: c['brasao'] as String?, tamanho: 116 * u)));
+      return Expanded(child: Row(children: esq ? [brasao, SizedBox(width: 18 * u), textos] : [textos, SizedBox(width: 18 * u), brasao]));
+    }
+
+    // a operação aberta anda com o preço do gráfico, sem esperar a próxima consulta da conta
+    final p = _pos, ent = (p?['preco'] as num?) ?? 0, px = _d.preco ?? ent;
+    final aberto = ent <= 0 ? 0 : (p!['valor'] as num) * (px / ent - 1) * (p['lado'] == 'compra' ? 1 : -1);
+    final meuLucro = ((_d.eu['patrimonio'] as num?) ?? 0) - ((_d.regras['banca'] as num?) ?? 0) + aberto - ((p?['pnl'] as num?) ?? 0);
+    return Container(
+      key: const Key('gv_topo'),
+      decoration: const BoxDecoration(
+        color: Color(0xFF211F2D),
+        image: DecorationImage(image: AssetImage('assets/cla/guerra_salao.webp'), fit: BoxFit.cover, alignment: Alignment.topCenter, colorFilter: ColorFilter.mode(Color(0x73100E18), BlendMode.srcATop)),
+      ),
+      child: Column(children: [
+        SizedBox(
+          height: 186 * u,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(26 * u, 14 * u, 26 * u, 0),
+            child: Row(children: [
+              lado({..._d.meuCla, ...?eu}, _d.meuCla['posicao'], eu?['lucro'] as num? ?? 0, true),
+              Container(
+                width: 270 * u,
+                height: 128 * u,
+                margin: EdgeInsets.symmetric(horizontal: 14 * u),
+                padding: EdgeInsets.symmetric(horizontal: 16 * u, vertical: 8 * u),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(26 * u),
+                  gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3B2A17), Color(0xFF241809)]),
+                  border: Border.all(color: const Color(0xFFD9A441), width: 6 * u),
+                  boxShadow: [BoxShadow(color: const Color(0x99000000), blurRadius: 14 * u, offset: Offset(0, 5 * u))],
+                ),
+                child: FittedBox(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text('GUERRA AO VIVO', style: rubik(22 * u, p: FontWeight.w600, cor: const Color(0xFFFF8A5C))),
+                    TextoOuro(_d.contagem(), key: const Key('gv_contagem'), tam: 50 * u),
+                  ]),
+                ),
               ),
-            ),
-              if (_aviso != null)
-                Positioned(
-                  left: lado,
-                  right: lado,
-                  bottom: 16 * u,
-                  child: IgnorePointer(
-                    child: Semantics(
-                      liveRegion: true,
-                      child: Container(
-                        key: const Key('gv_aviso'),
-                        padding: EdgeInsets.symmetric(horizontal: 34 * u, vertical: 26 * u),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(24 * u),
-                          color: _aviso!.$2 ? const Color(0xFF5A1F26) : const Color(0xFF1C5A38),
-                          border: Border.all(color: _aviso!.$2 ? vermelhoGuerra : verdeGuerra, width: 3.5 * u),
-                          boxShadow: [BoxShadow(color: const Color(0x99050B16), blurRadius: 20 * u, offset: Offset(0, 6 * u))],
-                        ),
-                        child: Text(_aviso!.$1, textAlign: TextAlign.center, style: rubik(36 * u, p: FontWeight.w500, cor: claroGuerra)),
-                      ),
-                    ),
+              if (rival != null) lado(rival, rival['posicao'], rival['lucro'] as num?, false) else Expanded(child: Center(child: Text('Nenhum rival ainda', textAlign: TextAlign.center, style: rubik(28 * u, cor: apagadoGuerra)))),
+            ]),
+          ),
+        ),
+        SizedBox(
+          height: 92 * u,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 10 * u),
+            child: Row(children: [
+              IconButton(key: const Key('cla_voltar'), tooltip: tr('Voltar'), padding: EdgeInsets.zero, iconSize: 56 * u, onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
+              Expanded(
+                child: Center(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(key: const Key('gv_eu'), mainAxisSize: MainAxisSize.min, children: [
+                      Text('Você', style: rubik(33 * u, cor: apagadoGuerra)),
+                      SizedBox(width: 14 * u),
+                      Text(tcentavos(meuLucro, sinal: true), key: const Key('gv_meu_lucro'), style: rubik(38 * u, p: FontWeight.w600, cor: corGuerra(meuLucro))),
+                      SizedBox(width: 30 * u),
+                      if (p == null)
+                        Text('Livre ${tcentavos(_d.eu['caixa'] as num?)}', key: const Key('gv_livre'), style: rubik(33 * u, cor: apagadoGuerra))
+                      else ...[
+                        Text('Operação', style: rubik(33 * u, cor: apagadoGuerra)),
+                        SizedBox(width: 14 * u),
+                        Text(tcentavos(aberto, sinal: true), key: const Key('gv_operacao'), style: rubik(38 * u, p: FontWeight.w600, cor: corGuerra(aberto))),
+                      ],
+                    ]),
                   ),
                 ),
-          ]),
-        ),
-        _rodape(u),
-      ],
-    ]);
-  }
-
-  List<Widget> _corpo(double u, double altura) {
-    final pos = _d.lista(_d.eu['posicoes']);
-    // o gráfico fica com o que sobra da tela; em tela baixa a parte de cima rola
-    final grafico = (altura / u - (47 + 200 + 47 + 120 + 34) - math.max(1, pos.length) * 141 + 22).clamp(720.0, 1098.0) * u;
-    return [
-      _disputa(u),
-      SizedBox(height: 47 * u),
-      _painelGrafico(u, grafico, pos),
-      SizedBox(height: 47 * u),
-      Align(alignment: Alignment.centerLeft, child: TextoOuro('ABERTAS ${pos.length}/${_d.regras['max_abertas'] ?? 6}', key: const Key('gv_abertas'), tam: 43 * u)),
-      SizedBox(height: 22 * u),
-      if (pos.isEmpty)
-        PainelGuerra(
-          u: u,
-          alt: 119 * u,
-          padding: EdgeInsets.symmetric(horizontal: 36 * u),
-          child: Center(child: Text('Nenhuma posição aberta. No fim da guerra elas fecham sozinhas.', key: const Key('gv_sem_posicoes'), textAlign: TextAlign.center, style: rubik(30 * u, cor: apagadoGuerra))),
-        ),
-      for (final (i, p) in pos.indexed) Padding(padding: EdgeInsets.only(top: i == 0 ? 0 : 22 * u), child: _posicao(p, u)),
-    ];
-  }
-
-  /// A colocação do clã, o meu retorno e o meu patrimônio na guerra.
-  Widget _disputa(double u) {
-    final lugar = _d.meuCla['posicao'] as num?, ret = _d.eu['retorno_pct'] as num?;
-    Widget dado(String t, Widget v, {CrossAxisAlignment lado = CrossAxisAlignment.center}) => FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: lado, children: [Text(t, style: rubik(34 * u, cor: apagadoGuerra)), SizedBox(height: 11 * u), v]),
-        );
-    final risco = Container(width: 3 * u, height: 105 * u, color: const Color(0xFF345B97));
-    return PainelGuerra(
-      u: u,
-      ouro: true,
-      alt: 200 * u,
-      child: Row(children: [
-        SizedBox(
-          width: 387 * u,
-          child: Padding(
-            padding: EdgeInsets.only(left: 42 * u, right: 12 * u),
-            child: Row(children: [
-              SizedBox(width: 91 * u, height: 112 * u, child: FittedBox(child: BrasaoClan(brasao: _d.meuCla['brasao'] as String?, tamanho: 91 * u))),
-              SizedBox(width: 26 * u),
-              Expanded(child: Align(alignment: Alignment.centerLeft, child: dado('SEU CLÃ', TextoOuro(lugar == null ? 'sem nota' : '$lugarº lugar', key: const Key('gv_lugar'), tam: 50 * u), lado: CrossAxisAlignment.start))),
+              ),
+              IconButton(key: const Key('gv_trofeu'), tooltip: tr('Placar'), padding: EdgeInsets.zero, iconSize: 58 * u, onPressed: _placar, icon: const Icon(Icons.emoji_events_rounded, color: Color(0xFFF0B84A))),
             ]),
           ),
         ),
-        risco,
-        SizedBox(width: 306 * u, child: Padding(padding: EdgeInsets.symmetric(horizontal: 12 * u), child: dado('VOCÊ', Text(pctGuerra(ret), key: const Key('gv_retorno'), style: rubik(50 * u, p: FontWeight.w500, cor: corGuerra(ret)))))),
-        risco,
-        Expanded(child: Padding(padding: EdgeInsets.symmetric(horizontal: 16 * u), child: dado('PATRIMÔNIO', Text(tcentavos(_d.eu['patrimonio'] as num?), key: const Key('gv_patrimonio'), style: rubik(48 * u, p: FontWeight.w500, cor: claroGuerra))))),
+        LinhaCla(alt: 7 * u),
       ]),
     );
   }
 
-  Widget _painelGrafico(double u, double altura, List<Map> pos) {
-    final preco = _d.preco, todas = _d.barras;
-    final barras = todas.length > PintorBarras.maximo ? todas.sublist(todas.length - PintorBarras.maximo) : todas;
-    final ultimo = preco?.toDouble() ?? barras.lastOrNull?.f;
-    final varia = barras.isEmpty || barras.first.a <= 0 || ultimo == null ? null : (ultimo / barras.first.a - 1) * 100;
-    Widget cabe(Widget w, Alignment a) => FittedBox(fit: BoxFit.scaleDown, alignment: a, child: w);
-    return PainelGuerra(
-      u: u,
-      ouro: true,
-      alt: altura,
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(
-          padding: EdgeInsets.fromLTRB(42 * u, 47 * u, 43 * u, 0),
-          child: SizedBox(
-            height: 134 * u,
-            child: Row(children: [
-              MoedaGuerra(_d.moeda, key: const Key('gv_ativo'), tam: 130 * u),
-              SizedBox(width: 30 * u),
-              Expanded(
-                flex: 41,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  cabe(SizedBox(width: 274 * u, child: EtiquetaOuro('ATIVO SIMULADO', u: u, alt: 51, tam: 30, borda: 18)), Alignment.centerLeft),
-                  SizedBox(height: 9 * u),
-                  Expanded(child: cabe(Text(_d.nomeAtivo, key: const Key('gv_ativo_nome'), style: rubik(59 * u, p: FontWeight.w500, cor: claroGuerra)), Alignment.centerLeft)),
-                ]),
-              ),
-              SizedBox(width: 20 * u),
-              Expanded(
-                flex: 59,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  Expanded(child: cabe(Text(preco == null ? 'Preço indisponível' : 'T\$ ${precoGuerra(preco)}', key: const Key('gv_preco'), style: rubik(60 * u, p: FontWeight.w500, cor: claroGuerra)), Alignment.centerRight)),
-                  if (varia != null) Semantics(label: 'Variação no gráfico', child: Text(pctGuerra(varia), key: const Key('gv_variacao'), style: rubik(44 * u, p: FontWeight.w500, cor: corGuerra(varia)))),
-                ]),
-              ),
-            ]),
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(42 * u, 50 * u, 42 * u, 45 * u),
-          child: Row(children: [
-            for (final (i, t) in const ['1m', '5m', '15m', '1h'].indexed) ...[if (i > 0) SizedBox(width: 24 * u), Expanded(child: _tempo(t, u))],
-          ]),
-        ),
-        Expanded(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(36 * u, 0, 25 * u, 39 * u),
-            child: CustomPaint(
-              key: const Key('gv_grafico'),
-              painter: PintorBarras(barras, ultimo, u, [for (final p in pos) if (p['preco'] is num) (compra: p['lado'] == 'compra', preco: (p['preco'] as num).toDouble())]),
-            ),
-          ),
-        ),
-      ]),
-    );
-  }
-
-  Widget _tempo(String t, double u) {
-    final aceso = _d.intervalo == t;
-    if (aceso) return BotaoGuerra(t, key: Key('gv_tempo_$t'), alt: 87 * u, cor: CorBotao.ouro, tam: 38 * u, aceso: true, aoTocar: () {});
-    return Semantics(
-      button: true,
-      child: GestureDetector(
-        key: Key('gv_tempo_$t'),
-        behavior: HitTestBehavior.opaque,
-        onTap: () => _d.trocarIntervalo(t),
-        child: Container(
-          height: 87 * u,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(20 * u), color: const Color(0xFF1A417E), border: Border.all(color: const Color(0xFF315995), width: 3.5 * u)),
-          child: Text(t, style: rubik(38 * u, cor: const Color(0xFFB4C6D2))),
-        ),
-      ),
-    );
-  }
-
-  Widget _posicao(Map p, double u) {
-    final compra = p['lado'] == 'compra', pnl = p['pnl'] as num?, id = '${p['id']}';
-    return PainelGuerra(
-      u: u,
-      alt: 119 * u,
-      padding: EdgeInsets.only(left: 35 * u, right: 30 * u),
+  /// O ativo sorteado e os tempos do gráfico.
+  Widget _faixa() {
+    if (_apertado) return const SizedBox.shrink();
+    return Container(
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      color: const Color(0xFF1B1A26),
       child: Row(children: [
-        CustomPaint(size: Size(31 * u, 24 * u), painter: SetaCla(compra, compra ? verdeGuerra : vermelhoGuerra)),
-        SizedBox(width: 23 * u),
+        MoedaGuerra(_d.moeda, key: const Key('gv_ativo'), tam: 28),
+        const SizedBox(width: 8),
         Expanded(
-          child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Flexible(flex: 3, child: FittedBox(fit: BoxFit.scaleDown, child: Text('${compra ? 'COMPRA' : 'VENDA'} · ${tcentavos(p['valor'] as num?)}', style: rubik(37 * u, cor: claroGuerra)))),
-            SizedBox(width: 20 * u),
-            Flexible(flex: 2, child: FittedBox(fit: BoxFit.scaleDown, child: Text(tcentavos(pnl, sinal: true), style: rubik(37 * u, cor: corGuerra(pnl))))),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(_d.nomeAtivo, key: const Key('gv_ativo_nome'), maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(14, p: FontWeight.w600, cor: claroGuerra)),
+            Text('Ativo simulado', maxLines: 1, style: rubik(10.5, cor: apagadoGuerra)),
           ]),
         ),
-        SizedBox(width: 37 * u),
-        SizedBox(width: 159 * u, child: BotaoGuerra('FECHAR', key: ValueKey('gv_fechar_$id'), alt: 67 * u, cor: CorBotao.ceu, tam: 28.5 * u, ocupado: _ocupado == id, aoTocar: _ocupado != null ? null : () => _fechar(id))),
-      ]),
-    );
-  }
-
-  Widget _rodape(double u) {
-    final caixa = (_d.eu['caixa'] as num?)?.toInt() ?? 0, custo = (_d.regras['custo_pct'] as num?) ?? 0;
-    OutlineInputBorder borda(Color c) => OutlineInputBorder(borderRadius: BorderRadius.circular(16 * u), borderSide: BorderSide(color: c, width: 3 * u));
-    Widget pct(int p, double larg) => Semantics(
-          button: true,
-          child: GestureDetector(
-            key: ValueKey('gv_pct_$p'),
-            behavior: HitTestBehavior.opaque,
-            // 100% deixa uma folga para o custo de abertura
-            onTap: () => setState(() => _valor.text = tcentavos((caixa * p / 100 * (p == 100 ? 1 - custo * 2 / 100 : 1)).floor()).replaceAll('T\$ ', '')),
-            child: Container(
-              width: larg * u,
-              height: 78 * u,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(borderRadius: BorderRadius.circular(16 * u), border: Border.all(color: const Color(0xFF406396), width: 3 * u), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF2E5590), Color(0xFF244983)])),
-              child: Text('$p%', style: rubik(34.5 * u, cor: claroGuerra)),
+        for (final t in const ['1m', '5m', '15m', '1h'])
+          Semantics(
+            button: true,
+            selected: _d.intervalo == t,
+            child: GestureDetector(
+              key: Key('gv_tempo_$t'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _d.trocarIntervalo(t),
+              child: Container(
+                width: 46,
+                height: 30,
+                margin: const EdgeInsets.only(left: 6),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(9),
+                  color: _d.intervalo == t ? const Color(0xFFE0A63C) : const Color(0xFF2C2A3A),
+                  border: Border.all(color: _d.intervalo == t ? const Color(0xFFF7D586) : const Color(0xFF5A4C3C)),
+                ),
+                child: Text(t, style: rubik(13.5, p: FontWeight.w600, cor: _d.intervalo == t ? const Color(0xFF2B1C06) : claroGuerra)),
+              ),
             ),
           ),
-        );
-    return RodapeCla(
-      u: u,
-      padding: const EdgeInsets.fromLTRB(46, 32, 46, 46),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Row(children: [
-                  SizedBox(width: 271 * u, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('Livre ${tcentavos(caixa)}', key: const Key('gv_livre'), style: rubik(35.5 * u, cor: const Color(0xFFABC2D3))))),
-                  SizedBox(width: 35 * u),
-                  Expanded(
-                    child: SizedBox(
-                      height: 78 * u,
-                      child: TextField(
-                        key: const Key('gv_valor'),
-                        controller: _valor,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        expands: true,
-                        maxLines: null,
-                        textAlignVertical: TextAlignVertical.center,
-                        cursorColor: ClaCores.ouro,
-                        style: rubik(37.5 * u, cor: claroGuerra),
-                        decoration: InputDecoration(
-                          isDense: true,
-                          filled: true,
-                          fillColor: const Color(0xFF203A6A),
-                          hintText: '0,00',
-                          hintStyle: rubik(37.5 * u, cor: const Color(0xFF7A91A7)),
-                          prefixIcon: Padding(padding: EdgeInsets.only(left: 24 * u, right: 8 * u), child: Text('T\$', style: rubik(37.5 * u, cor: claroGuerra))),
-                          prefixIconConstraints: const BoxConstraints(),
-                          contentPadding: EdgeInsets.only(right: 14 * u),
-                          enabledBorder: borda(const Color(0xFF37598E)),
-                          focusedBorder: borda(const Color(0xFFCC963D)),
-                        ),
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 25 * u),
-                  pct(25, 122),
-                  SizedBox(width: 25 * u),
-                  pct(50, 122),
-                  SizedBox(width: 25 * u),
-                  pct(100, 135),
-                ]),
-                SizedBox(height: 32 * u),
-                Row(children: [
-                  for (final (i, lado, t, k) in const [(0, 'compra', 'COMPRAR', 'gv_comprar'), (1, 'venda', 'VENDER', 'gv_vender')]) ...[
-                    if (i == 1) SizedBox(width: 35 * u),
-                    Expanded(child: BotaoGuerra(t, key: Key(k), alt: 113 * u, cor: i == 0 ? CorBotao.verde : CorBotao.vermelho, tam: 43.5 * u, seta: i == 0, ocupado: _ocupado == lado, aoTocar: _ocupado != null ? null : () => _ordem(lado))),
-                  ],
-                ]),
       ]),
     );
   }
-}
-
-/// O gráfico: grade em preços redondos, barras verdes e vermelhas, a linha pontilhada no preço atual e uma linha em cada entrada aberta.
-class PintorBarras extends CustomPainter {
-  PintorBarras(this.barras, this.atual, this.u, [this.entradas = const []]);
-  static const maximo = 38;
-  final List<BarraPreco> barras;
-  final double? atual;
-  final double u;
-  final List<({bool compra, double preco})> entradas;
-
-  static String _numero(double v, int casas) {
-    final s = v.toStringAsFixed(casas).split('.');
-    return s[0].replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.') + (s.length > 1 ? ',${s[1]}' : '');
-  }
-
-  TextPainter _texto(String t, double tam, Color cor, {FontWeight p = FontWeight.w400, double? max}) {
-    final tp = TextPainter(text: TextSpan(text: t, style: rubik(tam * u, cor: cor, p: p)), textDirection: TextDirection.ltr, maxLines: 1)..layout();
-    return max == null || tp.width <= max ? tp : _texto(t, tam * max / tp.width, cor, p: p);
-  }
-
-  @override
-  void paint(Canvas c, Size s) {
-    final dir = s.width - 145 * u, base = s.height - 1.5 * u; // à direita de [dir] ficam os preços
-    final grade = Paint()
-      ..color = const Color(0x5C456A9F)
-      ..strokeWidth = 2.4 * u;
-    final eixo = Paint()
-      ..color = const Color(0xFF5B7CA3)
-      ..strokeWidth = 3 * u;
-    for (var x = 122 * u; x < dir - 4 * u; x += 119.7 * u) {
-      c.drawLine(Offset(x, 0), Offset(x, base), grade);
-    }
-    c.drawLine(Offset(0, base), Offset(dir, base), eixo);
-    c.drawLine(Offset(dir, 0), Offset(dir, base), eixo);
-    if (barras.isEmpty) return;
-    var mn = barras.map((b) => b.min).reduce(math.min), mx = barras.map((b) => b.max).reduce(math.max);
-    if (atual != null) {
-      mn = math.min(mn, atual!);
-      mx = math.max(mx, atual!);
-    }
-    final faixa = mx - mn;
-    // a entrada perto do que está à vista entra na escala; a muito distante não achata o gráfico
-    for (final p in entradas) {
-      if (p.preco > mx && p.preco - mx < faixa * .5) mx = p.preco;
-      if (p.preco < mn && mn - p.preco < faixa * .5) mn = p.preco;
-    }
-    final folga = mx - mn < 1e-12 ? mx.abs() * .001 + 1e-9 : (mx - mn) * .06;
-    mn -= folga;
-    mx += folga;
-    double y(double p) => base * (mx - p) / (mx - mn);
-
-    // preços redondos (passos de 1, 2 ou 5), de 4 a 8 linhas
-    final bruto = (mx - mn) / 5, pot = math.pow(10, (math.log(bruto) / math.ln10).floor()).toDouble(), f = bruto / pot;
-    final passo = pot * (f < 1.5 ? 1 : (f < 3.5 ? 2 : (f < 7.5 ? 5 : 10)));
-    final casas = math.max(0, -(math.log(passo) / math.ln10 + 1e-9).floor());
-    for (var i = (mn / passo).ceil(); i * passo <= mx; i++) {
-      final yy = y(i * passo);
-      c.drawLine(Offset(0, yy), Offset(dir, yy), grade);
-      if (yy < 16 * u || yy > base - 12 * u || (atual != null && (yy - y(atual!)).abs() < 36 * u)) continue; // sem encostar na etiqueta do preço atual
-      final tp = _texto(_numero(i * passo, casas), 32, const Color(0xFF9FB6C7), max: 124 * u);
-      tp.paint(c, Offset(dir + 21 * u, yy - tp.height / 2));
-    }
-    // poucas barras não ficam gordas: a largura é a de um gráfico com pelo menos 24
-    final larg = dir / math.max(barras.length, 24), corpo = larg * .7;
-    for (final (i, b) in barras.indexed) {
-      final x = larg * (i + .5), tinta = Paint()..color = b.f >= b.a ? verdeGuerra : vermelhoGuerra;
-      c.drawLine(Offset(x, y(b.max)), Offset(x, y(b.min)), tinta..strokeWidth = 3 * u);
-      final topo = y(math.max(b.a, b.f)), pe = math.max(y(math.min(b.a, b.f)), topo + 3 * u);
-      c.drawRect(Rect.fromLTRB(x - corpo / 2, topo, x + corpo / 2, pe), tinta);
-    }
-    final casasPreco = math.max(casas, mx >= 1000 ? 0 : (mx >= 100 ? 1 : (mx >= 1 ? 3 : 5)));
-    // as linhas de todas as entradas e, por cima, as etiquetas; duas entradas quase no mesmo preço ficam lado a lado
-    final visiveis = [for (final p in entradas) if (y(p.preco) >= 0 && y(p.preco) <= base) p], etiquetas = <Rect>[];
-    Color cor(bool compra) => compra ? const Color(0xFF37A35B) : const Color(0xFFC23B39);
-    for (final p in visiveis) {
-      c.drawLine(Offset(0, y(p.preco)), Offset(dir, y(p.preco)), Paint()
-        ..color = cor(p.compra)
-        ..strokeWidth = 3 * u);
-    }
-    if (atual != null) {
-      final yy = y(atual!), ouro = Paint()
-        ..color = const Color(0xFFF5BD3F)
-        ..strokeWidth = 3 * u;
-      for (var x = 0.0; x < dir; x += 11.5 * u) {
-        c.drawLine(Offset(x, yy), Offset(math.min(x + 6.5 * u, dir), yy), ouro);
-      }
-    }
-    for (final p in visiveis) {
-      final cy = y(p.preco).clamp(24 * u, base - 24 * u), tp = _texto('${p.compra ? 'COMPRA' : 'VENDA'} ${_numero(p.preco, casasPreco)}', 31, claroGuerra, p: FontWeight.w500);
-      var r = Rect.fromLTWH(0, cy - 24 * u, tp.width + 28 * u, 48 * u);
-      for (final o in etiquetas) {
-        if (r.overlaps(o)) r = Rect.fromLTWH(o.right + 8 * u, r.top, r.width, r.height);
-      }
-      if (r.right > dir) continue; // sem lugar: fica só a linha
-      etiquetas.add(r);
-      c.drawRRect(RRect.fromRectAndRadius(r, Radius.circular(10 * u)), Paint()..color = cor(p.compra));
-      tp.paint(c, Offset(r.left + 14 * u, cy - tp.height / 2));
-    }
-    if (atual != null) {
-      final yy = y(atual!);
-      final tp = _texto(_numero(atual!, casasPreco), 32, const Color(0xFF3B2A0C), max: 116 * u), x0 = dir + 14 * u, x1 = s.width;
-      c.drawPath(
-        Path()
-          ..moveTo(dir + 1 * u, yy)
-          ..lineTo(x0 + 6 * u, yy - 23 * u)
-          ..lineTo(x0 + 6 * u, yy + 23 * u)
-          ..close()
-          ..addRRect(RRect.fromLTRBR(x0, yy - 23 * u, x1, yy + 23 * u, Radius.circular(9 * u))),
-        Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF4C666), Color(0xFFE6A83C)]).createShader(Rect.fromLTRB(dir, yy - 23 * u, x1, yy + 23 * u)),
-      );
-      tp.paint(c, Offset((x0 + x1 - tp.width) / 2, yy - tp.height / 2));
-    }
-  }
-
-  @override
-  bool shouldRepaint(PintorBarras o) => true; // muda junto com o preço, a cada consulta
 }

@@ -109,6 +109,7 @@ class PlacarGuerra extends StatelessWidget {
           'Todos os clãs disputam juntos, por 48 horas, com uma moeda do mercado do jogo. O preço é simulado, igual para todos.',
           'Cada jogador recebe a mesma banca de ${tcentavos(r['banca'] as num?)}, só para a guerra. Seu T\$ não é usado.',
           'Comprar ganha se o preço subir; vender ganha se cair. Cada abertura e cada fechamento custa ${'${r['custo_pct'] ?? 0}'.replaceAll('.', ',')}%.',
+          'Você tem uma posição por vez: comprar mais soma a ela, e a ordem contrária reduz ou zera. O stop e o alvo valem mesmo com o jogo fechado.',
           'O placar soma o lucro e o prejuízo de todos os jogadores do clã que operaram. Vale a partir de ${r['min_jogadores']} jogador${r['min_jogadores'] == 1 ? '' : 'es'}.',
           'No fim, as posições abertas fecham sozinhas. Vence o clã que lucrar mais ou, se todos perderem, o que perder menos. Ele leva ${tcentavos(r['premio'] as num?)}, dividido entre quem jogou.',
         ])

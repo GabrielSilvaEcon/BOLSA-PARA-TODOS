@@ -26,9 +26,6 @@ String precoGuerra(num p) {
   return '${s[0].replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.')},${s[1]}';
 }
 
-/// Uma barra do gráfico: abertura, máxima, mínima e fechamento.
-typedef BarraPreco = ({double a, double max, double min, double f});
-
 /// O que as telas da guerra leem do servidor, sempre atual: o estado da guerra, o gráfico (só para quem está operando) e o relógio.
 /// NENHUMA regra aqui: preço, lucro, placar e prêmio vêm prontos do servidor.
 class DadosGuerra extends ChangeNotifier {
@@ -39,11 +36,17 @@ class DadosGuerra extends ChangeNotifier {
 
   Map<String, dynamic>? e;
   String? erro;
-  List<BarraPreco> barras = const [];
+
+  /// O gráfico no formato da mesa ({ms, o, h, l, c, v, t}), do mais antigo ao candle que está se formando.
+  List<Map<String, dynamic>> velas = const [];
+  Map? sr;
+  num? _precoVivo;
+  String? _lendoGrafico;
   String intervalo = '15m';
   Timer? _batida;
   final _desdeCarga = Stopwatch();
   DateTime? _agoraServidor;
+  int _vez = 0;
   int _segundos = 0; // desde a última consulta
   bool _lendo = false, _fim = false;
 
@@ -58,7 +61,7 @@ class DadosGuerra extends ChangeNotifier {
   Map get ativo => lista(regras['moedas']).firstOrNull ?? const {};
   String get moeda => '${ativo['simbolo'] ?? ''}';
   String get nomeAtivo => '${ativo['nome'] ?? moeda}';
-  num? get preco => (e?['precos'] as Map?)?[moeda] as num?;
+  num? get preco => _precoVivo ?? (e?['precos'] as Map?)?[moeda] as num?;
 
   /// Liga a consulta: a cada 6 s com a guerra no ar; encerrada, só de vez em quando e na hora em que a próxima começa.
   void ligar() {
@@ -68,6 +71,7 @@ class DadosGuerra extends ChangeNotifier {
       if (e == null && erro == null) return;
       final espera = e == null || aoVivo ? 6 : (resultado == null ? 15 : 60);
       if (_segundos >= espera || (_segundos >= 3 && falta == Duration.zero)) carregar(silencioso: true);
+      if (comGrafico && e != null && _segundos.isEven) _grafico(); // o candle anda sem esperar a consulta inteira
       if (e != null) _avisar();
     });
     carregar(silencioso: e != null);
@@ -75,47 +79,76 @@ class DadosGuerra extends ChangeNotifier {
 
   void pausar() => _batida?.cancel();
 
-  Future<void> carregar({bool silencioso = false}) async {
-    if (_lendo && silencioso) return;
+  /// [ja]: depois de uma jogada, consulta mesmo que já haja uma a caminho (a resposta dela é de antes da jogada e é ignorada).
+  Future<void> carregar({bool silencioso = false, bool ja = false}) async {
+    if (_lendo && silencioso && !ja) return;
     _lendo = true;
+    final vez = ++_vez;
     try {
       final r = await api.guerraViva(clanId);
-      if (_fim) return;
+      if (_fim || vez != _vez) return;
       e = r;
+      _precoVivo = null;
       erro = null;
       _agoraServidor = DateTime.tryParse('${r['guerra']?['agora']}');
       if (comGrafico) _grafico();
     } catch (x) {
       if (!silencioso) erro = x.toString();
     } finally {
-      _lendo = false;
-      _segundos = 0;
-      _desdeCarga
-        ..reset()
-        ..start();
-      _avisar();
+      if (vez == _vez) {
+        _lendo = false;
+        _segundos = 0;
+        _desdeCarga
+          ..reset()
+          ..start();
+        _avisar();
+      }
     }
   }
 
   void trocarIntervalo(String i) {
     if (i == intervalo) return;
     intervalo = i;
-    barras = const [];
+    velas = const [];
     _avisar();
     _grafico();
   }
 
+  static const _passos = {'1m': 60000, '5m': 300000, '15m': 900000, '1h': 3600000};
+
+  /// Na primeira vez (e depois de um tempo fora) vem o histórico inteiro; no resto, só os últimos candles, que se juntam aos que já estão na tela.
   Future<void> _grafico() async {
-    final m = moeda, i = intervalo;
-    if (!aoVivo || m.isEmpty) return;
+    final m = moeda, i = intervalo, passo = _passos[i]!;
+    if (!aoVivo || m.isEmpty || _lendoGrafico == i) return;
+    _lendoGrafico = i;
     try {
-      final r = await api.graficoViva(clanId, m, intervalo: i);
-      double n(Map x, String k) => ((x[k] ?? x['f']) as num).toDouble();
-      final v = [for (final x in lista(r['velas'])) (a: n(x, 'a'), max: n(x, 'max'), min: n(x, 'min'), f: n(x, 'f'))];
+      final tudo = velas.isEmpty;
+      final r = await api.graficoViva(clanId, m, intervalo: i, n: tudo ? 300 : 3);
       if (_fim || m != moeda || i != intervalo) return;
-      barras = v;
+      final v = [for (final x in lista(r['velas'])) _vela(x, i)];
+      if (v.isEmpty) return;
+      final ini = v.first['ms'] as int;
+      if (!tudo && ini - (velas.last['ms'] as int) > passo) {
+        velas = const []; // ficou um buraco: a próxima consulta traz o histórico de novo
+        return;
+      }
+      velas = [...velas.where((x) => (x['ms'] as int) < ini), ...v];
+      if (velas.length > 600) velas = velas.sublist(velas.length - 600);
+      if (r['sr'] is Map) sr = r['sr'] as Map;
+      _precoVivo = v.last['c'] as num;
       _avisar();
-    } catch (_) {} // sem o gráfico a ordem continua valendo
+    } catch (_) {
+      // sem o gráfico a ordem continua valendo
+    } finally {
+      if (_lendoGrafico == i) _lendoGrafico = null;
+    }
+  }
+
+  static Map<String, dynamic> _vela(Map x, String i) {
+    num n(String k) => (x[k] ?? x['f']) as num;
+    final ms = (x['t'] as num).toInt(), t = DateTime.fromMillisecondsSinceEpoch(ms);
+    String d(int v) => v.toString().padLeft(2, '0');
+    return {'ms': ms, 'o': n('a'), 'h': n('max'), 'l': n('min'), 'c': n('f'), 'v': x['v'] ?? 0, 't': i == '1h' ? '${d(t.day)}/${d(t.month)} ${d(t.hour)}h' : '${d(t.hour)}:${d(t.minute)}'};
   }
 
   /// Quanto falta para o fim (ao vivo) ou para a próxima guerra (encerrada), pelo relógio do servidor.

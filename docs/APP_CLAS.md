@@ -64,5 +64,6 @@ Placar da guerra: lucro ou prejuízo somado, em T$, de todos os jogadores do cl�
 Guerra: cada guerra tem um ativo só, sorteado pelo servidor quando ela começa e igual para todos (`ativo_da` em `clan_guerra_viva.py`).
 
 Telas da guerra: `cla_guerra_viva.dart` é a aba (no ar: relógio, prêmio, ativo, placar e ENTRAR NA GUERRA; encerrada: pódio, ganhos, destaques e contagem da próxima),
-`cla_guerra_jogar.dart` é operar em tela cheia, `cla_guerra_placar.dart` é o placar (aba, troféu e "VER PLACAR COMPLETO") e `cla_guerra_dados.dart` faz as consultas.
+`cla_guerra_jogar.dart` é operar em tela cheia, na mesma mesa da batalha (`mesa_nativa.dart` com `guerra:`; zoom, indicadores, stop e alvo na linha, ZERAR), `cla_guerra_placar.dart` é o placar (aba, troféu e "VER PLACAR COMPLETO") e `cla_guerra_dados.dart` faz as consultas.
+Uma posição por vez, com preço médio; a ordem contrária reduz ou zera. `POST /clas/{id}/guerra-viva/protecao` põe o stop e o alvo, que o servidor confere no preço simulado (`MJ.toque`) sempre que a conta é lida, até o fim da guerra. O gráfico vem com 300 candles e depois só com os últimos (`n=3`).
 Depois do fim, `GET /clas/{id}/guerra-viva` devolve os retornos no preço de fechamento (`resultado.fechos`), `eu.premio` (o que entrou na Carteira) e `meu_cla.pontos`.
