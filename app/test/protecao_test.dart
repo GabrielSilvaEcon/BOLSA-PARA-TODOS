@@ -78,7 +78,7 @@ void main() {
     final api = ApiFalsa({'GET /responsavel': (_) => _estado(), 'POST /responsavel/criar': (_) => _painel()});
     await _abre(t, ResponsavelTela(api: api));
     expect(find.text('CONTA PROTEGIDA'), findsOneWidget);
-    expect(find.text('Desligado'), findsNWidgets(3));
+    expect(find.text('Desligado'), findsNWidgets(4));
     expect(find.byKey(const Key('resp_cla')), findsNothing);
     await _foto(t, '1_sem_pin');
     await t.tap(find.byKey(const Key('resp_entrar')));

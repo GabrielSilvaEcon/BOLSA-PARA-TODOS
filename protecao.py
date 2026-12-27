@@ -1,7 +1,7 @@
 """Proteção de quem tem 16 ou 17 anos e a Área do Responsável (regras no servidor; a tela só mostra).
 
 Dos 16 aos 17 anos a conta começa com tudo o que permite contato com outras pessoas DESLIGADO: conversar com amigos, conversar no clã e pedir ou
-receber amizade. Ela também não aparece na busca e o perfil só abre para amigos. Quem não respondeu a idade é tratado do mesmo jeito.
+receber amizade; e comprar com dinheiro. Ela também não aparece na busca e o perfil só abre para amigos. Quem não respondeu a idade é tratado do mesmo jeito.
 O responsável cria um PIN (guardado só como código cifrado) e decide o que liberar e quantos minutos por dia. O PIN não prova que quem o criou é
 adulto: por isso o que é liberado por padrão é o mínimo, e a conta sempre mostra que a supervisão está ligada.
 Documentos em monitor_estado: "protecao" {pin, lib, limite_min, erros, trava} e "uso_dia" {dias: {dia: segundos}, ult}. Tempo só é contado na conta protegida."""
@@ -16,7 +16,7 @@ import idade as ID
 import seguranca as seg
 
 CH, CH_USO = "protecao", "uso_dia"
-LIBERACOES = {"amigos": "Pedidos de amizade", "conversas": "Conversas com amigos", "cla": "Conversas do clã"}
+LIBERACOES = {"amigos": "Pedidos de amizade", "conversas": "Conversas com amigos", "cla": "Conversas do clã", "compras": "Compras com dinheiro"}
 LIMITES = (0, 30, 60, 90, 120, 180)              # minutos por dia; 0 = sem limite
 ERROS_MAX, TRAVA_S = 5, 15 * 60
 BATIDA_MAX_S = 6 * 60                            # o app avisa a cada 5 min: um intervalo maior é app fechado e não conta
@@ -24,7 +24,8 @@ DIAS_USO = 14
 SEM_RESPOSTA_PROTEGE = True                      # os testes antigos usam contas que nunca responderam a idade
 MSG = {"amigos": "Pedidos de amizade estão desligados nesta conta. O responsável pode ligar em Configurações > Área do Responsável.",
        "conversas": "As conversas estão desligadas nesta conta. O responsável pode ligar em Configurações > Área do Responsável.",
-       "cla": "As conversas do clã estão desligadas nesta conta. O responsável pode ligar em Configurações > Área do Responsável."}
+       "cla": "As conversas do clã estão desligadas nesta conta. O responsável pode ligar em Configurações > Área do Responsável.",
+       "compras": "As compras estão desligadas nesta conta. O responsável pode ligar em Configurações > Área do Responsável."}
 MSG_OUTRO = "Este jogador não recebe mensagens."
 MSG_TEMPO = "O tempo de jogo de hoje acabou. Volte amanhã!"
 

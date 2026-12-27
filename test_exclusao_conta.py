@@ -88,3 +88,17 @@ def test_cla_encerrado_nao_prende_a_conta_do_antigo_lider(db):
     S.sair(cid, "u01@x")
     S.sair(cid, "u00@x")
     assert _excluir("u00@x").ok and S.cla(cid) is None and _sobras("u00@x") == {}
+
+
+def test_duelo_continua_para_o_adversario_sem_dizer_quem_era(db):
+    a, b = "u00@x", "u01@x"
+    d = {"sala": {"criador": b, "ultimo": a, "jogadores": [{"email": a, "nick": "ana"}, {"email": b, "nick": "beto"}]}, "p": {"resultados": {a: 1, b: 2}, "ordem": [a, b]}}
+    banco._inserir("tb_partidas", {"id": "p1", "codigo": None, "status": "finalizada", "criador": b, "versao": 3, "criado_em": "x", "atualizado": "x", "finalizada_em": "x", "dados": banco._js(d)})
+    for e in (a, b):
+        banco._inserir("tb_jogadores", {"id": f"p1|{e}", "partida_id": "p1", "email": e, "entrou_em": "x", "ativo": 0})
+    assert _excluir(a).ok
+    assert _sobras(a) == {}
+    n = banco._de_js(banco._selecionar("tb_partidas", {"id": "p1"}, ["dados"])[0]["dados"])
+    quem = n["sala"]["ultimo"]
+    assert quem.startswith("conta-excluida-") and n["sala"]["jogadores"] == [{"email": quem, "nick": "Jogador"}, {"email": b, "nick": "beto"}]
+    assert n["p"] == {"resultados": {quem: 1, b: 2}, "ordem": [quem, b]}

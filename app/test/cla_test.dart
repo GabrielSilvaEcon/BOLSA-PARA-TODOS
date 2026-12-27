@@ -448,6 +448,7 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text('DENUNCIAR'));
       await t.pumpAndSettle();
+      expect(find.text('Conversa imprópria com menor de idade'), findsOneWidget);
       await t.tap(find.text('Ofensa'));
       await t.pump(const Duration(milliseconds: 200));
       final i = api.chamadas.indexOf('POST /clas/c1/denunciar');

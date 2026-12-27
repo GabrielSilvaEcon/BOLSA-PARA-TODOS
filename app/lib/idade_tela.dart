@@ -97,7 +97,7 @@ class _IdadeTelaState extends State<IdadeTela> {
         TextButton(
           key: const Key('idade_conta'),
           onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ContaTela(api: widget.api, seguranca: widget.seguranca))),
-          child: Text('Copiar meus dados ou excluir a conta', style: rubik(46 * u, p: FontWeight.w500, cor: ouroLetra)),
+          child: Text('Baixar meus dados ou excluir a conta', style: rubik(46 * u, p: FontWeight.w500, cor: ouroLetra)),
         ),
       ];
 

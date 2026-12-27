@@ -414,20 +414,9 @@ def atualizar_nome(ator: banco.Ator, nome: str) -> Res:
 
 
 def exportar_meus_dados(ator: banco.Ator) -> dict:
-    """Tudo que o app guarda sobre a própria pessoa (direito de acesso e portabilidade). Sem hash de senha."""
-    conta = banco.sis_conta_por_id(ator.id) or {}
-    banco.auditar(ator.id, "dados.exportados", ator.id)
-    return {"gerado_em": seg.iso(), "conta": conta, "dados_e_preferencias": banco.ler_dados(ator, ator.email),
-            "atividades": banco.atividades_do_ator(ator, 200), "sessoes_ativas": len(banco.sessoes_do_ator(ator)),
-            "notificacoes": _notificacoes_para_exportar(ator)}
-
-
-def _notificacoes_para_exportar(ator: banco.Ator) -> list[dict]:
-    """Notificações (ativas e arquivadas) da própria pessoa. Vazio se as tabelas do Passo 23 ainda não existirem."""
-    try:
-        return banco.notif_listar(ator, None, False, limite=1000) + banco.notif_listar(ator, None, True, limite=1000)
-    except Exception:
-        return []
+    """Tudo que o jogo guarda sobre a própria pessoa (direito de acesso e portabilidade)."""
+    import exportacao
+    return exportacao.montar(ator)
 
 
 def excluir_conta(ator: banco.Ator, senha: str = "", confirmacao: str = "", antes=None) -> Res:

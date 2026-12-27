@@ -1,6 +1,6 @@
 # Política de Privacidade e Termos de Uso do TickerHunters
 
-**Última atualização:** 26 de dezembro de 2026
+**Última atualização:** 27 de dezembro de 2026
 
 ## Política de Privacidade
 
@@ -15,7 +15,7 @@
 | Nome de jogador, avatar e perfil | Mostrar você no ranking, nas ligas e nos clãs |
 | Progresso do jogo (saldo virtual, XP, TickerCoins, partidas, setups, lições) | Fazer o jogo funcionar |
 | Amizades, convites, clã e mensagens que você envia no bate-papo do clã, no mural e nas conversas | Fazer a parte social funcionar |
-| Denúncias, com o trecho da mensagem denunciada | Moderar o bate-papo e proteger os jogadores |
+| Denúncias, com o trecho da mensagem denunciada, punições e contestações | Moderar as conversas, proteger os jogadores e permitir que quem foi punido se defenda |
 | Idioma do jogo | Mostrar o jogo e enviar os e-mails no seu idioma |
 | Notificações do jogo | Avisar você do que aconteceu. No celular, só aparecem se você permitir, e os lembretes são programados no próprio aparelho |
 | Resposta sobre a idade: guardamos só se você tem 18 anos e o dia da resposta ou, se ainda não tem, o mês em que fará 18. A data de nascimento não é guardada | Conferir a idade mínima e proteger quem tem 16 ou 17 anos |
@@ -29,7 +29,8 @@
 
 - Nome de jogador, avatar, liga, troféus e posição no ranking.
 - Seu perfil, conforme a opção "Quem vê meu perfil" em Configurações.
-- As mensagens do bate-papo e do mural, para os membros do clã; as conversas, só para quem as recebe. Se uma mensagem for denunciada, quem modera vê o trecho denunciado.
+- As mensagens do bate-papo e do mural, para os membros do clã; as conversas, só para quem as recebe. Se uma mensagem for denunciada, quem modera vê o trecho denunciado: a administração do jogo e, no bate-papo do clã, também o líder e os gestores. Quem denunciou não é revelado ao denunciado.
+- Antes de cada mensagem ser entregue, um filtro automático por lista de palavras cobre palavrões e recusa ofensas graves, dados pessoais e links. Ele não pega tudo.
 - Em contas de 16 e 17 anos com supervisão, o responsável vê o tempo de jogo, a lista de amigos, se cada um informou ter 18 anos ou mais e o dia da última conversa. Ele não vê o texto das mensagens.
 
 Não escreva dados pessoais no bate-papo.
@@ -53,7 +54,7 @@ Esses serviços podem guardar e tratar os dados fora do seu país, inclusive for
 
 ### 5. Por quanto tempo guardamos
 
-- **Conta, progresso e mensagens:** enquanto a conta existir.
+- **Conta, progresso, mensagens, punições e contestações:** enquanto a conta existir.
 - **Notificações:** até cerca de 6 meses.
 - **Registros de segurança:** até cerca de 13 meses. Depois que a conta é excluída, eles ficam só com um código interno, sem nome nem e-mail.
 - **Ao excluir a conta**, apagamos os dados dela, inclusive as mensagens. Além dos registros de segurança, pode ficar um código, sem nome nem e-mail, que impede usar de novo o mesmo cupom ou teste grátis.
@@ -117,7 +118,9 @@ Nada no app (setups, Mentor, lições, gráficos, rankings) é recomendação de
 
 ### 5. Regras de conduta
 
-É proibido trapacear, usar robôs, explorar falhas, ofender outros jogadores ou usar nomes ofensivos. Podemos remover mensagens e suspender contas que descumprirem isso.
+É proibido trapacear, usar robôs, explorar falhas, ofender, assediar ou ameaçar outros jogadores, ter conversa imprópria com menores de idade, divulgar golpes ou usar nomes ofensivos.
+
+Quem descumprir pode ter a mensagem removida, receber uma advertência, ficar 7 dias sem escrever nas conversas ou ter a conta suspensa, conforme a gravidade. O jogo mostra o motivo, e você pode contestar cada decisão uma vez, no próprio app. Quem está com a conta suspensa ainda pode contestar, copiar os dados e excluir a conta.
 
 ### 6. Mudanças
 

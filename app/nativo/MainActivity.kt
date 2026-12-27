@@ -23,7 +23,7 @@ class MainActivity : FlutterActivity() {
             setMethodCallHandler { c, r ->
                 try {
                     when (c.method) {
-                        "agendar" -> { Avisos.agendar(this@MainActivity, c.argument<String>("nome") ?: "Jogo", c.argument<String>("lista") ?: "[]"); r.success(null) }
+                        "agendar" -> { Avisos.agendar(this@MainActivity, c.argument<String>("nome") ?: "Jogo", c.argument<String>("social") ?: "Amigos", c.argument<String>("lista") ?: "[]"); r.success(null) }
                         "situacao" -> r.success(situacao())
                         "pedir" -> pedir(r)
                         "ajustes" -> { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))); r.success(null) }

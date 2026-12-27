@@ -10,8 +10,11 @@ import 'api.dart';
 import 'cena_arte.dart' show LetraRelevo;
 import 'cla/cla_tema.dart' show aviso;
 import 'colecao.dart' show ColecaoTela;
+import 'compras.dart';
 import 'comprar_tela.dart' show confirmarCompra;
 import 'confirmacao.dart';
+import 'protecao.dart' show Protecao;
+import 'responsavel_tela.dart' show abrirResponsavel;
 import 'efeitos_home.dart' show Efeitos;
 import 'item_palco.dart';
 import 'comemoracao.dart' show verComemoracao;
@@ -29,8 +32,11 @@ import 'visual_batalha.dart';
 /// A Loja: uma lista de seções (Passe, combos, TickerCoins e os itens por tipo), cada uma com poucos cartões. Tocar num item abre o palco com ele
 /// grande, o preço e os outros do mesmo tipo. Dados do servidor (`GET /loja`); quem cobra e entrega é sempre o servidor. Medidas em pontos (1189 de largura).
 class LojaTela extends StatefulWidget {
-  const LojaTela({super.key, required this.api});
+  const LojaTela({super.key, required this.api, this.comprar});
   final Api api;
+
+  /// Compra em dinheiro (só os testes trocam; no app é a Google Play).
+  final Future<Map<String, dynamic>?> Function(Api, String)? comprar;
 
   @override
   State<LojaTela> createState() => _LojaTelaState();
@@ -44,6 +50,9 @@ const _pecasAvatar = ['chapeu', 'oculos', 'cabelo', 'barba', 'detalhe', 'brinco'
 
 class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin {
   Map<String, dynamic>? _d;
+  Map<String, String> _precos = const {}; // como a Google Play cobra, na moeda da pessoa
+  bool _comprando = false;
+  bool get _venda => _d?['venda'] == true && (comprasNoAparelho || widget.comprar != null);
   bool _caiu = false, _ocupado = false, _naFrente = true, _velha = false;
   String? _motivo;
   String _cat = 'combo';
@@ -98,6 +107,31 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
   }
 
   // ---------------------------------------------------------------- dados
+  /// Pacote de TC em dinheiro, pela janela da Google Play.
+  Future<void> _comprarPacote(Map p) async {
+    if (_comprando) return;
+    if (!Protecao.pode('compras')) return abrirResponsavel(_ctx, widget.api);
+    _comprando = true;
+    try {
+      final r = await (widget.comprar ?? comprarNaPlay)(widget.api, 'tc_${p['tc']}');
+      if (r == null || !mounted) return;
+      if (r['pendente'] == true) return await mostrarRecado(_ctx, titulo: 'COMPRA EM ANÁLISE', texto: '${r['msg']}');
+      Som.tocar('moeda');
+      saldoMudou.value++;
+      await mostrarRecado(_ctx, titulo: 'COMPRA CONFIRMADA', texto: 'Você recebeu ${r['tc']} TC!');
+    } catch (e) {
+      if (mounted) await mostrarRecado(_ctx, titulo: 'COMPRA NÃO CONCLUÍDA', texto: '$e');
+    } finally {
+      _comprando = false;
+    }
+  }
+
+  Future<void> _verPrecos() async {
+    if (!_venda || _precos.isNotEmpty) return;
+    final r = await precosDaLoja([for (final p in (_d?['pacotes'] as List?) ?? const []) 'tc_${(p as Map)['tc']}']);
+    if (mounted && r.isNotEmpty) setState(() => _precos = r);
+  }
+
   Future<void> _carregar() async {
     try {
       final r = await widget.api.get('/loja');
@@ -115,6 +149,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
         final i = _itens(_cat).indexWhere((it) => it['id'] == marcado);
         _sel = i >= 0 ? i : _sel.clamp(0, max(0, _itens(_cat).length - 1));
       });
+      _verPrecos();
     } catch (e) {
       if (mounted) setState(() => (_caiu = true, _motivo = motivoDoServidor(e)));
     }
@@ -826,10 +861,19 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
           },
         ),
       ),
-      // os pacotes em dinheiro ainda não estão à venda: só a vitrine, sem compra
+      // sem a venda aberta no servidor (ou fora do Android) os pacotes são só a vitrine
       for (final (i, p) in pacotes.take(3).indexed) ...[
         em(artes[i].$2, artes[i].$3, artes[i].$4, artes[i].$5, pula(Image.asset('assets/loja/${artes[i].$1}.webp', alignment: Alignment.bottomCenter, filterQuality: FilterQuality.medium))),
         em(botoes[i], 186, 226, 60, LetraRelevo(milhar((p['tc'] as num?) ?? 0), tam: 50, u: u, cores: letraBalcao, contorno: const Color(0xFF36466C), grossura: .2)),
+        if (_venda)
+          em(
+            botoes[i],
+            262,
+            226,
+            116,
+            BotaoArte(key: Key('loja_pacote_$i'), arte: 'botao_p', aoTocar: () => _comprarPacote(p), child: FittedBox(fit: BoxFit.scaleDown, child: TextoLivre(_precos['tc_${p['tc']}'] ?? 'R\$ ${p['reais']}', style: barlow(52 * u, forte: true)))),
+          )
+        else ...[
         em(
           botoes[i],
           257,
@@ -841,6 +885,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
           ),
         ),
         em(botoes[i], 340, 226, 48, FittedBox(fit: BoxFit.scaleDown, child: Text('em breve', style: barlow(34 * u, cor: const Color(0xFFC9BDB2))))),
+        ],
       ],
         ]),
       ),

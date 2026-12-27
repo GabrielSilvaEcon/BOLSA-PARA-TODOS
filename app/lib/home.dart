@@ -13,6 +13,8 @@ import 'api.dart';
 import 'avisos_celular.dart';
 import 'cla/cla_inicio.dart' show ClaInicio;
 import 'conta.dart' show ContaTela;
+import 'compras.dart';
+import 'confirmacao.dart' show mostrarRecado;
 import 'convite_avisos.dart';
 import 'efeitos_home.dart';
 import 'fim_temporada.dart' show mostrarFimTemporada;
@@ -72,6 +74,7 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     saldoMudou.addListener(_saldoMudou);
     avatarSalvo.addListener(_trocouAvatar);
     AvisosCelular.tocou.addListener(_doAviso);
+    retomarCompras(widget.api, aoEntregar: _compraEntregue);
   }
 
   /// O avatar que acabou de ser salvo entra no topo na hora, sem o antigo aparecer enquanto o servidor responde.
@@ -98,7 +101,14 @@ class _HomeTelaState extends State<HomeTela> with TickerProviderStateMixin {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) mostrarFimTemporada(context, widget.api, (r['competicao'] as Map?)?['fim_temporada']);
     });
-    AvisosCelular.atualizar(home: r).then((_) => _doAviso(convidar: true));
+    AvisosCelular.atualizar(home: r, api: widget.api).then((_) => _doAviso(convidar: true));
+  }
+
+  /// Uma compra paga que tinha ficado no caminho acabou de ser entregue.
+  void _compraEntregue(Map<String, dynamic> r) {
+    if (!mounted) return;
+    saldoMudou.value++;
+    mostrarRecado(context, titulo: 'COMPRA CONFIRMADA', texto: r['tc'] is num && r['tc'] > 0 ? 'Você recebeu ${r['tc']} TC!' : 'Passe Premium liberado!');
   }
 
   void _efeitosMudaram() {

@@ -11,7 +11,7 @@ Future<void> convidarAvisos(BuildContext context) async {
         SizedBox(height: 24 * u),
         Text('QUER RECEBER AVISOS?', textAlign: TextAlign.center, style: barlow(76 * u, forte: true, cor: ouroLetra)),
         SizedBox(height: 26 * u),
-        Text('Cofre para abrir, guerra do clã começando e temporada acabando. No máximo um aviso por dia.', textAlign: TextAlign.center, style: barlow(50 * u, cor: Colors.white)),
+        Text('Cofre para abrir, guerra do clã, fim da temporada, amigos e mensagens. Você escolhe quais em Configurações.', textAlign: TextAlign.center, style: barlow(50 * u, cor: Colors.white)),
         SizedBox(height: 56 * u),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           BotaoOuro('AGORA NÃO', key: const Key('avisos_nao'), u: u, larg: 530, alt: 130, tam: 46, azul: true, aoTocar: () => Navigator.pop(c, false)),

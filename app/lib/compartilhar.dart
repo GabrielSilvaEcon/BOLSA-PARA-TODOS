@@ -35,6 +35,10 @@ Future<void> _compartilharDeVerdade(Uint8List png, String texto) async {
 /// Entrega o vídeo ao menu de compartilhar do Android. Os testes trocam esta função por uma falsa.
 Future<void> Function(String caminho, String texto) compartilharVideo = (caminho, texto) => Share.shareXFiles([XFile(caminho, mimeType: 'video/mp4')], text: texto);
 
+/// Entrega um arquivo de texto ao menu do Android (guardar, mandar por e-mail). Os testes trocam esta função por uma falsa.
+Future<void> Function(List<int> dados, String nome, String assunto) compartilharArquivo = (dados, nome, assunto) =>
+    Share.shareXFiles([XFile.fromData(Uint8List.fromList(dados), mimeType: 'application/json', name: nome)], subject: assunto, fileNameOverrides: [nome]);
+
 /// Guarda a imagem na galeria do aparelho; devolve false se a pessoa não deu permissão. Os testes trocam esta função por uma falsa.
 Future<bool> Function(Uint8List png) salvarPng = _salvarDeVerdade;
 

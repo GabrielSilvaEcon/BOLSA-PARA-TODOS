@@ -13,6 +13,8 @@ import amigos as AM
 import banco
 import clan_servico as S
 import clan_social as K
+import filtro_texto as FT
+import moderacao as MO
 import protecao as PT
 import seguranca as seg
 
@@ -60,6 +62,10 @@ def enviar(de_email: str, para_h: str, texto: str, chave: str, agora: datetime |
         ja = banco._selecionar("msg_mensagens", {"de_h": de, "chave": str(chave)[:80]}, ["id"], limite=1)
         if ja:
             return {"id": ja[0]["id"], "replay": True}
+    MO.exigir_voz(de_email, ErroMensagem, agora)
+    if (r := FT.recusa(t)):
+        raise ErroMensagem(r)
+    t = FT.cobrir(t)
     if not para or para == de or not _sao_amigos(de, para):
         raise ErroMensagem("Você só pode mandar mensagem para amigos.")
     if banco._bloqueio_entre(de, para):
@@ -77,6 +83,10 @@ def enviar(de_email: str, para_h: str, texto: str, chave: str, agora: datetime |
     except banco.Duplicado:          # a mesma chave chegou junto (toque duplo): devolve a que ficou
         ja = banco._selecionar("msg_mensagens", {"de_h": de, "chave": linha["chave"]}, ["id"], limite=1)
         return {"id": ja[0]["id"] if ja else None, "replay": True}
+    import empurrar
+    if dono:
+        eu = banco.sis_perfis_por_hash().get(de)
+        empurrar.avisar(dono[0], f"{((eu or ('', {}))[1] or {}).get('usuario') or 'Um jogador'} mandou uma mensagem", "Toque para ler", "conversas", f"msg|{de}")
     return {"id": linha["id"], "replay": False}
 
 
@@ -226,9 +236,9 @@ def avisar_cla(clan_id: str, autor_email: str, texto: str, chave: str) -> dict:
         raise ErroMensagem(str(e)) from e
 
 
-def remetente_de(eu_email: str, msg_id: str) -> str:
-    """Código de quem mandou a mensagem — só para quem a recebeu (denúncia)."""
-    r = banco._selecionar("msg_mensagens", {"id": str(msg_id or "")[:40]}, ["de_h", "para_h"], limite=1)
+def recebida(eu_email: str, msg_id: str) -> dict:
+    """A mensagem denunciada (quem mandou e o texto) — só para quem a recebeu."""
+    r = banco._selecionar("msg_mensagens", {"id": str(msg_id or "")[:40]}, ["id", "de_h", "para_h", "texto"], limite=1)
     if not r or r[0]["para_h"] != _h(eu_email):
         raise ErroMensagem("Mensagem não encontrada.")
-    return r[0]["de_h"]
+    return r[0]

@@ -1,3 +1,5 @@
+import 'dart:convert' show utf8;
+
 import 'package:flutter/material.dart' hide Semantics, Text;
 
 import 'aviso.dart';
@@ -7,12 +9,15 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'admin_banco.dart';
+import 'admin_moderacao.dart';
 import 'api.dart';
 import 'avisos_celular.dart';
 import 'cla/cla_pecas.dart' show RecadoCla;
+import 'compartilhar.dart' show compartilharArquivo;
 import 'pecas_ouro.dart';
 import 'protecao.dart' show Protecao;
 import 'responsavel_tela.dart' show abrirResponsavel;
+import 'situacao_conta.dart';
 import 'termos.dart';
 import 'perfil_pecas.dart' show rubik;
 import 'som.dart';
@@ -71,6 +76,7 @@ class _ContaTelaState extends State<ContaTela> {
   Map? _perfil; // o que os outros veem: nome de exibição, usuário e bio (nulo = não deu para ler)
   final _exibicao = TextEditingController(), _usuario = TextEditingController(), _bio = TextEditingController();
   String? _erro;
+  Map<String, dynamic>? _situacao; // advertências e bloqueios desta conta (nulo = nenhum, ou servidor antigo)
   bool _admin = false;
   bool _ocupado = false;
   final _nome = TextEditingController();
@@ -122,6 +128,11 @@ class _ContaTelaState extends State<ContaTela> {
       try {
         perfil = await widget.api.get('/perfil');
       } catch (_) {}
+      Map<String, dynamic>? situacao;
+      try {
+        final s = await widget.api.get('/conta/situacao');
+        if ((s['itens'] as List).isNotEmpty) situacao = s;
+      } catch (_) {}
       var admin = false;
       try {
         admin = (await widget.api.get('/admin/eu'))['admin'] == true; // só mostra o atalho; cada rota de admin confere o papel de novo
@@ -129,6 +140,7 @@ class _ContaTelaState extends State<ContaTela> {
       _muda(() {
         _c = r;
         _admin = admin;
+        _situacao = situacao;
         _atividades = ativ;
         _perfil = perfil;
         if (perfil?['privacidade'] is Map) (_priv = Map<String, dynamic>.from(perfil!['privacidade'] as Map), _opcoes = (perfil['opcoes'] as Map?) ?? const {});
@@ -381,8 +393,7 @@ class _ContaTelaState extends State<ContaTela> {
 
   Future<void> _copiarDados() => _roda(() async {
         final r = await widget.api.get('/conta/dados');
-        await Clipboard.setData(ClipboardData(text: '${r['json']}'));
-        _aviso('Seus dados foram copiados. Cole numa conversa ou nota para guardar.');
+        await compartilharArquivo(utf8.encode('${r['json']}'), 'meus_dados_tickerhunters.json', tr('Meus dados do TickerHunters'));
         await _carregar();
       });
 
@@ -545,7 +556,7 @@ class _ContaTelaState extends State<ContaTela> {
         builder: (_, s, __) => switch (s) {
           null => const SizedBox.shrink(), // só no celular
           'sim' => _cartao('AVISOS NO CELULAR', u, [
-              for (final (t, i) in const [(TipoAviso.premios, Icons.card_giftcard_rounded), (TipoAviso.guerra, Icons.shield_outlined), (TipoAviso.temporada, Icons.event_outlined)])
+              for (final (t, i) in const [(TipoAviso.premios, Icons.card_giftcard_rounded), (TipoAviso.guerra, Icons.shield_outlined), (TipoAviso.temporada, Icons.event_outlined), (TipoAviso.social, Icons.chat_bubble_outline_rounded)])
                 chave('', t.nome, AvisosCelular.ligado[t]!, (v) => AvisosCelular.definir(t, v), icone: i),
             ]),
           _ => _cartao('AVISOS NO CELULAR', u, [_linha('', 'Ligar os avisos', u, icone: Icons.notifications_none_rounded, chave: const Key('conta_avisos'), aoTocar: AvisosCelular.pedir)]),
@@ -563,13 +574,21 @@ class _ContaTelaState extends State<ContaTela> {
           _linha('olho', 'Quem vê meu perfil', u, chave: const Key('conta_visivel'), valor: '${_op('visivel')[_priv!['visivel']] ?? ''}', aoTocar: _quemVe),
           _linha('amigos', 'Pedidos de amizade', u, chave: const Key('conta_pedidos'), valor: '${_op('pedidos')[_priv!['pedidos']] ?? ''}', aoTocar: _quemPede),
         ],
-        _linha('copia', 'Copiar meus dados', u, chave: const Key('conta_copiar'), aoTocar: _ocupado ? null : _copiarDados),
+        _linha('copia', 'Baixar meus dados', u, chave: const Key('conta_copiar'), aoTocar: _ocupado ? null : _copiarDados),
         _linha('', 'Termos e Privacidade', u, icone: Icons.description_outlined, chave: const Key('conta_termos'), aoTocar: () async {
           if (!await abrirTermos() && mounted) _aviso('Não consegui abrir o navegador.', erro: true);
         }),
       ]),
+      if (_situacao case final s?)
+        _cartao('REGRAS DO JOGO', u, [
+          _linha('', 'Advertências e bloqueios', u, icone: Icons.gavel_rounded, chave: const Key('conta_situacao'), aoTocar: () async {
+            await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SituacaoConta(api: widget.api, dados: s, seguranca: widget.seguranca)));
+            if (mounted) await _carregar();
+          }),
+        ]),
       if (_admin)
         _cartao('ADMINISTRAÇÃO', u, [
+          _linha('', 'Denúncias e contestações', u, icone: Icons.flag_outlined, chave: const Key('conta_denuncias'), aoTocar: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ModeracaoTela(api: widget.api)))),
           _linha('', 'Banco de perguntas do Aprender', u, icone: Icons.fact_check_outlined, aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BancoPerguntasTela(api: widget.api)))),
           _linha('', 'Criar clãs de teste', u, icone: Icons.groups_outlined, aoTocar: _ocupado ? null : _clasTeste),
         ]),

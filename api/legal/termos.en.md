@@ -1,6 +1,6 @@
 # TickerHunters Privacy Policy and Terms of Use
 
-**Last updated:** December 26, 2026
+**Last updated:** December 27, 2026
 
 ## Privacy Policy
 
@@ -15,7 +15,7 @@
 | Player name, avatar and profile | Show you in the ranking, leagues and clans |
 | Game progress (virtual balance, XP, TickerCoins, matches, setups, lessons) | Make the game work |
 | Friendships, invites, clan, and the messages you send in clan chat, on the board and in conversations | Make the social features work |
-| Reports, with an excerpt of the reported message | Moderate the chat and protect players |
+| Reports, with an excerpt of the reported message, penalties and appeals | Moderate chats, protect players and let penalized players defend themselves |
 | Game language | Show the game and send emails in your language |
 | Game notifications | Tell you what happened. On your phone they only appear if you allow them, and reminders are scheduled on the device itself |
 | Your answer about age: we keep only whether you are 18 and the day you answered or, if you are not yet, the month when you will turn 18. Your date of birth is not stored | Check the minimum age and protect players aged 16 and 17 |
@@ -29,7 +29,8 @@
 
 - Player name, avatar, league, trophies and ranking position.
 - Your profile, according to the "Who sees my profile" option in Settings.
-- Clan chat and board messages, visible to clan members; conversations, visible only to the person who receives them. If a message is reported, whoever moderates sees the reported excerpt.
+- Clan chat and board messages, visible to clan members; conversations, visible only to the person who receives them. If a message is reported, whoever moderates sees the reported excerpt: the game's administration and, in the clan chat, also the leader and the managers. The person who reported is not revealed to the reported player.
+- Before each message is delivered, an automatic word-list filter masks swear words and refuses serious insults, personal data and links. It does not catch everything.
 - On supervised accounts of players aged 16 and 17, the guardian sees the play time, the friends list, whether each friend stated they are 18 or over and the day of the last conversation. They do not see the text of the messages.
 
 Do not write personal data in the chat.
@@ -53,7 +54,7 @@ These services may store and process data outside your country, including outsid
 
 ### 5. How long we keep it
 
-- **Account, progress and messages:** as long as the account exists.
+- **Account, progress, messages, penalties and appeals:** as long as the account exists.
 - **Notifications:** up to about 6 months.
 - **Security records:** up to about 13 months. After the account is deleted, they keep only an internal code, with no name or email.
 - **When you delete your account**, we erase its data, including messages. Besides the security records, a code with no name or email may remain, to prevent the same coupon or free trial from being used again.
@@ -117,7 +118,9 @@ Nothing in the app (setups, Mentor, lessons, charts, rankings) is a recommendati
 
 ### 5. Rules of conduct
 
-Cheating, using bots, exploiting bugs, insulting other players and using offensive names are forbidden. We may remove messages and suspend accounts that break these rules.
+Cheating, using bots, exploiting bugs, insulting, harassing or threatening other players, having inappropriate conversations with minors, spreading scams and using offensive names are forbidden.
+
+Anyone who breaks these rules may have the message removed, receive a warning, be unable to write in chats for 7 days or have the account suspended, depending on how serious it is. The game shows the reason, and you can appeal each decision once, in the app itself. A suspended player can still appeal, copy their data and delete the account.
 
 ### 6. Changes
 

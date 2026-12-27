@@ -71,6 +71,24 @@ def _recados(h: str) -> None:
             banco.cfg_apagar(r["id"])
 
 
+def _partidas(email: str) -> None:
+    """Duelos: o adversário continua podendo rever a partida dele, mas sem saber quem estava do outro lado."""
+    import uuid
+    ninguem = f"conta-excluida-{uuid.uuid4().hex[:12]}"
+
+    def sem_nome(x):
+        if isinstance(x, dict):
+            meu = x.get("email") == email
+            return {(ninguem if k == email else k): ("Jogador" if meu and k in ("nick", "nome") else None if meu and k in ("foto", "avatar_img") else sem_nome(v)) for k, v in x.items()}
+        if isinstance(x, list):
+            return [sem_nome(v) for v in x]
+        return x.replace(email, ninguem) if isinstance(x, str) else x
+
+    for x in banco._selecionar_todos("tb_jogadores", {"email": email}, ["id", "partida_id"]):
+        for r in banco._selecionar("tb_partidas", {"id": x["partida_id"], "criador": ("neq", email)}, ["id", "dados"], limite=1):      # as que a pessoa criou saem inteiras com a conta
+            banco._atualizar("tb_partidas", {"id": r["id"]}, {"dados": banco._js(sem_nome(banco._de_js(r["dados"]) or {}))})
+
+
 def apagar_rastros(conta_id: str, email: str) -> None:
     """Chamado por `banco.sis_apagar_conta`, antes de apagar a conta (o clã aponta para ela)."""
     clas = {m["clan_id"] for m in banco._selecionar("clan_members", {"email": email}, ["clan_id"], limite=2000)}
@@ -85,6 +103,7 @@ def apagar_rastros(conta_id: str, email: str) -> None:
     for t, c, vazio in _CITACOES:
         _passo(t, banco._atualizar, t, {c: email}, {c: vazio})
     _passo("historico", _citado_no_historico, clas, email)
+    _passo("partidas", _partidas, email)
     _passo("recados", _recados, banco._h_conta(email))
     for t in ("tc_livro", "tc_compras"):
         _passo(t, banco._apagar, t, {"conta_id": conta_id})

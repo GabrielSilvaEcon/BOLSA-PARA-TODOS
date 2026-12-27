@@ -147,7 +147,7 @@ class _ResponsavelTelaState extends State<ResponsavelTela> {
           Text(
             Protecao.supervisao
                 ? 'Um responsável cuida desta conta. Ele vê o tempo de jogo e as amizades, mas não lê as mensagens.'
-                : 'Esta conta é de alguém com menos de 18 anos. O que permite contato com outras pessoas começa desligado, e só um responsável pode ligar.',
+                : 'Esta conta é de alguém com menos de 18 anos. O contato com outras pessoas e as compras começam desligados, e só um responsável pode ligar.',
             style: rubik(46 * u, cor: cinzaLetra),
           ),
           SizedBox(height: 34 * u),
@@ -156,7 +156,7 @@ class _ResponsavelTelaState extends State<ResponsavelTela> {
                 key: const Key('resp_entrar'), u: u, larg: 1160, alt: 140, tam: 54, aoTocar: _ocupado ? null : (Protecao.supervisao ? _entrar : _criar)),
           ),
         ]),
-      _cartao(u, 'CONTATO COM OUTRAS PESSOAS', [
+      _cartao(u, 'O QUE ESTA CONTA PODE FAZER', [
         for (final MapEntry(key: k, value: (nome, texto)) in liberacoes.entries)
           Padding(
             padding: EdgeInsets.symmetric(vertical: 12 * u),

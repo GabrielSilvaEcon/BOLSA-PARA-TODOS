@@ -1002,6 +1002,9 @@ def sis_notif_inserir(email: str, n: dict) -> str | None:
     except Duplicado:
         return None
     _notif_substituir(linha)
+    if linha.get("origem") in ("amigos", "cla", "administracao"):      # o que vem de pessoas também avisa no celular com o jogo fechado
+        import empurrar
+        empurrar.avisar(linha["email"], linha["titulo"], linha["texto"], linha.get("pagina") or "", linha.get("dedup") or "")
     return linha["id"]
 
 
@@ -1912,8 +1915,9 @@ def desbloquear(ator: Ator | None, h_outro: str) -> bool:
     return True
 
 
-def denunciar(ator: Ator | None, h_alvo: str, motivo: str, texto: str = "") -> bool:
-    """Registra uma denúncia de perfil para a administração. False se a mesma conta já denunciou este perfil hoje."""
+def denunciar(ator: Ator | None, h_alvo: str, motivo: str, texto: str = "", trecho: str = "", origem: str = "perfil", ref: str = "") -> bool:
+    """Registra uma denúncia para a administração. False se a mesma conta já denunciou este perfil hoje (ou esta mensagem, quando há `ref`).
+    `trecho`: a mensagem denunciada, copiada pelo servidor. `origem`: perfil, conversa ou cla."""
     import amigos as AM
     eu, alvo = _eu_h(ator), _hash_ok(h_alvo)
     if eu == alvo:
@@ -1923,13 +1927,19 @@ def denunciar(ator: Ator | None, h_alvo: str, motivo: str, texto: str = "") -> b
     if not dono:
         raise AM.ErroAmigos("Jogador não encontrado.")
     chave = f"den|{eu}|{alvo}|{seg.iso()[:10]}"
+    if ref:
+        if len(_cfg_prefixo(chave, AM.DENUNCIAS_DIA + 1)) >= AM.DENUNCIAS_DIA:
+            return False
+        chave += "|" + str(ref)[:12]
     try:
-        _cfg_inserir(chave, {"alvo": alvo, "alvo_usuario": str((dono[1] or {}).get("usuario") or "")[:20], "motivo": motivo, "texto": texto, "em": seg.iso()})
+        _cfg_inserir(chave, {"alvo": alvo, "alvo_usuario": str((dono[1] or {}).get("usuario") or "")[:20], "motivo": motivo, "texto": texto, "em": seg.iso(),
+                             "trecho": str(trecho or "")[:500], "origem": origem, "ref": str(ref or "")[:40]})
     except Duplicado:
         return False
     auditar(ator.id, "perfil.denuncia", None, {"alvo": alvo, "motivo": motivo})
+    grave = "GRAVE · " if motivo in AM.GRAVES else ""
     for r in _selecionar("contas", {"papel": "admin"}, ["email"], limite=50):
-        _notificar(r["email"], chave, f"Denúncia de perfil: @{(dono[1] or {}).get('usuario', '')}"[:200], f"{AM.MOTIVOS[motivo]}. {texto}".strip(), "administracao")
+        _notificar(r["email"], chave, f"{grave}Denúncia: @{(dono[1] or {}).get('usuario', '')}"[:200], f"{AM.MOTIVOS[motivo]}. {texto}".strip(), "administracao")
     return True
 
 

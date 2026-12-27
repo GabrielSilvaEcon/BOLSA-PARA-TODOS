@@ -28,9 +28,16 @@ Future<String?> abrirOpcoesJogador(BuildContext context, Map jogador, List<Opcao
       pageBuilder: (_, a, __) => BackdropFilter(filter: ImageFilter.blur(sigmaX: 1.8, sigmaY: 1.8), child: _Opcoes(jogador, opcoes, pergunta)),
     );
 
-/// Por que a mensagem está sendo denunciada: 'golpe', 'nome' (ofensa) ou 'outro'; nulo = desistiu.
+/// Os motivos graves: a denúncia vai na frente da fila da administração (os mesmos códigos do servidor, amigos.py).
+const motivosGraves = <OpcaoJogador>[
+  (id: 'assedio', sinal: SinalOpcao.risco, titulo: 'Assédio ou ameaça', texto: '', perigo: true),
+  (id: 'menor', sinal: SinalOpcao.pessoa, titulo: 'Conversa imprópria com menor de idade', texto: '', perigo: true),
+];
+
+/// Por que a mensagem está sendo denunciada, no código do servidor; nulo = desistiu.
 Future<String?> motivoDaDenuncia(BuildContext context, Map autor) => abrirOpcoesJogador(context, autor, pergunta: 'POR QUE DENUNCIAR?', const [
-      (id: 'nome', sinal: SinalOpcao.balao, titulo: 'Ofensa', texto: '', perigo: false),
+      (id: 'ofensa', sinal: SinalOpcao.balao, titulo: 'Ofensa', texto: '', perigo: false),
+      ...motivosGraves,
       (id: 'golpe', sinal: SinalOpcao.risco, titulo: 'Golpe, spam ou divulgação', texto: '', perigo: false),
       (id: 'outro', sinal: SinalOpcao.outro, titulo: 'Outro motivo', texto: '', perigo: false),
     ]);

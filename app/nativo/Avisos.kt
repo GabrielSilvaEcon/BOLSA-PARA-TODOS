@@ -29,9 +29,11 @@ object Avisos {
     fun ligados(c: Context): Boolean = gerente(c).areNotificationsEnabled()
 
     /** Troca todos os avisos marcados pelos da lista: [{"quando": milissegundos, "titulo", "texto", "abrir"}]. */
-    fun agendar(c: Context, nomeDoCanal: String, lista: String) {
+    fun agendar(c: Context, nomeDoCanal: String, nomeSocial: String, lista: String) {
         JSONArray(lista) // lista estragada: recusa antes de apagar a que valia
         guardado(c).edit().putLong("ultimo", 0L).putString("lista", lista).putString("canal", nomeDoCanal).apply()
+        // o canal dos avisos do servidor (Firebase): o jogador pode silenciar só ele nos ajustes do Android
+        if (Build.VERSION.SDK_INT >= 26) gerente(c).createNotificationChannel(NotificationChannel("social", nomeSocial, NotificationManager.IMPORTANCE_DEFAULT))
         marcar(c)
     }
 

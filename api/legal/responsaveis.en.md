@@ -35,6 +35,10 @@ The player sees that supervision is active and is told when something changes.
 
 **If something happens**
 
-On any player's profile you can **block** and **report**. You can also write to TickerHunters@gmail.com to report, ask for help with the PIN, or ask for a copy or the deletion of the data.
+On any player's profile you can **block** and **report**. To report a message, press and hold it: there are specific reasons for **harassment or threats** and for **inappropriate conversation with a minor**, which the administration sees first.
+
+An automatic filter refuses phone numbers, emails, social media, addresses, ID numbers and links in chats. It does not catch everything: agree with the player that these details are not shared with anyone.
+
+You can also write to TickerHunters@gmail.com to report, ask for help with the PIN, or ask for a copy or the deletion of the data.
 
 [Privacy Policy and Terms of Use](/privacidade)

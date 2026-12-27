@@ -10,8 +10,10 @@ import 'idioma/pecas.dart';
 import 'animacoes.dart' show Conta, Flutua, Pressionavel, Respira, Salta;
 import 'api.dart';
 import 'cofres.dart' show coresCofre;
+import 'compras.dart';
 import 'comemoracao.dart' show ComemoracaoCapa, verComemoracao;
 import 'confete.dart';
+import 'confirmacao.dart' show mostrarRecado;
 import 'efeitos_home.dart' show Brilhos, Efeitos, PassaLuz, RaiosLuz;
 import 'previa_item.dart';
 import 'mesa_pecas.dart' show Confere;
@@ -23,6 +25,8 @@ import 'perfil.dart' show imagemAvatar;
 import 'perfil_pecas.dart' show TextoOuro, rubik;
 import 'personagem/aro_vip.dart';
 import 'personagem/cenario.dart' show MiniCenario;
+import 'protecao.dart' show Protecao;
+import 'responsavel_tela.dart' show abrirResponsavel;
 import 'revelacao.dart' show Premio, revelarPremios;
 import 'som.dart';
 
@@ -47,6 +51,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
   double _andarAlto = 0;
 
   Map<String, dynamic>? _d;
+  String? _precoPlay; // como a Google Play cobra, na moeda da pessoa
   String? _erro;
   bool _ocupado = false;
 
@@ -85,6 +90,16 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
     }
   }
 
+  Future<Map<String, dynamic>?> _comprarNaPlay() async {
+    if (!Protecao.pode('compras')) {
+      await abrirResponsavel(context, widget.api);
+      return null;
+    }
+    final r = await comprarNaPlay(widget.api, 'passe_premium');
+    if (r?['pendente'] == true && mounted) await mostrarRecado(context, titulo: 'COMPRA EM ANÁLISE', texto: '${r!['msg']}');
+    return (r?['passe'] as Map?)?.cast<String, dynamic>();
+  }
+
   void _aviso(String t, {TomAviso tom = TomAviso.erro, String? titulo}) => avisar(context, t, tom: tom, titulo: titulo);
 
   Future<void> _resgatar(int n, String t) async {
@@ -111,7 +126,10 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
   }
 
   Future<void> _premium() async {
-    final preco = 'R\$ ${_d?['preco_reais'] ?? ''}', comprar = widget.comprar, linhas = (_d!['linhas'] as List).cast<Map>();
+    final vende = _d?['venda'] == true && comprasNoAparelho;
+    if (vende) _precoPlay ??= (await precosDaLoja(const ['passe_premium']))['passe_premium'];
+    if (!mounted) return;
+    final preco = _precoPlay ?? 'R\$ ${_d?['preco_reais'] ?? ''}', comprar = widget.comprar ?? (vende ? _comprarNaPlay : null), linhas = (_d!['linhas'] as List).cast<Map>();
     final ok = await janelaOuro<bool>(
         context,
         (c, u) => [

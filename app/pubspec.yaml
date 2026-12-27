@@ -18,6 +18,10 @@ dependencies:
   shared_preferences: ^2.3.2   # lembra se o som está ligado
   flutter_svg: ^2.0.10   # personagem (peças SVG do estilo Adventurer)
   google_mobile_ads: ^9.3.0   # vídeo premiado que dá TC (AdMob; só Android)
+  in_app_purchase: ^3.3.2   # compra de TC e do Passe pela Google Play (só Android)
+  in_app_purchase_android: ^0.5.5   # para mandar ao Google de qual conta do jogo é a compra
+  firebase_core: ^5.3.0   # avisos do servidor no celular (Firebase Cloud Messaging, gratuito; só Android)
+  firebase_messaging: ^17.2.0
   gal: ^3.0.2   # salvar a imagem do resultado na galeria
   flutter_quick_video_encoder: 1.7.2   # vídeo do replay para compartilhar (codificador do próprio Android, sem custo)
 

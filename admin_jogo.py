@@ -103,6 +103,11 @@ def definir_status(ator, email: str, status: str, motivo: str = "") -> None:
     if not conta.get("id"):
         raise banco.ErroBanco("conta não encontrada")
     banco.admin_definir_status(ator, conta["id"], status, motivo)
+    import moderacao as MO
+    if status == "suspensa":
+        MO.registrar(email, "suspensao", str(motivo or "").strip()[:120] or MO.SEM_MOTIVO)
+    else:
+        MO.anular_suspensoes(email)
 
 
 # ------------------------------------------------------------------ denúncias

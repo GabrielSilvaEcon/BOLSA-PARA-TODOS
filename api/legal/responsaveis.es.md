@@ -35,6 +35,10 @@ El jugador ve que la supervisión está activa y recibe un aviso cuando algo cam
 
 **Si algo pasa**
 
-En el perfil de cualquier jugador se puede **bloquear** y **denunciar**. También puedes escribir a TickerHunters@gmail.com para denunciar, pedir ayuda con el PIN, o pedir una copia o la eliminación de los datos.
+En el perfil de cualquier jugador se puede **bloquear** y **denunciar**. Para denunciar un mensaje, mantenlo pulsado: hay motivos propios para **acoso o amenaza** y para **conversación inapropiada con un menor de edad**, que la administración ve primero.
+
+Un filtro automático rechaza teléfono, correo, redes sociales, dirección, documentos y enlaces en las conversaciones. No lo detecta todo: acuerda con el jugador que esos datos no se cuentan a nadie.
+
+También puedes escribir a TickerHunters@gmail.com para denunciar, pedir ayuda con el PIN, o pedir una copia o la eliminación de los datos.
 
 [Política de Privacidad y Términos de Uso](/privacidade)

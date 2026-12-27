@@ -17,6 +17,7 @@ const liberacoes = {
   'amigos': ('Pedidos de amizade', 'Pedir, receber e aceitar amizades.'),
   'conversas': ('Conversas com amigos', 'Trocar mensagens com quem já é amigo.'),
   'cla': ('Conversas do clã', 'Ler e escrever no bate-papo do clã.'),
+  'compras': ('Compras com dinheiro', 'Comprar pacotes de TC e o Passe Premium na Google Play.'),
 };
 
 /// A situação da conta, como o servidor mandou por último. Quem decide é sempre o servidor: aqui é só para a tela não oferecer o que está desligado.
@@ -100,7 +101,7 @@ class _VigiaProtecaoState extends State<VigiaProtecao> with WidgetsBindingObserv
             titulo: Protecao.supervisao ? 'SUPERVISÃO ATIVA' : 'CONTA PROTEGIDA',
             texto: Protecao.supervisao
                 ? 'Seu responsável acompanha o tempo de jogo e com quem você tem amizade, e escolhe o que fica ligado. Ele não lê as suas mensagens. Veja tudo em Configurações.'
-                : 'Você tem menos de 18 anos: conversas e pedidos de amizade começam desligados. Seu responsável pode ligar em Configurações.');
+                : 'Você tem menos de 18 anos: conversas, pedidos de amizade e compras começam desligados. Seu responsável pode ligar em Configurações.');
         await sp.setString('protecao_vista', ass);
       }
       final h = ((e['hoje_min'] as num?) ?? 0) ~/ 60;
