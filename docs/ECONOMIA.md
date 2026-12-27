@@ -61,7 +61,7 @@ Os números moram no código (entre parênteses); aqui fica o porquê. Os testes
 - Vídeo todo dia dá 300 TC por mês: um ou dois itens da Loja (a média é 180).
 - **Avatar básico** (`personagem.py`): a conta nova só tem todos os tons de pele, 8 cabelos (um deles crespo), 5 cores de cabelo, 4 olhos, 3 sobrancelhas, 4 bocas, barba por fazer, um óculos e o banner Mercado em alta. As outras peças custam de 40 a 900 TC, ou vêm em cofre, liga e Passe.
 - O Cofre Comum só dá peça de avatar simples (40 a 70 TC); as melhores vêm dos cofres mais raros.
-- Mentor: 5 análises grátis por dia, depois uma por vídeo premiado. Não se paga com TC.
+- Mentor: 3 análises grátis por dia, depois uma por vídeo premiado. Não se paga com TC.
 - Pacotes (ainda só vitrine): 120 TC por R$ 4,90, 600 por R$ 19,90, 1.300 por R$ 39,90.
 
 ## Ticker Pass (`passe_batalha.py`)

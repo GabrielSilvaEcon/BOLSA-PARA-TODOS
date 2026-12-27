@@ -100,9 +100,9 @@ void main() {
     });
 
     testWidgets('acabaram as grátis e não há vídeo: só explica, nunca cobra TC', (t) async {
-      final api = ApiFalsa({'POST /mentor/p1': (_) => {'acabou': true, 'gratis_dia': 5}});
+      final api = ApiFalsa({'POST /mentor/p1': (_) => {'acabou': true, 'gratis_dia': 3}});
       final saiu = await consulta(t, api);
-      expect(find.text('Você já usou suas 5 consultas grátis de hoje. Amanhã você ganha mais 5.'), findsOneWidget);
+      expect(find.text('Você já usou suas 3 consultas grátis de hoje. Amanhã você ganha mais 3.'), findsOneWidget);
       expect(find.byKey(const Key('mentor_video')), findsNothing);
       expect(find.textContaining('TC'), findsNothing);
       await t.tap(find.byKey(const Key('mentor_nao')));
@@ -114,7 +114,7 @@ void main() {
     testWidgets('vídeo libera mais uma consulta: só abre quando o servidor libera', (t) async {
       var n = 0;
       final api = ApiFalsa({
-        'POST /mentor/p1': (_) => ++n >= 3 ? {'mentor': _analise, 'gratis': 0} : {'acabou': true, 'gratis_dia': 5, 'anuncio': {'disponivel': true, 'bloco': 'b/1', 'conta': 'c1'}},
+        'POST /mentor/p1': (_) => ++n >= 3 ? {'mentor': _analise, 'gratis': 0} : {'acabou': true, 'gratis_dia': 3, 'anuncio': {'disponivel': true, 'bloco': 'b/1', 'conta': 'c1'}},
       });
       final pedidos = <String?>[], saiu = <Object?>[];
       var ate = true;
