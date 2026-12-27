@@ -120,5 +120,6 @@ class ClaApi {
   Future<Map<String, dynamic>> abrirOrdem(String id, String moeda, String lado, int centavos, String chave) =>
       api.post('/clas/$id/guerra-viva/abrir', {'chave': chave, 'moeda': moeda, 'lado': lado, 'valor': centavos});
   Future<Map<String, dynamic>> fecharPosicao(String id, String posicaoId) => api.post('/clas/$id/guerra-viva/fechar', {'posicao_id': posicaoId});
-  Future<Map<String, dynamic>> graficoViva(String id, String moeda, {String intervalo = '15m'}) => api.get('/clas/$id/guerra-viva/grafico/$moeda?intervalo=$intervalo');
+  Future<Map<String, dynamic>> protegerPosicao(String id, {double? stop, double? alvo}) => api.post('/clas/$id/guerra-viva/protecao', {if (stop != null) 'stop': stop, if (alvo != null) 'alvo': alvo});
+  Future<Map<String, dynamic>> graficoViva(String id, String moeda, {String intervalo = '15m', int n = 300}) => api.get('/clas/$id/guerra-viva/grafico/$moeda?intervalo=$intervalo&n=$n');
 }

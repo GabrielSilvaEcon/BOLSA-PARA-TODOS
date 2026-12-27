@@ -5,6 +5,7 @@ REGRAS (todas no servidor; o app só mostra e pede)
 · Banca IGUAL para todo mundo: T$ 10.000 de uso exclusivo da guerra (dinheiro de jogo da guerra; NUNCA sai nem entra na Carteira). Quem não joga não perde nada.
 · UM ativo por guerra, igual para todos: o servidor sorteia entre as moedas do jogo quando a guerra começa (antes disso ninguém sabe qual é) e guarda em `config_sistema` (`gva:<id>`).
 · Preço = o do mercado simulado do jogo, lido PELO SERVIDOR na hora da ordem. O app nunca manda preço. Comprar (alta) ou vender a descoberto (queda), sem alavancagem.
+· A mesa é a da batalha: uma posição por vez, com preço médio; ordem contrária reduz ou zera. Stop e alvo são vigiados pelo servidor, com o app aberto ou fechado.
 · Placar do clã = lucro ou prejuízo somado, em T$, de todos os jogadores que operaram: vence quem lucra mais ou, se todos perderem, quem perde menos.
   Clã só entra na disputa com o mínimo de jogadores (padrão 1).
 · Ao fim, posições abertas fecham sozinhas no preço do último minuto da guerra. Empate: mais jogadores, depois menor id.
@@ -36,7 +37,6 @@ CONFIG_PADRAO = {
     "duracao_horas": 48,
     "banca": 1_000_000,                # centavos: T$ 10.000 (igual para todos)
     "premio": 500_000,                 # centavos: prêmio fixo do clã vencedor (valor provisório; balancear no fim do app)
-    "max_abertas": 6,                  # posições abertas ao mesmo tempo
     "min_ordem": 10_000,               # centavos: T$ 100 por ordem
     "custo_pct": 0.1,                  # % cobrado na abertura e no fechamento (evita ganhar com micro-oscilações)
     "min_jogadores": 1,
@@ -102,10 +102,21 @@ def grafico(moeda: str, intervalo: str = "15m", n: int = 96) -> list[dict]:
     if moeda not in MJ.MOEDAS:
         raise B.ErroCla("Moeda fora da guerra.")
     try:
-        v = MJ.velas(moeda, MJ.INTERVALOS.get(intervalo, 900), max(10, min(int(n), 200)), time.time())
+        v = MJ.velas(moeda, MJ.INTERVALOS.get(intervalo, 900), max(2, min(int(n), 300)), time.time())
     except MJ.SemDados as e:
         raise B.ErroCla("Gráfico indisponível agora.") from e
-    return [{"t": x["s"] * 1000, "a": x["o"], "max": x["h"], "min": x["l"], "f": x["c"]} for x in v]
+    return [{"t": x["s"] * 1000, "a": x["o"], "max": x["h"], "min": x["l"], "f": x["c"], "v": x["v"]} for x in v]
+
+
+def suportes_resistencias(velas: list[dict]) -> dict:
+    """As zonas do indicador Suporte/Resistência, pelas mesmas contas da mesa da batalha."""
+    import trader_battle as TB
+    try:
+        z = TB.indicadores([{"o": x["a"], "h": x["max"], "l": x["min"], "c": x["f"], "v": x["v"], "t": _iso(datetime.fromtimestamp(x["t"] / 1000, timezone.utc))} for x in velas],
+                           {"sma": 0, "ema": 0, "rsi": 0, "sr": True})["sr"]
+        return {k: [x["preco"] for x in z[k][:3]] for k in ("suportes", "resistencias")}
+    except Exception:
+        return {"suportes": [], "resistencias": []}
 
 
 # ------------------------------------------------------------------ ativo da guerra
@@ -133,9 +144,63 @@ def _vazia(gid: str, clan_id: str, cfg: dict) -> dict:
     return {"guerra": gid, "clan": clan_id, "caixa": int(cfg["banca"]), "pos": [], "fechadas": [], "ops": 0, "chaves": []}
 
 
-def _ler(email: str, gid: str) -> dict | None:
+def _fim_de(gid: str, cfg: dict) -> datetime:
+    ini = datetime.strptime(gid[2:], "%Y%m%d").replace(hour=int(cfg["inicio_hora_brt"]), tzinfo=BRT)
+    return ini + timedelta(hours=int(cfg["duracao_horas"]))
+
+
+def _ler(email: str, gid: str, agora: datetime | None = None) -> dict | None:
+    """A conta como está em `agora` (nunca depois do fim da guerra): se o preço bateu no stop ou no alvo, a posição já vem fechada, mesmo que o
+    jogador estivesse com o app fechado. O mercado do jogo é refeito igual em qualquer hora, então a conta dá sempre o mesmo resultado."""
     d = banco.sis_estado_ler(email, CH_ESTADO) or {}
-    return d if d.get("guerra") == gid else None
+    if d.get("guerra") != gid:
+        return None
+    cfg = config()
+    _juntar(d)
+    _proteger(d, cfg, int(min(_agora(agora), _fim_de(gid, cfg)).timestamp()))
+    return d
+
+
+def _juntar(c: dict) -> None:
+    """Uma posição de cada lado, com preço médio (as guerras de antes guardavam cada compra separada)."""
+    por: dict[str, dict] = {}
+    for p in c["pos"]:
+        a = por.get(p["lado"])
+        por[p["lado"]] = p if a is None else _somar(a, int(p["valor"]), float(p["preco"]))
+    c["pos"] = list(por.values())
+
+
+def _somar(p: dict, valor: int, preco: float) -> dict:
+    total = int(p["valor"]) + valor
+    return {**p, "valor": total, "preco": total / (int(p["valor"]) / float(p["preco"]) + valor / preco)}
+
+
+def _proteger(c: dict, cfg: dict, ate: int) -> None:
+    for p in list(c["pos"]):
+        stop, alvo = p.get("stop"), p.get("alvo")
+        if stop is None and alvo is None or ate <= int(p["visto"]):
+            continue
+        cima, baixo = (alvo, stop) if p["lado"] == "compra" else (stop, alvo)
+        try:
+            t = MJ.toque(p["moeda"], int(p["visto"]), ate, cima, baixo)
+        except (MJ.SemDados, ValueError) as e:
+            raise B.ErroCla("Preços indisponíveis agora. Tente de novo em instantes.") from e
+        p["visto"] = ate
+        if t:
+            no_alvo = t[1] == (p["lado"] == "compra")
+            _sair(c, p, float(alvo if no_alvo else stop), cfg, _iso(datetime.fromtimestamp(t[0], timezone.utc)), "alvo" if no_alvo else "stop")
+
+
+def _sair(c: dict, p: dict, preco: float, cfg: dict, em: str, motivo: str, fracao: float = 1.0) -> int:
+    """Fecha a posição (ou uma parte dela) ao preço dado e devolve o lucro em centavos."""
+    parte = {**p, "valor": int(p["valor"]) if fracao >= 1 else max(1, min(int(p["valor"]) - 1, round(int(p["valor"]) * fracao)))}
+    lucro = pnl_de(parte, preco)
+    volta = parte["valor"] + lucro
+    c["caixa"] = int(c["caixa"]) + volta - _custo(volta, cfg)
+    c["pos"] = [x if x["id"] != p["id"] else {**p, "valor": int(p["valor"]) - parte["valor"]} for x in c["pos"] if x["id"] != p["id"] or fracao < 1]
+    c["n_fechadas"] = c.get("n_fechadas", len(c["fechadas"])) + 1
+    c["fechadas"] = (c["fechadas"] + [{"moeda": p["moeda"], "lado": p["lado"], "valor": parte["valor"], "preco": p["preco"], "saida": preco, "pnl": lucro, "ini": p["em"], "em": em, "motivo": motivo}])[-60:]
+    return lucro
 
 
 def pnl_de(p: dict, preco: float) -> int:
@@ -171,6 +236,7 @@ def _trava(email: str):
 
 
 def abrir(clan_id: str, email: str, moeda: str, lado: str, valor: int, chave: str, agora: datetime | None = None) -> dict:
+    """Compra ou venda a mercado, como na mesa da batalha: no mesmo lado da posição, soma com preço médio; no lado contrário, reduz ou zera (nunca vira)."""
     agora, cfg = _agora(agora), config()
     j = _exigir_ao_vivo(agora, cfg)
     m = S.membro(clan_id, email)
@@ -182,69 +248,101 @@ def abrir(clan_id: str, email: str, moeda: str, lado: str, valor: int, chave: st
     if lado not in ("compra", "venda"):
         raise B.ErroCla("Escolha comprar ou vender.")
     valor = int(valor)
-    if valor < int(cfg["min_ordem"]):
-        raise B.ErroCla(f"A ordem mínima é T$ {B.brl(int(cfg['min_ordem'])):.2f}.")
+    if valor <= 0:
+        raise B.ErroCla("Informe quanto da banca usar.")
     preco = precos_agora([ativo], cfg)[ativo]                           # preço do servidor, nunca do app
     with _trava(email):
-        c = _ler(email, j["id"])
+        c = _ler(email, j["id"], agora)
         if c is None:
             c = _vazia(j["id"], clan_id, cfg)
         if c["clan"] != clan_id:
             raise B.ErroCla("Você já está jogando esta guerra por outro clã.")
         if chave in c["chaves"]:
             return {"ok": True, "repetido": True}
-        if len(c["pos"]) >= int(cfg["max_abertas"]):
-            raise B.ErroCla(f"No máximo {cfg['max_abertas']} posições abertas ao mesmo tempo.")
+        contra = next((p for p in c["pos"] if p["lado"] != lado), None)
+        if contra:
+            q = valor / preco / (int(contra["valor"]) / float(contra["preco"]))
+            lucro = _sair(c, contra, preco, cfg, _iso(agora), "", q if q < .9999 else 1.0)
+            c["chaves"] = (c["chaves"] + [chave])[-40:]
+            banco.sis_estado_gravar(email, CH_ESTADO, c)
+            return {"ok": True, "pnl": lucro, "posicao": next((p for p in c["pos"] if p["id"] == contra["id"]), None)}
+        if valor < int(cfg["min_ordem"]):
+            raise B.ErroCla(f"A ordem mínima é T$ {B.brl(int(cfg['min_ordem'])):.2f}.")
         custo = _custo(valor, cfg)
         if valor + custo > int(c["caixa"]):
             raise B.ErroCla("Banca da guerra insuficiente para essa ordem.")
-        pos = {"id": uuid.uuid4().hex[:10], "moeda": moeda, "lado": lado, "valor": valor, "preco": preco, "em": _iso(agora)}
+        pos = _somar(c["pos"][0], valor, preco) if c["pos"] else {"id": uuid.uuid4().hex[:10], "moeda": moeda, "lado": lado, "valor": valor, "preco": preco, "em": _iso(agora), "visto": int(agora.timestamp())}
         c["caixa"] = int(c["caixa"]) - valor - custo
-        c["pos"].append(pos)
+        c["pos"] = [pos]
         c["ops"] += 1
         c["chaves"] = (c["chaves"] + [chave])[-40:]
         banco.sis_estado_gravar(email, CH_ESTADO, c)
     return {"ok": True, "posicao": pos}
 
 
-def fechar(clan_id: str, email: str, posicao_id: str, agora: datetime | None = None) -> dict:
+_FORA_DO_LUGAR = {("stop", True): "O stop fica abaixo do preço atual", ("stop", False): "O stop fica acima do preço atual",
+                  ("alvo", True): "O alvo fica abaixo do preço atual", ("alvo", False): "O alvo fica acima do preço atual"}
+
+
+def proteger(clan_id: str, email: str, stop: float | None = None, alvo: float | None = None, agora: datetime | None = None) -> dict:
+    """Põe ou move o stop e/ou o alvo da posição aberta (None = não mexe). O servidor vigia o preço até o fim da guerra."""
     agora, cfg = _agora(agora), config()
     j = _exigir_ao_vivo(agora, cfg)
     if not S.membro(clan_id, email):
         raise B.ErroCla("Você não é membro deste clã.")
     precos = precos_agora([ativo_da(j["id"], cfg)], cfg)
     with _trava(email):
-        c = _ler(email, j["id"])
+        c = _ler(email, j["id"], agora)
+        if not c or c["clan"] != clan_id or not c["pos"]:
+            raise B.ErroCla("Posição não encontrada.")
+        p = c["pos"][0]
+        px, compra = precos.get(p["moeda"], p["preco"]), p["lado"] == "compra"
+        for k, v in (("stop", stop), ("alvo", alvo)):
+            if v is None:
+                continue
+            em_baixo = (k == "stop") == compra
+            if not (0 < v < px if em_baixo else px < v < px * 100):
+                raise B.ErroCla(_FORA_DO_LUGAR[k, em_baixo])
+            p[k] = float(v)
+        p["visto"] = int(agora.timestamp())
+        banco.sis_estado_gravar(email, CH_ESTADO, c)
+    return {"ok": True, "posicao": p}
+
+
+def fechar(clan_id: str, email: str, posicao_id: str, agora: datetime | None = None) -> dict:
+    """Fecha uma posição pelo id, ou todas com "tudo" (o ZERAR da mesa)."""
+    agora, cfg = _agora(agora), config()
+    j = _exigir_ao_vivo(agora, cfg)
+    if not S.membro(clan_id, email):
+        raise B.ErroCla("Você não é membro deste clã.")
+    precos = precos_agora([ativo_da(j["id"], cfg)], cfg)
+    with _trava(email):
+        c = _ler(email, j["id"], agora)
         if not c or c["clan"] != clan_id:
             raise B.ErroCla("Posição não encontrada.")
-        p = next((x for x in c["pos"] if x["id"] == posicao_id), None)
-        if not p:
-            return {"ok": True, "repetido": True}                             # já fechada (duplo toque)
-        px = precos.get(p["moeda"], p["preco"])
-        lucro = pnl_de(p, px)
-        retorno = int(p["valor"]) + lucro
-        c["caixa"] = int(c["caixa"]) + retorno - _custo(retorno, cfg)
-        c["pos"] = [x for x in c["pos"] if x["id"] != posicao_id]
-        c["fechadas"] = (c["fechadas"] + [{"moeda": p["moeda"], "lado": p["lado"], "valor": p["valor"], "preco": p["preco"], "saida": px, "pnl": lucro, "em": _iso(agora)}])[-60:]
+        ps = [x for x in c["pos"] if posicao_id in ("tudo", x["id"])]
+        if not ps:
+            return {"ok": True, "repetido": True}                             # já fechada (duplo toque, stop ou alvo)
+        lucro = sum(_sair(c, p, precos.get(p["moeda"], p["preco"]), cfg, _iso(agora), "") for p in ps)
         banco.sis_estado_gravar(email, CH_ESTADO, c)
     return {"ok": True, "pnl": lucro}
 
 
 # ------------------------------------------------------------------ placar
-def _participantes(gid: str) -> dict[str, list[dict]]:
+def _participantes(gid: str, agora: datetime | None = None) -> dict[str, list[dict]]:
     """{clan_id: [{email, conta}]} dos membros ATIVOS que operaram nesta guerra pelo clã onde ainda estão."""
     out: dict[str, list[dict]] = {}
     for r in banco._selecionar_todos("clan_members", {"ativo": 1}, ["clan_id", "email"]):
-        c = _ler(r["email"], gid)
+        c = _ler(r["email"], gid, agora)
         if c and c["clan"] == r["clan_id"] and int(c["ops"]) >= 1:
             out.setdefault(r["clan_id"], []).append({"email": r["email"], "conta": c})
     return out
 
 
-def _tabela(gid: str, precos: dict[str, float], cfg: dict) -> list[dict]:
+def _tabela(gid: str, precos: dict[str, float], cfg: dict, agora: datetime | None = None) -> list[dict]:
     clas = {c["id"]: c for c in banco._selecionar_todos("clan_clans", {"estado": "ativo"}, ["id", "nome", "sigla", "brasao"])}
     linhas = []
-    for cl, js in _participantes(gid).items():
+    for cl, js in _participantes(gid, agora).items():
         if cl not in clas:
             continue
         linhas.append({"clan_id": cl, "nome": clas[cl]["nome"], "sigla": clas[cl]["sigla"], "brasao": clas[cl]["brasao"], "jogadores": len(js),
@@ -283,7 +381,7 @@ def apurar(gid: str | None = None, agora: datetime | None = None) -> dict | None
         r = banco.cfg_ler("gv:" + gid)
         if not r:
             fechos = _fechos(j, cfg)
-            tab = _tabela(gid, fechos, cfg)
+            tab = _tabela(gid, fechos, cfg, j["fim"])
             qual = [x for x in tab if x["qualificado"]]
             for x in tab:
                 x["pontos"] = (int(cfg["pontos_vencedor"]) if x is qual[0] else int(cfg["pontos_participante"])) if x["qualificado"] else 0
@@ -376,7 +474,7 @@ def estado(clan_id: str, email: str, agora: datetime | None = None) -> dict:
         except B.ErroCla:
             res = resultado(j["id"])                                          # preço de fechamento indisponível: tenta de novo na próxima abertura da tela
     out = {"guerra": {"id": j["id"], "estado": j["estado"], "inicio": _iso(j["inicio"]), "fim": _iso(j["fim"]), "proxima": _iso(j["proxima"]), "agora": _iso(agora)},
-           "regras": {"banca": int(cfg["banca"]), "premio": int(cfg["premio"]), "max_abertas": int(cfg["max_abertas"]),
+           "regras": {"banca": int(cfg["banca"]), "premio": int(cfg["premio"]),
                       "min_ordem": int(cfg["min_ordem"]), "custo_pct": float(cfg["custo_pct"]), "min_jogadores": int(cfg["min_jogadores"]),
                       "moedas": [{"simbolo": ativo, "nome": NOMES.get(ativo, ativo)}]},
            "ativa": bool(cfg["ativa"]), "precos": None, "eu": None, "ranking": [], "meu_cla": None, "resultado": res}
@@ -386,11 +484,11 @@ def estado(clan_id: str, email: str, agora: datetime | None = None) -> dict:
         precos = None
     out["precos"] = precos
     valem = precos if ao_vivo else (res or {}).get("fechos")                  # depois do fim, os retornos são os do preço de fechamento
-    c = _ler(email, j["id"])
+    c = _ler(email, j["id"], agora)
     if c and c["clan"] != clan_id:
         c = None
     base = c or _vazia(j["id"], clan_id, cfg)
-    eu = {"caixa": int(base["caixa"]), "ops": int(base["ops"]), "jogando": bool(c), "posicoes": [], "fechadas": base["fechadas"][-20:], "patrimonio": int(base["caixa"]), "retorno_pct": 0.0, "premio": 0}
+    eu = {"caixa": int(base["caixa"]), "ops": int(base["ops"]), "jogando": bool(c), "posicoes": [], "fechadas": base["fechadas"][-20:], "n_fechadas": base.get("n_fechadas", len(base["fechadas"])), "patrimonio": int(base["caixa"]), "retorno_pct": 0.0, "premio": 0}
     if valem:
         for p in base["pos"]:
             px = valem.get(p["moeda"], p["preco"])
@@ -411,16 +509,16 @@ def estado(clan_id: str, email: str, agora: datetime | None = None) -> dict:
     out["meu_cla"] = {"clan_id": clan_id, "nome": cl.get("nome"), "sigla": cl.get("sigla"), "brasao": cl.get("brasao"), "posicao": mine["posicao"] if mine else None,
                       "lucro": mine["lucro"] if mine else 0, "jogadores": mine["jogadores"] if mine else 0,
                       "qualificado": bool(mine and mine["qualificado"]), "pontos": int((mine or {}).get("pontos") or 0),
-                      "membros": _membros(clan_id, j["id"], valem, cfg) if valem else []}
+                      "membros": _membros(clan_id, j["id"], valem, cfg, agora) if valem else []}
     return out
 
 
-def _membros(clan_id: str, gid: str, precos: dict, cfg: dict) -> list[dict]:
+def _membros(clan_id: str, gid: str, precos: dict, cfg: dict, agora: datetime | None = None) -> list[dict]:
     rows = banco._selecionar("clan_members", {"clan_id": clan_id, "ativo": 1}, ["email"], limite=50)
     nomes = {r["email"]: r["nome"] for r in banco._selecionar("contas", {"email": ("in", [x["email"] for x in rows])}, ["email", "nome"], limite=50)} if rows else {}
     out = []
     for r in rows:
-        c = _ler(r["email"], gid)
+        c = _ler(r["email"], gid, agora)
         if c and c["clan"] == clan_id and int(c["ops"]) >= 1:
             out.append({"email": r["email"], "nome": nomes.get(r["email"]) or "Jogador", "retorno_pct": retorno_pct(c, precos, cfg), "lucro": patrimonio(c, precos) - int(cfg["banca"]), "ops": int(c["ops"])})
     out.sort(key=lambda x: -x["retorno_pct"])

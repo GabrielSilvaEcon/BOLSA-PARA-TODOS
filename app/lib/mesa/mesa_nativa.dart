@@ -26,12 +26,15 @@ import '../visual_batalha.dart';
 /// recebe os dados da partida em [desenhar] e devolve as jogadas em [aoEvento] ({seq, evento, dados}).
 /// Assim a tela da partida (partida.dart) troca uma pela outra sem mudar nada no servidor.
 class MesaNativa {
-  MesaNativa({required this.aoEvento, required this.aoPronto}) {
+  MesaNativa({required this.aoEvento, required this.aoPronto, this.guerra}) {
     scheduleMicrotask(aoPronto);
   }
 
   final void Function(Map<String, dynamic> valor) aoEvento;
   final void Function() aoPronto;
+
+  /// A mesma mesa na Guerra de Clãs: o topo é o da guerra e há uma faixa com o ativo e os tempos do gráfico. Nulo: batalha.
+  final ({Widget Function(double largura) topo, Widget Function() faixa})? guerra;
   final dados = ValueNotifier<Map<String, dynamic>?>(null);
 
   void desenhar(Map<String, dynamic> args) => dados.value = Map<String, dynamic>.from(args);
@@ -67,7 +70,7 @@ String moeda(double v, {bool sinal = false}) {
   return '${neg ? '−' : (sinal ? '+' : '')}T\$ $s,${cent.toString().padLeft(2, '0')}';
 }
 
-String preco(double v) => v.toStringAsFixed(2).replaceAll('.', ',');
+String preco(double v, [int casas = 2]) => v.toStringAsFixed(casas).replaceAll('.', ',');
 
 class MesaNativaView extends StatefulWidget {
   const MesaNativaView({super.key, required this.host});
@@ -97,6 +100,13 @@ String somDoFechamento(double v) => v > 0 ? 'saida_ganho' : 'saida_perda';
 
 /// Cor da linha de entrada conforme o resultado da operação aberta: lucro verde, prejuízo vermelho, zerado azul.
 Color corDaEntrada(double resultado) => resultado > 0 ? _verde : (resultado < 0 ? _verm : _azul);
+
+/// As cores da boleta: a azul da batalha e a de pedra e ouro da guerra.
+typedef _Cores = ({Color fundo, Color borda, Color campo, Color risco, Color maximo, Color aceso});
+const _Cores _coresBatalha = (fundo: Color(0xFF1D2E5B), borda: Color(0xFF2F4580), campo: Color(0xFF13214F), risco: Color(0xFF2F4580), maximo: Color(0xFF2F447C), aceso: Color(0xFF4BA3FF));
+const _Cores _coresGuerra = (fundo: Color(0xFF2C2A3A), borda: Color(0xFFC79A45), campo: Color(0xFF1B1A26), risco: Color(0xFF5A4C3C), maximo: Color(0xFF463C38), aceso: Color(0xFFF0B84A));
+
+const _fundoGuerra = BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF211F2D), Color(0xFF14131D)]));
 
 class _MesaNativaViewState extends State<MesaNativaView> {
   Map<String, dynamic>? a;
@@ -193,8 +203,9 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     }
     // valor inicial da ordem: 10% do capital (treino: 50%), nunca menos que o preço de 1 ação
     final m = (d['mesa'] as Map?)?.cast<String, dynamic>();
-    if (m != null && _valorTok != tok) {
-      _valorTok = tok;
+    final partida = '${d['partida'] ?? tok}'; // na guerra o token muda com o tempo do gráfico, mas o valor digitado fica
+    if (m != null && _valorTok != partida) {
+      _valorTok = partida;
       final cap = (m['capital'] as num?)?.toDouble() ?? 10000;
       final um = _custoPasso(m);
       _poeValor(min(cap, max((cap * (d['treino'] == true ? 0.5 : 0.10)).roundToDouble(), um.ceilToDouble())));
@@ -314,7 +325,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         Som.tocar(somDoFechamento(v), volume: 1.0);
         _seguidos = v > 0 ? _seguidos + 1 : 0;
         final sq = avisoSequencia(_seguidos);
-        if (_seguidos >= 2) {
+        if (_seguidos >= 2 && widget.host.guerra == null) {
           final n = _seguidos;
           Recordes.bater(Recordes.seqMesa, n.toDouble()).then((bateu) {
             if (!bateu || _recordeFestejado) return;
@@ -390,6 +401,8 @@ class _MesaNativaViewState extends State<MesaNativaView> {
 
   // ---------------------------------------------------------------- quantidade
   double _passo(Map<String, dynamic>? m) => (m?['passo'] as num?)?.toDouble() ?? 1;
+  int _casas(Map<String, dynamic>? m) => (m?['casas'] as num?)?.toInt() ?? 2;
+  double _meioPasso(Map<String, dynamic>? m) => .5 / pow(10, _casas(m));
   double _precoAtual(Map<String, dynamic>? m) => (m?['preco_atual'] as num?)?.toDouble() ?? (a?['ref'] as num?)?.toDouble() ?? 0;
   double _taxa(Map<String, dynamic>? m) => (m?['taxa'] as num?)?.toDouble() ?? 0.0003;
   double _custoPasso(Map<String, dynamic>? m) => _passo(m) * _precoAtual(m) * (1 + _taxa(m));
@@ -452,7 +465,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         _avisa('Zerando a posição');
       }
     }
-    if (!_acao({'tipo': 'mercado', 'direcao': dir, 'q': q})) return _avisa('Aguarde a ordem anterior');
+    if (!_acao({'tipo': 'mercado', 'direcao': dir, 'q': q, if (widget.host.guerra != null) 'valor': _valorNum})) return _avisa('Aguarde a ordem anterior');
   }
 
   void _maximo() {
@@ -474,7 +487,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     final p = m?['posicao'] as Map?, pr = _arrastoPreco;
     if (p == null || pr == null) return null;
     final ent = (p['preco_entrada'] as num).toDouble();
-    if ((pr - ent).abs() < 0.005) return null;
+    if ((pr - ent).abs() < _meioPasso(m)) return null;
     final atual = _precoAtual(m);
     final compra = p['direcao'] == 'alta';
     return (compra ? pr > atual : pr < atual) ? 'alvo' : 'stop';
@@ -489,7 +502,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     if (errado) {
       return _avisa(k == 'stop' ? 'O stop fica ${compra ? 'abaixo' : 'acima'} do preço atual' : 'O alvo fica ${compra ? 'acima' : 'abaixo'} do preço atual');
     }
-    final r = double.parse(pr.toStringAsFixed(2));
+    final r = double.parse(pr.toStringAsFixed(_casas(mesa)));
     if (_acao({'tipo': '${p[k] != null ? 'mover' : 'definir'}_$k', 'preco': r})) {
       setState(() => ferramenta = null);
     }
@@ -504,11 +517,16 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     final m = mesa ?? const {};
     final ev = evSetup;
     return DecoratedBox(
-      decoration: visualBatalha.value.fundo ?? const BoxDecoration(color: _fundo),
+      decoration: widget.host.guerra != null ? _fundoGuerra : visualBatalha.value.fundo ?? const BoxDecoration(color: _fundo),
       child: Stack(children: [
         Column(children: [
-          _topo(d, m),
-          _placar(d),
+          if (widget.host.guerra case final g?) ...[
+            LayoutBuilder(builder: (_, z) => g.topo(z.maxWidth)),
+            g.faixa(),
+          ] else ...[
+            _topo(d, m),
+            _placar(d),
+          ],
           Expanded(child: _alvo('esc_grafico', _grafico(d, m))),
           // setup ativado: a janela entra debaixo do gráfico, que encolhe e continua à vista. A do dono toma o lugar da boleta.
           if (ev != null && golpe == null) TweenAnimationBuilder<double>(key: ValueKey('jan_${ev['sinal']}'), tween: Tween(begin: 0, end: 1), duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic, builder: (_, t, c) => ClipRect(child: Align(alignment: Alignment.topCenter, heightFactor: t, child: c)), child: _alvo('esc_setup', _janelaSetup(ev))),
@@ -810,7 +828,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
                 _arrasto = null;
                 _arrastoPreco = null;
               });
-              if (pr != null && antes != null && (pr - antes).abs() >= 0.005) _linha(k, pr);
+              if (pr != null && antes != null && (pr - antes).abs() >= _meioPasso(m)) _linha(k, pr);
             },
             onScaleUpdate: (s) => setState(() {
               if (_arrasto != null) {
@@ -1004,6 +1022,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
   List<Map> _pendentes(Map<String, dynamic> m) => [for (final o in (m['ordens'] as List? ?? const [])) if ((o as Map)['id'] != 'stop' && o['id'] != 'alvo') o];
 
   Widget _boleta(Map<String, dynamic> d, Map<String, dynamic> m) {
+    final guerra = widget.host.guerra != null, cores = guerra ? _coresGuerra : _coresBatalha;
     final at = d['modo'] == 'replay' && d['pausada'] != true;
     final p = m['posicao'] as Map?;
     // enquanto a ordem vai ao servidor os botões NÃO escurecem (parecia travado): o toque repetido só é ignorado (_acao)
@@ -1048,10 +1067,10 @@ class _MesaNativaViewState extends State<MesaNativaView> {
             margin: const EdgeInsets.symmetric(horizontal: 3),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: const Color(0xFF162558),
+              color: cores.campo,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: sel ? const Color(0xFF4BA3FF) : const Color(0xFF2C3E75), width: sel ? 2 : 1),
-              boxShadow: sel ? const [BoxShadow(color: Color(0x884BA3FF), blurRadius: 8)] : null,
+              border: Border.all(color: sel ? cores.aceso : cores.risco, width: sel ? 2 : 1),
+              boxShadow: sel ? [BoxShadow(color: cores.aceso.withValues(alpha: .53), blurRadius: 8)] : null,
             ),
             child: Text('$pct%', style: TextStyle(color: sel ? Colors.white : Colors.white70, fontWeight: FontWeight.w800, fontSize: 14)),
           ),
@@ -1060,10 +1079,10 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     }
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-      decoration: const BoxDecoration(
-        color: Color(0xFF1D2E5B),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-        border: Border(top: BorderSide(color: Color(0xFF2F4580), width: 1.5)),
+      decoration: BoxDecoration(
+        color: cores.fundo,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+        border: Border(top: BorderSide(color: cores.borda, width: guerra ? 2.5 : 1.5)),
       ),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         _alvo('esc_valor', Row(children: [
@@ -1071,11 +1090,12 @@ class _MesaNativaViewState extends State<MesaNativaView> {
             child: Container(
               height: 46,
               padding: const EdgeInsets.only(left: 12, right: 4),
-              decoration: BoxDecoration(color: const Color(0xFF101E48), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFF2F4580), width: 1.5)),
+              decoration: BoxDecoration(color: cores.campo, borderRadius: BorderRadius.circular(14), border: Border.all(color: cores.risco, width: 1.5)),
               child: Row(children: [
                 const Text('T\$ ', style: TextStyle(color: Colors.white54, fontWeight: FontWeight.w900, fontSize: 20)),
                 Expanded(
                   child: TextField(
+                    key: const Key('mesa_valor'),
                     controller: valor,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     onChanged: (_) => setState(() {}),
@@ -1084,13 +1104,16 @@ class _MesaNativaViewState extends State<MesaNativaView> {
                   ),
                 ),
                 // quantas ações o valor compra
-                Text('≈ ${_fmtQtd(q)} ${_un(q)}', style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .34),
+                  child: FittedBox(fit: BoxFit.scaleDown, child: Text('≈ ${_fmtQtd(q)} ${_un(q)}', style: const TextStyle(color: Colors.white54, fontSize: 12))),
+                ),
                 const SizedBox(width: 6),
                 _alvo('esc_max', GestureDetector(
                   onTap: _maximo,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                    decoration: BoxDecoration(color: const Color(0xFF2F447C), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFF3E5598))),
+                    decoration: BoxDecoration(color: cores.maximo, borderRadius: BorderRadius.circular(10), border: Border.all(color: cores.risco)),
                     child: const Text('Máx', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w900, fontSize: 13)),
                   ),
                 )),
@@ -1112,7 +1135,10 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         ])),
         const SizedBox(height: 8),
         Row(children: [
-          const Padding(padding: EdgeInsets.only(left: 2, right: 6), child: Text('Quanto entrar?', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w800, fontSize: 14))),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .36),
+            child: const Padding(padding: EdgeInsets.only(left: 2, right: 6), child: FittedBox(fit: BoxFit.scaleDown, child: Text('Quanto entrar?', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w800, fontSize: 14)))),
+          ),
           chip(25),
           chip(50),
           chip(75),
@@ -1317,6 +1343,7 @@ class _Pintor extends CustomPainter {
     }
   }
 
+  String _pr(double v) => preco(v, (mesa['casas'] as num?)?.toInt() ?? 2);
   double _y(double p) => _mTop + (_hi - p) / (_hi - _lo) * _mH;
   double _x(int i) => (i - off) * cw + cw / 2;
 
@@ -1500,7 +1527,7 @@ class _Pintor extends CustomPainter {
     for (var p = (_lo / passo).ceil() * passo; p < _hi; p += passo) {
       final y = _y(p);
       c.drawLine(Offset(0, y), Offset(pw, y), grade);
-      texto(preco(p), Offset(pw + 4, y), const Color(0xFFCFC8EE));
+      texto(_pr(p), Offset(pw + 4, y), const Color(0xFFCFC8EE));
     }
 
     c.save();
@@ -1662,7 +1689,7 @@ class _Pintor extends CustomPainter {
     // preço atual
     final px = (mesa['preco_atual'] as num?)?.toDouble() ?? velas.last.c;
     _tracejada(c, _y(px), pw, Paint()..color = Colors.white38);
-    _etiqueta(c, tp, pw, _y(px), preco(px), const Color(0xFF414B82), fixa: true);
+    _etiqueta(c, tp, pw, _y(px), _pr(px), const Color(0xFF414B82), fixa: true);
 
     // ordem de entrada pendente: linha azul tracejada
     for (final o in (mesa['ordens'] as List? ?? const [])) {
@@ -1671,7 +1698,7 @@ class _Pintor extends CustomPainter {
       _tracejada(c, y, pw, Paint()
         ..color = _azul
         ..strokeWidth = 1.6);
-      _etiqueta(c, tp, pw, y, preco((o['preco'] as num).toDouble()), _azul);
+      _etiqueta(c, tp, pw, y, _pr((o['preco'] as num).toDouble()), _azul);
       texto('⏳ ${o['direcao'] == 'alta' ? 'compra' : 'venda'} ${o['tipo'] == 'limite' ? 'limite' : 'stop'}', Offset(6, y - 9), _azul, tam: 11, w: FontWeight.w900);
     }
     // posição: entrada, stop e alvo (com o valor em T$ que cada uma dá)
@@ -1685,7 +1712,7 @@ class _Pintor extends CustomPainter {
         c.drawLine(Offset(0, y), Offset(pw, y), Paint()
           ..color = cor.withValues(alpha: opacidade)
           ..strokeWidth = 1.6);
-        _etiqueta(c, tp, pw, y, preco(pr), cor);
+        _etiqueta(c, tp, pw, y, _pr(pr), cor);
         texto(rot, Offset(6, y - 9), cor, tam: 11, w: FontWeight.w900);
       }
 
@@ -1787,7 +1814,7 @@ class _Pintor extends CustomPainter {
         linha(calc.at, y, _ouro);
       }
       final ul = calc.at[min(i1, calc.at.length - 1)];
-      texto(ul == null ? 'ATR' : 'ATR ${preco(ul)} · stop a ~${preco(ul * 1.5)} do preço', Offset(4, r.top + 8), _ouro);
+      texto(ul == null ? 'ATR' : 'ATR ${_pr(ul)} · stop a ~${_pr(ul * 1.5)} do preço', Offset(4, r.top + 8), _ouro);
     }
     c.restore();
   }

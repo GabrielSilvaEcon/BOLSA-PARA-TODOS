@@ -138,7 +138,7 @@ void main() {
         'GET /clas/c1/historico': (_) => {'itens': []},
         'GET /clas/c1/chat': (_) => {'itens': [], 'cursor': 'x', 'tem_mais_antigas': false, 'proximo_ms': 5000},
         'GET /clas/c1/mural': (_) => {'fixadas': [], 'itens': [], 'tem_mais': false},
-        'GET /clas/c1/guerra-viva': (_) => {'guerra': {'estado': 'encerrada', 'agora': '2026-03-04T12:00:00.000Z', 'fim': '2026-03-03T03:00:00.000Z'}, 'regras': {'banca': 1000000, 'premio': 500000, 'moedas': [], 'max_operacoes': 30, 'melhores': 10, 'min_jogadores': 3, 'max_abertas': 6, 'min_ordem': 10000, 'custo_pct': 0.1}, 'eu': {'caixa': 1000000, 'patrimonio': 1000000, 'retorno_pct': 0.0, 'ops': 0, 'posicoes': [], 'fechadas': []}, 'ranking': [], 'meu_cla': {}, 'resultado': null},
+        'GET /clas/c1/guerra-viva': (_) => {'guerra': {'estado': 'encerrada', 'agora': '2026-03-04T12:00:00.000Z', 'fim': '2026-03-03T03:00:00.000Z'}, 'regras': {'banca': 1000000, 'premio': 500000, 'moedas': [], 'max_operacoes': 30, 'melhores': 10, 'min_jogadores': 3, 'min_ordem': 10000, 'custo_pct': 0.1}, 'eu': {'caixa': 1000000, 'patrimonio': 1000000, 'retorno_pct': 0.0, 'ops': 0, 'posicoes': [], 'fechadas': []}, 'ranking': [], 'meu_cla': {}, 'resultado': null},
         'GET /clas/c1/guerras/atual': (_) => {'guerra': null},
         'GET /clas/c1/guerras/historico': (_) => {'itens': []},
         'GET /clas/c1/conquistas': (_) => {'itens': []},

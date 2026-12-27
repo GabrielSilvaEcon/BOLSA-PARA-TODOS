@@ -61,13 +61,13 @@ def test_compra_lucra_com_a_alta_e_venda_lucra_com_a_queda(db, precos):
     GV.abrir(a, "u00@x", "NVRM", "compra", 100_000, "k-compra-2", SAB)
     precos["NVRM"] = 99_000.0                                               # +10% desde a segunda compra
     e = GV.estado(a, "u00@x", DOM)
-    assert [p["pnl"] for p in e["eu"]["posicoes"]] == [-1_000, 10_000]
+    assert [p["pnl"] for p in e["eu"]["posicoes"]] == [9_000] and e["eu"]["posicoes"][0]["preco"] == pytest.approx(200_000 / (1 / .9 + 1) , rel=1e-9)   # as duas compras viram uma, com preço médio
     custo = 2 * 100                                                        # 0,1% de cada abertura
     assert e["eu"]["patrimonio"] == 1_000_000 - custo + 9_000
     for p in e["eu"]["posicoes"]:
         GV.fechar(a, "u00@x", p["id"], DOM)
     e = GV.estado(a, "u00@x", DOM)
-    assert e["eu"]["posicoes"] == [] and e["eu"]["caixa"] == 1_000_000 + 9_000 - 200 - 99 - 110                         # fecha com custo sobre o valor devolvido
+    assert e["eu"]["posicoes"] == [] and e["eu"]["caixa"] == 1_000_000 + 9_000 - 200 - 209                         # fecha com custo sobre o valor devolvido
 
 
 def test_prejuizo_nunca_passa_do_valor_da_posicao(db, precos):
@@ -88,10 +88,76 @@ def test_banca_e_limites_sao_do_servidor(db):
         GV.abrir(a, "u00@x", "TRVU", "compra", 10_000, "k-moeda-001", SAB)
     with pytest.raises(R.ErroCla, match="comprar ou vender"):
         GV.abrir(a, "u00@x", "NVRM", "alavancado", 10_000, "k-lado-0001", SAB)
-    for i in range(6):
-        GV.abrir(a, "u00@x", "NVRM", "compra", 10_000, f"k-abre-00{i}", SAB)
-    with pytest.raises(R.ErroCla, match="ao mesmo tempo"):
-        GV.abrir(a, "u00@x", "NVRM", "compra", 10_000, "k-abre-007", SAB)
+
+
+def test_ordem_contraria_reduz_ou_zera_e_nunca_vira_a_mao(db, precos):
+    a, _ = dois_clas()
+    GV.abrir(a, "u00@x", "NVRM", "compra", 400_000, "k-reduz-0001", SAB)
+    precos["NVRM"] = 110_000.0
+    r = GV.abrir(a, "u00@x", "NVRM", "venda", 110_000, "k-reduz-0002", SAB)           # vende 1 das 4 unidades: +10% sobre T$ 1.000
+    assert r["pnl"] == 10_000 and r["posicao"]["valor"] == 300_000
+    assert GV.abrir(a, "u00@x", "NVRM", "venda", 110_000, "k-reduz-0002", SAB).get("repetido")
+    e = GV.estado(a, "u00@x", SAB)["eu"]
+    assert e["caixa"] == 1_000_000 - 400_000 - 400 + 110_000 - 110 and e["ops"] == 1 and e["n_fechadas"] == 1
+    r = GV.abrir(a, "u00@x", "NVRM", "venda", 900_000, "k-reduz-0003", SAB)           # maior que a posição: só zera
+    e = GV.estado(a, "u00@x", SAB)["eu"]
+    assert r["pnl"] == 30_000 and e["posicoes"] == [] and e["n_fechadas"] == 2 and e["fechadas"][-1]["preco"] == 100_000.0
+
+
+def test_posicoes_separadas_de_antes_viram_uma_so_e_zerar_fecha_tudo(db, precos):
+    a, _ = dois_clas()
+    GV.abrir(a, "u00@x", "NVRM", "compra", 100_000, "k-velha-0001", SAB)
+    c = banco.sis_estado_ler("u00@x", GV.CH_ESTADO)
+    p = {k: v for k, v in c["pos"][0].items() if k != "visto"}
+    c["pos"] = [p, {**p, "id": "b", "valor": 300_000}, {**p, "id": "c", "lado": "venda"}]
+    c.pop("n_fechadas", None)
+    banco.sis_estado_gravar("u00@x", GV.CH_ESTADO, c)
+    assert [(x["lado"], x["valor"]) for x in GV.estado(a, "u00@x", SAB)["eu"]["posicoes"]] == [("compra", 400_000), ("venda", 100_000)]
+    GV.fechar(a, "u00@x", "tudo", SAB)
+    assert GV.estado(a, "u00@x", SAB)["eu"]["posicoes"] == [] and GV.fechar(a, "u00@x", "tudo", SAB).get("repetido")
+
+
+def test_o_toque_acha_o_primeiro_segundo_certo(db):
+    de = int(SAB.timestamp()) + 1234
+    p0 = MJ.preco("NVRM", de)
+    seg = [(t, MJ.preco("NVRM", t)) for t in range(de + 1, de + 3 * 3600 + 500)]
+    for f in (.001, .003, .006, .5):
+        cima, baixo = p0 * (1 + f), p0 * (1 - f)
+        certo = next(((t, p >= cima) for t, p in seg if p >= cima or p <= baixo), None)
+        assert MJ.toque("NVRM", de, seg[-1][0], cima, baixo) == certo
+        if certo:
+            assert MJ.toque("NVRM", de, certo[0] - 1, cima, baixo) is None
+    assert MJ.toque("NVRM", de, de, p0, p0) is None
+
+
+def test_stop_e_alvo_valem_com_o_app_fechado_e_ate_o_fim_da_guerra(db, precos, monkeypatch):
+    a, b = dois_clas()
+    for e, cid, k in (("u00@x", a, "k-prot-00001"), ("u10@x", b, "k-prot-00002")):
+        GV.abrir(cid, e, "NVRM", "compra", 500_000, k, SAB)
+    for dados, erro in (({"stop": 100_001.0}, "O stop fica abaixo"), ({"alvo": 99_000.0}, "O alvo fica acima"), ({"stop": 0.0}, "O stop fica abaixo")):
+        with pytest.raises(R.ErroCla, match=erro):
+            GV.proteger(a, "u00@x", agora=SAB, **dados)
+    with pytest.raises(R.ErroCla, match="não encontrada"):
+        GV.proteger(a, "u01@x", 1.0, agora=SAB)
+    vistos = []
+    toca = int((SAB + timedelta(hours=5)).timestamp())
+    monkeypatch.setattr(MJ, "toque", lambda m, de, ate, cima, baixo: vistos.append((de, ate, cima, baixo)) or ((toca, False) if de < toca <= ate else None))
+    assert GV.proteger(a, "u00@x", 98_000.0, 120_000.0, SAB)["posicao"]["stop"] == 98_000.0
+    assert GV.estado(a, "u00@x", SAB + timedelta(hours=4))["eu"]["posicoes"][0]["alvo"] == 120_000.0
+    precos["NVRM"] = 130_000.0                                                # depois do stop o preço sobe: já não vale para quem saiu
+    e = GV.estado(a, "u00@x", DOM)["eu"]
+    assert e["posicoes"] == [] and e["fechadas"][-1]["motivo"] == "stop" and e["fechadas"][-1]["pnl"] == -10_000 and e["fechadas"][-1]["em"].startswith("2026-03-07T08:00:00")
+    assert vistos[-1][2:] == (120_000.0, 98_000.0)
+    vistos.clear()
+    r = GV.apurar(None, APOS + timedelta(hours=9))
+    assert [x["clan_id"] for x in r["clas"]] == [b, a] and r["clas"][1]["lucro"] == -10_000 - 500 - 490
+    assert max(v[1] for v in vistos) == int(FIM.timestamp())                   # o preço de depois do fim não fecha nada
+
+
+def test_grafico_traz_300_candles_com_volume_e_as_zonas(db):
+    v = GV.grafico("NVRM", "15m", 300)
+    assert len(v) == 300 and v[0]["v"] > 0 and len(GV.grafico("NVRM", "15m", 2)) == 2
+    assert set(GV.suportes_resistencias(v)) == {"suportes", "resistencias"} and any(GV.suportes_resistencias(v).values())
 
 
 def test_nao_ha_limite_de_operacoes(db):
@@ -323,6 +389,9 @@ def test_rotas_da_api(db, monkeypatch):
         assert c.post(f"/clas/{a}/guerra-viva/abrir", json={"chave": "x", "moeda": "NVRM", "lado": "compra", "valor": 50_000}).status_code == 400
         assert c.post(f"/clas/{b}/guerra-viva/abrir", json={"chave": "api-ordem-002", "moeda": "NVRM", "lado": "compra", "valor": 50_000}).status_code == 400   # clã alheio
         assert c.get(f"/clas/{a}/guerra-viva/grafico/NVRM").json()["velas"][0]["f"] == 1.5
+        assert "sr" in c.get(f"/clas/{a}/guerra-viva/grafico/NVRM?n=300").json()
+        assert c.post(f"/clas/{a}/guerra-viva/protecao", json={"stop": 90_000}).json()["posicao"]["stop"] == 90_000
+        assert c.post(f"/clas/{a}/guerra-viva/protecao", json={"alvo": 90_000}).status_code == 400
         assert c.post(f"/clas/{a}/guerra-viva/fechar", json={"posicao_id": r["posicao"]["id"]}).json()["ok"]
     finally:
         API.app.dependency_overrides.clear()

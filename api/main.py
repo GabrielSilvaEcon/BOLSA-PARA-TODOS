@@ -5959,7 +5959,12 @@ class GuerraVivaOrdem(BaseModel):
 
 
 class GuerraVivaFechar(BaseModel):
-    posicao_id: str
+    posicao_id: str                              # ou "tudo"
+
+
+class GuerraVivaProtecao(BaseModel):
+    stop: float | None = None
+    alvo: float | None = None
 
 
 @app.get("/clas/{clan_id}/guerra-viva")
@@ -5986,13 +5991,22 @@ def clas_guerra_viva_fechar(clan_id: str, b: GuerraVivaFechar, q: Quem = Depends
     return _guerra_op(GV.fechar, clan_id, q.email, b.posicao_id)
 
 
+@app.post("/clas/{clan_id}/guerra-viva/protecao")
+@rota_do_cla
+def clas_guerra_viva_protecao(clan_id: str, b: GuerraVivaProtecao, q: Quem = Depends(quem)) -> dict:
+    import clan_guerra_viva as GV
+    return _guerra_op(GV.proteger, clan_id, q.email, b.stop, b.alvo)
+
+
 @app.get("/clas/{clan_id}/guerra-viva/grafico/{moeda}")
 @rota_do_cla
-def clas_guerra_viva_grafico(clan_id: str, moeda: str, intervalo: str = "15m", q: Quem = Depends(quem)) -> dict:
+def clas_guerra_viva_grafico(clan_id: str, moeda: str, intervalo: str = "15m", n: int = 96, q: Quem = Depends(quem)) -> dict:
+    """`n` alto traz o histórico (com as zonas de suporte e resistência); `n` baixo só atualiza os últimos candles."""
     import clan_guerra_viva as GV
     import clan_servico as CS
     if not CS.membro(clan_id, q.email):
         raise HTTPException(403, "Só membros do clã.")
-    return {"moeda": moeda.upper(), "intervalo": intervalo, "velas": _guerra_op(GV.grafico, moeda.upper(), intervalo)}
+    v = _guerra_op(GV.grafico, moeda.upper(), intervalo, n)
+    return {"moeda": moeda.upper(), "intervalo": intervalo, "velas": v, **({"sr": GV.suportes_resistencias(v)} if n >= 50 else {})}
 
 
