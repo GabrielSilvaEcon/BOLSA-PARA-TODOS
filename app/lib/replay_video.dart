@@ -9,6 +9,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_quick_video_encoder/flutter_quick_video_encoder.dart';
 
+import 'api.dart' show motivoDoServidor;
 import 'aviso.dart';
 import 'compartilhar.dart';
 import 'convite.dart';
@@ -36,8 +37,8 @@ class GravadorVideo {
 GravadorVideo gravadorVideo = const GravadorVideo();
 
 /// Abre a tela que mostra o vídeo do replay e o compartilha.
-Future<void> abrirVideoReplay(BuildContext context, DadosReplay d, {String titulo = '', String estado = ''}) =>
-    Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => VideoReplayTela(d: d, titulo: titulo, estado: estado)));
+Future<void> abrirVideoReplay(BuildContext context, DadosReplay d, {String titulo = '', String estado = '', Future<void> Function()? noCla}) =>
+    Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(builder: (_) => VideoReplayTela(d: d, titulo: titulo, estado: estado, noCla: noCla)));
 
 /// Um quadro do vídeo em pé (1449 x 2576 pontos da arte): o replay inteiro e, no fim, o resultado com o convite.
 /// Nada que identifique alguém: só "Eu" e "Rival".
@@ -108,9 +109,12 @@ class QuadroVideo extends StatelessWidget {
 
 /// Mostra o vídeo rodando e o grava, quadro por quadro, quando a pessoa pede para compartilhar.
 class VideoReplayTela extends StatefulWidget {
-  const VideoReplayTela({super.key, required this.d, this.titulo = '', this.estado = ''});
+  const VideoReplayTela({super.key, required this.d, this.titulo = '', this.estado = '', this.noCla});
   final DadosReplay d;
   final String titulo, estado;
+
+  /// Manda o replay no chat do clã. Nulo: a partida não é um duelo do histórico.
+  final Future<void> Function()? noCla;
 
   /// O vídeo sai em 720 x 1280.
   static const fps = 24, quadros = QuadroVideo.dura * fps;
@@ -174,6 +178,22 @@ class _VideoReplayTelaState extends State<VideoReplayTela> with SingleTickerProv
       return f;
     } finally {
       if (!fechado) await gravadorVideo.fechar().catchError((_) {}); // solta o gravador do aparelho
+    }
+  }
+
+  bool _mandando = false, _mandado = false;
+
+  Future<void> _mandaNoCla() async {
+    if (_mandando || _mandado) return;
+    setState(() => _mandando = true);
+    try {
+      await widget.noCla!();
+      _mandado = true;
+      if (mounted) avisar(context, 'Replay enviado no chat do clã!', tom: TomAviso.bom, embaixo: 100);
+    } catch (e) {
+      if (mounted) avisar(context, motivoDoServidor(e) ?? 'Não consegui mandar agora. Tente de novo.', tom: TomAviso.erro, embaixo: 100);
+    } finally {
+      if (mounted) setState(() => _mandando = false);
     }
   }
 
@@ -251,7 +271,13 @@ class _VideoReplayTelaState extends State<VideoReplayTela> with SingleTickerProv
                     height: 330 * u,
                     child: Center(
                       child: _feito == null
-                          ? BotaoOuro('COMPARTILHAR VÍDEO', key: const Key('video_enviar'), u: u, larg: 1000, alt: 170, tam: 74, aoTocar: _compartilha)
+                          ? widget.noCla == null
+                              ? BotaoOuro('COMPARTILHAR VÍDEO', key: const Key('video_enviar'), u: u, larg: 1000, alt: 170, tam: 74, aoTocar: _compartilha)
+                              : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                  Opacity(opacity: _mandando || _mandado ? .55 : 1, child: BotaoOuro(_mandado ? 'ENVIADO' : 'CHAT DO CLÃ', key: const Key('video_cla'), u: u, larg: 640, alt: 160, tam: 62, aoTocar: _mandaNoCla)),
+                                  SizedBox(width: 40 * u),
+                                  BotaoOuro('OUTROS APPS', key: const Key('video_enviar'), u: u, larg: 640, alt: 160, tam: 62, azul: true, aoTocar: _compartilha),
+                                ])
                           : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                               Text('Preparando o vídeo… ${(_feito! * 100).floor()}%', style: rubik(56 * u, p: FontWeight.w500)),
                               SizedBox(height: 30 * u),

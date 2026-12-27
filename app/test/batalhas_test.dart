@@ -38,7 +38,7 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({'recorde_lucro_partida': 1240.0, 'recorde_seq_mesa': 6.0, 'recorde_seq_aprender': 14.0}));
 
   testWidgets('histórico: quanto ganhou e perdeu, cada duelo e o replay', (t) async {
-    final api = ApiFalsa({'GET /trade/batalhas': (_) => _dados(), 'GET /trade/batalhas/a': (_) => {'tela': rt.tela()}, 'GET /trade/batalhas/b': (_) => throw ApiErro('O replay desta batalha não está mais disponível.')});
+    final api = ApiFalsa({'POST /trade/batalhas/a/cla': (_) => {'ok': true}, 'GET /trade/batalhas': (_) => _dados(), 'GET /trade/batalhas/a': (_) => {'tela': rt.tela()}, 'GET /trade/batalhas/b': (_) => throw ApiErro('O replay desta batalha não está mais disponível.')});
     await _abre(t, BatalhasTela(api: api));
     expect(t.widget<Text>(find.byKey(const Key('bat_vitoria'))).data, '2');
     expect(t.widget<Text>(find.byKey(const Key('bat_derrota'))).data, '1');
@@ -61,6 +61,16 @@ void main() {
     await t.pump();
     await t.pump(const Duration(seconds: 1));
     expect(find.byType(VideoReplayTela), findsOneWidget);
+    expect(find.text('OUTROS APPS'), findsOneWidget);
+    await t.pump(const Duration(seconds: 4)); // o aviso da outra batalha sai da frente dos botões
+    await t.pump(const Duration(seconds: 1));
+    await t.tap(find.byKey(const Key('video_cla'))); // manda no chat do clã, uma vez só
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('Replay enviado no chat do clã!'), findsOneWidget);
+    await t.tap(find.byKey(const Key('video_cla')));
+    await t.pump();
+    expect(api.chamadas.where((c) => c.contains('/trade/batalhas/a/cla')), hasLength(1));
     expect(t.takeException(), isNull);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 5));

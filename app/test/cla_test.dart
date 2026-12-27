@@ -15,6 +15,8 @@ import 'package:tickerhunters/cla/cla_inicio.dart';
 import 'package:tickerhunters/cla/cla_moderacao.dart';
 import 'package:tickerhunters/cla/cla_social.dart';
 import 'package:tickerhunters/cla/cla_tema.dart';
+import 'package:tickerhunters/replay.dart' show ReplayTela;
+import 'replay_test.dart' as rt;
 
 typedef Rota = dynamic Function(Map<String, dynamic>? corpo);
 
@@ -232,6 +234,33 @@ void main() {
       await frente(t);
       await t.pump(const Duration(milliseconds: 100));
       expect(api.quantas('GET /clas/c1/chat'), antes + 1);
+    });
+
+    testWidgets('replay no chat: cartão com o placar, ASSISTIR abre do lado de quem mandou, sem compartilhar', (t) async {
+      final api = ApiFalsa({
+        'GET /clas/c1/chat': (_) => resp([
+              msg('1', 'bia@x', 'Olha esse duelo', '2026-03-01T10:00:00.000Z'),
+              {...msg('2', 'bia@x', '🎬 Replay em Nuvorim', '2026-03-01T10:00:05.000Z'), 'replay': {'resultado': 'vitoria', 'eu': 1250.5, 'adv': -300, 'ativo': 'Nuvorim'}},
+            ]),
+        'GET /clas/c1/chat/2/replay': (_) => {'meu': false, 'nome': 'Bia', 'avatar_img': '', 'ativo': 'Nuvorim', 'resultado': 'vitoria', 'adv': {'nome': 'rival1'}, 'tela': rt.tela()},
+      });
+      await montar(t, ClaChat(api: ClaApi(api), clanId: 'c1', eu: 'ana@x', nomes: const {'bia@x': 'Bia'}));
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('VITÓRIA'), findsOneWidget);
+      expect(find.text('🎬 Replay em Nuvorim'), findsNothing); // o texto é só para o app antigo
+      await t.longPress(find.text('Replay do duelo'));
+      for (var i = 0; i < 3; i++) { await t.pump(const Duration(milliseconds: 300)); }
+      expect(find.text('DENUNCIAR'), findsOneWidget);
+      await t.tapAt(const Offset(5, 5));
+      for (var i = 0; i < 3; i++) { await t.pump(const Duration(milliseconds: 300)); }
+      await t.tap(find.byKey(const Key('replay_ver_2')));
+      await t.pump();
+      await t.pump(const Duration(seconds: 1));
+      expect(find.byType(ReplayTela), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('replay_eu')), matching: find.text('Bia')), findsOneWidget);
+      expect(find.byKey(const Key('replay_compartilhar')), findsNothing);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
     });
 
     testWidgets('proposta de troca aparece no meio do chat, na hora certa, com TROCAR ali mesmo', (t) async {
