@@ -28,3 +28,18 @@ def test_sem_login_nao_acessa(dois):
     for rota in ("/conta", "/conta/atividades", "/conta/dados"):
         assert anon.get(rota).status_code == 401
     assert anon.post("/conta/nome", json={"nome": "x"}).status_code == 401
+
+
+def test_admin_por_variavel_de_texto_no_render(monkeypatch):
+    """No Render os secrets vêm como texto (não como lista). O e-mail de admin precisa ser reconhecido assim mesmo,
+    e o texto NÃO pode ser lido letra a letra (era o defeito que escondia o bloco de administração de todo mundo)."""
+    import contas
+    monkeypatch.setattr(contas.banco, "secrets_secao", lambda nome: {"emails": "ggabriel707@gmail.com"} if nome == "admin" else {})
+    assert contas.admins_dos_secrets() == ["ggabriel707@gmail.com"]
+    assert contas.papel_da_conta({"papel": "usuario", "email": "ggabriel707@gmail.com"}) == "admin"
+    assert contas.papel_da_conta({"papel": "usuario", "email": "outro@x.com"}) == "usuario"
+    # vários e-mails separados por vírgula, e a lista de sempre (Streamlit) continua valendo
+    monkeypatch.setattr(contas.banco, "secrets_secao", lambda nome: {"emails": "a@x.com, b@y.com"} if nome == "admin" else {})
+    assert contas.admins_dos_secrets() == ["a@x.com", "b@y.com"]
+    monkeypatch.setattr(contas.banco, "secrets_secao", lambda nome: {"emails": ["c@z.com", "d@w.com"]} if nome == "admin" else {})
+    assert contas.admins_dos_secrets() == ["c@z.com", "d@w.com"]
