@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import functools
 import threading
 
 import banco
@@ -14,6 +15,17 @@ import setups as SU
 CH_COLECAO = "setups_colecao"
 PRESENTE_ID = "setup_classico"        # o setup de boas-vindas: o mais simples, para todo mundo começar com um
 PRESENTE_REF = "presente:inicial"
+
+
+_TRAVA_COPIAS = threading.RLock()          # uma mudança de cópias por vez: numa troca, as duas coleções mudam juntas
+
+
+def _uma_por_vez(f):
+    @functools.wraps(f)
+    def g(*a, **k):
+        with _TRAVA_COPIAS:
+            return f(*a, **k)
+    return g
 
 
 def _em_dia(bruto) -> dict:
@@ -106,6 +118,7 @@ def _avisar_liberado(email: str, sid: str) -> None:
         banco.registrar_erro("setups.liberado_aviso", e)
 
 
+@_uma_por_vez
 def fragmentos_partida(email: str, pid: str, placar: float) -> dict | None:
     """Fragmentos de UMA partida online terminada (vitória 2, empate 1, derrota 0). Repetir a mesma partida não entrega de novo."""
     if SU.LIBERAR_TODOS:
@@ -125,6 +138,7 @@ def fragmentos_partida(email: str, pid: str, placar: float) -> dict | None:
     return {**r, "nome": (SU.info(r["id"]) or {}).get("nome")} if r else None
 
 
+@_uma_por_vez
 def registrar_estatistica(email: str, pid: str, linhas: list[dict]) -> bool:
     """Soma as ativações de uma partida terminada nas estatísticas da pessoa (1 leitura e 1 gravação, e só se houve ativação)."""
     doc = ler_para_gravar(email)
@@ -134,6 +148,7 @@ def registrar_estatistica(email: str, pid: str, linhas: list[dict]) -> bool:
     return True
 
 
+@_uma_por_vez
 def equipar(email: str, setup_id: str, lugar: int | None = None) -> dict:
     doc = ler_para_gravar(email)
     r = SU.equipar(doc, setup_id, CD._agora_iso(), lugar)
@@ -160,6 +175,7 @@ def evoluir(email: str, setup_id: str, ts: int | None, conta: str | None = None)
     return r
 
 
+@_uma_por_vez
 def montar(email: str) -> dict:
     doc = ler_para_gravar(email)
     r = SU.montar(doc, CD._agora_iso())
@@ -167,6 +183,7 @@ def montar(email: str) -> dict:
     return r
 
 
+@_uma_por_vez
 def desequipar(email: str, setup_id: str) -> dict:
     doc = ler_para_gravar(email)
     r = SU.desequipar(doc, setup_id, CD._agora_iso())
@@ -174,6 +191,7 @@ def desequipar(email: str, setup_id: str) -> dict:
     return r
 
 
+@_uma_por_vez
 def trocar_deck(email: str, n: int) -> dict:
     doc = ler_para_gravar(email)
     r = SU.trocar_deck(doc, n, CD._agora_iso())
@@ -182,7 +200,6 @@ def trocar_deck(email: str, n: int) -> dict:
 
 
 # ------------------------------------------------------------------ troca de setups no clã
-_TRAVA_COPIAS = threading.Lock()          # uma mudança de cópias por vez: numa troca, as duas coleções mudam juntas
 
 
 def _membro_cla(clan_id: str, email: str) -> None:
@@ -273,6 +290,7 @@ def aceitar_troca(clan_id: str, email: str, de: str, tid: str) -> dict:
     return {**trocas_cla(clan_id, email), "troca": {"dei": _carta_troca(r["dei"], eu), "recebi": _carta_troca(r["recebi"], eu), "liberou": r["liberou"]}}
 
 
+@_uma_por_vez
 def presente_inicial(email: str) -> dict | None:
     """Presente de boas-vindas: a carta do setup básico, uma vez só por conta (contas antigas e novas). Já entra equipada se houver espaço.
     Devolve o setup (com nova=True) quando entregou agora, ou None se já tinha sido entregue (ou a pessoa já tinha o setup)."""
@@ -301,6 +319,7 @@ def presente_inicial(email: str) -> dict | None:
     return {**_visao(s, doc), "nova": True}
 
 
+@_uma_por_vez
 def recompensa_bau(email: str, ref: str, rar_bau: str, n: int | None = None, sid: str | None = None) -> dict:
     """Fragmentos de um baú já aberto. Mesmo baú (mesma `ref`) = mesmo resultado, entregue uma vez só. `sid`: o setup que já foi mostrado (Ticker Pass).
     {'ja': bool, 'fragmentos': {id, nome, n, frag, custo, liberou} | None, 'setup': {...nova: True} se completou e liberou}"""

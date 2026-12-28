@@ -12,7 +12,9 @@ Ainda não está aqui (próximas partes da etapa 1): login com Google, XP da par
 """
 from __future__ import annotations
 
+import functools
 import hashlib
+import inspect
 import os
 import random
 import threading
@@ -20,6 +22,8 @@ import time
 import uuid
 
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Request
+from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -27,6 +31,7 @@ from pydantic import BaseModel, Field
 import json
 import banco
 import protecao as PT
+import travas
 from paralelo import paralelo
 import contas
 import educacao as ED
@@ -44,7 +49,42 @@ import trader_dados as TD
 import trader_grafico as TG
 import trader_online_dados as OL
 
-app = FastAPI(title="TickerHunters · servidor do jogo", version="0.1.0")
+# a lista técnica das rotas não é pública
+app = FastAPI(title="TickerHunters · servidor do jogo", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
+
+
+def _uma_por_vez(fn):
+    """Todo pedido que MUDA algo na conta espera a vez dela: toques repetidos e pedidos forjados em paralelo não pagam em dobro nem apagam progresso."""
+    @functools.wraps(fn)
+    def g(*a, **k):
+        with travas.de(f"conta|{(k.get('q') or a[0]).email}"):
+            return fn(*a, **k)
+    return g
+
+
+class _Rota(APIRoute):
+    def __init__(self, path, endpoint, **k):
+        if set(k.get("methods") or ()) & {"POST", "PUT", "DELETE", "PATCH"} and "q" in inspect.signature(endpoint).parameters and not inspect.iscoroutinefunction(endpoint):
+            endpoint = _uma_por_vez(endpoint)
+        super().__init__(path, endpoint, **k)
+
+
+app.router.route_class = _Rota
+
+
+@app.exception_handler(travas.Ocupada)
+async def _ocupada(request: Request, e: travas.Ocupada):
+    return JSONResponse({"detail": "Um pedido de cada vez. Tente de novo."}, status_code=429, headers={"Retry-After": "2"})
+
+
+@app.exception_handler(banco.ErroBanco)
+async def _sem_banco(request: Request, e: banco.ErroBanco):
+    """O banco não respondeu: o app entende como queda e tenta de novo, em vez de mostrar um erro sem sentido."""
+    banco_erro = threading.Thread(target=banco.registrar_erro, args=("api.sem_banco", e), daemon=True)
+    banco_erro.start()
+    return JSONResponse({"detail": "O jogo está se reconectando. Tente de novo em instantes."}, status_code=503, headers={"Retry-After": "5"})
+
+
 ORIGENS = [o.strip() for o in os.environ.get("BPT_API_ORIGENS", "*").split(",") if o.strip()]   # link de teste do app (GitHub Pages) etc.
 app.add_middleware(CORSMiddleware, allow_origins=ORIGENS, allow_methods=["*"], allow_headers=["*"])
 app.add_middleware(GZipMiddleware, minimum_size=1024)       # respostas comprimidas: a partida manda o gráfico a cada segundo (~5x menos dados no celular)
@@ -55,9 +95,39 @@ _TENTATIVAS: dict[tuple[str, str], list[float]] = {}
 
 
 def _ip(request) -> str:
-    """IP do cliente atrás do proxy do Render (primeiro endereço do X-Forwarded-For)."""
-    xff = request.headers.get("x-forwarded-for", "")
-    return xff.split(",")[0].strip() or (request.client.host if request.client else "?")
+    """IP do cliente atrás do Render: o que o proxy dele escreveu. O COMEÇO do X-Forwarded-For vem do próprio cliente e pode ser inventado; por isso
+    vale o cabeçalho que o proxy sempre reescreve e, sem ele, o ÚLTIMO endereço da lista."""
+    cf = request.headers.get("cf-connecting-ip", "").strip()
+    xff = [x.strip() for x in request.headers.get("x-forwarded-for", "").split(",") if x.strip()]
+    return (cf or (xff[-1] if xff else "") or (request.client.host if request.client else "?"))[:60]
+
+
+# limite geral, bem acima do que o jogo usa (na partida são cerca de 60 consultas por minuto): só freia inundação e robô mal feito
+GERAL_CONTA, GERAL_MUDAR, GERAL_SEM_CONTA = (600, 60.0), (240, 60.0), (120, 60.0)
+_JANELAS: dict[str, tuple[float, int]] = {}
+
+
+def excedeu_geral(chave: str, limite: tuple[int, float], agora: float | None = None) -> int:
+    """Quantos pedidos passaram do limite nesta janela (0 = dentro). Contador fixo por janela: barato mesmo com muita gente."""
+    t = time.time() if agora is None else agora
+    ini, n = _JANELAS.get(chave, (t, 0))
+    if t - ini >= limite[1]:
+        ini, n = t, 0
+    _JANELAS[chave] = (ini, n + 1)
+    if len(_JANELAS) > 20000:
+        for k in [k for k, v in list(_JANELAS.items()) if t - v[0] > 120]:
+            _JANELAS.pop(k, None)
+    return max(0, n + 1 - limite[0])
+
+
+def _passou_do_geral(request) -> int:
+    if request.method == "OPTIONS" or request.url.path.startswith(("/saude", "/anuncio/")):
+        return 0
+    tok = request.headers.get("authorization", "")
+    if not tok:
+        return excedeu_geral("ip|" + _ip(request), GERAL_SEM_CONTA)
+    c = "tk|" + hashlib.sha256(tok.encode()).hexdigest()[:20]
+    return max(excedeu_geral(c, GERAL_CONTA), excedeu_geral(c + "|m", GERAL_MUDAR) if request.method != "GET" else 0)
 
 
 def excedeu_limite(rota: str, ip: str, agora: float | None = None) -> bool:
@@ -80,8 +150,7 @@ def excedeu_limite(rota: str, ip: str, agora: float | None = None) -> bool:
 
 @app.middleware("http")
 async def _limitar(request, call_next):
-    if request.method != "OPTIONS" and request.url.path in LIMITES and excedeu_limite(request.url.path, _ip(request)):
-        from fastapi.responses import JSONResponse
+    if _passou_do_geral(request) or (request.method != "OPTIONS" and request.url.path in LIMITES and excedeu_limite(request.url.path, _ip(request))):
         return JSONResponse({"detail": "Muitas tentativas. Espere um minuto e tente de novo."}, status_code=429, headers={"Retry-After": "60"})
     return await call_next(request)
 
@@ -227,8 +296,8 @@ class Entrar(BaseModel):
 
 
 @app.post("/auth/entrar")
-def entrar(d: Entrar) -> dict:
-    r = contas.entrar(d.email, d.senha, cliente="app", lembrar=d.lembrar)
+def entrar(d: Entrar, request: Request) -> dict:
+    r = contas.entrar(d.email, d.senha, cliente=_ip(request), lembrar=d.lembrar)
     if not r.ok:
         raise HTTPException(401, r.msg)
     c = r.dado["conta"]
@@ -1643,16 +1712,16 @@ def _trof_meu(q: "Quem") -> dict:
     return doc
 
 
-def _rival_humano(pid: str, email: str) -> str | None:
-    """A outra pessoa de um duelo online (None contra bot ou fora de sala). O `p` público da sala não traz os jogadores: vem do registro da partida."""
-    try:
+def _assentos(pid: str, p: dict, email: str) -> tuple[list[str], dict]:
+    """(adversários, bots) da partida. O `p` público de uma sala não traz os jogadores: vêm do registro dela. Sem isto o peso do adversário nos troféus,
+    o confronto direto e a revanche ficavam vazios nas partidas online."""
+    jogs, bots = p.get("jogadores"), p.get("bots")
+    if not jogs:
         jogs, bots = OL.jogadores_da_partida(pid, email)
-    except OL.ErroSala:
-        return None
-    outros = [j for j in jogs if j != email]
-    return outros[0] if len(outros) == 1 and outros[0] not in bots else None
+    return [j for j in jogs if j != email], dict(bots or {})
 
 
+@_uma_por_vez
 def _trof_registrar(q: "Quem", jogo: str, pid: str, adversarios: list[str], placar: float, bots: dict | None = None) -> None:
     """Troféus de UMA partida online, contra a média de troféus dos adversários. Guarda o último resultado para a tela de fim."""
     import trofeus as TF
@@ -1664,7 +1733,7 @@ def _trof_registrar(q: "Quem", jogo: str, pid: str, adversarios: list[str], plac
         hoje = _agora_brt().date()
         if f"{jogo}:{str(pid)[:40]}" in doc["ids"]:
             return
-        rival = _rival_humano(pid, q.email) if jogo == "trade" else None
+        rival = next((e for e in adversarios if e and e != q.email and e not in bots), None) if len(adversarios) == 1 else None
         vale = rival is None or TF.duelo_vale(doc, banco._h_conta(rival), hoje.isoformat())
         doc, d = TF.registrar(doc, jogo, pid, sum(deles) / len(deles), placar, vale)
         if d is None:
@@ -1728,6 +1797,7 @@ def _cb_doc(email: str) -> dict:
     return CB.sanear(banco.sis_estado_ler(email, CHAVE_CB), _cb_hoje())
 
 
+@_uma_por_vez
 def _cb_registrar(q: "Quem", pid: str, resultado: str, nivel_liga: int) -> None:
     """Conta a partida nas medalhas e missões (uma vez por partida). Se falhar, a partida continua valendo."""
     import conquistas_batalha as CB
@@ -1830,6 +1900,7 @@ def _passe_doc(q: "Quem") -> dict:
     return PS.sanear(banco.sis_estado_ler(q.email, CHAVE_PASSE), _temporada())
 
 
+@_uma_por_vez
 def _passe_somar(q: "Quem", pid: str, resultado: str) -> dict | None:
     """Pontos do passe de UMA partida online (uma vez por partida). Se falhar, a partida continua valendo."""
     import passe_batalha as PS
@@ -2124,6 +2195,7 @@ def _extras_batalha(q: Quem, pid: str, p: dict, fz: dict, ativo: str) -> dict:
     return out
 
 
+@_uma_por_vez
 def _registrar_ranking(q: Quem, pid: str, p: dict, fz: dict, res: dict | None, ativo: str = "") -> None:
     """Partida terminada no placar dos jogos (a regra de só contar partida online fica em jogos.registrar_trade).
     Partida contra BOT conta como qualquer outra: o bot vale, nos troféus, os do jogador mais o bônus do nível dele (p["bots"])."""
@@ -2146,7 +2218,9 @@ def _registrar_ranking(q: Quem, pid: str, p: dict, fz: dict, res: dict | None, a
         n = len(fz["placar"])
         if n >= 2:
             import trofeus as TF
-            _trof_registrar(q, "trade", pid, [j for j in p.get("jogadores") or [] if j != q.email], 0.5 if meu.get("empate") else TF.placar_por_posicao(meu["pos"], n), p.get("bots"))
+            if f"trade:{str(pid)[:40]}" not in _trof_doc(q.email)["ids"]:          # já lançada: nem lê os assentos
+                advs, bots = _assentos(pid, p, q.email)
+                _trof_registrar(q, "trade", pid, advs, 0.5 if meu.get("empate") else TF.placar_por_posicao(meu["pos"], n), bots)
     except Exception as e:
         banco.registrar_erro("api.trofeus_trade", e)
     _registrar_estatistica_setups(q, pid, p, res)
@@ -2954,12 +3028,6 @@ def sala_ver(pid: str, tarefas: BackgroundTasks, q: Quem = Depends(quem), e: str
 
 # ---- o resultado da partida é lançado para todos, mesmo para quem saiu, fechou o app ou perdeu a internet antes do fim
 _ACERTADAS: dict[tuple[str, str], bool] = {}
-_TRAVAS = [threading.RLock() for _ in range(64)]
-
-
-def _trava_de(email: str):
-    """Os resultados de uma pessoa são lançados um de cada vez (a consulta dela e a do adversário podem chegar juntas)."""
-    return _TRAVAS[hash(email) % len(_TRAVAS)]
 
 
 def _marcar_acertada(q: Quem, pid: str) -> None:
@@ -2994,7 +3062,7 @@ def _acertar_pendentes(q: Quem) -> None:
     """Lança as partidas que acabaram enquanto a pessoa estava fora. Nunca derruba quem chamou."""
     try:
         for pid in OL.pendentes(q.email):
-            r = _sala_resposta(pid, q)
+            r = _sala_resposta(pid, q)                     # quem lança segura a trava da conta
             if r.get("estado") == "cancelada":
                 OL.acertada(pid, q.email)
     except Exception as e:
@@ -3011,7 +3079,7 @@ def _sala_resposta(pid: str, q: Quem, dados: dict | None = None) -> dict:
     out = {"estado": "jogo", "id": pid, "fase": p["fase"], "tela": TG.args_mesa(v, p, {}, agora), "emotes": b.get("emotes") or []}
     out["tela"]["avatares"] = _avatares_mesa(q, pid, p)
     if p["fase"] == "fim" and v.get("final"):
-        with _trava_de(q.email):
+        with travas.de(f"conta|{q.email}", 30):              # a consulta dela e a do adversário podem chegar juntas: um lançamento por vez
             _registrar_ranking(q, pid, p, v["final"], v.get("resultado"), ativo=(v.get("revelado") or {}).get("ticker") or "")
             _registrar_estatistica_sala(q, pid, v.get("resultado"))
             xp = _pagar_xp(q, pid, (v["final"] or {}).get("xp") or {})

@@ -12,6 +12,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 import banco
+import travas
 import competicao as C
 import trader_battle as TB
 import wallet_game as WG
@@ -75,12 +76,13 @@ def saldo_trade(email: str) -> float:
 def lancar_trade(email: str, chave: str, pnl: float) -> bool:
     """Lança o resultado de uma partida no saldo do Trade, uma vez só por chave, respeitando o piso. Devolve True se lançou.
     É a ÚNICA forma de o saldo do Trade mudar: lucro e prejuízo das operações. Prêmio em T$ vai para a Carteira (`premio_ts`)."""
-    st = _estado_trade(email)
-    if chave in st["feitos"]:
-        return False
-    st["saldo"] = round(max(PISO_TRADE, st["saldo"] + float(pnl)), 2)
-    st["feitos"] = (st["feitos"] + [chave])[-_FEITOS_MAX:]
-    banco.sis_estado_gravar(email, _CHAVE_TRADE, st)
+    with travas.de(f"saldo|{email}", 100, 20.0):               # os dois lados da partida chegam ao fim juntos: um lançamento por vez, sem perder nem repetir
+        st = _estado_trade(email)
+        if chave in st["feitos"]:
+            return False
+        st["saldo"] = round(max(PISO_TRADE, st["saldo"] + float(pnl)), 2)
+        st["feitos"] = (st["feitos"] + [chave])[-_FEITOS_MAX:]
+        banco.sis_estado_gravar(email, _CHAVE_TRADE, st)
     return True
 
 
