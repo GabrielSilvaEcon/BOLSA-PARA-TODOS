@@ -447,11 +447,12 @@ def painel(ator, agora: float | None = None, inicio: float | None = None) -> dic
     abertos = [c for c in casos if c["estado"] == "revisao"]
     ranking = _ranking(perfis, {c["h"] for c in casos if c["nivel"] == "alto" and c["estado"] != "liberado"})
     livro = _livro()
-    status = "critico" if abertos or livro["erradas"] else "atencao" if any(c["nivel"] == "medio" and c["estado"] == "aberto" for c in casos) or tecnicos >= 20 or ranking["incoerentes"] else "normal"
+    tab = banco.cfg_ler("tabelas_abertas") or {}
+    status = "critico" if abertos or livro["erradas"] or tab.get("n") else "atencao" if any(c["nivel"] == "medio" and c["estado"] == "aberto" for c in casos) or tecnicos >= 20 or ranking["incoerentes"] else "normal"
     return {"status": status, "modo": cfg["modo"], "casos": casos[:100], "ranking": ranking, "livro": livro,
             "numeros": {"ameacas": sum(len(c["sinais"]) for c in casos), "revisao": len(abertos), "retidos": sum(c["retidos"] for c in casos)},
             "servidor": {"banco_ms": latencia, "erros_24h": len(erros), "tecnicos_24h": tecnicos, "ligado_h": round((time.time() - inicio) / 3600, 1) if inicio else None,
-                         "copia": (banco.cfg_ler("copia_seguranca") or {}).get("em") or ""},
+                         "copia": (banco.cfg_ler("copia_seguranca") or {}).get("em") or "", "tabelas": tab.get("n"), "tabelas_quais": (tab.get("quais") or [])[:60]},
             "historico": [{"em": a["quando"], "acao": _ACOES.get(a["acao"][10:], a["acao"][10:]), "quem": "Administração" if a["ator_id"] else "Sentinela",
                            "jogador": nome(a["alvo_id"]) if a["alvo_id"] else ""} for a in acoes]}
 

@@ -211,6 +211,8 @@ class _CentralSegurancaTelaState extends State<CentralSegurancaTela> {
                         _linha(u, 'Falhas técnicas em 24 horas', '${sv['tecnicos_24h'] ?? 0}'),
                         _linha(u, 'Outros erros em 24 horas', '${((sv['erros_24h'] as num?) ?? 0) - ((sv['tecnicos_24h'] as num?) ?? 0)}'),
                         _linha(u, 'Última cópia de segurança', '${sv['copia'] ?? ''}'.isEmpty ? 'Ainda não feita' : quandoBr(sv['copia']), cor: '${sv['copia'] ?? ''}'.isEmpty ? _meio : _bom),
+                        _linha(u, 'Tabelas abertas para estranhos', sv['tabelas'] is num ? '${sv['tabelas']}' : 'Ainda não conferidas', cor: sv['tabelas'] is num ? zero(sv['tabelas']) : _meio),
+                        for (final t in (sv['tabelas_quais'] as List? ?? const [])) TextoLivre('• $t', style: rubik(34 * u, cor: _alerta)),
                       ]),
                       _titulo('O QUE FOI FEITO', u),
                       if (hist.isEmpty) RecadoCla(u: u, texto: 'Nada registrado ainda.'),

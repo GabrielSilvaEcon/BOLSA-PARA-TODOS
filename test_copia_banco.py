@@ -114,3 +114,22 @@ def test_erro_do_app_chega_sem_dados_do_jogador(dois):  # noqa: F811
         assert c.post("/erros/app", json={"tipo": f"RangeError ana@x.com {i}", "onde": "portal.dart:10 < main.dart:3"}).json() == {"ok": True}
     e = [x for x in banco._selecionar("erros", None) if x["modulo"].startswith("app.")]
     assert len(e) == 10 and all("@" not in str(x) and "portal.dart:10" in x["mensagem"] for x in e)
+
+
+def test_tabela_aberta_em_producao_deixa_a_central_critica(dois, monkeypatch):  # noqa: F811
+    import requests
+    monkeypatch.setattr(banco, "_supabase", lambda: ("https://x", "k"))
+    r = lambda url, **k: type("R", (), {"status_code": 200, "json": lambda s: [{"id": 1}] if url.endswith("/contas") else []})()  # noqa: E731
+    monkeypatch.setattr(requests, "get", r)
+    assert CB.tabelas_abertas("publica") == ["contas"]
+
+
+def test_central_mostra_tabelas_abertas(dois):  # noqa: F811
+    import contas
+    import sentinela as SEN
+    banco.sis_atualizar_conta("id-" + B, {"papel": "admin"})
+    ator = contas.ator_de(banco.sis_conta_por_email(B))
+    assert SEN.painel(ator)["servidor"]["tabelas"] is None and SEN.painel(ator)["status"] == "normal"
+    banco.cfg_gravar("tabelas_abertas", {"n": 1, "quais": ["contas"]})
+    d = SEN.painel(ator)
+    assert d["status"] == "critico" and d["servidor"]["tabelas_quais"] == ["contas"]
