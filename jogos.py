@@ -115,7 +115,7 @@ def sanear(doc) -> dict:
 
 def registrar_trade(doc, pid: str, pontos: float, rodadas: int, formato: str, pos: int | None, n_jog: int, em: str, apelido: str = "",
                     lucro: float | None = None, retorno: float | None = None, qualidade: float | None = None, ativo: str = "",
-                    bonus: float | None = None) -> tuple[dict, bool]:
+                    bonus: float | None = None, empate: bool = False) -> tuple[dict, bool]:
     """Soma uma partida TERMINADA do Trade Battle (pontos já calculados pelo servidor). Devolve (doc, mudou). Repetir o mesmo `pid` não soma.
     Só partidas ONLINE (sala com 2 ou mais jogadores) contam para o ranking: a partida solo não soma nada."""
     d = sanear(doc)
@@ -129,14 +129,14 @@ def registrar_trade(doc, pid: str, pontos: float, rodadas: int, formato: str, po
         return d, False
     teto = max(1, min(int(rodadas or 1), RODADAS_MAX)) * PTS_RODADA_MAX
     p = round(max(-teto, min(teto, _num(pontos))), 1)
-    venceu = bool(pos == 1 and n_jog >= 2)
+    venceu = bool(pos == 1 and n_jog >= 2 and not empate)
     t["pts"] = round(t["pts"] + p, 1)
     t["partidas"] += 1
     t["salas"] += int(n_jog >= 2)
     t["vitorias"] += int(venceu)
     t["melhor"] = p if t["melhor"] is None else max(t["melhor"], p)
     t["ids"] = (t["ids"] + [pid])[-IDS_GUARDADOS:]
-    h = {"id": pid, "em": str(em)[:16], "pts": p, "formato": str(formato or "")[:14], "pos": pos, "n": int(n_jog)}
+    h = {"id": pid, "em": str(em)[:16], "pts": p, "formato": str(formato or "")[:14], "pos": pos, "n": int(n_jog), **({"emp": True} if empate else {})}
     if lucro is not None and retorno is not None:            # partida corrida: lucro (T$) e retorno (% do capital)
         lc = round(max(-LUCRO_MAX_PARTIDA, min(LUCRO_MAX_PARTIDA, _num(lucro))), 2)
         rt = round(max(-RET_MAX_PARTIDA, min(RET_MAX_PARTIDA, _num(retorno))), 3)
@@ -230,13 +230,13 @@ def linha_metrica(jogo: str, email: str, d: dict, metrica: str = "pts") -> dict 
 def top5(t: dict) -> tuple[int, int] | None:
     """(vitórias, partidas) nas últimas TOP5_JANELA partidas online do Trade Battle, pelo histórico. None sem partida."""
     ult = [h for h in (t.get("hist") or []) if _int(h.get("n"), 0, 4) >= 2][:TOP5_JANELA]
-    return (sum(1 for h in ult if h.get("pos") == 1), len(ult)) if ult else None
+    return (sum(1 for h in ult if h.get("pos") == 1 and not h.get("emp")), len(ult)) if ult else None
 
 
 def ultimas(doc, n: int = 5) -> list[bool]:
     """As últimas `n` partidas online do Trade Battle, da mais antiga para a mais nova: True = venceu."""
     ult = [h for h in (sanear(doc)[TRADE].get("hist") or []) if _int(h.get("n"), 0, 4) >= 2][:n]
-    return [h.get("pos") == 1 for h in reversed(ult)]
+    return [h.get("pos") == 1 and not h.get("emp") for h in reversed(ult)]
 
 
 def desempenho(doc) -> dict:

@@ -156,7 +156,7 @@ def _validar_dados(d: dict, cfg: dict) -> dict:
 def criar(email: str, dados: dict, chave: str, agora: datetime | None = None) -> dict:
     """Cria o clã (grátis): clã → fundador como líder. Idempotente pela `chave`."""
     agora, cfg = _agora(agora), config()
-    clan_id = "c" + hashlib.sha1(f"{email}|{chave}".encode()).hexdigest()[:20]
+    clan_id = "c" + hashlib.sha1(f"{email}|{chave}".encode(), usedforsecurity=False).hexdigest()[:20]
     ja = cla(clan_id)
     if ja:                                                    # retry: conclui o que faltar
         return _concluir_criacao(ja, email, chave, agora)

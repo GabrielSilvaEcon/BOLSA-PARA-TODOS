@@ -139,7 +139,7 @@ def enviar_aviso(ator, titulo: str, texto: str, contas: list[str] | None = None)
     if len(titulo) < 3:
         raise banco.ErroBanco("Escreva um título para o aviso.")
     em = _agora_iso()
-    aid = hashlib.sha1(f"{titulo}|{texto}|{em}".encode()).hexdigest()[:12]
+    aid = hashlib.sha1(f"{titulo}|{texto}|{em}".encode(), usedforsecurity=False).hexdigest()[:12]
     if contas is None:
         contas = [r["email"] for r in banco._selecionar_todos("contas", {"status": "ativa"}, ["email"])]
     n = 0

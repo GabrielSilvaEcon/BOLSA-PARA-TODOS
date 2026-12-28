@@ -12,6 +12,7 @@ import 'api.dart';
 import 'avisos_celular.dart';
 import 'config.dart';
 import 'conta.dart' show ContaTela;
+import 'erros_app.dart';
 import 'links_email.dart';
 import 'login.dart';
 import 'navegacao.dart';
@@ -23,6 +24,7 @@ import 'recordes.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  vigiarErros();
   // acorda o servidor grátis já na abertura (sem esperar o login): quando o jogador chega na Home, ele já está de pé
   http.get(Uri.parse('$apiBase/saude')).timeout(const Duration(seconds: 90)).then((_) {}, onError: (_) {});
   final configurado = supabaseUrl.isNotEmpty && supabaseKey.isNotEmpty;

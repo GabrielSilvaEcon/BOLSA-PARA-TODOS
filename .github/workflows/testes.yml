@@ -1,0 +1,27 @@
+name: testes
+# Os testes do servidor em toda mudança: uma regra quebrada aparece antes de chegar ao jogo.
+on:
+  push:
+    branches: [main]
+  pull_request:
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  servidor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt pytest httpx opencv-python-headless      # o opencv só serve aos testes dos recortes de arte
+      - run: python -m pytest -q -W ignore $(ls test_*.py | awk 'NR%4==${{ matrix.parte }}')

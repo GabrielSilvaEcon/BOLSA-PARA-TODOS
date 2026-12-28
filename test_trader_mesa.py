@@ -1511,8 +1511,8 @@ def test_placar_da_rodada_fechada_ordena_por_pontos_e_traz_o_retorno():
 def test_placar_final_soma_pontos_e_retorno_de_todas_as_rodadas():
     c, p = _rodada_com_vencedor()
     pl = TB.placar_final(p)
-    assert [x["jog"] for x in pl] == ["ana@x.com", "caio@x.com", "bia@x.com"] and [x["pos"] for x in pl] == [1, 2, 3]
-    assert pl[0]["pontos"] == round(p["pontos"]["ana@x.com"], 1) and pl[0]["ret_pct"] > 0 > pl[2]["ret_pct"] and pl[1]["ret_pct"] == 0.0
+    assert [x["jog"] for x in pl] == ["ana@x.com", "bia@x.com", "caio@x.com"] and [x["pos"] for x in pl] == [1, 2, 3]
+    assert pl[0]["pontos"] == round(p["pontos"]["ana@x.com"], 1) and pl[0]["ret_pct"] > 0 > pl[1]["ret_pct"] and pl[2]["ret_pct"] == 0.0      # Caio não operou: fica atrás até de quem perdeu
     assert TB.retorno_pct({"motor": 1}) is None
 
 
@@ -1522,8 +1522,8 @@ def test_tela_final_mostra_lugar_placar_e_analise_sem_email():
         APP.st.markdown.reset_mock()
         APP._tela_final(TB.resumo_final(p, "bia@x.com"), None, True, ["TEST3"] * 3)
         txt = " ".join(str(x) for x in APP.st.markdown.call_args_list)
-        assert "FIM DE PARTIDA" in txt and "3º lugar" in txt and "Placar da Batalha" in txt and "@" not in txt
-        assert "tb-pr p3 eu" in txt and APP.ART.uri("trofeu")[:60] not in txt                               # troféu só para quem ganhou
+        assert "FIM DE PARTIDA" in txt and "2º lugar" in txt and "Placar da Batalha" in txt and "@" not in txt
+        assert "tb-pr p2 eu" in txt and APP.ART.uri("trofeu")[:60] not in txt                               # troféu só para quem ganhou
         assert "tb-ri" in txt and "Sua leitura" in txt                                    # análise completa com o Raio-X no padrão do app
         APP.st.markdown.reset_mock()
         APP._tela_final(TB.resumo_final(p, "ana@x.com"), None, True, ["TEST3"] * 3)
@@ -1565,8 +1565,9 @@ def test_xp_por_colocacao_entre_quem_jogou():
     ret = next(x["ret_pct"] for x in TB.placar_final(p) if x["jog"] == "ana@x.com")
     bonus = next((xp for acima, xp in TB.XP_RETORNO if ret > acima), 0)
     assert p["pontos"]["ana@x.com"] > 0 > p["pontos"]["bia@x.com"] and bonus > 0
-    assert (xs["ana@x.com"]["xp"], xs["bia@x.com"]["xp"]) == (30 + bonus, 10) and xs["ana@x.com"]["venceu"] and not xs["bia@x.com"]["venceu"]     # prejuízo não tira XP
+    assert (xs["ana@x.com"]["xp"], xs["bia@x.com"]["xp"]) == (30 + bonus, 18) and xs["ana@x.com"]["venceu"] and not xs["bia@x.com"]["venceu"]     # prejuízo não tira XP
     assert xs["ana@x.com"]["pos"] == 1 and xs["ana@x.com"]["n"] == 3 and xs["ana@x.com"]["xp_pts"] == bonus and xs["bia@x.com"]["xp_pts"] == 0
+    p["resultados"][TB._chave(1, "caio@x.com")]["operacoes"] = p["resultados"][TB._chave(1, "ana@x.com")]["operacoes"]
     p["pontos"]["caio@x.com"] = p["pontos"]["ana@x.com"]                                   # empate divide a melhor colocação
     a, k = TB.xp_da_partida(p, "ana@x.com"), TB.xp_da_partida(p, "caio@x.com")
     assert a["xp_pos"] == k["xp_pos"] == 30 and not a["venceu"] and not k["venceu"]

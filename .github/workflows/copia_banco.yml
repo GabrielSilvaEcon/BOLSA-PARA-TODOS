@@ -1,0 +1,28 @@
+name: copia_banco
+# Cópia diária do banco, cifrada, num espaço privado do Supabase (copia_banco.py). Nada sai como arquivo do GitHub: este repositório é público.
+on:
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+concurrency:
+  group: copia_banco
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  copiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python copia_banco.py
+        env:
+          BPT_SUPABASE_URL: ${{ secrets.BPT_SUPABASE_URL }}
+          BPT_SUPABASE_KEY: ${{ secrets.BPT_SUPABASE_KEY }}
+          BPT_BACKUP_CHAVE: ${{ secrets.BPT_BACKUP_CHAVE }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}

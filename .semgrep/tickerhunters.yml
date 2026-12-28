@@ -1,0 +1,65 @@
+# Regras próprias do TickerHunters para o Semgrep: o que nunca pode entrar no código. Rodam em todo envio e travam o veredito de publicação.
+rules:
+  - id: rota-privada-sem-login
+    languages: [python]
+    severity: ERROR
+    message: Rota que muda dados sem `Depends(quem)`. Só o login e o aviso do Google ficam de fora.
+    paths: { include: ["api/main.py"] }
+    patterns:
+      - pattern-either:
+          - pattern: |
+              @app.post(...)
+              def $F(...): ...
+          - pattern: |
+              @app.put(...)
+              def $F(...): ...
+          - pattern: |
+              @app.delete(...)
+              def $F(...): ...
+      - pattern-not: |
+          def $F(..., $Q: $T = Depends(quem), ...): ...
+      - metavariable-regex: { metavariable: $F, regex: "^(?!entrar$).*" }
+  - id: tls-desligado
+    languages: [python]
+    severity: ERROR
+    message: Conexão sem conferir o certificado.
+    pattern: $X(..., verify=False, ...)
+  - id: comando-montado-com-texto
+    languages: [python]
+    severity: ERROR
+    message: Comando do sistema passando pelo shell.
+    pattern-either:
+      - pattern: subprocess.$F(..., shell=True, ...)
+      - pattern: os.system(...)
+  - id: codigo-vindo-de-texto
+    languages: [python]
+    severity: ERROR
+    message: Executar texto como código.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: exec(...)
+      - pattern: pickle.loads(...)
+      - pattern: yaml.load(...)
+  - id: api-aberta-a-qualquer-site
+    languages: [python]
+    severity: ERROR
+    message: CORS aberto a qualquer site.
+    pattern: $APP.add_middleware(CORSMiddleware, ..., allow_origins=["*"], ...)
+  - id: token-aceito-sem-assinatura
+    languages: [python]
+    severity: ERROR
+    message: Token aceito sem conferir a assinatura.
+    pattern: 'jwt.decode(..., options={..., "verify_signature": False, ...}, ...)'
+  - id: segredo-no-registro
+    languages: [python]
+    severity: ERROR
+    message: Senha, token ou chave indo para o registro do servidor.
+    patterns:
+      - pattern: print(..., $X, ...)
+      - metavariable-regex: { metavariable: $X, regex: "(?i)^(.*[._])?(senha|token|tok|key|authorization)$" }
+  - id: chave-do-banco-no-aplicativo
+    languages: [generic]
+    severity: ERROR
+    message: Chave de administrador do banco dentro do aplicativo.
+    paths: { include: ["app/lib/**", "app/web/**"] }
+    pattern-regex: (sb_secret_[A-Za-z0-9_-]{8,}|service_role)

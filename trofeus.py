@@ -95,7 +95,7 @@ def sanear(doc: dict | None, temp: str) -> tuple[dict, dict | None]:
         return vazio(temp), None
     antigo = d.get("v") != 2                                      # degraus (v1): converte para troféus
     out = {"v": 2, "temp": d["temp"], "ids": [str(x) for x in (d.get("ids") or [])][-IDS_MAX:], "premios": dict(d.get("premios") or {})}
-    for k in ("sem", "sem_ant", "trn", "ult", "dia", "tmp"):                    # semana, semana passada, torneio e última partida
+    for k in ("sem", "sem_ant", "trn", "ult", "dia", "tmp", "adv"):                    # semana, semana passada, torneio e última partida
         if isinstance(d.get(k), dict):
             out[k] = dict(d[k])
     out["h2h"] = {str(h): dict(v) for h, v in (d.get("h2h") or {}).items() if isinstance(v, dict)}
@@ -131,13 +131,29 @@ def fim_pendente(doc: dict) -> dict | None:
     return next((v for _, v in sorted(doc["premios"].items(), reverse=True) if isinstance(v, dict) and not v.get("visto") and v.get("premio") in cofres), None)
 
 
-def registrar(doc: dict, jogo: str, pid: str, meus_deles: float, placar: float) -> tuple[dict, int | None]:
-    """Soma o resultado de UMA partida online (repetir o mesmo `pid` não soma). Devolve (doc, troféus ganhos/perdidos ou None)."""
+DUELOS_MESMO_ADV = 3                # por dia, contra a mesma pessoa, só estes valem troféus e prêmios (dois amigos não combinam resultados sem fim)
+
+
+def duelo_vale(doc: dict, h: str, dia: str) -> bool:
+    """Conta mais um duelo de hoje contra a pessoa `h` e diz se ele ainda vale prêmio."""
+    a = doc.get("adv") if isinstance(doc.get("adv"), dict) else {}
+    n = dict(a.get("n") or {}) if a.get("dia") == dia else {}
+    n[h] = int(n.get(h) or 0) + 1
+    doc["adv"] = {"dia": dia, "n": n}
+    return n[h] <= DUELOS_MESMO_ADV
+
+
+def registrar(doc: dict, jogo: str, pid: str, meus_deles: float, placar: float, vale: bool = True) -> tuple[dict, int | None]:
+    """Soma o resultado de UMA partida online (repetir o mesmo `pid` não soma). Devolve (doc, troféus ganhos/perdidos ou None).
+    `vale=False`: a partida fica anotada, mas não mexe nos troféus."""
     if jogo not in JOGOS:
         raise ValueError("jogo inválido")
     pid = f"{jogo}:{str(pid)[:40]}"
     if pid in doc["ids"]:
         return doc, None
+    if not vale:
+        doc["ids"] = (doc["ids"] + [pid])[-IDS_MAX:]
+        return doc, 0
     g = doc[jogo]
     d = delta(g["t"], meus_deles, placar)
     g["t"] = max(0, g["t"] + d)

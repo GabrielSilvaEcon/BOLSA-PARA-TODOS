@@ -257,7 +257,7 @@ def normalizar_noticia(n: dict, origem: str = "", agora: datetime | None = None,
         status = "reportado por veículo reconhecido"
     else:
         status = "não verificado (fonte desconhecida)"
-    ident = hashlib.sha1(f"{I._norm(base['titulo'])}|{I._norm(base.get('fonte') or '')}|{(base.get('data') or '')[:10]}".encode()).hexdigest()[:12]
+    ident = hashlib.sha1(f"{I._norm(base['titulo'])}|{I._norm(base.get('fonte') or '')}|{(base.get('data') or '')[:10]}".encode(), usedforsecurity=False).hexdigest()[:12]
     data = base.get("data")
     return {**base, "id": ident, "origem": origem or "n/d", "fonte_nivel": nf["nivel"], "fonte_nome": nf["nome"], "status": status,
             "especulativo": espec, "sentimento": sent["sentimento"], "tom_pos": sent["pos"], "tom_neg": sent["neg"], "urgente": urgente,
@@ -772,7 +772,7 @@ def _status_evento(dt_ev: str, agora: datetime, tem_hora: bool) -> str:
 
 
 def novo_evento(data: str, evento: str, pais: str, categoria: str, relevancia: str, fonte: str, url: str | None, hora: str | None = None, **extra) -> dict:
-    ident = hashlib.sha1(f"{data}|{evento}|{pais}".encode()).hexdigest()[:10]
+    ident = hashlib.sha1(f"{data}|{evento}|{pais}".encode(), usedforsecurity=False).hexdigest()[:10]
     return {"id": ident, "data": data, "hora": hora, "pais": pais, "evento": evento, "categoria": categoria if categoria in CATEGORIAS_EVENTO else "outro",
             "relevancia": relevancia, "fonte": fonte, "url": I.url_segura(url), "anterior": None, "esperado": None, "divulgado": None, "unidade": None,
             "referencia": None, "observacao": None, **extra}

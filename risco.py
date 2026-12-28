@@ -693,7 +693,7 @@ def avaliar_ativo(p: dict, dados: dict | None = None, hoje: date | None = None) 
     cc = sum(x["peso"] for x in comps if x["nota"] is not None and x["tipo"] == "calculado") / medido if medido else 0.0
     fatores = [{"id": x["id"], "rotulo": x["rotulo"], "valor": x["valor"], "nota": x["nota"], "contribuicao": x["contribuicao"], "tipo": x["tipo"]}
                for x in sorted([y for y in comps if y["nota"] is not None], key=lambda y: -(y["contribuicao"] or 0))[:3] if x["nota"] >= 40]
-    impressao = hashlib.sha1(repr([(x["id"], round(float(x["valor"]), 4)) for x in comps] + [VERSAO_METODOLOGIA, c]).encode()).hexdigest()[:10]
+    impressao = hashlib.sha1(repr([(x["id"], round(float(x["valor"]), 4)) for x in comps] + [VERSAO_METODOLOGIA, c]).encode(), usedforsecurity=False).hexdigest()[:10]
     return {"id": p["id"], "nome": p.get("nome", p["id"]), "classe": c, "nota": nota, "nivel": nivel_de_nota(nota), "status": status, "confianca": conf,
             "confianca_rotulo": confianca_rotulo(conf), "parte_calculada": cc, "componentes": comps, "ausentes": ausentes, "fatores": fatores, "dado_velho": velho,
             "atualizado_em": hoje.isoformat(), "versao_metodologia": VERSAO_METODOLOGIA, "impressao": impressao,

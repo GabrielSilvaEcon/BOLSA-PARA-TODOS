@@ -44,3 +44,24 @@ def _idade_sem_resposta(request, monkeypatch):
         return
     import protecao
     monkeypatch.setattr(protecao, "SEM_RESPOSTA_PROTEGE", False)
+
+
+@pytest.fixture(scope="session")
+def _banco_de_teste(tmp_path_factory):
+    return tmp_path_factory.mktemp("banco") / "padrao.db"
+
+
+@pytest.fixture(autouse=True)
+def _isolado(_banco_de_teste):
+    """O `usuarios.db` da pasta do projeto nunca é usado: quem não monta um banco próprio recebe um temporário. Os limites de pedidos por minuto zeram."""
+    import sys
+    import banco
+    if banco._caminho_sqlite.name == "usuarios.db":
+        banco._caminho_sqlite = _banco_de_teste
+        if not _banco_de_teste.exists():
+            banco.migrar_sqlite()
+    api = sys.modules.get("api.main")
+    if api:
+        api._JANELAS.clear()
+        api._TENTATIVAS.clear()
+    yield

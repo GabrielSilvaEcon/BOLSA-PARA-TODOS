@@ -601,7 +601,7 @@ def agrupar(novas: list[dict], minimo: int = 2) -> tuple[list[dict], int]:
         lider = dict(g[0])
         lider["titulo"] = f"{ativo}: {len(g)} avisos de {CATEGORIAS.get(cat, cat).lower()}"[:200]
         lider["texto"] = " • ".join(x["titulo"] for x in g)[:1500]
-        lider["dedup"] = "grp|" + hashlib.sha1("|".join(sorted(x["dedup"] for x in g)).encode()).hexdigest()[:20]
+        lider["dedup"] = "grp|" + hashlib.sha1("|".join(sorted(x["dedup"] for x in g)).encode(), usedforsecurity=False).hexdigest()[:20]
         lider["dados"] = {**(g[0].get("dados") or {}), "itens": [{"titulo": x["titulo"], "texto": x["texto"], "regra_id": x.get("regra_id")} for x in g]}
         out.append(lider)
         juntados += len(g) - 1

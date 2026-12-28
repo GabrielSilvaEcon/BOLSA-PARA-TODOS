@@ -1,6 +1,6 @@
 # Política de Privacidad y Términos de Uso de TickerHunters
 
-**Última actualización:** 27 de diciembre de 2026
+**Última actualización:** 28 de diciembre de 2026
 
 ## Política de Privacidad
 
@@ -25,6 +25,8 @@
 | Solo en cuentas de 16 y 17 años: el tiempo de juego de cada uno de los últimos 14 días, lo que el responsable activó y su PIN (guardado solo como código cifrado) | Hacer funcionar la protección y el Área del Responsable |
 | Registros de seguridad (p. ej.: inicio de sesión, cambio de contraseña, eliminación) | Proteger tu cuenta |
 | Dirección IP | Bloquear intentos excesivos y abusos. Los proveedores de inicio de sesión y de servidor también pueden registrarla por seguridad |
+| Cómo juegas: ritmo de las jugadas, partidas, resultados contra la misma persona y solicitudes hechas al servidor | Detectar bots, resultados arreglados e intrusiones. Reglas fijas generan una alerta; ninguna cuenta se suspende automáticamente |
+| Cuando falla una pantalla de la app: el tipo de error y el punto del código | Corregir el defecto. No guardamos tu nombre ni tu cuenta junto a él |
 
 **Videos con recompensa (opcional):** si eliges ver un video para ganar TickerCoins, el anuncio lo muestra **Google AdMob**. En ese momento Google recibe datos del dispositivo (como el identificador de publicidad, la dirección IP y el modelo) y un código interno de tu cuenta, usado solo para acreditar la recompensa. No enviamos tu nombre ni tu correo. Pedimos anuncios **no personalizados** y, en cuentas de 16 y 17 años, avisamos a Google de que se trata de un adolescente. Quien no ve los videos no usa esta parte de la app.
 
@@ -61,7 +63,9 @@ Estos servicios pueden guardar y tratar los datos fuera de tu país, incluso fue
 - **Notificaciones:** hasta unos 6 meses.
 - **Dirección de avisos del dispositivo:** hasta que desactives los avisos, cierres sesión o borres la app.
 - **Registros de seguridad:** hasta unos 13 meses. Después de eliminar la cuenta, quedan solo con un código interno, sin nombre ni correo.
+- **Alertas de seguridad:** hasta 90 días, o hasta que elimines la cuenta.
 - **Al eliminar la cuenta**, borramos sus datos, incluidos los mensajes. Además de los registros de seguridad, pueden quedar el comprobante de cada compra, vinculado solo a un código interno, y un código, sin nombre ni correo, que impide volver a usar el mismo cupón o prueba gratis.
+- **Nuestras copias de seguridad** están cifradas y se borran después de unos 30 días. Hasta entonces, los datos de una cuenta eliminada pueden seguir en ellas.
 - Las copias de seguridad de los proveedores pueden tardar un tiempo más en ser reemplazadas.
 
 ### 6. Tus derechos
@@ -126,6 +130,8 @@ Nada en la app (setups, Mentor, lecciones, gráficos, rankings) es una recomenda
 Está prohibido hacer trampa, usar bots, explotar fallos, ofender, acosar o amenazar a otros jugadores, tener conversaciones inapropiadas con menores de edad, difundir estafas o usar nombres ofensivos.
 
 Quien lo incumpla puede ver su mensaje eliminado, recibir una advertencia, quedarse 7 días sin escribir en las conversaciones o tener la cuenta suspendida, según la gravedad. El juego muestra el motivo, y puedes apelar cada decisión una vez, en la propia app. Quien tiene la cuenta suspendida aún puede apelar, descargar sus datos y eliminar la cuenta.
+
+Quien no abre ninguna operación no gana la partida. En un mismo día, solo los 3 primeros duelos contra la misma persona dan premio. Si hay señales fuertes de trampa, el juego puede pedir una confirmación simple y guardar el premio de la victoria hasta que una persona de la administración lo analice. Si no hubo trampa, el premio se paga. Puedes pedir la revisión en el correo TickerHunters@gmail.com.
 
 ### 6. Cambios
 
