@@ -19,7 +19,7 @@ import threading
 import time
 import uuid
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -1383,6 +1383,7 @@ def trofeus_meus(q: Quem = Depends(quem)) -> dict:
     Se uma temporada acabou, vem também o resumo dela, até a pessoa abrir o cofre na tela de fim de temporada."""
     import calendar
     import trofeus as TF
+    _acertar_pendentes(q)
     doc = _trof_meu(q)
     doc.pop("aviso_fim", None)
     import caminho_liga as CL
@@ -1642,6 +1643,16 @@ def _trof_meu(q: "Quem") -> dict:
     return doc
 
 
+def _rival_humano(pid: str, email: str) -> str | None:
+    """A outra pessoa de um duelo online (None contra bot ou fora de sala). O `p` público da sala não traz os jogadores: vem do registro da partida."""
+    try:
+        jogs, bots = OL.jogadores_da_partida(pid, email)
+    except OL.ErroSala:
+        return None
+    outros = [j for j in jogs if j != email]
+    return outros[0] if len(outros) == 1 and outros[0] not in bots else None
+
+
 def _trof_registrar(q: "Quem", jogo: str, pid: str, adversarios: list[str], placar: float, bots: dict | None = None) -> None:
     """Troféus de UMA partida online, contra a média de troféus dos adversários. Guarda o último resultado para a tela de fim."""
     import trofeus as TF
@@ -1650,11 +1661,15 @@ def _trof_registrar(q: "Quem", jogo: str, pid: str, adversarios: list[str], plac
         antes = TF.divisao(doc[jogo]["t"])
         bots = bots or {}
         deles = [(bots[e]["trofeus"] if e in bots else _trof_doc(e)[jogo]["t"]) for e in adversarios if e and e != q.email] or [doc[jogo]["t"]]
-        doc, d = TF.registrar(doc, jogo, pid, sum(deles) / len(deles), placar)
+        hoje = _agora_brt().date()
+        if f"{jogo}:{str(pid)[:40]}" in doc["ids"]:
+            return
+        rival = _rival_humano(pid, q.email) if jogo == "trade" else None
+        vale = rival is None or TF.duelo_vale(doc, banco._h_conta(rival), hoje.isoformat())
+        doc, d = TF.registrar(doc, jogo, pid, sum(deles) / len(deles), placar, vale)
         if d is None:
             return
         depois = TF.divisao(doc[jogo]["t"])
-        hoje = _agora_brt().date()
         TF.anotar_semana(doc, TF.semana_id(hoje), d)
         TF.anotar_dia(doc, hoje.isoformat(), d)
         TF.anotar_temporada(doc, _temporada(), d)
@@ -1683,16 +1698,18 @@ def _trof_registrar(q: "Quem", jogo: str, pid: str, adversarios: list[str], plac
         frag = None
         try:                                                 # fragmentos de setup da partida (vitória 2, empate 1); se falhar, os troféus continuam valendo
             import setups_dados as SD
-            frag = SD.fragmentos_partida(q.email, f"{jogo}:{pid}", placar)
+            frag = SD.fragmentos_partida(q.email, f"{jogo}:{pid}", placar) if vale else None
         except Exception as e:
             banco.registrar_erro("api.setups_fragmentos", e)
         res_txt = "vitoria" if placar > 0.5 else ("empate" if placar == 0.5 else "derrota")
-        passe = _passe_somar(q, f"{jogo}:{pid}", res_txt)
-        cofre = _cofre_vitoria(q, f"{jogo}:{pid}") if res_txt == "vitoria" else None
-        _cb_registrar(q, f"{jogo}:{pid}", res_txt, int(depois["nivel"]))
+        passe = _passe_somar(q, f"{jogo}:{pid}", res_txt) if vale else None
+        cofre = _cofre_vitoria(q, f"{jogo}:{pid}") if vale and res_txt == "vitoria" else None
+        if vale:
+            _cb_registrar(q, f"{jogo}:{pid}", res_txt, int(depois["nivel"]))
         doc["ult"] = {"jogo": jogo, "id": str(pid), "delta": d, "fragmentos": frag, "passe": passe, "cofre": cofre, "t": doc[jogo]["t"], "divisao": depois["nome"], "dv": depois,
                       "resultado": "vitoria" if placar > 0.5 else ("empate" if placar == 0.5 else "derrota"),
-                      "subiu": depois["nivel"] > antes["nivel"], "caiu": depois["nivel"] < antes["nivel"], "revanche": rev}
+                      "subiu": depois["nivel"] > antes["nivel"], "caiu": depois["nivel"] < antes["nivel"], "revanche": rev,
+                      **({} if vale else {"sem_premio": TF.DUELOS_MESMO_ADV})}
         banco.sis_estado_gravar(q.email, CHAVE_TROFEUS, doc)
     except Exception as e:
         banco.registrar_erro("api.trofeus", e)
@@ -2119,7 +2136,7 @@ def _registrar_ranking(q: Quem, pid: str, p: dict, fz: dict, res: dict | None, a
                                        meu["pos"] if n > 1 else None, n, time.strftime("%Y-%m-%d %H:%M"),
                                        lucro=fin.get("pnl"), retorno=fin.get("pct_aposta"), qualidade=(res or {}).get("qualidade_nota"),
                                        ativo="" if "oculto" in str(ativo).lower() else ativo,
-                                       bonus=((res or {}).get("bonus") or {}).get("pct"))
+                                       bonus=((res or {}).get("bonus") or {}).get("pct"), empate=bool(meu.get("empate")))
         if mudou:
             banco.jogos_placar_gravar(q.ator, doc)
     except Exception as e:
@@ -2129,7 +2146,7 @@ def _registrar_ranking(q: Quem, pid: str, p: dict, fz: dict, res: dict | None, a
         n = len(fz["placar"])
         if n >= 2:
             import trofeus as TF
-            _trof_registrar(q, "trade", pid, [j for j in p.get("jogadores") or [] if j != q.email], TF.placar_por_posicao(meu["pos"], n), p.get("bots"))
+            _trof_registrar(q, "trade", pid, [j for j in p.get("jogadores") or [] if j != q.email], 0.5 if meu.get("empate") else TF.placar_por_posicao(meu["pos"], n), p.get("bots"))
     except Exception as e:
         banco.registrar_erro("api.trofeus_trade", e)
     _registrar_estatistica_setups(q, pid, p, res)
@@ -2843,6 +2860,7 @@ def trade_fila_entrar(b: Busca, q: Quem = Depends(quem)) -> dict:
     """Procurar adversário online (1 contra 1). Quem estiver procurando a mesma duração ao mesmo tempo se encontra e a partida começa na hora."""
     _exigir_tempo(q)
     _exigir_setups(q)
+    _acertar_pendentes(q)
     t0 = time.time()
     r = _sala(OL.buscar, q.email, TB.corrida_aberta(b.corrida), _agora())
     if time.time() - t0 > 3:
@@ -2925,10 +2943,62 @@ def sala_confronto(pid: str, q: Quem = Depends(quem)) -> dict:
 
 
 @app.get("/trade/salas/{pid}")
-def sala_ver(pid: str, q: Quem = Depends(quem), e: str | None = None, n: int | None = None, u: float | None = None, fk: str | None = None) -> dict:
+def sala_ver(pid: str, tarefas: BackgroundTasks, q: Quem = Depends(quem), e: str | None = None, n: int | None = None, u: float | None = None, fk: str | None = None) -> dict:
     """Partida ("jogo": o que a mesa desenha, como na partida solo), "sala" (o adversário ainda não entrou) ou "cancelada".
     No fim: placar dos jogos e XP (uma vez por partida, como no app antigo). Parâmetros e/n/u/fk: consulta incremental (ver _enxuga)."""
-    return _enxuga(_sala_resposta(pid, q), e, n, u, fk)
+    r = _sala_resposta(pid, q)
+    if r.get("fase") == "fim":
+        tarefas.add_task(_acertar_outros, pid, q.email)
+    return _enxuga(r, e, n, u, fk)
+
+
+# ---- o resultado da partida é lançado para todos, mesmo para quem saiu, fechou o app ou perdeu a internet antes do fim
+_ACERTADAS: dict[tuple[str, str], bool] = {}
+_TRAVAS = [threading.RLock() for _ in range(64)]
+
+
+def _trava_de(email: str):
+    """Os resultados de uma pessoa são lançados um de cada vez (a consulta dela e a do adversário podem chegar juntas)."""
+    return _TRAVAS[hash(email) % len(_TRAVAS)]
+
+
+def _marcar_acertada(q: Quem, pid: str) -> None:
+    chave = (str(pid), q.email)
+    if chave in _ACERTADAS or f"trade:{str(pid)[:40]}" not in _trof_doc(q.email)["ids"]:      # se os troféus falharam, a partida continua pendente
+        return
+    try:
+        OL.acertada(pid, q.email)
+    except Exception as e:
+        banco.registrar_erro("api.acertar_partida", e)
+        return
+    if len(_ACERTADAS) > 5000:
+        _ACERTADAS.clear()
+    _ACERTADAS[chave] = True
+
+
+def _acertar_outros(pid: str, email: str) -> None:
+    """Quem ficou até o fim viu o resultado: lança também o de quem não está mais na partida."""
+    try:
+        jogs, bots = OL.jogadores_da_partida(pid, email)
+        for j in jogs:
+            if j == email or j in bots or (str(pid), j) in _ACERTADAS:
+                continue
+            c = banco.sis_conta_por_email(j)
+            if c:
+                _sala_resposta(pid, Quem(conta=c, email=j, token=""))
+    except Exception as e:
+        banco.registrar_erro("api.acertar_outros", e)
+
+
+def _acertar_pendentes(q: Quem) -> None:
+    """Lança as partidas que acabaram enquanto a pessoa estava fora. Nunca derruba quem chamou."""
+    try:
+        for pid in OL.pendentes(q.email):
+            r = _sala_resposta(pid, q)
+            if r.get("estado") == "cancelada":
+                OL.acertada(pid, q.email)
+    except Exception as e:
+        banco.registrar_erro("api.acertar_pendentes", e)
 
 
 def _sala_resposta(pid: str, q: Quem, dados: dict | None = None) -> dict:
@@ -2941,9 +3011,12 @@ def _sala_resposta(pid: str, q: Quem, dados: dict | None = None) -> dict:
     out = {"estado": "jogo", "id": pid, "fase": p["fase"], "tela": TG.args_mesa(v, p, {}, agora), "emotes": b.get("emotes") or []}
     out["tela"]["avatares"] = _avatares_mesa(q, pid, p)
     if p["fase"] == "fim" and v.get("final"):
-        _registrar_ranking(q, pid, p, v["final"], v.get("resultado"), ativo=(v.get("revelado") or {}).get("ticker") or "")
-        _registrar_estatistica_sala(q, pid, v.get("resultado"))
-        out["fim"] = {"xp": _pagar_xp(q, pid, (v["final"] or {}).get("xp") or {}), "placar": (v["final"] or {}).get("placar"),
+        with _trava_de(q.email):
+            _registrar_ranking(q, pid, p, v["final"], v.get("resultado"), ativo=(v.get("revelado") or {}).get("ticker") or "")
+            _registrar_estatistica_sala(q, pid, v.get("resultado"))
+            xp = _pagar_xp(q, pid, (v["final"] or {}).get("xp") or {})
+            _marcar_acertada(q, pid)
+        out["fim"] = {"xp": xp, "placar": (v["final"] or {}).get("placar"),
                       "trofeus": _trof_ultimo(q, pid),
                       # o que a tela de resultado do app lê (o mesmo da partida solo). Sem isto ela mostrava "ativo —", lucro "—", 0,0 pts e sempre "EMPATE TÉCNICO"
                       "resultado": _sem_mentor(v.get("resultado")), "revelado": v.get("revelado"), "final": v.get("final"), "adversario": b.get("adversario"),

@@ -48,10 +48,10 @@ def montar(trade_pessoal: dict | None, placar: dict | None, ticker_hist: list | 
     for h in (((placar or {}).get("trade") or {}).get("hist") or []):        # partidas online antigas, de antes do histórico pessoal
         if isinstance(h, dict) and h.get("id") and h["id"] not in vistos:
             trade.append({"id": h["id"], "em": h.get("em"), "modo": "online", "n": h.get("n"), "pos": h.get("pos"), "pontos": h.get("pts"),
-                          "formato": h.get("formato"), **({"lucro": h["lucro"], "ret": h["ret"]} if "lucro" in h else {}),
+                          "formato": h.get("formato"), **({"res": "empate"} if h.get("emp") else {}), **({"lucro": h["lucro"], "ret": h["ret"]} if "lucro" in h else {}),
                           **({"qual": h["qual"]} if "qual" in h else {})})
     for h in trade:
-        h["resultado"] = ("vitoria" if h.get("pos") == 1 else "derrota") if h.get("modo") == "online" and h.get("pos") else None
+        h["resultado"] = h["res"] if h.get("res") in _RES_TICKER.values() else ("vitoria" if h.get("pos") == 1 else "derrota") if h.get("modo") == "online" and h.get("pos") else None
     trade.sort(key=lambda h: str(h.get("em") or ""), reverse=True)
 
     ticker = []

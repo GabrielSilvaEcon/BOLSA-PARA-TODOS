@@ -157,7 +157,7 @@ TABELAS: dict[str, list[str]] = {
         "partida_id text not null references tb_partidas(id) on delete cascade",
         "email text not null references contas(email) on delete cascade",
         "entrou_em text not null",
-        "ativo integer not null default 1"],     # 1 enquanto a partida não terminou; índice único: ninguém fica em duas partidas ativas
+        "ativo integer not null default 1"],     # 1 = em jogo (índice único: ninguém fica em duas); 2 = saiu ou acabou, falta lançar o resultado da pessoa; 0 = tudo lançado
     "config_sistema": [                          # Etapa 2: configuração e contagem de consumo das APIs (sem dados de usuários)
         "id text primary key", "dados {JSON}", "atualizado text"],
 }

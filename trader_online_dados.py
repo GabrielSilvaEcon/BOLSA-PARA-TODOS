@@ -15,6 +15,7 @@ Mesmo desenho do Ticker Battle online (battle_online_dados.py), aproveitando o m
 from __future__ import annotations
 
 import copy
+from datetime import datetime
 import secrets
 import time
 
@@ -130,7 +131,7 @@ def _mutar(pid: str, fn, agora: float, row: dict | None = None) -> dict:
             if n.get("p") and TB.motor_de(n["p"]) == TB.MOTOR_MESA and n["p"]["fase"] in ("analise", "replay") and _faltam_stakes(n["p"]):
                 _garantir_stakes(pid, agora)                          # mesa: aposta de 1% da rodada nova, já com a rodada anterior lançada
             if st in ("finalizada", "cancelada"):
-                banco._atualizar_n("tb_jogadores", {"partida_id": pid, "ativo": 1}, {"ativo": 0})
+                banco._atualizar_n("tb_jogadores", {"partida_id": pid, "ativo": 1}, {"ativo": 2 if st == "finalizada" else 0})
             return n
     raise ErroSala("A partida está muito movimentada agora. Tente de novo.")
 
@@ -211,7 +212,7 @@ def partida_ativa(email: str, agora: float | None = None) -> str | None:
         cfg = p.get("cfg") or {}
         agora = time.time() if agora is None else agora
         if cfg.get("vivo") and agora > float(cfg["t_ancora"]) + float(cfg["t_replay_s"]) + VIVO_FOLGA_S:
-            banco._atualizar_n("tb_jogadores", {"id": f"{pid}|{email}", "ativo": 1}, {"ativo": 0})
+            banco._atualizar_n("tb_jogadores", {"id": f"{pid}|{email}", "ativo": 1}, {"ativo": 2})
             return None
     except Exception as e:
         banco.registrar_erro("trade.partida_ativa_vivo", e)
@@ -220,7 +221,7 @@ def partida_ativa(email: str, agora: float | None = None) -> str | None:
 
 def desistir(pid: str, email: str, agora: float | None = None) -> None:
     """Sai de uma partida (antes ou depois do início) e libera a pessoa para procurar outra. Antes do início é igual a sair da sala. Depois, a partida segue para
-    quem ficou (o bot ou o adversário); a pessoa só deixa de estar 'ativa' nela."""
+    quem ficou (o bot ou o adversário) e o resultado vale para os dois: a pessoa só fica livre para jogar outra."""
     agora = time.time() if agora is None else agora
     r = _row(pid)
     if not r:
@@ -229,7 +230,17 @@ def desistir(pid: str, email: str, agora: float | None = None) -> None:
     if not (r["dados"].get("p")):
         sair(pid, email, agora)
         return
-    banco._atualizar_n("tb_jogadores", {"id": f"{pid}|{email}", "ativo": 1}, {"ativo": 0})
+    banco._atualizar_n("tb_jogadores", {"id": f"{pid}|{email}", "ativo": 1}, {"ativo": 2})
+
+
+def pendentes(email: str) -> list[str]:
+    """Partidas da pessoa que podem ter acabado sem que o resultado dela fosse lançado (saiu, fechou o app, ficou sem internet)."""
+    return [r["partida_id"] for r in banco._selecionar("tb_jogadores", {"email": email, "ativo": ("in", [1, 2])}, ["partida_id"], limite=5)]
+
+
+def acertada(pid: str, email: str) -> None:
+    """O resultado da pessoa nesta partida já foi lançado."""
+    banco._atualizar_n("tb_jogadores", {"id": f"{pid}|{email}"}, {"ativo": 0})
 
 
 def criar_sala(email: str, tf: str, agora: float | None = None, formato: str = TB.FORMATO_PADRAO, corrida: str | None = None) -> dict:
@@ -592,18 +603,45 @@ def _publico(p: dict, email: str, agora: float | None = None, nomes: dict | None
             "setup": SV.visao(p, email, time.time() if agora is None else agora, nomes)}   # só o evento e as marcas dos sinais ATIVADOS, do ponto de vista de quem pergunta
 
 
+_VISTAS: dict[str, float] = {}         # quando cada partida com bot foi consultada pela última vez (neste processo)
+PASSO_ATRASO_S, ATRASO_MAX_S = 1.0, 900.0
+
+
+def _recuperar_atraso(p: dict, cen: dict, desde: float, agora: float) -> None:
+    """Ninguém consultou a partida por um tempo (app fechado, sem internet): o bot joga esse intervalo de segundo em segundo, como teria jogado.
+    Sem isso ele "pularia" as operações e quem saísse perdendo ganhava de um adversário parado."""
+    t = desde + PASSO_ATRASO_S
+    while t < min(agora, desde + ATRASO_MAX_S) and p["fase"] != "fim":
+        TB.avancar(p, t, {cen["id"]: cen})
+        SV.processar(p, cen, t)
+        BJ.agir(p, cen, t)
+        t += PASSO_ATRASO_S
+
+
 def _sincronizar(pid: str, agora: float, row: dict | None = None) -> dict:
     """Aplica o que o relógio já determinou (fases, fechamento e abertura de rodadas). Só grava se algo mudou; corridas se resolvem pelo CAS."""
+    r = row or _row(pid)
+    desde = _VISTAS.get(pid)
+    if desde is None and r and r.get("atualizado"):
+        desde = datetime.fromisoformat(str(r["atualizado"]).replace("Z", "+00:00")).timestamp()
+
     def f(d):
         if not d.get("p") or d.get("cancelada"):
             return d
         n = copy.deepcopy(d)
         cen = _cenario(n, agora)
+        if n["p"].get("bots") and not TB.cfg_de(n["p"]).get("vivo") and desde is not None and agora - desde > 3:
+            _recuperar_atraso(n["p"], cen, desde, agora)
         TB.avancar(n["p"], agora, {cen["id"]: cen})
         SV.processar(n["p"], cen, agora)                              # setups: prazo do evento em curso e sinais do candle que acabou de fechar
         BJ.agir(n["p"], cen, agora)                                   # bots de treino: as operações do plano que já chegaram na hora
         return d if n["p"]["versao"] == d["p"]["versao"] else n
-    return _mutar(pid, f, agora, row)
+    d = _mutar(pid, f, agora, r)
+    if len(_VISTAS) > 5000:
+        _VISTAS.clear()
+    if (d.get("p") or {}).get("bots"):
+        _VISTAS[pid] = agora
+    return d
 
 
 def jogadores_da_partida(pid: str, email: str) -> tuple[list[str], dict]:

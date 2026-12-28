@@ -1098,16 +1098,17 @@ def xp_da_partida(p: dict, jog: str) -> dict:
     if p["fase"] != "fim" or jog not in p["jogadores"] or not jogou(p, jog):
         return nada
     pl = placar_final(p)
-    pts = {x["jog"]: x["pontos"] for x in pl}
     ret = next(x["ret_pct"] for x in pl if x["jog"] == jog) or 0.0
     bonus = next((xp for acima, xp in XP_RETORNO if ret > acima), 0)
     ativos = [j for j in p["jogadores"] if jogou(p, j)]
     if len(ativos) < 2:
         return {"xp": XP_SOLO + bonus, "pos": None, "n": 1, "xp_pos": XP_SOLO, "xp_pts": bonus, "venceu": False}
-    pos = 1 + sum(1 for j in ativos if pts[j] > pts[jog])
+    pl = [x for x in pl if x["jog"] in ativos]
+    eu = next(x for x in pl if x["jog"] == jog)
+    pos = 1 + sum(1 for x in pl if x["pos"] < eu["pos"])
     base = XP_POSICAO[len(ativos)][pos - 1]
     return {"xp": base + bonus, "pos": pos, "n": len(ativos), "xp_pos": base, "xp_pts": bonus,
-            "venceu": pos == 1 and sum(1 for j in ativos if pts[j] == pts[jog]) == 1}
+            "venceu": pos == 1 and eu["operou"] and sum(1 for x in pl if x["pos"] == eu["pos"]) == 1}
 
 
 def xp_do_dia(xp: int, venceu: bool, partidas_hoje: int, ja_venceu_hoje: bool) -> dict:
@@ -1177,23 +1178,33 @@ def revelacao(p: dict, cenario: dict) -> dict:
 def resumo_final(p: dict, jog: str) -> dict:
     """Tudo o que a tela de fim de partida mostra, já rotulado para `jog`: classificação, pontos por rodada e o Raio-X das rodadas DELE."""
     rot, n_rod = _rotulos(p, jog), cfg_de(p)["rodadas"]
-    pl = [{"rotulo": rot[x["jog"]], "voce": x["jog"] == jog, "pos": x["pos"], "pontos": x["pontos"], "ret_pct": x["ret_pct"]} for x in placar_final(p)]
+    pl = [{"rotulo": rot[x["jog"]], "voce": x["jog"] == jog, "pos": x["pos"], "pontos": x["pontos"], "ret_pct": x["ret_pct"], "operou": x["operou"], "empate": x["empate"]} for x in placar_final(p)]
     meus = [p["resultados"].get(_chave(k, jog)) for k in range(1, n_rod + 1)]
     return {"placar": pl, "rodadas": [round(float(r["pontos"]), 1) if r else 0.0 for r in meus],
             "raiox": [[k, explicar(r)] for k, r in enumerate(meus, 1) if r], "xp": xp_da_partida(p, jog)}
 
 
+def operou(p: dict, jog: str) -> bool:
+    """Fez pelo menos uma operação na partida. Nas partidas antigas (sem mesa) a própria estratégia já é a operação."""
+    if motor_de(p) != MOTOR_MESA:
+        return True
+    return any((p["resultados"].get(_chave(r, jog)) or {}).get("operacoes") for r in range(1, cfg_de(p)["rodadas"] + 1))
+
+
 def placar_final(p: dict) -> list[dict]:
     """Classificação da partida: pontos somados de todas as rodadas (o que decide) e retorno somado em % da aposta.
-    Empate em pontos mantém a ordem de entrada na sala. Só números: quem chama decide os rótulos (nunca o e-mail na tela)."""
+    Quem não fez nenhuma operação fica atrás de quem operou: parado ninguém vence. Pontos iguais = mesma posição, com `empate` marcado.
+    Só números: quem chama decide os rótulos (nunca o e-mail na tela)."""
     out = []
     for n, j in enumerate(p["jogadores"], 1):
         rets = [retorno_pct(p["resultados"].get(_chave(r, j))) for r in range(1, cfg_de(p)["rodadas"] + 1)]
         out.append({"jog": j, "n": n, "pontos": round(float(p["pontos"].get(j, 0.0)), 1),
-                    "ret_pct": None if all(x is None for x in rets) else round(sum(x or 0.0 for x in rets), 3)})
-    out.sort(key=lambda x: -x["pontos"])
-    for i, x in enumerate(out, 1):
-        x["pos"] = i
+                    "ret_pct": None if all(x is None for x in rets) else round(sum(x or 0.0 for x in rets), 3), "operou": operou(p, j)})
+    ordem = lambda x: (not x["operou"], -x["pontos"])  # noqa: E731
+    out.sort(key=ordem)
+    for x in out:
+        x["pos"] = 1 + sum(1 for y in out if ordem(y) < ordem(x))
+        x["empate"] = sum(1 for y in out if ordem(y) == ordem(x)) > 1
     return out
 
 
