@@ -133,3 +133,37 @@ def test_central_mostra_tabelas_abertas(dois):  # noqa: F811
     banco.cfg_gravar("tabelas_abertas", {"n": 1, "quais": ["contas"]})
     d = SEN.painel(ator)
     assert d["status"] == "critico" and d["servidor"]["tabelas_quais"] == ["contas"]
+
+
+def test_leitura_em_partes_traz_tudo_mesmo_com_o_banco_lento(dois, monkeypatch):  # noqa: F811
+    for i in range(57):
+        banco.cfg_gravar(f"x|{i}", {"i": i})
+    banco.cfg_gravar("cache|y", {"grande": 1})
+    esperado = {r["id"] for r in banco._selecionar_todos("config_sistema", None, ["id"])} - {"cache|y"}
+    real, pedidos = banco._selecionar, []
+
+    def lento(t, f=None, c=None, **k):
+        pedidos.append(k["limite"])
+        if k["limite"] > 20:
+            raise banco.ErroBanco("falha de conexão com o banco")
+        return real(t, f, c, **k)
+    monkeypatch.setattr(banco, "_selecionar", lento)
+    r = CB.ler_tabela("config_sistema", banco.COLUNAS["config_sistema"])
+    assert {x["id"] for x in r} == esperado and len(r) == len(esperado) and pedidos[:3] == [500, 100, 20]
+
+    def morto(*a, **k):
+        raise banco.ErroBanco("falha de conexão com o banco")
+    monkeypatch.setattr(banco, "_selecionar", morto)
+    with pytest.raises(banco.ErroBanco):
+        CB.ler_tabela("config_sistema", banco.COLUNAS["config_sistema"])
+
+
+def test_numero_inteiro_do_supabase_confere_e_valor_diferente_nao(tmp_path):
+    def linha(v):
+        return {"id": "1", "email": "a", "conta_id": "c", "chave": "k", "tipo": "t", "valor": v, "dia": "", "descricao": "", "criado_em": "x", "dados": {"n": 1.0}}
+    k = BS.nova_chave() if hasattr(BS, "nova_chave") else __import__("base64").urlsafe_b64encode(b"k" * 32).decode()
+    p = CB.empacotar({"wg_creditos": [linha(100)]}, k)                               # sem ".0", como chega do Supabase
+    assert CB.provar(p, k, {"wg_creditos": [linha(100)]}) == {"wg_creditos": 1}
+    for outro in (101, 100.5):
+        with pytest.raises(BS.ErroBackup):
+            CB.provar(p, k, {"wg_creditos": [linha(outro)]})

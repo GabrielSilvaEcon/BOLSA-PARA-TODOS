@@ -154,7 +154,10 @@ def test_stop_e_alvo_valem_com_o_app_fechado_e_ate_o_fim_da_guerra(db, precos, m
     assert max(v[1] for v in vistos) == int(FIM.timestamp())                   # o preço de depois do fim não fecha nada
 
 
-def test_grafico_traz_300_candles_com_volume_e_as_zonas(db):
+def test_grafico_traz_300_candles_com_volume_e_as_zonas(db, monkeypatch):
+    # mercado e hora fixos: cerca de 1 gráfico em 200 não tem nível tocado vezes bastantes para virar zona, e aí o certo é não desenhar nenhuma
+    monkeypatch.setattr(MJ, "_segredo", lambda: "mercado-fixo-do-teste")
+    monkeypatch.setattr(GV.time, "time", lambda: 1_798_000_000.0)
     v = GV.grafico("NVRM", "15m", 300)
     assert len(v) == 300 and v[0]["v"] > 0 and len(GV.grafico("NVRM", "15m", 2)) == 2
     assert set(GV.suportes_resistencias(v)) == {"suportes", "resistencias"} and any(GV.suportes_resistencias(v).values())

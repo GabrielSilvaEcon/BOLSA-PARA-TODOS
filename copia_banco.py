@@ -49,12 +49,35 @@ def tabelas() -> list[str]:
     return [t for t in banco.TABELAS if t not in FORA]
 
 
+LOTES = (500, 100, 20, 4, 1)                                       # linhas por pedido: há linhas com gráficos inteiros, e mil delas não chegam a tempo
+ESPERA_S = 60
+
+
+def ler_tabela(t: str, cols: list[str]) -> list[dict]:
+    """A tabela inteira, em partes. Parte que não chega a tempo é pedida de novo, menor. Falha até a menor = erro: nunca uma cópia pela metade."""
+    pk, out, ult, i = banco.COLUNAS[t][0], [], None, 0
+    while True:
+        try:
+            pag = banco._selecionar(t, None if ult is None else {pk: ("gt", ult)}, cols, ordem=pk, limite=LOTES[i])
+        except banco.ErroBanco as e:
+            if "404" in str(e) or i == len(LOTES) - 1:
+                raise
+            i += 1
+            continue
+        if not pag:
+            return out
+        if ult is not None and pag[0][pk] == ult:
+            raise BS.ErroBackup(f"a leitura da tabela {t} não avança")
+        out += [r for r in pag if not (t == "config_sistema" and str(r["id"]).startswith("cache|"))]      # o que o servidor refaz sozinho
+        ult = pag[-1][pk]
+
+
 def ler_tudo() -> dict[str, list[dict]]:
     out = {}
     for t in tabelas():
         cols = [c for c in banco.COLUNAS[t] if c not in SEM.get(t, ())]
         try:
-            out[t] = banco._selecionar_todos(t, None, cols)
+            out[t] = ler_tabela(t, cols)
         except banco.ErroBanco as e:
             if "404" not in str(e):                              # tabela que ainda não foi criada neste banco
                 raise
@@ -99,9 +122,14 @@ def montar(dados: dict, destino: str | Path) -> dict[str, int]:
         con.close()
 
 
+def _igual(v):
+    """O Supabase escreve 100 e o banco de prova devolve 100.0: é o mesmo número."""
+    return int(v) if isinstance(v, float) and v.is_integer() else _texto(v)
+
+
 def marca_de(linhas: list[dict]) -> str:
     """Impressão digital de uma tabela, sem depender da ordem das linhas."""
-    return hashlib.sha256("\n".join(sorted(json.dumps({k: _texto(v) for k, v in l.items()}, ensure_ascii=False, sort_keys=True, default=str) for l in linhas)).encode()).hexdigest()
+    return hashlib.sha256("\n".join(sorted(json.dumps({k: _igual(v) for k, v in l.items()}, ensure_ascii=False, sort_keys=True, default=str) for l in linhas)).encode()).hexdigest()
 
 
 def provar(pacote: bytes, k: str, origem: dict) -> dict[str, int]:
@@ -238,8 +266,14 @@ def main(a: list[str]) -> int:
         print(__doc__)
         return 2
     # o registro do GitHub é público: só totais, nenhum dado
+    banco.TIMEOUT_REST = (10, ESPERA_S)                              # só neste robô; no jogo ninguém espera tanto
+    aberto = conferir_protecao()                                     # antes da cópia: uma falha não esconde a outra
     r = rodar()
     print(f"Cópia guardada e provada: {r['tabelas']} tabelas, {r['linhas']} linhas, {r['kb']} KB.")
+    return aberto
+
+
+def conferir_protecao() -> int:
     pub = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "").strip()
     if not pub:
         print("Proteção das tabelas: NÃO conferida (falta a chave pública).")
