@@ -3,6 +3,7 @@ import 'package:flutter/material.dart' hide Semantics, Text;
 import 'idioma/pecas.dart';
 
 import 'perfil_pecas.dart' show rubik;
+import 'toque.dart';
 
 /// As peças das janelas azuis de moldura dourada (Opções do jogador e Confirmação). Tudo em pontos de 923 de largura: `e` = o tamanho de um ponto.
 const ouroJanela = [Color(0xFFEDC860), Color(0xFFC58E35)], vermelhoJanela = [Color(0xFFF7685F), Color(0xFFC93238)];
@@ -79,7 +80,7 @@ class BotaoJanela extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
-        child: GestureDetector(
+        child: Toque(
           behavior: HitTestBehavior.opaque,
           onTap: aoTocar,
           child: Container(

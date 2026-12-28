@@ -12,6 +12,7 @@ import 'grafico/modelo.dart';
 import 'pecas_ouro.dart';
 import 'treino/alvos.dart';
 import 'treino/primeira_escolha.dart';
+import 'toque.dart';
 
 /// Fase da estratégia do Trade Battle, feita no próprio app: o gráfico (sem o nome da empresa), as ferramentas de desenho
 /// e a leitura Subir · Cair. Os desenhos vão junto com a estratégia e, no fim, o servidor confere cada um
@@ -321,7 +322,7 @@ class _EstrategiaViewState extends State<EstrategiaView> {
     return Semantics(
       button: true,
       selected: on,
-      child: GestureDetector(
+      child: Toque(
         key: Key('ferr_$id'),
         behavior: HitTestBehavior.opaque,
         onTap: f,

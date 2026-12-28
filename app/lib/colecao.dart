@@ -21,6 +21,7 @@ import 'mesa/golpe_arte.dart' show GolpeCapa;
 import 'mesa/golpe_especial.dart' show verGolpe;
 import 'som.dart';
 import 'visual_batalha.dart' show carregarVisualBatalha;
+import 'toque.dart';
 
 /// Usa um item visual (ou tira) e avisa as telas que mostram o visual da batalha.
 Future<void> usarItemColecao(Api api, String id, {bool tirar = false}) async {
@@ -241,7 +242,7 @@ class _ColecaoTelaState extends State<ColecaoTela> {
                 child: Semantics(
                   button: true,
                   selected: a['id'] == atual,
-                  child: GestureDetector(
+                  child: Toque(
                     key: Key('colecao_aba_${a['id']}'),
                     behavior: HitTestBehavior.opaque,
                     onTap: () {

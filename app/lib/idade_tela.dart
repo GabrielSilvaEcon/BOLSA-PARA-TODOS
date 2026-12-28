@@ -8,7 +8,7 @@ import 'pecas_ouro.dart';
 import 'perfil_pecas.dart' show rubik;
 
 /// A pergunta de idade, uma vez por conta, antes de jogar. Não diz qual é o mínimo antes da resposta, para não induzir.
-/// O servidor decide e não guarda a data. Com [volta] ("AAAA-MM-DD"), a pessoa ainda não tem a idade mínima e a tela só explica.
+/// O servidor decide e não guarda a data. Com [volta] ("AAAA-MM-DD"), a pessoa ainda não tem a idade mínima e a tela só explica (vazia: quem informou foi a Google Play).
 class IdadeTela extends StatefulWidget {
   const IdadeTela({super.key, required this.api, required this.aoResponder, this.volta, this.seguranca = const SegurancaConta()});
   final Api api;
@@ -90,14 +90,14 @@ class _IdadeTelaState extends State<IdadeTela> {
         SizedBox(height: 26 * u),
         Text('O TickerHunters é para quem tem 16 anos ou mais.', textAlign: TextAlign.center, style: rubik(50 * u)),
         SizedBox(height: 18 * u),
-        Text('Sua conta poderá ser usada a partir de ${volta.substring(5, 7)}/${volta.substring(0, 4)}.', textAlign: TextAlign.center, style: rubik(46 * u, cor: cinzaLetra)),
+        Text(volta.isEmpty ? 'A Google Play informou uma idade menor nesta Conta Google. Se estiver errada, corrija na sua Conta Google e abra o jogo de novo.' : 'Sua conta poderá ser usada a partir de ${volta.substring(5, 7)}/${volta.substring(0, 4)}.', textAlign: TextAlign.center, style: rubik(46 * u, cor: cinzaLetra)),
         SizedBox(height: 44 * u),
         BotaoOuro('SAIR DA CONTA', key: const Key('idade_sair'), u: u, larg: 1000, alt: 136, tam: 56, aoTocar: () => widget.seguranca.sairTudo()),
         SizedBox(height: 14 * u),
         TextButton(
           key: const Key('idade_conta'),
           onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ContaTela(api: widget.api, seguranca: widget.seguranca))),
-          child: Text('Copiar meus dados ou excluir a conta', style: rubik(46 * u, p: FontWeight.w500, cor: ouroLetra)),
+          child: Text('Baixar meus dados ou excluir a conta', style: rubik(46 * u, p: FontWeight.w500, cor: ouroLetra)),
         ),
       ];
 

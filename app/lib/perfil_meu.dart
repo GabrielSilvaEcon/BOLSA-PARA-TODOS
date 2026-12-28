@@ -20,6 +20,7 @@ import 'perfil_figuras.dart';
 import 'personagem/editor_personagem.dart';
 import 'personagem/personagem.dart';
 import 'sem_conexao.dart';
+import 'toque.dart';
 
 /// O Meu Perfil ocupa a tela toda (sem o cabeçalho geral): tem o próprio topo.
 Route<void> rotaPerfil(Api api) =>
@@ -203,7 +204,7 @@ class _PerfilTelaState extends State<PerfilTela> {
           top: (463 - raio - y0) * u,
           width: 2 * raio * u,
           height: 2 * raio * u,
-          child: GestureDetector(
+          child: Toque(
             key: const Key('perfil_avatar'),
             onTap: () => _abrir(EditorPersonagem(api: widget.api, xp: pct, inicial: p)),
             child: Semantics(button: true, label: 'Editar avatar', child: RostoMedalhao(personagem: p, pct: pct, u: u * k)),
@@ -230,7 +231,7 @@ class _PerfilTelaState extends State<PerfilTela> {
             782,
             54,
             usuario.isEmpty
-                ? GestureDetector(key: const Key('perfil_usuario'), onTap: () => _abrir(ContaTela(api: widget.api)), child: Text('Escolha seu nome de usuário', style: rubik(34 * u, cor: const Color(0xFF4DB2F5))))
+                ? Toque(key: const Key('perfil_usuario'), onTap: () => _abrir(ContaTela(api: widget.api)), child: Text('Escolha seu nome de usuário', style: rubik(34 * u, cor: const Color(0xFF4DB2F5))))
                 : Text('@$usuario', style: rubik(42 * u, cor: const Color(0xFF4DB2F5)))),
         if ('${d['titulo'] ?? ''}'.isNotEmpty) linha(849, 55, FaixaTitulo('${d['titulo']}'.toUpperCase(), u: u)),
         linha(906, 40, Text(nv['maximo'] == true ? '${milhar((d['xp'] as num?) ?? 0)} XP · nível máximo' : '${milhar((d['xp'] as num?) ?? 0)} / ${milhar((nv['xp_proximo'] as num?) ?? 0)} XP', style: rubik(30 * u, cor: perfilCinza))),
@@ -476,7 +477,7 @@ class _PerfilTelaState extends State<PerfilTela> {
         ]),
         if (med.isNotEmpty) ...[
           SizedBox(height: 15 * u),
-          GestureDetector(
+          Toque(
               onTap: ver,
               child: Row(children: [
                 for (final m in med) Expanded(child: Center(child: MedalhaBatalha(m, alt: 142 * u))),
@@ -504,7 +505,7 @@ class _PerfilTelaState extends State<PerfilTela> {
 
   Widget _sobre(Map d, double u) {
     final bio = '${d['bio'] ?? ''}'.trim(), desde = '${d['desde'] ?? ''}';
-    return GestureDetector(
+    return Toque(
       onTap: bio.isEmpty ? () => _abrir(ContaTela(api: widget.api)) : null,
       child: PainelPerfil(
         u: u,

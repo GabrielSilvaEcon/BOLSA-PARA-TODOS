@@ -17,6 +17,7 @@ from datetime import datetime, timedelta, timezone
 
 import banco
 import clan_base as R
+import filtro_texto as FT
 import seguranca as seg
 
 CHAVE_CFG = "clan_regras"
@@ -141,6 +142,10 @@ def _validar_dados(d: dict, cfg: dict) -> dict:
     texto = norm(" ".join([nome, sigla, lema, desc]))
     if any(norm(p) and norm(p) in texto for p in cfg["palavras_bloqueadas"]):
         raise ErroCla("O texto contém termos não permitidos.")
+    if any(FT.improprio(x) for x in (nome, sigla, lema, desc)):
+        raise ErroCla("O texto contém termos não permitidos.")
+    if FT.dado_pessoal(f"{lema}\n{desc}"):
+        raise ErroCla("O lema e a descrição não podem ter telefone, e-mail, rede social, endereço, documento ou link.")
     regras = d.get("regras") or {}
     return {"nome": nome, "nome_norm": norm(nome), "sigla": sigla, "sigla_norm": norm(sigla), "lema": lema, "descricao": desc,
             "brasao": str(d.get("brasao") or "")[:40], "capa": str(d.get("capa") or "")[:40], "publico": 1 if d.get("publico", True) else 0,

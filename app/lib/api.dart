@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
 import 'idioma/idioma.dart' show anotarNomes, limparLicao, marcarLicao;
+import 'rede.dart';
 
 /// Servidor do jogo (api/main.py, já no ar no Render). Mesmo motor do app atual.
 const String apiBase = 'https://tickerhunters-api.onrender.com';
@@ -24,6 +26,40 @@ String? motivoDoServidor(Object e) => e is ApiErro && !e.queda ? e.mensagem : nu
 class Api {
   Api({this.tokenAtual});
   final String? Function()? tokenAtual;
+
+  static http.Client? _cliente;
+  static Zone? _zona;
+
+  /// O mesmo cliente para o app inteiro (a zona só muda nos testes, que trocam o cliente).
+  static http.Client get _http {
+    if (!identical(_zona, Zone.current)) {
+      _zona = Zone.current;
+      _cliente = novoCliente();
+    }
+    return _cliente!;
+  }
+
+  static bool _curta = false;
+
+  /// Consulta que se repete sozinha (partida, fila, guerra): se uma se perder, a próxima já vem. Espera pouco e não insiste, para a tela não congelar.
+  Future<Map<String, dynamic>> consultar(String caminho) {
+    _curta = true;
+    try {
+      return get(caminho);
+    } finally {
+      _curta = false;
+    }
+  }
+
+  /// Jogada dentro da partida: espera pouco por resposta e tenta de novo logo. Só para rotas em que o servidor ignora a repetição.
+  Future<Map<String, dynamic>> jogar(String caminho, Map<String, dynamic> corpo) {
+    _curta = true;
+    try {
+      return post(caminho, corpo);
+    } finally {
+      _curta = false;
+    }
+  }
 
   Map<String, String> get _cabecalhos {
     final t = tokenAtual?.call();
@@ -77,27 +113,28 @@ class Api {
     if (limpar) _adiantadas.clear();
   }
 
-  Future<Map<String, dynamic>> _buscar(String caminho) => _estudo(caminho, _com_tentativas(() => http.get(Uri.parse('$apiBase$caminho'), headers: _cabecalhos)));
+  Future<Map<String, dynamic>> _buscar(String caminho) => _estudo(caminho, _com_tentativas(() => _http.get(Uri.parse('$apiBase$caminho'), headers: _cabecalhos)));
 
   Future<Map<String, dynamic>> post(String caminho, [Map<String, dynamic>? corpo]) => _estudo(
         caminho,
-        _com_tentativas(() => http.post(Uri.parse('$apiBase$caminho'), headers: _cabecalhos, body: jsonEncode(caminho.startsWith('/aprender') ? limparLicao(corpo ?? {}) : corpo ?? {}))),
+        _com_tentativas(() => _http.post(Uri.parse('$apiBase$caminho'), headers: _cabecalhos, body: jsonEncode(caminho.startsWith('/aprender') ? limparLicao(corpo ?? {}) : corpo ?? {})), jogada: true),
       );
 
   /// O que vem do Aprender é traduzido pelo dicionário das lições.
   static Future<Map<String, dynamic>> _estudo(String caminho, Future<Map<String, dynamic>> r) async => caminho.startsWith('/aprender') ? marcarLicao(await r) as Map<String, dynamic> : await r;
 
   Future<Map<String, dynamic>> put(String caminho, [Map<String, dynamic>? corpo]) => _com_tentativas(
-        () => http.put(Uri.parse('$apiBase$caminho'), headers: _cabecalhos, body: jsonEncode(corpo ?? {})),
+        () => _http.put(Uri.parse('$apiBase$caminho'), headers: _cabecalhos, body: jsonEncode(corpo ?? {})),
       );
 
-  Future<Map<String, dynamic>> delete(String caminho) => _com_tentativas(() => http.delete(Uri.parse('$apiBase$caminho'), headers: _cabecalhos));
+  Future<Map<String, dynamic>> delete(String caminho) => _com_tentativas(() => _http.delete(Uri.parse('$apiBase$caminho'), headers: _cabecalhos));
 
-  Future<Map<String, dynamic>> _com_tentativas(Future<http.Response> Function() chamada) async {
-    const esperas = [Duration(seconds: 2), Duration(seconds: 4), Duration(seconds: 8)];
+  Future<Map<String, dynamic>> _com_tentativas(Future<http.Response> Function() chamada, {bool jogada = false}) async {
+    final curta = _curta;
+    final esperas = curta ? [if (jogada) const Duration(milliseconds: 500)] : const [Duration(seconds: 2), Duration(seconds: 4), Duration(seconds: 8)];
     for (var i = 0; ; i++) {
       try {
-        final r = await chamada().timeout(const Duration(seconds: 45));
+        final r = await chamada().timeout(Duration(seconds: curta ? 8 : 45));
         if (r.statusCode >= 500 && i < esperas.length) {
           await Future.delayed(esperas[i]);
           continue;

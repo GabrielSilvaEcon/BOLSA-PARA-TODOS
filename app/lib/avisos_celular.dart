@@ -5,13 +5,16 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'api.dart' show Api;
+import 'empurrao.dart';
 import 'idioma/idioma.dart';
 
 /// Os tipos de aviso que o jogador liga e desliga em Configurações.
 enum TipoAviso {
   premios('Cofres e prêmios'),
   guerra('Guerra do clã'),
-  temporada('Fim da temporada');
+  temporada('Fim da temporada'),
+  social('Amigos e mensagens'); // estes quem manda é o servidor (empurrao.dart)
 
   const TipoAviso(this.nome);
   final String nome;
@@ -77,6 +80,7 @@ class AvisosCelular {
   static bool _lido = false;
   static Map? _home;
   static int _cofres = 0;
+  static Api? _api;
 
   static Future<T?> _chamar<T>(String m, [Object? a]) async {
     if (kIsWeb) return null;
@@ -132,7 +136,8 @@ class AvisosCelular {
   }
 
   /// A tela inicial carregou: refaz os avisos com o que ela trouxe.
-  static Future<void> atualizar({Map? home, int? cofres}) async {
+  static Future<void> atualizar({Map? home, int? cofres, Api? api}) async {
+    _api = api ?? _api;
     _home = home ?? _home;
     _cofres = cofres ?? _cofres;
     if (_home == null) return;
@@ -141,7 +146,8 @@ class AvisosCelular {
   }
 
   static Future<void> _marcar() async {
-    final h = _home;
+    final h = _home, api = _api;
+    if (api != null) unawaited(sincronizarEmpurrao(api, ligado: situacao.value == 'sim' && ligado[TipoAviso.social]!.value, aoTocar: () => tocou.value++));
     if (h == null || situacao.value != 'sim') return;
     await _enviar(planejarAvisos(
       agora: DateTime.now(),
@@ -155,6 +161,7 @@ class AvisosCelular {
 
   static Future<void> _enviar(List<AvisoMarcado> l) => _chamar<void>('agendar', {
         'nome': tr('Avisos do jogo'),
+        'social': tr(TipoAviso.social.nome),
         'lista': jsonEncode([for (final a in l.take(30)) {'quando': a.quando.millisecondsSinceEpoch, 'titulo': tr(a.titulo), 'texto': tr(a.texto), 'abrir': a.abrir}]),
       });
 
@@ -162,6 +169,8 @@ class AvisosCelular {
   static Future<void> esquecer() {
     _home = null;
     _cofres = 0;
+    _api = null;
+    unawaited(sairDoEmpurrao());
     return _enviar(const []);
   }
 
@@ -177,7 +186,7 @@ class AvisosCelular {
   /// A tela pedida pelo aviso que abriu o app (uma vez só).
   static Future<String?> aberto() async {
     final a = await _chamar<String>('aberto');
-    return a == null || a.isEmpty ? null : a;
+    return a == null || a.isEmpty ? destinoDoEmpurrao() : a;
   }
 
   /// Convidar para ligar os avisos: uma vez só, do segundo dia de jogo em diante.

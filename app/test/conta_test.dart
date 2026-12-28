@@ -72,7 +72,7 @@ void main() {
   for (final tela in const [Size(390, 844), Size(360, 640), Size(820, 1180)]) {
     testWidgets('Configurações (${tela.width.toInt()}x${tela.height.toInt()}): conta, som, privacidade, sair e excluir, sem estourar', (t) async {
       await abre(t, tela: tela);
-      for (final txt in ['CONTA', 'ana@x.com', 'Confirmado', 'Alterar senha', 'Desconectar outros aparelhos', 'Atividades da conta', 'SOM', 'Efeitos sonoros', 'Música de fundo', 'PRIVACIDADE', 'Quem vê meu perfil', 'Pedidos de amizade', 'Copiar meus dados', 'SAIR DA CONTA', 'Excluir minha conta']) {
+      for (final txt in ['CONTA', 'ana@x.com', 'Confirmado', 'Alterar senha', 'Desconectar outros aparelhos', 'Atividades da conta', 'SOM', 'Efeitos sonoros', 'Música de fundo', 'PRIVACIDADE', 'Quem vê meu perfil', 'Pedidos de amizade', 'Baixar meus dados', 'SAIR DA CONTA', 'Excluir minha conta']) {
         expect(find.text(txt), findsOneWidget, reason: txt);
       }
       expect(find.text('Todo mundo'), findsNWidgets(2));

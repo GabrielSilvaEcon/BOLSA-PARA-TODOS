@@ -12,6 +12,7 @@ import '../pecas_ouro.dart' show barlow;
 import '../resultado_paineis.dart' show PainelResultado;
 import '../som.dart';
 import 'foco.dart' show FalaMentor;
+import '../toque.dart';
 
 /// COFRE DE BOAS-VINDAS (só na primeira vez): o cofre fechado, a abertura, e tudo o que a pessoa ganhou saltando para fora. Medidas em pontos
 /// da tela aprovada (1189 x 2576).
@@ -185,30 +186,21 @@ class _Botao extends StatefulWidget {
 }
 
 class _BotaoState extends State<_Botao> {
-  bool _fundo = false;
-
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
-        child: GestureDetector(
+        child: Toque(
           behavior: HitTestBehavior.opaque,
-          onTapDown: (_) => setState(() => _fundo = true),
-          onTapCancel: () => setState(() => _fundo = false),
-          onTapUp: (_) => setState(() => _fundo = false),
           onTap: widget.aoTocar == null
               ? null
               : () {
                   Som.tocar('toque');
-                  widget.aoTocar!();
+                  return widget.aoTocar!(); // devolve a ação: o Toque espera ela terminar
                 },
-          child: AnimatedScale(
-            scale: _fundo ? .95 : 1,
-            duration: const Duration(milliseconds: 90),
-            child: Stack(fit: StackFit.expand, children: [
+          child: Stack(fit: StackFit.expand, children: [
               Image.asset('assets/comeco/botao.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium, excludeFromSemantics: true),
               Center(child: Text(widget.texto, style: barlow(64 * widget.u, forte: true).copyWith(shadows: [Shadow(color: const Color(0x99042A12), offset: Offset(0, 4 * widget.u), blurRadius: 4 * widget.u)]))),
             ]),
-          ),
         ),
       );
 }

@@ -20,6 +20,7 @@ import re
 from datetime import date, datetime, timedelta
 
 import ativos_jogo as A
+import filtro_texto as FT
 
 CAPITAL_INICIAL = 100_000.0      # capital das carteiras criadas ANTES da nova regra (legado: continuam com R$ 100.000, nada é reiniciado)
 CAPITAL_NOVO = 10_000.0          # capital de quem entra a partir de DATA_NOVA_REGRA
@@ -48,7 +49,6 @@ EXTRAS_LIQUIDOS = tuple(A.ETFS_B3) + tuple(A.FIIS_LIQUIDOS)
 _TICKER = re.compile(r"[A-Z]{4}\d{1,2}")
 _APELIDO = re.compile(r"[A-Za-z0-9_.\-]{3,20}")
 _RESERVADOS = ("admin", "suporte", "bussola", "moderador", "staff", "oficial")
-_BLOQUEADOS = ("caralho", "buceta", "filhadaputa", "merda", "porra", "nazista")
 
 
 # ------------------------------------------------------------------ identidade
@@ -64,7 +64,7 @@ def apelido_valido(apelido: str) -> tuple[bool, str]:
     base = re.sub(r"[\d_.\-]", "", a.lower())
     if any(r in base for r in _RESERVADOS):
         return False, "Esse apelido é reservado. Escolha outro."
-    if any(b in base for b in _BLOQUEADOS):
+    if FT.improprio(a):
         return False, "Esse apelido não é permitido. Escolha outro."
     return True, ""
 

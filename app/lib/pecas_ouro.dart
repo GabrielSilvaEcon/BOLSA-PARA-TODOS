@@ -3,6 +3,7 @@ import 'package:flutter/material.dart' hide Semantics, Text;
 import 'idioma/pecas.dart';
 
 import 'perfil_pecas.dart' show rubik;
+import 'toque.dart';
 
 /// Peças de Conquistas e Replay, nas medidas das artes aprovadas (largura 1449): `u` = largura / 1449.
 const larguraMaxArte = 560.0;
@@ -19,7 +20,7 @@ class VoltarOuro extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         button: true,
         label: 'Voltar',
-        child: GestureDetector(
+        child: Toque(
           key: const Key('voltar'),
           behavior: HitTestBehavior.opaque,
           onTap: aoTocar ?? () => Navigator.of(context).maybePop(),
@@ -69,7 +70,7 @@ class FecharOuro extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         button: true,
         label: 'Fechar',
-        child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: aoTocar ?? () => Navigator.of(context).maybePop(), child: DiscoOuro(u: u, tam: tam, child: CustomPaint(painter: _Xis(u * tam / 131)))),
+        child: Toque(behavior: HitTestBehavior.opaque, onTap: aoTocar ?? () => Navigator.of(context).maybePop(), child: DiscoOuro(u: u, tam: tam, child: CustomPaint(painter: _Xis(u * tam / 131)))),
       );
 }
 
@@ -238,7 +239,7 @@ class BotaoOuro extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         button: true,
         enabled: aoTocar != null,
-        child: GestureDetector(
+        child: Toque(
           behavior: HitTestBehavior.opaque,
           onTap: aoTocar,
           child: Opacity(
@@ -376,7 +377,7 @@ class ChaveOuro extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         toggled: ligada,
         label: rotulo,
-        child: GestureDetector(
+        child: Toque(
           behavior: HitTestBehavior.opaque,
           onTap: () => aoMudar(!ligada),
           child: Padding(
@@ -436,7 +437,7 @@ class BotaoMoldura extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         button: true,
         enabled: aoTocar != null,
-        child: GestureDetector(
+        child: Toque(
           behavior: HitTestBehavior.opaque,
           onTap: aoTocar,
           child: Opacity(
@@ -529,7 +530,7 @@ class AbasOuro extends StatelessWidget {
                 child: Semantics(
                   button: true,
                   selected: i == atual,
-                  child: GestureDetector(
+                  child: Toque(
                     key: Key('${chave}_$i'),
                     behavior: HitTestBehavior.opaque,
                     onTap: () => aoTocar(i),
@@ -749,7 +750,7 @@ class LadoOuro extends StatelessWidget {
                 child: Semantics(
                   button: true,
                   selected: lado == id,
-                  child: GestureDetector(
+                  child: Toque(
                     key: Key('lado_$id'),
                     behavior: HitTestBehavior.opaque,
                     onTap: () => aoTocar(id),
@@ -793,7 +794,7 @@ class PassoOuro extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         button: true,
         label: mais ? 'Aumentar' : 'Diminuir',
-        child: GestureDetector(
+        child: Toque(
           behavior: HitTestBehavior.opaque,
           onTap: aoTocar,
           child: Container(

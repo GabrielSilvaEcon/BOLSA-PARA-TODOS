@@ -7,6 +7,7 @@ import 'idioma/pecas.dart';
 import 'animacoes.dart' show Pressionavel;
 import 'aprender_pecas.dart' show PintorCaixa, textoAprender;
 import 'grafico_carta.dart';
+import 'toque.dart';
 
 /// Peças da Mesa de Trade, medidas nas artes aprovadas (1125 x 2000). Em todas, [u] é o tamanho na tela de 1 ponto da arte.
 const pastaMesa = 'assets/mesa_trade/';
@@ -423,7 +424,7 @@ class TelaMonitor extends StatelessWidget {
       height: alt * u,
       child: Stack(clipBehavior: Clip.none, children: [
         if (s.pronta) Positioned.fill(left: -13 * u, top: -12 * u, right: -14 * u, bottom: -12 * u, child: IgnorePointer(child: CustomPaint(painter: MolduraAcesa(u)))),
-        Positioned.fill(child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: aoAbrir, child: CustomPaint(painter: GraficoCarta('${s['id']}', larg: larg)))),
+        Positioned.fill(child: Toque(behavior: HitTestBehavior.opaque, onTap: aoAbrir, child: CustomPaint(painter: GraficoCarta('${s['id']}', larg: larg)))),
         TextoMesa(s.nomeMesa, u: u, x: 17, cap: 20, tam: 32.5 * k, larg: larg - (aoTrocar == null ? 100 : 100)),
         TextoMesa('NÍVEL ${s.nivelMesa}', u: u, x: 17, cap: 180 + pe + (baixo ? 2 : 0), tam: 25.5 * k),
         TextoMesa(s.textoAcerto, u: u, x: 17, cap: 206.5 + pe + (baixo ? 1 : 0), tam: 25 * k, peso: FontWeight.w400, cor: const Color(0xFFA6B2C9)),

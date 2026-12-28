@@ -21,6 +21,7 @@ import 'perfil_pecas.dart';
 import 'personagem/cenario.dart';
 import 'personagem/personagem.dart' show personagemDe;
 import 'social.dart' show BotaoLiso, CorLisa, desafiarAmigo;
+import 'toque.dart';
 
 /// O perfil de outro jogador, em janela por cima da tela em que se está. Abre ao tocar no rosto dele, em qualquer lugar.
 /// O servidor já filtra pela privacidade da pessoa: o que não vier, a janela não mostra.
@@ -59,7 +60,7 @@ class TocarPerfil extends StatelessWidget {
       : Semantics(
           button: true,
           label: 'Ver perfil',
-          child: GestureDetector(key: Key('perfil_de_$h'), behavior: HitTestBehavior.opaque, onTap: () => abrirPerfilJogador(context, api, '$h'), child: child),
+          child: Toque(key: Key('perfil_de_$h'), behavior: HitTestBehavior.opaque, onTap: () => abrirPerfilJogador(context, api, '$h'), child: child),
         );
 }
 
@@ -186,7 +187,7 @@ class _PerfilJogadorState extends State<PerfilJogador> {
     Widget redondo(String n, String rotulo, Key k, VoidCallback f) => Semantics(
           button: true,
           label: rotulo,
-          child: GestureDetector(key: k, behavior: HitTestBehavior.opaque, onTap: f, child: SizedBox(width: 168 * u, height: 156 * u, child: Center(child: arte(n, 85.4)))),
+          child: Toque(key: k, behavior: HitTestBehavior.opaque, onTap: f, child: SizedBox(width: 168 * u, height: 156 * u, child: Center(child: arte(n, 85.4)))),
         );
     return SizedBox(
       height: 177 * u,
@@ -442,7 +443,7 @@ class _PerfilJogadorState extends State<PerfilJogador> {
   Future<void> _opcoes() async {
     final p = _p!, nome = '${p['nome']}';
     final id = await abrirOpcoesJogador(context, p, [
-      (id: 'denunciar', sinal: SinalOpcao.bandeira, titulo: 'DENUNCIAR', texto: 'Nome ofensivo, golpe ou trapaça', perigo: false),
+      (id: 'denunciar', sinal: SinalOpcao.bandeira, titulo: 'DENUNCIAR', texto: 'Ofensa, assédio, golpe ou trapaça', perigo: false),
       if (p['rel'] == 'amigos') (id: 'desfazer', sinal: SinalOpcao.sair, titulo: 'DESFAZER AMIZADE', texto: 'Sai da sua lista de amigos', perigo: false),
       (id: 'bloquear', sinal: SinalOpcao.bloquear, titulo: 'BLOQUEAR', texto: 'Vocês deixam de ver um ao outro', perigo: true),
     ]);
@@ -461,8 +462,8 @@ class _PerfilJogadorState extends State<PerfilJogador> {
   Future<void> _denunciar() async {
     OpcaoJogador motivo(String id, SinalOpcao sinal, String t) => (id: id, sinal: sinal, titulo: t, texto: '', perigo: false);
     final m = await abrirOpcoesJogador(context, _p!, pergunta: 'POR QUE DENUNCIAR?', [
-      motivo('nome', SinalOpcao.pessoa, 'Nome ou foto ofensivos'),
-      motivo('bio', SinalOpcao.balao, 'Biografia ofensiva'),
+      motivo('nome', SinalOpcao.balao, 'Nome, foto ou biografia ofensivos'),
+      ...motivosGraves,
       motivo('golpe', SinalOpcao.risco, 'Golpe, spam ou divulgação'),
       motivo('trapaca', SinalOpcao.bloquear, 'Trapaça nos jogos'),
       motivo('outro', SinalOpcao.outro, 'Outro motivo'),

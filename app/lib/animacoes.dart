@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'toque.dart';
 
 /// Pequenas animações reaproveitáveis do app. Todas respeitam "reduzir movimento" do sistema (mostram direto o estado final).
 
@@ -101,7 +102,7 @@ class _RespiraState extends State<Respira> with SingleTickerProviderStateMixin {
 
 /// Afunda um pouco quando o dedo encosta e volta com mola ao soltar.
 /// Responde no encostar (afunda e vibra), não na soltura: o retorno imediato é o que faz o toque parecer rápido.
-class Pressionavel extends StatefulWidget {
+class Pressionavel extends StatelessWidget {
   const Pressionavel({super.key, required this.child, required this.aoTocar, this.vibrar = true, this.brilho});
   final Widget child;
 
@@ -111,50 +112,24 @@ class Pressionavel extends StatefulWidget {
   final bool vibrar;
 
   @override
-  State<Pressionavel> createState() => _PressionavelState();
-}
-
-class _PressionavelState extends State<Pressionavel> {
-  bool _baixo = false;
-
-  void _descer() {
-    setState(() => _baixo = true);
-    if (widget.vibrar && widget.aoTocar != null) {
-      HapticFeedback.selectionClick(); // o som do toque vem do ToqueComSom (vale para todos os botões do app)
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
+  Widget build(BuildContext context) => Toque(
         behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => _descer(),
-        onTapCancel: () => setState(() => _baixo = false),
-        onTapUp: (_) => setState(() => _baixo = false),
-        onTap: widget.aoTocar,
-        child: AnimatedScale(
-          scale: _baixo ? 0.95 : 1,
-          duration: Duration(milliseconds: _baixo ? 90 : 260),
-          curve: _baixo ? Curves.easeOut : Curves.elasticOut,
-          child: widget.brilho == null
-              ? widget.child
-              : Stack(fit: StackFit.passthrough, children: [
-                  widget.child,
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: AnimatedOpacity(
-                        opacity: _baixo ? 1 : 0,
-                        duration: Duration(milliseconds: _baixo ? 60 : 320),
-                        child: DecoratedBox(
-                          decoration: ShapeDecoration(
-                            shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: widget.brilho!, width: 2.5)),
-                            shadows: [BoxShadow(color: widget.brilho!.withValues(alpha: 0.8), blurRadius: 16)],
-                          ),
-                        ),
-                      ),
+        onTap: aoTocar,
+        volta: Curves.elasticIn, // de trás para a frente: solta com uma mola
+        tempoVolta: const Duration(milliseconds: 260),
+        aoDescer: vibrar ? HapticFeedback.selectionClick : null, // o som do toque vem do ToqueComSom (vale para todos os botões do app)
+        porCima: brilho == null
+            ? null
+            : (_, p) => FadeTransition(
+                  opacity: p,
+                  child: DecoratedBox(
+                    decoration: ShapeDecoration(
+                      shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: brilho!, width: 2.5)),
+                      shadows: [BoxShadow(color: brilho!.withValues(alpha: 0.8), blurRadius: 16)],
                     ),
                   ),
-                ]),
-        ),
+                ),
+        child: child,
       );
 }
 

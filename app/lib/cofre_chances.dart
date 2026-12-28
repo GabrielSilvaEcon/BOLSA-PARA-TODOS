@@ -5,6 +5,7 @@ import 'idioma/pecas.dart';
 import 'pecas_ouro.dart' show BotaoOuro, barlow, cinzaLetra, janelaOuro, ouroLetra;
 import 'revelacao.dart' show milhar;
 import 'som.dart';
+import 'toque.dart';
 
 /// As chances dos cofres, do jeito que o servidor sorteia (`GET /loja`, campo `chances`): nada é calculado aqui.
 /// Em cima, os quatro cofres e a chance de cada um numa vitória; embaixo, o que o cofre escolhido pode trazer.
@@ -48,7 +49,7 @@ class _Corpo extends StatelessWidget {
             child: Semantics(
               button: true,
               selected: r == rar,
-              child: GestureDetector(
+              child: Toque(
                 key: Key('chances_$r'),
                 behavior: HitTestBehavior.opaque,
                 onTap: () => aoTrocar(r),

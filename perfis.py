@@ -18,6 +18,7 @@ import unicodedata
 from datetime import datetime, timezone
 
 import competicao as C
+import filtro_texto as FT
 
 CH_PERFIL = "perfil_jogador"
 CFG_USUARIO = "usuario|"                 # reserva do nome de usuário (id = prefixo + nome em minúsculas; dados = hash da conta)
@@ -62,7 +63,7 @@ def _limpo(txt) -> str:
 
 def _proibido(txt: str) -> bool:
     base = re.sub(r"[\d_.\- ]", "", txt.lower())
-    return any(r in base for r in C._RESERVADOS) or any(b in base for b in C._BLOQUEADOS)
+    return any(r in base for r in C._RESERVADOS) or FT.improprio(txt)
 
 
 # ------------------------------------------------------------------ validação de cada campo editável
@@ -98,6 +99,8 @@ def validar_bio(bio) -> str:
         raise ErroPerfil("A biografia não pode ter links nem marcações HTML.")
     if b and _proibido(b.replace("\n", " ")):
         raise ErroPerfil("A biografia tem palavras não permitidas.")
+    if FT.dado_pessoal(b):
+        raise ErroPerfil("A biografia não pode ter telefone, e-mail, rede social, endereço ou documento.")
     return b
 
 

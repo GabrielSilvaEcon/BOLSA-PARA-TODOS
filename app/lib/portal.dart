@@ -141,9 +141,13 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
     }
   }
 
+  bool _lendo = false;
+
   Future<void> _consultar() async {
+    if (_lendo) return; // rede lenta: uma consulta por vez
+    _lendo = true;
     try {
-      final r = await widget.api.get(widget.rota);
+      final r = await widget.api.consultar(widget.rota);
       if (!mounted || _achou) return;
       switch (r['estado']) {
         case 'partida':
@@ -161,6 +165,8 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
       _falhas = 0;
     } catch (e) {
       if (++_falhas >= 3 && mounted) setState(() => _erro = 'Sem conexão com o servidor. Verifique a internet e tente de novo.');
+    } finally {
+      _lendo = false;
     }
   }
 

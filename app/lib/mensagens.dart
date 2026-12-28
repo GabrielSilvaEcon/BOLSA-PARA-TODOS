@@ -19,6 +19,7 @@ import 'opcoes_jogador.dart' show motivoDaDenuncia;
 import 'perfil_jogador.dart' show FotoPerfil;
 import 'perfil_pecas.dart' show TextoOuro, rubik;
 import 'social.dart' show SocialTela;
+import 'toque.dart';
 
 const _apagado = Color(0xFFA0B5C7);
 
@@ -310,7 +311,7 @@ class _Cartao extends StatelessWidget {
     final nova = novas != 0;
     return Semantics(
       button: true,
-      child: GestureDetector(
+      child: Toque(
         behavior: HitTestBehavior.opaque,
         onTap: aoTocar,
         child: PainelGuerra(
@@ -557,7 +558,7 @@ class _NovaMensagemState extends State<NovaMensagem> {
         padding: EdgeInsets.only(bottom: 22.5 * u),
         child: Semantics(
           button: true,
-          child: GestureDetector(
+          child: Toque(
             key: Key(chave),
             behavior: HitTestBehavior.opaque,
             onTap: aoTocar,

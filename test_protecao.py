@@ -14,7 +14,7 @@ import clan_social as K
 ADULTO = {"maior": True, "em": "2026-01-01"}
 JOVEM = {"maior": False, "adulto_em": "2999-01-01", "pode": True}
 PIN = "4821"
-TUDO = {"amigos": True, "conversas": True, "cla": True}
+TUDO = {"amigos": True, "conversas": True, "cla": True, "compras": True}
 
 
 def idade(email, doc):
@@ -144,7 +144,7 @@ def test_pin_libera_e_limita(cli):  # noqa: F811
     assert cli.post("/responsavel/criar", json={"pin": "9182"}).status_code == 400                                # quem não sabe o PIN não troca
     assert cli.post("/responsavel/salvar", json={"pin": "0000", "lib": TUDO, "limite_min": 0}).status_code == 400
     p = cli.post("/responsavel/salvar", json={"pin": PIN, "lib": {"amigos": True, "invento": True}, "limite_min": 60}).json()
-    assert p["lib"] == {"amigos": True, "conversas": False, "cla": False} and p["limite_min"] == 60 and len(p["uso"]) == 7
+    assert p["lib"] == {"amigos": True, "conversas": False, "cla": False, "compras": False} and p["limite_min"] == 60 and len(p["uso"]) == 7
     assert cli.post("/responsavel/salvar", json={"pin": PIN, "lib": {}, "limite_min": 7}).status_code == 400
     assert cli.get("/responsavel").json()["supervisao"] is True
     assert cli.post("/responsavel/pin", json={"pin": PIN, "novo": "9182"}).status_code == 200

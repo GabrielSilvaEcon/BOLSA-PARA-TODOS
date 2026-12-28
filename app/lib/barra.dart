@@ -9,6 +9,7 @@ import 'ds.dart' show dsAlturaBase;
 import 'pecas_ouro.dart' show barlow;
 import 'treino/alvos.dart';
 import 'recursos.dart';
+import 'toque.dart';
 
 /// Menu de baixo do app: Loja, Aprender, o botão do meio, Carteira e Ranking (medidas da arte da tela inicial, com 1125 de largura).
 /// Na tela inicial o meio é o BATALHAR, que sobe para fora da barra; nas outras seções é a volta para o Início.
@@ -32,7 +33,22 @@ const _nomes = {4: 'Loja', 2: 'Aprender', 6: carteiraLigada ? 'Carteira' : 'Clã
 const _artes = {4: 'loja', 2: 'aprender', 6: carteiraLigada ? 'carteira' : 'cla', 3: 'ranking'};
 
 class _BarraPrincipalState extends State<BarraPrincipal> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..repeat();
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400));
+
+  /// A luz do BATALHAR só anda quando ele está na tela: nas outras seções o relógio dela gastava bateria sem desenhar nada.
+  void _luz() => widget.naHome ? (_c.isAnimating ? null : _c.repeat()) : _c.stop();
+
+  @override
+  void initState() {
+    super.initState();
+    _luz();
+  }
+
+  @override
+  void didUpdateWidget(BarraPrincipal o) {
+    super.didUpdateWidget(o);
+    if (o.naHome != widget.naHome) _luz();
+  }
 
   @override
   void dispose() {
@@ -52,7 +68,7 @@ class _BarraPrincipalState extends State<BarraPrincipal> with SingleTickerProvid
               Positioned(left: 0, right: 0, top: sobe, bottom: 0, child: CustomPaint(painter: _Fundo(v, base, widget.naHome))),
               for (final (i, cx) in const [(4, 111.0), (2, 314.0), (6, 812.0), (3, 1012.0)]) Positioned(left: x(cx) - 100 * v, width: 200 * v, top: sobe, height: base, child: _botao(i, v)),
               if (widget.naHome)
-                Positioned(left: meio - 116 * v, width: 232 * v, top: 0, height: 232 * v, child: Alvo(id: 'home_trade', child: _batalhar(v)))
+                Positioned(left: meio - 116 * v, width: 232 * v, top: 0, height: 232 * v, child: Alvo(id: 'home_trade', child: RepaintBoundary(child: _batalhar(v))))
               else
                 Positioned(left: meio - 100 * v, width: 200 * v, top: 0, height: base, child: _inicio(v)),
             ]),
@@ -69,7 +85,7 @@ class _BarraPrincipalState extends State<BarraPrincipal> with SingleTickerProvid
         selected: ativo,
         label: _nomes[i],
         excludeSemantics: true,
-        child: GestureDetector(
+        child: Toque(
           key: Key('nav_$i'),
           behavior: HitTestBehavior.opaque,
           onTap: () => widget.aoTocar(i),
@@ -89,7 +105,7 @@ class _BarraPrincipalState extends State<BarraPrincipal> with SingleTickerProvid
         button: true,
         label: 'Início',
         excludeSemantics: true,
-        child: GestureDetector(
+        child: Toque(
           key: const Key('nav_0'),
           behavior: HitTestBehavior.opaque,
           onTap: () => widget.aoTocar(0),

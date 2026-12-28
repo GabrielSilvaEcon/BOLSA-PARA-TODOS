@@ -16,6 +16,7 @@ import 'navegacao.dart' show saldoMudou;
 import 'navegacao.dart' show abrirAba;
 import 'revelacao.dart' show Premio, TipoPremio, revelarPremios;
 import 'som.dart';
+import 'toque.dart';
 
 /// Cofres: o "baú" do jogo com cara de bolsa. Os mesmos prêmios de antes (baú diário e baús de progresso do servidor:
 /// `GET /loja`, `POST /loja/bau` e `POST /loja/bau/{indice}`), agora na tela inicial e abrindo como um cofre de banco:
@@ -366,7 +367,7 @@ class _FilaCofresState extends State<FilaCofres> with SingleTickerProviderStateM
     return Semantics(
       button: true,
       label: vazio ? 'Espaço de cofre vazio' : e.nome,
-      child: GestureDetector(
+      child: Toque(
         key: Key('cofre_$i'),
         behavior: HitTestBehavior.opaque,
         onTap: () => _tocar(e),

@@ -13,6 +13,7 @@ import 'perfil_jogador.dart' show abrirPerfilJogador;
 import 'perfil_pecas.dart' show TextoOuro, rubik;
 import 'social.dart' show BotaoLiso, CartaoAmigo, CorLisa;
 import 'treino/foco.dart' show FalaMentor;
+import 'toque.dart';
 
 /// Procurar jogador: busca por nome ou @usuário enquanto a pessoa digita, e deixa pedir ou aceitar a amizade ali mesmo.
 /// Medidas em pontos da tela aprovada (1189 x 2576).
@@ -188,7 +189,7 @@ class _ProcurarJogadorTelaState extends State<ProcurarJogadorTela> with SingleTi
             Positioned(
               left: 56 * u,
               top: 56.7 * u,
-              child: Semantics(button: true, label: 'Voltar', child: GestureDetector(key: const Key('cla_voltar'), behavior: HitTestBehavior.opaque, onTap: () => Navigator.of(context).maybePop(), child: arte('voltar', 132))),
+              child: Semantics(button: true, label: 'Voltar', child: Toque(key: const Key('cla_voltar'), behavior: HitTestBehavior.opaque, onTap: () => Navigator.of(context).maybePop(), child: arte('voltar', 132))),
             ),
             Positioned(left: 236 * u, top: 89 * u, child: Semantics(header: true, label: 'Procurar jogador', child: arte('titulo_procurar', 809))),
           ]),
@@ -251,7 +252,7 @@ class _ProcurarJogadorTelaState extends State<ProcurarJogadorTela> with SingleTi
                 Semantics(
                   button: true,
                   label: 'Limpar',
-                  child: GestureDetector(key: const Key('pj_limpar'), behavior: HitTestBehavior.opaque, onTap: _limpar, child: SizedBox(width: 70 * u, height: 150 * u, child: Center(child: CustomPaint(size: Size.square(70 * u), painter: const _Limpar())))),
+                  child: Toque(key: const Key('pj_limpar'), behavior: HitTestBehavior.opaque, onTap: _limpar, child: SizedBox(width: 70 * u, height: 150 * u, child: Center(child: CustomPaint(size: Size.square(70 * u), painter: const _Limpar())))),
                 ),
             ]),
           ),

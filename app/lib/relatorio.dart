@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'animacoes.dart';
 import 'grafico/grafico.dart';
 import 'grafico/modelo.dart';
+import 'toque.dart';
 
 /// Resultado da partida do Trade Battle, feito no próprio app:
 ///   · o ativo revelado (nome e período), que entra virando;
@@ -351,7 +352,7 @@ class _AnaliseDesenhosState extends State<AnaliseDesenhos> with SingleTickerProv
       final on = _verAdv == adv;
       final cor = adv ? const Color(0xFFFF4D6D) : const Color(0xFF3FA2FF);
       return Expanded(
-        child: GestureDetector(
+        child: Toque(
           onTap: () => _pag.animateToPage(adv ? 1 : 0, duration: const Duration(milliseconds: 300), curve: Curves.easeOut),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 200),

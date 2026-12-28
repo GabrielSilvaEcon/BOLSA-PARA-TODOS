@@ -271,14 +271,14 @@ class _ClaChatState extends State<ClaChat> {
     final meu = m['de'] == widget.eu;
     final autor = {...?widget.pessoas[m['de']], 'nome': meu ? 'Você' : _nome('${m['de']}'), 'linha': 'enviada em ${dataBr(m['em'] as String?)}'};
     final escolha = await abrirOpcoesJogador(context, autor, [
-      if (!meu) (id: 'denunciar', sinal: SinalOpcao.bandeira, titulo: 'DENUNCIAR', texto: 'Ofensa, golpe ou divulgação', perigo: false),
+      if (!meu) (id: 'denunciar', sinal: SinalOpcao.bandeira, titulo: 'DENUNCIAR', texto: 'Ofensa, assédio ou golpe', perigo: false),
       if (widget.com == null && widget.moderador && !meu) (id: 'silenciar', sinal: SinalOpcao.balao, titulo: 'SILENCIAR POR 24 H', texto: 'Não escreve no bate-papo até amanhã', perigo: false),
       if (widget.com == null && (meu || widget.moderador)) (id: 'remover', sinal: SinalOpcao.outro, titulo: 'REMOVER MENSAGEM', texto: 'Some para todo o clã', perigo: true),
     ]);
     if (escolha == null || !mounted) return;
     try {
       if (escolha == 'denunciar') {
-        final motivo = const {'nome': 'ofensa', 'golpe': 'golpe, spam ou divulgação', 'outro': 'outro motivo'}[await motivoDaDenuncia(context, autor)];
+        final motivo = await motivoDaDenuncia(context, autor);
         if (motivo == null) return;
         await widget.api.denunciar(widget.clanId, m['id'] as String, motivo);
         if (mounted) aviso(context, 'Denúncia enviada à moderação.');

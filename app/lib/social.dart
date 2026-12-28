@@ -19,6 +19,7 @@ import 'ranking.dart' show RankingTela;
 import 'partida.dart' show PartidaTela;
 import 'procurar.dart' show setupsProntos;
 import 'procurar_jogador.dart';
+import 'toque.dart';
 
 /// Desafio PvP direto a um amigo, de qualquer tela (ex.: Revanche no fim da partida): abre a espera "VS" e, se ele aceitar,
 /// a partida.
@@ -134,7 +135,7 @@ class _SocialTelaState extends State<SocialTela> {
     Widget redondo(String n, String rotulo, Key k, VoidCallback f) => Semantics(
           button: true,
           label: rotulo,
-          child: GestureDetector(key: k, behavior: HitTestBehavior.opaque, onTap: f, child: arte(n, 132)),
+          child: Toque(key: k, behavior: HitTestBehavior.opaque, onTap: f, child: arte(n, 132)),
         );
     return Container(
       height: folga + 257 * u,
@@ -166,7 +167,7 @@ class _SocialTelaState extends State<SocialTela> {
         child: Semantics(
           button: true,
           selected: sim,
-          child: GestureDetector(
+          child: Toque(
             key: Key('social_aba_$i'),
             behavior: HitTestBehavior.opaque,
             onTap: () => setState(() => _aba = i),
@@ -363,7 +364,7 @@ class CartaoAmigo extends StatelessWidget {
       child: Semantics(
         button: true,
         label: 'Ver perfil',
-        child: GestureDetector(key: Key('am_perfil_${x['h']}'), behavior: HitTestBehavior.opaque, onTap: aoTocar, child: aceso ? CustomPaint(foregroundPainter: BrilhoBorda(u), child: cartao) : cartao),
+        child: Toque(key: Key('am_perfil_${x['h']}'), behavior: HitTestBehavior.opaque, onTap: aoTocar, child: aceso ? CustomPaint(foregroundPainter: BrilhoBorda(u), child: cartao) : cartao),
       ),
     );
   }
@@ -394,8 +395,9 @@ class BotaoLiso extends StatelessWidget {
         button: true,
         enabled: aoTocar != null,
         label: rotulo,
-        child: GestureDetector(
+        child: Toque(
           behavior: HitTestBehavior.opaque,
+          ativo: aoTocar != null,
           onTap: aoTocar ?? () {}, // ocupado: não deixa o toque cair no cartão
           child: Container(
             width: larg * u,

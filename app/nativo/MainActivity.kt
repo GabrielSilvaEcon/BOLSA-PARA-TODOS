@@ -6,6 +6,10 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import com.google.android.play.agesignals.AgeSignalsAccessRequest
+import com.google.android.play.agesignals.AgeSignalsManagerFactory
+import com.google.android.play.agesignals.AgeSignalsRequest
+import com.google.android.play.agesignals.model.AgeSignalsStatus
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -23,9 +27,10 @@ class MainActivity : FlutterActivity() {
             setMethodCallHandler { c, r ->
                 try {
                     when (c.method) {
-                        "agendar" -> { Avisos.agendar(this@MainActivity, c.argument<String>("nome") ?: "Jogo", c.argument<String>("lista") ?: "[]"); r.success(null) }
+                        "agendar" -> { Avisos.agendar(this@MainActivity, c.argument<String>("nome") ?: "Jogo", c.argument<String>("social") ?: "Amigos", c.argument<String>("lista") ?: "[]"); r.success(null) }
                         "situacao" -> r.success(situacao())
                         "pedir" -> pedir(r)
+                        "idade" -> idade(r)
                         "ajustes" -> { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))); r.success(null) }
                         "aberto" -> { r.success(abriu); abriu = null }
                         else -> r.notImplemented()
@@ -55,6 +60,19 @@ class MainActivity : FlutterActivity() {
         Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED -> "perguntar"
         Avisos.ligados(this) -> "sim"
         else -> "nao"
+    }
+
+    /** A faixa de idade da conta da Google Play: {"ate": 15}, {"ate": null} = 18 ou mais. Nulo = não compartilhada ou loja sem resposta. */
+    private fun idade(r: MethodChannel.Result) {
+        val loja = AgeSignalsManagerFactory.create(applicationContext)
+        loja.requestAgeSignalsAccess(AgeSignalsAccessRequest.builder().setActivity(this).build())
+            .addOnSuccessListener { a ->
+                if (a.ageSignalsStatus() != AgeSignalsStatus.SHARED) return@addOnSuccessListener r.success(null)
+                loja.checkAgeSignals(AgeSignalsRequest.builder().build())
+                    .addOnSuccessListener { s -> r.success(if (s.ageLower() == null) null else mapOf("ate" to s.ageUpper())) }
+                    .addOnFailureListener { r.success(null) }
+            }
+            .addOnFailureListener { r.success(null) }
     }
 
     private fun pedir(r: MethodChannel.Result) {

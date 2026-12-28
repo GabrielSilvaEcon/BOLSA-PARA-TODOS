@@ -16,6 +16,7 @@ import '../termos.dart' show abrirSite;
 import 'cenario.dart';
 import 'editor_pecas.dart';
 import 'personagem.dart';
+import '../toque.dart';
 
 /// Uma categoria do editor: as cores (bolinhas) em cima e as peças (cartões) embaixo. Os nomes dos campos são os do servidor.
 typedef _Aba = ({String id, String nome, String? cor, List<String> pecas});
@@ -364,7 +365,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
                     padding: EdgeInsets.fromLTRB(31 * u, 34 * u, 31 * u, 34 * u),
                     child: Semantics(
                       button: true,
-                      child: GestureDetector(
+                      child: Toque(
                         key: const Key('credito_personagem'),
                         behavior: HitTestBehavior.opaque,
                         onTap: () async {

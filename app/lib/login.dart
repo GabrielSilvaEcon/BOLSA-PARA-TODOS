@@ -10,6 +10,7 @@ import 'links_email.dart';
 import 'pecas_ouro.dart';
 import 'perfil_pecas.dart' show rubik;
 import 'termos.dart';
+import 'toque.dart';
 
 /// Entrar, criar conta e recuperar a senha, pelo Supabase Auth (e-mail e senha).
 class LoginTela extends StatefulWidget {
@@ -181,7 +182,7 @@ class _LoginTelaState extends State<LoginTela> {
     Widget meio(double centro, double alt, Widget c) => Positioned(left: 0, right: 0, top: (centro - alt / 2) * u, height: alt * u, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: c)));
     Widget botao(Key chave, String arte, double larg, String t, bool claro, VoidCallback f) => Semantics(
           button: true,
-          child: GestureDetector(
+          child: Toque(
             key: chave,
             behavior: HitTestBehavior.opaque,
             onTap: _ocupado ? null : f,
@@ -225,7 +226,7 @@ class _LoginTelaState extends State<LoginTela> {
         110,
         Semantics(
           button: true,
-          child: GestureDetector(
+          child: Toque(
             key: const Key('entrar_criar'),
             behavior: HitTestBehavior.opaque,
             onTap: _ocupado ? null : () => _abrir(criar: true),
@@ -244,7 +245,7 @@ class _LoginTelaState extends State<LoginTela> {
   /// Quem entra pela primeira vez cria a conta: o aviso fica em todo caminho de entrada, e o toque abre os textos.
   Widget _termos(double tam, Color cor) => Semantics(
         button: true,
-        child: GestureDetector(
+        child: Toque(
           key: const Key('entrar_termos'),
           behavior: HitTestBehavior.opaque,
           onTap: () async {

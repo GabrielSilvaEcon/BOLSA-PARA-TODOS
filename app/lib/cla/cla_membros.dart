@@ -12,6 +12,7 @@ import 'cla_casa.dart';
 import 'cla_pecas.dart';
 import 'cla_recrutar.dart';
 import 'cla_tema.dart';
+import '../toque.dart';
 
 const _ordemCargo = {'lider': 0, 'oficial': 1, 'veterano': 2, 'membro': 3};
 
@@ -183,7 +184,7 @@ class _ClaMembrosState extends State<ClaMembros> {
     final online = membros.where((m) => m['online'] == true).length;
     return Semantics(
       button: true,
-      child: GestureDetector(
+      child: Toque(
         key: const Key('mb_resumo'),
         onTap: () => showDialog<void>(context: context, builder: (_) => FichaCla(api: widget.api, clan: c, membro: true)), // o lema e a descrição por inteiro
         child: PainelGuerra(

@@ -7,6 +7,7 @@ import 'pecas_ouro.dart';
 import 'perfil_pecas.dart' show rubik;
 import 'protecao.dart';
 import 'termos.dart' show abrirPaginaResponsaveis;
+import 'toque.dart';
 
 Future<void> abrirResponsavel(BuildContext context, Api api) =>
     Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => ResponsavelTela(api: api)));
@@ -147,7 +148,7 @@ class _ResponsavelTelaState extends State<ResponsavelTela> {
           Text(
             Protecao.supervisao
                 ? 'Um responsável cuida desta conta. Ele vê o tempo de jogo e as amizades, mas não lê as mensagens.'
-                : 'Esta conta é de alguém com menos de 18 anos. O que permite contato com outras pessoas começa desligado, e só um responsável pode ligar.',
+                : 'Esta conta é de alguém com menos de 18 anos. O contato com outras pessoas e as compras começam desligados, e só um responsável pode ligar.',
             style: rubik(46 * u, cor: cinzaLetra),
           ),
           SizedBox(height: 34 * u),
@@ -156,7 +157,7 @@ class _ResponsavelTelaState extends State<ResponsavelTela> {
                 key: const Key('resp_entrar'), u: u, larg: 1160, alt: 140, tam: 54, aoTocar: _ocupado ? null : (Protecao.supervisao ? _entrar : _criar)),
           ),
         ]),
-      _cartao(u, 'CONTATO COM OUTRAS PESSOAS', [
+      _cartao(u, 'O QUE ESTA CONTA PODE FAZER', [
         for (final MapEntry(key: k, value: (nome, texto)) in liberacoes.entries)
           Padding(
             padding: EdgeInsets.symmetric(vertical: 12 * u),
@@ -224,7 +225,7 @@ class _ResponsavelTelaState extends State<ResponsavelTela> {
     return Semantics(
       button: true,
       selected: on,
-      child: GestureDetector(
+      child: Toque(
         key: Key('resp_lim_$n'),
         behavior: HitTestBehavior.opaque,
         onTap: on || _ocupado ? null : () => _salvar(limite: n),

@@ -7,7 +7,8 @@ Como fica guardado (no banco, em config_sistema; ver banco.py, seção "Amigos")
      enviada (eu pedi) · recebida (ele pediu) · amigos.
    A linha de quem RECEBE é inserida primeiro e de forma atômica: dois pedidos cruzados viram amizade, nunca duplicam.
  · Bloqueio: `blq|<quem bloqueou>|<bloqueado>`. Desfaz a amizade e os pedidos, e esconde os perfis nos dois sentidos.
- · Denúncia: `den|<quem>|<alvo>|<dia>` (uma por pessoa, por alvo, por dia). Vai para a administração.
+ · Denúncia: `den|<quem>|<alvo>|<dia>` (uma de perfil por dia) ou `den|<quem>|<alvo>|<dia>|<mensagem>` (uma por mensagem). Vai para a administração
+   (moderacao.py), com o trecho denunciado.
  · Convite para jogar: `cvj|<convidado>|<quem convidou>` com o jogo e o código da sala privada criada pelo fluxo normal do jogo.
 """
 from __future__ import annotations
@@ -20,13 +21,18 @@ MAX_AMIGOS = 200
 MAX_PEDIDOS_ENVIADOS = 50
 CONVITE_VALIDO_MIN = 30                  # a sala privada espera por pouco tempo: convite mais velho que isso some da lista
 TEXTO_DENUNCIA_MAX = 300
+DENUNCIAS_DIA = 10                       # mensagens da mesma pessoa que alguém pode denunciar num dia
 MOTIVOS = {
-    "nome": "Nome ou foto ofensivos",
-    "bio": "Biografia ofensiva",
+    "nome": "Nome, foto ou biografia ofensivos",
+    "bio": "Nome, foto ou biografia ofensivos",      # código antigo, de denúncias já feitas
     "golpe": "Golpe, spam ou divulgação",
     "trapaca": "Trapaça nos jogos",
+    "ofensa": "Ofensa",
+    "assedio": "Assédio ou ameaça",
+    "menor": "Conversa imprópria com menor de idade",
     "outro": "Outro motivo",
 }
+GRAVES = ("menor", "assedio")            # vão na frente da fila da administração, e nunca ficam só com a moderação do clã
 JOGOS_CONVITE = {"trade": "Trade Battle", "ticker": "Ticker Battle"}
 
 

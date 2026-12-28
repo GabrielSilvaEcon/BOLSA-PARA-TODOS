@@ -2,7 +2,7 @@
 
 ## 1. Primeira mensagem (pedir o e-mail)
 
-> Fala! 👋 Tô lançando o **TickerHunters**, um jogo de celular pra aprender a operar na bolsa **sem arriscar dinheiro de verdade**: batalhas de trade com gráficos reais, ranking, clãs e lições.
+> Fala! 👋 Tô lançando o **TickerHunters**, um jogo de celular pra aprender a operar na bolsa **sem arriscar dinheiro de verdade**: batalhas de trade em gráficos simulados, ranking, clãs e lições.
 >
 > Preciso de **testadores** pra liberar o app na Play Store. Topa?
 > • Precisa de um celular **Android**.

@@ -6,10 +6,13 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../confirmacao.dart';
 import '../idade_tela.dart';
+import '../situacao_conta.dart';
 import '../main.dart' show FundoApp;
 import '../mesa_trade.dart' show MesaTradeTela;
 import '../navegacao.dart' show saldoMudou;
 import '../personagem/editor_personagem.dart';
+import '../protecao.dart' show Protecao;
+import '../sinal_idade.dart';
 import 'alvos.dart';
 import 'cofre_boas_vindas.dart';
 import 'foco.dart';
@@ -30,7 +33,7 @@ class PortaoComeco extends StatefulWidget {
 }
 
 class _PortaoComecoState extends State<PortaoComeco> {
-  Map<String, dynamic>? _d;
+  Map<String, dynamic>? _d, _suspensa;
   bool _semServidor = false, _convida = false;
   Object? _avatar;
 
@@ -56,8 +59,30 @@ class _PortaoComecoState extends State<PortaoComeco> {
       final d = await widget.api.get('/comeco');
       if ('${d['etapa']}' == 'mesa' || '${d['etapa']}' == 'partida2') await _lerAvatar();
       if (mounted) setState(() => _d = d);
-    } catch (_) {
+      if (d['idade'] == 'ok') unawaited(_sinalDaLoja());
+    } catch (e) {
+      if (motivoDoServidor(e) != null && await _estaSuspensa()) return;
       if (mounted) setState(() => _semServidor = true); // sem rede, ou servidor antigo: só o portão do avatar, como sempre
+    }
+  }
+
+  /// A loja sabe a faixa de idade: se for menor do que a informada, a proteção entra na hora.
+  Future<void> _sinalDaLoja() async {
+    final r = await mandarSinalDeIdade(widget.api);
+    if (r == null || !mounted) return;
+    if (r['idade'] == 'menor') return setState(() => _d = {..._d!, ...r});
+    if (r['protegido'] == true && !Protecao.ativa) Protecao.estado.value = await widget.api.post('/uso', {}).catchError((_) => <String, dynamic>{});
+  }
+
+  /// O servidor recusou: se for conta suspensa, mostra o motivo e onde contestar.
+  Future<bool> _estaSuspensa() async {
+    try {
+      final s = await widget.api.get('/conta/situacao');
+      if (s['suspensa'] != true) return false;
+      if (mounted) setState(() => _suspensa = s);
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -112,11 +137,15 @@ class _PortaoComecoState extends State<PortaoComeco> {
 
   @override
   Widget build(BuildContext context) {
+    if (_suspensa case final s?) return SituacaoConta(api: widget.api, dados: s);
     if (_semServidor) return PortaoPersonagem(api: widget.api, child: widget.child);
     if (_d == null) return const Scaffold(backgroundColor: Color(0xFF0C276C), body: Center(child: CircularProgressIndicator()));
     final idade = _d!['idade'];
     if (idade == 'falta' || idade == 'menor') {
-      return IdadeTela(api: widget.api, volta: idade == 'menor' ? '${_d!['volta']}' : null, aoResponder: (r) => setState(() => _d = {..._d!, ...r}));
+      return IdadeTela(api: widget.api, volta: idade == 'menor' ? '${_d!['volta'] ?? ''}' : null, aoResponder: (r) {
+        setState(() => _d = {..._d!, ...r});
+        if (r['idade'] == 'ok') unawaited(_sinalDaLoja());
+      });
     }
     final tela = switch (_etapa) {
       'partida1' => PartidaTreinoTela(treino: Treino.primeira, avatar: 'sombra', botao: 'ABRIR MEU COFRE', segPorVela: widget.segPorVela, aoVencer: () => _guardar('partida1'), aoContinuar: _seguir),

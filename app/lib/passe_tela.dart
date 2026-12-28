@@ -10,8 +10,10 @@ import 'idioma/pecas.dart';
 import 'animacoes.dart' show Conta, Flutua, Pressionavel, Respira, Salta;
 import 'api.dart';
 import 'cofres.dart' show coresCofre;
+import 'compras.dart';
 import 'comemoracao.dart' show ComemoracaoCapa, verComemoracao;
 import 'confete.dart';
+import 'confirmacao.dart' show mostrarRecado;
 import 'efeitos_home.dart' show Brilhos, Efeitos, PassaLuz, RaiosLuz;
 import 'previa_item.dart';
 import 'mesa_pecas.dart' show Confere;
@@ -23,8 +25,11 @@ import 'perfil.dart' show imagemAvatar;
 import 'perfil_pecas.dart' show TextoOuro, rubik;
 import 'personagem/aro_vip.dart';
 import 'personagem/cenario.dart' show MiniCenario;
+import 'protecao.dart' show Protecao;
+import 'responsavel_tela.dart' show abrirResponsavel;
 import 'revelacao.dart' show Premio, revelarPremios;
 import 'som.dart';
+import 'toque.dart';
 
 /// Passe de temporada: barra de nível e 50 níveis com prêmio grátis e premium. Os pontos vêm das partidas online.
 class PasseTela extends StatefulWidget {
@@ -47,6 +52,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
   double _andarAlto = 0;
 
   Map<String, dynamic>? _d;
+  String? _precoPlay; // como a Google Play cobra, na moeda da pessoa
   String? _erro;
   bool _ocupado = false;
 
@@ -85,6 +91,16 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
     }
   }
 
+  Future<Map<String, dynamic>?> _comprarNaPlay() async {
+    if (!Protecao.pode('compras')) {
+      await abrirResponsavel(context, widget.api);
+      return null;
+    }
+    final r = await comprarNaPlay(widget.api, 'passe_premium');
+    if (r?['pendente'] == true && mounted) await mostrarRecado(context, titulo: 'COMPRA EM ANÁLISE', texto: '${r!['msg']}');
+    return (r?['passe'] as Map?)?.cast<String, dynamic>();
+  }
+
   void _aviso(String t, {TomAviso tom = TomAviso.erro, String? titulo}) => avisar(context, t, tom: tom, titulo: titulo);
 
   Future<void> _resgatar(int n, String t) async {
@@ -111,7 +127,10 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
   }
 
   Future<void> _premium() async {
-    final preco = 'R\$ ${_d?['preco_reais'] ?? ''}', comprar = widget.comprar, linhas = (_d!['linhas'] as List).cast<Map>();
+    final vende = _d?['venda'] == true && comprasNoAparelho;
+    if (vende) _precoPlay ??= (await precosDaLoja(const ['passe_premium']))['passe_premium'];
+    if (!mounted) return;
+    final preco = _precoPlay ?? 'R\$ ${_d?['preco_reais'] ?? ''}', comprar = widget.comprar ?? (vende ? _comprarNaPlay : null), linhas = (_d!['linhas'] as List).cast<Map>();
     final ok = await janelaOuro<bool>(
         context,
         (c, u) => [
@@ -364,7 +383,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
             child: Semantics(
               button: true,
               label: 'Voltar',
-              child: GestureDetector(key: const Key('voltar'), behavior: HitTestBehavior.opaque, onTap: () => Navigator.maybePop(context), child: CustomPaint(size: Size(87 * u, 88 * u), painter: VoltarPasse(u))),
+              child: Toque(key: const Key('voltar'), behavior: HitTestBehavior.opaque, onTap: () => Navigator.maybePop(context), child: CustomPaint(size: Size(87 * u, 88 * u), painter: VoltarPasse(u))),
             ),
           ),
           Positioned(
@@ -409,7 +428,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
       height: 224 * u,
       child: CustomPaint(
         painter: PainelNivel(u),
-        child: GestureDetector(
+        child: Toque(
           behavior: HitTestBehavior.opaque,
           onTap: () => _comoSobe(d),
           child: Stack(children: [
@@ -486,7 +505,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
     return Semantics(
       button: pode,
       label: '${_nome(p)}, nível $n, ${prem ? 'premium' : 'grátis'}${pego ? ', resgatado' : pode ? ', resgatar' : ''}',
-      child: GestureDetector(
+      child: Toque(
         key: Key('passe_${t}_$n'),
         behavior: HitTestBehavior.opaque,
         onTap: pode
@@ -591,7 +610,7 @@ Positioned.fill(child: Padding(padding: EdgeInsets.only(top: _legenda(x) == null
     return Semantics(
       button: true,
       label: 'Prêmios do nível ${l['nivel']}: ${_nome(g)} e ${_nome(p)}',
-      child: GestureDetector(
+      child: Toque(
         key: const Key('passe_premios_finais'),
         behavior: HitTestBehavior.opaque,
         onTap: () => _lista?.animateTo(_lista!.position.maxScrollExtent, duration: const Duration(milliseconds: 900), curve: Curves.easeInOutCubic),

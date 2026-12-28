@@ -1,14 +1,13 @@
 name: app_playstore
-# Pacote da Play Store (.aab), assinado com a CHAVE DE ENVIO (upload key) guardada só nos segredos do GitHub.
+# Pacote da Play Store (.aab), assinado com a CHAVE DE ENVIO (upload key).
 # Roda só à mão (Actions → app_playstore → Run workflow). Não publica nada: o .aab fica como artefato para você enviar no Play Console.
-# Segredos necessários (Settings → Secrets and variables → Actions):
-#   PLAY_KEYSTORE_B64  arquivo upload.jks em base64
-#   PLAY_KEY_SENHA     senha da chave (a mesma para o arquivo e para a chave)
-#   PLAY_KEY_ALIAS     apelido da chave (ex.: upload)
+# Só precisa de UM segredo (Settings → Secrets and variables → Actions): PLAY_KEY_SENHA, uma senha de pelo menos 20 caracteres.
+# Na primeira vez a chave é criada aqui e guardada, cifrada com essa senha (AES-256), na release "chave-de-envio". Sem a senha o arquivo não abre.
+# Guarde a senha: sem ela é preciso pedir uma chave de envio nova ao suporte do Google Play (a chave final do app fica com o Google).
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   aab:
     runs-on: ubuntu-latest
@@ -23,36 +22,33 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Conferir os segredos
+      - name: Chave de envio
         env:
-          K: ${{ secrets.PLAY_KEYSTORE_B64 }}
-          S: ${{ secrets.PLAY_KEY_SENHA }}
-          A: ${{ secrets.PLAY_KEY_ALIAS }}
+          PLAY_KEY_SENHA: ${{ secrets.PLAY_KEY_SENHA }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          [ -n "$K" ] && [ -n "$S" ] && [ -n "$A" ] || { echo "::error::Faltam os segredos PLAY_KEYSTORE_B64, PLAY_KEY_SENHA ou PLAY_KEY_ALIAS"; exit 1; }
+          [ ${#PLAY_KEY_SENHA} -ge 20 ] || { echo "::error::Crie o segredo PLAY_KEY_SENHA com pelo menos 20 caracteres"; exit 1; }
+          C="-aes-256-cbc -pbkdf2 -iter 1000000 -pass env:PLAY_KEY_SENHA"
+          if gh release view chave-de-envio >/dev/null 2>&1; then
+            gh release download chave-de-envio -p upload.jks.enc
+            openssl enc -d $C -in upload.jks.enc -out "$RUNNER_TEMP/upload.jks" || { echo "::error::A senha não é a mesma de quando a chave foi criada"; exit 1; }
+          else
+            keytool -genkeypair -keystore "$RUNNER_TEMP/upload.jks" -storetype PKCS12 -alias upload -keyalg RSA -keysize 4096 -validity 12000 \
+              -storepass:env PLAY_KEY_SENHA -keypass:env PLAY_KEY_SENHA -dname "CN=TickerHunters"
+            openssl enc $C -in "$RUNNER_TEMP/upload.jks" -out upload.jks.enc
+            gh release create chave-de-envio upload.jks.enc --prerelease --title "Chave de envio (cifrada)" --notes "Arquivo cifrado que só o robô da Play Store abre. Não apague."
+          fi
+          rm -f upload.jks.enc
       - name: Projeto Android (igual ao APK de teste)
         working-directory: app
         run: |
-          flutter create --project-name tickerhunters --org com.tickerhunters --platforms android . --no-overwrite || true
-          rm -f test/widget_test.dart
-          M=android/app/src/main/AndroidManifest.xml
-          grep -q 'android.permission.INTERNET' $M || sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' $M
-          sed -i 's#android:label="[^"]*"#android:label="TickerHunters"#' $M
-          grep -q 'login-callback' $M || sed -i 's#</activity>#<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="io.supabase.tickerhunters" android:host="login-callback"/></intent-filter>\n        </activity>#' $M
-          # AdMob (vídeo premiado): sem este código no manifesto o app fecha ao abrir. Enquanto não há conta, é o código de exemplo do Google
-          grep -q 'gms.ads.APPLICATION_ID' $M || sed -i "s#</application>#    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$(tr -d '[:space:]' < admob_app_id.txt)\"/>\n    </application>#" $M
-          grep -q 'android:value="ca-app-pub-' $M
-          cp proguard-rules.pro android/app/        # o que o compilador não pode tirar do app
-          flutter pub get
-          dart run flutter_launcher_icons
-          dart run flutter_native_splash:create
+          bash preparar_android.sh
+          flutter analyze --no-fatal-infos
           flutter test
       - name: Assinatura com a chave de envio
         working-directory: app/android/app
-        env:
-          K: ${{ secrets.PLAY_KEYSTORE_B64 }}
         run: |
-          echo "$K" | base64 -d > upload.jks
+          cp "$RUNNER_TEMP/upload.jks" upload.jks
           python3 - <<'PY'
           import re
           p = "build.gradle.kts"; s = open(p).read()
@@ -60,7 +56,7 @@ jobs:
                   create("upload") {
                       storeFile = file("upload.jks")
                       storePassword = System.getenv("PLAY_KEY_SENHA")
-                      keyAlias = System.getenv("PLAY_KEY_ALIAS")
+                      keyAlias = "upload"
                       keyPassword = System.getenv("PLAY_KEY_SENHA")
                   }
               }
@@ -75,10 +71,9 @@ jobs:
         env:
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
           PLAY_KEY_SENHA: ${{ secrets.PLAY_KEY_SENHA }}
-          PLAY_KEY_ALIAS: ${{ secrets.PLAY_KEY_ALIAS }}
         run: |
           flutter build appbundle --release --build-number=${{ github.run_number }} --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY --dart-define=VERSAO_APP=${{ github.run_number }} --dart-define=VERSAO_PLAY=true
-          rm -f android/app/upload.jks
+          rm -f android/app/upload.jks "$RUNNER_TEMP/upload.jks"
           cp build/app/outputs/bundle/release/app-release.aab ../tickerhunters.aab
       - uses: actions/upload-artifact@v4
         with:

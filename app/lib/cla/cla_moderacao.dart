@@ -9,6 +9,7 @@ import 'cla_api.dart';
 import 'cla_casa.dart';
 import 'cla_pecas.dart';
 import 'cla_tema.dart';
+import '../toque.dart';
 
 const _apagado = Color(0xFFA0B5C7);
 
@@ -202,7 +203,7 @@ class _ClaModeracaoState extends State<ClaModeracao> {
   Widget _fechada(double u, Map<String, dynamic> d) => Semantics(
         button: true,
         label: 'Abrir a denúncia',
-        child: GestureDetector(
+        child: Toque(
           key: ValueKey('mod_abrir_${d['id']}'),
           behavior: HitTestBehavior.opaque,
           onTap: _decidindo != null ? null : () => setState(() => _aberta = d['id'] as String),

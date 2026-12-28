@@ -17,6 +17,8 @@ from datetime import datetime, timedelta, timezone
 
 import banco
 import clan_servico as S
+import filtro_texto as FT
+import moderacao as MO
 import protecao as PT
 import seguranca as seg
 
@@ -108,6 +110,13 @@ def _antispam(clan_id: str, email: str, texto: str, agora: datetime, cfg: dict) 
         raise S.ErroCla("Mensagem repetida.")
 
 
+def _conferido(texto: str) -> str:
+    """O texto como ele pode aparecer para os outros (filtro_texto.py)."""
+    if (r := FT.recusa(texto)):
+        raise S.ErroCla(r)
+    return FT.cobrir(texto)
+
+
 def _enviar(clan_id: str, de: str, texto: str, para: str | None, chave: str | None, agora: datetime) -> dict:
     cfg = config()
     t = _limpo(texto, cfg["msg_max"])
@@ -118,6 +127,7 @@ def _enviar(clan_id: str, de: str, texto: str, para: str | None, chave: str | No
     ate = silenciado_ate(clan_id, de, agora)
     if ate:
         raise S.ErroCla(f"Você está silenciado até {ate[:16].replace('T', ' ')} (UTC).")
+    MO.exigir_voz(de, S.ErroCla, agora)
     _antispam(clan_id, de, t, agora, cfg)
     linha = {"id": uuid.uuid4().hex, "clan_id": clan_id, "canal": "privada" if para else "geral", "de_email": de, "para_email": para, "texto": t, "criado_em": _iso(agora),
              "chave": (chave or None), "conversa": "|".join(sorted([de, para])) if para else None, "removida": 0, "removida_por": None}
@@ -158,7 +168,7 @@ def enviar_chat(clan_id: str, email: str, texto: str, chave: str | None = None, 
     _membro(clan_id, email)
     _exigir_conversa(email)
     _presenca(clan_id, email, agora)
-    return _enviar(clan_id, email, texto, None, _chave_do_app(chave), agora)
+    return _enviar(clan_id, email, _conferido(texto), None, _chave_do_app(chave), agora)
 
 
 # O replay de um duelo é uma mensagem comum do chat (vale denúncia, remoção, silêncio e limite de envio). Os dados do cartão vão na `chave`:
@@ -254,7 +264,7 @@ def enviar_privada(clan_id: str, de: str, para: str, texto: str, chave: str | No
             raise S.ErroCla(PT.MSG["conversas"])
         if not (PT.pode(para, "conversas") and PT.pode(para, "cla")) or (banco.cfg_ler(f"amz|{a}|{b}") or {}).get("estado") != AM.AMIGOS:
             raise S.ErroCla(PT.MSG_OUTRO)
-    return _enviar(clan_id, de, texto, para, chave, agora)
+    return _enviar(clan_id, de, _conferido(texto), para, chave, agora)
 
 
 def ler_privada(clan_id: str, email: str, com: str, antes: str | None = None, depois: str | None = None, limite: int = 30) -> dict:
@@ -312,7 +322,7 @@ def publicar(clan_id: str, autor: str, texto: str, titulo: str = "", tipo: str =
     _exigir_conversa(autor)
     if tipo not in ("comunicado", "aviso", "publicacao"):
         raise S.ErroCla("Tipo inválido.")
-    t = _limpo(texto, cfg["mural_max"])
+    t, titulo = _conferido(_limpo(texto, cfg["mural_max"])), _conferido(str(titulo or ""))
     if chave:
         ja = banco._selecionar("clan_announcements", {"clan_id": clan_id, "autor": autor, "chave": chave}, ["id"], limite=1)
         if ja:
@@ -321,6 +331,7 @@ def publicar(clan_id: str, autor: str, texto: str, titulo: str = "", tipo: str =
         _exigir_vaga_fixo(clan_id, cfg)
     if silenciado_ate(clan_id, autor, agora):
         raise S.ErroCla("Você está silenciado.")
+    MO.exigir_voz(autor, S.ErroCla, agora)
     linha = {"id": uuid.uuid4().hex, "clan_id": clan_id, "autor": autor, "titulo": str(titulo or "")[:cfg["titulo_max"]], "texto": t, "fixado": 1 if fixar else 0,
              "tipo": tipo, "chave": chave or None, "criado_em": _iso(agora), "removido": 0}
     try:
@@ -387,7 +398,23 @@ def _pode_moderar(clan_id: str, autor: str, alvo: str) -> dict:
     return a
 
 
+def _para_a_administracao(clan_id: str, autor: str, msg: dict, motivo: str) -> None:
+    """Denúncia grave, ou contra o líder ou um gestor (ninguém do clã a julgaria com isenção): vai também para a fila da administração."""
+    import amigos as AM
+    alvo = S.membro(clan_id, msg["de_email"])
+    if motivo not in AM.GRAVES and (alvo or {}).get("cargo") not in S.PERMISSOES["moderar"]:
+        return
+    c = banco.sis_conta_por_email(autor) or {}
+    try:
+        banco.denunciar(banco.Ator(id=c.get("id") or "", email=autor, papel="usuario"), banco._h_conta(msg["de_email"]), motivo if motivo in AM.MOTIVOS else "outro",
+                        "Mensagem no clã", msg["texto"], "cla", msg["id"])
+    except AM.ErroAmigos as e:                             # quem nunca abriu o perfil não tem ficha: a denúncia segue no clã
+        banco.registrar_erro("clan_social.administracao", e)
+
+
 def denunciar(clan_id: str, autor: str, mensagem_id: str, motivo: str, agora: datetime | None = None) -> dict:
+    """`motivo`: um código de amigos.MOTIVOS; o app antigo manda o texto pronto."""
+    import amigos as AM
     agora, cfg = _agora(agora), config()
     _membro(clan_id, autor)
     msg = banco._selecionar("clan_messages", {"id": mensagem_id, "clan_id": clan_id}, None, limite=1)
@@ -400,9 +427,10 @@ def denunciar(clan_id: str, autor: str, mensagem_id: str, motivo: str, agora: da
         raise S.ErroCla("Você não pode denunciar a própria mensagem.")
     try:
         banco._inserir("clan_moderation", {"id": uuid.uuid4().hex, "clan_id": clan_id, "tipo": "denuncia", "alvo_email": msg["de_email"], "mensagem_id": mensagem_id, "autor": autor,
-                                           "motivo": str(motivo or "")[:300], "estado": "aberta", "trecho": msg["texto"][:500], "criado_em": _iso(agora)})
+                                           "motivo": AM.MOTIVOS.get(motivo, str(motivo or ""))[:300], "estado": "aberta", "trecho": msg["texto"][:500], "criado_em": _iso(agora)})
     except banco.Duplicado:
         return {"ok": True, "replay": True}
+    _para_a_administracao(clan_id, autor, msg, motivo)
     if msg["canal"] == "geral":
         n = len(banco._selecionar("clan_moderation", {"mensagem_id": mensagem_id, "tipo": "denuncia"}, ["id"], limite=cfg["denuncias_para_ocultar"] + 1))
         if n >= cfg["denuncias_para_ocultar"] and banco._atualizar_n("clan_messages", {"id": mensagem_id, "removida": 0}, {"removida": 1, "removida_por": "auto:denuncias"}):

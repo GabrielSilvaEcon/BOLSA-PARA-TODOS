@@ -7,6 +7,7 @@ import 'escudo.dart' show Escudo;
 import 'perfil.dart' show imagemAvatar;
 import 'perfil_pecas.dart' show TextoOuro, rubik;
 import 'social.dart' show BotaoLiso, CartaoAmigo, CorLisa;
+import 'toque.dart';
 
 /// As peças da aba Ranking da tela Amigos: o pódio dos três primeiros, a faixa de quanto falta, os cartões dos outros e a sua posição.
 /// Medidas em [u] = largura / 1189 (as mesmas da tela Amigos); as do pódio, em [_k] = largura / 1449, que é a largura da arte.
@@ -53,7 +54,7 @@ class PodioAmigos extends StatelessWidget {
         child: Semantics(
           button: true,
           label: x == null ? 'Convidar um amigo' : 'Ver perfil de ${x['nome']}',
-          child: GestureDetector(
+          child: Toque(
             key: Key('ra_podio_${i + 1}'),
             behavior: HitTestBehavior.opaque,
             onTap: x == null ? aoConvidar : () => aoTocar(x),

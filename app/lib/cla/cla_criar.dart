@@ -9,6 +9,7 @@ import 'cla_arte.dart';
 import 'cla_casa.dart';
 import 'cla_pecas.dart';
 import 'cla_tema.dart';
+import '../toque.dart';
 
 const _apagado = Color(0xFF9AACBB);
 
@@ -186,7 +187,7 @@ class _ClaCriarState extends State<ClaCriar> {
       button: true,
       selected: sel,
       excludeSemantics: true,
-      child: GestureDetector(
+      child: Toque(
         key: ValueKey('brasao_$b'),
         onTap: () => setState(() => _brasao = b),
         child: SizedBox(
@@ -218,7 +219,7 @@ class _ClaCriarState extends State<ClaCriar> {
   Widget _entrada(double u, String chave, String icone, String t, String sub, bool sel, VoidCallback aoTocar) => Semantics(
         button: true,
         selected: sel,
-        child: GestureDetector(
+        child: Toque(
           key: Key(chave),
           behavior: HitTestBehavior.opaque,
           onTap: aoTocar,
@@ -263,7 +264,7 @@ class _DuasAbas extends StatelessWidget {
       ? BotaoGuerra(t, key: Key(chave), alt: 86 * u, tam: 38 * u, aceso: true, cor: CorBotao.ouro, aoTocar: () {})
       : Semantics(
           button: true,
-          child: GestureDetector(key: Key(chave), behavior: HitTestBehavior.opaque, onTap: () => aoTrocar(d), child: SizedBox(height: 86 * u, child: Center(child: Text(t, style: rubik(38 * u, p: FontWeight.w600))))),
+          child: Toque(key: Key(chave), behavior: HitTestBehavior.opaque, onTap: () => aoTrocar(d), child: SizedBox(height: 86 * u, child: Center(child: Text(t, style: rubik(38 * u, p: FontWeight.w600))))),
         );
 
   @override

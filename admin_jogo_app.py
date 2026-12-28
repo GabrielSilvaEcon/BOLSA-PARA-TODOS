@@ -98,7 +98,7 @@ def _jogador(a) -> None:
                 _erro(e)
     with col2:
         st.markdown("**Conta**")
-        motivo = st.text_input("Motivo (para a auditoria)", key="aj_mot")
+        motivo = st.text_input("Motivo (o jogador vê)", key="aj_mot")
         if c.get("status") == "suspensa":
             if st.button("Reativar conta"):
                 try:
@@ -136,6 +136,8 @@ def _denuncias(a) -> None:
             st.markdown(f"**@{d.get('alvo_usuario') or '—'}** · {MOTIVOS.get(d.get('motivo'), d.get('motivo'))} · {str(d.get('em'))[:16]}")
             if d.get("texto"):
                 st.write(d["texto"])
+            if d.get("trecho"):
+                st.caption(f"Mensagem denunciada: {d['trecho']}")
             b1, b2, b3 = st.columns(3)
             if d.get("email") and b1.button("Ver jogador", key=f"v{d['id']}"):
                 st.session_state["_aj_busca"] = d["email"]
@@ -148,7 +150,7 @@ def _denuncias(a) -> None:
                     _erro(e)
             if d.get("email") and b3.button("Suspender e arquivar", key=f"s{d['id']}"):
                 try:
-                    AJ.definir_status(a, d["email"], "suspensa", f"denúncia: {d.get('motivo')}")
+                    AJ.definir_status(a, d["email"], "suspensa", MOTIVOS.get(d.get("motivo"), "Outro motivo"))
                     AJ.resolver_denuncia(a, d["id"], "punido")
                     st.rerun()
                 except Exception as e:

@@ -15,6 +15,7 @@ import 'convite.dart';
 import 'pecas_ouro.dart';
 import 'recordes.dart';
 import 'sem_conexao.dart';
+import 'toque.dart';
 
 /// Abre o Relatório do Trader por cima de tudo.
 Future<void> abrirRelatorioTrader(BuildContext context, Api api) =>
@@ -99,7 +100,7 @@ class _RelatorioTraderTelaState extends State<RelatorioTraderTela> {
                 child: Semantics(
                   button: true,
                   label: 'Compartilhar relatório',
-                  child: GestureDetector(key: const Key('rel_compartilhar'), behavior: HitTestBehavior.opaque, onTap: d == null ? null : _compartilhar, child: DiscoOuro(u: u, tam: 136, child: CustomPaint(painter: PintorCompartilhar(u)))),
+                  child: Toque(key: const Key('rel_compartilhar'), behavior: HitTestBehavior.opaque, onTap: d == null ? null : _compartilhar, child: DiscoOuro(u: u, tam: 136, child: CustomPaint(painter: PintorCompartilhar(u)))),
                 ),
               ),
               Positioned(left: 66 * u, right: 66 * u, top: 254 * u, child: AbasOuro(u: u, nomes: const ['HOJE', 'SEMANA', 'TEMPORADA'], atual: _aba, chave: 'rel_aba', aoTocar: (i) => setState(() => _aba = i))),

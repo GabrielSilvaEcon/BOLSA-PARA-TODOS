@@ -5,6 +5,7 @@ import '../idioma/pecas.dart';
 import '../perfil_pecas.dart' show rubik;
 import 'cla_casa.dart';
 import 'cla_tema.dart' show ClaCores;
+import '../toque.dart';
 
 /// Painel azul-petróleo das telas do clã; [ouro] = borda dourada.
 class PainelGuerra extends StatelessWidget {
@@ -68,7 +69,7 @@ class BotaoGuerra extends StatelessWidget {
         button: true,
         enabled: aoTocar != null,
         selected: aceso,
-        child: GestureDetector(
+        child: Toque(
           behavior: HitTestBehavior.opaque,
           onTap: aoTocar,
           child: Opacity(
@@ -279,7 +280,7 @@ class AbasMoldura extends StatelessWidget {
       selected: sim,
       label: n > 0 ? '$t, $n para ver' : t,
       excludeSemantics: true,
-      child: GestureDetector(
+      child: Toque(
         key: Key('aba_$id'),
         behavior: HitTestBehavior.opaque,
         onTap: () => aoTocar(i),

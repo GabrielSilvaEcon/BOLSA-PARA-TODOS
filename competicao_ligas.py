@@ -72,7 +72,7 @@ def nome_valido(nome: str) -> tuple[bool, str]:
     if not _NOME.fullmatch(n):
         return False, "Use de 3 a 30 caracteres: letras, números, espaço, ponto, hífen ou sublinhado."
     base = re.sub(r"[\d_.\- ]", "", n.lower())
-    if any(r in base for r in C._RESERVADOS) or any(b in base for b in C._BLOQUEADOS):
+    if any(r in base for r in C._RESERVADOS) or C.FT.improprio(base):
         return False, "Esse nome não é permitido. Escolha outro."
     return True, ""
 

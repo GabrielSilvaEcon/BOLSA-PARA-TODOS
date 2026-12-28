@@ -1,6 +1,6 @@
 # TickerHunters Privacy Policy and Terms of Use
 
-**Last updated:** December 26, 2026
+**Last updated:** December 27, 2026
 
 ## Privacy Policy
 
@@ -15,10 +15,13 @@
 | Player name, avatar and profile | Show you in the ranking, leagues and clans |
 | Game progress (virtual balance, XP, TickerCoins, matches, setups, lessons) | Make the game work |
 | Friendships, invites, clan, and the messages you send in clan chat, on the board and in conversations | Make the social features work |
-| Reports, with an excerpt of the reported message | Moderate the chat and protect players |
+| Reports, with an excerpt of the reported message, penalties and appeals | Moderate chats, protect players and let penalized players defend themselves |
 | Game language | Show the game and send emails in your language |
-| Game notifications | Tell you what happened. On your phone they only appear if you allow them, and reminders are scheduled on the device itself |
+| Game notifications | Tell you what happened. On your phone they only appear if you allow them. Reminders are scheduled on the device itself |
+| Only if you turn on friend and message notifications: the device's notification address (a code from Google's Firebase) and its language | Notify your phone when a friend request, message, challenge or notice arrives. The notification says who wrote, never the text of the message, and is not sent from 10 pm to 8 am (Brasília time) |
+| Only if you buy something: the product, the Google Play order number, the date and a purchase code. We do not receive your card details | Deliver the purchase, undo refunds and keep the receipt |
 | Your answer about age: we keep only whether you are 18 and the day you answered or, if you are not yet, the month when you will turn 18. Your date of birth is not stored | Check the minimum age and protect players aged 16 and 17 |
+| Only in the app installed from Google Play, and if you or your local law allows it: the age range that Google Play reports, when it is under 18 | Give more protection to minors. It is not used for ads or any other purpose |
 | Only on accounts of players aged 16 and 17: play time for each of the last 14 days, what the guardian turned on and their PIN (stored only as an encrypted code) | Make the protection and the Guardian Area work |
 | Security records (e.g., sign-in, password change, deletion) | Protect your account |
 | IP address | Block excessive attempts and abuse. The sign-in and server providers may also log it for security |
@@ -29,7 +32,8 @@
 
 - Player name, avatar, league, trophies and ranking position.
 - Your profile, according to the "Who sees my profile" option in Settings.
-- Clan chat and board messages, visible to clan members; conversations, visible only to the person who receives them. If a message is reported, whoever moderates sees the reported excerpt.
+- Clan chat and board messages, visible to clan members; conversations, visible only to the person who receives them. If a message is reported, whoever moderates sees the reported excerpt: the game's administration and, in the clan chat, also the leader and the managers. The person who reported is not revealed to the reported player.
+- Before each message is delivered, an automatic word-list filter masks swear words and refuses serious insults, personal data and links. It does not catch everything.
 - On supervised accounts of players aged 16 and 17, the guardian sees the play time, the friends list, whether each friend stated they are 18 or over and the day of the last conversation. They do not see the text of the messages.
 
 Do not write personal data in the chat.
@@ -40,7 +44,7 @@ Only with those we need to make the app work:
 
 - **Supabase** (sign-in and database);
 - **Render** (server);
-- **Google** (only if you sign in with Google or watch a rewarded video).
+- **Google** (only if you sign in with Google, watch a rewarded video, turn on friend and message notifications or buy something on Google Play. For a purchase, we send a code that links the payment to your game account, with no name or email).
 
 These services may store and process data outside your country, including outside Brazil and the European Union. We do not sell your data.
 
@@ -53,17 +57,18 @@ These services may store and process data outside your country, including outsid
 
 ### 5. How long we keep it
 
-- **Account, progress and messages:** as long as the account exists.
+- **Account, progress, messages, penalties and appeals:** as long as the account exists.
 - **Notifications:** up to about 6 months.
+- **Device notification address:** until you turn off notifications, sign out or delete the app.
 - **Security records:** up to about 13 months. After the account is deleted, they keep only an internal code, with no name or email.
-- **When you delete your account**, we erase its data, including messages. Besides the security records, a code with no name or email may remain, to prevent the same coupon or free trial from being used again.
+- **When you delete your account**, we erase its data, including messages. Besides the security records, the receipt of each purchase, linked only to an internal code, and a code with no name or email may remain, to prevent the same coupon or free trial from being used again.
 - The providers' backup copies may take some additional time to be replaced.
 
 ### 6. Your rights
 
 You can view, correct and copy your data, and **delete your account** at any time:
 
-- **Copy my data:** Home screen → gear (Settings) → Copy my data. For anything not included in that copy, write to us.
+- **Download my data:** Home screen → gear (Settings) → Download my data. The file contains what we keep about you. If anything seems to be missing, write to us.
 - **Delete the account in the app:** Home screen → gear (Settings) → Delete my account.
 - **Delete the account without the app:** [account deletion page](/excluir-conta).
 
@@ -73,14 +78,14 @@ Questions and requests: TickerHunters@gmail.com.
 
 ### 7. Minors
 
-The app is for people aged **16 and over**. We ask for your date of birth once, before you play, and anyone under 16 cannot play. The age is the one the person states. If the law of your country requires a higher age, the higher age applies.
+The app is for people aged **16 and over**. We ask for your date of birth once, before you play, and anyone under 16 cannot play. The age is the one the person states; if Google Play reports a younger age range, the younger one applies. If the law of your country requires a higher age, the higher age applies.
 
 At ages 16 and 17, the account is protected:
 
-- friend requests, conversations with friends and clan chat start **turned off**, and only the guardian can turn them on;
+- friend requests, conversations with friends, clan chat and real-money purchases start **turned off**, and only the guardian can turn them on;
 - the account does not appear in the player search, and the profile only opens for friends;
 - the guardian can create a PIN in the Guardian Area, limit the daily time and follow the use;
-- phone reminders start turned off;
+- phone notifications start turned off;
 - player name, avatar, league and trophies still appear in matches, in the clan and in the ranking.
 
 Guide for mothers, fathers and guardians: [guardians page](/responsaveis).
@@ -110,14 +115,17 @@ Nothing in the app (setups, Mentor, lessons, charts, rankings) is a recommendati
 - They cannot be converted into money or transferred.
 - They only change how things look (avatar, backgrounds, frames and celebrations). Nothing you buy, with money or with TickerCoins, improves your results in matches.
 - T$, used to upgrade setups, is only earned by playing: it is not sold and is not part of anything you pay for.
-- **Today the game sells nothing for real money.** When purchases become available, they will be processed by the app store, which is the one that receives your card details, and the price will be shown before you confirm.
-- **Ticker Pass Premium:** when it goes on sale, the price and all the prizes will be shown before you buy. It is valid only for the season in which it was bought, each prize unlocks when you reach its level, and nothing is random. The Premium prizes are TickerCoins and items that change how things look. Whatever you claim stays yours after the season; the Premium frame lasts until the season ends. If you already own one of the items, you get TickerCoins instead.
+- **Real-money purchases:** the game may sell TickerCoins packs and the Ticker Pass Premium, only in the app installed from Google Play. Google Play charges you and receives your card details, and the price is shown before you confirm. While sales are not open, the Shop shows "coming soon".
+- **Purchases by players aged 16 or 17:** they start turned off. Only the guardian can turn them on, in the Guardian Area.
+- **Ticker Pass Premium:** the price and all the prizes are shown before you buy. It is valid only for the season in which it was bought, each prize unlocks when you reach its level, and nothing is random. The Premium prizes are TickerCoins and items that change how things look. Whatever you claim stays yours after the season; the Premium frame lasts until the season ends. If you already own one of the items, you get TickerCoins instead.
 - **Vaults:** they are earned by playing, they are not sold, and the prize in each one is random.
-- **Refunds:** for those purchases, you will be able to withdraw within the period set by the law of your country, in addition to the store's refund rules. Ask by email at TickerHunters@gmail.com.
+- **Refunds:** you can withdraw from the purchase within the period set by the law of your country, in addition to Google Play's refund rules. Ask through Google Play or by email at TickerHunters@gmail.com. With the refund, the game removes the TickerCoins that have not been used yet, or the Premium. TickerCoins already used do not become a debt.
 
 ### 5. Rules of conduct
 
-Cheating, using bots, exploiting bugs, insulting other players and using offensive names are forbidden. We may remove messages and suspend accounts that break these rules.
+Cheating, using bots, exploiting bugs, insulting, harassing or threatening other players, having inappropriate conversations with minors, spreading scams and using offensive names are forbidden.
+
+Anyone who breaks these rules may have the message removed, receive a warning, be unable to write in chats for 7 days or have the account suspended, depending on how serious it is. The game shows the reason, and you can appeal each decision once, in the app itself. A suspended player can still appeal, download their data and delete the account.
 
 ### 6. Changes
 

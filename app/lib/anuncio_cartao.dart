@@ -12,6 +12,7 @@ import 'cla/cla_tema.dart' show aviso;
 import 'pecas_ouro.dart';
 import 'resultado_paineis.dart' show BotaoResultado, CorResultado;
 import 'som.dart';
+import 'toque.dart';
 
 const letraBalcao = [Color(0xFFFFFFFF), Color(0xFFFFFFFF), Color(0xFFE3E8F1)];
 
@@ -119,7 +120,7 @@ class _TvAnuncioState extends State<TvAnuncio> {
       width: 264 * u,
       height: 400 * u,
       child: Stack(clipBehavior: Clip.none, children: [
-        em(48, 0, 176, 172, GestureDetector(onTap: pode ? _assistir : null, child: Flutua(altura: pode ? 5 * u : 0, child: Image.asset('assets/loja/tv.webp', filterQuality: FilterQuality.medium)))),
+        em(48, 0, 176, 172, Toque(onTap: pode ? _assistir : null, child: Flutua(altura: pode ? 5 * u : 0, child: Image.asset('assets/loja/tv.webp', filterQuality: FilterQuality.medium)))),
         em(12, 172, 240, 60, LetraRelevo('GRÁTIS', tam: 48, u: u, cores: letraBalcao, contorno: const Color(0xFF36466C), grossura: .2)),
         em(
           19,
@@ -172,26 +173,17 @@ class BotaoArte extends StatefulWidget {
 }
 
 class _BotaoArteState extends State<BotaoArte> {
-  bool _fundo = false;
-
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
-        child: GestureDetector(
-          onTapDown: (_) => setState(() => _fundo = true),
-          onTapUp: (_) => setState(() => _fundo = false),
-          onTapCancel: () => setState(() => _fundo = false),
+        child: Toque(
           onTap: widget.aoTocar,
-          child: AnimatedScale(
-            scale: _fundo ? .95 : 1,
-            duration: const Duration(milliseconds: 90),
-            child: LayoutBuilder(
+          child: LayoutBuilder(
               builder: (_, z) => Stack(fit: StackFit.expand, children: [
                 Image.asset('assets/loja/${widget.arte}.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium),
                 Padding(padding: EdgeInsets.fromLTRB(z.maxWidth * .07, z.maxHeight * .08, z.maxWidth * .07, z.maxHeight * .12), child: FittedBox(fit: BoxFit.scaleDown, child: DefaultTextStyle.merge(style: TextStyle(shadows: [Shadow(color: const Color(0x80000000), offset: Offset(0, z.maxHeight * .03), blurRadius: z.maxHeight * .05)]), child: widget.child))),
               ]),
             ),
-          ),
         ),
       );
 }

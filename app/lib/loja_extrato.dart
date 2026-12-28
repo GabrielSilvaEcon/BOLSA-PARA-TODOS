@@ -11,6 +11,7 @@ import 'pecas_ouro.dart' show FecharOuro, barlow;
 import 'perfil_figuras.dart' show milhar;
 import 'personagem/personagem.dart' show PecaSozinha;
 import 'som.dart';
+import 'toque.dart';
 
 const _verde = Color(0xFF52C873), _vermelho = Color(0xFFF07470), _cinza = Color(0xFFABB5C7), _ouro = Color(0xFFDCA84B);
 const _meses = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
@@ -110,7 +111,7 @@ class _LojaExtratoTelaState extends State<LojaExtratoTela> {
           Semantics(
             button: true,
             selected: _filtro == i,
-            child: GestureDetector(
+            child: Toque(
               key: Key('extrato_filtro_$i'),
               behavior: HitTestBehavior.opaque,
               onTap: () {

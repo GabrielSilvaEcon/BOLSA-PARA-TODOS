@@ -7,6 +7,7 @@ import '../idioma/pecas.dart';
 import '../pecas_ouro.dart' show barlow;
 import '../resultado_paineis.dart' show BotaoResultado, CorResultado;
 import 'alvos.dart';
+import '../toque.dart';
 
 /// A fala do Mentor: o rosto no aro dourado e o balão azul de fio dourado, como na tela aprovada do cofre de boas-vindas (1189 de largura).
 class FalaMentor extends StatelessWidget {
@@ -36,7 +37,7 @@ class FalaMentor extends StatelessWidget {
                     Row(children: [
                       Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(titulo!, key: const Key('mentor_titulo'), style: barlow(54 * u, forte: true, cor: const Color(0xFFF5C86C))))),
                       if (aoSair != null)
-                        GestureDetector(
+                        Toque(
                           key: const Key('treino_sair'),
                           behavior: HitTestBehavior.opaque,
                           onTap: aoSair,

@@ -22,7 +22,7 @@ import uuid
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 import json
 import banco
@@ -140,6 +140,12 @@ def _usuario_supabase(tok: str) -> dict | None:
     return r.json() if r.status_code == 200 else None
 
 
+def _suspensa(email: str) -> dict | None:
+    """A conta suspensa é reconhecida, mas `quem` só deixa ver o motivo, contestar, copiar os dados e excluir."""
+    c = banco.sis_conta_por_email(email)
+    return c if c and c["status"] == "suspensa" else None
+
+
 def _conta_do_token(tok: str) -> dict | None:
     if tok.count(".") != 2:                                         # token de sessão do app atual (e-mail e senha)
         return contas.validar_sessao(tok)
@@ -151,7 +157,7 @@ def _conta_do_token(tok: str) -> dict | None:
     if u and u.get("email") and (u.get("email_confirmed_at") or u.get("confirmed_at")):       # só e-mail confirmado entra no jogo
         meta = u.get("user_metadata") or {}
         r = contas.login_google(u["email"], meta.get("full_name") or meta.get("name") or "")  # cria ou reativa a conta do jogo
-        conta = r.dado if r.ok else None
+        conta = r.dado if r.ok else _suspensa(u["email"])
     if len(_CACHE_AUTH) > 5000:
         _CACHE_AUTH.clear()
     _CACHE_AUTH[tok] = (time.time(), conta)
@@ -170,11 +176,17 @@ MSG_IDADE = "O TickerHunters é para quem tem 16 anos ou mais."
 SEM_IDADE = ("/idade", "/comeco", "/conta", "/auth")      # o que uma conta com menos da idade mínima ainda usa: ver a resposta, copiar os dados, sair e excluir
 
 
+MSG_SUSPENSA = "Sua conta está suspensa. Feche e abra o jogo para ver o motivo e contestar."
+SUSPENSA_PODE = ("/compras/confirmar", "/conta", "/conta/situacao", "/conta/contestar", "/conta/dados", "/conta/excluir")
+
+
 def quem(request: Request, authorization: str = Header(default="")) -> Quem:
     tok = authorization.removeprefix("Bearer ").strip()
     conta = _conta_do_token(tok) if tok else None
     if not conta:
         raise HTTPException(401, "Sessão inválida ou expirada: entre de novo.")
+    if conta.get("status") == "suspensa" and request.url.path not in SUSPENSA_PODE:
+        raise HTTPException(403, MSG_SUSPENSA)
     if not request.url.path.startswith(SEM_IDADE) and PT.faixa(conta["email"]) == "menor":
         raise HTTPException(403, MSG_IDADE)
     return Quem(conta={k: v for k, v in conta.items() if k != "senha_hash"}, email=conta["email"], token=tok)
@@ -377,47 +389,8 @@ def planos_tela(q: Quem = Depends(quem)) -> dict:
     except Exception:
         precos = {}
     out = PT.montar(assin, precos=precos)
-    try:                                                 # compra pelo Mercado Pago (o mesmo do app antigo): preço de cada período
-        import pagamentos as PAG
-        out["pagamento"] = PAG.ligado()
-        for p in out["planos"]:
-            if p["id"] in PAG.PAGOS:
-                p["periodos"] = {k: PAG.valor(p["id"], k, precos) for k in PAG.PERIODOS}
-    except Exception:
-        out["pagamento"] = False
+    out["pagamento"] = False
     return out
-
-
-class AssinarIn(BaseModel):
-    plano: str
-    periodo: str = "mensal"
-
-
-@app.post("/planos/assinar")
-def planos_assinar(b: AssinarIn, q: Quem = Depends(quem)) -> dict:
-    """Cria a cobrança no Mercado Pago e devolve o link da página segura de pagamento (o valor vem do servidor, nunca do app)."""
-    import pagamentos as PAG
-    if not PAG.ligado():
-        raise HTTPException(503, "O pagamento não está disponível agora.")
-    try:
-        d = PAG.criar_cobranca(q.email, b.plano, b.periodo)
-    except PAG.ErroPagamento as e:
-        raise HTTPException(400, str(e))
-    return {"link": d["link"], "valor": d["valor"], "plano": d["plano"], "periodo": d["periodo"]}
-
-
-@app.post("/planos/verificar")
-def planos_verificar(q: Quem = Depends(quem)) -> dict:
-    """Confere no Mercado Pago se a pessoa pagou (ao voltar para o app). Pagamento aprovado libera o plano na hora."""
-    import pagamentos as PAG
-    import planos as PL
-    lib = PAG.verificar(q.email) if PAG.ligado() else []
-    if lib:
-        try:
-            PL._cache["planos"].pop(q.email, None)
-        except Exception:
-            pass
-    return {"liberadas": [{"plano": d.get("plano"), "ate": d.get("ate")} for d in lib], "plano": PL.plano_de(q.email, q.conta.get("papel"))}
 
 
 # ------------------------------------------------------------------ carteira (posições por ativo)
@@ -819,6 +792,22 @@ def idade_responder(b: Nascimento, q: Quem = Depends(quem)) -> dict:
     return ID.situacao(novo, hoje)
 
 
+class SinalLoja(BaseModel):
+    ate: int | None = Field(None, ge=0, le=120)
+
+
+@app.post("/idade/loja")
+def idade_da_loja(b: SinalLoja, q: Quem = Depends(quem)) -> dict:
+    """A faixa de idade que a Google Play informou ao app (Play Age Signals). Só aperta a proteção."""
+    import idade as ID
+    doc, hoje = banco.sis_estado_ler(q.email, "idade"), _agora_brt().date()
+    novo = ID.sinal_da_loja(doc, b.ate, hoje)
+    if (novo.get("loja") or {}).get("ate") != ((doc or {}).get("loja") or {}).get("ate"):
+        banco.sis_estado_gravar(q.email, "idade", novo)
+        PT.esquecer(q.email)
+    return ID.situacao(novo, hoje)
+
+
 # ------------------------------------------------------------------ proteção dos 16 aos 17 anos e Área do Responsável (protecao.py)
 class PinResp(BaseModel):
     pin: str
@@ -950,11 +939,18 @@ def mensagens_dispensar(b: MsgDispensar, q: Quem = Depends(quem)) -> dict:
 
 @app.post("/mensagens/{mid}/denunciar")
 def mensagens_denunciar(mid: str, d: MsgDenuncia, q: Quem = Depends(quem)) -> dict:
-    """Denuncia quem mandou a mensagem (só quem a recebeu). Vai para a mesma fila das denúncias de perfil."""
+    """Denuncia uma mensagem (só quem a recebeu). O texto dela vai junto, copiado do banco. Mesma fila das denúncias de perfil."""
     import mensagens as M
-    de = _msg(M.remetente_de, q.email, mid)
-    ok = _social_erro(banco.denunciar, q.ator, de, d.motivo, ("[mensagem] " + d.texto).strip())
-    return {"ok": True, "msg": "Denúncia enviada. Obrigado por avisar." if ok else "Você já denunciou este jogador hoje."}
+    m = _msg(M.recebida, q.email, mid)
+    ok = _social_erro(banco.denunciar, q.ator, m["de_h"], d.motivo, d.texto, m["texto"], "conversa", m["id"])
+    return {"ok": True, "msg": _msg_denuncia(d.motivo) if ok else "Você já denunciou esta mensagem."}
+
+
+def _msg_denuncia(motivo: str) -> str:
+    import amigos as AM
+    if motivo in AM.GRAVES:
+        return "Denúncia enviada. Você também pode bloquear o jogador no perfil dele. Se estiver com medo, conte a um adulto de confiança."
+    return "Denúncia enviada. Obrigado por avisar."
 
 
 @app.post("/clas/{clan_id}/aviso")
@@ -1122,8 +1118,10 @@ def loja(q: Quem = Depends(quem)) -> dict:
     """Loja Ticker, como a do app antigo (tickercoins_app.pagina_economia): saldo; cofres guardados;
     Loja (itens à venda e os que você tem, com a prévia e o estado de cada um); Extrato (totais, benefícios e histórico)."""
     import baus as B
+    import compras_play as CP
     import loja_vitrine as VT
     from datetime import datetime, timedelta, timezone
+    CP.conferir_de_vez_em_quando(_passe_tirar)
     cid = q.conta.get("id")
     hoje = datetime.now(timezone(timedelta(hours=-3))).date()
     # leituras independentes entre si saem juntas; o que depende de outra (status dos baús) vem depois
@@ -1165,7 +1163,7 @@ def loja(q: Quem = Depends(quem)) -> dict:
               "validade": "Permanente" if not x.get("expira_em") else f"até {_fmt_quando(x['expira_em'])}"} for x in ativos]
     return {"saldo": s, "baus": pend, "cofres_hoje": _cofres_hoje(q), "chances": B.chances(_pesos_cofre()), "itens": itens, "compras": compras, "totais": par["totais"].get(), "historico": hist, "beneficios": benef,
             "anuncio": _anuncio(q, hist_bruto), "combos": _combos(possui), "personagem": pers or None, "pacotes": TC.PACOTES,
-            "passe": _passe_resumo(par["passe"])}
+            "passe": _passe_resumo(par["passe"]), "venda": CP.aberta()}
 
 
 def _item_do_extrato(x: dict) -> dict | None:
@@ -1906,7 +1904,8 @@ def _passe_desenho(q: "Quem", doc: dict) -> dict:
 def passe_tela(q: Quem = Depends(quem)) -> dict:
     doc = _passe_doc(q)
     rosto = _vip_marcar(q, doc)
-    return {**_passe_desenho(q, doc), "avatar_img": rosto, "saldo_tc": TC.saldo(q.conta.get("id"))}
+    import compras_play as CP
+    return {**_passe_desenho(q, doc), "avatar_img": rosto, "saldo_tc": TC.saldo(q.conta.get("id")), "venda": CP.aberta()}
 
 
 class PasseResgateIn(BaseModel):
@@ -1963,15 +1962,84 @@ def passe_resgatar(corpo: PasseResgateIn, q: Quem = Depends(quem)) -> dict:
 
 
 def _passe_liberar(q: "Quem") -> dict:
-    """Libera a trilha premium desta temporada (uma vez). Só a compra em dinheiro confirmada pela Google Play pode chamar isto; TC não compra o Passe."""
+    """Libera a trilha premium desta temporada (uma vez). Só a compra em dinheiro confirmada pela Google Play chama isto; TC não compra o Passe."""
     import passe_batalha as PS
     doc = _passe_doc(q)
     if not doc["premium"]:
         doc["premium"] = True
         banco.sis_estado_gravar(q.email, CHAVE_PASSE, doc)
     cid = q.conta.get("id")                                 # fora do "if": se a entrega falhou, a próxima confirmação entrega; quem já tem não ganha outro
-    TC.conceder_item(cid, PS.ITEM_PREMIUM, "premium_" + hashlib.sha256(f"{cid}:{PS.ITEM_PREMIUM}".encode()).hexdigest()[:24], "passe")
+    c = TC.conceder_item(cid, PS.ITEM_PREMIUM, _passe_req(cid), "passe")
+    if c and c["estado"] == "estornada":                    # tinha sido reembolsado e comprou de novo
+        banco._atualizar("tc_compras", {"id": c["id"]}, {"estado": "confirmada"})
     return {**_passe_desenho(q, doc), "avatar_img": _vip_marcar(q, doc)}
+
+
+def _passe_req(cid: str) -> str:
+    import passe_batalha as PS
+    return "premium_" + hashlib.sha256(f"{cid}:{PS.ITEM_PREMIUM}".encode()).hexdigest()[:24]
+
+
+def _passe_tirar(email: str, cid: str, temp: str) -> None:
+    """Passe reembolsado na Google Play: fecha a trilha premium daquela temporada, tira a borda e, sem outro Passe pago, o item exclusivo."""
+    import compras_play as CP
+    import passe_batalha as PS
+    doc = banco.sis_estado_ler(email, CHAVE_PASSE) or {}
+    if doc.get("temp") == temp and doc.get("premium"):
+        banco.sis_estado_gravar(email, CHAVE_PASSE, {**doc, "premium": False})
+    pf = banco.sis_estado_ler(email, "perfil_jogador") or {}
+    if (pf.get("personagem") or {}).get("vip") == temp:
+        pf["personagem"].pop("vip")
+        banco.sis_estado_gravar(email, "perfil_jogador", pf)
+    if not any(x.get("produto") == CP.PASSE and x.get("estado") == "entregue" and x.get("temp") != temp for x in CP.minhas(email)):
+        banco._atualizar("tc_compras", {"id": f"c_{_passe_req(cid)}"}, {"estado": "estornada"})
+
+
+# ------------------------------------------------------------------ compras com dinheiro (compras_play.py)
+class CompraPlayIn(BaseModel):
+    produto: str
+    codigo: str = ""
+
+
+@app.post("/compras/iniciar")
+def compras_iniciar(b: CompraPlayIn, q: Quem = Depends(quem)) -> dict:
+    """Antes de abrir a janela da Google Play: diz se esta conta pode comprar isto agora."""
+    import compras_play as CP
+    try:
+        return CP.iniciar(q.email, q.conta["id"], b.produto, _passe_doc(q)["premium"])
+    except CP.ErroCompra as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/compras/confirmar")
+def compras_confirmar(b: CompraPlayIn, q: Quem = Depends(quem)) -> dict:
+    """O app traz o código que a Google Play deu; aqui se confere com o Google e se entrega."""
+    import compras_play as CP
+    try:
+        r = CP.confirmar(q.email, q.conta["id"], b.produto, b.codigo, lambda: _passe_doc(q)["premium"], lambda: _passe_liberar(q), _passe_doc(q)["temp"])
+    except CP.CompraDepois as e:
+        return {"pendente": True, "msg": str(e)}
+    except CP.ErroCompra as e:
+        raise HTTPException(400, str(e))
+    return {**r, "passe": {**_passe_desenho(q, _passe_doc(q)), "avatar_img": _vip_marcar(q, _passe_doc(q))}} if b.produto == CP.PASSE else r
+
+
+# ------------------------------------------------------------------ avisos no celular com o jogo fechado (empurrar.py)
+class PushIn(BaseModel):
+    aparelho: str
+    idioma: str = "pt-BR"
+    ligado: bool = True
+
+
+@app.post("/avisos/aparelho")
+def avisos_aparelho(b: PushIn, q: Quem = Depends(quem)) -> dict:
+    """Liga ou desliga, neste aparelho, os avisos mandados pelo servidor."""
+    import empurrar
+    try:
+        empurrar.registrar(q.email, b.aparelho, b.idioma) if b.ligado else empurrar.esquecer(q.email, b.aparelho)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"ok": True}
 
 
 def _trof_ultimo(q: "Quem", pid: str) -> dict | None:
@@ -3741,6 +3809,28 @@ def conta_resumo(q: Quem = Depends(quem)) -> dict:
             "email_verificado": bool(c.get("email_verificado")), "com_senha": bool((banco.sis_conta_por_id(q.conta["id"], com_senha=True) or {}).get("senha_hash"))}
 
 
+@app.get("/conta/situacao")
+def conta_situacao(q: Quem = Depends(quem)) -> dict:
+    """Punições da própria conta, com o motivo e a contestação. Funciona com a conta suspensa."""
+    import moderacao as MO
+    return MO.situacao(q.email, q.conta.get("status") == "suspensa")
+
+
+class ContaContestar(BaseModel):
+    id: str
+    texto: str
+
+
+@app.post("/conta/contestar")
+def conta_contestar(d: ContaContestar, q: Quem = Depends(quem)) -> dict:
+    import moderacao as MO
+    try:
+        MO.contestar(q.email, d.id, d.texto)
+    except MO.ErroModeracao as e:
+        raise HTTPException(400, str(e))
+    return conta_situacao(q)
+
+
 class ContaNome(BaseModel):
     nome: str
 
@@ -3799,6 +3889,20 @@ def _pagina_legal(nome: str, idioma: str | None, navegador: str | None):
     from fastapi.responses import HTMLResponse
     lg = PL.escolher_idioma(idioma, navegador)
     return HTMLResponse(PL.pagina(nome, lg), headers={"Content-Language": lg, "Vary": "Accept-Language"})
+
+
+@app.get("/", include_in_schema=False)
+def raiz():
+    """O endereço puro é o "site do desenvolvedor" na Google Play: mostra a página do jogo."""
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse("/jogar", status_code=302)
+
+
+@app.get("/app-ads.txt")
+def app_ads():
+    """Diz ao Google (e a quem compra anúncios) que só esta conta do AdMob pode vender espaço neste app. É um arquivo público, por definição."""
+    from fastapi.responses import PlainTextResponse
+    return PlainTextResponse("google.com, pub-9792078855903775, DIRECT, f08c47fec0942fa0\n")
 
 
 @app.get("/privacidade")
@@ -5004,7 +5108,7 @@ def social_bloquear(d: SocialAlvo, q: Quem = Depends(quem)) -> dict:
 @app.post("/social/denunciar")
 def social_denunciar(d: SocialDenuncia, q: Quem = Depends(quem)) -> dict:
     ok = _social_erro(banco.denunciar, q.ator, d.h, d.motivo, d.texto)
-    return {"ok": True, "msg": "Denúncia enviada. Obrigado por avisar." if ok else "Você já denunciou este perfil hoje."}
+    return {"ok": True, "msg": _msg_denuncia(d.motivo) if ok else "Você já denunciou este perfil hoje."}
 
 
 def _vitrine(email: str) -> dict:
@@ -5875,6 +5979,55 @@ def admin_eu(q: Quem = Depends(quem)) -> dict:
     """O app usa isto para mostrar (ou não) os atalhos de administração. Não dá poder nenhum: cada rota de admin confere o papel de novo."""
     import contas
     return {"admin": contas.papel_da_conta(q.conta or {}) == "admin"}
+
+
+def _moderar(q: "Quem", fn, *a) -> dict:
+    """Roda a ação e devolve a fila de novo, com o rosto de cada um."""
+    import moderacao as MO
+    _exigir_admin(q)
+    try:
+        if fn:
+            fn(q.ator, *a)
+            _CACHE_AUTH.clear()                      # a suspensão (ou a volta) vale já, sem esperar o minuto do cache
+        r = MO.fila(q.ator)
+    except MO.ErroModeracao as e:
+        raise HTTPException(400, str(e))
+    except banco.SemPermissao as e:
+        raise HTTPException(403, str(e))
+    except banco.ErroBanco as e:
+        raise HTTPException(400, str(e))
+    perfis = banco.sis_perfis_por_hash() if r["denuncias"] or r["contestacoes"] else {}
+    for d in r["denuncias"] + r["contestacoes"]:
+        d["avatar_img"] = _avatar_img(None, ((perfis.get(d["h"]) or (None, {}))[1] or {}).get("personagem")) or _avatar_bot(d["nome"])
+    return r
+
+
+class ModDenuncia(BaseModel):
+    id: str
+    decisao: str
+
+
+class ModContestacao(BaseModel):
+    id: str
+    aceitar: bool
+    resposta: str = ""
+
+
+@app.get("/admin/moderacao")
+def admin_moderacao(q: Quem = Depends(quem)) -> dict:
+    return _moderar(q, None)
+
+
+@app.post("/admin/moderacao/denuncia")
+def admin_moderacao_denuncia(d: ModDenuncia, q: Quem = Depends(quem)) -> dict:
+    import moderacao as MO
+    return _moderar(q, MO.decidir, d.id, d.decisao)
+
+
+@app.post("/admin/moderacao/contestacao")
+def admin_moderacao_contestacao(d: ModContestacao, q: Quem = Depends(quem)) -> dict:
+    import moderacao as MO
+    return _moderar(q, MO.responder, d.id, d.aceitar, d.resposta)
 
 
 @app.post("/admin/cla/teste")

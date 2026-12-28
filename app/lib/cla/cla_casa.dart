@@ -7,6 +7,7 @@ import '../perfil.dart' show imagemAvatar;
 import '../perfil_pecas.dart' show ouroClaro, ouroEscuro, rubik;
 import '../revelacao.dart' show milhar;
 import 'cla_arte.dart';
+import '../toque.dart';
 
 /// Peças da tela "Meu Clã", nas medidas da arte aprovada (largura 1189): `u` = largura / 1189.
 const claNoite = Color(0xFF183568), claApagado = Color(0xFF9EB5C9), claOuroLetra = Color(0xFFE6B246), claMarrom = Color(0xFF59380F);
@@ -317,7 +318,7 @@ class AbasCla extends StatelessWidget {
               selected: i == atual,
               label: t,
               excludeSemantics: true,
-              child: GestureDetector(
+              child: Toque(
                 key: Key('cla_aba_$id'),
                 behavior: HitTestBehavior.opaque,
                 onTap: () => aoTocar(i),
@@ -431,7 +432,7 @@ class RedondoCla extends StatelessWidget {
       ),
     );
     if (aoTocar == null) return ExcludeSemantics(child: desenho);
-    return Semantics(button: true, label: rotulo, child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: aoTocar, child: desenho));
+    return Semantics(button: true, label: rotulo, child: Toque(behavior: HitTestBehavior.opaque, onTap: aoTocar, child: desenho));
   }
 }
 
@@ -456,7 +457,7 @@ class BotaoEnviarCla extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         button: true,
         label: 'Enviar',
-        child: GestureDetector(
+        child: Toque(
           behavior: HitTestBehavior.opaque,
           onTap: ocupado ? null : aoTocar,
           child: Container(

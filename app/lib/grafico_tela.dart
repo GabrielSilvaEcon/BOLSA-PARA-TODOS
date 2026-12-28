@@ -17,6 +17,7 @@ import 'compra.dart';
 import 'grafico/modelo.dart' show Vela;
 import 'grafico_analise.dart';
 import 'grafico_velas.dart' show dataVela, numBr, periodosGrafico;
+import 'toque.dart';
 
 Route<void> rotaGrafico(Api api, {required String caminho, required String codigo, String? nome, Object? logo, String moeda = 'R\$', bool voltarParaOrdem = false}) => MaterialPageRoute(
     builder: (_) => GraficoTela(api: api, caminho: caminho, codigo: codigo, nome: nome, logo: logo, moeda: moeda, voltarParaOrdem: voltarParaOrdem));
@@ -395,7 +396,7 @@ class _GraficoTelaState extends State<GraficoTela> {
               child: Row(children: [
                 for (final (id, rot) in periodosGrafico)
                   Expanded(
-                    child: GestureDetector(
+                    child: Toque(
                       behavior: HitTestBehavior.opaque,
                       onTap: () => _trocar(id),
                       child: Container(

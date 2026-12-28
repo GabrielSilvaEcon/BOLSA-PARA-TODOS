@@ -2,6 +2,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'toque.dart' show ToquePerto, temBotao;
 
 /// Efeitos sonoros curtos (gerados por tools/som/gerar.py). Nunca quebra o app: sem plugin (testes) ou sem áudio, fica mudo.
 class Som {
@@ -210,11 +211,7 @@ class _ToqueComSomState extends State<ToqueComSom> {
     } catch (_) {
       return false;
     }
-    for (final e in r.path) {
-      final t = e.target;
-      if (t is RenderSemanticsGestureHandler && t.onTap != null) return true;
-    }
-    return false;
+    return temBotao(r);
   }
 
   @override
@@ -233,7 +230,7 @@ class _ToqueComSomState extends State<ToqueComSom> {
           if (tocavel(context, p0)) Som.tocar('toque', canal: 'toque');
         },
         child: Stack(children: [
-          widget.child,
+          RepaintBoundary(child: ToquePerto(child: widget.child)), // o anel do toque não redesenha a tela
           for (final o in _ondas) Positioned(left: o.$1.dx - 36, top: o.$1.dy - 36, child: _Onda(key: o.$2)),
         ]),
       );

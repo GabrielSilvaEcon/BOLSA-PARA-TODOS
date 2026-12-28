@@ -12,6 +12,7 @@ import 'perfil_pecas.dart' show rubik;
 import 'replay_video.dart';
 import 'som.dart';
 import 'visual_batalha.dart';
+import 'toque.dart';
 
 /// Uma entrada ou saída no replay (de você ou de um adversário).
 class EventoReplay {
@@ -225,7 +226,7 @@ class _ReplayTelaState extends State<ReplayTela> with SingleTickerProviderStateM
                   child: Semantics(
                     button: true,
                     label: _a.isAnimating ? 'Pausar' : (_a.value >= 1 ? 'Ver de novo' : 'Continuar'),
-                    child: GestureDetector(
+                    child: Toque(
                       key: const Key('replay_play'),
                       onTap: _velas.isEmpty ? null : _playPause,
                       child: DecoratedBox(
@@ -245,7 +246,7 @@ class _ReplayTelaState extends State<ReplayTela> with SingleTickerProviderStateM
                     child: Semantics(
                       button: true,
                       label: 'Compartilhar o replay',
-                      child: GestureDetector(
+                      child: Toque(
                         key: const Key('replay_compartilhar'),
                         behavior: HitTestBehavior.opaque,
                         onTap: _compartilhar,
