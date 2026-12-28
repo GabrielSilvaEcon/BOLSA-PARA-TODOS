@@ -55,11 +55,11 @@ import trader_online_dados as OL
 app = FastAPI(title="TickerHunters · servidor do jogo", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
 
 
-def _uma_por_vez(fn):
+def _uma_por_vez(fn, fila_max: int = 30):
     """Todo pedido que MUDA algo na conta espera a vez dela: toques repetidos e pedidos forjados em paralelo não pagam em dobro nem apagam progresso."""
     @functools.wraps(fn)
     def g(*a, **k):
-        with travas.de(f"conta|{(k.get('q') or a[0]).email}"):
+        with travas.de(f"conta|{(k.get('q') or a[0]).email}", fila_max):
             return fn(*a, **k)
     return g
 
@@ -67,7 +67,7 @@ def _uma_por_vez(fn):
 class _Rota(APIRoute):
     def __init__(self, path, endpoint, **k):
         if set(k.get("methods") or ()) & {"POST", "PUT", "DELETE", "PATCH"} and "q" in inspect.signature(endpoint).parameters and not inspect.iscoroutinefunction(endpoint):
-            endpoint = _uma_por_vez(endpoint)
+            endpoint = _uma_por_vez(endpoint, 8)              # pedido de fora: fila curta, o resto é recusado
         super().__init__(path, endpoint, **k)
 
 

@@ -60,12 +60,28 @@ def linhas_confirmadas(v: dict, e: dict | None) -> list[float]:
         return []
 
 
+_ZONAS: dict[tuple, dict] = {}
+
+
+def _zonas(cand: list[dict]) -> dict:
+    """Suporte e resistência dos candles já revelados. Os mesmos candles dão as mesmas zonas: os dois jogadores e as consultas entre um candle e outro
+    aproveitam a conta (era a parte mais cara de cada consulta da partida)."""
+    ch = tuple((k["t"], k["o"], k["h"], k["l"], k["c"], k["v"]) for k in cand)
+    z = _ZONAS.get(ch)
+    if z is None:
+        z = TB.indicadores(cand, {"sma": 0, "ema": 0, "rsi": 0, "sr": True})["sr"]
+        if len(_ZONAS) >= 400:
+            _ZONAS.clear()
+        _ZONAS[ch] = z
+    return z
+
+
 def args_mesa(v: dict, p: dict, estado: dict, agora: float | None = None) -> dict:
     """Argumentos do componente. `v` é o resultado de TB.visao(): só candles já revelados, nada do futuro."""
     cand = v["candles"]
     sr = {"suportes": [], "resistencias": []}
     try:
-        z = TB.indicadores(cand, {"sma": 0, "ema": 0, "rsi": 0, "sr": True})["sr"]
+        z = _zonas(cand)
         sr = {"suportes": [x["preco"] for x in z["suportes"][:3]], "resistencias": [x["preco"] for x in z["resistencias"][:3]]}
     except Exception:
         pass

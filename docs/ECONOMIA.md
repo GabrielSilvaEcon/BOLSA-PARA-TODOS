@@ -80,3 +80,10 @@ Os números moram no código (entre parênteses); aqui fica o porquê. Os testes
 - Itens que valem dinheiro real (só visual, o adversário vê): avatar animado, entrada de batalha no confronto,
   efeito de vitória, moldura de perfil, emotes exclusivos, pacotes do mês por tempo limitado.
 - Depende do usuário: artes novas (prompts prontos, um por item) e autorização da cobrança do Google Play.
+
+## Resultado e troféus (dezembro de 2026)
+- Quem não abre nenhuma operação não vence. Dois parados, ou o mesmo placar, dão empate para os dois.
+- Sair no meio registra o resultado: os troféus saem quando a partida acaba, mesmo com o app fechado.
+- Os troféus consideram a força do adversário (`trofeus.py`), pelos troféus que os dois tinham antes da partida: vencer um mais forte vale mais, perder para um mais fraco custa mais.
+- No mesmo dia, só os 3 primeiros duelos contra a mesma pessoa valem troféus, cofre e pontos do Passe.
+- Vitória de conta em análise pelo Sentinela fica guardada e é paga se foi engano (`docs/SENTINELA.md`).
