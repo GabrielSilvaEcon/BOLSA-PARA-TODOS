@@ -122,9 +122,14 @@ def montar(dados: dict, destino: str | Path) -> dict[str, int]:
         con.close()
 
 
+def _igual(v):
+    """O Supabase escreve 100 e o banco de prova devolve 100.0: é o mesmo número."""
+    return int(v) if isinstance(v, float) and v.is_integer() else _texto(v)
+
+
 def marca_de(linhas: list[dict]) -> str:
     """Impressão digital de uma tabela, sem depender da ordem das linhas."""
-    return hashlib.sha256("\n".join(sorted(json.dumps({k: _texto(v) for k, v in l.items()}, ensure_ascii=False, sort_keys=True, default=str) for l in linhas)).encode()).hexdigest()
+    return hashlib.sha256("\n".join(sorted(json.dumps({k: _igual(v) for k, v in l.items()}, ensure_ascii=False, sort_keys=True, default=str) for l in linhas)).encode()).hexdigest()
 
 
 def provar(pacote: bytes, k: str, origem: dict) -> dict[str, int]:

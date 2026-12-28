@@ -156,3 +156,14 @@ def test_leitura_em_partes_traz_tudo_mesmo_com_o_banco_lento(dois, monkeypatch):
     monkeypatch.setattr(banco, "_selecionar", morto)
     with pytest.raises(banco.ErroBanco):
         CB.ler_tabela("config_sistema", banco.COLUNAS["config_sistema"])
+
+
+def test_numero_inteiro_do_supabase_confere_e_valor_diferente_nao(tmp_path):
+    def linha(v):
+        return {"id": "1", "email": "a", "conta_id": "c", "chave": "k", "tipo": "t", "valor": v, "dia": "", "descricao": "", "criado_em": "x", "dados": {"n": 1.0}}
+    k = BS.nova_chave() if hasattr(BS, "nova_chave") else __import__("base64").urlsafe_b64encode(b"k" * 32).decode()
+    p = CB.empacotar({"wg_creditos": [linha(100)]}, k)                               # sem ".0", como chega do Supabase
+    assert CB.provar(p, k, {"wg_creditos": [linha(100)]}) == {"wg_creditos": 1}
+    for outro in (101, 100.5):
+        with pytest.raises(BS.ErroBackup):
+            CB.provar(p, k, {"wg_creditos": [linha(outro)]})
