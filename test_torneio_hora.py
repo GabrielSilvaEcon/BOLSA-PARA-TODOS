@@ -4,6 +4,7 @@ from fastapi import HTTPException
 import api.main as API
 import banco
 import tickercoins as TC
+from test_trader_mesa import banco_isolado
 
 
 class Q:
@@ -21,7 +22,8 @@ def mem(monkeypatch):
     monkeypatch.setattr(API, "_rk_perfis", lambda: {})
     from datetime import datetime
     monkeypatch.setattr(API, "_agora_brt", lambda: datetime(2026, 12, 7, 10, 10, 0))   # dentro do horário de entrada
-    return d
+    with banco_isolado():
+        yield d
 
 
 def test_sem_entrada_nao_joga_ao_vivo(mem):
