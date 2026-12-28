@@ -73,8 +73,13 @@ def _limpeza_ocasional() -> None:
 
 
 def admins_dos_secrets() -> list[str]:
+    """Os e-mails de administrador dos secrets. No Streamlit vêm como lista; no Render, como texto (um e-mail, ou vários separados por vírgula/espaço).
+    Antes o texto era percorrido letra a letra e nenhum e-mail casava: por isso a administração não abria para ninguém."""
     try:
-        return [str(e).strip().lower() for e in banco.secrets_secao("admin").get("emails", [])]
+        import re
+        v = banco.secrets_secao("admin").get("emails", [])
+        itens = re.split(r"[,;\s]+", v) if isinstance(v, str) else list(v)
+        return [str(e).strip().lower() for e in itens if str(e).strip()]
     except Exception:
         return []
 
