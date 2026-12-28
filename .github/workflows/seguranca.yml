@@ -33,8 +33,7 @@ jobs:
       - run: pip install semgrep
       - name: Regras do TickerHunters (travam)
         run: semgrep scan --metrics=off --error --config .semgrep/tickerhunters.yml --exclude 'test_*.py' .
-      - name: Regras públicas para Python e GitHub Actions (só leitura)
-        continue-on-error: true
+      - name: Regras públicas para Python e GitHub Actions (gravidade alta trava)
         run: semgrep scan --metrics=off --error --severity ERROR --config p/python --config p/github-actions --exclude 'test_*.py' .
   # Um resultado só para olhar antes de publicar. Não publica nem mexe no Render: apenas recomenda.
   veredito:
