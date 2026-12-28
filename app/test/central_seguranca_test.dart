@@ -30,6 +30,13 @@ Map<String, dynamic> _painel({String estado = 'revisao', int retidos = 2, String
       'ranking': {'conferidos': 40, 'incoerentes': 0, 'suspeitos_top100': vazio ? 0 : 1}, 'livro': {'conferidas': 40, 'erradas': 0},
       'numeros': {'ameacas': vazio ? 0 : 2, 'revisao': vazio ? 0 : 1, 'retidos': vazio ? 0 : retidos},
       'servidor': {'banco_ms': 41, 'erros_24h': 3, 'tecnicos_24h': 2, 'copia': vazio ? '' : '2026-12-28T07:17:00.000Z', 'tabelas': vazio ? null : 1, 'tabelas_quais': vazio ? [] : ['contas']},
+      'incidentes': vazio
+          ? []
+          : [
+              {'evento': 'endereco_bloqueado', 'nome': 'Endereço bloqueado', 'explica': 'Um endereço da internet tentou muitas entradas falsas e ficou bloqueado por alguns minutos.', 'fazer': 'Só desbloqueie se um jogador de verdade reclamar.', 'nivel': 'HIGH', 'nivel_nome': 'Alta', 'n': 1, 'em': '2026-12-28T11:00:00.000Z'},
+              {'evento': 'login_falha', 'nome': 'Senha errada', 'explica': 'Alguém errou a senha ao entrar.', 'fazer': 'Nada a fazer se forem poucas. O jogo já trava quem insiste.', 'nivel': 'LOW', 'nivel_nome': 'Baixa', 'n': 12, 'em': '2026-12-28T10:00:00.000Z'},
+            ],
+      'bloqueios': vazio ? [] : [{'cod': 'abc123', 'motivo': '40 entradas falsas em 10 minutos', 'minutos': 14}],
       'historico': vazio ? [] : [{'em': '2026-12-28T11:00:00.000Z', 'acao': 'Registrou uma ocorrência', 'quem': 'Sentinela', 'jogador': 'Rex Trader'}],
     };
 
@@ -72,16 +79,21 @@ void main() {
   });
 
   testWidgets('a central mostra os fatos e só confirma a fraude depois de perguntar', (t) async {
-    final api = ApiFalsa({'GET /admin/sentinela': (_) => _painel(), 'POST /admin/sentinela/caso': (c) => _painel(estado: 'confirmado')});
+    final api = ApiFalsa({'GET /admin/sentinela': (_) => _painel(), 'POST /admin/cyberguard/desbloquear': (_) => _painel(), 'POST /admin/sentinela/caso': (c) => _painel(estado: 'confirmado')});
     await montar(t, CentralSegurancaTela(api: api), foto: _chave);
     await _passa(t);
     await _foto(t, 'central');
     expect(find.text('PRECISA DE VOCÊ'), findsOneWidget);
+    await t.dragUntilVisible(find.byKey(const Key('cg_abc123')), find.byType(ListView), const Offset(0, -300));
+    await _foto(t, 'central_incidentes');
+    expect(find.byKey(const Key('inc_login_falha')), findsOneWidget);
+    await _toca(t, find.byKey(const Key('cg_abc123')));
+    expect(api.corpos.last, {'cod': 'abc123'});
     await t.dragUntilVisible(find.text('• contas'), find.byType(ListView), const Offset(0, -300));
     expect(find.text('Tabelas abertas para estranhos'), findsOneWidget);
     await t.dragUntilVisible(find.text('• 46 jogadas medidas'), find.byType(ListView), const Offset(0, 300));
     await _toca(t, find.byKey(const Key('sen_confirmar_h1')));
-    expect(api.quantas('POST'), 0);
+    expect(api.quantas('POST'), 1);
     await _toca(t, find.text('CONFIRMAR').last);
     expect(api.corpos.last, {'h': 'h1', 'acao': 'confirmar'});
     expect(find.text('DESFAZER'), findsOneWidget);

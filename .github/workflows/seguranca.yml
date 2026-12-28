@@ -9,6 +9,7 @@ permissions:
 jobs:
   auditoria:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
@@ -22,3 +23,26 @@ jobs:
         continue-on-error: true
       - uses: gitleaks/gitleaks-action@v3
         env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+  semgrep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - run: pip install semgrep
+      - name: Regras do TickerHunters (travam)
+        run: semgrep scan --metrics=off --error --config .semgrep/tickerhunters.yml --exclude 'test_*.py' .
+      - name: Regras públicas para Python e GitHub Actions (só leitura)
+        continue-on-error: true
+        run: semgrep scan --metrics=off --error --severity ERROR --config p/python --config p/github-actions --exclude 'test_*.py' .
+  # Um resultado só para olhar antes de publicar. Não publica nem mexe no Render: apenas recomenda.
+  veredito:
+    if: always()
+    needs: [auditoria, semgrep]
+    runs-on: ubuntu-latest
+    steps:
+      - env: { A: "${{ needs.auditoria.result }}", S: "${{ needs.semgrep.result }}" }
+        run: |
+          if [ "$A" = success ] && [ "$S" = success ]; then echo "## Segurança: pode publicar" >> "$GITHUB_STEP_SUMMARY"
+          else echo "## Segurança: NÃO publique ainda (dependências e segredos: $A, código: $S)" >> "$GITHUB_STEP_SUMMARY"; exit 1; fi

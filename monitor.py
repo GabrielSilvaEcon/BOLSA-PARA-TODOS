@@ -455,6 +455,8 @@ def executar(agora: datetime | None = None, coletor=None, entregar=canais.entreg
         import sentinela
         sentinela.limpar()
         sentinela.calibrar()
+        import cyberguard
+        cyberguard.limpar()
         status = "ok" if not res["erros"] and not res["fontes_com_erro"] else "parcial"
     except Exception as e:
         res["erros"].append(e.__class__.__name__)

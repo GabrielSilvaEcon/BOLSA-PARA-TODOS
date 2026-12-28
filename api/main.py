@@ -18,6 +18,7 @@ import inspect
 import os
 import random
 import re
+import sqlite3
 import threading
 import time
 import uuid
@@ -28,6 +29,7 @@ from fastapi.routing import APIRoute
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+from starlette.middleware.body_limit import RequestBodyLimitMiddleware
 
 import json
 import banco
@@ -36,6 +38,7 @@ import sentinela as SEN
 import travas
 from paralelo import paralelo
 import contas
+import cyberguard as CG
 import educacao as ED
 import jogos as J
 import jornada as JO
@@ -51,6 +54,7 @@ import trader_dados as TD
 import trader_grafico as TG
 import trader_online_dados as OL
 
+CORPO_MAX = 256 * 1024                                     # o maior pedido do jogo tem poucos KB; o que passa disso é recusado antes de ser lido
 # a lista técnica das rotas não é pública
 app = FastAPI(title="TickerHunters · servidor do jogo", version="0.1.0", docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -87,8 +91,10 @@ async def _sem_banco(request: Request, e: banco.ErroBanco):
     return JSONResponse({"detail": "O jogo está se reconectando. Tente de novo em instantes."}, status_code=503, headers={"Retry-After": "5"})
 
 
-ORIGENS = [o.strip() for o in os.environ.get("BPT_API_ORIGENS", "*").split(",") if o.strip()]   # link de teste do app (GitHub Pages) etc.
-app.add_middleware(CORSMiddleware, allow_origins=ORIGENS, allow_methods=["*"], allow_headers=["*"])
+# só a versão web do jogo (GitHub Pages) e o computador de quem desenvolve chamam a API de dentro de um navegador; o app de celular não passa por esta regra
+ORIGENS = [o.strip() for o in os.environ.get("BPT_API_ORIGENS", "https://gabrielsilvaecon.github.io").split(",") if o.strip()]
+app.add_middleware(CORSMiddleware, allow_origins=ORIGENS, allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",
+                   allow_methods=["GET", "POST", "PUT", "DELETE"], allow_headers=["Authorization", "Content-Type"])
 app.add_middleware(GZipMiddleware, minimum_size=1024)       # respostas comprimidas: a partida manda o gráfico a cada segundo (~5x menos dados no celular)
 
 # ------------------------------------------------------------------ limite de tentativas (em memória, por IP): freia força bruta no login e inundação nas buscas
@@ -106,6 +112,7 @@ def _ip(request) -> str:
 
 # limite geral, bem acima do que o jogo usa (na partida são cerca de 60 consultas por minuto): só freia inundação e robô mal feito
 GERAL_CONTA, GERAL_MUDAR, GERAL_SEM_CONTA = (600, 60.0), (240, 60.0), (120, 60.0)
+GERAL_DESCONHECIDO = (300, 60.0)                          # acessos ainda não reconhecidos, por endereço: trocar de token a cada pedido não dribla o limite
 _JANELAS: dict[str, tuple[float, int]] = {}
 
 
@@ -122,12 +129,30 @@ def excedeu_geral(chave: str, limite: tuple[int, float], agora: float | None = N
     return max(0, n + 1 - limite[0])
 
 
+def _conhecido(cabecalho: str) -> bool:
+    """Este acesso já foi reconhecido por este servidor: quem está jogando não sente o bloqueio do endereço (redes de celular dividem o mesmo)."""
+    return time.time() - _RECONHECIDOS.get(cabecalho.removeprefix("Bearer ").strip(), 0) < 600
+
+
+_RECONHECIDOS: dict[str, float] = {}                      # vale para os dois logins (Supabase e e-mail com senha)
+
+
+def _endereco_bloqueado(request) -> int:
+    """Só vale para entrar no jogo: as páginas públicas continuam abertas."""
+    tok = request.headers.get("authorization", "")
+    if request.method == "OPTIONS" or (not tok and request.url.path != "/auth/entrar"):
+        return 0
+    return 0 if tok and _conhecido(tok) else CG.bloqueado(_ip(request))
+
+
 def _passou_do_geral(request) -> int:
     if request.method == "OPTIONS" or request.url.path.startswith(("/saude", "/anuncio/")):
         return 0
     tok = request.headers.get("authorization", "")
     if not tok:
         return excedeu_geral("ip|" + _ip(request), GERAL_SEM_CONTA)
+    if not _conhecido(tok) and (e := excedeu_geral("novo|" + _ip(request), GERAL_DESCONHECIDO)):
+        return e
     c = "tk|" + hashlib.sha256(tok.encode()).hexdigest()[:20]
     n = max(excedeu_geral(c, GERAL_CONTA), excedeu_geral(c + "|m", GERAL_MUDAR) if request.method != "GET" else 0)
     if n == SEN.LIMITES["inundacao"]:                          # muito além do limite: não é toque repetido
@@ -164,7 +189,10 @@ def excedeu_limite(rota: str, ip: str, agora: float | None = None) -> bool:
 
 @app.middleware("http")
 async def _limitar(request, call_next):
+    if falta := _endereco_bloqueado(request):
+        return JSONResponse({"detail": "Muitas tentativas desta rede. Espere alguns minutos e tente de novo."}, status_code=429, headers={"Retry-After": str(falta)})
     if _passou_do_geral(request) or (request.method != "OPTIONS" and request.url.path in LIMITES and excedeu_limite(request.url.path, _ip(request))):
+        CG.anotar("excesso")
         return JSONResponse({"detail": "Muitas tentativas. Espere um minuto e tente de novo."}, status_code=429, headers={"Retry-After": "60"})
     return await call_next(request)
 
@@ -209,17 +237,35 @@ _CACHE_AUTH: dict[str, tuple[float, dict | None]] = {}
 CACHE_AUTH_S = 60                       # o token do Supabase é conferido no máximo 1 vez por minuto (o app chama o servidor o tempo todo)
 
 
+def _token_plausivel(tok: str, url: str, agora: float | None = None) -> bool:
+    """Emissor, público, papel e validade do token, sem sair do servidor: o que nem parece nosso não chega a incomodar o Supabase.
+    A ASSINATURA quem confere é o próprio Supabase, logo depois: ele também sabe se a pessoa saiu da conta, o que a assinatura sozinha não mostra."""
+    import base64
+    try:
+        cab, corpo = (json.loads(base64.urlsafe_b64decode(p + "=" * (-len(p) % 4))) for p in tok.split(".")[:2])
+        aud = corpo.get("aud")
+        return (str(cab.get("alg", "none")).lower() != "none" and corpo.get("iss") == f"{url}/auth/v1" and "authenticated" in (aud if isinstance(aud, list) else [aud])
+                and corpo.get("role") == "authenticated" and float(corpo.get("exp") or 0) > (time.time() if agora is None else agora) - 30)
+    except Exception:
+        return False
+
+
 def _usuario_supabase(tok: str) -> dict | None:
-    """Usuário do Supabase Auth dono deste token (o próprio Supabase confirma: token falso ou vencido = None)."""
+    """Usuário do Supabase Auth dono deste token (o próprio Supabase confirma: token falso ou vencido = None). Login fora do ar NÃO é acesso inválido:
+    levanta ErroBanco, o app entende como queda e a pessoa não é tirada do jogo."""
     sb = banco._supabase()
     if not sb:
         return None
     import requests
     url, key = sb
+    if not _token_plausivel(tok, url):
+        return None
     try:
         r = requests.get(f"{url}/auth/v1/user", headers={"apikey": key, "Authorization": f"Bearer {tok}"}, timeout=8)
-    except Exception:
-        return None
+    except Exception as e:
+        raise banco.ErroBanco("login sem resposta") from e
+    if r.status_code == 429 or r.status_code >= 500:
+        raise banco.ErroBanco(f"login HTTP {r.status_code}")
     return r.json() if r.status_code == 200 else None
 
 
@@ -244,8 +290,9 @@ def _conta_do_token(tok: str) -> dict | None:
         sid = SEN.sid_do_token(tok)
         if conta and sid and not SEN.sessao(conta["email"], sid):                             # a administração desconectou este aparelho: precisa entrar de novo
             conta = None
-    if len(_CACHE_AUTH) > 5000:
-        _CACHE_AUTH.clear()
+    if len(_CACHE_AUTH) > 5000:                                     # primeiro saem os recusados: uma enxurrada de tokens falsos não derruba quem está jogando
+        for k in [k for k, v in list(_CACHE_AUTH.items()) if not v[1] or time.time() - v[0] > 600]:
+            _CACHE_AUTH.pop(k, None)
     _CACHE_AUTH[tok] = (time.time(), conta)
     return conta
 
@@ -270,7 +317,13 @@ def quem(request: Request, authorization: str = Header(default="")) -> Quem:
     tok = authorization.removeprefix("Bearer ").strip()
     conta = _conta_do_token(tok) if tok else None
     if not conta:
+        if tok:
+            CG.entrada_ruim(_ip(request), tok)
         raise HTTPException(401, "Sessão inválida ou expirada: entre de novo.")
+    if len(_RECONHECIDOS) > 20000:
+        for k in [k for k, v in list(_RECONHECIDOS.items()) if time.time() - v > 600]:
+            _RECONHECIDOS.pop(k, None)
+    _RECONHECIDOS[tok] = time.time()
     if conta.get("status") == "suspensa" and request.url.path not in SUSPENSA_PODE:
         raise HTTPException(403, MSG_SUSPENSA)
     if not request.url.path.startswith(SEM_IDADE) and PT.faixa(conta["email"]) == "menor":
@@ -279,6 +332,12 @@ def quem(request: Request, authorization: str = Header(default="")) -> Quem:
 
 
 def _erro(e: Exception, status: int = 400):
+    """Devolve a mensagem das regras do jogo. Falha técnica não mostra detalhe de dentro do servidor: fica registrada e a pessoa lê um texto comum."""
+    if type(e) is banco.ErroBanco:
+        raise e
+    if isinstance(e, (LookupError, TypeError, AttributeError, sqlite3.Error, json.JSONDecodeError)) or (isinstance(e, OSError) and not isinstance(e, PermissionError)):
+        banco.registrar_erro("api.tecnico", e)
+        raise HTTPException(status, "Algo não funcionou. Tente de novo.")
     raise HTTPException(status, str(e) or e.__class__.__name__)
 
 
@@ -316,6 +375,7 @@ class Entrar(BaseModel):
 def entrar(d: Entrar, request: Request) -> dict:
     r = contas.entrar(d.email, d.senha, cliente=_ip(request), lembrar=d.lembrar)
     if not r.ok:
+        CG.anotar("login_bloqueado" if r.msg == contas.MSG_BLOQUEIO else "login_falha")
         raise HTTPException(401, r.msg)
     c = r.dado["conta"]
     return {"token": r.dado["token"], "conta": {"id": c.get("id"), "email": c.get("email"), "nome": c.get("nome")}}
@@ -2160,6 +2220,7 @@ def compras_confirmar(b: CompraPlayIn, q: Quem = Depends(quem)) -> dict:
     except CP.CompraDepois as e:
         return {"pendente": True, "msg": str(e)}
     except CP.ErroCompra as e:
+        CG.anotar("compra_invalida")
         SEN.contar(q.email, "compra", {"produto": b.produto})
         raise HTTPException(400, str(e))
     return {**r, "passe": {**_passe_desenho(q, _passe_doc(q)), "avatar_img": _vip_marcar(q, _passe_doc(q))}} if b.produto == CP.PASSE else r
@@ -2983,6 +3044,7 @@ def _sala(fn, *args):
     except OL.ForaDaSala as e:
         intruso = next((a for a in args if isinstance(a, str) and "@" in a), None)
         if intruso:
+            CG.anotar("partida_alheia")
             SEN.contar(intruso, "porta", {"onde": "partida de outra pessoa"})
         _erro(e)
     except (OL.ErroSala, TB.ErroTrader) as e:
@@ -6178,8 +6240,10 @@ def clas_chat_remover(clan_id: str, mid: str, q: Quem = Depends(quem)) -> dict:
 # ------------------------------------------------------------------ Guerras de Clãs (tudo decidido no servidor; o app só mostra e joga os gráficos pelas rotas /trade/solo)
 def _exigir_admin(q: "Quem") -> None:
     if contas.papel_da_conta(q.conta or {}) != "admin":
+        CG.anotar("sem_permissao")
         SEN.contar(q.email, "porta", {"onde": "administração"})
     _so_admin(q)
+    CG.anotar("admin_acesso")
 
 
 def _so_admin(q: "Quem") -> None:
@@ -6294,6 +6358,10 @@ def _central(q: "Quem", fn=None, *a) -> dict:
         raise HTTPException(400, str(e))
     except banco.SemPermissao as e:
         raise HTTPException(403, str(e))
+    g = CG.painel(int(r["servidor"]["tabelas"] or 0), int(r["livro"]["erradas"] or 0))
+    r.update(g)
+    piores = {i["nivel"] for i in g["incidentes"]}
+    r["status"] = "critico" if "CRITICAL" in piores else "atencao" if "HIGH" in piores and r["status"] == "normal" else r["status"]
     perfis = banco.sis_perfis_por_hash() if r["casos"] else {}
     for c in r["casos"]:
         c["avatar_img"] = _avatar_img(None, ((perfis.get(c["h"]) or (None, {}))[1] or {}).get("personagem")) or _avatar_bot(c["nome"])
@@ -6313,6 +6381,20 @@ def admin_sentinela_caso(b: SenCaso, q: Quem = Depends(quem)) -> dict:
 @app.post("/admin/sentinela/modo")
 def admin_sentinela_modo(b: SenModo, q: Quem = Depends(quem)) -> dict:
     return _central(q, SEN.definir_modo, b.modo)
+
+
+class CgEndereco(BaseModel):
+    cod: str = Field(max_length=16)
+
+
+@app.post("/admin/cyberguard/desbloquear")
+def admin_cyberguard_desbloquear(b: CgEndereco, q: Quem = Depends(quem)) -> dict:
+    _exigir_admin(q)
+    try:
+        CG.desbloquear(q.ator, b.cod)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return _central(q)
 
 
 @app.post("/admin/cla/teste")
@@ -6489,3 +6571,7 @@ def clas_guerra_viva_grafico(clan_id: str, moeda: str, intervalo: str = "15m", n
     return {"moeda": moeda.upper(), "intervalo": intervalo, "velas": v, **({"sr": GV.suportes_resistencias(v)} if n >= 50 else {})}
 
 
+# por fora de tudo: os cabeçalhos valem também nas recusas
+app.add_middleware(RequestBodyLimitMiddleware, max_body_size=CORPO_MAX)
+app.add_middleware(CG.Cabecalhos)
+CG.limpar_registros()

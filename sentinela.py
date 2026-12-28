@@ -144,6 +144,9 @@ def registrar(email: str, sinal: str, fatos: dict, agora: float | None = None) -
                 c["estado"] = "revisao"
             _gravar_caso(h, c)
         if not velho:
+            if sinal in ("ritmo", "combinado", "maratona", "ganho"):          # os outros sinais já são anotados onde acontecem
+                import cyberguard
+                cyberguard.anotar(cyberguard.DO_SENTINELA[sinal])
             banco.auditar(None, "sentinela.ocorrencia", h, {"sinal": sinal, "fatos": _limpos(fatos), "risco": r})
         ordem = ("baixo", "medio", "alto")
         if n != "baixo" and ordem.index(n) > ordem.index(antes if antes in ordem else "baixo"):

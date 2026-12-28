@@ -123,6 +123,22 @@ class _CentralSegurancaTelaState extends State<CentralSegurancaTela> {
     ]);
   }
 
+  Widget _incidente(Map i, double u) {
+    final cor = switch (i['nivel']) { 'CRITICAL' || 'HIGH' => _alerta, 'MEDIUM' => _meio, _ => _apagado };
+    return _quadro(u, ouro: i['nivel'] == 'CRITICAL', [
+      Row(children: [
+        Expanded(child: Text('${i['nome']}', style: rubik(42 * u, p: FontWeight.w600))),
+        SizedBox(width: 20 * u),
+        Text('${i['nivel_nome']}', key: Key('inc_${i['evento']}'), style: rubik(40 * u, p: FontWeight.w700, cor: cor)),
+      ]),
+      SizedBox(height: 8 * u),
+      Text('${i['explica']}', style: rubik(36 * u, cor: _apagado)),
+      SizedBox(height: 8 * u),
+      Text('${i['fazer']}', style: rubik(36 * u)),
+      Text(i['n'] == 1 ? '1 vez · ${quandoBr(i['em'])}' : '${i['n']} vezes · ${quandoBr(i['em'])}', style: rubik(33 * u, cor: _apagado)),
+    ]);
+  }
+
   Widget _caso(Map c, double u) {
     final alto = c['nivel'] == 'alto' && c['estado'] != 'liberado', fechado = c['estado'] == 'liberado' || c['estado'] == 'confirmado', guardados = (c['retidos'] as num?)?.toInt() ?? 0;
     Widget b(String t, String acao, CorBotao cor, String feito, {String? titulo, String? texto, String? sim}) =>
@@ -175,6 +191,7 @@ class _CentralSegurancaTelaState extends State<CentralSegurancaTela> {
   Widget build(BuildContext context) {
     final u = escalaCla(MediaQuery.sizeOf(context).width), d = _d;
     final casos = (d?['casos'] as List? ?? const []).whereType<Map>(), hist = (d?['historico'] as List? ?? const []).whereType<Map>();
+    final inc = (d?['incidentes'] as List? ?? const []).whereType<Map>(), bloq = (d?['bloqueios'] as List? ?? const []).whereType<Map>();
     final rk = d?['ranking'] as Map? ?? const {}, lv = d?['livro'] as Map? ?? const {}, sv = d?['servidor'] as Map? ?? const {};
     Color zero(Object? n) => (n as num? ?? 0) == 0 ? _bom : _alerta;
     return ClaTema(
@@ -197,6 +214,17 @@ class _CentralSegurancaTelaState extends State<CentralSegurancaTela> {
                       _titulo('JOGADORES EM ANÁLISE', u),
                       if (casos.isEmpty) RecadoCla(u: u, texto: 'Nenhum jogador em análise.'),
                       for (final c in casos) _caso(c, u),
+                      _titulo('INCIDENTES EM 7 DIAS', u),
+                      if (inc.isEmpty) RecadoCla(u: u, texto: 'Nenhum incidente registrado.'),
+                      for (final i in inc) _incidente(i, u),
+                      if (bloq.isNotEmpty) _titulo('ENDEREÇOS BLOQUEADOS', u),
+                      for (final b in bloq)
+                        _quadro(u, [
+                          _linha(u, 'Livre em', '${b['minutos']} min', cor: _alerta),
+                          Text('${b['motivo']}', style: rubik(36 * u, cor: _apagado)),
+                          SizedBox(height: 22 * u),
+                          _botao('DESBLOQUEAR', 'cg ${b['cod']}', CorBotao.mar, u, () => _mandar('cg ${b['cod']}', '/admin/cyberguard/desbloquear', {'cod': b['cod']}, 'Endereço liberado.'), chave: Key('cg_${b['cod']}')),
+                        ]),
                       _titulo('RANKING E MOEDAS', u),
                       _quadro(u, [
                         _linha(u, 'Contas conferidas no ranking', '${rk['conferidos'] ?? 0}'),
