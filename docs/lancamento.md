@@ -98,7 +98,7 @@ O AdMob publica a própria lista do que coleta: confira em https://developers.go
 - [ ] `.github/workflows/app_web.yml` → `SO_CONTA=true`: o endereço do navegador passa a servir só para baixar os dados e excluir a conta.
 - [ ] Apagar do banco os cenários antigos com cotações reais (Yahoo). O jogo não os usa mais.
 - [ ] Desligar o aplicativo antigo em Streamlit, se ainda estiver no ar: ele tem venda antiga pelo Mercado Pago.
-- [ ] Plano do Render: o gratuito dorme e a primeira partida demora. O pago custa por mês; decida antes.
+- [x] Plano do Render: o pago de US$ 7 por mês, que não dorme.
 
 ## 12. Validação profissional
 Este roteiro não é parecer jurídico. Leve a um advogado: os Termos e a Privacidade (`api/legal/`), a avaliação de impacto, os cofres ganhos jogando (ECA Digital, art. 20), o vínculo com o responsável aos 16 anos (art. 24), o PIN como autorização de compra e vender como pessoa física ou empresa. No INPI, a pesquisa do nome TickerHunters é gratuita e o registro é pago.
