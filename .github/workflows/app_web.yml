@@ -37,7 +37,7 @@ jobs:
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
         # No lançamento, troque SO_CONTA para true: o navegador passa a servir só para baixar os dados e excluir a conta
         run: flutter build web --release --dart-define=SO_CONTA=false --pwa-strategy=none --base-href /BOLSA-PARA-TODOS/ --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: app/build/web
   deploy:
