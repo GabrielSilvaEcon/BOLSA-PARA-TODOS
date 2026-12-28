@@ -1,6 +1,6 @@
 # TickerHunters Privacy Policy and Terms of Use
 
-**Last updated:** December 27, 2026
+**Last updated:** December 28, 2026
 
 ## Privacy Policy
 
@@ -25,6 +25,8 @@
 | Only on accounts of players aged 16 and 17: play time for each of the last 14 days, what the guardian turned on and their PIN (stored only as an encrypted code) | Make the protection and the Guardian Area work |
 | Security records (e.g., sign-in, password change, deletion) | Protect your account |
 | IP address | Block excessive attempts and abuse. The sign-in and server providers may also log it for security |
+| How you play: pace of your moves, matches, results against the same person and requests made to the server | Detect bots, fixed results and break-ins. Fixed rules raise an alert; no account is suspended automatically |
+| When an app screen fails: the type of error and the point in the code | Fix the defect. We do not store your name or account with it |
 
 **Rewarded videos (optional):** if you choose to watch a video to earn TickerCoins, the ad is shown by **Google AdMob**. At that moment Google receives device data (such as the advertising identifier, IP address and model) and an internal code for your account, used only to credit the reward. We do not send your name or email. We request **non-personalized** ads and, on accounts of players aged 16 and 17, we tell Google that the player is a teen. If you don't watch the videos, you don't use this part of the app.
 
@@ -61,7 +63,9 @@ These services may store and process data outside your country, including outsid
 - **Notifications:** up to about 6 months.
 - **Device notification address:** until you turn off notifications, sign out or delete the app.
 - **Security records:** up to about 13 months. After the account is deleted, they keep only an internal code, with no name or email.
+- **Security alerts:** up to 90 days, or until you delete your account.
 - **When you delete your account**, we erase its data, including messages. Besides the security records, the receipt of each purchase, linked only to an internal code, and a code with no name or email may remain, to prevent the same coupon or free trial from being used again.
+- **Our backup copies** are encrypted and deleted after about 30 days. Until then, data from a deleted account may still be in them.
 - The providers' backup copies may take some additional time to be replaced.
 
 ### 6. Your rights
@@ -126,6 +130,8 @@ Nothing in the app (setups, Mentor, lessons, charts, rankings) is a recommendati
 Cheating, using bots, exploiting bugs, insulting, harassing or threatening other players, having inappropriate conversations with minors, spreading scams and using offensive names are forbidden.
 
 Anyone who breaks these rules may have the message removed, receive a warning, be unable to write in chats for 7 days or have the account suspended, depending on how serious it is. The game shows the reason, and you can appeal each decision once, in the app itself. A suspended player can still appeal, download their data and delete the account.
+
+A player who opens no trades cannot win the match. On the same day, only the first 3 duels against the same person earn prizes. If there are strong signs of cheating, the game may ask for a simple confirmation and hold the prize for the win until a person on the admin team reviews it. If there was no cheating, the prize is paid. You can ask for a review at TickerHunters@gmail.com.
 
 ### 6. Changes
 

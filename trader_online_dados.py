@@ -41,6 +41,10 @@ class ErroSala(ValueError):
     """Mensagem pronta para mostrar ao jogador."""
 
 
+class ForaDaSala(ErroSala):
+    """Quem pediu não está nesta partida."""
+
+
 def marcas_do_bot(cen: dict, rnd: random.Random) -> dict:
     """O bot também desenha como uma pessoa: suporte na mínima e resistência na máxima recentes da análise, com um pouco de imprecisão."""
     an = cen["candles"][max(0, cen["n_analise"] - 40):cen["n_analise"]]
@@ -186,7 +190,7 @@ def _garantir_stakes(pid: str, agora: float) -> None:
 
 def _participante(d: dict, email: str) -> None:
     if email not in [j["email"] for j in d["sala"]["jogadores"]]:
-        raise ErroSala("Você não participa desta partida.")
+        raise ForaDaSala("Você não participa desta partida.")
 
 
 def _cenario(d: dict, agora: float | None = None) -> dict:

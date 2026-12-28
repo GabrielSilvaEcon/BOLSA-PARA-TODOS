@@ -1509,7 +1509,7 @@ def sis_comp_todos(chave: str, limite: int = 5000, cache_s: float = 0) -> list[d
     """[{email, dados}] de todas as contas para uma chave da competição. Só o fechamento diário e o próprio banco usam (sem Ator).
     `cache_s` > 0: leitura PÚBLICA de ranking pode reaproveitar o resultado por esse tempo (somente leitura: quem chama não altera a lista).
     Quem grava essa chave (`sis_estado_gravar`) descarta o cache deste processo na hora."""
-    if chave not in ("comp_ordens", "comp_cart", "comp_ligas", "edu_liga", "jogos_placar", "perfil_jogador", "trofeus", "estudo_semana"):
+    if chave not in ("comp_ordens", "comp_cart", "comp_ligas", "edu_liga", "jogos_placar", "perfil_jogador", "trofeus", "estudo_semana", "sentinela"):
         raise ValueError("chave desconhecida")
 
     def ler():
@@ -1809,9 +1809,9 @@ def _bloqueio_entre(a: str, b: str) -> bool:
     return bool(_selecionar("config_sistema", {"id": f"blq|{a}|{b}"}, ["id"], limite=1) or _selecionar("config_sistema", {"id": f"blq|{b}|{a}"}, ["id"], limite=1))
 
 
-def sis_perfis_por_hash() -> dict[str, tuple[str, dict]]:
-    """{hash da conta: (e-mail, perfil)} de todas as contas com perfil (uma consulta). Só para o servidor."""
-    return {_h_conta(r["email"]): (r["email"], r["dados"] or {}) for r in sis_comp_todos("perfil_jogador")}
+def sis_perfis_por_hash(cache_s: float = 0) -> dict[str, tuple[str, dict]]:
+    """{hash da conta: (e-mail, perfil)} de todas as contas com perfil (uma consulta). Só para o servidor. `cache_s`: ver sis_comp_todos."""
+    return {_h_conta(r["email"]): (r["email"], r["dados"] or {}) for r in sis_comp_todos("perfil_jogador", cache_s=cache_s)}
 
 
 def _notificar(email: str, dedup: str, titulo: str, texto: str, pagina: str) -> None:

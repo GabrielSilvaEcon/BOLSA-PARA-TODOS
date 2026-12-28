@@ -302,7 +302,7 @@ _LOCKS = [threading.Lock() for _ in range(64)]          # um trinco por "faixa" 
 
 
 def _trinco(email: str | None):
-    return _LOCKS[int(hashlib.sha1(str(email or "sessao").encode()).hexdigest()[:6], 16) % 64]
+    return _LOCKS[int(hashlib.sha1(str(email or "sessao").encode(), usedforsecurity=False).hexdigest()[:6], 16) % 64]
 
 
 def usar(recurso: str, unico: str | None = None, email: str | None = "?", papel: str | None = None) -> tuple[bool, dict]:
@@ -335,7 +335,7 @@ def _usar(recurso: str, unico: str | None = None, email: str | None = "?", papel
     try:
         doc = _doc_uso(email)
         vistos = list(doc.get("vistos") or [])
-        chave = f"{recurso}:{hashlib.sha1(str(unico).encode()).hexdigest()[:12]}" if unico is not None else None
+        chave = f"{recurso}:{hashlib.sha1(str(unico).encode(), usedforsecurity=False).hexdigest()[:12]}" if unico is not None else None
         usado = int(doc.get(recurso, 0))
         info["usado"] = usado
         if chave and chave in vistos:

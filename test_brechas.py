@@ -146,5 +146,5 @@ def test_trofeus_pesam_o_adversario_e_o_confronto_direto_conta(jogo):  # noqa: F
     t["a"] += 5
     operar(ana, pid)
     fim = ate_o_fim(ana, pid, t)["trofeus"]
-    assert fim["delta"] == 40 and trofeus(B) in (570, 571)                     # 400 de diferença: +10 para quem venceu e o favorito perde mais (a conta usa os troféus do momento)
+    assert fim["delta"] == 40 and trofeus(B) == 570                     # 400 de diferença: +10 para quem venceu e perde 30 o favorito
     assert fim["revanche"]["placar"]

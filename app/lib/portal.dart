@@ -7,6 +7,7 @@ import 'idioma/pecas.dart';
 import 'package:flutter/services.dart';
 
 import 'api.dart';
+import 'central_seguranca.dart' show escolherNumero;
 import 'som.dart';
 import 'mesa/mesa_nativa.dart' show confrontoPartida;
 import 'mesa_trade.dart' show TrocaPlano;
@@ -131,6 +132,10 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
     try {
       final r = await widget.entrar();
       if (!mounted) return;
+      if (r['estado'] == 'validar') {
+        await _confirmarPessoa(r);
+        return;
+      }
       if (r['estado'] == 'partida') {
         _achouPartida('${r['id']}');
       } else {
@@ -139,6 +144,19 @@ class _PortalBatalhaTelaState extends State<PortalBatalhaTela> with TickerProvid
     } catch (e) {
       if (mounted) setState(() => _erro = '$e');
     }
+  }
+
+  /// O Sentinela pediu uma confirmação simples antes da próxima batalha.
+  Future<void> _confirmarPessoa(Map<String, dynamic> r) async {
+    final n = await escolherNumero(context, texto: '${r['msg']}', opcoes: [for (final x in (r['opcoes'] as List? ?? const [])) if (x is num) x.toInt()]);
+    if (!mounted) return;
+    if (n == null) {
+      _saiu = true; // nem chegou a entrar na fila
+      Navigator.of(context).maybePop();
+      return;
+    }
+    await widget.api.post('/sentinela/validar', {'resposta': n});
+    if (mounted) await _entrarNaFila(); // se errou, o servidor manda outra pergunta
   }
 
   bool _lendo = false;

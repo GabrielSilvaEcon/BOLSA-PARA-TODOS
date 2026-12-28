@@ -10,6 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'admin_banco.dart';
 import 'admin_moderacao.dart';
+import 'central_seguranca.dart';
 import 'api.dart';
 import 'avisos_celular.dart';
 import 'cla/cla_pecas.dart' show RecadoCla;
@@ -590,6 +591,7 @@ class _ContaTelaState extends State<ContaTela> {
         ]),
       if (_admin)
         _cartao('ADMINISTRAÇÃO', u, [
+          _linha('', 'Central de segurança', u, icone: Icons.shield_outlined, chave: const Key('conta_central'), aoTocar: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CentralSegurancaTela(api: widget.api)))),
           _linha('', 'Denúncias e contestações', u, icone: Icons.flag_outlined, chave: const Key('conta_denuncias'), aoTocar: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ModeracaoTela(api: widget.api)))),
           _linha('', 'Banco de perguntas do Aprender', u, icone: Icons.fact_check_outlined, aoTocar: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BancoPerguntasTela(api: widget.api)))),
           _linha('', 'Criar clãs de teste', u, icone: Icons.groups_outlined, aoTocar: _ocupado ? null : _clasTeste),

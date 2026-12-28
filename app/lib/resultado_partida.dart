@@ -154,8 +154,13 @@ class ResultadoPartida {
     final eu = placar.where((x) => x['voce'] == true).firstOrNull;
     final outros = [for (final x in placar) if (x['voce'] != true) (x['pontos'] as num?)?.toDouble() ?? 0.0];
     final meus = (eu?['pontos'] as num?)?.toDouble() ?? pontos;
+    if (trofeus?['em_analise'] == true) m.add('Esta vitória está em análise de segurança. O prêmio fica guardado até a resposta.');
+    if (trofeus?['sem_premio'] is num) m.add('Vocês já fizeram ${trofeus!['sem_premio']} duelos hoje. Os próximos entre vocês são só por diversão, sem prêmio.');
+    final rivalParado = placar.any((x) => x['voce'] != true && x['operou'] == false);
     if (operacoes.isEmpty) {
-      m.add('Você não abriu nenhuma operação: sem operar, o placar fica em zero.');
+      m.add('Você não abriu nenhuma operação: quem fica parado não vence.');
+    } else if (rivalParado) {
+      m.add('O adversário não abriu nenhuma operação: quem fica parado não vence.');
     } else if (meus != null && outros.isNotEmpty) {
       final rival = outros.reduce((a, b) => a > b ? a : b);
       final dif = (meus - rival).abs();
@@ -342,7 +347,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
   }
 
   Widget _adversarios() {
-    final lista = [...r.placar]..sort((a, b) => ((b['pontos'] as num?) ?? 0).compareTo((a['pontos'] as num?) ?? 0));
+    final lista = [...r.placar]..sort((a, b) => a['pos'] is num && b['pos'] is num ? (a['pos'] as num).compareTo(b['pos'] as num) : ((b['pontos'] as num?) ?? 0).compareTo((a['pontos'] as num?) ?? 0));
     return _caixa(
       borda: _cor,
       child: Column(children: [
@@ -358,7 +363,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
               shadows: x['voce'] == true ? [BoxShadow(color: _cor.withValues(alpha: 0.4), blurRadius: 10)] : null,
             ),
             child: Row(children: [
-              SizedBox(width: 26, child: Text('${i + 1}º', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white))),
+              SizedBox(width: 26, child: Text('${x['pos'] ?? i + 1}º', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white))),
               Expanded(child: Text(x['voce'] == true ? 'Você' : '${x['rotulo'] ?? 'Adversário'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white))),
               if (x['ret_pct'] is num) Padding(padding: const EdgeInsets.only(right: 10), child: Text('${ResultadoPartida.num1(x['ret_pct'] as num)}%', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: (x['ret_pct'] as num) >= 0 ? _verde : _vermelho))),
               Text(ResultadoPartida.moeda((x['pontos'] as num?) ?? 0), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white)),

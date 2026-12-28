@@ -73,7 +73,7 @@ def abas(rotulos: list[str], key: str | None = None, minimo: int = 4, resumos: d
     if key is None:
         quadro = sys._getframe(1)
         ident = f"{quadro.f_code.co_filename}:{quadro.f_lineno}|" + "|".join(r.replace("🔒 ", "") for r in rotulos)
-        key = hashlib.md5(ident.encode("utf-8")).hexdigest()[:10]
+        key = hashlib.md5(ident.encode("utf-8"), usedforsecurity=False).hexdigest()[:10]
     chave = f"acd_{key}"
     if st.session_state.get(chave) not in rotulos:
         st.session_state[chave] = rotulos[0]

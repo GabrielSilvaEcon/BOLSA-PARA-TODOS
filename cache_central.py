@@ -169,7 +169,7 @@ def _dec(x):
 
 
 def _chave_banco(rotulo: str, chave: str) -> str:
-    return "cache|" + hashlib.sha1(f"{rotulo}|{chave}".encode()).hexdigest()[:30]
+    return "cache|" + hashlib.sha1(f"{rotulo}|{chave}".encode(), usedforsecurity=False).hexdigest()[:30]
 
 
 def _persistencia_ligada() -> bool:

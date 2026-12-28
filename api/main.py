@@ -17,6 +17,7 @@ import hashlib
 import inspect
 import os
 import random
+import re
 import threading
 import time
 import uuid
@@ -31,6 +32,7 @@ from pydantic import BaseModel, Field
 import json
 import banco
 import protecao as PT
+import sentinela as SEN
 import travas
 from paralelo import paralelo
 import contas
@@ -127,7 +129,19 @@ def _passou_do_geral(request) -> int:
     if not tok:
         return excedeu_geral("ip|" + _ip(request), GERAL_SEM_CONTA)
     c = "tk|" + hashlib.sha256(tok.encode()).hexdigest()[:20]
-    return max(excedeu_geral(c, GERAL_CONTA), excedeu_geral(c + "|m", GERAL_MUDAR) if request.method != "GET" else 0)
+    n = max(excedeu_geral(c, GERAL_CONTA), excedeu_geral(c + "|m", GERAL_MUDAR) if request.method != "GET" else 0)
+    if n == SEN.LIMITES["inundacao"]:                          # muito além do limite: não é toque repetido
+        threading.Thread(target=_anotar_inundacao, args=(tok, n), daemon=True).start()
+    return n
+
+
+def _anotar_inundacao(tok: str, n: int) -> None:
+    try:
+        conta = _conta_do_token(tok.removeprefix("Bearer ").strip())
+        if conta:
+            SEN.registrar(conta["email"], "inundacao", {"recusados_em_1_min": n})
+    except Exception as e:
+        banco.registrar_erro("api.inundacao", e)
 
 
 def excedeu_limite(rota: str, ip: str, agora: float | None = None) -> bool:
@@ -227,6 +241,9 @@ def _conta_do_token(tok: str) -> dict | None:
         meta = u.get("user_metadata") or {}
         r = contas.login_google(u["email"], meta.get("full_name") or meta.get("name") or "")  # cria ou reativa a conta do jogo
         conta = r.dado if r.ok else _suspensa(u["email"])
+        sid = SEN.sid_do_token(tok)
+        if conta and sid and not SEN.sessao(conta["email"], sid):                             # a administração desconectou este aparelho: precisa entrar de novo
+            conta = None
     if len(_CACHE_AUTH) > 5000:
         _CACHE_AUTH.clear()
     _CACHE_AUTH[tok] = (time.time(), conta)
@@ -1712,6 +1729,30 @@ def _trof_meu(q: "Quem") -> dict:
     return doc
 
 
+def _reter_vitoria(q: "Quem", jogo: str, pid: str, adversarios: list[str], placar: float, bots: dict) -> bool:
+    item = {"id": f"{jogo}:{str(pid)[:40]}", "jogo": jogo, "pid": str(pid), "placar": placar,
+            "adv": [e if e in bots else banco._h_conta(e) for e in adversarios], "bots": {e: {k: bots[e].get(k) for k in ("nome", "trofeus", "nivel")} for e in adversarios if e in bots}}
+    if item["id"] in _trof_doc(q.email)["ids"]:
+        return True
+    if not SEN.reter(q.email, item):
+        return False
+    doc = _trof_meu(q)
+    doc["ult"] = {"jogo": jogo, "id": str(pid), "delta": 0, "t": doc[jogo]["t"], "resultado": "vitoria", "em_analise": True, "cofre": None, "passe": None, "fragmentos": None}
+    banco.sis_estado_gravar(q.email, CHAVE_TROFEUS, doc)
+    return True
+
+
+def _pagar_retida(email: str, item: dict) -> None:
+    """O jogador foi liberado: a vitória guardada paga agora o que teria pago na hora."""
+    conta = banco.sis_conta_por_email(email)
+    perfis = banco.sis_perfis_por_hash()
+    advs = [a if a in item["bots"] else (perfis.get(a) or ("saiu-do-jogo",))[0] for a in item["adv"]]
+    q = Quem(conta=conta, email=email, token="")
+    _trof_registrar(q, item["jogo"], item["pid"], advs, item["placar"], item["bots"], liberado=True)
+    if item["id"] not in _trof_doc(email)["ids"]:
+        raise banco.ErroBanco("o prêmio guardado não foi lançado")
+
+
 def _assentos(pid: str, p: dict, email: str) -> tuple[list[str], dict]:
     """(adversários, bots) da partida. O `p` público de uma sala não traz os jogadores: vêm do registro dela. Sem isto o peso do adversário nos troféus,
     o confronto direto e a revanche ficavam vazios nas partidas online."""
@@ -1721,15 +1762,26 @@ def _assentos(pid: str, p: dict, email: str) -> tuple[list[str], dict]:
     return [j for j in jogs if j != email], dict(bots or {})
 
 
+def _trof_antes(email: str, jogo: str, pid: str) -> int:
+    """Troféus do adversário ANTES desta partida: se o resultado dele já foi lançado, desconta. A conta não depende de quem é lançado primeiro."""
+    d = _trof_doc(email)
+    u = d.get("ult") or {}
+    return max(0, d[jogo]["t"] - (int(u.get("delta") or 0) if u.get("id") == str(pid) else 0))
+
+
 @_uma_por_vez
-def _trof_registrar(q: "Quem", jogo: str, pid: str, adversarios: list[str], placar: float, bots: dict | None = None) -> None:
-    """Troféus de UMA partida online, contra a média de troféus dos adversários. Guarda o último resultado para a tela de fim."""
+def _trof_registrar(q: "Quem", jogo: str, pid: str, adversarios: list[str], placar: float, bots: dict | None = None, liberado: bool = False) -> None:
+    """Troféus de UMA partida online, contra a média de troféus dos adversários. Guarda o último resultado para a tela de fim.
+    Vitória de conta em análise (sentinela.py) fica guardada até a administração decidir; a derrota vale sempre. `liberado`: a decisão saiu, paga agora."""
     import trofeus as TF
     try:
+        if placar > 0.5 and not liberado and SEN.deve_reter(q.email):
+            if _reter_vitoria(q, jogo, pid, adversarios, placar, bots or {}):
+                return
         doc = _trof_meu(q)
         antes = TF.divisao(doc[jogo]["t"])
         bots = bots or {}
-        deles = [(bots[e]["trofeus"] if e in bots else _trof_doc(e)[jogo]["t"]) for e in adversarios if e and e != q.email] or [doc[jogo]["t"]]
+        deles = [(bots[e]["trofeus"] if e in bots else _trof_antes(e, jogo, pid)) for e in adversarios if e and e != q.email] or [doc[jogo]["t"]]
         hoje = _agora_brt().date()
         if f"{jogo}:{str(pid)[:40]}" in doc["ids"]:
             return
@@ -2108,6 +2160,7 @@ def compras_confirmar(b: CompraPlayIn, q: Quem = Depends(quem)) -> dict:
     except CP.CompraDepois as e:
         return {"pendente": True, "msg": str(e)}
     except CP.ErroCompra as e:
+        SEN.contar(q.email, "compra", {"produto": b.produto})
         raise HTTPException(400, str(e))
     return {**r, "passe": {**_passe_desenho(q, _passe_doc(q)), "avatar_img": _vip_marcar(q, _passe_doc(q))}} if b.produto == CP.PASSE else r
 
@@ -2218,9 +2271,15 @@ def _registrar_ranking(q: Quem, pid: str, p: dict, fz: dict, res: dict | None, a
         n = len(fz["placar"])
         if n >= 2:
             import trofeus as TF
-            if f"trade:{str(pid)[:40]}" not in _trof_doc(q.email)["ids"]:          # já lançada: nem lê os assentos
+            iid = f"trade:{str(pid)[:40]}"
+            if iid not in _trof_doc(q.email)["ids"] and not SEN.retida(q.email, iid):          # já lançada ou guardada: nem lê os assentos
                 advs, bots = _assentos(pid, p, q.email)
-                _trof_registrar(q, "trade", pid, advs, 0.5 if meu.get("empate") else TF.placar_por_posicao(meu["pos"], n), bots)
+                pl = 0.5 if meu.get("empate") else TF.placar_por_posicao(meu["pos"], n)
+                _trof_registrar(q, "trade", pid, advs, pl, bots)
+                if n == 2 and "jogadores" not in p:                  # sala online, uma vez por partida: o Sentinela observa
+                    hoje = _trof_doc(q.email).get("dia") or {}
+                    SEN.partida(q.email, pid, ((OL._row(pid) or {}).get("dados") or {}).get("p", {}).get("acoes") or [], next((e for e in advs if e not in bots), None), pl > 0.5,
+                                any(x.get("operou") for x in fz["placar"] if not x["voce"]), hoje.get("pts") if hoje.get("id") == _agora_brt().date().isoformat() else 0)
     except Exception as e:
         banco.registrar_erro("api.trofeus_trade", e)
     _registrar_estatistica_setups(q, pid, p, res)
@@ -2732,7 +2791,7 @@ _VOLATEIS_TELA = ("seg", "prox_ms")
 def _etag_tela(tela: dict) -> str:
     import hashlib
     base = {k: v for k, v in tela.items() if k not in _VOLATEIS_TELA}
-    return hashlib.md5(json.dumps(base, sort_keys=True, separators=(",", ":"), default=str).encode()).hexdigest()[:16]
+    return hashlib.md5(json.dumps(base, sort_keys=True, separators=(",", ":"), default=str).encode(), usedforsecurity=False).hexdigest()[:16]
 
 
 def _soma_candle(c: dict) -> float:
@@ -2921,6 +2980,11 @@ def _pagina_relatorio(res: dict, revelado: dict | None, xp: dict) -> str:
 def _sala(fn, *args):
     try:
         return fn(*args)
+    except OL.ForaDaSala as e:
+        intruso = next((a for a in args if isinstance(a, str) and "@" in a), None)
+        if intruso:
+            SEN.contar(intruso, "porta", {"onde": "partida de outra pessoa"})
+        _erro(e)
     except (OL.ErroSala, TB.ErroTrader) as e:
         _erro(e)
 
@@ -2935,6 +2999,9 @@ def trade_fila_entrar(b: Busca, q: Quem = Depends(quem)) -> dict:
     _exigir_tempo(q)
     _exigir_setups(q)
     _acertar_pendentes(q)
+    pergunta = SEN.precisa_validar(q.email)
+    if pergunta:
+        return {"estado": "validar", **pergunta}
     t0 = time.time()
     r = _sala(OL.buscar, q.email, TB.corrida_aberta(b.corrida), _agora())
     if time.time() - t0 > 3:
@@ -3032,7 +3099,8 @@ _ACERTADAS: dict[tuple[str, str], bool] = {}
 
 def _marcar_acertada(q: Quem, pid: str) -> None:
     chave = (str(pid), q.email)
-    if chave in _ACERTADAS or f"trade:{str(pid)[:40]}" not in _trof_doc(q.email)["ids"]:      # se os troféus falharam, a partida continua pendente
+    iid = f"trade:{str(pid)[:40]}"
+    if chave in _ACERTADAS or (iid not in _trof_doc(q.email)["ids"] and not SEN.retida(q.email, iid)):      # se os troféus falharam, a partida continua pendente
         return
     try:
         OL.acertada(pid, q.email)
@@ -5209,7 +5277,7 @@ def social_buscar(texto: str = "", q: Quem = Depends(quem)) -> dict:
     rel = _social_erro(banco.social_relacoes, a)
     esconder = set(banco.social_bloqueados(a)) | banco.social_bloqueado_por(a) | {eu}
     itens = []
-    for h, (email, doc) in banco.sis_perfis_por_hash().items():
+    for h, (email, doc) in banco.sis_perfis_por_hash(30).items():
         p = PF.sanear(doc)
         if h in esconder or not p["usuario"] or p["privacidade"]["visivel"] == "ninguem":
             continue
@@ -6109,10 +6177,31 @@ def clas_chat_remover(clan_id: str, mid: str, q: Quem = Depends(quem)) -> dict:
 
 # ------------------------------------------------------------------ Guerras de Clãs (tudo decidido no servidor; o app só mostra e joga os gráficos pelas rotas /trade/solo)
 def _exigir_admin(q: "Quem") -> None:
+    if contas.papel_da_conta(q.conta or {}) != "admin":
+        SEN.contar(q.email, "porta", {"onde": "administração"})
+    _so_admin(q)
+
+
+def _so_admin(q: "Quem") -> None:
     """Administrador = papel EFETIVO da conta: o gravado no banco OU elevado pela lista de admins dos secrets (contas.papel_da_conta)."""
     import contas
     if contas.papel_da_conta(q.conta or {}) != "admin":
         raise HTTPException(403, "Só administradores.")
+
+
+class ErroApp(BaseModel):
+    tipo: str
+    onde: str = ""
+
+
+@app.post("/erros/app")
+def erros_app(b: ErroApp, q: Quem = Depends(quem)) -> dict:
+    """Uma tela do app quebrou. Chegam só o tipo do erro e as linhas do código (app/lib/erros_app.dart): nada do jogador é guardado junto."""
+    if not excedeu_geral("erro_app|" + banco._h_conta(q.email), (10, 3600)):
+        tipo, onde = re.sub(r"[^\w<>?, ]", "", b.tipo)[:60], re.sub(r"[^\w/.:< ]", "", b.onde)[:200]
+        if tipo:
+            banco.registrar_erro("app." + tipo, onde or "sem linha do app")
+    return {"ok": True}
 
 
 @app.get("/admin/eu")
@@ -6169,6 +6258,61 @@ def admin_moderacao_denuncia(d: ModDenuncia, q: Quem = Depends(quem)) -> dict:
 def admin_moderacao_contestacao(d: ModContestacao, q: Quem = Depends(quem)) -> dict:
     import moderacao as MO
     return _moderar(q, MO.responder, d.id, d.aceitar, d.resposta)
+
+
+# ------------------------------------------------------------------ Sentinela: a confirmação do jogador e a central da administração
+_LIGADO = time.time()
+
+
+class SenResposta(BaseModel):
+    resposta: int
+
+
+@app.post("/sentinela/validar")
+def sentinela_validar(b: SenResposta, q: Quem = Depends(quem)) -> dict:
+    return {"ok": SEN.validar(q.email, b.resposta)}
+
+
+class SenCaso(BaseModel):
+    h: str
+    acao: str
+    motivo: str = ""
+
+
+class SenModo(BaseModel):
+    modo: str
+
+
+def _central(q: "Quem", fn=None, *a) -> dict:
+    _exigir_admin(q)
+    try:
+        if fn:
+            fn(q.ator, *a)
+            _CACHE_AUTH.clear()
+        r = SEN.painel(q.ator, inicio=_LIGADO)
+    except SEN.ErroSentinela as e:
+        raise HTTPException(400, str(e))
+    except banco.SemPermissao as e:
+        raise HTTPException(403, str(e))
+    perfis = banco.sis_perfis_por_hash() if r["casos"] else {}
+    for c in r["casos"]:
+        c["avatar_img"] = _avatar_img(None, ((perfis.get(c["h"]) or (None, {}))[1] or {}).get("personagem")) or _avatar_bot(c["nome"])
+    return r
+
+
+@app.get("/admin/sentinela")
+def admin_sentinela(q: Quem = Depends(quem)) -> dict:
+    return _central(q)
+
+
+@app.post("/admin/sentinela/caso")
+def admin_sentinela_caso(b: SenCaso, q: Quem = Depends(quem)) -> dict:
+    return _central(q, SEN.agir, b.h, b.acao, b.motivo, _pagar_retida)
+
+
+@app.post("/admin/sentinela/modo")
+def admin_sentinela_modo(b: SenModo, q: Quem = Depends(quem)) -> dict:
+    return _central(q, SEN.definir_modo, b.modo)
 
 
 @app.post("/admin/cla/teste")
