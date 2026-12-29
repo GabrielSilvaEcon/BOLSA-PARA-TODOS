@@ -26,8 +26,8 @@ void main() {
   });
 
   test('linha de entrada: verde no lucro, vermelha no prejuízo, azul zerada', () {
-    expect(corDaEntrada(1), const Color(0xFF26D07C));
-    expect(corDaEntrada(-1), const Color(0xFFFF4D6D));
+    expect(corDaEntrada(1), const Color(0xFF45C07C));
+    expect(corDaEntrada(-1), const Color(0xFFEF5350));
     expect(corDaEntrada(0), const Color(0xFF4B8BFF));
   });
 

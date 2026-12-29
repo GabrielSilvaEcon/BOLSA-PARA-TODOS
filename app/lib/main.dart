@@ -67,7 +67,7 @@ class TickerHuntersApp extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: Colors.transparent, // o fundo do app (fundo_app.webp) vem por trás de cada tela
+        scaffoldBackgroundColor: Colors.transparent, // o fundo do app (FundoApp) vem por trás de cada tela
         pageTransitionsTheme: const PageTransitionsTheme(builders: {TargetPlatform.android: _ComFundo(), TargetPlatform.iOS: _ComFundo()}),
         colorScheme: ColorScheme.fromSeed(seedColor: azul, brightness: Brightness.dark, surface: fundo),
         // Nunito: SemiBold (600) nos textos; Black (900) nos números e destaques (w800/w900). Títulos em Baloo 2.
@@ -136,17 +136,14 @@ class _ComFundo extends PageTransitionsBuilder {
       _base.buildTransitions(route, context, a, b, FundoApp(child: child));
 }
 
-/// O fundo do aplicativo (gráfico de candles azul).
+/// O fundo do aplicativo: o azul das telas, sem desenho (aparece atrás de cada tela e enquanto ela carrega).
 class FundoApp extends StatelessWidget {
   const FundoApp({super.key, required this.child});
   final Widget child;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-        decoration: const BoxDecoration(
-          color: Color(0xFF0F2970),
-          image: DecorationImage(image: AssetImage('assets/fundo_app.webp'), fit: BoxFit.cover),
-        ),
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF214A8B), Color(0xFF193876), Color(0xFF112D6C)])),
         child: child,
       );
 }

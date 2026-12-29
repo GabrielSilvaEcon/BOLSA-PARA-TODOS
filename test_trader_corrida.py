@@ -282,3 +282,22 @@ def test_vence_quem_rende_mais_em_porcento_e_nao_quem_entrou_com_mais_dinheiro()
     assert [(x["jog"], x["pos"], x["pct_total"]) for x in pl] == [(a, 1, 6.0), (b, 2, 3.0)]
     p["pontos"] = {a: 60.0, b: 600.0}
     assert all(x["empate"] and x["pos"] == 1 for x in TB.placar_final(p))
+
+
+def test_a_porcentagem_ao_vivo_ja_conta_a_reta_final_e_bate_com_o_resultado():
+    import trader_grafico as TG
+    p, cen = partida()
+    TB.salvar_estrategia(p, "eu@x.com", {"direcao": "alta", "tipo": "continuacao", "confianca": 3}, None, 0, 1002.0)
+    TB.iniciar_replay(p, "eu@x.com", 1002.0)
+    TB.registrar_acao(p, cen, "eu@x.com", {"aid": "a1", "tipo": "mercado", "direcao": "alta", "q": 100}, 1002.0 + 2 * TB.SEG_POR_CANDLE + .1)
+    fim = 1002.0 + TB.cfg_de(p)["t_replay_s"]
+    antes = TB.visao(p, cen, fim - TB.RETA_FINAL_S - 5, "eu@x.com")["mesa"]
+    assert antes["placar_pct"] == round(antes["total_val"] / antes["capital"] * 100, 2)                       # fora da Reta Final não há 2x
+    v = TB.visao(p, cen, fim - .05, "eu@x.com")
+    m = v["mesa"]
+    assert abs(m["placar_pct"] - m["total_val"] / m["capital"] * 100) > .01                                   # dentro dela, há
+    assert TG.placar(v)["jogadores"][0]["pct"] == m["placar_pct"]
+    TB.avancar(p, fim + 1, TD.por_id([cen]))
+    r, fechado = p["resultados"]["1:eu@x.com"], TB._visao_mesa(p, cen, fim + 1, "eu@x.com")["placar_pct"]
+    bonus = (r["fin"]["pnl"] - r["fin"]["pnl_bruto"]) / r["fin"]["aposta"] * 100                               # o bônus da leitura só entra no fechamento
+    assert TB.placar_final(p)[0]["pct_total"] == pytest.approx(fechado + bonus, abs=.011)

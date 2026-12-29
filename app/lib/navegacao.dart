@@ -228,9 +228,14 @@ class _PrincipalState extends State<Principal> with SingleTickerProviderStateMix
             if (modoJogo.value == 0) const AvisoVersao(),
             Expanded(
               // o teclado já encolhe esta tela: as telas de dentro não descontam o teclado de novo (senão sobra metade da tela vazia)
-              child: MediaQuery.removeViewInsets(
-                context: context,
-                removeBottom: true,
+              child: ValueListenableBuilder(
+                valueListenable: versaoNova,
+                // com a faixa de versão nova no alto, é ela que desconta a barra do celular
+                builder: (context, nova, tela) => MediaQuery.removeViewInsets(
+                  context: context,
+                  removeBottom: true,
+                  child: Builder(builder: (c) => MediaQuery.removePadding(context: c, removeTop: nova != null && modoJogo.value == 0, child: tela!)),
+                ),
                 child: LayoutBuilder(builder: (ctx, c) => GestureDetector(
                   // arrasto horizontal: só reconhece se o dedo andar mais na horizontal que na vertical (a rolagem continua);
                   // listas, gráficos e campos com gesto horizontal próprio vencem, porque estão por cima

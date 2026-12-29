@@ -105,6 +105,17 @@ void main() {
     await t.pump(const Duration(seconds: 3));
   });
 
+  testWidgets('topo da batalha mostra a % que decide a partida', (t) async {
+    await montar(t, {
+      ...fixture('mesa_posicao')..remove('tutorial'),
+      'multi': true,
+      'placar': {'jogadores': [{'rotulo': 'Jogador 2', 'pct': 0.48, 'voce': false, 'txt': '+T\$ 6', 'cor': 'up'}, {'rotulo': 'Você', 'pct': -1.5, 'voce': true, 'txt': '−T\$ 3', 'cor': 'down'}]},
+    });
+    expect(find.text('−1,50%'), findsOneWidget);
+    expect(find.text('+0,48%'), findsOneWidget);
+    expect(find.text('+T\$ 6'), findsNothing);
+  });
+
   testWidgets('boleta: arrastar para baixo recolhe e o gráfico cresce; para cima (ou um toque na alça) ela volta', (t) async {
     await montar(t, fixture('mesa_posicao')..remove('tutorial'));
     double grafico() => t.getSize(find.byKey(const ValueKey('mesa-grafico'))).height;
@@ -269,6 +280,9 @@ void main() {
     expect(voce.right, lessThanOrEqualTo(rel.left));
     expect(adv.left, greaterThanOrEqualTo(rel.right));
     expect((rel.center.dx - 206).abs(), lessThan(8)); // o tempo no centro
+    for (final k in ['mesa_topo_voce', 'mesa_topo_adv']) {
+      expect(t.getSize(find.descendant(of: find.byKey(Key(k)), matching: find.byType(PulsoAvatar))).height, greaterThan(70)); // o rosto ocupa a altura do quadro
+    }
     expect(find.descendant(of: find.byKey(const Key('mesa_topo_adv')), matching: find.textContaining('Jogador 2')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('mesa_topo_voce')), matching: find.textContaining('+T\$ 12,00')), findsOneWidget);
     expect(find.byKey(const Key('mesa_adversarios')), findsNothing); // um adversário só: está no topo

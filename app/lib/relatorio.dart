@@ -96,8 +96,7 @@ class _RelatorioTelaState extends State<RelatorioTela> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset('assets/fundo_app.webp', fit: BoxFit.cover),
-          const ColoredBox(color: Color(0xB3021026)),
+          const ColoredBox(color: Color(0xFF112D6C)),
           SafeArea(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(12, 6, 12, 20),
@@ -406,8 +405,7 @@ class _AnaliseDesenhosState extends State<AnaliseDesenhos> with SingleTickerProv
         backgroundColor: Colors.transparent,
         body: SafeArea(
           child: Stack(children: [
-            Positioned.fill(child: Image.asset('assets/fundo_app.webp', fit: BoxFit.cover)),
-            const Positioned.fill(child: ColoredBox(color: Color(0xB3021026))),
+            const Positioned.fill(child: ColoredBox(color: Color(0xFF112D6C))),
             Positioned.fill(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(6, 44, 6, 6),

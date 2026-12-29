@@ -272,7 +272,7 @@ def test_so_no_fim_o_jogador_ve_o_retorno_das_operacoes_do_adversario(dois, monk
             for adv in tela["adversarios"]:                                         # o resultado da posição aberta dele vem só enquanto ela existe, e sem quantidade nem stop
                 assert ("aberto_val" in adv) == any(o["aberta"] for o in adv["ops"])
                 viu_aberta = viu_aberta or "aberto_val" in adv
-                assert set(adv) <= {"rotulo", "ops", "total_pct", "total_val", "aberto_val"}
+                assert set(adv) <= {"rotulo", "ops", "total_pct", "total_val", "aberto_val", "placar_pct"}
             visto_antes = visto_antes or bool(ops)
         else:
             break
