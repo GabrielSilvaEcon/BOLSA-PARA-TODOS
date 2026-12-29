@@ -366,7 +366,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
               SizedBox(width: 26, child: Text('${x['pos'] ?? i + 1}º', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white))),
               Expanded(child: Text(x['voce'] == true ? 'Você' : '${x['rotulo'] ?? 'Adversário'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white))),
               if (x['ret_pct'] is num) Padding(padding: const EdgeInsets.only(right: 10), child: Text('${ResultadoPartida.num1(x['ret_pct'] as num)}%', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: (x['ret_pct'] as num) >= 0 ? _verde : _vermelho))),
-              Text(ResultadoPartida.moeda((x['pontos'] as num?) ?? 0), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white)),
+              Text(ResultadoPartida.moeda(((_temLucro ? x['pnl'] : x['pontos']) as num?) ?? 0), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white)),
             ]),
           ),
       ]),
@@ -601,12 +601,23 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
     return '${o?['rotulo'] ?? 'Adversário'}';
   }
 
-  /// Placar real do duelo: o lucro de cada um em T$ (o mesmo número que decide quem venceu), verde em quem ficou na frente.
-  Widget _lucro(bool voce) {
+  double _pontos(bool voce) {
     double pt(Map x) => (x['pontos'] as num?)?.toDouble() ?? 0;
-    final eu = r.placar.where((x) => x['voce'] == true).firstOrNull;
-    final outros = [for (final x in r.placar) if (x['voce'] != true) pt(x)];
-    final v = voce ? (eu == null ? (r.pontos ?? 0) : pt(eu)) : (outros.isEmpty ? 0.0 : outros.reduce((a, b) => a > b ? a : b));
+    final l = [for (final x in r.placar) if ((x['voce'] == true) == voce) pt(x)];
+    return l.isEmpty ? (voce ? r.pontos ?? 0 : 0) : l.reduce((a, b) => a > b ? a : b);
+  }
+
+  /// O servidor manda o lucro de verdade de todos? (o antigo só manda os pontos, em que a Reta Final conta em dobro)
+  bool get _temLucro => r.placar.isNotEmpty && r.placar.every((x) => x['pnl'] is num);
+
+  /// Embaixo do nome, o dinheiro que cada um ganhou ou perdeu de verdade. Quem vence é decidido pelos pontos, que dobram os últimos 30 s:
+  /// eles aparecem na linha de baixo ([_avisoRetaFinal]).
+  Widget _lucro(bool voce) {
+    var v = _pontos(voce);
+    if (_temLucro) {
+      final deste = [for (final x in r.placar) if ((x['voce'] == true) == voce) x]..sort((a, b) => ((b['pontos'] as num?) ?? 0).compareTo((a['pontos'] as num?) ?? 0));
+      v = (deste.firstOrNull?['pnl'] as num?)?.toDouble() ?? v;
+    }
     final venceu = r.estado == (voce ? 'vitoria' : 'derrota');
     return Text(
       ResultadoPartida.moeda(v),
@@ -616,6 +627,10 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
           .copyWith(shadows: [Shadow(color: const Color(0xB3000000), blurRadius: 5 * _r, offset: Offset(0, 4 * _r))]),
     );
   }
+
+  String get _avisoRetaFinal => _temLucro
+      ? 'Placar com Reta Final 2x: ${ResultadoPartida.num1(_pontos(true), sinal: false)} a ${ResultadoPartida.num1(_pontos(false), sinal: false)}'
+      : 'inclui Reta Final 2x';
 
   void _abrirResultado() => _detalhe(context, 'Resultado', [
     if (r.cartas.isNotEmpty) ...[_bonusCartas(), const SizedBox(height: 12)],
@@ -802,7 +817,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                               PalcoResultado(estado: r.estado, avatarVoce: _avatarVoce, avatarAdv: _avatarAdv, nomeAdv: _nomeAdv, placar: _lucro, r: r0, animar: _animar, aoTocarAdv: adv, comemoracao: _comemoracao),
                               SizedBox(
                                 height: (r.retaFinal ? 54 : 27) * u,
-                                child: r.retaFinal ? Align(alignment: const Alignment(0, -.6), child: Text('inclui Reta Final 2x', key: const Key('placar_reta_final'), textScaler: TextScaler.noScaling, style: barlow(33 * u, forte: true, cor: const Color(0xFFFFD663)))) : null,
+                                child: r.retaFinal ? Align(alignment: const Alignment(0, -.6), child: Text(_avisoRetaFinal, key: const Key('placar_reta_final'), textScaler: TextScaler.noScaling, style: barlow(33 * u, forte: true, cor: const Color(0xFFFFD663)))) : null,
                               ),
                               Padding(
                                 padding: EdgeInsets.symmetric(horizontal: 64 * u),

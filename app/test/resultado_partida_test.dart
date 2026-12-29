@@ -355,6 +355,20 @@ expect(t.widget<Text>(find.byKey(const Key('placar_voce'))).data, ResultadoParti
     }
   });
 
+  testWidgets('embaixo do nome vai o lucro de verdade; os pontos com a Reta Final em dobro ficam na linha de baixo', (t) async {
+    final fim = _fim(meu: 9.4, rival: -3.4, pnl: 4.72);
+    (fim['resultado'] as Map)['reta_final'] = {'pnl': 4.68, 'mult': 2.0};
+    final pl = fim['placar'] as List;
+    (pl[0] as Map)['pnl'] = 4.72;
+    (pl[1] as Map)['pnl'] = -1.7;
+    await _mostra(t, ResultadoPartida.de(fim, _tela()), const Size(360, 640), fim: fim);
+    String txt(String k) => t.widget<Text>(find.byKey(Key(k))).data!;
+    expect(txt('placar_voce'), '+T\$ 4,72');
+    expect(txt('placar_adv'), '−T\$ 1,70');
+    expect(txt('placar_reta_final'), 'Placar com Reta Final 2x: 9,4 a −3,4');
+    expect(t.takeException(), isNull);
+  });
+
   group('momento do resultado (animação)', () {
     Future<void> abre(WidgetTester t, String estado, {bool semAnimacao = false}) async {
       t.view.physicalSize = const Size(390, 844);
