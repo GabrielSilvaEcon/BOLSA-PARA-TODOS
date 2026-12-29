@@ -2,6 +2,7 @@
 // no medalhão, em tempo real, sorteio, categorias, cores e um cartão por opção. Salva só a configuração.
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart' hide Semantics, Text;
 
 import '../aviso.dart';
@@ -62,7 +63,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
   late Map<String, String> _cfg = personagemDe(widget.inicial);
   final List<Map<String, String>> _historico = [];
   Map<String, List<Map<String, dynamic>>> _itens = const {};
-  String _aba = 'cabelo';
+  String _aba = 'cabelo', _ultimo = '';
   int _sorteios = 0;
   final _rolagem = ScrollController(), _rolagemCor = ScrollController();
   bool _carregando = true, _salvando = false;
@@ -89,6 +90,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
         _itens = {
           for (final a in ((r['catalogo'] as Map?)?['abas'] as List?) ?? const []) '${a['id']}': ((a['itens'] as List?) ?? const []).cast<Map<String, dynamic>>(),
         };
+        _itens = _itens.map((c, l) => MapEntry(c, seusPrimeiro(l, _livre)));
         final kit = widget.kit;
         if (kit != null) {
           _itens = {
@@ -112,9 +114,13 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
 
   void _escolher(String campo, String id) {
     if (_cfg[campo] == id) return;
+    // sair de um item que só estava em teste não vira um passo: desfazer volta para antes do teste
+    final testava = (_itens[campo] ?? const <Map<String, dynamic>>[]).any((it) => '${it['id']}' == _cfg[campo] && !_livre(it));
     setState(() {
-      _historico.add({..._cfg});
+      if (!testava) _historico.add({..._cfg});
       _cfg = {..._cfg, campo: id};
+      if (_historico.isNotEmpty && mapEquals(_historico.last, _cfg)) _historico.removeLast();
+      _ultimo = campo;
     });
   }
 
@@ -162,7 +168,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
           if (c.hasClients) c.jumpTo(v.clamp(0.0, c.position.maxScrollExtent));
         }
 
-        ir(_rolagem, a.pecas.length > 1 ? 0 : (pos(a.pecas.first) ~/ 4 - 1) * 260.5 * u);
+        ir(_rolagem, a.pecas.length > 1 ? 0 : (pos(a.pecas.first) ~/ 4 - 1) * 326 * u);
         if (a.cor != null) ir(_rolagemCor, (pos(a.cor!) - 5) * 132.3 * u);
       });
 
@@ -185,13 +191,26 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
 
   void _cenario() => escolherCenario(context, widget.api,
       itens: _itens['cenario']!, cfg: _cfg, atual: () => _cfg['cenario']!, livre: _livre, aoEscolher: (id) => _escolher('cenario', id),
-      aoBloqueado: (it) => avisarTrancado(context, it, embaixo: _altoRodape), aoErro: (e) => mounted ? _avisar(e) : null);
+      aoErro: (e) => mounted ? _avisar(e) : null);
 
-  /// Peça trancada: compra ali mesmo e já veste; a que só se ganha na liga diz como.
-  Future<void> _bloqueado(String campo, Map<String, dynamic> it) async {
-    if (it['so_liga'] != null) return avisarTrancado(context, it, embaixo: _altoRodape);
+  /// O que está no avatar só para testar: ainda não é da pessoa e não dá para salvar. Vale o último que ela tocou.
+  ({String campo, Map<String, dynamic> it})? get _teste {
+    final l = [
+      for (final MapEntry(key: campo, value: itens) in _itens.entries)
+        for (final it in itens) if (it['id'] == _cfg[campo] && !_livre(it)) (campo: campo, it: it),
+    ];
+    return l.where((x) => x.campo == _ultimo).firstOrNull ?? l.firstOrNull;
+  }
+
+  /// Devolve ao avatar a última peça da pessoa naquele lugar.
+  void _tirar(String campo) {
+    final meus = {for (final it in _itens[campo] ?? const <Map<String, dynamic>>[]) if (_livre(it)) '${it['id']}'};
+    _escolher(campo, _historico.reversed.map((c) => c[campo]!).where(meus.contains).firstOrNull ?? (meus.contains(personagemPadrao[campo]) ? personagemPadrao[campo]! : meus.first));
+  }
+
+  Future<void> _comprar(String campo, Map<String, dynamic> it) async {
     try {
-      if (await comprarPeca(context, widget.api, campo, it, cfg: _cfg) && mounted) setState(() => _escolher(campo, '${it['id']}'));
+      if (await comprarPeca(context, widget.api, campo, it, cfg: _cfg) && mounted) setState(() => _itens = {..._itens, campo: seusPrimeiro(_itens[campo]!, _livre)});
     } catch (e) {
       if (mounted) _avisar('$e');
     }
@@ -343,7 +362,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
                   nome: '${it['nome']}',
                   escolhida: _cfg[a.cor] == it['id'],
                   livre: _livre(it),
-                  aoTocar: () => _livre(it) ? _escolher(a.cor!, '${it['id']}') : _bloqueado(a.cor!, it),
+                  aoTocar: () => _escolher(a.cor!, '${it['id']}'),
                 ),
             ],
           ),
@@ -365,7 +384,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
                   SliverPadding(
                     padding: EdgeInsets.fromLTRB(31 * u, (_titulos[campo] == null ? 31 : 18) * u, 31 * u, 0),
                     sliver: SliverGrid(
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 26 * u, crossAxisSpacing: 26 * u, mainAxisExtent: 234.5 * u),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 4, mainAxisSpacing: 26 * u, crossAxisSpacing: 26 * u, mainAxisExtent: 300 * u),
                       delegate: SliverChildListDelegate([for (final it in _itens[campo] ?? const <Map<String, dynamic>>[]) _cartao(campo, it, u)]),
                     ),
                   ),
@@ -396,27 +415,14 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
 
   Widget _cartao(String campo, Map<String, dynamic> it, double u) {
     final id = '${it['id']}';
-    // cabelo comprido ocupa mais altura: um pouco menor, para não cobrir o nome
-    final chapeu = campo == 'chapeu', liga = it['so_liga'] != null && chapeu, t = (liga ? 164 : chapeu ? 192 : campo == 'cabelo' && id.startsWith('long') ? 202 : 223) * u;
-    // a peça de liga tapa cabelo, brinco e quase tudo: nos outros cartões o rosto aparece sem ela
-    final cfg = {..._cfg, if (_cfg['chapeu']!.startsWith('liga_')) 'chapeu': 'nenhum', campo: id}, fundo = fundoDe(cfg) ?? (campo == 'fundo' ? const [Color(0xFFF5C951), Color(0xFFE9AE39), Color(0xFFD18A25)] : null);
     return CartaoOpcao(
       key: ValueKey('opcao_${campo}_$id'),
       u: u,
       nome: '${it['nome']}',
       preco: _livre(it) ? null : it['so_liga'] != null ? 'Liga ${it['so_liga']}' : '${it['preco_tc']} TC',
       escolhido: _cfg[campo] == id,
-      desce: chapeu ? 27 * u : 0, // a etiqueta de preço não pode cobrir a coroa
-      aoTocar: () => _livre(it) ? _escolher(campo, id) : _bloqueado(campo, it),
-      child: Stack(alignment: Alignment.topCenter, clipBehavior: Clip.none, children: [
-        // o fundo escolhido também aparece aqui: sem ele, pele escura some no cartão azul
-        if (fundo != null)
-          Positioned(
-            top: (chapeu ? -12 : 14) * u,
-            child: Container(width: 166 * u, height: 166 * u, decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: fundo))),
-          ),
-        PersonagemFigura(cfg: cfg, tamanho: t, cabe: true),
-      ]),
+      aoTocar: () => _escolher(campo, id),
+      child: PecaSozinha(campo, id, cfg: _cfg, disco: true),
     );
   }
 
@@ -426,11 +432,13 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
           color: const Color(0xFF1D386F),
           border: Border(top: BorderSide(color: const Color(0xFF355798), width: 4 * u)),
         ),
-        child: Pressionavel(
-          key: const Key('editor_salvar'),
-          aoTocar: _carregando || _salvando || _erro != null ? null : _confirmar,
-          child: BotaoVerde('SALVAR AVATAR', u: u, ocupado: _salvando),
-        ),
+        child: _teste != null
+            ? BarraTeste(u: u, item: _teste!.it, aoTirar: () => _tirar(_teste!.campo), aoComprar: () => _comprar(_teste!.campo, _teste!.it))
+            : Pressionavel(
+                key: const Key('editor_salvar'),
+                aoTocar: _carregando || _salvando || _erro != null ? null : _confirmar,
+                child: BotaoVerde('SALVAR AVATAR', u: u, ocupado: _salvando),
+              ),
       );
 }
 

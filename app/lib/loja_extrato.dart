@@ -246,8 +246,8 @@ class _LojaExtratoTelaState extends State<LojaExtratoTela> {
         borderRadius: BorderRadius.circular(18 * u),
         child: ColoredBox(
           color: const Color(0xFF28417D),
-          child: pv is Map && PecaSozinha.tem(pv['campo'], pv['peca'])
-              ? Padding(padding: EdgeInsets.all(13 * u), child: PecaSozinha('${pv['campo']}', '${pv['peca']}'))
+          child: pv is Map && pv['tipo'] == 'avatar' && pv['campo'] != 'cenario'
+              ? Padding(padding: EdgeInsets.all(6 * u), child: PecaSozinha('${pv['campo']}', '${pv['peca']}', disco: true))
               : item is Map
               ? ItemPalco(item: item)
               : Padding(padding: EdgeInsets.all(11 * u), child: Image.asset('assets/$arte.webp', fit: BoxFit.contain, filterQuality: FilterQuality.medium, errorBuilder: (_, __, ___) => _moeda(90 * u))),

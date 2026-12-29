@@ -58,6 +58,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
   String? _motivo;
   String _cat = 'combo';
   int _sel = 0, _sentido = 1, _chama = 0, _combo = 0;
+  bool _testa = false; // o item aberto aparece no avatar do jogador
   final _estante = ScrollController(), _lista = ScrollController();
 
   /// O palco aberto por cima da lista: refaz junto com ela, e os avisos aparecem nele.
@@ -206,7 +207,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
   Future<void> _usar(Map it, {bool tirar = false}) => _acao(() => widget.api.post('/loja/equipar', {'pid': tirar ? null : it['id'], 'tipo': it['kind']}), tirar ? 'Item guardado.' : 'Pronto! Já está em uso.');
 
   Future<void> _comprar(Map<String, dynamic> it) async {
-    if (_ocupado || !await confirmarCompra(_ctx, it, _saldo, personagem: _d?['personagem'] as Map?) || !mounted) return;
+    if (_ocupado || !await confirmarCompra(_ctx, it, _saldo, personagem: _d?['personagem'] as Map?, vestido: _testa) || !mounted) return;
     final combo = it['kind'] == 'combo', req = _pedido();
     final deu = await _acao(() => widget.api.post(combo ? '/loja/combo' : '/loja/comprar', {'pid': it['id'], 'req': req}), 'Compra feita: ${it['nome']}!');
     if (!deu || !combo || !mounted) return;
@@ -263,6 +264,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
     setState(() {
       _sentido = i > _sel ? 1 : -1;
       _sel = novo;
+      _testa = false;
     });
     if (u == null || !_estante.hasClients) return;
     _estante.animateTo(((novo - 2) * _passo * u) // de cartão em cartão, para eles pararem embaixo das lâmpadas
@@ -276,6 +278,7 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
       _cat = cat;
       _sel = i;
       _sentido = 1;
+      _testa = false;
     });
     await Navigator.of(context, rootNavigator: true).push(PageRouteBuilder<void>(
       opaque: false,
@@ -551,14 +554,15 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
             ),
             child: it == null
                 ? Center(key: const ValueKey('vazio'), child: _d == null ? SizedBox.square(dimension: 90 * u, child: const CircularProgressIndicator(color: Color(0xFFF7C549))) : Text('Nada à venda agora.', style: barlow(48 * u)))
-                : ItemPalco(animado: true, key: ValueKey(it['id']), item: it, personagem: _d?['personagem'] as Map?),
+                : ItemPalco(animado: true, key: ValueKey('${it['id']} $_testa'), item: it, vestido: _testa, personagem: _d?['personagem'] as Map?),
           ),
         ),
       ),
       em(110, 280, 975, 697, IgnorePointer(child: AnimatedBuilder(animation: _vivo, builder: (_, __) => CustomPaint(painter: FachoPalco(u * .82, _vivo.value * 60, luz, atras: false))))),
       em(46, 176, 322, 100, _capsula(u, mais: false)),
       Positioned(right: 36 * u, top: 24 * u, child: FecharOuro(key: const Key('loja_fechar'), u: u, tam: 110, aoTocar: () => Navigator.of(c).pop())),
-      if (it != null && animacaoDoItem(it) != null) em(981, 604, 180, 152, Respira(ate: 1.06, child: _verPlay(u, animacaoDoItem(it)!))),
+      if (it != null && animacaoDoItem(it) != null) em(981, 604, 180, 152, Respira(ate: 1.06, child: _verPlay(u, animacaoDoItem(it)!)))
+      else if (it != null && daParaTestar(it)) em(981, 604, 180, 152, _redondo(u, 'loja_testar', _testa ? Icons.visibility_off_rounded : Icons.face_rounded, _testa ? 'Só a peça' : 'Testar', () => setState(() => _testa = !_testa))),
       // setas, placa e botão
       if (itens.length > 1) ...[
         em(20, 1062, 122, 136, _seta(u, 'loja_antes', false, () => _escolher(_sel - 1, u: u))),
@@ -616,9 +620,12 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
     if (_lista.hasClients) _lista.animateTo(min(_lista.position.maxScrollExtent, (124 + _vao + (_itens('combo').isEmpty ? 0 : 1126 + _vao)) * u), duration: const Duration(milliseconds: 420), curve: Curves.easeOutCubic);
   }
 
-  Widget _verPlay(double u, Map anim) => Pressionavel(
-        key: const Key('loja_ver_animacao'),
-        aoTocar: () => _verAnimacao(anim),
+  Widget _verPlay(double u, Map anim) => _redondo(u, 'loja_ver_animacao', Icons.play_arrow_rounded, anim['kind'] == 'golpe' ? 'Ver setup' : 'Ver festa', () => _verAnimacao(anim));
+
+  /// O botão dourado ao lado do pedestal.
+  Widget _redondo(double u, String chave, IconData icone, String nome, VoidCallback aoTocar) => Pressionavel(
+        key: Key(chave),
+        aoTocar: aoTocar,
         child: Semantics(
           button: true,
           child: Column(children: [
@@ -626,9 +633,9 @@ class _LojaTelaState extends State<LojaTela> with SingleTickerProviderStateMixin
               width: 104 * u,
               height: 104 * u,
               decoration: BoxDecoration(shape: BoxShape.circle, gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF9D272), Color(0xFFE29E32)]), boxShadow: [BoxShadow(color: const Color(0xB3FFC348), blurRadius: 24 * u)]),
-              child: Icon(Icons.play_arrow_rounded, size: 78 * u, color: const Color(0xFF935D16)),
+              child: Icon(icone, size: 78 * u, color: const Color(0xFF935D16)),
             ),
-            SizedBox(height: 44 * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text(anim['kind'] == 'golpe' ? 'Ver setup' : 'Ver festa', style: barlow(38 * u, forte: true).copyWith(shadows: [Shadow(color: Colors.black, blurRadius: 6 * u)])))),
+            SizedBox(height: 44 * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text(nome, style: barlow(38 * u, forte: true).copyWith(shadows: [Shadow(color: Colors.black, blurRadius: 6 * u)])))),
           ]),
         ),
       );

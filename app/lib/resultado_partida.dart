@@ -22,13 +22,12 @@ import 'perfil_jogador.dart' show TocarPerfil;
 import 'subida_liga.dart' show celebrarSubida;
 import 'comemoracao.dart' show comemoracaoDe;
 import 'mesa/mesa_nativa.dart' show confrontoPartida;
-import 'pecas_ouro.dart' show barlow;
+import 'pecas_ouro.dart' show VoltarOuro, barlow;
 import 'relatorio.dart' show AnaliseDesenhos;
 import 'resultado_paineis.dart';
 import 'resultado_palco.dart';
 
 const _ouro = Color(0xFFFFC429);
-const _azulEmpate = Color(0xFF5CC8FF);
 const _vermelho = Color(0xFFFF4D6D);
 const _verde = Color(0xFF26D07C);
 const _lilas = Color(0xFFC8D6EE);
@@ -39,7 +38,7 @@ class ResultadoPartida {
   ResultadoPartida({
     required this.estado, required this.pnl, required this.pct, required this.pontos, required this.placar, required this.operacoes, required this.vitorias,
     required this.derrotas, required this.empates, required this.compras, required this.vendas, required this.ticker, required this.nome, required this.periodo,
-    required this.variacao, required this.precoFinal, required this.velas, required this.trofeus, required this.xp, this.xpDobro = false, this.bruto, this.bonusPct, this.cartas = const [], this.retaFinal = false,
+    required this.variacao, required this.precoFinal, required this.velas, required this.trofeus, required this.xp, this.xpDobro = false, this.bruto, this.bonusPct, this.cartas = const [],
   });
 
   final String estado; // vitoria | empate | derrota
@@ -61,7 +60,6 @@ class ResultadoPartida {
   final bool xpDobro;
 
   /// O placar contou em dobro o lucro dos últimos 30 s (o dinheiro que entra no saldo não).
-  final bool retaFinal;
 
   /// Só há tela de duelo quando existe adversário no placar (treino solo continua com o relatório de sempre).
   static bool temAdversario(Map<String, dynamic> fim) {
@@ -130,7 +128,6 @@ class ResultadoPartida {
       trofeus: trofeus,
       xp: ((fim['xp'] as Map?)?['xp'] as num?)?.toInt(),
       xpDobro: (fim['xp'] as Map?)?['dobro'] == true,
-      retaFinal: res['reta_final'] is Map,
     );
   }
 
@@ -147,47 +144,16 @@ class ResultadoPartida {
     }
   }
 
-  /// "Por quê?": até 2 frases curtas tiradas dos dados reais da partida (placar, operações, movimento do ativo).
-  /// Só explica: não muda pontos, troféus nem nada da partida.
-  List<String> get motivos {
-    final m = <String>[];
-    final eu = placar.where((x) => x['voce'] == true).firstOrNull;
-    final outros = [for (final x in placar) if (x['voce'] != true) (x['pontos'] as num?)?.toDouble() ?? 0.0];
-    final meus = (eu?['pontos'] as num?)?.toDouble() ?? pontos;
-    if (trofeus?['em_analise'] == true) m.add('Esta vitória está em análise de segurança. O prêmio fica guardado até a resposta.');
-    if (trofeus?['sem_premio'] is num) m.add('Vocês já fizeram ${trofeus!['sem_premio']} duelos hoje. Os próximos entre vocês são só por diversão, sem prêmio.');
-    final rivalParado = placar.any((x) => x['voce'] != true && x['operou'] == false);
-    if (operacoes.isEmpty) {
-      m.add('Você não abriu nenhuma operação: quem fica parado não vence.');
-    } else if (rivalParado) {
-      m.add('O adversário não abriu nenhuma operação: quem fica parado não vence.');
-    } else if (meus != null && outros.isNotEmpty) {
-      final rival = outros.reduce((a, b) => a > b ? a : b);
-      final dif = (meus - rival).abs();
-      if (dif >= 0.05) {
-        m.add(meus > rival
-            ? 'Seu placar (${moeda(meus)}) ficou ${moeda(dif, sinal: false)} acima do adversário. O placar é o lucro final em T\$.'
-            : 'O adversário fez ${moeda(dif, sinal: false)} a mais que você. O placar é o lucro final em T\$.');
-      }
-    }
-    final v = variacao;
-    if (v != null && operacoes.isNotEmpty && v.abs() >= 0.3) {
-      if (v > 0 && compras == 0) {
-        m.add('O ativo subiu ${num1(v, sinal: false)}% e você só apostou na queda.');
-      } else if (v < 0 && vendas == 0) {
-        m.add('O ativo caiu ${num1(v, sinal: false)}% e você só apostou na alta.');
-      }
-    }
-    if (m.length < 2 && operacoes.length >= 2) {
-      final vals = [for (final o in operacoes) o['val'] as double];
-      final pior = vals.reduce((a, b) => a < b ? a : b), melhor = vals.reduce((a, b) => a > b ? a : b);
-      if (pior < 0 && pior.abs() > melhor.abs()) {
-        m.add('A pior operação (${moeda(pior)}) pesou mais que a melhor: o stop ajuda a cortar a perda cedo.');
-      } else if (melhor > 0) {
-        m.add('Acertou $vitorias de ${operacoes.length} operações; a melhor rendeu ${moeda(melhor)}.');
-      }
-    }
-    return m.take(2).toList();
+  /// O que os números da tela não contam sozinhos: por que não houve prêmio, ou quem ficou parado. Nulo na partida normal.
+  String? get aviso {
+    if (trofeus?['em_analise'] == true) return 'Vitória em análise de segurança: o prêmio fica guardado.';
+    if (trofeus?['sem_premio'] is num) return 'Já foram ${trofeus!['sem_premio']} duelos entre vocês hoje: este foi sem prêmio.';
+    if (operacoes.isEmpty) return 'Você não abriu nenhuma operação: quem fica parado não vence.';
+    if (placar.any((x) => x['voce'] != true && x['operou'] == false)) return 'O adversário não abriu nenhuma operação: quem fica parado não vence.';
+    // o total da tela já tem o 2x dos últimos 30 s; no saldo do jogador entra o lucro sem ele
+    final eu = placar.where((x) => x['voce'] == true).firstOrNull, real = eu?['pnl'], total = eu?['pontos'];
+    if (real is num && total is num && (real - total).abs() >= .01) return 'Total com Reta Final 2x. Na sua carteira: ${moeda(real)}';
+    return null;
   }
 
   String get rodape => switch (estado) {
@@ -287,20 +253,14 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
     super.dispose();
   }
 
-  Color get _cor => switch (r.estado) { 'vitoria' => _ouro, 'empate' => _azulEmpate, _ => _vermelho };
-
-  /// Painel no visual da referência: cantos chanfrados, fundo azul-noite e borda neon com brilho.
-  static ShapeDecoration _neon(Color borda, {double canto = 14, double brilho = 0.55}) => ShapeDecoration(
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xEE112F7F), Color(0xF20C256C)]),
-        shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(canto), side: BorderSide(color: borda, width: 2)),
-        shadows: [BoxShadow(color: borda.withValues(alpha: brilho), blurRadius: 14, spreadRadius: 0.5)],
+  /// Painel das páginas de dentro: o mesmo azul com fio dourado do resultado.
+  static BoxDecoration _painel({Color fio = const Color(0xFFC69C52)}) => BoxDecoration(
+        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF294A86), Color(0xFF153679)]),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: fio, width: 1.5),
       );
 
-  Widget _caixa({required Widget child, Color? borda, EdgeInsets padding = const EdgeInsets.all(14)}) => Container(
-        padding: padding,
-        decoration: _neon(borda ?? const Color(0xFF2E8BFF)),
-        child: child,
-      );
+  Widget _caixa({required Widget child}) => Container(padding: const EdgeInsets.all(14), decoration: _painel(), child: child);
 
   /// Título de seção com ícone (como "A PARTIDA NO GRÁFICO").
   Widget _secao(IconData ic, String t) => Padding(
@@ -311,67 +271,6 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
           Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(t, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w900, color: Colors.white)))),
         ]),
       );
-
-  /// Bônus de nível das cartas: cada operação aberta pelo sinal de uma carta ganhou (ou deixou de perder) nível × 1%.
-  Widget _bonusCartas() {
-    const ouro = Color(0xFFFFCE48);
-    return Container(
-      key: const Key('bonus_cartas'),
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0x33FFCE48), Color(0x11FFCE48)]),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: ouro.withValues(alpha: 0.7)),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('🃏 BÔNUS DOS SETUPS', style: TextStyle(color: ouro, fontWeight: FontWeight.w900, letterSpacing: 1)),
-        const SizedBox(height: 4),
-        for (final b in widget.r.cartas)
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Row(children: [
-              Expanded(
-                flex: 3,
-                child: Text('${b['nome'] ?? b['setup']} · nível ${b['nivel']} (${ResultadoPartida.num1((b['pct'] as num?)?.toDouble() ?? 0, sinal: false)}%)',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(((b['pnl'] as num?) ?? 0) >= 0 ? '+${ResultadoPartida.moeda((b['extra'] as num?) ?? 0, sinal: false)}' : '${ResultadoPartida.moeda((b['extra'] as num?) ?? 0, sinal: false)} a menos de prejuízo',
-                    textAlign: TextAlign.right, style: const TextStyle(color: ouro, fontWeight: FontWeight.w900, fontSize: 13)),
-              ),
-            ]),
-          ),
-      ]),
-    );
-  }
-
-  Widget _adversarios() {
-    final lista = [...r.placar]..sort((a, b) => a['pos'] is num && b['pos'] is num ? (a['pos'] as num).compareTo(b['pos'] as num) : ((b['pontos'] as num?) ?? 0).compareTo((a['pontos'] as num?) ?? 0));
-    return _caixa(
-      borda: _cor,
-      child: Column(children: [
-        const Align(alignment: Alignment.centerLeft, child: Text('PLACAR DO DUELO', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white))),
-        const SizedBox(height: 6),
-        for (final (i, x) in lista.indexed)
-          Container(
-            margin: const EdgeInsets.only(top: 4),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: ShapeDecoration(
-              color: x['voce'] == true ? _cor.withValues(alpha: 0.14) : const Color(0x66061433),
-              shape: BeveledRectangleBorder(borderRadius: BorderRadius.circular(8), side: BorderSide(color: x['voce'] == true ? _cor : const Color(0x553F78D8), width: x['voce'] == true ? 1.8 : 1)),
-              shadows: x['voce'] == true ? [BoxShadow(color: _cor.withValues(alpha: 0.4), blurRadius: 10)] : null,
-            ),
-            child: Row(children: [
-              SizedBox(width: 26, child: Text('${x['pos'] ?? i + 1}º', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white))),
-              Expanded(child: Text(x['voce'] == true ? 'Você' : '${x['rotulo'] ?? 'Adversário'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white))),
-              if (x['ret_pct'] is num) Padding(padding: const EdgeInsets.only(right: 10), child: Text('${ResultadoPartida.num1(x['ret_pct'] as num)}%', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: (x['ret_pct'] as num) >= 0 ? _verde : _vermelho))),
-              Text(ResultadoPartida.moeda(((_temLucro ? x['pnl'] : x['pontos']) as num?) ?? 0), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white)),
-            ]),
-          ),
-      ]),
-    );
-  }
 
   Widget _operacoes(BuildContext context) {
     final total = r.operacoes.length;
@@ -448,7 +347,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
           _secao(Icons.bar_chart_rounded, 'A PARTIDA NO GRÁFICO'),
           Container(
             padding: const EdgeInsets.all(6),
-            decoration: _neon(const Color(0xFF2E8BFF), canto: 10, brilho: 0.35),
+            decoration: _painel(fio: const Color(0xFF3B5C97)),
             child: ClipRRect(borderRadius: BorderRadius.circular(6), child: SizedBox(height: 130, width: double.infinity, child: CustomPaint(painter: _Velas(r.velas)))),
           ),
           if (widget.tela != null)
@@ -499,54 +398,6 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
         ]),
       );
 
-  Widget _divisao() {
-    final t = r.trofeus!;
-    final dv = (t['dv'] as Map?) ?? const {};
-    final prox = dv['prox'] as Map?;
-    final pct = ((dv['pct'] as num?) ?? 0).toDouble().clamp(0.0, 1.0);
-    final cor = Escudo.corDe(dv['cor']);
-    return _caixa(
-      borda: const Color(0xFFF7B334),
-      child: Row(children: [
-        Escudo.de(dv, tamanho: 58),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('SUA LIGA', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: _lilas)),
-            Text('${dv['nome'] ?? t['divisao'] ?? ''}', style: TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: Color.lerp(cor, Colors.white, 0.25))),
-            if (t['subiu'] == true) const Text('Você subiu de liga!', style: TextStyle(fontWeight: FontWeight.w900, color: _ouro)),
-            if (t['caiu'] == true) const Text('Você caiu de liga.', style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFFF8FA3))),
-          ]),
-        ),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(prox == null ? 'Baleia: sem teto!' : 'Faltam ${dv['falta'] ?? 0} 🏆 para ${prox['nome']}', style: const TextStyle(fontSize: 11.5, color: Colors.white)),
-            const SizedBox(height: 6),
-            AnimatedBuilder(
-              animation: _c,
-              builder: (ctx, _) {
-                final f = _fase(0.4, 1.0);
-                final delta = (t['delta'] as num?)?.toInt() ?? 0;
-                final total = ((t['t'] as num?) ?? 0).toInt();
-                final ini = ((dv['min'] as num?) ?? 0).toInt();
-                final larg = prox == null ? 1200 : (((prox['min'] as num?) ?? (ini + 1)).toInt() - ini);
-                final antes = ((total - delta - ini) / larg).clamp(0.0, 1.0); // onde a barra estava antes da partida
-                final agora = (antes + (pct - antes) * f).clamp(0.0, 1.0);
-                final tro = (total - delta + delta * f).round();
-                return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(value: agora, minHeight: 9, backgroundColor: Colors.white12, color: const Color(0xFFF7B334))),
-                  const SizedBox(height: 3),
-                  Text('🏆 $tro  (${delta >= 0 ? '+' : ''}$delta)', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
-                ]);
-              },
-            ),
-          ]),
-        ),
-      ]),
-    );
-  }
-
-  /// Detalhes de um card (tocar no card abre): a mesma arena ao fundo e o conteúdo completo rolando dentro da moldura.
   void _detalhe(BuildContext context, String titulo, List<Widget> filhos) {
     Som.tocar('toque');
     Navigator.of(context).push(MaterialPageRoute<void>(
@@ -557,15 +408,19 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
           Positioned.fill(child: Container(color: const Color(0x99060B22))),
           SafeArea(
             child: Column(children: [
-              Row(children: [
-                IconButton(key: const Key('detalhe_voltar'), onPressed: () => Navigator.of(ctx).pop(), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white)),
-                Text(titulo, style: const TextStyle(fontFamily: 'Baloo2', fontSize: 22, fontWeight: FontWeight.w900, color: Colors.white)),
-              ]),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                child: Row(children: [
+                  KeyedSubtree(key: const Key('detalhe_voltar'), child: VoltarOuro(u: .34, tam: 131, aoTocar: () => Navigator.of(ctx).pop())),
+                  const SizedBox(width: 14),
+                  Text(titulo.toUpperCase(), style: barlow(26, forte: true, cor: const Color(0xFFEBB846))),
+                ]),
+              ),
               Expanded(
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 560),
-                    child: ListView(padding: const EdgeInsets.fromLTRB(4, 4, 4, 16), children: [Moldura(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: filhos))]),
+                    child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 20), children: filhos),
                   ),
                 ),
               ),
@@ -607,17 +462,9 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
     return l.isEmpty ? (voce ? r.pontos ?? 0 : 0) : l.reduce((a, b) => a > b ? a : b);
   }
 
-  /// O servidor manda o lucro de verdade de todos? (o antigo só manda os pontos, em que a Reta Final conta em dobro)
-  bool get _temLucro => r.placar.isNotEmpty && r.placar.every((x) => x['pnl'] is num);
-
-  /// Embaixo do nome, o dinheiro que cada um ganhou ou perdeu de verdade. Quem vence é decidido pelos pontos, que dobram os últimos 30 s:
-  /// eles aparecem na linha de baixo ([_avisoRetaFinal]).
+  /// Embaixo do nome, o total de cada um já com os últimos 30 s em dobro: é ele que decide quem vence.
   Widget _lucro(bool voce) {
-    var v = _pontos(voce);
-    if (_temLucro) {
-      final deste = [for (final x in r.placar) if ((x['voce'] == true) == voce) x]..sort((a, b) => ((b['pontos'] as num?) ?? 0).compareTo((a['pontos'] as num?) ?? 0));
-      v = (deste.firstOrNull?['pnl'] as num?)?.toDouble() ?? v;
-    }
+    final v = _pontos(voce);
     final venceu = r.estado == (voce ? 'vitoria' : 'derrota');
     return Text(
       ResultadoPartida.moeda(v),
@@ -628,17 +475,6 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
     );
   }
 
-  String get _avisoRetaFinal => _temLucro
-      ? 'Placar com Reta Final 2x: ${ResultadoPartida.num1(_pontos(true), sinal: false)} a ${ResultadoPartida.num1(_pontos(false), sinal: false)}'
-      : 'inclui Reta Final 2x';
-
-  void _abrirResultado() => _detalhe(context, 'Resultado', [
-    if (r.cartas.isNotEmpty) ...[_bonusCartas(), const SizedBox(height: 12)],
-    if (r.placar.length > 1) ...[_adversarios(), const SizedBox(height: 12)],
-    _divisao(),
-    const SizedBox(height: 12),
-    for (final m in [...r.motivos, if ((r.xp ?? 0) > 0) '+${r.xp} XP${r.xpDobro ? ' (primeira vitória do dia: em dobro)' : ''}']) Padding(padding: const EdgeInsets.only(top: 4), child: Text('• $m', style: const TextStyle(fontSize: 13.5, height: 1.3, color: Colors.white))),
-  ]);
 
   Widget _blocoLiga() {
     final u = _u, t = r.trofeus;
@@ -667,12 +503,11 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
       key: const Key('resultado_liga'),
       u: u,
       alt: 233,
-      aoTocar: _abrirResultado,
       child: Stack(children: [
         Positioned(left: 32 * u, top: 20 * u, width: 194 * u, height: 194 * u, child: Escudo.de(dv, tamanho: 194 * u)),
-        Positioned(left: 255 * u, right: 305 * u, top: 24 * u, height: 70 * u, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('${dv['nome'] ?? t['divisao'] ?? ''}'.toUpperCase(), textScaler: TextScaler.noScaling, style: barlow(56 * u, forte: true, cor: const Color(0xFFEBB846))))),
+        Positioned(left: 255 * u, right: 223 * u, top: 24 * u, height: 70 * u, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('${dv['nome'] ?? t['divisao'] ?? ''}'.toUpperCase(), textScaler: TextScaler.noScaling, style: barlow(56 * u, forte: true, cor: const Color(0xFFEBB846))))),
         Positioned(
-          right: 122 * u,
+          right: 40 * u,
           top: 24 * u,
           height: 70 * u,
           child: Row(children: [
@@ -681,25 +516,22 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
             Image.asset('assets/ranking/icone_trofeu.webp', height: 58 * u, width: 58 * u, fit: BoxFit.contain),
           ]),
         ),
-        Positioned(left: 254 * u, right: 122 * u, top: 105 * u, height: 42 * u, child: BarraLiga(u: u, antes: antes, agora: (antes + (pct - antes) * f).clamp(0.0, 1.0))),
-        Positioned(left: 255 * u, right: 122 * u, top: 151 * u, height: 50 * u, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(nota, textScaler: TextScaler.noScaling, style: barlow(39 * u, cor: cor)))),
-        Positioned(right: 32 * u, top: 0, bottom: 0, child: Center(child: DiscoAbrir(u: u, tam: 66))),
+        Positioned(left: 254 * u, right: 40 * u, top: 105 * u, height: 42 * u, child: BarraLiga(u: u, antes: antes, agora: (antes + (pct - antes) * f).clamp(0.0, 1.0))),
+        Positioned(left: 255 * u, right: 40 * u, top: 151 * u, height: 50 * u, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(nota, textScaler: TextScaler.noScaling, style: barlow(39 * u, cor: cor)))),
       ]),
     );
   }
 
-  /// A última fileira: cofre, pontos do Pass, bônus dos setups e as operações. Sem cofre (derrota, empate ou espaços cheios), o lugar dele conta o que decidiu.
+  /// A última fileira: cofre, pontos do Pass, bônus dos setups e as operações.
   Widget _blocoPremios(BuildContext context) {
-    final u = _u, t = r.trofeus, cofre = t?['cofre'] is String ? '${t!['cofre']}' : null, pts = ((t?['passe'] as Map?)?['pts'] as num?)?.toInt(), motivo = r.motivos.firstOrNull;
+    final u = _u, t = r.trofeus, cofre = t?['cofre'] is String ? '${t!['cofre']}' : null, pts = ((t?['passe'] as Map?)?['pts'] as num?)?.toInt();
     final bonus = r.cartas.fold<double>(0, (a, b) => a + (((b['extra'] as num?) ?? 0).toDouble()));
     final l = [
       if (cofre != null)
-        (2, CartaoPremio(key: const Key('resultado_cofre'), u: u, arte: arteCofre(cofre), brilho: const Color(0xFF2F8DFF), valor: '+1', rotulo: 'COFRE'))
-      else if (motivo != null)
-        (3, CartaoDecidiu(key: const Key('resultado_decidiu'), u: u, texto: motivo, aoTocar: t == null ? null : _abrirResultado)),
+        (2, CartaoPremio(key: const Key('resultado_cofre'), u: u, arte: arteCofre(cofre), brilho: const Color(0xFF2F8DFF), valor: '+1', rotulo: 'COFRE')),
       if (pts != null) (2, CartaoPremio(key: const Key('premio_passe'), u: u, arte: 'assets/resultado/bilhete.webp', brilho: const Color(0xFFEBA221), valor: '+$pts PTS', rotulo: 'PASS')),
       if (r.cartas.isNotEmpty)
-        (2, CartaoPremio(key: const Key('premio_cartas'), u: u, arte: 'assets/resultado/monitor.webp', brilho: const Color(0xFF1FAE6E), valor: '+${ResultadoPartida.moeda(bonus, sinal: false)}', rotulo: 'SETUPS', aoTocar: () => _detalhe(context, 'Setups', [_bonusCartas()]))),
+        (2, CartaoPremio(key: const Key('premio_cartas'), u: u, arte: 'assets/resultado/monitor.webp', brilho: const Color(0xFF1FAE6E), valor: '+${ResultadoPartida.moeda(bonus, sinal: false)}', rotulo: 'SETUPS')),
       (2, CartaoOperacoes(key: const Key('resultado_operacoes'), u: u, total: r.operacoes.length, acertos: r.vitorias, aoTocar: () => _detalhe(context, 'Operações', [_operacoes(context)]))),
     ];
     return Row(children: [
@@ -797,7 +629,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
               constraints: const BoxConstraints(maxWidth: 520),
               child: LayoutBuilder(builder: (context, bc) {
                 final u = _u = bc.maxWidth / 1189, topo = MediaQuery.paddingOf(context).top, base = MediaQuery.paddingOf(context).bottom * .6;
-                final paineis = (1007 + (r.retaFinal ? 27 : 0)) * u, botoes = 190 * u + base;
+                final paineis = (1081 + (r.aviso != null ? 27 : 0)) * u, botoes = 190 * u + base;
                 // o palco encolhe em tela baixa (até 2/3); se nem assim couber, a tela rola. Em tela alta, a sobra vira respiro entre os painéis
                 final livre = bc.maxHeight - botoes - paineis, r0 = _r = (livre / PalcoResultado.altura).clamp(u * .66, u * 1.06);
                 final folga = ((livre - PalcoResultado.altura * r0) / 4).clamp(0.0, 26 * u), desce = (topo - 118 * r0).clamp(0.0, 60.0);
@@ -816,8 +648,8 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
                             child: Column(children: [
                               PalcoResultado(estado: r.estado, avatarVoce: _avatarVoce, avatarAdv: _avatarAdv, nomeAdv: _nomeAdv, placar: _lucro, r: r0, animar: _animar, aoTocarAdv: adv, comemoracao: _comemoracao),
                               SizedBox(
-                                height: (r.retaFinal ? 54 : 27) * u,
-                                child: r.retaFinal ? Align(alignment: const Alignment(0, -.6), child: Text(_avisoRetaFinal, key: const Key('placar_reta_final'), textScaler: TextScaler.noScaling, style: barlow(33 * u, forte: true, cor: const Color(0xFFFFD663)))) : null,
+                                height: (r.aviso != null ? 54 : 27) * u,
+                                child: r.aviso != null ? Align(alignment: const Alignment(0, -.6), child: FittedBox(fit: BoxFit.scaleDown, child: Text(r.aviso!, key: const Key('placar_aviso'), textScaler: TextScaler.noScaling, style: barlow(33 * u, forte: true, cor: const Color(0xFFFFD663))))) : null,
                               ),
                               Padding(
                                 padding: EdgeInsets.symmetric(horizontal: 64 * u),
@@ -998,25 +830,4 @@ class _Velas extends CustomPainter {
 
   @override
   bool shouldRepaint(_Velas o) => o.velas != velas;
-}
-
-
-/// Moldura neon (arte) que estica com o conteúdo: azul no Resultado, roxa nas outras páginas.
-class Moldura extends StatelessWidget {
-  const Moldura({super.key, required this.child, this.roxa = true, this.card = false});
-  final Widget child;
-  final bool roxa, card;   // card do carrossel: conteúdo bem dentro do aro
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: card ? const EdgeInsets.fromLTRB(40, 50, 40, 46) : const EdgeInsets.fromLTRB(14, 24, 14, 24),   // card: dentro do aro da arte (~47 px)
-        decoration: BoxDecoration(
-          image: DecorationImage(
-            image: AssetImage(roxa ? 'assets/resultado/moldura_roxa.webp' : 'assets/resultado/moldura_azul.webp'),
-            centerSlice: roxa ? const Rect.fromLTRB(150 / 3.2, 150 / 3.2, 830 / 3.2, 1252 / 3.2) : const Rect.fromLTRB(150 / 3.2, 150 / 3.2, 797 / 3.2, 1228 / 3.2), // em pontos da tela (pixels da arte / escala)
-            scale: 3.2,
-          ),
-        ),
-        child: child,
-      );
 }

@@ -430,6 +430,7 @@ class _PartidaTelaState extends State<PartidaTela> {
       backgroundColor: Colors.transparent,
       body: Stack(
         children: [
+          Positioned(top: 0, left: 0, right: 0, height: MediaQuery.paddingOf(context).top, child: const ColoredBox(color: corTopo)),
           Positioned.fill(child: SafeArea(child: _mesa.widget())),
           if (widget.salaId != null && _pid != null && !_fim)
             Positioned.fill(child: SafeArea(child: EmotesPartida(key: _emotes, api: widget.api, base: _base, lugar: _mesa.sobreBoleta))),

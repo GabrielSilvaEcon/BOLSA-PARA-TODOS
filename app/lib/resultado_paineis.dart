@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' hide Semantics, Text;
 
 import 'idioma/pecas.dart';
 
+import 'efeitos_home.dart' show Efeitos;
 import 'pecas_ouro.dart' show barlow;
 import 'som.dart';
 import 'toque.dart';
@@ -110,40 +111,6 @@ class CartaoOperacoes extends StatelessWidget {
       );
 }
 
-/// Quando não há cofre: o motivo do resultado, em uma frase tirada dos dados da partida.
-class CartaoDecidiu extends StatelessWidget {
-  const CartaoDecidiu({super.key, required this.u, required this.texto, this.aoTocar});
-  final double u;
-  final String texto;
-  final VoidCallback? aoTocar;
-
-  @override
-  Widget build(BuildContext context) => PainelResultado(
-        u: u,
-        alt: 262,
-        aoTocar: aoTocar,
-        child: Stack(children: [
-          Positioned.fill(child: Padding(
-          padding: EdgeInsets.fromLTRB(28 * u, 22 * u, 28 * u, 18 * u),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Padding(padding: EdgeInsets.only(right: 46 * u), child: _t(u, 'O QUE DECIDIU', 36, cor: const Color(0xFFECBA48), al: Alignment.centerLeft)),
-            SizedBox(height: 8 * u),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (_, c) => FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: SizedBox(width: c.maxWidth, child: Text(texto, textScaler: TextScaler.noScaling, style: barlow(37 * u, cor: Colors.white))),
-                ),
-              ),
-            ),
-          ]),
-          )),
-          if (aoTocar != null) Positioned(right: 12 * u, top: 12 * u, child: DiscoAbrir(u: u, tam: 50)),
-        ]),
-      );
-}
-
 /// Barra da liga: dourada até onde estava; o pedaço ganho é verde, o perdido é vermelho.
 class BarraLiga extends StatelessWidget {
   const BarraLiga({super.key, required this.u, required this.antes, required this.agora});
@@ -211,28 +178,29 @@ class PainelMentor extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => PainelResultado(
+  Widget build(BuildContext context) => _Destaque(
         u: u,
-        alt: 404,
+        alt: 478,
         aoTocar: aoTocar,
         child: Stack(children: [
-          Positioned(left: 0, top: 0, width: 420 * u, height: 404 * u, child: const DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(-.3, -.2), radius: .6, colors: [Color(0x55F0B637), Color(0x00F0B637)])))),
+          Positioned(left: 0, top: 0, width: 420 * u, height: 478 * u, child: const DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(-.3, -.2), radius: .6, colors: [Color(0x55F0B637), Color(0x00F0B637)])))),
           Positioned(
-            left: 46 * u,
-            top: 28 * u,
-            width: 216 * u,
-            height: 216 * u,
+            left: 40 * u,
+            top: 34 * u,
+            width: 268 * u,
+            height: 268 * u,
             child: Container(
               padding: EdgeInsets.all(10 * u),
-              decoration: BoxDecoration(shape: BoxShape.circle, gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF8D77D), Color(0xFFDB9B32), Color(0xFFAB701F)]), boxShadow: [BoxShadow(color: const Color(0x66000000), blurRadius: 8 * u, offset: Offset(0, 4 * u))]),
+              decoration: BoxDecoration(shape: BoxShape.circle, gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF8D77D), Color(0xFFDB9B32), Color(0xFFAB701F)]), boxShadow: [BoxShadow(color: const Color(0x99000000), blurRadius: 10 * u, offset: Offset(0, 4 * u))]),
               child: ClipOval(child: Image.asset('assets/mentor/rosto.webp', fit: BoxFit.cover)),
             ),
           ),
+          Positioned(left: 340 * u, right: 34 * u, top: 28 * u, height: 58 * u, child: _t(u, 'ANÁLISE DO MENTOR', 50, cor: const Color(0xFFFFD663), al: Alignment.centerLeft)),
           Positioned(
-            left: 300 * u,
-            right: 30 * u,
-            top: 26 * u,
-            height: 222 * u,
+            left: 330 * u,
+            right: 24 * u,
+            top: 96 * u,
+            height: 214 * u,
             child: notas.isEmpty
                 ? Align(alignment: Alignment.centerLeft, child: Text(frase, textScaler: TextScaler.noScaling, style: barlow(48 * u, forte: true, cor: const Color(0xFFDCE5F0))))
                 : Row(key: const Key('mentor_notas'), children: [for (final n in notas) Expanded(child: _nota(n))]),
@@ -240,18 +208,18 @@ class PainelMentor extends StatelessWidget {
           Positioned(
             left: 34 * u,
             right: 34 * u,
-            top: 268 * u,
-            height: 108 * u,
+            top: 334 * u,
+            height: 112 * u,
             child: aoTocar == null
                 ? const SizedBox()
                 : BotaoResultado(
                     key: const Key('mentor_abrir'),
                     u: u,
-                    alt: 108,
+                    alt: 112,
                     cor: CorResultado.ouro,
                     aoTocar: aoTocar,
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Text('VER ANÁLISE DO MENTOR', textScaler: TextScaler.noScaling, style: barlow(48 * u, forte: true, cor: const Color(0xFF3A2506))),
+                      Text('VER ANÁLISE', textScaler: TextScaler.noScaling, style: barlow(48 * u, forte: true, cor: const Color(0xFF3A2506))),
                       if ((gratis ?? 0) > 0) ...[
                         SizedBox(width: 22 * u),
                         Container(
@@ -265,6 +233,62 @@ class PainelMentor extends StatelessWidget {
           ),
         ]),
       );
+}
+
+/// O painel mais importante do resultado: azul mais claro, moldura dourada grossa e um brilho que respira em volta.
+class _Destaque extends StatefulWidget {
+  const _Destaque({required this.u, required this.alt, required this.child, this.aoTocar});
+  final double u, alt;
+  final Widget child;
+  final VoidCallback? aoTocar;
+
+  @override
+  State<_Destaque> createState() => _DestaqueState();
+}
+
+class _DestaqueState extends State<_Destaque> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400), value: .5);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final liga = widget.aoTocar != null && Efeitos.ligados(context); // sem análise para abrir, ele não chama
+    if (liga && !_c.isAnimating) _c.repeat(reverse: true);
+    if (!liga && _c.isAnimating) _c.value = .5;
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final u = widget.u;
+    final painel = AnimatedBuilder(
+      animation: _c,
+      builder: (_, filho) => DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(32 * u),
+          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFE79A), Color(0xFFE9AE3A), Color(0xFFB87A22)]),
+          boxShadow: [BoxShadow(color: Color.fromRGBO(255, 196, 60, .25 + .4 * Curves.easeInOut.transform(_c.value)), blurRadius: (26 + 26 * _c.value) * u, spreadRadius: 2 * u)],
+        ),
+        child: filho,
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(8 * u),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(25 * u),
+          child: DecoratedBox(
+            decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3B69BC), Color(0xFF24509F), Color(0xFF173C86)])),
+            child: SizedBox(height: (widget.alt - 16) * u, width: double.infinity, child: widget.child),
+          ),
+        ),
+      ),
+    );
+    return widget.aoTocar == null ? painel : Semantics(button: true, child: Toque(behavior: HitTestBehavior.opaque, onTap: widget.aoTocar!, child: painel));
+  }
 }
 
 /// Miolo do [BotaoResultado]: fundo escuro, degradê e filete de dentro.

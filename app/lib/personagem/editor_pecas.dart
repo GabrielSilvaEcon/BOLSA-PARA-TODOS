@@ -6,6 +6,7 @@ import '../idioma/pecas.dart';
 
 import '../animacoes.dart' show Pressionavel;
 import '../perfil_pecas.dart';
+import 'personagem.dart' show comoGanhaLiga;
 import '../toque.dart';
 
 /// Peças do editor de avatar, nas medidas da arte aprovada (largura 1125): `u` = largura da tela / 1125.
@@ -455,10 +456,24 @@ class _PintorPainel extends CustomPainter {
   bool shouldRepaint(_PintorPainel o) => o.u != u;
 }
 
-/// Uma opção: o rosto da pessoa com aquela peça, o nome e, se for paga, a etiqueta de preço.
+/// A etiqueta TESTAR; na opção que a pessoa está vendo em si, [onde] ela está.
+class SeloTestar extends StatelessWidget {
+  const SeloTestar({super.key, required this.u, this.onde});
+  final double u;
+  final String? onde;
+  @override
+  Widget build(BuildContext context) => Container(
+        height: 46 * u,
+        padding: EdgeInsets.symmetric(horizontal: 12 * u),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(12 * u), gradient: onde != null ? _ouro : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3E7BD0), Color(0xFF2A57A6)])),
+        child: FittedBox(fit: BoxFit.scaleDown, child: Text(onde ?? 'TESTAR', style: rubik(27 * u, p: FontWeight.w600, cor: onde != null ? _marrom : Colors.white))),
+      );
+}
+
+/// Uma opção: a peça sozinha, o nome, TESTAR e, se for paga, a etiqueta de preço.
 class CartaoOpcao extends StatelessWidget {
-  const CartaoOpcao({super.key, required this.u, required this.nome, required this.preco, required this.escolhido, required this.aoTocar, required this.child, this.desce = 0});
-  final double u, desce;
+  const CartaoOpcao({super.key, required this.u, required this.nome, required this.preco, required this.escolhido, required this.aoTocar, required this.child});
+  final double u;
   final String nome;
   final String? preco;
   final bool escolhido;
@@ -479,15 +494,16 @@ class CartaoOpcao extends StatelessWidget {
               boxShadow: [BoxShadow(color: escolhido ? const Color(0x73F0C149) : const Color(0x40050B16), blurRadius: (escolhido ? 16 : 8) * u, offset: Offset(0, escolhido ? 0 : 4 * u))],
             ),
             child: Stack(alignment: Alignment.topCenter, children: [
-              Positioned(top: desce - 3 * u, child: child),
+              Positioned(top: 38 * u, width: 150 * u, height: 150 * u, child: child),
               Positioned(
                 left: 9 * u,
                 right: 9 * u,
-                bottom: 14 * u,
+                bottom: 68 * u,
                 height: 34 * u,
                 child: FittedBox(fit: BoxFit.scaleDown, child: Text(nome, maxLines: 1, style: rubik(28.5 * u, cor: const Color(0xFFF1F4F7), sombra: [Shadow(color: const Color(0xFF1F3A73), blurRadius: 5 * u), Shadow(color: const Color(0xFF1F3A73), blurRadius: 3 * u)]))),
               ),
-              if (escolhido) Positioned(right: 16 * u, top: 16 * u, child: _Certo(38 * u)),
+              Positioned(left: 12 * u, right: 12 * u, bottom: 13 * u, child: SeloTestar(u: u, onde: escolhido ? 'NO AVATAR' : null)),
+              if (escolhido && preco == null) Positioned(right: 16 * u, top: 16 * u, child: _Certo(38 * u)),
               if (preco != null)
                 Positioned(
                   left: 8 * u,
@@ -528,7 +544,7 @@ class BotaoVerde extends StatelessWidget {
             ),
             child: ocupado
                 ? SizedBox.square(dimension: 48 * u, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 5 * u))
-                : Text(t, style: rubik(47 * u, p: FontWeight.w600, sombra: [Shadow(color: const Color(0x99103A1E), blurRadius: 4 * u, offset: Offset(0, 4 * u))])),
+                : FittedBox(fit: BoxFit.scaleDown, child: Text(t, style: rubik(47 * u, p: FontWeight.w600, sombra: [Shadow(color: const Color(0x99103A1E), blurRadius: 4 * u, offset: Offset(0, 4 * u))]))),
           ),
         ),
       );
@@ -557,15 +573,18 @@ class CartaoCenario extends StatelessWidget {
               Expanded(
                 child: Stack(fit: StackFit.expand, children: [
                   child,
-                  if (escolhido) Positioned(right: 18 * u, top: 18 * u, child: _Certo(46 * u)),
+                  if (escolhido && preco == null) Positioned(right: 18 * u, top: 18 * u, child: _Certo(46 * u)),
                   if (preco != null) Positioned(right: 12 * u, top: 12 * u, child: _Preco(preco!, u: u)),
                 ]),
               ),
               Container(
                 height: 72 * u,
-                alignment: Alignment.center,
-                padding: EdgeInsets.symmetric(horizontal: 14 * u),
-                child: FittedBox(fit: BoxFit.scaleDown, child: Text(nome, maxLines: 1, style: rubik(34 * u, p: FontWeight.w500))),
+                padding: EdgeInsets.symmetric(horizontal: 18 * u),
+                child: Row(children: [
+                  Expanded(child: Align(alignment: Alignment.centerLeft, child: FittedBox(fit: BoxFit.scaleDown, child: Text(nome, maxLines: 1, style: rubik(34 * u, p: FontWeight.w500))))),
+                  SizedBox(width: 12 * u),
+                  SeloTestar(u: u, onde: escolhido ? 'NO PERFIL' : null),
+                ]),
               ),
             ]),
           ),
@@ -590,3 +609,41 @@ class _Preco extends StatelessWidget {
         ]),
       );
 }
+
+/// O rodapé de quem está testando o que ainda não é seu: o nome, TIRAR e COMPRAR (ou como se ganha).
+class BarraTeste extends StatelessWidget {
+  const BarraTeste({super.key, required this.u, required this.item, required this.aoTirar, required this.aoComprar});
+  final double u;
+  final Map item;
+  final VoidCallback aoTirar, aoComprar;
+  @override
+  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, children: [
+        FittedBox(fit: BoxFit.scaleDown, child: Text('Testando: ${item['nome']}', style: rubik(34 * u, p: FontWeight.w500, cor: ouroClaro))),
+        SizedBox(height: 14 * u),
+        Row(children: [
+          Expanded(
+            flex: 3,
+            child: Pressionavel(
+              key: const Key('teste_tirar'),
+              aoTocar: aoTirar,
+              child: Container(
+                height: 116 * u,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(26 * u), color: const Color(0xFF284680), border: Border.all(color: const Color(0xFF5B82C4), width: 4 * u)),
+                child: Text('TIRAR', style: rubik(42 * u, p: FontWeight.w600)),
+              ),
+            ),
+          ),
+          SizedBox(width: 24 * u),
+          Expanded(
+            flex: 7,
+            child: item['so_liga'] != null
+                ? Text(comoGanhaLiga(item['so_liga']), key: const Key('teste_liga'), textAlign: TextAlign.center, style: rubik(33 * u))
+                : Pressionavel(key: const Key('teste_comprar'), aoTocar: aoComprar, child: BotaoVerde('COMPRAR · ${item['preco_tc']} TC', u: u)),
+          ),
+        ]),
+      ]);
+}
+
+/// Primeiro o que já é da pessoa; dentro de cada parte, a ordem do catálogo.
+List<Map<String, dynamic>> seusPrimeiro(List<Map<String, dynamic>> l, bool Function(Map<String, dynamic>) livre) => [...l.where(livre), ...l.where((i) => !livre(i))];

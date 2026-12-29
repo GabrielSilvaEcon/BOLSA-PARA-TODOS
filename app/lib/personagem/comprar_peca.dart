@@ -27,7 +27,7 @@ Future<bool> comprarPeca(BuildContext context, Api api, String campo, Map<String
   ].where((x) => x['id'] == id).firstOrNull?.cast<String, dynamic>();
   if (item == null) throw ApiErro('Este item não está à venda na Loja.');
   if (item['tem'] != true) {
-    if (!context.mounted || !await confirmarCompra(context, item, ((d['saldo'] as num?) ?? 0).toInt(), personagem: cfg ?? d['personagem'] as Map?)) return false;
+    if (!context.mounted || !await confirmarCompra(context, item, ((d['saldo'] as num?) ?? 0).toInt(), personagem: cfg ?? d['personagem'] as Map?, vestido: true)) return false;
     await api.post('/loja/comprar', {'pid': id, 'req': '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}'});
     Som.tocar('moeda');
     saldoMudou.value++;

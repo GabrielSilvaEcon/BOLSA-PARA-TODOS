@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/fechamento.dart';
+import 'package:tickerhunters/mesa/golpe_especial.dart' show duracaoFimGolpe;
 
 Map<String, dynamic> tela(int seg, {String modo = 'replay', bool pausada = false}) => {'modo': modo, 'seg': seg, 'fase_key': '1-$modo', 'pausada': pausada};
 
@@ -29,6 +30,8 @@ void main() {
     a.atualizar(tela(10, pausada: true));
     await t.pump();
     expect(find.byKey(const Key('contagem_fechamento')), findsNothing);
+    a.atualizar(tela(11));
+    await t.pump(duracaoFimGolpe + const Duration(milliseconds: 50)); // a animação do poder termina
     a.atualizar(tela(10));
     await t.pump();
     expect(find.text('10'), findsWidgets);
@@ -48,5 +51,33 @@ void main() {
     a.atualizar(tela(0, modo: 'resultado'));
     await t.pump();
     expect(find.byKey(const Key('mercado_fechado')), findsNothing);
+  });
+
+  testWidgets('poder de setup na tela: a Reta Final some e volta quando ele acaba', (t) async {
+    final k = GlobalKey<AvisoFechamentoState>();
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: AvisoFechamento(key: k))));
+    final a = k.currentState!, selo = find.byKey(const Key('selo_leilao')), faixa = find.byKey(const Key('aviso_fechamento'));
+    a.atualizar(tela(26));
+    a.atualizar(tela(25));
+    await t.pump();
+    expect(selo, findsOneWidget);
+    a.atualizar(tela(25, pausada: true));
+    await t.pump();
+    expect(selo, findsNothing);
+    a.atualizar(tela(25)); // a partida voltou, mas a animação ainda está terminando
+    await t.pump();
+    expect(selo, findsNothing);
+    await t.pump(duracaoFimGolpe + const Duration(milliseconds: 50));
+    expect(selo, findsOneWidget);
+    // os 30 s chegam com o final do poder na tela: a faixa espera
+    a.atualizar({...tela(33), 'fase_key': '2-replay'});
+    a.atualizar({...tela(31, pausada: true), 'fase_key': '2-replay'});
+    a.atualizar({...tela(31), 'fase_key': '2-replay'});
+    a.atualizar({...tela(30), 'fase_key': '2-replay'});
+    await t.pump();
+    expect(faixa, findsNothing);
+    await t.pump(duracaoFimGolpe + const Duration(milliseconds: 50));
+    expect(faixa, findsOneWidget);
+    await t.pump(const Duration(seconds: 3));
   });
 }

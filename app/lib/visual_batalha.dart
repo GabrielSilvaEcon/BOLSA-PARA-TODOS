@@ -30,6 +30,9 @@ class VisualBatalha {
   }
 }
 
+/// Que parte da arte de um fundo aparece quando ela é cortada num quadro: a luz da Aurora (fbat_cidade) fica no alto; nas outras, o meio.
+Alignment focoDoFundo(dynamic img) => img == 'fbat_cidade' ? Alignment.topCenter : Alignment.center;
+
 final visualBatalha = ValueNotifier<VisualBatalha>(const VisualBatalha());
 
 /// Lê do servidor o que está equipado (chamado ao abrir o app e ao mexer na Loja). Se falhar, fica o padrão.

@@ -164,7 +164,7 @@ void main() {
     }
   });
 
-  testWidgets('o lápis do banner troca o cenário na hora, salva uma vez e compra o trancado ali mesmo', (t) async {
+  testWidgets('o lápis do banner troca o cenário na hora, testa o trancado e compra ali mesmo', (t) async {
     final antes = avatarSalvo.value;
     addTearDown(() => avatarSalvo.value = antes);
     final api = _ApiCenario(_perfil());
@@ -181,20 +181,30 @@ void main() {
     expect(cenario(), 'calmo');
     await t.tap(find.byKey(const ValueKey('opcao_cenario_touro')));
     await _passar(t, 8);
-    // desistir não compra, não troca e não fecha a folha
+    // testar mostra no perfil, sem comprar; tirar volta ao que é da pessoa
+    expect(cenario(), 'touro');
+    expect(find.text('Testando: Touro dourado'), findsOneWidget);
+    await t.tap(find.byKey(const Key('teste_tirar')));
+    await _passar(t, 4);
+    expect(cenario(), 'calmo');
+    expect(find.byKey(const Key('teste_comprar')), findsNothing);
+    // desistir da compra não fecha a folha
+    await t.tap(find.byKey(const ValueKey('opcao_cenario_touro')));
+    await _passar(t, 4);
+    await t.tap(find.byKey(const Key('teste_comprar')));
+    await _passar(t, 8);
     await t.tap(find.byKey(const Key('comprar_nao')));
     await _passar(t, 6);
-    expect(cenario(), 'calmo');
     expect(api.compras, isEmpty);
-    expect(find.byKey(const Key('cenario_fechar')), findsOneWidget);
-    // comprar destranca e já escolhe, com a folha aberta
-    await t.tap(find.byKey(const ValueKey('opcao_cenario_touro')));
+    // comprar destranca, e a folha continua aberta
+    await t.tap(find.byKey(const Key('teste_comprar')));
     await _passar(t, 8);
     await t.tap(find.byKey(const Key('comprar_sim')));
     await _passar(t, 8);
     expect(api.compras.single['pid'], 'av_cenario_touro');
     expect(cenario(), 'touro');
     expect(find.text('250 TC'), findsNothing);
+    expect(find.byKey(const Key('teste_comprar')), findsNothing);
     expect(api.salvos, isEmpty);
     await t.tap(find.byKey(const Key('cenario_fechar')));
     await _passar(t, 8);
@@ -214,7 +224,18 @@ void main() {
     final era = t.widget<CenarioPerfil>(find.byKey(const Key('perfil_banner'))).id;
     await t.tap(find.byKey(const Key('perfil_cenario')));
     await _passar(t, 6);
+    // testar e fechar sem comprar: volta ao de antes e nada é salvo
     await t.tap(find.byKey(const ValueKey('opcao_cenario_touro')));
+    await _passar(t, 4);
+    await t.tap(find.byKey(const Key('cenario_fechar')));
+    await _passar(t, 6);
+    expect(t.widget<CenarioPerfil>(find.byKey(const Key('perfil_banner'))).id, era);
+    expect(api.salvos, isEmpty);
+    await t.tap(find.byKey(const Key('perfil_cenario')));
+    await _passar(t, 6);
+    await t.tap(find.byKey(const ValueKey('opcao_cenario_touro')));
+    await _passar(t, 4);
+    await t.tap(find.byKey(const Key('teste_comprar')));
     await _passar(t, 8);
     await t.tap(find.byKey(const Key('comprar_sim')));
     await _passar(t, 8);

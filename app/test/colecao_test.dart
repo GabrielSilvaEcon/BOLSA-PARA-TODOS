@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/colecao.dart';
+import 'package:tickerhunters/item_palco.dart';
 import 'package:tickerhunters/personagem/aro_vip.dart';
 import 'package:tickerhunters/personagem/personagem.dart';
 import 'package:tickerhunters/revelacao.dart';
@@ -108,6 +109,15 @@ void main() {
     // tocar no cenário em uso não tira nada: só se troca por outro
     final n = api.posts.length;
     await t.tap(find.byKey(const Key('colecao_av_cenario_africa')));
+    await t.pumpAndSettle();
+    expect(api.posts.length, n);
+
+    // testar mostra no avatar, sem comprar
+    await t.tap(find.byKey(const Key('testar_av_cenario_mexico')));
+    await t.pumpAndSettle();
+    expect(t.widget<ItemPalco>(find.byType(ItemPalco)).vestido, isTrue);
+    expect(find.text('COMPRAR'), findsOneWidget);
+    await t.tap(find.byKey(const Key('cf_nao')));
     await t.pumpAndSettle();
     expect(api.posts.length, n);
 

@@ -91,7 +91,7 @@ class _PerfilTelaState extends State<PerfilTela> {
       if (itens.isEmpty) return avisar(context, 'Os cenários não estão disponíveis agora. Tente de novo.', tom: TomAviso.erro);
       final antes = _d!['personagem'], cfg = personagemDe(r['personagem'] ?? antes);
       var id = cfg['cenario']!;
-      await escolherCenario(context, widget.api, itens: itens, cfg: cfg, atual: () => id, livre: (it) => it['liberado'] != false && it['disponivel'] != false, aoBloqueado: (it) => avisarTrancado(context, it), aoErro: (e) => mounted ? avisar(context, e, tom: TomAviso.erro) : null, aoEscolher: (novo) {
+      await escolherCenario(context, widget.api, itens: itens, cfg: cfg, atual: () => id, livre: (it) => it['liberado'] != false && it['disponivel'] != false, aoErro: (e) => mounted ? avisar(context, e, tom: TomAviso.erro) : null, aoEscolher: (novo) {
         id = novo;
         if (mounted) setState(() => _d = {..._d!, 'personagem': {...cfg, 'cenario': novo}});
       });

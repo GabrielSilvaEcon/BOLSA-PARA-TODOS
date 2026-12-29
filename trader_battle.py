@@ -88,8 +88,8 @@ def reta_final_pnl(trades: list[dict], candles_replay: list[dict], n_velas: int)
     for t in trades:
         if t["i_saida"] < s or "q" not in t:
             continue
-        ref = float(t["entrada"]) if t["i_entrada"] >= s else ref_s
-        tot += _lado(t["direcao"]) * (float(t["saida"]) - ref) * float(t["q"])
+        for i, q, px in t.get("lotes") or [[t["i_entrada"], t["q"], t["entrada"]]]:      # quem aumentou a posição: cada entrada conta desde o seu candle
+            tot += _lado(t["direcao"]) * (float(t["saida"]) - (float(px) if i >= s else ref_s)) * float(q)
     return round(tot, 2)
 JOGADORES_MIN, JOGADORES_MAX = 1, 4          # nesta etapa joga 1; a estrutura já aceita 2 a 4
 DIRECOES = ("alta", "baixa", "lateral")
@@ -235,6 +235,7 @@ def _em_velas(st: dict, c: dict) -> dict:
         return st
     out = dict(st)
     out["trades"] = [{**t, "i_entrada": _idx_vela(c, t["i_entrada"]), "i_exc": _idx_vela(c, t["i_exc"]), "i_saida": _idx_vela(c, t["i_saida"]),
+                      **({"lotes": [[_idx_vela(c, i), q, px] for i, q, px in t["lotes"]]} if t.get("lotes") else {}),
                       "p_entrada": t["i_entrada"], "p_saida": t["i_saida"]} for t in st["trades"]]
     if st.get("pos"):
         out["pos"] = {**st["pos"], "i_entrada": _idx_vela(c, st["pos"]["i_entrada"]), "i_exc": _idx_vela(c, st["pos"]["i_exc"])}

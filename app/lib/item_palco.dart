@@ -11,6 +11,7 @@ import 'personagem/cenario.dart' show MiniCenario;
 import 'personagem/personagem.dart';
 import 'comemoracao.dart' show ComemoracaoCapa;
 import 'mesa/golpe_arte.dart' show GolpeCapa;
+import 'visual_batalha.dart';
 
 /// O nome sem o tipo na frente: a linha de baixo da placa já diz o que é.
 String nomeDoItem(Map it) {
@@ -57,11 +58,14 @@ Map? animacaoDoItem(Map it) => [it, ...itensDoCombo(it)].where((i) => i['kind'] 
 
 List<Map> itensDoCombo(Map it) => ((it['itens'] as List?) ?? const []).whereType<Map>().toList();
 
-/// Um item da Loja em cima do pedestal: a maquete própria, quando existe; senão o avatar do jogador com a peça ou um quadro com a arte.
+/// Um item da Loja em cima do pedestal: a maquete própria, quando existe; senão a peça sozinha (ou no avatar do jogador, quando ele testa) ou um quadro com a arte.
 /// Um combo mostra o avatar já vestido num quadro e, embaixo, cada item que vem nele, com o nome. Medidas em pontos (919 x 850), com o chão em 730.
 class ItemPalco extends StatelessWidget {
-  const ItemPalco({super.key, required this.item, this.personagem, this.animado = false});
+  const ItemPalco({super.key, required this.item, this.personagem, this.animado = false, this.vestido = false});
   final Map item;
+
+  /// Peça de avatar ou cenário: false = o item sozinho; true = no avatar do jogador (TESTAR).
+  final bool vestido;
 
   /// A comemoração se mexe (no pedestal). Nas miniaturas, fica parada.
   final bool animado;
@@ -70,7 +74,7 @@ class ItemPalco extends StatelessWidget {
   final Map? personagem;
 
   /// Os fundos que têm maquete própria.
-  static const _miniaturas = {'fbat_cidade': 'cidade', 'fbat_espaco': 'espaco', 'fbat_wallstreet': 'wallstreet', 'fbat_vulcao': 'vulcao', 'fbat_arena': 'arena'};
+  static const _miniaturas = {'fbat_espaco': 'espaco', 'fbat_vulcao': 'vulcao'};
 
   static Map _previa(Map it) => (it['previa'] as Map?) ?? const {};
 
@@ -86,19 +90,21 @@ class ItemPalco extends StatelessWidget {
   Widget _um(double u) {
     final p = _previa(item), cfg = personagemDe(personagem);
     if (_miniaturas[p['img']] case final n?) {
-      return switch (n) { 'vulcao' => _em(u, 25, 0, 869, 850, _maquete(n)), 'arena' => _em(u, 0, 229, 919, 606, _maquete(n)), _ => _em(u, 94, 37, 731, 694, _maquete(n)) };
+      return switch (n) { 'vulcao' => _em(u, 25, 0, 869, 850, _maquete(n)), _ => _em(u, 94, 37, 731, 694, _maquete(n)) };
     }
     if (p['tipo'] == 'comemoracao') return _em(u, 60, -120, 800, 900, ComemoracaoCapa('${p['comemoracao']}', cfg: cfg, viva: animado));
     if (p['tipo'] == 'golpe') return _em(u, 60, 10, 800, 720, GolpeCapa('${p['golpe']}', cfg: cfg));
-    if (_quadroDe(p, cfg) case final arte?) return _em(u, 69, 187, 781, 490, _quadro(u, arte));
-    if (p['tipo'] == 'avatar') return _em(u, 59, 85, 800, 800, PersonagemFigura(cfg: {...cfg, '${p['campo']}': '${p['peca']}'}, tamanho: 800 * u, cabe: true, disco: p['campo'] == 'fundo'));
+    if (_quadroDe(p, cfg, rosto: vestido ? null : const SizedBox.shrink()) case final arte?) return _em(u, 69, 187, 781, 490, _quadro(u, arte));
+    if (p['tipo'] == 'avatar' && !vestido) return _em(u, 154, 130, 610, 610, PecaSozinha('${p['campo']}', '${p['peca']}', cfg: cfg, disco: true));
+    // o chapéu taparia o cabelo e o brinco
+    if (p['tipo'] == 'avatar') return _em(u, 59, 85, 800, 800, PersonagemFigura(cfg: {...cfg, if (const {'cabelo', 'cor_cabelo', 'brinco'}.contains(p['campo'])) 'chapeu': 'nenhum', '${p['campo']}': '${p['peca']}'}, tamanho: 800 * u, cabe: true, disco: p['campo'] == 'fundo'));
     return _em(u, 199, 187, 520, 490, FittedBox(alignment: Alignment.bottomCenter, child: PreviaItem(p.cast<String, dynamic>(), tamanho: null)));
   }
 
   /// O que vai dentro de um quadro: cenário, arte de fundo ou as cores do gráfico.
   Widget? _quadroDe(Map p, Map<String, String> cfg, {Widget? rosto}) {
     if (p['tipo'] == 'avatar' && p['campo'] == 'cenario') return FittedBox(fit: BoxFit.cover, child: SizedBox(width: 208, height: 124, child: MiniCenario('${p['peca']}', cfg: cfg, rosto: rosto)));
-    if (p['img'] is String) return Image.asset('assets/batalha/${p['img']}.webp', fit: BoxFit.cover, filterQuality: FilterQuality.medium);
+    if (p['img'] is String) return Image.asset('assets/batalha/${p['img']}.webp', fit: BoxFit.cover, alignment: focoDoFundo(p['img']), filterQuality: FilterQuality.medium);
     if (p['tipo'] == 'velas') return CustomPaint(painter: CandlesCores(corDoServidor(p['alta']), corDoServidor(p['baixa'])));
     return null;
   }
@@ -156,7 +162,7 @@ class ItemPalco extends StatelessWidget {
     final Widget arte = switch (p['tipo']) {
       'golpe' => Padding(padding: EdgeInsets.all(8 * u), child: GolpeCapa('${p['golpe']}', cfg: cfg)),
       'comemoracao' => Padding(padding: EdgeInsets.all(8 * u), child: ComemoracaoCapa('${p['comemoracao']}', cfg: cfg, viva: false)),
-      _ when avatar && PecaSozinha.tem(p['campo'], p['peca']) => Padding(padding: EdgeInsets.all(14 * u), child: PecaSozinha('${p['campo']}', '${p['peca']}')),
+      _ when avatar && p['campo'] != 'cenario' => Padding(padding: EdgeInsets.all(8 * u), child: PecaSozinha('${p['campo']}', '${p['peca']}', cfg: cfg, disco: true)),
       _ => _quadroDe(p, cfg, rosto: const SizedBox.shrink()) ?? Padding(padding: EdgeInsets.all(10 * u), child: LayoutBuilder(builder: (_, z) => Center(child: PersonagemFigura(cfg: cfg, tamanho: z.biggest.shortestSide)))),
     };
     return DecoratedBox(
@@ -196,6 +202,9 @@ class ItemPalco extends StatelessWidget {
         child: Padding(padding: EdgeInsets.all(13 * u), child: ClipRRect(borderRadius: BorderRadius.circular(19 * u), child: SizedBox.expand(child: arte))),
       );
 }
+
+/// Dá para se ver com o item antes de comprar: as peças do avatar e os cenários.
+bool daParaTestar(Map it) => (it['previa'] as Map?)?['tipo'] == 'avatar';
 
 /// Um pedaço de gráfico com as cores que estão à venda.
 class CandlesCores extends CustomPainter {

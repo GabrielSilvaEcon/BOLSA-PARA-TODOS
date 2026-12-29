@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
-import '../aviso.dart';
 import 'aro_vip.dart';
 import 'comprar_peca.dart';
 import '../perfil_pecas.dart';
@@ -67,9 +66,6 @@ class MiniCenario extends StatelessWidget {
       });
 }
 
-/// Uma peça ou um cenário que não se vende: diz em que liga se ganha.
-void avisarTrancado(BuildContext context, Map it, {double embaixo = 14}) => avisar(context, comoGanhaLiga(it['so_liga']), tom: TomAviso.trancado, titulo: '${it['nome']}', embaixo: embaixo);
-
 /// O avatar salvo por último neste aparelho: as telas trocam na hora, sem mostrar o antigo enquanto o servidor responde.
 final avatarSalvo = ValueNotifier<Map<String, dynamic>?>(null);
 
@@ -80,11 +76,15 @@ Future<void> salvarPersonagem(Api api, Map<String, String> cfg) async {
 }
 
 /// A folha do lápis: escolhe o cenário do perfil. A escolha já aparece no palco, atrás da folha, e só vale depois de salvar.
-/// O trancado se compra ali mesmo e já fica escolhido; o que só se ganha na liga fecha a folha e vai para [aoBloqueado]; o que deu errado, para [aoErro].
+/// O que ainda não é da pessoa também dá para testar: a barra de baixo mostra o preço, e fechar sem comprar volta ao dela.
 Future<void> escolherCenario(BuildContext context, Api api,
-    {required List<Map<String, dynamic>> itens, required Map<String, String> cfg, required String Function() atual, required bool Function(Map<String, dynamic>) livre, required void Function(String) aoEscolher, required void Function(Map<String, dynamic>) aoBloqueado, required void Function(String) aoErro}) {
+    {required List<Map<String, dynamic>> itens, required Map<String, String> cfg, required String Function() atual, required bool Function(Map<String, dynamic>) livre, required void Function(String) aoEscolher, required void Function(String) aoErro}) async {
   final altura = MediaQuery.sizeOf(context).height * .52;
-  return showModalBottomSheet<void>(
+  var lista = seusPrimeiro(itens, livre), meu = atual();
+  Map<String, dynamic>? teste;
+  if (lista.where((i) => i['id'] == meu).firstOrNull case final it? when !livre(it)) teste = it; // já estava testando
+  if (teste != null) meu = '${lista.firstWhere((i) => i['id'] == personagemPadrao['cenario'], orElse: () => lista.first)['id']}';
+  await showModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.transparent,
     barrierColor: const Color(0x33000000),
@@ -93,8 +93,24 @@ Future<void> escolherCenario(BuildContext context, Api api,
     builder: (ctx) => MediaQuery.withNoTextScaling(
       child: LayoutBuilder(builder: (_, c) {
         final u = c.maxWidth / 1125;
-        return StatefulBuilder(
-          builder: (ctx, muda) => Container(
+        return StatefulBuilder(builder: (ctx, muda) {
+          void escolhe(Map<String, dynamic> it) {
+            aoEscolher('${it['id']}');
+            muda(() => livre(it) ? (teste, meu) = (null, '${it['id']}') : teste = it);
+          }
+
+          Future<void> compra(Map<String, dynamic> it) async {
+            try {
+              if (!await comprarPeca(ctx, api, 'cenario', it, cfg: {...cfg, 'cenario': '${it['id']}'})) return;
+            } catch (e) {
+              if (ctx.mounted) Navigator.of(ctx).pop(); // o aviso aparece na tela, que fica atrás da folha
+              return aoErro('$e');
+            }
+            lista = seusPrimeiro(itens, livre);
+            if (ctx.mounted) escolhe(it);
+          }
+
+          return Container(
             height: altura,
             decoration: BoxDecoration(
               color: const Color(0xFF0F1F33),
@@ -111,42 +127,35 @@ Future<void> escolherCenario(BuildContext context, Api api,
               ),
               Expanded(
                 child: GridView.count(
-                  padding: EdgeInsets.fromLTRB(43 * u, 8 * u, 43 * u, 40 * u + MediaQuery.paddingOf(ctx).bottom),
+                  padding: EdgeInsets.fromLTRB(43 * u, 8 * u, 43 * u, 40 * u + (teste == null ? MediaQuery.paddingOf(ctx).bottom : 0)),
                   crossAxisCount: 2,
                   mainAxisSpacing: 28 * u,
                   crossAxisSpacing: 28 * u,
                   childAspectRatio: 505 / 385,
                   children: [
-                    for (final it in itens)
+                    for (final it in lista)
                       CartaoCenario(
                         key: ValueKey('opcao_cenario_${it['id']}'),
                         u: u,
                         nome: '${it['nome']}',
                         preco: livre(it) ? null : it['so_liga'] != null ? 'Liga ${it['so_liga']}' : '${it['preco_tc']} TC',
                         escolhido: atual() == it['id'],
-                        aoTocar: () async {
-                          if (!livre(it) && it['so_liga'] != null) {
-                            Navigator.of(ctx).pop(); // o aviso aparece na tela, que fica atrás da folha
-                            return aoBloqueado(it);
-                          }
-                          try {
-                            if (!livre(it) && !await comprarPeca(ctx, api, 'cenario', it, cfg: cfg)) return;
-                          } catch (e) {
-                            if (ctx.mounted) Navigator.of(ctx).pop();
-                            return aoErro('$e');
-                          }
-                          aoEscolher('${it['id']}');
-                          if (ctx.mounted) muda(() {});
-                        },
-                        child: MiniCenario('${it['id']}', cfg: cfg),
+                        aoTocar: () => escolhe(it),
+                        child: MiniCenario('${it['id']}', rosto: const SizedBox.shrink()),
                       ),
                   ],
                 ),
               ),
+              if (teste case final it?)
+                Padding(
+                  padding: EdgeInsets.fromLTRB(43 * u, 18 * u, 43 * u, 24 * u + MediaQuery.paddingOf(ctx).bottom),
+                  child: BarraTeste(u: u, item: it, aoComprar: () => compra(it), aoTirar: () => escolhe(lista.firstWhere((i) => i['id'] == meu, orElse: () => lista.first))),
+                ),
             ]),
-          ),
-        );
+          );
+        });
       }),
     ),
   );
+  if (teste != null) aoEscolher(meu);
 }
