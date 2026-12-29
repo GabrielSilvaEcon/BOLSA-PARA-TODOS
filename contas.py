@@ -14,6 +14,7 @@ Decisões de segurança:
 """
 from __future__ import annotations
 
+import time
 from typing import Any, NamedTuple
 
 import banco
@@ -86,6 +87,31 @@ def admins_dos_secrets() -> list[str]:
 
 def papel_da_conta(conta: dict) -> str:
     return perm.papel_efetivo(conta.get("papel"), conta.get("email", ""), admins_dos_secrets())
+
+
+_ADMINS = {"em": 0.0, "lista": None, "por_id": {}}
+ADMINS_S = 60.0
+
+
+def admins() -> dict[str, str]:
+    """{id: e-mail} das contas de administrador (papel no banco ou e-mail nos secrets), guardado por 1 minuto. Serve para ESCOLHER quem conferir
+    e quem fica fora dos rankings; quem dá poder a alguém é sempre `papel_da_conta`, lido na hora. Se o banco falhar, vale a última lista."""
+    lista = tuple(sorted(admins_dos_secrets()))
+    agora = time.monotonic()
+    if _ADMINS["lista"] == lista and agora - _ADMINS["em"] < ADMINS_S:
+        return _ADMINS["por_id"]
+    try:
+        cs = list(banco._selecionar("contas", {"papel": "admin"}, ["id", "email"], limite=50))
+        cs += [c for c in (banco.sis_conta_por_email(e) for e in lista[:20]) if c]
+        _ADMINS.update(em=agora, lista=lista, por_id={c["id"]: str(c["email"]).strip().lower() for c in cs})
+    except Exception as e:
+        banco.registrar_erro("contas.admins", e)
+    return _ADMINS["por_id"]
+
+
+def fora_do_ranking() -> set[str]:
+    """E-mails que não aparecem em nenhum ranking nem levam prêmio de colocação: a administração tem TC infinito e não disputa com os jogadores."""
+    return set(admins().values())
 
 
 def ator_de(conta: dict) -> banco.Ator:

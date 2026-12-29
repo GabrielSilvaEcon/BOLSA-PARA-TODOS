@@ -205,11 +205,26 @@ def _ultimo(conta_id: str) -> tuple[int, int]:
     return (int(r[0]["seq"]), int(r[0]["saldo_apos"])) if r else (0, 0)
 
 
+SALDO_INFINITO = 9_999_999                  # o que a tela mostra para quem tem TC infinito (o livro guarda o saldo de verdade)
+
+
+def infinito(conta_id: str) -> bool:
+    """TC infinito: só a conta de administrador. A lista guardada só escolhe quem conferir; o papel é lido no banco nesta hora."""
+    import contas
+    if not conta_id or conta_id not in contas.admins():
+        return False
+    c = banco.sis_conta_por_id(conta_id)
+    return bool(c) and c.get("status") == "ativa" and contas.papel_da_conta(c) == "admin"
+
+
+def saldo_real(conta_id: str) -> int:
+    """Saldo do livro (última linha). Conta sem lançamentos = 0 (a carteira nasce sozinha no primeiro lançamento)."""
+    return _ultimo(conta_id)[1] if conta_id else 0
+
+
 def saldo(conta_id: str) -> int:
-    """Saldo atual (última linha do livro). Conta sem lançamentos = 0 (a carteira nasce sozinha no primeiro lançamento)."""
-    if not conta_id:
-        return 0
-    return _ultimo(conta_id)[1]
+    """Saldo que a pessoa vê e pode gastar."""
+    return SALDO_INFINITO if infinito(conta_id) else saldo_real(conta_id)
 
 
 def _por_chave(chave: str) -> dict | None:
@@ -263,6 +278,11 @@ def creditar(conta_id: str, valor: int, origem: str, descricao: str, chave: str,
 
 def debitar(conta_id: str, valor: int, origem: str, descricao: str, chave: str, ref: str = "", dados: dict | None = None,
             agora: datetime | None = None) -> dict:
+    """Gasta moedas. Administrador (TC infinito) não gasta: a linha fica no livro com valor zero e o preço em `dados`, para auditoria.
+    Reembolso da loja do celular sai do saldo de verdade, para todos."""
+    _valor_ok(valor)
+    if origem != "reembolso" and infinito(conta_id):
+        return _lancar(conta_id, "debito", 0, "confirmada", origem, f"{descricao} (administrador, sem custo)", chave, ref, {**(dados or {}), "sem_custo": valor}, agora=agora)
     return _lancar(conta_id, "debito", -_valor_ok(valor), "confirmada", origem, descricao, chave, ref, dados, exige_saldo=True, agora=agora)
 
 
@@ -796,7 +816,7 @@ def comprar(conta_id: str, pid: str, req_id: str, plano: str = "gratuito", agora
         return {"ok": False, "erro": str(e)}
     except ErroTC as e:
         return {"ok": False, "erro": str(e)}
-    linha = {"id": cid, "conta_id": conta_id, "produto_id": pid, "preco": p["preco"], "estado": "confirmada", "criado_em": _iso(agora),
+    linha = {"id": cid, "conta_id": conta_id, "produto_id": pid, "preco": -int(deb["delta"]), "estado": "confirmada", "criado_em": _iso(agora),
              "expira_em": _expira_em(p, agora), "usos_restantes": None, "livro_chave": chave, "dados": banco._js({"nome": p["nome"]})}
     try:
         banco._inserir("tc_compras", linha)

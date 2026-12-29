@@ -391,7 +391,7 @@ def _ranking_da_casa(a, email: str) -> dict:
     """Posição da pessoa no ranking geral, com as mesmas regras da Home do Streamlit (ranking oficial ou parcial do dia).
     Só lê o banco; nunca derruba a Home (em caso de erro devolve posição vazia)."""
     vazio = {"pos": None, "total": None, "rotulo": None, "participa": False}
-    if not CARTEIRA_LIGADA:
+    if not CARTEIRA_LIGADA or email in contas.fora_do_ranking():
         return vazio
     try:
         import competicao as C
@@ -1119,7 +1119,7 @@ def jogos_central(q: Quem = Depends(quem)) -> dict:
         es = {}
     pos = []
     try:
-        linhas = banco.sis_comp_todos(J.CH_PLACAR, cache_s=15)
+        linhas = _rk_todos(J.CH_PLACAR)
         for jogo in (J.TRADE, J.TICKER):
             rk = J.montar_ranking(jogo, linhas, q.email)
             if rk and rk.get("eu"):
@@ -1160,7 +1160,7 @@ def trade_central(q: Quem = Depends(quem)) -> dict:
         ativa = None
     ranking = None
     try:
-        rk = J.montar_ranking(J.TRADE, banco.sis_comp_todos(J.CH_PLACAR, cache_s=15), q.email)
+        rk = J.montar_ranking(J.TRADE, _rk_todos(J.CH_PLACAR), q.email)
         if rk and rk.get("eu"):
             ranking = {"pos": int(rk["eu"]["pos"]), "total": int(rk.get("total") or 0), "valor": float(rk["eu"].get("valor") or 0),
                        "nome": rk["eu"].get("apelido") or ""}
@@ -1276,7 +1276,7 @@ def loja(q: Quem = Depends(quem)) -> dict:
                     "passe": lambda: _passe_doc(q)})
     try:
         hist_bruto = par["hist"].get()                            # a 1ª linha (a mais nova) já traz o saldo atual: uma consulta em vez de duas
-        s = int(hist_bruto[0]["saldo_apos"]) if hist_bruto else 0
+        s = TC.SALDO_INFINITO if TC.infinito(cid) else int(hist_bruto[0]["saldo_apos"]) if hist_bruto else 0
     except Exception as e:
         _erro(e, 503)
     todas = par["compras"].get()                                   # os pedidos são lidos UMA vez e reaproveitados (benefícios em vigor, lista de compras, "tem" de cada item)
@@ -1486,9 +1486,15 @@ def ranking(jogo: str, metrica: str = "pts", q: Quem = Depends(quem)) -> dict:
     if jogo not in J.JOGOS:
         raise HTTPException(404, "jogo desconhecido")
     try:
-        return J.montar_ranking(jogo, banco.sis_comp_todos(J.CH_PLACAR, cache_s=15), q.email, metrica=metrica)
+        return J.montar_ranking(jogo, _rk_todos(J.CH_PLACAR), q.email, metrica=metrica)
     except ValueError as e:
         _erro(e)
+
+
+def _rk_todos(chave: str) -> list[dict]:
+    """As linhas de um ranking: todo mundo menos a administração (contas.fora_do_ranking)."""
+    fora = contas.fora_do_ranking()
+    return [x for x in banco.sis_comp_todos(chave, cache_s=15) if x["email"] not in fora]
 
 
 MESES = ("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro")
@@ -1654,7 +1660,7 @@ def ranking_tela(jogo: str, filtro: str = "geral", periodo: str = "geral", metri
         return _ranking_trade_metrica(q, "pts", perfis, ok, temp, jogo="ticker")
     linhas = []
     try:
-        for r in banco.sis_comp_todos(CHAVE_TROFEUS, cache_s=15):
+        for r in _rk_todos(CHAVE_TROFEUS):
             d = TF.sanear(r["dados"], temp)[0]
             if (d[jogo]["t"] > 0 or any(str(x).startswith(jogo + ":") for x in d["ids"])) and ok(r["email"]):
                 linhas.append((d[jogo]["t"], r["email"]))
@@ -1693,7 +1699,7 @@ def _ranking_trade_metrica(q: "Quem", metrica: str, perfis: dict, ok, temp, jogo
     rows = []
     dia_hoje = time.strftime("%Y-%m-%d")                     # o placar guarda "em" com time.strftime (mesmo relógio)
     try:
-        for r in banco.sis_comp_todos(J.CH_PLACAR, cache_s=15):
+        for r in _rk_todos(J.CH_PLACAR):
             if not ok(r["email"]):
                 continue
             ln = J.linha_metrica(J.TRADE if jogo == "trade" else J.TICKER, r["email"], r.get("dados"), metrica)
@@ -1746,10 +1752,10 @@ def _ranking_carteira(q: "Quem", periodo: str, perfis: dict, ok) -> dict:
         meu_ap = str(C.sanear_perfil(banco.comp_ordens_ler(q.ator)).get("apelido") or "")
     except Exception:
         meu_ap = ""
-    saida = []
+    saida, fora = [], contas.fora_do_ranking()
     for x in listas.get(per) or []:
         email = email_de.get(x.get("apelido"), "")
-        if not ok(email) and x.get("apelido") != meu_ap:
+        if email in fora or (not ok(email) and x.get("apelido") != meu_ap):
             continue
         valor = x.get("sh") if per == "risco" else round(float(x.get("ret") or 0) * 100, 2)
         linha = _rk_linha(len(saida) + 1, email, perfis, q.email if x.get("apelido") != meu_ap else email, valor,
@@ -2804,7 +2810,8 @@ def _trh_classificacao(hora: str) -> list[dict]:
         rs = [r["dados"] for r in banco._cfg_prefixo(f"trh|{hora}|", 5000)]
     except Exception:
         rs = []
-    return sorted(rs, key=lambda r: (-float(r.get("lucro") or 0), r.get("entrou") or ""))
+    fora = contas.fora_do_ranking()
+    return sorted((r for r in rs if r.get("email") not in fora), key=lambda r: (-float(r.get("lucro") or 0), r.get("entrou") or ""))
 
 
 @app.get("/torneio/hora")
@@ -4279,7 +4286,7 @@ def _perfil_meu(q: Quem) -> dict:
     except Exception:
         placar = J.sanear({})
     try:
-        linhas = banco.sis_comp_todos(J.CH_PLACAR, cache_s=15)
+        linhas = _rk_todos(J.CH_PLACAR)
         rt, rk = J.montar_ranking(J.TRADE, linhas, q.email), J.montar_ranking(J.TICKER, linhas, q.email)
     except Exception:
         rt, rk = None, None
@@ -5446,6 +5453,8 @@ def social_perfil(h: str, q: Quem = Depends(quem)) -> dict:
     try:
         linhas = banco.sis_comp_todos(J.CH_PLACAR, cache_s=15)
         placar = J.sanear(next((r["dados"] for r in linhas if r["email"] == email), None))
+        fora = contas.fora_do_ranking()
+        linhas = [r for r in linhas if r["email"] not in fora]
         rt, rk = J.montar_ranking(J.TRADE, linhas, email), J.montar_ranking(J.TICKER, linhas, email)   # posição de quem está sendo visto (igual ao Streamlit)
     except Exception:
         placar = J.sanear(None)
@@ -5601,7 +5610,7 @@ def _trof_todos() -> list[tuple[str, dict]]:
     temp = _temporada()
     out = []
     try:
-        for r in banco.sis_comp_todos(CHAVE_TROFEUS, cache_s=15):
+        for r in _rk_todos(CHAVE_TROFEUS):
             out.append((r["email"], TF.sanear(r["dados"], temp)[0]))
     except Exception:
         pass
@@ -5630,7 +5639,7 @@ def _ranking_estudo(q: "Quem", perfis: dict, ok) -> dict:
     sem = ER.semana_id(_agora_brt().date())
     linhas = []
     try:
-        for r in banco.sis_comp_todos(ER.CHAVE, cache_s=15):
+        for r in _rk_todos(ER.CHAVE):
             v = ER.pts_da_semana(r["dados"], sem)
             if v > 0 and ok(r["email"]):
                 linhas.append((v, r["email"]))
@@ -5656,7 +5665,8 @@ def _ranking_semana(q: "Quem", perfis: dict) -> dict:
     sem = TF.semana_id(_agora_brt().date())
     amigos = _rk_amigos(q) or set()
     docs = {e: d for e, d in _trof_todos() if e == q.email or banco._h_conta(e) in amigos}
-    docs.setdefault(q.email, _trof_doc(q.email))
+    if q.email not in contas.fora_do_ranking():
+        docs.setdefault(q.email, _trof_doc(q.email))
     coroa = _coroa_semana(q, amigos, docs)
     linhas = sorted(((TF.pontos_semana(d, sem), e) for e, d in docs.items()), key=lambda x: (-x[0], x[1]))
     saida = [_rk_linha(i, e, perfis, q.email, p, {"coroa": banco._h_conta(e) == coroa}) for i, (p, e) in enumerate(linhas, 1)]

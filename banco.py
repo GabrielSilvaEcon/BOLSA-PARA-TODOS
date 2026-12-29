@@ -1392,6 +1392,8 @@ def admin_definir_papel(ator: Ator | None, alvo_id: str, papel: str) -> None:
         raise ErroBanco("só contas ativas podem receber privilégios")
     auditar(ator.id, "conta.papel", alvo_id, {"de": alvo["papel"], "para": papel}, obrigatorio=True)
     sis_atualizar_conta(alvo_id, {"papel": papel})
+    import contas
+    contas._ADMINS["em"] = float("-inf")                  # a lista de administradores é relida já
 
 
 def admin_auditoria(ator: Ator | None, limite: int = 200, acao: str | None = None) -> list[dict]:

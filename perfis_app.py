@@ -335,7 +335,9 @@ def _ranking_de(email: str) -> tuple[dict | None, dict | None]:
     try:
         import jogos as J
         import jogos_app as JA
-        linhas = JA.placares()
+        import contas
+        fora = contas.fora_do_ranking()
+        linhas = [r for r in JA.placares() if r["email"] not in fora]
         return J.montar_ranking(J.TRADE, linhas, email), J.montar_ranking(J.TICKER, linhas, email)
     except Exception:
         return None, None
