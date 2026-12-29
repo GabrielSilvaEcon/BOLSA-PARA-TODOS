@@ -450,7 +450,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
 
   void _replay() {
     final advs = ((confrontoPartida?['adversarios'] as List?) ?? const []).whereType<Map>().toList(), rev = r.trofeus?['revanche'];
-    abrirReplay(context, widget.tela!, titulo: r.ticker == '—' ? '' : r.ticker, estado: r.estado, eu: _avatarVoce, pessoas: advs.isEmpty && rev is Map ? [rev] : advs, noCla: widget.api == null || widget.salaId == null ? null : mandarReplayNoCla(widget.api!, widget.salaId!));
+    abrirReplay(context, {...widget.tela!, 'finais': r.placar}, titulo: r.ticker == '—' ? '' : r.ticker, estado: r.estado, eu: _avatarVoce, pessoas: advs.isEmpty && rev is Map ? [rev] : advs, noCla: widget.api == null || widget.salaId == null ? null : mandarReplayNoCla(widget.api!, widget.salaId!));
   }
 
   String get _nomeAdv {

@@ -69,7 +69,7 @@ class QuadroVideo extends StatelessWidget {
           child: Stack(children: [
             Positioned(left: 0, right: 0, top: 60 * u, child: Center(child: logo(400))),
             Positioned(left: 0, right: 0, top: 296 * u, child: Center(child: frase(titulo.isEmpty ? 'REPLAY DO DUELO' : 'REPLAY · $titulo', 74, cor: const Color(0xFFF5BF46)))),
-            Positioned(left: 57 * u, top: 420 * u, width: 1336 * u, child: CenaReplay(d, pos, u: u, altGrafico: 1520 * u, anonimo: true)),
+            Positioned(left: 57 * u, top: 412 * u, width: 1336 * u, child: CenaReplay(d, pos, u: u, altGrafico: 1710 * u, anonimo: true)),
             Positioned(left: 0, right: 0, top: 2392 * u, child: Center(child: frase('Você teria comprado ou vendido?', 72))),
             if (fim > 0)
               Positioned.fill(

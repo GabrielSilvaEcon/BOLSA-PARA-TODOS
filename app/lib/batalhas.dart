@@ -67,6 +67,7 @@ class _BatalhasTelaState extends State<BatalhasTela> {
     setState(() => _abrindo = '${h['id']}');
     try {
       final tela = (await widget.api.get('/trade/batalhas/${h['id']}'))['tela'] as Map, adv = h['adv'] as Map?, eu = _d?['avatar_img'];
+      tela['finais'] = [{'voce': true, 'pct_total': (h['eu'] as Map?)?['pct']}, {'voce': false, 'pct_total': adv?['pct']}];
       if (!mounted) return;
       final pessoas = [if (adv != null) adv], ativo = '${h['ativo'] ?? ''}', estado = '${h['resultado'] ?? ''}', noCla = adv == null ? null : mandarReplayNoCla(widget.api, '${h['id']}');
       video

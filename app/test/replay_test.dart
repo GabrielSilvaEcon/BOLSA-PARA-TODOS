@@ -94,6 +94,17 @@ void main() {
     sem.dispose();
   });
 
+  testWidgets('no fim o replay mostra a mesma % do resultado, e o gráfico ocupa a maior parte da tela', (t) async {
+    await abre(t, {...tela(), 'finais': [{'voce': true, 'pct_total': 1.78}, {'voce': false, 'pct_total': 1.49}]});
+    expect(t.getSize(find.byKey(const Key('replay_grafico'))).height, greaterThan(844 * .64));
+    await t.pump(const Duration(seconds: 22));
+    expect(no('replay_eu', '+1,78%'), findsNothing);                             // antes da última vela: o que já foi encerrado
+    await t.pump(const Duration(seconds: 5));
+    expect(no('replay_eu', '+1,78%'), findsOneWidget);
+    expect(no('replay_adv_Bia', '+1,49%'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('o replay sai com o fundo de batalha que o jogador usa', (t) async {
     addTearDown(() => visualBatalha.value = const VisualBatalha());
     await abre(t, tela());

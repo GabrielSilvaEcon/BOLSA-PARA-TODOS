@@ -28,7 +28,7 @@ def cla(db, monkeypatch):  # noqa: F811
 
 def _anota(email, pid, eu=24.1, adv=-15.6):
     doc, _ = HJ.anotar_trade(banco.sis_estado_ler(email, HJ.CHAVE_TRADE), pid, "2026-12-20 11:00", 2, 8, 1, extras={
-        "ts": 1766230000, "ativo": "Nuvorim", "res": "vitoria", "eu": {"placar": eu, "setups": []}, "adv": {"placar": adv, "setups": [], "nome": "rival1"}})
+        "ts": 1766230000, "ativo": "Nuvorim", "res": "vitoria", "eu": {"placar": eu, "pct": 2.41, "setups": []}, "adv": {"placar": adv, "pct": -1.56, "setups": [], "nome": "rival1"}})
     banco.sis_estado_gravar(email, HJ.CHAVE_TRADE, doc)
 
 
@@ -53,7 +53,8 @@ def test_manda_no_cla_e_o_cla_assiste(cla):
     assert v.status_code == 200, v.text
     d = v.json()
     assert d["tela"]["candles"] and not d["meu"] and d["resultado"] == "vitoria" and d["adv"]["nome"] == "rival1"
-    assert set(d["tela"]) == {"candles", "revelados", "mesa", "adversarios"} and "@" not in v.text       # nada de saldo, estratégia ou e-mail
+    assert set(d["tela"]) == {"candles", "revelados", "mesa", "adversarios", "finais"} and "@" not in v.text       # nada de saldo, estratégia ou e-mail
+    assert d["tela"]["finais"] == [{"voce": True, "pct_total": 2.41}, {"voce": False, "pct_total": -1.56}]        # a % do resultado, com a Reta Final 2x
     assert a.get(f"/clas/{cid}/chat/{m['id']}/replay").json()["meu"]
     assert c.get(f"/clas/{cid}/chat/{m['id']}/replay").status_code == 400                  # fora do clã
     r = a.post(f"/trade/batalhas/{pid}/cla")

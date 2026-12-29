@@ -165,13 +165,13 @@ class _ReplayTelaState extends State<ReplayTela> with SingleTickerProviderStateM
         body: MediaQuery.withNoTextScaling(
           child: LayoutBuilder(builder: (context, z) {
             final u = escalaArte(z.maxWidth), topo = MediaQuery.paddingOf(context).top, pe = MediaQuery.paddingOf(context).bottom;
-            // na arte há um respiro de 150 no alto, que é onde fica a barra do celular
-            final cabeca = max(446 * u, 296 * u + topo), rodape = 463 * u + pe, resto = z.maxHeight - cabeca - rodape - (316 + 61 * 3 + 32) * u;
+            // o gráfico fica com quase tudo: cabeçalho, placar e botões só ocupam o que precisam
+            final cabeca = 236 * u + topo, rodape = 337 * u + pe, resto = z.maxHeight - cabeca - rodape - (CenaReplay.altPlacar + 26 * 3 + 16) * u;
             final meio = Center(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(57 * u, 61 * u, 56 * u, 60 * u),
+                padding: EdgeInsets.fromLTRB(40 * u, 26 * u, 40 * u, 26 * u),
                 child: SizedBox(
-                  width: 1336 * u,
+                  width: 1369 * u,
                   child: CenaReplay(_d, _pos, u: u, altGrafico: max(resto, 700 * u)),
                 ),
               ),
@@ -193,9 +193,9 @@ class _ReplayTelaState extends State<ReplayTela> with SingleTickerProviderStateM
             child: SizedBox(
               width: 1449 * u,
               child: Stack(children: [
-                Positioned(left: 69 * u, bottom: 112 * u, child: VoltarOuro(u: u, tam: 134)),
-                Positioned(left: 515 * u, bottom: 128 * u, child: Semantics(label: 'Replay', header: true, child: Image.asset('assets/replay/titulo.webp', width: 420 * u, filterQuality: FilterQuality.medium))),
-                Positioned(left: 230 * u, right: 230 * u, bottom: 37 * u, child: Center(child: Text(widget.titulo.isEmpty ? 'Sua partida' : widget.titulo, maxLines: 1, style: rubik(66 * u, p: FontWeight.w500)))),
+                Positioned(left: 50 * u, bottom: 42 * u, child: VoltarOuro(u: u, tam: 126)),
+                Positioned(left: 562 * u, bottom: 98 * u, child: Semantics(label: 'Replay', header: true, child: Image.asset('assets/replay/titulo.webp', width: 325 * u, filterQuality: FilterQuality.medium))),
+                Positioned(left: 230 * u, right: 230 * u, bottom: 18 * u, child: Center(child: Text(widget.titulo.isEmpty ? 'Sua partida' : widget.titulo, maxLines: 1, style: rubik(56 * u, p: FontWeight.w500)))),
               ]),
             ),
           ),
@@ -212,17 +212,17 @@ class _ReplayTelaState extends State<ReplayTela> with SingleTickerProviderStateM
         Container(height: 4 * u, color: const Color(0xFF384F72)),
         Container(height: 5 * u, color: const Color(0xFF3A5D9C)),
         Container(
-          height: 438 * u + pe,
+          height: 312 * u + pe,
           padding: EdgeInsets.only(bottom: pe),
           decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF224B8B), Color(0xFF1C3975)])),
           child: Center(
             child: SizedBox(
               width: 1449 * u,
               child: Stack(children: [
-                Positioned(left: 40 * u, top: 32 * u, child: _barraTempo(u)),
+                Positioned(left: 40 * u, top: 8 * u, child: _barraTempo(u)),
                 Positioned(
-                  left: 612 * u,
-                  top: 158 * u,
+                  left: 638 * u,
+                  top: 118 * u,
                   child: Semantics(
                     button: true,
                     label: _a.isAnimating ? 'Pausar' : (_a.value >= 1 ? 'Ver de novo' : 'Continuar'),
@@ -232,8 +232,8 @@ class _ReplayTelaState extends State<ReplayTela> with SingleTickerProviderStateM
                       child: DecoratedBox(
                         decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: const Color(0x80040A14), blurRadius: 14 * u, offset: Offset(0, 8 * u))]),
                         child: Stack(alignment: Alignment.center, children: [
-                          Image.asset('assets/replay/disco.webp', width: 224 * u, filterQuality: FilterQuality.medium),
-                          CustomPaint(size: Size.square(76 * u), painter: _PintorPlay(_a.isAnimating ? 0 : (_a.value >= 1 ? 2 : 1), u)),
+                          Image.asset('assets/replay/disco.webp', width: 174 * u, filterQuality: FilterQuality.medium),
+                          CustomPaint(size: Size.square(60 * u), painter: _PintorPlay(_a.isAnimating ? 0 : (_a.value >= 1 ? 2 : 1), u)),
                         ]),
                       ),
                     ),
@@ -242,7 +242,7 @@ class _ReplayTelaState extends State<ReplayTela> with SingleTickerProviderStateM
                 if (_velas.isNotEmpty && widget.dono == null)
                   Positioned(
                     left: 73 * u,
-                    top: 199 * u,
+                    top: 138 * u,
                     child: Semantics(
                       button: true,
                       label: 'Compartilhar o replay',
@@ -250,11 +250,11 @@ class _ReplayTelaState extends State<ReplayTela> with SingleTickerProviderStateM
                         key: const Key('replay_compartilhar'),
                         behavior: HitTestBehavior.opaque,
                         onTap: _compartilhar,
-                        child: DiscoOuro(u: u, tam: 142, child: CustomPaint(painter: PintorCompartilhar(u))),
+                        child: DiscoOuro(u: u, tam: 134, child: CustomPaint(painter: PintorCompartilhar(u))),
                       ),
                     ),
                   ),
-                Positioned(left: 1190 * u, top: 214 * u, child: BotaoOuro('${_vel}x', key: const Key('replay_vel'), u: u, larg: 186, alt: 112, tam: 61, azul: true, aoTocar: _trocarVelocidade)),
+                Positioned(left: 1190 * u, top: 149 * u, child: BotaoOuro('${_vel}x', key: const Key('replay_vel'), u: u, larg: 186, alt: 112, tam: 61, azul: true, aoTocar: _trocarVelocidade)),
               ]),
             ),
           ),
@@ -301,8 +301,15 @@ class DadosReplay {
   /// Onde o replay está (v de 0 a 1): a parte inteira é a última vela pronta, e o resto é quanto a próxima já cresceu.
   double pos(double v) => ini + max(0, velas.length - 1 - ini) * v;
 
-  /// Resultado de quem já saiu até a vela k (soma das operações encerradas).
-  double placar(int k, bool eu, String? quem) =>
+  /// O placar com que a partida terminou, já com a Reta Final 2x: `tela['finais']` = [{voce, rotulo, pct_total}]. Nulo nas partidas antigas.
+  double? _final(bool eu, String? quem) {
+    final l = ((tela['finais'] as List?) ?? const []).whereType<Map>().where((x) => (x['voce'] == true) == eu && x['pct_total'] is num).toList();
+    final x = eu || advs.length == 1 ? l.firstOrNull : l.where((x) => '${x['rotulo']}' == quem).firstOrNull;
+    return (x?['pct_total'] as num?)?.toDouble();
+  }
+
+  /// Resultado de quem já saiu até a vela k (soma das operações encerradas). Na última vela, é a mesma % da tela de resultado.
+  double placar(int k, bool eu, String? quem) => (k >= velas.length - 1 ? _final(eu, quem) : null) ??
       ev.where((e) => !e.entrada && e.indice <= k && e.eu == eu && (quem == null || e.quem == quem)).fold(0.0, (a, e) => a + (e.pct ?? 0));
 
   Map? pessoa(int i) => i >= 0 && i < pessoas.length ? pessoas[i] : null;
@@ -318,13 +325,16 @@ class CenaReplay extends StatelessWidget {
 
   /// Para as redes: "Eu" e "Rival", sem o nome de ninguém.
   final bool anonimo;
+
+  /// Altura do placar, em pontos da arte.
+  static const altPlacar = 208.0;
   int get _k => pos.floor();
   String _nome(int i) => anonimo ? (d.advs.length == 1 ? 'Rival' : 'Rival ${i + 1}') : '${d.pessoa(i)?['nome'] ?? d.advs[i]}';
 
   @override
   Widget build(BuildContext context) => Column(children: [
         _cartaz(u),
-        SizedBox(height: 61 * u),
+        SizedBox(height: 26 * u),
         SizedBox(
           height: altGrafico,
           child: PainelOuro(
@@ -356,28 +366,28 @@ class CenaReplay extends StatelessWidget {
     final um = d.advs.length == 1;
     return PainelOuro(
       u: u,
-      alt: 316 * u,
+      alt: altPlacar * u,
       cores: const [Color(0xFF1C4889), Color(0xFF1F3974)],
       child: Stack(children: [
-        Positioned(left: 52 * u, top: 53 * u, child: _Rosto(d.eu, _azul, u: u, tam: 210)),
-        Positioned(key: const Key('replay_eu'), left: 301 * u, top: 81 * u, child: _quem(anonimo ? 'Eu' : d.dono ?? 'Você', d.placar(_k, true, null), u, CrossAxisAlignment.start)),
-        if (d.advs.isNotEmpty) Positioned(left: (um ? 622 : 560) * u, top: 112 * u, child: Image.asset('assets/replay/xis.webp', width: 90 * u, filterQuality: FilterQuality.medium)),
+        Positioned(left: 34 * u, top: 27 * u, child: _Rosto(d.eu, _azul, u: u, tam: 154)),
+        Positioned(key: const Key('replay_eu'), left: 214 * u, top: 32 * u, child: _quem(anonimo ? 'Eu' : d.dono ?? 'Você', d.placar(_k, true, null), u, CrossAxisAlignment.start)),
+        if (d.advs.isNotEmpty) Positioned(left: (um ? 641 : 545) * u, top: 61 * u, child: Image.asset('assets/replay/xis.webp', width: 86 * u, filterQuality: FilterQuality.medium)),
         if (um) ...[
-          Positioned(right: 53 * u, top: 53 * u, child: _Rosto(d.pessoa(0)?['avatar_img'], _laranja, u: u, tam: 210)),
-          Positioned(key: Key('replay_adv_${d.advs[0]}'), right: 302 * u, top: 81 * u, child: _quem(_nome(0), d.placar(_k, false, d.advs[0]), u, CrossAxisAlignment.end)),
+          Positioned(right: 34 * u, top: 27 * u, child: _Rosto(d.pessoa(0)?['avatar_img'], _laranja, u: u, tam: 154)),
+          Positioned(key: Key('replay_adv_${d.advs[0]}'), right: 214 * u, top: 32 * u, child: _quem(_nome(0), d.placar(_k, false, d.advs[0]), u, CrossAxisAlignment.end)),
         ] else if (d.advs.isNotEmpty)
           Positioned(
             left: 690 * u,
             right: 44 * u,
-            top: 24 * u,
-            bottom: 24 * u,
+            top: 12 * u,
+            bottom: 12 * u,
             child: Column(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
               for (final (i, q) in d.advs.indexed)
                 Row(key: Key('replay_adv_$q'), children: [
-                  _Rosto(d.pessoa(i)?['avatar_img'], _outros[i % _outros.length], u: u, tam: 80),
+                  _Rosto(d.pessoa(i)?['avatar_img'], _outros[i % _outros.length], u: u, tam: 54),
                   SizedBox(width: 20 * u),
-                  Expanded(child: Text(_nome(i), maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(44 * u, p: FontWeight.w500))),
-                  _valor(d.placar(_k, false, q), 46 * u),
+                  Expanded(child: Text(_nome(i), maxLines: 1, overflow: TextOverflow.ellipsis, style: rubik(36 * u, p: FontWeight.w500))),
+                  _valor(d.placar(_k, false, q), 38 * u),
                 ]),
             ]),
           ),
@@ -388,10 +398,10 @@ class CenaReplay extends StatelessWidget {
   Widget _valor(double v, double tam) => Text(_pct(v), maxLines: 1, style: rubik(tam, p: FontWeight.w500, cor: v == 0 ? const Color(0xFFC3D0DC) : (v > 0 ? _verde : _vermelho)));
 
   Widget _quem(String nome, double v, double u, CrossAxisAlignment lado) => SizedBox(
-        width: 300 * u,
+        width: 400 * u,
         child: Column(crossAxisAlignment: lado, children: [
-          SizedBox(height: 78 * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text(nome, maxLines: 1, style: rubik(63 * u, p: FontWeight.w500)))),
-          SizedBox(height: 84 * u, child: FittedBox(fit: BoxFit.scaleDown, child: _valor(v, 72 * u))),
+          SizedBox(height: 62 * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text(nome, maxLines: 1, style: rubik(50 * u, p: FontWeight.w500)))),
+          SizedBox(height: 82 * u, child: FittedBox(fit: BoxFit.scaleDown, child: _valor(v, 70 * u))),
         ]),
       );
 
@@ -494,7 +504,7 @@ class _Escala {
   late final int de = max(0, ini - 12);                    // um pouco do que veio antes da partida, para dar contexto
   double get esquerda => 50 * u;
   double get direita => s.width - 182 * u;
-  double get cima => 75 * u;
+  double get cima => 30 * u;
   double get baixo => s.height - 59 * u;
   double get passo => (direita - esquerda) / (velas.length - de);
   double x(int i) => esquerda + (i - de + .5) * passo;

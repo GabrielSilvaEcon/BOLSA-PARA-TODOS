@@ -5085,11 +5085,13 @@ def clas_chat_replay(clan_id: str, mid: str, q: Quem = Depends(quem)) -> dict:
     r = _soc(K.replay_do_chat, clan_id, q.email, mid)
     t, lado = _tela_replay(r["pid"], r["de"]), _lado_confronto(r["de"], {})
     ops = lambda l: [{k: o.get(k) for k in ("direcao", "indice_entrada", "preco_entrada", "indice_saida", "preco_saida", "pct")} for o in l or []]  # noqa: E731
-    adv = (_batalha_de(r["de"], r["pid"]) or {}).get("adv") or {}
+    b = _batalha_de(r["de"], r["pid"]) or {}
+    adv = b.get("adv") or {}
     return {"meu": r["de"] == q.email, "nome": lado["nome"], "avatar_img": lado["avatar_img"], "ativo": r["ativo"], "resultado": r["resultado"],
             "adv": {k: adv.get(k) for k in ("nome", "avatar_img") if adv.get(k)},
             "tela": {"candles": t["candles"], "revelados": t["revelados"], "mesa": {"operacoes": ops((t.get("mesa") or {}).get("operacoes"))},
-                     "adversarios": [{"rotulo": a.get("rotulo"), "ops": ops(a.get("ops"))} for a in t.get("adversarios") or []]}}
+                     "adversarios": [{"rotulo": a.get("rotulo"), "ops": ops(a.get("ops"))} for a in t.get("adversarios") or []],
+                     "finais": [{"voce": x == "eu", "pct_total": (b.get(x) or {}).get("pct")} for x in ("eu", "adv")]}}
 
 
 @app.get("/trade/batalhas/{pid}")
