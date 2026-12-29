@@ -8,8 +8,7 @@ import 'mesa/golpe_especial.dart' show duracaoFimGolpe;
 import 'som.dart';
 
 /// Fechamento do pregão na partida (só visual: não muda nada do jogo).
-/// - aos 30 s: aviso grande "RETA FINAL · LUCRO 2X NO PLACAR";
-/// - dos 30 s em diante: selo dourado "RETA FINAL · 2X" piscando (o 2x vale só no placar da batalha, não no ranking);
+/// - aos 30 s: aviso grande "RETA FINAL · LUCRO 2X NO PLACAR", que passa uma vez e some (o 2x vale só no placar da batalha, não no ranking);
 /// - 10…1: números grandes caindo com tique;
 /// - quando o replay acaba: "MERCADO FECHADO!" com o sino.
 /// Enquanto o poder de um setup ocupa a tela (partida pausada e o final da animação), nada disto aparece: volta logo depois.
@@ -27,7 +26,7 @@ class AvisoFechamentoState extends State<AvisoFechamento> {
   bool _faixa = false; // RETA FINAL passando
   int _idFaixa = 0, _idNum = 0;
   int? _num;
-  bool _leilao = false, _fechado = false;
+  bool _fechado = false;
   bool _poder = false, _faixaDepois = false; // o poder do setup está na tela; a faixa da RETA FINAL espera ele acabar
   Timer? _fimPoder;
   final _timers = <Timer>[];
@@ -85,7 +84,6 @@ class AvisoFechamentoState extends State<AvisoFechamento> {
       if (_segAnt != null && _fase != null && !_fechado) {
         setState(() {
           _fechado = true;
-          _leilao = false;
           _num = null;
           _faixa = false;
         });
@@ -95,7 +93,6 @@ class AvisoFechamentoState extends State<AvisoFechamento> {
       }
       _segAnt = null;
       _fase = null;
-      if (_leilao) setState(() => _leilao = false);
       return;
     }
     if (fase != _fase) {
@@ -108,8 +105,6 @@ class AvisoFechamentoState extends State<AvisoFechamento> {
     final ant = _segAnt;
     _segAnt = seg;
     if (seg <= 0) return;
-    final leilao = seg <= 30 && (ant ?? 0) > 0;
-    if (leilao != _leilao) setState(() => _leilao = leilao);
     if (ant == null || seg >= ant) return;
     if (ant > 30 && seg <= 30 && seg > 10) {
       _mostraFaixa();
@@ -132,7 +127,6 @@ class AvisoFechamentoState extends State<AvisoFechamento> {
     if (_poder) return const SizedBox.shrink();
     return IgnorePointer(
       child: Stack(children: [
-        if (_leilao && !_fechado) const Positioned(left: 0, right: 0, top: 100, child: Center(child: _SeloLeilao())),
         if (_faixa)
           Center(
             child: FaixaQuePassa(key: ValueKey(_idFaixa), child: const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: FaixaGrande(AvisoGrande.retaFinal, key: Key('aviso_fechamento')))),
@@ -187,31 +181,4 @@ class _Onda extends CustomPainter {
 
   @override
   bool shouldRepaint(_Onda o) => o.t != t;
-}
-
-/// Selo dourado do leilão de fechamento (pisca devagar).
-class _SeloLeilao extends StatefulWidget {
-  const _SeloLeilao();
-
-  @override
-  State<_SeloLeilao> createState() => _SeloLeilaoState();
-}
-
-class _SeloLeilaoState extends State<_SeloLeilao> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (_, c) => Opacity(opacity: 0.6 + 0.4 * _c.value, child: c),
-      child: Image.asset('assets/batalha/selo_reta_final.webp', key: const Key('selo_leilao'), width: 150, fit: BoxFit.contain),
-    );
-  }
 }

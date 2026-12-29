@@ -6,7 +6,7 @@ import 'package:tickerhunters/mesa/golpe_especial.dart' show duracaoFimGolpe;
 Map<String, dynamic> tela(int seg, {String modo = 'replay', bool pausada = false}) => {'modo': modo, 'seg': seg, 'fase_key': '1-$modo', 'pausada': pausada};
 
 void main() {
-  testWidgets('fechamento: faixa dos 60 e 30 s, selo do leilão, 10…1 e mercado fechado', (t) async {
+  testWidgets('fechamento: faixa dos 60 e 30 s, que passa uma vez e some, 10…1 e mercado fechado', (t) async {
     final k = GlobalKey<AvisoFechamentoState>();
     await t.pumpWidget(MaterialApp(home: Scaffold(backgroundColor: Colors.black, body: AvisoFechamento(key: k))));
     final a = k.currentState!;
@@ -18,14 +18,15 @@ void main() {
     expect(find.byKey(const Key('aviso_fechamento')), findsNothing); // sem aviso de 60 s
     await t.pump(const Duration(seconds: 3));
     expect(find.byKey(const Key('aviso_fechamento')), findsNothing);
-    expect(find.byKey(const Key('selo_leilao')), findsNothing);
     a.atualizar(tela(31));
     a.atualizar(tela(30));
     await t.pump();
     expect(find.byKey(const Key('aviso_fechamento')), findsOneWidget);
     expect(find.bySemanticsLabel('Reta final: lucro 2x no placar'), findsOneWidget);
-    expect(find.byKey(const Key('selo_leilao')), findsOneWidget);
     await t.pump(const Duration(seconds: 3));
+    a.atualizar(tela(26));
+    await t.pump();
+    expect(find.byKey(const Key('aviso_fechamento')), findsNothing); // não volta nem deixa nada em cima do gráfico
     // pausa do setup: nada de contagem
     a.atualizar(tela(10, pausada: true));
     await t.pump();
@@ -44,7 +45,6 @@ void main() {
     a.atualizar(tela(0, modo: 'resultado'));
     await t.pump();
     expect(find.byKey(const Key('mercado_fechado')), findsOneWidget);
-    expect(find.byKey(const Key('selo_leilao')), findsNothing);
     await t.pump(const Duration(seconds: 3));
     expect(find.byKey(const Key('mercado_fechado')), findsNothing);
     // de novo no resultado: não repete
@@ -53,22 +53,10 @@ void main() {
     expect(find.byKey(const Key('mercado_fechado')), findsNothing);
   });
 
-  testWidgets('poder de setup na tela: a Reta Final some e volta quando ele acaba', (t) async {
+  testWidgets('poder de setup na tela: a Reta Final espera ele acabar para passar', (t) async {
     final k = GlobalKey<AvisoFechamentoState>();
     await t.pumpWidget(MaterialApp(home: Scaffold(body: AvisoFechamento(key: k))));
-    final a = k.currentState!, selo = find.byKey(const Key('selo_leilao')), faixa = find.byKey(const Key('aviso_fechamento'));
-    a.atualizar(tela(26));
-    a.atualizar(tela(25));
-    await t.pump();
-    expect(selo, findsOneWidget);
-    a.atualizar(tela(25, pausada: true));
-    await t.pump();
-    expect(selo, findsNothing);
-    a.atualizar(tela(25)); // a partida voltou, mas a animação ainda está terminando
-    await t.pump();
-    expect(selo, findsNothing);
-    await t.pump(duracaoFimGolpe + const Duration(milliseconds: 50));
-    expect(selo, findsOneWidget);
+    final a = k.currentState!, faixa = find.byKey(const Key('aviso_fechamento'));
     // os 30 s chegam com o final do poder na tela: a faixa espera
     a.atualizar({...tela(33), 'fase_key': '2-replay'});
     a.atualizar({...tela(31, pausada: true), 'fase_key': '2-replay'});
