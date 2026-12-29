@@ -2,6 +2,13 @@ import pytest
 
 
 @pytest.fixture(autouse=True)
+def _admins_relidos():
+    """A lista de administradores fica guardada por 1 minuto: cada teste tem o próprio banco e começa sem ela."""
+    import contas
+    contas._ADMINS.update(em=0.0, lista=None, por_id={})
+
+
+@pytest.fixture(autouse=True)
 def _setups_liberados(request, monkeypatch):
     """Os testes antigos não equipam setups: a exigência dos 2 equipados é desligada, exceto em test_exigir_setups.py."""
     if "test_exigir_setups" in request.node.nodeid:

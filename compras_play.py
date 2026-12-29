@@ -148,7 +148,7 @@ def _desfazer(sha: str, doc: dict, tirar_passe) -> None:
     conta = banco.sis_conta_por_id(conta_id) if conta_id else None
     if conta and doc.get("tc"):
         for _ in range(3):
-            tirar = min(max(0, TC.saldo(conta_id)), int(doc["tc"]))
+            tirar = min(max(0, TC.saldo_real(conta_id)), int(doc["tc"]))
             if not tirar:
                 break
             try:

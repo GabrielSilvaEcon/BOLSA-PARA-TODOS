@@ -297,7 +297,9 @@ def _limpar_cache() -> None:
 def ranking(jogo: str, metrica: str = "pts") -> dict | None:
     """Ranking de um jogo com a variação desde o início do dia. None se o banco não responder."""
     try:
-        linhas = _placares()
+        import contas
+        fora = contas.fora_do_ranking()
+        linhas = [r for r in _placares() if r["email"] not in fora]
     except Exception as e:
         banco.registrar_erro("jogos_app.ranking", e)
         return None
@@ -830,7 +832,8 @@ def _secao_ligas(a) -> None:
         try:
             membros = {r["email"] for r in _ligas_todas()
                        if any(isinstance(x, dict) and x.get("c") == atual for x in (r["dados"] or {}).get("ligas") or [])}
-            rk = J.ranking_entre(jogo, _placares(), membros, _email())
+            import contas
+            rk = J.ranking_entre(jogo, _placares(), membros - contas.fora_do_ranking(), _email())
         except Exception as e:
             banco.registrar_erro("jogos_app.ranking_liga", e)
             rk = None
