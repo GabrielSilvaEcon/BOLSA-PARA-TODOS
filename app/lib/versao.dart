@@ -22,6 +22,7 @@ const urlApk = '$_base/tickerhunters.apk';
 
 /// Número da versão nova publicada (null = o app está em dia ou não deu para saber).
 final versaoNova = ValueNotifier<int?>(null);
+int? _dispensada; // a versão que a pessoa fechou no X
 Timer? _relogio;
 
 /// Começa a conferir (uma vez agora e depois a cada 30 minutos). Falha de rede não mostra nada.
@@ -37,7 +38,7 @@ Future<void> _conferir() async {
     if (r.statusCode != 200) return;
     final v = (jsonDecode(r.body) as Map)['versao'];
     final n = v is num ? v.toInt() : int.tryParse('$v');
-    if (n != null && n > versaoApp) versaoNova.value = n;
+    if (n != null && n > versaoApp && n != _dispensada) versaoNova.value = n;
   } catch (_) {
     // sem internet ou arquivo ainda não publicado: tenta de novo mais tarde
   }
@@ -52,7 +53,6 @@ class AvisoVersao extends StatefulWidget {
 }
 
 class _AvisoVersaoState extends State<AvisoVersao> with SingleTickerProviderStateMixin {
-  int? _dispensada;
   late final AnimationController _pulso = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200))..repeat(reverse: true);
 
   @override
@@ -73,11 +73,10 @@ class _AvisoVersaoState extends State<AvisoVersao> with SingleTickerProviderStat
     return ValueListenableBuilder<int?>(
       valueListenable: versaoNova,
       builder: (ctx, nova, _) {
-        final mostrar = nova != null && nova != _dispensada;
         return AnimatedSize(
           duration: const Duration(milliseconds: 380),
           curve: Curves.easeOutCubic,
-          child: !mostrar
+          child: nova == null
               ? const SizedBox(width: double.infinity)
               : TweenAnimationBuilder<double>(
                   key: ValueKey(nova),
@@ -86,7 +85,7 @@ class _AvisoVersaoState extends State<AvisoVersao> with SingleTickerProviderStat
                   curve: Curves.easeOutBack,
                   builder: (ctx, v, f) => Opacity(opacity: v.clamp(0.0, 1.0), child: Transform.translate(offset: Offset(0, -16 * (1 - v)), child: f)),
                   child: Container(
-                    margin: const EdgeInsets.fromLTRB(10, 6, 10, 2),
+                    margin: EdgeInsets.fromLTRB(10, MediaQuery.paddingOf(ctx).top + 6, 10, 4), // abaixo da barra do celular,
                     padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(16),
@@ -119,7 +118,10 @@ class _AvisoVersaoState extends State<AvisoVersao> with SingleTickerProviderStat
                         IconButton(
                           tooltip: tr('Agora não'),
                           visualDensity: VisualDensity.compact,
-                          onPressed: () => setState(() => _dispensada = nova),
+                          onPressed: () {
+                            _dispensada = nova;
+                            versaoNova.value = null;
+                          },
                           icon: const Icon(Icons.close_rounded, color: Colors.white70, size: 20),
                         ),
                       ],
