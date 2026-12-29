@@ -8,6 +8,7 @@ import 'package:tickerhunters/mesa/golpe_especial.dart';
 import 'package:tickerhunters/personagem/personagem.dart';
 import 'package:tickerhunters/mesa/janela_setup.dart';
 import 'package:tickerhunters/mesa/mesa_nativa.dart';
+import 'package:tickerhunters/mesa/pulso_avatar.dart';
 
 /// Estados REAIS do servidor (tirados de uma partida de treino nos testes da API): começo sem posição e com posição + stop + alvo.
 Map<String, dynamic> fixture(String nome) => (jsonDecode(File('test/fixtures/$nome.json').readAsStringSync()) as Map).cast<String, dynamic>();
@@ -48,7 +49,7 @@ void main() {
     final args = fixture('mesa_posicao')..remove('tutorial');
     final (_, ev) = await montar(t, args);
     expect(find.byKey(const Key('mesa_posicao_topo')), findsOneWidget);
-    expect(find.textContaining('▲ 5'), findsOneWidget);
+    expect(t.widget<Text>(find.byKey(const Key('mesa_posicao_topo'))).data, startsWith('▲ −T\$'));
     final area = t.getRect(find.byKey(const ValueKey('mesa-grafico')));
     final g = await t.startGesture(Offset(area.center.dx - 40, _yDoPreco(t, area, args, 30.28)));
     await t.pump();
@@ -62,6 +63,45 @@ void main() {
     final ult = ev.lastWhere((e) => e['evento'] == 'acao')['dados'];
     expect(ult['tipo'], 'mover_stop');
     expect((ult['preco'] as num) < 30.22, isTrue);
+    await t.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('topo: indicadores no meio, a minha posição de um lado, a do adversário do outro, e o avatar pisca com o resultado', (t) async {
+    confrontoPartida = {'voce': {'nome': 'Ana'}, 'adversarios': [{'nome': 'Bia'}]};
+    addTearDown(() => confrontoPartida = null);
+    Map<String, dynamic> tela(double? eu, double? ela) {
+      final a = fixture('mesa_posicao')..remove('tutorial');
+      final m = (a['mesa'] as Map).cast<String, dynamic>();
+      return {
+        ...a,
+        'mesa': {...m, 'aberto_val': eu ?? 0, if (eu == null) 'posicao': null},
+        'placar': {'jogadores': [{'rotulo': 'Você', 'voce': true, 'txt': 'T\$ 0', 'cor': 'zero'}, {'rotulo': 'Jogador 2', 'voce': false, 'txt': 'T\$ 0', 'cor': 'zero'}]},
+        'adversarios': [{'rotulo': 'Jogador 2', 'ops': [{'direcao': 'baixa', 'preco_entrada': 30.2, 'indice_entrada': 1, 'aberta': ela != null, 'preco_saida': ela == null ? 30.1 : null, 'indice_saida': ela == null ? 2 : null}], if (ela != null) 'aberto_val': ela}],
+      };
+    }
+
+    final (mesa, _) = await montar(t, tela(-6.59, 12.4));
+    final meu = find.byKey(const Key('mesa_posicao_topo')), dela = find.byKey(const Key('mesa_posicao_adv')), ind = find.text('ƒx Indicadores');
+    expect(t.widget<Text>(meu).data, '▲ −T\$ 6,59');
+    expect(t.widget<Text>(dela).data, '▼ +T\$ 12,40'); // a quantidade dela não aparece
+    expect(t.getRect(meu).right, lessThan(t.getRect(ind).left));
+    expect(t.getRect(ind).right, lessThan(t.getRect(dela).left));
+    expect(t.getCenter(ind).dx, closeTo(206, 2));
+    expect(t.getRect(ind).top, greaterThan(t.getRect(find.byKey(const Key('mesa_relogio'))).bottom));
+    PulsoAvatar pulso(String k) => t.widget(find.descendant(of: find.byKey(Key(k)), matching: find.byType(PulsoAvatar)));
+    expect(PulsoAvatar.corDe(pulso('mesa_topo_voce').resultado), PulsoAvatar.prejuizo);
+    expect(PulsoAvatar.corDe(pulso('mesa_topo_adv').resultado), PulsoAvatar.lucro);
+    expect(find.byKey(const Key('pulso_avatar')), findsNWidgets(2));
+    await t.tap(ind);
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('Bandas de Bollinger'), findsOneWidget);
+    await t.tapAt(const Offset(5, 850));
+    await t.pump(const Duration(milliseconds: 400));
+    mesa.desenhar(tela(null, null)); // as duas fecharam: some o valor e para de piscar
+    await t.pump();
+    expect(meu, findsNothing);
+    expect(dela, findsNothing);
+    expect(find.byKey(const Key('pulso_avatar')), findsNothing);
     await t.pump(const Duration(seconds: 3));
   });
 
@@ -273,7 +313,8 @@ void main() {
     m['passo'] = 0.0001;
     m['posicao'] = {...(m['posicao'] as Map), 'q': 0.0035};
     await montar(t, {...args, 'mesa': m});
-    expect(find.textContaining('▲ 0,0035'), findsOneWidget);
+    expect(rotuloDaEntrada(m['posicao'] as Map), '▲ Comprado 0,0035'); // na linha de entrada do gráfico
+    expect(rotuloDaEntrada({'direcao': 'baixa', 'q': 1250.0}), '▼ Vendido 1.250');
     await t.pump(const Duration(seconds: 3));
   });
 

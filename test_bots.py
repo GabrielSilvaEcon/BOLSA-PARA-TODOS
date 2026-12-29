@@ -260,7 +260,7 @@ def test_so_no_fim_o_jogador_ve_o_retorno_das_operacoes_do_adversario(dois, monk
     t["agora"] += BOTS.BOT_ESPERA_S + 1
     ana.get("/trade/fila")
     ana.post(f"/trade/salas/{r['id']}/estrategia", json={"direcao": "alta"})
-    visto_antes = False
+    visto_antes = viu_aberta = False
     for _ in range(90):
         t["agora"] += 5
         v = ana.get(f"/trade/salas/{r['id']}").json()
@@ -269,10 +269,14 @@ def test_so_no_fim_o_jogador_ve_o_retorno_das_operacoes_do_adversario(dois, monk
             assert tela["fim"] is False
             ops = [o for a in tela["adversarios"] for o in a["ops"]]
             assert all("pct" not in o for o in ops)                                 # durante a partida o retorno do adversário continua oculto
+            for adv in tela["adversarios"]:                                         # o resultado da posição aberta dele vem só enquanto ela existe, e sem quantidade nem stop
+                assert ("aberto_val" in adv) == any(o["aberta"] for o in adv["ops"])
+                viu_aberta = viu_aberta or "aberto_val" in adv
+                assert set(adv) <= {"rotulo", "ops", "total_pct", "total_val", "aberto_val"}
             visto_antes = visto_antes or bool(ops)
         else:
             break
-    assert v["fase"] == "fim" and tela["fim"] is True
+    assert v["fase"] == "fim" and tela["fim"] is True and viu_aberta
     fim = v["fim"]                                                                  # a tela de resultado do app lê isto: sem estes campos aparecia sempre "EMPATE TÉCNICO"
     assert fim["resultado"] and "pontos" in fim["resultado"] and fim["revelado"]["ticker"] and fim["final"]["placar"]
     ops = [o for a in tela["adversarios"] for o in a["ops"]]

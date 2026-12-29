@@ -944,6 +944,8 @@ def _adversarios_mesa(p: dict, cenario: dict, agora: float, jog: str) -> list[di
             a = {"rotulo": _rot(p, j, n), "ops": _ops_publicas(st, r[1], p.get("fase") == "fim"), "total_pct": round(tot * 100, 3)}
             if qtd_de(p) and st.get("cap"):
                 a["total_val"] = round(tot * st["cap"], 2)          # corrida: o placar do topo mostra o resultado em T$
+                if pos:
+                    a["aberto_val"] = round(aberto * st["cap"], 2)      # só com posição aberta: o resultado dela, embaixo do nome dele (e a cor do avatar)
             out.append(a)
     return out
 
@@ -1178,10 +1180,16 @@ def revelacao(p: dict, cenario: dict) -> dict:
 def resumo_final(p: dict, jog: str) -> dict:
     """Tudo o que a tela de fim de partida mostra, já rotulado para `jog`: classificação, pontos por rodada e o Raio-X das rodadas DELE."""
     rot, n_rod = _rotulos(p, jog), cfg_de(p)["rodadas"]
-    pl = [{"rotulo": rot[x["jog"]], "voce": x["jog"] == jog, "pos": x["pos"], "pontos": x["pontos"], "ret_pct": x["ret_pct"], "operou": x["operou"], "empate": x["empate"]} for x in placar_final(p)]
+    pl = [{"rotulo": rot[x["jog"]], "voce": x["jog"] == jog, "pos": x["pos"], "pontos": x["pontos"], "ret_pct": x["ret_pct"], "operou": x["operou"], "empate": x["empate"], "pnl": lucro_real(p, x["jog"])} for x in placar_final(p)]
     meus = [p["resultados"].get(_chave(k, jog)) for k in range(1, n_rod + 1)]
     return {"placar": pl, "rodadas": [round(float(r["pontos"]), 1) if r else 0.0 for r in meus],
             "raiox": [[k, explicar(r)] for k, r in enumerate(meus, 1) if r], "xp": xp_da_partida(p, jog)}
+
+
+def lucro_real(p: dict, jog: str) -> float | None:
+    """O dinheiro (T$) que o jogador ganhou ou perdeu na partida, sem o 2x da Reta Final: esse só existe nos `pontos` do placar. None sem aposta."""
+    fins = [(p["resultados"].get(_chave(r, jog)) or {}).get("fin") for r in range(1, cfg_de(p)["rodadas"] + 1)]
+    return None if all(f is None for f in fins) else round(sum(float(f["pnl"]) for f in fins if f), 2)
 
 
 def operou(p: dict, jog: str) -> bool:

@@ -110,6 +110,12 @@ def test_placar_da_partida_e_o_lucro_com_o_bonus_das_linhas():
     assert 0 <= r["qualidade_nota"] <= 100
 
 
+def test_fim_da_partida_manda_o_lucro_real_separado_dos_pontos_dobrados():
+    p = {"cfg": {"rodadas": 1, "qtd": True}, "jogadores": ["a", "b"], "pontos": {"a": 9.4, "b": 3.4}, "motor": TB.MOTOR_MESA, "multi": True,
+         "resultados": {"1:a": {"fin": {"pnl": 4.72}, "pontos": 9.4}, "1:b": {"fin": None, "pontos": 3.4}}}
+    assert TB.lucro_real(p, "a") == 4.72 and TB.lucro_real(p, "b") is None
+
+
 def test_sem_operar_0_ponto_mas_a_leitura_tem_nota_de_qualidade():
     r = _fim_com(lambda p, cen: None)
     assert r["pontos"] == 0.0 and r["qualidade_nota"] is not None

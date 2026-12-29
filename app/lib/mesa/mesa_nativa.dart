@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 
 import '../avisos_batalha.dart';
 import '../personagem/aro_vip.dart';
+import 'pulso_avatar.dart';
 import '../perfil.dart' show imagemAvatar;
 import '../recordes.dart';
 import '../treino/alvos.dart';
@@ -98,6 +99,17 @@ Map<String, dynamic>? confrontoPartida;
 
 /// Som de fechar a operação (qualquer saída): positivo no ganho, negativo na perda.
 String somDoFechamento(double v) => v > 0 ? 'saida_ganho' : 'saida_perda';
+
+/// Quantidade: até 6 casas (cripto anda em frações pequenas), sem zeros sobrando; ações inteiras ficam "5".
+String fmtQtd(double q) {
+  final t = q.toStringAsFixed(6).replaceFirst(RegExp(r'\.?0+$'), '');
+  final p = t.split('.');
+  final i = p[0].replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
+  return p.length > 1 ? '$i,${p[1]}' : i;
+}
+
+/// O que a linha de entrada diz no gráfico: "▲ Comprado 21".
+String rotuloDaEntrada(Map p) => '${p['direcao'] == 'alta' ? '▲ Comprado' : '▼ Vendido'}${p['q'] is num ? ' ${fmtQtd((p['q'] as num).toDouble())}' : ''}';
 
 /// Cor da linha de entrada conforme o resultado da operação aberta: lucro verde, prejuízo vermelho, zerado azul.
 Color corDaEntrada(double resultado) => resultado > 0 ? _verde : (resultado < 0 ? _verm : _azul);
@@ -421,14 +433,6 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     valor.text = s == '' ? '' : _fmtNum(s as double);
   }
 
-  /// Quantidade: até 6 casas (cripto anda em frações pequenas), sem zeros sobrando; ações inteiras ficam "5".
-  String _fmtQtd(double q) {
-    var t = q.toStringAsFixed(6).replaceFirst(RegExp(r'\.?0+$'), '');
-    final p = t.split('.');
-    final i = p[0].replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
-    return p.length > 1 ? '$i,${p[1]}' : i;
-  }
-
   String _un(double q) => (_passo(a?['mesa'] as Map<String, dynamic>?) < 1) ? 'un.' : (q == 1 ? 'ação' : 'ações');
 
   String _fmtNum(double v) {
@@ -620,6 +624,10 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     final cVoce = (c?['voce'] as Map?) ?? const {};
     final cAdvs = ((c?['adversarios'] as List?) ?? const []).whereType<Map>().toList();
     final cAdv = cAdvs.where((x) => adv != null && '${x['nome']}' == '${adv['rotulo']}').firstOrNull ?? cAdvs.firstOrNull;
+    // o resultado da posição aberta do adversário que está no topo (o servidor só manda enquanto ela existe)
+    final mAdv = adv == null ? null : ((d['adversarios'] as List?) ?? const []).whereType<Map>().where((x) => x['rotulo'] == adv['rotulo']).firstOrNull;
+    final opAdv = ((mAdv?['ops'] as List?) ?? const []).whereType<Map>().where((o) => o['aberta'] == true).firstOrNull;
+    final abertoAdv = opAdv == null ? null : (mAdv?['aberto_val'] as num?)?.toDouble();
     final multi = d['multi'] == true;
     final acum = (m['total_val'] as num?)?.toDouble() ?? 0;
     return LayoutBuilder(builder: (ctx, cs) {
@@ -631,7 +639,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
             height: h * 0.69,
             child: KeyedSubtree(key: key, child: conteudo),
           );
-      Widget slot(Object? img) => SizedBox(width: w * 0.16, child: Center(child: SizedBox(width: w * 0.118, height: w * 0.118, child: AroVip(de: img, rosto: 1.08, furo: .97, child: ClipOval(child: imagemAvatar(img))))));
+      Widget slot(Object? img, double? aberto) => SizedBox(width: w * 0.16, child: Center(child: SizedBox(width: w * 0.118, height: w * 0.118, child: PulsoAvatar(resultado: aberto, child: AroVip(de: img, rosto: 1.08, furo: .97, child: ClipOval(child: imagemAvatar(img)))))));
       Widget textos(String nome, String txt, Color cor, bool azul) {
         final neg = txt.startsWith('−') || txt.startsWith('-');
         final pos = txt.startsWith('+');
@@ -650,6 +658,14 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         );
       }
       final extra = _linhaPosicao(m);
+      // as duas metades da faixa de baixo: a sua posição aberta de um lado, a do adversário do outro, com os indicadores no meio
+      Widget metade(Key key, bool azul, (String, Color) l) => Positioned(
+            left: azul ? w * 0.165 : w * 0.64,
+            width: azul ? w * 0.195 : w * 0.25,
+            top: h * 0.70,
+            height: h * 0.24,
+            child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text(l.$1, key: key, maxLines: 1, style: TextStyle(color: l.$2, fontWeight: FontWeight.w900, fontSize: 13, fontFeatures: const [FontFeature.tabularFigures()])))),
+          );
       return SizedBox(
         key: const Key('mesa_topo'),
         width: w,
@@ -665,23 +681,18 @@ class _MesaNativaViewState extends State<MesaNativaView> {
             ),
           ),
           lado(const Key('mesa_topo_voce'), true, _alvo('esc_saldo', Row(children: [
-            slot(cVoce['avatar_img']),
+            slot(cVoce['avatar_img'], m['posicao'] == null ? null : (m['aberto_val'] as num?)?.toDouble()),
             textos('${cVoce['nome'] ?? 'Você'}', eu != null && multi ? '${eu['txt'] ?? ''}' : moeda(acum, sinal: true), eu != null && multi ? _corPlacar('${eu['cor']}') : (acum > 0 ? _verde : (acum < 0 ? _verm : Colors.white70)), true),
           ]))),
           if (adv != null)
             lado(const Key('mesa_topo_adv'), false, Row(children: [
               textos('${cAdv?['nome'] ?? adv['rotulo'] ?? ''}', '${adv['txt'] ?? ''}', _corPlacar('${adv['cor']}'), false),
-              slot(cAdv?['avatar_img']),
+              slot(cAdv?['avatar_img'], abertoAdv),
             ])),
           Positioned(left: w * 0.435, width: w * 0.13, top: h * 0.14, height: h * 0.42, child: _alvo('esc_relogio', _relogio(d))),
-          if (extra != null)
-            Positioned(
-              left: w * 0.14,
-              right: w * 0.14,
-              top: h * 0.68,
-              height: h * 0.26,
-              child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text(extra.$1, key: const Key('mesa_posicao_topo'), maxLines: 1, style: TextStyle(color: extra.$2, fontWeight: FontWeight.w800, fontSize: 12)))),
-            ),
+          if (extra != null) metade(const Key('mesa_posicao_topo'), true, extra),
+          if (abertoAdv != null) metade(const Key('mesa_posicao_adv'), false, ('${opAdv?['direcao'] == 'alta' ? '▲' : '▼'} ${moeda(abertoAdv, sinal: true)}', _corAberto(abertoAdv))),
+          Positioned(left: w * 0.375, width: w * 0.25, top: h * 0.705, height: h * 0.295, child: _botaoIndicadores(topo: true)),
           // voltar: pequeno, na faixa de baixo, para não roubar espaço dos jogadores
           Positioned(
             left: w * 0.1,
@@ -697,14 +708,14 @@ class _MesaNativaViewState extends State<MesaNativaView> {
 
   /// Um lado do topo: o avatar grande num aro brilhante (azul você, vermelho o adversário) com a coroa embaixo,
   /// o nome e o resultado numa plaquinha com a seta de alta ou de queda.
-  /// A posição aberta em uma linha curta para o topo: "▲ 8 · −T$ 1,82" (ou a ordem a caminho / a pendente).
+  /// A posição aberta em uma linha curta para o topo: "▲ −T$ 1,82" (ou a ordem a caminho / a pendente).
   (String, Color)? _linhaPosicao(Map<String, dynamic> m) {
     final p = m['posicao'] as Map?;
     if (!_livre) return ('⚡ enviando…', _ouro);
     if ((m['fila'] as List?)?.isNotEmpty == true) return ('⏳ no próximo candle', _ouro);
     if (p != null) {
       final aberto = (m['aberto_val'] as num?)?.toDouble() ?? 0;
-      return ('${p['direcao'] == 'alta' ? '▲' : '▼'} ${_fmtQtd((p['q'] as num).toDouble())} · ${moeda(aberto, sinal: true)}', aberto > 0 ? _verde : (aberto < 0 ? _verm : Colors.white70));
+      return ('${p['direcao'] == 'alta' ? '▲' : '▼'} ${moeda(aberto, sinal: true)}', _corAberto(aberto));
     }
     if (_pendentes(m).isNotEmpty) return ('⏳ ordem programada', _azul);
     if ((m['limite'] as Map?)?['bloqueado'] == true) return ('🛑 sem novas entradas', _verm);
@@ -733,6 +744,8 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       ]),
     );
   }
+
+  static Color _corAberto(double v) => v > 0 ? _verde : (v < 0 ? _verm : Colors.white70);
 
   static Color _corPlacar(String c) => c == 'pos' || c == 'up' ? _verde : (c == 'neg' || c == 'down' ? _verm : Colors.white70);
 
@@ -899,7 +912,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
               ),
             ),
           ),
-        Positioned(left: 6, top: 6, child: _botaoIndicadores()),
+        if (widget.host.guerra != null) Positioned(left: 6, top: 6, child: _botaoIndicadores()), // na batalha ele fica no topo, embaixo do relógio
         if (!seguir)
           Positioned(
             right: _Pintor.eixo + 6,
@@ -956,7 +969,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         ),
       );
 
-  Widget _botaoIndicadores() {
+  Widget _botaoIndicadores({bool topo = false}) {
     const nomes = {
       'vol': 'Volume',
       'mm20': 'Média simples (20)',
@@ -976,9 +989,11 @@ class _MesaNativaViewState extends State<MesaNativaView> {
           CheckedPopupMenuItem(value: e.key, checked: ind.contains(e.key), child: Text(e.value, style: const TextStyle(color: Colors.white))),
       ],
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(color: const Color(0xCC0E1438), borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.white24)),
-        child: const Text('ƒx Indicadores', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12)),
+        margin: topo ? const EdgeInsets.only(bottom: 3) : null,
+        alignment: topo ? Alignment.center : null,
+        padding: topo ? const EdgeInsets.symmetric(horizontal: 6) : const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(color: const Color(0xCC0E1438), borderRadius: BorderRadius.circular(8), border: Border.all(color: topo ? const Color(0x99FFCD49) : Colors.white24)),
+        child: const FittedBox(fit: BoxFit.scaleDown, child: Text('ƒx Indicadores', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12))),
       ),
     );
   }
@@ -1011,7 +1026,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
       fracao: janela <= 0 ? 0 : resta / janela,
       risco: conta(stop),
       retorno: conta(alvo),
-      quantidade: '${_fmtQtd(q)} ${_un(q)}',
+      quantidade: '${fmtQtd(q)} ${_un(q)}',
       pct: stpPct,
       aoEscolher: pode ? (v) => setState(() => stpPct = v) : null,
       aoEntrar: pode ? () => _decideSetup('aceitar') : null,
@@ -1110,7 +1125,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
                 // quantas ações o valor compra
                 ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .34),
-                  child: FittedBox(fit: BoxFit.scaleDown, child: Text('≈ ${_fmtQtd(q)} ${_un(q)}', style: const TextStyle(color: Colors.white54, fontSize: 12))),
+                  child: FittedBox(fit: BoxFit.scaleDown, child: Text('≈ ${fmtQtd(q)} ${_un(q)}', style: const TextStyle(color: Colors.white54, fontSize: 12))),
                 ),
                 const SizedBox(width: 6),
                 _alvo('esc_max', Toque(
@@ -1724,7 +1739,7 @@ class _Pintor extends CustomPainter {
       // a linha fica mais apagada para não competir com o preço, o stop e o alvo
       final pxAgora = (mesa['preco_atual'] as num?)?.toDouble() ?? (velas.isEmpty ? ent : velas.last.c);
       final res = (pxAgora - ent) * sinal;
-      linha(ent, corDaEntrada(res), p['direcao'] == 'alta' ? '▲ Comprado' : '▼ Vendido', opacidade: 0.45);
+      linha(ent, corDaEntrada(res), rotuloDaEntrada(p), opacidade: 0.45);
       for (final (k, cor) in [('stop', _verm), ('alvo', _verde)]) {
         final v = (p[k] as num?)?.toDouble();
         if (v != null) linha(v, cor, moeda((v - ent) * q * sinal, sinal: true));
