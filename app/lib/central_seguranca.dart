@@ -229,6 +229,8 @@ class _CentralSegurancaTelaState extends State<CentralSegurancaTela> {
                       _quadro(u, [
                         _linha(u, 'Contas conferidas no ranking', '${rk['conferidos'] ?? 0}'),
                         _linha(u, 'Troféus sem explicação', '${rk['incoerentes'] ?? 0}', cor: zero(rk['incoerentes'])),
+                        for (final c in (rk['quais_incoerentes'] as List? ?? const []))
+                          TextoLivre('• ${c['usuario']}: ${c['trofeus']} troféus, ${c['partidas']} partidas, recorde ${c['recorde']}', style: rubik(34 * u, cor: _alerta)),
                         _linha(u, 'Suspeitos entre os 100 primeiros', '${rk['suspeitos_top100'] ?? 0}', cor: zero(rk['suspeitos_top100'])),
                         _linha(u, 'Extratos de TC conferidos', '${lv['conferidas'] ?? 0}'),
                         _linha(u, 'Extratos de TC com erro', '${lv['erradas'] ?? 0}', cor: zero(lv['erradas'])),
