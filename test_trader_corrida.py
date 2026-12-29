@@ -268,3 +268,17 @@ def test_contas_da_partida_batem_com_um_extrato_independente(monkeypatch):
         assert abs(TB.reta_final_pnl(tr, velas, n) - final) <= .011, semente
         aumentou += any(len(t["lotes"]) > 1 and t["lotes"][-1][0] >= s for t in tr)
     assert aumentou > 20                                                     # o caso que errava está mesmo no sorteio
+
+
+def test_vence_quem_rende_mais_em_porcento_e_nao_quem_entrou_com_mais_dinheiro():
+    from trader_dados import demo_corrida
+    a, b = "a@x.com", "b@x.com"
+    p = TB.nova_partida(demo_corrida("rapida", 11), TB.CORRIDAS["rapida"]["tf"], [a, b], 1000.0, corrida="rapida", multi=True,
+                        apostas={a: {"stake": 1_000.0, "pat": 20_000.0}, b: {"stake": 10_000.0, "pat": 200_000.0}})
+    for j in (a, b):
+        p["resultados"][f"1:{j}"] = {"operacoes": [{"ret": .01}], "motor": TB.MOTOR_MESA}
+    p["pontos"] = {a: 60.0, b: 300.0}                                         # 6% contra 3%
+    pl = TB.placar_final(p)
+    assert [(x["jog"], x["pos"], x["pct_total"]) for x in pl] == [(a, 1, 6.0), (b, 2, 3.0)]
+    p["pontos"] = {a: 60.0, b: 600.0}
+    assert all(x["empate"] and x["pos"] == 1 for x in TB.placar_final(p))

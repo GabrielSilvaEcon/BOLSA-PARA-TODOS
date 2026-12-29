@@ -159,7 +159,7 @@ expect(t.widget<Text>(find.byKey(const Key('placar_voce'))).data, ResultadoParti
         expect(find.byKey(const Key('resultado_motivos')), findsOneWidget);                         // o Mentor
         expect(t.takeException(), isNull);
         await _abre(t, find.byKey(const Key('resultado_operacoes')));
-        await _ve(t, ['OPERAÇÕES REALIZADAS', 'PMPLN', 'Variação no jogo', 'SEQUÊNCIA DAS OPERAÇÕES', 'Placar = lucro das operações + bônus (linhas confirmadas e direção certa). Vence o maior placar.']);
+        await _ve(t, ['OPERAÇÕES REALIZADAS', 'PMPLN', 'Variação no jogo', 'SEQUÊNCIA DAS OPERAÇÕES', 'Placar = lucro das operações + bônus (linhas confirmadas e direção certa). Vence quem render mais em %.']);
         await t.scrollUntilVisible(find.byKey(const Key('resultado_grafico')), -150, scrollable: find.byType(Scrollable).last);
         await _abre(t, find.byKey(const Key('resultado_grafico')));   // a análise dos desenhos fica dentro das operações
         await _ve(t, ['O gráfico da partida']);
@@ -345,7 +345,7 @@ expect(t.widget<Text>(find.byKey(const Key('placar_voce'))).data, ResultadoParti
     }
   });
 
-  testWidgets('embaixo do nome vai o total com a Reta Final em dobro; o que entra na carteira fica na linha de baixo', (t) async {
+  testWidgets('embaixo do nome vai o total com a Reta Final em dobro, sem explicação do 2x', (t) async {
     final fim = _fim(meu: 9.4, rival: -3.4, pnl: 4.72);
     (fim['resultado'] as Map)['reta_final'] = {'pnl': 4.68, 'mult': 2.0};
     final pl = fim['placar'] as List;
@@ -355,7 +355,20 @@ expect(t.widget<Text>(find.byKey(const Key('placar_voce'))).data, ResultadoParti
     String txt(String k) => t.widget<Text>(find.byKey(Key(k))).data!;
     expect(txt('placar_voce'), '+T\$ 9,40');
     expect(txt('placar_adv'), '−T\$ 3,40');
-    expect(txt('placar_aviso'), 'Total com Reta Final 2x. Na sua carteira: +T\$ 4,72');
+    expect(find.byKey(const Key('placar_aviso')), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('quem vence é a % do dinheiro com que cada um entrou, não o maior T\$', (t) async {
+    final fim = _fim(meu: 60, rival: 300);
+    final pl = fim['placar'] as List;
+    (pl[0] as Map)['pct_total'] = 6.0;
+    (pl[1] as Map)['pct_total'] = 3.0;
+    final r = ResultadoPartida.de(fim, _tela());
+    expect(r.estado, 'vitoria');
+    await _mostra(t, r, const Size(360, 640), fim: fim);
+    expect(t.widget<Text>(find.byKey(const Key('placar_pct_voce'))).data, '+6,00%');
+    expect(t.widget<Text>(find.byKey(const Key('placar_pct_adv'))).data, '+3,00%');
     expect(t.takeException(), isNull);
   });
 

@@ -75,6 +75,11 @@ class ResultadoPartida {
     final outros = placar.where((x) => x['voce'] != true).toList();
     if (eu == null || outros.isEmpty) return 'empate';
     final rival = outros.map(pt).reduce((a, b) => a > b ? a : b);
+    // o servidor novo decide pela % do dinheiro com que cada um entrou; o antigo, pelos pontos
+    if ([eu, ...outros].every((x) => x['pct_total'] is num)) {
+      final meu = (eu['pct_total'] as num).toDouble(), dele = outros.map((x) => (x['pct_total'] as num).toDouble()).reduce((a, b) => a > b ? a : b);
+      return (meu - dele).abs() < .005 ? 'empate' : (meu > dele ? 'vitoria' : 'derrota');
+    }
     if ((pt(eu) - rival).abs() < 0.05) return 'empate';
     return pt(eu) > rival ? 'vitoria' : 'derrota';
   }
@@ -150,9 +155,6 @@ class ResultadoPartida {
     if (trofeus?['sem_premio'] is num) return 'Já foram ${trofeus!['sem_premio']} duelos entre vocês hoje: este foi sem prêmio.';
     if (operacoes.isEmpty) return 'Você não abriu nenhuma operação: quem fica parado não vence.';
     if (placar.any((x) => x['voce'] != true && x['operou'] == false)) return 'O adversário não abriu nenhuma operação: quem fica parado não vence.';
-    // o total da tela já tem o 2x dos últimos 30 s; no saldo do jogador entra o lucro sem ele
-    final eu = placar.where((x) => x['voce'] == true).firstOrNull, real = eu?['pnl'], total = eu?['pontos'];
-    if (real is num && total is num && (real - total).abs() >= .01) return 'Total com Reta Final 2x. Na sua carteira: ${moeda(real)}';
     return null;
   }
 
@@ -161,6 +163,8 @@ class ResultadoPartida {
         'empate' => 'O equilíbrio também é parte da estratégia! Analise suas operações e volte ainda mais forte!',
         _ => 'Tudo bem! Isso faz parte do jogo. Aprenda com suas decisões e volte mais forte!',
       };
+
+  static String porCento(num v) => '${v < 0 ? '−' : '+'}${v.abs().toStringAsFixed(2).replaceAll('.', ',')}%';
 
   static String moeda(num v, {bool sinal = true}) {
     final s = v.abs().toStringAsFixed(2).split('.');
@@ -340,7 +344,7 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
           child: Row(children: [
             Icon(Icons.info_rounded, color: Color(0xFF4FC3FF), size: 22),
             SizedBox(width: 8),
-            Expanded(child: Text('Placar = lucro das operações + bônus (linhas confirmadas e direção certa). Vence o maior placar.', style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Colors.white))),
+            Expanded(child: Text('Placar = lucro das operações + bônus (linhas confirmadas e direção certa). Vence quem render mais em %.', style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Colors.white))),
           ]),
         ),
         if (r.velas.length > 2) ...[
@@ -462,17 +466,25 @@ class _ResultadoPartidaTelaState extends State<ResultadoPartidaTela> with Single
     return l.isEmpty ? (voce ? r.pontos ?? 0 : 0) : l.reduce((a, b) => a > b ? a : b);
   }
 
-  /// Embaixo do nome, o total de cada um já com os últimos 30 s em dobro: é ele que decide quem vence.
+  /// Embaixo do nome, o total de cada um já com os últimos 30 s em dobro, e quanto isso é em % do dinheiro com que entrou: a % decide quem vence.
   Widget _lucro(bool voce) {
     final v = _pontos(voce);
     final venceu = r.estado == (voce ? 'vitoria' : 'derrota');
-    return Text(
+    final pct = [for (final x in r.placar) if ((x['voce'] == true) == voce && x['pct_total'] is num) (x['pct_total'] as num).toDouble()]..sort();
+    final sombra = [Shadow(color: const Color(0xB3000000), blurRadius: 5 * _r, offset: Offset(0, 4 * _r))];
+    final valor = Text(
       ResultadoPartida.moeda(v),
       key: Key(voce ? 'placar_voce' : 'placar_adv'),
       textScaler: TextScaler.noScaling,
       style: barlow((venceu ? 84 : (r.estado == 'empate' ? 76 : 74)) * _r, forte: true, cor: r.estado == 'empate' ? Colors.white : (venceu ? (v < 0 ? Colors.white : const Color(0xFF45D37C)) : const Color(0xFFB7C1CF)))
-          .copyWith(shadows: [Shadow(color: const Color(0xB3000000), blurRadius: 5 * _r, offset: Offset(0, 4 * _r))]),
+          .copyWith(shadows: sombra),
     );
+    if (pct.isEmpty) return valor;
+    return Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+      valor,
+      SizedBox(width: 16 * _r),
+      Text(ResultadoPartida.porCento(pct.last), key: Key(voce ? 'placar_pct_voce' : 'placar_pct_adv'), textScaler: TextScaler.noScaling, style: barlow(48 * _r, forte: true, cor: Colors.white).copyWith(shadows: sombra)),
+    ]);
   }
 
 

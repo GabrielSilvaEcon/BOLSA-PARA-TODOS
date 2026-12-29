@@ -1181,7 +1181,7 @@ def revelacao(p: dict, cenario: dict) -> dict:
 def resumo_final(p: dict, jog: str) -> dict:
     """Tudo o que a tela de fim de partida mostra, já rotulado para `jog`: classificação, pontos por rodada e o Raio-X das rodadas DELE."""
     rot, n_rod = _rotulos(p, jog), cfg_de(p)["rodadas"]
-    pl = [{"rotulo": rot[x["jog"]], "voce": x["jog"] == jog, "pos": x["pos"], "pontos": x["pontos"], "ret_pct": x["ret_pct"], "operou": x["operou"], "empate": x["empate"], "pnl": lucro_real(p, x["jog"])} for x in placar_final(p)]
+    pl = [{"rotulo": rot[x["jog"]], "voce": x["jog"] == jog, "pos": x["pos"], "pontos": x["pontos"], "pct_total": x["pct_total"], "ret_pct": x["ret_pct"], "operou": x["operou"], "empate": x["empate"], "pnl": lucro_real(p, x["jog"])} for x in placar_final(p)]
     meus = [p["resultados"].get(_chave(k, jog)) for k in range(1, n_rod + 1)]
     return {"placar": pl, "rodadas": [round(float(r["pontos"]), 1) if r else 0.0 for r in meus],
             "raiox": [[k, explicar(r)] for k, r in enumerate(meus, 1) if r], "xp": xp_da_partida(p, jog)}
@@ -1200,16 +1200,24 @@ def operou(p: dict, jog: str) -> bool:
     return any((p["resultados"].get(_chave(r, jog)) or {}).get("operacoes") for r in range(1, cfg_de(p)["rodadas"] + 1))
 
 
+def pct_total(p: dict, jog: str) -> float | None:
+    """O placar em % do dinheiro com que o jogador entrou, já com o 2x da Reta Final. É o que decide a partida corrida: quem tem mais saldo entra com
+    mais dinheiro e não pode levar vantagem por isso. None nas partidas antigas (decididas pelos pontos)."""
+    if not qtd_de(p):
+        return None
+    return round(float(p["pontos"].get(jog, 0.0)) / capital_de(p, jog) * 100, 2)
+
+
 def placar_final(p: dict) -> list[dict]:
-    """Classificação da partida: pontos somados de todas as rodadas (o que decide) e retorno somado em % da aposta.
-    Quem não fez nenhuma operação fica atrás de quem operou: parado ninguém vence. Pontos iguais = mesma posição, com `empate` marcado.
+    """Classificação da partida: decide o placar em % (`pct_total`); nas partidas antigas, os pontos somados das rodadas. `ret_pct`: retorno sem o 2x.
+    Quem não fez nenhuma operação fica atrás de quem operou: parado ninguém vence. Placar igual = mesma posição, com `empate` marcado.
     Só números: quem chama decide os rótulos (nunca o e-mail na tela)."""
     out = []
     for n, j in enumerate(p["jogadores"], 1):
         rets = [retorno_pct(p["resultados"].get(_chave(r, j))) for r in range(1, cfg_de(p)["rodadas"] + 1)]
-        out.append({"jog": j, "n": n, "pontos": round(float(p["pontos"].get(j, 0.0)), 1),
+        out.append({"jog": j, "n": n, "pontos": round(float(p["pontos"].get(j, 0.0)), 2 if qtd_de(p) else 1), "pct_total": pct_total(p, j),
                     "ret_pct": None if all(x is None for x in rets) else round(sum(x or 0.0 for x in rets), 3), "operou": operou(p, j)})
-    ordem = lambda x: (not x["operou"], -x["pontos"])  # noqa: E731
+    ordem = lambda x: (not x["operou"], -(x["pontos"] if x["pct_total"] is None else x["pct_total"]))  # noqa: E731
     out.sort(key=ordem)
     for x in out:
         x["pos"] = 1 + sum(1 for y in out if ordem(y) < ordem(x))
