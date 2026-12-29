@@ -61,7 +61,7 @@ class _PulsoAvatarState extends State<PulsoAvatar> with SingleTickerProviderStat
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: cor.withValues(alpha: .06 + .32 * t),
-                  border: Border.all(color: cor.withValues(alpha: .35 + .65 * t), width: 2.5),
+                  border: Border.all(color: cor.withValues(alpha: .35 + .65 * t), width: 1.5),
                 ),
               );
             },

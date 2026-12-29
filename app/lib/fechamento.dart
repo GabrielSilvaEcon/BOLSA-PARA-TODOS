@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'avisos_batalha.dart';
+import 'mesa/golpe_especial.dart' show duracaoFimGolpe;
 import 'som.dart';
 
 /// Fechamento do pregão na partida (só visual: não muda nada do jogo).
@@ -11,6 +12,7 @@ import 'som.dart';
 /// - dos 30 s em diante: selo dourado "RETA FINAL · 2X" piscando (o 2x vale só no placar da batalha, não no ranking);
 /// - 10…1: números grandes caindo com tique;
 /// - quando o replay acaba: "MERCADO FECHADO!" com o sino.
+/// Enquanto o poder de um setup ocupa a tela (partida pausada e o final da animação), nada disto aparece: volta logo depois.
 /// A tela chama [AvisoFechamentoState.atualizar] com o retrato da mesa a cada consulta.
 class AvisoFechamento extends StatefulWidget {
   const AvisoFechamento({super.key});
@@ -26,6 +28,8 @@ class AvisoFechamentoState extends State<AvisoFechamento> {
   int _idFaixa = 0, _idNum = 0;
   int? _num;
   bool _leilao = false, _fechado = false;
+  bool _poder = false, _faixaDepois = false; // o poder do setup está na tela; a faixa da RETA FINAL espera ele acabar
+  Timer? _fimPoder;
   final _timers = <Timer>[];
 
   void _depois(int ms, VoidCallback f) => _timers.add(Timer(Duration(milliseconds: ms), () {
@@ -34,13 +38,31 @@ class AvisoFechamentoState extends State<AvisoFechamento> {
 
   @override
   void dispose() {
+    _fimPoder?.cancel();
     for (final t in _timers) {
       t.cancel();
     }
     super.dispose();
   }
 
+  void _cobre(bool pausada) {
+    if (pausada) {
+      _fimPoder?.cancel();
+      _fimPoder = null;
+      if (!_poder) setState(() => _poder = true);
+    } else if (_poder && _fimPoder == null) {
+      _fimPoder = Timer(duracaoFimGolpe, () {
+        _fimPoder = null;
+        if (!mounted) return;
+        setState(() => _poder = false);
+        if (_faixaDepois) _mostraFaixa();
+      });
+    }
+  }
+
   void _mostraFaixa() {
+    _faixaDepois = _poder;
+    if (_poder) return;
     final id = ++_idFaixa;
     setState(() => _faixa = true);
     Som.tocar('toque');
@@ -56,6 +78,9 @@ class AvisoFechamentoState extends State<AvisoFechamento> {
     final seg = (tela['seg'] as num?)?.toInt() ?? 0;
     final fase = '${tela['fase_key'] ?? ''}';
     if (modo != 'replay') {
+      _fimPoder?.cancel();
+      _fimPoder = null;
+      _poder = _faixaDepois = false;
       // o replay acabou agora: mercado fechado
       if (_segAnt != null && _fase != null && !_fechado) {
         setState(() {
@@ -78,6 +103,7 @@ class AvisoFechamentoState extends State<AvisoFechamento> {
       _segAnt = null;
       _fechado = false;
     }
+    _cobre(tela['pausada'] == true);
     if (tela['pausada'] == true) return; // setup aberto: o relógio do servidor está parado
     final ant = _segAnt;
     _segAnt = seg;
@@ -90,7 +116,7 @@ class AvisoFechamentoState extends State<AvisoFechamento> {
     } else if (seg <= 10) {
       final id = ++_idNum;
       setState(() {
-        _faixa = false;
+        _faixa = _faixaDepois = false;
         _num = seg;
       });
       Som.tocar('tique');
@@ -103,6 +129,7 @@ class AvisoFechamentoState extends State<AvisoFechamento> {
 
   @override
   Widget build(BuildContext context) {
+    if (_poder) return const SizedBox.shrink();
     return IgnorePointer(
       child: Stack(children: [
         if (_leilao && !_fechado) const Positioned(left: 0, right: 0, top: 100, child: Center(child: _SeloLeilao())),

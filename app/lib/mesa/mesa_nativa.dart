@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 
 import '../avisos_batalha.dart';
 import '../personagem/aro_vip.dart';
+import 'boleta_dobravel.dart';
 import 'pulso_avatar.dart';
 import '../perfil.dart' show imagemAvatar;
 import '../recordes.dart';
@@ -49,6 +50,9 @@ class MesaNativa {
 }
 
 const _fundo = Color(0xFF0B153F);
+
+/// O azul do alto da batalha: sobe também por trás do relógio e da bateria do celular.
+const corTopo = Color(0xFF1F3C82);
 const _verde = Color(0xFF26D07C);
 const _verm = Color(0xFFFF4D6D);
 // cores do gráfico: as da Loja (cor dos candles) quando equipadas, senão as padrão
@@ -615,7 +619,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     );
   }
 
-  /// Topo da partida: você (avatar) à esquerda, o tempo no centro e o adversário (avatar) à direita. O ativo fica oculto (não aparece).
+  /// Topo da partida, uma peça só: você (avatar) à esquerda, o tempo no centro e o adversário (avatar) à direita. O ativo fica oculto (não aparece).
   Widget _topo(Map<String, dynamic> d, Map<String, dynamic> m) {
     final js = (((d['placar'] as Map?)?['jogadores'] as List?) ?? const []).whereType<Map>().toList();
     final eu = js.where((j) => j['voce'] == true).firstOrNull;
@@ -630,84 +634,108 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     final abertoAdv = opAdv == null ? null : (mAdv?['aberto_val'] as num?)?.toDouble();
     final multi = d['multi'] == true;
     final acum = (m['total_val'] as num?)?.toDouble() ?? 0;
+    final extra = _linhaPosicao(m);
     return LayoutBuilder(builder: (ctx, cs) {
-      final w = cs.maxWidth, h = w * 238 / 1000; // proporção da faixa de arte
-      Widget lado(Key key, bool azul, Widget conteudo) => Positioned(
-            left: azul ? 0 : w * 0.63,
-            width: w * 0.37,
-            top: 0,
-            height: h * 0.69,
-            child: KeyedSubtree(key: key, child: conteudo),
+      final u = (cs.maxWidth / 412).clamp(.7, 1.35);
+      Widget rosto(Object? img, double? aberto, Color aro) => SizedBox.square(
+            dimension: 46 * u,
+            child: PulsoAvatar(
+              resultado: aberto,
+              child: AroVip(
+                de: img,
+                rosto: .84,
+                furo: .97,
+                // só um fio de cor, para dizer de quem é o lado; quem tem o Premium mostra a borda dele
+                child: temVip(img)
+                    ? ClipOval(child: imagemAvatar(img))
+                    : DecoratedBox(position: DecorationPosition.foreground, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: aro, width: 1.5)), child: ClipOval(child: imagemAvatar(img))),
+              ),
+            ),
           );
-      Widget slot(Object? img, double? aberto) => SizedBox(width: w * 0.16, child: Center(child: SizedBox(width: w * 0.118, height: w * 0.118, child: PulsoAvatar(resultado: aberto, child: AroVip(de: img, rosto: 1.08, furo: .97, child: ClipOval(child: imagemAvatar(img)))))));
       Widget textos(String nome, String txt, Color cor, bool azul) {
-        final neg = txt.startsWith('−') || txt.startsWith('-');
-        final pos = txt.startsWith('+');
+        final lado = azul ? Alignment.centerLeft : Alignment.centerRight;
+        final sobe = txt.startsWith('+'), desce = txt.startsWith('−') || txt.startsWith('-');
         return Expanded(
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: azul ? CrossAxisAlignment.start : CrossAxisAlignment.end, children: [
-            FittedBox(fit: BoxFit.scaleDown, child: Text(nome, maxLines: 1, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14, shadows: [Shadow(color: Colors.black, blurRadius: 4)]))),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            SizedBox(height: 19 * u, child: FittedBox(fit: BoxFit.scaleDown, alignment: lado, child: Text(nome, maxLines: 1, style: TextStyle(color: const Color(0xFFD5DEF2), fontWeight: FontWeight.w700, fontSize: 14 * u)))),
             if (txt.isNotEmpty)
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  if (pos || neg) Icon(pos ? Icons.trending_up_rounded : Icons.trending_down_rounded, color: cor, size: 14),
-                  Text(txt, maxLines: 1, style: TextStyle(color: cor, fontWeight: FontWeight.w900, fontSize: 17, shadows: const [Shadow(color: Colors.black, blurRadius: 4)])),
-                ]),
+              SizedBox(
+                height: 25 * u,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: lado,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (sobe || desce) Icon(sobe ? Icons.trending_up_rounded : Icons.trending_down_rounded, color: cor, size: 16 * u),
+                    SizedBox(width: 2 * u),
+                    Text(txt, maxLines: 1, style: TextStyle(color: cor, fontWeight: FontWeight.w900, fontSize: 19 * u, fontFeatures: const [FontFeature.tabularFigures()])),
+                  ]),
+                ),
               ),
           ]),
         );
       }
-      final extra = _linhaPosicao(m);
-      // as duas metades da faixa de baixo: a sua posição aberta de um lado, a do adversário do outro, com os indicadores no meio
-      Widget metade(Key key, bool azul, (String, Color) l) => Positioned(
-            left: azul ? w * 0.165 : w * 0.64,
-            width: azul ? w * 0.195 : w * 0.25,
-            top: h * 0.70,
-            height: h * 0.24,
-            child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text(l.$1, key: key, maxLines: 1, style: TextStyle(color: l.$2, fontWeight: FontWeight.w900, fontSize: 13, fontFeatures: const [FontFeature.tabularFigures()])))),
+
+      Widget posicao(Key key, (String, Color)? l) => Expanded(
+            child: l == null
+                ? const SizedBox.shrink()
+                : Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text(l.$1, key: key, maxLines: 1, style: TextStyle(color: l.$2, fontWeight: FontWeight.w900, fontSize: 14 * u, fontFeatures: const [FontFeature.tabularFigures()])))),
           );
-      return SizedBox(
+      final vao = SizedBox(width: 8 * u);
+      return DecoratedBox(
         key: const Key('mesa_topo'),
-        width: w,
-        height: h,
-        child: Stack(children: [
-          Positioned.fill(
-            child: SemAroComum(
-              pedacos: [
-                for (final (cx, img) in [(0.081, cVoce['avatar_img']), (0.919, adv == null ? null : cAdv?['avatar_img'])])
-                  if (temVip(img)) Path()..addOval(Rect.fromCircle(center: Offset(w * cx, h * 0.343), radius: w * 0.077)),
-              ],
-              child: Image.asset('assets/batalha/faixa_placar.webp', fit: BoxFit.fill, errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF121E54))),
-            ),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [corTopo, Color(0xFF13265F)]),
+          border: Border(bottom: BorderSide(color: Color(0xFFC69C52), width: 1.2)),
+        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(
+            height: 58 * u,
+            child: Row(children: [
+              Expanded(
+                child: KeyedSubtree(
+                  key: const Key('mesa_topo_voce'),
+                  child: _alvo('esc_saldo', Row(children: [
+                    vao,
+                    rosto(cVoce['avatar_img'], m['posicao'] == null ? null : (m['aberto_val'] as num?)?.toDouble(), const Color(0xFF3FA2FF)),
+                    vao,
+                    textos('${cVoce['nome'] ?? 'Você'}', eu != null && multi ? '${eu['txt'] ?? ''}' : moeda(acum, sinal: true), eu != null && multi ? _corPlacar('${eu['cor']}') : (acum > 0 ? _verde : (acum < 0 ? _verm : Colors.white70)), true),
+                  ])),
+                ),
+              ),
+              vao,
+              SizedBox(width: 82 * u, height: 46 * u, child: _alvo('esc_relogio', _relogio(d))),
+              vao,
+              Expanded(
+                child: adv == null
+                    ? const SizedBox.shrink()
+                    : Row(key: const Key('mesa_topo_adv'), children: [
+                        textos('${cAdv?['nome'] ?? adv['rotulo'] ?? ''}', '${adv['txt'] ?? ''}', _corPlacar('${adv['cor']}'), false),
+                        vao,
+                        rosto(cAdv?['avatar_img'], abertoAdv, const Color(0xFFFF5A63)),
+                        vao,
+                      ]),
+              ),
+            ]),
           ),
-          lado(const Key('mesa_topo_voce'), true, _alvo('esc_saldo', Row(children: [
-            slot(cVoce['avatar_img'], m['posicao'] == null ? null : (m['aberto_val'] as num?)?.toDouble()),
-            textos('${cVoce['nome'] ?? 'Você'}', eu != null && multi ? '${eu['txt'] ?? ''}' : moeda(acum, sinal: true), eu != null && multi ? _corPlacar('${eu['cor']}') : (acum > 0 ? _verde : (acum < 0 ? _verm : Colors.white70)), true),
-          ]))),
-          if (adv != null)
-            lado(const Key('mesa_topo_adv'), false, Row(children: [
-              textos('${cAdv?['nome'] ?? adv['rotulo'] ?? ''}', '${adv['txt'] ?? ''}', _corPlacar('${adv['cor']}'), false),
-              slot(cAdv?['avatar_img'], abertoAdv),
-            ])),
-          Positioned(left: w * 0.435, width: w * 0.13, top: h * 0.14, height: h * 0.42, child: _alvo('esc_relogio', _relogio(d))),
-          if (extra != null) metade(const Key('mesa_posicao_topo'), true, extra),
-          if (abertoAdv != null) metade(const Key('mesa_posicao_adv'), false, ('${opAdv?['direcao'] == 'alta' ? '▲' : '▼'} ${moeda(abertoAdv, sinal: true)}', _corAberto(abertoAdv))),
-          Positioned(left: w * 0.375, width: w * 0.25, top: h * 0.705, height: h * 0.295, child: _botaoIndicadores(topo: true)),
-          // voltar: pequeno, na faixa de baixo, para não roubar espaço dos jogadores
-          Positioned(
-            left: w * 0.1,
-            top: h * 0.67,
-            width: 26,
-            height: 26,
-            child: IconButton(tooltip: tr('Voltar'), padding: EdgeInsets.zero, iconSize: 18, onPressed: () => _envia('voltar'), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white70)),
+          // embaixo: voltar, a sua posição aberta, os indicadores e a posição do adversário
+          SizedBox(
+            height: 33 * u,
+            child: Row(children: [
+              SizedBox(
+                width: 40 * u,
+                child: IconButton(tooltip: tr('Voltar'), padding: EdgeInsets.zero, iconSize: 20 * u, onPressed: () => _envia('voltar'), icon: const Icon(Icons.arrow_back_rounded, color: Colors.white70)),
+              ),
+              posicao(const Key('mesa_posicao_topo'), extra),
+              Padding(padding: EdgeInsets.only(bottom: 5 * u), child: SizedBox(width: 118 * u, child: _botaoIndicadores(topo: true))),
+              posicao(const Key('mesa_posicao_adv'), abertoAdv == null ? null : ('${opAdv?['direcao'] == 'alta' ? '▲' : '▼'} ${moeda(abertoAdv, sinal: true)}', _corAberto(abertoAdv))),
+              SizedBox(width: 40 * u),
+            ]),
           ),
         ]),
       );
     });
   }
 
-  /// Um lado do topo: o avatar grande num aro brilhante (azul você, vermelho o adversário) com a coroa embaixo,
-  /// o nome e o resultado numa plaquinha com a seta de alta ou de queda.
   /// A posição aberta em uma linha curta para o topo: "▲ −T$ 1,82" (ou a ordem a caminho / a pendente).
   (String, Color)? _linhaPosicao(Map<String, dynamic> m) {
     final p = m['posicao'] as Map?;
@@ -722,26 +750,24 @@ class _MesaNativaViewState extends State<MesaNativaView> {
     return null;
   }
 
-  /// Relógio no centro do topo: placa dourada octogonal. Fica vermelho nos últimos 30 s do replay.
+  /// Relógio no centro do topo, num quadro escuro de fio dourado. Fica vermelho nos últimos 30 s do replay.
   Widget _relogio(Map<String, dynamic> d) {
     final seg = (d['seg'] as num?)?.toInt() ?? 0;
     final rep = d['modo'] == 'replay';
     final fim = rep && seg <= 30;
     final cor = fim ? _verm : const Color(0xFFFFC329);
     final rot = d['modo'] == 'analise' ? 'ANÁLISE' : (fim ? 'FINAL' : 'AO VIVO');
-    return FittedBox(
+    return Container(
       key: const Key('mesa_relogio'),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(rot, style: TextStyle(color: cor, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 0.3, height: 1.1)),
-        Text('${(seg ~/ 60).toString().padLeft(2, '0')}:${(seg % 60).toString().padLeft(2, '0')}',
-            style: TextStyle(
-                color: fim ? Colors.white : const Color(0xFFFFE8A2),
-                fontWeight: FontWeight.w900,
-                fontSize: 22,
-                height: 1.0,
-                fontFeatures: const [FontFeature.tabularFigures()],
-                shadows: [Shadow(color: cor.withValues(alpha: 0.6), blurRadius: 10), const Shadow(color: Color(0xFF3A2000), offset: Offset(0, 2))])),
-      ]),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(color: const Color(0xFF0C1840), borderRadius: BorderRadius.circular(10), border: Border.all(color: cor.withValues(alpha: .75), width: 1.2)),
+      child: FittedBox(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(rot, style: TextStyle(color: cor, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 0.3, height: 1.1)),
+          Text('${(seg ~/ 60).toString().padLeft(2, '0')}:${(seg % 60).toString().padLeft(2, '0')}',
+              style: TextStyle(color: fim ? Colors.white : const Color(0xFFFFE8A2), fontWeight: FontWeight.w900, fontSize: 22, height: 1.0, fontFeatures: const [FontFeature.tabularFigures()])),
+        ]),
+      ),
     );
   }
 
@@ -989,10 +1015,9 @@ class _MesaNativaViewState extends State<MesaNativaView> {
           CheckedPopupMenuItem(value: e.key, checked: ind.contains(e.key), child: Text(e.value, style: const TextStyle(color: Colors.white))),
       ],
       child: Container(
-        margin: topo ? const EdgeInsets.only(bottom: 3) : null,
         alignment: topo ? Alignment.center : null,
         padding: topo ? const EdgeInsets.symmetric(horizontal: 6) : const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(color: const Color(0xCC0E1438), borderRadius: BorderRadius.circular(8), border: Border.all(color: topo ? const Color(0x99FFCD49) : Colors.white24)),
+        decoration: BoxDecoration(color: const Color(0xCC0E1438), borderRadius: BorderRadius.circular(9), border: Border.all(color: topo ? const Color(0x99FFCD49) : Colors.white24)),
         child: const FittedBox(fit: BoxFit.scaleDown, child: Text('ƒx Indicadores', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12))),
       ),
     );
@@ -1039,6 +1064,8 @@ class _MesaNativaViewState extends State<MesaNativaView> {
 
   /// Ordens de entrada pendentes (limite / stop de entrada); stop e alvo da posição não entram aqui.
   List<Map> _pendentes(Map<String, dynamic> m) => [for (final o in (m['ordens'] as List? ?? const [])) if ((o as Map)['id'] != 'stop' && o['id'] != 'alvo') o];
+
+  bool _boletaAberta = true; // continua como a pessoa deixou quando a janela de um setup toma o lugar da boleta e devolve
 
   Widget _boleta(Map<String, dynamic> d, Map<String, dynamic> m) {
     final guerra = widget.host.guerra != null, cores = guerra ? _coresGuerra : _coresBatalha;
@@ -1096,14 +1123,17 @@ class _MesaNativaViewState extends State<MesaNativaView> {
         ),
       );
     }
-    return Container(
-      padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-      decoration: BoxDecoration(
+    return BoletaDobravel(
+      key: const Key('mesa_boleta'),
+      aberta: _boletaAberta,
+      presa: d['tutorial'] != null,
+      aoMudar: (x) => _boletaAberta = x,
+      fundo: BoxDecoration(
         color: cores.fundo,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
         border: Border(top: BorderSide(color: cores.borda, width: guerra ? 2.5 : 1.5)),
       ),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
+      child: Padding(padding: EdgeInsets.fromLTRB(10, d['tutorial'] != null ? 8 : 2, 10, 10), child: Column(mainAxisSize: MainAxisSize.min, children: [
         _alvo('esc_valor', Row(children: [
           Expanded(
             child: Container(
@@ -1176,7 +1206,7 @@ class _MesaNativaViewState extends State<MesaNativaView> {
               child: imgBtn('btn_cinza', const Padding(padding: EdgeInsets.symmetric(horizontal: 10), child: FittedBox(fit: BoxFit.scaleDown, child: Text('🏁 ZERAR', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 16)))), true, () => _acao({'tipo': 'encerrar'}), key: const Key('mesa_zerar'), alvo: 'esc_zerar'),
             ),
         ]),
-      ]),
+      ])),
     );
   }
 }

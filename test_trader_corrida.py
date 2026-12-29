@@ -224,3 +224,61 @@ def test_reta_final_so_conta_o_que_aconteceu_nos_ultimos_30s():
     dentro = {"direcao": "baixa", "entrada": 130.0, "saida": 132.0, "i_entrada": s + 2, "i_saida": s + 5, "q": 10}  # prejuízo também conta
     rf = TB.reta_final_pnl([antes, cruza, dentro], velas, n)
     assert rf == (135.0 - velas[s - 1]["c"]) * 10 + (-(132.0 - 130.0) * 10)
+
+
+def test_contas_da_partida_batem_com_um_extrato_independente(monkeypatch):
+    """Partidas sorteadas: o lucro é o dinheiro que entrou menos o que saiu (com as taxas), nenhum preço sai do candle, e a Reta Final é só o que
+    aconteceu depois do corte, mesmo para quem aumentou ou reduziu a posição dentro dela."""
+    import random
+
+    import trader_qtd as TQ
+    livro, abrir, fechar = [], TQ._abrir, TQ._fechar
+
+    def _abre(st, d, q, px, i, *r):
+        livro.append((i, 1 if d == "alta" else -1, q, px))
+        return abrir(st, d, q, px, i, *r)
+
+    def _fecha(st, q, px, i, motivo):
+        livro.append((i, -1 if st["pos"]["direcao"] == "alta" else 1, min(q, st["pos"]["q"]), px))
+        return fechar(st, q, px, i, motivo)
+    monkeypatch.setattr(TQ, "_abrir", _abre)
+    monkeypatch.setattr(TQ, "_fechar", _fecha)
+    n, aumentou = 60, 0
+    s = n - int(round(TB.RETA_FINAL_S / TB.SEG_POR_CANDLE))
+    for semente in range(600):
+        r, velas = random.Random(semente), []
+        p = r.uniform(5, 80)
+        for _ in range(n):
+            c = p * (1 + r.gauss(0, .01))
+            velas.append({"o": p, "c": c, "h": max(p, c) * 1.003, "l": min(p, c) * .997})
+            p = c
+        acoes = []
+        for k in range(r.randint(1, 12)):
+            i = r.randint(0, n - 1)
+            px = velas[0]["o"] if i == 0 else velas[i - 1]["c"]
+            acoes.append({"tipo": r.choice(["mercado"] * 5 + ["limite", "stop", "encerrar", "definir_stop", "definir_alvo", "stop_movel"]), "n_rev": i, "ordem": k, "dist": px * .01,
+                          "direcao": r.choice(["alta", "baixa"]), "q": max(1, int(r.uniform(.05, .6) * 1000 / px)), "preco": px * (1 + r.uniform(-.02, .02))})
+        livro.clear()
+        tr = TQ.simular(velas, acoes, velas[0]["o"], 1000.0, True)["trades"]
+        caixa = sum(-lado * q * px - TQ.TAXA_B3 * q * px for _, lado, q, px in livro)
+        assert abs(caixa - sum(t["pnl"] for t in tr)) <= .006 * max(1, len(tr)), semente
+        assert all(velas[i]["l"] - 1e-9 <= px <= velas[i]["h"] + 1e-9 for i, _, _, px in livro), semente
+        levava = sum(lado * q for i, lado, q, _ in livro if i < s)
+        final = sum(-lado * q * px for i, lado, q, px in livro if i >= s) - levava * velas[s - 1]["c"]
+        assert abs(TB.reta_final_pnl(tr, velas, n) - final) <= .011, semente
+        aumentou += any(len(t["lotes"]) > 1 and t["lotes"][-1][0] >= s for t in tr)
+    assert aumentou > 20                                                     # o caso que errava está mesmo no sorteio
+
+
+def test_vence_quem_rende_mais_em_porcento_e_nao_quem_entrou_com_mais_dinheiro():
+    from trader_dados import demo_corrida
+    a, b = "a@x.com", "b@x.com"
+    p = TB.nova_partida(demo_corrida("rapida", 11), TB.CORRIDAS["rapida"]["tf"], [a, b], 1000.0, corrida="rapida", multi=True,
+                        apostas={a: {"stake": 1_000.0, "pat": 20_000.0}, b: {"stake": 10_000.0, "pat": 200_000.0}})
+    for j in (a, b):
+        p["resultados"][f"1:{j}"] = {"operacoes": [{"ret": .01}], "motor": TB.MOTOR_MESA}
+    p["pontos"] = {a: 60.0, b: 300.0}                                         # 6% contra 3%
+    pl = TB.placar_final(p)
+    assert [(x["jog"], x["pos"], x["pct_total"]) for x in pl] == [(a, 1, 6.0), (b, 2, 3.0)]
+    p["pontos"] = {a: 60.0, b: 600.0}
+    assert all(x["empate"] and x["pos"] == 1 for x in TB.placar_final(p))

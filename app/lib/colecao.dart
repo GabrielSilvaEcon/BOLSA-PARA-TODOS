@@ -8,19 +8,21 @@ import 'idioma/pecas.dart';
 import 'animacoes.dart' show Pressionavel;
 import 'api.dart';
 import 'comprar_tela.dart' show confirmarCompra;
+import 'confirmacao.dart';
+import 'item_palco.dart' show ItemPalco, daParaTestar;
 import 'previa_item.dart';
 import 'navegacao.dart' show abrirAba, saldoMudou;
 import 'perfil_pecas.dart';
 import 'personagem/aro_vip.dart';
 import 'personagem/cenario.dart';
-import 'personagem/editor_pecas.dart' show FundoPalco, TituloEditor;
+import 'personagem/editor_pecas.dart' show FundoPalco, SeloTestar, TituloEditor;
 import 'personagem/personagem.dart';
 import 'sem_conexao.dart';
 import 'comemoracao.dart' show ComemoracaoCapa, verComemoracao;
 import 'mesa/golpe_arte.dart' show GolpeCapa;
 import 'mesa/golpe_especial.dart' show verGolpe;
 import 'som.dart';
-import 'visual_batalha.dart' show carregarVisualBatalha;
+import 'visual_batalha.dart' show carregarVisualBatalha, focoDoFundo;
 import 'toque.dart';
 
 /// Usa um item visual (ou tira) e avisa as telas que mostram o visual da batalha.
@@ -90,7 +92,17 @@ class _ColecaoTelaState extends State<ColecaoTela> {
     }
   }
 
-  Future<void> _tocar(Map<String, dynamic> it) async {
+  /// Como a pessoa fica com o item. Se já é dela, dá para usar dali; se não, para comprar (ou diz como se ganha).
+  Future<void> _testar(Map<String, dynamic> it) async {
+    final soGanha = it['tem'] != true && (it['so_liga'] != null || it['so_em'] is Map);
+    Widget corpo(double e) => SizedBox(width: 620 * e, height: 574 * e, child: ItemPalco(item: it, personagem: _d?['personagem'] as Map?, vestido: true));
+    if (soGanha || it['em_uso'] == true) await mostrarRecado(context, titulo: '${it['nome']}', corpo: corpo, botao: 'FECHAR');
+    if (it['em_uso'] == true || !mounted) return;
+    if (soGanha) return _tocar(it);
+    if (await perguntar(context, titulo: '${it['nome']}', corpo: corpo, sim: it['tem'] == true ? 'USAR' : 'COMPRAR', nao: 'AGORA NÃO', sinal: SinalConfirma.recado, perigo: false) && mounted) await _tocar(it, vestido: true);
+  }
+
+  Future<void> _tocar(Map<String, dynamic> it, {bool vestido = false}) async {
     final id = '${it['id']}', nome = '${it['nome']}';
     if (it['em_uso'] == true) {
       if (it['tira'] != true) return _aviso('Para trocar, use outro item desta coleção.', tom: TomAviso.recado);
@@ -99,7 +111,7 @@ class _ColecaoTelaState extends State<ColecaoTela> {
     if (it['tem'] == true) return _fazer(() => usarItemColecao(widget.api, id), '$nome em uso.', 'ativar');
     if (it['so_em'] is Map) return _aviso('Não se vende sozinho: ${(it['so_em'] as Map)['como']}.', tom: TomAviso.trancado, titulo: nome);
     if (it['so_liga'] != null) return _aviso(comoGanhaLiga(it['so_liga']), tom: TomAviso.trancado, titulo: nome);
-    if (_ocupado || !await confirmarCompra(context, it, ((_d?['saldo'] as num?) ?? 0).toInt(), personagem: _d?['personagem'] as Map?)) return;
+    if (_ocupado || !await confirmarCompra(context, it, ((_d?['saldo'] as num?) ?? 0).toInt(), personagem: _d?['personagem'] as Map?, vestido: vestido)) return;
     final req = '${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}';
     await _fazer(() async {
       await widget.api.post('/loja/comprar', {'pid': id, 'req': req});
@@ -176,7 +188,7 @@ class _ColecaoTelaState extends State<ColecaoTela> {
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 28.5 * u, crossAxisSpacing: 28 * u, mainAxisExtent: 317 * u),
               delegate: SliverChildListDelegate([
                 for (final it in ((g['itens'] as List?) ?? const []).cast<Map<String, dynamic>>())
-                  _Cartao(key: Key('colecao_${it['id']}'), it: it, cfg: cfg, u: u, aoTocar: () => _tocar(it)),
+                  _Cartao(key: Key('colecao_${it['id']}'), it: it, cfg: cfg, u: u, aoTocar: () => _tocar(it), aoTestar: daParaTestar(it) ? () => _testar(it) : null),
               ]),
             ),
           ),
@@ -337,8 +349,9 @@ class _Barra extends StatelessWidget {
 
 /// Um item: a arte, o nome e a faixa do que dá para fazer com ele.
 class _Cartao extends StatelessWidget {
-  const _Cartao({super.key, required this.it, required this.cfg, required this.u, required this.aoTocar});
+  const _Cartao({super.key, required this.it, required this.cfg, required this.u, required this.aoTocar, this.aoTestar});
   final Map<String, dynamic> it;
+  final VoidCallback? aoTestar;
   final Map<String, String> cfg;
   final double u;
   final VoidCallback aoTocar;
@@ -346,14 +359,10 @@ class _Cartao extends StatelessWidget {
   Widget _arte() {
     final p = (it['previa'] as Map?)?.cast<String, dynamic>() ?? const <String, dynamic>{};
     if (p['campo'] == 'cenario') return CenarioPerfil('${p['peca']}', desenho: (calmo) => FundoPalco(368 * u / 1125, calmo: calmo));
-    if (p['tipo'] == 'avatar') {
-      final c = {...cfg, '${p['campo']}': '${p['peca']}'};
-      if (const {'cabelo', 'cor_cabelo', 'brinco'}.contains(p['campo'])) c['chapeu'] = 'nenhum'; // o chapéu taparia a peça
-      return Center(child: PersonagemFigura(cfg: c, tamanho: 156 * u, cabe: true, disco: p['campo'] == 'fundo'));
-    }
+    if (p['tipo'] == 'avatar') return Align(alignment: const Alignment(.2, 0), child: SizedBox.square(dimension: 156 * u, child: PecaSozinha('${p['campo']}', '${p['peca']}', cfg: cfg, disco: true)));
     if (p['tipo'] == 'comemoracao') return Padding(padding: EdgeInsets.all(5 * u), child: ComemoracaoCapa('${p['comemoracao']}', cfg: cfg));
     if (p['tipo'] == 'golpe') return Padding(padding: EdgeInsets.all(5 * u), child: GolpeCapa('${p['golpe']}', cfg: cfg));
-    if (p['img'] is String) return Image.asset('assets/batalha/${p['img']}.webp', fit: BoxFit.cover, filterQuality: FilterQuality.medium);
+    if (p['img'] is String) return Image.asset('assets/batalha/${p['img']}.webp', fit: BoxFit.cover, alignment: focoDoFundo(p['img']), filterQuality: FilterQuality.medium);
     return Center(child: PreviaItem(p, tamanho: 140 * u));
   }
 
@@ -418,6 +427,17 @@ class _Cartao extends StatelessWidget {
                     ? verGolpe(context, golpe: '${previa['golpe']}', nome: '${it['nome']}', personagem: cfg)
                     : verComemoracao(context, tipo: '${previa['comemoracao']}', nome: '${it['nome']}', personagem: cfg),
                 icon: Icon(Icons.play_circle_fill_rounded, size: 70 * u, color: const Color(0xFFFFD569), shadows: const [Shadow(color: Colors.black, blurRadius: 8)]),
+              ),
+            ),
+          if (aoTestar != null)
+            Positioned(
+              left: 0,
+              top: 0,
+              child: Toque(
+                key: Key('testar_${it['id']}'),
+                behavior: HitTestBehavior.opaque,
+                onTap: aoTestar,
+                child: Padding(padding: EdgeInsets.fromLTRB(22 * u, 22 * u, 22 * u, 40 * u), child: SeloTestar(u: u * .95)),
               ),
             ),
           if (uso) Positioned(right: 20 * u, top: 21 * u, child: Image.asset('assets/perfil/col_selo.webp', width: 64 * u, filterQuality: FilterQuality.medium)),

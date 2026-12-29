@@ -185,18 +185,43 @@ class PecaDaLiga extends StatelessWidget {
       );
 }
 
-/// Só o chapéu, os óculos ou o brinco, sem o rosto (Extrato da Loja). O enquadramento de cada um é medido por tools/medir_pecas.mjs.
+/// Só a peça, sem o rosto (editor, Loja, Coleção, prêmios). O enquadramento de cada uma é medido por tools/medir_pecas.mjs.
+/// [cfg] dá a cor do cabelo e o tom de pele da pessoa. [disco] põe a luz clara atrás: sem ela, o que é preto some no azul.
 class PecaSozinha extends StatelessWidget {
-  const PecaSozinha(this.campo, this.id, {super.key});
+  const PecaSozinha(this.campo, this.id, {super.key, this.cfg = personagemPadrao, this.disco = false});
   final String campo, id;
+  final Map<String, String> cfg;
+  final bool disco;
 
-  static bool tem(Object? campo, Object? id) => const {'chapeu', 'oculos', 'brinco'}.contains(campo) && (PecasPersonagem.prontas?['so_peca']?.containsKey(id) ?? false);
+  static const _grupo = {'cabelo': 'hair', 'olhos': 'eyes', 'sobrancelhas': 'eyebrows', 'boca': 'mouth', 'detalhe': 'features', 'oculos': 'glasses', 'brinco': 'earrings'};
+
+  Widget _desenho(Map<String, Map<String, String>> p) {
+    if (campo == 'cor_cabelo') return PecaSozinha('cabelo', cfg['cabelo'] == 'careca' ? personagemPadrao['cabelo']! : cfg['cabelo']!, cfg: {...cfg, 'cor_cabelo': id});
+    if (p['liga_lugar']?.containsKey(id) ?? false) return PecaDaLiga(id);
+    final q = p['so_peca']?['$campo/$id']?.split(' ');
+    if (q == null) return const FittedBox(child: Icon(Icons.block_rounded, color: Color(0xB3FFFFFF))); // "nenhum", careca ou uma peça que este app ainda não tem
+    final doPacote = p[_grupo[campo]]?[id], s = doPacote == null ? p['loja']![id]! : '<g transform="translate(-161 -83)">$doPacote</g>';
+    return SvgPicture.string('<svg xmlns="http://www.w3.org/2000/svg" viewBox="${q[0]} ${q[1]} ${q[2]} ${q[2]}" fill="none">$s</svg>'
+        .replaceAll('{{pele}}', '#${coresPele[cfg['pele']] ?? coresPele['pele3']}')
+        .replaceAll('{{cabelo}}', '#${coresCabelo[cfg['cor_cabelo']] ?? coresCabelo['castanho_esc']}'));
+  }
 
   @override
   Widget build(BuildContext context) {
-    final p = PecasPersonagem.prontas!, q = p['so_peca']![id]!.split(' '), doPacote = p['glasses']?[id];
-    final s = doPacote == null ? p['loja']![id]! : '<g transform="translate(-161 -83)">$doPacote</g>';
-    return SvgPicture.string('<svg xmlns="http://www.w3.org/2000/svg" viewBox="${q[0]} ${q[1]} ${q[2]} ${q[2]}" fill="none">$s</svg>'.replaceAll('{{pele}}', '#${coresPele['pele3']}').replaceAll('{{cabelo}}', '#${coresCabelo['castanho_esc']}'));
+    if (campo == 'fundo') {
+      return FractionallySizedBox(
+        widthFactor: .86,
+        heightFactor: .86,
+        child: DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: fundoDe({...cfg, 'fundo': id}) ?? const [Color(0xFFF5C951), Color(0xFFE9AE39), Color(0xFFD18A25)]))),
+      );
+    }
+    final p = PecasPersonagem.prontas;
+    final peca = p != null ? _desenho(p) : FutureBuilder(future: PecasPersonagem.carregar(), builder: (_, s) => s.hasData ? _desenho(s.data!) : const SizedBox.shrink());
+    if (!disco || id == 'nenhum' || id == 'careca') return peca;
+    return DecoratedBox(
+      decoration: const BoxDecoration(gradient: RadialGradient(radius: .5, colors: [Color(0xFF9AD0F2), Color(0xFF6FB2E0), Color(0x006FB2E0)], stops: [0, .62, 1])),
+      child: FractionallySizedBox(widthFactor: .86, heightFactor: .86, child: peca),
+    );
   }
 }
 

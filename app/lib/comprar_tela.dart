@@ -14,21 +14,24 @@ import 'resultado_paineis.dart' show BotaoResultado, CorResultado;
 
 /// Pergunta antes de comprar [it] (da Loja ou da Minha Coleção). true = a pessoa confirmou.
 /// [personagem] = o avatar do jogador, para ele se ver com a peça.
-Future<bool> confirmarCompra(BuildContext context, Map<String, dynamic> it, int saldo, {Map? personagem}) async =>
+Future<bool> confirmarCompra(BuildContext context, Map<String, dynamic> it, int saldo, {Map? personagem, bool vestido = false}) async =>
     await Navigator.of(context, rootNavigator: true).push(PageRouteBuilder<bool>(
       opaque: false,
       transitionDuration: const Duration(milliseconds: 260),
-      pageBuilder: (_, __, ___) => ComprarTela(item: it, saldo: saldo, personagem: personagem),
+      pageBuilder: (_, __, ___) => ComprarTela(item: it, saldo: saldo, personagem: personagem, vestido: vestido),
       transitionsBuilder: (_, a, __, f) => FadeTransition(opacity: a, child: f),
     )) ??
     false;
 
 /// A janela "Confirmar compra": o item no pedestal, a placa com o nome e as contas do saldo. Medidas em pontos da tela aprovada (1449 x 2576).
 class ComprarTela extends StatefulWidget {
-  const ComprarTela({super.key, required this.item, required this.saldo, this.personagem});
+  const ComprarTela({super.key, required this.item, required this.saldo, this.personagem, this.vestido = false});
   final Map<String, dynamic> item;
   final int saldo;
   final Map? personagem;
+
+  /// Quem veio de TESTAR continua se vendo com a peça; senão, o item aparece sozinho.
+  final bool vestido;
 
   @override
   State<ComprarTela> createState() => _ComprarTelaState();
@@ -143,7 +146,7 @@ class _ComprarTelaState extends State<ComprarTela> with TickerProviderStateMixin
             final k = ((_entra.value - .25) / .75).clamp(0.0, 1.0);
             return Opacity(opacity: (k * 2).clamp(0.0, 1.0), child: Transform.scale(scale: .7 + .3 * Curves.easeOutBack.transform(k), alignment: const Alignment(0, .7), child: filho));
           },
-          child: Stack(clipBehavior: Clip.none, children: [widget.item['kind'] == 'combo' ? em(308, 560, 833, 770, ItemPalco(animado: true, item: widget.item, personagem: widget.personagem)) : em(265, 483, 919, 850, ItemPalco(animado: true, item: widget.item, personagem: widget.personagem))]),
+          child: Stack(clipBehavior: Clip.none, children: [widget.item['kind'] == 'combo' ? em(308, 560, 833, 770, ItemPalco(animado: true, item: widget.item, personagem: widget.personagem, vestido: widget.vestido)) : em(265, 483, 919, 850, ItemPalco(animado: true, item: widget.item, personagem: widget.personagem, vestido: widget.vestido))]),
         ),
       ),
       em(130, 475, 1189, 850, IgnorePointer(child: AnimatedBuilder(animation: _vivo, builder: (_, __) => CustomPaint(painter: FachoPalco(u, _vivo.value * 60, _vulcao ? const Color(0xFFFF9A3C) : const Color(0xFFFFCC63), atras: false))))),

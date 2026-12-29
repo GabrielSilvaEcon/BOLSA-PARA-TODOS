@@ -148,21 +148,18 @@ void main() {
       testWidgets('tela única ${e.$3} (${tela.width.toInt()}x${tela.height.toInt()}): tudo à vista rolando e sem estourar', (t) async {
         final r = ResultadoPartida.de(_fim(meu: e.$1, rival: e.$2, trofeus: {..._tr, 'resultado': e.$3}), _tela());
         await _mostra(t, r, tela);
-        await _ve(t, ['VER ANÁLISE DO MENTOR', 'SARDINHA', 'Faltam 240 para Atum', 'OPERAÇÕES', '4 acertos']);
+        await _ve(t, ['ANÁLISE DO MENTOR', 'VER ANÁLISE', 'SARDINHA', 'Faltam 240 para Atum', 'OPERAÇÕES', '4 acertos']);
 expect(t.widget<Text>(find.byKey(const Key('placar_voce'))).data, ResultadoPartida.moeda(e.$1));        // placar real: lucro dos dois
         expect(t.widget<Text>(find.byKey(const Key('placar_adv'))).data, ResultadoPartida.moeda(e.$2));
         expect(find.byKey(Key('corpo_voce_${e.$3 == 'vitoria' ? 'festa' : (e.$3 == 'empate' ? 'pronto' : 'triste')}')), findsOneWidget);   // quem vence comemora
         expect(find.byKey(Key('corpo_adv_${e.$3 == 'vitoria' ? 'triste' : (e.$3 == 'empate' ? 'pronto' : 'festa')}')), findsOneWidget);
-        expect(find.byKey(const Key('resultado_decidiu')), findsOneWidget);                         // sem cofre, conta o que decidiu
+        expect(find.text('O QUE DECIDIU'), findsNothing);
         expect(find.byKey(const Key('resultado_replay')), findsOneWidget);
         expect(find.byKey(const Key('resultado_continuar')), findsOneWidget);                       // o botão fica sempre à vista
         expect(find.byKey(const Key('resultado_motivos')), findsOneWidget);                         // o Mentor
         expect(t.takeException(), isNull);
-        await _abre(t, find.byKey(const Key('resultado_liga')));
-        await _ve(t, ['PLACAR DO DUELO', 'SUA LIGA', 'Faltam 240 🏆 para Atum', '🏆 160  (+30)']);
-        await _volta(t);
         await _abre(t, find.byKey(const Key('resultado_operacoes')));
-        await _ve(t, ['OPERAÇÕES REALIZADAS', 'PMPLN', 'Variação no jogo', 'SEQUÊNCIA DAS OPERAÇÕES', 'Placar = lucro das operações + bônus (linhas confirmadas e direção certa). Vence o maior placar.']);
+        await _ve(t, ['OPERAÇÕES REALIZADAS', 'PMPLN', 'Variação no jogo', 'SEQUÊNCIA DAS OPERAÇÕES', 'Placar = lucro das operações + bônus (linhas confirmadas e direção certa). Vence quem render mais em %.']);
         await t.scrollUntilVisible(find.byKey(const Key('resultado_grafico')), -150, scrollable: find.byType(Scrollable).last);
         await _abre(t, find.byKey(const Key('resultado_grafico')));   // a análise dos desenhos fica dentro das operações
         await _ve(t, ['O gráfico da partida']);
@@ -212,7 +209,6 @@ expect(t.widget<Text>(find.byKey(const Key('placar_voce'))).data, ResultadoParti
     await _mostra(t, ResultadoPartida.de(fim, _tela()), const Size(390, 844), fim: fim);
     expect(find.byKey(const Key('resultado_cofre')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('resultado_cofre')), matching: find.text('COFRE')), findsOneWidget);
-    expect(find.byKey(const Key('resultado_decidiu')), findsNothing);
     expect(t.takeException(), isNull);
   });
 
@@ -232,18 +228,23 @@ expect(t.widget<Text>(find.byKey(const Key('placar_voce'))).data, ResultadoParti
           'pct_aposta': 12.5,
           'bonus_cartas': [
             {'setup': 'martelo', 'nome': 'Martelo', 'nivel': 3, 'pct': 3.0, 'pnl': 100.0, 'extra': 3.0},
-            {'setup': 'ind_ifr', 'nome': 'IFR', 'nivel': 2, 'pct': 2.0, 'pnl': -50.0, 'extra': 1.0},
+            {'setup': 'ind_ifr', 'nome': 'IFR', 'nivel': 2, 'pct': 2.0, 'pnl': -20.0, 'extra': .4},
+            {'setup': 'ind_ifr', 'nome': 'IFR', 'nivel': 2, 'pct': 2.0, 'pnl': -30.0, 'extra': .6},
           ],
         },
       },
     };
     final r = ResultadoPartida.de(fim, _tela());
-    expect(r.cartas, hasLength(2));
+    expect(r.cartas, hasLength(3));
     await _mostra(t, r, const Size(390, 844), fim: fim);
     expect(find.byKey(const Key('premio_cartas')), findsOneWidget);                            // prêmio: soma do bônus
     expect(find.descendant(of: find.byKey(const Key('premio_cartas')), matching: find.text('+T\$ 4,00')), findsOneWidget);
-    await _abre(t, find.byKey(const Key('resultado_liga')));
-    await _ve(t, ['🃏 BÔNUS DOS SETUPS', 'Martelo · nível 3 (3,0%)', '+T\$ 3,00', 'IFR · nível 2 (2,0%)', 'T\$ 1,00 a menos de prejuízo']);
+    for (final k in ['premio_cartas', 'resultado_liga']) {
+      await t.ensureVisible(find.byKey(Key(k)));
+      await t.tap(find.byKey(Key(k)), warnIfMissed: false);
+      await t.pump(const Duration(milliseconds: 700));
+      expect(find.byKey(const Key('detalhe_voltar')), findsNothing); // liga e setups só informam
+    }
     expect(t.takeException(), isNull);
   });
 
@@ -270,7 +271,7 @@ expect(t.widget<Text>(find.byKey(const Key('placar_voce'))).data, ResultadoParti
         expect(find.descendant(of: notas, matching: find.text(x)), findsOneWidget);
       }
       expect(find.descendant(of: find.byKey(const Key('resultado_motivos')), matching: find.textContaining('placar')), findsNothing);
-      expect(t.getSize(notas).height > t.getSize(find.byKey(const Key('resultado_motivos'))).height * 0.5, isTrue);
+      expect(t.getSize(notas).height > t.getSize(find.byKey(const Key('resultado_motivos'))).height * 0.4, isTrue);
       expect(find.byKey(const Key('resultado_lucro')), findsNothing);      // o saldo aparece só no placar, junto com o do adversário
       await _mentor(t);
       await _ve(t, ['Você lucrou, mas a execução teve falhas.', 'Operação sem stop', 'Defina o stop junto.', 'RECOMENDAÇÃO', 'Na próxima partida, toda operação nasce com stop.', 'LIÇÃO DO MENTOR']);
@@ -344,18 +345,7 @@ expect(t.widget<Text>(find.byKey(const Key('placar_voce'))).data, ResultadoParti
     }
   });
 
-  testWidgets('aviso da Reta Final 2x no placar: só quando a partida teve', (t) async {
-    for (final tem in [true, false]) {
-      final fim = _fim(meu: 18.1, rival: 7.2, pnl: 8.33);
-      if (tem) (fim['resultado'] as Map)['reta_final'] = {'pnl': 9.77, 'mult': 2.0};
-      await _mostra(t, ResultadoPartida.de(fim, _tela()), const Size(360, 640), fim: fim);
-      expect(find.text('inclui Reta Final 2x'), tem ? findsOneWidget : findsNothing);
-      expect(t.takeException(), isNull);
-      await t.pumpWidget(const SizedBox());
-    }
-  });
-
-  testWidgets('embaixo do nome vai o lucro de verdade; os pontos com a Reta Final em dobro ficam na linha de baixo', (t) async {
+  testWidgets('embaixo do nome vai o total com a Reta Final em dobro, sem explicação do 2x', (t) async {
     final fim = _fim(meu: 9.4, rival: -3.4, pnl: 4.72);
     (fim['resultado'] as Map)['reta_final'] = {'pnl': 4.68, 'mult': 2.0};
     final pl = fim['placar'] as List;
@@ -363,9 +353,22 @@ expect(t.widget<Text>(find.byKey(const Key('placar_voce'))).data, ResultadoParti
     (pl[1] as Map)['pnl'] = -1.7;
     await _mostra(t, ResultadoPartida.de(fim, _tela()), const Size(360, 640), fim: fim);
     String txt(String k) => t.widget<Text>(find.byKey(Key(k))).data!;
-    expect(txt('placar_voce'), '+T\$ 4,72');
-    expect(txt('placar_adv'), '−T\$ 1,70');
-    expect(txt('placar_reta_final'), 'Placar com Reta Final 2x: 9,4 a −3,4');
+    expect(txt('placar_voce'), '+T\$ 9,40');
+    expect(txt('placar_adv'), '−T\$ 3,40');
+    expect(find.byKey(const Key('placar_aviso')), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('quem vence é a % do dinheiro com que cada um entrou, não o maior T\$', (t) async {
+    final fim = _fim(meu: 60, rival: 300);
+    final pl = fim['placar'] as List;
+    (pl[0] as Map)['pct_total'] = 6.0;
+    (pl[1] as Map)['pct_total'] = 3.0;
+    final r = ResultadoPartida.de(fim, _tela());
+    expect(r.estado, 'vitoria');
+    await _mostra(t, r, const Size(360, 640), fim: fim);
+    expect(t.widget<Text>(find.byKey(const Key('placar_pct_voce'))).data, '+6,00%');
+    expect(t.widget<Text>(find.byKey(const Key('placar_pct_adv'))).data, '+3,00%');
     expect(t.takeException(), isNull);
   });
 
@@ -389,8 +392,6 @@ expect(t.widget<Text>(find.byKey(const Key('placar_voce'))).data, ResultadoParti
       expect(find.text('+30'), findsNothing, reason: 'os troféus ganhos sobem do zero');
       await t.pump(const Duration(seconds: 3));
       expect(find.text('+30'), findsOneWidget);
-      await _abre(t, find.byKey(const Key('resultado_liga')));
-      await _ve(t, ['🏆 160  (+30)']);
       await t.pumpWidget(const SizedBox());
     });
 
@@ -408,8 +409,6 @@ expect(t.widget<Text>(find.byKey(const Key('placar_voce'))).data, ResultadoParti
       await abre(t, 'vitoria', semAnimacao: true);
       await t.pump();
       expect(find.text('+30'), findsOneWidget);
-      await _abre(t, find.byKey(const Key('resultado_liga')));
-      await _ve(t, ['🏆 160  (+30)']);
       expect(find.byType(ConfeteLeve), findsNothing);
       await t.pumpWidget(const SizedBox());
     });

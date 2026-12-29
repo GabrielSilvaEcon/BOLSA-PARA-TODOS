@@ -2302,14 +2302,15 @@ def _extras_batalha(q: Quem, pid: str, p: dict, fz: dict, ativo: str) -> dict:
             p = ((OL._row(pid) or {}).get("dados") or {}).get("p") or p
         st = p.get("setups") or {}
 
-        def lado(e: str, pontos) -> dict:
-            return {"placar": round(float(pontos or 0), 2), "setups": [[c, int(((st.get("nivel") or {}).get(e) or {}).get(c) or 1)] for c in (st.get("equip") or {}).get(e) or []]}
+        def lado(e: str, pontos, pct) -> dict:
+            return {"placar": round(float(pontos or 0), 2), **({"pct": pct} if pct is not None else {}), "setups": [[c, int(((st.get("nivel") or {}).get(e) or {}).get(c) or 1)] for c in (st.get("equip") or {}).get(e) or []]}
         dele = next(j for j in p["jogadores"] if j != q.email)
         pt = {bool(x["voce"]): x["pontos"] for x in fz["placar"]}
+        pc = {bool(x["voce"]): x.get("pct_total") for x in fz["placar"]}
         quem_e = _lado_confronto(dele, p.get("bots") or {})
         ult = _trof_ultimo(q, pid) or {}
-        out.update(eu=lado(q.email, pt.get(True)), adv={**lado(dele, pt.get(False)), "nome": quem_e["nome"], "avatar_img": quem_e["avatar_img"]},
-                   trofeus=ult.get("delta"), res=ult.get("resultado") or ("empate" if pt.get(True) == pt.get(False) else None))
+        out.update(eu=lado(q.email, pt.get(True), pc.get(True)), adv={**lado(dele, pt.get(False), pc.get(False)), "nome": quem_e["nome"], "avatar_img": quem_e["avatar_img"]},
+                   trofeus=ult.get("delta"), res=ult.get("resultado") or ("empate" if any(x.get("empate") for x in fz["placar"]) else None))
     except Exception as e:
         banco.registrar_erro("api.historico_batalha", e)
     return out

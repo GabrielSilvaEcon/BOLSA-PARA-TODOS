@@ -215,7 +215,7 @@ class _BatalhasTelaState extends State<BatalhasTela> {
       ),
       SizedBox(height: 14 * u),
       SizedBox(height: 62 * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text(nome, maxLines: 1, style: rubik(50 * u, p: FontWeight.w600)))),
-      SizedBox(height: 72 * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text(ResultadoPartida.moeda(v), style: rubik(58 * u, p: FontWeight.w700, cor: v > 0 ? _verde : (v < 0 ? _vermelho : Colors.white))))),
+      SizedBox(height: 72 * u, child: FittedBox(fit: BoxFit.scaleDown, child: Text([ResultadoPartida.moeda(v), if (l['pct'] is num) ResultadoPartida.porCento(l['pct'] as num)].join('  '), style: rubik(58 * u, p: FontWeight.w700, cor: v > 0 ? _verde : (v < 0 ? _vermelho : Colors.white))))),
       if (st.isNotEmpty) ...[
         SizedBox(height: 18 * u),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [

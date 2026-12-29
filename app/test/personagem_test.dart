@@ -35,6 +35,24 @@ Future<void> montar(WidgetTester t, Widget w) async {
   await t.pump(const Duration(milliseconds: 100));
 }
 
+Map<String, dynamic> _colecao() => {
+      'abas': [
+        {'id': 'cenario', 'grupos': [{'nome': 'Mercado', 'itens': [
+          {'id': 'av_cenario_touro', 'nome': 'Touro dourado', 'kind': 'avatar', 'preco': 250, 'tem': false, 'raridade': {'rotulo': 'Épico', 'cor': '#B184F2'}, 'previa': {'tipo': 'avatar', 'campo': 'cenario', 'peca': 'touro'}},
+        ]}]},
+        {'id': 'avatar', 'grupos': [{'nome': 'Rosto', 'itens': [
+          {'id': 'av_oculos_visor_neon', 'nome': 'Visor neon', 'kind': 'avatar', 'preco': 150, 'tem': false, 'raridade': {'rotulo': 'Raro', 'cor': '#4DA3FF'}, 'previa': {'tipo': 'avatar', 'campo': 'oculos', 'peca': 'visor_neon'}},
+        ]}]},
+      ],
+      'saldo': 300,
+    };
+
+Future<void> passar(WidgetTester t) async {
+  for (var i = 0; i < 9; i++) {
+    await t.pump(const Duration(milliseconds: 100)); // a janela de compra tem luzes que não param: nada de pumpAndSettle
+  }
+}
+
 void main() {
   setUpAll(() {
     final j = jsonDecode(File('assets/personagem/adventurer.json').readAsStringSync()) as Map<String, dynamic>;
@@ -44,6 +62,8 @@ void main() {
   testWidgets('editor: escolhe peças em tempo real, desfaz e confirma salvando só a configuração', (t) async {
     final api = ApiFalsa({
       'GET /perfil/personagem': (_) => {'catalogo': catalogo(), 'personagem': null, 'obrigatorio': true},
+      'GET /colecao': (_) => _colecao(),
+      'POST /loja/comprar': (_) => {'ok': true},
       'POST /perfil/personagem': (c) => {'personagem': c!['personagem'], 'obrigatorio': false},
     });
     var concluiu = false;
@@ -64,14 +84,25 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     await t.tap(find.byKey(const ValueKey('aba_oculos')));
     await t.pump();
-    await t.tap(find.byKey(const ValueKey('opcao_oculos_visor_neon')));      // da Loja: bloqueada
-    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.byKey(const ValueKey('opcao_oculos_visor_neon')));      // não é da pessoa: testa no avatar
+    await passar(t);
+    expect(find.byKey(const Key('editor_salvar')), findsNothing);              // com o que não é seu não dá para salvar
+    await t.tap(find.byKey(const Key('teste_tirar')));
+    await passar(t);
+    expect(find.byKey(const Key('editor_salvar')), findsOneWidget);
+    await t.tap(find.byKey(const ValueKey('opcao_oculos_visor_neon')));
+    await passar(t);
+    await t.tap(find.byKey(const Key('teste_comprar')));
+    await passar(t);
+    await t.tap(find.byKey(const Key('comprar_sim')));
+    await passar(t);
+    expect(api.corpos[api.chamadas.indexOf('POST /loja/comprar')]!['pid'], 'av_oculos_visor_neon');
     await t.tap(find.byKey(const Key('editor_salvar')));
     await t.pump(const Duration(milliseconds: 300));
     final corpo = api.corpos[api.chamadas.indexOf('POST /perfil/personagem')]!['personagem'] as Map;
     expect(corpo['pele'], 'pele8');
     expect(corpo['cabelo'], 'long16');
-    expect(corpo['oculos'], 'nenhum');
+    expect(corpo['oculos'], 'visor_neon');
     expect(concluiu, isTrue);
   });
 
@@ -138,7 +169,7 @@ void main() {
     expect(svgPersonagem(personagemDe({'chapeu': 'cartola'}), p), isNot(contains('clip-path')));
   });
 
-  testWidgets('lápis: troca o cenário do perfil, avisa o que é pago e desfaz', (t) async {
+  testWidgets('lápis: troca o cenário do perfil, desiste de comprar e desfaz', (t) async {
     final cat = catalogo();
     (cat['abas'] as List).add({'id': 'cenario', 'nome': 'Cenário', 'tipo': 'peca', 'itens': [
       {'id': 'alta', 'nome': 'Mercado em alta', 'preco_tc': 0, 'liberado': true},
@@ -147,6 +178,7 @@ void main() {
     ]});
     final api = ApiFalsa({
       'GET /perfil/personagem': (_) => {'catalogo': cat, 'personagem': personagemPadrao},
+      'GET /colecao': (_) => _colecao(),
       'POST /perfil/personagem': (c) => {'personagem': c!['personagem']},
     });
     await montar(t, EditorPersonagem(api: api, aoConcluir: () {}));
@@ -155,9 +187,15 @@ void main() {
     await t.tap(find.byKey(const ValueKey('opcao_cenario_calmo')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const ValueKey('opcao_cenario_touro')));
+    await passar(t);
+    await t.tap(find.byKey(const Key('teste_comprar')).last);
+    await passar(t);
+    await t.tap(find.byKey(const Key('comprar_nao')));
     await t.pumpAndSettle();
-    expect(find.text('Compre na Loja por 250 TickerCoins.'), findsOneWidget);
-    expect(find.byKey(const Key('cenario_fechar')), findsNothing);
+    await t.tap(find.byKey(const Key('teste_tirar')).last);
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('cenario_fechar')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('editor_salvar')));
     await t.pump(const Duration(milliseconds: 300));
     expect((api.corpos.last!['personagem'] as Map)['cenario'], 'calmo');
@@ -166,6 +204,38 @@ void main() {
     await t.tap(find.byKey(const Key('editor_salvar')));
     await t.pump(const Duration(milliseconds: 300));
     expect((api.corpos.last!['personagem'] as Map)['cenario'], 'alta');
+  });
+
+  testWidgets('editor: cada cartão mostra só a peça, o que é da pessoa vem antes, e a peça de liga dá para testar', (t) async {
+    final cat = catalogo();
+    ((cat['abas'] as List).firstWhere((a) => a['id'] == 'oculos')['itens'] as List)
+      ..insert(0, {'id': 'oc_3d', 'nome': 'Óculos 3D', 'preco_tc': 80, 'disponivel': true, 'liberado': false})
+      ..add({'id': 'variant02', 'nome': 'Armação grossa', 'preco_tc': 0, 'disponivel': true, 'liberado': true});
+    (cat['abas'] as List).add({'id': 'chapeu', 'nome': 'Cabeça', 'tipo': 'peca', 'itens': [
+      {'id': 'nenhum', 'nome': 'Nada', 'preco_tc': 0, 'liberado': true},
+      {'id': 'liga_atum', 'nome': 'Quepe do Atum', 'preco_tc': 200, 'so_liga': 'Atum', 'liberado': false},
+    ]});
+    await montar(t, EditorPersonagem(api: ApiFalsa({'GET /perfil/personagem': (_) => {'catalogo': cat, 'personagem': personagemPadrao}}), aoConcluir: () {}));
+    await t.tap(find.byKey(const ValueKey('aba_oculos')));
+    await passar(t);
+    expect([for (final p in t.widgetList<PecaSozinha>(find.byType(PecaSozinha))) p.id], ['nenhum', 'variant02', 'oc_3d', 'visor_neon']);
+    expect(find.byType(PersonagemFigura), findsOneWidget);                     // só o avatar grande, em cima
+    await t.ensureVisible(find.byKey(const ValueKey('aba_acessorios')));
+    await t.tap(find.byKey(const ValueKey('aba_acessorios')));
+    await passar(t);
+    await t.tap(find.byKey(const ValueKey('opcao_chapeu_liga_atum')));
+    await passar(t);
+    expect(t.widget<PersonagemFigura>(find.byType(PersonagemFigura)).cfg['chapeu'], 'liga_atum');
+    expect(find.byKey(const Key('teste_liga')), findsOneWidget);               // não se vende
+    expect(find.byKey(const Key('teste_comprar')), findsNothing);
+  });
+
+  test('toda peça do avatar tem o desenho sozinho medido', () {
+    final p = PecasPersonagem.prontas!, so = p['so_peca']!.keys.toSet();
+    for (final (campo, grupo) in const [('cabelo', 'hair'), ('olhos', 'eyes'), ('sobrancelhas', 'eyebrows'), ('boca', 'mouth'), ('detalhe', 'features'), ('oculos', 'glasses'), ('brinco', 'earrings')]) {
+      expect(so, containsAll([for (final id in p[grupo]!.keys) '$campo/$id']));
+    }
+    expect({for (final k in so) k.split('/').last}, containsAll(p['loja']!.keys));
   });
 
   testWidgets('portão: conta nova vai ao editor; conta antiga segue direto', (t) async {

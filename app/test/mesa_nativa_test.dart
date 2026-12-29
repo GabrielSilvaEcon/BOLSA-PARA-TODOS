@@ -105,6 +105,37 @@ void main() {
     await t.pump(const Duration(seconds: 3));
   });
 
+  testWidgets('boleta: arrastar para baixo recolhe e o gráfico cresce; para cima (ou um toque na alça) ela volta', (t) async {
+    await montar(t, fixture('mesa_posicao')..remove('tutorial'));
+    double grafico() => t.getSize(find.byKey(const ValueKey('mesa-grafico'))).height;
+    final antes = grafico(), boleta = find.byKey(const Key('mesa_boleta'));
+    Future<void> arrasta(double dy) async {
+      await t.dragFrom(t.getRect(boleta).topCenter + const Offset(0, 8), Offset(0, dy));
+      for (var i = 0; i < 6; i++) {
+        await t.pump(const Duration(milliseconds: 60));
+      }
+    }
+
+    await arrasta(150);
+    expect(grafico(), greaterThan(antes + 120));
+    expect(t.getSize(boleta).height, lessThan(50));
+    expect(find.text('Puxe para operar'), findsOneWidget);
+    expect(find.text('COMPRAR').hitTestable(), findsNothing);
+    await arrasta(-150);
+    expect(grafico(), closeTo(antes, 1));
+    expect(find.text('COMPRAR').hitTestable(), findsOneWidget);
+    await arrasta(20); // um puxão curto não fecha
+    expect(grafico(), closeTo(antes, 1));
+    for (final cresce in [true, false]) {
+      await t.tap(find.byKey(const Key('boleta_alca')));
+      for (var i = 0; i < 6; i++) {
+        await t.pump(const Duration(milliseconds: 60));
+      }
+      expect(grafico() > antes + 120, cresce);
+    }
+    await t.pump(const Duration(seconds: 3));
+  });
+
   testWidgets('arrastar a linha da ENTRADA para cima marca o alvo', (t) async {
     final args = fixture('mesa_posicao')..remove('tutorial');
     final (_, ev) = await montar(t, args);

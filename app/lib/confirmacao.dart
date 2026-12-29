@@ -14,8 +14,8 @@ enum SinalConfirma { porta, expulsar, coroa, amizade, bloquear, recado, regras, 
 
 /// "Tem certeza?": pergunta antes de uma ação séria. Devolve true quando a pessoa confirma.
 /// Sem [perigo], a janela é azul (uma conferência, não um alerta).
-Future<bool> perguntar(BuildContext context, {required String titulo, required String texto, required String sim, String nao = 'CANCELAR', required SinalConfirma sinal, bool perigo = true}) async =>
-    await _abrir<bool>(context, (_) => JanelaConfirma(titulo: titulo, sinal: sinal, corpo: _texto(texto), sim: sim, nao: nao, perigo: perigo)) ?? false;
+Future<bool> perguntar(BuildContext context, {required String titulo, String texto = '', Widget Function(double e)? corpo, required String sim, String nao = 'CANCELAR', required SinalConfirma sinal, bool perigo = true}) async =>
+    await _abrir<bool>(context, (_) => JanelaConfirma(titulo: titulo, sinal: sinal, corpo: corpo ?? _texto(texto), sim: sim, nao: nao, perigo: perigo)) ?? false;
 
 /// Um recado ou uma explicação para ler: medalhão azul e um botão só. [corpo] recebe a escala; sem ele, vale o [texto].
 /// Com [preso], só fecha pelo botão.

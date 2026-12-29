@@ -164,7 +164,7 @@ void main() {
     }
   });
 
-  testWidgets('o lápis do banner troca o cenário na hora, salva uma vez e avisa o que ainda é pago', (t) async {
+  testWidgets('o lápis do banner troca o cenário na hora, testa o trancado e compra ali mesmo', (t) async {
     final antes = avatarSalvo.value;
     addTearDown(() => avatarSalvo.value = antes);
     final api = _ApiCenario(_perfil());
@@ -181,11 +181,68 @@ void main() {
     expect(cenario(), 'calmo');
     await t.tap(find.byKey(const ValueKey('opcao_cenario_touro')));
     await _passar(t, 8);
-    expect(find.text('Touro dourado'), findsWidgets);
-    expect(find.text('Compre na Loja por 250 TickerCoins.'), findsOneWidget);
+    // testar mostra no perfil, sem comprar; tirar volta ao que é da pessoa
+    expect(cenario(), 'touro');
+    expect(find.text('Testando: Touro dourado'), findsOneWidget);
+    await t.tap(find.byKey(const Key('teste_tirar')));
+    await _passar(t, 4);
     expect(cenario(), 'calmo');
-    expect(api.salvos.map((c) => (c['personagem'] as Map)['cenario']), ['calmo']);
-    expect(avatarSalvo.value!['cenario'], 'calmo');
+    expect(find.byKey(const Key('teste_comprar')), findsNothing);
+    // desistir da compra não fecha a folha
+    await t.tap(find.byKey(const ValueKey('opcao_cenario_touro')));
+    await _passar(t, 4);
+    await t.tap(find.byKey(const Key('teste_comprar')));
+    await _passar(t, 8);
+    await t.tap(find.byKey(const Key('comprar_nao')));
+    await _passar(t, 6);
+    expect(api.compras, isEmpty);
+    // comprar destranca, e a folha continua aberta
+    await t.tap(find.byKey(const Key('teste_comprar')));
+    await _passar(t, 8);
+    await t.tap(find.byKey(const Key('comprar_sim')));
+    await _passar(t, 8);
+    expect(api.compras.single['pid'], 'av_cenario_touro');
+    expect(cenario(), 'touro');
+    expect(find.text('250 TC'), findsNothing);
+    expect(find.byKey(const Key('teste_comprar')), findsNothing);
+    expect(api.salvos, isEmpty);
+    await t.tap(find.byKey(const Key('cenario_fechar')));
+    await _passar(t, 8);
+    expect(api.salvos.map((c) => (c['personagem'] as Map)['cenario']), ['touro']);
+    expect(avatarSalvo.value!['cenario'], 'touro');
+  });
+
+  testWidgets('compra recusada: a folha fecha, o motivo aparece e o cenário não muda', (t) async {
+    final antes = avatarSalvo.value;
+    addTearDown(() => avatarSalvo.value = antes);
+    final api = _ApiCenario(_perfil())..recusa = 'Saldo insuficiente.';
+    t.view.physicalSize = const Size(786, 1700);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(home: PerfilTela(api: api)));
+    await _passar(t);
+    final era = t.widget<CenarioPerfil>(find.byKey(const Key('perfil_banner'))).id;
+    await t.tap(find.byKey(const Key('perfil_cenario')));
+    await _passar(t, 6);
+    // testar e fechar sem comprar: volta ao de antes e nada é salvo
+    await t.tap(find.byKey(const ValueKey('opcao_cenario_touro')));
+    await _passar(t, 4);
+    await t.tap(find.byKey(const Key('cenario_fechar')));
+    await _passar(t, 6);
+    expect(t.widget<CenarioPerfil>(find.byKey(const Key('perfil_banner'))).id, era);
+    expect(api.salvos, isEmpty);
+    await t.tap(find.byKey(const Key('perfil_cenario')));
+    await _passar(t, 6);
+    await t.tap(find.byKey(const ValueKey('opcao_cenario_touro')));
+    await _passar(t, 4);
+    await t.tap(find.byKey(const Key('teste_comprar')));
+    await _passar(t, 8);
+    await t.tap(find.byKey(const Key('comprar_sim')));
+    await _passar(t, 8);
+    expect(find.text('Saldo insuficiente.'), findsOneWidget);
+    expect(find.byKey(const Key('cenario_fechar')), findsNothing);
+    expect(t.widget<CenarioPerfil>(find.byKey(const Key('perfil_banner'))).id, era);
+    expect(api.salvos, isEmpty);
   });
 
   testWidgets('avatar novo aparece na hora, mesmo com a resposta antiga do servidor chegando depois', (t) async {
@@ -209,13 +266,27 @@ void main() {
   });
 }
 
+Map<String, dynamic> _colecao() => {
+      'abas': [
+        {'id': 'cenario', 'grupos': [{'nome': 'Mercado', 'itens': [
+          {'id': 'av_cenario_touro', 'nome': 'Touro dourado', 'kind': 'avatar', 'preco': 250, 'tem': false, 'raridade': {'rotulo': 'Épico', 'cor': '#B184F2'}, 'previa': {'tipo': 'avatar', 'campo': 'cenario', 'peca': 'touro'}},
+        ]}]},
+        {'id': 'avatar', 'grupos': [{'nome': 'Rosto', 'itens': [
+          {'id': 'av_oculos_visor_neon', 'nome': 'Visor neon', 'kind': 'avatar', 'preco': 150, 'tem': false, 'raridade': {'rotulo': 'Raro', 'cor': '#4DA3FF'}, 'previa': {'tipo': 'avatar', 'campo': 'oculos', 'peca': 'visor_neon'}},
+        ]}]},
+      ],
+      'saldo': 300,
+    };
+
 class _ApiCenario extends _Api {
   _ApiCenario(Map<String, dynamic> d) : super(d, _comCla);
-  final salvos = <Map<String, dynamic>>[];
+  final salvos = <Map<String, dynamic>>[], compras = <Map<String, dynamic>>[];
+  String? recusa;
   Completer<void>? espera;
   @override
   Future<Map<String, dynamic>> get(String c) async {
     if (c == '/perfil') await espera?.future;
+    if (c == '/colecao') return _colecao();
     if (c != '/perfil/personagem') return {...await super.get(c)};
     return {
       'personagem': d['personagem'],
@@ -236,6 +307,11 @@ class _ApiCenario extends _Api {
 
   @override
   Future<Map<String, dynamic>> post(String c, [Map<String, dynamic>? corpo]) async {
+    if (c == '/loja/comprar') {
+      if (recusa != null) throw ApiErro(recusa!);
+      compras.add(corpo!);
+      return {'ok': true};
+    }
     salvos.add(corpo!);
     return {'personagem': corpo['personagem']};
   }

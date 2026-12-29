@@ -287,7 +287,7 @@ class _PasseTelaState extends State<PasseTela> with SingleTickerProviderStateMix
 
   static const _visuais = {
     'velas_retro': 'Gráfico Retrô', 'velas_gelo': 'Gráfico Gelo', 'velas_neon': 'Gráfico Neon', 'velas_ouro': 'Gráfico Ouro e Roxo',
-    'fbat_cidade': 'Fundo Cidade à Noite', 'fbat_espaco': 'Fundo Espaço', 'fbat_wallstreet': 'Fundo Wall Street', 'fbat_vulcao': 'Fundo Vulcão',
+    'fbat_cidade': 'Fundo Aurora', 'fbat_espaco': 'Fundo Espaço', 'fbat_wallstreet': 'Fundo Chuva de Ouro', 'fbat_vulcao': 'Fundo Vulcão',
   };
 
   /// O nome do prêmio por extenso (leitor de tela e aviso de quem toca antes da hora).

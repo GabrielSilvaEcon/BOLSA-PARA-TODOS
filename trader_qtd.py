@@ -120,13 +120,14 @@ def _abrir(st: dict, direcao: str, q: int, px: float, i: int, tipo: str, stop, a
     p = st["pos"]
     if p is None:
         st["pos"] = {"direcao": direcao, "q": _flr(q, st["passo"]), "entrada": float(px), "i_entrada": i, "i_exc": i, "tipo_entrada": tipo, "stop": stop, "alvo": alvo,
-                     "com_stop": stop is not None, "taxa_ent": taxa,
+                     "com_stop": stop is not None, "taxa_ent": taxa, "lotes": [[i, q, float(px)]],   # lotes: [candle, quantidade, preço] de cada entrada
                      "stop_ini": stop, "alvo_ini": alvo, "afrouxou": 0}   # memória para o Mentor (não entra na pontuação)
         return
     tot = p["q"] + q                                           # aumentar a posição: novo preço médio
     p["entrada"] = (p["entrada"] * p["q"] + px * q) / tot
     p["q"] = _flr(tot, st["passo"])
     p["taxa_ent"] += taxa
+    p["lotes"].append([i, q, float(px)])
     if stop is not None:
         _anota_stop(p, stop)
         p["stop"], p["com_stop"] = stop, True
@@ -144,12 +145,14 @@ def _fechar(st: dict, q: int, px: float, i: int, motivo: str) -> None:
     bruto = _lado(p["direcao"]) * (px - p["entrada"]) * q
     pnl = bruto - taxa_sai - parte_ent
     st["taxas"] += taxa_sai
-    st["trades"].append({"n": len(st["trades"]) + 1, "direcao": p["direcao"], "q": q, "entrada": p["entrada"], "i_entrada": p["i_entrada"], "i_exc": p["i_exc"],
+    sai = q / p["q"]                                           # cada saída leva a mesma parte de todas as entradas (preço médio)
+    st["trades"].append({"lotes": [[x, n * sai, v] for x, n, v in p["lotes"]], "n": len(st["trades"]) + 1, "direcao": p["direcao"], "q": q, "entrada": p["entrada"], "i_entrada": p["i_entrada"], "i_exc": p["i_exc"],
                          "tipo_entrada": p["tipo_entrada"], "saida": float(px), "i_saida": i, "motivo": motivo, "pnl": round(pnl, 2),
                          "ret": pnl / st["cap"] if st["cap"] > 0 else 0.0, "com_stop": p["com_stop"], "taxas": round(taxa_sai + parte_ent, 2),
                          "stop": p.get("stop"), "alvo": p.get("alvo"), "stop_ini": p.get("stop_ini"), "alvo_ini": p.get("alvo_ini"), "afrouxou": p.get("afrouxou", 0)})
     p["q"] = _flr(p["q"] - q, st["passo"])
     p["taxa_ent"] -= parte_ent
+    p["lotes"] = [[x, n * (1 - sai), v] for x, n, v in p["lotes"]]
     if p["q"] <= 0:
         st["pos"] = None
     _checa_limite(st)

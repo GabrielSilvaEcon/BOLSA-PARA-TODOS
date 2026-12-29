@@ -26,7 +26,7 @@ const _neon = {'tipo': 'velas', 'alta': '#00E5FF', 'baixa': '#FF3DCB'}, _cartola
 Map<String, dynamic> _loja({int saldo = 1250, bool combos = true, bool comprou = false}) => {
       'saldo': saldo,
       'itens': [
-        _item('fbat_cidade', 'Fundo Cidade à Noite', 'fundo_batalha', 140, const {'tipo': 'fundo', 'img': 'fbat_cidade'}, tem: true, uso: true),
+        _item('fbat_cidade', 'Fundo Aurora', 'fundo_batalha', 140, const {'tipo': 'fundo', 'img': 'fbat_cidade'}, tem: true, uso: true),
         _item('fbat_vulcao', 'Fundo Vulcão', 'fundo_batalha', 340, _vulcao, r: _epico, tem: comprou),
         _item('velas_neon', 'Candles Neon', 'velas', 120, _neon),
         _item('av_cor_cabelo_azul', 'Azul', 'avatar', 100, const {'tipo': 'avatar', 'campo': 'cor_cabelo', 'peca': 'azul'}),
@@ -131,6 +131,10 @@ void main() {
     await toca(t, 'loja_fechar');
     await abreItem(t, 'loja_item_av_chapeu_cartola');
     expect(tipoNoPalco(t), 'av_chapeu_cartola');
+    bool vestido() => t.widgetList<ItemPalco>(find.descendant(of: find.byKey(const Key('loja_palco')), matching: find.byType(ItemPalco))).last.vestido;
+    expect(vestido(), isFalse); // o item aparece sozinho; TESTAR mostra no avatar
+    await toca(t, 'loja_testar');
+    expect(vestido(), isTrue);
     await toca(t, 'loja_fechar');
     await abreItem(t, 'loja_item_av_cenario_touro');
     expect(tipoNoPalco(t), 'av_cenario_touro');
