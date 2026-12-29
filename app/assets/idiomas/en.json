@@ -3919,5 +3919,8 @@
 "Ver análise": "View analysis",
 "Puxe para operar": "Pull up to trade",
 "Recolher a boleta": "Hide the order panel",
-"Mostrar a boleta": "Show the order panel"
+"Mostrar a boleta": "Show the order panel",
+"Sem operação": "No position",
+"Em aberto": "Open",
+"ZERAR": "CLOSE"
 }

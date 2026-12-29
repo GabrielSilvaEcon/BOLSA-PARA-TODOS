@@ -926,6 +926,25 @@ def _ops_publicas(st: dict, ini: int, final: bool = False) -> list[dict]:
     return out
 
 
+def _placar_pct(p: dict, cenario: dict, st: dict, ini: int, n: int) -> float | None:
+    """O placar ao vivo em % do dinheiro com que o jogador entrou, já com o 2x da Reta Final: a mesma conta que decide a partida (`pct_total`).
+    Usa só os candles já revelados; a posição aberta conta como se fechasse no preço de agora. None fora da partida corrida."""
+    if not qtd_de(p) or not st.get("cap"):
+        return None
+    import trader_qtd as TQ
+    px = st["preco_atual"]
+    tot = TQ.realizado(st) + TQ.aberto(st, px)
+    if not cfg_de(p).get("vivo"):
+        velas, g, pos = velas_replay(cenario, ini, n), cenario.get("grupo"), st["pos"]
+        trades = list(st["trades"])
+        if pos and velas:
+            trades.append({**pos, "lotes": [[_idx_vela(cenario, i), q, v] for i, q, v in pos["lotes"]], "saida": px, "i_saida": len(velas) - 1})
+        total = int(cfg_de(p).get("n_velas") or (g[-1] + 1 if g else _nrp(p)))
+        if len(velas) > total - int(round(RETA_FINAL_S / SEG_POR_CANDLE)):                      # a Reta Final já começou
+            tot += (RETA_FINAL_MULT - 1) * reta_final_pnl(trades, velas, total)
+    return round(tot / st["cap"] * 100, 2)
+
+
 def _adversarios_mesa(p: dict, cenario: dict, agora: float, jog: str) -> list[dict]:
     """Entradas e saídas dos adversários, em tempo real, SEM exigir que o jogador tenha operado: cada uma aparece quando o servidor a executa."""
     out = []
@@ -944,6 +963,7 @@ def _adversarios_mesa(p: dict, cenario: dict, agora: float, jog: str) -> list[di
             tot = sum(t["ret"] for t in st["trades"]) + aberto
             a = {"rotulo": _rot(p, j, n), "ops": _ops_publicas(st, r[1], p.get("fase") == "fim"), "total_pct": round(tot * 100, 3)}
             if qtd_de(p) and st.get("cap"):
+                a["placar_pct"] = _placar_pct(p, cenario, *r)
                 a["total_val"] = round(tot * st["cap"], 2)          # corrida: o placar do topo mostra o resultado em T$
                 if pos:
                     a["aberto_val"] = round(aberto * st["cap"], 2)      # só com posição aberta: o resultado dela, embaixo do nome dele (e a cor do avatar)
@@ -960,8 +980,9 @@ def _visao_mesa(p: dict, cenario: dict, agora: float, jog: str) -> dict | None:
     ap = _stake(p, p["rodada"], jog)
     if qtd_de(p):
         import trader_qtd as TQ
-        return TQ.visao(st, ini, p["fase"] == "replay" and not pausada(p), n, _nrp(p), len(acoes_da_rodada(p, p["rodada"], jog)), MAX_ACOES_RODADA,
-                        float(ap["pat"]) if ap else None)
+        v = TQ.visao(st, ini, p["fase"] == "replay" and not pausada(p), n, _nrp(p), len(acoes_da_rodada(p, p["rodada"], jog)), MAX_ACOES_RODADA,
+                     float(ap["pat"]) if ap else None)
+        return {**v, "placar_pct": _placar_pct(p, cenario, st, ini, n)}
     stake = float(ap["stake"]) if ap else None
 
     def val(x):

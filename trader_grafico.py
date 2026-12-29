@@ -119,6 +119,11 @@ def _t_curto(v: float) -> str:
     return ("+" if v >= 0.5 else "−" if v <= -0.5 else "") + "T$ " + s
 
 
+def _pct_placar(x: dict) -> float:
+    """A % que decide a partida (com o 2x da Reta Final); sem ela, o retorno simples."""
+    return float((x.get("total_pct") if x.get("placar_pct") is None else x["placar_pct"]) or 0.0)
+
+
 def placar(v: dict) -> dict | None:
     """Placar da rodada na mesa: você e os adversários. Durante o replay, ordenado pelo resultado da rodada (realizado + aberto, em % da aposta,
     o dos adversários só com entradas e saídas já públicas). Com a rodada fechada, ordenado pelos PONTOS da rodada (o que decide), com o % ao lado.
@@ -127,8 +132,8 @@ def placar(v: dict) -> dict | None:
     if not m:
         return None
     import wallet_game as WG
-    js = [{"rotulo": "Você", "pct": float(m.get("total_pct") or 0.0), "val": m.get("total_val"), "voce": True, "jog": v.get("jogador")}] + \
-         [{"rotulo": a["rotulo"], "pct": float(a.get("total_pct") or 0.0), "val": a.get("total_val"), "voce": False, "jog": None} for a in v.get("adversarios") or []]
+    js = [{"rotulo": "Você", "pct": _pct_placar(m), "val": m.get("total_val"), "voce": True, "jog": v.get("jogador")}] + \
+         [{"rotulo": a["rotulo"], "pct": _pct_placar(a), "val": a.get("total_val"), "voce": False, "jog": None} for a in v.get("adversarios") or []]
     fechada = bool(v.get("placar_rodada"))
     if fechada:                                                          # rodada fechada: o servidor já mandou pontos e retorno de cada um
         js = [{"rotulo": x["rotulo"], "pct": float(x["ret_pct"] if x["ret_pct"] is not None else 0.0), "voce": x["voce"], "jog": None, "pts": x["pts"]}
