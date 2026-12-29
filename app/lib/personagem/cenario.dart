@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../aviso.dart';
 import 'aro_vip.dart';
+import 'comprar_peca.dart';
 import '../perfil_pecas.dart';
 import 'editor_pecas.dart';
 import 'personagem.dart';
@@ -66,9 +67,8 @@ class MiniCenario extends StatelessWidget {
       });
 }
 
-/// Uma peça ou um cenário que a pessoa ainda não tem: diz como ganhar ou quanto custa.
-void avisarTrancado(BuildContext context, Map it, {double embaixo = 14}) => avisar(context, it['so_liga'] != null ? comoGanhaLiga(it['so_liga']) : 'Compre na Loja por ${it['preco_tc']} TickerCoins.',
-    tom: TomAviso.trancado, titulo: '${it['nome']}', embaixo: embaixo);
+/// Uma peça ou um cenário que não se vende: diz em que liga se ganha.
+void avisarTrancado(BuildContext context, Map it, {double embaixo = 14}) => avisar(context, comoGanhaLiga(it['so_liga']), tom: TomAviso.trancado, titulo: '${it['nome']}', embaixo: embaixo);
 
 /// O avatar salvo por último neste aparelho: as telas trocam na hora, sem mostrar o antigo enquanto o servidor responde.
 final avatarSalvo = ValueNotifier<Map<String, dynamic>?>(null);
@@ -80,8 +80,9 @@ Future<void> salvarPersonagem(Api api, Map<String, String> cfg) async {
 }
 
 /// A folha do lápis: escolhe o cenário do perfil. A escolha já aparece no palco, atrás da folha, e só vale depois de salvar.
-Future<void> escolherCenario(BuildContext context,
-    {required List<Map<String, dynamic>> itens, required Map<String, String> cfg, required String Function() atual, required bool Function(Map<String, dynamic>) livre, required void Function(String) aoEscolher, required void Function(Map<String, dynamic>) aoBloqueado}) {
+/// O trancado se compra ali mesmo e já fica escolhido; o que só se ganha na liga fecha a folha e vai para [aoBloqueado]; o que deu errado, para [aoErro].
+Future<void> escolherCenario(BuildContext context, Api api,
+    {required List<Map<String, dynamic>> itens, required Map<String, String> cfg, required String Function() atual, required bool Function(Map<String, dynamic>) livre, required void Function(String) aoEscolher, required void Function(Map<String, dynamic>) aoBloqueado, required void Function(String) aoErro}) {
   final altura = MediaQuery.sizeOf(context).height * .52;
   return showModalBottomSheet<void>(
     context: context,
@@ -123,14 +124,19 @@ Future<void> escolherCenario(BuildContext context,
                         nome: '${it['nome']}',
                         preco: livre(it) ? null : it['so_liga'] != null ? 'Liga ${it['so_liga']}' : '${it['preco_tc']} TC',
                         escolhido: atual() == it['id'],
-                        aoTocar: () {
-                          if (livre(it)) {
-                            aoEscolher('${it['id']}');
-                            muda(() {});
-                          } else {
+                        aoTocar: () async {
+                          if (!livre(it) && it['so_liga'] != null) {
                             Navigator.of(ctx).pop(); // o aviso aparece na tela, que fica atrás da folha
-                            aoBloqueado(it);
+                            return aoBloqueado(it);
                           }
+                          try {
+                            if (!livre(it) && !await comprarPeca(ctx, api, 'cenario', it, cfg: cfg)) return;
+                          } catch (e) {
+                            if (ctx.mounted) Navigator.of(ctx).pop();
+                            return aoErro('$e');
+                          }
+                          aoEscolher('${it['id']}');
+                          if (ctx.mounted) muda(() {});
                         },
                         child: MiniCenario('${it['id']}', cfg: cfg),
                       ),

@@ -14,6 +14,7 @@ import '../perfil_pecas.dart';
 import '../termos.dart' show abrirSite;
 
 import 'cenario.dart';
+import 'comprar_peca.dart';
 import 'editor_pecas.dart';
 import 'personagem.dart';
 import '../toque.dart';
@@ -182,10 +183,19 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
     _mostrarEscolhido();
   }
 
-  void _cenario() => escolherCenario(context,
-      itens: _itens['cenario']!, cfg: _cfg, atual: () => _cfg['cenario']!, livre: _livre, aoEscolher: (id) => _escolher('cenario', id), aoBloqueado: _bloqueado);
+  void _cenario() => escolherCenario(context, widget.api,
+      itens: _itens['cenario']!, cfg: _cfg, atual: () => _cfg['cenario']!, livre: _livre, aoEscolher: (id) => _escolher('cenario', id),
+      aoBloqueado: (it) => avisarTrancado(context, it, embaixo: _altoRodape), aoErro: (e) => mounted ? _avisar(e) : null);
 
-  void _bloqueado(Map<String, dynamic> it) => avisarTrancado(context, it, embaixo: _altoRodape);
+  /// Peça trancada: compra ali mesmo e já veste; a que só se ganha na liga diz como.
+  Future<void> _bloqueado(String campo, Map<String, dynamic> it) async {
+    if (it['so_liga'] != null) return avisarTrancado(context, it, embaixo: _altoRodape);
+    try {
+      if (await comprarPeca(context, widget.api, campo, it, cfg: _cfg) && mounted) setState(() => _escolher(campo, '${it['id']}'));
+    } catch (e) {
+      if (mounted) _avisar('$e');
+    }
+  }
 
   /// O aviso fica acima do Salvar, para não cobrir o botão.
   void _avisar(String t, {TomAviso tom = TomAviso.erro}) => avisar(context, t, tom: tom, embaixo: _altoRodape);
@@ -333,7 +343,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
                   nome: '${it['nome']}',
                   escolhida: _cfg[a.cor] == it['id'],
                   livre: _livre(it),
-                  aoTocar: () => _livre(it) ? _escolher(a.cor!, '${it['id']}') : _bloqueado(it),
+                  aoTocar: () => _livre(it) ? _escolher(a.cor!, '${it['id']}') : _bloqueado(a.cor!, it),
                 ),
             ],
           ),
@@ -397,7 +407,7 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
       preco: _livre(it) ? null : it['so_liga'] != null ? 'Liga ${it['so_liga']}' : '${it['preco_tc']} TC',
       escolhido: _cfg[campo] == id,
       desce: chapeu ? 27 * u : 0, // a etiqueta de preço não pode cobrir a coroa
-      aoTocar: () => _livre(it) ? _escolher(campo, id) : _bloqueado(it),
+      aoTocar: () => _livre(it) ? _escolher(campo, id) : _bloqueado(campo, it),
       child: Stack(alignment: Alignment.topCenter, clipBehavior: Clip.none, children: [
         // o fundo escolhido também aparece aqui: sem ele, pele escura some no cartão azul
         if (fundo != null)

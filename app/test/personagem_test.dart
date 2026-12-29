@@ -35,6 +35,24 @@ Future<void> montar(WidgetTester t, Widget w) async {
   await t.pump(const Duration(milliseconds: 100));
 }
 
+Map<String, dynamic> _colecao() => {
+      'abas': [
+        {'id': 'cenario', 'grupos': [{'nome': 'Mercado', 'itens': [
+          {'id': 'av_cenario_touro', 'nome': 'Touro dourado', 'kind': 'avatar', 'preco': 250, 'tem': false, 'raridade': {'rotulo': 'Épico', 'cor': '#B184F2'}, 'previa': {'tipo': 'avatar', 'campo': 'cenario', 'peca': 'touro'}},
+        ]}]},
+        {'id': 'avatar', 'grupos': [{'nome': 'Rosto', 'itens': [
+          {'id': 'av_oculos_visor_neon', 'nome': 'Visor neon', 'kind': 'avatar', 'preco': 150, 'tem': false, 'raridade': {'rotulo': 'Raro', 'cor': '#4DA3FF'}, 'previa': {'tipo': 'avatar', 'campo': 'oculos', 'peca': 'visor_neon'}},
+        ]}]},
+      ],
+      'saldo': 300,
+    };
+
+Future<void> passar(WidgetTester t) async {
+  for (var i = 0; i < 9; i++) {
+    await t.pump(const Duration(milliseconds: 100)); // a janela de compra tem luzes que não param: nada de pumpAndSettle
+  }
+}
+
 void main() {
   setUpAll(() {
     final j = jsonDecode(File('assets/personagem/adventurer.json').readAsStringSync()) as Map<String, dynamic>;
@@ -44,6 +62,8 @@ void main() {
   testWidgets('editor: escolhe peças em tempo real, desfaz e confirma salvando só a configuração', (t) async {
     final api = ApiFalsa({
       'GET /perfil/personagem': (_) => {'catalogo': catalogo(), 'personagem': null, 'obrigatorio': true},
+      'GET /colecao': (_) => _colecao(),
+      'POST /loja/comprar': (_) => {'ok': true},
       'POST /perfil/personagem': (c) => {'personagem': c!['personagem'], 'obrigatorio': false},
     });
     var concluiu = false;
@@ -64,14 +84,17 @@ void main() {
     await t.pump(const Duration(milliseconds: 300));
     await t.tap(find.byKey(const ValueKey('aba_oculos')));
     await t.pump();
-    await t.tap(find.byKey(const ValueKey('opcao_oculos_visor_neon')));      // da Loja: bloqueada
-    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.byKey(const ValueKey('opcao_oculos_visor_neon')));      // da Loja: compra ali mesmo e já veste
+    await passar(t);
+    await t.tap(find.byKey(const Key('comprar_sim')));
+    await passar(t);
+    expect(api.corpos[api.chamadas.indexOf('POST /loja/comprar')]!['pid'], 'av_oculos_visor_neon');
     await t.tap(find.byKey(const Key('editor_salvar')));
     await t.pump(const Duration(milliseconds: 300));
     final corpo = api.corpos[api.chamadas.indexOf('POST /perfil/personagem')]!['personagem'] as Map;
     expect(corpo['pele'], 'pele8');
     expect(corpo['cabelo'], 'long16');
-    expect(corpo['oculos'], 'nenhum');
+    expect(corpo['oculos'], 'visor_neon');
     expect(concluiu, isTrue);
   });
 
@@ -138,7 +161,7 @@ void main() {
     expect(svgPersonagem(personagemDe({'chapeu': 'cartola'}), p), isNot(contains('clip-path')));
   });
 
-  testWidgets('lápis: troca o cenário do perfil, avisa o que é pago e desfaz', (t) async {
+  testWidgets('lápis: troca o cenário do perfil, desiste de comprar e desfaz', (t) async {
     final cat = catalogo();
     (cat['abas'] as List).add({'id': 'cenario', 'nome': 'Cenário', 'tipo': 'peca', 'itens': [
       {'id': 'alta', 'nome': 'Mercado em alta', 'preco_tc': 0, 'liberado': true},
@@ -147,6 +170,7 @@ void main() {
     ]});
     final api = ApiFalsa({
       'GET /perfil/personagem': (_) => {'catalogo': cat, 'personagem': personagemPadrao},
+      'GET /colecao': (_) => _colecao(),
       'POST /perfil/personagem': (c) => {'personagem': c!['personagem']},
     });
     await montar(t, EditorPersonagem(api: api, aoConcluir: () {}));
@@ -155,9 +179,11 @@ void main() {
     await t.tap(find.byKey(const ValueKey('opcao_cenario_calmo')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const ValueKey('opcao_cenario_touro')));
+    await passar(t);
+    await t.tap(find.byKey(const Key('comprar_nao')));
     await t.pumpAndSettle();
-    expect(find.text('Compre na Loja por 250 TickerCoins.'), findsOneWidget);
-    expect(find.byKey(const Key('cenario_fechar')), findsNothing);
+    await t.tap(find.byKey(const Key('cenario_fechar')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('editor_salvar')));
     await t.pump(const Duration(milliseconds: 300));
     expect((api.corpos.last!['personagem'] as Map)['cenario'], 'calmo');
