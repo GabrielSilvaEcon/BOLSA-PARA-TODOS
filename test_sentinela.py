@@ -219,3 +219,16 @@ def test_ocorrencias_antigas_somem_e_excluir_a_conta_apaga_o_caso(jogo):  # noqa
     import inspect
     assert '("contem", h)' in inspect.getsource(EX)
     assert all(h(A) in r["id"] for r in banco._cfg_prefixo("sen"))
+
+
+def test_painel_mostra_quais_contas_tem_trofeus_sem_explicacao(chefe):  # noqa: F811
+    # conta impossível: 500 troféus sem nenhuma partida (500 > 0*40). A coerente não entra.
+    banco.sis_estado_gravar("ana@x.com", "trofeus", {"trade": {"t": 500, "max": 100, "n": 0}})
+    banco.sis_estado_gravar("bia@x.com", "trofeus", {"trade": {"t": 80, "max": 100, "n": 5}})
+    banco.sis_estado_gravar("ana@x.com", "perfil_jogador", {"usuario": "ana_teste", "nome": "Ana"})
+    banco._CFG_CACHE.clear()
+    rk = SEN.painel(chefe)["ranking"]
+    assert rk["incoerentes"] >= 1
+    achados = {c["usuario"]: c for c in rk["quais_incoerentes"]}
+    assert "@ana_teste" in achados and achados["@ana_teste"]["trofeus"] == 500 and achados["@ana_teste"]["partidas"] == 0
+    assert all(c["usuario"] != "@bia" for c in rk["quais_incoerentes"])

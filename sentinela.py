@@ -478,8 +478,13 @@ def _ranking(perfis: dict, suspeitos: set[str]) -> dict:
         g = (r["dados"] or {}).get("trade") or {}
         linhas.append((int(g.get("t") or 0), int(g.get("max") or 0), int(g.get("n") or 0), banco._h_conta(r["email"])))
     linhas.sort(reverse=True)
-    ruins = [h for t, mx, n, h in linhas if t > mx or t > n * 40]
-    return {"conferidos": len(linhas), "incoerentes": len(ruins), "suspeitos_top100": sum(1 for x in linhas[:100] if x[3] in suspeitos)}
+    ruins = [(h, t, mx, n) for t, mx, n, h in linhas if t > mx or t > n * 40]
+
+    def quem(h):
+        u = (perfis.get(h, (None, {}))[1] or {}).get("usuario")
+        return ("@" + u) if u else "sem nome"
+    return {"conferidos": len(linhas), "incoerentes": len(ruins), "suspeitos_top100": sum(1 for x in linhas[:100] if x[3] in suspeitos),
+            "quais_incoerentes": [{"usuario": quem(h), "trofeus": t, "recorde": mx, "partidas": n} for h, t, mx, n in ruins[:60]]}
 
 
 def _livro() -> dict:
