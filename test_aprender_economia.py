@@ -21,7 +21,7 @@ def test_dez_trilhas_e_cada_uma_fecha_com_o_desafio():
         assert [bool(J.LICAO_POR_ID[i].get("desafio")) for i in u["licoes"]] == [False] * (len(u["licoes"]) - 1) + [True]
     assert AA.tem_nivelamento("economia")
     for u in TM.UNIDADES:
-        assert u["so_br"] and [bool(J.LICAO_POR_ID[i].get("desafio")) for i in u["licoes"]] == [False] * (len(u["licoes"]) - 1) + [True]
+        assert [bool(J.LICAO_POR_ID[i].get("desafio")) for i in u["licoes"]] == [False] * (len(u["licoes"]) - 1) + [True]
 
 
 def test_tamanho_das_licoes_e_mistura_de_formatos():

@@ -49,7 +49,7 @@ def textos(area: str) -> list[str]:
             s.extend(x.get("rotulo") or "" for x in g.get("linhas", []) + g.get("pontos", []))
             s.extend(g.get("nomes") or [])
 
-    unidades = AA.unidades_da_area(area, br=False)          # as trilhas só do Brasil (so_br) ficam sem tradução
+    unidades = AA.unidades_da_area(area)
     if area == "certificacoes":                             # cada certificação tem o seu nome e as suas trilhas
         s += [c[k] for c in AA.CERTIFICACOES for k in ("titulo", "sub", "descricao")]
         unidades = [u for c in AA.CERTIFICACOES for u in AA.unidades_da_area(area, c["id"])]

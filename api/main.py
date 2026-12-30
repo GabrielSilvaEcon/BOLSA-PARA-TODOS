@@ -4487,13 +4487,8 @@ def jornada_conteudo():
     return JC
 
 
-def _apr_br(accept_language: str | None = Header(None)) -> bool:
-    """O app em outro idioma avisa pelo cabeçalho Accept-Language: ali não entram as trilhas que só existem em português do Brasil."""
-    return not accept_language or accept_language.lower().startswith("pt-br")
-
-
 @app.get("/aprender")
-def aprender(q: Quem = Depends(quem), br: bool = Depends(_apr_br)) -> dict:
+def aprender(q: Quem = Depends(quem)) -> dict:
     """Trilha de estudo: resumo (XP, meta do dia, ofensiva, revisão) e o mapa das unidades com o estado de cada lição (nada fica trancado)."""
     _, p = _prog_estudo(q)
     r = JO.resumo(p)
@@ -4502,11 +4497,11 @@ def aprender(q: Quem = Depends(quem), br: bool = Depends(_apr_br)) -> dict:
     import aprender_areas as AA
     j = JO._jor(p)
     # "mapa" (todas as unidades) continua para os apps antigos; o app novo usa "areas" e abre cada área em /aprender/area/{id}
-    return {"resumo": r, "nivel": ne, "mapa": JO.mapa(p), "em_andamento": bool(s and not JO.terminada(s)), "areas": AA.resumo_areas(j["licoes"], j["erros"], br)}
+    return {"resumo": r, "nivel": ne, "mapa": JO.mapa(p), "em_andamento": bool(s and not JO.terminada(s)), "areas": AA.resumo_areas(j["licoes"], j["erros"])}
 
 
 @app.get("/aprender/area/{area}")
-def aprender_area(area: str, cert: str | None = None, q: Quem = Depends(quem), br: bool = Depends(_apr_br)) -> dict:
+def aprender_area(area: str, cert: str | None = None, q: Quem = Depends(quem)) -> dict:
     """Uma área do Aprender: as trilhas dela (com a próxima lição contada dentro da área) e os erros que esperam revisão ali.
     Em Certificações sem `cert`, devolve a lista de certificações; com `cert`, as trilhas daquela certificação."""
     import aprender_areas as AA
@@ -4515,7 +4510,7 @@ def aprender_area(area: str, cert: str | None = None, q: Quem = Depends(quem), b
         raise HTTPException(404, "área não encontrada")
     _, p = _prog_estudo(q)
     j = JO._jor(p)
-    out = {"resumo": JO.resumo(p), "area": a, "cert": AA.CERT_POR_ID.get(cert) if cert else None, "erros": len(AA.erros_da_area(j["erros"], area, cert, br)),
+    out = {"resumo": JO.resumo(p), "area": a, "cert": AA.CERT_POR_ID.get(cert) if cert else None, "erros": len(AA.erros_da_area(j["erros"], area, cert)),
            "nivelamento": AA.tem_nivelamento(area) and cert is None,
            "simulado": {"questoes": AA.SIMULADO_QUESTOES, "corte": AA.SIMULADO_CORTE} if AA.tem_simulado(cert) else None}
     try:
@@ -4524,7 +4519,7 @@ def aprender_area(area: str, cert: str | None = None, q: Quem = Depends(quem), b
         out["recomendada"] = None
     if area == "certificacoes" and cert is None:
         return {**out, "certificacoes": AA.certificacoes(j["licoes"]), "mapa": []}
-    return {**out, "mapa": AA.mapa_area(j["licoes"], area, cert, br)}
+    return {**out, "mapa": AA.mapa_area(j["licoes"], area, cert)}
 
 
 @app.get("/aprender/aula/{aid}")
@@ -4539,7 +4534,7 @@ def aprender_aula(aid: str, q: Quem = Depends(quem)) -> dict:
 
 
 @app.post("/aprender/licao/{lid}")
-def aprender_comecar(lid: str, q: Quem = Depends(quem), br: bool = Depends(_apr_br)) -> dict:
+def aprender_comecar(lid: str, q: Quem = Depends(quem)) -> dict:
     """Começa a lição (ou a revisão, com lid = 'revisao'). Devolve a 1ª pergunta."""
     import aprender_ajustes as AJ
     AJ.atualizar_se_vencido()                            # ajustes da administração (texto/fonte) valem para quem começa agora
@@ -4555,7 +4550,7 @@ def aprender_comecar(lid: str, q: Quem = Depends(quem), br: bool = Depends(_apr_
             raise HTTPException(400, "Esta certificação ainda não tem simulado.")
     elif lid.startswith("nivel:"):                       # teste de nivelamento opcional da área: nivel:<area>
         import aprender_areas as AA
-        s = AA.iniciar_nivelamento(lid.split(":", 1)[1], br)
+        s = AA.iniciar_nivelamento(lid.split(":", 1)[1])
         if not s:
             raise HTTPException(400, "Esta área ainda não tem teste de nivelamento.")
     elif lid.startswith("revisao:"):                     # revisão só de uma área (e certificação): revisao:<area>[:<cert>]
@@ -4565,7 +4560,7 @@ def aprender_comecar(lid: str, q: Quem = Depends(quem), br: bool = Depends(_apr_
         if area not in AA.AREA_POR_ID:
             raise HTTPException(404, "área não encontrada")
         _, p = _prog_estudo(q)
-        s = AA.iniciar_revisao_area(JO._jor(p)["erros"], area, cert, JO.TAM_REVISAO, br)
+        s = AA.iniciar_revisao_area(JO._jor(p)["erros"], area, cert, JO.TAM_REVISAO)
         if not s:
             raise HTTPException(400, "Nada para revisar nesta área. Bom trabalho!")
     else:

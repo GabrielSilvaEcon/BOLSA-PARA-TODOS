@@ -164,7 +164,7 @@ _l("oferta", "A lei da oferta", "🏭", "predio", INI, "fmi_oferta enap_micro",
    "**O que muda a oferta sem mexer no preço de venda:** o custo dos insumos, a tecnologia, o clima, os impostos e o número de vendedores.\n\n"
    "**Exemplo do dia a dia:** uma geada estraga parte do café. Há menos café para vender, mesmo que as pessoas queiram a mesma quantidade.\n\n"
    "**Em uma frase:** preço mais alto atrai produção; custo mais alto afasta.",
-   C("Com o preço mais alto e o resto igual, os produtores tendem a oferecer ___.", "mais|menos|nada|só à noite", 0, "Vender passa a compensar mais, então produz-se mais."),
+   C("Com o preço mais alto e o resto igual, os produtores tendem a oferecer ___.", "mais unidades|menos unidades|nada|só à noite", 0, "Vender passa a compensar mais, então produz-se mais."),
    E("Uma geada destrói parte da colheita de café. O que muda primeiro?", "A vontade de beber café|A renda das pessoas|A oferta, que diminui|O preço do chá", 2, "Há menos produto para vender: é um choque de oferta."),
    P("Ligue o acontecimento ao efeito na oferta.", "Máquina mais eficiente=Oferta aumenta|Adubo mais caro=Oferta diminui", "Custo menor facilita produzir; custo maior dificulta."),
    V("Uma tecnologia que barateia a produção tende a aumentar a oferta.", True, "Com custo menor, mais unidades passam a compensar."),
@@ -270,7 +270,7 @@ _l("ciclos", "Ciclos econômicos", "🎢", "grafico", MED, "fgv_ciclos",
    O("Coloque as fases em ordem, a partir da expansão.", "Expansão|Pico|Recessão|Vale", "Depois do vale começa outra expansão, e o ciclo recomeça."),
    E("O que caracteriza uma recessão?", "Queda da atividade espalhada por vários setores|Um dia ruim na bolsa|Um produto mais caro|A troca de governo", 0, "Ela atinge muitos setores e chega ao emprego e à renda."),
    V("Dá para saber o dia exato em que a economia chegou ao pico na mesma hora.", False, "Os dados chegam com atraso e a data só é definida depois."),
-   C("O ponto mais baixo do ciclo se chama ___.", "teto|pico|vale|margem", 2, "É o fim da recessão e o começo da próxima expansão."),
+   C("O ponto mais baixo do ciclo se chama ___.", "degrau|pico|vale|margem", 2, "É o fim da recessão e o começo da próxima expansão."),
    E("Ações costumam se mexer antes da economia porque o mercado olha para...", "o ano passado|o futuro esperado|o feriado|o tamanho das empresas", 1, "O preço tenta antecipar o que vem. E também erra: antecipar não é adivinhar."))
 _l("gini", "Renda e desigualdade", "🍰", "balanca", MED, "ibge_gini",
    "Dois países com a mesma renda média podem ser muito diferentes por dentro.\n\n"
@@ -366,7 +366,7 @@ _l("divida", "Dívida pública", "📜", "cofre", MED, "enap_divida tesouro_dida
    V("Toda dívida pública é sinal de má gestão.", False, "Depende do uso e da capacidade de pagar. Pode financiar obras de longo prazo."),
    E("Por que comparar a dívida com o PIB?", "Para saber quem deve mais em dólar|Para ver a dívida diante do tamanho da economia|Porque o PIB paga imposto|Porque é obrigatório na bolsa", 1, "É como comparar a dívida de uma família com a renda dela."),
    O("Coloque em ordem o que pode acontecer quando cresce o medo de calote.", "Os credores ficam receosos|Pedem juros maiores|A dívida fica mais cara|Sobra menos dinheiro para outros gastos", "O risco percebido aumenta o custo de pegar emprestado."),
-   C("O governo toma dinheiro emprestado principalmente vendendo ___.", "ouro|ações|imóveis|títulos públicos", 3, "São os mesmos títulos que as pessoas compram no Tesouro Direto."))
+   C("O governo toma dinheiro emprestado principalmente vendendo ___.", "ouro|ações de empresas|imóveis|títulos públicos", 3, "São os mesmos títulos que as pessoas compram no Tesouro Direto."))
 _desafio()
 
 # ------------------------------------------------------------------ 6. câmbio
@@ -405,7 +405,7 @@ _l("externas", "As contas com o mundo", "🚢", "balanca", AVA, "bcb_externo",
    "**Déficit externo é ruim?** Depende de como é coberto. Investimento em fábrica costuma ser mais estável do que dinheiro que entra e sai rápido.\n\n"
    "**Em uma frase:** todo déficit com o mundo precisa ser financiado por alguém.",
    P("Ligue o exemplo à conta.", "Venda de soja ao exterior=Balança comercial|Empresa estrangeira abre uma fábrica=Conta financeira", "Mercadorias ficam na balança comercial; investimentos, na conta financeira."),
-   C("Exportações menos importações de bens é a balança ___.", "comercial|fiscal|de cozinha|monetária", 0, "Se exporta mais do que importa, há superávit comercial."),
+   C("Exportações menos importações de bens é a balança ___.", "comercial|familiar|de cozinha|monetária", 0, "Se exporta mais do que importa, há superávit comercial."),
    V("Um país com déficit em transações correntes precisa de recursos de fora.", True, "Ele gasta com o exterior mais do que recebe, e alguém financia a diferença."),
    E("Qual entrada de dinheiro costuma ser mais estável?", "Aplicação de poucos dias|Compra e venda no mesmo dia|Construção de uma fábrica|Troca de moeda no aeroporto", 2, "Não dá para desmontar uma fábrica de um dia para o outro."),
    E("Superávit comercial significa que o país...", "arrecadou mais imposto|exportou mais do que importou|tem inflação zero|não deve nada", 1, "Fala só do comércio de bens, e não da dívida nem das contas do governo."))
@@ -491,7 +491,7 @@ _l("tempo", "O dinheiro no tempo", "⏱️", "moeda", INI, "enap_matfin bcb_calc
    "**A regra de ouro:** nunca some ou compare valores de datas diferentes sem trazê-los para a mesma data.\n\n"
    "**Em uma frase:** dinheiro tem data, e a taxa leva de uma data para outra.",
    E("Por que receber hoje costuma ser melhor do que receber o mesmo valor daqui a um ano?", "Porque a nota estraga|Porque o ano pode não acabar|Porque o governo proíbe esperar|Porque o dinheiro de hoje pode render", 3, "Investido hoje, ele será maior daqui a um ano."),
-   C("Quanto um valor de hoje se torna depois de render é o valor ___.", "presente|futuro|perdido|fixo", 1, "Valor presente é o de hoje; valor futuro é o de depois."),
+   C("Quanto um valor de hoje se torna depois de render é o valor ___.", "atual|futuro|perdido|fixo", 1, "Valor presente é o de hoje; valor futuro é o de depois."),
    E("Hipotético: R$ 200 a 10% ao ano. Quanto em um ano?", "R$ 210|R$ 202|R$ 220|R$ 300", 2, "10% de 200 é 20; 200 + 20 = 220."),
    V("Somar uma parcela de hoje com uma do ano que vem, sem ajuste, dá o valor certo da dívida hoje.", False, "Os valores estão em datas diferentes. É preciso trazer a parcela futura para hoje."),
    P("Ligue a operação ao que ela faz.", "Capitalizar=Levar um valor para o futuro|Descontar=Trazer um valor para hoje", "Uma multiplica pelo fator de juros; a outra divide."))
@@ -533,7 +533,7 @@ _l("real", "Taxa nominal e taxa real", "🛒", "carrinho", MED, "b3_juro_real en
    E("A taxa real mostra...", "o ganho de poder de compra|o imposto pago|a taxa do banco|o rendimento na tela", 0, "Ela desconta o aumento dos preços."),
    E("Hipotético: rendimento de 8% e inflação de 8%. O ganho real foi de...", "16%|8%|1%|zero", 3, "O dinheiro cresceu no mesmo ritmo dos preços: compra o mesmo de antes."),
    V("A conta exata da taxa real divide os fatores, em vez de só subtrair.", True, "Subtrair é uma boa aproximação quando as taxas são baixas."),
-   C("Se a inflação passa do rendimento, a taxa real é ___.", "alta|negativa|nominal|igual", 1, "O saldo aumenta, mas compra menos coisas."),
+   C("Se a inflação passa do rendimento, a taxa real é ___.", "alta|negativa|nominal|proibida", 1, "O saldo aumenta, mas compra menos coisas."),
    P("Ligue a situação ao resultado.", "Rende 10%, inflação 4%=Poder de compra sobe|Rende 5%, inflação 7%=Poder de compra cai", "O que vale é a comparação entre os dois números."))
 _l("parcelas", "Parcelas: Price e SAC", "🏠", "predio", MED, "caixa_sac_price enap_matfin",
    "Toda parcela tem duas partes: **juros** (o aluguel do dinheiro) e **amortização** (o que diminui a dívida).\n\n"
@@ -543,7 +543,7 @@ _l("parcelas", "Parcelas: Price e SAC", "🏠", "predio", MED, "caixa_sac_price 
    "**O outro lado:** a primeira parcela do SAC é mais pesada.\n\n"
    "**Dica:** adiantar parcelas do **fim** tira os juros que ainda viriam.\n\n"
    "**Em uma frase:** Price cabe melhor no começo; SAC custa menos no fim.",
-   P("Ligue o sistema à característica.", "Price=Parcelas iguais|SAC=Parcelas que diminuem", "No SAC, o que é igual é a amortização."),
+   P("Ligue o sistema à característica.", "Sistema Price=Parcelas iguais|Sistema SAC=Parcelas que diminuem", "No SAC, o que é igual é a amortização."),
    E("O que é amortização?", "O seguro do contrato|A multa por atraso|O imposto da parcela|A parte da parcela que diminui a dívida", 3, "O resto da parcela é juros."),
    V("Com a mesma taxa e o mesmo prazo, o SAC costuma pagar menos juros no total.", True, "A dívida cai mais rápido, então os juros são cobrados sobre um valor menor."),
    E("Exemplo hipotético: dívida de R$ 1.000, juros de 2% ao mês, primeira parcela de R$ 120. Quanto diminui a dívida?", "R$ 120|R$ 100|R$ 20|R$ 140", 1, "Os juros são 2% de 1.000 = 20. Os outros 100 abatem a dívida."),

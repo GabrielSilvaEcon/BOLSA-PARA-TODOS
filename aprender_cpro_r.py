@@ -228,7 +228,7 @@ LICOES = [
     ]),
     dict(id="lcr_tributos", unidade="ucr_fundos", titulo="Tributação por produto", icone="🧾", aula="acr_tributos", exercicios=[
         _ex("pares", "Ligue cada operação com ações à alíquota de IR sobre o ganho (pessoa física, na revisão).", "Day trade tem alíquota maior.",
-            pares=[("Operações comuns", "15%"), ("Day trade", "20%")]),
+            pares=[("Operações comuns", "15%"), ("Operações de day trade", "20%")]),
         _ex("escolha", "Qual é o IR retido na fonte (\"dedo-duro\") nas operações comuns com ações?", "0,005% sobre a venda; no day trade, 1% sobre o ganho.",
             opcoes=["0,005% sobre a venda", "1% sobre a venda", "15% sobre a venda", "Não há retenção"], correta=0),
         _ex("vf", "Fundos de ações têm come-cotas em maio e novembro.", "Fundos de ações não têm come-cotas; pagam 15% no resgate.", correta=False),

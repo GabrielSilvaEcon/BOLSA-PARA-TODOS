@@ -3,7 +3,7 @@
 Mesmo desenho da área Economia: cartão de abertura, 8 perguntas por lição em formatos variados e um Desafio de 10 no fim de cada trilha.
 Exemplos hipotéticos, nenhum ativo real, nada recomenda compra ou venda e nada promete ganho.
 Fontes conferidas em 2026-12-30: Caderno CVM 15 e páginas da Receita Federal lidas por inteiro; as demais, por pesquisa na web.
-Só em português do Brasil por enquanto (`so_br`): imposto, corretora e regras mudam em cada país."""
+Imposto, corretora e regras mudam em cada país: nos outros idiomas, as traduções trazem as de lá (app/assets/idiomas/licoes)."""
 from __future__ import annotations
 
 from aprender_formatos import C, E, G, M, O, P, T, V, W
@@ -43,7 +43,7 @@ INI, MED, AVA = "iniciante", "intermediario", "avancado"
 
 
 def _u(uid, titulo, icone, svg, cor, descricao):
-    UNIDADES.append(dict(id=uid, area="trading", so_br=True, titulo=titulo, icone=icone, icone_svg=svg, cor=cor, descricao=descricao, licoes=[]))
+    UNIDADES.append(dict(id=uid, area="trading", titulo=titulo, icone=icone, icone_svg=svg, cor=cor, descricao=descricao, licoes=[]))
 
 
 def _por(lid, nivel, fontes, exercicios, **campos):
@@ -96,9 +96,9 @@ _l("modal_daytrade", "Day trade sem ilusão", "🎢", "balanca", INI, "cvm_daytr
    E("No estudo citado pela CVM, o que aconteceu com a maioria de quem insistiu no mini índice?", "Ficou rica|Empatou|Teve prejuízo|Virou corretora", 2, "Entre os que passaram de 300 pregões, 91% tiveram prejuízo."),
    V("O estudo mostrou que quem insiste mais tempo passa a ganhar.", False, "Os resultados não melhoraram com o tempo de atividade."),
    E("\"Ganhe R$ 500 por dia, garantido!\" Como tratar essa oferta?", "Como sinal de alerta|Como oportunidade única|Como regra da bolsa|Como salário", 0, "Em renda variável não existe ganho garantido."),
-   C("Dinheiro da reserva de emergência ___ ser usado em day trade.", "deve|precisa|costuma|não deve", 3, "A reserva precisa estar disponível, e o day trade pode consumi-la depressa."),
+   C("Dinheiro da reserva de emergência ___ ser usado em day trade.", "sempre deve|precisa|costuma|não deve", 3, "A reserva precisa estar disponível, e o day trade pode consumi-la depressa."),
    M("O que torna o day trade difícil?", "Custos em cada operação|Alavancagem|Decisões rápidas sob pressão|Ganho certo no fim do mês", [0, 1, 2], "Os três primeiros pesam contra. O último não existe."),
-   E("Caio perdeu três dias seguidos e quer usar o dinheiro do aluguel. Qual é o melhor passo?", "Dobrar a aposta|Parar e voltar ao simulador|Pedir empréstimo|Copiar um grupo", 1, "Parar protege o dinheiro que tem outro destino."),
+   E("Caio perdeu três dias seguidos e quer usar o dinheiro do aluguel. Qual é o melhor passo?", "Dobrar a aposta|Parar e voltar ao simulador|Pedir empréstimo para operar|Copiar um grupo", 1, "Parar protege o dinheiro que tem outro destino."),
    W("Monte o aviso que todo iniciante deveria ler.", "Sem ganho garantido,|treine antes|e arrisque só|o que pode perder.", "É a versão curta de todo gerenciamento de risco."),
    V("Day trade é ilegal no Brasil.", False, "É permitido. O problema é o risco alto, e não a lei."))
 _l("modal_escolha", "Qual combina com a sua rotina", "🧩", "lupa", MED, "cvm_daytrade infomoney_modal b3_swing_dt",
@@ -336,7 +336,7 @@ _l("ell_ondas", "Cinco para lá, três para cá", "🌊", "grafico", MED, "xtb_e
    P("Ligue as ondas ao papel no impulso.", "1, 3 e 5=Avançam|2 e 4=Recuam", "Mesmo numa alta há pausas pelo caminho."),
    V("Elliott era contador e estudou os mercados nos anos 1930.", True, "Ele percebeu desenhos que se repetiam nos preços."),
    E("O que explicaria as ondas, na visão dele?", "A posição da Lua|O feriado bancário|A cor dos gráficos|O humor da multidão, que alterna otimismo e medo", 3, "O padrão viria do comportamento das pessoas em grupo."),
-   E("Numa ALTA, o que a onda 2 faz?", "Recua um pouco|Sobe mais que todas|Encerra o ciclo|Não existe", 0, "É a primeira pausa depois do avanço inicial."))
+   E("Numa ALTA, o que a onda 2 faz?", "Recua um pouco|Sobe mais que todas|Encerra o ciclo|Some do gráfico", 0, "É a primeira pausa depois do avanço inicial."))
 _l("ell_regras", "As três regras", "📏", "balanca", AVA, "xtb_elliott suno_elliott ebc_elliott",
    "Qualquer um consegue desenhar ondas num gráfico. Como saber se a contagem é válida? Existem três regras.",
    "Se uma destas regras for quebrada, a contagem está **errada** e precisa ser refeita.\n\n"
@@ -346,7 +346,7 @@ _l("ell_regras", "As três regras", "📏", "balanca", AVA, "xtb_elliott suno_el
    "**O que costuma ocorrer, sem ser regra:** a onda 3 é muitas vezes a mais longa, e as correções param perto de proporções de **Fibonacci**.\n\n"
    "**Na prática:** as regras servem para **descartar** contagens. Elas não provam que a restante está certa.\n\n"
    "**Em uma frase:** regra quebrada, contagem descartada.",
-   C("A onda 3 nunca pode ser a ___ entre a 1, a 3 e a 5.", "maior|primeira|última|menor", 3, "Se ela for a menor, a contagem está errada."),
+   C("A onda 3 nunca pode ser a ___ entre a 1, a 3 e a 5.", "mais longa|primeira|última|mais curta", 3, "Se ela for a mais curta, a contagem está errada."),
    E("A onda 2 caiu abaixo do início da onda 1. O que concluir?", "Está tudo certo|A onda 5 começou|A contagem está errada|O preço vai dobrar", 2, "A primeira regra foi quebrada."),
    T("Toque no fundo da QUARTA onda, que não pode entrar na área da primeira.", G(_IMPULSO, _ONDAS, [(2, 2, "abaixo"), (4, 4.5, "abaixo"), (6, 6, "abaixo"), (8, 5, "abaixo")]), 1, "Em B o preço para em 4,5, acima do topo da onda 1, que foi 3."),
    P("Ligue a onda à regra.", "Onda 2=Não passa do início da 1|Onda 3=Nunca é a menor|Onda 4=Não invade a área da 1", "São as três regras que toda contagem precisa respeitar."),
@@ -438,7 +438,7 @@ _desafio("cvm_daytrade cvm_vieses cvm_vieses_consumidor",
    E("Manchete fictícia: \"Ação sobe 300% e vira febre nas redes\". Que armadilha ronda quem entra agora?", "Backtest|FOMO|Gap|Revanche", 1, "A vontade nasce de ver os outros ganhando."),
    P("Ligue a cena à emoção.", "Vendi correndo no primeiro centavo=Medo|Tirei o alvo, quero o dobro=Ganância|Vou descontar a perda de ontem=Revanche", "Dar nome à emoção ajuda a não obedecer a ela."),
    V("Uma decisão boa pode terminar em prejuízo.", True, "O resultado de uma só operação também depende da sorte."),
-   C("Depois de atingir o limite de perda do dia, o melhor é ___.", "dobrar|reclamar|parar|pedir crédito", 2, "O limite só funciona quando é obedecido."),
+   C("Depois de atingir o limite de perda do dia, o melhor é ___.", "dobrar a aposta|culpar o mercado|parar|pedir crédito", 2, "O limite só funciona quando é obedecido."),
    E("Cinco ganhos seguidos, e Leo triplica o risco. Que viés é esse?", "Excesso de confiança|Aversão à perda|Medo|Paciência", 0, "Os acertos recentes fizeram o risco parecer menor."),
    W("Monte o lembrete do dia ruim.", "A bolsa|abre de novo|amanhã;|descanse hoje.", "Descansar também faz parte da estratégia."),
    E("O que vale mais ao revisar o mês?", "Só o saldo final|A opinião dos amigos|O maior ganho|Se você seguiu o plano", 3, "O processo é o que dá para repetir e melhorar."),
@@ -457,13 +457,13 @@ _l("trib_aliquotas", "Quanto se paga", "🧾", "balanca", MED, "rf_bolsa rf_calc
    "**Exemplo hipotético:** lucro de R$ 1.000 em day trade, já sem custos: R$ 200 de imposto.\n\n"
    "**Atenção:** as regras podem mudar. Confira a página da Receita Federal antes de pagar.\n\n"
    "**Em uma frase:** 15% no comum e 20% no day trade, sempre sobre o ganho.",
-   P("Ligue a operação à alíquota.", "Compra e venda em dias diferentes=15%|Compra e venda no mesmo dia=20%", "O day trade paga mais."),
+   P("Ligue a operação à alíquota.", "Vendeu em outro dia=15% do ganho|Vendeu no mesmo dia=20% do ganho", "O day trade paga mais."),
    C("O imposto da bolsa é calculado sobre o ___.", "valor da compra|saldo da conta|salário|ganho líquido", 3, "Sem ganho, não há imposto sobre a operação."),
-   E("Lucro líquido de R$ 1.000 em day trade. Qual é o imposto?", "R$ 200|R$ 150|R$ 1.000|R$ 20", 0, "20% de 1.000 são R$ 200."),
+   E("Lucro líquido de R$ 1.000 em day trade. Qual é o imposto?", "R$ 200 de imposto|R$ 150 de imposto|R$ 1.000 de imposto|R$ 20 de imposto", 0, "20% de 1.000 são R$ 200."),
    V("Corretagem e taxas podem ser descontadas do ganho antes do imposto.", True, "O imposto incide sobre o que sobrou depois dos custos."),
    E("Ganho de R$ 500, com R$ 20 de custos. Sobre quanto se calcula o imposto?", "R$ 520|R$ 480|R$ 500|R$ 20", 1, "São 500 − 20 = R$ 480 de ganho líquido."),
    W("Monte a regra do trader.", "Quinze no comum,|vinte|no day trade,|sempre sobre o ganho.", "É o resumo das duas alíquotas."),
-   E("Ana comprou na segunda e vendeu na terça. Que alíquota se aplica ao ganho?", "0%|20%|15%|50%", 2, "Os dias são diferentes, então é operação comum."),
+   E("Ana comprou na segunda e vendeu na terça. Que alíquota se aplica ao ganho?", "Nenhuma alíquota|20% do ganho|15% do ganho|50% do ganho", 2, "Os dias são diferentes, então é operação comum."),
    V("As regras de imposto sobre a bolsa são fixas para sempre.", False, "Elas podem mudar. A Receita Federal publica as que valem agora."))
 _l("trib_isencao", "A isenção dos R$ 20 mil", "🎟️", "cofre", MED, "rf_isencoes rf_bolsa",
    "Bia vendeu R$ 15 mil em ações no mês, com lucro, e não pagou imposto. Gui vendeu R$ 25 mil e pagou. Por quê?",
@@ -477,9 +477,9 @@ _l("trib_isencao", "A isenção dos R$ 20 mil", "🎟️", "cofre", MED, "rf_ise
    E("O limite de R$ 20 mil olha para...", "o lucro do mês|o saldo na corretora|o total de vendas de ações no mês|o salário", 2, "É a confusão mais comum: vale o total vendido."),
    V("A isenção dos R$ 20 mil vale para day trade.", False, "O day trade é tributado, seja qual for o valor vendido."),
    E("Vendas de ações de R$ 25 mil no mês, com lucro de R$ 500, sem day trade. O ganho é...", "isento|tributado|proibido|devolvido", 1, "As vendas passaram de R$ 20 mil, então o ganho paga imposto."),
-   M("Onde a isenção dos R$ 20 mil NÃO vale?", "Day trade|ETF de ações|Fundo imobiliário|Venda comum de R$ 5 mil em ações", [0, 1, 2], "A venda comum de ações dentro do limite é justamente o caso isento."),
+   M("Onde a isenção dos R$ 20 mil NÃO vale?", "Lucro em day trade|ETF de ações|Fundo imobiliário|Venda comum de R$ 5 mil em ações", [0, 1, 2], "A venda comum de ações dentro do limite é justamente o caso isento."),
    C("Vendas de ações de até R$ ___ mil no mês deixam o ganho comum isento.", "20|2|100|200", 0, "O limite vale para cada mês."),
-   W("Monte o alerta da pegadinha.", "Vale|o total vendido,|e não|o lucro.", "Lucro pequeno com venda grande também paga."),
+   W("Monte o alerta da pegadinha.", "O que conta é|o total vendido,|e não|o lucro.", "Lucro pequeno com venda grande também paga."),
    E("Gui vendeu R$ 12 mil em ações em maio e R$ 12 mil em junho. Ele passou do limite?", "Sim, a soma dá R$ 24 mil|Sim, todo mês|Só em junho|Não, a conta é feita mês a mês", 3, "Cada mês começa do zero, e nos dois ele ficou abaixo de R$ 20 mil."),
    P("Ligue o caso ao resultado.", "R$ 12 mil vendidos em ações, operação comum=Ganho isento|R$ 12 mil vendidos em day trade=Ganho tributado", "O mesmo valor, com regras diferentes."))
 _l("trib_prejuizo", "Prejuízo que vira desconto", "♻️", "cofre", AVA, "rf_compensacoes rf_retencoes",
@@ -493,9 +493,9 @@ _l("trib_prejuizo", "Prejuízo que vira desconto", "♻️", "cofre", AVA, "rf_c
    E("Perda comum de R$ 1.000 em março e ganho comum tributável de R$ 1.500 em abril. O imposto é sobre...", "R$ 1.500|R$ 2.500|R$ 1.000|R$ 500", 3, "A perda anterior é descontada: 1.500 − 1.000."),
    V("Perda de day trade pode ser descontada de ganho em operação comum.", False, "Perda de day trade só compensa ganho de day trade."),
    C("O prejuízo compensa ganhos do mesmo mês ou de meses ___.", "seguintes|anteriores|bissextos|sem vendas", 0, "Para os meses anteriores não vale."),
-   P("Ligue a retenção na fonte à operação.", "Day trade=1% sobre o ganho|Operação comum=0,005% sobre a venda", "São valores pequenos, que avisam a Receita da operação."),
+   P("Ligue a retenção na fonte à operação.", "Ganho em day trade=1% do ganho|Venda em operação comum=0,005% da venda", "São valores pequenos, que avisam a Receita da operação."),
    E("Para que serve o imposto já retido na fonte?", "Para nada|Vira multa|É descontado do imposto devido|Vai para o vendedor", 2, "Ele é um adiantamento do que você pagaria."),
-   W("Monte a regra da compensação.", "Day trade|com day trade;|comum|com comum.", "Cada perda só conversa com o seu próprio tipo."),
+   W("Monte a regra da compensação.", "Perda de day trade|com ganho de day trade;|perda comum|com ganho comum.", "Cada perda só conversa com o seu próprio tipo."),
    E("Por que anotar as perdas de cada mês?", "Para reclamar|Para poder descontá-las depois|Para receber de volta da bolsa|Porque dá sorte", 1, "Sem o controle, você pode pagar imposto a mais."),
    V("Um prejuízo em maio pode reduzir o imposto do ganho de abril.", False, "A compensação só vale para a frente."))
 _l("trib_darf", "DARF e declaração", "📅", "predio", AVA, "rf_calculo rf_bolsa rf_deducoes",
@@ -508,7 +508,7 @@ _l("trib_darf", "DARF e declaração", "📅", "predio", AVA, "rf_calculo rf_bol
    "**Na declaração anual:** as operações também precisam ser informadas. Quem teve ganho em day trade precisa declarar.\n\n"
    "**Em uma frase:** teve ganho tributado no mês, pague o DARF até o fim do mês seguinte.",
    E("Quem é responsável por pagar o imposto do ganho na bolsa?", "A bolsa|A empresa da ação|O próprio investidor|O gerente", 2, "A corretora só retém uma parte pequena. O resto é com você."),
-   C("O documento usado para pagar é o ___.", "RG|DARF|CEP|boleto da corretora", 1, "Para pessoa física na bolsa, o código é 6015."),
+   C("O documento usado para pagar é o ___.", "RG|DARF 6015|CEP|boleto da corretora", 1, "Para pessoa física na bolsa, o código é 6015."),
    E("Ganho tributado em maio. Até quando pagar?", "Último dia útil de junho|31 de dezembro|No mesmo dia|Em abril do outro ano", 0, "O prazo é o último dia útil do mês seguinte."),
    O("Coloque em ordem a conta do imposto do mês.", "Somar os ganhos|Descontar custos e perdas|Aplicar a alíquota|Tirar o que já foi retido e pagar", "O resultado final é o valor do DARF."),
    V("Quem pagou os DARFs do ano não precisa informar nada na declaração anual.", False, "O pagamento mensal não substitui a declaração."),
@@ -516,9 +516,9 @@ _l("trib_darf", "DARF e declaração", "📅", "predio", AVA, "rf_calculo rf_bol
    E("Ganho de R$ 1.000 em day trade, com R$ 10 já retidos. Quanto falta pagar?", "R$ 1.000|R$ 200|R$ 10|R$ 190", 3, "20% de 1.000 são 200; menos os 10 retidos, 190."),
    V("Pagar o DARF atrasado gera multa e juros.", True, "Quanto maior o atraso, maior o acréscimo."))
 _desafio("rf_bolsa rf_calculo rf_isencoes rf_compensacoes",
-   E("Manchete fictícia: \"Trader lucra R$ 2 mil no mesmo dia\". Quanto de imposto, sem custos nem perdas?", "R$ 300|R$ 400|R$ 200|Nada", 1, "Day trade paga 20%: 20% de 2.000 são R$ 400."),
+   E("Manchete fictícia: \"Trader lucra R$ 2 mil no mesmo dia\". Quanto de imposto, sem custos nem perdas?", "R$ 300 de imposto|R$ 400 de imposto|R$ 200 de imposto|Nenhum imposto", 1, "Day trade paga 20%: 20% de 2.000 são R$ 400."),
    V("Vender R$ 18 mil em ações no mês, em operações comuns, deixa o ganho isento.", True, "O total vendido ficou abaixo de R$ 20 mil."),
-   P("Ligue o número ao significado.", "15%=Operação comum|20%=Day trade|6015=Código do DARF", "Três números que todo trader brasileiro precisa conhecer."),
+   P("Ligue o número ao significado.", "15% do ganho=Operação comum|20% do ganho=Operação de day trade|Código 6015=DARF da pessoa física", "Três números que todo trader brasileiro precisa conhecer."),
    E("Perda de R$ 300 em day trade e ganho de R$ 300 em operação comum tributável. O que acontece?", "Um anula o outro|Os dois somem|A bolsa devolve|O ganho comum continua tributado", 3, "Os tipos são diferentes e não se compensam."),
    C("O prazo do DARF é o último dia útil do mês ___ ao do ganho.", "anterior|igual|seguinte|décimo", 2, "Ganho em maio, pagamento até o fim de junho."),
    E("Vendeu cotas de fundo imobiliário com lucro, no total de R$ 5 mil. É isento?", "Não: a isenção não vale para FII|Sim, por ser pouco|Sim, todo fundo é isento|Só aos domingos", 0, "O limite dos R$ 20 mil é para ações em operações comuns."),

@@ -36,24 +36,24 @@ MAIS = {
         V("Só os países ricos ganham com o comércio.", False, "Os dois lados podem ganhar, porque cada um se dedica ao que lhe custa menos.")]),
     # -------------------------------------------------------------- microeconomia
     "demanda": ("Barraca de limonada, 40 °C na rua. A fila dobra a esquina. O preço nem mudou: o que mudou foi a sede.", [
-        W("Monte a lei da demanda.", "Quanto|maior o preço,|menor|a quantidade|comprada.", "Vale quando o resto fica igual."),
+        W("Monte a lei da demanda.", "Quanto|maior o preço,|menor é|a quantidade|comprada.", "Vale quando o resto fica igual."),
         E("O ônibus ficou bem mais caro. O que se espera do uso da bicicleta?", "Que caia|Que acabe|Que fique igual para sempre|Que aumente", 3, "A bicicleta substitui o ônibus para parte das pessoas."),
         C("Se a renda das famílias aumenta, a demanda pela maioria dos produtos ___.", "aumenta|diminui|congela|desaparece", 0, "Com mais renda, dá para comprar mais a cada preço.")]),
     "oferta": ("O preço do tomate dobrou. O agricultor olha para o campo vazio e pensa: \"vou plantar mais\".", [
-        W("Monte a lei da oferta.", "Quanto maior|o preço,|mais|os produtores|querem vender.", "Produzir passa a compensar mais."),
+        W("Monte a lei da oferta.", "Quanto maior|o preço,|mais produto|os produtores|querem vender.", "Produzir passa a compensar mais."),
         E("O trigo ficou mais caro. O que tende a acontecer com o pão?", "Fica mais barato|O preço sobe, porque produzir custa mais|Some a vontade de comer pão|Nada muda", 1, "O custo do insumo reduz a oferta de pão naquele preço."),
         P("Ligue cada choque a quem ele atinge primeiro.", "Greve na fábrica=Oferta|Moda nas redes sociais=Demanda", "A greve reduz a produção; a moda aumenta a vontade de comprar.")]),
     "equilibrio": ("Só existem 5 copos de limonada e 50 pessoas com sede. O que você acha que acontece com o preço?", [
         T("Toque no ponto de equilíbrio.", G_OFERTA([(1, 8, "dir"), (4, 5, "acima"), (7, 8, "esq"), (1, 2, "dir")]), 1, "Em B as duas linhas se cruzam: a quantidade procurada é igual à oferecida."),
         E("Em dezembro muita gente quer viajar, e o número de voos quase não muda. Por que a passagem fica cara?", "Porque o avião pesa mais|Porque o combustível acaba|Porque é uma regra dos aeroportos|Porque há muita demanda para uma oferta limitada", 3, "Mais gente disputa os mesmos assentos, e o preço sobe."),
-        W("Monte a regra da oferta curta.", "Quanto|menor a oferta,|maior|o preço.", "Se a procura continua igual, menos produto significa preço maior.")]),
+        W("Monte a regra da oferta curta.", "Quanto|menor a oferta,|maior é|o preço.", "Se a procura continua igual, menos produto significa preço maior.")]),
     "elasticidade": ("O preço do sal dobra: você nem percebe. O do cinema dobra: você fica em casa. Mesma alta, reações diferentes.", [
         E("A farmácia sobe o preço do único remédio de uma doença grave. As vendas...", "acabam|dobram|caem pouco|caem muito", 2, "Sem substituto e com necessidade, a demanda é inelástica. Por isso alguns preços são regulados."),
         W("Monte a dica para reconhecer demanda elástica.", "Muitos|substitutos:|o cliente|troca|fácil.", "Com alternativas por perto, uma pequena alta já afasta compradores."),
         C("Com demanda inelástica, a empresa repassa custos com mais ___.", "medo|facilidade|imposto|atraso", 1, "Poucos clientes deixam de comprar quando o preço sobe.")]),
     "concorrencia": ("Uma só padaria no bairro: pão a R$ 2. Abre outra na mesma rua. Quanto custa o pão na semana seguinte?", [
         E("Só uma empresa leva internet a uma cidade. O que o morador costuma sentir?", "Preço alto e pouca escolha|Preço baixo e muita escolha|Internet grátis|Nenhuma diferença", 0, "Sem rival, a empresa tem menos motivo para melhorar ou baixar o preço."),
-        W("Monte a relação entre concorrência e preço.", "Mais|concorrência,|menos|poder|sobre o preço.", "Quem cobra demais perde clientes para o vizinho."),
+        W("Monte a relação entre concorrência e preço.", "Mais|concorrência,|menos poder|sobre o preço.", "Quem cobra demais perde clientes para o vizinho."),
         V("Duas empresas grandes se juntarem pode reduzir a concorrência.", True, "Por isso, no Brasil, fusões grandes são analisadas pelo Cade.")]),
     "falhas": ("A fábrica vende barato. O rio ao lado fica sujo. Quem está pagando a diferença?", [
         E("Um imposto sobre a poluição serve para...", "fazer a empresa sentir o custo que causa aos outros|aumentar a poluição|premiar a empresa|baixar salários", 0, "O custo que caía sobre os vizinhos passa a entrar na conta da empresa."),
@@ -66,7 +66,7 @@ MAIS = {
         C("Se as famílias gastam menos e nada mais muda, o PIB tende a ___.", "subir|dobrar|virar inflação|cair", 3, "O consumo das famílias é uma das maiores partes da conta.")]),
     "inflacao": ("Com R$ 50 você enchia uma sacola. Hoje ela volta pela metade. A nota é a mesma: o que ela compra, não.", [
         V("Imprimir mais dinheiro deixa um país mais rico.", False, "Se a produção não aumenta, mais dinheiro disputa os mesmos produtos, e os preços sobem."),
-        W("Monte o que a inflação faz.", "O mesmo|dinheiro|compra|cada vez|menos coisas.", "É a perda do poder de compra."),
+        W("Monte o que a inflação faz.", "O mesmo|dinheiro|já compra|cada vez|menos coisas.", "É a perda do poder de compra."),
         E("A gasolina subiu, e o frete também. Por que o preço da alface pode subir?", "Porque a alface usa gasolina para crescer|Porque é inverno|Porque o transporte entra no custo dela|Porque alface é importada", 2, "É a inflação de custos: a alta de um insumo passa para os produtos.")]),
     "desemprego": ("Ana está sem trabalho e manda currículos todo dia. Beto está sem trabalho e desistiu de procurar. Só um conta como desempregado.", [
         E("Beto desistiu de procurar emprego porque acha que não há vaga. Ele é...", "ocupado|desocupado|aposentado|desalentado", 3, "Ele gostaria de trabalhar, mas não procura, e por isso não entra na taxa."),
@@ -82,8 +82,8 @@ MAIS = {
         V("Se a renda de todos dobra, o Gini continua igual.", True, "A divisão não mudou: cada um tem a mesma parte do total.")]),
     # -------------------------------------------------------------- política monetária
     "bc": ("Se o Brasil fosse um carro, o Banco Central cuidaria do acelerador e do freio. O nome do pedal é Selic.", [
-        E("A inflação disparou para 10% ao ano. Você preside o Banco Central. Qual é a medida clássica?", "Subir os juros|Imprimir dinheiro|Baixar os juros|Fechar a bolsa", 0, "Juros maiores esfriam o consumo e ajudam a segurar os preços."),
-        W("Monte a divisão de tarefas.", "O CMN|define|a meta;|o Copom|escolhe os juros.", "Um diz aonde chegar, o outro decide como."),
+        E("A inflação disparou para 10% ao ano. Você preside o Banco Central. Qual é a medida clássica?", "Subir os juros|Imprimir mais dinheiro|Baixar os juros|Fechar a bolsa", 0, "Juros maiores esfriam o consumo e ajudam a segurar os preços."),
+        W("Monte a divisão de tarefas.", "O CMN fixa|a meta;|o Copom|escolhe|a taxa.", "Um diz aonde chegar, o outro decide como."),
         P("Ligue a decisão ao efeito imediato.", "Selic mais alta=Crédito mais caro|Selic mais baixa=Crédito mais barato", "A taxa básica serve de referência para as outras.")]),
     "transmissao": ("O Copom sobe a Selic hoje. O carnê da geladeira fica mais caro. Meses depois, a loja para de aumentar os preços.", [
         E("Paulo ia financiar um carro, mas os juros subiram. O mais provável é que ele...", "compre dois carros|adie a compra|abra uma fábrica|pague menos juros", 1, "Muitas decisões assim, somadas, esfriam a demanda."),
@@ -116,7 +116,7 @@ MAIS = {
         E("O dólar subiu muito. Qual empresa tende a receber mais reais pelo mesmo produto?", "A que importa peças|A que vende viagens ao exterior|A que exporta café|A que tem dívida em dólar", 2, "Ela recebe em dólar, que agora vale mais reais."),
         W("Monte o efeito da procura por dólares.", "Mais gente|comprando|dólares|empurra|a cotação para cima.", "É oferta e demanda, só que de moeda.")]),
     "externas": ("O Brasil vende soja e compra celulares. A diferença entre o que entra e o que sai em mercadorias tem nome.", [
-        W("Monte a conta da balança comercial.", "Exportações|de bens|menos|importações.", "Se o resultado é positivo, há superávit comercial."),
+        W("Monte a conta da balança comercial.", "Exportações|de bens|menos as|importações.", "Se o resultado é positivo, há superávit comercial."),
         E("Brasileiros gastam muito em viagens ao exterior. Isso entra em qual conta?", "Transações correntes, nos serviços|Conta financeira|Resultado primário|Dívida pública", 0, "Viagem é um serviço comprado de fora."),
         P("Ligue quem paga ao sentido do dinheiro.", "Turista estrangeiro no Rio=Entram dólares|Assinatura de um serviço de fora=Saem dólares", "Receber turistas funciona como uma exportação de serviço.")]),
     # -------------------------------------------------------------- estrutura do mercado
@@ -127,7 +127,7 @@ MAIS = {
     "book": ("No livro: compram a R$ 10,00 e vendem a R$ 10,02. Os dois centavos no meio têm nome e custam dinheiro.", [
         E("Hipotético: compra a R$ 5,00 e venda a R$ 5,40. O que esse livro indica?", "Mercado muito cheio|Pouca liquidez: spread grande|Lucro garantido|Erro da tela", 1, "O spread é de R$ 0,40, grande para um papel de R$ 5."),
         W("Monte a definição de spread.", "É a distância|entre|a melhor compra|e a|melhor venda.", "Quanto menor, mais barato entrar e sair."),
-        C("Quem vende a mercado recebe o preço da melhor oferta de ___.", "ontem|amanhã|fechamento|compra", 3, "A ordem encontra quem está disposto a comprar naquele momento.")]),
+        C("Quem vende a mercado recebe o preço da melhor oferta de ___.", "ontem|amanhã|feriado|compra", 3, "A ordem encontra quem está disposto a comprar naquele momento.")]),
     "liquidez": ("Vender um celular popular leva minutos. Vender uma casa leva meses. Na bolsa também existem \"celulares\" e \"casas\".", [
         E("Você precisa vender rápido um papel que quase ninguém negocia. O risco é...", "vender por menos do que esperava|pagar dois impostos|ganhar demais|virar sócio da bolsa", 0, "Com poucos compradores, é preciso aceitar um preço pior."),
         W("Monte a proteção contra a derrapagem.", "Ordem|limitada|define|o pior preço|aceito.", "Em troca, ela pode não ser executada."),
@@ -139,7 +139,7 @@ MAIS = {
     "leiloes": ("Antes de o pregão abrir, compradores e vendedores já deixaram suas ofertas. Falta só achar o preço que atende mais gente.", [
         O("Coloque em ordem um leilão.", "As ofertas são enviadas|A bolsa calcula o preço|Os negócios são fechados juntos|A negociação contínua segue", "O preço único atende a maior quantidade possível."),
         E("Saiu uma notícia bombástica, e a ação entrou em leilão. Para você, isso significa...", "que a empresa quebrou|uma pausa para formar um preço melhor|que é proibido vender|que a ordem será grátis", 1, "O leilão dá tempo para mais participantes reagirem."),
-        W("Monte a vantagem do leilão.", "Um preço|único|que atende|mais|gente.", "Ele troca a pressa por um preço mais representativo.")]),
+        W("Monte a vantagem do leilão.", "Um só preço|que atende|o maior número|de pessoas.", "Ele troca a pressa por um preço mais representativo.")]),
     # -------------------------------------------------------------- matemática financeira
     "tempo": ("R$ 100 hoje ou R$ 100 daqui a um ano? Quase todo mundo escolhe hoje, e a matemática concorda.", [
         E("Uma loja oferece R$ 100 à vista ou R$ 110 em um ano. Seu dinheiro rende 5% ao ano. O que sai mais barato?", "Pagar R$ 100 à vista|Pagar R$ 110 em um ano|Tanto faz|Não dá para saber", 0, "Guardando os R$ 100, você teria R$ 105 em um ano, menos do que os R$ 110."),
@@ -152,10 +152,10 @@ MAIS = {
         V("Nos juros compostos, começar antes pode valer mais do que guardar mais.", True, "O tempo multiplica várias vezes o que foi guardado no começo.")]),
     "taxas": ("O cartaz diz \"só 5% ao mês\". Parece pouco. Em um ano, a dívida cresce quase 80%.", [
         E("Um empréstimo cobra 3% ao mês, e outro, 30% ao ano. Qual é mais caro?", "O de 30% ao ano|São iguais|O de 3% ao mês|Depende da cor do contrato", 2, "3% ao mês dá cerca de 42% ao ano em juros compostos."),
-        W("Monte o cuidado ao comparar taxas.", "Coloque|as duas|no mesmo|prazo|antes de comparar.", "Taxa de mês com taxa de ano engana."),
+        W("Monte o cuidado ao comparar taxas.", "Coloque|as duas|no mesmo|período|antes de comparar.", "Taxa de mês com taxa de ano engana."),
         V("Uma taxa pequena por mês pode ser enorme no ano.", True, "Os juros de cada mês se acumulam sobre os anteriores.")]),
     "real": ("Seu dinheiro rendeu 8%. O mercado do mês subiu 8%. Você está mais rico ou no mesmo lugar?", [
-        W("Monte a conta rápida do ganho real.", "Rendimento|menos|inflação.", "É uma aproximação; a conta exata divide os fatores."),
+        W("Monte a conta rápida do ganho real.", "Rendimento|menos a|inflação.", "É uma aproximação; a conta exata divide os fatores."),
         E("Seu salário subiu 4%, e a inflação foi de 6%. Seu poder de compra...", "subiu 10%|ficou igual|subiu 2%|caiu", 3, "Os preços subiram mais do que o salário."),
         O("Do pior para o melhor ganho real, coloque em ordem.", "Rende 3%, inflação 6%|Rende 6%, inflação 6%|Rende 8%, inflação 6%|Rende 12%, inflação 6%", "Só acima da inflação o dinheiro compra mais.")]),
     "parcelas": ("Duas pessoas, a mesma dívida, a mesma taxa. Uma paga parcelas iguais; a outra começa pagando mais. Quem paga menos no total?", [
@@ -164,7 +164,7 @@ MAIS = {
         W("Monte o que há dentro de cada parcela.", "Parcela|é|juros|mais amortização.", "Só a amortização diminui a dívida."),
         E("Sobrou dinheiro e você vai adiantar parcelas do fim do contrato. O ganho está em...", "aumentar a dívida|trocar de banco|pagar o seguro em dobro|não pagar os juros que ainda viriam", 3, "Os juros são cobrados pelo tempo. Menos tempo, menos juros.")]),
     "vpl": ("Uma máquina custa R$ 100 mil e promete devolver R$ 30 mil por ano, durante 4 anos. Parece bom. Mas e o valor do tempo?", [
-        W("Monte o que o VPL compara.", "O valor|de hoje|das entradas|com o que|foi investido.", "Se as entradas valem mais, o VPL é positivo."),
+        W("Monte o que o VPL compara.", "Ele compara|as entradas,|em valor de hoje,|com o que|foi investido.", "Se as entradas valem mais, o VPL é positivo."),
         E("A TIR de um projeto é 8% ao ano, e a taxa mínima exigida é 12%. O que se conclui?", "Rende menos do que o exigido|É um ótimo projeto|Não tem risco|O VPL é positivo", 0, "Se a TIR fica abaixo da taxa mínima, o VPL é negativo."),
         V("O VPL depende de previsões que podem estar erradas.", True, "As entradas futuras são estimativas. Vale testar cenários piores.")]),
     # -------------------------------------------------------------- comportamento
@@ -183,12 +183,12 @@ MAIS = {
         V("Parar um projeto ruim pode ser uma boa decisão.", True, "Evita gastar mais em algo que não compensa.")]),
     # -------------------------------------------------------------- teoria dos jogos
     "prisioneiro": ("Dois postos na mesma esquina. Se um baixa o preço, ganha os clientes. Se os dois baixam, os dois lucram menos.", [
-        W("Monte a definição de equilíbrio de Nash.", "Ninguém|melhora|mudando|sozinho.", "Pode ser um resultado ruim para todos, e mesmo assim estável."),
+        W("Monte a definição de equilíbrio de Nash.", "Ninguém|fica melhor|mudando|sozinho.", "Pode ser um resultado ruim para todos, e mesmo assim estável."),
         E("Duas marcas gastam fortunas em propaganda e nenhuma cresce. Por que nenhuma para?", "Porque é proibido parar|Porque propaganda é grátis|Porque combinaram|Porque quem parasse sozinha perderia clientes", 3, "Sozinha, nenhuma melhora parando. É o dilema em forma de anúncio."),
         V("Se os dois suspeitos pudessem combinar e confiar, o resultado poderia ser melhor.", True, "O problema é a falta de confiança: cada um teme ser traído.")]),
     "cooperar": ("Você emprestaria a furadeira ao vizinho? E a um estranho que nunca mais vai ver?", [
         E("Por que um vendedor de feira fixa costuma ser mais honesto que um de passagem?", "Porque quer que o cliente volte|Porque é mais velho|Porque paga mais imposto|Porque vende menos", 0, "As próximas vendas valem mais do que a esperteza de hoje."),
-        W("Monte por que a repetição ajuda.", "Quem|trai hoje|pode|perder|amanhã.", "A chance de punição futura faz a cooperação compensar."),
+        W("Monte por que a repetição ajuda.", "Quem|trai hoje|pode perder|amanhã.", "A chance de punição futura faz a cooperação compensar."),
         P("Ligue a combinação ao que ela é.", "Empresas acertam preços altos=Cartel ilegal|Vizinhos dividem a internet do prédio=Cooperação", "O cartel prejudica quem está de fora: o consumidor.")]),
 }
 
@@ -201,7 +201,7 @@ DESAFIOS = {
         V("Ser o melhor em tudo significa ter vantagem comparativa em tudo.", False, "Ela depende do custo de oportunidade. Ninguém tem o menor custo em tudo ao mesmo tempo."),
         E("Uma academia cobra plano anual. O aluno já pagou e falta pouco para o mês acabar. Ir mais um dia custa...", "o plano inteiro|a matrícula|só o tempo e o esforço daquele dia|nada, em nenhum sentido", 2, "Na margem, a mensalidade já foi paga: resta o custo do dia."),
         M("Quais frases falam de incentivo?", "Desconto para quem indica um amigo|Multa para quem estaciona errado|A cor da parede da loja|Bônus por meta batida", [0, 1, 3], "As três mudam o custo ou o benefício de agir."),
-        O("Coloque em ordem uma boa decisão econômica.", "Listar as alternativas|Ver o que se perde em cada uma|Comparar custo e benefício|Escolher", "Sem listar as alternativas, o custo de oportunidade fica escondido."),
+        O("Coloque em ordem uma boa decisão econômica.", "Listar as alternativas|Ver o que se perde em cada uma|Comparar custo e benefício|Fazer a escolha", "Sem listar as alternativas, o custo de oportunidade fica escondido."),
         E("O governo paga por rato morto, e algumas pessoas passam a criar ratos. Qual é a lição?", "Ratos são escassos|Prêmios nunca funcionam|O preço estava baixo|Incentivos podem ter efeito inesperado", 3, "A regra premiou o número de ratos, e não o fim deles."),
         W("Monte o resumo da trilha.", "Pessoas|escolhem|sob escassez|e reagem|a incentivos.", "Guarde essa frase: ela explica boa parte da economia.")]),
     "ux_micro": ("fmi_oferta enap_micro ms_micro", [
@@ -225,7 +225,7 @@ DESAFIOS = {
         M("O que o PIB NÃO mostra?", "Como a renda é dividida|O trabalho de casa não pago|A produção de carros|A qualidade de vida", [0, 1, 3], "A produção de carros entra na conta. O resto fica de fora."),
         E("Um país dobra a quantidade de dinheiro, mas produz o mesmo. O resultado provável é...", "todos ficam ricos|os preços caem|os preços sobem|o PIB dobra", 2, "Há mais dinheiro para os mesmos produtos."),
         O("Coloque em ordem uma recuperação.", "As vendas param de cair|As empresas produzem mais|Voltam as contratações|A renda das famílias sobe", "O emprego costuma reagir depois da produção."),
-        W("Monte o cuidado com um número só.", "Nenhum|indicador|sozinho|conta|a história toda.", "PIB, inflação, emprego e desigualdade se completam.")]),
+        W("Monte o cuidado com um número só.", "Nenhum indicador|sozinho|conta a|história toda.", "PIB, inflação, emprego e desigualdade se completam.")]),
     "ux_monetaria": ("bcb_politica bcb_copom bcb_metas_inflacao", [
         E("Manchete fictícia: \"Copom sobe a Selic pela terceira vez seguida\". O motivo mais provável é...", "inflação muito baixa|falta de moedas|feriado bancário|inflação acima da meta", 3, "A alta dos juros busca trazer a inflação de volta."),
         P("Ligue a Selic alta aos seus efeitos.", "Crédito=Fica mais caro|Consumo=Esfria|Renda fixa=Fica mais atraente", "É o caminho dos juros pela economia."),
@@ -240,16 +240,16 @@ DESAFIOS = {
     "ux_fiscal": ("tesouro_didatico enap_divida", [
         E("Manchete fictícia: \"Governo reduz imposto da linha branca\". Que política é essa?", "Monetária|Fiscal expansionista|Cambial|Fiscal contracionista", 1, "Mexe em imposto (fiscal) para estimular a economia (expansionista)."),
         E("Manchete fictícia: \"Banco Central mantém a Selic\". Que política é essa?", "Fiscal|Agrícola|Externa|Monetária", 3, "Juros são política monetária."),
-        C("Receitas menores que despesas, antes dos juros, formam um déficit ___.", "primário|cambial|privado|comercial", 0, "Com os juros, ele passaria a ser o resultado nominal."),
+        C("Receitas menores que despesas, antes dos juros, formam um déficit ___.", "primário|escolar|privado|comercial", 0, "Com os juros, ele passaria a ser o resultado nominal."),
         V("Vender títulos públicos é uma forma de o governo pegar dinheiro emprestado.", True, "Quem compra o título é o credor."),
         O("Coloque em ordem como nasce a dívida pública.", "O governo gasta mais do que arrecada|Vende títulos para cobrir a diferença|Passa a pagar juros|Os juros entram nos gastos seguintes", "Sem controle, os juros alimentam novos déficits."),
         E("Hipotético: receitas de 100, despesas de 105 e juros de 10. O resultado nominal é...", "déficit de 5|superávit de 5|déficit de 15|zero", 2, "100 − 105 = −5. Com os juros: −15."),
-        P("Ligue a medida ao efeito na economia.", "Mais obras públicas=Estimula|Mais impostos=Esfria", "Uma coloca dinheiro em circulação, a outra retira."),
+        P("Ligue a medida ao efeito na economia.", "Mais obras públicas=Estimula|Mais impostos=Desacelera", "Uma coloca dinheiro em circulação, a outra retira."),
         V("Um país com dívida alta em reais está sempre pior que um com dívida menor.", False, "Depende do tamanho da economia e dos juros. Compare com o PIB."),
         E("Os investidores ficam com medo das contas do governo. Os juros pedidos por eles tendem a...", "subir|cair|virar zero|ser proibidos", 0, "Mais risco pede mais retorno."),
         W("Monte o resumo da política fiscal.", "Quem|gasta mais|do que arrecada|precisa|pegar emprestado.", "Vale para a família, para a empresa e para o governo.")]),
     "ux_cambio": ("bcb_politica bcb_externo", [
-        E("Manchete fictícia: \"Safra recorde: exportação de soja traz enxurrada de dólares\". A pressão no dólar é de...", "alta|queda|nenhuma, nunca|fechamento", 1, "Mais dólares entrando aumentam a oferta da moeda."),
+        E("Manchete fictícia: \"Safra recorde: exportação de soja traz enxurrada de dólares\". A pressão no dólar é...", "para cima|para baixo|nenhuma, nunca|para os lados", 1, "Mais dólares entrando aumentam a oferta da moeda."),
         E("Manchete fictícia: \"Crise internacional assusta investidores\". O que costuma acontecer com o real?", "Valoriza muito|Vira moeda fixa|Some|Perde valor", 3, "Em momentos de medo, muita gente procura moedas consideradas mais seguras."),
         C("No Brasil, o regime de câmbio é ___.", "flutuante|fixo|proibido|secreto", 0, "O preço vem da oferta e da demanda, com atuação do Banco Central em exageros."),
         P("Ligue cada pessoa ao dólar que ela prefere.", "Exportador de café=Dólar alto|Turista indo ao exterior=Dólar baixo", "O mesmo preço ajuda uns e atrapalha outros."),
