@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart' hide Semantics, Text;
@@ -14,15 +13,12 @@ import 'cla/cla_tema.dart' show cargosNome;
 import 'conquistas_batalha.dart' show ConquistasBatalhaTela;
 import 'escudo.dart';
 import 'home.dart' show claLiberado, nivelCla;
-import 'cabecalho.dart' show FaixaCenario;
 import 'conta.dart' show ContaTela;
-import 'corpo_inteiro.dart' show CorpoDanca, posesDanca;
 import 'pecas_ouro.dart' show PainelOuro, TopoOuro, VoltarOuro;
 import 'perfil_pecas.dart';
 import 'personagem/cenario.dart';
+import 'perfil_cena.dart';
 import 'perfil_figuras.dart';
-import 'personagem/aro_vip.dart' show ArteVip, temVip;
-import 'personagem/editor_pecas.dart' show FundoPalco;
 import 'personagem/editor_personagem.dart';
 import 'personagem/personagem.dart';
 import 'sem_conexao.dart';
@@ -201,70 +197,37 @@ class _PerfilTelaState extends State<PerfilTela> {
 
   // ---- o personagem de corpo inteiro no cenário dele, com o nome ao lado
   Widget _cena(Map d, double u, double alt) {
-    final cfg = personagemDe(d['personagem']), nv = (d['nivel'] as Map?) ?? const {}, pct = _xp(d), usuario = '${d['usuario'] ?? ''}';
-    const pose = 1;
-    final p = posesDanca[pose], corpo = math.min(alt * .8, 780.0), k = corpo / p.alt, chao = alt - 70; // k: pontos da tela por ponto da pose
-    final esq = 305 - p.pes.dx * k, topo = chao - p.pes.dy * k;
+    final nv = (d['nivel'] as Map?) ?? const {}, pct = _xp(d), usuario = '${d['usuario'] ?? ''}';
     void editar() => _abrir(EditorPersonagem(api: widget.api, xp: pct, inicial: d['personagem']));
-    Widget linha(double h, Widget w) => SizedBox(height: h * u, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: w)));
-    return FaixaCenario(
-      v: u,
-      curva: 56,
-      child: Stack(clipBehavior: Clip.none, children: [
-        Positioned.fill(child: CenarioPerfil(cfg['cenario']!, key: const Key('perfil_banner'), alinhamento: Alignment.bottomCenter, desenho: (calmo) => FundoPalco(u, calmo: calmo))),
-        // escurece atrás do nome, para ler em qualquer cenário
-        const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: RadialGradient(center: Alignment(.5, -.55), radius: .75, colors: [Color(0xC0071A45), Color(0x8C071A45), Color(0x00071A45)], stops: [0, .5, 1])))),
-        if (temVip(cfg))
-          Positioned(left: (esq + p.rosto.dx * k - 290) * u, top: (topo + p.rosto.dy * k - 290) * u, child: IgnorePointer(child: ArteVip(lado: 580 * u))),
-        // a sombra no chão
-        Positioned(
-          left: (305 - 170) * u,
-          top: (chao - 22) * u,
-          width: 340 * u,
-          height: 30 * u,
-          child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.all(Radius.elliptical(170 * u, 15 * u)), color: const Color(0x80030A1C), boxShadow: [BoxShadow(color: const Color(0x99030A1C), blurRadius: 22 * u, spreadRadius: 6 * u)])),
-        ),
-        Positioned(
-          left: esq * u,
-          top: topo * u,
-          width: p.larg * k * u,
-          height: p.alt * k * u,
-          child: Toque(key: const Key('perfil_avatar'), behavior: HitTestBehavior.opaque, onTap: editar, child: Semantics(button: true, label: 'Editar avatar', child: CorpoDanca(pose, avatar: 'pg:${jsonEncode(cfg)}'))),
-        ),
-        Positioned(
-          left: 590 * u,
-          right: 50 * u,
-          top: 46 * u,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            linha(58, _Placa(u: u, larg: 210, alt: 56, child: Text('NÍVEL ${nv['nivel'] ?? '—'}', key: const Key('perfil_nivel'), style: rubik(31 * u, p: FontWeight.w600, cor: const Color(0xFFF6DC93))))),
-            SizedBox(height: 14 * u),
-            linha(84, TextoContorno('${d['nome'] ?? 'Jogador'}', tam: 68 * u)),
-            linha(
-                48,
-                usuario.isEmpty
-                    ? Toque(key: const Key('perfil_usuario'), onTap: () => _abrir(ContaTela(api: widget.api)), child: Text('Escolha seu nome de usuário', style: rubik(32 * u, cor: const Color(0xFF7CC8FF))))
-                    : Text('@$usuario', style: rubik(34 * u, cor: const Color(0xFF7CC8FF)))),
-            SizedBox(height: 12 * u),
-            if ('${d['titulo'] ?? ''}'.isNotEmpty) ...[linha(55, FaixaTitulo('${d['titulo']}'.toUpperCase(), u: u)), SizedBox(height: 14 * u)],
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 30 * u),
-              child: SizedBox(
-                height: 40 * u,
-                child: Stack(alignment: Alignment.center, children: [
-                  _barra(pct, u, alt: 40),
-                  FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(nv['maximo'] == true ? '${milhar((d['xp'] as num?) ?? 0)} XP · nível máximo' : '${milhar((d['xp'] as num?) ?? 0)} / ${milhar((nv['xp_proximo'] as num?) ?? 0)} XP',
-                          style: rubik(28 * u, p: FontWeight.w600, sombra: [Shadow(color: const Color(0xE6301C00), blurRadius: 6 * u), Shadow(color: const Color(0xB3301C00), offset: Offset(0, 2 * u), blurRadius: 3 * u)]))),
-                ]),
-              ),
-            ),
+    return CenaPerfil(
+      u: u,
+      alt: alt,
+      personagem: d['personagem'],
+      nivel: nv['nivel'],
+      nome: '${d['nome'] ?? 'Jogador'}',
+      titulo: '${d['titulo'] ?? ''}',
+      usuario: usuario.isEmpty
+          ? Toque(key: const Key('perfil_usuario'), onTap: () => _abrir(ContaTela(api: widget.api)), child: Text('Escolha seu nome de usuário', style: rubik(32 * u, cor: const Color(0xFF7CC8FF))))
+          : Text('@$usuario', style: rubik(34 * u, cor: const Color(0xFF7CC8FF))),
+      aoTocar: editar,
+      abaixo: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 30 * u),
+        child: SizedBox(
+          height: 40 * u,
+          child: Stack(alignment: Alignment.center, children: [
+            _barra(pct, u, alt: 40),
+            FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(nv['maximo'] == true ? '${milhar((d['xp'] as num?) ?? 0)} XP · nível máximo' : '${milhar((d['xp'] as num?) ?? 0)} / ${milhar((nv['xp_proximo'] as num?) ?? 0)} XP',
+                    style: rubik(28 * u, p: FontWeight.w600, sombra: [Shadow(color: const Color(0xE6301C00), blurRadius: 6 * u), Shadow(color: const Color(0xB3301C00), offset: Offset(0, 2 * u), blurRadius: 3 * u)]))),
           ]),
         ),
-        // o pincel troca o avatar; o lápis, o cenário
+      ),
+      // o pincel troca o avatar; o lápis, o cenário
+      extras: [
         Positioned(right: 50 * u, top: (alt - 280) * u, child: BotaoRedondo(key: const Key('perfil_pincel'), u: u * 82 / 98, icone: Icons.brush_rounded, rotulo: 'Editar avatar', aoTocar: editar)),
         Positioned(right: 50 * u, top: (alt - 180) * u, child: BotaoRedondo(key: const Key('perfil_cenario'), u: u * 82 / 98, icone: Icons.edit_rounded, rotulo: 'Trocar o cenário do perfil', aoTocar: _cenario)),
-      ]),
+      ],
     );
   }
 
@@ -399,7 +362,7 @@ class _PerfilTelaState extends State<PerfilTela> {
           ),
         ),
       ),
-      _Placa(u: u, larg: 340, alt: 62, child: TextoOuro('DESEMPENHO', tam: 34 * u)),
+      PlacaPerfil(u: u, larg: 340, alt: 62, child: TextoOuro('DESEMPENHO', tam: 34 * u)),
     ]);
   }
 
@@ -427,39 +390,4 @@ class _PerfilTelaState extends State<PerfilTela> {
           ),
         ),
       );
-}
-
-/// Placa azul-noite de pontas chanfradas e borda dourada (o nível e o nome do quadro).
-class _Placa extends StatelessWidget {
-  const _Placa({required this.u, required this.larg, required this.alt, required this.child});
-  final double u, larg, alt;
-  final Widget child;
-  @override
-  Widget build(BuildContext context) => CustomPaint(
-        painter: _PintorPlaca(u),
-        child: SizedBox(width: larg * u, height: alt * u, child: Padding(padding: EdgeInsets.symmetric(horizontal: alt * .5 * u), child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: child)))),
-      );
-}
-
-class _PintorPlaca extends CustomPainter {
-  const _PintorPlaca(this.u);
-  final double u;
-  @override
-  void paint(Canvas c, Size s) {
-    final k = s.height * .42, a = Offset.zero & s;
-    final p = Path()
-      ..moveTo(k, 0)
-      ..lineTo(s.width - k, 0)
-      ..lineTo(s.width, s.height / 2)
-      ..lineTo(s.width - k, s.height)
-      ..lineTo(k, s.height)
-      ..lineTo(0, s.height / 2)
-      ..close();
-    Paint deg(List<Color> l) => Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: l).createShader(a);
-    c.drawPath(p, deg(const [Color(0xFF1D4386), Color(0xFF12295A)]));
-    c.drawPath(p, deg(const [Color(0xFFF0CF7F), Color(0xFFB58634)])..style = PaintingStyle.stroke..strokeWidth = 4 * u..strokeJoin = StrokeJoin.round);
-  }
-
-  @override
-  bool shouldRepaint(_PintorPlaca o) => o.u != u;
 }

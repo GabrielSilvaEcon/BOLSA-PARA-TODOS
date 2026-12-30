@@ -48,24 +48,6 @@ class RostoMedalhao extends StatelessWidget {
   }
 }
 
-/// O rosto solto na frente do cenário do perfil, sem círculo, um pouco maior que no medalhão. Quem tem o Passe Premium continua com a borda dele.
-/// `u` como no [RostoMedalhao]: o quadro tem 480.
-class RostoSolto extends StatelessWidget {
-  const RostoSolto({super.key, required this.personagem, required this.u});
-  final Object? personagem;
-  final double u;
-
-  @override
-  Widget build(BuildContext context) {
-    final cfg = personagemDe(personagem), lado = (temVip(cfg) ? 420 : 510) * u;
-    return AroVip(
-      de: cfg,
-      furo: .92,
-      child: SizedBox.square(dimension: 480 * u, child: OverflowBox(minWidth: 0, minHeight: 0, maxWidth: lado, maxHeight: lado, child: PersonagemFigura(cfg: cfg, tamanho: lado, cabe: true))),
-    );
-  }
-}
-
 /// Vitórias em verde e derrotas em vermelho, na proporção.
 class BarraVitorias extends StatelessWidget {
   const BarraVitorias({super.key, required this.v, required this.x, required this.u});
