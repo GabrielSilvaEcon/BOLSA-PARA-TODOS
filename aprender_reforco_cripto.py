@@ -1,0 +1,141 @@
+"""Aprender · reforço das trilhas antigas (cripto) — SÓ DADOS: cartão de abertura, parágrafos que faltavam na aula, perguntas a mais e o Desafio de cada trilha.
+
+Quem encaixa isso nas lições é aprender_reforco.py. As fontes são as que a lição já tinha (no Desafio, as da lição indicada em cada pergunta)."""
+from aprender_formatos import C, E, G, M, O, P, T, V, W  # noqa: F401
+
+LICOES = {
+    'lb_cr_o_que_sao': dict(
+        cartao='Um dinheiro sem agência, sem gerente e sem nota de papel. Parece ficção, mas milhões de pessoas usam.',
+        perguntas=[W('Monte a frase sobre a moeda oficial.', 'Ninguém é obrigado|a aceitar|criptomoedas|como pagamento.', 'A moeda oficial do país é a que tem curso legal. Cripto só vale onde alguém quer aceitar.'),
+                   E('A padaria recusou o pagamento em bitcoin. Ela podia fazer isso?', 'Não, é crime|Não, todo mundo aceita|Sim, porque ele não é moeda oficial|Só se for feriado', 2, 'Aceitar cripto é escolha de cada loja. Só a moeda oficial tem a aceitação garantida por lei.'),
+                   M('O que é verdade sobre as criptomoedas?', 'Um gerente cuida de cada conta|O registro fica numa rede de computadores|O governo garante o preço|O valor pode mudar muito', [1, 3], 'Sem dono único e sem garantia: essa liberdade vem junto com mais responsabilidade.')]),
+    'lb_cr_blockchain': dict(
+        cartao='Um caderno que todo mundo pode ler e ninguém consegue arrancar uma página. Essa é a ideia.',
+        perguntas=[W('Monte a frase sobre a cadeia de blocos.', 'Cada bloco|se liga|ao anterior,|em ordem.', 'Mexer num bloco antigo quebra todos os seguintes, e a rede percebe.'),
+                   E('Hugo digitou o endereço errado e a transação foi confirmada. O que costuma acontecer?', 'O banco devolve amanhã|Ninguém consegue desfazer|A rede corrige sozinha|O valor vira outra moeda', 1, 'Por isso se confere o endereço inteiro antes de confirmar qualquer envio.'),
+                   V('Se o registro é difícil de alterar, o preço da moeda também é seguro.', False, 'São coisas diferentes. A anotação fica firme, mas o preço sobe e desce todos os dias.')]),
+    'lk_blockchain': dict(
+        cartao='Imagine o mesmo caderno copiado em milhares de casas. Para mentir, seria preciso invadir quase todas.',
+        mais=['**Em uma frase:** a segurança vem das muitas cópias e de quem valida os blocos em troca de recompensa.'],
+        perguntas=[W('Monte a frase sobre as cópias.', 'Quanto mais|computadores guardam|o registro,|mais difícil é fraudar.', 'Uma cópia adulterada não combina com as outras e é rejeitada pela rede.'),
+                   E('Na prova de participação, o que o validador arrisca se trapacear?', 'As moedas que deixou travadas|A conta de luz|O nome dele|Nada', 0, 'As moedas travadas servem de garantia. Quem engana a rede pode perdê-las.'),
+                   O('Coloque em ordem, na prova de trabalho.', 'Computadores disputam uma conta difícil|Um deles acha a resposta|A rede confere e aceita o bloco|O vencedor recebe a recompensa', 'A rede confere antes de pagar. Resposta errada não ganha nada.')]),
+    'lb_cr_bitcoin': dict(
+        cartao='Alguém publicou uma ideia, assinou com nome falso e sumiu. A ideia ficou famosa no mundo todo.',
+        perguntas=[W('Monte a frase sobre escassez.', 'Ser raro|não impede|que o preço|caia muito.', 'O preço depende de quem quer comprar e vender, e isso muda o tempo todo.'),
+                   E('Sara tem pouco dinheiro e acha que não pode comprar bitcoin. O que ela não sabe?', 'Que ele é grátis|Que o banco empresta|Que só existe em moeda de metal|Que dá para comprar uma parte bem pequena', 3, 'Ele se divide em pedaços minúsculos. Poder comprar pouco não significa que seja uma boa ideia para todos.'),
+                   P('Ligue cada característica ao que ela quer dizer.', 'Oferta limitada=O código tem um teto de unidades|Rede aberta=Funciona sem empresa no comando|Divisível=Dá para ter só uma parte', 'As três ajudam a explicar o interesse. Nenhuma garante o preço.')]),
+    'lk_bitcoin': dict(
+        cartao='De tempos em tempos, a "mina" passa a entregar metade do que entregava. Isso já estava escrito desde o começo.',
+        mais=['**Regras diferentes em cada país:** governos ainda mudam as leis sobre cripto. Uma regra nova pode limitar o uso ou mexer no preço. Isso se chama **risco regulatório**.',
+              '**Em uma frase:** o Bitcoin tem emissão que diminui e um teto, mas o preço continua livre para subir e cair.'],
+        perguntas=[W('Monte a frase sobre o halving.', 'No halving,|a emissão|de moedas novas|cai pela metade.', 'Entram menos moedas novas por dia. O efeito no preço ninguém pode garantir.'),
+                   C('Se cada bloco paga 8 moedas novas, depois do próximo halving ele paga ___.', '16|4|8|0', 1, 'A recompensa cai pela metade: 8 vira 4, e um dia será 2.'),
+                   E('Manchete inventada: "País proíbe corretoras de cripto". Que risco é esse?', 'De inflação|De vacância|Regulatório|De crédito imobiliário', 2, 'Uma mudança de regra pode derrubar o preço mesmo sem nada mudar na rede.')]),
+    'lb_cr_stablecoins': dict(
+        cartao='Uma moeda digital que promete ficar parada. A pergunta que importa é: quem segura ela no lugar?',
+        perguntas=[W('Monte a frase sobre a estabilidade.', 'Estável|é o objetivo,|não uma|garantia.', 'Se as reservas não existirem ou o sistema falhar, o valor pode despencar.'),
+                   E('Um emissor não mostra onde está o dinheiro que sustenta a moeda. O que isso sugere?', 'Que ela rende mais|Que o risco é maior|Que ela é do governo|Que não faz diferença', 1, 'Sem prova das reservas, ninguém sabe se dá para trocar tudo de volta.'),
+                   M('O que conferir antes de usar uma stablecoin?', 'Quem é o emissor|Se o nome é bonito|Se as reservas são auditadas|Se um famoso usa', [0, 2], 'O emissor e as reservas são o que segura o valor da moeda.')]),
+    'lk_altcoins': dict(
+        cartao='Existem milhares de moedas digitais. A maioria nunca vai sair da promessa.',
+        mais=['**Em uma frase:** fora do Bitcoin há de tudo, de redes com uso real a projetos que somem, e nem a "estável" é livre de risco.'],
+        perguntas=[W('Monte a frase sobre moedas pequenas.', 'Projeto pequeno|pode subir rápido|e também|virar pó.', 'Com pouca gente negociando, uma venda grande derruba o preço de uma vez.'),
+                   T('Esta stablecoin deveria valer 1. Toque onde ela PERDEU a ligação com o dólar.', G([1, 1.01, 0.99, 0.62, 0.9], 'Preço de uma stablecoin (exemplo).', [(1, 1.01, 'acima'), (3, 0.62, 'abaixo'), (4, 0.9, 'dir')]), 1, 'Em B ela caiu para 0,62. Em C ainda não tinha voltado para 1.'),
+                   E('Uma altcoin subiu 300% num mês e ninguém sabe explicar para que serve. Qual é o maior alerta?', 'Ela é nova|Ela tem site|Ela tem símbolo|O preço subiu sem um uso que explique', 3, 'Quando só a empolgação sustenta o preço, ele cai assim que ela passa.')]),
+    'lb_cr_carteiras': dict(
+        cartao='Doze palavras num papel podem valer mais do que o cofre inteiro. Quem lê, leva.',
+        perguntas=[W('Monte a regra da frase de recuperação.', 'Quem tem|a frase|tem|as moedas.', 'Não importa o motivo do pedido: ninguém sério precisa dessa frase.'),
+                   E('O celular da Marina quebrou, mas ela tem a frase de recuperação guardada. O que acontece com as moedas?', 'Quebraram junto|Vão para o fabricante|Ela recupera o acesso em outro aparelho|Só o banco resolve', 2, 'As moedas estão no registro da rede. O aparelho só guardava as chaves.'),
+                   V('As moedas ficam guardadas dentro do aparelho da carteira.', False, 'O saldo fica no registro da rede. A carteira guarda as chaves que movimentam esse saldo.')]),
+    'lk_carteiras': dict(
+        cartao='Deixar com a corretora é como usar um guarda-volumes. Guardar sozinho é ser o próprio cofre.',
+        mais=['**Ligada ou desligada da internet:** a carteira **quente** fica conectada e é prática para o dia a dia. A **fria** fica desconectada e é mais protegida contra ataques. Muita gente deixa pouco na quente e o resto na fria.',
+              '**Em uma frase:** ou você confia numa empresa, ou assume a guarda das chaves e das palavras.'],
+        perguntas=[W('Monte a frase sobre a autocustódia.', 'Mais controle|traz também|mais|responsabilidade.', 'Sem empresa no meio, não há a quem pedir uma segunda via.'),
+                   P('Ligue cada situação ao tipo de guarda que combina.', 'Uso pequeno todo dia=Carteira quente|Guardar por muitos anos=Carteira fria|Não quer cuidar de chaves=Custódia na corretora', 'Não existe jeito perfeito. Cada um troca praticidade por proteção.'),
+                   E('A corretora em que Ivo deixava tudo parou os saques. Qual risco apareceu?', 'O da frase perdida|O de depender da empresa|O do halving|O da internet lenta', 1, 'As chaves estavam com ela. Sem a empresa, ele não consegue mover nada.')]),
+    'lb_cr_exchanges': dict(
+        cartao='O balcão é bonito e o aplicativo é rápido. Falta perguntar quem está atrás dele.',
+        perguntas=[W('Monte a frase sobre a proteção.', 'Dinheiro em cripto|não tem|a proteção|dos bancos.', 'Se a plataforma quebrar, não existe um fundo que devolva até um limite.'),
+                   M('O que ajuda a proteger a conta numa corretora?', 'Senha que só existe ali|Verificação em duas etapas|Senha igual à do e-mail|Senha contada ao amigo', [0, 1], 'Se uma senha vaza em outro site, a senha única e a segunda etapa seguram o ataque.'),
+                   E('Antes de depositar bastante, qual teste simples faz sentido?', 'Ver se o site tem animação|Perguntar num grupo anônimo|Depositar tudo e esperar|Pôr um valor pequeno e tentar sacar', 3, 'Sacar mostra se a plataforma devolve o dinheiro. Mesmo assim, o teste não garante o futuro.')]),
+    'lb_cr_golpes': dict(
+        cartao='O golpista de cripto adora duas coisas: a sua pressa e as suas doze palavras.',
+        perguntas=[W('Monte a regra do suporte.', 'Suporte de verdade|nunca pede|a frase|de recuperação.', 'Quem pede já se entregou: é golpe, mesmo com logotipo e nome certos.'),
+                   E('O site é igual ao da corretora, mas o endereço tem uma letra trocada. O que é?', 'Uma versão nova|Um site falso para roubar a senha|Um erro sem importância|O site para celular', 1, 'Digitar o endereço ou usar um favorito salvo evita cair na cópia.'),
+                   O('Chegou uma oferta "imperdível" de cripto. Coloque em ordem o que fazer.', 'Não clicar em nada|Procurar a empresa pelo canal oficial|Ver se há alerta das autoridades|Denunciar se for golpe', 'Os links da própria mensagem levam aonde o golpista quer.')]),
+    'lk_golpes': dict(
+        cartao='"Mande um, receba dois." Se fosse verdade, por que alguém contaria para você?',
+        mais=['**O golpe do romance:** alguém puxa conversa, ganha confiança por semanas e só então apresenta uma "plataforma incrível". O lucro na tela é falso, e o saque nunca sai.',
+              '**Em uma frase:** em cripto não há estorno, então a melhor defesa é desconfiar antes de enviar.'],
+        perguntas=[W('Monte a frase sobre o saque bloqueado.', 'Se pedem dinheiro|para liberar|o seu saque,|é golpe.', 'A taxa para "liberar" é só mais uma parte do roubo. O saldo da tela não existe.'),
+                   E('Uma pessoa que Noel só conhece on-line o convida para uma plataforma "exclusiva". Qual é o sinal mais forte?', 'Ela é simpática|Ela escreve bem|A conversa virou convite de investimento|Ela mora longe', 2, 'Semanas de carinho e depois um investimento: esse é o roteiro do golpe do romance.'),
+                   M('Quais frases são de golpe?', '"O preço pode cair"|"Pague a taxa e libere o saque"|"Leia o regulamento"|"Retorno fixo todo dia, sem risco"', [1, 3], 'Quem é sério fala de risco e de regra. Golpe fala de certeza e cobra adiantado.')]),
+    'lb_cr_risco': dict(
+        cartao='Na segunda ele se sentia um gênio. Na sexta, queria sumir. A moeda era a mesma.',
+        perguntas=[W('Monte a regra de quem começa.', 'Só invista|o que|não vai fazer|falta.', 'Se o valor cair muito, as contas do mês continuam pagas.'),
+                   T('Muita gente só compra quando o preço já disparou. Toque onde comprar daria a MAIOR perda até o final.', G([30, 45, 38, 60, 33], 'Preço de uma criptomoeda (exemplo).', [(1, 45, 'acima'), (3, 60, 'acima'), (4, 33, 'abaixo')]), 1, 'Quem comprou em B, no topo, viu o valor cair quase à metade em C.'),
+                   E('Por que tomar dinheiro emprestado para comprar cripto é tão perigoso?', 'A moeda pode cair, e a dívida continua igual|Porque o banco proíbe|Porque o preço para de mudar|Porque cripto rende pouco', 0, 'A parcela chega todo mês, com o preço em cima ou embaixo.')]),
+    'l_cripto': dict(
+        cartao='Sem gerente, sem garantia e aberto de madrugada. Quem entra precisa saber as regras antes.',
+        mais=['**Funciona sem parar:** o mercado de cripto não fecha à noite nem no fim de semana. Um tombo pode acontecer enquanto a pessoa dorme.',
+              '**Em uma frase:** cripto é um ativo digital de risco alto, sem garantia, em que a guarda das chaves é parte do risco.'],
+        perguntas=[W('Monte a frase sobre a falta de garantia.', 'Se a moeda|perder o valor,|ninguém devolve|a diferença.', 'Não há governo, banco nem fundo garantindo o preço.'),
+                   P('Ligue cada risco ao exemplo.', 'Volatilidade=O preço caiu um terço em três dias|Custódia=A corretora foi invadida|Erro próprio=As palavras de recuperação foram perdidas', 'São três perigos diferentes. Cuidar de um não resolve os outros.'),
+                   E('Bruno acordou no domingo e o preço tinha caído 18%. Como isso aconteceu com a bolsa fechada?', 'Foi erro do aplicativo|A bolsa abriu escondida|O mercado de cripto funciona todos os dias, o dia todo|O preço só muda no domingo', 2, 'Sem horário de fechamento, a notícia bate no preço na hora em que sai.')]),
+    'lk_riscos': dict(
+        cartao='Cair 50% e subir 50% não empata. Faça a conta antes de achar que "depois volta".',
+        mais=['**Em uma frase:** em cripto as quedas são grandes, então o tamanho da fatia protege mais do que o palpite.'],
+        perguntas=[W('Monte a frase sobre a fatia.', 'Com uma fatia pequena,|uma queda grande|machuca pouco|a carteira.', 'Se 5% da carteira cai pela metade, o total perde só 2,5%.'),
+                   E('Uma moeda caiu de 100 para 50. Quanto precisa subir para voltar a 100?', '50%|100%|25%|150%', 1, 'Sobre 50, faltam outros 50, ou seja, o dobro do que restou.'),
+                   P('Ligue cada fatia à perda total, se a cripto cair 80%.', '5% da carteira=Perde 4%|10% da carteira=Perde 8%|50% da carteira=Perde 40%', 'A queda é a mesma. O que muda é quanto do total estava exposto.')]),
+    'lk_analise': dict(
+        cartao='Site bonito, vídeo animado, promessa enorme. Agora tire tudo isso: sobrou alguma coisa que funciona?',
+        mais=['**Dois tamanhos:** o **valor de mercado** conta só as moedas que já circulam. O **valor diluído** conta também as que ainda vão ser criadas. Se a distância é grande, muita moeda nova ainda vai chegar.',
+              '**Em uma frase:** olhe uso, equipe, quantidade de moedas e facilidade de vender antes de olhar o preço.'],
+        perguntas=[W('Monte a frase sobre moedas novas.', 'Se entram|muitas moedas novas,|cada uma|tende a valer menos.', 'É como dividir a mesma pizza em mais fatias: cada pedaço fica menor.'),
+                   M('Quais respostas são boas num projeto?', 'Gente usa o serviço todos os dias|O mascote é engraçado|O código é aberto e revisado|O preço vai dobrar, dizem', [0, 2], 'Uso real e código à vista podem ser conferidos. O resto é propaganda.'),
+                   E('O token tem poucos negócios por dia. Você quer vender um valor alto. O que tende a acontecer?', 'O preço sobe|A rede paga um bônus|Nada|O preço cai com a sua própria venda', 3, 'Sem compradores suficientes, cada parte da venda sai mais barata que a anterior.')]),
+    'lk_defi': dict(
+        cartao='Um banco sem banqueiro: o gerente é um programa. E programa também tem defeito.',
+        mais=['**Liquidação:** nos empréstimos DeFi, a garantia vale mais que a dívida. Se o preço dela cai demais, o contrato vende a garantia sozinho, sem telefonar para ninguém.',
+              '**Perda impermanente:** quem empresta duas moedas para uma pool pode terminar com menos do que se tivesse só guardado as duas, quando o preço de uma se afasta da outra.',
+              '**Em uma frase:** DeFi troca o banco por código, e troca o risco do banco pelo risco do código.'],
+        perguntas=[W('Monte a frase sobre rendimento em DeFi.', 'Rendimento alto|em DeFi|costuma pagar|um risco alto.', 'Antes de olhar quanto paga, veja o que pode dar errado.'),
+                   O('Coloque em ordem uma liquidação.', 'A pessoa deixa cripto como garantia|O preço da garantia cai muito|O limite do contrato é atingido|O contrato vende a garantia', 'Tudo é automático. Por isso quem usa DeFi costuma deixar bastante folga.'),
+                   E('Um protocolo paga 200% ao ano e tem duas semanas de vida. Qual é a leitura mais prudente?', 'Entrar com tudo|É como a poupança|O rendimento não se sustenta e o risco é enorme|O governo cobre', 2, 'Muitos desses rendimentos são pagos com moeda recém-criada, que logo perde valor.')]),
+}
+
+DESAFIOS = {
+    'ub_cripto': [('lk_blockchain', E('Um grupo quer mudar uma transação antiga. O que ele precisaria controlar?', 'Um banco|O site de uma corretora|A maior parte da rede|Um celular potente', 2, 'Mudar uma cópia só não adianta. As outras milhares mostrariam a diferença.')),
+        ('lb_cr_o_que_sao', P('Ligue cada um a quem fica no controle.', 'Dinheiro no banco=Uma instituição|Bitcoin=Uma rede sem dono único|Stablecoin com reservas=Uma empresa emissora', 'Saber quem controla ajuda a saber em quem se está confiando.')),
+        ('lk_bitcoin', V('Com o passar do tempo, entram cada vez menos bitcoins novos em circulação.', True, 'A cada halving a emissão cai pela metade, até chegar ao teto do código.')),
+        ('lk_altcoins', E('Vera quer uma moeda digital para guardar valor por uma semana, sem grandes sustos. Qual tipo foi feito para isso?', 'Stablecoin|Altcoin recém-criada|Moeda de meme|Bitcoin sempre', 0, 'Ela busca valor estável. Ainda assim, vale conferir o emissor.')),
+        ('lb_cr_blockchain', W('Monte o conselho antes de enviar.', 'Confira o endereço|antes de enviar,|porque não dá|para desfazer.', 'Um caractere errado manda o dinheiro para um desconhecido, sem volta.')),
+        ('lb_cr_stablecoins', C('Uma stablecoin tenta manter o preço ___.', 'secreto|sempre em alta|negativo|parado', 3, 'Ela se liga a uma referência, em geral uma moeda forte.')),
+        ('lb_cr_bitcoin', E('"Compre logo, só existem poucas unidades!" O que falta nesse argumento?', 'Nada|Dizer que o preço também pode cair muito|O nome do criador|A cor da moeda', 1, 'Oferta limitada é só um lado. O outro é quanta gente quer comprar.')),
+        ('lk_blockchain', M('O que ajuda a manter uma blockchain honesta?', 'Cópias em muitos computadores|Uma senha guardada pelo governo|Um gerente de plantão|Recompensa para quem valida direito', [0, 3], 'Enganar custa caro e validar direito rende. É esse equilíbrio que sustenta a rede.')),
+        ('lb_cr_blockchain', O('Do envio ao registro: coloque em ordem.', 'Conferir o endereço de destino|Assinar o envio com a sua chave|A rede reunir a transação num bloco|O registro ficar público', 'Depois do último passo não há botão de voltar.')),
+        ('lk_altcoins', E('Manchete inventada: "Nova moeda promete ser o próximo Bitcoin". Qual é a leitura mais fria?', 'Comprar antes de todos|Vender o Bitcoin|Esperar o famoso falar|Milhares já prometeram o mesmo e sumiram', 3, 'Promessa não é produto. Vale olhar o uso, a equipe e as regras da moeda.'))],
+    'uk_seg': [('lk_carteiras', E('Tina vai guardar um valor alto por dez anos, sem mexer. O que combina mais?', 'Carteira fria, com a frase bem guardada|Aplicativo aberto no celular|Senha num grupo da família|Uma corretora nova sem histórico', 0, 'Longe da internet, há menos caminhos para um ataque.')),
+        ('lb_cr_golpes', P('Ligue cada mensagem ao golpe.', '"Envie as doze palavras"=Falso suporte|"Traga três amigos e ganhe"=Pirâmide|"Entre por este link urgente"=Site falso', 'O texto muda, mas o objetivo é sempre o mesmo: chave, senha ou dinheiro.')),
+        ('lb_cr_exchanges', V('Se a corretora é famosa, dá para deixar lá todo o dinheiro da família.', False, 'Fama não é seguro. Plataformas grandes também já pararam saques.')),
+        ('lb_cr_carteiras', E('Onde a frase de recuperação fica MENOS segura?', 'Num papel dentro de um cofre|Gravada em metal|Dividida em lugares seguros|Numa foto na nuvem', 3, 'Se alguém entrar na conta da nuvem, encontra a foto e leva tudo.')),
+        ('lb_cr_exchanges', W('Monte a dica sobre senhas.', 'Use uma senha|só para a corretora|e ative|a segunda etapa.', 'Assim, mesmo que uma senha vaze, falta o código que só você recebe.')),
+        ('lk_golpes', E('A "plataforma" mostra lucro de 40%, mas pede uma taxa para sacar. O que fazer?', 'Pagar e sacar|Pedir desconto na taxa|Parar de enviar dinheiro e denunciar|Chamar mais gente', 2, 'Cada pagamento novo só aumenta a perda. Guarde as conversas como prova.')),
+        ('lk_carteiras', C('A carteira que fica desconectada da internet é a carteira ___.', 'quente|fria|aberta|falsa', 1, 'Ela dá mais trabalho para usar, e é justamente isso que protege.')),
+        ('lb_cr_carteiras', M('Quem fica com a responsabilidade na autocustódia?', 'Quem guarda a frase|O gerente do banco|A própria pessoa dona das moedas|A loja que vendeu o celular', [0, 2], 'Não existe um botão "esqueci minha senha" para as chaves da carteira.')),
+        ('lb_cr_carteiras', O('Coloque em ordem a criação de uma carteira própria.', 'Baixar do site oficial|Anotar a frase no papel|Testar com um valor pequeno|Só depois guardar mais', 'O teste mostra se a pessoa sabe enviar, receber e recuperar o acesso.')),
+        ('lb_cr_golpes', E('Manchete inventada: "Celebridade doa bitcoins em transmissão ao vivo". Qual é a explicação mais provável?', 'Ela ficou generosa|Vídeo falso para atrair vítimas|É um feriado|A rede fez uma promoção', 1, 'Imagens de famosos são copiadas para dar confiança. Ninguém dobra dinheiro de estranhos.'))],
+    'uk_avanc': [('lk_riscos', E('Uma moeda caiu 80% e depois subiu 100%. Quem tinha 1.000 no começo tem quanto?', '1.200|1.000|800|400', 3, 'De 1.000 foi para 200, e dobrar 200 dá 400.')),
+        ('lk_analise', P('Ligue cada pergunta ao risco que ela revela.', 'Quem tem a maior parte das moedas?=Venda dos criadores|Dá para vender com facilidade?=Falta de compradores|O código foi revisado?=Falha técnica', 'Uma boa análise procura o que pode dar errado, e não só o que pode dar certo.')),
+        ('lb_cr_risco', T('Quem comprou em A tinha o plano de sair se perdesse mais de 20%. Toque onde esse limite já tinha sido PASSADO.', G([40, 52, 47, 58, 29, 31], 'Preço de uma criptomoeda (exemplo).', [(0, 40, 'dir'), (3, 58, 'acima'), (4, 29, 'abaixo')]), 2, '20% abaixo de 40 é 32. Em C o preço está em 29, abaixo do limite.')),
+        ('l_cripto', V('De madrugada o preço das criptomoedas fica congelado até a manhã.', False, 'O mercado de cripto não fecha. O preço pode mudar muito enquanto todos dormem.')),
+        ('lk_defi', E('Um contrato passou por auditoria. O que isso garante?', 'Que nunca será invadido|Que alguém revisou, mas ainda pode haver falha|Que o rendimento é fixo|Que o governo aprovou', 1, 'A auditoria reduz o risco. Contratos revisados também já foram atacados.')),
+        ('lk_riscos', W('Monte a ordem das prioridades.', 'Primeiro|vem a reserva,|e só depois|uma fatia de risco.', 'Sem reserva, um imprevisto obriga a vender justamente na baixa.')),
+        ('lk_analise', C('Se 1 bilhão de moedas podem existir e só 100 milhões circulam, ainda faltam ___.', 'nenhuma|100 milhões|900 milhões|2 bilhões', 2, 'Muita moeda ainda vai chegar, e isso pode pressionar o preço para baixo.')),
+        ('lb_cr_risco', M('Quais atitudes aumentam o risco sem necessidade?', 'Pesquisar antes|Usar o dinheiro do aluguel|Ter um limite de perda|Comprar com empréstimo', [1, 3], 'As duas criam uma obrigação que não espera o preço se recuperar.')),
+        ('lk_defi', E('Os criadores de um protocolo novo sumiram com o dinheiro dos usuários. Qual é o nome disso?', 'Rug pull|Halving|Dividendo|Custódia fria', 0, 'Projetos anônimos e muito novos são os mais comuns nesse golpe.')),
+        ('lk_analise', O('Coloque em ordem a análise de um projeto.', 'Entender para que ele serve|Conferir quem está por trás|Ver a quantidade de moedas|Decidir se entra e com quanto', 'O tamanho da fatia vem no fim, depois de conhecer os riscos.'))],
+}

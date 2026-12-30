@@ -798,7 +798,7 @@ def diagnosticar(trades: list[dict], rep: list[dict], est: dict | None, res: dic
     desafio = TXT[erro["id"]][3] if erro else "Na próxima partida, repita o processo: entrada com stop e alvo, sem afastar o stop."
     return {"v": 2, "suficiente": True, "qualidade": q, "quadrante": f"{r}_{q}" if q else None, "diagnostico": frase, "notas": notas, "acerto": acerto, "erro": erro, "evolucao": evo,
             "atencao": {k: erro[k] for k in ("id", "titulo", "o_que", "porque", "como")} if erro else None,
-            "licao": _varia(sem, "licao", LICAO[tema], *LICAO_2[tema]), "desafio": desafio, "ops": [_op_da_tela(o) for o in ops],
+            "licao": _varia(sem, "licao", LICAO[tema], *LICAO_2[tema]), "area": "risco" if tema in ("risco", "execucao") else "tecnica", "desafio": desafio, "ops": [_op_da_tela(o) for o in ops],
             "tags": sorted({x["id"] for x in fatos if x["peso"] < 0} | ({"boa_execucao"} if q == "boa" else set())), "av": [d for d, v in por_dim.items() if v is not None],
             "fora": _fora(rep, ant, trades), "tipo": est.get("tipo")}
 

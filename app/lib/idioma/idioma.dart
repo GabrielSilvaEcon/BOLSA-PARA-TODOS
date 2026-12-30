@@ -186,7 +186,7 @@ void anotarNomes(Object? j) {
 
 // ---------------------------------------------------------------- lições
 /// As áreas do Aprender que já têm as lições nos outros idiomas (com exemplos de cada país). Em português do Brasil aparecem todas.
-const areasTraduzidas = {'trading', 'economia', 'cripto', 'financas', 'economizar', 'cartoes', 'investimentos', 'especializacoes', 'certificacoes'};
+const areasTraduzidas = {'trading', 'tecnica', 'risco', 'psicologia', 'economia', 'cripto', 'financas', 'economizar', 'cartoes', 'investimentos', 'especializacoes', 'certificacoes'};
 bool areaNoIdioma(Object? id) => idiomaAtual.value == Idioma.ptBR || areasTraduzidas.contains(id);
 
 /// As lições têm dicionário próprio (assets/idiomas/licoes): ali "Fundo" é o ponto baixo do gráfico, e não o cenário da loja, e a B3 vira a
