@@ -10,9 +10,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/cla/cla_inicio.dart';
 import 'package:tickerhunters/conquistas_batalha.dart';
+import 'package:tickerhunters/corpo_inteiro.dart';
 import 'package:tickerhunters/liga_tela.dart';
-import 'package:tickerhunters/perfil_figuras.dart';
 import 'package:tickerhunters/perfil_meu.dart';
+import 'package:tickerhunters/personagem/aro_vip.dart' show ArteVip;
 import 'package:tickerhunters/personagem/cenario.dart';
 import 'package:tickerhunters/personagem/editor_personagem.dart';
 import 'package:tickerhunters/personagem/personagem.dart';
@@ -115,8 +116,8 @@ void main() {
   testWidgets('mostra os dados reais do jogador, de cima a baixo', (t) async {
     await _montar(t, _perfil());
     for (final x in const [
-      '@gabriel', 'INVESTIDOR EM FORMAÇÃO', '1.640 / 1.800 XP', '12', 'LIGA PEIXE-ESPADA', '1.150 troféus', '62%', '31 vitórias', '19 derrotas', 'Últimas 5', '+T\$ 8.420', //
-      '+1,8%', '+12,4%', '-6,1%', 'BTC', '9 de 15', 'No jogo desde 12/08/2026', 'MEU CLÃ', 'TOUROS DA BOLSA', 'Nível 4 · 12 de 20 membros', 'GESTOR',
+      '@gabriel', 'INVESTIDOR EM FORMAÇÃO', '1.640 / 1.800 XP', 'NÍVEL 12', 'PEIXE-ESPADA', '1.150 troféus', '62% vitórias', 'MINHA COLEÇÃO', 'CONQUISTAS', '31 vitórias', '19 derrotas', '+T\$ 8.420', //
+      '+1,8%', '+12,4%', '-6,1%', 'TOUROS DA BOLSA', 'Gestor',
     ]) {
       expect(find.text(x), findsOneWidget, reason: x);
     }
@@ -136,15 +137,15 @@ void main() {
     await _foto(t, 'perfil_320', 2);
   });
 
-  testWidgets('faixa do clã: sem clã diz onde entrar; sem resposta do servidor não aparece', (t) async {
+  testWidgets('faixa do clã: sem clã diz onde entrar; sem resposta do servidor fica só o nome da área', (t) async {
     await _montar(t, _perfil(), cla: {'cla': null, 'convites': []});
     expect(find.text('SEM CLÃ'), findsOneWidget);
     await _foto(t, 'perfil_semcla', 2);
     await _montar(t, _perfil(), cla: null);
-    expect(find.byKey(const Key('perfil_cla')), findsNothing);
+    expect([find.text('CLÃ').evaluate().length, find.text('SEM CLÃ').evaluate().length], [1, 0]);
     final longo = {'cla': {...(_comCla['cla'] as Map), 'nome': 'Os Maiores Traders do Br', 'meu_cargo': 'veterano'}};
     await _montar(t, _perfil(), cla: longo, largo: 320);
-    expect(find.text('OLHEIRO'), findsOneWidget);
+    expect(find.text('Olheiro'), findsOneWidget);
   });
 
   testWidgets('os botões abrem as conquistas e, pela foto, o editor de avatar', (t) async {
@@ -252,11 +253,18 @@ void main() {
     expect(api.salvos, isEmpty);
   });
 
-  testWidgets('o rosto fica solto, sem círculo; com o Passe Premium, dentro da borda dele', (t) async {
+  testWidgets('o personagem aparece de corpo inteiro; com o Passe Premium, a borda dele fica atrás', (t) async {
     await _montar(t, _perfil());
-    expect([find.byType(RostoSolto).evaluate().length, find.byType(RostoMedalhao).evaluate().length], [1, 0]);
+    expect([find.byType(CorpoDanca).evaluate().length, find.byType(ArteVip).evaluate().length], [1, 0]);
     await _montar(t, _perfil()..['personagem'] = {'pele': 'pele3', 'vip': '2026-12'});
-    expect(t.getSize(find.descendant(of: find.byType(RostoSolto), matching: find.byType(PersonagemFigura))).width, greaterThan(100));
+    expect([find.byType(CorpoDanca).evaluate().length, find.byType(ArteVip).evaluate().length], [1, 1]);
+  });
+
+  testWidgets('cabe em uma tela só, sem rolar', (t) async {
+    await _montar(t, _perfil(), alto: 756, largo: 390);
+    expect(t.state<ScrollableState>(find.byType(Scrollable).first).position.maxScrollExtent, 0);
+    await _montar(t, _perfil(), alto: 460, largo: 320); // aparelho baixo: rola, sem estourar
+    expect(t.state<ScrollableState>(find.byType(Scrollable).first).position.maxScrollExtent, greaterThan(0));
   });
 
   testWidgets('abrir de novo mostra o último perfil na hora; em outra conta, não', (t) async {
