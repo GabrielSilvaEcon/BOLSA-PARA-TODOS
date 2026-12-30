@@ -131,10 +131,11 @@ class PersonagemFigura extends StatelessWidget {
     }
     final pronto = PecasPersonagem.prontas;
     final enquadra = busto || cabe;
+    // cabelos compridos passam do quadro do rosto: só o ícone redondo corta; sobre o corpo eles aparecem inteiros
     // as peças das ligas são arte, não SVG: o fundo dela atrás da cabeça, o rosto no meio e a frente por cima, nas medidas do adventurer.json
     Widget desenho(Map<String, Map<String, String>> p) {
       final id = cfg['chapeu'], lugar = p['liga_lugar']?[id];
-      if (lugar == null) return Transform.scale(scale: busto ? 1.15 : 1, child: SvgPicture.string(svgPersonagem(cfg, p), width: tamanho, height: tamanho, allowDrawingOutsideViewBox: cabe));
+      if (lugar == null) return Transform.scale(scale: busto ? 1.15 : 1, child: SvgPicture.string(svgPersonagem(cfg, p), width: tamanho, height: tamanho, allowDrawingOutsideViewBox: !busto));
       List<double> medidas(String s) => [for (final v in s.split(' ')) double.parse(v)];
       final l = medidas(lugar), q = enquadra ? medidas(p['liga_busto']![id]!) : const [0.0, 0.0, 762.0], k = tamanho / q[2];
       Widget arte(String n) => Positioned(
@@ -148,7 +149,7 @@ class PersonagemFigura extends StatelessWidget {
         dimension: tamanho,
         child: Stack(clipBehavior: Clip.none, children: [
           if (p['liga_fundo']?.containsKey(id) ?? false) arte('${id}_fundo'),
-          Positioned(left: -q[0] * k, top: -q[1] * k, width: 762 * k, height: 762 * k, child: SvgPicture.string(svgPersonagem(cfg, p), width: 762 * k, height: 762 * k, allowDrawingOutsideViewBox: cabe)),
+          Positioned(left: -q[0] * k, top: -q[1] * k, width: 762 * k, height: 762 * k, child: SvgPicture.string(svgPersonagem(cfg, p), width: 762 * k, height: 762 * k, allowDrawingOutsideViewBox: !busto)),
           arte(id!),
         ]),
       );
