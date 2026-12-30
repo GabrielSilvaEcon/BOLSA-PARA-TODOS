@@ -188,8 +188,6 @@ class MentorTela extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
               Text('SUAS NOTAS', style: barlow(57.5 * u, forte: true, cor: ouroLetra)),
-              SizedBox(width: 24 * u),
-              Text('decisões, não lucro', style: barlow(43.5 * u, cor: cinzaLetra)),
             ]),
           ),
         ),

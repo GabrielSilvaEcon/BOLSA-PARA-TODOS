@@ -36,7 +36,7 @@ class _OperacaoMentorState extends State<OperacaoMentor> {
 
   @override
   Widget build(BuildContext context) {
-    final compra = med['direcao'] == 'alta', pct = (med['pct'] as num?) ?? 0, q = _qualidades[op['qualidade']], dims = _mapas(op['dims']);
+    final compra = med['direcao'] == 'alta', pct = ((med['peso_pct'] ?? med['pct']) as num?) ?? 0, q = _qualidades[op['qualidade']], dims = _mapas(op['dims']);
     return PainelOuro(
       u: u,
       child: Padding(

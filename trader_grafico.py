@@ -136,9 +136,11 @@ def placar(v: dict) -> dict | None:
          [{"rotulo": a["rotulo"], "pct": _pct_placar(a), "val": a.get("total_val"), "voce": False, "jog": None} for a in v.get("adversarios") or []]
     fechada = bool(v.get("placar_rodada"))
     if fechada:                                                          # rodada fechada: o servidor já mandou pontos e retorno de cada um
-        js = [{"rotulo": x["rotulo"], "pct": float(x["ret_pct"] if x["ret_pct"] is not None else 0.0), "voce": x["voce"], "jog": None, "pts": x["pts"]}
+        # na partida corrida vale a % que decide (`pct_total`), a mesma da tela do resultado
+        js = [{"rotulo": x["rotulo"], "pct": float(next((y for y in (x.get("pct_total"), x["ret_pct"]) if y is not None), 0.0)), "voce": x["voce"], "jog": None, "pts": x["pts"]}
               for x in v["placar_rodada"]]
-        js.sort(key=lambda x: -x["pts"])
+        corrida = all(x.get("pct_total") is not None for x in v["placar_rodada"])
+        js.sort(key=lambda x: -(x["pct"] if corrida else x["pts"]))
     else:
         js.sort(key=lambda x: -x["pct"])                                 # estável: no empate, quem já estava na frente continua
     for i, x in enumerate(js, 1):
