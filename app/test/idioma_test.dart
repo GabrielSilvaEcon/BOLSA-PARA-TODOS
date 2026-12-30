@@ -52,6 +52,35 @@ void main() {
     expect(tr('R\$ 19,90'), 'R\$ 19,90');
   });
 
+  test('texto de várias frases, com enfeite na frente ou montado em pedaços não mistura línguas', () {
+    const esperado = {
+      'O preço tocou o teto 2 vezes e passou por ele com volume alto. Depois voltou para dentro: é o falso rompimento.': (
+        'The price touched the ceiling 2 times',
+        'El precio tocó el techo 2 veces',
+      ),
+      'Lucro de +0,01% do capital (movimento típico do ativo: 3,32%) → +0,4 de 100.': ('Profit of +0.01% of the capital', 'Ganancia del +0.01% del capital'),
+      'Sua nota de saída caiu de 70 para 50 (média das 3 últimas partidas contra as 3 anteriores). Vale rever esse ponto.': ('Your exit score fell from 70 to 50', 'Tu nota de salida cayó de 70 a 50'),
+      'Um pedido de cada vez. Tente de novo.': ('One request at a time.', 'Una solicitud a la vez.'),
+      'Jogue batalhas em 15 dias diferentes': ('Play battles on 15 different days', 'Juega batallas en 15 días diferentes'),
+      '📈 Médias 9 e 21': ('📈 9 and 21 averages', '📈 Medias'),
+      'Martelo  +4%': ('Hammer  +4%', 'Martillo  +4%'),
+      'Ao Vivo · ': ('Live · ', 'En Vivo · '),
+      'Jaqueta dourada ainda não é seu': ('', 'Todavía no tienes '),
+    };
+    final portugues = RegExp(r'[ãõ]|\b(não|você|do|da|dos|das|com|uma|depois|caiu|subiu|preço|dias diferentes)\b', caseSensitive: false);
+    for (final (idioma, qual) in [(Idioma.en, 0), (Idioma.es, 1)]) {
+      _usar(idioma);
+      for (final e in esperado.entries) {
+        final r = tr(e.key);
+        expect(r, startsWith(qual == 0 ? e.value.$1 : e.value.$2));
+        expect(portugues.hasMatch(r), isFalse, reason: r);
+      }
+    }
+    // frase sem tradução fica inteira em português, em vez de "Pedido of novo"
+    _usar(Idioma.en);
+    expect(tr('Pedaço comprido de texto novo'), 'Pedaço comprido de texto novo');
+  });
+
   test('nome de jogador e de clã nunca é traduzido', () {
     _usar(Idioma.en);
     expect(tr('Clara'), 'Light');

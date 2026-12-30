@@ -175,7 +175,7 @@ class _RelatorioTraderTelaState extends State<RelatorioTraderTela> {
           child: barras.isEmpty || n == 0
               ? Center(child: Text('Nenhuma partida ${const ['hoje', 'nesta semana', 'nesta temporada'][_aba]} ainda.\nJogue uma e o seu relatório aparece aqui.', textAlign: TextAlign.center, style: barlow(46 * u, cor: cinzaLetra)))
               : Semantics(
-                  label: [for (final b in barras) if (b.valor != null) '${b.rotulo}: ${_ts(b.valor!)}'].join(', '),
+                  label: [for (final b in barras) if (b.valor != null) '${tr(b.rotulo)}: ${_ts(b.valor!)}'].join(', '),
                   child: Conta(1, key: ValueKey(_aba), builder: (t) => CustomPaint(key: const Key('rel_barras'), size: Size.infinite, painter: BarrasResultado(barras, u, t))),
                 ),
         ),

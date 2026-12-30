@@ -32,6 +32,9 @@ TITULOS = {
     "treino/titulo_treino": {"en": "TRAINING", "es": "ENTRENAMIENTO"},
     "comeco/titulo_cofre": {"en": "WELCOME\nVAULT", "es": "COFRE DE\nBIENVENIDA"},
     "perfil/pj_titulo": {"en": "PROFILE"},
+    "ordem/comprar": {"en": "BUY"},
+    "ordem/vender": {"en": "SELL"},
+    "ordem/historico": {"en": "HISTORY", "es": "HISTORIAL"},
 }
 
 
@@ -150,6 +153,16 @@ def avisos():
         grava(im, cod, "passe/faixa_ativar")
 
 
+def botoes():
+    im = apaga(abre("comprar/janela"), 130, 78, 1123, 206)
+    poe(im, "CONFIRM PURCHASE", 626, 142, 940, 92)
+    grava(im, "en", "comprar/janela")
+    for cod, t in (("en", "PLAY AND CLIMB"), ("es", "JUGAR Y SUBIR")):
+        im = apaga(abre("liga/jogar_subir"), 84, 40, 532, 104)
+        poe(im, t, 308, 72, 440, 50, cores=[(104, 52, 12)] * 3, contorno=(250, 200, 70), grosso=.03)
+        grava(im, cod, "liga/jogar_subir")
+
+
 def placas():
     """Vitória, Derrota e Empate: refaz o miolo da faixa curva e escreve por cima."""
     for n, cx, cod, t, claro, escuro, letra, cont in (
@@ -200,5 +213,6 @@ def festas():
 if __name__ == "__main__":
     titulos()
     avisos()
+    botoes()
     placas()
     festas()

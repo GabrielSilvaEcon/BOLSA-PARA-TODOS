@@ -118,9 +118,11 @@ class _Molde {
     return m;
   }
 
-  String? aplicar(String s) {
+  String? aplicar(String s, bool umaFrase) {
     final m = _re.firstMatch(s);
-    if (m == null) return null;
+    if (m == null || umaFrase && [for (var i = 1; i <= m.groupCount; i++) m[i]!].any(_outraFrase.hasMatch)) return null;
+    // molde quase vazio ("{} de {}") só vale com as duas partes conhecidas: "Pedido of novo" é pior que a frase em português
+    if (fixo < 6 && [for (var i = 1; i <= m.groupCount; i++) m[i]!].any((x) => x.contains(' ') && _conhecido(x) == null)) return null;
     final partes = [for (var i = 1; i <= m.groupCount; i++) _pedaco(m[i]!)];
     var i = 0;
     // {} na mesma ordem do português; {2} quando a outra língua muda a ordem
@@ -132,9 +134,13 @@ class _Molde {
 }
 
 /// A parte que muda pode ser ela mesma um texto do jogo (o nome de uma liga ou de um item).
-String _pedaco(String s) => s.contains(marcaLicao) ? _marcado(s) : _proprios.contains(s) ? s : !_letra.hasMatch(s) ? _numeros(s) : (_exatas[s] ?? _caixaAlta[s] ?? _porMolde(s) ?? _minuscula(s) ?? _numeros(s));
+String _pedaco(String s) => _conhecido(s) ?? (_emendas.any(s.contains) ? tr(s) : _numeros(s));
+String? _conhecido(String s) => s.contains(marcaLicao) ? _marcado(s) : _proprios.contains(s) ? s : !_letra.hasMatch(s) ? _numeros(s) : _exatas[s] ?? _caixaAlta[s] ?? _porMolde(s) ?? _minuscula(s);
 
-String? _porMolde(String s) {
+/// Onde acaba uma frase e começa outra: a parte que muda de um molde não pode engolir a frase seguinte.
+final _outraFrase = RegExp(r'[.!?] +[A-ZÀ-Ý]|\n'), _entreFrases = RegExp(r'(?<=[.!?]) +(?=[A-ZÀ-Ý])');
+
+String? _porMolde(String s, {bool umaFrase = true}) {
   final vistas = <String>{};
   _Molde? melhor;
   String? saida;
@@ -142,7 +148,7 @@ String? _porMolde(String s) {
     if (!vistas.add(p)) continue;
     for (final x in _moldes[p] ?? const <_Molde>[]) {
       if (melhor != null && x.fixo <= melhor.fixo) break;
-      final r = x.aplicar(s);
+      final r = x.aplicar(s, umaFrase);
       if (r != null) {
         melhor = x;
         saida = r;
@@ -163,7 +169,10 @@ String _numeros(String s) => idiomaAtual.value == Idioma.ptPT
 /// 1º vira 1st, 2nd, 3rd, 4th...
 String _ordem(int n) => n % 100 ~/ 10 == 1 ? 'th' : const {1: 'st', 2: 'nd', 3: 'rd'}[n % 10] ?? 'th';
 
-const _emendas = [' · ', '\n', ' — ', ': '];
+const _emendas = [' · ', '\n', ' — ', ': ', '  '];
+
+/// O desenho no começo da frase ("📈 Médias 9 e 21", "▲ Suporte"): fica como está e o resto é traduzido.
+final _enfeite = RegExp(r'^[^A-Za-zÀ-ÿ0-9@\s{(\[]+ (?=\S)');
 
 final _proprios = <String>{};
 
@@ -259,11 +268,13 @@ String _traduzir(String s) {
   if (s.contains(marcaLicao)) return _marcado(s);
   if (_proprios.contains(s.trim())) return s;
   if (!_letra.hasMatch(s)) return _numeros(s);
-  final nu = s.trim(), r = _exatas[nu] ?? _caixaAlta[nu] ?? _porMolde(nu) ?? _maiusculo(nu) ?? _minuscula(nu);
+  final nu = s.trim(), r = _exatas[nu] ?? _caixaAlta[nu] ?? _porMolde(nu) ?? _frases(nu) ?? _maiusculo(nu) ?? _minuscula(nu);
   if (r != null) return nu.length == s.length ? r : s.replaceFirst(nu, r); // guarda os espaços das pontas
   for (final e in _emendas) {
-    if (nu.contains(e)) return s.split(e).map(tr).join(e);
+    if (s.contains(e)) return s.split(e).map(tr).join(e);
   }
+  final enfeite = _enfeite.firstMatch(nu)?[0];
+  if (enfeite != null) return s.replaceFirst(nu, '$enfeite${tr(nu.substring(enfeite.length))}');
   if (nu.contains(', ')) {
     // "Boné, em uso": só quando cada parte tem tradução, para não misturar idiomas numa frase
     final partes = [for (final p in nu.split(', ')) !_letra.hasMatch(p) ? _numeros(p) : _exatas[p] ?? _caixaAlta[p] ?? _porMolde(p)];
@@ -271,6 +282,14 @@ String _traduzir(String s) {
   }
   semTraducao?.add(nu);
   return _numeros(s);
+}
+
+/// "O preço tocou o teto 2 vezes. Depois voltou.": frase por frase, só quando todas têm tradução.
+String? _frases(String s) {
+  final l = s.split(_entreFrases);
+  if (l.length < 2 || s.contains('\n')) return null;
+  final r = [for (final f in l) !_letra.hasMatch(f) ? _numeros(f) : _exatas[f] ?? _porMolde(f) ?? _minuscula(f)];
+  return r.contains(null) ? _porMolde(s, umaFrase: false) : r.join(' ');
 }
 
 /// "FALTAM 330 TROFÉUS": o molde está em minúsculas no dicionário e a tela mostrou em maiúsculas.
