@@ -115,7 +115,7 @@ void main() {
     expect(find.byKey(const Key('mundo_ic_cripto')), findsOneWidget);
     expect(find.byKey(const Key('mundo_ic_trading')), findsNothing);
     bool ponto(String g) => t.widgetList<Container>(find.descendant(of: find.byKey(Key('grupo_$g')), matching: find.byType(Container))).any((c) => (c.decoration as BoxDecoration?)?.shape == BoxShape.circle);
-    expect(ponto('MERCADO'), isTrue);
+    expect(ponto('TRADE'), isTrue);
     expect(ponto('CARREIRA'), isFalse);
   });
 
@@ -135,7 +135,7 @@ void main() {
     await t.tap(find.byKey(const Key('mundo_ic_investimentos')));
     await passar(t);
     expect(find.text('Próxima: Renda fixa').hitTestable(), findsOneWidget);
-    await t.tap(find.byKey(const Key('grupo_DINHEIRO')));
+    await t.tap(find.byKey(const Key('grupo_CUIDANDO\nDO DINHEIRO')));
     await passar(t);
     await t.tap(find.byKey(const Key('mundo_ic_economizar')));
     await passar(t);

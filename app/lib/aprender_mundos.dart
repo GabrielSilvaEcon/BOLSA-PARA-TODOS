@@ -42,11 +42,11 @@ const mundosAprender = {
   'especializacoes': ('ESPECIALIZAÇÕES', 'Empreender, aposentadoria e golpes', Color(0xFF35B3C6)),
 };
 
-/// As abas do alto: cada assunto e os seus mundos. Um mundo novo que ainda não esteja aqui aparece na última aba.
+/// As abas do alto: cada assunto e os seus mundos (o nome comprido vai em duas linhas, numa aba mais larga). Um mundo novo que ainda não esteja aqui aparece na última aba.
 const gruposAprender = {
-  'MERCADO': ['trading', 'tecnica', 'risco', 'psicologia'],
+  'TRADE': ['trading', 'tecnica', 'risco', 'psicologia'],
   'INVESTIR': ['investimentos', 'economia', 'cripto'],
-  'DINHEIRO': ['financas', 'economizar', 'cartoes'],
+  'CUIDANDO\nDO DINHEIRO': ['financas', 'economizar', 'cartoes'],
   'CARREIRA': ['certificacoes', 'especializacoes'],
 };
 
@@ -164,6 +164,7 @@ class _AprenderTelaState extends State<AprenderTela> {
           child: Row(children: [
             for (final MapEntry(key: g, value: l) in grupos.entries)
               Expanded(
+                flex: g.contains('\n') ? 13 : 10,
                 child: Semantics(
                   button: true,
                   selected: g == atual,
@@ -182,7 +183,7 @@ class _AprenderTelaState extends State<AprenderTela> {
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Text(g, style: textoAprender(38 * u, g == atual ? const Color(0xFF643F10) : const Color(0xFFB9CBF0))),
+                          Text(g, textAlign: TextAlign.center, style: textoAprender((g.contains('\n') ? 33 : 38) * u, g == atual ? const Color(0xFF643F10) : const Color(0xFFB9CBF0))),
                           // perguntas para revisar em algum mundo desta aba
                           if (g != atual && l.any((a) => ((a['erros'] as num?) ?? 0) > 0))
                             Container(margin: EdgeInsets.only(left: 10 * u), width: 18 * u, height: 18 * u, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFE8843C))),
