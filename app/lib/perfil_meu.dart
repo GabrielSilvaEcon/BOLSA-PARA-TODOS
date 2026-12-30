@@ -7,12 +7,10 @@ import 'animacoes.dart' show Pressionavel;
 import 'api.dart';
 import 'colecao.dart' show ColecaoTela;
 import 'cla/cla_arte.dart' show BrasaoClan;
-import 'cla/cla_inicio.dart' show ClaInicio;
 import 'cla/cla_tema.dart' show cargosNome;
 import 'conquistas_batalha.dart' show ConquistasBatalhaTela;
 import 'escudo.dart';
 import 'home.dart' show claLiberado, nivelCla;
-import 'liga_tela.dart' show abrirLiga;
 import 'conta.dart' show ContaTela;
 import 'perfil_pecas.dart';
 import 'personagem/cenario.dart';
@@ -42,9 +40,26 @@ class _PerfilTelaState extends State<PerfilTela> {
   Map? _cla; // o clã do jogador (de `/clas/meu`)
   bool _claLido = false; // a leitura deu certo: sem `_cla`, é porque não tem clã
 
+  /// O último perfil visto nesta sessão: a tela abre com ele na hora e se atualiza quando o servidor responde. Só vale para a mesma conta.
+  static ({String conta, Map<String, dynamic> d, Map? cla, bool claLido, Object? avatar})? _ultimo;
+
+  void _guardar() {
+    final conta = widget.api.tokenAtual?.call();
+    if (conta != null && conta.isNotEmpty && _d != null) _ultimo = (conta: conta, d: _d!, cla: _cla, claLido: _claLido, avatar: avatarSalvo.value);
+  }
+
+  void _lembrar() {
+    final g = _ultimo, novo = avatarSalvo.value;
+    if (g == null || g.conta != widget.api.tokenAtual?.call()) return;
+    _d = identical(novo, g.avatar) || novo == null ? g.d : {...g.d, 'personagem': novo}; // trocou o avatar em outra tela
+    _cla = g.cla;
+    _claLido = g.claLido;
+  }
+
   @override
   void initState() {
     super.initState();
+    _lembrar();
     avatarSalvo.addListener(_trocouAvatar);
     _carregar();
   }
@@ -58,8 +73,10 @@ class _PerfilTelaState extends State<PerfilTela> {
   Future<void> _lerCla() async {
     try {
       final r = await widget.api.get('/clas/meu');
-      if (mounted) setState(() => (_cla = r['cla'] as Map?, _claLido = r.containsKey('cla')));
-    } catch (_) {} // sem resposta, a faixa continua levando ao clã
+      if (!mounted) return;
+      setState(() => (_cla = r['cla'] as Map?, _claLido = r.containsKey('cla')));
+      _guardar();
+    } catch (_) {} // sem resposta, a faixa do clã não aparece
   }
 
   Future<void> _carregar() async {
@@ -68,7 +85,9 @@ class _PerfilTelaState extends State<PerfilTela> {
       final salvo = avatarSalvo.value, r = await widget.api.get('/perfil');
       // um avatar salvo depois deste pedido vale mais do que a resposta dele
       if (!identical(salvo, avatarSalvo.value)) r['personagem'] = avatarSalvo.value;
-      if (mounted) setState(() => (_d = r, _caiu = false));
+      if (!mounted) return;
+      setState(() => (_d = r, _caiu = false));
+      _guardar();
     } catch (e) {
       if (mounted) setState(() => (_caiu = true, _motivo = motivoDoServidor(e)));
     }
@@ -111,11 +130,6 @@ class _PerfilTelaState extends State<PerfilTela> {
 
   Future<void> _abrir(Widget t) async {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => t));
-    if (mounted) _carregar();
-  }
-
-  Future<void> _liga() async {
-    await abrirLiga(context, widget.api, _d?['personagem']);
     if (mounted) _carregar();
   }
 
@@ -167,8 +181,7 @@ class _PerfilTelaState extends State<PerfilTela> {
     return [
       _emblema(d, u),
       if (liga is Map) ...[lado(_faixaLiga(liga, u)), SizedBox(height: 20 * u)],
-      lado(_faixaCla(d, u)),
-      SizedBox(height: 27 * u),
+      if (_claLido || !claLiberado(((d['nivel'] as Map?)?['nivel'] as num?)?.toInt())) ...[lado(_faixaCla(d, u)), SizedBox(height: 27 * u)],
       lado(_faixaColecao(d, u)),
       SizedBox(height: 40 * u),
       lado(_desempenho(d, u)),
@@ -196,7 +209,7 @@ class _PerfilTelaState extends State<PerfilTela> {
     Widget linha(double y, double h, Widget w) => Positioned(left: 50 * u, right: 50 * u, top: (y - y0 - h / 2) * u, height: h * u, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: w)));
     final p = d['personagem'];
     return SizedBox(
-      height: (948 - y0) * u,
+      height: (972 - y0) * u,
       child: Stack(clipBehavior: Clip.none, children: [
         Positioned.fill(child: CenarioPerfil(personagemDe(p)['cenario']!, key: const Key('perfil_banner'), alinhamento: Alignment.topCenter, esmaecer: true, desenho: (calmo) => FundoMedalhao(u, y0, calmo: calmo))),
         Positioned(
@@ -207,15 +220,15 @@ class _PerfilTelaState extends State<PerfilTela> {
           child: Toque(
             key: const Key('perfil_avatar'),
             onTap: () => _abrir(EditorPersonagem(api: widget.api, xp: pct, inicial: p)),
-            child: Semantics(button: true, label: 'Editar avatar', child: RostoMedalhao(personagem: p, pct: pct, u: u * k)),
+            child: Semantics(button: true, label: 'Editar avatar', child: RostoSolto(personagem: p, u: u * k)),
           ),
         ),
         // o lápis do banner: troca o cenário de trás do avatar
         Positioned(right: 50 * u, top: (272 - y0) * u, child: BotaoRedondo(key: const Key('perfil_cenario'), u: u * 84 / 98, icone: Icons.edit_rounded, rotulo: 'Trocar o cenário do perfil', aoTocar: _cenario)),
         // o pincel avisa que a foto se edita ao toque (o toque passa para o medalhão)
         Positioned(
-          left: (461 + 122 - 31) * u,
-          top: (463 - 122 - 31 - y0) * u,
+          left: (461 + 178 - 31) * u,
+          top: (463 + 62 - 31 - y0) * u,
           child: IgnorePointer(
             child: Container(
               width: 62 * u,
@@ -234,38 +247,34 @@ class _PerfilTelaState extends State<PerfilTela> {
                 ? Toque(key: const Key('perfil_usuario'), onTap: () => _abrir(ContaTela(api: widget.api)), child: Text('Escolha seu nome de usuário', style: rubik(34 * u, cor: const Color(0xFF4DB2F5))))
                 : Text('@$usuario', style: rubik(42 * u, cor: const Color(0xFF4DB2F5)))),
         if ('${d['titulo'] ?? ''}'.isNotEmpty) linha(849, 55, FaixaTitulo('${d['titulo']}'.toUpperCase(), u: u)),
-        linha(906, 40, Text(nv['maximo'] == true ? '${milhar((d['xp'] as num?) ?? 0)} XP · nível máximo' : '${milhar((d['xp'] as num?) ?? 0)} / ${milhar((nv['xp_proximo'] as num?) ?? 0)} XP', style: rubik(30 * u, cor: perfilCinza))),
+        Positioned(left: 361 * u, width: 200 * u, top: (930 - y0) * u, child: _barra(pct, u)), // o XP do nível, que antes era o aro em volta do rosto
+        linha(902, 40, Text(nv['maximo'] == true ? '${milhar((d['xp'] as num?) ?? 0)} XP · nível máximo' : '${milhar((d['xp'] as num?) ?? 0)} / ${milhar((nv['xp_proximo'] as num?) ?? 0)} XP', style: rubik(30 * u, cor: perfilCinza))),
       ]),
     );
   }
 
-  Widget _faixaLiga(Map l, double u) => Pressionavel(
+  /// A liga e o clã são só informação: cada um tem a própria tela no menu e na tela inicial.
+  Widget _faixaLiga(Map l, double u) => MolduraOuro(
         key: const Key('perfil_liga'),
-        aoTocar: _liga,
-        child: MolduraOuro(
-          u: u,
-          padding: EdgeInsets.fromLTRB(32 * u, 0, 17 * u, 0),
-          child: SizedBox(
-            height: 182 * u,
-            child: Row(children: [
-              Escudo.de(l, tamanho: 152 * u),
-              SizedBox(width: 27 * u),
-              Expanded(
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  TextoOuro('LIGA ${'${l['nome'] ?? ''}'.toUpperCase()}', tam: 42 * u),
-                  Text('${milhar((l['trofeus'] as num?) ?? 0)} troféus', style: rubik(30 * u, cor: perfilCinza)),
-                  SizedBox(height: 14 * u),
-                  _barra(((l['pct'] as num?) ?? 0).toDouble(), u),
-                ]),
-              ),
-              SizedBox(width: 6 * u),
-              Icon(Icons.chevron_right_rounded, size: 78 * u, color: ouroMedio),
-            ]),
-          ),
+        u: u,
+        padding: EdgeInsets.fromLTRB(32 * u, 0, 40 * u, 0),
+        child: SizedBox(
+          height: 182 * u,
+          child: Row(children: [
+            Escudo.de(l, tamanho: 152 * u),
+            SizedBox(width: 27 * u),
+            Expanded(
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                TextoOuro('LIGA ${'${l['nome'] ?? ''}'.toUpperCase()}', tam: 42 * u),
+                Text('${milhar((l['trofeus'] as num?) ?? 0)} troféus', style: rubik(30 * u, cor: perfilCinza)),
+                SizedBox(height: 14 * u),
+                _barra(((l['pct'] as num?) ?? 0).toDouble(), u),
+              ]),
+            ),
+          ]),
         ),
       );
 
-  /// A faixa do clã, par da faixa da liga: com clã abre o clã; sem clã, a busca; antes do nível mínimo, diz quando abre.
   Widget _faixaColecao(Map d, double u) => Pressionavel(
         key: const Key('perfil_colecao'),
         aoTocar: () => _abrir(ColecaoTela(api: widget.api)),
@@ -280,7 +289,7 @@ class _PerfilTelaState extends State<PerfilTela> {
                 child: Center(
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(14 * u),
-                    child: SizedBox(width: 148 * u, height: 89 * u, child: MiniCenario(personagemDe(d['personagem'])['cenario']!, cfg: personagemDe(d['personagem']))),
+                    child: SizedBox(width: 148 * u, height: 89 * u, child: MiniCenario(personagemDe(d['personagem'])['cenario']!, rosto: PersonagemFigura(cfg: personagemDe(d['personagem']), tamanho: 74 * u, cabe: true))),
                   ),
                 ),
               ),
@@ -297,6 +306,7 @@ class _PerfilTelaState extends State<PerfilTela> {
         ),
       );
 
+  /// O clã, par da faixa da liga. Antes do nível mínimo diz quando abre.
   Widget _faixaCla(Map d, double u) {
     final c = _cla, nivel = ((d['nivel'] as Map?)?['nivel'] as num?)?.toInt();
     final livre = c != null || claLiberado(nivel);
@@ -305,17 +315,11 @@ class _PerfilTelaState extends State<PerfilTela> {
         ? ('${c['nome'] ?? ''}'.toUpperCase(), 'Nível ${c['nivel'] ?? 1} · ${c['membros'] ?? 1} de 20 membros')
         : !livre
             ? ('CLÃ', 'Abre no nível $nivelCla')
-            : _claLido
-                ? ('ENTRAR EM UM CLÃ', 'Jogue as guerras em equipe')
-                : ('CLÃ', 'Ver meu clã');
-    return Pressionavel(
-      key: const Key('perfil_cla'),
-      aoTocar: livre
-          ? () => _abrir(ClaInicio(api: widget.api))
-          : () => avisar(context, 'O Clã abre no nível $nivelCla. Jogue batalhas e faça lições para subir!', tom: TomAviso.trancado),
-      child: MolduraOuro(
+            : ('SEM CLÃ', 'Entre em um pelo menu Clã');
+    return MolduraOuro(
+        key: const Key('perfil_cla'),
         u: u,
-        padding: EdgeInsets.fromLTRB(32 * u, 0, 17 * u, 0),
+        padding: EdgeInsets.fromLTRB(32 * u, 0, 40 * u, 0),
         child: SizedBox(
           height: 182 * u,
           child: Row(children: [
@@ -344,11 +348,9 @@ class _PerfilTelaState extends State<PerfilTela> {
                 child: Text(cargo.toUpperCase(), style: rubik(25 * u, p: FontWeight.w500, cor: const Color(0xFF57390F))),
               ),
             ],
-            Icon(livre ? Icons.chevron_right_rounded : Icons.lock_rounded, size: (livre ? 78 : 44) * u, color: ouroMedio),
-            if (!livre) SizedBox(width: 17 * u),
+            if (!livre) Icon(Icons.lock_rounded, size: 44 * u, color: ouroMedio),
           ]),
         ),
-      ),
     );
   }
 
