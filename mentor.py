@@ -1,7 +1,7 @@
 """Mentor TickerHunters: o treinador que avalia as decisões do jogador, partida por partida.
 
 Os fatos vêm do `mentor_motor` (a própria partida, refeita com as funções do jogo). Aqui eles viram avaliação, por regras fixas: os mesmos dados dão
-sempre a mesma análise. Não há IA nem cotação de fora.
+sempre a mesma análise, com as mesmas palavras (a partida escolhe entre as frases de cada caso). Não há IA nem cotação de fora.
 
 Princípios
 - cada afirmação é um "fato" com a prova (preços, candle, momento). Sem dados, o Mentor diz que não dá para concluir;
@@ -11,6 +11,8 @@ Princípios
 
 Quatro dimensões por operação (0 a 100): entrada, risco, execução e leitura de mercado. Cada nota = BASE + soma dos pesos dos fatos daquela dimensão."""
 from __future__ import annotations
+
+import zlib
 
 import mentor_motor as M
 
@@ -211,7 +213,8 @@ def _ver_indicadores(f: _Ficha, P: dict, ctx: dict, v: int) -> None:
 def _ver_risco(f: _Ficha, P: dict, med: dict, g: M.Grafico, ctx: dict | None, est: dict) -> None:
     d, s = M._lado(P["direcao"]), P["stop_ini"]
     if s is None:
-        f.por("sem_stop", "Você não pôs stop nesta operação: a perda não tinha limite definido.", "durante", med["vela_entrada"], candles=med["velas"])
+        f.por("sem_stop", "Você não pôs stop nesta operação: a perda não tinha limite definido.", "durante", med["vela_entrada"], candles=med["velas"],
+              **({"entrada": float(P["entrada"]), "lado": d, "amplitude": ctx["amplitude"], "pct": med["pct"]} if ctx else {}))
         return
     aum = next((x for x in P["eventos"] if x["id"] == "aumento"), None)
     e = float(aum["de"]) if aum else float(P["entrada"])
@@ -253,6 +256,12 @@ def _ver_risco(f: _Ficha, P: dict, med: dict, g: M.Grafico, ctx: dict | None, es
         f.por("risco_ok", f"Se o stop fosse atingido, você perderia só {_f(k * 100, 1)}% do saldo da partida.", "entrada", med["vela_entrada"], risco=k, quantidade=P["q"])
 
 
+def _limite(d: int, e: float, stop: float | None, pct: float) -> dict:
+    """Quanto a operação perderia no stop que ele tinha e quanto perdeu de fato, em % do preço. Só quando a saída foi pior que o stop."""
+    lim = d * (e - stop) / e * 100 if stop is not None else 0.0
+    return {"limite_pct": lim, "perda_pct": -pct} if lim > 0 and -pct >= lim + .01 else {}
+
+
 _SINAL = {"tendencia": "a tendência contra você", "rompimento": "um rompimento contra você", "padrao": "um padrão de candle contra você", "forca": "força contra você nos últimos candles"}
 
 
@@ -271,9 +280,9 @@ def _ver_execucao(f: _Ficha, P: dict, med: dict, g: M.Grafico, est: dict) -> Non
     favor = [x for x in ev if x["id"] == "stop_aproximado"]
     if longe:
         f.por("stop_afastado", f"Você afastou o stop de {_p(longe[0]['de'])} para {_p(longe[-1]['para'])} com a operação aberta." if longe[0]["de"] is not None and longe[-1]["para"] is not None
-              else "Você afastou o stop com a operação aberta.", "durante", onde(longe[0]), vezes=len(longe), de=longe[0]["de"], para=longe[-1]["para"])
+              else "Você afastou o stop com a operação aberta.", "durante", onde(longe[0]), vezes=len(longe), de=longe[0]["de"], para=longe[-1]["para"], **_limite(d, e, longe[0]["de"], med["pct"]))
     if tirou:
-        f.por("stop_tirado", f"Você tirou o stop de {_p(tirou[0]['de'])} com a operação aberta.", "durante", onde(tirou[0]), de=tirou[0]["de"])
+        f.por("stop_tirado", f"Você tirou o stop de {_p(tirou[0]['de'])} com a operação aberta.", "durante", onde(tirou[0]), de=tirou[0]["de"], **_limite(d, e, tirou[0]["de"], med["pct"]))
     if P["stop_ini"] is not None and not longe and not tirou:
         if ult["motivo"] == "stop" and P["stop"] == P["stop_ini"]:
             f.por("stop_respeitado", f"O stop saiu em {_p(ult['preco'])}, no limite que você planejou.", "saida", med["vela_saida"], stop=P["stop_ini"], saida=ult["preco"])
@@ -368,6 +377,30 @@ def _preco_a(p: dict, k: float) -> str:
     return _p(p["entrada"] + (1 if p["stop"] > p["entrada"] else -1) * k * p["amplitude"])
 
 
+def _como_sem_stop(p: dict) -> str:
+    if not p.get("amplitude"):
+        return "Defina o stop junto com a entrada, no ponto onde a sua ideia deixa de fazer sentido."
+    dist = 1.5 * p["amplitude"]
+    s, lim = _p(p["entrada"] - p["lado"] * dist), dist / p["entrada"] * 100
+    if -p["pct"] >= lim + .01:
+        return f"Um stop em {s}, a um candle médio e meio da entrada, teria limitado a perda a cerca de {_f(lim)}%, em vez de {_f(-p['pct'])}%."
+    return f"Um stop em {s}, a um candle médio e meio da entrada, daria espaço ao preço e limitaria a perda a cerca de {_f(lim)}%."
+
+
+def _como_afastado(p: dict) -> str:
+    if p.get("de") is None:
+        return "Stop só se move a favor (para proteger lucro), nunca contra."
+    if "limite_pct" in p:
+        return f"Com o stop mantido em {_p(p['de'])}, a perda ficaria perto de {_f(p['limite_pct'])}%, em vez de {_f(p['perda_pct'])}%."
+    return f"O limite era {_p(p['de'])}. Se o preço chega lá, a ideia falhou: deixe o stop sair."
+
+
+def _como_tirado(p: dict) -> str:
+    if "limite_pct" in p:
+        return f"Com o stop mantido em {_p(p['de'])}, a perda ficaria perto de {_f(p['limite_pct'])}%, em vez de {_f(p['perda_pct'])}%."
+    return f"Mantenha o stop em {_p(p['de'])} até a operação acabar, ou saia de vez se não acredita mais nela."
+
+
 TXT = {
     "contra_tendencia": ("Operação contra a tendência", "O movimento principal tende a continuar: contra ele, a operação precisa que o mercado vire logo depois da sua entrada.",
                          lambda p: f"Com a média em {_p(p['media'])} e o preço em {_p(p['fechamento'])}, o lado a favor era o outro. Opere nele ou espere topos e fundos mudarem de direção.",
@@ -394,7 +427,7 @@ TXT = {
                    lambda p: f"O volume estava em {_f(p['volume_relativo'] * 100, 0)}% da média. Espere um candle de rompimento com volume acima dos anteriores.",
                    "Na próxima partida de rompimento, só entre se o volume estiver acima da média."),
     "sem_stop": ("Operação sem stop", "Sem stop, não existe limite para a perda: um movimento contra pode levar muito mais do que você imagina.",
-                 lambda p: "Defina o stop junto com a entrada, no ponto onde a sua ideia deixa de fazer sentido.",
+                 _como_sem_stop,
                  "Na próxima partida, toda operação nasce com stop."),
     "stop_tarde": ("Stop colocado tarde", "Enquanto o stop não está no lugar, um movimento rápido contra você não tem limite.",
                    lambda p: f"Foram {_f(p['segundos'], 0)} segundos sem proteção. Decida o preço do stop antes de clicar e ponha a linha logo em seguida.",
@@ -418,10 +451,10 @@ TXT = {
                lambda p: "Use valores menores por operação e stops mais próximos: perder pouco quando erra mantém você no jogo.",
                "Na próxima partida, use no máximo metade do valor que você usou nesta."),
     "stop_afastado": ("Stop afastado durante a operação", "Afastar o stop é aceitar uma perda maior do que a planejada. É o erro que mais destrói contas.",
-                      lambda p: f"O limite era {_p(p['de'])}. Se o preço chega lá, a ideia falhou: deixe o stop sair." if p.get("de") is not None else "Stop só se move a favor (para proteger lucro), nunca contra.",
+                      _como_afastado,
                       "Na próxima partida, não afaste nenhum stop: se quiser mexer, só para perto da entrada ou a favor."),
     "stop_tirado": ("Stop retirado durante a operação", "Tirar o stop com a operação aberta deixa a perda sem limite justamente quando você está exposto.",
-                    lambda p: f"Mantenha o stop em {_p(p['de'])} até a operação acabar, ou saia de vez se não acredita mais nela.",
+                    _como_tirado,
                     "Na próxima partida, não tire o stop de nenhuma operação aberta."),
     "alvo_encurtado": ("Alvo encurtado sem motivo", "Trazer o alvo para perto sem um sinal do gráfico corta o ganho que o seu próprio plano previa.",
                        lambda p: f"Sem sinal contrário, mantenha o alvo em {_p(p['de'])} e proteja o lucro movendo o stop a favor.",
@@ -482,6 +515,57 @@ EVOLUIR = {"leitura": "Treine reconhecer a tendência: compare os últimos topos
            "risco": "Treine o risco: decida o stop antes, e depois o tamanho da posição.",
            "execucao": "Treine seguir o plano: depois de entrar, só o gráfico pode mudar o stop, o alvo ou a saída."}
 _NOME = {d: n for d, _, n in DIMS}
+# outras formas de dizer o mesmo, para quem joga muito não ler sempre a mesma frase
+PORQUE_2 = {
+    "contra_tendencia": "Contra a tendência você rema contra a corrente: até uma entrada bem feita tem menos espaço para dar certo.",
+    "colado_barreira": "Perto de uma barreira o preço costuma travar ou voltar: você corre o risco inteiro para buscar um ganho pequeno.",
+    "precipitada": "Muitos toques na linha não viram rompimento. Quem entra antes do fechamento paga por um sinal que ainda não existe.",
+    "entrada_atrasada": "Quem chega tarde entra quando os primeiros já estão saindo com lucro, e qualquer recuo pesa mais.",
+    "esticado": "Um preço que correu sem parar precisa respirar: entrar no fim da corrida é pegar justo a hora da pausa.",
+    "contra_forca": "Uma corrida forte raramente para no primeiro candle. Sem sinal de virada, o mais provável é entrar cedo demais.",
+    "meio_faixa": "No meio da faixa não há nada segurando o preço: ele pode ir para qualquer lado sem avisar.",
+    "sem_volume": "O volume é a força por trás do movimento. Sem ele, o preço passa da linha e costuma voltar.",
+    "sem_stop": "Sem stop, quem decide o tamanho da perda é o mercado, e não você.",
+    "stop_tarde": "Os primeiros segundos também contam: um candle forte pode vir antes de você se proteger.",
+    "stop_curto": "Colado na entrada, o stop é acionado pelo vaivém comum do preço, e não por um erro da sua ideia.",
+    "stop_longe": "Quanto mais longe o stop, mais cada erro custa e mais acertos você precisa para recuperar.",
+    "stop_na_frente": "A região é a sua proteção: com o stop antes dela, você sai justo onde o preço costuma reagir.",
+    "rr_baixo": "Quando a perda possível é maior que o ganho, um erro apaga mais do que um acerto constrói.",
+    "risco_alto": "Com uma posição tão grande, um único stop já muda a partida inteira.",
+    "limite": "Depois do limite não dá mais para entrar, mesmo que apareça uma boa chance.",
+    "stop_afastado": "O stop foi decidido com calma. Mudar com o preço contra você é trocar o plano pela esperança.",
+    "stop_tirado": "O stop existe para a hora ruim. Tirar nessa hora é soltar o cinto no meio da curva.",
+    "alvo_encurtado": "Encurtar o alvo por medo muda a conta que fazia a operação valer o risco.",
+    "saida_antecipada": "Se os ganhos saem cedo e as perdas vão até o stop, a conta não fecha, mesmo acertando mais do que errando.",
+    "corte_sem_sinal": "O stop já marcava onde a ideia deixaria de valer. Antes dele, o preço ainda podia estar só balançando.",
+    "aumentou_perdendo": "Com mais quantidade, cada passo do preço contra você passa a pesar mais do que no começo.",
+    "demorou": "Segurar na esperança de voltar ao preço de entrada é a forma mais comum de uma perda pequena crescer.",
+    "contra_plano": "A estratégia serve para decidir antes da pressão. Operar ao contrário dela joga fora esse cuidado.",
+    "direcao_errada": "Com a direção trocada, até uma boa entrada trabalha contra você.",
+    "falso_rompimento": "O preço testou o nível e não ficou lá fora: a força que faria o movimento seguir não apareceu.",
+    "padrao_contra": "Quem olhava os últimos candles via o outro lado ganhando força justo quando você entrou.",
+    "ifr_extremo": "Com o RSI no extremo, boa parte do movimento já aconteceu: sobra menos espaço e mais chance de pausa.",
+    "fora_banda": "Entrar fora das bandas é entrar longe do preço médio, onde um recuo é mais provável.",
+    "macd_contra": "O MACD mostrava o embalo do preço indo para o outro lado, e ainda aumentando.",
+    "motivo_nao_confere": "Quando o motivo não está no gráfico, você não sabe a hora de entrar nem a hora de sair.",
+    "intuicao": "Sem um motivo claro, não dá para saber quando a ideia deixou de valer, e a saída vira outro palpite.",
+}
+LICAO_2 = {
+    "risco": ("Antes de pensar em quanto pode ganhar, decida quanto aceita perder. Essa ordem muda tudo.",
+              "Perder pouco quando erra vale tanto quanto ganhar bem quando acerta. É o stop que cuida da primeira parte."),
+    "execucao": ("A decisão mais difícil não é entrar: é não mexer no plano quando o preço balança.",
+                 "Com a operação aberta, a emoção fala mais alto. Por isso o plano é feito antes."),
+    "entrada": ("Você não precisa pegar todo movimento. Esperar o ponto certo também é operar.",
+                "Uma boa entrada tem três respostas prontas: por que aqui, onde saio se errar e onde saio se acertar."),
+    "leitura": ("O gráfico conta uma história: topos e fundos subindo, descendo ou de lado. Leia essa história antes de clicar.",
+                "Um sinal sozinho engana. Dois ou três sinais na mesma direção valem muito mais."),
+    "ok": ("Boa decisão é a que você consegue explicar depois, com lucro ou sem. Esta você consegue.",
+           "Processo bom não acerta sempre, mas erra pequeno. Continue assim."),
+}
+
+
+def _varia(semente: int, sal: str, *frases: str) -> str:
+    return frases[zlib.crc32(f"{semente}:{sal}".encode()) % len(frases)]
 
 
 # ------------------------------------------------------------------------------------------------------------------------------------
@@ -536,6 +620,19 @@ _GERAL = {
 }
 
 
+_GERAL_2 = {
+    ("boa", "lucro"): ("Decisões bem fundamentadas, e o resultado acompanhou. Guarde este processo.", "Você tinha motivo para entrar e cuidou do risco. O lucro foi consequência."),
+    ("boa", "prejuizo"): ("Você fez a sua parte e o mercado foi para o outro lado. A perda veio dentro do que uma boa decisão aceita.", "O resultado foi negativo, mas a decisão foi boa. Não mude o que está certo por causa de uma partida."),
+    ("boa", "zero"): ("Você decidiu bem e o preço não ajudou nem atrapalhou.", "Sem ganho nem perda, mas com decisões que valem repetir."),
+    ("regular", "lucro"): ("O lucro veio, mas parte do caminho foi arriscada. Veja o que ajustar.", "Você acertou em pontos importantes e deixou brechas em outros. Desta vez não custou caro."),
+    ("regular", "prejuizo"): ("Havia boas ideias aqui, mas alguns detalhes custaram caro.", "Você acertou uma parte e errou outra. O ajuste é menor do que parece."),
+    ("regular", "zero"): ("Empate com você mesmo: uma parte certa, outra a corrigir.", "Nada ganho, nada perdido, e alguns pontos para ajustar."),
+    ("ruim", "lucro"): ("O dinheiro veio, o processo não. Repetir estas decisões tende a dar errado.", "Lucro com sorte também conta no placar, mas não ensina. Veja o que corrigir."),
+    ("ruim", "prejuizo"): ("A perda tem explicação, e isso é bom: dá para corrigir. Comece pelo erro principal.", "O que mais pesou foi a decisão, e não o azar. Veja abaixo por onde começar."),
+    ("ruim", "zero"): ("Você saiu ileso, mas as decisões foram arriscadas. Veja o que corrigir.", "O zero a zero escondeu alguns erros. Vale olhar com calma."),
+}
+
+
 def _res(v: float | None) -> str:
     return "zero" if not v else ("lucro" if v > 0 else "prejuizo")
 
@@ -579,7 +676,41 @@ def analisar_operacao(P: dict, g: M.Grafico, est: dict, cap: float | None, motiv
     notas = _notas_da_ficha(f.fatos)
     q, r = _qualidade(notas, any(x["grave"] for x in f.fatos), any(x["dim"] in ("entrada", "leitura") and x["peso"] > 0 for x in f.fatos)), _res(med["pnl"] if med["pnl"] is not None else med["pct"])
     return {"n": P["n"], "trades": P["trades"], "med": med, "cenario": _cenario(ctx), "fatos": f.fatos, "notas": notas, "qualidade": q, "resultado": r,
-            "veredito": _VEREDITO[(q, r)] if q else "Os dados desta operação não permitem avaliar a qualidade da decisão.", "mini": _mini(P, g, ctx), "depois": _texto_depois(M.depois(P, g), P)}
+            "veredito": _VEREDITO[(q, r)] if q else "Os dados desta operação não permitem avaliar a qualidade da decisão.", "mini": _mini(P, g, ctx), "depois": _texto_depois(M.depois(P, g), P),
+            "amp_pct": ctx["amplitude"] / float(P["entrada"]) * 100 if ctx else None}
+
+
+_SAIDA = {"stop": "o stop fechou a operação em {}", "stop_movel": "o stop móvel fechou a operação em {}", "alvo": "a operação saiu no alvo em {}", "fim": "ficou até o fim da partida, em {}"}
+
+
+def _historia(ops: list[dict]) -> list[str]:
+    """O que aconteceu na operação que mais pesou: quando entrou, como saiu e o que o preço fez no caminho. Uma frase por linha (o app traduz linha a linha).
+    As porcentagens são do preço, e não do saldo."""
+    o = max(ops, key=lambda x: (abs(x["med"]["pnl"] if x["med"]["pnl"] is not None else x["med"]["pct"]), -x["n"]))
+    m, out = o["med"], []
+    if len(ops) > 1:
+        out.append(f"A operação que mais pesou foi a {o['n']}.")
+    verbo, saida, t = "comprou" if m["direcao"] == "alta" else "vendeu", _SAIDA.get(m["motivo"], "saiu em {}").format(_p(m["saida"])), m["s_entrada"]
+    if t is not None and t < 5:
+        out.append(f"Logo no começo da partida, você {verbo} a {_p(m['entrada'])} e {saida}.")
+    elif t is not None:
+        out.append(f"Aos {int(t) // 60}:{int(t) % 60:02d} de partida, você {verbo} a {_p(m['entrada'])} e {saida}.")
+    else:
+        out.append(f"No candle {m['vela_entrada']}, você {verbo} a {_p(m['entrada'])} e {saida}.")
+    pct, fav, con = m["pct"], m["favor_pct"], m["contra_pct"]
+    vale = max(o["amp_pct"] if o["amp_pct"] is not None else abs(pct) / 2, .05)             # menos que um candle médio é só balanço
+    if abs(pct) < .005:
+        out.append("O preço terminou no mesmo lugar da sua entrada.")
+    elif pct < 0:
+        out.append(f"O preço chegou a andar {_f(fav)}% a seu favor, mas virou, e você saiu com ele {_f(-pct)}% contra." if fav >= vale
+                   else f"O preço andou {_f(-pct)}% contra você e quase não foi a seu favor.")
+    elif fav - pct >= vale and fav >= 2 * pct:
+        out.append(f"O preço chegou a andar {_f(fav)}% a seu favor, e você saiu com {_f(pct)}%.")
+    elif con >= vale:
+        out.append(f"O preço chegou a ficar {_f(con)}% contra você, e você saiu com ele {_f(pct)}% a favor.")
+    else:
+        out.append(f"O preço andou {_f(pct)}% a seu favor.")
+    return out
 
 
 def _vazio(texto: str, tag: str, licao: str, desafio: str) -> dict:
@@ -629,15 +760,17 @@ def diagnosticar(trades: list[dict], rep: list[dict], est: dict | None, res: dic
     else:
         q = None
     r = _res(lucro)
-    frase = _GERAL[(q, r)] if q else "Os dados desta partida não permitem avaliar a qualidade das suas decisões."
+    sem = zlib.crc32(f"{pos[0]['i']}:{pos[0]['direcao']}:{pos[0]['entrada']:.6f}".encode())      # a primeira entrada escolhe as palavras: nada do futuro entra
+    frase = "\n".join([*_historia(ops), _varia(sem, "geral", _GERAL[(q, r)], *_GERAL_2[(q, r)]) if q else "Os dados desta partida não permitem avaliar a qualidade das suas decisões."])
     if len(quais) > 1:
         frase += f"\nDe {len(quais)} operações avaliadas, {quais.count('boa')} com boa decisão, {quais.count('regular')} regular e {ruins} ruim."
-    acerto, erro = _principal(fatos, True), _principal(fatos, False)
+    acerto, erro = _principal(fatos, True), _principal(fatos, False, sem)
     evo = _evolucao(por_dim, fatos)
+    tema = REGRAS[erro["id"]][0] if erro else "ok"
     desafio = TXT[erro["id"]][3] if erro else "Na próxima partida, repita o processo: entrada com stop e alvo, sem afastar o stop."
     return {"v": 2, "suficiente": True, "qualidade": q, "quadrante": f"{r}_{q}" if q else None, "diagnostico": frase, "notas": notas, "acerto": acerto, "erro": erro, "evolucao": evo,
             "atencao": {k: erro[k] for k in ("id", "titulo", "o_que", "porque", "como")} if erro else None,
-            "licao": LICAO[REGRAS[erro["id"]][0] if erro else "ok"], "desafio": desafio, "ops": [_op_da_tela(o) for o in ops],
+            "licao": _varia(sem, "licao", LICAO[tema], *LICAO_2[tema]), "desafio": desafio, "ops": [_op_da_tela(o) for o in ops],
             "tags": sorted({x["id"] for x in fatos if x["peso"] < 0} | ({"boa_execucao"} if q == "boa" else set())), "av": [d for d, v in por_dim.items() if v is not None],
             "fora": _fora(rep, ant, trades), "tipo": est.get("tipo")}
 
@@ -669,7 +802,7 @@ def _notas_da_partida(ops: list[dict], fatos: list[dict]) -> tuple[list[dict], d
     return out, por_dim
 
 
-def _principal(fatos: list[dict], bom: bool) -> dict | None:
+def _principal(fatos: list[dict], bom: bool, sem: int = 0) -> dict | None:
     """O acerto ou o erro de mais peso. Empate: a ordem fixa das listas, e depois a primeira operação."""
     fs = [x for x in fatos if (x["peso"] > 0 if bom else x["peso"] < 0)]
     if not fs:
@@ -680,7 +813,7 @@ def _principal(fatos: list[dict], bom: bool) -> dict | None:
         return {"id": x["id"], "op": x["op"], "titulo": BOM[x["id"]], "texto": x["texto"], "vela": x["vela"]}
     x = min(fs, key=lambda x: (not x["grave"], _ORDEM_ERRO.index(x["id"]) if x["id"] in _ORDEM_ERRO else 99, x["peso"], x["op"], x["id"]))
     t, porque, como, _ = TXT[x["id"]]
-    return {"id": x["id"], "op": x["op"], "titulo": t, "o_que": x["texto"], "porque": porque, "como": como(x["prova"]), "vela": x["vela"]}
+    return {"id": x["id"], "op": x["op"], "titulo": t, "o_que": x["texto"], "porque": _varia(sem, "porque", porque, PORQUE_2[x["id"]]), "como": como(x["prova"]), "vela": x["vela"]}
 
 
 def _evolucao(por_dim: dict, fatos: list[dict]) -> dict | None:
