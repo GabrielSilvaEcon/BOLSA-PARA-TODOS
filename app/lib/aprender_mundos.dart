@@ -31,7 +31,7 @@ const mundosAprender = {
   'trading': ('TRADING', 'Bolsa, estilos, ferramentas e impostos', _ouro),
   'tecnica': ('ANÁLISE TÉCNICA', 'Candles, tendência, Wyckoff e Elliott', Color(0xFF5B8CFF)),
   'risco': ('GESTÃO DE RISCO', 'Stop, limites e tamanho da posição', Color(0xFF35B45F)),
-  'psicologia': ('PSICOLOGIA', 'Medo, ganância e disciplina', Color(0xFF8A5CD6)),
+  'psicologia': ('PSICOLOGIA DO TRADER', 'Medo, ganância e disciplina', Color(0xFF8A5CD6)),
   'investimentos': ('INVESTIMENTOS', 'Renda fixa, ações, FIIs e fundos', Color(0xFF4D8FE8)),
   'economia': ('ECONOMIA', 'Preços, juros, governo e câmbio', Color(0xFF3FBF97)),
   'cripto': ('CRIPTOMOEDAS', 'Bitcoin, carteiras e segurança', _ouro),
