@@ -5,7 +5,9 @@ sempre a mesma análise, com as mesmas palavras (a partida escolhe entre as fras
 
 Princípios
 - cada afirmação é um "fato" com a prova (preços, candle, momento). Sem dados, o Mentor diz que não dá para concluir;
-- resultado e qualidade são coisas separadas: a nota nunca olha o lucro;
+- a qualidade de cada operação não olha o lucro dela. As notas da PARTIDA olham também o que aconteceu: quem perdeu muito não tem nota alta de risco, e a
+  leitura conta quantas operações deram certo;
+- a fala e os cartões falam da mesma operação, e a % é sempre a da tela do resultado (nunca a do preço);
 - a decisão é julgada só com o que estava na tela naquela hora. O que veio depois é mostrado à parte e não muda nota nem erro;
 - indicador desligado na tela do jogador não conta como erro de leitura.
 
@@ -20,6 +22,7 @@ BASE = 55
 TOL_STOP_S = 10.0      # até aqui, pôr o stop depois de entrar é o tempo normal de puxar a linha
 RISCO_ALTO = 0.30      # perder mais de 30% do saldo da partida numa operação só, se o stop fosse atingido
 RISCO_OK = 0.15
+PERDA_ALTA = -3.0      # perder isto (%) na partida já não é "boa execução", por melhor que tenham sido as entradas
 FORCA = 2.5            # movimento contrário recente que já é força contra a entrada, em candles médios
 STOP_CURTO, STOP_LONGE = 0.5, 5.0      # em candles médios (amplitude média dos 14 últimos)
 
@@ -383,21 +386,21 @@ def _como_sem_stop(p: dict) -> str:
     dist = 1.5 * p["amplitude"]
     s, lim = _p(p["entrada"] - p["lado"] * dist), dist / p["entrada"] * 100
     if -p["pct"] >= lim + .01:
-        return f"Um stop em {s}, a um candle médio e meio da entrada, teria limitado a perda a cerca de {_f(lim)}%, em vez de {_f(-p['pct'])}%."
-    return f"Um stop em {s}, a um candle médio e meio da entrada, daria espaço ao preço e limitaria a perda a cerca de {_f(lim)}%."
+        return f"Um stop em {s} teria fechado a operação antes, com uma perda menor."
+    return f"Um stop em {s} daria espaço ao preço e seguraria a perda se ele virasse."
 
 
 def _como_afastado(p: dict) -> str:
     if p.get("de") is None:
         return "Stop só se move a favor (para proteger lucro), nunca contra."
     if "limite_pct" in p:
-        return f"Com o stop mantido em {_p(p['de'])}, a perda ficaria perto de {_f(p['limite_pct'])}%, em vez de {_f(p['perda_pct'])}%."
+        return f"Com o stop mantido em {_p(p['de'])}, a perda teria sido menor."
     return f"O limite era {_p(p['de'])}. Se o preço chega lá, a ideia falhou: deixe o stop sair."
 
 
 def _como_tirado(p: dict) -> str:
     if "limite_pct" in p:
-        return f"Com o stop mantido em {_p(p['de'])}, a perda ficaria perto de {_f(p['limite_pct'])}%, em vez de {_f(p['perda_pct'])}%."
+        return f"Com o stop mantido em {_p(p['de'])}, a perda teria sido menor."
     return f"Mantenha o stop em {_p(p['de'])} até a operação acabar, ou saia de vez se não acredita mais nela."
 
 
@@ -607,15 +610,14 @@ _VEREDITO = {
     ("ruim", "prejuizo"): "Operação tecnicamente ruim com prejuízo: veja os erros abaixo.",
     ("ruim", "zero"): "Operação tecnicamente ruim, sem ganho nem perda: veja os erros abaixo.",
 }
+# o fecho da fala. Numa derrota com falhas não há fecho: o cartão do erro, logo abaixo, já diz o que corrigir
 _GERAL = {
     ("boa", "lucro"): "Lucro com boa execução: suas decisões tinham fundamento. É assim que o resultado se repete.",
     ("boa", "prejuizo"): "Prejuízo com boa execução: suas decisões tinham fundamento e a perda ficou controlada. Isso faz parte do jogo.",
     ("boa", "zero"): "Resultado zerado com boa execução: suas decisões tinham fundamento.",
     ("regular", "lucro"): "Lucro com execução regular: houve boas decisões, mas também falhas que podem custar caro na próxima.",
-    ("regular", "prejuizo"): "Prejuízo com execução regular: houve boas decisões, mas algumas falhas pesaram.",
     ("regular", "zero"): "Resultado zerado com execução regular: houve boas decisões e algumas falhas.",
     ("ruim", "lucro"): "Você lucrou, mas a execução teve falhas. Ganhar desta vez não quer dizer que a decisão foi boa.",
-    ("ruim", "prejuizo"): "Prejuízo com falhas de execução: corrigir os pontos abaixo é o caminho mais rápido para melhorar.",
     ("ruim", "zero"): "Resultado zerado com falhas de execução: corrigir os pontos abaixo é o caminho mais rápido para melhorar.",
 }
 
@@ -625,10 +627,8 @@ _GERAL_2 = {
     ("boa", "prejuizo"): ("Você fez a sua parte e o mercado foi para o outro lado. A perda veio dentro do que uma boa decisão aceita.", "O resultado foi negativo, mas a decisão foi boa. Não mude o que está certo por causa de uma partida."),
     ("boa", "zero"): ("Você decidiu bem e o preço não ajudou nem atrapalhou.", "Sem ganho nem perda, mas com decisões que valem repetir."),
     ("regular", "lucro"): ("O lucro veio, mas parte do caminho foi arriscada. Veja o que ajustar.", "Você acertou em pontos importantes e deixou brechas em outros. Desta vez não custou caro."),
-    ("regular", "prejuizo"): ("Havia boas ideias aqui, mas alguns detalhes custaram caro.", "Você acertou uma parte e errou outra. O ajuste é menor do que parece."),
     ("regular", "zero"): ("Empate com você mesmo: uma parte certa, outra a corrigir.", "Nada ganho, nada perdido, e alguns pontos para ajustar."),
     ("ruim", "lucro"): ("O dinheiro veio, o processo não. Repetir estas decisões tende a dar errado.", "Lucro com sorte também conta no placar, mas não ensina. Veja o que corrigir."),
-    ("ruim", "prejuizo"): ("A perda tem explicação, e isso é bom: dá para corrigir. Comece pelo erro principal.", "O que mais pesou foi a decisão, e não o azar. Veja abaixo por onde começar."),
     ("ruim", "zero"): ("Você saiu ileso, mas as decisões foram arriscadas. Veja o que corrigir.", "O zero a zero escondeu alguns erros. Vale olhar com calma."),
 }
 
@@ -683,13 +683,31 @@ def analisar_operacao(P: dict, g: M.Grafico, est: dict, cap: float | None, motiv
 _SAIDA = {"stop": "o stop fechou a operação em {}", "stop_movel": "o stop móvel fechou a operação em {}", "alvo": "a operação saiu no alvo em {}", "fim": "ficou até o fim da partida, em {}"}
 
 
-def _historia(ops: list[dict]) -> list[str]:
-    """O que aconteceu na operação que mais pesou: quando entrou, como saiu e o que o preço fez no caminho. Uma frase por linha (o app traduz linha a linha).
-    As porcentagens são do preço, e não do saldo."""
-    o = max(ops, key=lambda x: (abs(x["med"]["pnl"] if x["med"]["pnl"] is not None else x["med"]["pct"]), -x["n"]))
-    m, out = o["med"], []
-    if len(ops) > 1:
-        out.append(f"A operação que mais pesou foi a {o['n']}.")
+def _sinal(v: float) -> str:
+    return f"{'+' if v > 0 else '−' if v < 0 else ''}{_f(abs(v))}%"
+
+
+def _peso(o: dict) -> float:
+    """Quanto a operação pesou no resultado, em % do dinheiro da partida (sem ele, regras antigas, a % do preço)."""
+    return o["med"]["peso_pct"] if o["med"]["peso_pct"] is not None else o["med"]["pct"]
+
+
+def _central(ops: list[dict], total: float) -> dict:
+    """A operação que explica o resultado: na derrota, a que mais perdeu; na vitória, a que mais rendeu; no zero a zero, a que mais mexeu."""
+    return min(ops, key=lambda o: ((_peso(o) if total < 0 else -_peso(o) if total > 0 else -abs(_peso(o))), o["n"]))
+
+
+def _historia(ops: list[dict], total: float) -> list[str]:
+    """O resultado da partida e a operação que o explica: quando entrou, como saiu e o que o preço fez. Uma frase por linha (o app traduz linha a linha).
+    A única % é a da tela do resultado: a variação do preço ao lado dela só confundia."""
+    o = _central(ops, total)
+    m, ganhos, perdas = o["med"], sum(_peso(x) > 0 for x in ops), sum(_peso(x) < 0 for x in ops)
+    if len(ops) == 1:
+        out = [f"Você fez uma operação e terminou com {_sinal(total)}."]
+    else:
+        out = [f"Você terminou com {_sinal(total)} em {len(ops)} operações: {ganhos} com ganho e {perdas} com perda."]
+        out.append(f"A que mais tirou foi a operação {o['n']}, com {_sinal(_peso(o))}." if _peso(o) < 0 else
+                   f"A que mais rendeu foi a operação {o['n']}, com {_sinal(_peso(o))}." if _peso(o) > 0 else f"Veja a operação {o['n']}.")
     verbo, saida, t = "comprou" if m["direcao"] == "alta" else "vendeu", _SAIDA.get(m["motivo"], "saiu em {}").format(_p(m["saida"])), m["s_entrada"]
     if t is not None and t < 5:
         out.append(f"Logo no começo da partida, você {verbo} a {_p(m['entrada'])} e {saida}.")
@@ -702,14 +720,13 @@ def _historia(ops: list[dict]) -> list[str]:
     if abs(pct) < .005:
         out.append("O preço terminou no mesmo lugar da sua entrada.")
     elif pct < 0:
-        out.append(f"O preço chegou a andar {_f(fav)}% a seu favor, mas virou, e você saiu com ele {_f(-pct)}% contra." if fav >= vale
-                   else f"O preço andou {_f(-pct)}% contra você e quase não foi a seu favor.")
+        out.append("O preço chegou a ir a seu favor, mas virou antes de você sair." if fav >= vale else "O preço foi contra você desde a entrada.")
     elif fav - pct >= vale and fav >= 2 * pct:
-        out.append(f"O preço chegou a andar {_f(fav)}% a seu favor, e você saiu com {_f(pct)}%.")
+        out.append("O preço foi bem a seu favor, mas você saiu com menos da metade desse ganho.")
     elif con >= vale:
-        out.append(f"O preço chegou a ficar {_f(con)}% contra você, e você saiu com ele {_f(pct)}% a favor.")
+        out.append("O preço chegou a ficar contra você, mas virou a seu favor.")
     else:
-        out.append(f"O preço andou {_f(pct)}% a seu favor.")
+        out.append("O preço foi a seu favor desde a entrada.")
     return out
 
 
@@ -719,9 +736,10 @@ def _vazio(texto: str, tag: str, licao: str, desafio: str) -> dict:
 
 
 def diagnosticar(trades: list[dict], rep: list[dict], est: dict | None, res: dict | None = None, ant: list[dict] | None = None, motivos: list[dict] | None = None,
-                 fonte: dict | None = None) -> dict:
+                 fonte: dict | None = None, placar: dict | None = None) -> dict:
     """`rep` e `ant`: candles do replay e os mostrados antes dele. `fonte`: {passos, grupo, acoes, ref, cap, taxa, passo, seg} do motor da partida; com ela a
-    linha do tempo é refeita passo a passo. Sem ela (regras antigas) valem só os dados guardados em cada trade."""
+    linha do tempo é refeita passo a passo. Sem ela (regras antigas) valem só os dados guardados em cada trade.
+    `placar`: {pct, ops: {nº da operação: %}}, a % do resultado e quanto cada operação pesou nela; sem ele, sai do dinheiro de cada operação."""
     est, res, ant = est or {}, res or {}, list(ant or [])
     if not trades:
         return _vazio("Nenhuma operação foi executada nesta partida, então não há decisões de entrada e saída para analisar.", "sem_operacao",
@@ -740,16 +758,17 @@ def diagnosticar(trades: list[dict], rep: list[dict], est: dict | None, res: dic
     if not ops:
         return _vazio("Esta partida não tem dados suficientes para um diagnóstico confiável.", "sem_dados", LICAO["execucao"],
                       "Na próxima partida, entre com stop e alvo definidos para o Mentor conseguir avaliar a execução.")
+    for o in ops:
+        o["med"]["peso_pct"] = (round(sum(placar["ops"].get(n, 0.0) for n in o["trades"]), 2) if placar else round(o["med"]["pnl"] / cap * 100, 2) if cap and o["med"]["pnl"] is not None else None)
+    total = placar["pct"] if placar else sum(_peso(o) for o in ops)
+    if len(ops) == 1:
+        ops[0]["med"]["peso_pct"] = round(total, 2)                              # uma operação só: ela é o resultado
     fatos = [x for o in ops for x in o["fatos"]]
     if res.get("limite_atingido"):
         f = _Ficha(ops[-1]["n"])
         f.por("limite", "Você atingiu o limite de perda da partida e as novas entradas foram bloqueadas.", "saida", ops[-1]["med"]["vela_saida"])
         fatos += f.fatos
-    notas, por_dim = _notas_da_partida(ops, fatos)
-    fin = res.get("fin") or {}
-    lucro = fin.get("pnl_bruto", fin.get("pnl"))
-    if lucro is None:
-        lucro = sum(o["med"]["pct"] for o in ops)
+    notas, por_dim = _notas_da_partida(ops, fatos, total)
     quais = [o["qualidade"] for o in ops if o["qualidade"]]
     ruins, vals = quais.count("ruim"), [v for v in por_dim.values() if v is not None]
     media = sum(vals) / len(vals) if vals else 0
@@ -759,13 +778,22 @@ def diagnosticar(trades: list[dict], rep: list[dict], est: dict | None, res: dic
         q = "boa" if not ruins and media >= 68 and quais.count("boa") * 2 >= len(quais) else "regular"
     else:
         q = None
-    r = _res(lucro)
+    if q == "boa" and total <= PERDA_ALTA:
+        q = "regular"
+    r = _res(round(total, 2))
     sem = zlib.crc32(f"{pos[0]['i']}:{pos[0]['direcao']}:{pos[0]['entrada']:.6f}".encode())      # a primeira entrada escolhe as palavras: nada do futuro entra
-    frase = "\n".join([*_historia(ops), _varia(sem, "geral", _GERAL[(q, r)], *_GERAL_2[(q, r)]) if q else "Os dados desta partida não permitem avaliar a qualidade das suas decisões."])
-    if len(quais) > 1:
-        frase += f"\nDe {len(quais)} operações avaliadas, {quais.count('boa')} com boa decisão, {quais.count('regular')} regular e {ruins} ruim."
-    acerto, erro = _principal(fatos, True), _principal(fatos, False, sem)
-    evo = _evolucao(por_dim, fatos)
+    falas = _historia(ops, total)
+    if not q:
+        falas.append("Os dados desta partida não permitem avaliar a qualidade das suas decisões.")
+    elif (q, r) in _GERAL:
+        falas.append(_varia(sem, "geral", _GERAL[(q, r)], *_GERAL_2[(q, r)]))
+    # o erro sai da operação que mais tirou (a mesma da fala na derrota); se ela foi bem montada, da próxima que perdeu. Sem perdas com erro, vale o mais grave
+    erro = next((e for o in sorted((o for o in ops if _peso(o) < 0), key=lambda o: (_peso(o), o["n"])) if (e := _principal([x for x in fatos if x["op"] == o["n"] or x["id"] == "limite"], False, sem))), None) or _principal(fatos, False, sem)
+    if erro and len(ops) > 1 and erro["op"] != _central(ops, total)["n"]:
+        falas.append(f"O erro principal foi em outra operação: a {erro['op']}.")
+    frase = "\n".join(falas)
+    acerto = _acerto(fatos, ops, erro)
+    evo = _evolucao(por_dim, erro)
     tema = REGRAS[erro["id"]][0] if erro else "ok"
     desafio = TXT[erro["id"]][3] if erro else "Na próxima partida, repita o processo: entrada com stop e alvo, sem afastar o stop."
     return {"v": 2, "suficiente": True, "qualidade": q, "quadrante": f"{r}_{q}" if q else None, "diagnostico": frase, "notas": notas, "acerto": acerto, "erro": erro, "evolucao": evo,
@@ -790,13 +818,19 @@ def _op_da_tela(o: dict) -> dict:
     return {k: o[k] for k in ("n", "trades", "med", "cenario", "qualidade", "resultado", "veredito", "mini", "depois")} | {"dims": dims}
 
 
-def _notas_da_partida(ops: list[dict], fatos: list[dict]) -> tuple[list[dict], dict]:
+def _notas_da_partida(ops: list[dict], fatos: list[dict], total: float) -> tuple[list[dict], dict]:
+    """As notas da partida: a média das operações, corrigida pelo que aconteceu. Leitura: metade é quantas operações deram certo.
+    Risco: cada 1% perdido na partida tira 8 pontos do máximo possível."""
     out, por_dim = [], {}
     for d, chave, nome in DIMS:
         vals = [o["notas"][d] for o in ops if o["notas"][d] is not None]
         v = _clamp(sum(vals) / len(vals)) if vals else None
         if d == "risco" and v is not None and any(x["id"] == "limite" for x in fatos):
             v = _clamp(v + REGRAS["limite"][1])
+        if d == "leitura" and v is not None:
+            v = _clamp((v + 100 * sum(_peso(o) > 0 for o in ops) / len(ops)) / 2)
+        if d == "risco" and v is not None and total < 0:
+            v = min(v, _clamp(100 + 8 * total))
         por_dim[d] = v
         out.append({"id": chave, "nome": nome, "valor": v})
     return out, por_dim
@@ -816,13 +850,26 @@ def _principal(fatos: list[dict], bom: bool, sem: int = 0) -> dict | None:
     return {"id": x["id"], "op": x["op"], "titulo": t, "o_que": x["texto"], "porque": _varia(sem, "porque", porque, PORQUE_2[x["id"]]), "como": como(x["prova"]), "vela": x["vela"]}
 
 
-def _evolucao(por_dim: dict, fatos: list[dict]) -> dict | None:
-    """O aspecto que mais precisa de treino: a menor nota entre as que deram para avaliar."""
+def _acerto(fatos: list[dict], ops: list[dict], erro: dict | None) -> dict | None:
+    """O principal acerto, da operação que mais rendeu para a que menos rendeu. Nunca do mesmo assunto do erro: "stop respeitado" ao lado de
+    "operação sem stop", de operações diferentes, parece contradição."""
+    def assunto(fid: str) -> str:
+        return "stop" if "stop" in fid else REGRAS[fid][0]
+    livres = [x for x in fatos if x["peso"] > 0 and (not erro or assunto(x["id"]) != assunto(erro["id"]))]
+    for o in sorted(ops, key=lambda o: (-_peso(o), o["n"])):
+        a = _principal([x for x in livres if x["op"] == o["n"]], True)
+        if a:
+            return a
+    return None
+
+
+def _evolucao(por_dim: dict, erro: dict | None) -> dict | None:
+    """O aspecto que mais precisa de treino: o do principal erro; sem erro, a menor nota entre as que deram para avaliar."""
     vals = {d: v for d, v in por_dim.items() if v is not None}
     if not vals:
         return None
-    d = min(vals, key=lambda k: vals[k])
-    if vals[d] >= 75:
+    d = REGRAS[erro["id"]][0] if erro and REGRAS[erro["id"]][0] in vals else min(vals, key=lambda k: vals[k])
+    if not erro and vals[d] >= 75:
         return {"dim": None, "titulo": "Manter o padrão", "nota": vals[d], "texto": "Nenhuma área ficou fraca nesta partida. O próximo passo é repetir o mesmo processo."}
     return {"dim": d, "titulo": _NOME[d], "nota": vals[d], "texto": EVOLUIR[d]}
 

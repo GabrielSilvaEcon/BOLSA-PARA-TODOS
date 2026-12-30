@@ -189,29 +189,71 @@ def test_a_fala_conta_quando_entrou_como_saiu_e_o_que_o_preco_fez():
     e = ant[-1]["c"]
     d = jogar(ant, _serie([e, e, e, e + 2, e - 3, e - 3]), [mercado(2), fecha(5)])                 # subiu 2, virou e saiu 3 abaixo, sem stop
     l = d["diagnostico"].split("\n")
-    assert l[0] == f"Aos 0:05 de partida, você comprou a {MT._p(e)} e saiu em {MT._p(e - 3)}."
-    assert l[1].startswith("O preço chegou a andar 2,") and "mas virou" in l[1] and f"{MT._f(3 / e * 100)}% contra" in l[1]
+    assert l[0] == f"Você fez uma operação e terminou com {MT._sinal(d['ops'][0]['med']['peso_pct'])}."
+    assert l[1] == f"Aos 0:05 de partida, você comprou a {MT._p(e)} e saiu em {MT._p(e - 3)}."
+    assert l[2] == "O preço chegou a ir a seu favor, mas virou antes de você sair."
     ant2 = jogar(ant, _serie([e, e - 1.3, e - 1.3]), [mercado(0, stop=e - 1.2, alvo=e + 2.4)])["diagnostico"]
-    assert "Logo no começo" in ant2 and f"o stop fechou a operação em {MT._p(e - 1.2)}" in ant2 and "quase não foi a seu favor" in ant2
+    assert "Logo no começo" in ant2 and f"o stop fechou a operação em {MT._p(e - 1.2)}" in ant2 and "O preço foi contra você desde a entrada." in ant2
 
 
-def test_a_fala_escolhe_a_operacao_que_mais_pesou():
+def test_a_fala_e_o_erro_falam_da_operacao_que_decidiu_o_resultado():
+    """Na derrota, a que mais perdeu (mesmo que outra tenha rendido mais); na vitória, a que mais rendeu."""
     ant = _subida(40)
     e = ant[-1]["c"]
-    d = jogar(ant, _serie([e, e + 0.2, e + 0.2, e + 0.2, e - 3, e - 3, e - 3]), [mercado(0), fecha(2), mercado(3), fecha(5)])
-    assert d["diagnostico"].startswith("A operação que mais pesou foi a 2.\n")
+    perde = jogar(ant, _serie([e, e + 0.2, e + 0.2, e + 0.2, e - 3, e - 3, e - 3]), [mercado(0), fecha(2), mercado(3), fecha(5)])
+    l = perde["diagnostico"].split("\n")
+    assert l[0].endswith("em 2 operações: 1 com ganho e 1 com perda.") and l[1].startswith("A que mais tirou foi a operação 2, com −")
+    assert perde["erro"]["op"] == 2 and "outra operação" not in perde["diagnostico"]
+    ganha = jogar(ant, _serie([e, e + 3, e + 3, e + 3, e + 2.5, e + 2.5, e + 2.5]), [mercado(0), fecha(2), mercado(3), fecha(5)])
+    assert ganha["diagnostico"].split("\n")[1].startswith("A que mais rendeu foi a operação 1, com +")
+    assert ganha["erro"]["op"] == 2 and "O erro principal foi em outra operação: a 2." in ganha["diagnostico"]
 
 
-def test_quanto_o_stop_teria_poupado():
+def test_a_unica_porcentagem_da_fala_e_a_do_resultado():
+    """O jogador vê −9,47% no resultado: o Mentor não pode falar em outra % (a do preço) para a mesma operação."""
+    ant = _subida(40)
+    e = ant[-1]["c"]
+    ac = [{**a, "ordem": i + 1} for i, a in enumerate([mercado(0), fecha(3)])]
+    ps = _serie([e, e - 2, e - 3, e - 3])
+    st = TQ.simular(ps, ac, e, CAP, True, 0.0)
+    fonte = {"passos": ps, "grupo": None, "acoes": ac, "ref": e, "cap": CAP, "taxa": 0.0, "passo": 1, "seg": 2.5}
+    d = MT.diagnosticar(st["trades"], ps, EST, {"fin": {}}, ant=ant, fonte=fonte, placar={"pct": -9.47, "ops": {st["trades"][0]["n"]: -9.4}})
+    assert "−9,47%" in d["diagnostico"] and d["diagnostico"].count("%") == 1 and "%" not in d["erro"]["como"]
+    assert d["ops"][0]["med"]["peso_pct"] == -9.47
+
+
+def test_perder_muito_nao_tem_nota_alta_nem_elogio():
+    ant = _subida(40)
+    e, a = _boa(ant)
+    n = lambda d: {x["id"]: x["valor"] for x in d["notas"]}  # noqa: E731
+    p = _serie([e, e - 1, e - 2])
+    st = TQ.simular(p, [{**a, "ordem": 1}], e, CAP, True, 0.0)
+    fonte = {"passos": p, "grupo": None, "acoes": [{**a, "ordem": 1}], "ref": e, "cap": CAP, "taxa": 0.0, "passo": 1, "seg": 2.5}
+    def com(pct):
+        return MT.diagnosticar(st["trades"], p, EST, {"fin": {}}, ant=ant, fonte=fonte, placar={"pct": pct, "ops": {st["trades"][0]["n"]: pct}})
+    pouco, muito = com(-0.8), com(-9.47)
+    assert n(muito)["risco"] <= 25 < n(pouco)["risco"] and n(muito)["tendencia"] <= 50
+    assert pouco["quadrante"] == "prejuizo_boa" and muito["quadrante"] == "prejuizo_regular"
+
+
+def test_o_acerto_nao_contradiz_o_erro():
+    vistos = 0
+    for d in [*_partidas(150), *_partidas(60, com_stop=False)]:
+        if d["erro"] and d["acerto"]:
+            vistos += 1
+            assert not ("stop" in d["erro"]["id"] and "stop" in d["acerto"]["id"])
+    assert vistos > 20
+
+
+def test_o_que_o_stop_teria_feito():
     ant = _subida(40)
     e = ant[-1]["c"]
     p = fato(d := jogar(ant, _serie([e, e - 2, e - 5, e - 5]), [mercado(0), fecha(3)]), "sem_stop")["prova"]
-    assert "teria limitado a perda" in d["erro"]["como"] and f"em vez de {MT._f(5 / e * 100)}%" in d["erro"]["como"]
-    assert MT._p(e - 1.5 * p["amplitude"]) in d["erro"]["como"]
+    assert d["erro"]["como"] == f"Um stop em {MT._p(e - 1.5 * p['amplitude'])} teria fechado a operação antes, com uma perda menor."
     ok = jogar(ant, _serie([e, e + 1, e + 1, e + 1]), [mercado(0), fecha(3)])["erro"]["como"]
-    assert "em vez de" not in ok and "limitaria a perda" in ok                                        # ganhou: não houve perda para comparar
+    assert "daria espaço ao preço" in ok                                                              # ganhou: não houve perda para comparar
     d = jogar(ant, _serie([e, e - 0.5, e - 3.5, e - 3.5]), [mercado(0, stop=e - 1.2, alvo=e + 2.4), {"tipo": "mover_stop", "preco": e - 3, "n_rev": 2}])
-    assert d["erro"]["id"] == "stop_afastado" and f"perto de {MT._f(1.2 / e * 100)}%, em vez de {MT._f(3 / e * 100)}%" in d["erro"]["como"]
+    assert d["erro"]["id"] == "stop_afastado" and "a perda teria sido menor" in d["erro"]["como"]
 
 
 def test_partidas_diferentes_nao_repetem_sempre_a_mesma_frase():

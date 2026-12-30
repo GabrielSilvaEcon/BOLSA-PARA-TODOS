@@ -16,10 +16,9 @@ import 'escudo.dart';
 import 'grafico_carta.dart';
 import 'mensagens.dart' show ConversaTela;
 import 'opcoes_jogador.dart';
+import 'perfil_cena.dart';
 import 'perfil_figuras.dart';
 import 'perfil_pecas.dart';
-import 'personagem/cenario.dart';
-import 'personagem/personagem.dart' show personagemDe;
 import 'social.dart' show BotaoLiso, CorLisa, desafiarAmigo;
 import 'toque.dart';
 
@@ -208,11 +207,10 @@ class _PerfilJogadorState extends State<PerfilJogador> {
     final v = (p['vitrine'] as Map?) ?? const {}, liga = (v['divisao'] as Map?)?['trade'] as Map?, cla = p['cla'] as Map?;
     final setups = ((v['setups'] as List?) ?? const []).whereType<Map>().toList(), es = p['estat'] as Map?, h2h = p['h2h'] as Map?;
     final med = ((p['medalhas_batalha'] as List?) ?? const []).whereType<Map>().toList();
-    final bio = '${p['bio'] ?? ''}'.trim(), titulo = '${p['titulo'] ?? ''}'.trim();
+    final bio = '${p['bio'] ?? ''}'.trim();
     Widget lado(Widget w, {double topo = 27}) => Padding(padding: EdgeInsets.only(top: topo * f, left: 60 * u, right: 60 * u), child: w);
     return [
       _cena(p, u),
-      if (titulo.isNotEmpty) Padding(padding: EdgeInsets.fromLTRB(60 * u, 9 * u, 60 * u, 0), child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: FaixaTitulo(titulo.toUpperCase(), u: u * 1.12)))),
       if (bio.isNotEmpty) Padding(padding: EdgeInsets.fromLTRB(90 * u, 14 * u, 90 * u, 0), child: Text(bio, textAlign: TextAlign.center, style: rubik(36 * u, cor: _cinza))),
       if (p['restrito'] == true)
         lado(PainelPerfil(
@@ -242,45 +240,20 @@ class _PerfilJogadorState extends State<PerfilJogador> {
         if (fim != null) Text(fim, style: rubik(26 * f, cor: _cinza)),
       ]);
 
-  /// O cenário que a pessoa escolheu, o medalhão com o rosto, o selo do nível e o nome (na arte, de y 177 a 722).
-  Widget _cena(Map<String, dynamic> p, double u) {
-    const y0 = 177.0, raio = 165.0, k = raio / 240;
-    final personagem = p['personagem'] ?? _daFoto(p['avatar_img']);
-    Widget linha(double y, double h, Widget w) => Positioned(left: 60 * u, right: 60 * u, top: (y - y0 - h / 2) * u, height: h * u, child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: w)));
-    final cenario = personagemDe(personagem)['cenario']!, desenhado = cenariosDesenhados.contains(cenario);
-    return SizedBox(
-      height: (724 - y0) * u,
-      child: Stack(clipBehavior: Clip.none, children: [
-        Positioned.fill(
-          child: ShaderMask(
-            blendMode: BlendMode.dstIn,
-            shaderCallback: (r) => const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0, .6, 1], colors: [Colors.white, Colors.white, Colors.transparent]).createShader(r),
-            child: CenarioPerfil(cenario, alinhamento: Alignment.topCenter, desenho: (calmo) => FundoMedalhao(u * 1125 / 924, 463 - (388 - y0) * 924 / 1125, calmo: calmo)),
-          ),
+  /// A mesma cena do Meu Perfil: o personagem dele de corpo inteiro, no cenário que escolheu.
+  Widget _cena(Map<String, dynamic> p, double u) => SizedBox(
+        height: 860 * u,
+        child: CenaPerfil(
+          u: u,
+          alt: 860,
+          personagem: p['personagem'] ?? _daFoto(p['avatar_img']),
+          nivel: p['nivel'],
+          nome: '${p['nome']}',
+          titulo: '${p['titulo'] ?? ''}'.trim(),
+          hoje: p['atividade'] == 'hoje',
+          usuario: Text('@${p['usuario']}', style: rubik(34 * u, cor: const Color(0xFF7CC8FF))),
         ),
-        if (!desenhado) const Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [.45, 1], colors: [Color(0x000F1F35), Color(0xB30F1F35)])))),
-        if (!desenhado) Positioned.fill(child: CustomPaint(painter: _Raios(Offset(563 * u, (388 - y0) * u), u))),
-        Positioned(left: (563 - raio) * u, top: (388 - raio - y0) * u, width: 2 * raio * u, height: 2 * raio * u, child: RostoSolto(personagem: personagem, u: u * k)),
-        if (p['atividade'] == 'hoje')
-          Positioned(
-            key: const Key('pj_hoje'),
-            left: (680 - 20.5) * u,
-            top: (275 - 20.5 - y0) * u,
-            child: Semantics(
-              label: 'Jogou hoje',
-              child: Container(
-                width: 41 * u,
-                height: 41 * u,
-                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0xFFE4B043), width: 4.5 * u), gradient: const RadialGradient(center: Alignment(-.2, -.3), colors: [Color(0xFF49E06C), Color(0xFF22B045)])),
-              ),
-            ),
-          ),
-        if (p['nivel'] != null) Positioned(left: (563 - 92.5 * k) * u, top: (533 - 68.5 * k - y0) * u, child: SeloNivel(u: u * k, nivel: p['nivel'])),
-        linha(630, 92, TextoContorno('${p['nome']}', tam: 79 * u)),
-        linha(693, 52, Text('@${p['usuario']}', style: rubik(42 * u, cor: const Color(0xFF4DB2F5)))),
-      ]),
-    );
-  }
+      );
 
   static Object? _daFoto(Object? img) {
     try {
@@ -470,26 +443,4 @@ class _PerfilJogadorState extends State<PerfilJogador> {
     ]);
     if (m != null && mounted) await _post('/social/denunciar', {'h': widget.h, 'motivo': m});
   }
-}
-
-/// A luz dourada que sai de trás do medalhão, por cima do cenário.
-class _Raios extends CustomPainter {
-  const _Raios(this.o, this.u);
-  final Offset o;
-  final double u;
-
-  @override
-  void paint(Canvas c, Size s) {
-    c.clipRect(Offset.zero & s);
-    final area = Rect.fromCircle(center: o, radius: 330 * u);
-    c.drawCircle(o, 330 * u, Paint()..shader = const RadialGradient(colors: [Color(0x80F0C149), Color(0x59F0C149), Color(0x14F0C149), Color(0x00F0C149)], stops: [0, .5, .72, 1]).createShader(area));
-    final luz = Paint()..shader = const RadialGradient(colors: [Color(0x66F5C753), Color(0x4DF5C753), Color(0x00F5C753)], stops: [0, .5, 1]).createShader(area);
-    for (var i = 0; i < 14; i++) {
-      final a = -math.pi / 2 + i * math.pi / 7, l = i.isEven ? .085 : .05;
-      c.drawPath(Path()..moveTo(o.dx, o.dy)..lineTo(o.dx + math.cos(a - l) * 330 * u, o.dy + math.sin(a - l) * 330 * u)..lineTo(o.dx + math.cos(a + l) * 330 * u, o.dy + math.sin(a + l) * 330 * u)..close(), luz);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Raios v) => v.o != o || v.u != u;
 }

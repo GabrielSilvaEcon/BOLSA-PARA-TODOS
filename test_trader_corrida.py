@@ -292,12 +292,41 @@ def test_a_porcentagem_ao_vivo_ja_conta_a_reta_final_e_bate_com_o_resultado():
     TB.registrar_acao(p, cen, "eu@x.com", {"aid": "a1", "tipo": "mercado", "direcao": "alta", "q": 100}, 1002.0 + 2 * TB.SEG_POR_CANDLE + .1)
     fim = 1002.0 + TB.cfg_de(p)["t_replay_s"]
     antes = TB.visao(p, cen, fim - TB.RETA_FINAL_S - 5, "eu@x.com")["mesa"]
-    assert antes["placar_pct"] == round(antes["total_val"] / antes["capital"] * 100, 2)                       # fora da Reta Final não há 2x
+    import trader_qtd as TQ
+    saida = antes["preco_atual"] * 100 * TQ.TAXA_B3
+    assert antes["placar_pct"] == pytest.approx((antes["total_val"] - saida) / antes["capital"] * 100, abs=.006)  # fora da Reta Final não há 2x; a taxa da saída já conta
     v = TB.visao(p, cen, fim - .05, "eu@x.com")
     m = v["mesa"]
     assert abs(m["placar_pct"] - m["total_val"] / m["capital"] * 100) > .01                                   # dentro dela, há
     assert TG.placar(v)["jogadores"][0]["pct"] == m["placar_pct"]
     TB.avancar(p, fim + 1, TD.por_id([cen]))
-    r, fechado = p["resultados"]["1:eu@x.com"], TB._visao_mesa(p, cen, fim + 1, "eu@x.com")["placar_pct"]
-    bonus = (r["fin"]["pnl"] - r["fin"]["pnl_bruto"]) / r["fin"]["aposta"] * 100                               # o bônus da leitura só entra no fechamento
-    assert TB.placar_final(p)[0]["pct_total"] == pytest.approx(fechado + bonus, abs=.011)
+    fechado = TB._visao_mesa(p, cen, fim + 1, "eu@x.com")["placar_pct"]
+    assert TB.placar_final(p)[0]["pct_total"] == fechado
+
+
+@pytest.mark.parametrize("com_setup", [False, True])
+def test_a_porcentagem_da_mesa_no_fim_e_a_mesma_do_resultado(com_setup):
+    """O que o jogador vê no topo da mesa quando a partida acaba é o que aparece no resultado: 2x da Reta Final, taxa da saída e bônus do setup."""
+    import mentor as MT
+    import trader_grafico as TG
+    p, cen = partida()
+    ult, pen = cen["candles"][-1], cen["candles"][-2]
+    ult.update(o=pen["c"], h=pen["c"], l=pen["c"], c=pen["c"])                                              # último candle parado: nada muda depois do último segundo
+    j = "eu@x.com"
+    TB.salvar_estrategia(p, j, {"direcao": None, "tipo": "aguardar"}, None, 0, 1002.0)
+    TB.iniciar_replay(p, j, 1002.0)
+    TB.registrar_acao(p, cen, j, {"aid": "a1", "tipo": "mercado", "direcao": "alta", "q": 100}, 1002.0 + 2 * TB.SEG_POR_CANDLE + .1)
+    if com_setup:
+        p["setups"] = {**(p.get("setups") or {}), "nivel": {j: {"onda": 5}}, "sinais": [{"jogador": j, "estado": "aceito", "aid": "a1", "setup": "onda", "direcao": "alta"}]}
+    fim = 1002.0 + TB.cfg_de(p)["t_replay_s"]
+    vivo = TG.placar(TB.visao(p, cen, fim - .05, j))["jogadores"][0]["pct"]
+    TB.avancar(p, fim + 1, TD.por_id([cen]))
+    fechada = TG.placar(TB.visao(p, cen, fim + 1, j))["jogadores"][0]["pct"]
+    final = TB.placar_final(p)[0]["pct_total"]
+    assert fechada == final != 0
+    assert vivo == pytest.approx(final, abs=.011)
+    if com_setup:                                                                                             # o bônus existe mesmo: sem ele, a % seria outra
+        fin = p["resultados"]["1:" + j]["fin"]
+        assert fin["bonus_cartas"][0]["extra"] / 100 > .011
+    m = p["resultados"]["1:" + j]["mentor"]
+    assert m["ops"][0]["med"]["peso_pct"] == final and MT._sinal(final) in m["diagnostico"]                   # e o Mentor fala da mesma %

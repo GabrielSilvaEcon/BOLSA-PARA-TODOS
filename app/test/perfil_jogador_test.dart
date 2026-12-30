@@ -3,8 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tickerhunters/api.dart';
 import 'package:tickerhunters/cla/cla_api.dart';
 import 'package:tickerhunters/cla/cla_membros.dart';
+import 'package:tickerhunters/corpo_inteiro.dart';
 import 'package:tickerhunters/mensagens.dart';
 import 'package:tickerhunters/perfil_jogador.dart';
+import 'package:tickerhunters/personagem/aro_vip.dart' show ArteVip;
 
 import 'cla_test.dart' show ApiFalsa, membro;
 
@@ -67,6 +69,17 @@ void main() {
       expect(find.byType(PerfilJogador), findsNothing);
     });
   }
+
+  testWidgets('o personagem aparece de corpo inteiro; a borda do Passe e a bolinha de hoje só quando valem', (t) async {
+    await abrir(t, perfil({'personagem': {'pele': 'pele3'}, 'atividade': null}));
+    int n(Finder f) => f.evaluate().length;
+    expect([n(find.byType(CorpoDanca)), n(find.byType(ArteVip)), n(find.byKey(const Key('pj_hoje')))], [1, 0, 0]);
+    expect(find.text('NÍVEL 7'), findsOneWidget);
+    expect(find.byKey(const Key('perfil_avatar')), findsNothing, reason: 'o personagem dos outros não abre o editor');
+    await abrir(t, perfil({'personagem': {'pele': 'pele3', 'vip': '2026-12'}}));
+    expect([n(find.byType(CorpoDanca)), n(find.byType(ArteVip)), n(find.byKey(const Key('pj_hoje')))], [1, 1, 1]);
+    expect(t.takeException(), isNull);
+  });
 
   testWidgets('o botão de baixo segue a amizade: adicionar, cancelar, aceitar; o meu perfil não tem botões', (t) async {
     for (final (rel, chave, rota, corpo) in [

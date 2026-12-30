@@ -31,6 +31,9 @@ import 'estado_partida.dart';
 /// Partida solo do Trade Battle. A mesa (gráfico, boleta, placar) é a MESMA do app antigo; aqui o app só faz a ponte com o servidor:
 /// cria a partida (`POST /trade/solo`) ou entra na da sala (`/trade/salas/{id}`), consulta o andamento a cada segundo e manda as jogadas
 /// (`/acao` e `/setup`). No fim, abre o relatório da partida (o mesmo do app antigo).
+/// Quanto a mesa fica parada com a % final antes do resultado: dá para ver que o número é o mesmo nas duas telas.
+const tempoPlacarFinal = Duration(milliseconds: 1200);
+
 class PartidaTela extends StatefulWidget {
   const PartidaTela({super.key, required this.api, this.corrida = 'rapida', this.salaId, this.inicio, this.corpoInicio, this.aoFimTreino, this.camada});
   final Api api;
@@ -63,7 +66,7 @@ class _PartidaTelaState extends State<PartidaTela> {
   String? _erroInicio; // o servidor recusou abrir: o motivo dele
   bool _cancelada = false, _caiu = false; // cancelada antes de valer; sem conexão para abrir
   Map<String, dynamic>? _ultima;
-  Timer? _relogio;
+  Timer? _relogio, _placarFinal;
   final _emotes = GlobalKey<EmotesPartidaState>();
   final _fechamento = GlobalKey<AvisoFechamentoState>(); // contagem do fechamento, leilão e "mercado fechado" (só visual)
   bool _ocupado = false;
@@ -98,6 +101,7 @@ class _PartidaTelaState extends State<PartidaTela> {
 
   @override
   void dispose() {
+    _placarFinal?.cancel();
     Musica.partidaTerminou();
     _relogio?.cancel();
     _desligarAviso?.call();
@@ -199,12 +203,12 @@ class _PartidaTelaState extends State<PartidaTela> {
       final tr = _fimDados?['trofeus'];
       if (tr is Map && mounted && !ResultadoPartida.temAdversario(_fimDados!)) {
         // partida online: primeiro a tela de troféus (vitória/derrota e a barra da divisão), depois o relatório
-        ResultadoTrofeusTela.abrir(context, tr, api: widget.api).then((_) {
-          if (mounted) _abrirResultado();
+        _placarFinal = Timer(tempoPlacarFinal, () {
+          if (mounted) ResultadoTrofeusTela.abrir(context, tr, api: widget.api).then((_) => mounted ? _abrirResultado() : null);
         });
         return;
       }
-      _abrirResultado();
+      _placarFinal = Timer(tempoPlacarFinal, _abrirResultado);
     }
   }
 

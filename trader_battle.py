@@ -239,7 +239,7 @@ def _em_velas(st: dict, c: dict) -> dict:
                       **({"lotes": [[_idx_vela(c, i), q, px] for i, q, px in t["lotes"]]} if t.get("lotes") else {}),
                       "p_entrada": t["i_entrada"], "p_saida": t["i_saida"]} for t in st["trades"]]
     if st.get("pos"):
-        out["pos"] = {**st["pos"], "i_entrada": _idx_vela(c, st["pos"]["i_entrada"]), "i_exc": _idx_vela(c, st["pos"]["i_exc"])}
+        out["pos"] = {**st["pos"], "i_entrada": _idx_vela(c, st["pos"]["i_entrada"]), "i_exc": _idx_vela(c, st["pos"]["i_exc"]), "p_entrada": st["pos"]["i_entrada"]}
     return out
 
 
@@ -927,14 +927,22 @@ def _ops_publicas(st: dict, ini: int, final: bool = False) -> list[dict]:
     return out
 
 
-def _placar_pct(p: dict, cenario: dict, st: dict, ini: int, n: int) -> float | None:
+def _placar_pct(p: dict, cenario: dict, st: dict, ini: int, n: int, jog: str) -> float | None:
     """O placar ao vivo em % do dinheiro com que o jogador entrou, já com o 2x da Reta Final: a mesma conta que decide a partida (`pct_total`).
-    Usa só os candles já revelados; a posição aberta conta como se fechasse no preço de agora. None fora da partida corrida."""
+    Usa só os candles já revelados; a posição aberta conta como se fechasse no preço de agora, com a taxa da saída e o bônus do setup.
+    None fora da partida corrida."""
     if not qtd_de(p) or not st.get("cap"):
         return None
+    if _chave(p["rodada"], jog) in p["resultados"]:                                             # já fechou: é o número do resultado, sem refazer a conta
+        return pct_total(p, jog)
+    import setups_vivo as SV
     import trader_qtd as TQ
-    px = st["preco_atual"]
-    tot = TQ.realizado(st) + TQ.aberto(st, px)
+    px, aberta = st["preco_atual"], st["pos"]
+    sai = TQ.aberto(st, px) - st["taxa"] * aberta["q"] * px if aberta else 0.0
+    tot = TQ.realizado(st) + sai
+    if p.get("setups"):
+        ops = st["trades"] + ([{**aberta, "pnl": sai, "ret": sai / st["cap"]}] if aberta else [])
+        tot += sum(b["extra"] for b in SV.bonus_cartas(p, jog, ops))
     if not cfg_de(p).get("vivo"):
         velas, g, pos = velas_replay(cenario, ini, n), cenario.get("grupo"), st["pos"]
         trades = list(st["trades"])
@@ -964,7 +972,7 @@ def _adversarios_mesa(p: dict, cenario: dict, agora: float, jog: str) -> list[di
             tot = sum(t["ret"] for t in st["trades"]) + aberto
             a = {"rotulo": _rot(p, j, n), "ops": _ops_publicas(st, r[1], p.get("fase") == "fim"), "total_pct": round(tot * 100, 3)}
             if qtd_de(p) and st.get("cap"):
-                a["placar_pct"] = _placar_pct(p, cenario, *r)
+                a["placar_pct"] = _placar_pct(p, cenario, *r, j)
                 a["total_val"] = round(tot * st["cap"], 2)          # corrida: o placar do topo mostra o resultado em T$
                 if pos:
                     a["aberto_val"] = round(aberto * st["cap"], 2)      # só com posição aberta: o resultado dela, embaixo do nome dele (e a cor do avatar)
@@ -983,7 +991,7 @@ def _visao_mesa(p: dict, cenario: dict, agora: float, jog: str) -> dict | None:
         import trader_qtd as TQ
         v = TQ.visao(st, ini, p["fase"] == "replay" and not pausada(p), n, _nrp(p), len(acoes_da_rodada(p, p["rodada"], jog)), MAX_ACOES_RODADA,
                      float(ap["pat"]) if ap else None)
-        return {**v, "placar_pct": _placar_pct(p, cenario, st, ini, n)}
+        return {**v, "placar_pct": _placar_pct(p, cenario, st, ini, n, jog)}
     stake = float(ap["stake"]) if ap else None
 
     def val(x):
@@ -1174,7 +1182,7 @@ def placar_rodada(p: dict, jog: str) -> list[dict]:
     for j in p["jogadores"]:
         res = p["resultados"].get(_chave(p["rodada"], j))
         if res:
-            out.append({"rotulo": rot[j], "voce": j == jog, "pts": round(float(res["pontos"]), 1), "ret_pct": retorno_pct(res)})
+            out.append({"rotulo": rot[j], "voce": j == jog, "pts": round(float(res["pontos"]), 1), "ret_pct": retorno_pct(res), "pct_total": pct_total(p, j)})
     return out
 
 
@@ -1918,6 +1926,23 @@ def _bonus_das_cartas(p: dict, jog: str, trades: list[dict], fin: dict, res: dic
     res["pontos"] = fin["pnl"]
 
 
+def _peso_das_operacoes(p: dict, jog: str, res: dict, trades: list[dict], cen_r: dict) -> dict | None:
+    """Quanto cada operação pesou na % que decidiu a partida: {"pct": a do resultado, "ops": {nº da operação: %}}. É com ela que o Mentor fala."""
+    cap = capital_de(p, jog) if qtd_de(p) else 0
+    if not cap or not trades:
+        return None
+    velas, cfg = cen_r["candles"][cen_r["n_analise"]:], cfg_de(p)
+    dobro = lambda t: 0.0 if cfg.get("vivo") else (RETA_FINAL_MULT - 1) * reta_final_pnl([t], velas, int(cfg.get("n_velas") or len(velas)))  # noqa: E731
+    ops = {t["n"]: float(t["pnl"]) + dobro(t) for t in trades}
+    if p.get("setups"):
+        import setups_vivo as SV
+        for x, t in SV._operacoes_dos_sinais(p, jog, trades):
+            if t is not None:
+                nv = int((((p["setups"].get("nivel") or {}).get(jog)) or {}).get(x.get("setup"), 1))
+                ops[t["n"]] += abs(float(t["pnl"])) * nv * SV.BONUS_NIVEL_PCT / 100
+    return {"pct": round(float(res["pontos"]) / cap * 100, 2), "ops": {n: v / cap * 100 for n, v in ops.items()}}
+
+
 def _fechar_rodada_mesa(p: dict, cenario: dict) -> None:
     """Resultado de cada jogador na rodada atual, calculado uma única vez (idempotente): simula a rodada inteira com as ações gravadas, fecha o que ficou
     aberto no último preço, soma TODAS as operações e calcula patrimônio (`fin`) e pontos. Nenhuma operação entra duas vezes."""
@@ -1954,7 +1979,7 @@ def _fechar_rodada_mesa(p: dict, cenario: dict) -> None:
             fonte = {"passos": rep, "grupo": cenario.get("grupo"), "acoes": acoes_da_rodada(p, r, j), "ref": ref, "cap": capital_de(p, j), "taxa": float(cfg.get("taxa", TQ.TAXA_B3)),
                      "passo": float(cfg.get("passo", TQ.PASSO_ACAO)), "seg": float(cfg["t_replay_s"]) / max(1, nr)} if qtd_de(p) else None      # o próprio motor da partida
             res["mentor"] = MT.diagnosticar(sim["trades"], cen_r["candles"][cen_r["n_analise"]:], p["estrategias"][k], res, ant=cen_r["candles"][:cen_r["n_analise"]],
-                                            motivos=(p.get("motivos") or {}).get(k), fonte=fonte)
+                                            motivos=(p.get("motivos") or {}).get(k), fonte=fonte, placar=_peso_das_operacoes(p, j, res, sim["trades"], cen_r))
         except Exception:
             res["mentor"] = None
         p["resultados"][k] = res
