@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 import 'personagem/personagem.dart';
+import 'uniforme.dart';
 
 part 'corpo_quadros.dart';
 
@@ -67,7 +68,7 @@ class CorpoErguido extends StatelessWidget {
         final w = z.maxWidth, lado = .208 * w / .2896;
         return Stack(clipBehavior: Clip.none, children: [
           Positioned(left: .4996 * w - .477 * lado, top: .165 * w - .508 * lado, width: lado, height: lado, child: _rostoCorpo(avatar, Movimento.festa._expressao)),
-          const Positioned.fill(child: Image(image: AssetImage('assets/liga/corpo_ergue.webp'), fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+          Positioned.fill(child: Image(image: arteCorpo('liga/corpo_ergue', avatar), gaplessPlayback: true, fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
         ]);
       });
 }
@@ -104,7 +105,7 @@ class CorpoDanca extends StatelessWidget {
             height: lado,
             child: Transform.rotate(angle: p.giro, alignment: const Alignment(-.046, .016), child: _rostoCorpo(avatar, n == 3 ? const {'boca': 'variant22', 'olhos': 'variant22'} : Movimento.festa._expressao)),
           ),
-          Positioned.fill(child: Image(image: AssetImage('assets/resultado/danca${n + 1}.webp'), fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+          Positioned.fill(child: Image(image: arteCorpo('resultado/danca${n + 1}', avatar), gaplessPlayback: true, fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
         ]);
       });
 }
@@ -136,7 +137,7 @@ class CorpoTrono extends StatelessWidget {
                 angle: balanco, alignment: const Alignment(-.046, .5), child: _rostoCorpo(avatar, n == 0 ? Movimento.festa._expressao : const {'boca': 'variant02', 'olhos': 'variant04'}, coroado: true)),
           ),
           Positioned.fromRect(
-              rect: Rect.fromLTRB(b.left * k, b.top * k, b.right * k, b.bottom * k), child: Image.asset('assets/resultado/trono_corpo${n + 1}.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+              rect: Rect.fromLTRB(b.left * k, b.top * k, b.right * k, b.bottom * k), child: Image(image: arteCorpo('resultado/trono_corpo${n + 1}', avatar), gaplessPlayback: true, fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
           if (coroa > 0)
             Positioned(
               left: (r.dx - larg / 2) * k,
@@ -165,6 +166,9 @@ class CorpoInteiro extends StatefulWidget {
   final double escala;
   final bool parado;
 
+  /// A arte do movimento, já com o uniforme da pessoa (para carregar antes de a cena começar).
+  static ImageProvider arte(Movimento m, Object? avatar) => arteCorpo('resultado/${m._folha.arte}', avatar);
+
   static Size tamanho(Movimento m, double escala) => Size(m.medida * escala, m.medida * escala * m._folha.alt / m._folha.larg);
 
   /// Onde ficam os pés (meio dos tênis, chão) dentro do tamanho.
@@ -186,7 +190,7 @@ class _CorpoInteiroState extends State<CorpoInteiro> {
 
   void _busca() {
     _st?.removeListener(_ouve);
-    _st = AssetImage('assets/resultado/${widget.movimento._folha.arte}.webp').resolve(createLocalImageConfiguration(context))..addListener(_ouve);
+    _st = arteCorpo('resultado/${widget.movimento._folha.arte}', widget.avatar).resolve(createLocalImageConfiguration(context))..addListener(_ouve);
   }
 
   @override
@@ -198,7 +202,7 @@ class _CorpoInteiroState extends State<CorpoInteiro> {
   @override
   void didUpdateWidget(CorpoInteiro v) {
     super.didUpdateWidget(v);
-    if (v.movimento != widget.movimento) _busca();
+    if (v.movimento != widget.movimento || v.avatar != widget.avatar) _busca();
     if (v.movimento != widget.movimento || v.avatar != widget.avatar) _rosto = _monta();
   }
 
@@ -225,7 +229,8 @@ class _CorpoInteiroState extends State<CorpoInteiro> {
               top: r[q * 4 + 1] * w - .508 * lado,
               width: lado,
               height: lado,
-              child: Transform.rotate(angle: -r[q * 4 + 3] * pi / 180, alignment: const Alignment(-.046, .016), child: rosto),
+              // a cabeça espera o corpo: a roupa colorida leva um instante para ficar pronta
+              child: Opacity(opacity: _img == null ? 0 : 1, child: Transform.rotate(angle: -r[q * 4 + 3] * pi / 180, alignment: const Alignment(-.046, .016), child: rosto)),
             ),
             Positioned.fill(child: CustomPaint(painter: _PintorQuadro(_img, f, q))),
           ]);

@@ -13,6 +13,7 @@ import 'monitor_setup.dart';
 import 'pecas_ouro.dart' show barlow;
 import 'resultado_paineis.dart' show BotaoResultado, CorResultado;
 import 'revelacao.dart' show milhar;
+import 'uniforme.dart' show arteCorpo;
 import 'som.dart';
 
 const _ids = ['bronze', 'prata', 'ouro', 'platina', 'diamante', 'lenda'];
@@ -72,9 +73,10 @@ class _SubidaLigaTelaState extends State<SubidaLigaTela> with TickerProviderStat
     super.didChangeDependencies();
     if (_comecou) return;
     _comecou = true;
-    for (final a in [_arena(widget.liga), _arena(_antes), for (final p in ['escudo_${widget.liga}', 'escudo_$_antes', 'subiu', 'pedestal', 'corpo_ergue']) 'assets/liga/$p.webp', 'assets/arena/${widget.liga}.webp', 'assets/cofre/epico.webp']) {
+    for (final a in [_arena(widget.liga), _arena(_antes), for (final p in ['escudo_${widget.liga}', 'escudo_$_antes', 'subiu', 'pedestal']) 'assets/liga/$p.webp', 'assets/arena/${widget.liga}.webp', 'assets/cofre/epico.webp']) {
       precacheImage(AssetImage(a), context);
     }
+    precacheImage(arteCorpo('liga/corpo_ergue', widget.avatar), context);
     if (Efeitos.ligados(context)) {
       _vivo.repeat();
       _a.forward();

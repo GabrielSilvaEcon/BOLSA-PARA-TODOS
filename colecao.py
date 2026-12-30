@@ -27,11 +27,11 @@ def partes(item_id: str) -> tuple[str, str] | None:
 
 
 def da_para_tirar(item_id: str, kind: str) -> bool:
-    """O que tem um "sem nada" para voltar. Cabelo, cor e cenário só se trocam por outro."""
+    """O que tem um "sem nada" para voltar (no uniforme, a cor original). Cabelo, cor e cenário só se trocam por outro."""
     if kind != "avatar":
         return item_id not in GRATIS
     p = partes(item_id)
-    return bool(p) and "nenhum" in PG._ids(p[0])
+    return bool(p) and (p[0] in PG.UNIFORME or "nenhum" in PG._ids(p[0]))
 
 
 def montar(produtos: list[dict], vigentes: list[dict], equipado: dict, cfg: dict | None, hoje: date, agora: datetime, de_iso) -> dict:

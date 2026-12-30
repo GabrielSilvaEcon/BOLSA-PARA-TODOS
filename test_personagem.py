@@ -3,6 +3,7 @@ import pytest
 
 import perfis as PF
 import personagem as PG
+from test_api import cli  # noqa: F401  (mesma conta de teste)
 
 
 def test_padrao_valido_e_catalogo_tem_todas_as_abas():
@@ -78,7 +79,8 @@ def test_conta_nova_so_tem_o_avatar_e_o_banner_basicos():
     livres = {k: [i for i, p in PG._ids(k).items() if not p["preco_tc"]] for k in PG.CAMPOS}
     assert len(livres["pele"]) == len(PG.PELES) and livres["cenario"] == ["alta"]
     assert {k: len(v) for k, v in livres.items() if k != "pele"} == {"cabelo": 8, "cor_cabelo": 5, "olhos": 4, "sobrancelhas": 3, "boca": 4, "detalhe": 1, "oculos": 2,
-                                                                     "brinco": 1, "chapeu": 1, "piercing": 1, "barba": 2, "fundo": 1, "cenario": 1}
+                                                                     "brinco": 1, "chapeu": 1, "piercing": 1, "barba": 2, "fundo": 1, "cenario": 1,
+                                                                     "jaqueta": 1, "calca": 1, "tenis": 1}
     assert PG.validar(PG.PADRAO) and all(set(v) <= set(livres[k]) for k, v in comeco.KIT.items())
     a_venda = {i["id"] for i in LC.TODOS}
     assert all(f"av_{k}_{i}" in a_venda for k in PG.CAMPOS for i, p in PG._ids(k).items() if p["preco_tc"])      # toda peça bloqueada existe na Loja (ou na liga)
@@ -111,6 +113,10 @@ def test_toda_peca_tem_desenho_e_as_novas_batem_com_o_gerador():
         for x in cat["pecas"]:
             if campo == "cenario":
                 assert x["id"] in ("alta", "calmo") or os.path.exists(f"app/assets/perfil/cenario_{x['id']}.webp"), x["id"]
+                continue
+            if campo in PG.UNIFORME:                                              # a roupa é pintada pelo app: cada cor precisa existir lá
+                linha = next(l for l in open("app/lib/uniforme.dart", encoding="utf-8") if l.startswith(f"  '{campo}': {{"))
+                assert x["id"] == "original" or f"'{x['id']}': 0x" in linha, (campo, x["id"])
                 continue
             if x["id"] in d["liga_lugar"]:                                        # peça de liga: é arte (test_peca_de_liga_no_svg)
                 continue
@@ -146,3 +152,28 @@ def test_peca_de_liga_no_svg():
         s = PG.svg({**PG.PADRAO, "chapeu": i})
         assert s.count("<image ") == 1 + (i in p["liga_fundo"]) and ("clip-path" in s) == (i in p["liga_corte"])
     assert "<image " not in PG.svg({**PG.PADRAO, "chapeu": "cartola"}) and 'viewBox="50 50 662 662"' in PG.svg(PG.PADRAO)
+
+
+def test_uniforme_so_o_original_e_gratis():
+    """Decisão do dono: jaqueta, calça e tênis só são grátis na cor original; as outras são itens pagos da Loja."""
+    import colecao as CO
+    import tickercoins as TC
+    for campo in PG.UNIFORME:
+        assert PG.PADRAO[campo] == "original" and [i for i, p in PG._ids(campo).items() if not p["preco_tc"]] == ["original"]
+        assert all(TC.produto(f"av_{campo}_{i}")["preco"] == p["preco_tc"] for i, p in PG._ids(campo).items() if p["preco_tc"])
+    with pytest.raises(PG.ErroPersonagem, match="Loja"):
+        PG.validar({**PG.PADRAO, "tenis": "ouro"})
+    assert PG.validar({**PG.PADRAO, "tenis": "ouro"}, {"tenis:ouro"})["tenis"] == "ouro"
+    assert PG.normalizar({"cabelo": "short04"})["jaqueta"] == "original"      # avatar de antes do uniforme
+    assert CO.partes("av_jaqueta_rosa") == ("jaqueta", "rosa") and CO.da_para_tirar("av_jaqueta_rosa", "avatar")
+
+
+def test_app_antigo_nao_apaga_o_uniforme(cli, monkeypatch):  # noqa: F811
+    import api.main as M
+    monkeypatch.setattr(M, "_pg_compradas", lambda q: {"tenis:ouro"})
+    salva = lambda c: cli.post("/perfil/personagem", json={"personagem": c})          # noqa: E731
+    assert salva({**PG.PADRAO, "tenis": "ouro"}).status_code == 200
+    assert salva({k: v for k, v in PG.PADRAO.items() if k not in PG.UNIFORME}).status_code == 200      # app de antes do uniforme
+    assert cli.get("/perfil/personagem").json()["personagem"]["tenis"] == "ouro"
+    assert cli.post("/colecao/usar", json={"id": "av_tenis_ouro", "tirar": True}).status_code == 200
+    assert cli.get("/perfil/personagem").json()["personagem"]["tenis"] == "original"
