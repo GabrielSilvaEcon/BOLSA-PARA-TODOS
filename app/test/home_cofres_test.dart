@@ -263,7 +263,7 @@ void main() {
   });
 
   testWidgets('topo: o cenário do perfil da pessoa, e nada enquanto o perfil não chega', (t) async {
-    Future<void> com(Map eu) => t.pumpWidget(MaterialApp(home: SizedBox(width: 390, height: 100, child: CenarioTopo(eu: eu))));
+    Future<void> com(Map eu) => t.pumpWidget(MaterialApp(home: SizedBox(width: 390, height: 100, child: CenarioTopo(eu: eu, v: .35))));
     await com({});
     expect(find.byType(MiniCenario), findsNothing);
     await com({'perfil': {'personagem': {'cenario': 'brasil'}}});

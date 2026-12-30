@@ -83,7 +83,7 @@ def test_1_operacao_vencedora_com_ma_execucao():
     d = jogar(ant, _serie([e, e + 1, e + 2, e + 2]), [mercado(0), fecha(3)])                    # sem stop nem alvo, e lucrou
     o = d["ops"][0]
     assert o["resultado"] == "lucro" and o["qualidade"] == "ruim" and d["quadrante"] == "lucro_ruim"
-    assert d["erro"]["id"] == "sem_stop" and "não quer dizer" in d["diagnostico"]
+    assert d["erro"]["id"] == "sem_stop" and d["diagnostico"].split("\n")[-1] in {MT._GERAL[("ruim", "lucro")], *MT._GERAL_2[("ruim", "lucro")]}
 
 
 def test_2_operacao_perdedora_com_boa_execucao():
@@ -181,6 +181,59 @@ def test_10_plano_integralmente_respeitado():
     assert d["quadrante"] == "lucro_boa" and d["erro"] is None and dim(d, "execucao")["nota"] >= 80
     assert {"seguiu_plano", "stop_respeitado", "alvo_atingido"} <= {x["id"] for x in dim(d, "execucao")["fatos"]}
     assert d["ops"][0]["med"]["r_real"] == 2.0
+
+
+# ------------------------------------------------------------------------------------------------ a fala conta a partida
+def test_a_fala_conta_quando_entrou_como_saiu_e_o_que_o_preco_fez():
+    ant = _subida(40)
+    e = ant[-1]["c"]
+    d = jogar(ant, _serie([e, e, e, e + 2, e - 3, e - 3]), [mercado(2), fecha(5)])                 # subiu 2, virou e saiu 3 abaixo, sem stop
+    l = d["diagnostico"].split("\n")
+    assert l[0] == f"Aos 0:05 de partida, você comprou a {MT._p(e)} e saiu em {MT._p(e - 3)}."
+    assert l[1].startswith("O preço chegou a andar 2,") and "mas virou" in l[1] and f"{MT._f(3 / e * 100)}% contra" in l[1]
+    ant2 = jogar(ant, _serie([e, e - 1.3, e - 1.3]), [mercado(0, stop=e - 1.2, alvo=e + 2.4)])["diagnostico"]
+    assert "Logo no começo" in ant2 and f"o stop fechou a operação em {MT._p(e - 1.2)}" in ant2 and "quase não foi a seu favor" in ant2
+
+
+def test_a_fala_escolhe_a_operacao_que_mais_pesou():
+    ant = _subida(40)
+    e = ant[-1]["c"]
+    d = jogar(ant, _serie([e, e + 0.2, e + 0.2, e + 0.2, e - 3, e - 3, e - 3]), [mercado(0), fecha(2), mercado(3), fecha(5)])
+    assert d["diagnostico"].startswith("A operação que mais pesou foi a 2.\n")
+
+
+def test_quanto_o_stop_teria_poupado():
+    ant = _subida(40)
+    e = ant[-1]["c"]
+    p = fato(d := jogar(ant, _serie([e, e - 2, e - 5, e - 5]), [mercado(0), fecha(3)]), "sem_stop")["prova"]
+    assert "teria limitado a perda" in d["erro"]["como"] and f"em vez de {MT._f(5 / e * 100)}%" in d["erro"]["como"]
+    assert MT._p(e - 1.5 * p["amplitude"]) in d["erro"]["como"]
+    ok = jogar(ant, _serie([e, e + 1, e + 1, e + 1]), [mercado(0), fecha(3)])["erro"]["como"]
+    assert "em vez de" not in ok and "limitaria a perda" in ok                                        # ganhou: não houve perda para comparar
+    d = jogar(ant, _serie([e, e - 0.5, e - 3.5, e - 3.5]), [mercado(0, stop=e - 1.2, alvo=e + 2.4), {"tipo": "mover_stop", "preco": e - 3, "n_rev": 2}])
+    assert d["erro"]["id"] == "stop_afastado" and f"perto de {MT._f(1.2 / e * 100)}%, em vez de {MT._f(3 / e * 100)}%" in d["erro"]["como"]
+
+
+def test_partidas_diferentes_nao_repetem_sempre_a_mesma_frase():
+    ds = list(_partidas(120))
+    assert len({d["licao"] for d in ds}) >= 6 and len({d["diagnostico"].split("\n")[-1] for d in ds}) >= 6
+    assert set(MT.PORQUE_2) == set(MT.TXT) and set(MT.LICAO_2) == set(MT.LICAO) and set(MT._GERAL_2) == set(MT._GERAL)
+
+
+@pytest.mark.parametrize("lingua", ["en", "es"])
+def test_toda_fala_do_mentor_tem_traducao(lingua):
+    import pathlib
+    import re
+    m = json.loads((pathlib.Path(__file__).parent / "app/assets/idiomas" / f"{lingua}.json").read_text())
+    moldes = [re.compile("(.+?)".join(re.escape(p) for p in k.split("{}"))) for k in m if "{}" in k and len(k) > 12]
+    faltam = set()
+    for d in [*_partidas(150), *_partidas(60, com_stop=False)]:
+        erro = d["erro"] or {}
+        for t in [*d["diagnostico"].split("\n"), d["licao"], d["desafio"], *(erro.get(k) for k in ("titulo", "o_que", "porque", "como"))]:
+            if t and t not in m and not any(x.fullmatch(t) for x in moldes):
+                faltam.add(t)
+    fixos = [*MT.PORQUE_2.values(), *(x for v in MT.LICAO_2.values() for x in v), *(x for v in MT._GERAL_2.values() for x in v), *MT._SAIDA.values()]
+    assert not faltam and not [x for x in fixos if x not in m]
 
 
 # ------------------------------------------------------------------------------------------------ nada de futuro

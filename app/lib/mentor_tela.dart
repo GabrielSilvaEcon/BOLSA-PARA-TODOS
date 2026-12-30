@@ -161,7 +161,9 @@ class MentorTela extends StatelessWidget {
               constraints: BoxConstraints(minHeight: 208 * u),
               child: Padding(
                 padding: EdgeInsets.fromLTRB(92 * u, 30 * u, 44 * u, 30 * u),
-                child: Align(alignment: Alignment.centerLeft, widthFactor: 1, heightFactor: 1, child: Text('${dados['diagnostico'] ?? ''}', style: barlow(_tamFala * u))),
+                child: Align(alignment: Alignment.centerLeft, widthFactor: 1, heightFactor: 1, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  for (final (i, l) in '${dados['diagnostico'] ?? ''}'.split('\n').indexed) Padding(padding: EdgeInsets.only(top: i == 0 ? 0 : 16 * u), child: Text(l, style: barlow(_tamFala * u))),
+                ])),
               ),
             ),
           ),
