@@ -106,16 +106,42 @@ void main() {
     expect(api.pedidos, contains('/aprender/licao/revisao:trading'));
   });
 
+  testWidgets('os mundos ficam separados por assunto; a aba avisa quando há o que revisar', (t) async {
+    await abrir(t, _Api(erros: 2));
+    expect(find.byKey(const Key('mundo_ic_cripto')), findsNothing);
+    await t.tap(find.byKey(const Key('grupo_INVESTIR')));
+    await passar(t);
+    expect(find.text('INVESTIMENTOS').hitTestable(), findsOneWidget);
+    expect(find.byKey(const Key('mundo_ic_cripto')), findsOneWidget);
+    expect(find.byKey(const Key('mundo_ic_trading')), findsNothing);
+    bool ponto(String g) => t.widgetList<Container>(find.descendant(of: find.byKey(Key('grupo_$g')), matching: find.byType(Container))).any((c) => (c.decoration as BoxDecoration?)?.shape == BoxShape.circle);
+    expect(ponto('MERCADO'), isTrue);
+    expect(ponto('CARREIRA'), isFalse);
+  });
+
+  test('todo mundo do Aprender está em uma aba, e só em uma', () {
+    final l = [for (final g in gruposAprender.values) ...g];
+    expect(l.toSet(), mundosAprender.keys.toSet());
+    expect(l.length, l.toSet().length);
+  });
+
   testWidgets('deslizar e tocar nos ícones troca de mundo; o completo mostra a trilha', (t) async {
     await abrir(t, _Api());
-    await t.fling(find.text('TRADING'), const Offset(-250, 0), 900);
+    await t.tap(find.byKey(const Key('grupo_INVESTIR')));
+    await passar(t);
+    await t.fling(find.text('INVESTIMENTOS'), const Offset(-250, 0), 900);
+    await passar(t);
+    expect(find.text('Próxima: Bitcoin').hitTestable(), findsOneWidget);
+    await t.tap(find.byKey(const Key('mundo_ic_investimentos')));
     await passar(t);
     expect(find.text('Próxima: Renda fixa').hitTestable(), findsOneWidget);
+    await t.tap(find.byKey(const Key('grupo_DINHEIRO')));
+    await passar(t);
     await t.tap(find.byKey(const Key('mundo_ic_economizar')));
     await passar(t);
     expect(find.text('Mundo completo!').hitTestable(), findsOneWidget);
     expect(find.text('VER TRILHA').hitTestable(), findsOneWidget);
-    await t.tap(find.byKey(const Key('mundo_ic_certificacoes')));
+    await t.tap(find.byKey(const Key('grupo_CARREIRA')));
     await passar(t);
     expect(find.text('Escolha a sua certificação').hitTestable(), findsOneWidget);
     expect(t.takeException(), isNull);

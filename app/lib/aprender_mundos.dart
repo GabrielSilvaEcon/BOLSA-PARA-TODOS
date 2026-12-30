@@ -13,7 +13,8 @@ import 'sem_conexao.dart';
 import 'treino/alvos.dart';
 import 'toque.dart';
 
-/// Aprender: um mundo por vez num cartão gigante que desliza para os lados (tela montada pelas medidas da arte aprovada, 1125 de largura).
+/// Aprender: os mundos separados por assunto (abas no alto) e, em cada assunto, um mundo por vez num cartão gigante que desliza para os lados
+/// (tela montada pelas medidas da arte aprovada, 1125 de largura).
 /// CONTINUAR abre direto a próxima lição; tocar no resto do cartão abre a trilha do mundo. Nada fica trancado.
 class AprenderTela extends StatefulWidget {
   const AprenderTela({super.key, required this.api});
@@ -41,13 +42,22 @@ const mundosAprender = {
   'especializacoes': ('ESPECIALIZAÇÕES', 'Empreender, aposentadoria e golpes', Color(0xFF35B3C6)),
 };
 
+/// As abas do alto: cada assunto e os seus mundos. Um mundo novo que ainda não esteja aqui aparece na última aba.
+const gruposAprender = {
+  'MERCADO': ['trading', 'tecnica', 'risco', 'psicologia'],
+  'INVESTIR': ['investimentos', 'economia', 'cripto'],
+  'DINHEIRO': ['financas', 'economizar', 'cartoes'],
+  'CARREIRA': ['certificacoes', 'especializacoes'],
+};
+
 class _AprenderTelaState extends State<AprenderTela> {
-  static const _meio = 8 * 9 * 10; // o carrossel dá a volta: começa longe das duas pontas (com 8, 9 ou 12 mundos, sempre no primeiro)
+  static const _meio = 12 * 60; // o carrossel dá a volta: começa longe das duas pontas (com 2, 3 ou 4 mundos, sempre no primeiro)
   final _pag = PageController(initialPage: _meio, viewportFraction: 748 / 1125);
   Map<String, dynamic>? _d;
   bool _caiu = false;
   String? _motivo;
   int _p = _meio;
+  String _grupo = gruposAprender.keys.first;
 
   @override
   void initState() {
@@ -68,6 +78,22 @@ class _AprenderTelaState extends State<AprenderTela> {
     final ordem = mundosAprender.keys.toList();
     int pos(Map a) => ordem.contains(a['id']) ? ordem.indexOf('${a['id']}') : 99;
     return l..sort((a, b) => pos(a).compareTo(pos(b)));
+  }
+
+  /// Os assuntos que têm algum mundo para mostrar (em outros idiomas, alguns ficam de fora).
+  Map<String, List<Map>> get _grupos {
+    final r = {for (final g in gruposAprender.keys) g: <Map>[]};
+    for (final a in _areas) {
+      final g = gruposAprender.entries.where((e) => e.value.contains(a['id'])).firstOrNull?.key ?? gruposAprender.keys.last;
+      r[g]!.add(a);
+    }
+    return r..removeWhere((_, l) => l.isEmpty);
+  }
+
+  void _trocarGrupo(String g) {
+    if (g == _grupo) return;
+    setState(() => (_grupo = g, _p = _meio));
+    if (_pag.hasClients) _pag.jumpToPage(_meio);
   }
 
   Future<void> _carregar() async {
@@ -98,7 +124,8 @@ class _AprenderTelaState extends State<AprenderTela> {
 
   @override
   Widget build(BuildContext context) {
-    final areas = _areas, n = areas.length;
+    final grupos = _grupos, grupo = grupos.containsKey(_grupo) ? _grupo : grupos.keys.firstOrNull;
+    final areas = grupos[grupo] ?? const <Map>[], n = areas.length;
     return Material(
       color: _fundo,
       child: LayoutBuilder(builder: (_, c) {
@@ -112,13 +139,13 @@ class _AprenderTelaState extends State<AprenderTela> {
                     // em telas baixas o respiro diminui antes do cartão
                     final f = (a.maxHeight / (1681 * u)).clamp(0.5, 1.12);
                     return Column(children: [
-                      SizedBox(height: 74 * u * f),
-                      Text('ESCOLHA O SEU MUNDO', style: textoAprender(44 * u, _azulTexto)),
+                      SizedBox(height: 40 * u * f),
+                      if (grupos.length > 1) _abas(grupos, grupo!, u),
                       SizedBox(height: 28 * u * f),
                       Expanded(child: _carrossel(areas, u)),
-                      SizedBox(height: 28 * u * f),
+                      SizedBox(height: 20 * u * f),
                       if (n > 1) _seletor(areas, u),
-                      SizedBox(height: 54 * u * f),
+                      SizedBox(height: 30 * u * f),
                     ]);
                   }),
           ),
@@ -127,6 +154,47 @@ class _AprenderTelaState extends State<AprenderTela> {
     );
   }
 
+  // ---------------------------------------------------------------- abas
+  Widget _abas(Map<String, List<Map>> grupos, String atual, double u) => Padding(
+        padding: EdgeInsets.symmetric(horizontal: 32 * u),
+        child: Container(
+          height: 118 * u,
+          padding: EdgeInsets.all(8 * u),
+          decoration: BoxDecoration(color: const Color(0xFF12204D), borderRadius: BorderRadius.circular(34 * u), border: Border.all(color: const Color(0xFF37508E), width: 3 * u)),
+          child: Row(children: [
+            for (final MapEntry(key: g, value: l) in grupos.entries)
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: g == atual,
+                  child: Toque(
+                    key: Key('grupo_$g'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _trocarGrupo(g),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      alignment: Alignment.center,
+                      padding: EdgeInsets.symmetric(horizontal: 12 * u),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(27 * u),
+                        gradient: g == atual ? const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFF8D26D), Color(0xFFE6AA38)]) : null,
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Text(g, style: textoAprender(38 * u, g == atual ? const Color(0xFF643F10) : const Color(0xFFB9CBF0))),
+                          // perguntas para revisar em algum mundo desta aba
+                          if (g != atual && l.any((a) => ((a['erros'] as num?) ?? 0) > 0))
+                            Container(margin: EdgeInsets.only(left: 10 * u), width: 18 * u, height: 18 * u, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFE8843C))),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ]),
+        ),
+      );
 
   // ---------------------------------------------------------------- carrossel
   Widget _carrossel(List<Map> areas, double u) => PageView.builder(
@@ -164,11 +232,11 @@ class _AprenderTelaState extends State<AprenderTela> {
 
   // ---------------------------------------------------------------- seletor
   Widget _seletor(List<Map> areas, double u) => SizedBox(
-        height: 116 * u,
-        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        height: 218 * u,
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
           for (final (i, a) in areas.indexed)
             SizedBox(
-              width: min(119.5, 1100 / areas.length) * u,
+              width: min(270, 1100 / areas.length) * u,
               child: Semantics(
                 button: true,
                 selected: i == _p % areas.length,
@@ -177,7 +245,23 @@ class _AprenderTelaState extends State<AprenderTela> {
                   key: Key('mundo_ic_${a['id']}'),
                   behavior: HitTestBehavior.opaque,
                   onTap: () => _ir(i, areas.length),
-                  child: Center(child: _icone(a, u * min(1, 1100 / areas.length / 119.5), i == _p % areas.length)),
+                  child: Column(children: [
+                    SizedBox(height: 134 * u, child: Center(child: _icone(a, u * 1.2, i == _p % areas.length))),
+                    SizedBox(
+                      height: 80 * u,
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 8 * u),
+                        child: ExcludeSemantics(
+                          child: Text('${a['titulo']}',
+                              maxLines: 2,
+                              textAlign: TextAlign.center,
+                              textScaler: TextScaler.noScaling,
+                              overflow: TextOverflow.ellipsis,
+                              style: textoAprender(32 * u, i == _p % areas.length ? _ouro : _azulTexto, i == _p % areas.length ? FontWeight.w700 : FontWeight.w500)),
+                        ),
+                      ),
+                    ),
+                  ]),
                 ),
               ),
             ),
@@ -344,8 +428,13 @@ class _Mundo extends StatelessWidget {
                 top: 0,
                 // as artes são 4:5, com o assunto no alto e o pé escuro por baixo do texto; a do Trading (sem o pé) acaba antes dele
                 height: id == 'trading' ? max(c.maxHeight - 440 * z, c.maxHeight * 0.4) : min(c.maxWidth * 1.25, c.maxHeight * 0.86),
-                child: Image.asset('assets/aprender/mundos/$id.webp',
-                    fit: BoxFit.cover, alignment: id == 'trading' ? Alignment.bottomCenter : Alignment.topCenter, errorBuilder: (_, __, ___) => const SizedBox()),
+                child: DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  // o pé da arte se desfaz no fundo do cartão, sem corte reto
+                  decoration: BoxDecoration(gradient: id == 'trading' ? null : const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, stops: [0.7, 0.98], colors: [Color(0x00182A60), _fundo])),
+                  child: Image.asset('assets/aprender/mundos/$id.webp',
+                      fit: BoxFit.cover, alignment: id == 'trading' ? Alignment.bottomCenter : Alignment.topCenter, errorBuilder: (_, __, ___) => const SizedBox()),
+                ),
               ),
               // a arte some no azul-noite antes do texto
               Positioned(
