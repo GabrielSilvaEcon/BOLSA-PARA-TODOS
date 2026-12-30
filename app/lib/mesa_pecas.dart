@@ -425,7 +425,7 @@ class TelaMonitor extends StatelessWidget {
       child: Stack(clipBehavior: Clip.none, children: [
         if (s.pronta) Positioned.fill(left: -13 * u, top: -12 * u, right: -14 * u, bottom: -12 * u, child: IgnorePointer(child: CustomPaint(painter: MolduraAcesa(u)))),
         Positioned.fill(child: Toque(behavior: HitTestBehavior.opaque, onTap: aoAbrir, child: CustomPaint(painter: GraficoCarta('${s['id']}', larg: larg)))),
-        TextoMesa(s.nomeMesa, u: u, x: 17, cap: 20, tam: 32.5 * k, larg: larg - (aoTrocar == null ? 100 : 100)),
+        TextoMesa(s.nomeMesa, u: u, x: 17, cap: 20, tam: 32.5 * k, larg: larg - 112),
         TextoMesa('NÍVEL ${s.nivelMesa}', u: u, x: 17, cap: 180 + pe + (baixo ? 2 : 0), tam: 25.5 * k),
         TextoMesa(s.textoAcerto, u: u, x: 17, cap: 206.5 + pe + (baixo ? 1 : 0), tam: 25 * k, peso: FontWeight.w400, cor: const Color(0xFFA6B2C9)),
         Positioned(left: 17 * u, top: (235.5 + pe) * u, child: BarraCopiasMesa(u: u, frac: s.fracCopias, larg: larguraBarra, cheia: s.pronta || s.noMaximo)),
@@ -441,7 +441,20 @@ class TelaMonitor extends StatelessWidget {
               child: Pressionavel(
                 key: Key('trocar_${s['id']}'),
                 aoTocar: aoTrocar,
-                child: Padding(padding: EdgeInsets.fromLTRB(20 * u, 12 * u, 12 * u, 20 * u), child: Image.asset('${pastaMesa}bt_trocar.webp', width: 57 * u, height: 58 * u, fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(16 * u, 9 * u, 9 * u, 18 * u),
+                  child: Container(
+                    width: 72 * u,
+                    height: 72 * u,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16 * u),
+                      gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFDC78), Color(0xFFF0A92C)]),
+                      border: Border.all(color: const Color(0xFFFFF0BE), width: 3 * u),
+                      boxShadow: [BoxShadow(color: const Color(0xB3050B16), blurRadius: 9 * u, offset: Offset(0, 4 * u))],
+                    ),
+                    child: Icon(Icons.swap_horiz_rounded, size: 60 * u, color: const Color(0xFF14285C)),
+                  ),
+                ),
               ),
             ),
           ),

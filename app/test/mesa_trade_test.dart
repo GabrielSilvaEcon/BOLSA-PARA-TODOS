@@ -109,6 +109,21 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('em tela alta os monitores crescem, sem sair da tela', (t) async {
+    double larg() => t.getSize(find.byType(TelaMonitor).first).width;
+    await _abre(t, MesaTradeTela(api: _Api()), tela: const Size(390, 600));
+    final baixa = larg();
+    await t.pumpWidget(const SizedBox());
+    await _abre(t, MesaTradeTela(api: _Api()), tela: const Size(390, 740));
+    expect(larg(), greaterThan(baixa * 1.15));
+    for (final e in find.byType(TelaMonitor).evaluate()) {
+      final r = t.getRect(find.byWidget(e.widget));
+      expect(r.left >= 0 && r.right <= 390, isTrue, reason: '$r');
+    }
+    expect(t.getRect(find.byKey(const Key('mesa_montar'))).bottom, lessThan(740));
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('evoluir custa T\$ de prêmios: mostra o preço, e só cobra depois de confirmar', (t) async {
     final api = _Api()..ts = 3000;
     await _abre(t, MesaTradeTela(api: api));

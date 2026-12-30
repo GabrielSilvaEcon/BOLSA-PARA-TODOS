@@ -198,7 +198,7 @@ class _PerfilTelaState extends State<PerfilTela> {
   // ---- o personagem de corpo inteiro no cenário dele, com o nome em cima
   Widget _cena(Map d, double u, double alt) {
     final nv = (d['nivel'] as Map?) ?? const {}, pct = _xp(d), usuario = '${d['usuario'] ?? ''}';
-    void editar() => _abrir(EditorPersonagem(api: widget.api, xp: pct, inicial: d['personagem']));
+    void editar() => _abrir(EditorPersonagem(api: widget.api, inicial: d['personagem']));
     return CenaPerfil(
       u: u,
       alt: alt,

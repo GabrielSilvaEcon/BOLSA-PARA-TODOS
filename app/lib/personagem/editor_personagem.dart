@@ -1,5 +1,5 @@
-// Editor do personagem (criação no primeiro acesso e "Editar avatar" no perfil), nas medidas da arte aprovada (largura 1125): o rosto
-// no medalhão, em tempo real, sorteio, categorias, cores e um cartão por opção. Salva só a configuração.
+// Editor do personagem (criação no primeiro acesso e "Editar avatar" no perfil), nas medidas da arte aprovada (largura 1125): o personagem
+// no cenário dele, em tempo real, sorteio, categorias, cores e um cartão por opção. Salva só a configuração.
 import 'dart:convert';
 import 'dart:math';
 
@@ -11,7 +11,6 @@ import '../idioma/pecas.dart';
 
 import '../animacoes.dart' show Pressionavel;
 import '../api.dart';
-import '../perfil_figuras.dart' show RostoMedalhao;
 import '../perfil_pecas.dart';
 import '../termos.dart' show abrirSite;
 
@@ -20,7 +19,7 @@ import 'comprar_peca.dart';
 import 'editor_pecas.dart';
 import 'personagem.dart';
 import '../toque.dart';
-import '../corpo_inteiro.dart' show CorpoDanca, posesDanca;
+import '../corpo_inteiro.dart' show CorpoDanca, alturaDaCabeca, posesDanca;
 import '../uniforme.dart' show coresUniforme;
 
 /// Uma categoria do editor: as cores (bolinhas) em cima e as peças (cartões) embaixo. Os nomes dos campos são os do servidor.
@@ -43,7 +42,7 @@ const _titulos = {'cor_cabelo': 'COR DO CABELO', 'pele': 'TOM DE PELE', 'detalhe
 const _noKit = {'corpo', 'cabelo', 'cor_cabelo', 'pele', 'olhos', 'boca', 'oculos', 'sobrancelhas'};
 
 class EditorPersonagem extends StatefulWidget {
-  const EditorPersonagem({super.key, required this.api, this.obrigatorio = false, this.aoConcluir, this.xp = 1, this.kit, this.inicial});
+  const EditorPersonagem({super.key, required this.api, this.obrigatorio = false, this.aoConcluir, this.kit, this.inicial});
   final Api api;
 
   /// Primeiro acesso: não dá para sair sem confirmar.
@@ -56,8 +55,6 @@ class EditorPersonagem extends StatefulWidget {
   /// O avatar que a tela anterior já mostra: o editor abre com ele, sem esperar o servidor.
   final Object? inicial;
 
-  /// Quanto do nível já foi feito (0 a 1): o arco azul do medalhão, igual ao do perfil.
-  final double xp;
 
   @override
   State<EditorPersonagem> createState() => _EditorPersonagemState();
@@ -281,11 +278,32 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
         ]),
       );
 
-  // ---- o palco: medalhão com o rosto e o botão Sortear (`v` = unidade da arte, menor quando o palco encolhe)
+  // ---- o palco: o personagem no cenário dele e o botão Sortear (`v` = unidade da arte, menor quando o palco encolhe)
   static const _corpoPalco = 610 / 922;
+
+  /// O personagem do peito para cima, no meio do cenário, com o rosto que está sendo montado.
+  Widget _dePerto(double v) {
+    const meio = 290.0;
+    final p = posesDanca[3], k = min(1.15, (meio - 18) / alturaDaCabeca(_cfg));
+    return Stack(clipBehavior: Clip.none, children: [
+      Positioned(
+        left: (1125 / 2 - p.rosto.dx * k) * v,
+        top: (meio - p.rosto.dy * k) * v,
+        width: p.larg * k * v,
+        height: p.alt * k * v,
+        child: CorpoDanca(3, key: const Key('editor_rosto'), caraDele: true, avatar: 'pg:${jsonEncode(_cfg)}'),
+      ),
+    ]);
+  }
+
   Widget _palco(double v) => ClipRect(
         child: Stack(alignment: Alignment.topCenter, children: [
-            Positioned.fill(child: CenarioPerfil(_cfg['cenario']!, desenho: (calmo) => FundoPalco(v, calmo: calmo))),
+            Positioned.fill(
+              // o fundo é a cor atrás do rosto nas listas: só na aba dele ela aparece, no lugar do cenário
+              child: _aba == 'fundo'
+                  ? DecoratedBox(key: const Key('editor_fundo'), decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: fundoDe(_cfg) ?? const [Color(0xFFF5C951), Color(0xFFD18A25)])))
+                  : CenarioPerfil(_cfg['cenario']!, desenho: (calmo) => FundoPalco(v, calmo: calmo)),
+            ),
             if (_aba == 'uniforme')
               // de corpo inteiro, para ver a roupa
               Positioned(
@@ -295,26 +313,18 @@ class _EditorPersonagemState extends State<EditorPersonagem> {
                 child: CorpoDanca(1, key: const Key('editor_corpo'), avatar: 'pg:${jsonEncode(_cfg)}'),
               )
             else
-            Positioned(
-              top: (526 - 257 - 197) * v,
-              width: 514 * v,
-              height: 514 * v,
-              child: RostoMedalhao(
-                personagem: _cfg,
-                pct: widget.xp.clamp(0.0, 1.0),
-                u: v * 257 / 240,
-                rosto: TweenAnimationBuilder<double>(
+              Positioned.fill(
+                child: TweenAnimationBuilder<double>(
                   key: ValueKey(_sorteios),
                   tween: Tween(begin: _sorteios == 0 ? 1 : .55, end: 1),
                   duration: const Duration(milliseconds: 550),
                   curve: Curves.elasticOut,
-                  builder: (_, e, f) => Transform.scale(scale: e, child: f),
-                  child: OverflowBox(maxWidth: 500 * v, maxHeight: 500 * v, child: PersonagemFigura(cfg: _cfg, tamanho: 500 * v, cabe: true)),
+                  builder: (_, e, f) => Transform.scale(scale: e, alignment: Alignment.bottomCenter, child: f),
+                  child: _dePerto(v),
                 ),
               ),
-            ),
             if (_aba != 'uniforme') Positioned(right: 38 * v, top: (684 - 197) * v, child: BotaoSortear(key: const Key('editor_sortear'), u: v, giros: _sorteios, aoTocar: _itens.isEmpty ? null : _sortear)),
-            if ((_itens['cenario'] ?? const []).isNotEmpty)
+            if (_aba != 'fundo' && (_itens['cenario'] ?? const []).isNotEmpty)
               Positioned(
                 right: 60 * v,
                 top: (684 - 197 - 120) * v,

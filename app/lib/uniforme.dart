@@ -42,12 +42,13 @@ class FolhaEla {
 }
 
 /// O avatar usa o corpo feminino?
-bool ehEla(Object? avatar) => _configDe(avatar)['corpo'] == 'feminino';
+bool ehEla(Object? avatar) => configDoAvatar(avatar)['corpo'] == 'feminino';
 
 /// As medidas do corpo feminino para [arte], ou null se o avatar usa o masculino.
 CorpoEla? corpoEla(String arte, Object? avatar) => ehEla(avatar) ? _ela[arte] : null;
 
-Map<String, String> _configDe(Object? avatar) {
+/// As peças de [avatar] ("pg:{...}" ou a própria configuração).
+Map<String, String> configDoAvatar(Object? avatar) {
   Object? m = avatar;
   if (m is String) {
     try {
@@ -64,7 +65,7 @@ List<int?> _coresDe(Map<String, String> c) => [for (final MapEntry(:key, :value)
 
 /// A arte do corpo ([arte] = "resultado/danca4") com o corpo e o uniforme de [avatar] ("pg:{...}" ou a configuração). No uniforme original é a própria arte.
 ImageProvider arteCorpo(String arte, Object? avatar) {
-  final cfg = _configDe(avatar), c = _coresDe(cfg);
+  final cfg = configDoAvatar(avatar), c = _coresDe(cfg);
   if (cfg['corpo'] == 'feminino') arte = 'mulher/${arte.split('/').last}';
   return c.every((x) => x == null) ? AssetImage('assets/$arte.webp') : _ArteTingida(arte, c[0], c[1], c[2]);
 }

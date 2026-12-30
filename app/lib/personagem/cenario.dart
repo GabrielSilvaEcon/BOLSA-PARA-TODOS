@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../corpo_inteiro.dart' show CorpoDanca, alturaDaCabeca, posesDanca;
 import 'comprar_peca.dart';
 import '../perfil_pecas.dart';
 import 'editor_pecas.dart';
@@ -34,14 +37,21 @@ class CenarioPerfil extends StatelessWidget {
   }
 }
 
-/// O cenário inteiro na largura que tiver, com o rosto no meio (na escolha, na Loja e no perfil visto pelos outros).
+/// O cenário inteiro na largura que tiver, com o personagem no meio (na Loja e na coleção).
 class MiniCenario extends StatelessWidget {
   const MiniCenario(this.id, {super.key, this.cfg = personagemPadrao, this.rosto});
   final String id;
   final Map<String, String> cfg;
 
-  /// No lugar do medalhão com o rosto de [cfg].
+  /// No lugar do personagem de [cfg].
   final Widget? rosto;
+
+  Widget _personagem(double v) {
+    const chao = 640.0;
+    final p = posesDanca[1], k = (chao - 20) / (p.pes.dy - p.rosto.dy + alturaDaCabeca(cfg));
+    return Positioned(left: (1125 / 2 - p.pes.dx * k) * v, top: (chao - p.pes.dy * k) * v, width: p.larg * k * v, height: p.alt * k * v, child: CorpoDanca(1, avatar: 'pg:${jsonEncode(cfg)}'));
+  }
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (_, c) {
         final v = c.maxWidth / 1125;
@@ -51,14 +61,7 @@ class MiniCenario extends StatelessWidget {
             maxHeight: 675 * v,
             child: Stack(alignment: Alignment.center, children: [
               Positioned.fill(child: CenarioPerfil(id, desenho: (calmo) => FundoPalco(v, calmo: calmo))),
-              rosto ??
-                  Container(
-                    width: 400 * v,
-                    height: 400 * v,
-                    padding: EdgeInsets.all(14 * v),
-                    decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [ouroClaro, ouroEscuro])),
-                    child: ClipOval(child: ColoredBox(color: const Color(0xFF13306E), child: PersonagemFigura(cfg: cfg, tamanho: 372 * v, busto: true))),
-                  ),
+              rosto ?? _personagem(v),
             ]),
           ),
         );

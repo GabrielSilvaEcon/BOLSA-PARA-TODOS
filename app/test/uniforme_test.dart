@@ -101,7 +101,8 @@ void main() {
     final api = _Api();
     await t.pumpWidget(MaterialApp(home: EditorPersonagem(api: api)));
     await t.pump(const Duration(milliseconds: 300));
-    expect(find.byType(CorpoDanca), findsNothing);
+    expect(find.byKey(const Key('editor_rosto')), findsOneWidget, reason: 'o personagem solto no cenário, sem círculo em volta do rosto');
+    expect(find.byKey(const Key('editor_corpo')), findsNothing);
     await t.tap(find.byKey(const ValueKey('aba_uniforme')));
     await t.pump(const Duration(milliseconds: 400));
     expect(find.byKey(const Key('editor_corpo')), findsOneWidget);
