@@ -26,7 +26,7 @@ AREAS = [
          descricao="Candles, tendência, suporte, Wyckoff e Ondas de Elliott."),
     dict(id="risco", titulo="Gestão de risco", icone="🛡️", cor="#35B45F", arte="cofre",
          descricao="Stop, tamanho da posição, limites, alavancagem e medidas de risco."),
-    dict(id="psicologia", titulo="Psicologia", icone="🧠", cor="#8A5CD6", arte="arena",
+    dict(id="psicologia", titulo="Psicologia do trader", icone="🧠", cor="#8A5CD6", arte="arena",
          descricao="Medo, ganância, disciplina e as armadilhas da mente."),
     dict(id="economia", titulo="Economia", icone="🌎", cor="#5AD1A0", arte="seta",
          descricao="Preços, juros, governo, câmbio, estrutura do mercado e matemática financeira."),
